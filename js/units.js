@@ -59,7 +59,19 @@ function stats(c) {
     def: Math.round(b.def * m) + k.def + q.def,
   };
 }
+// Picks a healer's own set of spells: always at least one that heals a single ally quickly.
+function pickHeals(c) {
+  const ids = Object.keys(HEAL_SKILLS).sort(() => Math.random() - 0.5),
+    n = Math.min(ids.length, HEAL_LEARN[c.star] || 2),
+    out = ids.slice(0, n);
+  if (!out.some(id => ['instant', 'cast'].includes(HEAL_SKILLS[id].type))) {
+    const q = ids.find(id => HEAL_SKILLS[id].type === 'instant');
+    if (q) out[n - 1] = q;
+  }
+  return out;
+}
 function addCls(c) {
+  if (c.role === 'healer' && !c.heals) c.heals = pickHeals(c);
   if (!c.pers) c.pers = pick(Object.keys(PERS));
   if (c.soc == null)
     c.soc = Math.max(
@@ -78,6 +90,22 @@ function addCls(c) {
   if (c.role === 'damage' && !c.cls) c.cls = pick(CLASSES);
   if (c.cls === 'Mage' && !c.el) c.el = pick(Object.keys(ELS));
   if (c.rs == null) c.rs = 35 + rnd(31) + c.star * 3;
+  if (c.role === 'damage' && !c.dskills) c.dskills = pickDps(c);
+}
+// A mage's elemental path, with which spells they know right now.
+function magePath(c) {
+  const path = c.cls === 'Mage' && c.el && MAGE_SPELLS[c.el];
+  if (!path) return [];
+  const eff = (c.lv || 1) + (c.star - 1) * MAGE_HEADSTART;
+  return path.map(sp => ({ ...sp, known: eff >= sp.lv }));
+}
+// Picks a damage dealer's own random skills, from those that suit melee or ranged fighters.
+function pickDps(c) {
+  const style = c.cls === 'Brawler' || c.cls === 'Assassin' ? 'melee' : 'ranged',
+    ids = Object.keys(DPS_SKILLS)
+      .filter(id => DPS_SKILLS[id].for.includes(style) || DPS_SKILLS[id].for.includes(c.cls))
+      .sort(() => Math.random() - 0.5);
+  return ids.slice(0, Math.min(ids.length, DPS_LEARN[c.star] || 1));
 }
 function summonOne() {
   S.bench = S.bench || [];
@@ -302,11 +330,28 @@ function skillsHtml(c) {
       return `<tr><td>${SKL[k].e} ${SKL[k].n}${bar(h, 24, l)}</td><td>Lv ${l}</td></tr>`;
     })
     .join('');
-  return `<h2 style="margin:4px 0 6px">Gathering</h2><table>${gr}</table><p class="syp">Trained on Wildgate expeditions, about a level per 6 hours gathered. Higher levels bring back more.</p><h2 style="margin:12px 0 6px">Crafts and duties</h2><table>${wr}</table><p class="syp">Trained on the job: a level per 24 hours worked, up to level 10. Current job: <b>${jobTxt(c)}</b>.</p><p class="syp">${Object.values(
-    SKL,
-  )
-    .map(x => x.e + ' ' + x.fx)
-    .join('<br>')}</p>`;
+  const hs = (c.heals || []).filter(id => HEAL_SKILLS[id]);
+  const mp = magePath(c);
+  const mage = mp.length
+    ? `<h2 style="margin:4px 0 6px">${ELS[c.el].e} ${ELS[c.el].n} path</h2><table>${mp.map(sp => `<tr style="${sp.known ? '' : 'opacity:.55'}"><td>${sp.known ? '🔮' : '🔒'} ${sp.n}</td><td>${sp.d} <span style="color:var(--mute)">${sp.known ? sp.mp + ' mana' : 'Unlocks at Lv ' + Math.max(1, sp.lv - (c.star - 1) * MAGE_HEADSTART)}</span></td></tr>`).join('')}</table>`
+    : '';
+  const ds = (c.dskills || []).filter(id => DPS_SKILLS[id]);
+  const dps = ds.length
+    ? `<h2 style="margin:4px 0 6px">Combat skills</h2><table>${ds.map(id => `<tr><td>⚔️ ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${DPS_SKILLS[id].mp} mana</span></td></tr>`).join('')}</table>`
+    : '';
+  const heal = hs.length
+    ? `<h2 style="margin:4px 0 6px">Healing spells</h2><table>${hs.map(id => `<tr><td>💚 ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${HEAL_SKILLS[id].mp} mana</span></td></tr>`).join('')}</table>`
+    : '';
+  return (
+    heal +
+    mage +
+    dps +
+    `<h2 style="margin:4px 0 6px">Gathering</h2><table>${gr}</table><p class="syp">Trained on Wildgate expeditions, about a level per 6 hours gathered. Higher levels bring back more.</p><h2 style="margin:12px 0 6px">Crafts and duties</h2><table>${wr}</table><p class="syp">Trained on the job: a level per 24 hours worked, up to level 10. Current job: <b>${jobTxt(c)}</b>.</p><p class="syp">${Object.values(
+      SKL,
+    )
+      .map(x => x.e + ' ' + x.fx)
+      .join('<br>')}</p>`
+  );
 }
 function makeLegend(id) {
   const L = LEG[id],

@@ -1430,3 +1430,193 @@ h2 > .av-legend,
     animation: none !important;
   }
 }
+
+/* ---------- Town liberation raid (js/raid.js) ---------- */
+#raid {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #15110e;
+}
+#raid .rwrap {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  margin: 0 auto;
+}
+#rcv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.rtop {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(20, 16, 13, 0.78);
+  color: #f3ead9;
+  font-size: 13px;
+}
+.rtop .rlv {
+  color: #c9bda8;
+  font-size: 12px;
+}
+.rparty {
+  position: absolute;
+  top: 54px;
+  left: 8px;
+  width: 168px;
+  display: grid;
+  gap: 4px;
+}
+.rpm {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(20, 16, 13, 0.78);
+  color: #f3ead9;
+}
+.rpm.dead {
+  opacity: 0.45;
+}
+.rpi {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  border: 2px solid #f5efe6;
+}
+.rpb {
+  flex: 1;
+  min-width: 0;
+}
+.rpn {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+.rpn b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rpn small {
+  color: #ffd38a;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.rhp,
+.rmp {
+  display: block;
+  height: 6px;
+  margin-top: 2px;
+  border-radius: 3px;
+  background: #3a2f28;
+  overflow: hidden;
+}
+.rmp {
+  height: 4px;
+}
+.rhp > i,
+.rmp > i {
+  display: block;
+  height: 100%;
+  transition: width 0.12s linear;
+}
+.rhp > i {
+  background: linear-gradient(90deg, #3f9a62, #6fd08c);
+}
+.rmp > i {
+  background: linear-gradient(90deg, #2f6fd1, #69a8ff);
+}
+.rmsg {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(20, 16, 13, 0.8);
+  color: #ffe2a0;
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-size: 22px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.rmsg.on {
+  opacity: 1;
+}
+.rbar {
+  position: absolute;
+  bottom: 12px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rbar button {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #5a4d40;
+  background: rgba(20, 16, 13, 0.85);
+  color: #f3ead9;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rbar button.on {
+  background: #5a4bb5;
+  border-color: #8b7ee0;
+}
+.rspd {
+  display: flex;
+  gap: 4px;
+}
+.rres {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+.rres h2 {
+  margin: 0 0 6px;
+}
+.rcast {
+  display: block;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: #3a2f28;
+  overflow: hidden;
+}
+.rcast > i {
+  display: block;
+  height: 100%;
+  background: #ffd34d;
+}

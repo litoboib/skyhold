@@ -44,6 +44,10 @@ Most balance numbers live in `js/data.js`:
 - `MAX_LV`, `LV_BONUS`: level cap, and stat gain per level
 - `SUMMON_ODDS`: summon chances per star, and the dungeon level that unlocks 4★, 5★ and 6★
 - `RANGED`: Archer weapons (bow, longbow, crossbows)
+- `RAID`: the town liberation raid (goblin camps, goblin strength, AI distances, heal power, loot)
+- `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
+- `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
+- `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
 - `BLD`, `SKINS`, `KIND`, `JOB`: buildings, skins, gear types, town jobs
 
 Champions level up by climbing: each victory on a dungeon level a champion hasn't cleared yet raises them one level. A party can only go one level past what its least-climbed member has cleared.
@@ -69,6 +73,7 @@ js/                 Game code, loaded in this order:
   wildgate.js       Seasons, gathering zones, expeditions
   defenses.js       Walls, guards, patrols, the dungeon breaking open
   combat.js         Monsters, elemental matchups, the fight loop, battle results, relics
+  raid.js           Town liberation raid: real-time top-down battle, party AI, party HUD
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
   ui.js             Screen switching, lobby, fairy tips, draw()

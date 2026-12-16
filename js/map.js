@@ -158,6 +158,7 @@ function panelHtml(side) {
     if (full)
       body = `${seenL(sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="Previous level">−</button><span>Level ${sel}</span><button data-act="lvp" aria-label="Next level">+</button></div><p class="pn">${(S.firstDone || []).includes(sel) ? '✓ First-clear relic claimed. Repeat runs still bring back materials.' : `First-clear reward: ${seenL(sel) ? relicOf(sel)[1] + ' ' + relicOf(sel)[2] + ' ×' + relicAmt(sel) : '❔ an unknown relic'}`}</p>${cap < S.unlocked ? `<p class="pn">This party can go up to level ${cap}: ${low.name} has ${floorOf(low) ? 'cleared level ' + floorOf(low) : 'not cleared any levels yet'}.</p>` : ''}<p class="pn">Champions gain a level each time they win on their next uncleared level.</p><p class="pn">Dungeon breaks in <b class="cdv">${left()}</b></p>`;
     btn = `<button class="pb" data-act="enter" ${!full || busy ? 'disabled' : ''}>${busy ? 'Champions are fighting' : !seenL(sel) ? 'Enter the unknown' : L.bn ? 'Attempt breakthrough' : 'Enter portal'}</button>`;
+    btn += `<button class="pb" data-act="raid" ${!full || busy ? 'disabled' : ''}>🏚️ Liberate the goblin-held town</button>`;
   } else {
     const p = S.plots[msel];
     if (p) {
@@ -265,7 +266,11 @@ function act(a) {
     return;
   } else if (a === 'lvm') sel = Math.max(1, sel - 1);
   else if (a === 'lvp') sel = Math.min(partyCap(), sel + 1);
-  else if (a === 'enter') {
+  else if (a === 'raid') {
+    msel = null;
+    startRaid();
+    return;
+  } else if (a === 'enter') {
     fight(sel);
     return;
   } else if (a === 'repair') {
