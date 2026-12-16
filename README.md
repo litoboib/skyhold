@@ -46,6 +46,7 @@ js/                 Game code, loaded in this order:
   data.js           Static data: roles, classes, buildings, skills, items, skins, jobs,
                     weather tables, relics, personalities, legends
   core.js           Random helpers, UI state variables, save/load
+  anim.js           Character animation: mood-based idle motion, legend glow, battle reactions
   weather.js        Daily forecast and current weather
   units.js          Champions: summoning, stats, XP, Units screen, synthesizer, legends
   inventory.js      Gear drops, equipping, inventory and stash

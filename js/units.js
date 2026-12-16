@@ -121,7 +121,7 @@ function unitsHtml() {
   const uc = (y, j) =>
     `<button class="ch ${j === usel ? 'on' : ''} ${usw && y.loc !== x.loc ? 'tg' : ''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c) ? '😨 ' : ''}${y.c.grief ? '🖤 ' : ''}Lv ${y.c.lv || 1} · ${y.c.el ? ELS[y.c.el].e + ' ' : ''}${y.c.cls || y.c.skill || ROLE[y.c.role]}</small></button>`;
   return `<h2 style="margin:0 0 6px">Party 1 · main party</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${'<div class="ch rm empty"><div class="ic">➕</div><small>Empty</small></div>'.repeat(Math.max(0, 5 - S.champs.length))}</div><h2 style="margin:12px 0 6px">Reserve</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : '<p style="color:var(--mute);font-size:14px;margin:0">No reserve champions yet. Summon more from the Town tab.</p>'}
- <div class="dt">${c.legend ? `<img class="splash" src="${LEG[c.legend].img}" alt="${c.name} splash art">` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${c.name}</h2><div style="color:var(--mute);font-size:14px;margin-bottom:8px">${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
+ <div class="dt">${c.legend ? `<div class="splw"><img class="splash" src="${LEG[c.legend].img}" alt="${c.name} splash art"></div>` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${c.name}</h2><div style="color:var(--mute);font-size:14px;margin-bottom:8px">${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
  <div class="stb" role="tablist">${[
    ['combat', 'Combat'],
    ['social', 'Social'],
@@ -140,8 +140,8 @@ function unitsHtml() {
 }
 function ico(c) {
   const k = SKINS.find(x => x.id === c.skin);
-  if (c.legend && !k) return `<img class="pic" src="${LEG[c.legend].img}" alt="">`;
-  return k ? k.e : RI[c.role];
+  if (c.legend && !k) return avatar(c, `<img class="pic" src="${LEG[c.legend].img}" alt="">`);
+  return avatar(c, k ? k.e : RI[c.role]);
 }
 function skinsHtml(c) {
   const own = SKINS.filter(k => k.r === c.role && (S.skins || []).includes(k.id));
@@ -347,7 +347,7 @@ function codexHtml() {
     .map(([id, L]) => {
       const own = allC().some(x => x.legend === id),
         gone = (S.fallen || []).some(f => f.n === L.name);
-      return `<div class="lgc"><img class="splash" src="${L.img}" alt="${L.name}, ${L.title}, splash art"><h2 style="margin:0">${L.name}</h2><div class="syp" style="margin:2px 0 6px"><span class="st" style="color:#c58a14">${'★'.repeat(6)}</span> · ${ROLE[L.role]} · ${L.title} · <b>${own ? 'In your roster' : gone ? 'Fallen' : 'Not yet summoned'}</b></div><p style="font-size:14px;margin:0 0 6px">${L.bio}</p><b style="font-size:14px">Abilities</b><ul>${L.kit.map(k => `<li><b>${k[0]}:</b> ${k[1]}</li>`).join('')}</ul><b style="font-size:14px">Voice lines</b><ul>${L.lines.map(x => `<li>${x}</li>`).join('')}</ul>${own || gone ? '' : '<p class="syp">Has a small chance to answer any single summon at the summoning chamber.</p>'}</div>`;
+      return `<div class="lgc"><div class="splw"><img class="splash" src="${L.img}" alt="${L.name}, ${L.title}, splash art"></div><h2 style="margin:0">${L.name}</h2><div class="syp" style="margin:2px 0 6px"><span class="st" style="color:#c58a14">${'★'.repeat(6)}</span> · ${ROLE[L.role]} · ${L.title} · <b>${own ? 'In your roster' : gone ? 'Fallen' : 'Not yet summoned'}</b></div><p style="font-size:14px;margin:0 0 6px">${L.bio}</p><b style="font-size:14px">Abilities</b><ul>${L.kit.map(k => `<li><b>${k[0]}:</b> ${k[1]}</li>`).join('')}</ul><b style="font-size:14px">Voice lines</b><ul>${L.lines.map(x => `<li>${x}</li>`).join('')}</ul>${own || gone ? '' : '<p class="syp">Has a small chance to answer any single summon at the summoning chamber.</p>'}</div>`;
     })
     .join('')}</details>`;
 }

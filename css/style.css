@@ -1180,3 +1180,253 @@ button.ch {
   line-height: 1.4;
   flex: 1;
 }
+
+/* ---------- Character animation (see js/anim.js) ---------- */
+.av {
+  display: inline-block;
+  transform-origin: 50% 90%;
+}
+/* Idle motion only in champion cards and headings, not inside text rows. */
+.ic .av,
+h2 > .av,
+.dt > b > .av {
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+.ic .av-calm,
+h2 > .av-calm,
+.dt > b > .av-calm {
+  animation-name: av-calm;
+}
+.ic .av-happy,
+h2 > .av-happy,
+.dt > b > .av-happy {
+  animation-name: av-happy;
+}
+.ic .av-low,
+h2 > .av-low,
+.dt > b > .av-low {
+  animation-name: av-low;
+}
+.ic .av-sad,
+h2 > .av-sad,
+.dt > b > .av-sad {
+  animation-name: av-sad;
+}
+.ic .av-fear,
+h2 > .av-fear,
+.dt > b > .av-fear {
+  animation-name: av-fear;
+  animation-timing-function: linear;
+}
+.ic .av-legend,
+h2 > .av-legend,
+.dt > b > .av-legend {
+  animation-name: av-legend;
+}
+@keyframes av-calm {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(0.98, 1.06);
+  }
+}
+@keyframes av-happy {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-4px) scale(0.97, 1.05);
+  }
+  55% {
+    transform: scale(1.06, 0.94);
+  }
+}
+@keyframes av-low {
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+  50% {
+    transform: translateY(1px) scale(1, 1.03);
+  }
+}
+@keyframes av-sad {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(1px) rotate(-2deg) scale(1, 1.02);
+  }
+}
+@keyframes av-fear {
+  0%,
+  58%,
+  80%,
+  100% {
+    transform: none;
+  }
+  62% {
+    transform: translateX(-1.5px);
+  }
+  66% {
+    transform: translateX(1.5px);
+  }
+  70% {
+    transform: translateX(-1.5px);
+  }
+  74% {
+    transform: translateX(1.5px);
+  }
+}
+@keyframes av-legend {
+  0%,
+  100% {
+    transform: none;
+    filter: drop-shadow(0 0 2px rgba(255, 160, 60, 0.5));
+  }
+  50% {
+    transform: scale(1.04, 1.06);
+    filter: drop-shadow(0 0 7px rgba(255, 110, 20, 0.9));
+  }
+}
+
+/* Battle: ready stance, hit, heal, fallen, victory hop. */
+.fx {
+  display: inline-block;
+  transform-origin: 50% 90%;
+}
+.ic .av-fight {
+  animation: av-fight 1.3s ease-in-out infinite;
+}
+@keyframes av-fight {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+.fx.hit {
+  animation: av-hit 0.26s ease-out;
+}
+@keyframes av-hit {
+  0% {
+    transform: none;
+    filter: none;
+  }
+  25% {
+    transform: translateX(-3px);
+    filter: drop-shadow(0 0 4px #e0402a) brightness(1.3);
+  }
+  60% {
+    transform: translateX(3px);
+    filter: drop-shadow(0 0 3px #e0402a);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+.fx.heal {
+  animation: av-heal 0.5s ease-out;
+}
+@keyframes av-heal {
+  40% {
+    transform: translateY(-2px);
+    filter: drop-shadow(0 0 6px #4fd17a);
+  }
+}
+.fx.down {
+  transform: translateY(3px) rotate(-30deg);
+  filter: grayscale(1);
+}
+.fx.down .av {
+  animation: none;
+}
+.won .fx:not(.down) {
+  animation: av-hop 0.5s ease-out 3;
+}
+.won .ch:nth-child(2) .fx {
+  animation-delay: 0.08s;
+}
+.won .ch:nth-child(3) .fx {
+  animation-delay: 0.16s;
+}
+.won .ch:nth-child(4) .fx {
+  animation-delay: 0.24s;
+}
+.won .ch:nth-child(5) .fx {
+  animation-delay: 0.32s;
+}
+@keyframes av-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-7px) scale(0.95, 1.06);
+  }
+  70% {
+    transform: scale(1.05, 0.95);
+  }
+}
+
+/* Legend splash art: a slow living-portrait drift with an ember glow. */
+.splw {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.splw .splash {
+  margin-bottom: 0;
+  transform-origin: 50% 35%;
+  animation: splash-drift 9s ease-in-out infinite alternate;
+}
+.splw::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255, 140, 40, 0.3), transparent 60%);
+  mix-blend-mode: screen;
+  animation: ember 2.6s ease-in-out infinite alternate;
+}
+@keyframes splash-drift {
+  from {
+    transform: none;
+  }
+  to {
+    transform: scale(1.05) translateY(-1%);
+  }
+}
+@keyframes ember {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Settings > Animations off, or the device asks for less motion. */
+.noanim *,
+.noanim *::before,
+.noanim *::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .av,
+  .fx,
+  .splw .splash,
+  .splw::after {
+    animation: none !important;
+  }
+}

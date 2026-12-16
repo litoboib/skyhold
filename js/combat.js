@@ -147,6 +147,7 @@ function fight(L) {
   const bf = { Fury: 0, Haste: 0, Ward: 0, Focus: 0, Edge: 0, Pierce: 0 },
     db = { Slow: 0, Hex: 0, Silence: 0, Wither: 0 };
   document.getElementById('battle').hidden = false;
+  document.getElementById('bp').classList.remove('won');
   document.getElementById('battle').scrollIntoView({ block: 'nearest' });
   const log = t => (document.getElementById('log').textContent = t);
   function paint() {
@@ -156,12 +157,13 @@ function fight(L) {
     document.getElementById('bp').innerHTML = team
       .map(
         c =>
-          `<div class="ch" style="${c.hp <= 0 ? 'opacity:.4' : ''}"><div class="ic">${RI[c.role]}</div><div class="bar"><i style="width:${Math.max(0, (100 * c.hp) / c.max)}%"></i></div></div>`,
+          `<div class="ch" style="${c.hp <= 0 ? 'opacity:.4' : ''}"><div class="ic">${battleAvatar(c, RI[c.role])}</div><div class="bar"><i style="width:${Math.max(0, (100 * c.hp) / c.max)}%"></i></div></div>`,
       )
       .join('');
   }
   function end(win) {
     clearInterval(timer);
+    document.getElementById('bp').classList.toggle('won', win);
     const f = (win ? 1 : 0.25) * (L % 5 === 0 ? 1.5 : 1),
       w = 1 + 0.1 * S.b.workshop;
     const g = {

@@ -52,6 +52,7 @@ function setUI() {
     i.disabled = SET.muted;
   });
   document.getElementById('smute').checked = SET.muted;
+  document.getElementById('sanim').checked = SET.anim !== false;
 }
 function openSet(o) {
   document.getElementById('settings').hidden = !o;
@@ -82,6 +83,12 @@ document.getElementById('smute').onchange = e => {
   saveSet();
   setUI();
 };
+document.getElementById('sanim').onchange = e => {
+  SET.anim = e.target.checked;
+  saveSet();
+  applyAnimSetting();
+};
+applyAnimSetting();
 document.addEventListener('click', e => {
   if (e.target.closest('button')) sfx('tap');
 });
