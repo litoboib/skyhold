@@ -7,8 +7,27 @@ const BASE = {
   enhancer: { hp: 65, atk: 4, def: 1 },
   sabotager: { hp: 60, atk: 7, def: 1 },
 };
-const STAR = [0, 1, 1.4, 2, 2.8, 3.8, 5],
+// Base stat multiplier for each star tier (index = stars). Summoned high stars are far stronger.
+const STAR = [0, 1, 1.6, 2.6, 4.2, 7, 11],
   MULT = [0.9, 1, 1.1, 1.22, 1.4];
+// Champion levels come only from climbing: each new dungeon level a champion clears in a
+// victory raises them one level, up to MAX_LV. Each level adds LV_BONUS to base stats.
+const MAX_LV = 100,
+  LV_BONUS = 0.05;
+// Summon odds in percent. `base` splits whatever the unlocked high stars leave over.
+// A `high` row joins the odds once dungeon level `at` is unlocked.
+const SUMMON_ODDS = {
+  base: [
+    [1, 60],
+    [2, 30],
+    [3, 10],
+  ],
+  high: [
+    { star: 4, at: 45, pct: 5 },
+    { star: 5, at: 70, pct: 1 },
+    { star: 6, at: 90, pct: 0.2 },
+  ],
+};
 const SYL1 = [
     'Bran',
     'Isol',
@@ -325,6 +344,7 @@ const RESI = {
     herbs: '🌿',
     ore: '⛏️',
     potion: '🧪',
+    essence: '✨',
   },
   RESN = {
     wood: 'Wood',
@@ -334,4 +354,5 @@ const RESI = {
     herbs: 'Herbs',
     ore: 'Ore',
     potion: 'Potions',
+    essence: 'Star essence',
   };

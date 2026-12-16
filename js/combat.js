@@ -117,8 +117,25 @@ function relicLine() {
     ? `<p style="font-size:14px;color:var(--mute);margin:6px 0 0">Dungeon relics: ${k.map(r => `<span title="${r[2]}">${r[1]} ${o[r[0]]}</span>`).join(' · ')}</p>`
     : '';
 }
+// Highest dungeon level the party can enter: one past what its least-climbed member has cleared.
+function partyCap() {
+  if (!S.champs.length) return S.unlocked || 1;
+  return Math.min(S.unlocked || 1, Math.min(...S.champs.map(floorOf)) + 1);
+}
+// After a victory on level L, surviving members for whom L was their next level climb to it.
+function climbFloor(team, L) {
+  const up = [];
+  team.forEach(t => {
+    const c = t.hp > 0 && S.champs.find(x => x.name === t.name);
+    if (c && floorOf(c) === L - 1 && c.lv < MAX_LV) {
+      setFloor(c, L);
+      up.push(c);
+    }
+  });
+  return up.length ? '⬆️ ' + up.map(c => `${c.name} reached Lv ${c.lv}`).join(', ') + '.' : '';
+}
 function fight(L) {
-  if (busy || S.champs.length !== 5) return;
+  if (busy || S.champs.length !== 5 || L > partyCap()) return;
   S.report = '';
   S.last = '';
   busy = true;
@@ -197,11 +214,12 @@ function fight(L) {
       S.seen[L] = 1;
       if (w) drop(L);
       const fc = w ? claimRelic(L) : '';
+      const up = w ? climbFloor(team, L) : '';
       const rm = runResult(w, team, L);
       e0(w);
       sfx(w ? 'win' : 'lose');
       document.getElementById('retreat').hidden = true;
-      const xm = [fc, saves.length ? 'Heroic moments: ' + saves.slice(0, 3).join(' ') : '', rm]
+      const xm = [up, fc, saves.length ? 'Heroic moments: ' + saves.slice(0, 3).join(' ') : '', rm]
         .filter(Boolean)
         .join(' ');
       if (xm) {

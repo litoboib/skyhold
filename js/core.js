@@ -19,7 +19,6 @@ let S,
   sf = 'all',
   scf = null,
   smsg = '',
-  syT = null,
   syF = [],
   syc = false,
   sym = '',
@@ -47,6 +46,7 @@ function fresh() {
     stash: [],
     skins: [],
     plots: Array(8).fill(null),
+    climbV: 1,
   };
 }
 function load() {

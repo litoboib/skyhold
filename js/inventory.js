@@ -14,7 +14,6 @@ function drop(L) {
 function ensureInv(c) {
   if (c.hap == null) c.hap = 50;
   if (!c.lv) c.lv = 1;
-  if (c.xp == null) c.xp = 0;
   if (!c.inv) c.inv = Array(10).fill(null);
   if (!c.eq) c.eq = {};
   if (!c.skin) c.skin = 'default';

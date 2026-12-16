@@ -47,7 +47,7 @@ function stats(c) {
       STAR[c.star] *
       MULT[c.tier] *
       (c.v || 1) *
-      (1 + 0.05 * ((c.lv || 1) - 1)) *
+      (1 + LV_BONUS * ((c.lv || 1) - 1)) *
       mood(c).m *
       ((c.rs ?? 50) >= 70 ? 1.05 : 1),
     b = BASE[c.role];
@@ -91,14 +91,45 @@ function summonOne() {
     draw();
     return;
   }
-  const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']),
-    r = rnd(100);
-  const c = { name: newName(), role, star: r < 60 ? 1 : r < 90 ? 2 : 3, tier: tierRoll(), v: vr() };
+  const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']);
+  const c = { name: newName(), role, star: rollStar(), tier: tierRoll(), v: vr(), fl: 0 };
   if (SKILLS[role]) c.skill = pick(SKILLS[role]);
   addCls(c);
   S.bench.push(c);
   save();
   draw();
+}
+// Current summon odds as [[stars, percent], ...], given how deep the dungeon is unlocked.
+function starOdds() {
+  const hi = SUMMON_ODDS.high.filter(h => (S.unlocked || 1) >= h.at).map(h => [h.star, h.pct]),
+    rest = 100 - hi.reduce((a, h) => a + h[1], 0),
+    tot = SUMMON_ODDS.base.reduce((a, b) => a + b[1], 0);
+  return SUMMON_ODDS.base.map(([s, p]) => [s, (p * rest) / tot]).concat(hi);
+}
+function rollStar() {
+  let r = Math.random() * 100;
+  for (const [s, p] of starOdds()) {
+    if (r < p) return s;
+    r -= p;
+  }
+  return 1;
+}
+// Dungeon climb: c.fl is the highest dungeon level this champion has cleared themselves.
+const floorOf = c => c.fl || 0;
+function setFloor(c, f) {
+  c.fl = f;
+  c.lv = Math.min(MAX_LV, f + 1);
+}
+// One-time upgrade of saves from before personal climbs. Party 1 members get credit for the
+// levels already cleared; reserve champions keep their current level.
+function climbFix() {
+  if (S.climbV) return;
+  allC().forEach(c => {
+    const party = S.champs.includes(c) ? (S.unlocked || 1) - 1 : 0;
+    setFloor(c, Math.min(MAX_LV - 1, Math.max((c.lv || 1) - 1, party)));
+    delete c.xp;
+  });
+  S.climbV = 1;
 }
 function allUnits() {
   return S.champs
@@ -151,54 +182,26 @@ function skinsHtml(c) {
   };
   return `<div class="skg">${sc('default', RI[c.role], 'Default', 'var(--line)')}${own.map(k => sc(k.id, k.e, k.n, k.c)).join('')}<button class="skc lk" data-gostore="1"><span class="ski" aria-hidden="true">🛒</span><b>Get more skins</b><small>Open the store</small></button></div>`;
 }
-const maxLv = c => c.star * 10,
-  need = l => 10 * l;
-function fxp(f, t) {
-  return Math.round(
-    (20 * f.star * f.star * (1 + 0.25 * (f.tier || 0)) + ((f.lv || 1) - 1) * 5) *
-      (f.role === t.role ? 1.5 : 1) *
-      ((t.rs ?? 50) >= 70 ? 1.25 : 1),
-  );
-}
-function addXp(c, x) {
-  let lv = c.lv || 1,
-    xp = (c.xp || 0) + x;
-  const m = maxLv(c);
-  while (lv < m && xp >= need(lv)) {
-    xp -= need(lv);
-    lv++;
-  }
-  if (lv >= m) {
-    lv = m;
-    xp = 0;
-  }
-  return { lv, xp };
+const maxLv = () => MAX_LV;
+// Star essence a champion dissolves into: more for higher stars, better tiers and deeper climbs.
+function essOf(f) {
+  return Math.round(20 * f.star * f.star * (1 + 0.25 * (f.tier || 0)) + floorOf(f) * 5);
 }
 function synthHtml() {
   const u = allUnits(),
     byN = n => u.find(y => y.c.name === n);
-  if (syT && !byN(syT)) syT = null;
-  syF = syF.filter(n => byN(n) && n !== syT && byN(n).loc === 'Reserve' && !isOut(n));
+  syF = syF.filter(n => byN(n) && byN(n).loc === 'Reserve' && !isOut(n));
   const card = (y, a, on) =>
-    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1}</small></button>`;
-  let h = `<div class="sth"><h2 style="margin:0">Unit synthesizer</h2><button class="chip" id="syb">‹ Back to town</button></div><p class="syp">Feed spare champions into a stronger one to level it up. Champions of the same role give 50% more experience.</p>${sym ? `<div class="dt" style="margin:0 0 8px">${sym}</div>` : ''}`;
-  if (!u.length) return h + '<p class="syp">No champions yet.</p>';
-  h += `<h2>1. Champion to level up</h2><div class="party">${u.map(y => card(y, `data-syt="${y.c.name}"`, y.c.name === syT)).join('')}</div>`;
-  if (!syT) return h + '<p class="syp">Pick a champion above.</p>';
-  const T = byN(syT).c,
-    rs = u.filter(y => y.loc === 'Reserve' && y.c.name !== syT && !isOut(y.c.name));
+    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1} · ✨${essOf(y.c)}</small></button>`;
+  let h = `<div class="sth"><h2 style="margin:0">Unit synthesizer</h2><button class="chip" id="syb">‹ Back to town</button></div><p class="syp">Dissolve spare champions into ✨ star essence. Higher stars, better tiers and deeper climbs give more. Star essence will be used to promote champions in a later update.</p>${sym ? `<div class="dt" style="margin:0 0 8px">${sym}</div>` : ''}<p class="syp">You have <b>✨ ${Math.floor(S.res.essence || 0)}</b> star essence.</p>`;
+  const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name));
   h +=
-    '<h2>2. Champions to absorb</h2>' +
+    '<h2>Champions to dissolve</h2>' +
     (rs.length
       ? `<div class="party">${rs.map(y => card(y, `data-syf="${y.c.name}"`, syF.includes(y.c.name))).join('')}</div>`
-      : '<p class="syp">Only reserve champions can be absorbed. Summon more from the summoning chamber.</p>');
-  const gain = syF.reduce((a, n) => a + fxp(byN(n).c, T), 0),
-    r = addXp(T, gain),
-    s0 = stats(T),
-    s1 = stats({ ...T, lv: r.lv }),
-    mx = (T.lv || 1) >= maxLv(T);
-  const ar = (a, b) => (gain && b !== a ? `${a} → <b>${b}</b>` : `${a}`);
-  h += `<div class="dt"><b>${ico(T)} ${T.name}</b> · ${'★'.repeat(T.star)}<table><tr><td>Level</td><td>${ar(T.lv || 1, r.lv)} / ${maxLv(T)}</td></tr><tr><td>Experience gained</td><td>+${gain}</td></tr><tr><td>Health</td><td>${ar(s0.hp, s1.hp)}</td></tr><tr><td>Attack</td><td>${ar(s0.atk, s1.atk)}</td></tr></table>${mx ? '<p class="syp">This champion is at the max level for its star rating.</p>' : ''}<button class="cta" id="sygo" ${!syF.length || mx || busy ? 'disabled' : ''}>${syc ? `Tap again to absorb ${syF.length} champion${syF.length > 1 ? 's' : ''}` : 'Synthesize'}</button><p class="syp">Absorbed champions are gone for good. Their gear moves to your stash.</p></div>`;
+      : '<p class="syp">Only reserve champions can be dissolved. Summon more from the summoning chamber.</p>');
+  const gain = syF.reduce((a, n) => a + essOf(byN(n).c), 0);
+  h += `<div class="dt"><b>Essence gained: ✨ ${gain}</b><button class="cta" id="sygo" ${!syF.length || busy ? 'disabled' : ''}>${syc ? `Tap again to dissolve ${syF.length} champion${syF.length > 1 ? 's' : ''}` : 'Synthesize'}</button><p class="syp">Dissolved champions are gone for good. Their gear moves to your stash.</p></div>`;
   return h;
 }
 function bindSynth(el) {
@@ -208,16 +211,6 @@ function bindSynth(el) {
     sym = '';
     draw();
   };
-  el.querySelectorAll('[data-syt]').forEach(
-    b =>
-      (b.onclick = () => {
-        syT = syT === b.dataset.syt ? null : b.dataset.syt;
-        syF = [];
-        syc = false;
-        sym = '';
-        draw();
-      }),
-  );
   el.querySelectorAll('[data-syf]').forEach(
     b =>
       (b.onclick = () => {
@@ -240,8 +233,7 @@ function bindSynth(el) {
     };
 }
 function synth() {
-  const T = allUnits().find(y => y.c.name === syT)?.c;
-  if (!T || busy || !syF.length) return;
+  if (busy || !syF.length) return;
   let gain = 0;
   S.stash = S.stash || [];
   const n = syF.length,
@@ -251,7 +243,7 @@ function synth() {
     if (i < 0) return;
     const f = S.bench[i];
     gm.push(...griefFor(nm, 0.5));
-    gain += fxp(f, T);
+    gain += essOf(f);
     Object.values(f.eq || {}).forEach(it => {
       if (it) S.stash.push(it);
     });
@@ -260,13 +252,9 @@ function synth() {
     });
     S.bench.splice(i, 1);
   });
-  const was = T.lv || 1,
-    r = addXp(T, gain);
-  T.lv = r.lv;
-  T.xp = r.xp;
-  T.rs = Math.min(100, (T.rs ?? 50) + 3 * (T.lv - was));
+  S.res.essence = (S.res.essence || 0) + gain;
   sym =
-    `${T.name} absorbed ${n} champion${n > 1 ? 's' : ''} and went from Lv ${was} to Lv ${T.lv}.` +
+    `${n} champion${n > 1 ? 's' : ''} dissolved into ✨ ${gain} star essence.` +
     (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
   syF = [];
   syc = false;
@@ -355,8 +343,8 @@ function combatHtml(c, s, row, crit, acc, d) {
   const k = c.cls,
     m = mood(c),
     cd = k === 'Assassin' ? 220 : 150,
-    mx = (c.lv || 1) >= maxLv(c);
-  return `<table>${row('Level', (c.lv || 1) + ' / ' + maxLv(c) + (mx ? ' (max)' : ` · ${Math.floor(c.xp || 0)}/${need(c.lv || 1)} XP`))}${row('Health', s.hp)}${row('Damage', s.atk)}${row('Defense', s.def)}${row('Accuracy', acc + '%')}${row('Crit chance', crit + '%')}${row('Crit damage', cd + '%')}${row('Attacks per turn', rangedOf(c) ? rangedOf(c).shots + (rangedOf(c).shots > 1 ? ' shots' : ' shot') : '1')}${row('Armor piercing', k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'Yes' : 'No')}${k === 'Necromancer' ? row('Special', 'Raises up to 3 skeleton minions') : ''}${c.el ? row('Element', ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row('Mood effect', m.m === 1 ? 'None' : (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) + '% stats')}${row('Resolve effect', (c.rs ?? 50) >= 70 ? '+5% stats' : 'None')}${
+    mx = (c.lv || 1) >= MAX_LV;
+  return `<table>${row('Level', (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' (max)' : ''))}${row('Dungeon climb', floorOf(c) ? 'Cleared level ' + floorOf(c) : 'Not started') + (mx ? '' : ` · next level: clear dungeon level ${floorOf(c) + 1}`)}${row('Health', s.hp)}${row('Damage', s.atk)}${row('Defense', s.def)}${row('Accuracy', acc + '%')}${row('Crit chance', crit + '%')}${row('Crit damage', cd + '%')}${row('Attacks per turn', rangedOf(c) ? rangedOf(c).shots + (rangedOf(c).shots > 1 ? ' shots' : ' shot') : '1')}${row('Armor piercing', k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'Yes' : 'No')}${k === 'Necromancer' ? row('Special', 'Raises up to 3 skeleton minions') : ''}${c.el ? row('Element', ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row('Mood effect', m.m === 1 ? 'None' : (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) + '% stats')}${row('Resolve effect', (c.rs ?? 50) >= 70 ? '+5% stats' : 'None')}${
     S.champs.includes(c)
       ? row(
           'Party bonds',

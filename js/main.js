@@ -84,7 +84,8 @@ defFix();
 jobFix();
 hapTick();
 expTick();
-sel = S.unlocked;
+climbFix();
+sel = partyCap();
 draw();
 setInterval(() => {
   if (busy) return;

@@ -83,7 +83,9 @@ function panelHtml(side) {
         (sc
           ? matsHtml({ gold: 60 })
           : '<p class="pn">Free while you have fewer than 5 champions.</p>') +
-        `<p class="pn">Reserve ${bn}/10</p>`;
+        `<p class="pn">Odds: ${starOdds()
+          .map(([s, p]) => `${s}★ ${+p.toFixed(1)}%`)
+          .join(' · ')}</p><p class="pn">Reserve ${bn}/10</p>`;
       btn = `<button class="pb" data-act="summon1" ${S.res.gold < sc || bn >= 10 || busy ? 'disabled' : ''}>${bn >= 10 ? 'Reserve full' : 'Summon a champion'}</button>`;
     }
   } else if (msel === 'weather') {
@@ -136,12 +138,15 @@ function panelHtml(side) {
     }
   } else if (msel === 'synth') {
     t = 'Unit synthesizer';
-    d = 'Feed spare champions into a stronger one to level it up.';
+    d = 'Dissolve spare champions into star essence.';
     body = `<p class="pn">Reserve champions: ${bn}</p>`;
     btn = `<button class="pb" data-act="opensy" ${!has || busy ? 'disabled' : ''}>Open synthesizer</button>`;
   } else if (msel === 'portal') {
     t = 'Dungeon portal';
-    const L = mon(sel);
+    sel = Math.max(1, Math.min(sel, partyCap()));
+    const L = mon(sel),
+      cap = partyCap(),
+      low = S.champs.length ? S.champs.reduce((a, c) => (floorOf(c) < floorOf(a) ? c : a)) : null;
     d = !has
       ? 'Summon your 5 champions before you enter.'
       : !full
@@ -151,7 +156,7 @@ function panelHtml(side) {
           : `Level ${sel} of 100: ${L.count} ${L.name.toLowerCase()} block the way. Fallen champions never return.` +
             (L.bn ? ' <b>⚠️ Bottleneck:</b> stronger, armored foes. +50% loot.' : '');
     if (full)
-      body = `${seenL(sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="Previous level">−</button><span>Level ${sel}</span><button data-act="lvp" aria-label="Next level">+</button></div><p class="pn">${(S.firstDone || []).includes(sel) ? '✓ First-clear relic claimed. Repeat runs still bring back materials.' : `First-clear reward: ${seenL(sel) ? relicOf(sel)[1] + ' ' + relicOf(sel)[2] + ' ×' + relicAmt(sel) : '❔ an unknown relic'}`}</p><p class="pn">Dungeon breaks in <b class="cdv">${left()}</b></p>`;
+      body = `${seenL(sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="Previous level">−</button><span>Level ${sel}</span><button data-act="lvp" aria-label="Next level">+</button></div><p class="pn">${(S.firstDone || []).includes(sel) ? '✓ First-clear relic claimed. Repeat runs still bring back materials.' : `First-clear reward: ${seenL(sel) ? relicOf(sel)[1] + ' ' + relicOf(sel)[2] + ' ×' + relicAmt(sel) : '❔ an unknown relic'}`}</p>${cap < S.unlocked ? `<p class="pn">This party can go up to level ${cap}: ${low.name} has ${floorOf(low) ? 'cleared level ' + floorOf(low) : 'not cleared any levels yet'}.</p>` : ''}<p class="pn">Champions gain a level each time they win on their next uncleared level.</p><p class="pn">Dungeon breaks in <b class="cdv">${left()}</b></p>`;
     btn = `<button class="pb" data-act="enter" ${!full || busy ? 'disabled' : ''}>${busy ? 'Champions are fighting' : !seenL(sel) ? 'Enter the unknown' : L.bn ? 'Attempt breakthrough' : 'Enter portal'}</button>`;
   } else {
     const p = S.plots[msel];
@@ -259,7 +264,7 @@ function act(a) {
     summonOne();
     return;
   } else if (a === 'lvm') sel = Math.max(1, sel - 1);
-  else if (a === 'lvp') sel = Math.min(S.unlocked, sel + 1);
+  else if (a === 'lvp') sel = Math.min(partyCap(), sel + 1);
   else if (a === 'enter') {
     fight(sel);
     return;

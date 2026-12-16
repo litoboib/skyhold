@@ -36,6 +36,18 @@ npm run format
 
 `npm run format:check` reports files that need formatting without changing them. Many editors (VS Code with the Prettier extension, for example) can also format on save using the same settings.
 
+## Tuning the game
+
+Most balance numbers live in `js/data.js`:
+
+- `STAR`: base stat multiplier for each star tier
+- `MAX_LV`, `LV_BONUS`: level cap, and stat gain per level
+- `SUMMON_ODDS`: summon chances per star, and the dungeon level that unlocks 4★, 5★ and 6★
+- `RANGED`: Archer weapons (bow, longbow, crossbows)
+- `BLD`, `SKINS`, `KIND`, `JOB`: buildings, skins, gear types, town jobs
+
+Champions level up by climbing: each victory on a dungeon level a champion hasn't cleared yet raises them one level. A party can only go one level past what its least-climbed member has cleared.
+
 ## Project layout
 
 ```
@@ -48,7 +60,8 @@ js/                 Game code, loaded in this order:
   core.js           Random helpers, UI state variables, save/load
   anim.js           Character animation: mood-based idle motion, legend glow, battle reactions
   weather.js        Daily forecast and current weather
-  units.js          Champions: summoning, stats, XP, Units screen, synthesizer, legends
+  units.js          Champions: summoning and odds, stats, dungeon climb levels, Units screen,
+                    synthesizer (star essence), legends
   inventory.js      Gear drops, equipping, inventory and stash
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          Champion lodge: rooms, chefs, happiness, upgrades

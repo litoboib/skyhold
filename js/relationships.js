@@ -66,12 +66,8 @@ function bfEvents() {
         b.hap = Math.min(100, (b.hap ?? 50) + 10);
         txt = `${a.name} and ${b.name} shared a long meal and laughed until midnight.`;
       } else if (k === 1) {
-        [a, b].forEach(c => {
-          const r = addXp(c, 8 * c.star);
-          c.lv = r.lv;
-          c.xp = r.xp;
-        });
-        txt = `${a.name} and ${b.name} sparred together and both grew stronger.`;
+        relAdd(a.name, b.name, 10);
+        txt = `${a.name} and ${b.name} sparred together and their bond grew stronger.`;
       } else {
         a.rs = Math.min(100, (a.rs ?? 50) + 8);
         b.rs = Math.min(100, (b.rs ?? 50) + 8);
