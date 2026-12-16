@@ -22,6 +22,20 @@ npm run build
 
 This writes `dist/skyhold.html` with all CSS, JavaScript and images inlined.
 
+## Code formatting
+
+The code is formatted with [Prettier](https://prettier.io) (settings in `.prettierrc.json`). Install it once, then reformat after editing:
+
+```bash
+npm install
+```
+
+```bash
+npm run format
+```
+
+`npm run format:check` reports files that need formatting without changing them. Many editors (VS Code with the Prettier extension, for example) can also format on save using the same settings.
+
 ## Project layout
 
 ```

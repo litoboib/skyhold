@@ -1,53 +1,195 @@
 // Town defenses: walls, guards, patrols, and the dungeon breaking open.
-const watchN=()=>S.plots.filter(p=>p&&p.k==='watch'&&p.hp>0).length,gSlots=()=>3+2*watchN();
-const isGuard=n=>!!S.def&&S.def.guards.some(g=>g.n===n);
-const rp=(c,g)=>Math.min(.65,.2+.02*((c.lv||1)-1)+.05*(c.star-1)+.01*(jLv(c,'guard')-1))*(g.pat?.5:1);
-const dmul=()=>Math.max(.4,(1-.08*S.def.wall)*(1-.04*(S.b.watch||0)));
-const wallCost=n=>({wood:40*n,stone:80*n,gold:20*n});
-function defFix(){S.def=S.def||{wall:0,guards:[],found:{}};const bn=new Set((S.bench||[]).map(c=>c.name));S.def.guards=S.def.guards.filter(g=>bn.has(g.n)&&!(S.lodge&&S.lodge.chefs.includes(g.n))&&!isOut(g.n)&&!S.plots.some(p=>p&&(p.w||[]).includes(g.n))).slice(0,gSlots())}
-const guardEligible=()=>expEligible().sort((a,b)=>(a.rs??50)-(b.rs??50));
-function defHtml(){
- const D=S.def,sl=gSlots(),gs=D.guards,dm=Math.round((1-dmul())*100);
- let h=`<div class="sth"><h2 style="margin:0">🛡️ Town defenses</h2><button class="chip" id="dfb">‹ Back to town</button></div><p class="syp">When the dungeon breaks, guards try to repel each attack, and walls and watchtowers soften the blows that get through. Guards also keep residents safe.</p>`;
- if(dmsg)h+=`<div class="dt" style="margin:0 0 8px">${dmsg}</div>`;
- h+=`<div class="lgs"><div><b>Lv ${D.wall}</b><small>Walls</small></div><div><b>−${dm}%</b><small>Break damage</small></div><div><b>${gs.length}/${sl}</b><small>Guards</small></div></div>`;
- h+='<h2>Guards</h2><div class="party">'+Array.from({length:sl},(_,i)=>{const g=gs[i],c=g&&S.bench.find(x=>x.name===g.n),on=dsel===i?'on':'';return c?`<button class="ch ${on}" data-ds="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${g.pat?'🚶 Patrol':'👁️ Watch'} · ${Math.round(rp(c,g)*100)}%</small></button>`:`<button class="ch rm empty ${on}" data-ds="${i}"><div class="ic">🛡️</div><small>Post a guard</small></button>`}).join('')+'</div>';
- if(dsel!=null){const g=gs[dsel],c=g&&S.bench.find(x=>x.name===g.n);
-  if(c)h+=`<div class="dt"><b>${c.name}</b> is ${g.pat?'patrolling the island':'standing watch'}. ${g.pat?'Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only defend at half strength.':'Guards on watch defend at full strength during a dungeon break.'}<button class="cta" data-da="mode">${g.pat?'Station on watch':'Send on patrol'}</button><button class="cta" data-da="fire">Relieve guard</button></div>`;
-  else{const el=guardEligible();h+=`<div class="dt"><b>Choose a guard</b>${el.length?`<div class="party" style="margin-top:6px">${el.map(c=>`<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small></button>`).join('')}</div><p class="syp">Champions with low morale or weak stats make good guards. Each repelled attack restores some of their courage.</p>`:'<p class="syp">No free reserve champions. Summon more, or relieve a chef or worker.</p>'}</div>`}}
- const f=D.found||{},fk=Object.keys(f);if(fk.length)h+=`<p class="syp">Patrols have found ${fk.map(r=>`${RESI[r]} ${f[r]}`).join(' ')} so far.</p>`;
- h+=`<p class="syp">You have ${sl} guard posts. Each watchtower you build on a plot adds 2 more.</p>`;
- if(D.wall>=5)h+='<div class="hcard"><h3>Walls complete</h3><p class="pd">Your walls are at their highest level.</p></div>';
- else{const n=D.wall+1,c=wallCost(n);h+=`<div class="hcard"><h3>Build walls to Lv ${n}</h3><p class="pd">Stone walls around the island. Each level cuts dungeon break damage by 8%.</p>${matsHtml(c)}<button class="pb" data-da="wall" ${afford(c)&&!busy?'':'disabled'}>Build walls</button></div>`}
- return h;
+const watchN = () => S.plots.filter(p => p && p.k === 'watch' && p.hp > 0).length,
+  gSlots = () => 3 + 2 * watchN();
+const isGuard = n => !!S.def && S.def.guards.some(g => g.n === n);
+const rp = (c, g) =>
+  Math.min(
+    0.65,
+    0.2 + 0.02 * ((c.lv || 1) - 1) + 0.05 * (c.star - 1) + 0.01 * (jLv(c, 'guard') - 1),
+  ) * (g.pat ? 0.5 : 1);
+const dmul = () => Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
+const wallCost = n => ({ wood: 40 * n, stone: 80 * n, gold: 20 * n });
+function defFix() {
+  S.def = S.def || { wall: 0, guards: [], found: {} };
+  const bn = new Set((S.bench || []).map(c => c.name));
+  S.def.guards = S.def.guards
+    .filter(
+      g =>
+        bn.has(g.n) &&
+        !(S.lodge && S.lodge.chefs.includes(g.n)) &&
+        !isOut(g.n) &&
+        !S.plots.some(p => p && (p.w || []).includes(g.n)),
+    )
+    .slice(0, gSlots());
 }
-function bindDef(el){
- const D=S.def,go=()=>{save();draw()};
- el.querySelector('#dfb').onclick=()=>{tab='town';dsel=null;dmsg='';draw()};
- el.querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ds;dsel=dsel===i?null:i;dmsg='';draw()});
- el.querySelectorAll('[data-dh]').forEach(b=>b.onclick=()=>{D.guards.push({n:b.dataset.dh,pat:false});dmsg=b.dataset.dh+' is now a town guard.';dsel=null;go()});
- el.querySelectorAll('[data-da]').forEach(b=>b.onclick=()=>{const a=b.dataset.da,g=D.guards[dsel];
-  if(a==='mode'&&g){g.pat=!g.pat;dmsg=g.n+(g.pat?' set out on patrol.':' is standing watch.')}
-  else if(a==='fire'&&g){D.guards.splice(dsel,1);dmsg=g.n+' is no longer a guard.';dsel=null}
-  else if(a==='wall'){const n=D.wall+1,c=wallCost(n);if(busy||n>5||!afford(c))return;for(const r in c)S.res[r]-=c[r];D.wall=n;dmsg='Walls raised to level '+n+'.'}
-  go()});
+const guardEligible = () => expEligible().sort((a, b) => (a.rs ?? 50) - (b.rs ?? 50));
+function defHtml() {
+  const D = S.def,
+    sl = gSlots(),
+    gs = D.guards,
+    dm = Math.round((1 - dmul()) * 100);
+  let h = `<div class="sth"><h2 style="margin:0">🛡️ Town defenses</h2><button class="chip" id="dfb">‹ Back to town</button></div><p class="syp">When the dungeon breaks, guards try to repel each attack, and walls and watchtowers soften the blows that get through. Guards also keep residents safe.</p>`;
+  if (dmsg) h += `<div class="dt" style="margin:0 0 8px">${dmsg}</div>`;
+  h += `<div class="lgs"><div><b>Lv ${D.wall}</b><small>Walls</small></div><div><b>−${dm}%</b><small>Break damage</small></div><div><b>${gs.length}/${sl}</b><small>Guards</small></div></div>`;
+  h +=
+    '<h2>Guards</h2><div class="party">' +
+    Array.from({ length: sl }, (_, i) => {
+      const g = gs[i],
+        c = g && S.bench.find(x => x.name === g.n),
+        on = dsel === i ? 'on' : '';
+      return c
+        ? `<button class="ch ${on}" data-ds="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${g.pat ? '🚶 Patrol' : '👁️ Watch'} · ${Math.round(rp(c, g) * 100)}%</small></button>`
+        : `<button class="ch rm empty ${on}" data-ds="${i}"><div class="ic">🛡️</div><small>Post a guard</small></button>`;
+    }).join('') +
+    '</div>';
+  if (dsel != null) {
+    const g = gs[dsel],
+      c = g && S.bench.find(x => x.name === g.n);
+    if (c)
+      h += `<div class="dt"><b>${c.name}</b> is ${g.pat ? 'patrolling the island' : 'standing watch'}. ${g.pat ? 'Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only defend at half strength.' : 'Guards on watch defend at full strength during a dungeon break.'}<button class="cta" data-da="mode">${g.pat ? 'Station on watch' : 'Send on patrol'}</button><button class="cta" data-da="fire">Relieve guard</button></div>`;
+    else {
+      const el = guardEligible();
+      h += `<div class="dt"><b>Choose a guard</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small></button>`).join('')}</div><p class="syp">Champions with low morale or weak stats make good guards. Each repelled attack restores some of their courage.</p>` : '<p class="syp">No free reserve champions. Summon more, or relieve a chef or worker.</p>'}</div>`;
+    }
+  }
+  const f = D.found || {},
+    fk = Object.keys(f);
+  if (fk.length)
+    h += `<p class="syp">Patrols have found ${fk.map(r => `${RESI[r]} ${f[r]}`).join(' ')} so far.</p>`;
+  h += `<p class="syp">You have ${sl} guard posts. Each watchtower you build on a plot adds 2 more.</p>`;
+  if (D.wall >= 5)
+    h +=
+      '<div class="hcard"><h3>Walls complete</h3><p class="pd">Your walls are at their highest level.</p></div>';
+  else {
+    const n = D.wall + 1,
+      c = wallCost(n);
+    h += `<div class="hcard"><h3>Build walls to Lv ${n}</h3><p class="pd">Stone walls around the island. Each level cuts dungeon break damage by 8%.</p>${matsHtml(c)}<button class="pb" data-da="wall" ${afford(c) && !busy ? '' : 'disabled'}>Build walls</button></div>`;
+  }
+  return h;
 }
-const DAY=864e5,LIMIT=5*DAY;
-function left(){const ms=Math.max(0,LIMIT-(Date.now()-S.clearedAt));return Math.floor(ms/DAY)+'d '+Math.floor(ms%DAY/36e5)+'h '+Math.floor(ms%36e5/6e4)+'m'}
-function checkBreak(){
- if(!S.started||busy||!S.clearedAt)return false;
- lodgeFix();hpFix();defFix();calcB();
- let n=0,dead=0,ruin=0,hit={},blk=0;
- while(Date.now()-S.clearedAt>=LIMIT&&n<6){
-  n++;S.clearedAt+=LIMIT;
-  const lost=Math.ceil(S.pop/2*Math.max(.2,1-.15*S.def.guards.length));S.pop=Math.max(1,S.pop-lost);dead+=lost;
-  const tg=S.plots.filter(p=>p&&p.hp>0).map(p=>({o:p,n:BLD[p.k].n})).concat(S.lodge.hp>0?[{o:S.lodge,n:'Champion lodge'}]:[]);
-  for(let j=0;j<3&&tg.length;j++){const gd=S.def.guards.find(g=>{const c=(S.bench||[]).find(x=>x.name===g.n);return c&&Math.random()<rp(c,g)});if(gd){blk++;const c=S.bench.find(x=>x.name===gd.n);c.rs=Math.min(100,(c.rs??50)+5);continue}const t=pick(tg),d=Math.round((40+8*S.unlocked)*(.7+Math.random()*.6)*dmul());const rd=Math.min(t.o.hp,d);t.o.hp-=rd;hit[t.n]=(hit[t.n]||0)+rd;if(t.o.hp<=0){ruin++;tg.splice(tg.indexOf(t),1)}}
- }
- if(!n)return false;
- S.clearedAt=Math.max(S.clearedAt,Date.now()-LIMIT+DAY);
- const parts=Object.keys(hit).map(k=>k+' took '+hit[k]+' damage');
- if(ruin)parts.push(ruin+' building'+(ruin>1?'s were':' was')+' wrecked');
- S.report='The dungeon broke open'+(n>1?' '+n+' times':'')+'. Monsters swarmed the island: '+dead+' residents were killed'+(parts.length?'. '+parts.join(', '):'')+'.'+(blk?` Your guards repelled ${blk} attack${blk>1?'s':''}.`:'');
- save();return true;
+function bindDef(el) {
+  const D = S.def,
+    go = () => {
+      save();
+      draw();
+    };
+  el.querySelector('#dfb').onclick = () => {
+    tab = 'town';
+    dsel = null;
+    dmsg = '';
+    draw();
+  };
+  el.querySelectorAll('[data-ds]').forEach(
+    b =>
+      (b.onclick = () => {
+        const i = +b.dataset.ds;
+        dsel = dsel === i ? null : i;
+        dmsg = '';
+        draw();
+      }),
+  );
+  el.querySelectorAll('[data-dh]').forEach(
+    b =>
+      (b.onclick = () => {
+        D.guards.push({ n: b.dataset.dh, pat: false });
+        dmsg = b.dataset.dh + ' is now a town guard.';
+        dsel = null;
+        go();
+      }),
+  );
+  el.querySelectorAll('[data-da]').forEach(
+    b =>
+      (b.onclick = () => {
+        const a = b.dataset.da,
+          g = D.guards[dsel];
+        if (a === 'mode' && g) {
+          g.pat = !g.pat;
+          dmsg = g.n + (g.pat ? ' set out on patrol.' : ' is standing watch.');
+        } else if (a === 'fire' && g) {
+          D.guards.splice(dsel, 1);
+          dmsg = g.n + ' is no longer a guard.';
+          dsel = null;
+        } else if (a === 'wall') {
+          const n = D.wall + 1,
+            c = wallCost(n);
+          if (busy || n > 5 || !afford(c)) return;
+          for (const r in c) S.res[r] -= c[r];
+          D.wall = n;
+          dmsg = 'Walls raised to level ' + n + '.';
+        }
+        go();
+      }),
+  );
+}
+const DAY = 864e5,
+  LIMIT = 5 * DAY;
+function left() {
+  const ms = Math.max(0, LIMIT - (Date.now() - S.clearedAt));
+  return (
+    Math.floor(ms / DAY) +
+    'd ' +
+    Math.floor((ms % DAY) / 36e5) +
+    'h ' +
+    Math.floor((ms % 36e5) / 6e4) +
+    'm'
+  );
+}
+function checkBreak() {
+  if (!S.started || busy || !S.clearedAt) return false;
+  lodgeFix();
+  hpFix();
+  defFix();
+  calcB();
+  let n = 0,
+    dead = 0,
+    ruin = 0,
+    hit = {},
+    blk = 0;
+  while (Date.now() - S.clearedAt >= LIMIT && n < 6) {
+    n++;
+    S.clearedAt += LIMIT;
+    const lost = Math.ceil((S.pop / 2) * Math.max(0.2, 1 - 0.15 * S.def.guards.length));
+    S.pop = Math.max(1, S.pop - lost);
+    dead += lost;
+    const tg = S.plots
+      .filter(p => p && p.hp > 0)
+      .map(p => ({ o: p, n: BLD[p.k].n }))
+      .concat(S.lodge.hp > 0 ? [{ o: S.lodge, n: 'Champion lodge' }] : []);
+    for (let j = 0; j < 3 && tg.length; j++) {
+      const gd = S.def.guards.find(g => {
+        const c = (S.bench || []).find(x => x.name === g.n);
+        return c && Math.random() < rp(c, g);
+      });
+      if (gd) {
+        blk++;
+        const c = S.bench.find(x => x.name === gd.n);
+        c.rs = Math.min(100, (c.rs ?? 50) + 5);
+        continue;
+      }
+      const t = pick(tg),
+        d = Math.round((40 + 8 * S.unlocked) * (0.7 + Math.random() * 0.6) * dmul());
+      const rd = Math.min(t.o.hp, d);
+      t.o.hp -= rd;
+      hit[t.n] = (hit[t.n] || 0) + rd;
+      if (t.o.hp <= 0) {
+        ruin++;
+        tg.splice(tg.indexOf(t), 1);
+      }
+    }
+  }
+  if (!n) return false;
+  S.clearedAt = Math.max(S.clearedAt, Date.now() - LIMIT + DAY);
+  const parts = Object.keys(hit).map(k => k + ' took ' + hit[k] + ' damage');
+  if (ruin) parts.push(ruin + ' building' + (ruin > 1 ? 's were' : ' was') + ' wrecked');
+  S.report =
+    'The dungeon broke open' +
+    (n > 1 ? ' ' + n + ' times' : '') +
+    '. Monsters swarmed the island: ' +
+    dead +
+    ' residents were killed' +
+    (parts.length ? '. ' + parts.join(', ') : '') +
+    '.' +
+    (blk ? ` Your guards repelled ${blk} attack${blk > 1 ? 's' : ''}.` : '');
+  save();
+  return true;
 }

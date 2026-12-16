@@ -1,48 +1,210 @@
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
-function bcost(k,l){const b=BLD[k].c,m=Math.pow(1.5,l),o={};for(const r in b)o[r]=Math.round(b[r]*m);return o}
-const slots=p=>Math.min(3,p.l);
-const jLv=(c,k)=>1+Math.min(9,Math.floor(((c.sk||{})[k]||0)/24));
-const wRank=(c,k)=>jLv(c,k);
-const wSpeed=(c,k)=>(1+.1*(c.star-1))*(1+.1*(jLv(c,k)-1));
-function jobFix(){const bn=new Set((S.bench||[]).map(c=>c.name)),ch=new Set(S.lodge.chefs.filter(Boolean)),seen=new Set();S.plots.forEach(p=>{if(!p||!JOB[p.k])return;p.w=(p.w||[]).filter(n=>bn.has(n)&&!ch.has(n)&&!isGuard(n)&&!isOut(n)&&!seen.has(n)&&seen.add(n)).slice(0,slots(p))})}
-function jobTxt(c){const gd=S.def&&S.def.guards.find(x=>x.n===c.name);if(gd)return 'Town guard ('+(gd.pat?'on patrol':'on watch')+')';if(S.lodge&&S.lodge.chefs.includes(c.name))return 'Lodge chef';if(isOut(c.name))return 'Exploring the wilds';const p=S.plots.find(p=>p&&(p.w||[]).includes(c.name));return p?JOB[p.k].t+' at the '+BLD[p.k].n.toLowerCase():'None'}
-function prodHour(){
- relHour();griefHour();bfEvents();
- if(S.lodge&&S.lodge.hp>0)S.lodge.chefs.filter(Boolean).forEach(n=>{const c=allC().find(x=>x.name===n);if(c){c.sk=c.sk||{};c.sk.cook=(c.sk.cook||0)+1}});
- if(S.def)S.def.guards.forEach(g=>{const c=(S.bench||[]).find(x=>x.name===g.n);if(!c)return;c.sk=c.sk||{};c.sk.guard=(c.sk.guard||0)+1;c.rs=Math.min(100,(c.rs??50)+(g.pat?.5:.2));if(g.pat&&!wxNow().w.nopat&&Math.random()<.1){const r=pick(['wood','stone','gold']),v=3+rnd(6);S.res[r]+=v;S.def.found[r]=(S.def.found[r]||0)+v}});
- const byN=n=>(S.bench||[]).find(c=>c.name===n);S.stash=S.stash||[];
- S.plots.forEach(p=>{if(!p||!JOB[p.k]||p.hp<=0)return;let r=0;(p.w||[]).forEach(n=>{const c=byN(n);if(!c)return;r+=wSpeed(c,JSK[p.k]);c.wx=(c.wx||0)+1;c.sk=c.sk||{};c.sk[JSK[p.k]]=(c.sk[JSK[p.k]]||0)+1});r*=(1+.15*(p.l-1))*wxMul(p.k);if(!r)return;
-  if(p.k==='farm'){S.res.food=(S.res.food||0)+3*r;p.made=(p.made||0)+3*r;return}
-  const per=p.k==='smithy'?3:2,cost=p.k==='smithy'?{ore:3,wood:2}:{herbs:2,food:1};
-  p.prog=Math.min(5,(p.prog||0)+r/per);
-  while(p.prog>=1&&afford(cost)){for(const k in cost)S.res[k]-=cost[k];p.prog-=1;p.made=(p.made||0)+1;if(p.k==='smithy')S.stash.push(newItem(p.l*2+Math.floor((S.unlocked||1)/2)));else S.res.potion=(S.res.potion||0)+1}
- });
- const L=S.lodge;if(L&&L.hp<=0)L.fedOK=false;else if(L){const rs=L.rooms.filter(Boolean).length,f=Math.min(rs,chefCap());if((S.res.food||0)>=f){S.res.food-=f;L.fedOK=true}else L.fedOK=false}
+function bcost(k, l) {
+  const b = BLD[k].c,
+    m = Math.pow(1.5, l),
+    o = {};
+  for (const r in b) o[r] = Math.round(b[r] * m);
+  return o;
 }
-function workHtml(){
- const p=S.plots[wk];if(!p||!JOB[p.k])return '<div class="sth"><h2 style="margin:0">Building gone</h2><button class="chip" id="wkb">‹ Back to town</button></div>';
- const J=JOB[p.k],B=BLD[p.k],ws=(p.w||[]).map(n=>(S.bench||[]).find(c=>c.name===n)).filter(Boolean),sl=slots(p),rate=ws.reduce((a,c)=>a+wSpeed(c,JSK[p.k]),0)*(1+.15*(p.l-1))*wxMul(p.k);
- let h=`<div class="sth"><h2 style="margin:0">${B.e} ${B.n} · Lv ${p.l}</h2><button class="chip" id="wkb">‹ Back to town</button></div><p class="syp">${J.info}</p>`;
- if(wmsg)h+=`<div class="dt" style="margin:0 0 8px">${wmsg}</div>`;
- h+=`<div class="lgs"><div><b>${ws.length}/${sl}</b><small>Workers</small></div><div><b>${J.rate(rate)}</b><small>Output</small></div><div><b>${J.made(p)}</b><small>Made so far</small></div></div>`;
- h+=`<h2>${J.t}s</h2><div class="party">`+Array.from({length:sl},(_,i)=>{const c=ws[i],on=wsel===i?'on':'';return c?`<button class="ch ${on}" data-ws="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${J.e} ${SKL[JSK[p.k]].n} ${wRank(c,JSK[p.k])}</small></button>`:`<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>Hire a ${J.t.toLowerCase()}</small></button>`}).join('')+'</div>';
- if(wsel!=null){const c=ws[wsel];
-  if(c)h+=`<div class="dt"><b>${c.name}</b> has ${Math.floor((c.sk||{})[JSK[p.k]]||0)} hours of ${SKL[JSK[p.k]].n.toLowerCase()} experience (level ${jLv(c,JSK[p.k])} of 10).<button class="cta" data-wa="fire">Relieve worker</button></div>`;
-  else{const el=expEligible();h+=`<div class="dt"><b>Choose a ${J.t.toLowerCase()}</b>${el.length?`<div class="party" style="margin-top:6px">${el.map(c=>`<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c)?'😨 ':''}${resolve(c).n}</small></button>`).join('')}</div>`:'<p class="syp">No free reserve champions. Summon more, or relieve a chef or worker.</p>'}</div>`}}
- return h+`<p class="syp">Only reserve champions can work. Higher-star champions work faster, and workers speed up with experience: their skill rises a level every 24 hours worked, up to level 10.${sl<3?' Upgrade this building to open more worker slots.':''}</p>`;
+const slots = p => Math.min(3, p.l);
+const jLv = (c, k) => 1 + Math.min(9, Math.floor(((c.sk || {})[k] || 0) / 24));
+const wRank = (c, k) => jLv(c, k);
+const wSpeed = (c, k) => (1 + 0.1 * (c.star - 1)) * (1 + 0.1 * (jLv(c, k) - 1));
+function jobFix() {
+  const bn = new Set((S.bench || []).map(c => c.name)),
+    ch = new Set(S.lodge.chefs.filter(Boolean)),
+    seen = new Set();
+  S.plots.forEach(p => {
+    if (!p || !JOB[p.k]) return;
+    p.w = (p.w || [])
+      .filter(
+        n => bn.has(n) && !ch.has(n) && !isGuard(n) && !isOut(n) && !seen.has(n) && seen.add(n),
+      )
+      .slice(0, slots(p));
+  });
 }
-function bindWork(el){
- const p=S.plots[wk],go=()=>{save();draw()};
- el.querySelector('#wkb').onclick=()=>{tab='town';wsel=null;wmsg='';draw()};
- if(!p)return;
- el.querySelectorAll('[data-ws]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ws;wsel=wsel===i?null:i;wmsg='';draw()});
- el.querySelectorAll('[data-wh]').forEach(b=>b.onclick=()=>{p.w=(p.w||[]).concat(b.dataset.wh);wmsg=b.dataset.wh+' started work as a '+JOB[p.k].t.toLowerCase()+'.';wsel=null;go()});
- el.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>{const n=(p.w||[])[wsel];p.w=(p.w||[]).filter(x=>x!==n);wmsg=n+' stopped working.';wsel=null;go()});
+function jobTxt(c) {
+  const gd = S.def && S.def.guards.find(x => x.n === c.name);
+  if (gd) return 'Town guard (' + (gd.pat ? 'on patrol' : 'on watch') + ')';
+  if (S.lodge && S.lodge.chefs.includes(c.name)) return 'Lodge chef';
+  if (isOut(c.name)) return 'Exploring the wilds';
+  const p = S.plots.find(p => p && (p.w || []).includes(c.name));
+  return p ? JOB[p.k].t + ' at the ' + BLD[p.k].n.toLowerCase() : 'None';
 }
-const maxHp=p=>100+40*(p.l-1),lodgeMax=L=>200+100*(L.lv-1),lodgeBase=L=>L.lv>=2?lodgeCost(L.lv):{wood:100,stone:70};
-function repCost(base,hp,mx){const f=.5*(mx-hp)/mx,o={};for(const r in base){const v=Math.ceil(base[r]*f);if(v>0)o[r]=v}return o}
-function hpFix(){S.plots.forEach(p=>{if(p&&p.hp==null)p.hp=maxHp(p)});if(S.lodge&&S.lodge.hp==null)S.lodge.hp=lodgeMax(S.lodge)}
-const hpCol=f=>f>.6?'#3f9a62':f>.3?'#d9a43a':'#c4553c';
-function hpBarHtml(h,m){const f=Math.max(0,h)/m;return `<div class="mr"><span class="mi" aria-hidden="true">❤️</span><span class="mb"><i style="width:${100*f}%;background:${hpCol(f)}"></i><em>Health ${Math.round(h)}/${m}</em></span></div>`}
-const hpMini=(h,m)=>`<i class="hpb" aria-hidden="true"><i style="width:${100*Math.max(0,h)/m}%;background:${hpCol(h/m)}"></i></i>`;
-function calcB(){S.b={forge:0,barracks:0,workshop:0,farm:0,smithy:0,apoth:0,watch:0,memorial:0};S.plots.forEach(p=>{if(p&&p.hp>0)S.b[p.k]=(S.b[p.k]||0)+p.l})}
+function prodHour() {
+  relHour();
+  griefHour();
+  bfEvents();
+  if (S.lodge && S.lodge.hp > 0)
+    S.lodge.chefs.filter(Boolean).forEach(n => {
+      const c = allC().find(x => x.name === n);
+      if (c) {
+        c.sk = c.sk || {};
+        c.sk.cook = (c.sk.cook || 0) + 1;
+      }
+    });
+  if (S.def)
+    S.def.guards.forEach(g => {
+      const c = (S.bench || []).find(x => x.name === g.n);
+      if (!c) return;
+      c.sk = c.sk || {};
+      c.sk.guard = (c.sk.guard || 0) + 1;
+      c.rs = Math.min(100, (c.rs ?? 50) + (g.pat ? 0.5 : 0.2));
+      if (g.pat && !wxNow().w.nopat && Math.random() < 0.1) {
+        const r = pick(['wood', 'stone', 'gold']),
+          v = 3 + rnd(6);
+        S.res[r] += v;
+        S.def.found[r] = (S.def.found[r] || 0) + v;
+      }
+    });
+  const byN = n => (S.bench || []).find(c => c.name === n);
+  S.stash = S.stash || [];
+  S.plots.forEach(p => {
+    if (!p || !JOB[p.k] || p.hp <= 0) return;
+    let r = 0;
+    (p.w || []).forEach(n => {
+      const c = byN(n);
+      if (!c) return;
+      r += wSpeed(c, JSK[p.k]);
+      c.wx = (c.wx || 0) + 1;
+      c.sk = c.sk || {};
+      c.sk[JSK[p.k]] = (c.sk[JSK[p.k]] || 0) + 1;
+    });
+    r *= (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
+    if (!r) return;
+    if (p.k === 'farm') {
+      S.res.food = (S.res.food || 0) + 3 * r;
+      p.made = (p.made || 0) + 3 * r;
+      return;
+    }
+    const per = p.k === 'smithy' ? 3 : 2,
+      cost = p.k === 'smithy' ? { ore: 3, wood: 2 } : { herbs: 2, food: 1 };
+    p.prog = Math.min(5, (p.prog || 0) + r / per);
+    while (p.prog >= 1 && afford(cost)) {
+      for (const k in cost) S.res[k] -= cost[k];
+      p.prog -= 1;
+      p.made = (p.made || 0) + 1;
+      if (p.k === 'smithy') S.stash.push(newItem(p.l * 2 + Math.floor((S.unlocked || 1) / 2)));
+      else S.res.potion = (S.res.potion || 0) + 1;
+    }
+  });
+  const L = S.lodge;
+  if (L && L.hp <= 0) L.fedOK = false;
+  else if (L) {
+    const rs = L.rooms.filter(Boolean).length,
+      f = Math.min(rs, chefCap());
+    if ((S.res.food || 0) >= f) {
+      S.res.food -= f;
+      L.fedOK = true;
+    } else L.fedOK = false;
+  }
+}
+function workHtml() {
+  const p = S.plots[wk];
+  if (!p || !JOB[p.k])
+    return '<div class="sth"><h2 style="margin:0">Building gone</h2><button class="chip" id="wkb">‹ Back to town</button></div>';
+  const J = JOB[p.k],
+    B = BLD[p.k],
+    ws = (p.w || []).map(n => (S.bench || []).find(c => c.name === n)).filter(Boolean),
+    sl = slots(p),
+    rate = ws.reduce((a, c) => a + wSpeed(c, JSK[p.k]), 0) * (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
+  let h = `<div class="sth"><h2 style="margin:0">${B.e} ${B.n} · Lv ${p.l}</h2><button class="chip" id="wkb">‹ Back to town</button></div><p class="syp">${J.info}</p>`;
+  if (wmsg) h += `<div class="dt" style="margin:0 0 8px">${wmsg}</div>`;
+  h += `<div class="lgs"><div><b>${ws.length}/${sl}</b><small>Workers</small></div><div><b>${J.rate(rate)}</b><small>Output</small></div><div><b>${J.made(p)}</b><small>Made so far</small></div></div>`;
+  h +=
+    `<h2>${J.t}s</h2><div class="party">` +
+    Array.from({ length: sl }, (_, i) => {
+      const c = ws[i],
+        on = wsel === i ? 'on' : '';
+      return c
+        ? `<button class="ch ${on}" data-ws="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${J.e} ${SKL[JSK[p.k]].n} ${wRank(c, JSK[p.k])}</small></button>`
+        : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>Hire a ${J.t.toLowerCase()}</small></button>`;
+    }).join('') +
+    '</div>';
+  if (wsel != null) {
+    const c = ws[wsel];
+    if (c)
+      h += `<div class="dt"><b>${c.name}</b> has ${Math.floor((c.sk || {})[JSK[p.k]] || 0)} hours of ${SKL[JSK[p.k]].n.toLowerCase()} experience (level ${jLv(c, JSK[p.k])} of 10).<button class="cta" data-wa="fire">Relieve worker</button></div>`;
+    else {
+      const el = expEligible();
+      h += `<div class="dt"><b>Choose a ${J.t.toLowerCase()}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small></button>`).join('')}</div>` : '<p class="syp">No free reserve champions. Summon more, or relieve a chef or worker.</p>'}</div>`;
+    }
+  }
+  return (
+    h +
+    `<p class="syp">Only reserve champions can work. Higher-star champions work faster, and workers speed up with experience: their skill rises a level every 24 hours worked, up to level 10.${sl < 3 ? ' Upgrade this building to open more worker slots.' : ''}</p>`
+  );
+}
+function bindWork(el) {
+  const p = S.plots[wk],
+    go = () => {
+      save();
+      draw();
+    };
+  el.querySelector('#wkb').onclick = () => {
+    tab = 'town';
+    wsel = null;
+    wmsg = '';
+    draw();
+  };
+  if (!p) return;
+  el.querySelectorAll('[data-ws]').forEach(
+    b =>
+      (b.onclick = () => {
+        const i = +b.dataset.ws;
+        wsel = wsel === i ? null : i;
+        wmsg = '';
+        draw();
+      }),
+  );
+  el.querySelectorAll('[data-wh]').forEach(
+    b =>
+      (b.onclick = () => {
+        p.w = (p.w || []).concat(b.dataset.wh);
+        wmsg = b.dataset.wh + ' started work as a ' + JOB[p.k].t.toLowerCase() + '.';
+        wsel = null;
+        go();
+      }),
+  );
+  el.querySelectorAll('[data-wa]').forEach(
+    b =>
+      (b.onclick = () => {
+        const n = (p.w || [])[wsel];
+        p.w = (p.w || []).filter(x => x !== n);
+        wmsg = n + ' stopped working.';
+        wsel = null;
+        go();
+      }),
+  );
+}
+const maxHp = p => 100 + 40 * (p.l - 1),
+  lodgeMax = L => 200 + 100 * (L.lv - 1),
+  lodgeBase = L => (L.lv >= 2 ? lodgeCost(L.lv) : { wood: 100, stone: 70 });
+function repCost(base, hp, mx) {
+  const f = (0.5 * (mx - hp)) / mx,
+    o = {};
+  for (const r in base) {
+    const v = Math.ceil(base[r] * f);
+    if (v > 0) o[r] = v;
+  }
+  return o;
+}
+function hpFix() {
+  S.plots.forEach(p => {
+    if (p && p.hp == null) p.hp = maxHp(p);
+  });
+  if (S.lodge && S.lodge.hp == null) S.lodge.hp = lodgeMax(S.lodge);
+}
+const hpCol = f => (f > 0.6 ? '#3f9a62' : f > 0.3 ? '#d9a43a' : '#c4553c');
+function hpBarHtml(h, m) {
+  const f = Math.max(0, h) / m;
+  return `<div class="mr"><span class="mi" aria-hidden="true">❤️</span><span class="mb"><i style="width:${100 * f}%;background:${hpCol(f)}"></i><em>Health ${Math.round(h)}/${m}</em></span></div>`;
+}
+const hpMini = (h, m) =>
+  `<i class="hpb" aria-hidden="true"><i style="width:${(100 * Math.max(0, h)) / m}%;background:${hpCol(h / m)}"></i></i>`;
+function calcB() {
+  S.b = { forge: 0, barracks: 0, workshop: 0, farm: 0, smithy: 0, apoth: 0, watch: 0, memorial: 0 };
+  S.plots.forEach(p => {
+    if (p && p.hp > 0) S.b[p.k] = (S.b[p.k] || 0) + p.l;
+  });
+}
