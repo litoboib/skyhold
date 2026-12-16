@@ -1,0 +1,14 @@
+// Settings dialog and sound effects.
+let SET={master:80,music:60,sfx:80,muted:false};try{const r=localStorage.getItem('skyhold-settings');if(r)SET={...SET,...JSON.parse(r)}}catch(e){}
+function saveSet(){try{localStorage.setItem('skyhold-settings',JSON.stringify(SET))}catch(e){}}
+let AC=null;
+function sfx(k){const v=SET.muted?0:SET.master/100*SET.sfx/100;if(v<=0)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const N={tap:[[660,.06]],win:[[523,.12],[659,.12],[784,.22]],lose:[[392,.16],[311,.28]]}[k]||[];let t=AC.currentTime;N.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25*v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.9})}catch(e){}}
+function setUI(){document.querySelectorAll('[data-vol]').forEach(i=>{const k=i.dataset.vol;i.value=SET[k];document.getElementById('v-'+k).textContent=SET[k]+'%';i.disabled=SET.muted});document.getElementById('smute').checked=SET.muted}
+function openSet(o){document.getElementById('settings').hidden=!o;if(o){setUI();document.getElementById('sclose').focus()}else document.getElementById('lset').focus()}
+document.getElementById('lset').onclick=()=>openSet(true);
+document.getElementById('sclose').onclick=document.getElementById('sdone').onclick=()=>openSet(false);
+document.getElementById('settings').onclick=e=>{if(e.target.id==='settings')openSet(false)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('settings').hidden)openSet(false)});
+document.querySelectorAll('[data-vol]').forEach(i=>{i.oninput=()=>{SET[i.dataset.vol]=+i.value;document.getElementById('v-'+i.dataset.vol).textContent=i.value+'%';saveSet()};i.onchange=()=>sfx('tap')});
+document.getElementById('smute').onchange=e=>{SET.muted=e.target.checked;saveSet();setUI()};
+document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('tap')});

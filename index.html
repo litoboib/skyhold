@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyhold</title>
+<meta name="claude:search" content="Skyhold is a phone-friendly fantasy game. Summon five champions in a chamber on a floating island, send them through a dungeon portal to fight monsters across 100 levels, then spend the loot to build up your island town. Similar to an auto-battler with town management.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="lobby">
+ <div class="ltop"><div class="lchip">🏝️ <b>Skyhold</b></div><div class="lchip" id="lres"></div></div>
+ <div class="lbadge" id="lbreak"></div>
+ <svg class="lart" viewBox="0 0 300 250" aria-hidden="true"><ellipse cx="60" cy="40" rx="36" ry="10" fill="#fff" opacity=".7"/><ellipse cx="245" cy="72" rx="42" ry="11" fill="#fff" opacity=".6"/><ellipse cx="215" cy="222" rx="40" ry="9" fill="#fff" opacity=".5"/><path d="M46 134 Q150 124 254 134 L208 218 Q150 248 92 218 Z" fill="#8a6648"/><path d="M112 190 L150 238 L186 192 Z" fill="#6f4f37"/><ellipse cx="150" cy="132" rx="108" ry="26" fill="#79a35f"/><path d="M52 128 a17 17 0 0 1 34 0 z" fill="#5a4bb5"/><circle cx="69" cy="114" r="4" fill="#f3efff"/><rect x="136" y="74" width="28" height="58" fill="#cfc9e0"/><polygon points="132,76 168,76 150,46" fill="#5a4bb5"/><rect x="146" y="96" width="8" height="12" fill="#5a4bb5"/><rect x="96" y="112" width="28" height="20" fill="#e8d9b8"/><polygon points="92,113 128,113 110,98" fill="#b3452f"/><rect x="178" y="114" width="26" height="18" fill="#e8d9b8"/><polygon points="174,115 208,115 191,101" fill="#b3452f"/><ellipse cx="240" cy="112" rx="10" ry="18" fill="#9d90f0"/><ellipse cx="240" cy="112" rx="5" ry="12" fill="#f3efff" opacity=".85"/></svg>
+ <div class="lfairy"><span class="fi" aria-hidden="true">🧚</span><p id="lsay" aria-live="polite"></p></div>
+ <button id="town" class="lb"><span class="le">🏘️</span><span>Town</span><i id="ldot" hidden></i></button>
+ <button id="lset" class="lsb" aria-label="Settings">⚙️</button>
+ <div id="settings" class="sdlg" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sett"><button class="x" id="sclose" aria-label="Close settings">✕</button><h3 id="sett">Settings</h3>
+  <label class="srow"><span>Master volume <b id="v-master"></b></span><input type="range" min="0" max="100" step="5" data-vol="master"></label>
+  <label class="srow"><span>Music <b id="v-music"></b></span><input type="range" min="0" max="100" step="5" data-vol="music"></label>
+  <label class="srow"><span>Sound effects <b id="v-sfx"></b></span><input type="range" min="0" max="100" step="5" data-vol="sfx"></label>
+  <label class="stog"><input type="checkbox" id="smute"> Mute all sound</label>
+  <p class="pd">Music will arrive in a later version.</p>
+  <button class="pb" id="sdone">Done</button></div></div>
+</div>
+<div id="game" hidden>
+<h1>Skyhold</h1>
+<div class="fairy"><span class="fi" aria-hidden="true">🧚</span><p id="fsay" aria-live="polite"></p></div>
+<div class="tabs"><button id="tl">‹ Lobby</button><button id="tt" class="on">Town</button><button id="tu">Units</button><button id="ts">Store</button></div>
+<div id="island"></div>
+<div id="main"></div><div id="units" hidden></div><div id="store" hidden></div><div id="synth" hidden></div><div id="lodge" hidden></div><div id="work" hidden></div><div id="wild" hidden></div><div id="def" hidden></div>
+<div id="battle" hidden><div id="bt"></div><div class="bar e"><i id="eb"></i></div><div class="party" id="bp" style="margin-top:8px"></div><div id="log"></div><button class="cta" id="retreat" hidden>Retreat now</button></div>
+<button class="link" id="reset">Start over</button>
+</div>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/units.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/relationships.js"></script>
+<script src="js/lodge.js"></script>
+<script src="js/town.js"></script>
+<script src="js/wildgate.js"></script>
+<script src="js/defenses.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/store.js"></script>
+<script src="js/map.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+# Skyhold
+
+A phone-friendly fantasy game: summon champions, fight through 100 dungeon levels, and build up a floating island town.
+
+## Play / preview
+
+**Easiest:** open `index.html` directly in a browser (double-click it). No build step needed.
+
+**With a local server** (needs [Node.js](https://nodejs.org), no packages to install):
+
+```bash
+npm start
+```
+
+Then open http://localhost:8080. Set `PORT` to use a different port.
+
+**Single-file version:** to get one self-contained HTML file (like the original `skyhold.html`) for sharing or hosting:
+
+```bash
+npm run build
+```
+
+This writes `dist/skyhold.html` with all CSS, JavaScript and images inlined.
+
+## Project layout
+
+```
+index.html          Page markup (lobby, settings dialog, game screens)
+css/style.css       All styles
+assets/             Images (Emberlyn's portrait)
+js/                 Game code, loaded in this order:
+  data.js           Static data: roles, classes, buildings, skills, items, skins, jobs,
+                    weather tables, relics, personalities, legends
+  core.js           Random helpers, UI state variables, save/load
+  weather.js        Daily forecast and current weather
+  units.js          Champions: summoning, stats, XP, Units screen, synthesizer, legends
+  inventory.js      Gear drops, equipping, inventory and stash
+  relationships.js  Bonds, rivalries, grief, friendship events
+  lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
+  town.js           Buildings, workers, hourly production, building health and repairs
+  wildgate.js       Seasons, gathering zones, expeditions
+  defenses.js       Walls, guards, patrols, the dungeon breaking open
+  combat.js         Monsters, elemental matchups, the fight loop, battle results, relics
+  store.js          Skin store
+  map.js            Island map: building art, terrain, detail panels, build bar
+  ui.js             Screen switching, lobby, fairy tips, draw()
+  audio.js          Settings dialog and sound effects
+  main.js           Startup: save migration, buttons, the 30-second game tick
+scripts/serve.js    Local preview server
+scripts/build.js    Bundles everything into dist/skyhold.html
+```
+
+The files are plain scripts (not ES modules) that share global variables, so they must load in the order listed in `index.html`. `main.js` must stay last. A file can use anything from any other file inside its functions, but code that runs immediately at load time can only use files loaded before it.
+
+Saves live in the browser's `localStorage` under `skyhold` and `skyhold-settings`, same as before. Browsers keep saves per site, so progress carries over only when the new version is opened from the same address as the old one.

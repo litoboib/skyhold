@@ -1,0 +1,94 @@
+// Champions: summoning, stats, classes, XP, the Units screen, skins, synthesizer, resolve, fallen, legends.
+const vr=()=>Math.round((.9+Math.random()*.2)*100)/100;
+function newName(){S.used=S.used||[];let n,i=0;do{n=pick(SYL1)+pick(SYL2);i++}while(S.used.includes(n)&&i<500);if(S.used.includes(n))n+=' '+(S.used.length+1);S.used.push(n);return n}
+function tierRoll(){const w=[40,28,18,10,4];let r=rnd(100),i=0;while(r>=w[i]){r-=w[i];i++}return i}
+function summon(){
+ const roles=['tank','healer','damage',pick(['tank','healer','damage']),pick(['tank','healer','damage'])].sort(()=>Math.random()-.5);
+ const big=rnd(5);
+ S.champs=roles.map((role,i)=>i===big?{name:newName(),role,star:3,tier:3,v:vr()}:{name:newName(),role,star:1+rnd(2),tier:tierRoll(),v:vr()});
+ S.champs.forEach(addCls);S.started=true;S.clearedAt=Date.now();save();draw();
+}
+function stats(c){
+ const m=STAR[c.star]*MULT[c.tier]*(c.v||1)*(1+.05*((c.lv||1)-1))*mood(c).m*((c.rs??50)>=70?1.05:1),b=BASE[c.role];
+ const k=CLS[c.cls]||{hp:1,atk:1,def:0};
+ const q=eqBonus(c);
+ return{hp:Math.round(b.hp*m*k.hp*(1+.06*S.b.barracks))+q.hp,atk:Math.round(b.atk*m*k.atk*(1+.06*S.b.forge))+q.atk,def:Math.round(b.def*m)+k.def+q.def};
+}
+function addCls(c){if(!c.pers)c.pers=pick(Object.keys(PERS));if(c.soc==null)c.soc=Math.max(5,Math.min(95,30+rnd(41)+(c.pers==='Cheerful'||c.pers==='Kind'?15:c.pers==='Loner'||c.pers==='Shy'?-20:0)));if(c.role==='damage'&&!c.cls)c.cls=pick(CLASSES);if(c.cls==='Mage'&&!c.el)c.el=pick(Object.keys(ELS));if(c.rs==null)c.rs=35+rnd(31)+c.star*3}
+function summonOne(){
+ S.bench=S.bench||[];
+ const cost=allC().length<5?0:60;if(busy||S.res.gold<cost||S.bench.length>=10)return;
+ S.res.gold-=cost;
+ if(legendFree('emberlyn')&&Math.random()<.015){S.bench.push(makeLegend('emberlyn'));S.legendNew=true;save();draw();return}
+ const role=pick(['tank','healer','damage','enhancer','sabotager']),r=rnd(100);
+ const c={name:newName(),role,star:r<60?1:r<90?2:3,tier:tierRoll(),v:vr()};
+ if(SKILLS[role])c.skill=pick(SKILLS[role]);addCls(c);
+ S.bench.push(c);save();draw();
+}
+function allUnits(){return S.champs.map((c,i)=>({c,loc:'Party',i})).concat((S.bench||[]).map((c,i)=>({c,loc:'Reserve',i})))}
+function unitsHtml(){
+ const u=allUnits();if(!u.length)return '<p>No champions yet. Summon your first 5 from the Town tab.</p>';
+ if(usel>=u.length)usel=0;
+ const x=u[usel],c=x.c,s=stats(c),k=c.cls,sub=c.cls||c.skill;
+ const crit=10+(k==='Assassin'?25:0),acc=90+(k==='Archer'?10:0),d=DESC[sub]||ROLED[c.role]||'';
+ const row=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+ const uc=(y,j)=>`<button class="ch ${j===usel?'on':''} ${usw&&y.loc!==x.loc?'tg':''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c)?'😨 ':''}${y.c.grief?'🖤 ':''}Lv ${y.c.lv||1} · ${y.c.el?ELS[y.c.el].e+' ':''}${y.c.cls||y.c.skill||ROLE[y.c.role]}</small></button>`;
+ return `<h2 style="margin:0 0 6px">Party 1 · main party</h2><div class="party">${u.map((y,j)=>y.loc==='Party'?uc(y,j):'').join('')}${'<div class="ch rm empty"><div class="ic">➕</div><small>Empty</small></div>'.repeat(Math.max(0,5-S.champs.length))}</div><h2 style="margin:12px 0 6px">Reserve</h2>${u.some(y=>y.loc==='Reserve')?`<div class="party">${u.map((y,j)=>y.loc==='Reserve'?uc(y,j):'').join('')}</div>`:'<p style="color:var(--mute);font-size:14px;margin:0">No reserve champions yet. Summon more from the Town tab.</p>'}
+ <div class="dt">${c.legend?`<img class="splash" src="${LEG[c.legend].img}" alt="${c.name} splash art">`:''}<h2 style="margin:0 0 2px">${ico(c)} ${c.name}</h2><div style="color:var(--mute);font-size:14px;margin-bottom:8px">${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub?' · '+(c.el?ELS[c.el].e+' '+ELS[c.el].n+' '+sub:sub):''} · ${x.loc}</div>
+ <div class="stb" role="tablist">${[['combat','Combat'],['social','Social'],['skills','Skills'],['gear','Gear'],['skins','Skins']].map(([q,l])=>`<button role="tab" aria-selected="${utab===q}" data-ut="${q}" class="${utab===q?'on':''}">${l}</button>`).join('')}</div>${utab==='skins'?skinsHtml(c):utab==='skills'?skillsHtml(c):utab==='gear'?invHtml(c):utab==='social'?socialHtml(c,row):combatHtml(c,s,row,crit,acc,d)}<button class="cta" id="sw" ${busy||!(S.bench||[]).length?'disabled':''}>${usw?'Cancel swap':(x.loc==='Reserve'?(S.champs.length<5?'Add to Party 1':'Swap into Party 1'):'Swap out of Party 1')}</button>
+ <p style="font-size:12.5px;color:var(--mute);margin:8px 0 0">${usw?'Now tap a '+(x.loc==='Party'?'reserve':'party')+' champion.':'Stats include Forge, Barracks and gear bonuses.'}</p></div>`;
+}
+function ico(c){const k=SKINS.find(x=>x.id===c.skin);if(c.legend&&!k)return `<img class="pic" src="${LEG[c.legend].img}" alt="">`;return k?k.e:RI[c.role]}
+function skinsHtml(c){
+ const own=SKINS.filter(k=>k.r===c.role&&(S.skins||[]).includes(k.id));
+ const sc=(id,e,n,bg)=>{const on=(c.skin||'default')===id;return `<button class="skc ${on?'on':''}" data-skin="${id}" aria-pressed="${on}"><span class="skb" style="background:${bg}" aria-hidden="true">${e}</span><b>${n}</b><small>${on?'Equipped':'Tap to equip'}</small></button>`};
+ return `<div class="skg">${sc('default',RI[c.role],'Default','var(--line)')}${own.map(k=>sc(k.id,k.e,k.n,k.c)).join('')}<button class="skc lk" data-gostore="1"><span class="ski" aria-hidden="true">🛒</span><b>Get more skins</b><small>Open the store</small></button></div>`;
+}
+const maxLv=c=>c.star*10,need=l=>10*l;
+function fxp(f,t){return Math.round((20*f.star*f.star*(1+.25*(f.tier||0))+((f.lv||1)-1)*5)*(f.role===t.role?1.5:1)*((t.rs??50)>=70?1.25:1))}
+function addXp(c,x){let lv=c.lv||1,xp=(c.xp||0)+x;const m=maxLv(c);while(lv<m&&xp>=need(lv)){xp-=need(lv);lv++}if(lv>=m){lv=m;xp=0}return{lv,xp}}
+function synthHtml(){
+ const u=allUnits(),byN=n=>u.find(y=>y.c.name===n);
+ if(syT&&!byN(syT))syT=null;
+ syF=syF.filter(n=>byN(n)&&n!==syT&&byN(n).loc==='Reserve'&&!isOut(n));
+ const card=(y,a,on)=>`<button class="ch ${on?'on':''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv||1}</small></button>`;
+ let h=`<div class="sth"><h2 style="margin:0">Unit synthesizer</h2><button class="chip" id="syb">‹ Back to town</button></div><p class="syp">Feed spare champions into a stronger one to level it up. Champions of the same role give 50% more experience.</p>${sym?`<div class="dt" style="margin:0 0 8px">${sym}</div>`:''}`;
+ if(!u.length)return h+'<p class="syp">No champions yet.</p>';
+ h+=`<h2>1. Champion to level up</h2><div class="party">${u.map(y=>card(y,`data-syt="${y.c.name}"`,y.c.name===syT)).join('')}</div>`;
+ if(!syT)return h+'<p class="syp">Pick a champion above.</p>';
+ const T=byN(syT).c,rs=u.filter(y=>y.loc==='Reserve'&&y.c.name!==syT&&!isOut(y.c.name));
+ h+='<h2>2. Champions to absorb</h2>'+(rs.length?`<div class="party">${rs.map(y=>card(y,`data-syf="${y.c.name}"`,syF.includes(y.c.name))).join('')}</div>`:'<p class="syp">Only reserve champions can be absorbed. Summon more from the summoning chamber.</p>');
+ const gain=syF.reduce((a,n)=>a+fxp(byN(n).c,T),0),r=addXp(T,gain),s0=stats(T),s1=stats({...T,lv:r.lv}),mx=(T.lv||1)>=maxLv(T);
+ const ar=(a,b)=>gain&&b!==a?`${a} → <b>${b}</b>`:`${a}`;
+ h+=`<div class="dt"><b>${ico(T)} ${T.name}</b> · ${'★'.repeat(T.star)}<table><tr><td>Level</td><td>${ar(T.lv||1,r.lv)} / ${maxLv(T)}</td></tr><tr><td>Experience gained</td><td>+${gain}</td></tr><tr><td>Health</td><td>${ar(s0.hp,s1.hp)}</td></tr><tr><td>Attack</td><td>${ar(s0.atk,s1.atk)}</td></tr></table>${mx?'<p class="syp">This champion is at the max level for its star rating.</p>':''}<button class="cta" id="sygo" ${(!syF.length||mx||busy)?'disabled':''}>${syc?`Tap again to absorb ${syF.length} champion${syF.length>1?'s':''}`:'Synthesize'}</button><p class="syp">Absorbed champions are gone for good. Their gear moves to your stash.</p></div>`;
+ return h;
+}
+function bindSynth(el){
+ el.querySelector('#syb').onclick=()=>{tab='town';syc=false;sym='';draw()};
+ el.querySelectorAll('[data-syt]').forEach(b=>b.onclick=()=>{syT=syT===b.dataset.syt?null:b.dataset.syt;syF=[];syc=false;sym='';draw()});
+ el.querySelectorAll('[data-syf]').forEach(b=>b.onclick=()=>{const n=b.dataset.syf;syF=syF.includes(n)?syF.filter(x=>x!==n):syF.concat(n);syc=false;sym='';draw()});
+ const go=el.querySelector('#sygo');if(go)go.onclick=()=>{if(!syc){syc=true;draw();return}synth()};
+}
+function synth(){
+ const T=allUnits().find(y=>y.c.name===syT)?.c;if(!T||busy||!syF.length)return;
+ let gain=0;S.stash=S.stash||[];const n=syF.length,gm=[];
+ syF.forEach(nm=>{const i=S.bench.findIndex(c=>c.name===nm);if(i<0)return;const f=S.bench[i];gm.push(...griefFor(nm,.5));gain+=fxp(f,T);Object.values(f.eq||{}).forEach(it=>{if(it)S.stash.push(it)});(f.inv||[]).forEach(it=>{if(it)S.stash.push(it)});S.bench.splice(i,1)});
+ const was=T.lv||1,r=addXp(T,gain);T.lv=r.lv;T.xp=r.xp;T.rs=Math.min(100,(T.rs??50)+3*(T.lv-was));
+ sym=`${T.name} absorbed ${n} champion${n>1?'s':''} and went from Lv ${was} to Lv ${T.lv}.`+(gm.length?' '+gm.slice(0,2).join(' '):'');
+ syF=[];syc=false;save();draw();
+}
+function resolve(c){const r=Math.max(c.legend==='emberlyn'?40:0,c.rs??50);return r>=70?{e:'🔥',n:'Determined'}:r>=40?{e:'🛡️',n:'Steady'}:r>=20?{e:'😟',n:'Shaken'}:{e:'😨',n:'Fearful'}}
+const fearful=c=>c.legend!=='emberlyn'&&(c.rs??50)<20;
+function resolveTxt(c){const r=resolve(c);return r.e+' '+Math.round(c.rs??50)+' · '+r.n}
+function fallenHtml(){const f=S.fallen||[];if(!f.length)return '';return `<h2>Fallen champions</h2><p class="syp">${f.slice(-20).reverse().map(x=>`🪦 ${x.n}, ${x.r}, fell on level ${x.L}`).join('<br>')}</p>`}
+function skillsHtml(c){const bar=(h,per,l)=>`<div class="hb" style="height:6px;margin-top:3px"><i style="width:${l>=10?100:Math.round(100*(h%per)/per)}%;background:var(--acc)"></i></div>`;
+ const gr=Object.keys(SKI).map(k=>{const h=(c.gs||{})[k]||0,l=gLv(c,k);return `<tr><td>${SKI[k]} ${SKN[k]}${aff(c,k)>1?' <span style="color:var(--mute);font-weight:400">· talent</span>':''}${bar(h,6,l)}</td><td>Lv ${l}</td></tr>`}).join('');
+ const wr=Object.keys(SKL).map(k=>{const h=(c.sk||{})[k]||0,l=jLv(c,k);return `<tr><td>${SKL[k].e} ${SKL[k].n}${bar(h,24,l)}</td><td>Lv ${l}</td></tr>`}).join('');
+ return `<h2 style="margin:4px 0 6px">Gathering</h2><table>${gr}</table><p class="syp">Trained on Wildgate expeditions, about a level per 6 hours gathered. Higher levels bring back more.</p><h2 style="margin:12px 0 6px">Crafts and duties</h2><table>${wr}</table><p class="syp">Trained on the job: a level per 24 hours worked, up to level 10. Current job: <b>${jobTxt(c)}</b>.</p><p class="syp">${Object.values(SKL).map(x=>x.e+' '+x.fx).join('<br>')}</p>`}
+function makeLegend(id){const L=LEG[id],c={name:L.name,legend:id,role:L.role,star:6,tier:4,v:1.05,rs:75,hap:60,pers:'Hot-headed',soc:55};S.used=S.used||[];S.used.push(L.name);addCls(c);ensureInv(c);return c}
+const legendFree=id=>!allC().some(x=>x.legend===id)&&!(S.fallen||[]).some(f=>f.n===LEG[id].name);
+function codexHtml(){return `<details class="codex"><summary>📜 Legends codex</summary>${Object.entries(LEG).map(([id,L])=>{const own=allC().some(x=>x.legend===id),gone=(S.fallen||[]).some(f=>f.n===L.name);return `<div class="lgc"><img class="splash" src="${L.img}" alt="${L.name}, ${L.title}, splash art"><h2 style="margin:0">${L.name}</h2><div class="syp" style="margin:2px 0 6px"><span class="st" style="color:#c58a14">${'★'.repeat(6)}</span> · ${ROLE[L.role]} · ${L.title} · <b>${own?'In your roster':gone?'Fallen':'Not yet summoned'}</b></div><p style="font-size:14px;margin:0 0 6px">${L.bio}</p><b style="font-size:14px">Abilities</b><ul>${L.kit.map(k=>`<li><b>${k[0]}:</b> ${k[1]}</li>`).join('')}</ul><b style="font-size:14px">Voice lines</b><ul>${L.lines.map(x=>`<li>${x}</li>`).join('')}</ul>${own||gone?'':'<p class="syp">Has a small chance to answer any single summon at the summoning chamber.</p>'}</div>`}).join('')}</details>`}
+function combatHtml(c,s,row,crit,acc,d){const k=c.cls,m=mood(c),cd=k==='Assassin'?220:150,mx=(c.lv||1)>=maxLv(c);
+ return `<table>${row('Level',(c.lv||1)+' / '+maxLv(c)+(mx?' (max)':` · ${Math.floor(c.xp||0)}/${need(c.lv||1)} XP`))}${row('Health',s.hp)}${row('Damage',s.atk)}${row('Defense',s.def)}${row('Accuracy',acc+'%')}${row('Crit chance',crit+'%')}${row('Crit damage',cd+'%')}${row('Attacks per turn',k==='Archer'?'2 quick shots':'1')}${row('Armor piercing',k==='Mage'||k==='Necromancer'?'Yes':'No')}${k==='Necromancer'?row('Special','Raises up to 3 skeleton minions'):''}${c.el?row('Element',ELS[c.el].e+' '+ELS[c.el].n):''}${row('Mood effect',m.m===1?'None':(m.m>1?'+':'')+Math.round((m.m-1)*100)+'% stats')}${row('Resolve effect',(c.rs??50)>=70?'+5% stats':'None')}${S.champs.includes(c)?row('Party bonds',(()=>{const b=Math.round((bondMul(c,S.champs)-1)*100);return b?(b>0?'+':'')+b+'% health and damage':'None'})()):''}${row('Dungeon wins',c.wins||0)}</table>${d?`<p style="font-size:14px;margin:10px 0 0">${d}</p>`:''}${c.el?(()=>{const i=elInfo(c.el);return `<p class="syp" style="margin-top:10px">${ELS[c.el].e} ${ELS[c.el].n} spells deal 50% more damage to ${i.good.join(', ')} and 40% less to ${i.bad.join(', ')}. Retrain to plan for the floors ahead (🪙80):</p><div class="chips">${Object.keys(ELS).map(q=>`<button class="chip ${c.el===q?'on':''}" data-el="${q}" ${c.el===q||S.res.gold<80||busy?'disabled':''}>${ELS[q].e} ${ELS[q].n}</button>`).join('')}</div>`})():''}${c.legend?`<p class="syp">${LEG[c.legend].kit.map(x=>`<b>${x[0]}:</b> ${x[1]}`).join('<br>')}</p>`:''}`}
+function socialHtml(c,row){const so=c.soc??50,sl=so>=70?'Very social':so>=45?'Friendly':so>=25?'Reserved':'Loner';
+ return `<table>${row('Personality',c.pers||'—')}${row('Sociability',so+' · '+sl)}${row('Happiness',mood(c).e+' '+Math.round(c.hap??50)+' · '+mood(c).n)}${row('Resolve',resolveTxt(c))}${c.grief?row('Grieving','🖤 for '+c.grief.n+' · about '+Math.ceil(c.grief.h)+'h'):''}${row('Home',homeTxt(c))}${row('Job',jobTxt(c))}${row('Dungeon wins',c.wins||0)}</table><p class="syp">${PERS[c.pers]||''} ${so>=60?'Enjoys a busy lodge and gets happier with company around.':so<40?'A crowded lodge wears on them a little.':''}</p>${relHtml(c)}`}

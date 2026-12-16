@@ -1,0 +1,10 @@
+{
+  "name": "skyhold",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Skyhold: a phone-friendly fantasy auto-battler with island town management.",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "build": "node scripts/build.js"
+  }
+}
