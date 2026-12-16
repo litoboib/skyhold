@@ -237,9 +237,10 @@ function fight(L) {
     if (!db.Wither) act = act.map(h => Math.min(M.hp, h + M.hp * 0.06));
     alive().forEach(c => {
       const n = 1 + (bf.Haste > 0 && Math.random() < 0.4 ? 1 : 0),
-        cl = c.cls;
+        cl = c.cls,
+        rw = rangedOf(c);
       for (let j = 0; j < n && act.length; j++) {
-        const shots = cl === 'Archer' ? 2 : 1;
+        const shots = rw ? rw.shots : 1;
         for (let s = 0; s < shots && act.length; s++) {
           if (
             Math.random() >
@@ -250,15 +251,23 @@ function fight(L) {
             c.atk *
             (c.el ? elMul(c.el, M.name) : 1) *
             (bf.Fury > 0 ? 1.3 : 1) *
-            (cl === 'Archer' ? 0.6 : 1) *
+            (rw ? rw.hit : 1) *
             (c.legend === 'emberlyn' ? 2 - c.hp / c.max : 1);
-          if (Math.random() < 0.1 + (bf.Edge > 0 ? 0.2 : 0) + (cl === 'Assassin' ? 0.25 : 0))
+          if (
+            Math.random() <
+            0.1 + (bf.Edge > 0 ? 0.2 : 0) + (cl === 'Assassin' ? 0.25 : 0) + ((rw && rw.crit) || 0)
+          )
             d *= (cl === 'Assassin' ? 2.2 : 1.5) + (bf.Edge > 0 ? 0.5 : 0);
           let i = rnd(act.length);
           if (cl === 'Assassin') i = act.indexOf(Math.min(...act));
           act[i] -= Math.max(
             1,
-            Math.round(d - (bf.Pierce > 0 || cl === 'Mage' || cl === 'Necromancer' ? 0 : dfe)),
+            Math.round(
+              d -
+                (bf.Pierce > 0 || cl === 'Mage' || cl === 'Necromancer' || (rw && rw.pierce)
+                  ? 0
+                  : dfe),
+            ),
           );
           if (cl === 'Mage')
             for (let q = 0; q < 2; q++) {

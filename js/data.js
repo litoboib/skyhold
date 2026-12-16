@@ -111,7 +111,8 @@ const DESC = {
   Hex: 'Enemies miss more often.',
   Silence: 'Enemies cannot use heavy strikes.',
   Wither: 'Enemies cannot regenerate health.',
-  Archer: 'Fires two quick shots per attack and rarely misses.',
+  Archer:
+    'Fires quick shots and rarely misses. Bows, longbows and crossbows each shoot differently.',
   Mage: 'Ignores armor and splashes nearby enemies.',
   Brawler: 'Very sturdy, with extra health and armor.',
   Assassin: 'High crit chance, strikes the weakest enemy first.',
@@ -134,6 +135,9 @@ const KIND = {
   weapon2h: ['🔨', 'Greatweapon'],
   shield: ['🛡️', 'Shield'],
   bow: ['🏹', 'Bow'],
+  longbow: ['🏹', 'Longbow'],
+  hcrossbow: ['🎯', 'Heavy crossbow'],
+  dcrossbow: ['🎯', 'Double crossbow'],
   chest: ['🥋', 'Chestplate'],
   pants: ['👖', 'Leggings'],
   shoulder: ['🦺', 'Pauldrons'],
@@ -144,6 +148,27 @@ const KIND = {
   ring: ['💍', 'Ring'],
   bracelet: ['🔗', 'Bracelet'],
   belt: ['➰', 'Belt'],
+};
+// Ranged weapons for Archers. atk: attack bonus per point of item power. shots: arrows or
+// bolts per attack. hit: damage of each shot as a share of attack. crit: extra critical
+// chance. pierce: ignores monster armor. An Archer with no ranged weapon fights like a bow.
+const RANGED = {
+  bow: { atk: 1.6, shots: 2, hit: 0.6, d: 'Two quick shots per attack.' },
+  longbow: {
+    atk: 1.8,
+    shots: 2,
+    hit: 0.6,
+    crit: 0.1,
+    d: 'Two shots per attack, +10% critical chance.',
+  },
+  hcrossbow: {
+    atk: 2,
+    shots: 1,
+    hit: 1.2,
+    pierce: 1,
+    d: 'One heavy bolt per attack that ignores armor.',
+  },
+  dcrossbow: { atk: 1.4, shots: 3, hit: 0.5, d: 'Three lighter bolts per attack.' },
 };
 const SLOTS = [
   ['head', 'Head'],

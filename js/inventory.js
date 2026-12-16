@@ -1,7 +1,9 @@
 // Gear: item drops, equipping, inventory and stash.
 function newItem(L) {
-  const k = pick(Object.keys(KIND)),
-    a = rnd(5);
+  // Ranged variants share the bow's drop chance, so other gear drops as often as before.
+  let k = pick(Object.keys(KIND).filter(x => x === 'bow' || !RANGED[x]));
+  if (k === 'bow') k = pick(Object.keys(RANGED));
+  const a = rnd(5);
   return { k, p: 2 + L + a, n: ADJ[a] + ' ' + KIND[k][1] };
 }
 function drop(L) {
@@ -18,20 +20,25 @@ function ensureInv(c) {
   if (!c.skin) c.skin = 'default';
 }
 function canUse(c, k) {
-  if (!['weapon1h', 'weapon2h', 'shield', 'bow'].includes(k)) return true;
+  if (!['weapon1h', 'weapon2h', 'shield'].includes(k) && !RANGED[k]) return true;
   const r = c.role,
     cl = c.cls;
   if (r === 'damage') {
-    if (cl === 'Archer') return k === 'bow';
+    if (cl === 'Archer') return !!RANGED[k];
     if (cl === 'Mage' || cl === 'Necromancer') return k === 'weapon2h';
     if (cl === 'Brawler') return k === 'weapon1h' || k === 'weapon2h';
     return k === 'weapon1h';
   }
-  if (r === 'tank' || r === 'healer') return k !== 'bow';
+  if (r === 'tank' || r === 'healer') return !RANGED[k];
   return k === 'weapon1h' || k === 'weapon2h';
 }
+// The ranged weapon profile an Archer fights with (a plain bow when none is equipped).
+const rangedOf = c =>
+  c.cls === 'Archer'
+    ? RANGED[c.eq && c.eq.main && RANGED[c.eq.main.k] ? c.eq.main.k : 'bow']
+    : null;
 const dual = c => c.role === 'damage' && (c.cls === 'Assassin' || c.cls === 'Brawler');
-const two = it => !!it && (it.k === 'weapon2h' || it.k === 'bow');
+const two = it => !!it && (it.k === 'weapon2h' || !!RANGED[it.k]);
 function eqBonus(c) {
   const q = { hp: 0, atk: 0, def: 0 };
   for (const s in c.eq || {}) {
@@ -40,7 +47,8 @@ function eqBonus(c) {
     const p = it.p,
       k = it.k;
     if (k === 'weapon1h') q.atk += p;
-    else if (k === 'weapon2h' || k === 'bow') q.atk += Math.round(p * 1.6);
+    else if (k === 'weapon2h') q.atk += Math.round(p * 1.6);
+    else if (RANGED[k]) q.atk += Math.round(p * RANGED[k].atk);
     else if (k === 'shield') {
       q.def += Math.ceil(p / 2);
       q.hp += p * 3;
@@ -118,7 +126,7 @@ function invHtml(c) {
          .join('')}</div>`
      : hint('Empty. Dungeon wins drop gear here.')
  }
- ${it ? `<div style="margin-top:8px;font-size:14px"><b>${KIND[it.k][0]} ${it.n}</b> · power +${it.p}${canUse(c, it.k) ? '' : ' · ' + c.name + ' cannot use this'}</div>` + (isel.src === 'inv' ? '<button class="cta" id="eq" style="margin-top:6px">Equip</button><button class="cta" id="st2" style="margin-top:6px">Send to stash</button>' : `<button class="cta" id="gv" style="margin-top:6px">Give to ${c.name}</button>`) : ''}
+ ${it ? `<div style="margin-top:8px;font-size:14px"><b>${KIND[it.k][0]} ${it.n}</b> · power +${it.p}${RANGED[it.k] ? ' · ' + RANGED[it.k].d : ''}${canUse(c, it.k) ? '' : ' · ' + c.name + ' cannot use this'}</div>` + (isel.src === 'inv' ? '<button class="cta" id="eq" style="margin-top:6px">Equip</button><button class="cta" id="st2" style="margin-top:6px">Send to stash</button>' : `<button class="cta" id="gv" style="margin-top:6px">Give to ${c.name}</button>`) : ''}
  ${imsg ? hint(imsg) : ''}`;
 }
 function bindInv() {

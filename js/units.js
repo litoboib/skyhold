@@ -114,7 +114,7 @@ function unitsHtml() {
     s = stats(c),
     k = c.cls,
     sub = c.cls || c.skill;
-  const crit = 10 + (k === 'Assassin' ? 25 : 0),
+  const crit = 10 + (k === 'Assassin' ? 25 : 0) + Math.round(100 * ((rangedOf(c) || {}).crit || 0)),
     acc = 90 + (k === 'Archer' ? 10 : 0),
     d = DESC[sub] || ROLED[c.role] || '';
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
@@ -356,7 +356,7 @@ function combatHtml(c, s, row, crit, acc, d) {
     m = mood(c),
     cd = k === 'Assassin' ? 220 : 150,
     mx = (c.lv || 1) >= maxLv(c);
-  return `<table>${row('Level', (c.lv || 1) + ' / ' + maxLv(c) + (mx ? ' (max)' : ` · ${Math.floor(c.xp || 0)}/${need(c.lv || 1)} XP`))}${row('Health', s.hp)}${row('Damage', s.atk)}${row('Defense', s.def)}${row('Accuracy', acc + '%')}${row('Crit chance', crit + '%')}${row('Crit damage', cd + '%')}${row('Attacks per turn', k === 'Archer' ? '2 quick shots' : '1')}${row('Armor piercing', k === 'Mage' || k === 'Necromancer' ? 'Yes' : 'No')}${k === 'Necromancer' ? row('Special', 'Raises up to 3 skeleton minions') : ''}${c.el ? row('Element', ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row('Mood effect', m.m === 1 ? 'None' : (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) + '% stats')}${row('Resolve effect', (c.rs ?? 50) >= 70 ? '+5% stats' : 'None')}${
+  return `<table>${row('Level', (c.lv || 1) + ' / ' + maxLv(c) + (mx ? ' (max)' : ` · ${Math.floor(c.xp || 0)}/${need(c.lv || 1)} XP`))}${row('Health', s.hp)}${row('Damage', s.atk)}${row('Defense', s.def)}${row('Accuracy', acc + '%')}${row('Crit chance', crit + '%')}${row('Crit damage', cd + '%')}${row('Attacks per turn', rangedOf(c) ? rangedOf(c).shots + (rangedOf(c).shots > 1 ? ' shots' : ' shot') : '1')}${row('Armor piercing', k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'Yes' : 'No')}${k === 'Necromancer' ? row('Special', 'Raises up to 3 skeleton minions') : ''}${c.el ? row('Element', ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row('Mood effect', m.m === 1 ? 'None' : (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) + '% stats')}${row('Resolve effect', (c.rs ?? 50) >= 70 ? '+5% stats' : 'None')}${
     S.champs.includes(c)
       ? row(
           'Party bonds',
