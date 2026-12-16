@@ -771,3 +771,19 @@ const MAGE_SPELLS = {
   ],
 };
 const MAGE_HEADSTART = 10;
+
+// Star promotions, one champion at a time (placeholders). Keyed by current stars.
+//   at:    the dungeon level the champion must have cleared themselves
+//   cost:  resources spent on every attempt, success or not
+//   fail:  percent chance the attempt fails (cost is lost, stars stay)
+//   death: percent chance the champion dies in the attempt (gone for good)
+const PROMOTE = {
+  1: { at: 20, cost: { essence: 150, gold: 200 }, fail: 15, death: 3 },
+  2: { at: 35, cost: { essence: 300, gold: 400 }, fail: 20, death: 4 },
+  3: { at: 50, cost: { essence: 600, gold: 800 }, fail: 25, death: 5 },
+  4: { at: 60, cost: { essence: 1200, gold: 1500 }, fail: 30, death: 6 },
+  5: { at: 80, cost: { essence: 2500, gold: 3000 }, fail: 40, death: 8 },
+};
+// A promoted champion gets this share of the stat gain that summoned champions of the new star
+// have, so a summoned champion of the same star always has better base stats.
+const PROMO_SHARE = 0.5;

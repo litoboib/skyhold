@@ -43,6 +43,7 @@ Most balance numbers live in `js/data.js`:
 - `STAR`: base stat multiplier for each star tier
 - `MAX_LV`, `LV_BONUS`: level cap, and stat gain per level
 - `SUMMON_ODDS`: summon chances per star, and the dungeon level that unlocks 4★, 5★ and 6★
+- `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
 - `RANGED`: Archer weapons (bow, longbow, crossbows)
 - `RAID`: the town liberation raid (goblin camps, goblin strength, AI distances, heal power, loot)
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)

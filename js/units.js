@@ -42,9 +42,15 @@ function summon() {
   save();
   draw();
 }
+// Base stat multiplier from stars. Promoted champions (c.born = star they were summoned at)
+// get only PROMO_SHARE of the gain, so a summoned champion of the same star is stronger.
+function starMul(c) {
+  const b = c.born ?? c.star;
+  return STAR[b] + PROMO_SHARE * (STAR[c.star] - STAR[b]);
+}
 function stats(c) {
   const m =
-      STAR[c.star] *
+      starMul(c) *
       MULT[c.tier] *
       (c.v || 1) *
       (1 + LV_BONUS * ((c.lv || 1) - 1)) *
@@ -194,7 +200,7 @@ function unitsHtml() {
    )
    .join(
      '',
-   )}</div>${utab === 'skins' ? skinsHtml(c) : utab === 'skills' ? skillsHtml(c) : utab === 'gear' ? invHtml(c) : utab === 'social' ? socialHtml(c, row) : combatHtml(c, s, row, crit, acc, d)}<button class="cta" id="sw" ${busy || !(S.bench || []).length ? 'disabled' : ''}>${usw ? 'Cancel swap' : x.loc === 'Reserve' ? (S.champs.length < 5 ? 'Add to Party 1' : 'Swap into Party 1') : 'Swap out of Party 1'}</button>
+   )}</div>${utab === 'skins' ? skinsHtml(c) : utab === 'skills' ? skillsHtml(c) : utab === 'gear' ? invHtml(c) : utab === 'social' ? socialHtml(c, row) : combatHtml(c, s, row, crit, acc, d) + promoHtml(c)}<button class="cta" id="sw" ${busy || !(S.bench || []).length ? 'disabled' : ''}>${usw ? 'Cancel swap' : x.loc === 'Reserve' ? (S.champs.length < 5 ? 'Add to Party 1' : 'Swap into Party 1') : 'Swap out of Party 1'}</button>
  <p style="font-size:12.5px;color:var(--mute);margin:8px 0 0">${usw ? 'Now tap a ' + (x.loc === 'Party' ? 'reserve' : 'party') + ' champion.' : 'Stats include Forge, Barracks and gear bonuses.'}</p></div>`;
 }
 function ico(c) {
@@ -389,7 +395,7 @@ function combatHtml(c, s, row, crit, acc, d) {
     m = mood(c),
     cd = k === 'Assassin' ? 220 : 150,
     mx = (c.lv || 1) >= MAX_LV;
-  return `<table>${row('Level', (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' (max)' : ''))}${row('Dungeon climb', floorOf(c) ? 'Cleared level ' + floorOf(c) : 'Not started') + (mx ? '' : ` · next level: clear dungeon level ${floorOf(c) + 1}`)}${row('Health', s.hp)}${row('Damage', s.atk)}${row('Defense', s.def)}${row('Accuracy', acc + '%')}${row('Crit chance', crit + '%')}${row('Crit damage', cd + '%')}${row('Attacks per turn', rangedOf(c) ? rangedOf(c).shots + (rangedOf(c).shots > 1 ? ' shots' : ' shot') : '1')}${row('Armor piercing', k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'Yes' : 'No')}${k === 'Necromancer' ? row('Special', 'Raises up to 3 skeleton minions') : ''}${c.el ? row('Element', ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row('Mood effect', m.m === 1 ? 'None' : (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) + '% stats')}${row('Resolve effect', (c.rs ?? 50) >= 70 ? '+5% stats' : 'None')}${
+  return `<table>${c.born ? row('Stars', c.star + '★ · promoted from ' + c.born + '★') : ''}${row('Level', (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' (max)' : ''))}${row('Dungeon climb', floorOf(c) ? 'Cleared level ' + floorOf(c) : 'Not started') + (mx ? '' : ` · next level: clear dungeon level ${floorOf(c) + 1}`)}${row('Health', s.hp)}${row('Damage', s.atk)}${row('Defense', s.def)}${row('Accuracy', acc + '%')}${row('Crit chance', crit + '%')}${row('Crit damage', cd + '%')}${row('Attacks per turn', rangedOf(c) ? rangedOf(c).shots + (rangedOf(c).shots > 1 ? ' shots' : ' shot') : '1')}${row('Armor piercing', k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'Yes' : 'No')}${k === 'Necromancer' ? row('Special', 'Raises up to 3 skeleton minions') : ''}${c.el ? row('Element', ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row('Mood effect', m.m === 1 ? 'None' : (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) + '% stats')}${row('Resolve effect', (c.rs ?? 50) >= 70 ? '+5% stats' : 'None')}${
     S.champs.includes(c)
       ? row(
           'Party bonds',
@@ -419,4 +425,56 @@ function socialHtml(c, row) {
   const so = c.soc ?? 50,
     sl = so >= 70 ? 'Very social' : so >= 45 ? 'Friendly' : so >= 25 ? 'Reserved' : 'Loner';
   return `<table>${row('Personality', c.pers || '—')}${row('Sociability', so + ' · ' + sl)}${row('Happiness', mood(c).e + ' ' + Math.round(c.hap ?? 50) + ' · ' + mood(c).n)}${row('Resolve', resolveTxt(c))}${c.grief ? row('Grieving', '🖤 for ' + c.grief.n + ' · about ' + Math.ceil(c.grief.h) + 'h') : ''}${row('Home', homeTxt(c))}${row('Job', jobTxt(c))}${row('Dungeon wins', c.wins || 0)}</table><p class="syp">${PERS[c.pers] || ''} ${so >= 60 ? 'Enjoys a busy lodge and gets happier with company around.' : so < 40 ? 'A crowded lodge wears on them a little.' : ''}</p>${relHtml(c)}`;
+}
+
+// ---------- star promotion ----------
+let promoArm = false,
+  promoMsg = '';
+function promoInfo(c) {
+  const p = !c.legend && PROMOTE[c.star];
+  return p ? { ...p, ready: floorOf(c) >= p.at, paid: afford(p.cost) } : null;
+}
+function promoHtml(c) {
+  const p = promoInfo(c);
+  const head = '<h2 style="margin:12px 0 6px">Star promotion</h2>';
+  const note = promoMsg ? `<div class="dt" style="margin:0 0 8px">${promoMsg}</div>` : '';
+  if (!p) return head + note + '<p class="syp">This champion is at the highest star tier.</p>';
+  const can = p.ready && p.paid && !busy,
+    ok = 100 - p.fail - p.death;
+  return (
+    head +
+    note +
+    `<p class="syp">${c.star}★ → ${c.star + 1}★. Needs dungeon level ${p.at} cleared by ${c.name} (${floorOf(c) >= p.at ? '✓ done' : 'now ' + floorOf(c)}). A promoted champion gains half the stat boost a summoned ${c.star + 1}★ has.</p>` +
+    matsHtml(p.cost).replace('Required materials', 'Cost per attempt') +
+    `<p class="syp">Chances: ✨ ${ok}% success · ${p.fail}% failure (cost lost) · 💀 ${p.death}% the champion dies</p>` +
+    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${promoArm ? `Tap again: risk ${c.name}'s life` : 'Attempt promotion'}</button>`
+  );
+}
+function tryPromote(c) {
+  const p = promoInfo(c);
+  if (!p || !p.ready || !p.paid || busy) return;
+  for (const r in p.cost) S.res[r] -= p.cost[r];
+  const roll = Math.random() * 100;
+  if (roll < p.death) {
+    const inParty = S.champs.includes(c);
+    S.champs = S.champs.filter(x => x !== c);
+    S.bench = (S.bench || []).filter(x => x !== c);
+    S.stash = S.stash || [];
+    Object.values(c.eq || {})
+      .concat(c.inv || [])
+      .forEach(it => it && S.stash.push(it));
+    S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], L: floorOf(c) });
+    const gm = griefFor(c.name, 1);
+    promoMsg = `💀 The promotion rite overwhelmed ${c.name}. They did not survive. Their gear was moved to your stash.${gm.length ? ' ' + gm.slice(0, 2).join(' ') : ''}`;
+    usel = 0;
+    if (inParty) S.report = S.report || '';
+  } else if (roll < p.death + p.fail) {
+    promoMsg = `The rite failed. ${c.name} stays ${c.star}★, and the materials are spent.`;
+  } else {
+    c.born = c.born ?? c.star;
+    c.star++;
+    c.rs = Math.min(100, (c.rs ?? 50) + 10);
+    promoMsg = `✨ Success! ${c.name} rose to ${c.star}★.`;
+  }
+  save();
 }

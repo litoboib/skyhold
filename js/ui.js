@@ -103,10 +103,26 @@ function tabs() {
               usel = j;
               isel = null;
               imsg = '';
+              promoArm = false;
+              promoMsg = '';
             }
             draw();
           }),
       );
+    const pr = g('promo');
+    if (pr)
+      pr.onclick = () => {
+        const c = allUnits()[usel] && allUnits()[usel].c;
+        if (!c) return;
+        if (!promoArm) {
+          promoArm = true;
+          draw();
+          return;
+        }
+        promoArm = false;
+        tryPromote(c);
+        draw();
+      };
     const sw = g('sw');
     if (sw)
       sw.onclick = () => {
