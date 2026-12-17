@@ -360,8 +360,7 @@ function inLoop(t) {
   IN.last = t;
   inStep(dt);
   // In 3D when it can be (js/inside3d.js), else the flat room.
-  if (i3Want()) i3Draw();
-  else {
+  if (!(i3Want() && t3Safe(i3Draw))) {
     i3Dispose();
     inDraw();
   }

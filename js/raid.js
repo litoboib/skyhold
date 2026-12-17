@@ -1860,8 +1860,7 @@ function raidOpen() {
     R.last = now;
     for (let i = 0; i < R.speed; i++) raidStep(dt);
     // In 3D when it can be (js/delve3d.js), else the flat map.
-    if (d3Want()) d3Draw();
-    else {
+    if (!(d3Want() && t3Safe(d3Draw))) {
       if (D3 && T3 && T3.ren.domElement.parentNode === o.querySelector('.rwrap'))
         T3.ren.domElement.remove();
       raidDraw();

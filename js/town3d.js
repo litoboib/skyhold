@@ -33,9 +33,50 @@ function t3Ensure() {
     }
   return true;
 }
+// Some browsers hand out a WebGL context that draws nothing (blocked, or already lost). Clear a
+// tiny frame to a known colour and read it back; anything else means 3D cannot be trusted here.
+function t3Check(ren) {
+  const gl = ren.getContext();
+  if (!gl || gl.isContextLost()) throw new Error('WebGL context unavailable');
+  ren.setSize(4, 4, false);
+  ren.setClearColor(0x3366cc, 1);
+  ren.clear();
+  const px = new Uint8Array(4);
+  gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  ren.setClearColor(0x000000, 0);
+  if (Math.abs(px[0] - 0x33) > 12 || Math.abs(px[1] - 0x66) > 12 || Math.abs(px[2] - 0xcc) > 12)
+    throw new Error('WebGL draws nothing here (' + px.join(',') + ')');
+}
+// Gives up on 3D for this visit: the 2D town, dungeons and rooms take over at once.
+function t3Fail(why) {
+  if (t3Broken) return;
+  console.warn('3D off:', why);
+  t3Broken = true;
+  if (T3 && T3.ren) T3.ren.domElement.remove();
+  if (typeof draw === 'function') draw();
+}
+// Draws one 3D frame; if it throws, 3D is switched off and false says to draw in 2D instead.
+function t3Safe(fn) {
+  try {
+    fn();
+    return !t3Broken;
+  } catch (e) {
+    t3Fail('drawing failed: ' + e.message);
+    return false;
+  }
+}
 function t3Create() {
   const ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   ren.domElement.id = 't3c';
+  t3Check(ren);
+  // A shader this GPU cannot build would draw nothing: treat it as no 3D.
+  ren.debug.onShaderError = () => t3Fail('a shader failed to build');
+  // If the device takes the 3D context away (low memory, a blocked GPU), drop back to 2D for
+  // good rather than leave a black screen.
+  ren.domElement.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    t3Fail('lost its 3D context');
+  });
   ren.shadowMap.enabled = true;
   ren.shadowMap.type = THREE.PCFSoftShadowMap;
   ren.toneMapping = THREE.ACESFilmicToneMapping;
@@ -82,13 +123,14 @@ function t3Create() {
   }
   t3LoadAll().then(
     () => {
-      t3World();
-      T3.ready = true;
+      try {
+        t3World();
+        T3.ready = true;
+      } catch (e) {
+        t3Fail('the town could not be built: ' + e.message);
+      }
     },
-    e => {
-      console.warn('3D town failed to load:', e);
-      t3Broken = true;
-    },
+    e => t3Fail('the art failed to load: ' + (e && e.message)),
   );
 }
 // Decodes the packed models (js/assets3d.js) and keeps each kit piece as a list of

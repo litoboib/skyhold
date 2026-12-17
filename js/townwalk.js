@@ -510,8 +510,7 @@ function twLoop(t) {
   const ins = document.getElementById('inside');
   if (!busy && (!ins || ins.hidden) && !document.hidden) {
     twStep(dt);
-    if (TW.on3d && T3 && T3.ready && !t3Broken) t3Draw();
-    else twDraw();
+    if (!(TW.on3d && T3 && T3.ready && !t3Broken && t3Safe(t3Draw))) twDraw();
   }
   TW.raf = requestAnimationFrame(twLoop);
 }
