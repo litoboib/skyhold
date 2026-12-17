@@ -358,6 +358,7 @@ function inLoop(t) {
   if (!IN) return;
   // Asked for first, so one bad frame cannot freeze the room.
   IN.raf = requestAnimationFrame(inLoop);
+  if (gfxSkip(t, IN.last)) return;
   const dt = Math.min(0.05, IN.last ? (t - IN.last) / 1000 : 0);
   IN.last = t;
   inStep(dt);

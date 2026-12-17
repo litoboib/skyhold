@@ -291,6 +291,10 @@ without WebGL get 2D automatically.
 shadows, Medium at 1.5× with soft shadows, High at full screen sharpness with sharper shadows. Auto
 picks Medium on touch screens and High elsewhere. The levels are `GFX` in `js/town3d.js`.
 
+To save battery, Low draws at most 30 frames a second, and the town and rooms (never battles)
+drop to 20 after a minute without a touch; the next touch brings them back (`GFX_IDLE`). The
+browser itself stops drawing while the game is in the background.
+
 ### Dungeons in 3D
 
 Dungeon runs you lead yourself are in 3D too, with the same camera over your leader. Levels are

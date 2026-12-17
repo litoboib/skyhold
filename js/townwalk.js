@@ -508,6 +508,7 @@ function twLoop(t) {
   // The next frame is asked for first, so one bad frame can never stop the town for good
   // (that left whatever was last on screen, such as a flat blue picture, frozen there).
   TW.raf = requestAnimationFrame(twLoop);
+  if (gfxSkip(t, TW.last)) return;
   const dt = Math.min(0.05, TW.last ? (t - TW.last) / 1000 : 0);
   TW.last = t;
   const ins = document.getElementById('inside');

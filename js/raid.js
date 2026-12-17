@@ -654,6 +654,7 @@ function raidOpen() {
     if (!R) return;
     // Asked for first, so one bad frame cannot freeze the battle (closing it cancels this).
     R.raf = requestAnimationFrame(loop);
+    if (gfxSkip(now, R.last, true)) return;
     const dt = Math.min(0.05, (now - R.last) / 1000);
     R.last = now;
     for (let i = 0; i < R.speed; i++) raidStep(dt);

@@ -171,4 +171,37 @@ module.exports = {
         'settings shows Auto',
       );
     }),
+  // The test browser draws 3D in software, too slowly to count frames, so this asks the
+  // battery saver directly whether a frame some milliseconds after the last would be drawn.
+  'battery saver: Low draws at most 30 frames, and an untouched town 20': () =>
+    withPage(async page => {
+      const r = await page.evaluate(() => {
+        const t = performance.now() + 1e6,
+          draws = (ms, battle) => !gfxSkip(t, t - ms, battle);
+        const out = {};
+        SET.gfx = 'high';
+        gfxTouched = t;
+        out.high = [draws(16), draws(10)];
+        SET.gfx = 'low';
+        out.low = [draws(16), draws(34)];
+        SET.gfx = 'high';
+        gfxTouched = t - GFX_IDLE.after - 1;
+        out.idle = [draws(34), draws(51)];
+        out.battle = draws(16, true);
+        dispatchEvent(new Event('pointerdown'));
+        out.touched = gfxSkip(performance.now() + 16, performance.now(), false) === false;
+        return out;
+      });
+      eq(
+        r,
+        {
+          high: [true, true],
+          low: [false, true],
+          idle: [false, true],
+          battle: true,
+          touched: true,
+        },
+        'which frames are drawn',
+      );
+    }),
 };

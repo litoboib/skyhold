@@ -38,8 +38,9 @@ function t3Ensure() {
 // Presets for the 3D views (Settings, Graphics). res: the most screen pixels drawn per CSS pixel
 // (phones have 2 or 3; fewer is faster and keeps the phone cooler). shadow: shadow detail in
 // pixels (0: no shadows).
+// fps: the most frames drawn a second (0: as many as the screen shows).
 const GFX = {
-  low: { n: 'Low', res: 1, shadow: 0 },
+  low: { n: 'Low', res: 1, shadow: 0, fps: 30 },
   medium: { n: 'Medium', res: 1.5, shadow: 1024 },
   high: { n: 'High', res: 2, shadow: 2048 },
 };
@@ -47,6 +48,20 @@ const GFX = {
 const gfxAuto = () =>
   window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
 const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
+// Battery saver: whether a view's loop should skip this frame. Low quality draws at most 30
+// frames a second; the town and rooms (not battles) drop to 20 after a minute untouched, and
+// any touch brings them back at once. `last` is when the loop last drew.
+let gfxTouched = performance.now();
+['pointerdown', 'keydown', 'wheel'].forEach(ev =>
+  addEventListener(ev, () => (gfxTouched = performance.now()), { passive: true, capture: true }),
+);
+const GFX_IDLE = { after: 60000, fps: 20 };
+function gfxSkip(now, last, battle) {
+  let fps = gfx().fps || 0;
+  if (!battle && now - gfxTouched > GFX_IDLE.after)
+    fps = fps ? Math.min(fps, GFX_IDLE.fps) : GFX_IDLE.fps;
+  return !!(fps && last && now - last < 1000 / fps - 2);
+}
 // The pixel ratio to draw the 3D views at.
 const gfxDpr = () => Math.min(gfx().res, window.devicePixelRatio || 1);
 // Sets a light's shadows to the current quality; size is its most detailed shadow map.
