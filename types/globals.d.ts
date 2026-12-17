@@ -10,6 +10,8 @@ declare const THREE: typeof import('three') & {
   mergeGeometries: typeof import('three/examples/jsm/utils/BufferGeometryUtils.js').mergeGeometries;
 };
 declare const A3D: any;
+// Filled in by scripts/build.js (see BUILD in js/core.js).
+declare const __BUILD__: { v: string; commit: string; date: string };
 
 // The game reads page elements found with querySelector and getElementById as the HTML elements
 // they are (buttons, inputs, canvases), so they are described loosely here.

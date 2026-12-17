@@ -72,6 +72,17 @@ npm run types
 
 `npm run format:check` reports files that need formatting without changing them. Many editors (VS Code with the Prettier extension, for example) can also format on save using the same settings.
 
+`npm install` also turns on a quick check before every commit (`.githooks/pre-commit`): lint,
+types and formatting, a few seconds in all. A commit that fails them stops with the reason; fix it
+and commit again (`git commit --no-verify` skips it once).
+
+## Version
+
+Settings and crash reports show which build is running: the version in `package.json`, the git
+commit it was built from and the build date (filled in by `npm run build`). Run from source
+(`npm start`), it shows `dev`. Raise the version in `package.json` when you share a new build
+with testers.
+
 ## Tests
 
 `tests/` plays the game in a real (headless) browser and checks it: the data tables only point at

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Quick checks before every commit (a few seconds): lint, types and formatting. The browser
+# tests are slower: run them yourself (npm test), and GitHub runs everything on push.
+# Turned on by npm install (the "prepare" script). Skip once with: git commit --no-verify
+npm run -s lint && npm run -s types && npm run -s format:check > /dev/null || {
+  echo "Quick checks failed: fix the above (npm run format fixes formatting), then commit again."
+  exit 1
+}

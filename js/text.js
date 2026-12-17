@@ -66,6 +66,7 @@ export const TEXT = {
   'set.text.large': 'Large',
   'set.text.larger': 'Larger',
   'set.musicLater': 'Music will arrive in a later version.',
+  'set.version': 'Version {v}',
   'set.done': 'Done',
   'set.errors': 'Saved error reports',
   'set.errors.copy': 'Copy reports',

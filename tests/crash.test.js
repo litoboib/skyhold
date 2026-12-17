@@ -14,6 +14,9 @@ module.exports = {
       await page.waitForSelector('.crash');
       const report = await page.inputValue('#crtxt');
       ok(/test explosion/.test(report) && /Save version: \d+/.test(report), 'report: ' + report);
+      // Which build crashed: 'dev' from source, the version and commit in the built file.
+      const ver = process.env.TEST_DIST ? /Version: \d+\.\d+\.\d+ \(\w+, [\d-]+\)/ : /Version: dev/;
+      ok(ver.test(report), 'version in the report: ' + report);
       // A second error adds to the report, without a second screen.
       await page.evaluate(() => {
         Promise.reject(new Error('second one'));
@@ -27,6 +30,7 @@ module.exports = {
     withPage({ allowErrors: true }, async page => {
       await page.evaluate(() => openSet(true));
       ok(await page.locator('#serr').isHidden(), 'no reports, nothing shown');
+      ok(/^Version \S/.test(await page.locator('#sver').innerText()), 'version in Settings');
       await page.evaluate(() => openSet(false));
       // Seven crashes, each in a fresh start of the game: the last five are kept.
       for (let i = 1; i <= 7; i++) {

@@ -5,6 +5,12 @@
 // before the game loads (tests/lib.js does with open({ seed })), rand() gives the same numbers
 // every run, so the same steps give the same summons, drops and maps. Players never set it.
 export let rand = Math.random;
+// Which build this is: scripts/build.js fills in __BUILD__ (version, git commit, date) for the
+// built file. Run from source (npm start), it is 'dev'. Shown in Settings and crash reports.
+export const BUILD =
+  typeof __BUILD__ !== 'undefined' ? __BUILD__ : { v: 'dev', commit: '', date: '' };
+export const buildName = () =>
+  BUILD.v + (BUILD.commit ? ' (' + BUILD.commit + (BUILD.date ? ', ' + BUILD.date : '') + ')' : '');
 if (typeof window !== 'undefined' && window.SKYHOLD_SEED !== undefined) {
   let a = 0;
   for (const ch of String(window.SKYHOLD_SEED)) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;

@@ -15,6 +15,23 @@ html = html.replace(/<link rel="stylesheet" href="(?!https?:)([^"]+)"\s*\/?>/g, 
   );
   return `<style>\n${css.trimEnd()}\n</style>`;
 });
+// The version shown in Settings and crash reports: package version, git commit, and the date.
+function buildInfo() {
+  let commit = '';
+  try {
+    commit = require('child_process')
+      .execSync('git rev-parse --short HEAD', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch (e) {
+    // Not a git checkout: the version alone.
+  }
+  return {
+    v: require(path.join(root, 'package.json')).version,
+    commit,
+    date: new Date().toISOString().slice(0, 10),
+  };
+}
 const scripts = [];
 html = html.replace(/<script src="([^"]+)"><\/script>\n?/g, (_, f) => {
   scripts.push(read(f).trimEnd());
@@ -34,6 +51,7 @@ scripts.push(
       target: 'es2022',
       write: false,
       legalComments: 'none',
+      define: { __BUILD__: JSON.stringify(buildInfo()) },
     })
     .outputFiles[0].text.trimEnd(),
 );

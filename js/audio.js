@@ -1,7 +1,7 @@
 // Settings dialog and sound effects.
 import { t } from './text.js';
 import { copyText, errClear, errLog } from './crash.js';
-import { UI } from './core.js';
+import { UI, buildName } from './core.js';
 import { applyAnimSetting } from './anim.js';
 import { GFX, T3, gfxApply, gfxAuto, t3Broken, t3Why } from './town3d.js';
 import { draw } from './ui.js';
@@ -73,6 +73,7 @@ function setUI() {
   sg.options[0].textContent = t('set.gfx.autoHere', { level: GFX[gfxAuto()].n });
   // Crash reports kept on this device (js/crash.js), for a tester to copy.
   const errs = errLog();
+  document.getElementById('sver').textContent = t('set.version', { v: buildName() });
   document.getElementById('serr').hidden = !errs.length;
   document.getElementById('serrn').textContent = String(errs.length);
   document.getElementById('serrcopy').textContent = t('set.errors.copy');

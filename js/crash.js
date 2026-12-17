@@ -3,7 +3,7 @@
 // size and the browser; nothing personal). Loaded first, so it also catches errors while the
 // other scripts load.
 import { t } from './text.js';
-import { SAVE_V, UI } from './core.js';
+import { SAVE_V, UI, buildName } from './core.js';
 
 const CRASH = { shown: false, list: [], at: new Date().toISOString() };
 // The last few crash reports stay on the device (one per time the game was opened), so a tester
@@ -53,6 +53,7 @@ function crashText() {
   return [
     'Skyhold crash report',
     'Time: ' + new Date().toISOString(),
+    'Version: ' + g(() => buildName(), '?'),
     'Save version: ' + g(() => SAVE_V, '?') + ' · view: ' + g(() => UI.view + '/' + UI.tab, '?'),
     'Screen: ' + innerWidth + '×' + innerHeight + ' @' + (window.devicePixelRatio || 1),
     'Browser: ' + navigator.userAgent,

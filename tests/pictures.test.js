@@ -126,6 +126,8 @@ module.exports = {
   'start screen': shoot('start', async () => {}),
   settings: shoot('settings', async page => {
     await page.click('#lset');
+    // The built file names its commit and date here, which change: the picture shows 'dev'.
+    await page.evaluate(() => (document.getElementById('sver').textContent = 'Version dev'));
   }),
   'town in 3D': shoot('town-3d', async page => {
     await newGame(page);
