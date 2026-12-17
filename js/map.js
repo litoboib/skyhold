@@ -227,7 +227,7 @@ function barHtml() {
           `<button class="bc ${bk === k ? 'on' : ''} ${afford(bcost(k, 0)) && !bldLocked(k) ? '' : 'dim'}" data-bk="${k}" aria-label="${BLD[k].n}">${art(k)}<span>${BLD[k].n}</span></button>`,
       )
       .join('')}</div></div>`;
-  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? `⏳ Break in <b class="cdv">${left()}</b>` : 'Tap a plot to build.'}</div>`;
+  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? `⏳ Break in <b class="cdv">${left()}</b>` : 'Tap a plot to build.'}${S.started && allC().length && !busy ? '<button class="wx walk" data-act="walk">🚶 Walk the town</button>' : ''}</div>`;
 }
 function mapHtml() {
   const side =
@@ -327,6 +327,12 @@ function act(a) {
     emsg = '';
     wmsg = '';
     window.scrollTo(0, 0);
+  } else if (a === 'walk') {
+    msel = null;
+    bk = null;
+    draw();
+    walkTown();
+    return;
   } else if (a === 'inside') {
     const k = msel;
     msel = null;

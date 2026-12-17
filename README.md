@@ -122,6 +122,19 @@ wanderer may find a few resources or a consumable (Curious champions twice as of
 up a little, and wanderers who run into each other grow closer, or quarrel if their
 personalities clash. A ✨ marks a wanderer who found something in the last few hours.
 
+## Walking the town
+
+Press **🚶 Walk the town** under the island map to walk a medieval town laid out from your
+island: the north gate opens onto the dungeon portal, the high street runs past your 8 plots to
+the market square (well, stalls, notice board) and on to the lodge, and the Wildgate is in the
+east wall. You walk as a champion you choose (**Walk as…**, remembered). Tap the ground to walk,
+a building to go to its door (Enter, Manage workers, Details), an empty plot to build there,
+the portal to choose a level, or a champion to chat with them or walk as them. Wanderers
+stroll the streets, workers stand outside their building and guards keep the gate. The town
+follows the island's time of day (lamps and windows light up at night) and weather. **🗺️ Map**
+returns to the island map. Planned: your own character to walk as, and bounties on the notice
+board.
+
 ## Building interiors
 
 Tap a building on the island and press **🚪 Enter** to walk inside (every plot building, the
@@ -189,6 +202,7 @@ js/                 Game code, loaded in this order:
   map.js            Island map: building art, terrain, detail panels, build bar
   wander.js         Town wandering: champions walking the roads, hourly finds and meetings
   interior.js       Building interiors: walking inside, chatting, Build mode for furniture
+  townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
   ui.js             Screen switching, lobby, fairy tips, draw()
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick
