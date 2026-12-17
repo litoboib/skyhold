@@ -4,9 +4,10 @@ const fs = require('fs'),
   path = require('path');
 const { withPage, newGame, eq, ROOT } = require('./lib');
 
-// Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label).
+// Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label). A key
+// ending in a dot ('walk.why.' + kind) stands for the family of lines that start with it.
 const PREFIX =
-  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost|say)\.[\w.]+$/;
+  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost|say|hero|walk)\.[\w.]+$/;
 function keysUsed() {
   const code = fs
     .readdirSync(path.join(ROOT, 'js'))
@@ -28,10 +29,13 @@ module.exports = {
     withPage(async page => {
       const used = keysUsed(),
         r = await page.evaluate(used => {
-          const have = Object.keys(TEXT);
+          const have = Object.keys(TEXT),
+            families = used.filter(k => k.endsWith('.'));
           return {
-            missing: used.filter(k => !(k in TEXT)),
-            unused: have.filter(k => !used.includes(k)),
+            missing: used.filter(k =>
+              k.endsWith('.') ? !have.some(h => h.startsWith(k)) : !(k in TEXT),
+            ),
+            unused: have.filter(k => !used.includes(k) && !families.some(f => k.startsWith(f))),
           };
         }, used);
       eq(r, { missing: [], unused: [] }, 'wording table');

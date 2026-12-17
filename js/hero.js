@@ -3,6 +3,7 @@
 // walks the town as you and leads the party in dungeons. A hero who falls is gone for good: the
 // town carries on without a main character, and gets a new hero only when a new town is
 // founded. Settings live in HERO.
+import { t } from './text.js';
 import { CLASSES, ELS, HERO, PARTY_MAX, RI, ROLE, SYL1, SYL2 } from './champions.js';
 import { DESC, SKILLS } from './skills.js';
 import { PERS } from './life.js';
@@ -16,34 +17,26 @@ let HD = null; // the hero being made: { name, role, cls, el, skill, pers, crest
 let heroSkip = false; // "Not now" for this session
 let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town that has champions
 
-const HROLE = {
-  tank: 'Stands in front and draws the monsters onto themselves.',
-  healer: 'Keeps the party alive with heals.',
-  damage: 'Brings the monsters down. Choose how they fight below.',
-  enhancer: 'Strengthens the whole party with a support skill.',
-  sabotager: 'Weakens the monsters with a curse.',
-};
 export const heroOf = () => allC().find(c => c.hero);
 /** @param {Champion} c */
 export const heroTag = c =>
   c && c.hero
-    ? `<span class="hcr" style="color:${c.col}" title="Your hero">${c.crest}</span> `
+    ? `<span class="hcr" style="color:${c.col}" title="${t('hero.yours')}">${c.crest}</span> `
     : '';
 // The town's hero has died; the other champions carry on.
 const heroLost = () => !!S.heroName && !heroOf();
 const heroName = () => pick(SYL1) + pick(SYL2);
 function heroWhy() {
   const n = (HD.name || '').trim();
-  if (!n) return 'Give your hero a name.';
-  if (n.length > HERO.nameMax) return `Keep the name to ${HERO.nameMax} letters.`;
-  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ -][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/.test(n))
-    return 'Use letters only (a space or hyphen between words is fine).';
-  if (allC().some(c => c.name === n)) return `There is already a champion called ${n}.`;
-  if (HD.role === 'damage' && !HD.cls) return 'Choose a fighting class.';
-  if (HD.cls === 'Mage' && !HD.el) return 'Choose an element.';
-  if (SKILLS[HD.role] && !HD.skill) return 'Choose a skill.';
+  if (!n) return t('hero.why.name');
+  if (n.length > HERO.nameMax) return t('hero.why.long', { max: HERO.nameMax });
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ -][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/.test(n)) return t('hero.why.letters');
+  if (allC().some(c => c.name === n)) return t('hero.why.taken', { name: n });
+  if (HD.role === 'damage' && !HD.cls) return t('hero.why.class');
+  if (HD.cls === 'Mage' && !HD.el) return t('hero.why.element');
+  if (SKILLS[HD.role] && !HD.skill) return t('hero.why.skill');
   if (heroMode === 'join' && S.champs.length >= PARTY_MAX && (S.bench || []).length >= 10)
-    return 'Your party and reserve are full. Make room first.';
+    return t('hero.why.full');
   return '';
 }
 export function heroOpen(mode) {
@@ -83,7 +76,7 @@ function heroPrev() {
     e = document.querySelector('#hero .herr');
   if (!p) return;
   const sub = HD.role === 'damage' ? HD.cls : SKILLS[HD.role] ? HD.skill : '';
-  p.innerHTML = `<span class="hav" style="border-color:${HD.col}"><span>${RI[HD.role]}</span><i style="background:${HD.col}">${HD.crest}</i></span><div><b>${(HD.name || '').trim() || 'Your hero'}</b><small>${'★'.repeat(HERO.star)} ${ROLE[HD.role]}${sub ? ' · ' + (HD.el ? ELS[HD.el].e + ' ' : '') + sub : ''} · ${HD.pers}</small></div>`;
+  p.innerHTML = `<span class="hav" style="border-color:${HD.col}"><span>${RI[HD.role]}</span><i style="background:${HD.col}">${HD.crest}</i></span><div><b>${(HD.name || '').trim() || t('hero.yours')}</b><small>${'★'.repeat(HERO.star)} ${ROLE[HD.role]}${sub ? ' · ' + (HD.el ? ELS[HD.el].e + ' ' : '') + sub : ''} · ${HD.pers}</small></div>`;
   e.textContent = heroWhy();
   document.querySelector('#hero [data-h="go"]').disabled = !!heroWhy();
 }
@@ -91,55 +84,59 @@ function heroDraw() {
   const o = document.getElementById('hero'),
     opt = (k, v, on, inner, title) =>
       `<button class="hop ${on ? 'on' : ''}" data-h="${k}" data-v="${v}" aria-pressed="${on}" ${title ? `title="${title}"` : ''}>${inner}</button>`,
-    sec = (t, body, note) =>
-      `<h3>${t}</h3><div class="hops">${body}</div>${note ? `<p class="hnote">${note}</p>` : ''}`;
+    sec = (head, body, note) =>
+      `<h3>${head}</h3><div class="hops">${body}</div>${note ? `<p class="hnote">${note}</p>` : ''}`;
   const roles = Object.keys(ROLE)
       .map(r => opt('role', r, HD.role === r, `<span>${RI[r]}</span><b>${ROLE[r]}</b>`))
       .join(''),
     cls =
       HD.role === 'damage'
         ? sec(
-            'Class',
+            t('hero.class'),
             CLASSES.map(k => opt('cls', k, HD.cls === k, `<b>${k}</b>`)).join(''),
-            HD.cls ? DESC[HD.cls] : 'How your hero fights.',
+            HD.cls ? DESC[HD.cls] : t('hero.classNote'),
           ) +
           (HD.cls === 'Mage'
             ? sec(
-                'Element',
+                t('hero.element'),
                 Object.keys(ELS)
                   .map(k => opt('el', k, HD.el === k, `<span>${ELS[k].e}</span><b>${ELS[k].n}</b>`))
                   .join(''),
-                'Their spells follow this element as they grow.',
+                t('hero.elementNote'),
               )
             : '')
         : SKILLS[HD.role]
           ? sec(
-              'Skill',
+              t('hero.skill'),
               SKILLS[HD.role].map(k => opt('skill', k, HD.skill === k, `<b>${k}</b>`)).join(''),
-              HD.skill ? DESC[HD.skill] : 'Their gift to the party.',
+              HD.skill ? DESC[HD.skill] : t('hero.skillNote'),
             )
           : '';
-  o.innerHTML = `<div class="hcard" role="dialog" aria-modal="true" aria-labelledby="hh"><h2 id="hh">${heroMode === 'new' ? 'Create your hero' : 'Your hero'}</h2><p class="hsub">${
-    heroMode === 'new'
-      ? 'Every town is founded by someone. Your hero is the champion you walk as in town and the one who leads the party underground. Four champions will answer their call.'
-      : 'Your town has no hero yet. Your hero is the champion you walk as in town and the one who leads the party underground.'
-  } A hero who falls is gone for good: your champions carry on without them.</p><div class="hprev"></div><h3><label for="hname">Name</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${HD.name}"><button data-h="dice" aria-label="Random name">🎲</button></div>${sec('Role', roles, HROLE[HD.role])}${cls}${sec(
-    'Personality',
+  o.innerHTML = `<div class="hcard" role="dialog" aria-modal="true" aria-labelledby="hh"><h2 id="hh">${t(heroMode === 'new' ? 'hero.create' : 'hero.yours')}</h2><p class="hsub">${t(
+    heroMode === 'new' ? 'hero.introNew' : 'hero.introJoin',
+  )} ${t('hero.falls')}</p><div class="hprev"></div><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${HD.name}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
+    t('hero.pers'),
     Object.keys(PERS)
       .map(k => opt('pers', k, HD.pers === k, `<b>${k}</b>`))
       .join(''),
-    PERS[HD.pers] + ' It shapes how they get along with others.',
+    PERS[HD.pers] + ' ' + t('hero.persNote'),
   )}${sec(
-    'Crest',
+    t('hero.crest'),
     HERO.crests.map(k => opt('crest', k, HD.crest === k, `<span>${k}</span>`)).join(''),
   )}${sec(
-    'Colour',
+    t('hero.colour'),
     HERO.colors
       .map(k =>
-        opt('col', k, HD.col === k, `<i class="hsw" style="background:${k}"></i>`, 'Colour'),
+        opt(
+          'col',
+          k,
+          HD.col === k,
+          `<i class="hsw" style="background:${k}"></i>`,
+          t('hero.colour'),
+        ),
       )
       .join(''),
-  )}<p class="hnote">Your hero starts at ${HERO.star}★ with above-average potential.</p><p class="herr" aria-live="polite"></p><button class="cta" data-h="go">${heroMode === 'new' ? 'Found the town' : 'Raise this hero'}</button><button class="hlater" data-h="later">Not now</button></div>`;
+  )}<p class="hnote">${t('hero.starts', { star: HERO.star })}</p><p class="herr" aria-live="polite"></p><button class="cta" data-h="go">${t(heroMode === 'new' ? 'hero.found' : 'hero.raise')}</button><button class="hlater" data-h="later">${t('hero.later')}</button></div>`;
   heroPrev();
 }
 function heroClick(e) {

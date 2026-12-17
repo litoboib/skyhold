@@ -287,7 +287,7 @@ function twInit() {
   TW.you = { c: hero, x: 600, y: TWALL + 60, path: [], wait: 0, mine: true };
   TW.men.push(TW.you);
   twPeople();
-  TW.msg = `You walk the streets as <b>${hero.name}</b>. Tap the ground to walk, a building or a champion to go to them.`;
+  TW.msg = t('walk.start', { name: hero.name });
 }
 // Champions out in town: wanderers in the streets, workers by their building, guards at the gate.
 function twPeople() {
@@ -409,36 +409,33 @@ export function twTap(x, y) {
 function twReach() {
   const s = TW.sel;
   if (!s) return;
-  const b = (a, t, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${t}</button>`;
+  const b = (a, txt, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${txt}</button>`;
   if (s.pr) TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say}`;
   else if (s.m) {
     const c = s.m.c,
-      why = {
-        wander: 'Strolling the streets.',
-        work: 'Taking a break outside work.',
-        post: 'On watch at the gate.',
-      }[s.m.r];
-    TW.msg = `<b>${c.name} ${'★'.repeat(c.star)}</b> · ${mood(c).e} ${mood(c).n}<br>${why} ${relLab(relV(TW.you.c.name, c.name)).e} ${relLab(relV(TW.you.c.name, c.name)).n} with ${TW.you.c.name}.<div class="irow">${b('chat', '💬 Chat')}${b('as', '🚶 Walk as ' + c.name, c.name)}</div>`;
+      why = s.m.r ? t('walk.why.' + s.m.r) : '',
+      rel = relLab(relV(TW.you.c.name, c.name));
+    TW.msg = `<b>${c.name} ${'★'.repeat(c.star)}</b> · ${mood(c).e} ${mood(c).n}<br>${why} ${t('walk.with', { rel: rel.e + ' ' + rel.n, name: TW.you.c.name })}<div class="irow">${b('chat', t('walk.chat'))}${b('as', t('walk.as', { name: c.name }), c.name)}</div>`;
   } else {
     const q = s.q,
       p = q.p;
     if (q.empty)
-      TW.msg = `<b>Empty plot</b><br>Room for a new building.<div class="irow">${b('to', '🔨 Build here', q.key)}</div>`;
+      TW.msg = `${t('walk.empty')}<div class="irow">${b('to', t('walk.buildHere'), q.key)}</div>`;
     else if (q.portal)
-      TW.msg = `<b>🌀 Dungeon portal</b><br>Level ${S.unlocked} is the deepest you can reach. Monsters break out if it is not cleared in time: <b>${left()}</b>.<div class="irow">${b('to', 'Choose a level', 'portal')}</div>`;
+      TW.msg = `${t('walk.portal', { level: S.unlocked, left: left() })}<div class="irow">${b('to', t('walk.chooseLevel'), 'portal')}</div>`;
     else if ((p && p.hp <= 0) || (q.key === 'lodge' && S.lodge.hp <= 0))
-      TW.msg = `<b>${p ? BLD[p.k].e + ' ' : ''}${q.n}</b> · wrecked<br>No one can go in until it is repaired.<div class="irow">${b('to', 'Repair', q.key)}</div>`;
+      TW.msg = `${t('walk.wrecked', { name: (p ? BLD[p.k].e + ' ' : '') + q.n })}<div class="irow">${b('to', t('walk.repair'), q.key)}</div>`;
     else {
       const room = q.room != null && ROOMS[p ? p.k : q.room],
         extra =
           p && JOB[p.k]
-            ? b('wk', 'Manage workers', q.key)
+            ? b('wk', t('walk.workers'), q.key)
             : q.key === 'lodge'
-              ? b('lg', 'Open lodge')
+              ? b('lg', t('walk.lodge'))
               : q.key === 'guard'
-                ? b('df', 'Open defenses')
+                ? b('df', t('walk.defenses'))
                 : '';
-      TW.msg = `<b>${p ? BLD[p.k].e + ' ' + q.n + ' · Lv ' + p.l : q.n}</b><br>${p ? BLD[p.k].d + '.' : ''}<div class="irow">${room ? b('in', '🚪 Enter', q.key) : ''}${extra}${b('to', 'Details', q.key)}</div>`;
+      TW.msg = `<b>${p ? BLD[p.k].e + ' ' + q.n + ' · ' + t('walk.lv', { l: p.l }) : q.n}</b><br>${p ? BLD[p.k].d + '.' : ''}<div class="irow">${room ? b('in', t('walk.enter'), q.key) : ''}${extra}${b('to', t('walk.details'), q.key)}</div>`;
     }
   }
   twPanel();
@@ -473,7 +470,7 @@ function twAct(a, v) {
     }
     TW.pickWho = false;
     TW.sel = null;
-    TW.msg = `You are now <b>${c.name}</b>.`;
+    TW.msg = t('walk.youAre', { name: c.name });
     twPanel();
   } else if (a === 'chat' && TW.sel && TW.sel.m) {
     const a1 = TW.you.c,
@@ -484,7 +481,7 @@ function twAct(a, v) {
       relAdd(a1.name, b1.name, cl ? -1 : 1.5);
       b1.hap = Math.min(100, (b1.hap ?? 50) + (cl ? -1 : 1));
     }
-    TW.msg = `<b>${b1.name}:</b> “${vpick(cl ? ROOMTALK.clash : ROOMTALK.warm)}”${TW.chats[k] ? '' : cl ? '<br><small>They don’t get along.</small>' : '<br><small>They feel a little closer.</small>'}`;
+    TW.msg = `<b>${b1.name}:</b> “${vpick(cl ? ROOMTALK.clash : ROOMTALK.warm)}”${TW.chats[k] ? '' : `<br><small>${t(cl ? 'walk.clash' : 'walk.closer')}</small>`}`;
     TW.chats[k] = 1;
     TW.sel.m.say = { s: cl ? '😤' : '💬', t: 2.5 };
     TW.you.say = { s: '💬', t: 2.5 };
@@ -496,7 +493,7 @@ export function twPanel() {
   if (!el || !TW) return;
   let h = TW.msg;
   if (TW.pickWho)
-    h = `<b>Walk as</b><div class="ifurs">${allC()
+    h = `<b>${t('walk.pick')}</b><div class="ifurs">${allC()
       .map(
         c =>
           `<button class="ifur ${c === TW.you.c ? 'on' : ''}" data-ta="who" data-tv="${c.name}"><b>${iEmoji(c)}</b><span>${c.name}</span><small>${'★'.repeat(c.star)}</small></button>`,
@@ -695,7 +692,7 @@ function twBuilding(g, q) {
     g.setLineDash([]);
     g.fillStyle = 'rgba(60,40,20,.5)';
     g.font = '600 13px system-ui, sans-serif';
-    g.fillText('Empty plot', q.x + q.w / 2, q.y + q.h / 2);
+    g.fillText(t('walk.emptyName'), q.x + q.w / 2, q.y + q.h / 2);
     return;
   }
   if (q.portal) {
