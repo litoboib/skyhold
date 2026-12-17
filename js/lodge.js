@@ -22,7 +22,7 @@ export function mood(c) {
         ? { e: '😕', n: 'Unhappy', m: 0.95 }
         : { e: '😞', n: 'Miserable', m: 0.85 };
 }
-export function hapBar(c) {
+function hapBar(c) {
   const h = Math.round(c.hap ?? 50),
     col = h >= 80 ? '#3f9a62' : h >= 50 ? '#7fb24d' : h >= 25 ? '#d9a43a' : '#c4553c';
   return `<div class="hb" aria-hidden="true"><i style="width:${h}%;background:${col}"></i></div><small>${mood(c).e} ${h}</small>`;
@@ -49,17 +49,17 @@ export function homeTxt(c) {
   if (L.chefs.includes(c.name)) return 'Lodge kitchen (chef)';
   return (c.wins || 0) > 0 ? 'Earned a room' : 'No room yet';
 }
-export const eligible = () =>
+const eligible = () =>
   allC()
     .filter(
       c => (c.wins || 0) > 0 && !S.lodge.rooms.includes(c.name) && !S.lodge.chefs.includes(c.name),
     )
     .sort((a, b) => S.champs.includes(b) - S.champs.includes(a) || b.wins - a.wins);
 export const canFill = () => !!S.lodge && S.lodge.rooms.includes(null) && eligible().length > 0;
-export function hapTarget(c) {
+function hapTarget(c) {
   return Math.min(100, hapBase(c) + WISH.hap * wishes(c).filter(w => w.ok).length);
 }
-export function hapBase(c) {
+function hapBase(c) {
   const L = S.lodge;
   if (L.hp <= 0) return 40;
   if (L.chefs.includes(c.name)) return 60;
@@ -114,7 +114,7 @@ export function lodgeArt(l) {
     (l >= 5 ? '<circle cx="50" cy="8" r="3.5" fill="#f2c94c"/>' : '')
   );
 }
-export function lodgeUp() {
+function lodgeUp() {
   const L = S.lodge;
   if (L.lv >= 5)
     return '<div class="hcard"><h3>Fully upgraded</h3><p class="pd">The lodge has room for 5 parties.</p></div>';

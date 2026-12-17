@@ -9,7 +9,7 @@ import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, iBlocked, inPanel, inTap } from './interior.js';
 import { TPROPS, TW, twBlocked, twPanel, twTap } from './townwalk.js';
 
-export const KEY_DIR = {
+const KEY_DIR = {
   ArrowUp: [0, -1],
   w: [0, -1],
   ArrowDown: [0, 1],
@@ -19,11 +19,11 @@ export const KEY_DIR = {
   ArrowRight: [1, 0],
   d: [1, 0],
 };
-export const keysHeld = new Set();
-export let keyRaf = 0;
+const keysHeld = new Set();
+let keyRaf = 0;
 
 // Which keyboard-driven view is on screen: 'raid', 'inside', 'town' or ''.
-export function keyScene() {
+function keyScene() {
   const shown = id => {
     const e = document.getElementById(id);
     return !!(e && e.getClientRects().length);
@@ -34,13 +34,13 @@ export function keyScene() {
   return '';
 }
 // Keys go to the game only when no field, list or dialog wants them.
-export function keyFree(e) {
+function keyFree(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
   const tg = /** @type {HTMLElement} */ (e.target);
   if (tg && /^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)) return false;
   return document.getElementById('settings').hidden;
 }
-export const keyDir = () => {
+const keyDir = () => {
   let dx = 0,
     dy = 0;
   keysHeld.forEach(k => {
@@ -55,7 +55,7 @@ export const keyDir = () => {
 };
 
 // Walking with held keys: each frame your champion heads a short step that way, if it is clear.
-export function keyWalk() {
+function keyWalk() {
   keyRaf = 0;
   const dir = keyDir(),
     sc = keyScene();
@@ -84,7 +84,7 @@ export function keyWalk() {
   keyRaf = requestAnimationFrame(keyWalk);
 }
 // The nearest person or place to your champion, as a point to tap, within reach.
-export function keyNearest(sc) {
+function keyNearest(sc) {
   const G = sc === 'town' ? TW : IN,
     you = G.you,
     rects = sc === 'town' ? G.places.concat(TPROPS) : G.room.props;
@@ -102,7 +102,7 @@ export function keyNearest(sc) {
   });
   return best;
 }
-export function keyRaid(key) {
+function keyRaid(key) {
   const n = +key;
   if (n >= 1 && n <= 5) {
     const u = R.units[n - 1];
@@ -124,7 +124,7 @@ export function keyRaid(key) {
   return true;
 }
 // Letters count the same in either case (W or w).
-export const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 document.addEventListener('keydown', e => {
   if (!keyFree(e)) return;
   const key = keyOf(e);
@@ -167,7 +167,7 @@ window.addEventListener('blur', () => keysHeld.clear());
 // ---------- spoken descriptions ----------
 // Each canvas view gets a short description of what it shows, kept up to date, so a screen
 // reader can tell where you are and what is around you.
-export function sayScene(sc) {
+function sayScene(sc) {
   if (sc === 'raid') {
     const up = R.units.filter(u => !u.dead),
       foes = R.gobs.filter(g => !g.dead && delveShown(g)).length;

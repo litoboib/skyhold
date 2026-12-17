@@ -307,7 +307,7 @@ export function t3Places() {
 }
 // One place as a group of merged meshes, or null for ones with nothing standing (empty lots
 // get a little fence; the portal and Wildgate are part of the walls and field).
-export function t3Building(q) {
+function t3Building(q) {
   const b = t3Batch(),
     k = q.p ? q.p.k : q.key,
     cx = (q.x + q.w / 2) * T3S,
@@ -430,7 +430,7 @@ export function t3Building(q) {
   return g;
 }
 // Warm window panes in front of a building's front windows, lit after dark.
-export function t3Windows(g, q, cx, fz, wins, H) {
+function t3Windows(g, q, cx, fz, wins, H) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0 });
   (cx != null ? [[cx, Math.max(0, H - 2)]] : wins).forEach(([x, y]) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.3), mat);

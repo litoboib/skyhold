@@ -5,14 +5,14 @@ import { fearful } from './units.js';
 import { mood } from './lodge.js';
 import { SET } from './audio.js';
 
-export function animSeed(name) {
+function animSeed(name) {
   let h = 0;
   for (const ch of name || '') h = (h * 31 + ch.charCodeAt(0)) | 0;
   return Math.abs(h);
 }
 
 // Which idle style a champion uses, and how long one loop takes (ms).
-export function animStyle(c) {
+function animStyle(c) {
   if (c.legend) return ['legend', 3200];
   if (fearful(c)) return ['fear', 2400];
   if (c.grief) return ['sad', 4600];
@@ -26,7 +26,7 @@ export function animStyle(c) {
 // Pages are redrawn often (the battle every 260 ms). A negative delay computed from the
 // current time keeps each loop at the same point it would have reached, so redraws
 // never make the motion jump back to the start.
-export function animDelay(period, name) {
+function animDelay(period, name) {
   return -Math.round((performance.now() + animSeed(name) * 97) % period);
 }
 

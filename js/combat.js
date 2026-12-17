@@ -19,8 +19,8 @@ export function mon(L) {
   };
 }
 // The depth band (DEPTHS in js/monsters.js) dungeon level L lies in, and the family holding it.
-export const depthAt = L => DEPTHS.filter(d => L >= d.from).pop() || DEPTHS[0];
-export const famAt = L => depthAt(L).fam;
+const depthAt = L => DEPTHS.filter(d => L >= d.from).pop() || DEPTHS[0];
+const famAt = L => depthAt(L).fam;
 export const famOf = name => FAMILY[name] || FAMILY.Goblins;
 // One monster's kind (MONSTER in js/monsters.js); g.k is set when the battle starts.
 /** @type {(g: any) => Partial<Monster>} */

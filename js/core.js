@@ -94,7 +94,7 @@ export function fresh() {
 // changed too, add a step to SAVE_STEPS: step i upgrades a save from version i to i + 1, and
 // loading runs every step a save has not had yet, in order. Steps only reshape data so the game
 // can read it; they never give or take anything.
-export const SAVE_STEPS = [
+const SAVE_STEPS = [
   // 0 → 1: saves from before versions. The checks in main.js bring them up to date.
   s => s,
 ];
@@ -103,13 +103,13 @@ export const SAVE_V = SAVE_STEPS.length;
 // this copy must not overwrite it), 'broken' (unreadable; set aside as skyhold-broken) or
 // 'restored' (unreadable, and the last save that loaded well was brought back instead).
 export let saveProblem = null;
-export function upgradeSave(s) {
+function upgradeSave(s) {
   for (let v = s.v || 0; v < SAVE_V; v++) s = SAVE_STEPS[v](s) || s;
   s.v = SAVE_V;
   return s;
 }
 // A save's text as a save, or null when it is not one.
-export function readSave(r) {
+function readSave(r) {
   try {
     const s = JSON.parse(r);
     return s && typeof s === 'object' && Array.isArray(s.champs) ? s : null;

@@ -28,7 +28,7 @@ import { townView, twMount } from './townwalk.js';
 import { heroCheck } from './hero.js';
 import { SET, saveSet } from './audio.js';
 
-export function lobbyDraw() {
+function lobbyDraw() {
   const g = id => document.getElementById(id);
   g('lres').innerHTML = [
     ['🪵', S.res.wood],
@@ -49,7 +49,7 @@ export function lobbyDraw() {
     ' · ' +
     (S.started && S.clearedAt ? 'Dungeon break in ' + left() : 'Create your hero to begin');
 }
-export function tabs() {
+function tabs() {
   const t = UI.tab === 'units',
     g = id => document.getElementById(id);
   g('lobby').hidden = UI.view !== 'lobby';
@@ -226,7 +226,7 @@ export function tabs() {
     bindInv();
   }
 }
-export function banner() {
+function banner() {
   if (!S.started) return '';
   return (
     (S.report
@@ -237,7 +237,7 @@ export function banner() {
   );
 }
 // The fairy's tip for right now (its wording is in js/text.js, under tip.).
-export function tip() {
+function tip() {
   if (UI.busy) return t('tip.fighting');
   if (!S.started) return t('tip.welcome', { max: PARTY_MAX });
   if (S.legendNew) return t('tip.legend');
@@ -265,7 +265,7 @@ export function tip() {
   if (!S.plots.some(p => p)) return t('tip.firstBuild');
   return t('tip.keepSealed', { level: S.unlocked, left: left() });
 }
-export function fairy() {
+function fairy() {
   const e = document.getElementById('fsay');
   if (e) e.textContent = tip();
 }

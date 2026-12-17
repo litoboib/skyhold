@@ -107,7 +107,7 @@ export function summon(hero) {
 }
 // Base stat multiplier from stars. Promoted champions (c.born = star they were summoned at)
 // get only PROMO_SHARE of the gain, so a summoned champion of the same star is stronger.
-export function starMul(c) {
+function starMul(c) {
   const b = c.born ?? c.star;
   return STAR[b] + PROMO_SHARE * (STAR[c.star] - STAR[b]);
 }
@@ -129,7 +129,7 @@ export function stats(c) {
   };
 }
 // Picks a healer's own set of spells: always at least one that heals a single ally quickly.
-export function pickHeals(c) {
+function pickHeals(c) {
   const ids = Object.keys(HEAL_SKILLS).sort(() => rand() - 0.5),
     n = Math.min(ids.length, HEAL_LEARN[c.star] || 2),
     out = ids.slice(0, n);
@@ -169,7 +169,7 @@ export function magePath(c) {
   return path.map(sp => ({ ...sp, known: eff >= sp.lv }));
 }
 // Picks a damage dealer's own random skills, from those that suit melee or ranged fighters.
-export function pickDps(c) {
+function pickDps(c) {
   const style = c.cls === 'Brawler' || c.cls === 'Assassin' ? 'melee' : 'ranged',
     ids = Object.keys(DPS_SKILLS)
       .filter(id => DPS_SKILLS[id].for.includes(style) || DPS_SKILLS[id].for.includes(c.cls))
@@ -204,7 +204,7 @@ export function starOdds() {
     tot = SUMMON_ODDS.base.reduce((a, b) => a + b[1], 0);
   return SUMMON_ODDS.base.map(([s, p]) => [s, (p * rest) / tot]).concat(hi);
 }
-export function rollStar() {
+function rollStar() {
   let r = rand() * 100;
   for (const [s, p] of starOdds()) {
     if (r < p) return s;
@@ -272,7 +272,7 @@ export function ico(c) {
   if (c.legend && !k) return avatar(c, `<img class="pic" src="${LEG[c.legend].img}" alt="">`);
   return avatar(c, k ? k.e : RI[c.role]);
 }
-export function skinsHtml(c) {
+function skinsHtml(c) {
   const own = SKINS.filter(k => k.r === c.role && (S.skins || []).includes(k.id));
   const sc = (id, e, n, bg) => {
     const on = (c.skin || 'default') === id;
@@ -280,9 +280,8 @@ export function skinsHtml(c) {
   };
   return `<div class="skg">${sc('default', RI[c.role], t('skin.default'), 'var(--line)')}${own.map(k => sc(k.id, k.e, k.n, k.c)).join('')}<button class="skc lk" data-gostore="1"><span class="ski" aria-hidden="true">🛒</span><b>${t('skin.more')}</b><small>${t('skin.store')}</small></button></div>`;
 }
-export const maxLv = () => MAX_LV;
 // Star essence a champion dissolves into: more for higher stars, better tiers and deeper climbs.
-export function essOf(f) {
+function essOf(f) {
   return Math.round(20 * f.star * f.star * (1 + 0.25 * (f.tier || 0)) + floorOf(f) * 5);
 }
 export function synthHtml() {
@@ -331,7 +330,7 @@ export function bindSynth(el) {
       synth();
     };
 }
-export function synth() {
+function synth() {
   if (UI.busy || !UI.syF.length) return;
   let gain = 0;
   S.stash = S.stash || [];
@@ -371,7 +370,7 @@ export function resolve(c) {
         : { e: '😨', n: 'Fearful' };
 }
 export const fearful = c => c.legend !== 'emberlyn' && (c.rs ?? 50) < 20;
-export function resolveTxt(c) {
+function resolveTxt(c) {
   const r = resolve(c);
   return r.e + ' ' + Math.round(c.rs ?? 50) + ' · ' + r.n;
 }
@@ -384,7 +383,7 @@ export function fallenHtml() {
     .map(x => `🪦 ${x.n}, ${x.r}, ${x.town ? 'fell defending the town' : 'fell on level ' + x.L}`)
     .join('<br>')}</p>`;
 }
-export function skillsHtml(c) {
+function skillsHtml(c) {
   const bar = (h, per, l) =>
     `<div class="hb" style="height:6px;margin-top:3px"><i style="width:${l >= 10 ? 100 : Math.round((100 * (h % per)) / per)}%;background:var(--acc)"></i></div>`;
   const gr = Object.keys(SKI)
@@ -425,7 +424,7 @@ export function skillsHtml(c) {
       .join('<br>')}</p>`
   );
 }
-export function makeLegend(id) {
+function makeLegend(id) {
   const L = LEG[id],
     c = {
       name: L.name,
@@ -456,7 +455,7 @@ export function codexHtml() {
     })
     .join('')}</details>`;
 }
-export function combatHtml(c, s, row, crit, acc, d) {
+function combatHtml(c, s, row, crit, acc, d) {
   const k = c.cls,
     m = mood(c),
     cd = k === 'Assassin' ? 220 : 150,
@@ -487,21 +486,21 @@ export function combatHtml(c, s, row, crit, acc, d) {
       : ''
   }${c.legend ? `<p class="syp">${LEG[c.legend].kit.map(x => `<b>${x[0]}:</b> ${x[1]}`).join('<br>')}</p>` : ''}`;
 }
-export function socialHtml(c, row) {
+function socialHtml(c, row) {
   return socialBase(c, row) + wishHtml(c);
 }
-export function socialBase(c, row) {
+function socialBase(c, row) {
   const so = c.soc ?? 50,
     sl = so >= 70 ? 'Very social' : so >= 45 ? 'Friendly' : so >= 25 ? 'Reserved' : 'Loner';
   return `<table>${row('Personality', c.pers || '—')}${row('Sociability', so + ' · ' + sl)}${row('Happiness', mood(c).e + ' ' + Math.round(c.hap ?? 50) + ' · ' + mood(c).n)}${row('Resolve', resolveTxt(c))}${c.grief ? row('Grieving', '🖤 for ' + c.grief.n + ' · about ' + Math.ceil(c.grief.h) + 'h') : ''}${row('Home', homeTxt(c))}${row('Job', jobTxt(c))}${row('Dungeon wins', c.wins || 0)}</table><p class="syp">${PERS[c.pers] || ''} ${so >= 60 ? 'Enjoys a busy lodge and gets happier with company around.' : so < 40 ? 'A crowded lodge wears on them a little.' : ''}</p>${relHtml(c)}`;
 }
 
 // ---------- star promotion ----------
-export function promoInfo(c) {
+function promoInfo(c) {
   const p = !c.legend && PROMOTE[c.star];
   return p ? { ...p, ready: floorOf(c) >= p.at, paid: afford(p.cost) } : null;
 }
-export function promoHtml(c) {
+function promoHtml(c) {
   const p = promoInfo(c);
   const head = '<h2 style="margin:12px 0 6px">Star promotion</h2>';
   const note = UI.promoMsg ? `<div class="dt" style="margin:0 0 8px">${UI.promoMsg}</div>` : '';

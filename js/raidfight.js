@@ -94,7 +94,7 @@ export function raidHurtGob(g, d, u, kind) {
     }
   }
 }
-export function raidHurtUnit(u, d, from) {
+function raidHurtUnit(u, d, from) {
   if (u.dead) return;
   d = Math.max(
     1,
@@ -139,7 +139,7 @@ export function raidHurtUnit(u, d, from) {
     R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
   }
 }
-export function raidWake(camp) {
+function raidWake(camp) {
   R.gobs.forEach(g => {
     if (g.camp === camp && !g.dead && !g.aggro && R.t >= g.spawnAt) {
       g.aggro = true;
@@ -173,7 +173,7 @@ export function raidNearestGob(p, list, maxD = Infinity) {
   return b;
 }
 // Damage bonus from the enhancers' active skills.
-export function raidBuffMul() {
+function raidBuffMul() {
   return (R.buff.Fury > 0 ? SUPPORT.Fury : 1) * (R.buff.Focus > 0 ? SUPPORT.Focus : 1);
 }
 // One attack from champion u against monster g.
@@ -376,7 +376,7 @@ export function raidMage(u, aggro, only) {
   return false;
 }
 // Enhancers and sabotagers use their own skill (SUPPORT in data.js) on the whole fight.
-export function raidSupport(u, aggro) {
+function raidSupport(u, aggro) {
   const k = u.c.skill;
   if (!k || !aggro.length) return false;
   if (u.c.role === 'enhancer') {

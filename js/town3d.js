@@ -55,7 +55,7 @@ export const GFX = {
 // Auto: Medium on touch screens (phones and tablets), High elsewhere.
 export const gfxAuto = () =>
   window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
-export const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
+const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
 // Battery saver: whether a view's loop should skip this frame. Low quality draws at most 30
 // frames a second; the town and rooms (not battles) drop to 20 after a minute untouched, and
 // any touch brings them back at once. `last` is when the loop last drew.
@@ -102,7 +102,7 @@ export function gfxApply() {
 }
 // Some browsers hand out a WebGL context that draws nothing (blocked, or already lost). Clear a
 // tiny frame to a known colour and read it back; anything else means 3D cannot be trusted here.
-export function t3Check(ren) {
+function t3Check(ren) {
   const gl = ren.getContext();
   if (!gl || gl.isContextLost()) throw new Error('WebGL context unavailable');
   ren.setSize(4, 4, false);
@@ -118,7 +118,7 @@ export function t3Check(ren) {
     throw new Error('WebGL draws nothing here (' + px.join(',') + ')');
 }
 // Gives up on 3D for this visit: the 2D town, dungeons and rooms take over at once.
-export function t3Fail(why) {
+function t3Fail(why) {
   if (t3Broken) return;
   console.warn('3D off:', why);
   t3Why = why;
@@ -164,7 +164,7 @@ export function t3Safe(fn) {
     return false;
   }
 }
-export function t3Create() {
+function t3Create() {
   const ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   ren.domElement.id = 't3c';
   t3Check(ren);
@@ -234,7 +234,7 @@ export function t3Create() {
 }
 // Decodes the packed models (js/assets3d.js) and keeps each kit piece as a list of
 // geometry + material pairs, lit (the kit ships unlit materials) and with crisp texels.
-export function t3LoadAll() {
+function t3LoadAll() {
   const man = new THREE.LoadingManager();
   man.setURLModifier(u => A3D.tex['Textures/' + u.split('/').pop()] || u);
   const loader = new THREE.GLTFLoader(man);
@@ -383,7 +383,7 @@ export function t3LoadAll() {
   return Promise.all([...kit, ...chars, ...rigs]);
 }
 // One group of an indexed geometry as a geometry of its own.
-export function t3Sub(geo, start, count) {
+function t3Sub(geo, start, count) {
   const g = geo.clone();
   g.setIndex(Array.from(geo.index.array.slice(start, start + count)));
   g.clearGroups();
@@ -435,7 +435,7 @@ export function t3Batch() {
   };
 }
 // The kit's roof tiles in grey, so each building's roof can take its own colour.
-export function t3GreyRoof() {
+function t3GreyRoof() {
   if (T3.greyRoof !== undefined) return T3.greyRoof;
   const src = T3.mats.roof && T3.mats.roof.map;
   if (!src || !src.image) return (T3.greyRoof = null);
@@ -460,7 +460,7 @@ export function t3GreyRoof() {
   return (T3.greyRoof = t);
 }
 // A piece's geometry with only what merging needs: positions, normals and texture coordinates.
-export function t3Clean(geo) {
+function t3Clean(geo) {
   let g = geo.index ? geo.toNonIndexed() : geo.clone();
   for (const a in g.attributes) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
   if (!g.attributes.uv)

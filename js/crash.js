@@ -5,10 +5,10 @@
 import { t } from './text.js';
 import { SAVE_V, UI } from './core.js';
 
-export const CRASH = { shown: false, list: [], at: new Date().toISOString() };
+const CRASH = { shown: false, list: [], at: new Date().toISOString() };
 // The last few crash reports stay on the device (one per time the game was opened), so a tester
 // can copy them later from Settings, even after reloading.
-export const ERR_KEY = 'skyhold-errors',
+const ERR_KEY = 'skyhold-errors',
   ERR_KEEP = 5;
 export function errLog() {
   try {
@@ -18,7 +18,7 @@ export function errLog() {
     return [];
   }
 }
-export function errKeep() {
+function errKeep() {
   try {
     const l = errLog().filter(r => r.at !== CRASH.at);
     l.push({ at: CRASH.at, text: crashText() });
@@ -42,7 +42,7 @@ export function copyText(text, btn, area, doneText) {
     navigator.clipboard.writeText(text).then(done, fallback);
   else fallback();
 }
-export function crashText() {
+function crashText() {
   const g = (f, d) => {
     try {
       return f();
@@ -60,7 +60,7 @@ export function crashText() {
     ...CRASH.list.slice(0, 3),
   ].join('\n');
 }
-export function crashShow(err) {
+function crashShow(err) {
   const msg = (err && (err.stack || err.message)) || String(err);
   CRASH.list.push(msg.split('\n').slice(0, 8).join('\n'));
   errKeep();

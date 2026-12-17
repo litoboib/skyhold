@@ -16,7 +16,7 @@ export const isGuard = n => !!S.def && S.def.guards.some(g => g.n === n);
 // Guards fight harder in dungeon break battles: a share added to their health and attack.
 export const gBonus = (c, g) => (BREAK.guard + 0.01 * (jLv(c, 'guard') - 1)) * (g.pat ? 0.5 : 1);
 export const dmul = () => Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
-export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, gold: 20 * n });
+const wallCost = n => ({ wood: 40 * n, stone: 80 * n, gold: 20 * n });
 export function defFix() {
   S.def = S.def || { wall: 0, guards: [], found: {} };
   const bn = new Set((S.bench || []).map(c => c.name));
@@ -30,7 +30,7 @@ export function defFix() {
     )
     .slice(0, gSlots());
 }
-export const guardEligible = () => expEligible().sort((a, b) => (a.rs ?? 50) - (b.rs ?? 50));
+const guardEligible = () => expEligible().sort((a, b) => (a.rs ?? 50) - (b.rs ?? 50));
 export function defHtml() {
   const D = S.def,
     sl = gSlots(),

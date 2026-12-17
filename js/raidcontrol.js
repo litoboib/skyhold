@@ -136,7 +136,7 @@ export function raidUseItem(u, i) {
 }
 // Where a damage skill reaches (r, around the champion) and the area it hits (area, around
 // its target), for the ring shown on the ground.
-export function raidDpsRing(u, k) {
+function raidDpsRing(u, k) {
   const reach = u.beh === 'melee' ? 34 : RAID.shootRange,
     col = '#ff8a5a';
   if (k.type === 'cleave') return { r: k.range, col };
@@ -147,7 +147,7 @@ export function raidDpsRing(u, k) {
   return null;
 }
 // The ring shown under a selected champion when no ability is being previewed.
-export function raidBaseRing(u) {
+function raidBaseRing(u) {
   if (u.beh === 'healer') {
     const r = Math.max(...(u.c.heals || ['mend']).map(id => healReach(HEAL_SKILLS[id] || {})));
     return { r, col: '#7dffa8', heal: 1 };
@@ -160,7 +160,7 @@ export function raidItemRing(u, i) {
     k = it && CONSUMABLE[it.k];
   return k && k.bomb ? { r: RAID.shootRange, area: k.range, col: '#ff7b22' } : null;
 }
-export const rgba = (hex, a) => {
+const rgba = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 };

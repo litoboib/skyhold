@@ -129,7 +129,7 @@ export function d3Draw() {
 }
 // The floor canvas: ability ranges, champions' orders and marks, where the party is headed, and
 // rings from taps and spells, painted in level coordinates over the area in view.
-export function d3Decal(look) {
+function d3Decal(look) {
   const size = 1100,
     cx = look.x / T3S,
     cz = look.z / T3S - 160,
@@ -172,7 +172,7 @@ export function d3Decal(look) {
 }
 // Over the screen: health bars, the leader's mark, damage numbers, spells in flight, sparks
 // and blood, the rally glow and a vignette.
-export function d3Overlay(W, H) {
+function d3Overlay(W, H) {
   const cv = document.getElementById('rcv'),
     dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {

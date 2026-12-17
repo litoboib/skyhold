@@ -68,7 +68,7 @@ export function t3Draw() {
   t3Overlay(W, H);
 }
 // Light, sky and fog by the hour and the weather; lamps and windows after dark.
-export function t3Sky(look) {
+function t3Sky(look) {
   const wq = wxNow(),
     ph = wq.phase,
     wet = ['rain', 'storm', 'snow', 'fog'].includes(wq.k),
@@ -124,7 +124,7 @@ export function t3Sky(look) {
 }
 // Buildings and trees between the camera and your champion turn see-through, so you never
 // lose sight of them.
-export function t3Fade(you) {
+function t3Fade(you) {
   const fade = (g, hide) =>
     g.children.forEach(o => {
       if (!o.isMesh || !o.material || o.material.isMeshBasicMaterial) return;
@@ -143,7 +143,7 @@ export function t3Fade(you) {
   });
 }
 // Names, speech bubbles, the tap marker, rain and a soft vignette, drawn over the 3D view.
-export function t3Overlay(W, H) {
+function t3Overlay(W, H) {
   const cv = document.getElementById('tcv');
   if (!cv) return;
   const dpr = window.devicePixelRatio || 1;

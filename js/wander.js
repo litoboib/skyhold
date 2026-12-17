@@ -11,7 +11,7 @@ import { mood } from './lodge.js';
 import { expEligible } from './wildgate.js';
 import { SET } from './audio.js';
 
-export const WN = [
+const WN = [
   [4, 26.7],
   [24, 26.7],
   [50, 26.7],
@@ -26,7 +26,7 @@ export const WN = [
   [50, 62],
   [50, 82],
 ];
-export const WE = [
+const WE = [
   [0, 1],
   [1, 2],
   [2, 3],
@@ -40,11 +40,11 @@ export const WE = [
   [9, 11],
   [11, 12],
 ];
-export const wNext = i => WE.filter(e => e.includes(i)).map(e => (e[0] === i ? e[1] : e[0]));
+const wNext = i => WE.filter(e => e.includes(i)).map(e => (e[0] === i ? e[1] : e[0]));
 // Champions with free time: the reserve with no job, plus the party when it isn't fighting.
 export const freeChamps = () => expEligible().concat(UI.busy ? [] : S.champs || []);
 // Free-time spots open right now (LEISURE in data.js).
-export function leisureOpen() {
+function leisureOpen() {
   return Object.keys(LEISURE.spots).filter(k => {
     const L = LEISURE.spots[k];
     if (!L.live) return false;
@@ -53,7 +53,7 @@ export function leisureOpen() {
   });
 }
 // Where champion c is spending free time, choosing a new spot when the old one is up or closed.
-export function leisureOf(c) {
+function leisureOf(c) {
   const open = leisureOpen();
   if (!c.idle || !open.includes(c.idle.k)) {
     const lk = LEISURE.likes[c.pers] || {},
@@ -78,7 +78,7 @@ export const leisureTxt = c => {
 export const wanderers = () => freeChamps().filter(c => leisureOf(c) === 'wander');
 export const atSpot = k => freeChamps().filter(c => leisureOf(c) === k);
 export const WALK = {}; // name → { x, y, to, wait }, kept in memory only
-export function walkOf(c) {
+function walkOf(c) {
   let w = WALK[c.name];
   if (!w) {
     const i = rnd(WN.length);
@@ -92,7 +92,7 @@ export function walkOf(c) {
   }
   return w;
 }
-export function walkStep(dt) {
+function walkStep(dt) {
   for (const n in WALK) {
     const w = WALK[n],
       c = allC().find(x => x.name === n),
@@ -132,8 +132,8 @@ export function walkersHtml() {
     })
     .join('');
 }
-export let walkT = 0;
-export function walkLoop(t) {
+let walkT = 0;
+function walkLoop(t) {
   const dt = Math.min(0.1, walkT ? (t - walkT) / 1000 : 0);
   walkT = t;
   const isl = UI.tab === 'town' && document.getElementById('island');

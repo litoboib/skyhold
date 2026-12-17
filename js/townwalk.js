@@ -66,7 +66,7 @@ export const TFIX = {
   wild: { n: 'Wildgate', x: 1150, y: 740, w: 50, h: 120, open: 'wild', gate: 1 },
   portal: { n: 'Dungeon portal', x: 540, y: 20, w: 120, h: 90, open: 'portal', portal: 1 },
 };
-export const TSQ = { x: 440, y: 700, w: 320, h: 200 }; // market square
+const TSQ = { x: 440, y: 700, w: 320, h: 200 }; // market square
 // The streets as boxes [x, y, w, h]: the high street, the cross street, the lanes and the square.
 export const TSTREETS = [
   [555, 60, 90, 1200],
@@ -157,7 +157,7 @@ export const ROOF = {
   tower: '#3d3a8a',
 };
 // Every place you can walk up to: built plots, empty lots and the fixed places.
-export function twPlaces() {
+function twPlaces() {
   const out = [];
   S.plots.forEach((p, i) => {
     const [cx, cy] = TPLOT[i];
@@ -191,7 +191,7 @@ export function twPlaces() {
   return out;
 }
 // Where you stand to use a place: in front of its door (south side), or beside a gate.
-export const twDoor = q =>
+const twDoor = q =>
   q.gate
     ? { x: q.x - 30, y: q.y + q.h / 2 }
     : q.empty
@@ -216,7 +216,7 @@ export function twBlocked(x, y) {
   for (const [tx, ty] of TTREES) if (Math.hypot(x - tx, y - ty) < 26) return true;
   return false;
 }
-export function twPath(a, b) {
+function twPath(a, b) {
   const cw = Math.ceil(TWW / TWG),
     ch = Math.ceil(TWH / TWG),
     cell = (x, y) => [
@@ -268,7 +268,7 @@ export function twPath(a, b) {
   if (pts.length && !twBlocked(b.x, b.y)) pts[pts.length - 1] = { x: b.x, y: b.y };
   return pts;
 }
-export function twRandomSpot() {
+function twRandomSpot() {
   for (let t = 0; t < 40; t++) {
     const x = 60 + Math.random() * (TWW - 120),
       y = TWALL + 40 + Math.random() * (TWH - TWALL - 100);
@@ -280,7 +280,7 @@ export function twRandomSpot() {
 // ---------- open / close ----------
 // The streets are the Town tab's main view (SET.town 'walk'); the island map is the other.
 export const townView = () => (S.started && allC().length && SET.town !== 'map' ? 'walk' : 'map');
-export function twInit() {
+function twInit() {
   const all = allC(),
     hero = all.find(c => c.name === S.walker) || S.champs[0] || all[0];
   TW = { t: 0, last: 0, men: [], sel: null, msg: '', places: twPlaces(), chats: {}, you: null };
@@ -290,7 +290,7 @@ export function twInit() {
   TW.msg = `You walk the streets as <b>${hero.name}</b>. Tap the ground to walk, a building or a champion to go to them.`;
 }
 // Champions out in town: wanderers in the streets, workers by their building, guards at the gate.
-export function twPeople() {
+function twPeople() {
   const here = new Set(TW.men.map(m => m.c)),
     add = (c, x, y, r) => {
       if (!c || here.has(c)) return;
@@ -363,7 +363,7 @@ export function twMount(isl) {
   if (!TW.raf) TW.raf = requestAnimationFrame(twLoop);
 }
 // Switches the Town tab to the island map.
-export function twClose() {
+function twClose() {
   SET.town = 'map';
   saveSet();
   if (TW) TW.sel = null;
@@ -372,7 +372,7 @@ export function twClose() {
 }
 // Goes to the island map with a place's panel open (or a town screen); closing the panel
 // comes back to the streets.
-export function twTo(key, a) {
+function twTo(key, a) {
   twClose();
   UI.twBack = true;
   UI.msel = key;
@@ -406,7 +406,7 @@ export function twTap(x, y) {
     twReach();
   }
 }
-export function twReach() {
+function twReach() {
   const s = TW.sel;
   if (!s) return;
   const b = (a, t, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${t}</button>`;
@@ -443,7 +443,7 @@ export function twReach() {
   }
   twPanel();
 }
-export function twAct(a, v) {
+function twAct(a, v) {
   const key = v === '' || isNaN(+v) ? v : +v;
   if (a === 'pick') {
     TW.pickWho = !TW.pickWho;
@@ -507,7 +507,7 @@ export function twPanel() {
 }
 
 // ---------- update ----------
-export function twStep(dt) {
+function twStep(dt) {
   TW.t += dt;
   TW.men.forEach(m => {
     if (m.say && (m.say.t -= dt) <= 0) m.say = null;
@@ -546,7 +546,7 @@ export function twStep(dt) {
   if (TW.tap) TW.tap.t -= dt;
   tfxStep(dt);
 }
-export function twLoop(t) {
+function twLoop(t) {
   const cv = document.getElementById('tcv');
   if (!TW || !cv || !cv.isConnected || UI.tab !== 'town') {
     if (TW) TW.raf = 0;
@@ -676,7 +676,7 @@ export function twStatic() {
   tfxScatter(g, rr);
   return c;
 }
-export function twBuilding(g, q) {
+function twBuilding(g, q) {
   const p = q.p,
     wreck = p && p.hp <= 0,
     col = p
@@ -805,7 +805,7 @@ export const shade = (hex, f) => {
     );
   return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 };
-export function twDraw() {
+function twDraw() {
   const cv = document.getElementById('tcv');
   if (!cv) return;
   const dpr = window.devicePixelRatio || 1,
@@ -865,7 +865,7 @@ export function twDraw() {
   if (TW.on3d && T3 && !T3.ready && !t3Broken) twLoading(g, dpr, W);
 }
 // Under the resource bar, where the tips panel never covers it.
-export function twLoading(g, dpr, W) {
+function twLoading(g, dpr, W) {
   const dots = '.'.repeat(1 + (Math.floor(performance.now() / 400) % 3)),
     txt = t('load.3d') + dots;
   g.save();
@@ -883,7 +883,7 @@ export function twLoading(g, dpr, W) {
   g.restore();
 }
 // Time of day and weather over the town: night darkness with lamp and window light, rain, snow, fog.
-export function twSky(g, x0, y0, vw, vh) {
+function twSky(g, x0, y0, vw, vh) {
   const wq = wxNow(),
     dark = { night: 0.72, dusk: 0.32, dawn: 0.25, day: 0 }[wq.phase] || 0;
   if (dark) {

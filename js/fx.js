@@ -7,7 +7,7 @@ import { R } from './raid.js';
 import { SET } from './audio.js';
 
 export const FXCOL = Object.fromEntries(Object.entries(FAMILY).map(([k, f]) => [k, f.fx]));
-export const fxOn = () =>
+const fxOn = () =>
   !!R &&
   !R.auto &&
   SET.anim !== false &&

@@ -12,7 +12,7 @@ try {
   if (r) SET = { ...SET, ...JSON.parse(r) };
 } catch (e) {}
 // Text size: every font size in css/style.css is multiplied by --ts.
-export const TEXT_SIZES = [1, 1.15, 1.3];
+const TEXT_SIZES = [1, 1.15, 1.3];
 export function applyTextSize() {
   const t = TEXT_SIZES.includes(SET.ts) ? SET.ts : 1;
   document.documentElement.style.setProperty('--ts', t);
@@ -23,7 +23,7 @@ export function saveSet() {
     localStorage.setItem('skyhold-settings', JSON.stringify(SET));
   } catch (e) {}
 }
-export let AC = null;
+let AC = null;
 export function sfx(k) {
   const v = SET.muted ? 0 : ((SET.master / 100) * SET.sfx) / 100;
   if (v <= 0) return;
@@ -58,7 +58,7 @@ export function sfx(k) {
     });
   } catch (e) {}
 }
-export function setUI() {
+function setUI() {
   document.querySelectorAll('[data-vol]').forEach(i => {
     const k = i.dataset.vol;
     i.value = SET[k];

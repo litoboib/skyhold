@@ -73,7 +73,7 @@ export function i3Draw() {
 }
 // Camera placement: tilted like the town, far enough back that the room fits the free part of
 // the screen, and shifted so the room sits in the middle of it.
-export function i3Fit(W, H, top, bot) {
+function i3Fit(W, H, top, bot) {
   const key = [W, H, top, bot].join(',');
   if (I3.fit === key) return;
   I3.fit = key;
@@ -129,7 +129,7 @@ export function i3Fit(W, H, top, bot) {
   I3.dist = dist;
 }
 // Each frame: closer in, following you around the room; the whole room while building.
-export function i3Follow(dt) {
+function i3Follow(dt) {
   const cam = I3.cam,
     cx = (IW / 2) * T3S,
     cz = ((IH + 40) / 2) * T3S,
@@ -150,7 +150,7 @@ export function i3Follow(dt) {
 }
 // Everyone in the room, animated, facing the way they walk; rings under you and whoever you
 // have picked.
-export function i3Men(dt) {
+function i3Men(dt) {
   const seen = new Set();
   IN.men.forEach(m => {
     seen.add(m);
@@ -195,7 +195,7 @@ export function i3Men(dt) {
   });
 }
 // Names, speech, piece icons and the tap ripple, on the 2D canvas over the view.
-export function i3Overlay(W, H) {
+function i3Overlay(W, H) {
   const cv = document.getElementById('icv'),
     dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {

@@ -72,13 +72,13 @@ export function t3Skin(c, body) {
 // - a bare shape (made by scripts/custom3d.mjs from a big unrigged sculpt): moved as a puppet,
 //   with a breath when standing, a bob and lean when walking, a swing to strike and a fall.
 // Example: const T3CUSTOM = { Wrenik: 'mage1' };
-export const T3CUSTOM = {};
+const T3CUSTOM = {};
 export const t3CustomOf = c => {
   const k = c && T3CUSTOM[c.name];
   return k && typeof A3D !== 'undefined' && A3D.custom && A3D.custom[k] ? k : null;
 };
 // The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.
-export function t3CustomGeo(k) {
+function t3CustomGeo(k) {
   T3.cgeo = T3.cgeo || {};
   if (T3.cgeo[k]) return T3.cgeo[k];
   const m = A3D.custom[k],
@@ -109,7 +109,7 @@ export function t3CustomGeo(k) {
 }
 // A figure for champion c from its own model, with stand-ins for the animation mixer and
 // actions that the town, room and dungeon code drive.
-export function t3Puppet(c, k) {
+function t3Puppet(c, k) {
   const col = new THREE.Color(c.hero && c.col ? c.col : RCOL[c.role]).lerp(
       new THREE.Color(0xffffff),
       0.18,
@@ -178,7 +178,7 @@ export function t3Puppet(c, k) {
 }
 // Which clip of a rigged model plays for each action, by its name. Missing ones borrow a
 // near one (a run for a walk, a cast for an attack), else the idle.
-export const T3FLAT = new WeakSet(),
+const T3FLAT = new WeakSet(),
   T3RIGNAMES = {
     idle: /idle|stand|breath|wait/i,
     walk: /walk/i,
@@ -214,7 +214,7 @@ export function t3RigClips(anims) {
 }
 // A figure for champion c from rigged model k: its own materials (lit like the rest of the
 // game), sized to the other champions, feet on the ground, with an action for each name.
-export function t3Rigged(c, k) {
+function t3Rigged(c, k) {
   const rig = T3.rigs[k],
     m = THREE.cloneSkinned(rig.scene),
     inner = new THREE.Group(),

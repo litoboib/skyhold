@@ -10,7 +10,7 @@ import { raidDrawRings } from './raidcontrol.js';
 import { delveDark, delveFloor, delveMarks, delveProps, delveShown } from './delve.js';
 import { fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
 
-export function raidDrawDefense(x, vis) {
+function raidDrawDefense(x, vis) {
   const m = R.map,
     p = m.portal,
     gt = m.gate;
@@ -65,13 +65,13 @@ export function raidDrawDefense(x, vis) {
     x.fillRect(h.x - 6, h.y - 4, 12, 10);
   });
 }
-export function raidShade(hex) {
+function raidShade(hex) {
   const n = parseInt(hex.slice(1), 16),
     f = v => Math.round(v * 0.72);
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 // One monster, drawn by kind. c is its body colour.
-export function raidMonster(x, g, r, bob, c) {
+function raidMonster(x, g, r, bob, c) {
   // The drawing style: the kind's own, else its family's (see FAMILY in js/monsters.js).
   const m = kindOf(g).draw || famOf(R.mon).draw,
     y = g.y + bob;
@@ -307,7 +307,7 @@ export function raidUnitMarks(x, u, hv) {
   return reach;
 }
 // Arrows, bolts, beams, slashes, claws, rings, heals and puffs, in level coordinates.
-export function raidDrawFx(x) {
+function raidDrawFx(x) {
   R.fx.forEach(f => {
     if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {
       const p = f.k === 'beam' ? 1 : 1 - f.t / (f.k === 'arrow' ? 0.18 : 0.22);

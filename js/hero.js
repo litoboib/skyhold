@@ -12,11 +12,11 @@ import { ensureInv } from './inventory.js';
 import { R } from './raid.js';
 import { draw } from './ui.js';
 
-export let HD = null; // the hero being made: { name, role, cls, el, skill, pers, crest, col }
-export let heroSkip = false; // "Not now" for this session
-export let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town that has champions
+let HD = null; // the hero being made: { name, role, cls, el, skill, pers, crest, col }
+let heroSkip = false; // "Not now" for this session
+let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town that has champions
 
-export const HROLE = {
+const HROLE = {
   tank: 'Stands in front and draws the monsters onto themselves.',
   healer: 'Keeps the party alive with heals.',
   damage: 'Brings the monsters down. Choose how they fight below.',
@@ -29,9 +29,9 @@ export const heroTag = c =>
     ? `<span class="hcr" style="color:${c.col}" title="Your hero">${c.crest}</span> `
     : '';
 // The town's hero has died; the other champions carry on.
-export const heroLost = () => !!S.heroName && !heroOf();
-export const heroName = () => pick(SYL1) + pick(SYL2);
-export function heroWhy() {
+const heroLost = () => !!S.heroName && !heroOf();
+const heroName = () => pick(SYL1) + pick(SYL2);
+function heroWhy() {
   const n = (HD.name || '').trim();
   if (!n) return 'Give your hero a name.';
   if (n.length > HERO.nameMax) return `Keep the name to ${HERO.nameMax} letters.`;
@@ -73,11 +73,11 @@ export function heroOpen(mode) {
   heroDraw();
   o.querySelector('.hcard').scrollTop = 0;
 }
-export function heroClose() {
+function heroClose() {
   const o = document.getElementById('hero');
   if (o) o.hidden = true;
 }
-export function heroPrev() {
+function heroPrev() {
   const p = document.querySelector('#hero .hprev'),
     e = document.querySelector('#hero .herr');
   if (!p) return;
@@ -86,7 +86,7 @@ export function heroPrev() {
   e.textContent = heroWhy();
   document.querySelector('#hero [data-h="go"]').disabled = !!heroWhy();
 }
-export function heroDraw() {
+function heroDraw() {
   const o = document.getElementById('hero'),
     opt = (k, v, on, inner, title) =>
       `<button class="hop ${on ? 'on' : ''}" data-h="${k}" data-v="${v}" aria-pressed="${on}" ${title ? `title="${title}"` : ''}>${inner}</button>`,
@@ -141,7 +141,7 @@ export function heroDraw() {
   )}<p class="hnote">Your hero starts at ${HERO.star}★ with above-average potential.</p><p class="herr" aria-live="polite"></p><button class="cta" data-h="go">${heroMode === 'new' ? 'Found the town' : 'Raise this hero'}</button><button class="hlater" data-h="later">Not now</button></div>`;
   heroPrev();
 }
-export function heroClick(e) {
+function heroClick(e) {
   const b = e.target.closest('[data-h]');
   if (!b) return;
   const k = b.dataset.h,
@@ -167,7 +167,7 @@ export function heroClick(e) {
   heroDraw();
   document.querySelector('#hero .hcard').scrollTop = sc;
 }
-export function heroMake() {
+function heroMake() {
   if (heroWhy()) return heroPrev();
   const c = {
     name: HD.name.trim(),

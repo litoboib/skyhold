@@ -12,7 +12,7 @@ import { T3 } from './town3d.js';
 import { t3Body, t3CustomOf, t3Own, t3Skin } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
 
-export function d3MonSkin(t) {
+function d3MonSkin(t) {
   const key = 'mon' + t.skin + (t.tint || '') + (t.bone ? 'b' : '');
   if (T3.skins[key]) return T3.skins[key];
   const img = new Image(),
@@ -43,7 +43,7 @@ export function d3MonSkin(t) {
 }
 // A wolf: body, head, snout, ears, four legs and a tail, which trot when it runs.
 // A four-legged beast; c is its coat colour (its kind's col, else wolf grey).
-export function d3Wolf(boss, c) {
+function d3Wolf(boss, c) {
   const col = new THREE.Color(c || '#8b8d96').multiplyScalar(boss ? 0.62 : 1),
     mat = new THREE.MeshLambertMaterial({ color: col }),
     dark = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),
@@ -82,7 +82,7 @@ export function d3Wolf(boss, c) {
   g.userData.mats = [mat, dark];
   return g;
 }
-export function d3MakeFig(o, mon) {
+function d3MakeFig(o, mon) {
   const t = mon ? monLook(o) : null,
     g = new THREE.Group(),
     f = { g, mon, t, px: o.x, py: o.y, yaw: 0, cur: '', lg: o.lgAt, dead: false };
@@ -167,7 +167,7 @@ export function d3MakeFig(o, mon) {
   return f;
 }
 // Plays animation k on figure f, blending from the last one.
-export function d3Play(f, k) {
+function d3Play(f, k) {
   if (!f.act || f.cur === k) return;
   const a = f.act[k];
   a.reset().fadeIn(0.12).play();
@@ -175,7 +175,7 @@ export function d3Play(f, k) {
   f.cur = k;
 }
 // Moves, turns and animates one figure to match unit or monster o.
-export function d3Pose(o, f, dt, gdt) {
+function d3Pose(o, f, dt, gdt) {
   const dx = o.x - f.px,
     dy = o.y - f.py,
     moved = Math.hypot(dx, dy);

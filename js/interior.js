@@ -22,18 +22,18 @@ export const IW = 360,
 export let IN = null;
 // A room's furniture: its built-in pieces plus any the player has placed (S.decor, keyed by
 // plot index or 'lodge'/'guard'). Placing furniture is planned; the hook is ready.
-export const roomProps = key => {
+const roomProps = key => {
   const p = typeof key === 'number' ? S.plots[key] : null;
   return ROOMS[p ? p.k : key].props.concat(((S.decor || {})[key] || []).map(decorProp));
 };
 // A placed piece { f, x, y } as a prop the room can draw and walk around.
-export const decorProp = d => {
+const decorProp = d => {
   const F = FURNITURE[d.f];
   return { ...F, x: d.x, y: d.y, w: F.w * FURN_TILE, h: F.h * FURN_TILE, decor: d };
 };
 
 // Who is inside building `key` right now, and what they are there for.
-export function roomPeople(key) {
+function roomPeople(key) {
   const by = n => allC().find(c => c.name === n),
     out = [],
     add = (c, r) => c && !out.some(o => o.c === c) && out.push({ c, r });
@@ -54,7 +54,7 @@ export function roomPeople(key) {
   return out;
 }
 // Where a champion stands to use prop q: just below it, or on it when it can be walked over.
-export const iSpot = (q, spread) => {
+const iSpot = (q, spread) => {
   const x = q.x + q.w / 2 + (spread ? (Math.random() - 0.5) * Math.max(0, q.w - 24) : 0);
   return q.solid === false ? { x, y: q.y + q.h / 2 } : { x, y: Math.min(IH - 16, q.y + q.h + 16) };
 };
@@ -66,7 +66,7 @@ export function iBlocked(x, y) {
   );
 }
 // Grid path from a to b around furniture (breadth-first); a list of points to walk through.
-export function iPath(a, b) {
+function iPath(a, b) {
   const cw = Math.floor(IW / IG),
     ch = Math.floor(IH / IG),
     cell = (x, y) => [
@@ -121,12 +121,12 @@ export function iPath(a, b) {
   if (pts.length && !iBlocked(b.x, b.y)) pts[pts.length - 1] = { x: b.x, y: b.y };
   return pts;
 }
-export function iGo(m, pt) {
+function iGo(m, pt) {
   m.path = iPath(m, pt);
   m.wait = 0;
 }
 // Picks the next place an occupant heads for, by why they are here.
-export function iWander(m) {
+function iWander(m) {
   const ps = IN.room.props.filter(q => q[m.r]),
     q = ps.length && Math.random() < 0.8 ? vpick(ps) : null;
   let pt = q ? iSpot(q, 1) : null;
@@ -195,7 +195,7 @@ export function enterRoom(key) {
     : 'Nobody is free to come with you. Tap the floor to look around.';
   inOpen();
 }
-export function inOpen() {
+function inOpen() {
   let o = document.getElementById('inside');
   if (!o) {
     o = document.createElement('div');
@@ -268,7 +268,7 @@ export function inTap(x, y) {
   }
 }
 // What happens when you reach the thing you tapped.
-export function inReach() {
+function inReach() {
   const s = IN.sel;
   if (!s) return;
   if (s.q) {
@@ -293,7 +293,7 @@ export function inReach() {
   }
   inPanel();
 }
-export function inAct(a) {
+function inAct(a) {
   const s = IN && IN.sel;
   if (a === 'chat' && s && s.m && IN.you.c) {
     const a1 = IN.you.c,
@@ -336,7 +336,7 @@ export function inPanel() {
   el.innerHTML = h;
   el.hidden = !h;
 }
-export function inStep(dt) {
+function inStep(dt) {
   IN.t += dt;
   IN.men.forEach(m => {
     if (m.say && (m.say.t -= dt) <= 0) m.say = null;
@@ -370,7 +370,7 @@ export function inStep(dt) {
   });
   if (IN.tap) IN.tap.t -= dt;
 }
-export function inLoop(t) {
+function inLoop(t) {
   if (!IN) return;
   // Asked for first, so one bad frame cannot freeze the room.
   IN.raf = requestAnimationFrame(inLoop);
@@ -384,7 +384,7 @@ export function inLoop(t) {
     inDraw();
   }
 }
-export function inDraw() {
+function inDraw() {
   const cv = document.getElementById('icv');
   if (!cv) return;
   const dpr = window.devicePixelRatio || 1,
@@ -530,7 +530,7 @@ export function rrect(g, x, y, w, h, r) {
 export const FT = FURN_TILE,
   FX0 = 0,
   FY0 = IWALL;
-export function buildToggle() {
+function buildToggle() {
   IN.build = !IN.build;
   IN.pick = null;
   IN.bsel = null;
@@ -539,8 +539,8 @@ export function buildToggle() {
   document.getElementById('ibuild').classList.toggle('on', IN.build);
   inPanel();
 }
-export const furnOwned = f => (S.furn || {})[f] || 0;
-export function buildHtml() {
+const furnOwned = f => (S.furn || {})[f] || 0;
+function buildHtml() {
   const d = IN.bsel;
   if (d)
     return `<b>${FURNITURE[d.f].icon || FURNITURE[d.f].e} ${FURNITURE[d.f].n}</b><br><small>Placed by you. Tap an empty spot to move it, or put it in storage.</small><div class="irow"><button class="cta" data-ia="bstore">📦 To storage</button><button class="cta" data-ia="bdone">Done</button></div>`;
@@ -561,7 +561,7 @@ export function buildHtml() {
   return `<div class="ibh">${IN.pick ? 'Tap the grid to place it.' : 'Pick furniture, then tap the grid. Tap your own furniture to move or store it.'}${IN.bmsg ? ' <b>' + IN.bmsg + '</b>' : ''}</div><div class="ifurs">${row}</div>`;
 }
 // Can a w×h box go at (x, y)? '' when it can, or why not.
-export function fitWhy(x, y, w, h, skip) {
+function fitWhy(x, y, w, h, skip) {
   if (x < 0 || x + w > IW || y < IWALL || y + h > IH - 40) return 'Out of the room.';
   if (x < IW / 2 + 40 && x + w > IW / 2 - 40 && y + h > IH - 80) return 'Keep the door clear.';
   if (
@@ -573,7 +573,7 @@ export function fitWhy(x, y, w, h, skip) {
   return '';
 }
 // Would the room still let everyone reach every piece of built-in furniture and the door?
-export function roomOpen() {
+function roomOpen() {
   const door = { x: IW / 2, y: IH - 30 };
   return IN.room.props
     .filter(q => !q.decor && (q.act || q.job || q.rest || q.cook))
@@ -582,7 +582,7 @@ export function roomOpen() {
       return Math.hypot(s.x - door.x, s.y - door.y) < IG || iPath(door, s).length;
     });
 }
-export function buildTap(x, y) {
+function buildTap(x, y) {
   const hit = IN.room.props.find(
     q => q.decor && x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h,
   );
@@ -637,7 +637,7 @@ export function buildTap(x, y) {
   save();
   inPanel();
 }
-export function buildAct(a, el) {
+function buildAct(a, el) {
   if (a === 'bstore' && IN.bsel) {
     const d = IN.bsel;
     S.decor[IN.key] = S.decor[IN.key].filter(x => x !== d);
@@ -653,7 +653,7 @@ export function buildAct(a, el) {
   }
   inPanel();
 }
-export function drawGrid(g) {
+function drawGrid(g) {
   if (!IN.build) return;
   g.strokeStyle = 'rgba(255,255,255,.22)';
   g.lineWidth = 1;
@@ -683,12 +683,12 @@ export function drawGrid(g) {
 
 // ---------- Champion wishes (WISH in data.js), shown in the Units > Social tab ----------
 // The room a champion thinks of as theirs: their workplace, the guardhouse, or the lodge.
-export function homeRoom(c) {
+function homeRoom(c) {
   const i = S.plots.findIndex(p => p && (p.w || []).includes(c.name));
   if (i >= 0 && ROOMS[S.plots[i].k]) return i;
   return isGuard(c.name) ? 'guard' : 'lodge';
 }
-export const roomName = k =>
+const roomName = k =>
   typeof k === 'number'
     ? 'the ' + BLD[S.plots[k].k].n.toLowerCase()
     : k === 'lodge'

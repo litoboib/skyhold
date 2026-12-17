@@ -183,12 +183,12 @@ export function tfxScatter(g, rr) {
 }
 
 // ---------- trees ----------
-export const TFXLEAF = [
+const TFXLEAF = [
   ['#2f5a2a', '#447a3a', '#5f9a4c'],
   ['#3a6630', '#548a40', '#79ad57'],
   ['#8a4a22', '#b0662c', '#d89040'],
 ];
-export const tfxWind = () => {
+const tfxWind = () => {
   const k = wxNow().k;
   return k === 'storm' ? 3.5 : k === 'wind' ? 2.8 : k === 'rain' ? 1.8 : 1;
 };

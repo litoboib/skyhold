@@ -14,7 +14,7 @@ import { DCELL, delveSeen, delveVis } from './delve.js';
 import { T3, gfxLight, t3Batch, t3Want } from './town3d.js';
 
 export let D3 = null;
-export const D3WALL = 1.2; // wall height, in 3D units (48 level units)
+const D3WALL = 1.2; // wall height, in 3D units (48 level units)
 export const d3Want = () =>
   !!R && (R.ex || R.mode === 'defense') && !R.auto && t3Want() && !!T3 && T3.ready;
 // Town defenses have no fog of war: everything there is in sight.
@@ -36,7 +36,7 @@ export function d3Tex(name, rep = 1) {
 // A material that reads the fog of war: black where the party has never been, dim where it has
 // been, full where it can see. Walls also open a hole around the leader on the camera's side,
 // so a wall in front never hides the party.
-export function d3Fogged(base, cut) {
+function d3Fogged(base, cut) {
   const m = base.clone();
   m.onBeforeCompile = sh => {
     sh.uniforms.uFog = { value: D3.fog.tex };
@@ -69,7 +69,7 @@ export function d3Fogged(base, cut) {
   return m;
 }
 // Every mesh in a group, fogged.
-export function d3FogAll(g, cut) {
+function d3FogAll(g, cut) {
   g.traverse(o => {
     if (o.isMesh) o.material = d3Fogged(o.material, cut);
   });
@@ -197,7 +197,7 @@ export function d3Dispose() {
 // Stone halls: a floor quad on every walkable cell, and walls on every solid cell beside one,
 // with faces only where they can be seen. Texture coordinates follow the level, so the stone
 // runs on across cells.
-export function d3Halls() {
+function d3Halls() {
   const m = R.map,
     C = m.cols,
     S3 = DCELL * T3S,
@@ -363,7 +363,7 @@ export function d3Halls() {
 }
 // Level 1: the goblin-held town at night. The ground is the 2D painting (road, plazas, burnt
 // earth) laid flat; the houses are roofless ruins, the town hall still stands.
-export function d3Town() {
+function d3Town() {
   const m = R.map,
     cv = document.createElement('canvas');
   cv.width = Math.round(m.w / 2);
@@ -468,7 +468,7 @@ export function d3Town() {
 }
 // A town defense: the field between the broken dungeon portal and the town wall. The road
 // winds down to the gate; the town's houses stand behind the wall; braziers burn at the gate.
-export function d3Field() {
+function d3Field() {
   const m = R.map,
     rnd = raidRng(77),
     cv = document.createElement('canvas');
@@ -595,7 +595,7 @@ export function d3Field() {
   }));
 }
 // Doors, chests, torches and fires, which change as the level is explored.
-export function d3Props() {
+function d3Props() {
   const m = R.map,
     planks = new THREE.MeshLambertMaterial({ map: d3Tex('planks'), color: 0x9a7a58 }),
     iron = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),

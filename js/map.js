@@ -28,7 +28,7 @@ import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './audio.js';
 
-export const PP = [
+const PP = [
   [16, 36.7],
   [38, 36.7],
   [62, 36.7],
@@ -38,9 +38,9 @@ export const PP = [
   [62, 55.8],
   [84, 55.8],
 ];
-export const PATCH =
+const PATCH =
   '<ellipse cx="50" cy="66" rx="46" ry="21" fill="#a8825a"/><ellipse cx="50" cy="64" rx="42" ry="18" fill="#c9a578"/>';
-export const ART = {
+const ART = {
   forge:
     '<rect x="27" y="36" width="46" height="28" fill="#a3a3a8"/><rect x="27" y="56" width="46" height="8" fill="#7d7d85"/><polygon points="22,38 50,14 78,38" fill="#b3452f"/><rect x="63" y="12" width="8" height="20" fill="#6e6e76"/><circle cx="68" cy="8" r="4" fill="#d9d9de" opacity=".8"/><circle cx="74" cy="3" r="3" fill="#d9d9de" opacity=".6"/><rect x="42" y="46" width="16" height="18" rx="2" fill="#ffb84d"/><rect x="45" y="53" width="10" height="4" fill="#5b3a20"/>',
   barracks:
@@ -67,14 +67,14 @@ export const ART = {
   portal:
     '<rect x="24" y="64" width="52" height="5" rx="2" fill="#6f6c80"/><ellipse cx="50" cy="40" rx="22" ry="28" fill="#2a2146" stroke="#8d8aa3" stroke-width="7"/><ellipse cx="50" cy="40" rx="15" ry="21" fill="#9d90f0" opacity=".85"/><ellipse cx="50" cy="40" rx="8" ry="13" fill="#e6e0ff" opacity=".7"/>',
 };
-export const art = k =>
+const art = k =>
   `<svg viewBox="0 0 100 90" aria-hidden="true">${PATCH}${k === 'lodge' ? lodgeArt(S.lodge ? S.lodge.lv : 1) : k === 'wild' ? wildArt(wildNow()) : ART[k]}</svg>`;
-export const EMPTY =
+const EMPTY =
   '<svg viewBox="0 0 100 90" aria-hidden="true"><ellipse cx="50" cy="66" rx="44" ry="20" fill="#caa67c" stroke="#8f6a43" stroke-width="2" stroke-dasharray="6 4"/><text x="50" y="75" text-anchor="middle" font-size="26" font-weight="700" fill="#7b5a3a">+</text></svg>';
-export const tree = (x, y) =>
+const tree = (x, y) =>
   `<rect x="${x - 0.8}" y="${y}" width="1.6" height="3.4" fill="#6b4a2f"/><circle cx="${x}" cy="${y - 1}" r="4.2" fill="#4f8f3f"/><circle cx="${x - 1.3}" cy="${y - 2.4}" r="2.3" fill="#72b457"/>`;
-export const RD = 'M0 40H100M0 69.4H100M50 24V150M24 24V40M76 24V40';
-export const TERRAIN = `<svg class="vsvg" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="150" class="dr"/><ellipse cx="27" cy="76" rx="5" ry="2" class="dr2"/><ellipse cx="73" cy="47" rx="5" ry="2" class="dr2"/><ellipse cx="14" cy="96" rx="7" ry="2.4" class="dr2"/><ellipse cx="86" cy="98" rx="6" ry="2.2" class="dr2"/><path d="M0 0H100V27C88 32 76 25 62 29S34 35 20 29S6 27 0 30Z" class="gd"/><ellipse cx="20" cy="14" rx="20" ry="8" class="gd2"/><ellipse cx="82" cy="12" rx="17" ry="7" class="gd2"/><path d="${RD}" class="rl" stroke-width="6.6"/><path d="${RD}" class="rd" stroke-width="5"/>${tree(5, 24)}${tree(95, 24)}</svg>`;
+const RD = 'M0 40H100M0 69.4H100M50 24V150M24 24V40M76 24V40';
+const TERRAIN = `<svg class="vsvg" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="150" class="dr"/><ellipse cx="27" cy="76" rx="5" ry="2" class="dr2"/><ellipse cx="73" cy="47" rx="5" ry="2" class="dr2"/><ellipse cx="14" cy="96" rx="7" ry="2.4" class="dr2"/><ellipse cx="86" cy="98" rx="6" ry="2.2" class="dr2"/><path d="M0 0H100V27C88 32 76 25 62 29S34 35 20 29S6 27 0 30Z" class="gd"/><ellipse cx="20" cy="14" rx="20" ry="8" class="gd2"/><ellipse cx="82" cy="12" rx="17" ry="7" class="gd2"/><path d="${RD}" class="rl" stroke-width="6.6"/><path d="${RD}" class="rd" stroke-width="5"/>${tree(5, 24)}${tree(95, 24)}</svg>`;
 export function matsHtml(c) {
   return (
     `<div class="mh">${t('mats.need')}</div>` +
@@ -311,7 +311,7 @@ export function mapHtml() {
     .join('');
   return TERRAIN + fx + plots + pts + walkersHtml() + ov + hud + panelHtml(side) + barHtml();
 }
-export let abandon = false;
+let abandon = false;
 export function act(a) {
   if (a !== 'found') abandon = false;
   if (a === 'close') {

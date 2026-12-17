@@ -182,7 +182,7 @@ export const GEAR = {
 //
 // Armor's budget per point of power: light trades some health for attack, medium matches the
 // plain kind, heavy adds health and defense (and only tanks wear it).
-export const LIGHT = { hp: 3, def: 0.25, atk: 0.25 },
+const LIGHT = { hp: 3, def: 0.25, atk: 0.25 },
   ROBE = { hp: 2, def: 0.2, atk: 0.5 },
   MEDIUM = { hp: 4, def: 1 / 3 },
   HEAVY = { hp: 5, def: 0.45 };

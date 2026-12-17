@@ -14,7 +14,7 @@ import { fxDeco, fxDrawDeco } from './fx.js';
 import { sfx } from './audio.js';
 
 export const DCELL = 30; // walkable grid cell, in level units
-export const DIRS8 = [
+const DIRS8 = [
   [1, 0],
   [-1, 0],
   [0, 1],
@@ -25,7 +25,7 @@ export const DIRS8 = [
   [-1, -1],
 ];
 // Where each role stands in formation: ahead of (+) or behind (-) the party's centre.
-export const DFORM = { tank: 36, melee: 12, ranged: -52, healer: -74 };
+const DFORM = { tank: 36, melee: 12, ranged: -52, healer: -74 };
 
 // ---------- layout ----------
 // Rooms joined by corridors, a door at each room's entrance, and side rooms with chests.
@@ -197,14 +197,14 @@ export function delveMap(L, count) {
 }
 
 // ---------- the walkable grid ----------
-export function dCell(x, y) {
+function dCell(x, y) {
   const m = R.map,
     c = Math.floor(x / DCELL),
     r = Math.floor(y / DCELL);
   return c < 0 || r < 0 || c >= m.cols || r >= m.rows ? -1 : r * m.cols + c;
 }
 // Champions walk through closed doors (they open them on the way); monsters cannot.
-export function dOpen(i, hero) {
+function dOpen(i, hero) {
   const m = R.map;
   if (i < 0 || !m.grid[i]) return false;
   const d = m.dcell[i];
@@ -242,7 +242,7 @@ export function dSnap(x, y, hero = true) {
   return null;
 }
 // Shortest way through the grid (no cutting corners), as cell centres.
-export function dPath(o, tx, ty) {
+function dPath(o, tx, ty) {
   const m = R.map,
     C = m.cols,
     hero = !!o.c,
@@ -274,7 +274,7 @@ export function dPath(o, tx, ty) {
   return pts.reverse();
 }
 // One step, sliding along walls instead of passing through them.
-export function dStep(o, nx, ny) {
+function dStep(o, nx, ny) {
   const hero = !!o.c;
   if (dWalk(nx, ny, hero)) {
     o.x = nx;
@@ -368,7 +368,7 @@ export function delveStep(dt) {
   }
 }
 // Mark what the party can see now, and remember it.
-export function delveSee() {
+function delveSee() {
   const F = R.fog,
     m = R.map,
     rad = m.grid ? DELVE.sight : DELVE.sight * 1.3,
@@ -401,7 +401,7 @@ export const delveSeen = o => {
 };
 // Whether monster g is drawn: only where the party can see right now.
 export const delveShown = g => !R.ex || R.auto || delveVis(g);
-export function delveChest(c) {
+function delveChest(c) {
   c.open = true;
   const L = R.LS,
     gold = Math.round(DELVE.chestGold[0] + DELVE.chestGold[1] * L);
@@ -426,7 +426,7 @@ export function delveLootLine() {
 
 // ---------- the party ----------
 // Where u stands in formation around the leader, facing the way the party last went.
-export function delveSlot(u) {
+function delveSlot(u) {
   const L = R.lead,
     d = R.dir,
     rest = raidAlive().filter(o => o !== L),

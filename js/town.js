@@ -22,7 +22,7 @@ export function bcost(k, l) {
   for (const r in b) o[r] = Math.round(b[r] * m);
   return o;
 }
-export const an = t => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t.toLowerCase();
+const an = t => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t.toLowerCase();
 export const slots = p => Math.min(3, p.l);
 // Why a building can't be built yet, or '' when it can.
 export const bldLocked = k =>
@@ -31,8 +31,8 @@ export const bldLocked = k =>
     : '';
 export const arcMul = c => 1 + TOWER.spellPow * (jLv(c, 'arcane') - 1);
 export const jLv = (c, k) => 1 + Math.min(9, Math.floor(((c.sk || {})[k] || 0) / 24));
-export const wRank = (c, k) => jLv(c, k);
-export const wSpeed = (c, k) => (1 + 0.1 * (c.star - 1)) * (1 + 0.1 * (jLv(c, k) - 1));
+const wRank = (c, k) => jLv(c, k);
+const wSpeed = (c, k) => (1 + 0.1 * (c.star - 1)) * (1 + 0.1 * (jLv(c, k) - 1));
 export function jobFix() {
   const bn = new Set((S.bench || []).map(c => c.name)),
     ch = new Set(S.lodge.chefs.filter(Boolean)),
@@ -179,17 +179,17 @@ export function workHtml() {
   );
 }
 // The tower's best enchanter right now, and the success chance of a rune of element r.
-export function enchChance(ws, r) {
+function enchChance(ws, r) {
   if (!ws.length) return 0;
   const best = ws.reduce((a, c) => (jLv(c, 'arcane') > jLv(a, 'arcane') ? c : a)),
     m = ws.some(c => c.el === r && jLv(c, 'arcane') === jLv(best, 'arcane')) ? ENCHANT.match : 0;
   return Math.min(ENCHANT.max, ENCHANT.base + ENCHANT.perLv * (jLv(best, 'arcane') - 1) + m);
 }
-export const enchCost = it => ({
+const enchCost = it => ({
   gold: Math.round(ENCHANT.gold[0] + ENCHANT.gold[1] * it.p),
   ore: Math.round(ENCHANT.ore[0] + ENCHANT.ore[1] * it.p),
 });
-export function enchHtml(p, ws) {
+function enchHtml(p, ws) {
   const W = TOWER.wings.find(w => w.k === 'enchant');
   if (!W || p.l < W.lv || p.hp <= 0) return '';
   S.stash = S.stash || [];
@@ -313,7 +313,7 @@ export function hpFix() {
   });
   if (S.lodge && S.lodge.hp == null) S.lodge.hp = lodgeMax(S.lodge);
 }
-export const hpCol = f => (f > 0.6 ? '#3f9a62' : f > 0.3 ? '#d9a43a' : '#c4553c');
+const hpCol = f => (f > 0.6 ? '#3f9a62' : f > 0.3 ? '#d9a43a' : '#c4553c');
 export function hpBarHtml(h, m) {
   const f = Math.max(0, h) / m;
   return `<div class="mr"><span class="mi" aria-hidden="true">❤️</span><span class="mb"><i style="width:${100 * f}%;background:${hpCol(f)}"></i><em>Health ${Math.round(h)}/${m}</em></span></div>`;

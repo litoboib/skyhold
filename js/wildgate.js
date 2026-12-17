@@ -13,7 +13,7 @@ import { draw } from './ui.js';
 export const HR = 36e5,
   WP = 8,
   WO = 3;
-export const mkZ = (id, n, e, d, base, u) => ({
+const mkZ = (id, n, e, d, base, u) => ({
   id,
   n,
   e,
@@ -24,7 +24,7 @@ export const mkZ = (id, n, e, d, base, u) => ({
   // The kind of land, for which ingredients grow there (INGREDIENTS in js/ingredients.js).
   land: base === FOR ? 'forest' : base === CAV ? 'cave' : 'plains',
 });
-export const FOR = [
+const FOR = [
     ['wood', 'wood', 5],
     ['forage', 'herbs', 3],
   ],
@@ -144,7 +144,7 @@ export const SEASONS = [
     ],
   },
 ];
-export const UQ = {};
+const UQ = {};
 SEASONS.forEach(x =>
   x.z.forEach(z => {
     UQ[z.u] = { e: z.un[1], n: z.un[2], s: x.n };
@@ -153,16 +153,16 @@ SEASONS.forEach(x =>
 export const ALLZ = SEASONS.flatMap(x => x.z),
   zById = id => ALLZ.find(z => z.id === id) || ALLZ[0],
   SW = 168;
-export const rI = r => (r.startsWith('u:') ? UQ[r.slice(2)].e : RESI[r]),
+const rI = r => (r.startsWith('u:') ? UQ[r.slice(2)].e : RESI[r]),
   rN = r => (r.startsWith('u:') ? UQ[r.slice(2)].n : RESN[r]);
-export function addR(r, v) {
+function addR(r, v) {
   if (r.startsWith('u:')) {
     S.mats = S.mats || {};
     S.mats[r.slice(2)] = (S.mats[r.slice(2)] || 0) + v;
   } else S.res[r] = (S.res[r] || 0) + v;
 }
 export const seasonAt = h => SEASONS[Math.floor(h / SW) % 4];
-export function matsCollection() {
+function matsCollection() {
   S.mats = S.mats || {};
   return `<h2>${t('wild.mats')}</h2><div class="lgs">${Object.entries(UQ)
     .map(([id, u]) => {
@@ -201,12 +201,12 @@ export function ingFind(by, land, season, n) {
   return got;
 }
 // Ingredients as text: "🌿 Wild thyme ×2, 🐇 Rabbit".
-export const ingTxt = got =>
+const ingTxt = got =>
   Object.entries(got)
     .map(([k, n]) => INGREDIENTS[k].e + ' ' + INGREDIENTS[k].n + (n > 1 ? ' ×' + n : ''))
     .join(', ');
 // The pantry: every ingredient, found or not yet, grouped by how it is found.
-export function pantryHtml() {
+function pantryHtml() {
   S.ing = S.ing || {};
   return `<h2>${t('wild.pantry')}</h2>${Object.entries(ING_BY)
     .map(
@@ -267,7 +267,7 @@ export const expEligible = () =>
       !(S.lodge && S.lodge.chefs.includes(c.name)) &&
       !isOut(c.name),
   );
-export function haul(team, z, hrs) {
+function haul(team, z, hrs) {
   const o = {};
   team.forEach(c =>
     z.sk.forEach(([s, r, b]) => {
@@ -349,7 +349,7 @@ export function expTick() {
   save();
   return true;
 }
-export function sendExp() {
+function sendExp() {
   const w = wildNow();
   if (!w.open || S.exp) return;
   const team = expEligible()
@@ -363,18 +363,13 @@ export function sendExp() {
   save();
   draw();
 }
-export function skillHint(c, z) {
+function skillHint(c, z) {
   return [...new Set(z.sk.map(x => x[0]))].map(k => SKI[k] + gLv(c, k)).join(' ');
-}
-export function gatherTxt(c) {
-  return Object.keys(SKI)
-    .map(k => SKI[k] + ' ' + gLv(c, k))
-    .join('  ');
 }
 export function wildHtml() {
   return wildBody() + matsCollection() + pantryHtml();
 }
-export function wildBody() {
+function wildBody() {
   const w = wildNow(),
     now = Date.now();
   let h = `<div class="sth"><h2 style="margin:0">${t('wild.title')}</h2><button class="chip" id="wdb">${t('wild.backToTown')}</button></div><p class="syp">${t('wild.about', { every: WP, open: WO })}</p>`;
