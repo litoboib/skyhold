@@ -10,6 +10,8 @@ const mkZ = (id, n, e, d, base, u) => ({
   u: u[0],
   un: u,
   sk: base.concat([[u[3], 'u:' + u[0], 0.4]]),
+  // The kind of land, for which ingredients grow there (INGREDIENTS in js/ingredients.js).
+  land: base === FOR ? 'forest' : base === CAV ? 'cave' : 'plains',
 });
 const FOR = [
     ['wood', 'wood', 5],
@@ -160,6 +162,60 @@ function matsCollection() {
       '',
     )}</div><p class="syp">Rare materials found only in each season’s terrain. They’re saved for special crafting later.</p>`;
 }
+// Finds about n ingredients gathered by skill `by` (in `land`, in `season`), weighted by how
+// common each is, and puts them in the pantry (S.ing). Returns { key: count } of what was found.
+function ingFind(by, land, season, n) {
+  const ok = Object.keys(INGREDIENTS).filter(k => {
+      const I = INGREDIENTS[k];
+      return (
+        I.by === by &&
+        (!land || !I.land || I.land === land) &&
+        (!I.season || I.season.includes(season))
+      );
+    }),
+    tot = ok.reduce((a, k) => a + INGREDIENTS[k].w, 0),
+    got = {};
+  if (!ok.length) return got;
+  let cnt = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+  while (cnt-- > 0) {
+    let x = Math.random() * tot,
+      k = ok[0];
+    for (const id of ok)
+      if ((x -= INGREDIENTS[id].w) < 0) {
+        k = id;
+        break;
+      }
+    got[k] = (got[k] || 0) + 1;
+  }
+  S.ing = S.ing || {};
+  for (const k in got) S.ing[k] = (S.ing[k] || 0) + got[k];
+  return got;
+}
+// Ingredients as text: "🌿 Wild thyme ×2, 🐇 Rabbit".
+const ingTxt = got =>
+  Object.entries(got)
+    .map(([k, n]) => INGREDIENTS[k].e + ' ' + INGREDIENTS[k].n + (n > 1 ? ' ×' + n : ''))
+    .join(', ');
+// The pantry: every ingredient, found or not yet, grouped by how it is found.
+function pantryHtml() {
+  S.ing = S.ing || {};
+  return `<h2>Pantry</h2>${Object.entries(ING_BY)
+    .map(
+      ([by, label]) =>
+        `<p class="syp" style="margin:8px 0 4px"><b>${label}</b></p><div class="lgs">${Object.entries(
+          INGREDIENTS,
+        )
+          .filter(([, I]) => I.by === by)
+          .map(([id, I]) => {
+            const n = S.ing[id] || 0;
+            return `<div title="${I.d}"><b>${n ? I.e : '❔'} ${n}</b><small>${n ? I.n : 'Undiscovered'}${I.season ? ' · ' + I.season.join(', ') : ''}</small></div>`;
+          })
+          .join('')}</div>`,
+    )
+    .join(
+      '',
+    )}<p class="syp">Ingredients from the wilds and the farms, kept for cooking and brewing. What turns up depends on the land and the season.</p>`;
+}
 const aff = (c, s) => AFF[s][c.cls] || AFF[s][c.role] || 1;
 const gLv = (c, s) => 1 + Math.min(9, Math.floor(((c.gs || {})[s] || 0) / 6));
 function wildNow() {
@@ -260,9 +316,18 @@ function expTick() {
     S.bench.push(c);
     ev = ` They met a lost traveler, ${c.name}, who joined your reserve.`;
   }
+  // Ingredients: each champion gathers with every skill the area uses.
+  const se = (SEASONS.find(x => x.z.includes(z)) || SEASONS[0]).n,
+    ing = {};
+  team.forEach(c =>
+    [...new Set(z.sk.map(x => x[0]))].forEach(sk => {
+      const f = ingFind(sk, z.land, se, ING_RATE.wild * hrs * aff(c, sk));
+      for (const k in f) ing[k] = (ing[k] || 0) + f[k];
+    }),
+  );
   S.lastExp = `${team.map(c => c.name).join(', ')} returned from ${z.n} with ${Object.keys(got)
     .map(r => `${rI(r)} ${got[r]} ${r.startsWith('u:') ? rN(r) : rN(r).toLowerCase()}`)
-    .join(', ')}.${ev}`;
+    .join(', ')}.${Object.keys(ing).length ? ' Ingredients: ' + ingTxt(ing) + '.' : ''}${ev}`;
   S.exp = null;
   S.expNew = true;
   save();
@@ -291,7 +356,7 @@ function gatherTxt(c) {
     .join('  ');
 }
 function wildHtml() {
-  return wildBody() + matsCollection();
+  return wildBody() + matsCollection() + pantryHtml();
 }
 function wildBody() {
   const w = wildNow(),

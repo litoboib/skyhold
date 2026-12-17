@@ -89,6 +89,8 @@ function prodHour() {
     if (p.k === 'farm') {
       S.res.food = (S.res.food || 0) + 3 * r;
       p.made = (p.made || 0) + 3 * r;
+      // Farmers also bring in ingredients for the pantry (js/ingredients.js), by season.
+      ingFind('farm', null, wildNow().se.n, 3 * r * ING_RATE.farm);
       return;
     }
     const per = p.k === 'smithy' ? 3 : 2,
