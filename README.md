@@ -132,6 +132,21 @@ time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`).
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours.
 
+The long play test lets the game play itself: each game day it summons, fills the party from
+the reserve, repairs, builds or upgrades, promotes, fights the next level (and the town's defense
+when a break comes), then lets hours pass. After every step it checks nothing impossible happened:
+no resource below zero, nobody in two places or back from the dead, every champion armed with
+sound numbers, no building past its health. The normal run plays 4 days; this plays 120:
+
+```bash
+npm run soak
+```
+
+`SOAK_DAYS=300` plays longer and `SOAK_SEED=anything` plays a different game; a failure names the
+day, and the same seed repeats it exactly. GitHub plays 300 days with a new seed every Monday
+(`.github/workflows/soak.yml`, once it is on the main branch) and can be started by hand from the
+Actions tab.
+
 `npm run balance` plays dungeon levels many times with a standard party and reports wins,
 deaths, time and how much was cleared (`npm run balance -- 40 1:1 3:2` for 40 runs each of
 level 1 at 1★ and level 3 at 2★). Run it after changing monsters or battle numbers.

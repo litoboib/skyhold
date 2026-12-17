@@ -34,7 +34,7 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 - 3D views: `town3d*.js`, `delve3d*.js`, `inside3d*.js`; their shapes are typed in
   `types/view3d.d.ts`.
 - Randomness that changes what happens goes through `rand()` in core.js (visual touches may use
-  Math.random), so a seed (`SKYHOLD_SEED`) replays a game.
+  Math.random, only in the files lint allows), so a seed (`SKYHOLD_SEED`) replays a game.
 
 ## Commands
 
@@ -44,6 +44,7 @@ npm test             # all browser tests, four at a time (~90s); npm test -- gea
 npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check
 npm run balance      # seeded battle balance report; --save to update scripts/balance.json
+npm run soak         # the game plays itself for 120 days, checking nothing impossible happens
 npm run build        # dist/skyhold.html (one file, opens from disk) and dist/app (installable)
 npm run trace -- report.txt   # turn a crash report from the built file into source lines
 ```

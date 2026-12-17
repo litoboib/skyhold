@@ -77,6 +77,8 @@ async function open(opts = {}) {
       };
     });
   }
+  // opts.clock: the page's clock stands still unless the test moves it (page.clock.fastForward).
+  if (opts.clock) await page.clock.install({ time: new Date('2026-06-01T08:00:00Z') });
   // opts.seed makes the game's randomness repeat (see the top of js/core.js).
   if (opts.seed !== undefined)
     await page.addInitScript(seed => (window.SKYHOLD_SEED = seed), String(opts.seed));

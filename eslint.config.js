@@ -48,7 +48,32 @@ module.exports = [
       'use-isnan': 'error',
       'valid-typeof': 'error',
       'no-import-assign': 'error',
+      // The game's dice are rand() (js/core.js), so a seed replays a game. Math.random is only
+      // for looks (sparks, walking paths, idle animations), in the files listed below.
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message:
+            'Use rand() from core.js for anything that changes what happens (vpick for looks).',
+        },
+      ],
     },
+  },
+  // Looks only: these may use Math.random (nothing here changes what happens in the game).
+  {
+    files: [
+      'js/core.js',
+      'js/anim.js',
+      'js/fx.js',
+      'js/townfx.js',
+      'js/*3d*.js',
+      'js/interior.js',
+      'js/townwalk.js',
+      'js/wander.js',
+    ],
+    rules: { 'no-restricted-properties': 'off' },
   },
   {
     files: ['scripts/**/*.js', 'tests/**/*.js', 'eslint.config.js'],
