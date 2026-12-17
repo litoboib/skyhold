@@ -34,6 +34,14 @@ npm install
 npm run format
 ```
 
+ESLint checks the code for mistakes Prettier does not look at: a name that does not exist (a
+misspelled function or table), a variable that is never used, a repeated key. The game's files
+share one global scope, so `eslint.config.js` collects every file's top-level names itself:
+
+```bash
+npm run lint
+```
+
 `npm run format:check` reports files that need formatting without changing them. Many editors (VS Code with the Prettier extension, for example) can also format on save using the same settings.
 
 ## Tests
@@ -119,7 +127,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `CONSUMABLE`, `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
   draughts, fire flasks), stack size and how often they drop
 
-**`js/monsters.js`**: what lives in the dungeon (the rules are in `js/raid.js` and
+**`js/monsters.js`**: what lives in the dungeon (the rules are in `js/raid.js`, `js/raidfight.js` and
 `js/combat.js`)
 
 - `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, hobgoblin,

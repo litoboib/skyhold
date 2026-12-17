@@ -1,6 +1,6 @@
 // Monster data: every kind of monster, the families they fight in, which dungeon levels each
 // family holds, their elemental weaknesses and the relics their bosses drop. Balance monsters
-// here; the battle rules that use these tables are in js/raid.js and js/combat.js.
+// here; the battle rules that use these tables are in js/raid.js, js/raidfight.js and js/combat.js.
 //
 // How a monster's numbers are made: the dungeon level gives a base (mon() in combat.js grows 10%
 // a level), DUNGEON or RAID (js/dungeons.js) scale it, the family scales it again, and finally

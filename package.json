@@ -10,9 +10,12 @@
     "format:check": "prettier --check \"js/**/*.js\" \"css/**/*.css\" \"scripts/**/*.js\" \"tests/**/*.js\"",
     "test": "node tests/run.js",
     "test:dist": "npm run build && TEST_DIST=1 node tests/run.js",
-    "balance": "node scripts/balance.js"
+    "balance": "node scripts/balance.js",
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "prettier": "3.10.3"
   }
 }

@@ -3,7 +3,7 @@
 // what comes within reach, unless you set them to engage or give them their own orders. The halls
 // are dark: torches and the party's own light show the way, and rooms you have left stay dimly
 // remembered. Doors open when a champion walks up to them; monsters cannot open them.
-// The battle itself (damage, abilities, monsters) is js/raid.js.
+// The battle itself (damage, abilities, monsters) is js/raidfight.js.
 
 const DCELL = 30; // walkable grid cell, in level units
 const DIRS8 = [
