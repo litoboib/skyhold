@@ -11,11 +11,11 @@ const KB = 1024,
   SLOW = process.env.CI ? 2 : 1,
   LIMIT = {
     // The whole game in one file (dist/skyhold.html).
-    file: 2800 * KB,
+    file: 2500 * KB,
     // three.js, cut down to the parts the game uses (scripts/vendor3d.js).
     three: 650 * KB,
     // The packed 3D art (js/assets3d.js).
-    art: 1100 * KB,
+    art: 1000 * KB,
     // From opening the page until the lobby can be used.
     ready: 1500 * SLOW,
     // From walking into town until the 3D town is drawn.

@@ -5,7 +5,7 @@ const { withPage, ok } = require('./lib');
 
 // Kit piece names written in the 3D code ('wall-door', 'roof-high-side', ...).
 const KIT_WORD =
-  /^(wall|roof|tower|battlement|column|structure|detail|fence|floor|barrels|bricks|ladder|overhang|tree)(-[a-z]+)*$/;
+  /^(wall|roof|tower|battlement|column|structure|detail|fence|floor|barrels|bricks|ladder|overhang|stairs|tree)(-[a-z]+)*$/;
 // Names of the kit's materials, which the code also writes, not pieces.
 const MATERIALS = ['tree', 'fence'];
 const kitNames = () => [
@@ -217,5 +217,35 @@ module.exports = {
         return [...new Set(all)].filter(n => !A3D.kit[n]);
       }, kitNames());
       ok(!missing.length, 'not in js/assets3d.js: ' + missing.join(', '));
+    }),
+  // Art stays lean: each packed piece is used by the code and none is outsized. A limit here is
+  // about half again the biggest such piece now; a model or picture past it was likely added
+  // at full size by mistake (pack it with scripts/pack3d.mjs, which squeezes it).
+  'packed art is all used and each piece stays small': () =>
+    withPage(async page => {
+      const KB = 1024,
+        LIMIT = { kit: 110 * KB, chars: 120 * KB, skins: 40 * KB, tex: 30 * KB, picture: 160 * KB };
+      const r = await page.evaluate(names => {
+        const used = new Set(names);
+        for (const h of Object.values(T3HOUSE))
+          if (h.wall && h.wall !== 'wall') used.add(h.wall + '-window').add(h.wall + '-door');
+        const sizes = {};
+        for (const sec of ['kit', 'chars', 'skins', 'tex'])
+          for (const [k, v] of Object.entries(A3D[sec]))
+            sizes[sec + ':' + k] = Math.round((v.length * 3) / 4); // base64 to bytes
+        return { unused: Object.keys(A3D.kit).filter(k => !used.has(k)), sizes };
+      }, kitNames());
+      ok(!r.unused.length, 'packed but never built: ' + r.unused.join(', '));
+      const big = Object.entries(r.sizes).filter(([k, n]) => n > LIMIT[k.split(':')[0]]);
+      for (const f of fs
+        .readdirSync(path.join(__dirname, '../assets'))
+        .filter(f => /\.(webp|png)$/.test(f))) {
+        const n = fs.statSync(path.join(__dirname, '../assets', f)).size;
+        if (n > LIMIT.picture) big.push(['assets/' + f, n]);
+      }
+      ok(
+        !big.length,
+        'too big: ' + big.map(([k, n]) => `${k} ${Math.round(n / KB)} KB`).join(', '),
+      );
     }),
 };

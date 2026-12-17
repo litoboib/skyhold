@@ -27,7 +27,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     (await sharp(f).webp({ quality: 90 }).toBuffer()).toString('base64');
 
 const KIT_SKIP = new Set([
+  'barrels',
   'battlement-corner-outer',
+  'floor',
+  'ladder',
   'pulley',
   'roof-edge',
   'roof-high-side-corner',
