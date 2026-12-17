@@ -227,6 +227,11 @@ function panelHtml(side) {
 function barHtml() {
   if (typeof msel === 'number' && !S.plots[msel])
     return `<div class="bb"><div class="bs">${Object.keys(BLD)
+      // Grouped by category, in BLD_CAT's order.
+      .sort(
+        (a, b) =>
+          Object.keys(BLD_CAT).indexOf(BLD[a].cat) - Object.keys(BLD_CAT).indexOf(BLD[b].cat),
+      )
       .map(
         k =>
           `<button class="bc ${bk === k ? 'on' : ''} ${afford(bcost(k, 0)) && !bldLocked(k) ? '' : 'dim'}" data-bk="${k}" aria-label="${BLD[k].n}">${art(k)}<span>${BLD[k].n}</span></button>`,

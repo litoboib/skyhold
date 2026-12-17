@@ -38,55 +38,97 @@ npm run format
 
 ## Tuning the game
 
-Most balance numbers live in `js/data.js`:
+Game data lives in table files, one per topic, separate from the code that uses them. Adding
+content (a monster, an item, an ingredient) is usually one new entry in one table. More tables
+cost nothing in speed; they are there so everything has one place to find and balance it.
 
-- `STAR`: base stat multiplier for each star tier
+**`js/champions.js`**: who your champions are
+
+- `STAR`, `MULT`: base stat multiplier for each star tier and potential
 - `MAX_LV`, `LV_BONUS`: level cap, and stat gain per level
 - `PARTY_MAX`: the most champions in a party (any smaller party may still enter the dungeon)
-- `SUMMON_ODDS`: summon chances per star, and the dungeon level that unlocks 4★, 5★ and 6★
+- `SUMMON_ODDS`, `SUMMON_GOLD`: summon chances per star (and the dungeon level that unlocks
+  4★, 5★ and 6★), and the summon price
+- `CLASSES`, `CLS`, `ELS`, `ROLE`: classes, their stat shapes, the five elements, the roles
 - `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
-- `RANGED`: Archer weapons (bow, longbow, crossbows)
-- `RAID`: the real-time battle engine (party AI distances, attack speed, mana, heal power) and
-  dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
-- `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
-  monsters per room). Raise `monHp`/`monAtk` to make climbing harder.
 - `HERO`: your hero (starting stars and potential, name length, crests and colours)
-- `DELVE`: exploring a level (room and side room layout, chest loot, how close the camera is,
-  how far champions see, darkness and torchlight, how far holding champions may stray)
-- `MONSTER`: speed, toughness and colour of each monster kind (goblins, wolves, skeletons, orcs,
-  wraiths)
-- `SUPPORT`: what enhancer and sabotager skills do in battle
-- `BREAK`: dungeon breaks (share of the level's monsters that invade, wave size and timing,
-  damage when they reach the gate, guard bonus)
-- `CONSUMABLE` and `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
-  draughts, fire flasks), stack size and how often they drop
-- `LEISURE`: where champions spend free time (wandering, relaxing at the lodge, planned
-  taverns and restaurants), how long they stay, and which personalities prefer which spot
-- `ROOMS`, `FURNITURE`, `WISH`, `ROOMTALK`: building interiors (built-in furniture of each room,
-  furniture the player can build, what champions wish for, and chat lines)
-- `WANDER`: town wandering (walking speed, how many walkers show, hourly chances of finds,
-  consumables and meetings)
-- `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
-  study, spell power per Arcane study level, and its list of wings)
-- `ENCHANT`: runes from the tower's Enchanting wing (cost by item power, success chance,
-  what each element's rune adds, bonus damage for weapon runes)
+- `SKINS`, `LEG`: store skins and the legendary champions
+
+**`js/skills.js`**: what champions can do
+
+- `SKILLS`, `DESC`: role skills; `SUPPORT`: what enhancer and sabotager skills do in battle
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
-- `BLD`, `SKINS`, `JOB`: buildings, skins, town jobs
 
-Gear lives in its own file, `js/gear.js`, so it can be balanced and grown without touching the
-rules in `js/inventory.js`:
+**`js/gear.js`**: equipment and items (the rules are in `js/inventory.js`)
 
-- `GEAR`: every kind of equipment: icon, name, wield group, hands, slots, stats per point of
-  power, ranged attack profile, drop weight. A new weapon or armor kind is a new entry.
-- `WIELD`: which weapon groups each class (damage dealers) or role can use, who dual wields,
+- `GEAR`: every kind of equipment: icon, wield group, hands, slots, stats per point of power,
+  ranged attack profile, drop weight
+- `BASES`: the named item types each kind drops as: swords, maces, staves, greataxes;
+  bucklers and tower shields; robes, leather, chain and plate for every armor slot; talismans,
+  rings, bracers and belts. A type can change its kind's stats; armor types have a weight
+  (light, medium or heavy)
+- `WIELD`: the weapon groups and armor weights each class or role can use, who dual wields,
   and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
-  Champions from older saves who had no weapon get theirs once.
-- `QUALITY`: the words drops are named with (Worn ... Gleaming), which set their power.
+  Champions from older saves who had no weapon get theirs once
+- `QUALITY`: the words drops are named with (Worn ... Gleaming), which set their power
 - `GRADE`: rarity grades with a stat multiplier, drop weight and first dungeon level. Only
-  Common exists for now; a rarer grade is one more entry.
-- `SLOTS`: the equipment slots and their order on screen.
+  Common exists for now; a rarer grade is one more entry
+- `SLOTS`: the equipment slots and their order on screen
+- `ENCHANT`: runes from the tower's Enchanting wing (cost by item power, success chance,
+  what each element's rune adds, bonus damage for weapon runes)
+- `CONSUMABLE`, `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
+  draughts, fire flasks), stack size and how often they drop
+
+**`js/monsters.js`**: what lives in the dungeon (the rules are in `js/raid.js` and
+`js/combat.js`)
+
+- `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, hobgoblin,
+  goblin knight, dire wolf, zombie, ghoul, ogre, banshee, trolls, gnolls, lizardfolk,
+  golems, demons...): health, attack, armor, speed and attack rate next to its family's,
+  attack range for archers and casters, size, colour and 3D look
+- `FAMILY`: the monster families: elemental weakness and resistance, look, base speed,
+  attack rate and toughness, boss, and the roster of kinds that turn up (with weights)
+- `DEPTHS`: which family holds which dungeon levels, and the relic its boss gives
+
+**`js/dungeons.js`**: how battles and levels play
+
+- `RAID`: the real-time battle engine (party AI distances, attack speed, mana, heal power) and
+  dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
+- `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
+  monsters per room). Raise `monHp`/`monAtk` to make climbing harder
+- `DELVE`: exploring a level (room and side room layout, chest loot, how close the camera is,
+  how far champions see, darkness and torchlight, how far holding champions may stray)
+- `BREAK`: dungeon breaks (share of the level's monsters that invade, wave size and timing,
+  damage when they reach the gate, guard bonus)
+
+**`js/buildings.js`**: the town
+
+- `BLD`, `BLD_CAT`: the buildings, by category (military, production, civic, arcane), with
+  costs. The build menu lists them by category
+- `BLD_IDEAS`: buildings planned for later (tavern, kitchen, market, library, chapel,
+  stables, sky dock, ...), not buildable yet
+- `JOB`, `JSK`, `SKL`: town jobs and their skills; `AMEN`, `MEALS`: lodge amenities and meals
+- `ROOMS`, `FURNITURE`: building interiors (built-in furniture of each room, furniture the
+  player can build)
+- `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
+  study, spell power per Arcane study level, and its list of wings)
+
+**`js/ingredients.js`**: the pantry
+
+- `INGREDIENTS`: 43 ingredients by how they are found (foraging, woodcutting, mining,
+  hunting, farming), the land (forest, cave, plains) and seasons they turn up in, how
+  common they are, and what they are for (cooking, brewing, crafting)
+- `ING_RATE`: how many turn up on expeditions and at farms
+
+**`js/life.js`**: town life
+
+- `AFF`: who is good at which gathering skill on expeditions
+- `LEISURE`, `WANDER`: where champions spend free time, and town wandering (walking speed,
+  hourly chances of finds, consumables and meetings)
+- `WISH`, `ROOMTALK`: what champions wish for inside buildings, and chat lines
+- `WX`: weather; `PERS`, `CLASH`, `RESI`: personalities, clashes, resource icons and names
 
 For balance testing, set `window.skyAuto = true` before starting a level: the party then
 plays itself (every door open, each champion engaging, marching room to room), so
@@ -209,8 +251,9 @@ wall between the camera and your leader opens a hole so you never lose sight of 
 the goblin town: ruined houses, camp fires that go out as you free each camp, the town hall at the
 north end, and the broken town wall behind you.
 
-Goblins, orcs, skeletons and wraiths are the same animated bodies in monster skins (the wraiths
-see-through), and wolves are built from shapes. Everyone runs, attacks, shoots and falls with real
+Monsters are the same animated bodies in monster skins, tinted and sized by kind (`look` in
+`js/monsters.js`; wraiths are see-through), and wolves, hyenas and hellhounds are built from
+shapes in their kind's colour. Archers and casters among them shoot arrows and bolts from range. Everyone runs, attacks, shoots and falls with real
 animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
 tapping works as in 2D: tap a champion for orders, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
@@ -299,21 +342,28 @@ index.html          Page markup (lobby, settings dialog, game screens)
 css/style.css       All styles
 assets/             Images (Emberlyn's portrait)
 js/                 Game code, loaded in this order:
-  data.js           Static data: roles, classes, buildings, skills, items, skins, jobs,
-                    weather tables, relics, personalities, legends
+  champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
+  skills.js         Data: role, support, healer and damage skills, mage spells
+  buildings.js      Data: buildings and planned ones, jobs, lodge, rooms, furniture, Magic Tower
+  gear.js           Data: gear kinds, item types, who wields what, quality, grades, slots, runes,
+                    consumables
+  monsters.js       Data: monster kinds, families, depths, boss relics
+  dungeons.js       Data: battle engine numbers, the goblin town, dungeon levels, breaks, exploring
+  life.js           Data: gathering affinities, leisure, wandering, wishes, weather, personalities
+  ingredients.js    Data: ingredients from the wilds and farms
   core.js           Random helpers, UI state variables, save/load
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
   units.js          Champions: summoning and odds, stats, dungeon climb levels, Units screen,
                     synthesizer (star essence), legends
-  gear.js           Gear tables: kinds, stats, who wields what, quality, grades, slots
   inventory.js      Gear drops, equipping, inventory and stash
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
   town.js           Buildings, workers, hourly production, building health and repairs
-  wildgate.js       Seasons, gathering zones, expeditions
+  wildgate.js       Seasons, gathering zones, expeditions, finding ingredients, the pantry
   defenses.js       Walls, guards, patrols, the dungeon breaking open
-  combat.js         Monsters per level, elemental matchups, battle results, relics, level climbs
+  combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
+                    relics, level climbs
   raid.js           Real-time top-down battles (dungeon levels, with level 1 in the goblin town, and dungeon breaks): maps,
                     party AI, monsters, party HUD
   hero.js           The character creator: making your hero, the main character

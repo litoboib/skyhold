@@ -1,49 +1,100 @@
 // Building data: the island's buildings, the lodge, town jobs, rooms and furniture inside
 // buildings, and the Magic Tower.
+
+// The island's buildings. cat: its category (BLD_CAT). e: icon. n: name. d: what it does.
+// c: what level 1 costs (bcost() in js/town.js scales it for higher levels).
+const BLD_CAT = {
+  war: 'Military',
+  make: 'Production',
+  civic: 'Civic',
+  arcane: 'Arcane',
+};
 const BLD = {
-  forge: { e: '⚒️', n: 'Forge', d: '+6% attack per level', c: { wood: 20, stone: 10 } },
-  barracks: { e: '🛖', n: 'Barracks', d: '+6% health per level', c: { wood: 20, stone: 10 } },
+  forge: { cat: 'war', e: '⚒️', n: 'Forge', d: '+6% attack per level', c: { wood: 20, stone: 10 } },
+  barracks: {
+    cat: 'war',
+    e: '🛖',
+    n: 'Barracks',
+    d: '+6% health per level',
+    c: { wood: 20, stone: 10 },
+  },
   workshop: {
+    cat: 'make',
     e: '🧰',
     n: 'Workshop',
     d: '+10% loot per level',
     c: { wood: 20, stone: 10, gold: 15 },
   },
   farm: {
+    cat: 'make',
     e: '🌾',
     n: 'Farm',
     d: 'Farmers grow food for the lodge kitchen',
     c: { wood: 15, stone: 5 },
   },
   smithy: {
+    cat: 'make',
     e: '🔨',
     n: 'Smithy',
     d: 'Blacksmiths forge gear from ore and wood',
     c: { wood: 30, stone: 25, gold: 10 },
   },
   apoth: {
+    cat: 'make',
     e: '⚗️',
     n: 'Apothecary',
     d: 'Brewers make healing potions from herbs',
     c: { wood: 25, stone: 10, gold: 20 },
   },
   watch: {
+    cat: 'war',
     e: '🗼',
     n: 'Watchtower',
     d: 'Adds 2 guard posts and 4% break defense per level',
     c: { wood: 30, stone: 30 },
   },
   memorial: {
+    cat: 'civic',
     e: '🕯️',
     n: 'Memorial',
     d: 'Honors the fallen. Grieving champions recover faster and regain courage',
     c: { wood: 10, stone: 40, gold: 10 },
   },
   tower: {
+    cat: 'arcane',
     e: '🔮',
     n: 'Magic Tower',
     d: 'Reserve mages study arcane lore here. New wings open as the tower grows',
     c: { wood: 60, stone: 80, gold: 60 },
+  },
+};
+// Buildings planned for later: not buildable yet, kept here as the plan. To add one, give it an
+// entry in BLD (and a job in JOB if champions work there).
+const BLD_IDEAS = {
+  tavern: { cat: 'civic', n: 'Tavern', d: 'Champions relax, make friends and take on bounties.' },
+  kitchen: {
+    cat: 'make',
+    n: 'Kitchen',
+    d: 'Cooks turn pantry ingredients into meals that boost the party.',
+  },
+  market: { cat: 'civic', n: 'Market', d: 'Trade spare materials and ingredients for gold.' },
+  library: { cat: 'arcane', n: 'Library', d: 'Champions study to learn skills faster.' },
+  chapel: { cat: 'civic', n: 'Chapel', d: 'Restores resolve and comforts the grieving.' },
+  stables: { cat: 'make', n: 'Stables', d: 'Expeditions travel farther and come back sooner.' },
+  dock: { cat: 'make', n: 'Sky dock', d: 'Fishers catch sky-fish for the pantry.' },
+  mill: { cat: 'make', n: 'Lumber mill', d: 'Turns wood into planks for better buildings.' },
+  quarry: { cat: 'make', n: 'Quarry', d: 'Steady stone and ore from the island itself.' },
+  granary: { cat: 'make', n: 'Granary', d: 'Stores more food so the lodge never goes hungry.' },
+  alchemist: {
+    cat: 'arcane',
+    n: 'Alchemist lab',
+    d: 'Brews stronger potions from rare ingredients.',
+  },
+  arena: { cat: 'war', n: 'Arena', d: 'Champions spar to gain experience between dungeon runs.' },
+  wall: {
+    cat: 'war',
+    n: 'Town wall',
+    d: 'Slows dungeon-break invaders before they reach the gate.',
   },
 };
 const AMEN = ['Bunk rooms', 'Dining hall', 'Bathhouse', 'Training yard', 'Sky garden'],
