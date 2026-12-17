@@ -1856,6 +1856,8 @@ function raidOpen() {
   R.last = performance.now();
   const loop = now => {
     if (!R) return;
+    // Asked for first, so one bad frame cannot freeze the battle (closing it cancels this).
+    R.raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - R.last) / 1000);
     R.last = now;
     for (let i = 0; i < R.speed; i++) raidStep(dt);
@@ -1870,7 +1872,6 @@ function raidOpen() {
       raidHud();
       R.hudT = 0.1;
     }
-    R.raf = requestAnimationFrame(loop);
   };
   R.raf = requestAnimationFrame(loop);
 }

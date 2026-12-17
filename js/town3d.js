@@ -44,7 +44,10 @@ function t3Check(ren) {
   ren.clear();
   const px = new Uint8Array(4);
   gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  // Wipe the test colour again: if the view were ever not drawn after this, a blue square
+  // stretched over the screen is all you would see.
   ren.setClearColor(0x000000, 0);
+  ren.clear();
   if (Math.abs(px[0] - 0x33) > 12 || Math.abs(px[1] - 0x66) > 12 || Math.abs(px[2] - 0xcc) > 12)
     throw new Error('WebGL draws nothing here (' + px.join(',') + ')');
 }
@@ -61,12 +64,13 @@ function t3Fail(why) {
 // flat colour (or nothing, for a canvas of no size) means 3D shows nothing here, so use 2D.
 let t3Why = '';
 function t3Verify() {
-  if (T3.ok || ++T3.vf < 3) return;
-  T3.ok = true;
   const gl = T3.ren.getContext(),
     W = gl.drawingBufferWidth,
-    H = gl.drawingBufferHeight,
-    px = new Uint8Array(4),
+    H = gl.drawingBufferHeight;
+  // Only a view with a real size can be judged (a hidden one is a pixel or two).
+  if (T3.ok || W < 16 || H < 16 || ++T3.vf < 3) return;
+  T3.ok = true;
+  const px = new Uint8Array(4),
     seen = new Set();
   for (let i = 1; i < 9; i++)
     for (let j = 1; j < 9; j++) {
@@ -878,7 +882,7 @@ function t3Skin(c, body) {
 // - a bare shape (made by scripts/custom3d.mjs from a big unrigged sculpt): moved as a puppet,
 //   with a breath when standing, a bob and lean when walking, a swing to strike and a fall.
 // Example: const T3CUSTOM = { Wrenik: 'mage1' };
-const T3CUSTOM = { Mara: 'mage1' };
+const T3CUSTOM = {};
 const t3CustomOf = c => {
   const k = c && T3CUSTOM[c.name];
   return k && typeof A3D !== 'undefined' && A3D.custom && A3D.custom[k] ? k : null;
@@ -1169,6 +1173,7 @@ function t3Draw() {
     W = host.clientWidth,
     H = host.clientHeight,
     dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     T3.ren.setPixelRatio(dpr);
     T3.ren.setSize(W, H, false);

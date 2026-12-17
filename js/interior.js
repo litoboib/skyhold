@@ -356,6 +356,8 @@ function inStep(dt) {
 }
 function inLoop(t) {
   if (!IN) return;
+  // Asked for first, so one bad frame cannot freeze the room.
+  IN.raf = requestAnimationFrame(inLoop);
   const dt = Math.min(0.05, IN.last ? (t - IN.last) / 1000 : 0);
   IN.last = t;
   inStep(dt);
@@ -364,7 +366,6 @@ function inLoop(t) {
     i3Dispose();
     inDraw();
   }
-  IN.raf = requestAnimationFrame(inLoop);
 }
 function inDraw() {
   const cv = document.getElementById('icv');

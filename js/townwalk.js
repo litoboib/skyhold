@@ -505,6 +505,9 @@ function twLoop(t) {
     if (TW) TW.raf = 0;
     return;
   }
+  // The next frame is asked for first, so one bad frame can never stop the town for good
+  // (that left whatever was last on screen, such as a flat blue picture, frozen there).
+  TW.raf = requestAnimationFrame(twLoop);
   const dt = Math.min(0.05, TW.last ? (t - TW.last) / 1000 : 0);
   TW.last = t;
   const ins = document.getElementById('inside');
@@ -512,7 +515,6 @@ function twLoop(t) {
     twStep(dt);
     if (!(TW.on3d && T3 && T3.ready && !t3Broken && t3Safe(t3Draw))) twDraw();
   }
-  TW.raf = requestAnimationFrame(twLoop);
 }
 
 // ---------- drawing ----------
@@ -761,6 +763,8 @@ function twDraw() {
   const dpr = window.devicePixelRatio || 1,
     W = cv.clientWidth,
     H = cv.clientHeight;
+  // Nothing to draw while the town has no size (it is hidden, or the screen is changing).
+  if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
