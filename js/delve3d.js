@@ -8,7 +8,11 @@
 
 let D3 = null;
 const D3WALL = 1.2; // wall height, in 3D units (48 level units)
-const d3Want = () => !!R && R.ex && !R.auto && R.mode !== 'defense' && t3Want() && !!T3 && T3.ready;
+const d3Want = () =>
+  !!R && (R.ex || R.mode === 'defense') && !R.auto && t3Want() && !!T3 && T3.ready;
+// Town defenses have no fog of war: everything there is in sight.
+const d3Vis = o => !R.fog || delveVis(o),
+  d3Seen = o => !R.fog || delveSeen(o);
 
 // ---------- materials ----------
 function d3Tex(name, rep = 1) {
@@ -69,7 +73,8 @@ function d3FogAll(g, cut) {
 function d3Build() {
   d3Dispose();
   const m = R.map,
-    F = R.fog,
+    field = R.mode === 'defense',
+    F = R.fog || { cols: 1, rows: 1 },
     town = !m.grid,
     scene = new THREE.Scene(),
     data = new Uint8Array(F.cols * F.rows * 4),
@@ -88,7 +93,12 @@ function d3Build() {
       data,
       tex,
       // cols, rows, cell size, how bright a remembered place stays
-      info: new THREE.Vector4(F.cols, F.rows, DCELL * T3S, 1 - mem),
+      info: new THREE.Vector4(
+        F.cols,
+        F.rows,
+        field ? Math.max(m.w, m.h) * T3S : DCELL * T3S,
+        1 - mem,
+      ),
       lead: new THREE.Vector3(),
       unseen: 1 - un,
       at: -1,
@@ -122,7 +132,29 @@ function d3Build() {
     scene.add(l);
     D3.sparks.push(l);
   }
-  if (town) d3Town();
+  if (field) {
+    // Defenses are fought in daylight, under the town's sky.
+    scene.background = new THREE.Color(0x8aa0b8);
+    D3.hemi.color.set(0xdfe8ff);
+    D3.hemi.groundColor.set(0x4a3c2c);
+    D3.hemi.intensity = 1.5;
+    D3.sun = new THREE.DirectionalLight(0xffe6c0, 1.8);
+    D3.sun.castShadow = true;
+    D3.sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(D3.sun.shadow.camera, {
+      left: -12,
+      right: 12,
+      top: 12,
+      bottom: -12,
+      near: 1,
+      far: 50,
+    });
+    D3.sun.shadow.bias = -0.0006;
+    D3.sun.shadow.normalBias = 0.02;
+    D3.spot.visible = false;
+    scene.add(D3.sun, D3.sun.target);
+    d3Field();
+  } else if (town) d3Town();
   else d3Halls();
   d3Props();
   // The floor canvas for rings, orders and range previews.
@@ -440,6 +472,134 @@ function d3Town() {
   );
   D3.scene.add(d3FogAll(b.done()));
 }
+// A town defense: the field between the broken dungeon portal and the town wall. The road
+// winds down to the gate; the town's houses stand behind the wall; braziers burn at the gate.
+function d3Field() {
+  const m = R.map,
+    rnd = raidRng(77),
+    cv = document.createElement('canvas');
+  cv.width = Math.round(m.w / 2);
+  cv.height = Math.round(m.h / 2);
+  const g = cv.getContext('2d');
+  g.setTransform(0.5, 0, 0, 0.5, 0, 0);
+  raidGround(g, 0, 0, m.w, m.h, () => true);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, T3.ren.capabilities.getMaxAnisotropy());
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(m.w * T3S, m.h * T3S),
+    d3Fogged(new THREE.MeshLambertMaterial({ map: tex })),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set((m.w * T3S) / 2, 0, (m.h * T3S) / 2);
+  ground.receiveShadow = true;
+  const heath = new THREE.Mesh(
+    new THREE.PlaneGeometry(m.w * T3S * 4, m.h * T3S * 3),
+    new THREE.MeshBasicMaterial({ color: 0x1c2016 }),
+  );
+  heath.rotation.x = -Math.PI / 2;
+  heath.position.set((m.w * T3S) / 2, -0.03, (m.h * T3S) / 2);
+  D3.scene.add(ground, heath);
+  const b = t3Batch(),
+    W = m.w * T3S,
+    gt = m.gate,
+    gx = gt.x * T3S,
+    gz = gt.y * T3S;
+  // The town wall, open at the gate, with stone posts either side of it.
+  for (let x = 0.5; x < W; x += 1)
+    if (Math.abs(x - gx) > 1.6) b.add('wall-fortified', x, 0, gz, 2, [1, 0.9, 0.6]);
+  [-1, 1].forEach(sd => b.add('column', gx + sd * 1.6, 0, gz, 0, [1.3, 1.3, 1.3]));
+  // The houses behind the wall, roofs in red or slate.
+  m.town.forEach(h => {
+    const n = Math.max(1, Math.round(h.w / 36)),
+      bw = (h.w * T3S) / n,
+      bd = (h.h * T3S) / 2,
+      tint = h.c < 0.5 ? '#9b4a3a' : '#5c6a8a';
+    for (let i = 0; i < n; i++)
+      for (let z = 0; z < 2; z++) {
+        const x = h.x * T3S + (i - (n - 1) / 2) * bw,
+          zz = h.y * T3S + (z - 0.5) * bd;
+        b.add(
+          z && i === Math.floor(n / 2) ? 'wall-door' : z ? 'wall-window' : 'wall',
+          x,
+          0,
+          zz,
+          z ? 2 : 0,
+          [bw, 1.1, bd],
+        );
+        b.add('roof-high-side', x, 1.1, zz, z ? 1 : 3, [bw, 1, bd], tint);
+      }
+  });
+  // The broken portal: a ring of shattered columns round a pool of violet light.
+  const p = m.portal,
+    px = p.x * T3S,
+    pz = p.y * T3S;
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    b.add(
+      i % 2 ? 'column-damaged' : 'column',
+      px + Math.cos(a) * 2.75,
+      0,
+      pz + Math.sin(a) * 1.75,
+      i,
+      [1, 0.7 + (i % 3) * 0.25, 1],
+    );
+  }
+  // Trees along the edges of the field, clear of the road and the portal.
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() < 0.5 ? 0.6 + rnd() * 3.2 : W - 0.6 - rnd() * 3.2,
+      z = 2 + rnd() * (gz - 4);
+    if (Math.hypot(x - px, z - pz) < 4.5) continue;
+    b.add('tree-large', x, 0, z, Math.floor(rnd() * 4), 0.8 + rnd() * 0.5);
+  }
+  m.rubble.forEach(
+    (r, i) => i % 3 || b.add('bricks', r.x * T3S, 0, r.y * T3S, i, 0.25 + r.s * 0.04),
+  );
+  D3.scene.add(d3FogAll(b.done()));
+  const stone = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 40),
+    new THREE.MeshLambertMaterial({ color: 0x2a2622 }),
+  );
+  stone.rotation.x = -Math.PI / 2;
+  stone.scale.set(2.75, 1.75, 1);
+  stone.position.set(px, 0.01, pz);
+  const pool = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 40),
+    new THREE.MeshBasicMaterial({
+      color: 0xa860ff,
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.scale.set(2.2, 1.4, 1);
+  pool.position.set(px, 0.02, pz);
+  const swirl = new THREE.Mesh(
+    new THREE.RingGeometry(0.35, 0.9, 5, 1),
+    new THREE.MeshBasicMaterial({
+      color: 0xe0b0ff,
+      transparent: true,
+      opacity: 0.5,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  swirl.rotation.x = -Math.PI / 2;
+  swirl.position.set(px, 0.03, pz);
+  const glow = new THREE.PointLight(0xb070ff, 14, 9, 1.4);
+  glow.position.set(px, 1.2, pz);
+  D3.scene.add(stone, pool, swirl, glow);
+  D3.portal = { pool, swirl, glow };
+  // Braziers at the gate and along the wall (they burn through the whole fight).
+  D3.extraFires = [-1.2, 1.2, -6, 6].map((o, i) => ({
+    x: gt.x + o * 40,
+    y: gt.y - 34,
+    p: i * 1.7,
+    camp: -1,
+  }));
+}
 // Doors, chests, torches and fires, which change as the level is explored.
 function d3Props() {
   const m = R.map,
@@ -488,7 +648,7 @@ function d3Props() {
   });
   // Flames: on a torch on the wall underground, on the ground among the ruins in the town.
   const flame = d3Flame();
-  m.fires.forEach(f => {
+  m.fires.concat(D3.extraFires || []).forEach(f => {
     const g = new THREE.Group(),
       s = new THREE.Sprite(
         new THREE.SpriteMaterial({
@@ -548,6 +708,14 @@ function d3Flame() {
 function d3FogUpdate(force) {
   const F = R.fog,
     f = D3.fog;
+  if (!F) {
+    // No fog of war: one cell, fully lit.
+    if (force) {
+      f.data.fill(255);
+      f.tex.needsUpdate = true;
+    }
+    return;
+  }
   if (!force && f.at === F.t) return;
   f.at = F.t;
   const a = f.data,
@@ -797,7 +965,7 @@ function d3Figures(dt, gdt) {
   });
   R.gobs.forEach(g => {
     if (g.breach) return;
-    const show = R.t >= g.spawnAt && delveVis(g);
+    const show = R.t >= g.spawnAt && d3Vis(g);
     let f = D3.figs.get(g);
     if (!f && !show) return;
     if (!f) D3.figs.set(g, (f = d3MakeFig(g, true)));
@@ -876,6 +1044,10 @@ function d3Draw() {
   const fl = 1 + Math.sin(R.t * 7) * 0.04;
   D3.lamp.position.set(lx, 1.7, lz);
   D3.lamp.intensity = 12 * fl;
+  if (D3.sun) {
+    D3.sun.position.set(lx - 6, 14, lz + 6);
+    D3.sun.target.position.set(lx, 0, lz);
+  }
   D3.spot.position.set(lx - 2.5, 7, lz + 3.5);
   D3.spot.target.position.set(lx, 0, lz - 0.5);
   const lit = D3.fires
@@ -883,7 +1055,7 @@ function d3Draw() {
       const f = o.f,
         on =
           (!D3.town || !R.map.camps[f.camp] || !R.map.camps[f.camp].freed) &&
-          (delveSeen(f) || delveSeen({ x: f.x, y: f.y + 20 }));
+          (d3Seen(f) || d3Seen({ x: f.x, y: f.y + 20 }));
       o.g.visible = on;
       if (on) {
         const s = 1 + Math.sin(R.t * 11 + f.p) * 0.08 + Math.sin(R.t * 23 + f.p) * 0.04;
@@ -899,6 +1071,13 @@ function d3Draw() {
     l.position.set(o.f.x * T3S, D3.town ? 0.6 : 1.1, o.f.y * T3S + (D3.town ? 0 : 0.35));
     l.intensity = (D3.town ? 9 : 7) * (1 + Math.sin(R.t * 9 + o.f.p) * 0.08);
   });
+  // The broken portal pulses and turns.
+  if (D3.portal) {
+    const pu = 0.5 + Math.sin(R.t * 3) * 0.5;
+    D3.portal.pool.material.opacity = 0.55 + pu * 0.35;
+    D3.portal.swirl.rotation.z = R.t * 0.8;
+    D3.portal.glow.intensity = 10 + pu * 8;
+  }
   // Spells light their way.
   const glow = R.fx.filter(f => f.k === 'bolt' || f.k === 'beam' || f.k === 'heal').slice(0, 3);
   D3.sparks.forEach((l, i) => {
@@ -1024,7 +1203,7 @@ function d3Overlay(W, H) {
     }
   });
   R.gobs.forEach(g => {
-    if (g.dead || g.breach || R.t < g.spawnAt || !delveVis(g)) return;
+    if (g.dead || g.breach || R.t < g.spawnAt || !d3Vis(g)) return;
     const t = D3MON[R.mode === 'raid' ? 'Goblins' : R.mon] || D3MON.Goblins,
       h = (t.wolf ? 0.9 : t.s * 3.4) * (g.boss ? 1.5 : 1) + 0.2,
       p = scr(g.x, h, g.y);
@@ -1137,7 +1316,7 @@ function d3Pick(px, py) {
       return Math.hypot(a.x + vx * t - px, a.y + vy * t - py);
     },
     near = (D3.scr || [])
-      .filter(s => !s.o.dead && (s.unit || delveVis(s.o)))
+      .filter(s => !s.o.dead && (s.unit || d3Vis(s.o)))
       .map(s => ({ s, d: seg(s.foot, s.p) }))
       .filter(a => a.d < 28)
       .sort((a, b) => (Math.abs(a.d - b.d) < 8 ? b.s.foot.y - a.s.foot.y : a.d - b.d))[0];

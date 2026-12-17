@@ -1851,7 +1851,7 @@ function raidOpen() {
   }
   o.hidden = false;
   document.getElementById('rres').hidden = true;
-  if (R.ex && !R.auto) t3Ensure();
+  if ((R.ex || R.mode === 'defense') && !R.auto) t3Ensure();
   raidHud(true);
   R.last = performance.now();
   const loop = now => {
