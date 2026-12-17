@@ -1,7 +1,7 @@
 // Gear: item drops, equipping, inventory and stash. The gear tables are in js/gear.js.
 
 // Picks a key from a table of { key: { [field]: weight } }.
-function pickW(tab, f, ok = () => true) {
+function pickW(tab, f, ok = _ => true) {
   const ks = Object.keys(tab).filter(k => tab[k][f] > 0 && ok(tab[k])),
     tot = ks.reduce((a, k) => a + tab[k][f], 0);
   let r = rand() * tot;
@@ -41,6 +41,7 @@ const gradeCss = it => {
 };
 const gradeName = it => (it && it.g && GRADE[it.g] ? GRADE[it.g].n + ' ' : '') + itemName(it);
 // An item's type (BASES in js/gear.js), or {} for items from before item types.
+/** @type {(it: any) => Partial<ItemBase>} */
 const baseOf = it => (it && BASES[it.b]) || {};
 const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : gearOf(it.k).e);
 const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p + (it.r ? ELS[it.r].e : ''));

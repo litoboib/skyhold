@@ -126,7 +126,8 @@ function startDungeon(L) {
     T = famOf(M.name),
     map = dungeonMap(L, M.count);
   if (M.bn) {
-    const k = map.camps.filter(c => !c.side).pop();
+    // Rooms and side rooms share the list; side rooms carry `side`.
+    const k = /** @type {any[]} */ (map.camps).filter(c => !c.side).pop();
     k.boss = 1;
     k.name = MONSTER[T.boss].n + "'s lair";
   }
@@ -202,7 +203,7 @@ function startBattle(cfg) {
         // Each monster is one kind from its family's roster (js/monsters.js), with its own
         // health, attack, armor, speed, attack rate and reach.
         kk = boss ? famOf(M.name).boss : rollKind(famOf(M.name)),
-        K = MONSTER[kk] || {};
+        K = kindOf({ k: kk });
       gobs.push({
         k: kk,
         x: k.x + Math.cos(a) * r,

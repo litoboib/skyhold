@@ -139,6 +139,7 @@ function enterRoom(key) {
     msg: '',
     t: 0,
     last: 0,
+    you: /** @type {any} */ (null),
   };
   const ppl = roomPeople(key);
   // You walk in as a champion who is inside, or else one with free time (or yourself).

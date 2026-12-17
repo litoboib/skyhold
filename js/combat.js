@@ -16,6 +16,7 @@ const depthAt = L => DEPTHS.filter(d => L >= d.from).pop() || DEPTHS[0];
 const famAt = L => depthAt(L).fam;
 const famOf = name => FAMILY[name] || FAMILY.Goblins;
 // One monster's kind (MONSTER in js/monsters.js); g.k is set when the battle starts.
+/** @type {(g: any) => Partial<Monster>} */
 const kindOf = g => MONSTER[g && g.k] || {};
 // How a monster looks in 3D: its family's look with its kind's changes.
 const monLook = g => ({ ...famOf(R && R.mon).look, ...(kindOf(g).look || {}) });

@@ -14,6 +14,7 @@
 // the 3D view draws them (see MONSTER below). spd: walking speed. cd: seconds between attacks.
 // hp, atk: multiply the level's base. boss: the kind that guards bottleneck levels.
 // roster: [kind, weight] pairs: how often each kind turns up among the family's monsters.
+/** @type {Record<string, Family>} */
 const FAMILY = {
   Goblins: {
     n: 'Goblins',
@@ -241,6 +242,7 @@ const FAMILY = {
 // size: how big it is drawn. col: body colour on the flat map. draw / look: override the
 // family's (look entries are merged: body, skin, s for scale, tint, bone, ghost, wolf).
 // d: one line about it.
+/** @type {Record<string, Monster>} */
 const MONSTER = {
   // Goblins
   goblin: { n: 'Goblin', e: '👺', d: 'Small, mean and never alone.' },
@@ -622,6 +624,7 @@ const MONSTER = {
 // ---------- depths ----------
 // Which family holds which dungeon levels, from level `from` until the next entry, and the relic
 // its boss gives on each first clear there: [key, icon, name] (the key is what saves keep).
+/** @type {Depth[]} */
 const DEPTHS = [
   { from: 1, fam: 'Goblins', relic: ['banner', '🚩', 'Goblin warbanner'] },
   { from: 11, fam: 'Wolves', relic: ['fang', '🦷', 'Alpha wolf fang'] },

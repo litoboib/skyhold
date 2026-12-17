@@ -136,13 +136,13 @@ function tfxScatter(g, rr) {
       g.beginPath();
       g.ellipse(x + 3, y + 6, 13, 5, 0, 0, 7);
       g.fill();
-      [
+      /** @type {[string, number, number, number][]} */ ([
         ['#355d2e', 0, 0, 10],
         ['#355d2e', -7, 2, 7],
         ['#355d2e', 7, 2, 7],
         ['#4a7d3f', -2, -3, 7],
         ['#62994f', -4, -5, 3.5],
-      ].forEach(([c, dx, dy, r]) => {
+      ]).forEach(([c, dx, dy, r]) => {
         g.fillStyle = c;
         g.beginPath();
         g.arc(x + dx, y + dy, r, 0, 7);
@@ -199,12 +199,12 @@ function tfxTree(g, x, y, i) {
   g.globalAlpha = behind ? 0.45 : 1;
   const cy = y - 6;
   if (i % 3 === 2) {
-    [
+    /** @type {[number, string][]} */ ([
       [27, '#2a4d2c'],
       [20, '#356238'],
       [12, '#4a7d48'],
       [5, '#5f9a58'],
-    ].forEach(([r, c], k) => {
+    ]).forEach(([r, c], k) => {
       const cx = x + sw * (1 + k * 0.4);
       g.fillStyle = c;
       g.beginPath();

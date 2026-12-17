@@ -54,6 +54,16 @@ share one global scope, so `eslint.config.js` collects every file's top-level na
 npm run lint
 ```
 
+The type check reads the same JavaScript (nothing is rewritten) and reports what ESLint cannot
+see: a misspelled field (`GRADE.rare.coll`, it suggests `col`), a wrong value in a table (a
+monster that shoots `'arow'`), a function called with the wrong number of arguments. The shapes of
+the main tables (gear, grades, monsters, ingredients) are described in `types/data.d.ts`; add a
+field there when you add one to a table. The 3D views are left out (`// @ts-nocheck`).
+
+```bash
+npm run types
+```
+
 `npm run format:check` reports files that need formatting without changing them. Many editors (VS Code with the Prettier extension, for example) can also format on save using the same settings.
 
 ## Tests

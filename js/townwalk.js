@@ -235,7 +235,7 @@ const townView = () => (S.started && allC().length && SET.town !== 'map' ? 'walk
 function twInit() {
   const all = allC(),
     hero = all.find(c => c.name === S.walker) || S.champs[0] || all[0];
-  TW = { t: 0, last: 0, men: [], sel: null, msg: '', places: twPlaces(), chats: {} };
+  TW = { t: 0, last: 0, men: [], sel: null, msg: '', places: twPlaces(), chats: {}, you: null };
   TW.you = { c: hero, x: 600, y: TWALL + 60, path: [], wait: 0, mine: true };
   TW.men.push(TW.you);
   twPeople();

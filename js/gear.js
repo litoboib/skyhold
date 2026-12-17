@@ -33,6 +33,7 @@ const SLOTS = [
 // shot: for ranged weapons, the attack profile: shots per attack, hit (share of attack per
 // shot), crit (extra critical chance), pierce (ignores monster armor). d: shown on the item.
 // drop: how often it drops, relative to the other kinds (0 = never from loot).
+/** @type {Record<string, GearKind>} */
 const GEAR = {
   weapon1h: {
     e: '🗡️',
@@ -186,6 +187,7 @@ const LIGHT = { hp: 3, def: 0.25, atk: 0.25 },
   ROBE = { hp: 2, def: 0.2, atk: 0.5 },
   MEDIUM = { hp: 4, def: 1 / 3 },
   HEAVY = { hp: 5, def: 0.45 };
+/** @type {Record<string, ItemBase>} */
 const BASES = {
   // One-handed weapons.
   sword: { k: 'weapon1h', n: 'Sword', d: 'A soldier’s plain blade.' },
@@ -343,6 +345,7 @@ const ARMOR_WT = { light: 'Light armor', medium: 'Medium armor', heavy: 'Heavy a
 // can equip. armor: the armor weights they can wear. dual: may hold a second one-handed weapon
 // in the off hand. start: the common, low-grade weapon they are summoned with: an item type
 // (BASES) or, for weapons with no types, a gear kind; it is named "Worn <name>".
+/** @type {Record<string, Wield>} */
 const WIELD = {
   Archer: { g: ['ranged'], armor: ['light', 'medium'], start: 'bow' },
   Mage: { g: ['2h'], armor: ['light'], start: 'staff' },
@@ -355,6 +358,7 @@ const WIELD = {
   sabotager: { g: ['1h', '2h'], armor: ['light'], start: 'sickle' },
 };
 // For a damage dealer whose class is not in WIELD.
+/** @type {Wield} */
 const WIELD_DEFAULT = { g: ['1h'], armor: ['light', 'medium'], start: 'sword' };
 // Power of the starting weapon: below anything the first dungeon level drops.
 const STARTER_P = 2;
@@ -369,6 +373,7 @@ const QUALITY = ['Worn', 'Sturdy', 'Fine', 'Runed', 'Gleaming'];
 //
 // Chances on dungeon levels 1-2: 76% common, 24% uncommon. Levels 3-7 add rare (6%), levels
 // 8-14 epic (about 1.6%), and from level 15 legendary (about 0.4%).
+/** @type {Record<string, Grade>} */
 const GRADE = {
   common: { n: 'Common', col: '#9a9a9a', mul: 1, w: 70, from: 1 },
   uncommon: { n: 'Uncommon', col: '#3f9a5a', mul: 1.15, w: 22, from: 1 },

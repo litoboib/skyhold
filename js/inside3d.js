@@ -1,3 +1,4 @@
+// @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // Building interiors in 3D (js/interior.js holds the room, its people and the rules). The room is
 // seen from a high, tilted camera, like the town: a cutaway with the front wall knocked down to a
 // low sill. Furniture is built from simple shapes by what it is (fires, beds, tables, shelves,

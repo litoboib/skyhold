@@ -7,6 +7,7 @@
 // used). season: the seasons it can be found in (leave out for all year). w: how common it is,
 // relative to the others found the same way (1 = common, 0.2 = rare). use: what it is for, for
 // recipes to come: 'cook' (lodge meals), 'brew' (potions) or 'craft'. d: one line about it.
+/** @type {Record<string, Ingredient>} */
 const INGREDIENTS = {
   // ---------- foraging ----------
   thyme: {
