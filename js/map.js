@@ -227,8 +227,10 @@ function barHtml() {
           `<button class="bc ${bk === k ? 'on' : ''} ${afford(bcost(k, 0)) && !bldLocked(k) ? '' : 'dim'}" data-bk="${k}" aria-label="${BLD[k].n}">${art(k)}<span>${BLD[k].n}</span></button>`,
       )
       .join('')}</div></div>`;
-  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? `⏳ Break in <b class="cdv">${left()}</b>` : 'Tap a plot to build.'}${S.started && allC().length && !busy ? '<button class="wx walk" data-act="walk">🚶 Walk the town</button>' : ''}</div>`;
+  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? `⏳ Break in <b class="cdv">${left()}</b>` : 'Tap a plot to build.'}${S.started && allC().length && !busy ? '<button class="wx walk" data-act="walk">🚶 Back to the streets</button>' : ''}</div>`;
 }
+const hudHtml = () =>
+  `<div class="hud">${['wood', 'stone', 'gold', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(S.res[r] || 0)}</b></span>`).join('')}</div>`;
 function mapHtml() {
   const side =
     msel === 'chamber' || msel === 'synth' || msel === 'lodge' || msel === 'guard'
@@ -244,7 +246,7 @@ function mapHtml() {
               ? 'r'
               : 'l'
             : '';
-  const hud = `<div class="hud">${['wood', 'stone', 'gold', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(S.res[r] || 0)}</b></span>`).join('')}</div>`;
+  const hud = hudHtml();
   const plots = S.plots
     .map(
       (p, i) =>
@@ -330,9 +332,9 @@ function act(a) {
   } else if (a === 'walk') {
     msel = null;
     bk = null;
-    draw();
-    walkTown();
-    return;
+    twBack = false;
+    SET.town = 'walk';
+    saveSet();
   } else if (a === 'inside') {
     const k = msel;
     msel = null;

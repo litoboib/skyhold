@@ -1901,17 +1901,19 @@ h2 > .av-legend,
 }
 /* The walkable town (js/townwalk.js); shares the interior's bars and panel */
 #townwalk {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 45;
   background: #2b2236;
 }
-#townwalk .iwrap {
-  position: relative;
-  width: 100%;
-  max-width: 560px;
-  height: 100%;
-  margin: 0 auto;
+#townwalk #tpan {
+  bottom: 54px;
+  z-index: 3;
+}
+#tbar .tsp {
+  flex: 1;
+}
+#tbar .wx {
+  margin-left: 4px;
 }
 #tcv {
   position: absolute;
@@ -1923,4 +1925,13 @@ h2 > .av-legend,
 .bb.slim .walk {
   margin-left: auto;
   font-weight: 700;
+}
+#tbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-align: left;
+}
+#tbar .wx {
+  white-space: nowrap;
 }

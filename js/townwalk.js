@@ -230,19 +230,16 @@ function twRandomSpot() {
 }
 
 // ---------- open / close ----------
-function walkTown() {
-  if (busy || !S.started) return;
-  const all = allC();
-  if (!all.length) return;
-  const hero = all.find(c => c.name === S.walker) || S.champs[0] || all[0];
-  TW = { t: 0, last: 0, men: [], sel: null, msg: '', places: [], chats: {} };
-  TW.places = twPlaces();
-  const start = { x: 600, y: TWALL + 60 };
-  TW.you = { c: hero, x: start.x, y: start.y, path: [], wait: 0, mine: true };
+// The streets are the Town tab's main view (SET.town 'walk'); the island map is the other.
+const townView = () => (S.started && allC().length && SET.town !== 'map' ? 'walk' : 'map');
+function twInit() {
+  const all = allC(),
+    hero = all.find(c => c.name === S.walker) || S.champs[0] || all[0];
+  TW = { t: 0, last: 0, men: [], sel: null, msg: '', places: twPlaces(), chats: {} };
+  TW.you = { c: hero, x: 600, y: TWALL + 60, path: [], wait: 0, mine: true };
   TW.men.push(TW.you);
   twPeople();
   TW.msg = `You walk the streets as <b>${hero.name}</b>. Tap the ground to walk, a building or a champion to go to them.`;
-  twOpen();
 }
 // Champions out in town: wanderers in the streets, workers by their building, guards at the gate.
 function twPeople() {
@@ -279,45 +276,49 @@ function twPeople() {
     ),
   );
 }
-function twOpen() {
-  let o = document.getElementById('townwalk');
+// Puts the streets into the island box (called from draw()). The canvas and the people in the
+// streets are kept between draws; only the resource bar and bottom bar are refreshed.
+function twMount(isl) {
+  if (!TW || !allC().includes(TW.you.c)) twInit();
+  TW.places = twPlaces();
+  let o = isl.querySelector('#townwalk');
   if (!o) {
-    o = document.createElement('div');
-    o.id = 'townwalk';
-    o.innerHTML = `<div class="iwrap"><canvas id="tcv" aria-label="Town streets"></canvas><div class="itop"><b>🏰 Skyhold</b><span><button id="twho">🚶 Walk as…</button> <button id="tleave">🗺️ Map</button></span></div><div class="ipan" id="tpan" aria-live="polite"></div></div>`;
-    document.body.appendChild(o);
-    o.querySelector('#tleave').onclick = twClose;
-    o.querySelector('#twho').onclick = () => {
-      TW.pickWho = !TW.pickWho;
-      twPanel();
-    };
+    isl.innerHTML = `<div id="townwalk"><canvas id="tcv" aria-label="Town streets"></canvas><div id="thud"></div><div class="ipan" id="tpan" aria-live="polite"></div><div class="bb slim" id="tbar"></div></div>`;
+    o = isl.querySelector('#townwalk');
+    // Coming back from the map: refresh who is out in the streets.
+    TW.men = [TW.you];
+    twPeople();
     const cv = o.querySelector('#tcv');
     cv.addEventListener('pointerdown', e => {
       const r = cv.getBoundingClientRect(),
         v = TW && TW.vp;
       if (v) twTap((e.clientX - r.left) / v.sc + v.x0, (e.clientY - r.top) / v.sc + v.y0);
     });
-    o.querySelector('#tpan').addEventListener('click', e => {
+    o.addEventListener('click', e => {
       const b = e.target.closest('[data-ta]');
       if (b) twAct(b.dataset.ta, b.dataset.tv);
     });
   }
-  o.hidden = false;
-  TW.static = null;
+  o.querySelector('#thud').innerHTML = hudHtml();
+  o.querySelector('#tbar').innerHTML =
+    `<button class="wx" data-ta="to" data-tv="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button><span class="tsp"></span><button class="wx" data-ta="pick">🚶 Walk as</button><button class="wx" data-ta="map">🗺️ Map</button>`;
   twPanel();
-  TW.raf = requestAnimationFrame(twLoop);
+  if (!TW.raf) TW.raf = requestAnimationFrame(twLoop);
 }
+// Switches the Town tab to the island map.
 function twClose() {
-  const o = document.getElementById('townwalk');
-  if (o) o.hidden = true;
-  if (TW && TW.raf) cancelAnimationFrame(TW.raf);
-  TW = null;
+  SET.town = 'map';
+  saveSet();
+  if (TW) TW.sel = null;
   save();
   draw();
 }
-// Leaves the streets for the island map with a place's panel open (or a town screen).
+// Goes to the island map with a place's panel open (or a town screen); closing the panel
+// comes back to the streets.
+let twBack = false;
 function twTo(key, a) {
   twClose();
+  twBack = true;
   msel = key;
   if (a) act(a);
   draw();
@@ -388,6 +389,11 @@ function twReach() {
 }
 function twAct(a, v) {
   const key = v === '' || isNaN(+v) ? v : +v;
+  if (a === 'pick') {
+    TW.pickWho = !TW.pickWho;
+    return twPanel();
+  }
+  if (a === 'map') return twClose();
   if (a === 'in') enterRoom(key);
   else if (a === 'to') twTo(key);
   else if (a === 'wk') twTo(key, 'openwk');
@@ -484,10 +490,15 @@ function twStep(dt) {
   if (TW.tap) TW.tap.t -= dt;
 }
 function twLoop(t) {
-  if (!TW) return;
+  const cv = document.getElementById('tcv');
+  if (!TW || !cv || !cv.isConnected || tab !== 'town') {
+    if (TW) TW.raf = 0;
+    return;
+  }
   const dt = Math.min(0.05, TW.last ? (t - TW.last) / 1000 : 0);
   TW.last = t;
-  if (!document.getElementById('inside') || document.getElementById('inside').hidden) {
+  const ins = document.getElementById('inside');
+  if (!busy && (!ins || ins.hidden) && !document.hidden) {
     twStep(dt);
     twDraw();
   }

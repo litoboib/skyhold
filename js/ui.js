@@ -267,8 +267,17 @@ function draw() {
   tabs();
   if (tab === 'town') {
     const isl = document.getElementById('island');
-    isl.innerHTML = mapHtml();
-    bindMap(isl);
+    // Sent to the map from the streets: once nothing is selected there, go back to the streets.
+    if (twBack && msel === null) {
+      twBack = false;
+      SET.town = 'walk';
+      saveSet();
+    }
+    if (townView() === 'walk') twMount(isl);
+    else {
+      isl.innerHTML = mapHtml();
+      bindMap(isl);
+    }
     isl.style.boxShadow = S.def.wall
       ? `inset 0 0 0 ${2 + 3 * S.def.wall}px #9a958a,inset 0 0 0 ${3 + 3 * S.def.wall}px #6f6a60`
       : '';

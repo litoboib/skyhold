@@ -124,15 +124,16 @@ personalities clash. A ✨ marks a wanderer who found something in the last few 
 
 ## Walking the town
 
-Press **🚶 Walk the town** under the island map to walk a medieval town laid out from your
-island: the north gate opens onto the dungeon portal, the high street runs past your 8 plots to
+The Town tab opens on the streets of a medieval town laid out from your island (before your
+first summon, and with **🗺️ Map**, it shows the island map instead): the north gate opens onto the dungeon portal, the high street runs past your 8 plots to
 the market square (well, stalls, notice board) and on to the lodge, and the Wildgate is in the
 east wall. You walk as a champion you choose (**Walk as…**, remembered). Tap the ground to walk,
 a building to go to its door (Enter, Manage workers, Details), an empty plot to build there,
 the portal to choose a level, or a champion to chat with them or walk as them. Wanderers
 stroll the streets, workers stand outside their building and guards keep the gate. The town
 follows the island's time of day (lamps and windows light up at night) and weather. **🗺️ Map**
-returns to the island map. Planned: your own character to walk as, and bounties on the notice
+shows the island map; **🚶 Back to the streets** returns. Places that need the map (Details,
+Build here, Choose a level) open it with their panel, and closing the panel brings you back. Planned: your own character to walk as, and bounties on the notice
 board.
 
 ## Building interiors
