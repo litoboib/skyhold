@@ -840,7 +840,7 @@ function t3Skin(c, body) {
 // Champion name → model in art/custom (packed into A3D.custom). These models have no skeleton,
 // so they move as a puppet: a breath when standing, a bob and lean when walking or running, a
 // swing when striking, and a fall when they die.
-const T3CUSTOM = { Wrenik: 'mage1' };
+const T3CUSTOM = {};
 const t3CustomOf = c => {
   const k = c && T3CUSTOM[c.name];
   return k && typeof A3D !== 'undefined' && A3D.custom && A3D.custom[k] ? k : null;
