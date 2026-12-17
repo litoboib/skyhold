@@ -836,25 +836,138 @@ function t3Skin(c, body) {
   img.src = A3D.skins[fem ? 'human-feminine' : 'human-masculine'];
   return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
 }
+// ---------- champions with a model of their own ----------
+// Champion name → model in art/custom (packed into A3D.custom). These models have no skeleton,
+// so they move as a puppet: a breath when standing, a bob and lean when walking or running, a
+// swing when striking, and a fall when they die.
+const T3CUSTOM = { Wrenik: 'mage1' };
+const t3CustomOf = c => {
+  const k = c && T3CUSTOM[c.name];
+  return k && typeof A3D !== 'undefined' && A3D.custom && A3D.custom[k] ? k : null;
+};
+// The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.
+function t3CustomGeo(k) {
+  T3.cgeo = T3.cgeo || {};
+  if (T3.cgeo[k]) return T3.cgeo[k];
+  const m = A3D.custom[k],
+    raw = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0)).buffer,
+    q = new Int16Array(raw(m.p)),
+    idx = new Uint16Array(raw(m.i)),
+    pos = new Float32Array(q.length),
+    h = m.max[1] - m.min[1],
+    sc = 1.15 / h;
+  for (let i = 0; i < q.length; i++) {
+    const a = i % 3,
+      v = m.min[a] + ((q[i] + 32768) / 65535) * (m.max[a] - m.min[a]);
+    pos[i] = (a === 1 ? v - m.min[1] : v - (m.min[a] + m.max[a]) / 2) * sc;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeVertexNormals();
+  // Shade by height: darker hem, the robe in full colour, a deeper hood and hat.
+  const col = new Float32Array(pos.length);
+  for (let i = 0; i < pos.length / 3; i++) {
+    const y = pos[i * 3 + 1] / 1.15,
+      k2 = y < 0.12 ? 0.6 + y * 2.5 : y > 0.78 ? 0.72 : 1;
+    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k2;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return (T3.cgeo[k] = g);
+}
+// A figure for champion c from its own model, with stand-ins for the animation mixer and
+// actions that the town, room and dungeon code drive.
+function t3Puppet(c, k) {
+  const col = new THREE.Color(c.hero && c.col ? c.col : RCOL[c.role]).lerp(
+      new THREE.Color(0xffffff),
+      0.18,
+    ),
+    mat = new THREE.MeshLambertMaterial({ color: col, vertexColors: true }),
+    mesh = new THREE.Mesh(t3CustomGeo(k), mat),
+    pose = new THREE.Group(),
+    o = new THREE.Group();
+  mesh.castShadow = true;
+  pose.add(mesh);
+  o.add(pose);
+  const p = { cur: 'idle', s: 0, t: Math.random() * 9 },
+    mixer = {
+      setTime() {},
+      update(dt) {
+        p.t += dt;
+        p.s += dt;
+        const t = p.t,
+          s = p.s;
+        pose.position.set(0, 0, 0);
+        pose.rotation.set(0, 0, 0);
+        pose.scale.set(1, 1, 1);
+        if (p.cur === 'walk' || p.cur === 'run') {
+          const f = p.cur === 'run' ? 14 : 9;
+          pose.position.y = Math.abs(Math.sin(t * f)) * (p.cur === 'run' ? 0.05 : 0.03);
+          pose.rotation.x = p.cur === 'run' ? 0.14 : 0.06;
+          pose.rotation.z = Math.sin(t * f * 0.5) * 0.06;
+        } else if (p.cur === 'attack' || p.cur === 'shoot') {
+          // Lean back to wind up, then forward into the cast.
+          const u = Math.min(1, s / 0.45);
+          pose.rotation.x =
+            u < 0.4 ? -0.22 * (u / 0.4) : -0.22 + 0.5 * ((u - 0.4) / 0.6) * (1 - u) * 2.5;
+          pose.position.z = u > 0.4 ? Math.sin(((u - 0.4) / 0.6) * Math.PI) * 0.06 : 0;
+        } else if (p.cur === 'death') {
+          const u = Math.min(1, s / 0.6);
+          pose.rotation.x = -(Math.PI / 2) * u * u;
+          pose.position.z = -0.25 * u;
+        } else {
+          pose.scale.y = 1 + Math.sin(t * 2) * 0.012;
+          pose.rotation.z = Math.sin(t * 1.3) * 0.02;
+        }
+      },
+    },
+    act = {};
+  ['idle', 'walk', 'run', 'attack', 'shoot', 'death'].forEach(n => {
+    act[n] = {
+      reset() {
+        p.s = 0;
+        return this;
+      },
+      fadeIn() {
+        return this;
+      },
+      fadeOut() {
+        return this;
+      },
+      setLoop() {},
+      play() {
+        if (p.cur !== n) p.s = 0;
+        p.cur = n;
+        return this;
+      },
+    };
+  });
+  return { o, mixer, act, mat };
+}
 function t3Man(m, scene = T3.scene) {
   const c = m.c,
-    body = t3Body(c),
-    o = THREE.cloneSkinned(T3.chars[body]),
-    mat = t3Skin(c, body);
-  o.traverse(x => {
-    if (x.isMesh) {
-      x.material = mat;
-      x.castShadow = true;
-      x.frustumCulled = false;
-    }
-  });
-  o.scale.setScalar(0.42);
-  const mixer = new THREE.AnimationMixer(o),
+    own = t3CustomOf(c);
+  let o, mixer, act;
+  if (own) ({ o, mixer, act } = t3Puppet(c, own));
+  else {
+    const body = t3Body(c),
+      mat = t3Skin(c, body);
+    o = THREE.cloneSkinned(T3.chars[body]);
+    o.traverse(x => {
+      if (x.isMesh) {
+        x.material = mat;
+        x.castShadow = true;
+        x.frustumCulled = false;
+      }
+    });
+    o.scale.setScalar(0.42);
+    mixer = new THREE.AnimationMixer(o);
     act = {
       walk: mixer.clipAction(T3.clips.walk),
       run: mixer.clipAction(T3.clips.run),
       idle: mixer.clipAction(T3.clips.idle),
     };
+  }
   act.idle.play();
   mixer.setTime(Math.random() * 3);
   const ring = new THREE.Mesh(

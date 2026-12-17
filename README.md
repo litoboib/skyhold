@@ -209,6 +209,15 @@ this after changing `art/`:
 npm i --no-save three@0.170.0 && node scripts/pack3d.mjs
 ```
 
+A champion can have a model of their own: `T3CUSTOM` in `js/town3d.js` maps a name to a model in
+`art/custom/` (Wrenik uses `mage1`, a model you supplied). These models have no skeleton, so they
+move as a puppet (breathing, a bob and lean when walking, a swing when casting, a fall), tinted in
+the champion's colour. To add one from a big single-mesh GLB, shrink it first, then repack:
+
+```
+npm i --no-save meshoptimizer@0.22.0 && node scripts/custom3d.mjs <model.glb> <name> 8000
+```
+
 three.js is bundled into `vendor/three.min.js` with
 `npm i --no-save three@0.170.0 esbuild && node scripts/vendor3d.js`.
 
@@ -302,7 +311,8 @@ js/                 Game code, loaded in this order:
   main.js           Startup: save migration, buttons, the 30-second game tick
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
-art/                3D art (Kenney, CC0): the Retro Fantasy Kit and Animated Characters Retro
+art/                3D art (Kenney, CC0): the Retro Fantasy Kit and Animated Characters Retro;
+                    art/custom holds champions' own models
 ```
 
 The files are plain scripts (not ES modules) that share global variables, so they must load in the order listed in `index.html`. `main.js` must stay last. A file can use anything from any other file inside its functions, but code that runs immediately at load time can only use files loaded before it.

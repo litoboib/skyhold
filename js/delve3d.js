@@ -648,6 +648,16 @@ function d3MakeFig(o, mon) {
     f.mats = f.wolf.userData.mats;
     g.add(f.wolf);
     g.scale.setScalar(o.boss ? 1.5 : 1);
+  } else if (!mon && t3CustomOf(o.c)) {
+    // A champion with a model of their own.
+    const pp = t3Puppet(o.c, t3CustomOf(o.c));
+    f.o = pp.o;
+    f.mats = [pp.mat];
+    f.mixer = pp.mixer;
+    f.act = pp.act;
+    f.act.idle.play();
+    f.cur = 'idle';
+    g.add(pp.o);
   } else {
     const body = mon ? t.body : t3Body(o.c),
       m = THREE.cloneSkinned(T3.chars[body]),
