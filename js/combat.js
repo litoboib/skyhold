@@ -1,5 +1,6 @@
 // Dungeon combat: monsters, elemental matchups, battle results, relics and level climbs.
 // The battles themselves run in raid.js.
+import { t } from './text.js';
 import { ELS, MAX_LV, PARTY_MAX, ROLE } from './champions.js';
 import { DEPTHS, FAMILY, MONSTER, RELICS } from './monsters.js';
 import { S, UI, allC, rand, rnd } from './core.js';
@@ -110,19 +111,22 @@ export function runResult(w, team, L) {
   }
   let m = '';
   if (k)
-    m += `Fallen: ${dead.map(t => t.name).join(', ')}. They will not return. ${rec.length ? `Survivors recovered ${rec.join(' and ')}; it's in your stash. ` : had ? 'Their gear was lost with them. ' : ''}Champions in town grow afraid.`;
+    m += t('raid.fallen', {
+      names: dead.map(c => c.name).join(', '),
+      gear: rec.length
+        ? t('raid.recovered', { items: rec.join(t('raid.and')) })
+        : had
+          ? t('raid.gearLost')
+          : '',
+    });
   if (sc.length)
-    m += ` ${sc.map(c => c.name).join(', ')} ${sc.length > 1 ? 'are' : 'is'} too afraid to keep fighting and left the party.`;
-  if (grief.length) m += ' ' + grief.slice(0, 3).join(' ');
-  if (lv.length)
     m +=
       ' ' +
-      lv
-        .map(
-          x =>
-            `${x[0].name} refuses to keep fighting beside their rival ${x[1].name} and left the party.`,
-        )
-        .join(' ');
+      t(sc.length > 1 ? 'raid.afraidMany' : 'raid.afraidOne', {
+        names: sc.map(c => c.name).join(', '),
+      });
+  if (grief.length) m += ' ' + grief.slice(0, 3).join(' ');
+  if (lv.length) m += ' ' + lv.map(x => t('raid.rival', { a: x[0].name, b: x[1].name })).join(' ');
   return m.trim();
 }
 export const relicOf = L => depthAt(L).relic,
@@ -135,7 +139,7 @@ export function claimRelic(L) {
   const r = relicOf(L),
     n = relicAmt(L);
   S.relics[r[0]] = (S.relics[r[0]] || 0) + n;
-  return `First clear! Special reward: ${r[1]} ${r[2]} ×${n}.`;
+  return t('raid.firstClear', { relic: r[1] + ' ' + r[2], n });
 }
 export function relicLine() {
   const o = S.relics || {},

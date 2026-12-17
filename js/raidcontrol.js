@@ -2,6 +2,7 @@
 // tapping champions and monsters.
 // ---------- player control ----------
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
+import { t } from './text.js';
 import { ELS, RI } from './champions.js';
 import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
 import { BAG, CONSUMABLE } from './gear.js';
@@ -32,7 +33,7 @@ import { dSnap, delveLeadPick, delveShown, delveTap } from './delve.js';
 export function raidCastTick(u, nd, dt) {
   if (!u.cast) return false;
   if (nd < RAID.kiteAt || u.cast.tgt.dead) {
-    u.tag = 'Interrupted';
+    u.tag = t('raid.tag.interrupted');
     u.tagT = 1;
     u.cast = null;
     return false;
@@ -108,7 +109,7 @@ export function raidUseItem(u, i) {
       R.gobs.filter(o => !o.dead),
       RAID.shootRange,
     );
-    if (!g) return 'No monster in range';
+    if (!g) return t('raid.noMonster');
     R.gobs
       .filter(o => !o.dead && rdist(o, g) < k.range)
       .forEach(o => raidHurtGob(o, u.atk * k.bomb * RAID.heroDmg, u, 'crit'));
@@ -257,8 +258,8 @@ export function raidAbilities(u) {
       {
         id: 't:taunt',
         e: '📣',
-        n: 'Taunt',
-        d: 'Pulls every monster nearby onto this tank.',
+        n: t('raid.ab.taunt'),
+        d: t('raid.ab.tauntNote'),
         ring: { r: RAID.tauntR, col: '#ffb347' },
         mp: RAID.skill.tank.mp,
         cd: RAID.skill.tank.cd,
@@ -267,8 +268,8 @@ export function raidAbilities(u) {
       {
         id: 'w:wall',
         e: '🛡️',
-        n: 'Shield Wall',
-        d: 'Halves damage taken for a few seconds.',
+        n: t('raid.tag.shieldWall'),
+        d: t('raid.ab.wallNote'),
         mp: 0,
         cd: RAID.wallCd,
         wait: () => u.wcd || 0,
@@ -290,9 +291,9 @@ export function raidAbilities(u) {
 export function raidCast(u, id) {
   const a = raidAbilities(u).find(x => x.id === id);
   if (!a || u.dead || R.over) return '';
-  if (u.cast) return `${u.name} is already casting`;
-  if (a.wait() > 0.05) return `${a.n} is not ready yet`;
-  if (u.mp < a.mp) return 'Not enough mana';
+  if (u.cast) return t('raid.busy', { name: u.name });
+  if (a.wait() > 0.05) return t('raid.notReady', { skill: a.n });
+  if (u.mp < a.mp) return t('raid.noMana');
   const aggro = raidAggro(),
     k = id.slice(2),
     ok = {
@@ -303,7 +304,7 @@ export function raidCast(u, id) {
       t: () => raidTaunt(u, aggro, true),
       s: () => raidSupportCast(u, aggro),
     }[id[0]]();
-  return ok ? '' : id[0] === 'h' ? 'No ally in range' : 'No monster in range';
+  return ok ? '' : t(id[0] === 'h' ? 'raid.noAlly' : 'raid.noMonster');
 }
 export function raidSelect(u) {
   R.sel = u;
@@ -330,7 +331,7 @@ export function raidTap(x, y) {
   s.cast = null;
   if (g) {
     s.order = { k: 'attack', g };
-    s.tag = 'Attacking';
+    s.tag = t('raid.state.attack');
     s.tagT = 0.8;
   } else raidOrderMove(s, x, y);
 }
@@ -341,7 +342,7 @@ export function raidOrderMove(s, x, y) {
   s.retreat = false;
   s.cast = null;
   s.order = { k: 'move', x: to.x, y: to.y };
-  s.tag = 'Moving';
+  s.tag = t('raid.state.move');
   s.tagT = 0.8;
   R.fx.push({ k: 'ring', x, y, r: 14, t: 0.5, col: '#ffe9a8' });
 }
@@ -381,7 +382,7 @@ export function raidSelHud() {
                   `<button class="rab" data-ra="${a.id}" title="${a.d || ''}"><span>${a.e}</span><b>${a.n}</b><em></em><i class="rcd"></i></button>`,
               )
               .join('')
-          : `<p class="rhint">${u.name} has no abilities to cast.</p>`
+          : `<p class="rhint">${t('raid.noAbilities', { name: u.name })}</p>`
         : inv.some(Boolean)
           ? inv
               .map((it, i) =>
@@ -389,15 +390,15 @@ export function raidSelHud() {
                   ? ''
                   : isCon(it)
                     ? `<button class="rab" data-rb="${i}" title="${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>×${it.q}</em></button>`
-                    : `<button class="rab gear" disabled title="Gear is changed in the Units screen"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>+${it.p}</em></button>`,
+                    : `<button class="rab gear" disabled title="${t('raid.gearNote')}"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>+${it.p}</em></button>`,
               )
               .join('')
-          : `<p class="rhint">Bag is empty. Pack potions in the Units screen before a run.</p>`;
-    box.innerHTML = `<div class="rsh"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rsn"><b>${u.name}</b><small></small></div><button class="rtg ${u.manual ? '' : 'on'}" data-rx="auto" title="On auto, ${u.name} uses abilities and potions without you">${u.manual ? '🎮 Manual' : '🤖 Auto'}</button><button data-rx="close" aria-label="Deselect">✕</button></div>${
+          : `<p class="rhint">${t('raid.bagEmpty')}</p>`;
+    box.innerHTML = `<div class="rsh"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rsn"><b>${u.name}</b><small></small></div><button class="rtg ${u.manual ? '' : 'on'}" data-rx="auto" title="${t('raid.autoNote', { name: u.name })}">${t(u.manual ? 'raid.manual' : 'raid.auto')}</button><button data-rx="close" aria-label="${t('raid.deselect')}">✕</button></div>${
       R.ex && !R.auto
-        ? `<div class="rst"><button class="rtg ${u.stance === 'engage' ? 'on' : ''}" data-rx="stance" title="Hold: stay in formation and strike only what comes close. Engage: go after monsters on their own.">${u.stance === 'engage' ? '⚔️ Engage' : '🛡️ Hold'}</button>${R.lead === u ? '<span class="rld">👣 Leading the party</span>' : '<button class="rtg" data-rx="lead" title="The party follows whoever leads">👣 Lead the party</button>'}</div>`
+        ? `<div class="rst"><button class="rtg ${u.stance === 'engage' ? 'on' : ''}" data-rx="stance" title="${t('raid.stanceNote')}">${t(u.stance === 'engage' ? 'raid.engage' : 'raid.hold')}</button>${R.lead === u ? `<span class="rld">${t('raid.leading')}</span>` : `<button class="rtg" data-rx="lead" title="${t('raid.leadNote')}">${t('raid.lead')}</button>`}</div>`
         : ''
-    }<div class="rtabs"><button data-rt="skills" class="${R.tab === 'skills' ? 'on' : ''}">Abilities</button><button data-rt="bag" class="${R.tab === 'bag' ? 'on' : ''}">Bag${nItems ? ' (' + nItems + ')' : ''}</button></div><div class="rlist">${list}</div>${u.order ? `<button class="rfree" data-rx="free">${R.ex && !R.auto ? 'Back to the party' : 'Stop holding: move on their own'}</button>` : `<p class="rhint">Tap the ground to move ${u.name} there, or a monster to attack it.${R.ex && !R.auto ? ' Tap ✕ to lead the whole party again.' : ''}</p>`}`;
+    }<div class="rtabs"><button data-rt="skills" class="${R.tab === 'skills' ? 'on' : ''}">${t('raid.abilities')}</button><button data-rt="bag" class="${R.tab === 'bag' ? 'on' : ''}">${t('raid.bag')}${nItems ? ' (' + nItems + ')' : ''}</button></div><div class="rlist">${list}</div>${u.order ? `<button class="rfree" data-rx="free">${t(R.ex && !R.auto ? 'raid.backToParty' : 'raid.stopHolding')}</button>` : `<p class="rhint">${t('raid.moveHint', { name: u.name })}${R.ex && !R.auto ? ' ' + t('raid.leadAgain') : ''}</p>`}`;
   }
   box.querySelector('.rsn small').textContent =
     `❤️ ${Math.ceil(u.hp)}/${u.max} · 🔷 ${Math.floor(u.mp)}/${u.mmax}`;

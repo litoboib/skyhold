@@ -1,6 +1,7 @@
 // The battle simulation: each step of a fight (raidStep), hits and damage, monsters waking and
 // moving, champions' attacks, skills, spells, support and heals. Started by js/raid.js.
 // ---------- simulation ----------
+import { t } from './text.js';
 import { DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
 import { BAG, CONSUMABLE, ENCHANT } from './gear.js';
 import { BREAK, RAID } from './dungeons.js';
@@ -84,11 +85,16 @@ export function raidHurtGob(g, d, u, kind) {
       k.freed = true;
       k.cheer = 4;
       raidToast(
-        R.mode === 'raid'
-          ? `${k.name} liberated!`
-          : R.mode === 'defense'
-            ? `${k.name} stopped`
-            : `${k.name} cleared`,
+        t(
+          R.mode === 'raid'
+            ? 'raid.liberated'
+            : R.mode === 'defense'
+              ? 'raid.stopped'
+              : 'raid.campCleared',
+          {
+            name: k.name,
+          },
+        ),
       );
       sfx('win');
     }
@@ -114,8 +120,8 @@ function raidHurtUnit(u, d, from) {
     if (bf && rand() < 0.35) {
       u.saved = 1;
       bf.hp -= Math.round(d * 0.6);
-      R.saves.push(`${bf.name} threw themselves in front of ${u.name}!`);
-      raidToast(`${bf.name} shields ${u.name}!`);
+      R.saves.push(t('raid.threw', { a: bf.name, b: u.name }));
+      raidToast(t('raid.shields', { a: bf.name, b: u.name }));
       relAdd(bf.name, u.name, 10);
       return;
     }
@@ -132,8 +138,8 @@ function raidHurtUnit(u, d, from) {
     u.hp = 0;
     u.dead = true;
     u.diedAt = R.map.camps.findIndex(k => !k.freed);
-    if (!u.clone) raidToast(`${u.name} has fallen!`);
-    else if (u.minion) raidToast(`${u.name} crumbles`);
+    if (!u.clone) raidToast(t('raid.fell', { name: u.name }));
+    else if (u.minion) raidToast(t('raid.crumbles', { name: u.name }));
     fxBurst(u.x, u.y, '#9a948c', 14, 60);
     fxShake(5);
     R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
@@ -410,7 +416,7 @@ export function raidWall(u, force) {
   u.wall = RAID.wallTime;
   u.wcd = RAID.wallCd;
   R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#9fc4ff' });
-  u.tag = 'Shield Wall';
+  u.tag = t('raid.tag.shieldWall');
   u.tagT = 1.5;
   return true;
 }
@@ -426,7 +432,7 @@ export function raidTaunt(u, aggro, force) {
     g.threat.set(u, (g.threat.get(u) || 0) + 50);
   });
   R.fx.push({ k: 'ring', x: u.x, y: u.y, r: RAID.tauntR, t: 0.6, col: '#ffb347' });
-  u.tag = 'Taunt!';
+  u.tag = t('raid.tag.taunt');
   u.tagT = 1.2;
   u.mp -= R2.mp;
   u.scd = R2.cd;
@@ -511,7 +517,7 @@ export function raidHeal(u, alive, aggro, only) {
   if (k.type === 'instant') raidHealUnit(u, tgt, base * k.pow);
   else if (k.type === 'cast') {
     u.cast = { tgt, amt: base * k.pow, left: k.cast, n: k.n, full: k.cast };
-    u.tag = 'Casting ' + k.n;
+    u.tag = t('raid.tag.casting', { skill: k.n });
     u.tagT = k.cast;
   } else if (k.type === 'hot') {
     tgt.hots = (tgt.hots || []).concat({
@@ -619,18 +625,18 @@ export function raidStep(dt) {
       const peel = aggro
         .filter(g => g.tgt && g.tgt !== u && !g.tgt.dead)
         .sort((a, b) => rdist(a, a.tgt) - rdist(b, b.tgt))[0];
-      const t = peel || near;
+      const foe = peel || near;
       u.state = peel ? 'peel' : 'hold';
-      if (rdist(u, t) > 26) raidMoveTo(u, t.x, t.y, u.spd, dt);
+      if (rdist(u, foe) > 26) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
       else if (u.cd <= 0) {
-        raidStrike(u, t);
+        raidStrike(u, foe);
         u.cd = RAID.atkCd.tank;
       }
     } else if (u.beh === 'melee') {
       if (u.retreat && (u.hp / u.max >= RAID.returnAt || !healers.length)) u.retreat = false;
       if (!u.retreat && u.hp / u.max < RAID.retreatAt && healers.length) {
         u.retreat = true;
-        u.tag = 'Falling back';
+        u.tag = t('raid.state.retreat');
         u.tagT = 1.5;
       }
       if (u.retreat) {
@@ -639,13 +645,13 @@ export function raidStep(dt) {
         u.state = 'retreat';
         return;
       }
-      const t =
+      const foe =
         (tank && aggro.filter(g => g.tgt === tank).sort((a, b) => rdist(a, u) - rdist(b, u))[0]) ||
         near;
       u.state = 'fight';
-      if (rdist(u, t) > 24) raidMoveTo(u, t.x, t.y, u.spd, dt);
+      if (rdist(u, foe) > 24) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
       else if (u.cd <= 0) {
-        raidStrike(u, t);
+        raidStrike(u, foe);
         u.cd = RAID.atkCd.melee;
       }
     } else {
@@ -677,11 +683,11 @@ export function raidStep(dt) {
           u.cd = RAID.atkCd.ranged;
         }
       } else if (u.cd <= 0) {
-        const t =
+        const foe =
           (tank && aggro.filter(g => g.tgt === tank && rdist(g, u) < RAID.shootRange)[0]) ||
           raidNearestGob(u, aggro, RAID.shootRange);
-        if (t) {
-          raidStrike(u, t);
+        if (foe) {
+          raidStrike(u, foe);
           u.cd = RAID.atkCd.ranged;
         } else if (near) raidMoveTo(u, near.x, near.y, u.spd, dt);
       }

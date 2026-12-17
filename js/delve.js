@@ -4,6 +4,7 @@
 // are dark: torches and the party's own light show the way, and rooms you have left stay dimly
 // remembered. Doors open when a champion walks up to them; monsters cannot open them.
 // The battle itself (damage, abilities, monsters) is js/raidfight.js.
+import { t } from './text.js';
 import { CONSUMABLE } from './gear.js';
 import { DELVE, DUNGEON } from './dungeons.js';
 import { S, rand, save } from './core.js';
@@ -72,7 +73,7 @@ export function delveMap(L, count) {
     doors.push({ x: cx, y: r.y + RH + 15, vert: false, open: false, cells: [] });
     prev = { x: cx, top: r.y };
     camps.push({
-      name: i === n - 1 ? 'Deepest chamber' : `Chamber ${i + 1}`,
+      name: i === n - 1 ? t('raid.deepest') : t('raid.chamber', { n: i + 1 }),
       x: cx,
       y: cy,
       n: k,
@@ -116,7 +117,7 @@ export function delveMap(L, count) {
       fires.push({ x: sr.x + sr.w / 2, y: sr.y - 2, camp: -1, p: rnd() * 6 });
       if (rnd() < DELVE.sideGuard)
         camps.push({
-          name: 'Side chamber',
+          name: t('raid.side'),
           x: sr.x + sr.w / 2,
           y: cy,
           n: DELVE.sideMon,
@@ -341,7 +342,7 @@ export function delveStep(dt) {
   if (!R.lead || R.lead.dead) {
     R.lead = delveLeadPick();
     R.lead.home = null;
-    if (!R.auto) raidToast(`${R.lead.name} leads the party now`);
+    if (!R.auto) raidToast(t('raid.leadsNow', { name: R.lead.name }));
   }
   // Doors open as a champion walks up; the noise carries no further than the room behind.
   (m.doors || []).forEach(d => {
@@ -413,7 +414,7 @@ function delveChest(c) {
     got += ` and ${CONSUMABLE[it.k].e} ${CONSUMABLE[it.k].n}`;
   }
   R.chests.push(got);
-  raidToast(`Chest: ${got}`);
+  raidToast(t('raid.chest', { got }));
   sfx('win');
   R.fx.push({ k: 'ring', x: c.x, y: c.y, r: 24, t: 0.7, col: '#ffd34d' });
   save();
@@ -480,7 +481,7 @@ export function delveTap(x, y) {
     // Everyone turns on one monster: fighters close in, the rest fire from range.
     al.forEach(u => {
       u.order = { k: 'attack', g };
-      u.tag = 'Focus';
+      u.tag = t('raid.tag.focus');
       u.tagT = 1;
     });
     R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 18, t: 0.5, col: '#ff6e5a' });

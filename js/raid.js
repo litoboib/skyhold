@@ -5,6 +5,7 @@
 // js/raidcontrol.js and the drawing in js/raiddraw.js. Tuning lives in RAID, DUNGEON (js/dungeons.js),
 // FAMILY and MONSTER (js/monsters.js) and SUPPORT (js/skills.js). The fallen never return, and
 // survivors gain resolve, happiness and bonds through runResult() (combat.js).
+import { t } from './text.js';
 import { PARTY_MAX, RI, ROLE } from './champions.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { MONSTER } from './monsters.js';
@@ -384,7 +385,7 @@ export function startDefense() {
   if (!team.length) {
     // Nobody home: every invader gets through.
     S.breakQ--;
-    S.report = `The dungeon broke open and ${n} ${M.name.toLowerCase()} swarmed the island with no one to stop them. ${breakDamage(1)}`;
+    S.report = t('raid.unguarded', { n, mon: M.name.toLowerCase(), dmg: breakDamage(1) });
     save();
     draw();
     return;
@@ -431,7 +432,7 @@ export function raidBreach(g) {
   R.breached++;
   if (!R.gobs.some(o => !o.dead && o.camp === g.camp)) R.map.camps[g.camp].freed = true;
   R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.6 });
-  raidToast(`${R.breached} ${R.breached > 1 ? 'have' : 'has'} broken into town!`);
+  raidToast(t(R.breached > 1 ? 'raid.breachedMany' : 'raid.breachedOne', { n: R.breached }));
 }
 function defenseFinish(retreat) {
   R.gobs.forEach(g => !g.dead && raidBreach(g));
@@ -463,20 +464,23 @@ function defenseFinish(retreat) {
   defFix();
   S.breakQ = Math.max(0, (S.breakQ || 0) - 1);
   const head = !B
-    ? `Your champions held the line: all ${N} ${R.mon.toLowerCase()} were stopped before the gate.`
-    : `${retreat ? 'The defenders fell back and ' : ''}${B} of ${N} ${R.mon.toLowerCase()} broke into town. ${dmg}`;
+    ? t('raid.held', { n: N, mon: R.mon.toLowerCase() })
+    : t(retreat ? 'raid.brokeInBack' : 'raid.brokeIn', {
+        b: B,
+        n: N,
+        mon: R.mon.toLowerCase(),
+        dmg,
+      });
   R.result = [
     head,
     raidUsedLine(),
-    dead.length
-      ? `Fallen defending the town: ${dead.map(c => c.name).join(', ')}. Their gear was saved to your stash.`
-      : '',
+    dead.length ? t('raid.fallenDefending', { names: dead.map(c => c.name).join(', ') }) : '',
     grief.slice(0, 3).join(' '),
-    S.breakQ ? 'The dungeon is still breaking: another wave of invaders is coming.' : '',
+    S.breakQ ? t('raid.anotherWave') : '',
   ]
     .filter(Boolean)
     .join(' ');
-  S.report = 'The dungeon broke open. ' + head;
+  S.report = t('raid.brokeOpen', { head });
   UI.busy = false;
   save();
   sfx(B ? 'lose' : 'win');
@@ -494,7 +498,7 @@ export function raidFinish(win, retreat) {
 function raidUsedLine() {
   const k = Object.keys(R.used);
   return k.length
-    ? 'Items used: ' + k.map(i => CONSUMABLE[i].e + '×' + R.used[i]).join(' ') + '.'
+    ? t('raid.used', { items: k.map(i => CONSUMABLE[i].e + '×' + R.used[i]).join(' ') })
     : '';
 }
 // Consumables found on the way, into the stash.
@@ -505,7 +509,7 @@ function raidLoot(n) {
     stashAdd(it);
     got.push(CONSUMABLE[it.k].e + ' ' + CONSUMABLE[it.k].n);
   }
-  return `Found: ${got.join(', ')} (in your stash).`;
+  return t('raid.found', { items: got.join(', ') });
 }
 // The same rewards and consequences as the old turn-based dungeon fight.
 function dungeonFinish(win, retreat) {
@@ -543,20 +547,32 @@ function dungeonFinish(win, retreat) {
   save();
   sfx(win ? 'win' : 'lose');
   R.result = [
-    win && town
-      ? `Level ${L} cleared: the town is free! All ${R.gobs.length} goblins were driven out. The champions return with 🪵${g.wood} 🪨${g.stone} 🪙${g.gold} and ${RAID.drops} pieces of gear.`
-      : win
-        ? `Level ${L} cleared! The champions return with 🪵${g.wood} 🪨${g.stone} 🪙${g.gold} and a new piece of gear.`
-        : `${retreat ? 'The party retreated' : 'The party was beaten back'} after defeating ${R.killed} of ${R.gobs.length} ${R.mon.toLowerCase()}. They bring home a quarter of the loot: 🪵${g.wood} 🪨${g.stone} 🪙${g.gold}.`,
+    t(
+      win && town
+        ? 'raid.freed'
+        : win
+          ? 'raid.cleared'
+          : retreat
+            ? 'raid.retreated'
+            : 'raid.beaten',
+      {
+        level: L,
+        n: R.gobs.length,
+        killed: R.killed,
+        mon: R.mon.toLowerCase(),
+        drops: RAID.drops,
+        loot: `🪵${g.wood} 🪨${g.stone} 🪙${g.gold}`,
+      },
+    ),
     loot.length
-      ? 'Gear found: ' + loot.map(it => itemIcon(it) + ' ' + gradeName(it)).join(', ') + '.'
+      ? t('raid.gear', { items: loot.map(it => itemIcon(it) + ' ' + gradeName(it)).join(', ') })
       : '',
     up,
     fc,
     raidUsedLine(),
     delveLootLine(),
     win && rand() < BAG.drop ? raidLoot(1) : '',
-    R.saves.length ? 'Heroic moments: ' + R.saves.slice(0, 3).join(' ') : '',
+    R.saves.length ? t('raid.heroic', { moments: R.saves.slice(0, 3).join(' ') }) : '',
     rm,
   ]
     .filter(Boolean)
@@ -678,7 +694,7 @@ function raidOpen() {
         R.lead = u;
         u.home = null;
         R.sel = null;
-        raidToast(`${u.name} leads the party`);
+        raidToast(t('raid.leads', { name: u.name }));
       } else if (d.ra) m = raidCast(u, d.ra);
       else if (d.rb) m = raidUseItem(u, +d.rb);
       if (m) raidToast(m);
@@ -712,6 +728,21 @@ function raidOpen() {
   };
   R.raf = requestAnimationFrame(loop);
 }
+// Battle states shown under a champion's name (others show nothing).
+const STATES = [
+  'hold',
+  'peel',
+  'fight',
+  'retreat',
+  'kite',
+  'back',
+  'cast',
+  'move',
+  'holdpos',
+  'attack',
+  'lead',
+  'shoot',
+];
 export function raidHud(full) {
   if (!R) return;
   const g = id => document.getElementById(id);
@@ -732,25 +763,17 @@ export function raidHud(full) {
       u =>
         `<div class="rpm ${u.dead ? 'dead' : ''} ${R.sel === u ? 'sel' : ''}" data-ru="${R.units.indexOf(u)}"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rpb"><div class="rpn"><b>${R.lead === u && R.ex && !R.auto ? '👣 ' : ''}${heroTag(u.c)}${u.name}</b><small>${
           u.dead
-            ? 'Fallen'
-            : u.tag ||
-              {
-                march: '',
-                hold: 'Holding',
-                peel: 'Protecting',
-                fight: 'Fighting',
-                retreat: 'Falling back',
-                kite: 'Evading',
-                back: u.beh === 'healer' ? 'Healing' : 'Shooting',
-                cast: 'Casting',
-                move: 'Moving',
-                holdpos: 'Holding',
-                attack: 'Attacking',
-                lead: 'Leading',
-                shoot: u.beh === 'healer' ? 'Healing' : 'Shooting',
-                idle: '',
-              }[u.state] ||
-              ''
+            ? t('raid.state.fallen')
+            : u.tag
+              ? u.tag
+              : !STATES.includes(u.state)
+                ? ''
+                : t(
+                    'raid.state.' +
+                      ((u.state === 'back' || u.state === 'shoot') && u.beh === 'healer'
+                        ? 'heal'
+                        : u.state),
+                  )
         }</small></div><i class="rhp"><i style="width:${(100 * u.hp) / u.max}%"></i></i><i class="rmp"><i style="width:${(100 * u.mp) / u.mmax}%"></i></i>${u.cast ? `<i class="rcast"><i style="width:${100 * (1 - u.cast.left / u.cast.full)}%"></i></i>` : ''}</div></div>`,
     )
     .join('');
@@ -760,7 +783,9 @@ export function raidHud(full) {
     .querySelectorAll('[data-rs]')
     .forEach(b => b.classList.toggle('on', +b.dataset.rs === R.speed));
   g('rret').disabled = R.over;
-  g('rret').textContent = R.mode === 'defense' ? 'Fall back' : R.won ? '🏁 Leave' : 'Retreat';
+  g('rret').textContent = t(
+    R.mode === 'defense' ? 'raid.fallBack' : R.won ? 'raid.leave' : 'raid.retreat',
+  );
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
   if (R.brief && full && !R.over) {
