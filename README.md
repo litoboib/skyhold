@@ -173,8 +173,28 @@ the portal to choose a level, or a champion to chat with them or walk as them. W
 stroll the streets, workers stand outside their building and guards keep the gate. The town
 follows the island's time of day (lamps and windows light up at night) and weather. **🗺️ Map**
 shows the island map; **🚶 Back to the streets** returns. Places that need the map (Details,
-Build here, Choose a level) open it with their panel, and closing the panel brings you back. Planned: your own character to walk as, and bounties on the notice
-board.
+Build here, Choose a level) open it with their panel, and closing the panel brings you back. Planned: bounties on the notice board.
+
+### The town in 3D
+
+The streets are drawn in 3D in the style of an action RPG (Diablo IV, Path of Exile 2): a high,
+tilted camera follows your champion through a lit town with real shadows. Buildings are put
+together from Kenney's Retro Fantasy Kit, with roofs tinted per building. Champions are Kenney's
+Animated Characters Retro, repainted into tunics in their role's colour (your hero's own colour
+for the hero), and they walk, run and idle. Gameplay stays on the ground plane, exactly as in 2D.
+Buildings between the camera and you turn see-through. Lamps, lit windows and the portal light
+the town at night. Turn **3D town** off in Settings for the flat 2D town. Phones without WebGL get
+2D automatically.
+
+The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game. Run
+this after changing `art/`:
+
+```
+npm i --no-save three@0.170.0 && node scripts/pack3d.mjs
+```
+
+three.js is bundled into `vendor/three.min.js` with
+`npm i --no-save three@0.170.0 esbuild && node scripts/vendor3d.js`.
 
 ## Building interiors
 
@@ -249,11 +269,15 @@ js/                 Game code, loaded in this order:
   interior.js       Building interiors: walking inside, chatting, Build mode for furniture
   townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
   townfx.js         Town polish: ground, walls, house fronts, swaying trees, banners, lamps, ambient life (visual only)
+  ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
+  assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
+  town3d.js         The town in 3D: buildings from the kit, animated champions, camera, light, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
+art/                3D art (Kenney, CC0): the Retro Fantasy Kit and Animated Characters Retro
 ```
 
 The files are plain scripts (not ES modules) that share global variables, so they must load in the order listed in `index.html`. `main.js` must stay last. A file can use anything from any other file inside its functions, but code that runs immediately at load time can only use files loaded before it.

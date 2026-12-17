@@ -212,4 +212,5 @@ function wanderPanel(n) {
         : '<p class="pn">Nothing found yet. Wanderers sometimes turn up loot or make friends.</p>'),
   };
 }
-requestAnimationFrame(walkLoop);
+// Starts once every script has loaded (the loop reads the settings from audio.js).
+document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(walkLoop));

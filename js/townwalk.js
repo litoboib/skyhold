@@ -292,12 +292,21 @@ function twMount(isl) {
     cv.addEventListener('pointerdown', e => {
       const r = cv.getBoundingClientRect(),
         v = TW && TW.vp;
-      if (v) twTap((e.clientX - r.left) / v.sc + v.x0, (e.clientY - r.top) / v.sc + v.y0);
+      if (TW && TW.on3d && T3 && T3.ready) {
+        const p = t3Pick(e.clientX - r.left, e.clientY - r.top);
+        if (p) twTap(p.x, p.y);
+      } else if (v) twTap((e.clientX - r.left) / v.sc + v.x0, (e.clientY - r.top) / v.sc + v.y0);
     });
     o.addEventListener('click', e => {
       const b = e.target.closest('[data-ta]');
       if (b) twAct(b.dataset.ta, b.dataset.tv);
     });
+  }
+  // The 3D town when it can be shown, else the 2D one.
+  TW.on3d = t3Mount(o);
+  if (!TW.on3d) {
+    const old = o.querySelector('#t3c');
+    if (old) old.remove();
   }
   o.querySelector('#thud').innerHTML = hudHtml();
   o.querySelector('#tbar').innerHTML =
@@ -501,7 +510,8 @@ function twLoop(t) {
   const ins = document.getElementById('inside');
   if (!busy && (!ins || ins.hidden) && !document.hidden) {
     twStep(dt);
-    twDraw();
+    if (TW.on3d && T3 && T3.ready && !t3Broken) t3Draw();
+    else twDraw();
   }
   TW.raf = requestAnimationFrame(twLoop);
 }

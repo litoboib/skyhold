@@ -53,6 +53,7 @@ function setUI() {
   });
   document.getElementById('smute').checked = SET.muted;
   document.getElementById('sanim').checked = SET.anim !== false;
+  document.getElementById('s3d').checked = SET.t3d !== false;
 }
 function openSet(o) {
   document.getElementById('settings').hidden = !o;
@@ -87,6 +88,11 @@ document.getElementById('sanim').onchange = e => {
   SET.anim = e.target.checked;
   saveSet();
   applyAnimSetting();
+};
+document.getElementById('s3d').onchange = e => {
+  SET.t3d = e.target.checked;
+  saveSet();
+  if (tab === 'town') draw();
 };
 applyAnimSetting();
 document.addEventListener('click', e => {

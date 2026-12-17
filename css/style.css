@@ -1917,6 +1917,12 @@ h2 > .av-legend,
 #tbar .wx {
   margin-left: 4px;
 }
+#t3c {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 #tcv {
   position: absolute;
   inset: 0;
