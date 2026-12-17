@@ -21,3 +21,10 @@ jobs:
         run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run test:dist
+      # When a picture check fails, the new pictures can be downloaded from the run's page.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: new-pictures
+          path: tests/pictures/*.new.png
+          if-no-files-found: ignore

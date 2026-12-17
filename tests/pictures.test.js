@@ -1,0 +1,162 @@
+// Picture checks: key screens are photographed and compared with the saved pictures in
+// tests/pictures/. A big change (a missing building, a black screen, a broken layout) fails; small
+// ones (a rain streak, a pixel of text) do not. After a change you meant to make, save new
+// pictures with `npm run pictures` and look at them before committing.
+// A failing check saves the new picture next to the old one as <name>.new.png (not committed).
+const fs = require('fs'),
+  path = require('path');
+const { withPage, newGame, wait3d, ok } = require('./lib');
+
+const DIR = path.join(__dirname, 'pictures'),
+  UPDATE = !!process.env.UPDATE_PICTURES,
+  // The picture is cut into 10 × 10 pixel cells. A cell has changed when its average colour moved
+  // by more than CELL (0-255); the check fails when more than SHARE of the cells changed. Runs
+  // are steady (fixed clock and weather, repeating randomness), so even small changes count.
+  CELL = 20,
+  SHARE = 0.002;
+
+// Compares two PNGs in the browser (no image library needed): the share of cells that changed.
+async function changed(page, a, b) {
+  return page.evaluate(
+    async ([a, b, CELL]) => {
+      const load = src =>
+        new Promise((ok, no) => {
+          const i = new Image();
+          i.onload = () => ok(i);
+          i.onerror = no;
+          i.src = 'data:image/png;base64,' + src;
+        });
+      const [A, B] = await Promise.all([load(a), load(b)]);
+      if (A.width !== B.width || A.height !== B.height) return 1;
+      const w = Math.ceil(A.width / 10),
+        h = Math.ceil(A.height / 10),
+        px = img => {
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const g = c.getContext('2d');
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(img, 0, 0, w, h);
+          return g.getImageData(0, 0, w, h).data;
+        },
+        pa = px(A),
+        pb = px(B);
+      let n = 0;
+      for (let i = 0; i < pa.length; i += 4) {
+        const d =
+          (Math.abs(pa[i] - pb[i]) +
+            Math.abs(pa[i + 1] - pb[i + 1]) +
+            Math.abs(pa[i + 2] - pb[i + 2])) /
+          3;
+        if (d > CELL) n++;
+      }
+      return n / (w * h);
+    },
+    [a.toString('base64'), b.toString('base64'), CELL],
+  );
+}
+
+// Takes the picture and checks it against the saved one (or saves it, with UPDATE_PICTURES).
+async function check(page, name) {
+  await page.waitForTimeout(300);
+  const shot = await page.screenshot(),
+    file = path.join(DIR, name + '.png'),
+    fresh = path.join(DIR, name + '.new.png');
+  if (UPDATE || !fs.existsSync(file)) {
+    fs.writeFileSync(file, shot);
+    if (fs.existsSync(fresh)) fs.unlinkSync(fresh);
+    return;
+  }
+  const share = await changed(page, fs.readFileSync(file), shot);
+  if (process.env.PICTURES_SHOW) console.log(`      ${name}: ${(share * 100).toFixed(2)}%`);
+  if (share > SHARE || process.env.PICTURES_SHOW) fs.writeFileSync(fresh, shot);
+  else if (fs.existsSync(fresh)) fs.unlinkSync(fresh);
+  ok(
+    share <= SHARE,
+    `${name}: ${(share * 100).toFixed(1)}% of the picture changed (see tests/pictures/${name}.new.png)`,
+  );
+}
+
+const shoot = (name, go) => () =>
+  withPage({ calm: true, seed: 'pictures' }, async page => {
+    await go(page);
+    await check(page, name);
+  });
+
+module.exports = {
+  'start screen': shoot('start', async () => {}),
+  settings: shoot('settings', async page => {
+    await page.click('#lset');
+  }),
+  'town in 3D': shoot('town-3d', async page => {
+    await newGame(page);
+    await page.evaluate(() => {
+      S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
+      S.plots[1] = { k: 'tower', l: 1, hp: 140, w: [] };
+      SET.town = 'walk';
+      save();
+      draw();
+    });
+    await wait3d(page);
+    await page.waitForTimeout(1500);
+  }),
+  'town buildings in 3D': shoot('town-buildings', async page => {
+    await newGame(page);
+    await page.evaluate(() => {
+      S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
+      S.plots[1] = { k: 'tower', l: 1, hp: 140, w: [] };
+      SET.town = 'walk';
+      save();
+      draw();
+    });
+    await wait3d(page);
+    // Walk over to the Magic Tower, so it and the smithy are in view.
+    await page.evaluate(() => {
+      const q = TW.places.find(q => q.key === 1);
+      TW.you.x = q.x + q.w / 2;
+      TW.you.y = q.y + q.h + 30;
+      TW.you.path = [];
+      TW.men.forEach(m => m !== TW.you && ((m.x = 60), (m.y = TWH - 60), (m.path = [])));
+      T3.look = null;
+    });
+    await page.waitForTimeout(1500);
+  }),
+  'town map': shoot('town-map', async page => {
+    await newGame(page);
+    await page.evaluate(() => {
+      S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
+      SET.town = 'map';
+      save();
+      draw();
+    });
+  }),
+  'champion gear': shoot('gear', async page => {
+    await newGame(page);
+    await page.evaluate(() => {
+      tab = 'units';
+      usel = 0;
+      utab = 'gear';
+      draw();
+    });
+  }),
+  'dungeon in 3D': shoot('dungeon-3d', async page => {
+    await newGame(page);
+    await page.evaluate(() => {
+      busy = false;
+      startDungeon(2);
+      R.speed = 0;
+    });
+    await page.waitForFunction(() => D3 && D3.R === R && T3.ready, null, { timeout: 30000 });
+    await page.waitForTimeout(1500);
+  }),
+  'room in 3D': shoot('room-3d', async page => {
+    await newGame(page);
+    await page.evaluate(() => {
+      S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [S.champs[1].name] };
+      save();
+      enterRoom(0);
+    });
+    await page.waitForFunction(() => I3 && T3 && T3.ready, null, { timeout: 30000 });
+    await page.waitForTimeout(1500);
+  }),
+};

@@ -37,6 +37,7 @@ async function open(opts = {}) {
     viewport: opts.viewport || { width: 400, height: 820 },
     deviceScaleFactor: opts.scale || 1,
     hasTouch: !!opts.touch,
+    ...(opts.calm ? { timezoneId: 'UTC', locale: 'en-US' } : {}),
   });
   const page = await ctx.newPage();
   const errors = [];
@@ -44,6 +45,20 @@ async function open(opts = {}) {
   page.on('console', m => {
     if (m.type() === 'error' && !/GL Driver|GPU stall/.test(m.text())) errors.push(m.text());
   });
+  // opts.calm: the same picture every run, for picture checks. A fixed clock (weather and time
+  // of day follow it), and visual effects' randomness repeats too.
+  if (opts.calm) {
+    await page.clock.setFixedTime(new Date('2026-06-12T14:00:00Z')); // clear weather
+    await page.addInitScript(() => {
+      let a = 12345;
+      Math.random = () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    });
+  }
   // opts.seed makes the game's randomness repeat (see the top of js/core.js).
   if (opts.seed !== undefined)
     await page.addInitScript(seed => (window.SKYHOLD_SEED = seed), String(opts.seed));

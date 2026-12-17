@@ -102,6 +102,21 @@ fails the case if the page logs an error.
 deaths, time and how much was cleared (`npm run balance -- 40 1:1 3:2` for 40 runs each of
 level 1 at 1★ and level 3 at 2★). Run it after changing monsters or battle numbers.
 
+
+### Picture checks
+
+`tests/pictures.test.js` photographs key screens (the start screen, Settings, the town in 3D and
+as a map, a champion's gear, a dungeon and a room in 3D) and compares them with the saved pictures
+in `tests/pictures/`. Runs are steady (a fixed clock with clear weather, repeating randomness), so
+even a small change fails: a missing piece of a building, a black screen, a broken layout. A
+failing check saves the new picture as `<name>.new.png` beside the old one.
+
+After a change you meant to make, save new pictures, look at them, and commit them:
+
+```bash
+npm run pictures
+```
+
 ## Tuning the game
 
 Game data lives in table files, one per topic, separate from the code that uses them. Adding
