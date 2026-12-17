@@ -1,4 +1,3 @@
-// @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // The dungeons in 3D, in the style of an action RPG. Battles, paths, fog and orders stay in
 // raid.js and delve.js: this file builds the level in 3D from the same grid (walls, floors,
 // doors, chests, pillars and torches, or the goblin-held town on level 1) and draws the
@@ -13,6 +12,7 @@ import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
 import { T3, gfxLight, t3Batch, t3Want } from './town3d.js';
 
+/** @type {Delve3D | null} */
 export let D3 = null;
 const D3WALL = 1.2; // wall height, in 3D units (48 level units)
 export const d3Want = () =>
@@ -186,7 +186,9 @@ export function d3Build() {
 export function d3Dispose() {
   if (T3 && T3.ren.domElement.closest('#raid')) T3.ren.domElement.remove();
   if (!D3) return;
-  D3.scene.traverse(o => {
+  // Meshes, points, lines and sprites all carry a geometry and material(s) to free.
+  D3.scene.traverse(x => {
+    const o = /** @type {Partial<import('three').Mesh>} */ (x);
     if (o.geometry) o.geometry.dispose();
     if (o.material)
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => x.dispose());

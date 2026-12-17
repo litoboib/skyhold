@@ -1,4 +1,3 @@
-// @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // Building interiors in 3D, part 2 of 2 (js/inside3d.js starts it): every frame, the camera,
 // light and people move, and taps on the screen become room positions.
 // ---------- every frame ----------

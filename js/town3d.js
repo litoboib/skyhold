@@ -1,4 +1,3 @@
-// @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // The town in 3D, in the style of an action RPG: a high, tilted camera follows your champion
 // through a lit town built from Kenney's Retro Fantasy Kit, with animated champions (Kenney's
 // Animated Characters Retro, art/). Movement, paths, taps and panels stay in townwalk.js: this
@@ -13,8 +12,9 @@ import { I3 } from './inside3d.js';
 import { draw } from './ui.js';
 import { SET } from './audio.js';
 
-export let T3 = null,
-  t3Broken = false;
+/** @type {Town3D | null} */
+export let T3 = null;
+export let t3Broken = false;
 export const t3Want = () =>
   SET.t3d !== false && !t3Broken && !!window.THREE && typeof A3D !== 'undefined';
 
@@ -95,7 +95,10 @@ export function gfxApply() {
   [T3.scene, D3 && D3.scene, typeof I3 !== 'undefined' && I3 && I3.scene].forEach(
     sc =>
       sc &&
-      sc.traverse(o => o.material && [].concat(o.material).forEach(m => (m.needsUpdate = true))),
+      sc.traverse(x => {
+        const o = /** @type {Partial<import('three').Mesh>} */ (x);
+        if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true));
+      }),
   );
   // Force a resize at the new resolution.
   T3.ren.setSize(1, 1, false);
@@ -252,7 +255,7 @@ function t3LoadAll() {
       return u.buffer;
     },
     parse = s => new Promise((ok, no) => loader.parse(buf(s), '', ok, no)),
-    mats = {},
+    mats = /** @type {Record<string, import('three').MeshLambertMaterial>} */ ({}),
     // One shared, lit material per texture name (the kit ships unlit ones, each with its own
     // copy of the texture); each piece's texture offset and scale is baked into its UVs.
     lit = m => {
@@ -399,7 +402,11 @@ export function t3Batch() {
     q = new THREE.Quaternion(),
     up = new THREE.Vector3(0, 1, 0);
   return {
-    // Piece n at block position (x, y, z), turned r quarter turns, scaled s ([x, y, z] or a number).
+    /**
+     * Piece n at block position (x, y, z), turned r quarter turns, scaled s ([x, y, z] or a number).
+     * @param {string} n @param {number} x @param {number} y @param {number} z @param {number} [r]
+     * @param {number | number[]} [s] @param {string} [tint]
+     */
     add(n, x, y, z, r = 0, s = 1, tint) {
       const sc = Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s);
       m4.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, (r * Math.PI) / 2), sc);

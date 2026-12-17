@@ -1,4 +1,3 @@
-// @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // The town in 3D, part 3 of 4 (js/town3d.js starts it): champions as animated figures, and
 // champions with a model of their own (T3CUSTOM).
 // ---------- champions ----------
@@ -187,9 +186,10 @@ const T3FLAT = new WeakSet(),
     shoot: /shoot|cast|spell|magic|bow|throw|fire/i,
     death: /death|die|dying|dead|defeat/i,
   };
+/** @returns {Record<string, import('three').AnimationClip | null>} */
 export function t3RigClips(anims) {
   const pick = re => anims.find(a => re.test(a.name)),
-    c = {};
+    c = /** @type {Record<string, any>} */ ({});
   for (const k in T3RIGNAMES) c[k] = pick(T3RIGNAMES[k]);
   c.shoot = c.shoot || c.attack;
   c.attack = c.attack || c.shoot;
@@ -221,7 +221,7 @@ function t3Rigged(c, k) {
     o = new THREE.Group(),
     mats = [];
   m.traverse(x => {
-    if (!x.isMesh) return;
+    if (!(x instanceof THREE.Mesh)) return;
     x.material = (Array.isArray(x.material) ? x.material : [x.material]).map(s => {
       const l = new THREE.MeshLambertMaterial({
         map: s.map || null,
@@ -283,7 +283,7 @@ export function t3Man(m, scene = T3.scene) {
       mat = t3Skin(c, body);
     o = THREE.cloneSkinned(T3.chars[body]);
     o.traverse(x => {
-      if (x.isMesh) {
+      if (x instanceof THREE.Mesh) {
         x.material = mat;
         x.castShadow = true;
         x.frustumCulled = false;

@@ -1,4 +1,3 @@
-// @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // The town in 3D, part 4 of 4 (js/town3d.js starts it): every frame, the camera, light,
 // weather and figures move, and taps on the screen become town positions.
 // ---------- every frame ----------
@@ -81,9 +80,10 @@ function t3Sky(look) {
       ph === 'night' ? 0x8aa0ff : ph === 'dusk' ? 0xff9a5a : ph === 'dawn' ? 0xffc89a : 0xffe6c0;
   if (wet) sky.lerp(new THREE.Color(0x7a8088), ph === 'night' ? 0.15 : 0.55);
   T3.scene.background = sky;
-  T3.scene.fog.color = sky;
-  T3.scene.fog.near = wq.k === 'fog' ? 8 : 24;
-  T3.scene.fog.far = wq.k === 'fog' ? 30 : 58;
+  const fog = /** @type {import('three').Fog} */ (T3.scene.fog);
+  fog.color = sky;
+  fog.near = wq.k === 'fog' ? 8 : 24;
+  fog.far = wq.k === 'fog' ? 30 : 58;
   T3.sun.color.set(sunCol);
   T3.sun.intensity = (ph === 'night' ? 0.55 : ph === 'day' ? 2.6 : 1.5) * (wet ? 0.55 : 1);
   T3.hemi.intensity = ph === 'night' ? 0.45 : wet ? 1.0 : 1.15;
@@ -259,7 +259,8 @@ export function t3Pick(px, py) {
   const ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), T3.cam);
   const hit =
-    T3.builds && ray.intersectObjects(T3.builds.children, true).find(h => h.object.isMesh);
+    T3.builds &&
+    ray.intersectObjects(T3.builds.children, true).find(h => h.object instanceof THREE.Mesh);
   if (hit) {
     let o = hit.object;
     while (o && !o.userData.q) o = o.parent;

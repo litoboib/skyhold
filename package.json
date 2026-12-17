@@ -16,6 +16,7 @@
     "pictures": "UPDATE_PICTURES=1 node tests/run.js pictures"
   },
   "devDependencies": {
+    "@types/three": "^0.170.0",
     "esbuild": "^0.24.2",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",

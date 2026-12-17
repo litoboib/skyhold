@@ -1,4 +1,3 @@
-// @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // Building interiors in 3D (js/interior.js holds the room, its people and the rules). The room is
 // seen from a high, tilted camera, like the town: a cutaway with the front wall knocked down to a
 // low sill. Furniture is built from simple shapes by what it is (fires, beds, tables, shelves,
@@ -9,6 +8,7 @@ import { FT, FX0, FY0, IH, IN, IW, IWALL } from './interior.js';
 import { T3, gfxLight, t3Want } from './town3d.js';
 import { d3Flame, d3Tex } from './delve3d.js';
 
+/** @type {Inside3D | null} */
 export let I3 = null;
 export const I3H = 2.4, // wall height, in 3D units
   I3BACK = 40 * T3S; // the back wall's face (room y = 40)
@@ -195,7 +195,9 @@ export function i3Build() {
 export function i3Dispose() {
   if (T3 && T3.ren.domElement.closest('#inside')) T3.ren.domElement.remove();
   if (!I3) return;
-  I3.scene.traverse(o => {
+  // Everything drawn carries a geometry and material(s) to free; figures share theirs.
+  I3.scene.traverse(x => {
+    const o = /** @type {Partial<import('three').SkinnedMesh>} */ (x);
     if (o.geometry) o.geometry.dispose();
     if (o.material && !o.isSkinnedMesh)
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => x.dispose());
@@ -206,7 +208,8 @@ export function i3Dispose() {
 export function i3Furnish() {
   if (I3.furn) {
     I3.scene.remove(I3.furn);
-    I3.furn.traverse(o => {
+    I3.furn.traverse(x => {
+      const o = /** @type {Partial<import('three').Mesh<any, import('three').Material>>} */ (x);
       if (o.geometry) o.geometry.dispose();
       if (o.material) o.material.dispose();
     });

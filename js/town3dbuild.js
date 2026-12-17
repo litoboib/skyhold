@@ -1,4 +1,3 @@
-// @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // The town in 3D, part 2 of 4 (js/town3d.js starts it): the parts of the town that never
 // change (ground, walls, gate, portal, trees), and the buildings on the plots.
 // ---------- the town that does not change ----------
@@ -288,7 +287,7 @@ export function t3Places() {
   if (T3.builds) {
     T3.scene.remove(T3.builds);
     T3.builds.traverse(o => {
-      if (o.isMesh) {
+      if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
         o.material.dispose();
       }

@@ -61,7 +61,10 @@ The type check reads the same JavaScript (nothing is rewritten) and reports what
 see: a misspelled field (`GRADE.rare.coll`, it suggests `col`), a wrong value in a table (a
 monster that shoots `'arow'`), a function called with the wrong number of arguments. The shapes of
 the main tables (gear, grades, monsters, ingredients) are described in `types/data.d.ts`; add a
-field there when you add one to a table. The 3D views are left out (`// @ts-nocheck`).
+field there when you add one to a table. The 3D views are checked too: every three.js call against
+three's own descriptions (`@types/three`, matching the bundled r170), and the views' state objects
+(the town's `T3`, a dungeon's `D3`, a room's `I3`) against `types/view3d.d.ts`; add a field there
+when you add one to a view.
 
 ```bash
 npm run types

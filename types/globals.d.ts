@@ -1,8 +1,14 @@
 // Type descriptions for the type check (npm run types). The game is plain JavaScript; this file
 // only tells the checker about things it cannot see by itself.
 
-// three.js (vendor/three.min.js) and the packed 3D art (js/assets3d.js) are not checked.
-declare const THREE: any;
+// three.js (vendor/three.min.js, a cut-down build of three r170) is checked against its own
+// descriptions (@types/three). The packed 3D art (js/assets3d.js) is not checked.
+// scripts/vendor3d.js adds three add-ons to it: the model loader and two helpers.
+declare const THREE: typeof import('three') & {
+  GLTFLoader: typeof import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader;
+  cloneSkinned: typeof import('three/examples/jsm/utils/SkeletonUtils.js').clone;
+  mergeGeometries: typeof import('three/examples/jsm/utils/BufferGeometryUtils.js').mergeGeometries;
+};
 declare const A3D: any;
 
 // The game reads page elements found with querySelector and getElementById as the HTML elements

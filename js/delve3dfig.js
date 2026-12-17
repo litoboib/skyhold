@@ -1,4 +1,3 @@
-// @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // Dungeons in 3D, part 2 of 3 (js/delve3d.js starts it): champions and monsters as animated
 // figures, by family and kind (monLook in js/combat.js).
 // ---------- figures ----------
@@ -111,7 +110,7 @@ function d3MakeFig(o, mon) {
       mat.emissive = new THREE.Color(0x1a2a55);
     }
     m.traverse(x => {
-      if (x.isMesh) {
+      if (x instanceof THREE.Mesh) {
         x.material = mat;
         x.castShadow = !(t && t.ghost);
         x.frustumCulled = false;
