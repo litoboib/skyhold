@@ -488,6 +488,7 @@ function twStep(dt) {
     }
   });
   if (TW.tap) TW.tap.t -= dt;
+  tfxStep(dt);
 }
 function twLoop(t) {
   const cv = document.getElementById('tcv');
@@ -523,8 +524,9 @@ function twStatic() {
   }
   g.fillStyle = 'rgba(40,30,60,.35)';
   g.fillRect(0, 0, TWW, TWALL);
+  tfxGround(g, rr);
   // Cobbled streets: the high street (north gate to the lodge), the cross street (to the
-  // Wildgate) and lanes to each row of plots.
+  // Wildgate) and lanes to each row of plots, with worn verges.
   const street = (x, y, w, h) => {
     g.fillStyle = '#9a8c78';
     g.fillRect(x, y, w, h);
@@ -534,12 +536,15 @@ function twStatic() {
         g.beginPath();
         g.ellipse(xx + 6, yy + 6, 7, 5, 0, 0, 7);
         g.fill();
+        g.fillStyle = 'rgba(255,255,255,.1)';
+        g.beginPath();
+        g.ellipse(xx + 4, yy + 4, 3.5, 2, 0, 0, 7);
+        g.fill();
       }
   };
-  street(555, 60, 90, 1200);
-  street(60, 760, TWW - 60, 80);
-  [420, 600, 1000, 1180].forEach(y => street(360, y + 40, 480, 44));
-  street(TSQ.x, TSQ.y, TSQ.w, TSQ.h);
+  tfxVerges(g);
+  TSTREETS.forEach(s => street(...s));
+  tfxSquare(g);
   g.strokeStyle = 'rgba(60,50,40,.4)';
   g.lineWidth = 3;
   g.strokeRect(TSQ.x, TSQ.y, TSQ.w, TSQ.h);
@@ -549,15 +554,44 @@ function twStatic() {
     g.beginPath();
     g.ellipse(cx, cy, TLOT.w / 2 + 8, TLOT.h / 2 + 6, 0, 0, 7);
     g.fill();
+    g.strokeStyle = 'rgba(70,56,36,.45)';
+    g.lineWidth = 3;
+    g.stroke();
+    for (let i = 0; i < 60; i++) {
+      g.fillStyle = rr() < 0.5 ? 'rgba(60,46,30,.3)' : 'rgba(190,170,130,.3)';
+      g.fillRect(cx + (rr() - 0.5) * TLOT.w, cy + (rr() - 0.5) * TLOT.h, 2, 2);
+    }
   });
   // Stone walls with crenellations, and the gates.
   const wall = (x, y, w, h) => {
     g.fillStyle = '#7d7a72';
     g.fillRect(x, y, w, h);
+    // Courses of stone blocks, then the light along the top and the crenellations.
+    g.strokeStyle = 'rgba(0,0,0,.2)';
+    g.lineWidth = 1;
+    const hz = w > h,
+      len = hz ? w : h,
+      dep = hz ? h : w;
+    for (let r = 0; r * 8 < dep; r++) {
+      g.beginPath();
+      for (let i = (r % 2) * 8; i < len; i += 16)
+        hz
+          ? (g.moveTo(x + i, y + r * 8), g.lineTo(x + i, y + r * 8 + 8))
+          : (g.moveTo(x + r * 8, y + i), g.lineTo(x + r * 8 + 8, y + i));
+      hz
+        ? (g.moveTo(x, y + r * 8), g.lineTo(x + w, y + r * 8))
+        : (g.moveTo(x + r * 8, y), g.lineTo(x + r * 8, y + h));
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,.14)';
+    hz ? g.fillRect(x, y, w, 3) : g.fillRect(x, y, 3, h);
     g.fillStyle = '#9b978d';
-    for (let i = 0; i < (w > h ? w : h); i += 22)
-      w > h ? g.fillRect(x + i, y - 6, 12, 6) : g.fillRect(x - 6, y + i, 6, 12);
-    g.strokeStyle = 'rgba(0,0,0,.25)';
+    for (let i = 0; i < len; i += 22)
+      hz ? g.fillRect(x + i, y - 6, 12, 6) : g.fillRect(x - 6, y + i, 6, 12);
+    g.fillStyle = 'rgba(0,0,0,.25)';
+    for (let i = 0; i < len; i += 22)
+      hz ? g.fillRect(x + i, y - 1, 12, 1) : g.fillRect(x - 1, y + i, 1, 12);
+    g.strokeStyle = 'rgba(0,0,0,.3)';
     g.strokeRect(x, y, w, h);
   };
   wall(0, TWALL - 12, 555, 24);
@@ -580,21 +614,7 @@ function twStatic() {
     g.arc(x, y, 18, 0, 7);
     g.fill();
   });
-  // Trees.
-  TTREES.forEach(([x, y]) => {
-    g.fillStyle = 'rgba(0,0,0,.2)';
-    g.beginPath();
-    g.ellipse(x + 6, y + 10, 26, 12, 0, 0, 7);
-    g.fill();
-    g.fillStyle = '#3f6a35';
-    g.beginPath();
-    g.arc(x, y, 24, 0, 7);
-    g.fill();
-    g.fillStyle = '#538447';
-    g.beginPath();
-    g.arc(x - 6, y - 6, 15, 0, 7);
-    g.fill();
-  });
+  tfxScatter(g, rr);
   return c;
 }
 function twBuilding(g, q) {
@@ -639,6 +659,7 @@ function twBuilding(g, q) {
     g.beginPath();
     g.ellipse(q.x + q.w / 2, q.y + q.h / 2, q.w / 2, q.h / 2, 0, 0, 7);
     g.fill();
+    tfxPortal(g, q);
     return;
   }
   if (q.gate) {
@@ -677,27 +698,12 @@ function twBuilding(g, q) {
       g.stroke();
     }
   } else {
-    g.fillRect(q.x + 8, q.y + 10, q.w, q.h);
-    g.fillStyle = '#d8c8a8';
-    g.fillRect(q.x, q.y, q.w, q.h);
+    g.fillRect(q.x + 8, q.y + 10, q.w, q.h + 4);
     g.fillStyle = wreck ? '#4a4540' : col;
     g.fillRect(q.x - 6, q.y - 6, q.w + 12, q.h / 2 + 6);
     g.fillStyle = wreck ? '#3a3530' : shade(col, -0.25);
-    g.fillRect(q.x - 6, q.y + q.h / 2, q.w + 12, q.h / 2 + 4);
-    g.strokeStyle = 'rgba(0,0,0,.35)';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(q.x - 6, q.y + q.h / 2);
-    g.lineTo(q.x + q.w + 6, q.y + q.h / 2);
-    g.stroke();
-    g.lineWidth = 1;
-    g.strokeStyle = 'rgba(0,0,0,.12)';
-    for (let x = q.x; x < q.x + q.w; x += 10) {
-      g.beginPath();
-      g.moveTo(x, q.y - 6);
-      g.lineTo(x, q.y + q.h + 4);
-      g.stroke();
-    }
+    g.fillRect(q.x - 6, q.y + q.h / 2, q.w + 12, q.h / 2 - 6);
+    tfxHouse(g, q, col, wreck);
     // Chimney with smoke where work or cooking is going on.
     const smoky =
       !wreck && (q.key === 'lodge' || (p && ['forge', 'smithy', 'apoth'].includes(p.k)));
@@ -714,8 +720,13 @@ function twBuilding(g, q) {
   }
   // Door and sign.
   const d = { x: q.x + q.w / 2, y: q.y + q.h };
-  g.fillStyle = '#4a3322';
-  g.fillRect(d.x - 12, d.y - 4, 24, 10);
+  g.fillStyle = '#3a2618';
+  rrect(g, d.x - 11, d.y - 6, 22, 16, 5);
+  g.fill();
+  g.fillStyle = '#5a3e28';
+  g.fillRect(d.x - 8, d.y - 3, 16, 13);
+  g.fillStyle = '#e8c35a';
+  g.fillRect(d.x + 4, d.y + 3, 2, 2);
   g.font = '20px ' + EMOJI_FONT;
   g.fillStyle = '#fff';
   const e = p ? BLD[p.k].e : { chamber: '✨', synth: '⚗️', lodge: '🏠', guard: '🛡️' }[q.key] || '';
@@ -765,79 +776,30 @@ function twDraw() {
   g.textBaseline = 'middle';
   // Props: well, stalls, board.
   TPROPS.forEach(q => {
-    g.fillStyle = q.n === 'Well' ? '#7d7a72' : '#7a5a3a';
-    rrect(g, q.x, q.y, q.w, q.h, q.n === 'Well' ? 25 : 5);
-    g.fill();
-    if (q.n.endsWith('stall')) {
-      g.fillStyle = '#b0403a';
-      for (let i = 0; i < q.w; i += 12) g.fillRect(q.x + i, q.y - 6, 6, 8);
-    }
+    tfxProp(g, q);
     g.font = '18px ' + EMOJI_FONT;
     g.fillStyle = '#fff';
-    g.fillText(q.e, q.x + q.w / 2, q.y + q.h / 2);
+    g.fillText(q.e, q.x + q.w / 2, q.y + q.h / 2 + (q.n === 'Well' ? -12 : 0));
   });
   TW.places.forEach(q => twBuilding(g, q));
+  // Banners on the gate towers and the lodge.
+  tfxBanner(g, 532, TWALL - 8, 0);
+  tfxBanner(g, 668, TWALL - 8, 1);
+  tfxBanner(g, TFIX.lodge.x + 30, TFIX.lodge.y + 20, 2);
   // Lamps.
-  TLAMPS.forEach(([x, y]) => {
-    g.fillStyle = '#3a3028';
-    g.fillRect(x - 2, y - 2, 4, 14);
-    g.fillStyle = '#ffd27a';
-    g.beginPath();
-    g.arc(x, y - 4, 4, 0, 7);
-    g.fill();
-  });
-  // Champions, back to front.
-  [...TW.men]
+  TW.flick = TLAMPS.map(([x, y], i) => tfxLamp(g, x, y, i));
+  tfxGroundFx(g);
+  if (TW.tap && TW.tap.t > 0) tfxTap(g, TW.tap);
+  // Champions and trees, back to front, so you can walk behind a tree.
+  [
+    ...TW.men.map(m => ({ y: m.y, m })),
+    ...TTREES.map(([x, y], i) => ({ y: y + 14, tr: [x, y, i] })),
+  ]
     .sort((a, b) => a.y - b.y)
-    .forEach(m => {
-      const bob = m.mv ? Math.abs(Math.sin(TW.t * 12)) * 3 : 0;
-      g.fillStyle = 'rgba(0,0,0,.25)';
-      g.beginPath();
-      g.ellipse(m.x, m.y + 12, 11, 4, 0, 0, 7);
-      g.fill();
-      g.fillStyle = RCOL[m.c.role];
-      g.beginPath();
-      g.arc(m.x, m.y - bob, 13, 0, 7);
-      g.fill();
-      if (m.c.hero) {
-        g.strokeStyle = m.c.col;
-        g.lineWidth = 3.5;
-        g.stroke();
-      }
-      if (m.mine || (TW.sel && TW.sel.m === m)) {
-        g.strokeStyle = m.mine ? '#ffd34d' : '#fff';
-        g.lineWidth = 2;
-        g.beginPath();
-        g.arc(m.x, m.y - bob, m.c.hero ? 16.5 : 13, 0, 7);
-        g.stroke();
-      }
-      g.save();
-      g.translate(m.x, m.y - bob);
-      if (m.flip) g.scale(-1, 1);
-      g.fillStyle = '#fff';
-      g.font = '15px ' + EMOJI_FONT;
-      g.fillText(iEmoji(m.c), 0, 1);
-      g.restore();
-      g.font = '600 10px system-ui, sans-serif';
-      g.strokeStyle = 'rgba(0,0,0,.6)';
-      g.lineWidth = 3;
-      const label = (m.c.hero ? m.c.crest + ' ' : '') + m.c.name;
-      g.strokeText(label, m.x, m.y + 24);
-      g.fillStyle = '#fff';
-      g.fillText(label, m.x, m.y + 24);
-      if (m.say) {
-        g.font = '16px ' + EMOJI_FONT;
-        g.fillText(m.say.s, m.x + 14, m.y - 24);
-      }
-    });
-  if (TW.tap && TW.tap.t > 0) {
-    g.strokeStyle = `rgba(255,211,77,${TW.tap.t * 2})`;
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(TW.tap.x, TW.tap.y, 14 - TW.tap.t * 12, 0, 7);
-    g.stroke();
-  }
+    .forEach(o => (o.m ? tfxMan(g, o.m) : tfxTree(g, ...o.tr)));
+  tfxAir(g, x0, y0, vw, vh);
   twSky(g, x0, y0, vw, vh);
+  tfxVignette(g, x0, y0, vw, vh);
 }
 // Time of day and weather over the town: night darkness with lamp and window light, rain, snow, fog.
 function twSky(g, x0, y0, vw, vh) {
@@ -858,25 +820,37 @@ function twSky(g, x0, y0, vw, vh) {
       d.fillStyle = gr;
       d.fillRect(x - x0 - r, y - y0 - r, r * 2, r * 2);
     };
-    TLAMPS.forEach(([x, y]) => glow(x, y, 80));
+    TLAMPS.forEach(([x, y], i) => glow(x, y, 80 * ((TW.flick && TW.flick[i]) || 1)));
     TW.places.forEach(q => {
       if (q.portal) glow(q.x + q.w / 2, q.y + q.h / 2, 130);
       else if (!q.empty && !q.gate && !(q.p && q.p.hp <= 0)) glow(q.x + q.w / 2, q.y + q.h + 6, 50);
+      tfxWindows(q).forEach(w => glow(w.x + 6, w.y + 12, 34));
     });
     TW.men.forEach(m => m.mine && glow(m.x, m.y, 70));
     d.globalCompositeOperation = 'source-over';
     g.drawImage(c, x0, y0);
     // Warm light where the lamps are.
     g.globalCompositeOperation = 'lighter';
-    TLAMPS.forEach(([x, y]) => {
-      const gr = g.createRadialGradient(x, y, 2, x, y, 60);
-      gr.addColorStop(0, `rgba(255,180,80,${0.4 * dark})`);
+    TLAMPS.forEach(([x, y], i) => {
+      const f = (TW.flick && TW.flick[i]) || 1,
+        gr = g.createRadialGradient(x, y, 2, x, y, 60);
+      gr.addColorStop(0, `rgba(255,180,80,${0.4 * dark * f})`);
       gr.addColorStop(1, 'rgba(255,190,90,0)');
       g.fillStyle = gr;
       g.fillRect(x - 60, y - 60, 120, 120);
     });
+    TW.places.forEach(q =>
+      tfxWindows(q).forEach(w => {
+        const gr = g.createRadialGradient(w.x + 6, w.y + 8, 1, w.x + 6, w.y + 14, 26);
+        gr.addColorStop(0, `rgba(255,190,90,${0.35 * dark})`);
+        gr.addColorStop(1, 'rgba(255,190,90,0)');
+        g.fillStyle = gr;
+        g.fillRect(w.x - 20, w.y - 12, 52, 52);
+      }),
+    );
     g.globalCompositeOperation = 'source-over';
   }
+  tfxNight(g, x0, y0, vw, vh, dark);
   if (wq.k === 'rain' || wq.k === 'storm' || wq.k === 'snow') {
     const n = wq.k === 'storm' ? 140 : 90,
       snow = wq.k === 'snow';

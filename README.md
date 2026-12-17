@@ -248,6 +248,7 @@ js/                 Game code, loaded in this order:
   wander.js         Town wandering: champions walking the roads, hourly finds and meetings
   interior.js       Building interiors: walking inside, chatting, Build mode for furniture
   townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
+  townfx.js         Town polish: ground, walls, house fronts, swaying trees, banners, lamps, ambient life (visual only)
   ui.js             Screen switching, lobby, fairy tips, draw()
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick
