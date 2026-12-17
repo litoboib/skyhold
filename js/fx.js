@@ -7,11 +7,8 @@ import { R } from './raid.js';
 import { SET } from './audio.js';
 
 export const FXCOL = Object.fromEntries(Object.entries(FAMILY).map(([k, f]) => [k, f.fx]));
-const fxOn = () =>
-  !!R &&
-  !R.auto &&
-  SET.anim !== false &&
-  !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const STILL = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+const fxOn = () => !!R && !R.auto && SET.anim !== false && !(STILL && STILL.matches);
 
 // A swing or shot: the attacker leans into it.
 export function fxLunge(o, t) {

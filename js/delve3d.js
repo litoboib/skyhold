@@ -10,7 +10,7 @@ import { T3S } from './core.js';
 import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
-import { T3, gfxLight, t3Batch, t3Free, t3Want } from './town3d.js';
+import { T3, gfxLight, t3Batch, t3Free, t3Merge, t3Want } from './town3d.js';
 
 /** @type {Delve3D | null} */
 export let D3 = null;
@@ -432,6 +432,7 @@ function d3Town() {
     hg.rotation.y = -h.rot;
     ruins.add(hg);
   });
+  t3Merge(ruins); // hundreds of wall pieces, drawn as two
   D3.scene.add(d3FogAll(ruins));
   // The town hall at the north end, and the town wall with its broken gate at the south.
   const th = m.camps[m.camps.length - 1],

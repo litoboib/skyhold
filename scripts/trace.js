@@ -57,8 +57,28 @@ function place(lines, map, first, line, col) {
   if (!segs || !segs.length) return null;
   let best = segs[0];
   for (const s of segs) if (s[0] <= col - 1) best = s;
-  const file = path.relative(root, path.resolve(root, 'dist', map.sources[best[1]]));
-  return `${file}:${best[2] + 1}:${best[3] + 1}`;
+  const file = path.relative(root, path.resolve(root, 'dist', map.sources[best[1]])),
+    fn = around(file, best[2]);
+  return `${file}:${best[2] + 1}:${best[3] + 1}` + (fn ? ` in ${fn}` : '');
+}
+// The name of the function a source line sits in: the built file's names are shortened, so the
+// report's own "at xY" says little. Looks upward for the nearest function's first line.
+const files = {};
+function around(file, line) {
+  if (!(file in files))
+    try {
+      files[file] = fs.readFileSync(path.join(root, file), 'utf8').split('\n');
+    } catch (e) {
+      files[file] = null;
+    }
+  const src = files[file];
+  for (let i = Math.min(line, src ? src.length - 1 : -1); i >= 0; i--) {
+    const m =
+      /^(?:export )?(?:async )?function\*? ?(\w+)/.exec(src[i]) ||
+      /^(?:export )?(?:const|let) (\w+) = (?:async )?(?:\([^)]*\)|\w+) =>/.exec(src[i]);
+    if (m) return m[1];
+  }
+  return '';
 }
 
 function trace(report, mapData) {

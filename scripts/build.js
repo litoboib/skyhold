@@ -52,6 +52,9 @@ const info = buildInfo(),
     outdir: path.join(root, 'dist'),
     sourcemap: 'external',
     legalComments: 'none',
+    // Shorter names and no spaces: a smaller file that starts faster. Crash reports still trace
+    // back to the source through the map (npm run trace).
+    minify: true,
     define: { __BUILD__: JSON.stringify(info) },
   }).outputFiles,
   mapFile = out.find(f => f.path.endsWith('.map')),

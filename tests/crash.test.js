@@ -87,7 +87,7 @@ module.exports = {
       });
       ok(/skyhold\.html:\d+:\d+/.test(stack), 'the stack points into the built file: ' + stack);
       const out = trace(stack, map);
-      ok(/at afford .*→ js\/core\.js:\d+:\d+/.test(out), 'traced to core.js: ' + out);
+      ok(/→ js\/core\.js:\d+:\d+ in afford/.test(out), 'traced to core.js: ' + out);
     });
   },
 };

@@ -136,11 +136,15 @@ export function walkersHtml() {
     .join('');
 }
 let walkT = 0;
+const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+// Walkers stroll slowly, so 30 moves a second look the same as 60 and cost half.
 function walkLoop(t) {
+  requestAnimationFrame(walkLoop);
+  if (walkT && t - walkT < 1000 / 30 - 2) return;
   const dt = Math.min(0.1, walkT ? (t - walkT) / 1000 : 0);
   walkT = t;
   const isl = UI.tab === 'town' && document.getElementById('island');
-  if (isl && SET.anim !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (isl && SET.anim !== false && !(still && still.matches)) {
     walkStep(dt);
     isl.querySelectorAll('.wkr').forEach(b => {
       const w = WALK[b.dataset.sel.slice(2)];
@@ -151,7 +155,6 @@ function walkLoop(t) {
       b.classList.toggle('idle', w.wait > 0);
     });
   }
-  requestAnimationFrame(walkLoop);
 }
 // One hour of wandering for everyone free to wander: small finds, meetings and a little cheer.
 export function wanderHour() {

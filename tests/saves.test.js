@@ -71,7 +71,9 @@ module.exports = {
       const raw = fs.readFileSync(path.join(dir, f), 'utf8'),
         old = JSON.parse(raw),
         names = s => [...s.champs, ...(s.bench || [])].map(c => c.name).sort();
-      await withPage(async page => {
+      // The clock is set to when the save was made: hours that pass while away rightly bring
+      // food and wages, and that is not what this checks.
+      await withPage({ clock: old.hapT + 60000 }, async page => {
         await reloadWith(page, raw);
         const r = await page.evaluate(() => ({
           v: S.v === SAVE_V,
