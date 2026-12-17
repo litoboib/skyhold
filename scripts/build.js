@@ -6,10 +6,15 @@ const fs = require('fs'),
 const root = path.resolve(__dirname, '..'),
   read = f => fs.readFileSync(path.join(root, f), 'utf8');
 let html = read('index.html');
-html = html.replace(
-  /<link rel="stylesheet" href="(?!https?:)([^"]+)"\s*\/?>/g,
-  (_, f) => `<style>\n${read(f).trimEnd()}\n</style>`,
-);
+html = html.replace(/<link rel="stylesheet" href="(?!https?:)([^"]+)"\s*\/?>/g, (_, f) => {
+  // Fonts the CSS points at (url('../assets/fonts/...')) go inside it.
+  const css = read(f).replace(
+    /url\('\.\.\/(assets\/fonts\/[^']+\.woff2)'\)/g,
+    (_, p) =>
+      `url('data:font/woff2;base64,${fs.readFileSync(path.join(root, p)).toString('base64')}')`,
+  );
+  return `<style>\n${css.trimEnd()}\n</style>`;
+});
 const scripts = [];
 html = html.replace(/<script src="([^"]+)"><\/script>\n?/g, (_, f) => {
   scripts.push(read(f).trimEnd());

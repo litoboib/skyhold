@@ -13,6 +13,7 @@ const types = {
   '.svg': 'image/svg+xml',
   '.json': 'application/json',
   '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
 };
 http
   .createServer((req, res) => {

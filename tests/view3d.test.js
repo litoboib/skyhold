@@ -58,7 +58,12 @@ module.exports = {
         return [r.left + r.width * 0.2, r.top + r.height * 0.5];
       });
       await page.mouse.click(g[0], g[1]);
-      await page.waitForTimeout(1500);
+      // Up to 8 seconds: slow machines (GitHub's) draw software 3D at a few frames a second.
+      await page
+        .waitForFunction(b => Math.hypot(TW.you.x - b[0], TW.you.y - b[1]) > 20, before, {
+          timeout: 8000,
+        })
+        .catch(() => {});
       ok(
         await page.evaluate(b => Math.hypot(TW.you.x - b[0], TW.you.y - b[1]) > 20, before),
         'did not walk',

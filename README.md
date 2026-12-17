@@ -436,7 +436,7 @@ scrying orb, grand library). To add one, give its `TOWER.wings` entry
 ```
 index.html          Page markup (lobby, settings dialog, game screens)
 css/style.css       All styles
-assets/             Images (Emberlyn's portrait)
+assets/             Images (Emberlyn's portrait, the app icon) and fonts (fonts/, SIL Open Font License)
 js/                 Game code, loaded in this order:
   champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
   skills.js         Data: role, support, healer and damage skills, mage spells

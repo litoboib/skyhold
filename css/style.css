@@ -1,3 +1,23 @@
+/* The game's fonts, kept with the game (assets/fonts, SIL Open Font License), so they look the
+   same everywhere and work offline. */
+@font-face {
+  font-family: 'MedievalSharp';
+  src: url('../assets/fonts/medievalsharp-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nunito Sans';
+  src: url('../assets/fonts/nunito-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nunito Sans';
+  src: url('../assets/fonts/nunito-sans-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
   --sky1: #c4d8ee;
   --sky2: #e8def2;

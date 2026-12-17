@@ -58,6 +58,7 @@ async function changed(page, a, b) {
 
 // Takes the picture and checks it against the saved one (or saves it, with UPDATE_PICTURES).
 async function check(page, name) {
+  await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   const shot = await page.screenshot(),
     file = path.join(DIR, name + '.png'),
@@ -79,6 +80,14 @@ async function check(page, name) {
 
 const shoot = (name, go) => () =>
   withPage({ calm: true, seed: 'pictures' }, async page => {
+    // The game's fonts first, so text drawn on canvases uses them too.
+    await page.evaluate(() =>
+      Promise.all(
+        ['16px "Nunito Sans"', '700 16px "Nunito Sans"', '16px MedievalSharp'].map(f =>
+          document.fonts.load(f),
+        ),
+      ),
+    );
     await go(page);
     await check(page, name);
   });

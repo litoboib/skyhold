@@ -39,7 +39,7 @@ self.addEventListener('fetch', e => {
         .then(keep)
         .catch(() => caches.match(req).then(r => r || caches.match('index.html'))),
     );
-  else if (url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.host))
-    // Icons and the game's fonts: the kept copy first, fetched and kept when missing.
+  else if (url.origin === location.origin)
+    // Icons: the kept copy first, fetched and kept when missing.
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(keep)));
 });
