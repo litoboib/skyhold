@@ -1,6 +1,7 @@
 // Town wandering: idle champions stroll the island's roads (drawn over the map), and each hour
 // they may turn up small finds or run into each other (WANDER in data.js).
 // Road network in map percentages, following RD in map.js (the map's y is stretched 1.5×).
+import { t } from './text.js';
 import { CONSUMABLE } from './gear.js';
 import { LEISURE, PERS, RESI, RESN, WANDER } from './life.js';
 import { S, UI, allC, pick, rand, rnd, vpick } from './core.js';
@@ -219,7 +220,7 @@ export function wanderPanel(n) {
     m = mood(c);
   return {
     t: c.name + ' ' + '★'.repeat(c.star),
-    d: `${c.pers || 'Wandering'}: ${PERS[c.pers] || ''} ${S.champs.includes(c) ? 'In the party, strolling the town between battles.' : 'In the reserve with no job, so wandering the town.'}`,
+    d: `${c.pers || t('wander.who')}: ${PERS[c.pers] || ''} ${t(S.champs.includes(c) ? 'wander.party' : 'wander.reserve')}`,
     body:
       `<p class="pn">${m.e} ${m.n} · ${resolve(c).e} ${resolve(c).n}</p>` +
       (mine.length

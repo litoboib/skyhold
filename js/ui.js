@@ -47,7 +47,7 @@ function lobbyDraw() {
     ' ' +
     wxNow().w.n +
     ' · ' +
-    (S.started && S.clearedAt ? 'Dungeon break in ' + left() : 'Create your hero to begin');
+    (S.started && S.clearedAt ? t('lobby.breakIn', { left: left() }) : t('lobby.begin'));
 }
 function tabs() {
   const t = UI.tab === 'units',

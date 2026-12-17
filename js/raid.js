@@ -599,16 +599,16 @@ function raidOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="Battle map"></canvas><div class="rtop" id="rtop"></div><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="Battle speed">${[
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
       0, 1, 2, 4,
     ]
       .map(
         s =>
-          `<button data-rs="${s}" ${s ? '' : 'aria-label="Pause"'}>${s ? s + '×' : '❚❚'}</button>`,
+          `<button data-rs="${s}" ${s ? '' : `aria-label="${t('raid.pause')}"`}>${s ? s + '×' : '❚❚'}</button>`,
       )
       .join(
         '',
-      )}</div><button id="rret">Retreat</button></div><div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rret">${t('raid.retreat')}</button></div><div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     o.querySelectorAll('[data-rs]').forEach(
       b =>
@@ -754,10 +754,10 @@ export function raidHud(full) {
   const mi = famOf(R.mon).e;
   g('rtop').innerHTML =
     R.mode === 'defense'
-      ? `<b>🏰 Dungeon break</b><span title="${R.mon} still coming">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="Broke into town">🏚️ ${R.breached}</span><span title="Waves stopped">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
+      ? `<b>${t('raid.hud.break')}</b><span title="${t('raid.hud.coming', { mon: R.mon })}">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="${t('raid.hud.broke')}">🏚️ ${R.breached}</span><span title="${t('raid.hud.waves')}">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
       : R.mode === 'raid'
-        ? `<b>🏚️ Level ${R.LS}: Goblin town</b><span>👺 ${left}/${R.gobs.length}</span><span title="Districts freed">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="Chests opened">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
-        : `<b>🕳️ Level ${R.LS}${R.bn ? ' ⚠️' : ''}</b><span title="${R.mon} left">${mi} ${left}/${R.gobs.length}</span><span title="Rooms cleared">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="Chests opened">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
+        ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
+        : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
   g('rparty').innerHTML = R.units
     .map(
       u =>
@@ -791,7 +791,7 @@ export function raidHud(full) {
   if (R.brief && full && !R.over) {
     g('rres').hidden = false;
     g('rres').innerHTML =
-      `<h2>🏰 The dungeon broke!</h2><p>${R.brief}</p><p class="syp">The battle is paused: tap champions to place them first if you like.</p><button class="pb" id="rgo">Defend the town</button>`;
+      `<h2>${t('raid.broke')}</h2><p>${R.brief}</p><p class="syp">${t('raid.paused')}</p><button class="pb" id="rgo">${t('raid.defend')}</button>`;
     g('rgo').onclick = () => {
       R.brief = '';
       g('rres').hidden = true;
@@ -802,7 +802,7 @@ export function raidHud(full) {
   if (R.over && full) {
     g('rres').hidden = false;
     g('rres').innerHTML =
-      `<h2>${R.mode === 'defense' ? (R.breached ? '🏚️ The town was hit' : '🏰 Town defended') : R.won ? (R.mode === 'raid' ? '🚩 Town liberated!' : '🏆 Victory') : R.retreated ? 'Retreat' : '☠️ Defeat'}</h2><p>${R.result}</p><button class="pb" id="rdone">Return to town</button>`;
+      `<h2>${t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
     g('rdone').onclick = raidClose;
   }
 }

@@ -19,11 +19,11 @@ document.getElementById('reset').onclick = e => {
   const b = e.target;
   if (b.dataset.c !== '1') {
     b.dataset.c = '1';
-    b.textContent = 'Tap again to erase your island';
+    b.textContent = t('set.resetSure');
     return;
   }
   b.dataset.c = '';
-  b.textContent = 'Start over';
+  b.textContent = t('set.reset');
   setS(fresh());
   UI.sel = 1;
   UI.msel = null;
