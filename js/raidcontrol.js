@@ -1,0 +1,383 @@
+// The player's control of a battle: orders, casting, items, ability buttons, range rings and
+// tapping champions and monsters.
+
+// ---------- player control ----------
+// A healer's long heal: keeps casting, or is interrupted by a monster in reach.
+function raidCastTick(u, nd, dt) {
+  if (!u.cast) return false;
+  if (nd < RAID.kiteAt || u.cast.tgt.dead) {
+    u.tag = 'Interrupted';
+    u.tagT = 1;
+    u.cast = null;
+    return false;
+  }
+  u.cast.left -= dt;
+  u.state = 'cast';
+  if (u.cast.left <= 0) {
+    raidHealUnit(u, u.cast.tgt, u.cast.amt);
+    u.cast = null;
+  }
+  return true;
+}
+// Carries out a player's order. Returns false when the champion should act on their own.
+function raidOrder(u, aggro, alive, fighting, dt) {
+  const o = u.order,
+    reach = u.beh === 'tank' || u.beh === 'melee' ? 26 : RAID.shootRange;
+  if (o.k === 'attack') {
+    if (o.g.dead) {
+      u.order = null;
+      return false;
+    }
+    u.cast = null;
+    if (!u.manual && fighting) raidSkill(u, aggro);
+    if (rdist(u, o.g) > reach * 0.9) raidMoveTo(u, o.g.x, o.g.y, u.spd, dt);
+    else if (u.cd <= 0) {
+      raidStrike(u, o.g);
+      u.cd = RAID.atkCd[u.beh];
+    }
+    u.state = 'attack';
+    return true;
+  }
+  if (o.k === 'move') {
+    u.cast = null;
+    if (raidMoveTo(u, o.x, o.y, u.spd * 1.05, dt)) {
+      o.k = 'hold';
+      o.idle = 0;
+    }
+    u.state = 'move';
+    return true;
+  }
+  // Hold: fight from this spot without chasing; let go once the area is quiet for a while.
+  o.idle = fighting ? 0 : (o.idle || 0) + dt;
+  // While exploring, a champion holds where you put them until the party moves on.
+  if (o.idle > 3 && !(R.ex && !R.auto)) {
+    u.order = null;
+    return false;
+  }
+  if (rdist(u, o) > 12) raidMoveTo(u, o.x, o.y, u.spd, dt);
+  u.state = 'holdpos';
+  if (!fighting) return true;
+  const near = raidNearestGob(u, aggro),
+    nd = near ? rdist(u, near) : Infinity;
+  if (raidCastTick(u, nd, dt)) return true;
+  if (!u.manual) raidSkill(u, aggro);
+  if (u.beh === 'healer' && !u.manual && raidHeal(u, alive, aggro)) return true;
+  if (u.cd <= 0 && near && nd <= reach) {
+    raidStrike(u, near);
+    u.cd = RAID.atkCd[u.beh];
+  }
+  return true;
+}
+// Uses the consumable in bag slot i. Returns '' or why it could not be used.
+function raidUseItem(u, i) {
+  const it = u.c.inv[i],
+    k = it && CONSUMABLE[it.k];
+  if (!k || u.dead || R.over) return '';
+  if (u.bagCd > 0) return `${u.name} needs a moment`;
+  if (k.heal && u.hp >= u.max) return `${u.name} is at full health`;
+  if (k.mana && u.mp >= u.mmax) return `${u.name}’s mana is full`;
+  if (k.bomb) {
+    const g = raidNearestGob(
+      u,
+      R.gobs.filter(o => !o.dead),
+      RAID.shootRange,
+    );
+    if (!g) return 'No monster in range';
+    R.gobs
+      .filter(o => !o.dead && rdist(o, g) < k.range)
+      .forEach(o => raidHurtGob(o, u.atk * k.bomb * RAID.heroDmg, u, 'crit'));
+    R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col: '#ff7b22' });
+    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.5, col: '#ff7b22' });
+  }
+  if (k.heal) {
+    const a = Math.round(u.max * k.heal);
+    u.hp = Math.min(u.max, u.hp + a);
+    R.txt.push({ x: u.x, y: u.y - 18, s: '+' + a, col: '#7dffa8', t: 0.9 });
+    R.fx.push({ k: 'heal', x: u.x, y: u.y, t: 0.6 });
+  }
+  if (k.mana) u.mp = Math.min(u.mmax, u.mp + k.mana);
+  if (k.ward) {
+    u.wall = Math.max(u.wall || 0, k.ward);
+    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#c9b48a' });
+  }
+  R.used[it.k] = (R.used[it.k] || 0) + 1;
+  it.q--;
+  if (it.q <= 0) u.c.inv[i] = null;
+  u.bagCd = BAG.cd;
+  u.tag = k.n;
+  u.tagT = 1.2;
+  return '';
+}
+// Where a damage skill reaches (r, around the champion) and the area it hits (area, around
+// its target), for the ring shown on the ground.
+function raidDpsRing(u, k) {
+  const reach = u.beh === 'melee' ? 34 : RAID.shootRange,
+    col = '#ff8a5a';
+  if (k.type === 'cleave') return { r: k.range, col };
+  if (k.type === 'volley') return { r: reach, area: k.range, col };
+  if (k.type === 'bleed') return { r: reach, col };
+  if (k.type === 'step') return { r: 320, col: '#b69cff' };
+  if (k.type === 'clone') return { r: 150, col: '#b69cff' };
+  return null;
+}
+// The ring shown under a selected champion when no ability is being previewed.
+function raidBaseRing(u) {
+  if (u.beh === 'healer') {
+    const r = Math.max(...(u.c.heals || ['mend']).map(id => healReach(HEAL_SKILLS[id] || {})));
+    return { r, col: '#7dffa8', heal: 1 };
+  }
+  if (u.beh === 'ranged') return { r: RAID.shootRange, col: '#ffe9a8' };
+  return null;
+}
+function raidItemRing(u, i) {
+  const it = u.c.inv[i],
+    k = it && CONSUMABLE[it.k];
+  return k && k.bomb ? { r: RAID.shootRange, area: k.range, col: '#ff7b22' } : null;
+}
+const rgba = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+};
+// Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
+// ability shows its own reach brightly, plus the area it would hit around its target.
+function raidDrawRings(x) {
+  const u = R.sel;
+  if (!u || u.dead || R.over) return;
+  const pv = R.pv && R.pv.u === u ? R.pv.ring : null,
+    g = pv || raidBaseRing(u);
+  if (!g || !g.r) return;
+  x.fillStyle = rgba(g.col, pv ? 0.12 : 0.05);
+  x.strokeStyle = rgba(g.col, pv ? 0.9 : 0.35);
+  x.lineWidth = pv ? 2.5 : 1.5;
+  x.setLineDash(pv ? [] : [8, 6]);
+  x.beginPath();
+  x.arc(u.x, u.y, g.r, 0, 7);
+  x.fill();
+  x.stroke();
+  x.setLineDash([]);
+  if (pv && pv.area) {
+    const t = raidNearestGob(
+      u,
+      R.gobs.filter(o => !o.dead),
+      g.r,
+    );
+    if (t) {
+      x.strokeStyle = rgba(g.col, 0.9);
+      x.fillStyle = rgba(g.col, 0.18);
+      x.setLineDash([5, 4]);
+      x.beginPath();
+      x.arc(t.x, t.y, pv.area, 0, 7);
+      x.fill();
+      x.stroke();
+      x.setLineDash([]);
+    }
+  }
+}
+// Every ability this champion can cast by hand. wait(): seconds until it can be used.
+function raidAbilities(u) {
+  const c = u.c,
+    out = [];
+  if (c.role === 'healer')
+    (c.heals || ['mend']).forEach(id => {
+      const k = HEAL_SKILLS[id];
+      if (k)
+        out.push({
+          id: 'h:' + id,
+          e: '💚',
+          n: k.n,
+          d: k.d,
+          mp: k.mp,
+          cd: k.cd,
+          ring: { r: healReach(k), col: '#7dffa8', heal: 1 },
+          wait: () => Math.max(u.hcd[id] || 0, u.hgcd || 0),
+        });
+    });
+  if (c.role === 'damage')
+    magePath(c)
+      .filter(sp => sp.known)
+      .forEach(sp =>
+        out.push({
+          id: 'm:' + sp.n,
+          e: (ELS[c.el] && ELS[c.el].e) || '✨',
+          n: sp.n,
+          d: sp.d,
+          mp: sp.mp,
+          cd: sp.cd,
+          ring: {
+            r: RAID.shootRange,
+            area: sp.type === 'chain' ? 90 : sp.range,
+            col: RELEM[c.el] || '#ffffff',
+          },
+          wait: () => Math.max(u.hcd[sp.n] || 0, u.scd),
+        }),
+      );
+  if (c.role === 'damage')
+    (c.dskills || []).forEach(id => {
+      const k = DPS_SKILLS[id];
+      if (k)
+        out.push({
+          id: 'd:' + id,
+          e: '⚔️',
+          n: k.n,
+          d: k.d,
+          mp: k.mp,
+          cd: k.cd,
+          ring: raidDpsRing(u, k),
+          wait: () => Math.max(u.hcd[id] || 0, u.scd),
+        });
+    });
+  if (c.role === 'tank')
+    out.push(
+      {
+        id: 't:taunt',
+        e: '📣',
+        n: 'Taunt',
+        d: 'Pulls every monster nearby onto this tank.',
+        ring: { r: RAID.tauntR, col: '#ffb347' },
+        mp: RAID.skill.tank.mp,
+        cd: RAID.skill.tank.cd,
+        wait: () => Math.max(0, u.scd),
+      },
+      {
+        id: 'w:wall',
+        e: '🛡️',
+        n: 'Shield Wall',
+        d: 'Halves damage taken for a few seconds.',
+        mp: 0,
+        cd: RAID.wallCd,
+        wait: () => u.wcd || 0,
+      },
+    );
+  if ((c.role === 'enhancer' || c.role === 'sabotager') && c.skill)
+    out.push({
+      id: 's:' + c.skill,
+      e: c.role === 'enhancer' ? '✨' : '🌀',
+      n: c.skill,
+      d: DESC[c.skill],
+      mp: RAID.skill.ranged.mp,
+      cd: SUPPORT.every,
+      wait: () => Math.max(0, u.scd),
+    });
+  return out;
+}
+// Casts an ability the player tapped. Returns '' or why it could not be cast.
+function raidCast(u, id) {
+  const a = raidAbilities(u).find(x => x.id === id);
+  if (!a || u.dead || R.over) return '';
+  if (u.cast) return `${u.name} is already casting`;
+  if (a.wait() > 0.05) return `${a.n} is not ready yet`;
+  if (u.mp < a.mp) return 'Not enough mana';
+  const aggro = raidAggro(),
+    k = id.slice(2),
+    ok = {
+      h: () => raidHeal(u, raidAlive(), aggro, k),
+      m: () => raidMage(u, aggro, k),
+      d: () => raidDps(u, aggro, k),
+      w: () => raidWall(u, true),
+      t: () => raidTaunt(u, aggro, true),
+      s: () => raidSupportCast(u, aggro),
+    }[id[0]]();
+  return ok ? '' : id[0] === 'h' ? 'No ally in range' : 'No monster in range';
+}
+function raidSelect(u) {
+  R.sel = u;
+  raidHud();
+}
+// A tap on the battlefield: select a champion, or order the selected one to move or attack.
+function raidTap(x, y) {
+  if (!R || R.over) return;
+  const p = { x, y },
+    u = raidAlive().sort((a, b) => rdist(a, p) - rdist(b, p))[0];
+  if (u && rdist(u, p) < 26) return raidSelect(R.sel === u ? null : u);
+  const s = R.sel;
+  if (R.ex && (!s || s.dead)) {
+    if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
+    return delveTap(x, y);
+  }
+  if (!s || s.dead) return raidToast('Tap a champion to command them');
+  const g = raidNearestGob(
+    p,
+    R.gobs.filter(o => !o.dead && delveShown(o)),
+    24,
+  );
+  s.retreat = false;
+  s.cast = null;
+  if (g) {
+    s.order = { k: 'attack', g };
+    s.tag = 'Attacking';
+  } else {
+    const to = dSnap(x, y, true);
+    if (!to) return raidToast('There is no way there');
+    s.order = { k: 'move', x: to.x, y: to.y };
+    s.tag = 'Moving';
+    R.fx.push({ k: 'ring', x, y, r: 14, t: 0.5, col: '#ffe9a8' });
+  }
+  s.tagT = 0.8;
+}
+// The selected champion's panel: Abilities and Bag tabs.
+function raidSelHud() {
+  const box = document.getElementById('rsel'),
+    u = R && R.sel;
+  if (!box) return;
+  if (!u || u.dead || R.over) {
+    if (u && u.dead) R.sel = null;
+    box.hidden = true;
+    box.dataset.sig = '';
+    return;
+  }
+  box.hidden = false;
+  const ab = raidAbilities(u),
+    inv = u.c.inv,
+    nItems = inv.filter(isCon).reduce((a, it) => a + it.q, 0),
+    sig = [
+      u.name,
+      R.tab,
+      u.manual,
+      !!u.order,
+      u.stance,
+      R.lead === u,
+      ab.map(a => a.id).join(),
+      inv.map(it => (it ? it.k + (it.q || '') : '')).join(),
+    ].join('|');
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    const list =
+      R.tab === 'skills'
+        ? ab.length
+          ? ab
+              .map(
+                a =>
+                  `<button class="rab" data-ra="${a.id}" title="${a.d || ''}"><span>${a.e}</span><b>${a.n}</b><em></em><i class="rcd"></i></button>`,
+              )
+              .join('')
+          : `<p class="rhint">${u.name} has no abilities to cast.</p>`
+        : inv.some(Boolean)
+          ? inv
+              .map((it, i) =>
+                !it
+                  ? ''
+                  : isCon(it)
+                    ? `<button class="rab" data-rb="${i}" title="${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>×${it.q}</em></button>`
+                    : `<button class="rab gear" disabled title="Gear is changed in the Units screen"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>+${it.p}</em></button>`,
+              )
+              .join('')
+          : `<p class="rhint">Bag is empty. Pack potions in the Units screen before a run.</p>`;
+    box.innerHTML = `<div class="rsh"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rsn"><b>${u.name}</b><small></small></div><button class="rtg ${u.manual ? '' : 'on'}" data-rx="auto" title="On auto, ${u.name} uses abilities and potions without you">${u.manual ? '🎮 Manual' : '🤖 Auto'}</button><button data-rx="close" aria-label="Deselect">✕</button></div>${
+      R.ex && !R.auto
+        ? `<div class="rst"><button class="rtg ${u.stance === 'engage' ? 'on' : ''}" data-rx="stance" title="Hold: stay in formation and strike only what comes close. Engage: go after monsters on their own.">${u.stance === 'engage' ? '⚔️ Engage' : '🛡️ Hold'}</button>${R.lead === u ? '<span class="rld">👣 Leading the party</span>' : '<button class="rtg" data-rx="lead" title="The party follows whoever leads">👣 Lead the party</button>'}</div>`
+        : ''
+    }<div class="rtabs"><button data-rt="skills" class="${R.tab === 'skills' ? 'on' : ''}">Abilities</button><button data-rt="bag" class="${R.tab === 'bag' ? 'on' : ''}">Bag${nItems ? ' (' + nItems + ')' : ''}</button></div><div class="rlist">${list}</div>${u.order ? `<button class="rfree" data-rx="free">${R.ex && !R.auto ? 'Back to the party' : 'Stop holding: move on their own'}</button>` : `<p class="rhint">Tap the ground to move ${u.name} there, or a monster to attack it.${R.ex && !R.auto ? ' Tap ✕ to lead the whole party again.' : ''}</p>`}`;
+  }
+  box.querySelector('.rsn small').textContent =
+    `❤️ ${Math.ceil(u.hp)}/${u.max} · 🔷 ${Math.floor(u.mp)}/${u.mmax}`;
+  if (R.tab === 'skills')
+    ab.forEach(a => {
+      const b = box.querySelector(`[data-ra="${a.id}"]`);
+      if (!b) return;
+      const w = a.wait();
+      b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
+      b.querySelector('.rcd').style.height = (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%';
+      b.querySelector('em').textContent =
+        w > 0.05 ? w.toFixed(1) + 's' : a.mp ? a.mp + ' mana' : 'free';
+    });
+}

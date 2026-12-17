@@ -402,8 +402,11 @@ js/                 Game code, loaded in this order:
   defenses.js       Walls, guards, patrols, the dungeon breaking open
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
-  raid.js           Real-time top-down battles (dungeon levels, with level 1 in the goblin town, and dungeon breaks): maps,
-                    party AI, monsters, party HUD
+  raid.js           Real-time battles: starting them (maps, party, monsters), results and loot,
+                    the battle screen and HUD
+  raidfight.js      The fight itself: each step, hits, monsters, attacks, skills, spells, heals
+  raidcontrol.js    The player's controls: orders, casting, items, ability buttons, rings, taps
+  raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: making your hero, the main character
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
