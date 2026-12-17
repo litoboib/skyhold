@@ -1,5 +1,6 @@
 // Building interiors: walk inside a town building (ROOMS in data.js). Tap the floor to walk,
 // tap furniture to use it, tap a champion to chat with them or take control of them.
+import { t } from './text.js';
 import { RI, SKINS } from './champions.js';
 import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
 import { RESI, ROOMTALK, WISH } from './life.js';
@@ -143,7 +144,7 @@ export function enterRoom(key) {
     room = ROOMS[k];
   if (!room || UI.busy) return;
   t3Ensure();
-  const name = p ? BLD[p.k].n : k === 'lodge' ? 'Champion lodge' : 'Guardhouse';
+  const name = p ? BLD[p.k].n : t(k === 'lodge' ? 'in.lodge' : 'in.guard');
   IN = {
     key,
     k,
@@ -190,9 +191,7 @@ export function enterRoom(key) {
   };
   if (!IN.you.c) IN.men.unshift(IN.you);
   IN.you.mine = true;
-  IN.msg = you
-    ? `You walk in as <b>${you.name}</b>. Tap the floor to walk, furniture to use it, or someone to talk.`
-    : 'Nobody is free to come with you. Tap the floor to look around.';
+  IN.msg = you ? t('in.start', { name: you.name }) : t('in.alone');
   inOpen();
 }
 function inOpen() {
@@ -200,7 +199,7 @@ function inOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'inside';
-    o.innerHTML = `<div class="iwrap"><canvas id="icv" aria-label="Building interior"></canvas><div class="itop"><b id="iname"></b><span><button id="ibuild" aria-pressed="false">🔨 Build</button> <button id="ileave">🚪 Leave</button></span></div><div class="ipan" id="ipan" aria-live="polite"></div></div>`;
+    o.innerHTML = `<div class="iwrap"><canvas id="icv" aria-label="${t('in.label')}"></canvas><div class="itop"><b id="iname"></b><span><button id="ibuild" aria-pressed="false">${t('in.build')}</button> <button id="ileave">${t('in.leave')}</button></span></div><div class="ipan" id="ipan" aria-live="polite"></div></div>`;
     document.body.appendChild(o);
     o.querySelector('#ileave').onclick = inClose;
     o.querySelector('#ibuild').onclick = buildToggle;
@@ -277,19 +276,15 @@ function inReach() {
     if (q.act === 'fallen') {
       const fl = (S.fallen || []).slice(-6).reverse();
       IN.msg += fl.length
-        ? 'Carved here: ' + fl.map(f => f.n).join(', ') + '.'
-        : 'No names yet. May it stay that way.';
+        ? t('in.carved', { names: fl.map(f => f.n).join(', ') })
+        : t('in.noNames');
     } else if (q.act)
-      IN.msg += `<button class="cta" data-ia="${q.act}">${{ openwk: 'Manage workers', openlg: 'Open lodge', opendef: 'Open defenses' }[q.act] || 'Use'}</button>`;
+      IN.msg += `<button class="cta" data-ia="${q.act}">${t({ openwk: 'walk.workers', openlg: 'walk.lodge', opendef: 'walk.defenses' }[q.act] || 'in.use')}</button>`;
   } else if (s.m) {
     const c = s.m.c,
-      why = {
-        job: 'At work here.',
-        cook: 'Cooking for the lodge.',
-        rest: 'Taking it easy.',
-        visit: 'Visiting.',
-      }[s.m.r];
-    IN.msg = `<b>${c.name} ${'★'.repeat(c.star)}</b> · ${mood(c).e} ${mood(c).n}<br>${why}${IN.you.c ? ' ' + relLab(relV(IN.you.c.name, c.name)).e + ' ' + relLab(relV(IN.you.c.name, c.name)).n + ' with ' + IN.you.c.name + '.' : ''}<div class="irow">${IN.you.c ? '<button class="cta" data-ia="chat">💬 Chat</button>' : ''}<button class="cta" data-ia="swap">🎮 Control ${c.name}</button></div>`;
+      why = s.m.r ? t('in.why.' + s.m.r) : '',
+      rel = IN.you.c && relLab(relV(IN.you.c.name, c.name));
+    IN.msg = `<b>${c.name} ${'★'.repeat(c.star)}</b> · ${mood(c).e} ${mood(c).n}<br>${why}${rel ? ' ' + t('walk.with', { rel: rel.e + ' ' + rel.n, name: IN.you.c.name }) : ''}<div class="irow">${IN.you.c ? `<button class="cta" data-ia="chat">${t('walk.chat')}</button>` : ''}<button class="cta" data-ia="swap">${t('in.control', { name: c.name })}</button></div>`;
   }
   inPanel();
 }
@@ -307,7 +302,7 @@ function inAct(a) {
       b1.hap = Math.min(100, (b1.hap ?? 50) + (cl ? -1 : 1));
     }
     const line = vpick(cl ? ROOMTALK.clash : ROOMTALK.warm);
-    IN.msg = `<b>${b1.name}:</b> “${line}”${IN.chats[k] > 1 ? '' : cl ? '<br><small>They don’t get along.</small>' : '<br><small>They feel a little closer.</small>'}`;
+    IN.msg = `<b>${b1.name}:</b> “${line}”${IN.chats[k] > 1 ? '' : `<br><small>${t(cl ? 'walk.clash' : 'walk.closer')}</small>`}`;
     IN.chats[k]++;
     s.m.say = { s: cl ? '😤' : '💬', t: 2.5 };
     IN.you.say = { s: '💬', t: 2.5 };
@@ -319,7 +314,7 @@ function inAct(a) {
     s.m.mine = true;
     s.m.path = [];
     IN.sel = null;
-    IN.msg = `You are now <b>${s.m.c.name}</b>.`;
+    IN.msg = t('walk.youAre', { name: s.m.c.name });
     inPanel();
   } else if (a === 'openwk' || a === 'openlg' || a === 'opendef') {
     const key = IN.key;
@@ -495,7 +490,7 @@ function inDraw() {
       g.fillStyle = '#fff';
       g.strokeStyle = 'rgba(0,0,0,.6)';
       g.lineWidth = 3;
-      const nm = c ? c.name : 'You';
+      const nm = c ? c.name : t('in.you');
       g.strokeText(nm, m.x, m.y + 24);
       g.fillText(nm, m.x, m.y + 24);
       if (m.say) {
@@ -536,7 +531,7 @@ function buildToggle() {
   IN.pick = null;
   IN.bsel = null;
   IN.sel = null;
-  IN.msg = IN.build ? '' : 'Done building.';
+  IN.msg = IN.build ? '' : t('in.builtDone');
   document.getElementById('ibuild').classList.toggle('on', IN.build);
   inPanel();
 }
@@ -544,7 +539,7 @@ const furnOwned = f => (S.furn || {})[f] || 0;
 function buildHtml() {
   const d = IN.bsel;
   if (d)
-    return `<b>${FURNITURE[d.f].icon || FURNITURE[d.f].e} ${FURNITURE[d.f].n}</b><br><small>Placed by you. Tap an empty spot to move it, or put it in storage.</small><div class="irow"><button class="cta" data-ia="bstore">📦 To storage</button><button class="cta" data-ia="bdone">Done</button></div>`;
+    return `<b>${FURNITURE[d.f].icon || FURNITURE[d.f].e} ${FURNITURE[d.f].n}</b><br><small>${t('in.placed')}</small><div class="irow"><button class="cta" data-ia="bstore">${t('in.toStorage')}</button><button class="cta" data-ia="bdone">${t('in.done')}</button></div>`;
   const row = Object.keys(FURNITURE)
     .map(f => {
       const F = FURNITURE[f],
@@ -552,25 +547,25 @@ function buildHtml() {
         ok = own || afford(F.cost);
       return `<button class="ifur ${IN.pick === f ? 'on' : ''}" data-if="${f}" ${ok ? '' : 'disabled'}><b>${F.icon || F.e}</b><span>${F.n}</span><small>${
         own
-          ? own + ' in storage'
+          ? t('in.inStorage', { n: own })
           : Object.keys(F.cost)
               .map(k => RESI[k] + F.cost[k])
               .join(' ')
       }</small></button>`;
     })
     .join('');
-  return `<div class="ibh">${IN.pick ? 'Tap the grid to place it.' : 'Pick furniture, then tap the grid. Tap your own furniture to move or store it.'}${IN.bmsg ? ' <b>' + IN.bmsg + '</b>' : ''}</div><div class="ifurs">${row}</div>`;
+  return `<div class="ibh">${t(IN.pick ? 'in.place' : 'in.pick')}${IN.bmsg ? ' <b>' + IN.bmsg + '</b>' : ''}</div><div class="ifurs">${row}</div>`;
 }
 // Can a w×h box go at (x, y)? '' when it can, or why not.
 function fitWhy(x, y, w, h, skip) {
-  if (x < 0 || x + w > IW || y < IWALL || y + h > IH - 40) return 'Out of the room.';
-  if (x < IW / 2 + 40 && x + w > IW / 2 - 40 && y + h > IH - 80) return 'Keep the door clear.';
+  if (x < 0 || x + w > IW || y < IWALL || y + h > IH - 40) return t('in.out');
+  if (x < IW / 2 + 40 && x + w > IW / 2 - 40 && y + h > IH - 80) return t('in.door');
   if (
     IN.room.props.some(
       q => q.decor !== skip && x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y,
     )
   )
-    return 'Something is already there.';
+    return t('in.taken');
   return '';
 }
 // Would the room still let everyone reach every piece of built-in furniture and the door?
@@ -617,7 +612,7 @@ function buildTap(x, y) {
     if (moving) Object.assign(d, old);
     else list.pop();
     IN.room.props = roomProps(IN.key);
-    IN.bmsg = 'That would block the way.';
+    IN.bmsg = t('in.block');
     return inPanel();
   }
   if (!moving) {
@@ -712,12 +707,12 @@ export function wishHtml(c) {
   const ws = wishes(c);
   if (!ws.length) return '';
   const k = ws[0].k;
-  return `<h2 style="margin:12px 0 6px">Wishes</h2><div class="wishes">${ws
+  return `<h2 style="margin:12px 0 6px">${t('in.wishes')}</h2><div class="wishes">${ws
     .map(w => {
       const F = FURNITURE[w.f];
-      return `<div class="wish ${w.ok ? 'ok' : ''}"><b>${F.icon || F.e}</b><span>${F.n}<small>${w.ok ? '✓ In ' + roomName(k) : 'Wanted in ' + roomName(k)}</small></span></div>`;
+      return `<div class="wish ${w.ok ? 'ok' : ''}"><b>${F.icon || F.e}</b><span>${F.n}<small>${t(w.ok ? 'in.wishOk' : 'in.wishWant', { room: roomName(k) })}</small></span></div>`;
     })
     .join(
       '',
-    )}</div><p class="syp">${c.name} is happier for each wish placed in ${roomName(k)}: enter it and use 🔨 Build. ${ws.every(w => w.ok) ? 'Every wish is granted.' : ''}</p>`;
+    )}</div><p class="syp">${t('in.wishNote', { name: c.name, room: roomName(k) })} ${ws.every(w => w.ok) ? t('in.allWishes') : ''}</p>`;
 }
