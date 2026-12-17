@@ -1,0 +1,121 @@
+// Battles, run headless with the party playing itself (window.skyAuto).
+const { withPage, newGame, ok, eq } = require('./lib');
+
+// A party of five at dungeon level L, all of the given star.
+const party = (L, star) => {
+  const mk = (role, cls, el) => {
+    const c = { name: newName(), role, star, tier: 1, v: 1 };
+    if (cls) c.cls = cls;
+    if (el) c.el = el;
+    addCls(c);
+    ensureInv(c);
+    setFloor(c, L - 1);
+    c.rs = 60;
+    c.hap = 60;
+    return c;
+  };
+  S.champs = [
+    mk('tank'),
+    mk('healer'),
+    mk('damage', 'Assassin'),
+    mk('damage', 'Archer'),
+    mk('damage', 'Mage', 'fire'),
+  ];
+  S.bench = [];
+  S.unlocked = L;
+  S.started = true;
+  busy = false;
+};
+const runOut = () => {
+  if (R.raf) cancelAnimationFrame(R.raf);
+  let n = 0;
+  while (!R.over && n < 40000) {
+    raidStep(0.05);
+    n++;
+  }
+};
+
+module.exports = {
+  'the goblin town (level 1) can be won': () =>
+    withPage(async page => {
+      await newGame(page, 0);
+      const r = await page.evaluate(runOut => {
+        window.skyAuto = true;
+        fight(1);
+        eval('(' + runOut + ')')();
+        return [R.killed === R.gobs.length, S.unlocked, S.last];
+      }, runOut.toString());
+      eq(r, [true, 2, 'win'], 'town cleared');
+    }),
+  'a dungeon level mixes monster kinds and can be won': () =>
+    withPage(async page => {
+      const r = await page.evaluate(
+        ([party, runOut]) => {
+          eval('(' + party + ')')(3, 2);
+          window.skyAuto = true;
+          startDungeon(3);
+          const kinds = new Set(R.gobs.map(g => g.k)),
+            ranged = R.gobs.filter(g => g.rng).length;
+          eval('(' + runOut + ')')();
+          return {
+            kinds: kinds.size,
+            allGoblins: [...kinds].every(
+              k => FAMILY.Goblins.roster.some(r => r[0] === k) || k === FAMILY.Goblins.boss,
+            ),
+            ranged,
+            won: R.won,
+            gear: /Gear found/.test(R.result),
+          };
+        },
+        [party.toString(), runOut.toString()],
+      );
+      ok(r.kinds >= 3, 'only ' + r.kinds + ' monster kinds');
+      ok(r.allGoblins, 'a non-goblin on a goblin level');
+      ok(r.ranged > 0, 'no archers or shamans');
+      ok(r.won && r.gear, 'level 3 not won, or no gear reported');
+    }),
+  'a dungeon break can be held off': () =>
+    withPage(async page => {
+      const r = await page.evaluate(
+        ([party, runOut]) => {
+          eval('(' + party + ')')(5, 2);
+          S.breakQ = 1;
+          startDefense();
+          R.brief = '';
+          eval('(' + runOut + ')')();
+          raidDraw();
+          return [R.mode, R.over, R.gobs.filter(g => g.dead).length === R.gobs.length];
+        },
+        [party.toString(), runOut.toString()],
+      );
+      eq(r, ['defense', true, true], 'defense');
+    }),
+  'leading the party room by room clears a level': () =>
+    withPage(async page => {
+      const r = await page.evaluate(party => {
+        eval('(' + party + ')')(2, 2);
+        S.walker = S.champs[2].name;
+        startDungeon(2);
+        if (R.raf) cancelAnimationFrame(R.raf);
+        const run = s => {
+          for (let i = 0; i < s / 0.05 && !R.over; i++) raidStep(0.05);
+        };
+        // Nothing moves without orders (after the party steps into formation).
+        run(3);
+        const p = R.units.map(u => [u.x, u.y]);
+        run(5);
+        const still = R.units.every((u, i) => Math.hypot(u.x - p[i][0], u.y - p[i][1]) < 30);
+        for (const k of R.map.camps.filter(k => !k.side)) {
+          const d = R.map.doors.find(d => !d.vert && Math.abs(d.x - k.x) < 1 && d.y > k.y);
+          delveTap(d.x, d.y + 40);
+          run(25);
+          delveTap(k.x, k.y + 60);
+          run(40);
+          if (R.over) break;
+        }
+        return { still, won: R.won };
+      }, party.toString());
+      ok(r.still, 'the party moved without orders');
+      ok(r.won, 'the led party did not win level 2');
+    }),
+};

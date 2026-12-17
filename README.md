@@ -36,6 +36,42 @@ npm run format
 
 `npm run format:check` reports files that need formatting without changing them. Many editors (VS Code with the Prettier extension, for example) can also format on save using the same settings.
 
+## Tests
+
+`tests/` plays the game in a real (headless) browser and checks it: the data tables only point at
+things that exist, gear rules and drop chances, starting a town, battles (the goblin town, a
+dungeon level, a dungeon break, leading the party room by room), expeditions and the pantry, the
+3D town, dungeons, breaks and rooms (including tapping), and the fallbacks to 2D when 3D fails.
+Run them after every change:
+
+```bash
+npm test
+```
+
+Run only some files by name (for example the gear and 3D tests), or test the built single file:
+
+```bash
+npm test -- gear view3d
+```
+
+```bash
+npm run test:dist
+```
+
+The tests need Playwright and its Chromium once:
+
+```bash
+npm i -D playwright && npx playwright install chromium
+```
+
+To add a test, add a case to a `tests/*.test.js` file: each exports named async functions that
+fail by throwing (`ok` and `eq` in `tests/lib.js` help). `withPage` opens a fresh game page and
+fails the case if the page logs an error.
+
+`npm run balance` plays dungeon levels many times with a standard party and reports wins,
+deaths, time and how much was cleared (`npm run balance -- 40 1:1 3:2` for 40 runs each of
+level 1 at 1★ and level 3 at 2★). Run it after changing monsters or battle numbers.
+
 ## Tuning the game
 
 Game data lives in table files, one per topic, separate from the code that uses them. Adding
@@ -132,9 +168,9 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `WISH`, `ROOMTALK`: what champions wish for inside buildings, and chat lines
 - `WX`: weather; `PERS`, `CLASH`, `RESI`: personalities, clashes, resource icons and names
 
-For balance testing, set `window.skyAuto = true` before starting a level: the party then
-plays itself (every door open, each champion engaging, marching room to room), so
-`raidStep(dt)` can run a whole level headless.
+For balance testing (`npm run balance` does this), set `window.skyAuto = true` before starting
+a level: the party then plays itself (every door open, each champion engaging, marching room to
+room), so `raidStep(dt)` can run a whole level headless.
 
 Champions level up by climbing: each victory on a dungeon level a champion hasn't cleared yet raises them one level. A party can only go one level past what its least-climbed member has cleared.
 
@@ -388,6 +424,8 @@ js/                 Game code, loaded in this order:
   main.js           Startup: save migration, buttons, the 30-second game tick
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
+scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases
 art/                3D art (Kenney, CC0): the Retro Fantasy Kit and Animated Characters Retro;
                     art/custom holds champions' own models
 ```
