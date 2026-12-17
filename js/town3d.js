@@ -878,7 +878,7 @@ function t3Skin(c, body) {
 // - a bare shape (made by scripts/custom3d.mjs from a big unrigged sculpt): moved as a puppet,
 //   with a breath when standing, a bob and lean when walking, a swing to strike and a fall.
 // Example: const T3CUSTOM = { Wrenik: 'mage1' };
-const T3CUSTOM = {};
+const T3CUSTOM = { Mara: 'mage1' };
 const t3CustomOf = c => {
   const k = c && T3CUSTOM[c.name];
   return k && typeof A3D !== 'undefined' && A3D.custom && A3D.custom[k] ? k : null;
@@ -1119,7 +1119,7 @@ function t3Man(m, scene = T3.scene) {
   const g = new THREE.Group();
   g.add(o, ring);
   scene.add(g);
-  return { g, o, mixer, act, cur: 'idle', ring, c, yaw: 0, px: m.x, py: m.y };
+  return { g, o, mixer, act, cur: 'idle', ring, c, own: t3CustomOf(c), yaw: 0, px: m.x, py: m.y };
 }
 // Keeps a 3D figure for everyone in the streets, walking, running or idling, facing their way.
 function t3SyncMen(dt) {
@@ -1127,7 +1127,7 @@ function t3SyncMen(dt) {
   TW.men.forEach(m => {
     seen.add(m);
     let f = T3.men.get(m);
-    if (f && f.c !== m.c) {
+    if (f && (f.c !== m.c || f.own !== t3CustomOf(m.c))) {
       T3.scene.remove(f.g);
       f = null;
     }

@@ -214,7 +214,7 @@ npm i --no-save three@0.170.0 && node scripts/pack3d.mjs
 ```
 
 A champion can have a model of their own: `T3CUSTOM` in `js/town3d.js` maps a name to a model in
-`art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
+`art/custom/` (Mara tries out `mage1`, the uploaded mage sculpt), packed by `scripts/pack3d.mjs`.
 
 - **Rigged models** (`art/custom/<name>.glb`, with a skeleton, a texture and animations) play
   their own animations. Clips are matched by name: idle, walk, run, attack (or slash, swing,
