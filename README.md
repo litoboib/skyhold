@@ -312,11 +312,14 @@ Town defenses (dungeon breaks) are in 3D as well, in daylight: the broken portal
 shattered columns round a pulsing violet pool, at the top of the field; the road winding down to
 the town wall, with braziers at the gate; the town's houses behind it. There is no fog of war.
 
-The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game. Run
-this after changing `art/`:
+The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game,
+squeezed to keep the download small: models quantized, character skins as WebP, animation clips
+as 16-bit numbers, and kit pieces the game never builds with left out (`KIT_SKIP` in the script).
+Run this after changing `art/`:
 
 ```
-npm i --no-save three@0.170.0 && node scripts/pack3d.mjs
+npm i --no-save three@0.170.0 sharp @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4
+node scripts/pack3d.mjs
 ```
 
 A champion can have a model of their own: `T3CUSTOM` in `js/town3d.js` maps a name to a model in
@@ -336,7 +339,9 @@ npm i --no-save meshoptimizer@0.22.0 && node scripts/custom3d.mjs <model.glb> <n
 ```
 
 three.js is bundled into `vendor/three.min.js` with
-`npm i --no-save three@0.170.0 esbuild && node scripts/vendor3d.js`.
+`npm i --no-save three@0.170.0 esbuild && node scripts/vendor3d.js`. Only the parts the game uses
+go in (every `THREE.Name` in `js/`), so rebuild it after using a new part of three.js; a test fails
+until you do.
 
 ## Building interiors
 

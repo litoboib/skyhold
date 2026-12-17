@@ -1,7 +1,27 @@
 // The 3D views: the town, a dungeon, a dungeon break and a room, and tapping in them.
+const fs = require('fs'),
+  path = require('path');
 const { withPage, newGame, wait3d, ok, eq } = require('./lib');
 
 module.exports = {
+  // vendor/three.min.js holds only the parts of three.js the game uses (scripts/vendor3d.js).
+  'every part of three.js the game uses is bundled': () =>
+    withPage(async page => {
+      const dir = path.join(__dirname, '..', 'js'),
+        names = [
+          ...new Set(
+            fs
+              .readdirSync(dir)
+              .flatMap(f =>
+                [...fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/\bTHREE\.(\w+)/g)].map(
+                  m => m[1],
+                ),
+              ),
+          ),
+        ];
+      const missing = await page.evaluate(n => n.filter(k => THREE[k] === undefined), names);
+      eq(missing, [], 'missing from vendor/three.min.js (run scripts/vendor3d.js)');
+    }),
   'the town shows in 3D and taps select and walk': () =>
     withPage(async page => {
       await newGame(page);

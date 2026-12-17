@@ -254,6 +254,19 @@ function t3LoadAll() {
         side: m.name === 'tree' || m.name === 'fence' ? THREE.DoubleSide : THREE.FrontSide,
       }));
     },
+    // The packed models store positions and normals as small integers (quantized, to keep the
+    // download small); kit pieces are moved and merged, so they go back to plain floats here.
+    float = geo => {
+      for (const k in geo.attributes) {
+        const a = geo.attributes[k];
+        if (a.array instanceof Float32Array) continue;
+        const f = new Float32Array(a.count * a.itemSize);
+        for (let i = 0; i < a.count; i++)
+          for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+        geo.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+      }
+      return geo;
+    },
     bake = (geo, m) => {
       const uv = geo.attributes.uv;
       if (!uv || !m.map) return geo;
@@ -279,7 +292,10 @@ function t3LoadAll() {
                 ? t3Sub(geo, gr.start, gr.count)
                 : geo.clone().setDrawRange(gr.start, gr.count);
             }
-            parts.push({ geo: bake(geo.clone(), m).applyMatrix4(o.matrixWorld), mat: lit(m) });
+            parts.push({
+              geo: bake(float(geo.clone()), m).applyMatrix4(o.matrixWorld),
+              mat: lit(m),
+            });
           });
         });
         T3.kit[n] = parts;
@@ -320,6 +336,15 @@ function t3LoadAll() {
       ),
     );
   T3.mats = mats;
+  // Clips are packed as 16-bit integers in base64 (scripts/pack3d.mjs): times in milliseconds,
+  // rotations × 32767, positions in millimetres.
+  const i16 = (s, k) => {
+    const b = buf(s),
+      q = new Int16Array(b),
+      f = new Float32Array(q.length);
+    for (let i = 0; i < q.length; i++) f[i] = q[i] / k;
+    return f;
+  };
   T3.clips = {};
   for (const k in A3D.clips) {
     const c = A3D.clips[k];
@@ -328,8 +353,8 @@ function t3LoadAll() {
       c.d,
       c.t.map(([n, t, v]) =>
         /quaternion$/.test(n)
-          ? new THREE.QuaternionKeyframeTrack(n, t, v)
-          : new THREE.VectorKeyframeTrack(n, t, v),
+          ? new THREE.QuaternionKeyframeTrack(n, i16(t, 1000), i16(v, 32767))
+          : new THREE.VectorKeyframeTrack(n, i16(t, 1000), i16(v, 1000)),
       ),
     );
   }
