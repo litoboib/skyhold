@@ -651,3 +651,40 @@ function drawGrid(g) {
     g.setLineDash([]);
   });
 }
+
+// ---------- Champion wishes (WISH in data.js), shown in the Units > Social tab ----------
+// The room a champion thinks of as theirs: their workplace, the guardhouse, or the lodge.
+function homeRoom(c) {
+  const i = S.plots.findIndex(p => p && (p.w || []).includes(c.name));
+  if (i >= 0 && ROOMS[S.plots[i].k]) return i;
+  return isGuard(c.name) ? 'guard' : 'lodge';
+}
+const roomName = k =>
+  typeof k === 'number'
+    ? 'the ' + BLD[S.plots[k].k].n.toLowerCase()
+    : k === 'lodge'
+      ? 'the lodge'
+      : 'the guardhouse';
+// A champion's wishes with whether each is placed in their room; picked once and kept.
+function wishes(c) {
+  if (!c.wish) {
+    const pool = (WISH.likes[c.pers] || Object.keys(FURNITURE)).filter(f => FURNITURE[f]);
+    c.wish = pool.sort(() => Math.random() - 0.5).slice(0, WISH.count);
+  }
+  const k = homeRoom(c),
+    here = ((S.decor || {})[k] || []).map(d => d.f);
+  return c.wish.map(f => ({ f, k, ok: here.includes(f) }));
+}
+function wishHtml(c) {
+  const ws = wishes(c);
+  if (!ws.length) return '';
+  const k = ws[0].k;
+  return `<h2 style="margin:12px 0 6px">Wishes</h2><div class="wishes">${ws
+    .map(w => {
+      const F = FURNITURE[w.f];
+      return `<div class="wish ${w.ok ? 'ok' : ''}"><b>${F.icon || F.e}</b><span>${F.n}<small>${w.ok ? '✓ In ' + roomName(k) : 'Wanted in ' + roomName(k)}</small></span></div>`;
+    })
+    .join(
+      '',
+    )}</div><p class="syp">${c.name} is happier for each wish placed in ${roomName(k)}: enter it and use 🔨 Build. ${ws.every(w => w.ok) ? 'Every wish is granted.' : ''}</p>`;
+}

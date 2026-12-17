@@ -44,6 +44,9 @@ const eligible = () =>
     .sort((a, b) => S.champs.includes(b) - S.champs.includes(a) || b.wins - a.wins);
 const canFill = () => !!S.lodge && S.lodge.rooms.includes(null) && eligible().length > 0;
 function hapTarget(c) {
+  return Math.min(100, hapBase(c) + WISH.hap * wishes(c).filter(w => w.ok).length);
+}
+function hapBase(c) {
   const L = S.lodge;
   if (L.hp <= 0) return 40;
   if (L.chefs.includes(c.name)) return 60;

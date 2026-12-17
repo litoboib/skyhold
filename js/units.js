@@ -423,6 +423,9 @@ function combatHtml(c, s, row, crit, acc, d) {
   }${c.legend ? `<p class="syp">${LEG[c.legend].kit.map(x => `<b>${x[0]}:</b> ${x[1]}`).join('<br>')}</p>` : ''}`;
 }
 function socialHtml(c, row) {
+  return socialBase(c, row) + wishHtml(c);
+}
+function socialBase(c, row) {
   const so = c.soc ?? 50,
     sl = so >= 70 ? 'Very social' : so >= 45 ? 'Friendly' : so >= 25 ? 'Reserved' : 'Loner';
   return `<table>${row('Personality', c.pers || '—')}${row('Sociability', so + ' · ' + sl)}${row('Happiness', mood(c).e + ' ' + Math.round(c.hap ?? 50) + ' · ' + mood(c).n)}${row('Resolve', resolveTxt(c))}${c.grief ? row('Grieving', '🖤 for ' + c.grief.n + ' · about ' + Math.ceil(c.grief.h) + 'h') : ''}${row('Home', homeTxt(c))}${row('Job', jobTxt(c))}${row('Dungeon wins', c.wins || 0)}</table><p class="syp">${PERS[c.pers] || ''} ${so >= 60 ? 'Enjoys a busy lodge and gets happier with company around.' : so < 40 ? 'A crowded lodge wears on them a little.' : ''}</p>${relHtml(c)}`;

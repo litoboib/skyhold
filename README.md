@@ -58,8 +58,8 @@ Most balance numbers live in `js/data.js`:
   draughts, fire flasks), stack size and how often they drop
 - `LEISURE`: where champions spend free time (wandering, relaxing at the lodge, planned
   taverns and restaurants), how long they stay, and which personalities prefer which spot
-- `ROOMS`, `FURNITURE`, `ROOMTALK`: building interiors (built-in furniture of each room,
-  furniture the player can build, and chat lines)
+- `ROOMS`, `FURNITURE`, `WISH`, `ROOMTALK`: building interiors (built-in furniture of each room,
+  furniture the player can build, what champions wish for, and chat lines)
 - `WANDER`: town wandering (walking speed, how many walkers show, hourly chances of finds,
   consumables and meetings)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
@@ -129,7 +129,11 @@ lodge and the guardhouse). You walk in as a champion who is there, or one with f
   are placed for free. The door must stay clear and nothing may block the way to the room's own
   furniture. Champions relaxing there use chairs, tables, couches and rugs.
 
-Planned: furniture from crafting and the store, and champions who want particular pieces.
+Champions have **wishes** (Units > Social): one or two pieces of furniture, picked by
+personality, that they want in their own building (their workplace, the guardhouse for guards,
+the lodge for everyone else). Each wish placed there raises their happiness (`WISH`).
+
+Planned: furniture from crafting and the store.
 
 ## Magic Tower (work in progress)
 

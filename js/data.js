@@ -765,6 +765,25 @@ const FURNITURE = {
   },
   statue: { e: '🗿', n: 'Statue', w: 1, h: 1, c: '#8d8a80', cost: { stone: 30, gold: 15 } },
 };
+// Champion wishes: furniture each personality tends to want in their own building (their
+// workplace, the guardhouse for guards, the lodge for everyone else). Each champion wants
+// `count` pieces; every wish that is placed there raises their happiness target by `hap`.
+const WISH = {
+  count: 2,
+  hap: 6,
+  likes: {
+    Cheerful: ['couch', 'lamp', 'table'],
+    Brave: ['statue', 'barrel', 'table'],
+    Shy: ['chair', 'plant', 'shelf'],
+    'Hot-headed': ['barrel', 'statue'],
+    Calm: ['plant', 'rug', 'lamp'],
+    Proud: ['statue', 'rug', 'couch'],
+    Kind: ['table', 'plant', 'chair'],
+    Loner: ['shelf', 'chair', 'lamp'],
+    Curious: ['shelf', 'statue', 'lamp'],
+    Stubborn: ['chair', 'barrel'],
+  },
+};
 // What champions say when you chat with them inside a building.
 const ROOMTALK = {
   warm: [
