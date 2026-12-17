@@ -137,7 +137,7 @@ function climbFloor(team, L) {
 }
 // Every dungeon level is fought in real time on the battle map (raid.js).
 function fight(L) {
-  if (busy || S.champs.length !== 5 || L > partyCap()) return;
+  if (busy || !S.champs.length || S.champs.length > PARTY_MAX || L > partyCap()) return;
   S.last = '';
   startDungeon(L);
 }

@@ -62,7 +62,7 @@ function matsHtml(c) {
 function panelHtml(side) {
   if (msel === null) return '';
   const has = !!S.started,
-    full = S.champs.length === 5,
+    full = S.champs.length > 0, // any party can enter; PARTY_MAX is the most
     bn = (S.bench || []).length;
   let t = '',
     d = '',
@@ -88,7 +88,7 @@ function panelHtml(side) {
           .join(' · ')}</p><p class="pn">Reserve ${bn}/10</p>`;
       btn = `<button class="pb" data-act="summon1" ${S.res.gold < sc || bn >= 10 || busy ? 'disabled' : ''}>${bn >= 10 ? 'Reserve full' : 'Summon a champion'}</button>`;
       if (shortHanded()) {
-        body += `<p class="pn">⚠️ Too few champions to fill a party, and not enough gold to summon the rest. Wanderers and patrols may still turn up gold, or you can let this town go.</p>`;
+        body += `<p class="pn">⚠️ Too few champions to fill a party, and not enough gold to summon the rest. You can still fight short-handed, wait for wanderers and patrols to turn up gold, or let this town go.</p>`;
         btn += `<button class="pb" data-act="found">${abandon ? 'Tap again: abandon this town' : '🏚️ Found a new town'}</button>`;
       }
     }
@@ -159,16 +159,21 @@ function panelHtml(side) {
     const L = mon(sel),
       cap = partyCap(),
       low = S.champs.length ? S.champs.reduce((a, c) => (floorOf(c) < floorOf(a) ? c : a)) : null;
+    const short =
+      full && S.champs.length < PARTY_MAX
+        ? ` <b>Party 1 has ${S.champs.length} of ${PARTY_MAX} champions:</b> you can go in short-handed, but every empty spot makes it harder.`
+        : '';
     d = !has
-      ? 'Summon your 5 champions before you enter.'
+      ? 'Create your hero and call your champions before you enter.'
       : !full
-        ? `Party 1 has ${S.champs.length} of 5 champions. Fill the empty spots from the Units tab.`
+        ? 'Party 1 is empty. Add champions from the Units tab.'
         : sel === RAID.level
           ? `Level ${sel} of 100: 🏚️ The goblin-held town. A goblin warband holds the ruined town beyond the portal, ${RAID.camps.length} districts deep with their warchief at the town hall. Free it district by district. Fallen champions never return.`
           : !seenL(sel)
             ? `Level ${sel} of 100: ❔ Unknown. No scout has returned from this floor. Its monsters, their numbers and any bosses are a mystery until your first attempt.`
             : `Level ${sel} of 100: ${L.count} ${L.name.toLowerCase()} block the way. Fallen champions never return.` +
               (L.bn ? ' <b>⚠️ Bottleneck:</b> stronger, armored foes. +50% loot.' : '');
+    d += short;
     if (full)
       body = `${seenL(sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="Previous level">−</button><span>Level ${sel}</span><button data-act="lvp" aria-label="Next level">+</button></div><p class="pn">${(S.firstDone || []).includes(sel) ? '✓ First-clear relic claimed. Repeat runs still bring back materials.' : `First-clear reward: ${seenL(sel) ? relicOf(sel)[1] + ' ' + relicOf(sel)[2] + ' ×' + relicAmt(sel) : '❔ an unknown relic'}`}</p>${cap < S.unlocked ? `<p class="pn">This party can go up to level ${cap}: ${low.name} has ${floorOf(low) ? 'cleared level ' + floorOf(low) : 'not cleared any levels yet'}.</p>` : ''}<p class="pn">Champions gain a level each time they win on their next uncleared level.</p><p class="pn">Dungeon breaks in <b class="cdv">${left()}</b></p>`;
     btn = `<button class="pb" data-act="enter" ${!full || busy ? 'disabled' : ''}>${busy ? 'Champions are fighting' : sel === RAID.level ? '🏚️ Liberate the town' : !seenL(sel) ? 'Enter the unknown' : L.bn ? 'Attempt breakthrough' : 'Enter portal'}</button>`;

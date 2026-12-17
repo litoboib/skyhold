@@ -42,6 +42,7 @@ Most balance numbers live in `js/data.js`:
 
 - `STAR`: base stat multiplier for each star tier
 - `MAX_LV`, `LV_BONUS`: level cap, and stat gain per level
+- `PARTY_MAX`: the most champions in a party (any smaller party may still enter the dungeon)
 - `SUMMON_ODDS`: summon chances per star, and the dungeon level that unlocks 4★, 5★ and 6★
 - `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
 - `RANGED`: Archer weapons (bow, longbow, crossbows)
@@ -138,6 +139,9 @@ that happened while the game was closed are fought one after another when you re
 champions still act on their own, as defenders rushing to the gate.
 
 ## Death and fallen towns
+
+A party holds up to `PARTY_MAX` champions (5 for now), and any party from one champion up may
+enter the dungeon, though every empty spot makes it harder.
 
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
 often costs one. Only a new town's first 5 champions are free; every summon after that costs

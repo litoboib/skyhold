@@ -129,7 +129,7 @@ function tabs() {
     if (sw)
       sw.onclick = () => {
         const u = allUnits()[usel];
-        if (u && u.loc === 'Reserve' && S.champs.length < 5 && !usw) {
+        if (u && u.loc === 'Reserve' && S.champs.length < PARTY_MAX && !usw) {
           if (noParty(u.c)) {
             imsg = noParty(u.c);
             draw();
@@ -210,14 +210,14 @@ function banner() {
 function tip() {
   if (busy) return 'Your champions are fighting. Watch their health bars.';
   if (!S.started)
-    return 'Welcome to Skyhold! Create your hero at the summoning chamber, and four champions answer their call. You need a full party of 5 to enter the portal.';
+    return `Welcome to Skyhold! Create your hero at the summoning chamber, and four champions answer their call. Up to ${PARTY_MAX} champions enter the portal together.`;
   if (S.legendNew)
     return '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her in the Units tab.';
   if (S.evNew) return '💞 ' + S.evNew;
   if (shortHanded())
-    return 'Too few champions are left to fill a party. Scrape together gold for summons, or found a new town from the summoning chamber.';
-  if (!busy && S.champs.length < 5)
-    return 'Party 1 is missing members. Add brave reserve champions from the Units tab, or summon new ones.';
+    return 'Your champions are too few to fill a party, and gold is short. You can fight on short-handed, scrape together gold for summons, or found a new town from the summoning chamber.';
+  if (!busy && S.champs.length < PARTY_MAX)
+    return `Party 1 has ${S.champs.length} of ${PARTY_MAX} champions. You can still enter the portal, but it's harder short-handed. Add reserve champions from the Units tab, or summon new ones.`;
   if (S.report)
     return /stopped before the gate/.test(S.report)
       ? 'Your champions held off the dungeon break. Clear the next level before the dungeon breaks again.'

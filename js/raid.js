@@ -147,7 +147,7 @@ function startDungeon(L) {
 }
 function startBattle(cfg) {
   const team = cfg.team || S.champs;
-  if (busy || (!cfg.team && S.champs.length !== 5) || !team.length) return;
+  if (busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
   busy = true;
   S.report = '';
   const { map, mon: M } = cfg,

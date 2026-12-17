@@ -33,7 +33,7 @@ function heroWhy() {
   if (HD.role === 'damage' && !HD.cls) return 'Choose a fighting class.';
   if (HD.cls === 'Mage' && !HD.el) return 'Choose an element.';
   if (SKILLS[HD.role] && !HD.skill) return 'Choose a skill.';
-  if (heroMode === 'join' && S.champs.length >= 5 && (S.bench || []).length >= 10)
+  if (heroMode === 'join' && S.champs.length >= PARTY_MAX && (S.bench || []).length >= 10)
     return 'Your party and reserve are full. Make room first.';
   return '';
 }
@@ -186,7 +186,7 @@ function heroMake() {
   heroClose();
   if (heroMode === 'new') return summon(c);
   ensureInv(c);
-  if (S.champs.length < 5) S.champs.push(c);
+  if (S.champs.length < PARTY_MAX) S.champs.push(c);
   else (S.bench = S.bench || []).push(c);
   save();
   draw();

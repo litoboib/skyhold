@@ -972,6 +972,8 @@ const RESI = {
 // Gold to summon one champion. Only a new town's founding 5 champions are free: a town with no
 // champions and not enough gold to summon one has fallen, and the player founds a new one.
 const SUMMON_GOLD = 60;
+// The most champions in a party. Any party from 1 up to this many may enter the dungeon.
+const PARTY_MAX = 5;
 // Dungeon level `level` is the goblin-held town (js/raid.js startTown). Placeholder balance.
 // World units are pixels of the town map; times are in seconds.
 const RAID = {
