@@ -179,11 +179,11 @@ function enchHtml(p, ws) {
   let h = `<h2>✨ Enchanting</h2><p class="syp">Pick gear from the stash, then a rune. Move equipped gear to the stash first. A new rune replaces the old one.</p>`;
   if (!ws.length) return h + '<p class="syp">An apprentice must be studying here to enchant.</p>';
   if (!gear.length) return h + '<p class="syp">No gear in the stash.</p>';
-  h += `<div class="slots five">${gear.map(([it, i]) => `<button class="sl ${esel === i ? 'on' : ''}" data-en="${i}"><b>${KIND[it.k][0]}</b><small>${itemSub(it)}</small></button>`).join('')}</div>`;
+  h += `<div class="slots five">${gear.map(([it, i]) => `<button class="sl ${esel === i ? 'on' : ''}" data-en="${i}"><b>${itemIcon(it)}</b><small>${itemSub(it)}</small></button>`).join('')}</div>`;
   const it = S.stash[esel];
   if (emsg) h += `<div class="dt" style="margin:8px 0 0">${emsg}</div>`;
   if (!it || isCon(it)) return h;
-  h += `<div class="dt" style="margin-top:8px"><b>${KIND[it.k][0]} ${it.n}</b> · power +${it.p}${it.r ? '<br>Now: ' + runeTxt(it) : ''}<div class="erun">${Object.keys(
+  h += `<div class="dt" style="margin-top:8px"><b>${itemIcon(it)} ${it.n}</b> · power +${it.p}${it.r ? '<br>Now: ' + runeTxt(it) : ''}<div class="erun">${Object.keys(
     ENCHANT.rune,
   )
     .map(

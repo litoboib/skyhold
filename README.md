@@ -73,10 +73,20 @@ Most balance numbers live in `js/data.js`:
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
-- `BLD`, `SKINS`, `KIND`, `JOB`: buildings, skins, gear types, town jobs
-- `STARTER`: the common, low-grade weapon each champion starts with, by class or role (Worn
-  Bow, Worn Staff, Worn Sword, ...). Every new champion has it equipped; champions from older
-  saves who had no weapon get one once.
+- `BLD`, `SKINS`, `JOB`: buildings, skins, town jobs
+
+Gear lives in its own file, `js/gear.js`, so it can be balanced and grown without touching the
+rules in `js/inventory.js`:
+
+- `GEAR`: every kind of equipment: icon, name, wield group, hands, slots, stats per point of
+  power, ranged attack profile, drop weight. A new weapon or armor kind is a new entry.
+- `WIELD`: which weapon groups each class (damage dealers) or role can use, who dual wields,
+  and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
+  Champions from older saves who had no weapon get theirs once.
+- `QUALITY`: the words drops are named with (Worn ... Gleaming), which set their power.
+- `GRADE`: rarity grades with a stat multiplier, drop weight and first dungeon level. Only
+  Common exists for now; a rarer grade is one more entry.
+- `SLOTS`: the equipment slots and their order on screen.
 
 For balance testing, set `window.skyAuto = true` before starting a level: the party then
 plays itself (every door open, each champion engaging, marching room to room), so
@@ -296,6 +306,7 @@ js/                 Game code, loaded in this order:
   weather.js        Daily forecast and current weather
   units.js          Champions: summoning and odds, stats, dungeon climb levels, Units screen,
                     synthesizer (star essence), legends
+  gear.js           Gear tables: kinds, stats, who wields what, quality, grades, slots
   inventory.js      Gear drops, equipping, inventory and stash
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          Champion lodge: rooms, chefs, happiness, upgrades

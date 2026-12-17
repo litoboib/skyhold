@@ -1,16 +1,39 @@
-// Gear: item drops, equipping, inventory and stash.
+// Gear: item drops, equipping, inventory and stash. The gear tables are in js/gear.js.
+
+// Picks a key from a table of { key: { [field]: weight } }.
+function pickW(tab, f, ok = () => true) {
+  const ks = Object.keys(tab).filter(k => tab[k][f] > 0 && ok(tab[k])),
+    tot = ks.reduce((a, k) => a + tab[k][f], 0);
+  let r = Math.random() * tot;
+  for (const k of ks) if ((r -= tab[k][f]) < 0) return k;
+  return ks[ks.length - 1];
+}
+// A random piece of gear for dungeon level L.
 function newItem(L) {
-  // Ranged variants share the bow's drop chance, so other gear drops as often as before.
-  let k = pick(Object.keys(KIND).filter(x => x === 'bow' || !RANGED[x]));
-  if (k === 'bow') k = pick(Object.keys(RANGED));
-  const a = rnd(5);
-  return { k, p: 2 + L + a, n: ADJ[a] + ' ' + KIND[k][1] };
+  const k = pickW(GEAR, 'drop'),
+    a = rnd(QUALITY.length),
+    g = pickW(GRADE, 'w', G => L >= G.from),
+    it = { k, p: 2 + L + a, n: QUALITY[a] + ' ' + GEAR[k].n };
+  if (g !== 'common') it.g = g;
+  return it;
 }
 // Consumables (CONSUMABLE in data.js) sit in bag slots as stacks: { k, q }.
 const isCon = it => !!(it && CONSUMABLE[it.k]);
-const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : KIND[it.k][0]);
+const gearOf = k => GEAR[k] || GEAR.chest;
+const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
+const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : gearOf(it.k).e);
 const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p + (it.r ? ELS[it.r].e : ''));
-const isWeapon = k => k === 'weapon1h' || k === 'weapon2h' || !!RANGED[k];
+const isWeapon = k => !!GEAR[k] && !!GEAR[k].grp && GEAR[k].grp !== 'shield';
+// What one item adds, by its kind's stat table, its power and its grade.
+function itemStats(it) {
+  const G = gearOf(it.k),
+    p = it.p * gradeOf(it).mul,
+    // A hair off before ceil, so that 6 × 1/3 cannot round up to 3.
+    rd = G.rd === 'ceil' ? x => Math.ceil(x - 1e-9) : Math.round,
+    q = {};
+  for (const s in G.stat) q[s] = rd(p * G.stat[s]);
+  return q;
+}
 // What a rune adds to one piece of gear, as text.
 function runeTxt(it) {
   const R = ENCHANT.rune[it.r];
@@ -93,49 +116,35 @@ function starterWeapon(c) {
   if (c.sw) return;
   c.sw = 1;
   if (c.eq.main || c.inv.some(it => it && !isCon(it) && isWeapon(it.k))) return;
-  const w = STARTER[c.role === 'damage' ? c.cls : c.role] || STARTER.tank;
-  if (canUse(c, w[0])) c.eq.main = { k: w[0], p: STARTER_P, n: w[1] };
+  const w = wieldOf(c).start;
+  if (w && canUse(c, w[0])) c.eq.main = { k: w[0], p: STARTER_P, n: w[1] };
 }
+// What a champion can wield: by class for damage dealers, by role for everyone else.
+const wieldOf = c =>
+  WIELD[c.role === 'damage' ? c.cls : c.role] || (c.role === 'damage' ? WIELD_DEFAULT : WIELD.tank);
+// Armor and jewelry fit anyone; weapons and shields only those whose wield groups include them.
 function canUse(c, k) {
-  if (!['weapon1h', 'weapon2h', 'shield'].includes(k) && !RANGED[k]) return true;
-  const r = c.role,
-    cl = c.cls;
-  if (r === 'damage') {
-    if (cl === 'Archer') return !!RANGED[k];
-    if (cl === 'Mage' || cl === 'Necromancer') return k === 'weapon2h';
-    if (cl === 'Brawler') return k === 'weapon1h' || k === 'weapon2h';
-    return k === 'weapon1h';
-  }
-  if (r === 'tank' || r === 'healer') return !RANGED[k];
-  return k === 'weapon1h' || k === 'weapon2h';
+  const g = GEAR[k] && GEAR[k].grp;
+  return !g || wieldOf(c).g.includes(g);
 }
-// The ranged weapon profile an Archer fights with (a plain bow when none is equipped).
-const rangedOf = c =>
-  c.cls === 'Archer'
-    ? RANGED[c.eq && c.eq.main && RANGED[c.eq.main.k] ? c.eq.main.k : 'bow']
-    : null;
-const dual = c => c.role === 'damage' && (c.cls === 'Assassin' || c.cls === 'Brawler');
-const two = it => !!it && (it.k === 'weapon2h' || !!RANGED[it.k]);
+// The ranged weapon profile an Archer fights with (a plain bow when none is equipped):
+// { shots, hit, crit?, pierce?, atk, d }.
+function rangedOf(c) {
+  if (c.cls !== 'Archer') return null;
+  const m = c.eq && c.eq.main,
+    k = m && GEAR[m.k] && GEAR[m.k].shot ? m.k : 'bow',
+    G = GEAR[k];
+  return { ...G.shot, atk: G.stat.atk, d: G.d };
+}
+const dual = c => !!wieldOf(c).dual;
+const two = it => !!it && gearOf(it.k).hands === 2;
 function eqBonus(c) {
   const q = { hp: 0, atk: 0, def: 0 };
   for (const s in c.eq || {}) {
     const it = c.eq[s];
     if (!it) continue;
-    const p = it.p,
-      k = it.k;
-    if (k === 'weapon1h') q.atk += p;
-    else if (k === 'weapon2h') q.atk += Math.round(p * 1.6);
-    else if (RANGED[k]) q.atk += Math.round(p * RANGED[k].atk);
-    else if (k === 'shield') {
-      q.def += Math.ceil(p / 2);
-      q.hp += p * 3;
-    } else if (k === 'necklace' || k === 'ring' || k === 'bracelet') {
-      q.atk += Math.ceil(p / 2);
-      q.hp += p * 2;
-    } else {
-      q.hp += p * 4;
-      q.def += Math.ceil(p / 3);
-    }
+    const add = itemStats(it);
+    for (const t in add) q[t] = (q[t] || 0) + add[t];
   }
   for (const s in c.eq || {}) {
     const it = c.eq[s],
@@ -150,22 +159,8 @@ function equip(c, idx) {
   if (isCon(it)) return 'Consumables are used in battle: tap the champion, then Bag.';
   if (!canUse(c, it.k)) return c.name + ' cannot use that.';
   const eq = c.eq,
-    cand = {
-      weapon1h: dual(c) ? ['main', 'off'] : ['main'],
-      weapon2h: ['main'],
-      bow: ['main'],
-      shield: ['off'],
-      chest: ['chest'],
-      pants: ['pants'],
-      shoulder: ['shoulder'],
-      boots: ['boots'],
-      gloves: ['gloves'],
-      head: ['head'],
-      necklace: ['necklace'],
-      ring: ['ring1', 'ring2'],
-      bracelet: ['brace1', 'brace2'],
-      belt: ['belt'],
-    }[it.k];
+    G = gearOf(it.k),
+    cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
   let s;
   if (two(it)) {
     if (eq.off) return 'Free the off hand first.';
@@ -195,7 +190,7 @@ function invHtml(c) {
   const hint = t => `<p style="font-size:13px;color:var(--mute);margin:6px 0 0">${t}</p>`;
   return `<h2 style="margin:14px 0 6px">Equipment</h2><div class="slots">${SLOTS.map(([s, l]) => {
     const e = c.eq[s];
-    return `<button class="sl" data-q="${s}" aria-label="${l}"><b>${e ? KIND[e.k][0] : blk(s) ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
+    return `<button class="sl" data-q="${s}" aria-label="${l}"><b>${e ? itemIcon(e) : blk(s) ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
   }).join('')}</div>
  <h2 style="margin:14px 0 6px">Inventory (${c.inv.filter(Boolean).length}/10)</h2><div class="slots five">${c.inv.map((e, i) => `<button class="sl ${isel && isel.src === 'inv' && isel.i === i ? 'on' : ''}" data-v="${i}"><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`).join('')}</div>
  ${(S.res.potion || 0) > 0 ? `<button class="cta" id="pk" style="margin-top:6px">🧪 Pack a potion from town (${Math.floor(S.res.potion)} in stock)</button>` : hint(`Potions from the brewery can be packed here for battle. ${c.name} carries ${bagCount(c, 'potion')}.`)}
@@ -214,7 +209,7 @@ function invHtml(c) {
    it
      ? (isCon(it)
          ? `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} Used in battle from ${c.name}’s bag.</div>`
-         : `<div style="margin-top:8px;font-size:14px"><b>${KIND[it.k][0]} ${it.n}</b> · power +${it.p}${RANGED[it.k] ? ' · ' + RANGED[it.k].d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${canUse(c, it.k) ? '' : ' · ' + c.name + ' cannot use this'}</div>`) +
+         : `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${it.n}</b> · power +${it.p}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${canUse(c, it.k) ? '' : ' · ' + c.name + ' cannot use this'}</div>`) +
        (isel.src === 'inv'
          ? (isCon(it)
              ? it.k === 'potion'
