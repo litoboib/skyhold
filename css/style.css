@@ -680,11 +680,15 @@ button.skc {
 .srow select {
   width: 100%;
   font: inherit;
-  padding: 6px 8px;
+  padding: 6px 30px 6px 8px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: var(--panel);
   color: var(--ink);
+  /* The game's own arrow, so the box looks the same on every phone and computer. */
+  appearance: none;
+  background: var(--panel)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236a6784' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 12px 8px;
 }
 .stog {
   display: flex;

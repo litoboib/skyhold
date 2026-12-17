@@ -19,6 +19,9 @@ if (typeof window !== 'undefined' && window.SKYHOLD_SEED !== undefined) {
 }
 const rnd = n => Math.floor(rand() * n);
 const pick = a => a[rnd(a.length)];
+// For looks only (who walks where, idle chatter): never the game's dice, so animations running
+// at a different speed cannot change what the dice roll.
+const vpick = a => a[Math.floor(Math.random() * a.length)];
 let S,
   busy = false,
   sel = 1,

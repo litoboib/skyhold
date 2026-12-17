@@ -77,8 +77,8 @@ function walkOf(c) {
       x: WN[i][0],
       y: WN[i][1],
       at: i,
-      to: pick(wNext(i)),
-      wait: rand() * 3,
+      to: vpick(wNext(i)),
+      wait: Math.random() * 3,
     };
   }
   return w;
@@ -102,8 +102,8 @@ function walkStep(dt) {
       w.y = ty;
       const nx = wNext(w.to).filter(j => j !== w.at);
       w.at = w.to;
-      w.to = pick(nx.length && rand() < 0.85 ? nx : wNext(w.at));
-      if (rand() < WANDER.pause) w.wait = 1 + rand() * 4;
+      w.to = vpick(nx.length && Math.random() < 0.85 ? nx : wNext(w.at));
+      if (Math.random() < WANDER.pause) w.wait = 1 + Math.random() * 4;
     } else {
       w.x += (dx / d) * s;
       w.y += (dy / d / 1.5) * s;

@@ -40,6 +40,13 @@ async function open(opts = {}) {
     ...(opts.calm ? { timezoneId: 'UTC', locale: 'en-US' } : {}),
   });
   const page = await ctx.newPage();
+  // TEST_SLOW=4 runs the page on a processor 4 times slower, like a slow machine or phone.
+  if (process.env.TEST_SLOW)
+    await (
+      await ctx.newCDPSession(page)
+    ).send('Emulation.setCPUThrottlingRate', {
+      rate: +process.env.TEST_SLOW,
+    });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n')[1]));
   page.on('console', m => {

@@ -113,7 +113,7 @@ function iGo(m, pt) {
 // Picks the next place an occupant heads for, by why they are here.
 function iWander(m) {
   const ps = IN.room.props.filter(q => q[m.r]),
-    q = ps.length && Math.random() < 0.8 ? pick(ps) : null;
+    q = ps.length && Math.random() < 0.8 ? vpick(ps) : null;
   let pt = q ? iSpot(q, 1) : null;
   for (let t = 0; !pt && t < 20; t++) {
     const x = 30 + Math.random() * (IW - 60),
@@ -291,7 +291,7 @@ function inAct(a) {
       relAdd(a1.name, b1.name, cl ? -1 : 1.5);
       b1.hap = Math.min(100, (b1.hap ?? 50) + (cl ? -1 : 1));
     }
-    const line = cl ? pick(ROOMTALK.clash) : pick(ROOMTALK.warm);
+    const line = vpick(cl ? ROOMTALK.clash : ROOMTALK.warm);
     IN.msg = `<b>${b1.name}:</b> “${line}”${IN.chats[k] > 1 ? '' : cl ? '<br><small>They don’t get along.</small>' : '<br><small>They feel a little closer.</small>'}`;
     IN.chats[k]++;
     s.m.say = { s: cl ? '😤' : '💬', t: 2.5 };

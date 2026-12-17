@@ -93,6 +93,19 @@ async function check(page, name) {
   );
 }
 
+// Everyone in the town stands still in a fixed spot (on a slower machine they would otherwise
+// have walked further by the time of the picture).
+const standStill = page =>
+  page.evaluate(() =>
+    TW.men.forEach((m, i) => {
+      if (m === TW.you) return;
+      m.x = 420 + (i % 4) * 90;
+      m.y = TWALL + 260 + Math.floor(i / 4) * 80;
+      m.path = [];
+      m.wait = 1e9;
+    }),
+  );
+
 const shoot = (name, go) => () =>
   withPage({ calm: true, seed: 'pictures' }, async page => {
     // The game's fonts first, so text drawn on canvases uses them too.
@@ -122,6 +135,7 @@ module.exports = {
       draw();
     });
     await wait3d(page);
+    await standStill(page);
     await page.waitForTimeout(1500);
   }),
   'town buildings in 3D': shoot('town-buildings', async page => {
@@ -140,9 +154,9 @@ module.exports = {
       TW.you.x = q.x + q.w / 2;
       TW.you.y = q.y + q.h + 30;
       TW.you.path = [];
-      TW.men.forEach(m => m !== TW.you && ((m.x = 60), (m.y = TWH - 60), (m.path = [])));
       T3.look = null;
     });
+    await standStill(page);
     await page.waitForTimeout(1500);
   }),
   'town map': shoot('town-map', async page => {
@@ -150,6 +164,7 @@ module.exports = {
     await page.evaluate(() => {
       S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
       SET.town = 'map';
+      SET.anim = false; // the champions strolling on the island stay put
       save();
       draw();
     });

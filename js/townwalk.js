@@ -437,7 +437,7 @@ function twAct(a, v) {
       relAdd(a1.name, b1.name, cl ? -1 : 1.5);
       b1.hap = Math.min(100, (b1.hap ?? 50) + (cl ? -1 : 1));
     }
-    TW.msg = `<b>${b1.name}:</b> “${pick(cl ? ROOMTALK.clash : ROOMTALK.warm)}”${TW.chats[k] ? '' : cl ? '<br><small>They don’t get along.</small>' : '<br><small>They feel a little closer.</small>'}`;
+    TW.msg = `<b>${b1.name}:</b> “${vpick(cl ? ROOMTALK.clash : ROOMTALK.warm)}”${TW.chats[k] ? '' : cl ? '<br><small>They don’t get along.</small>' : '<br><small>They feel a little closer.</small>'}`;
     TW.chats[k] = 1;
     TW.sel.m.say = { s: cl ? '😤' : '💬', t: 2.5 };
     TW.you.say = { s: '💬', t: 2.5 };
