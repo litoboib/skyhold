@@ -3,7 +3,7 @@
 // Animated Characters Retro, art/). Movement, paths, taps and panels stay in townwalk.js: this
 // file only draws the town (world x, y become 3D x, z at 1/40 scale) and turns taps on the
 // screen back into town positions. Names, speech, the tap marker and rain are drawn on the 2D
-// canvas laid over it. Without WebGL, or with "3D town" off in Settings, the 2D town is used.
+// canvas laid over it. Without WebGL, or with "3D view" off in Settings, the 2D town is used.
 
 const T3S = 1 / 40; // world units → 3D units (one kit block is 40 world units)
 let T3 = null,
@@ -14,18 +14,23 @@ const t3Want = () => SET.t3d !== false && !t3Broken && !!window.THREE && typeof 
 // Puts the 3D canvas into the town view (making the renderer the first time). False when the
 // 2D town should be drawn instead.
 function t3Mount(host) {
+  if (!t3Ensure()) return false;
+  const cv = T3.ren.domElement;
+  if (cv.parentNode !== host) host.prepend(cv);
+  return true;
+}
+// Makes the renderer and starts loading the art, once (the town and the dungeons share it).
+function t3Ensure() {
   if (!t3Want()) return false;
   if (!T3)
     try {
       t3Create();
     } catch (e) {
-      console.warn('3D town unavailable:', e);
+      console.warn('3D unavailable:', e);
       t3Broken = true;
       T3 = null;
       return false;
     }
-  const cv = T3.ren.domElement;
-  if (cv.parentNode !== host) host.prepend(cv);
   return true;
 }
 function t3Create() {

@@ -183,8 +183,24 @@ together from Kenney's Retro Fantasy Kit, with roofs tinted per building. Champi
 Animated Characters Retro, repainted into tunics in their role's colour (your hero's own colour
 for the hero), and they walk, run and idle. Gameplay stays on the ground plane, exactly as in 2D.
 Buildings between the camera and you turn see-through. Lamps, lit windows and the portal light
-the town at night. Turn **3D town** off in Settings for the flat 2D town. Phones without WebGL get
-2D automatically.
+the town at night. Turn **3D view** off in Settings for the flat 2D town and dungeons. Phones
+without WebGL get 2D automatically.
+
+### Dungeons in 3D
+
+Dungeon runs you lead yourself are in 3D too, with the same camera over your leader. Levels are
+built from the map: stone floors and walls, pillars, plank doors that swing open, chests whose
+lids lift, and torches that flicker and light the halls. The fog of war is painted onto the stone:
+unexplored halls are black, places you have seen stay dim, and what the party can see is lit. A
+wall between the camera and your leader opens a hole so you never lose sight of them. Level 1 is
+the goblin town: ruined houses, camp fires that go out as you free each camp, the town hall at the
+north end, and the broken town wall behind you.
+
+Goblins, orcs, skeletons and wraiths are the same animated bodies in monster skins (the wraiths
+see-through), and wolves are built from shapes. Everyone runs, attacks, shoots and falls with real
+animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
+tapping works as in 2D: tap a champion for orders, a monster to focus the party on it, or the
+ground to lead. Auto-run delves and town defenses stay in 2D.
 
 The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game. Run
 this after changing `art/`:
@@ -272,6 +288,7 @@ js/                 Game code, loaded in this order:
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   town3d.js         The town in 3D: buildings from the kit, animated champions, camera, light, taps
+  delve3d.js        Dungeons in 3D: halls and the goblin town, fog of war, monsters, torches, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick

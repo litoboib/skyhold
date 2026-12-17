@@ -1736,6 +1736,7 @@ function raidClose() {
   if (o) o.hidden = true;
   if (R && R.raf) cancelAnimationFrame(R.raf);
   R = null;
+  d3Dispose();
   draw();
   maybeDefend();
 }
@@ -1773,9 +1774,15 @@ function raidOpen() {
       R && !R.over && (R.won ? raidFinish(true) : raidFinish(false, true));
     const cv = o.querySelector('#rcv');
     cv.addEventListener('click', e => {
-      if (!R || !R.vp) return;
-      const r = cv.getBoundingClientRect(),
-        v = R.vp;
+      if (!R) return;
+      const r = cv.getBoundingClientRect();
+      if (D3 && D3.R === R && d3Want()) {
+        const p = d3Pick(e.clientX - r.left, e.clientY - r.top);
+        if (p) raidTap(p.x, p.y);
+        return;
+      }
+      if (!R.vp) return;
+      const v = R.vp;
       raidTap(
         v.ox + ((e.clientX - r.left) * v.dpr) / v.sc,
         v.oy + ((e.clientY - r.top) * v.dpr) / v.sc,
@@ -1844,6 +1851,7 @@ function raidOpen() {
   }
   o.hidden = false;
   document.getElementById('rres').hidden = true;
+  if (R.ex && !R.auto) t3Ensure();
   raidHud(true);
   R.last = performance.now();
   const loop = now => {
@@ -1851,7 +1859,13 @@ function raidOpen() {
     const dt = Math.min(0.05, (now - R.last) / 1000);
     R.last = now;
     for (let i = 0; i < R.speed; i++) raidStep(dt);
-    raidDraw();
+    // In 3D when it can be (js/delve3d.js), else the flat map.
+    if (d3Want()) d3Draw();
+    else {
+      if (D3 && T3 && T3.ren.domElement.parentNode === o.querySelector('.rwrap'))
+        T3.ren.domElement.remove();
+      raidDraw();
+    }
     R.hudT -= dt;
     if (R.hudT <= 0) {
       raidHud();
@@ -2093,6 +2107,197 @@ function raidMonster(x, g, r, bob, c) {
     }
   }
 }
+// Open ground: the scorched town (or old bare-rock levels) with its road and plazas.
+function raidGround(x, ox, oy, V, vh, vis) {
+  const dun = R.map.theme === 'dungeon',
+    dfn = R.map.theme === 'defense';
+  // Scorched ground, or bare rock underground.
+  x.fillStyle = dun ? '#1d1b19' : dfn ? '#3b4430' : '#4a3d31';
+  x.fillRect(ox, oy, V, vh);
+  R.map.patches.forEach(p => {
+    if (!vis(p.x, p.y, p.r)) return;
+    x.fillStyle = dun
+      ? p.d < 0.5
+        ? 'rgba(0,0,0,.35)'
+        : 'rgba(70,64,58,.25)'
+      : p.d < 0.5
+        ? 'rgba(30,24,20,.35)'
+        : 'rgba(110,96,70,.25)';
+    x.beginPath();
+    x.ellipse(p.x, p.y, p.r, p.r * 0.6, 0, 0, 7);
+    x.fill();
+  });
+  // Cobbled road through the districts.
+  x.lineCap = 'round';
+  x.lineJoin = 'round';
+  (dun
+    ? [
+        ['#0e0d0c', 92],
+        ['#3a3530', 76],
+      ]
+    : [
+        ['#2f2720', 64],
+        ['#7b6d5c', 54],
+      ]
+  ).forEach(([c, w]) => {
+    x.strokeStyle = c;
+    x.lineWidth = w;
+    x.beginPath();
+    R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
+    x.stroke();
+  });
+  x.setLineDash([3, 9]);
+  x.strokeStyle = 'rgba(40,32,26,.5)';
+  x.lineWidth = 40;
+  x.beginPath();
+  R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
+  x.stroke();
+  x.setLineDash([]);
+  // Plazas, or underground chambers.
+  R.map.camps.forEach(k => {
+    if (dfn || !vis(k.x, k.y, 180)) return;
+    if (dun) {
+      x.fillStyle = '#0e0d0c';
+      x.beginPath();
+      x.ellipse(k.x, k.y, 166, 132, 0, 0, 7);
+      x.fill();
+      x.fillStyle = k.freed ? '#4a443d' : '#3a3530';
+      x.beginPath();
+      x.ellipse(k.x, k.y, 154, 120, 0, 0, 7);
+      x.fill();
+      x.strokeStyle = 'rgba(0,0,0,.25)';
+      x.lineWidth = 1.5;
+      for (let i = -3; i <= 3; i++) {
+        x.beginPath();
+        x.moveTo(k.x - 136, k.y + i * 30);
+        x.lineTo(k.x + 136, k.y + i * 30);
+        x.stroke();
+      }
+      return;
+    }
+    x.fillStyle = '#6d604f';
+    x.beginPath();
+    x.arc(k.x, k.y, 95, 0, 7);
+    x.fill();
+    x.strokeStyle = 'rgba(30,24,20,.4)';
+    x.lineWidth = 3;
+    x.stroke();
+  });
+}
+// The marks on the ground around champion u: retreating, selected, their order, a shield, and
+// whether a previewed heal reaches them (returned). Shared by the 2D and 3D views.
+function raidUnitMarks(x, u, hv) {
+  if (u.state === 'retreat') {
+    x.strokeStyle = 'rgba(125,255,168,.6)';
+    x.lineWidth = 2;
+    x.beginPath();
+    x.arc(u.x, u.y, 17, 0, 7);
+    x.stroke();
+  }
+  if (R.sel === u) {
+    x.strokeStyle = '#ffd34d';
+    x.lineWidth = 2.5;
+    x.setLineDash([5, 4]);
+    x.beginPath();
+    x.arc(u.x, u.y, 20, R.t * 2, R.t * 2 + 7);
+    x.stroke();
+    x.setLineDash([]);
+  }
+  if (u.order) {
+    const o = u.order,
+      tx = o.k === 'attack' ? o.g.x : o.x,
+      ty = o.k === 'attack' ? o.g.y : o.y;
+    x.strokeStyle = o.k === 'attack' ? 'rgba(255,110,90,.7)' : 'rgba(255,233,168,.55)';
+    x.lineWidth = 1.5;
+    x.setLineDash([4, 5]);
+    x.beginPath();
+    x.moveTo(u.x, u.y);
+    x.lineTo(tx, ty);
+    x.stroke();
+    x.setLineDash([]);
+    if (o.k !== 'attack') {
+      x.fillStyle = '#ffe9a8';
+      x.fillRect(tx - 1, ty - 14, 2, 14);
+      x.beginPath();
+      x.moveTo(tx + 1, ty - 14);
+      x.lineTo(tx + 10, ty - 10);
+      x.lineTo(tx + 1, ty - 6);
+      x.fill();
+    }
+  }
+  if (u.sh > 0) {
+    x.strokeStyle = 'rgba(159,196,255,.8)';
+    x.lineWidth = 2;
+    x.beginPath();
+    x.arc(u.x, u.y, 16, 0, 7);
+    x.stroke();
+  }
+  // While a heal is previewed: allies it can reach glow, the rest fade.
+  const reach = hv && rdist(u, R.sel) < hv.r;
+  if (reach) {
+    x.strokeStyle = 'rgba(125,255,168,.95)';
+    x.lineWidth = 3;
+    x.beginPath();
+    x.arc(u.x, u.y, 17, 0, 7);
+    x.stroke();
+  }
+  return reach;
+}
+// Arrows, bolts, beams, slashes, claws, rings, heals and puffs, in level coordinates.
+function raidDrawFx(x) {
+  R.fx.forEach(f => {
+    if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {
+      const p = f.k === 'beam' ? 1 : 1 - f.t / (f.k === 'arrow' ? 0.18 : 0.22);
+      const hx = f.x + (f.x2 - f.x) * p,
+        hy = f.y + (f.y2 - f.y) * p;
+      x.strokeStyle = f.k === 'beam' ? 'rgba(125,255,168,.7)' : f.k === 'arrow' ? '#e8dcc0' : f.col;
+      x.lineWidth = f.k === 'bolt' ? 4 : 2;
+      x.beginPath();
+      if (f.k === 'beam') {
+        x.moveTo(f.x, f.y);
+        x.lineTo(f.x2, f.y2);
+      } else {
+        const a = Math.atan2(f.y2 - f.y, f.x2 - f.x);
+        x.moveTo(hx - Math.cos(a) * 12, hy - Math.sin(a) * 12);
+        x.lineTo(hx, hy);
+      }
+      x.stroke();
+    } else if (f.k === 'slash') {
+      x.strokeStyle = 'rgba(255,255,255,.85)';
+      x.lineWidth = 3;
+      x.beginPath();
+      x.arc(f.x, f.y, 14, f.a - 1, f.a + 1);
+      x.stroke();
+    } else if (f.k === 'claw') {
+      x.strokeStyle = 'rgba(255,90,70,.8)';
+      x.lineWidth = 2;
+      for (let i = -1; i <= 1; i++) {
+        x.beginPath();
+        x.moveTo(f.x - 8 + i * 4, f.y - 8);
+        x.lineTo(f.x + 4 + i * 4, f.y + 6);
+        x.stroke();
+      }
+    } else if (f.k === 'ring') {
+      x.strokeStyle = f.col;
+      x.globalAlpha = Math.min(1, f.t * 2);
+      x.lineWidth = 3;
+      x.beginPath();
+      x.arc(f.x, f.y, f.r * (1.2 - f.t), 0, 7);
+      x.stroke();
+      x.globalAlpha = 1;
+    } else if (f.k === 'heal') {
+      x.fillStyle = 'rgba(125,255,168,.8)';
+      x.font = 'bold 12px sans-serif';
+      x.fillText('+', f.x - 8, f.y - 10 - (0.6 - f.t) * 20);
+      x.fillText('+', f.x + 8, f.y - 4 - (0.6 - f.t) * 26);
+    } else if (f.k === 'puff') {
+      x.fillStyle = `rgba(200,200,190,${f.t})`;
+      x.beginPath();
+      x.arc(f.x, f.y, 18 * (1 - f.t), 0, 7);
+      x.fill();
+    }
+  });
+}
 function raidDraw() {
   const cv = document.getElementById('rcv');
   if (!cv || !R) return;
@@ -2135,80 +2340,7 @@ function raidDraw() {
     town = R.map.theme === 'town';
   // Stone halls (js/delve.js), or the open ground of the town and the old dungeon.
   if (R.map.rooms) delveFloor(x, ox, oy, V, vh);
-  else {
-    // Scorched ground, or bare rock underground.
-    x.fillStyle = dun ? '#1d1b19' : dfn ? '#3b4430' : '#4a3d31';
-    x.fillRect(ox, oy, V, vh);
-    R.map.patches.forEach(p => {
-      if (!vis(p.x, p.y, p.r)) return;
-      x.fillStyle = dun
-        ? p.d < 0.5
-          ? 'rgba(0,0,0,.35)'
-          : 'rgba(70,64,58,.25)'
-        : p.d < 0.5
-          ? 'rgba(30,24,20,.35)'
-          : 'rgba(110,96,70,.25)';
-      x.beginPath();
-      x.ellipse(p.x, p.y, p.r, p.r * 0.6, 0, 0, 7);
-      x.fill();
-    });
-    // Cobbled road through the districts.
-    x.lineCap = 'round';
-    x.lineJoin = 'round';
-    (dun
-      ? [
-          ['#0e0d0c', 92],
-          ['#3a3530', 76],
-        ]
-      : [
-          ['#2f2720', 64],
-          ['#7b6d5c', 54],
-        ]
-    ).forEach(([c, w]) => {
-      x.strokeStyle = c;
-      x.lineWidth = w;
-      x.beginPath();
-      R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
-      x.stroke();
-    });
-    x.setLineDash([3, 9]);
-    x.strokeStyle = 'rgba(40,32,26,.5)';
-    x.lineWidth = 40;
-    x.beginPath();
-    R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
-    x.stroke();
-    x.setLineDash([]);
-    // Plazas, or underground chambers.
-    R.map.camps.forEach(k => {
-      if (dfn || !vis(k.x, k.y, 180)) return;
-      if (dun) {
-        x.fillStyle = '#0e0d0c';
-        x.beginPath();
-        x.ellipse(k.x, k.y, 166, 132, 0, 0, 7);
-        x.fill();
-        x.fillStyle = k.freed ? '#4a443d' : '#3a3530';
-        x.beginPath();
-        x.ellipse(k.x, k.y, 154, 120, 0, 0, 7);
-        x.fill();
-        x.strokeStyle = 'rgba(0,0,0,.25)';
-        x.lineWidth = 1.5;
-        for (let i = -3; i <= 3; i++) {
-          x.beginPath();
-          x.moveTo(k.x - 136, k.y + i * 30);
-          x.lineTo(k.x + 136, k.y + i * 30);
-          x.stroke();
-        }
-        return;
-      }
-      x.fillStyle = '#6d604f';
-      x.beginPath();
-      x.arc(k.x, k.y, 95, 0, 7);
-      x.fill();
-      x.strokeStyle = 'rgba(30,24,20,.4)';
-      x.lineWidth = 3;
-      x.stroke();
-    });
-  }
+  else raidGround(x, ox, oy, V, vh, vis);
   // Broken town wall and gate at the south edge.
   if (dun && !R.map.rooms && vis(R.map.w / 2, R.map.h - 20, 300)) {
     // Stairs down from the portal.
@@ -2417,60 +2549,7 @@ function raidDraw() {
     x.beginPath();
     x.ellipse(u.x, u.y + 10, 12, 5, 0, 0, 7);
     x.fill();
-    if (u.state === 'retreat') {
-      x.strokeStyle = 'rgba(125,255,168,.6)';
-      x.lineWidth = 2;
-      x.beginPath();
-      x.arc(u.x, u.y, 17, 0, 7);
-      x.stroke();
-    }
-    if (R.sel === u) {
-      x.strokeStyle = '#ffd34d';
-      x.lineWidth = 2.5;
-      x.setLineDash([5, 4]);
-      x.beginPath();
-      x.arc(u.x, u.y, 20, R.t * 2, R.t * 2 + 7);
-      x.stroke();
-      x.setLineDash([]);
-    }
-    if (u.order) {
-      const o = u.order,
-        tx = o.k === 'attack' ? o.g.x : o.x,
-        ty = o.k === 'attack' ? o.g.y : o.y;
-      x.strokeStyle = o.k === 'attack' ? 'rgba(255,110,90,.7)' : 'rgba(255,233,168,.55)';
-      x.lineWidth = 1.5;
-      x.setLineDash([4, 5]);
-      x.beginPath();
-      x.moveTo(u.x, u.y);
-      x.lineTo(tx, ty);
-      x.stroke();
-      x.setLineDash([]);
-      if (o.k !== 'attack') {
-        x.fillStyle = '#ffe9a8';
-        x.fillRect(tx - 1, ty - 14, 2, 14);
-        x.beginPath();
-        x.moveTo(tx + 1, ty - 14);
-        x.lineTo(tx + 10, ty - 10);
-        x.lineTo(tx + 1, ty - 6);
-        x.fill();
-      }
-    }
-    if (u.sh > 0) {
-      x.strokeStyle = 'rgba(159,196,255,.8)';
-      x.lineWidth = 2;
-      x.beginPath();
-      x.arc(u.x, u.y, 16, 0, 7);
-      x.stroke();
-    }
-    // While a heal is previewed: allies it can reach glow, the rest fade.
-    const reach = hv && rdist(u, R.sel) < hv.r;
-    if (reach) {
-      x.strokeStyle = 'rgba(125,255,168,.95)';
-      x.lineWidth = 3;
-      x.beginPath();
-      x.arc(u.x, u.y, 17, 0, 7);
-      x.stroke();
-    }
+    const reach = raidUnitMarks(x, u, hv);
     x.globalAlpha = u.hid > 0 ? 0.3 : hv && !reach ? 0.4 : 1;
     x.fillStyle = u.hitT > 0 ? '#fff' : RCOL[u.c.role];
     x.beginPath();
@@ -2491,59 +2570,7 @@ function raidDraw() {
     x.restore();
   });
   if (R.ex && !R.auto) delveMarks(x);
-  // Effects.
-  R.fx.forEach(f => {
-    if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {
-      const p = f.k === 'beam' ? 1 : 1 - f.t / (f.k === 'arrow' ? 0.18 : 0.22);
-      const hx = f.x + (f.x2 - f.x) * p,
-        hy = f.y + (f.y2 - f.y) * p;
-      x.strokeStyle = f.k === 'beam' ? 'rgba(125,255,168,.7)' : f.k === 'arrow' ? '#e8dcc0' : f.col;
-      x.lineWidth = f.k === 'bolt' ? 4 : 2;
-      x.beginPath();
-      if (f.k === 'beam') {
-        x.moveTo(f.x, f.y);
-        x.lineTo(f.x2, f.y2);
-      } else {
-        const a = Math.atan2(f.y2 - f.y, f.x2 - f.x);
-        x.moveTo(hx - Math.cos(a) * 12, hy - Math.sin(a) * 12);
-        x.lineTo(hx, hy);
-      }
-      x.stroke();
-    } else if (f.k === 'slash') {
-      x.strokeStyle = 'rgba(255,255,255,.85)';
-      x.lineWidth = 3;
-      x.beginPath();
-      x.arc(f.x, f.y, 14, f.a - 1, f.a + 1);
-      x.stroke();
-    } else if (f.k === 'claw') {
-      x.strokeStyle = 'rgba(255,90,70,.8)';
-      x.lineWidth = 2;
-      for (let i = -1; i <= 1; i++) {
-        x.beginPath();
-        x.moveTo(f.x - 8 + i * 4, f.y - 8);
-        x.lineTo(f.x + 4 + i * 4, f.y + 6);
-        x.stroke();
-      }
-    } else if (f.k === 'ring') {
-      x.strokeStyle = f.col;
-      x.globalAlpha = Math.min(1, f.t * 2);
-      x.lineWidth = 3;
-      x.beginPath();
-      x.arc(f.x, f.y, f.r * (1.2 - f.t), 0, 7);
-      x.stroke();
-      x.globalAlpha = 1;
-    } else if (f.k === 'heal') {
-      x.fillStyle = 'rgba(125,255,168,.8)';
-      x.font = 'bold 12px sans-serif';
-      x.fillText('+', f.x - 8, f.y - 10 - (0.6 - f.t) * 20);
-      x.fillText('+', f.x + 8, f.y - 4 - (0.6 - f.t) * 26);
-    } else if (f.k === 'puff') {
-      x.fillStyle = `rgba(200,200,190,${f.t})`;
-      x.beginPath();
-      x.arc(f.x, f.y, 18 * (1 - f.t), 0, 7);
-      x.fill();
-    }
-  });
+  raidDrawFx(x);
   fxDraw(x);
   fxMotes(x, ox, oy, V, vh);
   if (R.ex && !R.auto) delveDark(x, cv, ox, oy, sc, V, vh);

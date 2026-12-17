@@ -53,7 +53,6 @@ const A3D = {
   skins: Object.fromEntries(
     fs
       .readdirSync(art('kenney-characters/Skins'))
-      .filter(f => f.startsWith('human'))
       .map(f => [f.replace('.png', ''), png(art('kenney-characters/Skins/' + f))]),
   ),
   clips: {},
