@@ -816,11 +816,11 @@ function d3MakeFig(o, mon) {
     f.mats = f.wolf.userData.mats;
     g.add(f.wolf);
     g.scale.setScalar(o.boss ? 1.5 : 1);
-  } else if (!mon && t3CustomOf(o.c)) {
+  } else if (!mon && t3CustomOf(o.c) && t3Own(o.c)) {
     // A champion with a model of their own.
-    const pp = t3Puppet(o.c, t3CustomOf(o.c));
+    const pp = t3Own(o.c);
     f.o = pp.o;
-    f.mats = [pp.mat];
+    f.mats = pp.mats;
     f.mixer = pp.mixer;
     f.act = pp.act;
     f.act.idle.play();

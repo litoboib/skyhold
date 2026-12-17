@@ -61,8 +61,12 @@ const A3D = {
     ? Object.fromEntries(
         fs
           .readdirSync(art('custom'))
-          .filter(f => f.endsWith('.json'))
-          .map(f => [f.replace('.json', ''), JSON.parse(fs.readFileSync(art('custom/' + f)))]),
+          .filter(f => f.endsWith('.json') || f.endsWith('.glb'))
+          .map(f =>
+            f.endsWith('.glb')
+              ? [f.replace('.glb', ''), { glb: b64(art('custom/' + f)) }]
+              : [f.replace('.json', ''), JSON.parse(fs.readFileSync(art('custom/' + f)))],
+          ),
       )
     : {},
 };

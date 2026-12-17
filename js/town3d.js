@@ -244,6 +244,34 @@ function t3LoadAll() {
         T3.chars[n] = g.scene;
       }),
     );
+  // Champions' own rigged models: measured once, standing, so each can be sized to the rest.
+  const rigs = Object.entries((typeof A3D !== 'undefined' && A3D.custom) || {})
+    .filter(([, v]) => v.glb)
+    .map(([n, v]) =>
+      parse(v.glb).then(
+        g => {
+          // A model that cannot be set up is skipped (its champion keeps the usual body);
+          // it never stops the rest of the 3D view.
+          try {
+            g.scene.updateMatrixWorld(true);
+            const box = new THREE.Box3().setFromObject(g.scene),
+              h = box.max.y - box.min.y || 1;
+            T3.rigs = T3.rigs || {};
+            T3.rigs[n] = {
+              scene: g.scene,
+              clips: t3RigClips(g.animations || []),
+              s: 1.15 / h,
+              y0: box.min.y,
+              cx: (box.min.x + box.max.x) / 2,
+              cz: (box.min.z + box.max.z) / 2,
+            };
+          } catch (e) {
+            console.warn('Custom model ' + n + ' could not be used:', e);
+          }
+        },
+        e => console.warn('Custom model ' + n + ' failed to load:', e),
+      ),
+    );
   T3.mats = mats;
   T3.clips = {};
   for (const k in A3D.clips) {
@@ -258,7 +286,7 @@ function t3LoadAll() {
       ),
     );
   }
-  return Promise.all([...kit, ...chars]);
+  return Promise.all([...kit, ...chars, ...rigs]);
 }
 // One group of an indexed geometry as a geometry of its own.
 function t3Sub(geo, start, count) {
@@ -844,9 +872,12 @@ function t3Skin(c, body) {
   return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
 }
 // ---------- champions with a model of their own ----------
-// Champion name → model in art/custom (packed into A3D.custom). These models have no skeleton,
-// so they move as a puppet: a breath when standing, a bob and lean when walking or running, a
-// swing when striking, and a fall when they die.
+// Champion name → model in art/custom (packed into A3D.custom). Two kinds:
+// - a rigged GLB (skeleton, texture, animations): played with its own animations, matched by
+//   name to idle, walk, run, attack, shoot (or cast) and death;
+// - a bare shape (made by scripts/custom3d.mjs from a big unrigged sculpt): moved as a puppet,
+//   with a breath when standing, a bob and lean when walking, a swing to strike and a fall.
+// Example: const T3CUSTOM = { Wrenik: 'mage1' };
 const T3CUSTOM = {};
 const t3CustomOf = c => {
   const k = c && T3CUSTOM[c.name];
@@ -949,13 +980,110 @@ function t3Puppet(c, k) {
       },
     };
   });
-  return { o, mixer, act, mat };
+  return { o, mixer, act, mat, mats: [mat] };
+}
+// Which clip of a rigged model plays for each action, by its name. Missing ones borrow a
+// near one (a run for a walk, a cast for an attack), else the idle.
+const T3FLAT = new WeakSet(),
+  T3RIGNAMES = {
+    idle: /idle|stand|breath|wait/i,
+    walk: /walk/i,
+    run: /run|jog|sprint/i,
+    attack: /attack|slash|swing|melee|punch|strike|stab|hit/i,
+    shoot: /shoot|cast|spell|magic|bow|throw|fire/i,
+    death: /death|die|dying|dead|defeat/i,
+  };
+function t3RigClips(anims) {
+  const pick = re => anims.find(a => re.test(a.name)),
+    c = {};
+  for (const k in T3RIGNAMES) c[k] = pick(T3RIGNAMES[k]);
+  c.shoot = c.shoot || c.attack;
+  c.attack = c.attack || c.shoot;
+  c.walk = c.walk || c.run;
+  c.run = c.run || c.walk;
+  c.idle = c.idle || anims.find(a => !/death|die|dying/i.test(a.name)) || null;
+  // Characters move under the game's control, so the hips keep their height but not any drift
+  // across the ground (for animations not exported "in place").
+  Object.values(c).forEach(a => {
+    if (!a || T3FLAT.has(a)) return;
+    T3FLAT.add(a);
+    a.tracks.forEach(t => {
+      if (!/(hips|pelvis|root)[^.]*\.position$/i.test(t.name)) return;
+      const v = t.values;
+      for (let i = 0; i < v.length; i += 3) {
+        v[i] = v[0];
+        v[i + 2] = v[2];
+      }
+    });
+  });
+  return c;
+}
+// A figure for champion c from rigged model k: its own materials (lit like the rest of the
+// game), sized to the other champions, feet on the ground, with an action for each name.
+function t3Rigged(c, k) {
+  const rig = T3.rigs[k],
+    m = THREE.cloneSkinned(rig.scene),
+    inner = new THREE.Group(),
+    o = new THREE.Group(),
+    mats = [];
+  m.traverse(x => {
+    if (!x.isMesh) return;
+    x.material = (Array.isArray(x.material) ? x.material : [x.material]).map(s => {
+      const l = new THREE.MeshLambertMaterial({
+        map: s.map || null,
+        color: s.color ? s.color.clone() : 0xffffff,
+        transparent: !!s.transparent,
+        opacity: s.opacity ?? 1,
+        alphaTest: s.alphaTest || 0,
+        side: s.side,
+      });
+      mats.push(l);
+      return l;
+    });
+    if (x.material.length === 1) x.material = x.material[0];
+    x.castShadow = true;
+    x.frustumCulled = false;
+  });
+  inner.scale.setScalar(rig.s);
+  inner.position.set(-rig.cx * rig.s, -rig.y0 * rig.s, -rig.cz * rig.s);
+  inner.add(m);
+  o.add(inner);
+  const mixer = new THREE.AnimationMixer(m),
+    act = {};
+  ['idle', 'walk', 'run', 'attack', 'shoot', 'death'].forEach(n => {
+    const clip = rig.clips[n] || rig.clips.idle;
+    if (!clip) {
+      // A rig with no animations at all: it simply stands.
+      act[n] = {
+        reset: () => act[n],
+        fadeIn: () => act[n],
+        fadeOut: () => act[n],
+        play: () => act[n],
+        setLoop() {},
+      };
+      return;
+    }
+    const a = mixer.clipAction(clip);
+    if (rig.clips[n] && (n === 'attack' || n === 'shoot' || n === 'death')) {
+      a.setLoop(THREE.LoopOnce, 1);
+      a.clampWhenFinished = true;
+    }
+    act[n] = a;
+  });
+  return { o, mixer, act, mats };
+}
+// A champion's own figure, whichever kind their model is (null if they have none).
+function t3Own(c) {
+  const k = t3CustomOf(c);
+  if (!k) return null;
+  if (T3.rigs && T3.rigs[k]) return t3Rigged(c, k);
+  return A3D.custom[k].p ? t3Puppet(c, k) : null;
 }
 function t3Man(m, scene = T3.scene) {
   const c = m.c,
-    own = t3CustomOf(c);
+    own = t3Own(c);
   let o, mixer, act;
-  if (own) ({ o, mixer, act } = t3Puppet(c, own));
+  if (own) ({ o, mixer, act } = own);
   else {
     const body = t3Body(c),
       mat = t3Skin(c, body);

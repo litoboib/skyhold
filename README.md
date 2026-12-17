@@ -200,7 +200,11 @@ Goblins, orcs, skeletons and wraiths are the same animated bodies in monster ski
 see-through), and wolves are built from shapes. Everyone runs, attacks, shoots and falls with real
 animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
 tapping works as in 2D: tap a champion for orders, a monster to focus the party on it, or the
-ground to lead. Auto-run delves and town defenses stay in 2D.
+ground to lead. Auto-run delves stay in 2D.
+
+Town defenses (dungeon breaks) are in 3D as well, in daylight: the broken portal, a ring of
+shattered columns round a pulsing violet pool, at the top of the field; the road winding down to
+the town wall, with braziers at the gate; the town's houses behind it. There is no fog of war.
 
 The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game. Run
 this after changing `art/`:
@@ -210,9 +214,16 @@ npm i --no-save three@0.170.0 && node scripts/pack3d.mjs
 ```
 
 A champion can have a model of their own: `T3CUSTOM` in `js/town3d.js` maps a name to a model in
-`art/custom/` (none are set up right now). These models have no skeleton, so they
-move as a puppet (breathing, a bob and lean when walking, a swing when casting, a fall), tinted in
-the champion's colour. To add one from a big single-mesh GLB, shrink it first, then repack:
+`art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
+
+- **Rigged models** (`art/custom/<name>.glb`, with a skeleton, a texture and animations) play
+  their own animations. Clips are matched by name: idle, walk, run, attack (or slash, swing,
+  melee), shoot (or cast, spell, bow) and death (or die); a missing one borrows a close one. The
+  model is sized to the other champions and stands on the ground; animations that move the hips
+  across the ground are kept in place. Best: a humanoid GLB of 10,000 to 30,000 triangles, under
+  about 5 MB, facing +z, with "in place" walk and run.
+- **Bare shapes** (a big sculpt with no skeleton) move as a puppet: breathing, a bob and lean when
+  walking, a swing when casting, a fall; tinted in the champion's colour. Shrink one first:
 
 ```
 npm i --no-save meshoptimizer@0.22.0 && node scripts/custom3d.mjs <model.glb> <name> 8000
