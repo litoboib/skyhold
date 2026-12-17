@@ -1,4 +1,5 @@
 // Town defenses: walls, guards, patrols, and the dungeon breaking open.
+import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { BREAK } from './dungeons.js';
 import { RESI } from './life.js';
@@ -37,42 +38,40 @@ export function defHtml() {
     sl = gSlots(),
     gs = D.guards,
     dm = Math.round((1 - dmul()) * 100);
-  let h = `<div class="sth"><h2 style="margin:0">🛡️ Town defenses</h2><button class="chip" id="dfb">‹ Back to town</button></div><p class="syp">When the dungeon breaks, every champion in town fights the invaders, and guards fight harder than the rest. Walls and watchtowers soften the damage from monsters that reach the gate.</p>`;
+  let h = `<div class="sth"><h2 style="margin:0">${t('def.title')}</h2><button class="chip" id="dfb">${t('wild.backToTown')}</button></div><p class="syp">${t('def.intro')}</p>`;
   if (UI.dmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.dmsg}</div>`;
-  h += `<div class="lgs"><div><b>Lv ${D.wall}</b><small>Walls</small></div><div><b>−${dm}%</b><small>Break damage</small></div><div><b>${gs.length}/${sl}</b><small>Guards</small></div></div>`;
+  h += `<div class="lgs"><div><b>${t('walk.lv', { l: D.wall })}</b><small>${t('def.walls')}</small></div><div><b>−${dm}%</b><small>${t('def.breakDmg')}</small></div><div><b>${gs.length}/${sl}</b><small>${t('def.guards')}</small></div></div>`;
   h +=
-    '<h2>Guards</h2><div class="party">' +
+    `<h2>${t('def.guards')}</h2><div class="party">` +
     Array.from({ length: sl }, (_, i) => {
       const g = gs[i],
         c = g && S.bench.find(x => x.name === g.n),
         on = UI.dsel === i ? 'on' : '';
       return c
-        ? `<button class="ch ${on}" data-ds="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${g.pat ? '🚶 Patrol' : '👁️ Watch'} · +${Math.round(gBonus(c, g) * 100)}%</small></button>`
-        : `<button class="ch rm empty ${on}" data-ds="${i}"><div class="ic">🛡️</div><small>Post a guard</small></button>`;
+        ? `<button class="ch ${on}" data-ds="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${t(g.pat ? 'def.patrol' : 'def.watch')} · +${Math.round(gBonus(c, g) * 100)}%</small></button>`
+        : `<button class="ch rm empty ${on}" data-ds="${i}"><div class="ic">🛡️</div><small>${t('def.post')}</small></button>`;
     }).join('') +
     '</div>';
   if (UI.dsel != null) {
     const g = gs[UI.dsel],
       c = g && S.bench.find(x => x.name === g.n);
     if (c)
-      h += `<div class="dt"><b>${c.name}</b> is ${g.pat ? 'patrolling the island' : 'standing watch'}. ${g.pat ? 'Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only get half the guard bonus when the dungeon breaks.' : 'Guards on watch fight at full strength during a dungeon break.'}<button class="cta" data-da="mode">${g.pat ? 'Station on watch' : 'Send on patrol'}</button><button class="cta" data-da="fire">Relieve guard</button></div>`;
+      h += `<div class="dt">${t(g.pat ? 'def.isPatrol' : 'def.isWatch', { name: c.name })}<button class="cta" data-da="mode">${t(g.pat ? 'def.toWatch' : 'def.toPatrol')}</button><button class="cta" data-da="fire">${t('def.relieve')}</button></div>`;
     else {
       const el = guardEligible();
-      h += `<div class="dt"><b>Choose a guard</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small></button>`).join('')}</div><p class="syp">Champions with low morale or weak stats make good guards. Each dungeon break they survive restores some of their courage.</p>` : '<p class="syp">No free reserve champions. Summon more, or relieve a chef or worker.</p>'}</div>`;
+      h += `<div class="dt"><b>${t('def.choose')}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small></button>`).join('')}</div><p class="syp">${t('def.goodGuards')}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
     }
   }
   const f = D.found || {},
     fk = Object.keys(f);
   if (fk.length)
-    h += `<p class="syp">Patrols have found ${fk.map(r => `${RESI[r]} ${f[r]}`).join(' ')} so far.</p>`;
-  h += `<p class="syp">You have ${sl} guard posts. Each watchtower you build on a plot adds 2 more.</p>`;
-  if (D.wall >= 5)
-    h +=
-      '<div class="hcard"><h3>Walls complete</h3><p class="pd">Your walls are at their highest level.</p></div>';
+    h += `<p class="syp">${t('def.found', { list: fk.map(r => `${RESI[r]} ${f[r]}`).join(' ') })}</p>`;
+  h += `<p class="syp">${t('def.posts', { n: sl })}</p>`;
+  if (D.wall >= 5) h += `<div class="hcard">${t('def.wallsDone')}</div>`;
   else {
     const n = D.wall + 1,
       c = wallCost(n);
-    h += `<div class="hcard"><h3>Build walls to Lv ${n}</h3><p class="pd">Stone walls around the island. Each level cuts dungeon break damage by 8%.</p>${matsHtml(c)}<button class="pb" data-da="wall" ${afford(c) && !UI.busy ? '' : 'disabled'}>Build walls</button></div>`;
+    h += `<div class="hcard"><h3>${t('def.wallTo', { lv: n })}</h3><p class="pd">${t('def.wallNote')}</p>${matsHtml(c)}<button class="pb" data-da="wall" ${afford(c) && !UI.busy ? '' : 'disabled'}>${t('def.build')}</button></div>`;
   }
   return h;
 }
@@ -101,7 +100,7 @@ export function bindDef(el) {
     b =>
       (b.onclick = () => {
         D.guards.push({ n: b.dataset.dh, pat: false });
-        UI.dmsg = b.dataset.dh + ' is now a town guard.';
+        UI.dmsg = t('def.posted', { name: b.dataset.dh });
         UI.dsel = null;
         go();
       }),
@@ -113,10 +112,10 @@ export function bindDef(el) {
           g = D.guards[UI.dsel];
         if (a === 'mode' && g) {
           g.pat = !g.pat;
-          UI.dmsg = g.n + (g.pat ? ' set out on patrol.' : ' is standing watch.');
+          UI.dmsg = t(g.pat ? 'def.setOut' : 'def.standing', { name: g.n });
         } else if (a === 'fire' && g) {
           D.guards.splice(UI.dsel, 1);
-          UI.dmsg = g.n + ' is no longer a guard.';
+          UI.dmsg = t('def.relieved', { name: g.n });
           UI.dsel = null;
         } else if (a === 'wall') {
           const n = D.wall + 1,
@@ -124,7 +123,7 @@ export function bindDef(el) {
           if (UI.busy || n > 5 || !afford(c)) return;
           for (const r in c) S.res[r] -= c[r];
           D.wall = n;
-          UI.dmsg = 'Walls raised to level ' + n + '.';
+          UI.dmsg = t('def.raised', { n });
         }
         go();
       }),
@@ -178,20 +177,24 @@ export function breakDamage(f) {
   /** @type {{ o: Plot | Lodge, n: string }[]} */
   const tg = [
     ...S.plots.filter(p => p && p.hp > 0).map(p => ({ o: p, n: BLD[p.k].n })),
-    ...(S.lodge.hp > 0 ? [{ o: S.lodge, n: 'Champion lodge' }] : []),
+    ...(S.lodge.hp > 0 ? [{ o: S.lodge, n: t('in.lodge') }] : []),
   ];
   for (let j = 0; j < Math.max(1, Math.round(BREAK.hits * f)) && tg.length; j++) {
-    const t = pick(tg),
+    const b = pick(tg),
       d = Math.round((40 + 8 * S.unlocked) * (0.7 + rand() * 0.6) * dmul()),
-      rd = Math.min(t.o.hp, d);
-    t.o.hp -= rd;
-    hit[t.n] = (hit[t.n] || 0) + rd;
-    if (t.o.hp <= 0) {
+      rd = Math.min(b.o.hp, d);
+    b.o.hp -= rd;
+    hit[b.n] = (hit[b.n] || 0) + rd;
+    if (b.o.hp <= 0) {
       ruin++;
-      tg.splice(tg.indexOf(t), 1);
+      tg.splice(tg.indexOf(b), 1);
     }
   }
-  const parts = Object.keys(hit).map(k => k + ' took ' + hit[k] + ' damage');
-  if (ruin) parts.push(ruin + ' building' + (ruin > 1 ? 's were' : ' was') + ' wrecked');
-  return `${lost} resident${lost === 1 ? ' was' : 's were'} killed${parts.length ? '. ' + parts.join(', ') : ''}.`;
+  const parts = Object.keys(hit).map(k => t('def.took', { name: k, n: hit[k] }));
+  if (ruin) parts.push(t(ruin > 1 ? 'def.wreckedMany' : 'def.wreckedOne', { n: ruin }));
+  return (
+    t(lost === 1 ? 'def.killedOne' : 'def.killedMany', { n: lost }) +
+    (parts.length ? '. ' + parts.join(', ') : '') +
+    '.'
+  );
 }

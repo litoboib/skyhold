@@ -562,6 +562,44 @@ export const TEXT = {
   'ench.took': '✨ The {el} rune took hold on {item}.',
   'ench.fizzled': '💨 The rune fizzled. {item} is unharmed, but the materials are spent.',
 
+  // ---------- town defenses (js/defenses.js) ----------
+  'def.title': '🛡️ Town defenses',
+  'def.intro':
+    'When the dungeon breaks, every champion in town fights the invaders, and guards fight harder than the rest. Walls and watchtowers soften the damage from monsters that reach the gate.',
+  'def.walls': 'Walls',
+  'def.breakDmg': 'Break damage',
+  'def.guards': 'Guards',
+  'def.patrol': '🚶 Patrol',
+  'def.watch': '👁️ Watch',
+  'def.post': 'Post a guard',
+  'def.isPatrol':
+    '<b>{name}</b> is patrolling the island. Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only get half the guard bonus when the dungeon breaks.',
+  'def.isWatch':
+    '<b>{name}</b> is standing watch. Guards on watch fight at full strength during a dungeon break.',
+  'def.toWatch': 'Station on watch',
+  'def.toPatrol': 'Send on patrol',
+  'def.relieve': 'Relieve guard',
+  'def.choose': 'Choose a guard',
+  'def.goodGuards':
+    'Champions with low morale or weak stats make good guards. Each dungeon break they survive restores some of their courage.',
+  'def.found': 'Patrols have found {list} so far.',
+  'def.posts': 'You have {n} guard posts. Each watchtower you build on a plot adds 2 more.',
+  'def.wallsDone':
+    '<h3>Walls complete</h3><p class="pd">Your walls are at their highest level.</p>',
+  'def.wallTo': 'Build walls to Lv {lv}',
+  'def.wallNote': 'Stone walls around the island. Each level cuts dungeon break damage by 8%.',
+  'def.build': 'Build walls',
+  'def.posted': '{name} is now a town guard.',
+  'def.setOut': '{name} set out on patrol.',
+  'def.standing': '{name} is standing watch.',
+  'def.relieved': '{name} is no longer a guard.',
+  'def.raised': 'Walls raised to level {n}.',
+  'def.took': '{name} took {n} damage',
+  'def.wreckedOne': '{n} building was wrecked',
+  'def.wreckedMany': '{n} buildings were wrecked',
+  'def.killedOne': '{n} resident was killed',
+  'def.killedMany': '{n} residents were killed',
+
   // ---------- the town streets (js/townwalk.js) ----------
   'walk.start':
     'You walk the streets as <b>{name}</b>. Tap the ground to walk, a building or a champion to go to them.',
