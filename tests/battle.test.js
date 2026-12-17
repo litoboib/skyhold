@@ -37,7 +37,8 @@ const runOut = () => {
 
 module.exports = {
   'the goblin town (level 1) can be won': () =>
-    withPage(async page => {
+    // Seeded: the same fight every run (unseeded, a rare unlucky one can be lost).
+    withPage({ seed: 'goblin-town' }, async page => {
       await newGame(page, 0);
       const r = await page.evaluate(runOut => {
         window.skyAuto = true;

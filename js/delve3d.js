@@ -10,7 +10,7 @@ import { T3S } from './core.js';
 import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
-import { T3, gfxLight, t3Batch, t3Want } from './town3d.js';
+import { T3, gfxLight, t3Batch, t3Free, t3Want } from './town3d.js';
 
 /** @type {Delve3D | null} */
 export let D3 = null;
@@ -187,12 +187,7 @@ export function d3Dispose() {
   if (T3 && T3.ren.domElement.closest('#raid')) T3.ren.domElement.remove();
   if (!D3) return;
   // Meshes, points, lines and sprites all carry a geometry and material(s) to free.
-  D3.scene.traverse(x => {
-    const o = /** @type {Partial<import('three').Mesh>} */ (x);
-    if (o.geometry) o.geometry.dispose();
-    if (o.material)
-      (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => x.dispose());
-  });
+  t3Free(D3.scene);
   D3.fog.tex.dispose();
   D3 = null;
 }

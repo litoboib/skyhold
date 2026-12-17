@@ -18,6 +18,60 @@ export let t3Broken = false;
 export const t3Want = () =>
   SET.t3d !== false && !t3Broken && !!window.THREE && typeof A3D !== 'undefined';
 
+// ---------- freeing graphics memory ----------
+// The texture slots a material can use.
+const TEX_SLOTS = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'bumpMap', 'aoMap', 'lightMap'];
+// Everything the town keeps for every view: what its own scene uses (it stays open behind the
+// others), the kit pieces, skins, figure shapes and cached textures.
+function t3Kept() {
+  const keep = new Set();
+  const add = o => {
+    if (!o) return;
+    keep.add(o);
+    for (const k of TEX_SLOTS) if (o[k]) keep.add(o[k]);
+  };
+  const walk = root =>
+    root &&
+    root.traverse(x => {
+      const o = /** @type {Partial<import('three').Mesh>} */ (x);
+      add(o.geometry);
+      [].concat(o.material || []).forEach(add);
+    });
+  walk(T3.scene);
+  Object.values(T3.kit || {}).forEach(list => list.forEach(p => (add(p.geo), add(p.mat))));
+  Object.values(T3.skins || {}).forEach(add);
+  Object.values(T3.mats || {}).forEach(add);
+  Object.values(T3.cgeo || {}).forEach(add);
+  Object.values(T3.dtex || {}).forEach(add);
+  Object.values(T3.chars || {}).forEach(walk);
+  Object.values(T3.rigs || {}).forEach(r => walk(r.scene));
+  [T3.flame, T3.greyRoof, T3.lanternMat, ...(T3.glows || [])].forEach(add);
+  return keep;
+}
+// Frees the graphics memory of what a view (a dungeon, a room) made for itself: geometries,
+// materials and their textures. Without this, textures stay in the phone's graphics memory after
+// the view closes (material.dispose() does not free a material's textures). What the town keeps
+// for every view stays.
+export function t3Free(root) {
+  if (!T3 || !root) return;
+  const keep = t3Kept();
+  root.traverse(x => {
+    // A light that casts shadows holds its shadow picture until the light is disposed.
+    const l = /** @type {Partial<import('three').Light>} */ (x);
+    if (l.isLight) return l.dispose();
+    // Each animated figure has a skeleton of its own, kept as a small texture of its bones.
+    const sk = /** @type {Partial<import('three').SkinnedMesh>} */ (x);
+    if (sk.isSkinnedMesh && sk.skeleton) sk.skeleton.dispose();
+    const o = /** @type {Partial<import('three').Mesh>} */ (x);
+    if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose();
+    for (const m of [].concat(o.material || [])) {
+      if (keep.has(m)) continue;
+      for (const k of TEX_SLOTS) if (m[k] && !keep.has(m[k])) m[k].dispose();
+      m.dispose();
+    }
+  });
+}
+
 // ---------- start-up ----------
 // Puts the 3D canvas into the town view (making the renderer the first time). False when the
 // 2D town should be drawn instead.

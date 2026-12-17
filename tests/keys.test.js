@@ -81,7 +81,16 @@ module.exports = {
       await page.keyboard.press('ArrowRight');
       const o = await page.evaluate(() => R.sel.order && R.sel.order.k);
       eq(o, 'move', 'arrow gave a move order');
-      await page.waitForTimeout(1100);
+      // The line for screen readers updates once a second: wait for the battle's.
+      await page
+        .waitForFunction(
+          () => /^Battle\./.test(document.getElementById('cvsay').textContent),
+          null,
+          {
+            timeout: 10000,
+          },
+        )
+        .catch(() => {});
       const say = await page.evaluate(() => document.getElementById('cvsay').textContent);
       ok(/^Battle\. \d of \d champions standing/.test(say) && say.includes('is selected'), say);
       await page.keyboard.press('Escape');

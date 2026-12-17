@@ -5,7 +5,7 @@
 // speech and the tap ripple. Without WebGL, or with "3D view" off, the 2D room is drawn instead.
 import { T3S } from './core.js';
 import { FT, FX0, FY0, IH, IN, IW, IWALL } from './interior.js';
-import { T3, gfxLight, t3Want } from './town3d.js';
+import { T3, gfxLight, t3Free, t3Want } from './town3d.js';
 import { d3Flame, d3Tex } from './delve3d.js';
 
 /** @type {Inside3D | null} */
@@ -196,23 +196,14 @@ export function i3Dispose() {
   if (T3 && T3.ren.domElement.closest('#inside')) T3.ren.domElement.remove();
   if (!I3) return;
   // Everything drawn carries a geometry and material(s) to free; figures share theirs.
-  I3.scene.traverse(x => {
-    const o = /** @type {Partial<import('three').SkinnedMesh>} */ (x);
-    if (o.geometry) o.geometry.dispose();
-    if (o.material && !o.isSkinnedMesh)
-      (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => x.dispose());
-  });
+  t3Free(I3.scene);
   I3 = null;
 }
 // The furniture, rebuilt whenever a piece is placed, moved or stored.
 export function i3Furnish() {
   if (I3.furn) {
     I3.scene.remove(I3.furn);
-    I3.furn.traverse(x => {
-      const o = /** @type {Partial<import('three').Mesh<any, import('three').Material>>} */ (x);
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) o.material.dispose();
-    });
+    t3Free(I3.furn);
     I3.lights.forEach(l => I3.scene.remove(l));
   }
   I3.flames = [];

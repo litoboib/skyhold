@@ -7,7 +7,7 @@ import { T3S } from './core.js';
 import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset } from './fx.js';
-import { T3 } from './town3d.js';
+import { T3, t3Free } from './town3d.js';
 import { t3Body, t3CustomOf, t3Own, t3Skin } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
 
@@ -267,6 +267,7 @@ export function d3Figures(dt, gdt) {
   for (const [o, f] of D3.figs)
     if (!seen.has(o)) {
       D3.scene.remove(f.g);
+      t3Free(f.g);
       D3.figs.delete(o);
     }
 }

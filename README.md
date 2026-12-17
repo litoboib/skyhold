@@ -135,6 +135,20 @@ time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`).
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours.
 
+To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
+battle, a room, the island map):
+
+```bash
+node scripts/perf.js
+```
+
+For each scene: frames drawn, the game's own work per frame, drawing time, draw calls (the main
+cost on a phone: how many separate things its graphics chip is asked to draw), triangles, and the
+geometries and textures held in graphics memory. The test browser draws 3D in software, so compare
+drawing times only between runs of the script. `tests/memory.test.js` opens and closes rooms and
+dungeons again and again and fails if graphics memory keeps growing: when a view closes,
+`t3Free` (js/town3d.js) frees what it made for itself and keeps what the town shares.
+
 To see which lines of the game no test ever runs:
 
 ```bash

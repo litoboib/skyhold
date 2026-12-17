@@ -8,7 +8,7 @@ import { T3S } from './core.js';
 import { RCOL } from './raid.js';
 import { TW } from './townwalk.js';
 import { tfxOn } from './townfx.js';
-import { T3 } from './town3d.js';
+import { T3, t3Free } from './town3d.js';
 
 export function t3Body(c) {
   if (c.role === 'tank') return 'large';
@@ -323,6 +323,7 @@ export function t3SyncMen(dt) {
     let f = T3.men.get(m);
     if (f && (f.c !== m.c || f.own !== t3CustomOf(m.c))) {
       T3.scene.remove(f.g);
+      t3Free(f.g);
       f = null;
     }
     if (!f) T3.men.set(m, (f = t3Man(m)));
@@ -352,6 +353,7 @@ export function t3SyncMen(dt) {
   for (const [m, f] of T3.men)
     if (!seen.has(m)) {
       T3.scene.remove(f.g);
+      t3Free(f.g);
       T3.men.delete(m);
     }
 }

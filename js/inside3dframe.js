@@ -5,7 +5,7 @@ import { T3S } from './core.js';
 import { wxNow } from './weather.js';
 import { RCOL } from './raid.js';
 import { EMOJI_FONT, IH, IN, IW } from './interior.js';
-import { T3, gfxDpr, t3Verify } from './town3d.js';
+import { T3, gfxDpr, t3Free, t3Verify } from './town3d.js';
 import { t3Man } from './town3dfig.js';
 import { I3, I3BACK, I3H, i3Build, i3Furnish, i3Sig } from './inside3d.js';
 
@@ -190,6 +190,7 @@ function i3Men(dt) {
   I3.men.forEach((f, m) => {
     if (seen.has(m)) return;
     I3.scene.remove(f.g);
+    t3Free(f.g);
     I3.men.delete(m);
   });
 }
