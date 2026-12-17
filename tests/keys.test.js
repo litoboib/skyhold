@@ -18,7 +18,7 @@ module.exports = {
         TW.you.y = 700;
         TW.you.path = [];
       });
-      const at = () => page.evaluate(() => [Math.round(TW.you.x), Math.round(TW.you.y)]);
+      const at = () => page.evaluate(() => [TW.you.x, TW.you.y]);
       // Holds a key until your champion has gone 30 steps that way (slow machines take longer).
       const hold = async (key, dx, dy) => {
         const a = await at();
@@ -32,7 +32,10 @@ module.exports = {
           .catch(() => {});
         await page.keyboard.up(key);
         const b = await at();
-        ok((b[0] - a[0]) * dx + (b[1] - a[1]) * dy > 30, `${key} walked: ${a} → ${b}`);
+        ok(
+          (b[0] - a[0]) * dx + (b[1] - a[1]) * dy > 30,
+          `${key} walked: ${a.map(Math.round)} → ${b.map(Math.round)}`,
+        );
         ok(Math.abs((b[0] - a[0]) * dy) + Math.abs((b[1] - a[1]) * dx) < 6, `${key} went straight`);
       };
       await hold('ArrowRight', 1, 0);
@@ -116,13 +119,13 @@ module.exports = {
               return;
             }
       });
-      const at = () => page.evaluate(() => [Math.round(IN.you.x), Math.round(IN.you.y)]);
+      const at = () => page.evaluate(() => [IN.you.x, IN.you.y]);
       const a = await at();
       await page.keyboard.down('ArrowRight');
       await page.waitForFunction(x => IN.you.x > x + 30, a[0], { timeout: 8000 }).catch(() => {});
       await page.keyboard.up('ArrowRight');
       const b = await at();
-      ok(b[0] > a[0] + 30, `walked right: ${a} → ${b}`);
+      ok(b[0] > a[0] + 30, `walked right: ${a.map(Math.round)} → ${b.map(Math.round)}`);
       await page.waitForTimeout(1100);
       const say = await page.evaluate(() => document.getElementById('cvsay').textContent);
       ok(say.startsWith('Inside the '), say);

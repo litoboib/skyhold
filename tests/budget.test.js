@@ -70,7 +70,9 @@ module.exports = {
     for (const [name, limit] of Object.entries(LIMIT.calls)) {
       const page = await open({ seed: 'perf', calm: true });
       try {
-        await SCENES[name](page);
+        await SCENES[name](page).catch(e => {
+          throw new Error(`${name}: ${e.message.split('\n')[0]}`);
+        });
         await page.waitForTimeout(1500); // the art loads and the first frames are drawn
         // The most calls any one frame takes over half a second.
         const calls = await page.evaluate(
