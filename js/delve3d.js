@@ -731,13 +731,6 @@ function d3FogUpdate(force) {
 // ---------- figures ----------
 // Monsters: goblins and orcs in the green of the pack's zombie skin, skeletons in bone,
 // wraiths from its shadow creature, and wolves made of simple shapes (the pack has no animals).
-const D3MON = {
-  Goblins: { body: 'small', skin: 'zombie-masculine', s: 0.31, tint: [0.8, 1.15, 0.55] },
-  Orcs: { body: 'large', skin: 'zombie-masculine', s: 0.47, tint: [0.62, 0.85, 0.48] },
-  Skeletons: { body: 'medium', skin: 'zombie-feminine', s: 0.4, bone: 1 },
-  Wraiths: { body: 'feminine', skin: 'shadow-creature', s: 0.42, ghost: 1 },
-  Wolves: { wolf: 1 },
-};
 function d3MonSkin(t) {
   const key = 'mon' + t.skin + (t.tint || '') + (t.bone ? 'b' : '');
   if (T3.skins[key]) return T3.skins[key];
@@ -768,8 +761,9 @@ function d3MonSkin(t) {
   return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
 }
 // A wolf: body, head, snout, ears, four legs and a tail, which trot when it runs.
-function d3Wolf(boss) {
-  const col = boss ? 0x55575e : 0x8b8d96,
+// A four-legged beast; c is its coat colour (its kind's col, else wolf grey).
+function d3Wolf(boss, c) {
+  const col = new THREE.Color(c || '#8b8d96').multiplyScalar(boss ? 0.62 : 1),
     mat = new THREE.MeshLambertMaterial({ color: col }),
     dark = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),
     g = new THREE.Group(),
@@ -808,11 +802,11 @@ function d3Wolf(boss) {
   return g;
 }
 function d3MakeFig(o, mon) {
-  const t = mon ? D3MON[R.mode === 'raid' ? 'Goblins' : R.mon] || D3MON.Goblins : null,
+  const t = mon ? monLook(o) : null,
     g = new THREE.Group(),
     f = { g, mon, t, px: o.x, py: o.y, yaw: 0, cur: '', lg: o.lgAt, dead: false };
   if (t && t.wolf) {
-    f.wolf = d3Wolf(o.boss);
+    f.wolf = d3Wolf(o.boss, kindOf(o).col);
     f.mats = f.wolf.userData.mats;
     g.add(f.wolf);
     g.scale.setScalar(o.boss ? 1.5 : 1);
@@ -941,7 +935,7 @@ function d3Pose(o, f, dt, gdt) {
   else if (o.lgAt != null && o.lgAt !== f.lg) {
     f.lg = o.lgAt;
     f.atkT = 0.45;
-    want = !f.mon && (o.beh === 'ranged' || o.beh === 'healer' || o.rw) ? 'shoot' : 'attack';
+    want = (f.mon ? o.rng : o.beh === 'ranged' || o.beh === 'healer' || o.rw) ? 'shoot' : 'attack';
     if (f.act[want] && f.cur === want) f.act[want].reset().play();
   } else if ((f.atkT -= dt) > 0) want = f.cur;
   else want = moved > 0.05 ? (f.mon ? 'walk' : 'run') : 'idle';
@@ -1204,7 +1198,7 @@ function d3Overlay(W, H) {
   });
   R.gobs.forEach(g => {
     if (g.dead || g.breach || R.t < g.spawnAt || !d3Vis(g)) return;
-    const t = D3MON[R.mode === 'raid' ? 'Goblins' : R.mon] || D3MON.Goblins,
+    const t = monLook(g),
       h = (t.wolf ? 0.9 : t.s * 3.4) * (g.boss ? 1.5 : 1) + 0.2,
       p = scr(g.x, h, g.y);
     D3.scr.push({ o: g, p, foot: scr(g.x, 0, g.y), mid: scr(g.x, h / 2, g.y) });

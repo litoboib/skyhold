@@ -2,13 +2,8 @@
 // screen shake, dust in the torchlight. Purely visual: nothing here changes a fight's outcome,
 // and none of it runs when the game plays itself (balance sweeps) or with Animations turned off.
 
-const FXCOL = {
-  Goblins: '#8fc456',
-  Orcs: '#7aa845',
-  Wolves: '#d0453a',
-  Skeletons: '#f1ead8',
-  Wraiths: '#bfe6ff',
-};
+// Hit-spark colour by monster family (fx in FAMILY, js/monsters.js).
+const FXCOL = Object.fromEntries(Object.entries(FAMILY).map(([k, f]) => [k, f.fx]));
 const fxOn = () =>
   !!R &&
   !R.auto &&

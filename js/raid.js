@@ -120,12 +120,12 @@ function startTown(L) {
 function startDungeon(L) {
   if (L === RAID.level) return startTown(L);
   const M = mon(L),
-    T = MONSTER[M.name] || MONSTER.Goblins,
+    T = famOf(M.name),
     map = dungeonMap(L, M.count);
   if (M.bn) {
     const k = map.camps.filter(c => !c.side).pop();
     k.boss = 1;
-    k.name = T.boss + "'s lair";
+    k.name = MONSTER[T.boss].n + "'s lair";
   }
   startBattle({
     mode: 'dungeon',
@@ -139,7 +139,7 @@ function startDungeon(L) {
       atk: (M.atk / (M.bn ? 1.45 : 1)) * DUNGEON.monAtk * T.atk,
       def: Math.round(1.5 * Math.pow(1.1, L - 1) * DUNGEON.monDef),
       spd: T.spd,
-      cd: T.cd || RAID.gobCd,
+      cd: T.cd,
     },
     boss: { hp: DUNGEON.bossHp, atk: DUNGEON.bossAtk },
     regen: DUNGEON.restRegen,
@@ -195,17 +195,24 @@ function startBattle(cfg) {
     for (let j = 0; j < k.n; j++) {
       const boss = k.boss && j === 0,
         a = (j / k.n) * Math.PI * 2,
-        r = boss ? 0 : 30 + (j % 3) * 22;
+        r = boss ? 0 : 30 + (j % 3) * 22,
+        // Each monster is one kind from its family's roster (js/monsters.js), with its own
+        // health, attack, armor, speed, attack rate and reach.
+        kk = boss ? famOf(M.name).boss : rollKind(famOf(M.name)),
+        K = MONSTER[kk] || {};
       gobs.push({
+        k: kk,
         x: k.x + Math.cos(a) * r,
         y: k.y + Math.sin(a) * r,
         hx: k.x + Math.cos(a) * r,
         hy: k.y + Math.sin(a) * r,
-        hp: M.hp * (boss ? cfg.boss.hp : 1),
-        max: M.hp * (boss ? cfg.boss.hp : 1),
-        atk: M.atk * (boss ? cfg.boss.atk : 1),
-        def: M.def,
-        spd: M.spd * (boss ? 0.8 : 0.9 + Math.random() * 0.2),
+        hp: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
+        max: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
+        atk: M.atk * (boss ? cfg.boss.atk : 1) * (K.atk || 1),
+        def: Math.round(M.def * (K.def || 1)),
+        spd: M.spd * (boss ? 0.8 : 0.9 + Math.random() * 0.2) * (K.spd || 1),
+        mcd: M.cd * (K.cd || 1),
+        rng: K.rng || 0,
         camp: k.i,
         spawnAt: k.at || 0,
         boss,
@@ -331,7 +338,7 @@ function startDefense() {
   if (busy || R || !(S.breakQ > 0)) return;
   const L = S.unlocked || 1,
     M = mon(L),
-    T = MONSTER[M.name] || MONSTER.Goblins,
+    T = famOf(M.name),
     n = Math.max(1, Math.ceil(M.count * BREAK.share)),
     team = defenders();
   if (!team.length) {
@@ -355,7 +362,7 @@ function startDefense() {
       atk: (M.atk / (M.bn ? 1.45 : 1)) * DUNGEON.monAtk * T.atk,
       def: Math.round(1.5 * Math.pow(1.1, L - 1) * DUNGEON.monDef),
       spd: T.spd,
-      cd: T.cd || RAID.gobCd,
+      cd: T.cd,
     },
     boss: { hp: 1, atk: 1 },
     regen: DUNGEON.restRegen,
@@ -451,7 +458,7 @@ function raidToast(m) {
 function raidHurtGob(g, d, u, kind) {
   if (g.dead) return;
   if (R.debuff.Wither > 0) d *= SUPPORT.Wither;
-  if (u && u.rune && MWEAK[R.mon] && u.rune.els.includes(MWEAK[R.mon][0])) d *= 1 + ENCHANT.weak;
+  if (u && u.rune && u.rune.els.includes(famOf(R.mon).weak)) d *= 1 + ENCHANT.weak;
   if (u && u.c && u.c.legend === 'emberlyn' && !u.clone) d *= 2 - u.hp / u.max;
   g.hp -= d;
   g.hitT = 0.15;
@@ -483,7 +490,7 @@ function raidHurtGob(g, d, u, kind) {
         clone: true,
         minion: true,
         c: u.c,
-        name: 'Risen ' + R.mon.toLowerCase().replace(/s$/, ''),
+        name: 'Risen ' + (kindOf(g).n || 'monster').toLowerCase(),
         beh: 'melee',
         x: g.x,
         y: g.y,
@@ -1578,9 +1585,17 @@ function raidStep(dt) {
     const d = rdist(g, t);
     const DB = R.debuff,
       slow = g.slow > 0 || DB.Slow > 0 ? SUPPORT.Slow : 1;
-    if (d > 22) raidMoveTo(g, t.x, t.y, g.spd * slow, dt);
+    // Melee monsters close in; archers and casters attack from their range.
+    if (d > (g.rng || 22)) raidMoveTo(g, t.x, t.y, g.spd * slow, dt);
     else if (g.cd <= 0) {
-      fxLunge(g, t);
+      const K = kindOf(g);
+      if (g.rng)
+        R.fx.push(
+          K.shot === 'bolt'
+            ? { k: 'bolt', x: g.x, y: g.y, x2: t.x, y2: t.y, t: 0.22, col: K.sc || '#b07cff' }
+            : { k: 'arrow', x: g.x, y: g.y, x2: t.x, y2: t.y, t: 0.18, n: 1 },
+        );
+      else fxLunge(g, t);
       raidHurtUnit(
         t,
         g.atk *
@@ -1588,8 +1603,8 @@ function raidStep(dt) {
           (!(DB.Silence > 0) && Math.random() < 0.2 ? 2 : 1),
         g,
       );
-      g.cd = (g.boss ? R.mcd * 1.3 : R.mcd) / slow;
-      R.fx.push({ k: 'claw', x: t.x, y: t.y, t: 0.15 });
+      g.cd = ((g.mcd || R.mcd) * (g.boss ? 1.3 : 1)) / slow;
+      if (!g.rng) R.fx.push({ k: 'claw', x: t.x, y: t.y, t: 0.15 });
     }
   });
   // Keep bodies from stacking.
@@ -1883,8 +1898,7 @@ function raidHud(full) {
   const fx = Object.keys(R.buff)
     .filter(k => R.buff[k] > 0)
     .concat(Object.keys(R.debuff).filter(k => R.debuff[k] > 0));
-  const mi =
-    { Goblins: '👺', Wolves: '🐺', Skeletons: '💀', Orcs: '👹', Wraiths: '👻' }[R.mon] || '👹';
+  const mi = famOf(R.mon).e;
   g('rtop').innerHTML =
     R.mode === 'defense'
       ? `<b>🏰 Dungeon break</b><span title="${R.mon} still coming">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="Broke into town">🏚️ ${R.breached}</span><span title="Waves stopped">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
@@ -2010,10 +2024,11 @@ function raidShade(hex) {
 }
 // One monster, drawn by kind. c is its body colour.
 function raidMonster(x, g, r, bob, c) {
-  const m = R.mon,
+  // The drawing style: the kind's own, else its family's (see FAMILY in js/monsters.js).
+  const m = kindOf(g).draw || famOf(R.mon).draw,
     y = g.y + bob;
   x.fillStyle = c;
-  if (m === 'Wolves') {
+  if (m === 'wolf') {
     // Long body facing its target, pointed ears, tail.
     const a = g.tgt ? Math.atan2(g.tgt.y - g.y, g.tgt.x - g.x) : Math.PI / 2;
     x.save();
@@ -2043,7 +2058,7 @@ function raidMonster(x, g, r, bob, c) {
     x.fillRect(r * 1.45, -r * 0.3, r * 0.2, r * 0.18);
     x.fillRect(r * 1.45, r * 0.12, r * 0.2, r * 0.18);
     x.restore();
-  } else if (m === 'Skeletons') {
+  } else if (m === 'bones') {
     // Skull with dark sockets over a ribcage.
     x.fillRect(g.x - r * 0.55, y + r * 0.35, r * 1.1, r * 0.9);
     x.fillStyle = '#3a342c';
@@ -2059,7 +2074,7 @@ function raidMonster(x, g, r, bob, c) {
     x.arc(g.x + r * 0.3, y - r * 0.15, r * 0.22, 0, 7);
     x.fill();
     x.fillRect(g.x - r * 0.3, y + r * 0.3, r * 0.6, r * 0.1);
-  } else if (m === 'Wraiths') {
+  } else if (m === 'ghost') {
     // Hooded, see-through shape with a ragged hem.
     x.globalAlpha = 0.75;
     x.beginPath();
@@ -2079,7 +2094,7 @@ function raidMonster(x, g, r, bob, c) {
     x.fillRect(g.x + r * 0.12, y - r * 0.45, r * 0.18, r * 0.14);
   } else {
     // Goblins and orcs: round head with ears; orcs get tusks.
-    const ear = m === 'Orcs' ? 1.25 : 1.7;
+    const ear = m === 'tusks' ? 1.25 : 1.7;
     x.beginPath();
     x.moveTo(g.x - r * 0.8, y - r * 0.3);
     x.lineTo(g.x - r * ear, y - r * 0.9);
@@ -2091,10 +2106,10 @@ function raidMonster(x, g, r, bob, c) {
     x.beginPath();
     x.arc(g.x, y, r, 0, 7);
     x.fill();
-    x.fillStyle = m === 'Orcs' ? '#ff5a3a' : '#ffdf3a';
+    x.fillStyle = m === 'tusks' ? '#ff5a3a' : '#ffdf3a';
     x.fillRect(g.x - r * 0.45, y - r * 0.2, r * 0.25, r * 0.2);
     x.fillRect(g.x + r * 0.2, y - r * 0.2, r * 0.25, r * 0.2);
-    if (m === 'Orcs') {
+    if (m === 'tusks') {
       x.fillStyle = '#f1ead8';
       x.beginPath();
       x.moveTo(g.x - r * 0.4, y + r * 0.35);
@@ -2470,10 +2485,11 @@ function raidDraw() {
     }
   });
   // Fallen monsters.
-  const mcol = R.mode === 'raid' ? '#6f9e3a' : (MONSTER[R.mon] || MONSTER.Goblins).col;
+  const mcol = famOf(R.mon).col;
   R.gobs.forEach(g => {
-    if (!g.dead || g.breach || !vis(g.x, g.y, 20) || R.mon === 'Wraiths') return;
-    x.fillStyle = R.mon === 'Skeletons' ? 'rgba(220,214,196,.45)' : 'rgba(40,30,25,.55)';
+    const dw = kindOf(g).draw || famOf(R.mon).draw;
+    if (!g.dead || g.breach || !vis(g.x, g.y, 20) || dw === 'ghost') return;
+    x.fillStyle = dw === 'bones' ? 'rgba(220,214,196,.45)' : 'rgba(40,30,25,.55)';
     x.beginPath();
     x.ellipse(g.x, g.y + 4, 9, 4, 0, 0, 7);
     x.fill();
@@ -2484,13 +2500,15 @@ function raidDraw() {
     const fo = fxOffset(g);
     x.save();
     x.translate(fo.x, fo.y);
-    const r = (g.boss ? 17 : 10) * (R.mon === 'Orcs' ? 1.2 : 1),
+    const K = kindOf(g),
+      kc = K.col || mcol,
+      r = (g.boss ? 17 : 10) * (famOf(R.mon).size || 1) * (K.size || 1),
       bob = Math.sin(g.wob) * (g.aggro ? 1.5 : 0.6);
     x.fillStyle = 'rgba(0,0,0,.3)';
     x.beginPath();
     x.ellipse(g.x, g.y + r * 0.8, r, r * 0.4, 0, 0, 7);
     x.fill();
-    raidMonster(x, g, r, bob, g.hitT > 0.07 ? '#f2f2d8' : g.boss ? raidShade(mcol) : mcol);
+    raidMonster(x, g, r, bob, g.hitT > 0.07 ? '#f2f2d8' : g.boss ? raidShade(kc) : kc);
     if (g.boss) {
       x.fillStyle = '#c9a227';
       x.beginPath();

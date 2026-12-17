@@ -5,22 +5,40 @@ function mon(L) {
     bn = L % 5 === 0;
   return {
     bn,
-    name: MON[Math.floor((L - 1) / 10) % 5],
+    name: famAt(L),
     count: 30 + 2 * (L - 1) + (bn ? 10 : 0),
     hp: Math.round(18 * g * (bn ? 1.7 : 1)),
     atk: 3.2 * g * (bn ? 1.45 : 1),
   };
 }
+// The depth band (DEPTHS in js/monsters.js) dungeon level L lies in, and the family holding it.
+const depthAt = L => DEPTHS.filter(d => L >= d.from).pop() || DEPTHS[0];
+const famAt = L => depthAt(L).fam;
+const famOf = name => FAMILY[name] || FAMILY.Goblins;
+// One monster's kind (MONSTER in js/monsters.js); g.k is set when the battle starts.
+const kindOf = g => MONSTER[g && g.k] || {};
+// How a monster looks in 3D: its family's look with its kind's changes.
+const monLook = g => ({ ...famOf(R && R.mon).look, ...(kindOf(g).look || {}) });
+// Picks a kind from a family's roster, by weight.
+function rollKind(fam) {
+  const ro = fam.roster,
+    tot = ro.reduce((a, r) => a + r[1], 0);
+  let x = Math.random() * tot;
+  for (const [k, w] of ro) if ((x -= w) < 0) return k;
+  return ro[0][0];
+}
 const seenL = L => !!(S.seen && S.seen[L]);
-const elMul = (el, mn) => (MWEAK[mn][0] === el ? 1.5 : MWEAK[mn][1] === el ? 0.6 : 1);
+const elMul = (el, mn) => (famOf(mn).weak === el ? 1.5 : famOf(mn).resist === el ? 0.6 : 1);
 const elInfo = el => ({
-  good: Object.keys(MWEAK).filter(m => MWEAK[m][0] === el),
-  bad: Object.keys(MWEAK).filter(m => MWEAK[m][1] === el),
+  good: Object.keys(FAMILY).filter(m => FAMILY[m].weak === el),
+  bad: Object.keys(FAMILY).filter(m => FAMILY[m].resist === el),
 });
 function matchupHtml(mn) {
-  const [w, r] = MWEAK[mn],
+  const F = famOf(mn),
+    w = F.weak,
+    r = F.resist,
     mg = S.champs.filter(c => c.el);
-  return `<p class="pn">${mn} are weak to ${ELS[w].e} ${ELS[w].n} and resist ${ELS[r].e} ${ELS[r].n}.${mg.length ? ' Your mages: ' + mg.map(c => ELS[c.el].e + (elMul(c.el, mn) > 1 ? '✓' : elMul(c.el, mn) < 1 ? '✗' : '')).join(' ') : ''}</p>`;
+  return `<p class="pn">${F.n} are weak to ${ELS[w].e} ${ELS[w].n} and resist ${ELS[r].e} ${ELS[r].n}.${mg.length ? ' Your mages: ' + mg.map(c => ELS[c.el].e + (elMul(c.el, mn) > 1 ? '✓' : elMul(c.el, mn) < 1 ? '✗' : '')).join(' ') : ''}</p><p class="pn">You may meet: ${F.roster.map(([k]) => MONSTER[k].e + ' ' + MONSTER[k].n.toLowerCase()).join(', ')}.</p>`;
 }
 function runResult(w, team, L) {
   const dead = team.filter(t => t.hp <= 0),
@@ -99,7 +117,7 @@ function runResult(w, team, L) {
         .join(' ');
   return m.trim();
 }
-const relicOf = L => RELICS[Math.min(9, Math.floor((L - 1) / 10))],
+const relicOf = L => depthAt(L).relic,
   relicAmt = L => (L % 10 === 0 ? 2 : 1);
 function claimRelic(L) {
   S.relics = S.relics || {};

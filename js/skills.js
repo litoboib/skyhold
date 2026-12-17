@@ -227,7 +227,7 @@ Object.assign(DPS_SKILLS, {
 const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
 // Mage spells, one path per element. A mage walks their own element's path: each spell
 // unlocks at level `lv`. Higher-star mages start further along (MAGE_HEADSTART levels per
-// star above 1). Element strengths and weaknesses (MWEAK) apply to every spell.
+// star above 1). Monster families' element weaknesses (FAMILY in js/monsters.js) apply to every spell.
 // Spell types:
 //   dot:    hits one goblin and burns it for pow x attack every second for `dur` seconds
 //   volley: hits every goblin within `range` of the target for pow x attack
