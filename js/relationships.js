@@ -1,4 +1,5 @@
 // Relationships between champions: bonds, rivalries, grief, events.
+import { t } from './text.js';
 import { CLASH } from './life.js';
 import { S, allC, rand, rnd } from './core.js';
 import { ico } from './units.js';
@@ -13,12 +14,12 @@ export function relAdd(a, b, v) {
 }
 export const relLab = v =>
   v >= 60
-    ? { e: '💞', n: 'Best friends' }
+    ? { e: '💞', n: t('rel.best') }
     : v >= 30
-      ? { e: '🤝', n: 'Friends' }
+      ? { e: '🤝', n: t('rel.friends') }
       : v <= -30
-        ? { e: '⚡', n: 'Rivals' }
-        : { e: '🙂', n: 'Acquaintances' };
+        ? { e: '⚡', n: t('rel.rivals') }
+        : { e: '🙂', n: t('rel.known') };
 export const clash = (a, b) =>
   (CLASH[a.pers] || []).includes(b.pers) || (CLASH[b.pers] || []).includes(a.pers);
 export function bondPairs(l, v) {
@@ -122,23 +123,23 @@ export function relHtml(c) {
     .sort((a, b) => Math.abs(b.v) - Math.abs(a.v))
     .slice(0, 6);
   return (
-    '<h2 style="margin:12px 0 6px">Relationships</h2>' +
+    `<h2 style="margin:12px 0 6px">${t('rel.title')}</h2>` +
     (L.length
       ? `<table>${L.map(x => {
           const l = relLab(x.v);
           return `<tr><td>${ico(x.o)} ${x.o.name}</td><td>${l.e} ${l.n} <span style="color:var(--mute);font-weight:400">(${Math.round(x.v)})</span></td></tr>`;
         }).join('')}</table>`
-      : '<p class="syp">No close bonds yet.</p>') +
+      : `<p class="syp">${t('rel.none')}</p>`) +
     (() => {
       const ev = (S.evts || [])
         .filter(e => e.a === c.name || e.b === c.name)
         .slice(-3)
         .reverse();
       return ev.length
-        ? '<h2 style="margin:12px 0 6px">Recent moments</h2>' +
+        ? `<h2 style="margin:12px 0 6px">${t('rel.recent')}</h2>` +
             ev.map(e => `<p class="syp" style="margin:4px 0">💞 ${e.txt}</p>`).join('')
         : '';
     })() +
-    '<p class="syp">Champions bond by fighting, living and working together. Friends fight harder side by side and grieve when one falls. Some personalities clash and become rivals.</p>'
+    `<p class="syp">${t('rel.note')}</p>`
   );
 }

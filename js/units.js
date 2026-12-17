@@ -465,7 +465,7 @@ export function codexHtml() {
     .map(([id, L]) => {
       const own = allC().some(x => x.legend === id),
         gone = (S.fallen || []).some(f => f.n === L.name);
-      return `<div class="lgc"><div class="splw"><img class="splash" src="${L.img}" alt="${L.name}, ${L.title}, splash art"></div><h2 style="margin:0">${L.name}</h2><div class="syp" style="margin:2px 0 6px"><span class="st" style="color:#c58a14">${'★'.repeat(6)}</span> · ${ROLE[L.role]} · ${L.title} · <b>${own ? 'In your roster' : gone ? 'Fallen' : 'Not yet summoned'}</b></div><p style="font-size:calc(14px*var(--ts,1));margin:0 0 6px">${L.bio}</p><b style="font-size:calc(14px*var(--ts,1))">Abilities</b><ul>${L.kit.map(k => `<li><b>${k[0]}:</b> ${k[1]}</li>`).join('')}</ul><b style="font-size:calc(14px*var(--ts,1))">Voice lines</b><ul>${L.lines.map(x => `<li>${x}</li>`).join('')}</ul>${own || gone ? '' : '<p class="syp">Has a small chance to answer any single summon at the summoning chamber.</p>'}</div>`;
+      return `<div class="lgc"><div class="splw"><img class="splash" src="${L.img}" alt="${t('units.codexSplash', { name: L.name, title: L.title })}"></div><h2 style="margin:0">${L.name}</h2><div class="syp" style="margin:2px 0 6px"><span class="st" style="color:#c58a14">${'★'.repeat(6)}</span> · ${ROLE[L.role]} · ${L.title} · <b>${t(own ? 'units.inRoster' : gone ? 'raid.state.fallen' : 'units.notYet')}</b></div><p style="font-size:calc(14px*var(--ts,1));margin:0 0 6px">${L.bio}</p><b style="font-size:calc(14px*var(--ts,1))">${t('raid.abilities')}</b><ul>${L.kit.map(k => `<li><b>${k[0]}:</b> ${k[1]}</li>`).join('')}</ul><b style="font-size:calc(14px*var(--ts,1))">${t('units.voice')}</b><ul>${L.lines.map(x => `<li>${x}</li>`).join('')}</ul>${own || gone ? '' : `<p class="syp">${t('units.legendChance')}</p>`}</div>`;
     })
     .join('')}</details>`;
 }
@@ -475,21 +475,21 @@ function combatHtml(c, s, row, crit, acc, d) {
     m = mood(c),
     cd = k === 'Assassin' ? 220 : 150,
     mx = (c.lv || 1) >= MAX_LV;
-  return `<table>${c.born ? row('Stars', c.star + '★ · promoted from ' + c.born + '★') : ''}${row('Level', (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' (max)' : ''))}${row('Dungeon climb', floorOf(c) ? 'Cleared level ' + floorOf(c) : 'Not started') + (mx ? '' : ` · next level: clear dungeon level ${floorOf(c) + 1}`)}${row('Health', s.hp)}${row('Damage', s.atk)}${row('Defense', s.def)}${row('Accuracy', acc + '%')}${row('Crit chance', crit + '%')}${row('Crit damage', cd + '%')}${row('Attacks per turn', rangedOf(c) ? rangedOf(c).shots + (rangedOf(c).shots > 1 ? ' shots' : ' shot') : '1')}${row('Armor piercing', k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'Yes' : 'No')}${k === 'Necromancer' ? row('Special', 'Raises up to 3 skeleton minions') : ''}${c.el ? row('Element', ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row('Mood effect', m.m === 1 ? 'None' : (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) + '% stats')}${row('Resolve effect', (c.rs ?? 50) >= 70 ? '+5% stats' : 'None')}${
+  return `<table>${c.born ? row(t('row.stars'), t('row.promoted', { star: c.star, born: c.born })) : ''}${row(t('row.level'), (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' ' + t('row.max') : ''))}${row(t('row.climb'), (floorOf(c) ? t('row.cleared', { n: floorOf(c) }) : t('row.notStarted')) + (mx ? '' : ' · ' + t('row.next', { n: floorOf(c) + 1 })))}${row(t('row.health'), s.hp)}${row(t('row.damage'), s.atk)}${row(t('row.defense'), s.def)}${row(t('row.accuracy'), acc + '%')}${row(t('row.critChance'), crit + '%')}${row(t('row.critDamage'), cd + '%')}${row(t('row.attacks'), rangedOf(c) ? t(rangedOf(c).shots > 1 ? 'row.shots' : 'row.shot', { n: rangedOf(c).shots }) : '1')}${row(t('row.pierce'), t(k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'row.yes' : 'row.no'))}${k === 'Necromancer' ? row(t('row.special'), t('row.minions')) : ''}${c.el ? row(t('hero.element'), ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row(t('row.mood'), m.m === 1 ? t('row.none') : t('row.stats', { p: (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) }))}${row(t('row.resolveFx'), (c.rs ?? 50) >= 70 ? t('row.stats', { p: '+5' }) : t('row.none'))}${
     S.champs.includes(c)
       ? row(
-          'Party bonds',
+          t('row.bonds'),
           (() => {
             const b = Math.round((bondMul(c, S.champs) - 1) * 100);
-            return b ? (b > 0 ? '+' : '') + b + '% health and damage' : 'None';
+            return b ? t('row.bondFx', { p: (b > 0 ? '+' : '') + b }) : t('row.none');
           })(),
         )
       : ''
-  }${row('Dungeon wins', c.wins || 0)}</table>${d ? `<p style="font-size:calc(14px*var(--ts,1));margin:10px 0 0">${d}</p>` : ''}${
+  }${row(t('row.wins'), c.wins || 0)}</table>${d ? `<p style="font-size:calc(14px*var(--ts,1));margin:10px 0 0">${d}</p>` : ''}${
     c.el
       ? (() => {
           const i = elInfo(c.el);
-          return `<p class="syp" style="margin-top:10px">${ELS[c.el].e} ${ELS[c.el].n} spells deal 50% more damage to ${i.good.join(', ')} and 40% less to ${i.bad.join(', ')}. Retrain to plan for the floors ahead (🪙80):</p><div class="chips">${Object.keys(
+          return `<p class="syp" style="margin-top:10px">${t('units.elNote', { el: ELS[c.el].e + ' ' + ELS[c.el].n, good: i.good.join(', '), bad: i.bad.join(', ') })}</p><div class="chips">${Object.keys(
             ELS,
           )
             .map(
@@ -508,8 +508,10 @@ function socialHtml(c, row) {
 /** @param {Champion} c */
 function socialBase(c, row) {
   const so = c.soc ?? 50,
-    sl = so >= 70 ? 'Very social' : so >= 45 ? 'Friendly' : so >= 25 ? 'Reserved' : 'Loner';
-  return `<table>${row('Personality', c.pers || '—')}${row('Sociability', so + ' · ' + sl)}${row('Happiness', mood(c).e + ' ' + Math.round(c.hap ?? 50) + ' · ' + mood(c).n)}${row('Resolve', resolveTxt(c))}${c.grief ? row('Grieving', '🖤 for ' + c.grief.n + ' · about ' + Math.ceil(c.grief.h) + 'h') : ''}${row('Home', homeTxt(c))}${row('Job', jobTxt(c))}${row('Dungeon wins', c.wins || 0)}</table><p class="syp">${PERS[c.pers] || ''} ${so >= 60 ? 'Enjoys a busy lodge and gets happier with company around.' : so < 40 ? 'A crowded lodge wears on them a little.' : ''}</p>${relHtml(c)}`;
+    sl = t(
+      so >= 70 ? 'soc.very' : so >= 45 ? 'soc.friendly' : so >= 25 ? 'soc.reserved' : 'soc.loner',
+    );
+  return `<table>${row(t('hero.pers'), c.pers || '—')}${row(t('row.soc'), so + ' · ' + sl)}${row(t('row.happy'), mood(c).e + ' ' + Math.round(c.hap ?? 50) + ' · ' + mood(c).n)}${row(t('row.resolve'), resolveTxt(c))}${c.grief ? row(t('row.grieving'), t('row.grief', { name: c.grief.n, h: Math.ceil(c.grief.h) })) : ''}${row(t('row.home'), homeTxt(c))}${row(t('row.job'), jobTxt(c))}${row(t('row.wins'), c.wins || 0)}</table><p class="syp">${PERS[c.pers] || ''} ${so >= 60 ? t('soc.busy') : so < 40 ? t('soc.crowded') : ''}</p>${relHtml(c)}`;
 }
 
 // ---------- star promotion ----------
@@ -521,7 +523,7 @@ function promoInfo(c) {
 /** @param {Champion} c */
 function promoHtml(c) {
   const p = promoInfo(c);
-  const head = '<h2 style="margin:12px 0 6px">Star promotion</h2>';
+  const head = `<h2 style="margin:12px 0 6px">${t('promo.title')}</h2>`;
   const note = UI.promoMsg ? `<div class="dt" style="margin:0 0 8px">${UI.promoMsg}</div>` : '';
   if (!p) return head + note + `<p class="syp">${t('promo.max')}</p>`;
   const can = p.ready && p.paid && !UI.busy,
