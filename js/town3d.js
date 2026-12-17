@@ -34,6 +34,50 @@ function t3Ensure() {
     }
   return true;
 }
+// ---------- graphics quality ----------
+// Presets for the 3D views (Settings, Graphics). res: the most screen pixels drawn per CSS pixel
+// (phones have 2 or 3; fewer is faster and keeps the phone cooler). shadow: shadow detail in
+// pixels (0: no shadows).
+const GFX = {
+  low: { n: 'Low', res: 1, shadow: 0 },
+  medium: { n: 'Medium', res: 1.5, shadow: 1024 },
+  high: { n: 'High', res: 2, shadow: 2048 },
+};
+// Auto: Medium on touch screens (phones and tablets), High elsewhere.
+const gfxAuto = () =>
+  window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
+// The pixel ratio to draw the 3D views at.
+const gfxDpr = () => Math.min(gfx().res, window.devicePixelRatio || 1);
+// Sets a light's shadows to the current quality; size is its most detailed shadow map.
+function gfxLight(l, size) {
+  if (!l) return;
+  const s = Math.min(size, gfx().shadow);
+  l.castShadow = s > 0;
+  if (s && l.shadow.mapSize.x !== s) {
+    l.shadow.mapSize.set(s, s);
+    if (l.shadow.map) {
+      l.shadow.map.dispose();
+      l.shadow.map = null;
+    }
+  }
+}
+// Applies the quality to whatever 3D is showing (called when the setting changes).
+function gfxApply() {
+  if (!T3 || !T3.ren) return;
+  T3.ren.shadowMap.enabled = gfx().shadow > 0;
+  gfxLight(T3.sun, 2048);
+  if (typeof D3 !== 'undefined' && D3) (gfxLight(D3.spot, 1024), gfxLight(D3.sun, 1024));
+  if (typeof I3 !== 'undefined' && I3) gfxLight(I3.sun, 1024);
+  // Materials are rebuilt for the new shadow setting.
+  [T3.scene, D3 && D3.scene, typeof I3 !== 'undefined' && I3 && I3.scene].forEach(
+    sc =>
+      sc &&
+      sc.traverse(o => o.material && [].concat(o.material).forEach(m => (m.needsUpdate = true))),
+  );
+  // Force a resize at the new resolution.
+  T3.ren.setSize(1, 1, false);
+}
 // Some browsers hand out a WebGL context that draws nothing (blocked, or already lost). Clear a
 // tiny frame to a known colour and read it back; anything else means 3D cannot be trusted here.
 function t3Check(ren) {
@@ -110,7 +154,7 @@ function t3Create() {
     e.preventDefault();
     t3Fail('lost its 3D context');
   });
-  ren.shadowMap.enabled = true;
+  ren.shadowMap.enabled = gfx().shadow > 0;
   ren.shadowMap.type = THREE.PCFSoftShadowMap;
   ren.toneMapping = THREE.ACESFilmicToneMapping;
   ren.toneMappingExposure = 1.05;
@@ -118,8 +162,7 @@ function t3Create() {
     cam = new THREE.PerspectiveCamera(34, 1, 0.5, 120),
     hemi = new THREE.HemisphereLight(0xdfe8ff, 0x4a3c2c, 1.1),
     sun = new THREE.DirectionalLight(0xffe6c0, 2.4);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  gfxLight(sun, 2048);
   Object.assign(sun.shadow.camera, {
     left: -16,
     right: 16,
@@ -1172,7 +1215,7 @@ function t3Draw() {
     cv = T3.ren.domElement,
     W = host.clientWidth,
     H = host.clientHeight,
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = gfxDpr();
   if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     T3.ren.setPixelRatio(dpr);

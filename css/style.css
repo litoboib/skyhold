@@ -615,8 +615,18 @@ button.skc {
   width: 100%;
   accent-color: #4fc9b0;
 }
-.srow input:disabled {
+.srow input:disabled,
+.srow select:disabled {
   opacity: 0.4;
+}
+.srow select {
+  width: 100%;
+  font: inherit;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
 }
 .stog {
   display: flex;

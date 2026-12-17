@@ -287,6 +287,10 @@ Buildings between the camera and you turn see-through. Lamps, lit windows and th
 the town at night. Turn **3D view** off in Settings for the flat 2D town and dungeons. Phones
 without WebGL get 2D automatically.
 
+**Graphics quality** in Settings trades sharpness for speed: Low draws at normal resolution with no
+shadows, Medium at 1.5× with soft shadows, High at full screen sharpness with sharper shadows. Auto
+picks Medium on touch screens and High elsewhere. The levels are `GFX` in `js/town3d.js`.
+
 ### Dungeons in 3D
 
 Dungeon runs you lead yourself are in 3D too, with the same camera over your leader. Levels are

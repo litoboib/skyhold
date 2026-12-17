@@ -32,7 +32,11 @@ async function closeBrowser() {
 // and console errors (GPU driver chatter is ignored). opts.init runs before the game loads.
 async function open(opts = {}) {
   const b = await getBrowser();
-  const ctx = await b.newContext({ viewport: opts.viewport || { width: 400, height: 820 } });
+  const ctx = await b.newContext({
+    viewport: opts.viewport || { width: 400, height: 820 },
+    deviceScaleFactor: opts.scale || 1,
+    hasTouch: !!opts.touch,
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n')[1]));

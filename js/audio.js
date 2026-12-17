@@ -54,6 +54,10 @@ function setUI() {
   document.getElementById('smute').checked = SET.muted;
   document.getElementById('sanim').checked = SET.anim !== false;
   document.getElementById('s3d').checked = SET.t3d !== false;
+  const sg = document.getElementById('sgfx');
+  sg.value = GFX[SET.gfx] ? SET.gfx : 'auto';
+  sg.options[0].textContent = 'Auto (' + GFX[gfxAuto()].n + ' here)';
+  sg.disabled = SET.t3d === false;
   // Whether 3D is running on this device, and if not, why: handy when something looks wrong.
   document.getElementById('s3dwhy').textContent =
     SET.t3d === false
@@ -102,9 +106,15 @@ document.getElementById('sanim').onchange = e => {
   saveSet();
   applyAnimSetting();
 };
+document.getElementById('sgfx').onchange = e => {
+  SET.gfx = e.target.value === 'auto' ? undefined : e.target.value;
+  saveSet();
+  gfxApply();
+};
 document.getElementById('s3d').onchange = e => {
   SET.t3d = e.target.checked;
   saveSet();
+  setUI();
   if (tab === 'town') draw();
 };
 applyAnimSetting();

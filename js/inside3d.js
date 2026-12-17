@@ -90,8 +90,7 @@ function i3Build() {
   I3.sun = new THREE.DirectionalLight(0xffe8c8, 1.5);
   I3.sun.position.set(2, 9, 14);
   I3.sun.target.position.set(IW * T3S * 0.5, 0, IH * T3S * 0.5);
-  I3.sun.castShadow = true;
-  I3.sun.shadow.mapSize.set(1024, 1024);
+  gfxLight(I3.sun, 1024);
   const sc = I3.sun.shadow.camera;
   sc.left = sc.bottom = -9;
   sc.right = sc.top = 9;
@@ -671,7 +670,7 @@ function i3Draw() {
     cv = T3.ren.domElement,
     W = wrap.clientWidth,
     H = wrap.clientHeight,
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = gfxDpr();
   if (cv.parentNode !== wrap) wrap.prepend(cv);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     T3.ren.setPixelRatio(dpr);

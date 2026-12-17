@@ -115,8 +115,7 @@ function d3Build() {
   D3.hemi = new THREE.HemisphereLight(town ? 0x6a7ab0 : 0x5a5f80, 0x20160e, town ? 0.9 : 0.55);
   D3.lamp = new THREE.PointLight(0xffd6a0, 12, (DELVE.light * T3S * 1.8) / (town ? 0.8 : 1), 1.4);
   D3.spot = new THREE.SpotLight(0xffe6c8, 26, 22, 0.75, 0.7, 1.2);
-  D3.spot.castShadow = true;
-  D3.spot.shadow.mapSize.set(1024, 1024);
+  gfxLight(D3.spot, 1024);
   D3.spot.shadow.bias = -0.0008;
   D3.spot.shadow.normalBias = 0.03;
   scene.add(D3.hemi, D3.lamp, D3.spot, D3.spot.target);
@@ -139,8 +138,7 @@ function d3Build() {
     D3.hemi.groundColor.set(0x4a3c2c);
     D3.hemi.intensity = 1.5;
     D3.sun = new THREE.DirectionalLight(0xffe6c0, 1.8);
-    D3.sun.castShadow = true;
-    D3.sun.shadow.mapSize.set(1024, 1024);
+    gfxLight(D3.sun, 1024);
     Object.assign(D3.sun.shadow.camera, {
       left: -12,
       right: 12,
@@ -998,7 +996,7 @@ function d3Draw() {
     cv = T3.ren.domElement,
     W = wrap.clientWidth,
     H = wrap.clientHeight,
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = gfxDpr();
   if (cv.parentNode !== wrap) wrap.prepend(cv);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     T3.ren.setPixelRatio(dpr);

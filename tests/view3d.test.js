@@ -116,4 +116,39 @@ module.exports = {
       await page.waitForTimeout(300);
       eq(await page.evaluate(() => [!!I3, !!IN]), [false, false], 'room closed');
     }),
+  'graphics quality changes resolution and shadows': () =>
+    withPage({ scale: 2 }, async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        SET.town = 'walk';
+        save();
+        draw();
+      });
+      await wait3d(page);
+      const at = q =>
+        page.evaluate(async q => {
+          SET.gfx = q;
+          gfxApply();
+          await new Promise(r => setTimeout(r, 500));
+          const cv = T3.ren.domElement;
+          return [
+            T3.ren.shadowMap.enabled,
+            T3.sun.castShadow,
+            Math.round((cv.width / cv.clientWidth) * 10) / 10,
+          ];
+        }, q);
+      eq(await at('low'), [false, false, 1], 'low: no shadows, 1x');
+      eq(await at('medium'), [true, true, 1.5], 'medium: shadows, 1.5x');
+      eq(await at('high'), [true, true, 2], 'high: shadows, 2x');
+      ok(await page.evaluate(() => T3.ok && !t3Broken), '3D still fine');
+      await page.evaluate(() => {
+        SET.gfx = undefined;
+        document.getElementById('lset').click();
+      });
+      eq(
+        await page.evaluate(() => document.getElementById('sgfx').value),
+        'auto',
+        'settings shows Auto',
+      );
+    }),
 };
