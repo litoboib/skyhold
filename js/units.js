@@ -316,7 +316,7 @@ function fallenHtml() {
   return `<h2>Fallen champions</h2><p class="syp">${f
     .slice(-20)
     .reverse()
-    .map(x => `🪦 ${x.n}, ${x.r}, fell on level ${x.L}`)
+    .map(x => `🪦 ${x.n}, ${x.r}, ${x.town ? 'fell defending the town' : 'fell on level ' + x.L}`)
     .join('<br>')}</p>`;
 }
 function skillsHtml(c) {

@@ -86,6 +86,7 @@ expTick();
 climbFix();
 sel = partyCap();
 draw();
+maybeDefend();
 setInterval(() => {
   if (busy) return;
   const cb = checkBreak(),
@@ -96,6 +97,7 @@ setInterval(() => {
   if (cb || ht || et || tab === 'wild' || wkey !== window._wk) {
     window._wk = wkey;
     draw();
+    maybeDefend();
   } else
     document.querySelectorAll('.cdv').forEach(c => {
       c.textContent = left();

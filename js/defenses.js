@@ -2,11 +2,8 @@
 const watchN = () => S.plots.filter(p => p && p.k === 'watch' && p.hp > 0).length,
   gSlots = () => 3 + 2 * watchN();
 const isGuard = n => !!S.def && S.def.guards.some(g => g.n === n);
-const rp = (c, g) =>
-  Math.min(
-    0.65,
-    0.2 + 0.02 * ((c.lv || 1) - 1) + 0.05 * (c.star - 1) + 0.01 * (jLv(c, 'guard') - 1),
-  ) * (g.pat ? 0.5 : 1);
+// Guards fight harder in dungeon break battles: a share added to their health and attack.
+const gBonus = (c, g) => (BREAK.guard + 0.01 * (jLv(c, 'guard') - 1)) * (g.pat ? 0.5 : 1);
 const dmul = () => Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
 const wallCost = n => ({ wood: 40 * n, stone: 80 * n, gold: 20 * n });
 function defFix() {
@@ -28,7 +25,7 @@ function defHtml() {
     sl = gSlots(),
     gs = D.guards,
     dm = Math.round((1 - dmul()) * 100);
-  let h = `<div class="sth"><h2 style="margin:0">🛡️ Town defenses</h2><button class="chip" id="dfb">‹ Back to town</button></div><p class="syp">When the dungeon breaks, guards try to repel each attack, and walls and watchtowers soften the blows that get through. Guards also keep residents safe.</p>`;
+  let h = `<div class="sth"><h2 style="margin:0">🛡️ Town defenses</h2><button class="chip" id="dfb">‹ Back to town</button></div><p class="syp">When the dungeon breaks, every champion in town fights the invaders, and guards fight harder than the rest. Walls and watchtowers soften the damage from monsters that reach the gate.</p>`;
   if (dmsg) h += `<div class="dt" style="margin:0 0 8px">${dmsg}</div>`;
   h += `<div class="lgs"><div><b>Lv ${D.wall}</b><small>Walls</small></div><div><b>−${dm}%</b><small>Break damage</small></div><div><b>${gs.length}/${sl}</b><small>Guards</small></div></div>`;
   h +=
@@ -38,7 +35,7 @@ function defHtml() {
         c = g && S.bench.find(x => x.name === g.n),
         on = dsel === i ? 'on' : '';
       return c
-        ? `<button class="ch ${on}" data-ds="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${g.pat ? '🚶 Patrol' : '👁️ Watch'} · ${Math.round(rp(c, g) * 100)}%</small></button>`
+        ? `<button class="ch ${on}" data-ds="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${g.pat ? '🚶 Patrol' : '👁️ Watch'} · +${Math.round(gBonus(c, g) * 100)}%</small></button>`
         : `<button class="ch rm empty ${on}" data-ds="${i}"><div class="ic">🛡️</div><small>Post a guard</small></button>`;
     }).join('') +
     '</div>';
@@ -46,10 +43,10 @@ function defHtml() {
     const g = gs[dsel],
       c = g && S.bench.find(x => x.name === g.n);
     if (c)
-      h += `<div class="dt"><b>${c.name}</b> is ${g.pat ? 'patrolling the island' : 'standing watch'}. ${g.pat ? 'Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only defend at half strength.' : 'Guards on watch defend at full strength during a dungeon break.'}<button class="cta" data-da="mode">${g.pat ? 'Station on watch' : 'Send on patrol'}</button><button class="cta" data-da="fire">Relieve guard</button></div>`;
+      h += `<div class="dt"><b>${c.name}</b> is ${g.pat ? 'patrolling the island' : 'standing watch'}. ${g.pat ? 'Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only get half the guard bonus when the dungeon breaks.' : 'Guards on watch fight at full strength during a dungeon break.'}<button class="cta" data-da="mode">${g.pat ? 'Station on watch' : 'Send on patrol'}</button><button class="cta" data-da="fire">Relieve guard</button></div>`;
     else {
       const el = guardEligible();
-      h += `<div class="dt"><b>Choose a guard</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small></button>`).join('')}</div><p class="syp">Champions with low morale or weak stats make good guards. Each repelled attack restores some of their courage.</p>` : '<p class="syp">No free reserve champions. Summon more, or relieve a chef or worker.</p>'}</div>`;
+      h += `<div class="dt"><b>Choose a guard</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small></button>`).join('')}</div><p class="syp">Champions with low morale or weak stats make good guards. Each dungeon break they survive restores some of their courage.</p>` : '<p class="syp">No free reserve champions. Summon more, or relieve a chef or worker.</p>'}</div>`;
     }
   }
   const f = D.found || {},
@@ -134,62 +131,54 @@ function left() {
     'm'
   );
 }
+// When the break timer runs out, monsters invade (startDefense in raid.js). Breaks that happened
+// while the game was closed wait in S.breakQ and are fought one after another.
 function checkBreak() {
   if (!S.started || busy || !S.clearedAt) return false;
   lodgeFix();
   hpFix();
   defFix();
   calcB();
-  let n = 0,
-    dead = 0,
-    ruin = 0,
-    hit = {},
-    blk = 0;
+  let n = 0;
   while (Date.now() - S.clearedAt >= LIMIT && n < 6) {
     n++;
     S.clearedAt += LIMIT;
-    const lost = Math.ceil((S.pop / 2) * Math.max(0.2, 1 - 0.15 * S.def.guards.length));
-    S.pop = Math.max(1, S.pop - lost);
-    dead += lost;
-    const tg = S.plots
-      .filter(p => p && p.hp > 0)
-      .map(p => ({ o: p, n: BLD[p.k].n }))
-      .concat(S.lodge.hp > 0 ? [{ o: S.lodge, n: 'Champion lodge' }] : []);
-    for (let j = 0; j < 3 && tg.length; j++) {
-      const gd = S.def.guards.find(g => {
-        const c = (S.bench || []).find(x => x.name === g.n);
-        return c && Math.random() < rp(c, g);
-      });
-      if (gd) {
-        blk++;
-        const c = S.bench.find(x => x.name === gd.n);
-        c.rs = Math.min(100, (c.rs ?? 50) + 5);
-        continue;
-      }
-      const t = pick(tg),
-        d = Math.round((40 + 8 * S.unlocked) * (0.7 + Math.random() * 0.6) * dmul());
-      const rd = Math.min(t.o.hp, d);
-      t.o.hp -= rd;
-      hit[t.n] = (hit[t.n] || 0) + rd;
-      if (t.o.hp <= 0) {
-        ruin++;
-        tg.splice(tg.indexOf(t), 1);
-      }
-    }
   }
   if (!n) return false;
   S.clearedAt = Math.max(S.clearedAt, Date.now() - LIMIT + DAY);
-  const parts = Object.keys(hit).map(k => k + ' took ' + hit[k] + ' damage');
-  if (ruin) parts.push(ruin + ' building' + (ruin > 1 ? 's were' : ' was') + ' wrecked');
-  S.report =
-    'The dungeon broke open' +
-    (n > 1 ? ' ' + n + ' times' : '') +
-    '. Monsters swarmed the island: ' +
-    dead +
-    ' residents were killed' +
-    (parts.length ? '. ' + parts.join(', ') : '') +
-    '.' +
-    (blk ? ` Your guards repelled ${blk} attack${blk > 1 ? 's' : ''}.` : '');
+  S.breakQ = Math.min(6, (S.breakQ || 0) + n);
   save();
   return true;
+}
+// Champions who defend the town: everyone at home except chefs, workers and explorers.
+const defenders = () =>
+  allC().filter(
+    c => !isWorker(c.name) && !(S.lodge && S.lodge.chefs.includes(c.name)) && !isOut(c.name),
+  );
+// What the invaders who got through do: kill residents and damage buildings.
+// f: share of the invaders that reached the gate. Returns a sentence for the report.
+function breakDamage(f) {
+  if (f <= 0) return '';
+  const lost = Math.min(S.pop - 1, Math.ceil(S.pop * BREAK.residents * f)),
+    hit = {};
+  let ruin = 0;
+  S.pop = Math.max(1, S.pop - lost);
+  const tg = S.plots
+    .filter(p => p && p.hp > 0)
+    .map(p => ({ o: p, n: BLD[p.k].n }))
+    .concat(S.lodge.hp > 0 ? [{ o: S.lodge, n: 'Champion lodge' }] : []);
+  for (let j = 0; j < Math.max(1, Math.round(BREAK.hits * f)) && tg.length; j++) {
+    const t = pick(tg),
+      d = Math.round((40 + 8 * S.unlocked) * (0.7 + Math.random() * 0.6) * dmul()),
+      rd = Math.min(t.o.hp, d);
+    t.o.hp -= rd;
+    hit[t.n] = (hit[t.n] || 0) + rd;
+    if (t.o.hp <= 0) {
+      ruin++;
+      tg.splice(tg.indexOf(t), 1);
+    }
+  }
+  const parts = Object.keys(hit).map(k => k + ' took ' + hit[k] + ' damage');
+  if (ruin) parts.push(ruin + ' building' + (ruin > 1 ? 's were' : ' was') + ' wrecked');
+  return `${lost} resident${lost === 1 ? ' was' : 's were'} killed${parts.length ? '. ' + parts.join(', ') : ''}.`;
 }

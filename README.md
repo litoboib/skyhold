@@ -52,6 +52,8 @@ Most balance numbers live in `js/data.js`:
 - `MONSTER`: speed, toughness and colour of each monster kind (goblins, wolves, skeletons, orcs,
   wraiths)
 - `SUPPORT`: what enhancer and sabotager skills do in battle
+- `BREAK`: dungeon breaks (share of the level's monsters that invade, wave size and timing,
+  damage when they reach the gate, guard bonus)
 - `CONSUMABLE` and `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
   draughts, fire flasks), stack size and how often they drop
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
@@ -79,6 +81,15 @@ can step in at any time:
   you tap them.
 - ❚❚ pauses the battle, so you can give orders calmly.
 
+## Dungeon breaks
+
+If the next level isn't cleared in time, the dungeon breaks: 25% of that level's monsters (never
+its boss) march on the town in waves. Every champion in town defends it (not chefs, workers or
+explorers), and guards fight harder. The battle opens paused, so you can place champions first.
+Monsters that reach the gate kill residents and damage buildings. These fights give no levels,
+loot or drops, and champions who fall are gone, though their gear is saved to the stash. Breaks
+that happened while the game was closed are fought one after another when you return.
+
 ## Project layout
 
 ```
@@ -100,7 +111,7 @@ js/                 Game code, loaded in this order:
   wildgate.js       Seasons, gathering zones, expeditions
   defenses.js       Walls, guards, patrols, the dungeon breaking open
   combat.js         Monsters per level, elemental matchups, battle results, relics, level climbs
-  raid.js           Real-time top-down battles (every dungeon level and the town raid): maps,
+  raid.js           Real-time top-down battles (dungeon levels, dungeon breaks, the town raid): maps,
                     party AI, monsters, party HUD
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar

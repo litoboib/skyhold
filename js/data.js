@@ -255,7 +255,11 @@ const SKL = {
   cook: { e: '🍳', n: 'Cooking', fx: 'Every 2 levels, a chef can feed 1 more lodge resident.' },
   smith: { e: '🔨', n: 'Smithing', fx: 'Each level makes smithy work 10% faster.' },
   brew: { e: '⚗️', n: 'Brewing', fx: 'Each level makes brewing 10% faster.' },
-  guard: { e: '🛡️', n: 'Guarding', fx: 'Each level adds 1% chance to repel break attacks.' },
+  guard: {
+    e: '🛡️',
+    n: 'Guarding',
+    fx: 'Each level adds 1% health and attack in dungeon break battles.',
+  },
 };
 const WX = {
   clear: { e: '☀️', n: 'Clear', d: 'Fair skies. No effects.' },
@@ -414,6 +418,19 @@ const RAID = {
   loseDead: 3, // the raid fails when this many champions fall
   lootWin: 3, // loot compared with one dungeon win
   drops: 3, // gear pieces for liberating the town
+};
+// Dungeon breaks: when the break timer runs out, part of the next uncleared level's monsters
+// climb out and march on the town, in waves. Every champion in town defends (not chefs, workers
+// or anyone on an expedition). These fights give no levels, loot or drops. Monsters that reach
+// the town gate kill residents and damage buildings (walls and watchtowers soften the damage).
+const BREAK = {
+  share: 0.25, // of the level's monsters that invade (never its boss)
+  wave: 6, // monsters per wave
+  waveGap: 14, // seconds between waves (the next one comes early once the field is clear)
+  march: 0.6, // marching speed, as a share of the monster's normal speed
+  residents: 0.5, // share of residents killed if every invader gets through
+  hits: 6, // attacks on buildings if every invader gets through
+  guard: 0.25, // guards on watch fight with this much more health and attack (half on patrol)
 };
 // Dungeon levels are fought in real time on the same engine as the raid (raid.js).
 // Monster health, attack and defence come from mon(L) in combat.js, which grows 10% per level,

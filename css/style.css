@@ -1631,3 +1631,7 @@ h2 > .av-legend,
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
+.rparty {
+  max-height: 42%;
+  overflow-y: auto;
+}

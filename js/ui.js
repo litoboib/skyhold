@@ -215,7 +215,9 @@ function tip() {
   if (!busy && S.champs.length < 5)
     return 'Party 1 is missing members. Add brave reserve champions from the Units tab, or summon new ones.';
   if (S.report)
-    return 'Oh no, the dungeon broke! Repair your damaged buildings and clear the next level before another break.';
+    return /stopped before the gate/.test(S.report)
+      ? 'Your champions held off the dungeon break. Clear the next level before the dungeon breaks again.'
+      : 'Oh no, monsters broke into town! Repair your damaged buildings and clear the next level before another break.';
   if (S.last === 'loss')
     return 'That was a tough fight. Upgrade the Forge or Barracks, or replay an easier level, then try again.';
   if (S.unlocked === 1 && !S.gear)

@@ -193,21 +193,26 @@ function startDungeon(L) {
   });
 }
 function startBattle(cfg) {
-  if (busy || S.champs.length !== 5) return;
+  const team = cfg.team || S.champs;
+  if (busy || (!cfg.team && S.champs.length !== 5) || !team.length) return;
   busy = true;
   S.report = '';
-  const { map, mon: M } = cfg;
-  const units = S.champs.map((c, i) => {
+  const { map, mon: M } = cfg,
+    st = cfg.start || { x: map.w / 2, y: map.h - 60 };
+  const units = team.map((c, i) => {
     ensureInv(c);
     const s = stats(c),
       b = raidBeh(c),
-      bm = bondMul(c, S.champs);
+      bm = bondMul(c, team);
     return {
       c,
       name: c.name,
       beh: b,
-      x: map.w / 2 + (i - 2) * 26,
-      y: map.h - 60 + (b === 'tank' ? -20 : b === 'healer' || b === 'ranged' ? 30 : 0),
+      x: st.x + ((i % 6) - 2.5) * 26,
+      y:
+        st.y +
+        Math.floor(i / 6) * 34 +
+        (b === 'tank' ? -20 : b === 'healer' || b === 'ranged' ? 30 : 0),
       hp: Math.round(s.hp * bm),
       max: Math.round(s.hp * bm),
       sh: 0,
@@ -248,6 +253,7 @@ function startBattle(cfg) {
         def: M.def,
         spd: M.spd * (boss ? 0.8 : 0.9 + Math.random() * 0.2),
         camp: k.i,
+        spawnAt: k.at || 0,
         boss,
         aggro: false,
         tgt: null,
@@ -298,6 +304,182 @@ function startBattle(cfg) {
 // Battles start at the speed the player last picked.
 function R0speed() {
   return [1, 2, 4].includes(SET.bspeed) ? SET.bspeed : 1;
+}
+
+// ---------- dungeon break: defend the town ----------
+// The field between the broken dungeon portal (top) and the town wall (bottom). Invaders come
+// out of the portal in waves (each wave is a "camp") and march on the gate.
+function defenseMap(count) {
+  const rnd2 = raidRng(4242),
+    W = 900,
+    H = 1500,
+    portal = { x: W / 2, y: 170 },
+    gate = { x: W / 2, y: H - 250 },
+    camps = [];
+  const n = Math.max(1, Math.ceil(count / BREAK.wave));
+  let left = count;
+  for (let i = 0; i < n; i++) {
+    const k = Math.round(left / (n - i));
+    left -= k;
+    camps.push({
+      name: `Wave ${i + 1}`,
+      x: portal.x + (rnd2() - 0.5) * 120,
+      y: portal.y + 40,
+      n: k,
+      i,
+      at: i * BREAK.waveGap,
+      freed: false,
+      cheer: 0,
+    });
+  }
+  const houses = [],
+    patches = [],
+    rubble = [];
+  for (let i = 0; i < 9; i++)
+    houses.push({
+      x: 70 + i * 95 + (rnd2() - 0.5) * 20,
+      y: H - 150 + (i % 2) * 70 + (rnd2() - 0.5) * 20,
+      w: 60 + rnd2() * 20,
+      h: 46 + rnd2() * 14,
+      c: rnd2(),
+    });
+  for (let i = 0; i < 70; i++)
+    patches.push({ x: rnd2() * W, y: rnd2() * H, r: 30 + rnd2() * 70, d: rnd2() });
+  for (let i = 0; i < 40; i++)
+    rubble.push({ x: rnd2() * W, y: 300 + rnd2() * (H - 650), s: 3 + rnd2() * 6 });
+  const road = [
+    { x: W / 2, y: H + 40 },
+    gate,
+    { x: W / 2 - 70, y: H * 0.55 },
+    { x: W / 2 + 50, y: H * 0.3 },
+    portal,
+  ];
+  return {
+    w: W,
+    h: H,
+    theme: 'defense',
+    camps,
+    road,
+    portal,
+    gate,
+    hold: { x: W / 2, y: gate.y - 170 },
+    town: houses,
+    houses: [],
+    fires: [],
+    rubble,
+    patches,
+    pillars: [],
+  };
+}
+// Starts the fight against a dungeon break. The battle opens paused, with a briefing.
+function startDefense() {
+  if (busy || R || !(S.breakQ > 0)) return;
+  const L = S.unlocked || 1,
+    M = mon(L),
+    T = MONSTER[M.name] || MONSTER.Goblins,
+    n = Math.max(1, Math.ceil(M.count * BREAK.share)),
+    team = defenders();
+  if (!team.length) {
+    // Nobody home: every invader gets through.
+    S.breakQ--;
+    S.report = `The dungeon broke open and ${n} ${M.name.toLowerCase()} swarmed the island with no one to stop them. ${breakDamage(1)}`;
+    save();
+    draw();
+    return;
+  }
+  const map = defenseMap(n);
+  startBattle({
+    mode: 'defense',
+    L,
+    map,
+    team,
+    start: map.hold,
+    mon: {
+      name: M.name,
+      hp: (M.hp / (M.bn ? 1.7 : 1)) * DUNGEON.monHp * T.hp,
+      atk: (M.atk / (M.bn ? 1.45 : 1)) * DUNGEON.monAtk * T.atk,
+      def: Math.round(1.5 * Math.pow(1.1, L - 1) * DUNGEON.monDef),
+      spd: T.spd,
+      cd: T.cd || RAID.gobCd,
+    },
+    boss: { hp: 1, atk: 1 },
+    regen: DUNGEON.restRegen,
+  });
+  // Guards fight harder than the other defenders.
+  R.units.forEach(u => {
+    const g = S.def && S.def.guards.find(x => x.n === u.name);
+    if (!g) return;
+    const m = 1 + gBonus(u.c, g);
+    u.max = u.hp = Math.round(u.max * m);
+    u.atk *= m;
+    u.guard = 1;
+  });
+  R.breached = 0;
+  R.speed = 0;
+  R.brief = `The dungeon has broken open! ${n} ${M.name.toLowerCase()} are climbing out and marching on the town in ${map.camps.length} wave${map.camps.length > 1 ? 's' : ''}. ${team.length} champion${team.length > 1 ? 's' : ''} in town will defend it. Every monster that reaches the gate kills residents and damages buildings. These monsters give no levels, loot or drops.`;
+  raidHud(true);
+}
+// Opens the next waiting break battle, if any (called when nothing else is going on).
+function maybeDefend() {
+  if (S.breakQ > 0 && !busy && !R && S.started) startDefense();
+}
+// A monster that reached the gate.
+function raidBreach(g) {
+  g.dead = true;
+  g.breach = true;
+  R.breached++;
+  if (!R.gobs.some(o => !o.dead && o.camp === g.camp)) R.map.camps[g.camp].freed = true;
+  R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.6 });
+  raidToast(`${R.breached} ${R.breached > 1 ? 'have' : 'has'} broken into town!`);
+}
+function defenseFinish(retreat) {
+  R.gobs.forEach(g => !g.dead && raidBreach(g));
+  const N = R.gobs.length,
+    B = R.breached,
+    dmg = breakDamage(B / N);
+  // Champions who fall defending the town are gone, but their gear is safe at home.
+  const dead = R.units.filter(u => u.dead).map(u => u.c),
+    dn = new Set(dead.map(c => c.name));
+  if (dead.length) {
+    S.fallen = (S.fallen || []).concat(
+      dead.map(c => ({ n: c.name, r: c.cls || ROLE[c.role], L: R.LS, town: 1 })),
+    );
+    S.champs = S.champs.filter(c => !dn.has(c.name));
+    S.bench = (S.bench || []).filter(c => !dn.has(c.name));
+    dead.forEach(c =>
+      Object.values(c.eq || {})
+        .concat(c.inv || [])
+        .filter(Boolean)
+        .forEach(stashAdd),
+    );
+  }
+  const grief = [].concat(...dead.map(c => griefFor(c.name, 1)));
+  // Guards who held their post gain courage.
+  R.units.forEach(u => {
+    if (!u.dead && isGuard(u.name)) u.c.rs = Math.min(100, (u.c.rs ?? 50) + 5);
+  });
+  lodgeFix();
+  defFix();
+  S.breakQ = Math.max(0, (S.breakQ || 0) - 1);
+  const head = !B
+    ? `Your champions held the line: all ${N} ${R.mon.toLowerCase()} were stopped before the gate.`
+    : `${retreat ? 'The defenders fell back and ' : ''}${B} of ${N} ${R.mon.toLowerCase()} broke into town. ${dmg}`;
+  R.result = [
+    head,
+    raidUsedLine(),
+    dead.length
+      ? `Fallen defending the town: ${dead.map(c => c.name).join(', ')}. Their gear was saved to your stash.`
+      : '',
+    grief.slice(0, 3).join(' '),
+    S.breakQ ? 'The dungeon is still breaking: another wave of invaders is coming.' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  S.report = 'The dungeon broke open. ' + head;
+  busy = false;
+  save();
+  sfx(B ? 'lose' : 'win');
+  raidHud(true);
 }
 
 // ---------- simulation ----------
@@ -364,7 +546,13 @@ function raidHurtGob(g, d, u, kind) {
       const k = R.map.camps[g.camp];
       k.freed = true;
       k.cheer = 4;
-      raidToast(R.mode === 'raid' ? `${k.name} liberated!` : `${k.name} cleared`);
+      raidToast(
+        R.mode === 'raid'
+          ? `${k.name} liberated!`
+          : R.mode === 'defense'
+            ? `${k.name} stopped`
+            : `${k.name} cleared`,
+      );
       sfx('win');
     }
   }
@@ -413,7 +601,7 @@ function raidHurtUnit(u, d) {
 }
 function raidWake(camp) {
   R.gobs.forEach(g => {
-    if (g.camp === camp && !g.dead && !g.aggro) {
+    if (g.camp === camp && !g.dead && !g.aggro && R.t >= g.spawnAt) {
       g.aggro = true;
       const near = raidAlive().reduce((a, u) => (!a || rdist(u, g) < rdist(a, g) ? u : a), null);
       if (near) g.threat.set(near, 5);
@@ -1182,7 +1370,7 @@ function raidStep(dt) {
   if (!alive.length) return raidFinish(false);
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
-  const goal = next || R.map.camps[R.map.camps.length - 1];
+  const goal = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1];
   // Enemy centre, used to decide what "behind the tank" means.
   const ec = fighting
     ? {
@@ -1322,7 +1510,8 @@ function raidStep(dt) {
   });
   // Wake camps the party walks into.
   R.gobs.forEach(g => {
-    if (!g.dead && !g.aggro && alive.some(u => rdist(u, g) < RAID.aggroR)) raidWake(g.camp);
+    if (!g.dead && !g.aggro && R.t >= g.spawnAt && alive.some(u => rdist(u, g) < RAID.aggroR))
+      raidWake(g.camp);
   });
   // Shadow clones fight the nearest goblin until they fade.
   R.clones.forEach(k => {
@@ -1345,9 +1534,14 @@ function raidStep(dt) {
     }
   });
   R.clones = R.clones.filter(k => !k.dead);
+  // In a dungeon break, the next wave comes early once the field is clear.
+  if (R.mode === 'defense' && !R.gobs.some(g => !g.dead && R.t >= g.spawnAt)) {
+    const nx = R.gobs.filter(g => !g.dead).reduce((a, g) => Math.min(a, g.spawnAt), Infinity);
+    if (nx < Infinity) R.gobs.forEach(g => g.spawnAt === nx && (g.spawnAt = R.t));
+  }
   // Goblins.
   R.gobs.forEach(g => {
-    if (g.dead) return;
+    if (g.dead || R.t < g.spawnAt) return;
     g.hitT = Math.max(0, g.hitT - dt);
     g.cd -= dt;
     g.slow = Math.max(0, g.slow - dt);
@@ -1364,7 +1558,17 @@ function raidStep(dt) {
       });
       g.dots = g.dots.filter(d => d.left > 0);
     }
-    if (!g.aggro) return;
+    if (!g.aggro) {
+      // Invaders march on the town gate until someone stops them.
+      if (R.mode === 'defense') {
+        const gt = R.map.gate,
+          tx = gt.x + ((g.wob * 7) % 80) - 40;
+        if (raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? 0.55 : 1), dt))
+          raidBreach(g);
+      }
+      return;
+    }
+    if (R.mode === 'defense' && g.y > R.map.gate.y + 20) return raidBreach(g);
     g.taunt = Math.max(0, g.taunt - dt);
     if (g.taunt > 0 && g.tgt && !g.tgt.dead) {
       // stay on the taunting tank
@@ -1435,6 +1639,13 @@ function raidStep(dt) {
   R.map.camps.forEach(k => (k.cheer = Math.max(0, k.cheer - dt)));
   // End conditions.
   const dead = R.units.filter(u => u.dead).length;
+  if (R.mode === 'defense') {
+    if (R.gobs.every(g => g.dead)) {
+      R.endT += dt;
+      if (R.endT > 1.5) raidFinish(true);
+    } else if (!alive.length) raidFinish(false);
+    return;
+  }
   if (R.killed >= R.gobs.length) {
     R.endT += dt;
     if (R.endT > 1.5) raidFinish(true);
@@ -1447,6 +1658,7 @@ function raidFinish(win, retreat) {
   R.over = true;
   R.retreated = !!retreat;
   if (R.mode === 'dungeon') return dungeonFinish(win, retreat);
+  if (R.mode === 'defense') return defenseFinish(retreat);
   const LS = R.LS,
     f = win ? RAID.lootWin : (RAID.lootWin * 0.25 * R.killed) / R.gobs.length,
     w = 1 + 0.1 * S.b.workshop;
@@ -1544,6 +1756,7 @@ function raidClose() {
   if (R && R.raf) cancelAnimationFrame(R.raf);
   R = null;
   draw();
+  maybeDefend();
 }
 
 // ---------- screen ----------
@@ -1668,10 +1881,14 @@ function raidHud(full) {
   const fx = Object.keys(R.buff)
     .filter(k => R.buff[k] > 0)
     .concat(Object.keys(R.debuff).filter(k => R.debuff[k] > 0));
+  const mi =
+    { Goblins: '👺', Wolves: '🐺', Skeletons: '💀', Orcs: '👹', Wraiths: '👻' }[R.mon] || '👹';
   g('rtop').innerHTML =
-    R.mode === 'raid'
-      ? `<b>🏚️ Goblin-held town</b><span>👺 ${left}/${R.gobs.length}</span><span>🚩 ${fr}/${R.map.camps.length} districts</span><span class="rlv">Goblin strength: level ${R.LS}</span>`
-      : `<b>🕳️ Level ${R.LS}${R.bn ? ' ⚠️' : ''}</b><span title="${R.mon} left">${{ Goblins: '👺', Wolves: '🐺', Skeletons: '💀', Orcs: '👹', Wraiths: '👻' }[R.mon] || '👹'} ${left}/${R.gobs.length}</span><span title="Rooms cleared">🚪 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
+    R.mode === 'defense'
+      ? `<b>🏰 Dungeon break</b><span title="${R.mon} still coming">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="Broke into town">🏚️ ${R.breached}</span><span title="Waves stopped">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
+      : R.mode === 'raid'
+        ? `<b>🏚️ Goblin-held town</b><span>👺 ${left}/${R.gobs.length}</span><span>🚩 ${fr}/${R.map.camps.length} districts</span><span class="rlv">Goblin strength: level ${R.LS}</span>`
+        : `<b>🕳️ Level ${R.LS}${R.bn ? ' ⚠️' : ''}</b><span title="${R.mon} left">${{ Goblins: '👺', Wolves: '🐺', Skeletons: '💀', Orcs: '👹', Wraiths: '👻' }[R.mon] || '👹'} ${left}/${R.gobs.length}</span><span title="Rooms cleared">🚪 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
   g('rparty').innerHTML = R.units
     .map(
       u =>
@@ -1702,16 +1919,84 @@ function raidHud(full) {
     .querySelectorAll('[data-rs]')
     .forEach(b => b.classList.toggle('on', +b.dataset.rs === R.speed));
   g('rret').disabled = R.over;
+  g('rret').textContent = R.mode === 'defense' ? 'Fall back' : 'Retreat';
   raidSelHud();
+  if (R.brief && full && !R.over) {
+    g('rres').hidden = false;
+    g('rres').innerHTML =
+      `<h2>🏰 The dungeon broke!</h2><p>${R.brief}</p><p class="syp">The battle is paused: tap champions to place them first if you like.</p><button class="pb" id="rgo">Defend the town</button>`;
+    g('rgo').onclick = () => {
+      R.brief = '';
+      g('rres').hidden = true;
+      R.speed = R0speed();
+      raidHud();
+    };
+  }
   if (R.over && full) {
     g('rres').hidden = false;
     g('rres').innerHTML =
-      `<h2>${R.killed >= R.gobs.length ? (R.mode === 'raid' ? '🚩 Town liberated!' : '🏆 Victory') : R.retreated ? 'Retreat' : '☠️ Defeat'}</h2><p>${R.result}</p><button class="pb" id="rdone">Return to town</button>`;
+      `<h2>${R.mode === 'defense' ? (R.breached ? '🏚️ The town was hit' : '🏰 Town defended') : R.killed >= R.gobs.length ? (R.mode === 'raid' ? '🚩 Town liberated!' : '🏆 Victory') : R.retreated ? 'Retreat' : '☠️ Defeat'}</h2><p>${R.result}</p><button class="pb" id="rdone">Return to town</button>`;
     g('rdone').onclick = raidClose;
   }
 }
 
 // ---------- drawing (all original, procedural art) ----------
+// Dungeon break scenery: the broken portal, the town wall and gate, and the houses behind it.
+function raidDrawDefense(x, vis) {
+  const m = R.map,
+    p = m.portal,
+    gt = m.gate;
+  if (vis(p.x, p.y, 120)) {
+    const pulse = Math.sin(R.t * 3) * 0.5 + 0.5;
+    x.fillStyle = '#2a2622';
+    x.beginPath();
+    x.ellipse(p.x, p.y, 110, 70, 0, 0, 7);
+    x.fill();
+    const g = x.createRadialGradient(p.x, p.y, 4, p.x, p.y, 80);
+    g.addColorStop(0, `rgba(190,90,255,${0.6 + 0.3 * pulse})`);
+    g.addColorStop(1, 'rgba(60,20,90,0)');
+    x.fillStyle = g;
+    x.beginPath();
+    x.ellipse(p.x, p.y, 90, 56, 0, 0, 7);
+    x.fill();
+    x.strokeStyle = '#6a635b';
+    x.lineWidth = 6;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      x.beginPath();
+      x.moveTo(p.x + Math.cos(a) * 95, p.y + Math.sin(a) * 60);
+      x.lineTo(p.x + Math.cos(a + 0.4) * 118, p.y + Math.sin(a + 0.4) * 76);
+      x.stroke();
+    }
+  }
+  if (vis(gt.x, gt.y, 500)) {
+    // Town wall with an open gate.
+    x.fillStyle = '#6d665e';
+    x.fillRect(0, gt.y - 12, gt.x - 60, 24);
+    x.fillRect(gt.x + 60, gt.y - 12, m.w - gt.x - 60, 24);
+    x.fillStyle = '#4e4842';
+    for (let i = 0; i < m.w; i += 60)
+      if (Math.abs(i + 7 - gt.x) > 70) x.fillRect(i, gt.y - 20, 14, 10);
+    x.fillStyle = '#7a5a3a';
+    x.fillRect(gt.x - 64, gt.y - 18, 10, 36);
+    x.fillRect(gt.x + 54, gt.y - 18, 10, 36);
+  }
+  m.town.forEach(h => {
+    if (!vis(h.x, h.y, 80)) return;
+    x.fillStyle = 'rgba(0,0,0,.3)';
+    x.fillRect(h.x - h.w / 2 + 4, h.y - h.h / 2 + 6, h.w, h.h);
+    x.fillStyle = '#8a7058';
+    x.fillRect(h.x - h.w / 2, h.y - h.h / 2, h.w, h.h);
+    x.fillStyle = h.c < 0.5 ? '#9b4a3a' : '#5c6a8a';
+    x.beginPath();
+    x.moveTo(h.x - h.w / 2 - 4, h.y - h.h / 2 + 4);
+    x.lineTo(h.x, h.y - h.h / 2 - 16);
+    x.lineTo(h.x + h.w / 2 + 4, h.y - h.h / 2 + 4);
+    x.fill();
+    x.fillStyle = '#ffd98a';
+    x.fillRect(h.x - 6, h.y - 4, 12, 10);
+  });
+}
 function raidShade(hex) {
   const n = parseInt(hex.slice(1), 16),
     f = v => Math.round(v * 0.72);
@@ -1844,9 +2129,11 @@ function raidDraw() {
     vis = (px, py, m) => px > ox - m && px < ox + RAID.view + m && py > oy - m && py < oy + vh + m;
   R.vp = { sc, ox, oy, dpr };
   x.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
-  const dun = R.map.theme === 'dungeon';
+  const dun = R.map.theme === 'dungeon',
+    dfn = R.map.theme === 'defense',
+    town = R.map.theme === 'town';
   // Scorched ground, or bare rock underground.
-  x.fillStyle = dun ? '#1d1b19' : '#4a3d31';
+  x.fillStyle = dun ? '#1d1b19' : dfn ? '#3b4430' : '#4a3d31';
   x.fillRect(ox, oy, RAID.view, vh);
   R.map.patches.forEach(p => {
     if (!vis(p.x, p.y, p.r)) return;
@@ -1889,7 +2176,7 @@ function raidDraw() {
   x.setLineDash([]);
   // Plazas, or underground chambers.
   R.map.camps.forEach(k => {
-    if (!vis(k.x, k.y, 180)) return;
+    if (dfn || !vis(k.x, k.y, 180)) return;
     if (dun) {
       x.fillStyle = '#0e0d0c';
       x.beginPath();
@@ -1925,7 +2212,8 @@ function raidDraw() {
       x.fillRect(R.map.w / 2 - 50, R.map.h - 12 - i * 9, 100, 9);
     }
   }
-  if (!dun && vis(RAID.w / 2, RAID.h - 20, 500)) {
+  if (dfn) raidDrawDefense(x, vis);
+  if (town && vis(RAID.w / 2, RAID.h - 20, 500)) {
     x.fillStyle = '#5d5650';
     x.fillRect(0, RAID.h - 30, RAID.w / 2 - 60, 18);
     x.fillRect(RAID.w / 2 + 60, RAID.h - 30, RAID.w / 2 - 60, 18);
@@ -1987,7 +2275,7 @@ function raidDraw() {
   });
   // Town hall at the north end.
   const th = R.map.camps[R.map.camps.length - 1];
-  if (!dun && vis(th.x, th.y - 150, 200)) {
+  if (town && vis(th.x, th.y - 150, 200)) {
     x.fillStyle = th.freed ? '#7c6a55' : '#3a302a';
     x.fillRect(th.x - 130, th.y - 230, 260, 110);
     x.strokeStyle = '#a19582';
@@ -2023,7 +2311,7 @@ function raidDraw() {
   });
   // Liberated plazas: a raised banner and cheering townsfolk.
   R.map.camps.forEach(k => {
-    if (dun || !k.freed || !vis(k.x, k.y, 120)) return;
+    if (!town || !k.freed || !vis(k.x, k.y, 120)) return;
     x.fillStyle = '#5a4a3a';
     x.fillRect(k.x + 50, k.y - 70, 4, 60);
     x.fillStyle = '#4f7fd9';
@@ -2046,7 +2334,7 @@ function raidDraw() {
   // Fallen monsters.
   const mcol = R.mode === 'raid' ? '#6f9e3a' : (MONSTER[R.mon] || MONSTER.Goblins).col;
   R.gobs.forEach(g => {
-    if (!g.dead || !vis(g.x, g.y, 20) || R.mon === 'Wraiths') return;
+    if (!g.dead || g.breach || !vis(g.x, g.y, 20) || R.mon === 'Wraiths') return;
     x.fillStyle = R.mon === 'Skeletons' ? 'rgba(220,214,196,.45)' : 'rgba(40,30,25,.55)';
     x.beginPath();
     x.ellipse(g.x, g.y + 4, 9, 4, 0, 0, 7);
@@ -2054,7 +2342,7 @@ function raidDraw() {
   });
   // Monsters.
   R.gobs.forEach(g => {
-    if (g.dead || !vis(g.x, g.y, 30)) return;
+    if (g.dead || R.t < g.spawnAt || !vis(g.x, g.y, 30)) return;
     const r = (g.boss ? 17 : 10) * (R.mon === 'Orcs' ? 1.2 : 1),
       bob = Math.sin(g.wob) * (g.aggro ? 1.5 : 0.6);
     x.fillStyle = 'rgba(0,0,0,.3)';
