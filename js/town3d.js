@@ -168,8 +168,15 @@ function t3Create() {
 function t3LoadAll() {
   const man = new THREE.LoadingManager();
   man.setURLModifier(u => A3D.tex['Textures/' + u.split('/').pop()] || u);
-  const loader = new THREE.GLTFLoader(man),
-    buf = s => {
+  const loader = new THREE.GLTFLoader(man);
+  // Read the models' textures through image elements: the loader's usual way, fetch(), is
+  // refused for embedded data inside claude.ai's artifact viewer, which left the 3D art without
+  // its textures or failing to load at all.
+  loader.register(p => {
+    p.textureLoader = new THREE.TextureLoader(p.options.manager);
+    return { name: 'skyhold_image_textures' };
+  });
+  const buf = s => {
       const b = atob(s),
         u = new Uint8Array(b.length);
       for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
