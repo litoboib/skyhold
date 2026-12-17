@@ -362,7 +362,7 @@ function synth() {
   });
   S.res.essence = (S.res.essence || 0) + gain;
   UI.sym =
-    `${n} champion${n > 1 ? 's' : ''} dissolved into ✨ ${gain} star essence.` +
+    t(n > 1 ? 'synth.dissolvedMany' : 'synth.dissolvedOne', { n, gain }) +
     (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
   UI.syF = [];
   UI.syc = false;
@@ -393,7 +393,9 @@ export function fallenHtml() {
   return `<h2>${t('units.fallen')}</h2><p class="syp">${f
     .slice(-20)
     .reverse()
-    .map(x => `🪦 ${x.n}, ${x.r}, ${x.town ? 'fell defending the town' : 'fell on level ' + x.L}`)
+    .map(
+      x => `🪦 ${x.n}, ${x.r}, ${x.town ? t('units.fellTown') : t('units.fellOn', { level: x.L })}`,
+    )
     .join('<br>')}</p>`;
 }
 /** @param {Champion} c */

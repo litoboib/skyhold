@@ -204,11 +204,7 @@ export function wanderHour() {
         b = ws[j];
       bondPairs([a, b], WANDER.bond);
       const cl = clash(a, b);
-      log(
-        a,
-        cl ? '⚡' : '💬',
-        cl ? `argued with ${b.name} in the square` : `stopped to chat with ${b.name}`,
-      );
+      log(a, cl ? '⚡' : '💬', t(cl ? 'wander.argued' : 'wander.chatted', { name: b.name }));
     }
 }
 export function wanderPanel(n) {

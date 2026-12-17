@@ -85,14 +85,14 @@ function setUI() {
     SET.t3d === false
       ? ''
       : t3Broken
-        ? '3D is off on this device: ' + (t3Why || 'no WebGL') + '. Using 2D.'
+        ? t('set.3d.off', { why: t3Why || 'no WebGL' })
         : !window.THREE
-          ? '3D is not available. Using 2D.'
+          ? t('set.3d.none')
           : T3 && T3.ok
-            ? '3D is running.'
+            ? t('set.3d.on')
             : T3
-              ? '3D is starting…'
-              : '3D starts when you walk the town.';
+              ? t('set.3d.starting')
+              : t('set.3d.later');
 }
 export function openSet(o) {
   document.getElementById('settings').hidden = !o;

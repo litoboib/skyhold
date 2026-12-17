@@ -61,9 +61,9 @@ export function runResult(w, team, L) {
   const rec = [];
   let had = false;
   S.stash = S.stash || [];
-  dead.forEach(t => {
-    const it = Object.values(t.eq || {})
-      .concat(t.inv || [])
+  dead.forEach(d => {
+    const it = Object.values(d.eq || {})
+      .concat(d.inv || [])
       .filter(Boolean);
     if (!it.length) return;
     had = true;
@@ -72,8 +72,12 @@ export function runResult(w, team, L) {
     S.stash.push(...got);
     rec.push(
       got.length === it.length && it.length > 1
-        ? `all of ${t.name}'s gear`
-        : `${got.length} of ${t.name}'s ${it.length} item${it.length > 1 ? 's' : ''}`,
+        ? t('raid.allGear', { name: d.name })
+        : t(it.length > 1 ? 'raid.someItems' : 'raid.someItem', {
+            got: got.length,
+            name: d.name,
+            n: it.length,
+          }),
     );
   });
   const grief = [].concat(...dead.map(t => griefFor(t.name, 1)));
@@ -163,7 +167,9 @@ export function climbFloor(team, L) {
       up.push(c);
     }
   });
-  return up.length ? '⬆️ ' + up.map(c => `${c.name} reached Lv ${c.lv}`).join(', ') + '.' : '';
+  return up.length
+    ? '⬆️ ' + up.map(c => t('raid.reached', { name: c.name, lv: c.lv })).join(', ') + '.'
+    : '';
 }
 // Every dungeon level is fought in real time on the battle map (raid.js).
 export function fight(L) {

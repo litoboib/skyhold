@@ -69,14 +69,14 @@ export function bfEvents() {
       if (k === 0) {
         a.hap = Math.min(100, (a.hap ?? 50) + 10);
         b.hap = Math.min(100, (b.hap ?? 50) + 10);
-        txt = `${a.name} and ${b.name} shared a long meal and laughed until midnight.`;
+        txt = t('rel.meal', { a: a.name, b: b.name });
       } else if (k === 1) {
         relAdd(a.name, b.name, 10);
-        txt = `${a.name} and ${b.name} sparred together and their bond grew stronger.`;
+        txt = t('rel.spar', { a: a.name, b: b.name });
       } else {
         a.rs = Math.min(100, (a.rs ?? 50) + 8);
         b.rs = Math.min(100, (b.rs ?? 50) + 8);
-        txt = `${a.name} and ${b.name} swore to watch each other’s backs in the dungeon.`;
+        txt = t('rel.swore', { a: a.name, b: b.name });
       }
       S.evts = (S.evts || []).concat({ t: Date.now(), a: a.name, b: b.name, txt }).slice(-30);
       S.evNew = txt;
@@ -100,7 +100,7 @@ export function griefFor(dn, f) {
       c.hap = Math.max(0, (c.hap ?? 50) - (big ? 20 : 10) * f);
       c.rs = Math.max(0, (c.rs ?? 50) - (big ? 15 : 8) * f);
       c.grief = { n: dn, h: Math.max((c.grief && c.grief.h) || 0, big ? 48 : 24) };
-      out.push(`${c.name} is grieving for ${big ? 'their best friend' : 'their friend'} ${dn}.`);
+      out.push(t(big ? 'rel.griefBest' : 'rel.grief', { name: c.name, dead: dn }));
     }
   });
   return out;
