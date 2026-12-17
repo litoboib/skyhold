@@ -139,10 +139,29 @@ export const GFX = {
   medium: { n: 'Medium', res: 1.5, shadow: 1024 },
   high: { n: 'High', res: 2, shadow: 2048 },
 };
-// Auto: Medium on touch screens (phones and tablets), High elsewhere.
-export const gfxAuto = () =>
-  window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+// Auto: Medium on touch screens (phones and tablets), High elsewhere, then one level lower for
+// each step down gfxPace took because this device could not keep up.
+const LEVELS = ['high', 'medium', 'low'],
+  COARSE = window.matchMedia && matchMedia('(pointer: coarse)');
+export const gfxAuto = () => LEVELS[Math.min(2, (COARSE && COARSE.matches ? 1 : 0) + UI.gfxDown)];
 const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
+// Watching the pace on Auto: over GFX_PACE.frames frames drawn without any cap, if the average
+// gap is longer than GFX_PACE.slow ms (under about 30 a second), quality steps down one level.
+// It never steps back up during a visit, so it cannot flicker between levels. Gaps over
+// GFX_PACE.skip ms (the page hidden, a long load) are not counted.
+export const GFX_PACE = { frames: 90, slow: 34, skip: 250 };
+const pace = { n: 0, sum: 0 };
+export function gfxPace(gap) {
+  if (!UI.gfxAdapt || SET.gfx || gfxAuto() === 'low' || gap <= 0 || gap > GFX_PACE.skip) return;
+  pace.sum += gap;
+  if (++pace.n < GFX_PACE.frames) return;
+  const avg = pace.sum / pace.n;
+  pace.n = pace.sum = 0;
+  if (avg > GFX_PACE.slow) {
+    UI.gfxDown++;
+    gfxApply();
+  }
+}
 // Battery saver: whether a view's loop should skip this frame. Low quality draws at most 30
 // frames a second; the town and rooms (not battles) drop to 20 after a minute untouched, and
 // any touch brings them back at once. `last` is when the loop last drew.
@@ -154,6 +173,7 @@ export function gfxSkip(now, last, battle) {
   let fps = gfx().fps || 0;
   if (!battle && now - UI.gfxTouched > GFX_IDLE.after)
     fps = fps ? Math.min(fps, GFX_IDLE.fps) : GFX_IDLE.fps;
+  if (!fps && last) gfxPace(now - last);
   return !!(fps && last && now - last < 1000 / fps - 2);
 }
 // The pixel ratio to draw the 3D views at.

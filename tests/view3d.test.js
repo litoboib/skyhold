@@ -176,6 +176,38 @@ module.exports = {
         'settings shows Auto',
       );
     }),
+  // Auto quality watches the gaps between frames (fed in directly here: the test browser draws
+  // in software, so its own pace says nothing) and steps down a level when a device falls behind.
+  'auto quality steps down when frames come too slowly, never when chosen': () =>
+    withPage(async page => {
+      const r = await page.evaluate(() => {
+        UI.gfxAdapt = true;
+        SET.gfx = undefined;
+        const feed = ms => {
+            for (let i = 0; i < GFX_PACE.frames; i++) gfxPace(ms);
+          },
+          out = { start: gfxAuto() };
+        feed(16);
+        out.fast = gfxAuto();
+        feed(60);
+        out.slow = gfxAuto();
+        feed(60);
+        feed(60);
+        out.floor = gfxAuto();
+        feed(5000); // the page was hidden: not counted
+        UI.gfxDown = 0;
+        SET.gfx = 'high';
+        feed(60);
+        out.chosen = [SET.gfx, UI.gfxDown];
+        SET.gfx = undefined;
+        return out;
+      });
+      eq(
+        r,
+        { start: 'high', fast: 'high', slow: 'medium', floor: 'low', chosen: ['high', 0] },
+        'auto steps',
+      );
+    }),
   // The test browser draws 3D in software, too slowly to count frames, so this asks the
   // battery saver directly whether a frame some milliseconds after the last would be drawn.
   'battery saver: Low draws at most 30 frames, and an untouched town 20': () =>

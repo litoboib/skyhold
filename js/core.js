@@ -76,6 +76,10 @@ export const UI = {
   promoMsg: '',
   // When the player last touched the screen (the battery saver in js/town3d.js).
   gfxTouched: performance.now(),
+  // Auto graphics: steps down taken this visit because frames came too slowly (js/town3d.js),
+  // and whether that watching is on (off under test automation, whose drawing is slow anyway).
+  gfxDown: 0,
+  gfxAdapt: !navigator.webdriver,
 };
 /** @returns {Save} */
 export function fresh() {
