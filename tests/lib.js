@@ -86,7 +86,7 @@ function noErrors(page) {
   ok(!page.errors.length, 'page errors: ' + page.errors.slice(0, 3).join(' | '));
 }
 
-module.exports = { open, newGame, wait3d, ok, eq, noErrors, closeBrowser, ROOT, Fail };
+module.exports = { open, newGame, wait3d, ok, eq, noErrors, closeBrowser, getBrowser, ROOT, Fail };
 
 // Opens a page, runs fn(page), checks it logged no errors, and closes it.
 async function withPage(opts, fn) {

@@ -22,6 +22,18 @@ npm run build
 
 This writes `dist/skyhold.html` with all CSS, JavaScript and images inlined.
 
+### Install as an app
+
+`npm run build` also writes `dist/app/`: the same game as an app players can add to their phone's
+home screen, which then opens full screen and plays with no connection. Put the folder's five
+files on any website with https (free hosts such as Netlify or Cloudflare Pages work), open it on
+the phone, and choose **Add to Home Screen** (Safari's Share menu, or Chrome's menu). Updates reach
+players by themselves the next time they open it online.
+
+`scripts/sw.js` is the offline helper, and `assets/icon.svg` is the icon (redraw the PNGs from it
+if it changes). Try it locally with `npm run build && npm start`, then open
+http://localhost:8080/dist/app/.
+
 ## Code formatting
 
 The code is formatted with [Prettier](https://prettier.io) (settings in `.prettierrc.json`). Install it once, then reformat after editing:

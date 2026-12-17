@@ -1,4 +1,6 @@
 // Bundles index.html + css/ + js/ + assets/ into one self-contained file: dist/skyhold.html
+// Also writes dist/app/: the same game as an app that installs on a phone's home screen and
+// plays offline, once put on any https website (see "Install as an app" in the README).
 const fs = require('fs'),
   path = require('path');
 const root = path.resolve(__dirname, '..'),
@@ -26,3 +28,51 @@ if (left) throw new Error('Not inlined: ' + left.join(', '));
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist', 'skyhold.html'), html);
 console.log(`Built dist/skyhold.html (${(html.length / 1024).toFixed(0)} KB)`);
+
+// ---------- dist/app: installable and offline ----------
+const app = path.join(root, 'dist', 'app'),
+  ver = require('crypto').createHash('sha1').update(html).digest('hex').slice(0, 10);
+fs.mkdirSync(app, { recursive: true });
+const appHtml = html
+  .replace(
+    '</head>',
+    () =>
+      '<link rel="manifest" href="manifest.webmanifest" />\n' +
+      '<link rel="icon" href="icon-192.png" />\n' +
+      '<link rel="apple-touch-icon" href="icon-192.png" />\n' +
+      '<meta name="theme-color" content="#5a4bb5" />\n' +
+      '<meta name="apple-mobile-web-app-capable" content="yes" />\n</head>',
+  )
+  .replace(
+    /<\/body>(?![\s\S]*<\/body>)/,
+    () =>
+      "<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') " +
+      "navigator.serviceWorker.register('sw.js').catch(() => {});</script>\n</body>",
+  );
+fs.writeFileSync(path.join(app, 'index.html'), appHtml);
+for (const n of ['icon-192.png', 'icon-512.png'])
+  fs.copyFileSync(path.join(root, 'assets', n), path.join(app, n));
+fs.writeFileSync(
+  path.join(app, 'manifest.webmanifest'),
+  JSON.stringify(
+    {
+      name: 'Skyhold',
+      short_name: 'Skyhold',
+      description: 'A fantasy auto-battler with island town management.',
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#e8def2',
+      theme_color: '#5a4bb5',
+      icons: [
+        { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+        { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+      ],
+    },
+    null,
+    2,
+  ),
+);
+fs.writeFileSync(path.join(app, 'sw.js'), read('scripts/sw.js').replace('@@VERSION@@', ver));
+console.log(`Built dist/app/ (installable, offline; version ${ver})`);

@@ -67,6 +67,11 @@ module.exports = [
       'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
     },
   },
+  // The offline helper runs in the browser as a service worker.
+  {
+    files: ['scripts/sw.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
+  },
   // In tests, code inside page.evaluate() runs in the game page and uses the game's names.
   {
     files: ['tests/**/*.js', 'scripts/balance.js'],
