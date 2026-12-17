@@ -1873,3 +1873,29 @@ h2 > .av-legend,
 .wish.ok {
   box-shadow: inset 0 0 0 2px var(--hp);
 }
+/* A fallen town (units.js lostCheck) */
+#lost {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 10, 8, 0.92);
+  color: #f3e9d6;
+}
+#lost .lostc {
+  max-width: 380px;
+  text-align: center;
+}
+#lost .lostp {
+  font-size: 64px;
+}
+#lost h2 {
+  margin: 6px 0 10px;
+  font-size: 28px;
+}
+#lost .lostm {
+  color: #c9bda8;
+  font-size: 14px;
+}

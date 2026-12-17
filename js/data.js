@@ -969,6 +969,9 @@ const RESI = {
     essence: 'Star essence',
   };
 
+// Gold to summon one champion. Only a new town's founding 5 champions are free: a town with no
+// champions and not enough gold to summon one has fallen, and the player founds a new one.
+const SUMMON_GOLD = 60;
 // Dungeon level `level` is the goblin-held town (js/raid.js startTown). Placeholder balance.
 // World units are pixels of the town map; times are in seconds.
 const RAID = {
@@ -988,7 +991,7 @@ const RAID = {
     { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
   ],
   gobHp: 4, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
-  gobAtk: 1.4,
+  gobAtk: 2.3,
   bossHp: 12, // the warchief at the town hall
   bossAtk: 2.5,
   gobSpeed: 70,

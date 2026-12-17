@@ -115,7 +115,7 @@ function pickDps(c) {
 }
 function summonOne() {
   S.bench = S.bench || [];
-  const cost = allC().length < 5 ? 0 : 60;
+  const cost = SUMMON_GOLD;
   if (busy || S.res.gold < cost || S.bench.length >= 10) return;
   S.res.gold -= cost;
   if (legendFree('emberlyn') && Math.random() < 0.015) {
@@ -481,4 +481,44 @@ function tryPromote(c) {
     promoMsg = `✨ Success! ${c.name} rose to ${c.star}★.`;
   }
   save();
+}
+
+// ---------- A fallen town ----------
+// Fallen: no champions left and not enough gold to summon one. Short-handed: even spending all
+// the gold, the town can't put 5 champions in a party.
+const townLost = () => !!S.started && !busy && allC().length === 0 && S.res.gold < SUMMON_GOLD;
+const shortHanded = () =>
+  !!S.started && !busy && allC().length + Math.floor(S.res.gold / SUMMON_GOLD) < 5;
+// Starts over on a fresh island, remembering the towns that came before.
+function foundTown() {
+  const past = (S.towns || []).concat({
+    lv: S.unlocked || 1,
+    fallen: (S.fallen || []).length,
+    at: Date.now(),
+  });
+  S = fresh();
+  S.towns = past;
+  sel = 1;
+  msel = null;
+  bk = null;
+  tab = 'town';
+  save();
+  draw();
+}
+function lostCheck() {
+  let o = document.getElementById('lost');
+  if (!townLost()) {
+    if (o) o.hidden = true;
+    return;
+  }
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'lost';
+    document.body.appendChild(o);
+    o.addEventListener('click', e => e.target.closest('#found') && foundTown());
+  }
+  const n = (S.fallen || []).length,
+    past = S.towns || [];
+  o.hidden = false;
+  o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>The town has fallen</h2><p>Your last champion is gone, and there is not enough gold to call another. ${n} champion${n === 1 ? '' : 's'} died for this town, which reached dungeon level ${S.unlocked || 1}.</p>${past.length ? `<p class="lostm">Towns before this one: ${past.length}. Deepest level ever reached: ${Math.max(S.unlocked || 1, ...past.map(t => t.lv))}.</p>` : ''}<button class="cta" id="found">Found a new town</button></div>`;
 }

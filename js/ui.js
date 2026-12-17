@@ -214,6 +214,8 @@ function tip() {
   if (S.legendNew)
     return '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her in the Units tab.';
   if (S.evNew) return '💞 ' + S.evNew;
+  if (shortHanded())
+    return 'Too few champions are left to fill a party. Scrape together gold for summons, or found a new town from the summoning chamber.';
   if (!busy && S.champs.length < 5)
     return 'Party 1 is missing members. Add brave reserve champions from the Units tab, or summon new ones.';
   if (S.report)
@@ -254,6 +256,7 @@ function fairy() {
   if (e) e.textContent = tip();
 }
 function draw() {
+  lostCheck();
   relFix();
   lodgeFix();
   hpFix();

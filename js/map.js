@@ -75,20 +75,22 @@ function panelHtml(side) {
         'Call your first 5 champions. The group always includes a tank, a healer and a damage dealer.';
       btn = '<button class="pb" data-act="summon5">Summon 5 champions</button>';
     } else {
-      const sc = allC().length < 5 ? 0 : 60;
+      const sc = SUMMON_GOLD;
       d =
         'Call another champion. Any role can appear. New champions wait in your reserve.' +
         (legendFree('emberlyn')
           ? ' Featured legend: Emberlyn, the Cinder Bastion (6★, very rare).'
           : '');
       body =
-        (sc
-          ? matsHtml({ gold: 60 })
-          : '<p class="pn">Free while you have fewer than 5 champions.</p>') +
+        matsHtml({ gold: sc }) +
         `<p class="pn">Odds: ${starOdds()
           .map(([s, p]) => `${s}★ ${+p.toFixed(1)}%`)
           .join(' · ')}</p><p class="pn">Reserve ${bn}/10</p>`;
       btn = `<button class="pb" data-act="summon1" ${S.res.gold < sc || bn >= 10 || busy ? 'disabled' : ''}>${bn >= 10 ? 'Reserve full' : 'Summon a champion'}</button>`;
+      if (shortHanded()) {
+        body += `<p class="pn">⚠️ Too few champions to fill a party, and not enough gold to summon the rest. Wanderers and patrols may still turn up gold, or you can let this town go.</p>`;
+        btn += `<button class="pb" data-act="found">${abandon ? 'Tap again: abandon this town' : '🏚️ Found a new town'}</button>`;
+      }
     }
   } else if (msel === 'weather') {
     const x = wxNow(),
@@ -271,10 +273,21 @@ function mapHtml() {
     .join('');
   return TERRAIN + fx + plots + pts + walkersHtml() + ov + hud + panelHtml(side) + barHtml();
 }
+let abandon = false;
 function act(a) {
+  if (a !== 'found') abandon = false;
   if (a === 'close') {
     msel = null;
     bk = null;
+  } else if (a === 'found') {
+    if (!abandon) {
+      abandon = true;
+      draw();
+      return;
+    }
+    abandon = false;
+    foundTown();
+    return;
   } else if (a === 'summon5') {
     summon();
     return;

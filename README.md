@@ -101,6 +101,15 @@ Monsters that reach the gate kill residents and damage buildings. These fights g
 loot or drops, and champions who fall are gone, though their gear is saved to the stash. Breaks
 that happened while the game was closed are fought one after another when you return.
 
+## Death and fallen towns
+
+Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
+often costs one. Only a new town's first 5 champions are free; every summon after that costs
+gold (`SUMMON_GOLD`). With too few champions to fill a party and not enough gold to summon the
+rest, the summoning chamber offers to found a new town. With no champions left at all and not
+enough gold for one, the town has fallen and the player must found a new one. Past towns are
+remembered (`S.towns`).
+
 ## Town wandering
 
 Champions with nothing to do (reserve champions without a job, and the party between battles)
