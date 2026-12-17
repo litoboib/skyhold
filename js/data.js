@@ -262,6 +262,27 @@ const JOB = {
     made: p => Math.floor(p.made || 0) + ' h studied',
   },
 };
+// Enchanting (Magic Tower wing). A rune adds a stat to the gear it is on (`per` × item power, or
+// a flat share for spd/crit). A rune on a weapon also deals `weak` more damage to monsters that
+// are weak to its element. Each try costs gold and ore by item power and can fail: the chance
+// is `base` + `perLv` per Arcane study level of the best apprentice, + `match` when that
+// apprentice walks the rune's own elemental path. A failed try spends the cost; the gear is safe.
+const ENCHANT = {
+  gold: [20, 3],
+  ore: [2, 0.25],
+  base: 0.6,
+  perLv: 0.03,
+  match: 0.1,
+  max: 0.95,
+  weak: 0.25,
+  rune: {
+    fire: { stat: 'atk', per: 0.5, d: 'attack' },
+    earth: { stat: 'def', per: 0.4, d: 'defense' },
+    water: { stat: 'hp', per: 3, d: 'health' },
+    wind: { stat: 'spd', flat: 0.04, d: 'move speed' },
+    lightning: { stat: 'crit', flat: 0.03, d: 'critical chance' },
+  },
+};
 // Magic Tower blueprint. A work in progress: only wings with live:true do anything yet; the rest
 // are planned and show as locked previews in the tower screen. `lv` is the tower level a wing
 // opens at. `unlock` is the dungeon level the player must reach before the tower can be built.
@@ -292,7 +313,14 @@ const TOWER = {
       lv: 5,
       d: 'Retrain a mage onto a different elemental path.',
     },
-    { k: 'enchant', e: '✨', n: 'Enchanting', lv: 6, d: 'Inscribe elemental runes on gear.' },
+    {
+      k: 'enchant',
+      e: '✨',
+      n: 'Enchanting',
+      lv: 6,
+      live: true,
+      d: 'Apprentices inscribe elemental runes on gear from the stash.',
+    },
     { k: 'well', e: '💧', n: 'Mana well', lv: 7, d: 'Distil mana tonics for champion bags.' },
     {
       k: 'scry',

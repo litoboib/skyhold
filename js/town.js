@@ -150,11 +150,55 @@ function workHtml() {
           return `<div class="tw ${w.live && p.l >= w.lv ? 'on' : ''}"><span>${w.e}</span><div><b>${w.n}</b><small>${w.d}</small></div><em>${st}</em></div>`;
         })
         .join('') +
-      '</div><p class="syp">The tower is still a blueprint: planned wings will open in future updates.</p>';
+      '</div><p class="syp">The tower is still a blueprint: planned wings will open in future updates.</p>' +
+      enchHtml(p, ws);
   return (
     h +
     `<p class="syp">Only reserve champions can work. Higher-star champions work faster, and workers speed up with experience: their skill rises a level every 24 hours worked, up to level 10.${sl < 3 ? ' Upgrade this building to open more worker slots.' : ''}</p>`
   );
+}
+// The tower's best enchanter right now, and the success chance of a rune of element r.
+function enchChance(ws, r) {
+  if (!ws.length) return 0;
+  const best = ws.reduce((a, c) => (jLv(c, 'arcane') > jLv(a, 'arcane') ? c : a)),
+    m = ws.some(c => c.el === r && jLv(c, 'arcane') === jLv(best, 'arcane')) ? ENCHANT.match : 0;
+  return Math.min(ENCHANT.max, ENCHANT.base + ENCHANT.perLv * (jLv(best, 'arcane') - 1) + m);
+}
+const enchCost = it => ({
+  gold: Math.round(ENCHANT.gold[0] + ENCHANT.gold[1] * it.p),
+  ore: Math.round(ENCHANT.ore[0] + ENCHANT.ore[1] * it.p),
+});
+function enchHtml(p, ws) {
+  const W = TOWER.wings.find(w => w.k === 'enchant');
+  if (!W || p.l < W.lv || p.hp <= 0) return '';
+  S.stash = S.stash || [];
+  const gear = S.stash.map((it, i) => [it, i]).filter(([it]) => !isCon(it));
+  let h = `<h2>✨ Enchanting</h2><p class="syp">Pick gear from the stash, then a rune. Move equipped gear to the stash first. A new rune replaces the old one.</p>`;
+  if (!ws.length) return h + '<p class="syp">An apprentice must be studying here to enchant.</p>';
+  if (!gear.length) return h + '<p class="syp">No gear in the stash.</p>';
+  h += `<div class="slots five">${gear.map(([it, i]) => `<button class="sl ${esel === i ? 'on' : ''}" data-en="${i}"><b>${KIND[it.k][0]}</b><small>${itemSub(it)}</small></button>`).join('')}</div>`;
+  const it = S.stash[esel];
+  if (emsg) h += `<div class="dt" style="margin:8px 0 0">${emsg}</div>`;
+  if (!it || isCon(it)) return h;
+  h += `<div class="dt" style="margin-top:8px"><b>${KIND[it.k][0]} ${it.n}</b> · power +${it.p}${it.r ? '<br>Now: ' + runeTxt(it) : ''}<div class="erun">${Object.keys(
+    ENCHANT.rune,
+  )
+    .map(
+      r =>
+        `<button class="chip ${erune === r ? 'on' : ''}" data-er="${r}">${ELS[r].e} ${ELS[r].n}</button>`,
+    )
+    .join('')}</div>`;
+  if (erune) {
+    const c = enchCost(it);
+    h += `<p class="syp" style="margin:6px 0">${runeTxt({ ...it, r: erune })}<br>Cost: ${Object.keys(
+      c,
+    )
+      .map(k => RESI[k] + ' ' + c[k])
+      .join(
+        ' · ',
+      )} · Success ${Math.round(enchChance(ws, erune) * 100)}%</p><button class="cta" data-ea="go" ${afford(c) ? '' : 'disabled'}>Inscribe rune</button>`;
+  }
+  return h + '</div>';
 }
 function bindWork(el) {
   const p = S.plots[wk],
@@ -184,6 +228,38 @@ function bindWork(el) {
         p.w = (p.w || []).concat(b.dataset.wh);
         wmsg = b.dataset.wh + ' started work as ' + an(JOB[p.k].t) + '.';
         wsel = null;
+        go();
+      }),
+  );
+  el.querySelectorAll('[data-en]').forEach(
+    b =>
+      (b.onclick = () => {
+        const i = +b.dataset.en;
+        esel = esel === i ? null : i;
+        erune = null;
+        emsg = '';
+        draw();
+      }),
+  );
+  el.querySelectorAll('[data-er]').forEach(
+    b =>
+      (b.onclick = () => {
+        erune = b.dataset.er;
+        draw();
+      }),
+  );
+  el.querySelectorAll('[data-ea]').forEach(
+    b =>
+      (b.onclick = () => {
+        const it = S.stash[esel],
+          ws = (p.w || []).map(n => (S.bench || []).find(c => c.name === n)).filter(Boolean),
+          c = it && enchCost(it);
+        if (!it || !erune || !afford(c) || !ws.length) return;
+        for (const k in c) S.res[k] -= c[k];
+        if (Math.random() < enchChance(ws, erune)) {
+          it.r = erune;
+          emsg = `✨ The ${ELS[erune].n.toLowerCase()} rune took hold on ${it.n}.`;
+        } else emsg = `💨 The rune fizzled. ${it.n} is unharmed, but the materials are spent.`;
         go();
       }),
   );

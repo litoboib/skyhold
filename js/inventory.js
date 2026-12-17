@@ -9,7 +9,40 @@ function newItem(L) {
 // Consumables (CONSUMABLE in data.js) sit in bag slots as stacks: { k, q }.
 const isCon = it => !!(it && CONSUMABLE[it.k]);
 const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : KIND[it.k][0]);
-const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p);
+const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p + (it.r ? ELS[it.r].e : ''));
+const isWeapon = k => k === 'weapon1h' || k === 'weapon2h' || !!RANGED[k];
+// What a rune adds to one piece of gear, as text.
+function runeTxt(it) {
+  const R = ENCHANT.rune[it.r];
+  if (!R) return '';
+  const v = R.flat ? '+' + Math.round(R.flat * 100) + '% ' : '+' + Math.ceil(it.p * R.per) + ' ';
+  return (
+    ELS[it.r].e +
+    ' ' +
+    ELS[it.r].n +
+    ' rune: ' +
+    v +
+    R.d +
+    (isWeapon(it.k)
+      ? ', +' +
+        Math.round(ENCHANT.weak * 100) +
+        '% damage to monsters weak to ' +
+        ELS[it.r].n.toLowerCase()
+      : '')
+  );
+}
+// Battle effects of a champion's runes: extra move speed, crit chance, and weapon elements.
+function runeFx(c) {
+  const o = { spd: 0, crit: 0, els: [] };
+  for (const s in c.eq || {}) {
+    const it = c.eq[s],
+      R = it && ENCHANT.rune[it.r];
+    if (!R) continue;
+    if (R.stat === 'spd' || R.stat === 'crit') o[R.stat] += R.flat;
+    if (isWeapon(it.k)) o.els.push(it.r);
+  }
+  return o;
+}
 const itemName = it => (isCon(it) ? CONSUMABLE[it.k].n : it.n);
 function newConsumable() {
   return { k: pick(Object.keys(CONSUMABLE)), q: 1 };
@@ -94,6 +127,11 @@ function eqBonus(c) {
       q.def += Math.ceil(p / 3);
     }
   }
+  for (const s in c.eq || {}) {
+    const it = c.eq[s],
+      R = it && ENCHANT.rune[it.r];
+    if (R && R.per) q[R.stat] += Math.ceil(it.p * R.per);
+  }
   return q;
 }
 function equip(c, idx) {
@@ -147,7 +185,7 @@ function invHtml(c) {
   const hint = t => `<p style="font-size:13px;color:var(--mute);margin:6px 0 0">${t}</p>`;
   return `<h2 style="margin:14px 0 6px">Equipment</h2><div class="slots">${SLOTS.map(([s, l]) => {
     const e = c.eq[s];
-    return `<button class="sl" data-q="${s}" aria-label="${l}"><b>${e ? KIND[e.k][0] : blk(s) ? '⛔' : '·'}</b><small>${e ? '+' + e.p : l}</small></button>`;
+    return `<button class="sl" data-q="${s}" aria-label="${l}"><b>${e ? KIND[e.k][0] : blk(s) ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
   }).join('')}</div>
  <h2 style="margin:14px 0 6px">Inventory (${c.inv.filter(Boolean).length}/10)</h2><div class="slots five">${c.inv.map((e, i) => `<button class="sl ${isel && isel.src === 'inv' && isel.i === i ? 'on' : ''}" data-v="${i}"><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`).join('')}</div>
  ${(S.res.potion || 0) > 0 ? `<button class="cta" id="pk" style="margin-top:6px">🧪 Pack a potion from town (${Math.floor(S.res.potion)} in stock)</button>` : hint(`Potions from the brewery can be packed here for battle. ${c.name} carries ${bagCount(c, 'potion')}.`)}
@@ -166,7 +204,7 @@ function invHtml(c) {
    it
      ? (isCon(it)
          ? `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} Used in battle from ${c.name}’s bag.</div>`
-         : `<div style="margin-top:8px;font-size:14px"><b>${KIND[it.k][0]} ${it.n}</b> · power +${it.p}${RANGED[it.k] ? ' · ' + RANGED[it.k].d : ''}${canUse(c, it.k) ? '' : ' · ' + c.name + ' cannot use this'}</div>`) +
+         : `<div style="margin-top:8px;font-size:14px"><b>${KIND[it.k][0]} ${it.n}</b> · power +${it.p}${RANGED[it.k] ? ' · ' + RANGED[it.k].d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${canUse(c, it.k) ? '' : ' · ' + c.name + ' cannot use this'}</div>`) +
        (isel.src === 'inv'
          ? (isCon(it)
              ? it.k === 'potion'

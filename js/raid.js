@@ -220,7 +220,8 @@ function startBattle(cfg) {
       mmax: RAID.mana[b],
       atk: s.atk * bm,
       def: s.def,
-      spd: RAID.speed[b],
+      spd: RAID.speed[b] * (1 + runeFx(c).spd),
+      rune: runeFx(c),
       cd: Math.random(),
       scd: 2 + Math.random() * 2,
       sup: 3 + Math.random() * 3,
@@ -496,6 +497,7 @@ function raidToast(m) {
 function raidHurtGob(g, d, u, kind) {
   if (g.dead) return;
   if (R.debuff.Wither > 0) d *= SUPPORT.Wither;
+  if (u && u.rune && MWEAK[R.mon] && u.rune.els.includes(MWEAK[R.mon][0])) d *= 1 + ENCHANT.weak;
   if (u && u.c && u.c.legend === 'emberlyn' && !u.clone) d *= 2 - u.hp / u.max;
   g.hp -= d;
   g.hitT = 0.15;
@@ -643,6 +645,7 @@ function raidStrike(u, g) {
       0.1 +
         (u.c.cls === 'Assassin' ? 0.25 : 0) +
         ((u.rw && u.rw.crit) || 0) +
+        ((u.rune && u.rune.crit) || 0) +
         (B.Edge > 0 ? SUPPORT.Edge : 0);
   const cm = crit ? (u.c.cls === 'Assassin' ? 2.2 : 1.5) + (B.Edge > 0 ? 0.5 : 0) : 1,
     rm = raidBuffMul() * (u.c.el ? elMul(u.c.el, R.mon) : 1) * (u.ambush || 1),

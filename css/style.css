@@ -1672,3 +1672,9 @@ h2 > .av-legend,
   white-space: nowrap;
   color: var(--mute);
 }
+.erun {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}

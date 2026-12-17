@@ -300,6 +300,8 @@ function act(a) {
     wk = msel;
     msel = null;
     wsel = null;
+    esel = erune = null;
+    emsg = '';
     wmsg = '';
     window.scrollTo(0, 0);
   } else if (a === 'opendef') {

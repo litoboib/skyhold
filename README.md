@@ -58,6 +58,8 @@ Most balance numbers live in `js/data.js`:
   draughts, fire flasks), stack size and how often they drop
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
   study, spell power per Arcane study level, and its list of wings)
+- `ENCHANT`: runes from the tower's Enchanting wing (cost by item power, success chance,
+  what each element's rune adds, bonus damage for weapon runes)
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
@@ -97,8 +99,16 @@ that happened while the game was closed are fought one after another when you re
 Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Reserve mages
 work there as apprentices: every hour of study raises their Arcane study skill (a level every 24
 hours, up to 10), and each level adds 2% spell power in battle. Study never raises a champion's
-level. The tower screen also lists planned wings (spell research, elemental attunement,
-enchanting, mana well, scrying orb, grand library). To add one, give its `TOWER.wings` entry
+level.
+**Enchanting** (tower level 6) puts an elemental rune on gear from the stash. 🔥 Fire adds
+attack, ⛰️ earth defense, 💧 water health (all by item power), 🌪️ wind 4% move speed and 🌩️
+lightning 3% critical chance. A rune on a weapon also deals 25% more damage to monsters weak to
+its element. An apprentice must be studying there. Each try costs gold and ore and can fail
+(60% base, +3% per Arcane study level of the best apprentice, +10% when they walk that
+element's path, up to 95%); a failure spends the materials but never harms the gear.
+
+The tower screen also lists planned wings (spell research, elemental attunement, mana well,
+scrying orb, grand library). To add one, give its `TOWER.wings` entry
 `live: true` and write its feature.
 
 ## Project layout
