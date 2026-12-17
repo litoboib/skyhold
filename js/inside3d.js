@@ -5,7 +5,7 @@
 // speech and the tap ripple. Without WebGL, or with "3D view" off, the 2D room is drawn instead.
 import { T3S } from './core.js';
 import { FT, FX0, FY0, IH, IN, IW, IWALL } from './interior.js';
-import { T3, gfxLight, t3Free, t3Want } from './town3d.js';
+import { T3, gfxLight, t3Free, t3Merge, t3Want } from './town3d.js';
 import { d3Flame, d3Tex } from './delve3d.js';
 
 /** @type {Inside3D | null} */
@@ -181,6 +181,7 @@ export function i3Build() {
   mat.position.set(W / 2, 0.01, (IH - 17) * T3S);
   mat.receiveShadow = true;
   deco.add(mat);
+  t3Merge(deco);
   scene.add(deco);
   // The tap ripple and the ring under whatever is selected.
   I3.selRing = new THREE.Mesh(
@@ -214,6 +215,7 @@ export function i3Furnish() {
     const g = new THREE.Group();
     g.position.set((q.x + q.w / 2) * T3S, 0, (q.y + q.h / 2) * T3S);
     i3Piece(g, q, q.w * T3S, q.h * T3S);
+    t3Merge(g);
     g.userData.q = q;
     I3.furn.add(g);
     I3.pieces.push(g);
@@ -399,6 +401,8 @@ function i3Piece(g, q, w, d) {
           : has(/gear/)
             ? ['#7a7a82', '#9a9aa2', '#5b7fb8']
             : ['#8a2a2a', '#2a4a7a', '#3a6a3a', '#8a6a2a', '#5a3a6a'];
+      // One material per colour, shared, so the shelf's items merge into a few meshes.
+      const mats = cols.map(c => i3Mat(c));
       for (let r = 0; r <= rows; r++) {
         const y = 0.06 + r * (H / (rows + 0.2));
         i3Box(g, dark, 0, y - 0.04, 0, w - 0.1, 0.04, d * 0.78);
@@ -406,7 +410,7 @@ function i3Piece(g, q, w, d) {
         const k = Math.floor((w - 0.16) / 0.11);
         for (let i = 0; i < k; i++) {
           const bh = 0.18 + ((i * 7 + r * 3) % 5) * 0.03,
-            m = i3Mat(cols[(i + r) % cols.length]);
+            m = mats[(i + r) % cols.length];
           if (has(/bottle/)) i3Cyl(g, m, -w / 2 + 0.13 + i * 0.11, y, 0, 0.035, 0.045, bh * 0.8, 8);
           else i3Box(g, m, -w / 2 + 0.13 + i * 0.11, y, -0.02, 0.08, bh, d * 0.55);
         }

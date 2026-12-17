@@ -72,6 +72,39 @@ export function t3Free(root) {
   });
 }
 
+// Merges the still meshes inside a group that share a material into one mesh each, so the
+// graphics chip draws the group in fewer calls (a chair of six boxes in one wood material is one
+// call instead of six). The group stays where it is, so taps still find it. Only for things that
+// never move inside the group; sprites, lights and anything else are left as they are.
+export function t3Merge(g) {
+  g.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(),
+    by = new Map();
+  g.traverse(x => {
+    const m = /** @type {import('three').Mesh} */ (x);
+    if (!(m instanceof THREE.Mesh) || Array.isArray(m.material) || m.userData.keep) return;
+    if (!by.has(m.material)) by.set(m.material, []);
+    by.get(m.material).push(m);
+  });
+  for (const [mat, list] of by) {
+    if (list.length < 2) continue;
+    const geos = list.map(m =>
+        m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)),
+      ),
+      geo = THREE.mergeGeometries(geos);
+    geos.forEach(x => x.dispose());
+    if (!geo) continue; // shapes that cannot be joined stay apart
+    const one = new THREE.Mesh(geo, mat);
+    one.castShadow = list.some(m => m.castShadow);
+    one.receiveShadow = list.some(m => m.receiveShadow);
+    list.forEach(m => {
+      m.parent.remove(m);
+      m.geometry.dispose();
+    });
+    g.add(one);
+  }
+}
+
 // ---------- start-up ----------
 // Puts the 3D canvas into the town view (making the renderer the first time). False when the
 // 2D town should be drawn instead.
