@@ -67,18 +67,21 @@ export function t3Draw() {
   t3Overlay(W, H);
 }
 // Light, sky and fog by the hour and the weather; lamps and windows after dark.
+/** @type {{c?: import('three').Color, wet?: import('three').Color}} */
+const SKY = {};
 function t3Sky(look) {
   const wq = wxNow(),
     ph = wq.phase,
     wet = ['rain', 'storm', 'snow', 'fog'].includes(wq.k),
     dark = { night: 1, dusk: 0.55, dawn: 0.4, day: 0 }[ph] || 0;
   T3.dark = dark;
-  const sky = new THREE.Color(
+  // One colour, set again each frame (not a new one every frame for the phone to clear away).
+  const sky = (SKY.c = SKY.c || new THREE.Color()).set(
       ph === 'night' ? 0x141a30 : ph === 'dusk' ? 0x6a4a6a : ph === 'dawn' ? 0xc8a088 : 0x9fc0dc,
     ),
     sunCol =
       ph === 'night' ? 0x8aa0ff : ph === 'dusk' ? 0xff9a5a : ph === 'dawn' ? 0xffc89a : 0xffe6c0;
-  if (wet) sky.lerp(new THREE.Color(0x7a8088), ph === 'night' ? 0.15 : 0.55);
+  if (wet) sky.lerp((SKY.wet = SKY.wet || new THREE.Color(0x7a8088)), ph === 'night' ? 0.15 : 0.55);
   T3.scene.background = sky;
   const fog = /** @type {import('three').Fog} */ (T3.scene.fog);
   fog.color = sky;
