@@ -71,6 +71,8 @@ const TEXT = {
   // ---------- saves (js/core.js, js/main.js) ----------
   'save.newer':
     'This island was saved by a newer version of Skyhold. This copy will not save over it: open the newest version to keep playing.',
+  'save.restored':
+    'Your saved island was damaged, so it was brought back as it was when you last opened the game.',
   'save.broken':
     'Your saved island could not be read, so a new one was started. The old save was kept, untouched, in case it can be recovered.',
 

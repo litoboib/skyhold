@@ -23,7 +23,9 @@ if (S.started || S.champs.length)
 // Tell the player when their save could not be used as it is (see load() in core.js).
 if (saveProblem) {
   const n = document.getElementById('lnote');
-  n.textContent = t(saveProblem === 'newer' ? 'save.newer' : 'save.broken');
+  n.textContent = t(
+    { newer: 'save.newer', broken: 'save.broken', restored: 'save.restored' }[saveProblem],
+  );
   n.hidden = false;
 }
 if (!S.plots) {

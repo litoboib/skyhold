@@ -84,12 +84,22 @@ const SAVE_STEPS = [
 ];
 const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
-// this copy must not overwrite it) or 'broken' (unreadable; set aside as skyhold-broken).
+// this copy must not overwrite it), 'broken' (unreadable; set aside as skyhold-broken) or
+// 'restored' (unreadable, and the last save that loaded well was brought back instead).
 let saveProblem = null;
 function upgradeSave(s) {
   for (let v = s.v || 0; v < SAVE_V; v++) s = SAVE_STEPS[v](s) || s;
   s.v = SAVE_V;
   return s;
+}
+// A save's text as a save, or null when it is not one.
+function readSave(r) {
+  try {
+    const s = JSON.parse(r);
+    return s && typeof s === 'object' && Array.isArray(s.champs) ? s : null;
+  } catch (e) {
+    return null;
+  }
 }
 function load() {
   let r = null;
@@ -97,17 +107,25 @@ function load() {
     r = localStorage.getItem('skyhold');
   } catch (e) {}
   if (!r) return null;
-  let s;
-  try {
-    s = JSON.parse(r);
-    if (!s || typeof s !== 'object' || !Array.isArray(s.champs)) throw new Error('not a save');
-  } catch (e) {
-    // Keep the unreadable save instead of overwriting it with a new island.
+  let s = readSave(r);
+  if (s) {
+    // A copy of every save that loads well, kept out of sight. The player cannot choose to go
+    // back to it: it only returns by itself, when the save is damaged.
+    try {
+      localStorage.setItem('skyhold-good', r);
+    } catch (e) {}
+  } else {
+    // Keep the unreadable save instead of overwriting it, and bring back the last good one.
     try {
       localStorage.setItem('skyhold-broken', r);
-    } catch (e2) {}
-    saveProblem = 'broken';
-    return null;
+    } catch (e) {}
+    let good = null;
+    try {
+      good = localStorage.getItem('skyhold-good');
+    } catch (e) {}
+    s = good && readSave(good);
+    saveProblem = s ? 'restored' : 'broken';
+    if (!s) return null;
   }
   if ((s.v || 0) > SAVE_V) {
     saveProblem = 'newer';

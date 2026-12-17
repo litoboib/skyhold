@@ -49,4 +49,23 @@ module.exports = {
       eq(after, ['newer', raw], 'newer save untouched');
       ok(await page.locator('#lnote').isVisible(), 'the player is told');
     }),
+  'a damaged save comes back as it last loaded': () =>
+    withPage(async page => {
+      await newGame(page);
+      // Open the game once with a good save (a hidden copy is kept), then damage it.
+      const n = await page.evaluate(() => {
+        save();
+        return S.champs.length;
+      });
+      await page.reload();
+      await page.waitForTimeout(400);
+      await reloadWith(page, '{"champs": [dam');
+      const r = await page.evaluate(() => [
+        saveProblem,
+        S.champs.length,
+        localStorage.getItem('skyhold-broken'),
+      ]);
+      eq(r, ['restored', n, '{"champs": [dam'], 'restored save');
+      ok(await page.locator('#lnote').isVisible(), 'the player is told');
+    }),
 };
