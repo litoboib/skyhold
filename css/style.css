@@ -2186,3 +2186,9 @@ h2 > .av-legend,
 .rres h2 {
   font-family: 'MedievalSharp', Georgia, serif;
 }
+#s3dwhy {
+  display: block;
+  margin: -4px 0 8px 30px;
+  font-size: 12px;
+  opacity: 0.75;
+}

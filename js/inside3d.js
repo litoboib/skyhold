@@ -722,6 +722,7 @@ function i3Draw() {
     I3.selRing.material.opacity = 0.6 + Math.sin(t * 5) * 0.3;
   }
   T3.ren.render(I3.scene, I3.cam);
+  t3Verify();
   i3Overlay(W, H);
 }
 // Camera placement: tilted like the town, far enough back that the room fits the free part of

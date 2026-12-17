@@ -54,6 +54,19 @@ function setUI() {
   document.getElementById('smute').checked = SET.muted;
   document.getElementById('sanim').checked = SET.anim !== false;
   document.getElementById('s3d').checked = SET.t3d !== false;
+  // Whether 3D is running on this device, and if not, why: handy when something looks wrong.
+  document.getElementById('s3dwhy').textContent =
+    SET.t3d === false
+      ? ''
+      : t3Broken
+        ? '3D is off on this device: ' + (t3Why || 'no WebGL') + '. Using 2D.'
+        : !window.THREE
+          ? '3D is not available. Using 2D.'
+          : T3 && T3.ok
+            ? '3D is running.'
+            : T3
+              ? '3D is starting…'
+              : '3D starts when you walk the town.';
 }
 function openSet(o) {
   document.getElementById('settings').hidden = !o;

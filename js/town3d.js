@@ -27,6 +27,7 @@ function t3Ensure() {
       t3Create();
     } catch (e) {
       console.warn('3D unavailable:', e);
+      t3Why = e.message;
       t3Broken = true;
       T3 = null;
       return false;
@@ -51,9 +52,37 @@ function t3Check(ren) {
 function t3Fail(why) {
   if (t3Broken) return;
   console.warn('3D off:', why);
+  t3Why = why;
   t3Broken = true;
   if (T3 && T3.ren) T3.ren.domElement.remove();
   if (typeof draw === 'function') draw();
+}
+// Once, a few frames in: sample a grid of the drawn picture. A real view has many colours; one
+// flat colour (or nothing, for a canvas of no size) means 3D shows nothing here, so use 2D.
+let t3Why = '';
+function t3Verify() {
+  if (T3.ok || ++T3.vf < 3) return;
+  T3.ok = true;
+  const gl = T3.ren.getContext(),
+    W = gl.drawingBufferWidth,
+    H = gl.drawingBufferHeight,
+    px = new Uint8Array(4),
+    seen = new Set();
+  for (let i = 1; i < 9; i++)
+    for (let j = 1; j < 9; j++) {
+      px.fill(0);
+      gl.readPixels(
+        Math.floor((W * i) / 9),
+        Math.floor((H * j) / 9),
+        1,
+        1,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        px,
+      );
+      seen.add(px.join());
+    }
+  if (seen.size < 3) t3Fail(`the 3D picture came out blank (${W}×${H}, ${[...seen][0]})`);
 }
 // Draws one 3D frame; if it throws, 3D is switched off and false says to draw in 2D instead.
 function t3Safe(fn) {
@@ -115,6 +144,7 @@ function t3Create() {
     sig: '',
     look: null,
     clock: 0,
+    vf: 0,
   };
   for (let i = 0; i < 6; i++) {
     const l = new THREE.PointLight(0xffb860, 0, 7, 1.6);
@@ -937,6 +967,7 @@ function t3Draw() {
   T3.portal.disc.rotation.z = -t * 0.8;
   T3.portal.plight.intensity = 5 + Math.sin(t * 2) * 1.5;
   T3.ren.render(T3.scene, T3.cam);
+  t3Verify();
   t3Overlay(W, H);
 }
 // Light, sky and fog by the hour and the weather; lamps and windows after dark.

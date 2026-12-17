@@ -918,6 +918,7 @@ function d3Draw() {
   d3Figures(dt, gdt);
   d3Decal(look);
   T3.ren.render(D3.scene, cam);
+  t3Verify();
   d3Overlay(W, H);
 }
 // The floor canvas: ability ranges, champions' orders and marks, where the party is headed, and
