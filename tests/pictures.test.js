@@ -27,7 +27,7 @@ async function changed(page, a, b) {
           i.src = 'data:image/png;base64,' + src;
         });
       const [A, B] = await Promise.all([load(a), load(b)]);
-      if (A.width !== B.width || A.height !== B.height) return 1;
+      if (A.width !== B.width || A.height !== B.height) return { share: 1, map: 'sizes differ' };
       const w = Math.ceil(A.width / 10),
         h = Math.ceil(A.height / 10),
         px = img => {
@@ -42,15 +42,28 @@ async function changed(page, a, b) {
         pa = px(A),
         pb = px(B);
       let n = 0;
+      const hit = [];
       for (let i = 0; i < pa.length; i += 4) {
         const d =
           (Math.abs(pa[i] - pb[i]) +
             Math.abs(pa[i + 1] - pb[i + 1]) +
             Math.abs(pa[i + 2] - pb[i + 2])) /
           3;
-        if (d > CELL) n++;
+        if (d > CELL) {
+          n++;
+          hit[i / 4] = 1;
+        }
       }
-      return n / (w * h);
+      // Where it changed: one character per 2 × 2 cells (20 × 20 pixels), # where any changed.
+      const at = (x, y) => x < w && y < h && hit[y * w + x];
+      let map = '';
+      for (let y = 0; y < h; y += 2) {
+        let row = '';
+        for (let x = 0; x < w; x += 2)
+          row += at(x, y) || at(x + 1, y) || at(x, y + 1) || at(x + 1, y + 1) ? '#' : '.';
+        map += row + '\n';
+      }
+      return { share: n / (w * h), map };
     },
     [a.toString('base64'), b.toString('base64'), CELL],
   );
@@ -68,13 +81,15 @@ async function check(page, name) {
     if (fs.existsSync(fresh)) fs.unlinkSync(fresh);
     return;
   }
-  const share = await changed(page, fs.readFileSync(file), shot);
+  const { share, map } = await changed(page, fs.readFileSync(file), shot);
   if (process.env.PICTURES_SHOW) console.log(`      ${name}: ${(share * 100).toFixed(2)}%`);
   if (share > SHARE || process.env.PICTURES_SHOW) fs.writeFileSync(fresh, shot);
   else if (fs.existsSync(fresh)) fs.unlinkSync(fresh);
   ok(
     share <= SHARE,
-    `${name}: ${(share * 100).toFixed(1)}% of the picture changed (see tests/pictures/${name}.new.png)`,
+    `${name}: ${(share * 100).toFixed(1)}% of the picture changed (see tests/pictures/${name}.new.png)` +
+      '\n' +
+      map,
   );
 }
 

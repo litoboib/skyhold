@@ -28,7 +28,11 @@ const { closeBrowser } = require('./lib');
         );
       } catch (e) {
         fail++;
-        console.log(`  ✗ ${f.replace('.test.js', '')}: ${name}\n      ${e.message.split('\n')[0]}`);
+        // The first line, or all of it for picture checks (their map of what changed).
+        const msg = f === 'pictures.test.js' ? e.message : e.message.split('\n')[0];
+        console.log(
+          `  ✗ ${f.replace('.test.js', '')}: ${name}\n      ${msg.replace(/\n/g, '\n      ')}`,
+        );
       }
     }
   }
