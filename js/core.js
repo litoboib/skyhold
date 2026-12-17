@@ -4,7 +4,6 @@ const pick = a => a[rnd(a.length)];
 let S,
   busy = false,
   sel = 1,
-  timer = null,
   psel = null,
   bsel = null,
   tab = 'town',

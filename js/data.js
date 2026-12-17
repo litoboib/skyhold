@@ -415,6 +415,44 @@ const RAID = {
   lootWin: 3, // loot compared with one dungeon win
   drops: 3, // gear pieces for liberating the town
 };
+// Dungeon levels are fought in real time on the same engine as the raid (raid.js).
+// Monster health, attack and defence come from mon(L) in combat.js, which grows 10% per level,
+// times the multipliers here. Raise them to make the climb harder.
+const DUNGEON = {
+  monHp: 5, // times a monster's base health at this level
+  monAtk: 1.6, // times its base attack
+  monDef: 1, // times its base armour
+  bossHp: 12, // the guardian waiting at the end of every bottleneck level (each 5th level)
+  bossAtk: 2.5,
+  perRoom: 6, // monsters per room at level 1...
+  perRoomGrow: 0.05, // ...plus this many more for each level
+  roomGap: 330, // distance between rooms
+  restRegen: 0.03, // health regained per second between rooms, as a share of max
+};
+// How each kind of monster moves and fights, and how it looks. hp and atk multiply DUNGEON's.
+const MONSTER = {
+  Goblins: { spd: 70, hp: 1, atk: 1, col: '#6f9e3a', boss: 'Goblin warchief' },
+  Wolves: { spd: 105, hp: 0.8, atk: 1.1, cd: 0.9, col: '#8b8d96', boss: 'Alpha wolf' },
+  Skeletons: { spd: 55, hp: 1.15, atk: 0.95, cd: 1.2, col: '#ddd6c4', boss: 'Bone lord' },
+  Orcs: { spd: 65, hp: 1.3, atk: 1.15, cd: 1.3, col: '#4f6b3a', boss: 'Orc chieftain' },
+  Wraiths: { spd: 85, hp: 0.9, atk: 1.25, col: '#9aa7d8', boss: 'Wraith queen' },
+};
+// What enhancer and sabotager skills do in a real-time fight.
+const SUPPORT = {
+  every: 12, // seconds between uses
+  time: 6, // seconds each lasts
+  Vigor: 0.2, // shield, as a share of max health
+  Fury: 1.3, // damage
+  Haste: 0.7, // time between attacks
+  Ward: 0.7, // damage taken
+  Focus: 1.15, // damage
+  Edge: 0.2, // extra crit chance (crits also hit +50% harder)
+  Pierce: 1, // ignore monster armour
+  Slow: 0.55, // monster speed and attack rate
+  Hex: 0.6, // monster damage
+  Silence: 0, // monsters cannot land critical hits
+  Wither: 1.25, // monsters take this much more damage
+};
 
 // Healer spells. Each healer learns their own mix (HEAL_LEARN per star tier), so no two
 // healers are quite alike. To add a spell, add a row using one of the existing types:

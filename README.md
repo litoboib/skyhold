@@ -45,7 +45,13 @@ Most balance numbers live in `js/data.js`:
 - `SUMMON_ODDS`: summon chances per star, and the dungeon level that unlocks 4★, 5★ and 6★
 - `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
 - `RANGED`: Archer weapons (bow, longbow, crossbows)
-- `RAID`: the town liberation raid (goblin camps, goblin strength, AI distances, heal power, loot)
+- `RAID`: the real-time battle engine (party AI distances, attack speed, mana, heal power) and
+  the town liberation raid (goblin camps, goblin strength, loot)
+- `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
+  monsters per room). Raise `monHp`/`monAtk` to make climbing harder.
+- `MONSTER`: speed, toughness and colour of each monster kind (goblins, wolves, skeletons, orcs,
+  wraiths)
+- `SUPPORT`: what enhancer and sabotager skills do in battle
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
@@ -63,7 +69,7 @@ js/                 Game code, loaded in this order:
   data.js           Static data: roles, classes, buildings, skills, items, skins, jobs,
                     weather tables, relics, personalities, legends
   core.js           Random helpers, UI state variables, save/load
-  anim.js           Character animation: mood-based idle motion, legend glow, battle reactions
+  anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
   units.js          Champions: summoning and odds, stats, dungeon climb levels, Units screen,
                     synthesizer (star essence), legends
@@ -73,8 +79,9 @@ js/                 Game code, loaded in this order:
   town.js           Buildings, workers, hourly production, building health and repairs
   wildgate.js       Seasons, gathering zones, expeditions
   defenses.js       Walls, guards, patrols, the dungeon breaking open
-  combat.js         Monsters, elemental matchups, the fight loop, battle results, relics
-  raid.js           Town liberation raid: real-time top-down battle, party AI, party HUD
+  combat.js         Monsters per level, elemental matchups, battle results, relics, level climbs
+  raid.js           Real-time top-down battles (every dungeon level and the town raid): maps,
+                    party AI, monsters, party HUD
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
   ui.js             Screen switching, lobby, fairy tips, draw()

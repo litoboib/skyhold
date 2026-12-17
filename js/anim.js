@@ -33,19 +33,6 @@ function avatar(c, inner) {
   return `<span class="av av-${k}" style="animation-duration:${p}ms;animation-delay:${animDelay(p, c.name)}ms">${inner}</span>`;
 }
 
-// Battle icons: remembers each fighter's health between frames to show hits and heals.
-const animPrevHp = new WeakMap();
-function battleAvatar(c, inner) {
-  const prev = animPrevHp.get(c);
-  animPrevHp.set(c, c.hp);
-  let fx = '';
-  if (c.hp <= 0) fx = 'down';
-  else if (prev != null && c.hp < prev) fx = 'hit';
-  else if (prev != null && c.hp > prev) fx = 'heal';
-  const p = 1300;
-  return `<span class="fx ${fx}"><span class="av av-fight" style="animation-delay:${animDelay(p, c.name)}ms">${inner}</span></span>`;
-}
-
 // Turns animations on or off for the whole page (Settings > Animations).
 function applyAnimSetting() {
   document.documentElement.classList.toggle('noanim', SET.anim === false);

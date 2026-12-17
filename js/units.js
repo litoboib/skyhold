@@ -126,7 +126,7 @@ function summonOne() {
     return;
   }
   const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']);
-  const c = { name: newName(), role, star: rollStar(), tier: tierRoll(), v: vr(), fl: 0 };
+  const c = { name: newName(), role, star: rollStar(), tier: tierRoll(), v: vr(), fl: 0, lv: 1 };
   if (SKILLS[role]) c.skill = pick(SKILLS[role]);
   addCls(c);
   S.bench.push(c);

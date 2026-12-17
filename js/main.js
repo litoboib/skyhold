@@ -13,7 +13,6 @@ document.getElementById('reset').onclick = e => {
   msel = null;
   bk = null;
   save();
-  document.getElementById('battle').hidden = true;
   draw();
 };
 S = load() || fresh();

@@ -892,34 +892,6 @@ h2 {
   letter-spacing: -1px;
   font-size: 12px;
 }
-.bar {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
-  margin-top: 4px;
-  overflow: hidden;
-}
-.bar i {
-  display: block;
-  height: 100%;
-  background: var(--hp);
-}
-.bar.e i {
-  background: var(--bad);
-}
-#battle {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 10px;
-  margin-top: 10px;
-}
-#log {
-  font-size: 13px;
-  color: var(--mute);
-  min-height: 34px;
-  margin-top: 8px;
-}
 .build {
   display: flex;
   align-items: center;
@@ -1296,88 +1268,6 @@ h2 > .av-legend,
   }
 }
 
-/* Battle: ready stance, hit, heal, fallen, victory hop. */
-.fx {
-  display: inline-block;
-  transform-origin: 50% 90%;
-}
-.ic .av-fight {
-  animation: av-fight 1.3s ease-in-out infinite;
-}
-@keyframes av-fight {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: translateY(-2px);
-  }
-}
-.fx.hit {
-  animation: av-hit 0.26s ease-out;
-}
-@keyframes av-hit {
-  0% {
-    transform: none;
-    filter: none;
-  }
-  25% {
-    transform: translateX(-3px);
-    filter: drop-shadow(0 0 4px #e0402a) brightness(1.3);
-  }
-  60% {
-    transform: translateX(3px);
-    filter: drop-shadow(0 0 3px #e0402a);
-  }
-  100% {
-    transform: none;
-    filter: none;
-  }
-}
-.fx.heal {
-  animation: av-heal 0.5s ease-out;
-}
-@keyframes av-heal {
-  40% {
-    transform: translateY(-2px);
-    filter: drop-shadow(0 0 6px #4fd17a);
-  }
-}
-.fx.down {
-  transform: translateY(3px) rotate(-30deg);
-  filter: grayscale(1);
-}
-.fx.down .av {
-  animation: none;
-}
-.won .fx:not(.down) {
-  animation: av-hop 0.5s ease-out 3;
-}
-.won .ch:nth-child(2) .fx {
-  animation-delay: 0.08s;
-}
-.won .ch:nth-child(3) .fx {
-  animation-delay: 0.16s;
-}
-.won .ch:nth-child(4) .fx {
-  animation-delay: 0.24s;
-}
-.won .ch:nth-child(5) .fx {
-  animation-delay: 0.32s;
-}
-@keyframes av-hop {
-  0%,
-  100% {
-    transform: none;
-  }
-  40% {
-    transform: translateY(-7px) scale(0.95, 1.06);
-  }
-  70% {
-    transform: scale(1.05, 0.95);
-  }
-}
-
 /* Legend splash art: a slow living-portrait drift with an ember glow. */
 .splw {
   position: relative;
@@ -1424,14 +1314,13 @@ h2 > .av-legend,
 }
 @media (prefers-reduced-motion: reduce) {
   .av,
-  .fx,
   .splw .splash,
   .splw::after {
     animation: none !important;
   }
 }
 
-/* ---------- Town liberation raid (js/raid.js) ---------- */
+/* ---------- Real-time battles: dungeon levels and the town raid (js/raid.js) ---------- */
 #raid {
   position: fixed;
   inset: 0;
