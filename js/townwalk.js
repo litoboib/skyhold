@@ -328,7 +328,7 @@ let twBack = false;
 function twTo(key, a) {
   twClose();
   twBack = true;
-  msel = key;
+  UI.msel = key;
   if (a) act(a);
   draw();
 }
@@ -501,7 +501,7 @@ function twStep(dt) {
 }
 function twLoop(t) {
   const cv = document.getElementById('tcv');
-  if (!TW || !cv || !cv.isConnected || tab !== 'town') {
+  if (!TW || !cv || !cv.isConnected || UI.tab !== 'town') {
     if (TW) TW.raf = 0;
     return;
   }
@@ -512,7 +512,7 @@ function twLoop(t) {
   const dt = Math.min(0.05, TW.last ? (t - TW.last) / 1000 : 0);
   TW.last = t;
   const ins = document.getElementById('inside');
-  if (!busy && (!ins || ins.hidden) && !document.hidden) {
+  if (!UI.busy && (!ins || ins.hidden) && !document.hidden) {
     twStep(dt);
     if (!(TW.on3d && T3 && T3.ready && !t3Broken && t3Safe(t3Draw))) twDraw();
   }

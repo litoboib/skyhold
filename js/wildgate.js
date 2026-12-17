@@ -342,13 +342,13 @@ function sendExp() {
   const w = wildNow();
   if (!w.open || S.exp) return;
   const team = expEligible()
-    .filter(c => wsT.includes(c.name))
+    .filter(c => UI.wsT.includes(c.name))
     .slice(0, 3);
   if (!team.length) return;
-  const ms = Math.min(wsD ? wsD * HR : w.left, w.left);
+  const ms = Math.min(UI.wsD ? UI.wsD * HR : w.left, w.left);
   S.exp = { team: team.map(c => c.name), z: w.z.id, start: Date.now(), end: Date.now() + ms };
   S.lastExp = '';
-  wsT = [];
+  UI.wsT = [];
   save();
   draw();
 }
@@ -380,13 +380,13 @@ function wildBody() {
   }
   if (!w.open) return h + `<p class="syp">${t('wild.comeBack')}</p>`;
   const el = expEligible();
-  wsT = wsT.filter(n => el.some(c => c.name === n));
+  UI.wsT = UI.wsT.filter(n => el.some(c => c.name === n));
   h +=
     `<h2>${t('wild.team')}</h2>` +
     (el.length
       ? `<div class="party">${el
           .map(c => {
-            const on = wsT.includes(c.name);
+            const on = UI.wsT.includes(c.name);
             return `<button class="ch ${on ? 'on' : ''}" data-wt="${c.name}" aria-pressed="${on}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${skillHint(c, w.z)}</small></button>`;
           })
           .join('')}</div>`
@@ -394,10 +394,10 @@ function wildBody() {
   const mx = Math.floor(w.left / HR),
     opts = [1, 2, 3].filter(x => x <= mx);
   if (!opts.length) opts.push(0);
-  if (!opts.includes(wsD)) wsD = opts[opts.length - 1];
-  h += `<h2>${t('wild.howLong')}</h2><div class="chips">${opts.map(x => `<button class="chip ${wsD === x ? 'on' : ''}" data-wd="${x}">${x ? t(x > 1 ? 'wild.hours' : 'wild.hour', { n: x }) : t('wild.untilClose', { left: dur(w.left) })}</button>`).join('')}</div>`;
-  const team = el.filter(c => wsT.includes(c.name)),
-    est = haul(team, w.z, wsD || w.left / HR);
+  if (!opts.includes(UI.wsD)) UI.wsD = opts[opts.length - 1];
+  h += `<h2>${t('wild.howLong')}</h2><div class="chips">${opts.map(x => `<button class="chip ${UI.wsD === x ? 'on' : ''}" data-wd="${x}">${x ? t(x > 1 ? 'wild.hours' : 'wild.hour', { n: x }) : t('wild.untilClose', { left: dur(w.left) })}</button>`).join('')}</div>`;
+  const team = el.filter(c => UI.wsT.includes(c.name)),
+    est = haul(team, w.z, UI.wsD || w.left / HR);
   return (
     h +
     `<div class="dt"><b>${t('wild.haul')}</b><p class="syp" style="margin:4px 0 0">${
@@ -414,21 +414,25 @@ function wildBody() {
 }
 function bindWild(el) {
   el.querySelector('#wdb').onclick = () => {
-    tab = 'town';
+    UI.tab = 'town';
     draw();
   };
   el.querySelectorAll('[data-wt]').forEach(
     b =>
       (b.onclick = () => {
         const n = b.dataset.wt;
-        wsT = wsT.includes(n) ? wsT.filter(x => x !== n) : wsT.length < 3 ? wsT.concat(n) : wsT;
+        UI.wsT = UI.wsT.includes(n)
+          ? UI.wsT.filter(x => x !== n)
+          : UI.wsT.length < 3
+            ? UI.wsT.concat(n)
+            : UI.wsT;
         draw();
       }),
   );
   el.querySelectorAll('[data-wd]').forEach(
     b =>
       (b.onclick = () => {
-        wsD = +b.dataset.wd;
+        UI.wsD = +b.dataset.wd;
         draw();
       }),
   );

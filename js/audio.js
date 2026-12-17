@@ -146,7 +146,7 @@ document.getElementById('s3d').onchange = e => {
   SET.t3d = e.target.checked;
   saveSet();
   setUI();
-  if (tab === 'town') draw();
+  if (UI.tab === 'town') draw();
 };
 applyAnimSetting();
 document.addEventListener('click', e => {

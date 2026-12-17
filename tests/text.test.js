@@ -67,16 +67,16 @@ module.exports = {
             if (k.length) out.push(where + ': ' + k.join(', '));
           };
         for (const k of ['chamber', 'weather', 'guard', 'wild', 'lodge', 'synth', 'portal', 0, 1]) {
-          msel = k;
-          if (k === 1) bk = 'farm';
+          UI.msel = k;
+          if (k === 1) UI.bk = 'farm';
           look('panel ' + k, panelHtml('r') + barHtml());
         }
-        msel = null;
+        UI.msel = null;
         look('map', mapHtml());
         look('wildgate', wildHtml());
         look('synthesizer', synthHtml());
         for (const ut of ['combat', 'social', 'skills', 'gear', 'skins']) {
-          utab = ut;
+          UI.utab = ut;
           look('units ' + ut, unitsHtml());
         }
         return out;

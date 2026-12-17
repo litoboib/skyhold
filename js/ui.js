@@ -21,45 +21,45 @@ function lobbyDraw() {
     (S.started && S.clearedAt ? 'Dungeon break in ' + left() : 'Create your hero to begin');
 }
 function tabs() {
-  const t = tab === 'units',
+  const t = UI.tab === 'units',
     g = id => document.getElementById(id);
-  g('lobby').hidden = view !== 'lobby';
-  g('game').hidden = view === 'lobby';
+  g('lobby').hidden = UI.view !== 'lobby';
+  g('game').hidden = UI.view === 'lobby';
   lobbyDraw();
-  const tw = tab === 'town';
+  const tw = UI.tab === 'town';
   g('island').hidden = !tw;
   g('main').hidden = !tw;
   g('units').hidden = !t;
-  g('store').hidden = tab !== 'store';
-  g('synth').hidden = tab !== 'synth';
-  g('lodge').hidden = tab !== 'lodge';
-  g('work').hidden = tab !== 'work';
-  g('wild').hidden = tab !== 'wild';
-  g('def').hidden = tab !== 'def';
-  g('tt').classList.toggle('on', tw || ['synth', 'lodge', 'work', 'wild', 'def'].includes(tab));
+  g('store').hidden = UI.tab !== 'store';
+  g('synth').hidden = UI.tab !== 'synth';
+  g('lodge').hidden = UI.tab !== 'lodge';
+  g('work').hidden = UI.tab !== 'work';
+  g('wild').hidden = UI.tab !== 'wild';
+  g('def').hidden = UI.tab !== 'def';
+  g('tt').classList.toggle('on', tw || ['synth', 'lodge', 'work', 'wild', 'def'].includes(UI.tab));
   g('tu').classList.toggle('on', t);
-  g('ts').classList.toggle('on', tab === 'store');
-  if (tab === 'store') {
+  g('ts').classList.toggle('on', UI.tab === 'store');
+  if (UI.tab === 'store') {
     g('store').innerHTML = storeHtml();
     bindStore(g('store'));
   }
-  if (tab === 'synth') {
+  if (UI.tab === 'synth') {
     g('synth').innerHTML = synthHtml();
     bindSynth(g('synth'));
   }
-  if (tab === 'lodge') {
+  if (UI.tab === 'lodge') {
     g('lodge').innerHTML = lodgeHtml();
     bindLodge(g('lodge'));
   }
-  if (tab === 'work') {
+  if (UI.tab === 'work') {
     g('work').innerHTML = workHtml();
     bindWork(g('work'));
   }
-  if (tab === 'def') {
+  if (UI.tab === 'def') {
     g('def').innerHTML = defHtml();
     bindDef(g('def'));
   }
-  if (tab === 'wild') {
+  if (UI.tab === 'wild') {
     S.expNew = false;
     g('wild').innerHTML = wildHtml();
     bindWild(g('wild'));
@@ -76,35 +76,35 @@ function tabs() {
             const u = allUnits(),
               j = +b.dataset.u;
             if (
-              usw &&
-              !busy &&
-              u[j].loc !== u[usel].loc &&
+              UI.usw &&
+              !UI.busy &&
+              u[j].loc !== u[UI.usel].loc &&
               noParty(
-                (u[usel].loc === 'Reserve' ? u[usel] : u[j]).c,
-                (u[usel].loc === 'Reserve' ? u[j] : u[usel]).c,
+                (u[UI.usel].loc === 'Reserve' ? u[UI.usel] : u[j]).c,
+                (u[UI.usel].loc === 'Reserve' ? u[j] : u[UI.usel]).c,
               )
             ) {
-              usw = false;
-              imsg = noParty(
-                (u[usel].loc === 'Reserve' ? u[usel] : u[j]).c,
-                (u[usel].loc === 'Reserve' ? u[j] : u[usel]).c,
+              UI.usw = false;
+              UI.imsg = noParty(
+                (u[UI.usel].loc === 'Reserve' ? u[UI.usel] : u[j]).c,
+                (u[UI.usel].loc === 'Reserve' ? u[j] : u[UI.usel]).c,
               );
-            } else if (usw && !busy && u[j].loc !== u[usel].loc) {
-              const a = u[usel],
+            } else if (UI.usw && !UI.busy && u[j].loc !== u[UI.usel].loc) {
+              const a = u[UI.usel],
                 o = u[j],
                 pi = a.loc === 'Party' ? a.i : o.i,
                 bi = a.loc === 'Reserve' ? a.i : o.i,
                 t = S.champs[pi];
               S.champs[pi] = S.bench[bi];
               S.bench[bi] = t;
-              usel = a.loc === 'Reserve' ? pi : S.champs.length + bi;
-              usw = false;
+              UI.usel = a.loc === 'Reserve' ? pi : S.champs.length + bi;
+              UI.usw = false;
               save();
             } else {
-              usw = false;
-              usel = j;
-              isel = null;
-              imsg = '';
+              UI.usw = false;
+              UI.usel = j;
+              UI.isel = null;
+              UI.imsg = '';
               promoArm = false;
               promoMsg = '';
             }
@@ -114,7 +114,7 @@ function tabs() {
     const pr = g('promo');
     if (pr)
       pr.onclick = () => {
-        const c = allUnits()[usel] && allUnits()[usel].c;
+        const c = allUnits()[UI.usel] && allUnits()[UI.usel].c;
         if (!c) return;
         if (!promoArm) {
           promoArm = true;
@@ -128,22 +128,22 @@ function tabs() {
     const sw = g('sw');
     if (sw)
       sw.onclick = () => {
-        const u = allUnits()[usel];
-        if (u && u.loc === 'Reserve' && S.champs.length < PARTY_MAX && !usw) {
+        const u = allUnits()[UI.usel];
+        if (u && u.loc === 'Reserve' && S.champs.length < PARTY_MAX && !UI.usw) {
           if (noParty(u.c)) {
-            imsg = noParty(u.c);
+            UI.imsg = noParty(u.c);
             draw();
             return;
           }
           S.bench.splice(u.i, 1);
           S.champs.push(u.c);
-          usel = S.champs.length - 1;
-          imsg = '';
+          UI.usel = S.champs.length - 1;
+          UI.imsg = '';
           save();
           draw();
           return;
         }
-        usw = !usw;
+        UI.usw = !UI.usw;
         draw();
       };
     g('units')
@@ -151,7 +151,7 @@ function tabs() {
       .forEach(
         b =>
           (b.onclick = () => {
-            utab = b.dataset.ut;
+            UI.utab = b.dataset.ut;
             draw();
           }),
       );
@@ -160,8 +160,8 @@ function tabs() {
       .forEach(
         b =>
           (b.onclick = () => {
-            const u = allUnits()[usel];
-            if (!u || busy || S.res.gold < 80) return;
+            const u = allUnits()[UI.usel];
+            if (!u || UI.busy || S.res.gold < 80) return;
             S.res.gold -= 80;
             u.c.el = b.dataset.el;
             save();
@@ -173,7 +173,7 @@ function tabs() {
       .forEach(
         b =>
           (b.onclick = () => {
-            const u = allUnits()[usel];
+            const u = allUnits()[UI.usel];
             if (u) {
               u.c.skin = b.dataset.skin;
               save();
@@ -186,11 +186,11 @@ function tabs() {
       .forEach(
         b =>
           (b.onclick = () => {
-            const u = allUnits()[usel];
-            tab = 'store';
-            sf = u ? u.c.role : 'all';
-            scf = null;
-            smsg = '';
+            const u = allUnits()[UI.usel];
+            UI.tab = 'store';
+            UI.sf = u ? u.c.role : 'all';
+            UI.scf = null;
+            UI.smsg = '';
             draw();
           }),
       );
@@ -209,12 +209,12 @@ function banner() {
 }
 // The fairy's tip for right now (its wording is in js/text.js, under tip.).
 function tip() {
-  if (busy) return t('tip.fighting');
+  if (UI.busy) return t('tip.fighting');
   if (!S.started) return t('tip.welcome', { max: PARTY_MAX });
   if (S.legendNew) return t('tip.legend');
   if (S.evNew) return '💞 ' + S.evNew;
   if (shortHanded()) return t('tip.shortHanded');
-  if (!busy && S.champs.length < PARTY_MAX)
+  if (!UI.busy && S.champs.length < PARTY_MAX)
     return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });
   if (S.report)
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
@@ -250,10 +250,10 @@ function draw() {
   calcB();
   fairy();
   tabs();
-  if (tab === 'town') {
+  if (UI.tab === 'town') {
     const isl = document.getElementById('island');
     // Sent to the map from the streets: once nothing is selected there, go back to the streets.
-    if (twBack && msel === null) {
+    if (twBack && UI.msel === null) {
       twBack = false;
       SET.town = 'walk';
       saveSet();

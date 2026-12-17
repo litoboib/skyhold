@@ -50,7 +50,7 @@ function crashText() {
   return [
     'Skyhold crash report',
     'Time: ' + new Date().toISOString(),
-    'Save version: ' + g(() => SAVE_V, '?') + ' · view: ' + g(() => view + '/' + tab, '?'),
+    'Save version: ' + g(() => SAVE_V, '?') + ' · view: ' + g(() => UI.view + '/' + UI.tab, '?'),
     'Screen: ' + innerWidth + '×' + innerHeight + ' @' + (window.devicePixelRatio || 1),
     'Browser: ' + navigator.userAgent,
     '',

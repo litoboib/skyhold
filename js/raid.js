@@ -149,8 +149,8 @@ function startDungeon(L) {
 }
 function startBattle(cfg) {
   const team = cfg.team || S.champs;
-  if (busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
-  busy = true;
+  if (UI.busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
+  UI.busy = true;
   S.report = '';
   const { map, mon: M } = cfg,
     st = cfg.start || map.start || { x: map.w / 2, y: map.h - 60 };
@@ -336,7 +336,7 @@ function defenseMap(count) {
 }
 // Starts the fight against a dungeon break. The battle opens paused, with a briefing.
 function startDefense() {
-  if (busy || R || !(S.breakQ > 0)) return;
+  if (UI.busy || R || !(S.breakQ > 0)) return;
   const L = S.unlocked || 1,
     M = mon(L),
     T = famOf(M.name),
@@ -383,7 +383,7 @@ function startDefense() {
 }
 // Opens the next waiting break battle, if any (called when nothing else is going on).
 function maybeDefend() {
-  if (S.breakQ > 0 && !busy && !R && S.started) startDefense();
+  if (S.breakQ > 0 && !UI.busy && !R && S.started) startDefense();
 }
 // A monster that reached the gate.
 function raidBreach(g) {
@@ -438,7 +438,7 @@ function defenseFinish(retreat) {
     .filter(Boolean)
     .join(' ');
   S.report = 'The dungeon broke open. ' + head;
-  busy = false;
+  UI.busy = false;
   save();
   sfx(B ? 'lose' : 'win');
   raidHud(true);
@@ -499,7 +499,7 @@ function dungeonFinish(win, retreat) {
     }
   }
   const rm = runResult(win, team, L);
-  busy = false;
+  UI.busy = false;
   S.last = win ? 'win' : 'loss';
   save();
   sfx(win ? 'win' : 'lose');

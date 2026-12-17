@@ -92,7 +92,7 @@ module.exports = {
       await newGame(page);
       await page.evaluate(() => {
         SET.town = 'map';
-        msel = 'lodge';
+        UI.msel = 'lodge';
         draw();
         act('inside');
       });

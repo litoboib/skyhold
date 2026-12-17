@@ -105,9 +105,9 @@ module.exports = {
         const c = S.champs[0];
         c.inv[0] = { ...c.inv[0], ...newItem(5), g: 'rare' };
         c.inv[1] = { ...newItem(5), g: 'common' };
-        tab = 'units';
-        usel = 0;
-        utab = 'gear';
+        UI.tab = 'units';
+        UI.usel = 0;
+        UI.utab = 'gear';
         draw();
         const slots = [...document.querySelectorAll('[data-v]')].slice(0, 2),
           size = () =>

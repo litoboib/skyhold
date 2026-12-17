@@ -33,7 +33,7 @@ const WE = [
 ];
 const wNext = i => WE.filter(e => e.includes(i)).map(e => (e[0] === i ? e[1] : e[0]));
 // Champions with free time: the reserve with no job, plus the party when it isn't fighting.
-const freeChamps = () => expEligible().concat(busy ? [] : S.champs || []);
+const freeChamps = () => expEligible().concat(UI.busy ? [] : S.champs || []);
 // Free-time spots open right now (LEISURE in data.js).
 function leisureOpen() {
   return Object.keys(LEISURE.spots).filter(k => {
@@ -119,7 +119,7 @@ function walkersHtml() {
         nw = (S.wlog || []).some(
           x => x.n === c.name && x.f && Date.now() - x.t < WANDER.fresh * 36e5,
         );
-      return `<button class="wkr ${nw ? 'found' : ''} ${msel === 'w:' + c.name ? 'on' : ''}" data-sel="w:${c.name}" style="left:${w.x}%;top:${w.y}%" aria-label="${c.name}, wandering">${ico(c)}</button>`;
+      return `<button class="wkr ${nw ? 'found' : ''} ${UI.msel === 'w:' + c.name ? 'on' : ''}" data-sel="w:${c.name}" style="left:${w.x}%;top:${w.y}%" aria-label="${c.name}, wandering">${ico(c)}</button>`;
     })
     .join('');
 }
@@ -127,7 +127,7 @@ let walkT = 0;
 function walkLoop(t) {
   const dt = Math.min(0.1, walkT ? (t - walkT) / 1000 : 0);
   walkT = t;
-  const isl = tab === 'town' && document.getElementById('island');
+  const isl = UI.tab === 'town' && document.getElementById('island');
   if (isl && SET.anim !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     walkStep(dt);
     isl.querySelectorAll('.wkr').forEach(b => {

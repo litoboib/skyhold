@@ -25,12 +25,12 @@ function roomPeople(key) {
   const p = typeof key === 'number' ? S.plots[key] : null,
     k = p ? p.k : key;
   if (p && JOB[p.k]) (p.w || []).forEach(n => add(by(n), 'job'));
-  if (k === 'barracks' && !busy) (S.champs || []).forEach(c => add(c, 'job'));
+  if (k === 'barracks' && !UI.busy) (S.champs || []).forEach(c => add(c, 'job'));
   if (k === 'watch') S.def.guards.filter(g => g.pat).forEach(g => add(by(g.n), 'job'));
   if (k === 'guard') S.def.guards.filter(g => !g.pat).forEach(g => add(by(g.n), 'job'));
   if (k === 'memorial')
     allC()
-      .filter(c => c.grief && !busy)
+      .filter(c => c.grief && !UI.busy)
       .forEach(c => add(c, 'rest'));
   if (k === 'lodge') {
     S.lodge.chefs.filter(Boolean).forEach(n => add(by(n), 'cook'));
@@ -126,7 +126,7 @@ function enterRoom(key) {
   const p = typeof key === 'number' ? S.plots[key] : null,
     k = p ? p.k : key,
     room = ROOMS[k];
-  if (!room || busy) return;
+  if (!room || UI.busy) return;
   t3Ensure();
   const name = p ? BLD[p.k].n : k === 'lodge' ? 'Champion lodge' : 'Guardhouse';
   IN = {
@@ -309,7 +309,7 @@ function inAct(a) {
   } else if (a === 'openwk' || a === 'openlg' || a === 'opendef') {
     const key = IN.key;
     inClose();
-    msel = key;
+    UI.msel = key;
     act(a);
     draw();
   }

@@ -174,16 +174,16 @@ module.exports = {
   'champion gear': shoot('gear', async page => {
     await newGame(page);
     await page.evaluate(() => {
-      tab = 'units';
-      usel = 0;
-      utab = 'gear';
+      UI.tab = 'units';
+      UI.usel = 0;
+      UI.utab = 'gear';
       draw();
     });
   }),
   'dungeon in 3D': shoot('dungeon-3d', async page => {
     await newGame(page);
     await page.evaluate(() => {
-      busy = false;
+      UI.busy = false;
       startDungeon(2);
       R.speed = 0;
     });

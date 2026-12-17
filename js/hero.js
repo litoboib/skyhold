@@ -200,7 +200,7 @@ function heroCheck() {
     S.report = `${S.heroName}, your hero, has fallen. Your champions carry on without them.`;
     save();
   }
-  if ((o && !o.hidden) || view !== 'game' || busy || R || heroSkip || townLost()) return;
+  if ((o && !o.hidden) || UI.view !== 'game' || UI.busy || R || heroSkip || townLost()) return;
   if (!S.started) heroOpen('new');
   else if (!S.heroAsked && !S.heroName && allC().length) heroOpen('join');
 }

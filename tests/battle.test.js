@@ -24,7 +24,7 @@ const party = (L, star) => {
   S.bench = [];
   S.unlocked = L;
   S.started = true;
-  busy = false;
+  UI.busy = false;
 };
 const runOut = () => {
   if (R.raf) cancelAnimationFrame(R.raf);

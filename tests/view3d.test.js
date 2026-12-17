@@ -84,7 +84,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
-        busy = false;
+        UI.busy = false;
         startDungeon(2);
       });
       await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 30000 });
@@ -102,7 +102,7 @@ module.exports = {
       await page.evaluate(() => {
         S.unlocked = 3;
         S.started = true;
-        busy = false;
+        UI.busy = false;
         S.breakQ = 1;
         t3Ensure();
       });
@@ -215,6 +215,6 @@ module.exports = {
       await page.evaluate(() => save());
       await page.reload();
       await page.waitForFunction(() => T3 && T3.ready, null, { timeout: 15000 });
-      ok(await page.evaluate(() => view === 'lobby'), 'still in the lobby, 3D ready');
+      ok(await page.evaluate(() => UI.view === 'lobby'), 'still in the lobby, 3D ready');
     }),
 };

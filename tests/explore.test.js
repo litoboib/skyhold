@@ -36,7 +36,7 @@ module.exports = {
       const r = await page.evaluate(() => {
         S.ing = {};
         for (let i = 0; i < 50; i++) ingFind('farm', null, 'Summer', 1);
-        tab = 'wild';
+        UI.tab = 'wild';
         draw();
         return {
           farm: Object.keys(S.ing).every(k => INGREDIENTS[k].by === 'farm'),

@@ -51,7 +51,7 @@ if (!cases.length) cases.push([1, 1], [1, 2], [2, 2], [3, 2], [5, 2]);
           S.bench = [];
           S.unlocked = L;
           S.started = true;
-          busy = false;
+          UI.busy = false;
           window.skyAuto = true;
           startDungeon(L);
           if (R.raf) cancelAnimationFrame(R.raf);
@@ -68,7 +68,7 @@ if (!cases.length) cases.push([1, 1], [1, 2], [2, 2], [3, 2], [5, 2]);
           ];
           document.getElementById('raid').hidden = true;
           R = null;
-          busy = false;
+          UI.busy = false;
           return res;
         },
         [L, star],

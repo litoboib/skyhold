@@ -9,9 +9,9 @@ document.getElementById('reset').onclick = e => {
   b.dataset.c = '';
   b.textContent = 'Start over';
   S = fresh();
-  sel = 1;
-  msel = null;
-  bk = null;
+  UI.sel = 1;
+  UI.msel = null;
+  UI.bk = null;
   save();
   draw();
 };
@@ -45,26 +45,26 @@ S.champs.concat(S.bench).forEach(c => {
 S.report = S.report || '';
 S.clearedAt = S.clearedAt || (S.champs.length ? Date.now() : 0);
 document.getElementById('tt').onclick = () => {
-  tab = 'town';
+  UI.tab = 'town';
   draw();
 };
 document.getElementById('town').onclick = () => {
-  view = 'game';
-  tab = 'town';
+  UI.view = 'game';
+  UI.tab = 'town';
   draw();
 };
 document.getElementById('tl').onclick = () => {
-  view = 'lobby';
+  UI.view = 'lobby';
   draw();
 };
 document.getElementById('tu').onclick = () => {
-  tab = 'units';
+  UI.tab = 'units';
   draw();
 };
 document.getElementById('ts').onclick = () => {
-  tab = 'store';
-  scf = null;
-  smsg = '';
+  UI.tab = 'store';
+  UI.scf = null;
+  UI.smsg = '';
   draw();
 };
 S.started = S.started || S.champs.length > 0;
@@ -96,17 +96,17 @@ jobFix();
 hapTick();
 expTick();
 climbFix();
-sel = partyCap();
+UI.sel = partyCap();
 draw();
 maybeDefend();
 setInterval(() => {
-  if (busy) return;
+  if (UI.busy) return;
   const cb = checkBreak(),
     ht = hapTick(),
     et = expTick();
   const wq = wxNow(),
     wkey = wq.k + wq.phase;
-  if (cb || ht || et || tab === 'wild' || wkey !== window._wk) {
+  if (cb || ht || et || UI.tab === 'wild' || wkey !== window._wk) {
     window._wk = wkey;
     draw();
     maybeDefend();

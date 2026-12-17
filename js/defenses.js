@@ -26,21 +26,21 @@ function defHtml() {
     gs = D.guards,
     dm = Math.round((1 - dmul()) * 100);
   let h = `<div class="sth"><h2 style="margin:0">🛡️ Town defenses</h2><button class="chip" id="dfb">‹ Back to town</button></div><p class="syp">When the dungeon breaks, every champion in town fights the invaders, and guards fight harder than the rest. Walls and watchtowers soften the damage from monsters that reach the gate.</p>`;
-  if (dmsg) h += `<div class="dt" style="margin:0 0 8px">${dmsg}</div>`;
+  if (UI.dmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.dmsg}</div>`;
   h += `<div class="lgs"><div><b>Lv ${D.wall}</b><small>Walls</small></div><div><b>−${dm}%</b><small>Break damage</small></div><div><b>${gs.length}/${sl}</b><small>Guards</small></div></div>`;
   h +=
     '<h2>Guards</h2><div class="party">' +
     Array.from({ length: sl }, (_, i) => {
       const g = gs[i],
         c = g && S.bench.find(x => x.name === g.n),
-        on = dsel === i ? 'on' : '';
+        on = UI.dsel === i ? 'on' : '';
       return c
         ? `<button class="ch ${on}" data-ds="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${g.pat ? '🚶 Patrol' : '👁️ Watch'} · +${Math.round(gBonus(c, g) * 100)}%</small></button>`
         : `<button class="ch rm empty ${on}" data-ds="${i}"><div class="ic">🛡️</div><small>Post a guard</small></button>`;
     }).join('') +
     '</div>';
-  if (dsel != null) {
-    const g = gs[dsel],
+  if (UI.dsel != null) {
+    const g = gs[UI.dsel],
       c = g && S.bench.find(x => x.name === g.n);
     if (c)
       h += `<div class="dt"><b>${c.name}</b> is ${g.pat ? 'patrolling the island' : 'standing watch'}. ${g.pat ? 'Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only get half the guard bonus when the dungeon breaks.' : 'Guards on watch fight at full strength during a dungeon break.'}<button class="cta" data-da="mode">${g.pat ? 'Station on watch' : 'Send on patrol'}</button><button class="cta" data-da="fire">Relieve guard</button></div>`;
@@ -60,7 +60,7 @@ function defHtml() {
   else {
     const n = D.wall + 1,
       c = wallCost(n);
-    h += `<div class="hcard"><h3>Build walls to Lv ${n}</h3><p class="pd">Stone walls around the island. Each level cuts dungeon break damage by 8%.</p>${matsHtml(c)}<button class="pb" data-da="wall" ${afford(c) && !busy ? '' : 'disabled'}>Build walls</button></div>`;
+    h += `<div class="hcard"><h3>Build walls to Lv ${n}</h3><p class="pd">Stone walls around the island. Each level cuts dungeon break damage by 8%.</p>${matsHtml(c)}<button class="pb" data-da="wall" ${afford(c) && !UI.busy ? '' : 'disabled'}>Build walls</button></div>`;
   }
   return h;
 }
@@ -71,17 +71,17 @@ function bindDef(el) {
       draw();
     };
   el.querySelector('#dfb').onclick = () => {
-    tab = 'town';
-    dsel = null;
-    dmsg = '';
+    UI.tab = 'town';
+    UI.dsel = null;
+    UI.dmsg = '';
     draw();
   };
   el.querySelectorAll('[data-ds]').forEach(
     b =>
       (b.onclick = () => {
         const i = +b.dataset.ds;
-        dsel = dsel === i ? null : i;
-        dmsg = '';
+        UI.dsel = UI.dsel === i ? null : i;
+        UI.dmsg = '';
         draw();
       }),
   );
@@ -89,8 +89,8 @@ function bindDef(el) {
     b =>
       (b.onclick = () => {
         D.guards.push({ n: b.dataset.dh, pat: false });
-        dmsg = b.dataset.dh + ' is now a town guard.';
-        dsel = null;
+        UI.dmsg = b.dataset.dh + ' is now a town guard.';
+        UI.dsel = null;
         go();
       }),
   );
@@ -98,21 +98,21 @@ function bindDef(el) {
     b =>
       (b.onclick = () => {
         const a = b.dataset.da,
-          g = D.guards[dsel];
+          g = D.guards[UI.dsel];
         if (a === 'mode' && g) {
           g.pat = !g.pat;
-          dmsg = g.n + (g.pat ? ' set out on patrol.' : ' is standing watch.');
+          UI.dmsg = g.n + (g.pat ? ' set out on patrol.' : ' is standing watch.');
         } else if (a === 'fire' && g) {
-          D.guards.splice(dsel, 1);
-          dmsg = g.n + ' is no longer a guard.';
-          dsel = null;
+          D.guards.splice(UI.dsel, 1);
+          UI.dmsg = g.n + ' is no longer a guard.';
+          UI.dsel = null;
         } else if (a === 'wall') {
           const n = D.wall + 1,
             c = wallCost(n);
-          if (busy || n > 5 || !afford(c)) return;
+          if (UI.busy || n > 5 || !afford(c)) return;
           for (const r in c) S.res[r] -= c[r];
           D.wall = n;
-          dmsg = 'Walls raised to level ' + n + '.';
+          UI.dmsg = 'Walls raised to level ' + n + '.';
         }
         go();
       }),
@@ -134,7 +134,7 @@ function left() {
 // When the break timer runs out, monsters invade (startDefense in raid.js). Breaks that happened
 // while the game was closed wait in S.breakQ and are fought one after another.
 function checkBreak() {
-  if (!S.started || busy || !S.clearedAt) return false;
+  if (!S.started || UI.busy || !S.clearedAt) return false;
   lodgeFix();
   hpFix();
   defFix();

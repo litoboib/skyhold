@@ -116,7 +116,7 @@ function prodHour() {
   }
 }
 function workHtml() {
-  const p = S.plots[wk];
+  const p = S.plots[UI.wk];
   if (!p || !JOB[p.k])
     return '<div class="sth"><h2 style="margin:0">Building gone</h2><button class="chip" id="wkb">‹ Back to town</button></div>';
   const J = JOB[p.k],
@@ -125,20 +125,20 @@ function workHtml() {
     sl = slots(p),
     rate = ws.reduce((a, c) => a + wSpeed(c, JSK[p.k]), 0) * (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
   let h = `<div class="sth"><h2 style="margin:0">${B.e} ${B.n} · Lv ${p.l}</h2><button class="chip" id="wkb">‹ Back to town</button></div><p class="syp">${J.info}</p>`;
-  if (wmsg) h += `<div class="dt" style="margin:0 0 8px">${wmsg}</div>`;
+  if (UI.wmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.wmsg}</div>`;
   h += `<div class="lgs"><div><b>${ws.length}/${sl}</b><small>Workers</small></div><div><b>${J.rate(rate)}</b><small>Output</small></div><div><b>${J.made(p)}</b><small>Made so far</small></div></div>`;
   h +=
     `<h2>${J.t}s</h2><div class="party">` +
     Array.from({ length: sl }, (_, i) => {
       const c = ws[i],
-        on = wsel === i ? 'on' : '';
+        on = UI.wsel === i ? 'on' : '';
       return c
         ? `<button class="ch ${on}" data-ws="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${J.e} ${SKL[JSK[p.k]].n} ${wRank(c, JSK[p.k])}</small></button>`
         : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>Hire ${an(J.t)}</small></button>`;
     }).join('') +
     '</div>';
-  if (wsel != null) {
-    const c = ws[wsel];
+  if (UI.wsel != null) {
+    const c = ws[UI.wsel];
     if (c)
       h += `<div class="dt"><b>${c.name}</b> has ${Math.floor((c.sk || {})[JSK[p.k]] || 0)} hours of ${SKL[JSK[p.k]].n.toLowerCase()} experience (level ${jLv(c, JSK[p.k])} of 10).<button class="cta" data-wa="fire">Relieve worker</button></div>`;
     else {
@@ -181,40 +181,40 @@ function enchHtml(p, ws) {
   let h = `<h2>✨ Enchanting</h2><p class="syp">Pick gear from the stash, then a rune. Move equipped gear to the stash first. A new rune replaces the old one.</p>`;
   if (!ws.length) return h + '<p class="syp">An apprentice must be studying here to enchant.</p>';
   if (!gear.length) return h + '<p class="syp">No gear in the stash.</p>';
-  h += `<div class="slots five">${gear.map(([it, i]) => `<button class="sl ${esel === i ? 'on' : ''}" data-en="${i}"${gradeCss(it)}><b>${itemIcon(it)}</b><small>${itemSub(it)}</small></button>`).join('')}</div>`;
-  const it = S.stash[esel];
-  if (emsg) h += `<div class="dt" style="margin:8px 0 0">${emsg}</div>`;
+  h += `<div class="slots five">${gear.map(([it, i]) => `<button class="sl ${UI.esel === i ? 'on' : ''}" data-en="${i}"${gradeCss(it)}><b>${itemIcon(it)}</b><small>${itemSub(it)}</small></button>`).join('')}</div>`;
+  const it = S.stash[UI.esel];
+  if (UI.emsg) h += `<div class="dt" style="margin:8px 0 0">${UI.emsg}</div>`;
   if (!it || isCon(it)) return h;
   h += `<div class="dt" style="margin-top:8px"><b>${itemIcon(it)} ${it.n}</b> · power +${it.p}${it.r ? '<br>Now: ' + runeTxt(it) : ''}<div class="erun">${Object.keys(
     ENCHANT.rune,
   )
     .map(
       r =>
-        `<button class="chip ${erune === r ? 'on' : ''}" data-er="${r}">${ELS[r].e} ${ELS[r].n}</button>`,
+        `<button class="chip ${UI.erune === r ? 'on' : ''}" data-er="${r}">${ELS[r].e} ${ELS[r].n}</button>`,
     )
     .join('')}</div>`;
-  if (erune) {
+  if (UI.erune) {
     const c = enchCost(it);
-    h += `<p class="syp" style="margin:6px 0">${runeTxt({ ...it, r: erune })}<br>Cost: ${Object.keys(
+    h += `<p class="syp" style="margin:6px 0">${runeTxt({ ...it, r: UI.erune })}<br>Cost: ${Object.keys(
       c,
     )
       .map(k => RESI[k] + ' ' + c[k])
       .join(
         ' · ',
-      )} · Success ${Math.round(enchChance(ws, erune) * 100)}%</p><button class="cta" data-ea="go" ${afford(c) ? '' : 'disabled'}>Inscribe rune</button>`;
+      )} · Success ${Math.round(enchChance(ws, UI.erune) * 100)}%</p><button class="cta" data-ea="go" ${afford(c) ? '' : 'disabled'}>Inscribe rune</button>`;
   }
   return h + '</div>';
 }
 function bindWork(el) {
-  const p = S.plots[wk],
+  const p = S.plots[UI.wk],
     go = () => {
       save();
       draw();
     };
   el.querySelector('#wkb').onclick = () => {
-    tab = 'town';
-    wsel = null;
-    wmsg = '';
+    UI.tab = 'town';
+    UI.wsel = null;
+    UI.wmsg = '';
     draw();
   };
   if (!p) return;
@@ -222,8 +222,8 @@ function bindWork(el) {
     b =>
       (b.onclick = () => {
         const i = +b.dataset.ws;
-        wsel = wsel === i ? null : i;
-        wmsg = '';
+        UI.wsel = UI.wsel === i ? null : i;
+        UI.wmsg = '';
         draw();
       }),
   );
@@ -231,8 +231,8 @@ function bindWork(el) {
     b =>
       (b.onclick = () => {
         p.w = (p.w || []).concat(b.dataset.wh);
-        wmsg = b.dataset.wh + ' started work as ' + an(JOB[p.k].t) + '.';
-        wsel = null;
+        UI.wmsg = b.dataset.wh + ' started work as ' + an(JOB[p.k].t) + '.';
+        UI.wsel = null;
         go();
       }),
   );
@@ -240,41 +240,41 @@ function bindWork(el) {
     b =>
       (b.onclick = () => {
         const i = +b.dataset.en;
-        esel = esel === i ? null : i;
-        erune = null;
-        emsg = '';
+        UI.esel = UI.esel === i ? null : i;
+        UI.erune = null;
+        UI.emsg = '';
         draw();
       }),
   );
   el.querySelectorAll('[data-er]').forEach(
     b =>
       (b.onclick = () => {
-        erune = b.dataset.er;
+        UI.erune = b.dataset.er;
         draw();
       }),
   );
   el.querySelectorAll('[data-ea]').forEach(
     b =>
       (b.onclick = () => {
-        const it = S.stash[esel],
+        const it = S.stash[UI.esel],
           ws = (p.w || []).map(n => (S.bench || []).find(c => c.name === n)).filter(Boolean),
           c = it && enchCost(it);
-        if (!it || !erune || !afford(c) || !ws.length) return;
+        if (!it || !UI.erune || !afford(c) || !ws.length) return;
         for (const k in c) S.res[k] -= c[k];
-        if (rand() < enchChance(ws, erune)) {
-          it.r = erune;
-          emsg = `✨ The ${ELS[erune].n.toLowerCase()} rune took hold on ${it.n}.`;
-        } else emsg = `💨 The rune fizzled. ${it.n} is unharmed, but the materials are spent.`;
+        if (rand() < enchChance(ws, UI.erune)) {
+          it.r = UI.erune;
+          UI.emsg = `✨ The ${ELS[UI.erune].n.toLowerCase()} rune took hold on ${it.n}.`;
+        } else UI.emsg = `💨 The rune fizzled. ${it.n} is unharmed, but the materials are spent.`;
         go();
       }),
   );
   el.querySelectorAll('[data-wa]').forEach(
     b =>
       (b.onclick = () => {
-        const n = (p.w || [])[wsel];
+        const n = (p.w || [])[UI.wsel];
         p.w = (p.w || []).filter(x => x !== n);
-        wmsg = n + ' stopped working.';
-        wsel = null;
+        UI.wmsg = n + ' stopped working.';
+        UI.wsel = null;
         go();
       }),
   );

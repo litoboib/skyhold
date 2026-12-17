@@ -130,7 +130,7 @@ function pickDps(c) {
 function summonOne() {
   S.bench = S.bench || [];
   const cost = SUMMON_GOLD;
-  if (busy || S.res.gold < cost || S.bench.length >= 10) return;
+  if (UI.busy || S.res.gold < cost || S.bench.length >= 10) return;
   S.res.gold -= cost;
   if (legendFree('emberlyn') && rand() < 0.015) {
     S.bench.push(makeLegend('emberlyn'));
@@ -188,8 +188,8 @@ function allUnits() {
 function unitsHtml() {
   const u = allUnits();
   if (!u.length) return '<p>No champions yet. Summon your first 5 from the Town tab.</p>';
-  if (usel >= u.length) usel = 0;
-  const x = u[usel],
+  if (UI.usel >= u.length) UI.usel = 0;
+  const x = u[UI.usel],
     c = x.c,
     s = stats(c),
     k = c.cls,
@@ -199,7 +199,7 @@ function unitsHtml() {
     d = DESC[sub] || ROLED[c.role] || '';
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const uc = (y, j) =>
-    `<button class="ch ${j === usel ? 'on' : ''} ${usw && y.loc !== x.loc ? 'tg' : ''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${heroTag(y.c)}${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c) ? '😨 ' : ''}${y.c.grief ? '🖤 ' : ''}Lv ${y.c.lv || 1} · ${y.c.el ? ELS[y.c.el].e + ' ' : ''}${y.c.cls || y.c.skill || ROLE[y.c.role]}</small></button>`;
+    `<button class="ch ${j === UI.usel ? 'on' : ''} ${UI.usw && y.loc !== x.loc ? 'tg' : ''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${heroTag(y.c)}${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c) ? '😨 ' : ''}${y.c.grief ? '🖤 ' : ''}Lv ${y.c.lv || 1} · ${y.c.el ? ELS[y.c.el].e + ' ' : ''}${y.c.cls || y.c.skill || ROLE[y.c.role]}</small></button>`;
   return `${S.started && !heroOf() && !S.heroName ? `<button class="cta hmk" data-mkhero="1">${t('bld.chamber.hero')}</button>` : ''}<h2 style="margin:0 0 6px">${t('units.party')}</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${`<div class="ch rm empty"><div class="ic">➕</div><small>${t('units.empty')}</small></div>`.repeat(Math.max(0, PARTY_MAX - S.champs.length))}</div><h2 style="margin:12px 0 6px">${t('units.reserve')}</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : `<p style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin:0">${t('units.noReserve')}</p>`}
  <div class="dt">${c.legend ? `<div class="splw"><img class="splash" src="${LEG[c.legend].img}" alt="${t('units.splash', { name: c.name })}"></div>` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${heroTag(c)}${c.name}</h2><div style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin-bottom:8px">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
  <div class="stb" role="tablist">${[
@@ -211,12 +211,12 @@ function unitsHtml() {
  ]
    .map(
      ([q, l]) =>
-       `<button role="tab" aria-selected="${utab === q}" data-ut="${q}" class="${utab === q ? 'on' : ''}">${l}</button>`,
+       `<button role="tab" aria-selected="${UI.utab === q}" data-ut="${q}" class="${UI.utab === q ? 'on' : ''}">${l}</button>`,
    )
    .join(
      '',
-   )}</div>${utab === 'skins' ? skinsHtml(c) : utab === 'skills' ? skillsHtml(c) : utab === 'gear' ? invHtml(c) : utab === 'social' ? socialHtml(c, row) : combatHtml(c, s, row, crit, acc, d) + promoHtml(c)}<button class="cta" id="sw" ${busy || !(S.bench || []).length ? 'disabled' : ''}>${t(usw ? 'units.cancelSwap' : x.loc === 'Reserve' ? (S.champs.length < PARTY_MAX ? 'units.add' : 'units.swapIn') : 'units.swapOut')}</button>
- <p style="font-size:calc(12.5px*var(--ts,1));color:var(--mute);margin:8px 0 0">${t(usw ? (x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty') : 'units.statsNote')}</p></div>`;
+   )}</div>${UI.utab === 'skins' ? skinsHtml(c) : UI.utab === 'skills' ? skillsHtml(c) : UI.utab === 'gear' ? invHtml(c) : UI.utab === 'social' ? socialHtml(c, row) : combatHtml(c, s, row, crit, acc, d) + promoHtml(c)}<button class="cta" id="sw" ${UI.busy || !(S.bench || []).length ? 'disabled' : ''}>${t(UI.usw ? 'units.cancelSwap' : x.loc === 'Reserve' ? (S.champs.length < PARTY_MAX ? 'units.add' : 'units.swapIn') : 'units.swapOut')}</button>
+ <p style="font-size:calc(12.5px*var(--ts,1));color:var(--mute);margin:8px 0 0">${t(UI.usw ? (x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty') : 'units.statsNote')}</p></div>`;
 }
 function ico(c) {
   const k = SKINS.find(x => x.id === c.skin);
@@ -239,43 +239,43 @@ function essOf(f) {
 function synthHtml() {
   const u = allUnits(),
     byN = n => u.find(y => y.c.name === n);
-  syF = syF.filter(n => byN(n) && byN(n).loc === 'Reserve' && !isOut(n));
+  UI.syF = UI.syF.filter(n => byN(n) && byN(n).loc === 'Reserve' && !isOut(n));
   const card = (y, a, on) =>
     `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1} · ✨${essOf(y.c)}</small></button>`;
-  let h = `<div class="sth"><h2 style="margin:0">${t('bld.synth')}</h2><button class="chip" id="syb">${t('wild.backToTown')}</button></div><p class="syp">${t('synth.about')}</p>${sym ? `<div class="dt" style="margin:0 0 8px">${sym}</div>` : ''}<p class="syp">${t('synth.have', { n: `<b>✨ ${Math.floor(S.res.essence || 0)}</b>` })}</p>`;
+  let h = `<div class="sth"><h2 style="margin:0">${t('bld.synth')}</h2><button class="chip" id="syb">${t('wild.backToTown')}</button></div><p class="syp">${t('synth.about')}</p>${UI.sym ? `<div class="dt" style="margin:0 0 8px">${UI.sym}</div>` : ''}<p class="syp">${t('synth.have', { n: `<b>✨ ${Math.floor(S.res.essence || 0)}</b>` })}</p>`;
   // Never the hero: they are your main character.
   const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name) && !y.c.hero);
   h +=
     `<h2>${t('synth.pick')}</h2>` +
     (rs.length
-      ? `<div class="party">${rs.map(y => card(y, `data-syf="${y.c.name}"`, syF.includes(y.c.name))).join('')}</div>`
+      ? `<div class="party">${rs.map(y => card(y, `data-syf="${y.c.name}"`, UI.syF.includes(y.c.name))).join('')}</div>`
       : `<p class="syp">${t('synth.only')}</p>`);
-  const gain = syF.reduce((a, n) => a + essOf(byN(n).c), 0);
-  h += `<div class="dt"><b>${t('synth.gain', { n: gain })}</b><button class="cta" id="sygo" ${!syF.length || busy ? 'disabled' : ''}>${syc ? t(syF.length > 1 ? 'synth.confirmMany' : 'synth.confirmOne', { n: syF.length }) : t('synth.go')}</button><p class="syp">${t('synth.gone')}</p></div>`;
+  const gain = UI.syF.reduce((a, n) => a + essOf(byN(n).c), 0);
+  h += `<div class="dt"><b>${t('synth.gain', { n: gain })}</b><button class="cta" id="sygo" ${!UI.syF.length || UI.busy ? 'disabled' : ''}>${UI.syc ? t(UI.syF.length > 1 ? 'synth.confirmMany' : 'synth.confirmOne', { n: UI.syF.length }) : t('synth.go')}</button><p class="syp">${t('synth.gone')}</p></div>`;
   return h;
 }
 function bindSynth(el) {
   el.querySelector('#syb').onclick = () => {
-    tab = 'town';
-    syc = false;
-    sym = '';
+    UI.tab = 'town';
+    UI.syc = false;
+    UI.sym = '';
     draw();
   };
   el.querySelectorAll('[data-syf]').forEach(
     b =>
       (b.onclick = () => {
         const n = b.dataset.syf;
-        syF = syF.includes(n) ? syF.filter(x => x !== n) : syF.concat(n);
-        syc = false;
-        sym = '';
+        UI.syF = UI.syF.includes(n) ? UI.syF.filter(x => x !== n) : UI.syF.concat(n);
+        UI.syc = false;
+        UI.sym = '';
         draw();
       }),
   );
   const go = el.querySelector('#sygo');
   if (go)
     go.onclick = () => {
-      if (!syc) {
-        syc = true;
+      if (!UI.syc) {
+        UI.syc = true;
         draw();
         return;
       }
@@ -283,12 +283,12 @@ function bindSynth(el) {
     };
 }
 function synth() {
-  if (busy || !syF.length) return;
+  if (UI.busy || !UI.syF.length) return;
   let gain = 0;
   S.stash = S.stash || [];
-  const n = syF.length,
+  const n = UI.syF.length,
     gm = [];
-  syF.forEach(nm => {
+  UI.syF.forEach(nm => {
     const i = S.bench.findIndex(c => c.name === nm);
     if (i < 0) return;
     const f = S.bench[i];
@@ -303,11 +303,11 @@ function synth() {
     S.bench.splice(i, 1);
   });
   S.res.essence = (S.res.essence || 0) + gain;
-  sym =
+  UI.sym =
     `${n} champion${n > 1 ? 's' : ''} dissolved into ✨ ${gain} star essence.` +
     (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
-  syF = [];
-  syc = false;
+  UI.syF = [];
+  UI.syc = false;
   save();
   draw();
 }
@@ -431,7 +431,7 @@ function combatHtml(c, s, row, crit, acc, d) {
           )
             .map(
               q =>
-                `<button class="chip ${c.el === q ? 'on' : ''}" data-el="${q}" ${c.el === q || S.res.gold < 80 || busy ? 'disabled' : ''}>${ELS[q].e} ${ELS[q].n}</button>`,
+                `<button class="chip ${c.el === q ? 'on' : ''}" data-el="${q}" ${c.el === q || S.res.gold < 80 || UI.busy ? 'disabled' : ''}>${ELS[q].e} ${ELS[q].n}</button>`,
             )
             .join('')}</div>`;
         })()
@@ -459,7 +459,7 @@ function promoHtml(c) {
   const head = '<h2 style="margin:12px 0 6px">Star promotion</h2>';
   const note = promoMsg ? `<div class="dt" style="margin:0 0 8px">${promoMsg}</div>` : '';
   if (!p) return head + note + `<p class="syp">${t('promo.max')}</p>`;
-  const can = p.ready && p.paid && !busy,
+  const can = p.ready && p.paid && !UI.busy,
     ok = 100 - p.fail - p.death;
   return (
     head +
@@ -472,7 +472,7 @@ function promoHtml(c) {
 }
 function tryPromote(c) {
   const p = promoInfo(c);
-  if (!p || !p.ready || !p.paid || busy) return;
+  if (!p || !p.ready || !p.paid || UI.busy) return;
   for (const r in p.cost) S.res[r] -= p.cost[r];
   const roll = rand() * 100;
   if (roll < p.death) {
@@ -487,7 +487,7 @@ function tryPromote(c) {
     const gm = griefFor(c.name, 1);
     promoMsg =
       t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
-    usel = 0;
+    UI.usel = 0;
     if (inParty) S.report = S.report || '';
   } else if (roll < p.death + p.fail) {
     promoMsg = t('promo.failed', { name: c.name, star: c.star });
@@ -503,9 +503,9 @@ function tryPromote(c) {
 // ---------- A fallen town ----------
 // Fallen: no champions left and not enough gold to summon one. Short-handed: even spending all
 // the gold, the town can't put 5 champions in a party.
-const townLost = () => !!S.started && !busy && allC().length === 0 && S.res.gold < SUMMON_GOLD;
+const townLost = () => !!S.started && !UI.busy && allC().length === 0 && S.res.gold < SUMMON_GOLD;
 const shortHanded = () =>
-  !!S.started && !busy && allC().length + Math.floor(S.res.gold / SUMMON_GOLD) < PARTY_MAX;
+  !!S.started && !UI.busy && allC().length + Math.floor(S.res.gold / SUMMON_GOLD) < PARTY_MAX;
 // Starts over on a fresh island, remembering the towns that came before.
 function foundTown() {
   const past = (S.towns || []).concat({
@@ -516,10 +516,10 @@ function foundTown() {
   });
   S = fresh();
   S.towns = past;
-  sel = 1;
-  msel = null;
-  bk = null;
-  tab = 'town';
+  UI.sel = 1;
+  UI.msel = null;
+  UI.bk = null;
+  UI.tab = 'town';
   save();
   draw();
 }

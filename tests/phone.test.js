@@ -78,22 +78,22 @@ module.exports = Object.fromEntries(
         for (const k of ['portal', 'chamber', 'lodge', 'wild', 0]) {
           await page.evaluate(k => {
             SET.town = 'map';
-            tab = 'town';
-            msel = k;
+            UI.tab = 'town';
+            UI.msel = k;
             draw();
           }, k);
           await look('map, ' + k + ' panel');
         }
         for (const tb of ['units', 'store']) {
           await page.evaluate(tb => {
-            msel = null;
-            tab = tb;
+            UI.msel = null;
+            UI.tab = tb;
             draw();
           }, tb);
           await look(tb);
         }
         await page.evaluate(() => {
-          tab = 'town';
+          UI.tab = 'town';
           startDungeon(2);
         });
         await page.waitForTimeout(300);
