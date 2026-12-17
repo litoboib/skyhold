@@ -1,4 +1,5 @@
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
+import { t } from './text.js';
 import { ELS } from './champions.js';
 import { BLD, JOB, JSK, SKL, TOWER } from './buildings.js';
 import { ENCHANT } from './gear.js';
@@ -27,7 +28,7 @@ export const slots = p => Math.min(3, p.l);
 // Why a building can't be built yet, or '' when it can.
 export const bldLocked = k =>
   k === 'tower' && (S.unlocked || 1) < TOWER.unlock
-    ? `Reach dungeon level ${TOWER.unlock} to build the Magic Tower.`
+    ? t('work.towerLocked', { level: TOWER.unlock })
     : '';
 /** @param {Champion} c */
 export const arcMul = c => 1 + TOWER.spellPow * (jLv(c, 'arcane') - 1);
@@ -51,13 +52,13 @@ export function jobFix() {
 /** @param {Champion} c */
 export function jobTxt(c) {
   const gd = S.def && S.def.guards.find(x => x.n === c.name);
-  if (gd) return 'Town guard (' + (gd.pat ? 'on patrol' : 'on watch') + ')';
-  if (S.lodge && S.lodge.chefs.includes(c.name)) return 'Lodge chef';
-  if (isOut(c.name)) return 'Exploring the wilds';
+  if (gd) return t(gd.pat ? 'work.guardPatrol' : 'work.guardWatch');
+  if (S.lodge && S.lodge.chefs.includes(c.name)) return t('work.chef');
+  if (isOut(c.name)) return t('work.exploring');
   const p = S.plots.find(p => p && (p.w || []).includes(c.name));
   return p
-    ? JOB[p.k].t + ' at the ' + BLD[p.k].n.toLowerCase()
-    : 'None · free time: ' + leisureTxt(c);
+    ? t('work.at', { job: JOB[p.k].t, place: BLD[p.k].n.toLowerCase() })
+    : t('work.free', { what: leisureTxt(c) });
 }
 export function prodHour() {
   relHour();
@@ -137,15 +138,15 @@ export function prodHour() {
 export function workHtml() {
   const p = S.plots[UI.wk];
   if (!p || !JOB[p.k])
-    return '<div class="sth"><h2 style="margin:0">Building gone</h2><button class="chip" id="wkb">‹ Back to town</button></div>';
+    return `<div class="sth"><h2 style="margin:0">${t('work.gone')}</h2><button class="chip" id="wkb">${t('wild.backToTown')}</button></div>`;
   const J = JOB[p.k],
     B = BLD[p.k],
     ws = (p.w || []).map(n => (S.bench || []).find(c => c.name === n)).filter(Boolean),
     sl = slots(p),
     rate = ws.reduce((a, c) => a + wSpeed(c, JSK[p.k]), 0) * (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
-  let h = `<div class="sth"><h2 style="margin:0">${B.e} ${B.n} · Lv ${p.l}</h2><button class="chip" id="wkb">‹ Back to town</button></div><p class="syp">${J.info}</p>`;
+  let h = `<div class="sth"><h2 style="margin:0">${B.e} ${B.n} · ${t('walk.lv', { l: p.l })}</h2><button class="chip" id="wkb">${t('wild.backToTown')}</button></div><p class="syp">${J.info}</p>`;
   if (UI.wmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.wmsg}</div>`;
-  h += `<div class="lgs"><div><b>${ws.length}/${sl}</b><small>Workers</small></div><div><b>${J.rate(rate)}</b><small>Output</small></div><div><b>${J.made(p)}</b><small>Made so far</small></div></div>`;
+  h += `<div class="lgs"><div><b>${ws.length}/${sl}</b><small>${t('work.workers')}</small></div><div><b>${J.rate(rate)}</b><small>${t('work.output')}</small></div><div><b>${J.made(p)}</b><small>${t('work.made')}</small></div></div>`;
   h +=
     `<h2>${J.t}s</h2><div class="party">` +
     Array.from({ length: sl }, (_, i) => {
@@ -153,33 +154,34 @@ export function workHtml() {
         on = UI.wsel === i ? 'on' : '';
       return c
         ? `<button class="ch ${on}" data-ws="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${J.e} ${SKL[JSK[p.k]].n} ${wRank(c, JSK[p.k])}</small></button>`
-        : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>Hire ${an(J.t)}</small></button>`;
+        : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>${t('work.hire', { who: an(J.t) })}</small></button>`;
     }).join('') +
     '</div>';
   if (UI.wsel != null) {
     const c = ws[UI.wsel];
     if (c)
-      h += `<div class="dt"><b>${c.name}</b> has ${Math.floor((c.sk || {})[JSK[p.k]] || 0)} hours of ${SKL[JSK[p.k]].n.toLowerCase()} experience (level ${jLv(c, JSK[p.k])} of 10).<button class="cta" data-wa="fire">Relieve worker</button></div>`;
+      h += `<div class="dt">${t('work.exp', { name: c.name, h: Math.floor((c.sk || {})[JSK[p.k]] || 0), skill: SKL[JSK[p.k]].n.toLowerCase(), lv: jLv(c, JSK[p.k]) })}<button class="cta" data-wa="fire">${t('work.relieve')}</button></div>`;
     else {
       const el = expEligible().filter(c => p.k !== 'tower' || TOWER.classes.includes(c.cls));
-      h += `<div class="dt"><b>Choose ${an(J.t)}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small></button>`).join('')}</div>` : `<p class="syp">${p.k === 'tower' ? 'No free reserve mages. Summon a mage, or relieve one from another job.' : 'No free reserve champions. Summon more, or relieve a chef or worker.'}</p>`}</div>`;
+      h += `<div class="dt"><b>${t('work.choose', { who: an(J.t) })}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small></button>`).join('')}</div>` : `<p class="syp">${t(p.k === 'tower' ? 'work.noMages' : 'work.noneFree')}</p>`}</div>`;
     }
   }
   if (p.k === 'tower')
     h +=
-      '<h2>Tower wings</h2><div class="twg">' +
+      `<h2>${t('work.wings')}</h2><div class="twg">` +
       TOWER.wings
         .map(w => {
-          const st = !w.live ? '🚧 Planned' : p.l >= w.lv ? '✓ Open' : '🔒 Tower Lv ' + w.lv;
+          const st = !w.live
+            ? t('work.planned')
+            : p.l >= w.lv
+              ? t('work.open')
+              : t('work.towerLv', { lv: w.lv });
           return `<div class="tw ${w.live && p.l >= w.lv ? 'on' : ''}"><span>${w.e}</span><div><b>${w.n}</b><small>${w.d}</small></div><em>${st}</em></div>`;
         })
         .join('') +
-      '</div><p class="syp">The tower is still a blueprint: planned wings will open in future updates.</p>' +
+      `</div><p class="syp">${t('work.blueprint')}</p>` +
       enchHtml(p, ws);
-  return (
-    h +
-    `<p class="syp">Only reserve champions can work. Higher-star champions work faster, and workers speed up with experience: their skill rises a level every 24 hours worked, up to level 10.${sl < 3 ? ' Upgrade this building to open more worker slots.' : ''}</p>`
-  );
+  return h + `<p class="syp">${t('work.note')}${sl < 3 ? ' ' + t('work.moreSlots') : ''}</p>`;
 }
 // The tower's best enchanter right now, and the success chance of a rune of element r.
 function enchChance(ws, r) {
@@ -197,14 +199,14 @@ function enchHtml(p, ws) {
   if (!W || p.l < W.lv || p.hp <= 0) return '';
   S.stash = S.stash || [];
   const gear = S.stash.map((it, i) => [it, i]).filter(([it]) => !isCon(it));
-  let h = `<h2>✨ Enchanting</h2><p class="syp">Pick gear from the stash, then a rune. Move equipped gear to the stash first. A new rune replaces the old one.</p>`;
-  if (!ws.length) return h + '<p class="syp">An apprentice must be studying here to enchant.</p>';
-  if (!gear.length) return h + '<p class="syp">No gear in the stash.</p>';
+  let h = `<h2>${t('ench.title')}</h2><p class="syp">${t('ench.note')}</p>`;
+  if (!ws.length) return h + `<p class="syp">${t('ench.noApprentice')}</p>`;
+  if (!gear.length) return h + `<p class="syp">${t('ench.noGear')}</p>`;
   h += `<div class="slots five">${gear.map(([it, i]) => `<button class="sl ${UI.esel === i ? 'on' : ''}" data-en="${i}"${gradeCss(it)}><b>${itemIcon(it)}</b><small>${itemSub(it)}</small></button>`).join('')}</div>`;
   const it = S.stash[UI.esel];
   if (UI.emsg) h += `<div class="dt" style="margin:8px 0 0">${UI.emsg}</div>`;
   if (!it || isCon(it)) return h;
-  h += `<div class="dt" style="margin-top:8px"><b>${itemIcon(it)} ${it.n}</b> · power +${it.p}${it.r ? '<br>Now: ' + runeTxt(it) : ''}<div class="erun">${Object.keys(
+  h += `<div class="dt" style="margin-top:8px"><b>${itemIcon(it)} ${it.n}</b> · ${t('ench.power', { p: it.p })}${it.r ? '<br>' + t('ench.now', { rune: runeTxt(it) }) : ''}<div class="erun">${Object.keys(
     ENCHANT.rune,
   )
     .map(
@@ -214,13 +216,13 @@ function enchHtml(p, ws) {
     .join('')}</div>`;
   if (UI.erune) {
     const c = enchCost(it);
-    h += `<p class="syp" style="margin:6px 0">${runeTxt({ ...it, r: UI.erune })}<br>Cost: ${Object.keys(
+    h += `<p class="syp" style="margin:6px 0">${runeTxt({ ...it, r: UI.erune })}<br>${t('ench.cost')} ${Object.keys(
       c,
     )
       .map(k => RESI[k] + ' ' + c[k])
       .join(
         ' · ',
-      )} · Success ${Math.round(enchChance(ws, UI.erune) * 100)}%</p><button class="cta" data-ea="go" ${afford(c) ? '' : 'disabled'}>Inscribe rune</button>`;
+      )} · ${t('ench.chance', { p: Math.round(enchChance(ws, UI.erune) * 100) })}</p><button class="cta" data-ea="go" ${afford(c) ? '' : 'disabled'}>${t('ench.go')}</button>`;
   }
   return h + '</div>';
 }
@@ -250,7 +252,7 @@ export function bindWork(el) {
     b =>
       (b.onclick = () => {
         p.w = (p.w || []).concat(b.dataset.wh);
-        UI.wmsg = b.dataset.wh + ' started work as ' + an(JOB[p.k].t) + '.';
+        UI.wmsg = t('work.started', { name: b.dataset.wh, who: an(JOB[p.k].t) });
         UI.wsel = null;
         go();
       }),
@@ -282,8 +284,8 @@ export function bindWork(el) {
         for (const k in c) S.res[k] -= c[k];
         if (rand() < enchChance(ws, UI.erune)) {
           it.r = UI.erune;
-          UI.emsg = `✨ The ${ELS[UI.erune].n.toLowerCase()} rune took hold on ${it.n}.`;
-        } else UI.emsg = `💨 The rune fizzled. ${it.n} is unharmed, but the materials are spent.`;
+          UI.emsg = t('ench.took', { el: ELS[UI.erune].n.toLowerCase(), item: it.n });
+        } else UI.emsg = t('ench.fizzled', { item: it.n });
         go();
       }),
   );
@@ -292,7 +294,7 @@ export function bindWork(el) {
       (b.onclick = () => {
         const n = (p.w || [])[UI.wsel];
         p.w = (p.w || []).filter(x => x !== n);
-        UI.wmsg = n + ' stopped working.';
+        UI.wmsg = t('work.stopped', { name: n });
         UI.wsel = null;
         go();
       }),
