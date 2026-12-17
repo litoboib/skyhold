@@ -1,5 +1,6 @@
 // Gear: item drops, equipping, inventory and stash. The gear tables are in js/gear.js.
 // Picks a key from a table of { key: { [field]: weight } }.
+import { t } from './text.js';
 import { ELS, ROLE } from './champions.js';
 import {
   ARMOR_WT,
@@ -198,10 +199,10 @@ function useWhy(c, it) {
   const g = GEAR[it.k] && GEAR[it.k].grp,
     wt = baseOf(it).wt,
     W = wieldOf(c),
-    who = c.cls || ROLE[c.role] || 'This champion';
-  if (g && !W.g.includes(g)) return c.name + ' cannot use that.';
+    who = c.cls || ROLE[c.role] || t('inv.someone');
+  if (g && !W.g.includes(g)) return t('inv.cannotUse', { name: c.name });
   if (wt && !(W.armor || []).includes(wt))
-    return `${who}s cannot wear ${ARMOR_WT[wt].toLowerCase()}.`;
+    return t('inv.cannotWear', { who, wt: ARMOR_WT[wt].toLowerCase() });
   return '';
 }
 // The ranged weapon profile an Archer fights with (a plain bow when none is equipped):
@@ -237,18 +238,18 @@ export function eqBonus(c) {
 export function equip(c, idx) {
   const it = c.inv[idx];
   if (!it) return '';
-  if (isCon(it)) return 'Consumables are used in battle: tap the champion, then Bag.';
+  if (isCon(it)) return t('inv.conUse');
   if (useWhy(c, it)) return useWhy(c, it);
   const eq = c.eq,
     G = gearOf(it.k),
     cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
   let s;
   if (two(it)) {
-    if (eq.off) return 'Free the off hand first.';
+    if (eq.off) return t('inv.freeOff');
     s = 'main';
   } else {
     s = cand.find(x => !eq[x]) || cand[0];
-    if (s === 'off' && two(eq.main)) return 'A two-handed weapon is equipped.';
+    if (s === 'off' && two(eq.main)) return t('inv.twoHanded');
   }
   c.inv[idx] = eq[s] || null;
   eq[s] = it;
@@ -259,7 +260,7 @@ function unequip(c, s) {
   const it = c.eq[s];
   if (!it) return '';
   const f = c.inv.indexOf(null);
-  if (f < 0) return 'Inventory is full.';
+  if (f < 0) return t('inv.full');
   c.inv[f] = it;
   delete c.eq[s];
   return '';
@@ -270,15 +271,17 @@ export function invHtml(c) {
   S.stash = S.stash || [];
   const it = UI.isel ? (UI.isel.src === 'inv' ? c.inv[UI.isel.i] : S.stash[UI.isel.i]) : null,
     blk = s => s === 'off' && two(c.eq.main);
-  const hint = t =>
-    `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${t}</p>`;
-  return `<h2 style="margin:14px 0 6px">Equipment</h2><div class="slots">${SLOTS.map(([s, l]) => {
-    const e = c.eq[s];
-    return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk(s) ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
-  }).join('')}</div>
- <h2 style="margin:14px 0 6px">Inventory (${c.inv.filter(Boolean).length}/10)</h2><div class="slots five">${c.inv.map((e, i) => `<button class="sl ${UI.isel && UI.isel.src === 'inv' && UI.isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`).join('')}</div>
- ${(S.res.potion || 0) > 0 ? `<button class="cta" id="pk" style="margin-top:6px">🧪 Pack a potion from town (${Math.floor(S.res.potion)} in stock)</button>` : hint(`Potions from the brewery can be packed here for battle. ${c.name} carries ${bagCount(c, 'potion')}.`)}
- <h2 style="margin:14px 0 6px">Stash (${S.stash.length})</h2>${
+  const hint = txt =>
+    `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${txt}</p>`;
+  return `<h2 style="margin:14px 0 6px">${t('inv.equipment')}</h2><div class="slots">${SLOTS.map(
+    ([s, l]) => {
+      const e = c.eq[s];
+      return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk(s) ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
+    },
+  ).join('')}</div>
+ <h2 style="margin:14px 0 6px">${t('inv.title', { n: c.inv.filter(Boolean).length })}</h2><div class="slots five">${c.inv.map((e, i) => `<button class="sl ${UI.isel && UI.isel.src === 'inv' && UI.isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`).join('')}</div>
+ ${(S.res.potion || 0) > 0 ? `<button class="cta" id="pk" style="margin-top:6px">${t('inv.pack', { n: Math.floor(S.res.potion) })}</button>` : hint(t('inv.packNote', { name: c.name, n: bagCount(c, 'potion') }))}
+ <h2 style="margin:14px 0 6px">${t('inv.stash', { n: S.stash.length })}</h2>${
    S.stash.length
      ? `<div class="slots five">${S.stash
          .slice(0, 30)
@@ -287,21 +290,21 @@ export function invHtml(c) {
              `<button class="sl ${UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? 'on' : ''}" data-h="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`,
          )
          .join('')}</div>`
-     : hint('Empty. Dungeon wins drop gear and consumables here.')
+     : hint(t('inv.stashEmpty'))
  }
  ${
    it
      ? (isCon(it)
-         ? `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} Used in battle from ${c.name}’s bag.</div>`
-         : `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · power +${it.p} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${useWhy(c, it) ? ' · <b>' + useWhy(c, it) + '</b>' : ''}</div>`) +
+         ? `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} ${t('inv.fromBag', { name: c.name })}</div>`
+         : `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${useWhy(c, it) ? ' · <b>' + useWhy(c, it) + '</b>' : ''}</div>`) +
        (UI.isel.src === 'inv'
          ? (isCon(it)
              ? it.k === 'potion'
-               ? '<button class="cta" id="rt" style="margin-top:6px">Return a potion to town</button>'
+               ? `<button class="cta" id="rt" style="margin-top:6px">${t('inv.return')}</button>`
                : ''
-             : '<button class="cta" id="eq" style="margin-top:6px">Equip</button>') +
-           '<button class="cta" id="st2" style="margin-top:6px">Send to stash</button>'
-         : `<button class="cta" id="gv" style="margin-top:6px">Give to ${c.name}</button>`)
+             : `<button class="cta" id="eq" style="margin-top:6px">${t('inv.equip')}</button>`) +
+           `<button class="cta" id="st2" style="margin-top:6px">${t('inv.toStash')}</button>`
+         : `<button class="cta" id="gv" style="margin-top:6px">${t('inv.give', { name: c.name })}</button>`)
      : ''
  }
  ${UI.imsg ? hint(UI.imsg) : ''}`;
@@ -369,10 +372,10 @@ export function bindInv() {
         const n = bagAdd(c, st.k, st.q);
         st.q -= n;
         if (st.q <= 0) S.stash.splice(UI.isel.i, 1);
-        UI.imsg = n ? '' : 'Inventory is full.';
+        UI.imsg = n ? '' : t('inv.full');
       } else {
         const f = c.inv.indexOf(null);
-        if (f < 0) UI.imsg = 'Inventory is full.';
+        if (f < 0) UI.imsg = t('inv.full');
         else {
           c.inv[f] = S.stash.splice(UI.isel.i, 1)[0];
           UI.imsg = '';
@@ -388,7 +391,7 @@ export function bindInv() {
       if (bagAdd(c, 'potion', 1)) {
         S.res.potion--;
         UI.imsg = '';
-      } else UI.imsg = 'Inventory is full.';
+      } else UI.imsg = t('inv.full');
       go();
     };
   if (rt)

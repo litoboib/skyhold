@@ -600,6 +600,26 @@ export const TEXT = {
   'def.killedOne': '{n} resident was killed',
   'def.killedMany': '{n} residents were killed',
 
+  // ---------- equipment, bag and stash (js/inventory.js) ----------
+  'inv.someone': 'This champion',
+  'inv.cannotUse': '{name} cannot use that.',
+  'inv.cannotWear': '{who}s cannot wear {wt}.',
+  'inv.conUse': 'Consumables are used in battle: tap the champion, then Bag.',
+  'inv.freeOff': 'Free the off hand first.',
+  'inv.twoHanded': 'A two-handed weapon is equipped.',
+  'inv.full': 'Inventory is full.',
+  'inv.equipment': 'Equipment',
+  'inv.title': 'Inventory ({n}/10)',
+  'inv.pack': '🧪 Pack a potion from town ({n} in stock)',
+  'inv.packNote': 'Potions from the brewery can be packed here for battle. {name} carries {n}.',
+  'inv.stash': 'Stash ({n})',
+  'inv.stashEmpty': 'Empty. Dungeon wins drop gear and consumables here.',
+  'inv.fromBag': 'Used in battle from {name}’s bag.',
+  'inv.return': 'Return a potion to town',
+  'inv.equip': 'Equip',
+  'inv.toStash': 'Send to stash',
+  'inv.give': 'Give to {name}',
+
   // ---------- the town streets (js/townwalk.js) ----------
   'walk.start':
     'You walk the streets as <b>{name}</b>. Tap the ground to walk, a building or a champion to go to them.',
