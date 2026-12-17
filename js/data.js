@@ -991,7 +991,7 @@ const RAID = {
     { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
   ],
   gobHp: 4, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
-  gobAtk: 2.3,
+  gobAtk: 2, // tuned for exploring: careless play wins ~92%, losing a champion now and then
   bossHp: 12, // the warchief at the town hall
   bossAtk: 2.5,
   gobSpeed: 70,
@@ -1057,6 +1057,27 @@ const DUNGEON = {
   perRoomGrow: 0.05, // ...plus this many more for each level
   roomGap: 330, // distance between rooms
   restRegen: 0.03, // health regained per second between rooms, as a share of max
+};
+// Exploring a level at your own pace (js/delve.js): the party goes only where you send it, and
+// champions hold their ground unless set to engage.
+const DELVE = {
+  w: 1320, // dungeon width; rooms run from the entrance (bottom) to the deepest chamber (top)
+  room: [300, 240], // main room size
+  sway: 360, // how far rooms wander left and right of the middle
+  side: 0.5, // chance of a side room beside each room but the last
+  sideGuard: 0.6, // chance a side room is guarded
+  sideMon: 3, // monsters guarding a side room
+  chestGold: [12, 4], // gold in a chest: first + second × level
+  chestItem: 0.5, // chance a chest also holds a consumable
+  view: 380, // how much of the level's width fits on screen (the town view is RAID.view)
+  sight: 250, // champions see this far (in a straight line, so not through walls)
+  light: 175, // light around each champion
+  torch: 130, // light around a wall torch
+  dark: [1, 0.62], // dungeon darkness: never seen, seen before
+  townDark: [0.72, 0.22], // the goblin-held town (level 1) is only hazy where unexplored
+  leash: 110, // a holding champion fights no further than this from their spot
+  door: 40, // a champion this close opens a door
+  reach: 32, // a champion this close opens a chest
 };
 // How each kind of monster moves and fights, and how it looks. hp and atk multiply DUNGEON's.
 const MONSTER = {

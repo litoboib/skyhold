@@ -79,58 +79,16 @@ function raidMap() {
   });
   for (let i = 0; i < 90; i++)
     patches.push({ x: rnd2() * W, y: rnd2() * H, r: 30 + rnd2() * 70, d: rnd2() });
-  return { camps, road, houses, fires, rubble, patches };
+  // Valuables the goblins hoarded in a few of the ruins.
+  const chests = houses
+    .filter((h, i) => i % 5 === 2)
+    .map(h => ({ x: rclamp(h.x, 40, W - 40), y: h.y + h.h / 2 + 16, open: false }));
+  return { camps, road, houses, fires, rubble, patches, chests };
 }
 
-// Dungeon layout: rooms of monsters along a winding passage, deepest room at the top.
+// Dungeon layout: rooms, corridors, doors and side rooms (delveMap in js/delve.js).
 function dungeonMap(L, count) {
-  const rnd2 = raidRng(1000 + L),
-    per = Math.max(4, Math.round(DUNGEON.perRoom + DUNGEON.perRoomGrow * (L - 1))),
-    n = Math.max(2, Math.round(count / per)),
-    W = 900,
-    H = 400 + n * DUNGEON.roomGap,
-    camps = [];
-  let left = count;
-  for (let i = 0; i < n; i++) {
-    const k = Math.round(left / (n - i));
-    left -= k;
-    camps.push({
-      name: i === n - 1 ? 'Deepest chamber' : `Chamber ${i + 1}`,
-      x: 220 + rnd2() * 460,
-      y: H - 360 - i * DUNGEON.roomGap,
-      n: k,
-      i,
-      freed: false,
-      cheer: 0,
-    });
-  }
-  const road = [{ x: W / 2, y: H + 40 }].concat(camps.map(k => ({ x: k.x, y: k.y })));
-  const pillars = [],
-    fires = [],
-    rubble = [],
-    patches = [];
-  camps.forEach(k => {
-    for (let j = 0; j < 4; j++) {
-      const a = (j / 4) * Math.PI * 2 + 0.6 + rnd2() * 0.3;
-      pillars.push({ x: k.x + Math.cos(a) * 118, y: k.y + Math.sin(a) * 92, r: 11 + rnd2() * 5 });
-    }
-    for (let j = 0; j < 2; j++)
-      fires.push({
-        x: k.x + (j ? 1 : -1) * 146,
-        y: k.y - 30 + rnd2() * 30,
-        camp: k.i,
-        p: rnd2() * 6,
-      });
-    for (let r = 0; r < 14; r++)
-      rubble.push({
-        x: k.x + (rnd2() - 0.5) * 300,
-        y: k.y + (rnd2() - 0.5) * 220,
-        s: 2 + rnd2() * 5,
-      });
-  });
-  for (let i = 0; i < n * 10; i++)
-    patches.push({ x: rnd2() * W, y: rnd2() * H, r: 30 + rnd2() * 70, d: rnd2() });
-  return { w: W, h: H, theme: 'dungeon', camps, road, pillars, houses: [], fires, rubble, patches };
+  return delveMap(L, count);
 }
 
 // ---------- start ----------
@@ -165,7 +123,7 @@ function startDungeon(L) {
     T = MONSTER[M.name] || MONSTER.Goblins,
     map = dungeonMap(L, M.count);
   if (M.bn) {
-    const k = map.camps[map.camps.length - 1];
+    const k = map.camps.filter(c => !c.side).pop();
     k.boss = 1;
     k.name = T.boss + "'s lair";
   }
@@ -193,7 +151,7 @@ function startBattle(cfg) {
   busy = true;
   S.report = '';
   const { map, mon: M } = cfg,
-    st = cfg.start || { x: map.w / 2, y: map.h - 60 };
+    st = cfg.start || map.start || { x: map.w / 2, y: map.h - 60 };
   const units = team.map((c, i) => {
     ensureInv(c);
     const s = stats(c),
@@ -295,6 +253,7 @@ function startBattle(cfg) {
     killed: 0,
     clones: [],
   };
+  delveInit();
   raidOpen();
 }
 // Battles start at the speed the player last picked.
@@ -606,6 +565,7 @@ function raidWake(camp) {
   });
 }
 function raidMoveTo(o, tx, ty, spd, dt) {
+  if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
   const dx = tx - o.x,
     dy = ty - o.y,
     d = Math.hypot(dx, dy);
@@ -1034,7 +994,8 @@ function raidOrder(u, aggro, alive, fighting, dt) {
   }
   // Hold: fight from this spot without chasing; let go once the area is quiet for a while.
   o.idle = fighting ? 0 : (o.idle || 0) + dt;
-  if (o.idle > 3) {
+  // While exploring, a champion holds where you put them until the party moves on.
+  if (o.idle > 3 && !(R.ex && !R.auto)) {
     u.order = null;
     return false;
   }
@@ -1274,10 +1235,14 @@ function raidTap(x, y) {
     u = raidAlive().sort((a, b) => rdist(a, p) - rdist(b, p))[0];
   if (u && rdist(u, p) < 26) return raidSelect(R.sel === u ? null : u);
   const s = R.sel;
+  if (R.ex && (!s || s.dead)) {
+    if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
+    return delveTap(x, y);
+  }
   if (!s || s.dead) return raidToast('Tap a champion to command them');
   const g = raidNearestGob(
     p,
-    R.gobs.filter(o => !o.dead),
+    R.gobs.filter(o => !o.dead && delveShown(o)),
     24,
   );
   s.retreat = false;
@@ -1286,7 +1251,9 @@ function raidTap(x, y) {
     s.order = { k: 'attack', g };
     s.tag = 'Attacking';
   } else {
-    s.order = { k: 'move', x: rclamp(x, 20, R.map.w - 20), y: rclamp(y, 20, R.map.h - 20) };
+    const to = dSnap(x, y, true);
+    if (!to) return raidToast('There is no way there');
+    s.order = { k: 'move', x: to.x, y: to.y };
     s.tag = 'Moving';
     R.fx.push({ k: 'ring', x, y, r: 14, t: 0.5, col: '#ffe9a8' });
   }
@@ -1312,6 +1279,8 @@ function raidSelHud() {
       R.tab,
       u.manual,
       !!u.order,
+      u.stance,
+      R.lead === u,
       ab.map(a => a.id).join(),
       inv.map(it => (it ? it.k + (it.q || '') : '')).join(),
     ].join('|');
@@ -1338,7 +1307,11 @@ function raidSelHud() {
               )
               .join('')
           : `<p class="rhint">Bag is empty. Pack potions in the Units screen before a run.</p>`;
-    box.innerHTML = `<div class="rsh"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rsn"><b>${u.name}</b><small></small></div><button class="rtg ${u.manual ? '' : 'on'}" data-rx="auto" title="On auto, ${u.name} uses abilities and potions without you">${u.manual ? '🎮 Manual' : '🤖 Auto'}</button><button data-rx="close" aria-label="Deselect">✕</button></div><div class="rtabs"><button data-rt="skills" class="${R.tab === 'skills' ? 'on' : ''}">Abilities</button><button data-rt="bag" class="${R.tab === 'bag' ? 'on' : ''}">Bag${nItems ? ' (' + nItems + ')' : ''}</button></div><div class="rlist">${list}</div>${u.order ? `<button class="rfree" data-rx="free">Stop holding: move on their own</button>` : '<p class="rhint">Tap the ground to move there, or a monster to attack it.</p>'}`;
+    box.innerHTML = `<div class="rsh"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rsn"><b>${u.name}</b><small></small></div><button class="rtg ${u.manual ? '' : 'on'}" data-rx="auto" title="On auto, ${u.name} uses abilities and potions without you">${u.manual ? '🎮 Manual' : '🤖 Auto'}</button><button data-rx="close" aria-label="Deselect">✕</button></div>${
+      R.ex && !R.auto
+        ? `<div class="rst"><button class="rtg ${u.stance === 'engage' ? 'on' : ''}" data-rx="stance" title="Hold: stay in formation and strike only what comes close. Engage: go after monsters on their own.">${u.stance === 'engage' ? '⚔️ Engage' : '🛡️ Hold'}</button>${R.lead === u ? '<span class="rld">👣 Leading the party</span>' : '<button class="rtg" data-rx="lead" title="The party follows whoever leads">👣 Lead the party</button>'}</div>`
+        : ''
+    }<div class="rtabs"><button data-rt="skills" class="${R.tab === 'skills' ? 'on' : ''}">Abilities</button><button data-rt="bag" class="${R.tab === 'bag' ? 'on' : ''}">Bag${nItems ? ' (' + nItems + ')' : ''}</button></div><div class="rlist">${list}</div>${u.order ? `<button class="rfree" data-rx="free">${R.ex && !R.auto ? 'Back to the party' : 'Stop holding: move on their own'}</button>` : `<p class="rhint">Tap the ground to move ${u.name} there, or a monster to attack it.${R.ex && !R.auto ? ' Tap ✕ to lead the whole party again.' : ''}</p>`}`;
   }
   box.querySelector('.rsn small').textContent =
     `❤️ ${Math.ceil(u.hp)}/${u.max} · 🔷 ${Math.floor(u.mp)}/${u.mmax}`;
@@ -1364,8 +1337,9 @@ function raidStep(dt) {
     fighting = aggro.length > 0,
     tank = alive.find(u => u.beh === 'tank'),
     healers = alive.filter(u => u.beh === 'healer'),
-    next = R.map.camps.find(k => !k.freed);
-  if (!alive.length) return raidFinish(false);
+    next = R.map.camps.find(k => !k.freed && !k.side);
+  if (!alive.length) return raidFinish(R.won);
+  if (R.ex) delveStep(dt);
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
   const goal = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1];
@@ -1411,6 +1385,8 @@ function raidStep(dt) {
       if (i >= 0) raidUseItem(u, i);
     }
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
+    // Exploring: the party goes only where you send it (js/delve.js).
+    if (R.ex && !R.auto && delveUnit(u, aggro, alive, fighting, dt)) return;
     const side = ((idx % 3) - 1) * 34;
     const near = raidNearestGob(u, aggro);
     const nd = near ? rdist(u, near) : Infinity;
@@ -1508,7 +1484,12 @@ function raidStep(dt) {
   });
   // Wake camps the party walks into.
   R.gobs.forEach(g => {
-    if (!g.dead && !g.aggro && R.t >= g.spawnAt && alive.some(u => rdist(u, g) < RAID.aggroR))
+    if (
+      !g.dead &&
+      !g.aggro &&
+      R.t >= g.spawnAt &&
+      alive.some(u => rdist(u, g) < RAID.aggroR && dClear(u, g))
+    )
       raidWake(g.camp);
   });
   // Shadow clones fight the nearest goblin until they fade.
@@ -1602,6 +1583,7 @@ function raidStep(dt) {
     }
   });
   // Keep bodies from stacking.
+  const marching = R.ex && !R.auto && (R.dest || !fighting);
   const bodies = alive.concat(
     R.clones,
     R.gobs.filter(g => !g.dead && g.aggro),
@@ -1614,13 +1596,20 @@ function raidStep(dt) {
         dy = b.y - a.y,
         d = Math.hypot(dx, dy),
         m = (a.boss || b.boss ? 26 : 18) - d;
+      // On the march, champions slip past each other in narrow corridors.
+      if (marching && a.c && b.c) continue;
       if (m > 0 && d > 0.01) {
         const px = (dx / d) * m * 0.5,
           py = (dy / d) * m * 0.5;
-        a.x -= px;
-        a.y -= py;
-        b.x += px;
-        b.y += py;
+        // Never into a wall.
+        if (dWalk(a.x - px, a.y - py, !!a.c)) {
+          a.x -= px;
+          a.y -= py;
+        }
+        if (dWalk(b.x + px, b.y + py, !!b.c)) {
+          b.x += px;
+          b.y += py;
+        }
       }
     }
   bodies.forEach(o => {
@@ -1644,10 +1633,16 @@ function raidStep(dt) {
     } else if (!alive.length) raidFinish(false);
     return;
   }
-  if (R.killed >= R.gobs.length) {
+  // Won once every room on the way is cleared; side rooms are up to you.
+  if (!R.won && R.map.camps.every(k => k.freed || k.side)) {
+    R.won = true;
+    if (R.ex && !R.auto && !delveDone())
+      raidToast('Level cleared! Explore what is left, or tap Leave.');
+  }
+  if (R.won && (!R.ex || R.auto || delveDone())) {
     R.endT += dt;
     if (R.endT > 1.5) raidFinish(true);
-  } else if (dead >= RAID.loseDead || !alive.length) raidFinish(false);
+  } else if (dead >= RAID.loseDead || !alive.length) raidFinish(R.won);
 }
 
 // ---------- results ----------
@@ -1717,6 +1712,7 @@ function dungeonFinish(win, retreat) {
     up,
     fc,
     raidUsedLine(),
+    delveLootLine(),
     win && Math.random() < BAG.drop ? raidLoot(1) : '',
     R.saves.length ? 'Heroic moments: ' + R.saves.slice(0, 3).join(' ') : '',
     rm,
@@ -1763,7 +1759,8 @@ function raidOpen() {
           raidHud();
         }),
     );
-    o.querySelector('#rret').onclick = () => R && !R.over && raidFinish(false, true);
+    o.querySelector('#rret').onclick = () =>
+      R && !R.over && (R.won ? raidFinish(true) : raidFinish(false, true));
     const cv = o.querySelector('#rcv');
     cv.addEventListener('click', e => {
       if (!R || !R.vp) return;
@@ -1823,7 +1820,13 @@ function raidOpen() {
       else if (d.rx === 'close') R.sel = null;
       else if (d.rx === 'auto') u.manual = !u.manual;
       else if (d.rx === 'free') u.order = null;
-      else if (d.ra) m = raidCast(u, d.ra);
+      else if (d.rx === 'stance') u.stance = u.stance === 'engage' ? 'hold' : 'engage';
+      else if (d.rx === 'lead') {
+        R.lead = u;
+        u.home = null;
+        R.sel = null;
+        raidToast(`${u.name} leads the party`);
+      } else if (d.ra) m = raidCast(u, d.ra);
       else if (d.rb) m = raidUseItem(u, +d.rb);
       if (m) raidToast(m);
       raidHud();
@@ -1862,12 +1865,12 @@ function raidHud(full) {
     R.mode === 'defense'
       ? `<b>🏰 Dungeon break</b><span title="${R.mon} still coming">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="Broke into town">🏚️ ${R.breached}</span><span title="Waves stopped">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
       : R.mode === 'raid'
-        ? `<b>🏚️ Level ${R.LS}: Goblin-held town</b><span>👺 ${left}/${R.gobs.length}</span><span>🚩 ${fr}/${R.map.camps.length} districts</span>`
-        : `<b>🕳️ Level ${R.LS}${R.bn ? ' ⚠️' : ''}</b><span title="${R.mon} left">${{ Goblins: '👺', Wolves: '🐺', Skeletons: '💀', Orcs: '👹', Wraiths: '👻' }[R.mon] || '👹'} ${left}/${R.gobs.length}</span><span title="Rooms cleared">🚪 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
+        ? `<b>🏚️ Level ${R.LS}: Goblin town</b><span>👺 ${left}/${R.gobs.length}</span><span title="Districts freed">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="Chests opened">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
+        : `<b>🕳️ Level ${R.LS}${R.bn ? ' ⚠️' : ''}</b><span title="${R.mon} left">${mi} ${left}/${R.gobs.length}</span><span title="Rooms cleared">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="Chests opened">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
   g('rparty').innerHTML = R.units
     .map(
       u =>
-        `<div class="rpm ${u.dead ? 'dead' : ''} ${R.sel === u ? 'sel' : ''}" data-ru="${R.units.indexOf(u)}"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rpb"><div class="rpn"><b>${u.name}</b><small>${
+        `<div class="rpm ${u.dead ? 'dead' : ''} ${R.sel === u ? 'sel' : ''}" data-ru="${R.units.indexOf(u)}"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rpb"><div class="rpn"><b>${R.lead === u && R.ex && !R.auto ? '👣 ' : ''}${u.name}</b><small>${
           u.dead
             ? 'Fallen'
             : u.tag ||
@@ -1883,6 +1886,9 @@ function raidHud(full) {
                 move: 'Moving',
                 holdpos: 'Holding',
                 attack: 'Attacking',
+                lead: 'Leading',
+                shoot: u.beh === 'healer' ? 'Healing' : 'Shooting',
+                idle: '',
               }[u.state] ||
               ''
         }</small></div><i class="rhp"><i style="width:${(100 * u.hp) / u.max}%"></i></i><i class="rmp"><i style="width:${(100 * u.mp) / u.mmax}%"></i></i>${u.cast ? `<i class="rcast"><i style="width:${100 * (1 - u.cast.left / u.cast.full)}%"></i></i>` : ''}</div></div>`,
@@ -1894,7 +1900,8 @@ function raidHud(full) {
     .querySelectorAll('[data-rs]')
     .forEach(b => b.classList.toggle('on', +b.dataset.rs === R.speed));
   g('rret').disabled = R.over;
-  g('rret').textContent = R.mode === 'defense' ? 'Fall back' : 'Retreat';
+  g('rret').textContent = R.mode === 'defense' ? 'Fall back' : R.won ? '🏁 Leave' : 'Retreat';
+  g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
   if (R.brief && full && !R.over) {
     g('rres').hidden = false;
@@ -1910,7 +1917,7 @@ function raidHud(full) {
   if (R.over && full) {
     g('rres').hidden = false;
     g('rres').innerHTML =
-      `<h2>${R.mode === 'defense' ? (R.breached ? '🏚️ The town was hit' : '🏰 Town defended') : R.killed >= R.gobs.length ? (R.mode === 'raid' ? '🚩 Town liberated!' : '🏆 Victory') : R.retreated ? 'Retreat' : '☠️ Defeat'}</h2><p>${R.result}</p><button class="pb" id="rdone">Return to town</button>`;
+      `<h2>${R.mode === 'defense' ? (R.breached ? '🏚️ The town was hit' : '🏰 Town defended') : R.won ? (R.mode === 'raid' ? '🚩 Town liberated!' : '🏆 Victory') : R.retreated ? 'Retreat' : '☠️ Defeat'}</h2><p>${R.result}</p><button class="pb" id="rdone">Return to town</button>`;
     g('rdone').onclick = raidClose;
   }
 }
@@ -2086,101 +2093,110 @@ function raidDraw() {
     cv.width = Math.round(cw * dpr);
     cv.height = Math.round(ch * dpr);
   }
-  const x = cv.getContext('2d'),
-    sc = (cw / RAID.view) * dpr,
+  // Exploring, the camera stays close on the leader; otherwise it frames the whole party.
+  const V = R.ex && !R.auto ? DELVE.view : RAID.view,
+    x = cv.getContext('2d'),
+    sc = (cw / V) * dpr,
     vh = (ch * dpr) / sc;
-  // Camera follows the living party.
-  const al = raidAlive().length ? raidAlive() : R.units;
+  const al = R.ex && R.lead && !R.lead.dead ? [R.lead] : raidAlive().length ? raidAlive() : R.units;
   const tx = al.reduce((a, u) => a + u.x, 0) / al.length,
     // With a champion's panel open, keep the party above it.
     ty = al.reduce((a, u) => a + u.y, 0) / al.length + (R.sel ? vh * 0.14 : -vh * 0.12);
+  if (!R.camSet) {
+    R.camSet = true;
+    R.cam = { x: tx, y: ty };
+  }
   R.cam.x += (tx - R.cam.x) * 0.08;
   R.cam.y += (ty - R.cam.y) * 0.08;
-  R.cam.x = rclamp(R.cam.x, RAID.view / 2, R.map.w - RAID.view / 2);
+  R.cam.x = rclamp(R.cam.x, V / 2, R.map.w - V / 2);
   // The camera may look a little past the bottom edge, so the party never sits under the buttons.
   R.cam.y = rclamp(R.cam.y, vh / 2, R.map.h - vh / 2 + 90 + (R.sel ? vh * 0.3 : 0));
-  const ox = R.cam.x - RAID.view / 2,
+  const ox = R.cam.x - V / 2,
     oy = R.cam.y - vh / 2,
-    vis = (px, py, m) => px > ox - m && px < ox + RAID.view + m && py > oy - m && py < oy + vh + m;
+    vis = (px, py, m) => px > ox - m && px < ox + V + m && py > oy - m && py < oy + vh + m;
   R.vp = { sc, ox, oy, dpr };
   x.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
   const dun = R.map.theme === 'dungeon',
     dfn = R.map.theme === 'defense',
     town = R.map.theme === 'town';
-  // Scorched ground, or bare rock underground.
-  x.fillStyle = dun ? '#1d1b19' : dfn ? '#3b4430' : '#4a3d31';
-  x.fillRect(ox, oy, RAID.view, vh);
-  R.map.patches.forEach(p => {
-    if (!vis(p.x, p.y, p.r)) return;
-    x.fillStyle = dun
-      ? p.d < 0.5
-        ? 'rgba(0,0,0,.35)'
-        : 'rgba(70,64,58,.25)'
-      : p.d < 0.5
-        ? 'rgba(30,24,20,.35)'
-        : 'rgba(110,96,70,.25)';
-    x.beginPath();
-    x.ellipse(p.x, p.y, p.r, p.r * 0.6, 0, 0, 7);
-    x.fill();
-  });
-  // Cobbled road through the districts.
-  x.lineCap = 'round';
-  x.lineJoin = 'round';
-  (dun
-    ? [
-        ['#0e0d0c', 92],
-        ['#3a3530', 76],
-      ]
-    : [
-        ['#2f2720', 64],
-        ['#7b6d5c', 54],
-      ]
-  ).forEach(([c, w]) => {
-    x.strokeStyle = c;
-    x.lineWidth = w;
+  // Stone halls (js/delve.js), or the open ground of the town and the old dungeon.
+  if (R.map.rooms) delveFloor(x, ox, oy, V, vh);
+  else {
+    // Scorched ground, or bare rock underground.
+    x.fillStyle = dun ? '#1d1b19' : dfn ? '#3b4430' : '#4a3d31';
+    x.fillRect(ox, oy, V, vh);
+    R.map.patches.forEach(p => {
+      if (!vis(p.x, p.y, p.r)) return;
+      x.fillStyle = dun
+        ? p.d < 0.5
+          ? 'rgba(0,0,0,.35)'
+          : 'rgba(70,64,58,.25)'
+        : p.d < 0.5
+          ? 'rgba(30,24,20,.35)'
+          : 'rgba(110,96,70,.25)';
+      x.beginPath();
+      x.ellipse(p.x, p.y, p.r, p.r * 0.6, 0, 0, 7);
+      x.fill();
+    });
+    // Cobbled road through the districts.
+    x.lineCap = 'round';
+    x.lineJoin = 'round';
+    (dun
+      ? [
+          ['#0e0d0c', 92],
+          ['#3a3530', 76],
+        ]
+      : [
+          ['#2f2720', 64],
+          ['#7b6d5c', 54],
+        ]
+    ).forEach(([c, w]) => {
+      x.strokeStyle = c;
+      x.lineWidth = w;
+      x.beginPath();
+      R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
+      x.stroke();
+    });
+    x.setLineDash([3, 9]);
+    x.strokeStyle = 'rgba(40,32,26,.5)';
+    x.lineWidth = 40;
     x.beginPath();
     R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
     x.stroke();
-  });
-  x.setLineDash([3, 9]);
-  x.strokeStyle = 'rgba(40,32,26,.5)';
-  x.lineWidth = 40;
-  x.beginPath();
-  R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
-  x.stroke();
-  x.setLineDash([]);
-  // Plazas, or underground chambers.
-  R.map.camps.forEach(k => {
-    if (dfn || !vis(k.x, k.y, 180)) return;
-    if (dun) {
-      x.fillStyle = '#0e0d0c';
-      x.beginPath();
-      x.ellipse(k.x, k.y, 166, 132, 0, 0, 7);
-      x.fill();
-      x.fillStyle = k.freed ? '#4a443d' : '#3a3530';
-      x.beginPath();
-      x.ellipse(k.x, k.y, 154, 120, 0, 0, 7);
-      x.fill();
-      x.strokeStyle = 'rgba(0,0,0,.25)';
-      x.lineWidth = 1.5;
-      for (let i = -3; i <= 3; i++) {
+    x.setLineDash([]);
+    // Plazas, or underground chambers.
+    R.map.camps.forEach(k => {
+      if (dfn || !vis(k.x, k.y, 180)) return;
+      if (dun) {
+        x.fillStyle = '#0e0d0c';
         x.beginPath();
-        x.moveTo(k.x - 136, k.y + i * 30);
-        x.lineTo(k.x + 136, k.y + i * 30);
-        x.stroke();
+        x.ellipse(k.x, k.y, 166, 132, 0, 0, 7);
+        x.fill();
+        x.fillStyle = k.freed ? '#4a443d' : '#3a3530';
+        x.beginPath();
+        x.ellipse(k.x, k.y, 154, 120, 0, 0, 7);
+        x.fill();
+        x.strokeStyle = 'rgba(0,0,0,.25)';
+        x.lineWidth = 1.5;
+        for (let i = -3; i <= 3; i++) {
+          x.beginPath();
+          x.moveTo(k.x - 136, k.y + i * 30);
+          x.lineTo(k.x + 136, k.y + i * 30);
+          x.stroke();
+        }
+        return;
       }
-      return;
-    }
-    x.fillStyle = '#6d604f';
-    x.beginPath();
-    x.arc(k.x, k.y, 95, 0, 7);
-    x.fill();
-    x.strokeStyle = 'rgba(30,24,20,.4)';
-    x.lineWidth = 3;
-    x.stroke();
-  });
+      x.fillStyle = '#6d604f';
+      x.beginPath();
+      x.arc(k.x, k.y, 95, 0, 7);
+      x.fill();
+      x.strokeStyle = 'rgba(30,24,20,.4)';
+      x.lineWidth = 3;
+      x.stroke();
+    });
+  }
   // Broken town wall and gate at the south edge.
-  if (dun && vis(R.map.w / 2, R.map.h - 20, 300)) {
+  if (dun && !R.map.rooms && vis(R.map.w / 2, R.map.h - 20, 300)) {
     // Stairs down from the portal.
     for (let i = 0; i < 5; i++) {
       x.fillStyle = i % 2 ? '#4f4943' : '#5c564f';
@@ -2248,6 +2264,7 @@ function raidDraw() {
     x.arc(p.x - p.r * 0.25, p.y - p.r * 0.25, p.r * 0.55, 0, 7);
     x.fill();
   });
+  if (R.ex) delveProps(x, vis);
   // Town hall at the north end.
   const th = R.map.camps[R.map.camps.length - 1];
   if (town && vis(th.x, th.y - 150, 200)) {
@@ -2317,7 +2334,7 @@ function raidDraw() {
   });
   // Monsters.
   R.gobs.forEach(g => {
-    if (g.dead || R.t < g.spawnAt || !vis(g.x, g.y, 30)) return;
+    if (g.dead || R.t < g.spawnAt || !vis(g.x, g.y, 30) || !delveShown(g)) return;
     const r = (g.boss ? 17 : 10) * (R.mon === 'Orcs' ? 1.2 : 1),
       bob = Math.sin(g.wob) * (g.aggro ? 1.5 : 0.6);
     x.fillStyle = 'rgba(0,0,0,.3)';
@@ -2451,6 +2468,7 @@ function raidDraw() {
     x.fillRect(u.x - 14, u.y - 22, (28 * u.hp) / u.max, 4);
     x.globalAlpha = 1;
   });
+  if (R.ex && !R.auto) delveMarks(x);
   // Effects.
   R.fx.forEach(f => {
     if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {
@@ -2504,6 +2522,7 @@ function raidDraw() {
       x.fill();
     }
   });
+  if (R.ex && !R.auto) delveDark(x, cv, ox, oy, sc, V, vh);
   x.font = 'bold 11px sans-serif';
   x.textAlign = 'center';
   R.txt.forEach(t => {

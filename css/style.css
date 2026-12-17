@@ -1446,7 +1446,9 @@ h2 > .av-legend,
   color: #ffe2a0;
   font-family: 'MedievalSharp', Georgia, serif;
   font-size: 22px;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 86%;
+  text-align: center;
   opacity: 0;
   transition: opacity 0.3s;
   pointer-events: none;
@@ -1934,4 +1936,32 @@ h2 > .av-legend,
 }
 #tbar .wx {
   white-space: nowrap;
+}
+/* Exploring a level: stance and leader */
+.rst {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.rst .rtg {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #5a4d40;
+  background: #2a221c;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rst .rtg.on {
+  background: #8a3b2a;
+  border-color: #d0735a;
+}
+.rld {
+  font-size: 12.5px;
+  color: #ffd34d;
+  font-weight: 700;
+}
+#rret.on {
+  background: #2f7a45;
+  border-color: #5fc27c;
 }

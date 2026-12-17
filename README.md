@@ -49,6 +49,8 @@ Most balance numbers live in `js/data.js`:
   dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
 - `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
   monsters per room). Raise `monHp`/`monAtk` to make climbing harder.
+- `DELVE`: exploring a level (room and side room layout, chest loot, how close the camera is,
+  how far champions see, darkness and torchlight, how far holding champions may stray)
 - `MONSTER`: speed, toughness and colour of each monster kind (goblins, wolves, skeletons, orcs,
   wraiths)
 - `SUPPORT`: what enhancer and sabotager skills do in battle
@@ -71,17 +73,35 @@ Most balance numbers live in `js/data.js`:
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
 - `BLD`, `SKINS`, `KIND`, `JOB`: buildings, skins, gear types, town jobs
 
+For balance testing, set `window.skyAuto = true` before starting a level: the party then
+plays itself (every door open, each champion engaging, marching room to room), so
+`raidStep(dt)` can run a whole level headless.
+
 Champions level up by climbing: each victory on a dungeon level a champion hasn't cleared yet raises them one level. A party can only go one level past what its least-climbed member has cleared.
 
 ## Battle controls
 
-Dungeon levels are fought in real time. Level 1 is the goblin-held town: 100 goblins in 8
-districts to liberate, with their warchief at the town hall. Champions act on their own, and you
-can step in at any time:
+Dungeon levels are fought in real time, at your own pace. Level 1 is the goblin-held town: 100
+goblins in 8 districts to liberate, with their warchief at the town hall. Deeper levels are
+stone halls: rooms joined by corridors, a door at each room, and side rooms off the way with
+chests (often guarded). Nothing happens until you act:
 
-- Tap a champion (on the map or in the party list) to select them.
-- Tap the ground to send them there; they hold that spot until the area is quiet. Tap a monster
-  to make them attack it.
+- **Leading**: tap the ground and the party leader walks there, the rest following in
+  formation (tank in front, healers at the back). Tap a door to go through it, or a chest to
+  open it. The leader is the champion you walk as in town (👣 in the party list), else the tank.
+- **Hold and Engage**: champions on 🛡️ Hold (the default) fight from their spot: the tank
+  protects, the wounded fall back, archers step away, but nobody strays far. Set a champion to
+  ⚔️ Engage and they go after monsters on their own.
+- Monsters sleep until the party comes into sight of them, and closed doors keep a room's
+  monsters from noticing you. When a fight breaks out on the march, the party halts.
+- Tap a monster with no champion selected and the whole party turns on it.
+- Halls are dark: you see what torches and the party's light show, and rooms you have left stay
+  dimly remembered. Chests hold gold (to the treasury) and sometimes a consumable (to the stash).
+- A level is won once every room on the way is cleared. Side rooms are optional: explore them,
+  or tap 🏁 Leave. Retreat gives up the level.
+- Tap a champion (on the map or in the party list) to select them, and tap the ground to send
+  just them there: they hold that spot until the party moves on. Tap a monster to make them
+  attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
 - **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
@@ -90,7 +110,7 @@ can step in at any time:
   other consumables drop from wins into the stash.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
   you tap them.
-- ❚❚ pauses the battle, so you can give orders calmly.
+- ❚❚ pauses the battle, so you can plan: every order can be given while paused.
 
 ## Dungeon breaks
 
@@ -99,7 +119,8 @@ its boss) march on the town in waves. Every champion in town defends it (not che
 explorers), and guards fight harder. The battle opens paused, so you can place champions first.
 Monsters that reach the gate kill residents and damage buildings. These fights give no levels,
 loot or drops, and champions who fall are gone, though their gear is saved to the stash. Breaks
-that happened while the game was closed are fought one after another when you return.
+that happened while the game was closed are fought one after another when you return. In a break,
+champions still act on their own, as defenders rushing to the gate.
 
 ## Death and fallen towns
 
@@ -199,6 +220,8 @@ js/                 Game code, loaded in this order:
   combat.js         Monsters per level, elemental matchups, battle results, relics, level climbs
   raid.js           Real-time top-down battles (dungeon levels, with level 1 in the goblin town, and dungeon breaks): maps,
                     party AI, monsters, party HUD
+  delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
+                    Hold and Engage, darkness and torchlight
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
   wander.js         Town wandering: champions walking the roads, hourly finds and meetings
