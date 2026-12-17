@@ -8,7 +8,7 @@ document.getElementById('reset').onclick = e => {
   }
   b.dataset.c = '';
   b.textContent = 'Start over';
-  S = fresh();
+  setS(fresh());
   UI.sel = 1;
   UI.msel = null;
   UI.bk = null;
@@ -16,7 +16,7 @@ document.getElementById('reset').onclick = e => {
   draw();
 };
 applyText();
-S = load() || fresh();
+setS(load() || fresh());
 // The 3D art loads while the player is still in the lobby, so the town opens in 3D at once.
 if (S.started || S.champs.length)
   (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => t3Ensure(), { timeout: 2000 });

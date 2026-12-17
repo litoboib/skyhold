@@ -105,8 +105,8 @@ function tabs() {
               UI.usel = j;
               UI.isel = null;
               UI.imsg = '';
-              promoArm = false;
-              promoMsg = '';
+              UI.promoArm = false;
+              UI.promoMsg = '';
             }
             draw();
           }),
@@ -116,12 +116,12 @@ function tabs() {
       pr.onclick = () => {
         const c = allUnits()[UI.usel] && allUnits()[UI.usel].c;
         if (!c) return;
-        if (!promoArm) {
-          promoArm = true;
+        if (!UI.promoArm) {
+          UI.promoArm = true;
           draw();
           return;
         }
-        promoArm = false;
+        UI.promoArm = false;
         tryPromote(c);
         draw();
       };
@@ -253,8 +253,8 @@ function draw() {
   if (UI.tab === 'town') {
     const isl = document.getElementById('island');
     // Sent to the map from the streets: once nothing is selected there, go back to the streets.
-    if (twBack && UI.msel === null) {
-      twBack = false;
+    if (UI.twBack && UI.msel === null) {
+      UI.twBack = false;
       SET.town = 'walk';
       saveSet();
     }

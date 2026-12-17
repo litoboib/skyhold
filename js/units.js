@@ -448,8 +448,6 @@ function socialBase(c, row) {
 }
 
 // ---------- star promotion ----------
-let promoArm = false,
-  promoMsg = '';
 function promoInfo(c) {
   const p = !c.legend && PROMOTE[c.star];
   return p ? { ...p, ready: floorOf(c) >= p.at, paid: afford(p.cost) } : null;
@@ -457,7 +455,7 @@ function promoInfo(c) {
 function promoHtml(c) {
   const p = promoInfo(c);
   const head = '<h2 style="margin:12px 0 6px">Star promotion</h2>';
-  const note = promoMsg ? `<div class="dt" style="margin:0 0 8px">${promoMsg}</div>` : '';
+  const note = UI.promoMsg ? `<div class="dt" style="margin:0 0 8px">${UI.promoMsg}</div>` : '';
   if (!p) return head + note + `<p class="syp">${t('promo.max')}</p>`;
   const can = p.ready && p.paid && !UI.busy,
     ok = 100 - p.fail - p.death;
@@ -467,7 +465,7 @@ function promoHtml(c) {
     `<p class="syp">${t('promo.needs', { from: c.star, to: c.star + 1, level: p.at, name: c.name, now: floorOf(c) >= p.at ? t('promo.done') : t('promo.now', { level: floorOf(c) }) })}</p>` +
     matsHtml(p.cost).replace(t('mats.need'), t('mats.attempt')) +
     `<p class="syp">${t('promo.chances', { ok, fail: p.fail, death: p.death })}</p>` +
-    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${promoArm ? t('promo.confirm', { name: c.name }) : t('promo.go')}</button>`
+    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${UI.promoArm ? t('promo.confirm', { name: c.name }) : t('promo.go')}</button>`
   );
 }
 function tryPromote(c) {
@@ -485,17 +483,17 @@ function tryPromote(c) {
       .forEach(it => it && S.stash.push(it));
     S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], L: floorOf(c) });
     const gm = griefFor(c.name, 1);
-    promoMsg =
+    UI.promoMsg =
       t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
     UI.usel = 0;
     if (inParty) S.report = S.report || '';
   } else if (roll < p.death + p.fail) {
-    promoMsg = t('promo.failed', { name: c.name, star: c.star });
+    UI.promoMsg = t('promo.failed', { name: c.name, star: c.star });
   } else {
     c.born = c.born ?? c.star;
     c.star++;
     c.rs = Math.min(100, (c.rs ?? 50) + 10);
-    promoMsg = `✨ Success! ${c.name} rose to ${c.star}★.`;
+    UI.promoMsg = `✨ Success! ${c.name} rose to ${c.star}★.`;
   }
   save();
 }
@@ -514,7 +512,7 @@ function foundTown() {
     hero: S.heroName || '',
     at: Date.now(),
   });
-  S = fresh();
+  setS(fresh());
   S.towns = past;
   UI.sel = 1;
   UI.msel = null;

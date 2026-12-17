@@ -52,14 +52,13 @@ const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
 // Battery saver: whether a view's loop should skip this frame. Low quality draws at most 30
 // frames a second; the town and rooms (not battles) drop to 20 after a minute untouched, and
 // any touch brings them back at once. `last` is when the loop last drew.
-let gfxTouched = performance.now();
 ['pointerdown', 'keydown', 'wheel'].forEach(ev =>
-  addEventListener(ev, () => (gfxTouched = performance.now()), { passive: true, capture: true }),
+  addEventListener(ev, () => (UI.gfxTouched = performance.now()), { passive: true, capture: true }),
 );
 const GFX_IDLE = { after: 60000, fps: 20 };
 function gfxSkip(now, last, battle) {
   let fps = gfx().fps || 0;
-  if (!battle && now - gfxTouched > GFX_IDLE.after)
+  if (!battle && now - UI.gfxTouched > GFX_IDLE.after)
     fps = fps ? Math.min(fps, GFX_IDLE.fps) : GFX_IDLE.fps;
   return !!(fps && last && now - last < 1000 / fps - 2);
 }

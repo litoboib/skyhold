@@ -524,11 +524,15 @@ function dungeonFinish(win, retreat) {
     .join(' ');
   raidHud(true);
 }
+// No battle in progress any more.
+function raidForget() {
+  R = null;
+}
 function raidClose() {
   const o = document.getElementById('raid');
   if (o) o.hidden = true;
   if (R && R.raf) cancelAnimationFrame(R.raf);
-  R = null;
+  raidForget();
   d3Dispose();
   draw();
   maybeDefend();

@@ -339,7 +339,7 @@ function act(a) {
   } else if (a === 'walk') {
     UI.msel = null;
     UI.bk = null;
-    twBack = false;
+    UI.twBack = false;
     SET.town = 'walk';
     saveSet();
   } else if (a === 'inside') {

@@ -67,7 +67,7 @@ if (!cases.length) cases.push([1, 1], [1, 2], [2, 2], [3, 2], [5, 2]);
             R.killed / R.gobs.length,
           ];
           document.getElementById('raid').hidden = true;
-          R = null;
+          raidForget();
           UI.busy = false;
           return res;
         },

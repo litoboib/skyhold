@@ -185,12 +185,12 @@ module.exports = {
           draws = (ms, battle) => !gfxSkip(t, t - ms, battle);
         const out = {};
         SET.gfx = 'high';
-        gfxTouched = t;
+        UI.gfxTouched = t;
         out.high = [draws(16), draws(10)];
         SET.gfx = 'low';
         out.low = [draws(16), draws(34)];
         SET.gfx = 'high';
-        gfxTouched = t - GFX_IDLE.after - 1;
+        UI.gfxTouched = t - GFX_IDLE.after - 1;
         out.idle = [draws(34), draws(51)];
         out.battle = draws(16, true);
         dispatchEvent(new Event('pointerdown'));

@@ -23,6 +23,10 @@ const pick = a => a[rnd(a.length)];
 // at a different speed cannot change what the dice roll.
 const vpick = a => a[Math.floor(Math.random() * a.length)];
 let S;
+// Replaces the whole save (a new game, or a loaded one).
+function setS(v) {
+  S = v;
+}
 // What the screens show right now: the open tab, what is selected, messages, and whether a
 // battle is running. One object, so any file can change it.
 const UI = {
@@ -57,6 +61,13 @@ const UI = {
   wsD: 0,
   dsel: null,
   dmsg: '',
+  // The town walk was left for a panel, and closing it goes back to the streets.
+  twBack: false,
+  // A promotion waiting for a second tap, and the last promotion's message.
+  promoArm: false,
+  promoMsg: '',
+  // When the player last touched the screen (the battery saver in js/town3d.js).
+  gfxTouched: performance.now(),
 };
 function fresh() {
   return {

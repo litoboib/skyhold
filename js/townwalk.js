@@ -324,10 +324,9 @@ function twClose() {
 }
 // Goes to the island map with a place's panel open (or a town screen); closing the panel
 // comes back to the streets.
-let twBack = false;
 function twTo(key, a) {
   twClose();
-  twBack = true;
+  UI.twBack = true;
   UI.msel = key;
   if (a) act(a);
   draw();
