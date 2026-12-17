@@ -58,6 +58,8 @@ Most balance numbers live in `js/data.js`:
   draughts, fire flasks), stack size and how often they drop
 - `LEISURE`: where champions spend free time (wandering, relaxing at the lodge, planned
   taverns and restaurants), how long they stay, and which personalities prefer which spot
+- `ROOMS`, `FURNITURE`, `ROOMTALK`: building interiors (built-in furniture of each room,
+  furniture the player can build, and chat lines)
 - `WANDER`: town wandering (walking speed, how many walkers show, hourly chances of finds,
   consumables and meetings)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
@@ -110,6 +112,25 @@ wanderer may find a few resources or a consumable (Curious champions twice as of
 up a little, and wanderers who run into each other grow closer, or quarrel if their
 personalities clash. A ✨ marks a wanderer who found something in the last few hours.
 
+## Building interiors
+
+Tap a building on the island and press **🚪 Enter** to walk inside (every plot building, the
+lodge and the guardhouse). You walk in as a champion who is there, or one with free time.
+
+- Tap the floor to walk; champions path around furniture.
+- Tap furniture to use it: some open the building's screen (Manage workers, Open lodge, Open
+  defenses), others tell you about the place. The memorial lists the fallen.
+- Tap a champion to chat (once a visit it nudges your bond, or sours it for clashing
+  personalities) or to take control of them.
+- Workers, chefs, guards, the party (training in the barracks), grieving champions (at the
+  memorial) and champions relaxing at the lodge go about their business inside.
+- **🔨 Build** shows the grid and a furniture catalog. Tap a piece, then the grid, to build it
+  with materials. Tap your own furniture to move it or put it in storage, and pieces in storage
+  are placed for free. The door must stay clear and nothing may block the way to the room's own
+  furniture. Champions relaxing there use chairs, tables, couches and rugs.
+
+Planned: furniture from crafting and the store, and champions who want particular pieces.
+
 ## Magic Tower (work in progress)
 
 Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Reserve mages
@@ -153,6 +174,7 @@ js/                 Game code, loaded in this order:
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
   wander.js         Town wandering: champions walking the roads, hourly finds and meetings
+  interior.js       Building interiors: walking inside, chatting, Build mode for furniture
   ui.js             Screen switching, lobby, fairy tips, draw()
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick

@@ -113,7 +113,8 @@ function panelHtml(side) {
     t = 'Guardhouse';
     d = 'Post guards and build walls to protect the island from dungeon breaks.';
     body = `<p class="pn">Guards: ${D.guards.length}/${gSlots()}, ${D.guards.filter(g => g.pat).length} on patrol<br>Walls: Lv ${D.wall}<br>Break damage: −${Math.round((1 - dmul()) * 100)}%</p>`;
-    btn = '<button class="pb" data-act="opendef">Open defenses</button>';
+    btn =
+      '<button class="pb" data-act="opendef">Open defenses</button><button class="pb" data-act="inside">🚪 Enter</button>';
   } else if (msel === 'wild') {
     const w = wildNow();
     t = 'Wildgate';
@@ -130,7 +131,9 @@ function panelHtml(side) {
     d = 'Home for champions who have proven themselves in the dungeon.';
     const rx = L.hp > 0 ? atSpot('lodge') : [];
     body = `<p class="pn">Rooms filled: ${rs}/${5 * L.lv}<br>Chefs: ${ch}/${L.lv}<br>Menu: ${MEALS[L.lv - 1]}</p><p class="pn">🛋️ Relaxing here: ${rx.length ? rx.map(c => c.name).join(', ') : 'nobody right now'}</p>`;
-    btn = '<button class="pb" data-act="openlg">Open lodge</button>';
+    btn =
+      '<button class="pb" data-act="openlg">Open lodge</button>' +
+      (L.hp > 0 ? '<button class="pb" data-act="inside">🚪 Enter</button>' : '');
     {
       const mh = lodgeMax(L);
       body = hpBarHtml(L.hp, mh) + body;
@@ -188,6 +191,7 @@ function panelHtml(side) {
           `<p class="pn">Grieving now: ${gN}${fl.length ? '<br>Remembered: ' + fl.map(x => x.n).join(', ') : ''}</p>` +
           body;
       }
+      if (p.hp > 0 && ROOMS[p.k]) btn += '<button class="pb" data-act="inside">🚪 Enter</button>';
       const mh = maxHp(p);
       if (p.hp < mh) {
         const rc = repCost(bcost(p.k, p.l - 1), p.hp, mh);
@@ -313,6 +317,13 @@ function act(a) {
     emsg = '';
     wmsg = '';
     window.scrollTo(0, 0);
+  } else if (a === 'inside') {
+    const k = msel;
+    msel = null;
+    bk = null;
+    draw();
+    enterRoom(k);
+    return;
   } else if (a === 'opendef') {
     tab = 'def';
     msel = null;
