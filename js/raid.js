@@ -1870,7 +1870,7 @@ function raidHud(full) {
   g('rparty').innerHTML = R.units
     .map(
       u =>
-        `<div class="rpm ${u.dead ? 'dead' : ''} ${R.sel === u ? 'sel' : ''}" data-ru="${R.units.indexOf(u)}"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rpb"><div class="rpn"><b>${R.lead === u && R.ex && !R.auto ? '👣 ' : ''}${u.name}</b><small>${
+        `<div class="rpm ${u.dead ? 'dead' : ''} ${R.sel === u ? 'sel' : ''}" data-ru="${R.units.indexOf(u)}"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rpb"><div class="rpn"><b>${R.lead === u && R.ex && !R.auto ? '👣 ' : ''}${heroTag(u.c)}${u.name}</b><small>${
           u.dead
             ? 'Fallen'
             : u.tag ||
@@ -2455,8 +2455,8 @@ function raidDraw() {
     x.beginPath();
     x.arc(u.x, u.y, 13, 0, 7);
     x.fill();
-    x.strokeStyle = '#f5efe6';
-    x.lineWidth = 2.5;
+    x.strokeStyle = u.c.hero ? u.c.col : '#f5efe6';
+    x.lineWidth = u.c.hero ? 3.5 : 2.5;
     x.stroke();
     x.font = '13px sans-serif';
     x.textAlign = 'center';

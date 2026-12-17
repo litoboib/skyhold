@@ -22,21 +22,29 @@ function tierRoll() {
   }
   return i;
 }
-function summon() {
+// The first party of a town: the hero (js/hero.js) and four champions who answer their call.
+// The party always holds a tank, a healer and a damage dealer.
+function summon(hero) {
   const roles = [
     'tank',
     'healer',
     'damage',
     pick(['tank', 'healer', 'damage']),
     pick(['tank', 'healer', 'damage']),
-  ].sort(() => Math.random() - 0.5);
-  const big = rnd(5);
+  ];
+  if (hero) {
+    const i = roles.indexOf(hero.role);
+    roles.splice(i >= 0 ? i : roles.length - 1, 1);
+  }
+  roles.sort(() => Math.random() - 0.5);
+  const big = rnd(roles.length);
   S.champs = roles.map((role, i) =>
     i === big
       ? { name: newName(), role, star: 3, tier: 3, v: vr() }
       : { name: newName(), role, star: 1 + rnd(2), tier: tierRoll(), v: vr() },
   );
   S.champs.forEach(addCls);
+  if (hero) S.champs.unshift(hero);
   S.started = true;
   S.clearedAt = Date.now();
   save();
@@ -184,9 +192,9 @@ function unitsHtml() {
     d = DESC[sub] || ROLED[c.role] || '';
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const uc = (y, j) =>
-    `<button class="ch ${j === usel ? 'on' : ''} ${usw && y.loc !== x.loc ? 'tg' : ''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c) ? '😨 ' : ''}${y.c.grief ? '🖤 ' : ''}Lv ${y.c.lv || 1} · ${y.c.el ? ELS[y.c.el].e + ' ' : ''}${y.c.cls || y.c.skill || ROLE[y.c.role]}</small></button>`;
-  return `<h2 style="margin:0 0 6px">Party 1 · main party</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${'<div class="ch rm empty"><div class="ic">➕</div><small>Empty</small></div>'.repeat(Math.max(0, 5 - S.champs.length))}</div><h2 style="margin:12px 0 6px">Reserve</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : '<p style="color:var(--mute);font-size:14px;margin:0">No reserve champions yet. Summon more from the Town tab.</p>'}
- <div class="dt">${c.legend ? `<div class="splw"><img class="splash" src="${LEG[c.legend].img}" alt="${c.name} splash art"></div>` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${c.name}</h2><div style="color:var(--mute);font-size:14px;margin-bottom:8px">${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
+    `<button class="ch ${j === usel ? 'on' : ''} ${usw && y.loc !== x.loc ? 'tg' : ''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${heroTag(y.c)}${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c) ? '😨 ' : ''}${y.c.grief ? '🖤 ' : ''}Lv ${y.c.lv || 1} · ${y.c.el ? ELS[y.c.el].e + ' ' : ''}${y.c.cls || y.c.skill || ROLE[y.c.role]}</small></button>`;
+  return `${S.started && !heroOf() ? `<button class="cta hmk" data-mkhero="1">👑 ${S.heroFell ? 'Raise a new hero' : 'Create your hero'}</button>` : ''}<h2 style="margin:0 0 6px">Party 1 · main party</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${'<div class="ch rm empty"><div class="ic">➕</div><small>Empty</small></div>'.repeat(Math.max(0, 5 - S.champs.length))}</div><h2 style="margin:12px 0 6px">Reserve</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : '<p style="color:var(--mute);font-size:14px;margin:0">No reserve champions yet. Summon more from the Town tab.</p>'}
+ <div class="dt">${c.legend ? `<div class="splw"><img class="splash" src="${LEG[c.legend].img}" alt="${c.name} splash art"></div>` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${heroTag(c)}${c.name}</h2><div style="color:var(--mute);font-size:14px;margin-bottom:8px">${c.hero ? '<b class="hyou">Your hero</b> · ' : ''}${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
  <div class="stb" role="tablist">${[
    ['combat', 'Combat'],
    ['social', 'Social'],

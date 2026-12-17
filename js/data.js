@@ -1058,6 +1058,15 @@ const DUNGEON = {
   roomGap: 330, // distance between rooms
   restRegen: 0.03, // health regained per second between rooms, as a share of max
 };
+// Your hero: the main character, made in the character creator (js/hero.js) when a town is
+// founded. They walk the town as you and lead the party in dungeons. They can fall like anyone.
+const HERO = {
+  star: 2, // starting stars (summons roll 1★ to 3★)
+  tier: 2, // starting potential, 0-4 (summons roll it; 2 is above average)
+  nameMax: 14,
+  crests: ['🦁', '🐺', '🦅', '🐉', '🌙', '☀️', '🌹', '🗝️', '🔥', '❄️', '🌿', '⚔️'],
+  colors: ['#c9a227', '#b3452f', '#4f7fd9', '#3f9a5a', '#8a5bb8', '#d8d8e0', '#2f2f3a', '#d9772b'],
+};
 // Exploring a level at your own pace (js/delve.js): the party goes only where you send it, and
 // champions hold their ground unless set to engage.
 const DELVE = {

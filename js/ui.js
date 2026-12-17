@@ -18,7 +18,7 @@ function lobbyDraw() {
     ' ' +
     wxNow().w.n +
     ' · ' +
-    (S.started && S.clearedAt ? 'Dungeon break in ' + left() : 'Summon your champions to begin');
+    (S.started && S.clearedAt ? 'Dungeon break in ' + left() : 'Create your hero to begin');
 }
 function tabs() {
   const t = tab === 'units',
@@ -210,7 +210,7 @@ function banner() {
 function tip() {
   if (busy) return 'Your champions are fighting. Watch their health bars.';
   if (!S.started)
-    return 'Welcome to Skyhold! Tap the summoning chamber to call your first 5 champions. You need all of them to enter the portal.';
+    return 'Welcome to Skyhold! Create your hero at the summoning chamber, and four champions answer their call. You need a full party of 5 to enter the portal.';
   if (S.legendNew)
     return '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her in the Units tab.';
   if (S.evNew) return '💞 ' + S.evNew;
@@ -283,4 +283,5 @@ function draw() {
       : '';
     document.getElementById('main').innerHTML = banner();
   }
+  heroCheck();
 }

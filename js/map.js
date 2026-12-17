@@ -72,8 +72,8 @@ function panelHtml(side) {
     t = 'Summoning chamber';
     if (!has) {
       d =
-        'Call your first 5 champions. The group always includes a tank, a healer and a damage dealer.';
-      btn = '<button class="pb" data-act="summon5">Summon 5 champions</button>';
+        'Create your hero, and four champions answer their call. The party always includes a tank, a healer and a damage dealer.';
+      btn = '<button class="pb" data-act="summon5">👑 Create your hero</button>';
     } else {
       const sc = SUMMON_GOLD;
       d =
@@ -291,7 +291,7 @@ function act(a) {
     foundTown();
     return;
   } else if (a === 'summon5') {
-    summon();
+    heroOpen('new');
     return;
   } else if (a === 'summon1') {
     summonOne();

@@ -49,6 +49,7 @@ Most balance numbers live in `js/data.js`:
   dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
 - `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
   monsters per room). Raise `monHp`/`monAtk` to make climbing harder.
+- `HERO`: your hero (starting stars and potential, name length, crests and colours)
 - `DELVE`: exploring a level (room and side room layout, chest loot, how close the camera is,
   how far champions see, darkness and torchlight, how far holding champions may stray)
 - `MONSTER`: speed, toughness and colour of each monster kind (goblins, wolves, skeletons, orcs,
@@ -78,6 +79,19 @@ plays itself (every door open, each champion engaging, marching room to room), s
 `raidStep(dt)` can run a whole level headless.
 
 Champions level up by climbing: each victory on a dungeon level a champion hasn't cleared yet raises them one level. A party can only go one level past what its least-climbed member has cleared.
+
+## Your hero
+
+Every town is founded by a hero, the main character, made in the character creator when the
+game starts (and again when you found a new town). You choose their name, role, class or skill
+(and a Mage's element), personality, crest and colour. Four summoned champions answer their
+call, and the party always holds a tank, a healer and a damage dealer. The hero starts at
+`HERO.star` stars with above-average potential.
+
+The hero is who you walk as in town, and they lead the party in dungeons. Otherwise they are a
+champion like any other: they level, wear gear and can fall for good. When that happens the
+town is asked to raise a new hero, which costs a summon's gold (`SUMMON_GOLD`); the Units
+screen also offers it. Towns founded before heroes existed are offered one once, for free.
 
 ## Battle controls
 
@@ -220,6 +234,7 @@ js/                 Game code, loaded in this order:
   combat.js         Monsters per level, elemental matchups, battle results, relics, level climbs
   raid.js           Real-time top-down battles (dungeon levels, with level 1 in the goblin town, and dungeon breaks): maps,
                     party AI, monsters, party HUD
+  hero.js           The character creator: making your hero, and raising a new one if they fall
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, darkness and torchlight
   store.js          Skin store

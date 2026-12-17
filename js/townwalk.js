@@ -799,9 +799,16 @@ function twDraw() {
       g.beginPath();
       g.arc(m.x, m.y - bob, 13, 0, 7);
       g.fill();
+      if (m.c.hero) {
+        g.strokeStyle = m.c.col;
+        g.lineWidth = 3.5;
+        g.stroke();
+      }
       if (m.mine || (TW.sel && TW.sel.m === m)) {
         g.strokeStyle = m.mine ? '#ffd34d' : '#fff';
-        g.lineWidth = 2.5;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(m.x, m.y - bob, m.c.hero ? 16.5 : 13, 0, 7);
         g.stroke();
       }
       g.save();
@@ -814,9 +821,10 @@ function twDraw() {
       g.font = '600 10px system-ui, sans-serif';
       g.strokeStyle = 'rgba(0,0,0,.6)';
       g.lineWidth = 3;
-      g.strokeText(m.c.name, m.x, m.y + 24);
+      const label = (m.c.hero ? m.c.crest + ' ' : '') + m.c.name;
+      g.strokeText(label, m.x, m.y + 24);
       g.fillStyle = '#fff';
-      g.fillText(m.c.name, m.x, m.y + 24);
+      g.fillText(label, m.x, m.y + 24);
       if (m.say) {
         g.font = '16px ' + EMOJI_FONT;
         g.fillText(m.say.s, m.x + 14, m.y - 24);
