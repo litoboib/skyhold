@@ -283,6 +283,28 @@ const ENCHANT = {
     lightning: { stat: 'crit', flat: 0.03, d: 'critical chance' },
   },
 };
+// Town wandering (js/wander.js). Idle champions walk the roads at `speed` (map % per second),
+// pausing at crossroads (`pause` chance), at most `show` at once. Each hour, each wanderer has
+// `find` chance to pick up `amt` of a resource or else `item` chance to find a consumable
+// (×`curious` for Curious champions), gains `cheer` mood, and every pair has `meet` chance to
+// run into each other (bond `bond`, or a quarrel for clashing personalities). `log` is how many
+// recent wanderings are remembered; a wanderer shows ✨ for `fresh` hours after a find.
+const WANDER = {
+  speed: 4,
+  pause: 0.35,
+  show: 10,
+  find: 0.06,
+  res: ['wood', 'stone', 'gold', 'herbs', 'food'],
+  amt: [2, 6],
+  item: 0.01,
+  curious: 2,
+  cheer: 0.3,
+  meet: 0.02,
+  bond: 2,
+  log: 30,
+  fresh: 3,
+  spots: ['well', 'old barrels', 'smithy', 'lodge', 'market stalls', 'hedges', 'gate'],
+};
 // Magic Tower blueprint. A work in progress: only wings with live:true do anything yet; the rest
 // are planned and show as locked previews in the tower screen. `lv` is the tower level a wing
 // opens at. `unlock` is the dungeon level the player must reach before the tower can be built.

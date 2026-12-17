@@ -104,6 +104,10 @@ function panelHtml(side) {
         )
         .join('') +
       '<p class="pn">The weather follows a 24-hour schedule that changes with the season.</p>';
+  } else if (typeof msel === 'string' && msel.startsWith('w:')) {
+    const w = wanderPanel(msel.slice(2));
+    if (!w) return '';
+    ({ t, d, body } = w);
   } else if (msel === 'guard') {
     const D = S.def;
     t = 'Guardhouse';
@@ -223,11 +227,15 @@ function mapHtml() {
       ? 'r'
       : msel === 'portal' || msel === 'wild' || msel === 'weather'
         ? 'l'
-        : typeof msel === 'number'
-          ? PP[msel][0] < 50
+        : typeof msel === 'string' && msel.startsWith('w:')
+          ? (WALK[msel.slice(2)] || { x: 0 }).x < 50
             ? 'r'
             : 'l'
-          : '';
+          : typeof msel === 'number'
+            ? PP[msel][0] < 50
+              ? 'r'
+              : 'l'
+            : '';
   const hud = `<div class="hud">${['wood', 'stone', 'gold', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(S.res[r] || 0)}</b></span>`).join('')}</div>`;
   const plots = S.plots
     .map(
@@ -255,7 +263,7 @@ function mapHtml() {
     .slice(0, 3)
     .map((g, i) => `<span class="pt pt${i}" aria-hidden="true">💂</span>`)
     .join('');
-  return TERRAIN + fx + plots + pts + ov + hud + panelHtml(side) + barHtml();
+  return TERRAIN + fx + plots + pts + walkersHtml() + ov + hud + panelHtml(side) + barHtml();
 }
 function act(a) {
   if (a === 'close') {

@@ -41,6 +41,7 @@ function jobTxt(c) {
 function prodHour() {
   relHour();
   griefHour();
+  wanderHour();
   bfEvents();
   if (S.lodge && S.lodge.hp > 0)
     S.lodge.chefs.filter(Boolean).forEach(n => {

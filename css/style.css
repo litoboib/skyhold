@@ -1678,3 +1678,53 @@ h2 > .av-legend,
   gap: 6px;
   margin-top: 8px;
 }
+/* Town wanderers (js/wander.js) */
+.wkr {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -80%);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1.5px solid rgba(60, 50, 90, 0.35);
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 21px;
+  cursor: pointer;
+  color: inherit;
+}
+.wkr .av {
+  animation: wkb 0.5s ease-in-out infinite alternate;
+}
+.wkr.idle .av,
+.noanim .wkr .av {
+  animation: none;
+}
+.wkr.flip .av {
+  scale: -1 1;
+}
+.wkr img.pic {
+  width: 20px;
+  height: 20px;
+}
+.wkr.on {
+  box-shadow: 0 0 0 2px var(--acc);
+}
+@keyframes wkb {
+  to {
+    translate: 0 -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wkr .av {
+    animation: none;
+  }
+}
+.wkr.found::after {
+  content: '✨';
+  position: absolute;
+  top: -9px;
+  right: -8px;
+  font-size: 11px;
+}

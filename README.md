@@ -56,6 +56,8 @@ Most balance numbers live in `js/data.js`:
   damage when they reach the gate, guard bonus)
 - `CONSUMABLE` and `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
   draughts, fire flasks), stack size and how often they drop
+- `WANDER`: town wandering (walking speed, how many walkers show, hourly chances of finds,
+  consumables and meetings)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
   study, spell power per Arcane study level, and its list of wings)
 - `ENCHANT`: runes from the tower's Enchanting wing (cost by item power, success chance,
@@ -93,6 +95,14 @@ explorers), and guards fight harder. The battle opens paused, so you can place c
 Monsters that reach the gate kill residents and damage buildings. These fights give no levels,
 loot or drops, and champions who fall are gone, though their gear is saved to the stash. Breaks
 that happened while the game was closed are fought one after another when you return.
+
+## Town wandering
+
+Champions with nothing to do (reserve champions without a job, and the party between battles)
+walk the island's roads. Tap one to see their mood and what they've been up to. Each hour a
+wanderer may find a few resources or a consumable (Curious champions twice as often) and cheers
+up a little, and wanderers who run into each other grow closer, or quarrel if their
+personalities clash. A ✨ marks a wanderer who found something in the last few hours.
 
 ## Magic Tower (work in progress)
 
@@ -136,6 +146,7 @@ js/                 Game code, loaded in this order:
                     party AI, monsters, party HUD
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
+  wander.js         Town wandering: champions walking the roads, hourly finds and meetings
   ui.js             Screen switching, lobby, fairy tips, draw()
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick
