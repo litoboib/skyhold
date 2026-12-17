@@ -204,4 +204,12 @@ module.exports = {
         'which frames are drawn',
       );
     }),
+  "a returning player's 3D art loads while they are in the lobby": () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => save());
+      await page.reload();
+      await page.waitForFunction(() => T3 && T3.ready, null, { timeout: 15000 });
+      ok(await page.evaluate(() => view === 'lobby'), 'still in the lobby, 3D ready');
+    }),
 };

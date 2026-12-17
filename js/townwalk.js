@@ -814,6 +814,26 @@ function twDraw() {
   tfxAir(g, x0, y0, vw, vh);
   twSky(g, x0, y0, vw, vh);
   tfxVignette(g, x0, y0, vw, vh);
+  // While the 3D art is still loading, say so (the flat town is shown meanwhile).
+  if (TW.on3d && T3 && !T3.ready && !t3Broken) twLoading(g, dpr, W);
+}
+// Under the resource bar, where the tips panel never covers it.
+function twLoading(g, dpr, W) {
+  const dots = '.'.repeat(1 + (Math.floor(performance.now() / 400) % 3)),
+    txt = 'Loading 3D' + dots;
+  g.save();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.font = '700 13px "Nunito Sans", system-ui, sans-serif';
+  const w = g.measureText('Loading 3D...').width + 24;
+  g.fillStyle = 'rgba(20, 30, 40, 0.72)';
+  g.beginPath();
+  g.roundRect((W - w) / 2, 52, w, 26, 13);
+  g.fill();
+  g.fillStyle = '#fff';
+  g.textBaseline = 'middle';
+  g.textAlign = 'left';
+  g.fillText(txt, (W - w) / 2 + 12, 65);
+  g.restore();
 }
 // Time of day and weather over the town: night darkness with lamp and window light, rain, snow, fog.
 function twSky(g, x0, y0, vw, vh) {

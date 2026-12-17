@@ -16,6 +16,9 @@ document.getElementById('reset').onclick = e => {
   draw();
 };
 S = load() || fresh();
+// The 3D art loads while the player is still in the lobby, so the town opens in 3D at once.
+if (S.started || S.champs.length)
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => t3Ensure(), { timeout: 2000 });
 // Tell the player when their save could not be used as it is (see load() in core.js).
 if (saveProblem) {
   const n = document.getElementById('lnote');
