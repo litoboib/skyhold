@@ -1,0 +1,57 @@
+// The wording table (js/text.js): every line the code or the page asks for exists, every line is
+// used, and the page shows the table's wording.
+const fs = require('fs'),
+  path = require('path');
+const { withPage, eq, ROOT } = require('./lib');
+
+// Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label).
+const PREFIX = /^(tip|lobby|tab|set|save|crash|load)\.[\w.]+$/;
+function keysUsed() {
+  const code = fs
+    .readdirSync(path.join(ROOT, 'js'))
+    .filter(f => f !== 'text.js' && f !== 'assets3d.js')
+    .flatMap(f =>
+      [...fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').matchAll(/'([\w.]+)'/g)].map(m => m[1]),
+    )
+    .filter(k => PREFIX.test(k));
+  const page = [
+    ...fs
+      .readFileSync(path.join(ROOT, 'index.html'), 'utf8')
+      .matchAll(/data-t(?:-label)?="([^"]+)"/g),
+  ].map(m => m[1]);
+  return [...new Set([...code, ...page])];
+}
+
+module.exports = {
+  'every line asked for exists, and every line is used': () =>
+    withPage(async page => {
+      const used = keysUsed(),
+        r = await page.evaluate(used => {
+          const have = Object.keys(TEXT);
+          return {
+            missing: used.filter(k => !(k in TEXT)),
+            unused: have.filter(k => !used.includes(k)),
+          };
+        }, used);
+      eq(r, { missing: [], unused: [] }, 'wording table');
+    }),
+  'the page shows the wording table': () =>
+    withPage(async page => {
+      const wrong = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-t]')]
+          .filter(e => e.textContent !== TEXT[e.dataset.t])
+          .map(e => e.dataset.t),
+      );
+      eq(wrong, [], 'elements whose text is not the table line');
+      const r = await page.evaluate(() => [
+        t('tip.hurry', { left: '2h', level: 4 }),
+        t('no.such.line'),
+        document.getElementById('lsay').textContent.includes('{'),
+      ]);
+      eq(
+        r,
+        ['Hurry! The dungeon breaks in 2h. Clear level 4 now.', 'no.such.line', false],
+        'lines',
+      );
+    }),
+};

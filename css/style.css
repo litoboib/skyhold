@@ -664,7 +664,7 @@ button.skc {
   margin-bottom: 12px;
   font-size: calc(14px * var(--ts, 1));
 }
-.srow span {
+.srow > span {
   display: flex;
   justify-content: space-between;
   margin-bottom: 4px;

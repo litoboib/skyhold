@@ -820,11 +820,11 @@ function twDraw() {
 // Under the resource bar, where the tips panel never covers it.
 function twLoading(g, dpr, W) {
   const dots = '.'.repeat(1 + (Math.floor(performance.now() / 400) % 3)),
-    txt = 'Loading 3D' + dots;
+    txt = t('load.3d') + dots;
   g.save();
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.font = '700 13px "Nunito Sans", system-ui, sans-serif';
-  const w = g.measureText('Loading 3D...').width + 24;
+  const w = g.measureText(t('load.3d') + '...').width + 24;
   g.fillStyle = 'rgba(20, 30, 40, 0.72)';
   g.beginPath();
   g.roundRect((W - w) / 2, 52, w, 26, 13);

@@ -15,6 +15,7 @@ document.getElementById('reset').onclick = e => {
   save();
   draw();
 };
+applyText();
 S = load() || fresh();
 // The 3D art loads while the player is still in the lobby, so the town opens in 3D at once.
 if (S.started || S.champs.length)
@@ -22,10 +23,7 @@ if (S.started || S.champs.length)
 // Tell the player when their save could not be used as it is (see load() in core.js).
 if (saveProblem) {
   const n = document.getElementById('lnote');
-  n.textContent =
-    saveProblem === 'newer'
-      ? 'This island was saved by a newer version of Skyhold. This copy will not save over it: open the newest version to keep playing.'
-      : 'Your saved island could not be read, so a new one was started. The old save was kept, untouched, in case it can be recovered.';
+  n.textContent = t(saveProblem === 'newer' ? 'save.newer' : 'save.broken');
   n.hidden = false;
 }
 if (!S.plots) {

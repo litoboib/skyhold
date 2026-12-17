@@ -63,7 +63,7 @@ function setUI() {
   document.getElementById('s3d').checked = SET.t3d !== false;
   const sg = document.getElementById('sgfx');
   sg.value = GFX[SET.gfx] ? SET.gfx : 'auto';
-  sg.options[0].textContent = 'Auto (' + GFX[gfxAuto()].n + ' here)';
+  sg.options[0].textContent = t('set.gfx.autoHere', { level: GFX[gfxAuto()].n });
   sg.disabled = SET.t3d === false;
   document.getElementById('sts').value = String(TEXT_SIZES.includes(SET.ts) ? SET.ts : 1);
   // Whether 3D is running on this device, and if not, why: handy when something looks wrong.

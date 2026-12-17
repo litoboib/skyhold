@@ -207,49 +207,34 @@ function banner() {
     relicLine()
   );
 }
+// The fairy's tip for right now (its wording is in js/text.js, under tip.).
 function tip() {
-  if (busy) return 'Your champions are fighting. Watch their health bars.';
-  if (!S.started)
-    return `Welcome to Skyhold! Create your hero at the summoning chamber, and four champions answer their call. Up to ${PARTY_MAX} champions enter the portal together.`;
-  if (S.legendNew)
-    return '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her in the Units tab.';
+  if (busy) return t('tip.fighting');
+  if (!S.started) return t('tip.welcome', { max: PARTY_MAX });
+  if (S.legendNew) return t('tip.legend');
   if (S.evNew) return '💞 ' + S.evNew;
-  if (shortHanded())
-    return 'Your champions are too few to fill a party, and gold is short. You can fight on short-handed, scrape together gold for summons, or found a new town from the summoning chamber.';
+  if (shortHanded()) return t('tip.shortHanded');
   if (!busy && S.champs.length < PARTY_MAX)
-    return `Party 1 has ${S.champs.length} of ${PARTY_MAX} champions. You can still enter the portal, but it's harder short-handed. Add reserve champions from the Units tab, or summon new ones.`;
+    return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });
   if (S.report)
-    return /stopped before the gate/.test(S.report)
-      ? 'Your champions held off the dungeon break. Clear the next level before the dungeon breaks again.'
-      : 'Oh no, monsters broke into town! Repair your damaged buildings and clear the next level before another break.';
-  if (S.last === 'loss')
-    return 'That was a tough fight. Upgrade the Forge or Barracks, or replay an easier level, then try again.';
-  if (S.unlocked === 1 && !S.gear)
-    return 'Tap the dungeon portal on your island and step inside. No one knows what waits on the first floor.';
+    return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
+  if (S.last === 'loss') return t('tip.lost');
+  if (S.unlocked === 1 && !S.gear) return t('tip.firstFloor');
   if (LIMIT - (Date.now() - S.clearedAt) < DAY)
-    return 'Hurry! The dungeon breaks in ' + left() + '. Clear level ' + S.unlocked + ' now.';
-  if (S.plots.some(p => p && p.hp <= 0) || (S.lodge && S.lodge.hp <= 0))
-    return 'Some buildings were wrecked and stopped working. Tap them on the map to repair them.';
-  if (S.expNew)
-    return 'Your gatherers are back from the wilds. Open the Wildgate to see what they found.';
-  if (S.lodge && S.lodge.fedOK === false)
-    return 'The lodge pantry is empty and residents are hungry. Build a farm and hire a farmer.';
+    return t('tip.hurry', { left: left(), level: S.unlocked });
+  if (S.plots.some(p => p && p.hp <= 0) || (S.lodge && S.lodge.hp <= 0)) return t('tip.wrecked');
+  if (S.expNew) return t('tip.gatherersBack');
+  if (S.lodge && S.lodge.fedOK === false) return t('tip.hungry');
   if (S.started && wildNow().open && !S.exp && expEligible().length)
-    return `The Wildgate is open! Send reserve champions to gather in the ${wildNow().z.n}.`;
-  if (canFill()) return 'Your champions earned rooms in the lodge. Tap the lodge to move them in.';
-  if (S.lodge && S.lodge.rooms.some(Boolean) && !S.lodge.chefs.some(Boolean))
-    return 'Your lodge residents need a chef. Assign a reserve champion to the lodge kitchen.';
+    return t('tip.wildgate', { zone: wildNow().z.n });
+  if (canFill()) return t('tip.rooms');
+  if (S.lodge && S.lodge.rooms.some(Boolean) && !S.lodge.chefs.some(Boolean)) return t('tip.chef');
   for (const k in BLD) {
-    if (afford(bcost(k, 0)) && !bldLocked(k))
-      return (
-        'You have enough loot to build or upgrade a ' + BLD[k].n + '. Tap a plot on the island.'
-      );
+    if (afford(bcost(k, 0)) && !bldLocked(k)) return t('tip.build', { building: BLD[k].n });
   }
-  if (S.res.gold >= 60 && !(S.bench || []).length)
-    return 'You have enough gold to summon another champion. Enhancers and sabotagers can turn a fight around.';
-  if (!S.plots.some(p => p))
-    return 'Win battles for wood, stone and gold, then tap an empty plot to build.';
-  return 'Clear level ' + S.unlocked + ' within ' + left() + ' to keep the dungeon sealed.';
+  if (S.res.gold >= 60 && !(S.bench || []).length) return t('tip.summon');
+  if (!S.plots.some(p => p)) return t('tip.firstBuild');
+  return t('tip.keepSealed', { level: S.unlocked, left: left() });
 }
 function fairy() {
   const e = document.getElementById('fsay');

@@ -119,6 +119,12 @@ npm run pictures
 
 ## Tuning the game
 
+**Wording.** The fairy's tips, the Settings dialog, the tabs, the save notices and the crash screen
+read their lines from `TEXT` in `js/text.js`: change a line there and it changes everywhere. Most
+other wording sits with its data (building, gear, monster, skill and ingredient tables). A test
+checks that every line the code asks for exists and every line is used. A translation would be one
+more table like `TEXT`.
+
 Game data lives in table files, one per topic, separate from the code that uses them. Adding
 content (a monster, an item, an ingredient) is usually one new entry in one table. More tables
 cost nothing in speed; they are there so everything has one place to find and balance it.
@@ -481,6 +487,7 @@ js/                 Game code, loaded in this order:
   delve3d.js        Dungeons in 3D: halls and the goblin town, fog of war, monsters, torches, taps
   inside3d.js       Building interiors in 3D: the room, furniture from shapes, camera, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
+  text.js           The game's wording (the fairy's tips, Settings, notices): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick

@@ -46,48 +46,57 @@
         <p id="lsay" aria-live="polite"></p>
       </div>
       <button id="town" class="lb">
-        <span class="le">🏘️</span><span>Town</span><i id="ldot" hidden></i>
+        <span class="le">🏘️</span><span data-t="lobby.town">Town</span><i id="ldot" hidden></i>
       </button>
-      <button id="lset" class="lsb" aria-label="Settings">⚙️</button>
+      <button id="lset" class="lsb" aria-label="Settings" data-t-label="lobby.settings">⚙️</button>
       <div id="settings" class="sdlg" hidden>
         <div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sett">
-          <button class="x" id="sclose" aria-label="Close settings">✕</button>
-          <h3 id="sett">Settings</h3>
+          <button class="x" id="sclose" aria-label="Close settings" data-t-label="set.close">
+            ✕
+          </button>
+          <h3 id="sett" data-t="set.title">Settings</h3>
           <label class="srow"
-            ><span>Master volume <b id="v-master"></b></span
+            ><span><span data-t="set.master">Master volume</span> <b id="v-master"></b></span
             ><input type="range" min="0" max="100" step="5" data-vol="master"
           /></label>
           <label class="srow"
-            ><span>Music <b id="v-music"></b></span
+            ><span><span data-t="set.music">Music</span> <b id="v-music"></b></span
             ><input type="range" min="0" max="100" step="5" data-vol="music"
           /></label>
           <label class="srow"
-            ><span>Sound effects <b id="v-sfx"></b></span
+            ><span><span data-t="set.sfx">Sound effects</span> <b id="v-sfx"></b></span
             ><input type="range" min="0" max="100" step="5" data-vol="sfx"
           /></label>
-          <label class="stog"><input type="checkbox" id="smute" /> Mute all sound</label>
-          <label class="stog"><input type="checkbox" id="sanim" /> Animations</label>
-          <label class="stog"><input type="checkbox" id="s3d" /> 3D view</label>
+          <label class="stog"
+            ><input type="checkbox" id="smute" />
+            <span data-t="set.mute">Mute all sound</span></label
+          >
+          <label class="stog"
+            ><input type="checkbox" id="sanim" /> <span data-t="set.anim">Animations</span></label
+          >
+          <label class="stog"
+            ><input type="checkbox" id="s3d" /> <span data-t="set.3d">3D view</span></label
+          >
           <small id="s3dwhy" class="s3dwhy"></small>
           <label class="srow"
-            ><span>Graphics quality</span
+            ><span data-t="set.gfx">Graphics quality</span
             ><select id="sgfx">
-              <option value="auto">Auto</option>
-              <option value="low">Low: fastest, no shadows</option>
-              <option value="medium">Medium</option>
-              <option value="high">High: sharpest</option>
+              <option value="auto" data-t="set.gfx.auto">Auto</option>
+              <option value="low" data-t="set.gfx.low">Low: fastest, no shadows</option>
+              <option value="medium" data-t="set.gfx.medium">Medium</option>
+              <option value="high" data-t="set.gfx.high">High: sharpest</option>
             </select></label
           >
           <label class="srow"
-            ><span>Text size</span
+            ><span data-t="set.text">Text size</span
             ><select id="sts">
-              <option value="1">Normal</option>
-              <option value="1.15">Large</option>
-              <option value="1.3">Larger</option>
+              <option value="1" data-t="set.text.normal">Normal</option>
+              <option value="1.15" data-t="set.text.large">Large</option>
+              <option value="1.3" data-t="set.text.larger">Larger</option>
             </select></label
           >
-          <p class="pd">Music will arrive in a later version.</p>
-          <button class="pb" id="sdone">Done</button>
+          <p class="pd" data-t="set.musicLater">Music will arrive in a later version.</p>
+          <button class="pb" id="sdone" data-t="set.done">Done</button>
         </div>
       </div>
     </div>
@@ -98,8 +107,10 @@
         <p id="fsay" aria-live="polite"></p>
       </div>
       <div class="tabs">
-        <button id="tl">‹ Lobby</button><button id="tt" class="on">Town</button
-        ><button id="tu">Units</button><button id="ts">Store</button>
+        <button id="tl" data-t="tab.lobby">‹ Lobby</button
+        ><button id="tt" class="on" data-t="tab.town">Town</button
+        ><button id="tu" data-t="tab.units">Units</button
+        ><button id="ts" data-t="tab.store">Store</button>
       </div>
       <div id="island"></div>
       <div id="main"></div>
@@ -113,6 +124,7 @@
 
       <button class="link" id="reset">Start over</button>
     </div>
+    <script src="js/text.js"></script>
     <script src="js/crash.js"></script>
     <script src="js/champions.js"></script>
     <script src="js/skills.js"></script>
