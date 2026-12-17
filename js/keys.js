@@ -1,0 +1,201 @@
+// Keyboard play on a computer, and spoken descriptions of the views drawn on a canvas.
+// Town streets and building interiors: arrow keys or WASD walk your champion, Enter or Space
+// goes to whoever or whatever is nearest, Escape closes its panel. Battles and dungeons: 1-5 pick
+// a champion, the arrow keys move them (or the party's leader), Escape lets go of them.
+const KEY_DIR = {
+  ArrowUp: [0, -1],
+  w: [0, -1],
+  ArrowDown: [0, 1],
+  s: [0, 1],
+  ArrowLeft: [-1, 0],
+  a: [-1, 0],
+  ArrowRight: [1, 0],
+  d: [1, 0],
+};
+const keysHeld = new Set();
+let keyRaf = 0;
+
+// Which keyboard-driven view is on screen: 'raid', 'inside', 'town' or ''.
+function keyScene() {
+  const shown = id => {
+    const e = document.getElementById(id);
+    return !!(e && e.getClientRects().length);
+  };
+  if (R && shown('rcv')) return 'raid';
+  if (IN && shown('icv')) return 'inside';
+  if (TW && shown('tcv')) return 'town';
+  return '';
+}
+// Keys go to the game only when no field, list or dialog wants them.
+function keyFree(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  const tg = /** @type {HTMLElement} */ (e.target);
+  if (tg && /^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)) return false;
+  return document.getElementById('settings').hidden;
+}
+const keyDir = () => {
+  let dx = 0,
+    dy = 0;
+  keysHeld.forEach(k => {
+    const d = KEY_DIR[k];
+    if (d) {
+      dx += d[0];
+      dy += d[1];
+    }
+  });
+  const l = Math.hypot(dx, dy);
+  return l ? [dx / l, dy / l] : null;
+};
+
+// Walking with held keys: each frame your champion heads a short step that way, if it is clear.
+function keyWalk() {
+  keyRaf = 0;
+  const dir = keyDir(),
+    sc = keyScene();
+  if (!dir || (sc !== 'town' && sc !== 'inside')) return;
+  const G = sc === 'town' ? TW : IN,
+    you = G.you,
+    blocked = sc === 'town' ? twBlocked : iBlocked;
+  if (you) {
+    // Straight on if it is clear, else sliding along whatever is in the way.
+    const tries = [dir, [Math.sign(dir[0]), 0], [0, Math.sign(dir[1])]];
+    for (const [dx, dy] of tries) {
+      if (!dx && !dy) continue;
+      const step = [24, 12].find(st => !blocked(you.x + dx * st, you.y + dy * st));
+      if (step) {
+        you.path = [{ x: you.x + dx * step, y: you.y + dy * step }];
+        break;
+      }
+    }
+    if (G.sel) {
+      G.sel = null;
+      G.arrive = false;
+      G.msg = '';
+      sc === 'town' ? twPanel() : inPanel();
+    }
+  }
+  keyRaf = requestAnimationFrame(keyWalk);
+}
+// The nearest person or place to your champion, as a point to tap, within reach.
+function keyNearest(sc) {
+  const G = sc === 'town' ? TW : IN,
+    you = G.you,
+    rects = sc === 'town' ? G.places.concat(TPROPS) : G.room.props;
+  let best = null,
+    bd = 110;
+  G.men.forEach(m => {
+    const d = Math.hypot(m.x - you.x, m.y - you.y);
+    if (m !== you && d < bd) [best, bd] = [{ x: m.x, y: m.y }, d];
+  });
+  rects.forEach(q => {
+    const nx = Math.max(q.x, Math.min(you.x, q.x + q.w)),
+      ny = Math.max(q.y, Math.min(you.y, q.y + q.h)),
+      d = Math.hypot(nx - you.x, ny - you.y);
+    if (d < bd) [best, bd] = [{ x: q.x + q.w / 2, y: q.y + q.h / 2 }, d];
+  });
+  return best;
+}
+function keyRaid(key) {
+  const n = +key;
+  if (n >= 1 && n <= 5) {
+    const u = R.units[n - 1];
+    if (u && !u.dead && !R.over) raidSelect(R.sel === u ? null : u);
+    return true;
+  }
+  if (key === 'Escape' && R.sel) {
+    raidSelect(null);
+    return true;
+  }
+  const d = KEY_DIR[key];
+  if (!d || R.over) return false;
+  const s = R.sel && !R.sel.dead ? R.sel : null;
+  if (s) raidOrderMove(s, s.x + d[0] * 48, s.y + d[1] * 48);
+  else if (R.ex) {
+    if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
+    if (R.lead) delveTap(R.lead.x + d[0] * 48, R.lead.y + d[1] * 48);
+  }
+  return true;
+}
+// Letters count the same in either case (W or w).
+const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+document.addEventListener('keydown', e => {
+  if (!keyFree(e)) return;
+  const key = keyOf(e);
+  const sc = keyScene();
+  if (!sc) return;
+  if (sc === 'raid') {
+    if (keyRaid(key)) e.preventDefault();
+    return;
+  }
+  const G = sc === 'town' ? TW : IN;
+  if (KEY_DIR[key]) {
+    e.preventDefault();
+    keysHeld.add(key);
+    if (!keyRaf) keyRaf = requestAnimationFrame(keyWalk);
+  } else if (
+    (key === 'Enter' || key === ' ') &&
+    !(/** @type {Element} */ (e.target).closest('button, a, [data-ta], [data-ia]'))
+  ) {
+    const p = keyNearest(sc);
+    if (p) {
+      e.preventDefault();
+      sc === 'town' ? twTap(p.x, p.y) : inTap(p.x, p.y);
+    }
+  } else if (key === 'Escape' && G.sel) {
+    G.sel = null;
+    G.msg = '';
+    sc === 'town' ? twPanel() : inPanel();
+  }
+});
+document.addEventListener('keyup', e => keysHeld.delete(keyOf(e)));
+window.addEventListener('blur', () => keysHeld.clear());
+
+// ---------- spoken descriptions ----------
+// Each canvas view gets a short description of what it shows, kept up to date, so a screen
+// reader can tell where you are and what is around you.
+function sayScene(sc) {
+  if (sc === 'raid') {
+    const up = R.units.filter(u => !u.dead),
+      foes = R.gobs.filter(g => !g.dead && delveShown(g)).length;
+    return t('say.battle', {
+      up: up.length,
+      n: R.units.length,
+      foes,
+      sel: R.sel && !R.sel.dead ? t('say.selected', { name: R.sel.name }) : t('say.noneSelected'),
+    });
+  }
+  const G = sc === 'town' ? TW : IN,
+    you = G.you,
+    near = G.men
+      .filter(m => m !== you && m.c && Math.hypot(m.x - you.x, m.y - you.y) < 220)
+      .map(m => m.c.name);
+  const where =
+    sc === 'town' ? t('say.town', { name: you.c.name }) : t('say.inside', { place: IN.name });
+  return (
+    where +
+    ' ' +
+    (near.length ? t('say.near', { names: near.slice(0, 4).join(', ') }) : t('say.alone')) +
+    ' ' +
+    t('say.keys')
+  );
+}
+setInterval(() => {
+  const sc = keyScene();
+  if (!sc) return;
+  const id = { raid: 'rcv', inside: 'icv', town: 'tcv' }[sc],
+    cv = document.getElementById(id);
+  let d = document.getElementById('cvsay');
+  if (!d) {
+    d = document.createElement('p');
+    d.id = 'cvsay';
+    d.className = 'sr';
+    document.body.appendChild(d);
+  }
+  if (cv.getAttribute('aria-describedby') !== 'cvsay') {
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('tabindex', '0');
+    cv.setAttribute('aria-describedby', 'cvsay');
+  }
+  const s = sayScene(sc);
+  if (d.textContent !== s) d.textContent = s;
+}, 1000);

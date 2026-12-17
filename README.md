@@ -272,6 +272,15 @@ chests (often guarded). Nothing happens until you act:
   you tap them.
 - ❚❚ pauses the battle, so you can plan: every order can be given while paused.
 
+### Playing with a keyboard
+
+On a computer, the town streets and building interiors are walked with the arrow keys or WASD;
+Enter (or Space) goes to whoever or whatever is nearest and opens its panel, and Escape closes it.
+In battles and dungeons, keys 1 to 5 pick a champion, the arrow keys send them a step that way (with
+no one picked, they move the party's leader), and Escape lets go. Each canvas view carries a short
+description for screen readers (where you are, who is near, the state of a battle), kept up to
+date. All of it is in `js/keys.js`; the wording is in `js/text.js` under `say.*`.
+
 ## Dungeon breaks
 
 If the next level isn't cleared in time, the dungeon breaks: 25% of that level's monsters (never
@@ -496,6 +505,7 @@ js/                 Game code, loaded in this order:
   text.js           The game's wording (tips, Settings, building panels, Units, Wildgate): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects
+  keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views
   main.js           Startup: save migration, buttons, the 30-second game tick
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html

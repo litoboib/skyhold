@@ -292,6 +292,18 @@ const TEXT = {
   'lost.past': 'Towns before this one: {n}. Deepest level ever reached: {deepest}.',
   'lost.found': 'Found a new town',
 
+  // ---------- spoken descriptions of the canvas views (js/keys.js) ----------
+  'say.town': 'Town streets. You are walking as {name}.',
+  'say.inside': 'Inside the {place}.',
+  'say.near': 'Nearby: {names}.',
+  'say.alone': 'Nobody is close by.',
+  'say.keys':
+    'Arrow keys or WASD walk, Enter goes to who or what is nearest, Escape closes its panel.',
+  'say.battle':
+    'Battle. {up} of {n} champions standing, {foes} monsters in sight. {sel} Keys 1 to 5 pick a champion, the arrow keys move them, Escape lets go.',
+  'say.selected': '{name} is selected.',
+  'say.noneSelected': 'No champion is selected.',
+
   // ---------- the 3D views ----------
   'load.3d': 'Loading 3D',
 };

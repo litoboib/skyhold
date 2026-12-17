@@ -26,6 +26,13 @@ for (const f of files) {
       n.declarations.forEach(d => d.id.name && own[f].add(d.id.name));
   }
 }
+// Two files declaring the same name would quietly replace one with the other, so that is an error.
+const seen = {};
+for (const f of files)
+  for (const n of own[f]) {
+    if (seen[n]) throw new Error(`${n} is declared in both ${seen[n]} and ${f}`);
+    seen[n] = f;
+  }
 const shared = { THREE: 'readonly', A3D: 'readonly' };
 for (const f of files) for (const n of own[f]) shared[n] = 'writable';
 

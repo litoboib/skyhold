@@ -305,14 +305,19 @@ function raidTap(x, y) {
   if (g) {
     s.order = { k: 'attack', g };
     s.tag = 'Attacking';
-  } else {
-    const to = dSnap(x, y, true);
-    if (!to) return raidToast('There is no way there');
-    s.order = { k: 'move', x: to.x, y: to.y };
-    s.tag = 'Moving';
-    R.fx.push({ k: 'ring', x, y, r: 14, t: 0.5, col: '#ffe9a8' });
-  }
+    s.tagT = 0.8;
+  } else raidOrderMove(s, x, y);
+}
+// Orders a champion to walk to a spot (a tap, or the arrow keys).
+function raidOrderMove(s, x, y) {
+  const to = dSnap(x, y, true);
+  if (!to) return raidToast('There is no way there');
+  s.retreat = false;
+  s.cast = null;
+  s.order = { k: 'move', x: to.x, y: to.y };
+  s.tag = 'Moving';
   s.tagT = 0.8;
+  R.fx.push({ k: 'ring', x, y, r: 14, t: 0.5, col: '#ffe9a8' });
 }
 // The selected champion's panel: Abilities and Bag tabs.
 function raidSelHud() {

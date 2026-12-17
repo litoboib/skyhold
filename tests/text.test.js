@@ -6,7 +6,7 @@ const { withPage, newGame, eq, ROOT } = require('./lib');
 
 // Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label).
 const PREFIX =
-  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost)\.[\w.]+$/;
+  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost|say)\.[\w.]+$/;
 function keysUsed() {
   const code = fs
     .readdirSync(path.join(ROOT, 'js'))
