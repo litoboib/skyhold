@@ -142,8 +142,8 @@ export const GFX = {
 // Auto: Medium on touch screens (phones and tablets), High elsewhere, then one level lower for
 // each step down gfxPace took because this device could not keep up.
 const LEVELS = ['high', 'medium', 'low'],
-  COARSE = window.matchMedia && matchMedia('(pointer: coarse)');
-export const gfxAuto = () => LEVELS[Math.min(2, (COARSE && COARSE.matches ? 1 : 0) + UI.gfxDown)];
+  COARSE = matchMedia('(pointer: coarse)');
+export const gfxAuto = () => LEVELS[Math.min(2, (COARSE.matches ? 1 : 0) + UI.gfxDown)];
 const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
 // Watching the pace on Auto: over GFX_PACE.frames frames drawn without any cap, if the average
 // gap is longer than GFX_PACE.slow ms (under about 30 a second), quality steps down one level.

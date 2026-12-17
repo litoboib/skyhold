@@ -70,7 +70,13 @@ export function delveMap(L, count) {
       r = { x: cx - RW / 2, y: cy - RH / 2, w: RW, h: RH, camp: i };
     rooms.push(r);
     corridor(prev.x, prev.top, cx, r.y + RH);
-    doors.push({ x: cx, y: r.y + RH + 15, vert: false, open: false, cells: [] });
+    doors.push({
+      x: cx,
+      y: r.y + RH + 15,
+      vert: false,
+      open: false,
+      cells: /** @type {number[]} */ ([]),
+    });
     prev = { x: cx, top: r.y };
     camps.push({
       name: i === n - 1 ? t('raid.deepest') : t('raid.chamber', { n: i + 1 }),
@@ -111,7 +117,7 @@ export function delveMap(L, count) {
         y: cy,
         vert: true,
         open: false,
-        cells: [],
+        cells: /** @type {number[]} */ ([]),
       });
       chests.push({ x: sr.x + sr.w / 2 + (right ? 40 : -40), y: cy, open: false });
       fires.push({ x: sr.x + sr.w / 2, y: sr.y - 2, camp: -1, p: rnd() * 6 });
@@ -249,7 +255,7 @@ function dPath(o, tx, ty) {
     hero = !!o.c,
     s = dCell(o.x, o.y),
     end = dSnap(tx, ty, hero),
-    e = end && dCell(end.x, end.y);
+    e = end ? dCell(end.x, end.y) : -1;
   if (s < 0 || !end || e < 0) return null;
   const prev = new Int32Array(m.grid.length).fill(-1),
     q = [s];
@@ -485,7 +491,7 @@ export function delveTap(x, y) {
       u.tagT = 1;
     });
     R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 18, t: 0.5, col: '#ff6e5a' });
-    return raidToast('Party: everyone on that one');
+    return raidToast(t('raid.focusAll'));
   }
   const ch = (R.map.chests || []).find(c => !c.open && rdist(c, p) < 30 && delveSeen(c)),
     dr = (R.map.doors || []).find(d => !d.open && rdist(d, p) < 36 && delveSeen(d)),

@@ -23,6 +23,7 @@ export function saveSet() {
     localStorage.setItem('skyhold-settings', JSON.stringify(SET));
   } catch (e) {}
 }
+/** @type {AudioContext | null} */
 let AC = null;
 export function sfx(k) {
   const v = SET.muted ? 0 : ((SET.master / 100) * SET.sfx) / 100;

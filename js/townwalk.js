@@ -43,6 +43,7 @@ export const TWW = 1200,
   TWG = 30, // path grid
   TWALL = 160, // the north wall; the portal field lies beyond it
   TVIEW = 520; // world units across the screen
+/** @type {any} */ // the town walk, or null (its fields are not typed yet)
 export let TW = null;
 
 // ---------- layout ----------

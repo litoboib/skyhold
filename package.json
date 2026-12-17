@@ -13,7 +13,7 @@
     "test:dist": "npm run build && TEST_DIST=1 node tests/run.js",
     "balance": "node scripts/balance.js",
     "lint": "eslint .",
-    "types": "tsc -p .",
+    "types": "tsc -p . && node scripts/strict.js",
     "pictures": "UPDATE_PICTURES=1 node tests/run.js pictures",
     "trace": "node scripts/trace.js",
     "soak": "SOAK_DAYS=${SOAK_DAYS:-120} node tests/run.js soak",

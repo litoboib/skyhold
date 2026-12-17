@@ -44,7 +44,7 @@ npm start            # serve the game at http://localhost:8080 (modules need htt
                      # add ?dev for the developer panel (source only, never in the build)
 npm test             # all browser tests, four at a time (~90s); npm test -- gear 3d for some
 npm run test:dist    # build dist/skyhold.html and test that
-npm run lint && npm run types && npm run format:check
+npm run lint && npm run types && npm run format:check   # types also runs the strict list (scripts/strict.js)
 npm run balance      # seeded battle balance report; --save to update scripts/balance.json
 npm run soak         # the game plays itself for 120 days, checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)

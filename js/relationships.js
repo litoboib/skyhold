@@ -84,9 +84,10 @@ export function bfEvents() {
 }
 export function relFix() {
   const ns = new Set(allC().map(c => c.name));
-  for (const k in S.rel || {}) {
+  const rel = S.rel || {};
+  for (const k in rel) {
     const [a, b] = k.split('|');
-    if (!ns.has(a) || !ns.has(b)) delete S.rel[k];
+    if (!ns.has(a) || !ns.has(b)) delete rel[k];
   }
 }
 export function griefFor(dn, f) {

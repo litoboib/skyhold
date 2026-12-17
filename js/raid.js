@@ -45,7 +45,9 @@ import { heroTag } from './hero.js';
 import { draw } from './ui.js';
 import { SET, saveSet, sfx } from './audio.js';
 
-export let R = null; // the battle in progress, or null
+// The battle in progress, or null. (Its many fields are not typed yet: any, as before.)
+/** @type {any} */
+export let R = null;
 
 // Small seeded random generator so the town layout is the same every visit.
 export function raidRng(seed) {

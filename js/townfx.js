@@ -23,8 +23,8 @@ import {
 } from './townwalk.js';
 import { SET } from './audio.js';
 
-const STILL = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
-export const tfxOn = () => SET.anim !== false && !(STILL && STILL.matches);
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');
+export const tfxOn = () => SET.anim !== false && !STILL.matches;
 
 // ---------- the ground (drawn once, into the static canvas) ----------
 // Soft patches of light and dark grass, tufts and little clusters of flowers. Streets and lots

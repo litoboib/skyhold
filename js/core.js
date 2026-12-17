@@ -40,33 +40,43 @@ export function setS(v) {
 export const UI = {
   busy: false,
   sel: 1,
-  psel: null,
-  bsel: null,
   tab: 'town',
   usel: 0,
   usw: false,
+  /** @type {{ src: 'inv' | 'st', i: number } | null} */
   isel: null,
   imsg: '',
   view: 'lobby',
+  /** @type {string | number | null} */
   msel: null,
+  /** @type {string | null} */
   bk: null,
   utab: 'combat',
   sf: 'all',
+  /** @type {string | null} */
   scf: null,
   smsg: '',
+  /** @type {string[]} */
   syF: [],
   syc: false,
   sym: '',
+  /** @type {string | null} */
   lsel: null,
   lmsg: '',
+  /** @type {string | number | null} */
   wk: null,
+  /** @type {number | null} */
   wsel: null,
   wmsg: '',
+  /** @type {number | null} */
   esel: null,
+  /** @type {string | null} */
   erune: null,
   emsg: '',
+  /** @type {string[]} */
   wsT: [],
   wsD: 0,
+  /** @type {number | null} */
   dsel: null,
   dmsg: '',
   // The town walk was left for a panel, and closing it goes back to the streets.
@@ -114,6 +124,7 @@ export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
 // this copy must not overwrite it), 'broken' (unreadable; set aside as skyhold-broken) or
 // 'restored' (unreadable, and the last save that loaded well was brought back instead).
+/** @type {null | 'broken' | 'restored' | 'newer'} */
 export let saveProblem = null;
 function upgradeSave(s) {
   for (let v = s.v || 0; v < SAVE_V; v++) s = SAVE_STEPS[v](s) || s;
@@ -172,4 +183,7 @@ export function dur(ms) {
   const m = Math.max(0, Math.round(ms / 6e4));
   return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm';
 }
+// An element the page always has (index.html, or one a screen has just drawn), by its id.
+/** @param {string} id */
+export const byId = id => /** @type {HTMLElement} */ (document.getElementById(id));
 export const afford = c => Object.keys(c).every(r => S.res[r] >= c[r]);

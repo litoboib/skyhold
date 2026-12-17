@@ -100,9 +100,9 @@ export function raidUseItem(u, i) {
   const it = u.c.inv[i],
     k = it && CONSUMABLE[it.k];
   if (!k || u.dead || R.over) return '';
-  if (u.bagCd > 0) return `${u.name} needs a moment`;
-  if (k.heal && u.hp >= u.max) return `${u.name} is at full health`;
-  if (k.mana && u.mp >= u.mmax) return `${u.name}’s mana is full`;
+  if (u.bagCd > 0) return t('raid.moment', { name: u.name });
+  if (k.heal && u.hp >= u.max) return t('raid.fullHp', { name: u.name });
+  if (k.mana && u.mp >= u.mmax) return t('raid.fullMp', { name: u.name });
   if (k.bomb) {
     const g = raidNearestGob(
       u,
@@ -400,7 +400,7 @@ export function raidSelHud() {
         : ''
     }<div class="rtabs"><button data-rt="skills" class="${R.tab === 'skills' ? 'on' : ''}">${t('raid.abilities')}</button><button data-rt="bag" class="${R.tab === 'bag' ? 'on' : ''}">${t('raid.bag')}${nItems ? ' (' + nItems + ')' : ''}</button></div><div class="rlist">${list}</div>${u.order ? `<button class="rfree" data-rx="free">${t(R.ex && !R.auto ? 'raid.backToParty' : 'raid.stopHolding')}</button>` : `<p class="rhint">${t('raid.moveHint', { name: u.name })}${R.ex && !R.auto ? ' ' + t('raid.leadAgain') : ''}</p>`}`;
   }
-  box.querySelector('.rsn small').textContent =
+  /** @type {HTMLElement} */ (box.querySelector('.rsn small')).textContent =
     `❤️ ${Math.ceil(u.hp)}/${u.max} · 🔷 ${Math.floor(u.mp)}/${u.mmax}`;
   if (R.tab === 'skills')
     ab.forEach(a => {
@@ -408,8 +408,9 @@ export function raidSelHud() {
       if (!b) return;
       const w = a.wait();
       b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
-      b.querySelector('.rcd').style.height = (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%';
-      b.querySelector('em').textContent =
-        w > 0.05 ? w.toFixed(1) + 's' : a.mp ? a.mp + ' mana' : 'free';
+      /** @type {HTMLElement} */ (b.querySelector('.rcd')).style.height =
+        (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%';
+      /** @type {HTMLElement} */ (b.querySelector('em')).textContent =
+        w > 0.05 ? w.toFixed(1) + 's' : a.mp ? t('raid.mana', { n: a.mp }) : t('raid.free');
     });
 }

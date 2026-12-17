@@ -5,6 +5,7 @@
 import { t } from './text.js';
 import { SAVE_V, UI, buildName } from './core.js';
 
+/** @type {{ shown: boolean, list: string[], at: string }} */
 const CRASH = { shown: false, list: [], at: new Date().toISOString() };
 // The last few crash reports stay on the device (one per time the game was opened), so a tester
 // can copy them later from Settings, even after reloading.
@@ -81,14 +82,15 @@ function crashShow(err) {
     <button class="crkeep" id="crkeep">${t('crash.keep')}</button>
   </div>`;
   document.body.appendChild(d);
-  const box = d.querySelector('#crtxt');
+  const box = /** @type {HTMLTextAreaElement} */ (d.querySelector('#crtxt')),
+    btn = /** @param {string} s */ s => /** @type {HTMLElement} */ (d.querySelector(s));
   box.value = crashText();
-  d.querySelector('#crcopy').onclick = e => {
+  btn('#crcopy').onclick = e => {
     box.value = crashText();
     copyText(box.value, e.target, box, t('crash.copied'));
   };
-  d.querySelector('#crload').onclick = () => location.reload();
-  d.querySelector('#crkeep').onclick = () => d.remove();
+  btn('#crload').onclick = () => location.reload();
+  btn('#crkeep').onclick = () => d.remove();
 }
 window.addEventListener('error', e => {
   // Only script errors: a picture that fails to load also fires 'error', with no error object.

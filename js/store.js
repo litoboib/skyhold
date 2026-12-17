@@ -37,6 +37,7 @@ export function bindStore(el) {
     b =>
       (b.onclick = () => {
         const k = SKINS.find(x => x.id === b.dataset.buy);
+        if (!k) return;
         if (UI.scf !== k.id) {
           UI.scf = k.id;
           UI.smsg = '';

@@ -3,6 +3,7 @@
 // goes to whoever or whatever is nearest, Escape closes its panel. Battles and dungeons: 1-5 pick
 // a champion, the arrow keys move them (or the party's leader), Escape lets go of them.
 import { t } from './text.js';
+import { byId } from './core.js';
 import { R } from './raid.js';
 import { raidOrderMove, raidSelect } from './raidcontrol.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
@@ -38,7 +39,7 @@ function keyFree(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
   const tg = /** @type {HTMLElement} */ (e.target);
   if (tg && /^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)) return false;
-  return document.getElementById('settings').hidden;
+  return byId('settings').hidden;
 }
 const keyDir = () => {
   let dx = 0,
@@ -88,7 +89,7 @@ function keyNearest(sc) {
   const G = sc === 'town' ? TW : IN,
     you = G.you,
     rects = sc === 'town' ? G.places.concat(TPROPS) : G.room.props;
-  let best = null,
+  let best = /** @type {{ x: number, y: number } | null} */ (null),
     bd = 110;
   G.men.forEach(m => {
     const d = Math.hypot(m.x - you.x, m.y - you.y);
@@ -197,7 +198,7 @@ setInterval(() => {
   const sc = keyScene();
   if (!sc) return;
   const id = { raid: 'rcv', inside: 'icv', town: 'tcv' }[sc],
-    cv = document.getElementById(id);
+    cv = byId(id);
   let d = document.getElementById('cvsay');
   if (!d) {
     d = document.createElement('p');

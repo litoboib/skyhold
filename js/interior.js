@@ -20,6 +20,7 @@ export const IW = 360,
   IH = 480,
   IWALL = 100,
   IG = 20; // path grid cell
+/** @type {any} */ // the room being walked, or null (its fields are not typed yet)
 export let IN = null;
 // A room's furniture: its built-in pieces plus any the player has placed (S.decor, keyed by
 // plot index or 'lodge'/'guard'). Placing furniture is planned; the hook is ready.

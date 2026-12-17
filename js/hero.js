@@ -7,13 +7,14 @@ import { t } from './text.js';
 import { CLASSES, ELS, HERO, PARTY_MAX, RI, ROLE, SYL1, SYL2 } from './champions.js';
 import { DESC, SKILLS } from './skills.js';
 import { PERS } from './life.js';
-import { S, UI, allC, pick, save } from './core.js';
+import { S, UI, allC, byId, pick, save } from './core.js';
 import { addCls, summon, townLost } from './units.js';
 import { ensureInv } from './inventory.js';
 import { R } from './raid.js';
 import { draw } from './ui.js';
 
-let HD = null; // the hero being made: { name, role, cls, el, skill, pers, crest, col }
+/** @type {any} */ // the hero being made: { name, role, cls, el, skill, pers, crest, col }
+let HD = null;
 let heroSkip = false; // "Not now" for this session
 let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town that has champions
 
@@ -58,14 +59,15 @@ export function heroOpen(mode) {
     document.body.appendChild(o);
     o.addEventListener('click', heroClick);
     o.addEventListener('input', e => {
-      if (e.target.id !== 'hname') return;
-      HD.name = e.target.value;
+      const inp = /** @type {HTMLInputElement} */ (e.target);
+      if (inp.id !== 'hname') return;
+      HD.name = inp.value;
       heroPrev();
     });
   }
   o.hidden = false;
   heroDraw();
-  o.querySelector('.hcard').scrollTop = 0;
+  /** @type {HTMLElement} */ (o.querySelector('.hcard')).scrollTop = 0;
 }
 function heroClose() {
   const o = document.getElementById('hero');
@@ -74,14 +76,15 @@ function heroClose() {
 function heroPrev() {
   const p = document.querySelector('#hero .hprev'),
     e = document.querySelector('#hero .herr');
-  if (!p) return;
+  if (!p || !e) return;
   const sub = HD.role === 'damage' ? HD.cls : SKILLS[HD.role] ? HD.skill : '';
   p.innerHTML = `<span class="hav" style="border-color:${HD.col}"><span>${RI[HD.role]}</span><i style="background:${HD.col}">${HD.crest}</i></span><div><b>${(HD.name || '').trim() || t('hero.yours')}</b><small>${'★'.repeat(HERO.star)} ${ROLE[HD.role]}${sub ? ' · ' + (HD.el ? ELS[HD.el].e + ' ' : '') + sub : ''} · ${HD.pers}</small></div>`;
   e.textContent = heroWhy();
-  document.querySelector('#hero [data-h="go"]').disabled = !!heroWhy();
+  /** @type {HTMLButtonElement} */ (document.querySelector('#hero [data-h="go"]')).disabled =
+    !!heroWhy();
 }
 function heroDraw() {
-  const o = document.getElementById('hero'),
+  const o = byId('hero'),
     opt = (k, v, on, inner, title) =>
       `<button class="hop ${on ? 'on' : ''}" data-h="${k}" data-v="${v}" aria-pressed="${on}" ${title ? `title="${title}"` : ''}>${inner}</button>`,
     sec = (head, body, note) =>
@@ -161,9 +164,10 @@ function heroClick(e) {
     HD.cls = v;
     if (v !== 'Mage') HD.el = '';
   } else HD[k] = v;
-  const sc = document.querySelector('#hero .hcard').scrollTop;
+  const card = () => /** @type {HTMLElement} */ (document.querySelector('#hero .hcard')),
+    sc = card().scrollTop;
   heroDraw();
-  document.querySelector('#hero .hcard').scrollTop = sc;
+  card().scrollTop = sc;
 }
 function heroMake() {
   if (heroWhy()) return heroPrev();
@@ -211,5 +215,6 @@ export function heroCheck() {
   else if (!S.heroAsked && !S.heroName && allC().length) heroOpen('join');
 }
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-mkhero]')) heroOpen(S.started ? 'join' : 'new');
+  if (/** @type {Element} */ (e.target).closest('[data-mkhero]'))
+    heroOpen(S.started ? 'join' : 'new');
 });

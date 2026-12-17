@@ -167,7 +167,7 @@ export function raidMoveTo(o, tx, ty, spd, dt) {
   return false;
 }
 export function raidNearestGob(p, list, maxD = Infinity) {
-  let b = null,
+  let b = /** @type {any} */ (null), // the nearest monster (monsters are not typed yet)
     bd = maxD;
   list.forEach(g => {
     const d = rdist(p, g);

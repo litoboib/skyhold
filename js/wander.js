@@ -49,8 +49,8 @@ function leisureOpen() {
   return Object.keys(LEISURE.spots).filter(k => {
     const L = LEISURE.spots[k];
     if (!L.live) return false;
-    if (k === 'lodge') return !!S.lodge && S.lodge.hp > 0;
-    return !L.bld || S.plots.some(p => p && p.k === L.bld && p.hp > 0);
+    if (k === 'lodge') return !!S.lodge && (S.lodge.hp ?? 0) > 0;
+    return !L.bld || S.plots.some(p => p && p.k === L.bld && (p.hp ?? 0) > 0);
   });
 }
 // Where champion c is spending free time, choosing a new spot when the old one is up or closed.
@@ -137,7 +137,7 @@ export function walkersHtml() {
     .join('');
 }
 let walkT = 0;
-const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 // Walkers stroll slowly, so 30 moves a second look the same as 60 and cost half.
 function walkLoop(t) {
   requestAnimationFrame(walkLoop);
@@ -145,10 +145,10 @@ function walkLoop(t) {
   const dt = Math.min(0.1, walkT ? (t - walkT) / 1000 : 0);
   walkT = t;
   const isl = UI.tab === 'town' && document.getElementById('island');
-  if (isl && SET.anim !== false && !(still && still.matches)) {
+  if (isl && SET.anim !== false && !still.matches) {
     walkStep(dt);
     isl.querySelectorAll('.wkr').forEach(b => {
-      const w = WALK[b.dataset.sel.slice(2)];
+      const w = WALK[(b.dataset.sel || '').slice(2)];
       if (!w) return;
       b.style.left = w.x + '%';
       b.style.top = w.y + '%';
@@ -160,9 +160,10 @@ function walkLoop(t) {
 // One hour of wandering for everyone free to wander: small finds, meetings and a little cheer.
 export function wanderHour() {
   freeChamps().forEach(c => {
-    leisureOf(c);
-    c.idle.h -= 1;
-    if (c.idle.h <= 0) delete c.idle;
+    leisureOf(c); // always sets c.idle
+    const idle = /** @type {{ k: string, h: number }} */ (c.idle);
+    idle.h -= 1;
+    if (idle.h <= 0) delete c.idle;
   });
   leisureOpen().forEach(k => {
     const L = LEISURE.spots[k];
@@ -172,10 +173,10 @@ export function wanderHour() {
     if (L.bond) bondPairs(here, L.bond);
   });
   const ws = wanderers();
-  S.wlog = S.wlog || [];
+  const wlog = (S.wlog = S.wlog || []);
   const log = (c, e, s, f) => {
-    S.wlog.push({ n: c.name, e, s, t: Date.now(), f: f ? 1 : 0 });
-    if (S.wlog.length > WANDER.log) S.wlog.shift();
+    wlog.push({ n: c.name, e, s, t: Date.now(), f: f ? 1 : 0 });
+    if (wlog.length > WANDER.log) wlog.shift();
   };
   ws.forEach(c => {
     const cu = c.pers === 'Curious' ? WANDER.curious : 1;

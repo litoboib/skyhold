@@ -1,7 +1,7 @@
 // Startup: reset button, save migration, tab buttons, the 30-second game tick.
 import { applyText, t } from './text.js';
 import { JSK } from './buildings.js';
-import { S, UI, fresh, load, save, saveProblem, setS } from './core.js';
+import { S, UI, byId, fresh, load, save, saveProblem, setS } from './core.js';
 import { applyAnimSetting } from './anim.js';
 import { wxNow } from './weather.js';
 import { addCls, climbFix } from './units.js';
@@ -15,7 +15,7 @@ import { maybeDefend } from './raid.js';
 import { t3Ensure } from './town3d.js';
 import { draw } from './ui.js';
 
-document.getElementById('reset').onclick = e => {
+byId('reset').onclick = e => {
   const b = e.target;
   if (b.dataset.c !== '1') {
     b.dataset.c = '1';
@@ -39,7 +39,7 @@ if (S.started || S.champs.length)
   (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => t3Ensure(), { timeout: 2000 });
 // Tell the player when their save could not be used as it is (see load() in core.js).
 if (saveProblem) {
-  const n = document.getElementById('lnote');
+  const n = byId('lnote');
   n.textContent = t(
     { newer: 'save.newer', broken: 'save.broken', restored: 'save.restored' }[saveProblem],
   );
@@ -61,24 +61,24 @@ S.champs.concat(S.bench).forEach(c => {
 });
 S.report = S.report || '';
 S.clearedAt = S.clearedAt || (S.champs.length ? Date.now() : 0);
-document.getElementById('tt').onclick = () => {
+byId('tt').onclick = () => {
   UI.tab = 'town';
   draw();
 };
-document.getElementById('town').onclick = () => {
+byId('town').onclick = () => {
   UI.view = 'game';
   UI.tab = 'town';
   draw();
 };
-document.getElementById('tl').onclick = () => {
+byId('tl').onclick = () => {
   UI.view = 'lobby';
   draw();
 };
-document.getElementById('tu').onclick = () => {
+byId('tu').onclick = () => {
   UI.tab = 'units';
   draw();
 };
-document.getElementById('ts').onclick = () => {
+byId('ts').onclick = () => {
   UI.tab = 'store';
   UI.scf = null;
   UI.smsg = '';
