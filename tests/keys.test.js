@@ -98,13 +98,22 @@ module.exports = {
       });
       await page.waitForSelector('#icv');
       await page.waitForTimeout(300);
+      // Stand somewhere with open floor to the right (where you start inside is random).
+      await page.evaluate(() => {
+        for (let y = IWALL + 20; y < IH - 20; y += 10)
+          for (let x = 20; x < IW - 100; x += 10)
+            if ([0, 20, 40, 60, 80].every(d => !iBlocked(x + d, y))) {
+              Object.assign(IN.you, { x, y, path: [] });
+              return;
+            }
+      });
       const at = () => page.evaluate(() => [Math.round(IN.you.x), Math.round(IN.you.y)]);
       const a = await at();
       await page.keyboard.down('ArrowRight');
-      await page.waitForFunction(x => IN.you.x > x + 10, a[0], { timeout: 8000 }).catch(() => {});
+      await page.waitForFunction(x => IN.you.x > x + 30, a[0], { timeout: 8000 }).catch(() => {});
       await page.keyboard.up('ArrowRight');
       const b = await at();
-      ok(b[0] > a[0] + 10, `walked right: ${a} → ${b}`);
+      ok(b[0] > a[0] + 30, `walked right: ${a} → ${b}`);
       await page.waitForTimeout(1100);
       const say = await page.evaluate(() => document.getElementById('cvsay').textContent);
       ok(say.startsWith('Inside the '), say);
