@@ -19,8 +19,12 @@ const heroTag = c =>
   c && c.hero
     ? `<span class="hcr" style="color:${c.col}" title="Your hero">${c.crest}</span> `
     : '';
-// The first hero of a town is free; a new one after a hero falls costs a summon's gold.
-const heroCost = () => (heroMode === 'new' || !S.heroFell ? 0 : SUMMON_GOLD);
+// The first hero of a town is free. Each one after a hero falls costs more, and starts weaker.
+const heir = () => heroMode !== 'new' && !!S.heroFell;
+const heirPrice = () =>
+  Math.round(HERO.reraise * HERO.reraiseGrow ** Math.max(0, (S.heroDeaths || 1) - 1));
+const heroCost = () => (heir() ? heirPrice() : 0);
+const heroStar = () => (heir() ? HERO.heirStar : HERO.star);
 const heroName = () => pick(SYL1) + pick(SYL2);
 function heroWhy() {
   const n = (HD.name || '').trim();
@@ -74,7 +78,7 @@ function heroPrev() {
     e = document.querySelector('#hero .herr');
   if (!p) return;
   const sub = HD.role === 'damage' ? HD.cls : SKILLS[HD.role] ? HD.skill : '';
-  p.innerHTML = `<span class="hav" style="border-color:${HD.col}"><span>${RI[HD.role]}</span><i style="background:${HD.col}">${HD.crest}</i></span><div><b>${(HD.name || '').trim() || 'Your hero'}</b><small>${'★'.repeat(HERO.star)} ${ROLE[HD.role]}${sub ? ' · ' + (HD.el ? ELS[HD.el].e + ' ' : '') + sub : ''} · ${HD.pers}</small></div>`;
+  p.innerHTML = `<span class="hav" style="border-color:${HD.col}"><span>${RI[HD.role]}</span><i style="background:${HD.col}">${HD.crest}</i></span><div><b>${(HD.name || '').trim() || 'Your hero'}</b><small>${'★'.repeat(heroStar())} ${ROLE[HD.role]}${sub ? ' · ' + (HD.el ? ELS[HD.el].e + ' ' : '') + sub : ''} · ${HD.pers}</small></div>`;
   e.textContent = heroWhy();
   document.querySelector('#hero [data-h="go"]').disabled = !!heroWhy();
 }
@@ -131,7 +135,7 @@ function heroDraw() {
         opt('col', k, HD.col === k, `<i class="hsw" style="background:${k}"></i>`, 'Colour'),
       )
       .join(''),
-  )}<p class="hnote">Your hero starts at ${HERO.star}★ with above-average potential.${cost ? ` Calling a new hero costs 🪙${cost}.` : ''}</p><p class="herr" aria-live="polite"></p><button class="cta" data-h="go">${heroMode === 'new' ? 'Found the town' : 'Raise this hero'}</button><button class="hlater" data-h="later">Not now</button></div>`;
+  )}<p class="hnote">${heir() ? `A new hero starts at ${HERO.heirStar}★ with ordinary potential, and costs 🪙${cost} (the price doubles with every hero this town loses). You have 🪙${Math.floor(S.res.gold)}.` : `Your hero starts at ${HERO.star}★ with above-average potential.`}</p><p class="herr" aria-live="polite"></p><button class="cta" data-h="go">${heroMode === 'new' ? 'Found the town' : 'Raise this hero'}</button><button class="hlater" data-h="later">Not now</button></div>`;
   heroPrev();
 }
 function heroClick(e) {
@@ -165,8 +169,8 @@ function heroMake() {
   const c = {
     name: HD.name.trim(),
     role: HD.role,
-    star: HERO.star,
-    tier: HERO.tier,
+    star: heroStar(),
+    tier: heir() ? HERO.heirTier : HERO.tier,
     v: 1,
     fl: 0,
     lv: 1,
@@ -198,6 +202,15 @@ function heroCheck() {
   const o = document.getElementById('hero');
   // A hero who fell is gone like any champion; the town is asked once to raise another.
   if (S.heroName && !heroOf()) {
+    // The whole town mourns.
+    const M = HERO.mourn;
+    allC().forEach(c => {
+      c.hap = Math.max(0, (c.hap ?? 50) - M.hap);
+      c.rs = Math.max(0, (c.rs ?? 50) - M.rs);
+      c.grief = { n: S.heroName, h: Math.max((c.grief && c.grief.h) || 0, M.h) };
+    });
+    S.report = `${S.heroName}, your hero, has fallen. The whole town mourns.`;
+    S.heroDeaths = (S.heroDeaths || 0) + 1;
     S.heroFell = true;
     S.heroName = null;
     S.heroAsked = false;

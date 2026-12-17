@@ -49,7 +49,8 @@ Most balance numbers live in `js/data.js`:
   dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
 - `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
   monsters per room). Raise `monHp`/`monAtk` to make climbing harder.
-- `HERO`: your hero (starting stars and potential, name length, crests and colours)
+- `HERO`: your hero (starting stars and potential, the price and penalties when a hero falls,
+  name length, crests and colours)
 - `DELVE`: exploring a level (room and side room layout, chest loot, how close the camera is,
   how far champions see, darkness and torchlight, how far holding champions may stray)
 - `MONSTER`: speed, toughness and colour of each monster kind (goblins, wolves, skeletons, orcs,
@@ -89,9 +90,11 @@ call, and the party always holds a tank, a healer and a damage dealer. The hero 
 `HERO.star` stars with above-average potential.
 
 The hero is who you walk as in town, and they lead the party in dungeons. Otherwise they are a
-champion like any other: they level, wear gear and can fall for good. When that happens the
-town is asked to raise a new hero, which costs a summon's gold (`SUMMON_GOLD`); the Units
-screen also offers it. Towns founded before heroes existed are offered one once, for free.
+champion like any other: they level, wear gear and can fall for good. Losing a hero is a heavy
+blow: every champion's happiness and resolve drop as the whole town mourns, and a new hero
+costs 200 gold, doubling for every hero the town has lost (400, 800...). They also start weaker,
+at 1★ with ordinary potential. The town is asked to raise one right away, and the Units screen
+offers it later. All of this is tunable in `HERO`. Towns founded before heroes existed are offered one once, for free.
 
 ## Battle controls
 
