@@ -477,6 +477,50 @@ export const TEXT = {
   'in.wishNote': '{name} is happier for each wish placed in {room}: enter it and use 🔨 Build.',
   'in.allWishes': 'Every wish is granted.',
 
+  // ---------- the champion lodge (js/lodge.js) ----------
+  'lodge.noRoom': 'No room yet',
+  'lodge.room': 'Lodge room {n}',
+  'lodge.kitchenChef': 'Lodge kitchen (chef)',
+  'lodge.earned': 'Earned a room',
+  'lodge.full': '<h3>Fully upgraded</h3><p class="pd">The lodge has room for 5 parties.</p>',
+  'lodge.upNote':
+    'Opens the Party {n} wing (5 rooms), adds a {amen} and another chef station, and chefs learn to cook {meal}.',
+  'lodge.needs': 'Requirements',
+  'lodge.levels': 'Dungeon levels {have}/{need}',
+  'lodge.upgrade': 'Upgrade lodge',
+  'lodge.title': 'Champion lodge · Lv {lv}',
+  'lodge.intro':
+    'Champions earn a room by winning a dungeon run. Well-fed residents stay happy, and happy champions fight harder.',
+  'lodge.filled': 'Rooms filled',
+  'lodge.fed': 'Residents fed',
+  'lodge.menu': 'On the menu',
+  'lodge.pantry': 'Pantry: {food} 🌾. Each fed resident eats 1 food per hour.',
+  'lodge.hungry': 'The pantry ran out, so residents are going hungry. Build a farm.',
+  'lodge.amen': 'Amenities: {list}',
+  'lodge.wing': 'Party {n} wing',
+  'lodge.roomOf': 'Room {n}, {name}',
+  'lodge.roomEmpty': 'Room {n}, empty',
+  'lodge.empty': 'Empty room',
+  'lodge.lives': '<b>{name}</b> lives in room {n}.',
+  'lodge.out': 'Move out',
+  'lodge.choose': '<b>Room {n}</b>: choose a resident',
+  'lodge.win': '{n} win',
+  'lodge.wins': '{n} wins',
+  'lodge.noneEligible':
+    'No eligible champions. A champion earns a room after winning a dungeon run.',
+  'lodge.fill': 'Fill empty rooms',
+  'lodge.kitchen': 'Kitchen',
+  'lodge.kitchenNote':
+    'Each chef cooks for 5 residents, and chefs cook better meals as the lodge levels up. Only reserve champions can work as chefs. Champions too afraid to fight often find their calling here.',
+  'lodge.chef': 'Chef · Cooking {lv}',
+  'lodge.hire': 'Hire a chef',
+  'lodge.cooking': '<b>{name}</b> is cooking {meal}.',
+  'lodge.relieve': 'Relieve chef',
+  'lodge.chooseChef': 'Choose a chef',
+  'lodge.chefMoves': 'A chef who lives in a room moves into the kitchen.',
+  'lodge.noReserve': 'No reserve champions available. Summon more from the summoning chamber.',
+  'lodge.upgraded': 'The lodge is now level {n}. The Party {n} wing is open.',
+
   // ---------- the town streets (js/townwalk.js) ----------
   'walk.start':
     'You walk the streets as <b>{name}</b>. Tap the ground to walk, a building or a champion to go to them.',

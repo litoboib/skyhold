@@ -46,11 +46,11 @@ export function lodgeFix() {
 /** @param {Champion} c */
 export function homeTxt(c) {
   const L = S.lodge;
-  if (!L) return 'No room yet';
+  if (!L) return t('lodge.noRoom');
   const r = L.rooms.indexOf(c.name);
-  if (r >= 0) return 'Lodge room ' + (r + 1);
-  if (L.chefs.includes(c.name)) return 'Lodge kitchen (chef)';
-  return (c.wins || 0) > 0 ? 'Earned a room' : 'No room yet';
+  if (r >= 0) return t('lodge.room', { n: r + 1 });
+  if (L.chefs.includes(c.name)) return t('lodge.kitchenChef');
+  return t((c.wins || 0) > 0 ? 'lodge.earned' : 'lodge.noRoom');
 }
 const eligible = () =>
   allC()
@@ -121,14 +121,13 @@ export function lodgeArt(l) {
 }
 function lodgeUp() {
   const L = S.lodge;
-  if (L.lv >= 5)
-    return '<div class="hcard"><h3>Fully upgraded</h3><p class="pd">The lodge has room for 5 parties.</p></div>';
+  if (L.lv >= 5) return `<div class="hcard">${t('lodge.full')}</div>`;
   const n = L.lv + 1,
     nd = 10 * (n - 1),
     dn = S.unlocked - 1,
     c = lodgeCost(n),
     ok = dn >= nd && afford(c) && L.hp >= lodgeMax(L);
-  return `<div class="hcard"><h3>Upgrade to Lv ${n}</h3><p class="pd">Opens the Party ${n} wing (5 rooms), adds a ${AMEN[n - 1].toLowerCase()} and another chef station, and chefs learn to cook ${MEALS[n - 1].toLowerCase()}.</p><div class="mh">Requirements</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${dn >= nd ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * dn) / nd)}%"></i><em>Dungeon levels ${Math.min(dn, nd)}/${nd}</em></span></div>${matsHtml(c).replace(`<div class="mh">${t('mats.need')}</div>`, '')}<button class="pb" data-la="up" ${ok && !UI.busy ? '' : 'disabled'}>Upgrade lodge</button></div>`;
+  return `<div class="hcard"><h3>${t('bld.upgrade', { lv: n })}</h3><p class="pd">${t('lodge.upNote', { n, amen: AMEN[n - 1].toLowerCase(), meal: MEALS[n - 1].toLowerCase() })}</p><div class="mh">${t('lodge.needs')}</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${dn >= nd ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * dn) / nd)}%"></i><em>${t('lodge.levels', { have: Math.min(dn, nd), need: nd })}</em></span></div>${matsHtml(c).replace(`<div class="mh">${t('mats.need')}</div>`, '')}<button class="pb" data-la="up" ${ok && !UI.busy ? '' : 'disabled'}>${t('lodge.upgrade')}</button></div>`;
 }
 export function lodgeHtml() {
   const L = S.lodge,
@@ -137,12 +136,12 @@ export function lodgeHtml() {
     byN = n => (u.find(y => y.c.name === n) || {}).c;
   const rs = L.rooms.filter(Boolean).length,
     fedN = L.fedOK === false ? 0 : Math.min(rs, chefCap());
-  let h = `<div class="sth"><h2 style="margin:0">Champion lodge · Lv ${L.lv}</h2><button class="chip" id="lgb">‹ Back to town</button></div><p class="syp">Champions earn a room by winning a dungeon run. Well-fed residents stay happy, and happy champions fight harder.</p>`;
+  let h = `<div class="sth"><h2 style="margin:0">${t('lodge.title', { lv: L.lv })}</h2><button class="chip" id="lgb">${t('wild.backToTown')}</button></div><p class="syp">${t('lodge.intro')}</p>`;
   if (UI.lmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.lmsg}</div>`;
-  h += `<div class="lgs"><div><b>${rs}/${cap}</b><small>Rooms filled</small></div><div><b>${fedN}/${rs}</b><small>Residents fed</small></div><div><b>${MEALS[L.lv - 1]}</b><small>On the menu</small></div></div><p class="syp">Pantry: ${Math.floor(S.res.food || 0)} 🌾. Each fed resident eats 1 food per hour.${L.fedOK === false ? ' <b>The pantry ran out, so residents are going hungry. Build a farm.</b>' : ''}<br>Amenities: ${AMEN.slice(0, L.lv).join(', ')}</p>`;
+  h += `<div class="lgs"><div><b>${rs}/${cap}</b><small>${t('lodge.filled')}</small></div><div><b>${fedN}/${rs}</b><small>${t('lodge.fed')}</small></div><div><b>${MEALS[L.lv - 1]}</b><small>${t('lodge.menu')}</small></div></div><p class="syp">${t('lodge.pantry', { food: Math.floor(S.res.food || 0) })}${L.fedOK === false ? ' <b>' + t('lodge.hungry') + '</b>' : ''}<br>${t('lodge.amen', { list: AMEN.slice(0, L.lv).join(', ') })}</p>`;
   for (let w = 0; w < L.lv; w++) {
     h +=
-      `<h2>Party ${w + 1} wing</h2><div class="party">` +
+      `<h2>${t('lodge.wing', { n: w + 1 })}</h2><div class="party">` +
       [0, 1, 2, 3, 4]
         .map(j => {
           const i = w * 5 + j,
@@ -150,8 +149,8 @@ export function lodgeHtml() {
             c = n && byN(n),
             on = UI.lsel === 'r' + i ? 'on' : '';
           return c
-            ? `<button class="ch rm ${on}" data-rm="${i}" aria-label="Room ${i + 1}, ${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b>${hapBar(c)}</button>`
-            : `<button class="ch rm empty ${on}" data-rm="${i}" aria-label="Room ${i + 1}, empty"><div class="ic">🛏️</div><small>Empty room</small></button>`;
+            ? `<button class="ch rm ${on}" data-rm="${i}" aria-label="${t('lodge.roomOf', { n: i + 1, name: c.name })}"><div class="ic">${ico(c)}</div><b>${c.name}</b>${hapBar(c)}</button>`
+            : `<button class="ch rm empty ${on}" data-rm="${i}" aria-label="${t('lodge.roomEmpty', { n: i + 1 })}"><div class="ic">🛏️</div><small>${t('lodge.empty')}</small></button>`;
         })
         .join('') +
       '</div>';
@@ -160,32 +159,32 @@ export function lodgeHtml() {
     const i = +UI.lsel.slice(1),
       n = L.rooms[i];
     if (n)
-      h += `<div class="dt"><b>${n}</b> lives in room ${i + 1}.<button class="cta" data-la="out">Move out</button></div>`;
+      h += `<div class="dt">${t('lodge.lives', { name: n, n: i + 1 })}<button class="cta" data-la="out">${t('lodge.out')}</button></div>`;
     else {
       const el = eligible();
-      h += `<div class="dt"><b>Room ${i + 1}</b>: choose a resident${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-mv="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${c.wins} win${c.wins > 1 ? 's' : ''}</small></button>`).join('')}</div>` : '<p class="syp">No eligible champions. A champion earns a room after winning a dungeon run.</p>'}</div>`;
+      h += `<div class="dt">${t('lodge.choose', { n: i + 1 })}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-mv="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${t(c.wins > 1 ? 'lodge.wins' : 'lodge.win', { n: c.wins })}</small></button>`).join('')}</div>` : `<p class="syp">${t('lodge.noneEligible')}</p>`}</div>`;
     }
   }
-  h += `<button class="cta" data-la="fill" ${canFill() ? '' : 'disabled'}>Fill empty rooms</button>`;
+  h += `<button class="cta" data-la="fill" ${canFill() ? '' : 'disabled'}>${t('lodge.fill')}</button>`;
   h +=
-    `<h2>Kitchen</h2><p class="syp">Each chef cooks for 5 residents, and chefs cook better meals as the lodge levels up. Only reserve champions can work as chefs. Champions too afraid to fight often find their calling here.</p><div class="party">` +
+    `<h2>${t('lodge.kitchen')}</h2><p class="syp">${t('lodge.kitchenNote')}</p><div class="party">` +
     Array.from({ length: L.lv }, (_, i) => {
       const n = L.chefs[i],
         c = n && byN(n),
         on = UI.lsel === 'c' + i ? 'on' : '';
-      return `<button class="ch ${on}" data-cf="${i}"><div class="ic">${c ? '🧑‍🍳' : '🍳'}</div>${c ? `<b>${c.name}</b><small>Chef · Cooking ${jLv(c, 'cook')}</small>` : '<small>Hire a chef</small>'}</button>`;
+      return `<button class="ch ${on}" data-cf="${i}"><div class="ic">${c ? '🧑‍🍳' : '🍳'}</div>${c ? `<b>${c.name}</b><small>${t('lodge.chef', { lv: jLv(c, 'cook') })}</small>` : `<small>${t('lodge.hire')}</small>`}</button>`;
     }).join('') +
     '</div>';
   if (UI.lsel && UI.lsel[0] === 'c') {
     const i = +UI.lsel.slice(1),
       n = L.chefs[i];
     if (n)
-      h += `<div class="dt"><b>${n}</b> is cooking ${MEALS[L.lv - 1].toLowerCase()}.<button class="cta" data-la="fire">Relieve chef</button></div>`;
+      h += `<div class="dt">${t('lodge.cooking', { name: n, meal: MEALS[L.lv - 1].toLowerCase() })}<button class="cta" data-la="fire">${t('lodge.relieve')}</button></div>`;
     else {
       const el = (S.bench || []).filter(
         c => !L.chefs.includes(c.name) && !isWorker(c.name) && !isOut(c.name) && !isGuard(c.name),
       );
-      h += `<div class="dt"><b>Choose a chef</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-hc="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div></button>`).join('')}</div><p class="syp">A chef who lives in a room moves into the kitchen.</p>` : '<p class="syp">No reserve champions available. Summon more from the summoning chamber.</p>'}</div>`;
+      h += `<div class="dt"><b>${t('lodge.chooseChef')}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-hc="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div></button>`).join('')}</div><p class="syp">${t('lodge.chefMoves')}</p>` : `<p class="syp">${t('lodge.noReserve')}</p>`}</div>`;
     }
   }
   return h + lodgeUp();
@@ -281,7 +280,7 @@ export function bindLodge(el) {
           for (const r in c) S.res[r] -= c[r];
           L.lv = n;
           L.hp += 100;
-          UI.lmsg = 'The lodge is now level ' + n + '. The Party ' + n + ' wing is open.';
+          UI.lmsg = t('lodge.upgraded', { n });
         }
         go();
       }),
