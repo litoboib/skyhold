@@ -53,6 +53,7 @@ function leisureOpen() {
   });
 }
 // Where champion c is spending free time, choosing a new spot when the old one is up or closed.
+/** @param {Champion} c */
 function leisureOf(c) {
   const open = leisureOpen();
   if (!c.idle || !open.includes(c.idle.k)) {
@@ -71,6 +72,7 @@ function leisureOf(c) {
   }
   return c.idle.k;
 }
+/** @param {Champion} c */
 export const leisureTxt = c => {
   const L = LEISURE.spots[leisureOf(c)];
   return L.e + ' ' + L.n;
@@ -78,6 +80,7 @@ export const leisureTxt = c => {
 export const wanderers = () => freeChamps().filter(c => leisureOf(c) === 'wander');
 export const atSpot = k => freeChamps().filter(c => leisureOf(c) === k);
 export const WALK = {}; // name → { x, y, to, wait }, kept in memory only
+/** @param {Champion} c */
 function walkOf(c) {
   let w = WALK[c.name];
   if (!w) {

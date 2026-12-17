@@ -29,7 +29,9 @@ export const bldLocked = k =>
   k === 'tower' && (S.unlocked || 1) < TOWER.unlock
     ? `Reach dungeon level ${TOWER.unlock} to build the Magic Tower.`
     : '';
+/** @param {Champion} c */
 export const arcMul = c => 1 + TOWER.spellPow * (jLv(c, 'arcane') - 1);
+/** @param {Champion} c */
 export const jLv = (c, k) => 1 + Math.min(9, Math.floor(((c.sk || {})[k] || 0) / 24));
 const wRank = (c, k) => jLv(c, k);
 const wSpeed = (c, k) => (1 + 0.1 * (c.star - 1)) * (1 + 0.1 * (jLv(c, k) - 1));
@@ -46,6 +48,7 @@ export function jobFix() {
       .slice(0, slots(p));
   });
 }
+/** @param {Champion} c */
 export function jobTxt(c) {
   const gd = S.def && S.def.guards.find(x => x.n === c.name);
   if (gd) return 'Town guard (' + (gd.pat ? 'on patrol' : 'on watch') + ')';

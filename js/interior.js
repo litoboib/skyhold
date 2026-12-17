@@ -512,6 +512,7 @@ function inDraw() {
   }
 }
 export const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';
+/** @param {Champion} c */
 export const iEmoji = c => {
   const k = SKINS.find(x => x.id === c.skin);
   return k ? k.e : RI[c.role];
@@ -683,6 +684,7 @@ function drawGrid(g) {
 
 // ---------- Champion wishes (WISH in data.js), shown in the Units > Social tab ----------
 // The room a champion thinks of as theirs: their workplace, the guardhouse, or the lodge.
+/** @param {Champion} c */
 function homeRoom(c) {
   const i = S.plots.findIndex(p => p && (p.w || []).includes(c.name));
   if (i >= 0 && ROOMS[S.plots[i].k]) return i;
@@ -695,6 +697,7 @@ const roomName = k =>
       ? 'the lodge'
       : 'the guardhouse';
 // A champion's wishes with whether each is placed in their room; picked once and kept.
+/** @param {Champion} c */
 export function wishes(c) {
   if (!c.wish) {
     const pool = (WISH.likes[c.pers] || Object.keys(FURNITURE)).filter(f => FURNITURE[f]);
@@ -704,6 +707,7 @@ export function wishes(c) {
     here = ((S.decor || {})[k] || []).map(d => d.f);
   return c.wish.map(f => ({ f, k, ok: here.includes(f) }));
 }
+/** @param {Champion} c */
 export function wishHtml(c) {
   const ws = wishes(c);
   if (!ws.length) return '';

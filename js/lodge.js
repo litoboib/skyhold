@@ -12,6 +12,7 @@ import { matsHtml } from './map.js';
 import { wishes } from './interior.js';
 import { draw } from './ui.js';
 
+/** @param {Champion} c */
 export function mood(c) {
   const h = c.hap ?? 50;
   return h >= 80
@@ -22,6 +23,7 @@ export function mood(c) {
         ? { e: '😕', n: 'Unhappy', m: 0.95 }
         : { e: '😞', n: 'Miserable', m: 0.85 };
 }
+/** @param {Champion} c */
 function hapBar(c) {
   const h = Math.round(c.hap ?? 50),
     col = h >= 80 ? '#3f9a62' : h >= 50 ? '#7fb24d' : h >= 25 ? '#d9a43a' : '#c4553c';
@@ -41,6 +43,7 @@ export function lodgeFix() {
     return n && ns.has(n) && !pt.has(n) && !L.rooms.includes(n) ? n : null;
   });
 }
+/** @param {Champion} c */
 export function homeTxt(c) {
   const L = S.lodge;
   if (!L) return 'No room yet';
@@ -54,11 +57,13 @@ const eligible = () =>
     .filter(
       c => (c.wins || 0) > 0 && !S.lodge.rooms.includes(c.name) && !S.lodge.chefs.includes(c.name),
     )
-    .sort((a, b) => S.champs.includes(b) - S.champs.includes(a) || b.wins - a.wins);
+    .sort((a, b) => +S.champs.includes(b) - +S.champs.includes(a) || b.wins - a.wins);
 export const canFill = () => !!S.lodge && S.lodge.rooms.includes(null) && eligible().length > 0;
+/** @param {Champion} c */
 function hapTarget(c) {
   return Math.min(100, hapBase(c) + WISH.hap * wishes(c).filter(w => w.ok).length);
 }
+/** @param {Champion} c */
 function hapBase(c) {
   const L = S.lodge;
   if (L.hp <= 0) return 40;

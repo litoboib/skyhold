@@ -14,6 +14,7 @@ export const watchN = () => S.plots.filter(p => p && p.k === 'watch' && p.hp > 0
   gSlots = () => 3 + 2 * watchN();
 export const isGuard = n => !!S.def && S.def.guards.some(g => g.n === n);
 // Guards fight harder in dungeon break battles: a share added to their health and attack.
+/** @param {Champion} c */
 export const gBonus = (c, g) => (BREAK.guard + 0.01 * (jLv(c, 'guard') - 1)) * (g.pat ? 0.5 : 1);
 export const dmul = () => Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
 const wallCost = n => ({ wood: 40 * n, stone: 80 * n, gold: 20 * n });
@@ -174,10 +175,11 @@ export function breakDamage(f) {
     hit = {};
   let ruin = 0;
   S.pop = Math.max(1, S.pop - lost);
-  const tg = S.plots
-    .filter(p => p && p.hp > 0)
-    .map(p => ({ o: p, n: BLD[p.k].n }))
-    .concat(S.lodge.hp > 0 ? [{ o: S.lodge, n: 'Champion lodge' }] : []);
+  /** @type {{ o: Plot | Lodge, n: string }[]} */
+  const tg = [
+    ...S.plots.filter(p => p && p.hp > 0).map(p => ({ o: p, n: BLD[p.k].n })),
+    ...(S.lodge.hp > 0 ? [{ o: S.lodge, n: 'Champion lodge' }] : []),
+  ];
   for (let j = 0; j < Math.max(1, Math.round(BREAK.hits * f)) && tg.length; j++) {
     const t = pick(tg),
       d = Math.round((40 + 8 * S.unlocked) * (0.7 + rand() * 0.6) * dmul()),

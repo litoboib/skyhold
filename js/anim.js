@@ -12,6 +12,7 @@ function animSeed(name) {
 }
 
 // Which idle style a champion uses, and how long one loop takes (ms).
+/** @param {Champion} c */
 function animStyle(c) {
   if (c.legend) return ['legend', 3200];
   if (fearful(c)) return ['fear', 2400];
@@ -31,6 +32,7 @@ function animDelay(period, name) {
 }
 
 // Wraps a champion icon in an animated span. CSS only animates it inside cards and headings.
+/** @param {Champion} c */
 export function avatar(c, inner) {
   const [k, p] = animStyle(c);
   return `<span class="av av-${k}" style="animation-duration:${p}ms;animation-delay:${animDelay(p, c.name)}ms">${inner}</span>`;

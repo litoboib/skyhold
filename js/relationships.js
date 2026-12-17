@@ -103,6 +103,7 @@ export function griefFor(dn, f) {
   });
   return out;
 }
+/** @param {Champion} c */
 export function bondMul(c, party) {
   let b = 0;
   party.forEach(o => {
@@ -112,6 +113,7 @@ export function bondMul(c, party) {
   });
   return 1 + Math.max(-0.15, Math.min(0.15, b));
 }
+/** @param {Champion} c */
 export function relHtml(c) {
   const L = allC()
     .filter(o => o !== c)

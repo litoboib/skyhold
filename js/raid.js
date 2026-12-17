@@ -60,6 +60,7 @@ export const rdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const rclamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // How each champion behaves in the raid.
+/** @param {Champion} c */
 function raidBeh(c) {
   if (c.role === 'tank') return 'tank';
   if (c.role === 'healer') return 'healer';

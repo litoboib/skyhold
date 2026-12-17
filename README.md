@@ -64,7 +64,10 @@ the main tables (gear, grades, monsters, ingredients) are described in `types/da
 field there when you add one to a table. The 3D views are checked too: every three.js call against
 three's own descriptions (`@types/three`, matching the bundled r170), and the views' state objects
 (the town's `T3`, a dungeon's `D3`, a room's `I3`) against `types/view3d.d.ts`; add a field there
-when you add one to a view.
+when you add one to a view. The save (`S`) and its champions, buildings, items and
+lodge are described in `types/save.d.ts`, so a misspelled save field (`S.champz`, `c.nmae`) fails
+the check; functions that take a champion say so with `/** @param {Champion} c */`. Add a field
+there when you add one to the save.
 
 ```bash
 npm run types

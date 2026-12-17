@@ -1,0 +1,215 @@
+// The shape of the save (S in js/core.js) for the type check (npm run types). The type check
+// then knows every field the game keeps: a misspelled one (S.champ, c.nmae) or a wrong kind of
+// value fails the check. Add a field here when you add one to the save.
+// Fields marked ? are missing from older saves, or only there once something has happened.
+
+/** What a resource is: wood, stone, gold, food, herbs, ore, potion. */
+type Res = Record<string, number>;
+
+/** A piece of gear or a consumable, in a bag, a slot or the stash. */
+interface Item {
+  /** kind: a GEAR key (weapon1h, helm, ...) or a CONSUMABLE key (potion, tonic, ...) */
+  k: string;
+  /** power (gear) */
+  p?: number;
+  /** shown name (gear) */
+  n?: string;
+  /** base: a BASES key (sword, mace, ...) */
+  b?: string;
+  /** grade: a GRADE key (common, rare, ...) */
+  g?: string;
+  /** how many (consumables stack) */
+  q?: number;
+  /** rune (enchanted gear) */
+  r?: string;
+}
+
+/** Gear a champion wears, by slot (main, off, head, body, ...). */
+type Equipped = Record<string, Item | null | undefined>;
+
+/** What a champion does with free time (js/wander.js): the spot, and hours left there. */
+interface Idle {
+  k: string;
+  h: number;
+}
+
+/** A champion, in the party (S.champs) or the reserve (S.bench). */
+interface Champion {
+  name: string;
+  /** tank, healer, damage, enhancer, sabotager */
+  role: string;
+  star: number;
+  /** grade within the star (summon tiers) */
+  tier?: number;
+  /** a small random spread on stats */
+  v?: number;
+  /** the deepest dungeon level cleared (climbing) */
+  fl?: number;
+  lv?: number;
+  /** damage dealers' class: Brawler, Assassin, Archer, Mage, Necromancer */
+  cls?: string;
+  /** a mage's element */
+  el?: string;
+  /** enhancer or sabotager skill */
+  skill?: string;
+  /** healer spells */
+  heals?: string[];
+  /** damage dealer skills */
+  dskills?: string[];
+  /** skill levels by skill */
+  sk?: Record<string, number>;
+  /** the player's hero */
+  hero?: boolean;
+  crest?: string;
+  col?: string;
+  /** personality (PERS) */
+  pers?: string;
+  /** sociability */
+  soc?: number;
+  /** resolve */
+  rs?: number;
+  /** happiness, 0 to 100 */
+  hap?: number;
+  /** mourning a fallen friend: their name, and hours left */
+  grief?: { n: string; h: number };
+  /** work experience (hours worked), before job skills */
+  wx?: number;
+  /** a legend's key (LEG) */
+  legend?: string;
+  /** a legend's bag, 10 places */
+  inv?: (Item | null)[];
+  eq?: Equipped;
+  skin?: string;
+  /** shows the skin */
+  sw?: number;
+  /** furniture wished for */
+  wish?: string[];
+  idle?: Idle;
+  wins?: number;
+  /** skill gains from expeditions, by job skill */
+  gs?: Record<string, number>;
+  /** when summoned */
+  born?: number;
+  xp?: number;
+}
+
+/** A building on a town plot. */
+interface Plot {
+  /** a BLD key */
+  k: string;
+  /** level */
+  l: number;
+  /** health (wrecked below its most) */
+  hp?: number;
+  /** names of the champions working there */
+  w?: string[];
+  /** what the workers made so far */
+  made?: number;
+  /** progress toward the next thing made (crafting buildings) */
+  prog?: number;
+}
+
+/** The champion lodge. */
+interface Lodge {
+  lv: number;
+  /** who sleeps in each room (names) */
+  rooms: (string | null)[];
+  chefs: (string | null)[];
+  hp?: number;
+  /** whether the last hour's meals were served */
+  fedOK?: boolean;
+}
+
+/** A guard at the town wall. */
+interface Guard {
+  n: string;
+  /** patrols */
+  pat: boolean;
+}
+
+/** An expedition out of the Wildgate. */
+interface Expedition {
+  team: string[];
+  /** the area's id */
+  z: string;
+  start: number;
+  end: number;
+}
+
+/** A furniture piece placed in a room. */
+interface Decor {
+  /** a FURNITURE key */
+  f: string;
+  x: number;
+  y: number;
+}
+
+/** The whole save. */
+interface Save {
+  /** the save layout's version (SAVE_STEPS in js/core.js) */
+  v: number;
+  res: Res;
+  champs: Champion[];
+  bench: Champion[];
+  /** levels of the old fixed buildings (forge, barracks, ...) */
+  b: Record<string, number>;
+  /** gear won (count) */
+  gear: number;
+  /** the deepest dungeon level open */
+  unlocked: number;
+  clearedAt: number;
+  pop: number;
+  report: string;
+  /** names already given out */
+  used: string[];
+  stash: Item[];
+  /** skins bought (ids) */
+  skins: string[];
+  plots: (Plot | null)[];
+  climbV: number;
+  started?: boolean;
+  /** dungeon levels seen */
+  seen?: Record<string, number>;
+  /** levels cleared for the first time (relic and reward checks) */
+  firstDone?: number[];
+  lodge?: Lodge;
+  def?: { wall: number; guards: Guard[]; found: Record<string, number> };
+  /** when happiness was last brought up to date */
+  hapT?: number;
+  /** who walks the town */
+  walker?: string;
+  heroName?: string;
+  heroAsked?: boolean;
+  /** the hero who left, by name */
+  heroGone?: string;
+  /** bonds between two champions ("A|B") */
+  rel?: Record<string, number>;
+  /** the wander log */
+  wlog?: { n: string; e: string; s: string; t: number; f: number }[];
+  /** towns freed */
+  liberated?: number;
+  relics?: Record<string, number>;
+  /** the last battle: win or loss */
+  last?: string;
+  /** happenings between champions */
+  evts?: { t: number; a: string; b: string; txt: string }[];
+  evNew?: string;
+  /** the fallen: name, role or class, the level they fell on (or town: fell defending it) */
+  fallen?: { n: string; r: string; L: number; town?: number }[];
+  legendNew?: boolean;
+  exp?: Expedition | null;
+  lastExp?: string;
+  expNew?: boolean;
+  /** pantry: ingredients by key */
+  ing?: Record<string, number>;
+  /** materials by key */
+  mats?: Record<string, number>;
+  /** furniture placed, by room */
+  decor?: Record<string, Decor[]>;
+  /** furniture kept in store, by key */
+  furn?: Record<string, number>;
+  /** dungeon breaks waiting */
+  breakQ?: number;
+  /** towns before this one (after a fall) */
+  towns?: { lv: number; fallen: number; hero: string; at: number }[];
+}

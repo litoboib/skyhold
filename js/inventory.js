@@ -105,6 +105,7 @@ export function runeTxt(it) {
   );
 }
 // Battle effects of a champion's runes: extra move speed, crit chance, and weapon elements.
+/** @param {Champion} c */
 export function runeFx(c) {
   const o = { spd: 0, crit: 0, els: [] };
   for (const s in c.eq || {}) {
@@ -121,6 +122,7 @@ export function newConsumable() {
   return { k: pick(Object.keys(CONSUMABLE)), q: 1 };
 }
 // Adds up to n of consumable k to c's bag, filling stacks first. Returns how many fit.
+/** @param {Champion} c */
 function bagAdd(c, k, n) {
   ensureInv(c);
   let left = n;
@@ -156,6 +158,7 @@ export function drop(L) {
   S.stash.push(...got);
   return got;
 }
+/** @param {Champion} c */
 export function ensureInv(c) {
   if (c.hap == null) c.hap = 50;
   if (!c.lv) c.lv = 1;
@@ -166,6 +169,7 @@ export function ensureInv(c) {
 }
 // Every champion gets one common, low-grade weapon for their class, once (c.sw marks it):
 // when summoned, recruited or made, and champions from older saves with empty hands.
+/** @param {Champion} c */
 function starterWeapon(c) {
   if (c.sw) return;
   c.sw = 1;
@@ -179,14 +183,17 @@ function starterWeapon(c) {
   }
 }
 // What a champion can wield: by class for damage dealers, by role for everyone else.
+/** @param {Champion} c */
 const wieldOf = c =>
   WIELD[c.role === 'damage' ? c.cls : c.role] || (c.role === 'damage' ? WIELD_DEFAULT : WIELD.tank);
 // Weapons and shields fit those whose wield groups include them; armor, those trained for its
 // weight; jewelry and belts, anyone. Give the item (it) to check its armor weight too.
+/** @param {Champion} c */
 export function canUse(c, k, it) {
   return !useWhy(c, it || { k });
 }
 // Why c cannot use item it, or '' if they can.
+/** @param {Champion} c */
 function useWhy(c, it) {
   const g = GEAR[it.k] && GEAR[it.k].grp,
     wt = baseOf(it).wt,
@@ -199,6 +206,7 @@ function useWhy(c, it) {
 }
 // The ranged weapon profile an Archer fights with (a plain bow when none is equipped):
 // { shots, hit, crit?, pierce?, atk, d }.
+/** @param {Champion} c */
 export function rangedOf(c) {
   if (c.cls !== 'Archer') return null;
   const m = c.eq && c.eq.main,
@@ -206,8 +214,10 @@ export function rangedOf(c) {
     G = GEAR[k];
   return { ...G.shot, atk: G.stat.atk, d: G.d };
 }
+/** @param {Champion} c */
 const dual = c => !!wieldOf(c).dual;
 const two = it => !!it && gearOf(it.k).hands === 2;
+/** @param {Champion} c */
 export function eqBonus(c) {
   const q = { hp: 0, atk: 0, def: 0 };
   for (const s in c.eq || {}) {
@@ -223,6 +233,7 @@ export function eqBonus(c) {
   }
   return q;
 }
+/** @param {Champion} c */
 export function equip(c, idx) {
   const it = c.inv[idx];
   if (!it) return '';
@@ -243,6 +254,7 @@ export function equip(c, idx) {
   eq[s] = it;
   return '';
 }
+/** @param {Champion} c */
 function unequip(c, s) {
   const it = c.eq[s];
   if (!it) return '';
@@ -252,6 +264,7 @@ function unequip(c, s) {
   delete c.eq[s];
   return '';
 }
+/** @param {Champion} c */
 export function invHtml(c) {
   ensureInv(c);
   S.stash = S.stash || [];

@@ -225,7 +225,9 @@ function pantryHtml() {
       '',
     )}<p class="syp">Ingredients from the wilds and the farms, kept for cooking and brewing. What turns up depends on the land and the season.</p>`;
 }
+/** @param {Champion} c */
 export const aff = (c, s) => AFF[s][c.cls] || AFF[s][c.role] || 1;
+/** @param {Champion} c */
 export const gLv = (c, s) => 1 + Math.min(9, Math.floor(((c.gs || {})[s] || 0) / 6));
 export function wildNow() {
   const t = Date.now() / HR,
@@ -249,6 +251,7 @@ export function wildArt(w) {
 }
 export const isOut = n => !!S.exp && S.exp.team.includes(n);
 export const isWorker = n => S.plots.some(p => p && (p.w || []).includes(n));
+/** @param {Champion} c */
 export function noParty(c, out) {
   const rv = S.champs.find(o => o !== c && o !== out && relV(c.name, o.name) <= -30);
   return fearful(c)
@@ -363,6 +366,7 @@ function sendExp() {
   save();
   draw();
 }
+/** @param {Champion} c */
 function skillHint(c, z) {
   return [...new Set(z.sk.map(x => x[0]))].map(k => SKI[k] + gLv(c, k)).join(' ');
 }

@@ -107,10 +107,12 @@ export function summon(hero) {
 }
 // Base stat multiplier from stars. Promoted champions (c.born = star they were summoned at)
 // get only PROMO_SHARE of the gain, so a summoned champion of the same star is stronger.
+/** @param {Champion} c */
 function starMul(c) {
   const b = c.born ?? c.star;
   return STAR[b] + PROMO_SHARE * (STAR[c.star] - STAR[b]);
 }
+/** @param {Champion} c */
 export function stats(c) {
   const m =
       starMul(c) *
@@ -129,6 +131,7 @@ export function stats(c) {
   };
 }
 // Picks a healer's own set of spells: always at least one that heals a single ally quickly.
+/** @param {Champion} c */
 function pickHeals(c) {
   const ids = Object.keys(HEAL_SKILLS).sort(() => rand() - 0.5),
     n = Math.min(ids.length, HEAL_LEARN[c.star] || 2),
@@ -139,6 +142,7 @@ function pickHeals(c) {
   }
   return out;
 }
+/** @param {Champion} c */
 export function addCls(c) {
   if (c.role === 'healer' && !c.heals) c.heals = pickHeals(c);
   if (!c.pers) c.pers = pick(Object.keys(PERS));
@@ -162,6 +166,7 @@ export function addCls(c) {
   if (c.role === 'damage' && !c.dskills) c.dskills = pickDps(c);
 }
 // A mage's elemental path, with which spells they know right now.
+/** @param {Champion} c */
 export function magePath(c) {
   const path = c.cls === 'Mage' && c.el && MAGE_SPELLS[c.el];
   if (!path) return [];
@@ -169,6 +174,7 @@ export function magePath(c) {
   return path.map(sp => ({ ...sp, known: eff >= sp.lv }));
 }
 // Picks a damage dealer's own random skills, from those that suit melee or ranged fighters.
+/** @param {Champion} c */
 function pickDps(c) {
   const style = c.cls === 'Brawler' || c.cls === 'Assassin' ? 'melee' : 'ranged',
     ids = Object.keys(DPS_SKILLS)
@@ -213,7 +219,9 @@ function rollStar() {
   return 1;
 }
 // Dungeon climb: c.fl is the highest dungeon level this champion has cleared themselves.
+/** @param {Champion} c */
 export const floorOf = c => c.fl || 0;
+/** @param {Champion} c */
 export function setFloor(c, f) {
   c.fl = f;
   c.lv = Math.min(MAX_LV, f + 1);
@@ -267,11 +275,13 @@ export function unitsHtml() {
    )}</div>${UI.utab === 'skins' ? skinsHtml(c) : UI.utab === 'skills' ? skillsHtml(c) : UI.utab === 'gear' ? invHtml(c) : UI.utab === 'social' ? socialHtml(c, row) : combatHtml(c, s, row, crit, acc, d) + promoHtml(c)}<button class="cta" id="sw" ${UI.busy || !(S.bench || []).length ? 'disabled' : ''}>${t(UI.usw ? 'units.cancelSwap' : x.loc === 'Reserve' ? (S.champs.length < PARTY_MAX ? 'units.add' : 'units.swapIn') : 'units.swapOut')}</button>
  <p style="font-size:calc(12.5px*var(--ts,1));color:var(--mute);margin:8px 0 0">${t(UI.usw ? (x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty') : 'units.statsNote')}</p></div>`;
 }
+/** @param {Champion} c */
 export function ico(c) {
   const k = SKINS.find(x => x.id === c.skin);
   if (c.legend && !k) return avatar(c, `<img class="pic" src="${LEG[c.legend].img}" alt="">`);
   return avatar(c, k ? k.e : RI[c.role]);
 }
+/** @param {Champion} c */
 function skinsHtml(c) {
   const own = SKINS.filter(k => k.r === c.role && (S.skins || []).includes(k.id));
   const sc = (id, e, n, bg) => {
@@ -359,6 +369,7 @@ function synth() {
   save();
   draw();
 }
+/** @param {Champion} c */
 export function resolve(c) {
   const r = Math.max(c.legend === 'emberlyn' ? 40 : 0, c.rs ?? 50);
   return r >= 70
@@ -369,7 +380,9 @@ export function resolve(c) {
         ? { e: '😟', n: 'Shaken' }
         : { e: '😨', n: 'Fearful' };
 }
+/** @param {Champion} c */
 export const fearful = c => c.legend !== 'emberlyn' && (c.rs ?? 50) < 20;
+/** @param {Champion} c */
 function resolveTxt(c) {
   const r = resolve(c);
   return r.e + ' ' + Math.round(c.rs ?? 50) + ' · ' + r.n;
@@ -383,6 +396,7 @@ export function fallenHtml() {
     .map(x => `🪦 ${x.n}, ${x.r}, ${x.town ? 'fell defending the town' : 'fell on level ' + x.L}`)
     .join('<br>')}</p>`;
 }
+/** @param {Champion} c */
 function skillsHtml(c) {
   const bar = (h, per, l) =>
     `<div class="hb" style="height:6px;margin-top:3px"><i style="width:${l >= 10 ? 100 : Math.round((100 * (h % per)) / per)}%;background:var(--acc)"></i></div>`;
@@ -455,6 +469,7 @@ export function codexHtml() {
     })
     .join('')}</details>`;
 }
+/** @param {Champion} c */
 function combatHtml(c, s, row, crit, acc, d) {
   const k = c.cls,
     m = mood(c),
@@ -486,9 +501,11 @@ function combatHtml(c, s, row, crit, acc, d) {
       : ''
   }${c.legend ? `<p class="syp">${LEG[c.legend].kit.map(x => `<b>${x[0]}:</b> ${x[1]}`).join('<br>')}</p>` : ''}`;
 }
+/** @param {Champion} c */
 function socialHtml(c, row) {
   return socialBase(c, row) + wishHtml(c);
 }
+/** @param {Champion} c */
 function socialBase(c, row) {
   const so = c.soc ?? 50,
     sl = so >= 70 ? 'Very social' : so >= 45 ? 'Friendly' : so >= 25 ? 'Reserved' : 'Loner';
@@ -496,10 +513,12 @@ function socialBase(c, row) {
 }
 
 // ---------- star promotion ----------
+/** @param {Champion} c */
 function promoInfo(c) {
   const p = !c.legend && PROMOTE[c.star];
   return p ? { ...p, ready: floorOf(c) >= p.at, paid: afford(p.cost) } : null;
 }
+/** @param {Champion} c */
 function promoHtml(c) {
   const p = promoInfo(c);
   const head = '<h2 style="margin:12px 0 6px">Star promotion</h2>';
@@ -516,6 +535,7 @@ function promoHtml(c) {
     `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${UI.promoArm ? t('promo.confirm', { name: c.name }) : t('promo.go')}</button>`
   );
 }
+/** @param {Champion} c */
 export function tryPromote(c) {
   const p = promoInfo(c);
   if (!p || !p.ready || !p.paid || UI.busy) return;

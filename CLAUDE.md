@@ -29,7 +29,8 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
 - Game data tables: `monsters.js`, `gear.js`, `buildings.js`, `ingredients.js`, `skills.js`.
 - All player-facing wording belongs in `js/text.js` (`t('key', {parts})`).
-- `S` (core.js) is the save: change it with `setS()`. Screen state lives in the `UI` object.
+- `S` (core.js) is the save (shape in `types/save.d.ts`; add new fields there): change it with
+  `setS()`. Screen state lives in the `UI` object.
   A module cannot assign another module's `let`; use an object field or a setter.
 - 3D views: `town3d*.js`, `delve3d*.js`, `inside3d*.js`; their shapes are typed in
   `types/view3d.d.ts`.

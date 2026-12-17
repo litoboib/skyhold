@@ -24,6 +24,7 @@ const HROLE = {
   sabotager: 'Weakens the monsters with a curse.',
 };
 export const heroOf = () => allC().find(c => c.hero);
+/** @param {Champion} c */
 export const heroTag = c =>
   c && c.hero
     ? `<span class="hcr" style="color:${c.col}" title="Your hero">${c.crest}</span> `

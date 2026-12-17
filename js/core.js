@@ -29,6 +29,7 @@ export const pick = a => a[rnd(a.length)];
 export const vpick = a => a[Math.floor(Math.random() * a.length)];
 // The 3D views' scale: world units → 3D units (one kit block is 40 world units).
 export const T3S = 1 / 40;
+/** The save: everything the player has (its shape: types/save.d.ts). @type {Save} */
 export let S;
 // Replaces the whole save (a new game, or a loaded one).
 export function setS(v) {
@@ -76,6 +77,7 @@ export const UI = {
   // When the player last touched the screen (the battery saver in js/town3d.js).
   gfxTouched: performance.now(),
 };
+/** @returns {Save} */
 export function fresh() {
   return {
     res: { wood: 0, stone: 0, gold: 0, food: 40, herbs: 0, ore: 0, potion: 0 },
