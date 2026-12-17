@@ -36,8 +36,11 @@ const broken = () => {
     if (!(p.hp >= 0 && p.hp <= maxHp(p))) b.push(`plot ${i} health ${p.hp} of ${maxHp(p)}`);
   });
   if (!(S.unlocked >= 1 && S.unlocked <= 100)) b.push('unlocked level ' + S.unlocked);
+  // Browsers keep about 5 MB per site; a save that keeps growing with play would one day stop
+  // saving. 500 KB is far beyond what a long game needs.
   try {
-    JSON.parse(JSON.stringify(S));
+    const kb = JSON.stringify(S).length / 1024;
+    if (kb > 500) b.push(`the save is ${Math.round(kb)} KB`);
   } catch (e) {
     b.push('the save cannot be written: ' + e.message);
   }
@@ -133,7 +136,10 @@ module.exports = {
         await page.clock.fastForward(31e3);
         bad = await page.evaluate(broken);
         ok(!bad.length, `day ${day}, hours later: ${bad.join('; ')}`);
-        if (process.env.SOAK_DAYS) console.log(`    day ${day}: ${did}`);
+        if (process.env.SOAK_DAYS) {
+          const kb = await page.evaluate(() => Math.round(JSON.stringify(S).length / 1024));
+          console.log(`    day ${day} (save ${kb} KB): ${did}`);
+        }
       }
     }),
 };
