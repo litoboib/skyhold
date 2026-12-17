@@ -1,15 +1,14 @@
 // Building data: the island's buildings, the lodge, town jobs, rooms and furniture inside
 // buildings, and the Magic Tower.
-
 // The island's buildings. cat: its category (BLD_CAT). e: icon. n: name. d: what it does.
 // c: what level 1 costs (bcost() in js/town.js scales it for higher levels).
-const BLD_CAT = {
+export const BLD_CAT = {
   war: 'Military',
   make: 'Production',
   civic: 'Civic',
   arcane: 'Arcane',
 };
-const BLD = {
+export const BLD = {
   forge: { cat: 'war', e: '⚒️', n: 'Forge', d: '+6% attack per level', c: { wood: 20, stone: 10 } },
   barracks: {
     cat: 'war',
@@ -70,7 +69,7 @@ const BLD = {
 };
 // Buildings planned for later: not buildable yet, kept here as the plan. To add one, give it an
 // entry in BLD (and a job in JOB if champions work there).
-const BLD_IDEAS = {
+export const BLD_IDEAS = {
   tavern: { cat: 'civic', n: 'Tavern', d: 'Champions relax, make friends and take on bounties.' },
   kitchen: {
     cat: 'make',
@@ -97,9 +96,9 @@ const BLD_IDEAS = {
     d: 'Slows dungeon-break invaders before they reach the gate.',
   },
 };
-const AMEN = ['Bunk rooms', 'Dining hall', 'Bathhouse', 'Training yard', 'Sky garden'],
+export const AMEN = ['Bunk rooms', 'Dining hall', 'Bathhouse', 'Training yard', 'Sky garden'],
   MEALS = ['Simple stew', 'Hearty roast', 'Spiced feast', 'Skyfruit banquet', 'Royal banquet'];
-const JOB = {
+export const JOB = {
   farm: {
     t: 'Farmer',
     e: '🧑‍🌾',
@@ -134,7 +133,7 @@ const JOB = {
 // c fill color, solid:false to walk over it. `job`, `rest`, `cook`: where workers, relaxing
 // champions and chefs stand. `act`: a town screen it opens (Manage workers, Open lodge...).
 // `say`: a line shown when a champion walks up to it.
-const ROOMS = {
+export const ROOMS = {
   forge: {
     wall: '#5a4a44',
     floor: '#7b6a5c',
@@ -544,8 +543,8 @@ const ROOMS = {
 // grid tiles of FURN_TILE. Placed pieces you remove go to storage (S.furn) to reuse. `rest`:
 // relaxing champions use it; solid:false: walk over it. Later: crafted pieces, store pieces,
 // and champions who want particular furniture.
-const FURN_TILE = 40;
-const FURNITURE = {
+export const FURN_TILE = 40;
+export const FURNITURE = {
   chair: { e: '🪑', n: 'Chair', w: 1, h: 1, c: '#8a6648', rest: 1, cost: { wood: 8 } },
   plant: { e: '🪴', n: 'Potted plant', w: 1, h: 1, c: '#5a7a4a', cost: { wood: 4, herbs: 4 } },
   lamp: { e: '🏮', n: 'Lantern', w: 1, h: 1, c: '#6b4f36', cost: { wood: 4, gold: 6 } },
@@ -569,7 +568,7 @@ const FURNITURE = {
 // Magic Tower blueprint. A work in progress: only wings with live:true do anything yet; the rest
 // are planned and show as locked previews in the tower screen. `lv` is the tower level a wing
 // opens at. `unlock` is the dungeon level the player must reach before the tower can be built.
-const TOWER = {
+export const TOWER = {
   unlock: 5,
   classes: ['Mage'],
   spellPow: 0.02,
@@ -621,8 +620,8 @@ const TOWER = {
     },
   ],
 };
-const JSK = { farm: 'farm', smithy: 'smith', apoth: 'brew', tower: 'arcane' };
-const SKL = {
+export const JSK = { farm: 'farm', smithy: 'smith', apoth: 'brew', tower: 'arcane' };
+export const SKL = {
   farm: { e: '🌾', n: 'Farming', fx: 'Each level makes farm work 10% faster.' },
   cook: { e: '🍳', n: 'Cooking', fx: 'Every 2 levels, a chef can feed 1 more lodge resident.' },
   smith: { e: '🔨', n: 'Smithing', fx: 'Each level makes smithy work 10% faster.' },

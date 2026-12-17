@@ -8,7 +8,7 @@
 // relative to the others found the same way (1 = common, 0.2 = rare). use: what it is for, for
 // recipes to come: 'cook' (lodge meals), 'brew' (potions) or 'craft'. d: one line about it.
 /** @type {Record<string, Ingredient>} */
-const INGREDIENTS = {
+export const INGREDIENTS = {
   // ---------- foraging ----------
   thyme: {
     n: 'Wild thyme',
@@ -351,9 +351,9 @@ const INGREDIENTS = {
 };
 // How many ingredients turn up. Expeditions: per champion, per hour, for each gathering skill the
 // area uses (times the champion's affinity for that skill). Farms: per point of food grown.
-const ING_RATE = { wild: 0.3, farm: 0.05 };
+export const ING_RATE = { wild: 0.3, farm: 0.05 };
 // Shown names for the ways ingredients are found.
-const ING_BY = {
+export const ING_BY = {
   forage: 'Foraging',
   wood: 'Woodcutting',
   mine: 'Mining',

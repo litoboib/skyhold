@@ -1,9 +1,13 @@
 // @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // The town in 3D, part 2 of 4 (js/town3d.js starts it): the parts of the town that never
 // change (ground, walls, gate, portal, trees), and the buildings on the plots.
-
 // ---------- the town that does not change ----------
-function t3World() {
+import { S, T3S } from './core.js';
+import { wildNow } from './wildgate.js';
+import { ROOF, TFIX, TLAMPS, TPROPS, TTREES, TW, TWALL, TWH, TWW, twStatic } from './townwalk.js';
+import { T3, t3Batch } from './town3d.js';
+
+export function t3World() {
   const S3 = T3.scene;
   // The ground: the 2D town's painted streets, lots, grass and flowers, laid flat.
   const tex = new THREE.CanvasTexture(twStatic());
@@ -259,7 +263,7 @@ function t3World() {
 }
 
 // ---------- buildings (rebuilt when the plots change) ----------
-const T3HOUSE = {
+export const T3HOUSE = {
   // walls: plain stone, plastered, or fortified; storeys; a flat fortified top instead of a roof
   lodge: { wall: 'wall-paint', storeys: 2, roof: '#8a3a2a' },
   guard: { wall: 'wall-fortified', storeys: 2, flat: 1 },
@@ -269,7 +273,7 @@ const T3HOUSE = {
   smithy: { wall: 'wall', storeys: 1, roof: '#4e4440' },
   forge: { wall: 'wall', storeys: 1, roof: '#8a4a3a' },
 };
-function t3Places() {
+export function t3Places() {
   const sig = JSON.stringify(
     TW.places.map(q => [
       q.key,
@@ -303,7 +307,7 @@ function t3Places() {
 }
 // One place as a group of merged meshes, or null for ones with nothing standing (empty lots
 // get a little fence; the portal and Wildgate are part of the walls and field).
-function t3Building(q) {
+export function t3Building(q) {
   const b = t3Batch(),
     k = q.p ? q.p.k : q.key,
     cx = (q.x + q.w / 2) * T3S,
@@ -426,7 +430,7 @@ function t3Building(q) {
   return g;
 }
 // Warm window panes in front of a building's front windows, lit after dark.
-function t3Windows(g, q, cx, fz, wins, H) {
+export function t3Windows(g, q, cx, fz, wins, H) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0 });
   (cx != null ? [[cx, Math.max(0, H - 2)]] : wins).forEach(([x, y]) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.3), mat);

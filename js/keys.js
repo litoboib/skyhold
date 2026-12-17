@@ -2,7 +2,14 @@
 // Town streets and building interiors: arrow keys or WASD walk your champion, Enter or Space
 // goes to whoever or whatever is nearest, Escape closes its panel. Battles and dungeons: 1-5 pick
 // a champion, the arrow keys move them (or the party's leader), Escape lets go of them.
-const KEY_DIR = {
+import { t } from './text.js';
+import { R } from './raid.js';
+import { raidOrderMove, raidSelect } from './raidcontrol.js';
+import { delveLeadPick, delveShown, delveTap } from './delve.js';
+import { IN, iBlocked, inPanel, inTap } from './interior.js';
+import { TPROPS, TW, twBlocked, twPanel, twTap } from './townwalk.js';
+
+export const KEY_DIR = {
   ArrowUp: [0, -1],
   w: [0, -1],
   ArrowDown: [0, 1],
@@ -12,11 +19,11 @@ const KEY_DIR = {
   ArrowRight: [1, 0],
   d: [1, 0],
 };
-const keysHeld = new Set();
-let keyRaf = 0;
+export const keysHeld = new Set();
+export let keyRaf = 0;
 
 // Which keyboard-driven view is on screen: 'raid', 'inside', 'town' or ''.
-function keyScene() {
+export function keyScene() {
   const shown = id => {
     const e = document.getElementById(id);
     return !!(e && e.getClientRects().length);
@@ -27,13 +34,13 @@ function keyScene() {
   return '';
 }
 // Keys go to the game only when no field, list or dialog wants them.
-function keyFree(e) {
+export function keyFree(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
   const tg = /** @type {HTMLElement} */ (e.target);
   if (tg && /^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)) return false;
   return document.getElementById('settings').hidden;
 }
-const keyDir = () => {
+export const keyDir = () => {
   let dx = 0,
     dy = 0;
   keysHeld.forEach(k => {
@@ -48,7 +55,7 @@ const keyDir = () => {
 };
 
 // Walking with held keys: each frame your champion heads a short step that way, if it is clear.
-function keyWalk() {
+export function keyWalk() {
   keyRaf = 0;
   const dir = keyDir(),
     sc = keyScene();
@@ -77,7 +84,7 @@ function keyWalk() {
   keyRaf = requestAnimationFrame(keyWalk);
 }
 // The nearest person or place to your champion, as a point to tap, within reach.
-function keyNearest(sc) {
+export function keyNearest(sc) {
   const G = sc === 'town' ? TW : IN,
     you = G.you,
     rects = sc === 'town' ? G.places.concat(TPROPS) : G.room.props;
@@ -95,7 +102,7 @@ function keyNearest(sc) {
   });
   return best;
 }
-function keyRaid(key) {
+export function keyRaid(key) {
   const n = +key;
   if (n >= 1 && n <= 5) {
     const u = R.units[n - 1];
@@ -117,7 +124,7 @@ function keyRaid(key) {
   return true;
 }
 // Letters count the same in either case (W or w).
-const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+export const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 document.addEventListener('keydown', e => {
   if (!keyFree(e)) return;
   const key = keyOf(e);
@@ -160,7 +167,7 @@ window.addEventListener('blur', () => keysHeld.clear());
 // ---------- spoken descriptions ----------
 // Each canvas view gets a short description of what it shows, kept up to date, so a screen
 // reader can tell where you are and what is around you.
-function sayScene(sc) {
+export function sayScene(sc) {
   if (sc === 'raid') {
     const up = R.units.filter(u => !u.dead),
       foes = R.gobs.filter(g => !g.dead && delveShown(g)).length;

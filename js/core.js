@@ -1,11 +1,10 @@
 // Core helpers and game state: random helpers, UI state variables, save/load, resource checks.
-
 // The game's dice: summons, drops, maps, fights and events roll rand(); purely visual touches
 // (sparks, rain, idle animations) use Math.random, so they never change what happens.
 // Repeatable randomness, for tests and bug hunting: when the page sets window.SKYHOLD_SEED
 // before the game loads (tests/lib.js does with open({ seed })), rand() gives the same numbers
 // every run, so the same steps give the same summons, drops and maps. Players never set it.
-let rand = Math.random;
+export let rand = Math.random;
 if (typeof window !== 'undefined' && window.SKYHOLD_SEED !== undefined) {
   let a = 0;
   for (const ch of String(window.SKYHOLD_SEED)) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;
@@ -17,19 +16,21 @@ if (typeof window !== 'undefined' && window.SKYHOLD_SEED !== undefined) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const rnd = n => Math.floor(rand() * n);
-const pick = a => a[rnd(a.length)];
+export const rnd = n => Math.floor(rand() * n);
+export const pick = a => a[rnd(a.length)];
 // For looks only (who walks where, idle chatter): never the game's dice, so animations running
 // at a different speed cannot change what the dice roll.
-const vpick = a => a[Math.floor(Math.random() * a.length)];
-let S;
+export const vpick = a => a[Math.floor(Math.random() * a.length)];
+// The 3D views' scale: world units → 3D units (one kit block is 40 world units).
+export const T3S = 1 / 40;
+export let S;
 // Replaces the whole save (a new game, or a loaded one).
-function setS(v) {
+export function setS(v) {
   S = v;
 }
 // What the screens show right now: the open tab, what is selected, messages, and whether a
 // battle is running. One object, so any file can change it.
-const UI = {
+export const UI = {
   busy: false,
   sel: 1,
   psel: null,
@@ -69,7 +70,7 @@ const UI = {
   // When the player last touched the screen (the battery saver in js/town3d.js).
   gfxTouched: performance.now(),
 };
-function fresh() {
+export function fresh() {
   return {
     res: { wood: 0, stone: 0, gold: 0, food: 40, herbs: 0, ore: 0, potion: 0 },
     champs: [],
@@ -93,22 +94,22 @@ function fresh() {
 // changed too, add a step to SAVE_STEPS: step i upgrades a save from version i to i + 1, and
 // loading runs every step a save has not had yet, in order. Steps only reshape data so the game
 // can read it; they never give or take anything.
-const SAVE_STEPS = [
+export const SAVE_STEPS = [
   // 0 → 1: saves from before versions. The checks in main.js bring them up to date.
   s => s,
 ];
-const SAVE_V = SAVE_STEPS.length;
+export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
 // this copy must not overwrite it), 'broken' (unreadable; set aside as skyhold-broken) or
 // 'restored' (unreadable, and the last save that loaded well was brought back instead).
-let saveProblem = null;
-function upgradeSave(s) {
+export let saveProblem = null;
+export function upgradeSave(s) {
   for (let v = s.v || 0; v < SAVE_V; v++) s = SAVE_STEPS[v](s) || s;
   s.v = SAVE_V;
   return s;
 }
 // A save's text as a save, or null when it is not one.
-function readSave(r) {
+export function readSave(r) {
   try {
     const s = JSON.parse(r);
     return s && typeof s === 'object' && Array.isArray(s.champs) ? s : null;
@@ -116,7 +117,7 @@ function readSave(r) {
     return null;
   }
 }
-function load() {
+export function load() {
   let r = null;
   try {
     r = localStorage.getItem('skyhold');
@@ -148,15 +149,15 @@ function load() {
   }
   return upgradeSave(s);
 }
-function save() {
+export function save() {
   if (saveProblem === 'newer') return;
   try {
     localStorage.setItem('skyhold', JSON.stringify(S));
   } catch (e) {}
 }
-const allC = () => S.champs.concat(S.bench || []);
-function dur(ms) {
+export const allC = () => S.champs.concat(S.bench || []);
+export function dur(ms) {
   const m = Math.max(0, Math.round(ms / 6e4));
   return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm';
 }
-const afford = c => Object.keys(c).every(r => S.res[r] >= c[r]);
+export const afford = c => Object.keys(c).every(r => S.res[r] >= c[r]);

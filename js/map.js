@@ -1,5 +1,34 @@
 // Island map: building art, terrain, detail panels, build bar, map actions.
-const PP = [
+import { t } from './text.js';
+import { PARTY_MAX, SUMMON_GOLD } from './champions.js';
+import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
+import { RAID } from './dungeons.js';
+import { RESI, RESN, WX, WXL } from './life.js';
+import { S, UI, afford, allC, dur, save } from './core.js';
+import { wxNow } from './weather.js';
+import { floorOf, foundTown, legendFree, shortHanded, starOdds, summonOne } from './units.js';
+import { lodgeArt } from './lodge.js';
+import {
+  bcost,
+  bldLocked,
+  hpBarHtml,
+  hpMini,
+  lodgeBase,
+  lodgeMax,
+  maxHp,
+  repCost,
+  slots,
+} from './town.js';
+import { wildArt, wildNow } from './wildgate.js';
+import { dmul, gSlots, left } from './defenses.js';
+import { fight, matchupHtml, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
+import { WALK, atSpot, walkersHtml, wanderPanel } from './wander.js';
+import { enterRoom } from './interior.js';
+import { heroOpen } from './hero.js';
+import { draw } from './ui.js';
+import { SET, saveSet } from './audio.js';
+
+export const PP = [
   [16, 36.7],
   [38, 36.7],
   [62, 36.7],
@@ -9,9 +38,9 @@ const PP = [
   [62, 55.8],
   [84, 55.8],
 ];
-const PATCH =
+export const PATCH =
   '<ellipse cx="50" cy="66" rx="46" ry="21" fill="#a8825a"/><ellipse cx="50" cy="64" rx="42" ry="18" fill="#c9a578"/>';
-const ART = {
+export const ART = {
   forge:
     '<rect x="27" y="36" width="46" height="28" fill="#a3a3a8"/><rect x="27" y="56" width="46" height="8" fill="#7d7d85"/><polygon points="22,38 50,14 78,38" fill="#b3452f"/><rect x="63" y="12" width="8" height="20" fill="#6e6e76"/><circle cx="68" cy="8" r="4" fill="#d9d9de" opacity=".8"/><circle cx="74" cy="3" r="3" fill="#d9d9de" opacity=".6"/><rect x="42" y="46" width="16" height="18" rx="2" fill="#ffb84d"/><rect x="45" y="53" width="10" height="4" fill="#5b3a20"/>',
   barracks:
@@ -38,15 +67,15 @@ const ART = {
   portal:
     '<rect x="24" y="64" width="52" height="5" rx="2" fill="#6f6c80"/><ellipse cx="50" cy="40" rx="22" ry="28" fill="#2a2146" stroke="#8d8aa3" stroke-width="7"/><ellipse cx="50" cy="40" rx="15" ry="21" fill="#9d90f0" opacity=".85"/><ellipse cx="50" cy="40" rx="8" ry="13" fill="#e6e0ff" opacity=".7"/>',
 };
-const art = k =>
+export const art = k =>
   `<svg viewBox="0 0 100 90" aria-hidden="true">${PATCH}${k === 'lodge' ? lodgeArt(S.lodge ? S.lodge.lv : 1) : k === 'wild' ? wildArt(wildNow()) : ART[k]}</svg>`;
-const EMPTY =
+export const EMPTY =
   '<svg viewBox="0 0 100 90" aria-hidden="true"><ellipse cx="50" cy="66" rx="44" ry="20" fill="#caa67c" stroke="#8f6a43" stroke-width="2" stroke-dasharray="6 4"/><text x="50" y="75" text-anchor="middle" font-size="26" font-weight="700" fill="#7b5a3a">+</text></svg>';
-const tree = (x, y) =>
+export const tree = (x, y) =>
   `<rect x="${x - 0.8}" y="${y}" width="1.6" height="3.4" fill="#6b4a2f"/><circle cx="${x}" cy="${y - 1}" r="4.2" fill="#4f8f3f"/><circle cx="${x - 1.3}" cy="${y - 2.4}" r="2.3" fill="#72b457"/>`;
-const RD = 'M0 40H100M0 69.4H100M50 24V150M24 24V40M76 24V40';
-const TERRAIN = `<svg class="vsvg" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="150" class="dr"/><ellipse cx="27" cy="76" rx="5" ry="2" class="dr2"/><ellipse cx="73" cy="47" rx="5" ry="2" class="dr2"/><ellipse cx="14" cy="96" rx="7" ry="2.4" class="dr2"/><ellipse cx="86" cy="98" rx="6" ry="2.2" class="dr2"/><path d="M0 0H100V27C88 32 76 25 62 29S34 35 20 29S6 27 0 30Z" class="gd"/><ellipse cx="20" cy="14" rx="20" ry="8" class="gd2"/><ellipse cx="82" cy="12" rx="17" ry="7" class="gd2"/><path d="${RD}" class="rl" stroke-width="6.6"/><path d="${RD}" class="rd" stroke-width="5"/>${tree(5, 24)}${tree(95, 24)}</svg>`;
-function matsHtml(c) {
+export const RD = 'M0 40H100M0 69.4H100M50 24V150M24 24V40M76 24V40';
+export const TERRAIN = `<svg class="vsvg" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="150" class="dr"/><ellipse cx="27" cy="76" rx="5" ry="2" class="dr2"/><ellipse cx="73" cy="47" rx="5" ry="2" class="dr2"/><ellipse cx="14" cy="96" rx="7" ry="2.4" class="dr2"/><ellipse cx="86" cy="98" rx="6" ry="2.2" class="dr2"/><path d="M0 0H100V27C88 32 76 25 62 29S34 35 20 29S6 27 0 30Z" class="gd"/><ellipse cx="20" cy="14" rx="20" ry="8" class="gd2"/><ellipse cx="82" cy="12" rx="17" ry="7" class="gd2"/><path d="${RD}" class="rl" stroke-width="6.6"/><path d="${RD}" class="rd" stroke-width="5"/>${tree(5, 24)}${tree(95, 24)}</svg>`;
+export function matsHtml(c) {
   return (
     `<div class="mh">${t('mats.need')}</div>` +
     Object.keys(c)
@@ -59,7 +88,7 @@ function matsHtml(c) {
       .join('')
   );
 }
-function panelHtml(side) {
+export function panelHtml(side) {
   if (UI.msel === null) return '';
   const has = !!S.started,
     full = S.champs.length > 0, // any party can enter; PARTY_MAX is the most
@@ -221,7 +250,7 @@ function panelHtml(side) {
   }
   return `<div class="ip ${side}" role="region" aria-label="${t('panel.details')}"><button class="x" data-act="close" aria-label="${t('panel.close')}">✕</button><h3>${title}</h3><p class="pd">${d}</p>${body}${btn}</div>`;
 }
-function barHtml() {
+export function barHtml() {
   if (typeof UI.msel === 'number' && !S.plots[UI.msel])
     return `<div class="bb"><div class="bs">${Object.keys(BLD)
       // Grouped by category, in BLD_CAT's order.
@@ -236,9 +265,9 @@ function barHtml() {
       .join('')}</div></div>`;
   return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && allC().length && !UI.busy ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
 }
-const hudHtml = () =>
+export const hudHtml = () =>
   `<div class="hud">${['wood', 'stone', 'gold', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(S.res[r] || 0)}</b></span>`).join('')}</div>`;
-function mapHtml() {
+export function mapHtml() {
   const side =
     UI.msel === 'chamber' || UI.msel === 'synth' || UI.msel === 'lodge' || UI.msel === 'guard'
       ? 'r'
@@ -282,8 +311,8 @@ function mapHtml() {
     .join('');
   return TERRAIN + fx + plots + pts + walkersHtml() + ov + hud + panelHtml(side) + barHtml();
 }
-let abandon = false;
-function act(a) {
+export let abandon = false;
+export function act(a) {
   if (a !== 'found') abandon = false;
   if (a === 'close') {
     UI.msel = null;
@@ -389,7 +418,7 @@ function act(a) {
   }
   draw();
 }
-function bindMap(el) {
+export function bindMap(el) {
   el.querySelectorAll('[data-sel]').forEach(
     b =>
       (b.onclick = () => {

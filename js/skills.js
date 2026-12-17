@@ -1,10 +1,10 @@
 // Skill data: role skills, support (enhancer and sabotager) skills, healer skills, damage dealer
 // skills and mage spells.
-const SKILLS = {
+export const SKILLS = {
   enhancer: ['Vigor', 'Fury', 'Haste', 'Ward', 'Focus', 'Edge', 'Pierce'],
   sabotager: ['Slow', 'Hex', 'Silence', 'Wither'],
 };
-const DESC = {
+export const DESC = {
   Vigor: 'Shields the team with bonus health.',
   Fury: 'Raises team attack by 30%.',
   Haste: 'Gives the team a chance to attack twice.',
@@ -25,7 +25,7 @@ const DESC = {
     'A dark mage. Ignores armor and raises fallen enemies as skeleton minions that fight for the team and soak up hits.',
 };
 // What enhancer and sabotager skills do in a real-time fight.
-const SUPPORT = {
+export const SUPPORT = {
   every: 12, // seconds between uses
   time: 6, // seconds each lasts
   Vigor: 0.2, // shield, as a share of max health
@@ -50,7 +50,7 @@ const SUPPORT = {
 // mp: mana cost. cd: seconds before the same spell can be used again.
 // range: how far the healer can reach an ally; for group heals, the radius around the healer.
 // Shown as a ring on the ground when the spell is pressed and held in battle.
-const HEAL_SKILLS = {
+export const HEAL_SKILLS = {
   mend: {
     n: 'Mending Light',
     type: 'instant',
@@ -129,14 +129,14 @@ const HEAL_SKILLS = {
   },
 };
 // How many healer spells a healer knows, by star tier (index = stars).
-const HEAL_LEARN = [0, 2, 3, 3, 4, 4, 5];
+export const HEAL_LEARN = [0, 2, 3, 3, 4, 4, 5];
 // Damage dealer skills, randomized per champion (DPS_LEARN per star tier). `for` says who can
 // learn it: melee (Brawlers, Assassins) and/or ranged (Archers, Mages, Necromancers).
 // To add a skill, add a row using one of the existing types:
 //   bleed:  hits one goblin and makes it bleed, taking pow x attack every second for `dur` seconds
 //   cleave: hits every goblin within `range` of the champion for pow x attack (melee)
 //   volley: hits every goblin within `range` of the target for pow x attack (ranged)
-const DPS_SKILLS = {
+export const DPS_SKILLS = {
   bleed: {
     n: 'Bleed',
     type: 'bleed',
@@ -224,7 +224,7 @@ Object.assign(DPS_SKILLS, {
   },
 });
 // How many damage skills a damage dealer knows, by star tier (index = stars).
-const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
+export const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
 // Mage spells, one path per element. A mage walks their own element's path: each spell
 // unlocks at level `lv`. Higher-star mages start further along (MAGE_HEADSTART levels per
 // star above 1). Monster families' element weaknesses (FAMILY in js/monsters.js) apply to every spell.
@@ -233,7 +233,7 @@ const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
 //   volley: hits every goblin within `range` of the target for pow x attack
 //   slow:   like volley, and slows the goblins hit for `dur` seconds
 //   chain:  hits the target, then jumps to `jumps` more goblins nearby
-const MAGE_SPELLS = {
+export const MAGE_SPELLS = {
   fire: [
     {
       n: 'Ember Bolt',
@@ -400,4 +400,4 @@ const MAGE_SPELLS = {
     },
   ],
 };
-const MAGE_HEADSTART = 10;
+export const MAGE_HEADSTART = 10;

@@ -1,8 +1,17 @@
 // Town wandering: idle champions stroll the island's roads (drawn over the map), and each hour
 // they may turn up small finds or run into each other (WANDER in data.js).
-
 // Road network in map percentages, following RD in map.js (the map's y is stretched 1.5×).
-const WN = [
+import { CONSUMABLE } from './gear.js';
+import { LEISURE, PERS, RESI, RESN, WANDER } from './life.js';
+import { S, UI, allC, pick, rand, rnd, vpick } from './core.js';
+import { ico, resolve } from './units.js';
+import { newConsumable, stashAdd } from './inventory.js';
+import { bondPairs, clash } from './relationships.js';
+import { mood } from './lodge.js';
+import { expEligible } from './wildgate.js';
+import { SET } from './audio.js';
+
+export const WN = [
   [4, 26.7],
   [24, 26.7],
   [50, 26.7],
@@ -17,7 +26,7 @@ const WN = [
   [50, 62],
   [50, 82],
 ];
-const WE = [
+export const WE = [
   [0, 1],
   [1, 2],
   [2, 3],
@@ -31,11 +40,11 @@ const WE = [
   [9, 11],
   [11, 12],
 ];
-const wNext = i => WE.filter(e => e.includes(i)).map(e => (e[0] === i ? e[1] : e[0]));
+export const wNext = i => WE.filter(e => e.includes(i)).map(e => (e[0] === i ? e[1] : e[0]));
 // Champions with free time: the reserve with no job, plus the party when it isn't fighting.
-const freeChamps = () => expEligible().concat(UI.busy ? [] : S.champs || []);
+export const freeChamps = () => expEligible().concat(UI.busy ? [] : S.champs || []);
 // Free-time spots open right now (LEISURE in data.js).
-function leisureOpen() {
+export function leisureOpen() {
   return Object.keys(LEISURE.spots).filter(k => {
     const L = LEISURE.spots[k];
     if (!L.live) return false;
@@ -44,7 +53,7 @@ function leisureOpen() {
   });
 }
 // Where champion c is spending free time, choosing a new spot when the old one is up or closed.
-function leisureOf(c) {
+export function leisureOf(c) {
   const open = leisureOpen();
   if (!c.idle || !open.includes(c.idle.k)) {
     const lk = LEISURE.likes[c.pers] || {},
@@ -62,14 +71,14 @@ function leisureOf(c) {
   }
   return c.idle.k;
 }
-const leisureTxt = c => {
+export const leisureTxt = c => {
   const L = LEISURE.spots[leisureOf(c)];
   return L.e + ' ' + L.n;
 };
-const wanderers = () => freeChamps().filter(c => leisureOf(c) === 'wander');
-const atSpot = k => freeChamps().filter(c => leisureOf(c) === k);
-const WALK = {}; // name → { x, y, to, wait }, kept in memory only
-function walkOf(c) {
+export const wanderers = () => freeChamps().filter(c => leisureOf(c) === 'wander');
+export const atSpot = k => freeChamps().filter(c => leisureOf(c) === k);
+export const WALK = {}; // name → { x, y, to, wait }, kept in memory only
+export function walkOf(c) {
   let w = WALK[c.name];
   if (!w) {
     const i = rnd(WN.length);
@@ -83,7 +92,7 @@ function walkOf(c) {
   }
   return w;
 }
-function walkStep(dt) {
+export function walkStep(dt) {
   for (const n in WALK) {
     const w = WALK[n],
       c = allC().find(x => x.name === n),
@@ -111,7 +120,7 @@ function walkStep(dt) {
     w.flip = dx < 0;
   }
 }
-function walkersHtml() {
+export function walkersHtml() {
   const list = wanderers().slice(0, WANDER.show);
   return list
     .map(c => {
@@ -123,8 +132,8 @@ function walkersHtml() {
     })
     .join('');
 }
-let walkT = 0;
-function walkLoop(t) {
+export let walkT = 0;
+export function walkLoop(t) {
   const dt = Math.min(0.1, walkT ? (t - walkT) / 1000 : 0);
   walkT = t;
   const isl = UI.tab === 'town' && document.getElementById('island');
@@ -142,7 +151,7 @@ function walkLoop(t) {
   requestAnimationFrame(walkLoop);
 }
 // One hour of wandering for everyone free to wander: small finds, meetings and a little cheer.
-function wanderHour() {
+export function wanderHour() {
   freeChamps().forEach(c => {
     leisureOf(c);
     c.idle.h -= 1;
@@ -194,7 +203,7 @@ function wanderHour() {
       );
     }
 }
-function wanderPanel(n) {
+export function wanderPanel(n) {
   const c = allC().find(x => x.name === n);
   if (!c) return null;
   const mine = (S.wlog || [])

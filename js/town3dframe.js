@@ -1,9 +1,17 @@
 // @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // The town in 3D, part 4 of 4 (js/town3d.js starts it): every frame, the camera, light,
 // weather and figures move, and taps on the screen become town positions.
-
 // ---------- every frame ----------
-function t3Draw() {
+import { T3S, allC } from './core.js';
+import { wxNow } from './weather.js';
+import { EMOJI_FONT, rrect } from './interior.js';
+import { TLAMPS, TTREES, TW } from './townwalk.js';
+import { tfxOn, tfxVignette } from './townfx.js';
+import { T3, gfxDpr, t3Verify } from './town3d.js';
+import { t3Places } from './town3dbuild.js';
+import { t3SyncMen } from './town3dfig.js';
+
+export function t3Draw() {
   const host = document.getElementById('townwalk'),
     cv = T3.ren.domElement,
     W = host.clientWidth,
@@ -60,7 +68,7 @@ function t3Draw() {
   t3Overlay(W, H);
 }
 // Light, sky and fog by the hour and the weather; lamps and windows after dark.
-function t3Sky(look) {
+export function t3Sky(look) {
   const wq = wxNow(),
     ph = wq.phase,
     wet = ['rain', 'storm', 'snow', 'fog'].includes(wq.k),
@@ -116,7 +124,7 @@ function t3Sky(look) {
 }
 // Buildings and trees between the camera and your champion turn see-through, so you never
 // lose sight of them.
-function t3Fade(you) {
+export function t3Fade(you) {
   const fade = (g, hide) =>
     g.children.forEach(o => {
       if (!o.isMesh || !o.material || o.material.isMeshBasicMaterial) return;
@@ -135,7 +143,7 @@ function t3Fade(you) {
   });
 }
 // Names, speech bubbles, the tap marker, rain and a soft vignette, drawn over the 3D view.
-function t3Overlay(W, H) {
+export function t3Overlay(W, H) {
   const cv = document.getElementById('tcv');
   if (!cv) return;
   const dpr = window.devicePixelRatio || 1;
@@ -234,7 +242,7 @@ function t3Overlay(W, H) {
   tfxVignette(g, 0, 0, W, H);
 }
 // A tap on the screen as a town position: on a champion, a building, or the ground.
-function t3Pick(px, py) {
+export function t3Pick(px, py) {
   const W = T3.ren.domElement.clientWidth,
     H = T3.ren.domElement.clientHeight;
   const who = (T3.scr || [])

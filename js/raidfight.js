@@ -1,18 +1,31 @@
 // The battle simulation: each step of a fight (raidStep), hits and damage, monsters waking and
 // moving, champions' attacks, skills, spells, support and heals. Started by js/raid.js.
-
 // ---------- simulation ----------
-function raidAlive() {
+import { DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
+import { BAG, CONSUMABLE, ENCHANT } from './gear.js';
+import { BREAK, RAID } from './dungeons.js';
+import { rand } from './core.js';
+import { magePath } from './units.js';
+import { relAdd, relV } from './relationships.js';
+import { arcMul } from './town.js';
+import { elMul, famOf, kindOf } from './combat.js';
+import { R, RCOL, RELEM, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
+import { raidCastTick, raidOrder, raidUseItem } from './raidcontrol.js';
+import { dClear, dMoveTo, dWalk, delveDone, delveStep, delveUnit } from './delve.js';
+import { FXCOL, fxBurst, fxHit, fxLunge, fxShake } from './fx.js';
+import { sfx } from './audio.js';
+
+export function raidAlive() {
   return R.units.filter(u => !u.dead);
 }
-function raidAggro() {
+export function raidAggro() {
   return R.gobs.filter(g => !g.dead && g.aggro);
 }
-function raidToast(m) {
+export function raidToast(m) {
   R.msg = m;
   R.msgT = 3;
 }
-function raidHurtGob(g, d, u, kind) {
+export function raidHurtGob(g, d, u, kind) {
   if (g.dead) return;
   if (R.debuff.Wither > 0) d *= SUPPORT.Wither;
   if (u && u.rune && u.rune.els.includes(famOf(R.mon).weak)) d *= 1 + ENCHANT.weak;
@@ -81,7 +94,7 @@ function raidHurtGob(g, d, u, kind) {
     }
   }
 }
-function raidHurtUnit(u, d, from) {
+export function raidHurtUnit(u, d, from) {
   if (u.dead) return;
   d = Math.max(
     1,
@@ -126,7 +139,7 @@ function raidHurtUnit(u, d, from) {
     R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
   }
 }
-function raidWake(camp) {
+export function raidWake(camp) {
   R.gobs.forEach(g => {
     if (g.camp === camp && !g.dead && !g.aggro && R.t >= g.spawnAt) {
       g.aggro = true;
@@ -135,7 +148,7 @@ function raidWake(camp) {
     }
   });
 }
-function raidMoveTo(o, tx, ty, spd, dt) {
+export function raidMoveTo(o, tx, ty, spd, dt) {
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
   const dx = tx - o.x,
     dy = ty - o.y,
@@ -147,7 +160,7 @@ function raidMoveTo(o, tx, ty, spd, dt) {
   o.face = Math.atan2(dy, dx);
   return false;
 }
-function raidNearestGob(p, list, maxD = Infinity) {
+export function raidNearestGob(p, list, maxD = Infinity) {
   let b = null,
     bd = maxD;
   list.forEach(g => {
@@ -160,11 +173,11 @@ function raidNearestGob(p, list, maxD = Infinity) {
   return b;
 }
 // Damage bonus from the enhancers' active skills.
-function raidBuffMul() {
+export function raidBuffMul() {
   return (R.buff.Fury > 0 ? SUPPORT.Fury : 1) * (R.buff.Focus > 0 ? SUPPORT.Focus : 1);
 }
 // One attack from champion u against monster g.
-function raidStrike(u, g) {
+export function raidStrike(u, g) {
   const B = R.buff,
     crit =
       rand() <
@@ -197,7 +210,7 @@ function raidStrike(u, g) {
 }
 // Skills that spend mana.
 // A damage dealer uses one of their own random skills (DPS_SKILLS). Returns true if used.
-function raidDps(u, aggro, only) {
+export function raidDps(u, aggro, only) {
   if (u.scd > 0) return false;
   const force = !!only;
   const style = u.beh,
@@ -302,7 +315,7 @@ function raidDps(u, aggro, only) {
   return false;
 }
 // A mage casts the strongest ready spell from their elemental path that fits the fight.
-function raidMage(u, aggro, only) {
+export function raidMage(u, aggro, only) {
   if (u.scd > 0) return false;
   const force = !!only;
   const el = u.c.el,
@@ -363,7 +376,7 @@ function raidMage(u, aggro, only) {
   return false;
 }
 // Enhancers and sabotagers use their own skill (SUPPORT in data.js) on the whole fight.
-function raidSupport(u, aggro) {
+export function raidSupport(u, aggro) {
   const k = u.c.skill;
   if (!k || !aggro.length) return false;
   if (u.c.role === 'enhancer') {
@@ -382,7 +395,7 @@ function raidSupport(u, aggro) {
   u.tag = k;
   return true;
 }
-function raidSkill(u, aggro) {
+export function raidSkill(u, aggro) {
   if (u.c.role === 'damage') return (u.c.cls === 'Mage' && raidMage(u, aggro)) || raidDps(u, aggro);
   if (u.beh === 'tank') {
     if (u.scd > 0 || u.mp < RAID.skill.tank.mp) return false;
@@ -392,7 +405,7 @@ function raidSkill(u, aggro) {
   return false;
 }
 // Tank: Shield Wall halves damage taken for a while. force: the player asked for it.
-function raidWall(u, force) {
+export function raidWall(u, force) {
   if ((u.wcd || 0) > 0 || (!force && u.hp / u.max >= RAID.wallAt)) return false;
   u.wall = RAID.wallTime;
   u.wcd = RAID.wallCd;
@@ -402,7 +415,7 @@ function raidWall(u, force) {
   return true;
 }
 // Tank: pulls every monster nearby onto themselves.
-function raidTaunt(u, aggro, force) {
+export function raidTaunt(u, aggro, force) {
   const R2 = RAID.skill.tank;
   if (u.scd > 0 || u.mp < R2.mp) return false;
   const near = aggro.filter(g => rdist(g, u) < RAID.tauntR);
@@ -419,7 +432,7 @@ function raidTaunt(u, aggro, force) {
   u.scd = R2.cd;
   return true;
 }
-function raidSupportCast(u, aggro) {
+export function raidSupportCast(u, aggro) {
   const R2 = RAID.skill.ranged;
   if (u.scd > 0 || u.mp < R2.mp || !raidSupport(u, aggro)) return false;
   u.tagT = 1;
@@ -427,7 +440,7 @@ function raidSupportCast(u, aggro) {
   u.scd = SUPPORT.every;
   return true;
 }
-function raidHealUnit(u, t, amt, quiet) {
+export function raidHealUnit(u, t, amt, quiet) {
   if (t.dead) return;
   t.hp = Math.min(t.max, t.hp + amt);
   if (!quiet) {
@@ -438,9 +451,9 @@ function raidHealUnit(u, t, amt, quiet) {
   R.healed = (R.healed || 0) + amt;
   raidAggro().forEach(g => g.threat.set(u, (g.threat.get(u) || 0) + amt * RAID.healThreat));
 }
-const healReach = k => k.range || RAID.healRange;
+export const healReach = k => k.range || RAID.healRange;
 // Chooses and uses one of this healer's own spells. Returns true if a spell was used.
-function raidHeal(u, alive, aggro, only) {
+export function raidHeal(u, alive, aggro, only) {
   // A spell the player picks only waits for the short pause between spells, not for attacks.
   if (only ? (u.hgcd || 0) > 0 : u.cd > 0) return false;
   const base = RAID.healBase + u.atk * RAID.healAtk,
@@ -518,7 +531,7 @@ function raidHeal(u, alive, aggro, only) {
   return true;
 }
 
-function raidStep(dt) {
+export function raidStep(dt) {
   if (!R || R.over) return;
   R.t += dt;
   for (const k in R.buff) R.buff[k] = Math.max(0, R.buff[k] - dt);

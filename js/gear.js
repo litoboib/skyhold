@@ -4,10 +4,9 @@
 //
 // An item in a bag or slot is { k, p, n, g?, r? }: its kind (a GEAR key), its power, its name,
 // its grade (a GRADE key; common when missing) and an optional rune (see ENCHANT in data.js).
-
 // ---------- equipment slots ----------
 // Shown in this order in the Units screen's Equipment grid: [slot, label].
-const SLOTS = [
+export const SLOTS = [
   ['head', 'Head'],
   ['shoulder', 'Shoulder'],
   ['chest', 'Chest'],
@@ -34,7 +33,7 @@ const SLOTS = [
 // shot), crit (extra critical chance), pierce (ignores monster armor). d: shown on the item.
 // drop: how often it drops, relative to the other kinds (0 = never from loot).
 /** @type {Record<string, GearKind>} */
-const GEAR = {
+export const GEAR = {
   weapon1h: {
     e: '🗡️',
     n: 'Blade',
@@ -183,12 +182,12 @@ const GEAR = {
 //
 // Armor's budget per point of power: light trades some health for attack, medium matches the
 // plain kind, heavy adds health and defense (and only tanks wear it).
-const LIGHT = { hp: 3, def: 0.25, atk: 0.25 },
+export const LIGHT = { hp: 3, def: 0.25, atk: 0.25 },
   ROBE = { hp: 2, def: 0.2, atk: 0.5 },
   MEDIUM = { hp: 4, def: 1 / 3 },
   HEAVY = { hp: 5, def: 0.45 };
 /** @type {Record<string, ItemBase>} */
-const BASES = {
+export const BASES = {
   // One-handed weapons.
   sword: { k: 'weapon1h', n: 'Sword', d: 'A soldier’s plain blade.' },
   mace: { k: 'weapon1h', n: 'Mace', d: 'A flanged club favored by healers.' },
@@ -338,7 +337,7 @@ const BASES = {
   },
 };
 // Armor weights, as shown on items.
-const ARMOR_WT = { light: 'Light armor', medium: 'Medium armor', heavy: 'Heavy armor' };
+export const ARMOR_WT = { light: 'Light armor', medium: 'Medium armor', heavy: 'Heavy armor' };
 
 // ---------- who wields what ----------
 // By class for damage dealers, by role for everyone else. g: the weapon groups (GEAR grp) they
@@ -346,7 +345,7 @@ const ARMOR_WT = { light: 'Light armor', medium: 'Medium armor', heavy: 'Heavy a
 // in the off hand. start: the common, low-grade weapon they are summoned with: an item type
 // (BASES) or, for weapons with no types, a gear kind; it is named "Worn <name>".
 /** @type {Record<string, Wield>} */
-const WIELD = {
+export const WIELD = {
   Archer: { g: ['ranged'], armor: ['light', 'medium'], start: 'bow' },
   Mage: { g: ['2h'], armor: ['light'], start: 'staff' },
   Necromancer: { g: ['2h'], armor: ['light'], start: 'bone_staff' },
@@ -359,13 +358,13 @@ const WIELD = {
 };
 // For a damage dealer whose class is not in WIELD.
 /** @type {Wield} */
-const WIELD_DEFAULT = { g: ['1h'], armor: ['light', 'medium'], start: 'sword' };
+export const WIELD_DEFAULT = { g: ['1h'], armor: ['light', 'medium'], start: 'sword' };
 // Power of the starting weapon: below anything the first dungeon level drops.
-const STARTER_P = 2;
+export const STARTER_P = 2;
 
 // ---------- quality and grade ----------
 // Quality: the word a drop is named with. A drop's power is 2 + dungeon level + its index here.
-const QUALITY = ['Worn', 'Sturdy', 'Fine', 'Runed', 'Gleaming'];
+export const QUALITY = ['Worn', 'Sturdy', 'Fine', 'Runed', 'Gleaming'];
 // Grade (rarity), from most to least common. n: shown name. col: its
 // colour (item borders and names). mul: multiplies the item's stats. w: relative drop weight
 // among the grades that can drop. from: the lowest dungeon level it can drop on (the smithy
@@ -374,7 +373,7 @@ const QUALITY = ['Worn', 'Sturdy', 'Fine', 'Runed', 'Gleaming'];
 // Chances on dungeon levels 1-2: 76% common, 24% uncommon. Levels 3-7 add rare (6%), levels
 // 8-14 epic (about 1.6%), and from level 15 legendary (about 0.4%).
 /** @type {Record<string, Grade>} */
-const GRADE = {
+export const GRADE = {
   common: { n: 'Common', col: '#9a9a9a', mul: 1, w: 70, from: 1 },
   uncommon: { n: 'Uncommon', col: '#3f9a5a', mul: 1.15, w: 22, from: 1 },
   rare: { n: 'Rare', col: '#3f7fd9', mul: 1.3, w: 6, from: 3 },
@@ -388,7 +387,7 @@ const GRADE = {
 // are weak to its element. Each try costs gold and ore by item power and can fail: the chance
 // is `base` + `perLv` per Arcane study level of the best apprentice, + `match` when that
 // apprentice walks the rune's own elemental path. A failed try spends the cost; the gear is safe.
-const ENCHANT = {
+export const ENCHANT = {
   gold: [20, 3],
   ore: [2, 0.25],
   base: 0.6,
@@ -408,7 +407,7 @@ const ENCHANT = {
 // tap a champion, then Bag. Potions come from the brewery: pack them in the Units screen.
 // The others drop from dungeon wins. heal: share of max health. mana: mana restored.
 // ward: seconds of half damage. bomb: times the user's attack, to monsters within range.
-const CONSUMABLE = {
+export const CONSUMABLE = {
   potion: { e: '🧪', n: 'Healing potion', d: 'Restores 40% of health.', heal: 0.4 },
   tonic: { e: '🔮', n: 'Mana tonic', d: 'Restores 60 mana.', mana: 60 },
   stoneskin: { e: '🪨', n: 'Stoneskin draught', d: 'Halves damage taken for 8 seconds.', ward: 8 },
@@ -420,7 +419,7 @@ const CONSUMABLE = {
     range: 70,
   },
 };
-const BAG = {
+export const BAG = {
   stack: 5, // items of one kind per bag slot
   cd: 1, // seconds between items for one champion
   autoAt: 0.3, // champions on auto drink their own potion below this share of health

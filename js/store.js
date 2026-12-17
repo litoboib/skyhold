@@ -1,5 +1,9 @@
 // Skin store.
-function storeHtml() {
+import { ROLE, SKINS } from './champions.js';
+import { S, UI, save } from './core.js';
+import { draw } from './ui.js';
+
+export function storeHtml() {
   S.skins = S.skins || [];
   const list = SKINS.filter(k => UI.sf === 'all' || k.r === UI.sf);
   const chips = ['all', 'tank', 'healer', 'damage', 'enhancer', 'sabotager']
@@ -18,7 +22,7 @@ function storeHtml() {
       '',
     )}</div><p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:10px 0 0">${UI.smsg || 'Each skin works on every champion of its role. Equip skins from the Units tab.'}</p>`;
 }
-function bindStore(el) {
+export function bindStore(el) {
   el.querySelectorAll('[data-sf]').forEach(
     b =>
       (b.onclick = () => {

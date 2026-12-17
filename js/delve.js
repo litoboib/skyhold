@@ -4,9 +4,17 @@
 // are dark: torches and the party's own light show the way, and rooms you have left stay dimly
 // remembered. Doors open when a champion walks up to them; monsters cannot open them.
 // The battle itself (damage, abilities, monsters) is js/raidfight.js.
+import { CONSUMABLE } from './gear.js';
+import { DELVE, DUNGEON } from './dungeons.js';
+import { S, rand, save } from './core.js';
+import { newConsumable, stashAdd } from './inventory.js';
+import { R, raidRng, rclamp, rdist } from './raid.js';
+import { raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
+import { fxDeco, fxDrawDeco } from './fx.js';
+import { sfx } from './audio.js';
 
-const DCELL = 30; // walkable grid cell, in level units
-const DIRS8 = [
+export const DCELL = 30; // walkable grid cell, in level units
+export const DIRS8 = [
   [1, 0],
   [-1, 0],
   [0, 1],
@@ -17,12 +25,12 @@ const DIRS8 = [
   [-1, -1],
 ];
 // Where each role stands in formation: ahead of (+) or behind (-) the party's centre.
-const DFORM = { tank: 36, melee: 12, ranged: -52, healer: -74 };
+export const DFORM = { tank: 36, melee: 12, ranged: -52, healer: -74 };
 
 // ---------- layout ----------
 // Rooms joined by corridors, a door at each room's entrance, and side rooms with chests.
 // Every edge sits on the grid, so the walkable cells match the drawn floor exactly.
-function delveMap(L, count) {
+export function delveMap(L, count) {
   const rnd = raidRng(1000 + L),
     per = Math.max(4, Math.round(DUNGEON.perRoom + DUNGEON.perRoomGrow * (L - 1))),
     n = Math.max(2, Math.round(count / per)),
@@ -189,24 +197,24 @@ function delveMap(L, count) {
 }
 
 // ---------- the walkable grid ----------
-function dCell(x, y) {
+export function dCell(x, y) {
   const m = R.map,
     c = Math.floor(x / DCELL),
     r = Math.floor(y / DCELL);
   return c < 0 || r < 0 || c >= m.cols || r >= m.rows ? -1 : r * m.cols + c;
 }
 // Champions walk through closed doors (they open them on the way); monsters cannot.
-function dOpen(i, hero) {
+export function dOpen(i, hero) {
   const m = R.map;
   if (i < 0 || !m.grid[i]) return false;
   const d = m.dcell[i];
   return d < 0 || hero || m.doors[d].open;
 }
-function dWalk(x, y, hero) {
+export function dWalk(x, y, hero) {
   return !R.map.grid || dOpen(dCell(x, y), hero);
 }
 // A clear line of sight (and of fire) from a to b. Closed doors block it.
-function dClear(a, b, short = 0) {
+export function dClear(a, b, short = 0) {
   if (!R.map.grid) return true;
   const d = rdist(a, b),
     n = Math.floor((d - short) / 12);
@@ -217,7 +225,7 @@ function dClear(a, b, short = 0) {
   return true;
 }
 // The middle of the walkable cell nearest to (x, y), or null.
-function dSnap(x, y, hero = true) {
+export function dSnap(x, y, hero = true) {
   if (!R.map.grid) return { x: rclamp(x, 20, R.map.w - 20), y: rclamp(y, 20, R.map.h - 20) };
   const m = R.map,
     c0 = Math.floor(x / DCELL),
@@ -234,7 +242,7 @@ function dSnap(x, y, hero = true) {
   return null;
 }
 // Shortest way through the grid (no cutting corners), as cell centres.
-function dPath(o, tx, ty) {
+export function dPath(o, tx, ty) {
   const m = R.map,
     C = m.cols,
     hero = !!o.c,
@@ -266,7 +274,7 @@ function dPath(o, tx, ty) {
   return pts.reverse();
 }
 // One step, sliding along walls instead of passing through them.
-function dStep(o, nx, ny) {
+export function dStep(o, nx, ny) {
   const hero = !!o.c;
   if (dWalk(nx, ny, hero)) {
     o.x = nx;
@@ -275,7 +283,7 @@ function dStep(o, nx, ny) {
   else if (dWalk(o.x, ny, hero)) o.y = ny;
 }
 // raidMoveTo for walled levels: straight when the way is clear, else along a path.
-function dMoveTo(o, tx, ty, spd, dt) {
+export function dMoveTo(o, tx, ty, spd, dt) {
   const t = { x: tx, y: ty };
   let goal = t;
   if (!dClear(o, t)) {
@@ -298,7 +306,7 @@ function dMoveTo(o, tx, ty, spd, dt) {
 }
 
 // ---------- setting out ----------
-function delveInit() {
+export function delveInit() {
   R.ex = R.mode !== 'defense';
   // The balance sweeps play by themselves: the old march from room to room, every door open.
   R.auto = !!window.skyAuto;
@@ -320,13 +328,13 @@ function delveInit() {
   }
 }
 // The champion you walk as in town leads the party, if they came along; else the tank.
-function delveLeadPick() {
+export function delveLeadPick() {
   const al = raidAlive();
   return al.find(u => u.name === S.walker) || al.find(u => u.beh === 'tank') || al[0] || R.units[0];
 }
 
 // ---------- each step ----------
-function delveStep(dt) {
+export function delveStep(dt) {
   const m = R.map,
     alive = raidAlive();
   if (!alive.length) return;
@@ -360,7 +368,7 @@ function delveStep(dt) {
   }
 }
 // Mark what the party can see now, and remember it.
-function delveSee() {
+export function delveSee() {
   const F = R.fog,
     m = R.map,
     rad = m.grid ? DELVE.sight : DELVE.sight * 1.3,
@@ -379,21 +387,21 @@ function delveSee() {
       }
   });
 }
-const delveVis = o => {
+export const delveVis = o => {
   const F = R.fog,
     c = Math.floor(o.x / DCELL),
     r = Math.floor(o.y / DCELL);
   return c >= 0 && r >= 0 && c < F.cols && r < F.rows && !!F.vis[r * F.cols + c];
 };
-const delveSeen = o => {
+export const delveSeen = o => {
   const F = R.fog,
     c = Math.floor(o.x / DCELL),
     r = Math.floor(o.y / DCELL);
   return c >= 0 && r >= 0 && c < F.cols && r < F.rows && !!F.seen[r * F.cols + c];
 };
 // Whether monster g is drawn: only where the party can see right now.
-const delveShown = g => !R.ex || R.auto || delveVis(g);
-function delveChest(c) {
+export const delveShown = g => !R.ex || R.auto || delveVis(g);
+export function delveChest(c) {
   c.open = true;
   const L = R.LS,
     gold = Math.round(DELVE.chestGold[0] + DELVE.chestGold[1] * L);
@@ -410,7 +418,7 @@ function delveChest(c) {
   R.fx.push({ k: 'ring', x: c.x, y: c.y, r: 24, t: 0.7, col: '#ffd34d' });
   save();
 }
-function delveLootLine() {
+export function delveLootLine() {
   return R.ex && R.chests && R.chests.length
     ? `Chests opened: ${R.chests.join('; ')} (gold to the treasury, items to the stash).`
     : '';
@@ -418,7 +426,7 @@ function delveLootLine() {
 
 // ---------- the party ----------
 // Where u stands in formation around the leader, facing the way the party last went.
-function delveSlot(u) {
+export function delveSlot(u) {
   const L = R.lead,
     d = R.dir,
     rest = raidAlive().filter(o => o !== L),
@@ -436,7 +444,7 @@ function delveSlot(u) {
 }
 // A champion without their own orders. Returns false to let the fighting code in raidStep take
 // over: engaged champions anywhere, holding ones within their leash.
-function delveUnit(u, aggro, alive, fighting, dt) {
+export function delveUnit(u, aggro, alive, fighting, dt) {
   const L = R.lead;
   if (fighting && u.stance === 'engage' && !(u === L && R.dest)) return false;
   let home;
@@ -460,7 +468,7 @@ function delveUnit(u, aggro, alive, fighting, dt) {
   return false;
 }
 // A tap on the ground with no champion selected: the whole party acts.
-function delveTap(x, y) {
+export function delveTap(x, y) {
   const p = { x, y },
     al = raidAlive(),
     g = raidNearestGob(
@@ -500,7 +508,7 @@ function delveTap(x, y) {
 
 // ---------- drawing ----------
 // Stone halls: walls, flagstones and the light falling across them.
-function delveFloor(x, ox, oy, vw, vh) {
+export function delveFloor(x, ox, oy, vw, vh) {
   const m = R.map,
     rects = m.rooms.concat(m.halls),
     inView = r =>
@@ -583,7 +591,7 @@ function delveFloor(x, ox, oy, vw, vh) {
   }
 }
 // Doors and chests.
-function delveProps(x, vis) {
+export function delveProps(x, vis) {
   const m = R.map;
   (m.doors || []).forEach(d => {
     if (!vis(d.x, d.y, 50) || !delveSeen(d)) return;
@@ -646,7 +654,7 @@ function delveProps(x, vis) {
   });
 }
 // Where the party is headed, and a mark over the leader.
-function delveMarks(x) {
+export function delveMarks(x) {
   const L = R.lead;
   if (R.dest) {
     const { x: tx, y: ty } = R.dest;
@@ -668,7 +676,7 @@ function delveMarks(x) {
   }
 }
 // Darkness over everything the party cannot see; torches and the party carry light.
-function delveDark(x, cv, ox, oy, sc, vw, vh) {
+export function delveDark(x, cv, ox, oy, sc, vw, vh) {
   const F = R.fog,
     m = R.map,
     dun = !!m.grid,
@@ -744,6 +752,6 @@ function delveDark(x, cv, ox, oy, sc, vw, vh) {
   x.restore();
 }
 // Nothing left to find: every monster down and every chest open.
-function delveDone() {
+export function delveDone() {
   return R.gobs.every(g => g.dead) && (R.map.chests || []).every(c => c.open);
 }

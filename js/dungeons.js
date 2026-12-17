@@ -2,7 +2,7 @@
 // Monsters themselves are in js/monsters.js.
 // Dungeon level `level` is the goblin-held town (js/raid.js startTown). Placeholder balance.
 // World units are pixels of the town map; times are in seconds.
-const RAID = {
+export const RAID = {
   level: 1,
   w: 900,
   h: 2300,
@@ -62,7 +62,7 @@ const RAID = {
 // climb out and march on the town, in waves. Every champion in town defends (not chefs, workers
 // or anyone on an expedition). These fights give no levels, loot or drops. Monsters that reach
 // the town gate kill residents and damage buildings (walls and watchtowers soften the damage).
-const BREAK = {
+export const BREAK = {
   share: 0.25, // of the level's monsters that invade (never its boss)
   wave: 6, // monsters per wave
   waveGap: 14, // seconds between waves (the next one comes early once the field is clear)
@@ -74,7 +74,7 @@ const BREAK = {
 // Dungeon levels are fought in real time on the same engine as the raid (raid.js).
 // Monster health, attack and defence come from mon(L) in combat.js, which grows 10% per level,
 // times the multipliers here. Raise them to make the climb harder.
-const DUNGEON = {
+export const DUNGEON = {
   monHp: 5, // times a monster's base health at this level
   monAtk: 1.6, // times its base attack
   monDef: 1, // times its base armour
@@ -86,7 +86,7 @@ const DUNGEON = {
 };
 // Exploring a level at your own pace (js/delve.js): the party goes only where you send it, and
 // champions hold their ground unless set to engage.
-const DELVE = {
+export const DELVE = {
   w: 1320, // dungeon width; rooms run from the entrance (bottom) to the deepest chamber (top)
   room: [300, 240], // main room size
   sway: 360, // how far rooms wander left and right of the middle

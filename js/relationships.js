@@ -1,13 +1,17 @@
 // Relationships between champions: bonds, rivalries, grief, events.
-const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a),
+import { CLASH } from './life.js';
+import { S, allC, rand, rnd } from './core.js';
+import { ico } from './units.js';
+
+export const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a),
   relV = (a, b) => (S.rel || {})[rk(a, b)] || 0;
-function relAdd(a, b, v) {
+export function relAdd(a, b, v) {
   if (a === b) return;
   S.rel = S.rel || {};
   const k = rk(a, b);
   S.rel[k] = Math.max(-100, Math.min(100, (S.rel[k] || 0) + v));
 }
-const relLab = v =>
+export const relLab = v =>
   v >= 60
     ? { e: '💞', n: 'Best friends' }
     : v >= 30
@@ -15,9 +19,9 @@ const relLab = v =>
       : v <= -30
         ? { e: '⚡', n: 'Rivals' }
         : { e: '🙂', n: 'Acquaintances' };
-const clash = (a, b) =>
+export const clash = (a, b) =>
   (CLASH[a.pers] || []).includes(b.pers) || (CLASH[b.pers] || []).includes(a.pers);
-function bondPairs(l, v) {
+export function bondPairs(l, v) {
   for (let i = 0; i < l.length; i++)
     for (let j = i + 1; j < l.length; j++) {
       const a = l[i],
@@ -29,7 +33,7 @@ function bondPairs(l, v) {
       );
     }
 }
-function relHour() {
+export function relHour() {
   const by = n => allC().find(c => c.name === n),
     g = a => a.map(by).filter(Boolean),
     L = S.lodge;
@@ -43,7 +47,7 @@ function relHour() {
   });
   if (S.def) bondPairs(g(S.def.guards.map(x => x.n)), 0.4);
 }
-function griefHour() {
+export function griefHour() {
   const r = 1 + (S.b && S.b.memorial ? 1 + 0.5 * (S.b.memorial - 1) : 0);
   allC().forEach(c => {
     if (!c.grief) return;
@@ -52,7 +56,7 @@ function griefHour() {
     if (c.grief.h <= 0) delete c.grief;
   });
 }
-function bfEvents() {
+export function bfEvents() {
   const al = allC();
   for (let i = 0; i < al.length; i++)
     for (let j = i + 1; j < al.length; j++) {
@@ -77,14 +81,14 @@ function bfEvents() {
       S.evNew = txt;
     }
 }
-function relFix() {
+export function relFix() {
   const ns = new Set(allC().map(c => c.name));
   for (const k in S.rel || {}) {
     const [a, b] = k.split('|');
     if (!ns.has(a) || !ns.has(b)) delete S.rel[k];
   }
 }
-function griefFor(dn, f) {
+export function griefFor(dn, f) {
   const out = [];
   allC().forEach(c => {
     if (c.name === dn) return;
@@ -99,7 +103,7 @@ function griefFor(dn, f) {
   });
   return out;
 }
-function bondMul(c, party) {
+export function bondMul(c, party) {
   let b = 0;
   party.forEach(o => {
     if (o === c) return;
@@ -108,7 +112,7 @@ function bondMul(c, party) {
   });
   return 1 + Math.max(-0.15, Math.min(0.15, b));
 }
-function relHtml(c) {
+export function relHtml(c) {
   const L = allC()
     .filter(o => o !== c)
     .map(o => ({ o, v: relV(c.name, o.name) }))

@@ -4,9 +4,12 @@ A phone-friendly fantasy game: summon champions, fight through 100 dungeon level
 
 ## Play / preview
 
-**Easiest:** open `index.html` directly in a browser (double-click it). No build step needed.
+**Easiest:** open the built `dist/skyhold.html` (or the shared artifact) in a browser. It is one
+file and opens straight from disk.
 
-**With a local server** (needs [Node.js](https://nodejs.org), no packages to install):
+**While working on the code**, run the local server (needs [Node.js](https://nodejs.org), no
+packages to install). The game's code is split into modules, and browsers load modules only from a
+server, so `index.html` opened by double-click shows a note pointing here instead of the game:
 
 ```bash
 npm start
@@ -47,8 +50,8 @@ npm run format
 ```
 
 ESLint checks the code for mistakes Prettier does not look at: a name that does not exist (a
-misspelled function or table), a variable that is never used, a repeated key. The game's files
-share one global scope, so `eslint.config.js` collects every file's top-level names itself:
+misspelled function or table, or a name used without importing it), an import or variable that is
+never used, a repeated key:
 
 ```bash
 npm run lint
@@ -117,7 +120,6 @@ one means something grew a lot, so look at what changed before raising it.
 
 Crash reports are kept on the device too (the last five, in `skyhold-errors`), and Settings shows
 **Saved error reports** with Copy and Clear once there is one, so a tester can send them later.
-
 
 ### Picture checks
 
@@ -478,7 +480,8 @@ js/                 Game code, loaded in this order:
   dungeons.js       Data: battle engine numbers, the goblin town, dungeon levels, breaks, exploring
   life.js           Data: gathering affinities, leisure, wandering, wishes, weather, personalities
   ingredients.js    Data: ingredients from the wilds and farms
-  core.js           Random helpers, UI state variables, save/load
+  game.js           Entry: loads every module in order; exposes their names to tests and the console
+  core.js           Random helpers, the UI state object, save/load
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
   units.js          Champions: summoning and odds, stats, dungeon climb levels, Units screen,
@@ -531,6 +534,20 @@ art/                3D art (Kenney, CC0): the Retro Fantasy Kit and Animated Cha
                     art/custom holds champions' own models
 ```
 
-The files are plain scripts (not ES modules) that share global variables, so they must load in the order listed in `index.html`. `main.js` must stay last. A file can use anything from any other file inside its functions, but code that runs immediately at load time can only use files loaded before it.
+Each file is an ES module: it `export`s what it declares and `import`s what it uses from the
+others. `js/game.js` loads them all (`main.js` last, which starts the game), and `npm run build`
+joins them into one plain script with [esbuild](https://esbuild.github.io). three.js and the 3D art
+stay plain scripts loaded before the game (`THREE` and `A3D`).
+
+Things modules ask of the code:
+
+- A module cannot assign another module's variable. Shared state lives in objects that any file
+  can change: the save `S` (replaced whole only with `setS()`), the screen state `UI`, the settings
+  `SET`.
+- Two modules may import each other, but then neither may use the other's names while loading
+  (outside a function): the load order between them is not fixed. `tests/modules.test.js` checks
+  this.
+- The tests and the browser console reach every exported name from the page (`S`, `draw()`, ...),
+  read-only; `js/game.js` sets that up.
 
 Saves live in the browser's `localStorage` under `skyhold` and `skyhold-settings`, same as before. Browsers keep saves per site, so progress carries over only when the new version is opened from the same address as the old one.

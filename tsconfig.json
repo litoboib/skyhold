@@ -6,7 +6,9 @@
     "target": "es2022",
     "lib": ["es2022", "dom", "dom.iterable"],
     "strict": false,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "module": "es2022",
+    "moduleResolution": "bundler"
   },
   "include": ["js/**/*.js", "types/**/*.d.ts"],
   "exclude": ["js/assets3d.js"]

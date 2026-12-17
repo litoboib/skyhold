@@ -2,12 +2,15 @@
 // on a blank or stuck screen, with a short report to copy (what failed and where, the screen
 // size and the browser; nothing personal). Loaded first, so it also catches errors while the
 // other scripts load.
-const CRASH = { shown: false, list: [], at: new Date().toISOString() };
+import { t } from './text.js';
+import { SAVE_V, UI } from './core.js';
+
+export const CRASH = { shown: false, list: [], at: new Date().toISOString() };
 // The last few crash reports stay on the device (one per time the game was opened), so a tester
 // can copy them later from Settings, even after reloading.
-const ERR_KEY = 'skyhold-errors',
+export const ERR_KEY = 'skyhold-errors',
   ERR_KEEP = 5;
-function errLog() {
+export function errLog() {
   try {
     const l = JSON.parse(localStorage.getItem(ERR_KEY) || '[]');
     return Array.isArray(l) ? l : [];
@@ -15,7 +18,7 @@ function errLog() {
     return [];
   }
 }
-function errKeep() {
+export function errKeep() {
   try {
     const l = errLog().filter(r => r.at !== CRASH.at);
     l.push({ at: CRASH.at, text: crashText() });
@@ -24,11 +27,11 @@ function errKeep() {
     // Storage full or blocked: the report still shows on screen.
   }
 }
-function errClear() {
+export function errClear() {
   localStorage.removeItem(ERR_KEY);
 }
 // Copies text, then shows doneText on the button that was pressed.
-function copyText(text, btn, area, doneText) {
+export function copyText(text, btn, area, doneText) {
   const done = () => (btn.textContent = doneText);
   const fallback = () => {
     area.value = text;
@@ -39,7 +42,7 @@ function copyText(text, btn, area, doneText) {
     navigator.clipboard.writeText(text).then(done, fallback);
   else fallback();
 }
-function crashText() {
+export function crashText() {
   const g = (f, d) => {
     try {
       return f();
@@ -57,7 +60,7 @@ function crashText() {
     ...CRASH.list.slice(0, 3),
   ].join('\n');
 }
-function crashShow(err) {
+export function crashShow(err) {
   const msg = (err && (err.stack || err.message)) || String(err);
   CRASH.list.push(msg.split('\n').slice(0, 8).join('\n'));
   errKeep();

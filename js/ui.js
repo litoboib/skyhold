@@ -1,5 +1,34 @@
 // Screen switching, lobby, banner, fairy tips, and the main draw().
-function lobbyDraw() {
+import { t } from './text.js';
+import { PARTY_MAX } from './champions.js';
+import { BLD } from './buildings.js';
+import { S, UI, afford, save } from './core.js';
+import { wxNow } from './weather.js';
+import {
+  allUnits,
+  bindSynth,
+  codexHtml,
+  fallenHtml,
+  lostCheck,
+  shortHanded,
+  synthHtml,
+  tryPromote,
+  unitsHtml,
+} from './units.js';
+import { bindInv } from './inventory.js';
+import { relFix } from './relationships.js';
+import { bindLodge, canFill, lodgeFix, lodgeHtml } from './lodge.js';
+import { bcost, bindWork, bldLocked, calcB, hpFix, jobFix, workHtml } from './town.js';
+import { bindWild, expEligible, noParty, wildHtml, wildNow } from './wildgate.js';
+import { DAY, LIMIT, bindDef, defFix, defHtml, left } from './defenses.js';
+import { relicLine } from './combat.js';
+import { bindStore, storeHtml } from './store.js';
+import { bindMap, mapHtml } from './map.js';
+import { townView, twMount } from './townwalk.js';
+import { heroCheck } from './hero.js';
+import { SET, saveSet } from './audio.js';
+
+export function lobbyDraw() {
   const g = id => document.getElementById(id);
   g('lres').innerHTML = [
     ['🪵', S.res.wood],
@@ -20,7 +49,7 @@ function lobbyDraw() {
     ' · ' +
     (S.started && S.clearedAt ? 'Dungeon break in ' + left() : 'Create your hero to begin');
 }
-function tabs() {
+export function tabs() {
   const t = UI.tab === 'units',
     g = id => document.getElementById(id);
   g('lobby').hidden = UI.view !== 'lobby';
@@ -197,7 +226,7 @@ function tabs() {
     bindInv();
   }
 }
-function banner() {
+export function banner() {
   if (!S.started) return '';
   return (
     (S.report
@@ -208,7 +237,7 @@ function banner() {
   );
 }
 // The fairy's tip for right now (its wording is in js/text.js, under tip.).
-function tip() {
+export function tip() {
   if (UI.busy) return t('tip.fighting');
   if (!S.started) return t('tip.welcome', { max: PARTY_MAX });
   if (S.legendNew) return t('tip.legend');
@@ -236,11 +265,11 @@ function tip() {
   if (!S.plots.some(p => p)) return t('tip.firstBuild');
   return t('tip.keepSealed', { level: S.unlocked, left: left() });
 }
-function fairy() {
+export function fairy() {
   const e = document.getElementById('fsay');
   if (e) e.textContent = tip();
 }
-function draw() {
+export function draw() {
   lostCheck();
   relFix();
   lodgeFix();

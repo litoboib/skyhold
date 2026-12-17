@@ -3,7 +3,7 @@
 // each {name} filled in. Elements in index.html name their line with data-t (their text) or
 // data-t-label (their aria-label), filled in by applyText() when the game starts.
 // Names and descriptions still live with their data (buildings, gear, monsters, skills, zones).
-const TEXT = {
+export const TEXT = {
   // ---------- the fairy's tips (tip() in js/ui.js) ----------
   'tip.fighting': 'Your champions are fighting. Watch their health bars.',
   'tip.welcome':
@@ -311,13 +311,13 @@ const TEXT = {
   'load.3d': 'Loading 3D',
 };
 // A line of wording, with {name} parts filled in from vars. An unknown key shows as itself.
-function t(key, vars) {
+export function t(key, vars) {
   const s = TEXT[key];
   if (s === undefined) return key;
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 }
 // Fills in the page's own wording (data-t and data-t-label in index.html).
-function applyText(root = document) {
+export function applyText(root = document) {
   root.querySelectorAll('[data-t]').forEach(e => (e.textContent = t(e.dataset.t)));
   root
     .querySelectorAll('[data-t-label]')

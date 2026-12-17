@@ -5,11 +5,49 @@
 // js/raidcontrol.js and the drawing in js/raiddraw.js. Tuning lives in RAID, DUNGEON (js/dungeons.js),
 // FAMILY and MONSTER (js/monsters.js) and SUPPORT (js/skills.js). The fallen never return, and
 // survivors gain resolve, happiness and bonds through runResult() (combat.js).
+import { PARTY_MAX, RI, ROLE } from './champions.js';
+import { BAG, CONSUMABLE } from './gear.js';
+import { MONSTER } from './monsters.js';
+import { BREAK, DUNGEON, RAID } from './dungeons.js';
+import { S, UI, rand, save } from './core.js';
+import { stats } from './units.js';
+import {
+  drop,
+  ensureInv,
+  gradeName,
+  itemIcon,
+  newConsumable,
+  rangedOf,
+  runeFx,
+  stashAdd,
+} from './inventory.js';
+import { bondMul, griefFor } from './relationships.js';
+import { lodgeFix } from './lodge.js';
+import { breakDamage, defFix, defenders, gBonus, isGuard } from './defenses.js';
+import { claimRelic, climbFloor, famOf, kindOf, mon, rollKind, runResult } from './combat.js';
+import { raidStep, raidToast } from './raidfight.js';
+import {
+  raidAbilities,
+  raidCast,
+  raidItemRing,
+  raidSelHud,
+  raidSelect,
+  raidTap,
+  raidUseItem,
+} from './raidcontrol.js';
+import { raidDraw } from './raiddraw.js';
+import { delveInit, delveLootLine, delveMap } from './delve.js';
+import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
+import { D3, d3Dispose, d3Want } from './delve3d.js';
+import { d3Draw, d3Pick } from './delve3dframe.js';
+import { heroTag } from './hero.js';
+import { draw } from './ui.js';
+import { SET, saveSet, sfx } from './audio.js';
 
-let R = null; // the battle in progress, or null
+export let R = null; // the battle in progress, or null
 
 // Small seeded random generator so the town layout is the same every visit.
-function raidRng(seed) {
+export function raidRng(seed) {
   let a = seed;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -18,24 +56,24 @@ function raidRng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const rdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const rclamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const rdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const rclamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // How each champion behaves in the raid.
-function raidBeh(c) {
+export function raidBeh(c) {
   if (c.role === 'tank') return 'tank';
   if (c.role === 'healer') return 'healer';
   if (c.role === 'damage' && (c.cls === 'Brawler' || c.cls === 'Assassin')) return 'melee';
   return 'ranged';
 }
-const RELEM = {
+export const RELEM = {
   fire: '#ff7b22',
   water: '#4fb3ff',
   earth: '#b08a5a',
   wind: '#bfe8d0',
   lightning: '#ffe14d',
 };
-const RCOL = {
+export const RCOL = {
   tank: '#5b7fb8',
   healer: '#3fa86a',
   damage: '#c4553c',
@@ -46,7 +84,7 @@ const RCOL = {
 // Goblin strength follows how far the party has climbed.
 
 // ---------- town layout ----------
-function raidMap() {
+export function raidMap() {
   const rnd2 = raidRng(7331),
     W = RAID.w,
     H = RAID.h;
@@ -90,14 +128,14 @@ function raidMap() {
 }
 
 // Dungeon layout: rooms, corridors, doors and side rooms (delveMap in js/delve.js).
-function dungeonMap(L, count) {
+export function dungeonMap(L, count) {
   return delveMap(L, count);
 }
 
 // ---------- start ----------
 // Dungeon level 1 (RAID.level): the goblin-held town, liberated district by district. It counts
 // as a dungeon level for climbing, unlocking and first-clear relics (dungeonFinish).
-function startTown(L) {
+export function startTown(L) {
   const M = mon(L),
     map = raidMap();
   map.w = RAID.w;
@@ -119,7 +157,7 @@ function startTown(L) {
   });
 }
 // A dungeon level, fought in real time. Monsters grow 10% per level (mon() in combat.js).
-function startDungeon(L) {
+export function startDungeon(L) {
   if (L === RAID.level) return startTown(L);
   const M = mon(L),
     T = famOf(M.name),
@@ -147,7 +185,7 @@ function startDungeon(L) {
     boss: { hp: DUNGEON.bossHp, atk: DUNGEON.bossAtk },
   });
 }
-function startBattle(cfg) {
+export function startBattle(cfg) {
   const team = cfg.team || S.champs;
   if (UI.busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
   UI.busy = true;
@@ -265,14 +303,14 @@ function startBattle(cfg) {
   raidOpen();
 }
 // Battles start at the speed the player last picked.
-function R0speed() {
+export function R0speed() {
   return [1, 2, 4].includes(SET.bspeed) ? SET.bspeed : 1;
 }
 
 // ---------- dungeon break: defend the town ----------
 // The field between the broken dungeon portal (top) and the town wall (bottom). Invaders come
 // out of the portal in waves (each wave is a "camp") and march on the gate.
-function defenseMap(count) {
+export function defenseMap(count) {
   const rnd2 = raidRng(4242),
     W = 900,
     H = 1500,
@@ -335,7 +373,7 @@ function defenseMap(count) {
   };
 }
 // Starts the fight against a dungeon break. The battle opens paused, with a briefing.
-function startDefense() {
+export function startDefense() {
   if (UI.busy || R || !(S.breakQ > 0)) return;
   const L = S.unlocked || 1,
     M = mon(L),
@@ -382,11 +420,11 @@ function startDefense() {
   raidHud(true);
 }
 // Opens the next waiting break battle, if any (called when nothing else is going on).
-function maybeDefend() {
+export function maybeDefend() {
   if (S.breakQ > 0 && !UI.busy && !R && S.started) startDefense();
 }
 // A monster that reached the gate.
-function raidBreach(g) {
+export function raidBreach(g) {
   g.dead = true;
   g.breach = true;
   R.breached++;
@@ -394,7 +432,7 @@ function raidBreach(g) {
   R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.6 });
   raidToast(`${R.breached} ${R.breached > 1 ? 'have' : 'has'} broken into town!`);
 }
-function defenseFinish(retreat) {
+export function defenseFinish(retreat) {
   R.gobs.forEach(g => !g.dead && raidBreach(g));
   const N = R.gobs.length,
     B = R.breached,
@@ -445,21 +483,21 @@ function defenseFinish(retreat) {
 }
 
 // ---------- results ----------
-function raidFinish(win, retreat) {
+export function raidFinish(win, retreat) {
   if (!R || R.over) return;
   R.over = true;
   R.retreated = !!retreat;
   if (R.mode === 'defense') return defenseFinish(retreat);
   return dungeonFinish(win, retreat);
 }
-function raidUsedLine() {
+export function raidUsedLine() {
   const k = Object.keys(R.used);
   return k.length
     ? 'Items used: ' + k.map(i => CONSUMABLE[i].e + '×' + R.used[i]).join(' ') + '.'
     : '';
 }
 // Consumables found on the way, into the stash.
-function raidLoot(n) {
+export function raidLoot(n) {
   const got = [];
   for (let i = 0; i < n; i++) {
     const it = newConsumable();
@@ -469,7 +507,7 @@ function raidLoot(n) {
   return `Found: ${got.join(', ')} (in your stash).`;
 }
 // The same rewards and consequences as the old turn-based dungeon fight.
-function dungeonFinish(win, retreat) {
+export function dungeonFinish(win, retreat) {
   const L = R.LS,
     town = R.mode === 'raid',
     f = (win ? 1 : 0.25) * (L % 5 === 0 ? 1.5 : 1) * (town ? RAID.lootWin : 1),
@@ -525,10 +563,10 @@ function dungeonFinish(win, retreat) {
   raidHud(true);
 }
 // No battle in progress any more.
-function raidForget() {
+export function raidForget() {
   R = null;
 }
-function raidClose() {
+export function raidClose() {
   const o = document.getElementById('raid');
   if (o) o.hidden = true;
   if (R && R.raf) cancelAnimationFrame(R.raf);
@@ -539,7 +577,7 @@ function raidClose() {
 }
 
 // ---------- screen ----------
-function raidOpen() {
+export function raidOpen() {
   let o = document.getElementById('raid');
   if (!o) {
     o = document.createElement('div');
@@ -673,7 +711,7 @@ function raidOpen() {
   };
   R.raf = requestAnimationFrame(loop);
 }
-function raidHud(full) {
+export function raidHud(full) {
   if (!R) return;
   const g = id => document.getElementById(id);
   const left = R.gobs.length - R.killed,

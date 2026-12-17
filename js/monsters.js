@@ -6,7 +6,6 @@
 // a level), DUNGEON or RAID (js/dungeons.js) scale it, the family scales it again, and finally
 // the monster's own kind. A bottleneck level's boss uses its kind's look and name with the
 // boss multipliers in DUNGEON.
-
 // ---------- families ----------
 // n: shown name (plural). e: icon. weak / resist: the element that deals 1.5× / 0.6× damage to
 // them (ELS in js/champions.js). col: body colour on the flat map. fx: colour of hit sparks.
@@ -15,7 +14,7 @@
 // hp, atk: multiply the level's base. boss: the kind that guards bottleneck levels.
 // roster: [kind, weight] pairs: how often each kind turns up among the family's monsters.
 /** @type {Record<string, Family>} */
-const FAMILY = {
+export const FAMILY = {
   Goblins: {
     n: 'Goblins',
     e: '👺',
@@ -243,7 +242,7 @@ const FAMILY = {
 // family's (look entries are merged: body, skin, s for scale, tint, bone, ghost, wolf).
 // d: one line about it.
 /** @type {Record<string, Monster>} */
-const MONSTER = {
+export const MONSTER = {
   // Goblins
   goblin: { n: 'Goblin', e: '👺', d: 'Small, mean and never alone.' },
   kobold: {
@@ -625,7 +624,7 @@ const MONSTER = {
 // Which family holds which dungeon levels, from level `from` until the next entry, and the relic
 // its boss gives on each first clear there: [key, icon, name] (the key is what saves keep).
 /** @type {Depth[]} */
-const DEPTHS = [
+export const DEPTHS = [
   { from: 1, fam: 'Goblins', relic: ['banner', '🚩', 'Goblin warbanner'] },
   { from: 11, fam: 'Wolves', relic: ['fang', '🦷', 'Alpha wolf fang'] },
   { from: 21, fam: 'Skeletons', relic: ['crown', '💀', 'Bone crown shard'] },
@@ -638,4 +637,4 @@ const DEPTHS = [
   { from: 91, fam: 'Demons', relic: ['voidcore', '⚫', 'Void core'] },
 ];
 // Every boss relic, in depth order.
-const RELICS = DEPTHS.map(d => d.relic);
+export const RELICS = DEPTHS.map(d => d.relic);

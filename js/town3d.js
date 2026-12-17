@@ -5,23 +5,30 @@
 // file only draws the town (world x, y become 3D x, z at 1/40 scale) and turns taps on the
 // screen back into town positions. Names, speech, the tap marker and rain are drawn on the 2D
 // canvas laid over it. Without WebGL, or with "3D view" off in Settings, the 2D town is used.
+import { UI } from './core.js';
+import { t3World } from './town3dbuild.js';
+import { t3RigClips } from './town3dfig.js';
+import { D3 } from './delve3d.js';
+import { I3 } from './inside3d.js';
+import { draw } from './ui.js';
+import { SET } from './audio.js';
 
-const T3S = 1 / 40; // world units → 3D units (one kit block is 40 world units)
-let T3 = null,
+export let T3 = null,
   t3Broken = false;
-const t3Want = () => SET.t3d !== false && !t3Broken && !!window.THREE && typeof A3D !== 'undefined';
+export const t3Want = () =>
+  SET.t3d !== false && !t3Broken && !!window.THREE && typeof A3D !== 'undefined';
 
 // ---------- start-up ----------
 // Puts the 3D canvas into the town view (making the renderer the first time). False when the
 // 2D town should be drawn instead.
-function t3Mount(host) {
+export function t3Mount(host) {
   if (!t3Ensure()) return false;
   const cv = T3.ren.domElement;
   if (cv.parentNode !== host) host.prepend(cv);
   return true;
 }
 // Makes the renderer and starts loading the art, once (the town and the dungeons share it).
-function t3Ensure() {
+export function t3Ensure() {
   if (!t3Want()) return false;
   if (!T3)
     try {
@@ -40,32 +47,32 @@ function t3Ensure() {
 // (phones have 2 or 3; fewer is faster and keeps the phone cooler). shadow: shadow detail in
 // pixels (0: no shadows).
 // fps: the most frames drawn a second (0: as many as the screen shows).
-const GFX = {
+export const GFX = {
   low: { n: 'Low', res: 1, shadow: 0, fps: 30 },
   medium: { n: 'Medium', res: 1.5, shadow: 1024 },
   high: { n: 'High', res: 2, shadow: 2048 },
 };
 // Auto: Medium on touch screens (phones and tablets), High elsewhere.
-const gfxAuto = () =>
+export const gfxAuto = () =>
   window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
-const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
+export const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
 // Battery saver: whether a view's loop should skip this frame. Low quality draws at most 30
 // frames a second; the town and rooms (not battles) drop to 20 after a minute untouched, and
 // any touch brings them back at once. `last` is when the loop last drew.
 ['pointerdown', 'keydown', 'wheel'].forEach(ev =>
   addEventListener(ev, () => (UI.gfxTouched = performance.now()), { passive: true, capture: true }),
 );
-const GFX_IDLE = { after: 60000, fps: 20 };
-function gfxSkip(now, last, battle) {
+export const GFX_IDLE = { after: 60000, fps: 20 };
+export function gfxSkip(now, last, battle) {
   let fps = gfx().fps || 0;
   if (!battle && now - UI.gfxTouched > GFX_IDLE.after)
     fps = fps ? Math.min(fps, GFX_IDLE.fps) : GFX_IDLE.fps;
   return !!(fps && last && now - last < 1000 / fps - 2);
 }
 // The pixel ratio to draw the 3D views at.
-const gfxDpr = () => Math.min(gfx().res, window.devicePixelRatio || 1);
+export const gfxDpr = () => Math.min(gfx().res, window.devicePixelRatio || 1);
 // Sets a light's shadows to the current quality; size is its most detailed shadow map.
-function gfxLight(l, size) {
+export function gfxLight(l, size) {
   if (!l) return;
   const s = Math.min(size, gfx().shadow);
   l.castShadow = s > 0;
@@ -78,7 +85,7 @@ function gfxLight(l, size) {
   }
 }
 // Applies the quality to whatever 3D is showing (called when the setting changes).
-function gfxApply() {
+export function gfxApply() {
   if (!T3 || !T3.ren) return;
   T3.ren.shadowMap.enabled = gfx().shadow > 0;
   gfxLight(T3.sun, 2048);
@@ -95,7 +102,7 @@ function gfxApply() {
 }
 // Some browsers hand out a WebGL context that draws nothing (blocked, or already lost). Clear a
 // tiny frame to a known colour and read it back; anything else means 3D cannot be trusted here.
-function t3Check(ren) {
+export function t3Check(ren) {
   const gl = ren.getContext();
   if (!gl || gl.isContextLost()) throw new Error('WebGL context unavailable');
   ren.setSize(4, 4, false);
@@ -111,7 +118,7 @@ function t3Check(ren) {
     throw new Error('WebGL draws nothing here (' + px.join(',') + ')');
 }
 // Gives up on 3D for this visit: the 2D town, dungeons and rooms take over at once.
-function t3Fail(why) {
+export function t3Fail(why) {
   if (t3Broken) return;
   console.warn('3D off:', why);
   t3Why = why;
@@ -121,8 +128,8 @@ function t3Fail(why) {
 }
 // Once, a few frames in: sample a grid of the drawn picture. A real view has many colours; one
 // flat colour (or nothing, for a canvas of no size) means 3D shows nothing here, so use 2D.
-let t3Why = '';
-function t3Verify() {
+export let t3Why = '';
+export function t3Verify() {
   const gl = T3.ren.getContext(),
     W = gl.drawingBufferWidth,
     H = gl.drawingBufferHeight;
@@ -148,7 +155,7 @@ function t3Verify() {
   if (seen.size < 3) t3Fail(`the 3D picture came out blank (${W}×${H}, ${[...seen][0]})`);
 }
 // Draws one 3D frame; if it throws, 3D is switched off and false says to draw in 2D instead.
-function t3Safe(fn) {
+export function t3Safe(fn) {
   try {
     fn();
     return !t3Broken;
@@ -157,7 +164,7 @@ function t3Safe(fn) {
     return false;
   }
 }
-function t3Create() {
+export function t3Create() {
   const ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   ren.domElement.id = 't3c';
   t3Check(ren);
@@ -227,7 +234,7 @@ function t3Create() {
 }
 // Decodes the packed models (js/assets3d.js) and keeps each kit piece as a list of
 // geometry + material pairs, lit (the kit ships unlit materials) and with crisp texels.
-function t3LoadAll() {
+export function t3LoadAll() {
   const man = new THREE.LoadingManager();
   man.setURLModifier(u => A3D.tex['Textures/' + u.split('/').pop()] || u);
   const loader = new THREE.GLTFLoader(man);
@@ -376,7 +383,7 @@ function t3LoadAll() {
   return Promise.all([...kit, ...chars, ...rigs]);
 }
 // One group of an indexed geometry as a geometry of its own.
-function t3Sub(geo, start, count) {
+export function t3Sub(geo, start, count) {
   const g = geo.clone();
   g.setIndex(Array.from(geo.index.array.slice(start, start + count)));
   g.clearGroups();
@@ -386,7 +393,7 @@ function t3Sub(geo, start, count) {
 // ---------- building blocks ----------
 // A batch collects kit pieces, then merges them into one mesh per material: a whole building
 // or the whole town wall is then drawn in a handful of draw calls.
-function t3Batch() {
+export function t3Batch() {
   const by = {},
     m4 = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
@@ -428,7 +435,7 @@ function t3Batch() {
   };
 }
 // The kit's roof tiles in grey, so each building's roof can take its own colour.
-function t3GreyRoof() {
+export function t3GreyRoof() {
   if (T3.greyRoof !== undefined) return T3.greyRoof;
   const src = T3.mats.roof && T3.mats.roof.map;
   if (!src || !src.image) return (T3.greyRoof = null);
@@ -453,7 +460,7 @@ function t3GreyRoof() {
   return (T3.greyRoof = t);
 }
 // A piece's geometry with only what merging needs: positions, normals and texture coordinates.
-function t3Clean(geo) {
+export function t3Clean(geo) {
   let g = geo.index ? geo.toNonIndexed() : geo.clone();
   for (const a in g.attributes) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
   if (!g.attributes.uv)

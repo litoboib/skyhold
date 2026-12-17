@@ -2350,3 +2350,16 @@ h2 > .av-legend,
 .serr .crow {
   margin-top: 6px;
 }
+
+/* Shown when index.html is opened from disk (it needs a server; see the README). */
+.filenote {
+  position: fixed;
+  z-index: 99;
+  inset: 12px 12px auto;
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff3c4;
+  color: #3a2a00;
+  font-size: calc(14px * var(--ts, 1));
+}

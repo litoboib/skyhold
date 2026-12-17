@@ -20,12 +20,32 @@ html = html.replace(/<script src="([^"]+)"><\/script>\n?/g, (_, f) => {
   scripts.push(read(f).trimEnd());
   return scripts.length === 1 ? '@@SCRIPTS@@\n' : '';
 });
+// The source-only note (index.html opened from disk) has no place in the built file.
+html = html.replace(/\s*<script data-source-only>[\s\S]*?<\/script>/, '');
+// The game's modules, joined into one plain script by esbuild (it runs after the plain scripts
+// above: three.js and the 3D art).
+html = html.replace(/<script type="module" src="js\/game\.js"><\/script>\n?/, () => '');
+scripts.push(
+  require('esbuild')
+    .buildSync({
+      entryPoints: [path.join(root, 'js/game.js')],
+      bundle: true,
+      format: 'iife',
+      target: 'es2022',
+      write: false,
+      legalComments: 'none',
+    })
+    .outputFiles[0].text.trimEnd(),
+);
 let js = scripts.join('\n');
+// Pictures the code names ('assets/x.webp', in either kind of quotes) go inside it.
 js = js.replace(
-  /'assets\/([^']+)\.webp'/g,
-  (_, n) =>
+  /(['"])assets\/([^'"]+)\.webp\1/g,
+  (_, q, n) =>
     `'data:image/webp;base64,${fs.readFileSync(path.join(root, 'assets', n + '.webp')).toString('base64')}'`,
 );
+const missed = js.match(/["'`]assets\/[^"'`]+\.webp/g);
+if (missed) throw new Error('Pictures not inlined: ' + missed.join(', '));
 html = html.replace('@@SCRIPTS@@', () => `<script>\n${js}\n</script>`);
 // Every local file must be inlined: the single file has nothing beside it to load.
 const left = html.match(/(?:href|src)="(?!https?:|data:)[^"]+\.(?:css|js)"/g);

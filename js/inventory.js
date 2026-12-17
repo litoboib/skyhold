@@ -1,7 +1,25 @@
 // Gear: item drops, equipping, inventory and stash. The gear tables are in js/gear.js.
-
 // Picks a key from a table of { key: { [field]: weight } }.
-function pickW(tab, f, ok = _ => true) {
+import { ELS, ROLE } from './champions.js';
+import {
+  ARMOR_WT,
+  BAG,
+  BASES,
+  CONSUMABLE,
+  ENCHANT,
+  GEAR,
+  GRADE,
+  QUALITY,
+  SLOTS,
+  STARTER_P,
+  WIELD,
+  WIELD_DEFAULT,
+} from './gear.js';
+import { S, UI, pick, rand, rnd, save } from './core.js';
+import { allUnits } from './units.js';
+import { draw } from './ui.js';
+
+export function pickW(tab, f, ok = _ => true) {
   const ks = Object.keys(tab).filter(k => tab[k][f] > 0 && ok(tab[k])),
     tot = ks.reduce((a, k) => a + tab[k][f], 0);
   let r = rand() * tot;
@@ -9,14 +27,14 @@ function pickW(tab, f, ok = _ => true) {
   return ks[ks.length - 1];
 }
 // The item types (BASES) a gear kind comes as, as a table for pickW.
-const basesOf = k =>
+export const basesOf = k =>
   Object.fromEntries(
     Object.entries(BASES)
       .filter(([, B]) => B.k === k)
       .map(([id, B]) => [id, { w: B.drop ?? 1 }]),
   );
 // A random piece of gear for dungeon level L: a kind, then one of its types, a quality and grade.
-function newItem(L) {
+export function newItem(L) {
   const k = pickW(GEAR, 'drop'),
     tb = basesOf(k),
     b = Object.keys(tb).length ? pickW(tb, 'w') : null,
@@ -28,26 +46,27 @@ function newItem(L) {
   return it;
 }
 // Consumables (CONSUMABLE in data.js) sit in bag slots as stacks: { k, q }.
-const isCon = it => !!(it && CONSUMABLE[it.k]);
-const gearOf = k => GEAR[k] || GEAR.chest;
-const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
+export const isCon = it => !!(it && CONSUMABLE[it.k]);
+export const gearOf = k => GEAR[k] || GEAR.chest;
+export const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
 // Grade colour and letter on an item's slot (nothing for common items), and its name with the
 // grade.
-const gradeCss = it => {
+export const gradeCss = it => {
   const G = !isCon(it) && it && it.g && GRADE[it.g];
   return G
     ? `${it.g === 'common' ? '' : ` data-gr="${G.n[0]}"`} title="${G.n}" style="--grc:${G.col};border:2px solid ${G.col};box-shadow:inset 0 -3px 0 ${G.col}"`
     : '';
 };
-const gradeName = it => (it && it.g && GRADE[it.g] ? GRADE[it.g].n + ' ' : '') + itemName(it);
+export const gradeName = it =>
+  (it && it.g && GRADE[it.g] ? GRADE[it.g].n + ' ' : '') + itemName(it);
 // An item's type (BASES in js/gear.js), or {} for items from before item types.
 /** @type {(it: any) => Partial<ItemBase>} */
-const baseOf = it => (it && BASES[it.b]) || {};
-const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : gearOf(it.k).e);
-const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p + (it.r ? ELS[it.r].e : ''));
-const isWeapon = k => !!GEAR[k] && !!GEAR[k].grp && GEAR[k].grp !== 'shield';
+export const baseOf = it => (it && BASES[it.b]) || {};
+export const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : gearOf(it.k).e);
+export const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p + (it.r ? ELS[it.r].e : ''));
+export const isWeapon = k => !!GEAR[k] && !!GEAR[k].grp && GEAR[k].grp !== 'shield';
 // What one item adds, by its kind's stat table, its power and its grade.
-function itemStats(it) {
+export function itemStats(it) {
   const G = gearOf(it.k),
     B = baseOf(it),
     st = B.stat || G.stat,
@@ -59,14 +78,14 @@ function itemStats(it) {
   return q;
 }
 // An item's stats as text: "+12 health · +2 defense".
-const STATN = { atk: 'attack', hp: 'health', def: 'defense' };
-const statTxt = it =>
+export const STATN = { atk: 'attack', hp: 'health', def: 'defense' };
+export const statTxt = it =>
   Object.entries(itemStats(it))
     .filter(([, v]) => v)
     .map(([s, v]) => '+' + v + ' ' + STATN[s])
     .join(' · ');
 // What a rune adds to one piece of gear, as text.
-function runeTxt(it) {
+export function runeTxt(it) {
   const R = ENCHANT.rune[it.r];
   if (!R) return '';
   const v = R.flat ? '+' + Math.round(R.flat * 100) + '% ' : '+' + Math.ceil(it.p * R.per) + ' ';
@@ -86,7 +105,7 @@ function runeTxt(it) {
   );
 }
 // Battle effects of a champion's runes: extra move speed, crit chance, and weapon elements.
-function runeFx(c) {
+export function runeFx(c) {
   const o = { spd: 0, crit: 0, els: [] };
   for (const s in c.eq || {}) {
     const it = c.eq[s],
@@ -97,12 +116,12 @@ function runeFx(c) {
   }
   return o;
 }
-const itemName = it => (isCon(it) ? CONSUMABLE[it.k].n : it.n);
-function newConsumable() {
+export const itemName = it => (isCon(it) ? CONSUMABLE[it.k].n : it.n);
+export function newConsumable() {
   return { k: pick(Object.keys(CONSUMABLE)), q: 1 };
 }
 // Adds up to n of consumable k to c's bag, filling stacks first. Returns how many fit.
-function bagAdd(c, k, n) {
+export function bagAdd(c, k, n) {
   ensureInv(c);
   let left = n;
   c.inv.forEach(it => {
@@ -120,16 +139,17 @@ function bagAdd(c, k, n) {
     }
   return n - left;
 }
-const bagCount = (c, k) => (c.inv || []).reduce((a, it) => a + (it && it.k === k ? it.q : 0), 0);
+export const bagCount = (c, k) =>
+  (c.inv || []).reduce((a, it) => a + (it && it.k === k ? it.q : 0), 0);
 // Puts an item in the stash; consumables join a stack of the same kind.
-function stashAdd(it) {
+export function stashAdd(it) {
   S.stash = S.stash || [];
   const same = isCon(it) && S.stash.find(x => x.k === it.k);
   if (same) same.q += it.q;
   else S.stash.push(it);
 }
 // Dungeon loot for level L, into the stash. Returns the items.
-function drop(L) {
+export function drop(L) {
   S.stash = S.stash || [];
   const n = L >= 20 ? 2 : 1,
     got = [];
@@ -137,7 +157,7 @@ function drop(L) {
   S.stash.push(...got);
   return got;
 }
-function ensureInv(c) {
+export function ensureInv(c) {
   if (c.hap == null) c.hap = 50;
   if (!c.lv) c.lv = 1;
   if (!c.inv) c.inv = Array(10).fill(null);
@@ -147,7 +167,7 @@ function ensureInv(c) {
 }
 // Every champion gets one common, low-grade weapon for their class, once (c.sw marks it):
 // when summoned, recruited or made, and champions from older saves with empty hands.
-function starterWeapon(c) {
+export function starterWeapon(c) {
   if (c.sw) return;
   c.sw = 1;
   if (c.eq.main || c.inv.some(it => it && !isCon(it) && isWeapon(it.k))) return;
@@ -160,15 +180,15 @@ function starterWeapon(c) {
   }
 }
 // What a champion can wield: by class for damage dealers, by role for everyone else.
-const wieldOf = c =>
+export const wieldOf = c =>
   WIELD[c.role === 'damage' ? c.cls : c.role] || (c.role === 'damage' ? WIELD_DEFAULT : WIELD.tank);
 // Weapons and shields fit those whose wield groups include them; armor, those trained for its
 // weight; jewelry and belts, anyone. Give the item (it) to check its armor weight too.
-function canUse(c, k, it) {
+export function canUse(c, k, it) {
   return !useWhy(c, it || { k });
 }
 // Why c cannot use item it, or '' if they can.
-function useWhy(c, it) {
+export function useWhy(c, it) {
   const g = GEAR[it.k] && GEAR[it.k].grp,
     wt = baseOf(it).wt,
     W = wieldOf(c),
@@ -180,16 +200,16 @@ function useWhy(c, it) {
 }
 // The ranged weapon profile an Archer fights with (a plain bow when none is equipped):
 // { shots, hit, crit?, pierce?, atk, d }.
-function rangedOf(c) {
+export function rangedOf(c) {
   if (c.cls !== 'Archer') return null;
   const m = c.eq && c.eq.main,
     k = m && GEAR[m.k] && GEAR[m.k].shot ? m.k : 'bow',
     G = GEAR[k];
   return { ...G.shot, atk: G.stat.atk, d: G.d };
 }
-const dual = c => !!wieldOf(c).dual;
-const two = it => !!it && gearOf(it.k).hands === 2;
-function eqBonus(c) {
+export const dual = c => !!wieldOf(c).dual;
+export const two = it => !!it && gearOf(it.k).hands === 2;
+export function eqBonus(c) {
   const q = { hp: 0, atk: 0, def: 0 };
   for (const s in c.eq || {}) {
     const it = c.eq[s];
@@ -204,7 +224,7 @@ function eqBonus(c) {
   }
   return q;
 }
-function equip(c, idx) {
+export function equip(c, idx) {
   const it = c.inv[idx];
   if (!it) return '';
   if (isCon(it)) return 'Consumables are used in battle: tap the champion, then Bag.';
@@ -224,7 +244,7 @@ function equip(c, idx) {
   eq[s] = it;
   return '';
 }
-function unequip(c, s) {
+export function unequip(c, s) {
   const it = c.eq[s];
   if (!it) return '';
   const f = c.inv.indexOf(null);
@@ -233,7 +253,7 @@ function unequip(c, s) {
   delete c.eq[s];
   return '';
 }
-function invHtml(c) {
+export function invHtml(c) {
   ensureInv(c);
   S.stash = S.stash || [];
   const it = UI.isel ? (UI.isel.src === 'inv' ? c.inv[UI.isel.i] : S.stash[UI.isel.i]) : null,
@@ -274,7 +294,7 @@ function invHtml(c) {
  }
  ${UI.imsg ? hint(UI.imsg) : ''}`;
 }
-function bindInv() {
+export function bindInv() {
   const us = allUnits();
   if (!us.length) return;
   const c = us[UI.usel].c,

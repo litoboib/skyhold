@@ -1,24 +1,39 @@
 // Building interiors: walk inside a town building (ROOMS in data.js). Tap the floor to walk,
 // tap furniture to use it, tap a champion to chat with them or take control of them.
-const IW = 360,
+import { RI, SKINS } from './champions.js';
+import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
+import { RESI, ROOMTALK, WISH } from './life.js';
+import { S, UI, afford, allC, rand, save, vpick } from './core.js';
+import { clash, relAdd, relLab, relV, rk } from './relationships.js';
+import { mood } from './lodge.js';
+import { isGuard } from './defenses.js';
+import { RCOL } from './raid.js';
+import { act } from './map.js';
+import { atSpot, freeChamps } from './wander.js';
+import { gfxSkip, t3Ensure, t3Safe } from './town3d.js';
+import { I3, i3Dispose, i3Want } from './inside3d.js';
+import { i3Draw, i3Pick } from './inside3dframe.js';
+import { draw } from './ui.js';
+
+export const IW = 360,
   IH = 480,
   IWALL = 100,
   IG = 20; // path grid cell
-let IN = null;
+export let IN = null;
 // A room's furniture: its built-in pieces plus any the player has placed (S.decor, keyed by
 // plot index or 'lodge'/'guard'). Placing furniture is planned; the hook is ready.
-const roomProps = key => {
+export const roomProps = key => {
   const p = typeof key === 'number' ? S.plots[key] : null;
   return ROOMS[p ? p.k : key].props.concat(((S.decor || {})[key] || []).map(decorProp));
 };
 // A placed piece { f, x, y } as a prop the room can draw and walk around.
-const decorProp = d => {
+export const decorProp = d => {
   const F = FURNITURE[d.f];
   return { ...F, x: d.x, y: d.y, w: F.w * FURN_TILE, h: F.h * FURN_TILE, decor: d };
 };
 
 // Who is inside building `key` right now, and what they are there for.
-function roomPeople(key) {
+export function roomPeople(key) {
   const by = n => allC().find(c => c.name === n),
     out = [],
     add = (c, r) => c && !out.some(o => o.c === c) && out.push({ c, r });
@@ -39,11 +54,11 @@ function roomPeople(key) {
   return out;
 }
 // Where a champion stands to use prop q: just below it, or on it when it can be walked over.
-const iSpot = (q, spread) => {
+export const iSpot = (q, spread) => {
   const x = q.x + q.w / 2 + (spread ? (Math.random() - 0.5) * Math.max(0, q.w - 24) : 0);
   return q.solid === false ? { x, y: q.y + q.h / 2 } : { x, y: Math.min(IH - 16, q.y + q.h + 16) };
 };
-function iBlocked(x, y) {
+export function iBlocked(x, y) {
   if (x < 14 || x > IW - 14 || y < IWALL || y > IH - 8) return true;
   return IN.room.props.some(
     q =>
@@ -51,7 +66,7 @@ function iBlocked(x, y) {
   );
 }
 // Grid path from a to b around furniture (breadth-first); a list of points to walk through.
-function iPath(a, b) {
+export function iPath(a, b) {
   const cw = Math.floor(IW / IG),
     ch = Math.floor(IH / IG),
     cell = (x, y) => [
@@ -106,12 +121,12 @@ function iPath(a, b) {
   if (pts.length && !iBlocked(b.x, b.y)) pts[pts.length - 1] = { x: b.x, y: b.y };
   return pts;
 }
-function iGo(m, pt) {
+export function iGo(m, pt) {
   m.path = iPath(m, pt);
   m.wait = 0;
 }
 // Picks the next place an occupant heads for, by why they are here.
-function iWander(m) {
+export function iWander(m) {
   const ps = IN.room.props.filter(q => q[m.r]),
     q = ps.length && Math.random() < 0.8 ? vpick(ps) : null;
   let pt = q ? iSpot(q, 1) : null;
@@ -122,7 +137,7 @@ function iWander(m) {
   }
   if (pt) iGo(m, pt);
 }
-function enterRoom(key) {
+export function enterRoom(key) {
   const p = typeof key === 'number' ? S.plots[key] : null,
     k = p ? p.k : key,
     room = ROOMS[k];
@@ -180,7 +195,7 @@ function enterRoom(key) {
     : 'Nobody is free to come with you. Tap the floor to look around.';
   inOpen();
 }
-function inOpen() {
+export function inOpen() {
   let o = document.getElementById('inside');
   if (!o) {
     o = document.createElement('div');
@@ -215,7 +230,7 @@ function inOpen() {
   inPanel();
   IN.raf = requestAnimationFrame(inLoop);
 }
-function inClose() {
+export function inClose() {
   const o = document.getElementById('inside');
   if (o) o.hidden = true;
   if (IN && IN.raf) cancelAnimationFrame(IN.raf);
@@ -224,7 +239,7 @@ function inClose() {
   save();
   draw();
 }
-function inTap(x, y) {
+export function inTap(x, y) {
   if (!IN) return;
   if (IN.build) return buildTap(x, y);
   const you = IN.you,
@@ -253,7 +268,7 @@ function inTap(x, y) {
   }
 }
 // What happens when you reach the thing you tapped.
-function inReach() {
+export function inReach() {
   const s = IN.sel;
   if (!s) return;
   if (s.q) {
@@ -278,7 +293,7 @@ function inReach() {
   }
   inPanel();
 }
-function inAct(a) {
+export function inAct(a) {
   const s = IN && IN.sel;
   if (a === 'chat' && s && s.m && IN.you.c) {
     const a1 = IN.you.c,
@@ -314,14 +329,14 @@ function inAct(a) {
     draw();
   }
 }
-function inPanel() {
+export function inPanel() {
   const el = document.getElementById('ipan');
   if (!el) return;
   const h = IN.build ? buildHtml() : IN.msg || '';
   el.innerHTML = h;
   el.hidden = !h;
 }
-function inStep(dt) {
+export function inStep(dt) {
   IN.t += dt;
   IN.men.forEach(m => {
     if (m.say && (m.say.t -= dt) <= 0) m.say = null;
@@ -355,7 +370,7 @@ function inStep(dt) {
   });
   if (IN.tap) IN.tap.t -= dt;
 }
-function inLoop(t) {
+export function inLoop(t) {
   if (!IN) return;
   // Asked for first, so one bad frame cannot freeze the room.
   IN.raf = requestAnimationFrame(inLoop);
@@ -369,7 +384,7 @@ function inLoop(t) {
     inDraw();
   }
 }
-function inDraw() {
+export function inDraw() {
   const cv = document.getElementById('icv');
   if (!cv) return;
   const dpr = window.devicePixelRatio || 1,
@@ -496,12 +511,12 @@ function inDraw() {
     g.stroke();
   }
 }
-const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';
-const iEmoji = c => {
+export const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';
+export const iEmoji = c => {
   const k = SKINS.find(x => x.id === c.skin);
   return k ? k.e : RI[c.role];
 };
-function rrect(g, x, y, w, h, r) {
+export function rrect(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y);
   g.arcTo(x + w, y, x + w, y + h, r);
@@ -512,10 +527,10 @@ function rrect(g, x, y, w, h, r) {
 }
 
 // ---------- Build mode: place furniture on a grid (FURNITURE in data.js) ----------
-const FT = FURN_TILE,
+export const FT = FURN_TILE,
   FX0 = 0,
   FY0 = IWALL;
-function buildToggle() {
+export function buildToggle() {
   IN.build = !IN.build;
   IN.pick = null;
   IN.bsel = null;
@@ -524,8 +539,8 @@ function buildToggle() {
   document.getElementById('ibuild').classList.toggle('on', IN.build);
   inPanel();
 }
-const furnOwned = f => (S.furn || {})[f] || 0;
-function buildHtml() {
+export const furnOwned = f => (S.furn || {})[f] || 0;
+export function buildHtml() {
   const d = IN.bsel;
   if (d)
     return `<b>${FURNITURE[d.f].icon || FURNITURE[d.f].e} ${FURNITURE[d.f].n}</b><br><small>Placed by you. Tap an empty spot to move it, or put it in storage.</small><div class="irow"><button class="cta" data-ia="bstore">📦 To storage</button><button class="cta" data-ia="bdone">Done</button></div>`;
@@ -546,7 +561,7 @@ function buildHtml() {
   return `<div class="ibh">${IN.pick ? 'Tap the grid to place it.' : 'Pick furniture, then tap the grid. Tap your own furniture to move or store it.'}${IN.bmsg ? ' <b>' + IN.bmsg + '</b>' : ''}</div><div class="ifurs">${row}</div>`;
 }
 // Can a w×h box go at (x, y)? '' when it can, or why not.
-function fitWhy(x, y, w, h, skip) {
+export function fitWhy(x, y, w, h, skip) {
   if (x < 0 || x + w > IW || y < IWALL || y + h > IH - 40) return 'Out of the room.';
   if (x < IW / 2 + 40 && x + w > IW / 2 - 40 && y + h > IH - 80) return 'Keep the door clear.';
   if (
@@ -558,7 +573,7 @@ function fitWhy(x, y, w, h, skip) {
   return '';
 }
 // Would the room still let everyone reach every piece of built-in furniture and the door?
-function roomOpen() {
+export function roomOpen() {
   const door = { x: IW / 2, y: IH - 30 };
   return IN.room.props
     .filter(q => !q.decor && (q.act || q.job || q.rest || q.cook))
@@ -567,7 +582,7 @@ function roomOpen() {
       return Math.hypot(s.x - door.x, s.y - door.y) < IG || iPath(door, s).length;
     });
 }
-function buildTap(x, y) {
+export function buildTap(x, y) {
   const hit = IN.room.props.find(
     q => q.decor && x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h,
   );
@@ -622,7 +637,7 @@ function buildTap(x, y) {
   save();
   inPanel();
 }
-function buildAct(a, el) {
+export function buildAct(a, el) {
   if (a === 'bstore' && IN.bsel) {
     const d = IN.bsel;
     S.decor[IN.key] = S.decor[IN.key].filter(x => x !== d);
@@ -638,7 +653,7 @@ function buildAct(a, el) {
   }
   inPanel();
 }
-function drawGrid(g) {
+export function drawGrid(g) {
   if (!IN.build) return;
   g.strokeStyle = 'rgba(255,255,255,.22)';
   g.lineWidth = 1;
@@ -668,19 +683,19 @@ function drawGrid(g) {
 
 // ---------- Champion wishes (WISH in data.js), shown in the Units > Social tab ----------
 // The room a champion thinks of as theirs: their workplace, the guardhouse, or the lodge.
-function homeRoom(c) {
+export function homeRoom(c) {
   const i = S.plots.findIndex(p => p && (p.w || []).includes(c.name));
   if (i >= 0 && ROOMS[S.plots[i].k]) return i;
   return isGuard(c.name) ? 'guard' : 'lodge';
 }
-const roomName = k =>
+export const roomName = k =>
   typeof k === 'number'
     ? 'the ' + BLD[S.plots[k].k].n.toLowerCase()
     : k === 'lodge'
       ? 'the lodge'
       : 'the guardhouse';
 // A champion's wishes with whether each is placed in their room; picked once and kept.
-function wishes(c) {
+export function wishes(c) {
   if (!c.wish) {
     const pool = (WISH.likes[c.pers] || Object.keys(FURNITURE)).filter(f => FURNITURE[f]);
     c.wish = pool.sort(() => rand() - 0.5).slice(0, WISH.count);
@@ -689,7 +704,7 @@ function wishes(c) {
     here = ((S.decor || {})[k] || []).map(d => d.f);
   return c.wish.map(f => ({ f, k, ok: here.includes(f) }));
 }
-function wishHtml(c) {
+export function wishHtml(c) {
   const ws = wishes(c);
   if (!ws.length) return '';
   const k = ws[0].k;

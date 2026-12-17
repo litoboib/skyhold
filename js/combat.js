@@ -1,6 +1,13 @@
 // Dungeon combat: monsters, elemental matchups, battle results, relics and level climbs.
 // The battles themselves run in raid.js.
-function mon(L) {
+import { ELS, MAX_LV, PARTY_MAX, ROLE } from './champions.js';
+import { DEPTHS, FAMILY, MONSTER, RELICS } from './monsters.js';
+import { S, UI, allC, rand, rnd } from './core.js';
+import { fearful, floorOf, setFloor } from './units.js';
+import { bondPairs, griefFor, relV } from './relationships.js';
+import { R, startDungeon } from './raid.js';
+
+export function mon(L) {
   const g = Math.pow(1.1, L - 1),
     bn = L % 5 === 0;
   return {
@@ -12,36 +19,36 @@ function mon(L) {
   };
 }
 // The depth band (DEPTHS in js/monsters.js) dungeon level L lies in, and the family holding it.
-const depthAt = L => DEPTHS.filter(d => L >= d.from).pop() || DEPTHS[0];
-const famAt = L => depthAt(L).fam;
-const famOf = name => FAMILY[name] || FAMILY.Goblins;
+export const depthAt = L => DEPTHS.filter(d => L >= d.from).pop() || DEPTHS[0];
+export const famAt = L => depthAt(L).fam;
+export const famOf = name => FAMILY[name] || FAMILY.Goblins;
 // One monster's kind (MONSTER in js/monsters.js); g.k is set when the battle starts.
 /** @type {(g: any) => Partial<Monster>} */
-const kindOf = g => MONSTER[g && g.k] || {};
+export const kindOf = g => MONSTER[g && g.k] || {};
 // How a monster looks in 3D: its family's look with its kind's changes.
-const monLook = g => ({ ...famOf(R && R.mon).look, ...(kindOf(g).look || {}) });
+export const monLook = g => ({ ...famOf(R && R.mon).look, ...(kindOf(g).look || {}) });
 // Picks a kind from a family's roster, by weight.
-function rollKind(fam) {
+export function rollKind(fam) {
   const ro = fam.roster,
     tot = ro.reduce((a, r) => a + r[1], 0);
   let x = rand() * tot;
   for (const [k, w] of ro) if ((x -= w) < 0) return k;
   return ro[0][0];
 }
-const seenL = L => !!(S.seen && S.seen[L]);
-const elMul = (el, mn) => (famOf(mn).weak === el ? 1.5 : famOf(mn).resist === el ? 0.6 : 1);
-const elInfo = el => ({
+export const seenL = L => !!(S.seen && S.seen[L]);
+export const elMul = (el, mn) => (famOf(mn).weak === el ? 1.5 : famOf(mn).resist === el ? 0.6 : 1);
+export const elInfo = el => ({
   good: Object.keys(FAMILY).filter(m => FAMILY[m].weak === el),
   bad: Object.keys(FAMILY).filter(m => FAMILY[m].resist === el),
 });
-function matchupHtml(mn) {
+export function matchupHtml(mn) {
   const F = famOf(mn),
     w = F.weak,
     r = F.resist,
     mg = S.champs.filter(c => c.el);
   return `<p class="pn">${F.n} are weak to ${ELS[w].e} ${ELS[w].n} and resist ${ELS[r].e} ${ELS[r].n}.${mg.length ? ' Your mages: ' + mg.map(c => ELS[c.el].e + (elMul(c.el, mn) > 1 ? '✓' : elMul(c.el, mn) < 1 ? '✗' : '')).join(' ') : ''}</p><p class="pn">You may meet: ${F.roster.map(([k]) => MONSTER[k].e + ' ' + MONSTER[k].n.toLowerCase()).join(', ')}.</p>`;
 }
-function runResult(w, team, L) {
+export function runResult(w, team, L) {
   const dead = team.filter(t => t.hp <= 0),
     k = dead.length,
     cl = v => Math.max(0, Math.min(100, v));
@@ -118,9 +125,9 @@ function runResult(w, team, L) {
         .join(' ');
   return m.trim();
 }
-const relicOf = L => depthAt(L).relic,
+export const relicOf = L => depthAt(L).relic,
   relicAmt = L => (L % 10 === 0 ? 2 : 1);
-function claimRelic(L) {
+export function claimRelic(L) {
   S.relics = S.relics || {};
   S.firstDone = S.firstDone || [];
   if (S.firstDone.includes(L)) return '';
@@ -130,7 +137,7 @@ function claimRelic(L) {
   S.relics[r[0]] = (S.relics[r[0]] || 0) + n;
   return `First clear! Special reward: ${r[1]} ${r[2]} ×${n}.`;
 }
-function relicLine() {
+export function relicLine() {
   const o = S.relics || {},
     k = RELICS.filter(r => o[r[0]]);
   return k.length
@@ -138,12 +145,12 @@ function relicLine() {
     : '';
 }
 // Highest dungeon level the party can enter: one past what its least-climbed member has cleared.
-function partyCap() {
+export function partyCap() {
   if (!S.champs.length) return S.unlocked || 1;
   return Math.min(S.unlocked || 1, Math.min(...S.champs.map(floorOf)) + 1);
 }
 // After a victory on level L, surviving members for whom L was their next level climb to it.
-function climbFloor(team, L) {
+export function climbFloor(team, L) {
   const up = [];
   team.forEach(t => {
     const c = t.hp > 0 && S.champs.find(x => x.name === t.name);
@@ -155,7 +162,7 @@ function climbFloor(team, L) {
   return up.length ? '⬆️ ' + up.map(c => `${c.name} reached Lv ${c.lv}`).join(', ') + '.' : '';
 }
 // Every dungeon level is fought in real time on the battle map (raid.js).
-function fight(L) {
+export function fight(L) {
   if (UI.busy || !S.champs.length || S.champs.length > PARTY_MAX || L > partyCap()) return;
   S.last = '';
   startDungeon(L);

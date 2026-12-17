@@ -1,19 +1,24 @@
 // @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // The town in 3D, part 3 of 4 (js/town3d.js starts it): champions as animated figures, and
 // champions with a model of their own (T3CUSTOM).
-
 // ---------- champions ----------
 // A champion's body: large for tanks, small for saboteurs, otherwise by name. Their clothes are
 // repainted from the pack's t-shirt and jeans into a tunic in their role's colour (or the
 // hero's own colour), dark breeches and leather boots.
-function t3Body(c) {
+import { T3S } from './core.js';
+import { RCOL } from './raid.js';
+import { TW } from './townwalk.js';
+import { tfxOn } from './townfx.js';
+import { T3 } from './town3d.js';
+
+export function t3Body(c) {
   if (c.role === 'tank') return 'large';
   if (c.role === 'sabotager') return 'small';
   let h = 0;
   for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return h & 1 ? 'feminine' : 'medium';
 }
-function t3Skin(c, body) {
+export function t3Skin(c, body) {
   const fem = body === 'feminine',
     col = c.hero && c.col ? c.col : RCOL[c.role],
     key = (fem ? 'f' : 'm') + col;
@@ -67,13 +72,13 @@ function t3Skin(c, body) {
 // - a bare shape (made by scripts/custom3d.mjs from a big unrigged sculpt): moved as a puppet,
 //   with a breath when standing, a bob and lean when walking, a swing to strike and a fall.
 // Example: const T3CUSTOM = { Wrenik: 'mage1' };
-const T3CUSTOM = {};
-const t3CustomOf = c => {
+export const T3CUSTOM = {};
+export const t3CustomOf = c => {
   const k = c && T3CUSTOM[c.name];
   return k && typeof A3D !== 'undefined' && A3D.custom && A3D.custom[k] ? k : null;
 };
 // The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.
-function t3CustomGeo(k) {
+export function t3CustomGeo(k) {
   T3.cgeo = T3.cgeo || {};
   if (T3.cgeo[k]) return T3.cgeo[k];
   const m = A3D.custom[k],
@@ -104,7 +109,7 @@ function t3CustomGeo(k) {
 }
 // A figure for champion c from its own model, with stand-ins for the animation mixer and
 // actions that the town, room and dungeon code drive.
-function t3Puppet(c, k) {
+export function t3Puppet(c, k) {
   const col = new THREE.Color(c.hero && c.col ? c.col : RCOL[c.role]).lerp(
       new THREE.Color(0xffffff),
       0.18,
@@ -173,7 +178,7 @@ function t3Puppet(c, k) {
 }
 // Which clip of a rigged model plays for each action, by its name. Missing ones borrow a
 // near one (a run for a walk, a cast for an attack), else the idle.
-const T3FLAT = new WeakSet(),
+export const T3FLAT = new WeakSet(),
   T3RIGNAMES = {
     idle: /idle|stand|breath|wait/i,
     walk: /walk/i,
@@ -182,7 +187,7 @@ const T3FLAT = new WeakSet(),
     shoot: /shoot|cast|spell|magic|bow|throw|fire/i,
     death: /death|die|dying|dead|defeat/i,
   };
-function t3RigClips(anims) {
+export function t3RigClips(anims) {
   const pick = re => anims.find(a => re.test(a.name)),
     c = {};
   for (const k in T3RIGNAMES) c[k] = pick(T3RIGNAMES[k]);
@@ -209,7 +214,7 @@ function t3RigClips(anims) {
 }
 // A figure for champion c from rigged model k: its own materials (lit like the rest of the
 // game), sized to the other champions, feet on the ground, with an action for each name.
-function t3Rigged(c, k) {
+export function t3Rigged(c, k) {
   const rig = T3.rigs[k],
     m = THREE.cloneSkinned(rig.scene),
     inner = new THREE.Group(),
@@ -262,13 +267,13 @@ function t3Rigged(c, k) {
   return { o, mixer, act, mats };
 }
 // A champion's own figure, whichever kind their model is (null if they have none).
-function t3Own(c) {
+export function t3Own(c) {
   const k = t3CustomOf(c);
   if (!k) return null;
   if (T3.rigs && T3.rigs[k]) return t3Rigged(c, k);
   return A3D.custom[k].p ? t3Puppet(c, k) : null;
 }
-function t3Man(m, scene = T3.scene) {
+export function t3Man(m, scene = T3.scene) {
   const c = m.c,
     own = t3Own(c);
   let o, mixer, act;
@@ -311,7 +316,7 @@ function t3Man(m, scene = T3.scene) {
   return { g, o, mixer, act, cur: 'idle', ring, c, own: t3CustomOf(c), yaw: 0, px: m.x, py: m.y };
 }
 // Keeps a 3D figure for everyone in the streets, walking, running or idling, facing their way.
-function t3SyncMen(dt) {
+export function t3SyncMen(dt) {
   const seen = new Set();
   TW.men.forEach(m => {
     seen.add(m);

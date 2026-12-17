@@ -1,4 +1,20 @@
 // Startup: reset button, save migration, tab buttons, the 30-second game tick.
+import { applyText, t } from './text.js';
+import { JSK } from './buildings.js';
+import { S, UI, fresh, load, save, saveProblem, setS } from './core.js';
+import { applyAnimSetting } from './anim.js';
+import { wxNow } from './weather.js';
+import { addCls, climbFix } from './units.js';
+import { ensureInv } from './inventory.js';
+import { hapTick, lodgeFix } from './lodge.js';
+import { hpFix, jobFix } from './town.js';
+import { expTick } from './wildgate.js';
+import { checkBreak, defFix, left } from './defenses.js';
+import { claimRelic, partyCap } from './combat.js';
+import { maybeDefend } from './raid.js';
+import { t3Ensure } from './town3d.js';
+import { draw } from './ui.js';
+
 document.getElementById('reset').onclick = e => {
   const b = e.target;
   if (b.dataset.c !== '1') {
@@ -16,6 +32,7 @@ document.getElementById('reset').onclick = e => {
   draw();
 };
 applyText();
+applyAnimSetting();
 setS(load() || fresh());
 // The 3D art loads while the player is still in the lobby, so the town opens in 3D at once.
 if (S.started || S.champs.length)

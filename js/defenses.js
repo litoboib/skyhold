@@ -1,12 +1,23 @@
 // Town defenses: walls, guards, patrols, and the dungeon breaking open.
-const watchN = () => S.plots.filter(p => p && p.k === 'watch' && p.hp > 0).length,
+import { BLD } from './buildings.js';
+import { BREAK } from './dungeons.js';
+import { RESI } from './life.js';
+import { S, UI, afford, allC, pick, rand, save } from './core.js';
+import { ico, resolve } from './units.js';
+import { lodgeFix } from './lodge.js';
+import { calcB, hpFix, jLv } from './town.js';
+import { expEligible, isOut, isWorker } from './wildgate.js';
+import { matsHtml } from './map.js';
+import { draw } from './ui.js';
+
+export const watchN = () => S.plots.filter(p => p && p.k === 'watch' && p.hp > 0).length,
   gSlots = () => 3 + 2 * watchN();
-const isGuard = n => !!S.def && S.def.guards.some(g => g.n === n);
+export const isGuard = n => !!S.def && S.def.guards.some(g => g.n === n);
 // Guards fight harder in dungeon break battles: a share added to their health and attack.
-const gBonus = (c, g) => (BREAK.guard + 0.01 * (jLv(c, 'guard') - 1)) * (g.pat ? 0.5 : 1);
-const dmul = () => Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
-const wallCost = n => ({ wood: 40 * n, stone: 80 * n, gold: 20 * n });
-function defFix() {
+export const gBonus = (c, g) => (BREAK.guard + 0.01 * (jLv(c, 'guard') - 1)) * (g.pat ? 0.5 : 1);
+export const dmul = () => Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
+export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, gold: 20 * n });
+export function defFix() {
   S.def = S.def || { wall: 0, guards: [], found: {} };
   const bn = new Set((S.bench || []).map(c => c.name));
   S.def.guards = S.def.guards
@@ -19,8 +30,8 @@ function defFix() {
     )
     .slice(0, gSlots());
 }
-const guardEligible = () => expEligible().sort((a, b) => (a.rs ?? 50) - (b.rs ?? 50));
-function defHtml() {
+export const guardEligible = () => expEligible().sort((a, b) => (a.rs ?? 50) - (b.rs ?? 50));
+export function defHtml() {
   const D = S.def,
     sl = gSlots(),
     gs = D.guards,
@@ -64,7 +75,7 @@ function defHtml() {
   }
   return h;
 }
-function bindDef(el) {
+export function bindDef(el) {
   const D = S.def,
     go = () => {
       save();
@@ -118,9 +129,9 @@ function bindDef(el) {
       }),
   );
 }
-const DAY = 864e5,
+export const DAY = 864e5,
   LIMIT = 5 * DAY;
-function left() {
+export function left() {
   const ms = Math.max(0, LIMIT - (Date.now() - S.clearedAt));
   return (
     Math.floor(ms / DAY) +
@@ -133,7 +144,7 @@ function left() {
 }
 // When the break timer runs out, monsters invade (startDefense in raid.js). Breaks that happened
 // while the game was closed wait in S.breakQ and are fought one after another.
-function checkBreak() {
+export function checkBreak() {
   if (!S.started || UI.busy || !S.clearedAt) return false;
   lodgeFix();
   hpFix();
@@ -151,13 +162,13 @@ function checkBreak() {
   return true;
 }
 // Champions who defend the town: everyone at home except chefs, workers and explorers.
-const defenders = () =>
+export const defenders = () =>
   allC().filter(
     c => !isWorker(c.name) && !(S.lodge && S.lodge.chefs.includes(c.name)) && !isOut(c.name),
   );
 // What the invaders who got through do: kill residents and damage buildings.
 // f: share of the invaders that reached the gate. Returns a sentence for the report.
-function breakDamage(f) {
+export function breakDamage(f) {
   if (f <= 0) return '';
   const lost = Math.min(S.pop - 1, Math.ceil(S.pop * BREAK.residents * f)),
     hit = {};

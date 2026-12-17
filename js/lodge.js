@@ -1,5 +1,18 @@
 // Champion lodge: rooms, chefs, happiness, upgrades.
-function mood(c) {
+import { t } from './text.js';
+import { AMEN, MEALS } from './buildings.js';
+import { WISH } from './life.js';
+import { S, UI, afford, allC, save } from './core.js';
+import { wxNow } from './weather.js';
+import { allUnits, ico } from './units.js';
+import { jLv, lodgeMax, prodHour } from './town.js';
+import { isOut, isWorker } from './wildgate.js';
+import { isGuard } from './defenses.js';
+import { matsHtml } from './map.js';
+import { wishes } from './interior.js';
+import { draw } from './ui.js';
+
+export function mood(c) {
   const h = c.hap ?? 50;
   return h >= 80
     ? { e: '😄', n: 'Inspired', m: 1.1 }
@@ -9,12 +22,12 @@ function mood(c) {
         ? { e: '😕', n: 'Unhappy', m: 0.95 }
         : { e: '😞', n: 'Miserable', m: 0.85 };
 }
-function hapBar(c) {
+export function hapBar(c) {
   const h = Math.round(c.hap ?? 50),
     col = h >= 80 ? '#3f9a62' : h >= 50 ? '#7fb24d' : h >= 25 ? '#d9a43a' : '#c4553c';
   return `<div class="hb" aria-hidden="true"><i style="width:${h}%;background:${col}"></i></div><small>${mood(c).e} ${h}</small>`;
 }
-function lodgeFix() {
+export function lodgeFix() {
   S.lodge = S.lodge || { lv: 1, rooms: [], chefs: [] };
   const L = S.lodge,
     ns = new Set(allC().map(c => c.name)),
@@ -28,7 +41,7 @@ function lodgeFix() {
     return n && ns.has(n) && !pt.has(n) && !L.rooms.includes(n) ? n : null;
   });
 }
-function homeTxt(c) {
+export function homeTxt(c) {
   const L = S.lodge;
   if (!L) return 'No room yet';
   const r = L.rooms.indexOf(c.name);
@@ -36,17 +49,17 @@ function homeTxt(c) {
   if (L.chefs.includes(c.name)) return 'Lodge kitchen (chef)';
   return (c.wins || 0) > 0 ? 'Earned a room' : 'No room yet';
 }
-const eligible = () =>
+export const eligible = () =>
   allC()
     .filter(
       c => (c.wins || 0) > 0 && !S.lodge.rooms.includes(c.name) && !S.lodge.chefs.includes(c.name),
     )
     .sort((a, b) => S.champs.includes(b) - S.champs.includes(a) || b.wins - a.wins);
-const canFill = () => !!S.lodge && S.lodge.rooms.includes(null) && eligible().length > 0;
-function hapTarget(c) {
+export const canFill = () => !!S.lodge && S.lodge.rooms.includes(null) && eligible().length > 0;
+export function hapTarget(c) {
   return Math.min(100, hapBase(c) + WISH.hap * wishes(c).filter(w => w.ok).length);
 }
-function hapBase(c) {
+export function hapBase(c) {
   const L = S.lodge;
   if (L.hp <= 0) return 40;
   if (L.chefs.includes(c.name)) return 60;
@@ -64,7 +77,7 @@ function hapBase(c) {
       )
     : 35;
 }
-function hapTick() {
+export function hapTick() {
   const now = Date.now(),
     H = 36e5;
   if (!S.hapT) {
@@ -87,8 +100,8 @@ function hapTick() {
   save();
   return true;
 }
-const lodgeCost = n => ({ wood: 200 * (n - 1), stone: 140 * (n - 1), gold: 120 * (n - 1) });
-function lodgeArt(l) {
+export const lodgeCost = n => ({ wood: 200 * (n - 1), stone: 140 * (n - 1), gold: 120 * (n - 1) });
+export function lodgeArt(l) {
   return (
     (l >= 3
       ? '<rect x="4" y="44" width="16" height="20" fill="#d9c08c"/><polygon points="2,46 12,37 22,46" fill="#7a4b8c"/><rect x="9" y="50" width="6" height="6" fill="#ffd98a"/>'
@@ -101,7 +114,7 @@ function lodgeArt(l) {
     (l >= 5 ? '<circle cx="50" cy="8" r="3.5" fill="#f2c94c"/>' : '')
   );
 }
-function lodgeUp() {
+export function lodgeUp() {
   const L = S.lodge;
   if (L.lv >= 5)
     return '<div class="hcard"><h3>Fully upgraded</h3><p class="pd">The lodge has room for 5 parties.</p></div>';
@@ -112,7 +125,7 @@ function lodgeUp() {
     ok = dn >= nd && afford(c) && L.hp >= lodgeMax(L);
   return `<div class="hcard"><h3>Upgrade to Lv ${n}</h3><p class="pd">Opens the Party ${n} wing (5 rooms), adds a ${AMEN[n - 1].toLowerCase()} and another chef station, and chefs learn to cook ${MEALS[n - 1].toLowerCase()}.</p><div class="mh">Requirements</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${dn >= nd ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * dn) / nd)}%"></i><em>Dungeon levels ${Math.min(dn, nd)}/${nd}</em></span></div>${matsHtml(c).replace(`<div class="mh">${t('mats.need')}</div>`, '')}<button class="pb" data-la="up" ${ok && !UI.busy ? '' : 'disabled'}>Upgrade lodge</button></div>`;
 }
-function lodgeHtml() {
+export function lodgeHtml() {
   const L = S.lodge,
     cap = 5 * L.lv,
     u = allUnits(),
@@ -172,7 +185,7 @@ function lodgeHtml() {
   }
   return h + lodgeUp();
 }
-function bindLodge(el) {
+export function bindLodge(el) {
   const L = S.lodge,
     go = () => {
       save();
@@ -269,7 +282,7 @@ function bindLodge(el) {
       }),
   );
 }
-const chefCap = () =>
+export const chefCap = () =>
   S.lodge.chefs.filter(Boolean).reduce((a, n) => {
     const c = allC().find(x => x.name === n);
     return a + 5 + (c ? Math.floor((jLv(c, 'cook') - 1) / 2) : 0);

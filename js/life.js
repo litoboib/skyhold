@@ -1,8 +1,8 @@
 // Town life data: expeditions' skill affinities, wandering, leisure, wishes, room talk, weather,
 // personalities and resilience.
-const SKI = { forage: '🌿', wood: '🪓', mine: '⛏️', hunt: '🏹' },
+export const SKI = { forage: '🌿', wood: '🪓', mine: '⛏️', hunt: '🏹' },
   SKN = { forage: 'Foraging', wood: 'Woodcutting', mine: 'Mining', hunt: 'Hunting' };
-const AFF = {
+export const AFF = {
   forage: { healer: 1.4, enhancer: 1.2 },
   wood: { tank: 1.3, Brawler: 1.3 },
   mine: { tank: 1.4, Brawler: 1.4 },
@@ -14,7 +14,7 @@ const AFF = {
 // (×`curious` for Curious champions), gains `cheer` mood, and every pair has `meet` chance to
 // run into each other (bond `bond`, or a quarrel for clashing personalities). `log` is how many
 // recent wanderings are remembered; a wanderer shows ✨ for `fresh` hours after a find.
-const WANDER = {
+export const WANDER = {
   speed: 4,
   pause: 0.35,
   show: 10,
@@ -36,7 +36,7 @@ const WANDER = {
 // the lodge needs the lodge. Each hour a spot adds `cheer` mood and bonds everyone there by
 // `bond`. Taverns, restaurants and other amenities are planned: give one a building in BLD and
 // live:true here.
-const LEISURE = {
+export const LEISURE = {
   stay: [2, 6],
   spots: {
     wander: { e: '🚶', n: 'Wandering the town', w: 1, live: true },
@@ -56,7 +56,7 @@ const LEISURE = {
 // Champion wishes: furniture each personality tends to want in their own building (their
 // workplace, the guardhouse for guards, the lodge for everyone else). Each champion wants
 // `count` pieces; every wish that is placed there raises their happiness target by `hap`.
-const WISH = {
+export const WISH = {
   count: 2,
   hap: 6,
   likes: {
@@ -73,7 +73,7 @@ const WISH = {
   },
 };
 // What champions say when you chat with them inside a building.
-const ROOMTALK = {
+export const ROOMTALK = {
   warm: [
     'Good to see you. Any news from the dungeon?',
     'I could get used to a quiet day like this.',
@@ -89,7 +89,7 @@ const ROOMTALK = {
     'I don’t need your advice.',
   ],
 };
-const WX = {
+export const WX = {
   clear: { e: '☀️', n: 'Clear', d: 'Fair skies. No effects.' },
   cloudy: { e: '⛅', n: 'Cloudy', d: 'Gray skies. No effects.' },
   rain: { e: '🌧️', n: 'Rain', d: 'Farms grow 25% more food.', farm: 1.25 },
@@ -111,14 +111,14 @@ const WX = {
   },
   wind: { e: '🍃', n: 'Windy', d: 'Brisk winds. No effects.' },
 };
-const WXS = {
+export const WXS = {
   Spring: ['clear', 'clear', 'cloudy', 'rain', 'rain', 'storm', 'fog'],
   Summer: ['clear', 'clear', 'clear', 'heat', 'heat', 'storm', 'cloudy'],
   Autumn: ['cloudy', 'cloudy', 'rain', 'wind', 'wind', 'fog', 'clear'],
   Winter: ['snow', 'snow', 'cloudy', 'clear', 'fog', 'storm', 'clear'],
 };
-const WXL = ['12–4 AM', '4–8 AM', '8 AM–12 PM', '12–4 PM', '4–8 PM', '8 PM–12 AM'];
-const PERS = {
+export const WXL = ['12–4 AM', '4–8 AM', '8 AM–12 PM', '12–4 PM', '4–8 PM', '8 PM–12 AM'];
+export const PERS = {
   Cheerful: 'Lifts the mood of everyone around them.',
   Brave: 'Faces danger head-on.',
   Shy: 'Quiet, and slow to open up.',
@@ -130,13 +130,13 @@ const PERS = {
   Curious: 'Always wandering off to explore.',
   Stubborn: 'Never backs down once decided.',
 };
-const CLASH = {
+export const CLASH = {
   'Hot-headed': ['Proud', 'Stubborn', 'Calm'],
   Proud: ['Hot-headed', 'Proud'],
   Stubborn: ['Hot-headed', 'Stubborn'],
   Loner: ['Cheerful'],
 };
-const RESI = {
+export const RESI = {
     wood: '🪵',
     stone: '🪨',
     gold: '🪙',

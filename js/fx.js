@@ -1,23 +1,26 @@
 // Battle polish: how hits, steps and swings feel. Lunges, knockback, sparks and blood, a little
 // screen shake, dust in the torchlight. Purely visual: nothing here changes a fight's outcome,
 // and none of it runs when the game plays itself (balance sweeps) or with Animations turned off.
-
 // Hit-spark colour by monster family (fx in FAMILY, js/monsters.js).
-const FXCOL = Object.fromEntries(Object.entries(FAMILY).map(([k, f]) => [k, f.fx]));
-const fxOn = () =>
+import { FAMILY } from './monsters.js';
+import { R } from './raid.js';
+import { SET } from './audio.js';
+
+export const FXCOL = Object.fromEntries(Object.entries(FAMILY).map(([k, f]) => [k, f.fx]));
+export const fxOn = () =>
   !!R &&
   !R.auto &&
   SET.anim !== false &&
   !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 // A swing or shot: the attacker leans into it.
-function fxLunge(o, t) {
+export function fxLunge(o, t) {
   if (!fxOn() || !t) return;
   o.lgAt = R.t;
   o.lgA = Math.atan2(t.y - o.y, t.x - o.x);
 }
 // A hit lands: the target is knocked back a touch, and sparks fly.
-function fxHit(o, from, col, big) {
+export function fxHit(o, from, col, big) {
   if (!fxOn()) return;
   o.kbAt = R.t;
   o.kbA = from && from.x != null ? Math.atan2(o.y - from.y, o.x - from.x) : Math.random() * 7;
@@ -25,7 +28,7 @@ function fxHit(o, from, col, big) {
   if (big) fxShake(3);
 }
 // A spray of particles, mostly away from the blow when a direction is given.
-function fxBurst(x, y, col, n, spd, dir) {
+export function fxBurst(x, y, col, n, spd, dir) {
   if (!fxOn()) return;
   R.parts = R.parts || [];
   for (let i = 0; i < n; i++) {
@@ -44,17 +47,17 @@ function fxBurst(x, y, col, n, spd, dir) {
   }
   if (R.parts.length > 240) R.parts.splice(0, R.parts.length - 240);
 }
-function fxShake(v) {
+export function fxShake(v) {
   if (fxOn()) R.shake = Math.max(R.shake || 0, v);
 }
 // The camera's shake this frame.
-function fxJolt() {
+export function fxJolt() {
   const s = R.shake || 0;
   if (s < 0.2) return { x: 0, y: 0 };
   return { x: (Math.random() - 0.5) * s * 2, y: (Math.random() - 0.5) * s * 2 };
 }
 // Where to draw o this frame, relative to where it stands: lunge, knockback and a walking bob.
-function fxOffset(o, walk) {
+export function fxOffset(o, walk) {
   let x = 0,
     y = 0;
   if (!fxOn()) return { x, y };
@@ -81,7 +84,7 @@ function fxOffset(o, walk) {
   return { x, y };
 }
 // Once a frame, in real time (so particles settle even while paused).
-function fxTick(dt) {
+export function fxTick(dt) {
   if (!R) return;
   R.shake = (R.shake || 0) * Math.pow(0.02, dt);
   (R.parts || []).forEach(p => {
@@ -93,7 +96,7 @@ function fxTick(dt) {
   });
   if (R.parts) R.parts = R.parts.filter(p => p.t < p.life);
 }
-function fxDraw(x) {
+export function fxDraw(x) {
   (R.parts || []).forEach(p => {
     x.globalAlpha = Math.max(0, 1 - p.t / p.life);
     x.fillStyle = p.c;
@@ -102,7 +105,7 @@ function fxDraw(x) {
   x.globalAlpha = 1;
 }
 // Dust hanging in the air of the halls, seen only where light falls.
-function fxMotes(x, ox, oy, vw, vh) {
+export function fxMotes(x, ox, oy, vw, vh) {
   if (!fxOn() || !R.map.grid) return;
   if (!R.motes)
     R.motes = Array.from({ length: 46 }, () => ({
@@ -121,7 +124,7 @@ function fxMotes(x, ox, oy, vw, vh) {
   x.globalAlpha = 1;
 }
 // Cracks, moss, puddles and old bones on the dungeon floors (made with the layout).
-function fxDeco(rooms, rnd) {
+export function fxDeco(rooms, rnd) {
   const out = [];
   rooms.forEach(r => {
     const n = Math.round((r.w * r.h) / 14000) + 1;
@@ -145,7 +148,7 @@ function fxDeco(rooms, rnd) {
   });
   return out;
 }
-function fxDrawDeco(x, deco, ox, oy, vw, vh) {
+export function fxDrawDeco(x, deco, ox, oy, vw, vh) {
   (deco || []).forEach(d => {
     if (d.x < ox - 40 || d.x > ox + vw + 40 || d.y < oy - 40 || d.y > oy + vh + 40) return;
     if (d.k === 'crack') {

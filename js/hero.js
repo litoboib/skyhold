@@ -3,27 +3,35 @@
 // walks the town as you and leads the party in dungeons. A hero who falls is gone for good: the
 // town carries on without a main character, and gets a new hero only when a new town is
 // founded. Settings live in HERO.
+import { CLASSES, ELS, HERO, PARTY_MAX, RI, ROLE, SYL1, SYL2 } from './champions.js';
+import { DESC, SKILLS } from './skills.js';
+import { PERS } from './life.js';
+import { S, UI, allC, pick, save } from './core.js';
+import { addCls, summon, townLost } from './units.js';
+import { ensureInv } from './inventory.js';
+import { R } from './raid.js';
+import { draw } from './ui.js';
 
-let HD = null; // the hero being made: { name, role, cls, el, skill, pers, crest, col }
-let heroSkip = false; // "Not now" for this session
-let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town that has champions
+export let HD = null; // the hero being made: { name, role, cls, el, skill, pers, crest, col }
+export let heroSkip = false; // "Not now" for this session
+export let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town that has champions
 
-const HROLE = {
+export const HROLE = {
   tank: 'Stands in front and draws the monsters onto themselves.',
   healer: 'Keeps the party alive with heals.',
   damage: 'Brings the monsters down. Choose how they fight below.',
   enhancer: 'Strengthens the whole party with a support skill.',
   sabotager: 'Weakens the monsters with a curse.',
 };
-const heroOf = () => allC().find(c => c.hero);
-const heroTag = c =>
+export const heroOf = () => allC().find(c => c.hero);
+export const heroTag = c =>
   c && c.hero
     ? `<span class="hcr" style="color:${c.col}" title="Your hero">${c.crest}</span> `
     : '';
 // The town's hero has died; the other champions carry on.
-const heroLost = () => !!S.heroName && !heroOf();
-const heroName = () => pick(SYL1) + pick(SYL2);
-function heroWhy() {
+export const heroLost = () => !!S.heroName && !heroOf();
+export const heroName = () => pick(SYL1) + pick(SYL2);
+export function heroWhy() {
   const n = (HD.name || '').trim();
   if (!n) return 'Give your hero a name.';
   if (n.length > HERO.nameMax) return `Keep the name to ${HERO.nameMax} letters.`;
@@ -37,7 +45,7 @@ function heroWhy() {
     return 'Your party and reserve are full. Make room first.';
   return '';
 }
-function heroOpen(mode) {
+export function heroOpen(mode) {
   heroMode = mode || (S.started ? 'join' : 'new');
   HD = {
     name: heroName(),
@@ -65,11 +73,11 @@ function heroOpen(mode) {
   heroDraw();
   o.querySelector('.hcard').scrollTop = 0;
 }
-function heroClose() {
+export function heroClose() {
   const o = document.getElementById('hero');
   if (o) o.hidden = true;
 }
-function heroPrev() {
+export function heroPrev() {
   const p = document.querySelector('#hero .hprev'),
     e = document.querySelector('#hero .herr');
   if (!p) return;
@@ -78,7 +86,7 @@ function heroPrev() {
   e.textContent = heroWhy();
   document.querySelector('#hero [data-h="go"]').disabled = !!heroWhy();
 }
-function heroDraw() {
+export function heroDraw() {
   const o = document.getElementById('hero'),
     opt = (k, v, on, inner, title) =>
       `<button class="hop ${on ? 'on' : ''}" data-h="${k}" data-v="${v}" aria-pressed="${on}" ${title ? `title="${title}"` : ''}>${inner}</button>`,
@@ -133,7 +141,7 @@ function heroDraw() {
   )}<p class="hnote">Your hero starts at ${HERO.star}★ with above-average potential.</p><p class="herr" aria-live="polite"></p><button class="cta" data-h="go">${heroMode === 'new' ? 'Found the town' : 'Raise this hero'}</button><button class="hlater" data-h="later">Not now</button></div>`;
   heroPrev();
 }
-function heroClick(e) {
+export function heroClick(e) {
   const b = e.target.closest('[data-h]');
   if (!b) return;
   const k = b.dataset.h,
@@ -159,7 +167,7 @@ function heroClick(e) {
   heroDraw();
   document.querySelector('#hero .hcard').scrollTop = sc;
 }
-function heroMake() {
+export function heroMake() {
   if (heroWhy()) return heroPrev();
   const c = {
     name: HD.name.trim(),
@@ -192,7 +200,7 @@ function heroMake() {
   draw();
 }
 // Called from draw(): opens the creator when a town has no hero yet.
-function heroCheck() {
+export function heroCheck() {
   const o = document.getElementById('hero');
   // Word of the hero's death, once.
   if (heroLost() && S.heroGone !== S.heroName) {

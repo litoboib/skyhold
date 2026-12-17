@@ -1,15 +1,52 @@
 // The walkable town: a top-down medieval town laid out from the island (its 8 plots, lodge,
 // guardhouse, summoning chamber, synthesizer, Wildgate and dungeon portal). You walk as a
 // champion you choose; tap the ground to walk, a building or a person to go to them.
-const TWW = 1200,
+import { t } from './text.js';
+import { BLD, JOB, ROOMS } from './buildings.js';
+import { ROOMTALK } from './life.js';
+import { S, UI, allC, save, vpick } from './core.js';
+import { wxNow } from './weather.js';
+import { clash, relAdd, relLab, relV, rk } from './relationships.js';
+import { mood } from './lodge.js';
+import { wildNow } from './wildgate.js';
+import { left } from './defenses.js';
+import { act, hudHtml } from './map.js';
+import { wanderers } from './wander.js';
+import { EMOJI_FONT, enterRoom, iEmoji, rrect } from './interior.js';
+import {
+  tfxAir,
+  tfxBanner,
+  tfxGround,
+  tfxGroundFx,
+  tfxHouse,
+  tfxLamp,
+  tfxMan,
+  tfxNight,
+  tfxPortal,
+  tfxProp,
+  tfxScatter,
+  tfxSquare,
+  tfxStep,
+  tfxTap,
+  tfxTree,
+  tfxVerges,
+  tfxVignette,
+  tfxWindows,
+} from './townfx.js';
+import { T3, gfxSkip, t3Broken, t3Mount, t3Safe } from './town3d.js';
+import { t3Draw, t3Pick } from './town3dframe.js';
+import { draw } from './ui.js';
+import { SET, saveSet } from './audio.js';
+
+export const TWW = 1200,
   TWH = 1500,
   TWG = 30, // path grid
   TWALL = 160, // the north wall; the portal field lies beyond it
   TVIEW = 520; // world units across the screen
-let TW = null;
+export let TW = null;
 
 // ---------- layout ----------
-const TPLOT = [
+export const TPLOT = [
   [260, 420],
   [940, 420],
   [260, 600],
@@ -19,9 +56,9 @@ const TPLOT = [
   [260, 1180],
   [940, 1180],
 ];
-const TLOT = { w: 200, h: 140 };
+export const TLOT = { w: 200, h: 140 };
 // Fixed places: footprint box, where to stand to use it, and what it opens.
-const TFIX = {
+export const TFIX = {
   chamber: { n: 'Summoning chamber', x: 220, y: 200, w: 160, h: 90, open: 'chamber' },
   synth: { n: 'Unit synthesizer', x: 840, y: 205, w: 130, h: 80, open: 'synth' },
   guard: { n: 'Guardhouse', x: 420, y: 195, w: 110, h: 85, open: 'guard', room: 'guard' },
@@ -29,8 +66,19 @@ const TFIX = {
   wild: { n: 'Wildgate', x: 1150, y: 740, w: 50, h: 120, open: 'wild', gate: 1 },
   portal: { n: 'Dungeon portal', x: 540, y: 20, w: 120, h: 90, open: 'portal', portal: 1 },
 };
-const TSQ = { x: 440, y: 700, w: 320, h: 200 }; // market square
-const TPROPS = [
+export const TSQ = { x: 440, y: 700, w: 320, h: 200 }; // market square
+// The streets as boxes [x, y, w, h]: the high street, the cross street, the lanes and the square.
+export const TSTREETS = [
+  [555, 60, 90, 1200],
+  [60, 760, TWW - 60, 80],
+  ...[420, 600, 1000, 1180].map(y => [360, y + 40, 480, 44]),
+  [TSQ.x, TSQ.y, TSQ.w, TSQ.h],
+];
+export const tfxStreet = (x, y, pad) =>
+  TSTREETS.some(
+    ([sx, sy, w, h]) => x > sx - pad && x < sx + w + pad && y > sy - pad && y < sy + h + pad,
+  );
+export const TPROPS = [
   {
     n: 'Well',
     e: '🪣',
@@ -61,7 +109,7 @@ const TPROPS = [
     say: 'Caught below the island’s edge, somehow.',
   },
 ];
-const TTREES = [
+export const TTREES = [
   [60, 260],
   [1130, 270],
   [70, 560],
@@ -81,7 +129,7 @@ const TTREES = [
   [420, 1100],
   [780, 1090],
 ];
-const TLAMPS = [
+export const TLAMPS = [
   [520, 300],
   [680, 300],
   [520, 500],
@@ -97,7 +145,7 @@ const TLAMPS = [
   [1100, 720],
   [1100, 880],
 ];
-const ROOF = {
+export const ROOF = {
   forge: '#8a4a3a',
   barracks: '#56636e',
   workshop: '#7a5a3a',
@@ -109,7 +157,7 @@ const ROOF = {
   tower: '#3d3a8a',
 };
 // Every place you can walk up to: built plots, empty lots and the fixed places.
-function twPlaces() {
+export function twPlaces() {
   const out = [];
   S.plots.forEach((p, i) => {
     const [cx, cy] = TPLOT[i];
@@ -143,7 +191,7 @@ function twPlaces() {
   return out;
 }
 // Where you stand to use a place: in front of its door (south side), or beside a gate.
-const twDoor = q =>
+export const twDoor = q =>
   q.gate
     ? { x: q.x - 30, y: q.y + q.h / 2 }
     : q.empty
@@ -151,7 +199,7 @@ const twDoor = q =>
       : { x: q.x + q.w / 2, y: q.y + q.h + 22 };
 
 // ---------- walking ----------
-function twBlocked(x, y) {
+export function twBlocked(x, y) {
   if (x < 24 || x > TWW - 24 || y < 24 || y > TWH - 30) return true;
   // The north wall, with its gate.
   if (y > TWALL - 18 && y < TWALL + 18 && (x < 555 || x > 645)) return true;
@@ -168,7 +216,7 @@ function twBlocked(x, y) {
   for (const [tx, ty] of TTREES) if (Math.hypot(x - tx, y - ty) < 26) return true;
   return false;
 }
-function twPath(a, b) {
+export function twPath(a, b) {
   const cw = Math.ceil(TWW / TWG),
     ch = Math.ceil(TWH / TWG),
     cell = (x, y) => [
@@ -220,7 +268,7 @@ function twPath(a, b) {
   if (pts.length && !twBlocked(b.x, b.y)) pts[pts.length - 1] = { x: b.x, y: b.y };
   return pts;
 }
-function twRandomSpot() {
+export function twRandomSpot() {
   for (let t = 0; t < 40; t++) {
     const x = 60 + Math.random() * (TWW - 120),
       y = TWALL + 40 + Math.random() * (TWH - TWALL - 100);
@@ -231,8 +279,8 @@ function twRandomSpot() {
 
 // ---------- open / close ----------
 // The streets are the Town tab's main view (SET.town 'walk'); the island map is the other.
-const townView = () => (S.started && allC().length && SET.town !== 'map' ? 'walk' : 'map');
-function twInit() {
+export const townView = () => (S.started && allC().length && SET.town !== 'map' ? 'walk' : 'map');
+export function twInit() {
   const all = allC(),
     hero = all.find(c => c.name === S.walker) || S.champs[0] || all[0];
   TW = { t: 0, last: 0, men: [], sel: null, msg: '', places: twPlaces(), chats: {}, you: null };
@@ -242,7 +290,7 @@ function twInit() {
   TW.msg = `You walk the streets as <b>${hero.name}</b>. Tap the ground to walk, a building or a champion to go to them.`;
 }
 // Champions out in town: wanderers in the streets, workers by their building, guards at the gate.
-function twPeople() {
+export function twPeople() {
   const here = new Set(TW.men.map(m => m.c)),
     add = (c, x, y, r) => {
       if (!c || here.has(c)) return;
@@ -278,7 +326,7 @@ function twPeople() {
 }
 // Puts the streets into the island box (called from draw()). The canvas and the people in the
 // streets are kept between draws; only the resource bar and bottom bar are refreshed.
-function twMount(isl) {
+export function twMount(isl) {
   if (!TW || !allC().includes(TW.you.c)) twInit();
   TW.places = twPlaces();
   let o = isl.querySelector('#townwalk');
@@ -315,7 +363,7 @@ function twMount(isl) {
   if (!TW.raf) TW.raf = requestAnimationFrame(twLoop);
 }
 // Switches the Town tab to the island map.
-function twClose() {
+export function twClose() {
   SET.town = 'map';
   saveSet();
   if (TW) TW.sel = null;
@@ -324,7 +372,7 @@ function twClose() {
 }
 // Goes to the island map with a place's panel open (or a town screen); closing the panel
 // comes back to the streets.
-function twTo(key, a) {
+export function twTo(key, a) {
   twClose();
   UI.twBack = true;
   UI.msel = key;
@@ -333,7 +381,7 @@ function twTo(key, a) {
 }
 
 // ---------- taps and actions ----------
-function twTap(x, y) {
+export function twTap(x, y) {
   if (!TW) return;
   TW.pickWho = false;
   const you = TW.you,
@@ -358,7 +406,7 @@ function twTap(x, y) {
     twReach();
   }
 }
-function twReach() {
+export function twReach() {
   const s = TW.sel;
   if (!s) return;
   const b = (a, t, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${t}</button>`;
@@ -395,7 +443,7 @@ function twReach() {
   }
   twPanel();
 }
-function twAct(a, v) {
+export function twAct(a, v) {
   const key = v === '' || isNaN(+v) ? v : +v;
   if (a === 'pick') {
     TW.pickWho = !TW.pickWho;
@@ -443,7 +491,7 @@ function twAct(a, v) {
     twPanel();
   }
 }
-function twPanel() {
+export function twPanel() {
   const el = document.getElementById('tpan');
   if (!el || !TW) return;
   let h = TW.msg;
@@ -459,7 +507,7 @@ function twPanel() {
 }
 
 // ---------- update ----------
-function twStep(dt) {
+export function twStep(dt) {
   TW.t += dt;
   TW.men.forEach(m => {
     if (m.say && (m.say.t -= dt) <= 0) m.say = null;
@@ -498,7 +546,7 @@ function twStep(dt) {
   if (TW.tap) TW.tap.t -= dt;
   tfxStep(dt);
 }
-function twLoop(t) {
+export function twLoop(t) {
   const cv = document.getElementById('tcv');
   if (!TW || !cv || !cv.isConnected || UI.tab !== 'town') {
     if (TW) TW.raf = 0;
@@ -519,7 +567,7 @@ function twLoop(t) {
 
 // ---------- drawing ----------
 // The ground, streets, walls, square and trees: drawn once into an offscreen canvas.
-function twStatic() {
+export function twStatic() {
   const c = document.createElement('canvas');
   c.width = TWW;
   c.height = TWH;
@@ -628,7 +676,7 @@ function twStatic() {
   tfxScatter(g, rr);
   return c;
 }
-function twBuilding(g, q) {
+export function twBuilding(g, q) {
   const p = q.p,
     wreck = p && p.hp <= 0,
     col = p
@@ -750,14 +798,14 @@ function twBuilding(g, q) {
     g.fillText('💥', q.x + q.w / 2, q.y + q.h / 2);
   }
 }
-const shade = (hex, f) => {
+export const shade = (hex, f) => {
   const n = parseInt(hex.slice(1), 16),
     c = [n >> 16, (n >> 8) & 255, n & 255].map(v =>
       Math.max(0, Math.min(255, Math.round(v * (1 + f)))),
     );
   return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 };
-function twDraw() {
+export function twDraw() {
   const cv = document.getElementById('tcv');
   if (!cv) return;
   const dpr = window.devicePixelRatio || 1,
@@ -817,7 +865,7 @@ function twDraw() {
   if (TW.on3d && T3 && !T3.ready && !t3Broken) twLoading(g, dpr, W);
 }
 // Under the resource bar, where the tips panel never covers it.
-function twLoading(g, dpr, W) {
+export function twLoading(g, dpr, W) {
   const dots = '.'.repeat(1 + (Math.floor(performance.now() / 400) % 3)),
     txt = t('load.3d') + dots;
   g.save();
@@ -835,7 +883,7 @@ function twLoading(g, dpr, W) {
   g.restore();
 }
 // Time of day and weather over the town: night darkness with lamp and window light, rain, snow, fog.
-function twSky(g, x0, y0, vw, vh) {
+export function twSky(g, x0, y0, vw, vh) {
   const wq = wxNow(),
     dark = { night: 0.72, dusk: 0.32, dawn: 0.25, day: 0 }[wq.phase] || 0;
   if (dark) {

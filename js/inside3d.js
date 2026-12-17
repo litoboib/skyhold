@@ -4,31 +4,36 @@
 // low sill. Furniture is built from simple shapes by what it is (fires, beds, tables, shelves,
 // barrels...). Gameplay stays in room coordinates; a 2D canvas laid over the view carries names,
 // speech and the tap ripple. Without WebGL, or with "3D view" off, the 2D room is drawn instead.
-let I3 = null;
-const I3H = 2.4, // wall height, in 3D units
+import { T3S } from './core.js';
+import { FT, FX0, FY0, IH, IN, IW, IWALL } from './interior.js';
+import { T3, gfxLight, t3Want } from './town3d.js';
+import { d3Flame, d3Tex } from './delve3d.js';
+
+export let I3 = null;
+export const I3H = 2.4, // wall height, in 3D units
   I3BACK = 40 * T3S; // the back wall's face (room y = 40)
-const i3Want = () => !!IN && t3Want() && !!T3 && T3.ready;
+export const i3Want = () => !!IN && t3Want() && !!T3 && T3.ready;
 
 // ---------- materials and shapes ----------
-function i3Mat(col, o = {}) {
+export function i3Mat(col, o = {}) {
   return new THREE.MeshLambertMaterial({ color: col, ...o });
 }
 // A box with its base at y0, centred on (x, z), sizes in 3D units.
-function i3Box(g, mat, x, y0, z, w, h, d) {
+export function i3Box(g, mat, x, y0, z, w, h, d) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y0 + h / 2, z);
   m.castShadow = m.receiveShadow = true;
   g.add(m);
   return m;
 }
-function i3Cyl(g, mat, x, y0, z, rt, rb, h, seg = 12) {
+export function i3Cyl(g, mat, x, y0, z, rt, rb, h, seg = 12) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
   m.position.set(x, y0 + h / 2, z);
   m.castShadow = m.receiveShadow = true;
   g.add(m);
   return m;
 }
-function i3Ball(g, mat, x, y, z, r, sy = 1) {
+export function i3Ball(g, mat, x, y, z, r, sy = 1) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat);
   m.position.set(x, y, z);
   m.scale.y = sy;
@@ -37,14 +42,14 @@ function i3Ball(g, mat, x, y, z, r, sy = 1) {
   return m;
 }
 // A textured material whose texture repeats once per 3D unit of the geometry it is put on.
-function i3TexMesh(geo, name, col, ux, uy) {
+export function i3TexMesh(geo, name, col, ux, uy) {
   const uv = geo.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * ux, uv.getY(i) * uy);
   const m = new THREE.Mesh(geo, i3Mat(col, { map: d3Tex(name) }));
   m.receiveShadow = true;
   return m;
 }
-function i3Flame(g, x, y, z, s) {
+export function i3Flame(g, x, y, z, s) {
   const sp = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: d3Flame(),
@@ -61,7 +66,7 @@ function i3Flame(g, x, y, z, s) {
   return sp;
 }
 // Light from a fire, candle or orb: a few of these at most.
-function i3Light(x, y, z, col, power, range) {
+export function i3Light(x, y, z, col, power, range) {
   if (I3.lights.length >= 4) return;
   const l = new THREE.PointLight(col, power, range, 1.6);
   l.position.set(x, y, z);
@@ -71,7 +76,7 @@ function i3Light(x, y, z, col, power, range) {
 }
 
 // ---------- the room ----------
-function i3Build() {
+export function i3Build() {
   i3Dispose();
   const scene = new THREE.Scene(),
     R0 = IN.room;
@@ -187,7 +192,7 @@ function i3Build() {
   scene.add(I3.selRing);
   i3Furnish();
 }
-function i3Dispose() {
+export function i3Dispose() {
   if (T3 && T3.ren.domElement.closest('#inside')) T3.ren.domElement.remove();
   if (!I3) return;
   I3.scene.traverse(o => {
@@ -198,7 +203,7 @@ function i3Dispose() {
   I3 = null;
 }
 // The furniture, rebuilt whenever a piece is placed, moved or stored.
-function i3Furnish() {
+export function i3Furnish() {
   if (I3.furn) {
     I3.scene.remove(I3.furn);
     I3.furn.traverse(o => {
@@ -224,10 +229,10 @@ function i3Furnish() {
   I3.scene.add(I3.furn);
   I3.sig = i3Sig();
 }
-const i3Sig = () => IN.room.props.map(q => q.n + q.x + ',' + q.y).join('|');
+export const i3Sig = () => IN.room.props.map(q => q.n + q.x + ',' + q.y).join('|');
 
 // One piece of furniture, built inside its group (centred on the piece, w × d its footprint).
-function i3Piece(g, q, w, d) {
+export function i3Piece(g, q, w, d) {
   const n = q.n.toLowerCase(),
     col = new THREE.Color(q.c || '#8a6648'),
     wood = i3Mat(col.clone().lerp(new THREE.Color(0x8a6648), 0.4), { map: d3Tex('planks') }),
@@ -608,7 +613,7 @@ function i3Piece(g, q, w, d) {
 }
 
 // The build grid on the floor, the door's keep-clear patch and outlines of placed furniture.
-function i3Grid() {
+export function i3Grid() {
   const g = new THREE.Group(),
     pts = [],
     y = 0.02;

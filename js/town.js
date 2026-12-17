@@ -1,23 +1,39 @@
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
-function bcost(k, l) {
+import { ELS } from './champions.js';
+import { BLD, JOB, JSK, SKL, TOWER } from './buildings.js';
+import { ENCHANT } from './gear.js';
+import { RESI } from './life.js';
+import { ING_RATE } from './ingredients.js';
+import { S, UI, afford, allC, pick, rand, rnd, save } from './core.js';
+import { wxMul, wxNow } from './weather.js';
+import { fearful, ico, resolve } from './units.js';
+import { gradeCss, isCon, itemIcon, itemSub, newItem, runeTxt } from './inventory.js';
+import { bfEvents, griefHour, relHour } from './relationships.js';
+import { chefCap, lodgeCost } from './lodge.js';
+import { expEligible, ingFind, isOut, wildNow } from './wildgate.js';
+import { isGuard } from './defenses.js';
+import { leisureTxt, wanderHour } from './wander.js';
+import { draw } from './ui.js';
+
+export function bcost(k, l) {
   const b = BLD[k].c,
     m = Math.pow(1.5, l),
     o = {};
   for (const r in b) o[r] = Math.round(b[r] * m);
   return o;
 }
-const an = t => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t.toLowerCase();
-const slots = p => Math.min(3, p.l);
+export const an = t => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t.toLowerCase();
+export const slots = p => Math.min(3, p.l);
 // Why a building can't be built yet, or '' when it can.
-const bldLocked = k =>
+export const bldLocked = k =>
   k === 'tower' && (S.unlocked || 1) < TOWER.unlock
     ? `Reach dungeon level ${TOWER.unlock} to build the Magic Tower.`
     : '';
-const arcMul = c => 1 + TOWER.spellPow * (jLv(c, 'arcane') - 1);
-const jLv = (c, k) => 1 + Math.min(9, Math.floor(((c.sk || {})[k] || 0) / 24));
-const wRank = (c, k) => jLv(c, k);
-const wSpeed = (c, k) => (1 + 0.1 * (c.star - 1)) * (1 + 0.1 * (jLv(c, k) - 1));
-function jobFix() {
+export const arcMul = c => 1 + TOWER.spellPow * (jLv(c, 'arcane') - 1);
+export const jLv = (c, k) => 1 + Math.min(9, Math.floor(((c.sk || {})[k] || 0) / 24));
+export const wRank = (c, k) => jLv(c, k);
+export const wSpeed = (c, k) => (1 + 0.1 * (c.star - 1)) * (1 + 0.1 * (jLv(c, k) - 1));
+export function jobFix() {
   const bn = new Set((S.bench || []).map(c => c.name)),
     ch = new Set(S.lodge.chefs.filter(Boolean)),
     seen = new Set();
@@ -30,7 +46,7 @@ function jobFix() {
       .slice(0, slots(p));
   });
 }
-function jobTxt(c) {
+export function jobTxt(c) {
   const gd = S.def && S.def.guards.find(x => x.n === c.name);
   if (gd) return 'Town guard (' + (gd.pat ? 'on patrol' : 'on watch') + ')';
   if (S.lodge && S.lodge.chefs.includes(c.name)) return 'Lodge chef';
@@ -40,7 +56,7 @@ function jobTxt(c) {
     ? JOB[p.k].t + ' at the ' + BLD[p.k].n.toLowerCase()
     : 'None · free time: ' + leisureTxt(c);
 }
-function prodHour() {
+export function prodHour() {
   relHour();
   griefHour();
   wanderHour();
@@ -115,7 +131,7 @@ function prodHour() {
     } else L.fedOK = false;
   }
 }
-function workHtml() {
+export function workHtml() {
   const p = S.plots[UI.wk];
   if (!p || !JOB[p.k])
     return '<div class="sth"><h2 style="margin:0">Building gone</h2><button class="chip" id="wkb">‹ Back to town</button></div>';
@@ -163,17 +179,17 @@ function workHtml() {
   );
 }
 // The tower's best enchanter right now, and the success chance of a rune of element r.
-function enchChance(ws, r) {
+export function enchChance(ws, r) {
   if (!ws.length) return 0;
   const best = ws.reduce((a, c) => (jLv(c, 'arcane') > jLv(a, 'arcane') ? c : a)),
     m = ws.some(c => c.el === r && jLv(c, 'arcane') === jLv(best, 'arcane')) ? ENCHANT.match : 0;
   return Math.min(ENCHANT.max, ENCHANT.base + ENCHANT.perLv * (jLv(best, 'arcane') - 1) + m);
 }
-const enchCost = it => ({
+export const enchCost = it => ({
   gold: Math.round(ENCHANT.gold[0] + ENCHANT.gold[1] * it.p),
   ore: Math.round(ENCHANT.ore[0] + ENCHANT.ore[1] * it.p),
 });
-function enchHtml(p, ws) {
+export function enchHtml(p, ws) {
   const W = TOWER.wings.find(w => w.k === 'enchant');
   if (!W || p.l < W.lv || p.hp <= 0) return '';
   S.stash = S.stash || [];
@@ -205,7 +221,7 @@ function enchHtml(p, ws) {
   }
   return h + '</div>';
 }
-function bindWork(el) {
+export function bindWork(el) {
   const p = S.plots[UI.wk],
     go = () => {
       save();
@@ -279,10 +295,10 @@ function bindWork(el) {
       }),
   );
 }
-const maxHp = p => 100 + 40 * (p.l - 1),
+export const maxHp = p => 100 + 40 * (p.l - 1),
   lodgeMax = L => 200 + 100 * (L.lv - 1),
   lodgeBase = L => (L.lv >= 2 ? lodgeCost(L.lv) : { wood: 100, stone: 70 });
-function repCost(base, hp, mx) {
+export function repCost(base, hp, mx) {
   const f = (0.5 * (mx - hp)) / mx,
     o = {};
   for (const r in base) {
@@ -291,20 +307,20 @@ function repCost(base, hp, mx) {
   }
   return o;
 }
-function hpFix() {
+export function hpFix() {
   S.plots.forEach(p => {
     if (p && p.hp == null) p.hp = maxHp(p);
   });
   if (S.lodge && S.lodge.hp == null) S.lodge.hp = lodgeMax(S.lodge);
 }
-const hpCol = f => (f > 0.6 ? '#3f9a62' : f > 0.3 ? '#d9a43a' : '#c4553c');
-function hpBarHtml(h, m) {
+export const hpCol = f => (f > 0.6 ? '#3f9a62' : f > 0.3 ? '#d9a43a' : '#c4553c');
+export function hpBarHtml(h, m) {
   const f = Math.max(0, h) / m;
   return `<div class="mr"><span class="mi" aria-hidden="true">❤️</span><span class="mb"><i style="width:${100 * f}%;background:${hpCol(f)}"></i><em>Health ${Math.round(h)}/${m}</em></span></div>`;
 }
-const hpMini = (h, m) =>
+export const hpMini = (h, m) =>
   `<i class="hpb" aria-hidden="true"><i style="width:${(100 * Math.max(0, h)) / m}%;background:${hpCol(h / m)}"></i></i>`;
-function calcB() {
+export function calcB() {
   S.b = {
     forge: 0,
     barracks: 0,

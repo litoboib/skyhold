@@ -1,23 +1,30 @@
 // Settings dialog and sound effects.
-let SET = { master: 80, music: 60, sfx: 80, muted: false };
+import { t } from './text.js';
+import { copyText, errClear, errLog } from './crash.js';
+import { UI } from './core.js';
+import { applyAnimSetting } from './anim.js';
+import { GFX, T3, gfxApply, gfxAuto, t3Broken, t3Why } from './town3d.js';
+import { draw } from './ui.js';
+
+export let SET = { master: 80, music: 60, sfx: 80, muted: false };
 try {
   const r = localStorage.getItem('skyhold-settings');
   if (r) SET = { ...SET, ...JSON.parse(r) };
 } catch (e) {}
 // Text size: every font size in css/style.css is multiplied by --ts.
-const TEXT_SIZES = [1, 1.15, 1.3];
-function applyTextSize() {
+export const TEXT_SIZES = [1, 1.15, 1.3];
+export function applyTextSize() {
   const t = TEXT_SIZES.includes(SET.ts) ? SET.ts : 1;
   document.documentElement.style.setProperty('--ts', t);
 }
 applyTextSize();
-function saveSet() {
+export function saveSet() {
   try {
     localStorage.setItem('skyhold-settings', JSON.stringify(SET));
   } catch (e) {}
 }
-let AC = null;
-function sfx(k) {
+export let AC = null;
+export function sfx(k) {
   const v = SET.muted ? 0 : ((SET.master / 100) * SET.sfx) / 100;
   if (v <= 0) return;
   try {
@@ -51,7 +58,7 @@ function sfx(k) {
     });
   } catch (e) {}
 }
-function setUI() {
+export function setUI() {
   document.querySelectorAll('[data-vol]').forEach(i => {
     const k = i.dataset.vol;
     i.value = SET[k];
@@ -85,7 +92,7 @@ function setUI() {
               ? '3D is starting…'
               : '3D starts when you walk the town.';
 }
-function openSet(o) {
+export function openSet(o) {
   document.getElementById('settings').hidden = !o;
   if (o) {
     setUI();
@@ -148,7 +155,6 @@ document.getElementById('s3d').onchange = e => {
   setUI();
   if (UI.tab === 'town') draw();
 };
-applyAnimSetting();
 document.addEventListener('click', e => {
   if (e.target.closest('button')) sfx('tap');
 });

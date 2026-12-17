@@ -1,8 +1,16 @@
 // Drawing a battle on the flat map: ground, scenery, monsters, champions, marks and effects.
-
 // ---------- drawing (all original, procedural art) ----------
 // Dungeon break scenery: the broken portal, the town wall and gate, and the houses behind it.
-function raidDrawDefense(x, vis) {
+import { RI } from './champions.js';
+import { DELVE, RAID } from './dungeons.js';
+import { famOf, kindOf } from './combat.js';
+import { R, RCOL, rclamp, rdist } from './raid.js';
+import { raidAlive } from './raidfight.js';
+import { raidDrawRings } from './raidcontrol.js';
+import { delveDark, delveFloor, delveMarks, delveProps, delveShown } from './delve.js';
+import { fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
+
+export function raidDrawDefense(x, vis) {
   const m = R.map,
     p = m.portal,
     gt = m.gate;
@@ -57,13 +65,13 @@ function raidDrawDefense(x, vis) {
     x.fillRect(h.x - 6, h.y - 4, 12, 10);
   });
 }
-function raidShade(hex) {
+export function raidShade(hex) {
   const n = parseInt(hex.slice(1), 16),
     f = v => Math.round(v * 0.72);
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 // One monster, drawn by kind. c is its body colour.
-function raidMonster(x, g, r, bob, c) {
+export function raidMonster(x, g, r, bob, c) {
   // The drawing style: the kind's own, else its family's (see FAMILY in js/monsters.js).
   const m = kindOf(g).draw || famOf(R.mon).draw,
     y = g.y + bob;
@@ -163,7 +171,7 @@ function raidMonster(x, g, r, bob, c) {
   }
 }
 // Open ground: the scorched town (or old bare-rock levels) with its road and plazas.
-function raidGround(x, ox, oy, V, vh, vis) {
+export function raidGround(x, ox, oy, V, vh, vis) {
   const dun = R.map.theme === 'dungeon',
     dfn = R.map.theme === 'defense';
   // Scorched ground, or bare rock underground.
@@ -241,7 +249,7 @@ function raidGround(x, ox, oy, V, vh, vis) {
 }
 // The marks on the ground around champion u: retreating, selected, their order, a shield, and
 // whether a previewed heal reaches them (returned). Shared by the 2D and 3D views.
-function raidUnitMarks(x, u, hv) {
+export function raidUnitMarks(x, u, hv) {
   if (u.state === 'retreat') {
     x.strokeStyle = 'rgba(125,255,168,.6)';
     x.lineWidth = 2;
@@ -299,7 +307,7 @@ function raidUnitMarks(x, u, hv) {
   return reach;
 }
 // Arrows, bolts, beams, slashes, claws, rings, heals and puffs, in level coordinates.
-function raidDrawFx(x) {
+export function raidDrawFx(x) {
   R.fx.forEach(f => {
     if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {
       const p = f.k === 'beam' ? 1 : 1 - f.t / (f.k === 'arrow' ? 0.18 : 0.22);
@@ -353,7 +361,7 @@ function raidDrawFx(x) {
     }
   });
 }
-function raidDraw() {
+export function raidDraw() {
   const cv = document.getElementById('rcv');
   if (!cv || !R) return;
   const dpr = window.devicePixelRatio || 1,

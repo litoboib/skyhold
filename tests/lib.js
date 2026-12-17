@@ -10,13 +10,24 @@ try {
   process.exit(2);
 }
 const ROOT = path.resolve(__dirname, '..');
-// TEST_DIST=1 runs the tests against the built dist/skyhold.html instead of index.html.
-const PAGE =
-  'file://' + path.join(ROOT, process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html');
+// The game runs from a local server (browsers load modules only over http). TEST_DIST=1 runs the
+// tests against the built dist/skyhold.html, one file that also opens straight from disk.
+const PORT = 9300 + Math.floor(Math.random() * 500);
+let server = null;
+const PAGE = process.env.TEST_DIST
+  ? 'file://' + path.join(ROOT, 'dist/skyhold.html')
+  : `http://localhost:${PORT}/index.html`;
+function startServer() {
+  if (!server && !process.env.TEST_DIST) {
+    server = require('../scripts/serve.js')(PORT, true);
+    server.unref();
+  }
+}
 
 let browser = null;
 // One browser for the whole run; software WebGL so the 3D views render anywhere.
 async function getBrowser() {
+  startServer();
   if (!browser)
     browser = await playwright.chromium.launch({
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],

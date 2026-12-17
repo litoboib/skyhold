@@ -6,17 +6,23 @@
 // dim through a fog-of-war texture every surface reads. Rings, orders and range previews are
 // painted on a canvas laid on the floor; health bars, damage numbers and spell effects are
 // drawn over the screen. Defense battles, and battles that play themselves, stay 2D.
+import { DELVE, RAID } from './dungeons.js';
+import { T3S } from './core.js';
+import { R, raidRng } from './raid.js';
+import { raidGround } from './raiddraw.js';
+import { DCELL, delveSeen, delveVis } from './delve.js';
+import { T3, gfxLight, t3Batch, t3Want } from './town3d.js';
 
-let D3 = null;
-const D3WALL = 1.2; // wall height, in 3D units (48 level units)
-const d3Want = () =>
+export let D3 = null;
+export const D3WALL = 1.2; // wall height, in 3D units (48 level units)
+export const d3Want = () =>
   !!R && (R.ex || R.mode === 'defense') && !R.auto && t3Want() && !!T3 && T3.ready;
 // Town defenses have no fog of war: everything there is in sight.
-const d3Vis = o => !R.fog || delveVis(o),
+export const d3Vis = o => !R.fog || delveVis(o),
   d3Seen = o => !R.fog || delveSeen(o);
 
 // ---------- materials ----------
-function d3Tex(name, rep = 1) {
+export function d3Tex(name, rep = 1) {
   const key = name + rep;
   T3.dtex = T3.dtex || {};
   if (T3.dtex[key]) return T3.dtex[key];
@@ -30,7 +36,7 @@ function d3Tex(name, rep = 1) {
 // A material that reads the fog of war: black where the party has never been, dim where it has
 // been, full where it can see. Walls also open a hole around the leader on the camera's side,
 // so a wall in front never hides the party.
-function d3Fogged(base, cut) {
+export function d3Fogged(base, cut) {
   const m = base.clone();
   m.onBeforeCompile = sh => {
     sh.uniforms.uFog = { value: D3.fog.tex };
@@ -63,7 +69,7 @@ function d3Fogged(base, cut) {
   return m;
 }
 // Every mesh in a group, fogged.
-function d3FogAll(g, cut) {
+export function d3FogAll(g, cut) {
   g.traverse(o => {
     if (o.isMesh) o.material = d3Fogged(o.material, cut);
   });
@@ -71,7 +77,7 @@ function d3FogAll(g, cut) {
 }
 
 // ---------- building the level ----------
-function d3Build() {
+export function d3Build() {
   d3Dispose();
   const m = R.map,
     field = R.mode === 'defense',
@@ -177,7 +183,7 @@ function d3Build() {
   scene.add(D3.decal);
   d3FogUpdate(true);
 }
-function d3Dispose() {
+export function d3Dispose() {
   if (T3 && T3.ren.domElement.closest('#raid')) T3.ren.domElement.remove();
   if (!D3) return;
   D3.scene.traverse(o => {
@@ -191,7 +197,7 @@ function d3Dispose() {
 // Stone halls: a floor quad on every walkable cell, and walls on every solid cell beside one,
 // with faces only where they can be seen. Texture coordinates follow the level, so the stone
 // runs on across cells.
-function d3Halls() {
+export function d3Halls() {
   const m = R.map,
     C = m.cols,
     S3 = DCELL * T3S,
@@ -357,7 +363,7 @@ function d3Halls() {
 }
 // Level 1: the goblin-held town at night. The ground is the 2D painting (road, plazas, burnt
 // earth) laid flat; the houses are roofless ruins, the town hall still stands.
-function d3Town() {
+export function d3Town() {
   const m = R.map,
     cv = document.createElement('canvas');
   cv.width = Math.round(m.w / 2);
@@ -462,7 +468,7 @@ function d3Town() {
 }
 // A town defense: the field between the broken dungeon portal and the town wall. The road
 // winds down to the gate; the town's houses stand behind the wall; braziers burn at the gate.
-function d3Field() {
+export function d3Field() {
   const m = R.map,
     rnd = raidRng(77),
     cv = document.createElement('canvas');
@@ -589,7 +595,7 @@ function d3Field() {
   }));
 }
 // Doors, chests, torches and fires, which change as the level is explored.
-function d3Props() {
+export function d3Props() {
   const m = R.map,
     planks = new THREE.MeshLambertMaterial({ map: d3Tex('planks'), color: 0x9a7a58 }),
     iron = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),
@@ -674,7 +680,7 @@ function d3Props() {
   });
 }
 // A soft flame, drawn once.
-function d3Flame() {
+export function d3Flame() {
   if (T3.flame) return T3.flame;
   const c = document.createElement('canvas');
   c.width = 32;
@@ -693,7 +699,7 @@ function d3Flame() {
   return T3.flame;
 }
 // The fog texture from R.fog: red channel for seen, green for in sight now.
-function d3FogUpdate(force) {
+export function d3FogUpdate(force) {
   const F = R.fog,
     f = D3.fog;
   if (!F) {

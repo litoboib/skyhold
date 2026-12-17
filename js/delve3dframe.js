@@ -1,9 +1,21 @@
 // @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
-
 // ---------- every frame ----------
-function d3Draw() {
+import { T3S } from './core.js';
+import { monLook } from './combat.js';
+import { R, rdist } from './raid.js';
+import { raidAlive } from './raidfight.js';
+import { raidDrawRings } from './raidcontrol.js';
+import { raidUnitMarks } from './raiddraw.js';
+import { DCELL, delveSeen } from './delve.js';
+import { fxJolt, fxTick } from './fx.js';
+import { tfxVignette } from './townfx.js';
+import { T3, gfxDpr, t3Verify } from './town3d.js';
+import { D3, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
+import { d3Figures } from './delve3dfig.js';
+
+export function d3Draw() {
   if (!D3 || D3.R !== R) d3Build();
   const wrap = document.querySelector('#raid .rwrap'),
     cv = T3.ren.domElement,
@@ -117,7 +129,7 @@ function d3Draw() {
 }
 // The floor canvas: ability ranges, champions' orders and marks, where the party is headed, and
 // rings from taps and spells, painted in level coordinates over the area in view.
-function d3Decal(look) {
+export function d3Decal(look) {
   const size = 1100,
     cx = look.x / T3S,
     cz = look.z / T3S - 160,
@@ -160,7 +172,7 @@ function d3Decal(look) {
 }
 // Over the screen: health bars, the leader's mark, damage numbers, spells in flight, sparks
 // and blood, the rally glow and a vignette.
-function d3Overlay(W, H) {
+export function d3Overlay(W, H) {
   const cv = document.getElementById('rcv'),
     dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
@@ -308,7 +320,7 @@ function d3Overlay(W, H) {
 }
 // A tap on the screen as a level position: on a champion or monster when one is close to the
 // finger, else on the floor.
-function d3Pick(px, py) {
+export function d3Pick(px, py) {
   // Distance to each figure's upright on screen, feet to head; where two overlap, the one
   // standing nearer the camera (lower on screen) is the one tapped.
   const seg = (a, b) => {

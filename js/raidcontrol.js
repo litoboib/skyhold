@@ -1,9 +1,35 @@
 // The player's control of a battle: orders, casting, items, ability buttons, range rings and
 // tapping champions and monsters.
-
 // ---------- player control ----------
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
-function raidCastTick(u, nd, dt) {
+import { ELS, RI } from './champions.js';
+import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
+import { BAG, CONSUMABLE } from './gear.js';
+import { RAID } from './dungeons.js';
+import { magePath } from './units.js';
+import { isCon, itemIcon, itemName } from './inventory.js';
+import { R, RCOL, RELEM, raidHud, rdist } from './raid.js';
+import {
+  healReach,
+  raidAggro,
+  raidAlive,
+  raidDps,
+  raidHeal,
+  raidHealUnit,
+  raidHurtGob,
+  raidMage,
+  raidMoveTo,
+  raidNearestGob,
+  raidSkill,
+  raidStrike,
+  raidSupportCast,
+  raidTaunt,
+  raidToast,
+  raidWall,
+} from './raidfight.js';
+import { dSnap, delveLeadPick, delveShown, delveTap } from './delve.js';
+
+export function raidCastTick(u, nd, dt) {
   if (!u.cast) return false;
   if (nd < RAID.kiteAt || u.cast.tgt.dead) {
     u.tag = 'Interrupted';
@@ -20,7 +46,7 @@ function raidCastTick(u, nd, dt) {
   return true;
 }
 // Carries out a player's order. Returns false when the champion should act on their own.
-function raidOrder(u, aggro, alive, fighting, dt) {
+export function raidOrder(u, aggro, alive, fighting, dt) {
   const o = u.order,
     reach = u.beh === 'tank' || u.beh === 'melee' ? 26 : RAID.shootRange;
   if (o.k === 'attack') {
@@ -69,7 +95,7 @@ function raidOrder(u, aggro, alive, fighting, dt) {
   return true;
 }
 // Uses the consumable in bag slot i. Returns '' or why it could not be used.
-function raidUseItem(u, i) {
+export function raidUseItem(u, i) {
   const it = u.c.inv[i],
     k = it && CONSUMABLE[it.k];
   if (!k || u.dead || R.over) return '';
@@ -110,7 +136,7 @@ function raidUseItem(u, i) {
 }
 // Where a damage skill reaches (r, around the champion) and the area it hits (area, around
 // its target), for the ring shown on the ground.
-function raidDpsRing(u, k) {
+export function raidDpsRing(u, k) {
   const reach = u.beh === 'melee' ? 34 : RAID.shootRange,
     col = '#ff8a5a';
   if (k.type === 'cleave') return { r: k.range, col };
@@ -121,7 +147,7 @@ function raidDpsRing(u, k) {
   return null;
 }
 // The ring shown under a selected champion when no ability is being previewed.
-function raidBaseRing(u) {
+export function raidBaseRing(u) {
   if (u.beh === 'healer') {
     const r = Math.max(...(u.c.heals || ['mend']).map(id => healReach(HEAL_SKILLS[id] || {})));
     return { r, col: '#7dffa8', heal: 1 };
@@ -129,18 +155,18 @@ function raidBaseRing(u) {
   if (u.beh === 'ranged') return { r: RAID.shootRange, col: '#ffe9a8' };
   return null;
 }
-function raidItemRing(u, i) {
+export function raidItemRing(u, i) {
   const it = u.c.inv[i],
     k = it && CONSUMABLE[it.k];
   return k && k.bomb ? { r: RAID.shootRange, area: k.range, col: '#ff7b22' } : null;
 }
-const rgba = (hex, a) => {
+export const rgba = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 };
 // Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
 // ability shows its own reach brightly, plus the area it would hit around its target.
-function raidDrawRings(x) {
+export function raidDrawRings(x) {
   const u = R.sel;
   if (!u || u.dead || R.over) return;
   const pv = R.pv && R.pv.u === u ? R.pv.ring : null,
@@ -174,7 +200,7 @@ function raidDrawRings(x) {
   }
 }
 // Every ability this champion can cast by hand. wait(): seconds until it can be used.
-function raidAbilities(u) {
+export function raidAbilities(u) {
   const c = u.c,
     out = [];
   if (c.role === 'healer')
@@ -261,7 +287,7 @@ function raidAbilities(u) {
   return out;
 }
 // Casts an ability the player tapped. Returns '' or why it could not be cast.
-function raidCast(u, id) {
+export function raidCast(u, id) {
   const a = raidAbilities(u).find(x => x.id === id);
   if (!a || u.dead || R.over) return '';
   if (u.cast) return `${u.name} is already casting`;
@@ -279,12 +305,12 @@ function raidCast(u, id) {
     }[id[0]]();
   return ok ? '' : id[0] === 'h' ? 'No ally in range' : 'No monster in range';
 }
-function raidSelect(u) {
+export function raidSelect(u) {
   R.sel = u;
   raidHud();
 }
 // A tap on the battlefield: select a champion, or order the selected one to move or attack.
-function raidTap(x, y) {
+export function raidTap(x, y) {
   if (!R || R.over) return;
   const p = { x, y },
     u = raidAlive().sort((a, b) => rdist(a, p) - rdist(b, p))[0];
@@ -309,7 +335,7 @@ function raidTap(x, y) {
   } else raidOrderMove(s, x, y);
 }
 // Orders a champion to walk to a spot (a tap, or the arrow keys).
-function raidOrderMove(s, x, y) {
+export function raidOrderMove(s, x, y) {
   const to = dSnap(x, y, true);
   if (!to) return raidToast('There is no way there');
   s.retreat = false;
@@ -320,7 +346,7 @@ function raidOrderMove(s, x, y) {
   R.fx.push({ k: 'ring', x, y, r: 14, t: 0.5, col: '#ffe9a8' });
 }
 // The selected champion's panel: Abilities and Bag tabs.
-function raidSelHud() {
+export function raidSelHud() {
   const box = document.getElementById('rsel'),
     u = R && R.sel;
   if (!box) return;

@@ -132,54 +132,18 @@
 
       <button class="link" id="reset">Start over</button>
     </div>
-    <script src="js/text.js"></script>
-    <script src="js/crash.js"></script>
-    <script src="js/champions.js"></script>
-    <script src="js/skills.js"></script>
-    <script src="js/buildings.js"></script>
-    <script src="js/gear.js"></script>
-    <script src="js/monsters.js"></script>
-    <script src="js/dungeons.js"></script>
-    <script src="js/life.js"></script>
-    <script src="js/ingredients.js"></script>
-    <script src="js/core.js"></script>
-    <script src="js/anim.js"></script>
-    <script src="js/weather.js"></script>
-    <script src="js/units.js"></script>
-    <script src="js/inventory.js"></script>
-    <script src="js/relationships.js"></script>
-    <script src="js/lodge.js"></script>
-    <script src="js/town.js"></script>
-    <script src="js/wildgate.js"></script>
-    <script src="js/defenses.js"></script>
-    <script src="js/combat.js"></script>
-    <script src="js/raid.js"></script>
-    <script src="js/raidfight.js"></script>
-    <script src="js/raidcontrol.js"></script>
-    <script src="js/raiddraw.js"></script>
-    <script src="js/delve.js"></script>
-    <script src="js/fx.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/map.js"></script>
-    <script src="js/wander.js"></script>
-    <script src="js/interior.js"></script>
-    <script src="js/townwalk.js"></script>
-    <script src="js/townfx.js"></script>
     <script src="vendor/three.min.js"></script>
     <script src="js/assets3d.js"></script>
-    <script src="js/town3d.js"></script>
-    <script src="js/town3dbuild.js"></script>
-    <script src="js/town3dfig.js"></script>
-    <script src="js/town3dframe.js"></script>
-    <script src="js/delve3d.js"></script>
-    <script src="js/delve3dfig.js"></script>
-    <script src="js/delve3dframe.js"></script>
-    <script src="js/inside3d.js"></script>
-    <script src="js/inside3dframe.js"></script>
-    <script src="js/hero.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/audio.js"></script>
-    <script src="js/keys.js"></script>
-    <script src="js/main.js"></script>
+    <script data-source-only>
+      // Opened by double-click: browsers do not load the game's modules from a file.
+      if (location.protocol === 'file:')
+        addEventListener('DOMContentLoaded', () =>
+          document.body.insertAdjacentHTML(
+            'afterbegin',
+            '<p class="filenote">Skyhold needs a local server to run from its source files: run <b>npm start</b> and open http://localhost:8080, or open the built <b>dist/skyhold.html</b>.</p>',
+          ),
+        );
+    </script>
+    <script type="module" src="js/game.js"></script>
   </body>
 </html>

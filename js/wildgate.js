@@ -1,8 +1,19 @@
 // Wildgate: seasons, gathering zones, expeditions.
-const HR = 36e5,
+import { t } from './text.js';
+import { SKILLS } from './skills.js';
+import { AFF, RESI, RESN, SKI, SKN } from './life.js';
+import { INGREDIENTS, ING_BY, ING_RATE } from './ingredients.js';
+import { S, UI, allC, dur, pick, rand, save } from './core.js';
+import { addCls, fearful, ico, newName, tierRoll, vr } from './units.js';
+import { ensureInv } from './inventory.js';
+import { bondPairs, relV } from './relationships.js';
+import { isGuard } from './defenses.js';
+import { draw } from './ui.js';
+
+export const HR = 36e5,
   WP = 8,
   WO = 3;
-const mkZ = (id, n, e, d, base, u) => ({
+export const mkZ = (id, n, e, d, base, u) => ({
   id,
   n,
   e,
@@ -13,7 +24,7 @@ const mkZ = (id, n, e, d, base, u) => ({
   // The kind of land, for which ingredients grow there (INGREDIENTS in js/ingredients.js).
   land: base === FOR ? 'forest' : base === CAV ? 'cave' : 'plains',
 });
-const FOR = [
+export const FOR = [
     ['wood', 'wood', 5],
     ['forage', 'herbs', 3],
   ],
@@ -25,7 +36,7 @@ const FOR = [
     ['hunt', 'food', 6],
     ['forage', 'herbs', 2],
   ];
-const SEASONS = [
+export const SEASONS = [
   {
     n: 'Spring',
     e: '🌱',
@@ -133,25 +144,25 @@ const SEASONS = [
     ],
   },
 ];
-const UQ = {};
+export const UQ = {};
 SEASONS.forEach(x =>
   x.z.forEach(z => {
     UQ[z.u] = { e: z.un[1], n: z.un[2], s: x.n };
   }),
 );
-const ALLZ = SEASONS.flatMap(x => x.z),
+export const ALLZ = SEASONS.flatMap(x => x.z),
   zById = id => ALLZ.find(z => z.id === id) || ALLZ[0],
   SW = 168;
-const rI = r => (r.startsWith('u:') ? UQ[r.slice(2)].e : RESI[r]),
+export const rI = r => (r.startsWith('u:') ? UQ[r.slice(2)].e : RESI[r]),
   rN = r => (r.startsWith('u:') ? UQ[r.slice(2)].n : RESN[r]);
-function addR(r, v) {
+export function addR(r, v) {
   if (r.startsWith('u:')) {
     S.mats = S.mats || {};
     S.mats[r.slice(2)] = (S.mats[r.slice(2)] || 0) + v;
   } else S.res[r] = (S.res[r] || 0) + v;
 }
-const seasonAt = h => SEASONS[Math.floor(h / SW) % 4];
-function matsCollection() {
+export const seasonAt = h => SEASONS[Math.floor(h / SW) % 4];
+export function matsCollection() {
   S.mats = S.mats || {};
   return `<h2>${t('wild.mats')}</h2><div class="lgs">${Object.entries(UQ)
     .map(([id, u]) => {
@@ -162,7 +173,7 @@ function matsCollection() {
 }
 // Finds about n ingredients gathered by skill `by` (in `land`, in `season`), weighted by how
 // common each is, and puts them in the pantry (S.ing). Returns { key: count } of what was found.
-function ingFind(by, land, season, n) {
+export function ingFind(by, land, season, n) {
   const ok = Object.keys(INGREDIENTS).filter(k => {
       const I = INGREDIENTS[k];
       return (
@@ -190,12 +201,12 @@ function ingFind(by, land, season, n) {
   return got;
 }
 // Ingredients as text: "🌿 Wild thyme ×2, 🐇 Rabbit".
-const ingTxt = got =>
+export const ingTxt = got =>
   Object.entries(got)
     .map(([k, n]) => INGREDIENTS[k].e + ' ' + INGREDIENTS[k].n + (n > 1 ? ' ×' + n : ''))
     .join(', ');
 // The pantry: every ingredient, found or not yet, grouped by how it is found.
-function pantryHtml() {
+export function pantryHtml() {
   S.ing = S.ing || {};
   return `<h2>${t('wild.pantry')}</h2>${Object.entries(ING_BY)
     .map(
@@ -214,9 +225,9 @@ function pantryHtml() {
       '',
     )}<p class="syp">Ingredients from the wilds and the farms, kept for cooking and brewing. What turns up depends on the land and the season.</p>`;
 }
-const aff = (c, s) => AFF[s][c.cls] || AFF[s][c.role] || 1;
-const gLv = (c, s) => 1 + Math.min(9, Math.floor(((c.gs || {})[s] || 0) / 6));
-function wildNow() {
+export const aff = (c, s) => AFF[s][c.cls] || AFF[s][c.role] || 1;
+export const gLv = (c, s) => 1 + Math.min(9, Math.floor(((c.gs || {})[s] || 0) / 6));
+export function wildNow() {
   const t = Date.now() / HR,
     ph = t % WP,
     cy = Math.floor(t / WP),
@@ -232,13 +243,13 @@ function wildNow() {
     sLeft: (SW - (t % SW)) * HR,
   };
 }
-function wildArt(w) {
+export function wildArt(w) {
   const o = w.open;
   return `<rect x="26" y="58" width="48" height="6" rx="2" fill="#6f6c80"/><path d="M30 60V34a20 20 0 0 1 40 0v26h-8V36a12 12 0 0 0-24 0v24z" fill="#8d8aa3"/><path d="M38 60V36a12 12 0 0 1 24 0v24z" fill="${o ? w.se.c : '#2a3a33'}"/>${o ? '<circle cx="45" cy="44" r="2" fill="#d9ffd9"/><circle cx="54" cy="51" r="1.6" fill="#d9ffd9"/>' : ''}<path d="M31 40c-5-2-6 6-2 8M69 44c5-1 5 7 1 8M40 22c-3-5 4-7 6-3" stroke="${w.se.v}" stroke-width="2.4" fill="none"/>`;
 }
-const isOut = n => !!S.exp && S.exp.team.includes(n);
-const isWorker = n => S.plots.some(p => p && (p.w || []).includes(n));
-function noParty(c, out) {
+export const isOut = n => !!S.exp && S.exp.team.includes(n);
+export const isWorker = n => S.plots.some(p => p && (p.w || []).includes(n));
+export function noParty(c, out) {
   const rv = S.champs.find(o => o !== c && o !== out && relV(c.name, o.name) <= -30);
   return fearful(c)
     ? c.name + ' is too afraid to join a dungeon party.'
@@ -248,7 +259,7 @@ function noParty(c, out) {
         ? c.name + ' refuses to fight alongside their rival ' + rv.name + '.'
         : '';
 }
-const expEligible = () =>
+export const expEligible = () =>
   (S.bench || []).filter(
     c =>
       !isGuard(c.name) &&
@@ -256,7 +267,7 @@ const expEligible = () =>
       !(S.lodge && S.lodge.chefs.includes(c.name)) &&
       !isOut(c.name),
   );
-function haul(team, z, hrs) {
+export function haul(team, z, hrs) {
   const o = {};
   team.forEach(c =>
     z.sk.forEach(([s, r, b]) => {
@@ -266,7 +277,7 @@ function haul(team, z, hrs) {
   );
   return o;
 }
-function newRecruit() {
+export function newRecruit() {
   const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']),
     c = { name: newName(), role, star: rand() < 0.3 ? 2 : 1, tier: tierRoll(), v: vr() };
   if (SKILLS[role]) c.skill = pick(SKILLS[role]);
@@ -274,7 +285,7 @@ function newRecruit() {
   ensureInv(c);
   return c;
 }
-function expTick() {
+export function expTick() {
   const e = S.exp;
   if (!e || Date.now() < e.end) return false;
   const z = zById(e.z),
@@ -338,7 +349,7 @@ function expTick() {
   save();
   return true;
 }
-function sendExp() {
+export function sendExp() {
   const w = wildNow();
   if (!w.open || S.exp) return;
   const team = expEligible()
@@ -352,18 +363,18 @@ function sendExp() {
   save();
   draw();
 }
-function skillHint(c, z) {
+export function skillHint(c, z) {
   return [...new Set(z.sk.map(x => x[0]))].map(k => SKI[k] + gLv(c, k)).join(' ');
 }
-function gatherTxt(c) {
+export function gatherTxt(c) {
   return Object.keys(SKI)
     .map(k => SKI[k] + ' ' + gLv(c, k))
     .join('  ');
 }
-function wildHtml() {
+export function wildHtml() {
   return wildBody() + matsCollection() + pantryHtml();
 }
-function wildBody() {
+export function wildBody() {
   const w = wildNow(),
     now = Date.now();
   let h = `<div class="sth"><h2 style="margin:0">${t('wild.title')}</h2><button class="chip" id="wdb">${t('wild.backToTown')}</button></div><p class="syp">${t('wild.about', { every: WP, open: WO })}</p>`;
@@ -412,7 +423,7 @@ function wildBody() {
     }</p><button class="cta" id="wgo" ${team.length ? '' : 'disabled'}>${t('wild.send')}</button><p class="syp">${t('wild.skills', { skills: Object.values(SKN).join(', ').toLowerCase() })}</p></div>`
   );
 }
-function bindWild(el) {
+export function bindWild(el) {
   el.querySelector('#wdb').onclick = () => {
     UI.tab = 'town';
     draw();

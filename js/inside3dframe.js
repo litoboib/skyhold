@@ -1,9 +1,16 @@
 // @ts-nocheck: the 3D views build their state objects step by step, which the type check (npm run types) cannot follow.
 // Building interiors in 3D, part 2 of 2 (js/inside3d.js starts it): every frame, the camera,
 // light and people move, and taps on the screen become room positions.
-
 // ---------- every frame ----------
-function i3Draw() {
+import { T3S } from './core.js';
+import { wxNow } from './weather.js';
+import { RCOL } from './raid.js';
+import { EMOJI_FONT, IH, IN, IW } from './interior.js';
+import { T3, gfxDpr, t3Verify } from './town3d.js';
+import { t3Man } from './town3dfig.js';
+import { I3, I3BACK, I3H, i3Build, i3Furnish, i3Sig } from './inside3d.js';
+
+export function i3Draw() {
   if (!I3 || I3.IN !== IN) i3Build();
   if (I3.sig !== i3Sig()) i3Furnish();
   const wrap = document.querySelector('#inside .iwrap'),
@@ -66,7 +73,7 @@ function i3Draw() {
 }
 // Camera placement: tilted like the town, far enough back that the room fits the free part of
 // the screen, and shifted so the room sits in the middle of it.
-function i3Fit(W, H, top, bot) {
+export function i3Fit(W, H, top, bot) {
   const key = [W, H, top, bot].join(',');
   if (I3.fit === key) return;
   I3.fit = key;
@@ -122,7 +129,7 @@ function i3Fit(W, H, top, bot) {
   I3.dist = dist;
 }
 // Each frame: closer in, following you around the room; the whole room while building.
-function i3Follow(dt) {
+export function i3Follow(dt) {
   const cam = I3.cam,
     cx = (IW / 2) * T3S,
     cz = ((IH + 40) / 2) * T3S,
@@ -143,7 +150,7 @@ function i3Follow(dt) {
 }
 // Everyone in the room, animated, facing the way they walk; rings under you and whoever you
 // have picked.
-function i3Men(dt) {
+export function i3Men(dt) {
   const seen = new Set();
   IN.men.forEach(m => {
     seen.add(m);
@@ -188,7 +195,7 @@ function i3Men(dt) {
   });
 }
 // Names, speech, piece icons and the tap ripple, on the 2D canvas over the view.
-function i3Overlay(W, H) {
+export function i3Overlay(W, H) {
   const cv = document.getElementById('icv'),
     dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
@@ -258,7 +265,7 @@ function i3Overlay(W, H) {
   g.fillRect(0, 0, W, H);
 }
 // A tap on the screen as a room point: a person (feet to head), then furniture, then the floor.
-function i3Pick(px, py) {
+export function i3Pick(px, py) {
   if (!I3) return null;
   if (!IN.build) {
     const seg = (a, b) => {

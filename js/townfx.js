@@ -3,27 +3,34 @@
 // windows that light up at night, banners in your hero's colour, flickering lamps, dust where you
 // walk, butterflies by day, fireflies by night, leaves on the wind and clouds passing over.
 // Purely visual. The moving parts stop with Animations turned off or reduced motion on the phone.
+import { allC } from './core.js';
+import { wxNow } from './weather.js';
+import { HR, seasonAt } from './wildgate.js';
+import { RCOL } from './raid.js';
+import { EMOJI_FONT, iEmoji, rrect } from './interior.js';
+import {
+  TFIX,
+  TLOT,
+  TPLOT,
+  TSTREETS,
+  TTREES,
+  TW,
+  TWALL,
+  TWH,
+  TWW,
+  shade,
+  tfxStreet,
+} from './townwalk.js';
+import { SET } from './audio.js';
 
-const tfxOn = () =>
+export const tfxOn = () =>
   SET.anim !== false &&
   !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-// The streets as boxes [x, y, w, h]: the high street, the cross street, the lanes and the square.
-const TSTREETS = [
-  [555, 60, 90, 1200],
-  [60, 760, TWW - 60, 80],
-  ...[420, 600, 1000, 1180].map(y => [360, y + 40, 480, 44]),
-  [TSQ.x, TSQ.y, TSQ.w, TSQ.h],
-];
-const tfxStreet = (x, y, pad) =>
-  TSTREETS.some(
-    ([sx, sy, w, h]) => x > sx - pad && x < sx + w + pad && y > sy - pad && y < sy + h + pad,
-  );
 
 // ---------- the ground (drawn once, into the static canvas) ----------
 // Soft patches of light and dark grass, tufts and little clusters of flowers. Streets and lots
 // are painted over them afterwards.
-function tfxGround(g, rr) {
+export function tfxGround(g, rr) {
   for (let i = 0; i < 70; i++) {
     const x = rr() * TWW,
       y = rr() * TWH,
@@ -90,7 +97,7 @@ function tfxGround(g, rr) {
   });
 }
 // Worn, muddy verges where the streets meet the grass: drawn under the cobbles.
-function tfxVerges(g) {
+export function tfxVerges(g) {
   TSTREETS.forEach(([x, y, w, h]) => {
     g.fillStyle = 'rgba(110,92,62,.45)';
     rrect(g, x - 7, y - 7, w + 14, h + 14, 10);
@@ -100,7 +107,7 @@ function tfxVerges(g) {
   });
 }
 // A ring of paler stones around the well.
-function tfxSquare(g) {
+export function tfxSquare(g) {
   const cx = 600,
     cy = 800;
   for (let k = 0; k < 2; k++)
@@ -114,7 +121,7 @@ function tfxSquare(g) {
     }
 }
 // Bushes and stones scattered on the grass, kept off the streets, lots and buildings.
-function tfxScatter(g, rr) {
+export function tfxScatter(g, rr) {
   const clear = (x, y) =>
     !tfxStreet(x, y, 16) &&
     !TPLOT.some(
@@ -176,17 +183,17 @@ function tfxScatter(g, rr) {
 }
 
 // ---------- trees ----------
-const TFXLEAF = [
+export const TFXLEAF = [
   ['#2f5a2a', '#447a3a', '#5f9a4c'],
   ['#3a6630', '#548a40', '#79ad57'],
   ['#8a4a22', '#b0662c', '#d89040'],
 ];
-const tfxWind = () => {
+export const tfxWind = () => {
   const k = wxNow().k;
   return k === 'storm' ? 3.5 : k === 'wind' ? 2.8 : k === 'rain' ? 1.8 : 1;
 };
 // One tree, its canopy swaying, pines every third. It turns see-through while you stand behind it.
-function tfxTree(g, x, y, i) {
+export function tfxTree(g, x, y, i) {
   const sw = tfxOn() ? Math.sin(TW.t * 0.9 + i * 1.7) * 1.4 * TW.wind : 0,
     you = TW.you,
     behind = you.y < y + 8 && you.y > y - 70 && Math.abs(you.x - x) < 34;
@@ -244,7 +251,7 @@ function tfxTree(g, x, y, i) {
 
 // ---------- buildings ----------
 // Where a house's front windows are (none on round towers, wrecks, lots, gates or the portal).
-function tfxWindows(q) {
+export function tfxWindows(q) {
   if (q.empty || q.gate || q.portal || q.round || (q.p && q.p.hp <= 0)) return [];
   const y = q.y + q.h + 2,
     n = q.w > 200 ? 4 : 2,
@@ -258,7 +265,7 @@ function tfxWindows(q) {
 }
 // The front of a house below its roof: plaster, timber beams and windows, with shingles and a
 // ridge drawn over the roof itself. Called by twBuilding for square buildings.
-function tfxHouse(g, q, col, wreck) {
+export function tfxHouse(g, q, col, wreck) {
   const fy = q.y + q.h - 6;
   // Shingles: staggered rows over both slopes of the roof.
   g.strokeStyle = 'rgba(0,0,0,.16)';
@@ -309,7 +316,7 @@ function tfxHouse(g, q, col, wreck) {
   });
 }
 // A banner on a pole, waving: on the gate towers and the lodge, in your hero's colour.
-function tfxBanner(g, x, y, i) {
+export function tfxBanner(g, x, y, i) {
   const hero = allC().find(c => c.hero),
     col = (hero && hero.col) || '#b0403a',
     t = tfxOn() ? TW.t : 0,
@@ -339,7 +346,7 @@ function tfxBanner(g, x, y, i) {
   }
 }
 // A street lamp: a post, a lantern and, after dark, a flickering flame.
-function tfxLamp(g, x, y, i) {
+export function tfxLamp(g, x, y, i) {
   const night = wxNow().phase !== 'day',
     fl =
       night && tfxOn()
@@ -360,7 +367,7 @@ function tfxLamp(g, x, y, i) {
   return fl;
 }
 // The market stalls get striped awnings, the well water, the board its papers.
-function tfxProp(g, q) {
+export function tfxProp(g, q) {
   if (q.n === 'Well') {
     const cx = q.x + q.w / 2,
       cy = q.y + q.h / 2;
@@ -439,7 +446,7 @@ function tfxProp(g, q) {
 // ---------- people ----------
 // One champion in the streets: shadow, a token with a rim and shine, their emoji, name and any
 // speech bubble.
-function tfxMan(g, m) {
+export function tfxMan(g, m) {
   const bob = m.mv ? Math.abs(Math.sin(TW.t * 12 + (m.x % 7))) * 3 : 0,
     sel = TW.sel && TW.sel.m === m;
   if (m.mine) {
@@ -524,7 +531,7 @@ function tfxMan(g, m) {
 
 // ---------- life in the air ----------
 // Moves dust puffs and leaves, and makes new ones. Called every frame from twStep.
-function tfxStep(dt) {
+export function tfxStep(dt) {
   TW.wind = tfxWind();
   if (!tfxOn()) {
     TW.puffs = [];
@@ -586,7 +593,7 @@ function tfxStep(dt) {
   TW.leaves = TW.leaves.filter(l => l.t < 7);
 }
 // Dust, splashes and fallen leaves on the ground: drawn under the people.
-function tfxGroundFx(g) {
+export function tfxGroundFx(g) {
   (TW.puffs || []).forEach(p => {
     const k = p.t / p.life;
     if (p.k === 'splash') {
@@ -607,7 +614,7 @@ function tfxGroundFx(g) {
   });
 }
 // Leaves in the air, butterflies by day and cloud shadows drifting over: drawn above the people.
-function tfxAir(g, x0, y0, vw, vh) {
+export function tfxAir(g, x0, y0, vw, vh) {
   if (!tfxOn()) return;
   const wq = wxNow(),
     t = TW.t;
@@ -668,7 +675,7 @@ function tfxAir(g, x0, y0, vw, vh) {
   }
 }
 // After dark: fireflies by the trees, glowing through the night. Drawn over the darkness.
-function tfxNight(g, x0, y0, vw, vh, dark) {
+export function tfxNight(g, x0, y0, vw, vh, dark) {
   if (!tfxOn() || !dark || ['rain', 'storm', 'snow'].includes(wxNow().k)) return;
   const t = TW.t;
   g.globalCompositeOperation = 'lighter';
@@ -689,7 +696,7 @@ function tfxNight(g, x0, y0, vw, vh, dark) {
   g.globalCompositeOperation = 'source-over';
 }
 // A soft darkening at the screen's edges.
-function tfxVignette(g, x0, y0, vw, vh) {
+export function tfxVignette(g, x0, y0, vw, vh) {
   const cx = x0 + vw / 2,
     cy = y0 + vh / 2,
     r = Math.hypot(vw, vh) / 2,
@@ -700,7 +707,7 @@ function tfxVignette(g, x0, y0, vw, vh) {
   g.fillRect(x0, y0, vw, vh);
 }
 // Sparks rising out of the dungeon portal.
-function tfxPortal(g, q) {
+export function tfxPortal(g, q) {
   if (!tfxOn()) return;
   const cx = q.x + q.w / 2,
     cy = q.y + q.h / 2;
@@ -715,7 +722,7 @@ function tfxPortal(g, q) {
   }
 }
 // The tapped spot: a ring closing in on a little marker.
-function tfxTap(g, tp) {
+export function tfxTap(g, tp) {
   const k = Math.max(0, tp.t) * 2;
   g.strokeStyle = `rgba(255,211,77,${k})`;
   g.lineWidth = 2;
