@@ -25,7 +25,7 @@ const SLOTS = [
 ];
 
 // ---------- gear kinds ----------
-// e: icon. n: base name (drops are named "<quality> <n>"). grp: the wield group a weapon or
+// e: icon. n: name (for items from before item types; drops take a type from BASES). grp: the wield group a weapon or
 // shield belongs to (WIELD below says which groups each class can use; gear with no grp, such as
 // armor and jewelry, anyone can wear). hands: 2 takes the off hand too. slots: where it can go,
 // first free one used. off: a one-handed weapon dual wielders may also put in the off hand.
@@ -174,23 +174,188 @@ const GEAR = {
   belt: { e: '➰', n: 'Belt', slots: ['belt'], stat: { hp: 4, def: 1 / 3 }, rd: 'ceil', drop: 1 },
 };
 
+// ---------- item types ----------
+// The named items each gear kind comes as (a drop is "<quality> <n>", e.g. "Sturdy Chain shirt").
+// k: its gear kind. stat / rd: replace the kind's (leave out to use the kind's). wt: armor
+// weight ('light', 'medium' or 'heavy'; WIELD says who may wear each). drop: relative chance
+// among the kind's types (1 when left out). d: one line about it.
+//
+// Armor's budget per point of power: light trades some health for attack, medium matches the
+// plain kind, heavy adds health and defense (and only tanks wear it).
+const LIGHT = { hp: 3, def: 0.25, atk: 0.25 },
+  ROBE = { hp: 2, def: 0.2, atk: 0.5 },
+  MEDIUM = { hp: 4, def: 1 / 3 },
+  HEAVY = { hp: 5, def: 0.45 };
+const BASES = {
+  // One-handed weapons.
+  sword: { k: 'weapon1h', n: 'Sword', d: 'A soldier’s plain blade.' },
+  mace: { k: 'weapon1h', n: 'Mace', d: 'A flanged club favored by healers.' },
+  axe: { k: 'weapon1h', n: 'Hand axe', d: 'Bites deep.' },
+  spear: { k: 'weapon1h', n: 'Spear', d: 'Keeps foes at arm’s length.' },
+  dagger: { k: 'weapon1h', n: 'Dagger', d: 'Quick and quiet.' },
+  knuckles: { k: 'weapon1h', n: 'Knuckles', d: 'Iron for the fists.' },
+  wand: { k: 'weapon1h', n: 'Wand', d: 'A focus for small magic.', drop: 0.5 },
+  sickle: { k: 'weapon1h', n: 'Sickle', d: 'A curved hook for dirty work.', drop: 0.5 },
+  // Two-handed weapons.
+  greatsword: { k: 'weapon2h', n: 'Greatsword', d: 'A blade as tall as its wielder.' },
+  warhammer: { k: 'weapon2h', n: 'Warhammer', d: 'Crushes armor.' },
+  greataxe: { k: 'weapon2h', n: 'Greataxe', d: 'Huge, heavy and brutal.' },
+  halberd: { k: 'weapon2h', n: 'Halberd', d: 'Axe head on a long pole.' },
+  staff: { k: 'weapon2h', n: 'Staff', d: 'A mage’s focus, carved from old wood.' },
+  bone_staff: { k: 'weapon2h', n: 'Bone staff', d: 'Hums with the voices of the dead.' },
+  // Shields.
+  buckler: {
+    k: 'shield',
+    n: 'Buckler',
+    stat: { def: 0.4, hp: 2, atk: 0.15 },
+    d: 'Small and light.',
+  },
+  kite_shield: { k: 'shield', n: 'Kite shield', d: 'The knight’s shield.' },
+  tower_shield: {
+    k: 'shield',
+    n: 'Tower shield',
+    stat: { def: 0.65, hp: 4 },
+    d: 'A wall to hide behind.',
+    drop: 0.6,
+  },
+  // Head.
+  wizard_hat: {
+    k: 'head',
+    n: 'Wizard hat',
+    wt: 'light',
+    stat: ROBE,
+    d: 'Pointed, and proud of it.',
+  },
+  leather_cap: { k: 'head', n: 'Leather cap', wt: 'light', stat: LIGHT },
+  chain_coif: { k: 'head', n: 'Chain coif', wt: 'medium', stat: MEDIUM },
+  great_helm: { k: 'head', n: 'Great helm', wt: 'heavy', stat: HEAVY },
+  // Shoulders.
+  leather_mantle: { k: 'shoulder', n: 'Leather mantle', wt: 'light', stat: LIGHT },
+  chain_pauldrons: { k: 'shoulder', n: 'Chain pauldrons', wt: 'medium', stat: MEDIUM },
+  plate_pauldrons: { k: 'shoulder', n: 'Plate pauldrons', wt: 'heavy', stat: HEAVY },
+  // Chest.
+  robe: { k: 'chest', n: 'Robe', wt: 'light', stat: ROBE, d: 'Embroidered with runes.' },
+  leather_jerkin: { k: 'chest', n: 'Leather jerkin', wt: 'light', stat: LIGHT },
+  chain_shirt: { k: 'chest', n: 'Chain shirt', wt: 'medium', stat: MEDIUM },
+  scale_mail: { k: 'chest', n: 'Scale mail', wt: 'medium', stat: MEDIUM },
+  plate_cuirass: { k: 'chest', n: 'Plate cuirass', wt: 'heavy', stat: HEAVY },
+  // Hands.
+  leather_gloves: { k: 'gloves', n: 'Leather gloves', wt: 'light', stat: LIGHT },
+  chain_gauntlets: { k: 'gloves', n: 'Chain gauntlets', wt: 'medium', stat: MEDIUM },
+  plate_gauntlets: { k: 'gloves', n: 'Plate gauntlets', wt: 'heavy', stat: HEAVY },
+  // Legs.
+  cloth_trousers: { k: 'pants', n: 'Cloth trousers', wt: 'light', stat: ROBE },
+  leather_leggings: { k: 'pants', n: 'Leather leggings', wt: 'light', stat: LIGHT },
+  chain_leggings: { k: 'pants', n: 'Chain leggings', wt: 'medium', stat: MEDIUM },
+  plate_greaves: { k: 'pants', n: 'Plate greaves', wt: 'heavy', stat: HEAVY },
+  // Feet.
+  soft_boots: { k: 'boots', n: 'Soft boots', wt: 'light', stat: LIGHT },
+  studded_boots: { k: 'boots', n: 'Studded boots', wt: 'medium', stat: MEDIUM },
+  plate_sabatons: { k: 'boots', n: 'Plate sabatons', wt: 'heavy', stat: HEAVY },
+  // Belts (anyone may wear them).
+  leather_belt: { k: 'belt', n: 'Leather belt', d: 'Holds everything together.' },
+  sash: { k: 'belt', n: 'Silk sash', stat: LIGHT, d: 'Light and easy to move in.' },
+  girdle_strength: {
+    k: 'belt',
+    n: 'Girdle of strength',
+    stat: { atk: 0.5, hp: 2, def: 0.2 },
+    rd: 'ceil',
+    d: 'Its wearer hits harder.',
+    drop: 0.6,
+  },
+  belt_fortitude: {
+    k: 'belt',
+    n: 'Belt of fortitude',
+    stat: { hp: 5, def: 0.25 },
+    rd: 'ceil',
+    d: 'Its wearer shrugs off blows.',
+    drop: 0.6,
+  },
+  // Necklaces.
+  talisman: { k: 'necklace', n: 'Talisman', d: 'A lucky charm on a cord.' },
+  pendant_might: {
+    k: 'necklace',
+    n: 'Pendant of might',
+    stat: { atk: 0.75, hp: 1 },
+    rd: 'ceil',
+    d: 'Favors strength over safety.',
+  },
+  amulet_health: {
+    k: 'necklace',
+    n: 'Amulet of health',
+    stat: { atk: 0.25, hp: 3.5 },
+    rd: 'ceil',
+    d: 'Keeps its wearer on their feet.',
+  },
+  ward_charm: {
+    k: 'necklace',
+    n: 'Ward charm',
+    stat: { def: 0.4, hp: 1.5 },
+    rd: 'ceil',
+    d: 'Turns aside a blow now and then.',
+  },
+  // Rings.
+  signet_ring: { k: 'ring', n: 'Signet ring', d: 'Bears a forgotten house’s crest.' },
+  band_strength: {
+    k: 'ring',
+    n: 'Band of strength',
+    stat: { atk: 0.75, hp: 1 },
+    rd: 'ceil',
+  },
+  ring_vitality: {
+    k: 'ring',
+    n: 'Ring of vitality',
+    stat: { atk: 0.25, hp: 3.5 },
+    rd: 'ceil',
+  },
+  ring_protection: {
+    k: 'ring',
+    n: 'Ring of protection',
+    stat: { def: 0.4, hp: 1.5 },
+    rd: 'ceil',
+  },
+  // Bracelets.
+  bangle: { k: 'bracelet', n: 'Bangle', d: 'Simple and well made.' },
+  bracers_defense: {
+    k: 'bracelet',
+    n: 'Bracers of defense',
+    stat: { def: 0.4, hp: 1.5 },
+    rd: 'ceil',
+  },
+  bracelet_fury: {
+    k: 'bracelet',
+    n: 'Bracelet of fury',
+    stat: { atk: 0.75, hp: 1 },
+    rd: 'ceil',
+  },
+  charm_bracelet: {
+    k: 'bracelet',
+    n: 'Charm bracelet',
+    stat: { atk: 0.25, hp: 3.5 },
+    rd: 'ceil',
+  },
+};
+// Armor weights, as shown on items.
+const ARMOR_WT = { light: 'Light armor', medium: 'Medium armor', heavy: 'Heavy armor' };
+
 // ---------- who wields what ----------
 // By class for damage dealers, by role for everyone else. g: the weapon groups (GEAR grp) they
-// can equip. dual: may hold a second one-handed weapon in the off hand. start: the common,
-// low-grade weapon they are summoned with, [gear kind, name].
+// can equip. armor: the armor weights they can wear. dual: may hold a second one-handed weapon
+// in the off hand. start: the common, low-grade weapon they are summoned with: an item type
+// (BASES) or, for weapons with no types, a gear kind; it is named "Worn <name>".
 const WIELD = {
-  Archer: { g: ['ranged'], start: ['bow', 'Worn Bow'] },
-  Mage: { g: ['2h'], start: ['weapon2h', 'Worn Staff'] },
-  Necromancer: { g: ['2h'], start: ['weapon2h', 'Worn Bone Staff'] },
-  Brawler: { g: ['1h', '2h'], dual: true, start: ['weapon1h', 'Worn Knuckles'] },
-  Assassin: { g: ['1h'], dual: true, start: ['weapon1h', 'Worn Dagger'] },
-  tank: { g: ['1h', '2h', 'shield'], start: ['weapon1h', 'Worn Sword'] },
-  healer: { g: ['1h', '2h', 'shield'], start: ['weapon1h', 'Worn Mace'] },
-  enhancer: { g: ['1h', '2h'], start: ['weapon1h', 'Worn Wand'] },
-  sabotager: { g: ['1h', '2h'], start: ['weapon1h', 'Worn Sickle'] },
+  Archer: { g: ['ranged'], armor: ['light', 'medium'], start: 'bow' },
+  Mage: { g: ['2h'], armor: ['light'], start: 'staff' },
+  Necromancer: { g: ['2h'], armor: ['light'], start: 'bone_staff' },
+  Brawler: { g: ['1h', '2h'], armor: ['light', 'medium'], dual: true, start: 'knuckles' },
+  Assassin: { g: ['1h'], armor: ['light'], dual: true, start: 'dagger' },
+  tank: { g: ['1h', '2h', 'shield'], armor: ['light', 'medium', 'heavy'], start: 'sword' },
+  healer: { g: ['1h', '2h', 'shield'], armor: ['light', 'medium'], start: 'mace' },
+  enhancer: { g: ['1h', '2h'], armor: ['light', 'medium'], start: 'wand' },
+  sabotager: { g: ['1h', '2h'], armor: ['light'], start: 'sickle' },
 };
 // For a damage dealer whose class is not in WIELD.
-const WIELD_DEFAULT = { g: ['1h'], start: ['weapon1h', 'Worn Blade'] };
+const WIELD_DEFAULT = { g: ['1h'], armor: ['light', 'medium'], start: 'sword' };
 // Power of the starting weapon: below anything the first dungeon level drops.
 const STARTER_P = 2;
 

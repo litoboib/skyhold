@@ -8,12 +8,22 @@ function pickW(tab, f, ok = () => true) {
   for (const k of ks) if ((r -= tab[k][f]) < 0) return k;
   return ks[ks.length - 1];
 }
-// A random piece of gear for dungeon level L.
+// The item types (BASES) a gear kind comes as, as a table for pickW.
+const basesOf = k =>
+  Object.fromEntries(
+    Object.entries(BASES)
+      .filter(([, B]) => B.k === k)
+      .map(([id, B]) => [id, { w: B.drop ?? 1 }]),
+  );
+// A random piece of gear for dungeon level L: a kind, then one of its types, a quality and grade.
 function newItem(L) {
   const k = pickW(GEAR, 'drop'),
+    tb = basesOf(k),
+    b = Object.keys(tb).length ? pickW(tb, 'w') : null,
     a = rnd(QUALITY.length),
     g = pickW(GRADE, 'w', G => L >= G.from),
-    it = { k, p: 2 + L + a, n: QUALITY[a] + ' ' + GEAR[k].n };
+    it = { k, p: 2 + L + a, n: QUALITY[a] + ' ' + (b ? BASES[b].n : GEAR[k].n) };
+  if (b) it.b = b;
   if (g !== 'common') it.g = g;
   return it;
 }
@@ -21,19 +31,30 @@ function newItem(L) {
 const isCon = it => !!(it && CONSUMABLE[it.k]);
 const gearOf = k => GEAR[k] || GEAR.chest;
 const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
+// An item's type (BASES in js/gear.js), or {} for items from before item types.
+const baseOf = it => (it && BASES[it.b]) || {};
 const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : gearOf(it.k).e);
 const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p + (it.r ? ELS[it.r].e : ''));
 const isWeapon = k => !!GEAR[k] && !!GEAR[k].grp && GEAR[k].grp !== 'shield';
 // What one item adds, by its kind's stat table, its power and its grade.
 function itemStats(it) {
   const G = gearOf(it.k),
+    B = baseOf(it),
+    st = B.stat || G.stat,
     p = it.p * gradeOf(it).mul,
     // A hair off before ceil, so that 6 × 1/3 cannot round up to 3.
-    rd = G.rd === 'ceil' ? x => Math.ceil(x - 1e-9) : Math.round,
+    rd = (B.rd || G.rd) === 'ceil' ? x => Math.ceil(x - 1e-9) : Math.round,
     q = {};
-  for (const s in G.stat) q[s] = rd(p * G.stat[s]);
+  for (const s in st) q[s] = rd(p * st[s]);
   return q;
 }
+// An item's stats as text: "+12 health · +2 defense".
+const STATN = { atk: 'attack', hp: 'health', def: 'defense' };
+const statTxt = it =>
+  Object.entries(itemStats(it))
+    .filter(([, v]) => v)
+    .map(([s, v]) => '+' + v + ' ' + STATN[s])
+    .join(' · ');
 // What a rune adds to one piece of gear, as text.
 function runeTxt(it) {
   const R = ENCHANT.rune[it.r];
@@ -116,16 +137,32 @@ function starterWeapon(c) {
   if (c.sw) return;
   c.sw = 1;
   if (c.eq.main || c.inv.some(it => it && !isCon(it) && isWeapon(it.k))) return;
-  const w = wieldOf(c).start;
-  if (w && canUse(c, w[0])) c.eq.main = { k: w[0], p: STARTER_P, n: w[1] };
+  const w = wieldOf(c).start,
+    B = BASES[w],
+    k = B ? B.k : w;
+  if (GEAR[k] && canUse(c, k)) {
+    c.eq.main = { k, p: STARTER_P, n: 'Worn ' + (B ? B.n : GEAR[k].n) };
+    if (B) c.eq.main.b = w;
+  }
 }
 // What a champion can wield: by class for damage dealers, by role for everyone else.
 const wieldOf = c =>
   WIELD[c.role === 'damage' ? c.cls : c.role] || (c.role === 'damage' ? WIELD_DEFAULT : WIELD.tank);
-// Armor and jewelry fit anyone; weapons and shields only those whose wield groups include them.
-function canUse(c, k) {
-  const g = GEAR[k] && GEAR[k].grp;
-  return !g || wieldOf(c).g.includes(g);
+// Weapons and shields fit those whose wield groups include them; armor, those trained for its
+// weight; jewelry and belts, anyone. Give the item (it) to check its armor weight too.
+function canUse(c, k, it) {
+  return !useWhy(c, it || { k });
+}
+// Why c cannot use item it, or '' if they can.
+function useWhy(c, it) {
+  const g = GEAR[it.k] && GEAR[it.k].grp,
+    wt = baseOf(it).wt,
+    W = wieldOf(c),
+    who = c.cls || ROLE[c.role] || 'This champion';
+  if (g && !W.g.includes(g)) return c.name + ' cannot use that.';
+  if (wt && !(W.armor || []).includes(wt))
+    return `${who}s cannot wear ${ARMOR_WT[wt].toLowerCase()}.`;
+  return '';
 }
 // The ranged weapon profile an Archer fights with (a plain bow when none is equipped):
 // { shots, hit, crit?, pierce?, atk, d }.
@@ -157,7 +194,7 @@ function equip(c, idx) {
   const it = c.inv[idx];
   if (!it) return '';
   if (isCon(it)) return 'Consumables are used in battle: tap the champion, then Bag.';
-  if (!canUse(c, it.k)) return c.name + ' cannot use that.';
+  if (useWhy(c, it)) return useWhy(c, it);
   const eq = c.eq,
     G = gearOf(it.k),
     cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
@@ -209,7 +246,7 @@ function invHtml(c) {
    it
      ? (isCon(it)
          ? `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} Used in battle from ${c.name}’s bag.</div>`
-         : `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${it.n}</b> · power +${it.p}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${canUse(c, it.k) ? '' : ' · ' + c.name + ' cannot use this'}</div>`) +
+         : `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${it.n}</b> · power +${it.p} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${useWhy(c, it) ? ' · <b>' + useWhy(c, it) + '</b>' : ''}</div>`) +
        (isel.src === 'inv'
          ? (isCon(it)
              ? it.k === 'potion'
