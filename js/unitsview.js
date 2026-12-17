@@ -1,0 +1,254 @@
+// The Units screen: the champion list and sheet, skins, synthesizer, fallen, codex. Rules live in units.js.
+import { t } from './text.js';
+import { ELS, LEG, MAX_LV, PARTY_MAX, RI, ROLE, ROLED, SKINS } from './champions.js';
+import { DESC, DPS_SKILLS, HEAL_SKILLS, MAGE_HEADSTART } from './skills.js';
+import { SKL, TOWER } from './buildings.js';
+import { RAID } from './dungeons.js';
+import { PERS, SKI, SKN } from './life.js';
+import { S, UI, allC } from './core.js';
+import { avatar } from './anim.js';
+import { invHtml, rangedOf } from './inventory.js';
+import { bondMul, relHtml } from './relationships.js';
+import { homeTxt, mood } from './lodge.js';
+import { jLv, jobTxt } from './town.js';
+import { aff, gLv, isOut } from './wildgate.js';
+import { elInfo } from './combat.js';
+import { matsHtml } from './map.js';
+import { wishHtml } from './interior.js';
+import { heroOf, heroTag } from './hero.js';
+import { draw } from './ui.js';
+import {
+  allUnits,
+  essOf,
+  fearful,
+  floorOf,
+  magePath,
+  promoInfo,
+  resolve,
+  stats,
+  synth,
+} from './units.js';
+
+export function unitsHtml() {
+  const u = allUnits();
+  if (!u.length) return '<p>No champions yet. Summon your first 5 from the Town tab.</p>';
+  if (UI.usel >= u.length) UI.usel = 0;
+  const x = u[UI.usel],
+    c = x.c,
+    s = stats(c),
+    k = c.cls,
+    sub = c.cls || c.skill;
+  const crit = 10 + (k === 'Assassin' ? 25 : 0) + Math.round(100 * ((rangedOf(c) || {}).crit || 0)),
+    acc = 90 + (k === 'Archer' ? 10 : 0),
+    d = DESC[sub] || ROLED[c.role] || '';
+  const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  const uc = (y, j) =>
+    `<button class="ch ${j === UI.usel ? 'on' : ''} ${UI.usw && y.loc !== x.loc ? 'tg' : ''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${heroTag(y.c)}${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c) ? '😨 ' : ''}${y.c.grief ? '🖤 ' : ''}Lv ${y.c.lv || 1} · ${y.c.el ? ELS[y.c.el].e + ' ' : ''}${y.c.cls || y.c.skill || ROLE[y.c.role]}</small></button>`;
+  return `${S.started && !heroOf() && !S.heroName ? `<button class="cta hmk" data-mkhero="1">${t('bld.chamber.hero')}</button>` : ''}<h2 style="margin:0 0 6px">${t('units.party')}</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${`<div class="ch rm empty"><div class="ic">➕</div><small>${t('units.empty')}</small></div>`.repeat(Math.max(0, PARTY_MAX - S.champs.length))}</div><h2 style="margin:12px 0 6px">${t('units.reserve')}</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : `<p style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin:0">${t('units.noReserve')}</p>`}
+ <div class="dt">${c.legend ? `<div class="splw"><img class="splash" src="${LEG[c.legend].img}" alt="${t('units.splash', { name: c.name })}"></div>` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${heroTag(c)}${c.name}</h2><div style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin-bottom:8px">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
+ <div class="stb" role="tablist">${[
+   ['combat', t('units.tab.combat')],
+   ['social', t('units.tab.social')],
+   ['skills', t('units.tab.skills')],
+   ['gear', t('units.tab.gear')],
+   ['skins', t('units.tab.skins')],
+ ]
+   .map(
+     ([q, l]) =>
+       `<button role="tab" aria-selected="${UI.utab === q}" data-ut="${q}" class="${UI.utab === q ? 'on' : ''}">${l}</button>`,
+   )
+   .join(
+     '',
+   )}</div>${UI.utab === 'skins' ? skinsHtml(c) : UI.utab === 'skills' ? skillsHtml(c) : UI.utab === 'gear' ? invHtml(c) : UI.utab === 'social' ? socialHtml(c, row) : combatHtml(c, s, row, crit, acc, d) + promoHtml(c)}<button class="cta" id="sw" ${UI.busy || !(S.bench || []).length ? 'disabled' : ''}>${t(UI.usw ? 'units.cancelSwap' : x.loc === 'Reserve' ? (S.champs.length < PARTY_MAX ? 'units.add' : 'units.swapIn') : 'units.swapOut')}</button>
+ <p style="font-size:calc(12.5px*var(--ts,1));color:var(--mute);margin:8px 0 0">${t(UI.usw ? (x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty') : 'units.statsNote')}</p></div>`;
+}
+/** @param {Champion} c */
+export function ico(c) {
+  const k = SKINS.find(x => x.id === c.skin);
+  if (c.legend && !k) return avatar(c, `<img class="pic" src="${LEG[c.legend].img}" alt="">`);
+  return avatar(c, k ? k.e : RI[c.role]);
+}
+/** @param {Champion} c */
+export function skinsHtml(c) {
+  const own = SKINS.filter(k => k.r === c.role && (S.skins || []).includes(k.id));
+  const sc = (id, e, n, bg) => {
+    const on = (c.skin || 'default') === id;
+    return `<button class="skc ${on ? 'on' : ''}" data-skin="${id}" aria-pressed="${on}"><span class="skb" style="background:${bg}" aria-hidden="true">${e}</span><b>${n}</b><small>${t(on ? 'skin.on' : 'skin.tap')}</small></button>`;
+  };
+  return `<div class="skg">${sc('default', RI[c.role], t('skin.default'), 'var(--line)')}${own.map(k => sc(k.id, k.e, k.n, k.c)).join('')}<button class="skc lk" data-gostore="1"><span class="ski" aria-hidden="true">🛒</span><b>${t('skin.more')}</b><small>${t('skin.store')}</small></button></div>`;
+}
+export function synthHtml() {
+  const u = allUnits(),
+    byN = n => u.find(y => y.c.name === n);
+  UI.syF = UI.syF.filter(n => byN(n) && byN(n).loc === 'Reserve' && !isOut(n));
+  const card = (y, a, on) =>
+    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1} · ✨${essOf(y.c)}</small></button>`;
+  let h = `<div class="sth"><h2 style="margin:0">${t('bld.synth')}</h2><button class="chip" id="syb">${t('wild.backToTown')}</button></div><p class="syp">${t('synth.about')}</p>${UI.sym ? `<div class="dt" style="margin:0 0 8px">${UI.sym}</div>` : ''}<p class="syp">${t('synth.have', { n: `<b>✨ ${Math.floor(S.res.essence || 0)}</b>` })}</p>`;
+  // Never the hero: they are your main character.
+  const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name) && !y.c.hero);
+  h +=
+    `<h2>${t('synth.pick')}</h2>` +
+    (rs.length
+      ? `<div class="party">${rs.map(y => card(y, `data-syf="${y.c.name}"`, UI.syF.includes(y.c.name))).join('')}</div>`
+      : `<p class="syp">${t('synth.only')}</p>`);
+  const gain = UI.syF.reduce((a, n) => a + essOf(byN(n).c), 0);
+  h += `<div class="dt"><b>${t('synth.gain', { n: gain })}</b><button class="cta" id="sygo" ${!UI.syF.length || UI.busy ? 'disabled' : ''}>${UI.syc ? t(UI.syF.length > 1 ? 'synth.confirmMany' : 'synth.confirmOne', { n: UI.syF.length }) : t('synth.go')}</button><p class="syp">${t('synth.gone')}</p></div>`;
+  return h;
+}
+export function bindSynth(el) {
+  el.querySelector('#syb').onclick = () => {
+    UI.tab = 'town';
+    UI.syc = false;
+    UI.sym = '';
+    draw();
+  };
+  el.querySelectorAll('[data-syf]').forEach(
+    b =>
+      (b.onclick = () => {
+        const n = b.dataset.syf;
+        UI.syF = UI.syF.includes(n) ? UI.syF.filter(x => x !== n) : UI.syF.concat(n);
+        UI.syc = false;
+        UI.sym = '';
+        draw();
+      }),
+  );
+  const go = el.querySelector('#sygo');
+  if (go)
+    go.onclick = () => {
+      if (!UI.syc) {
+        UI.syc = true;
+        draw();
+        return;
+      }
+      synth();
+    };
+}
+/** @param {Champion} c */
+export function resolveTxt(c) {
+  const r = resolve(c);
+  return r.e + ' ' + Math.round(c.rs ?? 50) + ' · ' + r.n;
+}
+export function fallenHtml() {
+  const f = S.fallen || [];
+  if (!f.length) return '';
+  return `<h2>${t('units.fallen')}</h2><p class="syp">${f
+    .slice(-20)
+    .reverse()
+    .map(
+      x => `🪦 ${x.n}, ${x.r}, ${x.town ? t('units.fellTown') : t('units.fellOn', { level: x.L })}`,
+    )
+    .join('<br>')}</p>`;
+}
+/** @param {Champion} c */
+export function skillsHtml(c) {
+  const bar = (h, per, l) =>
+    `<div class="hb" style="height:6px;margin-top:3px"><i style="width:${l >= 10 ? 100 : Math.round((100 * (h % per)) / per)}%;background:var(--acc)"></i></div>`;
+  const gr = Object.keys(SKI)
+    .map(k => {
+      const h = (c.gs || {})[k] || 0,
+        l = gLv(c, k);
+      return `<tr><td>${SKI[k]} ${SKN[k]}${aff(c, k) > 1 ? ' <span style="color:var(--mute);font-weight:400">· talent</span>' : ''}${bar(h, 6, l)}</td><td>Lv ${l}</td></tr>`;
+    })
+    .join('');
+  const wr = Object.keys(SKL)
+    .filter(k => k !== 'arcane' || TOWER.classes.includes(c.cls))
+    .map(k => {
+      const h = (c.sk || {})[k] || 0,
+        l = jLv(c, k);
+      return `<tr><td>${SKL[k].e} ${SKL[k].n}${bar(h, 24, l)}</td><td>Lv ${l}</td></tr>`;
+    })
+    .join('');
+  const hs = (c.heals || []).filter(id => HEAL_SKILLS[id]);
+  const mp = magePath(c);
+  const mage = mp.length
+    ? `<h2 style="margin:4px 0 6px">${t('skills.path', { el: ELS[c.el].e + ' ' + ELS[c.el].n })}</h2><table>${mp.map(sp => `<tr style="${sp.known ? '' : 'opacity:.55'}"><td>${sp.known ? '🔮' : '🔒'} ${sp.n}</td><td>${sp.d} <span style="color:var(--mute)">${sp.known ? t('skills.mana', { n: sp.mp }) : t('skills.unlocks', { lv: Math.max(1, sp.lv - (c.star - 1) * MAGE_HEADSTART) })}</span></td></tr>`).join('')}</table>`
+    : '';
+  const ds = (c.dskills || []).filter(id => DPS_SKILLS[id]);
+  const dps = ds.length
+    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${ds.map(id => `<tr><td>⚔️ ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: DPS_SKILLS[id].mp })}</span></td></tr>`).join('')}</table>`
+    : '';
+  const heal = hs.length
+    ? `<h2 style="margin:4px 0 6px">${t('skills.healing')}</h2><table>${hs.map(id => `<tr><td>💚 ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: HEAL_SKILLS[id].mp })} · ${t(HEAL_SKILLS[id].type === 'group' ? 'skills.radius' : 'skills.reach', { n: HEAL_SKILLS[id].range || RAID.healRange })}</span></td></tr>`).join('')}</table>`
+    : '';
+  return (
+    heal +
+    mage +
+    dps +
+    `<h2 style="margin:4px 0 6px">${t('skills.gathering')}</h2><table>${gr}</table><p class="syp">${t('skills.gatherAbout')}</p><h2 style="margin:12px 0 6px">${t('skills.crafts')}</h2><table>${wr}</table><p class="syp">${t('skills.craftAbout', { job: `<b>${jobTxt(c)}</b>` })}</p><p class="syp">${Object.values(
+      SKL,
+    )
+      .map(x => x.e + ' ' + x.fx)
+      .join('<br>')}</p>`
+  );
+}
+export function codexHtml() {
+  return `<details class="codex"><summary>${t('units.codex')}</summary>${Object.entries(LEG)
+    .map(([id, L]) => {
+      const own = allC().some(x => x.legend === id),
+        gone = (S.fallen || []).some(f => f.n === L.name);
+      return `<div class="lgc"><div class="splw"><img class="splash" src="${L.img}" alt="${t('units.codexSplash', { name: L.name, title: L.title })}"></div><h2 style="margin:0">${L.name}</h2><div class="syp" style="margin:2px 0 6px"><span class="st" style="color:#c58a14">${'★'.repeat(6)}</span> · ${ROLE[L.role]} · ${L.title} · <b>${t(own ? 'units.inRoster' : gone ? 'raid.state.fallen' : 'units.notYet')}</b></div><p style="font-size:calc(14px*var(--ts,1));margin:0 0 6px">${L.bio}</p><b style="font-size:calc(14px*var(--ts,1))">${t('raid.abilities')}</b><ul>${L.kit.map(k => `<li><b>${k[0]}:</b> ${k[1]}</li>`).join('')}</ul><b style="font-size:calc(14px*var(--ts,1))">${t('units.voice')}</b><ul>${L.lines.map(x => `<li>${x}</li>`).join('')}</ul>${own || gone ? '' : `<p class="syp">${t('units.legendChance')}</p>`}</div>`;
+    })
+    .join('')}</details>`;
+}
+/** @param {Champion} c */
+export function combatHtml(c, s, row, crit, acc, d) {
+  const k = c.cls,
+    m = mood(c),
+    cd = k === 'Assassin' ? 220 : 150,
+    mx = (c.lv || 1) >= MAX_LV;
+  return `<table>${c.born ? row(t('row.stars'), t('row.promoted', { star: c.star, born: c.born })) : ''}${row(t('row.level'), (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' ' + t('row.max') : ''))}${row(t('row.climb'), (floorOf(c) ? t('row.cleared', { n: floorOf(c) }) : t('row.notStarted')) + (mx ? '' : ' · ' + t('row.next', { n: floorOf(c) + 1 })))}${row(t('row.health'), s.hp)}${row(t('row.damage'), s.atk)}${row(t('row.defense'), s.def)}${row(t('row.accuracy'), acc + '%')}${row(t('row.critChance'), crit + '%')}${row(t('row.critDamage'), cd + '%')}${row(t('row.attacks'), rangedOf(c) ? t(rangedOf(c).shots > 1 ? 'row.shots' : 'row.shot', { n: rangedOf(c).shots }) : '1')}${row(t('row.pierce'), t(k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'row.yes' : 'row.no'))}${k === 'Necromancer' ? row(t('row.special'), t('row.minions')) : ''}${c.el ? row(t('hero.element'), ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row(t('row.mood'), m.m === 1 ? t('row.none') : t('row.stats', { p: (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) }))}${row(t('row.resolveFx'), (c.rs ?? 50) >= 70 ? t('row.stats', { p: '+5' }) : t('row.none'))}${
+    S.champs.includes(c)
+      ? row(
+          t('row.bonds'),
+          (() => {
+            const b = Math.round((bondMul(c, S.champs) - 1) * 100);
+            return b ? t('row.bondFx', { p: (b > 0 ? '+' : '') + b }) : t('row.none');
+          })(),
+        )
+      : ''
+  }${row(t('row.wins'), c.wins || 0)}</table>${d ? `<p style="font-size:calc(14px*var(--ts,1));margin:10px 0 0">${d}</p>` : ''}${
+    c.el
+      ? (() => {
+          const i = elInfo(c.el);
+          return `<p class="syp" style="margin-top:10px">${t('units.elNote', { el: ELS[c.el].e + ' ' + ELS[c.el].n, good: i.good.join(', '), bad: i.bad.join(', ') })}</p><div class="chips">${Object.keys(
+            ELS,
+          )
+            .map(
+              q =>
+                `<button class="chip ${c.el === q ? 'on' : ''}" data-el="${q}" ${c.el === q || S.res.gold < 80 || UI.busy ? 'disabled' : ''}>${ELS[q].e} ${ELS[q].n}</button>`,
+            )
+            .join('')}</div>`;
+        })()
+      : ''
+  }${c.legend ? `<p class="syp">${LEG[c.legend].kit.map(x => `<b>${x[0]}:</b> ${x[1]}`).join('<br>')}</p>` : ''}`;
+}
+/** @param {Champion} c */
+export function socialHtml(c, row) {
+  return socialBase(c, row) + wishHtml(c);
+}
+/** @param {Champion} c */
+export function socialBase(c, row) {
+  const so = c.soc ?? 50,
+    sl = t(
+      so >= 70 ? 'soc.very' : so >= 45 ? 'soc.friendly' : so >= 25 ? 'soc.reserved' : 'soc.loner',
+    );
+  return `<table>${row(t('hero.pers'), c.pers || '—')}${row(t('row.soc'), so + ' · ' + sl)}${row(t('row.happy'), mood(c).e + ' ' + Math.round(c.hap ?? 50) + ' · ' + mood(c).n)}${row(t('row.resolve'), resolveTxt(c))}${c.grief ? row(t('row.grieving'), t('row.grief', { name: c.grief.n, h: Math.ceil(c.grief.h) })) : ''}${row(t('row.home'), homeTxt(c))}${row(t('row.job'), jobTxt(c))}${row(t('row.wins'), c.wins || 0)}</table><p class="syp">${PERS[c.pers] || ''} ${so >= 60 ? t('soc.busy') : so < 40 ? t('soc.crowded') : ''}</p>${relHtml(c)}`;
+}
+
+/** @param {Champion} c */
+export function promoHtml(c) {
+  const p = promoInfo(c);
+  const head = `<h2 style="margin:12px 0 6px">${t('promo.title')}</h2>`;
+  const note = UI.promoMsg ? `<div class="dt" style="margin:0 0 8px">${UI.promoMsg}</div>` : '';
+  if (!p) return head + note + `<p class="syp">${t('promo.max')}</p>`;
+  const can = p.ready && p.paid && !UI.busy,
+    ok = 100 - p.fail - p.death;
+  return (
+    head +
+    note +
+    `<p class="syp">${t('promo.needs', { from: c.star, to: c.star + 1, level: p.at, name: c.name, now: floorOf(c) >= p.at ? t('promo.done') : t('promo.now', { level: floorOf(c) }) })}</p>` +
+    matsHtml(p.cost).replace(t('mats.need'), t('mats.attempt')) +
+    `<p class="syp">${t('promo.chances', { ok, fail: p.fail, death: p.death })}</p>` +
+    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${UI.promoArm ? t('promo.confirm', { name: c.name }) : t('promo.go')}</button>`
+  );
+}

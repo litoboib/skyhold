@@ -18,12 +18,17 @@ import * as m_core from './core.js';
 import * as m_anim from './anim.js';
 import * as m_weather from './weather.js';
 import * as m_units from './units.js';
+import * as m_unitsview from './unitsview.js';
 import * as m_inventory from './inventory.js';
 import * as m_relationships from './relationships.js';
 import * as m_lodge from './lodge.js';
+import * as m_lodgeview from './lodgeview.js';
 import * as m_town from './town.js';
+import * as m_townview from './townview.js';
 import * as m_wildgate from './wildgate.js';
+import * as m_wildgateview from './wildgateview.js';
 import * as m_defenses from './defenses.js';
+import * as m_defensesview from './defensesview.js';
 import * as m_combat from './combat.js';
 import * as m_raid from './raid.js';
 import * as m_raidfight from './raidfight.js';
@@ -69,12 +74,17 @@ for (const m of [
   m_anim,
   m_weather,
   m_units,
+  m_unitsview,
   m_inventory,
   m_relationships,
   m_lodge,
+  m_lodgeview,
   m_town,
+  m_townview,
   m_wildgate,
+  m_wildgateview,
   m_defenses,
+  m_defensesview,
   m_combat,
   m_raid,
   m_raidfight,

@@ -8,17 +8,8 @@ import { S, UI, afford, allC, dur, save } from './core.js';
 import { wxNow } from './weather.js';
 import { floorOf, foundTown, legendFree, shortHanded, starOdds, summonOne } from './units.js';
 import { lodgeArt } from './lodge.js';
-import {
-  bcost,
-  bldLocked,
-  hpBarHtml,
-  hpMini,
-  lodgeBase,
-  lodgeMax,
-  maxHp,
-  repCost,
-  slots,
-} from './town.js';
+import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
+import { hpBarHtml, hpMini } from './townview.js';
 import { wildArt, wildNow } from './wildgate.js';
 import { dmul, gSlots, left } from './defenses.js';
 import { fight, matchupHtml, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';

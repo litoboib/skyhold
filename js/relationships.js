@@ -2,7 +2,7 @@
 import { t } from './text.js';
 import { CLASH } from './life.js';
 import { S, allC, rand, rnd } from './core.js';
-import { ico } from './units.js';
+import { ico } from './unitsview.js';
 
 export const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a),
   relV = (a, b) => (S.rel || {})[rk(a, b)] || 0;

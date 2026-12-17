@@ -562,14 +562,19 @@ js/                 Game code, loaded in this order:
   core.js           Random helpers, the UI state object, save/load
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
-  units.js          Champions: summoning and odds, stats, dungeon climb levels, Units screen,
+  units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
+  unitsview.js      The Units screen: champion list and sheet, skins, synthesizer, fallen, codex
   inventory.js      Gear drops, equipping, inventory and stash
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
+  lodgeview.js      The lodge screen: rooms, chefs, upgrades and repairs
   town.js           Buildings, workers, hourly production, building health and repairs
+  townview.js       A workplace's page (workers, tower wings, enchanting), health bars
   wildgate.js       Seasons, gathering zones, expeditions, finding ingredients, the pantry
+  wildgateview.js   The Wildgate screen: zones, expeditions, the pantry
   defenses.js       Walls, guards, patrols, the dungeon breaking open
+  defensesview.js   The defenses screen: walls, guards, patrols
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot,

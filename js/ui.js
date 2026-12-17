@@ -4,23 +4,18 @@ import { PARTY_MAX } from './champions.js';
 import { BLD } from './buildings.js';
 import { S, UI, afford, save } from './core.js';
 import { wxNow } from './weather.js';
-import {
-  allUnits,
-  bindSynth,
-  codexHtml,
-  fallenHtml,
-  lostCheck,
-  shortHanded,
-  synthHtml,
-  tryPromote,
-  unitsHtml,
-} from './units.js';
+import { allUnits, lostCheck, shortHanded, tryPromote } from './units.js';
+import { bindSynth, codexHtml, fallenHtml, synthHtml, unitsHtml } from './unitsview.js';
 import { bindInv } from './inventory.js';
 import { relFix } from './relationships.js';
-import { bindLodge, canFill, lodgeFix, lodgeHtml } from './lodge.js';
-import { bcost, bindWork, bldLocked, calcB, hpFix, jobFix, workHtml } from './town.js';
-import { bindWild, expEligible, noParty, wildHtml, wildNow } from './wildgate.js';
-import { DAY, LIMIT, bindDef, defFix, defHtml, left } from './defenses.js';
+import { canFill, lodgeFix } from './lodge.js';
+import { bindLodge, lodgeHtml } from './lodgeview.js';
+import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
+import { bindWork, workHtml } from './townview.js';
+import { expEligible, noParty, wildNow } from './wildgate.js';
+import { bindWild, wildHtml } from './wildgateview.js';
+import { DAY, LIMIT, defFix, left } from './defenses.js';
+import { bindDef, defHtml } from './defensesview.js';
 import { relicLine } from './combat.js';
 import { bindStore, storeHtml } from './store.js';
 import { bindMap, mapHtml } from './map.js';

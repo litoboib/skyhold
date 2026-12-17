@@ -2,14 +2,14 @@
 import { t } from './text.js';
 import { SKILLS } from './skills.js';
 import { AFF, RESI, RESN, SKI, SKN } from './life.js';
-import { INGREDIENTS, ING_BY, ING_RATE } from './ingredients.js';
+import { ING_RATE, INGREDIENTS } from './ingredients.js';
 import { S, UI, allC, dur, pick, rand, save } from './core.js';
-import { addCls, fearful, ico, newName, tierRoll, vr } from './units.js';
+import { addCls, fearful, newName, tierRoll, vr } from './units.js';
+import { ico } from './unitsview.js';
 import { ensureInv } from './inventory.js';
 import { bondPairs, relV } from './relationships.js';
 import { isGuard } from './defenses.js';
 import { draw } from './ui.js';
-
 export const HR = 36e5,
   WP = 8,
   WO = 3;
@@ -162,7 +162,7 @@ function addR(r, v) {
   } else S.res[r] = (S.res[r] || 0) + v;
 }
 export const seasonAt = h => SEASONS[Math.floor(h / SW) % 4];
-function matsCollection() {
+export function matsCollection() {
   S.mats = S.mats || {};
   return `<h2>${t('wild.mats')}</h2><div class="lgs">${Object.entries(UQ)
     .map(([id, u]) => {
@@ -205,26 +205,6 @@ const ingTxt = got =>
   Object.entries(got)
     .map(([k, n]) => INGREDIENTS[k].e + ' ' + INGREDIENTS[k].n + (n > 1 ? ' ×' + n : ''))
     .join(', ');
-// The pantry: every ingredient, found or not yet, grouped by how it is found.
-function pantryHtml() {
-  S.ing = S.ing || {};
-  return `<h2>${t('wild.pantry')}</h2>${Object.entries(ING_BY)
-    .map(
-      ([by, label]) =>
-        `<p class="syp" style="margin:8px 0 4px"><b>${label}</b></p><div class="lgs">${Object.entries(
-          INGREDIENTS,
-        )
-          .filter(([, I]) => I.by === by)
-          .map(([id, I]) => {
-            const n = S.ing[id] || 0;
-            return `<div title="${I.d}"><b>${n ? I.e : '❔'} ${n}</b><small>${n ? I.n : t('wild.undiscovered')}${I.season ? ' · ' + I.season.join(', ') : ''}</small></div>`;
-          })
-          .join('')}</div>`,
-    )
-    .join(
-      '',
-    )}<p class="syp">Ingredients from the wilds and the farms, kept for cooking and brewing. What turns up depends on the land and the season.</p>`;
-}
 /** @param {Champion} c */
 export const aff = (c, s) => AFF[s][c.cls] || AFF[s][c.role] || 1;
 /** @param {Champion} c */
@@ -352,7 +332,7 @@ export function expTick() {
   save();
   return true;
 }
-function sendExp() {
+export function sendExp() {
   const w = wildNow();
   if (!w.open || S.exp) return;
   const team = expEligible()
@@ -370,10 +350,7 @@ function sendExp() {
 function skillHint(c, z) {
   return [...new Set(z.sk.map(x => x[0]))].map(k => SKI[k] + gLv(c, k)).join(' ');
 }
-export function wildHtml() {
-  return wildBody() + matsCollection() + pantryHtml();
-}
-function wildBody() {
+export function wildBody() {
   const w = wildNow(),
     now = Date.now();
   let h = `<div class="sth"><h2 style="margin:0">${t('wild.title')}</h2><button class="chip" id="wdb">${t('wild.backToTown')}</button></div><p class="syp">${t('wild.about', { every: WP, open: WO })}</p>`;
@@ -421,31 +398,4 @@ function wildBody() {
         : t('wild.pick')
     }</p><button class="cta" id="wgo" ${team.length ? '' : 'disabled'}>${t('wild.send')}</button><p class="syp">${t('wild.skills', { skills: Object.values(SKN).join(', ').toLowerCase() })}</p></div>`
   );
-}
-export function bindWild(el) {
-  el.querySelector('#wdb').onclick = () => {
-    UI.tab = 'town';
-    draw();
-  };
-  el.querySelectorAll('[data-wt]').forEach(
-    b =>
-      (b.onclick = () => {
-        const n = b.dataset.wt;
-        UI.wsT = UI.wsT.includes(n)
-          ? UI.wsT.filter(x => x !== n)
-          : UI.wsT.length < 3
-            ? UI.wsT.concat(n)
-            : UI.wsT;
-        draw();
-      }),
-  );
-  el.querySelectorAll('[data-wd]').forEach(
-    b =>
-      (b.onclick = () => {
-        UI.wsD = +b.dataset.wd;
-        draw();
-      }),
-  );
-  const g = el.querySelector('#wgo');
-  if (g) g.onclick = sendExp;
 }
