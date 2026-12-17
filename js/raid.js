@@ -1626,6 +1626,11 @@ function raidStep(dt) {
   R.map.camps.forEach(k => (k.cheer = Math.max(0, k.cheer - dt)));
   // End conditions.
   const dead = R.units.filter(u => u.dead).length;
+  // The hero has fallen: the battle, and the town, are lost (townLost in js/units.js).
+  if (R.units.some(u => u.dead && u.c.hero)) {
+    R.heroDown = true;
+    return raidFinish(false);
+  }
   if (R.mode === 'defense') {
     if (R.gobs.every(g => g.dead)) {
       R.endT += dt;
@@ -1650,8 +1655,13 @@ function raidFinish(win, retreat) {
   if (!R || R.over) return;
   R.over = true;
   R.retreated = !!retreat;
-  if (R.mode === 'defense') return defenseFinish(retreat);
-  return dungeonFinish(win, retreat);
+  if (R.mode === 'defense') defenseFinish(retreat);
+  else dungeonFinish(win, retreat);
+  if (R.heroDown) {
+    const h = R.units.find(u => u.c.hero);
+    R.result = `${h.name}, your hero, has fallen, and the town falls with them. ${R.result}`;
+    raidHud(true);
+  }
 }
 function raidUsedLine() {
   const k = Object.keys(R.used);
@@ -1917,7 +1927,7 @@ function raidHud(full) {
   if (R.over && full) {
     g('rres').hidden = false;
     g('rres').innerHTML =
-      `<h2>${R.mode === 'defense' ? (R.breached ? '🏚️ The town was hit' : '🏰 Town defended') : R.won ? (R.mode === 'raid' ? '🚩 Town liberated!' : '🏆 Victory') : R.retreated ? 'Retreat' : '☠️ Defeat'}</h2><p>${R.result}</p><button class="pb" id="rdone">Return to town</button>`;
+      `<h2>${R.heroDown ? '💀 Your hero has fallen' : R.mode === 'defense' ? (R.breached ? '🏚️ The town was hit' : '🏰 Town defended') : R.won ? (R.mode === 'raid' ? '🚩 Town liberated!' : '🏆 Victory') : R.retreated ? 'Retreat' : '☠️ Defeat'}</h2><p>${R.result}</p><button class="pb" id="rdone">Return to town</button>`;
     g('rdone').onclick = raidClose;
   }
 }

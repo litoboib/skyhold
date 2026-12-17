@@ -193,7 +193,7 @@ function unitsHtml() {
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const uc = (y, j) =>
     `<button class="ch ${j === usel ? 'on' : ''} ${usw && y.loc !== x.loc ? 'tg' : ''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${heroTag(y.c)}${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c) ? '😨 ' : ''}${y.c.grief ? '🖤 ' : ''}Lv ${y.c.lv || 1} · ${y.c.el ? ELS[y.c.el].e + ' ' : ''}${y.c.cls || y.c.skill || ROLE[y.c.role]}</small></button>`;
-  return `${S.started && !heroOf() ? `<button class="cta hmk" data-mkhero="1">👑 ${S.heroFell ? `Raise a new hero (🪙${heirPrice()})` : 'Create your hero'}</button>` : ''}<h2 style="margin:0 0 6px">Party 1 · main party</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${'<div class="ch rm empty"><div class="ic">➕</div><small>Empty</small></div>'.repeat(Math.max(0, 5 - S.champs.length))}</div><h2 style="margin:12px 0 6px">Reserve</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : '<p style="color:var(--mute);font-size:14px;margin:0">No reserve champions yet. Summon more from the Town tab.</p>'}
+  return `${S.started && !heroOf() && !S.heroName ? '<button class="cta hmk" data-mkhero="1">👑 Create your hero</button>' : ''}<h2 style="margin:0 0 6px">Party 1 · main party</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${'<div class="ch rm empty"><div class="ic">➕</div><small>Empty</small></div>'.repeat(Math.max(0, 5 - S.champs.length))}</div><h2 style="margin:12px 0 6px">Reserve</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : '<p style="color:var(--mute);font-size:14px;margin:0">No reserve champions yet. Summon more from the Town tab.</p>'}
  <div class="dt">${c.legend ? `<div class="splw"><img class="splash" src="${LEG[c.legend].img}" alt="${c.name} splash art"></div>` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${heroTag(c)}${c.name}</h2><div style="color:var(--mute);font-size:14px;margin-bottom:8px">${c.hero ? '<b class="hyou">Your hero</b> · ' : ''}${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
  <div class="stb" role="tablist">${[
    ['combat', 'Combat'],
@@ -236,7 +236,8 @@ function synthHtml() {
   const card = (y, a, on) =>
     `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1} · ✨${essOf(y.c)}</small></button>`;
   let h = `<div class="sth"><h2 style="margin:0">Unit synthesizer</h2><button class="chip" id="syb">‹ Back to town</button></div><p class="syp">Dissolve spare champions into ✨ star essence. Higher stars, better tiers and deeper climbs give more. Star essence will be used to promote champions in a later update.</p>${sym ? `<div class="dt" style="margin:0 0 8px">${sym}</div>` : ''}<p class="syp">You have <b>✨ ${Math.floor(S.res.essence || 0)}</b> star essence.</p>`;
-  const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name));
+  // Never the hero: the town would fall with them.
+  const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name) && !y.c.hero);
   h +=
     '<h2>Champions to dissolve</h2>' +
     (rs.length
@@ -494,7 +495,9 @@ function tryPromote(c) {
 // ---------- A fallen town ----------
 // Fallen: no champions left and not enough gold to summon one. Short-handed: even spending all
 // the gold, the town can't put 5 champions in a party.
-const townLost = () => !!S.started && !busy && allC().length === 0 && S.res.gold < SUMMON_GOLD;
+// A town falls when its hero dies, or when no champions are left and no gold to call more.
+const townLost = () =>
+  !!S.started && !busy && (heroLost() || (allC().length === 0 && S.res.gold < SUMMON_GOLD));
 const shortHanded = () =>
   !!S.started && !busy && allC().length + Math.floor(S.res.gold / SUMMON_GOLD) < 5;
 // Starts over on a fresh island, remembering the towns that came before.
@@ -502,6 +505,7 @@ function foundTown() {
   const past = (S.towns || []).concat({
     lv: S.unlocked || 1,
     fallen: (S.fallen || []).length,
+    hero: S.heroName || '',
     at: Date.now(),
   });
   S = fresh();
@@ -528,5 +532,5 @@ function lostCheck() {
   const n = (S.fallen || []).length,
     past = S.towns || [];
   o.hidden = false;
-  o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>The town has fallen</h2><p>Your last champion is gone, and there is not enough gold to call another. ${n} champion${n === 1 ? '' : 's'} died for this town, which reached dungeon level ${S.unlocked || 1}.</p>${past.length ? `<p class="lostm">Towns before this one: ${past.length}. Deepest level ever reached: ${Math.max(S.unlocked || 1, ...past.map(t => t.lv))}.</p>` : ''}<button class="cta" id="found">Found a new town</button></div>`;
+  o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>The town has fallen</h2><p>${heroLost() ? `${S.heroName}, your hero, is dead. Without them the town cannot go on.` : 'Your last champion is gone, and there is not enough gold to call another.'} ${n} champion${n === 1 ? '' : 's'} died for this town, which reached dungeon level ${S.unlocked || 1}.</p>${past.length ? `<p class="lostm">Towns before this one: ${past.length}. Deepest level ever reached: ${Math.max(S.unlocked || 1, ...past.map(t => t.lv))}.</p>` : ''}<button class="cta" id="found">Found a new town</button></div>`;
 }
