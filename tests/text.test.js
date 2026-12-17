@@ -2,10 +2,11 @@
 // used, and the page shows the table's wording.
 const fs = require('fs'),
   path = require('path');
-const { withPage, eq, ROOT } = require('./lib');
+const { withPage, newGame, eq, ROOT } = require('./lib');
 
 // Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label).
-const PREFIX = /^(tip|lobby|tab|set|save|crash|load)\.[\w.]+$/;
+const PREFIX =
+  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost)\.[\w.]+$/;
 function keysUsed() {
   const code = fs
     .readdirSync(path.join(ROOT, 'js'))
@@ -53,5 +54,33 @@ module.exports = {
         ['Hurry! The dungeon breaks in 2h. Clear level 4 now.', 'no.such.line', false],
         'lines',
       );
+    }),
+  'the screens show lines, not keys or unfilled parts': () =>
+    withPage(async page => {
+      await newGame(page);
+      const bad = await page.evaluate(src => {
+        const prefix = new RegExp(src),
+          out = [],
+          look = (where, html) => {
+            const m = html.match(/\b[a-z]+\.[a-z][\w.]*[A-Za-z]\b|\{\w+\}/g);
+            const k = (m || []).filter(x => prefix.test(x) || x.startsWith('{'));
+            if (k.length) out.push(where + ': ' + k.join(', '));
+          };
+        for (const k of ['chamber', 'weather', 'guard', 'wild', 'lodge', 'synth', 'portal', 0, 1]) {
+          msel = k;
+          if (k === 1) bk = 'farm';
+          look('panel ' + k, panelHtml('r') + barHtml());
+        }
+        msel = null;
+        look('map', mapHtml());
+        look('wildgate', wildHtml());
+        look('synthesizer', synthHtml());
+        for (const ut of ['combat', 'social', 'skills', 'gear', 'skins']) {
+          utab = ut;
+          look('units ' + ut, unitsHtml());
+        }
+        return out;
+      }, PREFIX.source);
+      eq(bad, [], 'keys or {parts} on screen');
     }),
 };

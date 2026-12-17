@@ -153,14 +153,12 @@ function addR(r, v) {
 const seasonAt = h => SEASONS[Math.floor(h / SW) % 4];
 function matsCollection() {
   S.mats = S.mats || {};
-  return `<h2>Seasonal materials</h2><div class="lgs">${Object.entries(UQ)
+  return `<h2>${t('wild.mats')}</h2><div class="lgs">${Object.entries(UQ)
     .map(([id, u]) => {
       const n = S.mats[id] || 0;
-      return `<div><b>${n ? u.e : '❔'} ${n}</b><small>${n ? u.n : 'Undiscovered'} · ${u.s}</small></div>`;
+      return `<div><b>${n ? u.e : '❔'} ${n}</b><small>${n ? u.n : t('wild.undiscovered')} · ${u.s}</small></div>`;
     })
-    .join(
-      '',
-    )}</div><p class="syp">Rare materials found only in each season’s terrain. They’re saved for special crafting later.</p>`;
+    .join('')}</div><p class="syp">${t('wild.matsAbout')}</p>`;
 }
 // Finds about n ingredients gathered by skill `by` (in `land`, in `season`), weighted by how
 // common each is, and puts them in the pantry (S.ing). Returns { key: count } of what was found.
@@ -199,7 +197,7 @@ const ingTxt = got =>
 // The pantry: every ingredient, found or not yet, grouped by how it is found.
 function pantryHtml() {
   S.ing = S.ing || {};
-  return `<h2>Pantry</h2>${Object.entries(ING_BY)
+  return `<h2>${t('wild.pantry')}</h2>${Object.entries(ING_BY)
     .map(
       ([by, label]) =>
         `<p class="syp" style="margin:8px 0 4px"><b>${label}</b></p><div class="lgs">${Object.entries(
@@ -208,7 +206,7 @@ function pantryHtml() {
           .filter(([, I]) => I.by === by)
           .map(([id, I]) => {
             const n = S.ing[id] || 0;
-            return `<div title="${I.d}"><b>${n ? I.e : '❔'} ${n}</b><small>${n ? I.n : 'Undiscovered'}${I.season ? ' · ' + I.season.join(', ') : ''}</small></div>`;
+            return `<div title="${I.d}"><b>${n ? I.e : '❔'} ${n}</b><small>${n ? I.n : t('wild.undiscovered')}${I.season ? ' · ' + I.season.join(', ') : ''}</small></div>`;
           })
           .join('')}</div>`,
     )
@@ -305,16 +303,16 @@ function expTick() {
     const r = pick(Object.keys(got));
     addR(r, got[r]);
     got[r] *= 2;
-    ev = ` Lucky find: a rich patch doubled their ${rN(r).toLowerCase()}!`;
+    ev = ' ' + t('wild.lucky', { what: rN(r).toLowerCase() });
   } else if (ro < 0.13) {
     team.forEach(c => {
       c.rs = Math.min(100, (c.rs ?? 50) + 15);
     });
-    ev = ' They found a hidden shrine and came back with renewed courage.';
+    ev = ' ' + t('wild.shrine');
   } else if (ro < 0.17 && (S.bench || []).length < 10) {
     const c = newRecruit();
     S.bench.push(c);
-    ev = ` They met a lost traveler, ${c.name}, who joined your reserve.`;
+    ev = ' ' + t('wild.traveler', { name: c.name });
   }
   // Ingredients: each champion gathers with every skill the area uses.
   const se = (SEASONS.find(x => x.z.includes(z)) || SEASONS[0]).n,
@@ -325,9 +323,16 @@ function expTick() {
       for (const k in f) ing[k] = (ing[k] || 0) + f[k];
     }),
   );
-  S.lastExp = `${team.map(c => c.name).join(', ')} returned from ${z.n} with ${Object.keys(got)
-    .map(r => `${rI(r)} ${got[r]} ${r.startsWith('u:') ? rN(r) : rN(r).toLowerCase()}`)
-    .join(', ')}.${Object.keys(ing).length ? ' Ingredients: ' + ingTxt(ing) + '.' : ''}${ev}`;
+  S.lastExp =
+    t('wild.back', {
+      team: team.map(c => c.name).join(', '),
+      zone: z.n,
+      haul: Object.keys(got)
+        .map(r => `${rI(r)} ${got[r]} ${r.startsWith('u:') ? rN(r) : rN(r).toLowerCase()}`)
+        .join(', '),
+    }) +
+    (Object.keys(ing).length ? ' ' + t('wild.ingredients', { list: ingTxt(ing) }) : '') +
+    ev;
   S.exp = null;
   S.expNew = true;
   save();
@@ -361,24 +366,23 @@ function wildHtml() {
 function wildBody() {
   const w = wildNow(),
     now = Date.now();
-  let h = `<div class="sth"><h2 style="margin:0">🌲 Wildgate</h2><button class="chip" id="wdb">‹ Back to town</button></div><p class="syp">Safe expeditions into the wilds around the dungeon. No one gets hurt out here. The gate opens every ${WP} hours for ${WO} hours, and each opening leads to a different area.</p>`;
-  h += `<div class="hcard"><h3>${w.open ? w.z.e + ' ' + w.z.n : 'Gate closed'}</h3><p class="pd" style="margin:0">${w.open ? `Open now, closes in <b>${dur(w.left)}</b>. ${w.z.d} Rare find: ${UQ[w.z.u].e} ${UQ[w.z.u].n}.` : `Next opening: ${w.nz.e} ${w.nz.n} in <b>${dur(w.left)}</b>.`}</p></div>`;
-  h += `<p class="syp">${w.se.e} <b>${w.se.n}</b> season · ${w.next.e} ${w.next.n} arrives in ${dur(w.sLeft)}. Each season brings its own terrain and rare materials.</p>`;
+  let h = `<div class="sth"><h2 style="margin:0">${t('wild.title')}</h2><button class="chip" id="wdb">${t('wild.backToTown')}</button></div><p class="syp">${t('wild.about', { every: WP, open: WO })}</p>`;
+  h += `<div class="hcard"><h3>${w.open ? w.z.e + ' ' + w.z.n : t('wild.closed')}</h3><p class="pd" style="margin:0">${w.open ? t('wild.openNow', { left: `<b>${dur(w.left)}</b>`, about: w.z.d, rare: UQ[w.z.u].e + ' ' + UQ[w.z.u].n }) : t('wild.next', { zone: w.nz.e + ' ' + w.nz.n, left: `<b>${dur(w.left)}</b>` })}</p></div>`;
+  h += `<p class="syp">${t('wild.season', { season: `${w.se.e} <b>${w.se.n}</b>`, next: w.next.e + ' ' + w.next.n, left: dur(w.sLeft) })}</p>`;
   if (S.lastExp) h += `<div class="dt">${S.lastExp}</div>`;
   if (S.exp) {
     const e = S.exp,
       pc = Math.min(100, (100 * (now - e.start)) / (e.end - e.start));
     return (
       h +
-      `<h2>Expedition in progress</h2><div class="dt">${e.team.join(', ')} ${e.team.length > 1 ? 'are' : 'is'} gathering in the ${zById(e.z).n}.<div class="hb" style="height:8px;margin:8px 0"><i style="width:${pc}%;background:#4f9a63"></i></div>Back in <b>${dur(e.end - now)}</b>.</div>`
+      `<h2>${t('wild.out')}</h2><div class="dt">${t(e.team.length > 1 ? 'wild.gatheringMany' : 'wild.gatheringOne', { team: e.team.join(', '), zone: zById(e.z).n })}<div class="hb" style="height:8px;margin:8px 0"><i style="width:${pc}%;background:#4f9a63"></i></div>${t('wild.backIn', { left: `<b>${dur(e.end - now)}</b>` })}</div>`
     );
   }
-  if (!w.open)
-    return h + '<p class="syp">Come back when the gate opens to send a gathering team.</p>';
+  if (!w.open) return h + `<p class="syp">${t('wild.comeBack')}</p>`;
   const el = expEligible();
   wsT = wsT.filter(n => el.some(c => c.name === n));
   h +=
-    '<h2>1. Gathering team (up to 3)</h2>' +
+    `<h2>${t('wild.team')}</h2>` +
     (el.length
       ? `<div class="party">${el
           .map(c => {
@@ -386,17 +390,17 @@ function wildBody() {
             return `<button class="ch ${on ? 'on' : ''}" data-wt="${c.name}" aria-pressed="${on}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${skillHint(c, w.z)}</small></button>`;
           })
           .join('')}</div>`
-      : '<p class="syp">No free reserve champions. Party members, chefs and workers can’t go.</p>');
+      : `<p class="syp">${t('wild.noneFree')}</p>`);
   const mx = Math.floor(w.left / HR),
     opts = [1, 2, 3].filter(x => x <= mx);
   if (!opts.length) opts.push(0);
   if (!opts.includes(wsD)) wsD = opts[opts.length - 1];
-  h += `<h2>2. How long</h2><div class="chips">${opts.map(x => `<button class="chip ${wsD === x ? 'on' : ''}" data-wd="${x}">${x ? x + ' hour' + (x > 1 ? 's' : '') : 'Until it closes (' + dur(w.left) + ')'}</button>`).join('')}</div>`;
+  h += `<h2>${t('wild.howLong')}</h2><div class="chips">${opts.map(x => `<button class="chip ${wsD === x ? 'on' : ''}" data-wd="${x}">${x ? t(x > 1 ? 'wild.hours' : 'wild.hour', { n: x }) : t('wild.untilClose', { left: dur(w.left) })}</button>`).join('')}</div>`;
   const team = el.filter(c => wsT.includes(c.name)),
     est = haul(team, w.z, wsD || w.left / HR);
   return (
     h +
-    `<div class="dt"><b>Expected haul</b><p class="syp" style="margin:4px 0 0">${
+    `<div class="dt"><b>${t('wild.haul')}</b><p class="syp" style="margin:4px 0 0">${
       team.length
         ? Object.keys(est)
             .map(
@@ -404,8 +408,8 @@ function wildBody() {
                 `${rI(r)} ~${Math.max(r.startsWith('u:') ? 0 : 1, Math.round(est[r]))} ${r.startsWith('u:') ? rN(r) : rN(r).toLowerCase()}`,
             )
             .join(' · ')
-        : 'Pick at least one champion.'
-    }</p><button class="cta" id="wgo" ${team.length ? '' : 'disabled'}>Send expedition</button><p class="syp">Gatherers build ${Object.values(SKN).join(', ').toLowerCase()} skills as they go, and each class has natural talents.</p></div>`
+        : t('wild.pick')
+    }</p><button class="cta" id="wgo" ${team.length ? '' : 'disabled'}>${t('wild.send')}</button><p class="syp">${t('wild.skills', { skills: Object.values(SKN).join(', ').toLowerCase() })}</p></div>`
   );
 }
 function bindWild(el) {

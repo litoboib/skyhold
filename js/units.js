@@ -200,14 +200,14 @@ function unitsHtml() {
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const uc = (y, j) =>
     `<button class="ch ${j === usel ? 'on' : ''} ${usw && y.loc !== x.loc ? 'tg' : ''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${heroTag(y.c)}${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c) ? '😨 ' : ''}${y.c.grief ? '🖤 ' : ''}Lv ${y.c.lv || 1} · ${y.c.el ? ELS[y.c.el].e + ' ' : ''}${y.c.cls || y.c.skill || ROLE[y.c.role]}</small></button>`;
-  return `${S.started && !heroOf() && !S.heroName ? '<button class="cta hmk" data-mkhero="1">👑 Create your hero</button>' : ''}<h2 style="margin:0 0 6px">Party 1 · main party</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${'<div class="ch rm empty"><div class="ic">➕</div><small>Empty</small></div>'.repeat(Math.max(0, PARTY_MAX - S.champs.length))}</div><h2 style="margin:12px 0 6px">Reserve</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : '<p style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin:0">No reserve champions yet. Summon more from the Town tab.</p>'}
- <div class="dt">${c.legend ? `<div class="splw"><img class="splash" src="${LEG[c.legend].img}" alt="${c.name} splash art"></div>` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${heroTag(c)}${c.name}</h2><div style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin-bottom:8px">${c.hero ? '<b class="hyou">Your hero</b> · ' : ''}${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
+  return `${S.started && !heroOf() && !S.heroName ? `<button class="cta hmk" data-mkhero="1">${t('bld.chamber.hero')}</button>` : ''}<h2 style="margin:0 0 6px">${t('units.party')}</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${`<div class="ch rm empty"><div class="ic">➕</div><small>${t('units.empty')}</small></div>`.repeat(Math.max(0, PARTY_MAX - S.champs.length))}</div><h2 style="margin:12px 0 6px">${t('units.reserve')}</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : `<p style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin:0">${t('units.noReserve')}</p>`}
+ <div class="dt">${c.legend ? `<div class="splw"><img class="splash" src="${LEG[c.legend].img}" alt="${t('units.splash', { name: c.name })}"></div>` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${heroTag(c)}${c.name}</h2><div style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin-bottom:8px">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
  <div class="stb" role="tablist">${[
-   ['combat', 'Combat'],
-   ['social', 'Social'],
-   ['skills', 'Skills'],
-   ['gear', 'Gear'],
-   ['skins', 'Skins'],
+   ['combat', t('units.tab.combat')],
+   ['social', t('units.tab.social')],
+   ['skills', t('units.tab.skills')],
+   ['gear', t('units.tab.gear')],
+   ['skins', t('units.tab.skins')],
  ]
    .map(
      ([q, l]) =>
@@ -215,8 +215,8 @@ function unitsHtml() {
    )
    .join(
      '',
-   )}</div>${utab === 'skins' ? skinsHtml(c) : utab === 'skills' ? skillsHtml(c) : utab === 'gear' ? invHtml(c) : utab === 'social' ? socialHtml(c, row) : combatHtml(c, s, row, crit, acc, d) + promoHtml(c)}<button class="cta" id="sw" ${busy || !(S.bench || []).length ? 'disabled' : ''}>${usw ? 'Cancel swap' : x.loc === 'Reserve' ? (S.champs.length < PARTY_MAX ? 'Add to Party 1' : 'Swap into Party 1') : 'Swap out of Party 1'}</button>
- <p style="font-size:calc(12.5px*var(--ts,1));color:var(--mute);margin:8px 0 0">${usw ? 'Now tap a ' + (x.loc === 'Party' ? 'reserve' : 'party') + ' champion.' : 'Stats include Forge, Barracks and gear bonuses.'}</p></div>`;
+   )}</div>${utab === 'skins' ? skinsHtml(c) : utab === 'skills' ? skillsHtml(c) : utab === 'gear' ? invHtml(c) : utab === 'social' ? socialHtml(c, row) : combatHtml(c, s, row, crit, acc, d) + promoHtml(c)}<button class="cta" id="sw" ${busy || !(S.bench || []).length ? 'disabled' : ''}>${t(usw ? 'units.cancelSwap' : x.loc === 'Reserve' ? (S.champs.length < PARTY_MAX ? 'units.add' : 'units.swapIn') : 'units.swapOut')}</button>
+ <p style="font-size:calc(12.5px*var(--ts,1));color:var(--mute);margin:8px 0 0">${t(usw ? (x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty') : 'units.statsNote')}</p></div>`;
 }
 function ico(c) {
   const k = SKINS.find(x => x.id === c.skin);
@@ -227,9 +227,9 @@ function skinsHtml(c) {
   const own = SKINS.filter(k => k.r === c.role && (S.skins || []).includes(k.id));
   const sc = (id, e, n, bg) => {
     const on = (c.skin || 'default') === id;
-    return `<button class="skc ${on ? 'on' : ''}" data-skin="${id}" aria-pressed="${on}"><span class="skb" style="background:${bg}" aria-hidden="true">${e}</span><b>${n}</b><small>${on ? 'Equipped' : 'Tap to equip'}</small></button>`;
+    return `<button class="skc ${on ? 'on' : ''}" data-skin="${id}" aria-pressed="${on}"><span class="skb" style="background:${bg}" aria-hidden="true">${e}</span><b>${n}</b><small>${t(on ? 'skin.on' : 'skin.tap')}</small></button>`;
   };
-  return `<div class="skg">${sc('default', RI[c.role], 'Default', 'var(--line)')}${own.map(k => sc(k.id, k.e, k.n, k.c)).join('')}<button class="skc lk" data-gostore="1"><span class="ski" aria-hidden="true">🛒</span><b>Get more skins</b><small>Open the store</small></button></div>`;
+  return `<div class="skg">${sc('default', RI[c.role], t('skin.default'), 'var(--line)')}${own.map(k => sc(k.id, k.e, k.n, k.c)).join('')}<button class="skc lk" data-gostore="1"><span class="ski" aria-hidden="true">🛒</span><b>${t('skin.more')}</b><small>${t('skin.store')}</small></button></div>`;
 }
 const maxLv = () => MAX_LV;
 // Star essence a champion dissolves into: more for higher stars, better tiers and deeper climbs.
@@ -242,16 +242,16 @@ function synthHtml() {
   syF = syF.filter(n => byN(n) && byN(n).loc === 'Reserve' && !isOut(n));
   const card = (y, a, on) =>
     `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1} · ✨${essOf(y.c)}</small></button>`;
-  let h = `<div class="sth"><h2 style="margin:0">Unit synthesizer</h2><button class="chip" id="syb">‹ Back to town</button></div><p class="syp">Dissolve spare champions into ✨ star essence. Higher stars, better tiers and deeper climbs give more. Star essence will be used to promote champions in a later update.</p>${sym ? `<div class="dt" style="margin:0 0 8px">${sym}</div>` : ''}<p class="syp">You have <b>✨ ${Math.floor(S.res.essence || 0)}</b> star essence.</p>`;
+  let h = `<div class="sth"><h2 style="margin:0">${t('bld.synth')}</h2><button class="chip" id="syb">${t('wild.backToTown')}</button></div><p class="syp">${t('synth.about')}</p>${sym ? `<div class="dt" style="margin:0 0 8px">${sym}</div>` : ''}<p class="syp">${t('synth.have', { n: `<b>✨ ${Math.floor(S.res.essence || 0)}</b>` })}</p>`;
   // Never the hero: they are your main character.
   const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name) && !y.c.hero);
   h +=
-    '<h2>Champions to dissolve</h2>' +
+    `<h2>${t('synth.pick')}</h2>` +
     (rs.length
       ? `<div class="party">${rs.map(y => card(y, `data-syf="${y.c.name}"`, syF.includes(y.c.name))).join('')}</div>`
-      : '<p class="syp">Only reserve champions can be dissolved. Summon more from the summoning chamber.</p>');
+      : `<p class="syp">${t('synth.only')}</p>`);
   const gain = syF.reduce((a, n) => a + essOf(byN(n).c), 0);
-  h += `<div class="dt"><b>Essence gained: ✨ ${gain}</b><button class="cta" id="sygo" ${!syF.length || busy ? 'disabled' : ''}>${syc ? `Tap again to dissolve ${syF.length} champion${syF.length > 1 ? 's' : ''}` : 'Synthesize'}</button><p class="syp">Dissolved champions are gone for good. Their gear moves to your stash.</p></div>`;
+  h += `<div class="dt"><b>${t('synth.gain', { n: gain })}</b><button class="cta" id="sygo" ${!syF.length || busy ? 'disabled' : ''}>${syc ? t(syF.length > 1 ? 'synth.confirmMany' : 'synth.confirmOne', { n: syF.length }) : t('synth.go')}</button><p class="syp">${t('synth.gone')}</p></div>`;
   return h;
 }
 function bindSynth(el) {
@@ -329,7 +329,7 @@ function resolveTxt(c) {
 function fallenHtml() {
   const f = S.fallen || [];
   if (!f.length) return '';
-  return `<h2>Fallen champions</h2><p class="syp">${f
+  return `<h2>${t('units.fallen')}</h2><p class="syp">${f
     .slice(-20)
     .reverse()
     .map(x => `🪦 ${x.n}, ${x.r}, ${x.town ? 'fell defending the town' : 'fell on level ' + x.L}`)
@@ -356,20 +356,20 @@ function skillsHtml(c) {
   const hs = (c.heals || []).filter(id => HEAL_SKILLS[id]);
   const mp = magePath(c);
   const mage = mp.length
-    ? `<h2 style="margin:4px 0 6px">${ELS[c.el].e} ${ELS[c.el].n} path</h2><table>${mp.map(sp => `<tr style="${sp.known ? '' : 'opacity:.55'}"><td>${sp.known ? '🔮' : '🔒'} ${sp.n}</td><td>${sp.d} <span style="color:var(--mute)">${sp.known ? sp.mp + ' mana' : 'Unlocks at Lv ' + Math.max(1, sp.lv - (c.star - 1) * MAGE_HEADSTART)}</span></td></tr>`).join('')}</table>`
+    ? `<h2 style="margin:4px 0 6px">${t('skills.path', { el: ELS[c.el].e + ' ' + ELS[c.el].n })}</h2><table>${mp.map(sp => `<tr style="${sp.known ? '' : 'opacity:.55'}"><td>${sp.known ? '🔮' : '🔒'} ${sp.n}</td><td>${sp.d} <span style="color:var(--mute)">${sp.known ? t('skills.mana', { n: sp.mp }) : t('skills.unlocks', { lv: Math.max(1, sp.lv - (c.star - 1) * MAGE_HEADSTART) })}</span></td></tr>`).join('')}</table>`
     : '';
   const ds = (c.dskills || []).filter(id => DPS_SKILLS[id]);
   const dps = ds.length
-    ? `<h2 style="margin:4px 0 6px">Combat skills</h2><table>${ds.map(id => `<tr><td>⚔️ ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${DPS_SKILLS[id].mp} mana</span></td></tr>`).join('')}</table>`
+    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${ds.map(id => `<tr><td>⚔️ ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: DPS_SKILLS[id].mp })}</span></td></tr>`).join('')}</table>`
     : '';
   const heal = hs.length
-    ? `<h2 style="margin:4px 0 6px">Healing spells</h2><table>${hs.map(id => `<tr><td>💚 ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${HEAL_SKILLS[id].mp} mana · ${HEAL_SKILLS[id].type === 'group' ? 'radius' : 'reach'} ${HEAL_SKILLS[id].range || RAID.healRange}</span></td></tr>`).join('')}</table>`
+    ? `<h2 style="margin:4px 0 6px">${t('skills.healing')}</h2><table>${hs.map(id => `<tr><td>💚 ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: HEAL_SKILLS[id].mp })} · ${t(HEAL_SKILLS[id].type === 'group' ? 'skills.radius' : 'skills.reach', { n: HEAL_SKILLS[id].range || RAID.healRange })}</span></td></tr>`).join('')}</table>`
     : '';
   return (
     heal +
     mage +
     dps +
-    `<h2 style="margin:4px 0 6px">Gathering</h2><table>${gr}</table><p class="syp">Trained on Wildgate expeditions, about a level per 6 hours gathered. Higher levels bring back more.</p><h2 style="margin:12px 0 6px">Crafts and duties</h2><table>${wr}</table><p class="syp">Trained on the job: a level per 24 hours worked, up to level 10. Current job: <b>${jobTxt(c)}</b>.</p><p class="syp">${Object.values(
+    `<h2 style="margin:4px 0 6px">${t('skills.gathering')}</h2><table>${gr}</table><p class="syp">${t('skills.gatherAbout')}</p><h2 style="margin:12px 0 6px">${t('skills.crafts')}</h2><table>${wr}</table><p class="syp">${t('skills.craftAbout', { job: `<b>${jobTxt(c)}</b>` })}</p><p class="syp">${Object.values(
       SKL,
     )
       .map(x => x.e + ' ' + x.fx)
@@ -399,7 +399,7 @@ function makeLegend(id) {
 const legendFree = id =>
   !allC().some(x => x.legend === id) && !(S.fallen || []).some(f => f.n === LEG[id].name);
 function codexHtml() {
-  return `<details class="codex"><summary>📜 Legends codex</summary>${Object.entries(LEG)
+  return `<details class="codex"><summary>${t('units.codex')}</summary>${Object.entries(LEG)
     .map(([id, L]) => {
       const own = allC().some(x => x.legend === id),
         gone = (S.fallen || []).some(f => f.n === L.name);
@@ -458,16 +458,16 @@ function promoHtml(c) {
   const p = promoInfo(c);
   const head = '<h2 style="margin:12px 0 6px">Star promotion</h2>';
   const note = promoMsg ? `<div class="dt" style="margin:0 0 8px">${promoMsg}</div>` : '';
-  if (!p) return head + note + '<p class="syp">This champion is at the highest star tier.</p>';
+  if (!p) return head + note + `<p class="syp">${t('promo.max')}</p>`;
   const can = p.ready && p.paid && !busy,
     ok = 100 - p.fail - p.death;
   return (
     head +
     note +
-    `<p class="syp">${c.star}★ → ${c.star + 1}★. Needs dungeon level ${p.at} cleared by ${c.name} (${floorOf(c) >= p.at ? '✓ done' : 'now ' + floorOf(c)}). A promoted champion gains half the stat boost a summoned ${c.star + 1}★ has.</p>` +
-    matsHtml(p.cost).replace('Required materials', 'Cost per attempt') +
-    `<p class="syp">Chances: ✨ ${ok}% success · ${p.fail}% failure (cost lost) · 💀 ${p.death}% the champion dies</p>` +
-    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${promoArm ? `Tap again: risk ${c.name}'s life` : 'Attempt promotion'}</button>`
+    `<p class="syp">${t('promo.needs', { from: c.star, to: c.star + 1, level: p.at, name: c.name, now: floorOf(c) >= p.at ? t('promo.done') : t('promo.now', { level: floorOf(c) }) })}</p>` +
+    matsHtml(p.cost).replace(t('mats.need'), t('mats.attempt')) +
+    `<p class="syp">${t('promo.chances', { ok, fail: p.fail, death: p.death })}</p>` +
+    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${promoArm ? t('promo.confirm', { name: c.name }) : t('promo.go')}</button>`
   );
 }
 function tryPromote(c) {
@@ -485,11 +485,12 @@ function tryPromote(c) {
       .forEach(it => it && S.stash.push(it));
     S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], L: floorOf(c) });
     const gm = griefFor(c.name, 1);
-    promoMsg = `💀 The promotion rite overwhelmed ${c.name}. They did not survive. Their gear was moved to your stash.${gm.length ? ' ' + gm.slice(0, 2).join(' ') : ''}`;
+    promoMsg =
+      t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
     usel = 0;
     if (inParty) S.report = S.report || '';
   } else if (roll < p.death + p.fail) {
-    promoMsg = `The rite failed. ${c.name} stays ${c.star}★, and the materials are spent.`;
+    promoMsg = t('promo.failed', { name: c.name, star: c.star });
   } else {
     c.born = c.born ?? c.star;
     c.star++;
@@ -537,5 +538,5 @@ function lostCheck() {
   const n = (S.fallen || []).length,
     past = S.towns || [];
   o.hidden = false;
-  o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>The town has fallen</h2><p>Your last champion is gone, and there is not enough gold to call another. ${n} champion${n === 1 ? '' : 's'} died for this town, which reached dungeon level ${S.unlocked || 1}.</p>${past.length ? `<p class="lostm">Towns before this one: ${past.length}. Deepest level ever reached: ${Math.max(S.unlocked || 1, ...past.map(t => t.lv))}.</p>` : ''}<button class="cta" id="found">Found a new town</button></div>`;
+  o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>${t('lost.title')}</h2><p>${t(n === 1 ? 'lost.one' : 'lost.many', { n, level: S.unlocked || 1 })}</p>${past.length ? `<p class="lostm">${t('lost.past', { n: past.length, deepest: Math.max(S.unlocked || 1, ...past.map(x => x.lv)) })}</p>` : ''}<button class="cta" id="found">${t('lost.found')}</button></div>`;
 }

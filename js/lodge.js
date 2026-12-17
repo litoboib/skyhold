@@ -110,7 +110,7 @@ function lodgeUp() {
     dn = S.unlocked - 1,
     c = lodgeCost(n),
     ok = dn >= nd && afford(c) && L.hp >= lodgeMax(L);
-  return `<div class="hcard"><h3>Upgrade to Lv ${n}</h3><p class="pd">Opens the Party ${n} wing (5 rooms), adds a ${AMEN[n - 1].toLowerCase()} and another chef station, and chefs learn to cook ${MEALS[n - 1].toLowerCase()}.</p><div class="mh">Requirements</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${dn >= nd ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * dn) / nd)}%"></i><em>Dungeon levels ${Math.min(dn, nd)}/${nd}</em></span></div>${matsHtml(c).replace('<div class="mh">Required materials</div>', '')}<button class="pb" data-la="up" ${ok && !busy ? '' : 'disabled'}>Upgrade lodge</button></div>`;
+  return `<div class="hcard"><h3>Upgrade to Lv ${n}</h3><p class="pd">Opens the Party ${n} wing (5 rooms), adds a ${AMEN[n - 1].toLowerCase()} and another chef station, and chefs learn to cook ${MEALS[n - 1].toLowerCase()}.</p><div class="mh">Requirements</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${dn >= nd ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * dn) / nd)}%"></i><em>Dungeon levels ${Math.min(dn, nd)}/${nd}</em></span></div>${matsHtml(c).replace(`<div class="mh">${t('mats.need')}</div>`, '')}<button class="pb" data-la="up" ${ok && !busy ? '' : 'disabled'}>Upgrade lodge</button></div>`;
 }
 function lodgeHtml() {
   const L = S.lodge,

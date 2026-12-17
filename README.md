@@ -493,7 +493,7 @@ js/                 Game code, loaded in this order:
   inside3d.js       Building interiors in 3D, part 1: the room, furniture from shapes
   inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
-  text.js           The game's wording (the fairy's tips, Settings, notices): t('key') looks a line up
+  text.js           The game's wording (tips, Settings, building panels, Units, Wildgate): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick
