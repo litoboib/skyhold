@@ -147,7 +147,14 @@ document.addEventListener('keydown', e => {
     sc === 'town' ? twPanel() : inPanel();
   }
 });
-document.addEventListener('keyup', e => keysHeld.delete(keyOf(e)));
+// Letting go of the last arrow stops your champion where they stand.
+document.addEventListener('keyup', e => {
+  const key = keyOf(e);
+  if (!keysHeld.delete(key) || keyDir()) return;
+  const sc = keyScene(),
+    you = sc === 'town' ? TW.you : sc === 'inside' ? IN.you : null;
+  if (you) you.path = [];
+});
 window.addEventListener('blur', () => keysHeld.clear());
 
 // ---------- spoken descriptions ----------

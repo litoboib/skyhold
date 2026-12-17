@@ -19,17 +19,24 @@ module.exports = {
         TW.you.path = [];
       });
       const at = () => page.evaluate(() => [Math.round(TW.you.x), Math.round(TW.you.y)]);
-      const a = await at();
-      await page.keyboard.down('ArrowRight');
-      await page.waitForTimeout(500);
-      await page.keyboard.up('ArrowRight');
-      const b = await at();
-      ok(b[0] > a[0] + 20 && Math.abs(b[1] - a[1]) < 5, `walked right: ${a} → ${b}`);
-      await page.keyboard.down('W');
-      await page.waitForTimeout(400);
-      await page.keyboard.up('W');
-      const c = await at();
-      ok(c[1] < b[1] - 20, `walked up with W: ${b} → ${c}`);
+      // Holds a key until your champion has gone 30 steps that way (slow machines take longer).
+      const hold = async (key, dx, dy) => {
+        const a = await at();
+        await page.keyboard.down(key);
+        await page
+          .waitForFunction(
+            ([x, y, dx, dy]) => (TW.you.x - x) * dx + (TW.you.y - y) * dy > 30,
+            [a[0], a[1], dx, dy],
+            { timeout: 8000 },
+          )
+          .catch(() => {});
+        await page.keyboard.up(key);
+        const b = await at();
+        ok((b[0] - a[0]) * dx + (b[1] - a[1]) * dy > 30, `${key} walked: ${a} → ${b}`);
+        ok(Math.abs((b[0] - a[0]) * dy) + Math.abs((b[1] - a[1]) * dx) < 6, `${key} went straight`);
+      };
+      await hold('ArrowRight', 1, 0);
+      await hold('W', 0, -1);
       await page.waitForTimeout(300);
       const still = await at();
       await page.waitForTimeout(300);
@@ -94,7 +101,7 @@ module.exports = {
       const at = () => page.evaluate(() => [Math.round(IN.you.x), Math.round(IN.you.y)]);
       const a = await at();
       await page.keyboard.down('ArrowRight');
-      await page.waitForTimeout(400);
+      await page.waitForFunction(x => IN.you.x > x + 10, a[0], { timeout: 8000 }).catch(() => {});
       await page.keyboard.up('ArrowRight');
       const b = await at();
       ok(b[0] > a[0] + 10, `walked right: ${a} → ${b}`);
