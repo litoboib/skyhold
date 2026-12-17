@@ -101,6 +101,22 @@ fails the case if the page logs an error.
 `npm run balance` plays dungeon levels many times with a standard party and reports wins,
 deaths, time and how much was cleared (`npm run balance -- 40 1:1 3:2` for 40 runs each of
 level 1 at 1★ and level 3 at 2★). Run it after changing monsters or battle numbers.
+Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
+`npm run balance -- --check` on every push: it puts a table of wins, deaths and battle length in
+the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
+moves a lot. After a balance change you meant, save the new numbers and commit them:
+
+```bash
+npm run balance -- --save
+```
+
+`tests/phone.test.js` plays on a small portrait phone and a landscape one, by touch: no screen may
+run past the sides, and every button must take taps from a finger-sized area. `tests/budget.test.js`
+holds size and speed limits (the game file, three.js, the 3D art, startup, the 3D town); passing
+one means something grew a lot, so look at what changed before raising it.
+
+Crash reports are kept on the device too (the last five, in `skyhold-errors`), and Settings shows
+**Saved error reports** with Copy and Clear once there is one, so a tester can send them later.
 
 
 ### Picture checks

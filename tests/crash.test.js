@@ -1,5 +1,5 @@
 // The crash screen: an unexpected error shows a message with a report, not a frozen screen.
-const { withPage, newGame, ok } = require('./lib');
+const { withPage, newGame, ok, eq } = require('./lib');
 
 module.exports = {
   'an unexpected error shows the crash screen with a report': () =>
@@ -22,6 +22,38 @@ module.exports = {
       ok((await page.locator('.crash').count()) === 1, 'one crash screen');
       await page.click('#crkeep');
       ok(!(await page.locator('.crash').count()), 'keep playing closes it');
+    }),
+  'crash reports stay on the device, to copy from Settings': () =>
+    withPage({ allowErrors: true }, async page => {
+      await page.evaluate(() => openSet(true));
+      ok(await page.locator('#serr').isHidden(), 'no reports, nothing shown');
+      await page.evaluate(() => openSet(false));
+      // Seven crashes, each in a fresh start of the game: the last five are kept.
+      for (let i = 1; i <= 7; i++) {
+        await page.reload();
+        await page.waitForTimeout(200);
+        await page.evaluate(i => {
+          setTimeout(() => {
+            throw new Error('boom ' + i);
+          });
+        }, i);
+        await page.waitForSelector('.crash');
+      }
+      await page.reload();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => openSet(true));
+      ok(await page.locator('#serr').isVisible(), 'reports shown in Settings');
+      const r = await page.evaluate(() => [
+        document.getElementById('serrn').textContent,
+        errLog().map(x => x.text.match(/boom \d/)[0]),
+      ]);
+      eq(r, ['5', ['boom 3', 'boom 4', 'boom 5', 'boom 6', 'boom 7']], 'the last five kept');
+      await page.click('#serrcopy');
+      await page.waitForTimeout(100);
+      eq(await page.textContent('#serrcopy'), 'Copied', 'copied');
+      await page.click('#serrclear');
+      ok(await page.locator('#serr').isHidden(), 'cleared');
+      eq(await page.evaluate(() => errLog().length), 0, 'none left');
     }),
   'a picture that fails to load is not a crash': () =>
     withPage({ allowErrors: true }, async page => {

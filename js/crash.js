@@ -2,7 +2,43 @@
 // on a blank or stuck screen, with a short report to copy (what failed and where, the screen
 // size and the browser; nothing personal). Loaded first, so it also catches errors while the
 // other scripts load.
-const CRASH = { shown: false, list: [] };
+const CRASH = { shown: false, list: [], at: new Date().toISOString() };
+// The last few crash reports stay on the device (one per time the game was opened), so a tester
+// can copy them later from Settings, even after reloading.
+const ERR_KEY = 'skyhold-errors',
+  ERR_KEEP = 5;
+function errLog() {
+  try {
+    const l = JSON.parse(localStorage.getItem(ERR_KEY) || '[]');
+    return Array.isArray(l) ? l : [];
+  } catch (e) {
+    return [];
+  }
+}
+function errKeep() {
+  try {
+    const l = errLog().filter(r => r.at !== CRASH.at);
+    l.push({ at: CRASH.at, text: crashText() });
+    localStorage.setItem(ERR_KEY, JSON.stringify(l.slice(-ERR_KEEP)));
+  } catch (e) {
+    // Storage full or blocked: the report still shows on screen.
+  }
+}
+function errClear() {
+  localStorage.removeItem(ERR_KEY);
+}
+// Copies text, then shows doneText on the button that was pressed.
+function copyText(text, btn, area, doneText) {
+  const done = () => (btn.textContent = doneText);
+  const fallback = () => {
+    area.value = text;
+    area.select();
+    document.execCommand('copy') && done();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+}
 function crashText() {
   const g = (f, d) => {
     try {
@@ -24,6 +60,7 @@ function crashText() {
 function crashShow(err) {
   const msg = (err && (err.stack || err.message)) || String(err);
   CRASH.list.push(msg.split('\n').slice(0, 8).join('\n'));
+  errKeep();
   if (CRASH.shown) return;
   CRASH.shown = true;
   const d = document.createElement('div');
@@ -44,16 +81,7 @@ function crashShow(err) {
   box.value = crashText();
   d.querySelector('#crcopy').onclick = e => {
     box.value = crashText();
-    const done = () => (e.target.textContent = t('crash.copied'));
-    if (navigator.clipboard && navigator.clipboard.writeText)
-      navigator.clipboard.writeText(box.value).then(done, () => {
-        box.select();
-        document.execCommand('copy') && done();
-      });
-    else {
-      box.select();
-      document.execCommand('copy') && done();
-    }
+    copyText(box.value, e.target, box, t('crash.copied'));
   };
   d.querySelector('#crload').onclick = () => location.reload();
   d.querySelector('#crkeep').onclick = () => d.remove();

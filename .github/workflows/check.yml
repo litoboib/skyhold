@@ -21,6 +21,8 @@ jobs:
         run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run test:dist
+      # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
+      - run: npm run balance -- --check
       # When a picture check fails, the new pictures can be downloaded from the run's page.
       - uses: actions/upload-artifact@v4
         if: failure()

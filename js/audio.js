@@ -64,6 +64,11 @@ function setUI() {
   const sg = document.getElementById('sgfx');
   sg.value = GFX[SET.gfx] ? SET.gfx : 'auto';
   sg.options[0].textContent = t('set.gfx.autoHere', { level: GFX[gfxAuto()].n });
+  // Crash reports kept on this device (js/crash.js), for a tester to copy.
+  const errs = errLog();
+  document.getElementById('serr').hidden = !errs.length;
+  document.getElementById('serrn').textContent = String(errs.length);
+  document.getElementById('serrcopy').textContent = t('set.errors.copy');
   sg.disabled = SET.t3d === false;
   document.getElementById('sts').value = String(TEXT_SIZES.includes(SET.ts) ? SET.ts : 1);
   // Whether 3D is running on this device, and if not, why: handy when something looks wrong.
@@ -88,6 +93,19 @@ function openSet(o) {
   } else document.getElementById('lset').focus();
 }
 document.getElementById('lset').onclick = () => openSet(true);
+document.getElementById('serrcopy').onclick = e =>
+  copyText(
+    errLog()
+      .map(r => r.text)
+      .join('\n\n----------\n\n'),
+    e.target,
+    document.getElementById('serrtxt'),
+    t('crash.copied'),
+  );
+document.getElementById('serrclear').onclick = () => {
+  errClear();
+  setUI();
+};
 document.getElementById('sclose').onclick = document.getElementById('sdone').onclick = () =>
   openSet(false);
 document.getElementById('settings').onclick = e => {

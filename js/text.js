@@ -67,6 +67,9 @@ const TEXT = {
   'set.text.larger': 'Larger',
   'set.musicLater': 'Music will arrive in a later version.',
   'set.done': 'Done',
+  'set.errors': 'Saved error reports',
+  'set.errors.copy': 'Copy reports',
+  'set.errors.clear': 'Clear',
 
   // ---------- saves (js/core.js, js/main.js) ----------
   'save.newer':

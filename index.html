@@ -96,6 +96,14 @@
             </select></label
           >
           <p class="pd" data-t="set.musicLater">Music will arrive in a later version.</p>
+          <div class="serr" id="serr" hidden>
+            <span><span data-t="set.errors">Saved error reports</span>: <b id="serrn"></b></span>
+            <span class="crow"
+              ><button class="pb" id="serrcopy" data-t="set.errors.copy">Copy reports</button
+              ><button class="pb" id="serrclear" data-t="set.errors.clear">Clear</button></span
+            >
+            <textarea id="serrtxt" class="sr" readonly tabindex="-1" aria-hidden="true"></textarea>
+          </div>
           <button class="pb" id="sdone" data-t="set.done">Done</button>
         </div>
       </div>
