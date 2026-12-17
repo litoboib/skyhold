@@ -585,6 +585,42 @@ button.skc {
   z-index: 10;
   padding: 16px;
 }
+.crash {
+  position: fixed;
+  z-index: 100;
+}
+.crash p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.crash textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font:
+    11px/1.35 ui-monospace,
+    monospace;
+  border-radius: 8px;
+  padding: 6px;
+  resize: none;
+}
+.crow {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.crow .pb {
+  flex: 1;
+}
+.crkeep {
+  display: block;
+  margin: 8px auto 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  opacity: 0.75;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .sbox {
   position: relative;
   width: 100%;

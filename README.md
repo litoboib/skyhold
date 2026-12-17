@@ -440,6 +440,7 @@ js/                 Game code, loaded in this order:
   delve3d.js        Dungeons in 3D: halls and the goblin town, fog of war, monsters, torches, taps
   inside3d.js       Building interiors in 3D: the room, furniture from shapes, camera, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
+  crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick
 scripts/serve.js    Local preview server
