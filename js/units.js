@@ -43,8 +43,14 @@ function summon(hero) {
       ? { name: newName(), role, star: 3, tier: 3, v: vr() }
       : { name: newName(), role, star: 1 + rnd(2), tier: tierRoll(), v: vr() },
   );
-  S.champs.forEach(addCls);
-  if (hero) S.champs.unshift(hero);
+  S.champs.forEach(c => {
+    addCls(c);
+    ensureInv(c);
+  });
+  if (hero) {
+    ensureInv(hero);
+    S.champs.unshift(hero);
+  }
   S.started = true;
   S.clearedAt = Date.now();
   save();
@@ -137,6 +143,7 @@ function summonOne() {
   const c = { name: newName(), role, star: rollStar(), tier: tierRoll(), v: vr(), fl: 0, lv: 1 };
   if (SKILLS[role]) c.skill = pick(SKILLS[role]);
   addCls(c);
+  ensureInv(c);
   S.bench.push(c);
   save();
   draw();

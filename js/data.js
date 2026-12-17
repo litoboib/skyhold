@@ -212,6 +212,20 @@ const SLOTS = [
   ['off', 'Off hand'],
 ];
 const ADJ = ['Worn', 'Sturdy', 'Fine', 'Runed', 'Gleaming'];
+// The common, low-grade weapon each champion starts with, by class (damage dealers) or role:
+// [item kind, name]. Power STARTER_P is below anything the first dungeon level drops.
+const STARTER = {
+  Archer: ['bow', 'Worn Bow'],
+  Mage: ['weapon2h', 'Worn Staff'],
+  Necromancer: ['weapon2h', 'Worn Bone Staff'],
+  Brawler: ['weapon1h', 'Worn Knuckles'],
+  Assassin: ['weapon1h', 'Worn Dagger'],
+  tank: ['weapon1h', 'Worn Sword'],
+  healer: ['weapon1h', 'Worn Mace'],
+  enhancer: ['weapon1h', 'Worn Wand'],
+  sabotager: ['weapon1h', 'Worn Sickle'],
+};
+const STARTER_P = 2;
 const SKINS = [
   { id: 'stoneguard', n: 'Stoneguard', r: 'tank', e: '🗿', c: '#8d8a80', p: 150 },
   { id: 'frostwall', n: 'Frost Bulwark', r: 'tank', e: '🧊', c: '#6fb3d6', p: 250 },

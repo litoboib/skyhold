@@ -74,6 +74,9 @@ Most balance numbers live in `js/data.js`:
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
 - `BLD`, `SKINS`, `KIND`, `JOB`: buildings, skins, gear types, town jobs
+- `STARTER`: the common, low-grade weapon each champion starts with, by class or role (Worn
+  Bow, Worn Staff, Worn Sword, ...). Every new champion has it equipped; champions from older
+  saves who had no weapon get one once.
 
 For balance testing, set `window.skyAuto = true` before starting a level: the party then
 plays itself (every door open, each champion engaging, marching room to room), so

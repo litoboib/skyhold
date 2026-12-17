@@ -85,6 +85,16 @@ function ensureInv(c) {
   if (!c.inv) c.inv = Array(10).fill(null);
   if (!c.eq) c.eq = {};
   if (!c.skin) c.skin = 'default';
+  starterWeapon(c);
+}
+// Every champion gets one common, low-grade weapon for their class, once (c.sw marks it):
+// when summoned, recruited or made, and champions from older saves with empty hands.
+function starterWeapon(c) {
+  if (c.sw) return;
+  c.sw = 1;
+  if (c.eq.main || c.inv.some(it => it && !isCon(it) && isWeapon(it.k))) return;
+  const w = STARTER[c.role === 'damage' ? c.cls : c.role] || STARTER.tank;
+  if (canUse(c, w[0])) c.eq.main = { k: w[0], p: STARTER_P, n: w[1] };
 }
 function canUse(c, k) {
   if (!['weapon1h', 'weapon2h', 'shield'].includes(k) && !RANGED[k]) return true;
