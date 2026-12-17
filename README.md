@@ -89,9 +89,10 @@ call, and the party always holds a tank, a healer and a damage dealer. The hero 
 `HERO.star` stars with above-average potential.
 
 The hero is who you walk as in town, and they lead the party in dungeons. They level and wear
-gear like any champion, but the town stands or falls with them: if your hero dies, the battle
-ends at once and the town falls. You found a new town and create a new hero. The hero can't be
-dissolved in the synthesizer. Towns founded before heroes existed are offered one once.
+gear like any champion, and can fall like one. A fallen hero is gone for good: the town carries on
+without a main character, and the other champions keep climbing the dungeon, with another
+champion leading. Only a newly founded town gets a new hero. The hero can't be dissolved in the
+synthesizer. Towns founded before heroes existed are offered one once.
 
 ## Battle controls
 
@@ -142,8 +143,7 @@ Death comes easy. Champions who fall in battle are gone for good, and even dunge
 often costs one. Only a new town's first 5 champions are free; every summon after that costs
 gold (`SUMMON_GOLD`). With too few champions to fill a party and not enough gold to summon the
 rest, the summoning chamber offers to found a new town. With no champions left at all and not
-enough gold for one, the town has fallen and the player must found a new one. The town also
-falls the moment your hero dies (see Your hero). Past towns are
+enough gold for one, the town has fallen and the player must found a new one. Past towns are
 remembered (`S.towns`).
 
 ## Town wandering
@@ -235,7 +235,7 @@ js/                 Game code, loaded in this order:
   combat.js         Monsters per level, elemental matchups, battle results, relics, level climbs
   raid.js           Real-time top-down battles (dungeon levels, with level 1 in the goblin town, and dungeon breaks): maps,
                     party AI, monsters, party HUD
-  hero.js           The character creator: making your hero (whose death ends the town)
+  hero.js           The character creator: making your hero, the main character
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, darkness and torchlight
   store.js          Skin store

@@ -1,7 +1,8 @@
 // The character creator: your hero, the main character. Made when a town is founded (and offered
 // once to towns founded before heroes existed). The hero fights and levels like any champion,
-// walks the town as you and leads the party in dungeons. If the hero falls, so does the town
-// (townLost in js/units.js): a new town and a new hero start over. Settings live in HERO.
+// walks the town as you and leads the party in dungeons. A hero who falls is gone for good: the
+// town carries on without a main character, and gets a new hero only when a new town is
+// founded. Settings live in HERO.
 
 let HD = null; // the hero being made: { name, role, cls, el, skill, pers, crest, col }
 let heroSkip = false; // "Not now" for this session
@@ -19,7 +20,7 @@ const heroTag = c =>
   c && c.hero
     ? `<span class="hcr" style="color:${c.col}" title="Your hero">${c.crest}</span> `
     : '';
-// The town's hero has died (the town falls with them).
+// The town's hero has died; the other champions carry on.
 const heroLost = () => !!S.heroName && !heroOf();
 const heroName = () => pick(SYL1) + pick(SYL2);
 function heroWhy() {
@@ -113,7 +114,7 @@ function heroDraw() {
     heroMode === 'new'
       ? 'Every town is founded by someone. Your hero is the champion you walk as in town and the one who leads the party underground. Four champions will answer their call.'
       : 'Your town has no hero yet. Your hero is the champion you walk as in town and the one who leads the party underground.'
-  } If your hero falls, the town falls with them.</p><div class="hprev"></div><h3><label for="hname">Name</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${HD.name}"><button data-h="dice" aria-label="Random name">🎲</button></div>${sec('Role', roles, HROLE[HD.role])}${cls}${sec(
+  } A hero who falls is gone for good: your champions carry on without them.</p><div class="hprev"></div><h3><label for="hname">Name</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${HD.name}"><button data-h="dice" aria-label="Random name">🎲</button></div>${sec('Role', roles, HROLE[HD.role])}${cls}${sec(
     'Personality',
     Object.keys(PERS)
       .map(k => opt('pers', k, HD.pers === k, `<b>${k}</b>`))
@@ -193,6 +194,12 @@ function heroMake() {
 // Called from draw(): opens the creator when a town has no hero yet.
 function heroCheck() {
   const o = document.getElementById('hero');
+  // Word of the hero's death, once.
+  if (heroLost() && S.heroGone !== S.heroName) {
+    S.heroGone = S.heroName;
+    S.report = `${S.heroName}, your hero, has fallen. Your champions carry on without them.`;
+    save();
+  }
   if ((o && !o.hidden) || view !== 'game' || busy || R || heroSkip || townLost()) return;
   if (!S.started) heroOpen('new');
   else if (!S.heroAsked && !S.heroName && allC().length) heroOpen('join');

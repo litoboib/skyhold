@@ -1059,8 +1059,8 @@ const DUNGEON = {
   restRegen: 0.03, // health regained per second between rooms, as a share of max
 };
 // Your hero: the main character, made in the character creator (js/hero.js) when a town is
-// founded. They walk the town as you and lead the party in dungeons. If they fall, the town falls
-// with them, and a new town must be founded.
+// founded. They walk the town as you and lead the party in dungeons. If they fall, they are gone
+// for good and the town carries on without a main character.
 const HERO = {
   star: 2, // starting stars (summons roll 1★ to 3★)
   tier: 2, // starting potential, 0-4 (summons roll it; 2 is above average)
