@@ -49,16 +49,53 @@ function fresh() {
     skins: [],
     plots: Array(8).fill(null),
     climbV: 1,
+    v: SAVE_V,
   };
 }
+// ---------- saves ----------
+// Every save carries the version of its layout (S.v). When a change to the game needs old saves
+// changed too, add a step to SAVE_STEPS: step i upgrades a save from version i to i + 1, and
+// loading runs every step a save has not had yet, in order. Steps only reshape data so the game
+// can read it; they never give or take anything.
+const SAVE_STEPS = [
+  // 0 → 1: saves from before versions. The checks in main.js bring them up to date.
+  s => s,
+];
+const SAVE_V = SAVE_STEPS.length;
+// Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
+// this copy must not overwrite it) or 'broken' (unreadable; set aside as skyhold-broken).
+let saveProblem = null;
+function upgradeSave(s) {
+  for (let v = s.v || 0; v < SAVE_V; v++) s = SAVE_STEPS[v](s) || s;
+  s.v = SAVE_V;
+  return s;
+}
 function load() {
+  let r = null;
   try {
-    const r = localStorage.getItem('skyhold');
-    if (r) return JSON.parse(r);
+    r = localStorage.getItem('skyhold');
   } catch (e) {}
-  return null;
+  if (!r) return null;
+  let s;
+  try {
+    s = JSON.parse(r);
+    if (!s || typeof s !== 'object' || !Array.isArray(s.champs)) throw new Error('not a save');
+  } catch (e) {
+    // Keep the unreadable save instead of overwriting it with a new island.
+    try {
+      localStorage.setItem('skyhold-broken', r);
+    } catch (e2) {}
+    saveProblem = 'broken';
+    return null;
+  }
+  if ((s.v || 0) > SAVE_V) {
+    saveProblem = 'newer';
+    return s;
+  }
+  return upgradeSave(s);
 }
 function save() {
+  if (saveProblem === 'newer') return;
   try {
     localStorage.setItem('skyhold', JSON.stringify(S));
   } catch (e) {}
