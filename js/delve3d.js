@@ -346,12 +346,7 @@ function d3Halls() {
   // Steps up to the portal in the entrance hall.
   const en = m.rooms[0],
     b = t3Batch();
-  for (let i = 0; i < 3; i++)
-    b.add('floor-steps', (en.x + en.w / 2) * T3S, 0, (en.y + en.h) * T3S - 0.4 - i * 0.5, 2, [
-      2.4,
-      0.5 + i * 0.5,
-      0.5,
-    ]);
+  b.add('stairs-stone', (en.x + en.w / 2) * T3S, 0, (en.y + en.h) * T3S - 1.1, 2, [2.4, 1.5, 1.5]);
   // Pillars, and broken stone on the floors.
   m.pillars.forEach(p => b.add('column', p.x * T3S, 0, p.y * T3S, 0, [3.4, 1.35, 3.4]));
   m.rubble.forEach(
@@ -457,14 +452,8 @@ function d3Town() {
     Z = (RAID.h - 21) * T3S;
   for (let x = 0.5; x < W; x += 1)
     if (Math.abs(x - W / 2) > 1.6)
-      b.add(
-        Math.abs(x - W / 2) < 2.6 ? 'wall-fortified-half' : 'wall-fortified',
-        x,
-        0,
-        Z,
-        2,
-        [1, 0.9, 0.6],
-      );
+      // Beside the gap, the wall steps down to half height.
+      b.add('wall-fortified', x, 0, Z, 2, [1, Math.abs(x - W / 2) < 2.6 ? 0.45 : 0.9, 0.6]);
   m.rubble.forEach(
     (r, i) => i % 4 || b.add('bricks', r.x * T3S, 0, r.y * T3S, i, 0.3 + r.s * 0.05),
   );

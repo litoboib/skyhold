@@ -1,5 +1,22 @@
 // The data tables only point at things that exist (a typo in a table fails here).
+const fs = require('fs'),
+  path = require('path');
 const { withPage, ok } = require('./lib');
+
+// Kit piece names written in the 3D code ('wall-door', 'roof-high-side', ...).
+const KIT_WORD =
+  /^(wall|roof|tower|battlement|column|structure|detail|fence|floor|barrels|bricks|ladder|overhang|tree)(-[a-z]+)*$/;
+// Names of the kit's materials, which the code also writes, not pieces.
+const MATERIALS = ['tree', 'fence'];
+const kitNames = () => [
+  ...new Set(
+    ['town3d.js', 'delve3d.js', 'inside3d.js'].flatMap(f =>
+      [...fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').matchAll(/'([a-z-]+)'/g)]
+        .map(m => m[1])
+        .filter(n => KIT_WORD.test(n) && !MATERIALS.includes(n)),
+    ),
+  ),
+];
 
 module.exports = {
   'gear tables are consistent': () =>
@@ -77,5 +94,57 @@ module.exports = {
         return b;
       });
       ok(!bad.length, bad.join(', '));
+    }),
+  'champion, skill and building tables are consistent': () =>
+    withPage(async page => {
+      const bad = await page.evaluate(() => {
+        const b = [],
+          res = Object.keys(RESN);
+        for (const [r, list] of Object.entries(SKILLS)) {
+          if (!ROLE[r]) b.push('skills for unknown role ' + r);
+          list.forEach(n => {
+            if (!DESC[n]) b.push(n + ' has no description');
+            if (SUPPORT[n] === undefined) b.push(n + ' has no strength in SUPPORT');
+          });
+        }
+        for (const [k, H] of Object.entries(HEAL_SKILLS))
+          if (!H.n || !(H.mp >= 0) || !(H.cd > 0)) b.push('heal skill ' + k);
+        for (const [k, D] of Object.entries(DPS_SKILLS)) {
+          if (!D.n || !(D.mp >= 0) || !(D.cd > 0)) b.push('damage skill ' + k);
+          (D.for || []).forEach(
+            f => ['melee', 'ranged'].includes(f) || CLASSES.includes(f) || b.push(k + ' for ' + f),
+          );
+        }
+        for (const [el, list] of Object.entries(MAGE_SPELLS)) {
+          if (!ELS[el]) b.push('spells for unknown element ' + el);
+          list.forEach(sp => (sp.n && sp.lv >= 1) || b.push(el + ' spell ' + sp.n));
+        }
+        for (const [k, L] of Object.entries(LEG)) if (!ROLE[L.role]) b.push(k + ' role ' + L.role);
+        for (const [k, F] of Object.entries(FURNITURE))
+          for (const r in F.cost || {}) res.includes(r) || b.push(k + ' costs ' + r);
+        for (const [k, P] of Object.entries(PROMOTE))
+          for (const r in P.cost) res.includes(r) || b.push('promotion ' + k + ' costs ' + r);
+        for (const [k, sk] of Object.entries(JSK)) {
+          if (!SKL[sk]) b.push('job ' + k + ' skill ' + sk);
+          if (!BLD[k]) b.push('job skill for unknown building ' + k);
+        }
+        for (const k in JOB) if (!BLD[k]) b.push('job for unknown building ' + k);
+        for (const k in ROOMS)
+          BLD[k] || ['lodge', 'guard'].includes(k) || b.push('room for unknown building ' + k);
+        TOWER.classes.forEach(c => CLASSES.includes(c) || b.push('tower class ' + c));
+        return b;
+      });
+      ok(!bad.length, bad.join(', '));
+    }),
+  // A missing kit piece draws nothing, without an error: this catches a misspelled one.
+  'every 3D kit piece the code builds with is packed': () =>
+    withPage(async page => {
+      const missing = await page.evaluate(names => {
+        const all = [...names];
+        for (const h of Object.values(T3HOUSE))
+          if (h.wall && h.wall !== 'wall') all.push(h.wall + '-window', h.wall + '-door');
+        return [...new Set(all)].filter(n => !A3D.kit[n]);
+      }, kitNames());
+      ok(!missing.length, 'not in js/assets3d.js: ' + missing.join(', '));
     }),
 };

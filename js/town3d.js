@@ -790,7 +790,7 @@ function t3Building(q) {
     const s = (q.w * T3S) / 1.1,
       magic = k === 'tower',
       h = wreck ? 1 : magic ? 3 : 2;
-    b.add(magic ? 'tower-paint-base' : 'tower-base', cx, 0, cz, 0, [s, 1, s]);
+    b.add('tower-base', cx, 0, cz, 0, [s, 1, s]);
     for (let i = 1; i < h; i++)
       b.add(magic ? 'tower-paint' : 'tower', cx, i, cz, i, [s * 0.92, 1, s * 0.92]);
     if (wreck) {

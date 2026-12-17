@@ -31,7 +31,6 @@ const KIT_SKIP = new Set([
   'pulley',
   'roof-edge',
   'roof-high-side-corner',
-  'stairs-stone',
   'wall-detail',
   'wood-floor',
 ]);
