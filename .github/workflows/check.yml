@@ -1,4 +1,6 @@
 # Runs the code checks and the test suite on every push and pull request.
+# Two jobs side by side: the game from source, and the built single file (each full test run
+# takes about 11 minutes on GitHub's machines).
 name: Check
 on:
   push:
@@ -6,7 +8,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,7 +22,6 @@ jobs:
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - run: npm test
-      - run: npm run test:dist
       # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
       - run: npm run balance -- --check
       # When a picture check fails, the new pictures can be downloaded from the run's page.
@@ -28,5 +29,24 @@ jobs:
         if: failure()
         with:
           name: new-pictures
+          path: tests/pictures/*.new.png
+          if-no-files-found: ignore
+  built:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and Chromium
+        run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run test:dist
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: new-pictures-built
           path: tests/pictures/*.new.png
           if-no-files-found: ignore
