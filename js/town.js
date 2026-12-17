@@ -36,7 +36,9 @@ function jobTxt(c) {
   if (S.lodge && S.lodge.chefs.includes(c.name)) return 'Lodge chef';
   if (isOut(c.name)) return 'Exploring the wilds';
   const p = S.plots.find(p => p && (p.w || []).includes(c.name));
-  return p ? JOB[p.k].t + ' at the ' + BLD[p.k].n.toLowerCase() : 'None';
+  return p
+    ? JOB[p.k].t + ' at the ' + BLD[p.k].n.toLowerCase()
+    : 'None · free time: ' + leisureTxt(c);
 }
 function prodHour() {
   relHour();

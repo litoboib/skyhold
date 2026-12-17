@@ -32,8 +32,42 @@ const WE = [
   [11, 12],
 ];
 const wNext = i => WE.filter(e => e.includes(i)).map(e => (e[0] === i ? e[1] : e[0]));
-// Champions free to wander: the reserve with no job, plus the party when it isn't fighting.
-const wanderers = () => expEligible().concat(busy ? [] : S.champs || []);
+// Champions with free time: the reserve with no job, plus the party when it isn't fighting.
+const freeChamps = () => expEligible().concat(busy ? [] : S.champs || []);
+// Free-time spots open right now (LEISURE in data.js).
+function leisureOpen() {
+  return Object.keys(LEISURE.spots).filter(k => {
+    const L = LEISURE.spots[k];
+    if (!L.live) return false;
+    if (k === 'lodge') return !!S.lodge && S.lodge.hp > 0;
+    return !L.bld || S.plots.some(p => p && p.k === L.bld && p.hp > 0);
+  });
+}
+// Where champion c is spending free time, choosing a new spot when the old one is up or closed.
+function leisureOf(c) {
+  const open = leisureOpen();
+  if (!c.idle || !open.includes(c.idle.k)) {
+    const lk = LEISURE.likes[c.pers] || {},
+      ws = open.map(k => LEISURE.spots[k].w * (lk[k] ?? 1)),
+      tot = ws.reduce((a, b) => a + b, 0);
+    let r = Math.random() * tot,
+      k = open[0] || 'wander';
+    for (let i = 0; i < open.length; i++)
+      if ((r -= ws[i]) < 0) {
+        k = open[i];
+        break;
+      }
+    const [a, b] = LEISURE.stay;
+    c.idle = { k, h: a + Math.random() * (b - a) };
+  }
+  return c.idle.k;
+}
+const leisureTxt = c => {
+  const L = LEISURE.spots[leisureOf(c)];
+  return L.e + ' ' + L.n;
+};
+const wanderers = () => freeChamps().filter(c => leisureOf(c) === 'wander');
+const atSpot = k => freeChamps().filter(c => leisureOf(c) === k);
 const WALK = {}; // name → { x, y, to, wait }, kept in memory only
 function walkOf(c) {
   let w = WALK[c.name];
@@ -109,6 +143,18 @@ function walkLoop(t) {
 }
 // One hour of wandering for everyone free to wander: small finds, meetings and a little cheer.
 function wanderHour() {
+  freeChamps().forEach(c => {
+    leisureOf(c);
+    c.idle.h -= 1;
+    if (c.idle.h <= 0) delete c.idle;
+  });
+  leisureOpen().forEach(k => {
+    const L = LEISURE.spots[k];
+    if (k === 'wander') return;
+    const here = atSpot(k);
+    here.forEach(c => (c.hap = Math.min(100, (c.hap ?? 50) + (L.cheer || 0))));
+    if (L.bond) bondPairs(here, L.bond);
+  });
   const ws = wanderers();
   S.wlog = S.wlog || [];
   const log = (c, e, s, f) => {

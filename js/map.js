@@ -128,7 +128,8 @@ function panelHtml(side) {
       ch = L.chefs.filter(Boolean).length;
     t = 'Champion lodge · Lv ' + L.lv;
     d = 'Home for champions who have proven themselves in the dungeon.';
-    body = `<p class="pn">Rooms filled: ${rs}/${5 * L.lv}<br>Chefs: ${ch}/${L.lv}<br>Menu: ${MEALS[L.lv - 1]}</p>`;
+    const rx = L.hp > 0 ? atSpot('lodge') : [];
+    body = `<p class="pn">Rooms filled: ${rs}/${5 * L.lv}<br>Chefs: ${ch}/${L.lv}<br>Menu: ${MEALS[L.lv - 1]}</p><p class="pn">🛋️ Relaxing here: ${rx.length ? rx.map(c => c.name).join(', ') : 'nobody right now'}</p>`;
     btn = '<button class="pb" data-act="openlg">Open lodge</button>';
     {
       const mh = lodgeMax(L);

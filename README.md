@@ -56,6 +56,8 @@ Most balance numbers live in `js/data.js`:
   damage when they reach the gate, guard bonus)
 - `CONSUMABLE` and `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
   draughts, fire flasks), stack size and how often they drop
+- `LEISURE`: where champions spend free time (wandering, relaxing at the lodge, planned
+  taverns and restaurants), how long they stay, and which personalities prefer which spot
 - `WANDER`: town wandering (walking speed, how many walkers show, hourly chances of finds,
   consumables and meetings)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
@@ -99,7 +101,11 @@ that happened while the game was closed are fought one after another when you re
 ## Town wandering
 
 Champions with nothing to do (reserve champions without a job, and the party between battles)
-walk the island's roads. Tap one to see their mood and what they've been up to. Each hour a
+spend their free time either wandering the town or relaxing at the lodge, switching every few
+hours (Curious champions like to roam; Loners, Shy and Calm ones prefer the lodge). Relaxing
+lifts mood faster and brings everyone at the lodge closer; a wrecked lodge sends them all out
+walking. Taverns, restaurants and other amenities can be added later as new `LEISURE` spots.
+Wanderers walk the island's roads. Tap one to see their mood and what they've been up to. Each hour a
 wanderer may find a few resources or a consumable (Curious champions twice as often) and cheers
 up a little, and wanderers who run into each other grow closer, or quarrel if their
 personalities clash. A ✨ marks a wanderer who found something in the last few hours.

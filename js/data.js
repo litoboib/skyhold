@@ -305,6 +305,29 @@ const WANDER = {
   fresh: 3,
   spots: ['well', 'old barrels', 'smithy', 'lodge', 'market stalls', 'hedges', 'gate'],
 };
+// Free time (js/wander.js). Champions with no job pick a spot to spend it, by weight `w` and
+// their personality (`likes`), and stay `stay` hours (min, max) before choosing again. Only
+// spots with live:true are used. `bld` names the town building a spot needs (not wrecked);
+// the lodge needs the lodge. Each hour a spot adds `cheer` mood and bonds everyone there by
+// `bond`. Taverns, restaurants and other amenities are planned: give one a building in BLD and
+// live:true here.
+const LEISURE = {
+  stay: [2, 6],
+  spots: {
+    wander: { e: '🚶', n: 'Wandering the town', w: 1, live: true },
+    lodge: { e: '🛋️', n: 'Relaxing at the lodge', w: 1, cheer: 0.6, bond: 0.3, live: true },
+    tavern: { e: '🍺', n: 'Drinking at the tavern', w: 1, bld: 'tavern', cheer: 0.8, bond: 0.6 },
+    restaurant: { e: '🍲', n: 'Dining at the restaurant', w: 1, bld: 'restaurant', cheer: 1 },
+  },
+  likes: {
+    Curious: { wander: 2.5 },
+    Cheerful: { wander: 1.5, tavern: 2 },
+    Loner: { lodge: 2, tavern: 0.3 },
+    Shy: { lodge: 1.6 },
+    Calm: { lodge: 1.3 },
+    Proud: { restaurant: 1.5 },
+  },
+};
 // Magic Tower blueprint. A work in progress: only wings with live:true do anything yet; the rest
 // are planned and show as locked previews in the tower screen. `lv` is the tower level a wing
 // opens at. `unlock` is the dungeon level the player must reach before the tower can be built.
