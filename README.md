@@ -70,6 +70,9 @@ can step in at any time:
 - Tap the ground to send them there; they hold that spot until the area is quiet. Tap a monster
   to make them attack it.
 - **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
+  Press and hold an ability (or hover with a mouse) to see its range on the ground without
+  casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
+  in `HEAL_SKILLS`.
 - **Bag**: tap a consumable to use it. Pack potions from the brewery in the Units screen (Gear);
   other consumables drop from wins into the stash.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when

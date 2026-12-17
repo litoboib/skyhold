@@ -346,7 +346,7 @@ function skillsHtml(c) {
     ? `<h2 style="margin:4px 0 6px">Combat skills</h2><table>${ds.map(id => `<tr><td>⚔️ ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${DPS_SKILLS[id].mp} mana</span></td></tr>`).join('')}</table>`
     : '';
   const heal = hs.length
-    ? `<h2 style="margin:4px 0 6px">Healing spells</h2><table>${hs.map(id => `<tr><td>💚 ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${HEAL_SKILLS[id].mp} mana</span></td></tr>`).join('')}</table>`
+    ? `<h2 style="margin:4px 0 6px">Healing spells</h2><table>${hs.map(id => `<tr><td>💚 ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${HEAL_SKILLS[id].mp} mana · ${HEAL_SKILLS[id].type === 'group' ? 'radius' : 'reach'} ${HEAL_SKILLS[id].range || RAID.healRange}</span></td></tr>`).join('')}</table>`
     : '';
   return (
     heal +

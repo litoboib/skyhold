@@ -405,7 +405,7 @@ const RAID = {
   rangedBack: 120,
   kiteAt: 70, // healers and ranged step away from goblins closer than this
   shootRange: 230,
-  healRange: 280,
+  healRange: 280, // reach of any heal without its own range
   healMp: 18,
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
@@ -484,6 +484,8 @@ const SUPPORT = {
 //   group:   heals every ally within `range` of the healer
 // pow scales the healer's base heal (RAID.healBase + attack x RAID.healAtk).
 // mp: mana cost. cd: seconds before the same spell can be used again.
+// range: how far the healer can reach an ally; for group heals, the radius around the healer.
+// Shown as a ring on the ground when the spell is pressed and held in battle.
 const HEAL_SKILLS = {
   mend: {
     n: 'Mending Light',
@@ -491,6 +493,7 @@ const HEAL_SKILLS = {
     mp: 18,
     cd: 1.5,
     pow: 1,
+    range: 260,
     d: 'Instantly heals one ally.',
   },
   balm: {
@@ -499,6 +502,7 @@ const HEAL_SKILLS = {
     mp: 10,
     cd: 0.8,
     pow: 0.55,
+    range: 200,
     d: 'A fast, cheap touch that heals a little.',
   },
   renew: {
@@ -508,6 +512,7 @@ const HEAL_SKILLS = {
     cd: 3,
     pow: 0.3,
     dur: 6,
+    range: 300,
     d: 'Heals an ally every second for 6 seconds.',
   },
   bloom: {
@@ -517,6 +522,7 @@ const HEAL_SKILLS = {
     cd: 8,
     pow: 0.22,
     dur: 12,
+    range: 280,
     d: 'A long-lasting bloom that heals every second for 12 seconds.',
   },
   grace: {
@@ -526,6 +532,7 @@ const HEAL_SKILLS = {
     cd: 5,
     pow: 3,
     cast: 2.5,
+    range: 340,
     d: 'A 2.5-second prayer that heals one ally for a large amount.',
   },
   radiance: {
@@ -535,6 +542,7 @@ const HEAL_SKILLS = {
     cd: 12,
     pow: 5.5,
     cast: 4,
+    range: 380,
     d: 'A 4-second invocation that can save an ally from the brink.',
   },
   chorus: {

@@ -25,6 +25,13 @@ function raidBeh(c) {
   if (c.role === 'damage' && (c.cls === 'Brawler' || c.cls === 'Assassin')) return 'melee';
   return 'ranged';
 }
+const RELEM = {
+  fire: '#ff7b22',
+  water: '#4fb3ff',
+  earth: '#b08a5a',
+  wind: '#bfe8d0',
+  lightning: '#ffe14d',
+};
 const RCOL = {
   tank: '#5b7fb8',
   healer: '#3fa86a',
@@ -587,10 +594,7 @@ function raidMage(u, aggro, only) {
     .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
     .reverse();
   const hit = (g, p) => raidHurtGob(g, Math.max(1, u.atk * p * em * RAID.heroDmg), u, 'crit');
-  const col =
-    { fire: '#ff7b22', water: '#4fb3ff', earth: '#b08a5a', wind: '#bfe8d0', lightning: '#ffe14d' }[
-      el
-    ] || '#fff';
+  const col = RELEM[el] || '#fff';
   for (const sp of ready) {
     const g = raidNearestGob(u, aggro, RAID.shootRange);
     if (!g) return false;
@@ -717,46 +721,52 @@ function raidHealUnit(u, t, amt, quiet) {
   R.healed = (R.healed || 0) + amt;
   raidAggro().forEach(g => g.threat.set(u, (g.threat.get(u) || 0) + amt * RAID.healThreat));
 }
+const healReach = k => k.range || RAID.healRange;
 // Chooses and uses one of this healer's own spells. Returns true if a spell was used.
 function raidHeal(u, alive, aggro, only) {
   // A spell the player picks only waits for the short pause between spells, not for attacks.
   if (only ? (u.hgcd || 0) > 0 : u.cd > 0) return false;
   const base = RAID.healBase + u.atk * RAID.healAtk,
     pct = o => o.hp / o.max,
-    inR = alive.filter(o => rdist(o, u) < RAID.healRange).sort((a, b) => pct(a) - pct(b)),
-    low = inR[0],
+    // Each spell reaches its own distance (HEAL_SKILLS range).
+    inReach = k => alive.filter(o => rdist(o, u) < healReach(k)).sort((a, b) => pct(a) - pct(b)),
+    lowIn = k => k && inReach(k)[0],
     safe = !aggro.some(g => rdist(g, u) < RAID.kiteAt * 1.6),
     tank = alive.find(o => o.beh === 'tank');
   const ready = (u.c.heals || ['mend'])
     .map(id => HEAL_SKILLS[id] && { id, ...HEAL_SKILLS[id] })
     .filter(k => k && (u.hcd[k.id] || 0) <= 0 && u.mp >= k.mp);
-  const of = t => ready.find(k => k.type === t);
+  const of = t => ready.find(k => k.type === t),
+    ins = of('instant'),
+    cst = of('cast'),
+    hot = of('hot'),
+    grp = of('group'),
+    li = lowIn(ins),
+    lc = lowIn(cst);
   let k = null,
     tgt = null;
-  if (of('group') && inR.filter(o => pct(o) < 0.75 && rdist(o, u) < of('group').range).length >= 3)
-    k = of('group');
-  else if (low && pct(low) < 0.35 && of('instant')) [k, tgt] = [of('instant'), low];
-  else if (low && pct(low) < 0.6 && safe && of('cast')) [k, tgt] = [of('cast'), low];
-  else if (of('hot')) {
-    const h = of('hot'),
-      t = [tank]
-        .concat(inR)
-        .find(
-          o =>
-            o &&
-            !o.dead &&
-            pct(o) < 0.9 &&
-            !(o.hots || []).some(x => x.id === h.id) &&
-            rdist(o, u) < RAID.healRange,
-        );
-    if (t) [k, tgt] = [h, t];
+  if (grp && inReach(grp).filter(o => pct(o) < 0.75).length >= 3) k = grp;
+  else if (li && pct(li) < 0.35) [k, tgt] = [ins, li];
+  else if (lc && pct(lc) < 0.6 && safe) [k, tgt] = [cst, lc];
+  else if (hot) {
+    const t = [tank]
+      .concat(inReach(hot))
+      .find(
+        o =>
+          o &&
+          !o.dead &&
+          pct(o) < 0.9 &&
+          !(o.hots || []).some(x => x.id === hot.id) &&
+          rdist(o, u) < healReach(hot),
+      );
+    if (t) [k, tgt] = [hot, t];
   }
-  if (!k && low && pct(low) < 0.8 && of('instant')) [k, tgt] = [of('instant'), low];
-  if (!k && low && pct(low) < 0.5 && of('cast') && safe) [k, tgt] = [of('cast'), low];
-  // The player picked the spell: it goes to whoever in range is most hurt.
+  if (!k && li && pct(li) < 0.8) [k, tgt] = [ins, li];
+  if (!k && lc && pct(lc) < 0.5 && safe) [k, tgt] = [cst, lc];
+  // The player picked the spell: it goes to whoever in its reach is most hurt.
   if (only) {
     k = ready.find(x => x.id === only);
-    tgt = low;
+    tgt = lowIn(k);
     if (!k || (!tgt && k.type !== 'group')) return false;
   }
   if (!k) return false;
@@ -896,6 +906,71 @@ function raidUseItem(u, i) {
   u.tagT = 1.2;
   return '';
 }
+// Where a damage skill reaches (r, around the champion) and the area it hits (area, around
+// its target), for the ring shown on the ground.
+function raidDpsRing(u, k) {
+  const reach = u.beh === 'melee' ? 34 : RAID.shootRange,
+    col = '#ff8a5a';
+  if (k.type === 'cleave') return { r: k.range, col };
+  if (k.type === 'volley') return { r: reach, area: k.range, col };
+  if (k.type === 'bleed') return { r: reach, col };
+  if (k.type === 'step') return { r: 320, col: '#b69cff' };
+  if (k.type === 'clone') return { r: 150, col: '#b69cff' };
+  return null;
+}
+// The ring shown under a selected champion when no ability is being previewed.
+function raidBaseRing(u) {
+  if (u.beh === 'healer') {
+    const r = Math.max(...(u.c.heals || ['mend']).map(id => healReach(HEAL_SKILLS[id] || {})));
+    return { r, col: '#7dffa8', heal: 1 };
+  }
+  if (u.beh === 'ranged') return { r: RAID.shootRange, col: '#ffe9a8' };
+  return null;
+}
+function raidItemRing(u, i) {
+  const it = u.c.inv[i],
+    k = it && CONSUMABLE[it.k];
+  return k && k.bomb ? { r: RAID.shootRange, area: k.range, col: '#ff7b22' } : null;
+}
+const rgba = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+};
+// Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
+// ability shows its own reach brightly, plus the area it would hit around its target.
+function raidDrawRings(x) {
+  const u = R.sel;
+  if (!u || u.dead || R.over) return;
+  const pv = R.pv && R.pv.u === u ? R.pv.ring : null,
+    g = pv || raidBaseRing(u);
+  if (!g || !g.r) return;
+  x.fillStyle = rgba(g.col, pv ? 0.12 : 0.05);
+  x.strokeStyle = rgba(g.col, pv ? 0.9 : 0.35);
+  x.lineWidth = pv ? 2.5 : 1.5;
+  x.setLineDash(pv ? [] : [8, 6]);
+  x.beginPath();
+  x.arc(u.x, u.y, g.r, 0, 7);
+  x.fill();
+  x.stroke();
+  x.setLineDash([]);
+  if (pv && pv.area) {
+    const t = raidNearestGob(
+      u,
+      R.gobs.filter(o => !o.dead),
+      g.r,
+    );
+    if (t) {
+      x.strokeStyle = rgba(g.col, 0.9);
+      x.fillStyle = rgba(g.col, 0.18);
+      x.setLineDash([5, 4]);
+      x.beginPath();
+      x.arc(t.x, t.y, pv.area, 0, 7);
+      x.fill();
+      x.stroke();
+      x.setLineDash([]);
+    }
+  }
+}
 // Every ability this champion can cast by hand. wait(): seconds until it can be used.
 function raidAbilities(u) {
   const c = u.c,
@@ -911,6 +986,7 @@ function raidAbilities(u) {
           d: k.d,
           mp: k.mp,
           cd: k.cd,
+          ring: { r: healReach(k), col: '#7dffa8', heal: 1 },
           wait: () => Math.max(u.hcd[id] || 0, u.hgcd || 0),
         });
     });
@@ -925,6 +1001,11 @@ function raidAbilities(u) {
           d: sp.d,
           mp: sp.mp,
           cd: sp.cd,
+          ring: {
+            r: RAID.shootRange,
+            area: sp.type === 'chain' ? 90 : sp.range,
+            col: RELEM[c.el] || '#ffffff',
+          },
           wait: () => Math.max(u.hcd[sp.n] || 0, u.scd),
         }),
       );
@@ -939,6 +1020,7 @@ function raidAbilities(u) {
           d: k.d,
           mp: k.mp,
           cd: k.cd,
+          ring: raidDpsRing(u, k),
           wait: () => Math.max(u.hcd[id] || 0, u.scd),
         });
     });
@@ -949,6 +1031,7 @@ function raidAbilities(u) {
         e: '📣',
         n: 'Taunt',
         d: 'Pulls every monster nearby onto this tank.',
+        ring: { r: RAID.tauntR, col: '#ffb347' },
         mp: RAID.skill.tank.mp,
         cd: RAID.skill.tank.cd,
         wait: () => Math.max(0, u.scd),
@@ -1508,11 +1591,45 @@ function raidOpen() {
         u = p && R && R.units[+p.dataset.ru];
       if (u && !u.dead && !R.over) raidSelect(R.sel === u ? null : u);
     });
-    o.querySelector('#rsel').addEventListener('click', e => {
+    const rsel = o.querySelector('#rsel'),
+      ringFor = b => {
+        const u = R && R.sel;
+        if (!u || !b) return null;
+        if (b.dataset.ra) {
+          const a = raidAbilities(u).find(x => x.id === b.dataset.ra);
+          return a && a.ring;
+        }
+        return b.dataset.rb ? raidItemRing(u, +b.dataset.rb) : null;
+      },
+      preview = b => {
+        if (!R) return;
+        const ring = ringFor(b);
+        R.pv = ring ? { u: R.sel, ring } : null;
+      };
+    // Press and hold (or hover with a mouse) an ability to see its range on the ground.
+    rsel.addEventListener('pointerdown', e => {
+      const b = e.target.closest('[data-ra],[data-rb]');
+      if (!R || !b) return;
+      R.press = { t: performance.now(), mouse: e.pointerType === 'mouse' };
+      preview(b);
+    });
+    rsel.addEventListener('pointerover', e => {
+      if (e.pointerType === 'mouse') preview(e.target.closest('[data-ra],[data-rb]'));
+    });
+    const endPress = e => {
+      if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
+    };
+    ['pointerup', 'pointercancel', 'pointerout'].forEach(t => rsel.addEventListener(t, endPress));
+    rsel.addEventListener('contextmenu', e => e.preventDefault());
+    rsel.addEventListener('click', e => {
       const b = e.target.closest('button'),
         u = R && R.sel;
       if (!b || !u) return;
       const d = b.dataset;
+      // A long press on a touch screen only shows the range; a quick tap casts.
+      const peek = R.press && !R.press.mouse && performance.now() - R.press.t > 400;
+      R.press = null;
+      if (peek && (d.ra || d.rb)) return;
       let m = '';
       if (d.rt) R.tab = d.rt;
       else if (d.rx === 'close') R.sel = null;
@@ -1983,6 +2100,8 @@ function raidDraw() {
     x.stroke();
     x.globalAlpha = 1;
   });
+  raidDrawRings(x);
+  const hv = R.sel && R.pv && R.pv.u === R.sel && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
   // Champions.
   R.units.forEach(u => {
     if (!vis(u.x, u.y, 30)) return;
@@ -2042,7 +2161,16 @@ function raidDraw() {
       x.arc(u.x, u.y, 16, 0, 7);
       x.stroke();
     }
-    x.globalAlpha = u.hid > 0 ? 0.3 : 1;
+    // While a heal is previewed: allies it can reach glow, the rest fade.
+    const reach = hv && rdist(u, R.sel) < hv.r;
+    if (reach) {
+      x.strokeStyle = 'rgba(125,255,168,.95)';
+      x.lineWidth = 3;
+      x.beginPath();
+      x.arc(u.x, u.y, 17, 0, 7);
+      x.stroke();
+    }
+    x.globalAlpha = u.hid > 0 ? 0.3 : hv && !reach ? 0.4 : 1;
     x.fillStyle = u.hitT > 0 ? '#fff' : RCOL[u.c.role];
     x.beginPath();
     x.arc(u.x, u.y, 13, 0, 7);
