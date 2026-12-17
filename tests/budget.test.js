@@ -79,6 +79,7 @@ module.exports = {
             room: !!IN,
             i3: !!I3,
             d3: !!D3,
+            why: t3Why,
           }));
           throw new Error(
             `${name}: ${e.message.split('\n')[0]} ${JSON.stringify(state)} ${page.errors.join(' | ')}`,

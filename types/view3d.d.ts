@@ -44,6 +44,10 @@ interface Town3D {
   look: Vec3 | null;
   clock: number;
   vf: number;
+  /** Blank looks in a row at the drawn picture (see t3Verify). */
+  blank: number;
+  /** When the next look at the picture may be taken (performance.now). */
+  vNext: number;
   chars?: Record<string, Obj3>;
   rigs?: Record<string, Rig3>;
   mats?: Record<string, Lambert3>;

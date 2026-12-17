@@ -236,16 +236,18 @@ function t3Fail(why) {
   if (T3 && T3.ren) T3.ren.domElement.remove();
   if (typeof draw === 'function') draw();
 }
-// Once, a few frames in: sample a grid of the drawn picture. A real view has many colours; one
-// flat colour (or nothing, for a canvas of no size) means 3D shows nothing here, so use 2D.
+// A few frames in: sample a grid of the drawn picture. A real view has many colours; one flat
+// colour (or nothing, for a canvas of no size) means 3D shows nothing here, so use 2D. On a slow
+// device the first frames can be dark while pictures still load, so a blank one is looked at
+// again later, and only T3_BLANK blank looks in a row (some seconds apart) turn 3D off.
 export let t3Why = '';
+export const T3_BLANK = { looks: 4, gap: 1500 }; // gap: ms between looks
 export function t3Verify() {
   const gl = T3.ren.getContext(),
     W = gl.drawingBufferWidth,
     H = gl.drawingBufferHeight;
   // Only a view with a real size can be judged (a hidden one is a pixel or two).
-  if (T3.ok || W < 16 || H < 16 || ++T3.vf < 3) return;
-  T3.ok = true;
+  if (T3.ok || W < 16 || H < 16 || ++T3.vf < 3 || performance.now() < T3.vNext) return;
   const px = new Uint8Array(4),
     seen = new Set();
   for (let i = 1; i < 9; i++)
@@ -262,7 +264,14 @@ export function t3Verify() {
       );
       seen.add(px.join());
     }
-  if (seen.size < 3) t3Fail(`the 3D picture came out blank (${W}×${H}, ${[...seen][0]})`);
+  if (seen.size >= 3) {
+    T3.ok = true;
+    return;
+  }
+  T3.blank++;
+  T3.vNext = performance.now() + T3_BLANK.gap;
+  if (T3.blank >= T3_BLANK.looks)
+    t3Fail(`the 3D picture came out blank (${W}×${H}, ${[...seen][0]})`);
 }
 // Draws one 3D frame; if it throws, 3D is switched off and false says to draw in 2D instead.
 export function t3Safe(fn) {
@@ -324,6 +333,8 @@ function t3Create() {
     look: null,
     clock: 0,
     vf: 0,
+    blank: 0,
+    vNext: 0,
   };
   for (let i = 0; i < 6; i++) {
     const l = new THREE.PointLight(0xffb860, 0, 7, 1.6);

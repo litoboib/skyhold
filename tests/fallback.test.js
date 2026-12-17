@@ -62,8 +62,11 @@ module.exports = {
           this.clear();
         };
       });
-      await page.waitForTimeout(800);
-      eq(await page.evaluate(() => t3Broken), true, 'blank picture noticed');
+      // One blank look is not enough (a slow device can still be loading its pictures)...
+      await page.waitForFunction(() => T3.blank >= 1);
+      eq(await page.evaluate(() => t3Broken), false, 'gave up on the first blank look');
+      // ...but a picture that stays blank turns 3D off.
+      await page.waitForFunction(() => t3Broken, null, { timeout: 30000 });
     }),
   'a hidden town view does not stop the town or switch off 3D': () =>
     // The "all blue screen": a view with no size made the 2D draw throw and stopped the loop.
