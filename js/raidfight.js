@@ -568,7 +568,7 @@ function raidStep(dt) {
       }
     });
     u.hots = (u.hots || []).filter(h => h.left > 0);
-    if (!fighting) u.hp = Math.min(u.max, u.hp + u.max * R.regen * dt);
+    // No healing with time: only a healer's spells and potions bring health back in a battle.
     u.bagCd = Math.max(0, u.bagCd - dt);
     u.hgcd = Math.max(0, (u.hgcd || 0) - dt);
     // On auto, champions drink a potion from their own bag when close to falling.

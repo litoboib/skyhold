@@ -54,7 +54,6 @@ const RAID = {
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
   aggroR: 170, // goblins notice the party this close
-  restRegen: 0.04, // health regained per second between fights, as a share of max
   loseDead: 3, // the raid fails when this many champions fall
   lootWin: 3, // loot compared with a normal level-1 win
   drops: 3, // gear pieces for liberating the town
@@ -84,7 +83,6 @@ const DUNGEON = {
   perRoom: 6, // monsters per room at level 1...
   perRoomGrow: 0.05, // ...plus this many more for each level
   roomGap: 330, // distance between rooms
-  restRegen: 0.03, // health regained per second between rooms, as a share of max
 };
 // Exploring a level at your own pace (js/delve.js): the party goes only where you send it, and
 // champions hold their ground unless set to engage.

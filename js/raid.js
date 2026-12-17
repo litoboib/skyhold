@@ -116,7 +116,6 @@ function startTown(L) {
       cd: RAID.gobCd,
     },
     boss: { hp: RAID.bossHp, atk: RAID.bossAtk },
-    regen: RAID.restRegen,
   });
 }
 // A dungeon level, fought in real time. Monsters grow 10% per level (mon() in combat.js).
@@ -146,7 +145,6 @@ function startDungeon(L) {
       cd: T.cd,
     },
     boss: { hp: DUNGEON.bossHp, atk: DUNGEON.bossAtk },
-    regen: DUNGEON.restRegen,
   });
 }
 function startBattle(cfg) {
@@ -239,7 +237,6 @@ function startBattle(cfg) {
     bn: cfg.bn,
     mon: M.name,
     mcd: M.cd,
-    regen: cfg.regen,
     map,
     units,
     gobs,
@@ -369,7 +366,6 @@ function startDefense() {
       cd: T.cd,
     },
     boss: { hp: 1, atk: 1 },
-    regen: DUNGEON.restRegen,
   });
   // Guards fight harder than the other defenders.
   R.units.forEach(u => {
