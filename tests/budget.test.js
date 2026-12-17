@@ -70,8 +70,19 @@ module.exports = {
     for (const [name, limit] of Object.entries(LIMIT.calls)) {
       const page = await open({ seed: 'perf', calm: true });
       try {
-        await SCENES[name](page).catch(e => {
-          throw new Error(`${name}: ${e.message.split('\n')[0]}`);
+        await SCENES[name](page).catch(async e => {
+          // What the 3D views were doing, to tell a slow machine from a broken view.
+          const state = await page.evaluate(() => ({
+            t3: !!T3,
+            ready: !!T3 && T3.ready,
+            want: t3Want(),
+            room: !!IN,
+            i3: !!I3,
+            d3: !!D3,
+          }));
+          throw new Error(
+            `${name}: ${e.message.split('\n')[0]} ${JSON.stringify(state)} ${page.errors.join(' | ')}`,
+          );
         });
         await page.waitForTimeout(1500); // the art loads and the first frames are drawn
         // The most calls any one frame takes over half a second.

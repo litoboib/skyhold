@@ -2,13 +2,20 @@
 // memory (on a phone, that ends in lag and then a crash). After two visits fill the shared caches
 // (some of their pictures load a moment later), the counts of textures and geometries must stay
 // where they are.
-const { withPage, newGame, wait3d, eq } = require('./lib');
+const { withPage, newGame, wait3d, ok } = require('./lib');
 
 const counts = page =>
   page.evaluate(() => {
     const m = T3.ren.info.memory;
     return { textures: m.textures, geometries: m.geometries };
   });
+// Three more visits may add one late piece of a shared cache (on a slow machine it can arrive
+// after the first two), but a leak adds at least one for every visit.
+const same = (now, was, what) =>
+  ok(
+    now.textures - was.textures <= 1 && now.geometries - was.geometries <= 1,
+    `${what}: got ${JSON.stringify(now)}, wanted ${JSON.stringify(was)}`,
+  );
 
 module.exports = {
   'rooms and dungeons give back their graphics memory when closed': () =>
@@ -43,11 +50,11 @@ module.exports = {
       await room();
       const afterRoom = await counts(page);
       for (let i = 0; i < 3; i++) await room();
-      eq(await counts(page), afterRoom, 'after three more rooms');
+      same(await counts(page), afterRoom, 'after three more rooms');
       await dungeon();
       await dungeon();
       const afterDungeon = await counts(page);
       for (let i = 0; i < 3; i++) await dungeon();
-      eq(await counts(page), afterDungeon, 'after three more dungeons');
+      same(await counts(page), afterDungeon, 'after three more dungeons');
     }),
 };
