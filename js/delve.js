@@ -399,7 +399,7 @@ function delveChest(c) {
     gold = Math.round(DELVE.chestGold[0] + DELVE.chestGold[1] * L);
   S.res.gold += gold;
   let got = `🪙${gold}`;
-  if (Math.random() < DELVE.chestItem) {
+  if (rand() < DELVE.chestItem) {
     const it = newConsumable();
     stashAdd(it);
     got += ` and ${CONSUMABLE[it.k].e} ${CONSUMABLE[it.k].n}`;

@@ -41,7 +41,7 @@ function raidHurtGob(g, d, u, kind) {
       u.c.cls === 'Necromancer' &&
       !u.clone &&
       R.clones.filter(k => k.minion && !k.dead).length < 3 &&
-      Math.random() < 0.3
+      rand() < 0.3
     ) {
       R.clones.push({
         clone: true,
@@ -98,7 +98,7 @@ function raidHurtUnit(u, d, from) {
     const bf = raidAlive().find(
       o => o !== u && relV(o.name, u.name) >= 60 && o.hp > d && rdist(o, u) < 150,
     );
-    if (bf && Math.random() < 0.35) {
+    if (bf && rand() < 0.35) {
       u.saved = 1;
       bf.hp -= Math.round(d * 0.6);
       R.saves.push(`${bf.name} threw themselves in front of ${u.name}!`);
@@ -167,7 +167,7 @@ function raidBuffMul() {
 function raidStrike(u, g) {
   const B = R.buff,
     crit =
-      Math.random() <
+      rand() <
       0.1 +
         (u.c.cls === 'Assassin' ? 0.25 : 0) +
         ((u.rw && u.rw.crit) || 0) +
@@ -286,8 +286,7 @@ function raidDps(u, aggro, only) {
         dead: false,
       });
       aggro.forEach(g => {
-        if (rdist(g, u) < 150 && Math.random() < 0.5)
-          g.threat.set(R.clones[R.clones.length - 1], 30);
+        if (rdist(g, u) < 150 && rand() < 0.5) g.threat.set(R.clones[R.clones.length - 1], 30);
       });
       R.fx.push({ k: 'puff', x: u.x + 16, y: u.y + 6, t: 0.5 });
     } else continue;
@@ -778,7 +777,7 @@ function raidStep(dt) {
         t,
         g.atk *
           (g.weak > 0 || DB.Hex > 0 ? SUPPORT.Hex : 1) *
-          (!(DB.Silence > 0) && Math.random() < 0.2 ? 2 : 1),
+          (!(DB.Silence > 0) && rand() < 0.2 ? 2 : 1),
         g,
       );
       g.cd = ((g.mcd || R.mcd) * (g.boss ? 1.3 : 1)) / slow;

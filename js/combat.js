@@ -23,7 +23,7 @@ const monLook = g => ({ ...famOf(R && R.mon).look, ...(kindOf(g).look || {}) });
 function rollKind(fam) {
   const ro = fam.roster,
     tot = ro.reduce((a, r) => a + r[1], 0);
-  let x = Math.random() * tot;
+  let x = rand() * tot;
   for (const [k, w] of ro) if ((x -= w) < 0) return k;
   return ro[0][0];
 }
@@ -58,8 +58,8 @@ function runResult(w, team, L) {
       .filter(Boolean);
     if (!it.length) return;
     had = true;
-    if (Math.random() >= 0.25) return;
-    const got = it.sort(() => Math.random() - 0.5).slice(0, 1 + rnd(it.length));
+    if (rand() >= 0.25) return;
+    const got = it.sort(() => rand() - 0.5).slice(0, 1 + rnd(it.length));
     S.stash.push(...got);
     rec.push(
       got.length === it.length && it.length > 1

@@ -58,7 +58,7 @@ function bfEvents() {
     for (let j = i + 1; j < al.length; j++) {
       const a = al[i],
         b = al[j];
-      if (relV(a.name, b.name) < 60 || Math.random() >= 0.02) continue;
+      if (relV(a.name, b.name) < 60 || rand() >= 0.02) continue;
       const k = rnd(3);
       let txt;
       if (k === 0) {

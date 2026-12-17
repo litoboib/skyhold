@@ -4,7 +4,7 @@
 function pickW(tab, f, ok = () => true) {
   const ks = Object.keys(tab).filter(k => tab[k][f] > 0 && ok(tab[k])),
     tot = ks.reduce((a, k) => a + tab[k][f], 0);
-  let r = Math.random() * tot;
+  let r = rand() * tot;
   for (const k of ks) if ((r -= tab[k][f]) < 0) return k;
   return ks[ks.length - 1];
 }

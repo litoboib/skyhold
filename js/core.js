@@ -1,5 +1,23 @@
 // Core helpers and game state: random helpers, UI state variables, save/load, resource checks.
-const rnd = n => Math.floor(Math.random() * n);
+
+// The game's dice: summons, drops, maps, fights and events roll rand(); purely visual touches
+// (sparks, rain, idle animations) use Math.random, so they never change what happens.
+// Repeatable randomness, for tests and bug hunting: when the page sets window.SKYHOLD_SEED
+// before the game loads (tests/lib.js does with open({ seed })), rand() gives the same numbers
+// every run, so the same steps give the same summons, drops and maps. Players never set it.
+let rand = Math.random;
+if (typeof window !== 'undefined' && window.SKYHOLD_SEED !== undefined) {
+  let a = 0;
+  for (const ch of String(window.SKYHOLD_SEED)) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;
+  // mulberry32: small, fast and well spread.
+  rand = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = n => Math.floor(rand() * n);
 const pick = a => a[rnd(a.length)];
 let S,
   busy = false,

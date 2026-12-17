@@ -50,7 +50,7 @@ function leisureOf(c) {
     const lk = LEISURE.likes[c.pers] || {},
       ws = open.map(k => LEISURE.spots[k].w * (lk[k] ?? 1)),
       tot = ws.reduce((a, b) => a + b, 0);
-    let r = Math.random() * tot,
+    let r = rand() * tot,
       k = open[0] || 'wander';
     for (let i = 0; i < open.length; i++)
       if ((r -= ws[i]) < 0) {
@@ -58,7 +58,7 @@ function leisureOf(c) {
         break;
       }
     const [a, b] = LEISURE.stay;
-    c.idle = { k, h: a + Math.random() * (b - a) };
+    c.idle = { k, h: a + rand() * (b - a) };
   }
   return c.idle.k;
 }
@@ -78,7 +78,7 @@ function walkOf(c) {
       y: WN[i][1],
       at: i,
       to: pick(wNext(i)),
-      wait: Math.random() * 3,
+      wait: rand() * 3,
     };
   }
   return w;
@@ -102,8 +102,8 @@ function walkStep(dt) {
       w.y = ty;
       const nx = wNext(w.to).filter(j => j !== w.at);
       w.at = w.to;
-      w.to = pick(nx.length && Math.random() < 0.85 ? nx : wNext(w.at));
-      if (Math.random() < WANDER.pause) w.wait = 1 + Math.random() * 4;
+      w.to = pick(nx.length && rand() < 0.85 ? nx : wNext(w.at));
+      if (rand() < WANDER.pause) w.wait = 1 + rand() * 4;
     } else {
       w.x += (dx / d) * s;
       w.y += (dy / d / 1.5) * s;
@@ -164,12 +164,12 @@ function wanderHour() {
   ws.forEach(c => {
     const cu = c.pers === 'Curious' ? WANDER.curious : 1;
     c.hap = Math.min(100, (c.hap ?? 50) + WANDER.cheer);
-    if (Math.random() < WANDER.find * cu) {
+    if (rand() < WANDER.find * cu) {
       const r = pick(WANDER.res),
         v = WANDER.amt[0] + rnd(WANDER.amt[1] - WANDER.amt[0] + 1);
       S.res[r] = (S.res[r] || 0) + v;
       log(c, RESI[r], `found ${v} ${RESN[r].toLowerCase()} behind the ${pick(WANDER.spots)}`, 1);
-    } else if (Math.random() < WANDER.item * cu) {
+    } else if (rand() < WANDER.item * cu) {
       const it = newConsumable();
       stashAdd(it);
       log(
@@ -182,7 +182,7 @@ function wanderHour() {
   });
   for (let i = 0; i < ws.length; i++)
     for (let j = i + 1; j < ws.length; j++) {
-      if (Math.random() >= WANDER.meet) continue;
+      if (rand() >= WANDER.meet) continue;
       const a = ws[i],
         b = ws[j];
       bondPairs([a, b], WANDER.bond);

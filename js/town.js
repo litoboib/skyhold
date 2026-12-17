@@ -60,7 +60,7 @@ function prodHour() {
       c.sk = c.sk || {};
       c.sk.guard = (c.sk.guard || 0) + 1;
       c.rs = Math.min(100, (c.rs ?? 50) + (g.pat ? 0.5 : 0.2));
-      if (g.pat && !wxNow().w.nopat && Math.random() < 0.1) {
+      if (g.pat && !wxNow().w.nopat && rand() < 0.1) {
         const r = pick(['wood', 'stone', 'gold']),
           v = 3 + rnd(6);
         S.res[r] += v;
@@ -261,7 +261,7 @@ function bindWork(el) {
           c = it && enchCost(it);
         if (!it || !erune || !afford(c) || !ws.length) return;
         for (const k in c) S.res[k] -= c[k];
-        if (Math.random() < enchChance(ws, erune)) {
+        if (rand() < enchChance(ws, erune)) {
           it.r = erune;
           emsg = `✨ The ${ELS[erune].n.toLowerCase()} rune took hold on ${it.n}.`;
         } else emsg = `💨 The rune fizzled. ${it.n} is unharmed, but the materials are spent.`;

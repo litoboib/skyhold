@@ -1,5 +1,5 @@
 // Champions: summoning, stats, classes, XP, the Units screen, skins, synthesizer, resolve, fallen, legends.
-const vr = () => Math.round((0.9 + Math.random() * 0.2) * 100) / 100;
+const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 function newName() {
   S.used = S.used || [];
   let n,
@@ -36,7 +36,7 @@ function summon(hero) {
     const i = roles.indexOf(hero.role);
     roles.splice(i >= 0 ? i : roles.length - 1, 1);
   }
-  roles.sort(() => Math.random() - 0.5);
+  roles.sort(() => rand() - 0.5);
   const big = rnd(roles.length);
   S.champs = roles.map((role, i) =>
     i === big
@@ -81,7 +81,7 @@ function stats(c) {
 }
 // Picks a healer's own set of spells: always at least one that heals a single ally quickly.
 function pickHeals(c) {
-  const ids = Object.keys(HEAL_SKILLS).sort(() => Math.random() - 0.5),
+  const ids = Object.keys(HEAL_SKILLS).sort(() => rand() - 0.5),
     n = Math.min(ids.length, HEAL_LEARN[c.star] || 2),
     out = ids.slice(0, n);
   if (!out.some(id => ['instant', 'cast'].includes(HEAL_SKILLS[id].type))) {
@@ -124,7 +124,7 @@ function pickDps(c) {
   const style = c.cls === 'Brawler' || c.cls === 'Assassin' ? 'melee' : 'ranged',
     ids = Object.keys(DPS_SKILLS)
       .filter(id => DPS_SKILLS[id].for.includes(style) || DPS_SKILLS[id].for.includes(c.cls))
-      .sort(() => Math.random() - 0.5);
+      .sort(() => rand() - 0.5);
   return ids.slice(0, Math.min(ids.length, DPS_LEARN[c.star] || 1));
 }
 function summonOne() {
@@ -132,7 +132,7 @@ function summonOne() {
   const cost = SUMMON_GOLD;
   if (busy || S.res.gold < cost || S.bench.length >= 10) return;
   S.res.gold -= cost;
-  if (legendFree('emberlyn') && Math.random() < 0.015) {
+  if (legendFree('emberlyn') && rand() < 0.015) {
     S.bench.push(makeLegend('emberlyn'));
     S.legendNew = true;
     save();
@@ -156,7 +156,7 @@ function starOdds() {
   return SUMMON_ODDS.base.map(([s, p]) => [s, (p * rest) / tot]).concat(hi);
 }
 function rollStar() {
-  let r = Math.random() * 100;
+  let r = rand() * 100;
   for (const [s, p] of starOdds()) {
     if (r < p) return s;
     r -= p;
@@ -474,7 +474,7 @@ function tryPromote(c) {
   const p = promoInfo(c);
   if (!p || !p.ready || !p.paid || busy) return;
   for (const r in p.cost) S.res[r] -= p.cost[r];
-  const roll = Math.random() * 100;
+  const roll = rand() * 100;
   if (roll < p.death) {
     const inParty = S.champs.includes(c);
     S.champs = S.champs.filter(x => x !== c);

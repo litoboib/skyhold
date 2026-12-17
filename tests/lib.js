@@ -29,7 +29,8 @@ async function closeBrowser() {
 }
 
 // A new phone-sized page with the game loaded and a clean save. `errors` collects page errors
-// and console errors (GPU driver chatter is ignored). opts.init runs before the game loads.
+// and console errors (GPU driver chatter is ignored). opts.init runs before the game loads;
+// opts.seed makes its randomness repeat.
 async function open(opts = {}) {
   const b = await getBrowser();
   const ctx = await b.newContext({
@@ -43,6 +44,9 @@ async function open(opts = {}) {
   page.on('console', m => {
     if (m.type() === 'error' && !/GL Driver|GPU stall/.test(m.text())) errors.push(m.text());
   });
+  // opts.seed makes the game's randomness repeat (see the top of js/core.js).
+  if (opts.seed !== undefined)
+    await page.addInitScript(seed => (window.SKYHOLD_SEED = seed), String(opts.seed));
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(PAGE);
   await page.evaluate(() => localStorage.clear());

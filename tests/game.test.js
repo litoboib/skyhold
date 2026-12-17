@@ -65,4 +65,23 @@ module.exports = {
       });
       eq(r, ['G', true, null], 'kept own weapon, no second starter');
     }),
+  // The same seed gives the same summons, hero colour and dungeon map (tests/lib.js open({ seed })).
+  'a seed makes the game repeat': async () => {
+    const run = seed =>
+      withPage({ seed }, async page => {
+        await newGame(page);
+        run.out = await page.evaluate(() => {
+          startDungeon(2);
+          return JSON.stringify([
+            allC().map(c => [c.name, c.role, c.cls, c.star, c.col]),
+            R.map.rooms.map(r => [r.x, r.y, r.w, r.h]),
+          ]);
+        });
+      }).then(() => run.out);
+    const a = await run('skyhold'),
+      b = await run('skyhold'),
+      c = await run('another');
+    eq(a, b, 'same seed, same game');
+    ok(a !== c, 'another seed gives another game');
+  },
 };

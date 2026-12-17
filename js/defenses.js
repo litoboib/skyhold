@@ -169,7 +169,7 @@ function breakDamage(f) {
     .concat(S.lodge.hp > 0 ? [{ o: S.lodge, n: 'Champion lodge' }] : []);
   for (let j = 0; j < Math.max(1, Math.round(BREAK.hits * f)) && tg.length; j++) {
     const t = pick(tg),
-      d = Math.round((40 + 8 * S.unlocked) * (0.7 + Math.random() * 0.6) * dmul()),
+      d = Math.round((40 + 8 * S.unlocked) * (0.7 + rand() * 0.6) * dmul()),
       rd = Math.min(t.o.hp, d);
     t.o.hp -= rd;
     hit[t.n] = (hit[t.n] || 0) + rd;

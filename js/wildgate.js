@@ -176,9 +176,9 @@ function ingFind(by, land, season, n) {
     tot = ok.reduce((a, k) => a + INGREDIENTS[k].w, 0),
     got = {};
   if (!ok.length) return got;
-  let cnt = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+  let cnt = Math.floor(n) + (rand() < n % 1 ? 1 : 0);
   while (cnt-- > 0) {
-    let x = Math.random() * tot,
+    let x = rand() * tot,
       k = ok[0];
     for (const id of ok)
       if ((x -= INGREDIENTS[id].w) < 0) {
@@ -270,7 +270,7 @@ function haul(team, z, hrs) {
 }
 function newRecruit() {
   const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']),
-    c = { name: newName(), role, star: Math.random() < 0.3 ? 2 : 1, tier: tierRoll(), v: vr() };
+    c = { name: newName(), role, star: rand() < 0.3 ? 2 : 1, tier: tierRoll(), v: vr() };
   if (SKILLS[role]) c.skill = pick(SKILLS[role]);
   addCls(c);
   ensureInv(c);
@@ -300,7 +300,7 @@ function expTick() {
     c.rs = Math.min(100, (c.rs ?? 50) + 3);
   });
   let ev = '';
-  const ro = Math.random();
+  const ro = rand();
   if (ro < 0.07 && Object.keys(got).length) {
     const r = pick(Object.keys(got));
     addR(r, got[r]);

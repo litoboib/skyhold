@@ -681,7 +681,7 @@ const roomName = k =>
 function wishes(c) {
   if (!c.wish) {
     const pool = (WISH.likes[c.pers] || Object.keys(FURNITURE)).filter(f => FURNITURE[f]);
-    c.wish = pool.sort(() => Math.random() - 0.5).slice(0, WISH.count);
+    c.wish = pool.sort(() => rand() - 0.5).slice(0, WISH.count);
   }
   const k = homeRoom(c),
     here = ((S.decor || {})[k] || []).map(d => d.f);
