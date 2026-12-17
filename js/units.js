@@ -330,6 +330,7 @@ function skillsHtml(c) {
     })
     .join('');
   const wr = Object.keys(SKL)
+    .filter(k => k !== 'arcane' || TOWER.classes.includes(c.cls))
     .map(k => {
       const h = (c.sk || {})[k] || 0,
         l = jLv(c, k);

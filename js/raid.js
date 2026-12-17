@@ -777,7 +777,7 @@ function raidMage(u, aggro, only) {
   if (u.scd > 0) return false;
   const force = !!only;
   const el = u.c.el,
-    em = (el ? elMul(el, R.mon) : 1) * raidBuffMul();
+    em = (el ? elMul(el, R.mon) : 1) * raidBuffMul() * arcMul(u.c);
   const ready = magePath(u.c)
     .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
     .reverse();

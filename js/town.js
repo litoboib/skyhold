@@ -6,7 +6,14 @@ function bcost(k, l) {
   for (const r in b) o[r] = Math.round(b[r] * m);
   return o;
 }
+const an = t => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t.toLowerCase();
 const slots = p => Math.min(3, p.l);
+// Why a building can't be built yet, or '' when it can.
+const bldLocked = k =>
+  k === 'tower' && (S.unlocked || 1) < TOWER.unlock
+    ? `Reach dungeon level ${TOWER.unlock} to build the Magic Tower.`
+    : '';
+const arcMul = c => 1 + TOWER.spellPow * (jLv(c, 'arcane') - 1);
 const jLv = (c, k) => 1 + Math.min(9, Math.floor(((c.sk || {})[k] || 0) / 24));
 const wRank = (c, k) => jLv(c, k);
 const wSpeed = (c, k) => (1 + 0.1 * (c.star - 1)) * (1 + 0.1 * (jLv(c, k) - 1));
@@ -72,6 +79,10 @@ function prodHour() {
     });
     r *= (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
     if (!r) return;
+    if (p.k === 'tower') {
+      p.made = (p.made || 0) + (p.w || []).length;
+      return;
+    }
     if (p.k === 'farm') {
       S.res.food = (S.res.food || 0) + 3 * r;
       p.made = (p.made || 0) + 3 * r;
@@ -118,7 +129,7 @@ function workHtml() {
         on = wsel === i ? 'on' : '';
       return c
         ? `<button class="ch ${on}" data-ws="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${J.e} ${SKL[JSK[p.k]].n} ${wRank(c, JSK[p.k])}</small></button>`
-        : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>Hire a ${J.t.toLowerCase()}</small></button>`;
+        : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>Hire ${an(J.t)}</small></button>`;
     }).join('') +
     '</div>';
   if (wsel != null) {
@@ -126,10 +137,20 @@ function workHtml() {
     if (c)
       h += `<div class="dt"><b>${c.name}</b> has ${Math.floor((c.sk || {})[JSK[p.k]] || 0)} hours of ${SKL[JSK[p.k]].n.toLowerCase()} experience (level ${jLv(c, JSK[p.k])} of 10).<button class="cta" data-wa="fire">Relieve worker</button></div>`;
     else {
-      const el = expEligible();
-      h += `<div class="dt"><b>Choose a ${J.t.toLowerCase()}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small></button>`).join('')}</div>` : '<p class="syp">No free reserve champions. Summon more, or relieve a chef or worker.</p>'}</div>`;
+      const el = expEligible().filter(c => p.k !== 'tower' || TOWER.classes.includes(c.cls));
+      h += `<div class="dt"><b>Choose ${an(J.t)}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small></button>`).join('')}</div>` : `<p class="syp">${p.k === 'tower' ? 'No free reserve mages. Summon a mage, or relieve one from another job.' : 'No free reserve champions. Summon more, or relieve a chef or worker.'}</p>`}</div>`;
     }
   }
+  if (p.k === 'tower')
+    h +=
+      '<h2>Tower wings</h2><div class="twg">' +
+      TOWER.wings
+        .map(w => {
+          const st = !w.live ? '🚧 Planned' : p.l >= w.lv ? '✓ Open' : '🔒 Tower Lv ' + w.lv;
+          return `<div class="tw ${w.live && p.l >= w.lv ? 'on' : ''}"><span>${w.e}</span><div><b>${w.n}</b><small>${w.d}</small></div><em>${st}</em></div>`;
+        })
+        .join('') +
+      '</div><p class="syp">The tower is still a blueprint: planned wings will open in future updates.</p>';
   return (
     h +
     `<p class="syp">Only reserve champions can work. Higher-star champions work faster, and workers speed up with experience: their skill rises a level every 24 hours worked, up to level 10.${sl < 3 ? ' Upgrade this building to open more worker slots.' : ''}</p>`
@@ -161,7 +182,7 @@ function bindWork(el) {
     b =>
       (b.onclick = () => {
         p.w = (p.w || []).concat(b.dataset.wh);
-        wmsg = b.dataset.wh + ' started work as a ' + JOB[p.k].t.toLowerCase() + '.';
+        wmsg = b.dataset.wh + ' started work as ' + an(JOB[p.k].t) + '.';
         wsel = null;
         go();
       }),
@@ -203,7 +224,17 @@ function hpBarHtml(h, m) {
 const hpMini = (h, m) =>
   `<i class="hpb" aria-hidden="true"><i style="width:${(100 * Math.max(0, h)) / m}%;background:${hpCol(h / m)}"></i></i>`;
 function calcB() {
-  S.b = { forge: 0, barracks: 0, workshop: 0, farm: 0, smithy: 0, apoth: 0, watch: 0, memorial: 0 };
+  S.b = {
+    forge: 0,
+    barracks: 0,
+    workshop: 0,
+    farm: 0,
+    smithy: 0,
+    apoth: 0,
+    watch: 0,
+    memorial: 0,
+    tower: 0,
+  };
   S.plots.forEach(p => {
     if (p && p.hp > 0) S.b[p.k] = (S.b[p.k] || 0) + p.l;
   });

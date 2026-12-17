@@ -56,6 +56,8 @@ Most balance numbers live in `js/data.js`:
   damage when they reach the gate, guard bonus)
 - `CONSUMABLE` and `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
   draughts, fire flasks), stack size and how often they drop
+- `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
+  study, spell power per Arcane study level, and its list of wings)
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
@@ -89,6 +91,15 @@ explorers), and guards fight harder. The battle opens paused, so you can place c
 Monsters that reach the gate kill residents and damage buildings. These fights give no levels,
 loot or drops, and champions who fall are gone, though their gear is saved to the stash. Breaks
 that happened while the game was closed are fought one after another when you return.
+
+## Magic Tower (work in progress)
+
+Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Reserve mages
+work there as apprentices: every hour of study raises their Arcane study skill (a level every 24
+hours, up to 10), and each level adds 2% spell power in battle. Study never raises a champion's
+level. The tower screen also lists planned wings (spell research, elemental attunement,
+enchanting, mana well, scrying orb, grand library). To add one, give its `TOWER.wings` entry
+`live: true` and write its feature.
 
 ## Project layout
 

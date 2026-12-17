@@ -10,7 +10,9 @@ function lobbyDraw() {
     .map(([i, v]) => `<span>${i} <b>${v}</b></span>`)
     .join('');
   g('lsay').textContent = tip();
-  g('ldot').hidden = !(Object.keys(BLD).some(k => afford(bcost(k, 0))) || S.report);
+  g('ldot').hidden = !(
+    Object.keys(BLD).some(k => afford(bcost(k, 0)) && !bldLocked(k)) || S.report
+  );
   g('lbreak').textContent =
     wxNow().w.e +
     ' ' +
@@ -236,7 +238,7 @@ function tip() {
   if (S.lodge && S.lodge.rooms.some(Boolean) && !S.lodge.chefs.some(Boolean))
     return 'Your lodge residents need a chef. Assign a reserve champion to the lodge kitchen.';
   for (const k in BLD) {
-    if (afford(bcost(k, 0)))
+    if (afford(bcost(k, 0)) && !bldLocked(k))
       return (
         'You have enough loot to build or upgrade a ' + BLD[k].n + '. Tap a plot on the island.'
       );

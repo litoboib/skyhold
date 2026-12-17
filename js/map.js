@@ -27,6 +27,8 @@ const ART = {
     '<rect x="24" y="38" width="52" height="26" fill="#6e6e76"/><polygon points="20,40 50,22 80,40" fill="#3f3f46"/><rect x="30" y="46" width="14" height="12" rx="2" fill="#ff8a3d"/><rect x="33" y="49" width="8" height="6" fill="#ffd166"/><rect x="54" y="52" width="16" height="5" fill="#2e2e33"/><rect x="58" y="57" width="8" height="7" fill="#2e2e33"/><rect x="66" y="14" width="7" height="20" fill="#55555c"/><circle cx="70" cy="9" r="4" fill="#cfcfd6" opacity=".7"/>',
   apoth:
     '<rect x="32" y="30" width="36" height="34" fill="#cbb7e3"/><polygon points="28,32 50,10 72,32" fill="#4f7f5a"/><rect x="44" y="48" width="12" height="16" rx="6" fill="#4a3322"/><circle cx="40" cy="40" r="4" fill="#ffd98a"/><circle cx="60" cy="40" r="4" fill="#ffd98a"/><path d="M71 44h8v-6" stroke="#5b4430" stroke-width="1.5" fill="none"/><circle cx="79" cy="45" r="4.5" fill="#5fd17a"/><rect x="77.5" y="37" width="3" height="4" fill="#5fd17a"/>',
+  tower:
+    '<rect x="38" y="24" width="24" height="40" fill="#6d6a8f"/><rect x="38" y="56" width="24" height="8" fill="#55527a"/><polygon points="34,26 50,2 66,26" fill="#3d3a8a"/><circle cx="50" cy="8" r="3" fill="#bfe3ff"/><rect x="45" y="32" width="10" height="10" rx="5" fill="#9fd8ff"/><rect x="45" y="50" width="10" height="14" rx="5" fill="#2e2b45"/><circle cx="30" cy="20" r="1.6" fill="#e6d5ff"/><circle cx="72" cy="14" r="1.4" fill="#e6d5ff"/><circle cx="68" cy="34" r="1.2" fill="#bfe3ff"/>',
   watch:
     '<rect x="38" y="30" width="3" height="34" fill="#7a5a3a"/><rect x="59" y="30" width="3" height="34" fill="#7a5a3a"/><path d="M39 64L61 34M61 64L39 34" stroke="#8a6648" stroke-width="2"/><rect x="33" y="20" width="34" height="11" fill="#a6784a"/><polygon points="30,21 50,6 70,21" fill="#7a4b2c"/><rect x="45" y="22" width="10" height="6" fill="#2a2146"/>',
   guard:
@@ -195,11 +197,12 @@ function panelHtml(side) {
           `<button class="pb" data-act="repair" ${afford(rc) && !busy ? '' : 'disabled'}>Repair</button>`;
       } else body = hpBarHtml(p.hp, mh) + body;
     } else if (bk) {
-      const c = bcost(bk, 0);
+      const c = bcost(bk, 0),
+        lk = bldLocked(bk);
       t = BLD[bk].n;
       d = BLD[bk].d + '.';
-      body = matsHtml(c);
-      btn = `<button class="pb" data-act="build" ${afford(c) && !busy ? '' : 'disabled'}>Build</button>`;
+      body = (lk ? `<p class="pn">🔒 ${lk}</p>` : '') + matsHtml(c);
+      btn = `<button class="pb" data-act="build" ${afford(c) && !busy && !lk ? '' : 'disabled'}>Build</button>`;
     } else return '';
   }
   return `<div class="ip ${side}" role="region" aria-label="Details"><button class="x" data-act="close" aria-label="Close">✕</button><h3>${t}</h3><p class="pd">${d}</p>${body}${btn}</div>`;
@@ -209,7 +212,7 @@ function barHtml() {
     return `<div class="bb"><div class="bs">${Object.keys(BLD)
       .map(
         k =>
-          `<button class="bc ${bk === k ? 'on' : ''} ${afford(bcost(k, 0)) ? '' : 'dim'}" data-bk="${k}" aria-label="${BLD[k].n}">${art(k)}<span>${BLD[k].n}</span></button>`,
+          `<button class="bc ${bk === k ? 'on' : ''} ${afford(bcost(k, 0)) && !bldLocked(k) ? '' : 'dim'}" data-bk="${k}" aria-label="${BLD[k].n}">${art(k)}<span>${BLD[k].n}</span></button>`,
       )
       .join('')}</div></div>`;
   return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? `⏳ Break in <b class="cdv">${left()}</b>` : 'Tap a plot to build.'}</div>`;
@@ -324,7 +327,7 @@ function act(a) {
   } else if (a === 'build' || a === 'up') {
     const p = S.plots[msel],
       k = a === 'up' ? p && p.k : bk;
-    if (!k || busy || (p && p.hp < maxHp(p))) return;
+    if (!k || busy || (p && p.hp < maxHp(p)) || (!p && bldLocked(k))) return;
     const c = bcost(k, p ? p.l : 0);
     if (!afford(c)) return;
     for (const r in c) S.res[r] -= c[r];

@@ -91,6 +91,12 @@ const BLD = {
     d: 'Honors the fallen. Grieving champions recover faster and regain courage',
     c: { wood: 10, stone: 40, gold: 10 },
   },
+  tower: {
+    e: '🔮',
+    n: 'Magic Tower',
+    d: 'Reserve mages study arcane lore here. New wings open as the tower grows',
+    c: { wood: 60, stone: 80, gold: 60 },
+  },
 };
 const CLASSES = ['Archer', 'Mage', 'Brawler', 'Assassin', 'Necromancer'],
   CLS = {
@@ -248,8 +254,63 @@ const JOB = {
     rate: r => (r / 2).toFixed(2) + ' 🧪/h',
     made: p => (p.made || 0) + ' 🧪',
   },
+  tower: {
+    t: 'Apprentice',
+    e: '🧙',
+    info: 'Only mages can study here, and only from the reserve. Each hour of study raises their Arcane study skill, which adds spell power in every battle once they join a party. Study never raises a champion’s level: that still comes only from climbing the dungeon.',
+    rate: () => '+2% spell / 24 h',
+    made: p => Math.floor(p.made || 0) + ' h studied',
+  },
 };
-const JSK = { farm: 'farm', smithy: 'smith', apoth: 'brew' };
+// Magic Tower blueprint. A work in progress: only wings with live:true do anything yet; the rest
+// are planned and show as locked previews in the tower screen. `lv` is the tower level a wing
+// opens at. `unlock` is the dungeon level the player must reach before the tower can be built.
+const TOWER = {
+  unlock: 5,
+  classes: ['Mage'],
+  spellPow: 0.02,
+  wings: [
+    {
+      k: 'study',
+      e: '📖',
+      n: 'Study hall',
+      lv: 1,
+      live: true,
+      d: 'Apprentices train Arcane study. Each skill level adds 2% spell power.',
+    },
+    {
+      k: 'research',
+      e: '📜',
+      n: 'Spell research',
+      lv: 3,
+      d: 'Learn path spells before the champion level they normally need.',
+    },
+    {
+      k: 'attune',
+      e: '🌀',
+      n: 'Elemental attunement',
+      lv: 5,
+      d: 'Retrain a mage onto a different elemental path.',
+    },
+    { k: 'enchant', e: '✨', n: 'Enchanting', lv: 6, d: 'Inscribe elemental runes on gear.' },
+    { k: 'well', e: '💧', n: 'Mana well', lv: 7, d: 'Distil mana tonics for champion bags.' },
+    {
+      k: 'scry',
+      e: '🔭',
+      n: 'Scrying orb',
+      lv: 8,
+      d: 'Reveal unknown dungeon levels before your party enters.',
+    },
+    {
+      k: 'library',
+      e: '📚',
+      n: 'Grand library',
+      lv: 10,
+      d: 'Teach other classes a little magic.',
+    },
+  ],
+};
+const JSK = { farm: 'farm', smithy: 'smith', apoth: 'brew', tower: 'arcane' };
 const SKL = {
   farm: { e: '🌾', n: 'Farming', fx: 'Each level makes farm work 10% faster.' },
   cook: { e: '🍳', n: 'Cooking', fx: 'Every 2 levels, a chef can feed 1 more lodge resident.' },
@@ -260,6 +321,7 @@ const SKL = {
     n: 'Guarding',
     fx: 'Each level adds 1% health and attack in dungeon break battles.',
   },
+  arcane: { e: '📖', n: 'Arcane study', fx: 'Mages only. Each level adds 2% spell power.' },
 };
 const WX = {
   clear: { e: '☀️', n: 'Clear', d: 'Fair skies. No effects.' },
