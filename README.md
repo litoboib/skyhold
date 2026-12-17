@@ -73,8 +73,10 @@ cost nothing in speed; they are there so everything has one place to find and ba
   and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
   Champions from older saves who had no weapon get theirs once
 - `QUALITY`: the words drops are named with (Worn ... Gleaming), which set their power
-- `GRADE`: rarity grades with a stat multiplier, drop weight and first dungeon level. Only
-  Common exists for now; a rarer grade is one more entry
+- `GRADE`: rarity grades: Common, Uncommon (+15% stats), Rare (+30%, from dungeon level 3),
+  Epic (+50%, from level 8) and Legendary (+80%, from level 15), each with its colour and
+  drop chance. Graded items show a coloured border and name; victory reports list the gear
+  found
 - `SLOTS`: the equipment slots and their order on screen
 - `ENCHANT`: runes from the tower's Enchanting wing (cost by item power, success chance,
   what each element's rune adds, bonus damage for weapon runes)

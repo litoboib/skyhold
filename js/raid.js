@@ -1711,10 +1711,11 @@ function dungeonFinish(win, retreat) {
   const team = R.units.map(u => ({ ...u.c, hp: u.dead ? 0 : u.hp }));
   let fc = '',
     up = '';
+  let loot = [];
   if (win) {
     S.gear++;
     S.pop += 2;
-    for (let i = 0; i < (town ? RAID.drops : 1); i++) drop(L);
+    for (let i = 0; i < (town ? RAID.drops : 1); i++) loot = loot.concat(drop(L));
     if (town) S.liberated = (S.liberated || 0) + 1;
     fc = claimRelic(L);
     up = climbFloor(team, L);
@@ -1734,6 +1735,9 @@ function dungeonFinish(win, retreat) {
       : win
         ? `Level ${L} cleared! The champions return with 🪵${g.wood} 🪨${g.stone} 🪙${g.gold} and a new piece of gear.`
         : `${retreat ? 'The party retreated' : 'The party was beaten back'} after defeating ${R.killed} of ${R.gobs.length} ${R.mon.toLowerCase()}. They bring home a quarter of the loot: 🪵${g.wood} 🪨${g.stone} 🪙${g.gold}.`,
+    loot.length
+      ? 'Gear found: ' + loot.map(it => itemIcon(it) + ' ' + gradeName(it)).join(', ') + '.'
+      : '',
     up,
     fc,
     raidUsedLine(),

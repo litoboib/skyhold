@@ -31,6 +31,12 @@ function newItem(L) {
 const isCon = it => !!(it && CONSUMABLE[it.k]);
 const gearOf = k => GEAR[k] || GEAR.chest;
 const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
+// Grade colour on an item's slot (nothing for common items), and its name with the grade.
+const gradeCss = it => {
+  const G = !isCon(it) && it && it.g && GRADE[it.g];
+  return G ? ` style="border:2px solid ${G.col};box-shadow:inset 0 -3px 0 ${G.col}"` : '';
+};
+const gradeName = it => (it && it.g && GRADE[it.g] ? GRADE[it.g].n + ' ' : '') + itemName(it);
 // An item's type (BASES in js/gear.js), or {} for items from before item types.
 const baseOf = it => (it && BASES[it.b]) || {};
 const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : gearOf(it.k).e);
@@ -118,10 +124,14 @@ function stashAdd(it) {
   if (same) same.q += it.q;
   else S.stash.push(it);
 }
+// Dungeon loot for level L, into the stash. Returns the items.
 function drop(L) {
   S.stash = S.stash || [];
-  const n = L >= 20 ? 2 : 1;
-  for (let i = 0; i < n; i++) S.stash.push(newItem(L));
+  const n = L >= 20 ? 2 : 1,
+    got = [];
+  for (let i = 0; i < n; i++) got.push(newItem(L));
+  S.stash.push(...got);
+  return got;
 }
 function ensureInv(c) {
   if (c.hap == null) c.hap = 50;
@@ -227,9 +237,9 @@ function invHtml(c) {
   const hint = t => `<p style="font-size:13px;color:var(--mute);margin:6px 0 0">${t}</p>`;
   return `<h2 style="margin:14px 0 6px">Equipment</h2><div class="slots">${SLOTS.map(([s, l]) => {
     const e = c.eq[s];
-    return `<button class="sl" data-q="${s}" aria-label="${l}"><b>${e ? itemIcon(e) : blk(s) ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
+    return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk(s) ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
   }).join('')}</div>
- <h2 style="margin:14px 0 6px">Inventory (${c.inv.filter(Boolean).length}/10)</h2><div class="slots five">${c.inv.map((e, i) => `<button class="sl ${isel && isel.src === 'inv' && isel.i === i ? 'on' : ''}" data-v="${i}"><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`).join('')}</div>
+ <h2 style="margin:14px 0 6px">Inventory (${c.inv.filter(Boolean).length}/10)</h2><div class="slots five">${c.inv.map((e, i) => `<button class="sl ${isel && isel.src === 'inv' && isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`).join('')}</div>
  ${(S.res.potion || 0) > 0 ? `<button class="cta" id="pk" style="margin-top:6px">🧪 Pack a potion from town (${Math.floor(S.res.potion)} in stock)</button>` : hint(`Potions from the brewery can be packed here for battle. ${c.name} carries ${bagCount(c, 'potion')}.`)}
  <h2 style="margin:14px 0 6px">Stash (${S.stash.length})</h2>${
    S.stash.length
@@ -237,7 +247,7 @@ function invHtml(c) {
          .slice(0, 30)
          .map(
            (e, i) =>
-             `<button class="sl ${isel && isel.src === 'st' && isel.i === i ? 'on' : ''}" data-h="${i}"><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`,
+             `<button class="sl ${isel && isel.src === 'st' && isel.i === i ? 'on' : ''}" data-h="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`,
          )
          .join('')}</div>`
      : hint('Empty. Dungeon wins drop gear and consumables here.')
@@ -246,7 +256,7 @@ function invHtml(c) {
    it
      ? (isCon(it)
          ? `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} Used in battle from ${c.name}’s bag.</div>`
-         : `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${it.n}</b> · power +${it.p} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${useWhy(c, it) ? ' · <b>' + useWhy(c, it) + '</b>' : ''}</div>`) +
+         : `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · power +${it.p} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${useWhy(c, it) ? ' · <b>' + useWhy(c, it) + '</b>' : ''}</div>`) +
        (isel.src === 'inv'
          ? (isCon(it)
              ? it.k === 'potion'

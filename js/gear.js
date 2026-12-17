@@ -362,11 +362,19 @@ const STARTER_P = 2;
 // ---------- quality and grade ----------
 // Quality: the word a drop is named with. A drop's power is 2 + dungeon level + its index here.
 const QUALITY = ['Worn', 'Sturdy', 'Fine', 'Runed', 'Gleaming'];
-// Grade (rarity). n: shown name. col: its colour. mul: multiplies the item's stats. w: relative
-// drop weight, from: lowest dungeon level it can drop on. Only common exists for now; add rarer
-// grades here (for example rare: { n: 'Rare', col: '#4f8fe0', mul: 1.25, w: 0.1, from: 5 }).
+// Grade (rarity), from most to least common. n: shown name. col: its
+// colour (item borders and names). mul: multiplies the item's stats. w: relative drop weight
+// among the grades that can drop. from: the lowest dungeon level it can drop on (the smithy
+// counts as level smithy level × 2 + half your deepest level).
+//
+// Chances on dungeon levels 1-2: 76% common, 24% uncommon. Levels 3-7 add rare (6%), levels
+// 8-14 epic (about 1.6%), and from level 15 legendary (about 0.4%).
 const GRADE = {
-  common: { n: 'Common', col: '#9a9a9a', mul: 1, w: 1, from: 1 },
+  common: { n: 'Common', col: '#9a9a9a', mul: 1, w: 70, from: 1 },
+  uncommon: { n: 'Uncommon', col: '#3f9a5a', mul: 1.15, w: 22, from: 1 },
+  rare: { n: 'Rare', col: '#3f7fd9', mul: 1.3, w: 6, from: 3 },
+  epic: { n: 'Epic', col: '#9a4fd0', mul: 1.5, w: 1.6, from: 8 },
+  legendary: { n: 'Legendary', col: '#e08a1e', mul: 1.8, w: 0.4, from: 15 },
 };
 
 // ---------- runes, consumables and the bag ----------
