@@ -118,6 +118,7 @@ function delveMap(L, count) {
           cheer: 0,
         });
     });
+  const deco = fxDeco(rooms, rnd);
   // Bones, broken stone and worn flags for the eye.
   rooms.concat(halls).forEach(r => {
     const m = Math.round((r.w * r.h) / 9000);
@@ -177,6 +178,7 @@ function delveMap(L, count) {
     fires: lit,
     rubble,
     stones,
+    deco,
     patches: [],
     grid,
     dcell,
@@ -513,6 +515,22 @@ function delveFloor(x, ox, oy, vw, vh) {
   rects.forEach(r => inView(r) && x.fillRect(r.x - 14, r.y - 22, r.w + 28, 9));
   x.fillStyle = '#3a342e';
   rects.forEach(r => inView(r) && x.fillRect(r.x - 6, r.y - 13, r.w + 12, 13));
+  // Courses of brick in the wall's face.
+  x.strokeStyle = 'rgba(0,0,0,.35)';
+  x.lineWidth = 1;
+  x.beginPath();
+  rects.forEach(r => {
+    if (!inView(r)) return;
+    x.moveTo(r.x - 6, r.y - 6.5);
+    x.lineTo(r.x + r.w + 6, r.y - 6.5);
+    for (let xx = r.x - 6; xx < r.x + r.w + 6; xx += 14) {
+      x.moveTo(xx, r.y - 13);
+      x.lineTo(xx, r.y - 6.5);
+      x.moveTo(xx + 7, r.y - 6.5);
+      x.lineTo(xx + 7, r.y);
+    }
+  });
+  x.stroke();
   rects.forEach(r => {
     if (!inView(r)) return;
     x.fillStyle = r.side
@@ -547,6 +565,7 @@ function delveFloor(x, ox, oy, vw, vh) {
     }
   });
   x.stroke();
+  fxDrawDeco(x, m.deco, ox, oy, vw, vh);
   // Shadow under the top wall.
   rects.forEach(r => {
     if (!inView(r)) return;
@@ -691,6 +710,11 @@ function delveDark(x, cv, ox, oy, sc, vw, vh) {
   };
   const fl = 1 + Math.sin(R.t * 7) * 0.03;
   raidAlive().forEach(u => light(u.x, u.y, DELVE.light * fl * (dun ? 1 : 1.4)));
+  // Spells and arrows light their way through the dark.
+  R.fx.forEach(f => {
+    if (f.k === 'bolt' || f.k === 'beam') light(f.x2, f.y2, 70);
+    else if (f.k === 'heal' || f.k === 'puff') light(f.x, f.y, 45);
+  });
   m.fires.forEach(f => {
     if (delveSeen(f) || delveSeen({ x: f.x, y: f.y + 20 }))
       light(f.x, f.y + 10, DELVE.torch * (1 + Math.sin(R.t * 9 + f.p) * 0.05));

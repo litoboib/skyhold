@@ -455,6 +455,7 @@ function raidHurtGob(g, d, u, kind) {
   if (u && u.c && u.c.legend === 'emberlyn' && !u.clone) d *= 2 - u.hp / u.max;
   g.hp -= d;
   g.hitT = 0.15;
+  if (kind !== 'bleed') fxHit(g, u, FXCOL[R.mon] || '#d0453a', kind === 'crit');
   if (!g.aggro) raidWake(g.camp);
   g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
   if (d >= 1)
@@ -463,6 +464,7 @@ function raidHurtGob(g, d, u, kind) {
       y: g.y - 14,
       s: Math.round(d) + '',
       col: kind === 'crit' ? '#ffd34d' : kind === 'bleed' ? '#ff4d5e' : '#fff',
+      big: kind === 'crit',
       t: 0.8,
     });
   if (g.hp <= 0) {
@@ -497,6 +499,8 @@ function raidHurtGob(g, d, u, kind) {
       });
     }
     R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });
+    fxBurst(g.x, g.y, FXCOL[R.mon] || '#d0453a', g.boss ? 26 : 9, g.boss ? 120 : 70);
+    if (g.boss) fxShake(7);
     const left = R.gobs.filter(x => !x.dead && x.camp === g.camp).length;
     if (!left) {
       const k = R.map.camps[g.camp];
@@ -513,7 +517,7 @@ function raidHurtGob(g, d, u, kind) {
     }
   }
 }
-function raidHurtUnit(u, d) {
+function raidHurtUnit(u, d, from) {
   if (u.dead) return;
   d = Math.max(
     1,
@@ -544,6 +548,7 @@ function raidHurtUnit(u, d) {
   d -= ab;
   u.hp -= d;
   u.hitT = 0.15;
+  fxHit(u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
   u.hits = (u.hits || 0) + 1;
   R.txt.push({ x: u.x, y: u.y - 16, s: '-' + d, col: '#ff8a7a', t: 0.8 });
   if (u.hp <= 0) {
@@ -552,6 +557,8 @@ function raidHurtUnit(u, d) {
     u.diedAt = R.map.camps.findIndex(k => !k.freed);
     if (!u.clone) raidToast(`${u.name} has fallen!`);
     else if (u.minion) raidToast(`${u.name} crumbles`);
+    fxBurst(u.x, u.y, '#9a948c', 14, 60);
+    fxShake(5);
     R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
   }
 }
@@ -608,6 +615,7 @@ function raidStrike(u, g) {
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
   const hit = s => Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def));
   u.ambush = 0;
+  fxLunge(u, g);
   if (u.rw) {
     for (let i = 0; i < u.rw.shots; i++) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
     R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.18, n: u.rw.shots });
@@ -1572,11 +1580,13 @@ function raidStep(dt) {
       slow = g.slow > 0 || DB.Slow > 0 ? SUPPORT.Slow : 1;
     if (d > 22) raidMoveTo(g, t.x, t.y, g.spd * slow, dt);
     else if (g.cd <= 0) {
+      fxLunge(g, t);
       raidHurtUnit(
         t,
         g.atk *
           (g.weak > 0 || DB.Hex > 0 ? SUPPORT.Hex : 1) *
           (!(DB.Silence > 0) && Math.random() < 0.2 ? 2 : 1),
+        g,
       );
       g.cd = (g.boss ? R.mcd * 1.3 : R.mcd) / slow;
       R.fx.push({ k: 'claw', x: t.x, y: t.y, t: 0.15 });
@@ -2111,8 +2121,12 @@ function raidDraw() {
   R.cam.x = rclamp(R.cam.x, V / 2, R.map.w - V / 2);
   // The camera may look a little past the bottom edge, so the party never sits under the buttons.
   R.cam.y = rclamp(R.cam.y, vh / 2, R.map.h - vh / 2 + 90 + (R.sel ? vh * 0.3 : 0));
-  const ox = R.cam.x - V / 2,
-    oy = R.cam.y - vh / 2,
+  const now = performance.now();
+  fxTick(Math.min(0.05, (now - (R.fxLast || now)) / 1000));
+  R.fxLast = now;
+  const jolt = fxJolt(),
+    ox = R.cam.x - V / 2 + jolt.x,
+    oy = R.cam.y - vh / 2 + jolt.y,
     vis = (px, py, m) => px > ox - m && px < ox + V + m && py > oy - m && py < oy + vh + m;
   R.vp = { sc, ox, oy, dpr };
   x.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
@@ -2335,6 +2349,9 @@ function raidDraw() {
   // Monsters.
   R.gobs.forEach(g => {
     if (g.dead || R.t < g.spawnAt || !vis(g.x, g.y, 30) || !delveShown(g)) return;
+    const fo = fxOffset(g);
+    x.save();
+    x.translate(fo.x, fo.y);
     const r = (g.boss ? 17 : 10) * (R.mon === 'Orcs' ? 1.2 : 1),
       bob = Math.sin(g.wob) * (g.aggro ? 1.5 : 0.6);
     x.fillStyle = 'rgba(0,0,0,.3)';
@@ -2366,6 +2383,7 @@ function raidDraw() {
       x.fillStyle = '#d33';
       x.fillRect(g.x - 11, g.y - r - 6, (22 * g.hp) / g.max, 3);
     }
+    x.restore();
   });
   // Shadow clones.
   R.clones.forEach(k => {
@@ -2392,6 +2410,9 @@ function raidDraw() {
       x.fill();
       return;
     }
+    const fo = fxOffset(u, true);
+    x.save();
+    x.translate(fo.x, fo.y);
     x.fillStyle = 'rgba(0,0,0,.35)';
     x.beginPath();
     x.ellipse(u.x, u.y + 10, 12, 5, 0, 0, 7);
@@ -2467,6 +2488,7 @@ function raidDraw() {
     x.fillStyle = u.hp / u.max > 0.35 ? '#4fd17a' : '#e0402a';
     x.fillRect(u.x - 14, u.y - 22, (28 * u.hp) / u.max, 4);
     x.globalAlpha = 1;
+    x.restore();
   });
   if (R.ex && !R.auto) delveMarks(x);
   // Effects.
@@ -2522,10 +2544,15 @@ function raidDraw() {
       x.fill();
     }
   });
+  fxDraw(x);
+  fxMotes(x, ox, oy, V, vh);
   if (R.ex && !R.auto) delveDark(x, cv, ox, oy, sc, V, vh);
-  x.font = 'bold 11px sans-serif';
   x.textAlign = 'center';
   R.txt.forEach(t => {
+    // Crits pop in large, then settle.
+    x.font = t.big
+      ? `900 ${Math.round(15 + Math.max(0, t.t - 0.6) * 30)}px sans-serif`
+      : 'bold 11px sans-serif';
     x.globalAlpha = Math.min(1, t.t * 2);
     x.fillStyle = '#000';
     x.fillText(t.s, t.x + 1, t.y + 1);

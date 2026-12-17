@@ -240,6 +240,7 @@ js/                 Game code, loaded in this order:
   raid.js           Real-time top-down battles (dungeon levels, with level 1 in the goblin town, and dungeon breaks): maps,
                     party AI, monsters, party HUD
   hero.js           The character creator: making your hero, the main character
+  fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, darkness and torchlight
   store.js          Skin store
