@@ -12,7 +12,10 @@ const { closeBrowser } = require('./lib');
 
 // app.test.js rebuilds dist/, which other tests may be loading; budget.test.js times things.
 const ALONE = ['app.test.js', 'budget.test.js'];
-const JOBS = Math.max(1, +process.env.TEST_JOBS || Math.min(4, os.cpus().length));
+// Four at once on a machine with four or more cores. With fewer (GitHub's runners have two), the
+// software 3D drawing leaves no room, timing checks fail at random, and little time is saved: one
+// at a time there.
+const JOBS = Math.max(1, +process.env.TEST_JOBS || (os.cpus().length >= 4 ? 4 : 1));
 
 // Runs one case; returns its report line and whether it passed.
 async function runCase(f, name, fn) {

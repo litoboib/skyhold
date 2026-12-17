@@ -126,7 +126,7 @@ To add a test, add a case to a `tests/*.test.js` file: each exports named async 
 fail by throwing (`ok` and `eq` in `tests/lib.js` help). `withPage` opens a fresh game page and
 fails the case if the page logs an error.
 
-Up to four cases run at once, each on a fresh page of its own, so a case must never rely on
+On a machine with four or more cores, four cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
 another having run first. `TEST_JOBS=1 npm test` runs them one at a time. The few files that
 time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy

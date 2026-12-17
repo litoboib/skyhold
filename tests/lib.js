@@ -115,7 +115,8 @@ async function reloadWith(page, raw) {
 
 // Founds a town with a hero named Aria, then summons n more champions.
 async function newGame(page, n = 4) {
-  await page.click('text=Town');
+  // A slow, busy machine can take a while to show the lobby: allow it a full minute.
+  await page.click('text=Town', { timeout: 60000 });
   await page.waitForTimeout(200);
   await page.fill('#hname', 'Aria');
   await page.click('[data-h="go"]');

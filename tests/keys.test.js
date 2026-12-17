@@ -27,7 +27,7 @@ module.exports = {
           .waitForFunction(
             ([x, y, dx, dy]) => (TW.you.x - x) * dx + (TW.you.y - y) * dy > 30,
             [a[0], a[1], dx, dy],
-            { timeout: 8000 },
+            { timeout: 25000 },
           )
           .catch(() => {});
         await page.keyboard.up(key);
