@@ -139,6 +139,74 @@ module.exports = {
       });
       ok(!bad.length, bad.join(', '));
     }),
+  'life, summoning and item tables are consistent': () =>
+    withPage(async page => {
+      const bad = await page.evaluate(() => {
+        const b = [],
+          pers = Object.keys(PERS),
+          isPers = (p, where) => pers.includes(p) || b.push(where + ': unknown personality ' + p),
+          up = (a, where) =>
+            a.every((x, i) => !i || x >= a[i - 1]) || b.push(where + ' should only rise');
+        // Personalities: likes, wishes and clashes name real ones (and real furniture, places).
+        for (const [p, likes] of Object.entries(LEISURE.likes)) {
+          isPers(p, 'LEISURE');
+          for (const s in likes) LEISURE.spots[s] || b.push('LEISURE ' + p + ' likes ' + s);
+        }
+        for (const [k, sp] of Object.entries(LEISURE.spots)) {
+          if (!(sp.w > 0)) b.push('LEISURE spot ' + k + ' weight');
+          // Planned spots (not live yet) may name buildings that do not exist yet.
+          if (sp.live && sp.bld && !BLD[sp.bld]) b.push('LEISURE ' + k + ' at ' + sp.bld);
+        }
+        for (const [p, list] of Object.entries(WISH.likes)) {
+          isPers(p, 'WISH');
+          list.forEach(f => FURNITURE[f] || b.push('WISH ' + p + ' wants ' + f));
+        }
+        for (const [p, list] of Object.entries(CLASH)) {
+          isPers(p, 'CLASH');
+          list.forEach(q => isPers(q, 'CLASH ' + p));
+        }
+        for (const [by, who] of Object.entries(AFF)) {
+          if (!ING_BY[by]) b.push('AFF for unknown work ' + by);
+          for (const w in who)
+            ROLE[w] || CLASSES.includes(w) || b.push('AFF ' + by + ' for unknown ' + w);
+        }
+        WANDER.res.forEach(r => RESN[r] || b.push('WANDER finds unknown ' + r));
+        // Champions: every role has base stats; star tables line up and only rise.
+        for (const r in ROLE) {
+          const B = BASE[r];
+          if (!B || !(B.hp > 0) || !(B.atk > 0) || !(B.def >= 0)) b.push('BASE for ' + r);
+        }
+        up(STAR, 'STAR');
+        up(MULT, 'MULT');
+        up(HEAL_LEARN, 'HEAL_LEARN');
+        up(DPS_LEARN, 'DPS_LEARN');
+        if (HEAL_LEARN.length !== STAR.length || DPS_LEARN.length !== STAR.length)
+          b.push('HEAL_LEARN and DPS_LEARN need one entry per star, like STAR');
+        const base = SUMMON_ODDS.base.reduce((a, [, p]) => a + p, 0);
+        if (base !== 100) b.push('SUMMON_ODDS.base adds up to ' + base + ', not 100');
+        up(
+          SUMMON_ODDS.high.map(h => h.star),
+          'SUMMON_ODDS.high stars',
+        );
+        SUMMON_ODDS.high.forEach(
+          h => (h.pct > 0 && h.at > 0) || b.push('SUMMON_ODDS for star ' + h.star),
+        );
+        const skinIds = SKINS.map(k => k.id);
+        if (new Set(skinIds).size !== skinIds.length) b.push('skin ids repeat');
+        SKINS.forEach(k => (ROLE[k.r] && k.p > 0 && k.n && k.e) || b.push('skin ' + k.id));
+        // Items and monsters: every one has a name and icon, and no number is below zero.
+        for (const [k, C] of Object.entries(CONSUMABLE))
+          if (!C.e || !C.n || !C.d) b.push('consumable ' + k + ' needs e, n and d');
+        if (!(ENCHANT.max <= 1 && ENCHANT.base <= ENCHANT.max)) b.push('ENCHANT chances');
+        for (const [k, M] of Object.entries(MONSTER)) {
+          if (!M.n || !M.e) b.push('monster ' + k + ' needs n and e');
+          for (const [f, v] of Object.entries(M))
+            if (typeof v === 'number' && !(v >= 0)) b.push('monster ' + k + ' ' + f + ' = ' + v);
+        }
+        return b;
+      });
+      ok(!bad.length, bad.join(', '));
+    }),
   // A missing kit piece draws nothing, without an error: this catches a misspelled one.
   'every 3D kit piece the code builds with is packed': () =>
     withPage(async page => {

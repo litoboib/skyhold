@@ -57,6 +57,7 @@ GitHub runs it all on every push (`.github/workflows/check.yml`).
 - New THREE.Name: run `scripts/vendor3d.js` (a test checks the bundle has every part used).
 - Tests: every case opens its own page; never rely on another case. Use `started(page)` and
   `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
+- Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.
 - Picture baselines (`tests/pictures/`): only update them (`npm run pictures`) for an intended
   look change.
 - Changing battle numbers: run `npm run balance` and compare with `scripts/balance.json`.

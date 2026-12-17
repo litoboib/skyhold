@@ -1,5 +1,7 @@
 // Saves: older saves are upgraded, unreadable ones are kept aside, and a save made by a newer
-// version of the game is never overwritten.
+// version of the game is never overwritten. Real saves from older versions (tests/saves/) load.
+const fs = require('fs'),
+  path = require('path');
 const { withPage, newGame, reloadWith, ok, eq, started } = require('./lib');
 
 module.exports = {
@@ -61,4 +63,42 @@ module.exports = {
       eq(r, ['restored', n, '{"champs": [dam'], 'restored save');
       ok(await page.locator('#lnote').isVisible(), 'the player is told');
     }),
+  // Real saves made by older versions of the game (tests/saves/, named by the date and commit
+  // that made them) still load: nobody is lost, nothing is given or taken, every screen opens.
+  'saves made by older versions of the game still load': async () => {
+    const dir = path.join(__dirname, 'saves');
+    for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
+      const raw = fs.readFileSync(path.join(dir, f), 'utf8'),
+        old = JSON.parse(raw),
+        names = s => [...s.champs, ...(s.bench || [])].map(c => c.name).sort();
+      await withPage(async page => {
+        await reloadWith(page, raw);
+        const r = await page.evaluate(() => ({
+          v: S.v === SAVE_V,
+          problem: saveProblem,
+          names: allC()
+            .map(c => c.name)
+            .sort(),
+          res: S.res,
+          unarmed: allC()
+            .filter(c => !(c.eq && c.eq.main))
+            .map(c => c.name),
+        }));
+        eq([r.v, r.problem], [true, null], f + ': upgraded to this version');
+        eq(r.names, names(old), f + ': the same champions');
+        for (const [k, n] of Object.entries(old.res)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
+        eq(r.unarmed, [], f + ': everyone holds a weapon');
+        // Every tab of the town draws from this save without an error.
+        await page.click('text=Town');
+        for (const tab of ['town', 'units', 'work', 'lodge', 'def', 'wild', 'store', 'synth'])
+          await page.evaluate(tab => {
+            UI.tab = tab;
+            draw();
+          }, tab);
+        await page.waitForTimeout(100);
+      }).catch(e => {
+        throw new Error(f + ': ' + e.message);
+      });
+    }
+  },
 };

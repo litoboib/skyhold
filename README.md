@@ -582,3 +582,13 @@ Things modules ask of the code:
   read-only; `js/game.js` sets that up.
 
 Saves live in the browser's `localStorage` under `skyhold` and `skyhold-settings`, same as before. Browsers keep saves per site, so progress carries over only when the new version is opened from the same address as the old one.
+
+Every save carries its layout version (`S.v`). A change that needs old saves reshaped adds a step
+to `SAVE_STEPS` in `js/core.js`; steps only reshape, they never give or take anything.
+`tests/saves/` holds real saves made by older versions of the game, and a test loads each one:
+nobody is lost, no resource changes, everyone holds a weapon, every tab draws. When you add a
+step, add a save from the commit before your change:
+
+```bash
+node scripts/oldsave.js <commit>
+```
