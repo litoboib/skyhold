@@ -14,7 +14,8 @@
     "balance": "node scripts/balance.js",
     "lint": "eslint .",
     "types": "tsc -p .",
-    "pictures": "UPDATE_PICTURES=1 node tests/run.js pictures"
+    "pictures": "UPDATE_PICTURES=1 node tests/run.js pictures",
+    "trace": "node scripts/trace.js"
   },
   "devDependencies": {
     "@types/three": "^0.170.0",

@@ -42,19 +42,24 @@ html = html.replace(/\s*<script data-source-only>[\s\S]*?<\/script>/, '');
 // The game's modules, joined into one plain script by esbuild (it runs after the plain scripts
 // above: three.js and the 3D art).
 html = html.replace(/<script type="module" src="js\/game\.js"><\/script>\n?/, () => '');
-scripts.push(
-  require('esbuild')
-    .buildSync({
-      entryPoints: [path.join(root, 'js/game.js')],
-      bundle: true,
-      format: 'iife',
-      target: 'es2022',
-      write: false,
-      legalComments: 'none',
-      define: { __BUILD__: JSON.stringify(buildInfo()) },
-    })
-    .outputFiles[0].text.trimEnd(),
-);
+const info = buildInfo(),
+  out = require('esbuild').buildSync({
+    entryPoints: [path.join(root, 'js/game.js')],
+    bundle: true,
+    format: 'iife',
+    target: 'es2022',
+    write: false,
+    outdir: path.join(root, 'dist'),
+    sourcemap: 'external',
+    legalComments: 'none',
+    define: { __BUILD__: JSON.stringify(info) },
+  }).outputFiles,
+  mapFile = out.find(f => f.path.endsWith('.map')),
+  game = out
+    .find(f => f.path.endsWith('.js'))
+    .text.replace(/\n\/\/# sourceMappingURL=.*\s*$/, '')
+    .trimEnd();
+scripts.push(game);
 let js = scripts.join('\n');
 // Pictures the code names ('assets/x.webp', in either kind of quotes) go inside it.
 js = js.replace(
@@ -70,6 +75,19 @@ const left = html.match(/(?:href|src)="(?!https?:|data:)[^"]+\.(?:css|js)"/g);
 if (left) throw new Error('Not inlined: ' + left.join(', '));
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist', 'skyhold.html'), html);
+// The map from the built file back to js/*.js, for npm run trace (crash reports from testers).
+// It stays beside the build and is not part of the game. The game's code starts at line
+// `line` of skyhold.html; everything above it is three.js and the 3D art.
+const gameAt = html.indexOf(game.slice(0, 200));
+if (gameAt < 0) throw new Error('The game code was not found in the built file');
+fs.writeFileSync(
+  path.join(root, 'dist', 'skyhold.map.json'),
+  JSON.stringify({
+    build: info,
+    line: html.slice(0, gameAt).split('\n').length,
+    map: JSON.parse(mapFile.text),
+  }),
+);
 console.log(`Built dist/skyhold.html (${(html.length / 1024).toFixed(0)} KB)`);
 
 // ---------- dist/app: installable and offline ----------

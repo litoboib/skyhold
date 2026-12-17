@@ -83,6 +83,17 @@ commit it was built from and the build date (filled in by `npm run build`). Run 
 (`npm start`), it shows `dev`. Raise the version in `package.json` when you share a new build
 with testers.
 
+A crash report from the built file points into that one long file (`skyhold.html:6802:30`).
+`npm run build` also writes `dist/skyhold.map.json`, a map back to the source files (kept beside
+the build, not part of the game). Save a tester's report as a text file, then:
+
+```bash
+npm run trace -- report.txt
+```
+
+Each place becomes `skyhold.html:6802:30 → js/core.js:169:35`. Build from the commit the report's
+`Version:` line names, so the lines match (the script warns when they differ).
+
 ## Tests
 
 `tests/` plays the game in a real (headless) browser and checks it: the data tables only point at

@@ -1,5 +1,7 @@
 // The crash screen: an unexpected error shows a message with a report, not a frozen screen.
-const { withPage, newGame, ok, eq } = require('./lib');
+const fs = require('fs'),
+  path = require('path');
+const { withPage, newGame, ok, eq, ROOT } = require('./lib');
 
 module.exports = {
   'an unexpected error shows the crash screen with a report': () =>
@@ -69,4 +71,23 @@ module.exports = {
       await page.waitForTimeout(300);
       ok(!(await page.locator('.crash').count()), 'no crash screen');
     }),
+  // A crash in the built file points into one long file; npm run trace turns that back into
+  // source files and lines. (From source, reports name the files already.)
+  'a crash report from the built file traces back to the source': async () => {
+    if (!process.env.TEST_DIST) return;
+    const { trace } = require('../scripts/trace.js'),
+      map = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/skyhold.map.json'), 'utf8'));
+    await withPage(async page => {
+      const stack = await page.evaluate(() => {
+        try {
+          afford(null);
+        } catch (e) {
+          return e.stack;
+        }
+      });
+      ok(/skyhold\.html:\d+:\d+/.test(stack), 'the stack points into the built file: ' + stack);
+      const out = trace(stack, map);
+      ok(/at afford .*→ js\/core\.js:\d+:\d+/.test(out), 'traced to core.js: ' + out);
+    });
+  },
 };

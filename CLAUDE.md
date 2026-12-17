@@ -45,6 +45,7 @@ npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check
 npm run balance      # seeded battle balance report; --save to update scripts/balance.json
 npm run build        # dist/skyhold.html (one file, opens from disk) and dist/app (installable)
+npm run trace -- report.txt   # turn a crash report from the built file into source lines
 ```
 
 Run lint, types, format and the related tests while working. Run everything before a commit.
