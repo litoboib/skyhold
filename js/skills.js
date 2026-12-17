@@ -1,0 +1,403 @@
+// Skill data: role skills, support (enhancer and sabotager) skills, healer skills, damage dealer
+// skills and mage spells.
+const SKILLS = {
+  enhancer: ['Vigor', 'Fury', 'Haste', 'Ward', 'Focus', 'Edge', 'Pierce'],
+  sabotager: ['Slow', 'Hex', 'Silence', 'Wither'],
+};
+const DESC = {
+  Vigor: 'Shields the team with bonus health.',
+  Fury: 'Raises team attack by 30%.',
+  Haste: 'Gives the team a chance to attack twice.',
+  Ward: 'Reduces damage taken by 30%.',
+  Focus: 'Improves team accuracy.',
+  Edge: 'Raises team crit chance and crit damage.',
+  Pierce: 'Team attacks ignore enemy armor.',
+  Slow: 'Enemies attack less often.',
+  Hex: 'Enemies miss more often.',
+  Silence: 'Enemies cannot use heavy strikes.',
+  Wither: 'Enemies cannot regenerate health.',
+  Archer:
+    'Fires quick shots and rarely misses. Bows, longbows and crossbows each shoot differently.',
+  Mage: 'Ignores armor and splashes nearby enemies.',
+  Brawler: 'Very sturdy, with extra health and armor.',
+  Assassin: 'High crit chance, strikes the weakest enemy first.',
+  Necromancer:
+    'A dark mage. Ignores armor and raises fallen enemies as skeleton minions that fight for the team and soak up hits.',
+};
+// What enhancer and sabotager skills do in a real-time fight.
+const SUPPORT = {
+  every: 12, // seconds between uses
+  time: 6, // seconds each lasts
+  Vigor: 0.2, // shield, as a share of max health
+  Fury: 1.3, // damage
+  Haste: 0.7, // time between attacks
+  Ward: 0.7, // damage taken
+  Focus: 1.15, // damage
+  Edge: 0.2, // extra crit chance (crits also hit +50% harder)
+  Pierce: 1, // ignore monster armour
+  Slow: 0.55, // monster speed and attack rate
+  Hex: 0.6, // monster damage
+  Silence: 0, // monsters cannot land critical hits
+  Wither: 1.25, // monsters take this much more damage
+};
+// Healer spells. Each healer learns their own mix (HEAL_LEARN per star tier), so no two
+// healers are quite alike. To add a spell, add a row using one of the existing types:
+//   instant: heals one ally right away
+//   hot:     heal over time; heals one ally every second for `dur` seconds
+//   cast:    stands still for `cast` seconds, then heals one ally for a large amount
+//   group:   heals every ally within `range` of the healer
+// pow scales the healer's base heal (RAID.healBase + attack x RAID.healAtk).
+// mp: mana cost. cd: seconds before the same spell can be used again.
+// range: how far the healer can reach an ally; for group heals, the radius around the healer.
+// Shown as a ring on the ground when the spell is pressed and held in battle.
+const HEAL_SKILLS = {
+  mend: {
+    n: 'Mending Light',
+    type: 'instant',
+    mp: 18,
+    cd: 1.5,
+    pow: 1,
+    range: 260,
+    d: 'Instantly heals one ally.',
+  },
+  balm: {
+    n: 'Quick Balm',
+    type: 'instant',
+    mp: 10,
+    cd: 0.8,
+    pow: 0.55,
+    range: 200,
+    d: 'A fast, cheap touch that heals a little.',
+  },
+  renew: {
+    n: 'Verdant Renewal',
+    type: 'hot',
+    mp: 20,
+    cd: 3,
+    pow: 0.3,
+    dur: 6,
+    range: 300,
+    d: 'Heals an ally every second for 6 seconds.',
+  },
+  bloom: {
+    n: 'Spring Bloom',
+    type: 'hot',
+    mp: 32,
+    cd: 8,
+    pow: 0.22,
+    dur: 12,
+    range: 280,
+    d: 'A long-lasting bloom that heals every second for 12 seconds.',
+  },
+  grace: {
+    n: 'Sunlit Grace',
+    type: 'cast',
+    mp: 35,
+    cd: 5,
+    pow: 3,
+    cast: 2.5,
+    range: 340,
+    d: 'A 2.5-second prayer that heals one ally for a large amount.',
+  },
+  radiance: {
+    n: 'Dawnbreak Radiance',
+    type: 'cast',
+    mp: 55,
+    cd: 12,
+    pow: 5.5,
+    cast: 4,
+    range: 380,
+    d: 'A 4-second invocation that can save an ally from the brink.',
+  },
+  chorus: {
+    n: 'Choir of Dawn',
+    type: 'group',
+    mp: 45,
+    cd: 10,
+    pow: 0.8,
+    range: 220,
+    d: 'Heals every ally nearby.',
+  },
+  tide: {
+    n: 'Gentle Tide',
+    type: 'group',
+    mp: 28,
+    cd: 6,
+    pow: 0.45,
+    range: 160,
+    d: 'A soft wave that heals allies close by.',
+  },
+};
+// How many healer spells a healer knows, by star tier (index = stars).
+const HEAL_LEARN = [0, 2, 3, 3, 4, 4, 5];
+// Damage dealer skills, randomized per champion (DPS_LEARN per star tier). `for` says who can
+// learn it: melee (Brawlers, Assassins) and/or ranged (Archers, Mages, Necromancers).
+// To add a skill, add a row using one of the existing types:
+//   bleed:  hits one goblin and makes it bleed, taking pow x attack every second for `dur` seconds
+//   cleave: hits every goblin within `range` of the champion for pow x attack (melee)
+//   volley: hits every goblin within `range` of the target for pow x attack (ranged)
+const DPS_SKILLS = {
+  bleed: {
+    n: 'Bleed',
+    type: 'bleed',
+    for: ['melee', 'ranged'],
+    mp: 25,
+    cd: 7,
+    pow: 0.5,
+    dur: 6,
+    d: 'Opens a wound that deals damage every second for 6 seconds.',
+  },
+  cleave: {
+    n: 'Cleave',
+    type: 'cleave',
+    for: ['melee'],
+    mp: 30,
+    cd: 6,
+    pow: 1,
+    range: 45,
+    d: 'Hits every goblin within reach.',
+  },
+  whirl: {
+    n: 'Whirlwind',
+    type: 'cleave',
+    for: ['melee'],
+    mp: 45,
+    cd: 10,
+    pow: 1.3,
+    range: 70,
+    d: 'Spins through a crowd, hitting everything around.',
+  },
+  volley: {
+    n: 'Volley',
+    type: 'volley',
+    for: ['ranged'],
+    mp: 40,
+    cd: 10,
+    pow: 1.4,
+    range: 60,
+    d: 'Rains shots on a group of goblins.',
+  },
+  barrage: {
+    n: 'Barrage',
+    type: 'volley',
+    for: ['ranged'],
+    mp: 55,
+    cd: 14,
+    pow: 2,
+    range: 80,
+    d: 'A heavy storm of shots on a wide area.',
+  },
+};
+// Assassin-only skills (`for` can name a class as well as melee/ranged):
+//   vanish: hides for `dur` seconds; goblins lose track, and the next strike deals pow x damage
+//   step:   blinks behind a goblin hunting an ally and strikes it for pow x attack
+//   clone:  splits off a shadow twin with pow x health and attack that fights for `dur` seconds
+Object.assign(DPS_SKILLS, {
+  vanish: {
+    n: 'Vanish',
+    type: 'vanish',
+    for: ['Assassin'],
+    mp: 30,
+    cd: 14,
+    pow: 2,
+    dur: 3,
+    d: 'Melts into the shadows for 3 seconds. Goblins lose track, and the next strike deals double damage.',
+  },
+  shadowstep: {
+    n: 'Shadow Step',
+    type: 'step',
+    for: ['Assassin'],
+    mp: 25,
+    cd: 8,
+    pow: 1.5,
+    d: 'Blinks behind a goblin that is hunting an ally and strikes it.',
+  },
+  clone: {
+    n: 'Shadow Clone',
+    type: 'clone',
+    for: ['Assassin'],
+    mp: 45,
+    cd: 18,
+    pow: 0.5,
+    dur: 10,
+    d: 'Splits off a shadow twin with half their strength. It fights for 10 seconds and draws goblins away.',
+  },
+});
+// How many damage skills a damage dealer knows, by star tier (index = stars).
+const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
+// Mage spells, one path per element. A mage walks their own element's path: each spell
+// unlocks at level `lv`. Higher-star mages start further along (MAGE_HEADSTART levels per
+// star above 1). Element strengths and weaknesses (MWEAK) apply to every spell.
+// Spell types:
+//   dot:    hits one goblin and burns it for pow x attack every second for `dur` seconds
+//   volley: hits every goblin within `range` of the target for pow x attack
+//   slow:   like volley, and slows the goblins hit for `dur` seconds
+//   chain:  hits the target, then jumps to `jumps` more goblins nearby
+const MAGE_SPELLS = {
+  fire: [
+    {
+      n: 'Ember Bolt',
+      type: 'dot',
+      lv: 1,
+      mp: 20,
+      cd: 5,
+      pow: 0.4,
+      dur: 5,
+      d: 'Sets a goblin ablaze, burning every second for 5 seconds.',
+    },
+    {
+      n: 'Fireball',
+      type: 'volley',
+      lv: 20,
+      mp: 40,
+      cd: 9,
+      pow: 1.6,
+      range: 60,
+      d: 'Explodes on a group of goblins.',
+    },
+    {
+      n: 'Inferno',
+      type: 'volley',
+      lv: 45,
+      mp: 70,
+      cd: 16,
+      pow: 2.8,
+      range: 95,
+      d: 'A sea of flame over a wide area.',
+    },
+  ],
+  water: [
+    {
+      n: 'Frost Shard',
+      type: 'slow',
+      lv: 1,
+      mp: 20,
+      cd: 6,
+      pow: 1,
+      range: 25,
+      dur: 4,
+      d: 'Chills one goblin, slowing it for 4 seconds.',
+    },
+    {
+      n: 'Tidal Crash',
+      type: 'slow',
+      lv: 20,
+      mp: 45,
+      cd: 10,
+      pow: 1.3,
+      range: 70,
+      dur: 5,
+      d: 'A wave that hits and slows a group.',
+    },
+    {
+      n: 'Maelstrom',
+      type: 'slow',
+      lv: 45,
+      mp: 70,
+      cd: 16,
+      pow: 2.2,
+      range: 100,
+      dur: 6,
+      d: 'A whirlpool that batters and holds a whole camp.',
+    },
+  ],
+  earth: [
+    {
+      n: 'Stone Spike',
+      type: 'volley',
+      lv: 1,
+      mp: 20,
+      cd: 6,
+      pow: 1.5,
+      range: 25,
+      d: 'Drives a spike of rock into one goblin.',
+    },
+    {
+      n: 'Quake',
+      type: 'slow',
+      lv: 20,
+      mp: 45,
+      cd: 11,
+      pow: 1.2,
+      range: 75,
+      dur: 4,
+      d: 'Shakes the ground, hurting and slowing goblins.',
+    },
+    {
+      n: 'Landslide',
+      type: 'volley',
+      lv: 45,
+      mp: 75,
+      cd: 17,
+      pow: 3,
+      range: 90,
+      d: 'Buries a crowd under falling rock.',
+    },
+  ],
+  wind: [
+    {
+      n: 'Gale Blade',
+      type: 'chain',
+      lv: 1,
+      mp: 20,
+      cd: 5,
+      pow: 0.9,
+      jumps: 2,
+      d: 'A cutting gust that strikes up to 3 goblins.',
+    },
+    {
+      n: 'Cyclone',
+      type: 'slow',
+      lv: 20,
+      mp: 40,
+      cd: 10,
+      pow: 1,
+      range: 80,
+      dur: 5,
+      d: 'A whirlwind that buffets and slows a group.',
+    },
+    {
+      n: 'Tempest',
+      type: 'chain',
+      lv: 45,
+      mp: 65,
+      cd: 14,
+      pow: 1.6,
+      jumps: 6,
+      d: 'A storm of blades that tears through 7 goblins.',
+    },
+  ],
+  lightning: [
+    {
+      n: 'Spark',
+      type: 'chain',
+      lv: 1,
+      mp: 20,
+      cd: 5,
+      pow: 1,
+      jumps: 2,
+      d: 'A jolt that arcs between up to 3 goblins.',
+    },
+    {
+      n: 'Chain Lightning',
+      type: 'chain',
+      lv: 20,
+      mp: 45,
+      cd: 10,
+      pow: 1.4,
+      jumps: 4,
+      d: 'Lightning that leaps through up to 5 goblins.',
+    },
+    {
+      n: 'Thunderstorm',
+      type: 'volley',
+      lv: 45,
+      mp: 75,
+      cd: 17,
+      pow: 3,
+      range: 100,
+      d: 'Calls bolts down on a wide area.',
+    },
+  ],
+};
+const MAGE_HEADSTART = 10;

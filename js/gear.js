@@ -1,5 +1,6 @@
-// Gear data: every kind of equipment, what its power gives, who can wield it, and the slots it
-// goes in. The rules that use these tables live in js/inventory.js; balance gear here.
+// Gear data: every kind of equipment, what its power gives, who can wield it, the slots it
+// goes in, plus runes, consumables and the bag. The rules that use these tables live in
+// js/inventory.js; balance gear here.
 //
 // An item in a bag or slot is { k, p, n, g?, r? }: its kind (a GEAR key), its power, its name,
 // its grade (a GRADE key; common when missing) and an optional rune (see ENCHANT in data.js).
@@ -201,4 +202,49 @@ const QUALITY = ['Worn', 'Sturdy', 'Fine', 'Runed', 'Gleaming'];
 // grades here (for example rare: { n: 'Rare', col: '#4f8fe0', mul: 1.25, w: 0.1, from: 5 }).
 const GRADE = {
   common: { n: 'Common', col: '#9a9a9a', mul: 1, w: 1, from: 1 },
+};
+
+// ---------- runes, consumables and the bag ----------
+// Enchanting (Magic Tower wing). A rune adds a stat to the gear it is on (`per` × item power, or
+// a flat share for spd/crit). A rune on a weapon also deals `weak` more damage to monsters that
+// are weak to its element. Each try costs gold and ore by item power and can fail: the chance
+// is `base` + `perLv` per Arcane study level of the best apprentice, + `match` when that
+// apprentice walks the rune's own elemental path. A failed try spends the cost; the gear is safe.
+const ENCHANT = {
+  gold: [20, 3],
+  ore: [2, 0.25],
+  base: 0.6,
+  perLv: 0.03,
+  match: 0.1,
+  max: 0.95,
+  weak: 0.25,
+  rune: {
+    fire: { stat: 'atk', per: 0.5, d: 'attack' },
+    earth: { stat: 'def', per: 0.4, d: 'defense' },
+    water: { stat: 'hp', per: 3, d: 'health' },
+    wind: { stat: 'spd', flat: 0.04, d: 'move speed' },
+    lightning: { stat: 'crit', flat: 0.03, d: 'critical chance' },
+  },
+};
+// Consumables champions carry in their bags (10 slots, shared with gear) and use in battle:
+// tap a champion, then Bag. Potions come from the brewery: pack them in the Units screen.
+// The others drop from dungeon wins. heal: share of max health. mana: mana restored.
+// ward: seconds of half damage. bomb: times the user's attack, to monsters within range.
+const CONSUMABLE = {
+  potion: { e: '🧪', n: 'Healing potion', d: 'Restores 40% of health.', heal: 0.4 },
+  tonic: { e: '🔮', n: 'Mana tonic', d: 'Restores 60 mana.', mana: 60 },
+  stoneskin: { e: '🪨', n: 'Stoneskin draught', d: 'Halves damage taken for 8 seconds.', ward: 8 },
+  firebomb: {
+    e: '💣',
+    n: 'Fire flask',
+    d: 'Thrown at the nearest monster: 3× attack damage to every monster close to it.',
+    bomb: 3,
+    range: 70,
+  },
+};
+const BAG = {
+  stack: 5, // items of one kind per bag slot
+  cd: 1, // seconds between items for one champion
+  autoAt: 0.3, // champions on auto drink their own potion below this share of health
+  drop: 0.4, // chance a dungeon win also brings back a consumable (the raid brings 2)
 };

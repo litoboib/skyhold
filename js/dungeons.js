@@ -1,0 +1,109 @@
+// Dungeon data: the goblin-held town (level 1), dungeon breaks, dungeon levels and exploring.
+// Monsters themselves are in js/monsters.js.
+// Dungeon level `level` is the goblin-held town (js/raid.js startTown). Placeholder balance.
+// World units are pixels of the town map; times are in seconds.
+const RAID = {
+  level: 1,
+  w: 900,
+  h: 2300,
+  view: 520, // how much of the town's width fits on screen
+  // Goblin camps from the south gate to the town hall: 100 goblins in total.
+  camps: [
+    { name: 'South gate', x: 450, y: 2040, n: 8 },
+    { name: 'Market row', x: 300, y: 1790, n: 10 },
+    { name: 'Smithy lane', x: 600, y: 1530, n: 12 },
+    { name: 'Old well', x: 430, y: 1290, n: 10 },
+    { name: 'Granary', x: 260, y: 1050, n: 14 },
+    { name: 'Temple steps', x: 630, y: 810, n: 12 },
+    { name: 'Barracks ruins', x: 390, y: 570, n: 16 },
+    { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
+  ],
+  gobHp: 4, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
+  gobAtk: 2, // tuned for exploring: careless play wins ~92%, losing a champion now and then
+  bossHp: 12, // the warchief at the town hall
+  bossAtk: 2.5,
+  gobSpeed: 70,
+  gobCd: 1.1, // seconds between goblin attacks
+  heroDmg: 1,
+  atkCd: { tank: 1.1, melee: 0.9, ranged: 1.2, healer: 1.2 },
+  speed: { tank: 85, melee: 95, ranged: 90, healer: 90 },
+  mana: { tank: 100, melee: 100, ranged: 100, healer: 150 },
+  manaRegen: { tank: 5, melee: 5, ranged: 5, healer: 7 }, // per second
+  // Mana skills: tank Taunt, melee Cleave, ranged Volley/Blast, enhancer Rally, sabotager Hex.
+  skill: {
+    tank: { mp: 30, cd: 8 },
+    melee: { mp: 30, cd: 6 },
+    ranged: { mp: 40, cd: 10 },
+    healer: { mp: 999, cd: 99 },
+  },
+  tauntR: 200, // taunt radius
+  wallAt: 0.4, // tanks raise Shield Wall below this share of health...
+  wallTime: 5, // ...taking half damage for this long
+  wallCd: 20,
+  tauntTime: 6,
+  tankThreat: 4, // tanks draw this many times more attention per point of damage
+  healThreat: 0.3,
+  retreatAt: 0.45, // melee fall back to the healer below this share of health...
+  returnAt: 0.7, // ...and rejoin the fight above this
+  healerBack: 150, // how far behind the tank healers and ranged stay
+  rangedBack: 120,
+  kiteAt: 70, // healers and ranged step away from goblins closer than this
+  shootRange: 230,
+  healRange: 280, // reach of any heal without its own range
+  healMp: 18,
+  healBase: 20, // heal = healBase + healer attack x healAtk
+  healAtk: 4,
+  aggroR: 170, // goblins notice the party this close
+  restRegen: 0.04, // health regained per second between fights, as a share of max
+  loseDead: 3, // the raid fails when this many champions fall
+  lootWin: 3, // loot compared with a normal level-1 win
+  drops: 3, // gear pieces for liberating the town
+};
+// Dungeon breaks: when the break timer runs out, part of the next uncleared level's monsters
+// climb out and march on the town, in waves. Every champion in town defends (not chefs, workers
+// or anyone on an expedition). These fights give no levels, loot or drops. Monsters that reach
+// the town gate kill residents and damage buildings (walls and watchtowers soften the damage).
+const BREAK = {
+  share: 0.25, // of the level's monsters that invade (never its boss)
+  wave: 6, // monsters per wave
+  waveGap: 14, // seconds between waves (the next one comes early once the field is clear)
+  march: 0.6, // marching speed, as a share of the monster's normal speed
+  residents: 0.5, // share of residents killed if every invader gets through
+  hits: 6, // attacks on buildings if every invader gets through
+  guard: 0.25, // guards on watch fight with this much more health and attack (half on patrol)
+};
+// Dungeon levels are fought in real time on the same engine as the raid (raid.js).
+// Monster health, attack and defence come from mon(L) in combat.js, which grows 10% per level,
+// times the multipliers here. Raise them to make the climb harder.
+const DUNGEON = {
+  monHp: 5, // times a monster's base health at this level
+  monAtk: 1.6, // times its base attack
+  monDef: 1, // times its base armour
+  bossHp: 12, // the guardian waiting at the end of every bottleneck level (each 5th level)
+  bossAtk: 2.5,
+  perRoom: 6, // monsters per room at level 1...
+  perRoomGrow: 0.05, // ...plus this many more for each level
+  roomGap: 330, // distance between rooms
+  restRegen: 0.03, // health regained per second between rooms, as a share of max
+};
+// Exploring a level at your own pace (js/delve.js): the party goes only where you send it, and
+// champions hold their ground unless set to engage.
+const DELVE = {
+  w: 1320, // dungeon width; rooms run from the entrance (bottom) to the deepest chamber (top)
+  room: [300, 240], // main room size
+  sway: 360, // how far rooms wander left and right of the middle
+  side: 0.5, // chance of a side room beside each room but the last
+  sideGuard: 0.6, // chance a side room is guarded
+  sideMon: 3, // monsters guarding a side room
+  chestGold: [12, 4], // gold in a chest: first + second × level
+  chestItem: 0.5, // chance a chest also holds a consumable
+  view: 380, // how much of the level's width fits on screen (the town view is RAID.view)
+  sight: 250, // champions see this far (in a straight line, so not through walls)
+  light: 175, // light around each champion
+  torch: 130, // light around a wall torch
+  dark: [1, 0.62], // dungeon darkness: never seen, seen before
+  townDark: [0.72, 0.22], // the goblin-held town (level 1) is only hazy where unexplored
+  leash: 110, // a holding champion fights no further than this from their spot
+  door: 40, // a champion this close opens a door
+  reach: 32, // a champion this close opens a chest
+};
