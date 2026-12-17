@@ -11,14 +11,14 @@ try {
 }
 const ROOT = path.resolve(__dirname, '..');
 // The game runs from a local server (browsers load modules only over http). TEST_DIST=1 runs the
-// tests against the built dist/skyhold.html, one file that also opens straight from disk.
+// tests against the built dist/skyhold.html instead. That file also opens straight from disk
+// (app.test.js checks it does), but the run loads it from the server: from disk, a busy browser
+// can lose a page's saved data across a reload, which would make the tests fail at random.
 const PORT = 9300 + Math.floor(Math.random() * 500);
 let server = null;
-const PAGE = process.env.TEST_DIST
-  ? 'file://' + path.join(ROOT, 'dist/skyhold.html')
-  : `http://localhost:${PORT}/index.html`;
+const PAGE = `http://localhost:${PORT}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}`;
 function startServer() {
-  if (!server && !process.env.TEST_DIST) {
+  if (!server) {
     server = require('../scripts/serve.js')(PORT, true);
     server.unref();
   }
@@ -29,13 +29,13 @@ let browser = null;
 async function getBrowser() {
   startServer();
   if (!browser)
-    browser = await playwright.chromium.launch({
+    browser = playwright.chromium.launch({
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
   return browser;
 }
 async function closeBrowser() {
-  if (browser) await browser.close();
+  if (browser) await (await browser).close();
   browser = null;
 }
 
@@ -82,12 +82,33 @@ async function open(opts = {}) {
     await page.addInitScript(seed => (window.SKYHOLD_SEED = seed), String(opts.seed));
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(PAGE);
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.waitForTimeout(400);
+  await started(page);
   page.errors = errors;
   page.done = () => ctx.close();
   return page;
+}
+
+// Waits until the game has started (its save is loaded), then a moment for the first frames.
+// A fixed wait alone is not enough on a busy machine.
+async function started(page) {
+  await page.waitForFunction(() => document.readyState === 'complete' && typeof S === 'object');
+  await page.waitForTimeout(200);
+}
+
+// Reloads the game with raw text as its save. The save goes in as the page starts, before the
+// game does, so none of the game's own saves (it saves on timers) can land in between. (A new
+// page starts with no save: each has a browser context of its own.)
+async function reloadWith(page, raw) {
+  await page.addInitScript(
+    ([mark, r]) => {
+      if (localStorage.getItem('skyhold-plant') === mark) return;
+      localStorage.setItem('skyhold', r);
+      localStorage.setItem('skyhold-plant', mark);
+    },
+    [String(Math.random()), raw],
+  );
+  await page.reload();
+  await started(page);
 }
 
 // Founds a town with a hero named Aria, then summons n more champions.
@@ -119,7 +140,20 @@ function noErrors(page) {
   ok(!page.errors.length, 'page errors: ' + page.errors.slice(0, 3).join(' | '));
 }
 
-module.exports = { open, newGame, wait3d, ok, eq, noErrors, closeBrowser, getBrowser, ROOT, Fail };
+module.exports = {
+  open,
+  newGame,
+  reloadWith,
+  started,
+  wait3d,
+  ok,
+  eq,
+  noErrors,
+  closeBrowser,
+  getBrowser,
+  ROOT,
+  Fail,
+};
 
 // Opens a page, runs fn(page), checks it logged no errors, and closes it.
 async function withPage(opts, fn) {

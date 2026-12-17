@@ -104,6 +104,12 @@ To add a test, add a case to a `tests/*.test.js` file: each exports named async 
 fail by throwing (`ok` and `eq` in `tests/lib.js` help). `withPage` opens a fresh game page and
 fails the case if the page logs an error.
 
+Up to four cases run at once, each on a fresh page of its own, so a case must never rely on
+another having run first. `TEST_JOBS=1 npm test` runs them one at a time. The few files that
+time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
+with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
+machine is slower than yours.
+
 `npm run balance` plays dungeon levels many times with a standard party and reports wins,
 deaths, time and how much was cleared (`npm run balance -- 40 1:1 3:2` for 40 runs each of
 level 1 at 1★ and level 3 at 2★). Run it after changing monsters or battle numbers.

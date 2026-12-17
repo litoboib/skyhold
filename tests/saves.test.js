@@ -1,13 +1,6 @@
 // Saves: older saves are upgraded, unreadable ones are kept aside, and a save made by a newer
 // version of the game is never overwritten.
-const { withPage, newGame, ok, eq } = require('./lib');
-
-// Puts raw text in the save slot and reloads the game.
-async function reloadWith(page, raw) {
-  await page.evaluate(r => localStorage.setItem('skyhold', r), raw);
-  await page.reload();
-  await page.waitForTimeout(400);
-}
+const { withPage, newGame, reloadWith, ok, eq, started } = require('./lib');
 
 module.exports = {
   'a save from before versions loads and is upgraded': () =>
@@ -58,7 +51,7 @@ module.exports = {
         return S.champs.length;
       });
       await page.reload();
-      await page.waitForTimeout(400);
+      await started(page);
       await reloadWith(page, '{"champs": [dam');
       const r = await page.evaluate(() => [
         saveProblem,
