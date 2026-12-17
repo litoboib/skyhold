@@ -132,6 +132,16 @@ time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`).
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours.
 
+To see which lines of the game no test ever runs:
+
+```bash
+npm run coverage
+```
+
+It runs the tests, lists each file's share of lines run (least first), and writes
+`coverage/index.html`, which shows every file with its lines in green (run) or red (never run).
+Add tests where the red is in game rules; `npm run coverage -- gear` covers only some files.
+
 The long play test lets the game play itself: each game day it summons, fills the party from
 the reserve, repairs, builds or upgrades, promotes, fights the next level (and the town's defense
 when a break comes), then lets hours pass. After every step it checks nothing impossible happened:

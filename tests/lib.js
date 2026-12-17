@@ -10,6 +10,7 @@ try {
   process.exit(2);
 }
 const ROOT = path.resolve(__dirname, '..');
+const coverage = require('./coverage');
 // The game runs from a local server (browsers load modules only over http). TEST_DIST=1 runs the
 // tests against the built dist/skyhold.html instead. That file also opens straight from disk
 // (app.test.js checks it does), but the run loads it from the server: from disk, a busy browser
@@ -51,6 +52,7 @@ async function open(opts = {}) {
     ...(opts.calm ? { timezoneId: 'UTC', locale: 'en-US' } : {}),
   });
   const page = await ctx.newPage();
+  await coverage.start(page);
   // TEST_SLOW=4 runs the page on a processor 4 times slower, like a slow machine or phone.
   if (process.env.TEST_SLOW)
     await (
@@ -86,7 +88,10 @@ async function open(opts = {}) {
   await page.goto(PAGE);
   await started(page);
   page.errors = errors;
-  page.done = () => ctx.close();
+  page.done = async () => {
+    await coverage.stop(page);
+    await ctx.close();
+  };
   return page;
 }
 

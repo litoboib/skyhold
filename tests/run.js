@@ -59,6 +59,7 @@ const casesOf = f =>
   );
   for (const c of alone.flatMap(casesOf)) await run(c);
   await closeBrowser();
+  require('./coverage').report();
   console.log(`\n${pass} passed, ${fail} failed in ${Math.round((Date.now() - t0) / 1000)}s`);
   process.exit(fail ? 1 : 0);
 })();
