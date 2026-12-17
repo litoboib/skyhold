@@ -244,7 +244,7 @@ const JOB = {
   apoth: {
     t: 'Brewer',
     e: '🧑‍🔬',
-    info: 'Brewers make healing potions from 2 herbs and 1 food. In a dungeon run, a champion below 30% health drinks one automatically, up to 3 per run.',
+    info: 'Brewers make healing potions from 2 herbs and 1 food. Pack potions into a champion’s bag in the Units screen. In battle, tap the champion to drink one, or let them drink it themselves below 30% health.',
     rate: r => (r / 2).toFixed(2) + ' 🧪/h',
     made: p => (p.made || 0) + ' 🧪',
   },
@@ -436,6 +436,28 @@ const MONSTER = {
   Skeletons: { spd: 55, hp: 1.15, atk: 0.95, cd: 1.2, col: '#ddd6c4', boss: 'Bone lord' },
   Orcs: { spd: 65, hp: 1.3, atk: 1.15, cd: 1.3, col: '#4f6b3a', boss: 'Orc chieftain' },
   Wraiths: { spd: 85, hp: 0.9, atk: 1.25, col: '#9aa7d8', boss: 'Wraith queen' },
+};
+// Consumables champions carry in their bags (10 slots, shared with gear) and use in battle:
+// tap a champion, then Bag. Potions come from the brewery: pack them in the Units screen.
+// The others drop from dungeon wins. heal: share of max health. mana: mana restored.
+// ward: seconds of half damage. bomb: times the user's attack, to monsters within range.
+const CONSUMABLE = {
+  potion: { e: '🧪', n: 'Healing potion', d: 'Restores 40% of health.', heal: 0.4 },
+  tonic: { e: '🔮', n: 'Mana tonic', d: 'Restores 60 mana.', mana: 60 },
+  stoneskin: { e: '🪨', n: 'Stoneskin draught', d: 'Halves damage taken for 8 seconds.', ward: 8 },
+  firebomb: {
+    e: '💣',
+    n: 'Fire flask',
+    d: 'Thrown at the nearest monster: 3× attack damage to every monster close to it.',
+    bomb: 3,
+    range: 70,
+  },
+};
+const BAG = {
+  stack: 5, // items of one kind per bag slot
+  cd: 1, // seconds between items for one champion
+  autoAt: 0.3, // champions on auto drink their own potion below this share of health
+  drop: 0.4, // chance a dungeon win also brings back a consumable (the raid brings 2)
 };
 // What enhancer and sabotager skills do in a real-time fight.
 const SUPPORT = {

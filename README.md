@@ -52,12 +52,29 @@ Most balance numbers live in `js/data.js`:
 - `MONSTER`: speed, toughness and colour of each monster kind (goblins, wolves, skeletons, orcs,
   wraiths)
 - `SUPPORT`: what enhancer and sabotager skills do in battle
+- `CONSUMABLE` and `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
+  draughts, fire flasks), stack size and how often they drop
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
 - `BLD`, `SKINS`, `KIND`, `JOB`: buildings, skins, gear types, town jobs
 
 Champions level up by climbing: each victory on a dungeon level a champion hasn't cleared yet raises them one level. A party can only go one level past what its least-climbed member has cleared.
+
+## Battle controls
+
+Dungeon levels and the town raid are fought in real time. Champions act on their own, and you
+can step in at any time:
+
+- Tap a champion (on the map or in the party list) to select them.
+- Tap the ground to send them there; they hold that spot until the area is quiet. Tap a monster
+  to make them attack it.
+- **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
+- **Bag**: tap a consumable to use it. Pack potions from the brewery in the Units screen (Gear);
+  other consumables drop from wins into the stash.
+- **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
+  you tap them.
+- ❚❚ pauses the battle, so you can give orders calmly.
 
 ## Project layout
 

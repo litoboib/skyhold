@@ -6,6 +6,41 @@ function newItem(L) {
   const a = rnd(5);
   return { k, p: 2 + L + a, n: ADJ[a] + ' ' + KIND[k][1] };
 }
+// Consumables (CONSUMABLE in data.js) sit in bag slots as stacks: { k, q }.
+const isCon = it => !!(it && CONSUMABLE[it.k]);
+const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : KIND[it.k][0]);
+const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p);
+const itemName = it => (isCon(it) ? CONSUMABLE[it.k].n : it.n);
+function newConsumable() {
+  return { k: pick(Object.keys(CONSUMABLE)), q: 1 };
+}
+// Adds up to n of consumable k to c's bag, filling stacks first. Returns how many fit.
+function bagAdd(c, k, n) {
+  ensureInv(c);
+  let left = n;
+  c.inv.forEach(it => {
+    if (left && it && it.k === k && it.q < BAG.stack) {
+      const t = Math.min(left, BAG.stack - it.q);
+      it.q += t;
+      left -= t;
+    }
+  });
+  for (let i = 0; i < c.inv.length && left; i++)
+    if (!c.inv[i]) {
+      const t = Math.min(left, BAG.stack);
+      c.inv[i] = { k, q: t };
+      left -= t;
+    }
+  return n - left;
+}
+const bagCount = (c, k) => (c.inv || []).reduce((a, it) => a + (it && it.k === k ? it.q : 0), 0);
+// Puts an item in the stash; consumables join a stack of the same kind.
+function stashAdd(it) {
+  S.stash = S.stash || [];
+  const same = isCon(it) && S.stash.find(x => x.k === it.k);
+  if (same) same.q += it.q;
+  else S.stash.push(it);
+}
 function drop(L) {
   S.stash = S.stash || [];
   const n = L >= 20 ? 2 : 1;
@@ -64,6 +99,7 @@ function eqBonus(c) {
 function equip(c, idx) {
   const it = c.inv[idx];
   if (!it) return '';
+  if (isCon(it)) return 'Consumables are used in battle: tap the champion, then Bag.';
   if (!canUse(c, it.k)) return c.name + ' cannot use that.';
   const eq = c.eq,
     cand = {
@@ -113,19 +149,34 @@ function invHtml(c) {
     const e = c.eq[s];
     return `<button class="sl" data-q="${s}" aria-label="${l}"><b>${e ? KIND[e.k][0] : blk(s) ? '⛔' : '·'}</b><small>${e ? '+' + e.p : l}</small></button>`;
   }).join('')}</div>
- <h2 style="margin:14px 0 6px">Inventory (${c.inv.filter(Boolean).length}/10)</h2><div class="slots five">${c.inv.map((e, i) => `<button class="sl ${isel && isel.src === 'inv' && isel.i === i ? 'on' : ''}" data-v="${i}"><b>${e ? KIND[e.k][0] : '·'}</b><small>${e ? '+' + e.p : ''}</small></button>`).join('')}</div>
+ <h2 style="margin:14px 0 6px">Inventory (${c.inv.filter(Boolean).length}/10)</h2><div class="slots five">${c.inv.map((e, i) => `<button class="sl ${isel && isel.src === 'inv' && isel.i === i ? 'on' : ''}" data-v="${i}"><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`).join('')}</div>
+ ${(S.res.potion || 0) > 0 ? `<button class="cta" id="pk" style="margin-top:6px">🧪 Pack a potion from town (${Math.floor(S.res.potion)} in stock)</button>` : hint(`Potions from the brewery can be packed here for battle. ${c.name} carries ${bagCount(c, 'potion')}.`)}
  <h2 style="margin:14px 0 6px">Stash (${S.stash.length})</h2>${
    S.stash.length
      ? `<div class="slots five">${S.stash
          .slice(0, 30)
          .map(
            (e, i) =>
-             `<button class="sl ${isel && isel.src === 'st' && isel.i === i ? 'on' : ''}" data-h="${i}"><b>${KIND[e.k][0]}</b><small>+${e.p}</small></button>`,
+             `<button class="sl ${isel && isel.src === 'st' && isel.i === i ? 'on' : ''}" data-h="${i}"><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`,
          )
          .join('')}</div>`
-     : hint('Empty. Dungeon wins drop gear here.')
+     : hint('Empty. Dungeon wins drop gear and consumables here.')
  }
- ${it ? `<div style="margin-top:8px;font-size:14px"><b>${KIND[it.k][0]} ${it.n}</b> · power +${it.p}${RANGED[it.k] ? ' · ' + RANGED[it.k].d : ''}${canUse(c, it.k) ? '' : ' · ' + c.name + ' cannot use this'}</div>` + (isel.src === 'inv' ? '<button class="cta" id="eq" style="margin-top:6px">Equip</button><button class="cta" id="st2" style="margin-top:6px">Send to stash</button>' : `<button class="cta" id="gv" style="margin-top:6px">Give to ${c.name}</button>`) : ''}
+ ${
+   it
+     ? (isCon(it)
+         ? `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} Used in battle from ${c.name}’s bag.</div>`
+         : `<div style="margin-top:8px;font-size:14px"><b>${KIND[it.k][0]} ${it.n}</b> · power +${it.p}${RANGED[it.k] ? ' · ' + RANGED[it.k].d : ''}${canUse(c, it.k) ? '' : ' · ' + c.name + ' cannot use this'}</div>`) +
+       (isel.src === 'inv'
+         ? (isCon(it)
+             ? it.k === 'potion'
+               ? '<button class="cta" id="rt" style="margin-top:6px">Return a potion to town</button>'
+               : ''
+             : '<button class="cta" id="eq" style="margin-top:6px">Equip</button>') +
+           '<button class="cta" id="st2" style="margin-top:6px">Send to stash</button>'
+         : `<button class="cta" id="gv" style="margin-top:6px">Give to ${c.name}</button>`)
+     : ''
+ }
  ${imsg ? hint(imsg) : ''}`;
 }
 function bindInv() {
@@ -175,7 +226,7 @@ function bindInv() {
     };
   if (sb)
     sb.onclick = () => {
-      S.stash.push(c.inv[isel.i]);
+      stashAdd(c.inv[isel.i]);
       c.inv[isel.i] = null;
       isel = null;
       imsg = '';
@@ -183,13 +234,43 @@ function bindInv() {
     };
   if (gb)
     gb.onclick = () => {
-      const f = c.inv.indexOf(null);
-      if (f < 0) imsg = 'Inventory is full.';
-      else {
-        c.inv[f] = S.stash.splice(isel.i, 1)[0];
-        imsg = '';
+      const st = S.stash[isel.i];
+      if (isCon(st)) {
+        const n = bagAdd(c, st.k, st.q);
+        st.q -= n;
+        if (st.q <= 0) S.stash.splice(isel.i, 1);
+        imsg = n ? '' : 'Inventory is full.';
+      } else {
+        const f = c.inv.indexOf(null);
+        if (f < 0) imsg = 'Inventory is full.';
+        else {
+          c.inv[f] = S.stash.splice(isel.i, 1)[0];
+          imsg = '';
+        }
       }
       isel = null;
+      go();
+    };
+  const pk = g('pk'),
+    rt = g('rt');
+  if (pk)
+    pk.onclick = () => {
+      if (bagAdd(c, 'potion', 1)) {
+        S.res.potion--;
+        imsg = '';
+      } else imsg = 'Inventory is full.';
+      go();
+    };
+  if (rt)
+    rt.onclick = () => {
+      const it = c.inv[isel.i];
+      it.q--;
+      S.res.potion = (S.res.potion || 0) + 1;
+      if (it.q <= 0) {
+        c.inv[isel.i] = null;
+        isel = null;
+      }
+      imsg = '';
       go();
     };
 }

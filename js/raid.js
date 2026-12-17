@@ -191,6 +191,7 @@ function startBattle(cfg) {
   S.report = '';
   const { map, mon: M } = cfg;
   const units = S.champs.map((c, i) => {
+    ensureInv(c);
     const s = stats(c),
       b = raidBeh(c),
       bm = bondMul(c, S.champs);
@@ -218,6 +219,9 @@ function startBattle(cfg) {
       rw: rangedOf(c),
       retreat: false,
       hcd: {},
+      bagCd: 0,
+      manual: false, // true: the player casts this champion's abilities and items
+      order: null, // the player's move / hold / attack order
     };
   });
   const gobs = [];
@@ -268,7 +272,9 @@ function startBattle(cfg) {
     rally: 0,
     buff: {},
     debuff: {},
-    potions: 0,
+    used: {},
+    sel: null,
+    tab: 'skills',
     saves: [],
     over: false,
     endT: 0,
@@ -466,13 +472,14 @@ function raidStrike(u, g) {
 }
 // Skills that spend mana.
 // A damage dealer uses one of their own random skills (DPS_SKILLS). Returns true if used.
-function raidDps(u, aggro) {
+function raidDps(u, aggro, only) {
   if (u.scd > 0) return false;
+  const force = !!only;
   const style = u.beh,
     reach = style === 'melee' ? 34 : RAID.shootRange;
   const ready = (u.c.dskills || [])
     .map(id => DPS_SKILLS[id] && { id, ...DPS_SKILLS[id] })
-    .filter(k => k && (u.hcd[k.id] || 0) <= 0 && u.mp >= k.mp);
+    .filter(k => k && (!only || k.id === only) && (u.hcd[k.id] || 0) <= 0 && u.mp >= k.mp);
   const em = (u.c.el ? elMul(u.c.el, R.mon) : 1) * raidBuffMul(),
     hit = (g, p) =>
       raidHurtGob(
@@ -484,18 +491,20 @@ function raidDps(u, aggro) {
   for (const k of ready) {
     if (k.type === 'cleave') {
       const near = aggro.filter(g => rdist(g, u) < k.range);
-      if (near.length < 2) continue;
+      if (near.length < (force ? 1 : 2)) continue;
       near.forEach(g => hit(g, k.pow));
       R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.3, col: '#ff6b5a' });
     } else if (k.type === 'volley') {
       const g = raidNearestGob(u, aggro, reach);
-      if (!g || aggro.filter(o => rdist(o, g) < k.range).length < 3) continue;
+      if (!g || aggro.filter(o => rdist(o, g) < k.range).length < (force ? 1 : 3)) continue;
       aggro.filter(o => rdist(o, g) < k.range).forEach(o => hit(o, k.pow));
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c' });
     } else if (k.type === 'bleed') {
       const g = aggro
         .filter(
-          o => rdist(o, u) < reach && !(o.dots || []).some(d => d.id === k.id) && o.hp > u.atk * 2,
+          o =>
+            rdist(o, u) < reach &&
+            (force || (!(o.dots || []).some(d => d.id === k.id) && o.hp > u.atk * 2)),
         )
         .sort((a, b) => b.hp - a.hp)[0];
       if (!g) continue;
@@ -510,7 +519,7 @@ function raidDps(u, aggro) {
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.4, col: '#b3122a' });
     } else if (k.type === 'vanish') {
       const hunters = aggro.filter(g => g.tgt === u);
-      if (hunters.length < 2 && u.hp / u.max > 0.5) continue;
+      if (!force && hunters.length < 2 && u.hp / u.max > 0.5) continue;
       u.hid = k.dur;
       u.ambush = k.pow;
       hunters.forEach(g => {
@@ -522,7 +531,7 @@ function raidDps(u, aggro) {
       const g =
         aggro.find(o => o.tgt && o.tgt !== u && o.tgt.beh !== 'tank' && rdist(o, u) < 320) ||
         aggro.filter(o => rdist(o, u) < 260).sort((a, b) => rdist(b, u) - rdist(a, u))[0];
-      if (!g || rdist(g, u) < 60) continue;
+      if (!g || (!force && rdist(g, u) < 60)) continue;
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.4 });
       const tg = g.tgt || u,
         dx = g.x - tg.x,
@@ -533,7 +542,7 @@ function raidDps(u, aggro) {
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.4 });
       hit(g, k.pow);
     } else if (k.type === 'clone') {
-      if (aggro.filter(g => rdist(g, u) < 150).length < 2) continue;
+      if (aggro.filter(g => rdist(g, u) < 150).length < (force ? 1 : 2)) continue;
       R.clones.push({
         clone: true,
         c: u.c,
@@ -569,12 +578,13 @@ function raidDps(u, aggro) {
   return false;
 }
 // A mage casts the strongest ready spell from their elemental path that fits the fight.
-function raidMage(u, aggro) {
+function raidMage(u, aggro, only) {
   if (u.scd > 0) return false;
+  const force = !!only;
   const el = u.c.el,
     em = (el ? elMul(el, R.mon) : 1) * raidBuffMul();
   const ready = magePath(u.c)
-    .filter(sp => sp.known && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
+    .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
     .reverse();
   const hit = (g, p) => raidHurtGob(g, Math.max(1, u.atk * p * em * RAID.heroDmg), u, 'crit');
   const col =
@@ -585,9 +595,10 @@ function raidMage(u, aggro) {
     const g = raidNearestGob(u, aggro, RAID.shootRange);
     if (!g) return false;
     const group = sp.range ? aggro.filter(o => rdist(o, g) < sp.range) : [g];
-    if ((sp.type === 'volley' || sp.type === 'slow') && sp.range > 40 && group.length < 2) continue;
+    if (!force && (sp.type === 'volley' || sp.type === 'slow') && sp.range > 40 && group.length < 2)
+      continue;
     if (sp.type === 'dot') {
-      if ((g.dots || []).some(d => d.id === sp.n)) continue;
+      if (!force && (g.dots || []).some(d => d.id === sp.n)) continue;
       hit(g, 1);
       g.dots = (g.dots || []).concat({
         id: sp.n,
@@ -652,53 +663,48 @@ function raidSupport(u, aggro) {
 }
 function raidSkill(u, aggro) {
   if (u.c.role === 'damage') return (u.c.cls === 'Mage' && raidMage(u, aggro)) || raidDps(u, aggro);
-  if (u.scd > 0) return;
-  const R2 = RAID.skill[u.beh];
-  if (u.mp < R2.mp) return;
-  if (u.beh === 'tank' && u.hp / u.max < RAID.wallAt && (u.wcd || 0) <= 0) {
-    u.wall = RAID.wallTime;
-    u.wcd = RAID.wallCd;
-    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#9fc4ff' });
-    u.tag = 'Shield Wall';
-    u.tagT = 1.5;
-    return;
-  }
   if (u.beh === 'tank') {
-    const loose = aggro.filter(g => rdist(g, u) < RAID.tauntR && g.tgt !== u);
-    if (loose.length < 1) return;
-    aggro.forEach(g => {
-      if (rdist(g, u) < RAID.tauntR) {
-        g.taunt = RAID.tauntTime;
-        g.tgt = u;
-        g.threat.set(u, (g.threat.get(u) || 0) + 50);
-      }
-    });
-    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: RAID.tauntR, t: 0.6, col: '#ffb347' });
-    u.tag = 'Taunt!';
-    u.tagT = 1.2;
-  } else if (u.beh === 'melee') {
-    const near = aggro.filter(g => rdist(g, u) < 45);
-    if (near.length < 2) return;
-    near.forEach(g => raidStrike(u, g));
-    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 45, t: 0.3, col: '#ff6b5a' });
-    u.tag = 'Cleave';
-    u.tagT = 1;
-  } else if (u.beh === 'ranged') {
-    if (u.c.role === 'enhancer' || u.c.role === 'sabotager') {
-      if (!raidSupport(u, aggro)) return;
-    } else {
-      const g = raidNearestGob(u, aggro, 260);
-      if (!g) return;
-      aggro.forEach(o => {
-        if (rdist(o, g) < 60) raidHurtGob(o, Math.max(1, u.atk * 1.4 * RAID.heroDmg), u, 'crit');
-      });
-      R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 60, t: 0.4, col: '#ff9a3c' });
-      u.tag = u.rw ? 'Volley' : 'Blast';
-    }
-    u.tagT = 1;
-  } else return;
+    if (u.scd > 0 || u.mp < RAID.skill.tank.mp) return false;
+    return raidWall(u) || raidTaunt(u, aggro);
+  }
+  if (u.c.role === 'enhancer' || u.c.role === 'sabotager') return raidSupportCast(u, aggro);
+  return false;
+}
+// Tank: Shield Wall halves damage taken for a while. force: the player asked for it.
+function raidWall(u, force) {
+  if ((u.wcd || 0) > 0 || (!force && u.hp / u.max >= RAID.wallAt)) return false;
+  u.wall = RAID.wallTime;
+  u.wcd = RAID.wallCd;
+  R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#9fc4ff' });
+  u.tag = 'Shield Wall';
+  u.tagT = 1.5;
+  return true;
+}
+// Tank: pulls every monster nearby onto themselves.
+function raidTaunt(u, aggro, force) {
+  const R2 = RAID.skill.tank;
+  if (u.scd > 0 || u.mp < R2.mp) return false;
+  const near = aggro.filter(g => rdist(g, u) < RAID.tauntR);
+  if (!near.length || (!force && !near.some(g => g.tgt !== u))) return false;
+  near.forEach(g => {
+    g.taunt = RAID.tauntTime;
+    g.tgt = u;
+    g.threat.set(u, (g.threat.get(u) || 0) + 50);
+  });
+  R.fx.push({ k: 'ring', x: u.x, y: u.y, r: RAID.tauntR, t: 0.6, col: '#ffb347' });
+  u.tag = 'Taunt!';
+  u.tagT = 1.2;
   u.mp -= R2.mp;
-  u.scd = u.c.role === 'enhancer' || u.c.role === 'sabotager' ? SUPPORT.every : R2.cd;
+  u.scd = R2.cd;
+  return true;
+}
+function raidSupportCast(u, aggro) {
+  const R2 = RAID.skill.ranged;
+  if (u.scd > 0 || u.mp < R2.mp || !raidSupport(u, aggro)) return false;
+  u.tagT = 1;
+  u.mp -= R2.mp;
+  u.scd = SUPPORT.every;
+  return true;
 }
 function raidHealUnit(u, t, amt, quiet) {
   if (t.dead) return;
@@ -712,8 +718,9 @@ function raidHealUnit(u, t, amt, quiet) {
   raidAggro().forEach(g => g.threat.set(u, (g.threat.get(u) || 0) + amt * RAID.healThreat));
 }
 // Chooses and uses one of this healer's own spells. Returns true if a spell was used.
-function raidHeal(u, alive, aggro) {
-  if (u.cd > 0) return false;
+function raidHeal(u, alive, aggro, only) {
+  // A spell the player picks only waits for the short pause between spells, not for attacks.
+  if (only ? (u.hgcd || 0) > 0 : u.cd > 0) return false;
   const base = RAID.healBase + u.atk * RAID.healAtk,
     pct = o => o.hp / o.max,
     inR = alive.filter(o => rdist(o, u) < RAID.healRange).sort((a, b) => pct(a) - pct(b)),
@@ -746,10 +753,17 @@ function raidHeal(u, alive, aggro) {
   }
   if (!k && low && pct(low) < 0.8 && of('instant')) [k, tgt] = [of('instant'), low];
   if (!k && low && pct(low) < 0.5 && of('cast') && safe) [k, tgt] = [of('cast'), low];
+  // The player picked the spell: it goes to whoever in range is most hurt.
+  if (only) {
+    k = ready.find(x => x.id === only);
+    tgt = low;
+    if (!k || (!tgt && k.type !== 'group')) return false;
+  }
   if (!k) return false;
   u.mp -= k.mp;
   u.hcd[k.id] = k.cd;
   u.cd = 0.5;
+  u.hgcd = 0.5;
   u.tag = k.n;
   u.tagT = 1.2;
   R.casts = R.casts || {};
@@ -775,6 +789,300 @@ function raidHeal(u, alive, aggro) {
     R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.7, col: '#7dffa8' });
   }
   return true;
+}
+// ---------- player control ----------
+// A healer's long heal: keeps casting, or is interrupted by a monster in reach.
+function raidCastTick(u, nd, dt) {
+  if (!u.cast) return false;
+  if (nd < RAID.kiteAt || u.cast.tgt.dead) {
+    u.tag = 'Interrupted';
+    u.tagT = 1;
+    u.cast = null;
+    return false;
+  }
+  u.cast.left -= dt;
+  u.state = 'cast';
+  if (u.cast.left <= 0) {
+    raidHealUnit(u, u.cast.tgt, u.cast.amt);
+    u.cast = null;
+  }
+  return true;
+}
+// Carries out a player's order. Returns false when the champion should act on their own.
+function raidOrder(u, aggro, alive, fighting, dt) {
+  const o = u.order,
+    reach = u.beh === 'tank' || u.beh === 'melee' ? 26 : RAID.shootRange;
+  if (o.k === 'attack') {
+    if (o.g.dead) {
+      u.order = null;
+      return false;
+    }
+    u.cast = null;
+    if (!u.manual && fighting) raidSkill(u, aggro);
+    if (rdist(u, o.g) > reach * 0.9) raidMoveTo(u, o.g.x, o.g.y, u.spd, dt);
+    else if (u.cd <= 0) {
+      raidStrike(u, o.g);
+      u.cd = RAID.atkCd[u.beh];
+    }
+    u.state = 'attack';
+    return true;
+  }
+  if (o.k === 'move') {
+    u.cast = null;
+    if (raidMoveTo(u, o.x, o.y, u.spd * 1.05, dt)) {
+      o.k = 'hold';
+      o.idle = 0;
+    }
+    u.state = 'move';
+    return true;
+  }
+  // Hold: fight from this spot without chasing; let go once the area is quiet for a while.
+  o.idle = fighting ? 0 : (o.idle || 0) + dt;
+  if (o.idle > 3) {
+    u.order = null;
+    return false;
+  }
+  if (rdist(u, o) > 12) raidMoveTo(u, o.x, o.y, u.spd, dt);
+  u.state = 'holdpos';
+  if (!fighting) return true;
+  const near = raidNearestGob(u, aggro),
+    nd = near ? rdist(u, near) : Infinity;
+  if (raidCastTick(u, nd, dt)) return true;
+  if (!u.manual) raidSkill(u, aggro);
+  if (u.beh === 'healer' && !u.manual && raidHeal(u, alive, aggro)) return true;
+  if (u.cd <= 0 && near && nd <= reach) {
+    raidStrike(u, near);
+    u.cd = RAID.atkCd[u.beh];
+  }
+  return true;
+}
+// Uses the consumable in bag slot i. Returns '' or why it could not be used.
+function raidUseItem(u, i) {
+  const it = u.c.inv[i],
+    k = it && CONSUMABLE[it.k];
+  if (!k || u.dead || R.over) return '';
+  if (u.bagCd > 0) return `${u.name} needs a moment`;
+  if (k.heal && u.hp >= u.max) return `${u.name} is at full health`;
+  if (k.mana && u.mp >= u.mmax) return `${u.name}’s mana is full`;
+  if (k.bomb) {
+    const g = raidNearestGob(
+      u,
+      R.gobs.filter(o => !o.dead),
+      RAID.shootRange,
+    );
+    if (!g) return 'No monster in range';
+    R.gobs
+      .filter(o => !o.dead && rdist(o, g) < k.range)
+      .forEach(o => raidHurtGob(o, u.atk * k.bomb * RAID.heroDmg, u, 'crit'));
+    R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col: '#ff7b22' });
+    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.5, col: '#ff7b22' });
+  }
+  if (k.heal) {
+    const a = Math.round(u.max * k.heal);
+    u.hp = Math.min(u.max, u.hp + a);
+    R.txt.push({ x: u.x, y: u.y - 18, s: '+' + a, col: '#7dffa8', t: 0.9 });
+    R.fx.push({ k: 'heal', x: u.x, y: u.y, t: 0.6 });
+  }
+  if (k.mana) u.mp = Math.min(u.mmax, u.mp + k.mana);
+  if (k.ward) {
+    u.wall = Math.max(u.wall || 0, k.ward);
+    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#c9b48a' });
+  }
+  R.used[it.k] = (R.used[it.k] || 0) + 1;
+  it.q--;
+  if (it.q <= 0) u.c.inv[i] = null;
+  u.bagCd = BAG.cd;
+  u.tag = k.n;
+  u.tagT = 1.2;
+  return '';
+}
+// Every ability this champion can cast by hand. wait(): seconds until it can be used.
+function raidAbilities(u) {
+  const c = u.c,
+    out = [];
+  if (c.role === 'healer')
+    (c.heals || ['mend']).forEach(id => {
+      const k = HEAL_SKILLS[id];
+      if (k)
+        out.push({
+          id: 'h:' + id,
+          e: '💚',
+          n: k.n,
+          d: k.d,
+          mp: k.mp,
+          cd: k.cd,
+          wait: () => Math.max(u.hcd[id] || 0, u.hgcd || 0),
+        });
+    });
+  if (c.role === 'damage')
+    magePath(c)
+      .filter(sp => sp.known)
+      .forEach(sp =>
+        out.push({
+          id: 'm:' + sp.n,
+          e: (ELS[c.el] && ELS[c.el].e) || '✨',
+          n: sp.n,
+          d: sp.d,
+          mp: sp.mp,
+          cd: sp.cd,
+          wait: () => Math.max(u.hcd[sp.n] || 0, u.scd),
+        }),
+      );
+  if (c.role === 'damage')
+    (c.dskills || []).forEach(id => {
+      const k = DPS_SKILLS[id];
+      if (k)
+        out.push({
+          id: 'd:' + id,
+          e: '⚔️',
+          n: k.n,
+          d: k.d,
+          mp: k.mp,
+          cd: k.cd,
+          wait: () => Math.max(u.hcd[id] || 0, u.scd),
+        });
+    });
+  if (c.role === 'tank')
+    out.push(
+      {
+        id: 't:taunt',
+        e: '📣',
+        n: 'Taunt',
+        d: 'Pulls every monster nearby onto this tank.',
+        mp: RAID.skill.tank.mp,
+        cd: RAID.skill.tank.cd,
+        wait: () => Math.max(0, u.scd),
+      },
+      {
+        id: 'w:wall',
+        e: '🛡️',
+        n: 'Shield Wall',
+        d: 'Halves damage taken for a few seconds.',
+        mp: 0,
+        cd: RAID.wallCd,
+        wait: () => u.wcd || 0,
+      },
+    );
+  if ((c.role === 'enhancer' || c.role === 'sabotager') && c.skill)
+    out.push({
+      id: 's:' + c.skill,
+      e: c.role === 'enhancer' ? '✨' : '🌀',
+      n: c.skill,
+      d: DESC[c.skill],
+      mp: RAID.skill.ranged.mp,
+      cd: SUPPORT.every,
+      wait: () => Math.max(0, u.scd),
+    });
+  return out;
+}
+// Casts an ability the player tapped. Returns '' or why it could not be cast.
+function raidCast(u, id) {
+  const a = raidAbilities(u).find(x => x.id === id);
+  if (!a || u.dead || R.over) return '';
+  if (u.cast) return `${u.name} is already casting`;
+  if (a.wait() > 0.05) return `${a.n} is not ready yet`;
+  if (u.mp < a.mp) return 'Not enough mana';
+  const aggro = raidAggro(),
+    k = id.slice(2),
+    ok = {
+      h: () => raidHeal(u, raidAlive(), aggro, k),
+      m: () => raidMage(u, aggro, k),
+      d: () => raidDps(u, aggro, k),
+      w: () => raidWall(u, true),
+      t: () => raidTaunt(u, aggro, true),
+      s: () => raidSupportCast(u, aggro),
+    }[id[0]]();
+  return ok ? '' : id[0] === 'h' ? 'No ally in range' : 'No monster in range';
+}
+function raidSelect(u) {
+  R.sel = u;
+  raidHud();
+}
+// A tap on the battlefield: select a champion, or order the selected one to move or attack.
+function raidTap(x, y) {
+  if (!R || R.over) return;
+  const p = { x, y },
+    u = raidAlive().sort((a, b) => rdist(a, p) - rdist(b, p))[0];
+  if (u && rdist(u, p) < 26) return raidSelect(R.sel === u ? null : u);
+  const s = R.sel;
+  if (!s || s.dead) return raidToast('Tap a champion to command them');
+  const g = raidNearestGob(
+    p,
+    R.gobs.filter(o => !o.dead),
+    24,
+  );
+  s.retreat = false;
+  s.cast = null;
+  if (g) {
+    s.order = { k: 'attack', g };
+    s.tag = 'Attacking';
+  } else {
+    s.order = { k: 'move', x: rclamp(x, 20, R.map.w - 20), y: rclamp(y, 20, R.map.h - 20) };
+    s.tag = 'Moving';
+    R.fx.push({ k: 'ring', x, y, r: 14, t: 0.5, col: '#ffe9a8' });
+  }
+  s.tagT = 0.8;
+}
+// The selected champion's panel: Abilities and Bag tabs.
+function raidSelHud() {
+  const box = document.getElementById('rsel'),
+    u = R && R.sel;
+  if (!box) return;
+  if (!u || u.dead || R.over) {
+    if (u && u.dead) R.sel = null;
+    box.hidden = true;
+    box.dataset.sig = '';
+    return;
+  }
+  box.hidden = false;
+  const ab = raidAbilities(u),
+    inv = u.c.inv,
+    nItems = inv.filter(isCon).reduce((a, it) => a + it.q, 0),
+    sig = [
+      u.name,
+      R.tab,
+      u.manual,
+      !!u.order,
+      ab.map(a => a.id).join(),
+      inv.map(it => (it ? it.k + (it.q || '') : '')).join(),
+    ].join('|');
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    const list =
+      R.tab === 'skills'
+        ? ab.length
+          ? ab
+              .map(
+                a =>
+                  `<button class="rab" data-ra="${a.id}" title="${a.d || ''}"><span>${a.e}</span><b>${a.n}</b><em></em><i class="rcd"></i></button>`,
+              )
+              .join('')
+          : `<p class="rhint">${u.name} has no abilities to cast.</p>`
+        : inv.some(Boolean)
+          ? inv
+              .map((it, i) =>
+                !it
+                  ? ''
+                  : isCon(it)
+                    ? `<button class="rab" data-rb="${i}" title="${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>×${it.q}</em></button>`
+                    : `<button class="rab gear" disabled title="Gear is changed in the Units screen"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>+${it.p}</em></button>`,
+              )
+              .join('')
+          : `<p class="rhint">Bag is empty. Pack potions in the Units screen before a run.</p>`;
+    box.innerHTML = `<div class="rsh"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rsn"><b>${u.name}</b><small></small></div><button class="rtg ${u.manual ? '' : 'on'}" data-rx="auto" title="On auto, ${u.name} uses abilities and potions without you">${u.manual ? '🎮 Manual' : '🤖 Auto'}</button><button data-rx="close" aria-label="Deselect">✕</button></div><div class="rtabs"><button data-rt="skills" class="${R.tab === 'skills' ? 'on' : ''}">Abilities</button><button data-rt="bag" class="${R.tab === 'bag' ? 'on' : ''}">Bag${nItems ? ' (' + nItems + ')' : ''}</button></div><div class="rlist">${list}</div>${u.order ? `<button class="rfree" data-rx="free">Stop holding: move on their own</button>` : '<p class="rhint">Tap the ground to move there, or a monster to attack it.</p>'}`;
+  }
+  box.querySelector('.rsn small').textContent =
+    `❤️ ${Math.ceil(u.hp)}/${u.max} · 🔷 ${Math.floor(u.mp)}/${u.mmax}`;
+  if (R.tab === 'skills')
+    ab.forEach(a => {
+      const b = box.querySelector(`[data-ra="${a.id}"]`);
+      if (!b) return;
+      const w = a.wait();
+      b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
+      b.querySelector('.rcd').style.height = (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%';
+      b.querySelector('em').textContent =
+        w > 0.05 ? w.toFixed(1) + 's' : a.mp ? a.mp + ' mana' : 'free';
+    });
 }
 function raidStep(dt) {
   if (!R || R.over) return;
@@ -826,15 +1134,14 @@ function raidStep(dt) {
     });
     u.hots = (u.hots || []).filter(h => h.left > 0);
     if (!fighting) u.hp = Math.min(u.max, u.hp + u.max * R.regen * dt);
-    // Up to three potions from the town's stock, drunk by whoever is closest to falling.
-    if (fighting && u.hp / u.max < 0.3 && R.potions < 3 && (S.res.potion || 0) > 0) {
-      u.hp = Math.min(u.max, u.hp + Math.round(u.max * 0.4));
-      S.res.potion--;
-      R.potions++;
-      u.tag = 'Potion';
-      u.tagT = 1;
-      R.fx.push({ k: 'heal', x: u.x, y: u.y, t: 0.6 });
+    u.bagCd = Math.max(0, u.bagCd - dt);
+    u.hgcd = Math.max(0, (u.hgcd || 0) - dt);
+    // On auto, champions drink a potion from their own bag when close to falling.
+    if (fighting && !u.manual && u.hp / u.max < BAG.autoAt && u.bagCd <= 0) {
+      const i = u.c.inv.findIndex(it => it && CONSUMABLE[it.k] && CONSUMABLE[it.k].heal);
+      if (i >= 0) raidUseItem(u, i);
     }
+    if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
     const side = ((idx % 3) - 1) * 34;
     const near = raidNearestGob(u, aggro);
     const nd = near ? rdist(u, near) : Infinity;
@@ -856,7 +1163,7 @@ function raidStep(dt) {
       u.state = 'march';
       return;
     }
-    raidSkill(u, aggro);
+    if (!u.manual) raidSkill(u, aggro);
     if (u.beh === 'tank') {
       // Peel: go for goblins chasing anyone else first.
       const peel = aggro
@@ -893,21 +1200,7 @@ function raidStep(dt) {
       }
     } else {
       // Ranged and healers stay back and kite anything that gets into melee range.
-      if (u.cast) {
-        if (nd < RAID.kiteAt || u.cast.tgt.dead) {
-          u.tag = 'Interrupted';
-          u.tagT = 1;
-          u.cast = null;
-        } else {
-          u.cast.left -= dt;
-          u.state = 'cast';
-          if (u.cast.left <= 0) {
-            raidHealUnit(u, u.cast.tgt, u.cast.amt);
-            u.cast = null;
-          }
-          return;
-        }
-      }
+      if (raidCastTick(u, nd, dt)) return;
       const want = u.beh === 'healer' ? RAID.healerBack : RAID.rangedBack;
       if (nd < RAID.kiteAt) {
         const dx = u.x - near.x,
@@ -929,7 +1222,7 @@ function raidStep(dt) {
         u.state = 'back';
       }
       if (u.beh === 'healer') {
-        if (!raidHeal(u, alive, aggro) && u.cd <= 0 && nd < RAID.shootRange) {
+        if (!(!u.manual && raidHeal(u, alive, aggro)) && u.cd <= 0 && nd < RAID.shootRange) {
           raidStrike(u, near);
           u.cd = RAID.atkCd.ranged;
         }
@@ -1084,6 +1377,7 @@ function raidFinish(win, retreat) {
     for (let i = 0; i < RAID.drops; i++) drop(LS);
     S.liberated = (S.liberated || 0) + 1;
   }
+  const extra = [raidUsedLine(), win ? raidLoot(2) : ''].filter(Boolean).join(' ');
   const team = R.units.map(u => ({ ...u.c, hp: u.dead ? 0 : u.hp }));
   const rm = runResult(win, team, LS);
   busy = false;
@@ -1094,8 +1388,25 @@ function raidFinish(win, retreat) {
     (win
       ? `The town is free! All ${R.gobs.length} goblins were driven out. Your champions bring back 🪵${g.wood} 🪨${g.stone} 🪙${g.gold} and ${RAID.drops} pieces of gear.`
       : `${retreat ? 'The party retreated' : 'The party was beaten back'} after defeating ${R.killed} of ${R.gobs.length} goblins. They salvaged 🪵${g.wood} 🪨${g.stone} 🪙${g.gold}.`) +
+    (extra ? ' ' + extra : '') +
     (rm ? ' ' + rm : '');
   raidHud(true);
+}
+function raidUsedLine() {
+  const k = Object.keys(R.used);
+  return k.length
+    ? 'Items used: ' + k.map(i => CONSUMABLE[i].e + '×' + R.used[i]).join(' ') + '.'
+    : '';
+}
+// Consumables found on the way, into the stash.
+function raidLoot(n) {
+  const got = [];
+  for (let i = 0; i < n; i++) {
+    const it = newConsumable();
+    stashAdd(it);
+    got.push(CONSUMABLE[it.k].e + ' ' + CONSUMABLE[it.k].n);
+  }
+  return `Found: ${got.join(', ')} (in your stash).`;
 }
 // The same rewards and consequences as the old turn-based dungeon fight.
 function dungeonFinish(win, retreat) {
@@ -1135,7 +1446,8 @@ function dungeonFinish(win, retreat) {
       : `${retreat ? 'The party retreated' : 'The party was beaten back'} after defeating ${R.killed} of ${R.gobs.length} ${R.mon.toLowerCase()}. They bring home a quarter of the loot: 🪵${g.wood} 🪨${g.stone} 🪙${g.gold}.`,
     up,
     fc,
-    R.potions ? `Potions used: ${R.potions}.` : '',
+    raidUsedLine(),
+    win && Math.random() < BAG.drop ? raidLoot(1) : '',
     R.saves.length ? 'Heroic moments: ' + R.saves.slice(0, 3).join(' ') : '',
     rm,
   ]
@@ -1157,10 +1469,13 @@ function raidOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="Battle map"></canvas><div class="rtop" id="rtop"></div><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rbar"><div class="rspd" role="group" aria-label="Battle speed">${[
-      1, 2, 4,
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="Battle map"></canvas><div class="rtop" id="rtop"></div><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="Battle speed">${[
+      0, 1, 2, 4,
     ]
-      .map(s => `<button data-rs="${s}">${s}×</button>`)
+      .map(
+        s =>
+          `<button data-rs="${s}" ${s ? '' : 'aria-label="Pause"'}>${s ? s + '×' : '❚❚'}</button>`,
+      )
       .join(
         '',
       )}</div><button id="rret">Retreat</button></div><div class="rres" id="rres" hidden></div></div>`;
@@ -1170,11 +1485,44 @@ function raidOpen() {
         (b.onclick = () => {
           if (!R) return;
           R.speed = +b.dataset.rs;
-          SET.bspeed = R.speed;
-          saveSet();
+          if (R.speed) {
+            SET.bspeed = R.speed;
+            saveSet();
+          }
+          raidHud();
         }),
     );
     o.querySelector('#rret').onclick = () => R && !R.over && raidFinish(false, true);
+    const cv = o.querySelector('#rcv');
+    cv.addEventListener('click', e => {
+      if (!R || !R.vp) return;
+      const r = cv.getBoundingClientRect(),
+        v = R.vp;
+      raidTap(
+        v.ox + ((e.clientX - r.left) * v.dpr) / v.sc,
+        v.oy + ((e.clientY - r.top) * v.dpr) / v.sc,
+      );
+    });
+    o.querySelector('#rparty').addEventListener('click', e => {
+      const p = e.target.closest('[data-ru]'),
+        u = p && R && R.units[+p.dataset.ru];
+      if (u && !u.dead && !R.over) raidSelect(R.sel === u ? null : u);
+    });
+    o.querySelector('#rsel').addEventListener('click', e => {
+      const b = e.target.closest('button'),
+        u = R && R.sel;
+      if (!b || !u) return;
+      const d = b.dataset;
+      let m = '';
+      if (d.rt) R.tab = d.rt;
+      else if (d.rx === 'close') R.sel = null;
+      else if (d.rx === 'auto') u.manual = !u.manual;
+      else if (d.rx === 'free') u.order = null;
+      else if (d.ra) m = raidCast(u, d.ra);
+      else if (d.rb) m = raidUseItem(u, +d.rb);
+      if (m) raidToast(m);
+      raidHud();
+    });
   }
   o.hidden = false;
   document.getElementById('rres').hidden = true;
@@ -1210,7 +1558,7 @@ function raidHud(full) {
   g('rparty').innerHTML = R.units
     .map(
       u =>
-        `<div class="rpm ${u.dead ? 'dead' : ''}"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rpb"><div class="rpn"><b>${u.name}</b><small>${
+        `<div class="rpm ${u.dead ? 'dead' : ''} ${R.sel === u ? 'sel' : ''}" data-ru="${R.units.indexOf(u)}"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rpb"><div class="rpn"><b>${u.name}</b><small>${
           u.dead
             ? 'Fallen'
             : u.tag ||
@@ -1223,6 +1571,9 @@ function raidHud(full) {
                 kite: 'Evading',
                 back: u.beh === 'healer' ? 'Healing' : 'Shooting',
                 cast: 'Casting',
+                move: 'Moving',
+                holdpos: 'Holding',
+                attack: 'Attacking',
               }[u.state] ||
               ''
         }</small></div><i class="rhp"><i style="width:${(100 * u.hp) / u.max}%"></i></i><i class="rmp"><i style="width:${(100 * u.mp) / u.mmax}%"></i></i>${u.cast ? `<i class="rcast"><i style="width:${100 * (1 - u.cast.left / u.cast.full)}%"></i></i>` : ''}</div></div>`,
@@ -1234,6 +1585,7 @@ function raidHud(full) {
     .querySelectorAll('[data-rs]')
     .forEach(b => b.classList.toggle('on', +b.dataset.rs === R.speed));
   g('rret').disabled = R.over;
+  raidSelHud();
   if (R.over && full) {
     g('rres').hidden = false;
     g('rres').innerHTML =
@@ -1363,14 +1715,17 @@ function raidDraw() {
   // Camera follows the living party.
   const al = raidAlive().length ? raidAlive() : R.units;
   const tx = al.reduce((a, u) => a + u.x, 0) / al.length,
-    ty = al.reduce((a, u) => a + u.y, 0) / al.length - vh * 0.12;
+    // With a champion's panel open, keep the party above it.
+    ty = al.reduce((a, u) => a + u.y, 0) / al.length + (R.sel ? vh * 0.14 : -vh * 0.12);
   R.cam.x += (tx - R.cam.x) * 0.08;
   R.cam.y += (ty - R.cam.y) * 0.08;
   R.cam.x = rclamp(R.cam.x, RAID.view / 2, R.map.w - RAID.view / 2);
-  R.cam.y = rclamp(R.cam.y, vh / 2, R.map.h - vh / 2);
+  // The camera may look a little past the bottom edge, so the party never sits under the buttons.
+  R.cam.y = rclamp(R.cam.y, vh / 2, R.map.h - vh / 2 + 90 + (R.sel ? vh * 0.3 : 0));
   const ox = R.cam.x - RAID.view / 2,
     oy = R.cam.y - vh / 2,
     vis = (px, py, m) => px > ox - m && px < ox + RAID.view + m && py > oy - m && py < oy + vh + m;
+  R.vp = { sc, ox, oy, dpr };
   x.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
   const dun = R.map.theme === 'dungeon';
   // Scorched ground, or bare rock underground.
@@ -1648,6 +2003,37 @@ function raidDraw() {
       x.beginPath();
       x.arc(u.x, u.y, 17, 0, 7);
       x.stroke();
+    }
+    if (R.sel === u) {
+      x.strokeStyle = '#ffd34d';
+      x.lineWidth = 2.5;
+      x.setLineDash([5, 4]);
+      x.beginPath();
+      x.arc(u.x, u.y, 20, R.t * 2, R.t * 2 + 7);
+      x.stroke();
+      x.setLineDash([]);
+    }
+    if (u.order) {
+      const o = u.order,
+        tx = o.k === 'attack' ? o.g.x : o.x,
+        ty = o.k === 'attack' ? o.g.y : o.y;
+      x.strokeStyle = o.k === 'attack' ? 'rgba(255,110,90,.7)' : 'rgba(255,233,168,.55)';
+      x.lineWidth = 1.5;
+      x.setLineDash([4, 5]);
+      x.beginPath();
+      x.moveTo(u.x, u.y);
+      x.lineTo(tx, ty);
+      x.stroke();
+      x.setLineDash([]);
+      if (o.k !== 'attack') {
+        x.fillStyle = '#ffe9a8';
+        x.fillRect(tx - 1, ty - 14, 2, 14);
+        x.beginPath();
+        x.moveTo(tx + 1, ty - 14);
+        x.lineTo(tx + 10, ty - 10);
+        x.lineTo(tx + 1, ty - 6);
+        x.fill();
+      }
     }
     if (u.sh > 0) {
       x.strokeStyle = 'rgba(159,196,255,.8)';
