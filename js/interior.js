@@ -127,6 +127,7 @@ function enterRoom(key) {
     k = p ? p.k : key,
     room = ROOMS[k];
   if (!room || busy) return;
+  t3Ensure();
   const name = p ? BLD[p.k].n : k === 'lodge' ? 'Champion lodge' : 'Guardhouse';
   IN = {
     key,
@@ -191,6 +192,11 @@ function inOpen() {
     cv.addEventListener('pointerdown', e => {
       const r = cv.getBoundingClientRect(),
         v = IN && IN.vp;
+      if (IN && I3 && I3.IN === IN && i3Want()) {
+        const p = i3Pick(e.clientX - r.left, e.clientY - r.top);
+        if (p) inTap(p.x, p.y);
+        return;
+      }
       if (!v) return;
       inTap((e.clientX - r.left - v.ox) / v.sc, (e.clientY - r.top - v.oy) / v.sc);
     });
@@ -213,6 +219,7 @@ function inClose() {
   if (o) o.hidden = true;
   if (IN && IN.raf) cancelAnimationFrame(IN.raf);
   IN = null;
+  i3Dispose();
   save();
   draw();
 }
@@ -352,7 +359,12 @@ function inLoop(t) {
   const dt = Math.min(0.05, IN.last ? (t - IN.last) / 1000 : 0);
   IN.last = t;
   inStep(dt);
-  inDraw();
+  // In 3D when it can be (js/inside3d.js), else the flat room.
+  if (i3Want()) i3Draw();
+  else {
+    i3Dispose();
+    inDraw();
+  }
   IN.raf = requestAnimationFrame(inLoop);
 }
 function inDraw() {

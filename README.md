@@ -229,6 +229,13 @@ lodge and the guardhouse). You walk in as a champion who is there, or one with f
   are placed for free. The door must stay clear and nothing may block the way to the room's own
   furniture. Champions relaxing there use chairs, tables, couches and rugs.
 
+Rooms are in 3D when **3D view** is on: a cutaway with the front wall down to a sill, stone walls,
+plank floors, lit windows that follow the time of day, and the same animated champions as the
+town. Furniture is built from shapes by what it is: hearths and braziers with flickering fire
+light, bunks, tables set with plates, shelves of books or bottles, weapon racks, barrels, crates,
+a cow in its stall, a glowing scrying orb and rune circle. The camera follows you a little closer
+in, and pulls back to the whole room in Build mode, where the grid lies on the floor.
+
 Champions have **wishes** (Units > Social): one or two pieces of furniture, picked by
 personality, that they want in their own building (their workplace, the guardhouse for guards,
 the lodge for everyone else). Each wish placed there raises their happiness (`WISH`).
@@ -289,6 +296,7 @@ js/                 Game code, loaded in this order:
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   town3d.js         The town in 3D: buildings from the kit, animated champions, camera, light, taps
   delve3d.js        Dungeons in 3D: halls and the goblin town, fog of war, monsters, torches, taps
+  inside3d.js       Building interiors in 3D: the room, furniture from shapes, camera, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
   audio.js          Settings dialog and sound effects
   main.js           Startup: save migration, buttons, the 30-second game tick

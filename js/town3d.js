@@ -764,7 +764,7 @@ function t3Skin(c, body) {
   img.src = A3D.skins[fem ? 'human-feminine' : 'human-masculine'];
   return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
 }
-function t3Man(m) {
+function t3Man(m, scene = T3.scene) {
   const c = m.c,
     body = t3Body(c),
     o = THREE.cloneSkinned(T3.chars[body]),
@@ -798,7 +798,7 @@ function t3Man(m) {
   ring.position.y = 0.02;
   const g = new THREE.Group();
   g.add(o, ring);
-  T3.scene.add(g);
+  scene.add(g);
   return { g, o, mixer, act, cur: 'idle', ring, c, yaw: 0, px: m.x, py: m.y };
 }
 // Keeps a 3D figure for everyone in the streets, walking, running or idling, facing their way.
