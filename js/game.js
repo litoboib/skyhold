@@ -51,6 +51,8 @@ import * as m_ui from './ui.js';
 import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_main from './main.js';
+// The developer panel (source only: scripts/build.js leaves it out of the built game).
+import './dev.js';
 
 for (const m of [
   m_text,

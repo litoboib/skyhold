@@ -55,7 +55,8 @@ const info = buildInfo(),
     // Shorter names and no spaces: a smaller file that starts faster. Crash reports still trace
     // back to the source through the map (npm run trace).
     minify: true,
-    define: { __BUILD__: JSON.stringify(info) },
+    // __DEV__ false: the developer panel (js/dev.js) is dropped from the built game.
+    define: { __BUILD__: JSON.stringify(info), __DEV__: 'false' },
   }).outputFiles,
   mapFile = out.find(f => f.path.endsWith('.map')),
   game = out

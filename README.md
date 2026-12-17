@@ -17,6 +17,11 @@ npm start
 
 Then open http://localhost:8080. Set `PORT` to use a different port.
 
+**Developer panel:** open http://localhost:8080/?dev for a small 🛠 panel in the corner with test
+shortcuts: add resources, summon, win the current battle, unlock the next level, start a dungeon
+break, and the 3D draw-call count. It exists only when running from source; the built game leaves
+it out completely (`js/dev.js`, `tests/dev.test.js`).
+
 **Single-file version:** to get one self-contained HTML file (like the original `skyhold.html`) for sharing or hosting:
 
 ```bash

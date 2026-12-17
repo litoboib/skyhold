@@ -34,7 +34,13 @@ module.exports = [
       ecmaVersion: 'latest',
       sourceType: 'module',
       // three.js and the packed 3D art are plain scripts loaded before the game.
-      globals: { ...globals.browser, THREE: 'readonly', A3D: 'readonly', __BUILD__: 'readonly' },
+      globals: {
+        ...globals.browser,
+        THREE: 'readonly',
+        A3D: 'readonly',
+        __BUILD__: 'readonly',
+        __DEV__: 'readonly',
+      },
     },
     rules: {
       'no-undef': 'error',

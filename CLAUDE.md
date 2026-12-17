@@ -41,6 +41,7 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 
 ```bash
 npm start            # serve the game at http://localhost:8080 (modules need http)
+                     # add ?dev for the developer panel (source only, never in the build)
 npm test             # all browser tests, four at a time (~90s); npm test -- gear 3d for some
 npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check
