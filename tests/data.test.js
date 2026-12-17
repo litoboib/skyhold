@@ -10,11 +10,14 @@ const KIT_WORD =
 const MATERIALS = ['tree', 'fence'];
 const kitNames = () => [
   ...new Set(
-    ['town3d.js', 'delve3d.js', 'inside3d.js'].flatMap(f =>
-      [...fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').matchAll(/'([a-z-]+)'/g)]
-        .map(m => m[1])
-        .filter(n => KIT_WORD.test(n) && !MATERIALS.includes(n)),
-    ),
+    fs
+      .readdirSync(path.join(__dirname, '..', 'js'))
+      .filter(f => /3d/.test(f) && f !== 'assets3d.js')
+      .flatMap(f =>
+        [...fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').matchAll(/'([a-z-]+)'/g)]
+          .map(m => m[1])
+          .filter(n => KIT_WORD.test(n) && !MATERIALS.includes(n)),
+      ),
   ),
 ];
 

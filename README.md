@@ -369,7 +369,7 @@ npm i --no-save three@0.170.0 sharp @gltf-transform/core@4 @gltf-transform/funct
 node scripts/pack3d.mjs
 ```
 
-A champion can have a model of their own: `T3CUSTOM` in `js/town3d.js` maps a name to a model in
+A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
 `art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
 
 - **Rigged models** (`art/custom/<name>.glb`, with a skeleton, a texture and animations) play
@@ -483,9 +483,15 @@ js/                 Game code, loaded in this order:
   townfx.js         Town polish: ground, walls, house fronts, swaying trees, banners, lamps, ambient life (visual only)
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
-  town3d.js         The town in 3D: buildings from the kit, animated champions, camera, light, taps
-  delve3d.js        Dungeons in 3D: halls and the goblin town, fog of war, monsters, torches, taps
-  inside3d.js       Building interiors in 3D: the room, furniture from shapes, camera, taps
+  town3d.js         The town in 3D, part 1: quality levels (GFX), the scene, the kit, materials
+  town3dbuild.js    The town in 3D, part 2: buildings and grounds from the kit
+  town3dfig.js      The town in 3D, part 3: champion and monster figures, animations, T3CUSTOM
+  town3dframe.js    The town in 3D, part 4: camera, light, each frame, taps
+  delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
+  delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
+  delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
+  inside3d.js       Building interiors in 3D, part 1: the room, furniture from shapes
+  inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
   text.js           The game's wording (the fairy's tips, Settings, notices): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
