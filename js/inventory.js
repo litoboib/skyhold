@@ -31,10 +31,13 @@ function newItem(L) {
 const isCon = it => !!(it && CONSUMABLE[it.k]);
 const gearOf = k => GEAR[k] || GEAR.chest;
 const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
-// Grade colour on an item's slot (nothing for common items), and its name with the grade.
+// Grade colour and letter on an item's slot (nothing for common items), and its name with the
+// grade.
 const gradeCss = it => {
   const G = !isCon(it) && it && it.g && GRADE[it.g];
-  return G ? ` style="border:2px solid ${G.col};box-shadow:inset 0 -3px 0 ${G.col}"` : '';
+  return G
+    ? `${it.g === 'common' ? '' : ` data-gr="${G.n[0]}"`} title="${G.n}" style="--grc:${G.col};border:2px solid ${G.col};box-shadow:inset 0 -3px 0 ${G.col}"`
+    : '';
 };
 const gradeName = it => (it && it.g && GRADE[it.g] ? GRADE[it.g].n + ' ' : '') + itemName(it);
 // An item's type (BASES in js/gear.js), or {} for items from before item types.
@@ -234,7 +237,8 @@ function invHtml(c) {
   S.stash = S.stash || [];
   const it = isel ? (isel.src === 'inv' ? c.inv[isel.i] : S.stash[isel.i]) : null,
     blk = s => s === 'off' && two(c.eq.main);
-  const hint = t => `<p style="font-size:13px;color:var(--mute);margin:6px 0 0">${t}</p>`;
+  const hint = t =>
+    `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${t}</p>`;
   return `<h2 style="margin:14px 0 6px">Equipment</h2><div class="slots">${SLOTS.map(([s, l]) => {
     const e = c.eq[s];
     return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk(s) ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
@@ -255,8 +259,8 @@ function invHtml(c) {
  ${
    it
      ? (isCon(it)
-         ? `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} Used in battle from ${c.name}’s bag.</div>`
-         : `<div style="margin-top:8px;font-size:14px"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · power +${it.p} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${useWhy(c, it) ? ' · <b>' + useWhy(c, it) + '</b>' : ''}</div>`) +
+         ? `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} Used in battle from ${c.name}’s bag.</div>`
+         : `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · power +${it.p} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${useWhy(c, it) ? ' · <b>' + useWhy(c, it) + '</b>' : ''}</div>`) +
        (isel.src === 'inv'
          ? (isCon(it)
              ? it.k === 'potion'

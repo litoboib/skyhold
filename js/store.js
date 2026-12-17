@@ -16,7 +16,7 @@ function storeHtml() {
     })
     .join(
       '',
-    )}</div><p style="font-size:13px;color:var(--mute);margin:10px 0 0">${smsg || 'Each skin works on every champion of its role. Equip skins from the Units tab.'}</p>`;
+    )}</div><p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:10px 0 0">${smsg || 'Each skin works on every champion of its role. Equip skins from the Units tab.'}</p>`;
 }
 function bindStore(el) {
   el.querySelectorAll('[data-sf]').forEach(

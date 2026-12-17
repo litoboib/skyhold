@@ -1,5 +1,5 @@
 // Gear rules: stats, who can wield and wear what, drops, grades, starting weapons.
-const { withPage, ok, eq } = require('./lib');
+const { withPage, newGame, ok, eq } = require('./lib');
 
 module.exports = {
   'plain items give the stats they always have': () =>
@@ -96,5 +96,29 @@ module.exports = {
       ok(r.L15.legendary > 30 && r.L15.legendary < 160, 'about 0.4% legendary from level 15');
       ok(r.named && r.typed && r.power, 'drop naming, type or power');
       eq(r.rareStats, 52, 'a rare chain shirt of power 10 gives 52 health');
+    }),
+  // Grades show a letter as well as a colour, and the text size setting scales the text.
+  'grade letters and text size': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        const c = S.champs[0];
+        c.inv[0] = { ...c.inv[0], ...newItem(5), g: 'rare' };
+        c.inv[1] = { ...newItem(5), g: 'common' };
+        tab = 'units';
+        usel = 0;
+        utab = 'gear';
+        draw();
+        const slots = [...document.querySelectorAll('[data-v]')].slice(0, 2),
+          size = () =>
+            parseFloat(getComputedStyle(document.querySelector('.tabs button')).fontSize);
+        const out = { marks: slots.map(b => b.dataset.gr || null), normal: size() };
+        SET.ts = 1.3;
+        applyTextSize();
+        out.larger = size();
+        return out;
+      });
+      eq(r.marks, ['R', null], 'grade letters (none for common)');
+      ok(Math.abs(r.larger / r.normal - 1.3) < 0.02, 'text grows: ' + JSON.stringify(r));
     }),
 };

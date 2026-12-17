@@ -4,6 +4,13 @@ try {
   const r = localStorage.getItem('skyhold-settings');
   if (r) SET = { ...SET, ...JSON.parse(r) };
 } catch (e) {}
+// Text size: every font size in css/style.css is multiplied by --ts.
+const TEXT_SIZES = [1, 1.15, 1.3];
+function applyTextSize() {
+  const t = TEXT_SIZES.includes(SET.ts) ? SET.ts : 1;
+  document.documentElement.style.setProperty('--ts', t);
+}
+applyTextSize();
 function saveSet() {
   try {
     localStorage.setItem('skyhold-settings', JSON.stringify(SET));
@@ -58,6 +65,7 @@ function setUI() {
   sg.value = GFX[SET.gfx] ? SET.gfx : 'auto';
   sg.options[0].textContent = 'Auto (' + GFX[gfxAuto()].n + ' here)';
   sg.disabled = SET.t3d === false;
+  document.getElementById('sts').value = String(TEXT_SIZES.includes(SET.ts) ? SET.ts : 1);
   // Whether 3D is running on this device, and if not, why: handy when something looks wrong.
   document.getElementById('s3dwhy').textContent =
     SET.t3d === false
@@ -110,6 +118,11 @@ document.getElementById('sgfx').onchange = e => {
   SET.gfx = e.target.value === 'auto' ? undefined : e.target.value;
   saveSet();
   gfxApply();
+};
+document.getElementById('sts').onchange = e => {
+  SET.ts = Number(e.target.value);
+  saveSet();
+  applyTextSize();
 };
 document.getElementById('s3d').onchange = e => {
   SET.t3d = e.target.checked;
