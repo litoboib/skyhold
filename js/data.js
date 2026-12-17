@@ -969,9 +969,10 @@ const RESI = {
     essence: 'Star essence',
   };
 
-// Town liberation raid (js/raid.js). Placeholder balance, meant to be tuned by playtesting.
+// Dungeon level `level` is the goblin-held town (js/raid.js startTown). Placeholder balance.
 // World units are pixels of the town map; times are in seconds.
 const RAID = {
+  level: 1,
   w: 900,
   h: 2300,
   view: 520, // how much of the town's width fits on screen
@@ -986,8 +987,8 @@ const RAID = {
     { name: 'Barracks ruins', x: 390, y: 570, n: 16 },
     { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
   ],
-  gobHp: 4, // goblin health and attack, times a dungeon monster of the party's level
-  gobAtk: 3,
+  gobHp: 4, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
+  gobAtk: 1.4,
   bossHp: 12, // the warchief at the town hall
   bossAtk: 2.5,
   gobSpeed: 70,
@@ -1024,7 +1025,7 @@ const RAID = {
   aggroR: 170, // goblins notice the party this close
   restRegen: 0.04, // health regained per second between fights, as a share of max
   loseDead: 3, // the raid fails when this many champions fall
-  lootWin: 3, // loot compared with one dungeon win
+  lootWin: 3, // loot compared with a normal level-1 win
   drops: 3, // gear pieces for liberating the town
 };
 // Dungeon breaks: when the break timer runs out, part of the next uncleared level's monsters

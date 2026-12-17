@@ -46,7 +46,7 @@ Most balance numbers live in `js/data.js`:
 - `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
 - `RANGED`: Archer weapons (bow, longbow, crossbows)
 - `RAID`: the real-time battle engine (party AI distances, attack speed, mana, heal power) and
-  the town liberation raid (goblin camps, goblin strength, loot)
+  dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
 - `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
   monsters per room). Raise `monHp`/`monAtk` to make climbing harder.
 - `MONSTER`: speed, toughness and colour of each monster kind (goblins, wolves, skeletons, orcs,
@@ -75,7 +75,8 @@ Champions level up by climbing: each victory on a dungeon level a champion hasn'
 
 ## Battle controls
 
-Dungeon levels and the town raid are fought in real time. Champions act on their own, and you
+Dungeon levels are fought in real time. Level 1 is the goblin-held town: 100 goblins in 8
+districts to liberate, with their warchief at the town hall. Champions act on their own, and you
 can step in at any time:
 
 - Tap a champion (on the map or in the party list) to select them.
@@ -173,7 +174,7 @@ js/                 Game code, loaded in this order:
   wildgate.js       Seasons, gathering zones, expeditions
   defenses.js       Walls, guards, patrols, the dungeon breaking open
   combat.js         Monsters per level, elemental matchups, battle results, relics, level climbs
-  raid.js           Real-time top-down battles (dungeon levels, dungeon breaks, the town raid): maps,
+  raid.js           Real-time top-down battles (dungeon levels, with level 1 in the goblin town, and dungeon breaks): maps,
                     party AI, monsters, party HUD
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar

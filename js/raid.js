@@ -1,4 +1,4 @@
-// Real-time, top-down battles: every dungeon level, and the town liberation raid.
+// Real-time, top-down battles: every dungeon level (level 1 is the goblin-held town) and town defense.
 // The party fights its way from the entrance to the far end, one group of monsters at a time.
 // Tuning lives in RAID, DUNGEON, MONSTER and SUPPORT (data.js). The fallen never return, and
 // survivors gain resolve, happiness and bonds through runResult() (combat.js).
@@ -41,10 +41,6 @@ const RCOL = {
 };
 
 // Goblin strength follows how far the party has climbed.
-function raidLevel() {
-  const f = S.champs.reduce((a, c) => a + floorOf(c), 0) / Math.max(1, S.champs.length);
-  return rclamp(Math.round(f) + 1, 1, S.unlocked || 1);
-}
 
 // ---------- town layout ----------
 function raidMap() {
@@ -138,25 +134,23 @@ function dungeonMap(L, count) {
 }
 
 // ---------- start ----------
-// The town raid: goblins grow at the same rate per level as champions do (LV_BONUS), so a
-// party's stars, gear and buildings decide how hard it feels.
-function startRaid() {
-  if (busy || S.champs.length !== 5) return;
-  const LS = raidLevel(),
-    lf = 1 + LV_BONUS * (LS - 1),
+// Dungeon level 1 (RAID.level): the goblin-held town, liberated district by district. It counts
+// as a dungeon level for climbing, unlocking and first-clear relics (dungeonFinish).
+function startTown(L) {
+  const M = mon(L),
     map = raidMap();
   map.w = RAID.w;
   map.h = RAID.h;
   map.theme = 'town';
   startBattle({
     mode: 'raid',
-    L: LS,
+    L,
     map,
     mon: {
       name: 'Goblins',
-      hp: 18 * lf * RAID.gobHp,
-      atk: 3.2 * lf * RAID.gobAtk,
-      def: Math.round(0.75 * lf),
+      hp: M.hp * RAID.gobHp,
+      atk: M.atk * RAID.gobAtk,
+      def: Math.round(1.5 * Math.pow(1.1, L - 1) * DUNGEON.monDef),
       spd: RAID.gobSpeed,
       cd: RAID.gobCd,
     },
@@ -166,6 +160,7 @@ function startRaid() {
 }
 // A dungeon level, fought in real time. Monsters grow 10% per level (mon() in combat.js).
 function startDungeon(L) {
+  if (L === RAID.level) return startTown(L);
   const M = mon(L),
     T = MONSTER[M.name] || MONSTER.Goblins,
     map = dungeonMap(L, M.count);
@@ -1660,35 +1655,8 @@ function raidFinish(win, retreat) {
   if (!R || R.over) return;
   R.over = true;
   R.retreated = !!retreat;
-  if (R.mode === 'dungeon') return dungeonFinish(win, retreat);
   if (R.mode === 'defense') return defenseFinish(retreat);
-  const LS = R.LS,
-    f = win ? RAID.lootWin : (RAID.lootWin * 0.25 * R.killed) / R.gobs.length,
-    w = 1 + 0.1 * S.b.workshop;
-  const g = {
-    wood: Math.round((10 + 3 * LS) * f * w),
-    stone: Math.round((4 + 2 * LS) * f * w),
-    gold: Math.round((10 + 4 * LS) * f * w),
-  };
-  for (const r in g) S.res[r] += g[r];
-  if (win) {
-    for (let i = 0; i < RAID.drops; i++) drop(LS);
-    S.liberated = (S.liberated || 0) + 1;
-  }
-  const extra = [raidUsedLine(), win ? raidLoot(2) : ''].filter(Boolean).join(' ');
-  const team = R.units.map(u => ({ ...u.c, hp: u.dead ? 0 : u.hp }));
-  const rm = runResult(win, team, LS);
-  busy = false;
-  S.last = win ? 'win' : 'loss';
-  save();
-  sfx(win ? 'win' : 'lose');
-  R.result =
-    (win
-      ? `The town is free! All ${R.gobs.length} goblins were driven out. Your champions bring back 🪵${g.wood} 🪨${g.stone} 🪙${g.gold} and ${RAID.drops} pieces of gear.`
-      : `${retreat ? 'The party retreated' : 'The party was beaten back'} after defeating ${R.killed} of ${R.gobs.length} goblins. They salvaged 🪵${g.wood} 🪨${g.stone} 🪙${g.gold}.`) +
-    (extra ? ' ' + extra : '') +
-    (rm ? ' ' + rm : '');
-  raidHud(true);
+  return dungeonFinish(win, retreat);
 }
 function raidUsedLine() {
   const k = Object.keys(R.used);
@@ -1709,7 +1677,8 @@ function raidLoot(n) {
 // The same rewards and consequences as the old turn-based dungeon fight.
 function dungeonFinish(win, retreat) {
   const L = R.LS,
-    f = (win ? 1 : 0.25) * (L % 5 === 0 ? 1.5 : 1),
+    town = R.mode === 'raid',
+    f = (win ? 1 : 0.25) * (L % 5 === 0 ? 1.5 : 1) * (town ? RAID.lootWin : 1),
     w = 1 + 0.1 * S.b.workshop;
   const g = {
     wood: Math.round((10 + 3 * L) * f * w),
@@ -1725,7 +1694,8 @@ function dungeonFinish(win, retreat) {
   if (win) {
     S.gear++;
     S.pop += 2;
-    drop(L);
+    for (let i = 0; i < (town ? RAID.drops : 1); i++) drop(L);
+    if (town) S.liberated = (S.liberated || 0) + 1;
     fc = claimRelic(L);
     up = climbFloor(team, L);
     if (L === S.unlocked) {
@@ -1739,9 +1709,11 @@ function dungeonFinish(win, retreat) {
   save();
   sfx(win ? 'win' : 'lose');
   R.result = [
-    win
-      ? `Level ${L} cleared! The champions return with 🪵${g.wood} 🪨${g.stone} 🪙${g.gold} and a new piece of gear.`
-      : `${retreat ? 'The party retreated' : 'The party was beaten back'} after defeating ${R.killed} of ${R.gobs.length} ${R.mon.toLowerCase()}. They bring home a quarter of the loot: 🪵${g.wood} 🪨${g.stone} 🪙${g.gold}.`,
+    win && town
+      ? `Level ${L} cleared: the town is free! All ${R.gobs.length} goblins were driven out. The champions return with 🪵${g.wood} 🪨${g.stone} 🪙${g.gold} and ${RAID.drops} pieces of gear.`
+      : win
+        ? `Level ${L} cleared! The champions return with 🪵${g.wood} 🪨${g.stone} 🪙${g.gold} and a new piece of gear.`
+        : `${retreat ? 'The party retreated' : 'The party was beaten back'} after defeating ${R.killed} of ${R.gobs.length} ${R.mon.toLowerCase()}. They bring home a quarter of the loot: 🪵${g.wood} 🪨${g.stone} 🪙${g.gold}.`,
     up,
     fc,
     raidUsedLine(),
@@ -1890,7 +1862,7 @@ function raidHud(full) {
     R.mode === 'defense'
       ? `<b>🏰 Dungeon break</b><span title="${R.mon} still coming">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="Broke into town">🏚️ ${R.breached}</span><span title="Waves stopped">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
       : R.mode === 'raid'
-        ? `<b>🏚️ Goblin-held town</b><span>👺 ${left}/${R.gobs.length}</span><span>🚩 ${fr}/${R.map.camps.length} districts</span><span class="rlv">Goblin strength: level ${R.LS}</span>`
+        ? `<b>🏚️ Level ${R.LS}: Goblin-held town</b><span>👺 ${left}/${R.gobs.length}</span><span>🚩 ${fr}/${R.map.camps.length} districts</span>`
         : `<b>🕳️ Level ${R.LS}${R.bn ? ' ⚠️' : ''}</b><span title="${R.mon} left">${{ Goblins: '👺', Wolves: '🐺', Skeletons: '💀', Orcs: '👹', Wraiths: '👻' }[R.mon] || '👹'} ${left}/${R.gobs.length}</span><span title="Rooms cleared">🚪 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
   g('rparty').innerHTML = R.units
     .map(
