@@ -380,6 +380,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
   party has explored: at first just where they stand, then more as they go. Champions, open
   doors, unopened chests and monsters in sight show as dots. Tap the map to close it.
+- **Healers save mana**: a healer's own spells wait until an ally is really hurt (a quick heal
+  at half health, heal over time at three quarters; `RAID.healAt`), rather than topping up a
+  scratch.
 - **Health and mana** never come back by themselves in combat: health only from a healer's
   spells and potions, mana only from a mana tonic. A champion is out of combat once they have
   gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit, being a monster's

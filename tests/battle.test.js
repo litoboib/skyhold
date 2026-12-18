@@ -120,14 +120,16 @@ module.exports = {
           for (const g of R.gobs.filter(g => g.camp === k.i)) {
             if (g.dead || R.over) continue;
             delveTap(g.x, g.y + 50);
-            run(30);
+            run(40);
           }
           if (R.over) break;
         }
-        return { still, won: R.won };
+        const left = R.gobs.filter(g => !g.dead),
+          why = `over ${!!R.over}, ${R.units.filter(u => !u.dead).length} alive, ${left.length} monsters left (${left.filter(g => g.aggro).length} awake)`;
+        return { still, won: R.won, why };
       }, party.toString());
       ok(r.still, 'the party moved without orders');
-      ok(r.won, 'the led party did not win level 2');
+      ok(r.won, `the led party did not win level 2: ${r.why}`);
     }),
   'a healing badge shows on a portrait while heal over time works': () =>
     withPage(async page => {
@@ -159,15 +161,54 @@ module.exports = {
       const r = await page.evaluate(() => {
         startDungeon(3);
         R.speed = 0;
-        const k = R.map.camps.find(k => !k.side && k.n >= 6),
-          room = R.gobs.filter(g => g.camp === k.i),
-          packs = new Set(room.map(g => g.pack)).size;
+        // Pack sizes are random (1 to 6): count each pack, then take the room with the most.
+        const size = {};
+        R.gobs
+          .filter(g => !g.boss)
+          .forEach(g => {
+            const id = g.camp + ':' + g.pack;
+            size[id] = (size[id] || 0) + 1;
+          });
+        const packsIn = k => Object.keys(size).filter(id => id.startsWith(k.i + ':')).length,
+          k = R.map.camps.slice().sort((a, b) => packsIn(b) - packsIn(a))[0],
+          room = R.gobs.filter(g => g.camp === k.i && !g.boss);
         // A champion shoots the first monster from afar: its pack wakes, the room sleeps on.
         raidHurtGob(room[0], 1, R.units[0]);
-        const woke = room.filter(g => g.aggro).length;
-        return { packs, woke, n: room.length };
+        return {
+          packs: packsIn(k),
+          woke: room.filter(g => g.aggro).length,
+          n: room.length,
+          sizes: Object.values(size),
+        };
       });
       ok(r.packs >= 2, `the room's monsters stand in ${r.packs} packs`);
       ok(r.woke >= 1 && r.woke < r.n, `${r.woke} of ${r.n} woke`);
+      ok(new Set(r.sizes).size >= 2, `pack sizes across the level: ${r.sizes}`);
+    }),
+  'the healer saves mana for allies who are really hurt': () =>
+    withPage(async page => {
+      const r = await page.evaluate(party => {
+        eval('(' + party + ')')(2, 2);
+        startDungeon(2);
+        R.speed = 0;
+        const h = R.units.find(u => u.beh === 'healer'),
+          ally = R.units.find(u => u.beh === 'tank'),
+          alive = R.units.filter(u => !u.dead),
+          tryAt = share => {
+            alive.forEach(u => {
+              u.hp = u.max;
+              u.hots = [];
+            });
+            ally.x = h.x + 40;
+            ally.y = h.y;
+            ally.hp = ally.max * share;
+            h.mp = h.mmax || 300;
+            h.cd = 0;
+            h.hcd = {};
+            return raidHeal(h, alive, []);
+          };
+        return [tryAt(0.95), tryAt(0.85), tryAt(0.45)];
+      }, party.toString());
+      eq(r, [false, false, true], 'no spell on 95% or 85% health; a heal at 45%');
     }),
 };

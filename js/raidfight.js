@@ -489,11 +489,13 @@ export function raidHeal(u, alive, aggro, only) {
     grp = of('group'),
     li = lowIn(ins),
     lc = lowIn(cst);
+  // When to heal, by spell (RAID.healAt): wait until an ally is really hurt, to save mana.
+  const H = RAID.healAt;
   let k = null,
     tgt = null;
-  if (grp && inReach(grp).filter(o => pct(o) < 0.75).length >= 3) k = grp;
-  else if (li && pct(li) < 0.35) [k, tgt] = [ins, li];
-  else if (lc && pct(lc) < 0.6 && safe) [k, tgt] = [cst, lc];
+  if (grp && inReach(grp).filter(o => pct(o) < H.group).length >= 3) k = grp;
+  else if (li && pct(li) < H.urgent) [k, tgt] = [ins, li];
+  else if (lc && pct(lc) < H.cast && safe) [k, tgt] = [cst, lc];
   else if (hot) {
     const t = [tank]
       .concat(inReach(hot))
@@ -501,14 +503,14 @@ export function raidHeal(u, alive, aggro, only) {
         o =>
           o &&
           !o.dead &&
-          pct(o) < 0.9 &&
+          pct(o) < H.hot &&
           !(o.hots || []).some(x => x.id === hot.id) &&
           rdist(o, u) < healReach(hot),
       );
     if (t) [k, tgt] = [hot, t];
   }
-  if (!k && li && pct(li) < 0.8) [k, tgt] = [ins, li];
-  if (!k && lc && pct(lc) < 0.5 && safe) [k, tgt] = [cst, lc];
+  if (!k && li && pct(li) < H.instant) [k, tgt] = [ins, li];
+  if (!k && lc && pct(lc) < H.instant && safe) [k, tgt] = [cst, lc];
   // The player picked the spell: it goes to whoever in its reach is most hurt.
   if (only) {
     k = ready.find(x => x.id === only);

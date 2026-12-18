@@ -61,6 +61,11 @@ export const RAID = {
   healMp: 18,
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
+  // A healer's own spells wait until an ally is this hurt (share of health left), so mana goes
+  // where it matters: group when 3 allies are under `group`, a quick heal at once under
+  // `urgent`, a long cast under `cast`, heal over time under `hot`, otherwise a quick heal
+  // under `instant`.
+  healAt: { group: 0.75, urgent: 0.35, cast: 0.6, hot: 0.75, instant: 0.5 },
   aggroR: 130, // a monster notices the party this close (with a clear line to them)
   // Monsters stand in packs spread over their room: each pack a random size from packMin to
   // packMax, packs at least packGap apart (in the open town, within packSpread of the camp).
