@@ -116,8 +116,12 @@ module.exports = {
             d.y + out(d.y, room.y, room.y + room.h),
           );
           run(25);
-          delveTap(k.x, k.y + 60);
-          run(40);
+          // Then to each pack in the room, one pull at a time.
+          for (const g of R.gobs.filter(g => g.camp === k.i)) {
+            if (g.dead || R.over) continue;
+            delveTap(g.x, g.y + 50);
+            run(30);
+          }
           if (R.over) break;
         }
         return { still, won: R.won };
@@ -148,5 +152,22 @@ module.exports = {
         return [was, on, flash, badge().hidden];
       });
       eq(r, [true, true, true, true], 'hidden, shown while healing, flashing at the end, hidden');
+    }),
+  'monsters stand in packs, and one pack can be pulled without the whole room': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(3);
+        R.speed = 0;
+        const k = R.map.camps.find(k => !k.side && k.n >= 6),
+          room = R.gobs.filter(g => g.camp === k.i),
+          packs = new Set(room.map(g => g.pack)).size;
+        // A champion shoots the first monster from afar: its pack wakes, the room sleeps on.
+        raidHurtGob(room[0], 1, R.units[0]);
+        const woke = room.filter(g => g.aggro).length;
+        return { packs, woke, n: room.length };
+      });
+      ok(r.packs >= 2, `the room's monsters stand in ${r.packs} packs`);
+      ok(r.woke >= 1 && r.woke < r.n, `${r.woke} of ${r.n} woke`);
     }),
 };

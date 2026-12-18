@@ -61,7 +61,16 @@ export const RAID = {
   healMp: 18,
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
-  aggroR: 170, // goblins notice the party this close
+  aggroR: 130, // a monster notices the party this close (with a clear line to them)
+  // Monsters stand in packs spread over their room: each pack a random size from packMin to
+  // packMax, packs at least packGap apart (in the open town, within packSpread of the camp).
+  // A monster that notices the party wakes its own pack, and sleeping monsters within packCall
+  // of the woken join in.
+  packMin: 1,
+  packMax: 6,
+  packGap: 110,
+  packSpread: 150,
+  packCall: 60,
   loseDead: 3, // the raid fails when this many champions fall
   lootWin: 3, // loot compared with a normal level-1 win
   drops: 3, // gear pieces for liberating the town

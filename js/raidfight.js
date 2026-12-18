@@ -35,7 +35,7 @@ export function raidHurtGob(g, d, u, kind) {
   g.hp -= d;
   g.hitT = 0.15;
   if (kind !== 'bleed') fxHit(g, u, FXCOL[R.mon] || '#d0453a', kind === 'crit');
-  if (!g.aggro) raidWake(g.camp);
+  if (!g.aggro) raidWake(g);
   g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
   if (d >= 1)
     R.txt.push({
@@ -147,14 +147,22 @@ function raidHurtUnit(u, d, from) {
     R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
   }
 }
-function raidWake(camp) {
-  R.gobs.forEach(g => {
-    if (g.camp === camp && !g.dead && !g.aggro && R.t >= g.spawnAt) {
+// Monster w has noticed the party: it wakes with its own pack, and any sleeping monster standing
+// within RAID.packCall of one of them joins in. The rest of the room sleeps on, so a careful
+// party can pull one pack at a time. (Bosses and dungeon-break waves wake their whole camp.)
+function raidWake(w) {
+  const woke = [],
+    wake = g => {
+      if (g.dead || g.aggro || R.t < g.spawnAt) return;
       g.aggro = true;
+      woke.push(g);
       const near = raidAlive().reduce((a, u) => (!a || rdist(u, g) < rdist(a, g) ? u : a), null);
       if (near) g.threat.set(near, 5);
-    }
-  });
+    };
+  const whole = w.boss || w.pack == null || w.pack < 0 || R.mode === 'defense';
+  R.gobs.forEach(g => g.camp === w.camp && (whole || g.pack === w.pack) && wake(g));
+  for (let i = 0; i < woke.length; i++)
+    R.gobs.forEach(g => g.camp === w.camp && rdist(g, woke[i]) < RAID.packCall && wake(g));
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
@@ -543,6 +551,8 @@ export function raidHeal(u, alive, aggro, only) {
 // for a melee monster, its shooting range for archers and casters) with a clear line to them.
 const inReachOf = (g, u) =>
   !g.dead && rdist(g, u) <= (g.rng || 22) + RAID.calmReach && (!R.ex || dClear(g, u));
+// Who the party marches behind: the tank, else the first still standing.
+const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 export function raidStep(dt) {
   if (!R || R.over) return;
   R.t += dt;
@@ -559,7 +569,19 @@ export function raidStep(dt) {
   if (R.ex) delveStep(dt);
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
-  const goal = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1];
+  const camp = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1],
+    head = tank0(alive);
+  // Packs sleep apart (raidWake): once the party has reached the camp, it goes on to the camp's
+  // nearest sleeping monster.
+  if (next && head && rdist(head, next) < 120) R.reached = next.i;
+  const sleeper =
+      next && head && R.reached === next.i
+        ? raidNearestGob(
+            head,
+            R.gobs.filter(g => g.camp === next.i && !g.dead && !g.aggro),
+          )
+        : null,
+    goal = sleeper || camp;
   // Enemy centre, used to decide what "behind the tank" means.
   const ec = fighting
     ? {
@@ -716,7 +738,7 @@ export function raidStep(dt) {
       R.t >= g.spawnAt &&
       alive.some(u => rdist(u, g) < RAID.aggroR && dClear(u, g))
     )
-      raidWake(g.camp);
+      raidWake(g);
   });
   // Shadow clones fight the nearest goblin until they fade.
   R.clones.forEach(k => {

@@ -384,6 +384,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   spells and potions, mana only from a mana tonic. A champion is out of combat once they have
   gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit, being a monster's
   target or standing within an awake monster's attack range; then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
+- **Packs**: a room's monsters stand in packs of random size (1 to 6) spread across it. A monster that notices the
+  party (or is hit) wakes only its own pack and any monster right beside it, so you can pull one
+  pack at a time instead of the whole room (`RAID.aggroR`, `packMin`, `packMax`, `packGap`, `packCall`).
 - **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`

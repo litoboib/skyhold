@@ -138,6 +138,54 @@ function dungeonMap(L, count) {
   return delveMap(L, count);
 }
 
+// How camp k's monsters split into packs: random sizes from RAID.packMin to RAID.packMax
+// (the boss stands alone), so a room may hold a lone monster, a pair and a big group.
+function packSizes(k) {
+  const sizes = [];
+  for (let left = k.n - (k.boss ? 1 : 0); left > 0;) {
+    const s = Math.min(left, RAID.packMin + Math.floor(rand() * (RAID.packMax - RAID.packMin + 1)));
+    sizes.push(s);
+    left -= s;
+  }
+  return sizes;
+}
+
+// Where the packs of camp k stand: n spots spread over its room (or around the camp in the
+// open town), at least RAID.packGap apart and clear of walls.
+function packSpots(map, k, n) {
+  const room =
+      map.rooms &&
+      map.rooms.find(
+        r =>
+          r.camp === k.i ||
+          (r.side && r.x < k.x && k.x < r.x + r.w && r.y < k.y && k.y < r.y + r.h),
+      ),
+    open = (x, y) => {
+      if (!map.grid) return true;
+      const c = Math.floor(x / 30),
+        r = Math.floor(y / 30);
+      return !!map.grid[r * map.cols + c];
+    },
+    spots = [];
+  for (let i = 0, tries = 0; i < n && tries < 200; tries++) {
+    const p = room
+      ? { x: room.x + 50 + rand() * (room.w - 100), y: room.y + 50 + rand() * (room.h - 100) }
+      : (a => ({
+          x: k.x + Math.cos(a) * (40 + rand() * RAID.packSpread),
+          y: k.y + Math.sin(a) * (40 + rand() * RAID.packSpread),
+        }))(rand() * Math.PI * 2);
+    // Late tries take any open spot, so a crowded room still fits everyone.
+    if (
+      !open(p.x, p.y) ||
+      (tries < 150 && spots.some(q => Math.hypot(q.x - p.x, q.y - p.y) < RAID.packGap))
+    )
+      continue;
+    spots.push(p);
+    i++;
+  }
+  return spots.length ? spots : [{ x: k.x, y: k.y }];
+}
+
 // ---------- start ----------
 // Dungeon level 1 (RAID.level): the goblin-held town, liberated district by district. It counts
 // as a dungeon level for climbing, unlocking and first-clear relics (dungeonFinish).
@@ -238,20 +286,32 @@ function startBattle(cfg) {
   });
   const gobs = [];
   map.camps.forEach(k => {
+    const sizes = packSizes(k),
+      spots = packSpots(map, k, Math.max(1, sizes.length)),
+      packOf = sizes.flatMap((n, i) => Array(n).fill(i)),
+      seat = sizes.flatMap(n => [...Array(n).keys()]);
     for (let j = 0; j < k.n; j++) {
       const boss = k.boss && j === 0,
-        a = (j / k.n) * Math.PI * 2,
-        r = boss ? 0 : 30 + (j % 3) * 22,
+        // Packs of random size spread over the camp's room (packSizes, packSpots).
+        m = j - (k.boss ? 1 : 0),
+        pk = boss ? -1 : packOf[m] % spots.length,
+        P = boss ? { x: k.x, y: k.y } : spots[pk],
+        a = rand() * Math.PI * 2,
+        // The first of a pack stands on its spot, the rest in a loose ring around it.
+        r = boss || !seat[m] ? 0 : 14 + 7 * Math.sqrt(seat[m]) + rand() * 6,
+        hx = P.x + Math.cos(a) * r,
+        hy = P.y + Math.sin(a) * r,
         // Each monster is one kind from its family's roster (js/monsters.js), with its own
         // health, attack, armor, speed, attack rate and reach.
         kk = boss ? famOf(M.name).boss : rollKind(famOf(M.name)),
         K = kindOf({ k: kk });
       gobs.push({
         k: kk,
-        x: k.x + Math.cos(a) * r,
-        y: k.y + Math.sin(a) * r,
-        hx: k.x + Math.cos(a) * r,
-        hy: k.y + Math.sin(a) * r,
+        x: hx,
+        y: hy,
+        hx,
+        hy,
+        pack: pk,
         hp: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
         max: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
         atk: M.atk * (boss ? cfg.boss.atk : 1) * (K.atk || 1),
