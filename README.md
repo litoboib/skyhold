@@ -668,8 +668,9 @@ js/                 Game code, loaded in this order:
   defensesview.js   The defenses screen: walls, guards, patrols
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
-  raid.js           Real-time battles: starting them (maps, party, monsters), results and loot,
-                    the battle screen and HUD
+  raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
+  raidscreen.js     The battle screen: map controls (tap, drag to look, hold), speed buttons, the
+                    party's portraits with bars and badges, and the HUD
   raidfight.js      The fight itself: each step, hits, monsters, attacks, skills, spells, heals
   raidcontrol.js    The player's controls: orders, casting, items, ability buttons, rings, taps
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects

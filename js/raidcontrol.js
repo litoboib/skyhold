@@ -9,7 +9,8 @@ import { BAG, CONSUMABLE } from './gear.js';
 import { RAID } from './dungeons.js';
 import { magePath } from './units.js';
 import { isCon, itemIcon, itemName } from './inventory.js';
-import { R, RCOL, RELEM, raidHud, rdist } from './raid.js';
+import { R, RCOL, RELEM, rdist } from './raid.js';
+import { raidHud } from './raidscreen.js';
 import {
   healReach,
   raidAggro,

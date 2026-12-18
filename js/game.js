@@ -35,6 +35,7 @@ import * as m_raid from './raid.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
+import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
 import * as m_minimap from './minimap.js';
 import * as m_moninfo from './moninfo.js';
@@ -94,6 +95,7 @@ for (const m of [
   m_raidfight,
   m_raidcontrol,
   m_raiddraw,
+  m_raidscreen,
   m_delve,
   m_minimap,
   m_moninfo,

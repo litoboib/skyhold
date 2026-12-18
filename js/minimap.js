@@ -96,7 +96,7 @@ export function miniDraw() {
   );
 }
 
-// The button and panel, added to the battle screen once (raidOpen in js/raid.js).
+// The button and panel, added to the battle screen once (raidOpen in js/raidscreen.js).
 export function miniHtml() {
   return `<button class="rmapb" id="rmapb" hidden aria-label="${t('raid.minimap')}" title="${t('raid.minimap')}">🗺️</button><div class="rmini" id="rmini" hidden><canvas id="rmcv" aria-label="${t('raid.minimapOpen')}"></canvas></div>`;
 }
