@@ -354,7 +354,12 @@ export function raidMage(u, aggro, only) {
   const ready = magePath(u.c)
     .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
     .reverse();
-  const hit = (g, p) => raidHurtGob(g, Math.max(1, u.atk * p * em * RAID.heroDmg), u, 'crit');
+  // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own.
+  const hit = (g, p) => {
+    if (!raidShotLands(u, g)) return false;
+    raidHurtGob(g, Math.max(1, u.atk * p * em * RAID.heroDmg), u, 'crit');
+    return true;
+  };
   const col = RELEM[el] || '#fff';
   for (const sp of ready) {
     const g = raidNearestGob(u, aggro, RAID.shootRange);
@@ -364,18 +369,18 @@ export function raidMage(u, aggro, only) {
       continue;
     if (sp.type === 'dot') {
       if (!force && (g.dots || []).some(d => d.id === sp.n)) continue;
-      hit(g, 1);
-      g.dots = (g.dots || []).concat({
-        id: sp.n,
-        amt: u.atk * sp.pow * em * RAID.heroDmg,
-        left: sp.dur,
-        next: 1,
-        from: u,
-      });
+      // A dodged spell leaves no burn behind.
+      if (hit(g, 1))
+        g.dots = (g.dots || []).concat({
+          id: sp.n,
+          amt: u.atk * sp.pow * em * RAID.heroDmg,
+          left: sp.dur,
+          next: 1,
+          from: u,
+        });
     } else if (sp.type === 'volley' || sp.type === 'slow') {
       group.forEach(o => {
-        hit(o, sp.pow);
-        if (sp.type === 'slow') o.slow = Math.max(o.slow, sp.dur);
+        if (hit(o, sp.pow) && sp.type === 'slow') o.slow = Math.max(o.slow, sp.dur);
       });
     } else if (sp.type === 'chain') {
       const hitList = [g];

@@ -275,7 +275,7 @@ module.exports = {
       await page.mouse.click(cx, cy - 120);
       ok((await state()).dest, 'a tap still moves the party');
     }),
-  'ranged shots can miss nimble monsters; melee blows always land': () =>
+  'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
     withPage(async page => {
       const r = await page.evaluate(party => {
         eval('(' + party + ')')(2, 2);
@@ -302,6 +302,22 @@ module.exports = {
           missText = R.txt.some(x => x.s === t('raid.miss'));
         g.agi = 200;
         const floor = rate(mage); // never below RAID.hitMin
+        // Spells dodge the same way: 30 casts at the very nimble monster.
+        const sp = magePath(mage.c).find(x => x.known),
+          before = R.missed || 0;
+        let spellHurt = 0;
+        g.aggro = true;
+        g.x = mage.x + 60;
+        g.y = mage.y;
+        for (let i = 0; i < 30; i++) {
+          mage.mp = 999;
+          mage.hcd = {};
+          mage.scd = 0;
+          const hp0 = g.hp;
+          raidMage(mage, [g], sp.n);
+          if (g.hp < hp0) spellHurt++;
+        }
+        const spellMissed = (R.missed || 0) - before;
         // Melee: a tank's blows never miss, however nimble.
         const was = R.missed || 0,
           hp = g.hp;
@@ -311,6 +327,8 @@ module.exports = {
           mageRate,
           floor,
           missText,
+          spellMissed,
+          spellHurt,
           meleeMissed: (R.missed || 0) - was,
           meleeHurt: g.hp < hp,
           hitMin: RAID.hitMin / 100,
@@ -322,5 +340,9 @@ module.exports = {
       ok(Math.abs(r.floor - r.hitMin) < 0.08, `never below the minimum: ${r.floor}`);
       ok(r.missText, 'a miss shows "Miss"');
       ok(r.meleeMissed === 0 && r.meleeHurt, 'melee blows always land');
+      ok(
+        r.spellMissed > 5 && r.spellHurt > 2,
+        `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
+      );
     }),
 };

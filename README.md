@@ -382,9 +382,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
   party has explored: at first just where they stand, then more as they go. Champions, open
   doors, unopened chests and monsters in sight show as dots. Tap the map to close it.
-- **Accuracy and agility**: a ranged champion's shot (arrows, bolts, volleys) hits with their
+- **Accuracy and agility**: a ranged champion's shot (arrows, bolts, volleys, spells) hits with their
   accuracy minus the monster's agility, in percent (never below `RAID.hitMin`); a dodged shot
-  shows "Miss". Champions have 90 accuracy (archers 100, Focus +10; `RAID.acc`), monsters an
+  shows "Miss" (a dodged spell leaves no burn or slow). Champions have 90 accuracy (archers 100, Focus +10; `RAID.acc`), monsters an
   agility by family and kind (`agi` in js/monsters.js: wraiths and imps are hard to hit,
   golems and trolls easy). Melee blows always land.
 - **Healers save mana**: a healer's own spells wait until an ally is really hurt (a quick heal

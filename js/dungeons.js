@@ -68,7 +68,7 @@ export const RAID = {
   healAt: { group: 0.75, urgent: 0.35, cast: 0.6, hot: 0.75, instant: 0.5 },
   dragMin: 10, // a finger moving this many pixels drags the view instead of tapping
   lookShow: 80, // the "back to the party" button shows once the view is this far away
-  // Ranged shots can miss: one hits with the champion's accuracy (acc, archers + accArcher,
+  // Ranged shots and spells can miss: one hits with the champion's accuracy (acc, archers + accArcher,
   // Focus + SUPPORT.FocusAcc) minus the monster's agility (agi in js/monsters.js), in percent,
   // never below hitMin. Melee blows always land.
   acc: 90,
