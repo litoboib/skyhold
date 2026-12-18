@@ -18,8 +18,25 @@ module.exports = {
       };
       await open('units');
       ok(await page.isVisible('#units'), 'Champions opens the champions screen');
+      eq(
+        await page.locator('#units .ccard').count(),
+        await page.evaluate(() => allUnits().length),
+        'a card for every champion',
+      );
+      // Once the 3D art has loaded, each card shows the champion's figure.
+      await page.waitForSelector('#units .ccard img.fig', { timeout: 30000 });
+      const who = await page.evaluate(() => allUnits()[1].c.name);
+      await page.click('#units .ccard[data-u="1"]');
+      ok(
+        (await page.isVisible('#units .chero .cfig')) &&
+          (await page.textContent('#units .cname')).includes(who),
+        'a card opens that champion: figure on the left, name and status on the right',
+      );
+      await page.waitForSelector('#units .cfig canvas', { timeout: 10000 });
+      await page.click('#units [data-ugrid]');
+      ok(await page.isVisible('#units .cgrid'), 'back goes to the cards');
       await open('party');
-      ok(await page.isVisible('#partyv .pcard'), 'Party shows champion cards');
+      ok(await page.isVisible('#partyv .ccard'), 'Party shows champion cards');
       const name = await page.evaluate(() => allUnits()[2].c.name);
       await page.click('#partyv [data-pu="2"]');
       ok(

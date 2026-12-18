@@ -178,9 +178,13 @@ module.exports = {
     await page.evaluate(() => {
       UI.tab = 'units';
       UI.usel = 0;
+      UI.ugrid = false;
       UI.utab = 'gear';
+      SET.anim = false; // the champion's figure stands still
       draw();
     });
+    await page.waitForSelector('.cfig canvas', { timeout: 30000 });
+    await page.waitForTimeout(300);
   }),
   'dungeon in 3D': shoot('dungeon-3d', async page => {
     await newGame(page);

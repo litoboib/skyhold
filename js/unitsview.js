@@ -1,6 +1,6 @@
 // The Units screen: the champion list and sheet, skins, synthesizer, fallen, codex. Rules live in units.js.
 import { t } from './text.js';
-import { ELS, LEG, MAX_LV, PARTY_MAX, RI, ROLE, ROLED, SKINS } from './champions.js';
+import { ELS, LEG, MAX_LV, PARTY_MAX, PORTRAIT, RI, ROLE, ROLED, SKINS } from './champions.js';
 import { DESC, DPS_SKILLS, HEAL_SKILLS, MAGE_HEADSTART } from './skills.js';
 import { SKL, TOWER } from './buildings.js';
 import { RAID } from './dungeons.js';
@@ -16,6 +16,8 @@ import { accOf, elInfo } from './combat.js';
 import { matsHtml } from './map.js';
 import { wishHtml } from './interior.js';
 import { heroOf, heroTag } from './hero.js';
+import { figPic, figWhenReady } from './fig3d.js';
+import { RCOL } from './raid.js';
 import { draw } from './ui.js';
 import {
   allUnits,
@@ -29,6 +31,42 @@ import {
   synth,
 } from './units.js';
 
+// A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
+// their 3D figure (fig3d.js), else their role's sign while the 3D art loads (or without 3D).
+/** @param {Champion} c */
+export function cardPic(c) {
+  const own =
+      (c.legend && LEG[c.legend] && LEG[c.legend].img) || PORTRAIT[c.cls || ''] || PORTRAIT[c.role],
+    src = own || figPic(c);
+  if (!src) figWhenReady(() => UI.tab === 'units' && draw());
+  return src
+    ? `<img class="${own ? 'art' : 'fig'}" src="${src}" alt="">`
+    : `<span class="csign">${RI[c.role] || '?'}</span>`;
+}
+// A champion's tall card: picture, role and element signs, level, stars and name. attrs: the
+// button's class and data attributes.
+export function champCard(
+  /** @type {{ c: Champion, loc: string }} */ y,
+  /** @type {string} */ attrs,
+) {
+  const c = y.c;
+  return `<button ${attrs} style="--rc:${RCOL[c.role] || '#8a7458'}" aria-label="${c.name}">${cardPic(c)}<span class="ccb"><i title="${ROLE[c.role]}">${RI[c.role] || ''}</i>${c.el ? `<i>${ELS[c.el].e}</i>` : ''}${fearful(c) ? '<i>😨</i>' : ''}${c.grief ? '<i>🖤</i>' : ''}</span>${y.loc === 'Party' ? `<span class="ccp">${t('units.partyTag')}</span>` : ''}<span class="ccf"><span class="ccl"><small>LV.</small>${c.lv || 1}</span><span class="ccs">${'★'.repeat(c.star)}</span><b>${heroTag(c)}${c.name}</b></span></button>`;
+}
+// The Champions screen: a tall card for every champion (party first); tap one for their page.
+// While swapping, the cards that can take the picked champion's place are lit.
+export function gridHtml() {
+  const u = allUnits();
+  if (!u.length) return `<p class="mnote">${t('lobby.noChampions')}</p>`;
+  const x = u[UI.usel] || u[0];
+  const card = (/** @type {{ c: Champion, loc: string }} */ y, /** @type {number} */ j) =>
+    champCard(
+      y,
+      `class="ccard ${UI.usw && y.loc !== x.loc ? 'tg' : ''} ${UI.usw && j === UI.usel ? 'on' : ''}" data-u="${j}"`,
+    );
+  // Party first, then the reserve (allUnits already lists them so).
+  const order = u.map((y, j) => card(y, j));
+  return `${S.started && !heroOf() && !S.heroName ? `<button class="cta hmk" data-mkhero="1">${t('bld.chamber.hero')}</button>` : ''}<div class="ghead"><h2>${t('lobby.champions')}</h2><span>${t('units.count', { n: u.length, party: S.champs.length, max: PARTY_MAX })}</span></div>${UI.usw ? `<p class="mnote gsw">${t(x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty')} <button class="chip" id="sw">${t('units.cancelSwap')}</button></p>` : ''}<div class="cgrid">${order.join('')}</div>`;
+}
 export function unitsHtml() {
   const u = allUnits();
   if (!u.length) return '<p>No champions yet. Summon your first 5 from the Town tab.</p>';
@@ -42,10 +80,13 @@ export function unitsHtml() {
     acc = accOf(c),
     d = DESC[sub] || ROLED[c.role] || '';
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
-  const uc = (y, j) =>
-    `<button class="ch ${j === UI.usel ? 'on' : ''} ${UI.usw && y.loc !== x.loc ? 'tg' : ''}" data-u="${j}"><div class="ic">${ico(y.c)}</div><b>${heroTag(y.c)}${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${fearful(y.c) ? '😨 ' : ''}${y.c.grief ? '🖤 ' : ''}Lv ${y.c.lv || 1} · ${y.c.el ? ELS[y.c.el].e + ' ' : ''}${y.c.cls || y.c.skill || ROLE[y.c.role]}</small></button>`;
-  return `${S.started && !heroOf() && !S.heroName ? `<button class="cta hmk" data-mkhero="1">${t('bld.chamber.hero')}</button>` : ''}<h2 style="margin:0 0 6px">${t('units.party')}</h2><div class="party">${u.map((y, j) => (y.loc === 'Party' ? uc(y, j) : '')).join('')}${`<div class="ch rm empty"><div class="ic">➕</div><small>${t('units.empty')}</small></div>`.repeat(Math.max(0, PARTY_MAX - S.champs.length))}</div><h2 style="margin:12px 0 6px">${t('units.reserve')}</h2>${u.some(y => y.loc === 'Reserve') ? `<div class="party">${u.map((y, j) => (y.loc === 'Reserve' ? uc(y, j) : '')).join('')}</div>` : `<p style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin:0">${t('units.noReserve')}</p>`}
- <div class="dt">${c.legend ? `<div class="splw"><img class="splash" src="${LEG[c.legend].img}" alt="${t('units.splash', { name: c.name })}"></div>` : ''}<h2 style="margin:0 0 2px">${ico(c)} ${heroTag(c)}${c.name}</h2><div style="color:var(--mute);font-size:calc(14px*var(--ts,1));margin-bottom:8px">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${'★'.repeat(c.star)} · ${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + ELS[c.el].n + ' ' + sub : sub) : ''} · ${x.loc}</div>
+  const st = (
+    /** @type {string} */ ic,
+    /** @type {string} */ n,
+    /** @type {string | number} */ v,
+  ) => `<div class="cst"><span>${ic} ${n}</span><b>${v}</b></div>`;
+  return `<div class="chead"><button class="cback" data-ugrid="1">${t('units.back')}</button></div><div class="chero"><div class="cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span></div><div class="cside"><div class="cstars" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</div><div class="cname"><span class="clv"><small>LV.</small>${c.lv || 1}<small>/${MAX_LV}</small></span><b>${heroTag(c)}${c.name}</b></div><div class="crole">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + sub : sub) : ''}</div><div class="cloc ${x.loc === 'Party' ? 'in' : ''}">${t(x.loc === 'Party' ? 'units.inParty' : 'units.inReserve')}${fearful(c) ? ' · 😨' : ''}${c.grief ? ' · 🖤' : ''}</div><div class="cstat"><div class="csh">${t('units.status')}</div>${st('❤️', t('row.health'), s.hp)}${st('⚔️', t('row.damage'), s.atk)}${st('🛡️', t('row.defense'), s.def)}${st('🎯', t('row.accuracy'), acc + '%')}${st('💥', t('row.critChance'), crit + '%')}</div></div></div>
+ <div class="dt"><h2 class="sr">${heroTag(c)}${c.name}</h2>
  <div class="stb" role="tablist">${[
    ['combat', t('units.tab.combat')],
    ['social', t('units.tab.social')],

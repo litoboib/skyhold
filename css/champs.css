@@ -1,0 +1,338 @@
+/* The Champions screen (unitsview.js gridHtml): a tall card per champion, their picture filling
+   it, role and element signs at the top left, level, stars and name along the bottom. */
+#units.grid,
+.pwall {
+  background: linear-gradient(#2a221c, #17120e);
+  color: #f3e7d3;
+  border-radius: 14px;
+  padding: 10px;
+}
+.ghead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  padding-bottom: 6px;
+}
+.ghead h2 {
+  margin: 0;
+}
+.ghead span {
+  font-size: calc(12px * var(--ts, 1));
+  color: #c9b89c;
+}
+#units.grid .mnote,
+.pwall .mnote {
+  color: #c9b89c;
+}
+.cgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 8px;
+}
+.ccard {
+  position: relative;
+  aspect-ratio: 3 / 5;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--rc);
+  border-radius: 6px;
+  background: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--rc) 45%, #3a2f26),
+    #120e0b 80%
+  );
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.ccard > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+/* A 3D figure: from the knees up, as a portrait. */
+.ccard > img.fig {
+  object-fit: cover;
+  object-position: 50% 0;
+  height: 135%;
+  top: 2%;
+}
+.csign {
+  position: absolute;
+  inset: 0 0 25%;
+  display: grid;
+  place-items: center;
+  font-size: calc(40px * var(--ts, 1));
+  opacity: 0.85;
+}
+.ccb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ccb i {
+  font-style: normal;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  background: rgba(10, 8, 6, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+.ccp {
+  position: absolute;
+  top: 5px;
+  right: -1px;
+  background: #e0a526;
+  color: #1c1208;
+  font-size: calc(10px * var(--ts, 1));
+  font-weight: 800;
+  padding: 1px 5px 1px 7px;
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%);
+  text-transform: uppercase;
+}
+.ccf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 5px 4px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 45%);
+  border-bottom: 3px solid #e0a526;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: end;
+  text-align: right;
+  line-height: 1.05;
+}
+.ccl {
+  grid-row: span 2;
+  text-align: left;
+  color: #ffd34d;
+  font-weight: 800;
+  font-size: calc(20px * var(--ts, 1));
+  text-shadow: 0 1px 2px #000;
+}
+.ccl small {
+  display: block;
+  font-size: calc(9px * var(--ts, 1));
+}
+.ccs {
+  color: #ffd34d;
+  font-size: calc(10px * var(--ts, 1));
+  letter-spacing: -1px;
+}
+.ccf b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(12.5px * var(--ts, 1));
+  text-shadow: 0 1px 2px #000;
+}
+.ccard.tg {
+  outline: 3px solid #7fd4ff;
+  outline-offset: 1px;
+}
+.ccard.on {
+  outline: 3px solid #ffd34d;
+  outline-offset: 1px;
+}
+.ccard:focus-visible {
+  outline: 3px solid #fff;
+}
+/* A champion's page (unitsview.js unitsHtml): their figure on the left, who they are and their
+   status on the right; the tabs below. */
+.chead {
+  margin-bottom: 6px;
+}
+.cback {
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  min-height: 40px;
+  background: #3d6fd6;
+  color: #fff;
+  cursor: pointer;
+}
+.chero {
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  gap: 8px;
+  background: linear-gradient(#2a221c, #17120e);
+  color: #f3e7d3;
+  border-radius: 14px;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+.cfig {
+  position: relative;
+  min-height: 250px;
+  border-radius: 10px;
+  background: radial-gradient(
+    ellipse at 50% 92%,
+    color-mix(in srgb, var(--rc) 55%, transparent),
+    transparent 45%
+  );
+  overflow: hidden;
+}
+.cfig canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.cfb {
+  position: absolute;
+  inset: 0;
+}
+.cfb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cfb .csign {
+  inset: 0;
+}
+.cside {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cstars {
+  color: #ffd34d;
+  text-align: right;
+  letter-spacing: -1px;
+  text-shadow: 0 1px 2px #000;
+}
+.cname {
+  background: #0e0b09;
+  border-radius: 6px;
+  padding: 4px 6px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.cname b {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(16px * var(--ts, 1));
+}
+.clv {
+  color: #ffd34d;
+  font-weight: 800;
+  font-size: calc(18px * var(--ts, 1));
+  white-space: nowrap;
+}
+.clv small {
+  font-size: calc(10px * var(--ts, 1));
+  color: #c9b89c;
+}
+.crole,
+.cloc {
+  font-size: calc(12px * var(--ts, 1));
+  color: #c9b89c;
+  text-align: right;
+}
+.cloc.in {
+  color: #ffd34d;
+}
+.cstat {
+  margin-top: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.csh {
+  background: #0e0b09;
+  padding: 3px 6px;
+  font-weight: 800;
+  font-size: calc(12px * var(--ts, 1));
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.cst {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: calc(12.5px * var(--ts, 1));
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.cst b {
+  color: #ffd34d;
+}
+
+/* The Party screen (lobbymenu.js partyHtml): the five as cards, three above and two below, each
+   with ⓘ and ⇄ underneath. */
+.pform {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 8px;
+  margin-bottom: 12px;
+}
+.pslot {
+  width: calc((100% - 16px) / 3);
+  max-width: 130px;
+  display: flex;
+  flex-direction: column;
+}
+.pslot .ccard {
+  width: 100%;
+  border-radius: 6px 6px 0 0;
+}
+.pbar {
+  display: flex;
+  background: #0e0b09;
+  border-radius: 0 0 8px 8px;
+}
+.pbar button {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: #f3e7d3;
+  font-size: calc(18px * var(--ts, 1));
+  cursor: pointer;
+}
+.pbar button + button {
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+}
+.pbar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ccard.pempty {
+  border-style: dashed;
+  border-color: #6d5f4e;
+  border-radius: 6px;
+  font-size: calc(32px * var(--ts, 1));
+  color: #c9b89c;
+}
+.pform .ccp {
+  display: none;
+}

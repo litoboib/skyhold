@@ -677,7 +677,10 @@ js/                 Game code, loaded in this order:
   weather.js        Daily forecast and current weather
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
-  unitsview.js      The Units screen: champion list and sheet, skins, synthesizer, fallen, codex
+  unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
+                    status right, tabs below), skins, synthesizer, fallen, codex
+  fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
+                    a live figure (turned with a finger) on their page
   inventory.js      Gear drops, equipping, inventory and stash
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
@@ -691,8 +694,8 @@ js/                 Game code, loaded in this order:
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
-  lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party and
-                    Recruit screens (Inventory is stashHtml in inventory.js)
+  lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
+                    cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is stashHtml in inventory.js)
   raidscreen.js     The battle screen: map controls (tap, drag to look, hold), speed buttons, the
                     party's portraits with bars and badges, and the HUD
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
@@ -727,6 +730,7 @@ js/                 Game code, loaded in this order:
   text.js           The game's wording (tips, Settings, building panels, Units, Wildgate): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects
+  stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
   keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views
   main.js           Startup: save migration, buttons, the 30-second game tick
 scripts/serve.js    Local preview server

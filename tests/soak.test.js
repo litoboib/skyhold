@@ -80,6 +80,7 @@ const playDay = () => {
     if (j < 0) break;
     UI.usel = j;
     UI.usw = false;
+    UI.ugrid = false;
     draw();
     const sw = document.getElementById('sw');
     if (!sw) break;

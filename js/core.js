@@ -49,6 +49,8 @@ export const UI = {
   tab: 'town',
   usel: 0,
   usw: false,
+  /** the Units tab shows every champion's card (else the picked one's page) */
+  ugrid: true,
   /** @type {{ src: 'inv' | 'st', i: number } | null} */
   isel: null,
   /** the stash item picked on the Inventory screen */
