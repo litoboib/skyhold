@@ -1,5 +1,5 @@
-// Exploring a level at your own pace. The party goes only where you send it: tap the ground and
-// the leader walks there with the others in formation. Champions hold their ground and strike only
+// Exploring a level at your own pace. The party goes only where you send it: the stick (js/stick.js)
+// walks the leader with the others in formation. Champions hold their ground and strike only
 // what comes within reach, unless you set them to engage or give them their own orders. The halls
 // are dark: torches and the party's own light show the way, and rooms you have left stay dimly
 // remembered. Doors open when a champion walks up to them; monsters cannot open them.

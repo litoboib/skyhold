@@ -8,7 +8,8 @@ import { R } from './raid.js';
 import { raidOrderMove, raidSelect } from './raidcontrol.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, iBlocked, inPanel, inTap } from './interior.js';
-import { TPROPS, TW, twBlocked, twPanel, twTap } from './townwalk.js';
+import { TW, twBlocked, twPanel, twTap } from './townwalk.js';
+import { NEAR, nearOf } from './nearby.js';
 
 const KEY_DIR = {
   ArrowUp: [0, -1],
@@ -90,22 +91,8 @@ function keyWalk() {
 }
 // The nearest person or place to your champion, as a point to tap, within reach.
 function keyNearest(sc) {
-  const G = sc === 'town' ? TW : IN,
-    you = G.you,
-    rects = sc === 'town' ? G.places.concat(TPROPS) : G.room.props;
-  let best = /** @type {{ x: number, y: number } | null} */ (null),
-    bd = 110;
-  G.men.forEach(m => {
-    const d = Math.hypot(m.x - you.x, m.y - you.y);
-    if (m !== you && d < bd) [best, bd] = [{ x: m.x, y: m.y }, d];
-  });
-  rects.forEach(q => {
-    const nx = Math.max(q.x, Math.min(you.x, q.x + q.w)),
-      ny = Math.max(q.y, Math.min(you.y, q.y + q.h)),
-      d = Math.hypot(nx - you.x, ny - you.y);
-    if (d < bd) [best, bd] = [{ x: q.x + q.w / 2, y: q.y + q.h / 2 }, d];
-  });
-  return best;
+  const n = nearOf(sc, NEAR.keyReach);
+  return n ? { x: n.x, y: n.y } : null;
 }
 function keyRaid(key) {
   const n = +key;

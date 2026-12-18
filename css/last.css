@@ -89,3 +89,45 @@
   background: rgba(255, 255, 255, 0.75);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
+/* The button for what is near you (js/nearby.js): bottom right of the town streets, a room or
+   the battle map (above the button wheel when a champion is picked). */
+.nbub {
+  position: absolute;
+  right: 12px;
+  top: 48%;
+  z-index: 6;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #c9a35a;
+  background: radial-gradient(circle at 50% 35%, #5d4630, #1c130c 75%);
+  box-shadow:
+    0 0 12px rgba(120, 190, 255, 0.6),
+    0 3px 8px rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.nbub[hidden] {
+  display: none;
+}
+.nbub span {
+  font-size: calc(24px * var(--ts, 1));
+  line-height: 1;
+}
+.nbub b {
+  font-size: calc(10px * var(--ts, 1));
+  text-shadow: 0 1px 2px #000;
+}
+.rwrap > .nbub {
+  top: auto;
+  bottom: calc(74px + var(--rpartyh, 58px));
+}
+.rwrap > .rwheel:not([hidden]) ~ .nbub {
+  bottom: calc(236px + var(--rpartyh, 58px));
+}

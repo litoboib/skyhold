@@ -180,4 +180,43 @@ module.exports = {
       ok(await page.evaluate(() => !!R.dest), 'the stick leads the party');
       await page.mouse.up();
     }),
+  'something near you lights up, and its button uses it (a well in town, a chest underground)':
+    () =>
+      withPage(async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          SET.town = 'walk';
+          save();
+          draw();
+        });
+        await wait3d(page);
+        await page.evaluate(() => {
+          const w = TPROPS[0];
+          TW.you.x = w.x + w.w / 2;
+          TW.you.y = w.y + w.h + 30;
+          TW.you.path = [];
+        });
+        await page.waitForSelector('#townwalk .nbub:not([hidden])', { timeout: 5000 });
+        eq(await page.evaluate(() => nearNow('town').key === TPROPS[0]), true, 'the well is lit');
+        await page.click('#townwalk .nbub');
+        eq(await page.evaluate(() => TW.sel && TW.sel.pr === TPROPS[0]), true, 'its button looks');
+        // Underground: a chest near the party's leader.
+        await page.evaluate(() => {
+          startDungeon(2);
+          R.speed = 0;
+          const c = R.map.chests[0];
+          R.lead = R.units[0];
+          R.units.forEach(u => {
+            u.x = c.x - 40;
+            u.y = c.y;
+          });
+          raidStep(0.02);
+        });
+        await page.waitForSelector('#raid .nbub:not([hidden])', { timeout: 5000 });
+        await page.click('#raid .nbub');
+        ok(
+          await page.evaluate(() => !!R.dest || R.map.chests[0].open),
+          'its button opens the chest',
+        );
+      }),
 };

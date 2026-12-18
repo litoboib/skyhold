@@ -1,6 +1,6 @@
 // The walkable town: a top-down medieval town laid out from the island (its 8 plots, lodge,
 // guardhouse, summoning chamber, synthesizer, Wildgate and dungeon portal). You walk as a
-// champion you choose; tap the ground to walk, a building or a person to go to them. Drawing it
+// champion you choose; the stick walks (js/stick.js), a tap on a building or a person to go to them. Drawing it
 // on the flat map is in js/townwalkdraw.js.
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';

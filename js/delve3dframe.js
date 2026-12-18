@@ -1,6 +1,7 @@
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
 // ---------- every frame ----------
+import { nearMark } from './nearby.js';
 import { T3S, byId, ctx2d, fitCanvas, have } from './core.js';
 import { monLook } from './combat.js';
 import { R, rclamp, rdist } from './raid.js';
@@ -221,6 +222,7 @@ function d3Overlay(W, H) {
     x.fillStyle = col;
     x.fillRect(p.x - w / 2, p.y, w * Math.max(0, f), 4);
   };
+  nearMark('raid', x, scr, performance.now());
   R.units.forEach(u => {
     const p = scr(u.x, 1.45, u.y);
     shown.push({ o: u, unit: 1, p, foot: scr(u.x, 0, u.y), mid: scr(u.x, 0.7, u.y) });

@@ -421,6 +421,11 @@ On a phone, the streets, building interiors and battles are walked with an on-sc
 ground does nothing; taps on people, buildings, doors, chests and monsters still work. In a
 battle a drag on the right half still looks around.
 
+When your champion (or, exploring, the party's leader) comes near a person, a building, a piece
+of furniture, a chest or a door, it lights up with a blue ring and its name, and a round button
+shows on the right to talk, enter, look or open (`js/nearby.js`; the keyboard's Enter uses the
+same search).
+
 ### Playing with a keyboard
 
 On a computer, the town streets and building interiors are walked with the arrow keys or WASD;
@@ -736,6 +741,7 @@ js/                 Game code, loaded in this order:
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
+  nearby.js         What is near you: lit up with its name, and a button to talk, enter or open
   keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views
   main.js           Startup: save migration, buttons, the 30-second game tick
 scripts/serve.js    Local preview server
