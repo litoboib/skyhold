@@ -36,6 +36,7 @@ import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_delve from './delve.js';
 import * as m_minimap from './minimap.js';
+import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_store from './store.js';
 import * as m_map from './map.js';
@@ -93,6 +94,7 @@ for (const m of [
   m_raiddraw,
   m_delve,
   m_minimap,
+  m_moninfo,
   m_fx,
   m_store,
   m_map,

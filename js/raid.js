@@ -53,6 +53,7 @@ import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
 import { HEAL_SKILLS } from './skills.js';
 import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
+import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
 import { draw } from './ui.js';
 import { SET, saveSet, sfx } from './audio.js';
 
@@ -349,6 +350,7 @@ function startBattle(cfg) {
     mode: cfg.mode,
     look: { x: 0, y: 0 },
     lookDrag: false,
+    info: null,
     LS: cfg.L,
     bn: cfg.bn,
     mon: M.name,
@@ -674,7 +676,7 @@ function raidOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div>${miniHtml()}<button class="rlookb" id="rlookb" hidden aria-label="${t('raid.lookBack')}" title="${t('raid.lookBack')}">🎯</button><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div>${miniHtml()}${infoHtml()}<button class="rlookb" id="rlookb" hidden aria-label="${t('raid.lookBack')}" title="${t('raid.lookBack')}">🎯</button><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
       0, 1, 2, 4,
     ]
       .map(
@@ -686,6 +688,7 @@ function raidOpen() {
       )}</div><button id="rret">${t('raid.retreat')}</button></div><div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
+    infoBind(o);
     o.querySelectorAll('[data-rs]').forEach(
       b =>
         (b.onclick = () => {
@@ -713,14 +716,27 @@ function raidOpen() {
       };
     // Dragging a finger over the map looks around without moving anyone; a short tap still
     // selects champions and gives orders.
-    /** @type {{ id: number, x: number, y: number, last: PointerEvent, moved: boolean } | null} */
+    /** @type {{ id: number, x: number, y: number, last: PointerEvent, moved: boolean, t: number } | null} */
     let drag = null,
-      dragged = false;
+      dragged = false,
+      /** @type {ReturnType<typeof setTimeout> | undefined} */
+      hold;
+    // A hold is never a tap, even when no monster is under the finger. The figure under it may
+    // be a champion in front of the monster, so the floor point is tried too.
+    const held = () => {
+      if (!R || !drag || drag.moved) return;
+      drag.moved = true;
+      const g = infoAt(mapAt(drag.last, true)) || infoAt(mapAt(drag.last));
+      if (g) infoShow(g);
+    };
     cv.addEventListener('pointerdown', e => {
       if (!R || drag) return;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e, moved: false };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e, moved: false, t: e.timeStamp };
       dragged = false;
       if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+      // Holding a finger still on a monster shows its card without giving an order.
+      clearTimeout(hold);
+      hold = setTimeout(held, RAID.holdMs);
     });
     cv.addEventListener('pointermove', e => {
       if (!R || !drag || drag.id !== e.pointerId) return;
@@ -728,14 +744,18 @@ function raidOpen() {
       const a = mapAt(drag.last),
         b = mapAt(e);
       drag.moved = true;
+      clearTimeout(hold);
       R.lookDrag = true;
       drag.last = e;
       if (a && b) raidLook(R.look.x + a.x - b.x, R.look.y + a.y - b.y);
     });
     const endDrag = (/** @type {PointerEvent} */ e) => {
       if (!drag || drag.id !== e.pointerId) return;
+      // On a busy phone the finger's release can come before the timer: go by the time held.
+      if (e.timeStamp - drag.t >= RAID.holdMs) held();
       dragged = drag.moved;
       drag = null;
+      clearTimeout(hold);
       if (R) R.lookDrag = false;
     };
     ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, endDrag));
@@ -745,8 +765,13 @@ function raidOpen() {
         sel = R.sel;
       if (!p) return;
       raidTap(p.x, p.y);
-      // An order (not picking a champion) brings the camera back to the party.
-      if (R && R.sel === sel) raidLook(0, 0);
+      // An order (not picking a champion) brings the camera back to the party; a monster
+      // tapped shows its card.
+      if (R && R.sel === sel) {
+        raidLook(0, 0);
+        const g = infoAt(p) || infoAt(mapAt(e));
+        if (g) infoShow(g);
+      }
     });
     qs(o, '#rlookb').onclick = () => raidLook(0, 0);
     qs(o, '#rparty').addEventListener('click', e => {
@@ -817,6 +842,7 @@ function raidOpen() {
   if ((R.ex || R.mode === 'defense') && !R.auto) t3Ensure();
   // Each battle starts with the mini-map closed.
   miniToggle(false);
+  infoShow(null);
   raidHud(true);
   R.last = performance.now();
   const loop = now => {
@@ -945,6 +971,7 @@ export function raidHud(full) {
         : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
   partyHud();
   miniDraw();
+  infoDraw();
   lookButton();
   g('rmsg').textContent = R.msgT > 0 ? R.msg : '';
   g('rmsg').classList.toggle('on', R.msgT > 0);

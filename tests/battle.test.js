@@ -345,4 +345,55 @@ module.exports = {
         `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
       );
     }),
+  'holding or tapping a monster shows its card': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => startDungeon(2));
+      await page.waitForFunction(() => window.R && R.t > 1);
+      // A monster in sight just ahead of the party, kept still.
+      await page.evaluate(() => {
+        R.speed = 0;
+        const g = R.gobs.find(g => !g.boss);
+        g.x = g.hx = R.lead.x + 20;
+        g.y = g.hy = R.lead.y - 90;
+        window.testMon = g;
+      });
+      await page.waitForFunction(() => (D3.scr || []).some(s => s.o === window.testMon));
+      const at = await page.evaluate(() => {
+          const s = D3.scr.find(s => s.o === window.testMon),
+            r = byId('rcv').getBoundingClientRect();
+          return { x: r.left + (s.foot.x + s.p.x) / 2, y: r.top + (s.foot.y + s.p.y) / 2 };
+        }),
+        state = () =>
+          page.evaluate(() => ({
+            shown: !byId('rinfo').hidden,
+            name: byId('rinfo').innerText.split('\n')[0],
+            agi: byId('rinfo').innerText.includes(String(window.testMon.agi)),
+            orders: R.units.filter(u => u.order).length,
+          }));
+      ok(!(await state()).shown, 'no card at the start');
+      // Hold: the card, and no order.
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+      await page.mouse.up();
+      const a = await state(),
+        kind = await page.evaluate(() => kindOf(window.testMon).n);
+      ok(a.shown && a.name.includes(kind), `the card shows the ${kind}: ${a.name}`);
+      ok(a.agi, 'the card shows its agility');
+      eq(a.orders, 0, 'holding gave no order');
+      // Tapping the card closes it.
+      await page.click('#rinfo');
+      ok(!(await state()).shown, 'tapping the card closes it');
+      // A tap on the monster: the party attacks it, and the card shows.
+      await page.mouse.click(at.x, at.y);
+      const b = await state();
+      ok(b.shown && b.orders > 0, 'a tap orders an attack and shows the card');
+      // When the monster falls, the card closes.
+      await page.evaluate(() => {
+        raidHurtGob(window.testMon, 1e9, R.units[0]);
+        raidHud();
+      });
+      ok(!(await state()).shown, 'the card closes when the monster falls');
+    }),
 };

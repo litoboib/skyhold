@@ -9,7 +9,7 @@ import { rand } from './core.js';
 import { magePath } from './units.js';
 import { relAdd, relV } from './relationships.js';
 import { arcMul } from './town.js';
-import { accOf, elMul, famOf, kindOf } from './combat.js';
+import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, RELEM, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidcontrol.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveStep, delveUnit } from './delve.js';
@@ -196,7 +196,7 @@ function raidBuffMul() {
 // (RAID.acc). A dodged shot still puts both in the fight and shows "Miss".
 export function raidShotLands(u, g) {
   const acc = accOf(u.c) + (R.buff.Focus > 0 ? SUPPORT.FocusAcc : 0),
-    p = Math.max(RAID.hitMin, acc - (g.agi || 0)) / 100;
+    p = hitChance(acc, g.agi || 0) / 100;
   if (rand() < p) return true;
   u.calm = 0;
   if (!g.aggro) raidWake(g);
