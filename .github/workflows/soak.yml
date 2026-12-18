@@ -1,0 +1,25 @@
+# The long play test, once a week and on demand: the game plays itself for 300 days with a new
+# seed each time. A failure names the day and the seed; SOAK_SEED=<seed> npm run soak repeats it.
+name: Long play test
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and Chromium
+        run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - name: Play 300 days
+        run: |
+          export SOAK_SEED="week-$(date +%Y-%m-%d)-$RANDOM"
+          echo "Seed: $SOAK_SEED"
+          SOAK_DAYS=300 npm run soak

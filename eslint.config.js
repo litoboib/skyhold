@@ -1,0 +1,109 @@
+// ESLint checks the game's code for mistakes: names that do not exist (a typo, or a missing
+// import), imports and variables that are never used, and similar slips. Run: npm run lint
+//
+// The game's files are ES modules: each imports what it uses from the others (js/game.js loads
+// them all). The tests reach the game's names from the page (see js/game.js), so for them every
+// name a game file exports is listed here as a global, collected from the files themselves.
+const fs = require('fs');
+const path = require('path');
+const espree = require('espree');
+const globals = require('globals');
+
+const files = fs
+  .readdirSync(path.join(__dirname, 'js'))
+  .filter(f => f.endsWith('.js') && f !== 'assets3d.js')
+  .map(f => 'js/' + f);
+const shared = {};
+for (const f of files) {
+  const ast = espree.parse(fs.readFileSync(path.join(__dirname, f), 'utf8'), {
+    ecmaVersion: 'latest',
+    sourceType: 'module',
+  });
+  for (const n of ast.body) {
+    const d = n.type === 'ExportNamedDeclaration' && n.declaration;
+    if (!d) continue;
+    if (d.id) shared[d.id.name] = 'readonly';
+    if (d.declarations) d.declarations.forEach(v => v.id.name && (shared[v.id.name] = 'readonly'));
+  }
+}
+
+module.exports = [
+  {
+    files: ['js/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      // three.js and the packed 3D art are plain scripts loaded before the game.
+      globals: {
+        ...globals.browser,
+        THREE: 'readonly',
+        A3D: 'readonly',
+        __BUILD__: 'readonly',
+        __DEV__: 'readonly',
+      },
+    },
+    rules: {
+      'no-undef': 'error',
+      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+      'no-redeclare': 'error',
+      'no-dupe-keys': 'error',
+      'no-unreachable': 'warn',
+      'no-self-assign': 'warn',
+      'no-dupe-else-if': 'error',
+      'no-unsafe-negation': 'error',
+      'use-isnan': 'error',
+      'valid-typeof': 'error',
+      'no-import-assign': 'error',
+      // The game's dice are rand() (js/core.js), so a seed replays a game. Math.random is only
+      // for looks (sparks, walking paths, idle animations), in the files listed below.
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message:
+            'Use rand() from core.js for anything that changes what happens (vpick for looks).',
+        },
+      ],
+    },
+  },
+  // Looks only: these may use Math.random (nothing here changes what happens in the game).
+  {
+    files: [
+      'js/core.js',
+      'js/anim.js',
+      'js/fx.js',
+      'js/townfx.js',
+      'js/*3d*.js',
+      'js/interior.js',
+      'js/townwalk.js',
+      'js/wander.js',
+    ],
+    rules: { 'no-restricted-properties': 'off' },
+  },
+  {
+    files: ['scripts/**/*.js', 'tests/**/*.js', 'eslint.config.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'commonjs',
+      globals: { ...globals.node },
+    },
+    rules: {
+      'no-undef': 'error',
+      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+    },
+  },
+  // The offline helper runs in the browser as a service worker.
+  {
+    files: ['scripts/sw.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
+  },
+  // In tests, code inside page.evaluate() runs in the game page and uses the game's names.
+  {
+    files: ['tests/**/*.js', 'scripts/balance.js', 'scripts/oldsave.js', 'scripts/perf.js'],
+    languageOptions: {
+      globals: { ...globals.browser, ...shared, THREE: 'readonly', A3D: 'readonly' },
+    },
+  },
+  { ignores: ['dist/', 'vendor/', 'node_modules/', 'js/assets3d.js', 'art/', 'scripts/vendor/'] },
+];

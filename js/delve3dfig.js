@@ -1,0 +1,282 @@
+// Dungeons in 3D, part 2 of 3 (js/delve3d.js starts it): champions and monsters as animated
+// figures, by family and kind (monLook in js/combat.js).
+// ---------- figures ----------
+// Monsters: goblins and orcs in the green of the pack's zombie skin, skeletons in bone,
+// wraiths from its shadow creature, and wolves made of simple shapes (the pack has no animals).
+import { T3S, ctx2d, have } from './core.js';
+import { kindOf, monLook } from './combat.js';
+import { R, RCOL, rdist } from './raid.js';
+import { fxOffset } from './fx.js';
+import { T3, t3Free } from './town3d.js';
+import { t3Body, t3CustomOf, t3Own, t3Skin } from './town3dfig.js';
+import { D3, d3Vis } from './delve3d.js';
+
+function d3MonSkin(t) {
+  have(T3);
+  const key = 'mon' + t.skin + (t.tint || '') + (t.bone ? 'b' : '');
+  if (T3.skins[key]) return T3.skins[key];
+  const img = new Image(),
+    cv = document.createElement('canvas');
+  cv.width = cv.height = 256;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.flipY = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  img.onload = () => {
+    const g = ctx2d(cv);
+    g.drawImage(img, 0, 0, 256, 256);
+    const d = g.getImageData(0, 0, 256, 256),
+      a = d.data;
+    for (let i = 0; i < a.length; i += 4) {
+      const l = (a[i] + a[i + 1] + a[i + 2]) / 3;
+      if (t.bone) {
+        a[i] = Math.min(255, l * 0.9 + 70);
+        a[i + 1] = Math.min(255, l * 0.85 + 62);
+        a[i + 2] = Math.min(255, l * 0.7 + 48);
+      } else if (t.tint) for (let k = 0; k < 3; k++) a[i + k] = Math.min(255, a[i + k] * t.tint[k]);
+    }
+    g.putImageData(d, 0, 0);
+    tex.needsUpdate = true;
+  };
+  img.src = A3D.skins[t.skin];
+  return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
+}
+// A wolf: body, head, snout, ears, four legs and a tail, which trot when it runs.
+// A four-legged beast; c is its coat colour (its kind's col, else wolf grey).
+function d3Wolf(boss, c) {
+  const col = new THREE.Color(c || '#8b8d96').multiplyScalar(boss ? 0.62 : 1),
+    mat = new THREE.MeshLambertMaterial({ color: col }),
+    dark = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),
+    g = new THREE.Group(),
+    box = (w, h, d, x, y, z, m = mat) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      b.position.set(x, y, z);
+      b.castShadow = true;
+      return b;
+    };
+  g.add(box(0.3, 0.28, 0.7, 0, 0.42, 0));
+  g.add(box(0.26, 0.24, 0.28, 0, 0.56, 0.42));
+  g.add(box(0.14, 0.12, 0.2, 0, 0.5, 0.62, dark));
+  [-0.08, 0.08].forEach(x => {
+    const e = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), mat);
+    e.position.set(x, 0.72, 0.38);
+    g.add(e);
+  });
+  const legs = [];
+  [
+    [-0.1, 0.25],
+    [0.1, 0.25],
+    [-0.1, -0.25],
+    [0.1, -0.25],
+  ].forEach(([x, z]) => {
+    const p = new THREE.Group();
+    p.position.set(x, 0.38, z);
+    p.add(box(0.08, 0.38, 0.08, 0, -0.19, 0, dark));
+    g.add(p);
+    legs.push(p);
+  });
+  const tail = box(0.07, 0.07, 0.34, 0, 0.5, -0.48);
+  tail.rotation.x = -0.6;
+  g.add(tail);
+  g.userData.legs = legs;
+  g.userData.mats = [mat, dark];
+  return g;
+}
+function d3MakeFig(o, mon) {
+  have(D3);
+  have(T3);
+  const t = mon ? monLook(o) : null,
+    g = new THREE.Group(),
+    f = { g, mon, t, px: o.x, py: o.y, yaw: 0, cur: '', lg: o.lgAt, dead: false };
+  if (t && t.wolf) {
+    f.wolf = d3Wolf(o.boss, kindOf(o).col);
+    f.mats = f.wolf.userData.mats;
+    g.add(f.wolf);
+    g.scale.setScalar(o.boss ? 1.5 : 1);
+  } else if (!mon && t3CustomOf(o.c) && t3Own(o.c)) {
+    // A champion with a model of their own.
+    const pp = t3Own(o.c);
+    have(pp);
+    f.o = pp.o;
+    f.mats = pp.mats;
+    f.mixer = pp.mixer;
+    f.act = pp.act;
+    f.act.idle.play();
+    f.cur = 'idle';
+    g.add(pp.o);
+  } else {
+    have(T3.chars);
+    const body = t ? t.body : t3Body(o.c), // t: a monster's look
+      m = THREE.cloneSkinned(T3.chars[/** @type {string} */ (body)]),
+      mat = (t ? d3MonSkin(t) : t3Skin(o.c, body)).clone();
+    if (t && t.ghost) {
+      mat.transparent = true;
+      mat.opacity = 0.78;
+      mat.emissive = new THREE.Color(0x1a2a55);
+    }
+    m.traverse(x => {
+      if (x instanceof THREE.Mesh) {
+        x.material = mat;
+        x.castShadow = !(t && t.ghost);
+        x.frustumCulled = false;
+      }
+    });
+    m.scale.setScalar((t ? (t.s ?? 1) : 0.42) * (o.boss ? 1.5 : 1));
+    f.o = m;
+    f.mats = [mat];
+    f.mixer = new THREE.AnimationMixer(m);
+    f.act = {};
+    const clips = T3.clips;
+    have(clips);
+    ['idle', 'walk', 'run', 'attack', 'shoot', 'death'].forEach(k => {
+      const a = f.mixer.clipAction(clips[k]);
+      if (k === 'attack' || k === 'shoot' || k === 'death') {
+        a.setLoop(THREE.LoopOnce, 1);
+        a.clampWhenFinished = true;
+      }
+      f.act[k] = a;
+    });
+    f.act.idle.play();
+    f.cur = 'idle';
+    f.mixer.setTime(Math.random() * 2);
+    g.add(m);
+    if (o.boss) {
+      // A crown of gold over the boss.
+      const crown = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.13, 0.12, 6, 1, true),
+        new THREE.MeshLambertMaterial({
+          color: 0xc9a227,
+          emissive: 0x4a3400,
+          side: THREE.DoubleSide,
+        }),
+      );
+      crown.position.y = (t?.s ?? 1) * 1.5 * 3.9;
+      g.add(crown);
+    }
+  }
+  // A ring under champions, in their role's colour (the hero's own colour for the hero).
+  if (!mon) {
+    f.ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.27, 0.34, 24),
+      new THREE.MeshBasicMaterial({
+        color: o.c.hero && o.c.col ? o.c.col : RCOL[o.c.role],
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      }),
+    );
+    f.ring.rotation.x = -Math.PI / 2;
+    f.ring.position.y = 0.025;
+    g.add(f.ring);
+  }
+  D3.scene.add(g);
+  return f;
+}
+// Plays animation k on figure f, blending from the last one.
+function d3Play(f, k) {
+  if (!f.act || f.cur === k) return;
+  const a = f.act[k];
+  a.reset().fadeIn(0.12).play();
+  if (f.act[f.cur]) f.act[f.cur].fadeOut(0.12);
+  f.cur = k;
+}
+// Moves, turns and animates one figure to match unit or monster o.
+function d3Pose(o, f, dt, gdt) {
+  const dx = o.x - f.px,
+    dy = o.y - f.py,
+    moved = Math.hypot(dx, dy);
+  f.px = o.x;
+  f.py = o.y;
+  const fo = fxOffset(o, false);
+  f.g.position.set((o.x + fo.x) * T3S, 0, (o.y + fo.y) * T3S);
+  // Facing: the way it moves, else toward what it last struck.
+  if (moved > 0.05 && !o.dead) f.yaw = Math.atan2(dx, dy);
+  else if (o.lgAt != null && R.t - o.lgAt < 0.4)
+    f.yaw = Math.atan2(Math.cos(o.lgA), Math.sin(o.lgA));
+  const body = f.o || f.wolf;
+  let d = f.yaw - body.rotation.y;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  body.rotation.y += d * Math.min(1, dt * 14);
+  // A short warm flash when struck, not a white-out.
+  const k = o.dead ? 0 : Math.max(0, Math.min(1, ((o.hitT || 0) - 0.04) * 6));
+  f.mats.forEach(
+    m => m.emissive && !(f.t && f.t.ghost) && m.emissive.setRGB(k * 0.42, k * 0.16, k * 0.1),
+  );
+  if (f.wolf) {
+    // Trotting legs; on its side when dead.
+    f.trot = (f.trot || 0) + (moved > 0.05 ? gdt * 14 : 0);
+    f.wolf.userData.legs.forEach(
+      (l, i) => (l.rotation.x = Math.sin(f.trot + (i % 2 ? Math.PI : 0)) * 0.6),
+    );
+    const lunge = o.lgAt != null && R.t - o.lgAt < 0.25;
+    f.wolf.rotation.x = lunge ? -0.25 : 0;
+    if (o.dead) {
+      f.wolf.rotation.z = Math.min(Math.PI / 2, (f.wolf.rotation.z || 0) + dt * 6);
+      f.wolf.position.y = -0.15;
+    }
+    return;
+  }
+  if (f.t && f.t.ghost) f.o.position.y = 0.2 + Math.sin(R.t * 2 + o.wob) * 0.06;
+  let want;
+  if (o.dead) want = 'death';
+  else if (o.lgAt != null && o.lgAt !== f.lg) {
+    f.lg = o.lgAt;
+    f.atkT = 0.45;
+    want = (f.mon ? o.rng : o.beh === 'ranged' || o.beh === 'healer' || o.rw) ? 'shoot' : 'attack';
+    if (f.act[want] && f.cur === want) f.act[want].reset().play();
+  } else if ((f.atkT -= dt) > 0) want = f.cur;
+  else want = moved > 0.05 ? (f.mon ? 'walk' : 'run') : 'idle';
+  d3Play(f, want);
+  f.mixer.update(gdt);
+}
+export function d3Figures(dt, gdt) {
+  have(D3);
+  const view = D3;
+  const seen = new Set(),
+    hv = R.sel && R.pv && R.pv.u === R.sel && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
+  R.units.forEach(u => {
+    seen.add(u);
+    let f = view.figs.get(u);
+    if (!f) view.figs.set(u, (f = d3MakeFig(u, false)));
+    d3Pose(u, f, dt, gdt);
+    f.ring.visible = !u.dead;
+    const fade = u.hid > 0 ? 0.35 : hv && !(rdist(u, R.sel) < hv.r) ? 0.45 : 1;
+    f.mats.forEach(m => {
+      m.transparent = fade < 1;
+      m.opacity = fade;
+    });
+  });
+  R.gobs.forEach(g => {
+    if (g.breach) return;
+    const show = R.t >= g.spawnAt && d3Vis(g);
+    let f = view.figs.get(g);
+    if (!f && !show) return;
+    if (!f) view.figs.set(g, (f = d3MakeFig(g, true)));
+    seen.add(g);
+    f.g.visible = show && !(g.dead && f.t && f.t.ghost);
+    if (show) d3Pose(g, f, dt, gdt);
+  });
+  // Shadow clones and summoned minions: a dark ghost of a champion.
+  R.clones.forEach(k => {
+    seen.add(k);
+    let f = view.figs.get(k);
+    if (!f) {
+      const src = R.units.find(u => u.c) || R.units[0];
+      f = d3MakeFig({ ...src, x: k.x, y: k.y }, false);
+      f.mats.forEach(m => {
+        m.transparent = true;
+        m.opacity = 0.55;
+        m.color = new THREE.Color(k.minion ? 0x6a8a68 : 0x5a4a8a);
+      });
+      f.ring.material.color.set(k.minion ? '#9dff9a' : '#b69cff');
+      view.figs.set(k, f);
+    }
+    d3Pose(k, f, dt, gdt);
+  });
+  for (const [o, f] of view.figs)
+    if (!seen.has(o)) {
+      view.scene.remove(f.g);
+      t3Free(f.g);
+      view.figs.delete(o);
+    }
+}

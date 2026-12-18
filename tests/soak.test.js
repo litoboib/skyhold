@@ -1,0 +1,145 @@
+// The long play test: the game plays itself for days of game time (seeded, so a failure repeats)
+// and checks after every step that nothing impossible has happened. In the normal test run it
+// plays a few days; `npm run soak` plays many more (SOAK_DAYS=300 npm run soak for longer, and
+// SOAK_SEED=anything for a different game; a failure names the day, and the same seed repeats it).
+// Each day: summon when there is room, build or upgrade, promote, fight the next dungeon
+// level, then let a few hours pass (happiness, jobs, expeditions and breaks catch up).
+const { withPage, newGame, ok } = require('./lib');
+
+const DAYS = +process.env.SOAK_DAYS || 4,
+  HOUR = 3600e3;
+
+// Everything that must always be true about a save. Returns what is wrong.
+const broken = () => {
+  const b = [],
+    all = allC(),
+    names = all.map(c => c.name);
+  for (const [k, v] of Object.entries(S.res))
+    if (typeof v !== 'number' || !isFinite(v) || v < 0) b.push(`resource ${k} is ${v}`);
+  if (new Set(names).size !== names.length) b.push('a champion is in two places: ' + names);
+  if (S.champs.length > PARTY_MAX) b.push(`${S.champs.length} in the party`);
+  const fallen = new Set((S.fallen || []).map(f => f.n));
+  for (const c of all) {
+    if (fallen.has(c.name)) b.push(c.name + ' fell but is still here');
+    const st = stats(c);
+    for (const k of ['hp', 'atk', 'def'])
+      if (!isFinite(st[k]) || st[k] < 0) b.push(`${c.name} ${k} is ${st[k]}`);
+    if (!(st.hp > 0)) b.push(c.name + ' has no health');
+    if (!(c.lv >= 1 && c.lv <= MAX_LV)) b.push(`${c.name} level ${c.lv}`);
+    if (!(c.eq && c.eq.main)) b.push(c.name + ' holds no weapon');
+    if (c.hap !== undefined && !(c.hap >= 0 && c.hap <= 100)) b.push(`${c.name} mood ${c.hap}`);
+  }
+  S.plots.forEach((p, i) => {
+    if (!p) return;
+    if (!BLD[p.k]) b.push(`plot ${i} holds unknown ${p.k}`);
+    if (!(p.l >= 1)) b.push(`plot ${i} level ${p.l}`);
+    if (!(p.hp >= 0 && p.hp <= maxHp(p))) b.push(`plot ${i} health ${p.hp} of ${maxHp(p)}`);
+  });
+  if (!(S.unlocked >= 1 && S.unlocked <= 100)) b.push('unlocked level ' + S.unlocked);
+  // Browsers keep about 5 MB per site; a save that keeps growing with play would one day stop
+  // saving. 500 KB is far beyond what a long game needs.
+  try {
+    const kb = JSON.stringify(S).length / 1024;
+    if (kb > 500) b.push(`the save is ${Math.round(kb)} KB`);
+  } catch (e) {
+    b.push('the save cannot be written: ' + e.message);
+  }
+  return b;
+};
+
+// One day of play, inside the page. Returns a line for the log.
+const playDay = () => {
+  const did = [];
+  // Fight to the end any battle in progress, and the town's defense when a break comes.
+  const fight = () => {
+    window.skyAuto = true;
+    if (R.raf) cancelAnimationFrame(R.raf);
+    let steps = 0;
+    while (!R.over && steps < 36000) {
+      raidStep(0.05);
+      steps++;
+    }
+    const line = `${R.mode === 'defense' ? 'defended the town' : 'level ' + R.LS} ${R.won ? 'won' : 'lost'}`;
+    document.getElementById('raid').hidden = true;
+    raidForget();
+    UI.busy = false;
+    return line;
+  };
+  if (R && !R.over) did.push(fight());
+  S.res.gold += 400;
+  S.res.wood += 150;
+  S.res.stone += 150;
+  if (S.champs.length + (S.bench || []).length < 8) {
+    summonOne();
+    did.push('summoned');
+  }
+  // Fill the party from the reserve, the way the player does (the units tab's swap button).
+  UI.tab = 'units';
+  for (let tries = 0; S.champs.length < PARTY_MAX && tries < PARTY_MAX; tries++) {
+    const j = allUnits().findIndex(u => u.loc === 'Reserve' && !noParty(u.c));
+    if (j < 0) break;
+    UI.usel = j;
+    UI.usw = false;
+    draw();
+    const sw = document.getElementById('sw');
+    if (!sw) break;
+    sw.click();
+    did.push('moved ' + S.champs[S.champs.length - 1].name + ' to the party');
+  }
+  UI.tab = 'town';
+  // Repair what breaks wrecked, then build on an empty plot or upgrade the lowest building.
+  S.plots.forEach((p, i) => {
+    if (p && p.hp < maxHp(p)) {
+      UI.msel = i;
+      act('repair');
+      did.push('repaired ' + p.k);
+    }
+  });
+  const empty = S.plots.findIndex(p => !p),
+    kinds = Object.keys(BLD).filter(k => !bldLocked(k));
+  if (empty >= 0 && kinds.length) {
+    UI.msel = empty;
+    UI.bk = kinds[rnd(kinds.length)];
+    act('build');
+    did.push('built ' + (S.plots[empty] ? S.plots[empty].k : 'nothing'));
+  } else {
+    const i = S.plots.reduce((m, p, j) => (p && (m < 0 || p.l < S.plots[m].l) ? j : m), -1);
+    if (i >= 0) {
+      const l = S.plots[i].l;
+      UI.msel = i;
+      act('up');
+      if (S.plots[i].l > l) did.push('upgraded ' + S.plots[i].k + ' to ' + S.plots[i].l);
+    }
+  }
+  for (const c of allC()) tryPromote(c);
+  // Fight the next level with whoever is in the party.
+  if (S.champs.length && !UI.busy) {
+    startDungeon(S.unlocked);
+    did.push(fight());
+  }
+  UI.msel = null;
+  UI.bk = null;
+  draw();
+  return did.join(', ');
+};
+
+module.exports = {
+  'the game plays itself for days and stays sound': () =>
+    withPage({ seed: process.env.SOAK_SEED || 'soak', clock: true }, async page => {
+      await newGame(page, 4);
+      for (let day = 1; day <= DAYS; day++) {
+        const did = await page.evaluate(playDay);
+        let bad = await page.evaluate(broken);
+        ok(!bad.length, `day ${day} after "${did}": ${bad.join('; ')}`);
+        // A few hours pass: the game's half-minute clock catches up on everything at once.
+        await page.clock.fastForward(4 * HOUR);
+        await page.clock.fastForward(31e3);
+        bad = await page.evaluate(broken);
+        ok(!bad.length, `day ${day}, hours later: ${bad.join('; ')}`);
+        if (process.env.SOAK_DAYS) {
+          const kb = await page.evaluate(() => Math.round(JSON.stringify(S).length / 1024));
+          console.log(`    day ${day} (save ${kb} KB): ${did}`);
+        }
+      }
+    }),
+};

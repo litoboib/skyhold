@@ -1,0 +1,662 @@
+// Drawing a battle on the flat map: ground, scenery, monsters, champions, marks and effects.
+// ---------- drawing (all original, procedural art) ----------
+// Dungeon break scenery: the broken portal, the town wall and gate, and the houses behind it.
+import { RI } from './champions.js';
+import { DELVE, RAID } from './dungeons.js';
+import { famOf, kindOf } from './combat.js';
+import { R, RCOL, rclamp, rdist } from './raid.js';
+import { raidAlive } from './raidfight.js';
+import { raidDrawRings } from './raidcontrol.js';
+import { delveDark, delveFloor, delveMarks, delveProps, delveShown } from './delve.js';
+import { fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
+
+function raidDrawDefense(x, vis) {
+  const m = R.map,
+    p = m.portal,
+    gt = m.gate;
+  if (vis(p.x, p.y, 120)) {
+    const pulse = Math.sin(R.t * 3) * 0.5 + 0.5;
+    x.fillStyle = '#2a2622';
+    x.beginPath();
+    x.ellipse(p.x, p.y, 110, 70, 0, 0, 7);
+    x.fill();
+    const g = x.createRadialGradient(p.x, p.y, 4, p.x, p.y, 80);
+    g.addColorStop(0, `rgba(190,90,255,${0.6 + 0.3 * pulse})`);
+    g.addColorStop(1, 'rgba(60,20,90,0)');
+    x.fillStyle = g;
+    x.beginPath();
+    x.ellipse(p.x, p.y, 90, 56, 0, 0, 7);
+    x.fill();
+    x.strokeStyle = '#6a635b';
+    x.lineWidth = 6;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      x.beginPath();
+      x.moveTo(p.x + Math.cos(a) * 95, p.y + Math.sin(a) * 60);
+      x.lineTo(p.x + Math.cos(a + 0.4) * 118, p.y + Math.sin(a + 0.4) * 76);
+      x.stroke();
+    }
+  }
+  if (vis(gt.x, gt.y, 500)) {
+    // Town wall with an open gate.
+    x.fillStyle = '#6d665e';
+    x.fillRect(0, gt.y - 12, gt.x - 60, 24);
+    x.fillRect(gt.x + 60, gt.y - 12, m.w - gt.x - 60, 24);
+    x.fillStyle = '#4e4842';
+    for (let i = 0; i < m.w; i += 60)
+      if (Math.abs(i + 7 - gt.x) > 70) x.fillRect(i, gt.y - 20, 14, 10);
+    x.fillStyle = '#7a5a3a';
+    x.fillRect(gt.x - 64, gt.y - 18, 10, 36);
+    x.fillRect(gt.x + 54, gt.y - 18, 10, 36);
+  }
+  m.town.forEach(h => {
+    if (!vis(h.x, h.y, 80)) return;
+    x.fillStyle = 'rgba(0,0,0,.3)';
+    x.fillRect(h.x - h.w / 2 + 4, h.y - h.h / 2 + 6, h.w, h.h);
+    x.fillStyle = '#8a7058';
+    x.fillRect(h.x - h.w / 2, h.y - h.h / 2, h.w, h.h);
+    x.fillStyle = h.c < 0.5 ? '#9b4a3a' : '#5c6a8a';
+    x.beginPath();
+    x.moveTo(h.x - h.w / 2 - 4, h.y - h.h / 2 + 4);
+    x.lineTo(h.x, h.y - h.h / 2 - 16);
+    x.lineTo(h.x + h.w / 2 + 4, h.y - h.h / 2 + 4);
+    x.fill();
+    x.fillStyle = '#ffd98a';
+    x.fillRect(h.x - 6, h.y - 4, 12, 10);
+  });
+}
+function raidShade(hex) {
+  const n = parseInt(hex.slice(1), 16),
+    f = v => Math.round(v * 0.72);
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+// One monster, drawn by kind. c is its body colour.
+function raidMonster(x, g, r, bob, c) {
+  // The drawing style: the kind's own, else its family's (see FAMILY in js/monsters.js).
+  const m = kindOf(g).draw || famOf(R.mon).draw,
+    y = g.y + bob;
+  x.fillStyle = c;
+  if (m === 'wolf') {
+    // Long body facing its target, pointed ears, tail.
+    const a = g.tgt ? Math.atan2(g.tgt.y - g.y, g.tgt.x - g.x) : Math.PI / 2;
+    x.save();
+    x.translate(g.x, y);
+    x.rotate(a);
+    x.beginPath();
+    x.ellipse(0, 0, r * 1.4, r * 0.7, 0, 0, 7);
+    x.fill();
+    x.beginPath();
+    x.arc(r * 1.3, 0, r * 0.62, 0, 7);
+    x.fill();
+    x.beginPath();
+    x.moveTo(r * 1.1, -r * 0.4);
+    x.lineTo(r * 1.2, -r * 1.05);
+    x.lineTo(r * 1.5, -r * 0.45);
+    x.moveTo(r * 1.1, r * 0.4);
+    x.lineTo(r * 1.2, r * 1.05);
+    x.lineTo(r * 1.5, r * 0.45);
+    x.fill();
+    x.strokeStyle = c;
+    x.lineWidth = r * 0.35;
+    x.beginPath();
+    x.moveTo(-r * 1.3, 0);
+    x.lineTo(-r * 2, Math.sin(g.wob) * r * 0.5);
+    x.stroke();
+    x.fillStyle = '#ffd34d';
+    x.fillRect(r * 1.45, -r * 0.3, r * 0.2, r * 0.18);
+    x.fillRect(r * 1.45, r * 0.12, r * 0.2, r * 0.18);
+    x.restore();
+  } else if (m === 'bones') {
+    // Skull with dark sockets over a ribcage.
+    x.fillRect(g.x - r * 0.55, y + r * 0.35, r * 1.1, r * 0.9);
+    x.fillStyle = '#3a342c';
+    for (let i = 0; i < 3; i++)
+      x.fillRect(g.x - r * 0.45, y + r * 0.5 + i * r * 0.26, r * 0.9, r * 0.09);
+    x.fillStyle = c;
+    x.beginPath();
+    x.arc(g.x, y - r * 0.1, r * 0.8, 0, 7);
+    x.fill();
+    x.fillStyle = '#1a1612';
+    x.beginPath();
+    x.arc(g.x - r * 0.3, y - r * 0.15, r * 0.22, 0, 7);
+    x.arc(g.x + r * 0.3, y - r * 0.15, r * 0.22, 0, 7);
+    x.fill();
+    x.fillRect(g.x - r * 0.3, y + r * 0.3, r * 0.6, r * 0.1);
+  } else if (m === 'ghost') {
+    // Hooded, see-through shape with a ragged hem.
+    x.globalAlpha = 0.75;
+    x.beginPath();
+    x.moveTo(g.x - r, y + r);
+    x.quadraticCurveTo(g.x - r * 1.1, y - r * 1.3, g.x, y - r * 1.2);
+    x.quadraticCurveTo(g.x + r * 1.1, y - r * 1.3, g.x + r, y + r);
+    for (let i = 4; i >= 0; i--)
+      x.lineTo(g.x - r + (i * r) / 2, y + r + (i % 2 ? 0 : -r * 0.35) + Math.sin(g.wob + i) * 2);
+    x.fill();
+    x.globalAlpha = 1;
+    x.fillStyle = '#0c0e1c';
+    x.beginPath();
+    x.ellipse(g.x, y - r * 0.35, r * 0.55, r * 0.45, 0, 0, 7);
+    x.fill();
+    x.fillStyle = '#8ff0ff';
+    x.fillRect(g.x - r * 0.3, y - r * 0.45, r * 0.18, r * 0.14);
+    x.fillRect(g.x + r * 0.12, y - r * 0.45, r * 0.18, r * 0.14);
+  } else {
+    // Goblins and orcs: round head with ears; orcs get tusks.
+    const ear = m === 'tusks' ? 1.25 : 1.7;
+    x.beginPath();
+    x.moveTo(g.x - r * 0.8, y - r * 0.3);
+    x.lineTo(g.x - r * ear, y - r * 0.9);
+    x.lineTo(g.x - r * 0.5, y - r * 0.9);
+    x.moveTo(g.x + r * 0.8, y - r * 0.3);
+    x.lineTo(g.x + r * ear, y - r * 0.9);
+    x.lineTo(g.x + r * 0.5, y - r * 0.9);
+    x.fill();
+    x.beginPath();
+    x.arc(g.x, y, r, 0, 7);
+    x.fill();
+    x.fillStyle = m === 'tusks' ? '#ff5a3a' : '#ffdf3a';
+    x.fillRect(g.x - r * 0.45, y - r * 0.2, r * 0.25, r * 0.2);
+    x.fillRect(g.x + r * 0.2, y - r * 0.2, r * 0.25, r * 0.2);
+    if (m === 'tusks') {
+      x.fillStyle = '#f1ead8';
+      x.beginPath();
+      x.moveTo(g.x - r * 0.4, y + r * 0.35);
+      x.lineTo(g.x - r * 0.3, y + r * 0.05);
+      x.lineTo(g.x - r * 0.2, y + r * 0.35);
+      x.moveTo(g.x + r * 0.2, y + r * 0.35);
+      x.lineTo(g.x + r * 0.3, y + r * 0.05);
+      x.lineTo(g.x + r * 0.4, y + r * 0.35);
+      x.fill();
+    }
+  }
+}
+// Open ground: the scorched town (or old bare-rock levels) with its road and plazas.
+export function raidGround(x, ox, oy, V, vh, vis) {
+  const dun = R.map.theme === 'dungeon',
+    dfn = R.map.theme === 'defense';
+  // Scorched ground, or bare rock underground.
+  x.fillStyle = dun ? '#1d1b19' : dfn ? '#3b4430' : '#4a3d31';
+  x.fillRect(ox, oy, V, vh);
+  R.map.patches.forEach(p => {
+    if (!vis(p.x, p.y, p.r)) return;
+    x.fillStyle = dun
+      ? p.d < 0.5
+        ? 'rgba(0,0,0,.35)'
+        : 'rgba(70,64,58,.25)'
+      : p.d < 0.5
+        ? 'rgba(30,24,20,.35)'
+        : 'rgba(110,96,70,.25)';
+    x.beginPath();
+    x.ellipse(p.x, p.y, p.r, p.r * 0.6, 0, 0, 7);
+    x.fill();
+  });
+  // Cobbled road through the districts.
+  x.lineCap = 'round';
+  x.lineJoin = 'round';
+  (dun
+    ? [
+        ['#0e0d0c', 92],
+        ['#3a3530', 76],
+      ]
+    : [
+        ['#2f2720', 64],
+        ['#7b6d5c', 54],
+      ]
+  ).forEach(([c, w]) => {
+    x.strokeStyle = c;
+    x.lineWidth = w;
+    x.beginPath();
+    R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
+    x.stroke();
+  });
+  x.setLineDash([3, 9]);
+  x.strokeStyle = 'rgba(40,32,26,.5)';
+  x.lineWidth = 40;
+  x.beginPath();
+  R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
+  x.stroke();
+  x.setLineDash([]);
+  // Plazas, or underground chambers.
+  R.map.camps.forEach(k => {
+    if (dfn || !vis(k.x, k.y, 180)) return;
+    if (dun) {
+      x.fillStyle = '#0e0d0c';
+      x.beginPath();
+      x.ellipse(k.x, k.y, 166, 132, 0, 0, 7);
+      x.fill();
+      x.fillStyle = k.freed ? '#4a443d' : '#3a3530';
+      x.beginPath();
+      x.ellipse(k.x, k.y, 154, 120, 0, 0, 7);
+      x.fill();
+      x.strokeStyle = 'rgba(0,0,0,.25)';
+      x.lineWidth = 1.5;
+      for (let i = -3; i <= 3; i++) {
+        x.beginPath();
+        x.moveTo(k.x - 136, k.y + i * 30);
+        x.lineTo(k.x + 136, k.y + i * 30);
+        x.stroke();
+      }
+      return;
+    }
+    x.fillStyle = '#6d604f';
+    x.beginPath();
+    x.arc(k.x, k.y, 95, 0, 7);
+    x.fill();
+    x.strokeStyle = 'rgba(30,24,20,.4)';
+    x.lineWidth = 3;
+    x.stroke();
+  });
+}
+// The marks on the ground around champion u: retreating, selected, their order, a shield, and
+// whether a previewed heal reaches them (returned). Shared by the 2D and 3D views.
+export function raidUnitMarks(x, u, hv) {
+  if (u.state === 'retreat') {
+    x.strokeStyle = 'rgba(125,255,168,.6)';
+    x.lineWidth = 2;
+    x.beginPath();
+    x.arc(u.x, u.y, 17, 0, 7);
+    x.stroke();
+  }
+  if (R.sel === u) {
+    x.strokeStyle = '#ffd34d';
+    x.lineWidth = 2.5;
+    x.setLineDash([5, 4]);
+    x.beginPath();
+    x.arc(u.x, u.y, 20, R.t * 2, R.t * 2 + 7);
+    x.stroke();
+    x.setLineDash([]);
+  }
+  if (u.order) {
+    const o = u.order,
+      tx = o.k === 'attack' ? o.g.x : o.x,
+      ty = o.k === 'attack' ? o.g.y : o.y;
+    x.strokeStyle = o.k === 'attack' ? 'rgba(255,110,90,.7)' : 'rgba(255,233,168,.55)';
+    x.lineWidth = 1.5;
+    x.setLineDash([4, 5]);
+    x.beginPath();
+    x.moveTo(u.x, u.y);
+    x.lineTo(tx, ty);
+    x.stroke();
+    x.setLineDash([]);
+    if (o.k !== 'attack') {
+      x.fillStyle = '#ffe9a8';
+      x.fillRect(tx - 1, ty - 14, 2, 14);
+      x.beginPath();
+      x.moveTo(tx + 1, ty - 14);
+      x.lineTo(tx + 10, ty - 10);
+      x.lineTo(tx + 1, ty - 6);
+      x.fill();
+    }
+  }
+  if (u.sh > 0) {
+    x.strokeStyle = 'rgba(159,196,255,.8)';
+    x.lineWidth = 2;
+    x.beginPath();
+    x.arc(u.x, u.y, 16, 0, 7);
+    x.stroke();
+  }
+  // While a heal is previewed: allies it can reach glow, the rest fade.
+  const reach = hv && rdist(u, R.sel) < hv.r;
+  if (reach) {
+    x.strokeStyle = 'rgba(125,255,168,.95)';
+    x.lineWidth = 3;
+    x.beginPath();
+    x.arc(u.x, u.y, 17, 0, 7);
+    x.stroke();
+  }
+  return reach;
+}
+// Arrows, bolts, beams, slashes, claws, rings, heals and puffs, in level coordinates.
+function raidDrawFx(x) {
+  R.fx.forEach(f => {
+    if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {
+      const p = f.k === 'beam' ? 1 : 1 - f.t / (f.k === 'arrow' ? 0.18 : 0.22);
+      const hx = f.x + (f.x2 - f.x) * p,
+        hy = f.y + (f.y2 - f.y) * p;
+      x.strokeStyle = f.k === 'beam' ? 'rgba(125,255,168,.7)' : f.k === 'arrow' ? '#e8dcc0' : f.col;
+      x.lineWidth = f.k === 'bolt' ? 4 : 2;
+      x.beginPath();
+      if (f.k === 'beam') {
+        x.moveTo(f.x, f.y);
+        x.lineTo(f.x2, f.y2);
+      } else {
+        const a = Math.atan2(f.y2 - f.y, f.x2 - f.x);
+        x.moveTo(hx - Math.cos(a) * 12, hy - Math.sin(a) * 12);
+        x.lineTo(hx, hy);
+      }
+      x.stroke();
+    } else if (f.k === 'slash') {
+      x.strokeStyle = 'rgba(255,255,255,.85)';
+      x.lineWidth = 3;
+      x.beginPath();
+      x.arc(f.x, f.y, 14, f.a - 1, f.a + 1);
+      x.stroke();
+    } else if (f.k === 'claw') {
+      x.strokeStyle = 'rgba(255,90,70,.8)';
+      x.lineWidth = 2;
+      for (let i = -1; i <= 1; i++) {
+        x.beginPath();
+        x.moveTo(f.x - 8 + i * 4, f.y - 8);
+        x.lineTo(f.x + 4 + i * 4, f.y + 6);
+        x.stroke();
+      }
+    } else if (f.k === 'ring') {
+      x.strokeStyle = f.col;
+      x.globalAlpha = Math.min(1, f.t * 2);
+      x.lineWidth = 3;
+      x.beginPath();
+      x.arc(f.x, f.y, f.r * (1.2 - f.t), 0, 7);
+      x.stroke();
+      x.globalAlpha = 1;
+    } else if (f.k === 'heal') {
+      x.fillStyle = 'rgba(125,255,168,.8)';
+      x.font = 'bold 12px sans-serif';
+      x.fillText('+', f.x - 8, f.y - 10 - (0.6 - f.t) * 20);
+      x.fillText('+', f.x + 8, f.y - 4 - (0.6 - f.t) * 26);
+    } else if (f.k === 'puff') {
+      x.fillStyle = `rgba(200,200,190,${f.t})`;
+      x.beginPath();
+      x.arc(f.x, f.y, 18 * (1 - f.t), 0, 7);
+      x.fill();
+    }
+  });
+}
+export function raidDraw() {
+  const cv = document.getElementById('rcv');
+  if (!cv || !R) return;
+  const dpr = window.devicePixelRatio || 1,
+    cw = cv.clientWidth,
+    ch = cv.clientHeight;
+  if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) {
+    cv.width = Math.round(cw * dpr);
+    cv.height = Math.round(ch * dpr);
+  }
+  // Exploring, the camera stays close on the leader; otherwise it frames the whole party.
+  const V = R.ex && !R.auto ? DELVE.view : RAID.view,
+    x = cv.getContext('2d'),
+    sc = (cw / V) * dpr,
+    vh = (ch * dpr) / sc;
+  const al = R.ex && R.lead && !R.lead.dead ? [R.lead] : raidAlive().length ? raidAlive() : R.units;
+  const tx = al.reduce((a, u) => a + u.x, 0) / al.length,
+    // With a champion's panel open, keep the party above it.
+    ty = al.reduce((a, u) => a + u.y, 0) / al.length + (R.sel ? vh * 0.14 : -vh * 0.12);
+  if (!R.camSet) {
+    R.camSet = true;
+    R.cam = { x: tx, y: ty };
+  }
+  R.cam.x += (tx - R.cam.x) * 0.08;
+  R.cam.y += (ty - R.cam.y) * 0.08;
+  R.cam.x = rclamp(R.cam.x, V / 2, R.map.w - V / 2);
+  // The camera may look a little past the bottom edge, so the party never sits under the buttons.
+  R.cam.y = rclamp(R.cam.y, vh / 2, R.map.h - vh / 2 + 90 + (R.sel ? vh * 0.3 : 0));
+  const now = performance.now();
+  fxTick(Math.min(0.05, (now - (R.fxLast || now)) / 1000));
+  R.fxLast = now;
+  const jolt = fxJolt(),
+    ox = R.cam.x - V / 2 + jolt.x,
+    oy = R.cam.y - vh / 2 + jolt.y,
+    vis = (px, py, m) => px > ox - m && px < ox + V + m && py > oy - m && py < oy + vh + m;
+  R.vp = { sc, ox, oy, dpr };
+  x.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
+  const dun = R.map.theme === 'dungeon',
+    dfn = R.map.theme === 'defense',
+    town = R.map.theme === 'town';
+  // Stone halls (js/delve.js), or the open ground of the town and the old dungeon.
+  if (R.map.rooms) delveFloor(x, ox, oy, V, vh);
+  else raidGround(x, ox, oy, V, vh, vis);
+  // Broken town wall and gate at the south edge.
+  if (dun && !R.map.rooms && vis(R.map.w / 2, R.map.h - 20, 300)) {
+    // Stairs down from the portal.
+    for (let i = 0; i < 5; i++) {
+      x.fillStyle = i % 2 ? '#4f4943' : '#5c564f';
+      x.fillRect(R.map.w / 2 - 50, R.map.h - 12 - i * 9, 100, 9);
+    }
+  }
+  if (dfn) raidDrawDefense(x, vis);
+  if (town && vis(RAID.w / 2, RAID.h - 20, 500)) {
+    x.fillStyle = '#5d5650';
+    x.fillRect(0, RAID.h - 30, RAID.w / 2 - 60, 18);
+    x.fillRect(RAID.w / 2 + 60, RAID.h - 30, RAID.w / 2 - 60, 18);
+    x.fillStyle = '#3a3531';
+    for (let i = 0; i < RAID.w; i += 70)
+      if (Math.abs(i - RAID.w / 2) > 70) x.fillRect(i, RAID.h - 36, 14, 8);
+  }
+  // Ruined houses.
+  R.map.rubble.forEach(r => {
+    if (!vis(r.x, r.y, 10)) return;
+    x.fillStyle = '#6e665e';
+    x.fillRect(r.x, r.y, r.s, r.s * 0.7);
+  });
+  R.map.houses.forEach(h => {
+    if (!vis(h.x, h.y, 140)) return;
+    const freed = R.map.camps[h.camp].freed;
+    x.save();
+    x.translate(h.x, h.y);
+    x.rotate(h.rot);
+    x.fillStyle = '#2b2420';
+    x.fillRect(-h.w / 2 + 4, -h.h / 2 + 6, h.w, h.h);
+    x.fillStyle = freed ? '#6b5a48' : '#3d332b';
+    x.fillRect(-h.w / 2, -h.h / 2, h.w, h.h);
+    x.strokeStyle = '#8f8478';
+    x.lineWidth = 6;
+    x.beginPath();
+    x.moveTo(-h.w / 2, -h.h / 2 + h.h * h.br * 0.6);
+    x.lineTo(-h.w / 2, -h.h / 2);
+    x.lineTo(h.w / 2 - h.w * 0.3 * h.br, -h.h / 2);
+    x.moveTo(h.w / 2, -h.h / 2 + h.h * 0.3);
+    x.lineTo(h.w / 2, h.h / 2);
+    x.lineTo(-h.w / 2 + h.w * 0.4, h.h / 2);
+    x.stroke();
+    x.strokeStyle = '#1e1915';
+    x.lineWidth = 4;
+    for (let i = -1; i <= 1; i++) {
+      x.beginPath();
+      x.moveTo(i * h.w * 0.25 - 10, -h.h / 2 + 8);
+      x.lineTo(i * h.w * 0.25 + 12, h.h / 2 - 8);
+      x.stroke();
+    }
+    x.restore();
+  });
+  // Stone pillars in the chambers.
+  (R.map.pillars || []).forEach(p => {
+    if (!vis(p.x, p.y, 30)) return;
+    x.fillStyle = 'rgba(0,0,0,.4)';
+    x.beginPath();
+    x.ellipse(p.x + 4, p.y + 6, p.r, p.r * 0.7, 0, 0, 7);
+    x.fill();
+    x.fillStyle = '#6a635b';
+    x.beginPath();
+    x.arc(p.x, p.y, p.r, 0, 7);
+    x.fill();
+    x.fillStyle = '#857d73';
+    x.beginPath();
+    x.arc(p.x - p.r * 0.25, p.y - p.r * 0.25, p.r * 0.55, 0, 7);
+    x.fill();
+  });
+  if (R.ex) delveProps(x, vis);
+  // Town hall at the north end.
+  const th = R.map.camps[R.map.camps.length - 1];
+  if (town && vis(th.x, th.y - 150, 200)) {
+    x.fillStyle = th.freed ? '#7c6a55' : '#3a302a';
+    x.fillRect(th.x - 130, th.y - 230, 260, 110);
+    x.strokeStyle = '#a19582';
+    x.lineWidth = 8;
+    x.strokeRect(th.x - 130, th.y - 230, 260, 110);
+    x.fillStyle = '#2a231e';
+    x.fillRect(th.x - 25, th.y - 150, 50, 30);
+  }
+  // Fires in districts still held by goblins.
+  // Underground, wall torches stay lit.
+  R.map.fires.forEach(f => {
+    if ((!dun && R.map.camps[f.camp].freed) || !vis(f.x, f.y, 40)) return;
+    const fl = Math.sin(R.t * 9 + f.p) * 0.5 + 0.5;
+    if (dun) {
+      x.fillStyle = '#4a3a2a';
+      x.fillRect(f.x - 2, f.y, 4, 14);
+    }
+    const g = x.createRadialGradient(f.x, f.y, 2, f.x, f.y, dun ? 70 : 34);
+    g.addColorStop(0, 'rgba(255,190,80,.55)');
+    g.addColorStop(1, 'rgba(255,90,20,0)');
+    x.fillStyle = g;
+    x.beginPath();
+    x.arc(f.x, f.y, dun ? 70 : 34, 0, 7);
+    x.fill();
+    x.fillStyle = '#ff7b22';
+    x.beginPath();
+    x.ellipse(f.x, f.y, 6 + fl * 3, 9 + fl * 4, 0, 0, 7);
+    x.fill();
+    x.fillStyle = '#ffd35a';
+    x.beginPath();
+    x.ellipse(f.x, f.y + 2, 3 + fl * 2, 5 + fl * 2, 0, 0, 7);
+    x.fill();
+  });
+  // Liberated plazas: a raised banner and cheering townsfolk.
+  R.map.camps.forEach(k => {
+    if (!town || !k.freed || !vis(k.x, k.y, 120)) return;
+    x.fillStyle = '#5a4a3a';
+    x.fillRect(k.x + 50, k.y - 70, 4, 60);
+    x.fillStyle = '#4f7fd9';
+    x.beginPath();
+    x.moveTo(k.x + 54, k.y - 70);
+    x.lineTo(k.x + 84, k.y - 62 + Math.sin(R.t * 4) * 3);
+    x.lineTo(k.x + 54, k.y - 52);
+    x.fill();
+    for (let i = 0; i < 4; i++) {
+      const vx = k.x - 60 + i * 18,
+        vy = k.y + 60 - Math.abs(Math.sin(R.t * 5 + i)) * (k.cheer > 0 ? 6 : 1.5);
+      x.fillStyle = ['#c98f5e', '#8c5a3c', '#e0b48a', '#a8724e'][i];
+      x.beginPath();
+      x.arc(vx, vy, 5, 0, 7);
+      x.fill();
+      x.fillStyle = ['#7a9cc6', '#c6a47a', '#8fbf7a', '#c67a8f'][i];
+      x.fillRect(vx - 4, vy + 4, 8, 9);
+    }
+  });
+  // Fallen monsters.
+  const mcol = famOf(R.mon).col;
+  R.gobs.forEach(g => {
+    const dw = kindOf(g).draw || famOf(R.mon).draw;
+    if (!g.dead || g.breach || !vis(g.x, g.y, 20) || dw === 'ghost') return;
+    x.fillStyle = dw === 'bones' ? 'rgba(220,214,196,.45)' : 'rgba(40,30,25,.55)';
+    x.beginPath();
+    x.ellipse(g.x, g.y + 4, 9, 4, 0, 0, 7);
+    x.fill();
+  });
+  // Monsters.
+  R.gobs.forEach(g => {
+    if (g.dead || R.t < g.spawnAt || !vis(g.x, g.y, 30) || !delveShown(g)) return;
+    const fo = fxOffset(g);
+    x.save();
+    x.translate(fo.x, fo.y);
+    const K = kindOf(g),
+      kc = K.col || mcol,
+      r = (g.boss ? 17 : 10) * (famOf(R.mon).size || 1) * (K.size || 1),
+      bob = Math.sin(g.wob) * (g.aggro ? 1.5 : 0.6);
+    x.fillStyle = 'rgba(0,0,0,.3)';
+    x.beginPath();
+    x.ellipse(g.x, g.y + r * 0.8, r, r * 0.4, 0, 0, 7);
+    x.fill();
+    raidMonster(x, g, r, bob, g.hitT > 0.07 ? '#f2f2d8' : g.boss ? raidShade(kc) : kc);
+    if (g.boss) {
+      x.fillStyle = '#c9a227';
+      x.beginPath();
+      x.moveTo(g.x - 10, g.y - r + bob);
+      x.lineTo(g.x - 10, g.y - r - 10 + bob);
+      x.lineTo(g.x - 4, g.y - r - 4 + bob);
+      x.lineTo(g.x, g.y - r - 12 + bob);
+      x.lineTo(g.x + 4, g.y - r - 4 + bob);
+      x.lineTo(g.x + 10, g.y - r - 10 + bob);
+      x.lineTo(g.x + 10, g.y - r + bob);
+      x.fill();
+    }
+    if (g.taunt > 0) {
+      x.fillStyle = '#ffb347';
+      x.font = 'bold 12px sans-serif';
+      x.textAlign = 'center';
+      x.fillText('!', g.x, g.y - r - 6);
+    }
+    if (g.aggro && g.hp < g.max) {
+      x.fillStyle = '#300';
+      x.fillRect(g.x - 11, g.y - r - 6, 22, 3);
+      x.fillStyle = '#d33';
+      x.fillRect(g.x - 11, g.y - r - 6, (22 * g.hp) / g.max, 3);
+    }
+    x.restore();
+  });
+  // Shadow clones.
+  R.clones.forEach(k => {
+    if (!vis(k.x, k.y, 30)) return;
+    x.globalAlpha = k.minion ? 0.85 : 0.55;
+    x.fillStyle = k.hitT > 0 ? '#fff' : k.minion ? '#4a5a48' : '#3b2d52';
+    x.beginPath();
+    x.arc(k.x, k.y, k.minion ? 10 : 13, 0, 7);
+    x.fill();
+    x.strokeStyle = k.minion ? '#9dff9a' : '#b69cff';
+    x.lineWidth = 2;
+    x.stroke();
+    x.globalAlpha = 1;
+  });
+  raidDrawRings(x);
+  const hv = R.sel && R.pv && R.pv.u === R.sel && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
+  // Champions.
+  R.units.forEach(u => {
+    if (!vis(u.x, u.y, 30)) return;
+    if (u.dead) {
+      x.fillStyle = 'rgba(120,120,130,.6)';
+      x.beginPath();
+      x.ellipse(u.x, u.y + 4, 11, 5, 0, 0, 7);
+      x.fill();
+      return;
+    }
+    const fo = fxOffset(u, true);
+    x.save();
+    x.translate(fo.x, fo.y);
+    x.fillStyle = 'rgba(0,0,0,.35)';
+    x.beginPath();
+    x.ellipse(u.x, u.y + 10, 12, 5, 0, 0, 7);
+    x.fill();
+    const reach = raidUnitMarks(x, u, hv);
+    x.globalAlpha = u.hid > 0 ? 0.3 : hv && !reach ? 0.4 : 1;
+    x.fillStyle = u.hitT > 0 ? '#fff' : RCOL[u.c.role];
+    x.beginPath();
+    x.arc(u.x, u.y, 13, 0, 7);
+    x.fill();
+    x.strokeStyle = u.c.hero ? u.c.col : '#f5efe6';
+    x.lineWidth = u.c.hero ? 3.5 : 2.5;
+    x.stroke();
+    x.font = '13px sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(RI[u.c.role], u.x, u.y + 1);
+    x.fillStyle = '#111';
+    x.fillRect(u.x - 14, u.y - 22, 28, 4);
+    x.fillStyle = u.hp / u.max > 0.35 ? '#4fd17a' : '#e0402a';
+    x.fillRect(u.x - 14, u.y - 22, (28 * u.hp) / u.max, 4);
+    x.globalAlpha = 1;
+    x.restore();
+  });
+  if (R.ex && !R.auto) delveMarks(x);
+  raidDrawFx(x);
+  fxDraw(x);
+  fxMotes(x, ox, oy, V, vh);
+  if (R.ex && !R.auto) delveDark(x, cv, ox, oy, sc, V, vh);
+  x.textAlign = 'center';
+  R.txt.forEach(t => {
+    // Crits pop in large, then settle.
+    x.font = t.big
+      ? `900 ${Math.round(15 + Math.max(0, t.t - 0.6) * 30)}px sans-serif`
+      : 'bold 11px sans-serif';
+    x.globalAlpha = Math.min(1, t.t * 2);
+    x.fillStyle = '#000';
+    x.fillText(t.s, t.x + 1, t.y + 1);
+    x.fillStyle = t.col;
+    x.fillText(t.s, t.x, t.y);
+  });
+  x.globalAlpha = 1;
+  // Rally glow over the whole party.
+  if (Object.values(R.buff).some(v => v > 0)) {
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.fillStyle = 'rgba(255,211,77,.07)';
+    x.fillRect(0, 0, cv.width, cv.height);
+  }
+}

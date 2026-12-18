@@ -1,0 +1,646 @@
+# Skyhold
+
+A phone-friendly fantasy game: summon champions, fight through 100 dungeon levels, and build up a floating island town.
+
+## Play / preview
+
+**Easiest:** open the built `dist/skyhold.html` (or the shared artifact) in a browser. It is one
+file and opens straight from disk.
+
+**While working on the code**, run the local server (needs [Node.js](https://nodejs.org), no
+packages to install). The game's code is split into modules, and browsers load modules only from a
+server, so `index.html` opened by double-click shows a note pointing here instead of the game:
+
+```bash
+npm start
+```
+
+Then open http://localhost:8080. Set `PORT` to use a different port.
+
+**Developer panel:** open http://localhost:8080/?dev for a small 🛠 panel in the corner with test
+shortcuts: add resources, summon, win the current battle, unlock the next level, start a dungeon
+break, and the 3D draw-call count. It exists only when running from source; the built game leaves
+it out completely (`js/dev.js`, `tests/dev.test.js`).
+
+**Single-file version:** to get one self-contained HTML file (like the original `skyhold.html`) for sharing or hosting:
+
+```bash
+npm run build
+```
+
+This writes `dist/skyhold.html` with all CSS, JavaScript and images inlined.
+
+### Install as an app
+
+`npm run build` also writes `dist/app/`: the same game as an app players can add to their phone's
+home screen, which then opens full screen and plays with no connection. Put the folder's five
+files on any website with https (free hosts such as Netlify or Cloudflare Pages work), open it on
+the phone, and choose **Add to Home Screen** (Safari's Share menu, or Chrome's menu). Updates reach
+players by themselves the next time they open it online.
+
+`scripts/sw.js` is the offline helper, and `assets/icon.svg` is the icon (redraw the PNGs from it
+if it changes). Try it locally with `npm run build && npm start`, then open
+http://localhost:8080/dist/app/.
+
+## Code formatting
+
+The code is formatted with [Prettier](https://prettier.io) (settings in `.prettierrc.json`). Install it once, then reformat after editing:
+
+```bash
+npm install
+```
+
+```bash
+npm run format
+```
+
+ESLint checks the code for mistakes Prettier does not look at: a name that does not exist (a
+misspelled function or table, or a name used without importing it), an import or variable that is
+never used, a repeated key:
+
+```bash
+npm run lint
+```
+
+The type check reads the same JavaScript (nothing is rewritten) and reports what ESLint cannot
+see: a misspelled field (`GRADE.rare.coll`, it suggests `col`), a wrong value in a table (a
+monster that shoots `'arow'`), a function called with the wrong number of arguments. The shapes of
+the main tables (gear, grades, monsters, ingredients) are described in `types/data.d.ts`; add a
+field there when you add one to a table. The 3D views are checked too: every three.js call against
+three's own descriptions (`@types/three`, matching the bundled r170), and the views' state objects
+(the town's `T3`, a dungeon's `D3`, a room's `I3`) against `types/view3d.d.ts`; add a field there
+when you add one to a view. The save (`S`) and its champions, buildings, items and
+lodge are described in `types/save.d.ts`, so a misspelled save field (`S.champz`, `c.nmae`) fails
+the check; functions that take a champion say so with `/** @param {Champion} c */`. Add a field
+there when you add one to the save.
+
+```bash
+npm run types
+```
+
+`npm run format:check` reports files that need formatting without changing them. Many editors (VS Code with the Prettier extension, for example) can also format on save using the same settings.
+
+`npm install` also turns on a quick check before every commit (`.githooks/pre-commit`): lint,
+types and formatting, a few seconds in all. A commit that fails them stops with the reason; fix it
+and commit again (`git commit --no-verify` skips it once).
+
+## Version
+
+Settings and crash reports show which build is running: the version in `package.json`, the git
+commit it was built from and the build date (filled in by `npm run build`). Run from source
+(`npm start`), it shows `dev`. Raise the version in `package.json` when you share a new build
+with testers.
+
+A crash report from the built file points into that one long file (`skyhold.html:6802:30`).
+`npm run build` also writes `dist/skyhold.map.json`, a map back to the source files (kept beside
+the build, not part of the game). Save a tester's report as a text file, then:
+
+```bash
+npm run trace -- report.txt
+```
+
+Each place becomes `skyhold.html:6802:30 → js/core.js:169:35`. Build from the commit the report's
+`Version:` line names, so the lines match (the script warns when they differ).
+
+## Tests
+
+`tests/` plays the game in a real (headless) browser and checks it: the data tables only point at
+things that exist, gear rules and drop chances, starting a town, battles (the goblin town, a
+dungeon level, a dungeon break, leading the party room by room), expeditions and the pantry, the
+3D town, dungeons, breaks and rooms (including tapping), and the fallbacks to 2D when 3D fails.
+Run them after every change:
+
+```bash
+npm test
+```
+
+Run only some files by name (for example the gear and 3D tests), or test the built single file:
+
+```bash
+npm test -- gear view3d
+```
+
+```bash
+npm run test:dist
+```
+
+The tests need Playwright and its Chromium once:
+
+```bash
+npm i -D playwright && npx playwright install chromium
+```
+
+To add a test, add a case to a `tests/*.test.js` file: each exports named async functions that
+fail by throwing (`ok` and `eq` in `tests/lib.js` help). `withPage` opens a fresh game page and
+fails the case if the page logs an error.
+
+On a machine with four or more cores, four cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
+another having run first. `TEST_JOBS=1 npm test` runs them one at a time. The few files that
+time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
+with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
+machine is slower than yours.
+
+To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
+battle, a room, the island map):
+
+```bash
+node scripts/perf.js
+```
+
+For each scene: frames drawn, the game's own work per frame, drawing time, draw calls (the main
+cost on a phone: how many separate things its graphics chip is asked to draw), triangles, and the
+geometries and textures held in graphics memory. The test browser draws 3D in software, so compare
+drawing times only between runs of the script. `tests/memory.test.js` opens and closes rooms and
+dungeons again and again and fails if graphics memory keeps growing: when a view closes,
+`t3Free` (js/town3d.js) frees what it made for itself and keeps what the town shares.
+
+To see which lines of the game no test ever runs:
+
+```bash
+npm run coverage
+```
+
+It runs the tests, lists each file's share of lines run (least first), and writes
+`coverage/index.html`, which shows every file with its lines in green (run) or red (never run).
+Add tests where the red is in game rules; `npm run coverage -- gear` covers only some files.
+
+The long play test lets the game play itself: each game day it summons, fills the party from
+the reserve, repairs, builds or upgrades, promotes, fights the next level (and the town's defense
+when a break comes), then lets hours pass. After every step it checks nothing impossible happened:
+no resource below zero, nobody in two places or back from the dead, every champion armed with
+sound numbers, no building past its health. The normal run plays 4 days; this plays 120:
+
+```bash
+npm run soak
+```
+
+`SOAK_DAYS=300` plays longer and `SOAK_SEED=anything` plays a different game; a failure names the
+day, and the same seed repeats it exactly. GitHub plays 300 days with a new seed every Monday
+(`.github/workflows/soak.yml`, once it is on the main branch) and can be started by hand from the
+Actions tab.
+
+`npm run balance` plays dungeon levels many times with a standard party and reports wins,
+deaths, time and how much was cleared (`npm run balance -- 40 1:1 3:2` for 40 runs each of
+level 1 at 1★ and level 3 at 2★). Run it after changing monsters or battle numbers.
+Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
+`npm run balance -- --check` on every push: it puts a table of wins, deaths and battle length in
+the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
+moves a lot. After a balance change you meant, save the new numbers and commit them:
+
+```bash
+npm run balance -- --save
+```
+
+`tests/phone.test.js` plays on a small portrait phone and a landscape one, by touch: no screen may
+run past the sides, and every button must take taps from a finger-sized area. `tests/budget.test.js`
+holds size and speed limits (the game file, three.js, the 3D art, startup, the 3D town); passing
+one means something grew a lot, so look at what changed before raising it.
+
+Crash reports are kept on the device too (the last five, in `skyhold-errors`), and Settings shows
+**Saved error reports** with Copy and Clear once there is one, so a tester can send them later.
+
+### Picture checks
+
+`tests/pictures.test.js` photographs key screens (the start screen, Settings, the town in 3D and
+as a map, a champion's gear, a dungeon and a room in 3D) and compares them with the saved pictures
+in `tests/pictures/`. Runs are steady (a fixed clock with clear weather, repeating randomness), so
+even a small change fails: a missing piece of a building, a black screen, a broken layout. A
+failing check saves the new picture as `<name>.new.png` beside the old one.
+
+After a change you meant to make, save new pictures, look at them, and commit them:
+
+```bash
+npm run pictures
+```
+
+## Tuning the game
+
+**Wording.** The fairy's tips, the Settings dialog, the tabs, the save notices and the crash screen
+read their lines from `TEXT` in `js/text.js`: change a line there and it changes everywhere. Most
+other wording sits with its data (building, gear, monster, skill and ingredient tables). A test
+checks that every line the code asks for exists and every line is used. A translation would be one
+more table like `TEXT`.
+
+Game data lives in table files, one per topic, separate from the code that uses them. Adding
+content (a monster, an item, an ingredient) is usually one new entry in one table. More tables
+cost nothing in speed; they are there so everything has one place to find and balance it.
+
+**`js/champions.js`**: who your champions are
+
+- `STAR`, `MULT`: base stat multiplier for each star tier and potential
+- `MAX_LV`, `LV_BONUS`: level cap, and stat gain per level
+- `PARTY_MAX`: the most champions in a party (any smaller party may still enter the dungeon)
+- `SUMMON_ODDS`, `SUMMON_GOLD`: summon chances per star (and the dungeon level that unlocks
+  4★, 5★ and 6★), and the summon price
+- `CLASSES`, `CLS`, `ELS`, `ROLE`: classes, their stat shapes, the five elements, the roles
+- `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
+- `HERO`: your hero (starting stars and potential, name length, crests and colours)
+- `SKINS`, `LEG`: store skins and the legendary champions
+
+**`js/skills.js`**: what champions can do
+
+- `SKILLS`, `DESC`: role skills; `SUPPORT`: what enhancer and sabotager skills do in battle
+- `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
+- `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
+- `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
+
+**`js/gear.js`**: equipment and items (the rules are in `js/inventory.js`)
+
+- `GEAR`: every kind of equipment: icon, wield group, hands, slots, stats per point of power,
+  ranged attack profile, drop weight
+- `BASES`: the named item types each kind drops as: swords, maces, staves, greataxes;
+  bucklers and tower shields; robes, leather, chain and plate for every armor slot; talismans,
+  rings, bracers and belts. A type can change its kind's stats; armor types have a weight
+  (light, medium or heavy)
+- `WIELD`: the weapon groups and armor weights each class or role can use, who dual wields,
+  and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
+  Champions from older saves who had no weapon get theirs once
+- `QUALITY`: the words drops are named with (Worn ... Gleaming), which set their power
+- `GRADE`: rarity grades: Common, Uncommon (+15% stats), Rare (+30%, from dungeon level 3),
+  Epic (+50%, from level 8) and Legendary (+80%, from level 15), each with its colour and
+  drop chance. Graded items show a coloured border and name; victory reports list the gear
+  found
+- `SLOTS`: the equipment slots and their order on screen
+- `ENCHANT`: runes from the tower's Enchanting wing (cost by item power, success chance,
+  what each element's rune adds, bonus damage for weapon runes)
+- `CONSUMABLE`, `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
+  draughts, fire flasks), stack size and how often they drop
+
+**`js/monsters.js`**: what lives in the dungeon (the rules are in `js/raid.js`, `js/raidfight.js` and
+`js/combat.js`)
+
+- `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, hobgoblin,
+  goblin knight, dire wolf, zombie, ghoul, ogre, banshee, trolls, gnolls, lizardfolk,
+  golems, demons...): health, attack, armor, speed and attack rate next to its family's,
+  attack range for archers and casters, size, colour and 3D look
+- `FAMILY`: the monster families: elemental weakness and resistance, look, base speed,
+  attack rate and toughness, boss, and the roster of kinds that turn up (with weights)
+- `DEPTHS`: which family holds which dungeon levels, and the relic its boss gives
+
+**`js/dungeons.js`**: how battles and levels play
+
+- `RAID`: the real-time battle engine (party AI distances, attack speed, mana, heal power) and
+  dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
+- `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
+  monsters per room). Raise `monHp`/`monAtk` to make climbing harder
+- `DELVE`: exploring a level (room and side room layout, chest loot, how close the camera is,
+  how far champions see, darkness and torchlight, how far holding champions may stray)
+- `BREAK`: dungeon breaks (share of the level's monsters that invade, wave size and timing,
+  damage when they reach the gate, guard bonus)
+
+**`js/buildings.js`**: the town
+
+- `BLD`, `BLD_CAT`: the buildings, by category (military, production, civic, arcane), with
+  costs. The build menu lists them by category
+- `BLD_IDEAS`: buildings planned for later (tavern, kitchen, market, library, chapel,
+  stables, sky dock, ...), not buildable yet
+- `JOB`, `JSK`, `SKL`: town jobs and their skills; `AMEN`, `MEALS`: lodge amenities and meals
+- `ROOMS`, `FURNITURE`: building interiors (built-in furniture of each room, furniture the
+  player can build)
+- `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
+  study, spell power per Arcane study level, and its list of wings)
+
+**`js/ingredients.js`**: the pantry
+
+- `INGREDIENTS`: 43 ingredients by how they are found (foraging, woodcutting, mining,
+  hunting, farming), the land (forest, cave, plains) and seasons they turn up in, how
+  common they are, and what they are for (cooking, brewing, crafting)
+- `ING_RATE`: how many turn up on expeditions and at farms
+
+**`js/life.js`**: town life
+
+- `AFF`: who is good at which gathering skill on expeditions
+- `LEISURE`, `WANDER`: where champions spend free time, and town wandering (walking speed,
+  hourly chances of finds, consumables and meetings)
+- `WISH`, `ROOMTALK`: what champions wish for inside buildings, and chat lines
+- `WX`: weather; `PERS`, `CLASH`, `RESI`: personalities, clashes, resource icons and names
+
+For balance testing (`npm run balance` does this), set `window.skyAuto = true` before starting
+a level: the party then plays itself (every door open, each champion engaging, marching room to
+room), so `raidStep(dt)` can run a whole level headless.
+
+Champions level up by climbing: each victory on a dungeon level a champion hasn't cleared yet raises them one level. A party can only go one level past what its least-climbed member has cleared.
+
+## Your hero
+
+Every town is founded by a hero, the main character, made in the character creator when the
+game starts (and again when you found a new town). You choose their name, role, class or skill
+(and a Mage's element), personality, crest and colour. Four summoned champions answer their
+call, and the party always holds a tank, a healer and a damage dealer. The hero starts at
+`HERO.star` stars with above-average potential.
+
+The hero is who you walk as in town, and they lead the party in dungeons. They level and wear
+gear like any champion, and can fall like one. A fallen hero is gone for good: the town carries on
+without a main character, and the other champions keep climbing the dungeon, with another
+champion leading. Only a newly founded town gets a new hero. The hero can't be dissolved in the
+synthesizer. Towns founded before heroes existed are offered one once.
+
+## Battle controls
+
+Dungeon levels are fought in real time, at your own pace. Level 1 is the goblin-held town: 100
+goblins in 8 districts to liberate, with their warchief at the town hall. Deeper levels are
+stone halls: rooms joined by corridors, a door at each room, and side rooms off the way with
+chests (often guarded). Nothing happens until you act:
+
+- **Leading**: tap the ground and the party leader walks there, the rest following in
+  formation (tank in front, healers at the back). Tap a door to go through it, or a chest to
+  open it. The leader is the champion you walk as in town (👣 in the party list), else the tank.
+- **Hold and Engage**: champions on 🛡️ Hold (the default) fight from their spot: the tank
+  protects, the wounded fall back, archers step away, but nobody strays far. Set a champion to
+  ⚔️ Engage and they go after monsters on their own.
+- Monsters sleep until the party comes into sight of them, and closed doors keep a room's
+  monsters from noticing you. When a fight breaks out on the march, the party halts.
+- Tap a monster with no champion selected and the whole party turns on it.
+- Halls are dark: you see what torches and the party's light show, and rooms you have left stay
+  dimly remembered. Chests hold gold (to the treasury) and sometimes a consumable (to the stash).
+- A level is won once every room on the way is cleared. Side rooms are optional: explore them,
+  or tap 🏁 Leave. Retreat gives up the level.
+- Tap a champion (on the map or in the party list) to select them, and tap the ground to send
+  just them there: they hold that spot until the party moves on. Tap a monster to make them
+  attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+- **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
+  Press and hold an ability (or hover with a mouse) to see its range on the ground without
+  casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
+  in `HEAL_SKILLS`.
+- **Bag**: tap a consumable to use it. Pack potions from the brewery in the Units screen (Gear);
+  other consumables drop from wins into the stash.
+- **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
+  you tap them.
+- ❚❚ pauses the battle, so you can plan: every order can be given while paused.
+
+### Playing with a keyboard
+
+On a computer, the town streets and building interiors are walked with the arrow keys or WASD;
+Enter (or Space) goes to whoever or whatever is nearest and opens its panel, and Escape closes it.
+In battles and dungeons, keys 1 to 5 pick a champion, the arrow keys send them a step that way (with
+no one picked, they move the party's leader), and Escape lets go. Each canvas view carries a short
+description for screen readers (where you are, who is near, the state of a battle), kept up to
+date. All of it is in `js/keys.js`; the wording is in `js/text.js` under `say.*`.
+
+## Dungeon breaks
+
+If the next level isn't cleared in time, the dungeon breaks: 25% of that level's monsters (never
+its boss) march on the town in waves. Every champion in town defends it (not chefs, workers or
+explorers), and guards fight harder. The battle opens paused, so you can place champions first.
+Monsters that reach the gate kill residents and damage buildings. These fights give no levels,
+loot or drops, and champions who fall are gone, though their gear is saved to the stash. Breaks
+that happened while the game was closed are fought one after another when you return. In a break,
+champions still act on their own, as defenders rushing to the gate.
+
+## Death and fallen towns
+
+A party holds up to `PARTY_MAX` champions (5 for now), and any party from one champion up may
+enter the dungeon, though every empty spot makes it harder.
+
+Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
+often costs one. Only a new town's first 5 champions are free; every summon after that costs
+gold (`SUMMON_GOLD`). With too few champions to fill a party and not enough gold to summon the
+rest, the summoning chamber offers to found a new town. With no champions left at all and not
+enough gold for one, the town has fallen and the player must found a new one. Past towns are
+remembered (`S.towns`).
+
+## Town wandering
+
+Champions with nothing to do (reserve champions without a job, and the party between battles)
+spend their free time either wandering the town or relaxing at the lodge, switching every few
+hours (Curious champions like to roam; Loners, Shy and Calm ones prefer the lodge). Relaxing
+lifts mood faster and brings everyone at the lodge closer; a wrecked lodge sends them all out
+walking. Taverns, restaurants and other amenities can be added later as new `LEISURE` spots.
+Wanderers walk the island's roads. Tap one to see their mood and what they've been up to. Each hour a
+wanderer may find a few resources or a consumable (Curious champions twice as often) and cheers
+up a little, and wanderers who run into each other grow closer, or quarrel if their
+personalities clash. A ✨ marks a wanderer who found something in the last few hours.
+
+## Walking the town
+
+The Town tab opens on the streets of a medieval town laid out from your island (before your
+first summon, and with **🗺️ Map**, it shows the island map instead): the north gate opens onto the dungeon portal, the high street runs past your 8 plots to
+the market square (well, stalls, notice board) and on to the lodge, and the Wildgate is in the
+east wall. You walk as a champion you choose (**Walk as…**, remembered). Tap the ground to walk,
+a building to go to its door (Enter, Manage workers, Details), an empty plot to build there,
+the portal to choose a level, or a champion to chat with them or walk as them. Wanderers
+stroll the streets, workers stand outside their building and guards keep the gate. The town
+follows the island's time of day (lamps and windows light up at night) and weather. **🗺️ Map**
+shows the island map; **🚶 Back to the streets** returns. Places that need the map (Details,
+Build here, Choose a level) open it with their panel, and closing the panel brings you back. Planned: bounties on the notice board.
+
+### The town in 3D
+
+The streets are drawn in 3D in the style of an action RPG (Diablo IV, Path of Exile 2): a high,
+tilted camera follows your champion through a lit town with real shadows. Buildings are put
+together from Kenney's Retro Fantasy Kit, with roofs tinted per building. Champions are Kenney's
+Animated Characters Retro, repainted into tunics in their role's colour (your hero's own colour
+for the hero), and they walk, run and idle. Gameplay stays on the ground plane, exactly as in 2D.
+Buildings between the camera and you turn see-through. Lamps, lit windows and the portal light
+the town at night. Turn **3D view** off in Settings for the flat 2D town and dungeons. Phones
+without WebGL get 2D automatically.
+
+**Graphics quality** in Settings trades sharpness for speed: Low draws at normal resolution with no
+shadows, Medium at 1.5× with soft shadows, High at full screen sharpness with sharper shadows. Auto
+picks Medium on touch screens and High elsewhere. The levels are `GFX` in `js/town3d.js`.
+
+To save battery, Low draws at most 30 frames a second, and the town and rooms (never battles)
+drop to 20 after a minute without a touch; the next touch brings them back (`GFX_IDLE`). The
+browser itself stops drawing while the game is in the background.
+
+### Dungeons in 3D
+
+Dungeon runs you lead yourself are in 3D too, with the same camera over your leader. Levels are
+built from the map: stone floors and walls, pillars, plank doors that swing open, chests whose
+lids lift, and torches that flicker and light the halls. The fog of war is painted onto the stone:
+unexplored halls are black, places you have seen stay dim, and what the party can see is lit. A
+wall between the camera and your leader opens a hole so you never lose sight of them. Level 1 is
+the goblin town: ruined houses, camp fires that go out as you free each camp, the town hall at the
+north end, and the broken town wall behind you.
+
+Monsters are the same animated bodies in monster skins, tinted and sized by kind (`look` in
+`js/monsters.js`; wraiths are see-through), and wolves, hyenas and hellhounds are built from
+shapes in their kind's colour. Archers and casters among them shoot arrows and bolts from range. Everyone runs, attacks, shoots and falls with real
+animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
+tapping works as in 2D: tap a champion for orders, a monster to focus the party on it, or the
+ground to lead. Auto-run delves stay in 2D.
+
+Town defenses (dungeon breaks) are in 3D as well, in daylight: the broken portal, a ring of
+shattered columns round a pulsing violet pool, at the top of the field; the road winding down to
+the town wall, with braziers at the gate; the town's houses behind it. There is no fog of war.
+
+The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game,
+squeezed to keep the download small: models quantized, character skins as WebP, animation clips
+as 16-bit numbers, and kit pieces the game never builds with left out (`KIT_SKIP` in the script).
+Run this after changing `art/`:
+
+```
+npm i --no-save three@0.170.0 sharp @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4
+node scripts/pack3d.mjs
+```
+
+A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
+`art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
+
+- **Rigged models** (`art/custom/<name>.glb`, with a skeleton, a texture and animations) play
+  their own animations. Clips are matched by name: idle, walk, run, attack (or slash, swing,
+  melee), shoot (or cast, spell, bow) and death (or die); a missing one borrows a close one. The
+  model is sized to the other champions and stands on the ground; animations that move the hips
+  across the ground are kept in place. Best: a humanoid GLB of 10,000 to 30,000 triangles, under
+  about 5 MB, facing +z, with "in place" walk and run.
+- **Bare shapes** (a big sculpt with no skeleton) move as a puppet: breathing, a bob and lean when
+  walking, a swing when casting, a fall; tinted in the champion's colour. Shrink one first:
+
+```
+npm i --no-save meshoptimizer@0.22.0 && node scripts/custom3d.mjs <model.glb> <name> 8000
+```
+
+three.js is bundled into `vendor/three.min.js` with
+`npm i --no-save three@0.170.0 esbuild && node scripts/vendor3d.js`. Only the parts the game uses
+go in (every `THREE.Name` in `js/`), so rebuild it after using a new part of three.js; a test fails
+until you do.
+
+## Building interiors
+
+Tap a building on the island and press **🚪 Enter** to walk inside (every plot building, the
+lodge and the guardhouse). You walk in as a champion who is there, or one with free time.
+
+- Tap the floor to walk; champions path around furniture.
+- Tap furniture to use it: some open the building's screen (Manage workers, Open lodge, Open
+  defenses), others tell you about the place. The memorial lists the fallen.
+- Tap a champion to chat (once a visit it nudges your bond, or sours it for clashing
+  personalities) or to take control of them.
+- Workers, chefs, guards, the party (training in the barracks), grieving champions (at the
+  memorial) and champions relaxing at the lodge go about their business inside.
+- **🔨 Build** shows the grid and a furniture catalog. Tap a piece, then the grid, to build it
+  with materials. Tap your own furniture to move it or put it in storage, and pieces in storage
+  are placed for free. The door must stay clear and nothing may block the way to the room's own
+  furniture. Champions relaxing there use chairs, tables, couches and rugs.
+
+Rooms are in 3D when **3D view** is on: a cutaway with the front wall down to a sill, stone walls,
+plank floors, lit windows that follow the time of day, and the same animated champions as the
+town. Furniture is built from shapes by what it is: hearths and braziers with flickering fire
+light, bunks, tables set with plates, shelves of books or bottles, weapon racks, barrels, crates,
+a cow in its stall, a glowing scrying orb and rune circle. The camera follows you a little closer
+in, and pulls back to the whole room in Build mode, where the grid lies on the floor.
+
+Champions have **wishes** (Units > Social): one or two pieces of furniture, picked by
+personality, that they want in their own building (their workplace, the guardhouse for guards,
+the lodge for everyone else). Each wish placed there raises their happiness (`WISH`).
+
+Planned: furniture from crafting and the store.
+
+## Magic Tower (work in progress)
+
+Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Reserve mages
+work there as apprentices: every hour of study raises their Arcane study skill (a level every 24
+hours, up to 10), and each level adds 2% spell power in battle. Study never raises a champion's
+level.
+**Enchanting** (tower level 6) puts an elemental rune on gear from the stash. 🔥 Fire adds
+attack, ⛰️ earth defense, 💧 water health (all by item power), 🌪️ wind 4% move speed and 🌩️
+lightning 3% critical chance. A rune on a weapon also deals 25% more damage to monsters weak to
+its element. An apprentice must be studying there. Each try costs gold and ore and can fail
+(60% base, +3% per Arcane study level of the best apprentice, +10% when they walk that
+element's path, up to 95%); a failure spends the materials but never harms the gear.
+
+The tower screen also lists planned wings (spell research, elemental attunement, mana well,
+scrying orb, grand library). To add one, give its `TOWER.wings` entry
+`live: true` and write its feature.
+
+## Project layout
+
+```
+index.html          Page markup (lobby, settings dialog, game screens)
+css/style.css       All styles
+assets/             Images (Emberlyn's portrait, the app icon) and fonts (fonts/, SIL Open Font License)
+js/                 Game code, loaded in this order:
+  champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
+  skills.js         Data: role, support, healer and damage skills, mage spells
+  buildings.js      Data: buildings and planned ones, jobs, lodge, rooms, furniture, Magic Tower
+  gear.js           Data: gear kinds, item types, who wields what, quality, grades, slots, runes,
+                    consumables
+  monsters.js       Data: monster kinds, families, depths, boss relics
+  dungeons.js       Data: battle engine numbers, the goblin town, dungeon levels, breaks, exploring
+  life.js           Data: gathering affinities, leisure, wandering, wishes, weather, personalities
+  ingredients.js    Data: ingredients from the wilds and farms
+  game.js           Entry: loads every module in order; exposes their names to tests and the console
+  core.js           Random helpers, the UI state object, save/load
+  anim.js           Character animation: mood-based idle motion, legend glow
+  weather.js        Daily forecast and current weather
+  units.js          Champions: summoning and odds, stats, dungeon climb levels,
+                    synthesizer (star essence), legends
+  unitsview.js      The Units screen: champion list and sheet, skins, synthesizer, fallen, codex
+  inventory.js      Gear drops, equipping, inventory and stash
+  relationships.js  Bonds, rivalries, grief, friendship events
+  lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
+  lodgeview.js      The lodge screen: rooms, chefs, upgrades and repairs
+  town.js           Buildings, workers, hourly production, building health and repairs
+  townview.js       A workplace's page (workers, tower wings, enchanting), health bars
+  wildgate.js       Seasons, gathering zones, expeditions, finding ingredients, the pantry
+  wildgateview.js   The Wildgate screen: zones, expeditions, the pantry
+  defenses.js       Walls, guards, patrols, the dungeon breaking open
+  defensesview.js   The defenses screen: walls, guards, patrols
+  combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
+                    relics, level climbs
+  raid.js           Real-time battles: starting them (maps, party, monsters), results and loot,
+                    the battle screen and HUD
+  raidfight.js      The fight itself: each step, hits, monsters, attacks, skills, spells, heals
+  raidcontrol.js    The player's controls: orders, casting, items, ability buttons, rings, taps
+  raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
+  hero.js           The character creator: making your hero, the main character
+  fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
+  delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
+                    Hold and Engage, darkness and torchlight
+  store.js          Skin store
+  map.js            Island map: building art, terrain, detail panels, build bar
+  wander.js         Town wandering: champions walking the roads, hourly finds and meetings
+  interior.js       Building interiors: walking inside, chatting, Build mode for furniture
+  townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
+  townfx.js         Town polish: ground, walls, house fronts, swaying trees, banners, lamps, ambient life (visual only)
+  ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
+  assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
+  town3d.js         The town in 3D, part 1: quality levels (GFX), the scene, the kit, materials
+  town3dbuild.js    The town in 3D, part 2: buildings and grounds from the kit
+  town3dfig.js      The town in 3D, part 3: champion and monster figures, animations, T3CUSTOM
+  town3dframe.js    The town in 3D, part 4: camera, light, each frame, taps
+  delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
+  delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
+  delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
+  inside3d.js       Building interiors in 3D, part 1: the room, furniture from shapes
+  inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
+  ui.js             Screen switching, lobby, fairy tips, draw()
+  text.js           The game's wording (tips, Settings, building panels, Units, Wildgate): t('key') looks a line up
+  crash.js          The crash screen: an unexpected error shows a message and a report to copy
+  audio.js          Settings dialog and sound effects
+  keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views
+  main.js           Startup: save migration, buttons, the 30-second game tick
+scripts/serve.js    Local preview server
+scripts/build.js    Bundles everything into dist/skyhold.html
+scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases
+art/                3D art (Kenney, CC0): the Retro Fantasy Kit and Animated Characters Retro;
+                    art/custom holds champions' own models
+```
+
+Each file is an ES module: it `export`s what it declares and `import`s what it uses from the
+others. `js/game.js` loads them all (`main.js` last, which starts the game), and `npm run build`
+joins them into one plain script with [esbuild](https://esbuild.github.io). three.js and the 3D art
+stay plain scripts loaded before the game (`THREE` and `A3D`).
+
+Things modules ask of the code:
+
+- A module cannot assign another module's variable. Shared state lives in objects that any file
+  can change: the save `S` (replaced whole only with `setS()`), the screen state `UI`, the settings
+  `SET`.
+- Two modules may import each other, but then neither may use the other's names while loading
+  (outside a function): the load order between them is not fixed. `tests/modules.test.js` checks
+  this.
+- The tests and the browser console reach every exported name from the page (`S`, `draw()`, ...),
+  read-only; `js/game.js` sets that up.
+
+Saves live in the browser's `localStorage` under `skyhold` and `skyhold-settings`, same as before. Browsers keep saves per site, so progress carries over only when the new version is opened from the same address as the old one.
+
+Every save carries its layout version (`S.v`). A change that needs old saves reshaped adds a step
+to `SAVE_STEPS` in `js/core.js`; steps only reshape, they never give or take anything.
+`tests/saves/` holds real saves made by older versions of the game, and a test loads each one:
+nobody is lost, no resource changes, everyone holds a weapon, every tab draws. When you add a
+step, add a save from the commit before your change:
+
+```bash
+node scripts/oldsave.js <commit>
+```

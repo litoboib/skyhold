@@ -1,0 +1,77 @@
+# Notes for working on Skyhold
+
+Read this first. README.md has the full detail; this file is what matters most for a new session.
+
+## What the game is
+
+A phone-first fantasy auto-battler with island town management. The look aims at Diablo 4 /
+Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every screen must fit
+360x640 and work by touch, with keyboard play as an extra.
+
+## The owner's rules (do not change without asking)
+
+- **Permadeath.** Fallen champions stay dead. Never add save export/import, save slots, or
+  anything else that would let a player undo a loss.
+- **Save versions are fine** as long as an upgrade never makes the game easier.
+- **No healing over time.** Units heal only from a healer's spells (including heal-over-time
+  spells) or potions, and come back to full when they return to base. Every battle starts at
+  full health.
+- **Every champion is summoned with one weapon**: common, low grade, chosen by class.
+- Free art is fine for now; there is no art budget yet.
+- Deferred until the owner decides: difficulty curve, taverns, furniture crafting, bounties,
+  Magic Tower wings, multiple parties, kitchen/recipes, a rigged model for Mara.
+
+## How the code is laid out
+
+- `index.html` + `css/style.css` + `js/*.js` (ES modules). `js/game.js` imports every module in
+  load order and exposes each export on `window` (read-only) for tests and the console.
+- `vendor/three.min.js` (only the parts of three.js used; rebuild with `scripts/vendor3d.js`)
+  and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
+- Game data tables: `monsters.js`, `gear.js`, `buildings.js`, `ingredients.js`, `skills.js`.
+- All player-facing wording belongs in `js/text.js` (`t('key', {parts})`).
+- `S` (core.js) is the save (shape in `types/save.d.ts`; add new fields there): change it with
+  `setS()`. Screen state lives in the `UI` object.
+  A module cannot assign another module's `let`; use an object field or a setter.
+- 3D views: `town3d*.js`, `delve3d*.js`, `inside3d*.js`; their shapes are typed in
+  `types/view3d.d.ts`.
+- Randomness that changes what happens goes through `rand()` in core.js (visual touches may use
+  Math.random, only in the files lint allows), so a seed (`SKYHOLD_SEED`) replays a game.
+
+## Commands
+
+```bash
+npm start            # serve the game at http://localhost:8080 (modules need http)
+                     # add ?dev for the developer panel (source only, never in the build)
+npm test             # all browser tests, four at a time (~90s); npm test -- gear 3d for some
+npm run test:dist    # build dist/skyhold.html and test that
+npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
+npm run balance      # seeded battle balance report; --save to update scripts/balance.json
+npm run soak         # the game plays itself for 120 days, checking nothing impossible happens
+npm run coverage     # which lines no test runs (coverage/index.html)
+npm run build        # dist/skyhold.html (one file, opens from disk) and dist/app (installable)
+npm run trace -- report.txt   # turn a crash report from the built file into source lines
+```
+
+Run lint, types, format and the related tests while working. Run everything before a commit.
+GitHub runs it all on every push (`.github/workflows/check.yml`).
+
+## Habits that keep things working
+
+- New wording: add a key to `js/text.js`; tests fail on raw keys showing on screen.
+- Values that may be missing (null/undefined) must be checked before use (`npm run types`).
+  For one that must be there (the 3D view while it draws, the lodge once loaded) write
+  `have(x)` (core.js): it stops with a clear error if it is not. Page elements always there:
+  `byId('id')`, `qs(root, '#sel')`; a canvas's 2D surface: `ctx2d(cv)`.
+- New THREE.Name: run `scripts/vendor3d.js` (a test checks the bundle has every part used).
+- Tests: every case opens its own page; never rely on another case. Use `started(page)` and
+  `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
+- Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.
+- Picture baselines (`tests/pictures/`): only update them (`npm run pictures`) for an intended
+  look change.
+- Changing battle numbers: run `npm run balance` and compare with `scripts/balance.json`.
+
+## Working with the owner
+
+- Explain in plain words; the owner is not a programmer.
+- If the owner interrupts or says stop, stop and wait.
+- Do not open pull requests unless asked.

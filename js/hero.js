@@ -1,0 +1,220 @@
+// The character creator: your hero, the main character. Made when a town is founded (and offered
+// once to towns founded before heroes existed). The hero fights and levels like any champion,
+// walks the town as you and leads the party in dungeons. A hero who falls is gone for good: the
+// town carries on without a main character, and gets a new hero only when a new town is
+// founded. Settings live in HERO.
+import { t } from './text.js';
+import { CLASSES, ELS, HERO, PARTY_MAX, RI, ROLE, SYL1, SYL2 } from './champions.js';
+import { DESC, SKILLS } from './skills.js';
+import { PERS } from './life.js';
+import { S, UI, allC, byId, pick, save } from './core.js';
+import { addCls, summon, townLost } from './units.js';
+import { ensureInv } from './inventory.js';
+import { R } from './raid.js';
+import { draw } from './ui.js';
+
+/** @type {any} */ // the hero being made: { name, role, cls, el, skill, pers, crest, col }
+let HD = null;
+let heroSkip = false; // "Not now" for this session
+let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town that has champions
+
+export const heroOf = () => allC().find(c => c.hero);
+/** @param {Champion} c */
+export const heroTag = c =>
+  c && c.hero
+    ? `<span class="hcr" style="color:${c.col}" title="${t('hero.yours')}">${c.crest}</span> `
+    : '';
+// The town's hero has died; the other champions carry on.
+const heroLost = () => !!S.heroName && !heroOf();
+const heroName = () => pick(SYL1) + pick(SYL2);
+function heroWhy() {
+  const n = (HD.name || '').trim();
+  if (!n) return t('hero.why.name');
+  if (n.length > HERO.nameMax) return t('hero.why.long', { max: HERO.nameMax });
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ -][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/.test(n)) return t('hero.why.letters');
+  if (allC().some(c => c.name === n)) return t('hero.why.taken', { name: n });
+  if (HD.role === 'damage' && !HD.cls) return t('hero.why.class');
+  if (HD.cls === 'Mage' && !HD.el) return t('hero.why.element');
+  if (SKILLS[HD.role] && !HD.skill) return t('hero.why.skill');
+  if (heroMode === 'join' && S.champs.length >= PARTY_MAX && (S.bench || []).length >= 10)
+    return t('hero.why.full');
+  return '';
+}
+export function heroOpen(mode) {
+  heroMode = mode || (S.started ? 'join' : 'new');
+  HD = {
+    name: heroName(),
+    role: 'tank',
+    cls: '',
+    el: '',
+    skill: '',
+    pers: 'Brave',
+    crest: pick(HERO.crests),
+    col: pick(HERO.colors),
+  };
+  let o = document.getElementById('hero');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'hero';
+    document.body.appendChild(o);
+    o.addEventListener('click', heroClick);
+    o.addEventListener('input', e => {
+      const inp = /** @type {HTMLInputElement} */ (e.target);
+      if (inp.id !== 'hname') return;
+      HD.name = inp.value;
+      heroPrev();
+    });
+  }
+  o.hidden = false;
+  heroDraw();
+  /** @type {HTMLElement} */ (o.querySelector('.hcard')).scrollTop = 0;
+}
+function heroClose() {
+  const o = document.getElementById('hero');
+  if (o) o.hidden = true;
+}
+function heroPrev() {
+  const p = document.querySelector('#hero .hprev'),
+    e = document.querySelector('#hero .herr');
+  if (!p || !e) return;
+  const sub = HD.role === 'damage' ? HD.cls : SKILLS[HD.role] ? HD.skill : '';
+  p.innerHTML = `<span class="hav" style="border-color:${HD.col}"><span>${RI[HD.role]}</span><i style="background:${HD.col}">${HD.crest}</i></span><div><b>${(HD.name || '').trim() || t('hero.yours')}</b><small>${'★'.repeat(HERO.star)} ${ROLE[HD.role]}${sub ? ' · ' + (HD.el ? ELS[HD.el].e + ' ' : '') + sub : ''} · ${HD.pers}</small></div>`;
+  e.textContent = heroWhy();
+  /** @type {HTMLButtonElement} */ (document.querySelector('#hero [data-h="go"]')).disabled =
+    !!heroWhy();
+}
+function heroDraw() {
+  const o = byId('hero'),
+    opt = (k, v, on, inner, title) =>
+      `<button class="hop ${on ? 'on' : ''}" data-h="${k}" data-v="${v}" aria-pressed="${on}" ${title ? `title="${title}"` : ''}>${inner}</button>`,
+    sec = (head, body, note) =>
+      `<h3>${head}</h3><div class="hops">${body}</div>${note ? `<p class="hnote">${note}</p>` : ''}`;
+  const roles = Object.keys(ROLE)
+      .map(r => opt('role', r, HD.role === r, `<span>${RI[r]}</span><b>${ROLE[r]}</b>`))
+      .join(''),
+    cls =
+      HD.role === 'damage'
+        ? sec(
+            t('hero.class'),
+            CLASSES.map(k => opt('cls', k, HD.cls === k, `<b>${k}</b>`)).join(''),
+            HD.cls ? DESC[HD.cls] : t('hero.classNote'),
+          ) +
+          (HD.cls === 'Mage'
+            ? sec(
+                t('hero.element'),
+                Object.keys(ELS)
+                  .map(k => opt('el', k, HD.el === k, `<span>${ELS[k].e}</span><b>${ELS[k].n}</b>`))
+                  .join(''),
+                t('hero.elementNote'),
+              )
+            : '')
+        : SKILLS[HD.role]
+          ? sec(
+              t('hero.skill'),
+              SKILLS[HD.role].map(k => opt('skill', k, HD.skill === k, `<b>${k}</b>`)).join(''),
+              HD.skill ? DESC[HD.skill] : t('hero.skillNote'),
+            )
+          : '';
+  o.innerHTML = `<div class="hcard" role="dialog" aria-modal="true" aria-labelledby="hh"><h2 id="hh">${t(heroMode === 'new' ? 'hero.create' : 'hero.yours')}</h2><p class="hsub">${t(
+    heroMode === 'new' ? 'hero.introNew' : 'hero.introJoin',
+  )} ${t('hero.falls')}</p><div class="hprev"></div><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${HD.name}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
+    t('hero.pers'),
+    Object.keys(PERS)
+      .map(k => opt('pers', k, HD.pers === k, `<b>${k}</b>`))
+      .join(''),
+    PERS[HD.pers] + ' ' + t('hero.persNote'),
+  )}${sec(
+    t('hero.crest'),
+    HERO.crests.map(k => opt('crest', k, HD.crest === k, `<span>${k}</span>`)).join(''),
+  )}${sec(
+    t('hero.colour'),
+    HERO.colors
+      .map(k =>
+        opt(
+          'col',
+          k,
+          HD.col === k,
+          `<i class="hsw" style="background:${k}"></i>`,
+          t('hero.colour'),
+        ),
+      )
+      .join(''),
+  )}<p class="hnote">${t('hero.starts', { star: HERO.star })}</p><p class="herr" aria-live="polite"></p><button class="cta" data-h="go">${t(heroMode === 'new' ? 'hero.found' : 'hero.raise')}</button><button class="hlater" data-h="later">${t('hero.later')}</button></div>`;
+  heroPrev();
+}
+function heroClick(e) {
+  const b = e.target.closest('[data-h]');
+  if (!b) return;
+  const k = b.dataset.h,
+    v = b.dataset.v,
+    inp = document.getElementById('hname');
+  if (inp) HD.name = inp.value;
+  if (k === 'later') {
+    heroSkip = true;
+    if (heroMode === 'join') S.heroAsked = true;
+    save();
+    return heroClose();
+  }
+  if (k === 'go') return heroMake();
+  if (k === 'dice') HD.name = heroName();
+  else if (k === 'role') {
+    HD.role = v;
+    HD.cls = HD.el = HD.skill = '';
+  } else if (k === 'cls') {
+    HD.cls = v;
+    if (v !== 'Mage') HD.el = '';
+  } else HD[k] = v;
+  const card = () => /** @type {HTMLElement} */ (document.querySelector('#hero .hcard')),
+    sc = card().scrollTop;
+  heroDraw();
+  card().scrollTop = sc;
+}
+function heroMake() {
+  if (heroWhy()) return heroPrev();
+  const c = {
+    name: HD.name.trim(),
+    role: HD.role,
+    star: HERO.star,
+    tier: HERO.tier,
+    v: 1,
+    fl: 0,
+    lv: 1,
+    hero: true,
+    crest: HD.crest,
+    col: HD.col,
+    pers: HD.pers,
+  };
+  if (HD.cls) c.cls = HD.cls;
+  if (HD.el) c.el = HD.el;
+  if (HD.skill) c.skill = HD.skill;
+  addCls(c);
+  S.used = S.used || [];
+  S.used.push(c.name);
+  S.walker = c.name;
+  S.heroName = c.name;
+  S.heroAsked = true;
+  heroClose();
+  if (heroMode === 'new') return summon(c);
+  ensureInv(c);
+  if (S.champs.length < PARTY_MAX) S.champs.push(c);
+  else (S.bench = S.bench || []).push(c);
+  save();
+  draw();
+}
+// Called from draw(): opens the creator when a town has no hero yet.
+export function heroCheck() {
+  const o = document.getElementById('hero');
+  // Word of the hero's death, once.
+  if (heroLost() && S.heroGone !== S.heroName) {
+    S.heroGone = S.heroName;
+    S.report = `${S.heroName}, your hero, has fallen. Your champions carry on without them.`;
+    save();
+  }
+  if ((o && !o.hidden) || UI.view !== 'game' || UI.busy || R || heroSkip || townLost()) return;
+  if (!S.started) heroOpen('new');
+  else if (!S.heroAsked && !S.heroName && allC().length) heroOpen('join');
+}
+document.addEventListener('click', e => {
+  if (/** @type {Element} */ (e.target).closest('[data-mkhero]'))
+    heroOpen(S.started ? 'join' : 'new');
+});

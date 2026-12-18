@@ -1,0 +1,17 @@
+# GitHub suggests updates for the project's tools once a month, as pull requests; the checks
+# (.github/workflows/check.yml) run on each, so an update that breaks something shows red.
+# three.js is not listed: the game bundles a fixed version (scripts/vendor3d.js), updated by hand.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      tools:
+        patterns: ['*']
+    open-pull-requests-limit: 3
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

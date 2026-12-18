@@ -1,0 +1,117 @@
+// The game's entry: loads every part in order and starts the game (js/main.js runs last).
+// Each part is an ES module that imports what it uses from the others.
+//
+// Every part's names are also reachable from the page (window.S, window.draw(), ...) for the
+// tests and the browser's console; the game itself never uses them that way. Read-only: change
+// state through objects (S, UI, SET) or functions (setS, raidForget).
+import * as m_text from './text.js';
+import * as m_crash from './crash.js';
+import * as m_champions from './champions.js';
+import * as m_skills from './skills.js';
+import * as m_buildings from './buildings.js';
+import * as m_gear from './gear.js';
+import * as m_monsters from './monsters.js';
+import * as m_dungeons from './dungeons.js';
+import * as m_life from './life.js';
+import * as m_ingredients from './ingredients.js';
+import * as m_core from './core.js';
+import * as m_anim from './anim.js';
+import * as m_weather from './weather.js';
+import * as m_units from './units.js';
+import * as m_unitsview from './unitsview.js';
+import * as m_inventory from './inventory.js';
+import * as m_relationships from './relationships.js';
+import * as m_lodge from './lodge.js';
+import * as m_lodgeview from './lodgeview.js';
+import * as m_town from './town.js';
+import * as m_townview from './townview.js';
+import * as m_wildgate from './wildgate.js';
+import * as m_wildgateview from './wildgateview.js';
+import * as m_defenses from './defenses.js';
+import * as m_defensesview from './defensesview.js';
+import * as m_combat from './combat.js';
+import * as m_raid from './raid.js';
+import * as m_raidfight from './raidfight.js';
+import * as m_raidcontrol from './raidcontrol.js';
+import * as m_raiddraw from './raiddraw.js';
+import * as m_delve from './delve.js';
+import * as m_fx from './fx.js';
+import * as m_store from './store.js';
+import * as m_map from './map.js';
+import * as m_wander from './wander.js';
+import * as m_interior from './interior.js';
+import * as m_townwalk from './townwalk.js';
+import * as m_townfx from './townfx.js';
+import * as m_town3d from './town3d.js';
+import * as m_town3dbuild from './town3dbuild.js';
+import * as m_town3dfig from './town3dfig.js';
+import * as m_town3dframe from './town3dframe.js';
+import * as m_delve3d from './delve3d.js';
+import * as m_delve3dfig from './delve3dfig.js';
+import * as m_delve3dframe from './delve3dframe.js';
+import * as m_inside3d from './inside3d.js';
+import * as m_inside3dframe from './inside3dframe.js';
+import * as m_hero from './hero.js';
+import * as m_ui from './ui.js';
+import * as m_audio from './audio.js';
+import * as m_keys from './keys.js';
+import * as m_main from './main.js';
+// The developer panel (source only: scripts/build.js leaves it out of the built game).
+import './dev.js';
+
+for (const m of [
+  m_text,
+  m_crash,
+  m_champions,
+  m_skills,
+  m_buildings,
+  m_gear,
+  m_monsters,
+  m_dungeons,
+  m_life,
+  m_ingredients,
+  m_core,
+  m_anim,
+  m_weather,
+  m_units,
+  m_unitsview,
+  m_inventory,
+  m_relationships,
+  m_lodge,
+  m_lodgeview,
+  m_town,
+  m_townview,
+  m_wildgate,
+  m_wildgateview,
+  m_defenses,
+  m_defensesview,
+  m_combat,
+  m_raid,
+  m_raidfight,
+  m_raidcontrol,
+  m_raiddraw,
+  m_delve,
+  m_fx,
+  m_store,
+  m_map,
+  m_wander,
+  m_interior,
+  m_townwalk,
+  m_townfx,
+  m_town3d,
+  m_town3dbuild,
+  m_town3dfig,
+  m_town3dframe,
+  m_delve3d,
+  m_delve3dfig,
+  m_delve3dframe,
+  m_inside3d,
+  m_inside3dframe,
+  m_hero,
+  m_ui,
+  m_audio,
+  m_keys,
+  m_main,
+])
+  for (const k of Object.keys(m))
+    if (!(k in window)) Object.defineProperty(window, k, { get: () => m[k], configurable: true });

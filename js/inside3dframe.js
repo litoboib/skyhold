@@ -1,0 +1,321 @@
+// Building interiors in 3D, part 2 of 2 (js/inside3d.js starts it): every frame, the camera,
+// light and people move, and taps on the screen become room positions.
+// ---------- every frame ----------
+import { T3S, byId, ctx2d, have } from './core.js';
+import { wxNow } from './weather.js';
+import { RCOL } from './raid.js';
+import { EMOJI_FONT, IH, IN, IW } from './interior.js';
+import { T3, gfxDpr, t3Free, t3Verify } from './town3d.js';
+import { t3Man } from './town3dfig.js';
+import { I3, I3BACK, I3H, i3Build, i3Furnish, i3Sig } from './inside3d.js';
+
+export function i3Draw() {
+  have(T3);
+  if (!I3 || I3.IN !== IN) i3Build();
+  have(I3);
+  if (I3.sig !== i3Sig()) i3Furnish();
+  const wrap = /** @type {HTMLElement} */ (document.querySelector('#inside .iwrap')),
+    cv = T3.ren.domElement,
+    W = wrap.clientWidth,
+    H = wrap.clientHeight,
+    dpr = gfxDpr();
+  if (cv.parentNode !== wrap) wrap.prepend(cv);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+    T3.ren.setPixelRatio(dpr);
+    T3.ren.setSize(W, H, false);
+  }
+  const now = performance.now() / 1000,
+    dt = Math.min(0.05, I3.clock ? now - I3.clock : 0);
+  I3.clock = now;
+  // Fit the whole room between the title bar and the panel below.
+  const pan = document.getElementById('ipan'),
+    bot = Math.max(60, pan && !pan.hidden ? pan.offsetHeight + 20 : 0);
+  i3Fit(W, H, 56, bot);
+  i3Follow(dt);
+  // Fires flicker, the orb and rune circle pulse, windows follow the time of day.
+  const t = now;
+  I3.flames.forEach((f, i) => {
+    const u = f.userData.flame,
+      k = 1 + Math.sin(t * 13 + i * 2.3) * 0.08 + Math.sin(t * 7.1 + i) * 0.06;
+    f.scale.set(u.s * 0.66 * k, u.s * k, 1);
+    f.position.y = u.y + (k - 1) * u.s * 0.3;
+  });
+  I3.lights.forEach(
+    (l, i) =>
+      (l.intensity =
+        l.userData.base * (0.85 + Math.sin(t * 9 + i * 1.7) * 0.1 + Math.sin(t * 23 + i) * 0.05)),
+  );
+  if (I3.orb) I3.orb.material.emissiveIntensity = 0.7 + Math.sin(t * 2) * 0.3;
+  if (I3.rune) {
+    I3.rune.rotation.z = t * 0.3;
+    I3.rune.material.emissiveIntensity = 0.7 + Math.sin(t * 1.5) * 0.3;
+  }
+  const ph = typeof wxNow === 'function' ? wxNow().phase : 'day',
+    night = ph === 'night' ? 1 : ph === 'dusk' || ph === 'dawn' ? 0.5 : 0;
+  have(I3.glass);
+  have(I3.hemi);
+  have(I3.sun);
+  have(I3.grid);
+  have(I3.outlines);
+  have(I3.selRing);
+  I3.glass.emissive.set(night > 0.7 ? 0x2a3a6a : night ? 0xffa860 : 0xffe2a8);
+  I3.hemi.intensity = 1.5 - night * 0.6;
+  I3.sun.intensity = 1.5 - night * 0.9;
+  I3.sun.color.set(night > 0.7 ? 0x8a9ad0 : 0xffe8c8);
+  // Build mode: the grid, and the piece being moved picked out.
+  I3.grid.visible = !!IN.build;
+  I3.outlines.forEach(l => l.material.color.set(l.userData.d === IN.bsel ? 0xffffff : 0xffd34d));
+  i3Men(dt);
+  // The gold ring under the selected piece of furniture.
+  const sq = IN.sel && IN.sel.q;
+  I3.selRing.visible = !!sq && !IN.build;
+  if (sq) {
+    I3.selRing.position.set((sq.x + sq.w / 2) * T3S, 0.03, (sq.y + sq.h / 2) * T3S);
+    I3.selRing.scale.set((sq.w * T3S) / 1.6 + 0.2, (sq.h * T3S) / 1.6 + 0.2, 1);
+    I3.selRing.material.opacity = 0.6 + Math.sin(t * 5) * 0.3;
+  }
+  T3.ren.render(I3.scene, I3.cam);
+  t3Verify();
+  i3Overlay(W, H);
+}
+// Camera placement: tilted like the town, far enough back that the room fits the free part of
+// the screen, and shifted so the room sits in the middle of it.
+function i3Fit(W, H, top, bot) {
+  have(I3);
+  const key = [W, H, top, bot].join(',');
+  if (I3.fit === key) return;
+  I3.fit = key;
+  const cam = I3.cam,
+    portrait = H > W,
+    cx = (IW / 2) * T3S,
+    cz = ((IH + 40) / 2) * T3S,
+    pts = [
+      [0, 0, I3BACK],
+      [IW * T3S, 0, I3BACK],
+      [0, I3H, I3BACK],
+      [IW * T3S, I3H, I3BACK],
+      [0, 0, IH * T3S + 0.3],
+      [IW * T3S, 0, IH * T3S + 0.3],
+    ].map(p => new THREE.Vector3(...p)),
+    room = H - top - bot;
+  cam.aspect = W / H;
+  cam.fov = portrait ? 34 : 30;
+  cam.clearViewOffset();
+  const place = dist => {
+    cam.position.set(cx, dist * 0.8, cz + dist * 0.6);
+    cam.lookAt(cx, 0, cz);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    let x0 = 1,
+      x1 = -1,
+      y0 = 1,
+      y1 = -1;
+    pts.forEach(p => {
+      const v = p.clone().project(cam);
+      x0 = Math.min(x0, v.x);
+      x1 = Math.max(x1, v.x);
+      y0 = Math.min(y0, v.y);
+      y1 = Math.max(y1, v.y);
+    });
+    return { x0, x1, y0, y1 };
+  };
+  // Grow the distance until the room's width and height fit, with a small margin.
+  let dist = 8,
+    b = place(dist);
+  for (let i = 0; i < 60; i++) {
+    const wpx = ((b.x1 - b.x0) / 2) * W,
+      hpx = ((b.y1 - b.y0) / 2) * H;
+    if (wpx <= W * 0.96 && hpx <= room * 0.98) break;
+    dist *= 1.04;
+    b = place(dist);
+  }
+  // Centre it in the free band between the bars.
+  const mid = ((1 - (b.y0 + b.y1) / 2) / 2) * H,
+    want = top + room / 2;
+  cam.setViewOffset(W, H, 0, mid - want, W, H);
+  cam.updateProjectionMatrix();
+  I3.dist = dist;
+}
+// Each frame: closer in, following you around the room; the whole room while building.
+function i3Follow(dt) {
+  have(I3);
+  have(I3.dist); // set by i3Fit, just before
+  const cam = I3.cam,
+    cx = (IW / 2) * T3S,
+    cz = ((IH + 40) / 2) * T3S,
+    z = IN.build ? 1 : 0.72,
+    you = IN.you,
+    tx =
+      cx +
+      Math.max(-1, Math.min(1, ((you ? you.x : IW / 2) * T3S - cx) / (cx || 1))) * cx * (1 - z),
+    tz = cz + Math.max(-1, Math.min(1, ((you ? you.y : IH / 2) * T3S - cz) / 4)) * 4 * (1 - z),
+    k = I3.look ? Math.min(1, dt * 4) : 1;
+  I3.look = I3.look || { x: tx, z: tz, d: I3.dist * z };
+  I3.look.x += (tx - I3.look.x) * k;
+  I3.look.z += (tz - I3.look.z) * k;
+  I3.look.d += (I3.dist * z - I3.look.d) * k;
+  cam.position.set(I3.look.x, I3.look.d * 0.8, I3.look.z + I3.look.d * 0.6);
+  cam.lookAt(I3.look.x, 0, I3.look.z);
+  cam.updateMatrixWorld();
+}
+// Everyone in the room, animated, facing the way they walk; rings under you and whoever you
+// have picked.
+function i3Men(dt) {
+  have(I3);
+  const view = I3;
+  const seen = new Set();
+  IN.men.forEach(m => {
+    seen.add(m);
+    let f = view.men.get(m);
+    if (!f) {
+      const c = m.c || { name: 'Visitor', role: 'support' };
+      f = t3Man({ ...m, c: RCOL[c.role] ? c : { ...c, role: Object.keys(RCOL)[0] } }, view.scene);
+      f.c = m.c;
+      f.px = m.x;
+      f.py = m.y;
+      f.yaw = 0;
+      view.men.set(m, f);
+    }
+    const dx = m.x - f.px,
+      dy = m.y - f.py;
+    f.px = m.x;
+    f.py = m.y;
+    if (Math.hypot(dx, dy) > 0.01) f.yaw = Math.atan2(dx, dy);
+    else if (IN.sel && IN.sel.m === m && IN.you) f.yaw = Math.atan2(IN.you.x - m.x, IN.you.y - m.y);
+    else if (m.mine && IN.sel && IN.sel.m) f.yaw = Math.atan2(IN.sel.m.x - m.x, IN.sel.m.y - m.y);
+    let d = f.yaw - f.o.rotation.y;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    f.o.rotation.y += d * Math.min(1, dt * 12);
+    f.g.position.set(m.x * T3S, 0, m.y * T3S);
+    const want = m.mv ? (m.mine ? 'run' : 'walk') : 'idle';
+    if (want !== f.cur) {
+      f.act[want].reset().fadeIn(0.15).play();
+      f.act[f.cur].fadeOut(0.15);
+      f.cur = want;
+    }
+    f.mixer.update(dt);
+    const sel = IN.sel && IN.sel.m === m;
+    f.ring.material.color.set(
+      m.mine ? '#ffd34d' : sel ? '#ffffff' : m.c ? RCOL[m.c.role] : '#c9bda8',
+    );
+    f.ring.material.opacity = m.mine || sel ? 0.95 : 0.45;
+  });
+  view.men.forEach((f, m) => {
+    if (seen.has(m)) return;
+    view.scene.remove(f.g);
+    t3Free(f.g);
+    view.men.delete(m);
+  });
+}
+// Names, speech, piece icons and the tap ripple, on the 2D canvas over the view.
+function i3Overlay(W, H) {
+  have(I3);
+  const cv = /** @type {HTMLCanvasElement} */ (byId('icv')),
+    dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+  }
+  const g = ctx2d(cv),
+    v = new THREE.Vector3(),
+    cam = I3.cam,
+    scr = (x, y, z) => {
+      v.set(x, y, z).project(cam);
+      return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H };
+    };
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  // A small icon over each piece, so what it is reads at a glance.
+  IN.room.props.forEach(q => {
+    const ic = q.e || q.icon;
+    if (!ic) return;
+    const p = scr((q.x + q.w / 2) * T3S, 0.95, (q.y + q.h / 2) * T3S),
+      on = IN.sel && IN.sel.q === q;
+    g.globalAlpha = on ? 1 : 0.7;
+    g.font = (on ? 20 : 13) + 'px ' + EMOJI_FONT;
+    g.fillText(ic, p.x, p.y);
+  });
+  g.globalAlpha = 1;
+  /** @type {any[]} */
+  const shown = [];
+  I3.scr = shown;
+  IN.men.forEach(m => {
+    const head = scr(m.x * T3S, 1.2, m.y * T3S),
+      foot = scr(m.x * T3S, 0, m.y * T3S);
+    shown.push({ m, head, foot });
+    const nm = m.c ? m.c.name : 'You';
+    g.font = '600 11px system-ui, sans-serif';
+    g.strokeStyle = 'rgba(0,0,0,.65)';
+    g.lineWidth = 3;
+    g.fillStyle = m.mine ? '#ffd34d' : '#fff';
+    g.strokeText(nm, head.x, head.y - 6);
+    g.fillText(nm, head.x, head.y - 6);
+    if (m.say) {
+      g.font = '18px ' + EMOJI_FONT;
+      g.fillText(m.say.s, head.x + 18, head.y - 20);
+    }
+  });
+  if (IN.tap && IN.tap.t > 0) {
+    const c = scr(IN.tap.x * T3S, 0, IN.tap.y * T3S),
+      e = scr(IN.tap.x * T3S + 0.4, 0, IN.tap.y * T3S),
+      r = Math.max(6, Math.hypot(e.x - c.x, e.y - c.y)) * (1.1 - IN.tap.t);
+    g.strokeStyle = `rgba(255,211,77,${IN.tap.t * 2})`;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.ellipse(c.x, c.y, r, r * 0.6, 0, 0, 7);
+    g.stroke();
+  }
+  // A soft vignette.
+  const vg = g.createRadialGradient(
+    W / 2,
+    H / 2,
+    Math.min(W, H) * 0.4,
+    W / 2,
+    H / 2,
+    Math.max(W, H) * 0.75,
+  );
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,.45)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, W, H);
+}
+// A tap on the screen as a room point: a person (feet to head), then furniture, then the floor.
+export function i3Pick(px, py) {
+  if (!I3) return null;
+  if (!IN.build) {
+    const seg = (a, b) => {
+        const vx = b.x - a.x,
+          vy = b.y - a.y,
+          t = Math.max(
+            0,
+            Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / (vx * vx + vy * vy || 1)),
+          );
+        return Math.hypot(a.x + vx * t - px, a.y + vy * t - py);
+      },
+      near = (I3.scr || [])
+        .filter(s => s.m !== IN.you)
+        .map(s => ({ s, d: seg(s.foot, s.head) }))
+        .filter(a => a.d < 24)
+        .sort((a, b) => a.d - b.d)[0];
+    if (near) return { x: near.s.m.x, y: near.s.m.y };
+  }
+  have(T3);
+  const W = T3.ren.domElement.clientWidth,
+    H = T3.ren.domElement.clientHeight,
+    ray = new THREE.Raycaster();
+  // The view is shifted with a view offset, which the ray must follow.
+  ray.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), I3.cam);
+  const hits = ray.intersectObjects(I3.pieces || [], true);
+  for (const h of hits) {
+    let o = /** @type {import('three').Object3D | null} */ (h.object);
+    while (o && !o.userData.q) o = o.parent;
+    const q = o && o.userData.q;
+    if (!q || (IN.build && !q.decor) || (IN.build && IN.pick)) continue;
+    return { x: q.x + q.w / 2, y: q.y + q.h / 2 };
+  }
+  const p = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
+  return { x: p.x / T3S, y: p.z / T3S };
+}

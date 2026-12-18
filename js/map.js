@@ -1,0 +1,435 @@
+// Island map: building art, terrain, detail panels, build bar, map actions.
+import { t } from './text.js';
+import { PARTY_MAX, SUMMON_GOLD } from './champions.js';
+import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
+import { RAID } from './dungeons.js';
+import { RESI, RESN, WX, WXL } from './life.js';
+import { S, UI, afford, allC, dur, have, save } from './core.js';
+import { wxNow } from './weather.js';
+import { floorOf, foundTown, legendFree, shortHanded, starOdds, summonOne } from './units.js';
+import { lodgeArt } from './lodge.js';
+import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
+import { hpBarHtml, hpMini } from './townview.js';
+import { wildArt, wildNow } from './wildgate.js';
+import { dmul, gSlots, left } from './defenses.js';
+import { fight, matchupHtml, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
+import { WALK, atSpot, walkersHtml, wanderPanel } from './wander.js';
+import { enterRoom } from './interior.js';
+import { heroOpen } from './hero.js';
+import { draw } from './ui.js';
+import { SET, saveSet } from './audio.js';
+
+const PP = [
+  [16, 36.7],
+  [38, 36.7],
+  [62, 36.7],
+  [84, 36.7],
+  [16, 55.8],
+  [38, 55.8],
+  [62, 55.8],
+  [84, 55.8],
+];
+const PATCH =
+  '<ellipse cx="50" cy="66" rx="46" ry="21" fill="#a8825a"/><ellipse cx="50" cy="64" rx="42" ry="18" fill="#c9a578"/>';
+const ART = {
+  forge:
+    '<rect x="27" y="36" width="46" height="28" fill="#a3a3a8"/><rect x="27" y="56" width="46" height="8" fill="#7d7d85"/><polygon points="22,38 50,14 78,38" fill="#b3452f"/><rect x="63" y="12" width="8" height="20" fill="#6e6e76"/><circle cx="68" cy="8" r="4" fill="#d9d9de" opacity=".8"/><circle cx="74" cy="3" r="3" fill="#d9d9de" opacity=".6"/><rect x="42" y="46" width="16" height="18" rx="2" fill="#ffb84d"/><rect x="45" y="53" width="10" height="4" fill="#5b3a20"/>',
+  barracks:
+    '<rect x="20" y="38" width="60" height="26" fill="#a6784a"/><polygon points="14,40 50,20 86,40" fill="#4f7f9a"/><rect x="49" y="4" width="2.4" height="18" fill="#5b4430"/><polygon points="51.4,4 66,8.5 51.4,13" fill="#c0392b"/><rect x="42" y="46" width="16" height="18" rx="8" fill="#4a3322"/><rect x="26" y="46" width="9" height="9" fill="#e8d9b8"/><rect x="65" y="46" width="9" height="9" fill="#e8d9b8"/>',
+  workshop:
+    '<rect x="24" y="40" width="52" height="24" fill="#e3cf9f"/><rect x="24" y="40" width="52" height="5" fill="#8a6648"/><polygon points="17,42 50,19 83,42" fill="#c9962f"/><circle cx="50" cy="53" r="7" fill="none" stroke="#6a6784" stroke-width="3" stroke-dasharray="3 2.2"/><circle cx="50" cy="53" r="2.5" fill="#6a6784"/><rect x="29" y="50" width="9" height="14" fill="#7a5a3a"/><rect x="63" y="52" width="8" height="8" fill="#8fb8d9"/>',
+  chamber:
+    '<rect x="30" y="42" width="40" height="22" fill="#cfc9e0"/><path d="M26 44a24 24 0 0 1 48 0z" fill="#5a4bb5"/><circle cx="50" cy="15" r="9" fill="#d6ccff" opacity=".35"/><circle cx="50" cy="15" r="5.5" fill="#d6ccff"/><rect x="45" y="50" width="10" height="14" rx="5" fill="#2a2146"/><rect x="34" y="48" width="6" height="8" fill="#9d90f0"/><rect x="60" y="48" width="6" height="8" fill="#9d90f0"/>',
+  synth:
+    '<rect x="30" y="56" width="40" height="8" rx="2" fill="#6f6c80"/><rect x="30" y="26" width="7" height="32" fill="#8d8aa3"/><rect x="63" y="26" width="7" height="32" fill="#8d8aa3"/><rect x="27" y="22" width="46" height="6" rx="2" fill="#5a4bb5"/><circle cx="50" cy="44" r="15" fill="none" stroke="#6fe0c8" stroke-width="1.5" stroke-dasharray="3 3"/><polygon points="50,31 59,44 50,57 41,44" fill="#4fc9b0"/><polygon points="50,35 55,44 50,53 45,44" fill="#d9fff6" opacity=".85"/>',
+  farm: '<rect x="14" y="48" width="44" height="16" fill="#7a5a3a"/><path d="M16 51h40M16 56h40M16 61h40" stroke="#9cc65f" stroke-width="2.5"/><rect x="60" y="36" width="24" height="28" fill="#b3452f"/><polygon points="57,38 72,24 87,38" fill="#7a2f22"/><rect x="68" y="50" width="8" height="14" fill="#5b2a1f"/><path d="M68 50l8 14M76 50l-8 14" stroke="#e8d9b8" stroke-width="1.2"/>',
+  smithy:
+    '<rect x="24" y="38" width="52" height="26" fill="#6e6e76"/><polygon points="20,40 50,22 80,40" fill="#3f3f46"/><rect x="30" y="46" width="14" height="12" rx="2" fill="#ff8a3d"/><rect x="33" y="49" width="8" height="6" fill="#ffd166"/><rect x="54" y="52" width="16" height="5" fill="#2e2e33"/><rect x="58" y="57" width="8" height="7" fill="#2e2e33"/><rect x="66" y="14" width="7" height="20" fill="#55555c"/><circle cx="70" cy="9" r="4" fill="#cfcfd6" opacity=".7"/>',
+  apoth:
+    '<rect x="32" y="30" width="36" height="34" fill="#cbb7e3"/><polygon points="28,32 50,10 72,32" fill="#4f7f5a"/><rect x="44" y="48" width="12" height="16" rx="6" fill="#4a3322"/><circle cx="40" cy="40" r="4" fill="#ffd98a"/><circle cx="60" cy="40" r="4" fill="#ffd98a"/><path d="M71 44h8v-6" stroke="#5b4430" stroke-width="1.5" fill="none"/><circle cx="79" cy="45" r="4.5" fill="#5fd17a"/><rect x="77.5" y="37" width="3" height="4" fill="#5fd17a"/>',
+  tower:
+    '<rect x="38" y="24" width="24" height="40" fill="#6d6a8f"/><rect x="38" y="56" width="24" height="8" fill="#55527a"/><polygon points="34,26 50,2 66,26" fill="#3d3a8a"/><circle cx="50" cy="8" r="3" fill="#bfe3ff"/><rect x="45" y="32" width="10" height="10" rx="5" fill="#9fd8ff"/><rect x="45" y="50" width="10" height="14" rx="5" fill="#2e2b45"/><circle cx="30" cy="20" r="1.6" fill="#e6d5ff"/><circle cx="72" cy="14" r="1.4" fill="#e6d5ff"/><circle cx="68" cy="34" r="1.2" fill="#bfe3ff"/>',
+  watch:
+    '<rect x="38" y="30" width="3" height="34" fill="#7a5a3a"/><rect x="59" y="30" width="3" height="34" fill="#7a5a3a"/><path d="M39 64L61 34M61 64L39 34" stroke="#8a6648" stroke-width="2"/><rect x="33" y="20" width="34" height="11" fill="#a6784a"/><polygon points="30,21 50,6 70,21" fill="#7a4b2c"/><rect x="45" y="22" width="10" height="6" fill="#2a2146"/>',
+  guard:
+    '<rect x="34" y="26" width="32" height="38" fill="#9a958a"/><rect x="31" y="20" width="38" height="8" fill="#8a857a"/><rect x="31" y="15" width="7" height="6" fill="#8a857a"/><rect x="46.5" y="15" width="7" height="6" fill="#8a857a"/><rect x="62" y="15" width="7" height="6" fill="#8a857a"/><rect x="44" y="48" width="12" height="16" rx="6" fill="#4a3322"/><path d="M44 32h12v7c0 4-6 7-6 7s-6-3-6-7z" fill="#4f7f9a"/><rect x="49.2" y="2" width="1.6" height="14" fill="#5b4430"/><polygon points="50.8,2 62,5.5 50.8,9" fill="#c0392b"/>',
+  memorial:
+    '<rect x="44" y="16" width="12" height="44" fill="#b8b3c7"/><polygon points="44,16 50,6 56,16" fill="#cfc9e0"/><rect x="36" y="58" width="28" height="6" fill="#8d8aa3"/><path d="M47 30h6M50 27v8" stroke="#6a6784" stroke-width="1.5"/><rect x="30" y="56" width="4" height="7" fill="#f3efff"/><circle cx="32" cy="54" r="1.8" fill="#ffd166"/><rect x="66" y="56" width="4" height="7" fill="#f3efff"/><circle cx="68" cy="54" r="1.8" fill="#ffd166"/>',
+  portal:
+    '<rect x="24" y="64" width="52" height="5" rx="2" fill="#6f6c80"/><ellipse cx="50" cy="40" rx="22" ry="28" fill="#2a2146" stroke="#8d8aa3" stroke-width="7"/><ellipse cx="50" cy="40" rx="15" ry="21" fill="#9d90f0" opacity=".85"/><ellipse cx="50" cy="40" rx="8" ry="13" fill="#e6e0ff" opacity=".7"/>',
+};
+const art = k =>
+  `<svg viewBox="0 0 100 90" aria-hidden="true">${PATCH}${k === 'lodge' ? lodgeArt(S.lodge ? S.lodge.lv : 1) : k === 'wild' ? wildArt(wildNow()) : ART[k]}</svg>`;
+const EMPTY =
+  '<svg viewBox="0 0 100 90" aria-hidden="true"><ellipse cx="50" cy="66" rx="44" ry="20" fill="#caa67c" stroke="#8f6a43" stroke-width="2" stroke-dasharray="6 4"/><text x="50" y="75" text-anchor="middle" font-size="26" font-weight="700" fill="#7b5a3a">+</text></svg>';
+const tree = (x, y) =>
+  `<rect x="${x - 0.8}" y="${y}" width="1.6" height="3.4" fill="#6b4a2f"/><circle cx="${x}" cy="${y - 1}" r="4.2" fill="#4f8f3f"/><circle cx="${x - 1.3}" cy="${y - 2.4}" r="2.3" fill="#72b457"/>`;
+const RD = 'M0 40H100M0 69.4H100M50 24V150M24 24V40M76 24V40';
+const TERRAIN = `<svg class="vsvg" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="150" class="dr"/><ellipse cx="27" cy="76" rx="5" ry="2" class="dr2"/><ellipse cx="73" cy="47" rx="5" ry="2" class="dr2"/><ellipse cx="14" cy="96" rx="7" ry="2.4" class="dr2"/><ellipse cx="86" cy="98" rx="6" ry="2.2" class="dr2"/><path d="M0 0H100V27C88 32 76 25 62 29S34 35 20 29S6 27 0 30Z" class="gd"/><ellipse cx="20" cy="14" rx="20" ry="8" class="gd2"/><ellipse cx="82" cy="12" rx="17" ry="7" class="gd2"/><path d="${RD}" class="rl" stroke-width="6.6"/><path d="${RD}" class="rd" stroke-width="5"/>${tree(5, 24)}${tree(95, 24)}</svg>`;
+export function matsHtml(c) {
+  return (
+    `<div class="mh">${t('mats.need')}</div>` +
+    Object.keys(c)
+      .filter(r => c[r] > 0)
+      .map(r => {
+        const h = Math.floor(S.res[r] || 0),
+          n = c[r];
+        return `<div class="mr"><span class="mi" aria-hidden="true">${RESI[r]}</span><span class="mb ${h >= n ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * h) / n)}%"></i><em>${RESN[r]} ${h}/${n}</em></span></div>`;
+      })
+      .join('')
+  );
+}
+export function panelHtml(side) {
+  if (UI.msel === null) return '';
+  const has = !!S.started,
+    full = S.champs.length > 0, // any party can enter; PARTY_MAX is the most
+    bn = (S.bench || []).length;
+  let title = '',
+    d = '',
+    body = '',
+    btn = '';
+  if (UI.msel === 'chamber') {
+    title = t('bld.chamber');
+    if (!has) {
+      d = t('bld.chamber.first');
+      btn = `<button class="pb" data-act="summon5">${t('bld.chamber.hero')}</button>`;
+    } else {
+      const sc = SUMMON_GOLD;
+      d = t('bld.chamber.summon') + (legendFree('emberlyn') ? ' ' + t('bld.chamber.legend') : '');
+      body =
+        matsHtml({ gold: sc }) +
+        `<p class="pn">${t('bld.chamber.odds')} ${starOdds()
+          .map(([s, p]) => `${s}★ ${+p.toFixed(1)}%`)
+          .join(' · ')}</p><p class="pn">${t('bld.chamber.reserve', { n: bn })}</p>`;
+      btn = `<button class="pb" data-act="summon1" ${S.res.gold < sc || bn >= 10 || UI.busy ? 'disabled' : ''}>${t(bn >= 10 ? 'bld.chamber.full' : 'bld.chamber.call')}</button>`;
+      if (shortHanded()) {
+        body += `<p class="pn">${t('bld.chamber.short')}</p>`;
+        btn += `<button class="pb" data-act="found">${t(abandon ? 'bld.chamber.abandon' : 'bld.chamber.found')}</button>`;
+      }
+    }
+  } else if (UI.msel === 'weather') {
+    const x = wxNow(),
+      ci = Math.floor(x.h / 4);
+    title = x.w.e + ' ' + x.w.n;
+    d = x.w.d + (x.phase === 'night' ? ' ' + t('wx.night') : '');
+    body =
+      `<div class="mh">${t('wx.today')}</div>` +
+      x.f
+        .map(
+          (k, i) =>
+            `<div class="pn" style="margin:3px 0;${i === ci ? 'color:var(--hudt);font-weight:700' : ''}">${WX[k].e} ${WXL[i]}: ${WX[k].n}${i === ci ? ' ' + t('wx.now') : ''}</div>`,
+        )
+        .join('') +
+      `<p class="pn">${t('wx.about')}</p>`;
+  } else if (typeof UI.msel === 'string' && UI.msel.startsWith('w:')) {
+    const w = wanderPanel(UI.msel.slice(2));
+    if (!w) return '';
+    ({ t: title, d, body } = w);
+  } else if (UI.msel === 'guard') {
+    have(S.def);
+    const D = S.def;
+    title = t('bld.guard');
+    d = t('bld.guard.about');
+    body = `<p class="pn">${t('bld.guard.state', { n: D.guards.length, max: gSlots(), patrol: D.guards.filter(g => g.pat).length, wall: D.wall, cut: Math.round((1 - dmul()) * 100) })}</p>`;
+    btn = `<button class="pb" data-act="opendef">${t('bld.guard.open')}</button><button class="pb" data-act="inside">${t('bld.enter')}</button>`;
+  } else if (UI.msel === 'wild') {
+    const w = wildNow();
+    title = t('bld.wild');
+    d = w.open
+      ? t('bld.wild.open', { zone: w.z.e + ' ' + w.z.n, left: dur(w.left) })
+      : t('bld.wild.closed', { zone: w.nz.e + ' ' + w.nz.n, left: dur(w.left) });
+    body = S.exp
+      ? `<p class="pn">${t('bld.wild.out', { left: dur(S.exp.end - Date.now()) })}</p>`
+      : '';
+    btn = `<button class="pb" data-act="openwild">${t('bld.wild.button')}</button>`;
+  } else if (UI.msel === 'lodge') {
+    have(S.lodge);
+    const L = S.lodge,
+      rs = L.rooms.filter(Boolean).length,
+      ch = L.chefs.filter(Boolean).length;
+    title = t('bld.lodge', { lv: L.lv });
+    d = t('bld.lodge.about');
+    const rx = L.hp > 0 ? atSpot('lodge') : [];
+    body = `<p class="pn">${t('bld.lodge.state', { rooms: rs, max: 5 * L.lv, chefs: ch, lv: L.lv, menu: MEALS[L.lv - 1] })}</p><p class="pn">${t('bld.lodge.relax', { who: rx.length ? rx.map(c => c.name).join(', ') : t('bld.lodge.nobody') })}</p>`;
+    btn =
+      `<button class="pb" data-act="openlg">${t('bld.lodge.open')}</button>` +
+      (L.hp > 0 ? `<button class="pb" data-act="inside">${t('bld.enter')}</button>` : '');
+    {
+      const mh = lodgeMax(L);
+      body = hpBarHtml(L.hp, mh) + body;
+      if (L.hp < mh) {
+        const rc = repCost(lodgeBase(L), L.hp, mh);
+        body +=
+          (L.hp <= 0 ? `<p class="pn">${t('bld.lodge.wrecked')}</p>` : '') +
+          matsHtml(rc).replace(t('mats.need'), t('mats.repair'));
+        btn += `<button class="pb" data-act="repair" ${afford(rc) && !UI.busy ? '' : 'disabled'}>${t('bld.repair')}</button>`;
+      }
+    }
+  } else if (UI.msel === 'synth') {
+    title = t('bld.synth');
+    d = t('bld.synth.about');
+    body = `<p class="pn">${t('bld.synth.reserve', { n: bn })}</p>`;
+    btn = `<button class="pb" data-act="opensy" ${!has || UI.busy ? 'disabled' : ''}>${t('bld.synth.open')}</button>`;
+  } else if (UI.msel === 'portal') {
+    title = t('bld.portal');
+    UI.sel = Math.max(1, Math.min(UI.sel, partyCap()));
+    const L = mon(UI.sel),
+      cap = partyCap(),
+      low = S.champs.length ? S.champs.reduce((a, c) => (floorOf(c) < floorOf(a) ? c : a)) : null;
+    const short =
+      full && S.champs.length < PARTY_MAX
+        ? ' ' + t('portal.short', { n: S.champs.length, max: PARTY_MAX })
+        : '';
+    d = !has
+      ? t('portal.noHero')
+      : !full
+        ? t('portal.empty')
+        : UI.sel === RAID.level
+          ? t('portal.raid', { level: UI.sel, n: RAID.camps.length })
+          : !seenL(UI.sel)
+            ? t('portal.unknown', { level: UI.sel })
+            : t('portal.level', { level: UI.sel, n: L.count, foes: L.name.toLowerCase() }) +
+              (L.bn ? ' ' + t('portal.bottleneck') : '');
+    d += short;
+    if (full)
+      body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div><p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
+    btn = `<button class="pb" data-act="enter" ${!full || UI.busy ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
+  } else {
+    const p = S.plots[UI.msel];
+    if (p) {
+      title = t('bld.plot', { name: BLD[p.k].n, lv: p.l });
+      d = BLD[p.k].d + '.';
+      if (p.l >= 10) body = `<p class="pn">${t('bld.max')}</p>`;
+      else {
+        const c = bcost(p.k, p.l);
+        body = matsHtml(c);
+        btn = `<button class="pb" data-act="up" ${afford(c) && !UI.busy ? '' : 'disabled'}>${t('bld.upgrade', { lv: p.l + 1 })}</button>`;
+      }
+      if (JOB[p.k]) {
+        body =
+          `<p class="pn">${t('bld.workers', { n: (p.w || []).length, max: slots(p) })}</p>` + body;
+        btn = `<button class="pb" data-act="openwk">${t('bld.manage')}</button>` + btn;
+      }
+      if (p.k === 'memorial') {
+        const gN = allC().filter(c => c.grief).length,
+          fl = (S.fallen || []).slice(-4).reverse();
+        body =
+          `<p class="pn">${t('bld.grieving', { n: gN })}${fl.length ? '<br>' + t('bld.remembered', { names: fl.map(x => x.n).join(', ') }) : ''}</p>` +
+          body;
+      }
+      if (p.hp > 0 && ROOMS[p.k])
+        btn += `<button class="pb" data-act="inside">${t('bld.enter')}</button>`;
+      const mh = maxHp(p);
+      if (p.hp < mh) {
+        const rc = repCost(bcost(p.k, p.l - 1), p.hp, mh);
+        body =
+          hpBarHtml(p.hp, mh) +
+          (p.hp <= 0
+            ? `<p class="pn">${t('bld.wrecked')}</p>`
+            : `<p class="pn">${t('bld.repairFirst')}</p>`) +
+          matsHtml(rc).replace(t('mats.need'), t('mats.repair'));
+        btn =
+          (JOB[p.k] ? `<button class="pb" data-act="openwk">${t('bld.manage')}</button>` : '') +
+          `<button class="pb" data-act="repair" ${afford(rc) && !UI.busy ? '' : 'disabled'}>${t('bld.repair')}</button>`;
+      } else body = hpBarHtml(p.hp, mh) + body;
+    } else if (UI.bk) {
+      const c = bcost(UI.bk, 0),
+        lk = bldLocked(UI.bk);
+      title = BLD[UI.bk].n;
+      d = BLD[UI.bk].d + '.';
+      body = (lk ? `<p class="pn">🔒 ${lk}</p>` : '') + matsHtml(c);
+      btn = `<button class="pb" data-act="build" ${afford(c) && !UI.busy && !lk ? '' : 'disabled'}>${t('bld.build')}</button>`;
+    } else return '';
+  }
+  return `<div class="ip ${side}" role="region" aria-label="${t('panel.details')}"><button class="x" data-act="close" aria-label="${t('panel.close')}">✕</button><h3>${title}</h3><p class="pd">${d}</p>${body}${btn}</div>`;
+}
+export function barHtml() {
+  if (typeof UI.msel === 'number' && !S.plots[UI.msel])
+    return `<div class="bb"><div class="bs">${Object.keys(BLD)
+      // Grouped by category, in BLD_CAT's order.
+      .sort(
+        (a, b) =>
+          Object.keys(BLD_CAT).indexOf(BLD[a].cat) - Object.keys(BLD_CAT).indexOf(BLD[b].cat),
+      )
+      .map(
+        k =>
+          `<button class="bc ${UI.bk === k ? 'on' : ''} ${afford(bcost(k, 0)) && !bldLocked(k) ? '' : 'dim'}" data-bk="${k}" aria-label="${BLD[k].n}">${art(k)}<span>${BLD[k].n}</span></button>`,
+      )
+      .join('')}</div></div>`;
+  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && allC().length && !UI.busy ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
+}
+export const hudHtml = () =>
+  `<div class="hud">${['wood', 'stone', 'gold', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(S.res[r] || 0)}</b></span>`).join('')}</div>`;
+export function mapHtml() {
+  const side =
+    UI.msel === 'chamber' || UI.msel === 'synth' || UI.msel === 'lodge' || UI.msel === 'guard'
+      ? 'r'
+      : UI.msel === 'portal' || UI.msel === 'wild' || UI.msel === 'weather'
+        ? 'l'
+        : typeof UI.msel === 'string' && UI.msel.startsWith('w:')
+          ? (WALK[UI.msel.slice(2)] || { x: 0 }).x < 50
+            ? 'r'
+            : 'l'
+          : typeof UI.msel === 'number'
+            ? PP[UI.msel][0] < 50
+              ? 'r'
+              : 'l'
+            : '';
+  const hud = hudHtml();
+  const plots = S.plots
+    .map(
+      (p, i) =>
+        `<button class="mp ${UI.msel === i ? 'on' : ''} ${p && p.hp <= 0 ? 'wreck' : ''}" style="left:${PP[i][0]}%;top:${PP[i][1]}%" data-sel="${i}" aria-label="${p ? t('map.plot', { name: BLD[p.k].n, lv: p.l }) : t('map.empty')}">${p ? art(p.k) : EMPTY}${p ? `<b class="lvb">${p.hp <= 0 ? t('map.wrecked') : t('map.lv', { lv: p.l })}</b>${hpMini(p.hp, maxHp(p))}` : ''}</button>`,
+    )
+    .join('');
+  const fx = [
+    ['chamber', 24, 15.8, t('map.chamber'), 'big'],
+    ['synth', 50, 15.8, t('map.synth'), 'mid'],
+    ['portal', 76, 15.8, t('map.portal'), 'big'],
+    ['lodge', 50, 72, t('map.lodge'), 'wide'],
+    ['wild', 85, 72, t('map.wild'), 'mid'],
+    ['guard', 15, 72, t('map.guard'), 'mid'],
+  ]
+    .map(
+      ([k, x, y, n, z]) =>
+        `<button class="mp ${z} ${UI.msel === k ? 'on' : ''} ${k === 'wild' && wildNow().open ? 'gopen' : ''} ${k === 'lodge' && S.lodge && S.lodge.hp <= 0 ? 'wreck' : ''}" style="left:${x}%;top:${y}%" data-sel="${k}" aria-label="${n}">${art(k)}${k === 'lodge' && S.lodge ? `<b class="lvb">${S.lodge.hp <= 0 ? t('map.wrecked') : t('map.lv', { lv: S.lodge.lv })}</b>${hpMini(S.lodge.hp, lodgeMax(S.lodge))}` : ''}</button>`,
+    )
+    .join('');
+  const wq = wxNow(),
+    ov = `<div class="wxo ${wq.phase}"></div><div class="wxp ${wq.k}"></div>`;
+  have(S.def);
+  const pts = S.def.guards
+    .filter(g => g.pat)
+    .slice(0, 3)
+    .map((g, i) => `<span class="pt pt${i}" aria-hidden="true">💂</span>`)
+    .join('');
+  return TERRAIN + fx + plots + pts + walkersHtml() + ov + hud + panelHtml(side) + barHtml();
+}
+let abandon = false;
+export function act(a) {
+  if (a !== 'found') abandon = false;
+  if (a === 'close') {
+    UI.msel = null;
+    UI.bk = null;
+  } else if (a === 'found') {
+    if (!abandon) {
+      abandon = true;
+      draw();
+      return;
+    }
+    abandon = false;
+    foundTown();
+    return;
+  } else if (a === 'summon5') {
+    heroOpen('new');
+    return;
+  } else if (a === 'summon1') {
+    summonOne();
+    return;
+  } else if (a === 'lvm') UI.sel = Math.max(1, UI.sel - 1);
+  else if (a === 'lvp') UI.sel = Math.min(partyCap(), UI.sel + 1);
+  else if (a === 'enter') {
+    fight(UI.sel);
+    return;
+  } else if (a === 'repair') {
+    if (UI.busy) return;
+    if (UI.msel === 'lodge') {
+      have(S.lodge);
+      const L = S.lodge,
+        m = lodgeMax(L),
+        rc = repCost(lodgeBase(L), L.hp, m);
+      if (!afford(rc)) return;
+      for (const r in rc) S.res[r] -= rc[r];
+      L.hp = m;
+    } else {
+      const p = S.plots[/** @type {number} */ (UI.msel)];
+      if (!p) return;
+      const m = maxHp(p),
+        rc = repCost(bcost(p.k, p.l - 1), p.hp, m);
+      if (!afford(rc)) return;
+      for (const r in rc) S.res[r] -= rc[r];
+      p.hp = m;
+    }
+    save();
+  } else if (a === 'openwk') {
+    UI.tab = 'work';
+    UI.wk = UI.msel;
+    UI.msel = null;
+    UI.wsel = null;
+    UI.esel = UI.erune = null;
+    UI.emsg = '';
+    UI.wmsg = '';
+    window.scrollTo(0, 0);
+  } else if (a === 'walk') {
+    UI.msel = null;
+    UI.bk = null;
+    UI.twBack = false;
+    SET.town = 'walk';
+    saveSet();
+  } else if (a === 'inside') {
+    const k = UI.msel;
+    UI.msel = null;
+    UI.bk = null;
+    draw();
+    enterRoom(k);
+    return;
+  } else if (a === 'opendef') {
+    UI.tab = 'def';
+    UI.msel = null;
+    UI.dsel = null;
+    UI.dmsg = '';
+    window.scrollTo(0, 0);
+  } else if (a === 'openwild') {
+    UI.tab = 'wild';
+    UI.msel = null;
+    window.scrollTo(0, 0);
+  } else if (a === 'openlg') {
+    UI.tab = 'lodge';
+    UI.msel = null;
+    UI.lsel = null;
+    UI.lmsg = '';
+    window.scrollTo(0, 0);
+  } else if (a === 'opensy') {
+    UI.tab = 'synth';
+    UI.msel = null;
+    UI.syc = false;
+    UI.sym = '';
+    window.scrollTo(0, 0);
+  } else if (a === 'build' || a === 'up') {
+    const p = S.plots[/** @type {number} */ (UI.msel)],
+      k = a === 'up' ? p && p.k : UI.bk;
+    if (!k || UI.busy || (p && p.hp < maxHp(p)) || (!p && bldLocked(k))) return;
+    const c = bcost(k, p ? p.l : 0);
+    if (!afford(c)) return;
+    for (const r in c) S.res[r] -= c[r];
+    if (p) {
+      p.l++;
+      p.hp = (p.hp ?? 0) + 40;
+    } else {
+      S.plots[/** @type {number} */ (UI.msel)] = { k, l: 1, hp: 100 };
+      UI.bk = null;
+    }
+    save();
+  }
+  draw();
+}
+export function bindMap(el) {
+  el.querySelectorAll('[data-sel]').forEach(
+    b =>
+      (b.onclick = () => {
+        const v = b.dataset.sel,
+          n = isNaN(+v) ? v : +v;
+        UI.msel = UI.msel === n ? null : n;
+        UI.bk = null;
+        draw();
+      }),
+  );
+  el.querySelectorAll('[data-bk]').forEach(
+    b =>
+      (b.onclick = () => {
+        UI.bk = UI.bk === b.dataset.bk ? null : b.dataset.bk;
+        draw();
+      }),
+  );
+  el.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => act(b.dataset.act)));
+}

@@ -1,0 +1,32 @@
+{
+  "1:1": {
+    "wins": 0.95,
+    "deaths": 0.5,
+    "secs": 102,
+    "cleared": 1
+  },
+  "1:2": {
+    "wins": 1,
+    "deaths": 0,
+    "secs": 63,
+    "cleared": 1
+  },
+  "2:2": {
+    "wins": 1,
+    "deaths": 0,
+    "secs": 33,
+    "cleared": 0.91
+  },
+  "3:2": {
+    "wins": 1,
+    "deaths": 0,
+    "secs": 39,
+    "cleared": 0.92
+  },
+  "5:2": {
+    "wins": 1,
+    "deaths": 0,
+    "secs": 70,
+    "cleared": 0.84
+  }
+}

@@ -1,0 +1,297 @@
+// Screen switching, lobby, banner, fairy tips, and the main draw().
+import { t } from './text.js';
+import { PARTY_MAX } from './champions.js';
+import { BLD } from './buildings.js';
+import { S, UI, afford, byId, save } from './core.js';
+import { wxNow } from './weather.js';
+import { allUnits, lostCheck, shortHanded, tryPromote } from './units.js';
+import { bindSynth, codexHtml, fallenHtml, synthHtml, unitsHtml } from './unitsview.js';
+import { bindInv } from './inventory.js';
+import { relFix } from './relationships.js';
+import { canFill, lodgeFix } from './lodge.js';
+import { bindLodge, lodgeHtml } from './lodgeview.js';
+import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
+import { bindWork, workHtml } from './townview.js';
+import { expEligible, noParty, wildNow } from './wildgate.js';
+import { bindWild, wildHtml } from './wildgateview.js';
+import { DAY, LIMIT, defFix, left } from './defenses.js';
+import { bindDef, defHtml } from './defensesview.js';
+import { relicLine } from './combat.js';
+import { bindStore, storeHtml } from './store.js';
+import { bindMap, mapHtml } from './map.js';
+import { townView, twMount } from './townwalk.js';
+import { heroCheck } from './hero.js';
+import { SET, saveSet } from './audio.js';
+
+function lobbyDraw() {
+  const g = byId;
+  g('lres').innerHTML = [
+    ['🪵', S.res.wood],
+    ['🪨', S.res.stone],
+    ['🪙', S.res.gold],
+    ['👥', S.pop],
+  ]
+    .map(([i, v]) => `<span>${i} <b>${v}</b></span>`)
+    .join('');
+  g('lsay').textContent = tip();
+  g('ldot').hidden = !(
+    Object.keys(BLD).some(k => afford(bcost(k, 0)) && !bldLocked(k)) || S.report
+  );
+  g('lbreak').textContent =
+    wxNow().w.e +
+    ' ' +
+    wxNow().w.n +
+    ' · ' +
+    (S.started && S.clearedAt ? t('lobby.breakIn', { left: left() }) : t('lobby.begin'));
+}
+function tabs() {
+  const t = UI.tab === 'units',
+    g = byId;
+  g('lobby').hidden = UI.view !== 'lobby';
+  g('game').hidden = UI.view === 'lobby';
+  lobbyDraw();
+  const tw = UI.tab === 'town';
+  g('island').hidden = !tw;
+  g('main').hidden = !tw;
+  g('units').hidden = !t;
+  g('store').hidden = UI.tab !== 'store';
+  g('synth').hidden = UI.tab !== 'synth';
+  g('lodge').hidden = UI.tab !== 'lodge';
+  g('work').hidden = UI.tab !== 'work';
+  g('wild').hidden = UI.tab !== 'wild';
+  g('def').hidden = UI.tab !== 'def';
+  g('tt').classList.toggle('on', tw || ['synth', 'lodge', 'work', 'wild', 'def'].includes(UI.tab));
+  g('tu').classList.toggle('on', t);
+  g('ts').classList.toggle('on', UI.tab === 'store');
+  if (UI.tab === 'store') {
+    g('store').innerHTML = storeHtml();
+    bindStore(g('store'));
+  }
+  if (UI.tab === 'synth') {
+    g('synth').innerHTML = synthHtml();
+    bindSynth(g('synth'));
+  }
+  if (UI.tab === 'lodge') {
+    g('lodge').innerHTML = lodgeHtml();
+    bindLodge(g('lodge'));
+  }
+  if (UI.tab === 'work') {
+    g('work').innerHTML = workHtml();
+    bindWork(g('work'));
+  }
+  if (UI.tab === 'def') {
+    g('def').innerHTML = defHtml();
+    bindDef(g('def'));
+  }
+  if (UI.tab === 'wild') {
+    S.expNew = false;
+    g('wild').innerHTML = wildHtml();
+    bindWild(g('wild'));
+  }
+  if (t) {
+    S.legendNew = false;
+    S.evNew = '';
+    g('units').innerHTML = unitsHtml() + fallenHtml() + codexHtml();
+    g('units')
+      .querySelectorAll('[data-u]')
+      .forEach(
+        b =>
+          (b.onclick = () => {
+            const u = allUnits(),
+              j = Number(b.dataset.u);
+            if (
+              UI.usw &&
+              !UI.busy &&
+              u[j].loc !== u[UI.usel].loc &&
+              noParty(
+                (u[UI.usel].loc === 'Reserve' ? u[UI.usel] : u[j]).c,
+                (u[UI.usel].loc === 'Reserve' ? u[j] : u[UI.usel]).c,
+              )
+            ) {
+              UI.usw = false;
+              UI.imsg = noParty(
+                (u[UI.usel].loc === 'Reserve' ? u[UI.usel] : u[j]).c,
+                (u[UI.usel].loc === 'Reserve' ? u[j] : u[UI.usel]).c,
+              );
+            } else if (UI.usw && !UI.busy && u[j].loc !== u[UI.usel].loc) {
+              const a = u[UI.usel],
+                o = u[j],
+                pi = a.loc === 'Party' ? a.i : o.i,
+                bi = a.loc === 'Reserve' ? a.i : o.i,
+                t = S.champs[pi];
+              S.champs[pi] = S.bench[bi];
+              S.bench[bi] = t;
+              UI.usel = a.loc === 'Reserve' ? pi : S.champs.length + bi;
+              UI.usw = false;
+              save();
+            } else {
+              UI.usw = false;
+              UI.usel = j;
+              UI.isel = null;
+              UI.imsg = '';
+              UI.promoArm = false;
+              UI.promoMsg = '';
+            }
+            draw();
+          }),
+      );
+    const pr = g('promo');
+    if (pr)
+      pr.onclick = () => {
+        const c = allUnits()[UI.usel] && allUnits()[UI.usel].c;
+        if (!c) return;
+        if (!UI.promoArm) {
+          UI.promoArm = true;
+          draw();
+          return;
+        }
+        UI.promoArm = false;
+        tryPromote(c);
+        draw();
+      };
+    const sw = g('sw');
+    if (sw)
+      sw.onclick = () => {
+        const u = allUnits()[UI.usel];
+        if (u && u.loc === 'Reserve' && S.champs.length < PARTY_MAX && !UI.usw) {
+          if (noParty(u.c)) {
+            UI.imsg = noParty(u.c);
+            draw();
+            return;
+          }
+          S.bench.splice(u.i, 1);
+          S.champs.push(u.c);
+          UI.usel = S.champs.length - 1;
+          UI.imsg = '';
+          save();
+          draw();
+          return;
+        }
+        UI.usw = !UI.usw;
+        draw();
+      };
+    g('units')
+      .querySelectorAll('[data-ut]')
+      .forEach(
+        b =>
+          (b.onclick = () => {
+            UI.utab = b.dataset.ut || 'combat';
+            draw();
+          }),
+      );
+    g('units')
+      .querySelectorAll('[data-el]')
+      .forEach(
+        b =>
+          (b.onclick = () => {
+            const u = allUnits()[UI.usel];
+            if (!u || UI.busy || S.res.gold < 80) return;
+            S.res.gold -= 80;
+            u.c.el = b.dataset.el;
+            save();
+            draw();
+          }),
+      );
+    g('units')
+      .querySelectorAll('[data-skin]')
+      .forEach(
+        b =>
+          (b.onclick = () => {
+            const u = allUnits()[UI.usel];
+            if (u) {
+              u.c.skin = b.dataset.skin;
+              save();
+              draw();
+            }
+          }),
+      );
+    g('units')
+      .querySelectorAll('[data-gostore]')
+      .forEach(
+        b =>
+          (b.onclick = () => {
+            const u = allUnits()[UI.usel];
+            UI.tab = 'store';
+            UI.sf = u ? u.c.role : 'all';
+            UI.scf = null;
+            UI.smsg = '';
+            draw();
+          }),
+      );
+    bindInv();
+  }
+}
+function banner() {
+  if (!S.started) return '';
+  return (
+    (S.report
+      ? `<p style="background:var(--panel);border:1px solid var(--bad);border-radius:10px;padding:8px 10px;font-size:calc(14px*var(--ts,1))">${S.report}</p>`
+      : '') +
+    `<p style="font-size:calc(14px*var(--ts,1));color:var(--mute);margin:10px 0 0">Clear level ${S.unlocked} within <b class="cdv">${left()}</b> or the dungeon breaks.</p>` +
+    relicLine()
+  );
+}
+// The fairy's tip for right now (its wording is in js/text.js, under tip.).
+function tip() {
+  if (UI.busy) return t('tip.fighting');
+  if (!S.started) return t('tip.welcome', { max: PARTY_MAX });
+  if (S.legendNew) return t('tip.legend');
+  if (S.evNew) return '💞 ' + S.evNew;
+  if (shortHanded()) return t('tip.shortHanded');
+  if (!UI.busy && S.champs.length < PARTY_MAX)
+    return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });
+  if (S.report)
+    return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
+  if (S.last === 'loss') return t('tip.lost');
+  if (S.unlocked === 1 && !S.gear) return t('tip.firstFloor');
+  if (LIMIT - (Date.now() - S.clearedAt) < DAY)
+    return t('tip.hurry', { left: left(), level: S.unlocked });
+  if (S.plots.some(p => p && p.hp <= 0) || (S.lodge && S.lodge.hp <= 0)) return t('tip.wrecked');
+  if (S.expNew) return t('tip.gatherersBack');
+  if (S.lodge && S.lodge.fedOK === false) return t('tip.hungry');
+  if (S.started && wildNow().open && !S.exp && expEligible().length)
+    return t('tip.wildgate', { zone: wildNow().z.n });
+  if (canFill()) return t('tip.rooms');
+  if (S.lodge && S.lodge.rooms.some(Boolean) && !S.lodge.chefs.some(Boolean)) return t('tip.chef');
+  for (const k in BLD) {
+    if (afford(bcost(k, 0)) && !bldLocked(k)) return t('tip.build', { building: BLD[k].n });
+  }
+  if (S.res.gold >= 60 && !(S.bench || []).length) return t('tip.summon');
+  if (!S.plots.some(p => p)) return t('tip.firstBuild');
+  return t('tip.keepSealed', { level: S.unlocked, left: left() });
+}
+function fairy() {
+  const e = document.getElementById('fsay');
+  if (e) e.textContent = tip();
+}
+export function draw() {
+  lostCheck();
+  relFix();
+  lodgeFix();
+  hpFix();
+  defFix();
+  jobFix();
+  calcB();
+  fairy();
+  tabs();
+  if (UI.tab === 'town') {
+    const isl = byId('island');
+    // Sent to the map from the streets: once nothing is selected there, go back to the streets.
+    if (UI.twBack && UI.msel === null) {
+      UI.twBack = false;
+      SET.town = 'walk';
+      saveSet();
+    }
+    if (townView() === 'walk') twMount(isl);
+    else {
+      isl.innerHTML = mapHtml();
+      bindMap(isl);
+    }
+    const wall = S.def ? S.def.wall : 0;
+    isl.style.boxShadow = wall
+      ? `inset 0 0 0 ${2 + 3 * wall}px #9a958a,inset 0 0 0 ${3 + 3 * wall}px #6f6a60`
+      : '';
+    byId('main').innerHTML = banner();
+  }
+  heroCheck();
+}

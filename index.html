@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Skyhold</title>
+    <meta
+      name="claude:search"
+      content="Skyhold is a phone-friendly fantasy auto-battler with island town management. Summon champions, climb a real-time dungeon, build and walk inside town buildings, and defend against dungeon breaks. A cozy top-down strategy and idle-RPG game."
+    />
+    <meta
+      name="claude:search"
+      content="Skyhold is a phone-friendly fantasy game. Summon five champions in a chamber on a floating island, send them through a dungeon portal to fight monsters across 100 levels, then spend the loot to build up your island town. Similar to an auto-battler with town management."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="lobby">
+      <div class="ltop">
+        <div class="lchip">🏝️ <b>Skyhold</b></div>
+        <div class="lchip" id="lres"></div>
+      </div>
+      <div class="lbadge" id="lbreak"></div>
+      <div class="lnote" id="lnote" role="alert" hidden></div>
+      <svg class="lart" viewBox="0 0 300 250" aria-hidden="true">
+        <ellipse cx="60" cy="40" rx="36" ry="10" fill="#fff" opacity=".7" />
+        <ellipse cx="245" cy="72" rx="42" ry="11" fill="#fff" opacity=".6" />
+        <ellipse cx="215" cy="222" rx="40" ry="9" fill="#fff" opacity=".5" />
+        <path d="M46 134 Q150 124 254 134 L208 218 Q150 248 92 218 Z" fill="#8a6648" />
+        <path d="M112 190 L150 238 L186 192 Z" fill="#6f4f37" />
+        <ellipse cx="150" cy="132" rx="108" ry="26" fill="#79a35f" />
+        <path d="M52 128 a17 17 0 0 1 34 0 z" fill="#5a4bb5" />
+        <circle cx="69" cy="114" r="4" fill="#f3efff" />
+        <rect x="136" y="74" width="28" height="58" fill="#cfc9e0" />
+        <polygon points="132,76 168,76 150,46" fill="#5a4bb5" />
+        <rect x="146" y="96" width="8" height="12" fill="#5a4bb5" />
+        <rect x="96" y="112" width="28" height="20" fill="#e8d9b8" />
+        <polygon points="92,113 128,113 110,98" fill="#b3452f" />
+        <rect x="178" y="114" width="26" height="18" fill="#e8d9b8" />
+        <polygon points="174,115 208,115 191,101" fill="#b3452f" />
+        <ellipse cx="240" cy="112" rx="10" ry="18" fill="#9d90f0" />
+        <ellipse cx="240" cy="112" rx="5" ry="12" fill="#f3efff" opacity=".85" />
+      </svg>
+      <div class="lfairy">
+        <span class="fi" aria-hidden="true">🧚</span>
+        <p id="lsay" aria-live="polite"></p>
+      </div>
+      <button id="town" class="lb">
+        <span class="le">🏘️</span><span data-t="lobby.town">Town</span><i id="ldot" hidden></i>
+      </button>
+      <button id="lset" class="lsb" aria-label="Settings" data-t-label="lobby.settings">⚙️</button>
+      <div id="settings" class="sdlg" hidden>
+        <div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sett">
+          <button class="x" id="sclose" aria-label="Close settings" data-t-label="set.close">
+            ✕
+          </button>
+          <h3 id="sett" data-t="set.title">Settings</h3>
+          <label class="srow"
+            ><span><span data-t="set.master">Master volume</span> <b id="v-master"></b></span
+            ><input type="range" min="0" max="100" step="5" data-vol="master"
+          /></label>
+          <label class="srow"
+            ><span><span data-t="set.music">Music</span> <b id="v-music"></b></span
+            ><input type="range" min="0" max="100" step="5" data-vol="music"
+          /></label>
+          <label class="srow"
+            ><span><span data-t="set.sfx">Sound effects</span> <b id="v-sfx"></b></span
+            ><input type="range" min="0" max="100" step="5" data-vol="sfx"
+          /></label>
+          <label class="stog"
+            ><input type="checkbox" id="smute" />
+            <span data-t="set.mute">Mute all sound</span></label
+          >
+          <label class="stog"
+            ><input type="checkbox" id="sanim" /> <span data-t="set.anim">Animations</span></label
+          >
+          <label class="stog"
+            ><input type="checkbox" id="s3d" /> <span data-t="set.3d">3D view</span></label
+          >
+          <small id="s3dwhy" class="s3dwhy"></small>
+          <label class="srow"
+            ><span data-t="set.gfx">Graphics quality</span
+            ><select id="sgfx">
+              <option value="auto" data-t="set.gfx.auto">Auto</option>
+              <option value="low" data-t="set.gfx.low">Low: fastest, no shadows</option>
+              <option value="medium" data-t="set.gfx.medium">Medium</option>
+              <option value="high" data-t="set.gfx.high">High: sharpest</option>
+            </select></label
+          >
+          <label class="srow"
+            ><span data-t="set.text">Text size</span
+            ><select id="sts">
+              <option value="1" data-t="set.text.normal">Normal</option>
+              <option value="1.15" data-t="set.text.large">Large</option>
+              <option value="1.3" data-t="set.text.larger">Larger</option>
+            </select></label
+          >
+          <p class="pd" data-t="set.musicLater">Music will arrive in a later version.</p>
+          <p class="pd sver" id="sver"></p>
+          <div class="serr" id="serr" hidden>
+            <span><span data-t="set.errors">Saved error reports</span>: <b id="serrn"></b></span>
+            <span class="crow"
+              ><button class="pb" id="serrcopy" data-t="set.errors.copy">Copy reports</button
+              ><button class="pb" id="serrclear" data-t="set.errors.clear">Clear</button></span
+            >
+            <textarea id="serrtxt" class="sr" readonly tabindex="-1" aria-hidden="true"></textarea>
+          </div>
+          <button class="pb" id="sdone" data-t="set.done">Done</button>
+        </div>
+      </div>
+    </div>
+    <div id="game" hidden>
+      <h1>Skyhold</h1>
+      <div class="fairy">
+        <span class="fi" aria-hidden="true">🧚</span>
+        <p id="fsay" aria-live="polite"></p>
+      </div>
+      <div class="tabs">
+        <button id="tl" data-t="tab.lobby">‹ Lobby</button
+        ><button id="tt" class="on" data-t="tab.town">Town</button
+        ><button id="tu" data-t="tab.units">Units</button
+        ><button id="ts" data-t="tab.store">Store</button>
+      </div>
+      <div id="island"></div>
+      <div id="main"></div>
+      <div id="units" hidden></div>
+      <div id="store" hidden></div>
+      <div id="synth" hidden></div>
+      <div id="lodge" hidden></div>
+      <div id="work" hidden></div>
+      <div id="wild" hidden></div>
+      <div id="def" hidden></div>
+
+      <button class="link" id="reset" data-t="set.reset">Start over</button>
+    </div>
+    <script src="vendor/three.min.js"></script>
+    <script src="js/assets3d.js"></script>
+    <script data-source-only>
+      // Opened by double-click: browsers do not load the game's modules from a file.
+      if (location.protocol === 'file:')
+        addEventListener('DOMContentLoaded', () =>
+          document.body.insertAdjacentHTML(
+            'afterbegin',
+            '<p class="filenote">Skyhold needs a local server to run from its source files: run <b>npm start</b> and open http://localhost:8080, or open the built <b>dist/skyhold.html</b>.</p>',
+          ),
+        );
+    </script>
+    <script type="module" src="js/game.js"></script>
+  </body>
+</html>
