@@ -374,8 +374,11 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   underneath, then health and mana bars (hold or hover for their name and what they are doing).
   A green ✚ on a portrait means a heal-over-time spell is working on them (✚2 for two; hold or
   hover for which, and the seconds left).
-  Tap a champion (on the map or their portrait) to select them: a small panel opens just above the
-  bars with their skills and usable bag items in one row (swipe it sideways if there are more).
+  Tap a champion (on the map or their portrait) to select them: their panel opens at the top left
+  (name, health and mana, Auto, Hold or Engage, Lead), and a button wheel at the bottom right, as
+  in Diablo Immortal: a big button attacks the nearest monster the party can see, up to four
+  ability bubbles sit round it (a dark sweep shows one coming back) and their first potion above.
+  More abilities and bag items go in a row in the panel (RAID.wheel).
   The stick then moves just them: they hold that spot until the party moves on. A tap on open
   ground does nothing. Tap a monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
 - **Monster card**: tap a monster (the party attacks it) or hold a finger on it (no order) to

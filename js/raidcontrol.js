@@ -309,6 +309,21 @@ export function raidCast(u, id) {
     }[id[0]]();
   return ok ? '' : t(id[0] === 'h' ? 'raid.noAlly' : 'raid.noMonster');
 }
+// The big attack button: the champion goes for the nearest monster the party can see.
+export function raidHitNearest(u) {
+  const g = raidNearestGob(
+    u,
+    R.gobs.filter(o => !o.dead && delveShown(o)),
+    RAID.hitReach,
+  );
+  if (!g) return t('raid.noMonster');
+  u.retreat = false;
+  u.cast = null;
+  u.order = { k: 'attack', g };
+  u.tag = t('raid.state.attack');
+  u.tagT = 0.8;
+  return '';
+}
 export function raidSelect(u) {
   R.sel = u;
   raidHud();
@@ -353,15 +368,16 @@ export function raidOrderMove(s, x, y) {
 // row of abilities and usable bag items, then their orders.
 export function raidSelHud() {
   const box = document.getElementById('rsel'),
+    wh = document.getElementById('rwheel'),
     u = R && R.sel;
-  if (!box) return;
+  if (!box || !wh) return;
   if (!u || u.dead || R.over) {
     if (u && u.dead) R.sel = null;
-    box.hidden = true;
+    box.hidden = wh.hidden = true;
     box.dataset.sig = '';
     return;
   }
-  box.hidden = false;
+  box.hidden = wh.hidden = false;
   const ab = raidAbilities(u),
     inv = u.c.inv,
     sig = [
@@ -375,17 +391,31 @@ export function raidSelHud() {
     ].join('|');
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
-    // One row of small buttons: abilities, then the potions and other things in the bag that
-    // can be used in battle.
+    // The wheel on the right (as in Diablo Immortal): a big attack button, the first four
+    // abilities around it and the first thing in the bag usable in battle (a potion) above.
+    const pot = inv.findIndex(it => it && isCon(it)),
+      pit = pot >= 0 ? inv[pot] : null,
+      main = u.c.eq && u.c.eq.main;
+    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitNearest')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${ab
+      .slice(0, RAID.wheel)
+      .map(
+        (a, k) =>
+          `<button class="rwb s${k}" data-ra="${a.id}" aria-label="${a.n}" title="${a.n}: ${a.d || ''}"><span>${a.e}</span><i class="rcd"></i><em></em></button>`,
+      )
+      .join(
+        '',
+      )}${pit ? `<button class="rwb pot" data-rb="${pot}" aria-label="${itemName(pit)}" title="${CONSUMABLE[pit.k].d}"><span>${itemIcon(pit)}</span><em>${pit.q}</em></button>` : ''}`;
+    // The panel's row: any further abilities, then the other things in the bag usable in battle.
     const items = inv
         .map((it, i) =>
-          it && isCon(it)
+          it && isCon(it) && i !== pot
             ? `<button class="rab" data-rb="${i}" title="${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>×${it.q}</em></button>`
             : '',
         )
         .join(''),
       list =
         ab
+          .slice(RAID.wheel)
           .map(
             a =>
               `<button class="rab" data-ra="${a.id}" title="${a.d || ''}"><span>${a.e}</span><b>${a.n}</b><em></em><i class="rcd"></i></button>`,
@@ -395,7 +425,9 @@ export function raidSelHud() {
     box.innerHTML = `<div class="rsh"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rsn"><b>${u.name}</b><small></small></div><button class="rtg ${u.manual ? '' : 'on'}" data-rx="auto" title="${t('raid.autoNote', { name: u.name })}">${t(u.manual ? 'raid.manual' : 'raid.auto')}</button><button data-rx="close" aria-label="${t('raid.deselect')}">✕</button></div>${
       list
         ? `<div class="rlist">${list}</div>`
-        : `<p class="rhint">${t('raid.noAbilities', { name: u.name })}</p>`
+        : ab.length
+          ? ''
+          : `<p class="rhint">${t('raid.noAbilities', { name: u.name })}</p>`
     }${
       (R.ex && !R.auto) || u.order
         ? `<div class="rst">${
@@ -409,13 +441,22 @@ export function raidSelHud() {
   /** @type {HTMLElement} */ (box.querySelector('.rsn small')).textContent =
     `❤️ ${Math.ceil(u.hp)}/${u.max} · 🔷 ${Math.floor(u.mp)}/${u.mmax}`;
   ab.forEach(a => {
-    const b = box.querySelector(`[data-ra="${a.id}"]`);
+    const b = box.querySelector(`[data-ra="${a.id}"]`) || wh.querySelector(`[data-ra="${a.id}"]`);
     if (!b) return;
     const w = a.wait();
     b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
-    /** @type {HTMLElement} */ (b.querySelector('.rcd')).style.height =
-      (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%';
+    // The dark part shrinks as the ability comes back (a sweep round a bubble).
+    /** @type {HTMLElement} */ (b.querySelector('.rcd')).style.setProperty(
+      '--cd',
+      (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%',
+    );
     /** @type {HTMLElement} */ (b.querySelector('em')).textContent =
-      w > 0.05 ? w.toFixed(1) + 's' : a.mp ? t('raid.mana', { n: a.mp }) : t('raid.free');
+      w > 0.05
+        ? w.toFixed(1) + 's'
+        : b.classList.contains('rwb')
+          ? ''
+          : a.mp
+            ? t('raid.mana', { n: a.mp })
+            : t('raid.free');
   });
 }

@@ -107,17 +107,22 @@ module.exports = Object.fromEntries(
         await page.touchscreen.tap(at.x, at.y);
         await page.waitForTimeout(100);
         eq(await page.evaluate(() => R.sel === R.units[0]), true, 'tapped a champion');
-        // Their skills show, one button each, in the panel just above the party bars.
+        // Their skills show, one button each: on the wheel above the party bars (the rest in
+        // their panel at the top), the two not overlapping.
         eq(
           await page.evaluate(() => {
             const p = byId('rsel').getBoundingClientRect(),
+              w = byId('rwheel').getBoundingClientRect(),
               bars = byId('rparty').getBoundingClientRect();
             return [
-              document.querySelectorAll('#rsel [data-ra]').length === raidAbilities(R.sel).length,
-              p.bottom <= bars.top,
+              document.querySelectorAll('#rsel [data-ra], #rwheel [data-ra]').length ===
+                raidAbilities(R.sel).length,
+              w.bottom <= bars.top,
+              // the panel and the wheel do not overlap
+              p.bottom <= w.top || p.right <= w.left,
             ];
           }),
-          [true, true],
+          [true, true, true],
           'skills shown above the party bars',
         );
         await look('battle, champion picked');

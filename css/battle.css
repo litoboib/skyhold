@@ -405,12 +405,14 @@
 .rpm {
   cursor: pointer;
 }
+/* The selected champion's panel, top left (as Diablo Immortal shows its hero); their abilities
+   are on the wheel at the bottom right (.rwheel). */
 .rsel {
   position: absolute;
   left: 8px;
-  right: 8px;
-  bottom: calc(66px + var(--rpartyh, 58px));
-  max-height: 34%;
+  top: 52px;
+  width: min(250px, 64%);
+  max-height: 38%;
   overflow-y: auto;
   padding: 6px 8px;
   border-radius: 12px;
@@ -506,8 +508,111 @@
   left: 0;
   right: 0;
   bottom: 0;
+  height: var(--cd, 0%);
   background: rgba(0, 0, 0, 0.45);
   pointer-events: none;
+}
+/* The button wheel, bottom right above the party: a big attack button with up to four ability
+   bubbles in an arc round it and a potion above. A dark sweep shows an ability coming back. */
+.rwheel {
+  position: absolute;
+  right: 6px;
+  bottom: calc(70px + var(--rpartyh, 58px));
+  width: 156px;
+  height: 156px;
+  pointer-events: none;
+}
+.rwheel[hidden] {
+  display: none;
+}
+.rwb {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #8a7458;
+  background: radial-gradient(circle at 50% 35%, #4a3d31, #1c1612 75%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font: inherit;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.rwb span {
+  font-size: calc(22px * var(--ts, 1));
+  line-height: 1;
+}
+.rwb .rcd {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(rgba(0, 0, 0, 0.65) var(--cd, 0%), transparent 0);
+  pointer-events: none;
+}
+.rwb em {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  font-size: calc(13px * var(--ts, 1));
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.rwb.off {
+  filter: saturate(0.3) brightness(0.75);
+}
+/* Where each sits: the big one in the corner, the four on an arc from its left to above it. */
+.rwb.big {
+  left: 112px;
+  top: 112px;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  border: 3px solid #c9a35a;
+  background: radial-gradient(circle at 50% 35%, #6b4a2c, #20140c 75%);
+}
+.rwb.big span {
+  font-size: calc(32px * var(--ts, 1));
+}
+.rwb.s0 {
+  left: 36px;
+  top: 128px;
+}
+.rwb.s1 {
+  left: 46px;
+  top: 74px;
+}
+.rwb.s2 {
+  left: 84px;
+  top: 38px;
+}
+.rwb.s3 {
+  left: 136px;
+  top: 30px;
+}
+.rwb.pot {
+  left: 26px;
+  top: 22px;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-color: #b5322a;
+}
+.rwb.pot span {
+  font-size: calc(18px * var(--ts, 1));
+}
+.rwb.pot em {
+  inset: auto 2px 0 auto;
+  display: block;
+  font-size: calc(11px * var(--ts, 1));
 }
 .rhint {
   margin: 6px 0 0;

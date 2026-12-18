@@ -45,6 +45,8 @@ export const RAID = {
     healer: { mp: 999, cd: 99 },
   },
   tauntR: 200, // taunt radius
+  wheel: 4, // abilities on the battle's button wheel (the rest go in the champion's panel)
+  hitReach: 400, // the attack button goes for a monster this near
   wallAt: 0.4, // tanks raise Shield Wall below this share of health...
   wallTime: 5, // ...taking half damage for this long
   wallCd: 20,

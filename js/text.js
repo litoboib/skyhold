@@ -424,6 +424,7 @@ export const TEXT = {
   'raid.ab.taunt': 'Taunt',
   'raid.ab.tauntNote': 'Pulls every monster nearby onto this tank.',
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
+  'raid.hitNearest': 'Attack the nearest monster',
   'raid.noMonster': 'No monster in range',
   'raid.noAlly': 'No ally in range',
   'raid.busy': '{name} is already casting',

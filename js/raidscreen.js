@@ -9,6 +9,7 @@ import { famOf } from './combat.js';
 import { raidStep, raidToast } from './raidfight.js';
 import {
   raidAbilities,
+  raidHitNearest,
   raidCast,
   raidItemRing,
   raidSelHud,
@@ -33,7 +34,7 @@ export function raidOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div>${miniHtml()}${infoHtml()}<button class="rlookb" id="rlookb" hidden aria-label="${t('raid.lookBack')}" title="${t('raid.lookBack')}">🎯</button><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div>${miniHtml()}${infoHtml()}<button class="rlookb" id="rlookb" hidden aria-label="${t('raid.lookBack')}" title="${t('raid.lookBack')}">🎯</button><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
       0, 1, 2, 4,
     ]
       .map(
@@ -153,45 +154,49 @@ export function raidOpen() {
         const ring = ringFor(b);
         R.pv = ring ? { u: R.sel, ring } : null;
       };
-    // Press and hold (or hover with a mouse) an ability to see its range on the ground.
-    rsel.addEventListener('pointerdown', e => {
-      const b = /** @type {Element} */ (e.target).closest('[data-ra],[data-rb]');
-      if (!R || !b) return;
-      R.press = { t: performance.now(), mouse: e.pointerType === 'mouse' };
-      preview(b);
-    });
-    rsel.addEventListener('pointerover', e => {
-      if (e.pointerType === 'mouse')
-        preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
-    });
-    const endPress = e => {
-      if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
-    };
-    ['pointerup', 'pointercancel', 'pointerout'].forEach(t => rsel.addEventListener(t, endPress));
-    rsel.addEventListener('contextmenu', e => e.preventDefault());
-    rsel.addEventListener('click', e => {
-      const b = /** @type {Element} */ (e.target).closest('button'),
-        u = R && R.sel;
-      if (!b || !u) return;
-      const d = b.dataset;
-      // A long press on a touch screen only shows the range; a quick tap casts.
-      const peek = R.press && !R.press.mouse && performance.now() - R.press.t > 400;
-      R.press = null;
-      if (peek && (d.ra || d.rb)) return;
-      let m = '';
-      if (d.rx === 'close') R.sel = null;
-      else if (d.rx === 'auto') u.manual = !u.manual;
-      else if (d.rx === 'free') u.order = null;
-      else if (d.rx === 'stance') u.stance = u.stance === 'engage' ? 'hold' : 'engage';
-      else if (d.rx === 'lead') {
-        R.lead = u;
-        u.home = null;
-        R.sel = null;
-        raidToast(t('raid.leads', { name: u.name }));
-      } else if (d.ra) m = raidCast(u, d.ra);
-      else if (d.rb) m = raidUseItem(u, +d.rb);
-      if (m) raidToast(m);
-      raidHud();
+    // The champion's panel and the button wheel. Press and hold (or hover with a mouse) an
+    // ability to see its range on the ground.
+    [rsel, qs(o, '#rwheel')].forEach(box => {
+      box.addEventListener('pointerdown', e => {
+        const b = /** @type {Element} */ (e.target).closest('[data-ra],[data-rb]');
+        if (!R || !b) return;
+        R.press = { t: performance.now(), mouse: e.pointerType === 'mouse' };
+        preview(b);
+      });
+      box.addEventListener('pointerover', e => {
+        if (e.pointerType === 'mouse')
+          preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
+      });
+      const endPress = e => {
+        if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
+      };
+      ['pointerup', 'pointercancel', 'pointerout'].forEach(t => box.addEventListener(t, endPress));
+      box.addEventListener('contextmenu', e => e.preventDefault());
+      box.addEventListener('click', e => {
+        const b = /** @type {Element} */ (e.target).closest('button'),
+          u = R && R.sel;
+        if (!b || !u) return;
+        const d = b.dataset;
+        // A long press on a touch screen only shows the range; a quick tap casts.
+        const peek = R.press && !R.press.mouse && performance.now() - R.press.t > 400;
+        R.press = null;
+        if (peek && (d.ra || d.rb)) return;
+        let m = '';
+        if (d.rx === 'close') R.sel = null;
+        else if (d.rx === 'auto') u.manual = !u.manual;
+        else if (d.rx === 'free') u.order = null;
+        else if (d.rx === 'stance') u.stance = u.stance === 'engage' ? 'hold' : 'engage';
+        else if (d.rx === 'lead') {
+          R.lead = u;
+          u.home = null;
+          R.sel = null;
+          raidToast(t('raid.leads', { name: u.name }));
+        } else if (d.rx === 'hit') m = raidHitNearest(u);
+        else if (d.ra) m = raidCast(u, d.ra);
+        else if (d.rb) m = raidUseItem(u, +d.rb);
+        if (m) raidToast(m);
+        raidHud();
+      });
     });
   }
   o.hidden = false;

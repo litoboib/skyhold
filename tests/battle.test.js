@@ -511,4 +511,35 @@ module.exports = {
       });
       ok(!(await state()).shown, 'the card closes when the monster falls');
     }),
+  'the button wheel: the big button attacks the nearest monster, a bubble casts': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units.find(u => u.c.role === 'tank');
+        // Stand the tank next to a monster the party can see.
+        const g = R.gobs.find(o => !o.dead);
+        u.x = g.x - 30;
+        u.y = g.y;
+        u.scd = 0;
+        u.mp = u.mmax;
+        raidStep(0.02); // the party's light now shows the monster
+        raidSelect(u);
+      });
+      await page.waitForSelector('#rwheel:not([hidden]) .rwb.big');
+      await page.click('#rwheel .rwb.big');
+      ok(
+        await page.evaluate(() => R.sel.order && R.sel.order.k === 'attack' && !!R.sel.order.g),
+        'the big button orders an attack',
+      );
+      eq(
+        await page.locator('#rwheel [data-ra]').count(),
+        await page.evaluate(() => Math.min(4, raidAbilities(R.sel).length)),
+        'up to four abilities on the wheel',
+      );
+      const wcd = await page.evaluate(() => R.sel.wcd || 0);
+      await page.click('#rwheel [data-ra="w:wall"]');
+      ok((await page.evaluate(() => R.sel.wcd || 0)) > wcd, 'a bubble casts (Shield Wall)');
+    }),
 };
