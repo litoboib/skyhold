@@ -263,15 +263,31 @@ export function t3World() {
 }
 
 // ---------- buildings (rebuilt when the plots change) ----------
+// Sizes for houses from the village kit: a wall piece's width and a storey's height on the map,
+// wall thickness (as a scale of the piece), and how steep roofs are (1 = the kit's own pitch).
+const V3 = { mod: 0.8, storey: 1.3, thick: 0.4, pitch: 0.55, eaves: 0.25 };
+// The village kit's wall pieces: plastered for painted walls, uneven brick for stone ones.
+export const V3WALL = {
+  Plaster: {
+    plain: 'v:Wall_Plaster_Straight',
+    window: 'v:Wall_Plaster_Window_Wide_Flat',
+    door: 'v:Wall_Plaster_Door_Flat',
+  },
+  UnevenBrick: {
+    plain: 'v:Wall_UnevenBrick_Straight',
+    window: 'v:Wall_UnevenBrick_Window_Wide_Flat',
+    door: 'v:Wall_UnevenBrick_Door_Flat',
+  },
+};
 export const T3HOUSE = {
-  // walls: plain stone, plastered, or fortified; storeys; a flat fortified top instead of a roof
-  lodge: { wall: 'wall-paint', storeys: 2, roof: '#8a3a2a' },
-  guard: { wall: 'wall-fortified', storeys: 2, flat: 1 },
-  chamber: { wall: 'wall', storeys: 1, roof: '#6a4aa0' },
-  synth: { wall: 'wall', storeys: 1, roof: '#3d6a8a' },
-  barracks: { wall: 'wall-fortified', storeys: 1, roof: '#56636e' },
-  smithy: { wall: 'wall', storeys: 1, roof: '#4e4440' },
-  forge: { wall: 'wall', storeys: 1, roof: '#8a4a3a' },
+  // walls: plastered or brick (V3WALL); storeys; a flat top with battlements instead of a roof
+  lodge: { wall: 'Plaster', storeys: 2, roof: '#8a3a2a' },
+  guard: { wall: 'UnevenBrick', storeys: 2, flat: 1 },
+  chamber: { wall: 'UnevenBrick', storeys: 1, roof: '#6a4aa0' },
+  synth: { wall: 'UnevenBrick', storeys: 1, roof: '#3d6a8a' },
+  barracks: { wall: 'UnevenBrick', storeys: 1, roof: '#56636e' },
+  smithy: { wall: 'UnevenBrick', storeys: 1, roof: '#4e4440' },
+  forge: { wall: 'UnevenBrick', storeys: 1, roof: '#8a4a3a' },
 };
 export function t3Places() {
   have(T3);
@@ -373,75 +389,158 @@ function t3Building(q) {
     t3Windows(g, q, cx, cz + (q.h * T3S) / 2, [0], h);
     return g;
   }
-  // A house: W blocks wide and 2 deep (stretched to fit the footprint), the front row with
-  // windows and a door, then a gabled roof tinted for the building, or battlements.
-  const st = T3HOUSE[k] || { wall: 'wall-paint', storeys: 1, roof: ROOF[k] || '#7a5a3a' },
-    W = Math.max(2, Math.round(q.w / 40)),
-    D = 2,
-    sx = (q.w * T3S) / W,
-    sz = (q.h * T3S) / D,
+  // A house from the village kit (Quaternius): wall pieces 2 m wide and 3.12 m tall, scaled down
+  // and stretched so a whole number of them fits each side of the footprint; windows and a door
+  // in the front, a few windows on the sides, then a tiled gabled roof tinted for the building, or
+  // a flat top with battlements.
+  const st = T3HOUSE[k] || { wall: 'Plaster', storeys: 1, roof: ROOF[k] || '#7a5a3a' },
+    fw = q.w * T3S,
+    fd = q.h * T3S,
+    W = Math.max(2, Math.round(fw / V3.mod)),
+    D = Math.max(2, Math.round(fd / V3.mod)),
+    kx = fw / W / 2,
+    kz = fd / D / 2,
+    ky = V3.storey / 3.12,
+    kd = V3.thick,
     H = wreck ? 1 : st.storeys,
-    win = st.wall === 'wall' ? 'wall-window' : st.wall + '-window',
-    door = st.wall === 'wall' ? 'wall-door' : st.wall + '-door',
+    top = H * V3.storey,
+    brick = st.wall !== 'Plaster',
+    vw = V3WALL[st.wall],
     mid = Math.floor(W / 2),
-    at = (i, z) => [cx + (i + 0.5 - W / 2) * sx, cz + (z + 0.5 - D / 2) * sz],
-    wins = [];
-  for (let i = 0; i < W; i++)
-    for (let z = 0; z < D; z++)
+    wins = [],
+    // Sides: [first piece centre x, z, step x, z, turn, pieces, width scale]
+    sides = [
+      [cx - fw / 2 + kx, cz + fd / 2 - 0.1 * kd, 2 * kx, 0, 0, W, kx],
+      [cx + fw / 2 - kx, cz - fd / 2 + 0.1 * kd, -2 * kx, 0, 2, W, kx],
+      [cx + fw / 2 - 0.1 * kd, cz + fd / 2 - kz, 0, -2 * kz, 1, D, kz],
+      [cx - fw / 2 + 0.1 * kd, cz - fd / 2 + kz, 0, 2 * kz, 3, D, kz],
+    ];
+  sides.forEach(([x0, z0, dx, dz, r, n, kw], side) => {
+    // the way the wall faces, to set window glass and doors just inside its outer face
+    const ox = r === 1 ? 1 : r === 3 ? -1 : 0,
+      oz = r === 0 ? 1 : r === 2 ? -1 : 0,
+      sc = [kw, ky, kd];
+    for (let i = 0; i < n; i++)
       for (let y = 0; y < H; y++) {
-        const [x, zz] = at(i, z),
-          front = z === D - 1;
-        if (wreck && (i + z) % 3 === 1) {
-          b.add('wall-low', x, 0, zz, 0, [sx, 1, sz]);
+        const x = x0 + dx * i,
+          z = z0 + dz * i,
+          yy = y * V3.storey,
+          front = side === 0;
+        if (wreck) {
+          if ((i + side) % 3 !== 1) b.add(vw.plain, x, 0, z, r, [kw, ky * 0.4, kd]);
           continue;
         }
-        let n = st.wall;
-        if (front && y === 0 && i === mid) n = door;
-        else if (front && (i + y) % 2 === (mid % 2 ? 0 : 1)) {
-          n = win;
-          wins.push([x, y]);
-        }
-        b.add(n, x, y, zz, front ? 2 : 0, [sx, 1, sz]);
+        let piece = vw.plain;
+        if (front && y === 0 && i === mid) {
+          piece = vw.door;
+          b.add('v:Door_1_Flat', x - 0.53 * kw * (r === 0 ? 1 : -1), yy, z - 0.1 * kd * oz, r, sc);
+        } else if (
+          front ? (i + y) % 2 === (mid % 2 ? 0 : 1) : side > 1 && n > 2 && (i + y) % 2 === 1
+        ) {
+          piece = vw.window;
+          b.add('v:Window_Wide_Flat1', x - 0.1 * kd * ox, yy, z - 0.1 * kd * oz, r, sc);
+          if (front) wins.push([x, yy + 1.73 * ky, z - 0.1 * kd + 0.02, kw]);
+        } else if (!brick && y > 0) piece = 'v:Wall_Plaster_WoodGrid';
+        b.add(piece, x, yy, z, r, sc);
       }
+  });
+  // timber posts hide the joins at the corners
+  if (!wreck)
+    [-1, 1].forEach(sx =>
+      [-1, 1].forEach(sz =>
+        b.add('v:Corner_Exterior_Wood', cx + (sx * fw) / 2, 0, cz + (sz * fd) / 2, 0, [
+          0.8,
+          top / 3,
+          0.8,
+        ]),
+      ),
+    );
   if (wreck) {
-    b.add('bricks', cx - 0.4, 0, cz + 0.6, 1, 2);
-    b.add('column-damaged', cx + 0.6, 1, cz, 0, 1.4);
-  } else if (st.flat)
-    for (let i = 0; i < W; i++) {
-      const [x, zf] = at(i, D - 1),
-        [, zb] = at(i, 0);
-      b.add('battlement', x, H, zf, 2, [sx, 1, sz]);
-      b.add('battlement', x, H, zb, 0, [sx, 1, sz]);
-    }
-  else
+    [
+      [-0.5, 0.7, 1.6],
+      [0.3, 0.9, 1.3],
+      [0.8, 0.5, 1.8],
+      [-0.9, 0.2, 1.5],
+    ].forEach(([x, z, s], i) =>
+      b.add(i % 2 ? 'v:Prop_Brick1' : 'v:Prop_Brick2', cx + x, 0.05, cz + z, i, s),
+    );
+    b.add('bricks', cx - 0.4, 0, cz + 0.2, 1, 1.6);
+    b.add('column-damaged', cx + 0.6, 0.5, cz - 0.2, 0, 1.2);
+  } else if (st.flat) {
+    // a paved flat top with battlements round its edge
     for (let i = 0; i < W; i++)
-      for (let z = 0; z < D; z++) {
-        const [x, zz] = at(i, z);
-        b.add('roof-high-side', x, H, zz, z === D - 1 ? 1 : 3, [sx, 1, sz], st.roof);
-      }
-  // A chimney on working buildings.
-  if (!wreck && (k === 'lodge' || ['forge', 'smithy', 'apoth'].includes(k))) {
-    const [x, z] = at(W - 1, 0);
-    b.add('tower', x, H, z, 0, [0.35, 1.1, 0.35]);
+      for (let j = 0; j < D; j++)
+        b.add(
+          'v:Floor_UnevenBrick',
+          cx - fw / 2 + kx * (2 * i + 1),
+          top,
+          cz - fd / 2 + kz * (2 * j + 1),
+          0,
+          [kx, 1, kz],
+        );
+    // (a battlement piece stands 0.3 to 0.6 out from its centre, on its back side)
+    for (let i = 0; i < W; i++) {
+      const x = cx - fw / 2 + kx * (2 * i + 1);
+      b.add('battlement', x, top, cz + fd / 2 - 0.6, 2, [2 * kx, 1, 1]);
+      b.add('battlement', x, top, cz - fd / 2 + 0.6, 0, [2 * kx, 1, 1]);
+    }
+    for (let j = 0; j < D; j++) {
+      const z = cz - fd / 2 + kz * (2 * j + 1);
+      b.add('battlement', cx + fw / 2 - 0.6, top, z, 3, [2 * kz, 1, 1]);
+      b.add('battlement', cx - fw / 2 + 0.6, top, z, 1, [2 * kz, 1, 1]);
+    }
+  } else {
+    // the roof's ridge runs along the front; tile gables close its ends
+    // (the gable is 4 m across under the roof's 5.5 m; the roof's eaves hang V3.eaves out)
+    const kg = fd / 4,
+      kh = kg * V3.pitch,
+      kr = (fd + 2 * V3.eaves) / 5.51;
+    // a long roof is several pieces, so its tiles keep their size; each overlaps the next a
+    // little, every other one raised a touch so the overlap does not flicker
+    const n = Math.max(1, Math.round(fw / (fd + 1))),
+      len = (fw + V3.eaves) / n;
+    for (let i = 0; i < n; i++)
+      b.add(
+        'v:Roof_RoundTiles_4x4',
+        cx - (fw + V3.eaves) / 2 + len * (i + 0.5),
+        top + 0.3 * kh + (i % 2) * 0.03,
+        cz,
+        1,
+        [kr, kh, (len + (n > 1 ? 0.35 : 0)) / 5.56],
+        st.roof,
+      );
+    b.add('v:Roof_Front_Brick4', cx + fw / 2 - 0.1 * kd, top, cz, 1, [kg, kh, kd]);
+    b.add('v:Roof_Front_Brick4', cx - fw / 2 + 0.1 * kd, top, cz, 3, [kg, kh, kd]);
   }
-  // Barrels and crates by the door.
+  // A chimney on working buildings.
+  if (!wreck && (k === 'lodge' || ['forge', 'smithy', 'apoth'].includes(k)))
+    b.add('v:Prop_Chimney2', cx + fw / 2 - 0.55, top - 0.3, cz - fd / 4, 0, [0.45, 0.5, 0.45]);
+  // Ivy on the lodge, barrels and crates by the door.
   if (!wreck) {
-    const [x, z] = at(mid, D - 1);
-    b.add('detail-barrel', x - 0.62, 0, z + sz / 2 + 0.2, 0, 1.2);
-    if (W > 2) b.add('detail-crate', x + 0.7, 0, z + sz / 2 + 0.25, 1, 1.2);
+    const x = cx - fw / 2 + kx * (2 * mid + 1),
+      z = cz + fd / 2;
+    if (k === 'lodge') b.add('v:Prop_Vine2', cx - fw / 2 + 0.5, top, z + 0.02, 0, 0.5);
+    b.add('detail-barrel', x - 0.62, 0, z + 0.3, 0, 1.2);
+    if (W > 2) b.add('v:Prop_Crate', x + 0.72, 0, z + 0.3, 0, 0.42);
   }
   const g = b.done();
-  if (!wreck) t3Windows(g, q, null, cz + (q.h * T3S) / 2, wins, H);
+  if (!wreck) t3Windows(g, q, null, 0, wins, H);
   return g;
 }
-// Warm window panes in front of a building's front windows, lit after dark.
+// Warm light behind a building's front windows, lit after dark. A house passes its windows as
+// [x, y, z, width scale]; a round tower gets one window above the door.
 function t3Windows(g, q, cx, fz, wins, H) {
   have(T3);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0 });
-  (cx != null ? [[cx, Math.max(0, H - 2)]] : wins).forEach(([x, y]) => {
+  if (cx != null) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.3), mat);
-    p.position.set(x, y + 0.55, fz + 0.012);
+    p.position.set(cx, Math.max(0, H - 2) + 0.55, fz + 0.012);
     g.add(p);
-  });
+  } else
+    wins.forEach(([x, y, z, kw]) => {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(1.0 * kw, (1.26 * V3.storey) / 3.12), mat);
+      p.position.set(x, y, z);
+      g.add(p);
+    });
   T3.glows.push(mat);
 }

@@ -14,8 +14,8 @@ const KB = 1024,
     file: 2500 * KB,
     // three.js, cut down to the parts the game uses (scripts/vendor3d.js).
     three: 650 * KB,
-    // The packed 3D art (js/assets3d.js).
-    art: 1000 * KB,
+    // The packed 3D art (js/assets3d.js); raised from 1000 KB for the village houses.
+    art: 1250 * KB,
     // From opening the page until the lobby can be used.
     ready: 1500 * SLOW,
     // From walking into town until the 3D town is drawn.

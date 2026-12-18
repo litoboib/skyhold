@@ -52,7 +52,8 @@ interface Town3D {
   rigs?: Record<string, Rig3>;
   mats?: Record<string, Lambert3>;
   clips?: Record<string, import('three').AnimationClip>;
-  greyRoof?: Tex3 | null;
+  /** roof textures in grey, by material name */
+  greyRoofs?: Record<string, Tex3 | null>;
   /** textures made on a canvas, by key (js/delve3d.js) */
   dtex?: Record<string, Tex3>;
   flame?: Tex3;

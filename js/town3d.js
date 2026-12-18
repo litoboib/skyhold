@@ -46,7 +46,7 @@ function t3Kept() {
   Object.values(T3.dtex || {}).forEach(add);
   Object.values(T3.chars || {}).forEach(walk);
   Object.values(T3.rigs || {}).forEach(r => walk(r.scene));
-  [T3.flame, T3.greyRoof, T3.lanternMat, ...(T3.glows || [])].forEach(add);
+  [T3.flame, ...Object.values(T3.greyRoofs || {}), T3.lanternMat, ...(T3.glows || [])].forEach(add);
   return keep;
 }
 // Frees the graphics memory of what a view (a dungeon, a room) made for itself: geometries,
@@ -385,23 +385,30 @@ function t3LoadAll() {
     // copy of the texture); each piece's texture offset and scale is baked into its UVs.
     lit = m => {
       if (mats[m.name]) return mats[m.name];
-      const map = m.map && m.map.clone();
+      // The village pieces (Quaternius, materials named MI_...) have painted textures drawn
+      // smooth; the Kenney kit's tiny palette textures stay crisp.
+      const village = m.name.startsWith('MI_'),
+        glass = m.name === 'MI_WindowGlass',
+        leaf = m.name === 'tree' || m.name === 'MI_Vine',
+        map = m.map && m.map.clone();
       if (map) {
         map.offset.set(0, 0);
         map.repeat.set(1, 1);
         map.rotation = 0;
         map.wrapS = map.wrapT = THREE.RepeatWrapping;
-        map.magFilter = THREE.NearestFilter;
+        map.magFilter = village ? THREE.LinearFilter : THREE.NearestFilter;
         map.colorSpace = THREE.SRGBColorSpace;
         map.needsUpdate = true;
       }
       return (mats[m.name] = new THREE.MeshLambertMaterial({
         name: m.name,
         map,
-        color: m.color,
-        alphaTest: m.name === 'tree' ? 0.5 : 0,
+        color: glass ? 0x6f8a96 : m.color,
+        transparent: glass,
+        opacity: glass ? 0.55 : 1,
+        alphaTest: leaf ? 0.5 : 0,
         emissive: m.name === 'tree' ? 0x2e4220 : 0x000000,
-        side: m.name === 'tree' || m.name === 'fence' ? THREE.DoubleSide : THREE.FrontSide,
+        side: leaf || m.name === 'fence' || village ? THREE.DoubleSide : THREE.FrontSide,
       }));
     },
     // The packed models store positions and normals as small integers (quantized, to keep the
@@ -537,10 +544,11 @@ export function t3Batch() {
       m4.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, (r * Math.PI) / 2), sc);
       have(T3);
       (T3.kit[n] || []).forEach(p => {
-        const key = p.mat.name + (tint && p.mat.name === 'roof' ? tint : '');
+        const tiles = TINTED.includes(p.mat.name),
+          key = p.mat.name + (tint && tiles ? tint : '');
         (by[key] = by[key] || {
           mat: p.mat,
-          tint: p.mat.name === 'roof' && tint,
+          tint: tiles && tint,
           geos: [],
         }).geos.push(t3Clean(p.geo).applyMatrix4(m4));
       });
@@ -552,7 +560,7 @@ export function t3Batch() {
         const b = by[k],
           mat = b.mat.clone();
         if (b.tint) {
-          mat.map = t3GreyRoof() || mat.map;
+          mat.map = t3GreyRoof(b.mat) || mat.map;
           mat.color = new THREE.Color(b.tint)
             .lerp(new THREE.Color(0xffffff), 0.15)
             .multiplyScalar(1.25);
@@ -567,13 +575,16 @@ export function t3Batch() {
     },
   };
 }
-// The kit's roof tiles in grey, so each building's roof can take its own colour.
-function t3GreyRoof() {
+// Roof tiles (the Kenney kit's and the village's) in grey, so each building's roof can take its
+// own colour.
+const TINTED = ['roof', 'MI_RoundTiles'];
+/** @param {import('three').MeshLambertMaterial} m */
+function t3GreyRoof(m) {
   have(T3);
-  have(T3.mats);
-  if (T3.greyRoof !== undefined) return T3.greyRoof;
-  const src = T3.mats.roof && T3.mats.roof.map;
-  if (!src || !src.image) return (T3.greyRoof = null);
+  const greys = (T3.greyRoofs = T3.greyRoofs || {});
+  if (greys[m.name] !== undefined) return greys[m.name];
+  const src = m.map;
+  if (!src || !src.image) return (greys[m.name] = null);
   const img = /** @type {HTMLImageElement} */ (src.image),
     c = document.createElement('canvas');
   c.width = img.width;
@@ -593,7 +604,7 @@ function t3GreyRoof() {
   const t = src.clone();
   t.image = c;
   t.needsUpdate = true;
-  return (T3.greyRoof = t);
+  return (greys[m.name] = t);
 }
 // A piece's geometry with only what merging needs: positions, normals and texture coordinates.
 function t3Clean(geo) {

@@ -469,8 +469,10 @@ Build here, Choose a level) open it with their panel, and closing the panel brin
 ### The town in 3D
 
 The streets are drawn in 3D in the style of an action RPG (Diablo IV, Path of Exile 2): a high,
-tilted camera follows your champion through a lit town with real shadows. Buildings are put
-together from Kenney's Retro Fantasy Kit, with roofs tinted per building. Champions are Kenney's
+tilted camera follows your champion through a lit town with real shadows. Houses are put
+together from Quaternius' Medieval Village MegaKit (plaster or brick walls, windows, doors and
+tiled roofs tinted per building); towers, the town wall and small props from Kenney's Retro
+Fantasy Kit. Champions are Kenney's
 Animated Characters Retro, repainted into tunics in their role's colour (your hero's own colour
 for the hero), and they walk, run and idle. Gameplay stays on the ground plane, exactly as in 2D.
 Buildings between the camera and you turn see-through. Lamps, lit windows and the portal light
@@ -515,6 +517,11 @@ Run this after changing `art/`:
 npm i --no-save three@0.170.0 sharp @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4
 node scripts/pack3d.mjs
 ```
+
+The full Quaternius packs are too big for the repository; they are kept as files on its
+`art-quaternius` release (Medieval Village MegaKit, Dungeon Monsters Bestiary). `art/quaternius-village`
+holds only the pieces the town builds with, made small by `scripts/village3d.mjs` (it lists them;
+see its first lines to run it). In the game they are named `v:<piece>`.
 
 A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
 `art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
@@ -657,8 +664,9 @@ scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases
-art/                3D art (Kenney, CC0): the Retro Fantasy Kit and Animated Characters Retro;
-                    art/custom holds champions' own models
+art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
+                    the pieces of Quaternius' Medieval Village MegaKit the town uses
+                    (quaternius-village); art/custom holds champions' own models
 ```
 
 Each file is an ES module: it `export`s what it declares and `import`s what it uses from the

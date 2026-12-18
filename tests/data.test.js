@@ -16,7 +16,15 @@ const kitNames = () => [
       .flatMap(f =>
         [...fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').matchAll(/'([a-z-]+)'/g)]
           .map(m => m[1])
-          .filter(n => KIT_WORD.test(n) && !MATERIALS.includes(n)),
+          .filter(n => KIT_WORD.test(n) && !MATERIALS.includes(n))
+          // and the village kit's ('v:Wall_Plaster_Straight', ...)
+          .concat(
+            [
+              ...fs
+                .readFileSync(path.join(__dirname, '..', 'js', f), 'utf8')
+                .matchAll(/'(v:[A-Za-z0-9_]+)'/g),
+            ].map(m => m[1]),
+          ),
       ),
   ),
 ];
@@ -212,8 +220,7 @@ module.exports = {
     withPage(async page => {
       const missing = await page.evaluate(names => {
         const all = [...names];
-        for (const h of Object.values(T3HOUSE))
-          if (h.wall && h.wall !== 'wall') all.push(h.wall + '-window', h.wall + '-door');
+        for (const h of Object.values(T3HOUSE)) all.push(...Object.values(V3WALL[h.wall] || {}));
         return [...new Set(all)].filter(n => !A3D.kit[n]);
       }, kitNames());
       ok(!missing.length, 'not in js/assets3d.js: ' + missing.join(', '));
@@ -227,8 +234,6 @@ module.exports = {
         LIMIT = { kit: 110 * KB, chars: 120 * KB, skins: 40 * KB, tex: 30 * KB, picture: 160 * KB };
       const r = await page.evaluate(names => {
         const used = new Set(names);
-        for (const h of Object.values(T3HOUSE))
-          if (h.wall && h.wall !== 'wall') used.add(h.wall + '-window').add(h.wall + '-door');
         const sizes = {};
         for (const sec of ['kit', 'chars', 'skins', 'tex'])
           for (const [k, v] of Object.entries(A3D[sec]))
