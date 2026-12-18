@@ -33,6 +33,7 @@ import * as m_defensesview from './defensesview.js';
 import * as m_combat from './combat.js';
 import * as m_raid from './raid.js';
 import * as m_raidfight from './raidfight.js';
+import * as m_raidskills from './raidskills.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidscreen from './raidscreen.js';
@@ -93,6 +94,7 @@ for (const m of [
   m_combat,
   m_raid,
   m_raidfight,
+  m_raidskills,
   m_raidcontrol,
   m_raiddraw,
   m_raidscreen,

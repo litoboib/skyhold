@@ -671,7 +671,8 @@ js/                 Game code, loaded in this order:
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   raidscreen.js     The battle screen: map controls (tap, drag to look, hold), speed buttons, the
                     party's portraits with bars and badges, and the HUD
-  raidfight.js      The fight itself: each step, hits, monsters, attacks, skills, spells, heals
+  raidfight.js      The fight itself: each step, hits, monsters, basic attacks
+  raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
   raidcontrol.js    The player's controls: orders, casting, items, ability buttons, rings, taps
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: making your hero, the main character
