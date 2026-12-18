@@ -73,6 +73,16 @@ byId('town').onclick = () => {
   UI.tab = 'town';
   draw();
 };
+// The lobby's menu bar: each button opens its screen.
+document.querySelectorAll('.lnav [data-go]').forEach(b => {
+  const e = /** @type {HTMLElement} */ (b);
+  e.onclick = () => {
+    UI.view = 'game';
+    UI.tab = e.dataset.go || 'town';
+    UI.ssel = null;
+    draw();
+  };
+});
 byId('tl').onclick = () => {
   UI.view = 'lobby';
   draw();

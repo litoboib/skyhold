@@ -193,6 +193,83 @@ module.exports = {
         'hidden, shown, lost health through armor, one at a time, gone',
       );
     }),
+  'party skills, a Vigor shield and Shield Wall show on the green badge': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units[0],
+          badge = () => qs(byId('rparty').children[0], '.phot'),
+          other = () => qs(byId('rparty').children[1], '.phot');
+        raidHud();
+        const was = badge().hidden;
+        R.buff.Fury = 5;
+        u.wall = 2;
+        u.sh = 40;
+        raidHud();
+        const all = badge().title,
+          count = qs(badge(), 'b').textContent,
+          shared = !other().hidden && /Fury/.test(other().title),
+          pic = /** @type {HTMLImageElement} */ (qs(badge(), 'img')).getAttribute('src');
+        R.buff.Fury = 0;
+        u.wall = 0;
+        raidHud();
+        const shieldOnly = !badge().hidden && !badge().classList.contains('ending');
+        u.sh = 0;
+        raidHud();
+        return [
+          was,
+          /Fury/.test(all) && /Shield Wall/.test(all) && /Vigor shield/.test(all),
+          count,
+          shared,
+          pic === ICONS.buffs.fury,
+          shieldOnly,
+          badge().hidden,
+        ];
+      });
+      eq(
+        r,
+        [true, true, '3', true, true, true, true],
+        'hidden, all three listed, counted, party-wide, longest shown, shield alone, gone',
+      );
+    }),
+  'chill slows a champion, weakness softens their hits, and both wear off without hurting': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units[0],
+          g = R.gobs[0],
+          grid = R.map.grid;
+        R.map.grid = null; // measure on open ground, with no walls in the way
+        u.x = 0;
+        u.y = 0;
+        raidMoveTo(u, 1000, 0, 100, 0.1);
+        const free = u.x;
+        raidAfflict(u, g, 'chill');
+        raidAfflict(u, g, 'weakness');
+        u.x = 0;
+        raidMoveTo(u, 1000, 0, 100, 0.1);
+        R.map.grid = grid;
+        const slowed = u.x / free,
+          hp0 = g.hp;
+        raidHurtGob(g, 100, u, '');
+        const dealt = hp0 - g.hp,
+          uhp = u.hp,
+          left = u.ails.length;
+        for (let i = 0; i < 140; i++) raidStep(0.05); // past both
+        return [
+          Math.abs(slowed - (1 - AILMENTS.chill.pow)) < 0.01,
+          Math.abs(dealt - 100 * (1 - AILMENTS.weakness.pow)) < 0.5,
+          left,
+          u.hp >= uhp,
+          u.ails.length,
+        ];
+      });
+      eq(r, [true, true, 2, true, 0], 'slower, weaker, both on, no health lost, both gone');
+    }),
   'monsters stand in packs, and one pack can be pulled without the whole room': () =>
     withPage(async page => {
       await newGame(page);

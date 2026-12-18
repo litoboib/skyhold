@@ -1,12 +1,14 @@
 // The monster card in a battle: tap a monster (or hold a finger on it, to look without giving
 // an order) and a small card shows what it is: health, attack, armour, agility, its elemental
-// weakness and resistance, and how often your arrows and spells hit it. Tap the card to close
+// weakness and resistance, how often your arrows and spells hit it, and what its hits may leave
+// on a champion (a bleed, poison...). Tap the card to close
 // it; it closes by itself when the monster falls or the battle ends.
 import { t } from './text.js';
 import { ELS } from './champions.js';
 import { byId, qs } from './core.js';
 import { RAID } from './dungeons.js';
 import { famOf, hitChance, kindOf } from './combat.js';
+import { AILMENTS } from './monsters.js';
 import { R } from './raid.js';
 import { raidNearestGob } from './raidfight.js';
 import { delveShown } from './delve.js';
@@ -43,7 +45,7 @@ export function infoShow(g) {
     el = (/** @type {string} */ k) => (ELS[k] ? ELS[k].e + ' ' + ELS[k].n : '-'),
     row = (/** @type {string} */ k, /** @type {string | number} */ v, cls = '') =>
       `<tr><td>${t(k)}</td><td${cls ? ` class="${cls}"` : ''}>${v}</td></tr>`;
-  box.innerHTML = `<b>${K.e || F.e} ${K.n || F.n}${g.boss ? ' 👑' : ''}</b>${K.d ? `<small>${K.d}</small>` : ''}<i class="rihp"><i></i></i><table>${row('mon.hp', '', 'rihpn')}${row('mon.atk', Math.round(g.atk * 10) / 10)}${row('mon.def', g.def)}${row('mon.agi', g.agi || 0)}${row('mon.weak', el(F.weak))}${row('mon.resist', el(F.resist))}${row('mon.hit', t('mon.hitV', { p: hitChance(RAID.acc, g.agi || 0), a: hitChance(RAID.acc + RAID.accArcher, g.agi || 0) }))}</table>`;
+  box.innerHTML = `<b>${K.e || F.e} ${K.n || F.n}${g.boss ? ' 👑' : ''}</b>${K.d ? `<small>${K.d}</small>` : ''}<i class="rihp"><i></i></i><table>${row('mon.hp', '', 'rihpn')}${row('mon.atk', Math.round(g.atk * 10) / 10)}${row('mon.def', g.def)}${row('mon.agi', g.agi || 0)}${row('mon.weak', el(F.weak))}${row('mon.resist', el(F.resist))}${row('mon.hit', t('mon.hitV', { p: hitChance(RAID.acc, g.agi || 0), a: hitChance(RAID.acc + RAID.accArcher, g.agi || 0) }))}${K.inflict ? row('mon.inflict', t('mon.inflictV', { ail: AILMENTS[K.inflict[0]].n, p: Math.round(K.inflict[1] * 100) })) : ''}</table>`;
   box.hidden = false;
   infoDraw();
 }

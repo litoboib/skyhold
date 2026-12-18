@@ -21,7 +21,7 @@ import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { D3, d3Want } from './delve3d.js';
 import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
-import { HEAL_SKILLS } from './skills.js';
+import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
 import { ICONS } from './icons.js';
 import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
 import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
@@ -283,40 +283,61 @@ function partyHud() {
     }
     qs(el, '.rhp > i').style.width = (100 * u.hp) / u.max + '%';
     qs(el, '.rmp > i').style.width = (100 * u.mp) / u.mmax + '%';
-    // Badges on the portrait: on the right, heal-over-time spells working on them (green); on
-    // the left, ailments hurting them (red), each with a count when there are several.
-    const hots = u.dead ? [] : u.hots || [],
-      ails = u.dead ? [] : u.ails || [];
-    raidBadge(
-      qs(el, '.phot'),
-      hots,
-      h => t('raid.hot', { spell: HEAL_SKILLS[h.id].n, s: Math.ceil(h.left) }),
-      h => ICONS.buffs[HEAL_SKILLS[h.id].buff || 'heal-over-time'],
-    );
-    raidBadge(
-      qs(el, '.pail'),
-      ails,
-      a => t('raid.hot', { spell: AILMENTS[a.id].n, s: Math.ceil(a.left) }),
-      a => {
+    // Badges on the portrait: on the right, what helps them (green): heals over time, the
+    // enhancers' party skills, a Vigor shield, Shield Wall; on the left, ailments hurting them
+    // (red). Each shows a count when there are several.
+    /** @type {Badge[]} */
+    const good = [],
+      /** @type {Badge[]} */
+      bad = [],
+      timed = (/** @type {string} */ n, /** @type {number} */ left, /** @type {string} */ icon) =>
+        good.push({ left, title: t('raid.hot', { spell: n, s: Math.ceil(left) }), icon });
+    if (!u.dead) {
+      (u.hots || []).forEach(h =>
+        timed(HEAL_SKILLS[h.id].n, h.left, ICONS.buffs[HEAL_SKILLS[h.id].buff || 'heal-over-time']),
+      );
+      for (const k in R.buff)
+        if (R.buff[k] > 0 && BUFF_ICON[k]) timed(k, R.buff[k], ICONS.buffs[BUFF_ICON[k]]);
+      if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
+      if (u.sh > 0)
+        good.push({
+          left: Infinity,
+          title: t('raid.shieldLeft', { n: Math.ceil(u.sh) }),
+          icon: ICONS.buffs[BUFF_ICON.Vigor],
+        });
+      (u.ails || []).forEach(a => {
         const A = AILMENTS[a.id];
-        return (A.kind === 'curse' ? ICONS.curses : ICONS.debuffs)[A.icon];
-      },
-    );
+        bad.push({
+          left: a.left,
+          title: t('raid.hot', { spell: A.n, s: Math.ceil(a.left) }),
+          icon: (A.kind === 'curse' ? ICONS.curses : ICONS.debuffs)[A.icon],
+        });
+      });
+    }
+    raidBadge(qs(el, '.phot'), good);
+    raidBadge(qs(el, '.pail'), bad);
     cast.hidden = !u.cast;
     if (u.cast) qs(cast, 'i').style.width = 100 * (1 - u.cast.left / u.cast.full) + '%';
   });
 }
-// One badge on a portrait: hidden with nothing in list; otherwise the icon of the one with the
-// longest left to run, a count for more than one, and a flash once all have under 3 seconds left.
-function raidBadge(b, list, title, icon) {
+// One badge on a portrait: hidden with nothing in list; otherwise the icon of the timed one with
+// the longest left to run (else an untimed one, such as a shield), a count for more than one, and
+// a flash once all have under 3 seconds left.
+/** @typedef {{ left: number, title: string, icon: string }} Badge */
+/** @param {HTMLElement} b @param {Badge[]} list */
+function raidBadge(b, list) {
   b.hidden = !list.length;
-  b.classList.toggle('ending', !!list.length && Math.max(...list.map(x => x.left)) < 3);
-  const tl = list.map(title).join(', ');
+  b.classList.toggle('ending', !!list.length && list.every(x => x.left < 3));
+  const tl = list.map(x => x.title).join(', ');
   if (b.title === tl) return;
   b.title = tl;
-  const last = list.reduce((a, x) => (a && a.left >= x.left ? a : x), null),
+  const timed = list.filter(x => x.left < Infinity),
+    last = (timed.length ? timed : list).reduce(
+      (/** @type {Badge | null} */ a, x) => (a && a.left >= x.left ? a : x),
+      null,
+    ),
     img = /** @type {HTMLImageElement} */ (qs(b, 'img')),
-    src = last ? icon(last) : '';
+    src = last ? last.icon : '';
   if (src && img.getAttribute('src') !== src) img.src = src;
   qs(b, 'b').textContent = list.length > 1 ? String(list.length) : '';
 }

@@ -59,6 +59,22 @@
         <span class="le">🏘️</span><span data-t="lobby.town">Town</span><i id="ldot" hidden></i>
       </button>
       <button id="lset" class="lsb" aria-label="Settings" data-t-label="lobby.settings">⚙️</button>
+      <nav class="lnav" aria-label="Menu" data-t-label="lobby.menu">
+        <button data-go="units">
+          <span class="le" aria-hidden="true">🛡️</span
+          ><span data-t="lobby.champions">Champions</span>
+        </button>
+        <button data-go="party">
+          <span class="le" aria-hidden="true">⚔️</span><span data-t="lobby.party">Party</span>
+        </button>
+        <button data-go="inv">
+          <span class="le" aria-hidden="true">🎒</span
+          ><span data-t="lobby.inventory">Inventory</span>
+        </button>
+        <button data-go="recruit">
+          <span class="le" aria-hidden="true">✨</span><span data-t="lobby.recruit">Recruit</span>
+        </button>
+      </nav>
       <div id="settings" class="sdlg" hidden>
         <div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sett">
           <button class="x" id="sclose" aria-label="Close settings" data-t-label="set.close">
@@ -134,6 +150,9 @@
       <div id="island"></div>
       <div id="main"></div>
       <div id="units" hidden></div>
+      <div id="partyv" hidden></div>
+      <div id="stashv" hidden></div>
+      <div id="recruitv" hidden></div>
       <div id="store" hidden></div>
       <div id="synth" hidden></div>
       <div id="lodge" hidden></div>

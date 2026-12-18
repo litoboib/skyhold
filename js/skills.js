@@ -41,6 +41,18 @@ export const SUPPORT = {
   Silence: 0, // monsters cannot land critical hits
   Wither: 1.25, // monsters take this much more damage
 };
+// The picture (ICONS.buffs in icons.js) on every champion's portrait while an enhancer's skill
+// works on the party; wall: the tank's Shield Wall, on the tank.
+export const BUFF_ICON = {
+  Vigor: 'shield',
+  Fury: 'fury',
+  Haste: 'haste',
+  Ward: 'ward',
+  Focus: 'focus',
+  Edge: 'edge',
+  Pierce: 'pierce',
+  wall: 'shield-wall',
+};
 // Healer spells. Each healer learns their own mix (HEAL_LEARN per star tier), so no two
 // healers are quite alike. To add a spell, add a row using one of the existing types:
 //   instant: heals one ally right away

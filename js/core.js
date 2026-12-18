@@ -51,6 +51,9 @@ export const UI = {
   usw: false,
   /** @type {{ src: 'inv' | 'st', i: number } | null} */
   isel: null,
+  /** the stash item picked on the Inventory screen */
+  /** @type {number | null} */
+  ssel: null,
   imsg: '',
   view: 'lobby',
   /** @type {string | number | null} */

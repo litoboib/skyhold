@@ -117,6 +117,8 @@ interface Ailment {
   n: string;
   kind: 'debuff' | 'curse';
   icon: string;
+  /** dot: health lost every second; slow: moves and attacks slower; weak: hits do less */
+  eff: 'dot' | 'slow' | 'weak';
   dur: number;
   pow: number;
   d: string;

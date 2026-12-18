@@ -572,13 +572,27 @@ groups (one folder each):
 - **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
   **right** of their portrait, outlined **green**. A spell names it as `buff`.
   - `heal-over-time`: a glowing leaf. Verdant Renewal and Spring Bloom.
+  - The enhancers' party skills, on every champion while they last (`BUFF_ICON` in
+    `js/skills.js`; stand-in pictures): `fury` a flame, `haste` a lightning bolt, `ward` a blue
+    shield, `focus` an eye, `edge` a gleaming blade, `pierce` an arrow through armor, `shield` a
+    glowing bubble (Vigor's shield, until it is used up). `shield-wall`: a tower shield, on a
+    tank while their Shield Wall lasts.
 - **Debuffs** (`debuffs/`, `ICONS.debuffs`): something harmful on a champion, shown on the
   **left** of their portrait, outlined **red**. An ailment names it as `icon` (`AILMENTS` in
   `js/monsters.js`).
   - `bleed`: drops of blood (a stand-in picture). Bleed: loses 15% of the monster's attack in
     health every second for 4 seconds, which armor does not lessen. Dire wolves' bites cause it
     (30% of their hits); a new bleed starts the 4 seconds over rather than stacking.
-- **Curses** (`curses/`, `ICONS.curses`): harmful dark magic, shown like debuffs. None yet.
+  - `poison`: a green drop (stand-in). Poison: loses 6% of the monster's attack every second
+    for 8 seconds, through armor. Ghouls (30%) and lizardfolk hunters (25%).
+  - `chill`: a snowflake (stand-in). Chill: moves and attacks 30% slower for 4 seconds.
+    Goblin shamans (10%, so it shows from level 1) and specters (30%).
+- **Curses** (`curses/`, `ICONS.curses`): harmful dark magic, shown like debuffs.
+  - `weakness`: a pale sword on a purple glow (stand-in). Weakness: the champion's hits do 25%
+    less damage for 6 seconds. Banshees (25%) and troll shamans (30%).
+
+An ailment's `eff` says what it does: `dot` (health lost every second), `slow` or `weak`, with
+`pow` its strength. The monster card shows what a monster's hits may leave, and how often.
 
 Badges blink in their last 3 seconds and show a count when there are several. To add an icon: a
 small WebP (about 128 pixels across) in the right folder, its name in `js/icons.js`, and the
@@ -669,6 +683,8 @@ js/                 Game code, loaded in this order:
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
+  lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party and
+                    Recruit screens (Inventory is stashHtml in inventory.js)
   raidscreen.js     The battle screen: map controls (tap, drag to look, hold), speed buttons, the
                     party's portraits with bars and badges, and the HUD
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks

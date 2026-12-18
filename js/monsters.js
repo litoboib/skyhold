@@ -250,16 +250,47 @@ export const FAMILY = {
 // left of their portrait, outlined red, while they last. kind: 'debuff' (wounds, poison...) or
 // 'curse' (dark magic). icon: its picture (ICONS.debuffs or ICONS.curses in js/icons.js).
 // dur: seconds it lasts; a new one of the same starts it over rather than stacking.
-// pow: health lost each second, as a share of the monster's attack (armor does not lessen it).
+// eff: what it does, with pow its strength:
+// - 'dot': loses health every second, pow times the monster's attack (armor does not lessen it);
+// - 'slow': moves and attacks slower, by the share pow;
+// - 'weak': hits do less damage, by the share pow.
 /** @type {Record<string, Ailment>} */
 export const AILMENTS = {
   bleed: {
     n: 'Bleed',
     kind: 'debuff',
     icon: 'bleed',
+    eff: 'dot',
     dur: 4,
     pow: 0.15,
     d: 'Bleeding: loses health every second.',
+  },
+  poison: {
+    n: 'Poison',
+    kind: 'debuff',
+    icon: 'poison',
+    eff: 'dot',
+    dur: 8,
+    pow: 0.06,
+    d: 'Poisoned: loses a little health every second, for a long time.',
+  },
+  chill: {
+    n: 'Chill',
+    kind: 'debuff',
+    icon: 'chill',
+    eff: 'slow',
+    dur: 4,
+    pow: 0.3,
+    d: 'Chilled: moves and attacks 30% slower.',
+  },
+  weakness: {
+    n: 'Weakness',
+    kind: 'curse',
+    icon: 'weakness',
+    eff: 'weak',
+    dur: 6,
+    pow: 0.25,
+    d: 'Cursed with weakness: hits do 25% less damage.',
   },
 };
 
@@ -308,7 +339,8 @@ export const MONSTER = {
     sc: '#b07cff',
     col: '#6f6a8f',
     look: { tint: [0.85, 0.8, 1.15] },
-    d: 'Hurls crackling hexes from a distance.',
+    inflict: ['chill', 0.1],
+    d: 'Hurls crackling, chilling hexes from a distance.',
   },
   hobgoblin: {
     agi: 5,
@@ -406,7 +438,8 @@ export const MONSTER = {
     atk: 1.15,
     spd: 1.25,
     col: '#9a9a7a',
-    d: 'Fast and hungry.',
+    inflict: ['poison', 0.3],
+    d: 'Fast and hungry. Its filthy claws poison.',
   },
   skeleton_knight: {
     agi: 0,
@@ -487,7 +520,8 @@ export const MONSTER = {
     atk: 1.1,
     spd: 1.2,
     col: '#c0d0f0',
-    d: 'A cold ghost that passes through armor.',
+    inflict: ['chill', 0.3],
+    d: 'A cold ghost that passes through armor. Its touch chills.',
   },
   banshee: {
     n: 'Banshee',
@@ -498,7 +532,8 @@ export const MONSTER = {
     rng: 140,
     shot: 'bolt',
     sc: '#cfe0ff',
-    d: 'Its wail strikes from afar.',
+    inflict: ['weakness', 0.25],
+    d: 'Its wail strikes from afar and saps strength.',
   },
   wraith_queen: { agi: 20, n: 'Wraith queen', e: '👑', d: 'Mistress of the restless dead.' },
   // Trolls (deeper levels)
@@ -523,6 +558,7 @@ export const MONSTER = {
     rng: 130,
     shot: 'bolt',
     sc: '#9aff9a',
+    inflict: ['weakness', 0.3],
     d: 'Throws curses with its bones.',
   },
   ettin: {
@@ -578,7 +614,8 @@ export const MONSTER = {
     atk: 0.85,
     rng: 140,
     shot: 'arrow',
-    d: 'Throws barbed javelins.',
+    inflict: ['poison', 0.25],
+    d: 'Throws barbed, poisoned javelins.',
   },
   lizard_shaman: {
     n: 'Lizard shaman',
