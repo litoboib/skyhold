@@ -193,6 +193,42 @@ module.exports = {
         'hidden, shown, lost health through armor, one at a time, gone',
       );
     }),
+  'chill slows a champion, weakness softens their hits, and both wear off without hurting': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units[0],
+          g = R.gobs[0],
+          grid = R.map.grid;
+        R.map.grid = null; // measure on open ground, with no walls in the way
+        u.x = 0;
+        u.y = 0;
+        raidMoveTo(u, 1000, 0, 100, 0.1);
+        const free = u.x;
+        raidAfflict(u, g, 'chill');
+        raidAfflict(u, g, 'weakness');
+        u.x = 0;
+        raidMoveTo(u, 1000, 0, 100, 0.1);
+        R.map.grid = grid;
+        const slowed = u.x / free,
+          hp0 = g.hp;
+        raidHurtGob(g, 100, u, '');
+        const dealt = hp0 - g.hp,
+          uhp = u.hp,
+          left = u.ails.length;
+        for (let i = 0; i < 140; i++) raidStep(0.05); // past both
+        return [
+          Math.abs(slowed - (1 - AILMENTS.chill.pow)) < 0.01,
+          Math.abs(dealt - 100 * (1 - AILMENTS.weakness.pow)) < 0.5,
+          left,
+          u.hp >= uhp,
+          u.ails.length,
+        ];
+      });
+      eq(r, [true, true, 2, true, 0], 'slower, weaker, both on, no health lost, both gone');
+    }),
   'monsters stand in packs, and one pack can be pulled without the whole room': () =>
     withPage(async page => {
       await newGame(page);

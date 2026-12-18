@@ -578,7 +578,16 @@ groups (one folder each):
   - `bleed`: drops of blood (a stand-in picture). Bleed: loses 15% of the monster's attack in
     health every second for 4 seconds, which armor does not lessen. Dire wolves' bites cause it
     (30% of their hits); a new bleed starts the 4 seconds over rather than stacking.
-- **Curses** (`curses/`, `ICONS.curses`): harmful dark magic, shown like debuffs. None yet.
+  - `poison`: a green drop (stand-in). Poison: loses 6% of the monster's attack every second
+    for 8 seconds, through armor. Ghouls (30%) and lizardfolk hunters (25%).
+  - `chill`: a snowflake (stand-in). Chill: moves and attacks 30% slower for 4 seconds.
+    Specters (30%).
+- **Curses** (`curses/`, `ICONS.curses`): harmful dark magic, shown like debuffs.
+  - `weakness`: a pale sword on a purple glow (stand-in). Weakness: the champion's hits do 25%
+    less damage for 6 seconds. Banshees (25%) and troll shamans (30%).
+
+An ailment's `eff` says what it does: `dot` (health lost every second), `slow` or `weak`, with
+`pow` its strength. The monster card shows what a monster's hits may leave, and how often.
 
 Badges blink in their last 3 seconds and show a count when there are several. To add an icon: a
 small WebP (about 128 pixels across) in the right folder, its name in `js/icons.js`, and the

@@ -33,6 +33,7 @@ export function raidHurtGob(g, d, u, kind) {
   if (R.debuff.Wither > 0) d *= SUPPORT.Wither;
   if (u && u.rune && u.rune.els.includes(famOf(R.mon).weak)) d *= 1 + ENCHANT.weak;
   if (u && u.c && u.c.legend === 'emberlyn' && !u.clone) d *= 2 - u.hp / u.max;
+  if (u && u.ails) d *= raidAilMul(u, 'weak');
   g.hp -= d;
   g.hitT = 0.15;
   if (kind !== 'bleed') fxHit(g, u, FXCOL[R.mon] || '#d0453a', kind === 'crit');
@@ -106,8 +107,15 @@ export function raidHurtGob(g, d, u, kind) {
 export function raidAfflict(u, g, id) {
   const A = AILMENTS[id];
   u.ails = (u.ails || []).filter(a => a.id !== id);
-  u.ails.push({ id, amt: g.atk * A.pow, left: A.dur, next: 1, from: g });
+  u.ails.push({ id, amt: A.eff === 'dot' ? g.atk * A.pow : 0, left: A.dur, next: 1, from: g });
 }
+// What champion u's ailments of one effect ('slow', 'weak') leave of their speed or damage:
+// 1 with none, less with each.
+export const raidAilMul = (u, eff) =>
+  (u.ails || []).reduce(
+    (m, a) => (AILMENTS[a.id].eff === eff ? m * (1 - AILMENTS[a.id].pow) : m),
+    1,
+  );
 // kind 'ail': health lost to an ailment (a bleed...), which armor, walls and wards do not lessen
 // and no friend can step in front of.
 function raidHurtUnit(u, d, from, kind) {
@@ -182,6 +190,7 @@ function raidWake(w) {
     R.gobs.forEach(g => g.camp === w.camp && rdist(g, woke[i]) < RAID.packCall && wake(g));
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
+  if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
   const dx = tx - o.x,
     dy = ty - o.y,
@@ -305,7 +314,7 @@ export function raidStep(dt) {
     return { x: dx / d, y: dy / d };
   })();
   alive.forEach((u, idx) => {
-    u.cd -= dt / (R.buff.Haste > 0 ? SUPPORT.Haste : 1);
+    u.cd -= (dt / (R.buff.Haste > 0 ? SUPPORT.Haste : 1)) * raidAilMul(u, 'slow');
     u.scd -= dt;
     u.hitT = Math.max(0, u.hitT - dt);
     if (u.tagT) u.tagT = Math.max(0, u.tagT - dt);
@@ -334,11 +343,11 @@ export function raidStep(dt) {
       }
     });
     u.hots = (u.hots || []).filter(h => h.left > 0);
-    // Ailments (a bleed...) take their health every second until they wear off.
+    // Ailments wear off; those that hurt (a bleed, poison) take their health every second.
     (u.ails || []).forEach(a => {
       a.left -= dt;
       a.next -= dt;
-      if (a.next <= 0) {
+      if (a.next <= 0 && a.amt) {
         a.next += 1;
         raidHurtUnit(u, a.amt, a.from, 'ail');
       }

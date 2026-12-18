@@ -429,6 +429,8 @@ export const TEXT = {
   'mon.resist': 'Resists',
   'mon.hit': 'Your shots hit',
   'mon.hitV': '{p}% (archers {a}%)',
+  'mon.inflict': 'Its hits',
+  'mon.inflictV': '{ail}, {p}% of the time',
   'raid.exploreHint':
     'Tap the ground to lead the party. Tap a champion for their own orders. Drag to look around. ❚❚ to plan.',
   'raid.unit': '{name}: {state}',
