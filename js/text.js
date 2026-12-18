@@ -435,6 +435,7 @@ export const TEXT = {
     'Tap the ground to lead the party. Tap a champion for their own orders. Drag to look around. ❚❚ to plan.',
   'raid.unit': '{name}: {state}',
   'raid.hot': '{spell} ({s}s left)',
+  'raid.shieldLeft': 'Vigor shield: soaks {n} more damage',
   'raid.stanceNote':
     'Hold: stay in formation and strike only what comes close. Engage: go after monsters on their own.',
   'raid.engage': '⚔️ Engage',

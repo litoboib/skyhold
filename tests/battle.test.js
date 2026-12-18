@@ -193,6 +193,47 @@ module.exports = {
         'hidden, shown, lost health through armor, one at a time, gone',
       );
     }),
+  'party skills, a Vigor shield and Shield Wall show on the green badge': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units[0],
+          badge = () => qs(byId('rparty').children[0], '.phot'),
+          other = () => qs(byId('rparty').children[1], '.phot');
+        raidHud();
+        const was = badge().hidden;
+        R.buff.Fury = 5;
+        u.wall = 2;
+        u.sh = 40;
+        raidHud();
+        const all = badge().title,
+          count = qs(badge(), 'b').textContent,
+          shared = !other().hidden && /Fury/.test(other().title),
+          pic = /** @type {HTMLImageElement} */ (qs(badge(), 'img')).getAttribute('src');
+        R.buff.Fury = 0;
+        u.wall = 0;
+        raidHud();
+        const shieldOnly = !badge().hidden && !badge().classList.contains('ending');
+        u.sh = 0;
+        raidHud();
+        return [
+          was,
+          /Fury/.test(all) && /Shield Wall/.test(all) && /Vigor shield/.test(all),
+          count,
+          shared,
+          pic === ICONS.buffs.fury,
+          shieldOnly,
+          badge().hidden,
+        ];
+      });
+      eq(
+        r,
+        [true, true, '3', true, true, true, true],
+        'hidden, all three listed, counted, party-wide, longest shown, shield alone, gone',
+      );
+    }),
   'chill slows a champion, weakness softens their hits, and both wear off without hurting': () =>
     withPage(async page => {
       await newGame(page);

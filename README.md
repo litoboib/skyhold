@@ -572,6 +572,11 @@ groups (one folder each):
 - **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
   **right** of their portrait, outlined **green**. A spell names it as `buff`.
   - `heal-over-time`: a glowing leaf. Verdant Renewal and Spring Bloom.
+  - The enhancers' party skills, on every champion while they last (`BUFF_ICON` in
+    `js/skills.js`; stand-in pictures): `fury` a flame, `haste` a lightning bolt, `ward` a blue
+    shield, `focus` an eye, `edge` a gleaming blade, `pierce` an arrow through armor, `shield` a
+    glowing bubble (Vigor's shield, until it is used up). `shield-wall`: a tower shield, on a
+    tank while their Shield Wall lasts.
 - **Debuffs** (`debuffs/`, `ICONS.debuffs`): something harmful on a champion, shown on the
   **left** of their portrait, outlined **red**. An ailment names it as `icon` (`AILMENTS` in
   `js/monsters.js`).
@@ -581,7 +586,7 @@ groups (one folder each):
   - `poison`: a green drop (stand-in). Poison: loses 6% of the monster's attack every second
     for 8 seconds, through armor. Ghouls (30%) and lizardfolk hunters (25%).
   - `chill`: a snowflake (stand-in). Chill: moves and attacks 30% slower for 4 seconds.
-    Specters (30%).
+    Goblin shamans (10%, so it shows from level 1) and specters (30%).
 - **Curses** (`curses/`, `ICONS.curses`): harmful dark magic, shown like debuffs.
   - `weakness`: a pale sword on a purple glow (stand-in). Weakness: the champion's hits do 25%
     less damage for 6 seconds. Banshees (25%) and troll shamans (30%).

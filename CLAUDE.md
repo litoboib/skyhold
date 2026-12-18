@@ -24,6 +24,9 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
   clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
   defense (STARTER_CLOTHES in gear.js).
 - Free art is fine for now; there is no art budget yet.
+- **Portraits grow with stars (planned, for when the owner adds unit pictures).** Each star
+  promotion should make a champion's portrait look more impressive: a "cooler" version per star,
+  not only more stars under it. Plan picture slots per class and star (`portrait()` in hero.js).
 - Deferred until the owner decides: difficulty curve, taverns, furniture crafting, bounties,
   Magic Tower wings, multiple parties, kitchen/recipes, a rigged model for Mara.
 

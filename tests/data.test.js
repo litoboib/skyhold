@@ -36,6 +36,8 @@ module.exports = {
         icons: ICONS,
         spells: Object.entries(HEAL_SKILLS).map(([id, k]) => [id, k.icon, k.buff, k.type]),
         ails: Object.entries(AILMENTS).map(([id, a]) => [id, a.kind, a.icon]),
+        buffIcons: Object.entries(BUFF_ICON),
+        support: Object.keys(SUPPORT),
         inflicts: Object.entries(MONSTER)
           .filter(([, m]) => m.inflict)
           .map(([id, m]) => [id, m.inflict]),
@@ -56,6 +58,11 @@ module.exports = {
           `spell ${id}: buff ${buff} is not in ICONS.buffs`,
         );
       }
+      for (const [k, icon] of r.buffIcons)
+        ok(
+          r.icons.buffs[icon] && (k === 'wall' || r.support.includes(k)),
+          `BUFF_ICON ${k}: ${icon} is not in ICONS.buffs, or ${k} is no skill`,
+        );
       for (const [id, kind, icon] of r.ails)
         ok(
           (kind === 'debuff' || kind === 'curse') && r.icons[kind + 's'][icon],

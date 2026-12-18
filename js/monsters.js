@@ -339,7 +339,8 @@ export const MONSTER = {
     sc: '#b07cff',
     col: '#6f6a8f',
     look: { tint: [0.85, 0.8, 1.15] },
-    d: 'Hurls crackling hexes from a distance.',
+    inflict: ['chill', 0.1],
+    d: 'Hurls crackling, chilling hexes from a distance.',
   },
   hobgoblin: {
     agi: 5,
