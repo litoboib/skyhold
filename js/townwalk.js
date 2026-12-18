@@ -4,7 +4,7 @@
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
 import { ROOMTALK } from './life.js';
-import { S, UI, allC, ctx2d, have, save, vpick } from './core.js';
+import { S, UI, allC, ctx2d, fitCanvas, have, save, vpick } from './core.js';
 import { wxNow } from './weather.js';
 import { clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
@@ -817,10 +817,7 @@ function twDraw() {
     H = cv.clientHeight;
   // Nothing to draw while the town has no size (it is hidden, or the screen is changing).
   if (!W || !H) return;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-  }
+  fitCanvas(/** @type {HTMLCanvasElement} */ (cv), W, H, dpr);
   if (!TW.static) TW.static = twStatic();
   const sc = W / TVIEW,
     vw = W / sc,

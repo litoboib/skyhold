@@ -106,6 +106,17 @@ export function t3Merge(g) {
   }
 }
 
+// Sizes the 3D view to W x H on screen, at the graphics setting's pixel ratio, when it is not
+// that size already.
+/** @param {number} W @param {number} H */
+export function t3Size(W, H) {
+  have(T3);
+  const cv = T3.ren.domElement,
+    dpr = gfxDpr();
+  if (cv.width === Math.round(W * dpr) && cv.height === Math.round(H * dpr)) return;
+  T3.ren.setPixelRatio(dpr);
+  T3.ren.setSize(W, H, false);
+}
 // ---------- start-up ----------
 // Puts the 3D canvas into the town view (making the renderer the first time). False when the
 // 2D town should be drawn instead.

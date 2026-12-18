@@ -1,27 +1,22 @@
 // The town in 3D, part 4 of 4 (js/town3d.js starts it): every frame, the camera, light,
 // weather and figures move, and taps on the screen become town positions.
 // ---------- every frame ----------
-import { T3S, allC, byId, ctx2d, have } from './core.js';
+import { T3S, allC, byId, ctx2d, fitCanvas, have } from './core.js';
 import { wxNow } from './weather.js';
 import { EMOJI_FONT, rrect } from './interior.js';
 import { TLAMPS, TTREES, TW } from './townwalk.js';
 import { tfxOn, tfxVignette } from './townfx.js';
-import { T3, gfxDpr, t3Verify } from './town3d.js';
+import { T3, t3Size, t3Verify } from './town3d.js';
 import { t3Places } from './town3dbuild.js';
 import { t3SyncMen } from './town3dfig.js';
 
 export function t3Draw() {
   have(T3, 'the 3D view');
   const host = byId('townwalk'),
-    cv = T3.ren.domElement,
     W = host.clientWidth,
-    H = host.clientHeight,
-    dpr = gfxDpr();
+    H = host.clientHeight;
   if (!W || !H) return;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    T3.ren.setPixelRatio(dpr);
-    T3.ren.setSize(W, H, false);
-  }
+  t3Size(W, H);
   const now = performance.now() / 1000,
     dt = Math.min(0.05, T3.clock ? now - T3.clock : 0);
   T3.clock = now;
@@ -159,10 +154,7 @@ function t3Overlay(W, H) {
   if (!cv) return;
   have(T3);
   const dpr = window.devicePixelRatio || 1;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-  }
+  fitCanvas(/** @type {HTMLCanvasElement} */ (cv), W, H, dpr);
   const g = ctx2d(cv),
     v = new THREE.Vector3(),
     cam = T3.cam,

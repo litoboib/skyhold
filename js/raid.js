@@ -10,7 +10,7 @@ import { PARTY_MAX, ROLE } from './champions.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { AILMENTS, MONSTER } from './monsters.js';
 import { BREAK, DUNGEON, RAID } from './dungeons.js';
-import { S, UI, byId, qs, rand, save } from './core.js';
+import { S, UI, byId, qs, rand, save, seededRng } from './core.js';
 import { stats } from './units.js';
 import {
   drop,
@@ -62,16 +62,8 @@ import { SET, saveSet, sfx } from './audio.js';
 /** @type {any} */
 export let R = null;
 
-// Small seeded random generator so the town layout is the same every visit.
-export function raidRng(seed) {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// Seeded random numbers, so the town layout is the same every visit (seededRng in core.js).
+export const raidRng = seededRng;
 export const rdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const rclamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

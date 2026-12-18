@@ -1,11 +1,11 @@
 // Building interiors in 3D, part 2 of 2 (js/inside3d.js starts it): every frame, the camera,
 // light and people move, and taps on the screen become room positions.
 // ---------- every frame ----------
-import { T3S, byId, ctx2d, have } from './core.js';
+import { T3S, byId, ctx2d, fitCanvas, have } from './core.js';
 import { wxNow } from './weather.js';
 import { RCOL } from './raid.js';
 import { EMOJI_FONT, IH, IN, IW } from './interior.js';
-import { T3, gfxDpr, t3Free, t3Verify } from './town3d.js';
+import { T3, t3Free, t3Size, t3Verify } from './town3d.js';
 import { t3Man } from './town3dfig.js';
 import { I3, I3BACK, I3H, i3Build, i3Furnish, i3Sig } from './inside3d.js';
 
@@ -17,13 +17,9 @@ export function i3Draw() {
   const wrap = /** @type {HTMLElement} */ (document.querySelector('#inside .iwrap')),
     cv = T3.ren.domElement,
     W = wrap.clientWidth,
-    H = wrap.clientHeight,
-    dpr = gfxDpr();
+    H = wrap.clientHeight;
   if (cv.parentNode !== wrap) wrap.prepend(cv);
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    T3.ren.setPixelRatio(dpr);
-    T3.ren.setSize(W, H, false);
-  }
+  t3Size(W, H);
   const now = performance.now() / 1000,
     dt = Math.min(0.05, I3.clock ? now - I3.clock : 0);
   I3.clock = now;
@@ -212,10 +208,7 @@ function i3Overlay(W, H) {
   have(I3);
   const cv = /** @type {HTMLCanvasElement} */ (byId('icv')),
     dpr = window.devicePixelRatio || 1;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-  }
+  fitCanvas(/** @type {HTMLCanvasElement} */ (cv), W, H, dpr);
   const g = ctx2d(cv),
     v = new THREE.Vector3(),
     cam = I3.cam,
