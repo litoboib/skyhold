@@ -379,7 +379,7 @@ export function raidDraw() {
   const al = R.ex && R.lead && !R.lead.dead ? [R.lead] : raidAlive().length ? raidAlive() : R.units;
   const tx = al.reduce((a, u) => a + u.x, 0) / al.length,
     // With a champion's panel open, keep the party above it.
-    ty = al.reduce((a, u) => a + u.y, 0) / al.length + (R.sel ? vh * 0.14 : -vh * 0.12);
+    ty = al.reduce((a, u) => a + u.y, 0) / al.length + (R.sel ? vh * 0.26 : vh * 0.02);
   if (!R.camSet) {
     R.camSet = true;
     R.cam = { x: tx, y: ty };
@@ -388,7 +388,7 @@ export function raidDraw() {
   R.cam.y += (ty - R.cam.y) * 0.08;
   R.cam.x = rclamp(R.cam.x, V / 2, R.map.w - V / 2);
   // The camera may look a little past the bottom edge, so the party never sits under the buttons.
-  R.cam.y = rclamp(R.cam.y, vh / 2, R.map.h - vh / 2 + 90 + (R.sel ? vh * 0.3 : 0));
+  R.cam.y = rclamp(R.cam.y, vh / 2, R.map.h - vh / 2 + 150 + (R.sel ? vh * 0.42 : 0));
   const now = performance.now();
   fxTick(Math.min(0.05, (now - (R.fxLast || now)) / 1000));
   R.fxLast = now;

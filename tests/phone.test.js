@@ -107,6 +107,19 @@ module.exports = Object.fromEntries(
         await page.touchscreen.tap(at.x, at.y);
         await page.waitForTimeout(100);
         eq(await page.evaluate(() => R.sel === R.units[0]), true, 'tapped a champion');
+        // Their skills show, one button each, in the panel just above the party bars.
+        eq(
+          await page.evaluate(() => {
+            const p = byId('rsel').getBoundingClientRect(),
+              bars = byId('rparty').getBoundingClientRect();
+            return [
+              document.querySelectorAll('#rsel [data-ra]').length === raidAbilities(R.sel).length,
+              p.bottom <= bars.top,
+            ];
+          }),
+          [true, true],
+          'skills shown above the party bars',
+        );
         await look('battle, champion picked');
         eq(seen, {}, 'problems');
       }),

@@ -291,7 +291,6 @@ function startBattle(cfg) {
     debuff: {},
     used: {},
     sel: null,
-    tab: 'skills',
     saves: [],
     over: false,
     endT: 0,
@@ -690,8 +689,7 @@ function raidOpen() {
       R.press = null;
       if (peek && (d.ra || d.rb)) return;
       let m = '';
-      if (d.rt) R.tab = d.rt;
-      else if (d.rx === 'close') R.sel = null;
+      if (d.rx === 'close') R.sel = null;
       else if (d.rx === 'auto') u.manual = !u.manual;
       else if (d.rx === 'free') u.order = null;
       else if (d.rx === 'stance') u.stance = u.stance === 'engage' ? 'hold' : 'engage';
@@ -748,6 +746,54 @@ const STATES = [
   'lead',
   'shoot',
 ];
+// The party bars along the bottom: one card per champion, built once per battle and then only
+// updated, so a tap is never lost to a redraw halfway through it.
+function partyHud() {
+  if (!R) return;
+  const box = byId('rparty'),
+    sig = R.units.map(u => u.name).join('|');
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    box.innerHTML = R.units
+      .map(
+        (u, i) =>
+          `<div class="rpm" data-ru="${i}"><div class="rpn"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><b></b></div><i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i><small></small></div>`,
+      )
+      .join('');
+    // The skills panel opens just above the row, however many rows it takes.
+    qs(byId('raid'), '.rwrap').style.setProperty('--rpartyh', box.offsetHeight + 'px');
+  }
+  R.units.forEach((u, i) => {
+    const el = /** @type {HTMLElement} */ (box.children[i]),
+      name = heroTag(u.c).trim() + u.name,
+      // The one leading the party shows footprints by their state, leaving room for the name.
+      state =
+        (R.lead === u && R.ex && !R.auto && !u.dead ? '👣 ' : '') +
+        (u.dead
+          ? t('raid.state.fallen')
+          : u.tag
+            ? u.tag
+            : !STATES.includes(u.state)
+              ? ''
+              : t(
+                  'raid.state.' +
+                    ((u.state === 'back' || u.state === 'shoot') && u.beh === 'healer'
+                      ? 'heal'
+                      : u.state),
+                )),
+      nm = qs(el, 'b'),
+      st = qs(el, 'small'),
+      cast = qs(el, '.rcast');
+    el.classList.toggle('dead', !!u.dead);
+    el.classList.toggle('sel', R.sel === u);
+    if (nm.innerHTML !== name) nm.innerHTML = name;
+    if (st.textContent !== state) st.textContent = state;
+    qs(el, '.rhp > i').style.width = (100 * u.hp) / u.max + '%';
+    qs(el, '.rmp > i').style.width = (100 * u.mp) / u.mmax + '%';
+    cast.hidden = !u.cast;
+    if (u.cast) qs(cast, 'i').style.width = 100 * (1 - u.cast.left / u.cast.full) + '%';
+  });
+}
 export function raidHud(full) {
   if (!R) return;
   const g = byId;
@@ -763,25 +809,7 @@ export function raidHud(full) {
       : R.mode === 'raid'
         ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
         : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
-  g('rparty').innerHTML = R.units
-    .map(
-      u =>
-        `<div class="rpm ${u.dead ? 'dead' : ''} ${R.sel === u ? 'sel' : ''}" data-ru="${R.units.indexOf(u)}"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rpb"><div class="rpn"><b>${R.lead === u && R.ex && !R.auto ? '👣 ' : ''}${heroTag(u.c)}${u.name}</b><small>${
-          u.dead
-            ? t('raid.state.fallen')
-            : u.tag
-              ? u.tag
-              : !STATES.includes(u.state)
-                ? ''
-                : t(
-                    'raid.state.' +
-                      ((u.state === 'back' || u.state === 'shoot') && u.beh === 'healer'
-                        ? 'heal'
-                        : u.state),
-                  )
-        }</small></div><i class="rhp"><i style="width:${(100 * u.hp) / u.max}%"></i></i><i class="rmp"><i style="width:${(100 * u.mp) / u.mmax}%"></i></i>${u.cast ? `<i class="rcast"><i style="width:${100 * (1 - u.cast.left / u.cast.full)}%"></i></i>` : ''}</div></div>`,
-    )
-    .join('');
+  partyHud();
   g('rmsg').textContent = R.msgT > 0 ? R.msg : '';
   g('rmsg').classList.toggle('on', R.msgT > 0);
   document

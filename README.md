@@ -363,14 +363,16 @@ chests (often guarded). Nothing happens until you act:
   dimly remembered. Chests hold gold (to the treasury) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
   or tap 🏁 Leave. Retreat gives up the level.
-- Tap a champion (on the map or in the party list) to select them, and tap the ground to send
-  just them there: they hold that spot until the party moves on. Tap a monster to make them
-  attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+- The party bars run along the bottom of the screen (health, mana and what each is doing).
+  Tap a champion (on the map or their bar) to select them: a small panel opens just above the
+  bars with their skills and usable bag items in one row (swipe it sideways if there are more).
+  Tap the ground to send just them there: they hold that spot until the party moves on. Tap a
+  monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
 - **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
   in `HEAL_SKILLS`.
-- **Bag**: tap a consumable to use it. Pack potions from the brewery in the Units screen (Gear);
+- **Potions and other consumables** sit after the abilities: tap one to use it. Pack potions from the brewery in the Units screen (Gear);
   other consumables drop from wins into the stash.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
   you tap them.

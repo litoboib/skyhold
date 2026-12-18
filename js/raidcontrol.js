@@ -346,7 +346,8 @@ export function raidOrderMove(s, x, y) {
   s.tagT = 0.8;
   R.fx.push({ k: 'ring', x, y, r: 14, t: 0.5, col: '#ffe9a8' });
 }
-// The selected champion's panel: Abilities and Bag tabs.
+// The selected champion's panel, small so the battle stays in view: name and health, then one
+// row of abilities and usable bag items, then their orders.
 export function raidSelHud() {
   const box = document.getElementById('rsel'),
     u = R && R.sel;
@@ -360,10 +361,8 @@ export function raidSelHud() {
   box.hidden = false;
   const ab = raidAbilities(u),
     inv = u.c.inv,
-    nItems = inv.filter(isCon).reduce((a, it) => a + it.q, 0),
     sig = [
       u.name,
-      R.tab,
       u.manual,
       !!u.order,
       u.stance,
@@ -373,44 +372,47 @@ export function raidSelHud() {
     ].join('|');
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
-    const list =
-      R.tab === 'skills'
-        ? ab.length
-          ? ab
-              .map(
-                a =>
-                  `<button class="rab" data-ra="${a.id}" title="${a.d || ''}"><span>${a.e}</span><b>${a.n}</b><em></em><i class="rcd"></i></button>`,
-              )
-              .join('')
-          : `<p class="rhint">${t('raid.noAbilities', { name: u.name })}</p>`
-        : inv.some(Boolean)
-          ? inv
-              .map((it, i) =>
-                !it
-                  ? ''
-                  : isCon(it)
-                    ? `<button class="rab" data-rb="${i}" title="${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>×${it.q}</em></button>`
-                    : `<button class="rab gear" disabled title="${t('raid.gearNote')}"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>+${it.p}</em></button>`,
-              )
-              .join('')
-          : `<p class="rhint">${t('raid.bagEmpty')}</p>`;
+    // One row of small buttons: abilities, then the potions and other things in the bag that
+    // can be used in battle.
+    const items = inv
+        .map((it, i) =>
+          it && isCon(it)
+            ? `<button class="rab" data-rb="${i}" title="${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>×${it.q}</em></button>`
+            : '',
+        )
+        .join(''),
+      list =
+        ab
+          .map(
+            a =>
+              `<button class="rab" data-ra="${a.id}" title="${a.d || ''}"><span>${a.e}</span><b>${a.n}</b><em></em><i class="rcd"></i></button>`,
+          )
+          .join('') + items;
+    box.title = t('raid.moveHint', { name: u.name });
     box.innerHTML = `<div class="rsh"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rsn"><b>${u.name}</b><small></small></div><button class="rtg ${u.manual ? '' : 'on'}" data-rx="auto" title="${t('raid.autoNote', { name: u.name })}">${t(u.manual ? 'raid.manual' : 'raid.auto')}</button><button data-rx="close" aria-label="${t('raid.deselect')}">✕</button></div>${
-      R.ex && !R.auto
-        ? `<div class="rst"><button class="rtg ${u.stance === 'engage' ? 'on' : ''}" data-rx="stance" title="${t('raid.stanceNote')}">${t(u.stance === 'engage' ? 'raid.engage' : 'raid.hold')}</button>${R.lead === u ? `<span class="rld">${t('raid.leading')}</span>` : `<button class="rtg" data-rx="lead" title="${t('raid.leadNote')}">${t('raid.lead')}</button>`}</div>`
+      list
+        ? `<div class="rlist">${list}</div>`
+        : `<p class="rhint">${t('raid.noAbilities', { name: u.name })}</p>`
+    }${
+      (R.ex && !R.auto) || u.order
+        ? `<div class="rst">${
+            R.ex && !R.auto
+              ? `<button class="rtg ${u.stance === 'engage' ? 'on' : ''}" data-rx="stance" title="${t('raid.stanceNote')}">${t(u.stance === 'engage' ? 'raid.engage' : 'raid.hold')}</button>${R.lead === u ? `<span class="rld">${t('raid.leading')}</span>` : `<button class="rtg" data-rx="lead" title="${t('raid.leadNote')}">${t('raid.lead')}</button>`}`
+              : ''
+          }${u.order ? `<button class="rtg" data-rx="free">${t(R.ex && !R.auto ? 'raid.backToParty' : 'raid.stopHolding')}</button>` : ''}</div>`
         : ''
-    }<div class="rtabs"><button data-rt="skills" class="${R.tab === 'skills' ? 'on' : ''}">${t('raid.abilities')}</button><button data-rt="bag" class="${R.tab === 'bag' ? 'on' : ''}">${t('raid.bag')}${nItems ? ' (' + nItems + ')' : ''}</button></div><div class="rlist">${list}</div>${u.order ? `<button class="rfree" data-rx="free">${t(R.ex && !R.auto ? 'raid.backToParty' : 'raid.stopHolding')}</button>` : `<p class="rhint">${t('raid.moveHint', { name: u.name })}${R.ex && !R.auto ? ' ' + t('raid.leadAgain') : ''}</p>`}`;
+    }`;
   }
   /** @type {HTMLElement} */ (box.querySelector('.rsn small')).textContent =
     `❤️ ${Math.ceil(u.hp)}/${u.max} · 🔷 ${Math.floor(u.mp)}/${u.mmax}`;
-  if (R.tab === 'skills')
-    ab.forEach(a => {
-      const b = box.querySelector(`[data-ra="${a.id}"]`);
-      if (!b) return;
-      const w = a.wait();
-      b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
-      /** @type {HTMLElement} */ (b.querySelector('.rcd')).style.height =
-        (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%';
-      /** @type {HTMLElement} */ (b.querySelector('em')).textContent =
-        w > 0.05 ? w.toFixed(1) + 's' : a.mp ? t('raid.mana', { n: a.mp }) : t('raid.free');
-    });
+  ab.forEach(a => {
+    const b = box.querySelector(`[data-ra="${a.id}"]`);
+    if (!b) return;
+    const w = a.wait();
+    b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
+    /** @type {HTMLElement} */ (b.querySelector('.rcd')).style.height =
+      (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%';
+    /** @type {HTMLElement} */ (b.querySelector('em')).textContent =
+      w > 0.05 ? w.toFixed(1) + 's' : a.mp ? t('raid.mana', { n: a.mp }) : t('raid.free');
+  });
 }

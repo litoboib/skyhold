@@ -40,9 +40,13 @@ export function d3Draw() {
     tx = (al.reduce((a, u) => a + u.x, 0) / al.length) * T3S,
     portrait = H > W,
     dist = portrait ? 17 : 13.5,
-    // Not so far south that the bottom of the screen shows the void past the map's edge.
-    south = (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S - (portrait ? 5.6 : 4.4),
-    tz = Math.min(south, (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + (R.sel ? 2.6 : 0.6)),
+    // Not so far south that the bottom of the screen shows the void past the map's edge (with
+    // a champion's panel open the panel and party bars cover the bottom, so a little more).
+    south =
+      (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S -
+      (portrait ? 5.6 : 4.4) +
+      (R.sel ? (portrait ? 4 : 2.5) : 1),
+    tz = Math.min(south, (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + (R.sel ? 4.4 : 1.4)),
     look = view.look || (view.look = new THREE.Vector3(tx, 0, tz)),
     k = Math.min(1, dt * 4),
     j = fxJolt();
