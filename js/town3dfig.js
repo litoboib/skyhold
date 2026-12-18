@@ -62,6 +62,56 @@ export function t3QFig(body, cloth, mul, hair) {
   });
   return { o, mats };
 }
+// ---------- what they hold ----------
+// Item type (BASES) → the piece a champion holds for it, and its size. Bows, staves, wands and
+// fists have no piece yet: those hands stay empty.
+const T3HELD = {
+  sword: ['p:Sword_Bronze', 0.8],
+  dagger: ['p:Sword_Bronze', 0.5],
+  spear: ['p:Sword_Bronze', 0.9],
+  greatsword: ['p:Sword_Bronze', 1.15],
+  axe: ['p:Axe_Bronze', 0.8],
+  sickle: ['p:Axe_Bronze', 0.6],
+  greataxe: ['p:Axe_Bronze', 1.15],
+  halberd: ['p:Axe_Bronze', 1.3],
+  mace: ['p:Pickaxe_Bronze', 0.7],
+  warhammer: ['p:Pickaxe_Bronze', 1.0],
+};
+// Puts champion c's weapon in the figure's right hand and a shield on the left, from the props
+// pack (each piece stands grip at the origin, pointing up; the hand bones run along their y,
+// thumb along z). The pieces share their geometry and materials with the kit.
+export function t3Arm(o, c) {
+  have(T3);
+  const kit = T3.kit,
+    eq = (c && c.eq) || {},
+    put = (bone, n, s, rot, at) => {
+      const b = o.getObjectByName(bone),
+        parts = kit[n];
+      if (!b || !parts) return;
+      const g = new THREE.Group();
+      parts.forEach(p => {
+        const m = new THREE.Mesh(p.geo, p.mat);
+        m.castShadow = true;
+        g.add(m);
+      });
+      g.rotation.set(rot[0], rot[1], rot[2]);
+      g.position.set(at[0], at[1], at[2]);
+      g.scale.setScalar(s);
+      g.userData.held = 1;
+      b.add(g);
+    };
+  const main = eq.main && T3HELD[eq.main.b || eq.main.k];
+  if (main) put('hand_r', main[0], main[1], [Math.PI / 2, 0, 0], [-0.03, 0.09, 0]);
+  const off = eq.off;
+  if (off && (off.k === 'shield' || off.b === 'buckler'))
+    put(
+      'hand_l',
+      'p:Shield_Wooden',
+      off.b === 'buckler' ? 0.75 : 1,
+      [0, 0, Math.PI / 2],
+      [0.05, 0.05, 0],
+    );
+}
 // ---------- champions with a model of their own ----------
 // Champion name → model in art/custom (packed into A3D.custom). Two kinds:
 // - a rigged GLB (skeleton, texture, animations): played with its own animations, matched by
@@ -285,6 +335,7 @@ export function t3Man(m, scene) {
   else {
     have(T3.clips);
     o = t3QFig(t3Body(c), c.hero && c.col ? c.col : RCOL[c.role], null, t3Hair(c)).o;
+    t3Arm(o, c);
     o.scale.setScalar(T3Q * t3Size(c));
     mixer = new THREE.AnimationMixer(o);
     act = {

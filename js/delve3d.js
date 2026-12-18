@@ -460,8 +460,10 @@ function d3Town() {
       );
       b.add('roof-high-side', x, 1.2, zz, z ? 1 : 3, [1.08, 1, 1.37], '#5a3a2a');
     }
+  // Just past the bottom edge of the map: champions may walk to within 20 of the edge (and start
+  // 30 from it), so a wall inside the edge would have them standing in it.
   const W = RAID.w * T3S,
-    Z = (RAID.h - 21) * T3S;
+    Z = (RAID.h + 14) * T3S;
   for (let x = 0.5; x < W; x += 1)
     if (Math.abs(x - W / 2) > 1.6)
       // Beside the gap, the wall steps down to half height.

@@ -1,4 +1,4 @@
-// Takes the furniture the rooms are furnished with from Quaternius' Fantasy Props MegaKit (CC0;
+// Takes the furniture the rooms are furnished with, and the weapons champions hold, from Quaternius' Fantasy Props MegaKit (CC0;
 // the full pack is on the repository's art-quaternius release) into art/quaternius-props: each
 // piece as one GLB with only its colour texture (the game lights with simple materials),
 // simplified to at most TRIS triangles, and the pack's four shared "trim" textures as WebP.
@@ -27,6 +27,11 @@ export const PIECES = [
   'Cauldron',
   'Barrel',
   'Crate_Wooden',
+  // held by champions (js/town3dfig.js)
+  'Sword_Bronze',
+  'Axe_Bronze',
+  'Pickaxe_Bronze',
+  'Shield_Wooden',
 ];
 const TRIS = 400,
   SIZE = 256;

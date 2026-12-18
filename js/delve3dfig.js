@@ -8,7 +8,7 @@ import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset } from './fx.js';
 import { T3, t3Free } from './town3d.js';
-import { T3Q, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
+import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
 
 function d3MonSkin(t) {
@@ -123,6 +123,7 @@ function d3MakeFig(o, mon) {
       m.traverse(x => {
         if (x instanceof THREE.Mesh) x.material = f.mats[i++];
       });
+      if (!t) t3Arm(m, o.c); // (after the figure's own materials: what they hold shares the kit's)
     } else {
       m = THREE.cloneSkinned(T3.chars[body]);
       const mat = d3MonSkin(t).clone();
