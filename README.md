@@ -679,6 +679,8 @@ js/                 Game code, loaded in this order:
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
                     status right, tabs below), skins, synthesizer, fallen, codex
+  invview.js        The Inventory screen, a paper doll: the figure with jewellery to its left,
+                    armour and weapons to its right, the bag or stash below
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
   inventory.js      Gear drops, equipping, inventory and stash

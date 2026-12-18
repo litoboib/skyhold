@@ -1,5 +1,5 @@
 // The lobby's menu bar along the bottom: Champions (the champions screen), Party, Inventory
-// (inventory.js stashHtml) and Recruit. This file draws the Party and Recruit screens.
+// (invview.js) and Recruit. This file draws the Party and Recruit screens.
 import { t } from './text.js';
 import { PARTY_MAX } from './champions.js';
 import { S, UI } from './core.js';

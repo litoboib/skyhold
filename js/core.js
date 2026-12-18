@@ -53,9 +53,9 @@ export const UI = {
   ugrid: true,
   /** @type {{ src: 'inv' | 'st', i: number } | null} */
   isel: null,
-  /** the stash item picked on the Inventory screen */
-  /** @type {number | null} */
-  ssel: null,
+  /** the Inventory screen shows the picked champion's bag, or the shared stash */
+  /** @type {'bag' | 'stash'} */
+  dbag: 'bag',
   imsg: '',
   view: 'lobby',
   /** @type {string | number | null} */

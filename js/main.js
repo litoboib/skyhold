@@ -79,7 +79,8 @@ document.querySelectorAll('.lnav [data-go]').forEach(b => {
   e.onclick = () => {
     UI.view = 'game';
     UI.tab = e.dataset.go || 'town';
-    UI.ssel = null;
+    UI.isel = null;
+    UI.imsg = '';
     UI.ugrid = true;
     UI.usw = false;
     draw();

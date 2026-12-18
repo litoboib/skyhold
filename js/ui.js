@@ -7,7 +7,8 @@ import { wxNow } from './weather.js';
 import { allUnits, lostCheck, shortHanded, tryPromote } from './units.js';
 import { bindSynth, codexHtml, fallenHtml, gridHtml, synthHtml, unitsHtml } from './unitsview.js';
 import { figMount } from './fig3d.js';
-import { bindInv, bindStash, stashHtml } from './inventory.js';
+import { bindInv } from './inventory.js';
+import { bindDoll, dollHtml } from './invview.js';
 import { relFix } from './relationships.js';
 import { canFill, lodgeFix } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
@@ -64,8 +65,8 @@ function tabs() {
     bindParty(g('partyv'));
   }
   if (UI.tab === 'inv') {
-    g('stashv').innerHTML = stashHtml();
-    bindStash(g('stashv'));
+    g('stashv').innerHTML = dollHtml();
+    bindDoll(g('stashv'));
   }
   if (UI.tab === 'recruit') {
     g('recruitv').innerHTML = recruitHtml();
