@@ -269,9 +269,11 @@ export function inTap(x, y) {
       IN.sel = { q };
       iGo(you, iSpot(q));
     } else {
+      // Empty floor: nothing to go to (the stick walks, js/stick.js); an open panel closes.
       IN.sel = null;
-      iGo(you, { x, y });
       IN.msg = '';
+      inPanel();
+      return;
     }
   }
   IN.arrive = !!IN.sel;

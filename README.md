@@ -356,7 +356,8 @@ stone halls laid out on a grid: the main way winds up from the entrance to the d
 turning left and right, with a door at each room; side branches of one or two rooms split off it
 and end in dead ends with a chest (often guarded). Nothing happens until you act:
 
-- **Leading**: tap the ground and the party leader walks there, the rest following in
+- **Leading**: drag a thumb on the left half of the map and a stick appears under it (as in
+  Diablo Immortal); the party leader walks that way, the rest following in
   formation (tank in front, healers at the back). Tap a door to go through it, or a chest to
   open it. The leader is the champion you walk as in town (👣 in the party list), else the tank.
 - **Hold and Engage**: champions on 🛡️ Hold (the default) fight from their spot: the tank
@@ -375,8 +376,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   hover for which, and the seconds left).
   Tap a champion (on the map or their portrait) to select them: a small panel opens just above the
   bars with their skills and usable bag items in one row (swipe it sideways if there are more).
-  Tap the ground to send just them there: they hold that spot until the party moves on. Tap a
-  monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+  The stick then moves just them: they hold that spot until the party moves on. A tap on open
+  ground does nothing. Tap a monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
 - **Monster card**: tap a monster (the party attacks it) or hold a finger on it (no order) to
   see its card: health, attack, armour, agility, its elemental weakness and resistance, and how
   often your shots hit it. Tap the card to close it.
@@ -409,6 +410,13 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
   you tap them.
 - ❚❚ pauses the battle, so you can plan: every order can be given while paused.
+
+### The stick
+
+On a phone, the streets, building interiors and battles are walked with an on-screen stick
+(`js/stick.js`): put a thumb down on the left half of the view and slide it. A plain tap on open
+ground does nothing; taps on people, buildings, doors, chests and monsters still work. In a
+battle a drag on the right half still looks around.
 
 ### Playing with a keyboard
 
@@ -458,8 +466,8 @@ personalities clash. A ✨ marks a wanderer who found something in the last few 
 The Town tab opens on the streets of a medieval town laid out from your island (before your
 first summon, and with **🗺️ Map**, it shows the island map instead): the north gate opens onto the dungeon portal, the high street runs past your 8 plots to
 the market square (well, stalls, notice board) and on to the lodge, and the Wildgate is in the
-east wall. You walk as a champion you choose (**Walk as…**, remembered). Tap the ground to walk,
-a building to go to its door (Enter, Manage workers, Details), an empty plot to build there,
+east wall. You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk
+(the stick), tap a building to go to its door (Enter, Manage workers, Details), an empty plot to build there,
 the portal to choose a level, or a champion to chat with them or walk as them. Wanderers
 stroll the streets, workers stand outside their building and guards keep the gate. The town
 follows the island's time of day (lamps and windows light up at night) and weather. **🗺️ Map**

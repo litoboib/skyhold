@@ -1,0 +1,103 @@
+// The on-screen stick, as in Diablo Immortal: put a thumb down on the left half of the town, a
+// room or a battle and slide it, and a stick appears under it; your champion walks that way
+// (in a battle: the selected champion, or the party's leader while exploring). A plain tap
+// still taps; on the right half a drag still looks around a battle.
+import { keyScene, raidNudge, stickWalk } from './keys.js';
+
+const STICK = {
+  start: 12, // pixels a thumb slides before the stick takes over (less is a tap)
+  reach: 50, // pixels from the centre to the stick's rim
+  every: 0.2, // seconds between a battle's steps while the stick is held
+};
+/** @type {{ id: number, x: number, y: number, on: boolean, last: number, dir: number[] | null } | null} */
+let held = null,
+  swallow = false;
+/** @type {HTMLElement | null} */
+let el = null;
+
+// The views the stick works in: the canvas a thumb lands on must be in one of them.
+const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap canvas';
+function show(x, y, kx, ky) {
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'stick';
+    el.innerHTML = '<i></i>';
+    el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(el);
+  }
+  el.hidden = false;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  /** @type {HTMLElement} */ (el.firstElementChild).style.transform = `translate(${kx}px, ${ky}px)`;
+}
+function hide() {
+  if (el) el.hidden = true;
+}
+document.addEventListener(
+  'pointerdown',
+  e => {
+    const tg = /** @type {Element} */ (e.target);
+    if (held || !tg.closest || !tg.closest(VIEWS) || !keyScene()) return;
+    const r = tg.getBoundingClientRect();
+    if (e.clientX - r.left > r.width / 2) return;
+    held = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, last: 0, dir: null };
+  },
+  true,
+);
+document.addEventListener(
+  'pointermove',
+  e => {
+    if (!held || e.pointerId !== held.id) return;
+    const dx = e.clientX - held.x,
+      dy = e.clientY - held.y,
+      d = Math.hypot(dx, dy);
+    if (!held.on) {
+      if (d < STICK.start) return;
+      held.on = true;
+      // Whatever the view began on this touch (a look-around drag, holding on a monster) stops.
+      tgCancel(e);
+    }
+    e.stopPropagation();
+    const k = Math.min(d, STICK.reach) / (d || 1);
+    show(held.x, held.y, dx * k, dy * k);
+    held.dir = d ? [dx / d, dy / d] : null;
+    if (keyScene() === 'raid') {
+      const now = performance.now() / 1000;
+      if (held.dir && now - held.last >= STICK.every) {
+        held.last = now;
+        raidNudge(held.dir[0], held.dir[1]);
+      }
+    } else stickWalk(held.dir);
+  },
+  true,
+);
+// The view's own handlers hear that the touch was taken over.
+function tgCancel(/** @type {PointerEvent} */ e) {
+  const tg = document.elementFromPoint(e.clientX, e.clientY);
+  if (tg && tg.closest(VIEWS))
+    tg.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
+}
+function end(/** @type {PointerEvent} */ e) {
+  // The stick's own cancel (tgCancel) is for the view, not the end of the stick.
+  if (!held || e.pointerId !== held.id || !e.isTrusted) return;
+  if (held.on) {
+    e.stopPropagation();
+    swallow = true;
+    stickWalk(null);
+    hide();
+  }
+  held = null;
+}
+document.addEventListener('pointerup', end, true);
+document.addEventListener('pointercancel', end, true);
+// A slide on the stick is never also a tap on the map.
+document.addEventListener(
+  'click',
+  e => {
+    if (!swallow) return;
+    swallow = false;
+    e.stopPropagation();
+    e.preventDefault();
+  },
+  true,
+);

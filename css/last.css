@@ -65,3 +65,27 @@
   color: #3a2a00;
   font-size: calc(14px * var(--ts, 1));
 }
+/* The on-screen stick (js/stick.js): a ring where the thumb landed, and the knob under it. */
+.stick {
+  position: fixed;
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.55);
+  background: rgba(20, 30, 40, 0.25);
+  pointer-events: none;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+}
+.stick[hidden] {
+  display: none;
+}
+.stick i {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}

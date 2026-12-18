@@ -440,7 +440,7 @@ export const TEXT = {
   'mon.inflict': 'Its hits',
   'mon.inflictV': '{ail}, {p}% of the time',
   'raid.exploreHint':
-    'Tap the ground to lead the party. Tap a champion for their own orders. Drag to look around. ❚❚ to plan.',
+    'Drag the left side to lead the party. Tap a champion for their own orders, a monster to attack. Drag the right side to look around. ❚❚ to plan.',
   'raid.unit': '{name}: {state}',
   'raid.hot': '{spell} ({s}s left)',
   'raid.shieldLeft': 'Vigor shield: soaks {n} more damage',
@@ -454,7 +454,7 @@ export const TEXT = {
   'raid.abilities': 'Abilities',
   'raid.backToParty': 'Back to the party',
   'raid.stopHolding': 'Stop holding: move on their own',
-  'raid.moveHint': 'Tap the ground to move {name} there, or a monster to attack it.',
+  'raid.moveHint': 'Drag the left side to move {name}, or tap a monster to attack it.',
   'raid.map': 'Battle map',
   'raid.speed': 'Battle speed',
   'raid.pause': 'Pause',
@@ -504,7 +504,7 @@ export const TEXT = {
   'in.guard': 'Guardhouse',
   'in.start':
     'You walk in as <b>{name}</b>. Tap the floor to walk, furniture to use it, or someone to talk.',
-  'in.alone': 'Nobody is free to come with you. Tap the floor to look around.',
+  'in.alone': 'Nobody is free to come with you. Drag the left side to walk around.',
   'in.label': 'Building interior',
   'in.build': '🔨 Build',
   'in.leave': '🚪 Leave',
@@ -775,7 +775,7 @@ export const TEXT = {
 
   // ---------- the town streets (js/townwalk.js) ----------
   'walk.start':
-    'You walk the streets as <b>{name}</b>. Tap the ground to walk, a building or a champion to go to them.',
+    'You walk the streets as <b>{name}</b>. Drag the left side of the screen to walk. Tap a building or a champion to go to them.',
   'walk.why.wander': 'Strolling the streets.',
   'walk.why.work': 'Taking a break outside work.',
   'walk.why.post': 'On watch at the gate.',

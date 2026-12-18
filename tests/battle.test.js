@@ -362,7 +362,8 @@ module.exports = {
       await page.evaluate(() => startDungeon(2));
       await page.waitForFunction(() => window.R && R.t > 0.5);
       const box = await page.locator('#rcv').boundingBox(),
-        cx = box.x + box.width / 2,
+        // The right half: a drag on the left half is the walking stick (js/stick.js).
+        cx = box.x + (box.width * 3) / 4,
         cy = box.y + box.height / 2,
         state = () =>
           page.evaluate(() => ({
@@ -385,9 +386,9 @@ module.exports = {
       await page.click('#rlookb');
       const b = await state();
       ok(b.look === 0 && !b.back, `the button brings the view back (${JSON.stringify(b)})`);
-      // A short tap still gives an order.
+      // A short tap on open ground orders nothing: the stick walks.
       await page.mouse.click(cx, cy - 120);
-      ok((await state()).dest, 'a tap still moves the party');
+      ok(!(await state()).dest, 'a tap on open ground does not move the party');
     }),
   'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
     withPage(async page => {

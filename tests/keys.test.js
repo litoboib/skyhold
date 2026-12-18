@@ -130,4 +130,54 @@ module.exports = {
       const say = await page.evaluate(() => document.getElementById('cvsay').textContent);
       ok(say.startsWith('Inside the '), say);
     }),
+  'the on-screen stick walks in town and leads a battle; a tap on open ground goes nowhere': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        SET.town = 'walk';
+        save();
+        draw();
+      });
+      await wait3d(page);
+      await page.evaluate(() => {
+        TW.you.x = 600;
+        TW.you.y = 700;
+        TW.you.path = [];
+      });
+      const cv = page.locator('#townwalk canvas').first(),
+        box = await cv.boundingBox(),
+        x = box.x + box.width / 4,
+        y = box.y + box.height * 0.75,
+        at = () => page.evaluate(() => [TW.you.x, TW.you.y]);
+      // A tap on open ground: nobody walks.
+      await page.mouse.click(x, y);
+      eq(await page.evaluate(() => TW.you.path.length), 0, 'a ground tap gives no path');
+      // Put a thumb down on the left half and slide it: the stick shows and the champion walks.
+      const a = await at();
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 5; i++) await page.mouse.move(x + i * 8, y);
+      ok(await page.locator('.stick:not([hidden])').count(), 'the stick shows under the thumb');
+      await page
+        .waitForFunction(([x0, y0]) => Math.hypot(TW.you.x - x0, TW.you.y - y0) > 30, a, {
+          timeout: 25000,
+        })
+        .catch(() => {});
+      await page.mouse.up();
+      const b = await at();
+      ok(Math.hypot(b[0] - a[0], b[1] - a[1]) > 30, `the stick walked (${a} to ${b})`);
+      eq(await page.locator('.stick:not([hidden])').count(), 0, 'the stick goes when let go');
+      // In a battle the stick leads the party while exploring.
+      await page.evaluate(() => startDungeon(2));
+      await page.waitForFunction(() => window.R && R.t > 0.5);
+      const r = await page.locator('#rcv').boundingBox(),
+        rx = r.x + r.width / 4,
+        ry = r.y + r.height / 2;
+      await page.mouse.move(rx, ry);
+      await page.mouse.down();
+      for (let i = 1; i <= 5; i++) await page.mouse.move(rx, ry - i * 8);
+      await page.waitForFunction(() => !!R.dest, null, { timeout: 5000 }).catch(() => {});
+      ok(await page.evaluate(() => !!R.dest), 'the stick leads the party');
+      await page.mouse.up();
+    }),
 };

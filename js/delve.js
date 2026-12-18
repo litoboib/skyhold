@@ -536,7 +536,9 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
   return false;
 }
 // A tap on the ground with no champion selected: the whole party acts.
-export function delveTap(x, y) {
+// things: only monsters, chests and doors answer (a tap on the map); else open ground leads the
+// party there too (the stick and the arrow keys).
+export function delveTap(x, y, things = false) {
   const p = { x, y },
     al = raidAlive(),
     g = raidNearestGob(
@@ -557,6 +559,7 @@ export function delveTap(x, y) {
   const ch = (R.map.chests || []).find(c => !c.open && rdist(c, p) < 30 && delveSeen(c)),
     dr = (R.map.doors || []).find(d => !d.open && rdist(d, p) < 36 && delveSeen(d)),
     to = dSnap((ch || dr || p).x, (ch || dr || p).y, true);
+  if (things && !ch && !dr) return;
   if (!to) return raidToast('There is no way there');
   const L = R.lead;
   if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast('There is no way there');

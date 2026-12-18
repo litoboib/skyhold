@@ -322,7 +322,7 @@ export function raidTap(x, y) {
   const s = R.sel;
   if (R.ex && (!s || s.dead)) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
-    return delveTap(x, y);
+    return delveTap(x, y, true);
   }
   if (!s || s.dead) return raidToast('Tap a champion to command them');
   const g = raidNearestGob(
@@ -330,15 +330,15 @@ export function raidTap(x, y) {
     R.gobs.filter(o => !o.dead && delveShown(o)),
     24,
   );
+  // Open ground does nothing: champions are moved with the stick (js/stick.js) or arrow keys.
+  if (!g) return;
   s.retreat = false;
   s.cast = null;
-  if (g) {
-    s.order = { k: 'attack', g };
-    s.tag = t('raid.state.attack');
-    s.tagT = 0.8;
-  } else raidOrderMove(s, x, y);
+  s.order = { k: 'attack', g };
+  s.tag = t('raid.state.attack');
+  s.tagT = 0.8;
 }
-// Orders a champion to walk to a spot (a tap, or the arrow keys).
+// Orders a champion to walk to a spot (the stick, or the arrow keys).
 export function raidOrderMove(s, x, y) {
   const to = dSnap(x, y, true);
   if (!to) return raidToast('There is no way there');

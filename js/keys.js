@@ -22,9 +22,12 @@ const KEY_DIR = {
 };
 const keysHeld = new Set();
 let keyRaf = 0;
+// The on-screen stick's direction (js/stick.js), or null when no thumb is on it.
+/** @type {number[] | null} */
+let stickDir = null;
 
 // Which keyboard-driven view is on screen: 'raid', 'inside', 'town' or ''.
-function keyScene() {
+export function keyScene() {
   const shown = id => {
     const e = document.getElementById(id);
     return !!(e && e.getClientRects().length);
@@ -42,6 +45,7 @@ function keyFree(e) {
   return byId('settings').hidden;
 }
 const keyDir = () => {
+  if (stickDir) return stickDir;
   let dx = 0,
     dy = 0;
   keysHeld.forEach(k => {
@@ -116,13 +120,31 @@ function keyRaid(key) {
   }
   const d = KEY_DIR[key];
   if (!d || R.over) return false;
+  raidNudge(d[0], d[1]);
+  return true;
+}
+// A battle step that way (dx, dy, about one long): the selected champion is ordered there; with
+// no one selected, while exploring, the party's leader leads there.
+/** @param {number} dx @param {number} dy */
+export function raidNudge(dx, dy) {
+  if (!R || R.over) return;
   const s = R.sel && !R.sel.dead ? R.sel : null;
-  if (s) raidOrderMove(s, s.x + d[0] * 48, s.y + d[1] * 48);
+  if (s) raidOrderMove(s, s.x + dx * 48, s.y + dy * 48);
   else if (R.ex) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
-    if (R.lead) delveTap(R.lead.x + d[0] * 48, R.lead.y + d[1] * 48);
+    if (R.lead) delveTap(R.lead.x + dx * 48, R.lead.y + dy * 48);
   }
-  return true;
+}
+// The stick moved (d: a direction one long) or let go (null): walking starts or stops as with
+// the arrow keys.
+/** @param {number[] | null} d */
+export function stickWalk(d) {
+  stickDir = d;
+  if (d && !keyRaf) keyRaf = requestAnimationFrame(keyWalk);
+  if (d || keyDir()) return;
+  const sc = keyScene(),
+    you = sc === 'town' ? TW.you : sc === 'inside' ? IN.you : null;
+  if (you) you.path = [];
 }
 // Letters count the same in either case (W or w).
 const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
