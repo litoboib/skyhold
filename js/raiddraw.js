@@ -377,18 +377,26 @@ export function raidDraw() {
     sc = (cw / V) * dpr,
     vh = (ch * dpr) / sc;
   const al = R.ex && R.lead && !R.lead.dead ? [R.lead] : raidAlive().length ? raidAlive() : R.units;
-  const tx = al.reduce((a, u) => a + u.x, 0) / al.length,
+  const fx = al.reduce((a, u) => a + u.x, 0) / al.length,
     // With a champion's panel open, keep the party above it.
-    ty = al.reduce((a, u) => a + u.y, 0) / al.length + (R.sel ? vh * 0.26 : vh * 0.02);
+    fy = al.reduce((a, u) => a + u.y, 0) / al.length + (R.sel ? vh * 0.26 : vh * 0.02),
+    // A finger dragged over the map looks around (R.look, an offset from the party), up to the
+    // map's edges. The camera may look a little past the bottom edge, so the party never sits
+    // under the buttons.
+    cx = (/** @type {number} */ v) => rclamp(v, V / 2, R.map.w - V / 2),
+    cy = (/** @type {number} */ v) =>
+      rclamp(v, vh / 2, R.map.h - vh / 2 + 150 + (R.sel ? vh * 0.42 : 0)),
+    tx = cx(cx(fx) + R.look.x),
+    ty = cy(cy(fy) + R.look.y);
+  R.look.x = tx - cx(fx);
+  R.look.y = ty - cy(fy);
   if (!R.camSet) {
     R.camSet = true;
     R.cam = { x: tx, y: ty };
   }
-  R.cam.x += (tx - R.cam.x) * 0.08;
-  R.cam.y += (ty - R.cam.y) * 0.08;
-  R.cam.x = rclamp(R.cam.x, V / 2, R.map.w - V / 2);
-  // The camera may look a little past the bottom edge, so the party never sits under the buttons.
-  R.cam.y = rclamp(R.cam.y, vh / 2, R.map.h - vh / 2 + 150 + (R.sel ? vh * 0.42 : 0));
+  const k = R.lookDrag ? 1 : 0.08;
+  R.cam.x += (tx - R.cam.x) * k;
+  R.cam.y += (ty - R.cam.y) * k;
   const now = performance.now();
   fxTick(Math.min(0.05, (now - (R.fxLast || now)) / 1000));
   R.fxLast = now;

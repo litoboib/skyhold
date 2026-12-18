@@ -40,7 +40,7 @@ import { raidDraw } from './raiddraw.js';
 import { delveInit, delveLootLine, delveMap } from './delve.js';
 import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { D3, d3Dispose, d3Want } from './delve3d.js';
-import { d3Draw, d3Pick } from './delve3dframe.js';
+import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
 import { HEAL_SKILLS } from './skills.js';
 import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
@@ -337,6 +337,8 @@ function startBattle(cfg) {
   });
   R = {
     mode: cfg.mode,
+    look: { x: 0, y: 0 },
+    lookDrag: false,
     LS: cfg.L,
     bn: cfg.bn,
     mon: M.name,
@@ -662,7 +664,7 @@ function raidOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div>${miniHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div>${miniHtml()}<button class="rlookb" id="rlookb" hidden aria-label="${t('raid.lookBack')}" title="${t('raid.lookBack')}">🎯</button><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
       0, 1, 2, 4,
     ]
       .map(
@@ -688,22 +690,55 @@ function raidOpen() {
     );
     qs(o, '#rret').onclick = () =>
       R && !R.over && (R.won ? raidFinish(true) : raidFinish(false, true));
-    const cv = qs(o, '#rcv');
-    cv.addEventListener('click', e => {
-      if (!R) return;
-      const r = cv.getBoundingClientRect();
-      if (D3 && D3.R === R && d3Want()) {
-        const p = d3Pick(e.clientX - r.left, e.clientY - r.top);
-        if (p) raidTap(p.x, p.y);
-        return;
-      }
-      if (!R.vp) return;
-      const v = R.vp;
-      raidTap(
-        v.ox + ((e.clientX - r.left) * v.dpr) / v.sc,
-        v.oy + ((e.clientY - r.top) * v.dpr) / v.sc,
-      );
+    const cv = qs(o, '#rcv'),
+      in3d = () => !!(D3 && D3.R === R && d3Want()),
+      /** The map point under a screen point (pick: a figure there counts too). @param {MouseEvent} e */
+      mapAt = (e, pick = false) => {
+        const r = cv.getBoundingClientRect(),
+          px = e.clientX - r.left,
+          py = e.clientY - r.top;
+        if (in3d()) return pick ? d3Pick(px, py) : d3Ground(px, py);
+        const v = R.vp;
+        return v ? { x: v.ox + (px * v.dpr) / v.sc, y: v.oy + (py * v.dpr) / v.sc } : null;
+      };
+    // Dragging a finger over the map looks around without moving anyone; a short tap still
+    // selects champions and gives orders.
+    /** @type {{ id: number, x: number, y: number, last: PointerEvent, moved: boolean } | null} */
+    let drag = null,
+      dragged = false;
+    cv.addEventListener('pointerdown', e => {
+      if (!R || drag) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e, moved: false };
+      dragged = false;
+      if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
     });
+    cv.addEventListener('pointermove', e => {
+      if (!R || !drag || drag.id !== e.pointerId) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < RAID.dragMin) return;
+      const a = mapAt(drag.last),
+        b = mapAt(e);
+      drag.moved = true;
+      R.lookDrag = true;
+      drag.last = e;
+      if (a && b) raidLook(R.look.x + a.x - b.x, R.look.y + a.y - b.y);
+    });
+    const endDrag = (/** @type {PointerEvent} */ e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      dragged = drag.moved;
+      drag = null;
+      if (R) R.lookDrag = false;
+    };
+    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, endDrag));
+    cv.addEventListener('click', e => {
+      if (!R || dragged) return void (dragged = false);
+      const p = mapAt(e, true),
+        sel = R.sel;
+      if (!p) return;
+      raidTap(p.x, p.y);
+      // An order (not picking a champion) brings the camera back to the party.
+      if (R && R.sel === sel) raidLook(0, 0);
+    });
+    qs(o, '#rlookb').onclick = () => raidLook(0, 0);
     qs(o, '#rparty').addEventListener('click', e => {
       const p = /** @type {HTMLElement | null} */ (
           /** @type {Element} */ (e.target).closest('[data-ru]')
@@ -872,6 +907,17 @@ function partyHud() {
     if (u.cast) qs(cast, 'i').style.width = 100 * (1 - u.cast.left / u.cast.full) + '%';
   });
 }
+// Looks (x, y) map units away from the party; (0, 0) follows the party again. The 🎯 button
+// shows while the view is away from the party.
+export function raidLook(x, y) {
+  if (!R) return;
+  R.look = { x, y };
+  lookButton();
+}
+function lookButton() {
+  const b = document.getElementById('rlookb');
+  if (b) b.hidden = !R || R.over || Math.hypot(R.look.x, R.look.y) < RAID.lookShow;
+}
 export function raidHud(full) {
   if (!R) return;
   const g = byId;
@@ -889,6 +935,7 @@ export function raidHud(full) {
         : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
   partyHud();
   miniDraw();
+  lookButton();
   g('rmsg').textContent = R.msgT > 0 ? R.msg : '';
   g('rmsg').classList.toggle('on', R.msgT > 0);
   document

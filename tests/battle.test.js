@@ -231,4 +231,37 @@ module.exports = {
       ok(!r.was, 'the champion starts inside the pillar');
       ok(r.out && r.moved > 15, `the champion walked out (${Math.round(r.moved)} away)`);
     }),
+  'dragging a finger over the map looks around without moving anyone': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => startDungeon(2));
+      await page.waitForFunction(() => window.R && R.t > 0.5);
+      const box = await page.locator('#rcv').boundingBox(),
+        cx = box.x + box.width / 2,
+        cy = box.y + box.height / 2,
+        state = () =>
+          page.evaluate(() => ({
+            look: Math.round(Math.hypot(R.look.x, R.look.y)),
+            dest: !!R.dest,
+            orders: R.units.filter(u => u.order).length,
+            back: !byId('rlookb').hidden,
+          }));
+      ok(!(await state()).back, 'no "back to the party" button at the start');
+      // Drag up the screen: the view moves down the map, nobody is ordered anywhere.
+      await page.mouse.move(cx, cy - 100);
+      await page.mouse.down();
+      for (let i = 1; i <= 10; i++) await page.mouse.move(cx, cy - 100 + i * 20);
+      await page.mouse.up();
+      await page.waitForTimeout(100);
+      const a = await state();
+      ok(a.look > 80, `the view moved (${a.look} away)`);
+      ok(!a.dest && !a.orders, 'the drag gave no order');
+      ok(a.back, 'the "back to the party" button shows');
+      await page.click('#rlookb');
+      const b = await state();
+      ok(b.look === 0 && !b.back, `the button brings the view back (${JSON.stringify(b)})`);
+      // A short tap still gives an order.
+      await page.mouse.click(cx, cy - 120);
+      ok((await state()).dest, 'a tap still moves the party');
+    }),
 };

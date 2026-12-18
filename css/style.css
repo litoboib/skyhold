@@ -1444,6 +1444,8 @@ h2 > .av-legend,
   width: 100%;
   height: 100%;
   display: block;
+  /* A finger dragged over the map looks around (js/raid.js), not scroll the page. */
+  touch-action: none;
 }
 .rtop {
   position: absolute;
@@ -1618,8 +1620,10 @@ h2 > .av-legend,
 .rmp > i {
   background: linear-gradient(90deg, #2f6fd1, #69a8ff);
 }
-/* The mini-map (js/minimap.js): a small button under the top bar; the map opens below it. */
-.rmapb {
+/* The mini-map (js/minimap.js): a small button under the top bar; the map opens below it. Next
+   to it, 🎯 brings the view back to the party after looking around. */
+.rmapb,
+.rlookb {
   position: absolute;
   top: 52px;
   right: 8px;
@@ -1631,6 +1635,9 @@ h2 > .av-legend,
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   font-size: calc(18px * var(--ts, 1));
   cursor: pointer;
+}
+.rlookb {
+  right: 56px;
 }
 .rmapb.on {
   border-color: #ffd34d;

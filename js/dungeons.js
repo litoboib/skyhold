@@ -66,6 +66,8 @@ export const RAID = {
   // `urgent`, a long cast under `cast`, heal over time under `hot`, otherwise a quick heal
   // under `instant`.
   healAt: { group: 0.75, urgent: 0.35, cast: 0.6, hot: 0.75, instant: 0.5 },
+  dragMin: 10, // a finger moving this many pixels drags the view instead of tapping
+  lookShow: 80, // the "back to the party" button shows once the view is this far away
   aggroR: 130, // a monster notices the party this close (with a clear line to them)
   // Monsters stand in packs spread over their room: each pack a random size from packMin to
   // packMax, packs at least packGap apart (in the open town, within packSpread of the camp).

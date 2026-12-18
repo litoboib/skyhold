@@ -391,7 +391,7 @@ export function delveInit() {
   if (R.auto) (m.doors || []).forEach(d => (d.open = true));
   delveSee();
   if (!R.auto) {
-    raidToast('Tap the ground to lead the party. Tap a champion for their own orders. ❚❚ to plan.');
+    raidToast(t('raid.exploreHint'));
     R.msgT = 6;
   }
 }

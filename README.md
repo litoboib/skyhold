@@ -377,6 +377,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   bars with their skills and usable bag items in one row (swipe it sideways if there are more).
   Tap the ground to send just them there: they hold that spot until the party moves on. Tap a
   monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+- **Looking around**: drag a finger over the map to look around without moving anyone. **🎯**
+  (next to the map button) brings the view back to the party, and so does any order you tap.
 - **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
   party has explored: at first just where they stand, then more as they go. Champions, open
   doors, unopened chests and monsters in sight show as dots. Tap the map to close it.

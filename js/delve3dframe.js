@@ -3,7 +3,7 @@
 // ---------- every frame ----------
 import { T3S, byId, ctx2d, have } from './core.js';
 import { monLook } from './combat.js';
-import { R, rdist } from './raid.js';
+import { R, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidDrawRings } from './raidcontrol.js';
 import { raidUnitMarks } from './raiddraw.js';
@@ -36,8 +36,11 @@ export function d3Draw() {
   fxTick(dt);
   // The camera follows the leader (or the party), high and tilted; with a champion's panel
   // open it looks a little further down, keeping the party above the panel.
+  // A finger dragged over the map looks around (R.look, an offset from the party; raidLook).
   const al = R.lead && !R.lead.dead ? [R.lead] : raidAlive().length ? raidAlive() : R.units,
-    tx = (al.reduce((a, u) => a + u.x, 0) / al.length) * T3S,
+    fx = (al.reduce((a, u) => a + u.x, 0) / al.length) * T3S,
+    fz = (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + (R.sel ? 4.4 : 1.4),
+    mapW = (R.map.rooms ? R.map.cols * DCELL : R.map.w) * T3S,
     portrait = H > W,
     dist = portrait ? 17 : 13.5,
     // Not so far south that the bottom of the screen shows the void past the map's edge (with
@@ -46,10 +49,16 @@ export function d3Draw() {
       (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S -
       (portrait ? 5.6 : 4.4) +
       (R.sel ? (portrait ? 4 : 2.5) : 1),
-    tz = Math.min(south, (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + (R.sel ? 4.4 : 1.4)),
+    bx = rclamp(fx, 0, mapW),
+    bz = rclamp(fz, 0, south),
+    tx = rclamp(bx + R.look.x * T3S, 0, mapW),
+    tz = rclamp(bz + R.look.y * T3S, 0, south),
     look = view.look || (view.look = new THREE.Vector3(tx, 0, tz)),
-    k = Math.min(1, dt * 4),
+    k = R.lookDrag ? 1 : Math.min(1, dt * 4),
     j = fxJolt();
+  // Looking past the map's edge stops at the edge.
+  R.look.x = (tx - bx) / T3S;
+  R.look.y = (tz - bz) / T3S;
   look.x += (tx - look.x) * k;
   look.z += (tz - look.z) * k;
   const cam = view.cam;
@@ -363,6 +372,12 @@ export function d3Pick(px, py) {
       .filter(a => a.d < 28)
       .sort((a, b) => (Math.abs(a.d - b.d) < 8 ? b.s.foot.y - a.s.foot.y : a.d - b.d))[0];
   if (near) return { x: near.s.o.x, y: near.s.o.y };
+  return d3Ground(px, py);
+}
+// The point on the floor under screen point (px, py), in map units, or null.
+export function d3Ground(px, py) {
+  have(D3);
+  have(T3);
   const W = T3.ren.domElement.clientWidth,
     H = T3.ren.domElement.clientHeight,
     ray = new THREE.Raycaster(),

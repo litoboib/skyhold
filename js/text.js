@@ -417,6 +417,9 @@ export const TEXT = {
   'raid.deselect': 'Deselect',
   'raid.minimap': 'Map',
   'raid.minimapOpen': 'Map of the level: what the party has explored. Tap to close.',
+  'raid.lookBack': 'Back to the party',
+  'raid.exploreHint':
+    'Tap the ground to lead the party. Tap a champion for their own orders. Drag to look around. ❚❚ to plan.',
   'raid.unit': '{name}: {state}',
   'raid.hot': '{spell} ({s}s left)',
   'raid.stanceNote':
