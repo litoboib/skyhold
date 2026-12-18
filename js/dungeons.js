@@ -82,15 +82,22 @@ export const DUNGEON = {
   bossAtk: 2.5,
   perRoom: 6, // monsters per room at level 1...
   perRoomGrow: 0.05, // ...plus this many more for each level
-  roomGap: 330, // distance between rooms
 };
 // Exploring a level at your own pace (js/delve.js): the party goes only where you send it, and
 // champions hold their ground unless set to engage.
 export const DELVE = {
-  w: 1320, // dungeon width; rooms run from the entrance (bottom) to the deepest chamber (top)
-  room: [300, 240], // main room size
-  sway: 360, // how far rooms wander left and right of the middle
-  side: 0.5, // chance of a side room beside each room but the last
+  // A level is a grid of spaces, `cols` wide, each `slot` [w, h] big. The main way winds up from
+  // the entrance (bottom) to the deepest chamber, sometimes turning left or right (`turn`: the
+  // chance of each sideways step, at most `turns` in a row); side branches end in dead ends.
+  cols: 4,
+  slot: [660, 540],
+  turn: 0.35,
+  turns: 2,
+  room: [480, 360], // main room size
+  entry: [360, 240], // the entrance hall
+  sideRoom: [300, 300], // side room size
+  side: 0.7, // chance of a side branch beside each room but the last
+  deep: 0.4, // chance a side branch goes one room further
   sideGuard: 0.6, // chance a side room is guarded
   sideMon: 3, // monsters guarding a side room
   chestGold: [12, 4], // gold in a chest: first + second × level

@@ -29,17 +29,18 @@ const DIRS8 = [
 const DFORM = { tank: 36, melee: 12, ranged: -52, healer: -74 };
 
 // ---------- layout ----------
-// Rooms joined by corridors, a door at each room's entrance, and side rooms with chests.
-// Every edge sits on the grid, so the walkable cells match the drawn floor exactly.
+// Rooms on a grid of spaces (DELVE.slot), joined by corridors with a door at each room's
+// entrance. The main way winds up from the entrance hall to the deepest chamber, turning left
+// or right now and then; side branches of one or two rooms split off it and end in dead ends,
+// each with a chest at the end, often guarded. Every edge sits on the walkable grid (DCELL), so
+// the walkable cells match the drawn floor exactly.
 export function delveMap(L, count) {
   const rnd = raidRng(1000 + L),
     per = Math.max(4, Math.round(DUNGEON.perRoom + DUNGEON.perRoomGrow * (L - 1))),
     n = Math.max(2, Math.round(count / per)),
-    W = DELVE.w,
-    [RW, RH] = DELVE.room,
-    gap = Math.round(DUNGEON.roomGap / DCELL) * DCELL,
-    H = 270 + n * gap,
-    snap = v => Math.round(v / DCELL) * DCELL,
+    [SX, SY] = DELVE.slot,
+    COLS = DELVE.cols,
+    ROWS = n + 1,
     camps = [],
     rooms = [],
     halls = [],
@@ -49,90 +50,149 @@ export function delveMap(L, count) {
     pillars = [],
     rubble = [],
     stones = [];
-  const entry = { x: W / 2 - 150, y: H - 210, w: 300, h: 180, entry: true };
-  rooms.push(entry);
-  fires.push({ x: entry.x + 50, y: entry.y - 2, camp: -1, p: 1 });
-  fires.push({ x: entry.x + entry.w - 50, y: entry.y - 2, camp: -1, p: 4 });
-  // A corridor from (ax, ay) up to (bx, by): up, across, up.
-  const corridor = (ax, ay, bx, by) => {
-    const mid = snap((ay + by) / 2);
-    halls.push({ x: ax - 30, y: mid - 30, w: 60, h: ay - mid + 30 });
-    halls.push({ x: Math.min(ax, bx) - 30, y: mid - 30, w: Math.abs(ax - bx) + 60, h: 60 });
-    halls.push({ x: bx - 30, y: by, w: 60, h: mid + 30 - by });
-  };
-  let left = count,
-    prev = { x: W / 2, top: entry.y };
+  // 1. The plan, in spaces: the main way, then the side branches. A space is taken once.
+  /** @type {{ c: number, r: number, kind: string, from: number }[]} */
+  const plan = [],
+    taken = new Set(),
+    key = (c, r) => c + ',' + r,
+    free = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && !taken.has(key(c, r)),
+    put = (c, r, kind, from) => {
+      taken.add(key(c, r));
+      plan.push({ c, r, kind, from });
+      return plan.length - 1;
+    };
+  let at = put(Math.floor(rnd() * COLS), ROWS - 1, 'entry', -1),
+    side = 0;
   for (let i = 0; i < n; i++) {
-    const k = Math.round(left / (n - i));
+    const { c, r } = plan[at],
+      ways = [
+        [c - 1, r],
+        [c + 1, r],
+      ].filter(([x, y]) => free(x, y));
+    // Up, unless a turn comes up (never more than DELVE.turns in a row). Up is always free:
+    // the way never goes down, and there are as many rows as rooms.
+    const turn = ways.length && side < DELVE.turns && rnd() < DELVE.turn,
+      [x, y] = turn ? ways[Math.floor(rnd() * ways.length)] : [c, r - 1];
+    side = turn ? side + 1 : 0;
+    at = put(x, y, 'main', at);
+  }
+  const mains = plan.map((p, i) => i).filter(i => plan[i].kind === 'main');
+  mains.slice(0, -1).forEach(i => {
+    if (rnd() >= DELVE.side) return;
+    let from = i;
+    for (let d = 0; d < (rnd() < DELVE.deep ? 2 : 1); d++) {
+      const { c, r } = plan[from],
+        ways = [
+          [c - 1, r],
+          [c + 1, r],
+          [c, r - 1],
+          [c, r + 1],
+        ].filter(([x, y]) => free(x, y));
+      if (!ways.length) break;
+      const [x, y] = ways[Math.floor(rnd() * ways.length)];
+      from = put(x, y, 'side', from);
+    }
+  });
+  // 2. Rooms, in level units. Only the spaces used count, with a margin all round.
+  const M = 60,
+    c0 = Math.min(...plan.map(p => p.c)),
+    r0 = Math.min(...plan.map(p => p.r)),
+    W = (Math.max(...plan.map(p => p.c)) - c0 + 1) * SX + 2 * M,
+    size = { entry: DELVE.entry, main: DELVE.room, side: DELVE.sideRoom },
+    box = plan.map(p => {
+      const [w, h] = size[p.kind],
+        cx = M + (p.c - c0) * SX + SX / 2,
+        cy = M + (p.r - r0) * SY + SY / 2;
+      return { x: cx - w / 2, y: cy - h / 2, w, h, cx, cy };
+    }),
+    // The level ends a cell below its lowest room (the camera's view stops there too).
+    H = Math.max(...box.map(b => b.y + b.h)) + 30;
+  // 3. A corridor and a door from each room to the one it leads on to.
+  const link = (a, b) => {
+    const A = box[a],
+      B = box[b],
+      door = { open: false, cells: /** @type {number[]} */ ([]) };
+    if (A.cx === B.cx) {
+      // Up or down: the door sits in the corridor just outside the room it opens into.
+      const up = B.cy < A.cy,
+        y0 = up ? B.y + B.h : A.y + A.h,
+        y1 = up ? A.y : B.y;
+      halls.push({ x: A.cx - 30, y: y0, w: 60, h: y1 - y0 });
+      doors.push({ ...door, x: A.cx, y: up ? B.y + B.h + 15 : B.y - 15, vert: false });
+    } else {
+      const right = B.cx > A.cx,
+        x0 = right ? A.x + A.w : B.x + B.w,
+        x1 = right ? B.x : A.x;
+      halls.push({ x: x0, y: A.cy - 30, w: x1 - x0, h: 60 });
+      doors.push({ ...door, x: right ? B.x - 15 : B.x + B.w + 15, y: A.cy, vert: true });
+    }
+  };
+  plan.forEach((p, i) => {
+    const b = box[i],
+      room = { x: b.x, y: b.y, w: b.w, h: b.h };
+    if (p.kind === 'entry') room.entry = true;
+    if (p.kind === 'side') room.side = true;
+    rooms.push(room);
+    if (p.from >= 0) {
+      link(p.from, i);
+      room.door = doors.length - 1; // the door into it
+    }
+  });
+  // 4. What is in the rooms: monsters on the main way, torches, pillars, chests.
+  const en = box[0];
+  fires.push({ x: en.x + 50, y: en.y - 2, camp: -1, p: 1 });
+  fires.push({ x: en.x + en.w - 50, y: en.y - 2, camp: -1, p: 4 });
+  let left = count;
+  mains.forEach((pi, i) => {
+    const b = box[pi],
+      k = Math.round(left / (n - i));
     left -= k;
-    const cx = snap(W / 2 + (rnd() - 0.5) * DELVE.sway),
-      cy = H - 120 - gap * (i + 1) + 30,
-      r = { x: cx - RW / 2, y: cy - RH / 2, w: RW, h: RH, camp: i };
-    rooms.push(r);
-    corridor(prev.x, prev.top, cx, r.y + RH);
-    doors.push({
-      x: cx,
-      y: r.y + RH + 15,
-      vert: false,
-      open: false,
-      cells: /** @type {number[]} */ ([]),
-    });
-    prev = { x: cx, top: r.y };
+    rooms[pi].camp = i;
     camps.push({
       name: i === n - 1 ? t('raid.deepest') : t('raid.chamber', { n: i + 1 }),
-      x: cx,
-      y: cy,
+      x: b.cx,
+      y: b.cy,
       n: k,
       i,
       freed: false,
       cheer: 0,
     });
-    // Pillars stand in the corners, a cell in from the walls: cover, and narrow ways round.
+    // Pillars stand near the corners: cover, and narrow ways round.
     [
       [-1, -1],
       [1, -1],
       [-1, 1],
       [1, 1],
     ].forEach(([sx, sy]) =>
-      pillars.push({ x: cx + sx * (RW / 2 - 45), y: cy + sy * (RH / 2 - 45), r: 11 + rnd() * 3 }),
+      pillars.push({
+        x: b.cx + sx * (b.w / 2 - 60),
+        y: b.cy + sy * (b.h / 2 - 60),
+        r: 11 + rnd() * 3,
+      }),
     );
-    fires.push({ x: r.x + 60, y: r.y - 2, camp: -1, p: rnd() * 6 });
-    fires.push({ x: r.x + RW - 60, y: r.y - 2, camp: -1, p: rnd() * 6 });
-    if (i === n - 1) chests.push({ x: cx, y: r.y + 40, open: false });
-  }
-  // Side rooms off the main rooms, through a door: optional, often guarded, always a chest.
-  rooms
-    .filter(r => r.camp !== undefined && r.camp < n - 1)
-    .forEach(r => {
-      if (rnd() >= DELVE.side) return;
-      const right = r.x + r.w / 2 < W / 2,
-        cy = r.y + r.h / 2,
-        sr = { x: right ? W - 240 : 60, y: cy - 90, w: 180, h: 180, side: true };
-      rooms.push(sr);
-      const ax = right ? r.x + r.w : sr.x + sr.w,
-        bx = right ? sr.x : r.x;
-      halls.push({ x: ax, y: cy - 30, w: bx - ax, h: 60 });
-      doors.push({
-        x: right ? sr.x - 15 : sr.x + sr.w + 15,
-        y: cy,
-        vert: true,
-        open: false,
-        cells: /** @type {number[]} */ ([]),
+    fires.push({ x: b.x + 60, y: b.y - 2, camp: -1, p: rnd() * 6 });
+    fires.push({ x: b.x + b.w - 60, y: b.y - 2, camp: -1, p: rnd() * 6 });
+    if (i === n - 1) chests.push({ x: b.cx, y: b.y + 40, open: false });
+  });
+  // Side rooms: a torch each; the last room of each branch holds a chest, often guarded.
+  plan.forEach((p, i) => {
+    if (p.kind !== 'side') return;
+    const b = box[i];
+    fires.push({ x: b.cx, y: b.y - 2, camp: -1, p: rnd() * 6 });
+    if (plan.some(q => q.from === i)) return;
+    chests.push({ x: b.cx + 40, y: b.cy, open: false });
+    if (rnd() < DELVE.sideGuard)
+      camps.push({
+        name: t('raid.side'),
+        x: b.cx,
+        y: b.cy,
+        n: DELVE.sideMon,
+        i: camps.length,
+        side: true,
+        freed: false,
+        cheer: 0,
       });
-      chests.push({ x: sr.x + sr.w / 2 + (right ? 40 : -40), y: cy, open: false });
-      fires.push({ x: sr.x + sr.w / 2, y: sr.y - 2, camp: -1, p: rnd() * 6 });
-      if (rnd() < DELVE.sideGuard)
-        camps.push({
-          name: t('raid.side'),
-          x: sr.x + sr.w / 2,
-          y: cy,
-          n: DELVE.sideMon,
-          i: camps.length,
-          side: true,
-          freed: false,
-          cheer: 0,
-        });
-    });
+  });
   const deco = fxDeco(rooms, rnd);
   // Bones, broken stone and worn flags for the eye.
   rooms.concat(halls).forEach(r => {
@@ -199,7 +259,7 @@ export function delveMap(L, count) {
     dcell,
     cols,
     rows,
-    start: { x: W / 2, y: H - 110 },
+    start: { x: en.cx, y: en.cy + 30 },
   };
 }
 

@@ -107,8 +107,14 @@ module.exports = {
         run(5);
         const still = R.units.every((u, i) => Math.hypot(u.x - p[i][0], u.y - p[i][1]) < 30);
         for (const k of R.map.camps.filter(k => !k.side)) {
-          const d = R.map.doors.find(d => !d.vert && Math.abs(d.x - k.x) < 1 && d.y > k.y);
-          delveTap(d.x, d.y + 40);
+          // Up to the door into the room (from outside it), then in.
+          const room = R.map.rooms.find(r => r.camp === k.i),
+            d = R.map.doors[room.door],
+            out = (v, lo, hi) => (v > hi ? 40 : v < lo ? -40 : 0);
+          delveTap(
+            d.x + out(d.x, room.x, room.x + room.w),
+            d.y + out(d.y, room.y, room.y + room.h),
+          );
           run(25);
           delveTap(k.x, k.y + 60);
           run(40);

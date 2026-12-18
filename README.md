@@ -295,7 +295,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
   dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
 - `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
   monsters per room). Raise `monHp`/`monAtk` to make climbing harder
-- `DELVE`: exploring a level (room and side room layout, chest loot, how close the camera is,
+- `DELVE`: exploring a level (the grid of spaces, room sizes, how often the way turns and
+  branches, chest loot, how close the camera is,
   how far champions see, darkness and torchlight, how far holding champions may stray)
 - `BREAK`: dungeon breaks (share of the level's monsters that invade, wave size and timing,
   damage when they reach the gate, guard bonus)
@@ -351,8 +352,9 @@ synthesizer. Towns founded before heroes existed are offered one once.
 
 Dungeon levels are fought in real time, at your own pace. Level 1 is the goblin-held town: 100
 goblins in 8 districts to liberate, with their warchief at the town hall. Deeper levels are
-stone halls: rooms joined by corridors, a door at each room, and side rooms off the way with
-chests (often guarded). Nothing happens until you act:
+stone halls laid out on a grid: the main way winds up from the entrance to the deepest chamber,
+turning left and right, with a door at each room; side branches of one or two rooms split off it
+and end in dead ends with a chest (often guarded). Nothing happens until you act:
 
 - **Leading**: tap the ground and the party leader walks there, the rest following in
   formation (tank in front, healers at the back). Tap a door to go through it, or a chest to
