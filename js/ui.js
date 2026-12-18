@@ -6,7 +6,7 @@ import { S, UI, afford, byId, save } from './core.js';
 import { wxNow } from './weather.js';
 import { allUnits, lostCheck, shortHanded, tryPromote } from './units.js';
 import { bindSynth, codexHtml, fallenHtml, synthHtml, unitsHtml } from './unitsview.js';
-import { bindInv } from './inventory.js';
+import { bindInv, bindStash, stashHtml } from './inventory.js';
 import { relFix } from './relationships.js';
 import { canFill, lodgeFix } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
@@ -22,6 +22,7 @@ import { bindMap, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
 import { heroCheck } from './hero.js';
 import { SET, saveSet } from './audio.js';
+import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 
 function lobbyDraw() {
   const g = byId;
@@ -54,6 +55,21 @@ function tabs() {
   g('island').hidden = !tw;
   g('main').hidden = !tw;
   g('units').hidden = !t;
+  g('partyv').hidden = UI.tab !== 'party';
+  g('stashv').hidden = UI.tab !== 'inv';
+  g('recruitv').hidden = UI.tab !== 'recruit';
+  if (UI.tab === 'party') {
+    g('partyv').innerHTML = partyHtml();
+    bindParty(g('partyv'));
+  }
+  if (UI.tab === 'inv') {
+    g('stashv').innerHTML = stashHtml();
+    bindStash(g('stashv'));
+  }
+  if (UI.tab === 'recruit') {
+    g('recruitv').innerHTML = recruitHtml();
+    bindRecruit(g('recruitv'));
+  }
   g('store').hidden = UI.tab !== 'store';
   g('synth').hidden = UI.tab !== 'synth';
   g('lodge').hidden = UI.tab !== 'lodge';
@@ -61,7 +77,7 @@ function tabs() {
   g('wild').hidden = UI.tab !== 'wild';
   g('def').hidden = UI.tab !== 'def';
   g('tt').classList.toggle('on', tw || ['synth', 'lodge', 'work', 'wild', 'def'].includes(UI.tab));
-  g('tu').classList.toggle('on', t);
+  g('tu').classList.toggle('on', t || UI.tab === 'party');
   g('ts').classList.toggle('on', UI.tab === 'store');
   if (UI.tab === 'store') {
     g('store').innerHTML = storeHtml();

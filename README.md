@@ -683,6 +683,8 @@ js/                 Game code, loaded in this order:
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
+  lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party and
+                    Recruit screens (Inventory is stashHtml in inventory.js)
   raidscreen.js     The battle screen: map controls (tap, drag to look, hold), speed buttons, the
                     party's portraits with bars and badges, and the HUD
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks

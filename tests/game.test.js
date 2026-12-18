@@ -6,6 +6,42 @@ module.exports = {
     withPage(async page => {
       ok(await page.isVisible('text=Town'), 'no Town button');
     }),
+  "the lobby's menu bar opens Champions, Party, Inventory and Recruit": () =>
+    withPage(async page => {
+      await newGame(page);
+      const open = async (/** @type {string} */ go) => {
+        await page.evaluate(() => {
+          UI.view = 'lobby';
+          draw();
+        });
+        await page.click(`.lnav [data-go="${go}"]`);
+      };
+      await open('units');
+      ok(await page.isVisible('#units'), 'Champions opens the champions screen');
+      await open('party');
+      ok(await page.isVisible('#partyv .pcard'), 'Party shows champion cards');
+      const name = await page.evaluate(() => allUnits()[2].c.name);
+      await page.click('#partyv [data-pu="2"]');
+      ok(
+        (await page.isVisible('#units')) &&
+          (await page.textContent('#units .dt h2')).includes(name),
+        'a party card opens that champion',
+      );
+      await page.evaluate(() => {
+        S.stash = [newItem(1)];
+        save();
+      });
+      await open('inv');
+      await page.click('#stashv [data-ss="0"]');
+      ok(
+        (await page.textContent('#stashv')).includes(await page.evaluate(() => S.stash[0].n)),
+        'Inventory shows a piece when tapped',
+      );
+      await open('recruit');
+      const before = await page.evaluate(() => (S.bench || []).length);
+      await page.click('#recruitv [data-act="summon1"]');
+      eq(await page.evaluate(() => (S.bench || []).length), before + 1, 'Recruit summons');
+    }),
   'founding a town makes a hero and a party': () =>
     withPage(async page => {
       await newGame(page, 0);

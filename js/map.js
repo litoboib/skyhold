@@ -79,6 +79,33 @@ export function matsHtml(c) {
       .join('')
   );
 }
+// The summoning chamber's text, details and buttons (its panel in town, and the Recruit screen
+// from the lobby's menu).
+export function chamberParts() {
+  const bn = (S.bench || []).length;
+  if (!S.started)
+    return {
+      d: t('bld.chamber.first'),
+      body: '',
+      btn: `<button class="pb" data-act="summon5">${t('bld.chamber.hero')}</button>`,
+    };
+  const sc = SUMMON_GOLD;
+  let body =
+      matsHtml({ gold: sc }) +
+      `<p class="pn">${t('bld.chamber.odds')} ${starOdds()
+        .map(([s, p]) => `${s}★ ${+p.toFixed(1)}%`)
+        .join(' · ')}</p><p class="pn">${t('bld.chamber.reserve', { n: bn })}</p>`,
+    btn = `<button class="pb" data-act="summon1" ${S.res.gold < sc || bn >= 10 || UI.busy ? 'disabled' : ''}>${t(bn >= 10 ? 'bld.chamber.full' : 'bld.chamber.call')}</button>`;
+  if (shortHanded()) {
+    body += `<p class="pn">${t('bld.chamber.short')}</p>`;
+    btn += `<button class="pb" data-act="found">${t(abandon ? 'bld.chamber.abandon' : 'bld.chamber.found')}</button>`;
+  }
+  return {
+    d: t('bld.chamber.summon') + (legendFree('emberlyn') ? ' ' + t('bld.chamber.legend') : ''),
+    body,
+    btn,
+  };
+}
 export function panelHtml(side) {
   if (UI.msel === null) return '';
   const has = !!S.started,
@@ -90,23 +117,7 @@ export function panelHtml(side) {
     btn = '';
   if (UI.msel === 'chamber') {
     title = t('bld.chamber');
-    if (!has) {
-      d = t('bld.chamber.first');
-      btn = `<button class="pb" data-act="summon5">${t('bld.chamber.hero')}</button>`;
-    } else {
-      const sc = SUMMON_GOLD;
-      d = t('bld.chamber.summon') + (legendFree('emberlyn') ? ' ' + t('bld.chamber.legend') : '');
-      body =
-        matsHtml({ gold: sc }) +
-        `<p class="pn">${t('bld.chamber.odds')} ${starOdds()
-          .map(([s, p]) => `${s}★ ${+p.toFixed(1)}%`)
-          .join(' · ')}</p><p class="pn">${t('bld.chamber.reserve', { n: bn })}</p>`;
-      btn = `<button class="pb" data-act="summon1" ${S.res.gold < sc || bn >= 10 || UI.busy ? 'disabled' : ''}>${t(bn >= 10 ? 'bld.chamber.full' : 'bld.chamber.call')}</button>`;
-      if (shortHanded()) {
-        body += `<p class="pn">${t('bld.chamber.short')}</p>`;
-        btn += `<button class="pb" data-act="found">${t(abandon ? 'bld.chamber.abandon' : 'bld.chamber.found')}</button>`;
-      }
-    }
+    ({ d, body, btn } = chamberParts());
   } else if (UI.msel === 'weather') {
     const x = wxNow(),
       ci = Math.floor(x.h / 4);

@@ -299,6 +299,42 @@ function unequip(c, s) {
   return '';
 }
 /** @param {Champion} c */
+// One line about item it: name, grade, power, stats and notes; with champion c, also why they
+// cannot use it (if so) and, for a consumable, that it is drunk from their bag.
+/** @param {any} it @param {Champion} [c] */
+function itemLine(it, c) {
+  const st = 'margin-top:8px;font-size:calc(14px*var(--ts,1))';
+  if (isCon(it))
+    return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
+  const why = c ? useWhy(c, it) : '';
+  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
+}
+// The Inventory screen (the lobby's menu): everything in the stash; tap a piece to read about it.
+export function stashHtml() {
+  S.stash = S.stash || [];
+  const it = UI.ssel !== null ? S.stash[UI.ssel] : null;
+  return `<h2 style="margin:0 0 6px">${t('inv.stash', { n: S.stash.length })}</h2>${
+    S.stash.length
+      ? `<div class="slots five">${S.stash
+          .map(
+            (e, i) =>
+              `<button class="sl ${UI.ssel === i ? 'on' : ''}" data-ss="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`,
+          )
+          .join('')}</div>`
+      : `<p class="mnote">${t('inv.stashEmpty')}</p>`
+  }${it ? itemLine(it) : ''}<p class="mnote">${t('inv.giveHow')}</p>`;
+}
+/** @param {HTMLElement} el */
+export function bindStash(el) {
+  el.querySelectorAll('[data-ss]').forEach(
+    b =>
+      (b.onclick = () => {
+        const i = Number(/** @type {HTMLElement} */ (b).dataset.ss);
+        UI.ssel = UI.ssel === i ? null : i;
+        draw();
+      }),
+  );
+}
 export function invHtml(c) {
   ensureInv(c);
   S.stash = S.stash || [];
@@ -327,9 +363,7 @@ export function invHtml(c) {
  }
  ${
    it
-     ? (isCon(it)
-         ? `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} ${t('inv.fromBag', { name: c.name })}</div>`
-         : `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${useWhy(c, it) ? ' · <b>' + useWhy(c, it) + '</b>' : ''}</div>`) +
+     ? itemLine(it, c) +
        (UI.isel?.src === 'inv'
          ? (isCon(it)
              ? it.k === 'potion'
