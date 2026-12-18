@@ -25,7 +25,7 @@ jobs:
       # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
       - run: npm run balance -- --check
       # When a picture check fails, the new pictures can be downloaded from the run's page.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: new-pictures
@@ -44,7 +44,7 @@ jobs:
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - run: npm run test:dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: new-pictures-built
