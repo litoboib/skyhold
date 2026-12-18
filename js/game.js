@@ -7,6 +7,7 @@
 import * as m_text from './text.js';
 import * as m_crash from './crash.js';
 import * as m_champions from './champions.js';
+import * as m_icons from './icons.js';
 import * as m_skills from './skills.js';
 import * as m_buildings from './buildings.js';
 import * as m_gear from './gear.js';
@@ -36,6 +37,7 @@ import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_delve from './delve.js';
 import * as m_minimap from './minimap.js';
+import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_store from './store.js';
 import * as m_map from './map.js';
@@ -64,6 +66,7 @@ for (const m of [
   m_text,
   m_crash,
   m_champions,
+  m_icons,
   m_skills,
   m_buildings,
   m_gear,
@@ -93,6 +96,7 @@ for (const m of [
   m_raiddraw,
   m_delve,
   m_minimap,
+  m_moninfo,
   m_fx,
   m_store,
   m_map,

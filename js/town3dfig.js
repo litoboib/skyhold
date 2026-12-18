@@ -1,70 +1,116 @@
 // The town in 3D, part 3 of 4 (js/town3d.js starts it): champions as animated figures, and
 // champions with a model of their own (T3CUSTOM).
 // ---------- champions ----------
-// A champion's body: large for tanks, small for saboteurs, otherwise by name. Their clothes are
-// repainted from the pack's t-shirt and jeans into a tunic in their role's colour (or the
-// hero's own colour), dark breeches and leather boots.
-import { T3S, ctx2d, have } from './core.js';
+// A champion's body: a man or a woman by name, in a shirt of their role's colour (or the hero's
+// own colour); tanks stand taller and saboteurs slighter.
+import { T3S, have } from './core.js';
 import { RCOL } from './raid.js';
 import { TW } from './townwalk.js';
 import { tfxOn } from './townfx.js';
 import { T3, t3Free } from './town3d.js';
 
-export function t3Body(c) {
-  if (c.role === 'tank') return 'large';
-  if (c.role === 'sabotager') return 'small';
+const t3Hash = c => {
   let h = 0;
   for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return h & 1 ? 'feminine' : 'medium';
-}
-export function t3Skin(c, body) {
+  return h >>> 0;
+};
+export const t3Body = c => (t3Hash(c) & 1 ? 'q-female-peasant' : 'q-male-peasant');
+// Hair colours (the pack's hair is grey, to be coloured): a champion's comes from their name.
+const T3HAIR = ['#3b2a1e', '#5e3d22', '#1f1a17', '#a87d43', '#7a3318', '#8a8478'];
+export const t3Hair = c => T3HAIR[(t3Hash(c) >> 1) % T3HAIR.length];
+// How big a champion stands, by role: tanks a head taller, saboteurs slight.
+export const t3Size = c => (c.role === 'tank' ? 1.12 : c.role === 'sabotager' ? 0.9 : 1);
+// Quaternius' figures ('q-' bodies, scripts/chars3d.mjs) are about 1.8 m tall: this makes one
+// stand 1.3 units tall (a little taller than the old figures, which had big heads).
+export const T3Q = 1.3 / 1.8;
+/**
+ * A figure from Quaternius' set: a copy of body with its own materials, lit like the rest of the
+ * game. The shirt (the part named MI_Shirt, scripts/chars3d.mjs) takes colour cloth and the hair colour hair; mul tints the whole
+ * figure (monsters' colours).
+ * @param {string} body @param {string | null} cloth @param {number[] | null} [mul]
+ * @param {string} [hair]
+ */
+export function t3QFig(body, cloth, mul, hair) {
   have(T3);
-  const fem = body === 'feminine',
-    col = c.hero && c.col ? c.col : RCOL[c.role],
-    key = (fem ? 'f' : 'm') + col;
-  if (T3.skins[key]) return T3.skins[key];
-  const img = new Image(),
-    cv = document.createElement('canvas');
-  cv.width = cv.height = 256;
-  const tex = new THREE.CanvasTexture(cv);
-  tex.flipY = false;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.NearestFilter;
-  img.onload = () => {
-    const g = ctx2d(cv);
-    g.drawImage(img, 0, 0, 256, 256);
-    const d = g.getImageData(0, 0, 256, 256),
-      a = d.data,
-      hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)),
-      tunic = hex(col),
-      trim = tunic.map(v => v * 0.55),
-      breeches = [74, 58, 44],
-      boots = [70, 48, 30];
-    for (let y = 0; y < 256; y++)
-      for (let x = 0; x < 256; x++) {
-        const i = (y * 256 + x) * 4,
-          r = a[i],
-          gg = a[i + 1],
-          bl = a[i + 2],
-          skin = r - bl > 38 && r > gg;
-        if (skin) continue;
-        /** @type {number[] | null} */
-        let to = null;
-        if (x < 160 && y >= 120) to = y > 236 ? trim : tunic;
-        else if (x >= 160 && x < 206 && y >= 32 && y < 130) to = boots;
-        else if (x >= 152 && y >= 190) to = breeches;
-        if (!to) continue;
-        const l = (r + gg + bl) / 3 / 255,
-          k = 0.45 + l * 0.75;
-        a[i] = Math.min(255, to[0] * k);
-        a[i + 1] = Math.min(255, to[1] * k);
-        a[i + 2] = Math.min(255, to[2] * k);
+  have(T3.chars);
+  have(T3.skins);
+  const o = THREE.cloneSkinned(T3.chars[body]),
+    skins = T3.skins,
+    mats = [];
+  o.traverse(x => {
+    if (!(x instanceof THREE.Mesh)) return;
+    const src = x.material,
+      shirt = cloth && x.name === 'MI_Shirt',
+      locks = hair && /Hair/.test(src.name),
+      key = 'q' + body + src.name + (shirt ? cloth : '') + (locks ? hair : '') + (mul || '');
+    if (!skins[key]) {
+      const map = src.map;
+      if (map) {
+        map.magFilter = THREE.LinearFilter;
+        map.colorSpace = THREE.SRGBColorSpace;
       }
-    g.putImageData(d, 0, 0);
-    tex.needsUpdate = true;
-  };
-  img.src = A3D.skins[fem ? 'human-feminine' : 'human-masculine'];
-  return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
+      const col = src.color ? src.color.clone() : new THREE.Color(0xffffff);
+      if (shirt) col.set(cloth).multiplyScalar(1.9);
+      if (locks) col.set(hair).multiplyScalar(1.5);
+      if (mul) col.multiply(new THREE.Color(mul[0], mul[1], mul[2]));
+      skins[key] = new THREE.MeshLambertMaterial({ map, color: col });
+    }
+    x.material = skins[key];
+    mats.push(x.material);
+    x.castShadow = true;
+    x.frustumCulled = false;
+  });
+  return { o, mats };
+}
+// ---------- what they hold ----------
+// Item type (BASES) → the piece a champion holds for it, and its size. Bows, staves, wands and
+// fists have no piece yet: those hands stay empty.
+const T3HELD = {
+  sword: ['p:Sword_Bronze', 0.8],
+  dagger: ['p:Sword_Bronze', 0.5],
+  spear: ['p:Sword_Bronze', 0.9],
+  greatsword: ['p:Sword_Bronze', 1.15],
+  axe: ['p:Axe_Bronze', 0.8],
+  sickle: ['p:Axe_Bronze', 0.6],
+  greataxe: ['p:Axe_Bronze', 1.15],
+  halberd: ['p:Axe_Bronze', 1.3],
+  mace: ['p:Pickaxe_Bronze', 0.7],
+  warhammer: ['p:Pickaxe_Bronze', 1.0],
+};
+// Puts champion c's weapon in the figure's right hand and a shield on the left, from the props
+// pack (each piece stands grip at the origin, pointing up; the hand bones run along their y,
+// thumb along z). The pieces share their geometry and materials with the kit.
+export function t3Arm(o, c) {
+  have(T3);
+  const kit = T3.kit,
+    eq = (c && c.eq) || {},
+    put = (bone, n, s, rot, at) => {
+      const b = o.getObjectByName(bone),
+        parts = kit[n];
+      if (!b || !parts) return;
+      const g = new THREE.Group();
+      parts.forEach(p => {
+        const m = new THREE.Mesh(p.geo, p.mat);
+        m.castShadow = true;
+        g.add(m);
+      });
+      g.rotation.set(rot[0], rot[1], rot[2]);
+      g.position.set(at[0], at[1], at[2]);
+      g.scale.setScalar(s);
+      g.userData.held = 1;
+      b.add(g);
+    };
+  const main = eq.main && T3HELD[eq.main.b || eq.main.k];
+  if (main) put('hand_r', main[0], main[1], [Math.PI / 2, 0, 0], [-0.03, 0.09, 0]);
+  const off = eq.off;
+  if (off && (off.k === 'shield' || off.b === 'buckler'))
+    put(
+      'hand_l',
+      'p:Shield_Wooden',
+      off.b === 'buckler' ? 0.75 : 1,
+      [0, 0, Math.PI / 2],
+      [0.05, 0.05, 0],
+    );
 }
 // ---------- champions with a model of their own ----------
 // Champion name → model in art/custom (packed into A3D.custom). Two kinds:
@@ -287,24 +333,15 @@ export function t3Man(m, scene) {
   let o, mixer, act;
   if (own) ({ o, mixer, act } = own);
   else {
-    const body = t3Body(c),
-      mat = t3Skin(c, body);
-    have(T3.chars);
     have(T3.clips);
-    o = THREE.cloneSkinned(T3.chars[body]);
-    o.traverse(x => {
-      if (x instanceof THREE.Mesh) {
-        x.material = mat;
-        x.castShadow = true;
-        x.frustumCulled = false;
-      }
-    });
-    o.scale.setScalar(0.42);
+    o = t3QFig(t3Body(c), c.hero && c.col ? c.col : RCOL[c.role], null, t3Hair(c)).o;
+    t3Arm(o, c);
+    o.scale.setScalar(T3Q * t3Size(c));
     mixer = new THREE.AnimationMixer(o);
     act = {
-      walk: mixer.clipAction(T3.clips.walk),
-      run: mixer.clipAction(T3.clips.run),
-      idle: mixer.clipAction(T3.clips.idle),
+      walk: mixer.clipAction(T3.clips['q-walk']),
+      run: mixer.clipAction(T3.clips['q-run']),
+      idle: mixer.clipAction(T3.clips['q-idle']),
     };
   }
   act.idle.play();

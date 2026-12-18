@@ -3,11 +3,12 @@
 
 // three.js (vendor/three.min.js, a cut-down build of three r170) is checked against its own
 // descriptions (@types/three). The packed 3D art (js/assets3d.js) is not checked.
-// scripts/vendor3d.js adds three add-ons to it: the model loader and two helpers.
+// scripts/vendor3d.js adds three add-ons to it: the model loader, its geometry unpacker and two helpers.
 declare const THREE: typeof import('three') & {
   GLTFLoader: typeof import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader;
   cloneSkinned: typeof import('three/examples/jsm/utils/SkeletonUtils.js').clone;
   mergeGeometries: typeof import('three/examples/jsm/utils/BufferGeometryUtils.js').mergeGeometries;
+  MeshoptDecoder: typeof import('three/examples/jsm/libs/meshopt_decoder.module.js').MeshoptDecoder;
 };
 declare const A3D: any;
 // Filled in by scripts/build.js (see BUILD in js/core.js).

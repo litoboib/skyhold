@@ -200,6 +200,8 @@ module.exports = {
       enterRoom(0);
     });
     await page.waitForFunction(() => I3 && T3 && T3.ready, null, { timeout: 30000 });
+    // the picture waits until you have walked in and the camera has caught up with you
+    await page.waitForFunction(() => IN && IN.you && !IN.you.path.length, null, { timeout: 30000 });
     await page.waitForTimeout(1500);
   }),
 };

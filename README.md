@@ -377,6 +377,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   bars with their skills and usable bag items in one row (swipe it sideways if there are more).
   Tap the ground to send just them there: they hold that spot until the party moves on. Tap a
   monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+- **Monster card**: tap a monster (the party attacks it) or hold a finger on it (no order) to
+  see its card: health, attack, armour, agility, its elemental weakness and resistance, and how
+  often your shots hit it. Tap the card to close it.
 - **Looking around**: drag a finger over the map to look around without moving anyone. **🎯**
   (next to the map button) brings the view back to the party, and so does any order you tap.
 - **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
@@ -466,10 +469,15 @@ Build here, Choose a level) open it with their panel, and closing the panel brin
 ### The town in 3D
 
 The streets are drawn in 3D in the style of an action RPG (Diablo IV, Path of Exile 2): a high,
-tilted camera follows your champion through a lit town with real shadows. Buildings are put
-together from Kenney's Retro Fantasy Kit, with roofs tinted per building. Champions are Kenney's
-Animated Characters Retro, repainted into tunics in their role's colour (your hero's own colour
-for the hero), and they walk, run and idle. Gameplay stays on the ground plane, exactly as in 2D.
+tilted camera follows your champion through a lit town with real shadows. Houses are put
+together from Quaternius' Medieval Village MegaKit (plaster or brick walls, windows, doors and
+tiled roofs tinted per building); towers, the town wall and small props from Kenney's Retro
+Fantasy Kit. Champions are Quaternius'
+Universal Base Characters in the Fantasy outfits' peasant clothes, with a shirt in their role's
+colour (your hero's own colour for the hero) and hair coloured by name; they move with the
+Universal Animation Library (walk, run, idle, sword swing, spell, death). Goblins are the
+Bestiary's Puglin and imps its Imp; other monsters are still Kenney's Animated Characters
+Retro, repainted. Gameplay stays on the ground plane, exactly as in 2D.
 Buildings between the camera and you turn see-through. Lamps, lit windows and the portal light
 the town at night. Turn **3D view** off in Settings for the flat 2D town and dungeons. Phones
 without WebGL get 2D automatically.
@@ -504,14 +512,29 @@ shattered columns round a pulsing violet pool, at the top of the field; the road
 the town wall, with braziers at the gate; the town's houses behind it. There is no fog of war.
 
 The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game,
-squeezed to keep the download small: models quantized, character skins as WebP, animation clips
+squeezed to keep the download small: models quantized and compressed (meshopt; the bundled
+three.js unpacks them as they load), character skins as WebP, animation clips
 as 16-bit numbers, and kit pieces the game never builds with left out (`KIT_SKIP` in the script).
 Run this after changing `art/`:
 
 ```
-npm i --no-save three@0.170.0 sharp @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4
+npm i --no-save three@0.170.0 sharp meshoptimizer @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4
 node scripts/pack3d.mjs
 ```
+
+The full Quaternius packs are too big for the repository; they are kept as files on its
+`art-quaternius` release (Medieval Village MegaKit, Dungeon Monsters Bestiary, Universal Base
+Characters, Modular Character Outfits, Universal Animation Library 1 and 2, Fantasy Props
+MegaKit). `art/quaternius-village`
+holds only the pieces the town builds with, made small by `scripts/village3d.mjs` (it lists them;
+see its first lines to run it). In the game they are named `v:<piece>`. `art/quaternius-chars`
+holds the figures and clips, made by `scripts/chars3d.mjs` from the character packs: heads, hair
+and outfits joined on one skeleton, finger bones folded into the hands, simplified to about 2,200
+triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
+`art/quaternius-props` holds the room furniture (beds, tables, benches, anvils, barrels, crates,
+bookcases...), made by `scripts/props3d.mjs` from the props pack, about 400 triangles each; in the
+game they are `p:<piece>`, placed by `i3Kit` in `js/inside3d.js`, which fits each piece to the
+space the furniture takes up. Furniture with no fitting piece is still drawn from simple shapes.
 
 A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
 `art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
@@ -533,6 +556,29 @@ three.js is bundled into `vendor/three.min.js` with
 `npm i --no-save three@0.170.0 esbuild && node scripts/vendor3d.js`. Only the parts the game uses
 go in (every `THREE.Name` in `js/`), so rebuild it after using a new part of three.js; a test fails
 until you do.
+
+## Icons
+
+Small pictures live in `assets/icons/`, each under a plain name listed in `js/icons.js`, in four
+groups (one folder each):
+
+- **Spells** (`spells/`, `ICONS.spells`): a spell's own picture, for its button. A spell names it
+  as `icon` in `js/skills.js`. None yet; spells show an emoji until they have one.
+- **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
+  **right** of their portrait, outlined **green**. A spell names it as `buff`.
+  - `heal-over-time`: a glowing leaf. Verdant Renewal and Spring Bloom.
+- **Debuffs** (`debuffs/`, `ICONS.debuffs`): something harmful on a champion, shown on the
+  **left** of their portrait, outlined **red**. An ailment names it as `icon` (`AILMENTS` in
+  `js/monsters.js`).
+  - `bleed`: drops of blood (a stand-in picture). Bleed: loses 15% of the monster's attack in
+    health every second for 4 seconds, which armor does not lessen. Dire wolves' bites cause it
+    (30% of their hits); a new bleed starts the 4 seconds over rather than stacking.
+- **Curses** (`curses/`, `ICONS.curses`): harmful dark magic, shown like debuffs. None yet.
+
+Badges blink in their last 3 seconds and show a count when there are several. To add an icon: a
+small WebP (about 128 pixels across) in the right folder, its name in `js/icons.js`, and the
+name where it is used. To give a monster an ailment, add `inflict: ['<ailment>', <chance>]` to
+it in `js/monsters.js`. A test checks every picture exists and every name used is listed.
 
 ## Building interiors
 
@@ -626,6 +672,7 @@ js/                 Game code, loaded in this order:
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, darkness and torchlight
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
+  moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
   wander.js         Town wandering: champions walking the roads, hourly finds and meetings
@@ -653,7 +700,9 @@ scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases
-art/                3D art (Kenney, CC0): the Retro Fantasy Kit and Animated Characters Retro;
+art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
+                    the pieces of Quaternius' Medieval Village MegaKit the town uses
+                    (quaternius-village), Quaternius' figures and clips (quaternius-chars);
                     art/custom holds champions' own models
 ```
 

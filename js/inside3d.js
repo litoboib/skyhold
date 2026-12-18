@@ -6,6 +6,7 @@
 import { T3S, have } from './core.js';
 import { FT, FX0, FY0, IH, IN, IW, IWALL } from './interior.js';
 import { T3, gfxLight, t3Free, t3Merge, t3Want } from './town3d.js';
+import { T3Q } from './town3dfig.js';
 import { d3Flame, d3Tex } from './delve3d.js';
 
 /** @type {Inside3D | null} */
@@ -75,6 +76,53 @@ function i3Light(x, y, z, col, power, range) {
   l.userData.base = power;
   I3.scene.add(l);
   I3.lights.push(l);
+}
+
+// A piece of Quaternius' furniture (n is p: and its name, packed by scripts/props3d.mjs), fitted to the space
+// it stands in: by default sized as the champions are (T3Q) but never past the w × d it was given;
+// with fill, stretched to exactly w × d (fill 'x': only along w), and to height h if given. Its base sits at y0. False
+// when the piece is not packed, so the drawn shapes stand in.
+const I3BOX = new Map();
+function i3Kit(g, n, w, d, o = {}) {
+  have(T3);
+  const parts = T3.kit[n];
+  if (!parts) return false;
+  let b = I3BOX.get(n);
+  if (!b) {
+    b = new THREE.Box3();
+    parts.forEach(p => {
+      p.geo.computeBoundingBox();
+      const pb = p.geo.boundingBox;
+      if (pb) b.union(pb);
+    });
+    I3BOX.set(n, b);
+  }
+  const size = b.getSize(new THREE.Vector3()),
+    turn = o.turn ? 1 : 0, // a quarter turn: the piece's x along the room's depth
+    bx = turn ? size.z : size.x,
+    bz = turn ? size.x : size.z,
+    k = Math.min(T3Q * (o.s || 1), w / bx, d / bz),
+    sx = o.fill ? w / bx : k,
+    sz = o.fill === true ? d / bz : k,
+    sy = o.h ? o.h / size.y : o.fill ? Math.min(sx, sz) : k;
+  const m4 = new THREE.Matrix4().compose(
+      new THREE.Vector3(o.x || 0, o.y0 || 0, o.z || 0),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (turn * Math.PI) / 2),
+      new THREE.Vector3(turn ? sz : sx, sy, turn ? sx : sz),
+    ),
+    // the piece's centre on the floor, at the origin before it is moved
+    c = new THREE.Matrix4().makeTranslation(
+      -(b.min.x + b.max.x) / 2,
+      -b.min.y,
+      -(b.min.z + b.max.z) / 2,
+    );
+  m4.multiply(c);
+  parts.forEach(p => {
+    const m = new THREE.Mesh(p.geo.clone().applyMatrix4(m4), p.mat);
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+  });
+  return size.y * sy;
 }
 
 // ---------- the room ----------
@@ -246,6 +294,11 @@ function i3Piece(g, q, w, d) {
     has = re => re.test(n);
   // A table top on four legs, at height h.
   const table = (h, top = wood) => {
+    if (
+      top === wood &&
+      i3Kit(g, has(/workbench|tinker/) ? 'p:Workbench' : 'p:Table_Large', w, d, { fill: true, h })
+    )
+      return h;
     i3Box(g, top, 0, h - 0.08, 0, w, 0.08, d);
     [-1, 1].forEach(sx =>
       [-1, 1].forEach(sz =>
@@ -304,13 +357,20 @@ function i3Piece(g, q, w, d) {
     for (let i = 0; i < k; i++) {
       const bz = (i + 0.5) * (d / k) - d / 2,
         bd = d / k - 0.12;
+      if (i3Kit(g, 'p:Bed_Twin1', w, bd, { z: bz })) continue;
       i3Box(g, dark, 0, 0, bz, w, 0.28, bd);
       i3Box(g, i3Mat(0xe8dcc4), 0, 0.28, bz, w - 0.1, 0.1, bd - 0.1);
       i3Box(g, cloth, 0, 0.36, bz + bd * 0.12, w - 0.06, 0.06, bd * 0.7);
       i3Box(g, i3Mat(0xf4ecd8), 0, 0.36, bz - bd / 2 + 0.2, w * 0.6, 0.1, 0.24);
       i3Box(g, dark, 0, 0, bz - bd / 2 + 0.03, w, 0.55, 0.06);
     }
-    if (has(/bunk/)) {
+    if (has(/bunk/) && i3Kit(g, 'p:Bed_Twin1', w, d, { y0: 0.78 }))
+      [-1, 1].forEach(sx =>
+        [-1, 1].forEach(sz =>
+          i3Box(g, dark, sx * (w / 2 - 0.05), 0, sz * (d / 2 - 0.05), 0.07, 0.82, 0.07),
+        ),
+      );
+    else if (has(/bunk/)) {
       [-1, 1].forEach(s => i3Box(g, dark, s * (w / 2 - 0.04), 0, d / 2 - 0.04, 0.06, 1.1, 0.06));
       i3Box(g, dark, 0, 0.85, 0, w, 0.1, d);
       i3Box(g, i3Mat(0xe8dcc4), 0, 0.95, 0, w - 0.1, 0.08, d - 0.1);
@@ -318,10 +378,13 @@ function i3Piece(g, q, w, d) {
     }
   } else if (has(/couch|bench/) && !has(/workbench|tinker/)) {
     const soft = has(/couch/) ? cloth : wood;
+    if (!has(/couch/) && i3Kit(g, 'p:Bench', w, d, { fill: true, h: 0.4 })) return;
     i3Box(g, soft, 0, 0, 0.04, w, 0.3, d * 0.8);
     i3Box(g, soft, 0, 0, back + 0.02, w, has(/couch/) ? 0.62 : 0.5, 0.14);
     if (has(/couch/))
       [-1, 1].forEach(s => i3Box(g, soft, s * (w / 2 - 0.07), 0, 0.04, 0.14, 0.42, d * 0.8));
+  } else if (has(/chair/) && i3Kit(g, 'p:Chair_1', w, d)) {
+    // (a turned chair would face the wall; the drawn one stands in when the piece is missing)
   } else if (has(/chair/)) {
     const cw = w * 0.5,
       cd = d * 0.5;
@@ -332,6 +395,8 @@ function i3Piece(g, q, w, d) {
       ),
     );
     i3Box(g, wood, 0, 0.32, -cd / 2 + 0.03, cw, 0.42, 0.06);
+  } else if (has(/anvil/) && i3Kit(g, 'p:Anvil', w, d, { s: 1.4 })) {
+    // (the smith's anvil, a little large so it reads from the high camera)
   } else if (has(/anvil/)) {
     i3Box(g, dark, 0, 0, 0, w * 0.5, 0.25, d * 0.5);
     i3Box(g, iron, 0, 0.25, 0, w * 0.32, 0.14, d * 0.32);
@@ -353,6 +418,8 @@ function i3Piece(g, q, w, d) {
       i3Light(g.position.x, 0.9, g.position.z, 0x8a7aff, 2.5, 3);
     } else clutter(h, ['#8a6a4a', '#b0a080', '#6a7a8a', '#9a3a2a'], has(/herb|harvest/) ? 4 : 3);
     if (has(/herb|harvest/)) clutter(h, ['#4a8a3a', '#c8a030', '#7aa04a'], 4);
+  } else if (has(/weapon rack/) && i3Kit(g, 'p:WeaponStand', w, d, { turn: d > w })) {
+    // (a stand of swords and spears)
   } else if (has(/rack|bow/)) {
     // A rack on the wall: two posts, rails, and weapons leaning on it.
     const tall = Math.max(w, d) > 0.9,
@@ -377,6 +444,11 @@ function i3Piece(g, q, w, d) {
       else bl.position.set(o, 0.55, back + 0.08);
       bl.rotation[long === 'z' ? 'z' : 'x'] = 0.12;
     }
+  } else if (
+    has(/bookshel/) &&
+    i3Kit(g, 'p:Bookcase_2', w, d, { fill: 'x', h: 1.7, z: -d / 2 + 0.16 })
+  ) {
+    // (stretched along the wall it stands against)
   } else if (has(/shel|bottles|books|gear|roster|fallen|map/)) {
     // A tall case against the back wall with full shelves, or a board on legs.
     if (has(/roster|fallen|map/)) {
@@ -428,6 +500,8 @@ function i3Piece(g, q, w, d) {
     i3Box(g, iron, 0, 0.55, 0, 0.42, 0.42, 0.24);
     i3Ball(g, iron, 0, 1.08, 0, 0.13);
     [-1, 1].forEach(s => i3Ball(g, iron, s * 0.24, 0.92, 0, 0.09));
+  } else if (has(/dummy/) && i3Kit(g, 'p:Dummy', w, d)) {
+    // (a straw dummy on its post)
   } else if (has(/dummy/)) {
     i3Cyl(g, dark, 0, 0, 0, 0.04, 0.05, 1.1);
     i3Box(g, dark, 0, 0.75, 0, 0.7, 0.06, 0.06);
@@ -435,16 +509,20 @@ function i3Piece(g, q, w, d) {
     i3Ball(g, i3Mat(0xc8a060), 0, 1.1, 0, 0.14);
     i3Cyl(g, i3Mat(0x8a3a2a), 0, 0.55, 0.12, 0.08, 0.08, 0.02).rotation.x = Math.PI / 2;
   } else if (has(/cauldron/)) {
-    i3Cyl(g, iron, 0, 0.04, 0, w * 0.4, w * 0.3, 0.42, 16);
+    const top = i3Kit(g, 'p:Cauldron', w, d, { s: 1.2 });
+    if (!top) i3Cyl(g, iron, 0, 0.04, 0, w * 0.4, w * 0.3, 0.42, 16);
     const brew = new THREE.Mesh(
       new THREE.CircleGeometry(w * 0.36, 16),
       i3Mat(0x2a8a4a, { emissive: 0x2a8a4a, emissiveIntensity: 0.7 }),
     );
+    if (top) brew.scale.setScalar((top * 0.5) / (w * 0.36));
     brew.rotation.x = -Math.PI / 2;
-    brew.position.y = 0.44;
+    brew.position.y = top ? top * 0.85 : 0.44;
     g.add(brew);
     i3Flame(g, 0, -0.02, 0, 0.3);
     i3Light(g.position.x, 0.8, g.position.z, 0x6aff8a, 2.5, 3);
+  } else if (has(/barrel/) && !has(/quench/) && i3Kit(g, 'p:Barrel', w, d)) {
+    // (a closed barrel; the smith's quench barrel stays open, with water in it)
   } else if (has(/barrel|bin/)) {
     i3Cyl(g, wood, 0, 0, 0, Math.min(w, d) * 0.42, Math.min(w, d) * 0.4, 0.55, 14);
     [0.1, 0.42].forEach(y =>
@@ -472,6 +550,13 @@ function i3Piece(g, q, w, d) {
     for (let i = 0; i < 7; i++)
       i3Ball(g, c, ((i % 3) - 1) * w * 0.25, 0.1, (Math.floor(i / 3) - 1) * d * 0.22, 0.17, 0.7);
     i3Ball(g, c, 0, 0.25, 0, 0.2, 0.8);
+  } else if (has(/crate/) && T3 && T3.kit['p:Crate_Wooden']) {
+    // A few crates, one stacked on another.
+    const c = Math.min(w, d) * 0.5;
+    i3Kit(g, 'p:Crate_Wooden', c, c, { x: -w * 0.22, z: -d * 0.18 });
+    i3Kit(g, 'p:Crate_Wooden', c * 0.9, c * 0.9, { x: w * 0.24, z: -d * 0.14 });
+    i3Kit(g, 'p:Crate_Wooden', c * 0.8, c * 0.8, { x: w * 0.1, z: d * 0.24 });
+    i3Kit(g, 'p:Crate_Wooden', c * 0.75, c * 0.75, { x: -w * 0.2, z: -d * 0.18, y0: c * 0.9 });
   } else if (has(/crate/)) {
     [
       [-0.22, 0, -0.2, 0.42],

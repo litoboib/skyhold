@@ -5,11 +5,12 @@ import { t } from './text.js';
 import { DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
 import { BAG, CONSUMABLE, ENCHANT } from './gear.js';
 import { BREAK, RAID } from './dungeons.js';
+import { AILMENTS } from './monsters.js';
 import { rand } from './core.js';
 import { magePath } from './units.js';
 import { relAdd, relV } from './relationships.js';
 import { arcMul } from './town.js';
-import { accOf, elMul, famOf, kindOf } from './combat.js';
+import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, RELEM, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidcontrol.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveStep, delveUnit } from './delve.js';
@@ -101,21 +102,31 @@ export function raidHurtGob(g, d, u, kind) {
     }
   }
 }
-function raidHurtUnit(u, d, from) {
+// Ailment id (AILMENTS) on champion u from monster g; the same one again starts it over.
+export function raidAfflict(u, g, id) {
+  const A = AILMENTS[id];
+  u.ails = (u.ails || []).filter(a => a.id !== id);
+  u.ails.push({ id, amt: g.atk * A.pow, left: A.dur, next: 1, from: g });
+}
+// kind 'ail': health lost to an ailment (a bleed...), which armor, walls and wards do not lessen
+// and no friend can step in front of.
+function raidHurtUnit(u, d, from, kind) {
   if (u.dead) return;
   u.calm = 0; // in combat (see raidStep)
-  d = Math.max(
-    1,
-    Math.round(
-      d *
-        (u.wall > 0 ? 0.5 : 1) *
-        (R.buff.Ward > 0 ? SUPPORT.Ward : 1) *
-        (u.c && u.c.legend === 'emberlyn' && !u.clone ? 0.75 : 1) -
-        u.def,
-    ),
-  );
+  if (kind === 'ail') d = Math.max(1, Math.round(d));
+  else
+    d = Math.max(
+      1,
+      Math.round(
+        d *
+          (u.wall > 0 ? 0.5 : 1) *
+          (R.buff.Ward > 0 ? SUPPORT.Ward : 1) *
+          (u.c && u.c.legend === 'emberlyn' && !u.clone ? 0.75 : 1) -
+          u.def,
+      ),
+    );
   // A close friend may throw themselves in front of a killing blow, once per battle.
-  if (!u.clone && u.hp + (u.sh || 0) - d <= 0 && !u.saved) {
+  if (kind !== 'ail' && !u.clone && u.hp + (u.sh || 0) - d <= 0 && !u.saved) {
     const bf = raidAlive().find(
       o => o !== u && relV(o.name, u.name) >= 60 && o.hp > d && rdist(o, u) < 150,
     );
@@ -133,9 +144,15 @@ function raidHurtUnit(u, d, from) {
   d -= ab;
   u.hp -= d;
   u.hitT = 0.15;
-  fxHit(u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
+  if (kind !== 'ail') fxHit(u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
   u.hits = (u.hits || 0) + 1;
-  R.txt.push({ x: u.x, y: u.y - 16, s: '-' + d, col: '#ff8a7a', t: 0.8 });
+  R.txt.push({
+    x: u.x,
+    y: u.y - 16,
+    s: '-' + d,
+    col: kind === 'ail' ? '#ff4d5e' : '#ff8a7a',
+    t: 0.8,
+  });
   if (u.hp <= 0) {
     u.hp = 0;
     u.dead = true;
@@ -196,7 +213,7 @@ function raidBuffMul() {
 // (RAID.acc). A dodged shot still puts both in the fight and shows "Miss".
 export function raidShotLands(u, g) {
   const acc = accOf(u.c) + (R.buff.Focus > 0 ? SUPPORT.FocusAcc : 0),
-    p = Math.max(RAID.hitMin, acc - (g.agi || 0)) / 100;
+    p = hitChance(acc, g.agi || 0) / 100;
   if (rand() < p) return true;
   u.calm = 0;
   if (!g.aggro) raidWake(g);
@@ -650,6 +667,17 @@ export function raidStep(dt) {
       }
     });
     u.hots = (u.hots || []).filter(h => h.left > 0);
+    // Ailments (a bleed...) take their health every second until they wear off.
+    (u.ails || []).forEach(a => {
+      a.left -= dt;
+      a.next -= dt;
+      if (a.next <= 0) {
+        a.next += 1;
+        raidHurtUnit(u, a.amt, a.from, 'ail');
+      }
+    });
+    u.ails = (u.ails || []).filter(a => a.left > 0);
+    if (u.dead) return;
     u.bagCd = Math.max(0, u.bagCd - dt);
     u.hgcd = Math.max(0, (u.hgcd || 0) - dt);
     // On auto, champions drink a potion from their own bag when close to falling.
@@ -861,6 +889,8 @@ export function raidStep(dt) {
           (!(DB.Silence > 0) && rand() < 0.2 ? 2 : 1),
         g,
       );
+      // Some monsters' hits leave an ailment (a dire wolf's bite may make them bleed).
+      if (K.inflict && !t.dead && rand() < K.inflict[1]) raidAfflict(t, g, K.inflict[0]);
       g.cd = ((g.mcd || R.mcd) * (g.boss ? 1.3 : 1)) / slow;
       if (!g.rng) R.fx.push({ k: 'claw', x: t.x, y: t.y, t: 0.15 });
     }

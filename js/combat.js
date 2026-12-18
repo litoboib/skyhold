@@ -36,6 +36,9 @@ export const agiOf = (kind, fam) => {
 // A champion's accuracy, in percent: a ranged shot hits with accuracy - the monster's agility.
 /** @type {(c: { cls?: string }) => number} */
 export const accOf = c => RAID.acc + (c.cls === 'Archer' ? RAID.accArcher : 0);
+// The chance, in percent, that a shot with accuracy acc hits a monster with agility agi.
+/** @type {(acc: number, agi: number) => number} */
+export const hitChance = (acc, agi) => Math.max(RAID.hitMin, acc - agi);
 // How a monster looks in 3D: its family's look with its kind's changes.
 export const monLook = g => ({ ...famOf(R && R.mon).look, ...(kindOf(g).look || {}) });
 // Picks a kind from a family's roster, by weight.

@@ -156,6 +156,43 @@ module.exports = {
       });
       eq(r, [true, true, true, true], 'hidden, shown while healing, flashing at the end, hidden');
     }),
+  'a bleed takes health every second, ignoring armor, and shows a red badge on the left': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units[0],
+          badge = () => qs(byId('rparty').children[0], '.pail'),
+          was = badge().hidden,
+          g = R.gobs[0];
+        u.def = 999; // armor does not lessen a bleed
+        raidAfflict(u, g, 'bleed');
+        raidHud();
+        const on = !badge().hidden && /Bleed/.test(badge().title),
+          hp0 = u.hp;
+        for (let i = 0; i < 22; i++) raidStep(0.05); // just over a second
+        const lost = hp0 - u.hp;
+        // Bleeding again starts it over instead of stacking.
+        raidAfflict(u, g, 'bleed');
+        raidAfflict(u, g, 'bleed');
+        const one = u.ails.length === 1;
+        for (let i = 0; i < 100; i++) raidStep(0.05); // past its 4 seconds
+        raidHud();
+        return [
+          was,
+          on,
+          lost === Math.max(1, Math.round(g.atk * AILMENTS.bleed.pow)),
+          one,
+          badge().hidden,
+        ];
+      });
+      eq(
+        r,
+        [true, true, true, true, true],
+        'hidden, shown, lost health through armor, one at a time, gone',
+      );
+    }),
   'monsters stand in packs, and one pack can be pulled without the whole room': () =>
     withPage(async page => {
       await newGame(page);
@@ -344,5 +381,56 @@ module.exports = {
         r.spellMissed > 5 && r.spellHurt > 2,
         `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
       );
+    }),
+  'holding or tapping a monster shows its card': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => startDungeon(2));
+      await page.waitForFunction(() => window.R && R.t > 1);
+      // A monster in sight just ahead of the party, kept still.
+      await page.evaluate(() => {
+        R.speed = 0;
+        const g = R.gobs.find(g => !g.boss);
+        g.x = g.hx = R.lead.x + 20;
+        g.y = g.hy = R.lead.y - 90;
+        window.testMon = g;
+      });
+      await page.waitForFunction(() => (D3.scr || []).some(s => s.o === window.testMon));
+      const at = await page.evaluate(() => {
+          const s = D3.scr.find(s => s.o === window.testMon),
+            r = byId('rcv').getBoundingClientRect();
+          return { x: r.left + (s.foot.x + s.p.x) / 2, y: r.top + (s.foot.y + s.p.y) / 2 };
+        }),
+        state = () =>
+          page.evaluate(() => ({
+            shown: !byId('rinfo').hidden,
+            name: byId('rinfo').innerText.split('\n')[0],
+            agi: byId('rinfo').innerText.includes(String(window.testMon.agi)),
+            orders: R.units.filter(u => u.order).length,
+          }));
+      ok(!(await state()).shown, 'no card at the start');
+      // Hold: the card, and no order.
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+      await page.mouse.up();
+      const a = await state(),
+        kind = await page.evaluate(() => kindOf(window.testMon).n);
+      ok(a.shown && a.name.includes(kind), `the card shows the ${kind}: ${a.name}`);
+      ok(a.agi, 'the card shows its agility');
+      eq(a.orders, 0, 'holding gave no order');
+      // Tapping the card closes it.
+      await page.click('#rinfo');
+      ok(!(await state()).shown, 'tapping the card closes it');
+      // A tap on the monster: the party attacks it, and the card shows.
+      await page.mouse.click(at.x, at.y);
+      const b = await state();
+      ok(b.shown && b.orders > 0, 'a tap orders an attack and shows the card');
+      // When the monster falls, the card closes.
+      await page.evaluate(() => {
+        raidHurtGob(window.testMon, 1e9, R.units[0]);
+        raidHud();
+      });
+      ok(!(await state()).shown, 'the card closes when the monster falls');
     }),
 };

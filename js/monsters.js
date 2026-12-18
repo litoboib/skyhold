@@ -24,7 +24,7 @@ export const FAMILY = {
     col: '#6f9e3a',
     fx: '#8fc456',
     draw: 'ears',
-    look: { body: 'small', skin: 'zombie-masculine', s: 0.31, tint: [0.8, 1.15, 0.55] },
+    look: { body: 'q-puglin', s: 0.67 },
     spd: 70,
     cd: 1.1,
     hp: 1,
@@ -245,13 +245,32 @@ export const FAMILY = {
   },
 };
 
+// ---------- what monsters leave on champions ----------
+// Harmful effects a monster's hit may leave on a champion (a monster's `inflict`), shown on the
+// left of their portrait, outlined red, while they last. kind: 'debuff' (wounds, poison...) or
+// 'curse' (dark magic). icon: its picture (ICONS.debuffs or ICONS.curses in js/icons.js).
+// dur: seconds it lasts; a new one of the same starts it over rather than stacking.
+// pow: health lost each second, as a share of the monster's attack (armor does not lessen it).
+/** @type {Record<string, Ailment>} */
+export const AILMENTS = {
+  bleed: {
+    n: 'Bleed',
+    kind: 'debuff',
+    icon: 'bleed',
+    dur: 4,
+    pow: 0.15,
+    d: 'Bleeding: loses health every second.',
+  },
+};
+
 // ---------- monsters ----------
 // n: name. e: icon. hp, atk, def, spd, cd: multiply the family's (cd is the time between
 // attacks, so lower attacks faster). agi: agility, replacing the family's. rng: attack range; leave it out for melee (they close in).
 // shot: what a ranged attack looks like ('arrow' or 'bolt', with col for the bolt colour).
 // size: how big it is drawn. col: body colour on the flat map. draw / look: override the
 // family's (look entries are merged: body, skin, s for scale, tint, bone, ghost, wolf).
-// d: one line about it.
+// d: one line about it. inflict: [ailment, chance]: a harmful effect (AILMENTS below) each of its
+// hits leaves on a champion with that chance.
 /** @type {Record<string, Monster>} */
 export const MONSTER = {
   // Goblins
@@ -265,7 +284,7 @@ export const MONSTER = {
     spd: 1.15,
     size: 0.85,
     col: '#b5653a',
-    look: { s: 0.27, tint: [1.2, 0.72, 0.5] },
+    look: { s: 0.58, tint: [1.5, 0.8, 0.6] },
     d: 'Quick little trap-setters that swarm in numbers.',
   },
   goblin_archer: {
@@ -299,7 +318,7 @@ export const MONSTER = {
     atk: 1.15,
     size: 1.1,
     col: '#8a6a3a',
-    look: { s: 0.34, tint: [1, 0.85, 0.5] },
+    look: { s: 0.74, tint: [1.2, 0.9, 0.6] },
     d: 'A bigger, disciplined cousin of the goblin.',
   },
   goblin_knight: {
@@ -312,7 +331,7 @@ export const MONSTER = {
     spd: 0.85,
     size: 1.15,
     col: '#5d6b4a',
-    look: { s: 0.35, tint: [0.62, 0.75, 0.55] },
+    look: { s: 0.76, tint: [0.75, 0.8, 0.7] },
     d: 'Armored in scrap plate; hard to bring down.',
   },
   goblin_warchief: {
@@ -336,6 +355,7 @@ export const MONSTER = {
   },
   dire_wolf: {
     agi: 15,
+    inflict: ['bleed', 0.3],
     n: 'Dire wolf',
     e: '🐺',
     hp: 1.5,
@@ -626,7 +646,7 @@ export const MONSTER = {
     shot: 'bolt',
     sc: '#ff9a3a',
     size: 0.75,
-    look: { s: 0.3 },
+    look: { body: 'q-imp', s: 0.52 },
     d: 'Tiny, cruel, and throws fire.',
   },
   hellhound: {

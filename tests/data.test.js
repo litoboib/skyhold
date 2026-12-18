@@ -16,12 +16,54 @@ const kitNames = () => [
       .flatMap(f =>
         [...fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').matchAll(/'([a-z-]+)'/g)]
           .map(m => m[1])
-          .filter(n => KIT_WORD.test(n) && !MATERIALS.includes(n)),
+          .filter(n => KIT_WORD.test(n) && !MATERIALS.includes(n))
+          // and the village kit's and the furniture's ('v:Wall_Plaster_Straight', 'p:Bench', ...)
+          .concat(
+            [
+              ...fs
+                .readFileSync(path.join(__dirname, '..', 'js', f), 'utf8')
+                .matchAll(/'([vp]:[A-Za-z0-9_]+)'/g),
+            ].map(m => m[1]),
+          ),
       ),
   ),
 ];
 
 module.exports = {
+  'every icon is a picture, and every icon named is listed': () =>
+    withPage(async page => {
+      const r = await page.evaluate(() => ({
+        icons: ICONS,
+        spells: Object.entries(HEAL_SKILLS).map(([id, k]) => [id, k.icon, k.buff, k.type]),
+        ails: Object.entries(AILMENTS).map(([id, a]) => [id, a.kind, a.icon]),
+        inflicts: Object.entries(MONSTER)
+          .filter(([, m]) => m.inflict)
+          .map(([id, m]) => [id, m.inflict]),
+      }));
+      for (const kind of ['spells', 'buffs', 'debuffs', 'curses'])
+        for (const [n, f] of Object.entries(r.icons[kind]))
+          ok(
+            // (the single-file build carries the picture itself in place of its file name)
+            f.startsWith('data:image/webp;base64,') ||
+              (new RegExp(`^assets/icons/${kind}/[a-z0-9-]+\\.webp$`).test(f) &&
+                fs.existsSync(path.join(__dirname, '..', f))),
+            `${kind} icon ${n}: no picture at ${f.slice(0, 60)}`,
+          );
+      for (const [id, icon, buff, type] of r.spells) {
+        ok(!icon || r.icons.spells[icon], `spell ${id}: icon ${icon} is not in ICONS.spells`);
+        ok(
+          type !== 'hot' ? !buff : r.icons.buffs[buff],
+          `spell ${id}: buff ${buff} is not in ICONS.buffs`,
+        );
+      }
+      for (const [id, kind, icon] of r.ails)
+        ok(
+          (kind === 'debuff' || kind === 'curse') && r.icons[kind + 's'][icon],
+          `ailment ${id}: icon ${icon} is not in ICONS.${kind}s`,
+        );
+      for (const [id, [ail, p]] of r.inflicts)
+        ok(r.ails.some(a => a[0] === ail) && p > 0 && p <= 1, `monster ${id}: inflict ${ail} ${p}`);
+    }),
   'gear tables are consistent': () =>
     withPage(async page => {
       const bad = await page.evaluate(() => {
@@ -212,8 +254,7 @@ module.exports = {
     withPage(async page => {
       const missing = await page.evaluate(names => {
         const all = [...names];
-        for (const h of Object.values(T3HOUSE))
-          if (h.wall && h.wall !== 'wall') all.push(h.wall + '-window', h.wall + '-door');
+        for (const h of Object.values(T3HOUSE)) all.push(...Object.values(V3WALL[h.wall] || {}));
         return [...new Set(all)].filter(n => !A3D.kit[n]);
       }, kitNames());
       ok(!missing.length, 'not in js/assets3d.js: ' + missing.join(', '));
@@ -227,8 +268,6 @@ module.exports = {
         LIMIT = { kit: 110 * KB, chars: 120 * KB, skins: 40 * KB, tex: 30 * KB, picture: 160 * KB };
       const r = await page.evaluate(names => {
         const used = new Set(names);
-        for (const h of Object.values(T3HOUSE))
-          if (h.wall && h.wall !== 'wall') used.add(h.wall + '-window').add(h.wall + '-door');
         const sizes = {};
         for (const sec of ['kit', 'chars', 'skins', 'tex'])
           for (const [k, v] of Object.entries(A3D[sec]))
