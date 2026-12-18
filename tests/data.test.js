@@ -43,9 +43,11 @@ module.exports = {
       for (const kind of ['spells', 'buffs', 'debuffs', 'curses'])
         for (const [n, f] of Object.entries(r.icons[kind]))
           ok(
-            new RegExp(`^assets/icons/${kind}/[a-z0-9-]+\\.webp$`).test(f) &&
-              fs.existsSync(path.join(__dirname, '..', f)),
-            `${kind} icon ${n}: no picture at ${f}`,
+            // (the single-file build carries the picture itself in place of its file name)
+            f.startsWith('data:image/webp;base64,') ||
+              (new RegExp(`^assets/icons/${kind}/[a-z0-9-]+\\.webp$`).test(f) &&
+                fs.existsSync(path.join(__dirname, '..', f))),
+            `${kind} icon ${n}: no picture at ${f.slice(0, 60)}`,
           );
       for (const [id, icon, buff, type] of r.spells) {
         ok(!icon || r.icons.spells[icon], `spell ${id}: icon ${icon} is not in ICONS.spells`);
