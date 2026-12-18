@@ -13,9 +13,11 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 - **Permadeath.** Fallen champions stay dead. Never add save export/import, save slots, or
   anything else that would let a player undo a loss.
 - **Save versions are fine** as long as an upgrade never makes the game easier.
-- **No healing over time.** Units heal only from a healer's spells (including heal-over-time
-  spells) or potions, and come back to full when they return to base. Every battle starts at
-  full health.
+- **No healing during fights.** While monsters are fighting the party, health comes back only
+  from a healer's spells (including heal-over-time spells) or potions, and mana only from a mana
+  tonic. Once a fight is over and all is quiet, health and mana slowly refill (RAID.hpRest,
+  RAID.manaRest). Champions come back to full when they return to base, and every battle starts
+  at full health and mana.
 - **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
   clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
   defense (STARTER_CLOTHES in gear.js).

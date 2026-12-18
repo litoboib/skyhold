@@ -573,7 +573,13 @@ export function raidStep(dt) {
     u.hitT = Math.max(0, u.hitT - dt);
     if (u.tagT) u.tagT = Math.max(0, u.tagT - dt);
     if (!u.tagT) u.tag = '';
-    u.mp = Math.min(u.mmax, u.mp + RAID.manaRegen[u.beh] * dt);
+    // Nothing comes back by itself while monsters are fighting the party: health only from a
+    // healer's spells and potions, mana only from a mana tonic. Once the fight is over and all is
+    // quiet, both slowly refill.
+    if (!fighting) {
+      u.mp = Math.min(u.mmax, u.mp + RAID.manaRest[u.beh] * dt);
+      u.hp = Math.min(u.max, u.hp + u.max * RAID.hpRest * dt);
+    }
     u.hid = Math.max(0, (u.hid || 0) - dt);
     u.wall = Math.max(0, (u.wall || 0) - dt);
     u.wcd = Math.max(0, (u.wcd || 0) - dt);
@@ -587,7 +593,6 @@ export function raidStep(dt) {
       }
     });
     u.hots = (u.hots || []).filter(h => h.left > 0);
-    // No healing with time: only a healer's spells and potions bring health back in a battle.
     u.bagCd = Math.max(0, u.bagCd - dt);
     u.hgcd = Math.max(0, (u.hgcd || 0) - dt);
     // On auto, champions drink a potion from their own bag when close to falling.
