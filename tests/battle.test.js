@@ -219,7 +219,18 @@ module.exports = {
         startDungeon(2);
         if (R.raf) cancelAnimationFrame(R.raf);
         const p = R.map.pillars[0],
-          u = R.lead;
+          u = R.lead,
+          room = R.map.rooms.find(
+            r => r.x < p.x && p.x < r.x + r.w && r.y < p.y && p.y < r.y + r.h,
+          );
+        // A quiet room: its monsters gone, the party standing just below the pillar.
+        R.gobs.forEach(g => {
+          if (g.camp === room.camp) g.dead = true;
+        });
+        R.units.forEach((o, i) => {
+          o.x = p.x - 40 + i * 20;
+          o.y = p.y + 60;
+        });
         u.x = p.x + 3;
         u.y = p.y + 1;
         const was = dWalk(u.x, u.y, true);
@@ -263,5 +274,53 @@ module.exports = {
       // A short tap still gives an order.
       await page.mouse.click(cx, cy - 120);
       ok((await state()).dest, 'a tap still moves the party');
+    }),
+  'ranged shots can miss nimble monsters; melee blows always land': () =>
+    withPage(async page => {
+      const r = await page.evaluate(party => {
+        eval('(' + party + ')')(2, 2);
+        startDungeon(2);
+        R.speed = 0;
+        const by = cls => R.units.find(u => u.c.cls === cls),
+          archer = by('Archer'),
+          mage = by('Mage'),
+          tank = R.units.find(u => u.beh === 'tank'),
+          g = R.gobs.find(g => !g.boss),
+          rate = (u, n = 400) => {
+            let hits = 0;
+            for (let i = 0; i < n; i++) hits += raidShotLands(u, g) ? 1 : 0;
+            return hits / n;
+          },
+          hard = () => {
+            g.hp = g.max = 1e9;
+          };
+        hard();
+        g.agi = 0;
+        const sure = rate(archer); // archers: 100 accuracy
+        g.agi = 40;
+        const mageRate = rate(mage), // 90 - 40: about half
+          missText = R.txt.some(x => x.s === t('raid.miss'));
+        g.agi = 200;
+        const floor = rate(mage); // never below RAID.hitMin
+        // Melee: a tank's blows never miss, however nimble.
+        const was = R.missed || 0,
+          hp = g.hp;
+        for (let i = 0; i < 50; i++) raidStrike(tank, g);
+        return {
+          sure,
+          mageRate,
+          floor,
+          missText,
+          meleeMissed: (R.missed || 0) - was,
+          meleeHurt: g.hp < hp,
+          hitMin: RAID.hitMin / 100,
+          agis: new Set(R.gobs.map(g => g.agi)).size,
+        };
+      }, party.toString());
+      eq(r.sure, 1, 'an archer never misses a monster with no agility');
+      ok(r.mageRate > 0.38 && r.mageRate < 0.62, `90 accuracy against 40 agility: ${r.mageRate}`);
+      ok(Math.abs(r.floor - r.hitMin) < 0.08, `never below the minimum: ${r.floor}`);
+      ok(r.missText, 'a miss shows "Miss"');
+      ok(r.meleeMissed === 0 && r.meleeHurt, 'melee blows always land');
     }),
 };

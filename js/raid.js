@@ -25,7 +25,16 @@ import {
 import { bondMul, griefFor } from './relationships.js';
 import { lodgeFix } from './lodge.js';
 import { breakDamage, defFix, defenders, gBonus, isGuard } from './defenses.js';
-import { claimRelic, climbFloor, famOf, kindOf, mon, rollKind, runResult } from './combat.js';
+import {
+  agiOf,
+  claimRelic,
+  climbFloor,
+  famOf,
+  kindOf,
+  mon,
+  rollKind,
+  runResult,
+} from './combat.js';
 import { raidStep, raidToast } from './raidfight.js';
 import {
   raidAbilities,
@@ -312,6 +321,7 @@ function startBattle(cfg) {
         hx,
         hy,
         pack: pk,
+        agi: agiOf(kk, M.name),
         hp: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
         max: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
         atk: M.atk * (boss ? cfg.boss.atk : 1) * (K.atk || 1),

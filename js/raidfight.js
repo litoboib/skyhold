@@ -9,7 +9,7 @@ import { rand } from './core.js';
 import { magePath } from './units.js';
 import { relAdd, relV } from './relationships.js';
 import { arcMul } from './town.js';
-import { elMul, famOf, kindOf } from './combat.js';
+import { accOf, elMul, famOf, kindOf } from './combat.js';
 import { R, RCOL, RELEM, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidcontrol.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveStep, delveUnit } from './delve.js';
@@ -192,6 +192,19 @@ export function raidNearestGob(p, list, maxD = Infinity) {
 function raidBuffMul() {
   return (R.buff.Fury > 0 ? SUPPORT.Fury : 1) * (R.buff.Focus > 0 ? SUPPORT.Focus : 1);
 }
+// Whether champion u's ranged shot lands on monster g: accuracy against the monster's agility
+// (RAID.acc). A dodged shot still puts both in the fight and shows "Miss".
+export function raidShotLands(u, g) {
+  const acc = accOf(u.c) + (R.buff.Focus > 0 ? SUPPORT.FocusAcc : 0),
+    p = Math.max(RAID.hitMin, acc - (g.agi || 0)) / 100;
+  if (rand() < p) return true;
+  u.calm = 0;
+  if (!g.aggro) raidWake(g);
+  if (!g.threat.has(u)) g.threat.set(u, 1);
+  R.missed = (R.missed || 0) + 1;
+  R.txt.push({ x: g.x, y: g.y - 14, s: t('raid.miss'), col: '#b8c0cc', t: 0.8 });
+  return false;
+}
 // One attack from champion u against monster g.
 export function raidStrike(u, g) {
   const B = R.buff,
@@ -210,11 +223,13 @@ export function raidStrike(u, g) {
   u.ambush = 0;
   fxLunge(u, g);
   if (u.rw) {
-    for (let i = 0; i < u.rw.shots; i++) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
+    for (let i = 0; i < u.rw.shots; i++)
+      if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
     R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.18, n: u.rw.shots });
   } else if (u.beh === 'ranged' || u.beh === 'healer') {
-    raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
-    if (u.c.cls === 'Mage')
+    const lands = raidShotLands(u, g);
+    if (lands) raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
+    if (lands && u.c.cls === 'Mage')
       R.gobs.forEach(o => {
         if (o !== g && !o.dead && rdist(o, g) < 45) raidHurtGob(o, hit(0.4), u, '');
       });
@@ -251,7 +266,7 @@ export function raidDps(u, aggro, only) {
     } else if (k.type === 'volley') {
       const g = raidNearestGob(u, aggro, reach);
       if (!g || aggro.filter(o => rdist(o, g) < k.range).length < (force ? 1 : 3)) continue;
-      aggro.filter(o => rdist(o, g) < k.range).forEach(o => hit(o, k.pow));
+      aggro.filter(o => rdist(o, g) < k.range && raidShotLands(u, o)).forEach(o => hit(o, k.pow));
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c' });
     } else if (k.type === 'bleed') {
       const g = aggro

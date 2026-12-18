@@ -11,7 +11,8 @@
 // them (ELS in js/champions.js). col: body colour on the flat map. fx: colour of hit sparks.
 // draw: how the flat map draws them ('ears', 'tusks', 'wolf', 'bones' or 'ghost'). look: how
 // the 3D view draws them (see MONSTER below). spd: walking speed. cd: seconds between attacks.
-// hp, atk: multiply the level's base. boss: the kind that guards bottleneck levels.
+// hp, atk: multiply the level's base. agi: agility, how many points of a champion's ranged
+// accuracy it dodges (a shot hits with accuracy - agility percent chance). boss: the kind that guards bottleneck levels.
 // roster: [kind, weight] pairs: how often each kind turns up among the family's monsters.
 /** @type {Record<string, Family>} */
 export const FAMILY = {
@@ -28,6 +29,7 @@ export const FAMILY = {
     cd: 1.1,
     hp: 1,
     atk: 1,
+    agi: 10,
     boss: 'goblin_warchief',
     roster: [
       ['goblin', 6],
@@ -51,6 +53,7 @@ export const FAMILY = {
     cd: 0.9,
     hp: 0.8,
     atk: 1.1,
+    agi: 20,
     boss: 'alpha_wolf',
     roster: [
       ['wolf', 6],
@@ -72,6 +75,7 @@ export const FAMILY = {
     cd: 1.2,
     hp: 1.15,
     atk: 0.95,
+    agi: 5,
     boss: 'bone_lord',
     roster: [
       ['skeleton', 6],
@@ -94,6 +98,7 @@ export const FAMILY = {
     cd: 1.3,
     hp: 1.3,
     atk: 1.15,
+    agi: 5,
     size: 1.2,
     boss: 'orc_chieftain',
     roster: [
@@ -117,6 +122,7 @@ export const FAMILY = {
     cd: 1.1,
     hp: 0.9,
     atk: 1.25,
+    agi: 25,
     boss: 'wraith_queen',
     roster: [
       ['wraith', 6],
@@ -138,6 +144,7 @@ export const FAMILY = {
     cd: 1.4,
     hp: 1.6,
     atk: 1.2,
+    agi: 0,
     size: 1.3,
     boss: 'troll_king',
     roster: [
@@ -160,6 +167,7 @@ export const FAMILY = {
     cd: 1,
     hp: 1,
     atk: 1.2,
+    agi: 15,
     boss: 'gnoll_warlord',
     roster: [
       ['gnoll', 5],
@@ -181,6 +189,7 @@ export const FAMILY = {
     cd: 1.1,
     hp: 1.2,
     atk: 1.1,
+    agi: 15,
     boss: 'lizard_king',
     roster: [
       ['lizardfolk', 5],
@@ -202,6 +211,7 @@ export const FAMILY = {
     cd: 1.5,
     hp: 2,
     atk: 1.3,
+    agi: 0,
     size: 1.25,
     boss: 'ancient_golem',
     roster: [
@@ -224,6 +234,7 @@ export const FAMILY = {
     cd: 1,
     hp: 1.3,
     atk: 1.4,
+    agi: 10,
     boss: 'demon_lord',
     roster: [
       ['demon', 4],
@@ -236,7 +247,7 @@ export const FAMILY = {
 
 // ---------- monsters ----------
 // n: name. e: icon. hp, atk, def, spd, cd: multiply the family's (cd is the time between
-// attacks, so lower attacks faster). rng: attack range; leave it out for melee (they close in).
+// attacks, so lower attacks faster). agi: agility, replacing the family's. rng: attack range; leave it out for melee (they close in).
 // shot: what a ranged attack looks like ('arrow' or 'bolt', with col for the bolt colour).
 // size: how big it is drawn. col: body colour on the flat map. draw / look: override the
 // family's (look entries are merged: body, skin, s for scale, tint, bone, ghost, wolf).
@@ -246,6 +257,7 @@ export const MONSTER = {
   // Goblins
   goblin: { n: 'Goblin', e: '👺', d: 'Small, mean and never alone.' },
   kobold: {
+    agi: 20,
     n: 'Kobold',
     e: '🦎',
     hp: 0.6,
@@ -280,6 +292,7 @@ export const MONSTER = {
     d: 'Hurls crackling hexes from a distance.',
   },
   hobgoblin: {
+    agi: 5,
     n: 'Hobgoblin',
     e: '👹',
     hp: 1.4,
@@ -290,6 +303,7 @@ export const MONSTER = {
     d: 'A bigger, disciplined cousin of the goblin.',
   },
   goblin_knight: {
+    agi: 0,
     n: 'Goblin knight',
     e: '🛡️',
     hp: 2,
@@ -302,6 +316,7 @@ export const MONSTER = {
     d: 'Armored in scrap plate; hard to bring down.',
   },
   goblin_warchief: {
+    agi: 5,
     n: 'Goblin warchief',
     e: '👑',
     d: 'Rules the goblins by being the meanest of them.',
@@ -309,6 +324,7 @@ export const MONSTER = {
   // Wolves
   wolf: { n: 'Wolf', e: '🐺', d: 'Hunts in packs.' },
   jackal: {
+    agi: 25,
     n: 'Jackal',
     e: '🐕',
     hp: 0.6,
@@ -319,6 +335,7 @@ export const MONSTER = {
     d: 'Small and fast; nips at the weak.',
   },
   dire_wolf: {
+    agi: 15,
     n: 'Dire wolf',
     e: '🐺',
     hp: 1.5,
@@ -328,6 +345,7 @@ export const MONSTER = {
     d: 'A wolf the size of a pony.',
   },
   worg: {
+    agi: 15,
     n: 'Worg',
     e: '🐺',
     hp: 1.2,
@@ -349,6 +367,7 @@ export const MONSTER = {
     d: 'Never tires of drawing the bow.',
   },
   zombie: {
+    agi: 0,
     n: 'Zombie',
     e: '🧟',
     hp: 1.6,
@@ -360,6 +379,7 @@ export const MONSTER = {
     d: 'Slow, but it takes a lot to put down.',
   },
   ghoul: {
+    agi: 15,
     n: 'Ghoul',
     e: '🧟',
     hp: 0.9,
@@ -369,6 +389,7 @@ export const MONSTER = {
     d: 'Fast and hungry.',
   },
   skeleton_knight: {
+    agi: 0,
     n: 'Skeleton knight',
     e: '⚔️',
     hp: 2,
@@ -391,6 +412,7 @@ export const MONSTER = {
     d: 'Heavy arrows from a heavy bow.',
   },
   orc_berserker: {
+    agi: 10,
     n: 'Orc berserker',
     e: '🪓',
     hp: 1.1,
@@ -412,6 +434,7 @@ export const MONSTER = {
     d: 'Calls fire down on its foes.',
   },
   ogre: {
+    agi: 0,
     n: 'Ogre',
     e: '👹',
     hp: 2.2,
@@ -427,6 +450,7 @@ export const MONSTER = {
   // Wraiths and spirits
   wraith: { n: 'Wraith', e: '👻', d: 'A hateful spirit that drains the living.' },
   shadow: {
+    agi: 35,
     n: 'Shadow',
     e: '🌑',
     hp: 0.6,
@@ -456,10 +480,11 @@ export const MONSTER = {
     sc: '#cfe0ff',
     d: 'Its wail strikes from afar.',
   },
-  wraith_queen: { n: 'Wraith queen', e: '👑', d: 'Mistress of the restless dead.' },
+  wraith_queen: { agi: 20, n: 'Wraith queen', e: '👑', d: 'Mistress of the restless dead.' },
   // Trolls (deeper levels)
   troll: { n: 'Troll', e: '🧌', d: 'Tough, hungry, and hard to keep down.' },
   cave_troll: {
+    agi: 0,
     n: 'Cave troll',
     e: '🧌',
     hp: 1.3,
@@ -469,6 +494,7 @@ export const MONSTER = {
     d: 'Hide like stone.',
   },
   troll_shaman: {
+    agi: 5,
     n: 'Troll shaman',
     e: '🔮',
     hp: 0.7,
@@ -480,6 +506,7 @@ export const MONSTER = {
     d: 'Throws curses with its bones.',
   },
   ettin: {
+    agi: 0,
     n: 'Ettin',
     e: '👥',
     hp: 2,
@@ -501,6 +528,7 @@ export const MONSTER = {
     d: 'Shoots, then laughs.',
   },
   hyena: {
+    agi: 25,
     n: 'Hyena',
     e: '🐕',
     hp: 0.7,
@@ -523,6 +551,7 @@ export const MONSTER = {
   // Lizardfolk (deeper levels)
   lizardfolk: { n: 'Lizardfolk', e: '🦎', d: 'Cold-blooded swamp warriors.' },
   lizard_hunter: {
+    agi: 20,
     n: 'Lizard hunter',
     e: '🎯',
     hp: 0.75,
@@ -543,6 +572,7 @@ export const MONSTER = {
     d: 'Speaks with the swamp spirits.',
   },
   lizard_brute: {
+    agi: 5,
     n: 'Lizard brute',
     e: '🐊',
     hp: 1.8,
@@ -554,6 +584,7 @@ export const MONSTER = {
   // Golems and constructs (deeper levels)
   clay_golem: { n: 'Clay golem', e: '🗿', d: 'Shaped and woken by old magic.' },
   animated_armor: {
+    agi: 0,
     n: 'Animated armor',
     e: '🛡️',
     hp: 0.8,
@@ -585,6 +616,7 @@ export const MONSTER = {
   // Demons (the deepest levels)
   demon: { n: 'Demon', e: '😈', d: 'A creature of the burning depths.' },
   imp: {
+    agi: 30,
     n: 'Imp',
     e: '👿',
     hp: 0.5,
@@ -598,6 +630,7 @@ export const MONSTER = {
     d: 'Tiny, cruel, and throws fire.',
   },
   hellhound: {
+    agi: 20,
     n: 'Hellhound',
     e: '🐕',
     hp: 0.9,
@@ -609,6 +642,7 @@ export const MONSTER = {
     d: 'Breathes smoke and hunts by scent.',
   },
   pit_brute: {
+    agi: 0,
     n: 'Pit brute',
     e: '👹',
     hp: 2,

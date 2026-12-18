@@ -12,7 +12,7 @@ import { bondMul, relHtml } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
 import { aff, gLv, isOut } from './wildgate.js';
-import { elInfo } from './combat.js';
+import { accOf, elInfo } from './combat.js';
 import { matsHtml } from './map.js';
 import { wishHtml } from './interior.js';
 import { heroOf, heroTag } from './hero.js';
@@ -39,7 +39,7 @@ export function unitsHtml() {
     k = c.cls,
     sub = c.cls || c.skill;
   const crit = 10 + (k === 'Assassin' ? 25 : 0) + Math.round(100 * ((rangedOf(c) || {}).crit || 0)),
-    acc = 90 + (k === 'Archer' ? 10 : 0),
+    acc = accOf(c),
     d = DESC[sub] || ROLED[c.role] || '';
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const uc = (y, j) =>
