@@ -1533,7 +1533,7 @@ h2 > .av-legend,
   font-size: calc(8px * var(--ts, 1));
   border: 1px solid #f5efe6;
 }
-/* Heal over time at work: the spell's glowing leaf on the portrait (assets/fx-renew.webp), with
+/* Heal over time at work: the spell's effect icon on the portrait (its `effect` in js/skills.js), with
    a count when there are more than one. */
 .phot {
   position: absolute;

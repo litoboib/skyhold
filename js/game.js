@@ -7,6 +7,7 @@
 import * as m_text from './text.js';
 import * as m_crash from './crash.js';
 import * as m_champions from './champions.js';
+import * as m_icons from './icons.js';
 import * as m_skills from './skills.js';
 import * as m_buildings from './buildings.js';
 import * as m_gear from './gear.js';
@@ -65,6 +66,7 @@ for (const m of [
   m_text,
   m_crash,
   m_champions,
+  m_icons,
   m_skills,
   m_buildings,
   m_gear,

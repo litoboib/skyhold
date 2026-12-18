@@ -557,6 +557,21 @@ three.js is bundled into `vendor/three.min.js` with
 go in (every `THREE.Name` in `js/`), so rebuild it after using a new part of three.js; a test fails
 until you do.
 
+## Icons
+
+Small pictures live in `assets/icons/`, each under a plain name listed in `js/icons.js`, in two
+groups:
+
+- **Spell icons** (`assets/icons/spells/`, `ICONS.spells`): a spell's own picture, for its button.
+  A spell names it as `icon` in `js/skills.js`. None yet; spells show an emoji until they have one.
+- **Effect icons** (`assets/icons/effects/`, `ICONS.effects`): what a spell leaves on the champion
+  it works on, shown on their portrait while it lasts. A spell names it as `effect`.
+  - `heal-over-time`: a glowing leaf. Verdant Renewal and Spring Bloom; blinks as it runs out.
+
+To add one: a small WebP (about 128 pixels across) in the right folder, its name in
+`js/icons.js`, and the name on the spell. A test checks every listed picture exists and every
+name a spell uses is listed.
+
 ## Building interiors
 
 Tap a building on the island and press **🚪 Enter** to walk inside (every plot building, the

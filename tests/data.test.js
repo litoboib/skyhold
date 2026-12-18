@@ -30,6 +30,27 @@ const kitNames = () => [
 ];
 
 module.exports = {
+  'every icon is a picture, and every icon named is listed': () =>
+    withPage(async page => {
+      const r = await page.evaluate(() => ({
+        icons: ICONS,
+        spells: Object.entries(HEAL_SKILLS).map(([id, k]) => [id, k.icon, k.effect, k.type]),
+      }));
+      for (const kind of ['spells', 'effects'])
+        for (const [n, f] of Object.entries(r.icons[kind]))
+          ok(
+            new RegExp(`^assets/icons/${kind}/[a-z0-9-]+\\.webp$`).test(f) &&
+              fs.existsSync(path.join(__dirname, '..', f)),
+            `${kind} icon ${n}: no picture at ${f}`,
+          );
+      for (const [id, icon, effect, type] of r.spells) {
+        ok(!icon || r.icons.spells[icon], `spell ${id}: icon ${icon} is not in ICONS.spells`);
+        ok(
+          type !== 'hot' ? !effect : r.icons.effects[effect],
+          `spell ${id}: effect ${effect} is not in ICONS.effects`,
+        );
+      }
+    }),
   'gear tables are consistent': () =>
     withPage(async page => {
       const bad = await page.evaluate(() => {
