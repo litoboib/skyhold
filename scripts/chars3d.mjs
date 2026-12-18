@@ -11,8 +11,6 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import {
   compactPrimitive,
   mergeDocuments,
@@ -23,7 +21,7 @@ import {
   dedup,
 } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import sharp from 'sharp';
+import { glbIO, glbWithUris, shrinkTexture } from './glb.mjs';
 
 const BASE = 'Universal Base Characters[Standard]/Base Characters/Godot - UE/',
   HAIR = 'Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/',
@@ -70,7 +68,7 @@ if (!src) throw new Error('Give the folder the packs are unzipped in.');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'Textures'), { recursive: true });
 fs.mkdirSync(path.join(out, 'Animations'), { recursive: true });
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const io = await glbIO();
 await MeshoptSimplifier.ready;
 
 // A .gltf whose files may be missing (some packs name normal maps that are not there): the
@@ -366,17 +364,14 @@ for (const [name, f] of Object.entries(FIGURES)) {
   await doc.transform(prune());
   r.listBuffers().forEach((b, i) => i && b.dispose());
   r.listAccessors().forEach(a => a.setBuffer(r.listBuffers()[0]));
-  fs.writeFileSync(path.join(out, name + '.glb'), await glbWithUris(doc));
+  fs.writeFileSync(path.join(out, name + '.glb'), await glbWithUris(io, doc));
   let after = 0;
   for (const m of r.listMeshes())
     for (const p of m.listPrimitives()) after += p.getIndices().getCount() / 3;
   console.log(`${name}: ${tris} → ${after} triangles`);
 }
 for (const [file, img] of textures)
-  await sharp(Buffer.from(img))
-    .resize(512, 512)
-    .webp({ quality: 82 })
-    .toFile(path.join(out, 'Textures', file));
+  await shrinkTexture(Buffer.from(img), path.join(out, 'Textures', file), 512);
 
 // One GLB per clip: the skeleton and that one animation.
 for (const lib of new Set(Object.values(CLIPS).map(c => c[0]))) {
@@ -406,29 +401,3 @@ fs.copyFileSync(
 console.log(
   `${Object.keys(FIGURES).length} figures, ${textures.size} textures, ${Object.keys(CLIPS).length} clips in art/quaternius-chars`,
 );
-
-// A GLB whose images point at files in Textures/ instead of holding the pictures.
-async function glbWithUris(doc) {
-  const uris = doc
-      .getRoot()
-      .listTextures()
-      .map(t => t.getURI()),
-    glb = Buffer.from(await io.writeBinary(doc)),
-    jl = glb.readUInt32LE(12),
-    json = JSON.parse(glb.subarray(20, 20 + jl).toString());
-  json.images = (json.images || []).map((im, i) => {
-    delete im.bufferView;
-    delete im.mimeType;
-    return { ...im, uri: uris[i] };
-  });
-  let js = Buffer.from(JSON.stringify(json));
-  js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
-  const bin = glb.subarray(20 + jl),
-    head = Buffer.alloc(20);
-  head.writeUInt32LE(0x46546c67, 0);
-  head.writeUInt32LE(2, 4);
-  head.writeUInt32LE(20 + js.length + bin.length, 8);
-  head.writeUInt32LE(js.length, 12);
-  head.writeUInt32LE(0x4e4f534a, 16);
-  return Buffer.concat([head, js, bin]);
-}

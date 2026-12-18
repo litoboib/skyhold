@@ -522,6 +522,11 @@ npm i --no-save three@0.170.0 sharp meshoptimizer @gltf-transform/core@4 @gltf-t
 node scripts/pack3d.mjs
 ```
 
+To rebuild everything from the Quaternius packs (unzipped into one folder), in order, run
+`npm run art -- <folder>`: it runs `village3d`, `props3d` and `chars3d` (skipping a pack that is
+not there), then `pack3d`. The art scripts share their model and texture helpers in
+`scripts/glb.mjs`.
+
 The full Quaternius packs are too big for the repository; they are kept as files on its
 `art-quaternius` release (Medieval Village MegaKit, Dungeon Monsters Bestiary, Universal Base
 Characters, Modular Character Outfits, Universal Animation Library 1 and 2, Fantasy Props

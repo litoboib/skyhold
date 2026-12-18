@@ -14,11 +14,10 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, quantize } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { glbBin, glbIO, glbJson, glbWrite } from './glb.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   art = p => path.join(root, 'art', p),
@@ -40,25 +39,9 @@ const KIT_SKIP = new Set([
   'wood-floor',
 ]);
 
-// A GLB's two chunks: its JSON and its binary data.
-const glbJson = b => JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
-function glbWrite(json, bin) {
-  let js = Buffer.from(JSON.stringify(json));
-  js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
-  const head = Buffer.alloc(20);
-  head.writeUInt32LE(0x46546c67, 0);
-  head.writeUInt32LE(2, 4);
-  head.writeUInt32LE(20 + js.length + bin.length, 8);
-  head.writeUInt32LE(js.length, 12);
-  head.writeUInt32LE(0x4e4f534a, 16);
-  return Buffer.concat([head, js, bin]);
-}
 // Quantizes a model. Textures stay outside it, named as before (the game maps the names to
 // A3D.tex), so the packed models do not each carry their own copy.
-const io = new NodeIO()
-  .registerExtensions(ALL_EXTENSIONS)
-  .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
-await MeshoptEncoder.ready;
+const io = await glbIO();
 async function squeeze(file) {
   const raw = fs.readFileSync(file),
     uris = (glbJson(raw).images || []).map(i => i.uri),
@@ -80,7 +63,7 @@ async function squeeze(file) {
     delete im.mimeType;
     im.uri = uris[i];
   });
-  return glbWrite(json, out.subarray(20 + out.readUInt32LE(12)));
+  return glbWrite(json, glbBin(out));
 }
 async function glbs(dir) {
   const files = fs

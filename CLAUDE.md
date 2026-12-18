@@ -54,6 +54,7 @@ npm run lint && npm run types && npm run format:check   # types: a value that ma
 npm run balance      # seeded battle balance report; --save to update scripts/balance.json
 npm run soak         # the game plays itself for 120 days, checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)
+npm run art -- <dir> # rebuild all 3D art from the unzipped Quaternius packs (README: 3D art)
 npm run build        # dist/skyhold.html (one file, opens from disk) and dist/app (installable)
 npm run trace -- report.txt   # turn a crash report from the built file into source lines
 ```
