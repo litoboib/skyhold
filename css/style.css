@@ -1533,27 +1533,42 @@ h2 > .av-legend,
   font-size: calc(8px * var(--ts, 1));
   border: 1px solid #f5efe6;
 }
-/* Heal over time at work: a small green badge on the portrait. */
+/* Heal over time at work: the spell's glowing leaf on the portrait (assets/fx-renew.webp), with
+   a count when there are more than one. */
 .phot {
   position: absolute;
-  top: -4px;
-  right: -5px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 2px;
+  top: -6px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   font-style: normal;
-  font-weight: 700;
-  font-size: calc(10px * var(--ts, 1));
-  line-height: 1;
-  color: #fff;
-  background: #2f9a55;
+  background: radial-gradient(circle, #1e5a32 0%, #0d2a17 75%);
   border: 1px solid #c8ffd9;
   box-shadow: 0 0 6px rgba(125, 255, 168, 0.8);
   animation: phot 1s ease-in-out infinite alternate;
+}
+.phot img {
+  width: 18px;
+  height: 20px;
+  pointer-events: none;
+}
+.phot b {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  font-size: calc(9px * var(--ts, 1));
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    0 0 2px #000,
+    0 0 2px #000;
+}
+.phot b:empty {
+  display: none;
 }
 .phot[hidden] {
   display: none;

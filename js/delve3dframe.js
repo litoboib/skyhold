@@ -198,11 +198,7 @@ function d3Decal(look) {
   decal.position.set(cx * T3S, 0.02, cz * T3S);
   decal.scale.set(size * T3S, size * T3S, 1);
 }
-// The glow over a champion with a heal-over-time spell on them: a leaf in green and gold light,
-// its dark parts see-through.
-const RENEW = new Image();
-RENEW.src = 'assets/fx-renew.webp';
-// Over the screen: heal-over-time glows, health bars, the leader's mark, damage numbers, spells in flight, sparks
+// Over the screen: health bars, the leader's mark, damage numbers, spells in flight, sparks
 // and blood, the rally glow and a vignette.
 function d3Overlay(W, H) {
   have(D3);
@@ -236,17 +232,6 @@ function d3Overlay(W, H) {
     const p = scr(u.x, 1.45, u.y);
     shown.push({ o: u, unit: 1, p, foot: scr(u.x, 0, u.y), mid: scr(u.x, 0.7, u.y) });
     if (u.dead || !p.ok) return;
-    const hots = u.hots || [];
-    if (hots.length && RENEW.complete && RENEW.naturalWidth) {
-      // It breathes slowly, and fades over the last two seconds of the spell.
-      const m = scr(u.x, 0.75, u.y),
-        left = Math.max(...hots.map(h => h.left)),
-        s = (34 + Math.sin(R.t * 3) * 3) * Math.min(1.3, Math.abs(p.y - m.y) / 30);
-      x.save();
-      x.globalAlpha = Math.min(1, left / 2) * (0.75 + Math.sin(R.t * 3) * 0.15);
-      x.drawImage(RENEW, m.x - s * 0.44, m.y - s * 0.6, s * 0.875, s);
-      x.restore();
-    }
     bar(p, 30, u.hp / u.max, u.hp / u.max > 0.35 ? '#4fd17a' : '#e0402a');
     if (u.sh > 0) {
       x.fillStyle = '#9fc4ff';

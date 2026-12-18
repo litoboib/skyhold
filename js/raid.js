@@ -89,6 +89,8 @@ export const RELEM = {
   wind: '#bfe8d0',
   lightning: '#ffe14d',
 };
+// The heal-over-time spells' icon, shown on the portrait of a champion they are healing.
+const RENEW_ICON = 'assets/fx-renew.webp';
 export const RCOL = {
   tank: '#5b7fb8',
   healer: '#3fa86a',
@@ -894,7 +896,7 @@ function partyHud() {
     box.innerHTML = R.units
       .map(
         (u, i) =>
-          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c).replace('<i class="pob"', '<i class="phot" hidden>✚</i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i></div>`,
+          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c).replace('<i class="pob"', `<i class="phot" hidden><img src="${RENEW_ICON}" alt=""><b></b></i><i class="pob"`)}<i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i></div>`,
       )
       .join('');
     // The skills panel opens just above the row, however many rows it takes.
@@ -926,7 +928,7 @@ function partyHud() {
     }
     qs(el, '.rhp > i').style.width = (100 * u.hp) / u.max + '%';
     qs(el, '.rmp > i').style.width = (100 * u.mp) / u.mmax + '%';
-    // A healing badge on the portrait while heal-over-time spells work on them (✚2 for two).
+    // A glowing leaf on the portrait while heal-over-time spells work on them (with a 2 for two).
     const hots = u.dead ? [] : u.hots || [],
       hb = qs(el, '.phot'),
       hl = hots
@@ -937,7 +939,7 @@ function partyHud() {
     hb.classList.toggle('ending', !!hots.length && Math.max(...hots.map(h => h.left)) < 3);
     if (hb.title !== hl) {
       hb.title = hl;
-      hb.textContent = hots.length > 1 ? '✚' + hots.length : '✚';
+      qs(hb, 'b').textContent = hots.length > 1 ? String(hots.length) : '';
     }
     cast.hidden = !u.cast;
     if (u.cast) qs(cast, 'i').style.width = 100 * (1 - u.cast.left / u.cast.full) + '%';
