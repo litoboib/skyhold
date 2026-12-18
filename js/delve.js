@@ -340,10 +340,11 @@ function dPath(o, tx, ty) {
     pts.push({ x: ((i % C) + 0.5) * DCELL, y: (Math.floor(i / C) + 0.5) * DCELL });
   return pts.reverse();
 }
-// One step, sliding along walls instead of passing through them.
+// One step, sliding along walls instead of passing through them. A unit that was pushed into a
+// wall or pillar (crowding, knockback) may always step, so it can walk back out.
 function dStep(o, nx, ny) {
   const hero = !!o.c;
-  if (dWalk(nx, ny, hero)) {
+  if (dWalk(nx, ny, hero) || !dWalk(o.x, o.y, hero)) {
     o.x = nx;
     o.y = ny;
   } else if (dWalk(nx, o.y, hero)) o.x = nx;

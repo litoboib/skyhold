@@ -18,8 +18,8 @@ export const RAID = {
     { name: 'Barracks ruins', x: 390, y: 570, n: 16 },
     { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
   ],
-  gobHp: 8, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
-  gobAtk: 2, // tuned for exploring: careless play wins ~92%, losing a champion now and then
+  gobHp: 6, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
+  gobAtk: 1.2, // tuned so a 1-star party wins the town about 9 times in 10 (npm run balance)
   bossHp: 12, // the warchief at the town hall
   bossAtk: 2.5,
   gobSpeed: 70,

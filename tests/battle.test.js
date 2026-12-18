@@ -106,26 +106,27 @@ module.exports = {
         const p = R.units.map(u => [u.x, u.y]);
         run(5);
         const still = R.units.every((u, i) => Math.hypot(u.x - p[i][0], u.y - p[i][1]) < 30);
-        for (const k of R.map.camps.filter(k => !k.side)) {
-          // Up to the door into the room (from outside it), then in.
-          const room = R.map.rooms.find(r => r.camp === k.i),
-            d = R.map.doors[room.door],
-            out = (v, lo, hi) => (v > hi ? 40 : v < lo ? -40 : 0);
-          delveTap(
-            d.x + out(d.x, room.x, room.x + room.w),
-            d.y + out(d.y, room.y, room.y + room.h),
-          );
-          run(25);
-          // Then to each pack in the room, one pull at a time.
-          for (const g of R.gobs.filter(g => g.camp === k.i)) {
-            if (g.dead || R.over) continue;
-            delveTap(g.x, g.y + 50);
-            run(40);
+        // Room by room (twice, for any monster left behind): up to the door into the room (from
+        // outside it), then tap each monster still standing, one pack at a time.
+        for (let pass = 0; pass < 2 && !R.over; pass++)
+          for (const k of R.map.camps.filter(k => !k.side)) {
+            const room = R.map.rooms.find(r => r.camp === k.i),
+              d = R.map.doors[room.door],
+              out = (v, lo, hi) => (v > hi ? 40 : v < lo ? -40 : 0);
+            if (R.over || R.gobs.every(g => g.camp !== k.i || g.dead)) continue;
+            delveTap(
+              d.x + out(d.x, room.x, room.x + room.w),
+              d.y + out(d.y, room.y, room.y + room.h),
+            );
+            run(25);
+            for (const g of R.gobs.filter(g => g.camp === k.i)) {
+              if (g.dead || R.over) continue;
+              delveTap(g.x, g.y);
+              run(40);
+            }
           }
-          if (R.over) break;
-        }
         const left = R.gobs.filter(g => !g.dead),
-          why = `over ${!!R.over}, ${R.units.filter(u => !u.dead).length} alive, ${left.length} monsters left (${left.filter(g => g.aggro).length} awake)`;
+          why = `over ${!!R.over}, ${R.units.filter(u => !u.dead).length} alive, ${left.length} monsters left (${left.filter(g => g.aggro).length} awake) in camps ${[...new Set(left.map(g => g.camp))]}`;
         return { still, won: R.won, why };
       }, party.toString());
       ok(r.still, 'the party moved without orders');
@@ -210,5 +211,24 @@ module.exports = {
         return [tryAt(0.95), tryAt(0.85), tryAt(0.45)];
       }, party.toString());
       eq(r, [false, false, true], 'no spell on 95% or 85% health; a heal at 45%');
+    }),
+  'a champion pushed into a pillar can walk back out': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        if (R.raf) cancelAnimationFrame(R.raf);
+        const p = R.map.pillars[0],
+          u = R.lead;
+        u.x = p.x + 3;
+        u.y = p.y + 1;
+        const was = dWalk(u.x, u.y, true);
+        R.dest = null;
+        delveTap(p.x, p.y + 120);
+        for (let i = 0; i < 100; i++) raidStep(0.05);
+        return { was, out: dWalk(u.x, u.y, true), moved: Math.hypot(u.x - p.x, u.y - p.y) };
+      });
+      ok(!r.was, 'the champion starts inside the pillar');
+      ok(r.out && r.moved > 15, `the champion walked out (${Math.round(r.moved)} away)`);
     }),
 };
