@@ -17,12 +17,12 @@ const kitNames = () => [
         [...fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').matchAll(/'([a-z-]+)'/g)]
           .map(m => m[1])
           .filter(n => KIT_WORD.test(n) && !MATERIALS.includes(n))
-          // and the village kit's ('v:Wall_Plaster_Straight', ...)
+          // and the village kit's and the furniture's ('v:Wall_Plaster_Straight', 'p:Bench', ...)
           .concat(
             [
               ...fs
                 .readFileSync(path.join(__dirname, '..', 'js', f), 'utf8')
-                .matchAll(/'(v:[A-Za-z0-9_]+)'/g),
+                .matchAll(/'([vp]:[A-Za-z0-9_]+)'/g),
             ].map(m => m[1]),
           ),
       ),

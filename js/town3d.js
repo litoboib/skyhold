@@ -366,6 +366,8 @@ function t3LoadAll() {
   const man = new THREE.LoadingManager();
   man.setURLModifier(u => A3D.tex['Textures/' + u.split('/').pop()] || u);
   const loader = new THREE.GLTFLoader(man);
+  // The packed models' geometry is compressed (scripts/pack3d.mjs); this unpacks it.
+  loader.setMeshoptDecoder(THREE.MeshoptDecoder);
   // Read the models' textures through image elements: the loader's usual way, fetch(), is
   // refused for embedded data inside claude.ai's artifact viewer, which left the 3D art without
   // its textures or failing to load at all.

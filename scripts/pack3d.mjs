@@ -1,11 +1,12 @@
 // Packs the 3D art in art/ into js/assets3d.js, so the game (and its single-file build) carries
 // it with no files beside it. Run after changing art/:
-//   npm i --no-save three@0.170.0 sharp @gltf-transform/core@4 @gltf-transform/functions@4 \
-//     @gltf-transform/extensions@4
+//   npm i --no-save three@0.170.0 sharp meshoptimizer @gltf-transform/core@4 \
+//     @gltf-transform/functions@4 @gltf-transform/extensions@4
 //   node scripts/pack3d.mjs
 // Everything is squeezed to keep the download small:
 // - models are quantized (positions, normals and weights as small integers; three.js reads
-//   them as they are, and town3d.js turns kit pieces back into floats before moving them);
+//   them as they are, and town3d.js turns kit pieces back into floats before moving them), then
+//   compressed with meshopt (the loader unpacks them with the MeshoptDecoder bundled in three.min.js);
 // - character skins become WebP (quality 90, which looks the same in the game);
 // - animation clips keep only rotations and the hips' position, as 16-bit integers in base64.
 // Kit pieces the game never builds with (KIT_SKIP) are left out.
@@ -15,7 +16,8 @@ import { fileURLToPath } from 'url';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, quantize } from '@gltf-transform/functions';
+import { dedup, meshopt, quantize } from '@gltf-transform/functions';
+import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
@@ -53,7 +55,10 @@ function glbWrite(json, bin) {
 }
 // Quantizes a model. Textures stay outside it, named as before (the game maps the names to
 // A3D.tex), so the packed models do not each carry their own copy.
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+await MeshoptEncoder.ready;
 async function squeeze(file) {
   const raw = fs.readFileSync(file),
     uris = (glbJson(raw).images || []).map(i => i.uri),
@@ -62,6 +67,7 @@ async function squeeze(file) {
   await doc.transform(
     quantize({ quantizationVolume: 'scene', quantizeNormal: 8 }),
     dedup({ keepUniqueNames: true }),
+    meshopt({ encoder: MeshoptEncoder, level: 'high' }),
   );
   doc
     .getRoot()
@@ -126,6 +132,12 @@ const village = fs.existsSync(art('quaternius-village'))
       Object.entries(await glbs('quaternius-village')).map(([n, v]) => ['v:' + n, v]),
     )
   : {};
+// The room furniture (Quaternius' props, made small by scripts/props3d.mjs) joins as 'p:Name'.
+const props = fs.existsSync(art('quaternius-props'))
+  ? Object.fromEntries(
+      Object.entries(await glbs('quaternius-props')).map(([n, v]) => ['p:' + n, v]),
+    )
+  : {};
 // WebP textures in an art folder, keyed 'Textures/<file>' as the models name them.
 function webps(dir) {
   return fs.existsSync(art(dir))
@@ -137,7 +149,7 @@ function webps(dir) {
     : {};
 }
 const A3D = {
-  kit: { ...(await glbs('kenney-fantasy')), ...village },
+  kit: { ...(await glbs('kenney-fantasy')), ...village, ...props },
   tex: {
     ...Object.fromEntries(
       fs
@@ -145,6 +157,7 @@ const A3D = {
         .map(f => ['Textures/' + f, png(art('kenney-fantasy/Textures/' + f))]),
     ),
     ...webps('quaternius-village/Textures'),
+    ...webps('quaternius-props/Textures'),
     ...webps('quaternius-chars/Textures'),
   },
   // Kenney's figures by build (large, medium, ...), Quaternius' as 'q-<name>' (scripts/chars3d.mjs)

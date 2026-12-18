@@ -512,12 +512,13 @@ shattered columns round a pulsing violet pool, at the top of the field; the road
 the town wall, with braziers at the gate; the town's houses behind it. There is no fog of war.
 
 The art is in `art/` (CC0, licences included). `js/assets3d.js` holds it packed for the game,
-squeezed to keep the download small: models quantized, character skins as WebP, animation clips
+squeezed to keep the download small: models quantized and compressed (meshopt; the bundled
+three.js unpacks them as they load), character skins as WebP, animation clips
 as 16-bit numbers, and kit pieces the game never builds with left out (`KIT_SKIP` in the script).
 Run this after changing `art/`:
 
 ```
-npm i --no-save three@0.170.0 sharp @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4
+npm i --no-save three@0.170.0 sharp meshoptimizer @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4
 node scripts/pack3d.mjs
 ```
 
@@ -530,6 +531,10 @@ see its first lines to run it). In the game they are named `v:<piece>`. `art/qua
 holds the figures and clips, made by `scripts/chars3d.mjs` from the character packs: heads, hair
 and outfits joined on one skeleton, finger bones folded into the hands, simplified to about 2,200
 triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
+`art/quaternius-props` holds the room furniture (beds, tables, benches, anvils, barrels, crates,
+bookcases...), made by `scripts/props3d.mjs` from the props pack, about 400 triangles each; in the
+game they are `p:<piece>`, placed by `i3Kit` in `js/inside3d.js`, which fits each piece to the
+space the furniture takes up. Furniture with no fitting piece is still drawn from simple shapes.
 
 A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
 `art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.

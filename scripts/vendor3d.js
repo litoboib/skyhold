@@ -6,7 +6,7 @@
 const fs = require('fs'),
   path = require('path');
 const root = path.join(__dirname, '..'),
-  extra = { GLTFLoader: 1, cloneSkinned: 1, mergeGeometries: 1 },
+  extra = { GLTFLoader: 1, cloneSkinned: 1, mergeGeometries: 1, MeshoptDecoder: 1 },
   names = [
     ...new Set(
       fs
@@ -26,7 +26,8 @@ import { ${names.join(', ')} } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-window.THREE = { ${names.join(', ')}, GLTFLoader, cloneSkinned, mergeGeometries };
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+window.THREE = { ${names.join(', ')}, GLTFLoader, cloneSkinned, mergeGeometries, MeshoptDecoder };
 `;
 const tmp = path.join(__dirname, 'vendor', 'three-entry.js');
 fs.writeFileSync(tmp, entry);
