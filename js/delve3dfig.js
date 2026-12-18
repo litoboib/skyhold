@@ -7,7 +7,7 @@ import { T3S, ctx2d, have } from './core.js';
 import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset } from './fx.js';
-import { T3, t3Free } from './town3d.js';
+import { T3, t3DrawnTex, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
 
@@ -201,13 +201,7 @@ function d3FlowTex(key, w, h, draw) {
   have(T3);
   T3.dtex = T3.dtex || {};
   if (T3.dtex[key]) return T3.dtex[key];
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(ctx2d(c));
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return (T3.dtex[key] = tex);
+  return (T3.dtex[key] = t3DrawnTex(w, h, draw));
 }
 const FLOW = { disc: 0.55, rise: 0.55, fade: 4, turn: 1.1, climb: 0.45 };
 function d3Flow() {

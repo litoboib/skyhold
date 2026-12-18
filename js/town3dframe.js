@@ -6,7 +6,7 @@ import { wxNow } from './weather.js';
 import { EMOJI_FONT, rrect } from './interior.js';
 import { TLAMPS, TTREES, TW } from './townwalk.js';
 import { tfxOn, tfxVignette } from './townfx.js';
-import { T3, t3Size, t3Verify } from './town3d.js';
+import { T3, t3Fit, t3Verify } from './town3d.js';
 import { t3Places } from './town3dbuild.js';
 import { t3SyncMen } from './town3dfig.js';
 
@@ -16,7 +16,7 @@ export function t3Draw() {
     W = host.clientWidth,
     H = host.clientHeight;
   if (!W || !H) return;
-  t3Size(W, H);
+  t3Fit(W, H);
   const now = performance.now() / 1000,
     dt = Math.min(0.05, T3.clock ? now - T3.clock : 0);
   T3.clock = now;

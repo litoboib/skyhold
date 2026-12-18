@@ -6,11 +6,11 @@
 // painted on a canvas laid on the floor; health bars, damage numbers and spell effects are
 // drawn over the screen. Defense battles, and battles that play themselves, stay 2D.
 import { DELVE, RAID } from './dungeons.js';
-import { T3S, ctx2d, have } from './core.js';
+import { T3S, have } from './core.js';
 import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
-import { T3, gfxLight, t3Batch, t3Free, t3Merge, t3Want } from './town3d.js';
+import { T3, gfxLight, t3Batch, t3DrawnTex, t3Free, t3Merge, t3Want } from './town3d.js';
 
 /** @type {Delve3D | null} */
 export let D3 = null;
@@ -166,10 +166,7 @@ export function d3Build() {
   else d3Halls();
   d3Props();
   // The floor canvas for rings, orders and range previews.
-  const dc = document.createElement('canvas');
-  dc.width = dc.height = 1024;
-  const dt = new THREE.CanvasTexture(dc);
-  dt.colorSpace = THREE.SRGBColorSpace;
+  const dt = t3DrawnTex(1024, 1024, () => {});
   D3.decal = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({
@@ -182,7 +179,7 @@ export function d3Build() {
   );
   D3.decal.rotation.x = -Math.PI / 2;
   D3.decal.renderOrder = 2;
-  D3.decalCv = dc;
+  D3.decalCv = /** @type {HTMLCanvasElement} */ (dt.image);
   scene.add(D3.decal);
   d3FogUpdate(true);
 }
@@ -365,27 +362,35 @@ function d3Halls() {
 }
 // Level 1: the goblin-held town at night. The ground is the 2D painting (road, plazas, burnt
 // earth) laid flat; the houses are roofless ruins, the town hall still stands.
+// The open map's ground, drawn at half size, then more drawn on it by extra(g) in map units.
+/** @param {(g: CanvasRenderingContext2D) => void} extra */
+function d3GroundTex(extra) {
+  const m = R.map;
+  return t3DrawnTex(
+    Math.round(m.w / 2),
+    Math.round(m.h / 2),
+    g => {
+      g.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      raidGround(g, 0, 0, m.w, m.h, () => true);
+      extra(g);
+    },
+    { sharp: true },
+  );
+}
 function d3Town() {
   have(D3);
   have(T3);
   const m = R.map,
-    cv = document.createElement('canvas');
-  cv.width = Math.round(m.w / 2);
-  cv.height = Math.round(m.h / 2);
-  const g = ctx2d(cv);
-  g.setTransform(0.5, 0, 0, 0.5, 0, 0);
-  raidGround(g, 0, 0, m.w, m.h, () => true);
-  m.houses.forEach(h => {
-    g.save();
-    g.translate(h.x, h.y);
-    g.rotate(h.rot);
-    g.fillStyle = '#241d18';
-    g.fillRect(-h.w / 2, -h.h / 2, h.w, h.h);
-    g.restore();
-  });
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(8, T3.ren.capabilities.getMaxAnisotropy());
+    tex = d3GroundTex(g =>
+      m.houses.forEach(h => {
+        g.save();
+        g.translate(h.x, h.y);
+        g.rotate(h.rot);
+        g.fillStyle = '#241d18';
+        g.fillRect(-h.w / 2, -h.h / 2, h.w, h.h);
+        g.restore();
+      }),
+    );
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(m.w * T3S, m.h * T3S),
     d3Fogged(new THREE.MeshLambertMaterial({ map: tex })),
@@ -480,15 +485,7 @@ function d3Field() {
   have(T3);
   const m = R.map,
     rnd = raidRng(77),
-    cv = document.createElement('canvas');
-  cv.width = Math.round(m.w / 2);
-  cv.height = Math.round(m.h / 2);
-  const g = ctx2d(cv);
-  g.setTransform(0.5, 0, 0, 0.5, 0, 0);
-  raidGround(g, 0, 0, m.w, m.h, () => true);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(8, T3.ren.capabilities.getMaxAnisotropy());
+    tex = d3GroundTex(() => {});
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(m.w * T3S, m.h * T3S),
     d3Fogged(new THREE.MeshLambertMaterial({ map: tex })),
@@ -694,21 +691,16 @@ function d3Props() {
 export function d3Flame() {
   have(T3);
   if (T3.flame) return T3.flame;
-  const c = document.createElement('canvas');
-  c.width = 32;
-  c.height = 48;
-  const g = ctx2d(c),
-    gr = g.createRadialGradient(16, 32, 1, 16, 30, 20);
-  gr.addColorStop(0, 'rgba(255,240,180,1)');
-  gr.addColorStop(0.35, 'rgba(255,170,60,.9)');
-  gr.addColorStop(1, 'rgba(255,60,10,0)');
-  g.fillStyle = gr;
-  g.beginPath();
-  g.ellipse(16, 30, 12, 18, 0, 0, 7);
-  g.fill();
-  T3.flame = new THREE.CanvasTexture(c);
-  T3.flame.colorSpace = THREE.SRGBColorSpace;
-  return T3.flame;
+  return (T3.flame = t3DrawnTex(32, 48, g => {
+    const gr = g.createRadialGradient(16, 32, 1, 16, 30, 20);
+    gr.addColorStop(0, 'rgba(255,240,180,1)');
+    gr.addColorStop(0.35, 'rgba(255,170,60,.9)');
+    gr.addColorStop(1, 'rgba(255,60,10,0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.ellipse(16, 30, 12, 18, 0, 0, 7);
+    g.fill();
+  }));
 }
 // The fog texture from R.fog: red channel for seen, green for in sight now.
 export function d3FogUpdate(force) {

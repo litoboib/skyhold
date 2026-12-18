@@ -10,7 +10,7 @@ import { raidUnitMarks } from './raiddraw.js';
 import { DCELL, delveSeen } from './delve.js';
 import { fxJolt, fxTick } from './fx.js';
 import { tfxVignette } from './townfx.js';
-import { T3, t3Size, t3Verify } from './town3d.js';
+import { T3, t3Fit, t3Verify } from './town3d.js';
 import { D3, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures } from './delve3dfig.js';
 
@@ -24,7 +24,7 @@ export function d3Draw() {
     W = wrap.clientWidth,
     H = wrap.clientHeight;
   if (cv.parentNode !== wrap) wrap.prepend(cv);
-  t3Size(W, H);
+  t3Fit(W, H);
   const now = performance.now() / 1000,
     dt = Math.min(0.05, view.clock ? now - view.clock : 0),
     gdt = dt * (R.speed || 0);

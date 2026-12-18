@@ -5,7 +5,7 @@ import { T3S, byId, ctx2d, fitCanvas, have } from './core.js';
 import { wxNow } from './weather.js';
 import { RCOL } from './raid.js';
 import { EMOJI_FONT, IH, IN, IW } from './interior.js';
-import { T3, t3Free, t3Size, t3Verify } from './town3d.js';
+import { T3, t3Fit, t3Free, t3Verify } from './town3d.js';
 import { t3Man } from './town3dfig.js';
 import { I3, I3BACK, I3H, i3Build, i3Furnish, i3Sig } from './inside3d.js';
 
@@ -19,7 +19,7 @@ export function i3Draw() {
     W = wrap.clientWidth,
     H = wrap.clientHeight;
   if (cv.parentNode !== wrap) wrap.prepend(cv);
-  t3Size(W, H);
+  t3Fit(W, H);
   const now = performance.now() / 1000,
     dt = Math.min(0.05, I3.clock ? now - I3.clock : 0);
   I3.clock = now;
