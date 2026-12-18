@@ -1,0 +1,195 @@
+/* The lobby (first screen), save slots, grade letters and the dialogue boxes. (The files in css/ load in the order index.html lists them.) */
+#lobby {
+  position: relative;
+  height: min(78vh, 640px);
+  min-height: 520px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(var(--sky1), var(--sky2));
+  border: 1px solid var(--line);
+}
+.ltop {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  z-index: 2;
+}
+.lchip {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-size: calc(14px * var(--ts, 1));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.lbadge {
+  position: absolute;
+  top: 56px;
+  left: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: calc(12.5px * var(--ts, 1));
+  color: var(--mute);
+  z-index: 2;
+}
+.lnote {
+  position: absolute;
+  top: 92px;
+  left: 10px;
+  right: 10px;
+  background: #fff4e0;
+  border: 1px solid #e0a040;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: calc(13.5px * var(--ts, 1));
+  color: #5a3a10;
+  z-index: 3;
+}
+.lart {
+  position: absolute;
+  left: 4%;
+  top: 14%;
+  width: 92%;
+  animation: isle 5s ease-in-out infinite;
+}
+@keyframes isle {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lart {
+    animation: none;
+  }
+}
+.lfairy {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 98px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.lb {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  width: 46%;
+  min-width: 150px;
+  background: var(--acc);
+  color: #fff;
+  border: 0;
+  border-radius: 16px;
+  padding: 16px 14px;
+  font: inherit;
+  font-weight: 700;
+  font-size: calc(20px * var(--ts, 1));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.lb .le {
+  font-size: calc(30px * var(--ts, 1));
+}
+.lb i {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bad);
+  border: 2px solid var(--panel);
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.slots.five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.sl {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  padding: 2px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+/* The grade's first letter in the corner, so grades never rely on colour alone. */
+.sl[data-gr]::after {
+  content: attr(data-gr);
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-size: calc(10px * var(--ts, 1));
+  font-weight: 800;
+  color: var(--grc);
+}
+.sl b {
+  font-weight: 400;
+  font-size: calc(18px * var(--ts, 1));
+  line-height: 1.1;
+}
+.sl small {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(9.5px * var(--ts, 1));
+  color: var(--mute);
+}
+.sl.on {
+  outline: 3px solid var(--acc);
+}
+.dt {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 10px;
+}
+.dt table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: calc(14px * var(--ts, 1));
+}
+.dt td {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dt td:last-child {
+  text-align: right;
+  font-weight: 700;
+}
+#fsay,
+#lsay {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px 14px 14px 14px;
+  padding: 9px 12px;
+  font-size: calc(14px * var(--ts, 1));
+  line-height: 1.4;
+  flex: 1;
+}

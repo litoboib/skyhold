@@ -33,8 +33,10 @@ import * as m_defensesview from './defensesview.js';
 import * as m_combat from './combat.js';
 import * as m_raid from './raid.js';
 import * as m_raidfight from './raidfight.js';
+import * as m_raidskills from './raidskills.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
+import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
 import * as m_minimap from './minimap.js';
 import * as m_moninfo from './moninfo.js';
@@ -44,6 +46,7 @@ import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_interior from './interior.js';
 import * as m_townwalk from './townwalk.js';
+import * as m_townwalkdraw from './townwalkdraw.js';
 import * as m_townfx from './townfx.js';
 import * as m_town3d from './town3d.js';
 import * as m_town3dbuild from './town3dbuild.js';
@@ -92,8 +95,10 @@ for (const m of [
   m_combat,
   m_raid,
   m_raidfight,
+  m_raidskills,
   m_raidcontrol,
   m_raiddraw,
+  m_raidscreen,
   m_delve,
   m_minimap,
   m_moninfo,
@@ -103,6 +108,7 @@ for (const m of [
   m_wander,
   m_interior,
   m_townwalk,
+  m_townwalkdraw,
   m_townfx,
   m_town3d,
   m_town3dbuild,

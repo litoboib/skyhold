@@ -522,6 +522,11 @@ npm i --no-save three@0.170.0 sharp meshoptimizer @gltf-transform/core@4 @gltf-t
 node scripts/pack3d.mjs
 ```
 
+To rebuild everything from the Quaternius packs (unzipped into one folder), in order, run
+`npm run art -- <folder>`: it runs `village3d`, `props3d` and `chars3d` (skipping a pack that is
+not there), then `pack3d`. The art scripts share their model and texture helpers in
+`scripts/glb.mjs`.
+
 The full Quaternius packs are too big for the repository; they are kept as files on its
 `art-quaternius` release (Medieval Village MegaKit, Dungeon Monsters Bestiary, Universal Base
 Characters, Modular Character Outfits, Universal Animation Library 1 and 2, Fantasy Props
@@ -529,7 +534,7 @@ MegaKit). `art/quaternius-village`
 holds only the pieces the town builds with, made small by `scripts/village3d.mjs` (it lists them;
 see its first lines to run it). In the game they are named `v:<piece>`. `art/quaternius-chars`
 holds the figures and clips, made by `scripts/chars3d.mjs` from the character packs: heads, hair
-and outfits joined on one skeleton, finger bones folded into the hands, simplified to about 2,200
+and outfits joined on one skeleton (only the base body's head and hands are kept), finger bones folded into the hands, simplified to about 2,200
 triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
 `art/quaternius-props` holds the room furniture (beds, tables, benches, anvils, barrels, crates,
 bookcases...), made by `scripts/props3d.mjs` from the props pack, about 400 triangles each; in the
@@ -631,7 +636,8 @@ scrying orb, grand library). To add one, give its `TOWER.wings` entry
 
 ```
 index.html          Page markup (lobby, settings dialog, game screens)
-css/style.css       All styles
+css/*.css           Styles, one file per screen (base, town, battle, ...), loaded in the order
+                    index.html lists them; the build joins them
 assets/             Images (Emberlyn's portrait, the app icon) and fonts (fonts/, SIL Open Font License)
 js/                 Game code, loaded in this order:
   champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
@@ -662,9 +668,11 @@ js/                 Game code, loaded in this order:
   defensesview.js   The defenses screen: walls, guards, patrols
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
-  raid.js           Real-time battles: starting them (maps, party, monsters), results and loot,
-                    the battle screen and HUD
-  raidfight.js      The fight itself: each step, hits, monsters, attacks, skills, spells, heals
+  raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
+  raidscreen.js     The battle screen: map controls (tap, drag to look, hold), speed buttons, the
+                    party's portraits with bars and badges, and the HUD
+  raidfight.js      The fight itself: each step, hits, monsters, basic attacks
+  raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
   raidcontrol.js    The player's controls: orders, casting, items, ability buttons, rings, taps
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: making your hero, the main character
@@ -678,6 +686,7 @@ js/                 Game code, loaded in this order:
   wander.js         Town wandering: champions walking the roads, hourly finds and meetings
   interior.js       Building interiors: walking inside, chatting, Build mode for furniture
   townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
+  townwalkdraw.js   Drawing the walkable town on the flat map (and its ground for the 3D town)
   townfx.js         Town polish: ground, walls, house fronts, swaying trees, banners, lamps, ambient life (visual only)
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs

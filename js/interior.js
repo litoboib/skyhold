@@ -4,7 +4,20 @@ import { t } from './text.js';
 import { RI, SKINS } from './champions.js';
 import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
 import { RESI, ROOMTALK, WISH } from './life.js';
-import { S, UI, afford, allC, byId, ctx2d, have, qs, rand, save, vpick } from './core.js';
+import {
+  S,
+  UI,
+  afford,
+  allC,
+  byId,
+  ctx2d,
+  fitCanvas,
+  have,
+  qs,
+  rand,
+  save,
+  vpick,
+} from './core.js';
 import { clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
 import { isGuard } from './defenses.js';
@@ -389,10 +402,7 @@ function inDraw() {
   const dpr = window.devicePixelRatio || 1,
     W = cv.clientWidth,
     H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-  }
+  fitCanvas(/** @type {HTMLCanvasElement} */ (cv), W, H, dpr);
   const pan = document.getElementById('ipan'),
     bot = Math.max(60, pan && !pan.hidden ? pan.offsetHeight + 20 : 0),
     sc = Math.min(W / IW, (H - 56 - bot) / IH),

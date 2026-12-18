@@ -8,11 +8,9 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { compactPrimitive, dedup, prune, simplifyPrimitive, weld } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import sharp from 'sharp';
+import { glbIO, glbWithUris, shrinkTexture } from './glb.mjs';
 
 export const PIECES = [
   'Bed_Twin1',
@@ -42,7 +40,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
 if (!src) throw new Error('Give the unzipped pack folder (the one with Exports/ and Textures/).');
 fs.mkdirSync(path.join(out, 'Textures'), { recursive: true });
 await MeshoptSimplifier.ready;
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS),
+const io = await glbIO(),
   used = new Set();
 for (const n of PIECES) {
   const doc = await io.read(path.join(src, 'Exports', 'glTF', n + '.gltf')),
@@ -83,36 +81,14 @@ for (const n of PIECES) {
   await doc.transform(prune());
   r.listBuffers().forEach((b, i) => i && b.dispose());
   r.listAccessors().forEach(a => a.setBuffer(r.listBuffers()[0]));
-  const uris = r.listTextures().map(t => t.getURI()),
-    glb = Buffer.from(await io.writeBinary(doc)),
-    jl = glb.readUInt32LE(12),
-    json = JSON.parse(glb.subarray(20, 20 + jl).toString());
-  // Point the images at their texture files instead of the dummy bytes written above.
-  json.images = (json.images || []).map((im, i) => {
-    delete im.bufferView;
-    delete im.mimeType;
-    return { ...im, uri: uris[i] };
-  });
-  fs.writeFileSync(path.join(out, n + '.glb'), rewrite(json, glb.subarray(20 + jl)));
+  fs.writeFileSync(path.join(out, n + '.glb'), await glbWithUris(io, doc));
   console.log(`${n}: ${tris} → ${count()} triangles`);
 }
 for (const f of used)
-  await sharp(path.join(src, 'Textures', f))
-    .resize(SIZE, SIZE)
-    .webp({ quality: 82 })
-    .toFile(path.join(out, 'Textures', f.replace(/\.png$/, '.webp')));
+  await shrinkTexture(
+    path.join(src, 'Textures', f),
+    path.join(out, 'Textures', f.replace(/\.png$/, '.webp')),
+    SIZE,
+  );
 fs.copyFileSync(path.join(src, 'License_Standard.txt'), path.join(out, 'License.txt'));
 console.log(`${PIECES.length} pieces and ${used.size} textures in art/quaternius-props`);
-
-// A GLB from its JSON and binary chunks.
-function rewrite(json, bin) {
-  let js = Buffer.from(JSON.stringify(json));
-  js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
-  const head = Buffer.alloc(20);
-  head.writeUInt32LE(0x46546c67, 0);
-  head.writeUInt32LE(2, 4);
-  head.writeUInt32LE(20 + js.length + bin.length, 8);
-  head.writeUInt32LE(js.length, 12);
-  head.writeUInt32LE(0x4e4f534a, 16);
-  return Buffer.concat([head, js, bin]);
-}

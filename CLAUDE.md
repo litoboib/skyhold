@@ -29,7 +29,7 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 
 ## How the code is laid out
 
-- `index.html` + `css/style.css` + `js/*.js` (ES modules). `js/game.js` imports every module in
+- `index.html` + `css/*.css` (one per screen, in index.html's order) + `js/*.js` (ES modules). `js/game.js` imports every module in
   load order and exposes each export on `window` (read-only) for tests and the console.
 - `vendor/three.min.js` (only the parts of three.js used; rebuild with `scripts/vendor3d.js`)
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
@@ -54,6 +54,7 @@ npm run lint && npm run types && npm run format:check   # types: a value that ma
 npm run balance      # seeded battle balance report; --save to update scripts/balance.json
 npm run soak         # the game plays itself for 120 days, checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)
+npm run art -- <dir> # rebuild all 3D art from the unzipped Quaternius packs (README: 3D art)
 npm run build        # dist/skyhold.html (one file, opens from disk) and dist/app (installable)
 npm run trace -- report.txt   # turn a crash report from the built file into source lines
 ```

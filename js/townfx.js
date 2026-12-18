@@ -8,19 +8,8 @@ import { wxNow } from './weather.js';
 import { HR, seasonAt } from './wildgate.js';
 import { RCOL } from './raid.js';
 import { EMOJI_FONT, iEmoji, rrect } from './interior.js';
-import {
-  TFIX,
-  TLOT,
-  TPLOT,
-  TSTREETS,
-  TTREES,
-  TW,
-  TWALL,
-  TWH,
-  TWW,
-  shade,
-  tfxStreet,
-} from './townwalk.js';
+import { TFIX, TLOT, TPLOT, TSTREETS, TTREES, TW, TWALL, TWH, TWW, tfxStreet } from './townwalk.js';
+import { shade } from './townwalkdraw.js';
 import { SET } from './audio.js';
 
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');

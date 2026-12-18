@@ -11,16 +11,22 @@ export const BUILD =
   typeof __BUILD__ !== 'undefined' ? __BUILD__ : { v: 'dev', commit: '', date: '' };
 export const buildName = () =>
   BUILD.v + (BUILD.commit ? ' (' + BUILD.commit + (BUILD.date ? ', ' + BUILD.date : '') + ')' : '');
-if (typeof window !== 'undefined' && window.SKYHOLD_SEED !== undefined) {
-  let a = 0;
-  for (const ch of String(window.SKYHOLD_SEED)) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;
-  // mulberry32: small, fast and well spread.
-  rand = () => {
+// A seeded random generator (mulberry32: small, fast and well spread): the same seed gives the
+// same numbers, from 0 up to 1. Used for the dice with SKYHOLD_SEED and for fixed map layouts.
+/** @param {number} seed */
+export function seededRng(seed) {
+  let a = seed | 0;
+  return () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+if (typeof window !== 'undefined' && window.SKYHOLD_SEED !== undefined) {
+  let a = 0;
+  for (const ch of String(window.SKYHOLD_SEED)) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;
+  rand = seededRng(a);
 }
 export const rnd = n => Math.floor(rand() * n);
 export const pick = a => a[rnd(a.length)];
@@ -213,6 +219,14 @@ export function qs(root, sel) {
  */
 export function have(v, what = 'a value') {
   if (v == null) throw new Error(what + ' is missing');
+}
+// Gives canvas cv as many pixels as it shows on screen (W x H, at pixel ratio dpr), when it does
+// not have them already: a drawn canvas stays sharp on every screen.
+/** @param {HTMLCanvasElement} cv @param {number} W @param {number} H @param {number} dpr */
+export function fitCanvas(cv, W, H, dpr) {
+  if (cv.width === Math.round(W * dpr) && cv.height === Math.round(H * dpr)) return;
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(H * dpr);
 }
 // A canvas's 2D drawing surface (a canvas always has one unless it already draws in 3D).
 /** @param {HTMLElement} cv a canvas */

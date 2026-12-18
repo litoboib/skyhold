@@ -106,6 +106,37 @@ export function t3Merge(g) {
   }
 }
 
+// Sizes the 3D view to W x H on screen, at the graphics setting's pixel ratio, when it is not
+// that size already.
+/** @param {number} W @param {number} H */
+export function t3Fit(W, H) {
+  have(T3);
+  const cv = T3.ren.domElement,
+    dpr = gfxDpr();
+  if (cv.width === Math.round(W * dpr) && cv.height === Math.round(H * dpr)) return;
+  T3.ren.setPixelRatio(dpr);
+  T3.ren.setSize(W, H, false);
+}
+// A texture drawn by draw(g) on a w x h canvas, in true colours. Options: nearest keeps hard
+// pixel edges; sharp keeps it clear when seen at a slant (for the ground).
+/**
+ * @param {number} w @param {number} h @param {(g: CanvasRenderingContext2D) => void} draw
+ * @param {{ nearest?: boolean, sharp?: boolean }} [o]
+ */
+export function t3DrawnTex(w, h, draw, o = {}) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(ctx2d(c));
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  if (o.nearest) tex.magFilter = THREE.NearestFilter;
+  if (o.sharp) {
+    have(T3);
+    tex.anisotropy = Math.min(8, T3.ren.capabilities.getMaxAnisotropy());
+  }
+  return tex;
+}
 // ---------- start-up ----------
 // Puts the 3D canvas into the town view (making the renderer the first time). False when the
 // 2D town should be drawn instead.

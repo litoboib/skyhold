@@ -1,0 +1,133 @@
+/* The Settings dialog and the crash screen. (The files in css/ load in the order index.html lists them.) */
+.sdlg {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 20, 30, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  padding: 16px;
+}
+.crash {
+  position: fixed;
+  z-index: 100;
+}
+.crash p {
+  margin: 0 0 8px;
+  font-size: calc(14px * var(--ts, 1));
+}
+.crash textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font:
+    11px/1.35 ui-monospace,
+    monospace;
+  border-radius: 8px;
+  padding: 6px;
+  resize: none;
+}
+.crow {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.crow .pb {
+  flex: 1;
+}
+.crkeep {
+  display: block;
+  margin: 8px auto 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  opacity: 0.75;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sbox {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  background: var(--hud);
+  color: var(--hudt);
+  border: 2px solid var(--hudl);
+  border-radius: 14px;
+  padding: 14px;
+}
+.sbox h3 {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+  font-size: calc(22px * var(--ts, 1));
+  margin: 0 0 12px;
+}
+.srow {
+  display: block;
+  margin-bottom: 12px;
+  font-size: calc(14px * var(--ts, 1));
+}
+.srow > span {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.srow input {
+  width: 100%;
+  accent-color: #4fc9b0;
+}
+.srow input:disabled,
+.srow select:disabled {
+  opacity: 0.4;
+}
+.srow select {
+  width: 100%;
+  font: inherit;
+  padding: 6px 30px 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  /* The game's own arrow, so the box looks the same on every phone and computer. */
+  appearance: none;
+  background: var(--panel)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236a6784' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 12px 8px;
+}
+.stog {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: calc(14px * var(--ts, 1));
+  margin: 4px 0 6px;
+  cursor: pointer;
+}
+.stog input {
+  width: 20px;
+  height: 20px;
+  accent-color: #4fc9b0;
+}
+.sbox button:focus-visible,
+.sbox input:focus-visible,
+.lsb:focus-visible {
+  outline: 3px solid #fff;
+}
+.mp.gopen svg {
+  filter: drop-shadow(0 0 6px #8dffa8);
+}
+.hpb {
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: -5%;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  display: block;
+}
+.hpb i {
+  display: block;
+  height: 100%;
+}
+.mp.wreck svg {
+  filter: grayscale(0.85) brightness(0.75);
+}

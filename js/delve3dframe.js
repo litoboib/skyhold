@@ -1,7 +1,7 @@
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
 // ---------- every frame ----------
-import { T3S, byId, ctx2d, have } from './core.js';
+import { T3S, byId, ctx2d, fitCanvas, have } from './core.js';
 import { monLook } from './combat.js';
 import { R, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
@@ -10,7 +10,7 @@ import { raidUnitMarks } from './raiddraw.js';
 import { DCELL, delveSeen } from './delve.js';
 import { fxJolt, fxTick } from './fx.js';
 import { tfxVignette } from './townfx.js';
-import { T3, gfxDpr, t3Verify } from './town3d.js';
+import { T3, t3Fit, t3Verify } from './town3d.js';
 import { D3, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures } from './delve3dfig.js';
 
@@ -22,13 +22,9 @@ export function d3Draw() {
   const wrap = /** @type {HTMLElement} */ (document.querySelector('#raid .rwrap')),
     cv = T3.ren.domElement,
     W = wrap.clientWidth,
-    H = wrap.clientHeight,
-    dpr = gfxDpr();
+    H = wrap.clientHeight;
   if (cv.parentNode !== wrap) wrap.prepend(cv);
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    T3.ren.setPixelRatio(dpr);
-    T3.ren.setSize(W, H, false);
-  }
+  t3Fit(W, H);
   const now = performance.now() / 1000,
     dt = Math.min(0.05, view.clock ? now - view.clock : 0),
     gdt = dt * (R.speed || 0);
@@ -204,10 +200,7 @@ function d3Overlay(W, H) {
   have(D3);
   const cv = /** @type {HTMLCanvasElement} */ (byId('rcv')),
     dpr = window.devicePixelRatio || 1;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-  }
+  fitCanvas(/** @type {HTMLCanvasElement} */ (cv), W, H, dpr);
   const x = ctx2d(cv),
     v = new THREE.Vector3(),
     cam = D3.cam,

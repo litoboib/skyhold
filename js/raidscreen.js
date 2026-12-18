@@ -1,0 +1,381 @@
+// The battle screen (js/raid.js starts and ends battles): the map and its controls (tap to
+// order, drag to look around, hold for a monster's card), the speed buttons, the party's
+// portraits with their bars and badges along the bottom, and the HUD across the top.
+import { t } from './text.js';
+import { AILMENTS } from './monsters.js';
+import { RAID } from './dungeons.js';
+import { byId, qs } from './core.js';
+import { famOf } from './combat.js';
+import { raidStep, raidToast } from './raidfight.js';
+import {
+  raidAbilities,
+  raidCast,
+  raidItemRing,
+  raidSelHud,
+  raidSelect,
+  raidTap,
+  raidUseItem,
+} from './raidcontrol.js';
+import { raidDraw } from './raiddraw.js';
+import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
+import { D3, d3Want } from './delve3d.js';
+import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
+import { portrait } from './hero.js';
+import { HEAL_SKILLS } from './skills.js';
+import { ICONS } from './icons.js';
+import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
+import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
+import { SET, saveSet } from './audio.js';
+import { R, R0speed, raidClose, raidFinish } from './raid.js';
+
+export function raidOpen() {
+  let o = document.getElementById('raid');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'raid';
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div>${miniHtml()}${infoHtml()}<button class="rlookb" id="rlookb" hidden aria-label="${t('raid.lookBack')}" title="${t('raid.lookBack')}">🎯</button><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
+      0, 1, 2, 4,
+    ]
+      .map(
+        s =>
+          `<button data-rs="${s}" ${s ? '' : `aria-label="${t('raid.pause')}"`}>${s ? s + '×' : '❚❚'}</button>`,
+      )
+      .join(
+        '',
+      )}</div><button id="rret">${t('raid.retreat')}</button></div><div class="rres" id="rres" hidden></div></div>`;
+    document.body.appendChild(o);
+    miniBind(o);
+    infoBind(o);
+    o.querySelectorAll('[data-rs]').forEach(
+      b =>
+        (b.onclick = () => {
+          if (!R) return;
+          R.speed = Number(b.dataset.rs);
+          if (R.speed) {
+            SET.bspeed = R.speed;
+            saveSet();
+          }
+          raidHud();
+        }),
+    );
+    qs(o, '#rret').onclick = () =>
+      R && !R.over && (R.won ? raidFinish(true) : raidFinish(false, true));
+    const cv = qs(o, '#rcv'),
+      in3d = () => !!(D3 && D3.R === R && d3Want()),
+      /** The map point under a screen point (pick: a figure there counts too). @param {MouseEvent} e */
+      mapAt = (e, pick = false) => {
+        const r = cv.getBoundingClientRect(),
+          px = e.clientX - r.left,
+          py = e.clientY - r.top;
+        if (in3d()) return pick ? d3Pick(px, py) : d3Ground(px, py);
+        const v = R.vp;
+        return v ? { x: v.ox + (px * v.dpr) / v.sc, y: v.oy + (py * v.dpr) / v.sc } : null;
+      };
+    // Dragging a finger over the map looks around without moving anyone; a short tap still
+    // selects champions and gives orders.
+    /** @type {{ id: number, x: number, y: number, last: PointerEvent, moved: boolean, t: number } | null} */
+    let drag = null,
+      dragged = false,
+      /** @type {ReturnType<typeof setTimeout> | undefined} */
+      hold;
+    // A hold is never a tap, even when no monster is under the finger. The figure under it may
+    // be a champion in front of the monster, so the floor point is tried too.
+    const held = () => {
+      if (!R || !drag || drag.moved) return;
+      drag.moved = true;
+      const g = infoAt(mapAt(drag.last, true)) || infoAt(mapAt(drag.last));
+      if (g) infoShow(g);
+    };
+    cv.addEventListener('pointerdown', e => {
+      if (!R || drag) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e, moved: false, t: e.timeStamp };
+      dragged = false;
+      if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+      // Holding a finger still on a monster shows its card without giving an order.
+      clearTimeout(hold);
+      hold = setTimeout(held, RAID.holdMs);
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!R || !drag || drag.id !== e.pointerId) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < RAID.dragMin) return;
+      const a = mapAt(drag.last),
+        b = mapAt(e);
+      drag.moved = true;
+      clearTimeout(hold);
+      R.lookDrag = true;
+      drag.last = e;
+      if (a && b) raidLook(R.look.x + a.x - b.x, R.look.y + a.y - b.y);
+    });
+    const endDrag = (/** @type {PointerEvent} */ e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      // On a busy phone the finger's release can come before the timer: go by the time held.
+      if (e.timeStamp - drag.t >= RAID.holdMs) held();
+      dragged = drag.moved;
+      drag = null;
+      clearTimeout(hold);
+      if (R) R.lookDrag = false;
+    };
+    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, endDrag));
+    cv.addEventListener('click', e => {
+      if (!R || dragged) return void (dragged = false);
+      const p = mapAt(e, true),
+        sel = R.sel;
+      if (!p) return;
+      raidTap(p.x, p.y);
+      // An order (not picking a champion) brings the camera back to the party; a monster
+      // tapped shows its card.
+      if (R && R.sel === sel) {
+        raidLook(0, 0);
+        const g = infoAt(p) || infoAt(mapAt(e));
+        if (g) infoShow(g);
+      }
+    });
+    qs(o, '#rlookb').onclick = () => raidLook(0, 0);
+    qs(o, '#rparty').addEventListener('click', e => {
+      const p = /** @type {HTMLElement | null} */ (
+          /** @type {Element} */ (e.target).closest('[data-ru]')
+        ),
+        u = p && R && R.units[Number(p.dataset.ru)];
+      if (u && !u.dead && !R.over) raidSelect(R.sel === u ? null : u);
+    });
+    const rsel = qs(o, '#rsel'),
+      ringFor = b => {
+        const u = R && R.sel;
+        if (!u || !b) return null;
+        if (b.dataset.ra) {
+          const a = raidAbilities(u).find(x => x.id === b.dataset.ra);
+          return a && a.ring;
+        }
+        return b.dataset.rb ? raidItemRing(u, +b.dataset.rb) : null;
+      },
+      preview = b => {
+        if (!R) return;
+        const ring = ringFor(b);
+        R.pv = ring ? { u: R.sel, ring } : null;
+      };
+    // Press and hold (or hover with a mouse) an ability to see its range on the ground.
+    rsel.addEventListener('pointerdown', e => {
+      const b = /** @type {Element} */ (e.target).closest('[data-ra],[data-rb]');
+      if (!R || !b) return;
+      R.press = { t: performance.now(), mouse: e.pointerType === 'mouse' };
+      preview(b);
+    });
+    rsel.addEventListener('pointerover', e => {
+      if (e.pointerType === 'mouse')
+        preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
+    });
+    const endPress = e => {
+      if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
+    };
+    ['pointerup', 'pointercancel', 'pointerout'].forEach(t => rsel.addEventListener(t, endPress));
+    rsel.addEventListener('contextmenu', e => e.preventDefault());
+    rsel.addEventListener('click', e => {
+      const b = /** @type {Element} */ (e.target).closest('button'),
+        u = R && R.sel;
+      if (!b || !u) return;
+      const d = b.dataset;
+      // A long press on a touch screen only shows the range; a quick tap casts.
+      const peek = R.press && !R.press.mouse && performance.now() - R.press.t > 400;
+      R.press = null;
+      if (peek && (d.ra || d.rb)) return;
+      let m = '';
+      if (d.rx === 'close') R.sel = null;
+      else if (d.rx === 'auto') u.manual = !u.manual;
+      else if (d.rx === 'free') u.order = null;
+      else if (d.rx === 'stance') u.stance = u.stance === 'engage' ? 'hold' : 'engage';
+      else if (d.rx === 'lead') {
+        R.lead = u;
+        u.home = null;
+        R.sel = null;
+        raidToast(t('raid.leads', { name: u.name }));
+      } else if (d.ra) m = raidCast(u, d.ra);
+      else if (d.rb) m = raidUseItem(u, +d.rb);
+      if (m) raidToast(m);
+      raidHud();
+    });
+  }
+  o.hidden = false;
+  byId('rres').hidden = true;
+  if ((R.ex || R.mode === 'defense') && !R.auto) t3Ensure();
+  // Each battle starts with the mini-map closed.
+  miniToggle(false);
+  infoShow(null);
+  raidHud(true);
+  R.last = performance.now();
+  const loop = now => {
+    if (!R) return;
+    // Asked for first, so one bad frame cannot freeze the battle (closing it cancels this).
+    R.raf = requestAnimationFrame(loop);
+    if (gfxSkip(now, R.last, true)) return;
+    const dt = Math.min(0.05, (now - R.last) / 1000);
+    R.last = now;
+    for (let i = 0; i < R.speed; i++) raidStep(dt);
+    // In 3D when it can be (js/delve3d.js), else the flat map.
+    if (!(d3Want() && t3Safe(d3Draw))) {
+      if (D3 && T3 && T3.ren.domElement.parentNode === o.querySelector('.rwrap'))
+        T3.ren.domElement.remove();
+      raidDraw();
+    }
+    R.hudT -= dt;
+    if (R.hudT <= 0) {
+      raidHud();
+      R.hudT = 0.1;
+    }
+  };
+  R.raf = requestAnimationFrame(loop);
+}
+// Battle states shown under a champion's name (others show nothing).
+const STATES = [
+  'hold',
+  'peel',
+  'fight',
+  'retreat',
+  'kite',
+  'back',
+  'cast',
+  'move',
+  'holdpos',
+  'attack',
+  'lead',
+  'shoot',
+];
+// The party along the bottom: each champion's round portrait with their stars underneath, then
+// health and mana bars. Built once per battle and then only updated, so a tap is never lost to
+// a redraw halfway through it.
+function partyHud() {
+  if (!R) return;
+  const box = byId('rparty'),
+    sig = R.units.map(u => u.name).join('|');
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    box.innerHTML = R.units
+      .map(
+        (u, i) =>
+          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c).replace('<i class="pob"', '<i class="phot" hidden><img alt=""><b></b></i><i class="pail" hidden><img alt=""><b></b></i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i></div>`,
+      )
+      .join('');
+    // The skills panel opens just above the row, however many rows it takes.
+    qs(byId('raid'), '.rwrap').style.setProperty('--rpartyh', box.offsetHeight + 'px');
+  }
+  R.units.forEach((u, i) => {
+    const el = /** @type {HTMLElement} */ (box.children[i]),
+      state = u.dead
+        ? t('raid.state.fallen')
+        : u.tag
+          ? u.tag
+          : !STATES.includes(u.state)
+            ? ''
+            : t(
+                'raid.state.' +
+                  ((u.state === 'back' || u.state === 'shoot') && u.beh === 'healer'
+                    ? 'heal'
+                    : u.state),
+              ),
+      title = state ? t('raid.unit', { name: u.name, state }) : u.name,
+      cast = qs(el, '.rcast');
+    el.classList.toggle('dead', !!u.dead);
+    el.classList.toggle('sel', R.sel === u);
+    // The one leading the party shows footprints on their portrait.
+    el.classList.toggle('lead', R.lead === u && R.ex && !R.auto && !u.dead);
+    if (el.title !== title) {
+      el.title = title;
+      el.setAttribute('aria-label', title);
+    }
+    qs(el, '.rhp > i').style.width = (100 * u.hp) / u.max + '%';
+    qs(el, '.rmp > i').style.width = (100 * u.mp) / u.mmax + '%';
+    // Badges on the portrait: on the right, heal-over-time spells working on them (green); on
+    // the left, ailments hurting them (red), each with a count when there are several.
+    const hots = u.dead ? [] : u.hots || [],
+      ails = u.dead ? [] : u.ails || [];
+    raidBadge(
+      qs(el, '.phot'),
+      hots,
+      h => t('raid.hot', { spell: HEAL_SKILLS[h.id].n, s: Math.ceil(h.left) }),
+      h => ICONS.buffs[HEAL_SKILLS[h.id].buff || 'heal-over-time'],
+    );
+    raidBadge(
+      qs(el, '.pail'),
+      ails,
+      a => t('raid.hot', { spell: AILMENTS[a.id].n, s: Math.ceil(a.left) }),
+      a => {
+        const A = AILMENTS[a.id];
+        return (A.kind === 'curse' ? ICONS.curses : ICONS.debuffs)[A.icon];
+      },
+    );
+    cast.hidden = !u.cast;
+    if (u.cast) qs(cast, 'i').style.width = 100 * (1 - u.cast.left / u.cast.full) + '%';
+  });
+}
+// One badge on a portrait: hidden with nothing in list; otherwise the icon of the one with the
+// longest left to run, a count for more than one, and a flash once all have under 3 seconds left.
+function raidBadge(b, list, title, icon) {
+  b.hidden = !list.length;
+  b.classList.toggle('ending', !!list.length && Math.max(...list.map(x => x.left)) < 3);
+  const tl = list.map(title).join(', ');
+  if (b.title === tl) return;
+  b.title = tl;
+  const last = list.reduce((a, x) => (a && a.left >= x.left ? a : x), null),
+    img = /** @type {HTMLImageElement} */ (qs(b, 'img')),
+    src = last ? icon(last) : '';
+  if (src && img.getAttribute('src') !== src) img.src = src;
+  qs(b, 'b').textContent = list.length > 1 ? String(list.length) : '';
+}
+// Looks (x, y) map units away from the party; (0, 0) follows the party again. The 🎯 button
+// shows while the view is away from the party.
+export function raidLook(x, y) {
+  if (!R) return;
+  R.look = { x, y };
+  lookButton();
+}
+function lookButton() {
+  const b = document.getElementById('rlookb');
+  if (b) b.hidden = !R || R.over || Math.hypot(R.look.x, R.look.y) < RAID.lookShow;
+}
+export function raidHud(full) {
+  if (!R) return;
+  const g = byId;
+  const left = R.gobs.length - R.killed,
+    fr = R.map.camps.filter(k => k.freed).length;
+  const fx = Object.keys(R.buff)
+    .filter(k => R.buff[k] > 0)
+    .concat(Object.keys(R.debuff).filter(k => R.debuff[k] > 0));
+  const mi = famOf(R.mon).e;
+  g('rtop').innerHTML =
+    R.mode === 'defense'
+      ? `<b>${t('raid.hud.break')}</b><span title="${t('raid.hud.coming', { mon: R.mon })}">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="${t('raid.hud.broke')}">🏚️ ${R.breached}</span><span title="${t('raid.hud.waves')}">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
+      : R.mode === 'raid'
+        ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
+        : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
+  partyHud();
+  miniDraw();
+  infoDraw();
+  lookButton();
+  g('rmsg').textContent = R.msgT > 0 ? R.msg : '';
+  g('rmsg').classList.toggle('on', R.msgT > 0);
+  document
+    .querySelectorAll('[data-rs]')
+    .forEach(b => b.classList.toggle('on', Number(b.dataset.rs) === R.speed));
+  g('rret').disabled = R.over;
+  g('rret').textContent = t(
+    R.mode === 'defense' ? 'raid.fallBack' : R.won ? 'raid.leave' : 'raid.retreat',
+  );
+  g('rret').classList.toggle('on', !!R.won);
+  raidSelHud();
+  if (R.brief && full && !R.over) {
+    g('rres').hidden = false;
+    g('rres').innerHTML =
+      `<h2>${t('raid.broke')}</h2><p>${R.brief}</p><p class="syp">${t('raid.paused')}</p><button class="pb" id="rgo">${t('raid.defend')}</button>`;
+    g('rgo').onclick = () => {
+      R.brief = '';
+      g('rres').hidden = true;
+      R.speed = R0speed();
+      raidHud();
+    };
+  }
+  if (R.over && full) {
+    g('rres').hidden = false;
+    g('rres').innerHTML =
+      `<h2>${t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
+    g('rdone').onclick = raidClose;
+  }
+}

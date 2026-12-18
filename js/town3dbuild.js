@@ -1,10 +1,11 @@
 // The town in 3D, part 2 of 4 (js/town3d.js starts it): the parts of the town that never
 // change (ground, walls, gate, portal, trees), and the buildings on the plots.
 // ---------- the town that does not change ----------
-import { S, T3S, ctx2d, have } from './core.js';
+import { S, T3S, have } from './core.js';
 import { wildNow } from './wildgate.js';
-import { ROOF, TFIX, TLAMPS, TPROPS, TTREES, TW, TWALL, TWH, TWW, twStatic } from './townwalk.js';
-import { T3, t3Batch } from './town3d.js';
+import { ROOF, TFIX, TLAMPS, TPROPS, TTREES, TW, TWALL, TWH, TWW } from './townwalk.js';
+import { twStatic } from './townwalkdraw.js';
+import { T3, t3Batch, t3DrawnTex } from './town3d.js';
 
 export function t3World() {
   have(T3);
@@ -142,17 +143,17 @@ export function t3World() {
           : q.n.startsWith('Cloth')
             ? '#3d5aa0'
             : '#2f7a6a',
-        c = document.createElement('canvas');
-      c.width = 64;
-      c.height = 8;
-      const g = ctx2d(c);
-      for (let i = 0; i < 8; i++) {
-        g.fillStyle = i % 2 ? '#efe4cc' : col;
-        g.fillRect(i * 8, 0, 8, 8);
-      }
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.magFilter = THREE.NearestFilter;
+        t = t3DrawnTex(
+          64,
+          8,
+          g => {
+            for (let i = 0; i < 8; i++) {
+              g.fillStyle = i % 2 ? '#efe4cc' : col;
+              g.fillRect(i * 8, 0, 8, 8);
+            }
+          },
+          { nearest: true },
+        );
       const aw = new THREE.Mesh(
         new THREE.BoxGeometry(sw + 0.2, 0.05, sd + 0.3),
         new THREE.MeshLambertMaterial({ map: t }),
@@ -194,27 +195,24 @@ export function t3World() {
       new THREE.TorusGeometry(1.15, 0.13, 8, 32),
       new THREE.MeshLambertMaterial({ color: 0x4a4560 }),
     ),
-    swirl = document.createElement('canvas');
-  swirl.width = swirl.height = 128;
-  const sg = ctx2d(swirl),
-    gr = sg.createRadialGradient(64, 64, 4, 64, 64, 64);
-  gr.addColorStop(0, '#f4ecff');
-  gr.addColorStop(0.35, '#a98cff');
-  gr.addColorStop(1, '#3a1d8a');
-  sg.fillStyle = gr;
-  sg.fillRect(0, 0, 128, 128);
-  sg.strokeStyle = 'rgba(255,255,255,.35)';
-  sg.lineWidth = 3;
-  for (let a = 0; a < 4; a++) {
-    sg.beginPath();
-    for (let r = 4; r < 64; r += 2) {
-      const t = (a * Math.PI) / 2 + r * 0.08;
-      sg.lineTo(64 + Math.cos(t) * r, 64 + Math.sin(t) * r);
-    }
-    sg.stroke();
-  }
-  const st = new THREE.CanvasTexture(swirl);
-  st.colorSpace = THREE.SRGBColorSpace;
+    st = t3DrawnTex(128, 128, sg => {
+      const gr = sg.createRadialGradient(64, 64, 4, 64, 64, 64);
+      gr.addColorStop(0, '#f4ecff');
+      gr.addColorStop(0.35, '#a98cff');
+      gr.addColorStop(1, '#3a1d8a');
+      sg.fillStyle = gr;
+      sg.fillRect(0, 0, 128, 128);
+      sg.strokeStyle = 'rgba(255,255,255,.35)';
+      sg.lineWidth = 3;
+      for (let a = 0; a < 4; a++) {
+        sg.beginPath();
+        for (let r = 4; r < 64; r += 2) {
+          const t = (a * Math.PI) / 2 + r * 0.08;
+          sg.lineTo(64 + Math.cos(t) * r, 64 + Math.sin(t) * r);
+        }
+        sg.stroke();
+      }
+    });
   const disc = new THREE.Mesh(
     new THREE.CircleGeometry(1.1, 32),
     new THREE.MeshBasicMaterial({ map: st, transparent: true, opacity: 0.92 }),
