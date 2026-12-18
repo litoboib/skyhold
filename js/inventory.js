@@ -6,6 +6,7 @@ import {
   ARMOR_WT,
   BAG,
   BASES,
+  STARTER_CLOTHES,
   CONSUMABLE,
   ENCHANT,
   GEAR,
@@ -174,6 +175,19 @@ export function ensureInv(c) {
   if (!c.eq) c.eq = {};
   if (!c.skin) c.skin = 'default';
   starterWeapon(c);
+  starterClothes(c);
+}
+// Every new champion is summoned wearing basic clothes, once (c.sc marks it; champions from
+// saves made before the clothes have it set by a save step, so they get none).
+/** @param {Champion} c */
+function starterClothes(c) {
+  if (c.sc) return;
+  c.sc = 1;
+  have(c.eq);
+  for (const [slot, b] of STARTER_CLOTHES) {
+    const B = BASES[b];
+    if (!c.eq[slot]) c.eq[slot] = { k: B.k, p: STARTER_P, n: B.n, b };
+  }
 }
 // Every champion gets one common, low-grade weapon for their class, once (c.sw marks it):
 // when summoned, recruited or made, and champions from older saves with empty hands.

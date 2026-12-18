@@ -260,6 +260,9 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `WIELD`: the weapon groups and armor weights each class or role can use, who dual wields,
   and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
   Champions from older saves who had no weapon get theirs once
+- `STARTER_CLOTHES`: the clothes every new champion is summoned wearing (Cloth shirt, Cloth pants,
+  Basic shoes, Basic gloves, Basic belt: +1 health each, the shirt +1 defense). They never drop,
+  and champions from saves made before them get none
 - `QUALITY`: the words drops are named with (Worn ... Gleaming), which set their power
 - `GRADE`: rarity grades: Common, Uncommon (+15% stats), Rare (+30%, from dungeon level 3),
   Epic (+50%, from level 8) and Legendary (+80%, from level 15), each with its colour and

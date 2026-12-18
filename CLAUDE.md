@@ -16,7 +16,9 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 - **No healing over time.** Units heal only from a healer's spells (including heal-over-time
   spells) or potions, and come back to full when they return to base. Every battle starts at
   full health.
-- **Every champion is summoned with one weapon**: common, low grade, chosen by class.
+- **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
+  clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
+  defense (STARTER_CLOTHES in gear.js).
 - Free art is fine for now; there is no art budget yet.
 - Deferred until the owner decides: difficulty curve, taverns, furniture crafting, bounties,
   Magic Tower wings, multiple parties, kitchen/recipes, a rigged model for Mara.
