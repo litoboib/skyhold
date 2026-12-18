@@ -38,6 +38,11 @@ files on any website with https (free hosts such as Netlify or Cloudflare Pages 
 the phone, and choose **Add to Home Screen** (Safari's Share menu, or Chrome's menu). Updates reach
 players by themselves the next time they open it online.
 
+The repository does this itself: `.github/workflows/site.yml` builds the game and puts `dist/app`
+on GitHub Pages each time main changes, at https://litoboib.github.io/skyhold/. It needs the
+repository to be public (Pages is free for public ones) and Settings → Pages → Source set to
+**GitHub Actions**.
+
 `scripts/sw.js` is the offline helper, and `assets/icon.svg` is the icon (redraw the PNGs from it
 if it changes). Try it locally with `npm run build && npm start`, then open
 http://localhost:8080/dist/app/.
