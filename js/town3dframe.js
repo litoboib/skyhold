@@ -1,7 +1,7 @@
 // The town in 3D, part 4 of 4 (js/town3d.js starts it): every frame, the camera, light,
 // weather and figures move, and taps on the screen become town positions.
 // ---------- every frame ----------
-import { T3S, allC } from './core.js';
+import { T3S, allC, byId, ctx2d, have } from './core.js';
 import { wxNow } from './weather.js';
 import { EMOJI_FONT, rrect } from './interior.js';
 import { TLAMPS, TTREES, TW } from './townwalk.js';
@@ -11,7 +11,8 @@ import { t3Places } from './town3dbuild.js';
 import { t3SyncMen } from './town3dfig.js';
 
 export function t3Draw() {
-  const host = document.getElementById('townwalk'),
+  have(T3, 'the 3D view');
+  const host = byId('townwalk'),
     cv = T3.ren.domElement,
     W = host.clientWidth,
     H = host.clientHeight,
@@ -50,6 +51,8 @@ export function t3Draw() {
   const t = tfxOn() ? TW.t : 0,
     wind = TW.wind || 1;
   const hero = allC().find(c => c.hero);
+  have(T3.banners);
+  have(T3.portal);
   T3.banners.forEach((m, j) => {
     m.material.color.set((hero && hero.col) || '#b0403a');
     const p = m.geometry.attributes.position,
@@ -70,6 +73,7 @@ export function t3Draw() {
 /** @type {{c?: import('three').Color, wet?: import('three').Color}} */
 const SKY = {};
 function t3Sky(look) {
+  have(T3);
   const wq = wxNow(),
     ph = wq.phase,
     wet = ['rain', 'storm', 'snow', 'fog'].includes(wq.k),
@@ -95,19 +99,22 @@ function t3Sky(look) {
   T3.sun.position.set(look.x - 10, 22, look.z + 6);
   T3.sun.target.position.copy(look);
   // Lanterns, the nearest lamps' light, and lit windows.
+  have(T3.lanternMat);
   T3.lanternMat.color.set(dark ? 0xffd08a : 0x8a7a5a);
   const near = TLAMPS.map(([x, y], i) => ({ i, d: Math.hypot(x * T3S - look.x, y * T3S - look.z) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, T3.lamps.length);
+  const lamps = T3.lamps;
   near.forEach(({ i }, j) => {
     const [x, y] = TLAMPS[i],
-      l = T3.lamps[j],
+      l = lamps[j],
       fl = (TW.flick && TW.flick[i]) || 1;
     l.position.set(x * T3S, 1.35, y * T3S);
     l.intensity = dark * 9 * fl;
   });
   T3.glows.forEach(m => (m.opacity = dark * 0.95));
   // Fireflies on clear nights.
+  have(T3.flies);
   const fp = T3.flies.geometry.attributes.position,
     on = dark > 0.5 && !wet && tfxOn();
   T3.flies.visible = on;
@@ -128,6 +135,7 @@ function t3Sky(look) {
 // Buildings and trees between the camera and your champion turn see-through, so you never
 // lose sight of them.
 function t3Fade(you) {
+  have(T3);
   const fade = (g, hide) =>
     g.children.forEach(o => {
       if (!o.isMesh || !o.material || o.material.isMeshBasicMaterial) return;
@@ -149,26 +157,30 @@ function t3Fade(you) {
 function t3Overlay(W, H) {
   const cv = document.getElementById('tcv');
   if (!cv) return;
+  have(T3);
   const dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
   }
-  const g = cv.getContext('2d'),
+  const g = ctx2d(cv),
     v = new THREE.Vector3(),
+    cam = T3.cam,
     scr = (x, y, z) => {
-      v.set(x, y, z).project(T3.cam);
+      v.set(x, y, z).project(cam);
       return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H, ok: v.z < 1 };
     };
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  T3.scr = [];
+  /** @type {any[]} */
+  const shown = [];
+  T3.scr = shown;
   TW.men.forEach(m => {
     const p = scr(m.x * T3S, 1.25, m.y * T3S);
     if (!p.ok || p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) return;
-    T3.scr.push({ m, ...p, foot: scr(m.x * T3S, 0, m.y * T3S) });
+    shown.push({ m, ...p, foot: scr(m.x * T3S, 0, m.y * T3S) });
     g.font = '600 10px system-ui, sans-serif';
     const label = (m.c.hero ? m.c.crest + ' ' : '') + m.c.name;
     g.strokeStyle = 'rgba(0,0,0,.65)';
@@ -246,6 +258,7 @@ function t3Overlay(W, H) {
 }
 // A tap on the screen as a town position: on a champion, a building, or the ground.
 export function t3Pick(px, py) {
+  have(T3);
   const W = T3.ren.domElement.clientWidth,
     H = T3.ren.domElement.clientHeight;
   const who = (T3.scr || [])
@@ -265,7 +278,7 @@ export function t3Pick(px, py) {
     T3.builds &&
     ray.intersectObjects(T3.builds.children, true).find(h => h.object instanceof THREE.Mesh);
   if (hit) {
-    let o = hit.object;
+    let o = /** @type {import('three').Object3D | null} */ (hit.object);
     while (o && !o.userData.q) o = o.parent;
     if (o) {
       const q = o.userData.q;

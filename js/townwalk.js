@@ -4,7 +4,7 @@
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
 import { ROOMTALK } from './life.js';
-import { S, UI, allC, save, vpick } from './core.js';
+import { S, UI, allC, ctx2d, save, vpick } from './core.js';
 import { wxNow } from './weather.js';
 import { clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
@@ -569,7 +569,7 @@ export function twStatic() {
   const c = document.createElement('canvas');
   c.width = TWW;
   c.height = TWH;
-  const g = c.getContext('2d');
+  const g = ctx2d(c);
   let seed = 7;
   const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // Grass, with the portal field beyond the wall darker and misty.
@@ -825,7 +825,7 @@ function twDraw() {
   const x0 = Math.max(0, Math.min(TWW - vw, TW.you.x - vw / 2)),
     y0 = Math.max(-40, Math.min(TWH - vh + padB + 20, TW.you.y - (vh - padB) / 2));
   TW.vp = { sc, x0, y0 };
-  const g = cv.getContext('2d');
+  const g = ctx2d(cv);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#2b2236';
   g.fillRect(0, 0, W, H);
@@ -888,7 +888,7 @@ function twSky(g, x0, y0, vw, vh) {
     const c = (TW.dark = TW.dark || document.createElement('canvas'));
     c.width = Math.ceil(vw);
     c.height = Math.ceil(vh);
-    const d = c.getContext('2d');
+    const d = ctx2d(c);
     d.fillStyle = wq.phase === 'dusk' ? `rgba(60,30,60,${dark})` : `rgba(12,14,40,${dark})`;
     d.fillRect(0, 0, c.width, c.height);
     d.globalCompositeOperation = 'destination-out';

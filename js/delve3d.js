@@ -6,7 +6,7 @@
 // painted on a canvas laid on the floor; health bars, damage numbers and spell effects are
 // drawn over the screen. Defense battles, and battles that play themselves, stay 2D.
 import { DELVE, RAID } from './dungeons.js';
-import { T3S } from './core.js';
+import { T3S, ctx2d, have } from './core.js';
 import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
@@ -23,6 +23,7 @@ export const d3Vis = o => !R.fog || delveVis(o),
 
 // ---------- materials ----------
 export function d3Tex(name, rep = 1) {
+  have(T3);
   const key = name + rep;
   T3.dtex = T3.dtex || {};
   if (T3.dtex[key]) return T3.dtex[key];
@@ -37,11 +38,13 @@ export function d3Tex(name, rep = 1) {
 // been, full where it can see. Walls also open a hole around the leader on the camera's side,
 // so a wall in front never hides the party.
 function d3Fogged(base, cut) {
-  const m = base.clone();
+  have(D3);
+  const m = base.clone(),
+    fog = D3.fog;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uFog = { value: D3.fog.tex };
-    sh.uniforms.uFogInfo = { value: D3.fog.info };
-    sh.uniforms.uLead = { value: D3.fog.lead };
+    sh.uniforms.uFog = { value: fog.tex };
+    sh.uniforms.uFogInfo = { value: fog.info };
+    sh.uniforms.uLead = { value: fog.lead };
     sh.vertexShader =
       'varying vec3 vFogW;\n' +
       sh.vertexShader.replace(
@@ -330,17 +333,19 @@ function d3Halls() {
           );
       }
     }
-  const mesh = (b, mat, cut) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
-    const o = new THREE.Mesh(g, d3Fogged(mat, cut));
-    o.receiveShadow = true;
-    o.castShadow = b !== floor;
-    D3.scene.add(o);
-    return o;
-  };
+  have(D3);
+  const scene = D3.scene,
+    mesh = (b, mat, cut) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+      const o = new THREE.Mesh(g, d3Fogged(mat, cut));
+      o.receiveShadow = true;
+      o.castShadow = b !== floor;
+      scene.add(o);
+      return o;
+    };
   mesh(
     floor,
     new THREE.MeshLambertMaterial({ map: d3Tex('cobblestoneAlternative'), color: 0x8a8278 }),
@@ -361,11 +366,13 @@ function d3Halls() {
 // Level 1: the goblin-held town at night. The ground is the 2D painting (road, plazas, burnt
 // earth) laid flat; the houses are roofless ruins, the town hall still stands.
 function d3Town() {
+  have(D3);
+  have(T3);
   const m = R.map,
     cv = document.createElement('canvas');
   cv.width = Math.round(m.w / 2);
   cv.height = Math.round(m.h / 2);
-  const g = cv.getContext('2d');
+  const g = ctx2d(cv);
   g.setTransform(0.5, 0, 0, 0.5, 0, 0);
   raidGround(g, 0, 0, m.w, m.h, () => true);
   m.houses.forEach(h => {
@@ -467,12 +474,14 @@ function d3Town() {
 // A town defense: the field between the broken dungeon portal and the town wall. The road
 // winds down to the gate; the town's houses stand behind the wall; braziers burn at the gate.
 function d3Field() {
+  have(D3);
+  have(T3);
   const m = R.map,
     rnd = raidRng(77),
     cv = document.createElement('canvas');
   cv.width = Math.round(m.w / 2);
   cv.height = Math.round(m.h / 2);
-  const g = cv.getContext('2d');
+  const g = ctx2d(cv);
   g.setTransform(0.5, 0, 0, 0.5, 0, 0);
   raidGround(g, 0, 0, m.w, m.h, () => true);
   const tex = new THREE.CanvasTexture(cv);
@@ -594,6 +603,8 @@ function d3Field() {
 }
 // Doors, chests, torches and fires, which change as the level is explored.
 function d3Props() {
+  have(D3);
+  const view = D3;
   const m = R.map,
     planks = new THREE.MeshLambertMaterial({ map: d3Tex('planks'), color: 0x9a7a58 }),
     iron = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),
@@ -616,8 +627,8 @@ function d3Props() {
     hinge.position.x = -w / 2;
     g.position.set(d.x * T3S, 0, d.y * T3S);
     if (d.vert) g.rotation.y = Math.PI / 2;
-    D3.scene.add(g);
-    D3.doors.push({ d, hinge, a: d.open ? 1 : 0 });
+    view.scene.add(g);
+    view.doors.push({ d, hinge, a: d.open ? 1 : 0 });
   });
   (m.chests || []).forEach(c => {
     const g = new THREE.Group(),
@@ -635,12 +646,12 @@ function d3Props() {
     lock.position.set(0, 0.28, 0.21);
     g.add(body, band, lid, lock);
     g.position.set(c.x * T3S, 0, c.y * T3S);
-    D3.scene.add(g);
-    D3.chests.push({ c, lid, lock, a: c.open ? 1 : 0 });
+    view.scene.add(g);
+    view.chests.push({ c, lid, lock, a: c.open ? 1 : 0 });
   });
   // Flames: on a torch on the wall underground, on the ground among the ruins in the town.
   const flame = d3Flame();
-  m.fires.concat(D3.extraFires || []).forEach(f => {
+  m.fires.concat(view.extraFires || []).forEach(f => {
     const g = new THREE.Group(),
       s = new THREE.Sprite(
         new THREE.SpriteMaterial({
@@ -649,7 +660,7 @@ function d3Props() {
           depthWrite: false,
         }),
       );
-    if (D3.town) {
+    if (view.town) {
       s.scale.set(0.7, 0.9, 1);
       s.position.y = 0.4;
       const logs = new THREE.Mesh(
@@ -673,17 +684,18 @@ function d3Props() {
       g.position.set(f.x * T3S, 0, f.y * T3S + 0.02);
     }
     g.add(s);
-    D3.scene.add(g);
-    D3.fires.push({ f, g, s });
+    view.scene.add(g);
+    view.fires.push({ f, g, s });
   });
 }
 // A soft flame, drawn once.
 export function d3Flame() {
+  have(T3);
   if (T3.flame) return T3.flame;
   const c = document.createElement('canvas');
   c.width = 32;
   c.height = 48;
-  const g = c.getContext('2d'),
+  const g = ctx2d(c),
     gr = g.createRadialGradient(16, 32, 1, 16, 30, 20);
   gr.addColorStop(0, 'rgba(255,240,180,1)');
   gr.addColorStop(0.35, 'rgba(255,170,60,.9)');
@@ -698,6 +710,7 @@ export function d3Flame() {
 }
 // The fog texture from R.fog: red channel for seen, green for in sight now.
 export function d3FogUpdate(force) {
+  have(D3);
   const F = R.fog,
     f = D3.fog;
   if (!F) {

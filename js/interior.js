@@ -4,7 +4,7 @@ import { t } from './text.js';
 import { RI, SKINS } from './champions.js';
 import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
 import { RESI, ROOMTALK, WISH } from './life.js';
-import { S, UI, afford, allC, rand, save, vpick } from './core.js';
+import { S, UI, afford, allC, ctx2d, rand, save, vpick } from './core.js';
 import { clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
 import { isGuard } from './defenses.js';
@@ -396,7 +396,7 @@ function inDraw() {
     ox = (W - IW * sc) / 2,
     oy = 56 + (H - 56 - bot - IH * sc) / 2;
   IN.vp = { sc, ox, oy };
-  const g = cv.getContext('2d'),
+  const g = ctx2d(cv),
     R0 = IN.room;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#15110e';

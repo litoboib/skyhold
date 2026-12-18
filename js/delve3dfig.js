@@ -3,7 +3,7 @@
 // ---------- figures ----------
 // Monsters: goblins and orcs in the green of the pack's zombie skin, skeletons in bone,
 // wraiths from its shadow creature, and wolves made of simple shapes (the pack has no animals).
-import { T3S } from './core.js';
+import { T3S, ctx2d, have } from './core.js';
 import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset } from './fx.js';
@@ -12,6 +12,7 @@ import { t3Body, t3CustomOf, t3Own, t3Skin } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
 
 function d3MonSkin(t) {
+  have(T3);
   const key = 'mon' + t.skin + (t.tint || '') + (t.bone ? 'b' : '');
   if (T3.skins[key]) return T3.skins[key];
   const img = new Image(),
@@ -22,7 +23,7 @@ function d3MonSkin(t) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.magFilter = THREE.NearestFilter;
   img.onload = () => {
-    const g = cv.getContext('2d');
+    const g = ctx2d(cv);
     g.drawImage(img, 0, 0, 256, 256);
     const d = g.getImageData(0, 0, 256, 256),
       a = d.data;
@@ -82,6 +83,8 @@ function d3Wolf(boss, c) {
   return g;
 }
 function d3MakeFig(o, mon) {
+  have(D3);
+  have(T3);
   const t = mon ? monLook(o) : null,
     g = new THREE.Group(),
     f = { g, mon, t, px: o.x, py: o.y, yaw: 0, cur: '', lg: o.lgAt, dead: false };
@@ -93,6 +96,7 @@ function d3MakeFig(o, mon) {
   } else if (!mon && t3CustomOf(o.c) && t3Own(o.c)) {
     // A champion with a model of their own.
     const pp = t3Own(o.c);
+    have(pp);
     f.o = pp.o;
     f.mats = pp.mats;
     f.mixer = pp.mixer;
@@ -101,9 +105,10 @@ function d3MakeFig(o, mon) {
     f.cur = 'idle';
     g.add(pp.o);
   } else {
-    const body = mon ? t.body : t3Body(o.c),
-      m = THREE.cloneSkinned(T3.chars[body]),
-      mat = (mon ? d3MonSkin(t) : t3Skin(o.c, body)).clone();
+    have(T3.chars);
+    const body = t ? t.body : t3Body(o.c), // t: a monster's look
+      m = THREE.cloneSkinned(T3.chars[/** @type {string} */ (body)]),
+      mat = (t ? d3MonSkin(t) : t3Skin(o.c, body)).clone();
     if (t && t.ghost) {
       mat.transparent = true;
       mat.opacity = 0.78;
@@ -116,13 +121,15 @@ function d3MakeFig(o, mon) {
         x.frustumCulled = false;
       }
     });
-    m.scale.setScalar((mon ? t.s : 0.42) * (o.boss ? 1.5 : 1));
+    m.scale.setScalar((t ? (t.s ?? 1) : 0.42) * (o.boss ? 1.5 : 1));
     f.o = m;
     f.mats = [mat];
     f.mixer = new THREE.AnimationMixer(m);
     f.act = {};
+    const clips = T3.clips;
+    have(clips);
     ['idle', 'walk', 'run', 'attack', 'shoot', 'death'].forEach(k => {
-      const a = f.mixer.clipAction(T3.clips[k]);
+      const a = f.mixer.clipAction(clips[k]);
       if (k === 'attack' || k === 'shoot' || k === 'death') {
         a.setLoop(THREE.LoopOnce, 1);
         a.clampWhenFinished = true;
@@ -143,7 +150,7 @@ function d3MakeFig(o, mon) {
           side: THREE.DoubleSide,
         }),
       );
-      crown.position.y = t.s * 1.5 * 3.9;
+      crown.position.y = (t?.s ?? 1) * 1.5 * 3.9;
       g.add(crown);
     }
   }
@@ -223,12 +230,14 @@ function d3Pose(o, f, dt, gdt) {
   f.mixer.update(gdt);
 }
 export function d3Figures(dt, gdt) {
+  have(D3);
+  const view = D3;
   const seen = new Set(),
     hv = R.sel && R.pv && R.pv.u === R.sel && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
   R.units.forEach(u => {
     seen.add(u);
-    let f = D3.figs.get(u);
-    if (!f) D3.figs.set(u, (f = d3MakeFig(u, false)));
+    let f = view.figs.get(u);
+    if (!f) view.figs.set(u, (f = d3MakeFig(u, false)));
     d3Pose(u, f, dt, gdt);
     f.ring.visible = !u.dead;
     const fade = u.hid > 0 ? 0.35 : hv && !(rdist(u, R.sel) < hv.r) ? 0.45 : 1;
@@ -240,9 +249,9 @@ export function d3Figures(dt, gdt) {
   R.gobs.forEach(g => {
     if (g.breach) return;
     const show = R.t >= g.spawnAt && d3Vis(g);
-    let f = D3.figs.get(g);
+    let f = view.figs.get(g);
     if (!f && !show) return;
-    if (!f) D3.figs.set(g, (f = d3MakeFig(g, true)));
+    if (!f) view.figs.set(g, (f = d3MakeFig(g, true)));
     seen.add(g);
     f.g.visible = show && !(g.dead && f.t && f.t.ghost);
     if (show) d3Pose(g, f, dt, gdt);
@@ -250,7 +259,7 @@ export function d3Figures(dt, gdt) {
   // Shadow clones and summoned minions: a dark ghost of a champion.
   R.clones.forEach(k => {
     seen.add(k);
-    let f = D3.figs.get(k);
+    let f = view.figs.get(k);
     if (!f) {
       const src = R.units.find(u => u.c) || R.units[0];
       f = d3MakeFig({ ...src, x: k.x, y: k.y }, false);
@@ -260,14 +269,14 @@ export function d3Figures(dt, gdt) {
         m.color = new THREE.Color(k.minion ? 0x6a8a68 : 0x5a4a8a);
       });
       f.ring.material.color.set(k.minion ? '#9dff9a' : '#b69cff');
-      D3.figs.set(k, f);
+      view.figs.set(k, f);
     }
     d3Pose(k, f, dt, gdt);
   });
-  for (const [o, f] of D3.figs)
+  for (const [o, f] of view.figs)
     if (!seen.has(o)) {
-      D3.scene.remove(f.g);
+      view.scene.remove(f.g);
       t3Free(f.g);
-      D3.figs.delete(o);
+      view.figs.delete(o);
     }
 }

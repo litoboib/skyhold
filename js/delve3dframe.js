@@ -1,7 +1,7 @@
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
 // ---------- every frame ----------
-import { T3S } from './core.js';
+import { T3S, byId, ctx2d, have } from './core.js';
 import { monLook } from './combat.js';
 import { R, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
@@ -15,8 +15,11 @@ import { D3, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures } from './delve3dfig.js';
 
 export function d3Draw() {
+  have(T3);
   if (!D3 || D3.R !== R) d3Build();
-  const wrap = document.querySelector('#raid .rwrap'),
+  have(D3);
+  const view = D3;
+  const wrap = /** @type {HTMLElement} */ (document.querySelector('#raid .rwrap')),
     cv = T3.ren.domElement,
     W = wrap.clientWidth,
     H = wrap.clientHeight,
@@ -27,9 +30,9 @@ export function d3Draw() {
     T3.ren.setSize(W, H, false);
   }
   const now = performance.now() / 1000,
-    dt = Math.min(0.05, D3.clock ? now - D3.clock : 0),
+    dt = Math.min(0.05, view.clock ? now - view.clock : 0),
     gdt = dt * (R.speed || 0);
-  D3.clock = now;
+  view.clock = now;
   fxTick(dt);
   // The camera follows the leader (or the party), high and tilted; with a champion's panel
   // open it looks a little further down, keeping the party above the panel.
@@ -40,12 +43,12 @@ export function d3Draw() {
     // Not so far south that the bottom of the screen shows the void past the map's edge.
     south = (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S - (portrait ? 5.6 : 4.4),
     tz = Math.min(south, (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + (R.sel ? 2.6 : 0.6)),
-    look = D3.look || (D3.look = new THREE.Vector3(tx, 0, tz)),
+    look = view.look || (view.look = new THREE.Vector3(tx, 0, tz)),
     k = Math.min(1, dt * 4),
     j = fxJolt();
   look.x += (tx - look.x) * k;
   look.z += (tz - look.z) * k;
-  const cam = D3.cam;
+  const cam = view.cam;
   cam.aspect = W / H;
   cam.fov = portrait ? 38 : 32;
   cam.position.set(look.x + j.x * T3S, dist * 0.84, look.z + dist * 0.54 + j.y * T3S);
@@ -55,48 +58,52 @@ export function d3Draw() {
   const L = al[0],
     lx = L.x * T3S,
     lz = L.y * T3S;
-  D3.fog.lead.set(lx, 0, lz);
+  view.fog.lead.set(lx, 0, lz);
   d3FogUpdate();
   const fl = 1 + Math.sin(R.t * 7) * 0.04;
-  D3.lamp.position.set(lx, 1.7, lz);
-  D3.lamp.intensity = 12 * fl;
-  if (D3.sun) {
-    D3.sun.position.set(lx - 6, 14, lz + 6);
-    D3.sun.target.position.set(lx, 0, lz);
+  have(view.lamp);
+  have(view.spot);
+  have(view.lights);
+  have(view.sparks);
+  view.lamp.position.set(lx, 1.7, lz);
+  view.lamp.intensity = 12 * fl;
+  if (view.sun) {
+    view.sun.position.set(lx - 6, 14, lz + 6);
+    view.sun.target.position.set(lx, 0, lz);
   }
-  D3.spot.position.set(lx - 2.5, 7, lz + 3.5);
-  D3.spot.target.position.set(lx, 0, lz - 0.5);
-  const lit = D3.fires
+  view.spot.position.set(lx - 2.5, 7, lz + 3.5);
+  view.spot.target.position.set(lx, 0, lz - 0.5);
+  const lit = view.fires
     .filter(o => {
       const f = o.f,
         on =
-          (!D3.town || !R.map.camps[f.camp] || !R.map.camps[f.camp].freed) &&
+          (!view.town || !R.map.camps[f.camp] || !R.map.camps[f.camp].freed) &&
           (d3Seen(f) || d3Seen({ x: f.x, y: f.y + 20 }));
       o.g.visible = on;
       if (on) {
         const s = 1 + Math.sin(R.t * 11 + f.p) * 0.08 + Math.sin(R.t * 23 + f.p) * 0.04;
-        o.s.scale.y = (D3.town ? 0.9 : 0.5) * s;
+        o.s.scale.y = (view.town ? 0.9 : 0.5) * s;
       }
       return on;
     })
     .map(o => ({ o, d: Math.hypot(o.f.x * T3S - lx, o.f.y * T3S - lz) }))
     .sort((a, b) => a.d - b.d);
-  D3.lights.forEach((l, i) => {
+  view.lights.forEach((l, i) => {
     const o = lit[i] && lit[i].o;
     if (!o) return (l.intensity = 0);
-    l.position.set(o.f.x * T3S, D3.town ? 0.6 : 1.1, o.f.y * T3S + (D3.town ? 0 : 0.35));
-    l.intensity = (D3.town ? 9 : 7) * (1 + Math.sin(R.t * 9 + o.f.p) * 0.08);
+    l.position.set(o.f.x * T3S, view.town ? 0.6 : 1.1, o.f.y * T3S + (view.town ? 0 : 0.35));
+    l.intensity = (view.town ? 9 : 7) * (1 + Math.sin(R.t * 9 + o.f.p) * 0.08);
   });
   // The broken portal pulses and turns.
-  if (D3.portal) {
+  if (view.portal) {
     const pu = 0.5 + Math.sin(R.t * 3) * 0.5;
-    D3.portal.pool.material.opacity = 0.55 + pu * 0.35;
-    D3.portal.swirl.rotation.z = R.t * 0.8;
-    D3.portal.glow.intensity = 10 + pu * 8;
+    view.portal.pool.material.opacity = 0.55 + pu * 0.35;
+    view.portal.swirl.rotation.z = R.t * 0.8;
+    view.portal.glow.intensity = 10 + pu * 8;
   }
   // Spells light their way.
   const glow = R.fx.filter(f => f.k === 'bolt' || f.k === 'beam' || f.k === 'heal').slice(0, 3);
-  D3.sparks.forEach((l, i) => {
+  view.sparks.forEach((l, i) => {
     const f = glow[i];
     if (!f) return (l.intensity = 0);
     const p =
@@ -110,30 +117,38 @@ export function d3Draw() {
     l.intensity = 5;
   });
   // Doors swing, chests open.
-  D3.doors.forEach(o => {
+  view.doors.forEach(o => {
     o.a += ((o.d.open ? 1 : 0) - o.a) * Math.min(1, dt * 5);
     o.hinge.rotation.y = -o.a * 1.6;
-    o.hinge.parent.visible = delveSeen(o.d);
+    const door = o.hinge.parent;
+    have(door);
+    door.visible = delveSeen(o.d);
   });
-  D3.chests.forEach(o => {
+  view.chests.forEach(o => {
     o.a += ((o.c.open ? 1 : 0) - o.a) * Math.min(1, dt * 5);
     o.lid.rotation.x = -o.a * 1.9;
-    o.lid.parent.visible = delveSeen(o.c);
+    const chest = o.lid.parent;
+    have(chest);
+    chest.visible = delveSeen(o.c);
   });
   d3Figures(dt, gdt);
   d3Decal(look);
-  T3.ren.render(D3.scene, cam);
+  T3.ren.render(view.scene, cam);
   t3Verify();
   d3Overlay(W, H);
 }
 // The floor canvas: ability ranges, champions' orders and marks, where the party is headed, and
 // rings from taps and spells, painted in level coordinates over the area in view.
 function d3Decal(look) {
+  have(D3);
+  have(D3.decalCv);
+  have(D3.decal);
   const size = 1100,
     cx = look.x / T3S,
     cz = look.z / T3S - 160,
     cv = D3.decalCv,
-    x = cv.getContext('2d'),
+    decal = D3.decal,
+    x = ctx2d(cv),
     k = cv.width / size;
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.clearRect(0, 0, cv.width, cv.height);
@@ -165,26 +180,31 @@ function d3Decal(look) {
     x.stroke();
     x.globalAlpha = 1;
   });
-  D3.decal.material.map.needsUpdate = true;
-  D3.decal.position.set(cx * T3S, 0.02, cz * T3S);
-  D3.decal.scale.set(size * T3S, size * T3S, 1);
+  have(decal.material.map);
+  decal.material.map.needsUpdate = true;
+  decal.position.set(cx * T3S, 0.02, cz * T3S);
+  decal.scale.set(size * T3S, size * T3S, 1);
 }
 // Over the screen: health bars, the leader's mark, damage numbers, spells in flight, sparks
 // and blood, the rally glow and a vignette.
 function d3Overlay(W, H) {
-  const cv = document.getElementById('rcv'),
+  have(D3);
+  const cv = /** @type {HTMLCanvasElement} */ (byId('rcv')),
     dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
   }
-  const x = cv.getContext('2d'),
+  const x = ctx2d(cv),
     v = new THREE.Vector3(),
+    cam = D3.cam,
     scr = (px, h, py) => {
-      v.set(px * T3S, h, py * T3S).project(D3.cam);
+      v.set(px * T3S, h, py * T3S).project(cam);
       return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H, ok: v.z < 1 };
     };
-  D3.scr = [];
+  /** @type {any[]} */
+  const shown = [];
+  D3.scr = shown;
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
   x.clearRect(0, 0, W, H);
   x.textAlign = 'center';
@@ -197,7 +217,7 @@ function d3Overlay(W, H) {
   };
   R.units.forEach(u => {
     const p = scr(u.x, 1.45, u.y);
-    D3.scr.push({ o: u, unit: 1, p, foot: scr(u.x, 0, u.y), mid: scr(u.x, 0.7, u.y) });
+    shown.push({ o: u, unit: 1, p, foot: scr(u.x, 0, u.y), mid: scr(u.x, 0.7, u.y) });
     if (u.dead || !p.ok) return;
     bar(p, 30, u.hp / u.max, u.hp / u.max > 0.35 ? '#4fd17a' : '#e0402a');
     if (u.sh > 0) {
@@ -221,9 +241,9 @@ function d3Overlay(W, H) {
   R.gobs.forEach(g => {
     if (g.dead || g.breach || R.t < g.spawnAt || !d3Vis(g)) return;
     const t = monLook(g),
-      h = (t.wolf ? 0.9 : t.s * 3.4) * (g.boss ? 1.5 : 1) + 0.2,
+      h = (t.wolf ? 0.9 : (t.s ?? 1) * 3.4) * (g.boss ? 1.5 : 1) + 0.2,
       p = scr(g.x, h, g.y);
-    D3.scr.push({ o: g, p, foot: scr(g.x, 0, g.y), mid: scr(g.x, h / 2, g.y) });
+    shown.push({ o: g, p, foot: scr(g.x, 0, g.y), mid: scr(g.x, h / 2, g.y) });
     if (!p.ok) return;
     if (g.aggro && g.hp < g.max) bar(p, g.boss ? 40 : 24, g.hp / g.max, '#d33');
     if (g.taunt > 0) {
@@ -320,6 +340,8 @@ function d3Overlay(W, H) {
 // A tap on the screen as a level position: on a champion or monster when one is close to the
 // finger, else on the floor.
 export function d3Pick(px, py) {
+  have(D3);
+  have(T3);
   // Distance to each figure's upright on screen, feet to head; where two overlap, the one
   // standing nearer the camera (lower on screen) is the one tapped.
   const seg = (a, b) => {

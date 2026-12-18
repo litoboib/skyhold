@@ -1,7 +1,7 @@
 // Building interiors in 3D, part 2 of 2 (js/inside3d.js starts it): every frame, the camera,
 // light and people move, and taps on the screen become room positions.
 // ---------- every frame ----------
-import { T3S } from './core.js';
+import { T3S, byId, ctx2d, have } from './core.js';
 import { wxNow } from './weather.js';
 import { RCOL } from './raid.js';
 import { EMOJI_FONT, IH, IN, IW } from './interior.js';
@@ -10,9 +10,11 @@ import { t3Man } from './town3dfig.js';
 import { I3, I3BACK, I3H, i3Build, i3Furnish, i3Sig } from './inside3d.js';
 
 export function i3Draw() {
+  have(T3);
   if (!I3 || I3.IN !== IN) i3Build();
+  have(I3);
   if (I3.sig !== i3Sig()) i3Furnish();
-  const wrap = document.querySelector('#inside .iwrap'),
+  const wrap = /** @type {HTMLElement} */ (document.querySelector('#inside .iwrap')),
     cv = T3.ren.domElement,
     W = wrap.clientWidth,
     H = wrap.clientHeight,
@@ -50,6 +52,12 @@ export function i3Draw() {
   }
   const ph = typeof wxNow === 'function' ? wxNow().phase : 'day',
     night = ph === 'night' ? 1 : ph === 'dusk' || ph === 'dawn' ? 0.5 : 0;
+  have(I3.glass);
+  have(I3.hemi);
+  have(I3.sun);
+  have(I3.grid);
+  have(I3.outlines);
+  have(I3.selRing);
   I3.glass.emissive.set(night > 0.7 ? 0x2a3a6a : night ? 0xffa860 : 0xffe2a8);
   I3.hemi.intensity = 1.5 - night * 0.6;
   I3.sun.intensity = 1.5 - night * 0.9;
@@ -73,6 +81,7 @@ export function i3Draw() {
 // Camera placement: tilted like the town, far enough back that the room fits the free part of
 // the screen, and shifted so the room sits in the middle of it.
 function i3Fit(W, H, top, bot) {
+  have(I3);
   const key = [W, H, top, bot].join(',');
   if (I3.fit === key) return;
   I3.fit = key;
@@ -129,6 +138,8 @@ function i3Fit(W, H, top, bot) {
 }
 // Each frame: closer in, following you around the room; the whole room while building.
 function i3Follow(dt) {
+  have(I3);
+  have(I3.dist); // set by i3Fit, just before
   const cam = I3.cam,
     cx = (IW / 2) * T3S,
     cz = ((IH + 40) / 2) * T3S,
@@ -150,18 +161,20 @@ function i3Follow(dt) {
 // Everyone in the room, animated, facing the way they walk; rings under you and whoever you
 // have picked.
 function i3Men(dt) {
+  have(I3);
+  const view = I3;
   const seen = new Set();
   IN.men.forEach(m => {
     seen.add(m);
-    let f = I3.men.get(m);
+    let f = view.men.get(m);
     if (!f) {
       const c = m.c || { name: 'Visitor', role: 'support' };
-      f = t3Man({ ...m, c: RCOL[c.role] ? c : { ...c, role: Object.keys(RCOL)[0] } }, I3.scene);
+      f = t3Man({ ...m, c: RCOL[c.role] ? c : { ...c, role: Object.keys(RCOL)[0] } }, view.scene);
       f.c = m.c;
       f.px = m.x;
       f.py = m.y;
       f.yaw = 0;
-      I3.men.set(m, f);
+      view.men.set(m, f);
     }
     const dx = m.x - f.px,
       dy = m.y - f.py;
@@ -187,25 +200,27 @@ function i3Men(dt) {
     );
     f.ring.material.opacity = m.mine || sel ? 0.95 : 0.45;
   });
-  I3.men.forEach((f, m) => {
+  view.men.forEach((f, m) => {
     if (seen.has(m)) return;
-    I3.scene.remove(f.g);
+    view.scene.remove(f.g);
     t3Free(f.g);
-    I3.men.delete(m);
+    view.men.delete(m);
   });
 }
 // Names, speech, piece icons and the tap ripple, on the 2D canvas over the view.
 function i3Overlay(W, H) {
-  const cv = document.getElementById('icv'),
+  have(I3);
+  const cv = /** @type {HTMLCanvasElement} */ (byId('icv')),
     dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
   }
-  const g = cv.getContext('2d'),
+  const g = ctx2d(cv),
     v = new THREE.Vector3(),
+    cam = I3.cam,
     scr = (x, y, z) => {
-      v.set(x, y, z).project(I3.cam);
+      v.set(x, y, z).project(cam);
       return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H };
     };
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -223,11 +238,13 @@ function i3Overlay(W, H) {
     g.fillText(ic, p.x, p.y);
   });
   g.globalAlpha = 1;
-  I3.scr = [];
+  /** @type {any[]} */
+  const shown = [];
+  I3.scr = shown;
   IN.men.forEach(m => {
     const head = scr(m.x * T3S, 1.2, m.y * T3S),
       foot = scr(m.x * T3S, 0, m.y * T3S);
-    I3.scr.push({ m, head, foot });
+    shown.push({ m, head, foot });
     const nm = m.c ? m.c.name : 'You';
     g.font = '600 11px system-ui, sans-serif';
     g.strokeStyle = 'rgba(0,0,0,.65)';
@@ -284,14 +301,15 @@ export function i3Pick(px, py) {
         .sort((a, b) => a.d - b.d)[0];
     if (near) return { x: near.s.m.x, y: near.s.m.y };
   }
+  have(T3);
   const W = T3.ren.domElement.clientWidth,
     H = T3.ren.domElement.clientHeight,
     ray = new THREE.Raycaster();
   // The view is shifted with a view offset, which the ray must follow.
   ray.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), I3.cam);
-  const hits = ray.intersectObjects(I3.pieces, true);
+  const hits = ray.intersectObjects(I3.pieces || [], true);
   for (const h of hits) {
-    let o = h.object;
+    let o = /** @type {import('three').Object3D | null} */ (h.object);
     while (o && !o.userData.q) o = o.parent;
     const q = o && o.userData.q;
     if (!q || (IN.build && !q.decor) || (IN.build && IN.pick)) continue;

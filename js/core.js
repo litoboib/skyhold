@@ -186,4 +186,22 @@ export function dur(ms) {
 // An element the page always has (index.html, or one a screen has just drawn), by its id.
 /** @param {string} id */
 export const byId = id => /** @type {HTMLElement} */ (document.getElementById(id));
+// Stops with an error if v is missing (null or undefined); after the call, the type checker knows
+// it is there. For values that are always there when the code runs (the 3D view while it draws,
+// the lodge once loaded): a missing one is a bug, and the crash screen says which.
+/**
+ * @param {unknown} v
+ * @param {string} [what]
+ * @returns {asserts v}
+ */
+export function have(v, what = 'a value') {
+  if (v == null) throw new Error(what + ' is missing');
+}
+// A canvas's 2D drawing surface (a canvas always has one unless it already draws in 3D).
+/** @param {HTMLElement} cv a canvas */
+export function ctx2d(cv) {
+  const g = /** @type {HTMLCanvasElement} */ (cv).getContext('2d');
+  have(g, 'a 2D drawing surface');
+  return g;
+}
 export const afford = c => Object.keys(c).every(r => S.res[r] >= c[r]);

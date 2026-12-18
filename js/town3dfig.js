@@ -4,7 +4,7 @@
 // A champion's body: large for tanks, small for saboteurs, otherwise by name. Their clothes are
 // repainted from the pack's t-shirt and jeans into a tunic in their role's colour (or the
 // hero's own colour), dark breeches and leather boots.
-import { T3S } from './core.js';
+import { T3S, ctx2d, have } from './core.js';
 import { RCOL } from './raid.js';
 import { TW } from './townwalk.js';
 import { tfxOn } from './townfx.js';
@@ -18,6 +18,7 @@ export function t3Body(c) {
   return h & 1 ? 'feminine' : 'medium';
 }
 export function t3Skin(c, body) {
+  have(T3);
   const fem = body === 'feminine',
     col = c.hero && c.col ? c.col : RCOL[c.role],
     key = (fem ? 'f' : 'm') + col;
@@ -30,7 +31,7 @@ export function t3Skin(c, body) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.magFilter = THREE.NearestFilter;
   img.onload = () => {
-    const g = cv.getContext('2d');
+    const g = ctx2d(cv);
     g.drawImage(img, 0, 0, 256, 256);
     const d = g.getImageData(0, 0, 256, 256),
       a = d.data,
@@ -78,6 +79,7 @@ export const t3CustomOf = c => {
 };
 // The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.
 function t3CustomGeo(k) {
+  have(T3);
   T3.cgeo = T3.cgeo || {};
   if (T3.cgeo[k]) return T3.cgeo[k];
   const m = A3D.custom[k],
@@ -215,6 +217,8 @@ export function t3RigClips(anims) {
 // A figure for champion c from rigged model k: its own materials (lit like the rest of the
 // game), sized to the other champions, feet on the ground, with an action for each name.
 function t3Rigged(c, k) {
+  have(T3);
+  have(T3.rigs);
   const rig = T3.rigs[k],
     m = THREE.cloneSkinned(rig.scene),
     inner = new THREE.Group(),
@@ -270,10 +274,13 @@ function t3Rigged(c, k) {
 export function t3Own(c) {
   const k = t3CustomOf(c);
   if (!k) return null;
+  have(T3);
   if (T3.rigs && T3.rigs[k]) return t3Rigged(c, k);
   return A3D.custom[k].p ? t3Puppet(c, k) : null;
 }
-export function t3Man(m, scene = T3.scene) {
+export function t3Man(m, scene) {
+  have(T3);
+  scene = scene || T3.scene;
   const c = m.c,
     own = t3Own(c);
   let o, mixer, act;
@@ -281,6 +288,8 @@ export function t3Man(m, scene = T3.scene) {
   else {
     const body = t3Body(c),
       mat = t3Skin(c, body);
+    have(T3.chars);
+    have(T3.clips);
     o = THREE.cloneSkinned(T3.chars[body]);
     o.traverse(x => {
       if (x instanceof THREE.Mesh) {
@@ -317,16 +326,18 @@ export function t3Man(m, scene = T3.scene) {
 }
 // Keeps a 3D figure for everyone in the streets, walking, running or idling, facing their way.
 export function t3SyncMen(dt) {
+  have(T3);
+  const view = T3;
   const seen = new Set();
   TW.men.forEach(m => {
     seen.add(m);
-    let f = T3.men.get(m);
+    let f = view.men.get(m);
     if (f && (f.c !== m.c || f.own !== t3CustomOf(m.c))) {
-      T3.scene.remove(f.g);
+      view.scene.remove(f.g);
       t3Free(f.g);
       f = null;
     }
-    if (!f) T3.men.set(m, (f = t3Man(m)));
+    if (!f) view.men.set(m, (f = t3Man(m)));
     const dx = m.x - f.px,
       dy = m.y - f.py;
     f.px = m.x;
@@ -350,10 +361,10 @@ export function t3SyncMen(dt) {
     const p = m.mine && tfxOn() ? 1 + Math.sin(TW.t * 3) * 0.08 : 1;
     f.ring.scale.setScalar(p * (m.mine || m.c.hero ? 1.15 : 1));
   });
-  for (const [m, f] of T3.men)
+  for (const [m, f] of view.men)
     if (!seen.has(m)) {
-      T3.scene.remove(f.g);
+      view.scene.remove(f.g);
       t3Free(f.g);
-      T3.men.delete(m);
+      view.men.delete(m);
     }
 }

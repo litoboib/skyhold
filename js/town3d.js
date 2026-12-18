@@ -4,7 +4,7 @@
 // file only draws the town (world x, y become 3D x, z at 1/40 scale) and turns taps on the
 // screen back into town positions. Names, speech, the tap marker and rain are drawn on the 2D
 // canvas laid over it. Without WebGL, or with "3D view" off in Settings, the 2D town is used.
-import { UI } from './core.js';
+import { UI, ctx2d, have } from './core.js';
 import { t3World } from './town3dbuild.js';
 import { t3RigClips } from './town3dfig.js';
 import { D3 } from './delve3d.js';
@@ -24,6 +24,7 @@ const TEX_SLOTS = ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'bumpMap', 'ao
 // Everything the town keeps for every view: what its own scene uses (it stays open behind the
 // others), the kit pieces, skins, figure shapes and cached textures.
 function t3Kept() {
+  have(T3);
   const keep = new Set();
   const add = o => {
     if (!o) return;
@@ -35,7 +36,7 @@ function t3Kept() {
     root.traverse(x => {
       const o = /** @type {Partial<import('three').Mesh>} */ (x);
       add(o.geometry);
-      [].concat(o.material || []).forEach(add);
+      /** @type {any[]} */ ([]).concat(o.material || []).forEach(add);
     });
   walk(T3.scene);
   Object.values(T3.kit || {}).forEach(list => list.forEach(p => (add(p.geo), add(p.mat))));
@@ -58,13 +59,13 @@ export function t3Free(root) {
   root.traverse(x => {
     // A light that casts shadows holds its shadow picture until the light is disposed.
     const l = /** @type {Partial<import('three').Light>} */ (x);
-    if (l.isLight) return l.dispose();
+    if (l.isLight) return /** @type {import('three').Light} */ (x).dispose();
     // Each animated figure has a skeleton of its own, kept as a small texture of its bones.
     const sk = /** @type {Partial<import('three').SkinnedMesh>} */ (x);
     if (sk.isSkinnedMesh && sk.skeleton) sk.skeleton.dispose();
     const o = /** @type {Partial<import('three').Mesh>} */ (x);
     if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose();
-    for (const m of [].concat(o.material || [])) {
+    for (const m of /** @type {any[]} */ ([]).concat(o.material || [])) {
       if (keep.has(m)) continue;
       for (const k of TEX_SLOTS) if (m[k] && !keep.has(m[k])) m[k].dispose();
       m.dispose();
@@ -110,6 +111,7 @@ export function t3Merge(g) {
 // 2D town should be drawn instead.
 export function t3Mount(host) {
   if (!t3Ensure()) return false;
+  have(T3);
   const cv = T3.ren.domElement;
   if (cv.parentNode !== host) host.prepend(cv);
   return true;
@@ -204,7 +206,8 @@ export function gfxApply() {
       sc &&
       sc.traverse(x => {
         const o = /** @type {Partial<import('three').Mesh>} */ (x);
-        if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true));
+        if (o.material)
+          /** @type {any[]} */ ([]).concat(o.material).forEach(m => (m.needsUpdate = true));
       }),
   );
   // Force a resize at the new resolution.
@@ -243,6 +246,7 @@ function t3Fail(why) {
 export let t3Why = '';
 export const T3_BLANK = { looks: 4, gap: 1500 }; // gap: ms between looks
 export function t3Verify() {
+  have(T3);
   const gl = T3.ren.getContext(),
     W = gl.drawingBufferWidth,
     H = gl.drawingBufferHeight;
@@ -345,6 +349,7 @@ function t3Create() {
     () => {
       try {
         t3World();
+        have(T3);
         T3.ready = true;
       } catch (e) {
         t3Fail('the town could not be built: ' + e.message);
@@ -356,6 +361,8 @@ function t3Create() {
 // Decodes the packed models (js/assets3d.js) and keeps each kit piece as a list of
 // geometry + material pairs, lit (the kit ships unlit materials) and with crisp texels.
 function t3LoadAll() {
+  have(T3);
+  const view = T3; // the callbacks below run later, when the art has loaded
   const man = new THREE.LoadingManager();
   man.setURLModifier(u => A3D.tex['Textures/' + u.split('/').pop()] || u);
   const loader = new THREE.GLTFLoader(man);
@@ -441,13 +448,13 @@ function t3LoadAll() {
             });
           });
         });
-        T3.kit[n] = parts;
+        view.kit[n] = parts;
       }),
     ),
     chars = Object.entries(A3D.chars).map(([n, s]) =>
       parse(s).then(g => {
-        T3.chars = T3.chars || {};
-        T3.chars[n] = g.scene;
+        view.chars = view.chars || {};
+        view.chars[n] = g.scene;
       }),
     );
   // Champions' own rigged models: measured once, standing, so each can be sized to the rest.
@@ -462,8 +469,8 @@ function t3LoadAll() {
             g.scene.updateMatrixWorld(true);
             const box = new THREE.Box3().setFromObject(g.scene),
               h = box.max.y - box.min.y || 1;
-            T3.rigs = T3.rigs || {};
-            T3.rigs[n] = {
+            view.rigs = view.rigs || {};
+            view.rigs[n] = {
               scene: g.scene,
               clips: t3RigClips(g.animations || []),
               s: 1.15 / h,
@@ -478,7 +485,7 @@ function t3LoadAll() {
         e => console.warn('Custom model ' + n + ' failed to load:', e),
       ),
     );
-  T3.mats = mats;
+  view.mats = mats;
   // Clips are packed as 16-bit integers in base64 (scripts/pack3d.mjs): times in milliseconds,
   // rotations × 32767, positions in millimetres.
   const i16 = (s, k) => {
@@ -488,10 +495,10 @@ function t3LoadAll() {
     for (let i = 0; i < q.length; i++) f[i] = q[i] / k;
     return f;
   };
-  T3.clips = {};
+  view.clips = {};
   for (const k in A3D.clips) {
     const c = A3D.clips[k];
-    T3.clips[k] = new THREE.AnimationClip(
+    view.clips[k] = new THREE.AnimationClip(
       k,
       c.d,
       c.t.map(([n, t, v]) =>
@@ -528,6 +535,7 @@ export function t3Batch() {
     add(n, x, y, z, r = 0, s = 1, tint) {
       const sc = Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s);
       m4.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, (r * Math.PI) / 2), sc);
+      have(T3);
       (T3.kit[n] || []).forEach(p => {
         const key = p.mat.name + (tint && p.mat.name === 'roof' ? tint : '');
         (by[key] = by[key] || {
@@ -561,13 +569,15 @@ export function t3Batch() {
 }
 // The kit's roof tiles in grey, so each building's roof can take its own colour.
 function t3GreyRoof() {
+  have(T3);
+  have(T3.mats);
   if (T3.greyRoof !== undefined) return T3.greyRoof;
   const src = T3.mats.roof && T3.mats.roof.map;
   if (!src || !src.image) return (T3.greyRoof = null);
   const c = document.createElement('canvas');
   c.width = src.image.width;
   c.height = src.image.height;
-  const g = c.getContext('2d');
+  const g = ctx2d(c);
   g.drawImage(src.image, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height),
     a = d.data;

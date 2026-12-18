@@ -1,12 +1,13 @@
 // The town in 3D, part 2 of 4 (js/town3d.js starts it): the parts of the town that never
 // change (ground, walls, gate, portal, trees), and the buildings on the plots.
 // ---------- the town that does not change ----------
-import { S, T3S } from './core.js';
+import { S, T3S, ctx2d, have } from './core.js';
 import { wildNow } from './wildgate.js';
 import { ROOF, TFIX, TLAMPS, TPROPS, TTREES, TW, TWALL, TWH, TWW, twStatic } from './townwalk.js';
 import { T3, t3Batch } from './town3d.js';
 
 export function t3World() {
+  have(T3);
   const S3 = T3.scene;
   // The ground: the 2D town's painted streets, lots, grass and flowers, laid flat.
   const tex = new THREE.CanvasTexture(twStatic());
@@ -98,14 +99,14 @@ export function t3World() {
   // Street lamps: a post and a lantern that glows after dark.
   const lb = t3Batch(),
     lantern = new THREE.MeshBasicMaterial({ color: 0xffd08a });
-  T3.lanterns = [];
+  const lanterns = (T3.lanterns = []);
   TLAMPS.forEach(([x, y]) => {
     lb.add('structure-pole', x * T3S, 0, y * T3S, 0, [0.9, 1.25, 0.9]);
     lb.add('detail-crate-small', x * T3S, 1.2, y * T3S, 0, [0.7, 0.6, 0.7]);
     const l = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.16), lantern);
     l.position.set(x * T3S, 1.27, y * T3S);
     S3.add(l);
-    T3.lanterns.push(l);
+    lanterns.push(l);
   });
   T3.lanternMat = lantern;
   S3.add(lb.done());
@@ -144,7 +145,7 @@ export function t3World() {
         c = document.createElement('canvas');
       c.width = 64;
       c.height = 8;
-      const g = c.getContext('2d');
+      const g = ctx2d(c);
       for (let i = 0; i < 8; i++) {
         g.fillStyle = i % 2 ? '#efe4cc' : col;
         g.fillRect(i * 8, 0, 8, 8);
@@ -195,7 +196,7 @@ export function t3World() {
     ),
     swirl = document.createElement('canvas');
   swirl.width = swirl.height = 128;
-  const sg = swirl.getContext('2d'),
+  const sg = ctx2d(swirl),
     gr = sg.createRadialGradient(64, 64, 4, 64, 64, 64);
   gr.addColorStop(0, '#f4ecff');
   gr.addColorStop(0.35, '#a98cff');
@@ -273,13 +274,14 @@ export const T3HOUSE = {
   forge: { wall: 'wall', storeys: 1, roof: '#8a4a3a' },
 };
 export function t3Places() {
+  have(T3);
   const sig = JSON.stringify(
     TW.places.map(q => [
       q.key,
       q.p && q.p.k,
-      q.p && q.p.hp > 0,
+      q.p && (q.p.hp ?? 0) > 0,
       q.empty,
-      q.key === 'lodge' && S.lodge.hp > 0,
+      q.key === 'lodge' && (S.lodge?.hp ?? 0) > 0,
     ]),
   );
   if (sig === T3.sig && T3.builds) return;
@@ -293,14 +295,14 @@ export function t3Places() {
       }
     });
   }
-  T3.builds = new THREE.Group();
+  const builds = (T3.builds = new THREE.Group());
   T3.glows = [];
   T3.wild = null;
   TW.places.forEach(q => {
     const g = t3Building(q);
     if (!g) return;
     g.userData.q = q;
-    T3.builds.add(g);
+    builds.add(g);
   });
   T3.scene.add(T3.builds);
 }
@@ -311,7 +313,9 @@ function t3Building(q) {
     k = q.p ? q.p.k : q.key,
     cx = (q.x + q.w / 2) * T3S,
     cz = (q.y + q.h / 2) * T3S,
-    wreck = (q.p && q.p.hp <= 0) || (q.key === 'lodge' && S.lodge.hp <= 0);
+    wreck =
+      (q.p && q.p.hp != null && q.p.hp <= 0) ||
+      (q.key === 'lodge' && S.lodge?.hp != null && S.lodge.hp <= 0);
   if (q.portal) return null;
   if (q.gate) {
     if (wildNow().open) {
@@ -353,6 +357,8 @@ function t3Building(q) {
     } else if (!magic) b.add('tower-top', cx, h, cz, 0, [s, 1, s]);
     const g = b.done();
     if (magic && !wreck) {
+      have(T3);
+      have(T3.mats);
       const cone = new THREE.Mesh(
         new THREE.ConeGeometry(s * 0.62, 1.8, 8),
         new THREE.MeshLambertMaterial({ map: T3.mats.roof && T3.mats.roof.map, color: 0x6a64d8 }),
@@ -430,6 +436,7 @@ function t3Building(q) {
 }
 // Warm window panes in front of a building's front windows, lit after dark.
 function t3Windows(g, q, cx, fz, wins, H) {
+  have(T3);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0 });
   (cx != null ? [[cx, Math.max(0, H - 2)]] : wins).forEach(([x, y]) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.3), mat);

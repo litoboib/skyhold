@@ -3,7 +3,7 @@
 // low sill. Furniture is built from simple shapes by what it is (fires, beds, tables, shelves,
 // barrels...). Gameplay stays in room coordinates; a 2D canvas laid over the view carries names,
 // speech and the tap ripple. Without WebGL, or with "3D view" off, the 2D room is drawn instead.
-import { T3S } from './core.js';
+import { T3S, have } from './core.js';
 import { FT, FX0, FY0, IH, IN, IW, IWALL } from './interior.js';
 import { T3, gfxLight, t3Free, t3Merge, t3Want } from './town3d.js';
 import { d3Flame, d3Tex } from './delve3d.js';
@@ -50,6 +50,7 @@ function i3TexMesh(geo, name, col, ux, uy) {
   return m;
 }
 function i3Flame(g, x, y, z, s) {
+  have(I3);
   const sp = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: d3Flame(),
@@ -67,6 +68,7 @@ function i3Flame(g, x, y, z, s) {
 }
 // Light from a fire, candle or orb: a few of these at most.
 function i3Light(x, y, z, col, power, range) {
+  have(I3);
   if (I3.lights.length >= 4) return;
   const l = new THREE.PointLight(col, power, range, 1.6);
   l.position.set(x, y, z);
@@ -145,9 +147,10 @@ export function i3Build() {
   });
   // Two lit windows in the back wall (room x 60-100 and 260-300), where the 2D room has them.
   I3.glass = i3Mat(0x000000, { emissive: 0xffe2a8, emissiveIntensity: 0.8 });
+  const glass = I3.glass;
   [80, IW - 80].forEach(x => {
     i3Box(deco, beam, x * T3S, 0.95, I3BACK + 0.02, 1.2, 0.95, 0.1);
-    i3Box(deco, I3.glass, x * T3S, 1.02, I3BACK + 0.05, 1.0, 0.8, 0.06);
+    i3Box(deco, glass, x * T3S, 1.02, I3BACK + 0.05, 1.0, 0.8, 0.06);
     i3Box(deco, beam, x * T3S, 1.38, I3BACK + 0.09, 0.08, 0.84, 0.04);
     i3Box(deco, beam, x * T3S, 0.9, I3BACK + 0.12, 1.3, 0.08, 0.2);
   });
@@ -202,23 +205,26 @@ export function i3Dispose() {
 }
 // The furniture, rebuilt whenever a piece is placed, moved or stored.
 export function i3Furnish() {
+  have(I3);
   if (I3.furn) {
     I3.scene.remove(I3.furn);
     t3Free(I3.furn);
-    I3.lights.forEach(l => I3.scene.remove(l));
+    const scene = I3.scene;
+    I3.lights.forEach(l => scene.remove(l));
   }
   I3.flames = [];
   I3.lights = [];
-  I3.furn = new THREE.Group();
-  I3.pieces = [];
+  const furn = (I3.furn = new THREE.Group()),
+    /** @type {import('three').Object3D[]} */
+    pieces = (I3.pieces = []);
   IN.room.props.forEach(q => {
     const g = new THREE.Group();
     g.position.set((q.x + q.w / 2) * T3S, 0, (q.y + q.h / 2) * T3S);
     i3Piece(g, q, q.w * T3S, q.h * T3S);
     t3Merge(g);
     g.userData.q = q;
-    I3.furn.add(g);
-    I3.pieces.push(g);
+    furn.add(g);
+    pieces.push(g);
   });
   I3.grid = i3Grid();
   I3.furn.add(I3.grid);
@@ -556,6 +562,7 @@ function i3Piece(g, q, w, d) {
     i3Box(g, st, 0.16, 0.5, 0, 0.05, 0.5, 0.05).rotation.z = -0.3;
   } else if (has(/orb|scry/)) {
     i3Cyl(g, stone, 0, 0, 0, 0.12, 0.18, 0.6, 8);
+    have(I3);
     I3.orb = i3Ball(
       g,
       i3Mat(0x8ab0ff, {
@@ -584,6 +591,7 @@ function i3Piece(g, q, w, d) {
     r.scale.set(w * 0.55, d * 0.55, 1);
     r.position.y = 0.015;
     g.add(r);
+    have(I3);
     I3.rune = r;
   } else if (has(/kitchen/)) {
     i3Box(g, stone, 0, 0, 0, w, 0.5, d);
@@ -612,6 +620,7 @@ function i3Piece(g, q, w, d) {
 
 // The build grid on the floor, the door's keep-clear patch and outlines of placed furniture.
 function i3Grid() {
+  have(I3);
   const g = new THREE.Group(),
     pts = [],
     y = 0.02;
@@ -638,7 +647,8 @@ function i3Grid() {
   keep.rotation.x = -Math.PI / 2;
   keep.position.set((IW / 2) * T3S, 0.022, (IH - 60) * T3S);
   g.add(keep);
-  I3.outlines = [];
+  /** @type {NonNullable<Inside3D['outlines']>} */
+  const outlines = (I3.outlines = []);
   IN.room.props.forEach(q => {
     if (!q.decor) return;
     const x0 = q.x * T3S + 0.03,
@@ -661,7 +671,7 @@ function i3Grid() {
     ln.computeLineDistances();
     ln.userData.d = q.decor;
     g.add(ln);
-    I3.outlines.push(ln);
+    outlines.push(ln);
   });
   return g;
 }
