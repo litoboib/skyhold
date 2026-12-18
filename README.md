@@ -472,9 +472,12 @@ The streets are drawn in 3D in the style of an action RPG (Diablo IV, Path of Ex
 tilted camera follows your champion through a lit town with real shadows. Houses are put
 together from Quaternius' Medieval Village MegaKit (plaster or brick walls, windows, doors and
 tiled roofs tinted per building); towers, the town wall and small props from Kenney's Retro
-Fantasy Kit. Champions are Kenney's
-Animated Characters Retro, repainted into tunics in their role's colour (your hero's own colour
-for the hero), and they walk, run and idle. Gameplay stays on the ground plane, exactly as in 2D.
+Fantasy Kit. Champions are Quaternius'
+Universal Base Characters in the Fantasy outfits' peasant clothes, with a shirt in their role's
+colour (your hero's own colour for the hero) and hair coloured by name; they move with the
+Universal Animation Library (walk, run, idle, sword swing, spell, death). Goblins are the
+Bestiary's Puglin and imps its Imp; other monsters are still Kenney's Animated Characters
+Retro, repainted. Gameplay stays on the ground plane, exactly as in 2D.
 Buildings between the camera and you turn see-through. Lamps, lit windows and the portal light
 the town at night. Turn **3D view** off in Settings for the flat 2D town and dungeons. Phones
 without WebGL get 2D automatically.
@@ -519,9 +522,14 @@ node scripts/pack3d.mjs
 ```
 
 The full Quaternius packs are too big for the repository; they are kept as files on its
-`art-quaternius` release (Medieval Village MegaKit, Dungeon Monsters Bestiary). `art/quaternius-village`
+`art-quaternius` release (Medieval Village MegaKit, Dungeon Monsters Bestiary, Universal Base
+Characters, Modular Character Outfits, Universal Animation Library 1 and 2, Fantasy Props
+MegaKit). `art/quaternius-village`
 holds only the pieces the town builds with, made small by `scripts/village3d.mjs` (it lists them;
-see its first lines to run it). In the game they are named `v:<piece>`.
+see its first lines to run it). In the game they are named `v:<piece>`. `art/quaternius-chars`
+holds the figures and clips, made by `scripts/chars3d.mjs` from the character packs: heads, hair
+and outfits joined on one skeleton, finger bones folded into the hands, simplified to about 2,200
+triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
 
 A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
 `art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
@@ -666,7 +674,8 @@ scripts/balance.js  Balance sweep: plays levels headless many times (npm run bal
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
                     the pieces of Quaternius' Medieval Village MegaKit the town uses
-                    (quaternius-village); art/custom holds champions' own models
+                    (quaternius-village), Quaternius' figures and clips (quaternius-chars);
+                    art/custom holds champions' own models
 ```
 
 Each file is an ES module: it `export`s what it declares and `import`s what it uses from the

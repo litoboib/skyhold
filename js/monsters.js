@@ -24,7 +24,7 @@ export const FAMILY = {
     col: '#6f9e3a',
     fx: '#8fc456',
     draw: 'ears',
-    look: { body: 'small', skin: 'zombie-masculine', s: 0.31, tint: [0.8, 1.15, 0.55] },
+    look: { body: 'q-puglin', s: 0.67 },
     spd: 70,
     cd: 1.1,
     hp: 1,
@@ -265,7 +265,7 @@ export const MONSTER = {
     spd: 1.15,
     size: 0.85,
     col: '#b5653a',
-    look: { s: 0.27, tint: [1.2, 0.72, 0.5] },
+    look: { s: 0.58, tint: [1.5, 0.8, 0.6] },
     d: 'Quick little trap-setters that swarm in numbers.',
   },
   goblin_archer: {
@@ -299,7 +299,7 @@ export const MONSTER = {
     atk: 1.15,
     size: 1.1,
     col: '#8a6a3a',
-    look: { s: 0.34, tint: [1, 0.85, 0.5] },
+    look: { s: 0.74, tint: [1.2, 0.9, 0.6] },
     d: 'A bigger, disciplined cousin of the goblin.',
   },
   goblin_knight: {
@@ -312,7 +312,7 @@ export const MONSTER = {
     spd: 0.85,
     size: 1.15,
     col: '#5d6b4a',
-    look: { s: 0.35, tint: [0.62, 0.75, 0.55] },
+    look: { s: 0.76, tint: [0.75, 0.8, 0.7] },
     d: 'Armored in scrap plate; hard to bring down.',
   },
   goblin_warchief: {
@@ -626,7 +626,7 @@ export const MONSTER = {
     shot: 'bolt',
     sc: '#ff9a3a',
     size: 0.75,
-    look: { s: 0.3 },
+    look: { body: 'q-imp', s: 0.52 },
     d: 'Tiny, cruel, and throws fire.',
   },
   hellhound: {

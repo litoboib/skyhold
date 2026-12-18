@@ -10,23 +10,25 @@ const { open, newGame, wait3d, ok, ROOT } = require('./lib'),
 const KB = 1024,
   SLOW = process.env.CI ? 2 : 1,
   LIMIT = {
-    // The whole game in one file (dist/skyhold.html).
-    file: 2500 * KB,
+    // The whole game in one file (dist/skyhold.html); raised from 2500 KB for Quaternius' art.
+    file: 2900 * KB,
     // three.js, cut down to the parts the game uses (scripts/vendor3d.js).
     three: 650 * KB,
-    // The packed 3D art (js/assets3d.js); raised from 1000 KB for the village houses.
-    art: 1250 * KB,
+    // The packed 3D art (js/assets3d.js); raised from 1000 KB for the village houses and
+    // Quaternius' figures.
+    art: 1650 * KB,
     // From opening the page until the lobby can be used.
     ready: 1500 * SLOW,
     // From walking into town until the 3D town is drawn.
     town3d: 4000 * SLOW,
     // Draw calls per frame in each 3D scene (tests/scenes.js): how many separate things the
     // graphics chip is asked to draw, the main cost on phones. Measured with npm run perf;
-    // each limit is about half again what it draws now.
+    // each limit is about half again what it draws now (raised when champions became Quaternius'
+    // figures, which draw in four parts: skin, clothes, shirt and hair).
     calls: {
-      'town in 3D': 50,
-      'dungeon level 3 in 3D': 35,
-      'goblin town battle in 3D': 50,
+      'town in 3D': 65,
+      'dungeon level 3 in 3D': 50,
+      'goblin town battle in 3D': 75,
       'room in 3D': 45,
     },
   };

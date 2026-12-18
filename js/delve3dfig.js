@@ -8,7 +8,7 @@ import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset } from './fx.js';
 import { T3, t3Free } from './town3d.js';
-import { t3Body, t3CustomOf, t3Own, t3Skin } from './town3dfig.js';
+import { T3Q, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
 
 function d3MonSkin(t) {
@@ -106,30 +106,48 @@ function d3MakeFig(o, mon) {
     g.add(pp.o);
   } else {
     have(T3.chars);
-    const body = t ? t.body : t3Body(o.c), // t: a monster's look
-      m = THREE.cloneSkinned(T3.chars[/** @type {string} */ (body)]),
-      mat = (t ? d3MonSkin(t) : t3Skin(o.c, body)).clone();
-    if (t && t.ghost) {
-      mat.transparent = true;
-      mat.opacity = 0.78;
-      mat.emissive = new THREE.Color(0x1a2a55);
-    }
-    m.traverse(x => {
-      if (x instanceof THREE.Mesh) {
-        x.material = mat;
-        x.castShadow = !(t && t.ghost);
-        x.frustumCulled = false;
+    // t: a monster's look. Champions, and monsters with a 'q-' body, are Quaternius' figures
+    // (each part with its own material); the other monsters are Kenney's, repainted.
+    const body = /** @type {string} */ (t ? t.body : t3Body(o.c)),
+      q = body.startsWith('q-');
+    /** @type {import('three').Object3D} */
+    let m;
+    if (q) {
+      const fig = t
+        ? t3QFig(body, null, t.tint)
+        : t3QFig(body, o.c.hero && o.c.col ? o.c.col : RCOL[o.c.role], null, t3Hair(o.c));
+      m = fig.o;
+      // each figure its own copies, since a struck figure flashes on its own
+      f.mats = fig.mats.map(x => x.clone());
+      let i = 0;
+      m.traverse(x => {
+        if (x instanceof THREE.Mesh) x.material = f.mats[i++];
+      });
+    } else {
+      m = THREE.cloneSkinned(T3.chars[body]);
+      const mat = d3MonSkin(t).clone();
+      if (t && t.ghost) {
+        mat.transparent = true;
+        mat.opacity = 0.78;
+        mat.emissive = new THREE.Color(0x1a2a55);
       }
-    });
-    m.scale.setScalar((t ? (t.s ?? 1) : 0.42) * (o.boss ? 1.5 : 1));
+      m.traverse(x => {
+        if (x instanceof THREE.Mesh) {
+          x.material = mat;
+          x.castShadow = !(t && t.ghost);
+          x.frustumCulled = false;
+        }
+      });
+      f.mats = [mat];
+    }
+    m.scale.setScalar((t ? (t.s ?? 1) : T3Q * t3Size(o.c)) * (o.boss ? 1.5 : 1));
     f.o = m;
-    f.mats = [mat];
     f.mixer = new THREE.AnimationMixer(m);
     f.act = {};
     const clips = T3.clips;
     have(clips);
     ['idle', 'walk', 'run', 'attack', 'shoot', 'death'].forEach(k => {
-      const a = f.mixer.clipAction(clips[k]);
+      const a = f.mixer.clipAction(clips[(q ? 'q-' : '') + k]);
       if (k === 'attack' || k === 'shoot' || k === 'death') {
         a.setLoop(THREE.LoopOnce, 1);
         a.clampWhenFinished = true;
@@ -150,7 +168,7 @@ function d3MakeFig(o, mon) {
           side: THREE.DoubleSide,
         }),
       );
-      crown.position.y = (t?.s ?? 1) * 1.5 * 3.9;
+      crown.position.y = (t?.s ?? 1) * 1.5 * (q ? 1.9 : 3.9);
       g.add(crown);
     }
   }
