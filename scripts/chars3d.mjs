@@ -1,6 +1,6 @@
 // Builds the game's figures from Quaternius' character packs (CC0; the full packs are on the
 // repository's art-quaternius release) into art/quaternius-chars:
-// - champions: a base body's head, eyes and hair joined to an outfit, all on one skeleton;
+// - champions: a base body's head, hands, eyes and hair joined to an outfit, all on one skeleton;
 // - monsters from the Bestiary;
 // - animations from the Universal Animation Library, one small GLB per clip.
 // The packs all share one skeleton, so every clip plays on every figure. Models keep only their
@@ -35,7 +35,8 @@ const BASE = 'Universal Base Characters[Standard]/Base Characters/Godot - UE/',
   },
   TRIS = 2200;
 
-// Figure name → what it is made of. head: keep only the base body's head (the outfit is the rest).
+// Figure name → what it is made of: a base body (only its head and hands are kept; the outfit is
+// the rest), an outfit and hair; or a beast from the Bestiary.
 export const FIGURES = {
   'male-peasant': {
     base: 'Superhero_Male_FullBody',
@@ -249,13 +250,18 @@ function noFingers(doc) {
   r.listNodes().forEach(n => FINGER.test(n.getName()) && n.dispose());
 }
 
-// Keeps only the triangles of mesh node n that move with the head (its face, ears and hair line).
-function headOnly(n) {
+// Keeps only the triangles of mesh node n that move with the head (its face, ears and hair line)
+// or a hand (palm and fingers): the outfit covers the rest, and leaves the hands bare.
+function headAndHands(n) {
   const joints = n
       .getSkin()
       .listJoints()
       .map(j => j.getName()),
-    keep = new Set(['Head', 'neck_01'].map(nm => joints.indexOf(nm)));
+    keep = new Set(
+      joints
+        .map((nm, i) => (/^(Head|neck_01|hand_[lr])$/.test(nm) || FINGER.test(nm) ? i : -1))
+        .filter(i => i >= 0),
+    );
   for (const p of n.getMesh().listPrimitives()) {
     const J = p.getAttribute('JOINTS_0'),
       W = p.getAttribute('WEIGHTS_0'),
@@ -292,7 +298,7 @@ for (const [name, f] of Object.entries(FIGURES)) {
     for (const n of doc.getRoot().listNodes())
       if (n.getMesh() && n.getSkin() && !/Eye/.test(n.getName())) {
         if (/Eyebrows/.test(n.getName())) continue;
-        headOnly(n);
+        headAndHands(n);
       }
     for (const part of [path.join(OUTFIT, f.outfit), ...f.hair.map(h => path.join(HAIR, h))])
       mergeDocuments(doc, await read(path.join(src, part + '.gltf')));

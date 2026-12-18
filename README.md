@@ -529,7 +529,7 @@ MegaKit). `art/quaternius-village`
 holds only the pieces the town builds with, made small by `scripts/village3d.mjs` (it lists them;
 see its first lines to run it). In the game they are named `v:<piece>`. `art/quaternius-chars`
 holds the figures and clips, made by `scripts/chars3d.mjs` from the character packs: heads, hair
-and outfits joined on one skeleton, finger bones folded into the hands, simplified to about 2,200
+and outfits joined on one skeleton (only the base body's head and hands are kept), finger bones folded into the hands, simplified to about 2,200
 triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
 `art/quaternius-props` holds the room furniture (beds, tables, benches, anvils, barrels, crates,
 bookcases...), made by `scripts/props3d.mjs` from the props pack, about 400 triangles each; in the
