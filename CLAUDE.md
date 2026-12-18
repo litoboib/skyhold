@@ -77,3 +77,7 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - Explain in plain words; the owner is not a programmer.
 - If the owner interrupts or says stop, stop and wait.
 - Do not open pull requests unless asked.
+- Changes are batched: while a pull request is open, add new work to it rather than opening
+  another. The owner merges when happy with the lot (after trying it in the preview), and
+  merging is what puts it on the phone app (GitHub Pages, `.github/workflows/site.yml`). After a
+  merge, start the next batch from the new main.
