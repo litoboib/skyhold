@@ -1,0 +1,307 @@
+/* Places in town: Magic Tower wings, wanderers, building interiors, a fallen town and the walkable town. (The files in css/ load in the order index.html lists them.) */
+/* Magic Tower wings */
+.twg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tw {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  opacity: 0.7;
+}
+.tw.on {
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.tw > span {
+  font-size: calc(22px * var(--ts, 1));
+}
+.tw > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.tw small {
+  color: var(--mute);
+}
+.tw em {
+  font-style: normal;
+  font-size: calc(12px * var(--ts, 1));
+  white-space: nowrap;
+  color: var(--mute);
+}
+.erun {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+/* Town wanderers (js/wander.js) */
+.wkr {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -80%);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1.5px solid rgba(60, 50, 90, 0.35);
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: calc(13px * var(--ts, 1));
+  line-height: 21px;
+  cursor: pointer;
+  color: inherit;
+}
+.wkr .av {
+  animation: wkb 0.5s ease-in-out infinite alternate;
+}
+.wkr.idle .av,
+.noanim .wkr .av {
+  animation: none;
+}
+.wkr.flip .av {
+  scale: -1 1;
+}
+.wkr img.pic {
+  width: 20px;
+  height: 20px;
+}
+.wkr.on {
+  box-shadow: 0 0 0 2px var(--acc);
+}
+@keyframes wkb {
+  to {
+    translate: 0 -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wkr .av {
+    animation: none;
+  }
+}
+.wkr.found::after {
+  content: '✨';
+  position: absolute;
+  top: -9px;
+  right: -8px;
+  font-size: calc(11px * var(--ts, 1));
+}
+/* Building interiors (js/interior.js) */
+#inside {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #15110e;
+}
+#inside .iwrap {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  margin: 0 auto;
+}
+#icv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.itop {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(20, 16, 12, 0.85);
+  color: #f3e9d6;
+}
+.itop button,
+.ipan .cta {
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: var(--acc);
+  color: #fff;
+  cursor: pointer;
+}
+.ipan {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(20, 16, 12, 0.9);
+  color: #f3e9d6;
+  font-size: calc(14px * var(--ts, 1));
+  line-height: 1.4;
+}
+.ipan .cta {
+  display: block;
+  margin-top: 8px;
+}
+.ipan .irow {
+  display: flex;
+  gap: 8px;
+}
+.ipan small {
+  color: #c9bda8;
+}
+.itop #ibuild {
+  background: #4a3f36;
+}
+.itop #ibuild.on {
+  background: #d9a43a;
+  color: #2a1d14;
+}
+.ipan .ibh {
+  margin-bottom: 6px;
+}
+.ifurs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.ifur {
+  flex: 0 0 auto;
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ifur b {
+  font-size: calc(22px * var(--ts, 1));
+}
+.ifur span {
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 700;
+}
+.ifur small {
+  font-size: calc(10px * var(--ts, 1));
+}
+.ifur.on {
+  border-color: #ffd34d;
+  background: rgba(255, 211, 77, 0.15);
+}
+.ifur:disabled {
+  opacity: 0.4;
+}
+.wishes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wish {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.wish b {
+  font-size: calc(22px * var(--ts, 1));
+}
+.wish span {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+}
+.wish small {
+  font-weight: 400;
+  color: var(--mute);
+}
+.wish.ok {
+  box-shadow: inset 0 0 0 2px var(--hp);
+}
+/* A fallen town (units.js lostCheck) */
+#lost {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 10, 8, 0.92);
+  color: #f3e9d6;
+}
+#lost .lostc {
+  max-width: 380px;
+  text-align: center;
+}
+#lost .lostp {
+  font-size: calc(64px * var(--ts, 1));
+}
+#lost h2 {
+  margin: 6px 0 10px;
+  font-size: calc(28px * var(--ts, 1));
+}
+#lost .lostm {
+  color: #c9bda8;
+  font-size: calc(14px * var(--ts, 1));
+}
+/* The walkable town (js/townwalk.js); shares the interior's bars and panel */
+#townwalk {
+  position: absolute;
+  inset: 0;
+  background: #2b2236;
+}
+#townwalk #tpan {
+  bottom: 54px;
+  z-index: 3;
+}
+#tbar .tsp {
+  flex: 1;
+}
+#tbar .wx {
+  margin-left: 4px;
+}
+#t3c {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#tcv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.bb.slim .walk {
+  margin-left: auto;
+  font-weight: 700;
+}
+#tbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-align: left;
+}
+#tbar .wx {
+  white-space: nowrap;
+}

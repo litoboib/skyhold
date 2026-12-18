@@ -29,7 +29,7 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 
 ## How the code is laid out
 
-- `index.html` + `css/style.css` + `js/*.js` (ES modules). `js/game.js` imports every module in
+- `index.html` + `css/*.css` (one per screen, in index.html's order) + `js/*.js` (ES modules). `js/game.js` imports every module in
   load order and exposes each export on `window` (read-only) for tests and the console.
 - `vendor/three.min.js` (only the parts of three.js used; rebuild with `scripts/vendor3d.js`)
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.

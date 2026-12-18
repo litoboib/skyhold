@@ -1,0 +1,114 @@
+/* The page itself: fonts, colours (light and dark), and the plain elements. (The files in css/ load in the order index.html lists them.) */
+/* The game's fonts, kept with the game (assets/fonts, SIL Open Font License), so they look the
+   same everywhere and work offline. */
+@font-face {
+  font-family: 'MedievalSharp';
+  src: url('../assets/fonts/medievalsharp-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nunito Sans';
+  src: url('../assets/fonts/nunito-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nunito Sans';
+  src: url('../assets/fonts/nunito-sans-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --sky1: #c4d8ee;
+  --sky2: #e8def2;
+  --panel: #fbf9fd;
+  --ink: #2a2740;
+  --mute: #6a6784;
+  --line: #cfc9e0;
+  --grass: #79a35f;
+  --soil: #8a6648;
+  --acc: #5a4bb5;
+  --hp: #4f9a63;
+  --bad: #b3452f;
+  --hud: #18424d;
+  --hud2: #0f2e37;
+  --hudl: #6aa3ad;
+  --hudt: #e8f3f0;
+  --hudm: #9cc0c6;
+  --g1: #9cc65f;
+  --g2: #86b24d;
+  --dirt: #cfa97c;
+  --dirt2: #b58a5e;
+  --road: #e6cfa8;
+  --roadl: #b88f64;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --sky1: #1a2440;
+    --sky2: #2a2146;
+    --panel: #262340;
+    --ink: #ece9f8;
+    --mute: #a7a3c4;
+    --line: #3d3960;
+    --grass: #5b8247;
+    --soil: #6b4e37;
+    --acc: #9d90f0;
+    --hp: #69bd80;
+    --bad: #e58b73;
+    --g1: #4f7a3a;
+    --g2: #43692f;
+    --dirt: #7c5e42;
+    --dirt2: #684c33;
+    --road: #9a7b58;
+    --roadl: #5b4430;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --sky1: #1a2440;
+  --sky2: #2a2146;
+  --panel: #262340;
+  --ink: #ece9f8;
+  --mute: #a7a3c4;
+  --line: #3d3960;
+  --grass: #5b8247;
+  --soil: #6b4e37;
+  --acc: #9d90f0;
+  --hp: #69bd80;
+  --bad: #e58b73;
+  --g1: #4f7a3a;
+  --g2: #43692f;
+  --dirt: #7c5e42;
+  --dirt2: #684c33;
+  --road: #9a7b58;
+  --roadl: #5b4430;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: 'Nunito Sans', system-ui, sans-serif;
+  background: linear-gradient(var(--sky1), var(--sky2));
+  min-height: 100%;
+}
+body {
+  font-size: calc(16px * var(--ts, 1));
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 12px 28px;
+}
+h1 {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+  font-size: calc(30px * var(--ts, 1));
+  margin: 2px 0 8px;
+}

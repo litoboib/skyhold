@@ -1,0 +1,135 @@
+/* Little picture effects on the map, and the weather. (The files in css/ load in the order index.html lists them.) */
+.pt {
+  position: absolute;
+  font-size: calc(16px * var(--ts, 1));
+  transform: translate(-50%, -70%);
+  z-index: 2;
+  pointer-events: none;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.pt0 {
+  top: 26.7%;
+  animation-name: pa;
+  animation-duration: 18s;
+}
+.pt1 {
+  left: 50%;
+  animation-name: pb;
+  animation-duration: 14s;
+}
+.pt2 {
+  top: 46.3%;
+  animation-name: pa;
+  animation-duration: 22s;
+  animation-delay: -7s;
+}
+@keyframes pa {
+  from {
+    left: 4%;
+  }
+  to {
+    left: 96%;
+  }
+}
+@keyframes pb {
+  from {
+    top: 28%;
+  }
+  to {
+    top: 60%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt {
+    animation: none !important;
+  }
+  .pt0 {
+    left: 30%;
+  }
+  .pt2 {
+    left: 70%;
+  }
+  .pt1 {
+    top: 56%;
+  }
+}
+.wxo,
+.wxp {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.wxo.night {
+  background: rgba(14, 22, 60, 0.38);
+}
+.wxo.dusk {
+  background: rgba(255, 130, 70, 0.14);
+}
+.wxo.dawn {
+  background: rgba(255, 190, 140, 0.12);
+}
+.wxp.cloudy {
+  background: rgba(120, 130, 150, 0.12);
+}
+.wxp.fog {
+  background: rgba(235, 240, 245, 0.38);
+}
+.wxp.heat {
+  background: rgba(255, 200, 80, 0.14);
+}
+.wxp.rain,
+.wxp.storm {
+  background-image: repeating-linear-gradient(
+    105deg,
+    rgba(200, 220, 255, 0.4) 0 1px,
+    transparent 1px 9px
+  );
+  background-size: 40px 40px;
+  animation: rain 0.5s linear infinite;
+}
+.wxp.storm {
+  background-color: rgba(30, 35, 60, 0.28);
+}
+.wxp.snow {
+  background-image:
+    radial-gradient(#fff 1.2px, transparent 1.6px), radial-gradient(#fff 1px, transparent 1.4px);
+  background-size:
+    28px 28px,
+    19px 19px;
+  background-position:
+    0 0,
+    9px 11px;
+  animation: snow 6s linear infinite;
+  opacity: 0.85;
+}
+@keyframes rain {
+  to {
+    background-position: -10px 40px;
+  }
+}
+@keyframes snow {
+  to {
+    background-position:
+      0 28px,
+      9px 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wxp {
+    animation: none !important;
+  }
+}
+.wx {
+  border: 1px solid var(--hudl);
+  background: var(--hud2);
+  color: var(--hudt);
+  border-radius: 9px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: calc(12.5px * var(--ts, 1));
+  cursor: pointer;
+  margin-right: 8px;
+}

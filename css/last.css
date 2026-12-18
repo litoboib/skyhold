@@ -1,0 +1,67 @@
+/* Loaded last so they win: screen-reader text, finger-sized taps, short screens, saved error reports and the open-from-disk notice. (The files in css/ load in the order index.html lists them.) */
+/* Read by screen readers, not shown. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Small round buttons keep their look but take taps from a finger-sized area around them. */
+.x::before,
+.wx::before,
+.wkr::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.wx {
+  position: relative;
+}
+#sclose {
+  width: 32px;
+  height: 32px;
+  top: 4px;
+  right: 4px;
+}
+.srow {
+  margin-bottom: 4px;
+}
+.srow input[type='range'] {
+  height: 28px;
+  margin: 0;
+}
+.stog {
+  min-height: 32px;
+  margin: 0;
+}
+/* On a short screen the Settings dialog scrolls rather than running off the top. */
+.sbox {
+  box-sizing: border-box;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+/* Saved error reports in Settings (js/crash.js). */
+.serr {
+  margin: 8px 0;
+  font-size: calc(14px * var(--ts, 1));
+}
+.serr .crow {
+  margin-top: 6px;
+}
+
+/* Shown when index.html is opened from disk (it needs a server; see the README). */
+.filenote {
+  position: fixed;
+  z-index: 99;
+  inset: 12px 12px auto;
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff3c4;
+  color: #3a2a00;
+  font-size: calc(14px * var(--ts, 1));
+}
