@@ -48,6 +48,7 @@ export function t3Skin(c, body) {
           bl = a[i + 2],
           skin = r - bl > 38 && r > gg;
         if (skin) continue;
+        /** @type {number[] | null} */
         let to = null;
         if (x < 160 && y >= 120) to = y > 236 ? trim : tunic;
         else if (x >= 160 && x < 206 && y >= 32 && y < 130) to = boots;

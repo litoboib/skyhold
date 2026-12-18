@@ -229,6 +229,7 @@ function twPath(a, b) {
   const [si, sj] = cell(a.x, a.y);
   let [ti, tj] = cell(b.x, b.y);
   if (!free(ti, tj)) {
+    /** @type {number[] | null} */
     let best = null;
     for (let r = 1; r < 6 && !best; r++)
       for (let di = -r; di <= r && !best; di++)

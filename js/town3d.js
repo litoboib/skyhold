@@ -574,11 +574,12 @@ function t3GreyRoof() {
   if (T3.greyRoof !== undefined) return T3.greyRoof;
   const src = T3.mats.roof && T3.mats.roof.map;
   if (!src || !src.image) return (T3.greyRoof = null);
-  const c = document.createElement('canvas');
-  c.width = src.image.width;
-  c.height = src.image.height;
+  const img = /** @type {HTMLImageElement} */ (src.image),
+    c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
   const g = ctx2d(c);
-  g.drawImage(src.image, 0, 0);
+  g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height),
     a = d.data;
   let sum = 0;
