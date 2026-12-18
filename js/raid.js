@@ -42,6 +42,7 @@ import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { D3, d3Dispose, d3Want } from './delve3d.js';
 import { d3Draw, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
+import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
 import { draw } from './ui.js';
 import { SET, saveSet, sfx } from './audio.js';
 
@@ -600,7 +601,7 @@ function raidOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div>${miniHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
       0, 1, 2, 4,
     ]
       .map(
@@ -611,6 +612,7 @@ function raidOpen() {
         '',
       )}</div><button id="rret">${t('raid.retreat')}</button></div><div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
+    miniBind(o);
     o.querySelectorAll('[data-rs]').forEach(
       b =>
         (b.onclick = () => {
@@ -707,6 +709,8 @@ function raidOpen() {
   o.hidden = false;
   byId('rres').hidden = true;
   if ((R.ex || R.mode === 'defense') && !R.auto) t3Ensure();
+  // Each battle starts with the mini-map closed.
+  miniToggle(false);
   raidHud(true);
   R.last = performance.now();
   const loop = now => {
@@ -810,6 +814,7 @@ export function raidHud(full) {
         ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
         : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
   partyHud();
+  miniDraw();
   g('rmsg').textContent = R.msgT > 0 ? R.msg : '';
   g('rmsg').classList.toggle('on', R.msgT > 0);
   document

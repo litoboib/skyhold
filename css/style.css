@@ -1577,6 +1577,43 @@ h2 > .av-legend,
 .rmp > i {
   background: linear-gradient(90deg, #2f6fd1, #69a8ff);
 }
+/* The mini-map (js/minimap.js): a small button under the top bar; the map opens below it. */
+.rmapb {
+  position: absolute;
+  top: 52px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #6b5a48;
+  background: linear-gradient(180deg, rgba(42, 34, 27, 0.92), rgba(20, 16, 13, 0.92));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  font-size: calc(18px * var(--ts, 1));
+  cursor: pointer;
+}
+.rmapb.on {
+  border-color: #ffd34d;
+  box-shadow: 0 0 0 2px #ffd34d;
+}
+.rmini {
+  position: absolute;
+  top: 98px;
+  right: 8px;
+  width: min(48%, 220px);
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1px solid #6b5a48;
+  background: rgba(10, 8, 6, 0.88);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  text-align: center;
+  cursor: pointer;
+  z-index: 2;
+}
+.rmini canvas {
+  display: block;
+  margin: 0 auto;
+}
 .rmsg {
   position: absolute;
   top: 40%;

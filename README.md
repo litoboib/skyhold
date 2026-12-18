@@ -373,6 +373,9 @@ chests (often guarded). Nothing happens until you act:
   bars with their skills and usable bag items in one row (swipe it sideways if there are more).
   Tap the ground to send just them there: they hold that spot until the party moves on. Tap a
   monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+- **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
+  party has explored: at first just where they stand, then more as they go. Champions, open
+  doors, unopened chests and monsters in sight show as dots. Tap the map to close it.
 - **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
@@ -601,6 +604,7 @@ js/                 Game code, loaded in this order:
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, darkness and torchlight
+  minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
   wander.js         Town wandering: champions walking the roads, hourly finds and meetings
