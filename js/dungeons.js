@@ -27,11 +27,16 @@ export const RAID = {
   heroDmg: 1,
   atkCd: { tank: 1.1, melee: 0.9, ranged: 1.2, healer: 1.2 },
   speed: { tank: 85, melee: 95, ranged: 90, healer: 90 },
-  // Mana: full at the start of each battle. It never refills during a fight (only a mana tonic
-  // restores it then); between fights it comes back at manaRest per second.
+  // Mana: full at the start of each battle. It never refills in combat (only a mana tonic
+  // restores it then); out of combat it comes back at manaRest per second.
   mana: { tank: 150, melee: 150, ranged: 150, healer: 300 },
   manaRest: { tank: 5, melee: 5, ranged: 5, healer: 7 },
-  hpRest: 0.03, // between fights, health comes back at this share of the maximum per second
+  // Out of combat (RAID.calm seconds without attacking, casting, being hit, being targeted or
+  // standing within an awake monster's reach, plus calmReach), health comes back at hpRest of
+  // the maximum per second, and mana at manaRest per second.
+  calm: 8,
+  calmReach: 30,
+  hpRest: 0.03,
   // Mana skills: tank Taunt, melee Cleave, ranged Volley/Blast, enhancer Rally, sabotager Hex.
   skill: {
     tank: { mp: 30, cd: 8 },

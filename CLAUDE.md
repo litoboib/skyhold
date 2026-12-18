@@ -13,9 +13,11 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 - **Permadeath.** Fallen champions stay dead. Never add save export/import, save slots, or
   anything else that would let a player undo a loss.
 - **Save versions are fine** as long as an upgrade never makes the game easier.
-- **No healing during fights.** While monsters are fighting the party, health comes back only
-  from a healer's spells (including heal-over-time spells) or potions, and mana only from a mana
-  tonic. Once a fight is over and all is quiet, health and mana slowly refill (RAID.hpRest,
+- **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
+  without attacking, casting a spell, being hit, being a monster's target or standing within an
+  awake monster's attack range. In combat, health
+  comes back only from a healer's spells (including heal-over-time spells) or potions, and mana
+  only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.
 - **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic

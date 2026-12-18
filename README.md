@@ -380,9 +380,10 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
   party has explored: at first just where they stand, then more as they go. Champions, open
   doors, unopened chests and monsters in sight show as dots. Tap the map to close it.
-- **Health and mana** never come back by themselves while monsters are fighting the party:
-  health only from a healer's spells and potions, mana only from a mana tonic. Once the fight is
-  over and all is quiet, both slowly refill (`RAID.hpRest`, `RAID.manaRest`).
+- **Health and mana** never come back by themselves in combat: health only from a healer's
+  spells and potions, mana only from a mana tonic. A champion is out of combat once they have
+  gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit, being a monster's
+  target or standing within an awake monster's attack range; then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
 - **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`

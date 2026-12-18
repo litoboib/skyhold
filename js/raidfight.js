@@ -28,6 +28,7 @@ export function raidToast(m) {
 }
 export function raidHurtGob(g, d, u, kind) {
   if (g.dead) return;
+  if (u) u.calm = 0; // attacking puts a champion in combat (see raidStep)
   if (R.debuff.Wither > 0) d *= SUPPORT.Wither;
   if (u && u.rune && u.rune.els.includes(famOf(R.mon).weak)) d *= 1 + ENCHANT.weak;
   if (u && u.c && u.c.legend === 'emberlyn' && !u.clone) d *= 2 - u.hp / u.max;
@@ -102,6 +103,7 @@ export function raidHurtGob(g, d, u, kind) {
 }
 function raidHurtUnit(u, d, from) {
   if (u.dead) return;
+  u.calm = 0; // in combat (see raidStep)
   d = Math.max(
     1,
     Math.round(
@@ -537,6 +539,10 @@ export function raidHeal(u, alive, aggro, only) {
   return true;
 }
 
+// Whether champion u stands where awake monster g could attack them: within its reach (close by
+// for a melee monster, its shooting range for archers and casters) with a clear line to them.
+const inReachOf = (g, u) =>
+  !g.dead && rdist(g, u) <= (g.rng || 22) + RAID.calmReach && (!R.ex || dClear(g, u));
 export function raidStep(dt) {
   if (!R || R.over) return;
   R.t += dt;
@@ -573,13 +579,17 @@ export function raidStep(dt) {
     u.hitT = Math.max(0, u.hitT - dt);
     if (u.tagT) u.tagT = Math.max(0, u.tagT - dt);
     if (!u.tagT) u.tag = '';
-    // Nothing comes back by itself while monsters are fighting the party: health only from a
-    // healer's spells and potions, mana only from a mana tonic. Once the fight is over and all is
-    // quiet, both slowly refill.
-    if (!fighting) {
+    // Out of combat: a champion who for RAID.calm seconds has not attacked, cast a spell (spent
+    // mana), been hit or been a monster's target. Only then do their health and mana slowly
+    // refill; in combat, health comes back only from a healer's spells and potions, and mana
+    // only from a mana tonic.
+    if (u.mp < (u.mpWas ?? u.mp) || aggro.some(g => g.tgt === u || inReachOf(g, u))) u.calm = 0;
+    u.calm = (u.calm || 0) + dt;
+    if (u.calm >= RAID.calm) {
       u.mp = Math.min(u.mmax, u.mp + RAID.manaRest[u.beh] * dt);
       u.hp = Math.min(u.max, u.hp + u.max * RAID.hpRest * dt);
     }
+    u.mpWas = u.mp;
     u.hid = Math.max(0, (u.hid || 0) - dt);
     u.wall = Math.max(0, (u.wall || 0) - dt);
     u.wcd = Math.max(0, (u.wcd || 0) - dt);
