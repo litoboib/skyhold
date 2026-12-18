@@ -22,7 +22,7 @@ const noHealers = () => {
 module.exports = {
   // The owner's rule: no healing with time. Health comes back only from a healer's spells or a
   // potion, and every battle starts at full health.
-  'no healing over time, and every battle starts at full health': () =>
+  'no healing during fights, and every battle starts at full health': () =>
     withPage({ seed: 'rules' }, async page => {
       const r = await page.evaluate(noHealers => {
         eval('(' + noHealers + ')')();
@@ -34,9 +34,13 @@ module.exports = {
         const healed = [];
         let last = R.units.map(u => u.hp);
         for (let i = 0; i < 400 && !R.over; i++) {
+          // Only champions in combat count: out of combat (RAID.calm quiet seconds), health may
+          // slowly come back (the next test).
+          const inCombat = R.units.map(u => (u.calm || 0) + 0.05 < RAID.calm);
           raidStep(0.05);
           R.units.forEach((u, j) => {
-            if (u.hp > last[j]) healed.push(`${u.name} ${last[j]} → ${u.hp} at step ${i}`);
+            if (inCombat[j] && u.hp > last[j])
+              healed.push(`${u.name} ${last[j]} → ${u.hp} at step ${i}`);
           });
           last = R.units.map(u => u.hp);
         }
@@ -53,9 +57,52 @@ module.exports = {
         UI.busy = false;
         return { healed: healed.slice(0, 3), hurt, full };
       }, noHealers.toString());
-      eq(r.healed, [], 'nobody healed without a healer or a potion');
+      eq(r.healed, [], 'nobody healed in a fight without a healer or a potion');
       ok(r.hurt > 0, 'the party was hurt when it left');
       ok(r.full, 'the next battle starts at full health');
+    }),
+  'out of combat for 8 seconds, health and mana slowly come back': () =>
+    withPage({ seed: 'rules' }, async page => {
+      const r = await page.evaluate(noHealers => {
+        eval('(' + noHealers + ')')();
+        startDungeon(2);
+        if (R.raf) cancelAnimationFrame(R.raf);
+        // At the entrance, before any monster has woken.
+        const u = R.units[0],
+          run = s => {
+            for (let i = 0; i < s / 0.05; i++) raidStep(0.05);
+            return [u.hp, u.mp];
+          };
+        u.hp = Math.round(u.max * 0.5);
+        u.mp = 0;
+        u.calm = 0;
+        const quiet = raidAggro().length === 0,
+          was = [u.hp, u.mp],
+          early = run(RAID.calm - 1),
+          later = run(3);
+        // A monster close by puts them back in combat: nothing more comes back.
+        const g = R.gobs.find(g => !g.dead);
+        g.aggro = true;
+        g.x = u.x + 10;
+        g.y = u.y;
+        g.tgt = R.units[1];
+        u.hp = Math.round(u.max * 0.5);
+        const near = [u.hp, run(0.5)[0]];
+        raidForget();
+        UI.busy = false;
+        return {
+          quiet,
+          early: early[0] === was[0] && early[1] === was[1],
+          up: later[0] > was[0] && later[1] > was[1],
+          full: later[0] <= u.max,
+          near: near[1] <= near[0],
+        };
+      }, noHealers.toString());
+      ok(r.quiet, 'no fight at the entrance');
+      ok(r.early, 'nothing comes back in the first 8 seconds');
+      ok(r.up, 'then health and mana come back');
+      ok(r.full, 'never past the maximum');
+      ok(r.near, 'a monster within reach stops it');
     }),
   // Permadeath: the fallen leave the party for good, and a reload does not bring them back.
   'the fallen stay fallen, even after a reload': () =>

@@ -35,6 +35,24 @@ module.exports = {
       });
       ok(!bad.length, 'no proper starting weapon: ' + bad.join(', '));
     }),
+  'every new champion is summoned wearing basic clothes': () =>
+    withPage(async page => {
+      await newGame(page, 10);
+      const r = await page.evaluate(() => {
+        const rec = newRecruit(),
+          bad = [...allC(), rec]
+            .filter(c => !STARTER_CLOTHES.every(([slot, b]) => c.eq[slot] && c.eq[slot].b === b))
+            .map(c => c.name);
+        // What the five pieces give together.
+        const sum = { hp: 0, def: 0, atk: 0 };
+        for (const [slot] of STARTER_CLOTHES)
+          for (const [s, v] of Object.entries(itemStats(rec.eq[slot]))) sum[s] += v;
+        return { bad, sum, drops: Array.from({ length: 400 }, () => newItem(5).b) };
+      });
+      eq(r.bad, [], 'everyone wears the starter clothes');
+      eq(r.sum, { hp: 5, def: 1, atk: 0 }, 'very little defense');
+      ok(!r.drops.some(b => /^(cloth_shirt|cloth_pants|basic_)/.test(b || '')), 'they never drop');
+    }),
   'older champions with empty hands get one weapon, once': () =>
     withPage(async page => {
       const r = await page.evaluate(() => {

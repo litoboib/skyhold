@@ -18,8 +18,8 @@ export const RAID = {
     { name: 'Barracks ruins', x: 390, y: 570, n: 16 },
     { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
   ],
-  gobHp: 4, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
-  gobAtk: 2, // tuned for exploring: careless play wins ~92%, losing a champion now and then
+  gobHp: 6, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
+  gobAtk: 1.2, // tuned so a 1-star party wins the town about 9 times in 10 (npm run balance)
   bossHp: 12, // the warchief at the town hall
   bossAtk: 2.5,
   gobSpeed: 70,
@@ -27,8 +27,16 @@ export const RAID = {
   heroDmg: 1,
   atkCd: { tank: 1.1, melee: 0.9, ranged: 1.2, healer: 1.2 },
   speed: { tank: 85, melee: 95, ranged: 90, healer: 90 },
-  mana: { tank: 100, melee: 100, ranged: 100, healer: 150 },
-  manaRegen: { tank: 5, melee: 5, ranged: 5, healer: 7 }, // per second
+  // Mana: full at the start of each battle. It never refills in combat (only a mana tonic
+  // restores it then); out of combat it comes back at manaRest per second.
+  mana: { tank: 150, melee: 150, ranged: 150, healer: 300 },
+  manaRest: { tank: 5, melee: 5, ranged: 5, healer: 7 },
+  // Out of combat (RAID.calm seconds without attacking, casting, being hit, being targeted or
+  // standing within an awake monster's reach, plus calmReach), health comes back at hpRest of
+  // the maximum per second, and mana at manaRest per second.
+  calm: 8,
+  calmReach: 30,
+  hpRest: 0.03,
   // Mana skills: tank Taunt, melee Cleave, ranged Volley/Blast, enhancer Rally, sabotager Hex.
   skill: {
     tank: { mp: 30, cd: 8 },
@@ -53,7 +61,29 @@ export const RAID = {
   healMp: 18,
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
-  aggroR: 170, // goblins notice the party this close
+  // A healer's own spells wait until an ally is this hurt (share of health left), so mana goes
+  // where it matters: group when 3 allies are under `group`, a quick heal at once under
+  // `urgent`, a long cast under `cast`, heal over time under `hot`, otherwise a quick heal
+  // under `instant`.
+  healAt: { group: 0.75, urgent: 0.35, cast: 0.6, hot: 0.75, instant: 0.5 },
+  dragMin: 10, // a finger moving this many pixels drags the view instead of tapping
+  lookShow: 80, // the "back to the party" button shows once the view is this far away
+  // Ranged shots and spells can miss: one hits with the champion's accuracy (acc, archers + accArcher,
+  // Focus + SUPPORT.FocusAcc) minus the monster's agility (agi in js/monsters.js), in percent,
+  // never below hitMin. Melee blows always land.
+  acc: 90,
+  accArcher: 10,
+  hitMin: 30,
+  aggroR: 130, // a monster notices the party this close (with a clear line to them)
+  // Monsters stand in packs spread over their room: each pack a random size from packMin to
+  // packMax, packs at least packGap apart (in the open town, within packSpread of the camp).
+  // A monster that notices the party wakes its own pack, and sleeping monsters within packCall
+  // of the woken join in.
+  packMin: 1,
+  packMax: 6,
+  packGap: 110,
+  packSpread: 150,
+  packCall: 60,
   loseDead: 3, // the raid fails when this many champions fall
   lootWin: 3, // loot compared with a normal level-1 win
   drops: 3, // gear pieces for liberating the town
@@ -75,22 +105,29 @@ export const BREAK = {
 // Monster health, attack and defence come from mon(L) in combat.js, which grows 10% per level,
 // times the multipliers here. Raise them to make the climb harder.
 export const DUNGEON = {
-  monHp: 5, // times a monster's base health at this level
+  monHp: 10, // times a monster's base health at this level
   monAtk: 1.6, // times its base attack
   monDef: 1, // times its base armour
   bossHp: 12, // the guardian waiting at the end of every bottleneck level (each 5th level)
   bossAtk: 2.5,
   perRoom: 6, // monsters per room at level 1...
   perRoomGrow: 0.05, // ...plus this many more for each level
-  roomGap: 330, // distance between rooms
 };
 // Exploring a level at your own pace (js/delve.js): the party goes only where you send it, and
 // champions hold their ground unless set to engage.
 export const DELVE = {
-  w: 1320, // dungeon width; rooms run from the entrance (bottom) to the deepest chamber (top)
-  room: [300, 240], // main room size
-  sway: 360, // how far rooms wander left and right of the middle
-  side: 0.5, // chance of a side room beside each room but the last
+  // A level is a grid of spaces, `cols` wide, each `slot` [w, h] big. The main way winds up from
+  // the entrance (bottom) to the deepest chamber, sometimes turning left or right (`turn`: the
+  // chance of each sideways step, at most `turns` in a row); side branches end in dead ends.
+  cols: 4,
+  slot: [660, 540],
+  turn: 0.35,
+  turns: 2,
+  room: [480, 360], // main room size
+  entry: [360, 240], // the entrance hall
+  sideRoom: [300, 300], // side room size
+  side: 0.7, // chance of a side branch beside each room but the last
+  deep: 0.4, // chance a side branch goes one room further
   sideGuard: 0.6, // chance a side room is guarded
   sideMon: 3, // monsters guarding a side room
   chestGold: [12, 4], // gold in a chest: first + second × level

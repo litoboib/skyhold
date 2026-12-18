@@ -13,10 +13,16 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 - **Permadeath.** Fallen champions stay dead. Never add save export/import, save slots, or
   anything else that would let a player undo a loss.
 - **Save versions are fine** as long as an upgrade never makes the game easier.
-- **No healing over time.** Units heal only from a healer's spells (including heal-over-time
-  spells) or potions, and come back to full when they return to base. Every battle starts at
-  full health.
-- **Every champion is summoned with one weapon**: common, low grade, chosen by class.
+- **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
+  without attacking, casting a spell, being hit, being a monster's target or standing within an
+  awake monster's attack range. In combat, health
+  comes back only from a healer's spells (including heal-over-time spells) or potions, and mana
+  only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
+  RAID.manaRest). Champions come back to full when they return to base, and every battle starts
+  at full health and mana.
+- **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
+  clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
+  defense (STARTER_CLOTHES in gear.js).
 - Free art is fine for now; there is no art budget yet.
 - Deferred until the owner decides: difficulty curve, taverns, furniture crafting, bounties,
   Magic Tower wings, multiple parties, kitchen/recipes, a rigged model for Mara.
@@ -75,3 +81,7 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - Explain in plain words; the owner is not a programmer.
 - If the owner interrupts or says stop, stop and wait.
 - Do not open pull requests unless asked.
+- Changes are batched: while a pull request is open, add new work to it rather than opening
+  another. The owner merges when happy with the lot (after trying it in the preview), and
+  merging is what puts it on the phone app (GitHub Pages, `.github/workflows/site.yml`). After a
+  merge, start the next batch from the new main.

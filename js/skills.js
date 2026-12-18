@@ -33,6 +33,7 @@ export const SUPPORT = {
   Haste: 0.7, // time between attacks
   Ward: 0.7, // damage taken
   Focus: 1.15, // damage
+  FocusAcc: 10, // and accuracy for ranged shots (RAID.acc)
   Edge: 0.2, // extra crit chance (crits also hit +50% harder)
   Pierce: 1, // ignore monster armour
   Slow: 0.55, // monster speed and attack rate

@@ -7,6 +7,7 @@ import { S, UI, allC, rand, rnd } from './core.js';
 import { fearful, floorOf, setFloor } from './units.js';
 import { bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
+import { RAID } from './dungeons.js';
 
 export function mon(L) {
   const g = Math.pow(1.1, L - 1),
@@ -26,6 +27,15 @@ export const famOf = name => FAMILY[name] || FAMILY.Goblins;
 // One monster's kind (MONSTER in js/monsters.js); g.k is set when the battle starts.
 /** @type {(g: any) => Partial<Monster>} */
 export const kindOf = g => MONSTER[g && g.k] || {};
+// A monster kind's agility (its own, else its family's): points of ranged accuracy it dodges.
+/** @type {(kind: string, fam: string) => number} */
+export const agiOf = (kind, fam) => {
+  const K = MONSTER[kind];
+  return K && K.agi !== undefined ? K.agi : famOf(fam).agi;
+};
+// A champion's accuracy, in percent: a ranged shot hits with accuracy - the monster's agility.
+/** @type {(c: { cls?: string }) => number} */
+export const accOf = c => RAID.acc + (c.cls === 'Archer' ? RAID.accArcher : 0);
 // How a monster looks in 3D: its family's look with its kind's changes.
 export const monLook = g => ({ ...famOf(R && R.mon).look, ...(kindOf(g).look || {}) });
 // Picks a kind from a family's roster, by weight.

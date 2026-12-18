@@ -119,6 +119,12 @@ export function fresh() {
 const SAVE_STEPS = [
   // 0 → 1: saves from before versions. The checks in main.js bring them up to date.
   s => s,
+  // 1 → 2: champions from before starter clothes are marked as having had their chance, so
+  // loading an old save does not dress them for free.
+  s => {
+    for (const c of (s.champs || []).concat(s.bench || [])) c.sc = 1;
+    return s;
+  },
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

@@ -264,6 +264,28 @@ export const BASES = {
     d: 'Its wearer hits harder.',
     drop: 0.6,
   },
+  // Starter clothes: every new champion is summoned wearing one of each (STARTER_CLOTHES).
+  // They never drop (drop: 0) and give very little: +1 health each, and the shirt +1 defense, at
+  // their power (STARTER_P).
+  cloth_shirt: {
+    k: 'chest',
+    n: 'Cloth shirt',
+    wt: 'light',
+    stat: { hp: 0.5, def: 0.5 },
+    d: 'Plain homespun cloth.',
+    drop: 0,
+  },
+  cloth_pants: {
+    k: 'pants',
+    n: 'Cloth pants',
+    wt: 'light',
+    stat: { hp: 0.5 },
+    d: 'Plain homespun cloth.',
+    drop: 0,
+  },
+  basic_shoes: { k: 'boots', n: 'Basic shoes', wt: 'light', stat: { hp: 0.5 }, drop: 0 },
+  basic_gloves: { k: 'gloves', n: 'Basic gloves', wt: 'light', stat: { hp: 0.5 }, drop: 0 },
+  basic_belt: { k: 'belt', n: 'Basic belt', stat: { hp: 0.5 }, drop: 0 },
   belt_fortitude: {
     k: 'belt',
     n: 'Belt of fortitude',
@@ -359,8 +381,16 @@ export const WIELD = {
 // For a damage dealer whose class is not in WIELD.
 /** @type {Wield} */
 export const WIELD_DEFAULT = { g: ['1h'], armor: ['light', 'medium'], start: 'sword' };
-// Power of the starting weapon: below anything the first dungeon level drops.
+// Power of the starting weapon and clothes: below anything the first dungeon level drops.
 export const STARTER_P = 2;
+// The clothes every new champion is summoned wearing: [slot, item type (BASES)].
+export const STARTER_CLOTHES = [
+  ['chest', 'cloth_shirt'],
+  ['pants', 'cloth_pants'],
+  ['boots', 'basic_shoes'],
+  ['gloves', 'basic_gloves'],
+  ['belt', 'basic_belt'],
+];
 
 // ---------- quality and grade ----------
 // Quality: the word a drop is named with. A drop's power is 2 + dungeon level + its index here.

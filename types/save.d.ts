@@ -80,8 +80,10 @@ interface Champion {
   inv?: (Item | null)[];
   eq?: Equipped;
   skin?: string;
-  /** shows the skin */
+  /** has had the starter weapon */
   sw?: number;
+  /** has had the starter clothes */
+  sc?: number;
   /** furniture wished for */
   wish?: string[];
   idle?: Idle;

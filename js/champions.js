@@ -89,6 +89,12 @@ export const SKINS = [
   { id: 'starweave', n: 'Starweaver', r: 'enhancer', e: '🌟', c: '#d9b44a', p: 200 },
   { id: 'hexmoth', n: 'Hexmoth', r: 'sabotager', e: '🦋', c: '#7d5fb5', p: 200 },
 ];
+// Pictures for the small round character portraits (the party bars in battle), by class for
+// damage dealers (Archer, Mage, ...) or by role (tank, healer, ...); a legend shows their own
+// picture (LEG img). None yet: add one like Archer: 'assets/portraits/archer.webp'. Until then
+// the circle stays empty, ringed in the role's colour with its icon.
+/** @type {Record<string, string>} */
+export const PORTRAIT = {};
 export const LEG = {
   emberlyn: {
     name: 'Emberlyn',

@@ -9,7 +9,7 @@ import { rand } from './core.js';
 import { magePath } from './units.js';
 import { relAdd, relV } from './relationships.js';
 import { arcMul } from './town.js';
-import { elMul, famOf, kindOf } from './combat.js';
+import { accOf, elMul, famOf, kindOf } from './combat.js';
 import { R, RCOL, RELEM, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidcontrol.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveStep, delveUnit } from './delve.js';
@@ -28,13 +28,14 @@ export function raidToast(m) {
 }
 export function raidHurtGob(g, d, u, kind) {
   if (g.dead) return;
+  if (u) u.calm = 0; // attacking puts a champion in combat (see raidStep)
   if (R.debuff.Wither > 0) d *= SUPPORT.Wither;
   if (u && u.rune && u.rune.els.includes(famOf(R.mon).weak)) d *= 1 + ENCHANT.weak;
   if (u && u.c && u.c.legend === 'emberlyn' && !u.clone) d *= 2 - u.hp / u.max;
   g.hp -= d;
   g.hitT = 0.15;
   if (kind !== 'bleed') fxHit(g, u, FXCOL[R.mon] || '#d0453a', kind === 'crit');
-  if (!g.aggro) raidWake(g.camp);
+  if (!g.aggro) raidWake(g);
   g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
   if (d >= 1)
     R.txt.push({
@@ -102,6 +103,7 @@ export function raidHurtGob(g, d, u, kind) {
 }
 function raidHurtUnit(u, d, from) {
   if (u.dead) return;
+  u.calm = 0; // in combat (see raidStep)
   d = Math.max(
     1,
     Math.round(
@@ -145,14 +147,22 @@ function raidHurtUnit(u, d, from) {
     R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
   }
 }
-function raidWake(camp) {
-  R.gobs.forEach(g => {
-    if (g.camp === camp && !g.dead && !g.aggro && R.t >= g.spawnAt) {
+// Monster w has noticed the party: it wakes with its own pack, and any sleeping monster standing
+// within RAID.packCall of one of them joins in. The rest of the room sleeps on, so a careful
+// party can pull one pack at a time. (Bosses and dungeon-break waves wake their whole camp.)
+function raidWake(w) {
+  const woke = [],
+    wake = g => {
+      if (g.dead || g.aggro || R.t < g.spawnAt) return;
       g.aggro = true;
+      woke.push(g);
       const near = raidAlive().reduce((a, u) => (!a || rdist(u, g) < rdist(a, g) ? u : a), null);
       if (near) g.threat.set(near, 5);
-    }
-  });
+    };
+  const whole = w.boss || w.pack == null || w.pack < 0 || R.mode === 'defense';
+  R.gobs.forEach(g => g.camp === w.camp && (whole || g.pack === w.pack) && wake(g));
+  for (let i = 0; i < woke.length; i++)
+    R.gobs.forEach(g => g.camp === w.camp && rdist(g, woke[i]) < RAID.packCall && wake(g));
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
@@ -182,6 +192,19 @@ export function raidNearestGob(p, list, maxD = Infinity) {
 function raidBuffMul() {
   return (R.buff.Fury > 0 ? SUPPORT.Fury : 1) * (R.buff.Focus > 0 ? SUPPORT.Focus : 1);
 }
+// Whether champion u's ranged shot lands on monster g: accuracy against the monster's agility
+// (RAID.acc). A dodged shot still puts both in the fight and shows "Miss".
+export function raidShotLands(u, g) {
+  const acc = accOf(u.c) + (R.buff.Focus > 0 ? SUPPORT.FocusAcc : 0),
+    p = Math.max(RAID.hitMin, acc - (g.agi || 0)) / 100;
+  if (rand() < p) return true;
+  u.calm = 0;
+  if (!g.aggro) raidWake(g);
+  if (!g.threat.has(u)) g.threat.set(u, 1);
+  R.missed = (R.missed || 0) + 1;
+  R.txt.push({ x: g.x, y: g.y - 14, s: t('raid.miss'), col: '#b8c0cc', t: 0.8 });
+  return false;
+}
 // One attack from champion u against monster g.
 export function raidStrike(u, g) {
   const B = R.buff,
@@ -200,11 +223,13 @@ export function raidStrike(u, g) {
   u.ambush = 0;
   fxLunge(u, g);
   if (u.rw) {
-    for (let i = 0; i < u.rw.shots; i++) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
+    for (let i = 0; i < u.rw.shots; i++)
+      if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
     R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.18, n: u.rw.shots });
   } else if (u.beh === 'ranged' || u.beh === 'healer') {
-    raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
-    if (u.c.cls === 'Mage')
+    const lands = raidShotLands(u, g);
+    if (lands) raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
+    if (lands && u.c.cls === 'Mage')
       R.gobs.forEach(o => {
         if (o !== g && !o.dead && rdist(o, g) < 45) raidHurtGob(o, hit(0.4), u, '');
       });
@@ -241,7 +266,7 @@ export function raidDps(u, aggro, only) {
     } else if (k.type === 'volley') {
       const g = raidNearestGob(u, aggro, reach);
       if (!g || aggro.filter(o => rdist(o, g) < k.range).length < (force ? 1 : 3)) continue;
-      aggro.filter(o => rdist(o, g) < k.range).forEach(o => hit(o, k.pow));
+      aggro.filter(o => rdist(o, g) < k.range && raidShotLands(u, o)).forEach(o => hit(o, k.pow));
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c' });
     } else if (k.type === 'bleed') {
       const g = aggro
@@ -329,7 +354,12 @@ export function raidMage(u, aggro, only) {
   const ready = magePath(u.c)
     .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
     .reverse();
-  const hit = (g, p) => raidHurtGob(g, Math.max(1, u.atk * p * em * RAID.heroDmg), u, 'crit');
+  // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own.
+  const hit = (g, p) => {
+    if (!raidShotLands(u, g)) return false;
+    raidHurtGob(g, Math.max(1, u.atk * p * em * RAID.heroDmg), u, 'crit');
+    return true;
+  };
   const col = RELEM[el] || '#fff';
   for (const sp of ready) {
     const g = raidNearestGob(u, aggro, RAID.shootRange);
@@ -339,18 +369,18 @@ export function raidMage(u, aggro, only) {
       continue;
     if (sp.type === 'dot') {
       if (!force && (g.dots || []).some(d => d.id === sp.n)) continue;
-      hit(g, 1);
-      g.dots = (g.dots || []).concat({
-        id: sp.n,
-        amt: u.atk * sp.pow * em * RAID.heroDmg,
-        left: sp.dur,
-        next: 1,
-        from: u,
-      });
+      // A dodged spell leaves no burn behind.
+      if (hit(g, 1))
+        g.dots = (g.dots || []).concat({
+          id: sp.n,
+          amt: u.atk * sp.pow * em * RAID.heroDmg,
+          left: sp.dur,
+          next: 1,
+          from: u,
+        });
     } else if (sp.type === 'volley' || sp.type === 'slow') {
       group.forEach(o => {
-        hit(o, sp.pow);
-        if (sp.type === 'slow') o.slow = Math.max(o.slow, sp.dur);
+        if (hit(o, sp.pow) && sp.type === 'slow') o.slow = Math.max(o.slow, sp.dur);
       });
     } else if (sp.type === 'chain') {
       const hitList = [g];
@@ -479,11 +509,13 @@ export function raidHeal(u, alive, aggro, only) {
     grp = of('group'),
     li = lowIn(ins),
     lc = lowIn(cst);
+  // When to heal, by spell (RAID.healAt): wait until an ally is really hurt, to save mana.
+  const H = RAID.healAt;
   let k = null,
     tgt = null;
-  if (grp && inReach(grp).filter(o => pct(o) < 0.75).length >= 3) k = grp;
-  else if (li && pct(li) < 0.35) [k, tgt] = [ins, li];
-  else if (lc && pct(lc) < 0.6 && safe) [k, tgt] = [cst, lc];
+  if (grp && inReach(grp).filter(o => pct(o) < H.group).length >= 3) k = grp;
+  else if (li && pct(li) < H.urgent) [k, tgt] = [ins, li];
+  else if (lc && pct(lc) < H.cast && safe) [k, tgt] = [cst, lc];
   else if (hot) {
     const t = [tank]
       .concat(inReach(hot))
@@ -491,14 +523,14 @@ export function raidHeal(u, alive, aggro, only) {
         o =>
           o &&
           !o.dead &&
-          pct(o) < 0.9 &&
+          pct(o) < H.hot &&
           !(o.hots || []).some(x => x.id === hot.id) &&
           rdist(o, u) < healReach(hot),
       );
     if (t) [k, tgt] = [hot, t];
   }
-  if (!k && li && pct(li) < 0.8) [k, tgt] = [ins, li];
-  if (!k && lc && pct(lc) < 0.5 && safe) [k, tgt] = [cst, lc];
+  if (!k && li && pct(li) < H.instant) [k, tgt] = [ins, li];
+  if (!k && lc && pct(lc) < H.instant && safe) [k, tgt] = [cst, lc];
   // The player picked the spell: it goes to whoever in its reach is most hurt.
   if (only) {
     k = ready.find(x => x.id === only);
@@ -537,6 +569,12 @@ export function raidHeal(u, alive, aggro, only) {
   return true;
 }
 
+// Whether champion u stands where awake monster g could attack them: within its reach (close by
+// for a melee monster, its shooting range for archers and casters) with a clear line to them.
+const inReachOf = (g, u) =>
+  !g.dead && rdist(g, u) <= (g.rng || 22) + RAID.calmReach && (!R.ex || dClear(g, u));
+// Who the party marches behind: the tank, else the first still standing.
+const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 export function raidStep(dt) {
   if (!R || R.over) return;
   R.t += dt;
@@ -553,7 +591,19 @@ export function raidStep(dt) {
   if (R.ex) delveStep(dt);
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
-  const goal = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1];
+  const camp = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1],
+    head = tank0(alive);
+  // Packs sleep apart (raidWake): once the party has reached the camp, it goes on to the camp's
+  // nearest sleeping monster.
+  if (next && head && rdist(head, next) < 120) R.reached = next.i;
+  const sleeper =
+      next && head && R.reached === next.i
+        ? raidNearestGob(
+            head,
+            R.gobs.filter(g => g.camp === next.i && !g.dead && !g.aggro),
+          )
+        : null,
+    goal = sleeper || camp;
   // Enemy centre, used to decide what "behind the tank" means.
   const ec = fighting
     ? {
@@ -573,7 +623,17 @@ export function raidStep(dt) {
     u.hitT = Math.max(0, u.hitT - dt);
     if (u.tagT) u.tagT = Math.max(0, u.tagT - dt);
     if (!u.tagT) u.tag = '';
-    u.mp = Math.min(u.mmax, u.mp + RAID.manaRegen[u.beh] * dt);
+    // Out of combat: a champion who for RAID.calm seconds has not attacked, cast a spell (spent
+    // mana), been hit or been a monster's target. Only then do their health and mana slowly
+    // refill; in combat, health comes back only from a healer's spells and potions, and mana
+    // only from a mana tonic.
+    if (u.mp < (u.mpWas ?? u.mp) || aggro.some(g => g.tgt === u || inReachOf(g, u))) u.calm = 0;
+    u.calm = (u.calm || 0) + dt;
+    if (u.calm >= RAID.calm) {
+      u.mp = Math.min(u.mmax, u.mp + RAID.manaRest[u.beh] * dt);
+      u.hp = Math.min(u.max, u.hp + u.max * RAID.hpRest * dt);
+    }
+    u.mpWas = u.mp;
     u.hid = Math.max(0, (u.hid || 0) - dt);
     u.wall = Math.max(0, (u.wall || 0) - dt);
     u.wcd = Math.max(0, (u.wcd || 0) - dt);
@@ -587,7 +647,6 @@ export function raidStep(dt) {
       }
     });
     u.hots = (u.hots || []).filter(h => h.left > 0);
-    // No healing with time: only a healer's spells and potions bring health back in a battle.
     u.bagCd = Math.max(0, u.bagCd - dt);
     u.hgcd = Math.max(0, (u.hgcd || 0) - dt);
     // On auto, champions drink a potion from their own bag when close to falling.
@@ -701,7 +760,7 @@ export function raidStep(dt) {
       R.t >= g.spawnAt &&
       alive.some(u => rdist(u, g) < RAID.aggroR && dClear(u, g))
     )
-      raidWake(g.camp);
+      raidWake(g);
   });
   // Shadow clones fight the nearest goblin until they fade.
   R.clones.forEach(k => {

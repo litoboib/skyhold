@@ -241,6 +241,10 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
 - `HERO`: your hero (starting stars and potential, name length, crests and colours)
 - `SKINS`, `LEG`: store skins and the legendary champions
+- `PORTRAIT`: pictures for the small round character portraits in battle, by class (Archer,
+  Mage, ...) or role (tank, healer, ...); a legend shows their own picture. Empty for now, so the
+  circles show only the role's colour and icon. Put a picture in `assets/portraits/` and list it,
+  e.g. `Archer: 'assets/portraits/archer.webp'`
 
 **`js/skills.js`**: what champions can do
 
@@ -260,6 +264,9 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `WIELD`: the weapon groups and armor weights each class or role can use, who dual wields,
   and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
   Champions from older saves who had no weapon get theirs once
+- `STARTER_CLOTHES`: the clothes every new champion is summoned wearing (Cloth shirt, Cloth pants,
+  Basic shoes, Basic gloves, Basic belt: +1 health each, the shirt +1 defense). They never drop,
+  and champions from saves made before them get none
 - `QUALITY`: the words drops are named with (Worn ... Gleaming), which set their power
 - `GRADE`: rarity grades: Common, Uncommon (+15% stats), Rare (+30%, from dungeon level 3),
   Epic (+50%, from level 8) and Legendary (+80%, from level 15), each with its colour and
@@ -288,7 +295,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
   dungeon level 1, the goblin-held town (goblin camps, goblin strength, loot)
 - `DUNGEON`: dungeon levels (monster health, attack and armour multipliers, boss strength,
   monsters per room). Raise `monHp`/`monAtk` to make climbing harder
-- `DELVE`: exploring a level (room and side room layout, chest loot, how close the camera is,
+- `DELVE`: exploring a level (the grid of spaces, room sizes, how often the way turns and
+  branches, chest loot, how close the camera is,
   how far champions see, darkness and torchlight, how far holding champions may stray)
 - `BREAK`: dungeon breaks (share of the level's monsters that invade, wave size and timing,
   damage when they reach the gate, guard bonus)
@@ -344,8 +352,9 @@ synthesizer. Towns founded before heroes existed are offered one once.
 
 Dungeon levels are fought in real time, at your own pace. Level 1 is the goblin-held town: 100
 goblins in 8 districts to liberate, with their warchief at the town hall. Deeper levels are
-stone halls: rooms joined by corridors, a door at each room, and side rooms off the way with
-chests (often guarded). Nothing happens until you act:
+stone halls laid out on a grid: the main way winds up from the entrance to the deepest chamber,
+turning left and right, with a door at each room; side branches of one or two rooms split off it
+and end in dead ends with a chest (often guarded). Nothing happens until you act:
 
 - **Leading**: tap the ground and the party leader walks there, the rest following in
   formation (tank in front, healers at the back). Tap a door to go through it, or a chest to
@@ -360,14 +369,39 @@ chests (often guarded). Nothing happens until you act:
   dimly remembered. Chests hold gold (to the treasury) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
   or tap 🏁 Leave. Retreat gives up the level.
-- Tap a champion (on the map or in the party list) to select them, and tap the ground to send
-  just them there: they hold that spot until the party moves on. Tap a monster to make them
-  attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+- The party runs along the bottom of the screen: each champion's round portrait with their stars
+  underneath, then health and mana bars (hold or hover for their name and what they are doing).
+  A green ✚ on a portrait means a heal-over-time spell is working on them (✚2 for two; hold or
+  hover for which, and the seconds left).
+  Tap a champion (on the map or their portrait) to select them: a small panel opens just above the
+  bars with their skills and usable bag items in one row (swipe it sideways if there are more).
+  Tap the ground to send just them there: they hold that spot until the party moves on. Tap a
+  monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+- **Looking around**: drag a finger over the map to look around without moving anyone. **🎯**
+  (next to the map button) brings the view back to the party, and so does any order you tap.
+- **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
+  party has explored: at first just where they stand, then more as they go. Champions, open
+  doors, unopened chests and monsters in sight show as dots. Tap the map to close it.
+- **Accuracy and agility**: a ranged champion's shot (arrows, bolts, volleys, spells) hits with their
+  accuracy minus the monster's agility, in percent (never below `RAID.hitMin`); a dodged shot
+  shows "Miss" (a dodged spell leaves no burn or slow). Champions have 90 accuracy (archers 100, Focus +10; `RAID.acc`), monsters an
+  agility by family and kind (`agi` in js/monsters.js: wraiths and imps are hard to hit,
+  golems and trolls easy). Melee blows always land.
+- **Healers save mana**: a healer's own spells wait until an ally is really hurt (a quick heal
+  at half health, heal over time at three quarters; `RAID.healAt`), rather than topping up a
+  scratch.
+- **Health and mana** never come back by themselves in combat: health only from a healer's
+  spells and potions, mana only from a mana tonic. A champion is out of combat once they have
+  gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit, being a monster's
+  target or standing within an awake monster's attack range; then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
+- **Packs**: a room's monsters stand in packs of random size (1 to 6) spread across it. A monster that notices the
+  party (or is hit) wakes only its own pack and any monster right beside it, so you can pull one
+  pack at a time instead of the whole room (`RAID.aggroR`, `packMin`, `packMax`, `packGap`, `packCall`).
 - **Abilities**: tap one to cast it now. Greyed out means it is cooling down or short of mana.
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
   in `HEAL_SKILLS`.
-- **Bag**: tap a consumable to use it. Pack potions from the brewery in the Units screen (Gear);
+- **Potions and other consumables** sit after the abilities: tap one to use it. Pack potions from the brewery in the Units screen (Gear);
   other consumables drop from wins into the stash.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
   you tap them.
@@ -591,6 +625,7 @@ js/                 Game code, loaded in this order:
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, darkness and torchlight
+  minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
   wander.js         Town wandering: champions walking the roads, hourly finds and meetings

@@ -4,13 +4,13 @@
 // town carries on without a main character, and gets a new hero only when a new town is
 // founded. Settings live in HERO.
 import { t } from './text.js';
-import { CLASSES, ELS, HERO, PARTY_MAX, RI, ROLE, SYL1, SYL2 } from './champions.js';
+import { CLASSES, ELS, HERO, LEG, PARTY_MAX, PORTRAIT, RI, ROLE, SYL1, SYL2 } from './champions.js';
 import { DESC, SKILLS } from './skills.js';
 import { PERS } from './life.js';
 import { S, UI, allC, byId, pick, save } from './core.js';
 import { addCls, summon, townLost } from './units.js';
 import { ensureInv } from './inventory.js';
-import { R } from './raid.js';
+import { R, RCOL } from './raid.js';
 import { draw } from './ui.js';
 
 /** @type {any} */ // the hero being made: { name, role, cls, el, skill, pers, crest, col }
@@ -20,6 +20,15 @@ let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town t
 
 export const heroOf = () => allC().find(c => c.hero);
 /** @param {Champion} c */
+// A champion's small round portrait with their stars underneath. The picture comes from
+// PORTRAIT (champions.js), or a legend's own; without one the circle is left empty.
+/** @param {Champion} c */
+export function portrait(c) {
+  const src =
+      (c.legend && LEG[c.legend] && LEG[c.legend].img) || PORTRAIT[c.cls || ''] || PORTRAIT[c.role],
+    col = RCOL[c.role] || '#8a7458';
+  return `<span class="pwrap"><span class="por" style="border-color:${col}">${src ? `<img src="${src}" alt="">` : ''}<i class="pob" style="background:${col}">${RI[c.role] || ''}</i></span><span class="pst" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</span></span>`;
+}
 export const heroTag = c =>
   c && c.hero
     ? `<span class="hcr" style="color:${c.col}" title="${t('hero.yours')}">${c.crest}</span> `

@@ -85,11 +85,19 @@ module.exports = {
           unarmed: allC()
             .filter(c => !(c.eq && c.eq.main))
             .map(c => c.name),
+          dressed: allC()
+            .filter(c =>
+              Object.values(c.eq || {}).some(
+                it => it && STARTER_CLOTHES.some(([, b]) => b === it.b),
+              ),
+            )
+            .map(c => c.name),
         }));
         eq([r.v, r.problem], [true, null], f + ': upgraded to this version');
         eq(r.names, names(old), f + ': the same champions');
         for (const [k, n] of Object.entries(old.res)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
         eq(r.unarmed, [], f + ': everyone holds a weapon');
+        eq(r.dressed, [], f + ': nobody is given starter clothes for free');
         // Every tab of the town draws from this save without an error.
         await page.click('text=Town');
         for (const tab of ['town', 'units', 'work', 'lodge', 'def', 'wild', 'store', 'synth'])

@@ -106,17 +106,243 @@ module.exports = {
         const p = R.units.map(u => [u.x, u.y]);
         run(5);
         const still = R.units.every((u, i) => Math.hypot(u.x - p[i][0], u.y - p[i][1]) < 30);
-        for (const k of R.map.camps.filter(k => !k.side)) {
-          const d = R.map.doors.find(d => !d.vert && Math.abs(d.x - k.x) < 1 && d.y > k.y);
-          delveTap(d.x, d.y + 40);
-          run(25);
-          delveTap(k.x, k.y + 60);
-          run(40);
-          if (R.over) break;
-        }
-        return { still, won: R.won };
+        // Room by room (twice, for any monster left behind): up to the door into the room (from
+        // outside it), then tap each monster still standing, one pack at a time.
+        for (let pass = 0; pass < 2 && !R.over; pass++)
+          for (const k of R.map.camps.filter(k => !k.side)) {
+            const room = R.map.rooms.find(r => r.camp === k.i),
+              d = R.map.doors[room.door],
+              out = (v, lo, hi) => (v > hi ? 40 : v < lo ? -40 : 0);
+            if (R.over || R.gobs.every(g => g.camp !== k.i || g.dead)) continue;
+            delveTap(
+              d.x + out(d.x, room.x, room.x + room.w),
+              d.y + out(d.y, room.y, room.y + room.h),
+            );
+            run(25);
+            for (const g of R.gobs.filter(g => g.camp === k.i)) {
+              if (g.dead || R.over) continue;
+              delveTap(g.x, g.y);
+              run(40);
+            }
+          }
+        const left = R.gobs.filter(g => !g.dead),
+          why = `over ${!!R.over}, ${R.units.filter(u => !u.dead).length} alive, ${left.length} monsters left (${left.filter(g => g.aggro).length} awake) in camps ${[...new Set(left.map(g => g.camp))]}`;
+        return { still, won: R.won, why };
       }, party.toString());
       ok(r.still, 'the party moved without orders');
-      ok(r.won, 'the led party did not win level 2');
+      ok(r.won, `the led party did not win level 2: ${r.why}`);
+    }),
+  'a healing badge shows on a portrait while heal over time works': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units[0],
+          badge = () => qs(byId('rparty').children[0], '.phot'),
+          was = badge().hidden;
+        u.hots = [{ id: 'renew', amt: 1, left: 5, next: 1, from: R.units[1] }];
+        raidHud();
+        const on = !badge().hidden && !badge().classList.contains('ending');
+        // Near its end it flashes.
+        for (let i = 0; i < 2; i++) raidStep(0.05);
+        u.hots[0].left = 2;
+        raidHud();
+        const flash = badge().classList.contains('ending');
+        // Once the spell runs out, the badge goes.
+        for (let i = 0; i < 40; i++) raidStep(0.05);
+        raidHud();
+        return [was, on, flash, badge().hidden];
+      });
+      eq(r, [true, true, true, true], 'hidden, shown while healing, flashing at the end, hidden');
+    }),
+  'monsters stand in packs, and one pack can be pulled without the whole room': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(3);
+        R.speed = 0;
+        // Pack sizes are random (1 to 6): count each pack, then take the room with the most.
+        const size = {};
+        R.gobs
+          .filter(g => !g.boss)
+          .forEach(g => {
+            const id = g.camp + ':' + g.pack;
+            size[id] = (size[id] || 0) + 1;
+          });
+        const packsIn = k => Object.keys(size).filter(id => id.startsWith(k.i + ':')).length,
+          k = R.map.camps.slice().sort((a, b) => packsIn(b) - packsIn(a))[0],
+          room = R.gobs.filter(g => g.camp === k.i && !g.boss);
+        // A champion shoots the first monster from afar: its pack wakes, the room sleeps on.
+        raidHurtGob(room[0], 1, R.units[0]);
+        return {
+          packs: packsIn(k),
+          woke: room.filter(g => g.aggro).length,
+          n: room.length,
+          sizes: Object.values(size),
+        };
+      });
+      ok(r.packs >= 2, `the room's monsters stand in ${r.packs} packs`);
+      ok(r.woke >= 1 && r.woke < r.n, `${r.woke} of ${r.n} woke`);
+      ok(new Set(r.sizes).size >= 2, `pack sizes across the level: ${r.sizes}`);
+    }),
+  'the healer saves mana for allies who are really hurt': () =>
+    withPage(async page => {
+      const r = await page.evaluate(party => {
+        eval('(' + party + ')')(2, 2);
+        startDungeon(2);
+        R.speed = 0;
+        const h = R.units.find(u => u.beh === 'healer'),
+          ally = R.units.find(u => u.beh === 'tank'),
+          alive = R.units.filter(u => !u.dead),
+          tryAt = share => {
+            alive.forEach(u => {
+              u.hp = u.max;
+              u.hots = [];
+            });
+            ally.x = h.x + 40;
+            ally.y = h.y;
+            ally.hp = ally.max * share;
+            h.mp = h.mmax || 300;
+            h.cd = 0;
+            h.hcd = {};
+            return raidHeal(h, alive, []);
+          };
+        return [tryAt(0.95), tryAt(0.85), tryAt(0.45)];
+      }, party.toString());
+      eq(r, [false, false, true], 'no spell on 95% or 85% health; a heal at 45%');
+    }),
+  'a champion pushed into a pillar can walk back out': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        if (R.raf) cancelAnimationFrame(R.raf);
+        const p = R.map.pillars[0],
+          u = R.lead,
+          room = R.map.rooms.find(
+            r => r.x < p.x && p.x < r.x + r.w && r.y < p.y && p.y < r.y + r.h,
+          );
+        // A quiet room: its monsters gone, the party standing just below the pillar.
+        R.gobs.forEach(g => {
+          if (g.camp === room.camp) g.dead = true;
+        });
+        R.units.forEach((o, i) => {
+          o.x = p.x - 40 + i * 20;
+          o.y = p.y + 60;
+        });
+        u.x = p.x + 3;
+        u.y = p.y + 1;
+        const was = dWalk(u.x, u.y, true);
+        R.dest = null;
+        delveTap(p.x, p.y + 120);
+        for (let i = 0; i < 100; i++) raidStep(0.05);
+        return { was, out: dWalk(u.x, u.y, true), moved: Math.hypot(u.x - p.x, u.y - p.y) };
+      });
+      ok(!r.was, 'the champion starts inside the pillar');
+      ok(r.out && r.moved > 15, `the champion walked out (${Math.round(r.moved)} away)`);
+    }),
+  'dragging a finger over the map looks around without moving anyone': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => startDungeon(2));
+      await page.waitForFunction(() => window.R && R.t > 0.5);
+      const box = await page.locator('#rcv').boundingBox(),
+        cx = box.x + box.width / 2,
+        cy = box.y + box.height / 2,
+        state = () =>
+          page.evaluate(() => ({
+            look: Math.round(Math.hypot(R.look.x, R.look.y)),
+            dest: !!R.dest,
+            orders: R.units.filter(u => u.order).length,
+            back: !byId('rlookb').hidden,
+          }));
+      ok(!(await state()).back, 'no "back to the party" button at the start');
+      // Drag up the screen: the view moves down the map, nobody is ordered anywhere.
+      await page.mouse.move(cx, cy - 100);
+      await page.mouse.down();
+      for (let i = 1; i <= 10; i++) await page.mouse.move(cx, cy - 100 + i * 20);
+      await page.mouse.up();
+      await page.waitForTimeout(100);
+      const a = await state();
+      ok(a.look > 80, `the view moved (${a.look} away)`);
+      ok(!a.dest && !a.orders, 'the drag gave no order');
+      ok(a.back, 'the "back to the party" button shows');
+      await page.click('#rlookb');
+      const b = await state();
+      ok(b.look === 0 && !b.back, `the button brings the view back (${JSON.stringify(b)})`);
+      // A short tap still gives an order.
+      await page.mouse.click(cx, cy - 120);
+      ok((await state()).dest, 'a tap still moves the party');
+    }),
+  'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
+    withPage(async page => {
+      const r = await page.evaluate(party => {
+        eval('(' + party + ')')(2, 2);
+        startDungeon(2);
+        R.speed = 0;
+        const by = cls => R.units.find(u => u.c.cls === cls),
+          archer = by('Archer'),
+          mage = by('Mage'),
+          tank = R.units.find(u => u.beh === 'tank'),
+          g = R.gobs.find(g => !g.boss),
+          rate = (u, n = 400) => {
+            let hits = 0;
+            for (let i = 0; i < n; i++) hits += raidShotLands(u, g) ? 1 : 0;
+            return hits / n;
+          },
+          hard = () => {
+            g.hp = g.max = 1e9;
+          };
+        hard();
+        g.agi = 0;
+        const sure = rate(archer); // archers: 100 accuracy
+        g.agi = 40;
+        const mageRate = rate(mage), // 90 - 40: about half
+          missText = R.txt.some(x => x.s === t('raid.miss'));
+        g.agi = 200;
+        const floor = rate(mage); // never below RAID.hitMin
+        // Spells dodge the same way: 30 casts at the very nimble monster.
+        const sp = magePath(mage.c).find(x => x.known),
+          before = R.missed || 0;
+        let spellHurt = 0;
+        g.aggro = true;
+        g.x = mage.x + 60;
+        g.y = mage.y;
+        for (let i = 0; i < 30; i++) {
+          mage.mp = 999;
+          mage.hcd = {};
+          mage.scd = 0;
+          const hp0 = g.hp;
+          raidMage(mage, [g], sp.n);
+          if (g.hp < hp0) spellHurt++;
+        }
+        const spellMissed = (R.missed || 0) - before;
+        // Melee: a tank's blows never miss, however nimble.
+        const was = R.missed || 0,
+          hp = g.hp;
+        for (let i = 0; i < 50; i++) raidStrike(tank, g);
+        return {
+          sure,
+          mageRate,
+          floor,
+          missText,
+          spellMissed,
+          spellHurt,
+          meleeMissed: (R.missed || 0) - was,
+          meleeHurt: g.hp < hp,
+          hitMin: RAID.hitMin / 100,
+          agis: new Set(R.gobs.map(g => g.agi)).size,
+        };
+      }, party.toString());
+      eq(r.sure, 1, 'an archer never misses a monster with no agility');
+      ok(r.mageRate > 0.38 && r.mageRate < 0.62, `90 accuracy against 40 agility: ${r.mageRate}`);
+      ok(Math.abs(r.floor - r.hitMin) < 0.08, `never below the minimum: ${r.floor}`);
+      ok(r.missText, 'a miss shows "Miss"');
+      ok(r.meleeMissed === 0 && r.meleeHurt, 'melee blows always land');
+      ok(
+        r.spellMissed > 5 && r.spellHurt > 2,
+        `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
+      );
     }),
 };

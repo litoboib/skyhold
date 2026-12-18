@@ -83,6 +83,8 @@ interface Family {
   cd: number;
   hp: number;
   atk: number;
+  /** Agility: points of ranged accuracy it dodges. */
+  agi: number;
   size?: number;
   boss: string;
   roster: [string, number][];
@@ -95,6 +97,8 @@ interface Monster {
   hp?: number;
   atk?: number;
   def?: number;
+  /** Agility, replacing the family's. */
+  agi?: number;
   spd?: number;
   cd?: number;
   rng?: number;
