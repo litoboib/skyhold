@@ -46,6 +46,7 @@ import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_interior from './interior.js';
 import * as m_townwalk from './townwalk.js';
+import * as m_townwalkdraw from './townwalkdraw.js';
 import * as m_townfx from './townfx.js';
 import * as m_town3d from './town3d.js';
 import * as m_town3dbuild from './town3dbuild.js';
@@ -107,6 +108,7 @@ for (const m of [
   m_wander,
   m_interior,
   m_townwalk,
+  m_townwalkdraw,
   m_townfx,
   m_town3d,
   m_town3dbuild,

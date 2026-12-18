@@ -3,7 +3,8 @@
 // ---------- the town that does not change ----------
 import { S, T3S, have } from './core.js';
 import { wildNow } from './wildgate.js';
-import { ROOF, TFIX, TLAMPS, TPROPS, TTREES, TW, TWALL, TWH, TWW, twStatic } from './townwalk.js';
+import { ROOF, TFIX, TLAMPS, TPROPS, TTREES, TW, TWALL, TWH, TWW } from './townwalk.js';
+import { twStatic } from './townwalkdraw.js';
 import { T3, t3Batch, t3DrawnTex } from './town3d.js';
 
 export function t3World() {

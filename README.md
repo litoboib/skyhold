@@ -686,6 +686,7 @@ js/                 Game code, loaded in this order:
   wander.js         Town wandering: champions walking the roads, hourly finds and meetings
   interior.js       Building interiors: walking inside, chatting, Build mode for furniture
   townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
+  townwalkdraw.js   Drawing the walkable town on the flat map (and its ground for the 3D town)
   townfx.js         Town polish: ground, walls, house fronts, swaying trees, banners, lamps, ambient life (visual only)
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
