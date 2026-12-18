@@ -147,6 +147,7 @@ function readSave(r) {
   }
 }
 export function load() {
+  /** @type {string | null} */
   let r = null;
   try {
     r = localStorage.getItem('skyhold');
@@ -164,6 +165,7 @@ export function load() {
     try {
       localStorage.setItem('skyhold-broken', r);
     } catch (e) {}
+    /** @type {string | null} */
     let good = null;
     try {
       good = localStorage.getItem('skyhold-good');

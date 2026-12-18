@@ -80,6 +80,7 @@ function iPath(a, b) {
   let [ti, tj] = cell(b.x, b.y);
   if (!free(ti, tj)) {
     // Walk to the nearest free cell instead.
+    /** @type {number[] | null} */
     let best = null;
     for (let r = 1; r < 6 && !best; r++)
       for (let di = -r; di <= r; di++)

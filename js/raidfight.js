@@ -511,7 +511,10 @@ export function raidHeal(u, alive, aggro, only) {
     lc = lowIn(cst);
   // When to heal, by spell (RAID.healAt): wait until an ally is really hurt, to save mana.
   const H = RAID.healAt;
+  // The spell chosen and the ally it goes to (champions are not typed yet).
+  /** @type {any} */
   let k = null,
+    /** @type {any} */
     tgt = null;
   if (grp && inReach(grp).filter(o => pct(o) < H.group).length >= 3) k = grp;
   else if (li && pct(li) < H.urgent) [k, tgt] = [ins, li];
