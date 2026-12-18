@@ -188,7 +188,7 @@ Actions tab.
 deaths, time and how much was cleared (`npm run balance -- 40 1:1 3:2` for 40 runs each of
 level 1 at 1★ and level 3 at 2★). Run it after changing monsters or battle numbers.
 Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
-`npm run balance -- --check` on every push: it puts a table of wins, deaths and battle length in
+`npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
 the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
 moves a lot. After a balance change you meant, save the new numbers and commit them:
 

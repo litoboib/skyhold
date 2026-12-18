@@ -1,10 +1,17 @@
-# Runs the code checks and the test suite on every push and pull request.
-# Two jobs side by side: the game from source, and the built single file (each full test run
-# takes about 11 minutes on GitHub's machines).
+# Runs the code checks and the test suite once for each pull request (on what main would be
+# after merging) and once on main after a merge; can also be started by hand. Two jobs side by
+# side: the game from source, and the built single file (each full test run takes about 11
+# minutes on GitHub's machines).
 name: Check
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+# A newer push to the same pull request stops the run still going for the older one.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     runs-on: ubuntu-latest

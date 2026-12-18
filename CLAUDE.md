@@ -53,7 +53,7 @@ npm run trace -- report.txt   # turn a crash report from the built file into sou
 ```
 
 Run lint, types, format and the related tests while working. Run everything before a commit.
-GitHub runs it all on every push (`.github/workflows/check.yml`).
+GitHub runs it all on every pull request and on main (`.github/workflows/check.yml`).
 
 ## Habits that keep things working
 
