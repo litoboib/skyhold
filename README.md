@@ -559,18 +559,26 @@ until you do.
 
 ## Icons
 
-Small pictures live in `assets/icons/`, each under a plain name listed in `js/icons.js`, in two
-groups:
+Small pictures live in `assets/icons/`, each under a plain name listed in `js/icons.js`, in four
+groups (one folder each):
 
-- **Spell icons** (`assets/icons/spells/`, `ICONS.spells`): a spell's own picture, for its button.
-  A spell names it as `icon` in `js/skills.js`. None yet; spells show an emoji until they have one.
-- **Effect icons** (`assets/icons/effects/`, `ICONS.effects`): what a spell leaves on the champion
-  it works on, shown on their portrait while it lasts. A spell names it as `effect`.
-  - `heal-over-time`: a glowing leaf. Verdant Renewal and Spring Bloom; blinks as it runs out.
+- **Spells** (`spells/`, `ICONS.spells`): a spell's own picture, for its button. A spell names it
+  as `icon` in `js/skills.js`. None yet; spells show an emoji until they have one.
+- **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
+  **right** of their portrait, outlined **green**. A spell names it as `buff`.
+  - `heal-over-time`: a glowing leaf. Verdant Renewal and Spring Bloom.
+- **Debuffs** (`debuffs/`, `ICONS.debuffs`): something harmful on a champion, shown on the
+  **left** of their portrait, outlined **red**. An ailment names it as `icon` (`AILMENTS` in
+  `js/monsters.js`).
+  - `bleed`: drops of blood (a stand-in picture). Bleed: loses 15% of the monster's attack in
+    health every second for 4 seconds, which armor does not lessen. Dire wolves' bites cause it
+    (30% of their hits); a new bleed starts the 4 seconds over rather than stacking.
+- **Curses** (`curses/`, `ICONS.curses`): harmful dark magic, shown like debuffs. None yet.
 
-To add one: a small WebP (about 128 pixels across) in the right folder, its name in
-`js/icons.js`, and the name on the spell. A test checks every listed picture exists and every
-name a spell uses is listed.
+Badges blink in their last 3 seconds and show a count when there are several. To add an icon: a
+small WebP (about 128 pixels across) in the right folder, its name in `js/icons.js`, and the
+name where it is used. To give a monster an ailment, add `inflict: ['<ailment>', <chance>]` to
+it in `js/monsters.js`. A test checks every picture exists and every name used is listed.
 
 ## Building interiors
 

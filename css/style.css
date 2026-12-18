@@ -1533,9 +1533,11 @@ h2 > .av-legend,
   font-size: calc(8px * var(--ts, 1));
   border: 1px solid #f5efe6;
 }
-/* Heal over time at work: the spell's effect icon on the portrait (its `effect` in js/skills.js), with
-   a count when there are more than one. */
-.phot {
+/* Badges on a portrait: on the right, heal-over-time spells at work (outlined green, their icon
+   from ICONS.buffs); on the left, ailments such as a bleed (outlined red, ICONS.debuffs or
+   ICONS.curses). A count shows when there are several. */
+.phot,
+.pail {
   position: absolute;
   top: -6px;
   right: -7px;
@@ -1551,12 +1553,22 @@ h2 > .av-legend,
   box-shadow: 0 0 6px rgba(125, 255, 168, 0.8);
   animation: phot 1s ease-in-out infinite alternate;
 }
-.phot img {
+.pail {
+  right: auto;
+  left: -7px;
+  background: radial-gradient(circle, #5a1e1e 0%, #2a0d0d 75%);
+  border-color: #ff8a8a;
+  box-shadow: 0 0 6px rgba(255, 70, 70, 0.85);
+  animation-name: pail;
+}
+.phot img,
+.pail img {
   width: 18px;
   height: 20px;
   pointer-events: none;
 }
-.phot b {
+.phot b,
+.pail b {
   position: absolute;
   right: -3px;
   bottom: -4px;
@@ -1567,13 +1579,16 @@ h2 > .av-legend,
     0 0 2px #000,
     0 0 2px #000;
 }
-.phot b:empty {
+.phot b:empty,
+.pail b:empty {
   display: none;
 }
-.phot[hidden] {
+.phot[hidden],
+.pail[hidden] {
   display: none;
 }
-.phot.ending {
+.phot.ending,
+.pail.ending {
   animation: phot-end 0.35s steps(2, jump-none) infinite;
 }
 @keyframes phot-end {
@@ -1587,6 +1602,11 @@ h2 > .av-legend,
 @keyframes phot {
   to {
     box-shadow: 0 0 1px rgba(125, 255, 168, 0.3);
+  }
+}
+@keyframes pail {
+  to {
+    box-shadow: 0 0 1px rgba(255, 70, 70, 0.3);
   }
 }
 .pst {
@@ -1608,7 +1628,7 @@ h2 > .av-legend,
   content: '👣';
   position: absolute;
   left: -5px;
-  top: -4px;
+  bottom: -4px; /* the top-left corner shows ailments */
   font-size: calc(11px * var(--ts, 1));
 }
 .rhp,

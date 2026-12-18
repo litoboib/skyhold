@@ -156,6 +156,43 @@ module.exports = {
       });
       eq(r, [true, true, true, true], 'hidden, shown while healing, flashing at the end, hidden');
     }),
+  'a bleed takes health every second, ignoring armor, and shows a red badge on the left': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units[0],
+          badge = () => qs(byId('rparty').children[0], '.pail'),
+          was = badge().hidden,
+          g = R.gobs[0];
+        u.def = 999; // armor does not lessen a bleed
+        raidAfflict(u, g, 'bleed');
+        raidHud();
+        const on = !badge().hidden && /Bleed/.test(badge().title),
+          hp0 = u.hp;
+        for (let i = 0; i < 22; i++) raidStep(0.05); // just over a second
+        const lost = hp0 - u.hp;
+        // Bleeding again starts it over instead of stacking.
+        raidAfflict(u, g, 'bleed');
+        raidAfflict(u, g, 'bleed');
+        const one = u.ails.length === 1;
+        for (let i = 0; i < 100; i++) raidStep(0.05); // past its 4 seconds
+        raidHud();
+        return [
+          was,
+          on,
+          lost === Math.max(1, Math.round(g.atk * AILMENTS.bleed.pow)),
+          one,
+          badge().hidden,
+        ];
+      });
+      eq(
+        r,
+        [true, true, true, true, true],
+        'hidden, shown, lost health through armor, one at a time, gone',
+      );
+    }),
   'monsters stand in packs, and one pack can be pulled without the whole room': () =>
     withPage(async page => {
       await newGame(page);

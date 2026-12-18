@@ -34,22 +34,33 @@ module.exports = {
     withPage(async page => {
       const r = await page.evaluate(() => ({
         icons: ICONS,
-        spells: Object.entries(HEAL_SKILLS).map(([id, k]) => [id, k.icon, k.effect, k.type]),
+        spells: Object.entries(HEAL_SKILLS).map(([id, k]) => [id, k.icon, k.buff, k.type]),
+        ails: Object.entries(AILMENTS).map(([id, a]) => [id, a.kind, a.icon]),
+        inflicts: Object.entries(MONSTER)
+          .filter(([, m]) => m.inflict)
+          .map(([id, m]) => [id, m.inflict]),
       }));
-      for (const kind of ['spells', 'effects'])
+      for (const kind of ['spells', 'buffs', 'debuffs', 'curses'])
         for (const [n, f] of Object.entries(r.icons[kind]))
           ok(
             new RegExp(`^assets/icons/${kind}/[a-z0-9-]+\\.webp$`).test(f) &&
               fs.existsSync(path.join(__dirname, '..', f)),
             `${kind} icon ${n}: no picture at ${f}`,
           );
-      for (const [id, icon, effect, type] of r.spells) {
+      for (const [id, icon, buff, type] of r.spells) {
         ok(!icon || r.icons.spells[icon], `spell ${id}: icon ${icon} is not in ICONS.spells`);
         ok(
-          type !== 'hot' ? !effect : r.icons.effects[effect],
-          `spell ${id}: effect ${effect} is not in ICONS.effects`,
+          type !== 'hot' ? !buff : r.icons.buffs[buff],
+          `spell ${id}: buff ${buff} is not in ICONS.buffs`,
         );
       }
+      for (const [id, kind, icon] of r.ails)
+        ok(
+          (kind === 'debuff' || kind === 'curse') && r.icons[kind + 's'][icon],
+          `ailment ${id}: icon ${icon} is not in ICONS.${kind}s`,
+        );
+      for (const [id, [ail, p]] of r.inflicts)
+        ok(r.ails.some(a => a[0] === ail) && p > 0 && p <= 1, `monster ${id}: inflict ${ail} ${p}`);
     }),
   'gear tables are consistent': () =>
     withPage(async page => {

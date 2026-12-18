@@ -51,8 +51,8 @@ export const SUPPORT = {
 // mp: mana cost. cd: seconds before the same spell can be used again.
 // range: how far the healer can reach an ally; for group heals, the radius around the healer.
 // icon: the spell's own picture (ICONS.spells in icons.js); none yet.
-// effect: for heal-over-time spells, the picture on the portrait of the ally it heals while it
-// lasts (ICONS.effects in icons.js).
+// buff: for heal-over-time spells, the picture on the portrait of the ally it heals while it
+// lasts (ICONS.buffs in icons.js).
 // Shown as a ring on the ground when the spell is pressed and held in battle.
 export const HEAL_SKILLS = {
   mend: {
@@ -76,7 +76,7 @@ export const HEAL_SKILLS = {
   renew: {
     n: 'Verdant Renewal',
     type: 'hot',
-    effect: 'heal-over-time',
+    buff: 'heal-over-time',
     mp: 20,
     cd: 3,
     pow: 0.3,
@@ -87,7 +87,7 @@ export const HEAL_SKILLS = {
   bloom: {
     n: 'Spring Bloom',
     type: 'hot',
-    effect: 'heal-over-time',
+    buff: 'heal-over-time',
     mp: 32,
     cd: 8,
     pow: 0.22,

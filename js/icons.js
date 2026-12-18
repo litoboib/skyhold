@@ -1,18 +1,27 @@
-// The game's icons: small pictures in assets/icons/, each under a plain name, kept in two lists:
+// The game's icons: small pictures in assets/icons/, each under a plain name, in four lists:
 // - spells: a spell's own picture, for its button and the skills list (a spell's `icon` in
 //   skills.js). None yet: spells show an emoji until they have one.
-// - effects: what a spell leaves on the one it works on, shown on their portrait while it lasts
-//   (a spell's `effect` in skills.js). Several spells may share one effect.
-// To add one: put a small WebP (about 128 pixels across) in assets/icons/spells/ or
-// assets/icons/effects/, add its name to that list, and name it on the spell. The single-file
-// build carries every picture listed here.
+// - buffs: something helpful working on a champion (a heal over time...), shown on the right of
+//   their portrait, outlined green, while it lasts (a spell's `buff` in skills.js).
+// - debuffs: something harmful on a champion (a bleed, poison...), on the left of their
+//   portrait, outlined red (an ailment's `icon` in AILMENTS, js/monsters.js).
+// - curses: harmful dark magic on a champion, shown like debuffs. None yet.
+// To add one: put a small WebP (about 128 pixels across) in the folder of its list
+// (assets/icons/spells/, buffs/, debuffs/ or curses/), add its name to that list, and name it
+// where it is used. The single-file build carries every picture listed here.
 export const ICONS = {
   /** @type {Record<string, string>} */
   spells: {},
   /** @type {Record<string, string>} */
-  effects: {
+  buffs: {
     // A glowing leaf in green and gold light (the owner's picture, its dark parts see-through).
-    // On a champion's portrait while a heal-over-time spell heals them.
-    'heal-over-time': 'assets/icons/effects/heal-over-time.webp',
+    'heal-over-time': 'assets/icons/buffs/heal-over-time.webp',
   },
+  /** @type {Record<string, string>} */
+  debuffs: {
+    // Drops of blood (a stand-in, drawn by Claude: replace the file to change it).
+    bleed: 'assets/icons/debuffs/bleed.webp',
+  },
+  /** @type {Record<string, string>} */
+  curses: {},
 };

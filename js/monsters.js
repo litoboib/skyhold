@@ -245,13 +245,32 @@ export const FAMILY = {
   },
 };
 
+// ---------- what monsters leave on champions ----------
+// Harmful effects a monster's hit may leave on a champion (a monster's `inflict`), shown on the
+// left of their portrait, outlined red, while they last. kind: 'debuff' (wounds, poison...) or
+// 'curse' (dark magic). icon: its picture (ICONS.debuffs or ICONS.curses in js/icons.js).
+// dur: seconds it lasts; a new one of the same starts it over rather than stacking.
+// pow: health lost each second, as a share of the monster's attack (armor does not lessen it).
+/** @type {Record<string, Ailment>} */
+export const AILMENTS = {
+  bleed: {
+    n: 'Bleed',
+    kind: 'debuff',
+    icon: 'bleed',
+    dur: 4,
+    pow: 0.15,
+    d: 'Bleeding: loses health every second.',
+  },
+};
+
 // ---------- monsters ----------
 // n: name. e: icon. hp, atk, def, spd, cd: multiply the family's (cd is the time between
 // attacks, so lower attacks faster). agi: agility, replacing the family's. rng: attack range; leave it out for melee (they close in).
 // shot: what a ranged attack looks like ('arrow' or 'bolt', with col for the bolt colour).
 // size: how big it is drawn. col: body colour on the flat map. draw / look: override the
 // family's (look entries are merged: body, skin, s for scale, tint, bone, ghost, wolf).
-// d: one line about it.
+// d: one line about it. inflict: [ailment, chance]: a harmful effect (AILMENTS below) each of its
+// hits leaves on a champion with that chance.
 /** @type {Record<string, Monster>} */
 export const MONSTER = {
   // Goblins
@@ -336,6 +355,7 @@ export const MONSTER = {
   },
   dire_wolf: {
     agi: 15,
+    inflict: ['bleed', 0.3],
     n: 'Dire wolf',
     e: '🐺',
     hp: 1.5,

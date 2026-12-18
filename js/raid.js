@@ -8,7 +8,7 @@
 import { t } from './text.js';
 import { PARTY_MAX, ROLE } from './champions.js';
 import { BAG, CONSUMABLE } from './gear.js';
-import { MONSTER } from './monsters.js';
+import { AILMENTS, MONSTER } from './monsters.js';
 import { BREAK, DUNGEON, RAID } from './dungeons.js';
 import { S, UI, byId, qs, rand, save } from './core.js';
 import { stats } from './units.js';
@@ -895,7 +895,7 @@ function partyHud() {
     box.innerHTML = R.units
       .map(
         (u, i) =>
-          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c).replace('<i class="pob"', '<i class="phot" hidden><img alt=""><b></b></i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i></div>`,
+          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c).replace('<i class="pob"', '<i class="phot" hidden><img alt=""><b></b></i><i class="pail" hidden><img alt=""><b></b></i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i></div>`,
       )
       .join('');
     // The skills panel opens just above the row, however many rows it takes.
@@ -927,27 +927,42 @@ function partyHud() {
     }
     qs(el, '.rhp > i').style.width = (100 * u.hp) / u.max + '%';
     qs(el, '.rmp > i').style.width = (100 * u.mp) / u.mmax + '%';
-    // The spell's icon on the portrait while heal-over-time spells work on them (with a 2 for two).
+    // Badges on the portrait: on the right, heal-over-time spells working on them (green); on
+    // the left, ailments hurting them (red), each with a count when there are several.
     const hots = u.dead ? [] : u.hots || [],
-      hb = qs(el, '.phot'),
-      hl = hots
-        .map(h => t('raid.hot', { spell: HEAL_SKILLS[h.id].n, s: Math.ceil(h.left) }))
-        .join(', ');
-    hb.hidden = !hots.length;
-    // It flashes when the healing is about to stop: the last spell has under 3 seconds left.
-    hb.classList.toggle('ending', !!hots.length && Math.max(...hots.map(h => h.left)) < 3);
-    if (hb.title !== hl) {
-      hb.title = hl;
-      // the effect icon of the spell with the longest left to run
-      const last = hots.reduce((a, h) => (a && a.left >= h.left ? a : h), null),
-        img = /** @type {HTMLImageElement} */ (qs(hb, 'img')),
-        src = last ? ICONS.effects[HEAL_SKILLS[last.id].effect || 'heal-over-time'] : '';
-      if (src && img.getAttribute('src') !== src) img.src = src;
-      qs(hb, 'b').textContent = hots.length > 1 ? String(hots.length) : '';
-    }
+      ails = u.dead ? [] : u.ails || [];
+    raidBadge(
+      qs(el, '.phot'),
+      hots,
+      h => t('raid.hot', { spell: HEAL_SKILLS[h.id].n, s: Math.ceil(h.left) }),
+      h => ICONS.buffs[HEAL_SKILLS[h.id].buff || 'heal-over-time'],
+    );
+    raidBadge(
+      qs(el, '.pail'),
+      ails,
+      a => t('raid.hot', { spell: AILMENTS[a.id].n, s: Math.ceil(a.left) }),
+      a => {
+        const A = AILMENTS[a.id];
+        return (A.kind === 'curse' ? ICONS.curses : ICONS.debuffs)[A.icon];
+      },
+    );
     cast.hidden = !u.cast;
     if (u.cast) qs(cast, 'i').style.width = 100 * (1 - u.cast.left / u.cast.full) + '%';
   });
+}
+// One badge on a portrait: hidden with nothing in list; otherwise the icon of the one with the
+// longest left to run, a count for more than one, and a flash once all have under 3 seconds left.
+function raidBadge(b, list, title, icon) {
+  b.hidden = !list.length;
+  b.classList.toggle('ending', !!list.length && Math.max(...list.map(x => x.left)) < 3);
+  const tl = list.map(title).join(', ');
+  if (b.title === tl) return;
+  b.title = tl;
+  const last = list.reduce((a, x) => (a && a.left >= x.left ? a : x), null),
+    img = /** @type {HTMLImageElement} */ (qs(b, 'img')),
+    src = last ? icon(last) : '';
+  if (src && img.getAttribute('src') !== src) img.src = src;
+  qs(b, 'b').textContent = list.length > 1 ? String(list.length) : '';
 }
 // Looks (x, y) map units away from the party; (0, 0) follows the party again. The 🎯 button
 // shows while the view is away from the party.

@@ -109,6 +109,17 @@ interface Monster {
   col?: string;
   draw?: MonsterDraw;
   look?: MonsterLook;
+  /** A harmful effect its hits may leave (AILMENTS) and the chance per hit. */
+  inflict?: [string, number];
+}
+/** A harmful effect a monster leaves on a champion (AILMENTS in js/monsters.js). */
+interface Ailment {
+  n: string;
+  kind: 'debuff' | 'curse';
+  icon: string;
+  dur: number;
+  pow: number;
+  d: string;
 }
 /** Which family lives from which dungeon level, and its relic (DEPTHS in js/monsters.js). */
 interface Depth {
