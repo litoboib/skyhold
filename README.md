@@ -371,6 +371,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   or tap 🏁 Leave. Retreat gives up the level.
 - The party runs along the bottom of the screen: each champion's round portrait with their stars
   underneath, then health and mana bars (hold or hover for their name and what they are doing).
+  A green ✚ on a portrait means a heal-over-time spell is working on them (✚2 for two; hold or
+  hover for which, and the seconds left).
   Tap a champion (on the map or their portrait) to select them: a small panel opens just above the
   bars with their skills and usable bag items in one row (swipe it sideways if there are more).
   Tap the ground to send just them there: they hold that spot until the party moves on. Tap a

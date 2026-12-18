@@ -18,7 +18,7 @@ export const RAID = {
     { name: 'Barracks ruins', x: 390, y: 570, n: 16 },
     { name: 'Town hall', x: 450, y: 340, n: 18, boss: 1 },
   ],
-  gobHp: 4, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
+  gobHp: 8, // goblin health and attack, times a level-1 dungeon monster (mon() in combat.js)
   gobAtk: 2, // tuned for exploring: careless play wins ~92%, losing a champion now and then
   bossHp: 12, // the warchief at the town hall
   bossAtk: 2.5,
@@ -75,7 +75,7 @@ export const BREAK = {
 // Monster health, attack and defence come from mon(L) in combat.js, which grows 10% per level,
 // times the multipliers here. Raise them to make the climb harder.
 export const DUNGEON = {
-  monHp: 5, // times a monster's base health at this level
+  monHp: 10, // times a monster's base health at this level
   monAtk: 1.6, // times its base attack
   monDef: 1, // times its base armour
   bossHp: 12, // the guardian waiting at the end of every bottleneck level (each 5th level)

@@ -418,6 +418,7 @@ export const TEXT = {
   'raid.minimap': 'Map',
   'raid.minimapOpen': 'Map of the level: what the party has explored. Tap to close.',
   'raid.unit': '{name}: {state}',
+  'raid.hot': '{spell} ({s}s left)',
   'raid.stanceNote':
     'Hold: stay in formation and strike only what comes close. Engage: go after monsters on their own.',
   'raid.engage': '⚔️ Engage',

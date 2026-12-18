@@ -1,32 +1,32 @@
 {
   "1:1": {
-    "wins": 0.95,
-    "deaths": 0.25,
-    "secs": 96,
-    "cleared": 1
+    "wins": 0.8,
+    "deaths": 0.7,
+    "secs": 167,
+    "cleared": 0.97
   },
   "1:2": {
     "wins": 1,
     "deaths": 0,
-    "secs": 62,
+    "secs": 97,
     "cleared": 1
   },
   "2:2": {
     "wins": 1,
     "deaths": 0,
-    "secs": 44,
+    "secs": 60,
     "cleared": 0.91
   },
   "3:2": {
     "wins": 1,
     "deaths": 0,
-    "secs": 53,
+    "secs": 73,
     "cleared": 0.79
   },
   "5:2": {
     "wins": 1,
     "deaths": 0,
-    "secs": 85,
+    "secs": 121,
     "cleared": 0.89
   }
 }

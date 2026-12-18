@@ -42,6 +42,7 @@ import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { D3, d3Dispose, d3Want } from './delve3d.js';
 import { d3Draw, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
+import { HEAL_SKILLS } from './skills.js';
 import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
 import { draw } from './ui.js';
 import { SET, saveSet, sfx } from './audio.js';
@@ -762,7 +763,7 @@ function partyHud() {
     box.innerHTML = R.units
       .map(
         (u, i) =>
-          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c)}<i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i></div>`,
+          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c).replace('<i class="pob"', '<i class="phot" hidden>✚</i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i></div>`,
       )
       .join('');
     // The skills panel opens just above the row, however many rows it takes.
@@ -794,6 +795,19 @@ function partyHud() {
     }
     qs(el, '.rhp > i').style.width = (100 * u.hp) / u.max + '%';
     qs(el, '.rmp > i').style.width = (100 * u.mp) / u.mmax + '%';
+    // A healing badge on the portrait while heal-over-time spells work on them (✚2 for two).
+    const hots = u.dead ? [] : u.hots || [],
+      hb = qs(el, '.phot'),
+      hl = hots
+        .map(h => t('raid.hot', { spell: HEAL_SKILLS[h.id].n, s: Math.ceil(h.left) }))
+        .join(', ');
+    hb.hidden = !hots.length;
+    // It flashes when the healing is about to stop: the last spell has under 3 seconds left.
+    hb.classList.toggle('ending', !!hots.length && Math.max(...hots.map(h => h.left)) < 3);
+    if (hb.title !== hl) {
+      hb.title = hl;
+      hb.textContent = hots.length > 1 ? '✚' + hots.length : '✚';
+    }
     cast.hidden = !u.cast;
     if (u.cast) qs(cast, 'i').style.width = 100 * (1 - u.cast.left / u.cast.full) + '%';
   });

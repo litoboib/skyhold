@@ -125,4 +125,28 @@ module.exports = {
       ok(r.still, 'the party moved without orders');
       ok(r.won, 'the led party did not win level 2');
     }),
+  'a healing badge shows on a portrait while heal over time works': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units[0],
+          badge = () => qs(byId('rparty').children[0], '.phot'),
+          was = badge().hidden;
+        u.hots = [{ id: 'renew', amt: 1, left: 5, next: 1, from: R.units[1] }];
+        raidHud();
+        const on = !badge().hidden && !badge().classList.contains('ending');
+        // Near its end it flashes.
+        for (let i = 0; i < 2; i++) raidStep(0.05);
+        u.hots[0].left = 2;
+        raidHud();
+        const flash = badge().classList.contains('ending');
+        // Once the spell runs out, the badge goes.
+        for (let i = 0; i < 40; i++) raidStep(0.05);
+        raidHud();
+        return [was, on, flash, badge().hidden];
+      });
+      eq(r, [true, true, true, true], 'hidden, shown while healing, flashing at the end, hidden');
+    }),
 };
