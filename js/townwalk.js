@@ -4,7 +4,7 @@
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
 import { ROOMTALK } from './life.js';
-import { S, UI, allC, ctx2d, save, vpick } from './core.js';
+import { S, UI, allC, ctx2d, have, save, vpick } from './core.js';
 import { wxNow } from './weather.js';
 import { clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
@@ -238,7 +238,7 @@ function twPath(a, b) {
     [ti, tj] = best;
   }
   const key = (i, j) => i * 1000 + j,
-    prev = new Map([[key(si, sj), null]]),
+    prev = /** @type {Map<number, number[] | null>} */ (new Map([[key(si, sj), null]])),
     q = [[si, sj]];
   for (let h = 0; h < q.length; h++) {
     const [i, j] = q[h];
@@ -263,7 +263,11 @@ function twPath(a, b) {
   }
   if (!prev.has(key(ti, tj))) return [];
   const pts = [];
-  for (let c = [ti, tj]; c; c = prev.get(key(c[0], c[1])))
+  for (
+    let c = /** @type {number[] | null | undefined} */ ([ti, tj]);
+    c;
+    c = prev.get(key(c[0], c[1]))
+  )
     pts.unshift({ x: c[0] * TWG + TWG / 2, y: c[1] * TWG + TWG / 2 });
   pts.shift();
   if (pts.length && !twBlocked(b.x, b.y)) pts[pts.length - 1] = { x: b.x, y: b.y };
@@ -316,6 +320,7 @@ function twPeople() {
       );
     });
   });
+  have(S.def);
   S.def.guards.forEach((g, i) =>
     add(
       allC().find(c => c.name === g.n),
@@ -424,7 +429,7 @@ function twReach() {
       TW.msg = `${t('walk.empty')}<div class="irow">${b('to', t('walk.buildHere'), q.key)}</div>`;
     else if (q.portal)
       TW.msg = `${t('walk.portal', { level: S.unlocked, left: left() })}<div class="irow">${b('to', t('walk.chooseLevel'), 'portal')}</div>`;
-    else if ((p && p.hp <= 0) || (q.key === 'lodge' && S.lodge.hp <= 0))
+    else if ((p && p.hp <= 0) || (q.key === 'lodge' && !!S.lodge && S.lodge.hp <= 0))
       TW.msg = `${t('walk.wrecked', { name: (p ? BLD[p.k].e + ' ' : '') + q.n })}<div class="irow">${b('to', t('walk.repair'), q.key)}</div>`;
     else {
       const room = q.room != null && ROOMS[p ? p.k : q.room],

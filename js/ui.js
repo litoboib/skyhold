@@ -2,7 +2,7 @@
 import { t } from './text.js';
 import { PARTY_MAX } from './champions.js';
 import { BLD } from './buildings.js';
-import { S, UI, afford, save } from './core.js';
+import { S, UI, afford, byId, save } from './core.js';
 import { wxNow } from './weather.js';
 import { allUnits, lostCheck, shortHanded, tryPromote } from './units.js';
 import { bindSynth, codexHtml, fallenHtml, synthHtml, unitsHtml } from './unitsview.js';
@@ -24,7 +24,7 @@ import { heroCheck } from './hero.js';
 import { SET, saveSet } from './audio.js';
 
 function lobbyDraw() {
-  const g = id => document.getElementById(id);
+  const g = byId;
   g('lres').innerHTML = [
     ['🪵', S.res.wood],
     ['🪨', S.res.stone],
@@ -46,7 +46,7 @@ function lobbyDraw() {
 }
 function tabs() {
   const t = UI.tab === 'units',
-    g = id => document.getElementById(id);
+    g = byId;
   g('lobby').hidden = UI.view !== 'lobby';
   g('game').hidden = UI.view === 'lobby';
   lobbyDraw();
@@ -98,7 +98,7 @@ function tabs() {
         b =>
           (b.onclick = () => {
             const u = allUnits(),
-              j = +b.dataset.u;
+              j = Number(b.dataset.u);
             if (
               UI.usw &&
               !UI.busy &&
@@ -175,7 +175,7 @@ function tabs() {
       .forEach(
         b =>
           (b.onclick = () => {
-            UI.utab = b.dataset.ut;
+            UI.utab = b.dataset.ut || 'combat';
             draw();
           }),
       );
@@ -275,7 +275,7 @@ export function draw() {
   fairy();
   tabs();
   if (UI.tab === 'town') {
-    const isl = document.getElementById('island');
+    const isl = byId('island');
     // Sent to the map from the streets: once nothing is selected there, go back to the streets.
     if (UI.twBack && UI.msel === null) {
       UI.twBack = false;
@@ -287,10 +287,11 @@ export function draw() {
       isl.innerHTML = mapHtml();
       bindMap(isl);
     }
-    isl.style.boxShadow = S.def.wall
-      ? `inset 0 0 0 ${2 + 3 * S.def.wall}px #9a958a,inset 0 0 0 ${3 + 3 * S.def.wall}px #6f6a60`
+    const wall = S.def ? S.def.wall : 0;
+    isl.style.boxShadow = wall
+      ? `inset 0 0 0 ${2 + 3 * wall}px #9a958a,inset 0 0 0 ${3 + 3 * wall}px #6f6a60`
       : '';
-    document.getElementById('main').innerHTML = banner();
+    byId('main').innerHTML = banner();
   }
   heroCheck();
 }

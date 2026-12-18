@@ -4,7 +4,7 @@ import { t } from './text.js';
 import { RI, SKINS } from './champions.js';
 import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
 import { RESI, ROOMTALK, WISH } from './life.js';
-import { S, UI, afford, allC, ctx2d, rand, save, vpick } from './core.js';
+import { S, UI, afford, allC, byId, ctx2d, have, qs, rand, save, vpick } from './core.js';
 import { clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
 import { isGuard } from './defenses.js';
@@ -43,14 +43,14 @@ function roomPeople(key) {
     k = p ? p.k : key;
   if (p && JOB[p.k]) (p.w || []).forEach(n => add(by(n), 'job'));
   if (k === 'barracks' && !UI.busy) (S.champs || []).forEach(c => add(c, 'job'));
-  if (k === 'watch') S.def.guards.filter(g => g.pat).forEach(g => add(by(g.n), 'job'));
-  if (k === 'guard') S.def.guards.filter(g => !g.pat).forEach(g => add(by(g.n), 'job'));
+  if (k === 'watch') (S.def?.guards || []).filter(g => g.pat).forEach(g => add(by(g.n), 'job'));
+  if (k === 'guard') (S.def?.guards || []).filter(g => !g.pat).forEach(g => add(by(g.n), 'job'));
   if (k === 'memorial')
     allC()
       .filter(c => c.grief && !UI.busy)
       .forEach(c => add(c, 'rest'));
   if (k === 'lodge') {
-    S.lodge.chefs.filter(Boolean).forEach(n => add(by(n), 'cook'));
+    (S.lodge?.chefs || []).filter(Boolean).forEach(n => add(by(n), 'cook'));
     atSpot('lodge').forEach(c => add(c, 'rest'));
   }
   return out;
@@ -94,7 +94,7 @@ function iPath(a, b) {
     q = [[si, sj]];
   prev.set(key(si, sj), null);
   while (q.length) {
-    const [i, j] = q.shift();
+    const [i, j] = /** @type {number[]} */ (q.shift());
     if (i === ti && j === tj) break;
     for (const [di, dj] of [
       [1, 0],
@@ -202,9 +202,9 @@ function inOpen() {
     o.id = 'inside';
     o.innerHTML = `<div class="iwrap"><canvas id="icv" aria-label="${t('in.label')}"></canvas><div class="itop"><b id="iname"></b><span><button id="ibuild" aria-pressed="false">${t('in.build')}</button> <button id="ileave">${t('in.leave')}</button></span></div><div class="ipan" id="ipan" aria-live="polite"></div></div>`;
     document.body.appendChild(o);
-    o.querySelector('#ileave').onclick = inClose;
-    o.querySelector('#ibuild').onclick = buildToggle;
-    const cv = o.querySelector('#icv');
+    qs(o, '#ileave').onclick = inClose;
+    qs(o, '#ibuild').onclick = buildToggle;
+    const cv = qs(o, '#icv');
     cv.addEventListener('pointerdown', e => {
       const r = cv.getBoundingClientRect(),
         v = IN && IN.vp;
@@ -216,16 +216,18 @@ function inOpen() {
       if (!v) return;
       inTap((e.clientX - r.left - v.ox) / v.sc, (e.clientY - r.top - v.oy) / v.sc);
     });
-    o.querySelector('#ipan').addEventListener('click', e => {
-      const f = e.target.closest('[data-if]');
+    qs(o, '#ipan').addEventListener('click', e => {
+      const tg = /** @type {Element} */ (e.target),
+        f = /** @type {HTMLElement | null} */ (tg.closest('[data-if]'));
       if (f) return buildAct('pick', f.dataset.if);
-      const b = e.target.closest('[data-ia]');
-      if (b) b.dataset.ia[0] === 'b' ? buildAct(b.dataset.ia) : inAct(b.dataset.ia);
+      const b = /** @type {HTMLElement | null} */ (tg.closest('[data-ia]')),
+        ia = b && b.dataset.ia;
+      if (ia) ia[0] === 'b' ? buildAct(ia) : inAct(ia);
     });
   }
   o.hidden = false;
-  o.querySelector('#ibuild').classList.remove('on');
-  o.querySelector('#iname').textContent =
+  qs(o, '#ibuild').classList.remove('on');
+  qs(o, '#iname').textContent =
     (typeof IN.key === 'number' ? BLD[IN.k].e : IN.k === 'lodge' ? '🏠' : '🛡️') + ' ' + IN.name;
   inPanel();
   IN.raf = requestAnimationFrame(inLoop);
@@ -533,7 +535,7 @@ function buildToggle() {
   IN.bsel = null;
   IN.sel = null;
   IN.msg = IN.build ? '' : t('in.builtDone');
-  document.getElementById('ibuild').classList.toggle('on', IN.build);
+  byId('ibuild').classList.toggle('on', IN.build);
   inPanel();
 }
 const furnOwned = f => (S.furn || {})[f] || 0;
@@ -637,6 +639,7 @@ function buildTap(x, y) {
 function buildAct(a, el) {
   if (a === 'bstore' && IN.bsel) {
     const d = IN.bsel;
+    have(S.decor);
     S.decor[IN.key] = S.decor[IN.key].filter(x => x !== d);
     S.furn = S.furn || {};
     S.furn[d.f] = furnOwned(d.f) + 1;
@@ -683,12 +686,13 @@ function drawGrid(g) {
 /** @param {Champion} c */
 function homeRoom(c) {
   const i = S.plots.findIndex(p => p && (p.w || []).includes(c.name));
-  if (i >= 0 && ROOMS[S.plots[i].k]) return i;
+  const p = S.plots[i];
+  if (p && ROOMS[p.k]) return i;
   return isGuard(c.name) ? 'guard' : 'lodge';
 }
 const roomName = k =>
   typeof k === 'number'
-    ? 'the ' + BLD[S.plots[k].k].n.toLowerCase()
+    ? 'the ' + BLD[S.plots[k]?.k || ''].n.toLowerCase()
     : k === 'lodge'
       ? 'the lodge'
       : 'the guardhouse';
@@ -701,7 +705,7 @@ export function wishes(c) {
   }
   const k = homeRoom(c),
     here = ((S.decor || {})[k] || []).map(d => d.f);
-  return c.wish.map(f => ({ f, k, ok: here.includes(f) }));
+  return (c.wish || []).map(f => ({ f, k, ok: here.includes(f) }));
 }
 /** @param {Champion} c */
 export function wishHtml(c) {

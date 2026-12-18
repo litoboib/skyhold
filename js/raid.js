@@ -10,7 +10,7 @@ import { PARTY_MAX, RI, ROLE } from './champions.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { MONSTER } from './monsters.js';
 import { BREAK, DUNGEON, RAID } from './dungeons.js';
-import { S, UI, rand, save } from './core.js';
+import { S, UI, byId, qs, rand, save } from './core.js';
 import { stats } from './units.js';
 import {
   drop,
@@ -378,7 +378,7 @@ function defenseMap(count) {
 }
 // Starts the fight against a dungeon break. The battle opens paused, with a briefing.
 export function startDefense() {
-  if (UI.busy || R || !(S.breakQ > 0)) return;
+  if (UI.busy || R || !S.breakQ || S.breakQ <= 0) return;
   const L = S.unlocked || 1,
     M = mon(L),
     T = famOf(M.name),
@@ -425,7 +425,7 @@ export function startDefense() {
 }
 // Opens the next waiting break battle, if any (called when nothing else is going on).
 export function maybeDefend() {
-  if (S.breakQ > 0 && !UI.busy && !R && S.started) startDefense();
+  if ((S.breakQ ?? 0) > 0 && !UI.busy && !R && S.started) startDefense();
 }
 // A monster that reached the gate.
 export function raidBreach(g) {
@@ -616,7 +616,7 @@ function raidOpen() {
       b =>
         (b.onclick = () => {
           if (!R) return;
-          R.speed = +b.dataset.rs;
+          R.speed = Number(b.dataset.rs);
           if (R.speed) {
             SET.bspeed = R.speed;
             saveSet();
@@ -624,9 +624,9 @@ function raidOpen() {
           raidHud();
         }),
     );
-    o.querySelector('#rret').onclick = () =>
+    qs(o, '#rret').onclick = () =>
       R && !R.over && (R.won ? raidFinish(true) : raidFinish(false, true));
-    const cv = o.querySelector('#rcv');
+    const cv = qs(o, '#rcv');
     cv.addEventListener('click', e => {
       if (!R) return;
       const r = cv.getBoundingClientRect();
@@ -642,12 +642,14 @@ function raidOpen() {
         v.oy + ((e.clientY - r.top) * v.dpr) / v.sc,
       );
     });
-    o.querySelector('#rparty').addEventListener('click', e => {
-      const p = e.target.closest('[data-ru]'),
-        u = p && R && R.units[+p.dataset.ru];
+    qs(o, '#rparty').addEventListener('click', e => {
+      const p = /** @type {HTMLElement | null} */ (
+          /** @type {Element} */ (e.target).closest('[data-ru]')
+        ),
+        u = p && R && R.units[Number(p.dataset.ru)];
       if (u && !u.dead && !R.over) raidSelect(R.sel === u ? null : u);
     });
-    const rsel = o.querySelector('#rsel'),
+    const rsel = qs(o, '#rsel'),
       ringFor = b => {
         const u = R && R.sel;
         if (!u || !b) return null;
@@ -664,13 +666,14 @@ function raidOpen() {
       };
     // Press and hold (or hover with a mouse) an ability to see its range on the ground.
     rsel.addEventListener('pointerdown', e => {
-      const b = e.target.closest('[data-ra],[data-rb]');
+      const b = /** @type {Element} */ (e.target).closest('[data-ra],[data-rb]');
       if (!R || !b) return;
       R.press = { t: performance.now(), mouse: e.pointerType === 'mouse' };
       preview(b);
     });
     rsel.addEventListener('pointerover', e => {
-      if (e.pointerType === 'mouse') preview(e.target.closest('[data-ra],[data-rb]'));
+      if (e.pointerType === 'mouse')
+        preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
     });
     const endPress = e => {
       if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
@@ -678,7 +681,7 @@ function raidOpen() {
     ['pointerup', 'pointercancel', 'pointerout'].forEach(t => rsel.addEventListener(t, endPress));
     rsel.addEventListener('contextmenu', e => e.preventDefault());
     rsel.addEventListener('click', e => {
-      const b = e.target.closest('button'),
+      const b = /** @type {Element} */ (e.target).closest('button'),
         u = R && R.sel;
       if (!b || !u) return;
       const d = b.dataset;
@@ -704,7 +707,7 @@ function raidOpen() {
     });
   }
   o.hidden = false;
-  document.getElementById('rres').hidden = true;
+  byId('rres').hidden = true;
   if ((R.ex || R.mode === 'defense') && !R.auto) t3Ensure();
   raidHud(true);
   R.last = performance.now();
@@ -747,7 +750,7 @@ const STATES = [
 ];
 export function raidHud(full) {
   if (!R) return;
-  const g = id => document.getElementById(id);
+  const g = byId;
   const left = R.gobs.length - R.killed,
     fr = R.map.camps.filter(k => k.freed).length;
   const fx = Object.keys(R.buff)
@@ -783,7 +786,7 @@ export function raidHud(full) {
   g('rmsg').classList.toggle('on', R.msgT > 0);
   document
     .querySelectorAll('[data-rs]')
-    .forEach(b => b.classList.toggle('on', +b.dataset.rs === R.speed));
+    .forEach(b => b.classList.toggle('on', Number(b.dataset.rs) === R.speed));
   g('rret').disabled = R.over;
   g('rret').textContent = t(
     R.mode === 'defense' ? 'raid.fallBack' : R.won ? 'raid.leave' : 'raid.retreat',

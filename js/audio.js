@@ -1,7 +1,7 @@
 // Settings dialog and sound effects.
 import { t } from './text.js';
 import { copyText, errClear, errLog } from './crash.js';
-import { UI, buildName } from './core.js';
+import { UI, buildName, byId } from './core.js';
 import { applyAnimSetting } from './anim.js';
 import { GFX, T3, gfxApply, gfxAuto, t3Broken, t3Why } from './town3d.js';
 import { draw } from './ui.js';
@@ -44,15 +44,16 @@ export function sfx(k) {
         ],
       }[k] || [];
     let t = AC.currentTime;
+    const ac = AC;
     N.forEach(([f, d]) => {
-      const o = AC.createOscillator(),
-        g = AC.createGain();
+      const o = ac.createOscillator(),
+        g = ac.createGain();
       o.type = 'triangle';
       o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(0.25 * v, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g).connect(AC.destination);
+      o.connect(g).connect(ac.destination);
       o.start(t);
       o.stop(t + d + 0.02);
       t += d * 0.9;
@@ -63,25 +64,25 @@ function setUI() {
   document.querySelectorAll('[data-vol]').forEach(i => {
     const k = i.dataset.vol;
     i.value = SET[k];
-    document.getElementById('v-' + k).textContent = SET[k] + '%';
+    byId('v-' + k).textContent = SET[k] + '%';
     i.disabled = SET.muted;
   });
-  document.getElementById('smute').checked = SET.muted;
-  document.getElementById('sanim').checked = SET.anim !== false;
-  document.getElementById('s3d').checked = SET.t3d !== false;
-  const sg = document.getElementById('sgfx');
+  byId('smute').checked = SET.muted;
+  byId('sanim').checked = SET.anim !== false;
+  byId('s3d').checked = SET.t3d !== false;
+  const sg = byId('sgfx');
   sg.value = GFX[SET.gfx] ? SET.gfx : 'auto';
   sg.options[0].textContent = t('set.gfx.autoHere', { level: GFX[gfxAuto()].n });
   // Crash reports kept on this device (js/crash.js), for a tester to copy.
   const errs = errLog();
-  document.getElementById('sver').textContent = t('set.version', { v: buildName() });
-  document.getElementById('serr').hidden = !errs.length;
-  document.getElementById('serrn').textContent = String(errs.length);
-  document.getElementById('serrcopy').textContent = t('set.errors.copy');
+  byId('sver').textContent = t('set.version', { v: buildName() });
+  byId('serr').hidden = !errs.length;
+  byId('serrn').textContent = String(errs.length);
+  byId('serrcopy').textContent = t('set.errors.copy');
   sg.disabled = SET.t3d === false;
-  document.getElementById('sts').value = String(TEXT_SIZES.includes(SET.ts) ? SET.ts : 1);
+  byId('sts').value = String(TEXT_SIZES.includes(SET.ts) ? SET.ts : 1);
   // Whether 3D is running on this device, and if not, why: handy when something looks wrong.
-  document.getElementById('s3dwhy').textContent =
+  byId('s3dwhy').textContent =
     SET.t3d === false
       ? ''
       : t3Broken
@@ -95,68 +96,67 @@ function setUI() {
               : t('set.3d.later');
 }
 export function openSet(o) {
-  document.getElementById('settings').hidden = !o;
+  byId('settings').hidden = !o;
   if (o) {
     setUI();
-    document.getElementById('sclose').focus();
-  } else document.getElementById('lset').focus();
+    byId('sclose').focus();
+  } else byId('lset').focus();
 }
-document.getElementById('lset').onclick = () => openSet(true);
-document.getElementById('serrcopy').onclick = e =>
+byId('lset').onclick = () => openSet(true);
+byId('serrcopy').onclick = e =>
   copyText(
     errLog()
       .map(r => r.text)
       .join('\n\n----------\n\n'),
     e.target,
-    document.getElementById('serrtxt'),
+    byId('serrtxt'),
     t('crash.copied'),
   );
-document.getElementById('serrclear').onclick = () => {
+byId('serrclear').onclick = () => {
   errClear();
   setUI();
 };
-document.getElementById('sclose').onclick = document.getElementById('sdone').onclick = () =>
-  openSet(false);
-document.getElementById('settings').onclick = e => {
+byId('sclose').onclick = byId('sdone').onclick = () => openSet(false);
+byId('settings').onclick = e => {
   if (e.target.id === 'settings') openSet(false);
 };
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !document.getElementById('settings').hidden) openSet(false);
+  if (e.key === 'Escape' && !byId('settings').hidden) openSet(false);
 });
 document.querySelectorAll('[data-vol]').forEach(i => {
   i.oninput = () => {
     SET[i.dataset.vol] = +i.value;
-    document.getElementById('v-' + i.dataset.vol).textContent = i.value + '%';
+    byId('v-' + i.dataset.vol).textContent = i.value + '%';
     saveSet();
   };
   i.onchange = () => sfx('tap');
 });
-document.getElementById('smute').onchange = e => {
+byId('smute').onchange = e => {
   SET.muted = e.target.checked;
   saveSet();
   setUI();
 };
-document.getElementById('sanim').onchange = e => {
+byId('sanim').onchange = e => {
   SET.anim = e.target.checked;
   saveSet();
   applyAnimSetting();
 };
-document.getElementById('sgfx').onchange = e => {
+byId('sgfx').onchange = e => {
   SET.gfx = e.target.value === 'auto' ? undefined : e.target.value;
   saveSet();
   gfxApply();
 };
-document.getElementById('sts').onchange = e => {
+byId('sts').onchange = e => {
   SET.ts = Number(e.target.value);
   saveSet();
   applyTextSize();
 };
-document.getElementById('s3d').onchange = e => {
+byId('s3d').onchange = e => {
   SET.t3d = e.target.checked;
   saveSet();
   setUI();
   if (UI.tab === 'town') draw();
 };
 document.addEventListener('click', e => {
-  if (e.target.closest('button')) sfx('tap');
+  if (/** @type {Element} */ (e.target).closest('button')) sfx('tap');
 });

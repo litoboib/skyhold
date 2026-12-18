@@ -186,6 +186,15 @@ export function dur(ms) {
 // An element the page always has (index.html, or one a screen has just drawn), by its id.
 /** @param {string} id */
 export const byId = id => /** @type {HTMLElement} */ (document.getElementById(id));
+// The same for an element inside root that a screen has just drawn, by a CSS selector.
+/**
+ * @param {HTMLElement} root
+ * @param {string} sel
+ * @returns {HTMLElement}
+ */
+export function qs(root, sel) {
+  return /** @type {HTMLElement} */ (root.querySelector(sel));
+}
 // Stops with an error if v is missing (null or undefined); after the call, the type checker knows
 // it is there. For values that are always there when the code runs (the 3D view while it draws,
 // the lodge once loaded): a missing one is a bug, and the crash screen says which.

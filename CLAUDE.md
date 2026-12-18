@@ -44,7 +44,7 @@ npm start            # serve the game at http://localhost:8080 (modules need htt
                      # add ?dev for the developer panel (source only, never in the build)
 npm test             # all browser tests, four at a time (~90s); npm test -- gear 3d for some
 npm run test:dist    # build dist/skyhold.html and test that
-npm run lint && npm run types && npm run format:check   # types also runs the strict list (scripts/strict.js)
+npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
 npm run balance      # seeded battle balance report; --save to update scripts/balance.json
 npm run soak         # the game plays itself for 120 days, checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)
@@ -58,6 +58,10 @@ GitHub runs it all on every push (`.github/workflows/check.yml`).
 ## Habits that keep things working
 
 - New wording: add a key to `js/text.js`; tests fail on raw keys showing on screen.
+- Values that may be missing (null/undefined) must be checked before use (`npm run types`).
+  For one that must be there (the 3D view while it draws, the lodge once loaded) write
+  `have(x)` (core.js): it stops with a clear error if it is not. Page elements always there:
+  `byId('id')`, `qs(root, '#sel')`; a canvas's 2D surface: `ctx2d(cv)`.
 - New THREE.Name: run `scripts/vendor3d.js` (a test checks the bundle has every part used).
 - Tests: every case opens its own page; never rely on another case. Use `started(page)` and
   `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.

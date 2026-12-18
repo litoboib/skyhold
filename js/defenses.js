@@ -2,7 +2,7 @@
 import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { BREAK } from './dungeons.js';
-import { S, UI, allC, pick, rand, save } from './core.js';
+import { S, UI, allC, have, pick, rand, save } from './core.js';
 import { lodgeFix } from './lodge.js';
 import { calcB, hpFix, jLv } from './town.js';
 import { expEligible, isOut, isWorker } from './wildgate.js';
@@ -12,7 +12,10 @@ export const isGuard = n => !!S.def && S.def.guards.some(g => g.n === n);
 // Guards fight harder in dungeon break battles: a share added to their health and attack.
 /** @param {Champion} c */
 export const gBonus = (c, g) => (BREAK.guard + 0.01 * (jLv(c, 'guard') - 1)) * (g.pat ? 0.5 : 1);
-export const dmul = () => Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
+export function dmul() {
+  have(S.def);
+  return Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
+}
 export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, gold: 20 * n });
 export function defFix() {
   S.def = S.def || { wall: 0, guards: [], found: {} };
@@ -73,9 +76,12 @@ export function breakDamage(f) {
     hit = {};
   let ruin = 0;
   S.pop = Math.max(1, S.pop - lost);
+  have(S.lodge);
   /** @type {{ o: Plot | Lodge, n: string }[]} */
   const tg = [
-    ...S.plots.filter(p => p && p.hp > 0).map(p => ({ o: p, n: BLD[p.k].n })),
+    ...S.plots
+      .filter(/** @returns {p is Plot} */ p => !!p && p.hp > 0)
+      .map(p => ({ o: p, n: BLD[p.k].n })),
     ...(S.lodge.hp > 0 ? [{ o: S.lodge, n: t('in.lodge') }] : []),
   ];
   for (let j = 0; j < Math.max(1, Math.round(BREAK.hits * f)) && tg.length; j++) {

@@ -367,7 +367,10 @@ export function lostCheck() {
     o = document.createElement('div');
     o.id = 'lost';
     document.body.appendChild(o);
-    o.addEventListener('click', e => e.target.closest('#found') && foundTown());
+    o.addEventListener(
+      'click',
+      e => /** @type {Element} */ (e.target).closest('#found') && foundTown(),
+    );
   }
   const n = (S.fallen || []).length,
     past = S.towns || [];

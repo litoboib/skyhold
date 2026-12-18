@@ -16,7 +16,7 @@ export function pantryHtml() {
         )
           .filter(([, I]) => I.by === by)
           .map(([id, I]) => {
-            const n = S.ing[id] || 0;
+            const n = (S.ing || {})[id] || 0;
             return `<div title="${I.d}"><b>${n ? I.e : '❔'} ${n}</b><small>${n ? I.n : t('wild.undiscovered')}${I.season ? ' · ' + I.season.join(', ') : ''}</small></div>`;
           })
           .join('')}</div>`,

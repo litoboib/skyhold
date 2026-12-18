@@ -3,7 +3,7 @@ import { t } from './text.js';
 import { BLD, JOB, JSK, TOWER } from './buildings.js';
 import { ENCHANT } from './gear.js';
 import { ING_RATE } from './ingredients.js';
-import { S, afford, allC, pick, rand, rnd } from './core.js';
+import { S, afford, allC, have, pick, rand, rnd } from './core.js';
 import { wxMul, wxNow } from './weather.js';
 import { newItem } from './inventory.js';
 import { bfEvents, griefHour, relHour } from './relationships.js';
@@ -32,6 +32,7 @@ export const jLv = (c, k) => 1 + Math.min(9, Math.floor(((c.sk || {})[k] || 0) /
 export const wRank = (c, k) => jLv(c, k);
 export const wSpeed = (c, k) => (1 + 0.1 * (c.star - 1)) * (1 + 0.1 * (jLv(c, k) - 1));
 export function jobFix() {
+  have(S.lodge);
   const bn = new Set((S.bench || []).map(c => c.name)),
     ch = new Set(S.lodge.chefs.filter(Boolean)),
     seen = new Set();
@@ -79,6 +80,7 @@ export function prodHour() {
         const r = pick(['wood', 'stone', 'gold']),
           v = 3 + rnd(6);
         S.res[r] += v;
+        have(S.def);
         S.def.found[r] = (S.def.found[r] || 0) + v;
       }
     });

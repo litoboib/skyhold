@@ -1,7 +1,7 @@
 // The lodge screen: rooms, chefs, upgrades and repairs. Rules live in lodge.js.
 import { t } from './text.js';
 import { AMEN, MEALS } from './buildings.js';
-import { S, UI, afford, save } from './core.js';
+import { S, UI, afford, have, save } from './core.js';
 import { allUnits } from './units.js';
 import { ico } from './unitsview.js';
 import { jLv, lodgeMax } from './town.js';
@@ -11,6 +11,7 @@ import { draw } from './ui.js';
 import { canFill, chefCap, eligible, hapBar, lodgeCost, lodgeUp } from './lodge.js';
 
 export function lodgeHtml() {
+  have(S.lodge);
   const L = S.lodge,
     cap = 5 * L.lv,
     u = allUnits(),
@@ -37,13 +38,14 @@ export function lodgeHtml() {
       '</div>';
   }
   if (UI.lsel && UI.lsel[0] === 'r') {
+    have(UI.lsel);
     const i = +UI.lsel.slice(1),
       n = L.rooms[i];
     if (n)
       h += `<div class="dt">${t('lodge.lives', { name: n, n: i + 1 })}<button class="cta" data-la="out">${t('lodge.out')}</button></div>`;
     else {
       const el = eligible();
-      h += `<div class="dt">${t('lodge.choose', { n: i + 1 })}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-mv="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${t(c.wins > 1 ? 'lodge.wins' : 'lodge.win', { n: c.wins })}</small></button>`).join('')}</div>` : `<p class="syp">${t('lodge.noneEligible')}</p>`}</div>`;
+      h += `<div class="dt">${t('lodge.choose', { n: i + 1 })}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-mv="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${t((c.wins || 0) > 1 ? 'lodge.wins' : 'lodge.win', { n: c.wins })}</small></button>`).join('')}</div>` : `<p class="syp">${t('lodge.noneEligible')}</p>`}</div>`;
     }
   }
   h += `<button class="cta" data-la="fill" ${canFill() ? '' : 'disabled'}>${t('lodge.fill')}</button>`;
@@ -57,6 +59,7 @@ export function lodgeHtml() {
     }).join('') +
     '</div>';
   if (UI.lsel && UI.lsel[0] === 'c') {
+    have(UI.lsel);
     const i = +UI.lsel.slice(1),
       n = L.chefs[i];
     if (n)
@@ -71,6 +74,7 @@ export function lodgeHtml() {
   return h + lodgeUp();
 }
 export function bindLodge(el) {
+  have(S.lodge);
   const L = S.lodge,
     go = () => {
       save();
@@ -103,6 +107,7 @@ export function bindLodge(el) {
   el.querySelectorAll('[data-mv]').forEach(
     b =>
       (b.onclick = () => {
+        have(UI.lsel);
         const i = +UI.lsel.slice(1);
         L.rooms[i] = b.dataset.mv;
         UI.lmsg = b.dataset.mv + ' moved into room ' + (i + 1) + '.';
@@ -113,6 +118,7 @@ export function bindLodge(el) {
   el.querySelectorAll('[data-hc]').forEach(
     b =>
       (b.onclick = () => {
+        have(UI.lsel);
         const i = +UI.lsel.slice(1),
           n = b.dataset.hc,
           r = L.rooms.indexOf(n);
@@ -128,11 +134,13 @@ export function bindLodge(el) {
       (b.onclick = () => {
         const a = b.dataset.la;
         if (a === 'out') {
+          have(UI.lsel);
           const i = +UI.lsel.slice(1);
           UI.lmsg = L.rooms[i] + ' moved out.';
           L.rooms[i] = null;
           UI.lsel = null;
         } else if (a === 'fire') {
+          have(UI.lsel);
           const i = +UI.lsel.slice(1);
           UI.lmsg = L.chefs[i] + ' is no longer a chef.';
           L.chefs[i] = null;

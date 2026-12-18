@@ -163,10 +163,10 @@ function addR(r, v) {
 }
 export const seasonAt = h => SEASONS[Math.floor(h / SW) % 4];
 export function matsCollection() {
-  S.mats = S.mats || {};
+  const mats = (S.mats = S.mats || {});
   return `<h2>${t('wild.mats')}</h2><div class="lgs">${Object.entries(UQ)
     .map(([id, u]) => {
-      const n = S.mats[id] || 0;
+      const n = mats[id] || 0;
       return `<div><b>${n ? u.e : '❔'} ${n}</b><small>${n ? u.n : t('wild.undiscovered')} · ${u.s}</small></div>`;
     })
     .join('')}</div><p class="syp">${t('wild.matsAbout')}</p>`;
@@ -206,7 +206,7 @@ const ingTxt = got =>
     .map(([k, n]) => INGREDIENTS[k].e + ' ' + INGREDIENTS[k].n + (n > 1 ? ' ×' + n : ''))
     .join(', ');
 /** @param {Champion} c */
-export const aff = (c, s) => AFF[s][c.cls] || AFF[s][c.role] || 1;
+export const aff = (c, s) => AFF[s][c.cls || ''] || AFF[s][c.role] || 1;
 /** @param {Champion} c */
 export const gLv = (c, s) => 1 + Math.min(9, Math.floor(((c.gs || {})[s] || 0) / 6));
 export function wildNow() {
@@ -231,7 +231,10 @@ export function wildArt(w) {
 }
 export const isOut = n => !!S.exp && S.exp.team.includes(n);
 export const isWorker = n => S.plots.some(p => p && (p.w || []).includes(n));
-/** @param {Champion} c */
+/**
+ * @param {Champion} c
+ * @param {Champion} [out] a champion leaving the party (not counted)
+ */
 export function noParty(c, out) {
   const rv = S.champs.find(o => o !== c && o !== out && relV(c.name, o.name) <= -30);
   return fearful(c)
@@ -272,7 +275,9 @@ export function expTick() {
   const e = S.exp;
   if (!e || Date.now() < e.end) return false;
   const z = zById(e.z),
-    team = e.team.map(n => allC().find(c => c.name === n)).filter(Boolean),
+    team = e.team
+      .map(n => allC().find(c => c.name === n))
+      .filter(/** @returns {c is Champion} */ c => !!c),
     hrs = (e.end - e.start) / HR,
     got = haul(team, z, hrs);
   for (const r in got) {
@@ -285,9 +290,9 @@ export function expTick() {
   }
   bondPairs(team, 4);
   team.forEach(c => {
-    c.gs = c.gs || {};
+    const gs = (c.gs = c.gs || {});
     new Set(z.sk.map(x => x[0])).forEach(k => {
-      c.gs[k] = (c.gs[k] || 0) + hrs;
+      gs[k] = (gs[k] || 0) + hrs;
     });
     c.rs = Math.min(100, (c.rs ?? 50) + 3);
   });

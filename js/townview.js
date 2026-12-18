@@ -14,7 +14,7 @@ import { draw } from './ui.js';
 import { an, enchant, enchChance, enchCost, jLv, slots, wRank, wSpeed } from './town.js';
 
 export function workHtml() {
-  const p = S.plots[UI.wk];
+  const p = UI.wk == null ? null : S.plots[UI.wk];
   if (!p || !JOB[p.k])
     return `<div class="sth"><h2 style="margin:0">${t('work.gone')}</h2><button class="chip" id="wkb">${t('wild.backToTown')}</button></div>`;
   const J = JOB[p.k],
@@ -40,7 +40,7 @@ export function workHtml() {
     if (c)
       h += `<div class="dt">${t('work.exp', { name: c.name, h: Math.floor((c.sk || {})[JSK[p.k]] || 0), skill: SKL[JSK[p.k]].n.toLowerCase(), lv: jLv(c, JSK[p.k]) })}<button class="cta" data-wa="fire">${t('work.relieve')}</button></div>`;
     else {
-      const el = expEligible().filter(c => p.k !== 'tower' || TOWER.classes.includes(c.cls));
+      const el = expEligible().filter(c => p.k !== 'tower' || TOWER.classes.includes(c.cls || ''));
       h += `<div class="dt"><b>${t('work.choose', { who: an(J.t) })}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small></button>`).join('')}</div>` : `<p class="syp">${t(p.k === 'tower' ? 'work.noMages' : 'work.noneFree')}</p>`}</div>`;
     }
   }
@@ -70,7 +70,7 @@ export function enchHtml(p, ws) {
   if (!ws.length) return h + `<p class="syp">${t('ench.noApprentice')}</p>`;
   if (!gear.length) return h + `<p class="syp">${t('ench.noGear')}</p>`;
   h += `<div class="slots five">${gear.map(([it, i]) => `<button class="sl ${UI.esel === i ? 'on' : ''}" data-en="${i}"${gradeCss(it)}><b>${itemIcon(it)}</b><small>${itemSub(it)}</small></button>`).join('')}</div>`;
-  const it = S.stash[UI.esel];
+  const it = UI.esel == null ? null : S.stash[UI.esel];
   if (UI.emsg) h += `<div class="dt" style="margin:8px 0 0">${UI.emsg}</div>`;
   if (!it || isCon(it)) return h;
   h += `<div class="dt" style="margin-top:8px"><b>${itemIcon(it)} ${it.n}</b> · ${t('ench.power', { p: it.p })}${it.r ? '<br>' + t('ench.now', { rune: runeTxt(it) }) : ''}<div class="erun">${Object.keys(
@@ -94,7 +94,7 @@ export function enchHtml(p, ws) {
   return h + '</div>';
 }
 export function bindWork(el) {
-  const p = S.plots[UI.wk],
+  const p = UI.wk == null ? null : S.plots[UI.wk],
     go = () => {
       save();
       draw();
@@ -144,10 +144,10 @@ export function bindWork(el) {
   el.querySelectorAll('[data-ea]').forEach(
     b =>
       (b.onclick = () => {
-        const it = S.stash[UI.esel],
+        const it = UI.esel == null ? null : S.stash[UI.esel],
           r = UI.erune,
           got = it && r ? enchant(p, it, r) : null;
-        if (got == null) return;
+        if (got == null || !it || !r) return;
         UI.emsg = got
           ? t('ench.took', { el: ELS[r].n.toLowerCase(), item: it.n })
           : t('ench.fizzled', { item: it.n });

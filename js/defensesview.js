@@ -1,7 +1,7 @@
 // The defenses screen: walls, guards and patrols. Rules live in defenses.js.
 import { t } from './text.js';
 import { RESI } from './life.js';
-import { S, UI, afford, save } from './core.js';
+import { S, UI, afford, have, save } from './core.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
 import { matsHtml } from './map.js';
@@ -9,6 +9,7 @@ import { draw } from './ui.js';
 import { dmul, gBonus, gSlots, guardEligible, wallCost } from './defenses.js';
 
 export function defHtml() {
+  have(S.def);
   const D = S.def,
     sl = gSlots(),
     gs = D.guards,
@@ -51,6 +52,7 @@ export function defHtml() {
   return h;
 }
 export function bindDef(el) {
+  have(S.def);
   const D = S.def,
     go = () => {
       save();
@@ -84,12 +86,13 @@ export function bindDef(el) {
     b =>
       (b.onclick = () => {
         const a = b.dataset.da,
-          g = D.guards[UI.dsel];
+          i = UI.dsel,
+          g = i == null ? null : D.guards[i];
         if (a === 'mode' && g) {
           g.pat = !g.pat;
           UI.dmsg = t(g.pat ? 'def.setOut' : 'def.standing', { name: g.n });
-        } else if (a === 'fire' && g) {
-          D.guards.splice(UI.dsel, 1);
+        } else if (a === 'fire' && g && i != null) {
+          D.guards.splice(i, 1);
           UI.dmsg = t('def.relieved', { name: g.n });
           UI.dsel = null;
         } else if (a === 'wall') {

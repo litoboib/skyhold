@@ -7,7 +7,7 @@ import { wxNow } from './weather.js';
 import { addCls, climbFix } from './units.js';
 import { ensureInv } from './inventory.js';
 import { hapTick, lodgeFix } from './lodge.js';
-import { hpFix, jobFix } from './town.js';
+import { hpFix, jobFix, maxHp } from './town.js';
 import { expTick } from './wildgate.js';
 import { checkBreak, defFix, left } from './defenses.js';
 import { claimRelic, partyCap } from './combat.js';
@@ -49,7 +49,10 @@ if (!S.plots) {
   S.plots = Array(8).fill(null);
   let i = 0;
   for (const k in S.b || {}) {
-    if (S.b[k] > 0 && i < 8) S.plots[i++] = { k, l: Math.min(10, S.b[k]) };
+    if (S.b[k] > 0 && i < 8) {
+      const l = Math.min(10, S.b[k]);
+      S.plots[i++] = { k, l, hp: maxHp({ l }) };
+    }
   }
 }
 S.pop = S.pop ?? 10;

@@ -80,7 +80,7 @@ export function skinsHtml(c) {
 export function synthHtml() {
   const u = allUnits(),
     byN = n => u.find(y => y.c.name === n);
-  UI.syF = UI.syF.filter(n => byN(n) && byN(n).loc === 'Reserve' && !isOut(n));
+  UI.syF = UI.syF.filter(n => byN(n)?.loc === 'Reserve' && !isOut(n));
   const card = (y, a, on) =>
     `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1} · ✨${essOf(y.c)}</small></button>`;
   let h = `<div class="sth"><h2 style="margin:0">${t('bld.synth')}</h2><button class="chip" id="syb">${t('wild.backToTown')}</button></div><p class="syp">${t('synth.about')}</p>${UI.sym ? `<div class="dt" style="margin:0 0 8px">${UI.sym}</div>` : ''}<p class="syp">${t('synth.have', { n: `<b>✨ ${Math.floor(S.res.essence || 0)}</b>` })}</p>`;
@@ -91,7 +91,8 @@ export function synthHtml() {
     (rs.length
       ? `<div class="party">${rs.map(y => card(y, `data-syf="${y.c.name}"`, UI.syF.includes(y.c.name))).join('')}</div>`
       : `<p class="syp">${t('synth.only')}</p>`);
-  const gain = UI.syF.reduce((a, n) => a + essOf(byN(n).c), 0);
+  // Each name left in UI.syF is in the reserve (filtered just above).
+  const gain = UI.syF.reduce((a, n) => a + essOf(/** @type {{ c: Champion }} */ (byN(n)).c), 0);
   h += `<div class="dt"><b>${t('synth.gain', { n: gain })}</b><button class="cta" id="sygo" ${!UI.syF.length || UI.busy ? 'disabled' : ''}>${UI.syc ? t(UI.syF.length > 1 ? 'synth.confirmMany' : 'synth.confirmOne', { n: UI.syF.length }) : t('synth.go')}</button><p class="syp">${t('synth.gone')}</p></div>`;
   return h;
 }
@@ -151,7 +152,7 @@ export function skillsHtml(c) {
     })
     .join('');
   const wr = Object.keys(SKL)
-    .filter(k => k !== 'arcane' || TOWER.classes.includes(c.cls))
+    .filter(k => k !== 'arcane' || TOWER.classes.includes(c.cls || ''))
     .map(k => {
       const h = (c.sk || {})[k] || 0,
         l = jLv(c, k);
@@ -195,8 +196,9 @@ export function combatHtml(c, s, row, crit, acc, d) {
   const k = c.cls,
     m = mood(c),
     cd = k === 'Assassin' ? 220 : 150,
-    mx = (c.lv || 1) >= MAX_LV;
-  return `<table>${c.born ? row(t('row.stars'), t('row.promoted', { star: c.star, born: c.born })) : ''}${row(t('row.level'), (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' ' + t('row.max') : ''))}${row(t('row.climb'), (floorOf(c) ? t('row.cleared', { n: floorOf(c) }) : t('row.notStarted')) + (mx ? '' : ' · ' + t('row.next', { n: floorOf(c) + 1 })))}${row(t('row.health'), s.hp)}${row(t('row.damage'), s.atk)}${row(t('row.defense'), s.def)}${row(t('row.accuracy'), acc + '%')}${row(t('row.critChance'), crit + '%')}${row(t('row.critDamage'), cd + '%')}${row(t('row.attacks'), rangedOf(c) ? t(rangedOf(c).shots > 1 ? 'row.shots' : 'row.shot', { n: rangedOf(c).shots }) : '1')}${row(t('row.pierce'), t(k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'row.yes' : 'row.no'))}${k === 'Necromancer' ? row(t('row.special'), t('row.minions')) : ''}${c.el ? row(t('hero.element'), ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row(t('row.mood'), m.m === 1 ? t('row.none') : t('row.stats', { p: (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) }))}${row(t('row.resolveFx'), (c.rs ?? 50) >= 70 ? t('row.stats', { p: '+5' }) : t('row.none'))}${
+    mx = (c.lv || 1) >= MAX_LV,
+    rg = rangedOf(c);
+  return `<table>${c.born ? row(t('row.stars'), t('row.promoted', { star: c.star, born: c.born })) : ''}${row(t('row.level'), (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' ' + t('row.max') : ''))}${row(t('row.climb'), (floorOf(c) ? t('row.cleared', { n: floorOf(c) }) : t('row.notStarted')) + (mx ? '' : ' · ' + t('row.next', { n: floorOf(c) + 1 })))}${row(t('row.health'), s.hp)}${row(t('row.damage'), s.atk)}${row(t('row.defense'), s.def)}${row(t('row.accuracy'), acc + '%')}${row(t('row.critChance'), crit + '%')}${row(t('row.critDamage'), cd + '%')}${row(t('row.attacks'), rg ? t((rg.shots ?? 1) > 1 ? 'row.shots' : 'row.shot', { n: rg.shots ?? 1 }) : '1')}${row(t('row.pierce'), t(k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'row.yes' : 'row.no'))}${k === 'Necromancer' ? row(t('row.special'), t('row.minions')) : ''}${c.el ? row(t('hero.element'), ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row(t('row.mood'), m.m === 1 ? t('row.none') : t('row.stats', { p: (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) }))}${row(t('row.resolveFx'), (c.rs ?? 50) >= 70 ? t('row.stats', { p: '+5' }) : t('row.none'))}${
     S.champs.includes(c)
       ? row(
           t('row.bonds'),

@@ -4,7 +4,7 @@ import { PARTY_MAX, SUMMON_GOLD } from './champions.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
 import { RAID } from './dungeons.js';
 import { RESI, RESN, WX, WXL } from './life.js';
-import { S, UI, afford, allC, dur, save } from './core.js';
+import { S, UI, afford, allC, dur, have, save } from './core.js';
 import { wxNow } from './weather.js';
 import { floorOf, foundTown, legendFree, shortHanded, starOdds, summonOne } from './units.js';
 import { lodgeArt } from './lodge.js';
@@ -126,6 +126,7 @@ export function panelHtml(side) {
     if (!w) return '';
     ({ t: title, d, body } = w);
   } else if (UI.msel === 'guard') {
+    have(S.def);
     const D = S.def;
     title = t('bld.guard');
     d = t('bld.guard.about');
@@ -142,6 +143,7 @@ export function panelHtml(side) {
       : '';
     btn = `<button class="pb" data-act="openwild">${t('bld.wild.button')}</button>`;
   } else if (UI.msel === 'lodge') {
+    have(S.lodge);
     const L = S.lodge,
       rs = L.rooms.filter(Boolean).length,
       ch = L.chefs.filter(Boolean).length;
@@ -190,7 +192,7 @@ export function panelHtml(side) {
               (L.bn ? ' ' + t('portal.bottleneck') : '');
     d += short;
     if (full)
-      body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div><p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
+      body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div><p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
     btn = `<button class="pb" data-act="enter" ${!full || UI.busy ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
   } else {
     const p = S.plots[UI.msel];
@@ -290,11 +292,12 @@ export function mapHtml() {
   ]
     .map(
       ([k, x, y, n, z]) =>
-        `<button class="mp ${z} ${UI.msel === k ? 'on' : ''} ${k === 'wild' && wildNow().open ? 'gopen' : ''} ${k === 'lodge' && S.lodge.hp <= 0 ? 'wreck' : ''}" style="left:${x}%;top:${y}%" data-sel="${k}" aria-label="${n}">${art(k)}${k === 'lodge' ? `<b class="lvb">${S.lodge.hp <= 0 ? t('map.wrecked') : t('map.lv', { lv: S.lodge.lv })}</b>${hpMini(S.lodge.hp, lodgeMax(S.lodge))}` : ''}</button>`,
+        `<button class="mp ${z} ${UI.msel === k ? 'on' : ''} ${k === 'wild' && wildNow().open ? 'gopen' : ''} ${k === 'lodge' && S.lodge && S.lodge.hp <= 0 ? 'wreck' : ''}" style="left:${x}%;top:${y}%" data-sel="${k}" aria-label="${n}">${art(k)}${k === 'lodge' && S.lodge ? `<b class="lvb">${S.lodge.hp <= 0 ? t('map.wrecked') : t('map.lv', { lv: S.lodge.lv })}</b>${hpMini(S.lodge.hp, lodgeMax(S.lodge))}` : ''}</button>`,
     )
     .join('');
   const wq = wxNow(),
     ov = `<div class="wxo ${wq.phase}"></div><div class="wxp ${wq.k}"></div>`;
+  have(S.def);
   const pts = S.def.guards
     .filter(g => g.pat)
     .slice(0, 3)
@@ -331,6 +334,7 @@ export function act(a) {
   } else if (a === 'repair') {
     if (UI.busy) return;
     if (UI.msel === 'lodge') {
+      have(S.lodge);
       const L = S.lodge,
         m = lodgeMax(L),
         rc = repCost(lodgeBase(L), L.hp, m);
@@ -338,7 +342,7 @@ export function act(a) {
       for (const r in rc) S.res[r] -= rc[r];
       L.hp = m;
     } else {
-      const p = S.plots[UI.msel];
+      const p = S.plots[/** @type {number} */ (UI.msel)];
       if (!p) return;
       const m = maxHp(p),
         rc = repCost(bcost(p.k, p.l - 1), p.hp, m);
@@ -392,7 +396,7 @@ export function act(a) {
     UI.sym = '';
     window.scrollTo(0, 0);
   } else if (a === 'build' || a === 'up') {
-    const p = S.plots[UI.msel],
+    const p = S.plots[/** @type {number} */ (UI.msel)],
       k = a === 'up' ? p && p.k : UI.bk;
     if (!k || UI.busy || (p && p.hp < maxHp(p)) || (!p && bldLocked(k))) return;
     const c = bcost(k, p ? p.l : 0);
@@ -402,7 +406,7 @@ export function act(a) {
       p.l++;
       p.hp = (p.hp ?? 0) + 40;
     } else {
-      S.plots[UI.msel] = { k, l: 1, hp: 100 };
+      S.plots[/** @type {number} */ (UI.msel)] = { k, l: 1, hp: 100 };
       UI.bk = null;
     }
     save();

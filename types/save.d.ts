@@ -40,7 +40,7 @@ interface Champion {
   role: string;
   star: number;
   /** grade within the star (summon tiers) */
-  tier?: number;
+  tier: number;
   /** a small random spread on stats */
   v?: number;
   /** the deepest dungeon level cleared (climbing) */
@@ -99,8 +99,8 @@ interface Plot {
   k: string;
   /** level */
   l: number;
-  /** health (wrecked below its most) */
-  hp?: number;
+  /** health (wrecked below its most); set for every building (hpFix fills in old saves) */
+  hp: number;
   /** names of the champions working there */
   w?: string[];
   /** what the workers made so far */
@@ -115,7 +115,8 @@ interface Lodge {
   /** who sleeps in each room (names) */
   rooms: (string | null)[];
   chefs: (string | null)[];
-  hp?: number;
+  /** health (hpFix fills in old saves) */
+  hp: number;
   /** whether the last hour's meals were served */
   fedOK?: boolean;
 }

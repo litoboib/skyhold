@@ -16,7 +16,7 @@ import {
   WIELD,
   WIELD_DEFAULT,
 } from './gear.js';
-import { S, UI, pick, rand, rnd, save } from './core.js';
+import { S, UI, byId, have, pick, rand, rnd, save } from './core.js';
 import { allUnits } from './units.js';
 import { draw } from './ui.js';
 
@@ -108,13 +108,14 @@ export function runeTxt(it) {
 // Battle effects of a champion's runes: extra move speed, crit chance, and weapon elements.
 /** @param {Champion} c */
 export function runeFx(c) {
-  const o = { spd: 0, crit: 0, els: [] };
-  for (const s in c.eq || {}) {
-    const it = c.eq[s],
+  const o = { spd: 0, crit: 0, els: /** @type {string[]} */ ([]) },
+    eq = c.eq || {};
+  for (const s in eq) {
+    const it = eq[s],
       R = it && ENCHANT.rune[it.r];
     if (!R) continue;
     if (R.stat === 'spd' || R.stat === 'crit') o[R.stat] += R.flat;
-    if (isWeapon(it.k)) o.els.push(it.r);
+    if (isWeapon(it.k) && it.r) o.els.push(it.r);
   }
   return o;
 }
@@ -128,9 +129,10 @@ function bagAdd(c, k, n) {
   ensureInv(c);
   let left = n;
   c.inv.forEach(it => {
-    if (left && it && it.k === k && it.q < BAG.stack) {
-      const t = Math.min(left, BAG.stack - it.q);
-      it.q += t;
+    // A stack of consumable k (consumables always carry a count, q).
+    if (left && it && it.k === k && (it.q ?? 0) < BAG.stack) {
+      const t = Math.min(left, BAG.stack - (it.q ?? 0));
+      it.q = (it.q ?? 0) + t;
       left -= t;
     }
   });
@@ -159,7 +161,12 @@ export function drop(L) {
   S.stash.push(...got);
   return got;
 }
-/** @param {Champion} c */
+// Fills in what a champion's sheet needs (bag, equipment, level, ...), once; afterwards the type
+// checker knows c has a bag and equipment.
+/**
+ * @param {Champion} c
+ * @returns {asserts c is Champion & { inv: (Item | null)[], eq: Equipped }}
+ */
 export function ensureInv(c) {
   if (c.hap == null) c.hap = 50;
   if (!c.lv) c.lv = 1;
@@ -174,6 +181,8 @@ export function ensureInv(c) {
 function starterWeapon(c) {
   if (c.sw) return;
   c.sw = 1;
+  have(c.eq); // ensureInv sets these up just before
+  have(c.inv);
   if (c.eq.main || c.inv.some(it => it && !isCon(it) && isWeapon(it.k))) return;
   const w = wieldOf(c).start,
     B = BASES[w],
@@ -186,10 +195,15 @@ function starterWeapon(c) {
 // What a champion can wield: by class for damage dealers, by role for everyone else.
 /** @param {Champion} c */
 const wieldOf = c =>
-  WIELD[c.role === 'damage' ? c.cls : c.role] || (c.role === 'damage' ? WIELD_DEFAULT : WIELD.tank);
+  WIELD[c.role === 'damage' ? c.cls || '' : c.role] ||
+  (c.role === 'damage' ? WIELD_DEFAULT : WIELD.tank);
 // Weapons and shields fit those whose wield groups include them; armor, those trained for its
 // weight; jewelry and belts, anyone. Give the item (it) to check its armor weight too.
-/** @param {Champion} c */
+/**
+ * @param {Champion} c
+ * @param {string} k
+ * @param {Item} [it]
+ */
 export function canUse(c, k, it) {
   return !useWhy(c, it || { k });
 }
@@ -220,15 +234,16 @@ const dual = c => !!wieldOf(c).dual;
 const two = it => !!it && gearOf(it.k).hands === 2;
 /** @param {Champion} c */
 export function eqBonus(c) {
-  const q = { hp: 0, atk: 0, def: 0 };
-  for (const s in c.eq || {}) {
-    const it = c.eq[s];
+  const q = { hp: 0, atk: 0, def: 0 },
+    eq = c.eq || {};
+  for (const s in eq) {
+    const it = eq[s];
     if (!it) continue;
     const add = itemStats(it);
     for (const t in add) q[t] = (q[t] || 0) + add[t];
   }
-  for (const s in c.eq || {}) {
-    const it = c.eq[s],
+  for (const s in eq) {
+    const it = eq[s],
       R = it && ENCHANT.rune[it.r];
     if (R && R.per) q[R.stat] += Math.ceil(it.p * R.per);
   }
@@ -236,10 +251,12 @@ export function eqBonus(c) {
 }
 /** @param {Champion} c */
 export function equip(c, idx) {
+  have(c.inv);
   const it = c.inv[idx];
   if (!it) return '';
   if (isCon(it)) return t('inv.conUse');
   if (useWhy(c, it)) return useWhy(c, it);
+  have(c.eq);
   const eq = c.eq,
     G = gearOf(it.k),
     cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
@@ -257,8 +274,10 @@ export function equip(c, idx) {
 }
 /** @param {Champion} c */
 function unequip(c, s) {
+  have(c.eq);
   const it = c.eq[s];
   if (!it) return '';
+  have(c.inv);
   const f = c.inv.indexOf(null);
   if (f < 0) return t('inv.full');
   c.inv[f] = it;
@@ -297,7 +316,7 @@ export function invHtml(c) {
      ? (isCon(it)
          ? `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d} ${t('inv.fromBag', { name: c.name })}</div>`
          : `<div style="margin-top:8px;font-size:calc(14px*var(--ts,1))"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${useWhy(c, it) ? ' · <b>' + useWhy(c, it) + '</b>' : ''}</div>`) +
-       (UI.isel.src === 'inv'
+       (UI.isel?.src === 'inv'
          ? (isCon(it)
              ? it.k === 'potion'
                ? `<button class="cta" id="rt" style="margin-top:6px">${t('inv.return')}</button>`
@@ -313,16 +332,17 @@ export function bindInv() {
   const us = allUnits();
   if (!us.length) return;
   const c = us[UI.usel].c,
-    g = id => document.getElementById(id),
+    g = byId,
     U = g('units'),
     go = () => {
       save();
       draw();
     };
+  ensureInv(c); // already done for the sheet just drawn
   U.querySelectorAll('[data-v]').forEach(
     b =>
       (b.onclick = () => {
-        const i = +b.dataset.v;
+        const i = Number(b.dataset.v);
         UI.isel =
           c.inv[i] && !(UI.isel && UI.isel.src === 'inv' && UI.isel.i === i)
             ? { src: 'inv', i }
@@ -334,7 +354,7 @@ export function bindInv() {
   U.querySelectorAll('[data-h]').forEach(
     b =>
       (b.onclick = () => {
-        const i = +b.dataset.h;
+        const i = Number(b.dataset.h);
         UI.isel = UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? null : { src: 'st', i };
         UI.imsg = '';
         draw();
@@ -353,12 +373,14 @@ export function bindInv() {
     gb = g('gv');
   if (eb)
     eb.onclick = () => {
+      have(UI.isel);
       UI.imsg = equip(c, UI.isel.i);
       UI.isel = null;
       go();
     };
   if (sb)
     sb.onclick = () => {
+      have(UI.isel);
       stashAdd(c.inv[UI.isel.i]);
       c.inv[UI.isel.i] = null;
       UI.isel = null;
@@ -367,10 +389,11 @@ export function bindInv() {
     };
   if (gb)
     gb.onclick = () => {
+      have(UI.isel);
       const st = S.stash[UI.isel.i];
       if (isCon(st)) {
-        const n = bagAdd(c, st.k, st.q);
-        st.q -= n;
+        const n = bagAdd(c, st.k, st.q ?? 0);
+        st.q = (st.q ?? 0) - n;
         if (st.q <= 0) S.stash.splice(UI.isel.i, 1);
         UI.imsg = n ? '' : t('inv.full');
       } else {
@@ -396,8 +419,10 @@ export function bindInv() {
     };
   if (rt)
     rt.onclick = () => {
+      have(UI.isel);
       const it = c.inv[UI.isel.i];
-      it.q--;
+      have(it);
+      it.q = (it.q ?? 0) - 1;
       S.res.potion = (S.res.potion || 0) + 1;
       if (it.q <= 0) {
         c.inv[UI.isel.i] = null;
