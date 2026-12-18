@@ -6,7 +6,7 @@
 // FAMILY and MONSTER (js/monsters.js) and SUPPORT (js/skills.js). The fallen never return, and
 // survivors gain resolve, happiness and bonds through runResult() (combat.js).
 import { t } from './text.js';
-import { PARTY_MAX, RI, ROLE } from './champions.js';
+import { PARTY_MAX, ROLE } from './champions.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { MONSTER } from './monsters.js';
 import { BREAK, DUNGEON, RAID } from './dungeons.js';
@@ -41,7 +41,7 @@ import { delveInit, delveLootLine, delveMap } from './delve.js';
 import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { D3, d3Dispose, d3Want } from './delve3d.js';
 import { d3Draw, d3Pick } from './delve3dframe.js';
-import { heroTag } from './hero.js';
+import { portrait } from './hero.js';
 import { draw } from './ui.js';
 import { SET, saveSet, sfx } from './audio.js';
 
@@ -746,8 +746,9 @@ const STATES = [
   'lead',
   'shoot',
 ];
-// The party bars along the bottom: one card per champion, built once per battle and then only
-// updated, so a tap is never lost to a redraw halfway through it.
+// The party along the bottom: each champion's round portrait with their stars underneath, then
+// health and mana bars. Built once per battle and then only updated, so a tap is never lost to
+// a redraw halfway through it.
 function partyHud() {
   if (!R) return;
   const box = byId('rparty'),
@@ -757,7 +758,7 @@ function partyHud() {
     box.innerHTML = R.units
       .map(
         (u, i) =>
-          `<div class="rpm" data-ru="${i}"><div class="rpn"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><b></b></div><i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i><small></small></div>`,
+          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c)}<i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i></div>`,
       )
       .join('');
     // The skills panel opens just above the row, however many rows it takes.
@@ -765,29 +766,28 @@ function partyHud() {
   }
   R.units.forEach((u, i) => {
     const el = /** @type {HTMLElement} */ (box.children[i]),
-      name = heroTag(u.c).trim() + u.name,
-      // The one leading the party shows footprints by their state, leaving room for the name.
-      state =
-        (R.lead === u && R.ex && !R.auto && !u.dead ? '👣 ' : '') +
-        (u.dead
-          ? t('raid.state.fallen')
-          : u.tag
-            ? u.tag
-            : !STATES.includes(u.state)
-              ? ''
-              : t(
-                  'raid.state.' +
-                    ((u.state === 'back' || u.state === 'shoot') && u.beh === 'healer'
-                      ? 'heal'
-                      : u.state),
-                )),
-      nm = qs(el, 'b'),
-      st = qs(el, 'small'),
+      state = u.dead
+        ? t('raid.state.fallen')
+        : u.tag
+          ? u.tag
+          : !STATES.includes(u.state)
+            ? ''
+            : t(
+                'raid.state.' +
+                  ((u.state === 'back' || u.state === 'shoot') && u.beh === 'healer'
+                    ? 'heal'
+                    : u.state),
+              ),
+      title = state ? t('raid.unit', { name: u.name, state }) : u.name,
       cast = qs(el, '.rcast');
     el.classList.toggle('dead', !!u.dead);
     el.classList.toggle('sel', R.sel === u);
-    if (nm.innerHTML !== name) nm.innerHTML = name;
-    if (st.textContent !== state) st.textContent = state;
+    // The one leading the party shows footprints on their portrait.
+    el.classList.toggle('lead', R.lead === u && R.ex && !R.auto && !u.dead);
+    if (el.title !== title) {
+      el.title = title;
+      el.setAttribute('aria-label', title);
+    }
     qs(el, '.rhp > i').style.width = (100 * u.hp) / u.max + '%';
     qs(el, '.rmp > i').style.width = (100 * u.mp) / u.mmax + '%';
     cast.hidden = !u.cast;

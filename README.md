@@ -241,6 +241,10 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
 - `HERO`: your hero (starting stars and potential, name length, crests and colours)
 - `SKINS`, `LEG`: store skins and the legendary champions
+- `PORTRAIT`: pictures for the small round character portraits in battle, by class (Archer,
+  Mage, ...) or role (tank, healer, ...); a legend shows their own picture. Empty for now, so the
+  circles show only the role's colour and icon. Put a picture in `assets/portraits/` and list it,
+  e.g. `Archer: 'assets/portraits/archer.webp'`
 
 **`js/skills.js`**: what champions can do
 
@@ -363,8 +367,9 @@ chests (often guarded). Nothing happens until you act:
   dimly remembered. Chests hold gold (to the treasury) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
   or tap 🏁 Leave. Retreat gives up the level.
-- The party bars run along the bottom of the screen (health, mana and what each is doing).
-  Tap a champion (on the map or their bar) to select them: a small panel opens just above the
+- The party runs along the bottom of the screen: each champion's round portrait with their stars
+  underneath, then health and mana bars (hold or hover for their name and what they are doing).
+  Tap a champion (on the map or their portrait) to select them: a small panel opens just above the
   bars with their skills and usable bag items in one row (swipe it sideways if there are more).
   Tap the ground to send just them there: they hold that spot until the party moves on. Tap a
   monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.

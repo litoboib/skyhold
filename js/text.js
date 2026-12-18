@@ -415,6 +415,7 @@ export const TEXT = {
   'raid.manual': '🎮 Manual',
   'raid.auto': '🤖 Auto',
   'raid.deselect': 'Deselect',
+  'raid.unit': '{name}: {state}',
   'raid.stanceNote':
     'Hold: stay in formation and strike only what comes close. Engage: go after monsters on their own.',
   'raid.engage': '⚔️ Engage',
@@ -657,6 +658,7 @@ export const TEXT = {
   'units.elNote':
     '{el} spells deal 50% more damage to {good} and 40% less to {bad}. Retrain to plan for the floors ahead (🪙80):',
   'row.stars': 'Stars',
+  'units.stars': '{n} stars',
   'row.promoted': '{star}★ · promoted from {born}★',
   'row.level': 'Level',
   'row.max': '(max)',
