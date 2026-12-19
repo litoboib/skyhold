@@ -80,8 +80,11 @@ const T3HELD = {
 };
 // Puts champion c's weapon in the figure's right hand and a shield on the left, from the props
 // pack (each piece stands grip at the origin, pointing up; the hand bones run along their y,
-// thumb along z). The pieces share their geometry and materials with the kit.
-export function t3Arm(o, c) {
+// thumb along z). The pieces share their geometry and materials with the kit. A champion's own
+// rigged model passes its hand bones and k, the size of one of the usual figure's hand units in
+// its own (Meshy and Mixamo skeletons hold their hands the same way, at another scale).
+/** @param {{ r: string, l: string, k: number, grip?: number[], shield?: number }} [hands] */
+export function t3Arm(o, c, hands = { r: 'hand_r', l: 'hand_l', k: 1 }) {
   have(T3);
   const kit = T3.kit,
     eq = (c && c.eq) || {},
@@ -96,19 +99,19 @@ export function t3Arm(o, c) {
         g.add(m);
       });
       g.rotation.set(rot[0], rot[1], rot[2]);
-      g.position.set(at[0], at[1], at[2]);
-      g.scale.setScalar(s);
+      g.position.set(at[0] * hands.k, at[1] * hands.k, at[2] * hands.k);
+      g.scale.setScalar(s * hands.k);
       g.userData.held = 1;
       b.add(g);
     };
   const main = eq.main && T3HELD[eq.main.b || eq.main.k];
-  if (main) put('hand_r', main[0], main[1], [Math.PI / 2, 0, 0], [-0.03, 0.09, 0]);
+  if (main) put(hands.r, main[0], main[1], hands.grip || [Math.PI / 2, 0, 0], [-0.03, 0.09, 0]);
   const off = eq.off;
   if (off && (off.k === 'shield' || off.b === 'buckler'))
     put(
-      'hand_l',
+      hands.l,
       'p:Shield_Wooden',
-      off.b === 'buckler' ? 0.75 : 1,
+      (off.b === 'buckler' ? 0.75 : 1) * (hands.shield || 1),
       [0, 0, Math.PI / 2],
       [0.05, 0.05, 0],
     );
@@ -308,6 +311,19 @@ function t3Rigged(c, k) {
   inner.position.set(-rig.cx * rig.s, -rig.y0 * rig.s, -rig.cz * rig.s);
   inner.add(m);
   o.add(inner);
+  // Weapon and shield in a Meshy or Mixamo skeleton's hands, sized as the usual figure holds them.
+  const hand = m.getObjectByName('mixamorigRightHand');
+  if (hand && m.getObjectByName('mixamorigLeftHand')) {
+    o.updateMatrixWorld(true);
+    const ws = hand.getWorldScale(new THREE.Vector3()).x / o.getWorldScale(new THREE.Vector3()).x;
+    t3Arm(m, c, {
+      r: 'mixamorigRightHand',
+      l: 'mixamorigLeftHand',
+      k: T3Q / ws,
+      grip: [0, 0, Math.PI / 2],
+      shield: 0.75,
+    });
+  }
   const mixer = new THREE.AnimationMixer(m),
     act = {};
   ['idle', 'walk', 'run', 'attack', 'shoot', 'death'].forEach(n => {
