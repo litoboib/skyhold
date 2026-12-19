@@ -8,7 +8,8 @@ import { RESI, RESN, WX, WXL } from './life.js';
 import { S, afford, allC, dur, have, save } from './core.js';
 import { UI } from './dom.js';
 import { wxNow } from './weather.js';
-import { floorOf, foundTown, legendFree, shortHanded, starOdds, summonOne } from './units.js';
+import { floorOf, legendFree, shortHanded, starOdds, summonOne } from './units.js';
+import { newTown } from './unitsview.js';
 import { lodgeArt } from './lodgeview.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
@@ -333,7 +334,7 @@ export function act(a) {
       return;
     }
     abandon = false;
-    foundTown();
+    newTown();
     return;
   } else if (a === 'summon5') {
     heroOpen('new');

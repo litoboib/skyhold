@@ -81,7 +81,7 @@ touch; keyboard play is an extra.
 - **Views:** everything else: `ui.js`, `map.js`, `*view.js`, `raidscreen.js`, `raidcontrol.js`,
   `raiddraw.js`, and the 3D files `town3d*`, `delve3d*`, `inside3d*`, `fig3d.js`, `fx.js`, and so on.
 - `todo` in `scripts/layers.js` lists rules files that still build HTML or read `UI`. It may
-  only shrink. Left now: `inventory.js` and `units.js`.
+  only shrink. Left now: `inventory.js`.
 
 ### Main gameplay systems
 
@@ -158,7 +158,7 @@ touch; keyboard play is an extra.
 
 - **Magic Tower wings:** listed in `TOWER.wings` but not live.
 - **Ingredients:** collected (pantry) but there is no cooking or recipes. Cooking is deferred.
-- **Separating rules from screens:** `inventory.js` and `units.js` still mix the two.
+- **Separating rules from screens:** `inventory.js` still mixes the two.
   The Node-only rules test runner and `npm run export-data` are planned (`docs/PORTING.md`).
 - **New art folders:** `art/scenery`, `art/dungeon`, `art/props` and `art/monsters` exist, but
   nothing packs or places their models yet.
@@ -307,8 +307,7 @@ review.
 
 **Next priorities**
 
-1. **Finish separating rules from screens:** `units.js`,
-   `inventory.js`. Then add the Node rules test runner and `npm run export-data`.
+1. **Finish separating rules from screens:** `inventory.js`. Then add the Node rules test runner and `npm run export-data`.
 2. **Plan art delivery before adding scenery or monsters:**
    - load art as separate files in the PWA, or
    - raise the size limits on purpose, and

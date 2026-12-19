@@ -6,8 +6,16 @@ import { BLD } from './buildings.js';
 import { S, afford, save } from './core.js';
 import { UI, byId } from './dom.js';
 import { wxNow } from './weather.js';
-import { allUnits, lostCheck, shortHanded, tryPromote } from './units.js';
-import { bindSynth, codexHtml, fallenHtml, gridHtml, synthHtml, unitsHtml } from './unitsview.js';
+import { allUnits, shortHanded, tryPromote } from './units.js';
+import {
+  bindSynth,
+  codexHtml,
+  fallenHtml,
+  gridHtml,
+  lostCheck,
+  synthHtml,
+  unitsHtml,
+} from './unitsview.js';
 import { figMount } from './fig3d.js';
 import { bindInv } from './inventory.js';
 import { bindDoll, dollHtml } from './invview.js';
@@ -187,7 +195,11 @@ function tabs() {
           return;
         }
         UI.promoArm = false;
-        tryPromote(c);
+        const r = tryPromote(c);
+        if (r) {
+          UI.promoMsg = r.msg;
+          if (r.died) UI.usel = 0;
+        }
         draw();
       };
     const sw = g('sw');

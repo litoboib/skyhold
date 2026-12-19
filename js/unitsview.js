@@ -30,6 +30,8 @@ import {
   resolve,
   stats,
   synth,
+  foundTown,
+  townLost,
 } from './units.js';
 
 // A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
@@ -163,7 +165,10 @@ export function bindSynth(el) {
         draw();
         return;
       }
-      synth();
+      UI.sym = synth(UI.syF);
+      UI.syF = [];
+      UI.syc = false;
+      draw();
     };
 }
 /** @param {Champion} c */
@@ -324,4 +329,34 @@ export function relHtml(c) {
     })() +
     `<p class="syp">${t('rel.note')}</p>`
   );
+}
+// ---------- A fallen town ----------
+// Starts over on a fresh island (foundTown in units.js), back on the town screen.
+export function newTown() {
+  UI.sel = 1;
+  UI.msel = null;
+  UI.bk = null;
+  UI.tab = 'town';
+  foundTown();
+}
+// Shows the "all lost" screen over everything while the town has fallen.
+export function lostCheck() {
+  let o = document.getElementById('lost');
+  if (!townLost()) {
+    if (o) o.hidden = true;
+    return;
+  }
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'lost';
+    document.body.appendChild(o);
+    o.addEventListener(
+      'click',
+      e => /** @type {Element} */ (e.target).closest('#found') && newTown(),
+    );
+  }
+  const n = (S.fallen || []).length,
+    past = S.towns || [];
+  o.hidden = false;
+  o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>${t('lost.title')}</h2><p>${t(n === 1 ? 'lost.one' : 'lost.many', { n, level: S.unlocked || 1 })}</p>${past.length ? `<p class="lostm">${t('lost.past', { n: past.length, deepest: Math.max(S.unlocked || 1, ...past.map(x => x.lv)) })}</p>` : ''}<button class="cta" id="found">${t('lost.found')}</button></div>`;
 }

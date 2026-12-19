@@ -319,6 +319,7 @@ export const TEXT = {
   'promo.go': 'Attempt promotion',
   'promo.died':
     '💀 The promotion rite overwhelmed {name}. They did not survive. Their gear was moved to your stash.',
+  'promo.success': '✨ Success! {name} rose to {star}★.',
   'promo.failed': 'The rite failed. {name} stays {star}★, and the materials are spent.',
   'lost.title': 'The town has fallen',
   'lost.one':

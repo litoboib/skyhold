@@ -43,6 +43,5 @@ module.exports = {
   // This list only ever shrinks.
   todo: {
     'inventory.js': 'the bag and stash screens (HTML, UI selection) live here',
-    'units.js': 'the "all lost" screen; synthesis and promotion read and write UI',
   },
 };
