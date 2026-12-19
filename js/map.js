@@ -1,23 +1,28 @@
 // Island map: building art, terrain, detail panels, build bar, map actions.
 import { t } from './text.js';
-import { PARTY_MAX, SUMMON_GOLD } from './champions.js';
+import { ELS, PARTY_MAX, SUMMON_GOLD } from './champions.js';
+import { MONSTER } from './monsters.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
 import { RAID } from './dungeons.js';
 import { RESI, RESN, WX, WXL } from './life.js';
-import { S, UI, afford, allC, dur, have, save } from './core.js';
+import { S, afford, allC, dur, have, save } from './core.js';
+import { UI } from './dom.js';
 import { wxNow } from './weather.js';
-import { floorOf, foundTown, legendFree, shortHanded, starOdds, summonOne } from './units.js';
-import { lodgeArt } from './lodge.js';
+import { floorOf, legendFree, shortHanded, starOdds, summonOne } from './units.js';
+import { newTown } from './unitsview.js';
+import { lodgeArt } from './lodgeview.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
-import { wildArt, wildNow } from './wildgate.js';
+import { wildNow } from './wildgate.js';
+import { wildArt } from './wildgateview.js';
 import { dmul, gSlots, left } from './defenses.js';
-import { fight, matchupHtml, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
-import { WALK, atSpot, walkersHtml, wanderPanel } from './wander.js';
+import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
+import { atSpot } from './wander.js';
+import { WALK, walkersHtml, wanderPanel } from './wanderview.js';
 import { enterRoom } from './interior.js';
 import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
-import { SET, saveSet } from './audio.js';
+import { SET, saveSet } from './settings.js';
 
 const PP = [
   [16, 36.7],
@@ -329,7 +334,7 @@ export function act(a) {
       return;
     }
     abandon = false;
-    foundTown();
+    newTown();
     return;
   } else if (a === 'summon5') {
     heroOpen('new');
@@ -443,4 +448,12 @@ export function bindMap(el) {
       }),
   );
   el.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => act(b.dataset.act)));
+}
+
+export function matchupHtml(mn) {
+  const F = famOf(mn),
+    w = F.weak,
+    r = F.resist,
+    mg = S.champs.filter(c => c.el);
+  return `<p class="pn">${t('portal.matchup', { fam: F.n, weak: ELS[w].e + ' ' + ELS[w].n, resist: ELS[r].e + ' ' + ELS[r].n })}${mg.length ? ' ' + t('portal.mages', { list: mg.map(c => ELS[c.el].e + (elMul(c.el, mn) > 1 ? '✓' : elMul(c.el, mn) < 1 ? '✗' : '')).join(' ') }) : ''}</p><p class="pn">${t('portal.meet', { list: F.roster.map(([k]) => MONSTER[k].e + ' ' + MONSTER[k].n.toLowerCase()).join(', ') })}</p>`;
 }

@@ -1,14 +1,23 @@
 // Screen switching, lobby, banner, fairy tips, and the main draw().
 import { t } from './text.js';
+import { on } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { BLD } from './buildings.js';
-import { S, UI, afford, byId, save } from './core.js';
+import { S, afford, save } from './core.js';
+import { UI, byId } from './dom.js';
 import { wxNow } from './weather.js';
-import { allUnits, lostCheck, shortHanded, tryPromote } from './units.js';
-import { bindSynth, codexHtml, fallenHtml, gridHtml, synthHtml, unitsHtml } from './unitsview.js';
+import { allUnits, shortHanded, tryPromote } from './units.js';
+import {
+  bindSynth,
+  codexHtml,
+  fallenHtml,
+  gridHtml,
+  lostCheck,
+  synthHtml,
+  unitsHtml,
+} from './unitsview.js';
 import { figMount } from './fig3d.js';
-import { bindInv } from './inventory.js';
-import { bindDoll, dollHtml } from './invview.js';
+import { bindDoll, bindInv, dollHtml } from './invview.js';
 import { relFix } from './relationships.js';
 import { canFill, lodgeFix } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
@@ -18,12 +27,12 @@ import { expEligible, noParty, wildNow } from './wildgate.js';
 import { bindWild, wildHtml } from './wildgateview.js';
 import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
-import { relicLine } from './combat.js';
+import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
 import { bindMap, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
 import { heroCheck } from './hero.js';
-import { SET, saveSet } from './audio.js';
+import { SET, saveSet } from './settings.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 
 function lobbyDraw() {
@@ -53,6 +62,7 @@ function tabs() {
   g('lobby').hidden = UI.view !== 'lobby';
   g('game').hidden = UI.view === 'lobby';
   lobbyDraw();
+  if (UI.view === 'lobby') return;
   const tw = UI.tab === 'town';
   g('island').hidden = !tw;
   g('main').hidden = !tw;
@@ -185,7 +195,11 @@ function tabs() {
           return;
         }
         UI.promoArm = false;
-        tryPromote(c);
+        const r = tryPromote(c);
+        if (r) {
+          UI.promoMsg = r.msg;
+          if (r.died) UI.usel = 0;
+        }
         draw();
       };
     const sw = g('sw');
@@ -303,6 +317,8 @@ function fairy() {
   const e = document.getElementById('fsay');
   if (e) e.textContent = tip();
 }
+// The rules ask for a redraw with a signal (js/hooks.js).
+on('redraw', () => draw());
 export function draw() {
   lostCheck();
   relFix();
@@ -313,7 +329,7 @@ export function draw() {
   calcB();
   fairy();
   tabs();
-  if (UI.tab === 'town') {
+  if (UI.view !== 'lobby' && UI.tab === 'town') {
     const isl = byId('island');
     // Sent to the map from the streets: once nothing is selected there, go back to the streets.
     if (UI.twBack && UI.msel === null) {
@@ -333,4 +349,12 @@ export function draw() {
     byId('main').innerHTML = banner();
   }
   heroCheck();
+}
+
+export function relicLine() {
+  const o = S.relics || {},
+    k = RELICS.filter(r => o[r[0]]);
+  return k.length
+    ? `<p style="font-size:calc(14px*var(--ts,1));color:var(--mute);margin:6px 0 0">${t('panel.relics', { list: k.map(r => `<span title="${r[2]}">${r[1]} ${o[r[0]]}</span>`).join(' · ') })}</p>`
+    : '';
 }

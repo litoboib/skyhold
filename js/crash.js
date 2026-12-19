@@ -3,7 +3,8 @@
 // size and the browser; nothing personal). Loaded first, so it also catches errors while the
 // other scripts load.
 import { t } from './text.js';
-import { SAVE_V, UI, buildName } from './core.js';
+import { SAVE_V, buildName } from './core.js';
+import { UI } from './dom.js';
 
 /** @type {{ shown: boolean, list: string[], at: string }} */
 const CRASH = { shown: false, list: [], at: new Date().toISOString() };

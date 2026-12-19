@@ -165,10 +165,10 @@ module.exports = {
       withPage({ seed }, async page => {
         await newGame(page);
         run.out = await page.evaluate(() => {
-          startDungeon(2);
+          startDungeon(1);
           return JSON.stringify([
             allC().map(c => [c.name, c.role, c.cls, c.star, c.col]),
-            R.map.rooms.map(r => [r.x, r.y, r.w, r.h]),
+            R.gobs.map(o => [o.k, Math.round(o.x), Math.round(o.y)]),
           ]);
         });
       }).then(() => run.out);

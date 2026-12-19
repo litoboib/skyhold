@@ -27,6 +27,9 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 - **Portraits grow with stars (planned, for when the owner adds unit pictures).** Each star
   promotion should make a champion's portrait look more impressive: a "cooler" version per star,
   not only more stars under it. Plan picture slots per class and star (`portrait()` in hero.js).
+- **Before starting on new 3D art** (new models, textures or lighting), remind the owner of the
+  read-only art and speed check in `docs/proposals/ART_DIRECTION.md` (section 16) and offer to run
+  it first. The owner asked to be reminded then, not before.
 - Deferred until the owner decides: difficulty curve, taverns, furniture crafting, bounties,
   Magic Tower wings, multiple parties, kitchen/recipes, a rigged model for Mara.
 
@@ -38,8 +41,14 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
 - Game data tables: `monsters.js`, `gear.js`, `buildings.js`, `ingredients.js`, `skills.js`.
 - All player-facing wording belongs in `js/text.js` (`t('key', {parts})`).
+- **Layers (docs/PORTING.md, for a future move to Godot or Unity):** data and rules files
+  (`scripts/layers.js`) never touch the page, sound or 3D. They tell screens what happened with
+  signals (`emit()` in `js/hooks.js`), reach the device only through `js/platform.js`, and do not
+  read `UI` or build HTML. `npm run lint` enforces it; `todo` in layers.js is empty and must
+  stay empty. Screen state and page helpers (`UI`, `byId`, `qs`, `ctx2d`) are in
+  `js/dom.js`; settings (`SET`) in `js/settings.js`.
 - `S` (core.js) is the save (shape in `types/save.d.ts`; add new fields there): change it with
-  `setS()`. Screen state lives in the `UI` object.
+  `setS()`. Screen state lives in the `UI` object (dom.js).
   A module cannot assign another module's `let`; use an object field or a setter.
 - 3D views: `town3d*.js`, `delve3d*.js`, `inside3d*.js`; their shapes are typed in
   `types/view3d.d.ts`.
@@ -54,13 +63,16 @@ npm start            # serve the game at http://localhost:8080 (modules need htt
 npm test             # all browser tests, four at a time (~90s); npm test -- gear 3d for some
 npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
-npm run balance      # seeded battle balance report; --save to update scripts/balance.json
-npm run soak         # the game plays itself for 120 days, checking nothing impossible happens
+npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
+npm run soak         # the game plays itself for 120 days (fighting level 1), checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)
 npm run art -- <dir> # rebuild all 3D art from the unzipped Quaternius packs (README: 3D art)
 npm run build        # dist/skyhold.html (one file, opens from disk) and dist/app (installable)
 npm run trace -- report.txt   # turn a crash report from the built file into source lines
 ```
+
+**Tests stay on dungeon level 1 (the goblin town)** until the owner says otherwise: no test, balance
+case or soak run enters a deeper level.
 
 Run lint, types, format and the related tests while working. Run everything before a commit.
 GitHub runs it all on every pull request and on main (`.github/workflows/check.yml`).
@@ -71,7 +83,7 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - Values that may be missing (null/undefined) must be checked before use (`npm run types`).
   For one that must be there (the 3D view while it draws, the lodge once loaded) write
   `have(x)` (core.js): it stops with a clear error if it is not. Page elements always there:
-  `byId('id')`, `qs(root, '#sel')`; a canvas's 2D surface: `ctx2d(cv)`.
+  `byId('id')`, `qs(root, '#sel')`; a canvas's 2D surface: `ctx2d(cv)` (dom.js).
 - New THREE.Name: run `scripts/vendor3d.js` (a test checks the bundle has every part used).
 - Tests: every case opens its own page; never rely on another case. Use `started(page)` and
   `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.

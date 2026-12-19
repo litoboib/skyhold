@@ -5,10 +5,12 @@ import { DESC, DPS_SKILLS, HEAL_SKILLS, MAGE_HEADSTART } from './skills.js';
 import { SKL, TOWER } from './buildings.js';
 import { RAID } from './dungeons.js';
 import { PERS, SKI, SKN } from './life.js';
-import { S, UI, allC } from './core.js';
+import { S, allC } from './core.js';
+import { UI } from './dom.js';
 import { avatar } from './anim.js';
-import { invHtml, rangedOf } from './inventory.js';
-import { bondMul, relHtml } from './relationships.js';
+import { rangedOf } from './inventory.js';
+import { invHtml } from './invview.js';
+import { bondMul, relLab, relV } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
 import { aff, gLv, isOut } from './wildgate.js';
@@ -29,6 +31,8 @@ import {
   resolve,
   stats,
   synth,
+  foundTown,
+  townLost,
 } from './units.js';
 
 // A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
@@ -48,9 +52,10 @@ export function cardPic(c) {
 export function champCard(
   /** @type {{ c: Champion, loc: string }} */ y,
   /** @type {string} */ attrs,
+  tag = t('units.partyTag'),
 ) {
   const c = y.c;
-  return `<button ${attrs} style="--rc:${RCOL[c.role] || '#8a7458'}" aria-label="${c.name}">${cardPic(c)}<span class="ccb"><i title="${ROLE[c.role]}">${RI[c.role] || ''}</i>${c.el ? `<i>${ELS[c.el].e}</i>` : ''}${fearful(c) ? '<i>😨</i>' : ''}${c.grief ? '<i>🖤</i>' : ''}</span>${y.loc === 'Party' ? `<span class="ccp">${t('units.partyTag')}</span>` : ''}<span class="ccf"><span class="ccl"><small>LV.</small>${c.lv || 1}</span><span class="ccs">${'★'.repeat(c.star)}</span><b>${heroTag(c)}${c.name}</b></span></button>`;
+  return `<button ${attrs} style="--rc:${RCOL[c.role] || '#8a7458'}" aria-label="${c.name}">${cardPic(c)}<span class="ccb"><i title="${ROLE[c.role]}">${RI[c.role] || ''}</i>${c.el ? `<i>${ELS[c.el].e}</i>` : ''}${fearful(c) ? '<i>😨</i>' : ''}${c.grief ? '<i>🖤</i>' : ''}</span>${y.loc === 'Party' ? `<span class="ccp">${tag}</span>` : ''}<span class="ccf"><span class="ccl"><small>LV.</small>${c.lv || 1}</span><span class="ccs">${'★'.repeat(c.star)}</span><b>${heroTag(c)}${c.name}</b></span></button>`;
 }
 // The Champions screen: a tall card for every champion (party first); tap one for their page.
 // While swapping, the cards that can take the picked champion's place are lit.
@@ -162,7 +167,10 @@ export function bindSynth(el) {
         draw();
         return;
       }
-      synth();
+      UI.sym = synth(UI.syF);
+      UI.syF = [];
+      UI.syc = false;
+      draw();
     };
 }
 /** @param {Champion} c */
@@ -294,4 +302,63 @@ export function promoHtml(c) {
     `<p class="syp">${t('promo.chances', { ok, fail: p.fail, death: p.death })}</p>` +
     `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${UI.promoArm ? t('promo.confirm', { name: c.name }) : t('promo.go')}</button>`
   );
+}
+/** @param {Champion} c */
+export function relHtml(c) {
+  const L = allC()
+    .filter(o => o !== c)
+    .map(o => ({ o, v: relV(c.name, o.name) }))
+    .filter(x => Math.abs(x.v) >= 5)
+    .sort((a, b) => Math.abs(b.v) - Math.abs(a.v))
+    .slice(0, 6);
+  return (
+    `<h2 style="margin:12px 0 6px">${t('rel.title')}</h2>` +
+    (L.length
+      ? `<table>${L.map(x => {
+          const l = relLab(x.v);
+          return `<tr><td>${ico(x.o)} ${x.o.name}</td><td>${l.e} ${l.n} <span style="color:var(--mute);font-weight:400">(${Math.round(x.v)})</span></td></tr>`;
+        }).join('')}</table>`
+      : `<p class="syp">${t('rel.none')}</p>`) +
+    (() => {
+      const ev = (S.evts || [])
+        .filter(e => e.a === c.name || e.b === c.name)
+        .slice(-3)
+        .reverse();
+      return ev.length
+        ? `<h2 style="margin:12px 0 6px">${t('rel.recent')}</h2>` +
+            ev.map(e => `<p class="syp" style="margin:4px 0">💞 ${e.txt}</p>`).join('')
+        : '';
+    })() +
+    `<p class="syp">${t('rel.note')}</p>`
+  );
+}
+// ---------- A fallen town ----------
+// Starts over on a fresh island (foundTown in units.js), back on the town screen.
+export function newTown() {
+  UI.sel = 1;
+  UI.msel = null;
+  UI.bk = null;
+  UI.tab = 'town';
+  foundTown();
+}
+// Shows the "all lost" screen over everything while the town has fallen.
+export function lostCheck() {
+  let o = document.getElementById('lost');
+  if (!townLost()) {
+    if (o) o.hidden = true;
+    return;
+  }
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'lost';
+    document.body.appendChild(o);
+    o.addEventListener(
+      'click',
+      e => /** @type {Element} */ (e.target).closest('#found') && newTown(),
+    );
+  }
+  const n = (S.fallen || []).length,
+    past = S.towns || [];
+  o.hidden = false;
+  o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>${t('lost.title')}</h2><p>${t(n === 1 ? 'lost.one' : 'lost.many', { n, level: S.unlocked || 1 })}</p>${past.length ? `<p class="lostm">${t('lost.past', { n: past.length, deepest: Math.max(S.unlocked || 1, ...past.map(x => x.lv)) })}</p>` : ''}<button class="cta" id="found">${t('lost.found')}</button></div>`;
 }

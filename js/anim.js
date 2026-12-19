@@ -3,7 +3,7 @@
 // Stable per-name number, so each champion moves slightly out of step with the others.
 import { fearful } from './units.js';
 import { mood } from './lodge.js';
-import { SET } from './audio.js';
+import { SET } from './settings.js';
 
 function animSeed(name) {
   let h = 0;

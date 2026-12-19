@@ -3,7 +3,8 @@
 // ---------- champions ----------
 // A champion's body: a man or a woman by name, in a shirt of their role's colour (or the hero's
 // own colour); tanks stand taller and saboteurs slighter.
-import { T3S, have } from './core.js';
+import { have } from './core.js';
+import { T3S } from './dom.js';
 import { RCOL } from './raid.js';
 import { TW } from './townwalk.js';
 import { tfxOn } from './townfx.js';

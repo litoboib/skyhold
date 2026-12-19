@@ -70,6 +70,7 @@ interface Champion {
   rs?: number;
   /** happiness, 0 to 100 */
   hap?: number;
+  mealDay?: number; // local YYYYMMDD, shared across indoor and street conversations
   /** mourning a fallen friend: their name, and hours left */
   grief?: { n: string; h: number };
   /** work experience (hours worked), before job skills */
@@ -153,6 +154,9 @@ interface Save {
   v: number;
   res: Res;
   champs: Champion[];
+  /** Optional party preferences. Older islands default to ranks and assist. */
+  formation?: string;
+  priority?: string;
   bench: Champion[];
   /** levels of the old fixed buildings (forge, barracks, ...) */
   b: Record<string, number>;

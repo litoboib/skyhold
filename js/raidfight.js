@@ -3,18 +3,17 @@
 // js/raidskills.js. Started by js/raid.js.
 // ---------- simulation ----------
 import { t } from './text.js';
+import { emit } from './hooks.js';
 import { SUPPORT } from './skills.js';
 import { BAG, CONSUMABLE, ENCHANT } from './gear.js';
 import { BREAK, RAID } from './dungeons.js';
-import { AILMENTS } from './monsters.js';
+import { AILMENTS, FXCOL } from './monsters.js';
 import { rand } from './core.js';
 import { relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
-import { raidCastTick, raidOrder, raidUseItem } from './raidcontrol.js';
+import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveStep, delveUnit } from './delve.js';
-import { FXCOL, fxBurst, fxHit, fxLunge, fxShake } from './fx.js';
-import { sfx } from './audio.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
 
 export function raidAlive() {
@@ -36,7 +35,7 @@ export function raidHurtGob(g, d, u, kind) {
   if (u && u.ails) d *= raidAilMul(u, 'weak');
   g.hp -= d;
   g.hitT = 0.15;
-  if (kind !== 'bleed') fxHit(g, u, FXCOL[R.mon] || '#d0453a', kind === 'crit');
+  if (kind !== 'bleed') emit('fx', 'hit', g, u, FXCOL[R.mon] || '#d0453a', kind === 'crit');
   if (!g.aggro) raidWake(g);
   g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
   if (d >= 1)
@@ -80,8 +79,8 @@ export function raidHurtGob(g, d, u, kind) {
       });
     }
     R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });
-    fxBurst(g.x, g.y, FXCOL[R.mon] || '#d0453a', g.boss ? 26 : 9, g.boss ? 120 : 70);
-    if (g.boss) fxShake(7);
+    emit('fx', 'burst', g.x, g.y, FXCOL[R.mon] || '#d0453a', g.boss ? 26 : 9, g.boss ? 120 : 70);
+    if (g.boss) emit('fx', 'shake', 7);
     const left = R.gobs.filter(x => !x.dead && x.camp === g.camp).length;
     if (!left) {
       const k = R.map.camps[g.camp];
@@ -99,7 +98,9 @@ export function raidHurtGob(g, d, u, kind) {
           },
         ),
       );
-      sfx('win');
+      // The last district already gets the battle victory fanfare.
+      if (R.mode !== 'raid') emit('sound', 'win');
+      else if (!R.auto && R.map.camps.some(c => !c.freed)) emit('sound', 'liberate');
     }
   }
 }
@@ -156,7 +157,8 @@ export function raidHurtUnit(u, d, from, kind) {
   d -= ab;
   u.hp -= d;
   u.hitT = 0.15;
-  if (kind !== 'ail') fxHit(u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
+  if (kind !== 'ail')
+    emit('fx', 'hit', u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
   u.hits = (u.hits || 0) + 1;
   R.txt.push({
     x: u.x,
@@ -171,8 +173,8 @@ export function raidHurtUnit(u, d, from, kind) {
     u.diedAt = R.map.camps.findIndex(k => !k.freed);
     if (!u.clone) raidToast(t('raid.fell', { name: u.name }));
     else if (u.minion) raidToast(t('raid.crumbles', { name: u.name }));
-    fxBurst(u.x, u.y, '#9a948c', 14, 60);
-    fxShake(5);
+    emit('fx', 'burst', u.x, u.y, '#9a948c', 14, 60);
+    emit('fx', 'shake', 5);
     R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
   }
 }
@@ -210,6 +212,7 @@ export function raidNearestGob(p, list, maxD = Infinity) {
   let b = /** @type {any} */ (null), // the nearest monster (monsters are not typed yet)
     bd = maxD;
   list.forEach(g => {
+    if (g.dead) return;
     const d = rdist(p, g);
     if (d < bd) {
       bd = d;
@@ -217,6 +220,59 @@ export function raidNearestGob(p, list, maxD = Infinity) {
     }
   });
   return b;
+}
+// Only automatic basic attacks use this policy. Orders, aimed spells and the
+// nearest-enemy button have their own targets. A melee attacker won't cross
+// the whole battlefield to finish a distant enemy.
+export function raidPriorityTarget(u, enemies, tank, priority, limit) {
+  let best = /** @type {any} */ (null),
+    score = Infinity,
+    distance = Infinity;
+  for (const g of enemies) {
+    if (g.dead || !g.aggro) continue;
+    const d = rdist(u, g);
+    if (d > limit || !dClear(u, g)) continue;
+    const target = g.tgt && !g.tgt.dead ? g.tgt : null;
+    const support = target && (target.beh === 'healer' || target.beh === 'ranged');
+    const value =
+      priority === 'finish'
+        ? g.hp
+        : priority === 'guard' && support
+          ? target.beh === 'healer'
+            ? 0
+            : 1
+          : tank && target === tank
+            ? 2
+            : 3;
+    if (value < score || (value === score && d < distance)) {
+      best = g;
+      score = value;
+      distance = d;
+    }
+  }
+  return best;
+}
+
+// Prefer an imminent hit on a healer or a wounded ally to chasing a distant
+// monster. Real party members take precedence over summoned decoys.
+function intercept(u, enemies) {
+  let best = /** @type {any} */ (null),
+    score = Infinity;
+  for (const g of enemies) {
+    const ally = g.tgt;
+    if (g.dead || !ally || ally.dead || ally === u || ally.clone || ally.beh === 'tank') continue;
+    const gap = Math.max(0, rdist(g, ally) - (g.rng || 22));
+    const cost =
+      gap +
+      rdist(u, g) * 0.35 -
+      (ally.beh === 'healer' ? 30 : 0) -
+      (ally.hp / ally.max < RAID.retreatAt ? 40 : 0);
+    if (cost < score) {
+      best = g;
+      score = cost;
+    }
+  }
+  return best;
 }
 // Damage bonus from the enhancers' active skills.
 export function raidBuffMul() {
@@ -251,7 +307,7 @@ export function raidStrike(u, g) {
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
   const hit = s => Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def));
   u.ambush = 0;
-  fxLunge(u, g);
+  emit('fx', 'lunge', u, g);
   if (u.rw) {
     for (let i = 0; i < u.rw.shots; i++)
       if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
@@ -281,8 +337,9 @@ export function raidStep(dt) {
   for (const k in R.buff) R.buff[k] = Math.max(0, R.buff[k] - dt);
   for (const k in R.debuff) R.debuff[k] = Math.max(0, R.debuff[k] - dt);
   R.msgT = Math.max(0, R.msgT - dt);
+  let aggro = raidAggro(),
+    kills = R.killed;
   const alive = raidAlive(),
-    aggro = raidAggro(),
     fighting = aggro.length > 0,
     tank = alive.find(u => u.beh === 'tank'),
     healers = alive.filter(u => u.beh === 'healer'),
@@ -317,7 +374,16 @@ export function raidStep(dt) {
       d = Math.hypot(dx, dy) || 1;
     return { x: dx / d, y: dy / d };
   })();
+  // The first champion or their skill can kill a target earlier in this
+  // same step. Do not waste the next champion's attack or mana on it.
+  function refreshEnemies() {
+    if (kills !== R.killed) {
+      aggro = aggro.filter(g => !g.dead);
+      kills = R.killed;
+    }
+  }
   alive.forEach((u, idx) => {
+    refreshEnemies();
     u.cd -= (dt / (R.buff.Haste > 0 ? SUPPORT.Haste : 1)) * raidAilMul(u, 'slow');
     u.scd -= dt;
     u.hitT = Math.max(0, u.hitT - dt);
@@ -373,19 +439,24 @@ export function raidStep(dt) {
     // Exploring: the party goes only where you send it (js/delve.js).
     if (R.ex && !R.auto && delveUnit(u, aggro, alive, fighting, dt)) return;
     const side = ((idx % 3) - 1) * 34;
-    const near = raidNearestGob(u, aggro);
-    const nd = near ? rdist(u, near) : Infinity;
     if (!fighting) {
       // March in formation toward the next camp.
       if (u === lead) {
         const d = rdist(u, goal);
         if (d > 40) raidMoveTo(u, goal.x, goal.y, u.spd * 0.9, dt);
       } else {
-        const back = u.beh === 'melee' ? 40 : u.beh === 'tank' ? 20 : 80;
+        const back = R.plan
+          ? u.slot.depth - lead.slot.depth
+          : u.beh === 'melee'
+            ? 40
+            : u.beh === 'tank'
+              ? 20
+              : 80;
+        const lane = R.plan ? u.slot.side - lead.slot.side : -side;
         raidMoveTo(
           u,
-          lead.x + away.x * back - away.y * side,
-          lead.y + away.y * back + away.x * side,
+          lead.x + away.x * back + away.y * lane,
+          lead.y + away.y * back - away.x * lane,
           u.spd,
           dt,
         );
@@ -393,12 +464,19 @@ export function raidStep(dt) {
       u.state = 'march';
       return;
     }
+    if (!aggro.length) return;
     if (!u.manual) raidSkill(u, aggro);
+    refreshEnemies();
+    const near = raidNearestGob(u, aggro);
+    if (!near) return;
+    const nd = rdist(u, near);
     if (u.beh === 'tank') {
       // Peel: go for goblins chasing anyone else first.
-      const peel = aggro
-        .filter(g => g.tgt && g.tgt !== u && !g.tgt.dead)
-        .sort((a, b) => rdist(a, a.tgt) - rdist(b, b.tgt))[0];
+      const peel = R.plan
+        ? intercept(u, aggro)
+        : aggro
+            .filter(g => g.tgt && g.tgt !== u && !g.tgt.dead)
+            .sort((a, b) => rdist(a, a.tgt) - rdist(b, b.tgt))[0];
       const foe = peel || near;
       u.state = peel ? 'peel' : 'hold';
       if (rdist(u, foe) > 26) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
@@ -407,21 +485,24 @@ export function raidStep(dt) {
         u.cd = RAID.atkCd.tank;
       }
     } else if (u.beh === 'melee') {
-      if (u.retreat && (u.hp / u.max >= RAID.returnAt || !healers.length)) u.retreat = false;
-      if (!u.retreat && u.hp / u.max < RAID.retreatAt && healers.length) {
+      if (u.retreat && (u.hp / u.max >= RAID.returnAt || !healers.some(h => !h.dead)))
+        u.retreat = false;
+      if (!u.retreat && u.hp / u.max < RAID.retreatAt && healers.some(h => !h.dead)) {
         u.retreat = true;
         u.tag = t('raid.state.retreat');
         u.tagT = 1.5;
       }
       if (u.retreat) {
-        const h = healers[0];
+        const h = raidNearestGob(u, healers);
         raidMoveTo(u, h.x + away.x * 20 + side * 0.3, h.y + away.y * 20, u.spd * 1.1, dt);
         u.state = 'retreat';
         return;
       }
-      const foe =
-        (tank && aggro.filter(g => g.tgt === tank).sort((a, b) => rdist(a, u) - rdist(b, u))[0]) ||
-        near;
+      const foe = R.plan
+        ? raidPriorityTarget(u, aggro, tank, R.plan.priority, nd + 45) || near
+        : (tank &&
+            aggro.filter(g => g.tgt === tank).sort((a, b) => rdist(a, u) - rdist(b, u))[0]) ||
+          near;
       u.state = 'fight';
       if (rdist(u, foe) > 24) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
       else if (u.cd <= 0) {
@@ -457,9 +538,10 @@ export function raidStep(dt) {
           u.cd = RAID.atkCd.ranged;
         }
       } else if (u.cd <= 0) {
-        const foe =
-          (tank && aggro.filter(g => g.tgt === tank && rdist(g, u) < RAID.shootRange)[0]) ||
-          raidNearestGob(u, aggro, RAID.shootRange);
+        const foe = R.plan
+          ? raidPriorityTarget(u, aggro, tank, R.plan.priority, RAID.shootRange)
+          : (tank && aggro.filter(g => g.tgt === tank && rdist(g, u) < RAID.shootRange)[0]) ||
+            raidNearestGob(u, aggro, RAID.shootRange);
         if (foe) {
           raidStrike(u, foe);
           u.cd = RAID.atkCd.ranged;
@@ -467,6 +549,7 @@ export function raidStep(dt) {
       }
     }
   });
+  refreshEnemies();
   // Wake camps the party walks into.
   R.gobs.forEach(g => {
     if (
@@ -520,6 +603,7 @@ export function raidStep(dt) {
           raidHurtGob(g, d.amt, d.from, 'bleed');
         }
       });
+      if (g.dead) return; // A fatal bleed ends the monster's turn.
       g.dots = g.dots.filter(d => d.left > 0);
     }
     if (!g.aggro) {
@@ -565,7 +649,7 @@ export function raidStep(dt) {
             ? { k: 'bolt', x: g.x, y: g.y, x2: t.x, y2: t.y, t: 0.22, col: K.sc || '#b07cff' }
             : { k: 'arrow', x: g.x, y: g.y, x2: t.x, y2: t.y, t: 0.18, n: 1 },
         );
-      else fxLunge(g, t);
+      else emit('fx', 'lunge', g, t);
       raidHurtUnit(
         t,
         g.atk *

@@ -3,7 +3,9 @@
 // localStorage['skyhold-dev'] = '1'. The built game (npm run build) sets __DEV__ to false, so
 // all of this is dropped from it: players never see it, and it cannot undo a loss.
 // Its wording is for developers, so it stays here rather than in js/text.js.
-import { S, UI, save } from './core.js';
+import { store } from './platform.js';
+import { S, save } from './core.js';
+import { UI } from './dom.js';
 import { summonOne } from './units.js';
 import { R, maybeDefend, raidFinish } from './raid.js';
 import { T3 } from './town3d.js';
@@ -81,6 +83,6 @@ function devPanel() {
 // the panel.
 if (
   (typeof __DEV__ === 'undefined' || __DEV__) &&
-  (/[?&]dev\b/.test(location.search) || localStorage.getItem('skyhold-dev') === '1')
+  (/[?&]dev\b/.test(location.search) || store.get('skyhold-dev') === '1')
 )
   devPanel();

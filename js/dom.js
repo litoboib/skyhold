@@ -1,0 +1,112 @@
+// Screen state and page helpers: what the screens show right now (UI), finding the page's
+// elements, and canvas sizing. Only screens and 3D views use this file; the game's rules never
+// do (see docs/PORTING.md).
+import { RUN, have } from './core.js';
+import { t } from './text.js';
+// The 3D views' scale: world units → 3D units (one kit block is 40 world units).
+export const T3S = 1 / 40;
+
+// What the screens show right now: the open tab, what is selected, messages, and whether a
+// battle is running. One object, so any file can change it.
+export const UI = {
+  // Whether a battle is running (kept by the rules, js/core.js RUN).
+  get busy() {
+    return RUN.busy;
+  },
+  set busy(v) {
+    RUN.busy = v;
+  },
+  sel: 1,
+  tab: 'town',
+  usel: 0,
+  usw: false,
+  /** the Units tab shows every champion's card (else the picked one's page) */
+  ugrid: true,
+  /** @type {{ src: 'inv' | 'st', i: number } | null} */
+  isel: null,
+  /** the Inventory screen shows the picked champion's bag, or the shared stash */
+  /** @type {'bag' | 'stash'} */
+  dbag: 'bag',
+  stashPage: 0,
+  imsg: '',
+  view: 'lobby',
+  /** @type {string | number | null} */
+  msel: null,
+  /** @type {string | null} */
+  bk: null,
+  utab: 'combat',
+  sf: 'all',
+  /** @type {string | null} */
+  scf: null,
+  smsg: '',
+  /** @type {string[]} */
+  syF: [],
+  syc: false,
+  sym: '',
+  /** @type {string | null} */
+  lsel: null,
+  lmsg: '',
+  /** @type {string | number | null} */
+  wk: null,
+  /** @type {number | null} */
+  wsel: null,
+  wmsg: '',
+  /** @type {number | null} */
+  esel: null,
+  /** @type {string | null} */
+  erune: null,
+  emsg: '',
+  /** @type {string[]} */
+  wsT: [],
+  wsD: 0,
+  /** @type {number | null} */
+  dsel: null,
+  dmsg: '',
+  // The town walk was left for a panel, and closing it goes back to the streets.
+  twBack: false,
+  // A promotion waiting for a second tap, and the last promotion's message.
+  promoArm: false,
+  promoMsg: '',
+  // When the player last touched the screen (the battery saver in js/town3d.js).
+  gfxTouched: performance.now(),
+  // Auto graphics: steps down taken this visit because frames came too slowly (js/town3d.js),
+  // and whether that watching is on (off under test automation, whose drawing is slow anyway).
+  gfxDown: 0,
+  gfxAdapt: !navigator.webdriver,
+};
+
+// An element the page always has (index.html, or one a screen has just drawn), by its id.
+/** @param {string} id */
+export const byId = id => /** @type {HTMLElement} */ (document.getElementById(id));
+// The same for an element inside root that a screen has just drawn, by a CSS selector.
+/**
+ * @param {HTMLElement} root
+ * @param {string} sel
+ * @returns {HTMLElement}
+ */
+export function qs(root, sel) {
+  return /** @type {HTMLElement} */ (root.querySelector(sel));
+}
+// Gives canvas cv as many pixels as it shows on screen (W x H, at pixel ratio dpr), when it does
+// not have them already: a drawn canvas stays sharp on every screen.
+/** @param {HTMLCanvasElement} cv @param {number} W @param {number} H @param {number} dpr */
+export function fitCanvas(cv, W, H, dpr) {
+  if (cv.width === Math.round(W * dpr) && cv.height === Math.round(H * dpr)) return;
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(H * dpr);
+}
+// A canvas's 2D drawing surface (a canvas always has one unless it already draws in 3D).
+/** @param {HTMLElement} cv a canvas */
+export function ctx2d(cv) {
+  const g = /** @type {HTMLCanvasElement} */ (cv).getContext('2d');
+  have(g, 'a 2D drawing surface');
+  return g;
+}
+
+// Fills in the page's own wording (data-t and data-t-label in index.html).
+export function applyText(root = document) {
+  root.querySelectorAll('[data-t]').forEach(e => (e.textContent = t(e.dataset.t)));
+  root
+    .querySelectorAll('[data-t-label]')
+    .forEach(e => e.setAttribute('aria-label', t(e.dataset.tLabel)));
+}

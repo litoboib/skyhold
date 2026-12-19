@@ -2,7 +2,6 @@
 import { t } from './text.js';
 import { CLASH } from './life.js';
 import { S, allC, rand, rnd } from './core.js';
-import { ico } from './unitsview.js';
 
 export const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a),
   relV = (a, b) => (S.rel || {})[rk(a, b)] || 0;
@@ -114,33 +113,4 @@ export function bondMul(c, party) {
     b += v >= 60 ? 0.05 : v >= 30 ? 0.03 : v <= -30 ? -0.03 : 0;
   });
   return 1 + Math.max(-0.15, Math.min(0.15, b));
-}
-/** @param {Champion} c */
-export function relHtml(c) {
-  const L = allC()
-    .filter(o => o !== c)
-    .map(o => ({ o, v: relV(c.name, o.name) }))
-    .filter(x => Math.abs(x.v) >= 5)
-    .sort((a, b) => Math.abs(b.v) - Math.abs(a.v))
-    .slice(0, 6);
-  return (
-    `<h2 style="margin:12px 0 6px">${t('rel.title')}</h2>` +
-    (L.length
-      ? `<table>${L.map(x => {
-          const l = relLab(x.v);
-          return `<tr><td>${ico(x.o)} ${x.o.name}</td><td>${l.e} ${l.n} <span style="color:var(--mute);font-weight:400">(${Math.round(x.v)})</span></td></tr>`;
-        }).join('')}</table>`
-      : `<p class="syp">${t('rel.none')}</p>`) +
-    (() => {
-      const ev = (S.evts || [])
-        .filter(e => e.a === c.name || e.b === c.name)
-        .slice(-3)
-        .reverse();
-      return ev.length
-        ? `<h2 style="margin:12px 0 6px">${t('rel.recent')}</h2>` +
-            ev.map(e => `<p class="syp" style="margin:4px 0">💞 ${e.txt}</p>`).join('')
-        : '';
-    })() +
-    `<p class="syp">${t('rel.note')}</p>`
-  );
 }

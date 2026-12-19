@@ -244,6 +244,8 @@ export const FAMILY = {
     ],
   },
 };
+// Hit-spark colour by monster family (fx in FAMILY), for the battle's flourishes (js/fx.js).
+export const FXCOL = Object.fromEntries(Object.entries(FAMILY).map(([k, f]) => [k, f.fx]));
 
 // ---------- what monsters leave on champions ----------
 // Harmful effects a monster's hit may leave on a champion (a monster's `inflict`), shown on the

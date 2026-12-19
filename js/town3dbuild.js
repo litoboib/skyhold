@@ -1,7 +1,8 @@
 // The town in 3D, part 2 of 4 (js/town3d.js starts it): the parts of the town that never
 // change (ground, walls, gate, portal, trees), and the buildings on the plots.
 // ---------- the town that does not change ----------
-import { S, T3S, have } from './core.js';
+import { S, have } from './core.js';
+import { T3S } from './dom.js';
 import { wildNow } from './wildgate.js';
 import { ROOF, TFIX, TLAMPS, TPROPS, TTREES, TW, TWALL, TWH, TWW } from './townwalk.js';
 import { twStatic } from './townwalkdraw.js';

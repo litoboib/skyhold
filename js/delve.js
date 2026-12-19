@@ -4,15 +4,16 @@
 // are dark: torches and the party's own light show the way, and rooms you have left stay dimly
 // remembered. Doors open when a champion walks up to them; monsters cannot open them.
 // The battle itself (damage, abilities, monsters) is js/raidfight.js.
+import { formationSlots } from './tactics.js';
 import { t } from './text.js';
+import { emit } from './hooks.js';
 import { CONSUMABLE } from './gear.js';
 import { DELVE, DUNGEON } from './dungeons.js';
 import { S, rand, save } from './core.js';
+import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { R, raidRng, rclamp, rdist } from './raid.js';
 import { raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
-import { fxDeco, fxDrawDeco } from './fx.js';
-import { sfx } from './audio.js';
 
 export const DCELL = 30; // walkable grid cell, in level units
 const DIRS8 = [
@@ -25,9 +26,6 @@ const DIRS8 = [
   [-1, 1],
   [-1, -1],
 ];
-// Where each role stands in formation: ahead of (+) or behind (-) the party's centre.
-const DFORM = { tank: 36, melee: 12, ranged: -52, healer: -74 };
-
 // ---------- layout ----------
 // Rooms on a grid of spaces (DELVE.slot), joined by corridors with a door at each room's
 // entrance. The main way winds up from the entrance hall to the deepest chamber, turning left
@@ -193,7 +191,7 @@ export function delveMap(L, count) {
         cheer: 0,
       });
   });
-  const deco = fxDeco(rooms, rnd);
+  const deco = delveDeco(rooms, rnd);
   // Bones, broken stone and worn flags for the eye.
   rooms.concat(halls).forEach(r => {
     const m = Math.round((r.w * r.h) / 9000);
@@ -374,15 +372,46 @@ export function dMoveTo(o, tx, ty, spd, dt) {
 }
 
 // ---------- setting out ----------
+// Cracks, moss, puddles and old bones on the dungeon floors (made with the layout).
+function delveDeco(rooms, rnd) {
+  const out = [];
+  rooms.forEach(r => {
+    const n = Math.round((r.w * r.h) / 14000) + 1;
+    for (let i = 0; i < n; i++) {
+      const x = r.x + 12 + rnd() * (r.w - 24),
+        y = r.y + 16 + rnd() * (r.h - 28),
+        k = rnd();
+      if (k < 0.4) {
+        const pts = [[x, y]];
+        let a = rnd() * 7;
+        for (let j = 0; j < 3 + Math.floor(rnd() * 3); j++) {
+          a += (rnd() - 0.5) * 1.4;
+          const [px, py] = pts[pts.length - 1];
+          pts.push([px + Math.cos(a) * (6 + rnd() * 9), py + Math.sin(a) * (6 + rnd() * 9)]);
+        }
+        out.push({ k: 'crack', x, y, pts });
+      } else if (k < 0.65) out.push({ k: 'moss', x, y, r: 6 + rnd() * 10 });
+      else if (k < 0.82) out.push({ k: 'puddle', x, y, r: 7 + rnd() * 9 });
+      else out.push({ k: 'bones', x, y, a: rnd() * 7 });
+    }
+  });
+  return out;
+}
 export function delveInit() {
   R.ex = R.mode !== 'defense';
   // The balance sweeps play by themselves: the old march from room to room, every door open.
-  R.auto = !!window.skyAuto;
+  R.auto = !!flag('skyAuto');
   if (!R.ex) return;
   const m = R.map,
     cols = Math.ceil(m.w / DCELL),
     rows = Math.ceil(m.h / DCELL);
   R.fog = { cols, rows, seen: new Uint8Array(cols * rows), vis: new Uint8Array(cols * rows), t: 0 };
+  formParty(R.units);
+  const start = m.start || { x: m.w / 2, y: m.h - 60 };
+  R.units.forEach(u => {
+    u.x = start.x + u.slot.side;
+    u.y = start.y + u.slot.depth - 28;
+  });
   R.lead = delveLeadPick();
   R.dest = null;
   R.dir = { x: 0, y: -1 };
@@ -406,6 +435,7 @@ export function delveStep(dt) {
   const m = R.map,
     alive = raidAlive();
   if (!alive.length) return;
+  if (alive.length !== R.formed) formParty(alive);
   if (!R.lead || R.lead.dead) {
     R.lead = delveLeadPick();
     R.lead.home = null;
@@ -415,7 +445,7 @@ export function delveStep(dt) {
   (m.doors || []).forEach(d => {
     if (d.open || !alive.some(u => rdist(u, d) < DELVE.door)) return;
     d.open = true;
-    sfx('tap');
+    emit('sound', 'tap');
     R.fx.push({ k: 'puff', x: d.x, y: d.y, t: 0.5 });
   });
   (m.chests || []).forEach(c => {
@@ -482,7 +512,7 @@ function delveChest(c) {
   }
   R.chests.push(got);
   raidToast(t('raid.chest', { got }));
-  sfx('win');
+  emit('sound', 'win');
   R.fx.push({ k: 'ring', x: c.x, y: c.y, r: 24, t: 0.7, col: '#ffd34d' });
   save();
 }
@@ -493,20 +523,31 @@ export function delveLootLine() {
 }
 
 // ---------- the party ----------
-// Where u stands in formation around the leader, facing the way the party last went.
-function delveSlot(u) {
+// Reassign only when the roster shrinks. No teleporting when someone falls.
+function formParty(alive) {
+  const slots = formationSlots(
+    alive.map(u => u.c),
+    R.plan.formation,
+  );
+  alive.forEach((u, i) => {
+    u.slot = slots[i];
+  });
+  R.formed = alive.length;
+}
+
+// Rotate both axes around the current leader, even when a healer is leading.
+function delveSlot(u, alive) {
   const L = R.lead,
     d = R.dir,
-    rest = raidAlive().filter(o => o !== L),
-    same = rest.filter(o => o.beh === u.beh),
-    k = same.indexOf(u),
-    f = DFORM[u.beh] - DFORM[L.beh];
-  let s = (k - (same.length - 1) / 2) * 40;
-  if (Math.abs(f) < 22 && Math.abs(s) < 22) s = k % 2 ? -40 : 40;
+    f = L.slot.depth - u.slot.depth,
+    s = u.slot.side - L.slot.side;
   // Anchored where the leader stopped, so the formation stays put while the leader fights.
   const o = (!R.dest && L.home) || L,
     at = (ff, ss) => ({ x: o.x + d.x * ff - d.y * ss, y: o.y + d.y * ff + d.x * ss });
-  const tries = [at(f, s), at(f, 0), at(-34 * (rest.indexOf(u) + 1), 0)];
+  // In a narrow passage fall into single file behind the leader.
+  const index = alive.indexOf(u);
+  const place = index < alive.indexOf(L) ? index + 1 : index;
+  const tries = [at(f, s), at(-34 * place, 0), at(f, 0)];
   for (const p of tries) if (dWalk(p.x, p.y, true) && dClear(o, p)) return p;
   return { x: o.x, y: o.y };
 }
@@ -524,7 +565,7 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
       return true;
     }
     home = u.home || (u.home = { x: u.x, y: u.y });
-  } else home = delveSlot(u);
+  } else home = delveSlot(u, alive);
   const far = rdist(u, home);
   // On the move, keep up. Holding, a champion fights with their usual sense (the tank
   // protects, the wounded fall back, archers step away), but never strays past the leash.
@@ -577,254 +618,8 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
     u.cast = null;
   });
   R.pace = Math.min(...al.map(u => u.spd)) * 0.95;
-  R.fx.push({ k: 'ring', x: to.x, y: to.y, r: 14, t: 0.5, col: '#ffe9a8' });
 }
 
-// ---------- drawing ----------
-// Stone halls: walls, flagstones and the light falling across them.
-export function delveFloor(x, ox, oy, vw, vh) {
-  const m = R.map,
-    rects = m.rooms.concat(m.halls),
-    inView = r =>
-      r.x < ox + vw + 20 && r.x + r.w > ox - 20 && r.y < oy + vh + 20 && r.y + r.h > oy - 20;
-  x.fillStyle = '#0b0a09';
-  x.fillRect(ox, oy, vw, vh);
-  // Rough rock around the halls.
-  x.fillStyle = '#2b2622';
-  rects.forEach(r => inView(r) && x.fillRect(r.x - 14, r.y - 22, r.w + 28, r.h + 34));
-  // The top of each wall catches the light.
-  x.fillStyle = '#4d463f';
-  rects.forEach(r => inView(r) && x.fillRect(r.x - 14, r.y - 22, r.w + 28, 9));
-  x.fillStyle = '#3a342e';
-  rects.forEach(r => inView(r) && x.fillRect(r.x - 6, r.y - 13, r.w + 12, 13));
-  // Courses of brick in the wall's face.
-  x.strokeStyle = 'rgba(0,0,0,.35)';
-  x.lineWidth = 1;
-  x.beginPath();
-  rects.forEach(r => {
-    if (!inView(r)) return;
-    x.moveTo(r.x - 6, r.y - 6.5);
-    x.lineTo(r.x + r.w + 6, r.y - 6.5);
-    for (let xx = r.x - 6; xx < r.x + r.w + 6; xx += 14) {
-      x.moveTo(xx, r.y - 13);
-      x.lineTo(xx, r.y - 6.5);
-      x.moveTo(xx + 7, r.y - 6.5);
-      x.lineTo(xx + 7, r.y);
-    }
-  });
-  x.stroke();
-  rects.forEach(r => {
-    if (!inView(r)) return;
-    x.fillStyle = r.side
-      ? '#3a3029'
-      : r.entry
-        ? '#3b3733'
-        : r.camp !== undefined
-          ? '#403a33'
-          : '#36312c';
-    x.fillRect(r.x, r.y, r.w, r.h);
-  });
-  // Worn and broken flags.
-  m.stones.forEach(s => {
-    if (s.x < ox - 20 || s.x > ox + vw + 20 || s.y < oy - 20 || s.y > oy + vh + 20) return;
-    x.fillStyle = s.d < 0.5 ? 'rgba(0,0,0,.18)' : 'rgba(120,108,92,.13)';
-    x.fillRect(s.x - s.s / 2, s.y - s.s / 3, s.s, (s.s * 2) / 3);
-  });
-  // Flagstone joints, staggered like laid stone.
-  x.strokeStyle = 'rgba(0,0,0,.3)';
-  x.lineWidth = 1.2;
-  x.beginPath();
-  rects.forEach(r => {
-    if (!inView(r)) return;
-    for (let y = r.y; y < r.y + r.h; y += DCELL) {
-      x.moveTo(r.x, y);
-      x.lineTo(r.x + r.w, y);
-      const off = (Math.floor(y / DCELL) % 2) * (DCELL / 2);
-      for (let xx = r.x + off; xx < r.x + r.w; xx += DCELL) {
-        x.moveTo(xx, y);
-        x.lineTo(xx, Math.min(y + DCELL, r.y + r.h));
-      }
-    }
-  });
-  x.stroke();
-  fxDrawDeco(x, m.deco, ox, oy, vw, vh);
-  // Shadow under the top wall.
-  rects.forEach(r => {
-    if (!inView(r)) return;
-    const g = x.createLinearGradient(0, r.y, 0, r.y + 16);
-    g.addColorStop(0, 'rgba(0,0,0,.45)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = g;
-    x.fillRect(r.x, r.y, r.w, 16);
-  });
-  // Stairs up to the portal in the entrance hall.
-  const en = m.rooms[0];
-  for (let i = 0; i < 4; i++) {
-    x.fillStyle = i % 2 ? '#57514a' : '#625b53';
-    x.fillRect(en.x + en.w / 2 - 50, en.y + en.h - 10 - i * 9, 100, 9);
-  }
-}
-// Doors and chests.
-export function delveProps(x, vis) {
-  const m = R.map;
-  (m.doors || []).forEach(d => {
-    if (!vis(d.x, d.y, 50) || !delveSeen(d)) return;
-    x.save();
-    x.translate(d.x, d.y);
-    if (d.vert) x.rotate(Math.PI / 2);
-    if (d.open) {
-      // Swung back against the walls.
-      x.fillStyle = '#4a3220';
-      x.fillRect(-34, -12, 6, 20);
-      x.fillRect(28, -12, 6, 20);
-    } else {
-      x.fillStyle = '#2a1c12';
-      x.fillRect(-32, -9, 64, 18);
-      x.fillStyle = '#6b4a2b';
-      x.fillRect(-30, -7, 60, 14);
-      x.strokeStyle = '#4a3220';
-      x.lineWidth = 1.5;
-      x.beginPath();
-      for (let i = -20; i <= 20; i += 10) {
-        x.moveTo(i, -7);
-        x.lineTo(i, 7);
-      }
-      x.stroke();
-      x.fillStyle = '#2d2d33';
-      x.fillRect(-30, -4, 60, 2.5);
-      x.fillRect(-30, 2, 60, 2.5);
-      x.fillStyle = '#c9a227';
-      x.beginPath();
-      x.arc(6, 0, 2, 0, 7);
-      x.fill();
-    }
-    x.restore();
-  });
-  (m.chests || []).forEach(c => {
-    if (!vis(c.x, c.y, 30) || !delveSeen(c)) return;
-    x.fillStyle = 'rgba(0,0,0,.35)';
-    x.beginPath();
-    x.ellipse(c.x, c.y + 8, 14, 4, 0, 0, 7);
-    x.fill();
-    x.fillStyle = '#6e4826';
-    x.fillRect(c.x - 12, c.y - 4, 24, 12);
-    x.fillStyle = '#c9a227';
-    x.fillRect(c.x - 12, c.y - 1, 24, 2);
-    if (c.open) {
-      x.fillStyle = '#4a2f18';
-      x.fillRect(c.x - 12, c.y - 14, 24, 8);
-    } else {
-      x.fillStyle = '#8a5c31';
-      x.fillRect(c.x - 12, c.y - 10, 24, 7);
-      x.fillStyle = '#c9a227';
-      x.fillRect(c.x - 2, c.y - 6, 4, 5);
-      // A glint, so a chest is easy to spot.
-      const tw = (Math.sin(R.t * 3 + c.x) + 1) / 2;
-      x.fillStyle = `rgba(255,236,160,${0.25 + tw * 0.5})`;
-      x.beginPath();
-      x.arc(c.x + 8, c.y - 9, 1.5 + tw * 1.5, 0, 7);
-      x.fill();
-    }
-  });
-}
-// Where the party is headed, and a mark over the leader.
-export function delveMarks(x) {
-  const L = R.lead;
-  if (R.dest) {
-    const { x: tx, y: ty } = R.dest;
-    x.fillStyle = '#ffe9a8';
-    x.fillRect(tx - 1, ty - 14, 2, 14);
-    x.beginPath();
-    x.moveTo(tx + 1, ty - 14);
-    x.lineTo(tx + 10, ty - 10);
-    x.lineTo(tx + 1, ty - 6);
-    x.fill();
-  }
-  if (L && !L.dead) {
-    x.fillStyle = '#ffd34d';
-    x.beginPath();
-    x.moveTo(L.x, L.y - 25);
-    x.lineTo(L.x - 5, L.y - 33);
-    x.lineTo(L.x + 5, L.y - 33);
-    x.fill();
-  }
-}
-// Darkness over everything the party cannot see; torches and the party carry light.
-export function delveDark(x, cv, ox, oy, sc, vw, vh) {
-  const F = R.fog,
-    m = R.map,
-    dun = !!m.grid,
-    [un, mem] = dun ? DELVE.dark : DELVE.townDark,
-    dk = R.dk || (R.dk = document.createElement('canvas'));
-  if (dk.width !== cv.width || dk.height !== cv.height) {
-    dk.width = cv.width;
-    dk.height = cv.height;
-  }
-  const d = dk.getContext('2d'),
-    c0 = Math.max(0, Math.floor(ox / DCELL)),
-    c1 = Math.min(F.cols - 1, Math.floor((ox + vw) / DCELL)),
-    r0 = Math.max(0, Math.floor(oy / DCELL)),
-    r1 = Math.min(F.rows - 1, Math.floor((oy + vh) / DCELL)),
-    shade = dun ? '4,3,6' : '12,12,20',
-    cells = want => {
-      d.beginPath();
-      for (let r = r0; r <= r1; r++)
-        for (let c = c0; c <= c1; c++)
-          if (!!F.seen[r * F.cols + c] === want)
-            d.rect(c * DCELL, r * DCELL, DCELL + 0.5, DCELL + 0.5);
-    };
-  d.setTransform(1, 0, 0, 1, 0, 0);
-  d.globalCompositeOperation = 'source-over';
-  d.clearRect(0, 0, dk.width, dk.height);
-  d.fillStyle = `rgba(${shade},${mem})`;
-  d.fillRect(0, 0, dk.width, dk.height);
-  d.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
-  d.globalCompositeOperation = 'destination-out';
-  const light = (lx, ly, r) => {
-    if (lx < ox - r || lx > ox + vw + r || ly < oy - r || ly > oy + vh + r) return;
-    const g = d.createRadialGradient(lx, ly, r * 0.3, lx, ly, r);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    d.fillStyle = g;
-    d.beginPath();
-    d.arc(lx, ly, r, 0, 7);
-    d.fill();
-  };
-  const fl = 1 + Math.sin(R.t * 7) * 0.03;
-  raidAlive().forEach(u => light(u.x, u.y, DELVE.light * fl * (dun ? 1 : 1.4)));
-  // Spells and arrows light their way through the dark.
-  R.fx.forEach(f => {
-    if (f.k === 'bolt' || f.k === 'beam') light(f.x2, f.y2, 70);
-    else if (f.k === 'heal' || f.k === 'puff') light(f.x, f.y, 45);
-  });
-  m.fires.forEach(f => {
-    if (delveSeen(f) || delveSeen({ x: f.x, y: f.y + 20 }))
-      light(f.x, f.y + 10, DELVE.torch * (1 + Math.sin(R.t * 9 + f.p) * 0.05));
-  });
-  // Never-seen ground stays dark, whatever light falls near it.
-  d.globalCompositeOperation = 'source-over';
-  d.fillStyle = `rgba(${shade},${un})`;
-  cells(false);
-  d.fill();
-  x.save();
-  x.setTransform(1, 0, 0, 1, 0, 0);
-  x.drawImage(dk, 0, 0);
-  // Warm torchlight on top of the dark.
-  x.globalCompositeOperation = 'lighter';
-  x.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
-  if (dun)
-    m.fires.forEach(f => {
-      if (!delveSeen({ x: f.x, y: f.y + 20 }) || f.x < ox - 90 || f.x > ox + vw + 90) return;
-      const g = x.createRadialGradient(f.x, f.y + 10, 4, f.x, f.y + 10, 90);
-      g.addColorStop(0, 'rgba(120,60,10,.35)');
-      g.addColorStop(1, 'rgba(120,60,10,0)');
-      x.fillStyle = g;
-      x.beginPath();
-      x.arc(f.x, f.y + 10, 90, 0, 7);
-      x.fill();
-    });
-  x.restore();
-}
 // Nothing left to find: every monster down and every chest open.
 export function delveDone() {
   return R.gobs.every(g => g.dead) && (R.map.chests || []).every(c => c.open);

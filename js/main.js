@@ -1,7 +1,9 @@
 // Startup: reset button, save migration, tab buttons, the 30-second game tick.
-import { applyText, t } from './text.js';
+import { on } from './hooks.js';
+import { t } from './text.js';
 import { JSK } from './buildings.js';
-import { S, UI, byId, fresh, load, save, saveProblem, setS } from './core.js';
+import { S, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
+import { UI, applyText, byId } from './dom.js';
 import { applyAnimSetting } from './anim.js';
 import { wxNow } from './weather.js';
 import { addCls, climbFix } from './units.js';
@@ -15,20 +17,46 @@ import { maybeDefend } from './raid.js';
 import { t3Ensure } from './town3d.js';
 import { draw } from './ui.js';
 
-byId('reset').onclick = e => {
+on('save:warning', reason => {
+  const panel = byId('save-warning');
+  panel.hidden = !reason;
+  byId('save-message').textContent = reason ? t('save.warning.' + reason) : '';
+  byId('save-retry').hidden = reason !== 'write' && reason !== 'backup';
+});
+byId('save-retry').onclick = () => {
+  if (!UI.busy) save();
+};
+
+const reset = byId('reset');
+let resetTimer;
+function cancelReset() {
+  clearTimeout(resetTimer);
+  reset.dataset.c = '';
+  reset.textContent = t('set.reset');
+}
+reset.onblur = cancelReset;
+reset.onclick = e => {
+  if (UI.busy || saveProblem === 'newer') return;
   const b = e.target;
   if (b.dataset.c !== '1') {
     b.dataset.c = '1';
+    resetTimer = setTimeout(cancelReset, 5000);
     b.textContent = t('set.resetSure');
     return;
   }
-  b.dataset.c = '';
-  b.textContent = t('set.reset');
+  cancelReset();
+  const old = S;
   setS(fresh());
+  if (!save()) {
+    setS(old);
+    return;
+  }
+  UI.tab = 'town';
+  UI.isel = null;
+  UI.usel = UI.stashPage = 0;
   UI.sel = 1;
   UI.msel = null;
   UI.bk = null;
-  save();
   draw();
 };
 applyText();
@@ -132,6 +160,7 @@ expTick();
 climbFix();
 UI.sel = partyCap();
 draw();
+finishLoad();
 maybeDefend();
 setInterval(() => {
   if (UI.busy) return;

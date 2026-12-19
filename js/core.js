@@ -1,4 +1,8 @@
-// Core helpers and game state: random helpers, UI state variables, save/load, resource checks.
+import { emit } from './hooks.js';
+import { validIsland } from './savecheck.js';
+import { flag, store } from './platform.js';
+// The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
+// and resource checks. Screen state and page helpers are in js/dom.js.
 // The game's dice: summons, drops, maps, fights and events roll rand(); purely visual touches
 // (sparks, rain, idle animations) use Math.random, so they never change what happens.
 // Repeatable randomness, for tests and bug hunting: when the page sets window.SKYHOLD_SEED
@@ -23,9 +27,9 @@ export function seededRng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-if (typeof window !== 'undefined' && window.SKYHOLD_SEED !== undefined) {
+if (flag('SKYHOLD_SEED') !== undefined) {
   let a = 0;
-  for (const ch of String(window.SKYHOLD_SEED)) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;
+  for (const ch of String(flag('SKYHOLD_SEED'))) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;
   rand = seededRng(a);
 }
 export const rnd = n => Math.floor(rand() * n);
@@ -33,75 +37,15 @@ export const pick = a => a[rnd(a.length)];
 // For looks only (who walks where, idle chatter): never the game's dice, so animations running
 // at a different speed cannot change what the dice roll.
 export const vpick = a => a[Math.floor(Math.random() * a.length)];
-// The 3D views' scale: world units → 3D units (one kit block is 40 world units).
-export const T3S = 1 / 40;
+// What is going on right now that is not saved: busy while a battle (or dungeon) runs. Screens
+// see it as UI.busy (js/dom.js).
+export const RUN = { busy: false };
 /** The save: everything the player has (its shape: types/save.d.ts). @type {Save} */
 export let S;
 // Replaces the whole save (a new game, or a loaded one).
 export function setS(v) {
   S = v;
 }
-// What the screens show right now: the open tab, what is selected, messages, and whether a
-// battle is running. One object, so any file can change it.
-export const UI = {
-  busy: false,
-  sel: 1,
-  tab: 'town',
-  usel: 0,
-  usw: false,
-  /** the Units tab shows every champion's card (else the picked one's page) */
-  ugrid: true,
-  /** @type {{ src: 'inv' | 'st', i: number } | null} */
-  isel: null,
-  /** the Inventory screen shows the picked champion's bag, or the shared stash */
-  /** @type {'bag' | 'stash'} */
-  dbag: 'bag',
-  imsg: '',
-  view: 'lobby',
-  /** @type {string | number | null} */
-  msel: null,
-  /** @type {string | null} */
-  bk: null,
-  utab: 'combat',
-  sf: 'all',
-  /** @type {string | null} */
-  scf: null,
-  smsg: '',
-  /** @type {string[]} */
-  syF: [],
-  syc: false,
-  sym: '',
-  /** @type {string | null} */
-  lsel: null,
-  lmsg: '',
-  /** @type {string | number | null} */
-  wk: null,
-  /** @type {number | null} */
-  wsel: null,
-  wmsg: '',
-  /** @type {number | null} */
-  esel: null,
-  /** @type {string | null} */
-  erune: null,
-  emsg: '',
-  /** @type {string[]} */
-  wsT: [],
-  wsD: 0,
-  /** @type {number | null} */
-  dsel: null,
-  dmsg: '',
-  // The town walk was left for a panel, and closing it goes back to the streets.
-  twBack: false,
-  // A promotion waiting for a second tap, and the last promotion's message.
-  promoArm: false,
-  promoMsg: '',
-  // When the player last touched the screen (the battery saver in js/town3d.js).
-  gfxTouched: performance.now(),
-  // Auto graphics: steps down taken this visit because frames came too slowly (js/town3d.js),
-  // and whether that watching is on (off under test automation, whose drawing is slow anyway).
-  gfxDown: 0,
-  gfxAdapt: !navigator.webdriver,
-};
 /** @returns {Save} */
 export function fresh() {
   return {
@@ -148,71 +92,116 @@ function upgradeSave(s) {
   s.v = SAVE_V;
   return s;
 }
-// A save's text as a save, or null when it is not one.
-function readSave(r) {
+// Never let a read error look like an empty slot. Keep the last observed primary
+// so a stale tab can detect a change before it writes its older world back.
+/** @type {string | null | undefined} */
+let primary;
+/** Damaged text that still needs a safe place before it can be replaced.
+ * @type {string | null} */
+let archivePending = null;
+let loading = false;
+let dirty = false;
+/** @type {string | null} */
+let warning = null;
+function warn(reason) {
+  if (warning !== reason) {
+    warning = reason;
+    emit('save:warning', reason);
+  }
+  return !reason;
+}
+function parseIsland(raw) {
   try {
-    const s = JSON.parse(r);
-    return s && typeof s === 'object' && Array.isArray(s.champs) ? s : null;
-  } catch (e) {
+    const s = JSON.parse(raw);
+    // The next format might have no fields in common with this one.
+    if (s?.v > SAVE_V) {
+      saveProblem = 'newer';
+      return null;
+    }
+    return validIsland(s) ? upgradeSave(s) : null;
+  } catch {
     return null;
   }
 }
-export function load() {
-  /** @type {string | null} */
-  let r = null;
-  try {
-    r = localStorage.getItem('skyhold');
-  } catch (e) {}
-  if (!r) return null;
-  let s = readSave(r);
-  if (s) {
-    // A copy of every save that loads well, kept out of sight. The player cannot choose to go
-    // back to it: it only returns by itself, when the save is damaged.
-    try {
-      localStorage.setItem('skyhold-good', r);
-    } catch (e) {}
-  } else {
-    // Keep the unreadable save instead of overwriting it, and bring back the last good one.
-    try {
-      localStorage.setItem('skyhold-broken', r);
-    } catch (e) {}
-    /** @type {string | null} */
-    let good = null;
-    try {
-      good = localStorage.getItem('skyhold-good');
-    } catch (e) {}
-    s = good && readSave(good);
-    saveProblem = s ? 'restored' : 'broken';
-    if (!s) return null;
-  }
-  if ((s.v || 0) > SAVE_V) {
-    saveProblem = 'newer';
-    return s;
-  }
-  return upgradeSave(s);
+function archiveDamage() {
+  if (archivePending === null) return true;
+  if (!store.set('skyhold-broken', archivePending)) return false;
+  archivePending = null;
+  return true;
 }
+export function load() {
+  loading = true;
+  saveProblem = null;
+  dirty = false;
+  archivePending = null;
+  primary = store.read('skyhold');
+  if (primary === undefined) {
+    warn('read');
+    return null;
+  }
+  const current = parseIsland(primary);
+  if (current || saveProblem === 'newer') return current;
+
+  const backup = store.read('skyhold-good');
+  if (backup === undefined) {
+    primary = undefined;
+    warn('read');
+    return null;
+  }
+  if (primary === null && backup === null) return null;
+  const recovered = parseIsland(backup);
+  if (saveProblem === 'newer') return null;
+  saveProblem = recovered ? 'restored' : 'broken';
+  archivePending = primary ?? (recovered ? null : backup);
+  if (!archiveDamage()) warn('write');
+  return recovered;
+}
+
+// Once the primary is committed, an older recovery copy could resurrect a
+// fallen champion. Retire it if the browser cannot replace it (e.g. quota).
+function mirror(raw) {
+  if (store.set('skyhold-good', raw)) return warn(null);
+  if (store.read('skyhold') === raw) store.remove('skyhold-good');
+  warn('backup');
+}
+
+// Initialization can trigger several autosaves (production, expeditions, breaks).
+// Commit only after migration, catch-up and the first draw have all succeeded.
+export function finishLoad() {
+  loading = false;
+  if (dirty || saveProblem === 'restored') save();
+  else if (!saveProblem && primary != null && store.get('skyhold-good') !== primary) {
+    if (store.read('skyhold') !== primary) warn('changed');
+    else mirror(primary);
+  }
+}
+
 export function save() {
-  if (saveProblem === 'newer') return;
-  try {
-    localStorage.setItem('skyhold', JSON.stringify(S));
-  } catch (e) {}
+  if (saveProblem === 'newer') return false;
+  if (loading) {
+    dirty = true;
+    return false;
+  }
+  if (primary === undefined) return warn('read');
+  const actual = store.read('skyhold');
+  if (actual === undefined) return warn('write');
+  if (actual !== primary) return warn('changed');
+  if (!archiveDamage()) return warn('write');
+  if (!validIsland(S)) return warn('invalid');
+  const raw = JSON.stringify(S);
+  if (raw !== primary && !store.set('skyhold', raw)) return warn('write');
+  const changed = raw !== primary;
+  primary = raw;
+  // Mirror successful saves, including deaths and deliberate resets. A failed
+  // primary write must never displace the previous recovery copy.
+  if (changed || store.get('skyhold-good') !== raw) mirror(raw);
+  else warn(null);
+  return true;
 }
 export const allC = () => S.champs.concat(S.bench || []);
 export function dur(ms) {
   const m = Math.max(0, Math.round(ms / 6e4));
   return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm';
-}
-// An element the page always has (index.html, or one a screen has just drawn), by its id.
-/** @param {string} id */
-export const byId = id => /** @type {HTMLElement} */ (document.getElementById(id));
-// The same for an element inside root that a screen has just drawn, by a CSS selector.
-/**
- * @param {HTMLElement} root
- * @param {string} sel
- * @returns {HTMLElement}
- */
-export function qs(root, sel) {
-  return /** @type {HTMLElement} */ (root.querySelector(sel));
 }
 // Stops with an error if v is missing (null or undefined); after the call, the type checker knows
 // it is there. For values that are always there when the code runs (the 3D view while it draws,
@@ -224,20 +213,5 @@ export function qs(root, sel) {
  */
 export function have(v, what = 'a value') {
   if (v == null) throw new Error(what + ' is missing');
-}
-// Gives canvas cv as many pixels as it shows on screen (W x H, at pixel ratio dpr), when it does
-// not have them already: a drawn canvas stays sharp on every screen.
-/** @param {HTMLCanvasElement} cv @param {number} W @param {number} H @param {number} dpr */
-export function fitCanvas(cv, W, H, dpr) {
-  if (cv.width === Math.round(W * dpr) && cv.height === Math.round(H * dpr)) return;
-  cv.width = Math.round(W * dpr);
-  cv.height = Math.round(H * dpr);
-}
-// A canvas's 2D drawing surface (a canvas always has one unless it already draws in 3D).
-/** @param {HTMLElement} cv a canvas */
-export function ctx2d(cv) {
-  const g = /** @type {HTMLCanvasElement} */ (cv).getContext('2d');
-  have(g, 'a 2D drawing surface');
-  return g;
 }
 export const afford = c => Object.keys(c).every(r => S.res[r] >= c[r]);

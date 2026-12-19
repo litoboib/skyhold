@@ -1,7 +1,8 @@
 // The defenses screen: walls, guards and patrols. Rules live in defenses.js.
 import { t } from './text.js';
 import { RESI } from './life.js';
-import { S, UI, afford, have, save } from './core.js';
+import { S, afford, have, save } from './core.js';
+import { UI } from './dom.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
 import { matsHtml } from './map.js';

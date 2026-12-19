@@ -47,6 +47,21 @@ export const TEXT = {
   'lobby.inventory': 'Inventory',
   'lobby.recruit': 'Recruit',
   'lobby.noChampions': 'No champions yet. Recruit them in the summoning chamber.',
+  'lobby.formation': 'Marching formation',
+  'lobby.frontLine': 'Front line · {names}',
+  'lobby.front': 'Front',
+  'lobby.mid': 'Middle',
+  'lobby.rear': 'Rear',
+  'lobby.targeting': 'Attack priority',
+  'lobby.tactic.ranks': 'Ranks',
+  'lobby.tactic.wedge': 'Wedge',
+  'lobby.tactic.arc': 'Arc',
+  'lobby.tactic.assist': 'Assist',
+  'lobby.tactic.finish': 'Finish',
+  'lobby.tactic.guard': 'Guard',
+  'lobby.aim.assist': 'Fighters focus on enemies attacking your tank.',
+  'lobby.aim.finish': 'Fighters pick nearby enemies with the least health.',
+  'lobby.aim.guard': 'Fighters protect healers first, then ranged allies.',
   'lobby.partyHow': 'Tap a card (or ⓘ) to see a champion; ⇄ swaps them for someone in reserve.',
   'tab.lobby': '‹ Lobby',
   'tab.town': 'Town',
@@ -80,12 +95,21 @@ export const TEXT = {
   'set.errors.clear': 'Clear',
 
   // ---------- saves (js/core.js, js/main.js) ----------
+  'save.retry': 'Retry save',
+  'save.warning.read':
+    'Storage unavailable. Enable site storage and reopen Skyhold. Progress here cannot be saved.',
+  'save.warning.write':
+    'Progress unsaved. Free up space or enable storage, then retry before closing.',
+  'save.warning.changed':
+    'The saved island changed elsewhere. This tab cannot save. Reopen Skyhold to load the latest island.',
+  'save.warning.invalid': 'Unexpected island data. Saving paused to protect your previous save.',
+  'save.warning.backup': 'Island saved. Free up space and retry to update the recovery copy.',
   'save.newer':
     'This island was saved by a newer version of Skyhold. This copy will not save over it: open the newest version to keep playing.',
   'save.restored':
-    'Your saved island was damaged, so it was brought back as it was when you last opened the game.',
+    'Your saved island was missing or damaged. Skyhold recovered the latest available backup.',
   'save.broken':
-    'Your saved island could not be read, so a new one was started. The old save was kept, untouched, in case it can be recovered.',
+    'Your saved island could not be read, so a new one was started. Damaged data has been kept for recovery.',
 
   // ---------- the crash screen (js/crash.js) ----------
   'crash.title': 'Something went wrong',
@@ -185,6 +209,9 @@ export const TEXT = {
   'portal.cap': 'This party can go up to level {level}: {name} has {done}.',
   'portal.cleared': 'cleared level {level}',
   'portal.none': 'not cleared any levels yet',
+  'portal.matchup': '{fam} are weak to {weak} and resist {resist}.',
+  'portal.mages': 'Your mages: {list}',
+  'portal.meet': 'You may meet: {list}.',
   'portal.growth': 'Champions gain a level each time they win on their next uncleared level.',
   'portal.breaks': 'Dungeon breaks in {left}',
   'portal.busy': 'Champions are fighting',
@@ -203,6 +230,8 @@ export const TEXT = {
   'wild.undiscovered': 'Undiscovered',
   'wild.matsAbout':
     'Rare materials found only in each season’s terrain. They’re saved for special crafting later.',
+  'wild.pantryAbout':
+    'Ingredients from the wilds and the farms, kept for cooking and brewing. What turns up depends on the land and the season.',
   'wild.pantry': 'Pantry',
   'wild.lucky': 'Lucky find: a rich patch doubled their {what}!',
   'wild.shrine': 'They found a hidden shrine and came back with renewed courage.',
@@ -314,6 +343,7 @@ export const TEXT = {
   'promo.go': 'Attempt promotion',
   'promo.died':
     '💀 The promotion rite overwhelmed {name}. They did not survive. Their gear was moved to your stash.',
+  'promo.success': '✨ Success! {name} rose to {star}★.',
   'promo.failed': 'The rite failed. {name} stays {star}★, and the materials are spent.',
   'lost.title': 'The town has fallen',
   'lost.one':
@@ -454,7 +484,6 @@ export const TEXT = {
   'raid.deselect': 'Deselect',
   'raid.minimap': 'Map',
   'raid.minimapOpen': 'Map of the level: what the party has explored. Tap to close.',
-  'raid.lookBack': 'Back to the party',
   'raid.miss': 'Miss',
   'mon.card': 'Monster',
   'mon.close': 'Tap to close',
@@ -469,7 +498,7 @@ export const TEXT = {
   'mon.inflict': 'Its hits',
   'mon.inflictV': '{ail}, {p}% of the time',
   'raid.exploreHint':
-    'Drag the left side to lead the party. Tap a champion for their own orders, a monster to attack. Drag the right side to look around. ❚❚ to plan.',
+    'Drag on the left to move. Tap a champion to follow and command them. Tap an enemy to attack. Pause to plan.',
   'raid.unit': '{name}: {state}',
   'raid.hot': '{spell} ({s}s left)',
   'raid.shieldLeft': 'Vigor shield: soaks {n} more damage',
@@ -526,6 +555,7 @@ export const TEXT = {
   'raid.afraidOne': '{names} is too afraid to keep fighting and left the party.',
   'raid.afraidMany': '{names} are too afraid to keep fighting and left the party.',
   'raid.rival': '{a} refuses to keep fighting beside their rival {b} and left the party.',
+  'panel.relics': 'Dungeon relics: {list}',
   'raid.firstClear': 'First clear! Special reward: {relic} ×{n}.',
 
   // ---------- inside buildings (js/interior.js) ----------
@@ -694,6 +724,9 @@ export const TEXT = {
   'inv.freeOff': 'Free the off hand first.',
   'inv.twoHanded': 'A two-handed weapon is equipped.',
   'inv.full': 'Inventory is full.',
+  'inv.noPotion': 'No whole potion available in town.',
+  'inv.prev': 'Previous',
+  'inv.next': 'Next',
   'inv.equipment': 'Equipment',
   'inv.title': 'Inventory ({n}/10)',
   'inv.pack': '🧪 Pack a potion from town ({n} in stock)',
@@ -791,6 +824,8 @@ export const TEXT = {
   'set.resetSure': 'Tap again to erase your island',
   'lobby.breakIn': 'Dungeon break in {left}',
   'lobby.begin': 'Create your hero to begin',
+  'wander.aria': '{name}, wandering',
+  'wander.nothing': 'Nothing found yet. Wanderers sometimes turn up loot or make friends.',
   'wander.who': 'Wandering',
   'wander.argued': 'argued with {name} in the square',
   'wander.chatted': 'stopped to chat with {name}',
@@ -808,6 +843,30 @@ export const TEXT = {
   'walk.why.work': 'Taking a break outside work.',
   'walk.why.post': 'On watch at the gate.',
   'walk.with': '{rel} with {name}.',
+  'walk.ask': 'What’s on today?',
+  'walk.check': 'How are you?',
+  'walk.meal': 'Share 2 food',
+  'walk.bye': 'Say goodbye',
+  'walk.fed': 'Already ate today',
+  'walk.short': 'Let’s leave the last of the food for the others.',
+  'walk.thanks': 'You saved me the crust, {name}! Here, take half.',
+  'walk.gain': '+{happy} happiness · +{bond} bond',
+  'walk.plans.night': 'I’m heading for the lodge. Someone always leaves a candle in the window.',
+  'walk.plans.dusk': 'I can smell supper from here. See you at the lodge?',
+  'walk.plans.dawn': 'The night watch is coming off duty. I’ll meet them by the guardhouse.',
+  'walk.plans.day': 'I’m stopping by the summoning chamber. I want to meet the new arrivals.',
+  'walk.plans.job': 'One more shift. I’ll put the tools away before I leave.',
+  'walk.plans.work': 'Just stretching my legs before I get back to work.',
+  'walk.plans.post': 'I’m counting everyone through the gate. I want the same number coming back.',
+  'walk.plans.cook': 'I’m watching the soup. The trick is to toast the herbs first.',
+  'walk.plans.visit': 'I came to catch up with an old friend.',
+  'walk.plans.rest': 'I found a quiet corner. Sit with me a while?',
+  'walk.feel.low': 'I barely slept. Could you stay a minute?',
+  'walk.feel.tired': 'A little worn out. I miss sitting down to a proper meal.',
+  'walk.feel.cold': 'I’m still sore about things. Give me a little room.',
+  'walk.feel.friend': 'Better now you’re here, {name}. You always know when to check in.',
+  'walk.feel.high': 'I was up before the bell today. I could run the whole island!',
+  'walk.feel.fine': 'Doing all right. A quiet day suits me.',
   'walk.chat': '💬 Chat',
   'walk.as': '🚶 Walk as {name}',
   'walk.empty': '<b>Empty plot</b><br>Room for a new building.',
@@ -837,11 +896,4 @@ export function t(key, vars) {
   const s = TEXT[key];
   if (s === undefined) return key;
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
-}
-// Fills in the page's own wording (data-t and data-t-label in index.html).
-export function applyText(root = document) {
-  root.querySelectorAll('[data-t]').forEach(e => (e.textContent = t(e.dataset.t)));
-  root
-    .querySelectorAll('[data-t-label]')
-    .forEach(e => e.setAttribute('aria-label', t(e.dataset.tLabel)));
 }

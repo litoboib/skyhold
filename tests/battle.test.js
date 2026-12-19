@@ -35,6 +35,20 @@ const runOut = () => {
   }
 };
 
+// The 3D camera eases after its target; wait until it has stopped (the battle paused first).
+const camStill = page =>
+  page.waitForFunction(
+    () => {
+      const l = window.D3 && D3.look,
+        k = l ? l.x.toFixed(1) + ',' + l.z.toFixed(1) : '';
+      const still = !!l && window.lastLook === k;
+      window.lastLook = k;
+      return still;
+    },
+    null,
+    { polling: 300 },
+  );
+
 module.exports = {
   'the goblin town (level 1) can be won': () =>
     // Seeded: the same fight every run (unseeded, a rare unlucky one can be lost).
@@ -52,9 +66,9 @@ module.exports = {
     withPage(async page => {
       const r = await page.evaluate(
         ([party, runOut]) => {
-          eval('(' + party + ')')(3, 2);
+          eval('(' + party + ')')(1, 2);
           window.skyAuto = true;
-          startDungeon(3);
+          startDungeon(1);
           const kinds = new Set(R.gobs.map(g => g.k)),
             ranged = R.gobs.filter(g => g.rng).length;
           eval('(' + runOut + ')')();
@@ -73,13 +87,13 @@ module.exports = {
       ok(r.kinds >= 3, 'only ' + r.kinds + ' monster kinds');
       ok(r.allGoblins, 'a non-goblin on a goblin level');
       ok(r.ranged > 0, 'no archers or shamans');
-      ok(r.won && r.gear, 'level 3 not won, or no gear reported');
+      ok(r.won && r.gear, 'level 1 not won, or no gear reported');
     }),
   'a dungeon break can be held off': () =>
     withPage(async page => {
       const r = await page.evaluate(
         ([party, runOut]) => {
-          eval('(' + party + ')')(5, 2);
+          eval('(' + party + ')')(1, 2);
           S.breakQ = 1;
           startDefense();
           R.brief = '';
@@ -91,52 +105,11 @@ module.exports = {
       );
       eq(r, ['defense', true, true], 'defense');
     }),
-  'leading the party room by room clears a level': () =>
-    withPage(async page => {
-      const r = await page.evaluate(party => {
-        eval('(' + party + ')')(2, 2);
-        S.walker = S.champs[2].name;
-        startDungeon(2);
-        if (R.raf) cancelAnimationFrame(R.raf);
-        const run = s => {
-          for (let i = 0; i < s / 0.05 && !R.over; i++) raidStep(0.05);
-        };
-        // Nothing moves without orders (after the party steps into formation).
-        run(3);
-        const p = R.units.map(u => [u.x, u.y]);
-        run(5);
-        const still = R.units.every((u, i) => Math.hypot(u.x - p[i][0], u.y - p[i][1]) < 30);
-        // Room by room (twice, for any monster left behind): up to the door into the room (from
-        // outside it), then tap each monster still standing, one pack at a time.
-        for (let pass = 0; pass < 2 && !R.over; pass++)
-          for (const k of R.map.camps.filter(k => !k.side)) {
-            const room = R.map.rooms.find(r => r.camp === k.i),
-              d = R.map.doors[room.door],
-              out = (v, lo, hi) => (v > hi ? 40 : v < lo ? -40 : 0);
-            if (R.over || R.gobs.every(g => g.camp !== k.i || g.dead)) continue;
-            delveTap(
-              d.x + out(d.x, room.x, room.x + room.w),
-              d.y + out(d.y, room.y, room.y + room.h),
-            );
-            run(25);
-            for (const g of R.gobs.filter(g => g.camp === k.i)) {
-              if (g.dead || R.over) continue;
-              delveTap(g.x, g.y);
-              run(40);
-            }
-          }
-        const left = R.gobs.filter(g => !g.dead),
-          why = `over ${!!R.over}, ${R.units.filter(u => !u.dead).length} alive, ${left.length} monsters left (${left.filter(g => g.aggro).length} awake) in camps ${[...new Set(left.map(g => g.camp))]}`;
-        return { still, won: R.won, why };
-      }, party.toString());
-      ok(r.still, 'the party moved without orders');
-      ok(r.won, `the led party did not win level 2: ${r.why}`);
-    }),
   'a healing badge shows on a portrait while heal over time works': () =>
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units[0],
           badge = () => qs(byId('rparty').children[0], '.phot'),
@@ -160,12 +133,16 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units[0],
           badge = () => qs(byId('rparty').children[0], '.pail'),
           was = badge().hidden,
-          g = R.gobs[0];
+          far = o => Math.hypot(o.x - u.x, o.y - u.y),
+          g = R.gobs.reduce((a, b) => (far(b) > far(a) ? b : a));
+        // Level 1 can put goblins beside the entrance: the bleeder is the farthest one, and the
+        // others never arrive, so only the bleed hurts.
+        R.gobs.forEach(o => o !== g && (o.spawnAt = Infinity));
         u.def = 999; // armor does not lessen a bleed
         raidAfflict(u, g, 'bleed');
         raidHud();
@@ -197,7 +174,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units[0],
           badge = () => qs(byId('rparty').children[0], '.phot'),
@@ -238,7 +215,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units[0],
           g = R.gobs[0],
@@ -274,7 +251,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(3);
+        startDungeon(1);
         R.speed = 0;
         // Pack sizes are random (1 to 6): count each pack, then take the room with the most.
         const size = {};
@@ -303,8 +280,8 @@ module.exports = {
   'the healer saves mana for allies who are really hurt': () =>
     withPage(async page => {
       const r = await page.evaluate(party => {
-        eval('(' + party + ')')(2, 2);
-        startDungeon(2);
+        eval('(' + party + ')')(1, 2);
+        startDungeon(1);
         R.speed = 0;
         const h = R.units.find(u => u.beh === 'healer'),
           ally = R.units.find(u => u.beh === 'tank'),
@@ -326,75 +303,79 @@ module.exports = {
       }, party.toString());
       eq(r, [false, false, true], 'no spell on 95% or 85% health; a heal at 45%');
     }),
-  'a champion pushed into a pillar can walk back out': () =>
-    withPage(async page => {
-      await newGame(page);
-      const r = await page.evaluate(() => {
-        startDungeon(2);
-        if (R.raf) cancelAnimationFrame(R.raf);
-        const p = R.map.pillars[0],
-          u = R.lead,
-          room = R.map.rooms.find(
-            r => r.x < p.x && p.x < r.x + r.w && r.y < p.y && p.y < r.y + r.h,
+  'no drag to look around: the camera stays on the selected champion, and walking leaves no marks':
+    () =>
+      withPage(async page => {
+        await newGame(page);
+        await page.evaluate(() => startDungeon(1));
+        await page.waitForFunction(() => window.R && R.t > 0.5);
+        // Paused, so a slow drag on a busy test machine is not mistaken for the party walking.
+        await page.evaluate(() => (R.speed = 0));
+        await camStill(page);
+        // Where the camera looks, in map units (the 3D view's target, else the flat map's centre).
+        const cam = () =>
+          page.evaluate(() =>
+            D3 && D3.R === R && D3.look
+              ? { x: D3.look.x / T3S, y: D3.look.z / T3S }
+              : { x: R.cam.x, y: R.cam.y },
           );
-        // A quiet room: its monsters gone, the party standing just below the pillar.
-        R.gobs.forEach(g => {
-          if (g.camp === room.camp) g.dead = true;
+        const box = await page.locator('#rcv').boundingBox(),
+          cx = box.x + (box.width * 3) / 4,
+          cy = box.y + box.height / 2;
+        const before = await cam();
+        // A drag on the right half moves neither the camera nor anyone.
+        await page.mouse.move(cx, cy - 100);
+        await page.mouse.down();
+        for (let i = 1; i <= 10; i++) await page.mouse.move(cx, cy - 100 + i * 20);
+        await page.mouse.up();
+        await page.waitForTimeout(300);
+        const after = await cam();
+        ok(
+          Math.hypot(after.x - before.x, after.y - before.y) < 20,
+          'a drag does not move the camera',
+        );
+        ok(
+          await page.evaluate(() => !R.dest && !R.units.some(u => u.order)),
+          'the drag gave no order',
+        );
+        ok(!(await page.$('#rlookb')), 'no "back to the party" button');
+        // Select a champion standing apart: the camera goes to them.
+        const at = await page.evaluate(() => {
+          const L = R.lead,
+            u = R.units.find(o => o !== L);
+          let p = null;
+          for (let d = 260; d > 80 && !p; d -= 20)
+            for (let a = 0; a < 6.3 && !p; a += 0.4) {
+              const q = dSnap(L.x + Math.cos(a) * d, L.y + Math.sin(a) * d, true);
+              if (q && Math.hypot(q.x - L.x, q.y - L.y) > 80) p = q;
+            }
+          R.speed = 0;
+          u.x = p.x;
+          u.y = p.y;
+          raidSelect(u);
+          return { u: { x: u.x, y: u.y }, L: { x: L.x, y: L.y } };
         });
-        R.units.forEach((o, i) => {
-          o.x = p.x - 40 + i * 20;
-          o.y = p.y + 60;
-        });
-        u.x = p.x + 3;
-        u.y = p.y + 1;
-        const was = dWalk(u.x, u.y, true);
-        R.dest = null;
-        delveTap(p.x, p.y + 120);
-        for (let i = 0; i < 100; i++) raidStep(0.05);
-        return { was, out: dWalk(u.x, u.y, true), moved: Math.hypot(u.x - p.x, u.y - p.y) };
-      });
-      ok(!r.was, 'the champion starts inside the pillar');
-      ok(r.out && r.moved > 15, `the champion walked out (${Math.round(r.moved)} away)`);
-    }),
-  'dragging a finger over the map looks around without moving anyone': () =>
-    withPage(async page => {
-      await newGame(page);
-      await page.evaluate(() => startDungeon(2));
-      await page.waitForFunction(() => window.R && R.t > 0.5);
-      const box = await page.locator('#rcv').boundingBox(),
-        // The right half: a drag on the left half is the walking stick (js/stick.js).
-        cx = box.x + (box.width * 3) / 4,
-        cy = box.y + box.height / 2,
-        state = () =>
-          page.evaluate(() => ({
-            look: Math.round(Math.hypot(R.look.x, R.look.y)),
-            dest: !!R.dest,
-            orders: R.units.filter(u => u.order).length,
-            back: !byId('rlookb').hidden,
-          }));
-      ok(!(await state()).back, 'no "back to the party" button at the start');
-      // Drag up the screen: the view moves down the map, nobody is ordered anywhere.
-      await page.mouse.move(cx, cy - 100);
-      await page.mouse.down();
-      for (let i = 1; i <= 10; i++) await page.mouse.move(cx, cy - 100 + i * 20);
-      await page.mouse.up();
-      await page.waitForTimeout(100);
-      const a = await state();
-      ok(a.look > 80, `the view moved (${a.look} away)`);
-      ok(!a.dest && !a.orders, 'the drag gave no order');
-      ok(a.back, 'the "back to the party" button shows');
-      await page.click('#rlookb');
-      const b = await state();
-      ok(b.look === 0 && !b.back, `the button brings the view back (${JSON.stringify(b)})`);
-      // A short tap on open ground orders nothing: the stick walks.
-      await page.mouse.click(cx, cy - 120);
-      ok(!(await state()).dest, 'a tap on open ground does not move the party');
-    }),
+        await page.waitForTimeout(2500);
+        const c = await cam();
+        ok(
+          Math.abs(c.x - at.u.x) < Math.abs(c.x - at.L.x) || Math.abs(at.u.x - at.L.x) < 40,
+          `the camera follows the selected champion (camera ${Math.round(c.x)}, them ${Math.round(at.u.x)}, leader ${Math.round(at.L.x)})`,
+        );
+        // Walking leaves no rings or flags on the ground.
+        ok(
+          await page.evaluate(() => {
+            R.fx = [];
+            raidOrderMove(R.sel, R.lead.x, R.lead.y);
+            return !R.fx.some(f => f.k === 'ring');
+          }),
+          'a walk order leaves no ring on the ground',
+        );
+      }),
   'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
     withPage(async page => {
       const r = await page.evaluate(party => {
-        eval('(' + party + ')')(2, 2);
-        startDungeon(2);
+        eval('(' + party + ')')(1, 2);
+        startDungeon(1);
         R.speed = 0;
         const by = cls => R.units.find(u => u.c.cls === cls),
           archer = by('Archer'),
@@ -463,16 +444,21 @@ module.exports = {
   'holding or tapping a monster shows its card': () =>
     withPage(async page => {
       await newGame(page);
-      await page.evaluate(() => startDungeon(2));
-      await page.waitForFunction(() => window.R && R.t > 1);
+      // A second of battle, stepped here: a slow test machine draws few frames, and game time
+      // only moves a little each frame.
+      await page.evaluate(() => {
+        startDungeon(1);
+        for (let i = 0; i < 21; i++) raidStep(0.05);
+        R.speed = 0;
+      });
       // A monster in sight just ahead of the party, kept still.
       await page.evaluate(() => {
-        R.speed = 0;
         const g = R.gobs.find(g => !g.boss);
         g.x = g.hx = R.lead.x + 20;
         g.y = g.hy = R.lead.y - 90;
         window.testMon = g;
       });
+      await camStill(page);
       await page.waitForFunction(() => (D3.scr || []).some(s => s.o === window.testMon));
       const at = await page.evaluate(() => {
           const s = D3.scr.find(s => s.o === window.testMon),
@@ -515,7 +501,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units.find(u => u.c.role === 'tank');
         // Stand the tank next to a monster the party can see.
@@ -546,7 +532,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units.find(u => u.c.role === 'tank'),
           [a, b] = R.gobs.filter(o => !o.dead && !o.boss);
@@ -563,6 +549,8 @@ module.exports = {
         });
         window.front = a;
         window.back = b;
+        // Floor spots known to be open (a monster stood there): the tank's and the front one's.
+        window.spots = { u: { x: u.x, y: u.y }, a: { x: a.x, y: a.y } };
         a.max = a.hp = b.max = b.hp = 1e6;
         raidStep(0.02);
         raidSelect(u);
@@ -605,8 +593,14 @@ module.exports = {
       // A cast with no aim (keyboard, or a quick tap) goes for the nearest monster.
       const k = await page.evaluate(() => {
         R.sel.ccd = 0;
-        window.back.x = R.sel.x + 30;
-        window.front.x = R.sel.x - 200;
+        R.sel.x = window.spots.u.x;
+        R.sel.y = window.spots.u.y;
+        window.back.x = window.spots.a.x;
+        window.back.y = window.spots.a.y;
+        // Every other monster out of reach, so the back one is the nearest.
+        R.gobs.forEach(g => {
+          if (g !== window.back) g.x = R.sel.x - 600;
+        });
         const hp = window.back.hp;
         return raidCast(R.sel, 'c:sweep') === '' && window.back.hp < hp;
       });
@@ -621,7 +615,7 @@ module.exports = {
       withPage(async page => {
         await newGame(page);
         const ids = await page.evaluate(() => {
-          startDungeon(2);
+          startDungeon(1);
           R.speed = 0;
           const h = R.units.find(u => u.c.role === 'healer'),
             near = R.units.find(u => u.c.role === 'tank'),

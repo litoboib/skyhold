@@ -1,5 +1,6 @@
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
+import { emit } from './hooks.js';
 import {
   BASE,
   CLASSES,
@@ -29,11 +30,10 @@ import {
   SKILLS,
 } from './skills.js';
 import { PERS } from './life.js';
-import { S, UI, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
+import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
 import { ensureInv, eqBonus } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { mood } from './lodge.js';
-import { draw } from './ui.js';
 export const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 export function newName() {
   S.used = S.used || [];
@@ -89,7 +89,7 @@ export function summon(hero) {
   S.started = true;
   S.clearedAt = Date.now();
   save();
-  draw();
+  emit('redraw');
 }
 // Base stat multiplier from stars. Promoted champions (c.born = star they were summoned at)
 // get only PROMO_SHARE of the gain, so a summoned champion of the same star is stronger.
@@ -171,13 +171,13 @@ function pickDps(c) {
 export function summonOne() {
   S.bench = S.bench || [];
   const cost = SUMMON_GOLD;
-  if (UI.busy || S.res.gold < cost || S.bench.length >= 10) return;
+  if (RUN.busy || S.res.gold < cost || S.bench.length >= 10) return;
   S.res.gold -= cost;
   if (legendFree('emberlyn') && rand() < 0.015) {
     S.bench.push(makeLegend('emberlyn'));
     S.legendNew = true;
     save();
-    draw();
+    emit('redraw');
     return;
   }
   const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']);
@@ -187,7 +187,7 @@ export function summonOne() {
   ensureInv(c);
   S.bench.push(c);
   save();
-  draw();
+  emit('redraw');
 }
 // Current summon odds as [[stars, percent], ...], given how deep the dungeon is unlocked.
 export function starOdds() {
@@ -232,13 +232,15 @@ export function allUnits() {
 export function essOf(f) {
   return Math.round(20 * f.star * f.star * (1 + 0.25 * (f.tier || 0)) + floorOf(f) * 5);
 }
-export function synth() {
-  if (UI.busy || !UI.syF.length) return;
+// Dissolves the named reserve champions into star essence; returns what to tell the player.
+/** @param {string[]} names @returns {string} */
+export function synth(names) {
+  if (RUN.busy || !names.length) return '';
   let gain = 0;
   S.stash = S.stash || [];
-  const n = UI.syF.length,
+  const n = names.length,
     gm = [];
-  UI.syF.forEach(nm => {
+  names.forEach(nm => {
     const i = S.bench.findIndex(c => c.name === nm);
     if (i < 0) return;
     const f = S.bench[i];
@@ -253,13 +255,11 @@ export function synth() {
     S.bench.splice(i, 1);
   });
   S.res.essence = (S.res.essence || 0) + gain;
-  UI.sym =
-    t(n > 1 ? 'synth.dissolvedMany' : 'synth.dissolvedOne', { n, gain }) +
-    (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
-  UI.syF = [];
-  UI.syc = false;
   save();
-  draw();
+  return (
+    t(n > 1 ? 'synth.dissolvedMany' : 'synth.dissolvedOne', { n, gain }) +
+    (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '')
+  );
 }
 /** @param {Champion} c */
 export function resolve(c) {
@@ -302,10 +302,14 @@ export function promoInfo(c) {
   const p = !c.legend && PROMOTE[c.star];
   return p ? { ...p, ready: floorOf(c) >= p.at, paid: afford(p.cost) } : null;
 }
-/** @param {Champion} c */
+// The star promotion rite: success, failure or death. Returns what to tell the player and whether
+// the champion died (null when the rite could not start).
+/** @param {Champion} c @returns {{ msg: string, died: boolean } | null} */
 export function tryPromote(c) {
   const p = promoInfo(c);
-  if (!p || !p.ready || !p.paid || UI.busy) return;
+  if (!p || !p.ready || !p.paid || RUN.busy) return null;
+  let msg = '',
+    died = false;
   for (const r in p.cost) S.res[r] -= p.cost[r];
   const roll = rand() * 100;
   if (roll < p.death) {
@@ -318,28 +322,28 @@ export function tryPromote(c) {
       .forEach(it => it && S.stash.push(it));
     S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], L: floorOf(c) });
     const gm = griefFor(c.name, 1);
-    UI.promoMsg =
-      t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
-    UI.usel = 0;
+    msg = t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
+    died = true;
     if (inParty) S.report = S.report || '';
   } else if (roll < p.death + p.fail) {
-    UI.promoMsg = t('promo.failed', { name: c.name, star: c.star });
+    msg = t('promo.failed', { name: c.name, star: c.star });
   } else {
     c.born = c.born ?? c.star;
     c.star++;
     c.rs = Math.min(100, (c.rs ?? 50) + 10);
-    UI.promoMsg = `✨ Success! ${c.name} rose to ${c.star}★.`;
+    msg = t('promo.success', { name: c.name, star: c.star });
   }
   save();
+  return { msg, died };
 }
 
 // ---------- A fallen town ----------
 // Fallen: no champions left and not enough gold to summon one. Short-handed: even spending all
 // the gold, the town can't put 5 champions in a party.
 export const townLost = () =>
-  !!S.started && !UI.busy && allC().length === 0 && S.res.gold < SUMMON_GOLD;
+  !!S.started && !RUN.busy && allC().length === 0 && S.res.gold < SUMMON_GOLD;
 export const shortHanded = () =>
-  !!S.started && !UI.busy && allC().length + Math.floor(S.res.gold / SUMMON_GOLD) < PARTY_MAX;
+  !!S.started && !RUN.busy && allC().length + Math.floor(S.res.gold / SUMMON_GOLD) < PARTY_MAX;
 // Starts over on a fresh island, remembering the towns that came before.
 export function foundTown() {
   const past = (S.towns || []).concat({
@@ -350,30 +354,6 @@ export function foundTown() {
   });
   setS(fresh());
   S.towns = past;
-  UI.sel = 1;
-  UI.msel = null;
-  UI.bk = null;
-  UI.tab = 'town';
   save();
-  draw();
-}
-export function lostCheck() {
-  let o = document.getElementById('lost');
-  if (!townLost()) {
-    if (o) o.hidden = true;
-    return;
-  }
-  if (!o) {
-    o = document.createElement('div');
-    o.id = 'lost';
-    document.body.appendChild(o);
-    o.addEventListener(
-      'click',
-      e => /** @type {Element} */ (e.target).closest('#found') && foundTown(),
-    );
-  }
-  const n = (S.fallen || []).length,
-    past = S.towns || [];
-  o.hidden = false;
-  o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>${t('lost.title')}</h2><p>${t(n === 1 ? 'lost.one' : 'lost.many', { n, level: S.unlocked || 1 })}</p>${past.length ? `<p class="lostm">${t('lost.past', { n: past.length, deepest: Math.max(S.unlocked || 1, ...past.map(x => x.lv)) })}</p>` : ''}<button class="cta" id="found">${t('lost.found')}</button></div>`;
+  emit('redraw');
 }

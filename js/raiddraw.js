@@ -7,8 +7,9 @@ import { famOf, kindOf } from './combat.js';
 import { R, RCOL, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
-import { delveDark, delveFloor, delveMarks, delveProps, delveShown } from './delve.js';
-import { fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
+import { delveSeen, delveShown } from './delve.js';
+import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
+import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
   const m = R.map,
@@ -266,27 +267,17 @@ export function raidUnitMarks(x, u, hv) {
     x.stroke();
     x.setLineDash([]);
   }
-  if (u.order) {
-    const o = u.order,
-      tx = o.k === 'attack' ? o.g.x : o.x,
-      ty = o.k === 'attack' ? o.g.y : o.y;
-    x.strokeStyle = o.k === 'attack' ? 'rgba(255,110,90,.7)' : 'rgba(255,233,168,.55)';
+  // An attack order: a dashed line to the monster. (Where they walk is not marked.)
+  if (u.order && u.order.k === 'attack') {
+    const g = u.order.g;
+    x.strokeStyle = 'rgba(255,110,90,.7)';
     x.lineWidth = 1.5;
     x.setLineDash([4, 5]);
     x.beginPath();
     x.moveTo(u.x, u.y);
-    x.lineTo(tx, ty);
+    x.lineTo(g.x, g.y);
     x.stroke();
     x.setLineDash([]);
-    if (o.k !== 'attack') {
-      x.fillStyle = '#ffe9a8';
-      x.fillRect(tx - 1, ty - 14, 2, 14);
-      x.beginPath();
-      x.moveTo(tx + 1, ty - 14);
-      x.lineTo(tx + 10, ty - 10);
-      x.lineTo(tx + 1, ty - 6);
-      x.fill();
-    }
   }
   // A Shield Bubble: a faint blue bubble round them while it lasts (flickering out at the end).
   if (u.bubT > 0) {
@@ -388,25 +379,30 @@ export function raidDraw() {
     x = cv.getContext('2d'),
     sc = (cw / V) * dpr,
     vh = (ch * dpr) / sc;
-  const al = R.ex && R.lead && !R.lead.dead ? [R.lead] : raidAlive().length ? raidAlive() : R.units;
+  // The camera stays on the selected champion, else (exploring) the leader, else the party.
+  const al =
+    R.sel && !R.sel.dead
+      ? [R.sel]
+      : R.ex && R.lead && !R.lead.dead
+        ? [R.lead]
+        : raidAlive().length
+          ? raidAlive()
+          : R.units;
   const fx = al.reduce((a, u) => a + u.x, 0) / al.length,
     // With a champion's panel open, keep the party above it.
     fy = al.reduce((a, u) => a + u.y, 0) / al.length + (R.sel ? vh * 0.26 : vh * 0.02),
-    // A finger dragged over the map looks around (R.look, an offset from the party), up to the
-    // map's edges. The camera may look a little past the bottom edge, so the party never sits
-    // under the buttons.
+    // Up to the map's edges; the camera may look a little past the bottom edge, so the party
+    // never sits under the buttons.
     cx = (/** @type {number} */ v) => rclamp(v, V / 2, R.map.w - V / 2),
     cy = (/** @type {number} */ v) =>
       rclamp(v, vh / 2, R.map.h - vh / 2 + 150 + (R.sel ? vh * 0.42 : 0)),
-    tx = cx(cx(fx) + R.look.x),
-    ty = cy(cy(fy) + R.look.y);
-  R.look.x = tx - cx(fx);
-  R.look.y = ty - cy(fy);
+    tx = cx(fx),
+    ty = cy(fy);
   if (!R.camSet) {
     R.camSet = true;
     R.cam = { x: tx, y: ty };
   }
-  const k = R.lookDrag ? 1 : 0.08;
+  const k = 0.08;
   R.cam.x += (tx - R.cam.x) * k;
   R.cam.y += (ty - R.cam.y) * k;
   const now = performance.now();
@@ -532,15 +528,9 @@ export function raidDraw() {
   });
   // Liberated plazas: a raised banner and cheering townsfolk.
   R.map.camps.forEach(k => {
-    if (!town || !k.freed || !vis(k.x, k.y, 120)) return;
-    x.fillStyle = '#5a4a3a';
-    x.fillRect(k.x + 50, k.y - 70, 4, 60);
-    x.fillStyle = '#4f7fd9';
-    x.beginPath();
-    x.moveTo(k.x + 54, k.y - 70);
-    x.lineTo(k.x + 84, k.y - 62 + Math.sin(R.t * 4) * 3);
-    x.lineTo(k.x + 54, k.y - 52);
-    x.fill();
+    if (!town || !vis(k.x, k.y, 120) || !delveSeen(k)) return;
+    districtBanner(x, k, k.x + 52, k.y - 10, 1);
+    if (!k.freed) return;
     for (let i = 0; i < 4; i++) {
       const vx = k.x - 60 + i * 18,
         vy = k.y + 60 - Math.abs(Math.sin(R.t * 5 + i)) * (k.cheer > 0 ? 6 : 1.5);

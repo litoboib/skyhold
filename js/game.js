@@ -15,7 +15,11 @@ import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
+import * as m_platform from './platform.js';
+import * as m_hooks from './hooks.js';
 import * as m_core from './core.js';
+import * as m_dom from './dom.js';
+import * as m_settings from './settings.js';
 import * as m_anim from './anim.js';
 import * as m_weather from './weather.js';
 import * as m_units from './units.js';
@@ -31,19 +35,23 @@ import * as m_wildgateview from './wildgateview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
 import * as m_combat from './combat.js';
+import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_raidskills from './raidskills.js';
+import * as m_raidorders from './raidorders.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
+import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_store from './store.js';
 import * as m_map from './map.js';
 import * as m_wander from './wander.js';
+import * as m_wanderview from './wanderview.js';
 import * as m_interior from './interior.js';
 import * as m_townwalk from './townwalk.js';
 import * as m_townwalkdraw from './townwalkdraw.js';
@@ -82,7 +90,11 @@ for (const m of [
   m_dungeons,
   m_life,
   m_ingredients,
+  m_platform,
+  m_hooks,
   m_core,
+  m_dom,
+  m_settings,
   m_anim,
   m_weather,
   m_units,
@@ -98,19 +110,23 @@ for (const m of [
   m_defenses,
   m_defensesview,
   m_combat,
+  m_tactics,
   m_raid,
   m_raidfight,
   m_raidskills,
+  m_raidorders,
   m_raidcontrol,
   m_raiddraw,
   m_raidscreen,
   m_delve,
+  m_delvedraw,
   m_minimap,
   m_moninfo,
   m_fx,
   m_store,
   m_map,
   m_wander,
+  m_wanderview,
   m_interior,
   m_townwalk,
   m_townwalkdraw,

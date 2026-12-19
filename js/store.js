@@ -1,7 +1,8 @@
 // Skin store.
 import { t } from './text.js';
 import { ROLE, SKINS } from './champions.js';
-import { S, UI, save } from './core.js';
+import { S, save } from './core.js';
+import { UI } from './dom.js';
 import { draw } from './ui.js';
 
 export function storeHtml() {

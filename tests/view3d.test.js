@@ -85,7 +85,7 @@ module.exports = {
       await newGame(page);
       await page.evaluate(() => {
         UI.busy = false;
-        startDungeon(2);
+        startDungeon(1);
       });
       await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 30000 });
       await page.waitForTimeout(1500);
@@ -100,7 +100,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
-        S.unlocked = 3;
+        S.unlocked = 1;
         S.started = true;
         UI.busy = false;
         S.breakQ = 1;

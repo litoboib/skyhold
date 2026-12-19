@@ -1,7 +1,8 @@
 // The on-screen stick, as in Diablo Immortal: put a thumb down on the left half of the town, a
 // room or a battle and slide it, and a stick appears under it; your champion walks that way
 // (in a battle: the selected champion, or the party's leader while exploring). A plain tap
-// still taps; on the right half a drag still looks around a battle.
+// still taps. While no thumb is on it, a faint outline of the stick waits at the bottom left
+// of each view, so players know it is there.
 import { keyScene, raidNudge, stickWalk } from './keys.js';
 
 const STICK = {
@@ -32,7 +33,27 @@ function show(x, y, kx, ky) {
 }
 function hide() {
   if (el) el.hidden = true;
+  homes(false);
 }
+// The resting outline in each view (the views are rebuilt now and then, so it is put back when
+// missing). on: hidden while a thumb works the stick.
+const HOSTS = ['#townwalk', '#inside', '#raid .rwrap'];
+function homes(on = false) {
+  HOSTS.forEach(sel => {
+    const h = document.querySelector(sel);
+    if (!h) return;
+    let r = /** @type {HTMLElement | null} */ (h.querySelector(':scope > .stick-home'));
+    if (!r) {
+      r = document.createElement('div');
+      r.className = 'stick-home';
+      r.innerHTML = '<i></i>';
+      r.setAttribute('aria-hidden', 'true');
+      h.appendChild(r);
+    }
+    r.hidden = on;
+  });
+}
+setInterval(() => !held && homes(false), 500);
 document.addEventListener(
   'pointerdown',
   e => {
@@ -59,6 +80,7 @@ document.addEventListener(
     }
     e.stopPropagation();
     const k = Math.min(d, STICK.reach) / (d || 1);
+    homes(true);
     show(held.x, held.y, dx * k, dy * k);
     held.dir = d ? [dx / d, dy / d] : null;
     if (keyScene() === 'raid') {

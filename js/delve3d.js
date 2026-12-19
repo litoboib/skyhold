@@ -6,7 +6,8 @@
 // painted on a canvas laid on the floor; health bars, damage numbers and spell effects are
 // drawn over the screen. Defense battles, and battles that play themselves, stay 2D.
 import { DELVE, RAID } from './dungeons.js';
-import { T3S, have } from './core.js';
+import { have } from './core.js';
+import { T3S } from './dom.js';
 import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
@@ -17,6 +18,18 @@ export let D3 = null;
 const D3WALL = 1.2; // wall height, in 3D units (48 level units)
 export const d3Want = () =>
   !!R && (R.ex || R.mode === 'defense') && !R.auto && t3Want() && !!T3 && T3.ready;
+// The dungeon's light, as in a dark action RPG: a dim, cool dark; a warm pool round the party
+// (their lantern and a soft spotlight from above); warm torches; and a cool rim light from
+// behind, so champions and monsters stand out against the dark. hemi/rim: [dungeon, goblin town].
+export const LIGHT = {
+  hemi: [0.3, 0.75],
+  rim: [1.3, 0.9],
+  lamp: 15, // the party's lantern
+  spot: 30, // the soft light from above on the party
+  torch: [9, 11], // [dungeon, goblin town]
+  torchReach: 7.5,
+  glow: 0.24, // how bright the screen glow round torches and spells is (0 = none)
+};
 // Town defenses have no fog of war: everything there is in sight.
 export const d3Vis = o => !R.fog || delveVis(o),
   d3Seen = o => !R.fog || delveSeen(o);
@@ -122,16 +135,28 @@ export function d3Build() {
   scene.background = new THREE.Color(town ? 0x0c0e16 : 0x050406);
   // Light: a dim ambient, a lantern carried with the party (casting shadows), torches near
   // the party, and the glow of spells.
-  D3.hemi = new THREE.HemisphereLight(town ? 0x6a7ab0 : 0x5a5f80, 0x20160e, town ? 0.9 : 0.55);
-  D3.lamp = new THREE.PointLight(0xffd6a0, 12, (DELVE.light * T3S * 1.8) / (town ? 0.8 : 1), 1.4);
-  D3.spot = new THREE.SpotLight(0xffe6c8, 26, 22, 0.75, 0.7, 1.2);
+  D3.hemi = new THREE.HemisphereLight(
+    town ? 0x5a6aa8 : 0x3d4a7a,
+    0x1a0f08,
+    LIGHT.hemi[town ? 1 : 0],
+  );
+  D3.lamp = new THREE.PointLight(
+    0xffb877,
+    LIGHT.lamp,
+    (DELVE.light * T3S * 1.8) / (town ? 0.8 : 1),
+    1.4,
+  );
+  D3.spot = new THREE.SpotLight(0xffd8a8, LIGHT.spot, 22, 0.62, 0.85, 1.2);
+  // The cool rim light from behind (no shadows: it only outlines).
+  D3.rim = new THREE.DirectionalLight(0x86a4ff, field ? 0 : LIGHT.rim[town ? 1 : 0]);
+  scene.add(D3.rim, D3.rim.target);
   gfxLight(D3.spot, 1024);
   D3.spot.shadow.bias = -0.0008;
   D3.spot.shadow.normalBias = 0.03;
   scene.add(D3.hemi, D3.lamp, D3.spot, D3.spot.target);
   D3.lights = [];
   for (let i = 0; i < 8; i++) {
-    const l = new THREE.PointLight(0xff9a40, 0, 6, 1.5);
+    const l = new THREE.PointLight(0xff8530, 0, LIGHT.torchReach, 1.5);
     scene.add(l);
     D3.lights.push(l);
   }

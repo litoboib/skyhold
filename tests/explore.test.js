@@ -1,4 +1,4 @@
-// Expeditions and the pantry.
+// Expeditions, the pantry and wanderers.
 const { withPage, newGame, ok } = require('./lib');
 
 module.exports = {
@@ -48,5 +48,51 @@ module.exports = {
       });
       ok(r.farm && r.n === 50, 'farm finds');
       ok(r.pantry, 'no pantry on the Wildgate screen');
+    }),
+  'a team picked on the Wildgate screen sets out on an expedition': () =>
+    withPage(async page => {
+      await newGame(page, 4);
+      const r = await page.evaluate(() => {
+        // Stop the clock an hour into an open gate.
+        const t0 = Math.floor(Date.now() / (8 * HR)) * 8 * HR + HR;
+        Date.now = () => t0;
+        S.exp = null;
+        UI.wsT = [];
+        UI.tab = 'wild';
+        draw();
+        const pick = document.querySelector('#wild [data-wt]');
+        pick.click();
+        const name = pick.dataset.wt;
+        document.querySelector('#wild [data-wd]').click();
+        document.getElementById('wgo').click();
+        return { exp: S.exp, name, left: UI.wsT.length };
+      });
+      ok(r.exp && r.exp.team.length === 1 && r.exp.team[0] === r.name, 'no expedition set out');
+      ok(r.exp.end > r.exp.start, 'expedition has no length');
+      ok(r.left === 0, 'the team picks were not cleared');
+    }),
+  'wanderers walk the island map, and a tap tells what they found': () =>
+    withPage(async page => {
+      await newGame(page, 4);
+      const r = await page.evaluate(() => {
+        S.bench.forEach(c => (c.idle = { k: 'wander', t: Date.now() }));
+        const ws = wanderers(),
+          box = document.createElement('div');
+        box.innerHTML = walkersHtml();
+        const name = ws[0] && ws[0].name,
+          before = wanderPanel(name);
+        S.wlog = [{ n: name, e: '🍄', s: 'found a mushroom', t: Date.now(), f: 1 }];
+        return {
+          n: ws.length,
+          shown: box.querySelectorAll('.wkr').length,
+          walking: !!WALK[name],
+          empty: before && /Nothing found yet/.test(before.body),
+          found: /found a mushroom/.test(wanderPanel(name).body),
+        };
+      });
+      ok(r.n > 0 && r.shown > 0, 'no wanderers on the map');
+      ok(r.walking, 'a shown wanderer has no walk');
+      ok(r.empty, 'the panel does not say nothing was found');
+      ok(r.found, 'the panel does not show a find');
     }),
 };

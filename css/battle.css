@@ -230,10 +230,8 @@
 .rmp > i {
   background: linear-gradient(90deg, #2f6fd1, #69a8ff);
 }
-/* The mini-map (js/minimap.js): a small button under the top bar; the map opens below it. Next
-   to it, 🎯 brings the view back to the party after looking around. */
-.rmapb,
-.rlookb {
+/* The mini-map (js/minimap.js): a small button under the top bar; the map opens below it. */
+.rmapb {
   position: absolute;
   top: 52px;
   right: 8px;
@@ -245,9 +243,6 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   font-size: calc(18px * var(--ts, 1));
   cursor: pointer;
-}
-.rlookb {
-  right: 56px;
 }
 /* The monster card (js/moninfo.js), under the top bar on the left. */
 .rinfo {
@@ -342,6 +337,20 @@
   opacity: 0;
   transition: opacity 0.3s;
   pointer-events: none;
+}
+/* Leave the battle and the map button visible on narrow screens. */
+.rmsg.town-notice {
+  top: 51px;
+  left: calc(50% - 23px);
+  transform: translateX(-50%);
+  max-width: calc(100% - 76px);
+  font:
+    500 calc(14px * var(--ts, 1)) / 1.35 system-ui,
+    sans-serif;
+  border: 1px solid #b89150;
+  border-radius: 8px;
+  background: rgba(22, 16, 15, 0.91);
+  padding: 7px 10px;
 }
 .rmsg.on {
   opacity: 1;

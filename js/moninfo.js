@@ -5,7 +5,7 @@
 // it; it closes by itself when the monster falls or the battle ends.
 import { t } from './text.js';
 import { ELS } from './champions.js';
-import { byId, qs } from './core.js';
+import { byId, qs } from './dom.js';
 import { RAID } from './dungeons.js';
 import { famOf, hitChance, kindOf } from './combat.js';
 import { AILMENTS } from './monsters.js';

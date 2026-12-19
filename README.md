@@ -111,13 +111,22 @@ Each place becomes `skyhold.html:6802:30 → js/core.js:169:35`. Build from the 
 
 `tests/` plays the game in a real (headless) browser and checks it: the data tables only point at
 things that exist, gear rules and drop chances, starting a town, battles (the goblin town, a
-dungeon level, a dungeon break, leading the party room by room), expeditions and the pantry, the
+dungeon break), expeditions and the pantry, the
 3D town, dungeons, breaks and rooms (including tapping), and the fallbacks to 2D when 3D fails.
+**Only dungeon level 1 (the goblin town) is tested for now**, by the owner's choice: deeper levels
+stay in the game but are not tuned yet, so no test, balance run or long play test enters them.
 Run them after every change:
 
 ```bash
 npm test
 ```
+
+To play only Goblin Town, run `npm run test:level1`. This uses an isolated
+browser save, checks the victory and stops after the first battle. It never
+enters the next dungeon. `npm run test:tactics` checks party choices, marching,
+target selection and orders in isolated saves. `npm run balance:level1` plays
+20 seeded Goblin Town runs each with one-star and two-star teams.
+The general test and balance commands cover other levels.
 
 Run only some files by name (for example the gear and 3D tests), or test the built single file:
 
@@ -134,6 +143,11 @@ The tests need Playwright and its Chromium once:
 ```bash
 npm i -D playwright && npx playwright install chromium
 ```
+
+Run the storage and hidden-screen checks with `npm test -- recovery idle.test saves`.
+For a longer simulation without 3D rendering, run
+`SOAK_2D=1 SOAK_DAYS=30 npm test -- soak` in a POSIX shell. This also checks for
+storage warnings and compares the two copies after each simulated step.
 
 To add a test, add a case to a `tests/*.test.js` file: each exports named async functions that
 fail by throwing (`ok` and `eq` in `tests/lib.js` help). `withPage` opens a fresh game page and
@@ -171,7 +185,7 @@ Add tests where the red is in game rules; `npm run coverage -- gear` covers only
 
 The long play test lets the game play itself: each game day it summons, fills the party from
 the reserve, repairs, builds or upgrades, promotes, fights the next level (and the town's defense
-when a break comes), then lets hours pass. After every step it checks nothing impossible happened:
+when a break comes), then advances the clock by 24 hours. After every step it checks nothing impossible happened:
 no resource below zero, nobody in two places or back from the dead, every champion armed with
 sound numbers, no building past its health. The normal run plays 4 days; this plays 120:
 
@@ -184,9 +198,9 @@ day, and the same seed repeats it exactly. GitHub plays 300 days with a new seed
 (`.github/workflows/soak.yml`, once it is on the main branch) and can be started by hand from the
 Actions tab.
 
-`npm run balance` plays dungeon levels many times with a standard party and reports wins,
-deaths, time and how much was cleared (`npm run balance -- 40 1:1 3:2` for 40 runs each of
-level 1 at 1★ and level 3 at 2★). Run it after changing monsters or battle numbers.
+`npm run balance` plays dungeon level 1 many times with a standard party at 1★, 2★ and 3★ and
+reports wins, deaths, time and how much was cleared (`npm run balance -- 40 1:1 1:3` for 40 runs each of
+level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
 Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
 `npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
 the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
@@ -356,6 +370,15 @@ stone halls laid out on a grid: the main way winds up from the entrance to the d
 turning left and right, with a door at each room; side branches of one or two rooms split off it
 and end in dead ends with a chest (often guarded). Nothing happens until you act:
 
+- **Party setup.** Before entering, open Party. Choose Ranks for two rows,
+  Wedge for a single point with two trailing pairs, or Arc for a wider spread.
+  Front, Middle and Rear badges show where each champion marches. Survivors
+  regroup after a loss. Changing formation preserves portrait and hotkey order.
+- **Attack priority.** Assist helps the tank, Finish picks the nearby enemy
+  with the least health, and Guard protects healers first and ranged allies
+  second. These rules guide melee and ranged damage dealers' automatic attacks.
+  Direct orders take precedence. Tanks still intercept threats and healers
+  still decide when to heal. Older saves default to Ranks and Assist.
 - **Leading**: drag a thumb on the left half of the map and a stick appears under it (as in
   Diablo Immortal); the party leader walks that way, the rest following in
   formation (tank in front, healers at the back). Tap a door to go through it, or a chest to
@@ -392,8 +415,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **Monster card**: tap a monster (the party attacks it) or hold a finger on it (no order) to
   see its card: health, attack, armour, agility, its elemental weakness and resistance, and how
   often your shots hit it. Tap the card to close it.
-- **Looking around**: drag a finger over the map to look around without moving anyone. **🎯**
-  (next to the map button) brings the view back to the party, and so does any order you tap.
+- **Camera**: it stays on the selected champion, else the leader (or the whole party). There is
+  no dragging to look around. Where champions walk is not marked on the ground (no flags or
+  rings); a dashed line still shows who is attacking which monster.
 - **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
   party has explored: at first just where they stand, then more as they go. Champions, open
   doors, unopened chests and monsters in sight show as dots. Tap the map to close it.
@@ -426,8 +450,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 
 On a phone, the streets, building interiors and battles are walked with an on-screen stick
 (`js/stick.js`): put a thumb down on the left half of the view and slide it. A plain tap on open
-ground does nothing; taps on people, buildings, doors, chests and monsters still work. In a
-battle a drag on the right half still looks around.
+ground does nothing; taps on people, buildings, doors, chests and monsters still work. While no
+thumb is on it, a faint outline of the stick rests at the bottom left of each view (above the
+party bars in a battle), and it jumps to the thumb when one lands.
 
 When your champion (or, exploring, the party's leader) comes near a person, a building, a piece
 of furniture, a chest or a door, it lights up with a blue ring and its name, and a round button
@@ -519,7 +544,10 @@ browser itself stops drawing while the game is in the background.
 Dungeon runs you lead yourself are in 3D too, with the same camera over your leader. Levels are
 built from the map: stone floors and walls, pillars, plank doors that swing open, chests whose
 lids lift, and torches that flicker and light the halls. The fog of war is painted onto the stone:
-unexplored halls are black, places you have seen stay dim, and what the party can see is lit. A
+unexplored halls are black, places you have seen stay dim, and what the party can see is lit.
+The lighting is moody: warm orange pools around torches and the party's lantern, a cool blue
+light from behind that outlines champions and monsters, a soft glow over each torch, and deep
+dark corners (strengths in `LIGHT`, js/delve3d.js; the glow and corners in `d3Mood`). A
 wall between the camera and your leader opens a hole so you never lose sight of them. Level 1 is
 the goblin town: ruined houses, camp fires that go out as you free each camp, the town hall at the
 north end, and the broken town wall behind you.
@@ -564,6 +592,12 @@ triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations)
 bookcases...), made by `scripts/props3d.mjs` from the props pack, about 400 triangles each; in the
 game they are `p:<piece>`, placed by `i3Kit` in `js/inside3d.js`, which fits each piece to the
 space the furniture takes up. Furniture with no fitting piece is still drawn from simple shapes.
+
+New art has folders waiting, each with a README on what belongs there and how many triangles a
+model may have: `art/scenery` (trees, bushes, grass, rocks), `art/dungeon` (bones, mushrooms,
+rubble), `art/props` (crates, barrels, carts, furniture), `art/monsters` and `art/custom`
+(champions). Only `art/custom` is packed so far; a folder's packing and the code that places its
+models are added when its first models arrive.
 
 A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
 `art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
@@ -677,7 +711,8 @@ index.html          Page markup (lobby, settings dialog, game screens)
 css/*.css           Styles, one file per screen (base, town, battle, ...), loaded in the order
                     index.html lists them; the build joins them
 assets/             Images (Emberlyn's portrait, the app icon) and fonts (fonts/, SIL Open Font License)
-js/                 Game code, loaded in this order:
+js/                 Game code, loaded in this order. Data and rules files never touch the page (see
+                    docs/PORTING.md and scripts/layers.js; npm run lint checks it):
   champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
   skills.js         Data: role, support, healer and damage skills, mage spells
   buildings.js      Data: buildings and planned ones, jobs, lodge, rooms, furniture, Magic Tower
@@ -688,7 +723,12 @@ js/                 Game code, loaded in this order:
   life.js           Data: gathering affinities, leisure, wandering, wishes, weather, personalities
   ingredients.js    Data: ingredients from the wilds and farms
   game.js           Entry: loads every module in order; exposes their names to tests and the console
-  core.js           Random helpers, the UI state object, save/load
+  platform.js       What the rules need from the device: storage, test switches (docs/PORTING.md)
+  hooks.js          Signals from the rules to the screens: redraw, sound, battle HUD, effects
+  core.js           Rules: the dice, the save and loading it, resource checks, RUN (a battle runs)
+  savecheck.js      Validates island data before migration and writing
+  dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
+  settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
@@ -696,10 +736,11 @@ js/                 Game code, loaded in this order:
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
                     status right, tabs below), skins, synthesizer, fallen, codex
   invview.js        The Inventory screen, a paper doll: the figure with jewellery to its left,
-                    armour and weapons to its right, the bag or stash below
+                    armour and weapons to its right, the bag or stash below; the gear buttons and
+                    what tapping them does
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
-  inventory.js      Gear drops, equipping, inventory and stash
+  inventory.js      Gear rules: drops, equipping, the bag and stash, potions
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
   lodgeview.js      The lodge screen: rooms, chefs, upgrades and repairs
@@ -713,22 +754,26 @@ js/                 Game code, loaded in this order:
                     relics, level climbs
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
-                    cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is stashHtml in inventory.js)
-  raidscreen.js     The battle screen: map controls (tap, drag to look, hold), speed buttons, the
+                    cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
+  raidscreen.js     The battle screen: map controls (tap, hold), speed buttons, the
                     party's portraits with bars and badges, and the HUD
+  tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
-  raidcontrol.js    The player's controls: orders, casting, items, ability buttons, rings, taps
+  raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
+  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: making your hero, the main character
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
-                    Hold and Engage, darkness and torchlight
+                    Hold and Engage, what the party can see
+  delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
-  wander.js         Town wandering: champions walking the roads, hourly finds and meetings
+  wander.js         Town wandering (rules): who has free time, hourly finds and meetings
+  wanderview.js     Wanderers walking the island's roads, and their panel when tapped
   interior.js       Building interiors: walking inside, chatting, Build mode for furniture
   townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
   townwalkdraw.js   Drawing the walkable town on the flat map (and its ground for the 3D town)
@@ -747,7 +792,7 @@ js/                 Game code, loaded in this order:
   ui.js             Screen switching, lobby, fairy tips, draw()
   text.js           The game's wording (tips, Settings, building panels, Units, Wildgate): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
-  audio.js          Settings dialog and sound effects
+  audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
   nearby.js         What is near you: lit up with its name, and a button to talk, enter or open
   keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views
@@ -759,7 +804,9 @@ tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
                     the pieces of Quaternius' Medieval Village MegaKit the town uses
                     (quaternius-village), Quaternius' figures and clips (quaternius-chars);
-                    art/custom holds champions' own models
+                    art/custom holds champions' own models; art/scenery, art/dungeon,
+                    art/props and art/monsters are ready for new models (each has a README
+                    on what goes in it and how big a model may be)
 ```
 
 Each file is an ES module: it `export`s what it declares and `import`s what it uses from the
@@ -779,6 +826,27 @@ Things modules ask of the code:
   read-only; `js/game.js` sets that up.
 
 Saves live in the browser's `localStorage` under `skyhold` and `skyhold-settings`, same as before. Browsers keep saves per site, so progress carries over only when the new version is opened from the same address as the old one.
+
+### Automatic recovery
+
+Skyhold keeps one playable island per browser origin. A successful save also updates
+a hidden recovery copy. If the main save is missing or damaged, Skyhold tries that
+copy automatically and tells you what happened. Deaths and confirmed resets update
+the copy too. There are no selectable restore points, manual imports or exports.
+
+- If saving fails, keep this tab open. Enable site storage or free space **without
+  clearing Skyhold's site data**, then choose **Retry save**.
+- If only the recovery copy fails, the main save succeeded. Retry to restore
+  backup protection. Skyhold tries to discard the outdated copy to avoid reviving
+  fallen champions.
+- Use one tab at a time. If another tab has changed the island, Skyhold refuses
+  to overwrite it. Reopening loads the saved progress and loses unsaved changes.
+- Open newer saves in an up-to-date version. This version leaves those saves alone.
+- Both copies live on this device. Clearing site data or losing the device can
+  remove both. Automatic recovery cannot undo that.
+
+The first **Start over** tap expires after five seconds or when the button loses
+focus. Confirming replaces the island only if the browser accepts the write.
 
 Every save carries its layout version (`S.v`). A change that needs old saves reshaped adds a step
 to `SAVE_STEPS` in `js/core.js`; steps only reshape, they never give or take anything.

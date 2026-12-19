@@ -74,9 +74,8 @@ export const RAID = {
   // `urgent`, a long cast under `cast`, heal over time under `hot`, otherwise a quick heal
   // under `instant`.
   healAt: { group: 0.75, urgent: 0.35, cast: 0.6, hot: 0.75, instant: 0.5 },
-  dragMin: 10, // a finger moving this many pixels drags the view instead of tapping
+  dragMin: 10, // a finger moving this many pixels is not a tap
   holdMs: 450, // holding a finger this long on a monster shows its card (js/moninfo.js)
-  lookShow: 80, // the "back to the party" button shows once the view is this far away
   // Ranged shots and spells can miss: one hits with the champion's accuracy (acc, archers + accArcher,
   // Focus + SUPPORT.FocusAcc) minus the monster's agility (agi in js/monsters.js), in percent,
   // never below hitMin. Melee blows always land.
