@@ -44,7 +44,6 @@ module.exports = {
   todo: {
     'inventory.js': 'the bag and stash screens (HTML, UI selection) live here',
     'lodge.js': 'the upgrade card is HTML; uses wishes from interior.js and matsHtml from map.js',
-    'relationships.js': 'bond lines are built as HTML with champion icons (unitsview.js)',
     'units.js': 'the "all lost" screen; synthesis and promotion read and write UI',
     'wander.js': 'moves walker figures on the island page; HTML lines; reads UI',
     'wildgate.js': 'expedition log lines are HTML; reads UI selections',

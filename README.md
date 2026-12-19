@@ -570,6 +570,12 @@ bookcases...), made by `scripts/props3d.mjs` from the props pack, about 400 tria
 game they are `p:<piece>`, placed by `i3Kit` in `js/inside3d.js`, which fits each piece to the
 space the furniture takes up. Furniture with no fitting piece is still drawn from simple shapes.
 
+New art has folders waiting, each with a README on what belongs there and how many triangles a
+model may have: `art/scenery` (trees, bushes, grass, rocks), `art/dungeon` (bones, mushrooms,
+rubble), `art/props` (crates, barrels, carts, furniture), `art/monsters` and `art/custom`
+(champions). Only `art/custom` is packed so far; a folder's packing and the code that places its
+models are added when its first models arrive.
+
 A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
 `art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
 
@@ -771,7 +777,9 @@ tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
                     the pieces of Quaternius' Medieval Village MegaKit the town uses
                     (quaternius-village), Quaternius' figures and clips (quaternius-chars);
-                    art/custom holds champions' own models
+                    art/custom holds champions' own models; art/scenery, art/dungeon,
+                    art/props and art/monsters are ready for new models (each has a README
+                    on what goes in it and how big a model may be)
 ```
 
 Each file is an ES module: it `export`s what it declares and `import`s what it uses from the
