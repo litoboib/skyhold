@@ -5,6 +5,7 @@
 // player's controls in js/raidcontrol.js and the drawing in js/raiddraw.js. Tuning lives in RAID, DUNGEON (js/dungeons.js),
 // FAMILY and MONSTER (js/monsters.js) and SUPPORT (js/skills.js). The fallen never return, and
 // survivors gain resolve, happiness and bonds through runResult() (combat.js).
+import { raidBeh, partyPlan } from './tactics.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
 import { PARTY_MAX, ROLE } from './champions.js';
@@ -49,14 +50,6 @@ export const raidRng = seededRng;
 export const rdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const rclamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// How each champion behaves in the raid.
-/** @param {Champion} c */
-function raidBeh(c) {
-  if (c.role === 'tank') return 'tank';
-  if (c.role === 'healer') return 'healer';
-  if (c.role === 'damage' && (c.cls === 'Brawler' || c.cls === 'Assassin')) return 'melee';
-  return 'ranged';
-}
 export const RELEM = {
   fire: '#ff7b22',
   water: '#4fb3ff',
@@ -323,6 +316,7 @@ function startBattle(cfg) {
   });
   R = {
     mode: cfg.mode,
+    plan: cfg.mode === 'defense' ? null : partyPlan(S),
     info: null,
     LS: cfg.L,
     bn: cfg.bn,

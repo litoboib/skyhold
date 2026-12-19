@@ -270,6 +270,7 @@ function twRandomSpot() {
 // The streets are the Town tab's main view (SET.town 'walk'); the island map is the other.
 export const townView = () => (S.started && allC().length && SET.town !== 'map' ? 'walk' : 'map');
 function twInit() {
+  if (TW?.raf) cancelAnimationFrame(TW.raf);
   const all = allC(),
     hero = all.find(c => c.name === S.walker) || S.champs[0] || all[0];
   TW = { t: 0, last: 0, men: [], sel: null, msg: '', places: twPlaces(), chats: {}, you: null };
@@ -540,8 +541,8 @@ function twStep(dt) {
 }
 function twLoop(t) {
   const cv = document.getElementById('tcv');
-  if (!TW || !cv || !cv.isConnected || UI.tab !== 'town') {
-    if (TW) TW.raf = 0;
+  if (!TW || !cv || !cv.isConnected || UI.view === 'lobby' || UI.tab !== 'town') {
+    if (TW) TW.raf = TW.last = 0;
     return;
   }
   // The next frame is asked for first, so one bad frame can never stop the town for good

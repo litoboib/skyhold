@@ -25,7 +25,7 @@ interface Element {
   checked: boolean;
   disabled: boolean;
   hidden: boolean;
-  focus(): void;
+  focus(options?: FocusOptions): void;
   click(): void;
   onclick: any;
   onchange: any;

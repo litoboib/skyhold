@@ -331,7 +331,8 @@ export function raidHeal(u, alive, aggro, only) {
   const base = RAID.healBase + u.atk * RAID.healAtk,
     pct = o => o.hp / o.max,
     // Each spell reaches its own distance (HEAL_SKILLS range).
-    inReach = k => alive.filter(o => rdist(o, u) < healReach(k)).sort((a, b) => pct(a) - pct(b)),
+    inReach = k =>
+      alive.filter(o => !o.dead && rdist(o, u) < healReach(k)).sort((a, b) => pct(a) - pct(b)),
     lowIn = k => k && inReach(k)[0],
     safe = !aggro.some(g => rdist(g, u) < RAID.kiteAt * 1.6),
     tank = alive.find(o => o.beh === 'tank');

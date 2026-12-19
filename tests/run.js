@@ -35,6 +35,19 @@ const casesOf = f =>
 
 (async () => {
   const want = process.argv.slice(2);
+  // An exact request must fail closed if the file or case is renamed.
+  if (want[0] === '--exact') {
+    const [, file, name] = want;
+    if (want.length !== 3 || !/^[-\w]+\.test\.js$/.test(file))
+      throw new Error('Expected --exact file.test.js "case name"');
+    const selected = casesOf(file).find(c => c.name === name);
+    if (!selected) throw new Error('No matching test in ' + file);
+    const result = await runCase(file, name, selected.fn);
+    console.log(result.line);
+    await closeBrowser();
+    process.exitCode = result.ok ? 0 : 1;
+    return;
+  }
   const files = fs
     .readdirSync(__dirname)
     .filter(f => f.endsWith('.test.js'))

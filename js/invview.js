@@ -47,6 +47,25 @@ const DOLL = {
 };
 const label = Object.fromEntries(SLOTS);
 
+// Both screens use absolute stash indices so a transfer always targets the visible item.
+function stashView() {
+  const size = 30;
+  const pages = Math.ceil(S.stash.length / size);
+  UI.stashPage = Math.max(0, Math.min(UI.stashPage, pages - 1));
+  const start = UI.stashPage * size;
+  const items = S.stash.slice(start, start + size);
+  const cells = items.map((item, i) => stashBtn(item, start + i)).join('');
+  const pager =
+    pages <= 1
+      ? ''
+      : `<div class="dtabs stash-pages">
+    <button data-stash-page="-1" ${start ? '' : 'disabled'}>${t('inv.prev')}</button>
+    <span aria-live="polite">${UI.stashPage + 1} / ${pages}</span>
+    <button data-stash-page="1" ${UI.stashPage + 1 === pages ? 'disabled' : ''}>${t('inv.next')}</button>
+  </div>`;
+  return { cells, pager, count: items.length };
+}
+
 export function dollHtml() {
   const us = allUnits();
   if (!us.length) return `<p class="mnote">${t('lobby.noChampions')}</p>`;
@@ -62,12 +81,14 @@ export function dollHtml() {
     .join('');
   const col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');
   const stash = UI.dbag === 'stash',
-    items = stash ? S.stash : c.inv || [],
-    cells = (stash ? items.map(stashBtn) : items.map(bagBtn)).join(''),
+    bag = c.inv || [],
+    { cells, pager, count } = stash
+      ? stashView()
+      : { cells: bag.map(bagBtn).join(''), pager: '', count: bag.length },
     pad = '<span class="sl dz"></span>'.repeat(
-      (DOLL.cells - (items.length % DOLL.cells)) % DOLL.cells || (items.length ? 0 : DOLL.cells),
+      count ? (DOLL.cells - (count % DOLL.cells)) % DOLL.cells : DOLL.cells,
     );
-  return `<div class="dwrap"><div class="dleft"><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright"><div class="dtabs" role="tablist"><button role="tab" data-db="bag" aria-selected="${!stash}" class="${stash ? '' : 'on'}">${t('inv.bagTab', { n: (c.inv || []).filter(Boolean).length, max: (c.inv || []).length })}</button><button role="tab" data-db="stash" aria-selected="${stash}" class="${stash ? 'on' : ''}">${t('inv.stashTab', { n: S.stash.length })}</button></div><div class="dgrid">${cells}${pad}</div>${stash ? (S.stash.length ? '' : `<p class="mnote">${t('inv.stashEmpty')}</p>`) : potionBtn(c)}<div class="dact">${invActs(c)}</div></div></div>`;
+  return `<div class="dwrap"><div class="dleft"><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright"><div class="dtabs" role="tablist"><button role="tab" data-db="bag" aria-selected="${!stash}" class="${stash ? '' : 'on'}">${t('inv.bagTab', { n: (c.inv || []).filter(Boolean).length, max: (c.inv || []).length })}</button><button role="tab" data-db="stash" aria-selected="${stash}" class="${stash ? 'on' : ''}">${t('inv.stashTab', { n: S.stash.length })}</button></div>${pager}<div class="dgrid">${cells}${pad}</div>${stash ? (S.stash.length ? '' : `<p class="mnote">${t('inv.stashEmpty')}</p>`) : potionBtn(c)}<div class="dact">${invActs(c)}</div></div></div>`;
 }
 /** @param {HTMLElement} el */
 export function bindDoll(el) {
@@ -83,6 +104,7 @@ export function bindDoll(el) {
   el.querySelectorAll('[data-db]').forEach(b => {
     const e = /** @type {HTMLElement} */ (b);
     e.onclick = () => {
+      UI.imsg = '';
       UI.dbag = e.dataset.db === 'stash' ? 'stash' : 'bag';
       UI.isel = null;
       draw();
@@ -158,20 +180,19 @@ export function invActs(/** @type {Champion} */ c) {
  ${UI.imsg ? invHint(UI.imsg) : ''}`;
 }
 export const potionBtn = (/** @type {Champion} */ c) =>
-  (S.res.potion || 0) > 0
+  S.res.potion >= 1
     ? `<button class="cta" id="pk" style="margin-top:6px">${t('inv.pack', { n: Math.floor(S.res.potion) })}</button>`
     : invHint(t('inv.packNote', { name: c.name, n: bagCount(c, 'potion') }));
 /** @param {Champion} c */
 export function invHtml(c) {
   ensureInv(c);
   S.stash = S.stash || [];
+  const { pager, cells } = stashView();
   return `<h2 style="margin:14px 0 6px">${t('inv.equipment')}</h2><div class="slots">${SLOTS.map(([s, l]) => slotBtn(c, s, l)).join('')}</div>
  <h2 style="margin:14px 0 6px">${t('inv.title', { n: c.inv.filter(Boolean).length })}</h2><div class="slots five">${c.inv.map(bagBtn).join('')}</div>
  ${potionBtn(c)}
  <h2 style="margin:14px 0 6px">${t('inv.stash', { n: S.stash.length })}</h2>${
-   S.stash.length
-     ? `<div class="slots five">${S.stash.slice(0, 30).map(stashBtn).join('')}</div>`
-     : invHint(t('inv.stashEmpty'))
+   S.stash.length ? `${pager}<div class="slots five">${cells}</div>` : invHint(t('inv.stashEmpty'))
  }
  ${invActs(c)}`;
 }
@@ -186,6 +207,15 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
       emit('redraw');
     };
   ensureInv(c); // already done for the sheet just drawn
+  U.querySelectorAll('button[data-stash-page]').forEach(button => {
+    const b = /** @type {HTMLButtonElement} */ (button);
+    b.onclick = () => {
+      UI.stashPage += Number(b.dataset.stashPage);
+      UI.isel = null;
+      UI.imsg = '';
+      emit('redraw');
+    };
+  });
   U.querySelectorAll('[data-v]').forEach(
     b =>
       (b.onclick = () => {

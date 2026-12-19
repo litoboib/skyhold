@@ -333,9 +333,6 @@
   font-size: calc(32px * var(--ts, 1));
   color: #c9b89c;
 }
-.pform .ccp {
-  display: none;
-}
 
 /* The Inventory screen (invview.js): champions to pick along the top; the figure in the middle
    with jewellery on its left and armour and weapons on its right; the bag or stash underneath. */
@@ -473,4 +470,74 @@
 }
 .dact {
   font-size: calc(14px * var(--ts, 1));
+}
+.stash-pages {
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.stash-pages button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Party tactics */
+.tactics {
+  padding: 3px 0 13px;
+}
+.plan-label {
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #dfc7a6;
+  margin-bottom: 5px;
+}
+.plan-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.plan-options button {
+  border: 1px solid #765d43;
+  border-radius: 8px;
+  background: #1c1611;
+  color: #eadac1;
+  font: inherit;
+  font-size: calc(14px * var(--ts, 1));
+  font-weight: bold;
+  min-height: 40px;
+  padding: 6px 3px;
+  cursor: pointer;
+}
+.plan-options button[aria-pressed='true'] {
+  color: #30210e;
+  border-color: #ffe1a0;
+  background: linear-gradient(#ffdc8c, #e6ab4c);
+  box-shadow: inset 0 -2px #ba7b2d;
+}
+.plan-options button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.plan-options svg {
+  fill: currentColor;
+  display: block;
+  margin: 0 auto 3px;
+  height: 29px;
+  max-width: 100%;
+}
+.tactics p {
+  color: #dfccb2;
+  font-size: calc(13px * var(--ts, 1));
+  margin: 5px 0 12px;
+  overflow-wrap: anywhere;
+}
+.tactics p:last-child {
+  margin-bottom: 0;
+}
+.pform .ccp {
+  background: #23190ee8;
+  color: #ffdc94;
+  padding: 4px 6px 4px 9px;
 }

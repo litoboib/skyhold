@@ -4,6 +4,7 @@
 // are dark: torches and the party's own light show the way, and rooms you have left stay dimly
 // remembered. Doors open when a champion walks up to them; monsters cannot open them.
 // The battle itself (damage, abilities, monsters) is js/raidfight.js.
+import { formationSlots } from './tactics.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
 import { CONSUMABLE } from './gear.js';
@@ -25,9 +26,6 @@ const DIRS8 = [
   [-1, 1],
   [-1, -1],
 ];
-// Where each role stands in formation: ahead of (+) or behind (-) the party's centre.
-const DFORM = { tank: 36, melee: 12, ranged: -52, healer: -74 };
-
 // ---------- layout ----------
 // Rooms on a grid of spaces (DELVE.slot), joined by corridors with a door at each room's
 // entrance. The main way winds up from the entrance hall to the deepest chamber, turning left
@@ -408,6 +406,12 @@ export function delveInit() {
     cols = Math.ceil(m.w / DCELL),
     rows = Math.ceil(m.h / DCELL);
   R.fog = { cols, rows, seen: new Uint8Array(cols * rows), vis: new Uint8Array(cols * rows), t: 0 };
+  formParty(R.units);
+  const start = m.start || { x: m.w / 2, y: m.h - 60 };
+  R.units.forEach(u => {
+    u.x = start.x + u.slot.side;
+    u.y = start.y + u.slot.depth - 28;
+  });
   R.lead = delveLeadPick();
   R.dest = null;
   R.dir = { x: 0, y: -1 };
@@ -431,6 +435,7 @@ export function delveStep(dt) {
   const m = R.map,
     alive = raidAlive();
   if (!alive.length) return;
+  if (alive.length !== R.formed) formParty(alive);
   if (!R.lead || R.lead.dead) {
     R.lead = delveLeadPick();
     R.lead.home = null;
@@ -518,20 +523,31 @@ export function delveLootLine() {
 }
 
 // ---------- the party ----------
-// Where u stands in formation around the leader, facing the way the party last went.
-function delveSlot(u) {
+// Reassign only when the roster shrinks. No teleporting when someone falls.
+function formParty(alive) {
+  const slots = formationSlots(
+    alive.map(u => u.c),
+    R.plan.formation,
+  );
+  alive.forEach((u, i) => {
+    u.slot = slots[i];
+  });
+  R.formed = alive.length;
+}
+
+// Rotate both axes around the current leader, even when a healer is leading.
+function delveSlot(u, alive) {
   const L = R.lead,
     d = R.dir,
-    rest = raidAlive().filter(o => o !== L),
-    same = rest.filter(o => o.beh === u.beh),
-    k = same.indexOf(u),
-    f = DFORM[u.beh] - DFORM[L.beh];
-  let s = (k - (same.length - 1) / 2) * 40;
-  if (Math.abs(f) < 22 && Math.abs(s) < 22) s = k % 2 ? -40 : 40;
+    f = L.slot.depth - u.slot.depth,
+    s = u.slot.side - L.slot.side;
   // Anchored where the leader stopped, so the formation stays put while the leader fights.
   const o = (!R.dest && L.home) || L,
     at = (ff, ss) => ({ x: o.x + d.x * ff - d.y * ss, y: o.y + d.y * ff + d.x * ss });
-  const tries = [at(f, s), at(f, 0), at(-34 * (rest.indexOf(u) + 1), 0)];
+  // In a narrow passage fall into single file behind the leader.
+  const index = alive.indexOf(u);
+  const place = index < alive.indexOf(L) ? index + 1 : index;
+  const tries = [at(f, s), at(-34 * place, 0), at(f, 0)];
   for (const p of tries) if (dWalk(p.x, p.y, true) && dClear(o, p)) return p;
   return { x: o.x, y: o.y };
 }
@@ -549,7 +565,7 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
       return true;
     }
     home = u.home || (u.home = { x: u.x, y: u.y });
-  } else home = delveSlot(u);
+  } else home = delveSlot(u, alive);
   const far = rdist(u, home);
   // On the move, keep up. Holding, a champion fights with their usual sense (the tank
   // protects, the wounded fall back, archers step away), but never strays past the leash.

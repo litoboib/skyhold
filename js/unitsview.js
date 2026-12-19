@@ -52,9 +52,10 @@ export function cardPic(c) {
 export function champCard(
   /** @type {{ c: Champion, loc: string }} */ y,
   /** @type {string} */ attrs,
+  tag = t('units.partyTag'),
 ) {
   const c = y.c;
-  return `<button ${attrs} style="--rc:${RCOL[c.role] || '#8a7458'}" aria-label="${c.name}">${cardPic(c)}<span class="ccb"><i title="${ROLE[c.role]}">${RI[c.role] || ''}</i>${c.el ? `<i>${ELS[c.el].e}</i>` : ''}${fearful(c) ? '<i>😨</i>' : ''}${c.grief ? '<i>🖤</i>' : ''}</span>${y.loc === 'Party' ? `<span class="ccp">${t('units.partyTag')}</span>` : ''}<span class="ccf"><span class="ccl"><small>LV.</small>${c.lv || 1}</span><span class="ccs">${'★'.repeat(c.star)}</span><b>${heroTag(c)}${c.name}</b></span></button>`;
+  return `<button ${attrs} style="--rc:${RCOL[c.role] || '#8a7458'}" aria-label="${c.name}">${cardPic(c)}<span class="ccb"><i title="${ROLE[c.role]}">${RI[c.role] || ''}</i>${c.el ? `<i>${ELS[c.el].e}</i>` : ''}${fearful(c) ? '<i>😨</i>' : ''}${c.grief ? '<i>🖤</i>' : ''}</span>${y.loc === 'Party' ? `<span class="ccp">${tag}</span>` : ''}<span class="ccf"><span class="ccl"><small>LV.</small>${c.lv || 1}</span><span class="ccs">${'★'.repeat(c.star)}</span><b>${heroTag(c)}${c.name}</b></span></button>`;
 }
 // The Champions screen: a tall card for every champion (party first); tap one for their page.
 // While swapping, the cards that can take the picked champion's place are lit.

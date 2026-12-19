@@ -1,45 +1,59 @@
-// The offline helper for dist/app (copied there by scripts/build.js, which fills in VERSION).
-// The game is one page: it is kept on the device, so the game opens with no connection. Online,
-// the newest page is fetched first, so updates arrive by themselves.
+// Cache a single copy of the game per installation. Directory, index.html and
+// launch URLs with query parameters all use the same offline page.
 const VERSION = '@@VERSION@@',
-  CACHE = 'skyhold-' + VERSION,
-  FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+  SCOPE = self.registration.scope,
+  PREFIX = 'skyhold:' + encodeURIComponent(SCOPE) + ':',
+  CACHE = PREFIX + VERSION,
+  PAGE = new URL('index.html', SCOPE).href,
+  ASSETS = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(
+    f => new URL(f, SCOPE).href,
+  );
+
 self.addEventListener('install', e => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then(c => c.addAll(FILES))
+      .then(c => c.addAll([PAGE, ...ASSETS]))
       .then(() => self.skipWaiting()),
   );
 });
+
 self.addEventListener('activate', e => {
-  // Old versions are cleared away.
+  // CacheStorage is shared by every app on this origin. Only remove our own
+  // previous versions, never caches belonging to a different scope.
   e.waitUntil(
     caches
       .keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys =>
+        Promise.all(
+          keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
+
+async function navigate(req) {
+  // The new worker refreshes the offline copy at install time. An unsuccessful
+  // fetch must not replace it with an error document or a sign-in redirect.
+  let response;
+  try {
+    response = await fetch(req);
+    if (response.status < 500) return response;
+  } catch {
+    // Offline.
+  }
+  return (await caches.match(PAGE, { cacheName: CACHE })) || response || Response.error();
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url),
-    keep = res => {
-      if (res && (res.ok || res.type === 'opaque')) {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-      }
-      return res;
-    };
-  if (req.mode === 'navigate')
-    // The page: newest when online, the kept copy when not.
-    e.respondWith(
-      fetch(req)
-        .then(keep)
-        .catch(() => caches.match(req).then(r => r || caches.match('index.html'))),
-    );
-  else if (url.origin === location.origin)
-    // Icons: the kept copy first, fetched and kept when missing.
-    e.respondWith(caches.match(req).then(r => r || fetch(req).then(keep)));
+  const url = new URL(req.url);
+  url.search = url.hash = '';
+  if (req.mode === 'navigate' && (url.href === SCOPE || url.href === PAGE)) {
+    e.respondWith(navigate(req));
+  } else if (ASSETS.includes(url.href)) {
+    e.respondWith(caches.match(url.href, { cacheName: CACHE }).then(r => r || fetch(req)));
+  }
 });

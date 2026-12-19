@@ -5,13 +5,14 @@
 // It has its own small renderer, so drawing it never disturbs the town or a battle.
 import { have } from './core.js';
 import { SET } from './settings.js';
-import { T3, t3Ensure } from './town3d.js';
+import { T3, t3Ensure, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { RCOL } from './raid.js';
 
 const FIG = {
   w: 180, // the stage picture, in pixels (cards show it smaller)
   h: 270,
+  cache: 48, // bound the card images retained across equipment changes and fallen towns
   fps: 30, // the most frames a second for a live figure
   turn: 0.012, // radians turned per pixel a finger drags
 };
@@ -87,7 +88,12 @@ function pose(/** @type {Champion} */ c) {
   const s = stage(),
     key = figKey(c);
   if (s.fig && s.fig.key === key) return s;
-  if (s.fig) s.scene.remove(s.fig.g);
+  if (s.fig) {
+    s.scene.remove(s.fig.g);
+    s.fig.mixer.stopAllAction();
+    t3Free(s.fig.g);
+    s.fig = null;
+  }
   have(T3);
   const own = t3Own(c);
   let o, mixer, idle;
@@ -133,6 +139,10 @@ export function figPic(/** @type {Champion} */ c) {
     render(s);
     s.yaw = yaw;
     const url = s.ren.domElement.toDataURL('image/png');
+    if (pics.size >= FIG.cache) {
+      const first = pics.keys().next();
+      if (!first.done) pics.delete(first.value);
+    }
     pics.set(key, url);
     return url;
   } catch (e) {
@@ -171,7 +181,7 @@ function tick(/** @type {number} */ now) {
   const s = ST;
   if (!s) return;
   s.raf = 0;
-  if (!s.host || !s.host.isConnected || !s.fig || s.broken) {
+  if (!s.host || !s.host.isConnected || s.host.closest('[hidden]') || !s.fig || s.broken) {
     s.host = null;
     // The stage goes back to the picture size, for the cards.
     s.ren.setPixelRatio(1);

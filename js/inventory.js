@@ -316,6 +316,7 @@ export function fromStash(c, i) {
 // Packs one town potion into c's bag.
 /** @param {Champion} c */
 export function packPotion(c) {
+  if (!(S.res.potion >= 1)) return t('inv.noPotion');
   if (!bagAdd(c, 'potion', 1)) return t('inv.full');
   S.res.potion--;
   return '';

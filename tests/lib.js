@@ -15,12 +15,10 @@ const coverage = require('./coverage');
 // tests against the built dist/skyhold.html instead. That file also opens straight from disk
 // (app.test.js checks it does), but the run loads it from the server: from disk, a busy browser
 // can lose a page's saved data across a reload, which would make the tests fail at random.
-const PORT = 9300 + Math.floor(Math.random() * 500);
 let server = null;
-const PAGE = `http://localhost:${PORT}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}`;
 function startServer() {
   if (!server) {
-    server = require('../scripts/serve.js')(PORT, true);
+    server = require('../scripts/serve.js')(0, true);
     server.unref();
   }
 }
@@ -89,7 +87,9 @@ async function open(opts = {}) {
   if (opts.seed !== undefined)
     await page.addInitScript(seed => (window.SKYHOLD_SEED = seed), String(opts.seed));
   if (opts.init) await page.addInitScript(opts.init);
-  await page.goto(PAGE);
+  await page.goto(
+    `http://localhost:${server.address().port}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}`,
+  );
   await started(page);
   page.errors = errors;
   page.done = async () => {

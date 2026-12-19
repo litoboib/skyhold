@@ -1,3 +1,5 @@
+import { emit } from './hooks.js';
+import { validIsland } from './savecheck.js';
 import { flag, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
@@ -90,40 +92,111 @@ function upgradeSave(s) {
   s.v = SAVE_V;
   return s;
 }
-// A save's text as a save, or null when it is not one.
-function readSave(r) {
+// Never let a read error look like an empty slot. Keep the last observed primary
+// so a stale tab can detect a change before it writes its older world back.
+/** @type {string | null | undefined} */
+let primary;
+/** Damaged text that still needs a safe place before it can be replaced.
+ * @type {string | null} */
+let archivePending = null;
+let loading = false;
+let dirty = false;
+/** @type {string | null} */
+let warning = null;
+function warn(reason) {
+  if (warning !== reason) {
+    warning = reason;
+    emit('save:warning', reason);
+  }
+  return !reason;
+}
+function parseIsland(raw) {
   try {
-    const s = JSON.parse(r);
-    return s && typeof s === 'object' && Array.isArray(s.champs) ? s : null;
-  } catch (e) {
+    const s = JSON.parse(raw);
+    // The next format might have no fields in common with this one.
+    if (s?.v > SAVE_V) {
+      saveProblem = 'newer';
+      return null;
+    }
+    return validIsland(s) ? upgradeSave(s) : null;
+  } catch {
     return null;
   }
 }
-export function load() {
-  const r = store.get('skyhold');
-  if (!r) return null;
-  let s = readSave(r);
-  if (s) {
-    // A copy of every save that loads well, kept out of sight. The player cannot choose to go
-    // back to it: it only returns by itself, when the save is damaged.
-    store.set('skyhold-good', r);
-  } else {
-    // Keep the unreadable save instead of overwriting it, and bring back the last good one.
-    store.set('skyhold-broken', r);
-    const good = store.get('skyhold-good');
-    s = good && readSave(good);
-    saveProblem = s ? 'restored' : 'broken';
-    if (!s) return null;
-  }
-  if ((s.v || 0) > SAVE_V) {
-    saveProblem = 'newer';
-    return s;
-  }
-  return upgradeSave(s);
+function archiveDamage() {
+  if (archivePending === null) return true;
+  if (!store.set('skyhold-broken', archivePending)) return false;
+  archivePending = null;
+  return true;
 }
+export function load() {
+  loading = true;
+  saveProblem = null;
+  dirty = false;
+  archivePending = null;
+  primary = store.read('skyhold');
+  if (primary === undefined) {
+    warn('read');
+    return null;
+  }
+  const current = parseIsland(primary);
+  if (current || saveProblem === 'newer') return current;
+
+  const backup = store.read('skyhold-good');
+  if (backup === undefined) {
+    primary = undefined;
+    warn('read');
+    return null;
+  }
+  if (primary === null && backup === null) return null;
+  const recovered = parseIsland(backup);
+  if (saveProblem === 'newer') return null;
+  saveProblem = recovered ? 'restored' : 'broken';
+  archivePending = primary ?? (recovered ? null : backup);
+  if (!archiveDamage()) warn('write');
+  return recovered;
+}
+
+// Once the primary is committed, an older recovery copy could resurrect a
+// fallen champion. Retire it if the browser cannot replace it (e.g. quota).
+function mirror(raw) {
+  if (store.set('skyhold-good', raw)) return warn(null);
+  if (store.read('skyhold') === raw) store.remove('skyhold-good');
+  warn('backup');
+}
+
+// Initialization can trigger several autosaves (production, expeditions, breaks).
+// Commit only after migration, catch-up and the first draw have all succeeded.
+export function finishLoad() {
+  loading = false;
+  if (dirty || saveProblem === 'restored') save();
+  else if (!saveProblem && primary != null && store.get('skyhold-good') !== primary) {
+    if (store.read('skyhold') !== primary) warn('changed');
+    else mirror(primary);
+  }
+}
+
 export function save() {
-  if (saveProblem === 'newer') return;
-  store.set('skyhold', JSON.stringify(S));
+  if (saveProblem === 'newer') return false;
+  if (loading) {
+    dirty = true;
+    return false;
+  }
+  if (primary === undefined) return warn('read');
+  const actual = store.read('skyhold');
+  if (actual === undefined) return warn('write');
+  if (actual !== primary) return warn('changed');
+  if (!archiveDamage()) return warn('write');
+  if (!validIsland(S)) return warn('invalid');
+  const raw = JSON.stringify(S);
+  if (raw !== primary && !store.set('skyhold', raw)) return warn('write');
+  const changed = raw !== primary;
+  primary = raw;
+  // Mirror successful saves, including deaths and deliberate resets. A failed
+  // primary write must never displace the previous recovery copy.
+  if (changed || store.get('skyhold-good') !== raw) mirror(raw);
+  else warn(null);
+  return true;
 }
 export const allC = () => S.champs.concat(S.bench || []);
 export function dur(ms) {

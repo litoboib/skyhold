@@ -153,6 +153,9 @@ interface Save {
   v: number;
   res: Res;
   champs: Champion[];
+  /** Optional party preferences. Older islands default to ranks and assist. */
+  formation?: string;
+  priority?: string;
   bench: Champion[];
   /** levels of the old fixed buildings (forge, barracks, ...) */
   b: Record<string, number>;

@@ -161,3 +161,25 @@
 .rwrap > .rwheel:not([hidden]) ~ .nbub {
   bottom: calc(236px + var(--rpartyh, 58px));
 }
+#save-warning:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  background: #402516;
+  color: #fff1cc;
+  border: 1px solid #e5ad65;
+  border-radius: 10px;
+  font-size: calc(13px * var(--ts, 1));
+}
+#save-retry {
+  flex: none;
+  min-height: 40px;
+  background: #ffda91;
+  color: #342311;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: bold;
+}

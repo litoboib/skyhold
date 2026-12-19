@@ -4,6 +4,7 @@
 // signals or C# events, and a test can run the rules with nothing listening.
 //
 // The signals:
+//   'save:warning', reason  show a storage warning, or clear it when reason is null
 //   'redraw'              the save changed: redraw the open screen
 //   'sound', key          play a sound ('win', 'lose', 'tap', ...)
 //   'raid:hud', full      a battle's numbers changed: refresh its buttons and bars
