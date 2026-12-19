@@ -441,6 +441,22 @@ module.exports = {
         `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
       );
     }),
+  "exploring, the button wheel shows the leader's skills with no one picked": () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(1);
+        R.sel = null;
+        raidHud();
+        const wheel = !byId('rwheel').hidden,
+          panel = !byId('rsel').hidden,
+          hit = !!byId('rwheel').querySelector('[data-rx="hit"]');
+        R.sel = R.units[1];
+        raidHud();
+        return [wheel, panel, hit, !byId('rsel').hidden];
+      });
+      eq(r, [true, false, true, true], 'wheel without a pick, no panel; the panel once picked');
+    }),
   'holding or tapping a monster shows its card': () =>
     withPage(async page => {
       await newGame(page);
@@ -457,6 +473,13 @@ module.exports = {
         g.x = g.hx = R.lead.x + 20;
         g.y = g.hy = R.lead.y - 90;
         window.testMon = g;
+        // and no other monster close enough to be the one under the finger
+        R.gobs.forEach(o => {
+          if (o !== g && Math.hypot(o.x - g.x, o.y - g.y) < 80) {
+            o.x = o.hx = g.x + 400;
+            o.y = o.hy = g.y - 400;
+          }
+        });
       });
       await camStill(page);
       await page.waitForFunction(() => (D3.scr || []).some(s => s.o === window.testMon));

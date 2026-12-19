@@ -10,7 +10,7 @@ import { UI } from './dom.js';
 import { avatar } from './anim.js';
 import { rangedOf } from './inventory.js';
 import { invHtml } from './invview.js';
-import { bondMul, relLab, relV } from './relationships.js';
+import { recall, bondMul, relLab, relV } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
 import { aff, gLv, isOut } from './wildgate.js';
@@ -275,7 +275,10 @@ export function combatHtml(c, s, row, crit, acc, d) {
 }
 /** @param {Champion} c */
 export function socialHtml(c, row) {
-  return socialBase(c, row) + wishHtml(c);
+  const diary = c.memories?.length
+    ? `<section class="recollections"><h3>${t('soc.memories')}</h3><ol>${c.memories.map(m => `<li>${recall(m)}</li>`).join('')}</ol></section>`
+    : '';
+  return socialBase(c, row) + diary + wishHtml(c);
 }
 /** @param {Champion} c */
 export function socialBase(c, row) {

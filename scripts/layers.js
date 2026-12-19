@@ -26,6 +26,7 @@ module.exports = {
     'defenses.js',
     'delve.js',
     'hooks.js',
+    'hold.js',
     'inventory.js',
     'lodge.js',
     'raid.js',

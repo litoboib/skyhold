@@ -1,3 +1,8 @@
+import { editLook } from './atelier.js';
+import { figMount, figWhenReady } from './fig3d.js';
+export function appearance(c, creating = false) {
+  editLook(c, creating, { figMount, figWhenReady, save, draw, allC });
+}
 // The character creator: your hero, the main character. Made when a town is founded (and offered
 // once to towns founded before heroes existed). The hero fights and levels like any champion,
 // walks the town as you and leads the party in dungeons. A hero who falls is gone for good: the
@@ -127,7 +132,7 @@ function heroDraw() {
           : '';
   o.innerHTML = `<div class="hcard" role="dialog" aria-modal="true" aria-labelledby="hh"><h2 id="hh">${t(heroMode === 'new' ? 'hero.create' : 'hero.yours')}</h2><p class="hsub">${t(
     heroMode === 'new' ? 'hero.introNew' : 'hero.introJoin',
-  )} ${t('hero.falls')}</p><div class="hprev"></div><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${HD.name}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
+  )} ${t('hero.falls')}</p><div class="hprev"></div><button data-h="appearance" class="tailor">${t('look.customize')}</button><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${HD.name}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
     t('hero.pers'),
     Object.keys(PERS)
       .map(k => opt('pers', k, HD.pers === k, `<b>${k}</b>`))
@@ -165,6 +170,7 @@ function heroClick(e) {
     save();
     return heroClose();
   }
+  if (k === 'appearance') return appearance(HD, true);
   if (k === 'go') return heroMake();
   if (k === 'dice') HD.name = heroName();
   else if (k === 'role') {
@@ -190,6 +196,7 @@ function heroMake() {
     fl: 0,
     lv: 1,
     hero: true,
+    look: HD.look,
     crest: HD.crest,
     col: HD.col,
     pers: HD.pers,

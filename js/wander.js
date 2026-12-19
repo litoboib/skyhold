@@ -23,6 +23,13 @@ function leisureOpen() {
 /** @param {Champion} c */
 function leisureOf(c) {
   const open = leisureOpen();
+  if (
+    open.includes('lodge') &&
+    ['Resting', 'Sleeping', 'Eating'].includes(c.life?.activity || '')
+  ) {
+    c.idle = { k: 'lodge', h: 1 };
+    return 'lodge';
+  }
   if (!c.idle || !open.includes(c.idle.k)) {
     const lk = LEISURE.likes[c.pers] || {},
       ws = open.map(k => LEISURE.spots[k].w * (lk[k] ?? 1)),

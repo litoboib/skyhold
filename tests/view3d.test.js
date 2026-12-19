@@ -38,9 +38,29 @@ module.exports = {
         TW.you.path = [];
         T3.look = null;
       });
-      await page.waitForTimeout(1200);
+      // The first drawn frames are checked (T3.ok) a moment after the view starts: wait for that.
+      await page.waitForFunction(() => T3.ok || t3Broken, null, { timeout: 30000 });
       const state = await page.evaluate(() => [TW.on3d, T3.ok, t3Broken]);
       eq(state, [true, true, false], '3D town on, picture checked, not broken');
+      // The camera catches up with your champion, moved above: aim once it has stopped.
+      await page.evaluate(
+        () =>
+          new Promise(done => {
+            let last = '',
+              still = 0;
+            const look = () => {
+              const p = T3.cam.position
+                .toArray()
+                .map(v => v.toFixed(3))
+                .join();
+              still = p === last ? still + 1 : 0;
+              last = p;
+              if (still >= 5) done(undefined);
+              else requestAnimationFrame(look);
+            };
+            look();
+          }),
+      );
       // Tap the smithy.
       const pt = await page.evaluate(() => {
         const q = TW.places.find(q => q.key === 0),
@@ -49,7 +69,7 @@ module.exports = {
         return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
       });
       await page.mouse.click(pt.x, pt.y);
-      await page.waitForTimeout(200);
+      await page.waitForFunction(() => TW.sel && TW.sel.q, null, { timeout: 5000 }).catch(() => {});
       eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'tapped building');
       // Tap the ground: your champion walks there.
       const before = await page.evaluate(() => [TW.you.x, TW.you.y]);

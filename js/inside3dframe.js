@@ -8,7 +8,8 @@ import { wxNow } from './weather.js';
 import { RCOL } from './raid.js';
 import { EMOJI_FONT, IH, IN, IW } from './interior.js';
 import { T3, t3Fit, t3Free, t3Verify } from './town3d.js';
-import { t3Man } from './town3dfig.js';
+import { townMotion, t3Man } from './town3dfig.js';
+import { tfxOn } from './townfx.js';
 import { I3, I3BACK, I3H, i3Build, i3Furnish, i3Sig } from './inside3d.js';
 
 export function i3Draw() {
@@ -70,7 +71,7 @@ export function i3Draw() {
   if (sq) {
     I3.selRing.position.set((sq.x + sq.w / 2) * T3S, 0.03, (sq.y + sq.h / 2) * T3S);
     I3.selRing.scale.set((sq.w * T3S) / 1.6 + 0.2, (sq.h * T3S) / 1.6 + 0.2, 1);
-    I3.selRing.material.opacity = 0.6 + Math.sin(t * 5) * 0.3;
+    I3.selRing.material.opacity = tfxOn() ? 0.6 + Math.sin(t * 5) * 0.3 : 0.75;
   }
   T3.ren.render(I3.scene, I3.cam);
   t3Verify();
@@ -191,7 +192,7 @@ function i3Men(dt) {
       f.act[f.cur].fadeOut(0.15);
       f.cur = want;
     }
-    f.mixer.update(dt);
+    townMotion(f, m, IN.t, dt, true);
     const sel = IN.sel && IN.sel.m === m;
     f.ring.material.color.set(
       m.mine ? '#ffd34d' : sel ? '#ffffff' : m.c ? RCOL[m.c.role] : '#c9bda8',
@@ -241,12 +242,24 @@ function i3Overlay(W, H) {
       foot = scr(m.x * T3S, 0, m.y * T3S);
     shown.push({ m, head, foot });
     const nm = m.c ? m.c.name : 'You';
+    // Keep labels readable at a busy table.
+    let labelY = head.y - 6;
+    while (
+      shown.some(
+        other =>
+          other.m !== m &&
+          Math.abs(other.head.x - head.x) < 54 &&
+          Math.abs(other.labelY - labelY) < 14,
+      )
+    )
+      labelY -= 14;
+    shown[shown.length - 1].labelY = labelY;
     g.font = '600 11px system-ui, sans-serif';
     g.strokeStyle = 'rgba(0,0,0,.65)';
     g.lineWidth = 3;
     g.fillStyle = m.mine ? '#ffd34d' : '#fff';
-    g.strokeText(nm, head.x, head.y - 6);
-    g.fillText(nm, head.x, head.y - 6);
+    g.strokeText(nm, head.x, labelY);
+    g.fillText(nm, head.x, labelY);
     if (m.say) {
       g.font = '18px ' + EMOJI_FONT;
       g.fillText(m.say.s, head.x + 18, head.y - 20);

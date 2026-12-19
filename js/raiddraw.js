@@ -298,7 +298,7 @@ export function raidUnitMarks(x, u, hv) {
     x.stroke();
   }
   // While a heal is previewed: allies it can reach glow, the rest fade.
-  const reach = hv && rdist(u, R.sel) < hv.r;
+  const reach = hv && R.pv && rdist(u, R.pv.u) < hv.r;
   if (reach) {
     x.strokeStyle = 'rgba(125,255,168,.95)';
     x.lineWidth = 3;
@@ -389,13 +389,12 @@ export function raidDraw() {
           ? raidAlive()
           : R.units;
   const fx = al.reduce((a, u) => a + u.x, 0) / al.length,
-    // With a champion's panel open, keep the party above it.
-    fy = al.reduce((a, u) => a + u.y, 0) / al.length + (R.sel ? vh * 0.26 : vh * 0.02),
+    // (with them in the middle: a champion's panel sits at the top, clear of them)
+    fy = al.reduce((a, u) => a + u.y, 0) / al.length + vh * 0.02,
     // Up to the map's edges; the camera may look a little past the bottom edge, so the party
     // never sits under the buttons.
     cx = (/** @type {number} */ v) => rclamp(v, V / 2, R.map.w - V / 2),
-    cy = (/** @type {number} */ v) =>
-      rclamp(v, vh / 2, R.map.h - vh / 2 + 150 + (R.sel ? vh * 0.42 : 0)),
+    cy = (/** @type {number} */ v) => rclamp(v, vh / 2, R.map.h - vh / 2 + 150),
     tx = cx(fx),
     ty = cy(fy);
   if (!R.camSet) {
@@ -607,7 +606,7 @@ export function raidDraw() {
     x.globalAlpha = 1;
   });
   raidDrawRings(x);
-  const hv = R.sel && R.pv && R.pv.u === R.sel && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
+  const hv = R.pv && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
   // Champions.
   R.units.forEach(u => {
     if (!vis(u.x, u.y, 30)) return;

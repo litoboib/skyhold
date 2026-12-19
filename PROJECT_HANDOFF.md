@@ -1,5 +1,7 @@
 # Skyhold — Project Handoff
 
+**Current local update** — Read [Living Hold](LIVING_HOLD.md) first for the new systems, build instructions and Level 1 testing limit. The deployment information below is historical.
+
 A short guide for another developer or AI. It gives the main facts and points to the full
 detail in `README.md`, `CLAUDE.md` and `docs/PORTING.md`. Snapshot of 19 December 2026.
 

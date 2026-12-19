@@ -34,6 +34,7 @@ export function keyScene() {
     const e = document.getElementById(id);
     return !!(e && e.getClientRects().length);
   };
+  if (shown('journal')) return '';
   if (R && shown('rcv')) return 'raid';
   if (IN && shown('icv')) return 'inside';
   if (TW && shown('tcv')) return 'town';
@@ -117,7 +118,14 @@ function keyRaid(key) {
 export function raidNudge(dx, dy) {
   if (!R || R.over) return;
   const s = R.sel && !R.sel.dead ? R.sel : null;
-  if (s) raidOrderMove(s, s.x + dx * 48, s.y + dy * 48);
+  // Exploring: the picked champion takes the lead and the party follows (as in Diablo Immortal,
+  // the one you steer is the one the others walk behind). In other battles they move alone.
+  if (s && R.ex && !R.auto) {
+    s.order = null;
+    s.home = null;
+    R.lead = s;
+  }
+  if (s && !(R.ex && !R.auto)) raidOrderMove(s, s.x + dx * 48, s.y + dy * 48);
   else if (R.ex) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
     if (R.lead) delveTap(R.lead.x + dx * 48, R.lead.y + dy * 48);

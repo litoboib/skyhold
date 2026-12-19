@@ -1,3 +1,4 @@
+import { openJournal } from './journal.js';
 // Screen switching, lobby, banner, fairy tips, and the main draw().
 import { t } from './text.js';
 import { on } from './hooks.js';
@@ -31,11 +32,15 @@ import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
 import { bindMap, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
-import { heroCheck } from './hero.js';
+import { appearance, heroCheck } from './hero.js';
 import { SET, saveSet } from './settings.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 
 function lobbyDraw() {
+  byId('journal-open').hidden = !S.started;
+  byId('brand').hidden = !!S.started;
+  byId('journal-open').onclick = () => openJournal();
+  if (UI.busy) /** @type {HTMLDialogElement} */ (byId('journal')).close();
   const g = byId;
   g('lres').innerHTML = [
     ['🪵', S.res.wood],
@@ -57,7 +62,7 @@ function lobbyDraw() {
     (S.started && S.clearedAt ? t('lobby.breakIn', { left: left() }) : t('lobby.begin'));
 }
 function tabs() {
-  const t = UI.tab === 'units',
+  const onUnits = UI.tab === 'units',
     g = byId;
   g('lobby').hidden = UI.view !== 'lobby';
   g('game').hidden = UI.view === 'lobby';
@@ -66,7 +71,7 @@ function tabs() {
   const tw = UI.tab === 'town';
   g('island').hidden = !tw;
   g('main').hidden = !tw;
-  g('units').hidden = !t;
+  g('units').hidden = !onUnits;
   g('partyv').hidden = UI.tab !== 'party';
   g('stashv').hidden = UI.tab !== 'inv';
   g('recruitv').hidden = UI.tab !== 'recruit';
@@ -89,7 +94,7 @@ function tabs() {
   g('wild').hidden = UI.tab !== 'wild';
   g('def').hidden = UI.tab !== 'def';
   g('tt').classList.toggle('on', tw || ['synth', 'lodge', 'work', 'wild', 'def'].includes(UI.tab));
-  g('tu').classList.toggle('on', t || UI.tab === 'party');
+  g('tu').classList.toggle('on', onUnits || UI.tab === 'party');
   g('ts').classList.toggle('on', UI.tab === 'store');
   if (UI.tab === 'store') {
     g('store').innerHTML = storeHtml();
@@ -116,7 +121,7 @@ function tabs() {
     g('wild').innerHTML = wildHtml();
     bindWild(g('wild'));
   }
-  if (t) {
+  if (onUnits) {
     S.legendNew = false;
     S.evNew = '';
     const grid = UI.ugrid || UI.usw;
@@ -124,6 +129,14 @@ function tabs() {
     g('units').classList.toggle('grid', grid);
     const fig = /** @type {HTMLElement | null} */ (g('units').querySelector('.cfig'));
     const fc = allUnits()[UI.usel];
+    const head = g('units').querySelector('.chead');
+    if (fc && head) {
+      const b = document.createElement('button');
+      b.className = 'tailor';
+      b.textContent = t('look.title');
+      b.onclick = () => appearance(fc.c);
+      head.appendChild(b);
+    }
     if (fig && fc && figMount(fig, fc.c)) {
       const fb = fig.querySelector('.cfb');
       if (fb) fb.remove();

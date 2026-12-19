@@ -28,7 +28,6 @@ export const PIECES = [
   // held by champions (js/town3dfig.js)
   'Sword_Bronze',
   'Axe_Bronze',
-  'Pickaxe_Bronze',
   'Shield_Wooden',
 ];
 const TRIS = 400,

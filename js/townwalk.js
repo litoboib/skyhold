@@ -57,6 +57,7 @@ export const TSTREETS = [
   ...[420, 600, 1000, 1180].map(y => [360, y + 40, 480, 44]),
   [TSQ.x, TSQ.y, TSQ.w, TSQ.h],
 ];
+import { openJournal } from './journal.js';
 export const tfxStreet = (x, y, pad) =>
   TSTREETS.some(
     ([sx, sy, w, h]) => x > sx - pad && x < sx + w + pad && y > sy - pad && y < sy + h + pad,
@@ -78,7 +79,7 @@ export const TPROPS = [
     y: 712,
     w: 60,
     h: 24,
-    say: 'Bounties will be posted here. Coming soon.',
+    say: 'Read today’s news and meet the visiting trader.',
   },
   { n: 'Fruit stall', e: '🍎', x: 462, y: 712, w: 60, h: 34, say: 'Fresh from the farms.' },
   { n: 'Cloth stall', e: '🧵', x: 462, y: 852, w: 60, h: 34, say: 'Banners, cloaks and patches.' },
@@ -305,14 +306,15 @@ function twPeople() {
     });
   });
   have(S.def);
-  S.def.guards.forEach((g, i) =>
+  S.def.guards.forEach((g, i) => {
+    const spot = g.pat ? twRandomSpot() : { x: 530 + i * 40, y: TWALL + 40 };
     add(
       allC().find(c => c.name === g.n),
-      g.pat ? twRandomSpot().x : 530 + i * 40,
-      g.pat ? twRandomSpot().y : TWALL + 40,
-      g.pat ? 'wander' : 'post',
-    ),
-  );
+      spot.x,
+      spot.y,
+      g.pat ? 'patrol' : 'post',
+    );
+  });
 }
 // Puts the streets into the island box (called from draw()). The canvas and the people in the
 // streets are kept between draws; only the resource bar and bottom bar are refreshed.
@@ -406,7 +408,8 @@ function twReach() {
   const s = TW.sel;
   if (!s) return;
   const b = (a, txt, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${txt}</button>`;
-  if (s.pr) TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say}`;
+  if (s.pr)
+    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
   else if (s.m) {
     const c = s.m.c,
       why = s.m.r ? t('walk.why.' + s.m.r) : '',
@@ -437,6 +440,7 @@ function twReach() {
   twPanel();
 }
 function twAct(a, v) {
+  if (a === 'journal') return openJournal(v);
   const key = v === '' || isNaN(+v) ? v : +v;
   if (a === 'pick') {
     TW.pickWho = !TW.pickWho;
@@ -454,7 +458,7 @@ function twAct(a, v) {
     S.walker = c.name;
     const m = TW.men.find(m => m.c === c);
     TW.you.mine = false;
-    TW.you.r = 'wander';
+    TW.you.r = TW.you.r || 'wander';
     if (m) {
       m.mine = true;
       m.path = [];
@@ -488,15 +492,44 @@ export function twPanel() {
   el.hidden = !h;
 }
 
+// On free walks some champions return to a favourite corner of the market.
+// These are visual waypoints only. They never consume combat randomness.
+const haunts = {
+  Cheerful: [555, 750],
+  Kind: [535, 735],
+  Curious: [705, 755],
+  Calm: [555, 795],
+  Loner: [435, 890],
+  Shy: [540, 870],
+  Proud: [660, 860],
+  Brave: [680, 760],
+  Stubborn: [640, 800],
+  'Hot-headed': [670, 825],
+};
 // ---------- update ----------
-function twStep(dt) {
+export function twStep(dt) {
   TW.t += dt;
+  // Sample local time once per second, including after returning from a hidden tab.
+  const second = Math.floor(Date.now() / 1000);
+  if (second !== TW.second) {
+    TW.second = second;
+    TW.phase = wxNow().phase;
+  }
   TW.men.forEach(m => {
     if (m.say && (m.say.t -= dt) <= 0) m.say = null;
     if (!m.mine && TW.sel?.m === m) {
       m.mv = false;
       m.flip = TW.you.x < m.x;
       return;
+    }
+    // A conversation takes precedence. Replan on the first step after goodbye.
+    if (!m.mine && m.r === 'wander' && m.phase !== TW.phase) {
+      if (m.phase) {
+        m.path = [];
+        m.wait = 0;
+        m.errand = false;
+      }
+      m.phase = TW.phase;
     }
     if (m.path.length) {
       const n = m.path[0],
@@ -523,21 +556,30 @@ function twStep(dt) {
       }
     } else {
       m.mv = false;
-      if (!m.mine && m.r === 'wander' && (m.wait -= dt) <= 0) {
-        // Alternate errands with free walks. Stagger arrivals around the door.
-        m.errand = !m.errand;
-        const phase = wxNow().phase;
-        const target =
-          phase === 'night' || phase === 'dusk' ? 'lodge' : phase === 'dawn' ? 'guard' : 'chamber';
-        const place = m.errand && TW.places.find(q => q.key === target);
-        const s = place ? twDoor(place) : twRandomSpot();
-        if (place) {
-          s.x += Math.round(Math.random() * 4 - 2) * 22;
-          if (twBlocked(s.x, s.y)) s.x = twDoor(place).x;
-          m.path = twPath(m, s);
-          m.wait = 4;
-        } else if (Math.hypot(s.x - m.x, s.y - m.y) < 500) m.path = twPath(m, s);
-        else m.wait = 1;
+      if (m.mine || !['wander', 'patrol'].includes(m.r) || (m.wait -= dt) > 0) return;
+      if (m.r === 'patrol') {
+        // Guards loop from the gate through the market to the Wildgate and back.
+        const route = [twDoor(TFIX.guard), { x: 555, y: 795 }, twDoor(TFIX.wild)];
+        m.stop = ((m.stop ?? -1) + 1) % route.length;
+        const waypoint = route[m.stop];
+        m.path = twPath(m, waypoint);
+        m.wait = 2;
+        return;
+      }
+      m.errand = !m.errand;
+      if (m.errand) {
+        const target = TW.phase === 'day' ? 'chamber' : TW.phase === 'dawn' ? 'guard' : 'lodge';
+        const spot = twDoor(TFIX[target]);
+        const offset = Math.round(Math.random() * 4 - 2) * 22;
+        if (!twBlocked(spot.x + offset, spot.y)) spot.x += offset;
+        m.path = twPath(m, spot);
+        m.wait = 4;
+      } else {
+        const favourite = haunts[m.c.pers];
+        const visit = favourite && TW.phase === 'day' && Math.random() < 0.5;
+        const spot = visit ? { x: favourite[0], y: favourite[1] } : twRandomSpot();
+        if (visit || Math.hypot(spot.x - m.x, spot.y - m.y) < 500) m.path = twPath(m, spot);
+        m.wait = 1;
       }
     }
   });

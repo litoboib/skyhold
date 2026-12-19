@@ -19,6 +19,23 @@ const rgba = (hex, a) => {
 // Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
 // ability shows its own reach brightly, plus the area it would hit around its target.
 export function raidDrawRings(x) {
+  for (const g of R.gobs) {
+    const z = g.windup;
+    if (!z || g.dead || !delveShown(g)) continue;
+    x.save();
+    x.beginPath();
+    x.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+    x.fillStyle = '#ef301c66';
+    x.fill();
+    x.strokeStyle = '#ff6049';
+    x.lineWidth = 3;
+    x.stroke();
+    x.beginPath();
+    x.arc(z.x, z.y, z.radius - 4, -Math.PI / 2, Math.PI * (1.5 - 1.6 * (z.end - R.t)));
+    x.strokeStyle = '#fff1ba';
+    x.stroke();
+    x.restore();
+  }
   const u = R.sel;
   if (!u || u.dead || R.over) return;
   const pv = R.pv && R.pv.u === u ? R.pv.ring : null,
@@ -129,20 +146,29 @@ export function raidTap(x, y) {
   s.tag = t('raid.state.attack');
   s.tagT = 0.8;
 }
+// Whose abilities the button wheel shows: the selected champion, else (exploring, steering with
+// the stick) the party's leader, so skills are at hand while walking.
+export function raidWheelUnit() {
+  if (!R || R.over) return null;
+  if (R.sel && !R.sel.dead) return R.sel;
+  return R.ex && !R.auto && R.lead && !R.lead.dead ? R.lead : null;
+}
 // The selected champion's panel, small so the battle stays in view: name and health, then one
-// row of abilities and usable bag items, then their orders.
+// row of abilities and usable bag items, then their orders. The wheel can show on its own, for
+// the leader (raidWheelUnit).
 export function raidSelHud() {
   const box = document.getElementById('rsel'),
-    wh = document.getElementById('rwheel'),
-    u = R && R.sel;
-  if (!box || !wh) return;
-  if (!u || u.dead || R.over) {
-    if (u && u.dead) R.sel = null;
+    wh = document.getElementById('rwheel');
+  if (!box || !wh || !R) return;
+  if (R.sel && R.sel.dead) R.sel = null;
+  const u = raidWheelUnit();
+  if (!u) {
     box.hidden = wh.hidden = true;
     box.dataset.sig = '';
     return;
   }
-  box.hidden = wh.hidden = false;
+  box.hidden = R.sel !== u;
+  wh.hidden = false;
   const ab = raidAbilities(u),
     inv = u.c.inv,
     sig = [

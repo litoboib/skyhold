@@ -1,3 +1,5 @@
+import { regalia, outfitKey } from './regalia.js';
+import { lookBody, fitLook, lookKey } from './atelier.js';
 // The town in 3D, part 3 of 4 (js/town3d.js starts it): champions as animated figures, and
 // champions with a model of their own (T3CUSTOM).
 // ---------- champions ----------
@@ -15,7 +17,7 @@ const t3Hash = c => {
   for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return h >>> 0;
 };
-export const t3Body = c => (t3Hash(c) & 1 ? 'q-female-peasant' : 'q-male-peasant');
+export const t3Body = c => lookBody(c) || (t3Hash(c) & 1 ? 'q-female-peasant' : 'q-male-peasant');
 // Hair colours (the pack's hair is grey, to be coloured): a champion's comes from their name.
 const T3HAIR = ['#3b2a1e', '#5e3d22', '#1f1a17', '#a87d43', '#7a3318', '#8a8478'];
 export const t3Hair = c => T3HAIR[(t3Hash(c) >> 1) % T3HAIR.length];
@@ -64,19 +66,15 @@ export function t3QFig(body, cloth, mul, hair) {
   return { o, mats };
 }
 // ---------- what they hold ----------
-// Item type (BASES) → the piece a champion holds for it, and its size. Bows, staves, wands and
-// fists have no piece yet: those hands stay empty.
+// Item type (BASES) → the piece a champion holds for it, and its size. Procedural weapons and
+// armour are fitted in regalia.js.
 const T3HELD = {
-  sword: ['p:Sword_Bronze', 0.8],
-  dagger: ['p:Sword_Bronze', 0.5],
-  spear: ['p:Sword_Bronze', 0.9],
+  sword: ['p:Sword_Bronze', 1.03],
+  dagger: ['p:Sword_Bronze', 0.64],
   greatsword: ['p:Sword_Bronze', 1.15],
   axe: ['p:Axe_Bronze', 0.8],
-  sickle: ['p:Axe_Bronze', 0.6],
   greataxe: ['p:Axe_Bronze', 1.15],
   halberd: ['p:Axe_Bronze', 1.3],
-  mace: ['p:Pickaxe_Bronze', 0.7],
-  warhammer: ['p:Pickaxe_Bronze', 1.0],
 };
 // Puts champion c's weapon in the figure's right hand and a shield on the left, from the props
 // pack (each piece stands grip at the origin, pointing up; the hand bones run along their y,
@@ -86,6 +84,7 @@ const T3HELD = {
 /** @param {{ r: string, l: string, k: number, grip?: number[], shield?: number }} [hands] */
 export function t3Arm(o, c, hands = { r: 'hand_r', l: 'hand_l', k: 1 }) {
   have(T3);
+  fitLook(o, c);
   const kit = T3.kit,
     eq = (c && c.eq) || {},
     put = (bone, n, s, rot, at) => {
@@ -104,9 +103,13 @@ export function t3Arm(o, c, hands = { r: 'hand_r', l: 'hand_l', k: 1 }) {
       g.userData.held = 1;
       b.add(g);
     };
+  regalia(o, c, hands);
   const main = eq.main && T3HELD[eq.main.b || eq.main.k];
-  if (main) put(hands.r, main[0], main[1], hands.grip || [Math.PI / 2, 0, 0], [-0.03, 0.09, 0]);
+  if (main) put(hands.r, main[0], main[1], hands.grip || [1.22, 0, 0], [-0.03, 0.09, 0]);
   const off = eq.off;
+  const second = off && T3HELD[off.b || off.k];
+  if (second)
+    put(hands.l, second[0], second[1], hands.grip || [Math.PI / 2, 0, 0], [-0.03, 0.09, 0]);
   if (off && (off.k === 'shield' || off.b === 'buckler'))
     put(
       hands.l,
@@ -132,6 +135,7 @@ const T3ROLE = /** @type {Record<string, string>} */ ({ tank: 'tank-meshy' });
 // once it has arrived (until then the champion keeps the usual body).
 const packed = k => typeof A3D !== 'undefined' && !!A3D.custom && !!A3D.custom[k];
 export const t3CustomOf = c => {
+  if (c?.look && lookKey(c) !== '0000000') return null;
   const k = c && (T3CUSTOM[c.name] || T3ROLE[c.role]);
   return k && (packed(k) || !!(T3 && T3.rigs && T3.rigs[k])) ? k : null;
 };
@@ -391,7 +395,21 @@ export function t3Man(m, scene) {
   const g = new THREE.Group();
   g.add(o, ring);
   scene.add(g);
-  return { g, o, mixer, act, cur: 'idle', ring, c, own: t3CustomOf(c), yaw: 0, px: m.x, py: m.y };
+  return {
+    outfit: outfitKey(c),
+    look: lookKey(c),
+    g,
+    o,
+    mixer,
+    act,
+    cur: 'idle',
+    ring,
+    c,
+    own: t3CustomOf(c),
+    yaw: 0,
+    px: m.x,
+    py: m.y,
+  };
 }
 // Keeps a 3D figure for everyone in the streets, walking, running or idling, facing their way.
 export function t3SyncMen(dt) {
@@ -401,7 +419,13 @@ export function t3SyncMen(dt) {
   TW.men.forEach(m => {
     seen.add(m);
     let f = view.men.get(m);
-    if (f && (f.c !== m.c || f.own !== t3CustomOf(m.c))) {
+    if (
+      f &&
+      (f.c !== m.c ||
+        f.outfit !== outfitKey(m.c) ||
+        f.look !== lookKey(m.c) ||
+        f.own !== t3CustomOf(m.c))
+    ) {
       view.scene.remove(f.g);
       t3Free(f.g);
       f = null;
@@ -422,7 +446,7 @@ export function t3SyncMen(dt) {
       f.act[f.cur].fadeOut(0.15);
       f.cur = want;
     }
-    f.mixer.update(tfxOn() ? dt : 0);
+    townMotion(f, m, TW.t, dt);
     const sel = TW.sel && TW.sel.m === m;
     f.ring.material.color.set(
       m.mine ? '#ffd34d' : sel ? '#ffffff' : m.c.hero ? m.c.col : RCOL[m.c.role],
@@ -436,4 +460,81 @@ export function t3SyncMen(dt) {
       t3Free(f.g);
       view.men.delete(m);
     }
+}
+
+// Layer a pose over the idle clip in character space, independent of facing.
+// Restore the sampled skeleton before the next mixer update, even when paused.
+export function townMotion(f, m, t, dt, inside = false) {
+  if (f.undoPose) {
+    f.undoPose();
+    f.undoPose = null;
+  }
+  const animate = tfxOn();
+  f.mixer.update(animate ? dt : 0);
+  if (!animate || m.mv) {
+    f.poseTime = 0;
+    return;
+  }
+  const pose =
+    m.pose ||
+    (!m.mine && inside && m.atFurniture
+      ? {
+          rest: /cot|bed|couch/i.test(m.atFurniture)
+            ? 'Sleep'
+            : /table/i.test(m.atFurniture)
+              ? 'Eat'
+              : 'Sit',
+          job: 'Work',
+          cook: 'Work',
+        }[m.r]
+      : null);
+  if (!pose && !m.say) {
+    f.poseTime = 0;
+    return;
+  }
+  if (pose !== f.prevPose) {
+    f.prevPose = pose;
+    f.poseTime = 0;
+  }
+  const amount = Math.min(1, (f.poseTime = (f.poseTime || 0) + dt * 3.6));
+  const wave = Math.sin(t * 3.6 + m.x),
+    o = f.o;
+  const original = o.quaternion.clone(),
+    y = o.position.y;
+  const saved = [];
+  f.undoPose = () => {
+    o.quaternion.copy(original);
+    o.position.y = y;
+    for (const [bone, q] of saved) bone.quaternion.copy(q);
+  };
+  const bones = (f.bones ||= {});
+  function bend(name, angle) {
+    const b = (bones[name] ||= o.getObjectByName(name));
+    if (!b) return;
+    saved.push([b, b.quaternion.clone()]);
+    const axis = new THREE.Vector3(1, 0, 0)
+      .applyQuaternion(o.getWorldQuaternion(original.clone()))
+      .applyQuaternion(b.getWorldQuaternion(original.clone()).invert());
+    b.rotateOnAxis(axis, angle * amount);
+  }
+  if (pose === 'Sleep') {
+    o.rotateX(-1.54 * amount);
+    o.position.y += amount * (0.21 + 0.012 * Math.sin(t * 2));
+  } else if (pose === 'Sit' || pose === 'Eat') {
+    o.position.y -= 0.21 * amount;
+    for (const side of ['l', 'r']) {
+      bend('thigh_' + side, -1.22);
+      bend('calf_' + side, 1.22);
+    }
+    bend('spine_02', 0.14);
+    if (pose === 'Eat') {
+      bend('upperarm_r', -0.55);
+      bend('lowerarm_r', -1.25 - 0.62 * wave);
+      bend('Head', 0.12 + 0.1 * wave);
+    }
+  } else if (pose === 'Work') {
+    bend('spine_01', 0.28 + 0.16 * wave);
+    bend('upperarm_r', -0.92 + 0.6 * wave);
+    bend('lowerarm_r', -0.45 + 0.26 * wave);
+  } else bend('Head', 0.11 * wave);
 }

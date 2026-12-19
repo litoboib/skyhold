@@ -7,7 +7,7 @@ import { T3S, byId, ctx2d, fitCanvas } from './dom.js';
 import { wxNow } from './weather.js';
 import { EMOJI_FONT, rrect } from './interior.js';
 import { TLAMPS, TTREES, TW } from './townwalk.js';
-import { tfxOn, tfxVignette } from './townfx.js';
+import { marketScene, tfxOn, tfxVignette } from './townfx.js';
 import { T3, t3Fit, t3Verify } from './town3d.js';
 import { t3Places } from './town3dbuild.js';
 import { t3SyncMen } from './town3dfig.js';
@@ -93,7 +93,11 @@ function t3Sky(look) {
   T3.hemi.intensity = ph === 'night' ? 0.45 : wet ? 1.0 : 1.15;
   T3.hemi.color.set(ph === 'night' ? 0x4a5a9a : 0xdfe8ff);
   // The sun (or moon) sits up and to the left, so shadows fall down and to the right.
-  T3.sun.position.set(look.x - 10, 22, look.z + 6);
+  T3.sun.position.set(
+    look.x + (ph === 'dusk' ? 14 : -10),
+    ph === 'dusk' || ph === 'dawn' ? 13 : 22,
+    look.z + 6,
+  );
   T3.sun.target.position.copy(look);
   // Lanterns, the nearest lamps' light, and lit windows.
   have(T3.lanternMat);
@@ -109,7 +113,7 @@ function t3Sky(look) {
     l.position.set(x * T3S, 1.35, y * T3S);
     l.intensity = dark * 9 * fl;
   });
-  T3.glows.forEach(m => (m.opacity = dark * 0.95));
+  T3.glows.forEach(m => (m.opacity = dark * (wet ? 1 : 0.95)));
   // Fireflies on clear nights.
   have(T3.flies);
   const fp = T3.flies.geometry.attributes.position,
@@ -171,6 +175,7 @@ function t3Overlay(W, H) {
   /** @type {any[]} */
   const shown = [];
   T3.scr = shown;
+  marketScene(g, (x, h, z) => scr(x * T3S, h * T3S, z * T3S));
   TW.men.forEach(m => {
     const p = scr(m.x * T3S, 1.25, m.y * T3S);
     if (!p.ok || p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) return;

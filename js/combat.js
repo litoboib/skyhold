@@ -1,3 +1,4 @@
+import { recordLoss, legendAfter, reportTown } from './hold.js';
 // Dungeon combat: monsters, elemental matchups, battle results, relics and level climbs.
 // The battles themselves run in raid.js.
 import { t } from './text.js';
@@ -5,7 +6,8 @@ import { MAX_LV, PARTY_MAX, ROLE } from './champions.js';
 import { DEPTHS, FAMILY, MONSTER } from './monsters.js';
 import { RUN, S, allC, rand, rnd } from './core.js';
 import { fearful, floorOf, setFloor } from './units.js';
-import { bondPairs, griefFor, relV } from './relationships.js';
+import { expEligible } from './wildgate.js';
+import { remember, bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
 import { RAID } from './dungeons.js';
 
@@ -64,6 +66,11 @@ export function runResult(w, team, L) {
     const dn = new Set(dead.map(t => t.name));
     S.champs = S.champs.filter(c => !dn.has(c.name));
   }
+  if (team.length)
+    reportTown(
+      (w ? 'Victory' : 'Return') + ' on level ' + L + ' · ' + (team.length - k) + ' survivors.',
+    );
+  dead.forEach(recordLoss);
   const rec = [];
   let had = false;
   S.stash = S.stash || [];
@@ -75,6 +82,7 @@ export function runResult(w, team, L) {
     had = true;
     if (rand() >= 0.25) return;
     const got = it.sort(() => rand() - 0.5).slice(0, 1 + rnd(it.length));
+    for (const it of got) if (it.saga) it.saga.heir = d.name;
     S.stash.push(...got);
     rec.push(
       got.length === it.length && it.length > 1
@@ -86,6 +94,27 @@ export function runResult(w, team, L) {
           }),
     );
   });
+  // Only count available reserves. A job or an expedition is already a posting.
+  for (const c of expEligible()) {
+    if (fearful(c)) continue;
+    c.missedRuns = Math.min(3, (c.missedRuns || 0) + 1);
+    if (c.missedRuns === 3) remember(c, { kind: 'wait' });
+  }
+  for (const c of S.champs) {
+    const weapon = c.eq?.main;
+    if (weapon && w) {
+      const saga = (weapon.saga ||= { victories: 0, bearers: [] });
+      saga.victories++;
+      if (!saga.bearers.includes(c.name)) saga.bearers = [...saga.bearers, c.name].slice(-8);
+      if (!saga.title && (saga.victories >= 5 || weapon.g === 'legendary')) {
+        saga.title = ['Dawnkeeper', 'Starfall', 'Thornsong', 'Emberwake'][c.name.length % 4];
+        weapon.n = saga.title + ' · ' + weapon.n;
+      }
+    }
+    legendAfter(c, w);
+    delete c.missedRuns;
+    remember(c, { kind: w ? 'win' : 'loss', floor: L });
+  }
   const grief = [].concat(...dead.map(t => griefFor(t.name, 1)));
   bondPairs(S.champs, w ? 6 : 3);
   S.champs.forEach(c => {

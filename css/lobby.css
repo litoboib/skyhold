@@ -245,3 +245,134 @@
   border-radius: 14px;
   padding: 12px;
 }
+#journal-open {
+  background: linear-gradient(#624830, #33261e);
+  color: #ffdfa2;
+  border-color: #d6ad68;
+  min-height: 40px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#journal {
+  color: #fcf1da;
+  background: #172626;
+  width: min(94vw, 480px);
+  max-width: none;
+  max-height: none;
+  height: min(90dvh, 740px);
+  margin: auto;
+  border: 1px solid #ccad73;
+  border-radius: 18px;
+  padding: 0;
+  box-shadow: 0 20px 64px #0008;
+  font: calc(14px * var(--ts, 1))/1.48 system-ui;
+}
+#journal[open] {
+  display: flex;
+  flex-direction: column;
+}
+#journal::backdrop {
+  background: #0b1017b8;
+}
+#journal header {
+  background: linear-gradient(130deg, #304947, #172727);
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid #be965966;
+}
+#journal h2,
+#journal h3 {
+  font-family: Georgia, serif;
+  color: #ffdf9f;
+  margin: 4px 0 10px;
+  line-height: 1.2;
+}
+#journal h2 {
+  font-size: 1.9em;
+}
+#journal h3 {
+  font-size: 1.26em;
+}
+#journal nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+#journal button,
+#journal select {
+  background: #354945;
+  color: #fff2d7;
+  border: 1px solid #90a39c66;
+  border-radius: 8px;
+  padding: 7px;
+  min-height: 42px;
+  font: inherit;
+  cursor: pointer;
+}
+#journal button[aria-pressed='true'],
+#journal button:not(:disabled):hover {
+  background: #f3cd84;
+  color: #251c0c;
+}
+#journal button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#journal button[data-j='close'] {
+  float: right;
+  width: 42px;
+}
+#journal main {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+#journal article {
+  border: 1px solid #dacba22e;
+  border-radius: 12px;
+  background: #233433;
+  padding: 14px;
+  margin: 0 0 10px;
+}
+#journal p {
+  margin: 8px 0;
+}
+#journal article button {
+  margin: 4px 5px 0 0;
+  padding: 8px 12px;
+}
+#journal small {
+  display: block;
+  color: #adc9be;
+  letter-spacing: 0.05em;
+}
+#journal select {
+  width: 100%;
+  margin-bottom: 10px;
+}
+#journal [role='status']:not(:empty) {
+  position: sticky;
+  top: 0;
+  background: #ffe4ad;
+  color: #281d10;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  z-index: 1;
+}
+#journal ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#journal li {
+  padding: 8px 0;
+  border-top: 1px solid #ffffff22;
+}
+@media (max-width: 400px) {
+  #lobby .lchip {
+    font-size: 12px;
+    gap: 5px;
+    padding: 5px 7px;
+  }
+}

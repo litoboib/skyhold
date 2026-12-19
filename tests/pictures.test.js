@@ -75,7 +75,8 @@ async function changed(page, a, b) {
 async function check(page, name) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
-  const shot = await page.screenshot(),
+  // Page animations (the floating island and so on) stop for the shot, so timing cannot move them.
+  const shot = await page.screenshot({ animations: 'disabled' }),
     file = path.join(DIR, name + '.png'),
     fresh = path.join(DIR, name + '.new.png');
   if (UPDATE || !fs.existsSync(file)) {
@@ -211,6 +212,9 @@ module.exports = {
     await page.waitForFunction(() => I3 && T3 && T3.ready, null, { timeout: 30000 });
     // the picture waits until you have walked in and the camera has caught up with you
     await page.waitForFunction(() => IN && IN.you && !IN.you.path.length, null, { timeout: 30000 });
+    // Less motion asked for: glows that pulse with time hold still, so the shot cannot catch them
+    // at another moment.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForTimeout(1500);
   }),
 };

@@ -8,6 +8,8 @@ type Res = Record<string, number>;
 
 /** A piece of gear or a consumable, in a bag, a slot or the stash. */
 interface Item {
+  saga?: { victories: number; bearers: string[]; title?: string; heir?: string };
+
   /** kind: a GEAR key (weapon1h, helm, ...) or a CONSUMABLE key (potion, tonic, ...) */
   k: string;
   /** power (gear) */
@@ -34,7 +36,36 @@ interface Idle {
 }
 
 /** A champion, in the party (S.champs) or the reserve (S.bench). */
+interface ChampionMemory {
+  kind: 'meal' | 'win' | 'loss' | 'grief' | 'rescue' | 'wait' | 'spar' | 'swore' | 'feast';
+  who?: string;
+  floor?: number;
+}
+interface HoldResident {
+  coin: number;
+  trust: number;
+  training: number;
+  activity?: string;
+  room?: string;
+  illUntil?: number;
+  partner?: string;
+  married?: boolean;
+  since?: number;
+  rumor?: string;
+  visited?: number;
+  trained?: number;
+  duel?: number;
+  peace?: number;
+  declined?: number;
+  quest?: { kind: string; goal: string; who?: string; done?: boolean; claimed?: boolean };
+}
 interface Champion {
+  life?: HoldResident;
+  recoveringUntil?: number;
+
+  memories?: ChampionMemory[];
+  missedRuns?: number;
+  look?: Record<string, number>;
   name: string;
   /** tank, healer, damage, enhancer, sabotager */
   role: string;
@@ -150,6 +181,17 @@ interface Decor {
 
 /** The whole save. */
 interface Save {
+  journal?: {
+    vigilUntil?: number;
+    rep: number;
+    news: { day: number; line: string }[];
+    stock: Record<string, { day: number; left: number }>;
+    decor: string[];
+    honors: { name: string; wins: number; weapon: string; deed: string; held?: boolean }[];
+    festival?: number;
+    cache?: number;
+    found?: number;
+  };
   /** the save layout's version (SAVE_STEPS in js/core.js) */
   v: number;
   res: Res;

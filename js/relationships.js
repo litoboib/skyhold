@@ -5,6 +5,25 @@ import { S, allC, rand, rnd } from './core.js';
 
 export const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a),
   relV = (a, b) => (S.rel || {})[rk(a, b)] || 0;
+// Store facts only, never references to characters, gear or combat state.
+/** @param {Champion} c @param {ChampionMemory} event */
+export function remember(c, event) {
+  const previous = (c.memories || []).filter(m => {
+    if (event.kind === 'win' || event.kind === 'loss')
+      return !['win', 'loss', 'wait'].includes(m.kind);
+    return m.kind !== event.kind || m.who !== event.who;
+  });
+  c.memories = [event, ...previous].slice(0, 6);
+}
+
+/** @param {ChampionMemory} event */
+export function recall(event) {
+  const name = (event.who || '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+  return t('soc.recall.' + event.kind, { name, level: event.floor });
+}
 export function relAdd(a, b, v) {
   if (a === b) return;
   S.rel = S.rel || {};
@@ -77,6 +96,9 @@ export function bfEvents() {
         b.rs = Math.min(100, (b.rs ?? 50) + 8);
         txt = t('rel.swore', { a: a.name, b: b.name });
       }
+      const kind = k === 0 ? 'feast' : k === 1 ? 'spar' : 'swore';
+      remember(a, { kind, who: b.name });
+      remember(b, { kind, who: a.name });
       S.evts = (S.evts || []).concat({ t: Date.now(), a: a.name, b: b.name, txt }).slice(-30);
       S.evNew = txt;
     }
@@ -98,6 +120,7 @@ export function griefFor(dn, f) {
       const big = v >= 60;
       c.hap = Math.max(0, (c.hap ?? 50) - (big ? 20 : 10) * f);
       c.rs = Math.max(0, (c.rs ?? 50) - (big ? 15 : 8) * f);
+      remember(c, { kind: 'grief', who: dn });
       c.grief = { n: dn, h: Math.max((c.grief && c.grief.h) || 0, big ? 48 : 24) };
       out.push(t(big ? 'rel.griefBest' : 'rel.grief', { name: c.name, dead: dn }));
     }

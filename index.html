@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="css/battle.css" />
     <link rel="stylesheet" href="css/places.css" />
     <link rel="stylesheet" href="css/creator.css" />
+    <link rel="stylesheet" href="css/atelier.css" />
     <link rel="stylesheet" href="css/last.css" />
   </head>
   <body>
@@ -31,9 +32,10 @@
       <span id="save-message"></span>
       <button id="save-retry" data-t="save.retry">Retry save</button>
     </div>
+    <dialog id="journal" aria-label="Town Journal"></dialog>
     <div id="lobby">
       <div class="ltop">
-        <div class="lchip">🏝️ <b>Skyhold</b></div>
+        <button id="journal-open" class="lchip" hidden>📖 Journal</button><div id="brand" class="lchip">🏝️ <b>Skyhold</b></div>
         <div class="lchip" id="lres"></div>
       </div>
       <div class="lbadge" id="lbreak"></div>

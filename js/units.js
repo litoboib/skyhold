@@ -1,3 +1,4 @@
+import { recordLoss } from './hold.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -321,6 +322,7 @@ export function tryPromote(c) {
       .concat(c.inv || [])
       .forEach(it => it && S.stash.push(it));
     S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], L: floorOf(c) });
+    recordLoss(c);
     const gm = griefFor(c.name, 1);
     msg = t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
     died = true;
