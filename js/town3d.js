@@ -12,6 +12,7 @@ import { D3 } from './delve3d.js';
 import { I3 } from './inside3d.js';
 import { draw } from './ui.js';
 import { SET } from './settings.js';
+import { PACKS } from './packs.js';
 
 /** @type {Town3D | null} */
 export let T3 = null;
@@ -390,6 +391,19 @@ function t3Create() {
     e => t3Fail('the art failed to load: ' + (e && e.message)),
   );
 }
+// Where each model in js/packs.js is downloaded from: the installable app lists its copies
+// (window.SKYHOLD_PACKS, written by scripts/build.js); the game run from source (npm start)
+// reads them from assets/packs/; the single-file build has none (it opens from disk, with
+// nothing beside it).
+export const PACK_WAIT = 20000;
+export function packUrls() {
+  const w = /** @type {{ SKYHOLD_PACKS?: Record<string, string> }} */ (
+    /** @type {unknown} */ (window)
+  );
+  if (w.SKYHOLD_PACKS) return w.SKYHOLD_PACKS;
+  if (typeof __BUILD__ !== 'undefined') return {};
+  return Object.fromEntries(Object.keys(PACKS).map(n => [n, 'assets/packs/' + n + '.glb']));
+}
 // Decodes the packed models (js/assets3d.js) and keeps each kit piece as a list of
 // geometry + material pairs, lit (the kit ships unlit materials) and with crisp texels.
 function t3LoadAll() {
@@ -499,32 +513,38 @@ function t3LoadAll() {
       }),
     );
   // Champions' own rigged models: measured once, standing, so each can be sized to the rest.
-  const rigs = Object.entries((typeof A3D !== 'undefined' && A3D.custom) || {})
-    .filter(([, v]) => v.glb)
-    .map(([n, v]) =>
-      parse(v.glb).then(
-        g => {
-          // A model that cannot be set up is skipped (its champion keeps the usual body);
-          // it never stops the rest of the 3D view.
-          try {
-            g.scene.updateMatrixWorld(true);
-            const box = new THREE.Box3().setFromObject(g.scene),
-              h = box.max.y - box.min.y || 1;
-            view.rigs = view.rigs || {};
-            view.rigs[n] = {
-              scene: g.scene,
-              clips: t3RigClips(g.animations || []),
-              s: 1.15 / h,
-              y0: box.min.y,
-              cx: (box.min.x + box.max.x) / 2,
-              cz: (box.min.z + box.max.z) / 2,
-            };
-          } catch (e) {
-            console.warn('Custom model ' + n + ' could not be used:', e);
-          }
-        },
-        e => console.warn('Custom model ' + n + ' failed to load:', e),
-      ),
+  // A model that cannot be set up is skipped (its champion keeps the usual body); it never
+  // stops the rest of the 3D view.
+  const rig = n => g => {
+      try {
+        g.scene.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(g.scene),
+          h = box.max.y - box.min.y || 1;
+        view.rigs = view.rigs || {};
+        view.rigs[n] = {
+          scene: g.scene,
+          clips: t3RigClips(g.animations || []),
+          s: 1.15 / h,
+          y0: box.min.y,
+          cx: (box.min.x + box.max.x) / 2,
+          cz: (box.min.z + box.max.z) / 2,
+        };
+      } catch (e) {
+        console.warn('Custom model ' + n + ' could not be used:', e);
+      }
+    },
+    failed = n => e => console.warn('Custom model ' + n + ' failed to load:', e),
+    rigs = Object.entries((typeof A3D !== 'undefined' && A3D.custom) || {})
+      .filter(([, v]) => v.glb)
+      .map(([n, v]) => parse(v.glb).then(rig(n), failed(n))),
+    // Models kept as separate files (js/packs.js): downloaded, and given up on after
+    // PACK_WAIT ms so a slow connection never holds the view back (the champion keeps the usual
+    // body until it arrives).
+    packs = Object.entries(packUrls()).map(([n, url]) =>
+      Promise.race([
+        loader.loadAsync(url).then(rig(n), failed(n)),
+        new Promise(ok => setTimeout(ok, PACK_WAIT)),
+      ]),
     );
   view.mats = mats;
   // Clips are packed as 16-bit integers in base64 (scripts/pack3d.mjs): times in milliseconds,
@@ -549,7 +569,7 @@ function t3LoadAll() {
       ),
     );
   }
-  return Promise.all([...kit, ...chars, ...rigs]);
+  return Promise.all([...kit, ...chars, ...rigs, ...packs]);
 }
 // One group of an indexed geometry as a geometry of its own.
 function t3Sub(geo, start, count) {

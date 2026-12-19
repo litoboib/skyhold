@@ -17,6 +17,9 @@ const KB = 1024,
     // The packed 3D art (js/assets3d.js); raised from 1000 KB for the village houses and
     // Quaternius' figures.
     art: 1650 * KB,
+    // Each model kept as a file of its own (assets/packs, scripts/packs.mjs): downloaded by the
+    // installable app, not part of the single file (the art check's size for a champion).
+    pack: 400 * KB,
     // From opening the page until the lobby can be used.
     ready: 1500 * SLOW,
     // From walking into town until the 3D town is drawn.
@@ -43,6 +46,13 @@ module.exports = {
       ['art', 'js/assets3d.js'],
     ])
       ok(size(f) <= LIMIT[k], `${f} is ${kb(size(f))}, over its limit of ${kb(LIMIT[k])}`);
+    const packs = path.join(ROOT, 'assets/packs');
+    if (fs.existsSync(packs))
+      for (const f of fs.readdirSync(packs).filter(f => f.endsWith('.glb')))
+        ok(
+          size('assets/packs/' + f) <= LIMIT.pack,
+          `assets/packs/${f} is ${kb(size('assets/packs/' + f))}, over ${kb(LIMIT.pack)} for one model`,
+        );
   },
   'the game starts and shows the 3D town in time': async () => {
     const page = await open();

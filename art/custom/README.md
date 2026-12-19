@@ -11,7 +11,9 @@ Put GLB files here, one model per file, named plainly in lower case with dashes
 - **Textures:** one colour texture, 1024×1024 for a champion or boss, 512 for a monster, 256 for
   a small prop. Normal, roughness and metal maps are not used (the game's lighting is simple):
   leave them out.
-- **Room:** the one-file game has almost no space left; see the art check before adding models.
+- **How they reach the game:** `node scripts/packs.mjs` shrinks each GLB here into
+  `assets/packs/`. The phone app downloads them as separate files; the single-file game goes
+  without them (see "3D art" in the main README). Each must end up under 400 KB.
 - **Facing:** front toward +z, standing on the ground (y = 0), about real-world size in metres.
 
 Adding a file here does not put it in the game yet: say where it should appear (for example

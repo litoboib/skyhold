@@ -2,3 +2,4 @@ node_modules/
 dist/
 tests/pictures/*.new.png
 coverage/
+dist-test/

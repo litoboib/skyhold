@@ -121,9 +121,12 @@ export function t3Arm(o, c) {
 //   with a breath when standing, a bob and lean when walking, a swing to strike and a fall.
 // Example: const T3CUSTOM = { Wrenik: 'mage1' };
 const T3CUSTOM = {};
+// A model packed into the game (A3D.custom), or one downloaded as its own file (js/packs.js)
+// once it has arrived (until then the champion keeps the usual body).
+const packed = k => typeof A3D !== 'undefined' && !!A3D.custom && !!A3D.custom[k];
 export const t3CustomOf = c => {
   const k = c && T3CUSTOM[c.name];
-  return k && typeof A3D !== 'undefined' && A3D.custom && A3D.custom[k] ? k : null;
+  return k && (packed(k) || !!(T3 && T3.rigs && T3.rigs[k])) ? k : null;
 };
 // The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.
 function t3CustomGeo(k) {
@@ -324,7 +327,7 @@ export function t3Own(c) {
   if (!k) return null;
   have(T3);
   if (T3.rigs && T3.rigs[k]) return t3Rigged(c, k);
-  return A3D.custom[k].p ? t3Puppet(c, k) : null;
+  return packed(k) && A3D.custom[k].p ? t3Puppet(c, k) : null;
 }
 export function t3Man(m, scene) {
   have(T3);

@@ -15,6 +15,7 @@ module.exports = {
     'ingredients.js',
     'life.js',
     'monsters.js',
+    'packs.js',
     'skills.js',
     'text.js',
   ],
