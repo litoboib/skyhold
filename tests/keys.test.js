@@ -168,7 +168,12 @@ module.exports = {
       ok(Math.hypot(b[0] - a[0], b[1] - a[1]) > 30, `the stick walked (${a} to ${b})`);
       eq(await page.locator('.stick:not([hidden])').count(), 0, 'the stick goes when let go');
       // In a battle the stick leads the party while exploring.
-      await page.evaluate(() => startDungeon(1));
+      // Level 1 can put goblins by the entrance, and monsters waking stop the march: keep them
+      // from arriving, so only the stick decides.
+      await page.evaluate(() => {
+        startDungeon(1);
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+      });
       await page.waitForFunction(() => window.R && R.t > 0.5);
       const r = await page.locator('#rcv').boundingBox(),
         rx = r.x + r.width / 4,
