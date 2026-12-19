@@ -7,9 +7,9 @@ import { famOf, kindOf } from './combat.js';
 import { R, RCOL, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
-import { delveShown } from './delve.js';
+import { delveSeen, delveShown } from './delve.js';
 import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
-import { fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
+import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
   const m = R.map,
@@ -528,15 +528,9 @@ export function raidDraw() {
   });
   // Liberated plazas: a raised banner and cheering townsfolk.
   R.map.camps.forEach(k => {
-    if (!town || !k.freed || !vis(k.x, k.y, 120)) return;
-    x.fillStyle = '#5a4a3a';
-    x.fillRect(k.x + 50, k.y - 70, 4, 60);
-    x.fillStyle = '#4f7fd9';
-    x.beginPath();
-    x.moveTo(k.x + 54, k.y - 70);
-    x.lineTo(k.x + 84, k.y - 62 + Math.sin(R.t * 4) * 3);
-    x.lineTo(k.x + 54, k.y - 52);
-    x.fill();
+    if (!town || !vis(k.x, k.y, 120) || !delveSeen(k)) return;
+    districtBanner(x, k, k.x + 52, k.y - 10, 1);
+    if (!k.freed) return;
     for (let i = 0; i < 4; i++) {
       const vx = k.x - 60 + i * 18,
         vy = k.y + 60 - Math.abs(Math.sin(R.t * 5 + i)) * (k.cheer > 0 ? 6 : 1.5);

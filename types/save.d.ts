@@ -70,6 +70,7 @@ interface Champion {
   rs?: number;
   /** happiness, 0 to 100 */
   hap?: number;
+  mealDay?: number; // local YYYYMMDD, shared across indoor and street conversations
   /** mourning a fallen friend: their name, and hours left */
   grief?: { n: string; h: number };
   /** work experience (hours worked), before job skills */

@@ -174,3 +174,86 @@ export function fxDrawDeco(x, deco, ox, oy, vw, vh) {
     }
   });
 }
+
+// One district standard for the flat map and the 3D camera's overlay.
+// The red fork and the blue star are distinguishable without colour.
+export function districtBanner(ctx, camp, x, y, scale) {
+  const motion = fxOn(),
+    free = camp.freed;
+  const age = free && motion ? 4 - camp.cheer : 4;
+  const wave = motion ? R.t * 4 + camp.i : 0;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = '#0c1019aa';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 10, 3, 0, 0, 7);
+  ctx.fill();
+  if (age < 1.5) {
+    const p = age / 1.5;
+    ctx.save();
+    ctx.globalAlpha = 1 - p;
+    ctx.strokeStyle = '#ffdf88';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9 + 50 * p, 4 + 20 * p, 0, 0, 7);
+    ctx.stroke();
+    ctx.fillStyle = '#fff3b2';
+    for (let i = 0; i < 14; i++) {
+      const t = Math.max(0, p - (i % 4) * 0.06);
+      const dx = Math.sin(i * 2.4) * 34 * Math.sqrt(t);
+      ctx.fillRect(dx, -10 - t * (60 + (i % 5) * 12), 2, 4);
+    }
+    ctx.restore();
+  }
+  ctx.fillStyle = '#251923';
+  ctx.fillRect(-2.5, -65, 5, 65);
+  ctx.fillStyle = '#dfae61';
+  ctx.fillRect(-1, -65, 2, 64);
+  ctx.save();
+  ctx.translate(0, -67);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = '#ffdd85';
+  ctx.fillRect(-3, -3, 6, 6);
+  ctx.restore();
+  ctx.translate(1, -62 + 32 * Math.pow(1 - Math.min(1, age / 0.65), 3));
+  const bend = i => Math.sin(i * 0.16 - wave) * i * 0.1;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  for (let i = 4; i <= 40; i += 4) ctx.lineTo(i, bend(i));
+  ctx.lineTo(free ? 34 : 26, 12 + bend(30));
+  for (let i = 40; i >= 0; i -= 4) ctx.lineTo(i, 24 + bend(i));
+  ctx.closePath();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#191625';
+  ctx.stroke();
+  const silk = ctx.createLinearGradient(0, 0, 40, 0);
+  silk.addColorStop(0, free ? '#152e67' : '#641126');
+  silk.addColorStop(0.48, free ? '#2979bc' : '#ce3938');
+  silk.addColorStop(1, free ? '#132d6e' : '#6b0c23');
+  ctx.fillStyle = silk;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = free ? '#ffdc79' : '#ed9462';
+  ctx.stroke();
+  ctx.translate(15, 12 + bend(15));
+  ctx.fillStyle = '#fff3bc';
+  ctx.beginPath();
+  if (free) {
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4,
+        r = i % 2 ? 3 : 9;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+  } else {
+    ctx.moveTo(-9, -6);
+    ctx.lineTo(0, 1);
+    ctx.lineTo(9, -6);
+    ctx.lineTo(6, 3);
+    ctx.lineTo(0, 7);
+    ctx.lineTo(-6, 3);
+  }
+  ctx.fill();
+  ctx.restore();
+}

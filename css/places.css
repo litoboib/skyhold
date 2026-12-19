@@ -305,3 +305,19 @@
 #tbar .wx {
   white-space: nowrap;
 }
+.ipan .talk-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+  align-items: center;
+  text-align: center;
+}
+.ipan .talk-options .cta {
+  margin: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px;
+  white-space: normal;
+  font-size: calc(13px * var(--ts, 1));
+}

@@ -35,6 +35,20 @@ const runOut = () => {
   }
 };
 
+// The 3D camera eases after its target; wait until it has stopped (the battle paused first).
+const camStill = page =>
+  page.waitForFunction(
+    () => {
+      const l = window.D3 && D3.look,
+        k = l ? l.x.toFixed(1) + ',' + l.z.toFixed(1) : '';
+      const still = !!l && window.lastLook === k;
+      window.lastLook = k;
+      return still;
+    },
+    null,
+    { polling: 300 },
+  );
+
 module.exports = {
   'the goblin town (level 1) can be won': () =>
     // Seeded: the same fight every run (unseeded, a rare unlucky one can be lost).
@@ -124,7 +138,11 @@ module.exports = {
         const u = R.units[0],
           badge = () => qs(byId('rparty').children[0], '.pail'),
           was = badge().hidden,
-          g = R.gobs[0];
+          far = o => Math.hypot(o.x - u.x, o.y - u.y),
+          g = R.gobs.reduce((a, b) => (far(b) > far(a) ? b : a));
+        // Level 1 can put goblins beside the entrance: the bleeder is the farthest one, and the
+        // others never arrive, so only the bleed hurts.
+        R.gobs.forEach(o => o !== g && (o.spawnAt = Infinity));
         u.def = 999; // armor does not lessen a bleed
         raidAfflict(u, g, 'bleed');
         raidHud();
@@ -291,6 +309,9 @@ module.exports = {
         await newGame(page);
         await page.evaluate(() => startDungeon(1));
         await page.waitForFunction(() => window.R && R.t > 0.5);
+        // Paused, so a slow drag on a busy test machine is not mistaken for the party walking.
+        await page.evaluate(() => (R.speed = 0));
+        await camStill(page);
         // Where the camera looks, in map units (the 3D view's target, else the flat map's centre).
         const cam = () =>
           page.evaluate(() =>
@@ -423,16 +444,21 @@ module.exports = {
   'holding or tapping a monster shows its card': () =>
     withPage(async page => {
       await newGame(page);
-      await page.evaluate(() => startDungeon(1));
-      await page.waitForFunction(() => window.R && R.t > 1);
+      // A second of battle, stepped here: a slow test machine draws few frames, and game time
+      // only moves a little each frame.
+      await page.evaluate(() => {
+        startDungeon(1);
+        for (let i = 0; i < 21; i++) raidStep(0.05);
+        R.speed = 0;
+      });
       // A monster in sight just ahead of the party, kept still.
       await page.evaluate(() => {
-        R.speed = 0;
         const g = R.gobs.find(g => !g.boss);
         g.x = g.hx = R.lead.x + 20;
         g.y = g.hy = R.lead.y - 90;
         window.testMon = g;
       });
+      await camStill(page);
       await page.waitForFunction(() => (D3.scr || []).some(s => s.o === window.testMon));
       const at = await page.evaluate(() => {
           const s = D3.scr.find(s => s.o === window.testMon),

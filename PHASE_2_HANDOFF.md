@@ -4,7 +4,7 @@ This is the complete updated source project. It contains all the files from the 
 
 ## Current scope
 
-The owner wants dungeon testing limited to **Goblin Town, Level 1** until they say otherwise. This limit applies to testing. Normal game progression stays intact. Keep permadeath and automatic recovery only. The general test, balance and soak commands in the older project notes can enter later dungeons. Use the scoped commands below for now.
+The owner wants dungeon testing limited to **Goblin Town, Level 1** until they say otherwise. This limit applies to testing. Normal game progression stays intact. Keep permadeath and automatic recovery only. Since merging into the main branch, the general test, balance and soak commands also stay on Level 1, so either set of commands is safe.
 
 ## Player changes
 

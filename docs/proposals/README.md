@@ -1,0 +1,11 @@
+# Design proposals
+
+Design documents the owner had written outside this project (with ChatGPT). They are
+**proposals, not approved work**: nothing in them is built until the owner says so, and the
+owner's rules in CLAUDE.md always win over them.
+
+| Document | What it covers | First step it asks for |
+| --- | --- | --- |
+| ART_DIRECTION.md | The target look, art and lighting rules, phone limits | A read-only art and speed check (its section 16) |
+| CHAMPION_DESIGN.md | Champion classes, skills, growth | A read-only review (done once, December 2026) |
+| TOWN_ECONOMY.md | Resources, buildings, workers, trade | A read-only economy check (its section 21) |

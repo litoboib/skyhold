@@ -1,5 +1,6 @@
 // Building interiors: walk inside a town building (ROOMS in data.js). The stick walks (js/stick.js);
 // tap furniture to use it, tap a champion to chat with them or take control of them.
+import { wxNow } from './weather.js';
 import { t } from './text.js';
 import { RI, SKINS } from './champions.js';
 import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
@@ -264,6 +265,7 @@ export function inTap(x, y) {
     }
   }
   IN.arrive = !!IN.sel;
+  IN.msg = '';
   IN.tap = { x, y, t: 0.5 };
   inPanel();
   if (IN.arrive && !you.path.length) {
@@ -294,24 +296,89 @@ function inReach() {
   }
   inPanel();
 }
+// One conversation follows the same rules in the streets and inside buildings.
+export function conversation(scene, action, attr) {
+  if (!['chat', 'plans', 'feel', 'meal', 'bye'].includes(action)) return false;
+  const m = scene.sel.m,
+    c = m.c,
+    hero = scene.you.c;
+  if (action === 'bye' || !allC().includes(c) || c === hero) {
+    scene.sel = null;
+    scene.msg = '';
+    return true;
+  }
+  const now = new Date();
+  const day = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  const key = rk(hero.name, c.name);
+  scene.chats = scene.chats || {};
+  let line = '',
+    note = '',
+    icon = '💬';
+  if (action === 'chat') {
+    const bad = clash(hero, c);
+    line = vpick(bad ? ROOMTALK.clash : ROOMTALK.warm);
+    if (bad) icon = '😤';
+    if (!scene.chats[key]) {
+      scene.chats[key] = 1;
+      relAdd(hero.name, c.name, bad ? -1 : 1.5);
+      c.hap = Math.max(0, Math.min(100, (c.hap ?? 50) + (bad ? -1 : 1)));
+      note = t(bad ? 'walk.clash' : 'walk.closer');
+      save();
+    }
+  } else if (action === 'plans') {
+    const weather = wxNow();
+    if (m.r === 'wander') note = weather.w.e + ' ' + weather.w.n;
+    line = t('walk.plans.' + (m.r === 'wander' || !m.r ? weather.phase : m.r), {
+      weather: weather.w.n,
+    });
+  } else if (action === 'feel') {
+    const h = c.hap ?? 50,
+      bond = relV(hero.name, c.name);
+    icon = mood(c).e;
+    line = t(
+      'walk.feel.' +
+        (h < 25
+          ? 'low'
+          : h < 50
+            ? 'tired'
+            : bond <= -30
+              ? 'cold'
+              : bond >= 30
+                ? 'friend'
+                : h >= 80
+                  ? 'high'
+                  : 'fine'),
+      { name: hero.name },
+    );
+    note = mood(c).n + ' · ' + relLab(bond).n;
+  } else {
+    if (c.mealDay >= day) line = t('walk.fed');
+    else if (!(S.res.food >= 2)) line = t('walk.short');
+    else {
+      S.res.food -= 2;
+      c.mealDay = day;
+      const before = c.hap ?? 50;
+      c.hap = Math.min(100, before + 5);
+      const old = relV(hero.name, c.name);
+      relAdd(hero.name, c.name, 2);
+      save();
+      icon = '🥖';
+      line = t('walk.thanks', { name: hero.name });
+      note = t('walk.gain', {
+        happy: Math.round(c.hap - before),
+        bond: Math.round(relV(hero.name, c.name) - old),
+      });
+    }
+  }
+  m.say = { s: icon, t: 2.5 };
+  scene.you.say = { s: '💬', t: 2.5 };
+  const button = (k, label) => `<button class="cta" data-${attr}="${k}">${t(label)}</button>`;
+  scene.msg = `<b>${c.name}</b> “${line}”${note ? '<br><small>' + note + '</small>' : ''}<div class="talk-options">${button('plans', 'walk.ask')}${button('feel', 'walk.check')}${c.mealDay >= day ? '<small>' + t('walk.fed') + '</small>' : button('meal', 'walk.meal')}${button('bye', 'walk.bye')}</div>`;
+  return true;
+}
 function inAct(a) {
   const s = IN && IN.sel;
-  if (a === 'chat' && s && s.m && IN.you.c) {
-    const a1 = IN.you.c,
-      b1 = s.m.c;
-    IN.chats = IN.chats || {};
-    const k = rk(a1.name, b1.name),
-      cl = clash(a1, b1);
-    if (!IN.chats[k]) {
-      IN.chats[k] = 1;
-      relAdd(a1.name, b1.name, cl ? -1 : 1.5);
-      b1.hap = Math.min(100, (b1.hap ?? 50) + (cl ? -1 : 1));
-    }
-    const line = vpick(cl ? ROOMTALK.clash : ROOMTALK.warm);
-    IN.msg = `<b>${b1.name}:</b> “${line}”${IN.chats[k] > 1 ? '' : `<br><small>${t(cl ? 'walk.clash' : 'walk.closer')}</small>`}`;
-    IN.chats[k]++;
-    s.m.say = { s: cl ? '😤' : '💬', t: 2.5 };
-    IN.you.say = { s: '💬', t: 2.5 };
+  if (s && s.m && IN.you.c && conversation(IN, a, 'ia')) {
     inPanel();
   } else if (a === 'swap' && s && s.m) {
     IN.you.mine = false;
@@ -341,6 +408,11 @@ function inStep(dt) {
   IN.t += dt;
   IN.men.forEach(m => {
     if (m.say && (m.say.t -= dt) <= 0) m.say = null;
+    if (!m.mine && IN.sel?.m === m) {
+      m.mv = false;
+      m.flip = IN.you.x < m.x;
+      return;
+    }
     if (m.path.length) {
       const n = m.path[0],
         dx = n.x - m.x,

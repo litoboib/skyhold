@@ -10,7 +10,7 @@ import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { raidUnitMarks } from './raiddraw.js';
 import { DCELL, delveSeen } from './delve.js';
-import { fxJolt, fxTick } from './fx.js';
+import { districtBanner, fxJolt, fxTick } from './fx.js';
 import { tfxVignette } from './townfx.js';
 import { T3, t3Fit, t3Verify } from './town3d.js';
 import { D3, LIGHT, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
@@ -221,6 +221,15 @@ function d3Overlay(W, H) {
     x.fillStyle = col;
     x.fillRect(p.x - w / 2, p.y, w * Math.max(0, f), 4);
   };
+  if (R.mode === 'raid') {
+    for (const camp of R.map.camps) {
+      if (!d3Seen(camp)) continue;
+      const foot = scr(camp.x + 52, 0, camp.y - 10);
+      if (!foot.ok || foot.y < 0 || foot.y > H + 120 || foot.x < -80 || foot.x > W) continue;
+      const tip = scr(camp.x + 52, 2.5, camp.y - 10);
+      districtBanner(x, camp, foot.x, foot.y, rclamp((foot.y - tip.y) / 67, 0.65, 1.25));
+    }
+  }
   nearMark('raid', x, scr, performance.now());
   R.units.forEach(u => {
     const p = scr(u.x, 1.45, u.y);

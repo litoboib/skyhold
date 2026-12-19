@@ -422,6 +422,7 @@ export function raidHud(full) {
   partyHud();
   miniDraw();
   infoDraw();
+  g('rmsg').classList.toggle('town-notice', R.mode === 'raid');
   g('rmsg').textContent = R.msgT > 0 ? R.msg : '';
   g('rmsg').classList.toggle('on', R.msgT > 0);
   document

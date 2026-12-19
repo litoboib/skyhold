@@ -1,6 +1,6 @@
 # Skyhold — Project Handoff
 
-**Current local handoff** · Read [PHASE_2_HANDOFF.md](PHASE_2_HANDOFF.md) first.
+**Current local handoff** · Read [PHASE_2_HANDOFF.md](PHASE_2_HANDOFF.md), [PHASE_6_HANDOFF.md](PHASE_6_HANDOFF.md) and [PHASE_5_HANDOFF.md](PHASE_5_HANDOFF.md) (in that order: Phase 5 was built after Phase 6).
 Dungeon testing is limited to Goblin Town (Level 1). Use the scoped commands there.
 The branch, PR and broad test instructions below describe the original project.
 

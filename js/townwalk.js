@@ -4,16 +4,15 @@
 // on the flat map is in js/townwalkdraw.js.
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
-import { ROOMTALK } from './life.js';
-import { S, allC, have, save, vpick } from './core.js';
-import { UI } from './dom.js';
+import { S, allC, have, save } from './core.js';
+import { UI, byId } from './dom.js';
 import { wxNow } from './weather.js';
-import { clash, relAdd, relLab, relV, rk } from './relationships.js';
+import { relLab, relV } from './relationships.js';
 import { mood } from './lodge.js';
 import { left } from './defenses.js';
 import { act, hudHtml } from './map.js';
 import { wanderers } from './wander.js';
-import { enterRoom, iEmoji } from './interior.js';
+import { conversation, enterRoom, iEmoji } from './interior.js';
 import { tfxStep } from './townfx.js';
 import { T3, gfxSkip, t3Broken, t3Mount, t3Safe } from './town3d.js';
 import { t3Draw, t3Pick } from './town3dframe.js';
@@ -396,6 +395,7 @@ export function twTap(x, y) {
   you.path = twPath(you, to);
   TW.tap = { x, y, t: 0.5 };
   TW.arrive = true;
+  TW.msg = '';
   twPanel();
   if (!you.path.length) {
     TW.arrive = false;
@@ -468,19 +468,8 @@ function twAct(a, v) {
     TW.sel = null;
     TW.msg = t('walk.youAre', { name: c.name });
     twPanel();
-  } else if (a === 'chat' && TW.sel && TW.sel.m) {
-    const a1 = TW.you.c,
-      b1 = TW.sel.m.c,
-      k = rk(a1.name, b1.name),
-      cl = clash(a1, b1);
-    if (!TW.chats[k]) {
-      relAdd(a1.name, b1.name, cl ? -1 : 1.5);
-      b1.hap = Math.min(100, (b1.hap ?? 50) + (cl ? -1 : 1));
-    }
-    TW.msg = `<b>${b1.name}:</b> “${vpick(cl ? ROOMTALK.clash : ROOMTALK.warm)}”${TW.chats[k] ? '' : `<br><small>${t(cl ? 'walk.clash' : 'walk.closer')}</small>`}`;
-    TW.chats[k] = 1;
-    TW.sel.m.say = { s: cl ? '😤' : '💬', t: 2.5 };
-    TW.you.say = { s: '💬', t: 2.5 };
+  } else if (TW.sel?.m && conversation(TW, a, 'ta')) {
+    if (a === 'meal') byId('thud').innerHTML = hudHtml();
     twPanel();
   }
 }
@@ -504,6 +493,11 @@ function twStep(dt) {
   TW.t += dt;
   TW.men.forEach(m => {
     if (m.say && (m.say.t -= dt) <= 0) m.say = null;
+    if (!m.mine && TW.sel?.m === m) {
+      m.mv = false;
+      m.flip = TW.you.x < m.x;
+      return;
+    }
     if (m.path.length) {
       const n = m.path[0],
         dx = n.x - m.x,
@@ -530,8 +524,19 @@ function twStep(dt) {
     } else {
       m.mv = false;
       if (!m.mine && m.r === 'wander' && (m.wait -= dt) <= 0) {
-        const s = twRandomSpot();
-        if (Math.hypot(s.x - m.x, s.y - m.y) < 500) m.path = twPath(m, s);
+        // Alternate errands with free walks. Stagger arrivals around the door.
+        m.errand = !m.errand;
+        const phase = wxNow().phase;
+        const target =
+          phase === 'night' || phase === 'dusk' ? 'lodge' : phase === 'dawn' ? 'guard' : 'chamber';
+        const place = m.errand && TW.places.find(q => q.key === target);
+        const s = place ? twDoor(place) : twRandomSpot();
+        if (place) {
+          s.x += Math.round(Math.random() * 4 - 2) * 22;
+          if (twBlocked(s.x, s.y)) s.x = twDoor(place).x;
+          m.path = twPath(m, s);
+          m.wait = 4;
+        } else if (Math.hypot(s.x - m.x, s.y - m.y) < 500) m.path = twPath(m, s);
         else m.wait = 1;
       }
     }

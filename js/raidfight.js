@@ -98,7 +98,9 @@ export function raidHurtGob(g, d, u, kind) {
           },
         ),
       );
-      emit('sound', 'win');
+      // The last district already gets the battle victory fanfare.
+      if (R.mode !== 'raid') emit('sound', 'win');
+      else if (!R.auto && R.map.camps.some(c => !c.freed)) emit('sound', 'liberate');
     }
   }
 }

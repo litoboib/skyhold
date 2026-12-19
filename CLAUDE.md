@@ -27,6 +27,9 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 - **Portraits grow with stars (planned, for when the owner adds unit pictures).** Each star
   promotion should make a champion's portrait look more impressive: a "cooler" version per star,
   not only more stars under it. Plan picture slots per class and star (`portrait()` in hero.js).
+- **Before starting on new 3D art** (new models, textures or lighting), remind the owner of the
+  read-only art and speed check in `docs/proposals/ART_DIRECTION.md` (section 16) and offer to run
+  it first. The owner asked to be reminded then, not before.
 - Deferred until the owner decides: difficulty curve, taverns, furniture crafting, bounties,
   Magic Tower wings, multiple parties, kitchen/recipes, a rigged model for Mara.
 

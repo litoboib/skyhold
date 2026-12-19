@@ -1,4 +1,5 @@
 // Settings dialog and sound effects.
+import { R } from './raid.js';
 import { t } from './text.js';
 import { on } from './hooks.js';
 import { copyText, errClear, errLog } from './crash.js';
@@ -20,11 +21,65 @@ applyTextSize();
 let AC = null;
 // The rules ask for sounds with a signal (js/hooks.js).
 on('sound', k => sfx(k));
+// One impact per short real-time window, even on multi-target spells at 4x.
+let nextImpact = 0;
+on('fx', (kind, target, from, colour, heavy) => {
+  if (kind !== 'hit' || !R || R.mode !== 'raid' || R.auto || document.hidden) return;
+  const now = performance.now();
+  if (now < nextImpact) return;
+  nextImpact = now + 110;
+  sfx(
+    heavy ? 'crush' : from && (from.beh === 'ranged' || from.beh === 'healer') ? 'magic' : 'clash',
+  );
+});
+
+// Short pitch sweeps give sword strikes a low body and metallic edge.
+// Bell partials overlap as each district is reclaimed.
+function battleSound(ac, key, volume) {
+  const note = (start, end, duration, level, delay = 0, type = 'sine') => {
+    const at = ac.currentTime + delay;
+    const oscillator = ac.createOscillator(),
+      gain = ac.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(start, at);
+    oscillator.frequency.exponentialRampToValueAtTime(end, at + duration);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level * volume, at + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.00001, at + duration);
+    oscillator.connect(gain).connect(ac.destination);
+    oscillator.start(at);
+    oscillator.stop(at + duration + 0.01);
+  };
+  if (key === 'liberate') {
+    [392, 587.33, 784].forEach((f, i) => {
+      note(f, f, 0.8, 0.12, i * 0.115);
+      note(f * 2.01, f * 2, 0.38, 0.036, i * 0.115);
+    });
+  } else if (key === 'magic') {
+    note(1046, 523, 0.16, 0.052);
+    note(1568, 784, 0.11, 0.024);
+  } else if (key === 'clash' || key === 'crush') {
+    const heavy = key === 'crush';
+    note(
+      heavy ? 180 : 300,
+      heavy ? 45 : 90,
+      heavy ? 0.24 : 0.13,
+      heavy ? 0.18 : 0.095,
+      0,
+      'triangle',
+    );
+    note(heavy ? 840 : 1620, heavy ? 580 : 1260, 0.09, 0.04);
+  } else return false;
+  return true;
+}
 export function sfx(k) {
   const v = SET.muted ? 0 : ((SET.master / 100) * SET.sfx) / 100;
   if (v <= 0) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended' && navigator.userActivation?.isActive)
+      void AC.resume().catch(() => {});
+    if (battleSound(AC, k, v)) return;
     const N =
       {
         tap: [[660, 0.06]],

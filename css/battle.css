@@ -338,6 +338,20 @@
   transition: opacity 0.3s;
   pointer-events: none;
 }
+/* Leave the battle and the map button visible on narrow screens. */
+.rmsg.town-notice {
+  top: 51px;
+  left: calc(50% - 23px);
+  transform: translateX(-50%);
+  max-width: calc(100% - 76px);
+  font:
+    500 calc(14px * var(--ts, 1)) / 1.35 system-ui,
+    sans-serif;
+  border: 1px solid #b89150;
+  border-radius: 8px;
+  background: rgba(22, 16, 15, 0.91);
+  padding: 7px 10px;
+}
 .rmsg.on {
   opacity: 1;
 }
