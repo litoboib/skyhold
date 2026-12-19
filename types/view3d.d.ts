@@ -107,6 +107,10 @@ interface Delve3D {
   lights?: import('three').PointLight[];
   sparks?: import('three').PointLight[];
   sun?: import('three').DirectionalLight;
+  /** the cool rim light from behind the party (LIGHT in js/delve3d.js) */
+  rim?: import('three').DirectionalLight;
+  /** the torches lit near the party this frame, for the screen glow */
+  lit?: { x: number; y: number }[];
   /** marks drawn on the floor (rings, paths), from a canvas */
   decal?: import('three').Mesh<import('three').PlaneGeometry, import('three').MeshBasicMaterial>;
   decalCv?: HTMLCanvasElement;

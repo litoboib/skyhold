@@ -13,7 +13,7 @@ import { DCELL, delveSeen } from './delve.js';
 import { fxJolt, fxTick } from './fx.js';
 import { tfxVignette } from './townfx.js';
 import { T3, t3Fit, t3Verify } from './town3d.js';
-import { D3, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
+import { D3, LIGHT, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures } from './delve3dfig.js';
 
 export function d3Draw() {
@@ -80,7 +80,11 @@ export function d3Draw() {
   have(view.lights);
   have(view.sparks);
   view.lamp.position.set(lx, 1.7, lz);
-  view.lamp.intensity = 12 * fl;
+  view.lamp.intensity = LIGHT.lamp * fl;
+  if (view.rim) {
+    view.rim.position.set(lx + 1.5, 6, lz - 6);
+    view.rim.target.position.set(lx, 0, lz);
+  }
   if (view.sun) {
     view.sun.position.set(lx - 6, 14, lz + 6);
     view.sun.target.position.set(lx, 0, lz);
@@ -106,8 +110,10 @@ export function d3Draw() {
     const o = lit[i] && lit[i].o;
     if (!o) return (l.intensity = 0);
     l.position.set(o.f.x * T3S, view.town ? 0.6 : 1.1, o.f.y * T3S + (view.town ? 0 : 0.35));
-    l.intensity = (view.town ? 9 : 7) * (1 + Math.sin(R.t * 9 + o.f.p) * 0.08);
+    l.intensity = LIGHT.torch[view.town ? 1 : 0] * (1 + Math.sin(R.t * 9 + o.f.p) * 0.08);
   });
+  // The torches near the party, for the glow drawn over the screen.
+  view.lit = lit.slice(0, view.lights.length).map(a => a.o.f);
   // The broken portal pulses and turns.
   if (view.portal) {
     const pu = 0.5 + Math.sin(R.t * 3) * 0.5;
@@ -354,7 +360,50 @@ function d3Overlay(W, H) {
     x.fillStyle = 'rgba(255,211,77,.07)';
     x.fillRect(0, 0, W, H);
   }
-  tfxVignette(x, 0, 0, W, H);
+  if (D3.sun) tfxVignette(x, 0, 0, W, H);
+  else d3Mood(x, W, H, scr);
+}
+// The dark-RPG mood over a dungeon or the goblin town by night: a warm glow round torches and
+// spells, a cool tint in the far distance and deep dark corners.
+/** @param {CanvasRenderingContext2D} x @param {number} W @param {number} H @param {Function} scr */
+function d3Mood(x, W, H, scr) {
+  have(D3);
+  const k = LIGHT.glow,
+    glow = (/** @type {number} */ px, /** @type {number} */ py, h, r, col) => {
+      const p = scr(px, h, py),
+        e = scr(px + r, h, py);
+      if (!p.ok) return;
+      const rr = Math.max(8, Math.abs(e.x - p.x)),
+        gr = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+      gr.addColorStop(0, col.replace('A', String(k)));
+      gr.addColorStop(1, col.replace('A', '0'));
+      x.fillStyle = gr;
+      x.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2);
+    };
+  if (k > 0) {
+    x.globalCompositeOperation = 'lighter';
+    (D3.lit || []).forEach(f => glow(f.x, f.y + 10, 1.1, 70, 'rgba(255,140,50,A)'));
+    R.fx.forEach(f => {
+      if (f.k === 'bolt' || f.k === 'beam')
+        glow(f.x2, f.y2, 0.8, 34, f.k === 'beam' ? 'rgba(125,255,168,A)' : 'rgba(150,180,255,A)');
+      else if (f.k === 'sweep') glow(f.x, f.y, 0.4, f.r, 'rgba(230,255,140,A)');
+    });
+    x.globalCompositeOperation = 'source-over';
+  }
+  // Cool, darker distance at the top of the screen; deep corners all round.
+  const top = x.createLinearGradient(0, 0, 0, H * 0.45);
+  top.addColorStop(0, 'rgba(14,20,48,.45)');
+  top.addColorStop(1, 'rgba(14,20,48,0)');
+  x.fillStyle = top;
+  x.fillRect(0, 0, W, H * 0.45);
+  const cx = W / 2,
+    cy = H * 0.48,
+    r = Math.hypot(W, H) / 2,
+    v = x.createRadialGradient(cx, cy, r * 0.32, cx, cy, r);
+  v.addColorStop(0, 'rgba(6,4,10,0)');
+  v.addColorStop(1, 'rgba(6,4,10,.62)');
+  x.fillStyle = v;
+  x.fillRect(0, 0, W, H);
 }
 // A tap on the screen as a level position: on a champion or monster when one is close to the
 // finger, else on the floor.

@@ -521,7 +521,10 @@ browser itself stops drawing while the game is in the background.
 Dungeon runs you lead yourself are in 3D too, with the same camera over your leader. Levels are
 built from the map: stone floors and walls, pillars, plank doors that swing open, chests whose
 lids lift, and torches that flicker and light the halls. The fog of war is painted onto the stone:
-unexplored halls are black, places you have seen stay dim, and what the party can see is lit. A
+unexplored halls are black, places you have seen stay dim, and what the party can see is lit.
+The lighting is moody: warm orange pools around torches and the party's lantern, a cool blue
+light from behind that outlines champions and monsters, a soft glow over each torch, and deep
+dark corners (strengths in `LIGHT`, js/delve3d.js; the glow and corners in `d3Mood`). A
 wall between the camera and your leader opens a hole so you never lose sight of them. Level 1 is
 the goblin town: ruined houses, camp fires that go out as you free each camp, the town hall at the
 north end, and the broken town wall behind you.
