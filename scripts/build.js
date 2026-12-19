@@ -1,11 +1,15 @@
 // Bundles index.html + css/ + js/ + assets/ into one self-contained file: dist/skyhold.html
 // Also writes dist/app/: the same game as an app that installs on a phone's home screen and
 // plays offline, once put on any https website (see "Install as an app" in the README).
-const fs = require('fs'),
+const esbuild = require('esbuild'),
+  fs = require('fs'),
   path = require('path');
 const root = path.resolve(__dirname, '..'),
   read = f => fs.readFileSync(path.join(root, f), 'utf8');
-let html = read('index.html');
+let html = read('index.html').replace(
+  'assets/icon.svg',
+  `data:image/svg+xml;base64,${Buffer.from(read('assets/icon.svg')).toString('base64')}`,
+);
 html = html.replace(/<link rel="stylesheet" href="(?!https?:)([^"]+)"\s*\/?>/g, (_, f) => {
   // Fonts the CSS points at (url('../assets/fonts/...')) go inside it.
   const css = read(f).replace(
@@ -13,7 +17,16 @@ html = html.replace(/<link rel="stylesheet" href="(?!https?:)([^"]+)"\s*\/?>/g, 
     (_, p) =>
       `url('data:font/woff2;base64,${fs.readFileSync(path.join(root, p)).toString('base64')}')`,
   );
-  return `<style>\n${css.trimEnd()}\n</style>`;
+  // Preserve rule order and browser fallbacks. Only compact the built stylesheets.
+  const compact = esbuild.transformSync(css, {
+    loader: 'css',
+    sourcefile: f,
+    minifyWhitespace: true,
+    charset: 'utf8',
+    legalComments: 'inline',
+    logLevel: 'warning',
+  });
+  return `<style>${compact.code.trimEnd()}</style>`;
 });
 // The version shown in Settings and crash reports: package version, git commit, and the date.
 function buildInfo() {
@@ -43,7 +56,7 @@ html = html.replace(/\s*<script data-source-only>[\s\S]*?<\/script>/, '');
 // above: three.js and the 3D art).
 html = html.replace(/<script type="module" src="js\/game\.js"><\/script>\n?/, () => '');
 const info = buildInfo(),
-  out = require('esbuild').buildSync({
+  out = esbuild.buildSync({
     entryPoints: [path.join(root, 'js/game.js')],
     bundle: true,
     format: 'iife',
@@ -92,7 +105,7 @@ fs.writeFileSync(
     map: JSON.parse(mapFile.text),
   }),
 );
-console.log(`Built dist/skyhold.html (${(html.length / 1024).toFixed(0)} KB)`);
+console.log(`Built dist/skyhold.html (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);
 
 // ---------- dist/app: installable and offline ----------
 const app = path.join(root, 'dist', 'app'),

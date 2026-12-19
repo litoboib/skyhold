@@ -1,29 +1,26 @@
 // The installable app (dist/app, made by npm run build): it has what a phone needs to install
 // it, and once opened it plays with no connection. The single file plays straight from disk.
-const { execFileSync, spawn } = require('child_process'),
+const { execFileSync } = require('child_process'),
   path = require('path');
 const { getBrowser, newGame, ok, eq, ROOT, started } = require('./lib');
 
 module.exports = {
   'the app installs and opens offline': async () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
-    const port = 8700 + Math.floor(Math.random() * 200),
-      server = spawn('node', [path.join(ROOT, 'scripts/serve.js')], {
-        env: { ...process.env, PORT: String(port) },
-        stdio: 'ignore',
-      });
+    const server = require('../scripts/serve.js')(0, true);
     const ctx = await (await getBrowser()).newContext({ viewport: { width: 400, height: 820 } });
     try {
       const page = await ctx.newPage(),
-        url = `http://localhost:${port}/dist/app/`;
-      for (let i = 0; i < 40; i++) {
-        try {
-          await page.goto(url);
-          break;
-        } catch (e) {
-          await page.waitForTimeout(100);
-        }
-      }
+        url = `http://localhost:${server.address().port}/dist/app/`;
+      // Seed a cache for a neighbor and another for an older build in this scope.
+      await page.goto(url + 'manifest.webmanifest');
+      const prefix = 'skyhold:' + encodeURIComponent(url) + ':';
+      await page.evaluate(async prefix => {
+        await caches.open('other-app');
+        await caches.open('skyhold:another-scope:1');
+        await caches.open(prefix + 'old');
+      }, prefix);
+      await page.goto(url);
       const man = await page.evaluate(async () => {
         const m = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
         return [m.name, m.display, m.icons.map(i => i.sizes)];
@@ -33,14 +30,38 @@ module.exports = {
       await page.evaluate(() => navigator.serviceWorker.ready);
       await page.reload();
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      const names = await page.evaluate(() => caches.keys());
+      ok(
+        names.includes('other-app') && names.includes('skyhold:another-scope:1'),
+        'neighbor caches survive',
+      );
+      ok(!names.includes(prefix + 'old'), 'old build removed');
+      const own = names.filter(n => n.startsWith(prefix));
+      eq(own.length, 1, 'one current cache');
+      const paths = await page.evaluate(
+        async key => (await (await caches.open(key)).keys()).map(r => r.url),
+        own[0],
+      );
+      eq(
+        paths.filter(p => p === url || p === url + 'index.html'),
+        [url + 'index.html'],
+        'one offline game copy',
+      );
+      await page.evaluate(() => {
+        S.res.gold = 71;
+        save();
+      });
       await ctx.setOffline(true);
       await page.reload();
       await started(page);
       ok(await page.locator('#lobby').isVisible(), 'the game opens offline');
       ok(await page.evaluate(() => typeof S === 'object' && !!S), 'the game runs offline');
+      await page.goto(url + 'index.html?launch=offline');
+      await started(page);
+      eq(await page.evaluate(() => S.res.gold), 71, 'saved island opens offline');
     } finally {
       await ctx.close();
-      server.kill();
+      server.close();
     }
   }, // The single file opens straight from disk (no server), plays, and keeps its save.
   'the single file plays from disk and keeps its save': async () => {

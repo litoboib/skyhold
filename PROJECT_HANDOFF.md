@@ -1,5 +1,9 @@
 # Skyhold — Project Handoff
 
+**Current local handoff** · Read [PHASE_2_HANDOFF.md](PHASE_2_HANDOFF.md) first.
+Dungeon testing is limited to Goblin Town (Level 1). Use the scoped commands there.
+The branch, PR and broad test instructions below describe the original project.
+
 A short guide for another developer or AI. It gives the main facts and points to the full
 detail in `README.md`, `CLAUDE.md` and `docs/PORTING.md`. Snapshot of December 2026, branch
 `claude/epic-cray-07hgh8` (pull request #14 open against `main`).
@@ -104,9 +108,15 @@ touch; keyboard play is an extra.
 
 - **`S` is the whole save:** party `S.champs`, reserve `S.bench`, resources, plots, lodge, items
   and so on. Its shape is in `types/save.d.ts`. Change it with `setS()` or by changing its fields.
-- **Saving:** `save()` writes JSON to `localStorage['skyhold']` through `platform.js`.
-- **Loading:** `load()` keeps a last good copy (`skyhold-good`). A save that won't load is
-  stored as `skyhold-broken` and the game falls back to the good copy.
+- **Saving** uses `platform.js` to store the main island under `skyhold` and mirror
+  committed progress under `skyhold-good`. A stale tab checks its last observed value
+  before writing. Simultaneous writes can still race.
+- **Loading** validates the island with `savecheck.js` before migration and defers
+  startup writes until `finishLoad()` after the first successful draw. Invalid data
+  is kept under `skyhold-broken` before repair. A future format remains read-only.
+- **Automatic recovery only.** Deaths and resets must carry over to the recovery copy.
+  No save slots, imports, exports or user-selected rollbacks. Storage failures use
+  the `save:warning` signal. See `tests/recovery.test.js` and `tests/saves.test.js`.
 - **Save versions:** `SAVE_STEPS` (`core.js` ~line 72) upgrades old saves one step at a time;
   `SAVE_V` is the current version.
   - When you add a step, also run `node scripts/oldsave.js <commit before>`.
@@ -275,8 +285,8 @@ review.
   rate (tested in `view3d.test.js`).
 
 - **Always-on timers:**
-  - `wanderview.js` runs a `requestAnimationFrame` loop all the time, throttled to 30 fps,
-    doing work only on the 2D island screen.
+  - Map walkers request frames only when the map has walkers. The town and live
+    champion preview stop their loops when hidden. See `tests/idle.test.js`.
   - `setInterval` in `stick.js` (500 ms), `nearby.js` (`NEAR.every`), `keys.js` and `main.js`
     (game tick).
 

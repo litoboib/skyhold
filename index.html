@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Skyhold</title>
+    <link rel="icon" href="assets/icon.svg" />
     <meta
       name="claude:search"
       content="Skyhold is a phone-friendly fantasy auto-battler with island town management. Summon champions, climb a real-time dungeon, build and walk inside town buildings, and defend against dungeon breaks. A cozy top-down strategy and idle-RPG game."
@@ -26,6 +27,10 @@
     <link rel="stylesheet" href="css/last.css" />
   </head>
   <body>
+    <div id="save-warning" role="alert" hidden>
+      <span id="save-message"></span>
+      <button id="save-retry" data-t="save.retry">Retry save</button>
+    </div>
     <div id="lobby">
       <div class="ltop">
         <div class="lchip">🏝️ <b>Skyhold</b></div>

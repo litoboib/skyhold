@@ -3,6 +3,43 @@
 const { withPage, newGame, ok, eq } = require('./lib');
 
 module.exports = {
+  'both stash views reach later loot and clamp after a transfer': () =>
+    withPage(async page => {
+      await newGame(page, 4);
+      const result = await page.evaluate(() => {
+        const c = allUnits()[0].c;
+        c.inv = c.inv.map(() => null);
+        S.stash = Array.from({ length: 31 }, (_, i) => ({ k: 'ring', p: 3, n: 'Ring ' + i }));
+        S.res.potion = 0.5;
+        Object.assign(UI, { view: 'game', tab: 'inv', usel: 0, dbag: 'bag', isel: null });
+        draw();
+        const root = document.getElementById('stashv');
+        const tap = sel => root.querySelector(sel).click();
+        const pack = !!root.querySelector('#pk');
+        tap('[data-db="stash"]');
+        const count = root.querySelectorAll('[data-h]').length;
+        tap('[data-h="0"]');
+        tap('[data-stash-page="1"]');
+        const cleared = !root.querySelector('#gv');
+        tap('[data-stash-page="-1"]');
+        Object.assign(UI, { tab: 'units', ugrid: false, utab: 'gear' });
+        draw();
+        const units = document.getElementById('units');
+        units.querySelector('[data-stash-page="1"]').click();
+        units.querySelector('[data-h="30"]').click();
+        units.querySelector('#gv').click();
+        return [
+          pack,
+          count,
+          cleared,
+          c.inv[0].n,
+          S.stash.length,
+          UI.stashPage,
+          !!units.querySelector('[data-h="0"]'),
+        ];
+      });
+      eq(result, [false, 30, true, 'Ring 30', 30, 0, true], 'stash navigation and transfer');
+    }),
   'plain items give the stats they always have': () =>
     withPage(async page => {
       // The formulas from before gear.js existed; items from old saves must keep these stats.

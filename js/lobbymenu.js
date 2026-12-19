@@ -2,20 +2,54 @@
 // (invview.js) and Recruit. This file draws the Party and Recruit screens.
 import { t } from './text.js';
 import { PARTY_MAX } from './champions.js';
-import { S } from './core.js';
+import { S, save } from './core.js';
+import { FORMATIONS, PRIORITIES, formationSlots, partyPlan } from './tactics.js';
 import { UI } from './dom.js';
 import { allUnits } from './units.js';
 import { champCard } from './unitsview.js';
 import { act, chamberParts } from './map.js';
 import { draw } from './ui.js';
 
+// The diagrams use the same offsets as the entrance and marching code.
+function tacticsPanel(plan, slots) {
+  const choices = (key, ids) =>
+    ids
+      .map(id => {
+        const diagram =
+          key === 'formation'
+            ? `<svg viewBox="-112 -14 224 92" aria-hidden="true">${formationSlots(S.champs, id)
+                .map(p => `<circle cx="${p.side}" cy="${p.depth}" r="11"/>`)
+                .join('')}</svg>`
+            : '';
+        return `<button type="button" data-plan="${key}" data-choice="${id}" aria-pressed="${plan[key] === id}" ${UI.busy ? 'disabled' : ''}>${diagram}${t('lobby.tactic.' + id)}</button>`;
+      })
+      .join('');
+  const front = S.champs
+    .filter((_, i) => slots[i].depth === 0)
+    .map(c => c.name)
+    .join(' · ');
+  return `<div class="tactics">
+    <div class="plan-label" id="form-label">${t('lobby.formation')}</div>
+    <div class="plan-options" role="group" aria-labelledby="form-label">${choices('formation', FORMATIONS)}</div>
+    <p aria-live="polite">${t('lobby.frontLine', { names: front })}</p>
+    <div class="plan-label" id="aim-label">${t('lobby.targeting')}</div>
+    <div class="plan-options" role="group" aria-labelledby="aim-label">${choices('priority', PRIORITIES)}</div>
+    <p aria-live="polite">${t('lobby.aim.' + plan.priority)}</p>
+  </div>`;
+}
+
 // Party: the five who go into battle, as tall cards (three above, two below), each with ⓘ (their
 // page) and ⇄ (swap them for someone in reserve); the reserve below. Tap a card for their page.
 export function partyHtml() {
   const u = allUnits();
   if (!u.length) return `<p class="mnote">${t('lobby.noChampions')}</p>`;
+  const plan = partyPlan(S);
+  const slots = formationSlots(S.champs, plan.formation);
+  const last = Math.max(...slots.map(p => p.depth));
+  const row = j =>
+    t(slots[j].depth === 0 ? 'lobby.front' : slots[j].depth === last ? 'lobby.rear' : 'lobby.mid');
   const slot = (/** @type {{ c: Champion, loc: string }} */ y, /** @type {number} */ j) =>
-    `<div class="pslot">${champCard(y, `class="ccard" data-pu="${j}"`)}<div class="pbar"><button data-pu="${j}" aria-label="${t('lobby.info', { name: y.c.name })}">ⓘ</button><button data-psw="${j}" aria-label="${t('lobby.swap', { name: y.c.name })}" ${UI.busy || !(S.bench || []).length ? 'disabled' : ''}>⇄</button></div></div>`;
+    `<div class="pslot">${champCard(y, `class="ccard" data-pu="${j}"`, row(j))}<div class="pbar"><button data-pu="${j}" aria-label="${t('lobby.info', { name: y.c.name })}">ⓘ</button><button data-psw="${j}" aria-label="${t('lobby.swap', { name: y.c.name })}" ${UI.busy || !(S.bench || []).length ? 'disabled' : ''}>⇄</button></div></div>`;
   const party = u.map((y, j) => (y.loc === 'Party' ? slot(y, j) : '')).join(''),
     empty =
       `<div class="pslot"><button class="ccard pempty" data-padd="1" aria-label="${t('units.empty')}">＋</button></div>`.repeat(
@@ -24,10 +58,23 @@ export function partyHtml() {
     bench = u
       .map((y, j) => (y.loc === 'Reserve' ? champCard(y, `class="ccard" data-pu="${j}"`) : ''))
       .join('');
-  return `<div class="pwall"><div class="ghead"><h2>${t('units.party')}</h2><span>${t('lobby.partyCount', { n: S.champs.length, max: PARTY_MAX })}</span></div><div class="pform">${party}${empty}</div><div class="ghead"><h2>${t('units.reserve')}</h2></div>${bench ? `<div class="cgrid">${bench}</div>` : `<p class="mnote">${t('units.noReserve')}</p>`}<p class="mnote">${t('lobby.partyHow')}</p></div>`;
+  return `<div class="pwall"><div class="ghead"><h2>${t('units.party')}</h2><span>${t('lobby.partyCount', { n: S.champs.length, max: PARTY_MAX })}</span></div>${party ? tacticsPanel(plan, slots) : ''}<div class="pform">${party}${empty}</div><div class="ghead"><h2>${t('units.reserve')}</h2></div>${bench ? `<div class="cgrid">${bench}</div>` : `<p class="mnote">${t('units.noReserve')}</p>`}<p class="mnote">${t('lobby.partyHow')}</p></div>`;
 }
 /** @param {HTMLElement} el */
 export function bindParty(el) {
+  el.querySelectorAll('button[data-plan]').forEach(button => {
+    const e = /** @type {HTMLButtonElement} */ (button);
+    e.onclick = () => {
+      const { plan, choice } = e.dataset;
+      if (UI.busy || !choice || (plan !== 'formation' && plan !== 'priority')) return;
+      const options = plan === 'formation' ? FORMATIONS : PRIORITIES;
+      if (!options.includes(choice) || partyPlan(S)[plan] === choice) return;
+      S[plan] = choice;
+      save();
+      draw();
+      el.querySelector(`button[data-choice="${choice}"]`)?.focus({ preventScroll: true });
+    };
+  });
   const go = (/** @type {number} */ j, /** @type {boolean} */ swap) => {
     UI.usel = j;
     UI.tab = 'units';

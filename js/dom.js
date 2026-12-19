@@ -27,6 +27,7 @@ export const UI = {
   /** the Inventory screen shows the picked champion's bag, or the shared stash */
   /** @type {'bag' | 'stash'} */
   dbag: 'bag',
+  stashPage: 0,
   imsg: '',
   view: 'lobby',
   /** @type {string | number | null} */

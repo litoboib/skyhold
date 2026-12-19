@@ -119,6 +119,13 @@ Run them after every change:
 npm test
 ```
 
+To play only Goblin Town, run `npm run test:level1`. This uses an isolated
+browser save, checks the victory and stops after the first battle. It never
+enters the next dungeon. `npm run test:tactics` checks party choices, marching,
+target selection and orders in isolated saves. `npm run balance:level1` plays
+20 seeded Goblin Town runs each with one-star and two-star teams.
+The general test and balance commands cover other levels.
+
 Run only some files by name (for example the gear and 3D tests), or test the built single file:
 
 ```bash
@@ -134,6 +141,11 @@ The tests need Playwright and its Chromium once:
 ```bash
 npm i -D playwright && npx playwright install chromium
 ```
+
+Run the storage and hidden-screen checks with `npm test -- recovery idle.test saves`.
+For a longer simulation without 3D rendering, run
+`SOAK_2D=1 SOAK_DAYS=30 npm test -- soak` in a POSIX shell. This also checks for
+storage warnings and compares the two copies after each simulated step.
 
 To add a test, add a case to a `tests/*.test.js` file: each exports named async functions that
 fail by throwing (`ok` and `eq` in `tests/lib.js` help). `withPage` opens a fresh game page and
@@ -171,7 +183,7 @@ Add tests where the red is in game rules; `npm run coverage -- gear` covers only
 
 The long play test lets the game play itself: each game day it summons, fills the party from
 the reserve, repairs, builds or upgrades, promotes, fights the next level (and the town's defense
-when a break comes), then lets hours pass. After every step it checks nothing impossible happened:
+when a break comes), then advances the clock by 24 hours. After every step it checks nothing impossible happened:
 no resource below zero, nobody in two places or back from the dead, every champion armed with
 sound numbers, no building past its health. The normal run plays 4 days; this plays 120:
 
@@ -356,6 +368,15 @@ stone halls laid out on a grid: the main way winds up from the entrance to the d
 turning left and right, with a door at each room; side branches of one or two rooms split off it
 and end in dead ends with a chest (often guarded). Nothing happens until you act:
 
+- **Party setup.** Before entering, open Party. Choose Ranks for two rows,
+  Wedge for a single point with two trailing pairs, or Arc for a wider spread.
+  Front, Middle and Rear badges show where each champion marches. Survivors
+  regroup after a loss. Changing formation preserves portrait and hotkey order.
+- **Attack priority.** Assist helps the tank, Finish picks the nearby enemy
+  with the least health, and Guard protects healers first and ranged allies
+  second. These rules guide melee and ranged damage dealers' automatic attacks.
+  Direct orders take precedence. Tanks still intercept threats and healers
+  still decide when to heal. Older saves default to Ranks and Assist.
 - **Leading**: drag a thumb on the left half of the map and a stick appears under it (as in
   Diablo Immortal); the party leader walks that way, the rest following in
   formation (tank in front, healers at the back). Tap a door to go through it, or a chest to
@@ -703,6 +724,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   platform.js       What the rules need from the device: storage, test switches (docs/PORTING.md)
   hooks.js          Signals from the rules to the screens: redraw, sound, battle HUD, effects
   core.js           Rules: the dice, the save and loading it, resource checks, RUN (a battle runs)
+  savecheck.js      Validates island data before migration and writing
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
@@ -733,6 +755,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
   raidscreen.js     The battle screen: map controls (tap, hold), speed buttons, the
                     party's portraits with bars and badges, and the HUD
+  tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
@@ -801,6 +824,27 @@ Things modules ask of the code:
   read-only; `js/game.js` sets that up.
 
 Saves live in the browser's `localStorage` under `skyhold` and `skyhold-settings`, same as before. Browsers keep saves per site, so progress carries over only when the new version is opened from the same address as the old one.
+
+### Automatic recovery
+
+Skyhold keeps one playable island per browser origin. A successful save also updates
+a hidden recovery copy. If the main save is missing or damaged, Skyhold tries that
+copy automatically and tells you what happened. Deaths and confirmed resets update
+the copy too. There are no selectable restore points, manual imports or exports.
+
+- If saving fails, keep this tab open. Enable site storage or free space **without
+  clearing Skyhold's site data**, then choose **Retry save**.
+- If only the recovery copy fails, the main save succeeded. Retry to restore
+  backup protection. Skyhold tries to discard the outdated copy to avoid reviving
+  fallen champions.
+- Use one tab at a time. If another tab has changed the island, Skyhold refuses
+  to overwrite it. Reopening loads the saved progress and loses unsaved changes.
+- Open newer saves in an up-to-date version. This version leaves those saves alone.
+- Both copies live on this device. Clearing site data or losing the device can
+  remove both. Automatic recovery cannot undo that.
+
+The first **Start over** tap expires after five seconds or when the button loses
+focus. Confirming replaces the island only if the browser accepts the write.
 
 Every save carries its layout version (`S.v`). A change that needs old saves reshaped adds a step
 to `SAVE_STEPS` in `js/core.js`; steps only reshape, they never give or take anything.

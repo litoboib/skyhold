@@ -41,7 +41,7 @@ const WE = [
   [11, 12],
 ];
 const wNext = i => WE.filter(e => e.includes(i)).map(e => (e[0] === i ? e[1] : e[0]));
-export const WALK = {}; // name → { x, y, to, wait }, kept in memory only
+export const WALK = Object.create(null); // name → { x, y, to, wait }, kept in memory only
 /** @param {Champion} c */
 function walkOf(c) {
   let w = WALK[c.name];
@@ -58,9 +58,8 @@ function walkOf(c) {
   return w;
 }
 function walkStep(dt) {
-  for (const n in WALK) {
-    const w = WALK[n],
-      c = allC().find(x => x.name === n),
+  for (const c of visibleWalkers) {
+    const w = WALK[c.name],
       sp = WANDER.speed * (c && c.grief ? 0.5 : 1) * (c && c.pers === 'Curious' ? 1.3 : 1);
     if (w.wait > 0) {
       w.wait -= dt;
@@ -85,9 +84,15 @@ function walkStep(dt) {
     w.flip = dx < 0;
   }
 }
+/** @type {Champion[]} */
+let visibleWalkers = [];
+let walkFrame = 0;
 export function walkersHtml() {
-  const list = wanderers().slice(0, WANDER.show);
-  return list
+  const living = new Set(allC().map(c => c.name));
+  for (const n in WALK) if (!living.has(n)) delete WALK[n];
+  visibleWalkers = wanderers().slice(0, WANDER.show);
+  if (visibleWalkers.length && !walkFrame) walkFrame = requestAnimationFrame(walkLoop);
+  return visibleWalkers
     .map(c => {
       const w = walkOf(c),
         nw = (S.wlog || []).some(
@@ -101,12 +106,17 @@ let walkT = 0;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 // Walkers stroll slowly, so 30 moves a second look the same as 60 and cost half.
 function walkLoop(t) {
-  requestAnimationFrame(walkLoop);
+  const isl = document.getElementById('island');
+  if (UI.view === 'lobby' || UI.tab !== 'town' || !isl || !isl.querySelector('.wkr')) {
+    walkFrame = walkT = 0;
+    visibleWalkers = [];
+    return;
+  }
+  walkFrame = requestAnimationFrame(walkLoop);
   if (walkT && t - walkT < 1000 / 30 - 2) return;
   const dt = Math.min(0.1, walkT ? (t - walkT) / 1000 : 0);
   walkT = t;
-  const isl = UI.tab === 'town' && document.getElementById('island');
-  if (isl && SET.anim !== false && !still.matches) {
+  if (!UI.busy && SET.anim !== false && !still.matches) {
     walkStep(dt);
     isl.querySelectorAll('.wkr').forEach(b => {
       const w = WALK[(b.dataset.sel || '').slice(2)];
@@ -136,5 +146,3 @@ export function wanderPanel(n) {
         : `<p class="pn">${t('wander.nothing')}</p>`),
   };
 }
-// Starts once every script has loaded (the loop reads the settings from audio.js).
-document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(walkLoop));

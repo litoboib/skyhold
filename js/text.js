@@ -47,6 +47,21 @@ export const TEXT = {
   'lobby.inventory': 'Inventory',
   'lobby.recruit': 'Recruit',
   'lobby.noChampions': 'No champions yet. Recruit them in the summoning chamber.',
+  'lobby.formation': 'Marching formation',
+  'lobby.frontLine': 'Front line · {names}',
+  'lobby.front': 'Front',
+  'lobby.mid': 'Middle',
+  'lobby.rear': 'Rear',
+  'lobby.targeting': 'Attack priority',
+  'lobby.tactic.ranks': 'Ranks',
+  'lobby.tactic.wedge': 'Wedge',
+  'lobby.tactic.arc': 'Arc',
+  'lobby.tactic.assist': 'Assist',
+  'lobby.tactic.finish': 'Finish',
+  'lobby.tactic.guard': 'Guard',
+  'lobby.aim.assist': 'Fighters focus on enemies attacking your tank.',
+  'lobby.aim.finish': 'Fighters pick nearby enemies with the least health.',
+  'lobby.aim.guard': 'Fighters protect healers first, then ranged allies.',
   'lobby.partyHow': 'Tap a card (or ⓘ) to see a champion; ⇄ swaps them for someone in reserve.',
   'tab.lobby': '‹ Lobby',
   'tab.town': 'Town',
@@ -80,12 +95,21 @@ export const TEXT = {
   'set.errors.clear': 'Clear',
 
   // ---------- saves (js/core.js, js/main.js) ----------
+  'save.retry': 'Retry save',
+  'save.warning.read':
+    'Storage unavailable. Enable site storage and reopen Skyhold. Progress here cannot be saved.',
+  'save.warning.write':
+    'Progress unsaved. Free up space or enable storage, then retry before closing.',
+  'save.warning.changed':
+    'The saved island changed elsewhere. This tab cannot save. Reopen Skyhold to load the latest island.',
+  'save.warning.invalid': 'Unexpected island data. Saving paused to protect your previous save.',
+  'save.warning.backup': 'Island saved. Free up space and retry to update the recovery copy.',
   'save.newer':
     'This island was saved by a newer version of Skyhold. This copy will not save over it: open the newest version to keep playing.',
   'save.restored':
-    'Your saved island was damaged, so it was brought back as it was when you last opened the game.',
+    'Your saved island was missing or damaged. Skyhold recovered the latest available backup.',
   'save.broken':
-    'Your saved island could not be read, so a new one was started. The old save was kept, untouched, in case it can be recovered.',
+    'Your saved island could not be read, so a new one was started. Damaged data has been kept for recovery.',
 
   // ---------- the crash screen (js/crash.js) ----------
   'crash.title': 'Something went wrong',
@@ -700,6 +724,9 @@ export const TEXT = {
   'inv.freeOff': 'Free the off hand first.',
   'inv.twoHanded': 'A two-handed weapon is equipped.',
   'inv.full': 'Inventory is full.',
+  'inv.noPotion': 'No whole potion available in town.',
+  'inv.prev': 'Previous',
+  'inv.next': 'Next',
   'inv.equipment': 'Equipment',
   'inv.title': 'Inventory ({n}/10)',
   'inv.pack': '🧪 Pack a potion from town ({n} in stock)',

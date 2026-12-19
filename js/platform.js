@@ -5,21 +5,36 @@
 // Unity: PlayerPrefs or a file) instead of hunting through the rules.
 
 // Keeping text between visits, by name. Never throws: a phone that refuses storage (private
-// browsing, a full disk) just keeps nothing.
+// browsing, a full disk) can report the failure without interrupting play.
 export const store = {
   /** @param {string} k @returns {string | null} */
   get(k) {
+    return store.read(k) ?? null;
+  },
+  /** Missing is null, unreadable is undefined. @param {string} k */
+  read(k) {
     try {
       return localStorage.getItem(k);
     } catch (e) {
-      return null;
+      return undefined;
+    }
+  },
+  /** @param {string} k */
+  remove(k) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // Storage permission can be revoked while playing.
     }
   },
   /** @param {string} k @param {string} v */
   set(k, v) {
     try {
       localStorage.setItem(k, v);
-    } catch (e) {}
+      return true;
+    } catch (e) {
+      return false;
+    }
   },
 };
 // A switch the page set before the game loaded (tests only: SKYHOLD_SEED for repeatable dice,

@@ -61,6 +61,10 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
     }
     u.cast = null;
     if (!u.manual && fighting) raidSkill(u, aggro);
+    if (o.g.dead) {
+      u.order = null;
+      return true;
+    }
     if (rdist(u, o.g) > reach * 0.9) raidMoveTo(u, o.g.x, o.g.y, u.spd, dt);
     else if (u.cd <= 0) {
       raidStrike(u, o.g);
@@ -93,7 +97,7 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
   if (raidCastTick(u, nd, dt)) return true;
   if (!u.manual) raidSkill(u, aggro);
   if (u.beh === 'healer' && !u.manual && raidHeal(u, alive, aggro)) return true;
-  if (u.cd <= 0 && near && nd <= reach) {
+  if (u.cd <= 0 && near && !near.dead && nd <= reach) {
     raidStrike(u, near);
     u.cd = RAID.atkCd[u.beh];
   }

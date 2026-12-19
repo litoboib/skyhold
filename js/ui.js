@@ -62,6 +62,7 @@ function tabs() {
   g('lobby').hidden = UI.view !== 'lobby';
   g('game').hidden = UI.view === 'lobby';
   lobbyDraw();
+  if (UI.view === 'lobby') return;
   const tw = UI.tab === 'town';
   g('island').hidden = !tw;
   g('main').hidden = !tw;
@@ -328,7 +329,7 @@ export function draw() {
   calcB();
   fairy();
   tabs();
-  if (UI.tab === 'town') {
+  if (UI.view !== 'lobby' && UI.tab === 'town') {
     const isl = byId('island');
     // Sent to the map from the streets: once nothing is selected there, go back to the streets.
     if (UI.twBack && UI.msel === null) {

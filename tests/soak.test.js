@@ -14,6 +14,10 @@ const broken = () => {
   const b = [],
     all = allC(),
     names = all.map(c => c.name);
+  const warning = document.getElementById('save-warning');
+  if (!warning.hidden) b.push(warning.textContent.trim());
+  if (localStorage.getItem('skyhold') !== localStorage.getItem('skyhold-good'))
+    b.push('recovery copy is out of date');
   for (const [k, v] of Object.entries(S.res))
     if (typeof v !== 'number' || !isFinite(v) || v < 0) b.push(`resource ${k} is ${v}`);
   if (new Set(names).size !== names.length) b.push('a champion is in two places: ' + names);
@@ -51,7 +55,7 @@ const broken = () => {
 const playDay = () => {
   const did = [];
   // Fight to the end any battle in progress, and the town's defense when a break comes.
-  const fight = () => {
+  const finishBattle = () => {
     window.skyAuto = true;
     if (R.raf) cancelAnimationFrame(R.raf);
     let steps = 0;
@@ -65,7 +69,7 @@ const playDay = () => {
     UI.busy = false;
     return line;
   };
-  if (R && !R.over) did.push(fight());
+  if (R && !R.over) did.push(finishBattle());
   S.res.gold += 400;
   S.res.wood += 150;
   S.res.stone += 150;
@@ -115,8 +119,12 @@ const playDay = () => {
   for (const c of allC()) tryPromote(c);
   // Fight the next level with whoever is in the party.
   if (S.champs.length && !UI.busy) {
-    startDungeon(S.unlocked);
-    did.push(fight());
+    // Use the same entry check as the portal. Recruits must clear earlier
+    // levels before they can join the survivors on the frontier.
+    const level = partyCap();
+    fight(level);
+    if (!R || R.LS !== level) throw new Error('could not enter level ' + level);
+    did.push(finishBattle());
   }
   UI.msel = null;
   UI.bk = null;
@@ -127,13 +135,18 @@ const playDay = () => {
 module.exports = {
   'the game plays itself for days and stays sound': () =>
     withPage({ seed: process.env.SOAK_SEED || 'soak', clock: true }, async page => {
+      if (process.env.SOAK_2D)
+        await page.evaluate(() => {
+          SET.t3d = false;
+          SET.town = 'map';
+        });
       await newGame(page, 4);
       for (let day = 1; day <= DAYS; day++) {
         const did = await page.evaluate(playDay);
         let bad = await page.evaluate(broken);
         ok(!bad.length, `day ${day} after "${did}": ${bad.join('; ')}`);
-        // A few hours pass: the game's half-minute clock catches up on everything at once.
-        await page.clock.fastForward(4 * HOUR);
+        // A full day passes: the game's half-minute clock catches up on everything at once.
+        await page.clock.fastForward(24 * HOUR);
         await page.clock.fastForward(31e3);
         bad = await page.evaluate(broken);
         ok(!bad.length, `day ${day}, hours later: ${bad.join('; ')}`);
