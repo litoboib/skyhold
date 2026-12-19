@@ -600,14 +600,24 @@ rubble), `art/props` (crates, barrels, carts, furniture), `art/monsters` and `ar
 models are added when its first models arrive.
 
 A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
-`art/custom/` (none are set up right now), packed by `scripts/pack3d.mjs`.
+`art/custom/` (none are set up right now).
 
 - **Rigged models** (`art/custom/<name>.glb`, with a skeleton, a texture and animations) play
   their own animations. Clips are matched by name: idle, walk, run, attack (or slash, swing,
   melee), shoot (or cast, spell, bow) and death (or die); a missing one borrows a close one. The
   model is sized to the other champions and stands on the ground; animations that move the hips
-  across the ground are kept in place. Best: a humanoid GLB of 10,000 to 30,000 triangles, under
-  about 5 MB, facing +z, with "in place" walk and run.
+  across the ground are kept in place. Sizes (the art check, December 2026): a champion about
+  4,000-6,000 triangles, one colour texture of 1024, facing +z, with "in place" walk and run.
+  **These are not packed into the game.** `node scripts/packs.mjs` shrinks each one (only the
+  colour texture, at most 1024, as WebP; the shape compressed) into `assets/packs/<name>.glb`
+  and lists them in `js/packs.js`. The two builds:
+  - the installable app (`dist/app`, the phone app) carries them as files of their own, with a
+    fingerprint of their content in the name (`packs/<name>.<hash>.glb`, listed in
+    `window.SKYHOLD_PACKS`), and its offline helper keeps them in a store that outlasts updates;
+  - `npm start` loads them from `assets/packs/`;
+  - the single file (`dist/skyhold.html`) leaves them out, and those champions keep the usual body.
+  A model that fails to arrive (or takes over 20 seconds) is skipped the same way. Each must be
+  under 400 KB (`tests/budget.test.js`); `tests/packs.test.js` checks all of the above.
 - **Bare shapes** (a big sculpt with no skeleton) move as a puppet: breathing, a bob and lean when
   walking, a swing when casting, a fall; tinted in the champion's colour. Shrink one first:
 
@@ -780,6 +790,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   townfx.js         Town polish: ground, walls, house fronts, swaying trees, banners, lamps, ambient life (visual only)
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
+  packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
   town3d.js         The town in 3D, part 1: quality levels (GFX), the scene, the kit, materials
   town3dbuild.js    The town in 3D, part 2: buildings and grounds from the kit
   town3dfig.js      The town in 3D, part 3: champion and monster figures, animations, T3CUSTOM

@@ -1,12 +1,25 @@
 # Skyhold — Project Handoff
 
-**Current local handoff** · Read [PHASE_2_HANDOFF.md](PHASE_2_HANDOFF.md), [PHASE_6_HANDOFF.md](PHASE_6_HANDOFF.md) and [PHASE_5_HANDOFF.md](PHASE_5_HANDOFF.md) (in that order: Phase 5 was built after Phase 6).
-Dungeon testing is limited to Goblin Town (Level 1). Use the scoped commands there.
-The branch, PR and broad test instructions below describe the original project.
-
 A short guide for another developer or AI. It gives the main facts and points to the full
-detail in `README.md`, `CLAUDE.md` and `docs/PORTING.md`. Snapshot of December 2026, branch
-`claude/epic-cray-07hgh8` (pull request #14 open against `main`).
+detail in `README.md`, `CLAUDE.md` and `docs/PORTING.md`. Snapshot of 19 December 2026.
+
+**Where things stand**
+
+- Pull request #14 (Phases 2, 6 and 5 plus fixes) is **merged** into `main`; the phone app
+  (GitHub Pages) shows it. The phase notes are in [PHASE_2_HANDOFF.md](PHASE_2_HANDOFF.md),
+  [PHASE_6_HANDOFF.md](PHASE_6_HANDOFF.md) and [PHASE_5_HANDOFF.md](PHASE_5_HANDOFF.md)
+  (Phase 5 was built after Phase 6).
+- Since the merge, branch `claude/epic-cray-07hgh8` holds a new batch, **with no pull request
+  open yet** (newest last):
+  1. Level 1 only everywhere: the speed checks no longer visit dungeon level 3.
+  2. Two builds for art: new models are separate files in the phone app (section 1).
+  3. Tank champions use a Meshy model (`tank-meshy`) in the phone app.
+  4. Its idle, sword slash and death animations.
+  5. Weapons and shields in the hands of Meshy/Mixamo rigged models.
+- Every check passes on that branch: lint, types, format, `npm test` (127) and
+  `npm run test:dist` (127).
+- **Owner's rule: tests stay on dungeon level 1 (the goblin town).** No test, balance case or
+  soak run enters a deeper level until the owner says otherwise.
 
 ---
 
@@ -40,6 +53,19 @@ touch; keyboard play is an extra.
   - `dist/app`: an installable PWA with a service worker from `scripts/sw.js`.
 - GitHub Pages serves the app (`.github/workflows/site.yml`). Merging to `main` is what
   updates the "phone app".
+- **Two builds for art.** Models made since the original art (Meshy, Tripo and so on) are never
+  packed into the game file:
+  - Originals go in `art/custom/*.glb` and are **not** in git (too big: Meshy exports are about
+    40 MB). `node scripts/packs.mjs` shrinks each into `assets/packs/<name>.glb` (in git) and
+    lists it in `js/packs.js` (generated).
+  - Shrinking keeps only the colour texture (1024, WebP quality 80), thins and compresses the
+    animations (meshopt), and drops clips listed in `UNUSED`. Each model must stay under
+    400 KB (`tests/budget.test.js`). A model whose original is absent keeps its shrunk copy.
+  - The phone app (`dist/app`) downloads them as `packs/<name>.<hash>.glb`; the service worker
+    keeps them in a cache that outlasts game versions. `npm start` loads them from
+    `assets/packs/`. The single file (`dist/skyhold.html`) has none: those champions keep the
+    usual body.
+  - A model that fails or takes over 20 s (`PACK_WAIT`) is skipped; the game never waits on it.
 
 **Entry points**
 
@@ -161,6 +187,10 @@ touch; keyboard play is an extra.
   and ingredients.
 - **Magic Tower:** apprentices and enchanting.
 - **Shop:** a store.
+- **Custom 3D champions:** tanks use the Meshy model `tank-meshy` (5,000 triangles,
+  388 KB) with idle, walk, run, a sword slash and death, holding their equipped weapon and
+  shield. Mapping: `T3ROLE` (by role) and `T3CUSTOM` (by champion name) in `js/town3dfig.js`;
+  clip choices by name in `T3CLIPS`.
 - **App and quality:** keyboard controls and screen-reader labels; installable PWA, offline,
   battery saver; friendly crash screen with source-mapped reports (`npm run trace`).
 
@@ -171,7 +201,9 @@ touch; keyboard play is an extra.
 - **Separating rules from screens:** done for every rules file.
   The Node-only rules test runner and `npm run export-data` are planned (`docs/PORTING.md`).
 - **New art folders:** `art/scenery`, `art/dungeon`, `art/props` and `art/monsters` exist, but
-  nothing packs or places their models yet.
+  nothing packs or places their models yet. Only champions (`art/custom`) have a pipeline.
+- **Tank skills** have no animation of their own; the model's `Shield_Push_Left` clip is kept
+  for that but not used yet.
 - **Portraits:** planned to grow with star level (`portrait()` in `hero.js`), waiting for art.
 
 **Missing or deferred (the owner decides when)**
@@ -183,21 +215,20 @@ touch; keyboard play is an extra.
 - multiple parties
 - kitchen and recipes
 - a rigged model for Mara
-- real portraits and generated 3D art (Meshy or Tripo models planned)
+- real portraits, and generated 3D art for the other roles, monsters and scenery
 
 **Biggest technical limits**
 
 - **Build file near its size limit:** `dist/skyhold.html` is about 2.88 MB, against a test
   limit of 2900 KB (`tests/budget.test.js`).
   - `js/assets3d.js` is 1.55 MB (limit 1650 KB). The art is base64 inside the JavaScript.
-  - Any new 3D art will need the limit raised, or a change to load art as separate files
-    (the PWA could do that; the single file cannot).
+  - New models therefore go through the two-builds pipeline (section 1), not into this file.
 - **Screens are full re-renders:** `draw()` rebuilds a screen's HTML as a string. That is
   simple, but it costs more on big lists and can reset scroll position.
 - **One save in `localStorage`:** about 5 MB per site, with no cloud sync. This is by design:
   no export or import, so a death can't be undone.
-- **Heavy repo history:** three art zips (~18 MB) are tracked in git at the project root, and
-  `.git` is about 61 MB.
+- **Heavy repo history:** three art zips are tracked in git at the project root
+  (two Kenney packs and an uploaded 1.5M-triangle sculpt), and `.git` is about 64 MB.
 
 ---
 
@@ -221,7 +252,7 @@ touch; keyboard play is an extra.
 
 ```bash
 npm start                      # http://localhost:8080 (modules need http); ?dev for the dev panel
-npm test                       # all ~100 browser tests (~3.5 min here, ~5.5 min on GitHub)
+npm test                       # all 127 browser tests (~4.5 min here)
 npm test -- gear 3d            # only test files whose names match
 npm run test:dist              # build dist/skyhold.html and run the suite against it
 npm run lint && npm run types && npm run format:check
@@ -316,13 +347,17 @@ review.
 
 **Next priorities**
 
-1. **Add the Node rules test runner and `npm run export-data`:** the rules no longer touch the page,
-   so this is the next step of the engine-move plan (`docs/PORTING.md`).
-2. **Plan art delivery before adding scenery or monsters:**
-   - load art as separate files in the PWA, or
-   - raise the size limits on purpose, and
-   - use instancing for repeated scenery.
-3. **Balance and difficulty curve,** once the owner decides (it is deferred).
+1. **Open a pull request for the new batch** when the owner asks (do not open one unasked).
+2. **The preview artifact shows the single file,** so it cannot show the tank model. Switching it
+   to the multi-file `dist/app` (with `packs/`) is planned but untested.
+3. **Count the shadow pass in the draw-call check:** three.js resets `renderer.info` after the
+   shadow pass, so `tests/budget.test.js` and `scripts/perf.js` undercount on Medium/High.
+4. **More generated models** (other roles, monsters, scenery): same pipeline; see
+   `art/custom/README.md` for sizes. Before new 3D art, offer the owner the art check in
+   `docs/proposals/ART_DIRECTION.md` section 16 (done once on 19 December 2026).
+5. **Add the Node rules test runner and `npm run export-data`** (`docs/PORTING.md`).
+6. **Town economy Phase 0 audit** (`TOWN_ECONOMY.md` section 21): queued, waiting for the owner.
+7. **Balance and difficulty curve,** once the owner decides (it is deferred).
 
 **Improve before adding more features**
 
@@ -368,6 +403,21 @@ review.
   `tests/saves.test.js`.
 - **3D:** the matching `*3d*.js` files, `types/view3d.d.ts`, `tests/view3d.test.js`,
   `tests/pictures.test.js`.
+- **New models:** `art/custom/README.md`, `scripts/packs.mjs`, `js/town3dfig.js` (`T3ROLE`,
+  `T3CUSTOM`, `T3CLIPS`, `t3Rigged`, `t3Arm`), `js/town3d.js` (`packUrls`, loading),
+  `scripts/build.js` and `scripts/sw.js` (app copies and cache), `tests/packs.test.js`.
+  Picture tests switch separate models off (`window.SKYHOLD_PACKS = {}`) so both builds match.
+
+**Adding a generated model (the steps used for the tank)**
+
+1. Put the GLB in `art/custom/<name>.glb` (lower case, dashes). Rigged: Meshy/Mixamo
+   skeleton, "in place" animations, all clips in one file.
+2. `node scripts/packs.mjs`; check the size line (under 400 KB, about 4,000–6,000 triangles
+   for a champion). Add unused clips to `UNUSED` there if it is too big.
+3. Map it in `js/town3dfig.js`: `T3ROLE` or `T3CUSTOM`, and `T3CLIPS` if the names would pick
+   the wrong clip.
+4. Look at it in the town, a level 1 battle and the champion page at 360×640; commit
+   `assets/packs/` and `js/packs.js` (never the original).
 
 **Testing procedure**
 

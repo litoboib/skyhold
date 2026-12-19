@@ -160,17 +160,15 @@ const A3D = {
     ),
   ),
   clips: {},
-  // Models for single champions (scripts/custom3d.mjs makes these from an uploaded model).
+  // Shapes for single champions made by scripts/custom3d.mjs (small: positions only). Full
+  // models (GLB files in art/custom) are not packed here: scripts/packs.mjs keeps them as files
+  // of their own, which the installable app downloads.
   custom: fs.existsSync(art('custom'))
     ? Object.fromEntries(
         fs
           .readdirSync(art('custom'))
-          .filter(f => f.endsWith('.json') || f.endsWith('.glb'))
-          .map(f =>
-            f.endsWith('.glb')
-              ? [f.replace('.glb', ''), { glb: b64(art('custom/' + f)) }]
-              : [f.replace('.json', ''), JSON.parse(fs.readFileSync(art('custom/' + f)))],
-          ),
+          .filter(f => f.endsWith('.json'))
+          .map(f => [f.replace('.json', ''), JSON.parse(fs.readFileSync(art('custom/' + f)))]),
       )
     : {},
 };

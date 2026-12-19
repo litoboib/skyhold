@@ -80,8 +80,11 @@ const T3HELD = {
 };
 // Puts champion c's weapon in the figure's right hand and a shield on the left, from the props
 // pack (each piece stands grip at the origin, pointing up; the hand bones run along their y,
-// thumb along z). The pieces share their geometry and materials with the kit.
-export function t3Arm(o, c) {
+// thumb along z). The pieces share their geometry and materials with the kit. A champion's own
+// rigged model passes its hand bones and k, the size of one of the usual figure's hand units in
+// its own (Meshy and Mixamo skeletons hold their hands the same way, at another scale).
+/** @param {{ r: string, l: string, k: number, grip?: number[], shield?: number }} [hands] */
+export function t3Arm(o, c, hands = { r: 'hand_r', l: 'hand_l', k: 1 }) {
   have(T3);
   const kit = T3.kit,
     eq = (c && c.eq) || {},
@@ -96,19 +99,19 @@ export function t3Arm(o, c) {
         g.add(m);
       });
       g.rotation.set(rot[0], rot[1], rot[2]);
-      g.position.set(at[0], at[1], at[2]);
-      g.scale.setScalar(s);
+      g.position.set(at[0] * hands.k, at[1] * hands.k, at[2] * hands.k);
+      g.scale.setScalar(s * hands.k);
       g.userData.held = 1;
       b.add(g);
     };
   const main = eq.main && T3HELD[eq.main.b || eq.main.k];
-  if (main) put('hand_r', main[0], main[1], [Math.PI / 2, 0, 0], [-0.03, 0.09, 0]);
+  if (main) put(hands.r, main[0], main[1], hands.grip || [Math.PI / 2, 0, 0], [-0.03, 0.09, 0]);
   const off = eq.off;
   if (off && (off.k === 'shield' || off.b === 'buckler'))
     put(
-      'hand_l',
+      hands.l,
       'p:Shield_Wooden',
-      off.b === 'buckler' ? 0.75 : 1,
+      (off.b === 'buckler' ? 0.75 : 1) * (hands.shield || 1),
       [0, 0, Math.PI / 2],
       [0.05, 0.05, 0],
     );
@@ -121,9 +124,16 @@ export function t3Arm(o, c) {
 //   with a breath when standing, a bob and lean when walking, a swing to strike and a fall.
 // Example: const T3CUSTOM = { Wrenik: 'mage1' };
 const T3CUSTOM = {};
+// A role's model, for every champion of that role without one of their own (a champion's own,
+// above, comes first). Models kept as separate files reach only the installable app and the
+// game run from source; elsewhere these champions keep the usual body.
+const T3ROLE = /** @type {Record<string, string>} */ ({ tank: 'tank-meshy' });
+// A model packed into the game (A3D.custom), or one downloaded as its own file (js/packs.js)
+// once it has arrived (until then the champion keeps the usual body).
+const packed = k => typeof A3D !== 'undefined' && !!A3D.custom && !!A3D.custom[k];
 export const t3CustomOf = c => {
-  const k = c && T3CUSTOM[c.name];
-  return k && typeof A3D !== 'undefined' && A3D.custom && A3D.custom[k] ? k : null;
+  const k = c && (T3CUSTOM[c.name] || T3ROLE[c.role]);
+  return k && (packed(k) || !!(T3 && T3.rigs && T3.rigs[k])) ? k : null;
 };
 // The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.
 function t3CustomGeo(k) {
@@ -236,11 +246,18 @@ const T3FLAT = new WeakSet(),
     shoot: /shoot|cast|spell|magic|bow|throw|fire/i,
     death: /death|die|dying|dead|defeat/i,
   };
+// A model's own choice of clip for an action, by its exact name, where the names above would
+// pick the wrong one (the tank has a slow and a quick slash; the quick one is his blow).
+const T3CLIPS = /** @type {Record<string, Record<string, string>>} */ ({
+  'tank-meshy': { idle: 'Idle_9', walk: 'Walking', attack: 'Right_Hand_Sword_Slash' },
+});
 /** @returns {Record<string, import('three').AnimationClip | null>} */
-export function t3RigClips(anims) {
-  const pick = re => anims.find(a => re.test(a.name)),
+export function t3RigClips(anims, model = '') {
+  const own = T3CLIPS[model] || {},
+    pick = (k, re) =>
+      (own[k] && anims.find(a => a.name === own[k])) || anims.find(a => re.test(a.name)),
     c = /** @type {Record<string, any>} */ ({});
-  for (const k in T3RIGNAMES) c[k] = pick(T3RIGNAMES[k]);
+  for (const k in T3RIGNAMES) c[k] = pick(k, T3RIGNAMES[k]);
   c.shoot = c.shoot || c.attack;
   c.attack = c.attack || c.shoot;
   c.walk = c.walk || c.run;
@@ -294,6 +311,19 @@ function t3Rigged(c, k) {
   inner.position.set(-rig.cx * rig.s, -rig.y0 * rig.s, -rig.cz * rig.s);
   inner.add(m);
   o.add(inner);
+  // Weapon and shield in a Meshy or Mixamo skeleton's hands, sized as the usual figure holds them.
+  const hand = m.getObjectByName('mixamorigRightHand');
+  if (hand && m.getObjectByName('mixamorigLeftHand')) {
+    o.updateMatrixWorld(true);
+    const ws = hand.getWorldScale(new THREE.Vector3()).x / o.getWorldScale(new THREE.Vector3()).x;
+    t3Arm(m, c, {
+      r: 'mixamorigRightHand',
+      l: 'mixamorigLeftHand',
+      k: T3Q / ws,
+      grip: [0, 0, Math.PI / 2],
+      shield: 0.75,
+    });
+  }
   const mixer = new THREE.AnimationMixer(m),
     act = {};
   ['idle', 'walk', 'run', 'attack', 'shoot', 'death'].forEach(n => {
@@ -324,7 +354,7 @@ export function t3Own(c) {
   if (!k) return null;
   have(T3);
   if (T3.rigs && T3.rigs[k]) return t3Rigged(c, k);
-  return A3D.custom[k].p ? t3Puppet(c, k) : null;
+  return packed(k) && A3D.custom[k].p ? t3Puppet(c, k) : null;
 }
 export function t3Man(m, scene) {
   have(T3);

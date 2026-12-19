@@ -52,6 +52,9 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
   A module cannot assign another module's `let`; use an object field or a setter.
 - 3D views: `town3d*.js`, `delve3d*.js`, `inside3d*.js`; their shapes are typed in
   `types/view3d.d.ts`.
+- **Two builds for art:** new models (`art/custom/*.glb`) are never packed into the game file.
+  `node scripts/packs.mjs` shrinks them into `assets/packs/`; the phone app (`dist/app`) downloads
+  them, the single file goes without (those champions keep the usual body). README: "3D art".
 - Randomness that changes what happens goes through `rand()` in core.js (visual touches may use
   Math.random, only in the files lint allows), so a seed (`SKYHOLD_SEED`) replays a game.
 

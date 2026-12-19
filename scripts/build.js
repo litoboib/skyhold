@@ -4,7 +4,10 @@
 const esbuild = require('esbuild'),
   fs = require('fs'),
   path = require('path');
+// SKYHOLD_DIST and SKYHOLD_PACKS (folders, from the project's root) let a test build elsewhere
+// with its own models; normally dist/ and assets/packs/.
 const root = path.resolve(__dirname, '..'),
+  dist = path.join(root, process.env.SKYHOLD_DIST || 'dist'),
   read = f => fs.readFileSync(path.join(root, f), 'utf8');
 let html = read('index.html').replace(
   'assets/icon.svg',
@@ -74,7 +77,7 @@ async function build() {
         format: 'iife',
         target: 'es2022',
         write: false,
-        outdir: path.join(root, 'dist'),
+        outdir: dist,
         sourcemap: 'external',
         legalComments: 'none',
         // Shorter names and no spaces: a smaller file that starts faster. Crash reports still trace
@@ -112,15 +115,15 @@ async function build() {
   // Every local file must be inlined: the single file has nothing beside it to load.
   const left = html.match(/(?:href|src)="(?!https?:|data:)[^"]+\.(?:css|js)"/g);
   if (left) throw new Error('Not inlined: ' + left.join(', '));
-  fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'dist', 'skyhold.html'), html);
+  fs.mkdirSync(dist, { recursive: true });
+  fs.writeFileSync(path.join(dist, 'skyhold.html'), html);
   // The map from the built file back to js/*.js, for npm run trace (crash reports from testers).
   // It stays beside the build and is not part of the game. The game's code starts at line
   // `line` of skyhold.html; everything above it is three.js and the 3D art.
   const gameAt = html.indexOf(game.slice(0, 200));
   if (gameAt < 0) throw new Error('The game code was not found in the built file');
   fs.writeFileSync(
-    path.join(root, 'dist', 'skyhold.map.json'),
+    path.join(dist, 'skyhold.map.json'),
     JSON.stringify({
       build: info,
       line: html.slice(0, gameAt).split('\n').length,
@@ -130,13 +133,34 @@ async function build() {
   console.log(`Built dist/skyhold.html (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);
 
   // ---------- dist/app: installable and offline ----------
-  const app = path.join(root, 'dist', 'app'),
-    ver = require('crypto').createHash('sha1').update(html).digest('hex').slice(0, 10);
+  const app = path.join(dist, 'app'),
+    sha = b => require('crypto').createHash('sha1').update(b).digest('hex');
   fs.mkdirSync(app, { recursive: true });
+  // Models kept as files of their own (scripts/packs.mjs): copied beside the app with their
+  // content's fingerprint in the name, so a phone never keeps an old copy of a changed model.
+  // The single file leaves them out (those champions keep the usual body).
+  const packDir = path.join(root, process.env.SKYHOLD_PACKS || 'assets/packs'),
+    packOut = path.join(app, 'packs'),
+    packs = /** @type {Record<string, string>} */ ({});
+  fs.rmSync(packOut, { recursive: true, force: true });
+  if (fs.existsSync(packDir))
+    for (const f of fs
+      .readdirSync(packDir)
+      .filter(f => f.endsWith('.glb'))
+      .sort()) {
+      const b = fs.readFileSync(path.join(packDir, f)),
+        name = f.replace(/\.glb$/, ''),
+        file = `packs/${name}.${sha(b).slice(0, 8)}.glb`;
+      fs.mkdirSync(packOut, { recursive: true });
+      fs.writeFileSync(path.join(app, file), b);
+      packs[name] = file;
+    }
+  const ver = sha(html + JSON.stringify(packs)).slice(0, 10);
   const appHtml = html
     .replace(
       '</head>',
       () =>
+        `<script>window.SKYHOLD_PACKS = ${JSON.stringify(packs)};</script>\n` +
         '<link rel="manifest" href="manifest.webmanifest" />\n' +
         '<link rel="icon" href="icon-192.png" />\n' +
         '<link rel="apple-touch-icon" href="icon-192.png" />\n' +
@@ -174,8 +198,15 @@ async function build() {
       2,
     ),
   );
-  fs.writeFileSync(path.join(app, 'sw.js'), read('scripts/sw.js').replace('@@VERSION@@', ver));
-  console.log(`Built dist/app/ (installable, offline; version ${ver})`);
+  fs.writeFileSync(
+    path.join(app, 'sw.js'),
+    read('scripts/sw.js')
+      .replace('@@VERSION@@', ver)
+      .replace('@@PACKS@@', () => JSON.stringify(Object.values(packs))),
+  );
+  console.log(
+    `Built dist/app/ (installable, offline; version ${ver}; ${Object.keys(packs).length} separate models)`,
+  );
 }
 build().catch(e => {
   console.error(e);

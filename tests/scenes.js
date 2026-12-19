@@ -1,4 +1,4 @@
-// The scenes that speed is measured in: scripts/perf.js times them, and tests/budget.test.js
+// The scenes that speed is measured in (dungeon scenes stay on level 1, the owner's rule): scripts/perf.js times them, and tests/budget.test.js
 // checks how many draw calls each one takes. Open the page with { seed: 'perf', calm: true }
 // so every run builds the same town.
 const { newGame, wait3d } = require('./lib');
@@ -29,14 +29,6 @@ const SCENES = {
       SET.town = 'map';
       draw();
     });
-  },
-  'dungeon level 3 in 3D': async page => {
-    await town(page);
-    await page.evaluate(() => {
-      UI.busy = false;
-      startDungeon(3);
-    });
-    await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 60000 });
   },
   'goblin town battle in 3D': async page => {
     await newGame(page, 4);

@@ -1,0 +1,138 @@
+// Shrinks each model in art/custom (a GLB, such as one from Tripo or Meshy) into
+// assets/packs/<name>.glb, and lists them in js/packs.js. These models are not packed into the
+// game: the installable app (dist/app) and `npm start` load them as separate files, and the
+// single-file build plays without them (those champions keep the usual body). Run after
+// changing art/custom:
+//   npm i --no-save sharp meshoptimizer @gltf-transform/core@4 @gltf-transform/functions@4 \
+//     @gltf-transform/extensions@4
+//   node scripts/packs.mjs
+// or, for one file (the tests' model): node scripts/packs.mjs --one <in.glb> <out.glb>
+// What it does to each model:
+// - textures: only the colour texture is kept (the game's lighting does not use normal, roughness,
+//   metal or occlusion maps), at most 1024 x 1024, as WebP;
+// - animations: frames that a straight line between their neighbours would give are dropped;
+// - shape: duplicate data removed, then quantized and compressed with meshopt, which the game's
+//   loader unpacks (the same squeezing as the packed art in js/assets3d.js);
+// - its triangle count is checked against the sizes in art/custom/README.md (a warning, not a stop).
+import vm from 'node:vm';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import {
+  dedup,
+  meshopt,
+  prune,
+  quantize,
+  resample,
+  textureCompress,
+} from '@gltf-transform/functions';
+import { MeshoptEncoder } from 'meshoptimizer';
+import sharp from 'sharp';
+import { glbIO } from './glb.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
+  src = path.join(root, 'art', 'custom'),
+  out = path.join(root, 'assets', 'packs'),
+  // Above this many triangles a model is heavier than any champion or boss should be.
+  MOST_TRIS = 10000,
+  // Above this many KB the download is heavy for one model.
+  MOST_KB = 400,
+  // Animations a model brings that the game never plays, left out to keep the download small.
+  UNUSED = /** @type {Record<string, string[]>} */ ({
+    'tank-meshy': ['Left_Slash', 'Walk_Backward_with_Sword_Shield'],
+  });
+
+const io = await glbIO();
+// One model, shrunk: the GLB to write and what it holds.
+async function shrink(file) {
+  const doc = await io.read(file),
+    unused = UNUSED[path.basename(file, '.glb')] || [];
+  for (const a of doc.getRoot().listAnimations()) if (unused.includes(a.getName())) a.dispose();
+  // Only the colour texture is used: the others are dropped before anything is written.
+  for (const m of doc.getRoot().listMaterials()) {
+    m.setNormalTexture(null);
+    m.setOcclusionTexture(null);
+    m.setMetallicRoughnessTexture(null);
+    m.setEmissiveTexture(null);
+  }
+  await doc.transform(
+    prune(),
+    dedup(),
+    resample(),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80 }),
+    quantize(),
+    meshopt({ encoder: MeshoptEncoder, level: 'high' }),
+  );
+  const glb = Buffer.from(await io.writeBinary(doc));
+  let tris = 0;
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const p of mesh.listPrimitives()) {
+      const idx = p.getIndices();
+      tris += (idx ? idx.getCount() : p.getAttribute('POSITION').getCount()) / 3;
+    }
+  return {
+    glb,
+    info: {
+      kb: Math.round(glb.length / 1024),
+      tris: Math.round(tris),
+      rigged: doc.getRoot().listSkins().length > 0,
+      clips: doc
+        .getRoot()
+        .listAnimations()
+        .map(a => a.getName()),
+    },
+  };
+}
+const say = (name, i) => {
+  console.log(
+    `${name}: ${i.kb} KB, ${i.tris} triangles, ${i.rigged ? 'rigged' : 'not rigged'}` +
+      (i.clips.length ? `, animations: ${i.clips.join(', ')}` : ''),
+  );
+  if (i.tris > MOST_TRIS) console.warn(`  ${name} has more triangles than the art guide's sizes`);
+  if (i.kb > MOST_KB) console.warn(`  ${name} is a heavy download (over ${MOST_KB} KB)`);
+};
+if (process.argv[2] === '--one') {
+  const [, , , from, to] = process.argv,
+    { glb, info } = await shrink(path.resolve(from));
+  fs.writeFileSync(path.resolve(to), glb);
+  say(path.basename(to), info);
+  process.exit(0);
+}
+fs.mkdirSync(out, { recursive: true });
+// The originals (often tens of MB) are not kept in the project, only the shrunk copies: a
+// model whose original is not here keeps its copy and its line in js/packs.js. To remove a
+// model, delete assets/packs/<name>.glb and run this again.
+const listed = fs.readFileSync(path.join(root, 'js', 'packs.js'), 'utf8'),
+  before = vm.runInNewContext(
+    '(' + listed.slice(listed.indexOf('PACKS = ') + 8, listed.lastIndexOf('}') + 1) + ')',
+  ),
+  list = /** @type {Record<string, any>} */ ({}),
+  names = fs.existsSync(src) ? fs.readdirSync(src).filter(f => f.endsWith('.glb')) : [];
+for (const f of fs.readdirSync(out).filter(f => f.endsWith('.glb'))) {
+  const name = f.replace(/\.glb$/, '');
+  if (!names.includes(f) && before[name]) list[name] = before[name];
+}
+for (const f of names) {
+  const name = f.replace(/\.glb$/, '');
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(name))
+    throw new Error(`${f}: name it in lower case with dashes, like warrior-tripo.glb`);
+  const { glb, info } = await shrink(path.join(src, f));
+  fs.writeFileSync(path.join(out, f), glb);
+  list[name] = info;
+  say(name, info);
+}
+const prettier = await import('prettier'),
+  listFile = path.join(root, 'js', 'packs.js'),
+  style = await prettier.resolveConfig(listFile);
+fs.writeFileSync(
+  listFile,
+  await prettier.format(
+    '// Generated by scripts/packs.mjs from art/custom. Do not edit by hand.\n' +
+      '// Models loaded as separate files (assets/packs/<name>.glb), not packed into the game.\n' +
+      '/** @type {Record<string, {kb: number, tris: number, rigged: boolean, clips: string[]}>} */\n' +
+      `export const PACKS = ${JSON.stringify(list, null, 2)};\n`,
+    { ...style, filepath: listFile },
+  ),
+);
+const n = Object.keys(list).length;
+console.log(`Wrote js/packs.js (${n} model${n === 1 ? '' : 's'})`);

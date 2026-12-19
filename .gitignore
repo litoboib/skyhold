@@ -2,3 +2,7 @@ node_modules/
 dist/
 tests/pictures/*.new.png
 coverage/
+dist-test/
+art/custom/*.glb
+# Hand-off copies of the project (made for other tools, never committed)
+skyhold-codex.zip
