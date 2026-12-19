@@ -746,7 +746,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
   store.js          Skin store
   map.js            Island map: building art, terrain, detail panels, build bar
-  wander.js         Town wandering: champions walking the roads, hourly finds and meetings
+  wander.js         Town wandering (rules): who has free time, hourly finds and meetings
+  wanderview.js     Wanderers walking the island's roads, and their panel when tapped
   interior.js       Building interiors: walking inside, chatting, Build mode for furniture
   townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
   townwalkdraw.js   Drawing the walkable town on the flat map (and its ground for the 3D town)

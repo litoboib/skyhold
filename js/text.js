@@ -796,6 +796,8 @@ export const TEXT = {
   'set.resetSure': 'Tap again to erase your island',
   'lobby.breakIn': 'Dungeon break in {left}',
   'lobby.begin': 'Create your hero to begin',
+  'wander.aria': '{name}, wandering',
+  'wander.nothing': 'Nothing found yet. Wanderers sometimes turn up loot or make friends.',
   'wander.who': 'Wandering',
   'wander.argued': 'argued with {name} in the square',
   'wander.chatted': 'stopped to chat with {name}',

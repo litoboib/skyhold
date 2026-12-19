@@ -50,6 +50,7 @@ import * as m_fx from './fx.js';
 import * as m_store from './store.js';
 import * as m_map from './map.js';
 import * as m_wander from './wander.js';
+import * as m_wanderview from './wanderview.js';
 import * as m_interior from './interior.js';
 import * as m_townwalk from './townwalk.js';
 import * as m_townwalkdraw from './townwalkdraw.js';
@@ -123,6 +124,7 @@ for (const m of [
   m_store,
   m_map,
   m_wander,
+  m_wanderview,
   m_interior,
   m_townwalk,
   m_townwalkdraw,

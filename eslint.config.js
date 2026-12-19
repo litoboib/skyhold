@@ -84,7 +84,7 @@ module.exports = [
       'js/*3d*.js',
       'js/interior.js',
       'js/townwalk.js',
-      'js/wander.js',
+      'js/wanderview.js',
     ],
     rules: { 'no-restricted-properties': 'off' },
   },
