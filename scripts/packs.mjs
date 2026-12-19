@@ -10,6 +10,7 @@
 // What it does to each model:
 // - textures: only the colour texture is kept (the game's lighting does not use normal, roughness,
 //   metal or occlusion maps), at most 1024 x 1024, as WebP;
+// - animations: frames that a straight line between their neighbours would give are dropped;
 // - shape: duplicate data removed, then quantized and compressed with meshopt, which the game's
 //   loader unpacks (the same squeezing as the packed art in js/assets3d.js);
 // - its triangle count is checked against the sizes in art/custom/README.md (a warning, not a stop).
@@ -17,7 +18,14 @@ import vm from 'node:vm';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { dedup, meshopt, prune, quantize, textureCompress } from '@gltf-transform/functions';
+import {
+  dedup,
+  meshopt,
+  prune,
+  quantize,
+  resample,
+  textureCompress,
+} from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { glbIO } from './glb.mjs';
@@ -28,12 +36,18 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   // Above this many triangles a model is heavier than any champion or boss should be.
   MOST_TRIS = 10000,
   // Above this many KB the download is heavy for one model.
-  MOST_KB = 400;
+  MOST_KB = 400,
+  // Animations a model brings that the game never plays, left out to keep the download small.
+  UNUSED = /** @type {Record<string, string[]>} */ ({
+    'tank-meshy': ['Left_Slash', 'Walk_Backward_with_Sword_Shield'],
+  });
 
 const io = await glbIO();
 // One model, shrunk: the GLB to write and what it holds.
 async function shrink(file) {
-  const doc = await io.read(file);
+  const doc = await io.read(file),
+    unused = UNUSED[path.basename(file, '.glb')] || [];
+  for (const a of doc.getRoot().listAnimations()) if (unused.includes(a.getName())) a.dispose();
   // Only the colour texture is used: the others are dropped before anything is written.
   for (const m of doc.getRoot().listMaterials()) {
     m.setNormalTexture(null);
@@ -44,9 +58,10 @@ async function shrink(file) {
   await doc.transform(
     prune(),
     dedup(),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 85 }),
+    resample(),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 80 }),
     quantize(),
-    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+    meshopt({ encoder: MeshoptEncoder, level: 'high' }),
   );
   const glb = Buffer.from(await io.writeBinary(doc));
   let tris = 0;

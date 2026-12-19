@@ -3,9 +3,9 @@
 /** @type {Record<string, {kb: number, tris: number, rigged: boolean, clips: string[]}>} */
 export const PACKS = {
   'tank-meshy': {
-    kb: 373,
+    kb: 388,
     tris: 5000,
     rigged: true,
-    clips: ['Running', 'Walking'],
+    clips: ['Running', 'Walking', 'Dead', 'Idle_9', 'Right_Hand_Sword_Slash', 'Shield_Push_Left'],
   },
 };

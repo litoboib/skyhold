@@ -243,11 +243,18 @@ const T3FLAT = new WeakSet(),
     shoot: /shoot|cast|spell|magic|bow|throw|fire/i,
     death: /death|die|dying|dead|defeat/i,
   };
+// A model's own choice of clip for an action, by its exact name, where the names above would
+// pick the wrong one (the tank has a slow and a quick slash; the quick one is his blow).
+const T3CLIPS = /** @type {Record<string, Record<string, string>>} */ ({
+  'tank-meshy': { idle: 'Idle_9', walk: 'Walking', attack: 'Right_Hand_Sword_Slash' },
+});
 /** @returns {Record<string, import('three').AnimationClip | null>} */
-export function t3RigClips(anims) {
-  const pick = re => anims.find(a => re.test(a.name)),
+export function t3RigClips(anims, model = '') {
+  const own = T3CLIPS[model] || {},
+    pick = (k, re) =>
+      (own[k] && anims.find(a => a.name === own[k])) || anims.find(a => re.test(a.name)),
     c = /** @type {Record<string, any>} */ ({});
-  for (const k in T3RIGNAMES) c[k] = pick(T3RIGNAMES[k]);
+  for (const k in T3RIGNAMES) c[k] = pick(k, T3RIGNAMES[k]);
   c.shoot = c.shoot || c.attack;
   c.attack = c.attack || c.shoot;
   c.walk = c.walk || c.run;

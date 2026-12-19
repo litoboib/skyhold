@@ -523,7 +523,7 @@ function t3LoadAll() {
         view.rigs = view.rigs || {};
         view.rigs[n] = {
           scene: g.scene,
-          clips: t3RigClips(g.animations || []),
+          clips: t3RigClips(g.animations || [], n),
           s: 1.15 / h,
           y0: box.min.y,
           cx: (box.min.x + box.max.x) / 2,
