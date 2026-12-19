@@ -1,12 +1,17 @@
 // Battle polish: how hits, steps and swings feel. Lunges, knockback, sparks and blood, a little
 // screen shake, dust in the torchlight. Purely visual: nothing here changes a fight's outcome,
 // and none of it runs when the game plays itself (balance sweeps) or with Animations turned off.
-// Hit-spark colour by monster family (fx in FAMILY, js/monsters.js).
-import { FAMILY } from './monsters.js';
+// The battle's rules ask for these with the 'fx' signal (js/hooks.js).
 import { R } from './raid.js';
-import { SET } from './audio.js';
+import { SET } from './settings.js';
+import { on } from './hooks.js';
 
-export const FXCOL = Object.fromEntries(Object.entries(FAMILY).map(([k, f]) => [k, f.fx]));
+on('fx', (/** @type {string} */ k, /** @type {any[]} */ ...a) => {
+  if (k === 'hit') fxHit(a[0], a[1], a[2], a[3]);
+  else if (k === 'lunge') fxLunge(a[0], a[1]);
+  else if (k === 'burst') fxBurst(a[0], a[1], a[2], a[3], a[4], a[5]);
+  else if (k === 'shake') fxShake(a[0]);
+});
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 const fxOn = () => !!R && !R.auto && SET.anim !== false && !STILL.matches;
 
@@ -119,31 +124,6 @@ export function fxMotes(x, ox, oy, vw, vh) {
     x.fillRect(mx, my, m.s, m.s);
   });
   x.globalAlpha = 1;
-}
-// Cracks, moss, puddles and old bones on the dungeon floors (made with the layout).
-export function fxDeco(rooms, rnd) {
-  const out = [];
-  rooms.forEach(r => {
-    const n = Math.round((r.w * r.h) / 14000) + 1;
-    for (let i = 0; i < n; i++) {
-      const x = r.x + 12 + rnd() * (r.w - 24),
-        y = r.y + 16 + rnd() * (r.h - 28),
-        k = rnd();
-      if (k < 0.4) {
-        const pts = [[x, y]];
-        let a = rnd() * 7;
-        for (let j = 0; j < 3 + Math.floor(rnd() * 3); j++) {
-          a += (rnd() - 0.5) * 1.4;
-          const [px, py] = pts[pts.length - 1];
-          pts.push([px + Math.cos(a) * (6 + rnd() * 9), py + Math.sin(a) * (6 + rnd() * 9)]);
-        }
-        out.push({ k: 'crack', x, y, pts });
-      } else if (k < 0.65) out.push({ k: 'moss', x, y, r: 6 + rnd() * 10 });
-      else if (k < 0.82) out.push({ k: 'puddle', x, y, r: 7 + rnd() * 9 });
-      else out.push({ k: 'bones', x, y, a: rnd() * 7 });
-    }
-  });
-  return out;
 }
 export function fxDrawDeco(x, deco, ox, oy, vw, vh) {
   (deco || []).forEach(d => {

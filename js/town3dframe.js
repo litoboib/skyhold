@@ -2,7 +2,8 @@
 // weather and figures move, and taps on the screen become town positions.
 // ---------- every frame ----------
 import { nearMark } from './nearby.js';
-import { T3S, allC, byId, ctx2d, fitCanvas, have } from './core.js';
+import { allC, have } from './core.js';
+import { T3S, byId, ctx2d, fitCanvas } from './dom.js';
 import { wxNow } from './weather.js';
 import { EMOJI_FONT, rrect } from './interior.js';
 import { TLAMPS, TTREES, TW } from './townwalk.js';

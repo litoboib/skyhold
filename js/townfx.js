@@ -10,7 +10,7 @@ import { RCOL } from './raid.js';
 import { EMOJI_FONT, iEmoji, rrect } from './interior.js';
 import { TFIX, TLOT, TPLOT, TSTREETS, TTREES, TW, TWALL, TWH, TWW, tfxStreet } from './townwalk.js';
 import { shade } from './townwalkdraw.js';
-import { SET } from './audio.js';
+import { SET } from './settings.js';
 
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 export const tfxOn = () => SET.anim !== false && !STILL.matches;

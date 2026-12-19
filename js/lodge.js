@@ -2,7 +2,8 @@
 import { t } from './text.js';
 import { AMEN, MEALS } from './buildings.js';
 import { WISH } from './life.js';
-import { S, UI, afford, allC, have, save } from './core.js';
+import { S, afford, allC, have, save } from './core.js';
+import { UI } from './dom.js';
 import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
 import { matsHtml } from './map.js';

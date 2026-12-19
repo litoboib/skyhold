@@ -679,7 +679,8 @@ index.html          Page markup (lobby, settings dialog, game screens)
 css/*.css           Styles, one file per screen (base, town, battle, ...), loaded in the order
                     index.html lists them; the build joins them
 assets/             Images (Emberlyn's portrait, the app icon) and fonts (fonts/, SIL Open Font License)
-js/                 Game code, loaded in this order:
+js/                 Game code, loaded in this order. Data and rules files never touch the page (see
+                    docs/PORTING.md and scripts/layers.js; npm run lint checks it):
   champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
   skills.js         Data: role, support, healer and damage skills, mage spells
   buildings.js      Data: buildings and planned ones, jobs, lodge, rooms, furniture, Magic Tower
@@ -690,7 +691,11 @@ js/                 Game code, loaded in this order:
   life.js           Data: gathering affinities, leisure, wandering, wishes, weather, personalities
   ingredients.js    Data: ingredients from the wilds and farms
   game.js           Entry: loads every module in order; exposes their names to tests and the console
-  core.js           Random helpers, the UI state object, save/load
+  platform.js       What the rules need from the device: storage, test switches (docs/PORTING.md)
+  hooks.js          Signals from the rules to the screens: redraw, sound, battle HUD, effects
+  core.js           Rules: the dice, the save and loading it, resource checks, RUN (a battle runs)
+  dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
+  settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
@@ -716,16 +721,18 @@ js/                 Game code, loaded in this order:
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is stashHtml in inventory.js)
-  raidscreen.js     The battle screen: map controls (tap, drag to look, hold), speed buttons, the
+  raidscreen.js     The battle screen: map controls (tap, hold), speed buttons, the
                     party's portraits with bars and badges, and the HUD
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
-  raidcontrol.js    The player's controls: orders, casting, items, ability buttons, rings, taps
+  raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
+  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: making your hero, the main character
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
-                    Hold and Engage, darkness and torchlight
+                    Hold and Engage, what the party can see
+  delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
   store.js          Skin store
@@ -749,7 +756,7 @@ js/                 Game code, loaded in this order:
   ui.js             Screen switching, lobby, fairy tips, draw()
   text.js           The game's wording (tips, Settings, building panels, Units, Wildgate): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
-  audio.js          Settings dialog and sound effects
+  audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
   nearby.js         What is near you: lit up with its name, and a button to talk, enter or open
   keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views

@@ -3,7 +3,7 @@
 // open doors, unopened chests and the monsters in sight show as dots. Tap the map or the
 // button again to close it.
 import { t } from './text.js';
-import { byId, ctx2d, qs } from './core.js';
+import { byId, ctx2d, qs } from './dom.js';
 import { R, RCOL } from './raid.js';
 import { delveVis } from './delve.js';
 

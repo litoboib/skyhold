@@ -1,7 +1,8 @@
 // The lodge screen: rooms, chefs, upgrades and repairs. Rules live in lodge.js.
 import { t } from './text.js';
 import { AMEN, MEALS } from './buildings.js';
-import { S, UI, afford, have, save } from './core.js';
+import { S, afford, have, save } from './core.js';
+import { UI } from './dom.js';
 import { allUnits } from './units.js';
 import { ico } from './unitsview.js';
 import { jLv, lodgeMax } from './town.js';

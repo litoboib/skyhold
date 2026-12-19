@@ -837,10 +837,3 @@ export function t(key, vars) {
   if (s === undefined) return key;
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 }
-// Fills in the page's own wording (data-t and data-t-label in index.html).
-export function applyText(root = document) {
-  root.querySelectorAll('[data-t]').forEach(e => (e.textContent = t(e.dataset.t)));
-  root
-    .querySelectorAll('[data-t-label]')
-    .forEach(e => e.setAttribute('aria-label', t(e.dataset.tLabel)));
-}

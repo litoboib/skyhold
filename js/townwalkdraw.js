@@ -3,7 +3,7 @@
 // the loading screen. The town's layout and walking are in js/townwalk.js.
 import { t } from './text.js';
 import { BLD } from './buildings.js';
-import { ctx2d, fitCanvas } from './core.js';
+import { ctx2d, fitCanvas } from './dom.js';
 import { wxNow } from './weather.js';
 import { wildNow } from './wildgate.js';
 import { EMOJI_FONT, rrect } from './interior.js';

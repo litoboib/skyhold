@@ -1,15 +1,16 @@
 // Wildgate: seasons, gathering zones, expeditions.
 import { t } from './text.js';
+import { emit } from './hooks.js';
 import { SKILLS } from './skills.js';
 import { AFF, RESI, RESN, SKI, SKN } from './life.js';
 import { ING_RATE, INGREDIENTS } from './ingredients.js';
-import { S, UI, allC, dur, pick, rand, save } from './core.js';
+import { S, allC, dur, pick, rand, save } from './core.js';
+import { UI } from './dom.js';
 import { addCls, fearful, newName, tierRoll, vr } from './units.js';
 import { ico } from './unitsview.js';
 import { ensureInv } from './inventory.js';
 import { bondPairs, relV } from './relationships.js';
 import { isGuard } from './defenses.js';
-import { draw } from './ui.js';
 export const HR = 36e5,
   WP = 8,
   WO = 3;
@@ -349,7 +350,7 @@ export function sendExp() {
   S.lastExp = '';
   UI.wsT = [];
   save();
-  draw();
+  emit('redraw');
 }
 /** @param {Champion} c */
 function skillHint(c, z) {

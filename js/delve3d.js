@@ -6,7 +6,8 @@
 // painted on a canvas laid on the floor; health bars, damage numbers and spell effects are
 // drawn over the screen. Defense battles, and battles that play themselves, stay 2D.
 import { DELVE, RAID } from './dungeons.js';
-import { T3S, have } from './core.js';
+import { have } from './core.js';
+import { T3S } from './dom.js';
 import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';

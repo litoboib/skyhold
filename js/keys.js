@@ -3,9 +3,10 @@
 // goes to whoever or whatever is nearest, Escape closes its panel. Battles and dungeons: 1-5 pick
 // a champion, the arrow keys move them (or the party's leader), Escape lets go of them.
 import { t } from './text.js';
-import { byId } from './core.js';
+import { byId } from './dom.js';
 import { R } from './raid.js';
-import { raidOrderMove, raidSelect } from './raidcontrol.js';
+import { raidSelect } from './raidcontrol.js';
+import { raidOrderMove } from './raidorders.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, iBlocked, inPanel, inTap } from './interior.js';
 import { TW, twBlocked, twPanel, twTap } from './townwalk.js';

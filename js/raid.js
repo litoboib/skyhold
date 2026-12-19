@@ -6,11 +6,12 @@
 // FAMILY and MONSTER (js/monsters.js) and SUPPORT (js/skills.js). The fallen never return, and
 // survivors gain resolve, happiness and bonds through runResult() (combat.js).
 import { t } from './text.js';
+import { emit } from './hooks.js';
 import { PARTY_MAX, ROLE } from './champions.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { MONSTER } from './monsters.js';
 import { BREAK, DUNGEON, RAID } from './dungeons.js';
-import { S, UI, rand, save, seededRng } from './core.js';
+import { RUN, S, rand, save, seededRng } from './core.js';
 import { stats } from './units.js';
 import {
   drop,
@@ -36,11 +37,8 @@ import {
   runResult,
 } from './combat.js';
 import { raidToast } from './raidfight.js';
-import { raidHud, raidOpen } from './raidscreen.js';
 import { delveInit, delveLootLine, delveMap } from './delve.js';
-import { d3Dispose } from './delve3d.js';
-import { draw } from './ui.js';
-import { SET, sfx } from './audio.js';
+import { SET } from './settings.js';
 
 // The battle in progress, or null. (Its many fields are not typed yet: any, as before.)
 /** @type {any} */
@@ -228,8 +226,8 @@ export function startDungeon(L) {
 }
 function startBattle(cfg) {
   const team = cfg.team || S.champs;
-  if (UI.busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
-  UI.busy = true;
+  if (RUN.busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
+  RUN.busy = true;
   S.report = '';
   const { map, mon: M } = cfg,
     st = cfg.start || map.start || { x: map.w / 2, y: map.h - 60 };
@@ -354,7 +352,7 @@ function startBattle(cfg) {
     clones: [],
   };
   delveInit();
-  raidOpen();
+  emit('raid:open');
 }
 // Battles start at the speed the player last picked.
 export function R0speed() {
@@ -428,7 +426,7 @@ function defenseMap(count) {
 }
 // Starts the fight against a dungeon break. The battle opens paused, with a briefing.
 export function startDefense() {
-  if (UI.busy || R || !S.breakQ || S.breakQ <= 0) return;
+  if (RUN.busy || R || !S.breakQ || S.breakQ <= 0) return;
   const L = S.unlocked || 1,
     M = mon(L),
     T = famOf(M.name),
@@ -439,7 +437,7 @@ export function startDefense() {
     S.breakQ--;
     S.report = t('raid.unguarded', { n, mon: M.name.toLowerCase(), dmg: breakDamage(1) });
     save();
-    draw();
+    emit('redraw');
     return;
   }
   const map = defenseMap(n);
@@ -471,11 +469,11 @@ export function startDefense() {
   R.breached = 0;
   R.speed = 0;
   R.brief = `The dungeon has broken open! ${n} ${M.name.toLowerCase()} are climbing out and marching on the town in ${map.camps.length} wave${map.camps.length > 1 ? 's' : ''}. ${team.length} champion${team.length > 1 ? 's' : ''} in town will defend it. Every monster that reaches the gate kills residents and damages buildings. These monsters give no levels, loot or drops.`;
-  raidHud(true);
+  emit('raid:hud', true);
 }
 // Opens the next waiting break battle, if any (called when nothing else is going on).
 export function maybeDefend() {
-  if ((S.breakQ ?? 0) > 0 && !UI.busy && !R && S.started) startDefense();
+  if ((S.breakQ ?? 0) > 0 && !RUN.busy && !R && S.started) startDefense();
 }
 // A monster that reached the gate.
 export function raidBreach(g) {
@@ -533,10 +531,10 @@ function defenseFinish(retreat) {
     .filter(Boolean)
     .join(' ');
   S.report = t('raid.brokeOpen', { head });
-  UI.busy = false;
+  RUN.busy = false;
   save();
-  sfx(B ? 'lose' : 'win');
-  raidHud(true);
+  emit('sound', B ? 'lose' : 'win');
+  emit('raid:hud', true);
 }
 
 // ---------- results ----------
@@ -594,10 +592,10 @@ function dungeonFinish(win, retreat) {
     }
   }
   const rm = runResult(win, team, L);
-  UI.busy = false;
+  RUN.busy = false;
   S.last = win ? 'win' : 'loss';
   save();
-  sfx(win ? 'win' : 'lose');
+  emit('sound', win ? 'win' : 'lose');
   R.result = [
     t(
       win && town
@@ -629,18 +627,15 @@ function dungeonFinish(win, retreat) {
   ]
     .filter(Boolean)
     .join(' ');
-  raidHud(true);
+  emit('raid:hud', true);
 }
 // No battle in progress any more.
 export function raidForget() {
   R = null;
 }
 export function raidClose() {
-  const o = document.getElementById('raid');
-  if (o) o.hidden = true;
-  if (R && R.raf) cancelAnimationFrame(R.raf);
+  emit('raid:close'); // the screen and its 3D view come down
   raidForget();
-  d3Dispose();
-  draw();
+  emit('redraw');
   maybeDefend();
 }

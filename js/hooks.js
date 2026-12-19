@@ -1,0 +1,24 @@
+// Signals from the game's rules to whatever shows them. A rule never calls a screen, a sound or
+// a 3D view itself: it sends a signal by name (emit), and the screens listen (on). So the rules
+// can be lifted out whole into another engine (docs/PORTING.md), where these become Godot
+// signals or C# events, and a test can run the rules with nothing listening.
+//
+// The signals:
+//   'redraw'              the save changed: redraw the open screen
+//   'sound', key          play a sound ('win', 'lose', 'tap', ...)
+//   'raid:hud', full      a battle's numbers changed: refresh its buttons and bars
+//   'raid:open'           a battle (or dungeon) begins: show its screen
+//   'raid:close'          it is over: take its screen and 3D view down
+//   'fx', kind, ...args   a flourish in a battle ('hit', 'lunge', 'burst', 'shake'; js/fx.js)
+/** @type {Record<string, Function[]>} */
+const L = {};
+// Listen for signal name.
+/** @param {string} name @param {Function} fn */
+export function on(name, fn) {
+  (L[name] || (L[name] = [])).push(fn);
+}
+// Send signal name to everyone listening (nobody may be).
+/** @param {string} name @param {...any} args */
+export function emit(name, ...args) {
+  (L[name] || []).forEach(fn => fn(...args));
+}

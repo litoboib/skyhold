@@ -5,7 +5,8 @@
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
 import { ROOMTALK } from './life.js';
-import { S, UI, allC, have, save, vpick } from './core.js';
+import { S, allC, have, save, vpick } from './core.js';
+import { UI } from './dom.js';
 import { wxNow } from './weather.js';
 import { clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
@@ -17,7 +18,7 @@ import { tfxStep } from './townfx.js';
 import { T3, gfxSkip, t3Broken, t3Mount, t3Safe } from './town3d.js';
 import { t3Draw, t3Pick } from './town3dframe.js';
 import { draw } from './ui.js';
-import { SET, saveSet } from './audio.js';
+import { SET, saveSet } from './settings.js';
 import { twDraw } from './townwalkdraw.js';
 
 export const TWW = 1200,

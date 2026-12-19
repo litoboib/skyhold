@@ -3,7 +3,8 @@
 // low sill. Furniture is built from simple shapes by what it is (fires, beds, tables, shelves,
 // barrels...). Gameplay stays in room coordinates; a 2D canvas laid over the view carries names,
 // speech and the tap ripple. Without WebGL, or with "3D view" off, the 2D room is drawn instead.
-import { T3S, have } from './core.js';
+import { have } from './core.js';
+import { T3S } from './dom.js';
 import { FT, FX0, FY0, IH, IN, IW, IWALL } from './interior.js';
 import { T3, gfxLight, t3Free, t3Merge, t3Want } from './town3d.js';
 import { T3Q } from './town3dfig.js';

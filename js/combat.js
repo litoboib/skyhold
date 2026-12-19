@@ -3,7 +3,8 @@
 import { t } from './text.js';
 import { ELS, MAX_LV, PARTY_MAX, ROLE } from './champions.js';
 import { DEPTHS, FAMILY, MONSTER, RELICS } from './monsters.js';
-import { S, UI, allC, rand, rnd } from './core.js';
+import { S, allC, rand, rnd } from './core.js';
+import { UI } from './dom.js';
 import { fearful, floorOf, setFloor } from './units.js';
 import { bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';

@@ -7,7 +7,8 @@ import { famOf, kindOf } from './combat.js';
 import { R, RCOL, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
-import { delveDark, delveFloor, delveMarks, delveProps, delveShown } from './delve.js';
+import { delveShown } from './delve.js';
+import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
 import { fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {

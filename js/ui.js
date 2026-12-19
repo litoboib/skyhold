@@ -1,8 +1,10 @@
 // Screen switching, lobby, banner, fairy tips, and the main draw().
 import { t } from './text.js';
+import { on } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { BLD } from './buildings.js';
-import { S, UI, afford, byId, save } from './core.js';
+import { S, afford, save } from './core.js';
+import { UI, byId } from './dom.js';
 import { wxNow } from './weather.js';
 import { allUnits, lostCheck, shortHanded, tryPromote } from './units.js';
 import { bindSynth, codexHtml, fallenHtml, gridHtml, synthHtml, unitsHtml } from './unitsview.js';
@@ -23,7 +25,7 @@ import { bindStore, storeHtml } from './store.js';
 import { bindMap, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
 import { heroCheck } from './hero.js';
-import { SET, saveSet } from './audio.js';
+import { SET, saveSet } from './settings.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 
 function lobbyDraw() {
@@ -303,6 +305,8 @@ function fairy() {
   const e = document.getElementById('fsay');
   if (e) e.textContent = tip();
 }
+// The rules ask for a redraw with a signal (js/hooks.js).
+on('redraw', () => draw());
 export function draw() {
   lostCheck();
   relFix();

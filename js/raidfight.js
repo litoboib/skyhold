@@ -3,18 +3,17 @@
 // js/raidskills.js. Started by js/raid.js.
 // ---------- simulation ----------
 import { t } from './text.js';
+import { emit } from './hooks.js';
 import { SUPPORT } from './skills.js';
 import { BAG, CONSUMABLE, ENCHANT } from './gear.js';
 import { BREAK, RAID } from './dungeons.js';
-import { AILMENTS } from './monsters.js';
+import { AILMENTS, FXCOL } from './monsters.js';
 import { rand } from './core.js';
 import { relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
-import { raidCastTick, raidOrder, raidUseItem } from './raidcontrol.js';
+import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveStep, delveUnit } from './delve.js';
-import { FXCOL, fxBurst, fxHit, fxLunge, fxShake } from './fx.js';
-import { sfx } from './audio.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
 
 export function raidAlive() {
@@ -36,7 +35,7 @@ export function raidHurtGob(g, d, u, kind) {
   if (u && u.ails) d *= raidAilMul(u, 'weak');
   g.hp -= d;
   g.hitT = 0.15;
-  if (kind !== 'bleed') fxHit(g, u, FXCOL[R.mon] || '#d0453a', kind === 'crit');
+  if (kind !== 'bleed') emit('fx', 'hit', g, u, FXCOL[R.mon] || '#d0453a', kind === 'crit');
   if (!g.aggro) raidWake(g);
   g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
   if (d >= 1)
@@ -80,8 +79,8 @@ export function raidHurtGob(g, d, u, kind) {
       });
     }
     R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });
-    fxBurst(g.x, g.y, FXCOL[R.mon] || '#d0453a', g.boss ? 26 : 9, g.boss ? 120 : 70);
-    if (g.boss) fxShake(7);
+    emit('fx', 'burst', g.x, g.y, FXCOL[R.mon] || '#d0453a', g.boss ? 26 : 9, g.boss ? 120 : 70);
+    if (g.boss) emit('fx', 'shake', 7);
     const left = R.gobs.filter(x => !x.dead && x.camp === g.camp).length;
     if (!left) {
       const k = R.map.camps[g.camp];
@@ -99,7 +98,7 @@ export function raidHurtGob(g, d, u, kind) {
           },
         ),
       );
-      sfx('win');
+      emit('sound', 'win');
     }
   }
 }
@@ -156,7 +155,8 @@ export function raidHurtUnit(u, d, from, kind) {
   d -= ab;
   u.hp -= d;
   u.hitT = 0.15;
-  if (kind !== 'ail') fxHit(u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
+  if (kind !== 'ail')
+    emit('fx', 'hit', u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
   u.hits = (u.hits || 0) + 1;
   R.txt.push({
     x: u.x,
@@ -171,8 +171,8 @@ export function raidHurtUnit(u, d, from, kind) {
     u.diedAt = R.map.camps.findIndex(k => !k.freed);
     if (!u.clone) raidToast(t('raid.fell', { name: u.name }));
     else if (u.minion) raidToast(t('raid.crumbles', { name: u.name }));
-    fxBurst(u.x, u.y, '#9a948c', 14, 60);
-    fxShake(5);
+    emit('fx', 'burst', u.x, u.y, '#9a948c', 14, 60);
+    emit('fx', 'shake', 5);
     R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
   }
 }
@@ -251,7 +251,7 @@ export function raidStrike(u, g) {
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
   const hit = s => Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def));
   u.ambush = 0;
-  fxLunge(u, g);
+  emit('fx', 'lunge', u, g);
   if (u.rw) {
     for (let i = 0; i < u.rw.shots; i++)
       if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
@@ -565,7 +565,7 @@ export function raidStep(dt) {
             ? { k: 'bolt', x: g.x, y: g.y, x2: t.x, y2: t.y, t: 0.22, col: K.sc || '#b07cff' }
             : { k: 'arrow', x: g.x, y: g.y, x2: t.x, y2: t.y, t: 0.18, n: 1 },
         );
-      else fxLunge(g, t);
+      else emit('fx', 'lunge', g, t);
       raidHurtUnit(
         t,
         g.atk *

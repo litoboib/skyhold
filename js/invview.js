@@ -6,7 +6,8 @@
 import { t } from './text.js';
 import { SLOTS } from './gear.js';
 import { RI, ROLE } from './champions.js';
-import { S, UI } from './core.js';
+import { S } from './core.js';
+import { UI } from './dom.js';
 import { allUnits } from './units.js';
 import { RCOL } from './raid.js';
 import { cardPic } from './unitsview.js';

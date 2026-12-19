@@ -4,7 +4,7 @@
 // what they hold shows; their own picture (PORTRAIT, a legend's art) wins on the cards.
 // It has its own small renderer, so drawing it never disturbs the town or a battle.
 import { have } from './core.js';
-import { SET } from './audio.js';
+import { SET } from './settings.js';
 import { T3, t3Ensure } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { RCOL } from './raid.js';

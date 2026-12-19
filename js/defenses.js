@@ -2,7 +2,8 @@
 import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { BREAK } from './dungeons.js';
-import { S, UI, allC, have, pick, rand, save } from './core.js';
+import { S, allC, have, pick, rand, save } from './core.js';
+import { UI } from './dom.js';
 import { lodgeFix } from './lodge.js';
 import { calcB, hpFix, jLv } from './town.js';
 import { expEligible, isOut, isWorker } from './wildgate.js';

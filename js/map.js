@@ -4,7 +4,8 @@ import { PARTY_MAX, SUMMON_GOLD } from './champions.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
 import { RAID } from './dungeons.js';
 import { RESI, RESN, WX, WXL } from './life.js';
-import { S, UI, afford, allC, dur, have, save } from './core.js';
+import { S, afford, allC, dur, have, save } from './core.js';
+import { UI } from './dom.js';
 import { wxNow } from './weather.js';
 import { floorOf, foundTown, legendFree, shortHanded, starOdds, summonOne } from './units.js';
 import { lodgeArt } from './lodge.js';
@@ -17,7 +18,7 @@ import { WALK, atSpot, walkersHtml, wanderPanel } from './wander.js';
 import { enterRoom } from './interior.js';
 import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
-import { SET, saveSet } from './audio.js';
+import { SET, saveSet } from './settings.js';
 
 const PP = [
   [16, 36.7],

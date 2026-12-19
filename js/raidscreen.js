@@ -4,33 +4,40 @@
 import { t } from './text.js';
 import { AILMENTS } from './monsters.js';
 import { RAID } from './dungeons.js';
-import { byId, qs } from './core.js';
+import { byId, qs } from './dom.js';
 import { famOf } from './combat.js';
 import { raidStep, raidToast } from './raidfight.js';
+import { raidPickAlly, raidSelHud, raidSelect, raidTap } from './raidcontrol.js';
 import {
   raidAbilities,
   raidHitNearest,
   raidCantCast,
   raidCast,
-  raidPickAlly,
   raidItemRing,
-  raidSelHud,
-  raidSelect,
-  raidTap,
   raidUseItem,
-} from './raidcontrol.js';
+} from './raidorders.js';
 import { raidDraw } from './raiddraw.js';
 import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
-import { D3, d3Want } from './delve3d.js';
+import { D3, d3Dispose, d3Want } from './delve3d.js';
+import { on } from './hooks.js';
 import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
 import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
 import { ICONS } from './icons.js';
 import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
 import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
-import { SET, saveSet } from './audio.js';
+import { SET, saveSet } from './settings.js';
 import { R, R0speed, raidClose, raidFinish } from './raid.js';
 
+// The rules open, refresh and close a battle's screen with signals (js/hooks.js).
+on('raid:open', () => raidOpen());
+on('raid:hud', (/** @type {boolean} */ full) => raidHud(full));
+on('raid:close', () => {
+  const o = document.getElementById('raid');
+  if (o) o.hidden = true;
+  if (R && R.raf) cancelAnimationFrame(R.raf);
+  d3Dispose();
+});
 export function raidOpen() {
   let o = document.getElementById('raid');
   if (!o) {

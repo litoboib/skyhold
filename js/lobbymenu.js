@@ -2,7 +2,8 @@
 // (invview.js) and Recruit. This file draws the Party and Recruit screens.
 import { t } from './text.js';
 import { PARTY_MAX } from './champions.js';
-import { S, UI } from './core.js';
+import { S } from './core.js';
+import { UI } from './dom.js';
 import { allUnits } from './units.js';
 import { champCard } from './unitsview.js';
 import { act, chamberParts } from './map.js';

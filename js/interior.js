@@ -4,20 +4,8 @@ import { t } from './text.js';
 import { RI, SKINS } from './champions.js';
 import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
 import { RESI, ROOMTALK, WISH } from './life.js';
-import {
-  S,
-  UI,
-  afford,
-  allC,
-  byId,
-  ctx2d,
-  fitCanvas,
-  have,
-  qs,
-  rand,
-  save,
-  vpick,
-} from './core.js';
+import { S, afford, allC, have, rand, save, vpick } from './core.js';
+import { UI, byId, ctx2d, fitCanvas, qs } from './dom.js';
 import { clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
 import { isGuard } from './defenses.js';

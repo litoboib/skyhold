@@ -195,6 +195,13 @@ module.exports = {
           TW.you.x = w.x + w.w / 2;
           TW.you.y = w.y + w.h + 30;
           TW.you.path = [];
+          // Townsfolk wait far off, so none strolls between you and the well.
+          TW.men.forEach(m => {
+            if (m === TW.you) return;
+            m.x = TW.you.x + 2000;
+            m.path = [];
+            m.wait = 1e9;
+          });
         });
         const shows = sel =>
           page.waitForSelector(sel, { timeout: 10000 }).then(

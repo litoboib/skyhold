@@ -1,6 +1,7 @@
 // Gear: item drops, equipping, inventory and stash. The gear tables are in js/gear.js.
 // Picks a key from a table of { key: { [field]: weight } }.
 import { t } from './text.js';
+import { emit } from './hooks.js';
 import { ELS, ROLE } from './champions.js';
 import {
   ARMOR_WT,
@@ -17,9 +18,9 @@ import {
   WIELD,
   WIELD_DEFAULT,
 } from './gear.js';
-import { S, UI, byId, have, pick, rand, rnd, save } from './core.js';
+import { S, have, pick, rand, rnd, save } from './core.js';
+import { UI, byId } from './dom.js';
 import { allUnits } from './units.js';
-import { draw } from './ui.js';
 
 function pickW(tab, f, ok = _ => true) {
   const ks = Object.keys(tab).filter(k => tab[k][f] > 0 && ok(tab[k])),
@@ -375,7 +376,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     g = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (U.querySelector('#' + id)),
     go = () => {
       save();
-      draw();
+      emit('redraw');
     };
   ensureInv(c); // already done for the sheet just drawn
   U.querySelectorAll('[data-v]').forEach(
@@ -387,7 +388,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
             ? { src: 'inv', i }
             : null;
         UI.imsg = '';
-        draw();
+        emit('redraw');
       }),
   );
   U.querySelectorAll('[data-h]').forEach(
@@ -396,7 +397,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
         const i = Number(b.dataset.h);
         UI.isel = UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? null : { src: 'st', i };
         UI.imsg = '';
-        draw();
+        emit('redraw');
       }),
   );
   U.querySelectorAll('[data-q]').forEach(

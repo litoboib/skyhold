@@ -1,7 +1,8 @@
 // The Wildgate screen: zones, expeditions and the pantry. Rules live in wildgate.js.
 import { t } from './text.js';
 import { ING_BY, INGREDIENTS } from './ingredients.js';
-import { S, UI } from './core.js';
+import { S } from './core.js';
+import { UI } from './dom.js';
 import { draw } from './ui.js';
 import { matsCollection, sendExp, wildBody } from './wildgate.js';
 

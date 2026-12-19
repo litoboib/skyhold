@@ -1,5 +1,6 @@
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
+import { emit } from './hooks.js';
 import {
   BASE,
   CLASSES,
@@ -29,11 +30,11 @@ import {
   SKILLS,
 } from './skills.js';
 import { PERS } from './life.js';
-import { S, UI, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
+import { S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
+import { UI } from './dom.js';
 import { ensureInv, eqBonus } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { mood } from './lodge.js';
-import { draw } from './ui.js';
 export const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 export function newName() {
   S.used = S.used || [];
@@ -89,7 +90,7 @@ export function summon(hero) {
   S.started = true;
   S.clearedAt = Date.now();
   save();
-  draw();
+  emit('redraw');
 }
 // Base stat multiplier from stars. Promoted champions (c.born = star they were summoned at)
 // get only PROMO_SHARE of the gain, so a summoned champion of the same star is stronger.
@@ -177,7 +178,7 @@ export function summonOne() {
     S.bench.push(makeLegend('emberlyn'));
     S.legendNew = true;
     save();
-    draw();
+    emit('redraw');
     return;
   }
   const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']);
@@ -187,7 +188,7 @@ export function summonOne() {
   ensureInv(c);
   S.bench.push(c);
   save();
-  draw();
+  emit('redraw');
 }
 // Current summon odds as [[stars, percent], ...], given how deep the dungeon is unlocked.
 export function starOdds() {
@@ -259,7 +260,7 @@ export function synth() {
   UI.syF = [];
   UI.syc = false;
   save();
-  draw();
+  emit('redraw');
 }
 /** @param {Champion} c */
 export function resolve(c) {
@@ -355,7 +356,7 @@ export function foundTown() {
   UI.bk = null;
   UI.tab = 'town';
   save();
-  draw();
+  emit('redraw');
 }
 export function lostCheck() {
   let o = document.getElementById('lost');

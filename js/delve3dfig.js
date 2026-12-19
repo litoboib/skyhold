@@ -3,7 +3,8 @@
 // ---------- figures ----------
 // Monsters: goblins and orcs in the green of the pack's zombie skin, skeletons in bone,
 // wraiths from its shadow creature, and wolves made of simple shapes (the pack has no animals).
-import { T3S, ctx2d, have } from './core.js';
+import { have } from './core.js';
+import { T3S, ctx2d } from './dom.js';
 import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset } from './fx.js';

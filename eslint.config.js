@@ -27,6 +27,13 @@ for (const f of files) {
   }
 }
 
+// The layers (scripts/layers.js): data and rules files, minus those still being untangled.
+const layers = require('./scripts/layers.js'),
+  pure = [...layers.data, ...layers.rules].filter(f => !(f in layers.todo)),
+  views = files
+    .map(f => f.slice(3))
+    .filter(f => ![...layers.platform, ...layers.data, ...layers.rules].includes(f));
+
 module.exports = [
   {
     files: ['js/**/*.js'],
@@ -103,6 +110,48 @@ module.exports = [
     files: ['tests/**/*.js', 'scripts/balance.js', 'scripts/oldsave.js', 'scripts/perf.js'],
     languageOptions: {
       globals: { ...globals.browser, ...shared, THREE: 'readonly', A3D: 'readonly' },
+    },
+  },
+  // The game's data and rules (scripts/layers.js, docs/PORTING.md) never touch the page, sounds
+  // or 3D: no browser names, no imports from screen files, no screen state (UI), no HTML. They
+  // tell the screens what happened through signals (js/hooks.js).
+  {
+    files: pure.map(f => 'js/' + f),
+    languageOptions: {
+      globals: {
+        ...Object.fromEntries(Object.keys(globals.browser).map(k => [k, 'off'])),
+        console: 'readonly',
+        THREE: 'off',
+        A3D: 'off',
+        __BUILD__: 'readonly',
+        __DEV__: 'readonly',
+      },
+    },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: views.map(f => './' + f),
+              message: 'Rules and data must not use screen files: send a signal (js/hooks.js).',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[object.name='UI']",
+          message: 'Rules and data must not use screen state (UI): take it as an argument.',
+        },
+        {
+          selector:
+            'TemplateElement[value.raw=/<\\/?(div|span|button|p|b|i|img|h[1-6]|em|small|ul|li|section)[\\s>]/]',
+          message:
+            'Rules and data must not build HTML: return the facts and let a screen show them.',
+        },
+      ],
     },
   },
   { ignores: ['dist/', 'vendor/', 'node_modules/', 'js/assets3d.js', 'art/', 'scripts/vendor/'] },

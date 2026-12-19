@@ -1,7 +1,8 @@
 // Startup: reset button, save migration, tab buttons, the 30-second game tick.
-import { applyText, t } from './text.js';
+import { t } from './text.js';
 import { JSK } from './buildings.js';
-import { S, UI, byId, fresh, load, save, saveProblem, setS } from './core.js';
+import { S, fresh, load, save, saveProblem, setS } from './core.js';
+import { UI, applyText, byId } from './dom.js';
 import { applyAnimSetting } from './anim.js';
 import { wxNow } from './weather.js';
 import { addCls, climbFix } from './units.js';

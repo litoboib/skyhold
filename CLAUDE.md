@@ -38,8 +38,14 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
 - Game data tables: `monsters.js`, `gear.js`, `buildings.js`, `ingredients.js`, `skills.js`.
 - All player-facing wording belongs in `js/text.js` (`t('key', {parts})`).
+- **Layers (docs/PORTING.md, for a future move to Godot or Unity):** data and rules files
+  (`scripts/layers.js`) never touch the page, sound or 3D. They tell screens what happened with
+  signals (`emit()` in `js/hooks.js`), reach the device only through `js/platform.js`, and do not
+  read `UI` or build HTML. `npm run lint` enforces it; `todo` in layers.js lists files still being
+  untangled and only shrinks. Screen state and page helpers (`UI`, `byId`, `qs`, `ctx2d`) are in
+  `js/dom.js`; settings (`SET`) in `js/settings.js`.
 - `S` (core.js) is the save (shape in `types/save.d.ts`; add new fields there): change it with
-  `setS()`. Screen state lives in the `UI` object.
+  `setS()`. Screen state lives in the `UI` object (dom.js).
   A module cannot assign another module's `let`; use an object field or a setter.
 - 3D views: `town3d*.js`, `delve3d*.js`, `inside3d*.js`; their shapes are typed in
   `types/view3d.d.ts`.
@@ -71,7 +77,7 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - Values that may be missing (null/undefined) must be checked before use (`npm run types`).
   For one that must be there (the 3D view while it draws, the lodge once loaded) write
   `have(x)` (core.js): it stops with a clear error if it is not. Page elements always there:
-  `byId('id')`, `qs(root, '#sel')`; a canvas's 2D surface: `ctx2d(cv)`.
+  `byId('id')`, `qs(root, '#sel')`; a canvas's 2D surface: `ctx2d(cv)` (dom.js).
 - New THREE.Name: run `scripts/vendor3d.js` (a test checks the bundle has every part used).
 - Tests: every case opens its own page; never rely on another case. Use `started(page)` and
   `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.

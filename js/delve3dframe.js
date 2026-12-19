@@ -2,7 +2,8 @@
 // figures and torches move, and taps on the screen become dungeon positions.
 // ---------- every frame ----------
 import { nearMark } from './nearby.js';
-import { T3S, byId, ctx2d, fitCanvas, have } from './core.js';
+import { have } from './core.js';
+import { T3S, byId, ctx2d, fitCanvas } from './dom.js';
 import { monLook } from './combat.js';
 import { R, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';

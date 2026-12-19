@@ -4,13 +4,14 @@
 // file only draws the town (world x, y become 3D x, z at 1/40 scale) and turns taps on the
 // screen back into town positions. Names, speech, the tap marker and rain are drawn on the 2D
 // canvas laid over it. Without WebGL, or with "3D view" off in Settings, the 2D town is used.
-import { UI, ctx2d, have } from './core.js';
+import { have } from './core.js';
+import { UI, ctx2d } from './dom.js';
 import { t3World } from './town3dbuild.js';
 import { t3RigClips } from './town3dfig.js';
 import { D3 } from './delve3d.js';
 import { I3 } from './inside3d.js';
 import { draw } from './ui.js';
-import { SET } from './audio.js';
+import { SET } from './settings.js';
 
 /** @type {Town3D | null} */
 export let T3 = null;

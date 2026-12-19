@@ -4,14 +4,15 @@
 import { t } from './text.js';
 import { CONSUMABLE } from './gear.js';
 import { LEISURE, PERS, RESI, RESN, WANDER } from './life.js';
-import { S, UI, allC, pick, rand, rnd, vpick } from './core.js';
+import { S, allC, pick, rand, rnd, vpick } from './core.js';
+import { UI } from './dom.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { bondPairs, clash } from './relationships.js';
 import { mood } from './lodge.js';
 import { expEligible } from './wildgate.js';
-import { SET } from './audio.js';
+import { SET } from './settings.js';
 
 const WN = [
   [4, 26.7],

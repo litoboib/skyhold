@@ -1,16 +1,14 @@
 // Settings dialog and sound effects.
 import { t } from './text.js';
+import { on } from './hooks.js';
 import { copyText, errClear, errLog } from './crash.js';
-import { UI, buildName, byId } from './core.js';
+import { buildName } from './core.js';
+import { SET, saveSet } from './settings.js';
+import { UI, byId } from './dom.js';
 import { applyAnimSetting } from './anim.js';
 import { GFX, T3, gfxApply, gfxAuto, t3Broken, t3Why } from './town3d.js';
 import { draw } from './ui.js';
 
-export let SET = { master: 80, music: 60, sfx: 80, muted: false };
-try {
-  const r = localStorage.getItem('skyhold-settings');
-  if (r) SET = { ...SET, ...JSON.parse(r) };
-} catch (e) {}
 // Text size: every font size in css/ is multiplied by --ts.
 const TEXT_SIZES = [1, 1.15, 1.3];
 export function applyTextSize() {
@@ -18,13 +16,10 @@ export function applyTextSize() {
   document.documentElement.style.setProperty('--ts', t);
 }
 applyTextSize();
-export function saveSet() {
-  try {
-    localStorage.setItem('skyhold-settings', JSON.stringify(SET));
-  } catch (e) {}
-}
 /** @type {AudioContext | null} */
 let AC = null;
+// The rules ask for sounds with a signal (js/hooks.js).
+on('sound', k => sfx(k));
 export function sfx(k) {
   const v = SET.muted ? 0 : ((SET.master / 100) * SET.sfx) / 100;
   if (v <= 0) return;
