@@ -46,6 +46,5 @@ module.exports = {
     'lodge.js': 'the upgrade card is HTML; uses wishes from interior.js and matsHtml from map.js',
     'units.js': 'the "all lost" screen; synthesis and promotion read and write UI',
     'wander.js': 'moves walker figures on the island page; HTML lines; reads UI',
-    'wildgate.js': 'expedition log lines are HTML; reads UI selections',
   },
 };

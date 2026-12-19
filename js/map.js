@@ -12,7 +12,8 @@ import { floorOf, foundTown, legendFree, shortHanded, starOdds, summonOne } from
 import { lodgeArt } from './lodge.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
-import { wildArt, wildNow } from './wildgate.js';
+import { wildNow } from './wildgate.js';
+import { wildArt } from './wildgateview.js';
 import { dmul, gSlots, left } from './defenses.js';
 import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
 import { WALK, atSpot, walkersHtml, wanderPanel } from './wander.js';

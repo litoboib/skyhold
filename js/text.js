@@ -206,6 +206,8 @@ export const TEXT = {
   'wild.undiscovered': 'Undiscovered',
   'wild.matsAbout':
     'Rare materials found only in each season’s terrain. They’re saved for special crafting later.',
+  'wild.pantryAbout':
+    'Ingredients from the wilds and the farms, kept for cooking and brewing. What turns up depends on the land and the season.',
   'wild.pantry': 'Pantry',
   'wild.lucky': 'Lucky find: a rich patch doubled their {what}!',
   'wild.shrine': 'They found a hidden shrine and came back with renewed courage.',
