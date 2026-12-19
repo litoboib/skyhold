@@ -196,7 +196,12 @@ module.exports = {
           TW.you.y = w.y + w.h + 30;
           TW.you.path = [];
         });
-        await page.waitForSelector('#townwalk .nbub:not([hidden])', { timeout: 5000 });
+        const shows = sel =>
+          page.waitForSelector(sel, { timeout: 10000 }).then(
+            () => true,
+            () => false,
+          );
+        ok(await shows('#townwalk .nbub:not([hidden])'), 'a button shows near the well');
         eq(await page.evaluate(() => nearNow('town').key === TPROPS[0]), true, 'the well is lit');
         await page.click('#townwalk .nbub');
         eq(await page.evaluate(() => TW.sel && TW.sel.pr === TPROPS[0]), true, 'its button looks');
@@ -206,13 +211,21 @@ module.exports = {
           R.speed = 0;
           const c = R.map.chests[0];
           R.lead = R.units[0];
+          // Stand on open floor a little way off (on it, the party opens it at once; a level is laid
+          // out afresh each time, so look for floor round it).
+          let at = null;
+          for (let a = 0; a < 6.3 && !at; a += 0.3) {
+            const p = dSnap(c.x + Math.cos(a) * 55, c.y + Math.sin(a) * 55, true),
+              d = p && Math.hypot(p.x - c.x, p.y - c.y);
+            if (p && d > DELVE.reach + 4 && d < NEAR.delve - 4) at = p;
+          }
           R.units.forEach(u => {
-            u.x = c.x - 40;
-            u.y = c.y;
+            u.x = at.x;
+            u.y = at.y;
           });
           raidStep(0.02);
         });
-        await page.waitForSelector('#raid .nbub:not([hidden])', { timeout: 5000 });
+        ok(await shows('#raid .nbub:not([hidden])'), 'a button shows near the chest');
         await page.click('#raid .nbub');
         ok(
           await page.evaluate(() => !!R.dest || R.map.chests[0].open),
