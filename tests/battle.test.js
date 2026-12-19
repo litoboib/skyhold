@@ -441,6 +441,22 @@ module.exports = {
         `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
       );
     }),
+  "exploring, the button wheel shows the leader's skills with no one picked": () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        startDungeon(1);
+        R.sel = null;
+        raidHud();
+        const wheel = !byId('rwheel').hidden,
+          panel = !byId('rsel').hidden,
+          hit = !!byId('rwheel').querySelector('[data-rx="hit"]');
+        R.sel = R.units[1];
+        raidHud();
+        return [wheel, panel, hit, !byId('rsel').hidden];
+      });
+      eq(r, [true, false, true, true], 'wheel without a pick, no panel; the panel once picked');
+    }),
   'holding or tapping a monster shows its card': () =>
     withPage(async page => {
       await newGame(page);

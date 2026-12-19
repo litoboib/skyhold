@@ -79,11 +79,12 @@ module.exports = {
       await newGame(page);
       await page.evaluate(() => startDungeon(1));
       await page.waitForSelector('#rcv');
-      await page.keyboard.press('1');
-      eq(await page.evaluate(() => R.sel === R.units[0]), true, '1 picks the first');
+      await page.keyboard.press('2');
+      eq(await page.evaluate(() => R.sel === R.units[1]), true, '2 picks the second');
+      // Exploring, the champion you steer leads and the party follows: no order of their own.
       await page.keyboard.press('ArrowRight');
-      const o = await page.evaluate(() => R.sel.order && R.sel.order.k);
-      eq(o, 'move', 'arrow gave a move order');
+      const o = await page.evaluate(() => [R.lead === R.sel, !!R.sel.order]);
+      eq(o, [true, false], 'the arrow made them the leader, with no order of their own');
       // The line for screen readers updates once a second: wait for the battle's.
       await page
         .waitForFunction(

@@ -7,7 +7,7 @@ import { RAID } from './dungeons.js';
 import { byId, qs } from './dom.js';
 import { famOf } from './combat.js';
 import { raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
-import { raidPickAlly, raidSelHud, raidSelect, raidTap } from './raidcontrol.js';
+import { raidPickAlly, raidSelHud, raidSelect, raidTap, raidWheelUnit } from './raidcontrol.js';
 import {
   raidAbilities,
   raidHitNearest,
@@ -153,7 +153,7 @@ export function raidOpen() {
     });
     const rsel = qs(o, '#rsel'),
       ringFor = b => {
-        const u = R && R.sel;
+        const u = raidWheelUnit();
         if (!u || !b) return null;
         if (b.dataset.ra) {
           const a = raidAbilities(u).find(x => x.id === b.dataset.ra);
@@ -164,7 +164,7 @@ export function raidOpen() {
       preview = b => {
         if (!R) return;
         const ring = ringFor(b);
-        R.pv = ring ? { u: R.sel, ring } : null;
+        R.pv = ring ? { u: raidWheelUnit(), ring } : null;
       };
     // The champion's panel and the button wheel. Press and hold (or hover with a mouse) an
     // ability to see its range on the ground.
@@ -191,7 +191,7 @@ export function raidOpen() {
       });
       box.addEventListener('pointerup', e => {
         const pv = R && R.pv,
-          u = R && R.sel;
+          u = raidWheelUnit();
         if (!pv || !pv.aim || !u || pv.u !== u) return;
         const m = raidCast(u, pv.aim.id, pv.dir);
         R.aimed = { id: pv.aim.id, t: performance.now() };
@@ -214,7 +214,7 @@ export function raidOpen() {
       box.addEventListener('contextmenu', e => e.preventDefault());
       box.addEventListener('click', e => {
         const b = /** @type {Element} */ (e.target).closest('button'),
-          u = R && R.sel;
+          u = raidWheelUnit();
         if (!b || !u) return;
         const d = b.dataset;
         // A long press on a touch screen only shows the range; a quick tap casts.

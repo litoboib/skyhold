@@ -33,7 +33,7 @@ export function d3Draw() {
   view.clock = now;
   fxTick(dt);
   // The camera stays on the selected champion, else the leader (or the party), high and
-  // tilted; with a champion's panel open it looks a little further down, keeping them above it.
+  // tilted, with them in the middle (the champion's panel sits at the top, clear of them).
   const al =
       R.sel && !R.sel.dead
         ? [R.sel]
@@ -43,16 +43,12 @@ export function d3Draw() {
             ? raidAlive()
             : R.units,
     fx = (al.reduce((a, u) => a + u.x, 0) / al.length) * T3S,
-    fz = (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + (R.sel ? 4.4 : 1.4),
+    fz = (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + 1.4,
     mapW = (R.map.rooms ? R.map.cols * DCELL : R.map.w) * T3S,
     portrait = H > W,
     dist = portrait ? 17 : 13.5,
-    // Not so far south that the bottom of the screen shows the void past the map's edge (with
-    // a champion's panel open the panel and party bars cover the bottom, so a little more).
-    south =
-      (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S -
-      (portrait ? 5.6 : 4.4) +
-      (R.sel ? (portrait ? 4 : 2.5) : 1),
+    // Not so far south that the bottom of the screen shows the void past the map's edge.
+    south = (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S - (portrait ? 5.6 : 4.4) + 1,
     bx = rclamp(fx, 0, mapW),
     bz = rclamp(fz, 0, south),
     tx = bx,
@@ -176,7 +172,7 @@ function d3Decal(look) {
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   raidDrawRings(x);
-  const hv = R.sel && R.pv && R.pv.u === R.sel && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
+  const hv = R.pv && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
   R.units.forEach(u => !u.dead && raidUnitMarks(x, u, hv));
   R.fx.forEach(f => {
     if (f.k === 'sweep') return raidDrawSweep(x, f);

@@ -372,7 +372,7 @@ export function d3Figures(dt, gdt) {
   have(D3);
   const view = D3;
   const seen = new Set(),
-    hv = R.sel && R.pv && R.pv.u === R.sel && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
+    hv = R.pv && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
   R.units.forEach(u => {
     seen.add(u);
     let f = view.figs.get(u);
@@ -380,7 +380,7 @@ export function d3Figures(dt, gdt) {
     d3Pose(u, f, dt, gdt);
     f.ring.visible = !u.dead;
     if (f.flow) d3FlowStep(u, f.flow, dt);
-    const fade = u.hid > 0 ? 0.35 : hv && !(rdist(u, R.sel) < hv.r) ? 0.45 : 1;
+    const fade = u.hid > 0 ? 0.35 : hv && R.pv && !(rdist(u, R.pv.u) < hv.r) ? 0.45 : 1;
     f.mats.forEach(m => {
       m.transparent = fade < 1;
       m.opacity = fade;
