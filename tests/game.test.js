@@ -45,7 +45,8 @@ module.exports = {
         'a party card opens that champion',
       );
       await page.evaluate(() => {
-        S.stash = [newItem(1)];
+        // A ring: anyone may wear one (a random drop could be a weapon their class cannot use).
+        S.stash = [{ k: 'ring', p: 3, n: 'Plain Ring' }];
         save();
       });
       await open('inv');
