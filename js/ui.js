@@ -343,6 +343,6 @@ export function relicLine() {
   const o = S.relics || {},
     k = RELICS.filter(r => o[r[0]]);
   return k.length
-    ? `<p style="font-size:calc(14px*var(--ts,1));color:var(--mute);margin:6px 0 0">${t('town.relics', { list: k.map(r => `<span title="${r[2]}">${r[1]} ${o[r[0]]}</span>`).join(' · ') })}</p>`
+    ? `<p style="font-size:calc(14px*var(--ts,1));color:var(--mute);margin:6px 0 0">${t('panel.relics', { list: k.map(r => `<span title="${r[2]}">${r[1]} ${o[r[0]]}</span>`).join(' · ') })}</p>`
     : '';
 }

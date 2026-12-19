@@ -528,7 +528,7 @@ export const TEXT = {
   'raid.afraidOne': '{names} is too afraid to keep fighting and left the party.',
   'raid.afraidMany': '{names} are too afraid to keep fighting and left the party.',
   'raid.rival': '{a} refuses to keep fighting beside their rival {b} and left the party.',
-  'town.relics': 'Dungeon relics: {list}',
+  'panel.relics': 'Dungeon relics: {list}',
   'raid.firstClear': 'First clear! Special reward: {relic} ×{n}.',
 
   // ---------- inside buildings (js/interior.js) ----------
