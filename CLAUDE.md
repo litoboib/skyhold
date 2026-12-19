@@ -41,8 +41,8 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 - **Layers (docs/PORTING.md, for a future move to Godot or Unity):** data and rules files
   (`scripts/layers.js`) never touch the page, sound or 3D. They tell screens what happened with
   signals (`emit()` in `js/hooks.js`), reach the device only through `js/platform.js`, and do not
-  read `UI` or build HTML. `npm run lint` enforces it; `todo` in layers.js lists files still being
-  untangled and only shrinks. Screen state and page helpers (`UI`, `byId`, `qs`, `ctx2d`) are in
+  read `UI` or build HTML. `npm run lint` enforces it; `todo` in layers.js is empty and must
+  stay empty. Screen state and page helpers (`UI`, `byId`, `qs`, `ctx2d`) are in
   `js/dom.js`; settings (`SET`) in `js/settings.js`.
 - `S` (core.js) is the save (shape in `types/save.d.ts`; add new fields there): change it with
   `setS()`. Screen state lives in the `UI` object (dom.js).

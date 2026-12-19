@@ -1,7 +1,6 @@
 // Gear: item drops, equipping, inventory and stash. The gear tables are in js/gear.js.
 // Picks a key from a table of { key: { [field]: weight } }.
 import { t } from './text.js';
-import { emit } from './hooks.js';
 import { ELS, ROLE } from './champions.js';
 import {
   ARMOR_WT,
@@ -13,14 +12,11 @@ import {
   GEAR,
   GRADE,
   QUALITY,
-  SLOTS,
   STARTER_P,
   WIELD,
   WIELD_DEFAULT,
 } from './gear.js';
-import { S, have, pick, rand, rnd, save } from './core.js';
-import { UI, byId } from './dom.js';
-import { allUnits } from './units.js';
+import { S, have, pick, rand, rnd } from './core.js';
 
 function pickW(tab, f, ok = _ => true) {
   const ks = Object.keys(tab).filter(k => tab[k][f] > 0 && ok(tab[k])),
@@ -50,21 +46,13 @@ export function newItem(L) {
 }
 // Consumables (CONSUMABLE in data.js) sit in bag slots as stacks: { k, q }.
 export const isCon = it => !!(it && CONSUMABLE[it.k]);
-const gearOf = k => GEAR[k] || GEAR.chest;
-const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
-// Grade colour and letter on an item's slot (nothing for common items), and its name with the
-// grade.
-export const gradeCss = it => {
-  const G = !isCon(it) && it && it.g && GRADE[it.g];
-  return G
-    ? `${it.g === 'common' ? '' : ` data-gr="${G.n[0]}"`} title="${G.n}" style="--grc:${G.col};border:2px solid ${G.col};box-shadow:inset 0 -3px 0 ${G.col}"`
-    : '';
-};
+export const gearOf = k => GEAR[k] || GEAR.chest;
+export const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
 export const gradeName = it =>
   (it && it.g && GRADE[it.g] ? GRADE[it.g].n + ' ' : '') + itemName(it);
 // An item's type (BASES in js/gear.js), or {} for items from before item types.
 /** @type {(it: any) => Partial<ItemBase>} */
-const baseOf = it => (it && BASES[it.b]) || {};
+export const baseOf = it => (it && BASES[it.b]) || {};
 export const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : gearOf(it.k).e);
 export const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p + (it.r ? ELS[it.r].e : ''));
 const isWeapon = k => !!GEAR[k] && !!GEAR[k].grp && GEAR[k].grp !== 'shield';
@@ -82,7 +70,7 @@ export function itemStats(it) {
 }
 // An item's stats as text: "+12 health · +2 defense".
 const STATN = { atk: 'attack', hp: 'health', def: 'defense' };
-const statTxt = it =>
+export const statTxt = it =>
   Object.entries(itemStats(it))
     .filter(([, v]) => v)
     .map(([s, v]) => '+' + v + ' ' + STATN[s])
@@ -146,7 +134,8 @@ function bagAdd(c, k, n) {
     }
   return n - left;
 }
-const bagCount = (c, k) => (c.inv || []).reduce((a, it) => a + (it && it.k === k ? it.q : 0), 0);
+export const bagCount = (c, k) =>
+  (c.inv || []).reduce((a, it) => a + (it && it.k === k ? it.q : 0), 0);
 // Puts an item in the stash; consumables join a stack of the same kind.
 export function stashAdd(it) {
   S.stash = S.stash || [];
@@ -224,7 +213,7 @@ export function canUse(c, k, it) {
 }
 // Why c cannot use item it, or '' if they can.
 /** @param {Champion} c */
-function useWhy(c, it) {
+export function useWhy(c, it) {
   const g = GEAR[it.k] && GEAR[it.k].grp,
     wt = baseOf(it).wt,
     W = wieldOf(c),
@@ -246,7 +235,7 @@ export function rangedOf(c) {
 }
 /** @param {Champion} c */
 const dual = c => !!wieldOf(c).dual;
-const two = it => !!it && gearOf(it.k).hands === 2;
+export const two = it => !!it && gearOf(it.k).hands === 2;
 /** @param {Champion} c */
 export function eqBonus(c) {
   const q = { hp: 0, atk: 0, def: 0 },
@@ -288,7 +277,7 @@ export function equip(c, idx) {
   return '';
 }
 /** @param {Champion} c */
-function unequip(c, s) {
+export function unequip(c, s) {
   have(c.eq);
   const it = c.eq[s];
   if (!it) return '';
@@ -299,176 +288,47 @@ function unequip(c, s) {
   delete c.eq[s];
   return '';
 }
-/** @param {Champion} c */
-// One line about item it: name, grade, power, stats and notes; with champion c, also why they
-// cannot use it (if so) and, for a consumable, that it is drunk from their bag.
-/** @param {any} it @param {Champion} [c] */
-function itemLine(it, c) {
-  const st = 'margin-top:8px;font-size:calc(14px*var(--ts,1))';
-  if (isCon(it))
-    return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
-  const why = c ? useWhy(c, it) : '';
-  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
+// ---------- Moving gear and potions (each returns what to tell the player, or '') ----------
+// Puts bag slot i's item in the stash.
+/** @param {Champion} c @param {number} i */
+export function toStash(c, i) {
+  have(c.inv);
+  stashAdd(c.inv[i]);
+  c.inv[i] = null;
+  return '';
 }
-// An equipment slot's button (tap to take the piece off).
-export function slotBtn(
-  /** @type {Champion} */ c,
-  /** @type {string} */ s,
-  /** @type {string} */ l,
-) {
-  const eq = c.eq || {},
-    e = eq[s],
-    blk = s === 'off' && two(eq.main);
-  return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
-}
-// A bag cell (data-v) and a stash cell (data-h); tap to pick the piece.
-export const bagBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
-  `<button class="sl ${UI.isel && UI.isel.src === 'inv' && UI.isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`;
-export const stashBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
-  `<button class="sl ${UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? 'on' : ''}" data-h="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`;
-const invHint = (/** @type {string} */ txt) =>
-  `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${txt}</p>`;
-// The potion button (or a note), then the picked piece and what can be done with it.
-export function invActs(/** @type {Champion} */ c) {
-  const it = UI.isel
-    ? UI.isel.src === 'inv'
-      ? (c.inv || [])[UI.isel.i]
-      : S.stash[UI.isel.i]
-    : null;
-  return `${
-    it
-      ? itemLine(it, c) +
-        (UI.isel?.src === 'inv'
-          ? (isCon(it)
-              ? it.k === 'potion'
-                ? `<button class="cta" id="rt" style="margin-top:6px">${t('inv.return')}</button>`
-                : ''
-              : `<button class="cta" id="eq" style="margin-top:6px">${t('inv.equip')}</button>`) +
-            `<button class="cta" id="st2" style="margin-top:6px">${t('inv.toStash')}</button>`
-          : `<button class="cta" id="gv" style="margin-top:6px">${t('inv.give', { name: c.name })}</button>`)
-      : ''
+// Moves stash item i into c's bag (a consumable stacks as far as it fits).
+/** @param {Champion} c @param {number} i */
+export function fromStash(c, i) {
+  have(c.inv);
+  const st = S.stash[i];
+  if (isCon(st)) {
+    const n = bagAdd(c, st.k, st.q ?? 0);
+    st.q = (st.q ?? 0) - n;
+    if (st.q <= 0) S.stash.splice(i, 1);
+    return n ? '' : t('inv.full');
   }
- ${UI.imsg ? invHint(UI.imsg) : ''}`;
+  const f = c.inv.indexOf(null);
+  if (f < 0) return t('inv.full');
+  c.inv[f] = S.stash.splice(i, 1)[0];
+  return '';
 }
-export const potionBtn = (/** @type {Champion} */ c) =>
-  (S.res.potion || 0) > 0
-    ? `<button class="cta" id="pk" style="margin-top:6px">${t('inv.pack', { n: Math.floor(S.res.potion) })}</button>`
-    : invHint(t('inv.packNote', { name: c.name, n: bagCount(c, 'potion') }));
+// Packs one town potion into c's bag.
 /** @param {Champion} c */
-export function invHtml(c) {
-  ensureInv(c);
-  S.stash = S.stash || [];
-  return `<h2 style="margin:14px 0 6px">${t('inv.equipment')}</h2><div class="slots">${SLOTS.map(([s, l]) => slotBtn(c, s, l)).join('')}</div>
- <h2 style="margin:14px 0 6px">${t('inv.title', { n: c.inv.filter(Boolean).length })}</h2><div class="slots five">${c.inv.map(bagBtn).join('')}</div>
- ${potionBtn(c)}
- <h2 style="margin:14px 0 6px">${t('inv.stash', { n: S.stash.length })}</h2>${
-   S.stash.length
-     ? `<div class="slots five">${S.stash.slice(0, 30).map(stashBtn).join('')}</div>`
-     : invHint(t('inv.stashEmpty'))
- }
- ${invActs(c)}`;
+export function packPotion(c) {
+  if (!bagAdd(c, 'potion', 1)) return t('inv.full');
+  S.res.potion--;
+  return '';
 }
-// Makes the gear buttons in root work (the champion page's Gear tab, or the Inventory screen).
-export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
-  const us = allUnits();
-  if (!us.length) return;
-  const c = us[UI.usel].c,
-    g = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (U.querySelector('#' + id)),
-    go = () => {
-      save();
-      emit('redraw');
-    };
-  ensureInv(c); // already done for the sheet just drawn
-  U.querySelectorAll('[data-v]').forEach(
-    b =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.v);
-        UI.isel =
-          c.inv[i] && !(UI.isel && UI.isel.src === 'inv' && UI.isel.i === i)
-            ? { src: 'inv', i }
-            : null;
-        UI.imsg = '';
-        emit('redraw');
-      }),
-  );
-  U.querySelectorAll('[data-h]').forEach(
-    b =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.h);
-        UI.isel = UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? null : { src: 'st', i };
-        UI.imsg = '';
-        emit('redraw');
-      }),
-  );
-  U.querySelectorAll('[data-q]').forEach(
-    b =>
-      (b.onclick = () => {
-        UI.imsg = unequip(c, b.dataset.q);
-        UI.isel = null;
-        go();
-      }),
-  );
-  const eb = g('eq'),
-    sb = g('st2'),
-    gb = g('gv');
-  if (eb)
-    eb.onclick = () => {
-      have(UI.isel);
-      UI.imsg = equip(c, UI.isel.i);
-      UI.isel = null;
-      go();
-    };
-  if (sb)
-    sb.onclick = () => {
-      have(UI.isel);
-      stashAdd(c.inv[UI.isel.i]);
-      c.inv[UI.isel.i] = null;
-      UI.isel = null;
-      UI.imsg = '';
-      go();
-    };
-  if (gb)
-    gb.onclick = () => {
-      have(UI.isel);
-      const st = S.stash[UI.isel.i];
-      if (isCon(st)) {
-        const n = bagAdd(c, st.k, st.q ?? 0);
-        st.q = (st.q ?? 0) - n;
-        if (st.q <= 0) S.stash.splice(UI.isel.i, 1);
-        UI.imsg = n ? '' : t('inv.full');
-      } else {
-        const f = c.inv.indexOf(null);
-        if (f < 0) UI.imsg = t('inv.full');
-        else {
-          c.inv[f] = S.stash.splice(UI.isel.i, 1)[0];
-          UI.imsg = '';
-        }
-      }
-      UI.isel = null;
-      go();
-    };
-  const pk = g('pk'),
-    rt = g('rt');
-  if (pk)
-    pk.onclick = () => {
-      if (bagAdd(c, 'potion', 1)) {
-        S.res.potion--;
-        UI.imsg = '';
-      } else UI.imsg = t('inv.full');
-      go();
-    };
-  if (rt)
-    rt.onclick = () => {
-      have(UI.isel);
-      const it = c.inv[UI.isel.i];
-      have(it);
-      it.q = (it.q ?? 0) - 1;
-      S.res.potion = (S.res.potion || 0) + 1;
-      if (it.q <= 0) {
-        c.inv[UI.isel.i] = null;
-        UI.isel = null;
-      }
-      UI.imsg = '';
-      go();
-    };
+// Returns one potion from bag slot i to the town; true while some are left in that slot.
+/** @param {Champion} c @param {number} i */
+export function returnPotion(c, i) {
+  have(c.inv);
+  const it = c.inv[i];
+  have(it);
+  it.q = (it.q ?? 0) - 1;
+  S.res.potion = (S.res.potion || 0) + 1;
+  if (it.q > 0) return true;
+  c.inv[i] = null;
+  return false;
 }

@@ -712,10 +712,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
                     status right, tabs below), skins, synthesizer, fallen, codex
   invview.js        The Inventory screen, a paper doll: the figure with jewellery to its left,
-                    armour and weapons to its right, the bag or stash below
+                    armour and weapons to its right, the bag or stash below; the gear buttons and
+                    what tapping them does
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
-  inventory.js      Gear drops, equipping, inventory and stash
+  inventory.js      Gear rules: drops, equipping, the bag and stash, potions
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
   lodgeview.js      The lodge screen: rooms, chefs, upgrades and repairs
@@ -729,7 +730,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     relics, level climbs
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
-                    cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is stashHtml in inventory.js)
+                    cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
   raidscreen.js     The battle screen: map controls (tap, hold), speed buttons, the
                     party's portraits with bars and badges, and the HUD
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks

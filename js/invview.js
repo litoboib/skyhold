@@ -4,14 +4,37 @@
 // slot to take it off, a piece in the bag or stash to read about it and equip, give or store it.
 // The rules are inventory.js's; the figure is fig3d.js's (later it will wear what is equipped).
 import { t } from './text.js';
-import { SLOTS } from './gear.js';
+import { ARMOR_WT, CONSUMABLE, GRADE, SLOTS } from './gear.js';
 import { RI, ROLE } from './champions.js';
 import { S } from './core.js';
 import { UI } from './dom.js';
 import { allUnits } from './units.js';
 import { RCOL } from './raid.js';
 import { cardPic } from './unitsview.js';
-import { bagBtn, bindInv, ensureInv, invActs, potionBtn, slotBtn, stashBtn } from './inventory.js';
+import { have, save } from './core.js';
+import { byId } from './dom.js';
+import { emit } from './hooks.js';
+import {
+  bagCount,
+  baseOf,
+  ensureInv,
+  equip,
+  fromStash,
+  gearOf,
+  gradeOf,
+  isCon,
+  itemIcon,
+  itemName,
+  itemSub,
+  packPotion,
+  returnPotion,
+  runeTxt,
+  statTxt,
+  toStash,
+  two,
+  unequip,
+  useWhy,
+} from './inventory.js';
 import { figMount, figPic } from './fig3d.js';
 import { heroTag } from './hero.js';
 import { draw } from './ui.js';
@@ -72,4 +95,162 @@ export function bindDoll(el) {
     const fb = fig.querySelector('.cfb');
     if (fb) fb.remove();
   }
+}
+
+// ---------- Gear buttons and actions (rules in inventory.js) ----------
+// Grade colour and letter on an item's slot (nothing for common items), and its name with the
+// grade.
+export const gradeCss = it => {
+  const G = !isCon(it) && it && it.g && GRADE[it.g];
+  return G
+    ? `${it.g === 'common' ? '' : ` data-gr="${G.n[0]}"`} title="${G.n}" style="--grc:${G.col};border:2px solid ${G.col};box-shadow:inset 0 -3px 0 ${G.col}"`
+    : '';
+};
+/** @param {Champion} c */
+// One line about item it: name, grade, power, stats and notes; with champion c, also why they
+// cannot use it (if so) and, for a consumable, that it is drunk from their bag.
+/** @param {any} it @param {Champion} [c] */
+function itemLine(it, c) {
+  const st = 'margin-top:8px;font-size:calc(14px*var(--ts,1))';
+  if (isCon(it))
+    return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
+  const why = c ? useWhy(c, it) : '';
+  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
+}
+// An equipment slot's button (tap to take the piece off).
+export function slotBtn(
+  /** @type {Champion} */ c,
+  /** @type {string} */ s,
+  /** @type {string} */ l,
+) {
+  const eq = c.eq || {},
+    e = eq[s],
+    blk = s === 'off' && two(eq.main);
+  return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
+}
+// A bag cell (data-v) and a stash cell (data-h); tap to pick the piece.
+export const bagBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
+  `<button class="sl ${UI.isel && UI.isel.src === 'inv' && UI.isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`;
+export const stashBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
+  `<button class="sl ${UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? 'on' : ''}" data-h="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`;
+const invHint = (/** @type {string} */ txt) =>
+  `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${txt}</p>`;
+// The potion button (or a note), then the picked piece and what can be done with it.
+export function invActs(/** @type {Champion} */ c) {
+  const it = UI.isel
+    ? UI.isel.src === 'inv'
+      ? (c.inv || [])[UI.isel.i]
+      : S.stash[UI.isel.i]
+    : null;
+  return `${
+    it
+      ? itemLine(it, c) +
+        (UI.isel?.src === 'inv'
+          ? (isCon(it)
+              ? it.k === 'potion'
+                ? `<button class="cta" id="rt" style="margin-top:6px">${t('inv.return')}</button>`
+                : ''
+              : `<button class="cta" id="eq" style="margin-top:6px">${t('inv.equip')}</button>`) +
+            `<button class="cta" id="st2" style="margin-top:6px">${t('inv.toStash')}</button>`
+          : `<button class="cta" id="gv" style="margin-top:6px">${t('inv.give', { name: c.name })}</button>`)
+      : ''
+  }
+ ${UI.imsg ? invHint(UI.imsg) : ''}`;
+}
+export const potionBtn = (/** @type {Champion} */ c) =>
+  (S.res.potion || 0) > 0
+    ? `<button class="cta" id="pk" style="margin-top:6px">${t('inv.pack', { n: Math.floor(S.res.potion) })}</button>`
+    : invHint(t('inv.packNote', { name: c.name, n: bagCount(c, 'potion') }));
+/** @param {Champion} c */
+export function invHtml(c) {
+  ensureInv(c);
+  S.stash = S.stash || [];
+  return `<h2 style="margin:14px 0 6px">${t('inv.equipment')}</h2><div class="slots">${SLOTS.map(([s, l]) => slotBtn(c, s, l)).join('')}</div>
+ <h2 style="margin:14px 0 6px">${t('inv.title', { n: c.inv.filter(Boolean).length })}</h2><div class="slots five">${c.inv.map(bagBtn).join('')}</div>
+ ${potionBtn(c)}
+ <h2 style="margin:14px 0 6px">${t('inv.stash', { n: S.stash.length })}</h2>${
+   S.stash.length
+     ? `<div class="slots five">${S.stash.slice(0, 30).map(stashBtn).join('')}</div>`
+     : invHint(t('inv.stashEmpty'))
+ }
+ ${invActs(c)}`;
+}
+// Makes the gear buttons in root work (the champion page's Gear tab, or the Inventory screen).
+export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
+  const us = allUnits();
+  if (!us.length) return;
+  const c = us[UI.usel].c,
+    g = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (U.querySelector('#' + id)),
+    go = () => {
+      save();
+      emit('redraw');
+    };
+  ensureInv(c); // already done for the sheet just drawn
+  U.querySelectorAll('[data-v]').forEach(
+    b =>
+      (b.onclick = () => {
+        const i = Number(b.dataset.v);
+        UI.isel =
+          c.inv[i] && !(UI.isel && UI.isel.src === 'inv' && UI.isel.i === i)
+            ? { src: 'inv', i }
+            : null;
+        UI.imsg = '';
+        emit('redraw');
+      }),
+  );
+  U.querySelectorAll('[data-h]').forEach(
+    b =>
+      (b.onclick = () => {
+        const i = Number(b.dataset.h);
+        UI.isel = UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? null : { src: 'st', i };
+        UI.imsg = '';
+        emit('redraw');
+      }),
+  );
+  U.querySelectorAll('[data-q]').forEach(
+    b =>
+      (b.onclick = () => {
+        UI.imsg = unequip(c, b.dataset.q);
+        UI.isel = null;
+        go();
+      }),
+  );
+  const eb = g('eq'),
+    sb = g('st2'),
+    gb = g('gv');
+  if (eb)
+    eb.onclick = () => {
+      have(UI.isel);
+      UI.imsg = equip(c, UI.isel.i);
+      UI.isel = null;
+      go();
+    };
+  if (sb)
+    sb.onclick = () => {
+      have(UI.isel);
+      UI.imsg = toStash(c, UI.isel.i);
+      UI.isel = null;
+      go();
+    };
+  if (gb)
+    gb.onclick = () => {
+      have(UI.isel);
+      UI.imsg = fromStash(c, UI.isel.i);
+      UI.isel = null;
+      go();
+    };
+  const pk = g('pk'),
+    rt = g('rt');
+  if (pk)
+    pk.onclick = () => {
+      UI.imsg = packPotion(c);
+      go();
+    };
+  if (rt)
+    rt.onclick = () => {
+      have(UI.isel);
+      if (!returnPotion(c, UI.isel.i)) UI.isel = null;
+      UI.imsg = '';
+      go();
+    };
 }

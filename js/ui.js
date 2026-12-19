@@ -17,8 +17,7 @@ import {
   unitsHtml,
 } from './unitsview.js';
 import { figMount } from './fig3d.js';
-import { bindInv } from './inventory.js';
-import { bindDoll, dollHtml } from './invview.js';
+import { bindDoll, bindInv, dollHtml } from './invview.js';
 import { relFix } from './relationships.js';
 import { canFill, lodgeFix } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';

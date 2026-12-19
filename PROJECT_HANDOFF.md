@@ -80,15 +80,15 @@ touch; keyboard play is an extra.
   `flag()`).
 - **Views:** everything else: `ui.js`, `map.js`, `*view.js`, `raidscreen.js`, `raidcontrol.js`,
   `raiddraw.js`, and the 3D files `town3d*`, `delve3d*`, `inside3d*`, `fig3d.js`, `fx.js`, and so on.
-- `todo` in `scripts/layers.js` lists rules files that still build HTML or read `UI`. It may
-  only shrink. Left now: `inventory.js`.
+- `todo` in `scripts/layers.js` is empty: no rules file builds HTML or reads `UI`. Keep it
+  that way.
 
 ### Main gameplay systems
 
 | System                                          | Data                                          | Rules                                                                                               | Screens                                               |
 | ----------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Champions (summon, stars, synthesis, promotion) | `champions.js`                                | `units.js`                                                                                          | `unitsview.js`, `lobbymenu.js`, `hero.js`             |
-| Gear, inventory, equipment                      | `gear.js` (`STARTER_CLOTHES`)                 | `inventory.js` (still holds bag and stash screens)                                                  | `invview.js` (paper doll)                             |
+| Gear, inventory, equipment                      | `gear.js` (`STARTER_CLOTHES`)                 | `inventory.js`                                                                                      | `invview.js` (paper doll)                             |
 | Skills                                          | `skills.js`                                   | `raidskills.js`, `raidorders.js`                                                                    | `raidcontrol.js` (wheel, aim rings)                   |
 | Combat (real-time, auto plus orders)            | `dungeons.js` (`RAID` numbers), `monsters.js` | `raid.js` (start/close, state `R`), `raidfight.js` (each tick), `combat.js` (levels, relics, entry) | `raidscreen.js`, `raiddraw.js`, `fx.js`               |
 | Dungeon exploring (fog, rooms, chests)          | `dungeons.js`                                 | `delve.js`                                                                                          | `delvedraw.js`, `delve3d*.js`, `minimap.js`           |
@@ -158,7 +158,7 @@ touch; keyboard play is an extra.
 
 - **Magic Tower wings:** listed in `TOWER.wings` but not live.
 - **Ingredients:** collected (pantry) but there is no cooking or recipes. Cooking is deferred.
-- **Separating rules from screens:** `inventory.js` still mixes the two.
+- **Separating rules from screens:** done for every rules file.
   The Node-only rules test runner and `npm run export-data` are planned (`docs/PORTING.md`).
 - **New art folders:** `art/scenery`, `art/dungeon`, `art/props` and `art/monsters` exist, but
   nothing packs or places their models yet.
@@ -232,16 +232,15 @@ every PR and on pushes to `main`.
 
 **Big files worth splitting**
 
-| File                                              | Lines     | Why                                                         |
-| ------------------------------------------------- | --------- | ----------------------------------------------------------- |
-| `js/inside3d.js`                                  | ~900      | room building and furniture fitting together                |
-| `js/text.js`                                      | ~850      | wording table (fine as data)                                |
-| `js/delve3d.js`                                   | ~750      | dungeon scene building and lighting                         |
-| `js/monsters.js`                                  | ~730      | data (fine)                                                 |
-| `js/townfx.js`                                    | ~730      | weather and town effects                                    |
-| `js/interior.js`                                  | ~720      | interior screen and social chat                             |
-| `js/raiddraw.js`, `js/raidfight.js`, `js/raid.js` | ~650 each | battle; split by draw/tick/state already                    |
-| `js/inventory.js`                                 | ~475      | rules mixed with bag/stash screens (on the layer todo list) |
+| File                                              | Lines     | Why                                          |
+| ------------------------------------------------- | --------- | -------------------------------------------- |
+| `js/inside3d.js`                                  | ~900      | room building and furniture fitting together |
+| `js/text.js`                                      | ~850      | wording table (fine as data)                 |
+| `js/delve3d.js`                                   | ~750      | dungeon scene building and lighting          |
+| `js/monsters.js`                                  | ~730      | data (fine)                                  |
+| `js/townfx.js`                                    | ~730      | weather and town effects                     |
+| `js/interior.js`                                  | ~720      | interior screen and social chat              |
+| `js/raiddraw.js`, `js/raidfight.js`, `js/raid.js` | ~650 each | battle; split by draw/tick/state already     |
 
 Long one-line HTML template strings, for example in `map.js` around lines 200–215, are hard to
 review.
@@ -250,7 +249,7 @@ review.
 
 1. **Run rules tests in plain Node:** a Node runner for rules-only tests (planned in
    `docs/PORTING.md`) would take milliseconds, not seconds.
-   - Finishing the layer `todo` makes most rules importable in Node.
+   - The rules no longer touch the page, so most can be imported in Node.
    - `npm run balance` and `soak` could also run without a browser.
 2. **Skip the built-file run when nothing could differ:** in `check.yml`, run `test:dist` only
    when the build inputs changed, or only a smoke subset.
@@ -307,7 +306,8 @@ review.
 
 **Next priorities**
 
-1. **Finish separating rules from screens:** `inventory.js`. Then add the Node rules test runner and `npm run export-data`.
+1. **Add the Node rules test runner and `npm run export-data`:** the rules no longer touch the page,
+   so this is the next step of the engine-move plan (`docs/PORTING.md`).
 2. **Plan art delivery before adding scenery or monsters:**
    - load art as separate files in the PWA, or
    - raise the size limits on purpose, and

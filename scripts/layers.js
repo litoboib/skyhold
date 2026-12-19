@@ -41,7 +41,5 @@ module.exports = {
   ],
   // Data and rules files that still reach the screens, each with what is left to move out.
   // This list only ever shrinks.
-  todo: {
-    'inventory.js': 'the bag and stash screens (HTML, UI selection) live here',
-  },
+  todo: {},
 };

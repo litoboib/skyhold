@@ -7,11 +7,11 @@ moving it to a game engine (Godot or Unity) later, and the habits that keep that
 
 The game's code is sorted into three layers. Only the last one is tied to the browser.
 
-| Layer | What it is | Files (`scripts/layers.js`) | In the new engine |
-| --- | --- | --- | --- |
-| **Data** | Tables of numbers, names and wording: monsters, gear, buildings, skills, text | `monsters.js`, `gear.js`, `skills.js`, `text.js`, ... | Exported to JSON (`npm run export-data`), loaded as is |
-| **Rules** | What happens: the save, battles, abilities, the town, champions, items | `core.js`, `raid*.js` (not `raidscreen`, `raidcontrol`, `raiddraw`), `delve.js`, `town.js`, ... | Rewritten line by line in GDScript or C#, checked against the same tests |
-| **Showing** | Screens, 3D views, sound, touch and keys | `ui.js`, `*view.js`, `*3d*.js`, `raidscreen.js`, `stick.js`, ... | Built again with the engine's own tools |
+| Layer       | What it is                                                                    | Files (`scripts/layers.js`)                                                                     | In the new engine                                                        |
+| ----------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Data**    | Tables of numbers, names and wording: monsters, gear, buildings, skills, text | `monsters.js`, `gear.js`, `skills.js`, `text.js`, ...                                           | Exported to JSON (`npm run export-data`), loaded as is                   |
+| **Rules**   | What happens: the save, battles, abilities, the town, champions, items        | `core.js`, `raid*.js` (not `raidscreen`, `raidcontrol`, `raiddraw`), `delve.js`, `town.js`, ... | Rewritten line by line in GDScript or C#, checked against the same tests |
+| **Showing** | Screens, 3D views, sound, touch and keys                                      | `ui.js`, `*view.js`, `*3d*.js`, `raidscreen.js`, `stick.js`, ...                                | Built again with the engine's own tools                                  |
 
 Two small files stand between the rules and the rest:
 
@@ -30,21 +30,20 @@ Two small files stand between the rules and the rest:
 - reads or writes screen state (`UI`, in `js/dom.js`),
 - builds HTML.
 
-Files still being untangled are listed in `todo` in `scripts/layers.js`, each with what is left.
-That list only ever shrinks.
+Every rules file now follows these rules; `todo` in `scripts/layers.js` is empty and must stay
+empty (a file that breaks a rule fails `npm run lint`).
 
 ## Still to do before a move
 
-1. Empty the `todo` list: move the HTML and screen state out of `inventory.js`, `wildgate.js`,
-   `units.js`, `lodge.js`, `relationships.js`, `combat.js`, `wander.js` and `defenses.js`.
-   Rules return facts (a log entry as `{ kind, who, amount }`); screens turn them into words and
-   pictures.
-2. Rules take what the player picked as arguments instead of reading `UI` (for example
-   `promote(champion)` rather than reading `UI.usel`).
-3. A test runner for the rules alone, in Node with no browser: rule tests in milliseconds instead
+1. ~~Empty the `todo` list~~ (done): screens now build all HTML and hold all screen state.
+   Rules take what the player picked as arguments (`sendExp(names, hours)`, `synth(names)`) and
+   return what to tell the player (`tryPromote(c)` gives `{ msg, died }`). Some rules still return
+   finished sentences from `js/text.js`; returning plain facts (`{ kind, who, amount }`) instead
+   would let an engine word them its own way.
+2. A test runner for the rules alone, in Node with no browser: rule tests in milliseconds instead
    of seconds, and the balance report and long self-play check much faster. The same tests then
    describe what the engine version must do.
-4. `npm run export-data`: write the data tables to JSON for the engine to load.
+3. `npm run export-data`: write the data tables to JSON for the engine to load.
 
 ## When the move happens
 
