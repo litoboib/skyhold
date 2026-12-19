@@ -1,13 +1,11 @@
 // Champion lodge: rooms, chefs, happiness, upgrades.
 import { t } from './text.js';
-import { AMEN, MEALS } from './buildings.js';
+import { FURNITURE, ROOMS } from './buildings.js';
+import { isGuard } from './defenses.js';
 import { WISH } from './life.js';
-import { S, afford, allC, have, save } from './core.js';
-import { UI } from './dom.js';
+import { S, allC, have, rand, save } from './core.js';
 import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
-import { matsHtml } from './map.js';
-import { wishes } from './interior.js';
 /** @param {Champion} c */
 export function mood(c) {
   const h = c.hap ?? 50;
@@ -18,12 +16,6 @@ export function mood(c) {
       : h >= 25
         ? { e: '😕', n: 'Unhappy', m: 0.95 }
         : { e: '😞', n: 'Miserable', m: 0.85 };
-}
-/** @param {Champion} c */
-export function hapBar(c) {
-  const h = Math.round(c.hap ?? 50),
-    col = h >= 80 ? '#3f9a62' : h >= 50 ? '#7fb24d' : h >= 25 ? '#d9a43a' : '#c4553c';
-  return `<div class="hb" aria-hidden="true"><i style="width:${h}%;background:${col}"></i></div><small>${mood(c).e} ${h}</small>`;
 }
 export function lodgeFix() {
   S.lodge = S.lodge || { lv: 1, rooms: [], chefs: [], hp: lodgeMax({ lv: 1 }) };
@@ -104,32 +96,27 @@ export function hapTick() {
   return true;
 }
 export const lodgeCost = n => ({ wood: 200 * (n - 1), stone: 140 * (n - 1), gold: 120 * (n - 1) });
-export function lodgeArt(l) {
-  return (
-    (l >= 3
-      ? '<rect x="4" y="44" width="16" height="20" fill="#d9c08c"/><polygon points="2,46 12,37 22,46" fill="#7a4b8c"/><rect x="9" y="50" width="6" height="6" fill="#ffd98a"/>'
-      : '') +
-    (l >= 2
-      ? '<rect x="80" y="44" width="16" height="20" fill="#d9c08c"/><polygon points="78,46 88,37 98,46" fill="#7a4b8c"/><rect x="85" y="50" width="6" height="6" fill="#ffd98a"/>'
-      : '') +
-    (l >= 4 ? '<rect x="62" y="8" width="6" height="14" fill="#6e6e76"/>' : '') +
-    '<rect x="18" y="34" width="64" height="30" fill="#e3cf9f"/><rect x="18" y="34" width="64" height="4" fill="#8a6648"/><polygon points="12,36 50,12 88,36" fill="#7a4b8c"/><circle cx="50" cy="25" r="4" fill="#ffd98a"/><rect x="23" y="43" width="7" height="7" fill="#ffd98a"/><rect x="33" y="43" width="7" height="7" fill="#ffd98a"/><rect x="60" y="43" width="7" height="7" fill="#ffd98a"/><rect x="70" y="43" width="7" height="7" fill="#ffd98a"/><rect x="44" y="47" width="12" height="17" rx="6" fill="#5b3a20"/>' +
-    (l >= 5 ? '<circle cx="50" cy="8" r="3.5" fill="#f2c94c"/>' : '')
-  );
-}
-export function lodgeUp() {
-  have(S.lodge);
-  const L = S.lodge;
-  if (L.lv >= 5) return `<div class="hcard">${t('lodge.full')}</div>`;
-  const n = L.lv + 1,
-    nd = 10 * (n - 1),
-    dn = S.unlocked - 1,
-    c = lodgeCost(n),
-    ok = dn >= nd && afford(c) && L.hp >= lodgeMax(L);
-  return `<div class="hcard"><h3>${t('bld.upgrade', { lv: n })}</h3><p class="pd">${t('lodge.upNote', { n, amen: AMEN[n - 1].toLowerCase(), meal: MEALS[n - 1].toLowerCase() })}</p><div class="mh">${t('lodge.needs')}</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${dn >= nd ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * dn) / nd)}%"></i><em>${t('lodge.levels', { have: Math.min(dn, nd), need: nd })}</em></span></div>${matsHtml(c).replace(`<div class="mh">${t('mats.need')}</div>`, '')}<button class="pb" data-la="up" ${ok && !UI.busy ? '' : 'disabled'}>${t('lodge.upgrade')}</button></div>`;
-}
 export const chefCap = () =>
   (S.lodge?.chefs || []).filter(Boolean).reduce((a, n) => {
     const c = allC().find(x => x.name === n);
     return a + 5 + (c ? Math.floor((jLv(c, 'cook') - 1) / 2) : 0);
   }, 0);
+// The room a champion thinks of as theirs: their workplace, the guardhouse, or the lodge.
+/** @param {Champion} c */
+function homeRoom(c) {
+  const i = S.plots.findIndex(p => p && (p.w || []).includes(c.name));
+  const p = S.plots[i];
+  if (p && ROOMS[p.k]) return i;
+  return isGuard(c.name) ? 'guard' : 'lodge';
+}
+// A champion's wishes with whether each is placed in their room; picked once and kept.
+/** @param {Champion} c */
+export function wishes(c) {
+  if (!c.wish) {
+    const pool = (WISH.likes[c.pers] || Object.keys(FURNITURE)).filter(f => FURNITURE[f]);
+    c.wish = pool.sort(() => rand() - 0.5).slice(0, WISH.count);
+  }
+  const k = homeRoom(c),
+    here = ((S.decor || {})[k] || []).map(d => d.f);
+  return (c.wish || []).map(f => ({ f, k, ok: here.includes(f) }));
+}

@@ -81,8 +81,7 @@ touch; keyboard play is an extra.
 - **Views:** everything else: `ui.js`, `map.js`, `*view.js`, `raidscreen.js`, `raidcontrol.js`,
   `raiddraw.js`, and the 3D files `town3d*`, `delve3d*`, `inside3d*`, `fig3d.js`, `fx.js`, and so on.
 - `todo` in `scripts/layers.js` lists rules files that still build HTML or read `UI`. It may
-  only shrink. Left now: `inventory.js`, `lodge.js` and `units.js`. A partly done `lodge.js`
-  split is kept as a git stash.
+  only shrink. Left now: `inventory.js` and `units.js`.
 
 ### Main gameplay systems
 
@@ -159,7 +158,7 @@ touch; keyboard play is an extra.
 
 - **Magic Tower wings:** listed in `TOWER.wings` but not live.
 - **Ingredients:** collected (pantry) but there is no cooking or recipes. Cooking is deferred.
-- **Separating rules from screens:** `inventory.js`, `lodge.js` and `units.js` still mix the two.
+- **Separating rules from screens:** `inventory.js` and `units.js` still mix the two.
   The Node-only rules test runner and `npm run export-data` are planned (`docs/PORTING.md`).
 - **New art folders:** `art/scenery`, `art/dungeon`, `art/props` and `art/monsters` exist, but
   nothing packs or places their models yet.
@@ -233,16 +232,16 @@ every PR and on pushes to `main`.
 
 **Big files worth splitting**
 
-| File                                              | Lines     | Why                                                                                  |
-| ------------------------------------------------- | --------- | ------------------------------------------------------------------------------------ |
-| `js/inside3d.js`                                  | ~900      | room building and furniture fitting together                                         |
-| `js/text.js`                                      | ~850      | wording table (fine as data)                                                         |
-| `js/delve3d.js`                                   | ~750      | dungeon scene building and lighting                                                  |
-| `js/monsters.js`                                  | ~730      | data (fine)                                                                          |
-| `js/townfx.js`                                    | ~730      | weather and town effects                                                             |
-| `js/interior.js`                                  | ~720      | interior screen and social chat; still holds the wishes rules (moving to `lodge.js`) |
-| `js/raiddraw.js`, `js/raidfight.js`, `js/raid.js` | ~650 each | battle; split by draw/tick/state already                                             |
-| `js/inventory.js`                                 | ~475      | rules mixed with bag/stash screens (on the layer todo list)                          |
+| File                                              | Lines     | Why                                                         |
+| ------------------------------------------------- | --------- | ----------------------------------------------------------- |
+| `js/inside3d.js`                                  | ~900      | room building and furniture fitting together                |
+| `js/text.js`                                      | ~850      | wording table (fine as data)                                |
+| `js/delve3d.js`                                   | ~750      | dungeon scene building and lighting                         |
+| `js/monsters.js`                                  | ~730      | data (fine)                                                 |
+| `js/townfx.js`                                    | ~730      | weather and town effects                                    |
+| `js/interior.js`                                  | ~720      | interior screen and social chat                             |
+| `js/raiddraw.js`, `js/raidfight.js`, `js/raid.js` | ~650 each | battle; split by draw/tick/state already                    |
+| `js/inventory.js`                                 | ~475      | rules mixed with bag/stash screens (on the layer todo list) |
 
 Long one-line HTML template strings, for example in `map.js` around lines 200–215, are hard to
 review.
@@ -308,7 +307,7 @@ review.
 
 **Next priorities**
 
-1. **Finish separating rules from screens:** `lodge.js` (stashed work), `units.js`,
+1. **Finish separating rules from screens:** `units.js`,
    `inventory.js`. Then add the Node rules test runner and `npm run export-data`.
 2. **Plan art delivery before adding scenery or monsters:**
    - load art as separate files in the PWA, or

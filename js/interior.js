@@ -3,12 +3,11 @@
 import { t } from './text.js';
 import { RI, SKINS } from './champions.js';
 import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
-import { RESI, ROOMTALK, WISH } from './life.js';
-import { S, afford, allC, have, rand, save, vpick } from './core.js';
+import { RESI, ROOMTALK } from './life.js';
+import { S, afford, allC, have, save, vpick } from './core.js';
 import { UI, byId, ctx2d, fitCanvas, qs } from './dom.js';
 import { clash, relAdd, relLab, relV, rk } from './relationships.js';
-import { mood } from './lodge.js';
-import { isGuard } from './defenses.js';
+import { mood, wishes } from './lodge.js';
 import { RCOL } from './raid.js';
 import { act } from './map.js';
 import { atSpot, freeChamps } from './wander.js';
@@ -683,31 +682,12 @@ function drawGrid(g) {
 }
 
 // ---------- Champion wishes (WISH in data.js), shown in the Units > Social tab ----------
-// The room a champion thinks of as theirs: their workplace, the guardhouse, or the lodge.
-/** @param {Champion} c */
-function homeRoom(c) {
-  const i = S.plots.findIndex(p => p && (p.w || []).includes(c.name));
-  const p = S.plots[i];
-  if (p && ROOMS[p.k]) return i;
-  return isGuard(c.name) ? 'guard' : 'lodge';
-}
 const roomName = k =>
   typeof k === 'number'
     ? 'the ' + BLD[S.plots[k]?.k || ''].n.toLowerCase()
     : k === 'lodge'
       ? 'the lodge'
       : 'the guardhouse';
-// A champion's wishes with whether each is placed in their room; picked once and kept.
-/** @param {Champion} c */
-export function wishes(c) {
-  if (!c.wish) {
-    const pool = (WISH.likes[c.pers] || Object.keys(FURNITURE)).filter(f => FURNITURE[f]);
-    c.wish = pool.sort(() => rand() - 0.5).slice(0, WISH.count);
-  }
-  const k = homeRoom(c),
-    here = ((S.decor || {})[k] || []).map(d => d.f);
-  return (c.wish || []).map(f => ({ f, k, ok: here.includes(f) }));
-}
 /** @param {Champion} c */
 export function wishHtml(c) {
   const ws = wishes(c);

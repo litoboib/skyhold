@@ -9,7 +9,8 @@ import { jLv, lodgeMax } from './town.js';
 import { isOut, isWorker } from './wildgate.js';
 import { isGuard } from './defenses.js';
 import { draw } from './ui.js';
-import { canFill, chefCap, eligible, hapBar, lodgeCost, lodgeUp } from './lodge.js';
+import { canFill, chefCap, eligible, lodgeCost, mood } from './lodge.js';
+import { matsHtml } from './map.js';
 
 export function lodgeHtml() {
   have(S.lodge);
@@ -175,4 +176,34 @@ export function bindLodge(el) {
         go();
       }),
   );
+}
+/** @param {Champion} c */
+export function hapBar(c) {
+  const h = Math.round(c.hap ?? 50),
+    col = h >= 80 ? '#3f9a62' : h >= 50 ? '#7fb24d' : h >= 25 ? '#d9a43a' : '#c4553c';
+  return `<div class="hb" aria-hidden="true"><i style="width:${h}%;background:${col}"></i></div><small>${mood(c).e} ${h}</small>`;
+}
+export function lodgeArt(l) {
+  return (
+    (l >= 3
+      ? '<rect x="4" y="44" width="16" height="20" fill="#d9c08c"/><polygon points="2,46 12,37 22,46" fill="#7a4b8c"/><rect x="9" y="50" width="6" height="6" fill="#ffd98a"/>'
+      : '') +
+    (l >= 2
+      ? '<rect x="80" y="44" width="16" height="20" fill="#d9c08c"/><polygon points="78,46 88,37 98,46" fill="#7a4b8c"/><rect x="85" y="50" width="6" height="6" fill="#ffd98a"/>'
+      : '') +
+    (l >= 4 ? '<rect x="62" y="8" width="6" height="14" fill="#6e6e76"/>' : '') +
+    '<rect x="18" y="34" width="64" height="30" fill="#e3cf9f"/><rect x="18" y="34" width="64" height="4" fill="#8a6648"/><polygon points="12,36 50,12 88,36" fill="#7a4b8c"/><circle cx="50" cy="25" r="4" fill="#ffd98a"/><rect x="23" y="43" width="7" height="7" fill="#ffd98a"/><rect x="33" y="43" width="7" height="7" fill="#ffd98a"/><rect x="60" y="43" width="7" height="7" fill="#ffd98a"/><rect x="70" y="43" width="7" height="7" fill="#ffd98a"/><rect x="44" y="47" width="12" height="17" rx="6" fill="#5b3a20"/>' +
+    (l >= 5 ? '<circle cx="50" cy="8" r="3.5" fill="#f2c94c"/>' : '')
+  );
+}
+export function lodgeUp() {
+  have(S.lodge);
+  const L = S.lodge;
+  if (L.lv >= 5) return `<div class="hcard">${t('lodge.full')}</div>`;
+  const n = L.lv + 1,
+    nd = 10 * (n - 1),
+    dn = S.unlocked - 1,
+    c = lodgeCost(n),
+    ok = dn >= nd && afford(c) && L.hp >= lodgeMax(L);
+  return `<div class="hcard"><h3>${t('bld.upgrade', { lv: n })}</h3><p class="pd">${t('lodge.upNote', { n, amen: AMEN[n - 1].toLowerCase(), meal: MEALS[n - 1].toLowerCase() })}</p><div class="mh">${t('lodge.needs')}</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${dn >= nd ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * dn) / nd)}%"></i><em>${t('lodge.levels', { have: Math.min(dn, nd), need: nd })}</em></span></div>${matsHtml(c).replace(`<div class="mh">${t('mats.need')}</div>`, '')}<button class="pb" data-la="up" ${ok && !UI.busy ? '' : 'disabled'}>${t('lodge.upgrade')}</button></div>`;
 }

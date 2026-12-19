@@ -43,7 +43,6 @@ module.exports = {
   // This list only ever shrinks.
   todo: {
     'inventory.js': 'the bag and stash screens (HTML, UI selection) live here',
-    'lodge.js': 'the upgrade card is HTML; uses wishes from interior.js and matsHtml from map.js',
     'units.js': 'the "all lost" screen; synthesis and promotion read and write UI',
   },
 };

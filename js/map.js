@@ -9,7 +9,7 @@ import { S, afford, allC, dur, have, save } from './core.js';
 import { UI } from './dom.js';
 import { wxNow } from './weather.js';
 import { floorOf, foundTown, legendFree, shortHanded, starOdds, summonOne } from './units.js';
-import { lodgeArt } from './lodge.js';
+import { lodgeArt } from './lodgeview.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
 import { wildNow } from './wildgate.js';
