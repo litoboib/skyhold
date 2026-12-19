@@ -231,6 +231,26 @@ export function raidWall(u, force) {
   u.tagT = 1.5;
   return true;
 }
+// Healer: Shield Bubble on ally o (by default the most hurt one in reach). For RAID.bubble.time
+// seconds o soaks damage up to a share of their max health. Returns true if cast.
+export function raidBubble(u, o) {
+  const B = RAID.bubble;
+  if ((u.bcd || 0) > 0.05 || u.mp < B.mp) return false;
+  if (!o)
+    o = R.units
+      .filter(a => !a.dead && rdist(a, u) <= B.r)
+      .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+  if (!o || o.dead || rdist(o, u) > B.r) return false;
+  u.mp -= B.mp;
+  u.bcd = B.cd;
+  u.calm = 0;
+  o.bub = Math.ceil(o.max * B.pow);
+  o.bubT = B.time;
+  R.fx.push({ k: 'ring', x: o.x, y: o.y, r: 22, t: 0.5, col: '#8fd8ff' });
+  u.tag = t('raid.ab.bubble');
+  u.tagT = 0.8;
+  return true;
+}
 // Tank: Sweeping Slash, a half circle of sword in direction dir (an angle; by default toward
 // the nearest monster in sight, else where the tank faces). Every monster inside is hit and
 // turns on the tank. Free, on a short cooldown (RAID.sweep). Returns true if swung.

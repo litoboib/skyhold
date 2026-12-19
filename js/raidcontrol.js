@@ -22,6 +22,7 @@ import {
 } from './raidfight.js';
 import {
   healReach,
+  raidBubble,
   raidDps,
   raidHeal,
   raidHealUnit,
@@ -246,6 +247,18 @@ export function raidDrawSweep(x, f) {
 export function raidAbilities(u) {
   const c = u.c,
     out = [];
+  // The healer's Shield Bubble comes first (always on the wheel): tap it, then an ally.
+  if (c.role === 'healer')
+    out.push({
+      id: 'b:bubble',
+      e: '💠',
+      n: t('raid.ab.bubble'),
+      d: t('raid.ab.bubbleNote'),
+      mp: RAID.bubble.mp,
+      cd: RAID.bubble.cd,
+      ring: { r: RAID.bubble.r, col: '#8fd8ff', heal: 1, pick: 1 },
+      wait: () => u.bcd || 0,
+    });
   if (c.role === 'healer')
     (c.heals || ['mend']).forEach(id => {
       const k = HEAL_SKILLS[id];
@@ -341,13 +354,11 @@ export function raidAbilities(u) {
 }
 // Casts an ability the player tapped. Returns '' or why it could not be cast.
 // dir: for an aimed ability (Sweeping Slash), the angle the player aimed it; left out, it aims
-// itself.
-export function raidCast(u, id, dir) {
-  const a = raidAbilities(u).find(x => x.id === id);
-  if (!a || u.dead || R.over) return '';
-  if (u.cast) return t('raid.busy', { name: u.name });
-  if (a.wait() > 0.05) return t('raid.notReady', { skill: a.n });
-  if (u.mp < a.mp) return t('raid.noMana');
+// itself. to: for one cast on an ally (Shield Bubble), who; left out, the most hurt in reach.
+export function raidCast(u, id, dir, to) {
+  const a = raidAbilities(u).find(x => x.id === id),
+    no = a && raidCantCast(u, a);
+  if (!a || no !== '') return no || '';
   const aggro = raidAggro(),
     k = id.slice(2),
     ok = {
@@ -356,10 +367,30 @@ export function raidCast(u, id, dir) {
       d: () => raidDps(u, aggro, k),
       w: () => raidWall(u, true),
       c: () => raidSweep(u, dir),
+      b: () => raidBubble(u, to),
       t: () => raidTaunt(u, aggro, true),
       s: () => raidSupportCast(u, aggro),
     }[id[0]]();
-  return ok ? '' : t(id[0] === 'h' ? 'raid.noAlly' : 'raid.noMonster');
+  return ok ? '' : t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
+}
+// Why champion u cannot cast ability a now ('' if they can; null if the battle is over).
+export function raidCantCast(u, a) {
+  if (u.dead || R.over) return null;
+  if (u.cast) return t('raid.busy', { name: u.name });
+  if (a.wait() > 0.05) return t('raid.notReady', { skill: a.n });
+  if (u.mp < a.mp) return t('raid.noMana');
+  return '';
+}
+// While an ability cast on an ally is being aimed (R.pv.pick: its ring shows), the player picks
+// ally o: cast on them if inside the ring, else say so. Returns the message to show.
+export function raidPickAlly(o) {
+  const pv = R.pv;
+  if (!pv || !pv.pick) return '';
+  if (rdist(o, pv.u) > pv.ring.r) return t('raid.tooFar');
+  R.pv = null;
+  const m = raidCast(pv.u, pv.pick, undefined, o);
+  if (!m) R.msgT = 0; // done: the "tap an ally" hint goes
+  return m;
 }
 // The big attack button: the champion goes for the nearest monster the party can see.
 export function raidHitNearest(u) {
@@ -385,6 +416,16 @@ export function raidTap(x, y) {
   if (!R || R.over) return;
   const p = { x, y },
     u = raidAlive().sort((a, b) => rdist(a, p) - rdist(b, p))[0];
+  // Picking an ally for a Shield Bubble: a tap on one casts it, anywhere else gives up.
+  if (R.pv && R.pv.pick) {
+    if (!u || rdist(u, p) >= 26) {
+      R.pv = null;
+      return raidHud();
+    }
+    const m = raidPickAlly(u);
+    if (m) raidToast(m);
+    return raidHud();
+  }
   if (u && rdist(u, p) < 26) return raidSelect(R.sel === u ? null : u);
   const s = R.sel;
   if (R.ex && (!s || s.dead)) {

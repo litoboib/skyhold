@@ -431,6 +431,12 @@ export const TEXT = {
   'raid.tag.casting': 'Casting {skill}',
   'raid.ab.taunt': 'Taunt',
   'raid.ab.tauntNote': 'Pulls every monster nearby onto this tank.',
+  'raid.ab.bubble': 'Shield Bubble',
+  'raid.ab.bubbleNote':
+    'Tap, then tap an ally inside the ring: a bubble soaks damage for 5 seconds.',
+  'raid.pickAlly': 'Tap an ally inside the ring',
+  'raid.tooFar': 'Too far: pick an ally inside the ring',
+  'raid.bubbleLeft': 'Shield Bubble: soaks {n} more damage for {s}s',
   'raid.ab.sweep': 'Sweeping Slash',
   'raid.ab.sweepNote':
     'Hold to aim, let go to slash every monster in front. They turn on the tank.',

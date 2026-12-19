@@ -379,8 +379,16 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   in Diablo Immortal: a big button attacks the nearest monster the party can see, up to four
   ability bubbles sit round it (a dark sweep shows one coming back) and their first potion above.
   More abilities and bag items go in a row in the panel (RAID.wheel).
-  The stick then moves just them: they hold that spot until the party moves on. A tap on open
-  ground does nothing. Tap a monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+  - **Tank: 🗡️ Sweeping Slash** (RAID.sweep): hold the bubble and a blue half circle shows in
+    front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
+    and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
+    nearest monster. Only by hand: the tank's own fighting does not use it.
+  - **Healer: 💠 Shield Bubble** (RAID.bubble): tap the bubble and a ring shows round the healer;
+    tap an ally inside it (on the map or their portrait) to wrap them in a faint bubble that
+    soaks damage (30% of their max health) for 5 seconds. 25 mana, 10 second cooldown. Tap the
+    button again, or open ground, to give up. Only by hand as well.
+    The stick then moves just them: they hold that spot until the party moves on. A tap on open
+    ground does nothing. Tap a monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
 - **Monster card**: tap a monster (the party attacks it) or hold a finger on it (no order) to
   see its card: health, attack, armour, agility, its elemental weakness and resistance, and how
   often your shots hit it. Tap the card to close it.
@@ -591,7 +599,7 @@ groups (one folder each):
   - The enhancers' party skills, on every champion while they last (`BUFF_ICON` in
     `js/skills.js`; stand-in pictures): `fury` a flame, `haste` a lightning bolt, `ward` a blue
     shield, `focus` an eye, `edge` a gleaming blade, `pierce` an arrow through armor, `shield` a
-    glowing bubble (Vigor's shield, until it is used up). `shield-wall`: a tower shield, on a
+    glowing bubble (Vigor's shield, until it is used up; also a Shield Bubble while it lasts). `shield-wall`: a tower shield, on a
     tank while their Shield Wall lasts.
 - **Debuffs** (`debuffs/`, `ICONS.debuffs`): something harmful on a champion, shown on the
   **left** of their portrait, outlined **red**. An ailment names it as `icon` (`AILMENTS` in

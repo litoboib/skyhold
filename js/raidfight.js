@@ -118,7 +118,7 @@ export const raidAilMul = (u, eff) =>
   );
 // kind 'ail': health lost to an ailment (a bleed...), which armor, walls and wards do not lessen
 // and no friend can step in front of.
-function raidHurtUnit(u, d, from, kind) {
+export function raidHurtUnit(u, d, from, kind) {
   if (u.dead) return;
   u.calm = 0; // in combat (see raidStep)
   if (kind === 'ail') d = Math.max(1, Math.round(d));
@@ -134,7 +134,7 @@ function raidHurtUnit(u, d, from, kind) {
       ),
     );
   // A close friend may throw themselves in front of a killing blow, once per battle.
-  if (kind !== 'ail' && !u.clone && u.hp + (u.sh || 0) - d <= 0 && !u.saved) {
+  if (kind !== 'ail' && !u.clone && u.hp + (u.sh || 0) + (u.bub || 0) - d <= 0 && !u.saved) {
     const bf = raidAlive().find(
       o => o !== u && relV(o.name, u.name) >= 60 && o.hp > d && rdist(o, u) < 150,
     );
@@ -147,6 +147,10 @@ function raidHurtUnit(u, d, from, kind) {
       return;
     }
   }
+  // A healer's Shield Bubble soaks damage first, then a Vigor shield.
+  const bb = Math.min(u.bub || 0, d);
+  if (bb) u.bub -= bb;
+  d -= bb;
   const ab = Math.min(u.sh || 0, d);
   if (ab) u.sh -= ab;
   d -= ab;
@@ -334,6 +338,9 @@ export function raidStep(dt) {
     u.wall = Math.max(0, (u.wall || 0) - dt);
     u.wcd = Math.max(0, (u.wcd || 0) - dt);
     u.ccd = Math.max(0, (u.ccd || 0) - dt);
+    u.bcd = Math.max(0, (u.bcd || 0) - dt);
+    u.bubT = Math.max(0, (u.bubT || 0) - dt);
+    if (!u.bubT) u.bub = 0;
     for (const id in u.hcd) u.hcd[id] -= dt;
     (u.hots || []).forEach(h => {
       h.left -= dt;

@@ -228,6 +228,24 @@ function d3Overlay(W, H) {
     const p = scr(u.x, 1.45, u.y);
     shown.push({ o: u, unit: 1, p, foot: scr(u.x, 0, u.y), mid: scr(u.x, 0.7, u.y) });
     if (u.dead || !p.ok) return;
+    // A Shield Bubble: a faint sphere round the body (flickering out in its last second).
+    if (u.bubT > 0) {
+      const m = scr(u.x, 0.75, u.y),
+        e = scr(u.x + 20, 0.75, u.y),
+        r = Math.max(14, Math.abs(e.x - m.x) * 1.15),
+        a = u.bubT < 1 ? 0.5 + 0.5 * Math.sin(R.t * 20) : 1,
+        gr = x.createRadialGradient(m.x - r * 0.3, m.y - r * 0.35, r * 0.1, m.x, m.y, r);
+      gr.addColorStop(0, `rgba(230,248,255,${0.22 * a})`);
+      gr.addColorStop(0.7, `rgba(143,216,255,${0.1 * a})`);
+      gr.addColorStop(1, `rgba(143,216,255,${0.32 * a})`);
+      x.fillStyle = gr;
+      x.strokeStyle = `rgba(200,238,255,${0.5 * a})`;
+      x.lineWidth = 1.5;
+      x.beginPath();
+      x.arc(m.x, m.y, r, 0, 7);
+      x.fill();
+      x.stroke();
+    }
     bar(p, 30, u.hp / u.max, u.hp / u.max > 0.35 ? '#4fd17a' : '#e0402a');
     if (u.sh > 0) {
       x.fillStyle = '#9fc4ff';

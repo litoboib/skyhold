@@ -288,6 +288,17 @@ export function raidUnitMarks(x, u, hv) {
       x.fill();
     }
   }
+  // A Shield Bubble: a faint blue bubble round them while it lasts (flickering out at the end).
+  if (u.bubT > 0) {
+    const a = u.bubT < 1 ? 0.5 + 0.5 * Math.sin(R.t * 20) : 1;
+    x.fillStyle = `rgba(143,216,255,${0.16 * a})`;
+    x.strokeStyle = `rgba(190,235,255,${0.55 * a})`;
+    x.lineWidth = 1.5;
+    x.beginPath();
+    x.arc(u.x, u.y, 21, 0, 7);
+    x.fill();
+    x.stroke();
+  }
   if (u.sh > 0) {
     x.strokeStyle = 'rgba(159,196,255,.8)';
     x.lineWidth = 2;

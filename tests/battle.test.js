@@ -616,4 +616,60 @@ module.exports = {
         'it cannot swing again during its cooldown',
       );
     }),
+  "the healer's Shield Bubble: tap it, a ring shows, tap an ally inside to shield them for 5 seconds":
+    () =>
+      withPage(async page => {
+        await newGame(page);
+        const ids = await page.evaluate(() => {
+          startDungeon(2);
+          R.speed = 0;
+          const h = R.units.find(u => u.c.role === 'healer'),
+            near = R.units.find(u => u.c.role === 'tank'),
+            far = R.units.find(u => u !== h && u !== near);
+          R.units.forEach(u => {
+            u.x = h.x;
+            u.y = h.y;
+          });
+          near.x = h.x + 60;
+          far.x = h.x + RAID.bubble.r + 80;
+          h.mp = h.mmax;
+          raidSelect(h);
+          return { near: R.units.indexOf(near), far: R.units.indexOf(far) };
+        });
+        await page.click('#rwheel [data-ra="b:bubble"]');
+        ok(
+          await page.evaluate(() => !!R.pv && !!R.pv.pick && R.pv.ring.r === RAID.bubble.r),
+          'tapping the bubble shows its ring and waits for an ally',
+        );
+        const far = await page.evaluate(i => {
+          const o = R.units[i];
+          raidTap(o.x, o.y);
+          return { bub: o.bubT || 0, still: !!(R.pv && R.pv.pick) };
+        }, ids.far);
+        ok(!far.bub && far.still, 'an ally outside the ring cannot be picked');
+        await page.click(`#rparty [data-ru="${ids.near}"]`);
+        const r = await page.evaluate(i => {
+          const o = R.units[i],
+            h = R.sel,
+            hp = o.hp;
+          const got = { t: o.bubT, bub: o.bub, cd: h.bcd, mpUsed: h.mmax - h.mp, pv: !!R.pv };
+          raidHurtUnit(o, Math.floor(o.bub / 2) + o.def, null, 'ail');
+          got.soaked = o.hp === hp;
+          return got;
+        }, ids.near);
+        eq(r.t, 5, 'tapping an ally inside the ring shields them for 5 seconds');
+        ok(r.bub > 0 && r.soaked, 'the bubble soaks damage');
+        eq(r.cd, 10, 'a 10 second cooldown');
+        eq(r.mpUsed, 25, 'it costs mana');
+        ok(!r.pv, 'the ring goes away');
+        // It shows round them, and is gone after 5 seconds.
+        ok(
+          await page.evaluate(() => {
+            const o = R.units.find(u => u.bubT > 0);
+            for (let i = 0; i < 260; i++) raidStep(0.02);
+            return !o.bub && !o.bubT;
+          }),
+          'the bubble wears off after 5 seconds',
+        );
+      }),
 };
