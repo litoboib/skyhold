@@ -107,6 +107,7 @@ module.exports = {
         c.inv[1] = { ...newItem(5), g: 'common' };
         UI.tab = 'units';
         UI.usel = 0;
+        UI.ugrid = false;
         UI.utab = 'gear';
         draw();
         const slots = [...document.querySelectorAll('[data-v]')].slice(0, 2),

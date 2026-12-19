@@ -45,9 +45,17 @@ export const RAID = {
     healer: { mp: 999, cd: 99 },
   },
   tauntR: 200, // taunt radius
+  wheel: 4, // abilities on the battle's button wheel (the rest go in the champion's panel)
+  hitReach: 400, // the attack button goes for a monster this near
   wallAt: 0.4, // tanks raise Shield Wall below this share of health...
   wallTime: 5, // ...taking half damage for this long
   wallCd: 20,
+  // Tank's Sweeping Slash, aimed by hand: a half circle in front of them, hitting and drawing
+  // every monster inside (the tank's own fighting does not use it).
+  // Healer's Shield Bubble: tap it, then an ally within r; they soak pow x their max health of
+  // damage for time seconds.
+  bubble: { r: 180, mp: 25, cd: 10, time: 5, pow: 0.3 },
+  sweep: { r: 70, arc: Math.PI, cd: 1.5, pow: 0.9, threat: 40 },
   tauntTime: 6,
   tankThreat: 4, // tanks draw this many times more attention per point of damage
   healThreat: 0.3,

@@ -18,8 +18,25 @@ module.exports = {
       };
       await open('units');
       ok(await page.isVisible('#units'), 'Champions opens the champions screen');
+      eq(
+        await page.locator('#units .ccard').count(),
+        await page.evaluate(() => allUnits().length),
+        'a card for every champion',
+      );
+      // Once the 3D art has loaded, each card shows the champion's figure.
+      await page.waitForSelector('#units .ccard img.fig', { timeout: 30000 });
+      const who = await page.evaluate(() => allUnits()[1].c.name);
+      await page.click('#units .ccard[data-u="1"]');
+      ok(
+        (await page.isVisible('#units .chero .cfig')) &&
+          (await page.textContent('#units .cname')).includes(who),
+        'a card opens that champion: figure on the left, name and status on the right',
+      );
+      await page.waitForSelector('#units .cfig canvas', { timeout: 10000 });
+      await page.click('#units [data-ugrid]');
+      ok(await page.isVisible('#units .cgrid'), 'back goes to the cards');
       await open('party');
-      ok(await page.isVisible('#partyv .pcard'), 'Party shows champion cards');
+      ok(await page.isVisible('#partyv .ccard'), 'Party shows champion cards');
       const name = await page.evaluate(() => allUnits()[2].c.name);
       await page.click('#partyv [data-pu="2"]');
       ok(
@@ -28,14 +45,37 @@ module.exports = {
         'a party card opens that champion',
       );
       await page.evaluate(() => {
-        S.stash = [newItem(1)];
+        // A ring: anyone may wear one (a random drop could be a weapon their class cannot use).
+        S.stash = [{ k: 'ring', p: 3, n: 'Plain Ring' }];
         save();
       });
       await open('inv');
-      await page.click('#stashv [data-ss="0"]');
+      ok(await page.isVisible('#stashv .doll .dfig'), 'Inventory shows the paper doll');
+      eq(await page.locator('#stashv .doll [data-q]').count(), 14, 'every slot around the figure');
+      // Pick the third champion, open the stash, give them the piece, then equip it.
+      await page.click('#stashv [data-dp="2"]');
+      await page.click('#stashv [data-db="stash"]');
+      const piece = await page.evaluate(() => S.stash[0].n);
+      await page.click('#stashv [data-h="0"]');
       ok(
-        (await page.textContent('#stashv')).includes(await page.evaluate(() => S.stash[0].n)),
+        (await page.textContent('#stashv')).includes(piece),
         'Inventory shows a piece when tapped',
+      );
+      await page.click('#stashv #gv');
+      await page.click('#stashv [data-db="bag"]');
+      const at = await page.evaluate(
+        n => allUnits()[2].c.inv.findIndex(x => x && x.n === n),
+        piece,
+      );
+      ok(at >= 0, 'the piece went into their bag');
+      await page.click(`#stashv [data-v="${at}"]`);
+      await page.click('#stashv #eq');
+      ok(
+        await page.evaluate(
+          n => Object.values(allUnits()[2].c.eq).some(x => x && x.n === n),
+          piece,
+        ),
+        'and they wear it',
       );
       await open('recruit');
       const before = await page.evaluate(() => (S.bench || []).length);

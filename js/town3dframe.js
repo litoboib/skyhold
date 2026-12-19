@@ -1,6 +1,7 @@
 // The town in 3D, part 4 of 4 (js/town3d.js starts it): every frame, the camera, light,
 // weather and figures move, and taps on the screen become town positions.
 // ---------- every frame ----------
+import { nearMark } from './nearby.js';
 import { T3S, allC, byId, ctx2d, fitCanvas, have } from './core.js';
 import { wxNow } from './weather.js';
 import { EMOJI_FONT, rrect } from './interior.js';
@@ -216,6 +217,8 @@ function t3Overlay(W, H) {
     g.strokeText('Empty plot', p.x, p.y);
     g.fillText('Empty plot', p.x, p.y);
   });
+  // What is near you, lit up with its name (js/nearby.js).
+  nearMark('town', g, (x, h, y) => scr(x * T3S, h, y * T3S), performance.now());
   if (TW.tap && TW.tap.t > 0) {
     const p = scr(TW.tap.x * T3S, 0, TW.tap.y * T3S),
       k = TW.tap.t * 2;

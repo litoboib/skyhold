@@ -309,79 +309,70 @@ function itemLine(it, c) {
   const why = c ? useWhy(c, it) : '';
   return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b> · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
 }
-// The Inventory screen (the lobby's menu): everything in the stash; tap a piece to read about it.
-export function stashHtml() {
-  S.stash = S.stash || [];
-  const it = UI.ssel !== null ? S.stash[UI.ssel] : null;
-  return `<h2 style="margin:0 0 6px">${t('inv.stash', { n: S.stash.length })}</h2>${
-    S.stash.length
-      ? `<div class="slots five">${S.stash
-          .map(
-            (e, i) =>
-              `<button class="sl ${UI.ssel === i ? 'on' : ''}" data-ss="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`,
-          )
-          .join('')}</div>`
-      : `<p class="mnote">${t('inv.stashEmpty')}</p>`
-  }${it ? itemLine(it) : ''}<p class="mnote">${t('inv.giveHow')}</p>`;
+// An equipment slot's button (tap to take the piece off).
+export function slotBtn(
+  /** @type {Champion} */ c,
+  /** @type {string} */ s,
+  /** @type {string} */ l,
+) {
+  const eq = c.eq || {},
+    e = eq[s],
+    blk = s === 'off' && two(eq.main);
+  return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
 }
-/** @param {HTMLElement} el */
-export function bindStash(el) {
-  el.querySelectorAll('[data-ss]').forEach(
-    b =>
-      (b.onclick = () => {
-        const i = Number(/** @type {HTMLElement} */ (b).dataset.ss);
-        UI.ssel = UI.ssel === i ? null : i;
-        draw();
-      }),
-  );
+// A bag cell (data-v) and a stash cell (data-h); tap to pick the piece.
+export const bagBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
+  `<button class="sl ${UI.isel && UI.isel.src === 'inv' && UI.isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`;
+export const stashBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
+  `<button class="sl ${UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? 'on' : ''}" data-h="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`;
+const invHint = (/** @type {string} */ txt) =>
+  `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${txt}</p>`;
+// The potion button (or a note), then the picked piece and what can be done with it.
+export function invActs(/** @type {Champion} */ c) {
+  const it = UI.isel
+    ? UI.isel.src === 'inv'
+      ? (c.inv || [])[UI.isel.i]
+      : S.stash[UI.isel.i]
+    : null;
+  return `${
+    it
+      ? itemLine(it, c) +
+        (UI.isel?.src === 'inv'
+          ? (isCon(it)
+              ? it.k === 'potion'
+                ? `<button class="cta" id="rt" style="margin-top:6px">${t('inv.return')}</button>`
+                : ''
+              : `<button class="cta" id="eq" style="margin-top:6px">${t('inv.equip')}</button>`) +
+            `<button class="cta" id="st2" style="margin-top:6px">${t('inv.toStash')}</button>`
+          : `<button class="cta" id="gv" style="margin-top:6px">${t('inv.give', { name: c.name })}</button>`)
+      : ''
+  }
+ ${UI.imsg ? invHint(UI.imsg) : ''}`;
 }
+export const potionBtn = (/** @type {Champion} */ c) =>
+  (S.res.potion || 0) > 0
+    ? `<button class="cta" id="pk" style="margin-top:6px">${t('inv.pack', { n: Math.floor(S.res.potion) })}</button>`
+    : invHint(t('inv.packNote', { name: c.name, n: bagCount(c, 'potion') }));
+/** @param {Champion} c */
 export function invHtml(c) {
   ensureInv(c);
   S.stash = S.stash || [];
-  const it = UI.isel ? (UI.isel.src === 'inv' ? c.inv[UI.isel.i] : S.stash[UI.isel.i]) : null,
-    blk = s => s === 'off' && two(c.eq.main);
-  const hint = txt =>
-    `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${txt}</p>`;
-  return `<h2 style="margin:14px 0 6px">${t('inv.equipment')}</h2><div class="slots">${SLOTS.map(
-    ([s, l]) => {
-      const e = c.eq[s];
-      return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk(s) ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
-    },
-  ).join('')}</div>
- <h2 style="margin:14px 0 6px">${t('inv.title', { n: c.inv.filter(Boolean).length })}</h2><div class="slots five">${c.inv.map((e, i) => `<button class="sl ${UI.isel && UI.isel.src === 'inv' && UI.isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`).join('')}</div>
- ${(S.res.potion || 0) > 0 ? `<button class="cta" id="pk" style="margin-top:6px">${t('inv.pack', { n: Math.floor(S.res.potion) })}</button>` : hint(t('inv.packNote', { name: c.name, n: bagCount(c, 'potion') }))}
+  return `<h2 style="margin:14px 0 6px">${t('inv.equipment')}</h2><div class="slots">${SLOTS.map(([s, l]) => slotBtn(c, s, l)).join('')}</div>
+ <h2 style="margin:14px 0 6px">${t('inv.title', { n: c.inv.filter(Boolean).length })}</h2><div class="slots five">${c.inv.map(bagBtn).join('')}</div>
+ ${potionBtn(c)}
  <h2 style="margin:14px 0 6px">${t('inv.stash', { n: S.stash.length })}</h2>${
    S.stash.length
-     ? `<div class="slots five">${S.stash
-         .slice(0, 30)
-         .map(
-           (e, i) =>
-             `<button class="sl ${UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? 'on' : ''}" data-h="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`,
-         )
-         .join('')}</div>`
-     : hint(t('inv.stashEmpty'))
+     ? `<div class="slots five">${S.stash.slice(0, 30).map(stashBtn).join('')}</div>`
+     : invHint(t('inv.stashEmpty'))
  }
- ${
-   it
-     ? itemLine(it, c) +
-       (UI.isel?.src === 'inv'
-         ? (isCon(it)
-             ? it.k === 'potion'
-               ? `<button class="cta" id="rt" style="margin-top:6px">${t('inv.return')}</button>`
-               : ''
-             : `<button class="cta" id="eq" style="margin-top:6px">${t('inv.equip')}</button>`) +
-           `<button class="cta" id="st2" style="margin-top:6px">${t('inv.toStash')}</button>`
-         : `<button class="cta" id="gv" style="margin-top:6px">${t('inv.give', { name: c.name })}</button>`)
-     : ''
- }
- ${UI.imsg ? hint(UI.imsg) : ''}`;
+ ${invActs(c)}`;
 }
-export function bindInv() {
+// Makes the gear buttons in root work (the champion page's Gear tab, or the Inventory screen).
+export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
   const us = allUnits();
   if (!us.length) return;
   const c = us[UI.usel].c,
-    g = byId,
-    U = g('units'),
+    g = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (U.querySelector('#' + id)),
     go = () => {
       save();
       draw();

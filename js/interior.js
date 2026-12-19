@@ -1,4 +1,4 @@
-// Building interiors: walk inside a town building (ROOMS in data.js). Tap the floor to walk,
+// Building interiors: walk inside a town building (ROOMS in data.js). The stick walks (js/stick.js);
 // tap furniture to use it, tap a champion to chat with them or take control of them.
 import { t } from './text.js';
 import { RI, SKINS } from './champions.js';
@@ -269,9 +269,11 @@ export function inTap(x, y) {
       IN.sel = { q };
       iGo(you, iSpot(q));
     } else {
+      // Empty floor: nothing to go to (the stick walks, js/stick.js); an open panel closes.
       IN.sel = null;
-      iGo(you, { x, y });
       IN.msg = '';
+      inPanel();
+      return;
     }
   }
   IN.arrive = !!IN.sel;

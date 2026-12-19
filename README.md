@@ -356,7 +356,8 @@ stone halls laid out on a grid: the main way winds up from the entrance to the d
 turning left and right, with a door at each room; side branches of one or two rooms split off it
 and end in dead ends with a chest (often guarded). Nothing happens until you act:
 
-- **Leading**: tap the ground and the party leader walks there, the rest following in
+- **Leading**: drag a thumb on the left half of the map and a stick appears under it (as in
+  Diablo Immortal); the party leader walks that way, the rest following in
   formation (tank in front, healers at the back). Tap a door to go through it, or a chest to
   open it. The leader is the champion you walk as in town (👣 in the party list), else the tank.
 - **Hold and Engage**: champions on 🛡️ Hold (the default) fight from their spot: the tank
@@ -373,10 +374,21 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   underneath, then health and mana bars (hold or hover for their name and what they are doing).
   A green ✚ on a portrait means a heal-over-time spell is working on them (✚2 for two; hold or
   hover for which, and the seconds left).
-  Tap a champion (on the map or their portrait) to select them: a small panel opens just above the
-  bars with their skills and usable bag items in one row (swipe it sideways if there are more).
-  Tap the ground to send just them there: they hold that spot until the party moves on. Tap a
-  monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+  Tap a champion (on the map or their portrait) to select them: their panel opens at the top left
+  (name, health and mana, Auto, Hold or Engage, Lead), and a button wheel at the bottom right, as
+  in Diablo Immortal: a big button attacks the nearest monster the party can see, up to four
+  ability bubbles sit round it (a dark sweep shows one coming back) and their first potion above.
+  More abilities and bag items go in a row in the panel (RAID.wheel).
+  - **Tank: 🗡️ Sweeping Slash** (RAID.sweep): hold the bubble and a blue half circle shows in
+    front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
+    and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
+    nearest monster. Only by hand: the tank's own fighting does not use it.
+  - **Healer: 💠 Shield Bubble** (RAID.bubble): tap the bubble and a ring shows round the healer;
+    tap an ally inside it (on the map or their portrait) to wrap them in a faint bubble that
+    soaks damage (30% of their max health) for 5 seconds. 25 mana, 10 second cooldown. Tap the
+    button again, or open ground, to give up. Only by hand as well.
+    The stick then moves just them: they hold that spot until the party moves on. A tap on open
+    ground does nothing. Tap a monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
 - **Monster card**: tap a monster (the party attacks it) or hold a finger on it (no order) to
   see its card: health, attack, armour, agility, its elemental weakness and resistance, and how
   often your shots hit it. Tap the card to close it.
@@ -409,6 +421,18 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
   you tap them.
 - ❚❚ pauses the battle, so you can plan: every order can be given while paused.
+
+### The stick
+
+On a phone, the streets, building interiors and battles are walked with an on-screen stick
+(`js/stick.js`): put a thumb down on the left half of the view and slide it. A plain tap on open
+ground does nothing; taps on people, buildings, doors, chests and monsters still work. In a
+battle a drag on the right half still looks around.
+
+When your champion (or, exploring, the party's leader) comes near a person, a building, a piece
+of furniture, a chest or a door, it lights up with a blue ring and its name, and a round button
+shows on the right to talk, enter, look or open (`js/nearby.js`; the keyboard's Enter uses the
+same search).
 
 ### Playing with a keyboard
 
@@ -458,8 +482,8 @@ personalities clash. A ✨ marks a wanderer who found something in the last few 
 The Town tab opens on the streets of a medieval town laid out from your island (before your
 first summon, and with **🗺️ Map**, it shows the island map instead): the north gate opens onto the dungeon portal, the high street runs past your 8 plots to
 the market square (well, stalls, notice board) and on to the lodge, and the Wildgate is in the
-east wall. You walk as a champion you choose (**Walk as…**, remembered). Tap the ground to walk,
-a building to go to its door (Enter, Manage workers, Details), an empty plot to build there,
+east wall. You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk
+(the stick), tap a building to go to its door (Enter, Manage workers, Details), an empty plot to build there,
 the portal to choose a level, or a champion to chat with them or walk as them. Wanderers
 stroll the streets, workers stand outside their building and guards keep the gate. The town
 follows the island's time of day (lamps and windows light up at night) and weather. **🗺️ Map**
@@ -575,7 +599,7 @@ groups (one folder each):
   - The enhancers' party skills, on every champion while they last (`BUFF_ICON` in
     `js/skills.js`; stand-in pictures): `fury` a flame, `haste` a lightning bolt, `ward` a blue
     shield, `focus` an eye, `edge` a gleaming blade, `pierce` an arrow through armor, `shield` a
-    glowing bubble (Vigor's shield, until it is used up). `shield-wall`: a tower shield, on a
+    glowing bubble (Vigor's shield, until it is used up; also a Shield Bubble while it lasts). `shield-wall`: a tower shield, on a
     tank while their Shield Wall lasts.
 - **Debuffs** (`debuffs/`, `ICONS.debuffs`): something harmful on a champion, shown on the
   **left** of their portrait, outlined **red**. An ailment names it as `icon` (`AILMENTS` in
@@ -669,7 +693,12 @@ js/                 Game code, loaded in this order:
   weather.js        Daily forecast and current weather
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
-  unitsview.js      The Units screen: champion list and sheet, skins, synthesizer, fallen, codex
+  unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
+                    status right, tabs below), skins, synthesizer, fallen, codex
+  invview.js        The Inventory screen, a paper doll: the figure with jewellery to its left,
+                    armour and weapons to its right, the bag or stash below
+  fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
+                    a live figure (turned with a finger) on their page
   inventory.js      Gear drops, equipping, inventory and stash
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
@@ -683,8 +712,8 @@ js/                 Game code, loaded in this order:
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
-  lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party and
-                    Recruit screens (Inventory is stashHtml in inventory.js)
+  lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
+                    cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is stashHtml in inventory.js)
   raidscreen.js     The battle screen: map controls (tap, drag to look, hold), speed buttons, the
                     party's portraits with bars and badges, and the HUD
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
@@ -719,6 +748,8 @@ js/                 Game code, loaded in this order:
   text.js           The game's wording (tips, Settings, building panels, Units, Wildgate): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects
+  stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
+  nearby.js         What is near you: lit up with its name, and a button to talk, enter or open
   keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views
   main.js           Startup: save migration, buttons, the 30-second game tick
 scripts/serve.js    Local preview server

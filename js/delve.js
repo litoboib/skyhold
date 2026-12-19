@@ -1,5 +1,5 @@
-// Exploring a level at your own pace. The party goes only where you send it: tap the ground and
-// the leader walks there with the others in formation. Champions hold their ground and strike only
+// Exploring a level at your own pace. The party goes only where you send it: the stick (js/stick.js)
+// walks the leader with the others in formation. Champions hold their ground and strike only
 // what comes within reach, unless you set them to engage or give them their own orders. The halls
 // are dark: torches and the party's own light show the way, and rooms you have left stay dimly
 // remembered. Doors open when a champion walks up to them; monsters cannot open them.
@@ -536,14 +536,19 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
   return false;
 }
 // A tap on the ground with no champion selected: the whole party acts.
-export function delveTap(x, y) {
+// things: only monsters, chests and doors answer (a tap on the map); else open ground leads the
+// party there too (the stick and the arrow keys). 'use': the nearby button's chest or door,
+// never a monster standing by it.
+export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) {
   const p = { x, y },
     al = raidAlive(),
-    g = raidNearestGob(
-      p,
-      R.gobs.filter(o => !o.dead && R.t >= o.spawnAt && delveShown(o)),
-      26,
-    );
+    g =
+      things !== 'use' &&
+      raidNearestGob(
+        p,
+        R.gobs.filter(o => !o.dead && R.t >= o.spawnAt && delveShown(o)),
+        26,
+      );
   if (g) {
     // Everyone turns on one monster: fighters close in, the rest fire from range.
     al.forEach(u => {
@@ -557,6 +562,7 @@ export function delveTap(x, y) {
   const ch = (R.map.chests || []).find(c => !c.open && rdist(c, p) < 30 && delveSeen(c)),
     dr = (R.map.doors || []).find(d => !d.open && rdist(d, p) < 36 && delveSeen(d)),
     to = dSnap((ch || dr || p).x, (ch || dr || p).y, true);
+  if (things && !ch && !dr) return;
   if (!to) return raidToast('There is no way there');
   const L = R.lead;
   if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast('There is no way there');

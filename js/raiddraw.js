@@ -6,7 +6,7 @@ import { DELVE, RAID } from './dungeons.js';
 import { famOf, kindOf } from './combat.js';
 import { R, RCOL, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
-import { raidDrawRings } from './raidcontrol.js';
+import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { delveDark, delveFloor, delveMarks, delveProps, delveShown } from './delve.js';
 import { fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
 
@@ -288,6 +288,17 @@ export function raidUnitMarks(x, u, hv) {
       x.fill();
     }
   }
+  // A Shield Bubble: a faint blue bubble round them while it lasts (flickering out at the end).
+  if (u.bubT > 0) {
+    const a = u.bubT < 1 ? 0.5 + 0.5 * Math.sin(R.t * 20) : 1;
+    x.fillStyle = `rgba(143,216,255,${0.16 * a})`;
+    x.strokeStyle = `rgba(190,235,255,${0.55 * a})`;
+    x.lineWidth = 1.5;
+    x.beginPath();
+    x.arc(u.x, u.y, 21, 0, 7);
+    x.fill();
+    x.stroke();
+  }
   if (u.sh > 0) {
     x.strokeStyle = 'rgba(159,196,255,.8)';
     x.lineWidth = 2;
@@ -325,7 +336,8 @@ function raidDrawFx(x) {
         x.lineTo(hx, hy);
       }
       x.stroke();
-    } else if (f.k === 'slash') {
+    } else if (f.k === 'sweep') raidDrawSweep(x, f);
+    else if (f.k === 'slash') {
       x.strokeStyle = 'rgba(255,255,255,.85)';
       x.lineWidth = 3;
       x.beginPath();

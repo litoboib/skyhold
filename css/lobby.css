@@ -232,48 +232,6 @@
   font-size: calc(24px * var(--ts, 1));
   line-height: 1;
 }
-/* The Party screen: a card per champion, their portrait on top. */
-.pgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 8px;
-}
-.pcard {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 8px 4px;
-  color: var(--ink);
-  font: inherit;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-  cursor: pointer;
-}
-.pcard b {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: calc(13.5px * var(--ts, 1));
-}
-.pcard small {
-  color: var(--mute);
-  font-size: calc(11.5px * var(--ts, 1));
-}
-.pcard.empty {
-  justify-content: center;
-  min-height: 96px;
-  color: var(--mute);
-  border-style: dashed;
-  cursor: default;
-}
-.pcard .por {
-  width: 64px;
-  height: 64px;
-}
 /* Notes on the menu's screens, and the Recruit screen's dark panel (like the town's). */
 .mnote {
   font-size: calc(13px * var(--ts, 1));

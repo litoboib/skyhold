@@ -130,4 +130,111 @@ module.exports = {
       const say = await page.evaluate(() => document.getElementById('cvsay').textContent);
       ok(say.startsWith('Inside the '), say);
     }),
+  'the on-screen stick walks in town and leads a battle; a tap on open ground goes nowhere': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        SET.town = 'walk';
+        save();
+        draw();
+      });
+      await wait3d(page);
+      await page.evaluate(() => {
+        TW.you.x = 600;
+        TW.you.y = 700;
+        TW.you.path = [];
+      });
+      const cv = page.locator('#townwalk canvas').first(),
+        box = await cv.boundingBox(),
+        x = box.x + box.width / 4,
+        y = box.y + box.height * 0.75,
+        at = () => page.evaluate(() => [TW.you.x, TW.you.y]);
+      // A tap on open ground: nobody walks.
+      await page.mouse.click(x, y);
+      eq(await page.evaluate(() => TW.you.path.length), 0, 'a ground tap gives no path');
+      // Put a thumb down on the left half and slide it: the stick shows and the champion walks.
+      const a = await at();
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 5; i++) await page.mouse.move(x + i * 8, y);
+      ok(await page.locator('.stick:not([hidden])').count(), 'the stick shows under the thumb');
+      await page
+        .waitForFunction(([x0, y0]) => Math.hypot(TW.you.x - x0, TW.you.y - y0) > 30, a, {
+          timeout: 25000,
+        })
+        .catch(() => {});
+      await page.mouse.up();
+      const b = await at();
+      ok(Math.hypot(b[0] - a[0], b[1] - a[1]) > 30, `the stick walked (${a} to ${b})`);
+      eq(await page.locator('.stick:not([hidden])').count(), 0, 'the stick goes when let go');
+      // In a battle the stick leads the party while exploring.
+      await page.evaluate(() => startDungeon(2));
+      await page.waitForFunction(() => window.R && R.t > 0.5);
+      const r = await page.locator('#rcv').boundingBox(),
+        rx = r.x + r.width / 4,
+        ry = r.y + r.height / 2;
+      await page.mouse.move(rx, ry);
+      await page.mouse.down();
+      for (let i = 1; i <= 5; i++) await page.mouse.move(rx, ry - i * 8);
+      await page.waitForFunction(() => !!R.dest, null, { timeout: 5000 }).catch(() => {});
+      ok(await page.evaluate(() => !!R.dest), 'the stick leads the party');
+      await page.mouse.up();
+    }),
+  'something near you lights up, and its button uses it (a well in town, a chest underground)':
+    () =>
+      withPage(async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          SET.town = 'walk';
+          save();
+          draw();
+        });
+        await wait3d(page);
+        await page.evaluate(() => {
+          const w = TPROPS[0];
+          TW.you.x = w.x + w.w / 2;
+          TW.you.y = w.y + w.h + 30;
+          TW.you.path = [];
+        });
+        const shows = sel =>
+          page.waitForSelector(sel, { timeout: 10000 }).then(
+            () => true,
+            () => false,
+          );
+        ok(await shows('#townwalk .nbub:not([hidden])'), 'a button shows near the well');
+        eq(await page.evaluate(() => nearNow('town').key === TPROPS[0]), true, 'the well is lit');
+        await page.click('#townwalk .nbub');
+        eq(await page.evaluate(() => TW.sel && TW.sel.pr === TPROPS[0]), true, 'its button looks');
+        // Underground: a chest near the party's leader.
+        await page.evaluate(() => {
+          startDungeon(2);
+          R.speed = 0;
+          const c = R.map.chests[0];
+          R.lead = R.units[0];
+          // Stand on open floor a little way off (on it, the party opens it at once; a level is laid
+          // out afresh each time, so look for floor round it).
+          let at = null;
+          for (let a = 0; a < 6.3 && !at; a += 0.3) {
+            const p = dSnap(c.x + Math.cos(a) * 55, c.y + Math.sin(a) * 55, true),
+              d = p && Math.hypot(p.x - c.x, p.y - c.y);
+            if (p && d > DELVE.reach + 4 && d < NEAR.delve - 4 && dClear(p, c)) at = p;
+          }
+          R.units.forEach(u => {
+            u.x = at.x;
+            u.y = at.y;
+          });
+          // A monster right by the chest: the button still opens the chest, not attacks it.
+          const g = R.gobs.find(o => !o.dead && !o.boss);
+          g.x = c.x + 8;
+          g.y = c.y;
+          g.spawnAt = 0;
+          raidStep(0.02);
+        });
+        ok(await shows('#raid .nbub:not([hidden])'), 'a button shows near the chest');
+        await page.click('#raid .nbub');
+        ok(
+          await page.evaluate(() => !!R.dest || R.map.chests[0].open),
+          'its button opens the chest',
+        );
+      }),
 };

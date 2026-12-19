@@ -1,0 +1,207 @@
+// A champion's 3D figure on a little stage of its own: a still picture for the Champions cards
+// (figPic), and a live figure that idles and turns under a finger on a champion's page and in
+// their inventory (figMount). The figure is the one they walk the town in (town3dfig.js), so
+// what they hold shows; their own picture (PORTRAIT, a legend's art) wins on the cards.
+// It has its own small renderer, so drawing it never disturbs the town or a battle.
+import { have } from './core.js';
+import { SET } from './audio.js';
+import { T3, t3Ensure } from './town3d.js';
+import { T3Q, t3Arm, t3Body, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
+import { RCOL } from './raid.js';
+
+const FIG = {
+  w: 180, // the stage picture, in pixels (cards show it smaller)
+  h: 270,
+  fps: 30, // the most frames a second for a live figure
+  turn: 0.012, // radians turned per pixel a finger drags
+};
+/**
+ * @typedef {{ key: string, g: any, mixer: any }} Fig
+ * @typedef {{ ren: any, scene: any, cam: any, fig: Fig | null, yaw: number, raf: number,
+ *   host: HTMLElement | null, c: Champion | null, last: number, broken: boolean }} Stage
+ */
+/** @type {Stage | null} */
+let ST = null;
+/** @type {Map<string, string>} */
+const pics = new Map();
+let waiting = 0;
+
+// True once the town's 3D art has loaded (the figures come from it); false without 3D.
+export function figReady() {
+  if (ST && ST.broken) return false;
+  if (typeof THREE === 'undefined' || !t3Ensure()) return false;
+  return !!(T3 && T3.ready && T3.chars && T3.clips);
+}
+// Calls back once the art is ready (at most once a second while waiting), so a screen that drew
+// role signs can draw the figures instead.
+export function figWhenReady(/** @type {() => void} */ cb) {
+  if (waiting || figReady() || typeof THREE === 'undefined' || !t3Ensure()) return;
+  waiting = window.setInterval(() => {
+    if (!T3 || figReady()) {
+      clearInterval(waiting);
+      waiting = 0;
+      if (figReady()) cb();
+    }
+  }, 1000);
+}
+function stage() {
+  if (ST) return ST;
+  const ren = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    preserveDrawingBuffer: true,
+  });
+  ren.toneMapping = THREE.ACESFilmicToneMapping;
+  ren.toneMappingExposure = 1.1;
+  ren.setClearColor(0x000000, 0);
+  ren.setSize(FIG.w, FIG.h, false);
+  ren.domElement.className = 'fig3d';
+  const scene = new THREE.Scene(),
+    cam = new THREE.PerspectiveCamera(24, FIG.w / FIG.h, 0.1, 30),
+    key = new THREE.DirectionalLight(0xffe6c0, 2.4),
+    rim = new THREE.DirectionalLight(0x9fc0ff, 1.4);
+  key.position.set(1.6, 3, 3.2);
+  rim.position.set(-2.2, 2, -2.5);
+  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x3a3028, 1.4), key, rim);
+  ST = { ren, scene, cam, fig: null, yaw: 0, raf: 0, host: null, c: null, last: 0, broken: false };
+  ren.domElement.addEventListener('webglcontextlost', (/** @type {Event} */ e) => {
+    e.preventDefault();
+    if (ST) ST.broken = true;
+  });
+  turnable(ren.domElement);
+  return ST;
+}
+// What a figure looks like: two champions with the same key look alike.
+const figKey = (/** @type {Champion} */ c) => {
+  const eq = c.eq || {};
+  return [
+    c.name,
+    c.role,
+    c.hero && c.col,
+    eq.main && (eq.main.b || eq.main.k),
+    eq.off && (eq.off.b || eq.off.k),
+  ].join('|');
+};
+// Puts champion c on the stage, standing in their idle, the camera framing them head to toe.
+function pose(/** @type {Champion} */ c) {
+  const s = stage(),
+    key = figKey(c);
+  if (s.fig && s.fig.key === key) return s;
+  if (s.fig) s.scene.remove(s.fig.g);
+  have(T3);
+  const own = t3Own(c);
+  let o, mixer, idle;
+  if (own) (({ o, mixer } = own), (idle = own.act.idle));
+  else {
+    o = t3QFig(t3Body(c), c.hero && c.col ? c.col : RCOL[c.role], null, t3Hair(c)).o;
+    t3Arm(o, c);
+    o.scale.setScalar(T3Q * t3Size(c));
+    mixer = new THREE.AnimationMixer(o);
+    have(T3.clips);
+    idle = mixer.clipAction(T3.clips['q-idle']);
+  }
+  idle.play();
+  mixer.setTime(0.6);
+  const g = new THREE.Group();
+  g.add(o);
+  s.scene.add(g);
+  g.updateMatrixWorld(true);
+  // Frame the figure: its height fills the picture, with a little room above and below.
+  const box = new THREE.Box3().setFromObject(o),
+    h = Math.max(0.5, box.max.y - box.min.y),
+    mid = (box.max.y + box.min.y) / 2,
+    far = (h * 0.56) / Math.tan(((s.cam.fov / 2) * Math.PI) / 180);
+  s.cam.position.set(0, mid + h * 0.08, far);
+  s.cam.lookAt(0, mid, 0);
+  s.fig = { key, g, mixer };
+  return s;
+}
+function render(/** @type {Stage} */ s) {
+  if (s.fig) s.fig.g.rotation.y = s.yaw;
+  s.ren.render(s.scene, s.cam);
+}
+// A still picture of champion c (a data URL), or '' while the art is loading or without 3D.
+export function figPic(/** @type {Champion} */ c) {
+  if (!figReady()) return '';
+  const key = figKey(c);
+  const had = pics.get(key);
+  if (had) return had;
+  try {
+    const s = pose(c),
+      yaw = s.yaw;
+    s.yaw = -0.35;
+    render(s);
+    s.yaw = yaw;
+    const url = s.ren.domElement.toDataURL('image/png');
+    pics.set(key, url);
+    return url;
+  } catch (e) {
+    console.warn('A champion figure could not be drawn:', e);
+    return '';
+  }
+}
+// Shows champion c's live figure in host (an element sized by the page), idling; a finger
+// turns it. Gives false (and shows nothing) without 3D or before the art has loaded.
+export function figMount(/** @type {HTMLElement} */ host, /** @type {Champion} */ c) {
+  if (!figReady()) return false;
+  try {
+    const s = pose(c);
+    if (s.c !== c) s.yaw = -0.35;
+    s.c = c;
+    s.host = host;
+    const cv = s.ren.domElement;
+    if (cv.parentNode !== host) host.appendChild(cv);
+    const r = host.getBoundingClientRect(),
+      dpr = Math.min(2, window.devicePixelRatio || 1),
+      w = Math.max(60, Math.round(r.width)),
+      h = Math.max(90, Math.round(r.height));
+    s.ren.setPixelRatio(dpr);
+    s.ren.setSize(w, h, false);
+    s.cam.aspect = w / h;
+    s.cam.updateProjectionMatrix();
+    if (!s.raf) s.raf = requestAnimationFrame(tick);
+    return true;
+  } catch (e) {
+    console.warn('A champion figure could not be shown:', e);
+    return false;
+  }
+}
+// The live figure idles while it is on the page; once its page closes it stops drawing.
+function tick(/** @type {number} */ now) {
+  const s = ST;
+  if (!s) return;
+  s.raf = 0;
+  if (!s.host || !s.host.isConnected || !s.fig || s.broken) {
+    s.host = null;
+    // The stage goes back to the picture size, for the cards.
+    s.ren.setPixelRatio(1);
+    s.ren.setSize(FIG.w, FIG.h, false);
+    s.cam.aspect = FIG.w / FIG.h;
+    s.cam.updateProjectionMatrix();
+    return;
+  }
+  if (now - s.last >= 1000 / FIG.fps - 2) {
+    // Settings > Animations off: the figure stands still.
+    if (SET.anim !== false) s.fig.mixer.update(Math.min(0.1, (now - s.last) / 1000));
+    s.last = now;
+    render(s);
+  }
+  s.raf = requestAnimationFrame(tick);
+}
+// A finger (or mouse) dragged sideways over the figure turns it.
+function turnable(/** @type {HTMLCanvasElement} */ cv) {
+  /** @type {number | null} */
+  let x0 = null;
+  cv.addEventListener('pointerdown', e => {
+    x0 = e.clientX;
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (x0 === null || !ST) return;
+    ST.yaw += (e.clientX - x0) * FIG.turn;
+    x0 = e.clientX;
+  });
+  const up = () => (x0 = null);
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+}

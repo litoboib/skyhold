@@ -1,6 +1,6 @@
 // The walkable town: a top-down medieval town laid out from the island (its 8 plots, lodge,
 // guardhouse, summoning chamber, synthesizer, Wildgate and dungeon portal). You walk as a
-// champion you choose; tap the ground to walk, a building or a person to go to them. Drawing it
+// champion you choose; the stick walks (js/stick.js), a tap on a building or a person to go to them. Drawing it
 // on the flat map is in js/townwalkdraw.js.
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
@@ -378,19 +378,24 @@ export function twTap(x, y) {
     q = !who && TW.places.find(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h),
     pr = !who && !q && TPROPS.find(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h);
   TW.sel = who ? { m: who } : q ? { q } : pr ? { pr } : null;
+  // Empty ground: nothing to go to (the stick walks, js/stick.js); an open panel closes.
+  if (!TW.sel) {
+    TW.msg = '';
+    twPanel();
+    return;
+  }
   const to = who
     ? { x: who.x + (you.x < who.x ? -28 : 28), y: who.y }
     : q
       ? twDoor(q)
       : pr
         ? { x: pr.x + pr.w / 2, y: pr.y + pr.h + 22 }
-        : { x, y };
+        : you;
   you.path = twPath(you, to);
   TW.tap = { x, y, t: 0.5 };
-  TW.arrive = !!TW.sel;
-  if (!TW.sel) TW.msg = '';
+  TW.arrive = true;
   twPanel();
-  if (TW.arrive && !you.path.length) {
+  if (!you.path.length) {
     TW.arrive = false;
     twReach();
   }

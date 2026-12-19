@@ -79,7 +79,10 @@ document.querySelectorAll('.lnav [data-go]').forEach(b => {
   e.onclick = () => {
     UI.view = 'game';
     UI.tab = e.dataset.go || 'town';
-    UI.ssel = null;
+    UI.isel = null;
+    UI.imsg = '';
+    UI.ugrid = true;
+    UI.usw = false;
     draw();
   };
 });
@@ -89,6 +92,7 @@ byId('tl').onclick = () => {
 };
 byId('tu').onclick = () => {
   UI.tab = 'units';
+  UI.ugrid = true;
   draw();
 };
 byId('ts').onclick = () => {

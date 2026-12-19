@@ -62,6 +62,10 @@ import * as m_lobbymenu from './lobbymenu.js';
 import * as m_ui from './ui.js';
 import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
+import * as m_stick from './stick.js';
+import * as m_fig3d from './fig3d.js';
+import * as m_invview from './invview.js';
+import * as m_nearby from './nearby.js';
 import * as m_main from './main.js';
 // The developer panel (source only: scripts/build.js leaves it out of the built game).
 import './dev.js';
@@ -125,6 +129,10 @@ for (const m of [
   m_ui,
   m_audio,
   m_keys,
+  m_stick,
+  m_fig3d,
+  m_invview,
+  m_nearby,
   m_main,
 ])
   for (const k of Object.keys(m))

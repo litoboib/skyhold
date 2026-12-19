@@ -1,11 +1,12 @@
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
 // ---------- every frame ----------
+import { nearMark } from './nearby.js';
 import { T3S, byId, ctx2d, fitCanvas, have } from './core.js';
 import { monLook } from './combat.js';
 import { R, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
-import { raidDrawRings } from './raidcontrol.js';
+import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { raidUnitMarks } from './raiddraw.js';
 import { DCELL, delveSeen } from './delve.js';
 import { fxJolt, fxTick } from './fx.js';
@@ -180,6 +181,7 @@ function d3Decal(look) {
     x.fill();
   }
   R.fx.forEach(f => {
+    if (f.k === 'sweep') return raidDrawSweep(x, f);
     if (f.k !== 'ring') return;
     x.strokeStyle = f.col;
     x.globalAlpha = Math.min(1, f.t * 2);
@@ -221,10 +223,29 @@ function d3Overlay(W, H) {
     x.fillStyle = col;
     x.fillRect(p.x - w / 2, p.y, w * Math.max(0, f), 4);
   };
+  nearMark('raid', x, scr, performance.now());
   R.units.forEach(u => {
     const p = scr(u.x, 1.45, u.y);
     shown.push({ o: u, unit: 1, p, foot: scr(u.x, 0, u.y), mid: scr(u.x, 0.7, u.y) });
     if (u.dead || !p.ok) return;
+    // A Shield Bubble: a faint sphere round the body (flickering out in its last second).
+    if (u.bubT > 0) {
+      const m = scr(u.x, 0.75, u.y),
+        e = scr(u.x + 20, 0.75, u.y),
+        r = Math.max(14, Math.abs(e.x - m.x) * 1.15),
+        a = u.bubT < 1 ? 0.5 + 0.5 * Math.sin(R.t * 20) : 1,
+        gr = x.createRadialGradient(m.x - r * 0.3, m.y - r * 0.35, r * 0.1, m.x, m.y, r);
+      gr.addColorStop(0, `rgba(230,248,255,${0.22 * a})`);
+      gr.addColorStop(0.7, `rgba(143,216,255,${0.1 * a})`);
+      gr.addColorStop(1, `rgba(143,216,255,${0.32 * a})`);
+      x.fillStyle = gr;
+      x.strokeStyle = `rgba(200,238,255,${0.5 * a})`;
+      x.lineWidth = 1.5;
+      x.beginPath();
+      x.arc(m.x, m.y, r, 0, 7);
+      x.fill();
+      x.stroke();
+    }
     bar(p, 30, u.hp / u.max, u.hp / u.max > 0.35 ? '#4fd17a' : '#e0402a');
     if (u.sh > 0) {
       x.fillStyle = '#9fc4ff';

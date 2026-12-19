@@ -1,6 +1,7 @@
 // Building interiors in 3D, part 2 of 2 (js/inside3d.js starts it): every frame, the camera,
 // light and people move, and taps on the screen become room positions.
 // ---------- every frame ----------
+import { nearMark } from './nearby.js';
 import { T3S, byId, ctx2d, fitCanvas, have } from './core.js';
 import { wxNow } from './weather.js';
 import { RCOL } from './raid.js';
@@ -250,6 +251,7 @@ function i3Overlay(W, H) {
       g.fillText(m.say.s, head.x + 18, head.y - 20);
     }
   });
+  nearMark('inside', g, (x, h, y) => scr(x * T3S, h, y * T3S), performance.now());
   if (IN.tap && IN.tap.t > 0) {
     const c = scr(IN.tap.x * T3S, 0, IN.tap.y * T3S),
       e = scr(IN.tap.x * T3S + 0.4, 0, IN.tap.y * T3S),
