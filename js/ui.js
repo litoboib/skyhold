@@ -20,7 +20,7 @@ import { expEligible, noParty, wildNow } from './wildgate.js';
 import { bindWild, wildHtml } from './wildgateview.js';
 import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
-import { relicLine } from './combat.js';
+import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
 import { bindMap, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
@@ -337,4 +337,12 @@ export function draw() {
     byId('main').innerHTML = banner();
   }
   heroCheck();
+}
+
+export function relicLine() {
+  const o = S.relics || {},
+    k = RELICS.filter(r => o[r[0]]);
+  return k.length
+    ? `<p style="font-size:calc(14px*var(--ts,1));color:var(--mute);margin:6px 0 0">${t('town.relics', { list: k.map(r => `<span title="${r[2]}">${r[1]} ${o[r[0]]}</span>`).join(' · ') })}</p>`
+    : '';
 }

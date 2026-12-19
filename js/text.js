@@ -185,6 +185,9 @@ export const TEXT = {
   'portal.cap': 'This party can go up to level {level}: {name} has {done}.',
   'portal.cleared': 'cleared level {level}',
   'portal.none': 'not cleared any levels yet',
+  'portal.matchup': '{fam} are weak to {weak} and resist {resist}.',
+  'portal.mages': 'Your mages: {list}',
+  'portal.meet': 'You may meet: {list}.',
   'portal.growth': 'Champions gain a level each time they win on their next uncleared level.',
   'portal.breaks': 'Dungeon breaks in {left}',
   'portal.busy': 'Champions are fighting',
@@ -525,6 +528,7 @@ export const TEXT = {
   'raid.afraidOne': '{names} is too afraid to keep fighting and left the party.',
   'raid.afraidMany': '{names} are too afraid to keep fighting and left the party.',
   'raid.rival': '{a} refuses to keep fighting beside their rival {b} and left the party.',
+  'town.relics': 'Dungeon relics: {list}',
   'raid.firstClear': 'First clear! Special reward: {relic} ×{n}.',
 
   // ---------- inside buildings (js/interior.js) ----------

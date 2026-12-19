@@ -42,8 +42,6 @@ module.exports = {
   // Data and rules files that still reach the screens, each with what is left to move out.
   // This list only ever shrinks.
   todo: {
-    'combat.js': 'relic and fight-report lines are built as HTML; reads UI.busy',
-    'defenses.js': 'reads UI.busy',
     'inventory.js': 'the bag and stash screens (HTML, UI selection) live here',
     'lodge.js': 'the upgrade card is HTML; uses wishes from interior.js and matsHtml from map.js',
     'relationships.js': 'bond lines are built as HTML with champion icons (unitsview.js)',

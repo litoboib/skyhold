@@ -2,8 +2,7 @@
 import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { BREAK } from './dungeons.js';
-import { S, allC, have, pick, rand, save } from './core.js';
-import { UI } from './dom.js';
+import { RUN, S, allC, have, pick, rand, save } from './core.js';
 import { lodgeFix } from './lodge.js';
 import { calcB, hpFix, jLv } from './town.js';
 import { expEligible, isOut, isWorker } from './wildgate.js';
@@ -48,7 +47,7 @@ export function left() {
 // When the break timer runs out, monsters invade (startDefense in raid.js). Breaks that happened
 // while the game was closed wait in S.breakQ and are fought one after another.
 export function checkBreak() {
-  if (!S.started || UI.busy || !S.clearedAt) return false;
+  if (!S.started || RUN.busy || !S.clearedAt) return false;
   lodgeFix();
   hpFix();
   defFix();

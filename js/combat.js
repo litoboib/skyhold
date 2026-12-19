@@ -1,10 +1,9 @@
 // Dungeon combat: monsters, elemental matchups, battle results, relics and level climbs.
 // The battles themselves run in raid.js.
 import { t } from './text.js';
-import { ELS, MAX_LV, PARTY_MAX, ROLE } from './champions.js';
-import { DEPTHS, FAMILY, MONSTER, RELICS } from './monsters.js';
-import { S, allC, rand, rnd } from './core.js';
-import { UI } from './dom.js';
+import { MAX_LV, PARTY_MAX, ROLE } from './champions.js';
+import { DEPTHS, FAMILY, MONSTER } from './monsters.js';
+import { RUN, S, allC, rand, rnd } from './core.js';
 import { fearful, floorOf, setFloor } from './units.js';
 import { bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
@@ -56,13 +55,6 @@ export const elInfo = el => ({
   good: Object.keys(FAMILY).filter(m => FAMILY[m].weak === el),
   bad: Object.keys(FAMILY).filter(m => FAMILY[m].resist === el),
 });
-export function matchupHtml(mn) {
-  const F = famOf(mn),
-    w = F.weak,
-    r = F.resist,
-    mg = S.champs.filter(c => c.el);
-  return `<p class="pn">${F.n} are weak to ${ELS[w].e} ${ELS[w].n} and resist ${ELS[r].e} ${ELS[r].n}.${mg.length ? ' Your mages: ' + mg.map(c => ELS[c.el].e + (elMul(c.el, mn) > 1 ? '✓' : elMul(c.el, mn) < 1 ? '✗' : '')).join(' ') : ''}</p><p class="pn">You may meet: ${F.roster.map(([k]) => MONSTER[k].e + ' ' + MONSTER[k].n.toLowerCase()).join(', ')}.</p>`;
-}
 export function runResult(w, team, L) {
   const dead = team.filter(t => t.hp <= 0),
     k = dead.length,
@@ -159,13 +151,6 @@ export function claimRelic(L) {
   S.relics[r[0]] = (S.relics[r[0]] || 0) + n;
   return t('raid.firstClear', { relic: r[1] + ' ' + r[2], n });
 }
-export function relicLine() {
-  const o = S.relics || {},
-    k = RELICS.filter(r => o[r[0]]);
-  return k.length
-    ? `<p style="font-size:calc(14px*var(--ts,1));color:var(--mute);margin:6px 0 0">Dungeon relics: ${k.map(r => `<span title="${r[2]}">${r[1]} ${o[r[0]]}</span>`).join(' · ')}</p>`
-    : '';
-}
 // Highest dungeon level the party can enter: one past what its least-climbed member has cleared.
 export function partyCap() {
   if (!S.champs.length) return S.unlocked || 1;
@@ -187,7 +172,7 @@ export function climbFloor(team, L) {
 }
 // Every dungeon level is fought in real time on the battle map (raid.js).
 export function fight(L) {
-  if (UI.busy || !S.champs.length || S.champs.length > PARTY_MAX || L > partyCap()) return;
+  if (RUN.busy || !S.champs.length || S.champs.length > PARTY_MAX || L > partyCap()) return;
   S.last = '';
   startDungeon(L);
 }
