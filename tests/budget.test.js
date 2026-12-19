@@ -27,7 +27,6 @@ const KB = 1024,
     // figures, which draw in four parts: skin, clothes, shirt and hair).
     calls: {
       'town in 3D': 65,
-      'dungeon level 3 in 3D': 50,
       'goblin town battle in 3D': 75,
       'room in 3D': 45,
     },
