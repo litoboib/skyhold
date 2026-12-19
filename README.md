@@ -392,8 +392,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **Monster card**: tap a monster (the party attacks it) or hold a finger on it (no order) to
   see its card: health, attack, armour, agility, its elemental weakness and resistance, and how
   often your shots hit it. Tap the card to close it.
-- **Looking around**: drag a finger over the map to look around without moving anyone. **🎯**
-  (next to the map button) brings the view back to the party, and so does any order you tap.
+- **Camera**: it stays on the selected champion, else the leader (or the whole party). There is
+  no dragging to look around. Where champions walk is not marked on the ground (no flags or
+  rings); a dashed line still shows who is attacking which monster.
 - **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
   party has explored: at first just where they stand, then more as they go. Champions, open
   doors, unopened chests and monsters in sight show as dots. Tap the map to close it.
@@ -426,8 +427,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 
 On a phone, the streets, building interiors and battles are walked with an on-screen stick
 (`js/stick.js`): put a thumb down on the left half of the view and slide it. A plain tap on open
-ground does nothing; taps on people, buildings, doors, chests and monsters still work. In a
-battle a drag on the right half still looks around.
+ground does nothing; taps on people, buildings, doors, chests and monsters still work. While no
+thumb is on it, a faint outline of the stick rests at the bottom left of each view (above the
+party bars in a battle), and it jumps to the thumb when one lands.
 
 When your champion (or, exploring, the party's leader) comes near a person, a building, a piece
 of furniture, a chest or a door, it lights up with a blue ring and its name, and a round button

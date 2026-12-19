@@ -454,7 +454,6 @@ export const TEXT = {
   'raid.deselect': 'Deselect',
   'raid.minimap': 'Map',
   'raid.minimapOpen': 'Map of the level: what the party has explored. Tap to close.',
-  'raid.lookBack': 'Back to the party',
   'raid.miss': 'Miss',
   'mon.card': 'Monster',
   'mon.close': 'Tap to close',
@@ -469,7 +468,7 @@ export const TEXT = {
   'mon.inflict': 'Its hits',
   'mon.inflictV': '{ail}, {p}% of the time',
   'raid.exploreHint':
-    'Drag the left side to lead the party. Tap a champion for their own orders, a monster to attack. Drag the right side to look around. ❚❚ to plan.',
+    'Drag the left side to lead the party. Tap a champion for their own orders, a monster to attack. The camera stays on the champion you tap. ❚❚ to plan.',
   'raid.unit': '{name}: {state}',
   'raid.hot': '{spell} ({s}s left)',
   'raid.shieldLeft': 'Vigor shield: soaks {n} more damage',

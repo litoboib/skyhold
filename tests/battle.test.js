@@ -356,40 +356,71 @@ module.exports = {
       ok(!r.was, 'the champion starts inside the pillar');
       ok(r.out && r.moved > 15, `the champion walked out (${Math.round(r.moved)} away)`);
     }),
-  'dragging a finger over the map looks around without moving anyone': () =>
-    withPage(async page => {
-      await newGame(page);
-      await page.evaluate(() => startDungeon(2));
-      await page.waitForFunction(() => window.R && R.t > 0.5);
-      const box = await page.locator('#rcv').boundingBox(),
-        // The right half: a drag on the left half is the walking stick (js/stick.js).
-        cx = box.x + (box.width * 3) / 4,
-        cy = box.y + box.height / 2,
-        state = () =>
-          page.evaluate(() => ({
-            look: Math.round(Math.hypot(R.look.x, R.look.y)),
-            dest: !!R.dest,
-            orders: R.units.filter(u => u.order).length,
-            back: !byId('rlookb').hidden,
-          }));
-      ok(!(await state()).back, 'no "back to the party" button at the start');
-      // Drag up the screen: the view moves down the map, nobody is ordered anywhere.
-      await page.mouse.move(cx, cy - 100);
-      await page.mouse.down();
-      for (let i = 1; i <= 10; i++) await page.mouse.move(cx, cy - 100 + i * 20);
-      await page.mouse.up();
-      await page.waitForTimeout(100);
-      const a = await state();
-      ok(a.look > 80, `the view moved (${a.look} away)`);
-      ok(!a.dest && !a.orders, 'the drag gave no order');
-      ok(a.back, 'the "back to the party" button shows');
-      await page.click('#rlookb');
-      const b = await state();
-      ok(b.look === 0 && !b.back, `the button brings the view back (${JSON.stringify(b)})`);
-      // A short tap on open ground orders nothing: the stick walks.
-      await page.mouse.click(cx, cy - 120);
-      ok(!(await state()).dest, 'a tap on open ground does not move the party');
-    }),
+  'no drag to look around: the camera stays on the selected champion, and walking leaves no marks':
+    () =>
+      withPage(async page => {
+        await newGame(page);
+        await page.evaluate(() => startDungeon(2));
+        await page.waitForFunction(() => window.R && R.t > 0.5);
+        // Where the camera looks, in map units (the 3D view's target, else the flat map's centre).
+        const cam = () =>
+          page.evaluate(() =>
+            D3 && D3.R === R && D3.look
+              ? { x: D3.look.x / T3S, y: D3.look.z / T3S }
+              : { x: R.cam.x, y: R.cam.y },
+          );
+        const box = await page.locator('#rcv').boundingBox(),
+          cx = box.x + (box.width * 3) / 4,
+          cy = box.y + box.height / 2;
+        const before = await cam();
+        // A drag on the right half moves neither the camera nor anyone.
+        await page.mouse.move(cx, cy - 100);
+        await page.mouse.down();
+        for (let i = 1; i <= 10; i++) await page.mouse.move(cx, cy - 100 + i * 20);
+        await page.mouse.up();
+        await page.waitForTimeout(300);
+        const after = await cam();
+        ok(
+          Math.hypot(after.x - before.x, after.y - before.y) < 20,
+          'a drag does not move the camera',
+        );
+        ok(
+          await page.evaluate(() => !R.dest && !R.units.some(u => u.order)),
+          'the drag gave no order',
+        );
+        ok(!(await page.$('#rlookb')), 'no "back to the party" button');
+        // Select a champion standing apart: the camera goes to them.
+        const at = await page.evaluate(() => {
+          const L = R.lead,
+            u = R.units.find(o => o !== L);
+          let p = null;
+          for (let d = 260; d > 80 && !p; d -= 20)
+            for (let a = 0; a < 6.3 && !p; a += 0.4) {
+              const q = dSnap(L.x + Math.cos(a) * d, L.y + Math.sin(a) * d, true);
+              if (q && Math.hypot(q.x - L.x, q.y - L.y) > 80) p = q;
+            }
+          R.speed = 0;
+          u.x = p.x;
+          u.y = p.y;
+          raidSelect(u);
+          return { u: { x: u.x, y: u.y }, L: { x: L.x, y: L.y } };
+        });
+        await page.waitForTimeout(2500);
+        const c = await cam();
+        ok(
+          Math.abs(c.x - at.u.x) < Math.abs(c.x - at.L.x) || Math.abs(at.u.x - at.L.x) < 40,
+          `the camera follows the selected champion (camera ${Math.round(c.x)}, them ${Math.round(at.u.x)}, leader ${Math.round(at.L.x)})`,
+        );
+        // Walking leaves no rings or flags on the ground.
+        ok(
+          await page.evaluate(() => {
+            R.fx = [];
+            raidOrderMove(R.sel, R.lead.x, R.lead.y);
+            return !R.fx.some(f => f.k === 'ring');
+          }),
+          'a walk order leaves no ring on the ground',
+        );
+      }),
   'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
     withPage(async page => {
       const r = await page.evaluate(party => {
@@ -563,6 +594,8 @@ module.exports = {
         });
         window.front = a;
         window.back = b;
+        // Floor spots known to be open (a monster stood there): the tank's and the front one's.
+        window.spots = { u: { x: u.x, y: u.y }, a: { x: a.x, y: a.y } };
         a.max = a.hp = b.max = b.hp = 1e6;
         raidStep(0.02);
         raidSelect(u);
@@ -605,8 +638,14 @@ module.exports = {
       // A cast with no aim (keyboard, or a quick tap) goes for the nearest monster.
       const k = await page.evaluate(() => {
         R.sel.ccd = 0;
-        window.back.x = R.sel.x + 30;
-        window.front.x = R.sel.x - 200;
+        R.sel.x = window.spots.u.x;
+        R.sel.y = window.spots.u.y;
+        window.back.x = window.spots.a.x;
+        window.back.y = window.spots.a.y;
+        // Every other monster out of reach, so the back one is the nearest.
+        R.gobs.forEach(g => {
+          if (g !== window.back) g.x = R.sel.x - 600;
+        });
         const hp = window.back.hp;
         return raidCast(R.sel, 'c:sweep') === '' && window.back.hp < hp;
       });

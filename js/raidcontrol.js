@@ -455,7 +455,6 @@ export function raidOrderMove(s, x, y) {
   s.order = { k: 'move', x: to.x, y: to.y };
   s.tag = t('raid.state.move');
   s.tagT = 0.8;
-  R.fx.push({ k: 'ring', x, y, r: 14, t: 0.5, col: '#ffe9a8' });
 }
 // The selected champion's panel, small so the battle stays in view: name and health, then one
 // row of abilities and usable bag items, then their orders.

@@ -577,7 +577,6 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
     u.cast = null;
   });
   R.pace = Math.min(...al.map(u => u.spd)) * 0.95;
-  R.fx.push({ k: 'ring', x: to.x, y: to.y, r: 14, t: 0.5, col: '#ffe9a8' });
 }
 
 // ---------- drawing ----------
@@ -727,19 +726,9 @@ export function delveProps(x, vis) {
     }
   });
 }
-// Where the party is headed, and a mark over the leader.
+// A mark over the leader. (Where the party walks is not marked on the ground.)
 export function delveMarks(x) {
   const L = R.lead;
-  if (R.dest) {
-    const { x: tx, y: ty } = R.dest;
-    x.fillStyle = '#ffe9a8';
-    x.fillRect(tx - 1, ty - 14, 2, 14);
-    x.beginPath();
-    x.moveTo(tx + 1, ty - 14);
-    x.lineTo(tx + 10, ty - 10);
-    x.lineTo(tx + 1, ty - 6);
-    x.fill();
-  }
   if (L && !L.dead) {
     x.fillStyle = '#ffd34d';
     x.beginPath();

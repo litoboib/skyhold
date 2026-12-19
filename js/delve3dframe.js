@@ -31,10 +31,16 @@ export function d3Draw() {
     gdt = dt * (R.speed || 0);
   view.clock = now;
   fxTick(dt);
-  // The camera follows the leader (or the party), high and tilted; with a champion's panel
-  // open it looks a little further down, keeping the party above the panel.
-  // A finger dragged over the map looks around (R.look, an offset from the party; raidLook).
-  const al = R.lead && !R.lead.dead ? [R.lead] : raidAlive().length ? raidAlive() : R.units,
+  // The camera stays on the selected champion, else the leader (or the party), high and
+  // tilted; with a champion's panel open it looks a little further down, keeping them above it.
+  const al =
+      R.sel && !R.sel.dead
+        ? [R.sel]
+        : R.lead && !R.lead.dead
+          ? [R.lead]
+          : raidAlive().length
+            ? raidAlive()
+            : R.units,
     fx = (al.reduce((a, u) => a + u.x, 0) / al.length) * T3S,
     fz = (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + (R.sel ? 4.4 : 1.4),
     mapW = (R.map.rooms ? R.map.cols * DCELL : R.map.w) * T3S,
@@ -48,14 +54,11 @@ export function d3Draw() {
       (R.sel ? (portrait ? 4 : 2.5) : 1),
     bx = rclamp(fx, 0, mapW),
     bz = rclamp(fz, 0, south),
-    tx = rclamp(bx + R.look.x * T3S, 0, mapW),
-    tz = rclamp(bz + R.look.y * T3S, 0, south),
+    tx = bx,
+    tz = bz,
     look = view.look || (view.look = new THREE.Vector3(tx, 0, tz)),
-    k = R.lookDrag ? 1 : Math.min(1, dt * 4),
+    k = Math.min(1, dt * 4),
     j = fxJolt();
-  // Looking past the map's edge stops at the edge.
-  R.look.x = (tx - bx) / T3S;
-  R.look.y = (tz - bz) / T3S;
   look.x += (tx - look.x) * k;
   look.z += (tz - look.z) * k;
   const cam = view.cam;
@@ -168,18 +171,6 @@ function d3Decal(look) {
   raidDrawRings(x);
   const hv = R.sel && R.pv && R.pv.u === R.sel && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
   R.units.forEach(u => !u.dead && raidUnitMarks(x, u, hv));
-  if (R.dest) {
-    const { x: tx, y: ty } = R.dest;
-    x.strokeStyle = 'rgba(255,233,168,.9)';
-    x.lineWidth = 2;
-    x.beginPath();
-    x.arc(tx, ty, 10 + Math.sin(R.t * 4) * 2, 0, 7);
-    x.stroke();
-    x.fillStyle = 'rgba(255,233,168,.9)';
-    x.beginPath();
-    x.arc(tx, ty, 3, 0, 7);
-    x.fill();
-  }
   R.fx.forEach(f => {
     if (f.k === 'sweep') return raidDrawSweep(x, f);
     if (f.k !== 'ring') return;

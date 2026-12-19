@@ -325,8 +325,6 @@ function startBattle(cfg) {
   });
   R = {
     mode: cfg.mode,
-    look: { x: 0, y: 0 },
-    lookDrag: false,
     info: null,
     LS: cfg.L,
     bn: cfg.bn,
