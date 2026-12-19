@@ -28,6 +28,7 @@ import {
   raidMage,
   raidSkill,
   raidSupportCast,
+  raidSweep,
   raidTaunt,
   raidWall,
 } from './raidskills.js';
@@ -181,7 +182,14 @@ export function raidDrawRings(x) {
   x.lineWidth = pv ? 2.5 : 1.5;
   x.setLineDash(pv ? [] : [8, 6]);
   x.beginPath();
-  x.arc(u.x, u.y, g.r, 0, 7);
+  if (pv && pv.arc) {
+    // An aimed ability: the half circle it will hit, turned where the player's thumb points.
+    const a = R.pv.dir === undefined ? raidAimDir(u) : R.pv.dir;
+    x.moveTo(u.x, u.y);
+    x.arc(u.x, u.y, g.r, a - pv.arc / 2, a + pv.arc / 2);
+    x.closePath();
+    x.fillStyle = rgba(g.col, 0.28);
+  } else x.arc(u.x, u.y, g.r, 0, 7);
   x.fill();
   x.stroke();
   x.setLineDash([]);
@@ -202,6 +210,37 @@ export function raidDrawRings(x) {
       x.setLineDash([]);
     }
   }
+}
+// Where an aimed ability points before the player moves their thumb: at the nearest monster
+// in sight, else where the champion faces.
+export function raidAimDir(u) {
+  const g = raidNearestGob(
+    u,
+    R.gobs.filter(o => !o.dead && delveShown(o)),
+    RAID.sweep.r * 2,
+  );
+  return g ? Math.atan2(g.y - u.y, g.x - u.x) : u.face || 0;
+}
+// The tank's Sweeping Slash as it swings: a bright yellow-green blade edge sweeping across the
+// half circle, leaving a fading glow. Drawn on the floor (2D map and 3D decal).
+export function raidDrawSweep(x, f) {
+  const q = 1 - f.t / 0.35, // 0 → 1 as the swing goes
+    a0 = f.a - f.arc / 2,
+    a1 = a0 + f.arc * Math.min(1, q * 1.6);
+  x.globalAlpha = Math.max(0, f.t / 0.35);
+  x.fillStyle = 'rgba(214,255,120,.28)';
+  x.beginPath();
+  x.moveTo(f.x, f.y);
+  x.arc(f.x, f.y, f.r, a0, a1);
+  x.closePath();
+  x.fill();
+  x.strokeStyle = '#f4ff9a';
+  x.lineWidth = 5;
+  x.lineCap = 'round';
+  x.beginPath();
+  x.arc(f.x, f.y, f.r * 0.92, Math.max(a0, a1 - 0.9), a1);
+  x.stroke();
+  x.globalAlpha = 1;
 }
 // Every ability this champion can cast by hand. wait(): seconds until it can be used.
 export function raidAbilities(u) {
@@ -269,6 +308,16 @@ export function raidAbilities(u) {
         wait: () => Math.max(0, u.scd),
       },
       {
+        id: 'c:sweep',
+        e: '🗡️',
+        n: t('raid.ab.sweep'),
+        d: t('raid.ab.sweepNote'),
+        ring: { r: RAID.sweep.r, col: '#6fb6ff', arc: RAID.sweep.arc },
+        mp: 0,
+        cd: RAID.sweep.cd,
+        wait: () => u.ccd || 0,
+      },
+      {
         id: 'w:wall',
         e: '🛡️',
         n: t('raid.tag.shieldWall'),
@@ -291,7 +340,9 @@ export function raidAbilities(u) {
   return out;
 }
 // Casts an ability the player tapped. Returns '' or why it could not be cast.
-export function raidCast(u, id) {
+// dir: for an aimed ability (Sweeping Slash), the angle the player aimed it; left out, it aims
+// itself.
+export function raidCast(u, id, dir) {
   const a = raidAbilities(u).find(x => x.id === id);
   if (!a || u.dead || R.over) return '';
   if (u.cast) return t('raid.busy', { name: u.name });
@@ -304,6 +355,7 @@ export function raidCast(u, id) {
       m: () => raidMage(u, aggro, k),
       d: () => raidDps(u, aggro, k),
       w: () => raidWall(u, true),
+      c: () => raidSweep(u, dir),
       t: () => raidTaunt(u, aggro, true),
       s: () => raidSupportCast(u, aggro),
     }[id[0]]();

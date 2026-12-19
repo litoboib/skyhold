@@ -333,6 +333,7 @@ export function raidStep(dt) {
     u.hid = Math.max(0, (u.hid || 0) - dt);
     u.wall = Math.max(0, (u.wall || 0) - dt);
     u.wcd = Math.max(0, (u.wcd || 0) - dt);
+    u.ccd = Math.max(0, (u.ccd || 0) - dt);
     for (const id in u.hcd) u.hcd[id] -= dt;
     (u.hots || []).forEach(h => {
       h.left -= dt;

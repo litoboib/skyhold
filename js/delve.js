@@ -537,15 +537,18 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
 }
 // A tap on the ground with no champion selected: the whole party acts.
 // things: only monsters, chests and doors answer (a tap on the map); else open ground leads the
-// party there too (the stick and the arrow keys).
-export function delveTap(x, y, things = false) {
+// party there too (the stick and the arrow keys). 'use': the nearby button's chest or door,
+// never a monster standing by it.
+export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) {
   const p = { x, y },
     al = raidAlive(),
-    g = raidNearestGob(
-      p,
-      R.gobs.filter(o => !o.dead && R.t >= o.spawnAt && delveShown(o)),
-      26,
-    );
+    g =
+      things !== 'use' &&
+      raidNearestGob(
+        p,
+        R.gobs.filter(o => !o.dead && R.t >= o.spawnAt && delveShown(o)),
+        26,
+      );
   if (g) {
     // Everyone turns on one monster: fighters close in, the rest fire from range.
     al.forEach(u => {

@@ -9,6 +9,7 @@ import { magePath } from './units.js';
 import { arcMul } from './town.js';
 import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
+import { delveShown } from './delve.js';
 import {
   raidAggro,
   raidAlive,
@@ -229,6 +230,41 @@ export function raidWall(u, force) {
   u.tag = t('raid.tag.shieldWall');
   u.tagT = 1.5;
   return true;
+}
+// Tank: Sweeping Slash, a half circle of sword in direction dir (an angle; by default toward
+// the nearest monster in sight, else where the tank faces). Every monster inside is hit and
+// turns on the tank. Free, on a short cooldown (RAID.sweep). Returns true if swung.
+export function raidSweep(u, dir) {
+  const W = RAID.sweep;
+  if ((u.ccd || 0) > 0.05) return false;
+  const live = R.gobs.filter(g => !g.dead && delveShown(g));
+  if (dir === undefined) {
+    const g = raidNearestGob(u, live, W.r * 2);
+    dir = g ? Math.atan2(g.y - u.y, g.x - u.x) : u.face || 0;
+  }
+  u.face = dir;
+  u.ccd = W.cd;
+  u.calm = 0;
+  const hit = sweepHits(u, dir, live);
+  hit.forEach(g => {
+    raidHurtGob(g, Math.max(1, u.atk * W.pow * raidBuffMul() * RAID.heroDmg - g.def), u, '');
+    g.threat.set(u, (g.threat.get(u) || 0) + W.threat);
+    g.tgt = u;
+  });
+  R.fx.push({ k: 'sweep', x: u.x, y: u.y, a: dir, r: W.r, arc: W.arc, t: 0.35 });
+  u.tag = t('raid.ab.sweep');
+  u.tagT = 0.8;
+  return true;
+}
+// The monsters in list inside the tank's half circle facing dir.
+export function sweepHits(u, dir, list) {
+  const W = RAID.sweep;
+  return list.filter(g => {
+    if (g.dead || rdist(g, u) > W.r + (g.boss ? 14 : 6)) return false;
+    let d = Math.atan2(g.y - u.y, g.x - u.x) - dir;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    return Math.abs(d) <= W.arc / 2;
+  });
 }
 // Tank: pulls every monster nearby onto themselves.
 export function raidTaunt(u, aggro, force) {

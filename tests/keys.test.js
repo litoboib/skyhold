@@ -217,12 +217,17 @@ module.exports = {
           for (let a = 0; a < 6.3 && !at; a += 0.3) {
             const p = dSnap(c.x + Math.cos(a) * 55, c.y + Math.sin(a) * 55, true),
               d = p && Math.hypot(p.x - c.x, p.y - c.y);
-            if (p && d > DELVE.reach + 4 && d < NEAR.delve - 4) at = p;
+            if (p && d > DELVE.reach + 4 && d < NEAR.delve - 4 && dClear(p, c)) at = p;
           }
           R.units.forEach(u => {
             u.x = at.x;
             u.y = at.y;
           });
+          // A monster right by the chest: the button still opens the chest, not attacks it.
+          const g = R.gobs.find(o => !o.dead && !o.boss);
+          g.x = c.x + 8;
+          g.y = c.y;
+          g.spawnAt = 0;
           raidStep(0.02);
         });
         ok(await shows('#raid .nbub:not([hidden])'), 'a button shows near the chest');

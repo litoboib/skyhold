@@ -431,6 +431,9 @@ export const TEXT = {
   'raid.tag.casting': 'Casting {skill}',
   'raid.ab.taunt': 'Taunt',
   'raid.ab.tauntNote': 'Pulls every monster nearby onto this tank.',
+  'raid.ab.sweep': 'Sweeping Slash',
+  'raid.ab.sweepNote':
+    'Hold to aim, let go to slash every monster in front. They turn on the tank.',
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
   'raid.hitNearest': 'Attack the nearest monster',
   'raid.noMonster': 'No monster in range',

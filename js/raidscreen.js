@@ -162,12 +162,38 @@ export function raidOpen() {
         if (!R || !b) return;
         R.press = { t: performance.now(), mouse: e.pointerType === 'mouse' };
         preview(b);
+        // An aimed ability (the tank's Sweeping Slash): hold, slide the thumb to turn the half
+        // circle, let go to swing.
+        if (R.pv && R.pv.ring.arc && b instanceof HTMLElement) {
+          R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra || '' };
+          b.setPointerCapture(e.pointerId);
+        }
+      });
+      box.addEventListener('pointermove', e => {
+        const a = R && R.pv && R.pv.aim;
+        if (!a) return;
+        const dx = e.clientX - a.x,
+          dy = e.clientY - a.y;
+        if (Math.hypot(dx, dy) > 12) R.pv.dir = Math.atan2(dy, dx);
+      });
+      box.addEventListener('pointerup', e => {
+        const pv = R && R.pv,
+          u = R && R.sel;
+        if (!pv || !pv.aim || !u || pv.u !== u) return;
+        const m = raidCast(u, pv.aim.id, pv.dir);
+        R.aimed = { id: pv.aim.id, t: performance.now() };
+        R.pv = null;
+        if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId))
+          e.target.releasePointerCapture(e.pointerId);
+        if (m) raidToast(m);
+        raidHud();
       });
       box.addEventListener('pointerover', e => {
-        if (e.pointerType === 'mouse')
+        if (e.pointerType === 'mouse' && !(R && R.pv && R.pv.aim))
           preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
       });
       const endPress = e => {
+        if (R && R.pv && R.pv.aim && e.type === 'pointerout') return; // still aiming
         if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
       };
       ['pointerup', 'pointercancel', 'pointerout'].forEach(t => box.addEventListener(t, endPress));
@@ -180,7 +206,10 @@ export function raidOpen() {
         // A long press on a touch screen only shows the range; a quick tap casts.
         const peek = R.press && !R.press.mouse && performance.now() - R.press.t > 400;
         R.press = null;
-        if (peek && (d.ra || d.rb)) return;
+        // An aimed ability already swung when the thumb let go.
+        const aimed = R.aimed && R.aimed.id === d.ra && performance.now() - R.aimed.t < 800;
+        R.aimed = null;
+        if (aimed || (peek && (d.ra || d.rb))) return;
         let m = '';
         if (d.rx === 'close') R.sel = null;
         else if (d.rx === 'auto') u.manual = !u.manual;

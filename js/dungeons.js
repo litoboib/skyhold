@@ -50,6 +50,9 @@ export const RAID = {
   wallAt: 0.4, // tanks raise Shield Wall below this share of health...
   wallTime: 5, // ...taking half damage for this long
   wallCd: 20,
+  // Tank's Sweeping Slash, aimed by hand: a half circle in front of them, hitting and drawing
+  // every monster inside (the tank's own fighting does not use it).
+  sweep: { r: 70, arc: Math.PI, cd: 1.5, pow: 0.9, threat: 40 },
   tauntTime: 6,
   tankThreat: 4, // tanks draw this many times more attention per point of damage
   healThreat: 0.3,

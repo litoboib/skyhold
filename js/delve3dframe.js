@@ -6,7 +6,7 @@ import { T3S, byId, ctx2d, fitCanvas, have } from './core.js';
 import { monLook } from './combat.js';
 import { R, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
-import { raidDrawRings } from './raidcontrol.js';
+import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { raidUnitMarks } from './raiddraw.js';
 import { DCELL, delveSeen } from './delve.js';
 import { fxJolt, fxTick } from './fx.js';
@@ -181,6 +181,7 @@ function d3Decal(look) {
     x.fill();
   }
   R.fx.forEach(f => {
+    if (f.k === 'sweep') return raidDrawSweep(x, f);
     if (f.k !== 'ring') return;
     x.strokeStyle = f.col;
     x.globalAlpha = Math.min(1, f.t * 2);

@@ -117,7 +117,7 @@ function nearDelve() {
 export function nearUse(/** @type {string} */ sc, /** @type {Near} */ n) {
   if (sc === 'town') twTap(n.x, n.y);
   else if (sc === 'inside') inTap(n.x, n.y);
-  else if (sc === 'raid') delveTap(n.x, n.y, true);
+  else if (sc === 'raid') delveTap(n.x, n.y, 'use');
 }
 // Whether the thing's own panel is already open (then its button steps aside).
 function nearOpen(/** @type {string} */ sc, /** @type {Near} */ n) {

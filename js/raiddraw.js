@@ -6,7 +6,7 @@ import { DELVE, RAID } from './dungeons.js';
 import { famOf, kindOf } from './combat.js';
 import { R, RCOL, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
-import { raidDrawRings } from './raidcontrol.js';
+import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { delveDark, delveFloor, delveMarks, delveProps, delveShown } from './delve.js';
 import { fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
 
@@ -325,7 +325,8 @@ function raidDrawFx(x) {
         x.lineTo(hx, hy);
       }
       x.stroke();
-    } else if (f.k === 'slash') {
+    } else if (f.k === 'sweep') raidDrawSweep(x, f);
+    else if (f.k === 'slash') {
       x.strokeStyle = 'rgba(255,255,255,.85)';
       x.lineWidth = 3;
       x.beginPath();

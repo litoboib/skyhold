@@ -542,4 +542,78 @@ module.exports = {
       await page.click('#rwheel [data-ra="w:wall"]');
       ok((await page.evaluate(() => R.sel.wcd || 0)) > wcd, 'a bubble casts (Shield Wall)');
     }),
+  "the tank's Sweeping Slash: hold to aim a half circle, let go to hit what is inside": () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        startDungeon(2);
+        R.speed = 0;
+        const u = R.units.find(u => u.c.role === 'tank'),
+          [a, b] = R.gobs.filter(o => !o.dead && !o.boss);
+        // One monster in front of the tank (east), one behind (west).
+        u.x = a.x - 30;
+        u.y = a.y;
+        b.x = u.x - 35;
+        b.y = u.y;
+        R.units.forEach(o => {
+          if (o !== u) {
+            o.x = u.x;
+            o.y = u.y + 300;
+          }
+        });
+        window.front = a;
+        window.back = b;
+        a.max = a.hp = b.max = b.hp = 1e6;
+        raidStep(0.02);
+        raidSelect(u);
+      });
+      const btn = page.locator('#rwheel [data-ra="c:sweep"]');
+      await btn.waitFor();
+      const box = await btn.boundingBox();
+      const cx = box.x + box.width / 2,
+        cy = box.y + box.height / 2;
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      await page.mouse.move(cx - 40, cy, { steps: 4 });
+      ok(
+        await page.evaluate(
+          () => !!R.pv && R.pv.ring.arc > 0 && Math.abs(Math.abs(R.pv.dir) - Math.PI) < 0.2,
+        ),
+        'holding and sliding left aims the half circle behind',
+      );
+      await page.mouse.move(cx + 40, cy, { steps: 8 });
+      ok(
+        await page.evaluate(() => Math.abs(R.pv.dir) < 0.2),
+        'sliding right turns it to the front',
+      );
+      await page.evaluate(() => (R.msg = ''));
+      await page.mouse.up();
+      const r = await page.evaluate(() => ({
+        cd: R.sel.ccd,
+        front: window.front.hp < window.front.max,
+        frontOnTank: window.front.tgt === R.sel,
+        back: window.back.hp < window.back.max,
+        msg: R.msg || '',
+        pv: !!R.pv,
+        fx: R.fx.some(f => f.k === 'sweep'),
+      }));
+      eq(r.cd, 1.5, 'letting go swings, with a 1.5 second cooldown');
+      ok(r.front && r.frontOnTank, 'the monster in front is hit and turns on the tank');
+      ok(!r.back, 'the monster behind is not hit');
+      ok(r.fx && !r.pv, 'the slash shows and the aim goes away');
+      eq(r.msg, '', 'the swing is not cast twice (no "not ready")');
+      // A cast with no aim (keyboard, or a quick tap) goes for the nearest monster.
+      const k = await page.evaluate(() => {
+        R.sel.ccd = 0;
+        window.back.x = R.sel.x + 30;
+        window.front.x = R.sel.x - 200;
+        const hp = window.back.hp;
+        return raidCast(R.sel, 'c:sweep') === '' && window.back.hp < hp;
+      });
+      ok(k, 'without aiming it swings at the nearest monster');
+      ok(
+        await page.evaluate(() => raidCast(R.sel, 'c:sweep') !== ''),
+        'it cannot swing again during its cooldown',
+      );
+    }),
 };
