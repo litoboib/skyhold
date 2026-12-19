@@ -1,3 +1,4 @@
+import { outfitKey } from './regalia.js';
 // A champion's 3D figure on a little stage of its own: a still picture for the Champions cards
 // (figPic), and a live figure that idles and turns under a finger on a champion's page and in
 // their inventory (figMount). The figure is the one they walk the town in (town3dfig.js), so
@@ -77,6 +78,7 @@ const figKey = (/** @type {Champion} */ c) => {
   const eq = c.eq || {};
   return [
     c.name,
+    outfitKey(c),
     c.role,
     c.hero && c.col,
     eq.main && (eq.main.b || eq.main.k),

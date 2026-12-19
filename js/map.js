@@ -414,7 +414,8 @@ export function act(a) {
   } else if (a === 'build' || a === 'up') {
     const p = S.plots[/** @type {number} */ (UI.msel)],
       k = a === 'up' ? p && p.k : UI.bk;
-    if (!k || UI.busy || (p && p.hp < maxHp(p)) || (!p && bldLocked(k))) return;
+    // (a building tops out at level 10, as the plot screen says; the save check holds to it too)
+    if (!k || UI.busy || (p && (p.hp < maxHp(p) || p.l >= 10)) || (!p && bldLocked(k))) return;
     const c = bcost(k, p ? p.l : 0);
     if (!afford(c)) return;
     for (const r in c) S.res[r] -= c[r];

@@ -34,6 +34,7 @@ export function keyScene() {
     const e = document.getElementById(id);
     return !!(e && e.getClientRects().length);
   };
+  if (shown('journal')) return '';
   if (R && shown('rcv')) return 'raid';
   if (IN && shown('icv')) return 'inside';
   if (TW && shown('tcv')) return 'town';

@@ -18,6 +18,7 @@ import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
 import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
+import * as m_hold from './hold.js';
 import * as m_core from './core.js';
 import * as m_dom from './dom.js';
 import * as m_settings from './settings.js';
@@ -94,6 +95,7 @@ for (const m of [
   m_packs,
   m_platform,
   m_hooks,
+  m_hold,
   m_core,
   m_dom,
   m_settings,

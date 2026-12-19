@@ -86,7 +86,8 @@ function d3Wolf(boss, c) {
 function d3MakeFig(o, mon) {
   have(D3);
   have(T3);
-  const t = mon ? monLook(o) : null,
+  const custom = !mon && t3CustomOf(o.c) ? t3Own(o.c) : null,
+    t = mon ? monLook(o) : null,
     g = new THREE.Group(),
     f = { g, mon, t, px: o.x, py: o.y, yaw: 0, cur: '', lg: o.lgAt, dead: false };
   if (t && t.wolf) {
@@ -94,9 +95,9 @@ function d3MakeFig(o, mon) {
     f.mats = f.wolf.userData.mats;
     g.add(f.wolf);
     g.scale.setScalar(o.boss ? 1.5 : 1);
-  } else if (!mon && t3CustomOf(o.c) && t3Own(o.c)) {
+  } else if (custom) {
     // A champion with a model of their own.
-    const pp = t3Own(o.c);
+    const pp = custom;
     have(pp);
     f.o = pp.o;
     f.mats = pp.mats;
@@ -328,13 +329,44 @@ function d3Pose(o, f, dt, gdt) {
   if (o.dead) want = 'death';
   else if (o.lgAt != null && o.lgAt !== f.lg) {
     f.lg = o.lgAt;
-    f.atkT = 0.45;
+    const key = o.c?.eq?.main?.b || o.c?.eq?.main?.k || '';
+    f.style =
+      key === 'dagger' || key === 'spear'
+        ? 'thrust'
+        : /axe|hammer|mace|great/.test(key)
+          ? 'chop'
+          : /staff|wand/.test(key)
+            ? 'cast'
+            : key.includes('bow')
+              ? 'draw'
+              : 'slash';
+    f.atkT = f.style === 'thrust' ? 0.28 : f.style === 'chop' ? 0.6 : 0.45;
+    f.swing = f.atkT;
     want = (f.mon ? o.rng : o.beh === 'ranged' || o.beh === 'healer' || o.rw) ? 'shoot' : 'attack';
+    if (f.act[want]?.setEffectiveTimeScale) f.act[want].setEffectiveTimeScale(0.45 / f.swing);
     if (f.act[want] && f.cur === want) f.act[want].reset().play();
-  } else if ((f.atkT -= dt) > 0) want = f.cur;
+  } else if ((f.atkT -= gdt) > 0) want = f.cur;
   else want = moved > 0.05 ? (f.mon ? 'walk' : 'run') : 'idle';
   d3Play(f, want);
   f.mixer.update(gdt);
+  if (!f.mon && f.swing && f.g) {
+    const phase = o.dead || f.atkT <= 0 ? 0 : Math.sin((Math.PI * f.atkT) / f.swing);
+    const power =
+      phase *
+      (f.style === 'thrust'
+        ? 0.28
+        : f.style === 'chop'
+          ? 0.19
+          : f.style === 'draw'
+            ? -0.09
+            : f.style === 'cast'
+              ? -0.16
+              : 0.06);
+    f.g.rotation.x = power * Math.cos(f.yaw);
+    f.g.rotation.z = -power * Math.sin(f.yaw);
+    f.g.rotation.y = (f.style === 'slash' ? 0.42 : f.style === 'draw' ? -0.28 : 0) * phase;
+    f.g.position.y += f.style === 'cast' ? 0.11 * phase : 0;
+  }
 }
 export function d3Figures(dt, gdt) {
   have(D3);

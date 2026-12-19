@@ -283,6 +283,7 @@ export const shade = (hex, f) => {
     );
   return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 };
+import { marketScene } from './townfx.js';
 export function twDraw() {
   const cv = document.getElementById('tcv');
   if (!cv) return;
@@ -310,6 +311,7 @@ export function twDraw() {
   g.drawImage(TW.static, 0, 0);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  marketScene(g, (x, h, y) => ({ x, y: y - h, ok: true }));
   // Props: well, stalls, board.
   TPROPS.forEach(q => {
     tfxProp(g, q);

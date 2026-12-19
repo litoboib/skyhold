@@ -1,3 +1,4 @@
+import { socialHour } from './hold.js';
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
 import { t } from './text.js';
 import { BLD, JOB, JSK, TOWER } from './buildings.js';
@@ -56,7 +57,8 @@ export function jobTxt(c) {
     ? t('work.at', { job: JOB[p.k].t, place: BLD[p.k].n.toLowerCase() })
     : t('work.free', { what: leisureTxt(c) });
 }
-export function prodHour() {
+export function prodHour(time = Date.now()) {
+  socialHour(time);
   relHour();
   griefHour();
   wanderHour();

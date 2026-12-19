@@ -20,6 +20,21 @@ const noHealers = () => {
 };
 
 module.exports = {
+  'a building stops at level 10, however its upgrade is asked for': () =>
+    withPage(async page => {
+      await newGame(page, 4);
+      const r = await page.evaluate(() => {
+        S.plots[0] = { k: 'farm', l: 9, hp: 1000, w: [] };
+        Object.assign(S.res, { wood: 1e6, stone: 1e6, gold: 1e6, ore: 1e6, food: 1e6 });
+        UI.msel = 0;
+        act('up');
+        const nine = S.plots[0].l;
+        S.plots[0].hp = 1000;
+        act('up');
+        return [nine, S.plots[0].l];
+      });
+      eq(r, [10, 10], 'level after one upgrade, and after asking again');
+    }),
   // The owner's rule: no healing with time. Health comes back only from a healer's spells or a
   // potion, and every battle starts at full health.
   'no healing during fights, and every battle starts at full health': () =>

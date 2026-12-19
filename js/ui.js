@@ -1,3 +1,4 @@
+import { openJournal } from './journal.js';
 // Screen switching, lobby, banner, fairy tips, and the main draw().
 import { t } from './text.js';
 import { on } from './hooks.js';
@@ -36,6 +37,10 @@ import { SET, saveSet } from './settings.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 
 function lobbyDraw() {
+  byId('journal-open').hidden = !S.started;
+  byId('brand').hidden = !!S.started;
+  byId('journal-open').onclick = () => openJournal();
+  if (UI.busy) /** @type {HTMLDialogElement} */ (byId('journal')).close();
   const g = byId;
   g('lres').innerHTML = [
     ['🪵', S.res.wood],

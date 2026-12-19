@@ -1,3 +1,4 @@
+import { townMeal, ambition, townAction, ledger } from './hold.js';
 // Building interiors: walk inside a town building (ROOMS in data.js). The stick walks (js/stick.js);
 // tap furniture to use it, tap a champion to chat with them or take control of them.
 import { wxNow } from './weather.js';
@@ -7,10 +8,11 @@ import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
 import { RESI, ROOMTALK } from './life.js';
 import { S, afford, allC, have, save, vpick } from './core.js';
 import { UI, byId, ctx2d, fitCanvas, qs } from './dom.js';
-import { clash, relAdd, relLab, relV, rk } from './relationships.js';
+import { recall, remember, clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood, wishes } from './lodge.js';
 import { RCOL } from './raid.js';
 import { act } from './map.js';
+import { emit } from './hooks.js';
 import { atSpot, freeChamps } from './wander.js';
 import { gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { I3, i3Dispose, i3Want } from './inside3d.js';
@@ -130,10 +132,24 @@ function iGo(m, pt) {
   m.wait = 0;
 }
 // Picks the next place an occupant heads for, by why they are here.
+function furnitureFor(m, props) {
+  const choices = props.filter(q => q[m.r]);
+  if (m.r !== 'rest') return choices;
+  const activity = m.c?.life?.activity;
+  const preferred = props.filter(q =>
+    activity === 'Eating'
+      ? /table/i.test(q.n)
+      : activity === 'Sleeping' || activity === 'Resting'
+        ? /cot|bed|couch/i.test(q.n)
+        : false,
+  );
+  return preferred.length ? preferred : choices;
+}
 function iWander(m) {
-  const ps = IN.room.props.filter(q => q[m.r]),
+  const ps = furnitureFor(m, IN.room.props),
     q = ps.length && Math.random() < 0.8 ? vpick(ps) : null;
   let pt = q ? iSpot(q, 1) : null;
+  m.atFurniture = pt ? q.n : null;
   for (let t = 0; !pt && t < 20; t++) {
     const x = 30 + Math.random() * (IW - 60),
       y = IWALL + 20 + Math.random() * (IH - IWALL - 60);
@@ -166,6 +182,7 @@ export function enterRoom(key) {
   if (you && !ppl.some(o => o.c === you)) ppl.unshift({ c: you, r: 'visit' });
   ppl.forEach((o, i) => {
     const m = {
+      atFurniture: '',
       c: o.c,
       r: o.r,
       x: IW / 2 + (i % 5) * 22 - 44,
@@ -175,9 +192,10 @@ export function enterRoom(key) {
     };
     if (o.r !== 'visit') {
       // Occupants are already at work when you come in.
-      const ps = room.props.filter(q => q[o.r]);
+      const ps = furnitureFor(o, IN.room.props);
       if (ps.length) {
         const s = iSpot(ps[i % ps.length], 1);
+        m.atFurniture = ps[i % ps.length].n;
         m.x = s.x;
         m.y = s.y;
       }
@@ -281,6 +299,17 @@ function inReach() {
   if (s.q) {
     const q = s.q;
     IN.msg = `<b>${q.e} ${q.n}</b><br>${q.say || ''}`;
+    if (q.rest || q.job || q.cook) {
+      const action =
+        q.cook || /table/i.test(q.n)
+          ? 'Eat'
+          : /bed|cot|couch/i.test(q.n)
+            ? 'Sleep'
+            : q.rest
+              ? 'Sit'
+              : 'Work';
+      IN.msg += `<button class="cta" data-ia="pose${action}">${action}</button>`;
+    }
     if (q.act === 'fallen') {
       const fl = (S.fallen || []).slice(-6).reverse();
       IN.msg += fl.length
@@ -298,7 +327,12 @@ function inReach() {
 }
 // One conversation follows the same rules in the streets and inside buildings.
 export function conversation(scene, action, attr) {
-  if (!['chat', 'plans', 'feel', 'meal', 'bye'].includes(action)) return false;
+  if (
+    !['chat', 'plans', 'feel', 'meal', 'bye', 'recall', 'askquest', 'promise', 'rumor'].includes(
+      action,
+    )
+  )
+    return false;
   const m = scene.sel.m,
     c = m.c,
     hero = scene.you.c;
@@ -314,15 +348,48 @@ export function conversation(scene, action, attr) {
   let line = '',
     note = '',
     icon = '💬';
-  if (action === 'chat') {
+  const history = c.memories || [];
+  const life = c.life || {};
+  const esc = value =>
+    String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  if (action === 'askquest') {
+    const q = ambition(c);
+    line = esc(q.past + ' ' + q.goal + '.');
+    note = life.quest
+      ? life.quest.done
+        ? 'Ready in the Town Journal'
+        : 'In progress'
+      : 'Will you help?';
+  } else if (action === 'promise') {
+    line = esc(townAction('accept', c));
+    save();
+  } else if (action === 'rumor') {
+    line = esc(
+      life.rumor || ledger().news[0]?.line || 'The old well is where I go to hear the news.',
+    );
+  } else if (action === 'recall') {
+    if (!history.length) return true;
+    const index = (scene.sel.cursor || 0) % history.length;
+    scene.sel.cursor = index + 1;
+    line = recall(history[index]);
+    note = t('soc.position', { index: index + 1, count: history.length });
+    icon = '📖';
+  } else if (action === 'chat') {
     const bad = clash(hero, c);
-    line = vpick(bad ? ROOMTALK.clash : ROOMTALK.warm);
+    const shared = history.find(m => m.who === hero.name);
+    const voice = t('soc.voice.' + c.pers);
+    if (c.grief) line = recall({ kind: 'grief', who: c.grief.n });
+    else if (c.missedRuns === 3) line = t('soc.recall.wait');
+    else if (shared && !scene.chats[key]) line = recall(shared);
+    else if (!bad && !scene.chats[key] && !voice.startsWith('soc.voice.')) line = voice;
+    else line = vpick(bad ? ROOMTALK.clash : ROOMTALK.warm);
     if (bad) icon = '😤';
     if (!scene.chats[key]) {
       scene.chats[key] = 1;
       relAdd(hero.name, c.name, bad ? -1 : 1.5);
       c.hap = Math.max(0, Math.min(100, (c.hap ?? 50) + (bad ? -1 : 1)));
       note = t(bad ? 'walk.clash' : 'walk.closer');
+      if (!bad && !life.quest && ledger().rep >= 3) note += ' I trust you. Ask me about my plans.';
       save();
     }
   } else if (action === 'plans') {
@@ -357,6 +424,9 @@ export function conversation(scene, action, attr) {
     else {
       S.res.food -= 2;
       c.mealDay = day;
+      townMeal(hero, c);
+      remember(c, { kind: 'meal', who: hero.name });
+      remember(hero, { kind: 'meal', who: c.name });
       const before = c.hap ?? 50;
       c.hap = Math.min(100, before + 5);
       const old = relV(hero.name, c.name);
@@ -373,10 +443,15 @@ export function conversation(scene, action, attr) {
   m.say = { s: icon, t: 2.5 };
   scene.you.say = { s: '💬', t: 2.5 };
   const button = (k, label) => `<button class="cta" data-${attr}="${k}">${t(label)}</button>`;
-  scene.msg = `<b>${c.name}</b> “${line}”${note ? '<br><small>' + note + '</small>' : ''}<div class="talk-options">${button('plans', 'walk.ask')}${button('feel', 'walk.check')}${c.mealDay >= day ? '<small>' + t('walk.fed') + '</small>' : button('meal', 'walk.meal')}${button('bye', 'walk.bye')}</div>`;
+  scene.msg = `<b>${c.name}</b> “${line}”${note ? '<br><small>' + note + '</small>' : ''}<div class="talk-options">${button('plans', 'walk.ask')}${button('feel', 'walk.check')}${c.mealDay >= day ? '<small>' + t('walk.fed') + '</small>' : button('meal', 'walk.meal')}${c.memories?.length ? button('recall', 'soc.memories') : ''}${action === 'askquest' && !life.quest ? button('promise', 'walk.promise') : button('askquest', 'walk.quest')}${button('rumor', 'walk.rumor')}${button('bye', 'walk.bye')}</div>`;
   return true;
 }
 function inAct(a) {
+  if (a.startsWith('pose') && IN.sel?.q) {
+    IN.you.pose = a.slice(4);
+    IN.msg = IN.you.pose + ' · Move to finish';
+    return inPanel();
+  }
   const s = IN && IN.sel;
   if (s && s.m && IN.you.c && conversation(IN, a, 'ia')) {
     inPanel();
@@ -419,7 +494,12 @@ function inStep(dt) {
         dy = n.y - m.y,
         d = Math.hypot(dx, dy),
         s = (m.mine ? 120 : 60) * dt;
+      m.pose = null;
       m.mv = true;
+      if (m.mine && (m.step = (m.step || 0) - dt) <= 0) {
+        emit('sound', 'woodStep');
+        m.step = 0.27;
+      }
       if (Math.abs(dx) > 1) m.flip = dx < 0;
       if (d <= s) {
         m.x = n.x;

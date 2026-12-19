@@ -321,3 +321,22 @@
   white-space: normal;
   font-size: calc(13px * var(--ts, 1));
 }
+.ipan .talk-options > :last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.ipan:has(.talk-options) {
+  max-height: 75%;
+  overflow-y: auto;
+}
+.recollections ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.recollections li {
+  border-left: 3px solid #bd9345;
+  padding: 6px 10px;
+  margin: 7px 0;
+  line-height: 1.4;
+  background: rgba(180, 140, 65, 0.12);
+}

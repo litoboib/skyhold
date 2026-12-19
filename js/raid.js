@@ -1,3 +1,4 @@
+import { recordLoss } from './hold.js';
 // Real-time, top-down battles: every dungeon level (level 1 is the goblin-held town) and town defense.
 // The party fights its way from the entrance to the far end, one group of monsters at a time.
 // This file starts battles (maps, the party, the monsters) and finishes them (results, loot).
@@ -245,7 +246,7 @@ function startBattle(cfg) {
       mmax: RAID.mana[b],
       atk: s.atk * bm,
       def: s.def,
-      spd: RAID.speed[b] * (1 + runeFx(c).spd),
+      spd: RAID.speed[b] * ((c.recoveringUntil || 0) > Date.now() ? 0.92 : 1) * (1 + runeFx(c).spd),
       rune: runeFx(c),
       cd: rand(),
       scd: 2 + rand() * 2,
@@ -290,6 +291,8 @@ function startBattle(cfg) {
         hx,
         hy,
         pack: pk,
+        wing: (gobs.length % 3) - 1,
+        captain: gobs.length % 9 === 0,
         agi: agiOf(kk, M.name),
         hp: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
         max: M.hp * (boss ? cfg.boss.hp : 1) * (K.hp || 1),
@@ -492,11 +495,15 @@ function defenseFinish(retreat) {
     );
     S.champs = S.champs.filter(c => !dn.has(c.name));
     S.bench = (S.bench || []).filter(c => !dn.has(c.name));
+    dead.forEach(recordLoss);
     dead.forEach(c =>
       Object.values(c.eq || {})
         .concat(c.inv || [])
         .filter(Boolean)
-        .forEach(stashAdd),
+        .forEach(it => {
+          if (it.saga) it.saga.heir = c.name;
+          stashAdd(it);
+        }),
     );
   }
   const grief = [].concat(...dead.map(c => griefFor(c.name, 1)));
@@ -585,7 +592,13 @@ function dungeonFinish(win, retreat) {
       if (L < 100) S.unlocked++;
     }
   }
-  const rm = runResult(win, team, L);
+  const hurt = R.units.filter(u => !u.dead && u.hp > 0 && u.hp / u.max < 0.2);
+  for (const u of hurt) u.c.recoveringUntil = Date.now() + 10 * 60000;
+  const rm =
+    runResult(win, team, L) +
+    (hurt.length
+      ? ' Recovering for 10 min (−8% movement): ' + hurt.map(u => u.name).join(', ')
+      : '');
   RUN.busy = false;
   S.last = win ? 'win' : 'loss';
   save();

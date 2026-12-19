@@ -457,6 +457,13 @@ module.exports = {
         g.x = g.hx = R.lead.x + 20;
         g.y = g.hy = R.lead.y - 90;
         window.testMon = g;
+        // and no other monster close enough to be the one under the finger
+        R.gobs.forEach(o => {
+          if (o !== g && Math.hypot(o.x - g.x, o.y - g.y) < 80) {
+            o.x = o.hx = g.x + 400;
+            o.y = o.hy = g.y - 400;
+          }
+        });
       });
       await camStill(page);
       await page.waitForFunction(() => (D3.scr || []).some(s => s.o === window.testMon));

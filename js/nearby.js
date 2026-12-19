@@ -9,6 +9,7 @@ import { delveLeadPick, delveSeen, delveTap } from './delve.js';
 import { IN, inTap } from './interior.js';
 import { TPROPS, TW, twTap } from './townwalk.js';
 import { keyScene } from './keys.js';
+import { tfxOn } from './townfx.js';
 
 export const NEAR = {
   reach: 70, // how near (in the view's units) something must be for its button to show
@@ -179,7 +180,8 @@ export function nearMark(sc, g, scr, now) {
   const c = scr(n.fx, 0, n.fy),
     e = scr(n.fx + n.r, 0, n.fy),
     rx = Math.max(10, Math.hypot(e.x - c.x, e.y - c.y)),
-    pulse = 0.75 + 0.25 * Math.sin(now / 220),
+    // (it holds still when Animations are off or the device asks for less motion)
+    pulse = tfxOn() ? 0.75 + 0.25 * Math.sin(now / 220) : 1,
     top = scr(n.fx, 1.4, n.fy);
   g.save();
   g.shadowColor = '#6fb6ff';

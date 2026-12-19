@@ -6,7 +6,7 @@ import { AILMENTS } from './monsters.js';
 import { RAID } from './dungeons.js';
 import { byId, qs } from './dom.js';
 import { famOf } from './combat.js';
-import { raidStep, raidToast } from './raidfight.js';
+import { raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
 import { raidPickAlly, raidSelHud, raidSelect, raidTap } from './raidcontrol.js';
 import {
   raidAbilities,
@@ -52,7 +52,7 @@ export function raidOpen() {
       )
       .join(
         '',
-      )}</div><button id="rret">${t('raid.retreat')}</button></div><div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div><div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -68,6 +68,10 @@ export function raidOpen() {
           raidHud();
         }),
     );
+    qs(o, '#rdodge').onclick = () => {
+      raidDodge();
+      raidHud();
+    };
     qs(o, '#rret').onclick = () =>
       R && !R.over && (R.won ? raidFinish(true) : raidFinish(false, true));
     const cv = qs(o, '#rcv'),
@@ -428,6 +432,16 @@ export function raidHud(full) {
   document
     .querySelectorAll('[data-rs]')
     .forEach(b => b.classList.toggle('on', Number(b.dataset.rs) === R.speed));
+  const dodge = g('rdodge');
+  dodge.hidden = !R.ex || R.auto;
+  if (!dodge.hidden) {
+    const target = dodgeTarget(),
+      wait = Math.ceil((target?.readyStep || 0) - R.t);
+    dodge.disabled = R.over || !R.speed || wait > 0 || !target;
+    dodge.textContent = wait > 0 ? '↝ ' + wait + 's' : 'Dodge';
+    dodge.classList.toggle('urgent', dangerZones().length > 0);
+    dodge.title = 'Dodge · ' + (target?.name || '');
+  }
   g('rret').disabled = R.over;
   g('rret').textContent = t(
     R.mode === 'defense' ? 'raid.fallBack' : R.won ? 'raid.leave' : 'raid.retreat',

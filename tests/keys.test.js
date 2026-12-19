@@ -195,25 +195,38 @@ module.exports = {
           draw();
         });
         await wait3d(page);
-        await page.evaluate(() => {
-          const w = TPROPS[0];
-          TW.you.x = w.x + w.w / 2;
-          TW.you.y = w.y + w.h + 30;
-          TW.you.path = [];
-          // Townsfolk wait far off, so none strolls between you and the well.
-          TW.men.forEach(m => {
-            if (m === TW.you) return;
-            m.x = TW.you.x + 2000;
-            m.path = [];
-            m.wait = 1e9;
-          });
-        });
+        // You stand by the well, and townsfolk wait far off so none strolls between. This is done
+        // again until the button shows: on a slow machine the town may still be settling (and
+        // placing people) when the test first moves you.
+        const lit = await page
+          .waitForFunction(
+            () => {
+              const w = TPROPS[0];
+              TW.you.x = w.x + w.w / 2;
+              TW.you.y = w.y + w.h + 30;
+              TW.you.path = [];
+              TW.men.forEach(m => {
+                if (m === TW.you) return;
+                m.x = TW.you.x + 2000;
+                m.path = [];
+                m.wait = 1e9;
+              });
+              const b = document.querySelector('#townwalk .nbub');
+              return !!b && !(/** @type {HTMLElement} */ (b).hidden);
+            },
+            null,
+            { timeout: 15000, polling: 250 },
+          )
+          .then(
+            () => true,
+            () => false,
+          );
+        ok(lit, 'a button shows near the well');
         const shows = sel =>
           page.waitForSelector(sel, { timeout: 10000 }).then(
             () => true,
             () => false,
           );
-        ok(await shows('#townwalk .nbub:not([hidden])'), 'a button shows near the well');
         eq(await page.evaluate(() => nearNow('town').key === TPROPS[0]), true, 'the well is lit');
         await page.click('#townwalk .nbub');
         eq(await page.evaluate(() => TW.sel && TW.sel.pr === TPROPS[0]), true, 'its button looks');

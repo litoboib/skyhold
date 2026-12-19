@@ -84,7 +84,7 @@ export function hapTick() {
   S.hapT += n * H;
   if (now - S.hapT > H) S.hapT = now;
   for (let i = 0; i < n; i++) {
-    prodHour();
+    prodHour(now - (n - 1 - i) * H);
     allC().forEach(c => {
       const h = c.hap ?? 50;
       c.hap = h + (hapTarget(c) - (c.grief ? 15 : 0) - h) * 0.15;

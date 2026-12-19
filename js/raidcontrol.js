@@ -19,6 +19,23 @@ const rgba = (hex, a) => {
 // Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
 // ability shows its own reach brightly, plus the area it would hit around its target.
 export function raidDrawRings(x) {
+  for (const g of R.gobs) {
+    const z = g.windup;
+    if (!z || g.dead || !delveShown(g)) continue;
+    x.save();
+    x.beginPath();
+    x.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+    x.fillStyle = '#ef301c66';
+    x.fill();
+    x.strokeStyle = '#ff6049';
+    x.lineWidth = 3;
+    x.stroke();
+    x.beginPath();
+    x.arc(z.x, z.y, z.radius - 4, -Math.PI / 2, Math.PI * (1.5 - 1.6 * (z.end - R.t)));
+    x.strokeStyle = '#fff1ba';
+    x.stroke();
+    x.restore();
+  }
   const u = R.sel;
   if (!u || u.dead || R.over) return;
   const pv = R.pv && R.pv.u === u ? R.pv.ring : null,

@@ -48,9 +48,34 @@ function buildInfo() {
     date: new Date().toISOString().slice(0, 10),
   };
 }
+// Reuse identical blocks of packed base64 (GLB headers, repeated animation channels).
+// Only touch long base64 strings. Verify lossless expansion during every build.
+function compactArt(source) {
+  const block = /[a-zA-Z0-9+/]{24}/g,
+    strings = /"[A-Za-z0-9+/=]{120,}"/g;
+  const counts = new Map(),
+    dict = [];
+  const transform = fn => source.replace(strings, s => s.replace(block, fn));
+  transform(k => {
+    counts.set(k, (counts.get(k) || 0) + 1);
+    return k;
+  });
+  const ids = new Map();
+  for (const [k, n] of counts) if (n >= 2) ids.set(k, (dict.push(k) - 1).toString(36));
+  const packed = transform(k => (ids.has(k) ? '~' + ids.get(k) + '~' : k));
+  if (packed.replace(/~([a-z0-9]+)~/g, (_, n) => dict[parseInt(n, 36)]) !== source)
+    throw Error('Art dictionary mismatch');
+  return (
+    'const A3D=(()=>{const d=' +
+    JSON.stringify(dict) +
+    ';return JSON.parse(' +
+    JSON.stringify(packed.slice(packed.indexOf('{'), packed.lastIndexOf('}') + 1)) +
+    '.replace(/~([a-z0-9]+)~/g,(_,n)=>d[parseInt(n,36)]))})();'
+  );
+}
 const scripts = [];
 html = html.replace(/<script src="([^"]+)"><\/script>\n?/g, (_, f) => {
-  scripts.push(read(f).trimEnd());
+  scripts.push(f === 'js/assets3d.js' ? compactArt(read(f)) : read(f).trimEnd());
   return scripts.length === 1 ? '@@SCRIPTS@@\n' : '';
 });
 // The source-only note (index.html opened from disk) has no place in the built file.
@@ -83,6 +108,7 @@ async function build() {
         // Shorter names and no spaces: a smaller file that starts faster. Crash reports still trace
         // back to the source through the map (npm run trace).
         minify: true,
+        charset: 'utf8',
         // __DEV__ false: the developer panel (js/dev.js) is dropped from the built game.
         define: { __BUILD__: JSON.stringify(info), __DEV__: 'false' },
         // Pictures go in as each module is read, before bundling, so the source map counts them

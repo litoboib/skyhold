@@ -6,7 +6,11 @@ import { BLD } from './buildings.js';
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const list = (xs, valid) => Array.isArray(xs) && xs.every(valid);
 const name = x => typeof x === 'string';
-const item = x => record(x) && name(x.k);
+const item = x =>
+  record(x) &&
+  name(x.k) &&
+  (x.saga == null ||
+    (record(x.saga) && list(x.saga.bearers, name) && Number.isInteger(x.saga.victories)));
 const slot = x => x == null || item(x);
 const level = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
 
@@ -14,6 +18,26 @@ function champion(c) {
   return (
     record(c) &&
     name(c.name) &&
+    (c.life == null ||
+      (record(c.life) &&
+        ['training', 'coin', 'trust'].every(k => Number.isFinite(c.life[k])) &&
+        (c.life.quest == null ||
+          (record(c.life.quest) && name(c.life.quest.goal) && name(c.life.quest.kind))))) &&
+    (c.missedRuns == null || level(c.missedRuns, 3)) &&
+    (c.memories == null ||
+      (Array.isArray(c.memories) &&
+        c.memories.length <= 6 &&
+        list(
+          c.memories,
+          m =>
+            record(m) &&
+            (['win', 'loss'].includes(m.kind)
+              ? level(m.floor, 100)
+              : m.kind === 'wait' ||
+                (['meal', 'grief', 'rescue', 'spar', 'feast', 'swore'].includes(m.kind) &&
+                  name(m.who))) &&
+            (m.who == null || name(m.who)),
+        ))) &&
     Object.hasOwn(BASE, c.role) &&
     level(c.star, STAR.length - 1) &&
     Number.isInteger(c.tier) &&
@@ -38,6 +62,26 @@ export function validIsland(s) {
     !Number.isInteger(s.v ?? 0) ||
     s.v < 0 ||
     !record(s.res) ||
+    (s.journal != null &&
+      !(
+        record(s.journal) &&
+        Number.isFinite(s.journal.rep) &&
+        record(s.journal.stock) &&
+        Object.values(s.journal.stock).every(
+          v =>
+            record(v) &&
+            Number.isInteger(v.day) &&
+            Number.isInteger(v.left) &&
+            v.left >= 0 &&
+            v.left <= 16,
+        ) &&
+        list(s.journal.decor, name) &&
+        list(
+          s.journal.news,
+          n => record(n) && name(n.line) && Number.isInteger(n.day) && Math.abs(n.day) < 100000000,
+        ) &&
+        list(s.journal.honors, h => record(h) && name(h.name))
+      )) ||
     !['wood', 'stone', 'gold'].every(k => Number.isFinite(s.res[k])) ||
     !Object.values(s.res).every(Number.isFinite) ||
     !level(s.unlocked, 100) ||

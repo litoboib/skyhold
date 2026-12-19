@@ -3,7 +3,8 @@
 // windows that light up at night, banners in your hero's colour, flickering lamps, dust where you
 // walk, butterflies by day, fireflies by night, leaves on the wind and clouds passing over.
 // Purely visual. The moving parts stop with Animations turned off or reduced motion on the phone.
-import { allC } from './core.js';
+import { emit } from './hooks.js';
+import { allC, S } from './core.js';
 import { wxNow } from './weather.js';
 import { HR, seasonAt } from './wildgate.js';
 import { RCOL } from './raid.js';
@@ -521,6 +522,26 @@ export function tfxMan(g, m) {
 // Moves dust puffs and leaves, and makes new ones. Called every frame from twStep.
 export function tfxStep(dt) {
   TW.wind = tfxWind();
+  const you = TW.you,
+    w = wxNow();
+  if (you?.mv && (you.step = (you.step || 0) - dt) <= 0) {
+    const surface = ['rain', 'storm'].includes(w.k)
+      ? 'wet'
+      : w.k === 'snow'
+        ? 'snow'
+        : tfxStreet(you.x, you.y, 0)
+          ? 'stone'
+          : 'grass';
+    emit('sound', surface + 'Step');
+    you.step = 0.26;
+  }
+  if (you && (TW.ambient = (TW.ambient ?? 3) - dt) <= 0) {
+    const near = TW.men.some(m => !m.mine && Math.hypot(m.x - you.x, m.y - you.y) < 85);
+    if (near) emit('sound', 'murmur');
+    else if (!['storm', 'rain', 'snow'].includes(w.k))
+      emit('sound', w.phase === 'night' ? 'crickets' : 'birds');
+    TW.ambient = 7 + 3 * Math.sin(TW.t);
+  }
   if (!tfxOn()) {
     TW.puffs = [];
     TW.leaves = [];
@@ -724,4 +745,96 @@ export function tfxTap(g, tp) {
   g.lineTo(tp.x + 5, tp.y - 10 - k * 4);
   g.closePath();
   g.fill();
+}
+
+// Shared ground decoration for both town cameras. Project world coordinates first
+// so rain, paving, flowers and water stay fixed as the camera moves.
+import { dayId } from './hold.js';
+export function marketScene(g, project) {
+  const j = S.journal,
+    has = k => j?.decor.includes(k),
+    t = tfxOn() ? TW.t : 0,
+    w = wxNow();
+  const anchor = project(600, 0, 800);
+  if (!anchor.ok) return;
+  const scale =
+    Math.hypot(project(620, 0, 800).x - anchor.x, project(620, 0, 800).y - anchor.y) / 20;
+  if (scale < 0.1 || scale > 10) return;
+  g.save();
+  function oval(x, y, h, r, color, flat = 0.52, ring = false) {
+    const p = project(x, h, y);
+    if (!p.ok) return;
+    g.beginPath();
+    g.ellipse(p.x, p.y, r * scale, r * scale * flat, 0, 0, 7);
+    if (ring) {
+      g.lineWidth = scale;
+      g.strokeStyle = color;
+      g.stroke();
+    } else {
+      g.fillStyle = color;
+      g.fill();
+    }
+  }
+  if (has('road'))
+    for (let i = 0; i < 20; i++)
+      for (let k = 0; k < 2; k++)
+        oval(
+          456 + 15 * i + 6 * k,
+          753 + 11 * k,
+          0,
+          7.8,
+          (i + k) % 3 ? '#998b756e' : '#e2d7bb85',
+          0.62,
+        );
+  if (has('garden'))
+    for (let i = 0; i < 24; i++) {
+      const x = 520 + 7 * (i % 6) + (i > 11 ? 126 : 0),
+        y = 823 + 9 * (Math.floor(i / 6) % 2);
+      oval(x, y, 0, 6, '#2e573d');
+      oval(x, y, 4, 4, '#6b9849', 0.9);
+      oval(x + Math.sin(t * TW.wind + i), y, 8, 2, ['#ffe269', '#fff6d8', '#ff9184'][i % 3], 1);
+    }
+  if (has('fountain')) {
+    oval(600, 881, 0, 23, '#525567');
+    oval(600, 881, 5, 22, '#c5bdac');
+    oval(600, 881, 6, 19, '#408ba1');
+    for (let i = 0; i < 3; i++)
+      oval(600, 881, 7, 1 + ((6 * i + t * 8) % 18), '#d2faff99', 0.5, true);
+    for (let i = 0; i < 13; i++) {
+      const f = (i / 13 + t * 0.9) % 1;
+      oval(
+        600 + Math.cos(i * 7) * 12 * f,
+        881 + Math.sin(i * 7) * 10 * f,
+        8 + 72 * f * (1 - f),
+        1.6,
+        '#cbf6ff',
+        1.4,
+      );
+    }
+  }
+  if (has('banner') || j?.festival === dayId()) {
+    for (let i = 0; i <= 16; i++) {
+      const p = project(490 + i * 14, 46 - 11 * Math.sin(i * 0.196), 743);
+      if (!p.ok) continue;
+      g.fillStyle = ['#c95344', '#ffce61', '#278483'][i % 3];
+      g.beginPath();
+      g.moveTo(p.x - 6 * scale, p.y);
+      g.lineTo(p.x + 6 * scale, p.y);
+      g.lineTo(p.x + 3 * scale * Math.sin(t * 3 + i), p.y + 13 * scale);
+      g.fill();
+    }
+  }
+  if ((j?.vigilUntil || 0) > Date.now())
+    for (let i = 0; i < 8; i++) {
+      oval(547 + 15 * i, 848, 2, 3, '#fff2bd', 1.6);
+      oval(547 + 15 * i, 848, 9, 2, '#ffad4c', 1.7 + 0.4 * Math.sin(t * 7 + i));
+    }
+  if (['rain', 'storm', 'snow'].includes(w.k))
+    for (let i = 0; i < 65; i++) {
+      const x = 452 + ((i * 37) % 300),
+        y = 750 + ((i * 53) % 104);
+      if (w.k === 'snow') oval(x, y, 0, 4, '#f4f7ff9a');
+      else oval(x, y, 0, 1 + ((i * 1.7 + t * 9) % 8), '#c0e8ff77', 0.4, true);
+    }
+  g.restore();
 }
