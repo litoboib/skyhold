@@ -60,13 +60,16 @@ npm start            # serve the game at http://localhost:8080 (modules need htt
 npm test             # all browser tests, four at a time (~90s); npm test -- gear 3d for some
 npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
-npm run balance      # seeded battle balance report; --save to update scripts/balance.json
-npm run soak         # the game plays itself for 120 days, checking nothing impossible happens
+npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
+npm run soak         # the game plays itself for 120 days (fighting level 1), checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)
 npm run art -- <dir> # rebuild all 3D art from the unzipped Quaternius packs (README: 3D art)
 npm run build        # dist/skyhold.html (one file, opens from disk) and dist/app (installable)
 npm run trace -- report.txt   # turn a crash report from the built file into source lines
 ```
+
+**Tests stay on dungeon level 1 (the goblin town)** until the owner says otherwise: no test, balance
+case or soak run enters a deeper level.
 
 Run lint, types, format and the related tests while working. Run everything before a commit.
 GitHub runs it all on every pull request and on main (`.github/workflows/check.yml`).

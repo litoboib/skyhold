@@ -52,9 +52,9 @@ module.exports = {
     withPage(async page => {
       const r = await page.evaluate(
         ([party, runOut]) => {
-          eval('(' + party + ')')(3, 2);
+          eval('(' + party + ')')(1, 2);
           window.skyAuto = true;
-          startDungeon(3);
+          startDungeon(1);
           const kinds = new Set(R.gobs.map(g => g.k)),
             ranged = R.gobs.filter(g => g.rng).length;
           eval('(' + runOut + ')')();
@@ -73,13 +73,13 @@ module.exports = {
       ok(r.kinds >= 3, 'only ' + r.kinds + ' monster kinds');
       ok(r.allGoblins, 'a non-goblin on a goblin level');
       ok(r.ranged > 0, 'no archers or shamans');
-      ok(r.won && r.gear, 'level 3 not won, or no gear reported');
+      ok(r.won && r.gear, 'level 1 not won, or no gear reported');
     }),
   'a dungeon break can be held off': () =>
     withPage(async page => {
       const r = await page.evaluate(
         ([party, runOut]) => {
-          eval('(' + party + ')')(5, 2);
+          eval('(' + party + ')')(1, 2);
           S.breakQ = 1;
           startDefense();
           R.brief = '';
@@ -91,52 +91,11 @@ module.exports = {
       );
       eq(r, ['defense', true, true], 'defense');
     }),
-  'leading the party room by room clears a level': () =>
-    withPage(async page => {
-      const r = await page.evaluate(party => {
-        eval('(' + party + ')')(2, 2);
-        S.walker = S.champs[2].name;
-        startDungeon(2);
-        if (R.raf) cancelAnimationFrame(R.raf);
-        const run = s => {
-          for (let i = 0; i < s / 0.05 && !R.over; i++) raidStep(0.05);
-        };
-        // Nothing moves without orders (after the party steps into formation).
-        run(3);
-        const p = R.units.map(u => [u.x, u.y]);
-        run(5);
-        const still = R.units.every((u, i) => Math.hypot(u.x - p[i][0], u.y - p[i][1]) < 30);
-        // Room by room (twice, for any monster left behind): up to the door into the room (from
-        // outside it), then tap each monster still standing, one pack at a time.
-        for (let pass = 0; pass < 2 && !R.over; pass++)
-          for (const k of R.map.camps.filter(k => !k.side)) {
-            const room = R.map.rooms.find(r => r.camp === k.i),
-              d = R.map.doors[room.door],
-              out = (v, lo, hi) => (v > hi ? 40 : v < lo ? -40 : 0);
-            if (R.over || R.gobs.every(g => g.camp !== k.i || g.dead)) continue;
-            delveTap(
-              d.x + out(d.x, room.x, room.x + room.w),
-              d.y + out(d.y, room.y, room.y + room.h),
-            );
-            run(25);
-            for (const g of R.gobs.filter(g => g.camp === k.i)) {
-              if (g.dead || R.over) continue;
-              delveTap(g.x, g.y);
-              run(40);
-            }
-          }
-        const left = R.gobs.filter(g => !g.dead),
-          why = `over ${!!R.over}, ${R.units.filter(u => !u.dead).length} alive, ${left.length} monsters left (${left.filter(g => g.aggro).length} awake) in camps ${[...new Set(left.map(g => g.camp))]}`;
-        return { still, won: R.won, why };
-      }, party.toString());
-      ok(r.still, 'the party moved without orders');
-      ok(r.won, `the led party did not win level 2: ${r.why}`);
-    }),
   'a healing badge shows on a portrait while heal over time works': () =>
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units[0],
           badge = () => qs(byId('rparty').children[0], '.phot'),
@@ -160,7 +119,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units[0],
           badge = () => qs(byId('rparty').children[0], '.pail'),
@@ -197,7 +156,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units[0],
           badge = () => qs(byId('rparty').children[0], '.phot'),
@@ -238,7 +197,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units[0],
           g = R.gobs[0],
@@ -274,7 +233,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       const r = await page.evaluate(() => {
-        startDungeon(3);
+        startDungeon(1);
         R.speed = 0;
         // Pack sizes are random (1 to 6): count each pack, then take the room with the most.
         const size = {};
@@ -303,8 +262,8 @@ module.exports = {
   'the healer saves mana for allies who are really hurt': () =>
     withPage(async page => {
       const r = await page.evaluate(party => {
-        eval('(' + party + ')')(2, 2);
-        startDungeon(2);
+        eval('(' + party + ')')(1, 2);
+        startDungeon(1);
         R.speed = 0;
         const h = R.units.find(u => u.beh === 'healer'),
           ally = R.units.find(u => u.beh === 'tank'),
@@ -326,41 +285,11 @@ module.exports = {
       }, party.toString());
       eq(r, [false, false, true], 'no spell on 95% or 85% health; a heal at 45%');
     }),
-  'a champion pushed into a pillar can walk back out': () =>
-    withPage(async page => {
-      await newGame(page);
-      const r = await page.evaluate(() => {
-        startDungeon(2);
-        if (R.raf) cancelAnimationFrame(R.raf);
-        const p = R.map.pillars[0],
-          u = R.lead,
-          room = R.map.rooms.find(
-            r => r.x < p.x && p.x < r.x + r.w && r.y < p.y && p.y < r.y + r.h,
-          );
-        // A quiet room: its monsters gone, the party standing just below the pillar.
-        R.gobs.forEach(g => {
-          if (g.camp === room.camp) g.dead = true;
-        });
-        R.units.forEach((o, i) => {
-          o.x = p.x - 40 + i * 20;
-          o.y = p.y + 60;
-        });
-        u.x = p.x + 3;
-        u.y = p.y + 1;
-        const was = dWalk(u.x, u.y, true);
-        R.dest = null;
-        delveTap(p.x, p.y + 120);
-        for (let i = 0; i < 100; i++) raidStep(0.05);
-        return { was, out: dWalk(u.x, u.y, true), moved: Math.hypot(u.x - p.x, u.y - p.y) };
-      });
-      ok(!r.was, 'the champion starts inside the pillar');
-      ok(r.out && r.moved > 15, `the champion walked out (${Math.round(r.moved)} away)`);
-    }),
   'no drag to look around: the camera stays on the selected champion, and walking leaves no marks':
     () =>
       withPage(async page => {
         await newGame(page);
-        await page.evaluate(() => startDungeon(2));
+        await page.evaluate(() => startDungeon(1));
         await page.waitForFunction(() => window.R && R.t > 0.5);
         // Where the camera looks, in map units (the 3D view's target, else the flat map's centre).
         const cam = () =>
@@ -424,8 +353,8 @@ module.exports = {
   'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
     withPage(async page => {
       const r = await page.evaluate(party => {
-        eval('(' + party + ')')(2, 2);
-        startDungeon(2);
+        eval('(' + party + ')')(1, 2);
+        startDungeon(1);
         R.speed = 0;
         const by = cls => R.units.find(u => u.c.cls === cls),
           archer = by('Archer'),
@@ -494,7 +423,7 @@ module.exports = {
   'holding or tapping a monster shows its card': () =>
     withPage(async page => {
       await newGame(page);
-      await page.evaluate(() => startDungeon(2));
+      await page.evaluate(() => startDungeon(1));
       await page.waitForFunction(() => window.R && R.t > 1);
       // A monster in sight just ahead of the party, kept still.
       await page.evaluate(() => {
@@ -546,7 +475,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units.find(u => u.c.role === 'tank');
         // Stand the tank next to a monster the party can see.
@@ -577,7 +506,7 @@ module.exports = {
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
-        startDungeon(2);
+        startDungeon(1);
         R.speed = 0;
         const u = R.units.find(u => u.c.role === 'tank'),
           [a, b] = R.gobs.filter(o => !o.dead && !o.boss);
@@ -660,7 +589,7 @@ module.exports = {
       withPage(async page => {
         await newGame(page);
         const ids = await page.evaluate(() => {
-          startDungeon(2);
+          startDungeon(1);
           R.speed = 0;
           const h = R.units.find(u => u.c.role === 'healer'),
             near = R.units.find(u => u.c.role === 'tank'),

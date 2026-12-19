@@ -111,8 +111,10 @@ Each place becomes `skyhold.html:6802:30 → js/core.js:169:35`. Build from the 
 
 `tests/` plays the game in a real (headless) browser and checks it: the data tables only point at
 things that exist, gear rules and drop chances, starting a town, battles (the goblin town, a
-dungeon level, a dungeon break, leading the party room by room), expeditions and the pantry, the
+dungeon break), expeditions and the pantry, the
 3D town, dungeons, breaks and rooms (including tapping), and the fallbacks to 2D when 3D fails.
+**Only dungeon level 1 (the goblin town) is tested for now**, by the owner's choice: deeper levels
+stay in the game but are not tuned yet, so no test, balance run or long play test enters them.
 Run them after every change:
 
 ```bash
@@ -184,9 +186,9 @@ day, and the same seed repeats it exactly. GitHub plays 300 days with a new seed
 (`.github/workflows/soak.yml`, once it is on the main branch) and can be started by hand from the
 Actions tab.
 
-`npm run balance` plays dungeon levels many times with a standard party and reports wins,
-deaths, time and how much was cleared (`npm run balance -- 40 1:1 3:2` for 40 runs each of
-level 1 at 1★ and level 3 at 2★). Run it after changing monsters or battle numbers.
+`npm run balance` plays dungeon level 1 many times with a standard party at 1★, 2★ and 3★ and
+reports wins, deaths, time and how much was cleared (`npm run balance -- 40 1:1 1:3` for 40 runs each of
+level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
 Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
 `npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
 the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level

@@ -1,7 +1,8 @@
 // Balance sweep: plays dungeon levels headless many times with a standard party and reports
 // wins, deaths, time and how much of the level was cleared.
-// Usage: npm run balance                    levels 1, 2, 3 and 5 at 1★ and 2★, 20 runs each
-//        npm run balance -- 40 1:1 3:2 5:3   40 runs each of level:star cases
+// Usage: npm run balance                    level 1 (the goblin town) at 1★, 2★ and 3★, 20 runs each
+//        npm run balance -- 40 1:1 1:3       40 runs each of level:star cases
+// Only level 1 is checked for now (the owner's choice): deeper levels are not tuned yet.
 //        npm run balance -- --save           also keeps the results in scripts/balance.json
 //        npm run balance -- --check          compares with scripts/balance.json (GitHub runs this)
 // The dice are seeded, so the same game plays out the same way and a change in the numbers comes
@@ -17,7 +18,7 @@ const args = process.argv.slice(2),
   FILE = path.join(__dirname, 'balance.json'),
   // How far a case may move before --check calls it out.
   MOVE = { wins: 0.15, deaths: 0.5, secs: 0.3 };
-if (!cases.length) cases.push([1, 1], [1, 2], [2, 2], [3, 2], [5, 2]);
+if (!cases.length) cases.push([1, 1], [1, 2], [1, 3]);
 
 (async () => {
   const page = await open({ seed: 'balance' }),

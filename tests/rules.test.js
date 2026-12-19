@@ -65,7 +65,7 @@ module.exports = {
     withPage({ seed: 'rules' }, async page => {
       const r = await page.evaluate(noHealers => {
         eval('(' + noHealers + ')')();
-        startDungeon(2);
+        startDungeon(1);
         if (R.raf) cancelAnimationFrame(R.raf);
         // At the entrance, before any monster has woken.
         const u = R.units[0],
@@ -222,7 +222,7 @@ module.exports = {
       await newGame(page, 4);
       const r = await page.evaluate(() => {
         S.plots = S.plots.map((p, i) => (i < 3 ? { k: 'farm', l: 1, hp: 10 } : null));
-        S.unlocked = 40;
+        S.unlocked = 1;
         breakDamage(1);
         return [S.plots.filter(Boolean).every(p => p.hp >= 0), S.lodge.hp >= 0, S.pop >= 1];
       });

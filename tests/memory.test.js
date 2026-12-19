@@ -38,7 +38,7 @@ module.exports = {
       const dungeon = async () => {
         await page.evaluate(() => {
           UI.busy = false;
-          startDungeon(2);
+          startDungeon(1);
         });
         await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 60000 });
         await page.waitForTimeout(600);

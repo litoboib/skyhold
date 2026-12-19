@@ -190,7 +190,7 @@ module.exports = {
     await newGame(page);
     await page.evaluate(() => {
       UI.busy = false;
-      startDungeon(2);
+      startDungeon(1);
       R.speed = 0;
     });
     await page.waitForFunction(() => D3 && D3.R === R && T3.ready, null, { timeout: 30000 });

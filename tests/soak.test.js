@@ -2,8 +2,8 @@
 // and checks after every step that nothing impossible has happened. In the normal test run it
 // plays a few days; `npm run soak` plays many more (SOAK_DAYS=300 npm run soak for longer, and
 // SOAK_SEED=anything for a different game; a failure names the day, and the same seed repeats it).
-// Each day: summon when there is room, build or upgrade, promote, fight the next dungeon
-// level, then let a few hours pass (happiness, jobs, expeditions and breaks catch up).
+// Each day: summon when there is room, build or upgrade, promote, fight dungeon level 1 (only
+// level 1 is tested for now, the owner's choice: deeper levels are not tuned yet), then let a few hours pass (happiness, jobs, expeditions and breaks catch up).
 const { withPage, newGame, ok } = require('./lib');
 
 const DAYS = +process.env.SOAK_DAYS || 4,
@@ -113,9 +113,9 @@ const playDay = () => {
     }
   }
   for (const c of allC()) tryPromote(c);
-  // Fight the next level with whoever is in the party.
+  // Fight level 1 (the goblin town) with whoever is in the party.
   if (S.champs.length && !UI.busy) {
-    startDungeon(S.unlocked);
+    startDungeon(1);
     did.push(fight());
   }
   UI.msel = null;

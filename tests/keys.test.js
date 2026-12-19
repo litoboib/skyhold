@@ -77,7 +77,7 @@ module.exports = {
   'number keys pick a champion in battle, arrows move them': () =>
     withPage(async page => {
       await newGame(page);
-      await page.evaluate(() => startDungeon(2));
+      await page.evaluate(() => startDungeon(1));
       await page.waitForSelector('#rcv');
       await page.keyboard.press('1');
       eq(await page.evaluate(() => R.sel === R.units[0]), true, '1 picks the first');
@@ -168,7 +168,7 @@ module.exports = {
       ok(Math.hypot(b[0] - a[0], b[1] - a[1]) > 30, `the stick walked (${a} to ${b})`);
       eq(await page.locator('.stick:not([hidden])').count(), 0, 'the stick goes when let go');
       // In a battle the stick leads the party while exploring.
-      await page.evaluate(() => startDungeon(2));
+      await page.evaluate(() => startDungeon(1));
       await page.waitForFunction(() => window.R && R.t > 0.5);
       const r = await page.locator('#rcv').boundingBox(),
         rx = r.x + r.width / 4,
@@ -214,7 +214,7 @@ module.exports = {
         eq(await page.evaluate(() => TW.sel && TW.sel.pr === TPROPS[0]), true, 'its button looks');
         // Underground: a chest near the party's leader.
         await page.evaluate(() => {
-          startDungeon(2);
+          startDungeon(1);
           R.speed = 0;
           const c = R.map.chests[0];
           R.lead = R.units[0];

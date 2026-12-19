@@ -11,22 +11,10 @@
     "secs": 158,
     "cleared": 1
   },
-  "2:2": {
+  "1:3": {
     "wins": 1,
     "deaths": 0,
-    "secs": 86,
-    "cleared": 0.91
-  },
-  "3:2": {
-    "wins": 0.95,
-    "deaths": 0,
-    "secs": 183,
-    "cleared": 0.78
-  },
-  "5:2": {
-    "wins": 1,
-    "deaths": 0.2,
-    "secs": 191,
-    "cleared": 0.89
+    "secs": 108,
+    "cleared": 1
   }
 }

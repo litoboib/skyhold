@@ -94,7 +94,7 @@ module.exports = Object.fromEntries(
         }
         await page.evaluate(() => {
           UI.tab = 'town';
-          startDungeon(2);
+          startDungeon(1);
         });
         await page.waitForTimeout(300);
         await look('battle');
