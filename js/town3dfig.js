@@ -1,4 +1,5 @@
 import { regalia, outfitKey } from './regalia.js';
+import { lookBody, fitLook, lookKey } from './atelier.js';
 // The town in 3D, part 3 of 4 (js/town3d.js starts it): champions as animated figures, and
 // champions with a model of their own (T3CUSTOM).
 // ---------- champions ----------
@@ -16,7 +17,7 @@ const t3Hash = c => {
   for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return h >>> 0;
 };
-export const t3Body = c => (t3Hash(c) & 1 ? 'q-female-peasant' : 'q-male-peasant');
+export const t3Body = c => lookBody(c) || (t3Hash(c) & 1 ? 'q-female-peasant' : 'q-male-peasant');
 // Hair colours (the pack's hair is grey, to be coloured): a champion's comes from their name.
 const T3HAIR = ['#3b2a1e', '#5e3d22', '#1f1a17', '#a87d43', '#7a3318', '#8a8478'];
 export const t3Hair = c => T3HAIR[(t3Hash(c) >> 1) % T3HAIR.length];
@@ -83,6 +84,7 @@ const T3HELD = {
 /** @param {{ r: string, l: string, k: number, grip?: number[], shield?: number }} [hands] */
 export function t3Arm(o, c, hands = { r: 'hand_r', l: 'hand_l', k: 1 }) {
   have(T3);
+  fitLook(o, c);
   const kit = T3.kit,
     eq = (c && c.eq) || {},
     put = (bone, n, s, rot, at) => {
@@ -133,6 +135,7 @@ const T3ROLE = /** @type {Record<string, string>} */ ({ tank: 'tank-meshy' });
 // once it has arrived (until then the champion keeps the usual body).
 const packed = k => typeof A3D !== 'undefined' && !!A3D.custom && !!A3D.custom[k];
 export const t3CustomOf = c => {
+  if (c?.look && lookKey(c) !== '0000000') return null;
   const k = c && (T3CUSTOM[c.name] || T3ROLE[c.role]);
   return k && (packed(k) || !!(T3 && T3.rigs && T3.rigs[k])) ? k : null;
 };
@@ -394,6 +397,7 @@ export function t3Man(m, scene) {
   scene.add(g);
   return {
     outfit: outfitKey(c),
+    look: lookKey(c),
     g,
     o,
     mixer,
@@ -415,7 +419,13 @@ export function t3SyncMen(dt) {
   TW.men.forEach(m => {
     seen.add(m);
     let f = view.men.get(m);
-    if (f && (f.c !== m.c || f.outfit !== outfitKey(m.c) || f.own !== t3CustomOf(m.c))) {
+    if (
+      f &&
+      (f.c !== m.c ||
+        f.outfit !== outfitKey(m.c) ||
+        f.look !== lookKey(m.c) ||
+        f.own !== t3CustomOf(m.c))
+    ) {
       view.scene.remove(f.g);
       t3Free(f.g);
       f = null;

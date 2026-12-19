@@ -65,6 +65,7 @@ interface Champion {
 
   memories?: ChampionMemory[];
   missedRuns?: number;
+  look?: Record<string, number>;
   name: string;
   /** tank, healer, damage, enhancer, sabotager */
   role: string;
