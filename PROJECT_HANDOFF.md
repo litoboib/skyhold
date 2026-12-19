@@ -20,28 +20,41 @@ detail in `README.md`, `CLAUDE.md`, `LIVING_HOLD.md` and `docs/PORTING.md`. Snap
        them the leader, so the party follows.
     3. **Appearance editor** (`js/atelier.js`): a champion's look is saved as `c.look`
        (wording keys `look.*` in `js/text.js`).
-- Branch `claude/epic-cray-07hgh8` is level with `main`; **no pull request is open**.
-- Every check passes: lint, types, format, `npm test` (143), `npm run test:dist` (143), soak
-  (120 days), and GitHub's checks on #16.
+- Branch `claude/epic-cray-07hgh8` holds a new batch on top of `main`, **with no pull request
+  open yet**: Codex's checkpoint (below), merged and checked.
+- **Codex checkpoint (merged 19 December):**
+  - Appearance editor: shuffle per tab, trim colours, hide headgear, a sharper preview.
+    Changing only the build keeps an imported model (the Meshy tank); other look changes use the
+    standard figure (`rigCompatible`, `applyBuild` in `js/atelier.js`).
+  - **Elf healer on the standard figure:** healers get the female figure, blonde hair, elf ears,
+    a circlet and a white and green robe (`js/regalia.js`, `t3Arm` in `js/town3dfig.js`).
+  - Heal effects (`js/healcast.js`): a cast ring, sparkles on each healed champion, and a heal
+    pose in the dungeon (a `heal` clip if the model has one, else `shoot`).
+  - Holding the joystick still keeps the party walking (`js/stick.js`); the leader can aim
+    from the wheel with no one picked.
+  - Tests added: `atelier`, `elf`, `stickhold`, `wheelpreview`.
+- Every check passes: lint, types, format, `npm test` (150), `npm run test:dist` (150), soak
+  (120 days), and the balance check.
 - **Owner's rule: tests stay on dungeon level 1 (the goblin town).** No test, balance case or
   soak run enters a deeper level until the owner says otherwise.
 
 **Open questions for the owner**
 
-- A tank whose look was changed in the Appearance editor goes back to the usual body
-  (`t3CustomOf` returns null when `c.look` is set). Should a restyled tank keep the Meshy model?
+- Answered by the Codex checkpoint: a tank whose build only was changed keeps the Meshy model;
+  other look changes use the standard figure.
 - Still waiting on the owner: town economy Phase 0 audit; port prep 3 (plan doc, data export).
 
 **Next planned: a Meshy healer (female elf)**
 
-- The owner has a concept sheet (white and green robe, gold trim, long blonde hair) and will
-  make the model in Meshy, then put the file in the shared Drive folder.
+- The owner has a concept sheet (white and green robe, gold trim, long blonde hair) and may
+  make the model in Meshy, then put the file in the shared Drive folder. Until then healers use
+  the elf look on the standard figure. `T3ROLE.healer = 'healer-meshy'` is already mapped and
+  takes over once that pack exists.
 - Asked for: front view only for image-to-3D, solid (not see-through) cloth, about 5,000
   triangles, rigged, with **idle, walking, running, dead and one heal cast**. The sheet's
   "Revive" pose is **dropped**: permadeath means nothing revives.
 - To add it, follow "Adding a generated model" in section 7: put it in `art/custom/healer-meshy.glb`,
-  run `node scripts/packs.mjs`, set `T3ROLE.healer = 'healer-meshy'` and its `T3CLIPS` entry
-  in `js/town3dfig.js`. Mixamo-style hands get weapons through `t3Arm` as the tank does.
+  run `node scripts/packs.mjs`, and add its `T3CLIPS` entry in `js/town3dfig.js`. Mixamo-style hands get weapons through `t3Arm` as the tank does.
 - Biggest risk: automatic rigging of the long skirt and sleeves (stretching, cutting through
   legs). Check it walking in the 3D town and battle before committing.
 

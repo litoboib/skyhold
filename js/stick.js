@@ -4,17 +4,62 @@
 // still taps. While no thumb is on it, a faint outline of the stick waits at the bottom left
 // of each view, so players know it is there.
 import { keyScene, raidNudge, stickWalk } from './keys.js';
+import { R } from './raid.js';
 
 const STICK = {
   start: 12, // pixels a thumb slides before the stick takes over (less is a tap)
   reach: 50, // pixels from the centre to the stick's rim
   every: 0.2, // seconds between a battle's steps while the stick is held
 };
-/** @type {{ id: number, x: number, y: number, on: boolean, last: number, dir: number[] | null } | null} */
+/** @type {{ id: number, scene: string, x: number, y: number, on: boolean, last: number, dir: number[] | null } | null} */
 let held = null,
   swallow = false;
 /** @type {HTMLElement | null} */
 let el = null;
+let stepFrame = 0;
+/** @type {{raid: any, dest: any, leader: any} | null} */
+let march = null;
+
+// End only this thumb's march. An order from another input may already own R.dest.
+function stopMarch() {
+  cancelAnimationFrame(stepFrame);
+  stepFrame = 0;
+  if (march && R === march.raid && R.dest === march.dest) R.dest = null;
+  march = null;
+}
+
+// A steady thumb sends no pointermove events. Renew the short step in battle time
+// so even at 4x speed the party keeps moving until the player or the game stops it.
+function startMarch() {
+  const raid = R,
+    selected = R.sel;
+  let last = -Infinity;
+  function step() {
+    if (R !== raid || R.over || keyScene() !== 'raid') return resetStick();
+    if (
+      !held?.dir ||
+      !R.ex ||
+      R.auto ||
+      !R.speed ||
+      R.sel !== selected ||
+      (march && (R.dest !== march.dest || R.lead !== march.leader || R.lead.dead)) ||
+      R.units.some(u => !u.dead && (u.cast || u.dash || u.evadeUntil > R.t || (march && u.order)))
+    ) {
+      stopMarch();
+      return;
+    }
+    if (R.t - last >= STICK.every) {
+      last = R.t;
+      const before = R.dest;
+      raidNudge(held.dir[0], held.dir[1]);
+      // Reaching a monster can issue a focus order instead of a new destination.
+      if (!R.dest || before === R.dest) return stopMarch();
+      march = { raid, dest: R.dest, leader: R.lead };
+    }
+    stepFrame = requestAnimationFrame(step);
+  }
+  step();
+}
 
 // The views the stick works in: the canvas a thumb lands on must be in one of them.
 const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap canvas';
@@ -58,10 +103,12 @@ document.addEventListener(
   'pointerdown',
   e => {
     const tg = /** @type {Element} */ (e.target);
-    if (held || !tg.closest || !tg.closest(VIEWS) || !keyScene()) return;
+    if (held || !tg.closest || !tg.closest(VIEWS)) return;
+    const scene = keyScene();
+    if (!scene) return;
     const r = tg.getBoundingClientRect();
     if (e.clientX - r.left > r.width / 2) return;
-    held = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, last: 0, dir: null };
+    held = { id: e.pointerId, scene, x: e.clientX, y: e.clientY, on: false, last: 0, dir: null };
   },
   true,
 );
@@ -69,6 +116,7 @@ document.addEventListener(
   'pointermove',
   e => {
     if (!held || e.pointerId !== held.id) return;
+    if (held.scene !== keyScene()) return resetStick();
     const dx = e.clientX - held.x,
       dy = e.clientY - held.y,
       d = Math.hypot(dx, dy);
@@ -82,8 +130,16 @@ document.addEventListener(
     const k = Math.min(d, STICK.reach) / (d || 1);
     homes(true);
     show(held.x, held.y, dx * k, dy * k);
+    const starting = !held.dir;
     held.dir = d ? [dx / d, dy / d] : null;
-    if (keyScene() === 'raid') {
+    if (held.scene === 'raid') {
+      if (R.ex && !R.auto) {
+        if (d < STICK.start) {
+          held.dir = null;
+          stopMarch();
+        } else if (starting) startMarch();
+        return;
+      }
       const now = performance.now() / 1000;
       if (held.dir && now - held.last >= STICK.every) {
         held.last = now;
@@ -99,17 +155,27 @@ function tgCancel(/** @type {PointerEvent} */ e) {
   if (tg && tg.closest(VIEWS))
     tg.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true }));
 }
-function end(/** @type {PointerEvent} */ e) {
-  // The stick's own cancel (tgCancel) is for the view, not the end of the stick.
-  if (!held || e.pointerId !== held.id || !e.isTrusted) return;
-  if (held.on) {
-    e.stopPropagation();
-    swallow = true;
+function resetStick() {
+  stopMarch();
+  if (held?.on) {
     stickWalk(null);
     hide();
   }
   held = null;
 }
+function end(/** @type {PointerEvent} */ e) {
+  // The stick's own cancel (tgCancel) is for the view, not the end of the stick.
+  if (!held || e.pointerId !== held.id || !e.isTrusted) return;
+  if (held.on) {
+    e.stopPropagation();
+    swallow = e.type === 'pointerup';
+  }
+  resetStick();
+}
+window.addEventListener('blur', resetStick);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) resetStick();
+});
 document.addEventListener('pointerup', end, true);
 document.addEventListener('pointercancel', end, true);
 // A slide on the stick is never also a tap on the map.

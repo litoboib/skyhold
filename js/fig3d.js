@@ -8,7 +8,7 @@ import { lookKey } from './atelier.js';
 import { have } from './core.js';
 import { SET } from './settings.js';
 import { T3, t3Ensure, t3Free } from './town3d.js';
-import { T3Q, t3Arm, t3Body, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
+import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { RCOL } from './raid.js';
 
 const FIG = {
@@ -28,6 +28,8 @@ let ST = null;
 /** @type {Map<string, string>} */
 const pics = new Map();
 let waiting = 0;
+/** @type {Set<() => void>} */
+const pending = new Set();
 
 // True once the town's 3D art has loaded (the figures come from it); false without 3D.
 export function figReady() {
@@ -38,12 +40,16 @@ export function figReady() {
 // Calls back once the art is ready (at most once a second while waiting), so a screen that drew
 // role signs can draw the figures instead.
 export function figWhenReady(/** @type {() => void} */ cb) {
-  if (waiting || figReady() || typeof THREE === 'undefined' || !t3Ensure()) return;
+  if (figReady() || typeof THREE === 'undefined' || !t3Ensure()) return;
+  pending.add(cb);
+  if (waiting) return;
   waiting = window.setInterval(() => {
-    if (!T3 || figReady()) {
+    if (!T3 || !t3Ensure() || ST?.broken || figReady()) {
       clearInterval(waiting);
       waiting = 0;
-      if (figReady()) cb();
+      const callbacks = Array.from(pending);
+      pending.clear();
+      if (figReady()) callbacks.forEach(fn => fn());
     }
   }, 1000);
 }
@@ -79,6 +85,7 @@ const figKey = (/** @type {Champion} */ c) => {
   const eq = c.eq || {};
   return [
     c.name,
+    t3CustomOf(c),
     outfitKey(c),
     lookKey(c),
     c.role,
@@ -136,6 +143,9 @@ export function figPic(/** @type {Champion} */ c) {
   const key = figKey(c);
   const had = pics.get(key);
   if (had) return had;
+  // A single renderer serves portraits, champion sheets and the editor. A
+  // background redraw must neither replace the draft nor steal its canvas.
+  if (document.querySelector('#atelier[open]')) return '';
   try {
     const s = pose(c),
       yaw = s.yaw;
@@ -157,6 +167,7 @@ export function figPic(/** @type {Champion} */ c) {
 // Shows champion c's live figure in host (an element sized by the page), idling; a finger
 // turns it. Gives false (and shows nothing) without 3D or before the art has loaded.
 export function figMount(/** @type {HTMLElement} */ host, /** @type {Champion} */ c) {
+  if (document.querySelector('#atelier[open]') && !host.closest('#atelier')) return false;
   if (!figReady()) return false;
   try {
     const s = pose(c);

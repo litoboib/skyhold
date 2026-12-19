@@ -11,7 +11,8 @@ import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { raidUnitMarks } from './raiddraw.js';
 import { DCELL, delveSeen } from './delve.js';
 import { districtBanner, fxJolt, fxTick } from './fx.js';
-import { tfxVignette } from './townfx.js';
+import { drawHeal } from './healcast.js';
+import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, t3Fit, t3Verify } from './town3d.js';
 import { D3, LIGHT, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures } from './delve3dfig.js';
@@ -130,7 +131,7 @@ export function d3Draw() {
           : { x: f.x + (f.x2 - f.x) * (1 - f.t / 0.22), y: f.y + (f.y2 - f.y) * (1 - f.t / 0.22) };
     l.position.set(p.x * T3S, 0.8, p.y * T3S);
     l.color.set(f.k === 'bolt' ? f.col || '#9ab8ff' : '#7dffa8');
-    l.intensity = 5;
+    l.intensity = f.k === 'bolt' ? 5 : tfxOn() ? Math.min(5, f.t * 10) : 0;
   });
   // Doors swing, chests open.
   view.doors.forEach(o => {
@@ -328,10 +329,7 @@ function d3Overlay(W, H) {
         }
     } else if (f.k === 'heal') {
       const p = scr(f.x, 1.1, f.y);
-      x.fillStyle = 'rgba(125,255,168,.9)';
-      x.font = 'bold 14px sans-serif';
-      x.fillText('+', p.x - 9, p.y - (0.6 - f.t) * 26);
-      x.fillText('+', p.x + 9, p.y + 6 - (0.6 - f.t) * 32);
+      if (p.ok) drawHeal(x, p.x, p.y, f.t);
     } else if (f.k === 'puff') {
       const p = scr(f.x, 0.4, f.y);
       x.fillStyle = `rgba(200,200,190,${f.t * 0.8})`;

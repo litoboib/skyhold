@@ -5,6 +5,7 @@ import { t } from './text.js';
 import { DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
 import { RAID } from './dungeons.js';
 import { rand } from './core.js';
+import { emit } from './hooks.js';
 import { magePath } from './units.js';
 import { arcMul } from './town.js';
 import { elMul } from './combat.js';
@@ -316,6 +317,7 @@ export function raidHealUnit(u, t, amt, quiet) {
   if (t.dead) return;
   t.hp = Math.min(t.max, t.hp + amt);
   if (!quiet) {
+    emit('fx', 'restore', u, t);
     R.fx.push({ k: 'heal', x: t.x, y: t.y, t: 0.6 });
     R.fx.push({ k: 'beam', x: u.x, y: u.y, x2: t.x, y2: t.y, t: 0.25 });
   }
@@ -399,10 +401,16 @@ export function raidHeal(u, alive, aggro, only) {
       next: 1,
       from: u,
     });
+    emit('fx', 'restore', u, tgt);
+    R.fx.push({ k: 'heal', x: tgt.x, y: tgt.y, t: 0.6 });
     R.fx.push({ k: 'ring', x: tgt.x, y: tgt.y, r: 22, t: 0.5, col: '#7dffa8' });
   } else if (k.type === 'group') {
+    emit('fx', 'restore', u, u);
     alive.forEach(o => {
-      if (rdist(o, u) < k.range) raidHealUnit(u, o, base * k.pow, true);
+      if (!o.dead && rdist(o, u) < k.range) {
+        raidHealUnit(u, o, base * k.pow, true);
+        R.fx.push({ k: 'heal', x: o.x, y: o.y, t: 0.6 });
+      }
     });
     R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.7, col: '#7dffa8' });
   }

@@ -215,6 +215,25 @@ module.exports = {
     // Less motion asked for: glows that pulse with time hold still, so the shot cannot catch them
     // at another moment.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(1500);
+    // the camera eases after you: wait until it has stopped (5 frames in a row almost unmoved)
+    await page.waitForFunction(
+      () =>
+        new Promise(done => {
+          const at = () => (I3 && I3.look ? [I3.look.x, I3.look.z, I3.look.d] : [0, 0, 0]);
+          let n = 0,
+            last = at();
+          const step = () => {
+            const now = at();
+            n = now.every((v, i) => Math.abs(v - last[i]) < 1e-4) ? n + 1 : 0;
+            last = now;
+            if (n >= 5) done(true);
+            else requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }),
+      null,
+      { timeout: 30000 },
+    );
+    await page.waitForTimeout(500);
   }),
 };

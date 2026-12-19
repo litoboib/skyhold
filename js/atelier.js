@@ -1,13 +1,25 @@
 // Appearance is optional. Never mutate shared geometry or a shared material.
 import { t } from './text.js';
+import { vpick } from './core.js';
 const hex = {
   hair: ['', '#39201a', '#77402d', '#c85927', '#f5bd68', '#e7e6e2', '#22203e', '#c66080'],
   dye: ['', '#17c8bf', '#467bff', '#ad63e3', '#e93354', '#50ab57', '#ffc549', '#fff1d7'],
+  trim: ['', '#ffce60', '#d9e5fe', '#ef815f', '#6edcaf', '#78baff', '#cf9afe', '#343048'],
   skin: ['', '#cd9677', '#965f49', '#633b32', '#ffcfac'],
 };
-// How many choices each part has (their names are in js/text.js: look.cut.0 and so on). The
-// order matters: it is the order of lookKey's digits.
-const choices = { cut: 7, face: 4, build: 4, frame: 3, hair: 8, dye: 8, skin: 5 };
+// Keep the first seven digits stable for existing champions and cached portraits.
+const originalParts = ['cut', 'face', 'build', 'frame', 'hair', 'dye', 'skin'];
+const choices = {
+  cut: 7,
+  face: 4,
+  build: 4,
+  frame: 3,
+  hair: hex.hair.length,
+  dye: hex.dye.length,
+  skin: hex.skin.length,
+  trim: hex.trim.length,
+  hideHead: 2,
+};
 // The wording families, one per part (written out so the wording check sees them used).
 const NAMES = {
   cut: 'look.cut.',
@@ -17,16 +29,26 @@ const NAMES = {
   hair: 'look.hair.',
   dye: 'look.dye.',
   skin: 'look.skin.',
+  trim: 'look.trim.',
+  hideHead: 'look.hideHead.',
 };
-function index(c, k) {
-  const n = c.look?.[k];
+export function lookIndex(c, k) {
+  const n = c?.look?.[k];
   return Number.isInteger(n) && n >= 0 && n < choices[k] ? n : 0;
 }
-export const lookKey = c =>
-  Object.keys(choices)
-    .map(k => index(c, k))
-    .join('');
-export const lookBody = c => ['', 'q-male-peasant', 'q-female-peasant'][index(c, 'frame')];
+export const lookColor = (c, k) => hex[k]?.[lookIndex(c, k)] || '';
+export function lookKey(c) {
+  if (!c?.look) return '0000000';
+  const base = originalParts.map(k => lookIndex(c, k)).join('');
+  const trim = lookIndex(c, 'trim'),
+    hideHead = lookIndex(c, 'hideHead');
+  return trim || hideHead ? base + trim + hideHead : base;
+}
+export const defaultLook = c => lookKey(c) === '0000000';
+// The downloaded model has its own skin, outfit and hair, but supports all four builds.
+const rigParts = Object.keys(choices).filter(k => k !== 'build');
+export const rigCompatible = c => !c?.look || rigParts.every(k => !lookIndex(c, k));
+export const lookBody = c => ['', 'q-male-peasant', 'q-female-peasant'][lookIndex(c, 'frame')];
 
 function reshape(x, face) {
   const id = x.skeleton.bones.findIndex(b => b.name === 'Head');
@@ -121,18 +143,24 @@ export function fitLook(o, c) {
   if (!c?.look) return;
   const head = o.getObjectByName('Head');
   if (!head) return;
-  const cut = index(c, 'cut'),
-    face = index(c, 'face'),
-    hair = hex.hair[index(c, 'hair')],
-    dye = hex.dye[index(c, 'dye')],
-    skin = hex.skin[index(c, 'skin')];
+  const cut = lookIndex(c, 'cut'),
+    face = lookIndex(c, 'face'),
+    hair = lookColor(c, 'hair'),
+    dye = lookColor(c, 'dye'),
+    skin = lookColor(c, 'skin');
   o.traverse(x => {
     if (!x.isSkinnedMesh) return;
     const locks = /Hair/.test(x.name),
       body = /Superhero/.test(x.name);
     if (locks && cut) x.visible = false;
     if (body && face) reshape(x, face);
-    const tint = locks ? hair : body ? skin : x.name === 'MI_Shirt' ? dye : '';
+    const tint = locks
+      ? hair
+      : body
+        ? skin
+        : x.name === 'MI_Shirt' || x.name === 'Skyhold_Elf'
+          ? dye
+          : '';
     if (tint) {
       const mat = x.material.clone();
       mat.color.set(tint).multiplyScalar(body ? 1 : locks ? 1.4 : 2.5);
@@ -140,7 +168,10 @@ export function fitLook(o, c) {
     }
   });
   if (cut && cut !== 6) haircut(head, cut, hair || '#5c3526');
-  const build = index(c, 'build');
+  applyBuild(o, c);
+}
+export function applyBuild(o, c) {
+  const build = lookIndex(c, 'build');
   if (build) {
     const group = new THREE.Group();
     group.add(...o.children.slice());
@@ -155,14 +186,18 @@ export function fitLook(o, c) {
   }
 }
 
-export function editLook(champion, creating, { figMount, figWhenReady, save, draw, allC }) {
+export function editLook(
+  champion,
+  creating,
+  { figMount, figWhenReady, save, draw, allC, hasRig = _c => false },
+) {
   if (!champion || document.getElementById('atelier')) return;
   const draft = { ...champion, hero: creating || champion.hero, look: { ...champion.look } };
   const tabs = {
     Hair: ['cut', 'hair'],
     Face: ['face', 'skin'],
     Build: ['frame', 'build'],
-    Outfit: ['dye'],
+    Outfit: ['dye', 'trim', 'hideHead'],
   };
   const label = k => t('look.part.' + k),
     named = (k, n) => t(NAMES[k] + n);
@@ -171,7 +206,10 @@ export function editLook(champion, creating, { figMount, figWhenReady, save, dra
   const el = document.createElement('dialog');
   el.id = 'atelier';
   el.setAttribute('aria-label', t('look.title'));
-  el.innerHTML = `<header><div><small>${t('look.kicker')}</small><strong></strong></div><button data-do="cancel" aria-label="${t('look.cancel')}">✕</button></header><div class="mirror zoom"><div class="stage"></div><button data-do="zoom">${t('look.full')}</button></div><nav></nav><div class="options"></div><div class="err" role="status"></div><footer><button data-do="reset">${t('look.reset')}</button><button data-do="cancel">${t('look.cancel')}</button><button class="apply" data-do="apply">${t('look.apply')}</button></footer>`;
+  el.innerHTML = `<header><div><small>${t('look.kicker')}</small><strong></strong></div><button data-do="cancel" aria-label="${t('look.cancel')}">✕</button></header>
+    <div class="mirror zoom"><div class="stage"></div><button data-do="shuffle">${t('look.shuffle')}</button><button data-do="zoom">${t('look.full')}</button></div>
+    <nav></nav><div class="options"></div><div class="rig-note" aria-live="polite"></div>
+    <div class="err" role="status"></div><footer><button data-do="reset">${t('look.reset')}</button><button data-do="cancel">${t('look.cancel')}</button><button class="apply" data-do="apply">${t('look.apply')}</button></footer>`;
   const get = k => /** @type {HTMLElement} */ (el.querySelector(k));
   get('strong').textContent = champion.name || t('look.newHero');
   document.body.append(el);
@@ -179,6 +217,9 @@ export function editLook(champion, creating, { figMount, figWhenReady, save, dra
   const stage = get('.stage');
   function preview() {
     if (!el.open) return;
+    get('.rig-note').textContent = hasRig(champion)
+      ? t(rigCompatible(draft) ? 'look.rigOriginal' : 'look.rigStandard')
+      : '';
     if (!figMount(stage, draft)) {
       stage.textContent = t('look.no3d');
       if (!stage.dataset.wait) {
@@ -195,10 +236,14 @@ export function editLook(champion, creating, { figMount, figWhenReady, save, dra
       .join('');
     get('.mirror').classList.toggle('zoom', zoom);
     get('[data-do=zoom]').textContent = t(zoom ? 'look.full' : 'look.close');
+    get('[data-do=shuffle]').title = t('look.shuffleTab', { tab: t('look.tab.' + tab) });
     get('.options').innerHTML =
       tabs[tab]
         .map(k => {
-          const current = index(draft, k);
+          const current = lookIndex(draft, k);
+          if (k === 'hideHead') {
+            return `<div class="head-option"><span>${label(k)}</span><div role="group" aria-label="${label(k)}">${[0, 1].map(n => `<button data-key="hideHead" data-n="${n}" aria-pressed="${current === n}">${named(k, n)}</button>`).join('')}</div></div>`;
+          }
           return `<div class="dye-label">${label(k)}<span>${named(k, current)}</span></div><div class="rack">${Array.from(
             { length: choices[k] },
             (_, n) => named(k, n),
@@ -220,7 +265,7 @@ export function editLook(champion, creating, { figMount, figWhenReady, save, dra
     if (action === 'apply') {
       if (!creating && !allC().includes(champion)) return el.close();
       const old = champion.look;
-      if (lookKey(draft) === '0000000') delete champion.look;
+      if (defaultLook(draft)) delete champion.look;
       else champion.look = { ...draft.look };
       if (!creating && !save()) {
         if (old) champion.look = old;
@@ -237,6 +282,16 @@ export function editLook(champion, creating, { figMount, figWhenReady, save, dra
     if (key) draft.look[key] = Number(n);
     if (action === 'zoom') zoom = !zoom;
     if (action === 'reset') draft.look = {};
+    if (action === 'shuffle') {
+      // Change only the visible tab. A cosmetic roll must never advance combat's random stream.
+      const parts = tabs[tab],
+        before = lookKey(draft);
+      for (const part of parts) draft.look[part] = vpick([...Array(choices[part]).keys()]);
+      if (lookKey(draft) === before) {
+        const first = parts[0];
+        draft.look[first] = (draft.look[first] + 1) % choices[first];
+      }
+    }
     paint();
     if (key) get('[data-key="' + key + '"][data-n="' + n + '"]').focus({ preventScroll: true });
     if (next) get('[data-tab="' + tab + '"]').focus({ preventScroll: true });
