@@ -108,19 +108,24 @@ const standStill = page =>
     }),
   );
 
+// Models kept as separate files (assets/packs) are switched off, so the game run from source and
+// the single file (which has none) take the same pictures; tests/packs.test.js checks those.
 const shoot = (name, go) => () =>
-  withPage({ calm: true, seed: 'pictures' }, async page => {
-    // The game's fonts first, so text drawn on canvases uses them too.
-    await page.evaluate(() =>
-      Promise.all(
-        ['16px "Nunito Sans"', '700 16px "Nunito Sans"', '16px MedievalSharp'].map(f =>
-          document.fonts.load(f),
+  withPage(
+    { calm: true, seed: 'pictures', init: () => (window.SKYHOLD_PACKS = {}) },
+    async page => {
+      // The game's fonts first, so text drawn on canvases uses them too.
+      await page.evaluate(() =>
+        Promise.all(
+          ['16px "Nunito Sans"', '700 16px "Nunito Sans"', '16px MedievalSharp'].map(f =>
+            document.fonts.load(f),
+          ),
         ),
-      ),
-    );
-    await go(page);
-    await check(page, name);
-  });
+      );
+      await go(page);
+      await check(page, name);
+    },
+  );
 
 module.exports = {
   'start screen': shoot('start', async () => {}),

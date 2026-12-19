@@ -121,11 +121,15 @@ export function t3Arm(o, c) {
 //   with a breath when standing, a bob and lean when walking, a swing to strike and a fall.
 // Example: const T3CUSTOM = { Wrenik: 'mage1' };
 const T3CUSTOM = {};
+// A role's model, for every champion of that role without one of their own (a champion's own,
+// above, comes first). Models kept as separate files reach only the installable app and the
+// game run from source; elsewhere these champions keep the usual body.
+const T3ROLE = /** @type {Record<string, string>} */ ({ tank: 'tank-meshy' });
 // A model packed into the game (A3D.custom), or one downloaded as its own file (js/packs.js)
 // once it has arrived (until then the champion keeps the usual body).
 const packed = k => typeof A3D !== 'undefined' && !!A3D.custom && !!A3D.custom[k];
 export const t3CustomOf = c => {
-  const k = c && T3CUSTOM[c.name];
+  const k = c && (T3CUSTOM[c.name] || T3ROLE[c.role]);
   return k && (packed(k) || !!(T3 && T3.rigs && T3.rigs[k])) ? k : null;
 };
 // The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.

@@ -3,3 +3,4 @@ dist/
 tests/pictures/*.new.png
 coverage/
 dist-test/
+art/custom/*.glb
