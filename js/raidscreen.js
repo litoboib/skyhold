@@ -61,7 +61,10 @@ export function raidOpen() {
         (b.onclick = () => {
           if (!R) return;
           R.speed = Number(b.dataset.rs);
-          if (R.speed) {
+          // In a dungeon the pause button also resumes (there is no 1× button there).
+          if (R.ex)
+            R.speed = R.speed || b.classList.contains('on') ? 1 : 0; // (paused: resume)
+          else if (R.speed) {
             SET.bspeed = R.speed;
             saveSet();
           }
@@ -429,9 +432,17 @@ export function raidHud(full) {
   g('rmsg').classList.toggle('town-notice', R.mode === 'raid');
   g('rmsg').textContent = R.msgT > 0 ? R.msg : '';
   g('rmsg').classList.toggle('on', R.msgT > 0);
-  document
-    .querySelectorAll('[data-rs]')
-    .forEach(b => b.classList.toggle('on', Number(b.dataset.rs) === R.speed));
+  document.querySelectorAll('[data-rs]').forEach(b => {
+    const s = Number(b.dataset.rs);
+    b.classList.toggle('on', s === R.speed);
+    // Dungeons keep only the pause button, which resumes too (normal speed, never 2× or 4×).
+    b.hidden = !!R.ex && s > 0;
+    if (!s) {
+      const play = !!R.ex && !R.speed;
+      b.textContent = play ? '▶' : '❚❚';
+      b.setAttribute('aria-label', t(play ? 'raid.resume' : 'raid.pause'));
+    }
+  });
   const dodge = g('rdodge');
   dodge.hidden = !R.ex || R.auto;
   if (!dodge.hidden) {

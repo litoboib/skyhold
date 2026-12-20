@@ -595,6 +595,7 @@ export const TEXT = {
   'raid.map': 'Battle map',
   'raid.speed': 'Battle speed',
   'raid.pause': 'Pause',
+  'raid.resume': 'Resume',
   'raid.hud.break': '🏰 Dungeon break',
   'raid.hud.coming': '{mon} still coming',
   'raid.hud.broke': 'Broke into town',

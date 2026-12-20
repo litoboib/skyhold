@@ -7,7 +7,7 @@ function start() {
   summon();
   fight(1);
   R.gobs.forEach(g => (g.spawnAt = Infinity));
-  R.speed = 4;
+  R.speed = 1;
   raidSelect(R.units.find(u => u.beh === 'healer'));
 }
 

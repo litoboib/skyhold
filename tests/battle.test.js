@@ -105,6 +105,27 @@ module.exports = {
       );
       eq(r, ['defense', true, true], 'defense');
     }),
+  'a dungeon has no speed buttons: only pause, which also resumes at normal speed': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        SET.bspeed = 4; // chosen in a town defense: never carried into a dungeon
+        startDungeon(1);
+      });
+      const shown = () =>
+        page.evaluate(() => ({
+          speed: R.speed,
+          buttons: [...document.querySelectorAll('[data-rs]')]
+            .filter(b => !b.hidden)
+            .map(b => b.dataset.rs),
+          label: qs(document, '[data-rs="0"]').getAttribute('aria-label'),
+        }));
+      eq(await shown(), { speed: 1, buttons: ['0'], label: 'Pause' }, 'normal speed');
+      await page.click('[data-rs="0"]');
+      eq(await shown(), { speed: 0, buttons: ['0'], label: 'Resume' }, 'paused');
+      await page.click('[data-rs="0"]');
+      eq(await shown(), { speed: 1, buttons: ['0'], label: 'Pause' }, 'resumed');
+    }),
   'a healing badge shows on a portrait while heal over time works': () =>
     withPage(async page => {
       await newGame(page);
