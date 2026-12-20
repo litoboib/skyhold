@@ -51,6 +51,12 @@ At the far edge of each zone is a **gateway into mist level 2**, and every zone'
 different (the owner's examples: a tower that takes you up, a way underground, a way underwater).
 Levels 2 and beyond are not designed yet.
 
+**The zones sit side by side in a circle around the walls, and a party travels between them on
+foot, going left or right around the town.** To get from zone 1 to zone 4 they must cross zones
+2 and 3 (or go the other way, through 7, 6 and 5). With only 7 days out and a random landing
+spot, where you land matters: a party that needs something from a far zone has to cross every
+zone in between, with those zones' monsters and dangers, and still be able to eat on the way.
+
 | Zone | Theme (proposal)                                     | Its gateway onward (proposal)        |
 | ---- | ---------------------------------------------------- | ------------------------------------ |
 | 1    | Goblin outskirts (today's goblin town as a stand-in) | An old goblin mine: **underground**  |
@@ -155,8 +161,9 @@ game easier.
 - **H. Opening a gateway.** Proposal: each zone hides a few key clues; finding enough of them
   opens its gateway to the next level. Other choices: simply reaching it alive, or a guardian to
   defeat in front of it.
-- **J. How zones and levels connect.** Are all seven zones open from the start (each a different
-  kind of danger), or do they open one at a time, starting with the goblin zone? And do the seven
+- **J. How zones and levels connect.** Settled: the zones touch each other in a circle and a
+  party walks from one to the next, left or right. Still open: can a party walk into every zone
+  from the start (proposal: yes, the danger is what holds them back), and do the seven
   gateways all lead into **one shared level 2**, or does each lead to **its own** level 2 (a sky
   path, a deep path, a sea path...) that only joins the others near the end? How many levels deep
   does the mist go?
