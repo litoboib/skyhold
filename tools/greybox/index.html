@@ -65,7 +65,9 @@
     <div id="bar">
       <button data-view="game" aria-pressed="true">Game camera</button>
       <button data-view="square">Whole square</button>
+      <button data-view="inn">Inn</button>
       <button data-view="town">Town</button>
+      <button id="dusk" aria-pressed="false">Evening</button>
       <button id="names" aria-pressed="true">Names</button>
       <button id="mist" aria-pressed="true">Mist</button>
     </div>
@@ -77,10 +79,10 @@
       'use strict';
       // ---------- the layout (units: the game's 3D units; north is -z) ----------
       const L = {
-        square: 13, // the Great Square's radius
+        square: 20, // the Great Square's radius
         street: 3.2, // street width
-        ring: 28, // the ring road around the inner town
-        wall: 62, // the town wall
+        ring: 42, // the ring road around the inner town
+        wall: 88, // the town wall
         storey: 1.3,
         // The streets out of the square, by compass bearing (0 = north, clockwise), as on the map.
         streets: [
@@ -89,7 +91,7 @@
           { deg: 88, to: 'River Gate' },
           { deg: 140, to: "Healers' Guild" },
           { deg: 180, to: 'South Gate' },
-          { deg: 228, to: 'Inn' },
+          { deg: 228, to: 'Mill Lane' },
           { deg: 272, to: 'West Gate' },
         ],
       };
@@ -107,14 +109,14 @@
       document.body.prepend(ren.domElement);
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x8d939b);
-      const mist = new THREE.Fog(0x8d939b, 40, 95);
+      const mist = new THREE.Fog(0x8d939b, 55, 130);
       scene.fog = mist;
       const cam = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
       scene.add(new THREE.HemisphereLight(0xdfe4ea, 0x55524a, 1.6));
       const sun = new THREE.DirectionalLight(0xffffff, 1.9);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
-      Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 160 });
+      Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 160 });
       scene.add(sun, sun.target);
 
       const mats = {};
@@ -185,15 +187,26 @@
       }
 
       // The fountain in the middle of the square.
-      cyl(2.2, 0.5, 0, 0, 0xa7a49b, 0, 24);
-      cyl(1.9, 0.08, 0, 0, 0x5d6f7d, 0.45, 24);
-      cyl(0.3, 1.5, 0, 0, 0xa7a49b);
-      cyl(0.25, 0.25, 0, 0, 0xa7a49b, 1.5, 16, 0.9);
+      // Two steps up to it, a wide basin, and a statue on a pillar in the middle.
+      cyl(5.2, 0.15, 0, 0, 0xa09a8e, 0, 32);
+      cyl(4.6, 0.15, 0, 0, 0xa7a196, 0.15, 32);
+      cyl(3.6, 0.6, 0, 0, 0xa7a49b, 0.3, 32);
+      cyl(3.3, 0.08, 0, 0, 0x5d6f7d, 0.84, 32);
+      cyl(0.9, 0.6, 0, 0, 0xa7a49b, 0.3, 16);
+      cyl(0.45, 2.2, 0, 0, 0xa7a49b, 0.9, 12);
+      cyl(0.3, 0.3, 0, 0, 0xa7a49b, 2.0, 16, 1.4);
+      cyl(0.35, 1.6, 0, 0, 0x8e8a82, 3.1, 10, 0.2);
+      // A low kerb around the square, broken where each street comes in.
+      for (let deg = 0; deg < 360; deg += 4) {
+        if (L.streets.some(st => Math.abs(((deg - st.deg + 540) % 360) - 180) < 6)) continue;
+        const [x, z] = at(deg, L.square);
+        box(1.5, 0.25, 0.4, x, z, 0x8b867c, 0, facing(deg));
+      }
 
       // Market stalls on the square's east side (the Market District lies beyond them).
-      for (let i = 0; i < 11; i++) {
-        const deg = 35 + i * 13,
-          r = i % 2 ? 9.6 : 7.4,
+      for (let i = 0; i < 16; i++) {
+        const deg = 32 + i * 8.5,
+          r = i % 2 ? 15.5 : 12,
           [x, z] = at(deg, r),
           g = new THREE.Group();
         for (const [px, pz] of [
@@ -234,18 +247,21 @@
         }
       }
       const nearLandmark = (deg, a, b) => deg > a && deg < b;
-      row(L.square + 3.2, 4.2, 4.4, 2);
+      row(L.square + 3.2, 4.2, 4.4, 2, deg => deg > 186 && deg < 222);
+      row(L.square + 11, 4, 4.2, 2, deg => deg > 188 && deg < 222);
       row(
         L.ring - L.street / 2 - 2.6,
         3.8,
         4.2,
         2,
         deg =>
-          nearLandmark(deg, 130, 152) || nearLandmark(deg, 255, 268) || nearLandmark(deg, 205, 222),
+          nearLandmark(deg, 133, 150) || nearLandmark(deg, 256, 267) || nearLandmark(deg, 186, 224),
       );
       row(L.ring + L.street / 2 + 2.6, 3.8, 4.2, 1, deg => deg > 20 && deg < 70);
       row(L.ring + 12, 3.6, 4, 1, deg => deg > 20 && deg < 70);
       row(L.ring + 20, 3.6, 4, 1, deg => (deg > 20 && deg < 70) || deg > 340 || deg < 15);
+      row(L.ring + 28, 3.6, 4, 1, deg => (deg > 20 && deg < 70) || deg > 330 || deg < 25);
+      row(L.ring + 36, 3.6, 4, 1, deg => (deg > 20 && deg < 70) || deg > 330 || deg < 25);
 
       // The named buildings of the first district, larger than the houses around them.
       function landmark(name, deg, r, w, d, storeys, extra) {
@@ -260,7 +276,7 @@
         m.castShadow = m.receiveShadow = true;
         g.add(m);
       };
-      landmark("Healers' Guild", 141, 22.6, 6.5, 5.5, 2, (g, w, d, h) =>
+      landmark("Healers' Guild", 141, L.ring - 5, 6.5, 5.5, 2, (g, w, d, h) =>
         part(
           g,
           new THREE.BoxGeometry(1.6, h + 2.6, 1.6),
@@ -270,16 +286,13 @@
           -d / 2 + 0.6,
         ),
       );
-      landmark('Blacksmith', 261, 22.6, 6, 5, 1, (g, w, d, h) => {
+      landmark('Blacksmith', 261, L.ring - 5, 6, 5, 1, (g, w, d, h) => {
         part(g, new THREE.BoxGeometry(0.9, h + 2.4, 0.9), 0x7d7a74, -w / 2 + 0.8, (h + 2.4) / 2, 0);
         part(g, new THREE.BoxGeometry(3, 0.1, 2.4), 0x7d7a74, 0, 1.9, d / 2 + 1.2);
       });
-      landmark('Inn', 214, 22.6, 7.5, 6, 3, (g, w, d) =>
-        part(g, new THREE.BoxGeometry(0.1, 0.9, 0.9), 0x6a6258, w / 2 + 0.3, 2.4, d / 2 - 0.8),
-      );
       // Further out, past the first district: seen in the distance, through the mist.
       const keep = (() => {
-        const [x, z] = at(0, 50);
+        const [x, z] = at(0, 72);
         box(22, 2.5, 14, x, z + 2, 0x8b8880);
         box(12, 9, 9, x, z, 0xa09d95, 2.5);
         for (const [dx, dz] of [
@@ -293,23 +306,190 @@
       })();
       LANDMARK['Town Keep'] = keep;
       {
-        const [x, z] = at(45, 40);
+        const [x, z] = at(45, 56);
         house(8, 14, 3, x, z, facing(45) + Math.PI / 2, 0xa8a59d);
-        const [sx, sz] = at(45, 46);
+        const [sx, sz] = at(45, 62);
         cyl(1.6, 9, sx, sz, 0xa8a59d, 0, 4);
         cyl(1.6, 5, sx, sz, 0x7d7a74, 9, 4, 0.01);
         LANDMARK.Church = [x, 13, z];
       }
       // The town wall and its towers.
-      const wallSeg = 40;
+      const wallSeg = 56;
       for (let i = 0; i < wallSeg; i++) {
         const deg = (i / wallSeg) * 360,
           [x, z] = at(deg, L.wall),
           gate = [88, 180, 272].some(g => Math.abs(((deg - g + 540) % 360) - 180) < 5);
         if (!gate)
           box((Math.PI * 2 * L.wall) / wallSeg + 0.3, 5, 1.6, x, z, 0x8b8880, 0, facing(deg));
-        if (i % 4 === 0 || gate) cyl(2, 7, ...at(deg + (gate ? 4.5 : 0), L.wall), 0x8b8880, 0, 10);
+        if (i % 5 === 0 || gate) cyl(2, 7, ...at(deg + (gate ? 4.5 : 0), L.wall), 0x8b8880, 0, 10);
         if (gate) cyl(2, 7, ...at(deg - 4.5, L.wall), 0x8b8880, 0, 10);
+      }
+
+      // ---------- the Great Square's furniture ----------
+      // Lamps glow in the evening (the Evening button); each has a light of its own then.
+      const glow = new THREE.MeshBasicMaterial({ color: 0x55534e }),
+        lamps = [];
+      function lamp(x, z, h = 2.6) {
+        cyl(0.09, h, x, z, 0x4a4640, 0, 8);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.34), glow);
+        head.position.set(x, h + 0.2, z);
+        scene.add(head);
+        const l = new THREE.PointLight(0xffb060, 0, 9, 1.6);
+        l.position.set(x, h + 0.1, z);
+        scene.add(l);
+        lamps.push(l);
+      }
+      // Lamps around the square's edge, two at each street mouth.
+      for (const st of L.streets)
+        for (const side of [-1, 1]) {
+          const [x, z] = at(st.deg + side * 7, L.square - 1.2);
+          lamp(x, z);
+        }
+      // Trees in round planters, and benches facing the fountain, on the quiet west side.
+      for (const deg of [200, 245, 300, 335]) {
+        const [x, z] = at(deg, L.square - 5.5);
+        cyl(1.3, 0.55, x, z, 0x8b867c, 0, 16);
+        cyl(0.22, 1.8, x, z, 0x5e5246, 0.55, 8);
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 9), mat(0x6f7a62));
+        crown.position.set(x, 3.2, z);
+        crown.castShadow = true;
+        scene.add(crown);
+      }
+      for (const deg of [222, 268, 318, 0, 180]) {
+        const [x, z] = at(deg, 8.5);
+        box(1.8, 0.45, 0.55, x, z, 0x7a7266, 0, facing(deg));
+      }
+      // The notice board, where quests and news are posted, by the street to the keep.
+      {
+        const [x, z] = at(12, L.square - 4);
+        box(2.2, 1.4, 0.15, x, z, 0x6a6258, 0.6, facing(12));
+        box(0.15, 2.1, 0.15, ...at(9, L.square - 4), 0x4a4640);
+        box(0.15, 2.1, 0.15, ...at(15, L.square - 4), 0x4a4640);
+        LANDMARK['Notice board'] = [x, 3, z];
+      }
+
+      // ---------- the Inn (7 on the map): a courtyard opening on the street to the square ----------
+      const inn = new THREE.Group(),
+        innDeg = 204,
+        innR = L.square + 12; // its courtyard gate opens onto the square
+      {
+        const add = (geo, c, x, y, z, m) => {
+          const o = new THREE.Mesh(geo, m || mat(c));
+          o.position.set(x, y, z);
+          o.castShadow = o.receiveShadow = true;
+          inn.add(o);
+          return o;
+        };
+        const S = L.storey,
+          W = 0xb7b0a2,
+          ROOF = 0x6f6a63,
+          WOOD = 0x6a5c4c;
+        // The main house: three storeys, its long front facing the courtyard (+z, toward the
+        // square). The courtyard runs from z = 4 to z = 11.
+        add(new THREE.BoxGeometry(11, 3 * S, 7), W, 0, 1.5 * S, 0);
+        const rr = 7.5 / Math.sqrt(3),
+          rg = new THREE.CylinderGeometry(rr, rr, 11.6, 3);
+        rg.rotateZ(Math.PI / 2);
+        rg.rotateX(-Math.PI / 2);
+        add(rg, ROOF, 0, 3 * S + rr * 0.4, 0).scale.y = 0.8;
+        // A gable over the door, chimneys, the door and a porch roof.
+        add(new THREE.BoxGeometry(3, 1.3, 1), W, 0, 3 * S + 0.6, 3.4);
+        add(new THREE.BoxGeometry(0.9, 2.6, 0.9), 0x8b867c, -4.2, 3 * S + 1.8, -1.2);
+        add(new THREE.BoxGeometry(0.9, 2.2, 0.9), 0x8b867c, 3.8, 3 * S + 1.6, 1);
+        add(new THREE.BoxGeometry(1.5, 2, 0.1), 0x4a4038, 0, 1, 3.55);
+        add(new THREE.BoxGeometry(5, 0.12, 1.8), ROOF, 0, 2.4, 4.3).rotation.x = 0.25;
+        for (const x of [-2.3, 2.3])
+          add(new THREE.BoxGeometry(0.15, 2.3, 0.15), WOOD, x, 1.15, 5.1);
+        // Windows: dark by day, warm in the evening.
+        const win = new THREE.MeshBasicMaterial({ color: 0x3e3c3a });
+        inn.userData.win = win;
+        for (let fl = 0; fl < 3; fl++)
+          for (const x of [-4.2, -2.6, 2.6, 4.2])
+            if (fl || Math.abs(x) > 2.4)
+              add(new THREE.BoxGeometry(0.8, 0.8, 0.06), 0, x, fl * S + 0.75, 3.53, win);
+        // The east wing: two storeys, along the courtyard's side.
+        add(new THREE.BoxGeometry(4.5, 2 * S, 7), W, 7.75, S, 6.5);
+        const wr = 5 / Math.sqrt(3),
+          wg = new THREE.CylinderGeometry(wr, wr, 7.4, 3);
+        wg.rotateX(-Math.PI / 2);
+        wg.rotateY(Math.PI / 2);
+        wg.rotateZ(0);
+        const wing = add(wg, ROOF, 7.75, 2 * S + wr * 0.4, 6.5);
+        wing.rotation.set(0, Math.PI / 2, 0);
+        wing.scale.y = 0.8;
+        for (const z of [4.5, 6.5, 8.5])
+          add(new THREE.BoxGeometry(0.06, 0.8, 0.8), 0, 5.47, S + 0.75, z, win);
+        // The stable on the west side: open to the courtyard, with hay.
+        add(new THREE.BoxGeometry(5, 2.4, 0.2), WOOD, -8, 1.2, 3.6);
+        add(new THREE.BoxGeometry(0.2, 2.4, 6.5), WOOD, -10.4, 1.2, 6.8);
+        add(new THREE.BoxGeometry(5.6, 0.15, 7), ROOF, -8, 2.6, 6.8).rotation.z = -0.18;
+        for (const z of [6, 8.5]) add(new THREE.BoxGeometry(1.1, 0.8, 1.1), 0xb6a56f, -9.2, 0.4, z);
+        // The courtyard: a low wall with a gate on the street, tables with benches, a well.
+        add(new THREE.BoxGeometry(18, 0.04, 8), 0xa39d90, -0.6, 0.02, 7.5);
+        for (const [x, w] of [
+          [-6.2, 8.4],
+          [5.4, 6.4],
+        ])
+          add(new THREE.BoxGeometry(w, 0.9, 0.4), 0x8b867c, x, 0.45, 11.4);
+        for (const x of [-1.6, 1.6])
+          add(new THREE.BoxGeometry(0.5, 2.2, 0.5), 0x8b867c, x, 1.1, 11.4);
+        add(new THREE.BoxGeometry(3.7, 0.4, 0.5), WOOD, 0, 2.3, 11.4);
+        for (const [x, z] of [
+          [-3.5, 6.6],
+          [-0.5, 8.6],
+          [2.5, 6.6],
+          [-3.5, 9.6],
+        ]) {
+          add(new THREE.CylinderGeometry(0.6, 0.6, 0.08, 12), WOOD, x, 0.75, z);
+          add(new THREE.CylinderGeometry(0.12, 0.12, 0.75, 6), WOOD, x, 0.37, z);
+          for (const dx of [-1, 1])
+            add(new THREE.BoxGeometry(0.3, 0.45, 1.1), WOOD, x + dx * 0.95, 0.22, z);
+        }
+        add(new THREE.CylinderGeometry(0.8, 0.8, 0.8, 14), 0x8b867c, 3.3, 0.4, 9.6);
+        // The hanging sign by the gate.
+        add(new THREE.BoxGeometry(0.1, 2.8, 0.1), WOOD, 2.4, 1.4, 12.2);
+        add(new THREE.BoxGeometry(1, 0.1, 0.1), WOOD, 2.85, 2.75, 12.2);
+        add(new THREE.BoxGeometry(0.06, 0.8, 0.8), 0x9a7b4a, 3.2, 2.2, 12.2);
+        const [x, z] = at(innDeg, innR);
+        inn.position.set(x, 0, z);
+        inn.rotation.y = facing(innDeg);
+        scene.add(inn);
+        // Lanterns at the gate and over the door.
+        for (const [lx, lz, h] of [
+          [-1.6, 12, 2.4],
+          [1.6, 12, 2.4],
+          [0, 4.2, 2.2],
+        ]) {
+          const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            inn.rotation.y,
+          );
+          lamp(x + v.x, z + v.z, h);
+        }
+        LANDMARK['The Inn'] = [x, 7.5, z];
+        LANDMARK.Stable = (() => {
+          const v = new THREE.Vector3(-8, 0, 6.8).applyAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            inn.rotation.y,
+          );
+          return [x + v.x, 4, z + v.z];
+        })();
+      }
+      // Evening: the sun low and warm, the sky dim, lamps and windows lit.
+      let duskOn = false;
+      const hemi = scene.children.find(o => o.isHemisphereLight);
+      function setDusk(on) {
+        duskOn = on;
+        hemi.intensity = on ? 0.55 : 1.6;
+        hemi.color.set(on ? 0x8a93b8 : 0xdfe4ea);
+        sun.intensity = on ? 0.7 : 1.9;
+        sun.color.set(on ? 0xff9a5a : 0xffffff);
+        const sky = on ? 0x3a3d52 : 0x8d939b;
+        scene.background.set(sky);
+        mist.color.set(sky);
+        lamps.forEach(l => (l.intensity = on ? 9 : 0));
+        glow.color.set(on ? 0xffc070 : 0x55534e);
+        inn.userData.win.color.set(on ? 0xffb35a : 0x3e3c3a);
       }
 
       // Champions, for size: a few on the square.
@@ -318,6 +498,7 @@
         [4.2, 4.6],
         [-5, 2],
         [1, -8],
+        [-9, 12],
       ]) {
         cyl(0.28, 0.85, x, z, 0x3d6b9e, 0, 10);
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), mat(0xd7b59a));
@@ -369,7 +550,7 @@
       }
 
       // ---------- the camera: the game's own (high and tilted), with a few set distances ----------
-      const VIEWS = { game: 19, square: 42, town: 120 };
+      const VIEWS = { game: 19, square: 62, inn: 26, town: 170 };
       const look = new THREE.Vector3(0, 0, 4);
       let dist = VIEWS.game;
       function frame() {
@@ -385,8 +566,8 @@
         sun.position.set(look.x - 22, 40, look.z + 14);
         sun.target.position.copy(look);
         const k = Math.max(1, dist / 19);
-        mist.near = mistOn ? 40 * k : 1e4;
-        mist.far = mistOn ? 95 * k : 2e4;
+        mist.near = mistOn ? 55 * k : 1e4;
+        mist.far = mistOn ? 130 * k : 2e4;
         names.forEach(s => (s.visible = namesOn));
         ren.render(scene, cam);
       }
@@ -397,7 +578,13 @@
       document.querySelectorAll('[data-view]').forEach(b =>
         b.addEventListener('click', () => {
           dist = VIEWS[b.dataset.view];
-          if (b.dataset.view !== 'game') look.set(0, 0, 0);
+          if (b.dataset.view === 'inn') {
+            const v = new THREE.Vector3(0, 0, 7).applyAxisAngle(
+              new THREE.Vector3(0, 1, 0),
+              inn.rotation.y,
+            );
+            look.set(inn.position.x + v.x, 0, inn.position.z + v.z);
+          } else if (b.dataset.view !== 'game') look.set(0, 0, 0);
           press('[data-view]', false);
           b.setAttribute('aria-pressed', true);
           frame();
@@ -406,6 +593,11 @@
       document.getElementById('names').onclick = e => {
         namesOn = !namesOn;
         e.currentTarget.setAttribute('aria-pressed', namesOn);
+        frame();
+      };
+      document.getElementById('dusk').onclick = e => {
+        setDusk(!duskOn);
+        e.currentTarget.setAttribute('aria-pressed', duskOn);
         frame();
       };
       document.getElementById('mist').onclick = e => {
@@ -427,7 +619,7 @@
           pts.set(e.pointerId, [e.clientX, e.clientY]);
           const [c, d] = [...pts.values()],
             now = Math.hypot(c[0] - d[0], c[1] - d[1]);
-          if (pinch) dist = Math.min(160, Math.max(8, dist * (pinch / now)));
+          if (pinch) dist = Math.min(220, Math.max(8, dist * (pinch / now)));
           pinch = now;
         } else {
           const k = (dist * 1.25) / innerHeight;
@@ -446,7 +638,7 @@
       addEventListener(
         'wheel',
         e => {
-          dist = Math.min(160, Math.max(8, dist * Math.exp(e.deltaY * 0.001)));
+          dist = Math.min(220, Math.max(8, dist * Math.exp(e.deltaY * 0.001)));
           frame();
         },
         { passive: true },
