@@ -57,6 +57,10 @@ and 3 is not designed yet.
 **A party can always go back up.** If they cannot push further (too hard, low on food, hurt),
 they can return to an earlier level of the same zone, and from level 1 cross into other zones.
 
+**Only level 1 lets you cross sideways.** On level 2 and below a party cannot walk into a
+neighbouring zone's level; the only way to another zone is back up to level 1 and across. So it
+matters to reach the right zone on level 1 before going down.
+
 **The zones sit side by side in a circle around the walls, and a party travels between them on
 foot, going left or right around the town.** To get from zone 1 to zone 4 they must cross zones
 2 and 3 (or go the other way, through 7, 6 and 5). With only 7 days out and a random landing
@@ -175,8 +179,8 @@ game easier.
   party walks between them on level 1; each zone is its own dungeon, three levels deep; a party
   can go back to earlier levels. Every zone is open from the start, but each is large, so far
   zones are a long walk. Still open: do the seven level 3s stay separate to the
-  end, or do they meet somewhere (where the truth of the mist lies)? Can a party at level 2 or 3
-  cross sideways into a neighbouring zone's same level, or only on level 1?
+  end, or do they meet somewhere (where the truth of the mist lies)? (Settled: no crossing
+  sideways below level 1.)
 - **I. The story.** Who tells it (an old scholar in town, the journals you find, the mist itself)?
   What the mist really is: not decided yet; ideas to be suggested.
 - **G. Losing everyone:** if every champion dies (in the mist or of poverty), the town falls, as
