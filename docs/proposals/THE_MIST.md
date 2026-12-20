@@ -22,7 +22,7 @@ everyone must pay tax: a champion with no money dies. Permadeath stays: the dead
 - **Seven days in the mist = 7 real hours. The 30-day wait = 30 real hours.**
 - **Sleeping speeds time up** for the party in the mist (for example 4×), but while they sleep
   they gather less, find less and are easier to ambush. They still get hungry.
-- See section 11, question A: what happens while the app is closed.
+- The mist's clock only runs while you are in the game (section 11, A).
 
 ## 3. The town
 
@@ -115,11 +115,11 @@ game easier.
 
 ## 11. Open questions for the owner
 
-- **A. Time while the app is closed.** Does the mist clock keep running when the game is shut?
-  If it does, closing the app overnight (8 hours) would pass 8 days: the trip would end, and a
-  party with no food would starve while the player sleeps. Choices: (1) the clock runs always,
-  and the party lives on its own (camping and eating automatically) while you are away; (2) the
-  mist clock only runs while you play; (3) it runs while away, but hunger and danger pause.
+- **A. Time while the app is closed — decided (20 December): the mist only runs while you are
+  in the game.** A trip's days, hunger, fights and gathering stop while the game is shut and
+  carry on when you come back, so a party never starves while you sleep. A 7-day trip takes 7
+  hours of play. Still to settle: does the town's side (tax, the 30-day wait, town life) keep
+  running while the game is shut, as the town clock does today?
 - **B. Playing 7 hours.** A trip is 7 real hours. Is the party meant to act on its own (auto
   hunting and camping) when you are not steering, with you dropping in to fight and choose?
 - **C. Lucky portals.** What does one do: send the party home early with their loot, lead to a
