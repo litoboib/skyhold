@@ -6,9 +6,11 @@ from the owner's answers; open questions are in section 11.
 ## 1. In one paragraph
 
 Skyhold becomes a walled town surrounded by mist. Only one district of the town is open at the
-start; more open as the town grows. The mist is the dungeon: seven rings around the walls, each
-harder than the last and each with its own kind of monster (wraiths, winter beasts, the undead
-and so on). A party steps through the town portal and lands somewhere random outside the walls.
+start; more open as the town grows. The mist is the dungeon. Its first level is the land around
+the walls, cut into **seven zones like slices of a pie**, each with its own kind of monster
+(wraiths, winter beasts, the undead and so on) and each harder the further it reaches from the
+walls. At the far end of every zone stands a **way into the next level of the mist**: a tower
+that climbs up, a passage underground, a road under the water. A party steps through the town portal and lands somewhere random outside the walls.
 From then on they are **locked out for 7 days**: they hunt, gather and eat to stay alive, and
 when the 7 days are up they are pulled back to town from wherever they stand. Champions who went
 out cannot go again for 30 days. Those who stay home run the town and live their lives, and
@@ -34,35 +36,43 @@ is about surviving and bringing things home; the story is about the mist itself.
   a smithy, a healers' guild, an inn and gates.
 - **Districts open one at a time.** The game starts with one district (proposal: the Great
   Square with the smithy, healers and inn around it). Others open as the town reaches
-  milestones (proposal: clearing a mist ring, or the town's level).
+  milestones (proposal: reaching a new mist zone or level, or the town's level).
 - The existing buildings (plots, jobs, the lodge, the Magic Tower, the market, Living Hold's
   quests and bonds) move into those districts rather than being replaced.
 
-## 4. The mist: seven rings
+## 4. The mist: seven zones, then deeper levels
 
-| Ring | Theme (proposal)                                     | Unlocks after  |
-| ---- | ---------------------------------------------------- | -------------- |
-| 1    | Goblin outskirts (today's goblin town as a stand-in) | start          |
-| 2    | Wraith marsh                                         | ring 1 cleared |
-| 3    | Bandit ruins                                         | ring 2         |
-| 4    | Winter wastes (frost beasts)                         | ring 3         |
-| 5    | Undead fields                                        | ring 4         |
-| 6    | Burning lands                                        | ring 5         |
-| 7    | The heart of the mist (bosses)                       | ring 6         |
+**Mist level 1** is the land all around the town walls, split into seven zones like slices of a
+pie. Each zone starts at the walls and runs outward, and **the further out, the harder the
+monsters**: near the walls even a starting party should survive; at the far edge only a strong
+one will.
 
-- **The further out, the harder the monsters.** Ring 1, just outside the walls, is the
-  gentlest: a starting party should survive it.
+At the far edge of each zone is a **gateway into mist level 2**, and every zone's gateway is
+different (the owner's examples: a tower that takes you up, a way underground, a way underwater).
+Levels 2 and beyond are not designed yet.
+
+| Zone | Theme (proposal)                                     | Its gateway onward (proposal)        |
+| ---- | ---------------------------------------------------- | ------------------------------------ |
+| 1    | Goblin outskirts (today's goblin town as a stand-in) | An old goblin mine: **underground**  |
+| 2    | Wraith marsh                                         | A drowned temple: **underwater**     |
+| 3    | Bandit ruins                                         | A broken watchtower: **up**          |
+| 4    | Winter wastes (frost beasts)                         | Ice caves under a frozen peak        |
+| 5    | Undead fields                                        | A great crypt: **underground**       |
+| 6    | Burning lands                                        | A volcano's throat                   |
+| 7    | Thornwood (giant beasts and spiders)                 | A tree so tall it reaches the clouds |
+
 - **The goal is to gather, not to clear.** There is no "kill them all": a trip is about bringing
   back as much as possible (food, materials, loot) before the 7 days end and the party is pulled
   home. Out there the party also finds **clues to what the mist is** (proposal: ruins, journals of
-  those lost before, strange objects, survivors), and the clues found in one ring point the way
-  into the next. The truth, and the way out, lie at the heart of the mist in ring 7. (Still to
-  settle: exactly what opens the next ring, section 11, H.)
-- **Ring 1 is "level 1"**: every test, balance case and soak run stays in ring 1.
-- The rings are bands around the walls. A party can walk outward into harder rings or stay
-  close; the deeper they go, the better the hunting and loot, and the worse the danger.
-- Each ring has its own monsters, weather, ground, food sources and dangers (cold in the winter
-  ring drains food faster; wraiths drain mana; and so on).
+  those lost before, strange objects, survivors). Clues lead outward, towards the gateway at the
+  zone's far edge, and from there into the next level. The truth, and the way out, lie at the
+  deepest level of the mist. (Still to settle: what opens a gateway, section 11, H; how the
+  zones and levels connect, section 11, J.)
+- **"Level 1" for testing is the goblin zone of mist level 1**: every test, balance case and
+  soak run stays there, near the walls.
+- Each zone has its own monsters, weather, ground, food sources and dangers (cold in the winter
+  zone drains food faster; wraiths drain mana; and so on). The deeper out, the better the hunting
+  and loot, and the worse the danger.
 
 ## 5. Going out
 
@@ -103,7 +113,7 @@ weapon plus starter clothes, seeded randomness, phone first.
 
 | Today                                       | With the mist                                                                        |
 | ------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Dungeon levels (goblin town is level 1)     | The seven mist rings; the goblin town becomes ring 1's first area                    |
+| Dungeon levels (goblin town is level 1)     | The mist's zones and levels; the goblin town becomes the goblin zone                 |
 | Dungeon runs end when the party leaves      | A trip lasts 7 days; no leaving early                                                |
 | Wildgate expeditions (seasons, ingredients) | Folded into the mist (gathering and hunting), or kept for those at home (question E) |
 | Dungeon breaks (town defense)               | Monsters from the mist attack the walls (kept)                                       |
@@ -114,15 +124,16 @@ weapon plus starter clothes, seeded randomness, phone first.
 
 1. **This document**, agreed with the owner.
 2. **The new clock** (one day per hour) and the 30-day wait, with no other change.
-3. **The trip loop in ring 1:** portal, random landing, 7 days, rations and hunger, return
+3. **The trip loop in the goblin zone:** portal, random landing, 7 days, rations and hunger, return
    from anywhere. Goblins as stand-ins. The owner plays it to judge the fun.
 4. **Tax and death by poverty.**
 5. **The town districts** and the first unlock.
-6. **Rings 2 to 7**, one at a time, each with its own monsters and look.
-7. **Art:** the town in the dark-fantasy style and each ring's look, made in Meshy. The art and
+6. **The other six zones**, one at a time, each with its own monsters and look; then the
+   gateways and mist level 2.
+7. **Art:** the town in the dark-fantasy style and each zone's look, made in Meshy. The art and
    speed check (docs/proposals/ART_DIRECTION.md, section 16) comes before the first new art.
 
-Each step is tested on ring 1 only, and every save upgrade is checked so it never makes the
+Each step is tested on the goblin zone only, and every save upgrade is checked so it never makes the
 game easier.
 
 ## 11. Open questions for the owner
@@ -140,11 +151,16 @@ game easier.
 - **D. Tax:** how much, how often, and does a champion in the mist pay too? Can the town (or a
   friend) pay for a champion who is broke?
 - **E. Wildgate expeditions:** fold them into the mist, or keep them for champions at home?
-- **F. District unlocks:** by clearing rings, by town level, or both?
-- **H. Opening the next ring.** Proposal: each ring hides a few key clues; finding enough of them
-  reveals the way through to the next ring. Other choices: reaching the ring's outer edge alive,
-  or a guardian to defeat at its edge.
+- **F. District unlocks:** by reaching new zones or levels, by town level, or both?
+- **H. Opening a gateway.** Proposal: each zone hides a few key clues; finding enough of them
+  opens its gateway to the next level. Other choices: simply reaching it alive, or a guardian to
+  defeat in front of it.
+- **J. How zones and levels connect.** Are all seven zones open from the start (each a different
+  kind of danger), or do they open one at a time, starting with the goblin zone? And do the seven
+  gateways all lead into **one shared level 2**, or does each lead to **its own** level 2 (a sky
+  path, a deep path, a sea path...) that only joins the others near the end? How many levels deep
+  does the mist go?
 - **I. The story.** Who tells it (an old scholar in town, the journals you find, the mist itself)?
-  Do you already have an idea of what the mist really is, or should I suggest a few?
+  What the mist really is: not decided yet; ideas to be suggested.
 - **G. Losing everyone:** if every champion dies (in the mist or of poverty), the town falls, as
   today (a new town starts over)?
