@@ -33,12 +33,14 @@
         left: 8px;
         right: 8px;
         display: flex;
-        flex-wrap: wrap;
         gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
       }
       #bar button {
-        min-height: 40px;
-        padding: 0 12px;
+        flex: none;
+        min-height: 36px;
+        padding: 0 10px;
         border: 1px solid #777;
         border-radius: 8px;
         background: #2b2e35ee;
@@ -83,7 +85,7 @@
         street: 3.2, // street width
         ring: 42, // the ring road around the inner town
         wall: 88, // the town wall
-        storey: 1.3,
+        storey: 1.7, // a storey is a good head taller than a champion (1.3), as in the reference
         // The streets out of the square, by compass bearing (0 = north, clockwise), as on the map.
         streets: [
           { deg: 0, to: 'Town Keep' },
@@ -152,7 +154,7 @@
       function windows(g, list) {
         g.updateMatrixWorld(true);
         for (const [x, y, z, turn] of list) {
-          const q = new THREE.PlaneGeometry(0.62, 0.72);
+          const q = new THREE.PlaneGeometry(0.7, 0.9);
           if (turn) q.rotateY(turn);
           q.translate(x, y, z);
           q.applyMatrix4(g.matrixWorld);
@@ -173,8 +175,8 @@
         const roof = new THREE.Mesh(rg, mat(0x7d7a74));
         roof.scale.y = 0.75;
         roof.position.y = h + (rr / 2) * 0.75;
-        const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.06), mat(0x55524c));
-        door.position.set(0, 0.55, d / 2 + 0.03);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1, 1.75, 0.06), mat(0x55524c));
+        door.position.set(0, 0.875, d / 2 + 0.03);
         g.add(walls, roof, door);
         g.traverse(o => (o.castShadow = o.receiveShadow = true));
         g.position.set(x, 0, z);
@@ -187,7 +189,7 @@
         for (let fl = 0; fl < storeys; fl++)
           for (const wx of fl ? [-w / 4, w / 4] : [w / 4 + 0.2])
             if ((seed = (seed * 9301 + 49297) % 233280) / 233280 < 0.7)
-              list.push([wx, fl * L.storey + 0.75, d / 2 + 0.02, 0]);
+              list.push([wx, fl * L.storey + 1, d / 2 + 0.02, 0]);
         windows(g, list);
         return g;
       }
@@ -241,14 +243,14 @@
           [-0.7, 0.5],
           [0.7, 0.5],
         ]) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.08), mat(0x6a6258));
-          post.position.set(px, 0.8, pz);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 0.08), mat(0x6a6258));
+          post.position.set(px, 1.05, pz);
           g.add(post);
         }
         const table = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.1), mat(0x8a8276));
         table.position.y = 0.35;
         const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 1.4), mat(0xc8c2b6));
-        top.position.y = 1.7;
+        top.position.y = 2.2;
         top.rotation.x = 0.18;
         g.add(table, top);
         g.traverse(o => (o.castShadow = o.receiveShadow = true));
@@ -384,7 +386,7 @@
       // a warm pool on the ground, all lamps' halos and pools drawn together in two calls.
       const glow = new THREE.MeshBasicMaterial({ color: 0x55534e }),
         lamps = [];
-      function lamp(x, z, h = 2.6) {
+      function lamp(x, z, h = 3.2) {
         cyl(0.09, h, x, z, 0x4a4640, 0, 8);
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.34), glow);
         head.position.set(x, h + 0.2, z);
@@ -401,9 +403,9 @@
       for (const deg of [200, 245, 300, 335]) {
         const [x, z] = at(deg, L.square - 5.5);
         cyl(1.3, 0.55, x, z, 0x8b867c, 0, 16);
-        cyl(0.22, 1.8, x, z, 0x5e5246, 0.55, 8);
-        const crown = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 9), mat(0x6f7a62));
-        crown.position.set(x, 3.2, z);
+        cyl(0.25, 2.6, x, z, 0x5e5246, 0.55, 8);
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(2, 12, 9), mat(0x6f7a62));
+        crown.position.set(x, 4.4, z);
         crown.castShadow = true;
         scene.add(crown);
       }
@@ -498,16 +500,16 @@
         add(new THREE.BoxGeometry(0.9, 2.6, 0.9), 0x8b867c, -4.2, 3 * S + 1.8, -1.2);
         add(new THREE.BoxGeometry(0.9, 2.2, 0.9), 0x8b867c, 3.8, 3 * S + 1.6, 1);
         add(new THREE.BoxGeometry(1.5, 2, 0.1), 0x4a4038, 0, 1, 3.55);
-        add(new THREE.BoxGeometry(5, 0.12, 1.8), ROOF, 0, 2.4, 4.3).rotation.x = 0.25;
+        add(new THREE.BoxGeometry(5, 0.12, 1.8), ROOF, 0, 2.6, 4.3).rotation.x = 0.25;
         for (const x of [-2.3, 2.3])
-          add(new THREE.BoxGeometry(0.15, 2.3, 0.15), WOOD, x, 1.15, 5.1);
+          add(new THREE.BoxGeometry(0.15, 2.5, 0.15), WOOD, x, 1.25, 5.1);
         // Windows: dark by day, warm in the evening.
         const win = new THREE.MeshBasicMaterial({ color: 0x3e3c3a });
         inn.userData.win = win;
         for (let fl = 0; fl < 3; fl++)
           for (const x of [-4.2, -2.6, 2.6, 4.2])
             if (fl || Math.abs(x) > 2.4)
-              add(new THREE.BoxGeometry(0.8, 0.8, 0.06), 0, x, fl * S + 0.75, 3.53, win);
+              add(new THREE.BoxGeometry(0.8, 1, 0.06), 0, x, fl * S + 1, 3.53, win);
         // The east wing: two storeys, along the courtyard's side.
         add(new THREE.BoxGeometry(4.5, 2 * S, 7), W, 7.75, S, 6.5);
         const wr = 5 / Math.sqrt(3),
@@ -519,7 +521,7 @@
         wing.rotation.set(0, Math.PI / 2, 0);
         wing.scale.y = 0.8;
         for (const z of [4.5, 6.5, 8.5])
-          add(new THREE.BoxGeometry(0.06, 0.8, 0.8), 0, 5.47, S + 0.75, z, win);
+          add(new THREE.BoxGeometry(0.06, 1, 0.8), 0, 5.47, S + 1, z, win);
         // The stable on the west side: open to the courtyard, with hay.
         add(new THREE.BoxGeometry(5, 2.4, 0.2), WOOD, -8, 1.2, 3.6);
         add(new THREE.BoxGeometry(0.2, 2.4, 6.5), WOOD, -10.4, 1.2, 6.8);
@@ -730,8 +732,8 @@
         },
         Evening: {
           sky: 0x4d4a62,
-          hemi: [0x8a93b8, 0x3a3028, 0.6],
-          sun: [0xff8a4a, 1.2, 40, 12, 10],
+          hemi: [0x9aa0c0, 0x4a3a2c, 0.9],
+          sun: [0xff8a4a, 1.6, 40, 12, 10],
           mist: 0x8a7f8e,
           lamps: 0.7,
           win: 0xffb35a,
@@ -778,6 +780,7 @@
         [-5, 2],
         [1, -8],
         [-9, 12],
+        [0.4, 8.6],
       ]) {
         cyl(0.28, 0.85, x, z, 0x3d6b9e, 0, 10);
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), mat(0xd7b59a));
@@ -828,23 +831,40 @@
         label(s.to, [x, 8, z], 2.2);
       }
 
-      // ---------- the camera: the game's own (high and tilted), with a few set distances ----------
-      const VIEWS = { game: 19, square: 62, inn: 40, town: 170 };
-      const look = new THREE.Vector3(0, 0, 4);
+      // ---------- the camera ----------
+      // Matched to the owner's reference (an action RPG played sideways on a phone): looking down
+      // at 52 degrees, the screen's short side seeing 38 degrees and, in the game view, about 7
+      // units (10 metres) across where the champion stands, so a champion is about a seventh of
+      // the screen's height. Upright on a phone the same rule holds for the narrow side.
+      const CAM = { pitch: (52 * Math.PI) / 180, fov: 38, span: 7 },
+        near = CAM.span / (2 * Math.tan((CAM.fov * Math.PI) / 360));
+      const VIEWS = { game: near, square: 45, inn: 24, town: 130 };
+      const look = new THREE.Vector3(0, 0, 8);
       let dist = VIEWS.game;
+      const hint = document.getElementById('hint'),
+        HINT = hint.textContent.trim();
       function frame() {
         const W = innerWidth,
           H = innerHeight,
           portrait = H > W;
         ren.setSize(W, H);
         cam.aspect = W / H;
-        cam.fov = portrait ? 36 : 30;
-        cam.position.set(look.x, look.y + dist * 0.82, look.z + dist * 0.57);
+        const half = Math.tan((CAM.fov * Math.PI) / 360);
+        cam.fov = portrait ? (360 / Math.PI) * Math.atan(half / cam.aspect) : CAM.fov;
+        cam.position.set(
+          look.x,
+          look.y + dist * Math.sin(CAM.pitch),
+          look.z + dist * Math.cos(CAM.pitch),
+        );
+        hint.textContent = portrait ? 'Best seen sideways: turn your phone' : HINT;
         cam.lookAt(look);
         cam.updateProjectionMatrix();
         sun.position.set(look.x - sunAt[0], sunAt[1], look.z + sunAt[2]);
         sun.target.position.copy(look);
         const k = Math.max(1, dist / 19);
+        sun.shadow.camera.left = sun.shadow.camera.bottom = -Math.max(20, dist * 1.4);
+        sun.shadow.camera.right = sun.shadow.camera.top = Math.max(20, dist * 1.4);
+        sun.shadow.camera.updateProjectionMatrix();
         mist.near = mistOn ? 55 * k : 1e4;
         mist.far = mistOn ? 130 * k : 2e4;
         names.forEach(s => (s.visible = namesOn));
@@ -876,7 +896,8 @@
           if (b.dataset.view === 'inn') {
             const [x, z] = at(QUARTER.deg, QUARTER.r - 7);
             look.set(x, 0, z);
-          } else if (b.dataset.view !== 'game') look.set(0, 0, 0);
+          } else if (b.dataset.view === 'game') look.set(0, 0, 8);
+          else look.set(0, 0, 0);
           press('[data-view]', false);
           b.setAttribute('aria-pressed', true);
           frame();
