@@ -60,6 +60,18 @@ export const CLASSES = ['Archer', 'Mage', 'Brawler', 'Assassin', 'Necromancer'],
     Brawler: { hp: 1.4, atk: 0.9, def: 2 },
     Assassin: { hp: 0.75, atk: 1.1, def: 0 },
   };
+// 3D models a class (or role) can wear, each kept as its own file (assets/packs, js/packs.js).
+// A champion is given one when summoned and keeps it for good (c.model), so add new models at
+// the end of a list: champions who already have one never change.
+export const MODELS = /** @type {Record<string, string[]>} */ ({
+  Mage: ['battlemage', 'battlemage-petite'],
+});
+// Picks from a list by a champion's name (the same name always picks the same).
+export const byName = (/** @type {string} */ name, /** @type {any[]} */ l) => {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return l[((h >>> 0) >>> 3) % l.length];
+};
 export const ELS = {
   fire: { e: '🔥', n: 'Fire' },
   water: { e: '💧', n: 'Water' },

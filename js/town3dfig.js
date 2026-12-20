@@ -1,4 +1,5 @@
 import { regalia, outfitKey } from './regalia.js';
+import { MODELS, byName } from './champions.js';
 import { applyBuild, rigCompatible, lookBody, fitLook, lookKey } from './atelier.js';
 // The town in 3D, part 3 of 4 (js/town3d.js starts it): champions as animated figures, and
 // champions with a model of their own (T3CUSTOM).
@@ -150,14 +151,11 @@ const T3ROLE = /** @type {Record<string, string>} */ ({
   tank: 'tank-meshy',
   healer: 'healer-meshy',
 });
-// A damage class's model (CLASSES in js/champions.js), before their role's. A list gives
-// alternatives: each champion keeps the one their name picks.
-const T3CLASS = /** @type {Record<string, string[]>} */ ({
-  Mage: ['battlemage', 'battlemage-petite'],
-});
+// A champion's own 3D model (c.model, kept from their summoning: MODELS in js/champions.js),
+// or, for one without (a draft in the editor), the one they would be given.
 const t3ClassModel = c => {
-  const l = T3CLASS[c.cls || ''];
-  return l ? l[(t3Hash(c) >>> 3) % l.length] : undefined;
+  const l = MODELS[c.cls || ''] || MODELS[c.role];
+  return c.model || (l ? byName(c.name, l) : undefined);
 };
 // A model packed into the game (A3D.custom), or one downloaded as its own file (js/packs.js)
 // once it has arrived (until then the champion keeps the usual body).

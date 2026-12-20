@@ -10,6 +10,7 @@ import {
   LEG,
   LV_BONUS,
   MAX_LV,
+  MODELS,
   MULT,
   PARTY_MAX,
   PROMO_SHARE,
@@ -20,6 +21,7 @@ import {
   SUMMON_ODDS,
   SYL1,
   SYL2,
+  byName,
 } from './champions.js';
 import {
   DPS_LEARN,
@@ -151,6 +153,9 @@ export function addCls(c) {
   if (c.cls === 'Mage' && !c.el) c.el = pick(Object.keys(ELS));
   if (c.rs == null) c.rs = 35 + rnd(31) + c.star * 3;
   if (c.role === 'damage' && !c.dskills) c.dskills = pickDps(c);
+  // Their 3D model, kept for good (also given to champions from before it existed).
+  const models = MODELS[c.cls || ''] || MODELS[c.role];
+  if (!c.model && models) c.model = byName(c.name, models);
 }
 // A mage's elemental path, with which spells they know right now.
 /** @param {Champion} c */

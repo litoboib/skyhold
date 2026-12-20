@@ -68,14 +68,25 @@ module.exports = {
           return {
             all: ms.every(c => /^battlemage/.test(t3CustomOf(c) || '')),
             kinds: new Set(ms.map(c => t3CustomOf(c))).size,
-            same: ms.every(c => t3CustomOf(c) === t3CustomOf({ ...c })),
+            listed: Object.values(MODELS).every(l => l.every(k => PACKS[k])),
           };
         });
         eq(
           r,
-          { all: true, kinds: 2, same: true },
-          'every mage has a battle mage model, both are used',
+          { all: true, kinds: 2, listed: true },
+          'every mage has a battle mage model, both used',
         );
+        // A summoned mage keeps their model in the save, even when the list grows.
+        const kept = await page.evaluate(() => {
+          const c = { name: 'Lirel', role: 'damage', cls: 'Mage', star: 1, tier: 1, lv: 1 };
+          addCls(c);
+          const first = c.model;
+          MODELS.Mage.push('another-mage');
+          addCls(c);
+          MODELS.Mage.pop();
+          return [!!first, c.model === first, t3CustomOf(c) === first];
+        });
+        eq(kept, [true, true, true], 'the model is kept with the champion');
       },
     ),
   'the app keeps its models for offline play, and the single file plays without them': async () => {
