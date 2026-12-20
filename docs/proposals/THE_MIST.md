@@ -49,10 +49,11 @@ one will.
 
 At the far edge of each zone is a **gateway into mist level 2**, and every zone's gateway is
 different (the owner's examples: a tower that takes you up, a way underground, a way underwater).
-**Each zone is its own dungeon, three levels deep.** Zone 1's gateway leads to zone 1's own
-level 2 (not one shared with the other zones), and the end of that leads to zone 1's level 3.
-Seven separate paths: a sky path, a deep path, a sea path and so on. What lies in each level 2
-and 3 is not designed yet.
+**Each zone has its own level 2; all seven meet at one level 3.** Zone 1's gateway leads to
+zone 1's own level 2 (not shared with the other zones): seven separate paths, such as a sky
+path, a deep path and a sea path. At the end of every level 2 the paths all reach **the same
+entrance to level 3**, so whichever way a party went, they arrive at the same place. What lies in
+each level 2 and in level 3 is not designed yet.
 
 **A party can always go back up.** If they cannot push further (too hard, low on food, hurt),
 they can return to an earlier level of the same zone, and from level 1 cross into other zones.
@@ -176,11 +177,11 @@ game easier.
   opens its gateway to the next level. Other choices: simply reaching it alive, or a guardian to
   defeat in front of it.
 - **J. How zones and levels connect.** Settled: the zones touch each other in a circle and a
-  party walks between them on level 1; each zone is its own dungeon, three levels deep; a party
+  party walks between them on level 1; each zone has its own level 2, and all seven level 2s lead to
+  the same level 3 entrance; a party
   can go back to earlier levels. Every zone is open from the start, but each is large, so far
-  zones are a long walk. Still open: do the seven level 3s stay separate to the
-  end, or do they meet somewhere (where the truth of the mist lies)? (Settled: no crossing
-  sideways below level 1.)
+  zones are a long walk. No crossing sideways below level 1. Still open: is level 3 the
+  last level (where the truth of the mist lies), or does the mist go deeper still?
 - **I. The story.** Who tells it (an old scholar in town, the journals you find, the mist itself)?
   What the mist really is: not decided yet; ideas to be suggested.
 - **G. Losing everyone:** if every champion dies (in the mist or of poverty), the town falls, as
