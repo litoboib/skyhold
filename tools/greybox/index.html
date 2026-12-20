@@ -67,7 +67,7 @@
       <button data-view="square">Whole square</button>
       <button data-view="inn">Inn quarter</button>
       <button data-view="town">Town</button>
-      <button id="dusk" aria-pressed="false">Evening</button>
+      <button id="dusk">Day</button>
       <button id="names" aria-pressed="true">Names</button>
       <button id="mist" aria-pressed="true">Mist</button>
     </div>
@@ -106,6 +106,7 @@
       ren.setPixelRatio(Math.min(2, devicePixelRatio));
       ren.shadowMap.enabled = true;
       ren.shadowMap.type = THREE.PCFSoftShadowMap;
+      ren.toneMapping = THREE.ACESFilmicToneMapping;
       document.body.prepend(ren.domElement);
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x8d939b);
@@ -144,6 +145,20 @@
         scene.add(m);
         return m;
       }
+      // Every window in town shares one material (dark by day, lit at night) and is merged into
+      // one mesh at the end: a single draw call for hundreds of windows.
+      const winMat = new THREE.MeshBasicMaterial({ color: 0x3e3c3a }),
+        winGeos = [];
+      function windows(g, list) {
+        g.updateMatrixWorld(true);
+        for (const [x, y, z, turn] of list) {
+          const q = new THREE.PlaneGeometry(0.62, 0.72);
+          if (turn) q.rotateY(turn);
+          q.translate(x, y, z);
+          q.applyMatrix4(g.matrixWorld);
+          winGeos.push(q);
+        }
+      }
       // A house: walls, then a pitched roof along its width. turn: which way its front faces.
       function house(w, d, storeys, x, z, turn, c = GREY.stone) {
         const h = storeys * L.storey,
@@ -165,6 +180,15 @@
         g.position.set(x, 0, z);
         g.rotation.y = turn;
         scene.add(g);
+        // Two windows on each upper storey's front, one beside the door, and some lit, some not
+        // (a lived-in look at night): unlit ones are simply left out.
+        const list = [];
+        let seed = Math.abs(Math.round(x * 13 + z * 7));
+        for (let fl = 0; fl < storeys; fl++)
+          for (const wx of fl ? [-w / 4, w / 4] : [w / 4 + 0.2])
+            if ((seed = (seed * 9301 + 49297) % 233280) / 233280 < 0.7)
+              list.push([wx, fl * L.storey + 0.75, d / 2 + 0.02, 0]);
+        windows(g, list);
         return g;
       }
       // Turns a building at bearing deg so its front (+z) faces away from the town's centre;
@@ -356,6 +380,8 @@
 
       // ---------- the Great Square's furniture ----------
       // Lamps glow in the evening (the Evening button); each has a light of its own then.
+      // No real lights (each one would cost every surface on a phone): a glowing head, a halo and
+      // a warm pool on the ground, all lamps' halos and pools drawn together in two calls.
       const glow = new THREE.MeshBasicMaterial({ color: 0x55534e }),
         lamps = [];
       function lamp(x, z, h = 2.6) {
@@ -363,10 +389,7 @@
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.34), glow);
         head.position.set(x, h + 0.2, z);
         scene.add(head);
-        const l = new THREE.PointLight(0xffb060, 0, 9, 1.6);
-        l.position.set(x, h + 0.1, z);
-        scene.add(l);
-        lamps.push(l);
+        lamps.push([x, h + 0.2, z]);
       }
       // Lamps around the square's edge, two at each street mouth.
       for (const st of L.streets)
@@ -553,22 +576,200 @@
           return [x + v.x, 4, z + v.z];
         })();
       }
-      // Evening: the sun low and warm, the sky dim, lamps and windows lit.
-      let duskOn = false;
-      const hemi = scene.children.find(o => o.isHemisphereLight);
-      function setDusk(on) {
-        duskOn = on;
-        hemi.intensity = on ? 0.55 : 1.6;
-        hemi.color.set(on ? 0x8a93b8 : 0xdfe4ea);
-        sun.intensity = on ? 0.7 : 1.9;
-        sun.color.set(on ? 0xff9a5a : 0xffffff);
-        const sky = on ? 0x3a3d52 : 0x8d939b;
-        scene.background.set(sky);
-        mist.color.set(sky);
-        lamps.forEach(l => (l.intensity = on ? 9 : 0));
-        glow.color.set(on ? 0xffc070 : 0x55534e);
-        inn.userData.win.color.set(on ? 0xffb35a : 0x3e3c3a);
+      // ---------- light and mist ----------
+      // A soft round spot, white in the middle: halos, light pools and mist all use it.
+      function softTex(size, stops) {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = size;
+        const c = cv.getContext('2d'),
+          g = c.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        stops.forEach(([at, a]) => g.addColorStop(at, `rgba(255,255,255,${a})`));
+        c.fillStyle = g;
+        c.fillRect(0, 0, size, size);
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
       }
+      const spot = softTex(128, [
+        [0, 1],
+        [0.35, 0.45],
+        [1, 0],
+      ]);
+      // The lamps' halos (one Points draw) and their pools of light on the ground (one mesh).
+      const halos = new THREE.Points(
+        new THREE.BufferGeometry().setAttribute(
+          'position',
+          new THREE.Float32BufferAttribute(lamps.flat(), 3),
+        ),
+        new THREE.PointsMaterial({
+          map: spot,
+          color: 0xffb060,
+          size: 2.4,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      const pools = new THREE.Mesh(
+        THREE.mergeGeometries(
+          lamps.map(([x, , z]) => {
+            const g = new THREE.CircleGeometry(3.4, 24);
+            g.rotateX(-Math.PI / 2);
+            g.translate(x, 0.05, z);
+            return g;
+          }),
+        ),
+        new THREE.MeshBasicMaterial({
+          map: spot,
+          color: 0xff9a40,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      scene.add(halos, pools);
+      // The town's windows, merged (see windows()), and the inn's own windows share their look.
+      scene.add(new THREE.Mesh(THREE.mergeGeometries(winGeos), winMat));
+      inn.traverse(o => o.material === inn.userData.win && (o.material = winMat));
+
+      // The mist. Low drifting banks lie thin in the streets and thicken towards the walls; beyond
+      // the walls a wall of mist stands all round the town (docs/proposals/THE_MIST.md).
+      const cloudTex = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 256;
+        const c = cv.getContext('2d');
+        let seed = 7;
+        const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 60; i++) {
+          const x = r() * 256,
+            y = r() * 256,
+            rad = 20 + r() * 60;
+          for (const [dx, dy] of [
+            [0, 0],
+            [256, 0],
+            [-256, 0],
+            [0, 256],
+            [0, -256],
+          ]) {
+            const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
+            g.addColorStop(0, 'rgba(255,255,255,0.3)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            c.fillStyle = g;
+            c.fillRect(0, 0, 256, 256);
+          }
+        }
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(5, 5);
+        return t;
+      })();
+      const mistMat = new THREE.MeshBasicMaterial({
+        map: cloudTex,
+        color: 0xc8ccd4,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+      });
+      // Thin banks over the town, made of rings so they thicken outwards: inner rings nearly clear.
+      const banks = [];
+      for (const [r0, r1, y, op] of [
+        [L.square, L.ring, 0.6, 0.25],
+        [L.ring, L.wall - 8, 0.9, 0.55],
+        [L.wall - 10, L.wall + 6, 1.6, 0.7],
+        [L.wall + 4, 150, 2.4, 1],
+      ]) {
+        const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 96, 1), mistMat.clone());
+        m.material.opacity = op;
+        m.material.map = cloudTex.clone();
+        m.material.map.needsUpdate = true;
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = y;
+        m.renderOrder = 2;
+        scene.add(m);
+        banks.push(m);
+      }
+      // The standing wall of mist beyond the town wall: fades in from the ground upwards and out.
+      const curtainTex = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = 4;
+        cv.height = 128;
+        const c = cv.getContext('2d'),
+          g = c.createLinearGradient(0, 0, 0, 128);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.45, 'rgba(255,255,255,0.75)');
+        g.addColorStop(1, 'rgba(255,255,255,0.95)');
+        c.fillStyle = g;
+        c.fillRect(0, 0, 4, 128);
+        return new THREE.CanvasTexture(cv);
+      })();
+      const curtain = new THREE.Mesh(
+        new THREE.CylinderGeometry(L.wall + 14, L.wall + 14, 40, 64, 1, true),
+        new THREE.MeshBasicMaterial({
+          map: curtainTex,
+          color: 0xc8ccd4,
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          fog: false,
+        }),
+      );
+      curtain.position.y = 20;
+      curtain.renderOrder = 3;
+      scene.add(curtain);
+
+      // Times of day. Each sets the sky, the light, the mist's colour, lamps and windows.
+      const TIMES = {
+        Day: {
+          sky: 0x9aa3ad,
+          hemi: [0xdfe4ea, 0x55524a, 1.5],
+          sun: [0xfff4e6, 1.9, 22, 40, 14],
+          mist: 0xc8ccd4,
+          lamps: 0,
+          win: 0x3e3c3a,
+          glow: 0x55534e,
+        },
+        Evening: {
+          sky: 0x4d4a62,
+          hemi: [0x8a93b8, 0x3a3028, 0.6],
+          sun: [0xff8a4a, 1.2, 40, 12, 10],
+          mist: 0x8a7f8e,
+          lamps: 0.7,
+          win: 0xffb35a,
+          glow: 0xffc070,
+        },
+        Night: {
+          sky: 0x141a2c,
+          hemi: [0x50608f, 0x1a1814, 0.35],
+          sun: [0x8fa8ff, 0.45, -20, 40, -10],
+          mist: 0x5a6a8c,
+          lamps: 1,
+          win: 0xffb35a,
+          glow: 0xffd08a,
+        },
+      };
+      const hemi = scene.children.find(o => o.isHemisphereLight);
+      let time = 'Day',
+        sunAt = [22, 40, 14];
+      function setTime(name) {
+        const T = TIMES[name];
+        time = name;
+        scene.background.set(T.sky);
+        mist.color.set(T.sky);
+        hemi.color.set(T.hemi[0]);
+        hemi.groundColor.set(T.hemi[1]);
+        hemi.intensity = T.hemi[2];
+        sun.color.set(T.sun[0]);
+        sun.intensity = T.sun[1];
+        sunAt = T.sun.slice(2);
+        banks.forEach(b => b.material.color.set(T.mist));
+        curtain.material.color.set(T.mist);
+        halos.visible = pools.visible = T.lamps > 0;
+        halos.material.opacity = T.lamps;
+        pools.material.opacity = T.lamps * 0.55;
+        winMat.color.set(T.win);
+        glow.color.set(T.glow);
+      }
+      setTime('Day');
 
       // Champions, for size: a few on the square.
       for (const [x, z] of [
@@ -641,14 +842,30 @@
         cam.position.set(look.x, look.y + dist * 0.82, look.z + dist * 0.57);
         cam.lookAt(look);
         cam.updateProjectionMatrix();
-        sun.position.set(look.x - 22, 40, look.z + 14);
+        sun.position.set(look.x - sunAt[0], sunAt[1], look.z + sunAt[2]);
         sun.target.position.copy(look);
         const k = Math.max(1, dist / 19);
         mist.near = mistOn ? 55 * k : 1e4;
         mist.far = mistOn ? 130 * k : 2e4;
         names.forEach(s => (s.visible = namesOn));
+        banks.forEach(b => (b.visible = mistOn));
+        curtain.visible = mistOn;
         ren.render(scene, cam);
       }
+      // The mist drifts: about 30 frames a second, and none while the page is hidden.
+      let lastT = 0;
+      function tick(t) {
+        requestAnimationFrame(tick);
+        if (t - lastT < 32) return;
+        const dt = Math.min(0.1, (t - lastT) / 1000);
+        lastT = t;
+        banks.forEach((b, i) => {
+          b.material.map.offset.x += dt * (0.004 + i * 0.002);
+          b.material.map.offset.y += dt * 0.0025 * (i % 2 ? -1 : 1);
+        });
+        frame();
+      }
+      requestAnimationFrame(tick);
       let namesOn = true,
         mistOn = true;
       const press = (sel, on) =>
@@ -670,9 +887,11 @@
         e.currentTarget.setAttribute('aria-pressed', namesOn);
         frame();
       };
+      // Day, then evening, then night, then day again.
       document.getElementById('dusk').onclick = e => {
-        setDusk(!duskOn);
-        e.currentTarget.setAttribute('aria-pressed', duskOn);
+        const order = Object.keys(TIMES);
+        setTime(order[(order.indexOf(time) + 1) % order.length]);
+        e.currentTarget.textContent = time;
         frame();
       };
       document.getElementById('mist').onclick = e => {
