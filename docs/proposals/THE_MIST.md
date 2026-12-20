@@ -53,7 +53,13 @@ different (the owner's examples: a tower that takes you up, a way underground, a
 zone 1's own level 2 (not shared with the other zones): seven separate paths, such as a sky
 path, a deep path and a sea path. At the end of every level 2 the paths all reach **the same
 entrance to level 3**, so whichever way a party went, they arrive at the same place. What lies in
-each level 2 and in level 3 is not designed yet.
+each level 2 and in level 3 is not designed yet. **The mist goes deeper than level 3**; those
+levels are not designed yet either.
+
+**Later trips get easier as the champions grow stronger.** A strong party cuts through the
+monsters of the nearer zones and levels quickly, so crossing sideways on level 1 or heading
+straight down wastes far fewer of the 7 days. Early trips are spent mostly near the walls;
+later ones reach far zones and deep levels with time to spare.
 
 **A party can always go back up.** If they cannot push further (too hard, low on food, hurt),
 they can return to an earlier level of the same zone, and from level 1 cross into other zones.
@@ -180,8 +186,7 @@ game easier.
   party walks between them on level 1; each zone has its own level 2, and all seven level 2s lead to
   the same level 3 entrance; a party
   can go back to earlier levels. Every zone is open from the start, but each is large, so far
-  zones are a long walk. No crossing sideways below level 1. Still open: is level 3 the
-  last level (where the truth of the mist lies), or does the mist go deeper still?
+  zones are a long walk. No crossing sideways below level 1. The mist goes deeper than level 3. Still open: how many levels there are, and what lies below level 3.
 - **I. The story.** Who tells it (an old scholar in town, the journals you find, the mist itself)?
   What the mist really is: not decided yet; ideas to be suggested.
 - **G. Losing everyone:** if every champion dies (in the mist or of poverty), the town falls, as
