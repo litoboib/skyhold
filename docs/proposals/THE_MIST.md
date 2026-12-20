@@ -14,6 +14,9 @@ when the 7 days are up they are pulled back to town from wherever they stand. Ch
 out cannot go again for 30 days. Those who stay home run the town and live their lives, and
 everyone must pay tax: a champion with no money dies. Permadeath stays: the dead stay dead.
 
+**The goal of the whole game: find out what the mist is, and how to get out of it.** Each trip
+is about surviving and bringing things home; the story is about the mist itself.
+
 ## 2. Time
 
 - **One day lasts one real hour.** Today the town clock follows real time (one game hour is one
@@ -51,8 +54,10 @@ everyone must pay tax: a champion with no money dies. Permadeath stays: the dead
   gentlest: a starting party should survive it.
 - **The goal is to gather, not to clear.** There is no "kill them all": a trip is about bringing
   back as much as possible (food, materials, loot) before the 7 days end and the party is pulled
-  home. (Still to settle: what then unlocks the next ring, for example surviving a full trip or
-  bringing back enough.)
+  home. Out there the party also finds **clues to what the mist is** (proposal: ruins, journals of
+  those lost before, strange objects, survivors), and the clues found in one ring point the way
+  into the next. The truth, and the way out, lie at the heart of the mist in ring 7. (Still to
+  settle: exactly what opens the next ring, section 11, H.)
 - **Ring 1 is "level 1"**: every test, balance case and soak run stays in ring 1.
 - The rings are bands around the walls. A party can walk outward into harder rings or stay
   close; the deeper they go, the better the hunting and loot, and the worse the danger.
@@ -136,5 +141,10 @@ game easier.
   friend) pay for a champion who is broke?
 - **E. Wildgate expeditions:** fold them into the mist, or keep them for champions at home?
 - **F. District unlocks:** by clearing rings, by town level, or both?
+- **H. Opening the next ring.** Proposal: each ring hides a few key clues; finding enough of them
+  reveals the way through to the next ring. Other choices: reaching the ring's outer edge alive,
+  or a guardian to defeat at its edge.
+- **I. The story.** Who tells it (an old scholar in town, the journals you find, the mist itself)?
+  Do you already have an idea of what the mist really is, or should I suggest a few?
 - **G. Losing everyone:** if every champion dies (in the mist or of poverty), the town falls, as
   today (a new town starts over)?
