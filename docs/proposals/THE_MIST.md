@@ -14,7 +14,7 @@ that climbs up, a passage underground, a road under the water. A party steps thr
 From then on they are **locked out for 7 days**: they hunt, gather and eat to stay alive, and
 when the 7 days are up they are pulled back to town from wherever they stand. Champions who went
 out cannot go again for 30 days. Those who stay home run the town and live their lives, and
-everyone must pay tax: a champion with no money dies. Permadeath stays: the dead stay dead.
+everyone must pay tax: a champion with no mana crystals dies. Permadeath stays: the dead stay dead.
 
 **The goal of the whole game: find out what the mist is, and how to get out of it.** Each trip
 is about surviving and bringing things home; the story is about the mist itself.
@@ -55,8 +55,8 @@ different (the owner's examples: a tower that takes you up, a way underground, a
 zone 1's own level 2 (not shared with the other zones): seven separate paths, such as a sky
 path, a deep path and a sea path. At the end of every level 2 the paths all reach **the same
 entrance to level 3**, so whichever way a party went, they arrive at the same place. What lies in
-each level 2 and in level 3 is not designed yet. **The mist goes deeper than level 3**; those
-levels are not designed yet either.
+each level 2 and in level 3 is not designed yet. **The mist goes about 10 levels deep**; the
+levels below 3 are not designed yet either.
 
 **Later trips get easier as the champions grow stronger.** A strong party cuts through the
 monsters of the nearer zones and levels quickly, so crossing sideways on level 1 or heading
@@ -111,9 +111,9 @@ zone's far edge, where its gateway stands) is a real journey that a party plans 
 4. When the 7 days end, the party is **pulled back to town from wherever they are**.
 5. Those champions now wait 30 days before they can go out again.
 
-**Lucky portals:** now and then a portal appears out in the mist. It must not send the party
-home early, since the trip is about gathering. Proposal: it is a shortcut that carries the party
-to another part of the mist (a far zone, or near a gateway), saving days of walking (question C).
+**Lucky portals:** now and then a portal appears out in the mist. It does not send the party
+home early (the trip is about gathering): **it leads to a secret boss.** The owner will supply
+the bosses' details later.
 
 ## 6. Staying alive
 
@@ -128,12 +128,13 @@ to another part of the mist (a far zone, or near a gateway), saving days of walk
 ## 7. Those who stay in town
 
 - They work, train, court, marry, trade and keep the town running (the Living Hold systems).
-- **The town runs on mana crystals,** which monsters in the mist drop. Bringing crystals home
-  is one of the main reasons to go out. When the town has gathered enough, **it summons a new
+- **Mana crystals are the currency.** Monsters in the mist drop them; the town runs on them and
+  everything is paid in them (they replace today's gold and coin). Bringing crystals home is one
+  of the main reasons to go out. When the town has gathered enough, **it summons a new
   champion through the portal on its own.**
-- **Tax:** every champion pays tax (proposal: once a day, from their own coin, `life.coin`).
-  A champion who cannot pay **dies**. Workers already earn coin at noon and 5 pm; champions out
-  in the mist pay from what they carry or owe it on return (question D).
+- **Tax:** every champion pays tax to the town in mana crystals (proposal: once a day, from
+  their own purse). A champion who cannot pay **dies**. Workers earn crystals for their work;
+  champions out in the mist pay from what they carry or owe it on return (question D).
 
 ## 8. The owner's rules
 
@@ -151,7 +152,8 @@ weapon plus starter clothes, seeded randomness, phone first.
 | Summoning champions                         | The town summons on its own once it has enough mana crystals         |
 | Dungeon breaks (town defense)               | Monsters from the mist attack the walls (kept)                       |
 | One game day = one real day                 | One game day = one real hour                                         |
-| No tax                                      | Daily tax; no money means death                                      |
+| Gold and coin                               | Mana crystals, the only currency                                     |
+| No tax                                      | Daily tax in crystals; none means death                              |
 
 ## 10. Building it, step by step
 
@@ -180,10 +182,8 @@ game easier.
 - **B. Playing 7 hours — decided:** yes, the party acts on its own (exploring, hunting,
   camping), each champion doing the job of their class (tank, healer and so on), with you
   dropping in to steer, fight and choose.
-- **C. Lucky portals.** Decided: they do not send the party home early. Open: is the proposal
-  (a shortcut to another part of the mist) right?
-- **D. Tax.** Open: how much and how often. The town itself runs on mana crystals from
-  monsters; is tax paid in coin, in crystals, or both?
+- **C. Lucky portals — decided:** they lead to secret bosses (details from the owner later).
+- **D. Tax.** Decided: paid in mana crystals, the only currency. Open: how much and how often.
 - **E. Wildgate expeditions — decided:** removed.
 - **F. District unlocks — decided:** by the story; as the champions learn more, more of the
   town opens to be discovered.
@@ -193,7 +193,7 @@ game easier.
   party walks between them on level 1; each zone has its own level 2, and all seven level 2s lead to
   the same level 3 entrance; a party
   can go back to earlier levels. Every zone is open from the start, but each is large, so far
-  zones are a long walk. No crossing sideways below level 1. The mist goes deeper than level 3. Still open: how many levels there are, and what lies below level 3.
+  zones are a long walk. No crossing sideways below level 1. The mist is about 10 levels deep. Still open: what lies below level 3.
 - **I. The story.** Not made yet (who tells it, and what the mist really is).
 - **G. Losing everyone — decided:** the town does not fall. Whenever it has gathered enough mana
   crystals, it summons new champions through the portal on its own. Open: what happens if every
