@@ -163,7 +163,8 @@ weapon plus starter clothes, seeded randomness, phone first.
 3. **The trip loop in the goblin zone:** portal, random landing, 7 days, rations and hunger, return
    from anywhere. Goblins as stand-ins. The owner plays it to judge the fun.
 4. **Tax and death by poverty.**
-5. **The town districts** and the first unlock.
+5. **The town districts** and the first unlock. A grey box of the first district, the Great
+   Square, laid out from the Stonebridge map, is in `tools/greybox/` (not in the game yet).
 6. **The other six zones**, one at a time, each with its own monsters and look; then the
    gateways and mist level 2.
 7. **Art:** the town in the dark-fantasy style and each zone's look, made in Meshy. The art and

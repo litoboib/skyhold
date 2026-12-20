@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>Stonebridge grey box: the Great Square</title>
+    <!--
+      A grey box of the first district of the new town (docs/proposals/THE_MIST.md, section 3),
+      laid out from the owner's Stonebridge map. Plain blocks at true game size, seen from the
+      game's own camera, to judge the layout and scale before any art is made. It is not part of
+      the game yet: open it with `npm start` at http://localhost:8080/tools/greybox/.
+      Sizes are in the game's 3D units: a champion stands 1.3 tall and a storey is 1.3.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #1b1d22;
+        font:
+          14px system-ui,
+          sans-serif;
+        color: #eee;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+      }
+      #bar {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #bar button {
+        min-height: 40px;
+        padding: 0 12px;
+        border: 1px solid #777;
+        border-radius: 8px;
+        background: #2b2e35ee;
+        color: #eee;
+        font: inherit;
+      }
+      #bar button[aria-pressed='true'] {
+        background: #6b5a2a;
+        border-color: #c9a85a;
+      }
+      #hint {
+        position: fixed;
+        bottom: 8px;
+        left: 8px;
+        right: 8px;
+        text-align: center;
+        color: #bbb;
+        font-size: 12px;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      <button data-view="game" aria-pressed="true">Game camera</button>
+      <button data-view="square">Whole square</button>
+      <button data-view="town">Town</button>
+      <button id="names" aria-pressed="true">Names</button>
+      <button id="mist" aria-pressed="true">Mist</button>
+    </div>
+    <div id="hint">
+      Drag to move · pinch or scroll to zoom · the small figures are champions, for size
+    </div>
+    <script src="../../vendor/three.min.js"></script>
+    <script>
+      'use strict';
+      // ---------- the layout (units: the game's 3D units; north is -z) ----------
+      const L = {
+        square: 13, // the Great Square's radius
+        street: 3.2, // street width
+        ring: 28, // the ring road around the inner town
+        wall: 62, // the town wall
+        storey: 1.3,
+        // The streets out of the square, by compass bearing (0 = north, clockwise), as on the map.
+        streets: [
+          { deg: 0, to: 'Town Keep' },
+          { deg: 42, to: 'Church' },
+          { deg: 88, to: 'River Gate' },
+          { deg: 140, to: "Healers' Guild" },
+          { deg: 180, to: 'South Gate' },
+          { deg: 228, to: 'Inn' },
+          { deg: 272, to: 'West Gate' },
+        ],
+      };
+      const GREY = { ground: 0x6f7066, stone: 0x9a9890, plaza: 0xb3ada0, road: 0x8f8a7e };
+      const at = (deg, r) => {
+        const a = (deg * Math.PI) / 180;
+        return [Math.sin(a) * r, -Math.cos(a) * r];
+      };
+
+      // ---------- the scene ----------
+      const ren = new THREE.WebGLRenderer({ antialias: true });
+      ren.setPixelRatio(Math.min(2, devicePixelRatio));
+      ren.shadowMap.enabled = true;
+      ren.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.prepend(ren.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x8d939b);
+      const mist = new THREE.Fog(0x8d939b, 40, 95);
+      scene.fog = mist;
+      const cam = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
+      scene.add(new THREE.HemisphereLight(0xdfe4ea, 0x55524a, 1.6));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 160 });
+      scene.add(sun, sun.target);
+
+      const mats = {};
+      const mat = c => (mats[c] ||= new THREE.MeshLambertMaterial({ color: c }));
+      function box(w, h, d, x, z, c = GREY.stone, y = 0, turn = 0) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+        m.position.set(x, y + h / 2, z);
+        m.rotation.y = turn;
+        m.castShadow = m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+      function cyl(r, h, x, z, c = GREY.stone, y = 0, seg = 16, top = r) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(top, r, h, seg), mat(c));
+        m.position.set(x, y + h / 2, z);
+        m.castShadow = m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+      function flat(geo, c, y) {
+        const m = new THREE.Mesh(geo, mat(c));
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = y;
+        m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+      // A house: walls, then a pitched roof along its width. turn: which way its front faces.
+      function house(w, d, storeys, x, z, turn, c = GREY.stone) {
+        const h = storeys * L.storey,
+          g = new THREE.Group();
+        const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+        walls.position.y = h / 2;
+        // A three-sided prism lying along the width, one edge up: the roof's ridge.
+        const rr = (d + 0.5) / Math.sqrt(3),
+          rg = new THREE.CylinderGeometry(rr, rr, w + 0.4, 3);
+        rg.rotateZ(Math.PI / 2);
+        rg.rotateX(-Math.PI / 2);
+        const roof = new THREE.Mesh(rg, mat(0x7d7a74));
+        roof.scale.y = 0.75;
+        roof.position.y = h + (rr / 2) * 0.75;
+        const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.06), mat(0x55524c));
+        door.position.set(0, 0.55, d / 2 + 0.03);
+        g.add(walls, roof, door);
+        g.traverse(o => (o.castShadow = o.receiveShadow = true));
+        g.position.set(x, 0, z);
+        g.rotation.y = turn;
+        scene.add(g);
+        return g;
+      }
+      // Faces the centre of the town from bearing deg.
+      const facing = deg => Math.PI - (deg * Math.PI) / 180;
+
+      // The ground, the square, the ring road and the streets.
+      flat(new THREE.CircleGeometry(150, 64), GREY.ground, 0);
+      flat(new THREE.CircleGeometry(L.square, 48), GREY.plaza, 0.02);
+      flat(
+        new THREE.RingGeometry(L.ring - L.street / 2, L.ring + L.street / 2, 96),
+        GREY.road,
+        0.015,
+      );
+      for (const s of L.streets) {
+        const len = L.wall - L.square,
+          [x, z] = at(s.deg, L.square + len / 2);
+        const m = flat(new THREE.PlaneGeometry(L.street, len), GREY.road, 0.012);
+        m.position.set(x, 0.012, z);
+        m.rotation.z = -(s.deg * Math.PI) / 180;
+      }
+
+      // The fountain in the middle of the square.
+      cyl(2.2, 0.5, 0, 0, 0xa7a49b, 0, 24);
+      cyl(1.9, 0.08, 0, 0, 0x5d6f7d, 0.45, 24);
+      cyl(0.3, 1.5, 0, 0, 0xa7a49b);
+      cyl(0.25, 0.25, 0, 0, 0xa7a49b, 1.5, 16, 0.9);
+
+      // Market stalls on the square's east side (the Market District lies beyond them).
+      for (let i = 0; i < 11; i++) {
+        const deg = 35 + i * 13,
+          r = i % 2 ? 9.6 : 7.4,
+          [x, z] = at(deg, r),
+          g = new THREE.Group();
+        for (const [px, pz] of [
+          [-0.7, -0.5],
+          [0.7, -0.5],
+          [-0.7, 0.5],
+          [0.7, 0.5],
+        ]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.08), mat(0x6a6258));
+          post.position.set(px, 0.8, pz);
+          g.add(post);
+        }
+        const table = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.1), mat(0x8a8276));
+        table.position.y = 0.35;
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 1.4), mat(0xc8c2b6));
+        top.position.y = 1.7;
+        top.rotation.x = 0.18;
+        g.add(table, top);
+        g.traverse(o => (o.castShadow = o.receiveShadow = true));
+        g.position.set(x, 0, z);
+        g.rotation.y = facing(deg);
+        scene.add(g);
+      }
+
+      // Rows of houses: around the square, along the ring road, and out to the wall.
+      const streetNear = (deg, r, w) =>
+        L.streets.some(s => {
+          const d = Math.abs(((deg - s.deg + 540) % 360) - 180);
+          return (d * Math.PI * r) / 180 < (L.street + w) / 2 + 0.3;
+        });
+      const LANDMARK = {};
+      function row(r, w, d, storeys, skip = () => false) {
+        const step = ((w + 0.6) / (Math.PI * 2 * r)) * 360;
+        for (let deg = 0; deg < 360; deg += step) {
+          if (streetNear(deg, r, w) || skip(deg)) continue;
+          const [x, z] = at(deg, r);
+          house(w, d, storeys + ((deg * 7) % 3 > 1.6 ? 1 : 0), x, z, facing(deg));
+        }
+      }
+      const nearLandmark = (deg, a, b) => deg > a && deg < b;
+      row(L.square + 3.2, 4.2, 4.4, 2);
+      row(
+        L.ring - L.street / 2 - 2.6,
+        3.8,
+        4.2,
+        2,
+        deg =>
+          nearLandmark(deg, 130, 152) || nearLandmark(deg, 255, 268) || nearLandmark(deg, 205, 222),
+      );
+      row(L.ring + L.street / 2 + 2.6, 3.8, 4.2, 1, deg => deg > 20 && deg < 70);
+      row(L.ring + 12, 3.6, 4, 1, deg => deg > 20 && deg < 70);
+      row(L.ring + 20, 3.6, 4, 1, deg => (deg > 20 && deg < 70) || deg > 340 || deg < 15);
+
+      // The named buildings of the first district, larger than the houses around them.
+      function landmark(name, deg, r, w, d, storeys, extra) {
+        const [x, z] = at(deg, r),
+          g = house(w, d, storeys, x, z, facing(deg), 0xb0aca2);
+        if (extra) extra(g, w, d, storeys * L.storey);
+        LANDMARK[name] = [x, storeys * L.storey + d * 0.5 + 1.2, z];
+      }
+      const part = (g, geo, c, x, y, z) => {
+        const m = new THREE.Mesh(geo, mat(c));
+        m.position.set(x, y, z);
+        m.castShadow = m.receiveShadow = true;
+        g.add(m);
+      };
+      landmark("Healers' Guild", 141, 22.6, 6.5, 5.5, 2, (g, w, d, h) =>
+        part(
+          g,
+          new THREE.BoxGeometry(1.6, h + 2.6, 1.6),
+          0xb0aca2,
+          w / 2 - 0.4,
+          (h + 2.6) / 2,
+          -d / 2 + 0.6,
+        ),
+      );
+      landmark('Blacksmith', 261, 22.6, 6, 5, 1, (g, w, d, h) => {
+        part(g, new THREE.BoxGeometry(0.9, h + 2.4, 0.9), 0x7d7a74, -w / 2 + 0.8, (h + 2.4) / 2, 0);
+        part(g, new THREE.BoxGeometry(3, 0.1, 2.4), 0x7d7a74, 0, 1.9, d / 2 + 1.2);
+      });
+      landmark('Inn', 214, 22.6, 7.5, 6, 3, (g, w, d) =>
+        part(g, new THREE.BoxGeometry(0.1, 0.9, 0.9), 0x6a6258, w / 2 + 0.3, 2.4, d / 2 - 0.8),
+      );
+      // Further out, past the first district: seen in the distance, through the mist.
+      const keep = (() => {
+        const [x, z] = at(0, 50);
+        box(22, 2.5, 14, x, z + 2, 0x8b8880);
+        box(12, 9, 9, x, z, 0xa09d95, 2.5);
+        for (const [dx, dz] of [
+          [-6, -4.5],
+          [6, -4.5],
+          [-6, 4.5],
+          [6, 4.5],
+        ])
+          cyl(1.4, 14, x + dx, z + dz, 0xa09d95, 0, 12);
+        return [x, 18, z];
+      })();
+      LANDMARK['Town Keep'] = keep;
+      {
+        const [x, z] = at(45, 40);
+        house(8, 14, 3, x, z, facing(45) + Math.PI / 2, 0xa8a59d);
+        const [sx, sz] = at(45, 46);
+        cyl(1.6, 9, sx, sz, 0xa8a59d, 0, 4);
+        cyl(1.6, 5, sx, sz, 0x7d7a74, 9, 4, 0.01);
+        LANDMARK.Church = [x, 13, z];
+      }
+      // The town wall and its towers.
+      const wallSeg = 40;
+      for (let i = 0; i < wallSeg; i++) {
+        const deg = (i / wallSeg) * 360,
+          [x, z] = at(deg, L.wall),
+          gate = [88, 180, 272].some(g => Math.abs(((deg - g + 540) % 360) - 180) < 5);
+        if (!gate)
+          box((Math.PI * 2 * L.wall) / wallSeg + 0.3, 5, 1.6, x, z, 0x8b8880, 0, facing(deg));
+        if (i % 4 === 0 || gate) cyl(2, 7, ...at(deg + (gate ? 4.5 : 0), L.wall), 0x8b8880, 0, 10);
+        if (gate) cyl(2, 7, ...at(deg - 4.5, L.wall), 0x8b8880, 0, 10);
+      }
+
+      // Champions, for size: a few on the square.
+      for (const [x, z] of [
+        [3, 4],
+        [4.2, 4.6],
+        [-5, 2],
+        [1, -8],
+      ]) {
+        cyl(0.28, 0.85, x, z, 0x3d6b9e, 0, 10);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), mat(0xd7b59a));
+        head.position.set(x, 1.08, z);
+        head.castShadow = true;
+        scene.add(head);
+      }
+
+      // Names over the buildings.
+      const names = [];
+      function label(text, [x, y, z], size = 1) {
+        const cv = document.createElement('canvas'),
+          c = cv.getContext('2d');
+        cv.width = 512;
+        cv.height = 96;
+        c.font = 'bold 54px system-ui, sans-serif';
+        const w = c.measureText(text).width + 40;
+        c.fillStyle = 'rgba(20,20,24,.78)';
+        c.beginPath();
+        c.roundRect((512 - w) / 2, 8, w, 80, 18);
+        c.fill();
+        c.fillStyle = '#f4e3b5';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(text, 256, 50);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const s = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: tex, depthTest: false, fog: false }),
+        );
+        s.scale.set(5.3 * size, 1 * size, 1);
+        s.position.set(x, y, z);
+        s.renderOrder = 9;
+        scene.add(s);
+        names.push(s);
+      }
+      label('Great Square', [0, 3.4, -2.5], 1.1);
+      {
+        const [x, z] = at(95, 8.5);
+        label('Market stalls', [x, 2.6, z]);
+      }
+      for (const [n, p] of Object.entries(LANDMARK))
+        label(n, p, n === 'Town Keep' || n === 'Church' ? 2.2 : 1);
+      for (const s of L.streets.filter(s =>
+        ['River Gate', 'South Gate', 'West Gate'].includes(s.to),
+      )) {
+        const [x, z] = at(s.deg, L.wall - 4);
+        label(s.to, [x, 8, z], 2.2);
+      }
+
+      // ---------- the camera: the game's own (high and tilted), with a few set distances ----------
+      const VIEWS = { game: 19, square: 42, town: 120 };
+      const look = new THREE.Vector3(0, 0, 4);
+      let dist = VIEWS.game;
+      function frame() {
+        const W = innerWidth,
+          H = innerHeight,
+          portrait = H > W;
+        ren.setSize(W, H);
+        cam.aspect = W / H;
+        cam.fov = portrait ? 36 : 30;
+        cam.position.set(look.x, look.y + dist * 0.82, look.z + dist * 0.57);
+        cam.lookAt(look);
+        cam.updateProjectionMatrix();
+        sun.position.set(look.x - 22, 40, look.z + 14);
+        sun.target.position.copy(look);
+        const k = Math.max(1, dist / 19);
+        mist.near = mistOn ? 40 * k : 1e4;
+        mist.far = mistOn ? 95 * k : 2e4;
+        names.forEach(s => (s.visible = namesOn));
+        ren.render(scene, cam);
+      }
+      let namesOn = true,
+        mistOn = true;
+      const press = (sel, on) =>
+        document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', on));
+      document.querySelectorAll('[data-view]').forEach(b =>
+        b.addEventListener('click', () => {
+          dist = VIEWS[b.dataset.view];
+          if (b.dataset.view !== 'game') look.set(0, 0, 0);
+          press('[data-view]', false);
+          b.setAttribute('aria-pressed', true);
+          frame();
+        }),
+      );
+      document.getElementById('names').onclick = e => {
+        namesOn = !namesOn;
+        e.currentTarget.setAttribute('aria-pressed', namesOn);
+        frame();
+      };
+      document.getElementById('mist').onclick = e => {
+        mistOn = !mistOn;
+        e.currentTarget.setAttribute('aria-pressed', mistOn);
+        frame();
+      };
+      // Drag to move, pinch or scroll to zoom.
+      const pts = new Map();
+      let pinch = 0;
+      ren.domElement.addEventListener('pointerdown', e => {
+        ren.domElement.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+      });
+      ren.domElement.addEventListener('pointermove', e => {
+        const p = pts.get(e.pointerId);
+        if (!p) return;
+        if (pts.size === 2) {
+          pts.set(e.pointerId, [e.clientX, e.clientY]);
+          const [c, d] = [...pts.values()],
+            now = Math.hypot(c[0] - d[0], c[1] - d[1]);
+          if (pinch) dist = Math.min(160, Math.max(8, dist * (pinch / now)));
+          pinch = now;
+        } else {
+          const k = (dist * 1.25) / innerHeight;
+          look.x -= (e.clientX - p[0]) * k;
+          look.z -= (e.clientY - p[1]) * k * 1.4;
+          pts.set(e.pointerId, [e.clientX, e.clientY]);
+        }
+        frame();
+      });
+      const up = e => {
+        pts.delete(e.pointerId);
+        pinch = 0;
+      };
+      ren.domElement.addEventListener('pointerup', up);
+      ren.domElement.addEventListener('pointercancel', up);
+      addEventListener(
+        'wheel',
+        e => {
+          dist = Math.min(160, Math.max(8, dist * Math.exp(e.deltaY * 0.001)));
+          frame();
+        },
+        { passive: true },
+      );
+      addEventListener('keydown', e => {
+        const k = {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+          a: [-1, 0],
+          d: [1, 0],
+          w: [0, -1],
+          s: [0, 1],
+        }[e.key];
+        if (!k) return;
+        look.x += k[0] * 2;
+        look.z += k[1] * 2;
+        frame();
+      });
+      addEventListener('resize', frame);
+      frame();
+      window.GREYBOX = { scene, ren, frame };
+    </script>
+  </body>
+</html>
