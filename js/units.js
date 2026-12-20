@@ -60,8 +60,8 @@ export function tierRoll() {
   }
   return i;
 }
-// The first party of a town: the hero (js/hero.js) and four champions who answer their call.
-// The party always holds a tank, a healer and a damage dealer.
+// The first party of a town: the hero (js/hero.js) and the champions who answer their call, up to
+// PARTY_MAX in all. The party always holds a tank, a healer and a damage dealer.
 export function summon(hero) {
   const roles = [
     'tank',
@@ -74,6 +74,7 @@ export function summon(hero) {
     const i = roles.indexOf(hero.role);
     roles.splice(i >= 0 ? i : roles.length - 1, 1);
   }
+  roles.length = Math.min(roles.length, PARTY_MAX - (hero ? 1 : 0));
   roles.sort(() => rand() - 0.5);
   const big = rnd(roles.length);
   S.champs = roles.map((role, i) =>

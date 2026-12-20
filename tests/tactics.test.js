@@ -31,7 +31,7 @@ module.exports = {
         }),
         document.querySelectorAll('.pform .ccp').length,
       ]);
-      eq(layout, [true, 5], 'controls and role labels');
+      eq(layout, [true, 3], 'controls and role labels'); // a party of PARTY_MAX
       await page.reload();
       await started(page);
       eq(
@@ -112,7 +112,7 @@ module.exports = {
             .sort((a, b) => a - b),
         ];
       });
-      eq(result, [1, 'healer', 'arc', true, true, 'tank', 4, true, [0, 16, 16, 32]], 'formation');
+      eq(result, [1, 'healer', 'arc', true, true, 'tank', 2, true, [0, 32]], 'formation');
     }),
 
   'targeting ignores the dead, sleeping and out-of-reach': () =>

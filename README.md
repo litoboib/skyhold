@@ -480,11 +480,11 @@ champions still act on their own, as defenders rushing to the gate.
 
 ## Death and fallen towns
 
-A party holds up to `PARTY_MAX` champions (5 for now), and any party from one champion up may
+A party holds up to `PARTY_MAX` champions (3), and any party from one champion up may
 enter the dungeon, though every empty spot makes it harder.
 
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
-often costs one. Only a new town's first 5 champions are free; every summon after that costs
+often costs one. Only a new town's first party is free; every summon after that costs
 gold (`SUMMON_GOLD`). With too few champions to fill a party and not enough gold to summon the
 rest, the summoning chamber offers to found a new town. With no champions left at all and not
 enough gold for one, the town has fallen and the player must found a new one. Past towns are
@@ -616,8 +616,8 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     `window.SKYHOLD_PACKS`), and its offline helper keeps them in a store that outlasts updates;
   - `npm start` loads them from `assets/packs/`;
   - the single file (`dist/skyhold.html`) leaves them out, and those champions keep the usual body.
-  A model that fails to arrive (or takes over 20 seconds) is skipped the same way. Each must be
-  under 400 KB (`tests/budget.test.js`); `tests/packs.test.js` checks all of the above.
+    A model that fails to arrive (or takes over 20 seconds) is skipped the same way. Each must be
+    under 400 KB (`tests/budget.test.js`); `tests/packs.test.js` checks all of the above.
 - **Bare shapes** (a big sculpt with no skeleton) move as a puppet: breathing, a bob and lean when
   walking, a swing when casting, a fall; tinted in the champion's colour. Shrink one first:
 

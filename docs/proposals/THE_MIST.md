@@ -47,6 +47,12 @@ everyone must pay tax: a champion with no money dies. Permadeath stays: the dead
 | 6    | Burning lands                                        | ring 5         |
 | 7    | The heart of the mist (bosses)                       | ring 6         |
 
+- **The further out, the harder the monsters.** Ring 1, just outside the walls, is the
+  gentlest: a starting party should survive it.
+- **The goal is to gather, not to clear.** There is no "kill them all": a trip is about bringing
+  back as much as possible (food, materials, loot) before the 7 days end and the party is pulled
+  home. (Still to settle: what then unlocks the next ring, for example surviving a full trip or
+  bringing back enough.)
 - **Ring 1 is "level 1"**: every test, balance case and soak run stays in ring 1.
 - The rings are bands around the walls. A party can walk outward into harder rings or stay
   close; the deeper they go, the better the hunting and loot, and the worse the danger.
@@ -55,7 +61,7 @@ everyone must pay tax: a champion with no money dies. Permadeath stays: the dead
 
 ## 5. Going out
 
-1. Choose who goes (up to 5, the party cap). Only champions who have waited out their 30 days
+1. Choose who goes (up to 3, the party cap). Only champions who have waited out their 30 days
    can go.
 2. Step through the portal: the party lands at a **random spot just outside the walls**.
 3. For 7 days (7 hours) the party lives in the mist: explore, fight, hunt, gather, camp, sleep.
@@ -84,7 +90,7 @@ question C for what it does).
 
 ## 8. The owner's rules
 
-All stay: permadeath, no save export or import, five-champion parties, no healing in combat
+All stay: permadeath, no save export or import, parties of up to 3 (was 5), no healing in combat
 except healers and potions, full health and mana at the start of each battle, one starter
 weapon plus starter clothes, seeded randomness, phone first.
 

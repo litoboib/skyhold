@@ -131,7 +131,7 @@ export const LEG = {
 // champions and not enough gold to summon one has fallen, and the player founds a new one.
 export const SUMMON_GOLD = 60;
 // The most champions in a party. Any party from 1 up to this many may enter the dungeon.
-export const PARTY_MAX = 5;
+export const PARTY_MAX = 3;
 // Your hero: the main character, made in the character creator (js/hero.js) when a town is
 // founded. They walk the town as you and lead the party in dungeons. If they fall, they are gone
 // for good and the town carries on without a main character.

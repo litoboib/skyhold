@@ -80,7 +80,7 @@ Measured with `node scripts/perf.js` on this machine (software drawing):
 ## 1. Project overview
 
 **What it is:** a phone-first fantasy auto-battler with island town management. You summon
-champions, build a town and send a party of up to 5 into dungeons. The look aims at Diablo 4 /
+champions, build a town and send a party of up to 3 into dungeons. The look aims at Diablo 4 /
 Path of Exile 2: 3D, seen from a high tilted camera. Every screen must fit 360×640 and work by
 touch; keyboard play is an extra.
 

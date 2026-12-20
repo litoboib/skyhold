@@ -186,7 +186,7 @@ module.exports = {
       await newGame(page, 4);
       const r = await page.evaluate(() => {
         S.plots = S.plots.map(() => null);
-        const names = S.champs.map(c => c.name);
+        const names = allC().map(c => c.name);
         S.lodge.rooms = [names[1], names[2], names[3], null, null];
         S.lodge.chefs = [names[4]];
         S.res.food = 2;

@@ -80,6 +80,13 @@ const SAVE_STEPS = [
     for (const c of (s.champs || []).concat(s.bench || [])) c.sc = 1;
     return s;
   },
+  // 2 → 3: parties went from 5 champions to 3. The first three stay; the rest wait in the
+  // reserve (all of them, even past its usual 10).
+  s => {
+    const extra = (s.champs || []).splice(3);
+    if (extra.length) s.bench = (s.bench || []).concat(extra);
+    return s;
+  },
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

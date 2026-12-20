@@ -26,7 +26,7 @@ module.exports = {
           ],
           name,
         ),
-        ['restored', 4, false, true],
+        ['restored', 2, false, true], // a party of 3, one fallen
         'death retained',
       );
     }),
@@ -121,7 +121,7 @@ module.exports = {
             JSON.parse(localStorage.getItem('skyhold')).champs.length,
           ];
         }),
-        [5, 5, 5],
+        [3, 3, 3], // a party of 3 (PARTY_MAX)
         'expired click and failed write',
       );
       await page.evaluate(() => {

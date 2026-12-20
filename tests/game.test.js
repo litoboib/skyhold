@@ -90,7 +90,7 @@ module.exports = {
         S.champs[0].hero,
         S.walker === S.champs[0].name,
       ]);
-      eq(r, [5, true, true], 'hero and party');
+      eq(r, [3, true, true], 'hero and party'); // PARTY_MAX
     }),
   'every champion starts with a worn weapon for their class': () =>
     withPage(async page => {

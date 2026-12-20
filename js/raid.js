@@ -264,6 +264,8 @@ function startBattle(cfg) {
     };
   });
   const gobs = [];
+  // Fewer monsters for the smaller party (RAID.share).
+  map.camps.forEach(k => (k.n = Math.max(1, Math.round(k.n * RAID.share))));
   map.camps.forEach(k => {
     const sizes = packSizes(k),
       spots = packSpots(map, k, Math.max(1, sizes.length)),

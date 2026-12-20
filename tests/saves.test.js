@@ -66,38 +66,57 @@ module.exports = {
   // Real saves made by older versions of the game (tests/saves/, named by the date and commit
   // that made them) still load: nobody is lost, nothing is given or taken, every screen opens.
   'saves made by older versions of the game still load': async () => {
+    const PARTY_MAX_NOW = 3; // PARTY_MAX in js/champions.js
     const dir = path.join(__dirname, 'saves');
     for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
       const raw = fs.readFileSync(path.join(dir, f), 'utf8'),
         old = JSON.parse(raw),
-        names = s => [...s.champs, ...(s.bench || [])].map(c => c.name).sort();
+        names = s => [...s.champs, ...(s.bench || [])].map(c => c.name).sort(),
+        // Starter clothes: base ids, as STARTER_CLOTHES (js/gear.js) lists them.
+        clothes = new Set([
+          'cloth_shirt',
+          'cloth_pants',
+          'basic_shoes',
+          'basic_gloves',
+          'basic_belt',
+        ]),
+        // Champions already dressed in the old save (saves made since starter clothes were).
+        wore = [...old.champs, ...(old.bench || [])]
+          .filter(c => Object.values(c.eq || {}).some(it => it && clothes.has(it.b)))
+          .map(c => c.name);
       // The clock is set to when the save was made: hours that pass while away rightly bring
       // food and wages, and that is not what this checks.
       await withPage({ clock: old.hapT + 60000 }, async page => {
         await reloadWith(page, raw);
-        const r = await page.evaluate(() => ({
-          v: S.v === SAVE_V,
-          problem: saveProblem,
-          names: allC()
-            .map(c => c.name)
-            .sort(),
-          res: S.res,
-          unarmed: allC()
-            .filter(c => !(c.eq && c.eq.main))
-            .map(c => c.name),
-          dressed: allC()
-            .filter(c =>
-              Object.values(c.eq || {}).some(
-                it => it && STARTER_CLOTHES.some(([, b]) => b === it.b),
-              ),
-            )
-            .map(c => c.name),
-        }));
+        const r = await page.evaluate(
+          wore => ({
+            v: S.v === SAVE_V,
+            problem: saveProblem,
+            names: allC()
+              .map(c => c.name)
+              .sort(),
+            res: S.res,
+            unarmed: allC()
+              .filter(c => !(c.eq && c.eq.main))
+              .map(c => c.name),
+            dressed: allC()
+              .filter(c => !wore.includes(c.name))
+              .filter(c =>
+                Object.values(c.eq || {}).some(
+                  it => it && STARTER_CLOTHES.some(([, b]) => b === it.b),
+                ),
+              )
+              .map(c => c.name),
+            party: S.champs.length,
+          }),
+          wore,
+        );
         eq([r.v, r.problem], [true, null], f + ': upgraded to this version');
         eq(r.names, names(old), f + ': the same champions');
         for (const [k, n] of Object.entries(old.res)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
         eq(r.unarmed, [], f + ': everyone holds a weapon');
         eq(r.dressed, [], f + ': nobody is given starter clothes for free');
+        ok(r.party <= PARTY_MAX_NOW, f + ": the party fits today's limit");
         // Every tab of the town draws from this save without an error.
         await page.click('text=Town');
         for (const tab of ['town', 'units', 'work', 'lodge', 'def', 'wild', 'store', 'synth'])

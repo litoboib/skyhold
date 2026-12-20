@@ -64,7 +64,7 @@ module.exports = {
     withPage(phone, async page => {
       await page.evaluate(start);
       const r = await page.evaluate(() => {
-        const [waiting, guard] = S.champs.splice(3);
+        const [waiting, guard] = S.champs.splice(1); // a party of 3: one stays to go out
         S.bench.push(waiting, guard);
         S.def.guards.push({ n: guard.name, pat: true });
         const finish = () =>
@@ -111,10 +111,13 @@ module.exports['a real interception records the rescuer only for the protected c
       cancelAnimationFrame(R.raf);
       const [friend, protectedUnit] = R.units;
       relAdd(friend.name, protectedUnit.name, 80);
+      Object.assign(friend, { x: protectedUnit.x + 20, y: protectedUnit.y }); // close enough to leap
       Object.assign(protectedUnit, { hp: 1, def: 0, sh: 0, bub: 0 });
-      // The second draw after setup for this seed triggers a successful interception.
-      rand();
-      raidHurtUnit(protectedUnit, 2, R.gobs[0]);
+      // An interception is a chance: blow by blow until one lands (each failed blow is undone).
+      for (let i = 0; i < 200 && !R.saves.length; i++) {
+        Object.assign(protectedUnit, { hp: 1, dead: false, def: 0, sh: 0, bub: 0 });
+        raidHurtUnit(protectedUnit, 2, R.gobs[0]);
+      }
       return [
         R.LS,
         R.saves.length,
