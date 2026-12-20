@@ -65,7 +65,7 @@
     <div id="bar">
       <button data-view="game" aria-pressed="true">Game camera</button>
       <button data-view="square">Whole square</button>
-      <button data-view="inn">Inn</button>
+      <button data-view="inn">Inn quarter</button>
       <button data-view="town">Town</button>
       <button id="dusk" aria-pressed="false">Evening</button>
       <button id="names" aria-pressed="true">Names</button>
@@ -167,8 +167,10 @@
         scene.add(g);
         return g;
       }
-      // Faces the centre of the town from bearing deg.
-      const facing = deg => Math.PI - (deg * Math.PI) / 180;
+      // Turns a building at bearing deg so its front (+z) faces away from the town's centre;
+      // add half a turn (inward) to face the centre.
+      const facing = deg => Math.PI - (deg * Math.PI) / 180,
+        inward = deg => facing(deg) + Math.PI;
 
       // The ground, the square, the ring road and the streets.
       flat(new THREE.CircleGeometry(150, 64), GREY.ground, 0);
@@ -243,30 +245,57 @@
         for (let deg = 0; deg < 360; deg += step) {
           if (streetNear(deg, r, w) || skip(deg)) continue;
           const [x, z] = at(deg, r);
-          house(w, d, storeys + ((deg * 7) % 3 > 1.6 ? 1 : 0), x, z, facing(deg));
+          house(w, d, storeys + ((deg * 7) % 3 > 1.6 ? 1 : 0), x, z, inward(deg));
         }
       }
       const nearLandmark = (deg, a, b) => deg > a && deg < b;
-      row(L.square + 3.2, 4.2, 4.4, 2, deg => deg > 186 && deg < 222);
-      row(L.square + 11, 4, 4.2, 2, deg => deg > 188 && deg < 222);
+      row(L.square + 3.2, 4.2, 4.4, 2);
+      row(L.square + 11, 4, 4.2, 2);
       row(
         L.ring - L.street / 2 - 2.6,
         3.8,
         4.2,
         2,
-        deg =>
-          nearLandmark(deg, 133, 150) || nearLandmark(deg, 256, 267) || nearLandmark(deg, 186, 224),
+        deg => nearLandmark(deg, 133, 150) || nearLandmark(deg, 256, 267),
       );
-      row(L.ring + L.street / 2 + 2.6, 3.8, 4.2, 1, deg => deg > 20 && deg < 70);
-      row(L.ring + 12, 3.6, 4, 1, deg => deg > 20 && deg < 70);
-      row(L.ring + 20, 3.6, 4, 1, deg => (deg > 20 && deg < 70) || deg > 340 || deg < 15);
-      row(L.ring + 28, 3.6, 4, 1, deg => (deg > 20 && deg < 70) || deg > 330 || deg < 25);
-      row(L.ring + 36, 3.6, 4, 1, deg => (deg > 20 && deg < 70) || deg > 330 || deg < 25);
+      // The Inn Quarter (7 on the map) lies south-south-east, between the ring road and the wall:
+      // a small yard with the inn behind it (built further down), so the rows leave room.
+      const QUARTER = { deg: 164, r: L.ring + 26, yard: 7 };
+      const inQuarter = (deg, a) => Math.abs(deg - QUARTER.deg) < a;
+      row(
+        L.ring + L.street / 2 + 2.6,
+        3.8,
+        4.2,
+        1,
+        deg => (deg > 20 && deg < 70) || inQuarter(deg, 14),
+      );
+      row(L.ring + 12, 3.6, 4, 1, deg => (deg > 20 && deg < 70) || inQuarter(deg, 15));
+      row(
+        L.ring + 20,
+        3.6,
+        4,
+        1,
+        deg => (deg > 20 && deg < 70) || deg > 340 || deg < 15 || (deg > 148 && deg < 182),
+      );
+      row(
+        L.ring + 28,
+        3.6,
+        4,
+        1,
+        deg => (deg > 20 && deg < 70) || deg > 330 || deg < 25 || (deg > 150 && deg < 182),
+      );
+      row(
+        L.ring + 36,
+        3.6,
+        4,
+        1,
+        deg => (deg > 20 && deg < 70) || deg > 330 || deg < 25 || inQuarter(deg, 8),
+      );
 
       // The named buildings of the first district, larger than the houses around them.
       function landmark(name, deg, r, w, d, storeys, extra) {
         const [x, z] = at(deg, r),
-          g = house(w, d, storeys, x, z, facing(deg), 0xb0aca2);
+          g = house(w, d, storeys, x, z, inward(deg), 0xb0aca2);
         if (extra) extra(g, w, d, storeys * L.storey);
         LANDMARK[name] = [x, storeys * L.storey + d * 0.5 + 1.2, z];
       }
@@ -368,10 +397,59 @@
         LANDMARK['Notice board'] = [x, 3, z];
       }
 
-      // ---------- the Inn (7 on the map): a courtyard opening on the street to the square ----------
+      // ---------- the Inn Quarter (7 on the map) ----------
+      // Its yard: cobbles, a lane in from the ring road, a well, lamps, a cart, barrels, trees.
+      const [qx, qz] = at(QUARTER.deg, QUARTER.r);
+      {
+        const yard = flat(new THREE.CircleGeometry(QUARTER.yard, 40), GREY.plaza, 0.02);
+        yard.position.set(qx, 0.02, qz);
+        // A lane west to the street that runs down to the South Gate.
+        const [sx, sz] = at(180, QUARTER.r - 1),
+          lane = flat(new THREE.PlaneGeometry(3, Math.hypot(sx - qx, sz - qz)), GREY.road, 0.014);
+        lane.position.set((sx + qx) / 2, 0.014, (sz + qz) / 2);
+        lane.rotation.z = Math.atan2(sx - qx, sz - qz);
+        cyl(1, 0.9, qx, qz, 0x8b867c, 0, 16);
+        cyl(0.8, 0.05, qx, qz, 0x2f3438, 0.88, 16);
+        for (const dx of [-0.9, 0.9]) box(0.15, 2, 0.15, qx + dx, qz, 0x4a4640);
+        box(2, 0.15, 0.2, qx, qz, 0x4a4640, 2);
+        for (const deg of [40, 140, 220, 320]) {
+          const a = (deg * Math.PI) / 180;
+          lamp(
+            qx + Math.sin(a) * (QUARTER.yard - 0.8),
+            qz - Math.cos(a) * (QUARTER.yard - 0.8),
+            2.4,
+          );
+        }
+        const near = (deg, r) => {
+          const a = ((QUARTER.deg + deg) * Math.PI) / 180;
+          return [qx + Math.sin(a) * r, qz - Math.cos(a) * r];
+        };
+        // A hand cart and barrels by the inn's gate, two trees, benches round the well.
+        box(1.4, 0.6, 0.9, ...near(-60, 4.2), 0x6a5c4c, 0.35, 0.4);
+        cyl(0.4, 0.08, ...near(-60, 3.4), 0x4a4038, 0, 12);
+        for (const [deg, r] of [
+          [55, 4.6],
+          [62, 5.2],
+          [50, 5.5],
+        ])
+          cyl(0.35, 0.8, ...near(deg, r), 0x6a5c4c, 0, 10);
+        for (const deg of [110, 250]) {
+          const [tx, tz] = near(deg, 5);
+          cyl(0.2, 1.8, tx, tz, 0x5e5246, 0, 8);
+          const crown = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 9), mat(0x6f7a62));
+          crown.position.set(tx, 2.8, tz);
+          crown.castShadow = true;
+          scene.add(crown);
+        }
+        for (const deg of [180, 0])
+          box(1.6, 0.45, 0.5, ...near(deg, 2.6), 0x7a7266, 0, facing(QUARTER.deg + deg));
+        LANDMARK['Inn Quarter'] = [qx, 3.2, qz];
+      }
+      // The inn itself, on the yard's town side, its courtyard gate opening onto the yard (so the
+      // game's camera, looking north, sees its front).
       const inn = new THREE.Group(),
-        innDeg = 204,
-        innR = L.square + 12; // its courtyard gate opens onto the square
+        innDeg = QUARTER.deg,
+        innR = QUARTER.r - QUARTER.yard - 11;
       {
         const add = (geo, c, x, y, z, m) => {
           const o = new THREE.Mesh(geo, m || mat(c));
@@ -550,7 +628,7 @@
       }
 
       // ---------- the camera: the game's own (high and tilted), with a few set distances ----------
-      const VIEWS = { game: 19, square: 62, inn: 26, town: 170 };
+      const VIEWS = { game: 19, square: 62, inn: 40, town: 170 };
       const look = new THREE.Vector3(0, 0, 4);
       let dist = VIEWS.game;
       function frame() {
@@ -579,11 +657,8 @@
         b.addEventListener('click', () => {
           dist = VIEWS[b.dataset.view];
           if (b.dataset.view === 'inn') {
-            const v = new THREE.Vector3(0, 0, 7).applyAxisAngle(
-              new THREE.Vector3(0, 1, 0),
-              inn.rotation.y,
-            );
-            look.set(inn.position.x + v.x, 0, inn.position.z + v.z);
+            const [x, z] = at(QUARTER.deg, QUARTER.r - 7);
+            look.set(x, 0, z);
           } else if (b.dataset.view !== 'game') look.set(0, 0, 0);
           press('[data-view]', false);
           b.setAttribute('aria-pressed', true);
