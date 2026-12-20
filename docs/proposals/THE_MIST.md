@@ -36,7 +36,8 @@ is about surviving and bringing things home; the story is about the mist itself.
   a smithy, a healers' guild, an inn and gates.
 - **Districts open one at a time.** The game starts with one district (proposal: the Great
   Square with the smithy, healers and inn around it). Others open as the town reaches
-  milestones (proposal: reaching a new mist zone or level, or the town's level).
+  points in the story: as the champions learn more about the mist, the town releases more of
+  itself to be discovered.
 - The existing buildings (plots, jobs, the lodge, the Magic Tower, the market, Living Hold's
   quests and bonds) move into those districts rather than being replaced.
 
@@ -47,7 +48,8 @@ pie. Each zone starts at the walls and runs outward, and **the further out, the 
 monsters**: near the walls even a starting party should survive; at the far edge only a strong
 one will.
 
-At the far edge of each zone is a **gateway into mist level 2**, and every zone's gateway is
+At the far edge of each zone is a **gateway into mist level 2**: the checkpoint at the end of a
+level. Reaching it is what opens the way down, and every zone's gateway is
 different (the owner's examples: a tower that takes you up, a way underground, a way underwater).
 **Each zone has its own level 2; all seven meet at one level 3.** Zone 1's gateway leads to
 zone 1's own level 2 (not shared with the other zones): seven separate paths, such as a sky
@@ -93,8 +95,7 @@ zone's far edge, where its gateway stands) is a real journey that a party plans 
   home. Out there the party also finds **clues to what the mist is** (proposal: ruins, journals of
   those lost before, strange objects, survivors). Clues lead outward, towards the gateway at the
   zone's far edge, and from there into the next level. The truth, and the way out, lie at the
-  deepest level of the mist. (Still to settle: what opens a gateway, section 11, H; how the
-  zones and levels connect, section 11, J.)
+  deepest level of the mist. (How the zones and levels connect: section 11, J.)
 - **"Level 1" for testing is the goblin zone of mist level 1**: every test, balance case and
   soak run stays there, near the walls.
 - Each zone has its own monsters, weather, ground, food sources and dangers (cold in the winter
@@ -110,8 +111,9 @@ zone's far edge, where its gateway stands) is a real journey that a party plans 
 4. When the 7 days end, the party is **pulled back to town from wherever they are**.
 5. Those champions now wait 30 days before they can go out again.
 
-**Lucky portals:** now and then a portal appears out in the mist. It is a lucky event (see
-question C for what it does).
+**Lucky portals:** now and then a portal appears out in the mist. It must not send the party
+home early, since the trip is about gathering. Proposal: it is a shortcut that carries the party
+to another part of the mist (a far zone, or near a gateway), saving days of walking (question C).
 
 ## 6. Staying alive
 
@@ -126,6 +128,9 @@ question C for what it does).
 ## 7. Those who stay in town
 
 - They work, train, court, marry, trade and keep the town running (the Living Hold systems).
+- **The town runs on mana crystals,** which monsters in the mist drop. Bringing crystals home
+  is one of the main reasons to go out. When the town has gathered enough, **it summons a new
+  champion through the portal on its own.**
 - **Tax:** every champion pays tax (proposal: once a day, from their own coin, `life.coin`).
   A champion who cannot pay **dies**. Workers already earn coin at noon and 5 pm; champions out
   in the mist pay from what they carry or owe it on return (question D).
@@ -138,14 +143,15 @@ weapon plus starter clothes, seeded randomness, phone first.
 
 ## 9. What changes in today's game
 
-| Today                                       | With the mist                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Dungeon levels (goblin town is level 1)     | The mist's zones and levels; the goblin town becomes the goblin zone                 |
-| Dungeon runs end when the party leaves      | A trip lasts 7 days; no leaving early                                                |
-| Wildgate expeditions (seasons, ingredients) | Folded into the mist (gathering and hunting), or kept for those at home (question E) |
-| Dungeon breaks (town defense)               | Monsters from the mist attack the walls (kept)                                       |
-| One game day = one real day                 | One game day = one real hour                                                         |
-| No tax                                      | Daily tax; no money means death                                                      |
+| Today                                       | With the mist                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------- |
+| Dungeon levels (goblin town is level 1)     | The mist's zones and levels; the goblin town becomes the goblin zone |
+| Dungeon runs end when the party leaves      | A trip lasts 7 days; no leaving early                                |
+| Wildgate expeditions (seasons, ingredients) | Removed                                                              |
+| Summoning champions                         | The town summons on its own once it has enough mana crystals         |
+| Dungeon breaks (town defense)               | Monsters from the mist attack the walls (kept)                       |
+| One game day = one real day                 | One game day = one real hour                                         |
+| No tax                                      | Daily tax; no money means death                                      |
 
 ## 10. Building it, step by step
 
@@ -171,23 +177,24 @@ game easier.
   hours of play. The town pauses too: tax, the 30-day wait and town life
   stop while the game is shut, so the whole world only moves while you play. (Today the town
   clock follows real time even when the game is closed; that changes.)
-- **B. Playing 7 hours.** A trip is 7 real hours. Is the party meant to act on its own (auto
-  hunting and camping) when you are not steering, with you dropping in to fight and choose?
-- **C. Lucky portals.** What does one do: send the party home early with their loot, lead to a
-  treasure vault, or open a small bonus dungeon?
-- **D. Tax:** how much, how often, and does a champion in the mist pay too? Can the town (or a
-  friend) pay for a champion who is broke?
-- **E. Wildgate expeditions:** fold them into the mist, or keep them for champions at home?
-- **F. District unlocks:** by reaching new zones or levels, by town level, or both?
-- **H. Opening a gateway.** Proposal: each zone hides a few key clues; finding enough of them
-  opens its gateway to the next level. Other choices: simply reaching it alive, or a guardian to
-  defeat in front of it.
+- **B. Playing 7 hours — decided:** yes, the party acts on its own (exploring, hunting,
+  camping), each champion doing the job of their class (tank, healer and so on), with you
+  dropping in to steer, fight and choose.
+- **C. Lucky portals.** Decided: they do not send the party home early. Open: is the proposal
+  (a shortcut to another part of the mist) right?
+- **D. Tax.** Open: how much and how often. The town itself runs on mana crystals from
+  monsters; is tax paid in coin, in crystals, or both?
+- **E. Wildgate expeditions — decided:** removed.
+- **F. District unlocks — decided:** by the story; as the champions learn more, more of the
+  town opens to be discovered.
+- **H. Gateways — decided:** a gateway is the checkpoint at the end of a level; reaching it
+  opens the way to the next level.
 - **J. How zones and levels connect.** Settled: the zones touch each other in a circle and a
   party walks between them on level 1; each zone has its own level 2, and all seven level 2s lead to
   the same level 3 entrance; a party
   can go back to earlier levels. Every zone is open from the start, but each is large, so far
   zones are a long walk. No crossing sideways below level 1. The mist goes deeper than level 3. Still open: how many levels there are, and what lies below level 3.
-- **I. The story.** Who tells it (an old scholar in town, the journals you find, the mist itself)?
-  What the mist really is: not decided yet; ideas to be suggested.
-- **G. Losing everyone:** if every champion dies (in the mist or of poverty), the town falls, as
-  today (a new town starts over)?
+- **I. The story.** Not made yet (who tells it, and what the mist really is).
+- **G. Losing everyone — decided:** the town does not fall. Whenever it has gathered enough mana
+  crystals, it summons new champions through the portal on its own. Open: what happens if every
+  champion is dead and the town has too few crystals to summon?
