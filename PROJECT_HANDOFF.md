@@ -243,7 +243,8 @@ touch; keyboard play is an extra.
 - **Shop:** a store.
 - **Custom 3D champions:** tanks use the Meshy model `tank-meshy` (5,000 triangles,
   388 KB) with idle, walk, run, a sword slash and death, holding their equipped weapon and
-  shield. Mage champions use the Meshy model `battlemage` (5,000 triangles, 383 KB) with idle,
+  shield. Mage champions use one of two Meshy models, `battlemage` (383 KB) or `battlemage-petite`
+  (349 KB), picked from their name (5,000 triangles each), with idle,
   walk, run, a spell cast and death. Mapping: `T3CUSTOM` (by champion name), then `T3CLASS` (by
   class), then `T3ROLE` (by role) in `js/town3dfig.js`;
   clip choices by name in `T3CLIPS`.

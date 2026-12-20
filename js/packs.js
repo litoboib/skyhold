@@ -2,6 +2,12 @@
 // Models loaded as separate files (assets/packs/<name>.glb), not packed into the game.
 /** @type {Record<string, {kb: number, tris: number, rigged: boolean, clips: string[]}>} */
 export const PACKS = {
+  'battlemage-petite': {
+    kb: 349,
+    tris: 5000,
+    rigged: true,
+    clips: ['Running', 'Walking', 'Charged_Spell_Cast_1', 'Dead', 'Idle_9'],
+  },
   battlemage: {
     kb: 383,
     tris: 5000,
