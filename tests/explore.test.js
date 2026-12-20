@@ -13,8 +13,8 @@ module.exports = {
           S.exp = {
             team: S.bench.slice(0, 3).map(c => c.name),
             z: z.id,
-            start: Date.now() - 6 * HR,
-            end: Date.now() - 1,
+            start: worldNow() - 6 * HR,
+            end: worldNow() - 1,
           };
           expTick();
           const got = Object.keys(S.ing);
@@ -54,8 +54,8 @@ module.exports = {
       await newGame(page, 4);
       const r = await page.evaluate(() => {
         // Stop the clock an hour into an open gate.
-        const t0 = Math.floor(Date.now() / (8 * HR)) * 8 * HR + HR;
-        Date.now = () => t0;
+        const t0 = Math.floor(worldNow() / (8 * HR)) * 8 * HR + HR;
+        setWorld(t0);
         S.exp = null;
         UI.wsT = [];
         UI.tab = 'wild';
@@ -75,13 +75,13 @@ module.exports = {
     withPage(async page => {
       await newGame(page, 4);
       const r = await page.evaluate(() => {
-        S.bench.forEach(c => (c.idle = { k: 'wander', t: Date.now() }));
+        S.bench.forEach(c => (c.idle = { k: 'wander', t: worldNow() }));
         const ws = wanderers(),
           box = document.createElement('div');
         box.innerHTML = walkersHtml();
         const name = ws[0] && ws[0].name,
           before = wanderPanel(name);
-        S.wlog = [{ n: name, e: '🍄', s: 'found a mushroom', t: Date.now(), f: 1 }];
+        S.wlog = [{ n: name, e: '🍄', s: 'found a mushroom', t: worldNow(), f: 1 }];
         return {
           n: ws.length,
           shown: box.querySelectorAll('.wkr').length,

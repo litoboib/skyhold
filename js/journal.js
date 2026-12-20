@@ -15,6 +15,7 @@ import {
   townAction,
 } from './hold.js';
 import { draw } from './ui.js';
+import { playMinLeft, worldNow } from './clock.js';
 const esc = x =>
   String(x ?? '')
     .replaceAll('&', '&amp;')
@@ -132,10 +133,10 @@ function journalPage(message = '') {
         `<p>${esc(p.activity || 'At home')} · ${p.coin} silver · Trust ${p.trust} · Training ${p.training}</p><p>${esc(p.room || 'No personal furniture')}</p>${button('train', 'Practice · +1 silver', '', p.trained === day)}${p.room ? '' : button('room', 'Furnish nook · 3 wood', '', S.res.wood < 3)}<p>Place personal furniture from storage using Build inside a room. Workers earn 2 silver at noon and 5 pm. Residents spend their own savings on meals and furniture.</p>`,
       );
     const until = Math.max(c.recoveringUntil || 0, p.illUntil || 0);
-    if (until > Date.now())
+    if (until > worldNow())
       body += card(
         'Infirmary',
-        `<p>Recovering · ${Math.ceil((until - Date.now()) / 60000)} minutes left</p>${button('treat', 'Treat · 2 herbs', '', S.res.herbs < 2)}`,
+        `<p>Recovering · ${playMinLeft(until)} minutes left</p>${button('treat', 'Treat · 2 herbs', '', S.res.herbs < 2)}`,
       );
   } else if (tab === 'Bonds') {
     if (!b) body = 'Recruit another champion to form bonds.';

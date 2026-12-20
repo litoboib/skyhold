@@ -35,6 +35,7 @@ import { townView, twMount } from './townwalk.js';
 import { appearance, heroCheck } from './hero.js';
 import { SET, saveSet } from './settings.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
+import { worldNow } from './clock.js';
 
 function lobbyDraw() {
   byId('journal-open').hidden = !S.started;
@@ -310,7 +311,7 @@ function tip() {
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
   if (S.last === 'loss') return t('tip.lost');
   if (S.unlocked === 1 && !S.gear) return t('tip.firstFloor');
-  if (LIMIT - (Date.now() - S.clearedAt) < DAY)
+  if (LIMIT - (worldNow() - S.clearedAt) < DAY)
     return t('tip.hurry', { left: left(), level: S.unlocked });
   if (S.plots.some(p => p && p.hp <= 0) || (S.lodge && S.lodge.hp <= 0)) return t('tip.wrecked');
   if (S.expNew) return t('tip.gatherersBack');

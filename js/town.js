@@ -12,6 +12,7 @@ import { chefCap, lodgeCost } from './lodge.js';
 import { ingFind, isOut, wildNow } from './wildgate.js';
 import { isGuard } from './defenses.js';
 import { leisureTxt, wanderHour } from './wander.js';
+import { worldNow } from './clock.js';
 export function bcost(k, l) {
   const b = BLD[k].c,
     m = Math.pow(1.5, l),
@@ -57,7 +58,7 @@ export function jobTxt(c) {
     ? t('work.at', { job: JOB[p.k].t, place: BLD[p.k].n.toLowerCase() })
     : t('work.free', { what: leisureTxt(c) });
 }
-export function prodHour(time = Date.now()) {
+export function prodHour(time = worldNow()) {
   socialHour(time);
   relHour();
   griefHour();

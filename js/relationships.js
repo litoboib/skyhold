@@ -2,6 +2,7 @@
 import { t } from './text.js';
 import { CLASH } from './life.js';
 import { S, allC, rand, rnd } from './core.js';
+import { worldNow } from './clock.js';
 
 export const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a),
   relV = (a, b) => (S.rel || {})[rk(a, b)] || 0;
@@ -99,7 +100,7 @@ export function bfEvents() {
       const kind = k === 0 ? 'feast' : k === 1 ? 'spar' : 'swore';
       remember(a, { kind, who: b.name });
       remember(b, { kind, who: a.name });
-      S.evts = (S.evts || []).concat({ t: Date.now(), a: a.name, b: b.name, txt }).slice(-30);
+      S.evts = (S.evts || []).concat({ t: worldNow(), a: a.name, b: b.name, txt }).slice(-30);
       S.evNew = txt;
     }
 }

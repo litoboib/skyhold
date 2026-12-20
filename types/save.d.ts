@@ -227,6 +227,8 @@ interface Save {
   def?: { wall: number; guards: Guard[]; found: Record<string, number> };
   /** when happiness was last brought up to date */
   hapT?: number;
+  /** World time (js/clock.js): ms on the game calendar, which only moves while the game is open. */
+  wt?: number;
   /** who walks the town */
   walker?: string;
   heroName?: string;

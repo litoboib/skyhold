@@ -143,8 +143,9 @@ module.exports = {
         const did = await page.evaluate(playDay);
         let bad = await page.evaluate(broken);
         ok(!bad.length, `day ${day} after "${did}": ${bad.join('; ')}`);
-        // A full day passes: the game's half-minute clock catches up on everything at once.
-        await page.clock.fastForward(24 * HOUR);
+        // A full day passes on the world clock (js/clock.js), and the game's half-minute timer
+        // catches up on everything at once.
+        await page.evaluate(day => setWorld(worldNow() + day), 24 * HOUR);
         await page.clock.fastForward(31e3);
         bad = await page.evaluate(broken);
         ok(!bad.length, `day ${day}, hours later: ${bad.join('; ')}`);

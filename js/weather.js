@@ -1,6 +1,7 @@
 // Weather: deterministic daily forecast and current conditions.
 import { WX, WXS } from './life.js';
 import { HR, seasonAt } from './wildgate.js';
+import { worldNow } from './clock.js';
 
 function wxRand(k, i) {
   let x = (k * 31 + i * 977) ^ 0x5bd1e995;
@@ -15,7 +16,7 @@ function forecast(d) {
   return Array.from({ length: 6 }, (_, i) => pool[Math.floor(wxRand(k, i) * pool.length)]);
 }
 export function wxNow() {
-  const d = new Date(Date.now()),
+  const d = new Date(worldNow()),
     h = d.getHours(),
     f = forecast(d),
     k = f[Math.floor(h / 4)];

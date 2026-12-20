@@ -41,6 +41,7 @@ import {
 import { raidToast } from './raidfight.js';
 import { delveInit, delveLootLine, delveMap } from './delve.js';
 import { SET } from './settings.js';
+import { playMs, worldNow } from './clock.js';
 
 // The battle in progress, or null. (Its many fields are not typed yet: any, as before.)
 /** @type {any} */
@@ -246,7 +247,7 @@ function startBattle(cfg) {
       mmax: RAID.mana[b],
       atk: s.atk * bm,
       def: s.def,
-      spd: RAID.speed[b] * ((c.recoveringUntil || 0) > Date.now() ? 0.92 : 1) * (1 + runeFx(c).spd),
+      spd: RAID.speed[b] * ((c.recoveringUntil || 0) > worldNow() ? 0.92 : 1) * (1 + runeFx(c).spd),
       rune: runeFx(c),
       cd: rand(),
       scd: 2 + rand() * 2,
@@ -590,12 +591,12 @@ function dungeonFinish(win, retreat) {
     fc = claimRelic(L);
     up = climbFloor(team, L);
     if (L === S.unlocked) {
-      S.clearedAt = Date.now();
+      S.clearedAt = worldNow();
       if (L < 100) S.unlocked++;
     }
   }
   const hurt = R.units.filter(u => !u.dead && u.hp > 0 && u.hp / u.max < 0.2);
-  for (const u of hurt) u.c.recoveringUntil = Date.now() + 10 * 60000;
+  for (const u of hurt) u.c.recoveringUntil = worldNow() + playMs(10 * 60000);
   const rm =
     runResult(win, team, L) +
     (hurt.length

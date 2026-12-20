@@ -37,6 +37,7 @@ import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core
 import { ensureInv, eqBonus } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { mood } from './lodge.js';
+import { worldNow } from './clock.js';
 export const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 export function newName() {
   S.used = S.used || [];
@@ -91,7 +92,7 @@ export function summon(hero) {
     S.champs.unshift(hero);
   }
   S.started = true;
-  S.clearedAt = Date.now();
+  S.clearedAt = worldNow();
   save();
   emit('redraw');
 }

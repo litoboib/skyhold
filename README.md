@@ -736,6 +736,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   platform.js       What the rules need from the device: storage, test switches (docs/PORTING.md)
   hooks.js          Signals from the rules to the screens: redraw, sound, battle HUD, effects
   core.js           Rules: the dice, the save and loading it, resource checks, RUN (a battle runs)
+  clock.js          Rules: the world clock (a game day is one real hour of play; stops while away)
   savecheck.js      Validates island data before migration and writing
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
   settings.js       The player's settings (SET), kept between visits

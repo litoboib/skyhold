@@ -18,6 +18,7 @@ import { gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { I3, i3Dispose, i3Want } from './inside3d.js';
 import { i3Draw, i3Pick } from './inside3dframe.js';
 import { draw } from './ui.js';
+import { worldNow } from './clock.js';
 
 export const IW = 360,
   IH = 480,
@@ -341,7 +342,7 @@ export function conversation(scene, action, attr) {
     scene.msg = '';
     return true;
   }
-  const now = new Date();
+  const now = new Date(worldNow());
   const day = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
   const key = rk(hero.name, c.name);
   scene.chats = scene.chats || {};

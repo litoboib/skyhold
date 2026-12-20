@@ -20,6 +20,7 @@ import {
   wildNow,
   zById,
 } from './wildgate.js';
+import { worldNow } from './clock.js';
 
 // The pantry: every ingredient, found or not yet, grouped by how it is found.
 export function pantryHtml() {
@@ -91,7 +92,7 @@ function skillHint(c, z) {
 }
 export function wildBody() {
   const w = wildNow(),
-    now = Date.now();
+    now = worldNow();
   let h = `<div class="sth"><h2 style="margin:0">${t('wild.title')}</h2><button class="chip" id="wdb">${t('wild.backToTown')}</button></div><p class="syp">${t('wild.about', { every: WP, open: WO })}</p>`;
   h += `<div class="hcard"><h3>${w.open ? w.z.e + ' ' + w.z.n : t('wild.closed')}</h3><p class="pd" style="margin:0">${w.open ? t('wild.openNow', { left: `<b>${dur(w.left)}</b>`, about: w.z.d, rare: UQ[w.z.u].e + ' ' + UQ[w.z.u].n }) : t('wild.next', { zone: w.nz.e + ' ' + w.nz.n, left: `<b>${dur(w.left)}</b>` })}</p></div>`;
   h += `<p class="syp">${t('wild.season', { season: `${w.se.e} <b>${w.se.n}</b>`, next: w.next.e + ' ' + w.next.n, left: dur(w.sLeft) })}</p>`;

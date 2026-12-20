@@ -10,6 +10,7 @@ import { summonOne } from './units.js';
 import { R, maybeDefend, raidFinish } from './raid.js';
 import { T3 } from './town3d.js';
 import { draw } from './ui.js';
+import { worldNow } from './clock.js';
 
 function devPanel() {
   // Each shortcut: a label and what it does. Returns a line saying what happened.
@@ -31,7 +32,7 @@ function devPanel() {
     },
     'Unlock next level': () => {
       S.unlocked = Math.min(100, (S.unlocked || 1) + 1);
-      S.clearedAt = Date.now();
+      S.clearedAt = worldNow();
       return 'Deepest level is now ' + S.unlocked + '.';
     },
     'Dungeon break now': () => {

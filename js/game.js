@@ -20,6 +20,7 @@ import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
 import * as m_core from './core.js';
+import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
 import * as m_settings from './settings.js';
 import * as m_anim from './anim.js';
@@ -97,6 +98,7 @@ for (const m of [
   m_hooks,
   m_hold,
   m_core,
+  m_clock,
   m_dom,
   m_settings,
   m_anim,

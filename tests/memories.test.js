@@ -92,11 +92,11 @@ module.exports = {
           const [a, b] = S.champs;
           for (let i = 0; i < 12; i++) remember(b, { kind: 'meal', who: 'Guest' + i });
           const scene = { you: { c: a }, sel: { m: { c: b } } };
-          const before = JSON.stringify(S);
+          // The world clock (S.wt) moves on by itself; nothing else may change.
+          const now = () => JSON.stringify({ ...S, wt: 0 });
+          const before = now();
           for (let i = 0; i < 7; i++) conversation(scene, 'recall', 'ia');
-          return (
-            b.memories.length === 6 && scene.msg.includes('Guest11') && JSON.stringify(S) === before
-          );
+          return b.memories.length === 6 && scene.msg.includes('Guest11') && now() === before;
         }),
         'bounded read-only recall',
       );
