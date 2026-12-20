@@ -13,7 +13,7 @@ import { DCELL, delveSeen } from './delve.js';
 import { districtBanner, fxJolt, fxTick } from './fx.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
-import { T3, t3Fit, t3Verify } from './town3d.js';
+import { T3, camAim, camSouth, t3Fit, t3Verify } from './town3d.js';
 import { D3, LIGHT, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures } from './delve3dfig.js';
 
@@ -46,10 +46,8 @@ export function d3Draw() {
     fx = (al.reduce((a, u) => a + u.x, 0) / al.length) * T3S,
     fz = (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + 1.4,
     mapW = (R.map.rooms ? R.map.cols * DCELL : R.map.w) * T3S,
-    portrait = H > W,
-    dist = portrait ? 17 : 13.5,
     // Not so far south that the bottom of the screen shows the void past the map's edge.
-    south = (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S - (portrait ? 5.6 : 4.4) + 1,
+    south = (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S - camSouth(W, H) + 1,
     bx = rclamp(fx, 0, mapW),
     bz = rclamp(fz, 0, south),
     tx = bx,
@@ -59,12 +57,7 @@ export function d3Draw() {
     j = fxJolt();
   look.x += (tx - look.x) * k;
   look.z += (tz - look.z) * k;
-  const cam = view.cam;
-  cam.aspect = W / H;
-  cam.fov = portrait ? 38 : 32;
-  cam.position.set(look.x + j.x * T3S, dist * 0.84, look.z + dist * 0.54 + j.y * T3S);
-  cam.lookAt(look.x + j.x * T3S, 0, look.z + j.y * T3S);
-  cam.updateProjectionMatrix();
+  camAim(view.cam, W, H, look, j.x * T3S, j.y * T3S);
   // Light: the party's lantern, and the nearest torches the party has found.
   const L = al[0],
     lx = L.x * T3S,
@@ -150,7 +143,7 @@ export function d3Draw() {
   });
   d3Figures(dt, gdt);
   d3Decal(look);
-  T3.ren.render(view.scene, cam);
+  T3.ren.render(view.scene, view.cam);
   t3Verify();
   d3Overlay(W, H);
 }
