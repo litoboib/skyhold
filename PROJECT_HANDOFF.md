@@ -243,7 +243,9 @@ touch; keyboard play is an extra.
 - **Shop:** a store.
 - **Custom 3D champions:** tanks use the Meshy model `tank-meshy` (5,000 triangles,
   388 KB) with idle, walk, run, a sword slash and death, holding their equipped weapon and
-  shield. Mapping: `T3ROLE` (by role) and `T3CUSTOM` (by champion name) in `js/town3dfig.js`;
+  shield. Mage champions use the Meshy model `battlemage` (5,000 triangles, 383 KB) with idle,
+  walk, run, a spell cast and death. Mapping: `T3CUSTOM` (by champion name), then `T3CLASS` (by
+  class), then `T3ROLE` (by role) in `js/town3dfig.js`;
   clip choices by name in `T3CLIPS`.
 - **App and quality:** keyboard controls and screen-reader labels; installable PWA, offline,
   battery saver; friendly crash screen with source-mapped reports (`npm run trace`).

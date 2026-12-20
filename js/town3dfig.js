@@ -150,12 +150,14 @@ const T3ROLE = /** @type {Record<string, string>} */ ({
   tank: 'tank-meshy',
   healer: 'healer-meshy',
 });
+// A damage class's model (CLASSES in js/champions.js), before their role's.
+const T3CLASS = /** @type {Record<string, string>} */ ({ Mage: 'battlemage' });
 // A model packed into the game (A3D.custom), or one downloaded as its own file (js/packs.js)
 // once it has arrived (until then the champion keeps the usual body).
 const packed = k => typeof A3D !== 'undefined' && !!A3D.custom && !!A3D.custom[k];
 export const t3CustomOf = c => (rigCompatible(c) ? availableRig(c) : null);
 export function availableRig(c) {
-  const k = c && (T3CUSTOM[c.name] || T3ROLE[c.role]);
+  const k = c && (T3CUSTOM[c.name] || T3CLASS[c.cls || ''] || T3ROLE[c.role]);
   return k && (packed(k) || !!(T3 && T3.rigs && T3.rigs[k])) ? k : null;
 }
 // The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.
@@ -274,6 +276,7 @@ const T3FLAT = new WeakSet(),
 // pick the wrong one (the tank has a slow and a quick slash; the quick one is his blow).
 const T3CLIPS = /** @type {Record<string, Record<string, string>>} */ ({
   'tank-meshy': { idle: 'Idle_9', walk: 'Walking', attack: 'Right_Hand_Sword_Slash' },
+  battlemage: { idle: 'Idle_9', walk: 'Walking', shoot: 'Charged_Spell_Cast_1' },
 });
 /** @returns {Record<string, import('three').AnimationClip | null>} */
 export function t3RigClips(anims, model = '') {
