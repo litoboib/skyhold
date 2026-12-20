@@ -49,7 +49,13 @@ one will.
 
 At the far edge of each zone is a **gateway into mist level 2**, and every zone's gateway is
 different (the owner's examples: a tower that takes you up, a way underground, a way underwater).
-Levels 2 and beyond are not designed yet.
+**Each zone is its own dungeon, three levels deep.** Zone 1's gateway leads to zone 1's own
+level 2 (not one shared with the other zones), and the end of that leads to zone 1's level 3.
+Seven separate paths: a sky path, a deep path, a sea path and so on. What lies in each level 2
+and 3 is not designed yet.
+
+**A party can always go back up.** If they cannot push further (too hard, low on food, hurt),
+they can return to an earlier level of the same zone, and from level 1 cross into other zones.
 
 **The zones sit side by side in a circle around the walls, and a party travels between them on
 foot, going left or right around the town.** To get from zone 1 to zone 4 they must cross zones
@@ -162,11 +168,11 @@ game easier.
   opens its gateway to the next level. Other choices: simply reaching it alive, or a guardian to
   defeat in front of it.
 - **J. How zones and levels connect.** Settled: the zones touch each other in a circle and a
-  party walks from one to the next, left or right. Still open: can a party walk into every zone
-  from the start (proposal: yes, the danger is what holds them back), and do the seven
-  gateways all lead into **one shared level 2**, or does each lead to **its own** level 2 (a sky
-  path, a deep path, a sea path...) that only joins the others near the end? How many levels deep
-  does the mist go?
+  party walks between them on level 1; each zone is its own dungeon, three levels deep; a party
+  can go back to earlier levels. Still open: can a party walk into every zone from the start
+  (proposal: yes, the danger is what holds them back)? Do the seven level 3s stay separate to the
+  end, or do they meet somewhere (where the truth of the mist lies)? Can a party at level 2 or 3
+  cross sideways into a neighbouring zone's same level, or only on level 1?
 - **I. The story.** Who tells it (an old scholar in town, the journals you find, the mist itself)?
   What the mist really is: not decided yet; ideas to be suggested.
 - **G. Losing everyone:** if every champion dies (in the mist or of poverty), the town falls, as
