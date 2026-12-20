@@ -63,6 +63,10 @@ foot, going left or right around the town.** To get from zone 1 to zone 4 they m
 spot, where you land matters: a party that needs something from a far zone has to cross every
 zone in between, with those zones' monsters and dangers, and still be able to eat on the way.
 
+**Every zone is open from the start, but each one is large.** Nothing locks a zone; distance and
+danger do. Crossing a single zone should take a good part of a trip, so reaching a far zone (or a
+zone's far edge, where its gateway stands) is a real journey that a party plans for.
+
 | Zone | Theme (proposal)                                     | Its gateway onward (proposal)        |
 | ---- | ---------------------------------------------------- | ------------------------------------ |
 | 1    | Goblin outskirts (today's goblin town as a stand-in) | An old goblin mine: **underground**  |
@@ -169,8 +173,8 @@ game easier.
   defeat in front of it.
 - **J. How zones and levels connect.** Settled: the zones touch each other in a circle and a
   party walks between them on level 1; each zone is its own dungeon, three levels deep; a party
-  can go back to earlier levels. Still open: can a party walk into every zone from the start
-  (proposal: yes, the danger is what holds them back)? Do the seven level 3s stay separate to the
+  can go back to earlier levels. Every zone is open from the start, but each is large, so far
+  zones are a long walk. Still open: do the seven level 3s stay separate to the
   end, or do they meet somewhere (where the truth of the mist lies)? Can a party at level 2 or 3
   cross sideways into a neighbouring zone's same level, or only on level 1?
 - **I. The story.** Who tells it (an old scholar in town, the journals you find, the mist itself)?
