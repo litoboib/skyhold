@@ -136,7 +136,13 @@ const townCam = () => (T3 && T3.look ? [T3.look.x, T3.look.z] : [0, 0]);
 // the single file (which has none) take the same pictures; tests/packs.test.js checks those.
 const shoot = (name, go) => () =>
   withPage(
-    { calm: true, seed: 'pictures', init: () => (window.SKYHOLD_PACKS = {}) },
+    {
+      calm: true,
+      seed: 'pictures',
+      // A phone held sideways (the game is played sideways only).
+      viewport: { width: 844, height: 390 },
+      init: () => (window.SKYHOLD_PACKS = {}),
+    },
     async page => {
       // The game's fonts first, so text drawn on canvases uses them too.
       await page.evaluate(() =>
