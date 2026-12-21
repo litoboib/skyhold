@@ -263,8 +263,133 @@
           [x, z] = at(s.deg, L.square + len / 2);
         const m = flat(new THREE.PlaneGeometry(L.street, len), GREY.road, 0.012);
         m.material = cobbles([L.street, len], 0xc4bcae);
+        m.userData.street = s.deg;
         m.position.set(x, 0.012, z);
         m.rotation.z = -(s.deg * Math.PI) / 180;
+      }
+
+      // Everything built so far (the ground, the square, the ring road) stays at ground level.
+      scene.children.forEach(o => (o.userData.lifted = true));
+
+      // ---------- the north terrace ----------
+      // The north of town (the Town Hall, the road to the Keep, the Church) stands on a stone
+      // terrace TERRACE.height above the square, from the square's edge out past the town wall,
+      // between bearings TERRACE.from and TERRACE.to. A grand stair climbs to it from the square up
+      // the Keep's road, a smaller one up the Church's street, and the ring road steps up and down
+      // where it crosses its sides. Whatever is built on it is lifted onto it (liftAll, below).
+      const TERRACE = {
+        from: 326,
+        to: 62,
+        edge: L.square + 0.6,
+        out: L.wall + 2,
+        height: 2.4,
+        rise: 0.2, // each step
+        run: 0.4,
+      };
+      const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180),
+        bearing = (x, z) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360,
+        inTerraceArc = deg => deg >= TERRACE.from || deg <= TERRACE.to,
+        onTerrace = (x, z) => {
+          const r = Math.hypot(x, z);
+          return r > TERRACE.edge && r < TERRACE.out && inTerraceArc(bearing(x, z));
+        },
+        groundY = (x, z) => (onTerrace(x, z) ? TERRACE.height : 0),
+        // A house of width w at bearing deg, distance r, that would hang over one of its sides.
+        nearTerraceSide = (deg, r, w) =>
+          r > TERRACE.edge &&
+          [TERRACE.from, TERRACE.to].some(e => (angle(deg, e) * Math.PI * r) / 180 < w / 2 + 1.2);
+      // Raises every top-level thing whose middle stands on the terrace, once. Run when the town
+      // is built and again as each model arrives; things placed already lifted are marked so.
+      function liftAll() {
+        const b = new THREE.Box3(),
+          c = new THREE.Vector3();
+        for (const o of scene.children) {
+          if (o.userData.lifted || o.isLight) continue;
+          o.userData.lifted = true;
+          b.setFromObject(o);
+          if (b.isEmpty()) continue;
+          b.getCenter(c);
+          if (onTerrace(c.x, c.z)) o.position.y += TERRACE.height;
+        }
+      }
+      {
+        const T = TERRACE,
+          H = T.height,
+          STONE = 0x847f75,
+          fixed = o => ((o.userData.lifted = true), o),
+          // three's ring angles run anticlockwise from east; bearings clockwise from north.
+          theta = ((90 - T.to) * Math.PI) / 180,
+          span = (((T.to - T.from + 360) % 360) * Math.PI) / 180;
+        // The streets on it go up with it, from its edge.
+        for (const m of scene.children)
+          if (m.userData.street !== undefined && inTerraceArc(m.userData.street)) {
+            const deg = m.userData.street,
+              len = L.wall - T.edge,
+              [x, z] = at(deg, T.edge + len / 2);
+            m.scale.y = len / (L.wall - L.square);
+            m.position.set(x, H + 0.012, z);
+            fixed(m);
+          }
+        // Its top: plain ground, with the ring road and the cobbles carried up onto it.
+        fixed(flat(new THREE.RingGeometry(T.edge, T.out, 64, 1, theta, span), GREY.ground, H));
+        const ringOut = L.ring + L.street / 2;
+        fixed(
+          flat(
+            new THREE.RingGeometry(L.ring - L.street / 2, ringOut, 48, 1, theta, span),
+            GREY.road,
+            H + 0.015,
+          ),
+        ).material = cobbles([ringOut * 2, ringOut * 2], 0xc4bcae);
+        // The retaining walls: a curved face toward the square, straight ones down its sides.
+        const segs = 40;
+        for (let i = 0; i < segs; i++) {
+          const deg = T.from + ((i + 0.5) / segs) * ((T.to - T.from + 360) % 360),
+            [x, z] = at(deg, T.edge);
+          fixed(box((span / segs) * T.edge + 0.05, H, 0.5, x, z, STONE, 0, facing(deg)));
+        }
+        for (const deg of [T.from, T.to]) {
+          const len = T.out - T.edge,
+            [x, z] = at(deg, T.edge + len / 2);
+          fixed(box(0.5, H, len, x, z, STONE, 0, facing(deg)));
+        }
+        // A flight of steps going down from the terrace's edge: n steps of T.run, each T.rise lower,
+        // `width` wide, starting at [x, z] and heading along `dir` (radians, as facing()).
+        const flight = (x, z, dir, width) => {
+          const n = Math.round(H / T.rise),
+            dx = -Math.sin(dir),
+            dz = -Math.cos(dir);
+          for (let i = 0; i < n; i++) {
+            const d = (i + 0.5) * T.run;
+            fixed(box(width, H - i * T.rise, T.run, x + dx * d, z + dz * d, 0xa29c90, 0, dir));
+          }
+          return n * T.run;
+        };
+        // The grand stair up the Keep's road, with stone cheeks either side, and the Church
+        // stair: both come down into the square.
+        for (const [deg, width, cheeks] of [
+          [0, 5.4, true],
+          [42, 3.6, false],
+        ]) {
+          const [x, z] = at(deg, T.edge - 0.25),
+            down = facing(deg);
+          const len = flight(x, z, down, width);
+          if (cheeks)
+            for (const side of [-1, 1]) {
+              const ox = Math.cos(down) * side * (width / 2 + 0.35),
+                oz = -Math.sin(down) * side * (width / 2 + 0.35),
+                [cx, cz] = at(deg, T.edge - len / 2);
+              fixed(box(0.7, H + 0.5, len, cx + ox, cz + oz, STONE, 0, down));
+            }
+        }
+        // Where the ring road crosses the terrace's sides it steps down, away from the terrace.
+        for (const [deg, away] of [
+          [T.from, -1],
+          [T.to, 1],
+        ]) {
+          const [x, z] = at(deg, L.ring),
+            dir = facing(deg) + (away * Math.PI) / 2;
+          flight(x, z, dir, L.street + 0.6);
+        }
       }
 
       // The fountain in the middle of the square.
@@ -278,6 +403,7 @@
       // A low kerb around the square, broken where each street comes in.
       for (let deg = 0; deg < 360; deg += 4) {
         if (L.streets.some(st => Math.abs(((deg - st.deg + 540) % 360) - 180) < 6)) continue;
+        if (inTerraceArc(deg)) continue; // the terrace's wall stands there
         const [x, z] = at(deg, L.square);
         box(1.5, 0.25, 0.4, x, z, 0x8b867c, 0, facing(deg));
       }
@@ -363,7 +489,13 @@
             span = ((w + 0.5) / (Math.PI * 2 * front)) * 360,
             mid = deg + span / 2,
             rc = front + d / 2;
-          if (deg + span > 360 || streetNear(mid, rc, w) || skip(mid)) return null;
+          if (
+            deg + span > 360 ||
+            streetNear(mid, rc, w) ||
+            nearTerraceSide(mid, rc, w) ||
+            skip(mid)
+          )
+            return null;
           return { kind, k, w, d, span, mid, rc };
         };
         for (let deg = 0, i = 0; deg < 360;) {
@@ -732,7 +864,7 @@
       // Lamps around the square's edge, two at each street mouth.
       for (const st of L.streets)
         for (const side of [-1, 1]) {
-          const [x, z] = at(st.deg + side * 7, L.square - 1.2);
+          const [x, z] = at(st.deg + side * (st.deg ? 7 : 13), L.square - 1.2);
           lamp(x, z);
         }
       // ---------- trees and street props (the owner's Tripo models) ----------
@@ -785,18 +917,18 @@
       const NOTICE = { width: 2.8, url: window.NOTICE_GLB || 'notice-board.glb' },
         noticeStandIns = [];
       {
-        const [x, z] = at(12, L.square - 4);
+        const [x, z] = at(17, L.square - 4);
         noticeStandIns.push(
-          box(2.2, 1.4, 0.15, x, z, 0x6a6258, 0.6, facing(12)),
-          box(0.15, 2.1, 0.15, ...at(9, L.square - 4), 0x4a4640),
-          box(0.15, 2.1, 0.15, ...at(15, L.square - 4), 0x4a4640),
+          box(2.2, 1.4, 0.15, x, z, 0x6a6258, 0.6, facing(17)),
+          box(0.15, 2.1, 0.15, ...at(14, L.square - 4), 0x4a4640),
+          box(0.15, 2.1, 0.15, ...at(20, L.square - 4), 0x4a4640),
         );
         LANDMARK['Notice board'] = [x, 3, z];
         // The Meshy board's lantern hangs at its right-hand end (seen from the front), about
         // 1.5 up: its glow is one of the lamps'.
         const v = new THREE.Vector3(NOTICE.width * 0.45, 0, 0).applyAxisAngle(
           new THREE.Vector3(0, 1, 0),
-          inward(12),
+          inward(17),
         );
         lamps.push([x + v.x, 1.5, z + v.z]);
       }
@@ -1031,6 +1163,7 @@
       // The town's windows, merged (see windows()), and the inn's own windows share their look.
       if (winGeos.length) scene.add(new THREE.Mesh(THREE.mergeGeometries(winGeos), winMat));
       inn.traverse(o => o.material === inn.userData.win && (o.material = winMat));
+      liftAll();
 
       // The mist. Low drifting banks lie thin in the streets and thicken towards the walls; beyond
       // the walls a wall of mist stands all round the town (docs/proposals/THE_MIST.md).
@@ -1401,6 +1534,7 @@
             o.castShadow = o.receiveShadow = true;
           });
           done(g.scene);
+          liftAll();
           setTime(time);
           frame();
         });
@@ -1521,7 +1655,7 @@
             THREE.mergeGeometries(
               spots.map(([x, z, turn, k, y = 0]) => {
                 mx.compose(
-                  new THREE.Vector3(x, y, z),
+                  new THREE.Vector3(x, y + groundY(x, z), z),
                   q.setFromAxisAngle(up, turn),
                   new THREE.Vector3(k, k, k),
                 );
@@ -1531,6 +1665,7 @@
             o.material,
           );
           all.castShadow = all.receiveShadow = true;
+          all.userData.lifted = true;
           scene.add(all);
         });
       }
@@ -1614,12 +1749,12 @@
           k = NOTICE.width / (box.max.x - box.min.x),
           c = box.getCenter(new THREE.Vector3()),
           holder = new THREE.Group(),
-          [x, z] = at(12, L.square - 4);
+          [x, z] = at(17, L.square - 4);
         m.scale.setScalar(k);
         m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
         holder.add(m);
         holder.position.set(x, 0, z);
-        holder.rotation.y = inward(12);
+        holder.rotation.y = inward(17);
         scene.add(holder);
         noticeStandIns.forEach(o => (o.visible = false));
       });
@@ -1682,6 +1817,7 @@
           m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
           holder.add(m);
           holder.position.copy(standIn.position);
+          holder.userData.lifted = true;
           holder.rotation.y =
             (front === undefined ? standIn.rotation.y : inward(front + 180)) + turn;
           scene.add(holder);
