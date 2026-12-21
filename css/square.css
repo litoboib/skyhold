@@ -1,0 +1,72 @@
+/* The Stonebridge preview (js/square3d.js): the Great Square in 3D, over the whole screen. */
+#sqv {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #9fb4c8;
+  overflow: hidden;
+  touch-action: none;
+}
+#sqv[hidden] {
+  display: none;
+}
+#sqv canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#sqv .sqtop {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+  font-size: 0.85rem;
+}
+#sqv .sqhint {
+  position: absolute;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: 70%;
+  color: #fff;
+  font-size: 0.75rem;
+  text-align: center;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+#sqload {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  justify-items: center;
+  background: #1c1a17;
+  color: #e9dfc8;
+}
+#sqload[hidden] {
+  display: none;
+}
+#sqload i {
+  display: block;
+  width: 220px;
+  height: 8px;
+  border-radius: 4px;
+  background: #3a352d;
+  overflow: hidden;
+}
+#sqload s {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #d9a441;
+  transition: width 0.2s;
+}

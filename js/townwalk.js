@@ -19,6 +19,7 @@ import { t3Draw, t3Pick } from './town3dframe.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { twDraw } from './townwalkdraw.js';
+import { SQ, sqAvail, sqOpen } from './square3d.js';
 
 export const TWW = 1200,
   TWH = 1500,
@@ -350,7 +351,7 @@ export function twMount(isl) {
   }
   o.querySelector('#thud').innerHTML = hudHtml();
   o.querySelector('#tbar').innerHTML =
-    `<button class="wx" data-ta="to" data-tv="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button><span class="tsp"></span><button class="wx" data-ta="pick">🚶 Walk as</button><button class="wx" data-ta="map">🗺️ Map</button>`;
+    `<button class="wx" data-ta="to" data-tv="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button><span class="tsp"></span>${sqAvail() ? `<button class="wx" data-ta="sq">🏰 ${t('sq.go')}</button>` : ''}<button class="wx" data-ta="pick">🚶 Walk as</button><button class="wx" data-ta="map">🗺️ Map</button>`;
   twPanel();
   if (!TW.raf) TW.raf = requestAnimationFrame(twLoop);
 }
@@ -447,6 +448,7 @@ function twAct(a, v) {
     return twPanel();
   }
   if (a === 'map') return twClose();
+  if (a === 'sq') return sqOpen();
   if (a === 'in') enterRoom(key);
   else if (a === 'to') twTo(key);
   else if (a === 'wk') twTo(key, 'openwk');
@@ -595,6 +597,8 @@ function twLoop(t) {
   // The next frame is asked for first, so one bad frame can never stop the town for good
   // (that left whatever was last on screen, such as a flat blue picture, frozen there).
   TW.raf = requestAnimationFrame(twLoop);
+  // The Stonebridge preview has the 3D view while it is open.
+  if (SQ.open) return;
   if (gfxSkip(t, TW.last)) return;
   const dt = Math.min(0.05, TW.last ? (t - TW.last) / 1000 : 0);
   TW.last = t;

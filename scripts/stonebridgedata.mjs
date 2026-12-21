@@ -1,9 +1,12 @@
-// Writes js/stonebridgesolids.js: where in Stonebridge a champion cannot stand, because a
-// building, stall, tree, lamp or other solid thing is there. Read from the grey box
-// (tools/greybox/) with every model loaded, so it follows the owner's models: run it again
-// after moving a building or changing a model.
+// Reads Stonebridge from the grey box (tools/greybox/) with every model loaded, so the game
+// follows the owner's layout and models: run it again after moving a building or changing a
+// model. Writes two files:
+// - js/stonebridgesolids.js: where a champion cannot stand, because a building, stall, tree,
+//   lamp or other solid thing is there;
+// - js/stonebridgeplaces.js: which model stands where in the Great Square district (the game's
+//   preview of the town draws them, scripts/townpacks.mjs makes the game's copies of them).
 //
-//   node scripts/stonebridgesolids.mjs
+//   node scripts/stonebridgedata.mjs
 //
 // Every surface between a champion's knees and head height (above the ground where it stands)
 // is laid flat onto a grid of 25 cm squares. Squares a champion cannot reach from the square
@@ -191,13 +194,47 @@ const grid = await page.evaluate(async () => {
   for (const b of out) blocked += b;
   return { N, CELL, runs: runs.map(r => r.toString(36)).join(' '), meshes, blocked };
 });
+// Every model standing in the Great Square district: its name and where (the matrix from the
+// model's own space to the town's, its last row left out).
+const places = await page.evaluate(R => {
+  const keep = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14],
+    r4 = v => Math.round(v * 1e4) / 1e4,
+    placed = GREYBOX.placed()
+      .filter(([, m]) => Math.hypot(m[12], m[14]) < R)
+      .map(([n, m]) => [n, ...keep.map(i => r4(m[i]))])
+      .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[10] - b[10] || a[12] - b[12])),
+    used = [...new Set(placed.map(p => p[0]))].sort(),
+    models = Object.fromEntries(
+      used.map(n => [n, { box: GREYBOX.models[n].box.map(r4), tint: r4(GREYBOX.models[n].tint) }]),
+    );
+  return { models, placed };
+}, 52);
 await browser.close();
 server.close();
+const prettier = await import('prettier'),
+  placesFile = path.join(root, 'js/stonebridgeplaces.js');
+writeFileSync(
+  placesFile,
+  await prettier.format(
+    `// Which model stands where in Stonebridge's Great Square district (within 52 of the middle),
+// made by scripts/stonebridgedata.mjs from the grey box: do not edit by hand, run that again.
+// models: each model's box as loaded (min x, y, z, max x, y, z) and its tint (a colour scale);
+// placed: [model, then the matrix from the model's own space to the town's, by columns, its
+// last row (0, 0, 0, 1) left out].
+/** @type {{ models: Record<string, { box: number[], tint: number }>, placed: [string, ...number[]][] }} */
+export const PLACES = ${JSON.stringify(places)};
+`,
+    { ...(await prettier.resolveConfig(placesFile)), filepath: placesFile },
+  ),
+);
+console.log(
+  `${places.placed.length} models placed in the Great Square district (${Object.keys(places.models).length} kinds); wrote js/stonebridgeplaces.js`,
+);
 const file = path.join(root, 'js/stonebridgesolids.js');
 writeFileSync(
   file,
   `// Where in Stonebridge a champion cannot stand (buildings, stalls, trees, lamps...), made by
-// scripts/stonebridgesolids.mjs from the grey box: do not edit by hand, run that again.
+// scripts/stonebridgedata.mjs from the grey box: do not edit by hand, run that again.
 // A grid of ${grid.N} by ${grid.N} squares, ${grid.CELL} across, from the north-west corner of the
 // town wall (-${88}, -${88}), row by row (north to south, each west to east), as run lengths in
 // base 36 that alternate open, solid, open...

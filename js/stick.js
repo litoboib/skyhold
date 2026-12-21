@@ -62,7 +62,7 @@ function startMarch() {
 }
 
 // The views the stick works in: the canvas a thumb lands on must be in one of them.
-const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap canvas';
+const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap canvas, #sqv canvas';
 function show(x, y, kx, ky) {
   if (!el) {
     el = document.createElement('div');
@@ -82,7 +82,7 @@ function hide() {
 }
 // The resting outline in each view (the views are rebuilt now and then, so it is put back when
 // missing). on: hidden while a thumb works the stick.
-const HOSTS = ['#townwalk', '#inside', '#raid .rwrap'];
+const HOSTS = ['#townwalk', '#inside', '#raid .rwrap', '#sqv'];
 function homes(on = false) {
   HOSTS.forEach(sel => {
     const h = document.querySelector(sel);

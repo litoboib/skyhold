@@ -122,6 +122,14 @@
 
       const mats = {};
       const mat = c => (mats[c] ||= new THREE.MeshLambertMaterial({ color: c }));
+      // How many models are still on their way (the exporter waits for none).
+      let loading = 0;
+      // What the exporter (scripts/stonebridgesolids.mjs) hands the game: each model's size
+      // (its box, as loaded) and tint, and where each copy of it stands (placed: name and the
+      // matrix from the model's own space to the town's). Copies kept as objects in the scene are
+      // found there; copies joined into one shape are written down as they are joined.
+      const models = {},
+        placed = [];
       function box(w, h, d, x, z, c = GREY.stone, y = 0, turn = 0) {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
         m.position.set(x, y + h / 2, z);
@@ -1678,10 +1686,14 @@
       {
         const loader = new THREE.GLTFLoader();
         loader.setMeshoptDecoder(THREE.MeshoptDecoder);
+        loading++;
         loader.load(FOUNTAIN.url, g => {
+          loading--;
           const m = g.scene,
             box = new THREE.Box3().setFromObject(m),
             k = (FOUNTAIN.radius / Math.max(box.max.x - box.min.x, box.max.z - box.min.z)) * 2;
+          models.fountain = { box: [...box.min.toArray(), ...box.max.toArray()], tint: 1 };
+          m.userData.model = 'fountain';
           m.scale.setScalar(k);
           m.position.set(
             -((box.min.x + box.max.x) / 2) * k,
@@ -1736,15 +1748,17 @@
       ];
       // Loads one of the owner's Meshy models, lit the game's simple way (the colour picture only,
       // and the lamps' warm glow after dark), and hands it over once it has arrived.
-      // How many models are still on their way (the solids exporter waits for none).
-      let loading = 0;
       function loadModel(url, done) {
-        const loader = new THREE.GLTFLoader();
+        const loader = new THREE.GLTFLoader(),
+          name = url.split('/').pop().replace(/\.glb$/, '');
         loader.setMeshoptDecoder(THREE.MeshoptDecoder);
         loading++;
         const fail = () => loading--;
         loader.load(url, g => {
           loading--;
+          const b = new THREE.Box3().setFromObject(g.scene);
+          models[name] = { box: [...b.min.toArray(), ...b.max.toArray()], tint: 1 };
+          g.scene.userData.model = name;
           g.scene.traverse(o => {
             if (!o.isMesh) return;
             // Some Meshy files leave out which way each surface faces; work it out.
@@ -1757,6 +1771,9 @@
             o.castShadow = o.receiveShadow = true;
           });
           done(g.scene);
+          g.scene.traverse(o => {
+            if (o.isMesh && models[name].tint === 1) models[name].tint = o.material.color.r;
+          });
           liftAll();
           setTime(time);
           frame();
@@ -1823,6 +1840,11 @@
           mx = new THREE.Matrix4(),
           q = new THREE.Quaternion(),
           up = new THREE.Vector3(0, 1, 0);
+        for (const [x, z, H, turn] of lampSpots) {
+          const k = H / size;
+          mx.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, turn), new THREE.Vector3(k, k, k));
+          placed.push([m.userData.model, mx.multiply(centre).multiply(m.matrixWorld).toArray()]);
+        }
         m.traverse(o => {
           if (!o.isMesh) return;
           const all = new THREE.Mesh(
@@ -1874,6 +1896,14 @@
           mx = new THREE.Matrix4(),
           q = new THREE.Quaternion(),
           up = new THREE.Vector3(0, 1, 0);
+        for (const [x, z, turn, k, y = 0, level = false] of spots) {
+          mx.compose(
+            new THREE.Vector3(x, y + (level ? 0 : groundY(x, z)), z),
+            q.setFromAxisAngle(up, turn),
+            Array.isArray(k) ? new THREE.Vector3(...k) : new THREE.Vector3(k, k, k),
+          );
+          placed.push([m.userData.model, mx.multiply(centre).multiply(m.matrixWorld).toArray()]);
+        }
         m.traverse(o => {
           if (!o.isMesh) return;
           const all = new THREE.Mesh(
@@ -2335,6 +2365,19 @@
       window.GREYBOX = {
         get loading() {
           return loading;
+        },
+        models,
+        // Every placed copy of a model: those joined into one shape, and those standing in the
+        // scene as objects of their own (found now, where they stand).
+        placed() {
+          scene.updateMatrixWorld(true);
+          const all = [...placed];
+          scene.traverse(o => {
+            if (!o.userData.model) return;
+            for (let p = o; p; p = p.parent) if (!p.visible) return;
+            all.push([o.userData.model, o.matrixWorld.toArray()]);
+          });
+          return all;
         },
         walker,
         houseSpots,

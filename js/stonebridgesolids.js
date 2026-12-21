@@ -1,5 +1,5 @@
 // Where in Stonebridge a champion cannot stand (buildings, stalls, trees, lamps...), made by
-// scripts/stonebridgesolids.mjs from the grey box: do not edit by hand, run that again.
+// scripts/stonebridgedata.mjs from the grey box: do not edit by hand, run that again.
 // A grid of 704 by 704 squares, 0.25 across, from the north-west corner of the
 // town wall (-88, -88), row by row (north to south, each west to east), as run lengths in
 // base 36 that alternate open, solid, open...

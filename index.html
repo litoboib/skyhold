@@ -25,11 +25,24 @@
     <link rel="stylesheet" href="css/places.css" />
     <link rel="stylesheet" href="css/creator.css" />
     <link rel="stylesheet" href="css/atelier.css" />
+    <link rel="stylesheet" href="css/square.css" />
     <link rel="stylesheet" href="css/last.css" />
   </head>
   <body>
     <div id="turn" aria-hidden="true">
       <span class="turn-ico">📱↻</span><b data-t="turn.phone">Turn your phone sideways to play.</b>
+    </div>
+    <div id="sqv" hidden>
+      <div class="sqtop">
+        <button id="sqback" class="wx" data-t="sq.back">Leave Stonebridge</button>
+        <b data-t="sq.title">Stonebridge: the Great Square (preview)</b>
+      </div>
+      <div id="sqload" role="status" hidden>
+        <b data-t="sq.loading">Loading Stonebridge…</b><i><s></s></i><small id="sqloadn"></small>
+      </div>
+      <p class="sqhint" data-t="sq.hint">
+        Drag the left side to walk, or tap where to go. The stairs lead up to the terrace.
+      </p>
     </div>
     <div id="save-warning" role="alert" hidden>
       <span id="save-message"></span>
@@ -38,7 +51,8 @@
     <dialog id="journal" aria-label="Town Journal"></dialog>
     <div id="lobby">
       <div class="ltop">
-        <button id="journal-open" class="lchip" hidden>📖 Journal</button><div id="brand" class="lchip">🏝️ <b>Skyhold</b></div>
+        <button id="journal-open" class="lchip" hidden>📖 Journal</button>
+        <div id="brand" class="lchip">🏝️ <b>Skyhold</b></div>
         <div class="lchip" id="lres"></div>
       </div>
       <div class="lbadge" id="lbreak"></div>
@@ -115,6 +129,10 @@
             ><input type="checkbox" id="s3d" /> <span data-t="set.3d">3D view</span></label
           >
           <small id="s3dwhy" class="s3dwhy"></small>
+          <label class="stog"
+            ><input type="checkbox" id="ssq" />
+            <span data-t="set.sq">Stonebridge preview (the Great Square)</span></label
+          >
           <label class="srow"
             ><span data-t="set.gfx">Graphics quality</span
             ><select id="sgfx">
