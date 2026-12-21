@@ -23,6 +23,7 @@ import { enterRoom } from './interior.js';
 import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
+import { worldNow } from './clock.js';
 
 const PP = [
   [16, 36.7],
@@ -155,7 +156,7 @@ export function panelHtml(side) {
       ? t('bld.wild.open', { zone: w.z.e + ' ' + w.z.n, left: dur(w.left) })
       : t('bld.wild.closed', { zone: w.nz.e + ' ' + w.nz.n, left: dur(w.left) });
     body = S.exp
-      ? `<p class="pn">${t('bld.wild.out', { left: dur(S.exp.end - Date.now()) })}</p>`
+      ? `<p class="pn">${t('bld.wild.out', { left: dur(S.exp.end - worldNow()) })}</p>`
       : '';
     btn = `<button class="pb" data-act="openwild">${t('bld.wild.button')}</button>`;
   } else if (UI.msel === 'lodge') {

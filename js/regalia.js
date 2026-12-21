@@ -1,5 +1,6 @@
 // Low-poly fittings built in the local frame of the rig. Each fitting is one
 // vertex-coloured mesh, so its trim costs no additional draw calls.
+import { lookIndex, lookColor } from './atelier.js';
 import { BASES } from './gear.js';
 export function outfitKey(c) {
   return (
@@ -16,7 +17,7 @@ export function outfitKey(c) {
 export function regalia(o, c, hands) {
   const e = c.eq || {},
     rig = hands.r !== 'hand_r',
-    gold = 0xffcd65,
+    gold = lookColor(c, 'trim') || 0xffcd65,
     steel = 0x8faac2,
     oak = 0x8a4624;
   const parts = [];
@@ -91,6 +92,20 @@ export function regalia(o, c, hands) {
   }
   if (rig) return;
   const role = c.cls || c.role;
+  if (role === 'healer' && !lookIndex(c, 'frame')) {
+    for (const side of ['l', 'r']) {
+      piece(
+        new THREE.CylinderGeometry(0.106, 0.148, 0.439, 10),
+        lookColor(c, 'dye') || 0xfff6db,
+        0,
+        0.207,
+        0,
+      );
+      piece(new THREE.CylinderGeometry(0.148, 0.152, 0.036, 10), 0x187b5d, 0, 0.409, 0);
+      piece(new THREE.CylinderGeometry(0.153, 0.153, 0.012, 10), gold, 0, 0.431, 0);
+      attach('thigh_' + side);
+    }
+  }
   const wt = BASES[e.chest?.b]?.wt;
   const col = wt === 'heavy' ? 0x617d9c : wt === 'medium' ? 0x844930 : 0x36567c;
   const edge = e.chest?.g === 'legendary' ? gold : 0xc6c0a3;
@@ -101,7 +116,7 @@ export function regalia(o, c, hands) {
   // Mantles and class emblems sit just below the neck.
   const accent =
     {
-      healer: 0x78e6af,
+      healer: 0x238864,
       tank: 0x7ea6d4,
       Mage: 0x6fcffa,
       Necromancer: 0xbda2ff,
@@ -157,6 +172,33 @@ export function regalia(o, c, hands) {
       }
     }
   }
+  if (role === 'healer' && !lookIndex(c, 'frame')) {
+    const hair = lookColor(c, 'hair') || 0xffdb86;
+    for (const side of [-1, 1]) {
+      piece(
+        new THREE.ConeGeometry(0.035, 0.155, 6).scale(1, 1, 0.5),
+        lookColor(c, 'skin') || 0xeeb58c,
+        0.139 * side,
+        0.096,
+        0,
+        -side * 1.08,
+      );
+      gem(0.015, gold, 0.116 * side, 0.045, 0.016);
+      if (!lookIndex(c, 'cut'))
+        piece(
+          new THREE.SphereGeometry(1, 8, 7).scale(0.058, 0.225, 0.055),
+          hair,
+          0.083 * side,
+          -0.014,
+          -0.09,
+          -side * 0.09,
+        );
+    }
+    piece(new THREE.CylinderGeometry(0.113, 0.115, 0.018, 12), gold, 0, 0.154, 0);
+    gem(0.023, 0x2ec396, 0, 0.152, 0.114);
+    attach('Head');
+  }
+  if (lookIndex(c, 'hideHead')) return;
   if (e.head && e.head.b !== 'wizard_hat') {
     const helm = e.head.b === 'leather_cap' ? oak : e.head.b === 'chain_coif' ? 0x596577 : steel;
     piece(new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, 1.54), helm, 0, 0.162, 0);

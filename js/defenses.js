@@ -6,6 +6,7 @@ import { RUN, S, allC, have, pick, rand, save } from './core.js';
 import { lodgeFix } from './lodge.js';
 import { calcB, hpFix, jLv } from './town.js';
 import { expEligible, isOut, isWorker } from './wildgate.js';
+import { worldNow } from './clock.js';
 export const watchN = () => S.plots.filter(p => p && p.k === 'watch' && p.hp > 0).length,
   gSlots = () => 3 + 2 * watchN();
 export const isGuard = n => !!S.def && S.def.guards.some(g => g.n === n);
@@ -34,7 +35,7 @@ export const guardEligible = () => expEligible().sort((a, b) => (a.rs ?? 50) - (
 export const DAY = 864e5,
   LIMIT = 5 * DAY;
 export function left() {
-  const ms = Math.max(0, LIMIT - (Date.now() - S.clearedAt));
+  const ms = Math.max(0, LIMIT - (worldNow() - S.clearedAt));
   return (
     Math.floor(ms / DAY) +
     'd ' +
@@ -53,12 +54,12 @@ export function checkBreak() {
   defFix();
   calcB();
   let n = 0;
-  while (Date.now() - S.clearedAt >= LIMIT && n < 6) {
+  while (worldNow() - S.clearedAt >= LIMIT && n < 6) {
     n++;
     S.clearedAt += LIMIT;
   }
   if (!n) return false;
-  S.clearedAt = Math.max(S.clearedAt, Date.now() - LIMIT + DAY);
+  S.clearedAt = Math.max(S.clearedAt, worldNow() - LIMIT + DAY);
   S.breakQ = Math.min(6, (S.breakQ || 0) + n);
   save();
   return true;

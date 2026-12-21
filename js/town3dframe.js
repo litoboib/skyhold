@@ -8,7 +8,7 @@ import { wxNow } from './weather.js';
 import { EMOJI_FONT, rrect } from './interior.js';
 import { TLAMPS, TTREES, TW } from './townwalk.js';
 import { marketScene, tfxOn, tfxVignette } from './townfx.js';
-import { T3, t3Fit, t3Verify } from './town3d.js';
+import { T3, camAim, t3Fit, t3Verify } from './town3d.js';
 import { t3Places } from './town3dbuild.js';
 import { t3SyncMen } from './town3dfig.js';
 
@@ -32,16 +32,10 @@ export function t3Draw() {
     tx = you.x * T3S,
     tz = you.y * T3S + padB * 6,
     look = T3.look || (T3.look = new THREE.Vector3(tx, 0, tz)),
-    k = Math.min(1, dt * 5),
-    portrait = H > W;
+    k = Math.min(1, dt * 5);
   look.x += (tx - look.x) * k;
   look.z += (tz - look.z) * k;
-  const dist = portrait ? 19 : 15;
-  T3.cam.aspect = W / H;
-  T3.cam.fov = portrait ? 36 : 30;
-  T3.cam.position.set(look.x, look.y + dist * 0.82, look.z + dist * 0.57);
-  T3.cam.lookAt(look);
-  T3.cam.updateProjectionMatrix();
+  camAim(T3.cam, W, H, look);
   t3Sky(look);
   t3Fade(you);
   // Banners wave; the portal swirls.

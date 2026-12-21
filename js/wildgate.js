@@ -9,6 +9,7 @@ import { addCls, fearful, newName, tierRoll, vr } from './units.js';
 import { ensureInv } from './inventory.js';
 import { bondPairs, relV } from './relationships.js';
 import { isGuard } from './defenses.js';
+import { worldNow } from './clock.js';
 export const HR = 36e5,
   WP = 8,
   WO = 3;
@@ -200,7 +201,7 @@ export const aff = (c, s) => AFF[s][c.cls || ''] || AFF[s][c.role] || 1;
 /** @param {Champion} c */
 export const gLv = (c, s) => 1 + Math.min(9, Math.floor(((c.gs || {})[s] || 0) / 6));
 export function wildNow() {
-  const t = Date.now() / HR,
+  const t = worldNow() / HR,
     ph = t % WP,
     cy = Math.floor(t / WP),
     open = ph < WO,
@@ -259,7 +260,7 @@ export function newRecruit() {
 }
 export function expTick() {
   const e = S.exp;
-  if (!e || Date.now() < e.end) return false;
+  if (!e || worldNow() < e.end) return false;
   const z = zById(e.z),
     team = e.team
       .map(n => allC().find(c => c.name === n))
@@ -333,7 +334,7 @@ export function sendExp(names, hours) {
     .slice(0, 3);
   if (!team.length) return false;
   const ms = Math.min(hours ? hours * HR : w.left, w.left);
-  S.exp = { team: team.map(c => c.name), z: w.z.id, start: Date.now(), end: Date.now() + ms };
+  S.exp = { team: team.map(c => c.name), z: w.z.id, start: worldNow(), end: worldNow() + ms };
   S.lastExp = '';
   save();
   emit('redraw');

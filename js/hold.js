@@ -2,6 +2,7 @@
 import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
+import { playMs, worldNow } from './clock.js';
 
 export const origins = {
   Cheerful: [
@@ -55,11 +56,11 @@ export const origins = {
     'train',
   ],
 };
-export const dayId = (time = Date.now()) => {
+export const dayId = (time = worldNow()) => {
   const d = new Date(time);
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 };
-export const daySeason = () => seasonAt(Math.floor(Date.now() / 3600000)).n;
+export const daySeason = () => seasonAt(Math.floor(worldNow() / 3600000)).n;
 export const guests = [
   ['Nell · Seed merchant', 'The roots hold better if you mix stone dust into the soil.', 'herbs'],
   ['Bram · Retired duelist', 'My left shoulder dips before I swing. Watch for it.', 'stone'],
@@ -73,7 +74,7 @@ export function ledger() {
 export function resident(c) {
   return (c.life ||= { coin: 0, trust: 0, training: 0 });
 }
-export function reportTown(line, when = Date.now()) {
+export function reportTown(line, when = worldNow()) {
   const j = ledger();
   j.news.unshift({ day: dayId(when), line });
   j.news.length = Math.min(j.news.length, 50);
@@ -300,7 +301,7 @@ export function townAction(action, c, b, key = '') {
     }
     if (h.held) return 'This service has already been held.';
     h.held = true;
-    j.vigilUntil = Date.now() + 600000;
+    j.vigilUntil = worldNow() + playMs(600000);
     const guests = people.filter(x => !isOut(x.name));
     for (const member of guests) {
       progress(member, 'honor', key);
@@ -369,7 +370,7 @@ export function townAction(action, c, b, key = '') {
   }
   if (
     action === 'treat' &&
-    (c.recoveringUntil > Date.now() || p.illUntil > Date.now()) &&
+    (c.recoveringUntil > worldNow() || p.illUntil > worldNow()) &&
     r.herbs >= 2
   ) {
     r.herbs -= 2;

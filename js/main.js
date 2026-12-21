@@ -16,6 +16,7 @@ import { claimRelic, partyCap } from './combat.js';
 import { maybeDefend } from './raid.js';
 import { t3Ensure } from './town3d.js';
 import { draw } from './ui.js';
+import { clockPause, worldNow } from './clock.js';
 
 on('save:warning', reason => {
   const panel = byId('save-warning');
@@ -91,7 +92,7 @@ S.champs.concat(S.bench).forEach(c => {
   ensureInv(c);
 });
 S.report = S.report || '';
-S.clearedAt = S.clearedAt || (S.champs.length ? Date.now() : 0);
+S.clearedAt = S.clearedAt || (S.champs.length ? worldNow() : 0);
 byId('tt').onclick = () => {
   UI.tab = 'town';
   draw();
@@ -162,7 +163,15 @@ UI.sel = partyCap();
 draw();
 finishLoad();
 maybeDefend();
+// The world only moves while the game is in view (js/clock.js): putting it away stops the clock,
+// and the save keeps the time it stopped at.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  clockPause();
+  if (S.started && !UI.busy) save();
+});
 setInterval(() => {
+  worldNow();
   if (UI.busy) return;
   const cb = checkBreak(),
     ht = hapTick(),

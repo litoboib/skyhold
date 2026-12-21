@@ -1,3 +1,4 @@
+import { healPose } from './healcast.js';
 // Dungeons in 3D, part 2 of 3 (js/delve3d.js starts it): champions and monsters as animated
 // figures, by family and kind (monLook in js/combat.js).
 // ---------- figures ----------
@@ -119,13 +120,15 @@ function d3MakeFig(o, mon) {
         ? t3QFig(body, null, t.tint)
         : t3QFig(body, o.c.hero && o.c.col ? o.c.col : RCOL[o.c.role], null, t3Hair(o.c));
       m = fig.o;
-      // each figure its own copies, since a struck figure flashes on its own
-      f.mats = fig.mats.map(x => x.clone());
-      let i = 0;
+      // Fit the character first. Dyes replace individual materials, while
+      // untouched skins still need private copies for fades and hit flashes.
+      if (!t) t3Arm(m, o.c);
+      f.mats = [];
       m.traverse(x => {
-        if (x instanceof THREE.Mesh) x.material = f.mats[i++];
+        if (!(x instanceof THREE.Mesh) || x.userData.sharedKit) return;
+        if (fig.mats.includes(x.material)) x.material = x.material.clone();
+        f.mats.push(x.material);
       });
-      if (!t) t3Arm(m, o.c); // (after the figure's own materials: what they hold shares the kit's)
     } else {
       m = THREE.cloneSkinned(T3.chars[body]);
       const mat = d3MonSkin(t).clone();
@@ -347,6 +350,15 @@ function d3Pose(o, f, dt, gdt) {
     if (f.act[want] && f.cur === want) f.act[want].reset().play();
   } else if ((f.atkT -= gdt) > 0) want = f.cur;
   else want = moved > 0.05 ? (f.mon ? 'walk' : 'run') : 'idle';
+  const prayer = !f.mon && o.beh === 'healer' ? healPose(o) : null;
+  if (prayer) {
+    want = f.act.heal ? 'heal' : 'shoot';
+    if (prayer.id !== f.prayer) {
+      f.prayer = prayer.id;
+      f.act[want]?.reset().play();
+    }
+    f.atkT = 0;
+  } else f.prayer = null;
   d3Play(f, want);
   f.mixer.update(gdt);
   if (!f.mon && f.swing && f.g) {

@@ -8,6 +8,12 @@ A phone-first fantasy auto-battler with island town management. The look aims at
 Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every screen must fit
 360x640 and work by touch, with keyboard play as an extra.
 
+**Decided by the owner (20 December 2026): phones will be played sideways (landscape), with the
+camera zoom, angle and scale of Diablo Immortal** (a champion about a sixth of the screen's
+height, looking down at about 52 degrees). The camera is set up in the grey box
+(`tools/greybox/`); moving the game's screens to landscape is still to be planned, so until it is
+done the screens keep fitting 360x640 upright.
+
 ## The owner's rules (do not change without asking)
 
 - **Permadeath.** Fallen champions stay dead. Never add save export/import, save slots, or

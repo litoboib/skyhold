@@ -1,0 +1,97 @@
+const { withPage, eq, ok } = require('./lib');
+const phone = { seed: 'steady-thumb', viewport: { width: 360, height: 640 }, touch: true };
+
+function start() {
+  SET.t3d = false;
+  S.heroAsked = true;
+  summon();
+  fight(1);
+  R.gobs.forEach(g => (g.spawnAt = Infinity));
+  R.speed = 1;
+  raidSelect(R.units.find(u => u.beh === 'healer'));
+}
+
+async function hold(page) {
+  await page.mouse.move(90, 320);
+  await page.mouse.down();
+  await page.mouse.move(90, 270);
+  ok(await page.evaluate(() => !!R.dest), 'first step');
+}
+
+module.exports = {
+  'a stationary thumb keeps the chosen leader and party walking until release': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      const y = await page.evaluate(() => R.units.map(u => u.y));
+      await hold(page);
+      await page.waitForFunction(
+        orig => R.lead === R.sel && R.units.every((u, i) => u.y < orig[i] - 90),
+        y,
+        { timeout: 8000 },
+      );
+      await page.mouse.up();
+      const stop = await page.evaluate(() => [R.lead.y, R.t]);
+      await page.waitForFunction(t => R.t > t + 0.8, stop[1]);
+      eq(
+        await page.evaluate(() => [R.lead.y, !R.dest]),
+        [stop[0], true],
+        'release stops the march',
+      );
+    }),
+  'held movement yields to another command, a cast, a dodge or an ambush': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      // Advance just the battle clock so normal AI cannot complete an order during the check.
+      await page.evaluate(() => cancelAnimationFrame(R.raf));
+      for (const action of ['order', 'cast', 'dodge', 'ambush', 'destination', 'blur', 'scene']) {
+        await hold(page);
+        const result = await page.evaluate(async action => {
+          const u = R.units.find(u => u !== R.lead);
+          const token = { x: 300, y: 1500 };
+          if (action === 'order') u.order = token;
+          if (action === 'cast') u.cast = token;
+          if (action === 'dodge') u.dash = token;
+          if (action === 'ambush') {
+            R.gobs[0].aggro = true;
+            delveStep(0.02);
+            R.gobs[0].aggro = false;
+          }
+          if (action === 'destination') R.dest = token;
+          if (action === 'blur') window.dispatchEvent(new Event('blur'));
+          if (action === 'scene') byId('raid').hidden = true;
+          R.t += 0.3;
+          await new Promise(requestAnimationFrame);
+          const kept =
+            action === 'order'
+              ? u.order === token
+              : action === 'cast'
+                ? u.cast === token
+                : action === 'dodge'
+                  ? u.dash === token
+                  : true;
+          const stopped = action === 'destination' ? R.dest === token : !R.dest;
+          byId('raid').hidden = false;
+          u.cast = u.order = u.dash = null;
+          R.dest = null;
+          return kept && stopped;
+        }, action);
+        await page.mouse.up();
+        ok(result, action);
+      }
+    }),
+  'a cancelled touch drops the held movement': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      const input = await page.context().newCDPSession(page);
+      const touch = (type, y) =>
+        input.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 90, y }] : [] });
+      await touch('touchStart', 320);
+      await touch('touchMove', 270);
+      ok(await page.evaluate(() => !!R.dest), 'touch started');
+      await touch('touchCancel');
+      ok(
+        await page.evaluate(() => !R.dest && !document.querySelector('.stick:not([hidden])')),
+        'touch cancelled',
+      );
+    }),
+};

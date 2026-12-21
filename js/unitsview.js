@@ -37,12 +37,13 @@ import {
 
 // A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
 // their 3D figure (fig3d.js), else their role's sign while the 3D art loads (or without 3D).
+const redrawCards = () => UI.tab === 'units' && draw();
 /** @param {Champion} c */
 export function cardPic(c) {
   const own =
       (c.legend && LEG[c.legend] && LEG[c.legend].img) || PORTRAIT[c.cls || ''] || PORTRAIT[c.role],
     src = own || figPic(c);
-  if (!src) figWhenReady(() => UI.tab === 'units' && draw());
+  if (!src) figWhenReady(redrawCards);
   return src
     ? `<img class="${own ? 'art' : 'fig'}" src="${src}" alt="">`
     : `<span class="csign">${RI[c.role] || '?'}</span>`;

@@ -223,11 +223,6 @@ module.exports = {
             () => false,
           );
         ok(lit, 'a button shows near the well');
-        const shows = sel =>
-          page.waitForSelector(sel, { timeout: 10000 }).then(
-            () => true,
-            () => false,
-          );
         eq(await page.evaluate(() => nearNow('town').key === TPROPS[0]), true, 'the well is lit');
         await page.click('#townwalk .nbub');
         eq(await page.evaluate(() => TW.sel && TW.sel.pr === TPROPS[0]), true, 'its button looks');
@@ -256,8 +251,15 @@ module.exports = {
           g.spawnAt = 0;
           raidStep(0.02);
         });
-        ok(await shows('#raid .nbub:not([hidden])'), 'a button shows near the chest');
-        await page.click('#raid .nbub');
+        // The first battle frame can stall on software 3D. Use Playwright's normal
+        // visibility wait and verify the button actually points at this chest.
+        const openChest = page.locator('#raid .nbub:not([hidden])');
+        await openChest.waitFor({ state: 'visible' });
+        ok(
+          await page.evaluate(() => nearNow('raid')?.key === R.map.chests[0]),
+          'the chest, not the nearby goblin, is lit',
+        );
+        await openChest.click();
         ok(
           await page.evaluate(() => !!R.dest || R.map.chests[0].open),
           'its button opens the chest',

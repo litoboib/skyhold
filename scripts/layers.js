@@ -21,6 +21,7 @@ module.exports = {
   ],
   // What happens: the save, battles, the town, champions, items.
   rules: [
+    'clock.js',
     'combat.js',
     'core.js',
     'defenses.js',

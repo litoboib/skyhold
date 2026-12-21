@@ -1,0 +1,2048 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>Stonebridge grey box: the Great Square</title>
+    <!--
+      A grey box of the first district of the new town (docs/proposals/THE_MIST.md, section 3),
+      laid out from the owner's Stonebridge map. Plain blocks at true game size, seen from the
+      game's own camera, to judge the layout and scale before any art is made. It is not part of
+      the game yet: open it with `npm start` at http://localhost:8080/tools/greybox/.
+      Sizes are in the game's 3D units: a champion stands 1.3 tall and a storey is 1.3.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #1b1d22;
+        font:
+          14px system-ui,
+          sans-serif;
+        color: #eee;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+      }
+      #bar {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      #bar button {
+        flex: none;
+        min-height: 36px;
+        padding: 0 10px;
+        border: 1px solid #777;
+        border-radius: 8px;
+        background: #2b2e35ee;
+        color: #eee;
+        font: inherit;
+      }
+      #bar button[aria-pressed='true'] {
+        background: #6b5a2a;
+        border-color: #c9a85a;
+      }
+      #hint {
+        position: fixed;
+        bottom: 8px;
+        left: 8px;
+        right: 8px;
+        text-align: center;
+        color: #bbb;
+        font-size: 12px;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      <button data-view="game" aria-pressed="true">Game camera</button>
+      <button data-view="square">Whole square</button>
+      <button data-view="inn">Inn quarter</button>
+      <button data-view="town">Town</button>
+      <button id="dusk">Day</button>
+      <button id="names" aria-pressed="true">Names</button>
+      <button id="mist" aria-pressed="true">Mist</button>
+    </div>
+    <div id="hint">
+      Drag to move · pinch or scroll to zoom · the small figures are champions, for size
+    </div>
+    <script src="../../vendor/three.min.js"></script>
+    <script>
+      'use strict';
+      // ---------- the layout (units: the game's 3D units; north is -z) ----------
+      const L = {
+        square: 20, // the Great Square's radius
+        street: 3.2, // street width
+        ring: 42, // the ring road around the inner town
+        wall: 88, // the town wall
+        storey: 1.7, // a storey is a good head taller than a champion (1.3), as in the reference
+        // The streets out of the square, by compass bearing (0 = north, clockwise), as on the map.
+        streets: [
+          { deg: 0, to: 'Town Keep' },
+          { deg: 42, to: 'Church' },
+          { deg: 88, to: 'River Gate' },
+          { deg: 140, to: 'Bank and Treasury' },
+          { deg: 180, to: 'South Gate' },
+          { deg: 228, to: 'Mill Lane' },
+          { deg: 272, to: 'West Gate' },
+        ],
+      };
+      const GREY = { ground: 0x6f7066, stone: 0x9a9890, plaza: 0xb3ada0, road: 0x8f8a7e };
+      const at = (deg, r) => {
+        const a = (deg * Math.PI) / 180;
+        return [Math.sin(a) * r, -Math.cos(a) * r];
+      };
+
+      // ---------- the scene ----------
+      const ren = new THREE.WebGLRenderer({ antialias: true });
+      ren.setPixelRatio(Math.min(2, devicePixelRatio));
+      ren.shadowMap.enabled = true;
+      ren.shadowMap.type = THREE.PCFSoftShadowMap;
+      ren.toneMapping = THREE.ACESFilmicToneMapping;
+      document.body.prepend(ren.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x8d939b);
+      const mist = new THREE.Fog(0x8d939b, 55, 130);
+      scene.fog = mist;
+      const cam = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
+      scene.add(new THREE.HemisphereLight(0xdfe4ea, 0x55524a, 1.6));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 160 });
+      scene.add(sun, sun.target);
+
+      const mats = {};
+      const mat = c => (mats[c] ||= new THREE.MeshLambertMaterial({ color: c }));
+      function box(w, h, d, x, z, c = GREY.stone, y = 0, turn = 0) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+        m.position.set(x, y + h / 2, z);
+        m.rotation.y = turn;
+        m.castShadow = m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+      function cyl(r, h, x, z, c = GREY.stone, y = 0, seg = 16, top = r) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(top, r, h, seg), mat(c));
+        m.position.set(x, y + h / 2, z);
+        m.castShadow = m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+      function flat(geo, c, y) {
+        const m = new THREE.Mesh(geo, mat(c));
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = y;
+        m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+      // Every window in town shares one material (dark by day, lit at night) and is merged into
+      // one mesh at the end: a single draw call for hundreds of windows.
+      const winMat = new THREE.MeshBasicMaterial({ color: 0x3e3c3a }),
+        winGeos = [];
+      function windows(g, list) {
+        g.updateMatrixWorld(true);
+        for (const [x, y, z, turn] of list) {
+          const q = new THREE.PlaneGeometry(0.7, 0.9);
+          if (turn) q.rotateY(turn);
+          q.translate(x, y, z);
+          q.applyMatrix4(g.matrixWorld);
+          winGeos.push(q);
+        }
+      }
+      // A house: walls, then a pitched roof along its width. turn: which way its front faces.
+      function house(w, d, storeys, x, z, turn, c = GREY.stone, lit = true) {
+        const h = storeys * L.storey,
+          g = new THREE.Group();
+        const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+        walls.position.y = h / 2;
+        // A three-sided prism lying along the width, one edge up: the roof's ridge.
+        const rr = (d + 0.5) / Math.sqrt(3),
+          rg = new THREE.CylinderGeometry(rr, rr, w + 0.4, 3);
+        rg.rotateZ(Math.PI / 2);
+        rg.rotateX(-Math.PI / 2);
+        const roof = new THREE.Mesh(rg, mat(0x7d7a74));
+        roof.scale.y = 0.75;
+        roof.position.y = h + (rr / 2) * 0.75;
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1, 1.75, 0.06), mat(0x55524c));
+        door.position.set(0, 0.875, d / 2 + 0.03);
+        g.add(walls, roof, door);
+        g.traverse(o => (o.castShadow = o.receiveShadow = true));
+        g.position.set(x, 0, z);
+        g.rotation.y = turn;
+        scene.add(g);
+        // Two windows on each upper storey's front, one beside the door, and some lit, some not
+        // (a lived-in look at night): unlit ones are simply left out.
+        const list = [];
+        let seed = Math.abs(Math.round(x * 13 + z * 7));
+        for (let fl = 0; fl < storeys; fl++)
+          for (const wx of fl ? [-w / 4, w / 4] : [w / 4 + 0.2])
+            if ((seed = (seed * 9301 + 49297) % 233280) / 233280 < 0.7)
+              list.push([wx, fl * L.storey + 1, d / 2 + 0.02, 0]);
+        if (lit) windows(g, list);
+        return g;
+      }
+      // Turns a building at bearing deg so its front (+z) faces away from the town's centre;
+      // add half a turn (inward) to face the centre.
+      const facing = deg => Math.PI - (deg * Math.PI) / 180,
+        inward = deg => facing(deg) + Math.PI;
+
+      // Cobbles: one tile of rounded stones drawn once (2 m across, about 25 cm a stone), repeated
+      // over the square, the ring road and the streets. A painted surface, not models, so the
+      // streets cost no more to draw than the plain grey did.
+      const COBBLE = { tile: 2, stones: 8 };
+      const cobbleTex = (() => {
+        const n = 256,
+          cv = document.createElement('canvas');
+        cv.width = cv.height = n;
+        const c = cv.getContext('2d'),
+          s = n / COBBLE.stones;
+        let seed = 7;
+        const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+        c.fillStyle = '#6f6a61'; // the mortar and grit between the stones
+        c.fillRect(0, 0, n, n);
+        for (let row = 0; row < COBBLE.stones; row++)
+          for (let col = -1; col < COBBLE.stones; col++) {
+            // Rows offset by half a stone, as laid; each stone a little off its place and
+            // different in size, shape and tone, packed tight with thin gaps.
+            const x = (col + (row % 2) * 0.5 + (r() - 0.5) * 0.12) * s + s / 2,
+              y = (row + (r() - 0.5) * 0.1) * s + s / 2,
+              w = s * (0.47 + r() * 0.06),
+              h = s * (0.45 + r() * 0.06),
+              a = (r() - 0.5) * 0.6,
+              v = 128 + Math.floor(r() * 30),
+              warm = Math.floor(r() * 8);
+            for (const dx of [0, n, -n])
+              for (const dy of [0, n, -n]) {
+                c.fillStyle = `rgb(${v + warm},${v + 1},${v - 4 - warm})`;
+                c.beginPath();
+                c.ellipse(x + dx, y + dy, w, h, a, 0, Math.PI * 2);
+                c.fill();
+              }
+          }
+        // Grit and wear: fine specks over everything so no two stones read the same.
+        for (let i = 0; i < 2500; i++) {
+          const g = r() < 0.5 ? 0 : 255;
+          c.fillStyle = `rgba(${g},${g},${g},${0.04 + r() * 0.06})`;
+          c.fillRect(r() * n, r() * n, 1 + r() * 2, 1 + r() * 2);
+        }
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        return t;
+      })();
+      // A cobbled material for a surface whose texture spans `across` metres from 0 to 1.
+      const cobbles = (across, tint) => {
+        const t = cobbleTex.clone();
+        t.needsUpdate = true;
+        t.repeat.set(across[0] / COBBLE.tile, across[1] / COBBLE.tile);
+        return new THREE.MeshLambertMaterial({ color: tint, map: t });
+      };
+
+      // The ground, the square, the ring road and the streets.
+      flat(new THREE.CircleGeometry(150, 64), GREY.ground, 0);
+      flat(new THREE.CircleGeometry(L.square, 48), GREY.plaza, 0.02).material = cobbles(
+        [L.square * 2, L.square * 2],
+        0xd6cebf,
+      );
+      const ringOut = L.ring + L.street / 2;
+      flat(new THREE.RingGeometry(L.ring - L.street / 2, ringOut, 96), GREY.road, 0.015).material =
+        cobbles([ringOut * 2, ringOut * 2], 0xc4bcae);
+      for (const s of L.streets) {
+        const len = L.wall - L.square,
+          [x, z] = at(s.deg, L.square + len / 2);
+        const m = flat(new THREE.PlaneGeometry(L.street, len), GREY.road, 0.012);
+        m.material = cobbles([L.street, len], 0xc4bcae);
+        m.userData.street = s.deg;
+        m.position.set(x, 0.012, z);
+        m.rotation.z = -(s.deg * Math.PI) / 180;
+      }
+
+      // Everything built so far (the ground, the square, the ring road) stays at ground level.
+      scene.children.forEach(o => (o.userData.lifted = true));
+
+      // ---------- the north terrace ----------
+      // The north of town (the Town Hall, the road to the Keep, the Church) stands on a stone
+      // terrace TERRACE.height above the square, from the square's edge out past the town wall,
+      // between bearings TERRACE.from and TERRACE.to. A grand stair climbs to it from the square up
+      // the Keep's road, a smaller one up the Church's street, and the ring road steps up and down
+      // where it crosses its sides. Whatever is built on it is lifted onto it (liftAll, below).
+      const TERRACE = {
+        from: 326,
+        to: 62,
+        edge: L.square + 0.6,
+        out: L.wall + 2,
+        height: 2.4,
+        rise: 0.2, // each step
+        run: 0.4,
+      };
+      // The owner's stone models for it (Tripo): a grand stair, a plain stair and a length of
+      // retaining wall, each stretched to fill its place exactly. A spot is [x, z, turn, [width,
+      // height, length]], the length along the model's own z; the grey blocks stand in till then.
+      const TERRACE_STONE = {
+        grand: { url: window.STAIR_GRAND_GLB || 'stair-grand.glb', spots: [], standIns: [] },
+        stair: { url: window.STAIR_SMALL_GLB || 'stair-small.glb', spots: [], standIns: [] },
+        wall: { url: window.TERRACE_WALL_GLB || 'terrace-wall.glb', spots: [], standIns: [] },
+      };
+      const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180),
+        bearing = (x, z) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360,
+        inTerraceArc = deg => deg >= TERRACE.from || deg <= TERRACE.to,
+        onTerrace = (x, z) => {
+          const r = Math.hypot(x, z);
+          return r > TERRACE.edge && r < TERRACE.out && inTerraceArc(bearing(x, z));
+        },
+        groundY = (x, z) => (onTerrace(x, z) ? TERRACE.height : 0),
+        // A house of width w at bearing deg, distance r, that would hang over one of its sides.
+        nearTerraceSide = (deg, r, w) =>
+          r > TERRACE.edge &&
+          [TERRACE.from, TERRACE.to].some(e => (angle(deg, e) * Math.PI * r) / 180 < w / 2 + 1.2);
+      // Raises every top-level thing whose middle stands on the terrace, once. Run when the town
+      // is built and again as each model arrives; things placed already lifted are marked so.
+      function liftAll() {
+        const b = new THREE.Box3(),
+          c = new THREE.Vector3();
+        for (const o of scene.children) {
+          if (o.userData.lifted || o.isLight) continue;
+          o.userData.lifted = true;
+          b.setFromObject(o);
+          if (b.isEmpty()) continue;
+          b.getCenter(c);
+          if (onTerrace(c.x, c.z)) o.position.y += TERRACE.height;
+        }
+      }
+      {
+        const T = TERRACE,
+          H = T.height,
+          STONE = 0x847f75,
+          fixed = o => ((o.userData.lifted = true), o),
+          // three's ring angles run anticlockwise from east; bearings clockwise from north.
+          theta = ((90 - T.to) * Math.PI) / 180,
+          span = (((T.to - T.from + 360) % 360) * Math.PI) / 180;
+        // The streets on it go up with it, from its edge.
+        for (const m of scene.children)
+          if (m.userData.street !== undefined && inTerraceArc(m.userData.street)) {
+            const deg = m.userData.street,
+              len = L.wall - T.edge,
+              [x, z] = at(deg, T.edge + len / 2);
+            m.scale.y = len / (L.wall - L.square);
+            m.position.set(x, H + 0.012, z);
+            fixed(m);
+          }
+        // Its top: plain ground, with the ring road and the cobbles carried up onto it.
+        fixed(flat(new THREE.RingGeometry(T.edge, T.out, 64, 1, theta, span), GREY.ground, H));
+        const ringOut = L.ring + L.street / 2;
+        fixed(
+          flat(
+            new THREE.RingGeometry(L.ring - L.street / 2, ringOut, 48, 1, theta, span),
+            GREY.road,
+            H + 0.015,
+          ),
+        ).material = cobbles([ringOut * 2, ringOut * 2], 0xc4bcae);
+        // The retaining walls: a curved face toward the square, straight ones down its sides.
+        // The wall model comes about 4.5 times as long as it is tall: lengths of about that.
+        const W = TERRACE_STONE.wall,
+          segs = 40,
+          pieces = 8;
+        for (let i = 0; i < segs; i++) {
+          const deg = T.from + ((i + 0.5) / segs) * ((T.to - T.from + 360) % 360),
+            [x, z] = at(deg, T.edge);
+          W.standIns.push(
+            fixed(box((span / segs) * T.edge + 0.05, H, 0.5, x, z, STONE, 0, facing(deg))),
+          );
+        }
+        for (let i = 0; i < pieces; i++) {
+          const deg = T.from + ((i + 0.5) / pieces) * ((T.to - T.from + 360) % 360);
+          W.spots.push([
+            ...at(deg, T.edge),
+            facing(deg) + Math.PI / 2,
+            [0.6, H, (span / pieces) * T.edge + 0.1],
+          ]);
+        }
+        for (const deg of [T.from, T.to]) {
+          const len = T.out - T.edge,
+            [x, z] = at(deg, T.edge + len / 2),
+            n = Math.round(len / (H * 4.5));
+          W.standIns.push(fixed(box(0.5, H, len, x, z, STONE, 0, facing(deg))));
+          for (let i = 0; i < n; i++)
+            W.spots.push([
+              ...at(deg, T.edge + ((i + 0.5) / n) * len),
+              facing(deg),
+              [0.6, H, len / n + 0.1],
+            ]);
+        }
+        // A flight of steps going down from the terrace's edge: n steps of T.run, each T.rise lower,
+        // `width` wide, starting at [x, z] and heading along `dir` (radians, as facing()).
+        // Its model (`kind` of TERRACE_STONE, stretched to `wide` across) comes down toward its
+        // own +z, so it is turned half round from the grey steps.
+        const flight = (x, z, dir, width, kind, wide = width, high = H) => {
+          const n = Math.round(H / T.rise),
+            dx = -Math.sin(dir),
+            dz = -Math.cos(dir),
+            len = n * T.run,
+            P = TERRACE_STONE[kind];
+          for (let i = 0; i < n; i++) {
+            const d = (i + 0.5) * T.run;
+            P.standIns.push(
+              fixed(box(width, H - i * T.rise, T.run, x + dx * d, z + dz * d, 0xa29c90, 0, dir)),
+            );
+          }
+          P.spots.push([x + (dx * len) / 2, z + (dz * len) / 2, dir + Math.PI, [wide, high, len]]);
+          return len;
+        };
+        // The grand stair up the Keep's road, with stone cheeks either side, and the Church
+        // stair: both come down into the square.
+        // The grand stair's model has its cheeks and corner posts (standing 0.7 above the
+        // terrace) built in.
+        for (const [deg, width, cheeks] of [
+          [0, 5.4, true],
+          [42, 3.6, false],
+        ]) {
+          const [x, z] = at(deg, T.edge - 0.25),
+            down = facing(deg);
+          const len = cheeks
+            ? flight(x, z, down, width, 'grand', width + 1.4, H + 0.7)
+            : flight(x, z, down, width, 'stair');
+          if (cheeks)
+            for (const side of [-1, 1]) {
+              const ox = Math.cos(down) * side * (width / 2 + 0.35),
+                oz = -Math.sin(down) * side * (width / 2 + 0.35),
+                [cx, cz] = at(deg, T.edge - len / 2);
+              TERRACE_STONE.grand.standIns.push(
+                fixed(box(0.7, H + 0.5, len, cx + ox, cz + oz, STONE, 0, down)),
+              );
+            }
+        }
+        // Where the ring road crosses the terrace's sides it steps down, away from the terrace.
+        for (const [deg, away] of [
+          [T.from, -1],
+          [T.to, 1],
+        ]) {
+          const [x, z] = at(deg, L.ring),
+            dir = facing(deg) + (away * Math.PI) / 2;
+          flight(x, z, dir, L.street + 0.6, 'stair');
+        }
+      }
+
+      // The fountain in the middle of the square.
+      // A wide paved step around it; the fountain itself is the owner's Meshy model (the Gothic
+      // Watcher, fountain.glb), loaded below. Until it arrives a grey stand-in holds its place.
+      cyl(5.2, 0.15, 0, 0, 0xa09a8e, 0, 32);
+      const standIn = [
+        cyl(3.6, 0.6, 0, 0, 0xa7a49b, 0.15, 32),
+        cyl(0.45, 3.4, 0, 0, 0xa7a49b, 0.15, 12),
+      ];
+      // A low kerb around the square, broken where each street comes in.
+      for (let deg = 0; deg < 360; deg += 4) {
+        if (L.streets.some(st => Math.abs(((deg - st.deg + 540) % 360) - 180) < 6)) continue;
+        if (inTerraceArc(deg)) continue; // the terrace's wall stands there
+        const [x, z] = at(deg, L.square);
+        box(1.5, 0.25, 0.4, x, z, 0x8b867c, 0, facing(deg));
+      }
+
+      // Market stalls on the square's east side (the Market District lies beyond them). The owner's
+      // three stalls (red with food from Meshy, green with herbs and blue with clothes from Tripo3D;
+      // 2.4 wide, goods on the models' +z side) replace the grey ones once loaded, taking turns so
+      // that neighbours differ, turned to face the fountain.
+      const STALLS = [
+          window.STALL_GLB || 'market-stall.glb',
+          window.STALL_HERBS_GLB || 'market-stall-herbs.glb',
+          window.STALL_CLOTH_GLB || 'market-stall-cloth.glb',
+        ],
+        STALL_WIDTH = 2.4,
+        stallSpots = STALLS.map(() => []),
+        stallStandIns = STALLS.map(() => []);
+      for (let i = 0; i < 16; i++) {
+        const deg = 32 + i * 8.5,
+          r = i % 2 ? 15.5 : 12,
+          [x, z] = at(deg, r),
+          g = new THREE.Group();
+        for (const [px, pz] of [
+          [-0.7, -0.5],
+          [0.7, -0.5],
+          [-0.7, 0.5],
+          [0.7, 0.5],
+        ]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 0.08), mat(0x6a6258));
+          post.position.set(px, 1.05, pz);
+          g.add(post);
+        }
+        const table = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.1), mat(0x8a8276));
+        table.position.y = 0.35;
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 1.4), mat(0xc8c2b6));
+        top.position.y = 2.2;
+        top.rotation.x = 0.18;
+        g.add(table, top);
+        g.traverse(o => (o.castShadow = o.receiveShadow = true));
+        g.position.set(x, 0, z);
+        g.rotation.y = facing(deg);
+        scene.add(g);
+        stallStandIns[i % 3].push(g);
+        stallSpots[i % 3].push([x, z, inward(deg)]);
+      }
+
+      // Rows of houses: around the square, along the ring road, and out to the wall.
+      const streetNear = (deg, r, w) =>
+        L.streets.some(s => {
+          const d = Math.abs(((deg - s.deg + 540) % 360) - 180);
+          return (d * Math.PI * r) / 180 < (L.street + w) / 2 + 0.3;
+        });
+      const LANDMARK = {};
+      // The owner's Meshy houses (house-a.glb to house-d.glb): A narrow and tall, B wide and low,
+      // C with a shop front, D with a corner turret. size: the model's width, depth and height as
+      // it comes from Meshy; height: how tall it stands in the town, roof included.
+      const HOUSE_KINDS = {
+        A: { url: 'house-a.glb', size: [0.64, 0.8, 1.9], height: 8.5 },
+        B: { url: 'house-b.glb', size: [1.9, 1.15, 1.47], height: 5.8 },
+        C: { url: 'house-c.glb', size: [1.48, 1.08, 1.9], height: 6.8 },
+        D: { url: 'house-d.glb', size: [1.48, 1.59, 1.9], height: 8.4 },
+        // E's door and outside stair are on its side (+x): it is turned a quarter so they face
+        // the street, and its width along the street is its depth as it comes.
+        E: { url: 'house-e.glb', size: [1.47, 1.23, 1.9], height: 6.8, turn: -Math.PI / 2 },
+      };
+      const houseSpots = { A: [], B: [], C: [], D: [], E: [] },
+        houseStandIns = [];
+      // The rows further out (toward the wall, far from the camera) use lighter copies of houses A
+      // and B (house-a-far.glb, house-b-far.glb: about a third of the detail), the start of the
+      // far-away copies the real game needs to stay smooth on phones.
+      const FAR_HOUSES = { A: 'house-a-far.glb', B: 'house-b-far.glb' },
+        farSpots = { A: [], B: [] };
+      // A row of the Meshy houses round the town, fronts on one line (r - depth / 2) facing the
+      // centre, each as wide as its model, in the order the pattern gives (a little bigger or
+      // smaller each time). Grey boxes of the same size stand in until the models arrive. far: use
+      // the lighter copies (A and B only).
+      function modelRow(r, depth, pattern, skip = () => false, far = false) {
+        const front = r - depth / 2;
+        const fit = (kind, deg, i) => {
+          const K = HOUSE_KINDS[kind],
+            k = (K.height / K.size[2]) * (0.95 + ((i * 37) % 10) / 100),
+            w = K.size[0] * k,
+            d = K.size[1] * k,
+            span = ((w + 0.5) / (Math.PI * 2 * front)) * 360,
+            mid = deg + span / 2,
+            rc = front + d / 2;
+          if (
+            deg + span > 360 ||
+            streetNear(mid, rc, w) ||
+            nearTerraceSide(mid, rc, w) ||
+            skip(mid)
+          )
+            return null;
+          return { kind, k, w, d, span, mid, rc };
+        };
+        for (let deg = 0, i = 0; deg < 360;) {
+          // The planned kind, or a narrower one if that will not fit before the next street.
+          const h = [pattern[i % pattern.length], ...(far ? ['A'] : ['C', 'A'])].reduce(
+            (got, kind) => got || fit(kind, deg, i),
+            null,
+          );
+          if (!h) {
+            deg += 1;
+            continue;
+          }
+          const { kind, k, w, d, span, mid, rc } = h;
+          const [x, z] = at(mid, rc),
+            turn = inward(mid);
+          houseStandIns.push(house(w, d, 2, x, z, turn, GREY.stone, false));
+          (far ? farSpots : houseSpots)[kind].push([x, z, turn + (HOUSE_KINDS[kind].turn || 0), k]);
+          deg += span;
+          i++;
+        }
+      }
+      const nearLandmark = (deg, a, b) => deg > a && deg < b;
+      // The apothecary (potions) stands in the square's first row on the east, by the market;
+      // the row leaves it a gap.
+      const APOTHECARY = {
+          deg: 100,
+          face: 45,
+          height: 8.5,
+          url: window.APOTHECARY_GLB || 'apothecary.glb',
+        },
+        apothecaryStandIns = [];
+      // The tavern (where party members meet, make friends and hear rumours) takes the first row's
+      // place on the square's west side, just north of the West Gate street, facing the market.
+      // The Town Hall stands at the head of the square, on its north side just west of the street to
+      // the Keep (the notice board is across that street), facing the fountain, its clock tower
+      // in the middle.
+      const TOWN_HALL = { deg: 343, r: L.square + 4 };
+      const TAVERN = { deg: 291, r: L.square + 3.2 };
+      modelRow(
+        L.square + 3.2,
+        4.4,
+        'CADCECB',
+        deg =>
+          nearLandmark(deg, 86, 126) || nearLandmark(deg, 273, 310) || nearLandmark(deg, 322, 361),
+      );
+      {
+        const [x, z] = at(APOTHECARY.deg, L.square + 3.2);
+        apothecaryStandIns.push(house(5.8, 4.5, 2, x, z, inward(APOTHECARY.deg), 0x9c8f7c, false));
+        LANDMARK.Apothecary = [x, 10, z];
+      }
+      modelRow(L.square + 11, 4.2, 'ABECAEBC');
+      modelRow(
+        L.ring - L.street / 2 - 2.6,
+        4.2,
+        'BAECABEA',
+        deg => nearLandmark(deg, 133, 150) || nearLandmark(deg, 243, 273),
+      );
+      // The Inn Quarter (7 on the map) lies south-south-east, between the ring road and the wall:
+      // a small yard with the inn behind it (built further down), so the rows leave room.
+      const QUARTER = { deg: 164, r: L.ring + 26, yard: 7 };
+      const inQuarter = (deg, a) => Math.abs(deg - QUARTER.deg) < a;
+      // The Mage College (north-west, across town from the church): a walled close between the
+      // ring road and the town wall with the college hall round a courtyard and the Mage Tower,
+      // the tallest thing in town. The rows out there leave it room.
+      const COLLEGE = {
+        deg: 312,
+        r: L.ring + 22,
+        hall: [7, 2], // across, inward, from the close's centre
+        tower: [-9, -4],
+        hallLength: 24,
+        towerHeight: 36,
+        hallUrl: window.COLLEGE_GLB || 'college.glb',
+        towerUrl: window.MAGE_TOWER_GLB || 'mage-tower.glb',
+      };
+      const inCollege = deg => deg > 293 && deg < 331;
+      // The Explorers' Guild, where parties are recruited, stands just outside the ring road by
+      // the street to the West Gate, past the Blacksmith: a grey stand-in until its Meshy model comes.
+      const GUILD = { deg: 281, r: L.ring + 9.5 };
+      // Across that street from it, the budget inn where new explorers with little money stay.
+      const HOSTEL = { deg: 263, r: L.ring + 8.5 };
+      // Further out along the same street, toward the West Gate: the inn of established explorers,
+      // a step up from the budget inn (rest there for a bonus; better word of the dungeons).
+      const LODGE = { deg: 264, r: L.ring + 25 };
+      const inLodge = deg => deg > 255 && deg < 272;
+      const inGuild = deg => (deg > 274 && deg < 289) || (deg > 255 && deg < 270);
+      modelRow(
+        L.ring + L.street / 2 + 2.6,
+        4.2,
+        'ABAAB',
+        deg => (deg > 20 && deg < 70) || inCollege(deg) || inGuild(deg) || inQuarter(deg, 14),
+        true,
+      );
+      modelRow(
+        L.ring + 12,
+        4,
+        'ABAAB',
+        deg => (deg > 20 && deg < 70) || inCollege(deg) || inGuild(deg) || inQuarter(deg, 15),
+        true,
+      );
+      modelRow(
+        L.ring + 20,
+        4,
+        'ABAAB',
+        deg =>
+          (deg > 20 && deg < 70) ||
+          inCollege(deg) ||
+          inLodge(deg) ||
+          deg > 340 ||
+          deg < 15 ||
+          (deg > 148 && deg < 182),
+        true,
+      );
+      modelRow(
+        L.ring + 28,
+        4,
+        'ABAAB',
+        deg =>
+          (deg > 20 && deg < 70) ||
+          inCollege(deg) ||
+          inLodge(deg) ||
+          deg > 330 ||
+          deg < 25 ||
+          (deg > 150 && deg < 182),
+        true,
+      );
+      modelRow(
+        L.ring + 36,
+        4,
+        'ABAAB',
+        deg =>
+          (deg > 20 && deg < 70) || inCollege(deg) || deg > 330 || deg < 25 || inQuarter(deg, 8),
+        true,
+      );
+
+      // The named buildings of the first district, larger than the houses around them.
+      function landmark(name, deg, r, w, d, storeys, extra, lit = true) {
+        const [x, z] = at(deg, r),
+          g = house(w, d, storeys, x, z, inward(deg), 0xb0aca2, lit);
+        if (extra) extra(g, w, d, storeys * L.storey);
+        LANDMARK[name] = [x, storeys * L.storey + d * 0.5 + 1.2, z];
+        return g;
+      }
+      const part = (g, geo, c, x, y, z) => {
+        const m = new THREE.Mesh(geo, mat(c));
+        m.position.set(x, y, z);
+        m.castShadow = m.receiveShadow = true;
+        g.add(m);
+      };
+      // The Bank and Treasury, where the town's magic crystals are stored (and its taxes paid):
+      // a squat stone hall with four columns along its front (toward the ring road), a grey stand-in until its Meshy model.
+      const bankStandIn = landmark(
+        'Bank and Treasury',
+        141,
+        L.ring - 5,
+        7.5,
+        5.5,
+        2,
+        (g, w, d, h) => {
+          for (const fx of [-0.36, -0.12, 0.12, 0.36])
+            part(
+              g,
+              new THREE.CylinderGeometry(0.3, 0.3, h, 10),
+              0xb0aca2,
+              fx * w,
+              h / 2,
+              -d / 2 - 0.6,
+            );
+        },
+        false,
+      );
+      const guildStandIn = landmark(
+        "Explorers' Guild",
+        GUILD.deg,
+        GUILD.r,
+        10,
+        8,
+        2,
+        (g, w, d, h) =>
+          part(
+            g,
+            new THREE.BoxGeometry(2.2, h + 5, 2.2),
+            0xb0aca2,
+            -w / 2 + 1.2,
+            (h + 5) / 2,
+            -d / 2 + 1.2,
+          ),
+        false,
+      );
+      const townHallStandIn = landmark(
+        'Town Hall',
+        TOWN_HALL.deg,
+        TOWN_HALL.r,
+        10,
+        7,
+        2,
+        (g, w, d, h) =>
+          part(g, new THREE.BoxGeometry(2.4, h + 6, 2.4), 0xb0aca2, 0, (h + 6) / 2, 0),
+        false,
+      );
+      const tavernStandIn = landmark('Tavern', TAVERN.deg, TAVERN.r, 8, 6.5, 2, null, false);
+      const lodgeStandIn = landmark("Wayfarers' Lodge", LODGE.deg, LODGE.r, 11, 8, 2, null, false);
+      const hostelStandIn = landmark(
+        "Explorers' Inn",
+        HOSTEL.deg,
+        HOSTEL.r,
+        8,
+        6.5,
+        2,
+        null,
+        false,
+      );
+      // The Enchanter's Workshop: tiny (bigger inside, the enchanter says), squeezed in beside the
+      // Blacksmith, a grey stand-in until its Meshy model comes.
+      const enchanterStandIn = landmark(
+        "Enchanter's Workshop",
+        251.5,
+        L.ring - 4.2,
+        2.6,
+        2.8,
+        1,
+        null,
+        false,
+      );
+      const smithy = landmark(
+        'Blacksmith',
+        261,
+        L.ring - 5,
+        6,
+        5,
+        1,
+        (g, w, d, h) => {
+          part(
+            g,
+            new THREE.BoxGeometry(0.9, h + 2.4, 0.9),
+            0x7d7a74,
+            -w / 2 + 0.8,
+            (h + 2.4) / 2,
+            0,
+          );
+          part(g, new THREE.BoxGeometry(3, 0.1, 2.4), 0x7d7a74, 0, 1.9, d / 2 + 1.2);
+        },
+        false,
+      );
+      // Further out, past the first district: seen in the distance, through the mist.
+      const keep = (() => {
+        const [x, z] = at(0, 72);
+        box(22, 2.5, 14, x, z + 2, 0x8b8880);
+        box(12, 9, 9, x, z, 0xa09d95, 2.5);
+        for (const [dx, dz] of [
+          [-6, -4.5],
+          [6, -4.5],
+          [-6, 4.5],
+          [6, 4.5],
+        ])
+          cyl(1.4, 14, x + dx, z + dz, 0xa09d95, 0, 12);
+        return [x, 18, z];
+      })();
+      LANDMARK['Town Keep'] = keep;
+      // The Church, the only one in town: the owner's Meshy cathedral (church.glb) replaces the
+      // grey one once it loads, 22 long, its great door (on the model's +x side) facing down the
+      // street to the square, the paladins' hall along its side.
+      const CHURCH = { length: 22, url: window.CHURCH_GLB || 'church.glb' },
+        churchStandIns = [];
+      {
+        const [x, z] = at(45, 56);
+        const [sx, sz] = at(45, 62);
+        churchStandIns.push(
+          house(8, 14, 3, x, z, facing(45) + Math.PI / 2, 0xa8a59d, false),
+          cyl(1.6, 9, sx, sz, 0xa8a59d, 0, 4),
+          cyl(1.6, 5, sx, sz, 0x7d7a74, 9, 4, 0.01),
+        );
+        LANDMARK.Church = [x, 16, z];
+      }
+      // The Mage College: a low wall round the close with a gate toward the ring road, the college
+      // hall (the owner's Meshy college.glb: wings round a courtyard with a rune fountain, 24 long,
+      // its entrance toward the gate) on the right, and the Mage Tower (mage-tower.glb, 36 tall,
+      // the tallest thing in town, its door toward the gate) on the left. Grey stand-ins wait in
+      // their places until the models load.
+      const collegeStandIns = [],
+        towerStandIns = [];
+      {
+        const [x, z] = at(COLLEGE.deg, COLLEGE.r),
+          turn = inward(COLLEGE.deg),
+          to = (fx, fz) => [
+            x + Math.cos(turn) * fx + Math.sin(turn) * fz,
+            z - Math.sin(turn) * fx + Math.cos(turn) * fz,
+          ];
+        COLLEGE.to = to;
+        COLLEGE.turn = turn;
+        // the close wall
+        for (const [fx, fz, w, d] of [
+          [0, -17, 34, 0.6],
+          [-17, 0, 0.6, 34],
+          [17, 0, 0.6, 34],
+          [-10, 17, 14, 0.6],
+          [10, 17, 14, 0.6],
+        ])
+          box(w, 1.6, d, ...to(fx, fz), 0xc9c4b8, 0, turn);
+        // the college hall: four wings round a courtyard
+        const [hx, hz] = COLLEGE.hall;
+        for (const [fx, fz, w, d] of [
+          [0, 10, 15, 4],
+          [0, -10, 15, 4],
+          [-5.5, 0, 4, 16],
+          [5.5, 0, 4, 16],
+        ])
+          collegeStandIns.push(box(w, 6.5, d, ...to(hx + fx, hz + fz), 0xd2cec4, 0, turn));
+        collegeStandIns.push(cyl(1.4, 0.8, ...to(hx, hz), 0x6f8fb8, 0, 16));
+        // the Mage Tower
+        const [tx, tz] = to(...COLLEGE.tower);
+        towerStandIns.push(
+          cyl(5, 4, tx, tz, 0xc9c4b8, 0, 16),
+          cyl(3.2, 26, tx, tz, 0xd8d4ca, 4, 16, 2.6),
+          cyl(3, 6, tx, tz, 0x3f5a8a, 30, 16, 0.01),
+        );
+        const [cx, cz] = to(hx, hz);
+        LANDMARK['Mage College'] = [cx, 16, cz];
+        LANDMARK['Mage Tower'] = [tx, 39, tz];
+      }
+      // The town wall and its towers.
+      const wallSeg = 56;
+      for (let i = 0; i < wallSeg; i++) {
+        const deg = (i / wallSeg) * 360,
+          [x, z] = at(deg, L.wall),
+          gate = [88, 180, 272].some(g => Math.abs(((deg - g + 540) % 360) - 180) < 5);
+        if (!gate)
+          box((Math.PI * 2 * L.wall) / wallSeg + 0.3, 5, 1.6, x, z, 0x8b8880, 0, facing(deg));
+        if (i % 5 === 0 || gate) cyl(2, 7, ...at(deg + (gate ? 4.5 : 0), L.wall), 0x8b8880, 0, 10);
+        if (gate) cyl(2, 7, ...at(deg - 4.5, L.wall), 0x8b8880, 0, 10);
+      }
+
+      // ---------- the Great Square's furniture ----------
+      // Lamps glow in the evening (the Evening button); each has a light of its own then.
+      // No real lights (each one would cost every surface on a phone): a glowing head, a halo and
+      // a warm pool on the ground, all lamps' halos and pools drawn together in two calls.
+      const glow = new THREE.MeshBasicMaterial({ color: 0x55534e }),
+        lamps = [];
+      // The owner's Meshy street lamp (lamp.glb) replaces the grey posts once it loads. Its lantern
+      // hangs out from the post on an iron arm, LAMP.out of its height away, LAMP.up of the way up:
+      // each lamp turns its lantern over the path (away from the fountain, towards the square
+      // elsewhere), and the glow sits on the lantern.
+      const LAMP = { out: 0.2, up: 0.72 },
+        lampSpots = [],
+        lampStandIns = [];
+      function lamp(x, z, h = 3.2) {
+        // The lantern hangs a little lower than the grey lamps' heads, so the lamp stands about
+        // three champions tall.
+        h = h * 0.8 - 0.15;
+        const H = (h + 0.2) / LAMP.up,
+          r = Math.hypot(x, z) || 1,
+          s = r < 10 ? 1 : -1,
+          dx = (s * x) / r,
+          dz = (s * z) / r;
+        lampSpots.push([x, z, H, Math.atan2(dz, -dx)]);
+        const lx = x + dx * LAMP.out * H,
+          lz = z + dz * LAMP.out * H;
+        lampStandIns.push(cyl(0.09, h, x, z, 0x4a4640, 0, 8));
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.34), glow);
+        head.position.set(lx, h + 0.2, lz);
+        scene.add(head);
+        lampStandIns.push(head);
+        lamps.push([lx, h + 0.2, lz]);
+      }
+      // Four lamps on the fountain's step, so the Watcher is lit at night.
+      for (const deg of [45, 135, 225, 315]) lamp(...at(deg, 4.75));
+      // Lamps around the square's edge, two at each street mouth.
+      for (const st of L.streets)
+        for (const side of [-1, 1]) {
+          const [x, z] = at(st.deg + side * (st.deg ? 7 : 13), L.square - 1.2);
+          lamp(x, z);
+        }
+      // ---------- trees and street props (the owner's Tripo models) ----------
+      // Each kind is one model, sized by its height (tall) or its longest side across (wide),
+      // placed at every spot and joined into one shape per kind. Its grey stand-ins hide once it
+      // has arrived. Tint brightens a model whose colours came out too dark (the trees). A spot is [x, z, turn, size, y]; the size overrides the kind's own.
+      const PROPS = {
+        treeSquare: { url: window.TREE_SQUARE_GLB || 'tree-square.glb', tall: 5.5, tint: 1.9 },
+        cypress: { url: window.TREE_CYPRESS_GLB || 'tree-cypress.glb', tall: 7, tint: 1.4 },
+        deadTree: { url: window.TREE_DEAD_GLB || 'tree-dead.glb', tall: 5.5, tint: 1.3 },
+        bench: { url: window.BENCH_GLB || 'bench.glb', wide: 1.9 },
+        well: { url: window.WELL_GLB || 'well.glb', tall: 2.6 },
+        cart: { url: window.HANDCART_GLB || 'handcart.glb', wide: 2.3 },
+        crates: { url: window.CRATES_GLB || 'crates.glb', tall: 1.5 },
+        hay: { url: window.HAY_GLB || 'hay.glb', wide: 1.8 },
+      };
+      for (const P of Object.values(PROPS)) Object.assign(P, { spots: [], standIns: [] });
+      const prop = (kind, x, z, turn = 0, size, y = 0) =>
+        PROPS[kind].spots.push([x, z, turn, size, y]);
+
+      // Trees in round planters, and benches facing the fountain, on the quiet west side.
+      for (const deg of [200, 245, 300, 335]) {
+        const [x, z] = at(deg, L.square - 5.5);
+        cyl(1.3, 0.55, x, z, 0x8b867c, 0, 16);
+        PROPS.treeSquare.standIns.push(cyl(0.25, 2.6, x, z, 0x5e5246, 0.55, 8));
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(2, 12, 9), mat(0x6f7a62));
+        crown.position.set(x, 4.4, z);
+        crown.castShadow = true;
+        scene.add(crown);
+        PROPS.treeSquare.standIns.push(crown);
+        prop('treeSquare', x, z, deg, undefined, 0.45);
+      }
+      for (const deg of [222, 268, 318, 0, 180]) {
+        const [x, z] = at(deg, 8.5);
+        PROPS.bench.standIns.push(box(1.8, 0.45, 0.55, x, z, 0x7a7266, 0, facing(deg)));
+        prop('bench', x, z, inward(deg));
+      }
+      // Tall narrow cypresses in pairs where each street leaves the square, on the ring-road
+      // side, and dead trees outside the three town gates.
+      for (const st of L.streets)
+        for (const side of [-1, 1]) {
+          const r = L.ring - L.street / 2 - 1.2;
+          prop('cypress', ...at(st.deg + side * ((L.street / 2 + 1.1) / r) * (180 / Math.PI), r));
+        }
+      for (const deg of [88, 180, 272])
+        for (const side of [-1, 1])
+          prop('deadTree', ...at(deg + side * 4.5, L.wall + 5), deg * 7 + side);
+      // The notice board, where quests and news are posted, by the street to the keep. The
+      // owner's Meshy board (notice-board.glb) replaces the grey one, its notices facing the fountain.
+      const NOTICE = { width: 2.8, url: window.NOTICE_GLB || 'notice-board.glb' },
+        noticeStandIns = [];
+      {
+        const [x, z] = at(17, L.square - 4);
+        noticeStandIns.push(
+          box(2.2, 1.4, 0.15, x, z, 0x6a6258, 0.6, facing(17)),
+          box(0.15, 2.1, 0.15, ...at(14, L.square - 4), 0x4a4640),
+          box(0.15, 2.1, 0.15, ...at(20, L.square - 4), 0x4a4640),
+        );
+        LANDMARK['Notice board'] = [x, 3, z];
+        // The Meshy board's lantern hangs at its right-hand end (seen from the front), about
+        // 1.5 up: its glow is one of the lamps'.
+        const v = new THREE.Vector3(NOTICE.width * 0.45, 0, 0).applyAxisAngle(
+          new THREE.Vector3(0, 1, 0),
+          inward(17),
+        );
+        lamps.push([x + v.x, 1.5, z + v.z]);
+      }
+
+      // ---------- the Inn Quarter (7 on the map) ----------
+      // Its yard: cobbles, a lane in from the ring road, a well, lamps, a cart, barrels, trees.
+      const [qx, qz] = at(QUARTER.deg, QUARTER.r);
+      {
+        const yard = flat(new THREE.CircleGeometry(QUARTER.yard, 40), GREY.plaza, 0.02);
+        yard.position.set(qx, 0.02, qz);
+        // A lane west to the street that runs down to the South Gate.
+        const [sx, sz] = at(180, QUARTER.r - 1),
+          lane = flat(new THREE.PlaneGeometry(3, Math.hypot(sx - qx, sz - qz)), GREY.road, 0.014);
+        lane.position.set((sx + qx) / 2, 0.014, (sz + qz) / 2);
+        lane.rotation.z = Math.atan2(sx - qx, sz - qz);
+        PROPS.well.standIns.push(
+          cyl(1, 0.9, qx, qz, 0x8b867c, 0, 16),
+          cyl(0.8, 0.05, qx, qz, 0x2f3438, 0.88, 16),
+          ...[-0.9, 0.9].map(dx => box(0.15, 2, 0.15, qx + dx, qz, 0x4a4640)),
+          box(2, 0.15, 0.2, qx, qz, 0x4a4640, 2),
+        );
+        prop('well', qx, qz, 0.3);
+        for (const deg of [40, 140, 220, 320]) {
+          const a = (deg * Math.PI) / 180;
+          lamp(
+            qx + Math.sin(a) * (QUARTER.yard - 0.8),
+            qz - Math.cos(a) * (QUARTER.yard - 0.8),
+            2.4,
+          );
+        }
+        const near = (deg, r) => {
+          const a = ((QUARTER.deg + deg) * Math.PI) / 180;
+          return [qx + Math.sin(a) * r, qz - Math.cos(a) * r];
+        };
+        // A hand cart, crates and hay by the inn's gate, two trees, benches round the well.
+        PROPS.cart.standIns.push(
+          box(1.4, 0.6, 0.9, ...near(-60, 4.2), 0x6a5c4c, 0.35, 0.4),
+          cyl(0.4, 0.08, ...near(-60, 3.4), 0x4a4038, 0, 12),
+        );
+        prop('cart', ...near(-60, 4), 0.4);
+        for (const [deg, r] of [
+          [55, 4.6],
+          [62, 5.2],
+          [50, 5.5],
+        ])
+          PROPS.crates.standIns.push(cyl(0.35, 0.8, ...near(deg, r), 0x6a5c4c, 0, 10));
+        prop('crates', ...near(52, 5), 0.3);
+        prop('hay', ...near(66, 5.3), 1.2);
+        for (const deg of [110, 250]) {
+          const [tx, tz] = near(deg, 5);
+          PROPS.treeSquare.standIns.push(cyl(0.2, 1.8, tx, tz, 0x5e5246, 0, 8));
+          const crown = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 9), mat(0x6f7a62));
+          crown.position.set(tx, 2.8, tz);
+          crown.castShadow = true;
+          scene.add(crown);
+          PROPS.treeSquare.standIns.push(crown);
+          prop('treeSquare', tx, tz, deg, 4.2);
+        }
+        for (const deg of [180, 0]) {
+          const [bx, bz] = near(deg, 2.6);
+          PROPS.bench.standIns.push(
+            box(1.6, 0.45, 0.5, bx, bz, 0x7a7266, 0, facing(QUARTER.deg + deg)),
+          );
+          prop('bench', bx, bz, facing(QUARTER.deg + deg));
+        }
+        LANDMARK['Inn Quarter'] = [qx, 3.2, qz];
+      }
+      // The inn itself, on the yard's town side, its courtyard gate opening onto the yard (so the
+      // game's camera, looking north, sees its front).
+      const inn = new THREE.Group(),
+        innDeg = QUARTER.deg,
+        innR = QUARTER.r - QUARTER.yard - 11;
+      {
+        const add = (geo, c, x, y, z, m) => {
+          const o = new THREE.Mesh(geo, m || mat(c));
+          o.position.set(x, y, z);
+          o.castShadow = o.receiveShadow = true;
+          inn.add(o);
+          return o;
+        };
+        const S = L.storey,
+          W = 0xb7b0a2,
+          ROOF = 0x6f6a63,
+          WOOD = 0x6a5c4c;
+        // The main house: three storeys, its long front facing the courtyard (+z, toward the
+        // square). The courtyard runs from z = 4 to z = 11.
+        add(new THREE.BoxGeometry(11, 3 * S, 7), W, 0, 1.5 * S, 0);
+        const rr = 7.5 / Math.sqrt(3),
+          rg = new THREE.CylinderGeometry(rr, rr, 11.6, 3);
+        rg.rotateZ(Math.PI / 2);
+        rg.rotateX(-Math.PI / 2);
+        add(rg, ROOF, 0, 3 * S + rr * 0.4, 0).scale.y = 0.8;
+        // A gable over the door, chimneys, the door and a porch roof.
+        add(new THREE.BoxGeometry(3, 1.3, 1), W, 0, 3 * S + 0.6, 3.4);
+        add(new THREE.BoxGeometry(0.9, 2.6, 0.9), 0x8b867c, -4.2, 3 * S + 1.8, -1.2);
+        add(new THREE.BoxGeometry(0.9, 2.2, 0.9), 0x8b867c, 3.8, 3 * S + 1.6, 1);
+        add(new THREE.BoxGeometry(1.5, 2, 0.1), 0x4a4038, 0, 1, 3.55);
+        add(new THREE.BoxGeometry(5, 0.12, 1.8), ROOF, 0, 2.6, 4.3).rotation.x = 0.25;
+        for (const x of [-2.3, 2.3])
+          add(new THREE.BoxGeometry(0.15, 2.5, 0.15), WOOD, x, 1.25, 5.1);
+        // Windows: dark by day, warm in the evening.
+        const win = new THREE.MeshBasicMaterial({ color: 0x3e3c3a });
+        inn.userData.win = win;
+        for (let fl = 0; fl < 3; fl++)
+          for (const x of [-4.2, -2.6, 2.6, 4.2])
+            if (fl || Math.abs(x) > 2.4)
+              add(new THREE.BoxGeometry(0.8, 1, 0.06), 0, x, fl * S + 1, 3.53, win);
+        // Everything so far is the main house, which the Meshy inn replaces once it loads.
+        inn.userData.main = inn.children.slice();
+        // The east wing: two storeys, along the courtyard's side.
+        add(new THREE.BoxGeometry(4.5, 2 * S, 7), W, 7.75, S, 6.5);
+        const wr = 5 / Math.sqrt(3),
+          wg = new THREE.CylinderGeometry(wr, wr, 7.4, 3);
+        wg.rotateX(-Math.PI / 2);
+        wg.rotateY(Math.PI / 2);
+        wg.rotateZ(0);
+        const wing = add(wg, ROOF, 7.75, 2 * S + wr * 0.4, 6.5);
+        wing.rotation.set(0, Math.PI / 2, 0);
+        wing.scale.y = 0.8;
+        for (const z of [4.5, 6.5, 8.5])
+          add(new THREE.BoxGeometry(0.06, 1, 0.8), 0, 5.47, S + 1, z, win);
+        const wingEnd = inn.children.length;
+        // The stable on the west side: open to the courtyard, with hay.
+        add(new THREE.BoxGeometry(5, 2.4, 0.2), WOOD, -8, 1.2, 3.6);
+        add(new THREE.BoxGeometry(0.2, 2.4, 6.5), WOOD, -10.4, 1.2, 6.8);
+        add(new THREE.BoxGeometry(5.6, 0.15, 7), ROOF, -8, 2.6, 6.8).rotation.z = -0.18;
+        for (const z of [6, 8.5]) add(new THREE.BoxGeometry(1.1, 0.8, 1.1), 0xb6a56f, -9.2, 0.4, z);
+        inn.userData.stable = inn.children.slice(wingEnd);
+        // The courtyard: a low wall with a gate on the street, tables with benches, a well.
+        add(new THREE.BoxGeometry(18, 0.04, 8), 0xa39d90, -0.6, 0.02, 7.5);
+        for (const [x, w] of [
+          [-6.2, 8.4],
+          [5.4, 6.4],
+        ])
+          add(new THREE.BoxGeometry(w, 0.9, 0.4), 0x8b867c, x, 0.45, 11.4);
+        for (const x of [-1.6, 1.6])
+          add(new THREE.BoxGeometry(0.5, 2.2, 0.5), 0x8b867c, x, 1.1, 11.4);
+        add(new THREE.BoxGeometry(3.7, 0.4, 0.5), WOOD, 0, 2.3, 11.4);
+        for (const [x, z] of [
+          [-3.5, 6.6],
+          [-0.5, 8.6],
+          [2.5, 6.6],
+          [-3.5, 9.6],
+        ]) {
+          add(new THREE.CylinderGeometry(0.6, 0.6, 0.08, 12), WOOD, x, 0.75, z);
+          add(new THREE.CylinderGeometry(0.12, 0.12, 0.75, 6), WOOD, x, 0.37, z);
+          for (const dx of [-1, 1])
+            add(new THREE.BoxGeometry(0.3, 0.45, 1.1), WOOD, x + dx * 0.95, 0.22, z);
+        }
+        add(new THREE.CylinderGeometry(0.8, 0.8, 0.8, 14), 0x8b867c, 3.3, 0.4, 9.6);
+        // The hanging sign by the gate.
+        add(new THREE.BoxGeometry(0.1, 2.8, 0.1), WOOD, 2.4, 1.4, 12.2);
+        add(new THREE.BoxGeometry(1, 0.1, 0.1), WOOD, 2.85, 2.75, 12.2);
+        add(new THREE.BoxGeometry(0.06, 0.8, 0.8), 0x9a7b4a, 3.2, 2.2, 12.2);
+        const [x, z] = at(innDeg, innR);
+        inn.position.set(x, 0, z);
+        inn.rotation.y = facing(innDeg);
+        scene.add(inn);
+        // Lanterns at the gate and by the stable.
+        for (const [lx, lz, h] of [
+          [-1.6, 12, 2.4],
+          [1.6, 12, 2.4],
+          [-6.2, 5, 2.4],
+        ]) {
+          const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            inn.rotation.y,
+          );
+          lamp(x + v.x, z + v.z, h);
+        }
+        LANDMARK['The Inn'] = [x, 7.5, z];
+        LANDMARK.Stable = (() => {
+          const v = new THREE.Vector3(-8, 0, 6.8).applyAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            inn.rotation.y,
+          );
+          return [x + v.x, 4, z + v.z];
+        })();
+      }
+      // ---------- light and mist ----------
+      // A soft round spot, white in the middle: halos, light pools and mist all use it.
+      function softTex(size, stops) {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = size;
+        const c = cv.getContext('2d'),
+          g = c.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        stops.forEach(([at, a]) => g.addColorStop(at, `rgba(255,255,255,${a})`));
+        c.fillStyle = g;
+        c.fillRect(0, 0, size, size);
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      }
+      const spot = softTex(128, [
+        [0, 1],
+        [0.35, 0.45],
+        [1, 0],
+      ]);
+      // The lamps' halos (one Points draw) and their pools of light on the ground (one mesh).
+      const halos = new THREE.Points(
+        new THREE.BufferGeometry().setAttribute(
+          'position',
+          new THREE.Float32BufferAttribute(lamps.flat(), 3),
+        ),
+        new THREE.PointsMaterial({
+          map: spot,
+          color: 0xffb060,
+          size: 2.4,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      const pools = new THREE.Mesh(
+        THREE.mergeGeometries(
+          lamps.map(([x, , z]) => {
+            const g = new THREE.CircleGeometry(3.4, 24);
+            g.rotateX(-Math.PI / 2);
+            g.translate(x, 0.05, z);
+            return g;
+          }),
+        ),
+        new THREE.MeshBasicMaterial({
+          map: spot,
+          color: 0xff9a40,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      scene.add(halos, pools);
+      // The town's windows, merged (see windows()), and the inn's own windows share their look.
+      if (winGeos.length) scene.add(new THREE.Mesh(THREE.mergeGeometries(winGeos), winMat));
+      inn.traverse(o => o.material === inn.userData.win && (o.material = winMat));
+      liftAll();
+
+      // The mist. Low drifting banks lie thin in the streets and thicken towards the walls; beyond
+      // the walls a wall of mist stands all round the town (docs/proposals/THE_MIST.md).
+      const cloudTex = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 256;
+        const c = cv.getContext('2d');
+        let seed = 7;
+        const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 60; i++) {
+          const x = r() * 256,
+            y = r() * 256,
+            rad = 20 + r() * 60;
+          for (const [dx, dy] of [
+            [0, 0],
+            [256, 0],
+            [-256, 0],
+            [0, 256],
+            [0, -256],
+          ]) {
+            const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
+            g.addColorStop(0, 'rgba(255,255,255,0.3)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            c.fillStyle = g;
+            c.fillRect(0, 0, 256, 256);
+          }
+        }
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(5, 5);
+        return t;
+      })();
+      const mistMat = new THREE.MeshBasicMaterial({
+        map: cloudTex,
+        color: 0xc8ccd4,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+      });
+      // Thin banks over the town, made of rings so they thicken outwards: inner rings nearly clear.
+      const banks = [];
+      for (const [r0, r1, y, op] of [
+        [L.square, L.ring, 0.6, 0.25],
+        [L.ring, L.wall - 8, 0.9, 0.55],
+        [L.wall - 10, L.wall + 6, 1.6, 0.7],
+        [L.wall + 4, 150, 2.4, 1],
+      ]) {
+        const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 96, 1), mistMat.clone());
+        m.material.opacity = op;
+        m.material.map = cloudTex.clone();
+        m.material.map.needsUpdate = true;
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = y;
+        m.renderOrder = 2;
+        scene.add(m);
+        banks.push(m);
+      }
+      // The standing wall of mist beyond the town wall: fades in from the ground upwards and out.
+      const curtainTex = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = 4;
+        cv.height = 128;
+        const c = cv.getContext('2d'),
+          g = c.createLinearGradient(0, 0, 0, 128);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.45, 'rgba(255,255,255,0.75)');
+        g.addColorStop(1, 'rgba(255,255,255,0.95)');
+        c.fillStyle = g;
+        c.fillRect(0, 0, 4, 128);
+        return new THREE.CanvasTexture(cv);
+      })();
+      const curtain = new THREE.Mesh(
+        new THREE.CylinderGeometry(L.wall + 14, L.wall + 14, 40, 64, 1, true),
+        new THREE.MeshBasicMaterial({
+          map: curtainTex,
+          color: 0xc8ccd4,
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          fog: false,
+        }),
+      );
+      curtain.position.y = 20;
+      curtain.renderOrder = 3;
+      scene.add(curtain);
+
+      // Times of day. Each sets the sky, the light, the mist's colour, lamps and windows.
+      const TIMES = {
+        Day: {
+          sky: 0x9aa3ad,
+          hemi: [0xdfe4ea, 0x55524a, 1.5],
+          sun: [0xfff4e6, 1.9, 22, 40, 14],
+          mist: 0xc8ccd4,
+          lamps: 0,
+          win: 0x3e3c3a,
+          glow: 0x55534e,
+        },
+        Evening: {
+          sky: 0x4d4a62,
+          hemi: [0x9aa0c0, 0x4a3a2c, 0.9],
+          sun: [0xff8a4a, 1.6, 40, 12, 10],
+          mist: 0x8a7f8e,
+          lamps: 0.7,
+          win: 0xffb35a,
+          glow: 0xffc070,
+        },
+        Night: {
+          sky: 0x141a2c,
+          hemi: [0x50608f, 0x1a1814, 0.35],
+          sun: [0x8fa8ff, 0.45, -20, 40, -10],
+          mist: 0x5a6a8c,
+          lamps: 1,
+          win: 0xffb35a,
+          glow: 0xffd08a,
+        },
+      };
+      const hemi = scene.children.find(o => o.isHemisphereLight);
+      let time = 'Day',
+        sunAt = [22, 40, 14];
+      function setTime(name) {
+        const T = TIMES[name];
+        time = name;
+        scene.background.set(T.sky);
+        mist.color.set(T.sky);
+        hemi.color.set(T.hemi[0]);
+        hemi.groundColor.set(T.hemi[1]);
+        hemi.intensity = T.hemi[2];
+        sun.color.set(T.sun[0]);
+        sun.intensity = T.sun[1];
+        sunAt = T.sun.slice(2);
+        banks.forEach(b => b.material.color.set(T.mist));
+        curtain.material.color.set(T.mist);
+        halos.visible = pools.visible = T.lamps > 0;
+        halos.material.opacity = T.lamps;
+        pools.material.opacity = T.lamps * 0.55;
+        winMat.color.set(T.win);
+        glow.color.set(T.glow);
+        // Lamps light the fountain and the inn: a warm glow on their own stone after dark.
+        glowAt = T.lamps;
+        innGlow.color.setRGB(1, 0.62, 0.25).multiplyScalar(T.lamps * 0.6);
+        litMats.forEach(m => m.emissive.setRGB(0.3, 0.2, 0.1).multiplyScalar(T.lamps));
+      }
+      const litMats = [];
+      let glowAt = 0;
+      // The inn's window glow (see the inn below): black by day, which adds nothing.
+      const innGlow = new THREE.MeshBasicMaterial({
+        color: 0,
+        blending: THREE.AdditiveBlending,
+        transparent: true, // drawn after the walls, or they would paint over it
+        depthWrite: false,
+      });
+      setTime('Day');
+
+      // Champions, for size: a few on the square.
+      for (const [x, z] of [
+        [3, 4],
+        [4.2, 4.6],
+        [-5, 2],
+        [1, -8],
+        [-9, 12],
+        [0.4, 8.6],
+      ]) {
+        cyl(0.28, 0.85, x, z, 0x3d6b9e, 0, 10);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), mat(0xd7b59a));
+        head.position.set(x, 1.08, z);
+        head.castShadow = true;
+        scene.add(head);
+      }
+
+      // Names over the buildings.
+      const names = [];
+      function label(text, [x, y, z], size = 1) {
+        const cv = document.createElement('canvas'),
+          c = cv.getContext('2d');
+        cv.width = 512;
+        cv.height = 96;
+        c.font = 'bold 54px system-ui, sans-serif';
+        const w = c.measureText(text).width + 40;
+        c.fillStyle = 'rgba(20,20,24,.78)';
+        c.beginPath();
+        c.roundRect((512 - w) / 2, 8, w, 80, 18);
+        c.fill();
+        c.fillStyle = '#f4e3b5';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(text, 256, 50);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const s = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: tex, depthTest: false, fog: false }),
+        );
+        s.scale.set(5.3 * size, 1 * size, 1);
+        s.position.set(x, y, z);
+        s.renderOrder = 9;
+        scene.add(s);
+        names.push(s);
+      }
+      label('Great Square', [0, 3.4, -2.5], 1.1);
+      {
+        const [x, z] = at(95, 8.5);
+        label('Market stalls', [x, 2.6, z]);
+      }
+      for (const [n, p] of Object.entries(LANDMARK))
+        label(n, p, n === 'Town Keep' || n === 'Church' ? 2.2 : 1);
+      for (const s of L.streets.filter(s =>
+        ['River Gate', 'South Gate', 'West Gate'].includes(s.to),
+      )) {
+        const [x, z] = at(s.deg, L.wall - 4);
+        label(s.to, [x, 8, z], 2.2);
+      }
+
+      // ---------- the camera ----------
+      // Matched to the owner's reference (an action RPG played sideways on a phone): looking down
+      // at 52 degrees, the screen's short side seeing 38 degrees and, in the game view, about 7
+      // units (10 metres) across where the champion stands, so a champion is about a seventh of
+      // the screen's height. Upright on a phone the same rule holds for the narrow side.
+      const CAM = { pitch: (52 * Math.PI) / 180, fov: 38, span: 7 },
+        near = CAM.span / (2 * Math.tan((CAM.fov * Math.PI) / 360));
+      const VIEWS = { game: near, square: 45, inn: 24, town: 130 };
+      const look = new THREE.Vector3(0, 0, 8);
+      let dist = VIEWS.game;
+      const hint = document.getElementById('hint'),
+        HINT = hint.textContent.trim();
+      function frame() {
+        const W = innerWidth,
+          H = innerHeight,
+          portrait = H > W;
+        ren.setSize(W, H);
+        cam.aspect = W / H;
+        const half = Math.tan((CAM.fov * Math.PI) / 360);
+        cam.fov = portrait ? (360 / Math.PI) * Math.atan(half / cam.aspect) : CAM.fov;
+        cam.position.set(
+          look.x,
+          look.y + dist * Math.sin(CAM.pitch),
+          look.z + dist * Math.cos(CAM.pitch),
+        );
+        hint.textContent = portrait ? 'Best seen sideways: turn your phone' : HINT;
+        cam.lookAt(look);
+        cam.updateProjectionMatrix();
+        sun.position.set(look.x - sunAt[0], sunAt[1], look.z + sunAt[2]);
+        sun.target.position.copy(look);
+        const k = Math.max(1, dist / 19);
+        sun.shadow.camera.left = sun.shadow.camera.bottom = -Math.max(20, dist * 1.4);
+        sun.shadow.camera.right = sun.shadow.camera.top = Math.max(20, dist * 1.4);
+        sun.shadow.camera.updateProjectionMatrix();
+        mist.near = mistOn ? 55 * k : 1e4;
+        mist.far = mistOn ? 130 * k : 2e4;
+        names.forEach(s => (s.visible = namesOn));
+        banks.forEach(b => (b.visible = mistOn));
+        curtain.visible = mistOn;
+        ren.render(scene, cam);
+      }
+      // The mist drifts: about 30 frames a second, and none while the page is hidden.
+      let lastT = 0;
+      function tick(t) {
+        requestAnimationFrame(tick);
+        if (t - lastT < 32) return;
+        const dt = Math.min(0.1, (t - lastT) / 1000);
+        lastT = t;
+        hearth.material.opacity =
+          (0.35 + 0.65 * glowAt) * (0.8 + 0.2 * Math.sin(t / 90) * Math.sin(t / 37));
+        water.material.map.offset.x += dt * 0.03;
+        water.material.map.offset.y -= dt * 0.02;
+        banks.forEach((b, i) => {
+          b.material.map.offset.x += dt * (0.004 + i * 0.002);
+          b.material.map.offset.y += dt * 0.0025 * (i % 2 ? -1 : 1);
+        });
+        frame();
+      }
+      requestAnimationFrame(tick);
+
+      // ---------- the fountain: the Gothic Watcher ----------
+      // Sized so its basin is 3.6 wide from the middle (as the grey stand-in was), which makes the
+      // hooded watcher stand a little above the three-storey houses round the square.
+      const FOUNTAIN = { radius: 3.6, url: window.FOUNTAIN_GLB || 'fountain.glb' };
+      const water = new THREE.Mesh(
+        new THREE.CircleGeometry(1, 48),
+        new THREE.MeshLambertMaterial({
+          color: 0x4d6a7a,
+          map: (() => {
+            const t = cloudTex.clone();
+            t.needsUpdate = true;
+            t.repeat.set(2, 2);
+            return t;
+          })(),
+          transparent: true,
+          opacity: 0.88,
+        }),
+      );
+      water.rotation.x = -Math.PI / 2;
+      water.visible = false;
+      water.receiveShadow = true;
+      scene.add(water);
+      {
+        const loader = new THREE.GLTFLoader();
+        loader.setMeshoptDecoder(THREE.MeshoptDecoder);
+        loader.load(FOUNTAIN.url, g => {
+          const m = g.scene,
+            box = new THREE.Box3().setFromObject(m),
+            k = (FOUNTAIN.radius / Math.max(box.max.x - box.min.x, box.max.z - box.min.z)) * 2;
+          m.scale.setScalar(k);
+          m.position.set(
+            -((box.min.x + box.max.x) / 2) * k,
+            0.15 - box.min.y * k,
+            -((box.min.z + box.max.z) / 2) * k,
+          );
+          m.traverse(o => {
+            if (!o.isMesh) return;
+            // The game lights everything the same simple way: keep the colour picture only.
+            o.material = new THREE.MeshLambertMaterial({
+              map: o.material.map,
+              emissiveMap: o.material.map,
+            });
+            litMats.push(o.material);
+            o.castShadow = o.receiveShadow = true;
+          });
+          scene.add(m);
+          setTime(time);
+          standIn.forEach(c => (c.visible = false));
+          // Find the basin by looking straight down at it: its floor, and how far out the water
+          // reaches before the rim rises.
+          m.updateMatrixWorld(true);
+          const ray = new THREE.Raycaster(),
+            down = new THREE.Vector3(0, -1, 0),
+            hit = r => {
+              ray.set(new THREE.Vector3(r, 30, 0.01), down);
+              const h = ray.intersectObject(m, true)[0];
+              return h ? h.point.y : 0;
+            },
+            R = FOUNTAIN.radius,
+            floor = hit(R * 0.62);
+          let edge = R * 0.62;
+          while (edge < R && hit(edge) < floor + 0.25) edge += 0.05;
+          const rim = hit(edge + 0.15);
+          water.scale.setScalar(edge);
+          water.position.y = floor + (rim - floor) * 0.7;
+          water.visible = true;
+          frame();
+        });
+      }
+      // ---------- the inn: the owner's Meshy model ----------
+      // It replaces the grey main house: 11 wide, its front (with the door) facing the courtyard.
+      // Its windows are painted on, so at night a warm glow is laid over each one: their places
+      // were measured on a straight-on picture of the front (x across from the middle, y up,
+      // width, height).
+      const INN = { width: 11, front: 4.6, url: window.INN_GLB || 'inn.glb' };
+      const INN_WINDOWS = [
+        ...[-3.3, -1.78, 2.63, 3.65].map(x => [x, 1.5, 0.45, 0.75]),
+        ...[-3.4, -1.4, 0.4, 2.5, 3.85].map(x => [x, 3.52, 0.9, 0.7]),
+        ...[-3.53, -1.4, 0.3, 2.3, 4].map(x => [x, 4.92, 0.75, 0.7]),
+        [-0.25, 6.35, 0.75, 0.75],
+      ];
+      // Loads one of the owner's Meshy models, lit the game's simple way (the colour picture only,
+      // and the lamps' warm glow after dark), and hands it over once it has arrived.
+      function loadModel(url, done) {
+        const loader = new THREE.GLTFLoader();
+        loader.setMeshoptDecoder(THREE.MeshoptDecoder);
+        loader.load(url, g => {
+          g.scene.traverse(o => {
+            if (!o.isMesh) return;
+            // Some Meshy files leave out which way each surface faces; work it out.
+            if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+            o.material = new THREE.MeshLambertMaterial({
+              map: o.material.map,
+              emissiveMap: o.material.map,
+            });
+            litMats.push(o.material);
+            o.castShadow = o.receiveShadow = true;
+          });
+          done(g.scene);
+          liftAll();
+          setTime(time);
+          frame();
+        });
+      }
+      loadModel(INN.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = INN.width / (box.max.x - box.min.x);
+        m.scale.setScalar(k);
+        m.position.set(
+          -((box.min.x + box.max.x) / 2) * k,
+          -box.min.y * k,
+          INN.front - box.max.z * k,
+        );
+        inn.add(m);
+        inn.userData.main.forEach(o => (o.visible = false));
+        // Find each window's face by looking straight at it, and lay the glow just in front.
+        scene.updateMatrixWorld(true);
+        const ray = new THREE.Raycaster(),
+          back = new THREE.Vector3(0, 0, -1),
+          geos = INN_WINDOWS.map(([x, y, w, h]) => {
+            ray.set(new THREE.Vector3(x, y, INN.front + 5).applyMatrix4(inn.matrixWorld), back);
+            ray.ray.direction.transformDirection(inn.matrixWorld);
+            const hit = ray.intersectObject(m, true)[0],
+              z = hit ? inn.worldToLocal(hit.point.clone()).z + 0.03 : INN.front;
+            return new THREE.PlaneGeometry(w, h).translate(x, y, z);
+          });
+        inn.add(new THREE.Mesh(THREE.mergeGeometries(geos), innGlow));
+      });
+      // A copy of a shape with its points as ordinary numbers: shrunk models store them packed
+      // into small whole numbers, which cannot be moved in place.
+      function plain(geo) {
+        const g = new THREE.BufferGeometry();
+        for (const [name, at] of Object.entries(geo.attributes)) {
+          const arr = new Float32Array(at.count * at.itemSize);
+          for (let i = 0; i < at.count; i++)
+            for (let c = 0; c < at.itemSize; c++) arr[i * at.itemSize + c] = at.getComponent(i, c);
+          g.setAttribute(name, new THREE.BufferAttribute(arr, at.itemSize));
+        }
+        if (geo.index) g.setIndex(geo.index.clone());
+        return g;
+      }
+      // Every lamp is the same model, joined into one shape: one call draws them all.
+      loadModel(window.LAMP_GLB || 'lamp.glb', m => {
+        m.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(m),
+          size = box.max.y - box.min.y,
+          // The post's foot: the middle of the lowest tenth of the model.
+          foot = new THREE.Box3().setFromObject(m, true);
+        foot.max.y = box.min.y + size * 0.1;
+        const base = new THREE.Vector3();
+        let n = 0;
+        m.traverse(o => {
+          if (!o.isMesh) return;
+          const p = o.geometry.attributes.position,
+            v = new THREE.Vector3();
+          for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+            if (v.y < foot.max.y) (base.add(v), n++);
+          }
+        });
+        base.divideScalar(n || 1);
+        const centre = new THREE.Matrix4().makeTranslation(-base.x, -box.min.y, -base.z),
+          mx = new THREE.Matrix4(),
+          q = new THREE.Quaternion(),
+          up = new THREE.Vector3(0, 1, 0);
+        m.traverse(o => {
+          if (!o.isMesh) return;
+          const all = new THREE.Mesh(
+            THREE.mergeGeometries(
+              lampSpots.map(([x, z, H, turn]) => {
+                const k = H / size;
+                mx.compose(
+                  new THREE.Vector3(x, 0, z),
+                  q.setFromAxisAngle(up, turn),
+                  new THREE.Vector3(k, k, k),
+                );
+                return plain(o.geometry).applyMatrix4(mx.multiply(centre).multiply(o.matrixWorld));
+              }),
+            ),
+            o.material,
+          );
+          all.castShadow = true;
+          scene.add(all);
+        });
+        lampStandIns.forEach(o => (o.visible = false));
+      });
+      // Barrels, crates and a coil of rope, stacked in the courtyard's corner by the inn's door.
+      const BARRELS = {
+        height: 1.1,
+        at: [4.1, 4.9],
+        turn: -0.5,
+        url: window.BARRELS_GLB || 'barrels.glb',
+      };
+      loadModel(BARRELS.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = BARRELS.height / (box.max.y - box.min.y),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group();
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.rotation.y = BARRELS.turn;
+        holder.position.set(BARRELS.at[0], 0, BARRELS.at[1]);
+        inn.add(holder);
+      });
+      // The houses: one model per kind, joined into one shape for all its places (one call each).
+      // A spot is [x, z, turn, k, y, level]: k a size, or [x, y, z] sizes; level: stand at y
+      // itself, not on the ground (or terrace) there.
+      function placeMany(m, spots) {
+        m.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(m),
+          c = box.getCenter(new THREE.Vector3()),
+          centre = new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z),
+          mx = new THREE.Matrix4(),
+          q = new THREE.Quaternion(),
+          up = new THREE.Vector3(0, 1, 0);
+        m.traverse(o => {
+          if (!o.isMesh) return;
+          const all = new THREE.Mesh(
+            THREE.mergeGeometries(
+              spots.map(([x, z, turn, k, y = 0, level = false]) => {
+                mx.compose(
+                  new THREE.Vector3(x, y + (level ? 0 : groundY(x, z)), z),
+                  q.setFromAxisAngle(up, turn),
+                  Array.isArray(k) ? new THREE.Vector3(...k) : new THREE.Vector3(k, k, k),
+                );
+                return plain(o.geometry).applyMatrix4(mx.multiply(centre).multiply(o.matrixWorld));
+              }),
+            ),
+            o.material,
+          );
+          all.castShadow = all.receiveShadow = true;
+          all.userData.lifted = true;
+          scene.add(all);
+        });
+      }
+      for (const P of Object.values(PROPS))
+        if (P.spots.length)
+          loadModel(P.url, m => {
+            if (P.tint) m.traverse(o => o.isMesh && o.material.color.setScalar(P.tint));
+            const box = new THREE.Box3().setFromObject(m),
+              size = box.getSize(new THREE.Vector3()),
+              k = s => (P.tall ? (s || P.tall) / size.y : (s || P.wide) / Math.max(size.x, size.z));
+            placeMany(
+              m,
+              P.spots.map(([x, z, turn, s, y]) => [x, z, turn, k(s), y]),
+            );
+            P.standIns.forEach(o => (o.visible = false));
+          });
+      for (const P of Object.values(TERRACE_STONE))
+        loadModel(P.url, m => {
+          m.traverse(o => o.isMesh && o.material.color.setScalar(1.35));
+          const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+          placeMany(
+            m,
+            P.spots.map(([x, z, turn, [w, h, l]]) => [
+              x,
+              z,
+              turn,
+              [w / size.x, h / size.y, l / size.z],
+              0,
+              true,
+            ]),
+          );
+          P.standIns.forEach(o => (o.visible = false));
+        });
+      STALLS.forEach((url, kind) =>
+        loadModel(url, m => {
+          const box = new THREE.Box3().setFromObject(m),
+            k = STALL_WIDTH / (box.max.x - box.min.x);
+          placeMany(
+            m,
+            stallSpots[kind].map(([x, z, turn]) => [x, z, turn, k]),
+          );
+          stallStandIns[kind].forEach(o => (o.visible = false));
+        }),
+      );
+      let housesIn = 0;
+      const houseLoads = Object.keys(HOUSE_KINDS).length + Object.keys(FAR_HOUSES).length,
+        housesLoaded = () => {
+          if (++housesIn === houseLoads) houseStandIns.forEach(g => (g.visible = false));
+        };
+      for (const [kind, K] of Object.entries(HOUSE_KINDS))
+        loadModel(window['HOUSE_' + kind + '_GLB'] || K.url, m => {
+          if (houseSpots[kind].length) placeMany(m, houseSpots[kind]);
+          housesLoaded();
+        });
+      for (const [kind, url] of Object.entries(FAR_HOUSES))
+        loadModel(window['HOUSE_' + kind + '_FAR_GLB'] || url, m => {
+          if (farSpots[kind].length) placeMany(m, farSpots[kind]);
+          housesLoaded();
+        });
+      // The Blacksmith, 7 wide, its open front (anvil and tools) turned along the ring road to the
+      // south, so the game's camera (which looks north) sees into it, and a glow on its hearth
+      // that flickers, brighter after dark.
+      const SMITHY = { width: 7, url: window.BLACKSMITH_GLB || 'blacksmith.glb' };
+      const hearth = new THREE.Points(
+        new THREE.BufferGeometry().setAttribute(
+          'position',
+          new THREE.Float32BufferAttribute([0, 0, 0], 3),
+        ),
+        new THREE.PointsMaterial({
+          map: spot,
+          color: 0xff7a30,
+          size: 7,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      hearth.visible = false;
+      loadModel(SMITHY.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = SMITHY.width / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group(),
+          a = (261 * Math.PI) / 180;
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        hearth.position.set(SMITHY.width * 0.25, 0.7, SMITHY.width * 0.56);
+        holder.add(hearth);
+        holder.position.copy(smithy.position);
+        holder.rotation.y = Math.PI / 2 - a + Math.PI;
+        scene.add(holder);
+        smithy.visible = false;
+        hearth.visible = true;
+      });
+      loadModel(NOTICE.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = NOTICE.width / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group(),
+          [x, z] = at(17, L.square - 4);
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.position.set(x, 0, z);
+        holder.rotation.y = inward(17);
+        scene.add(holder);
+        noticeStandIns.forEach(o => (o.visible = false));
+      });
+      // The Meshy apothecary: its shop window (on the model's +x side) turned south-west, half to
+      // the square and half to the camera, so the front is seen in play; the green-domed tower beside it.
+      loadModel(APOTHECARY.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = APOTHECARY.height / (box.max.y - box.min.y),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group(),
+          [x, z] = at(APOTHECARY.deg, L.square + 3.2);
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.position.set(x, 0, z);
+        holder.rotation.y = inward(APOTHECARY.face) - Math.PI / 2;
+        scene.add(holder);
+        apothecaryStandIns.forEach(o => (o.visible = false));
+      });
+      // The Mage College hall and the Mage Tower: both models' fronts are on their +z side, turned
+      // toward the close's gate.
+      const placeCollege = (url, size, spot, hide) =>
+        loadModel(url, m => {
+          const box = new THREE.Box3().setFromObject(m),
+            k = size(box),
+            c = box.getCenter(new THREE.Vector3()),
+            holder = new THREE.Group(),
+            [x, z] = COLLEGE.to(...spot);
+          m.scale.setScalar(k);
+          m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+          holder.add(m);
+          holder.position.set(x, 0, z);
+          holder.rotation.y = COLLEGE.turn;
+          scene.add(holder);
+          hide.forEach(o => (o.visible = false));
+        });
+      placeCollege(
+        COLLEGE.hallUrl,
+        b => COLLEGE.hallLength / (b.max.z - b.min.z),
+        COLLEGE.hall,
+        collegeStandIns,
+      );
+      placeCollege(
+        COLLEGE.towerUrl,
+        b => COLLEGE.towerHeight / (b.max.y - b.min.y),
+        COLLEGE.tower,
+        towerStandIns,
+      );
+      // (Their stand-ins are built without lit windows, which would stay behind when they hide.)
+      // The owner's Meshy models for the named buildings take the grey stand-ins' places: centred
+      // where the stand-in stood, scaled by fit(box) and turned the stand-in's way (fronts on the
+      // models' +z side facing the centre) unless a bearing for the front is given.
+      function swapIn(standIn, url, fit, front, turn = 0) {
+        loadModel(url, m => {
+          const box = new THREE.Box3().setFromObject(m),
+            k = fit(box),
+            c = box.getCenter(new THREE.Vector3()),
+            holder = new THREE.Group();
+          m.scale.setScalar(k);
+          m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+          holder.add(m);
+          holder.position.copy(standIn.position);
+          holder.userData.lifted = true;
+          holder.rotation.y =
+            (front === undefined ? standIn.rotation.y : inward(front + 180)) + turn;
+          scene.add(holder);
+          standIn.visible = false;
+        });
+      }
+      const across = w => b => w / Math.max(b.max.x - b.min.x, b.max.z - b.min.z),
+        tall = h => b => h / (b.max.y - b.min.y);
+      // The Explorers' Guild faces the West Gate street (south, toward the camera), its lookout
+      // tower on the right.
+      swapIn(guildStandIn, window.EXPLORERS_GUILD_GLB || 'explorers-guild.glb', across(11), 180);
+      // The budget inn: its door is on the model's +x gable end, turned to face the centre.
+      swapIn(
+        hostelStandIn,
+        window.BUDGET_INN_GLB || 'budget-inn.glb',
+        across(8),
+        undefined,
+        -Math.PI / 2,
+      );
+      swapIn(lodgeStandIn, window.LODGE_GLB || 'wayfarers-lodge.glb', across(11));
+      // The bank's columned front and vault door face the ring road.
+      swapIn(bankStandIn, window.BANK_GLB || 'bank.glb', across(8), 141);
+      // The Town Hall's clock tower and steps face the fountain (and the camera).
+      swapIn(townHallStandIn, window.TOWN_HALL_GLB || 'town-hall.glb', across(12));
+      // The tavern's long side, with its terrace of tables under strings of lanterns, is on the
+      // model's -x side: turned to face the square.
+      swapIn(tavernStandIn, window.TAVERN_GLB || 'tavern.glb', across(9.5), undefined, Math.PI / 2);
+      // The Enchanter's Workshop is tiny on purpose (a little taller than two champions), its round
+      // door facing south like the Blacksmith's front.
+      swapIn(enchanterStandIn, window.ENCHANTER_GLB || 'enchanter.glb', tall(4.2), 180);
+      loadModel(CHURCH.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = CHURCH.length / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group(),
+          [x, z] = at(45, 56);
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.position.set(x, 0, z);
+        // +x (the great door) turned to face the square.
+        holder.rotation.y = inward(45) - Math.PI / 2;
+        scene.add(holder);
+        churchStandIns.forEach(o => (o.visible = false));
+      });
+      // The stable, on the courtyard's west side: 7 long, its open side (with the stalls) turned
+      // to face the courtyard.
+      const STABLE = { length: 7, at: [-8.6, 6.8], url: window.STABLE_GLB || 'stable.glb' };
+      loadModel(STABLE.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = STABLE.length / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group();
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.rotation.y = Math.PI / 2;
+        holder.position.set(STABLE.at[0], 0, STABLE.at[1]);
+        inn.add(holder);
+        inn.userData.stable.forEach(o => (o.visible = false));
+      });
+      let namesOn = true,
+        mistOn = true;
+      const press = (sel, on) =>
+        document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', on));
+      document.querySelectorAll('[data-view]').forEach(b =>
+        b.addEventListener('click', () => {
+          dist = VIEWS[b.dataset.view];
+          if (b.dataset.view === 'inn') {
+            const [x, z] = at(QUARTER.deg, QUARTER.r - 7);
+            look.set(x, 0, z);
+          } else if (b.dataset.view === 'game') look.set(0, 0, 8);
+          else look.set(0, 0, 0);
+          press('[data-view]', false);
+          b.setAttribute('aria-pressed', true);
+          frame();
+        }),
+      );
+      document.getElementById('names').onclick = e => {
+        namesOn = !namesOn;
+        e.currentTarget.setAttribute('aria-pressed', namesOn);
+        frame();
+      };
+      // Day, then evening, then night, then day again.
+      document.getElementById('dusk').onclick = e => {
+        const order = Object.keys(TIMES);
+        setTime(order[(order.indexOf(time) + 1) % order.length]);
+        e.currentTarget.textContent = time;
+        frame();
+      };
+      document.getElementById('mist').onclick = e => {
+        mistOn = !mistOn;
+        e.currentTarget.setAttribute('aria-pressed', mistOn);
+        frame();
+      };
+      // Drag to move, pinch or scroll to zoom.
+      const pts = new Map();
+      let pinch = 0;
+      ren.domElement.addEventListener('pointerdown', e => {
+        ren.domElement.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+      });
+      ren.domElement.addEventListener('pointermove', e => {
+        const p = pts.get(e.pointerId);
+        if (!p) return;
+        if (pts.size === 2) {
+          pts.set(e.pointerId, [e.clientX, e.clientY]);
+          const [c, d] = [...pts.values()],
+            now = Math.hypot(c[0] - d[0], c[1] - d[1]);
+          if (pinch) dist = Math.min(220, Math.max(8, dist * (pinch / now)));
+          pinch = now;
+        } else {
+          const k = (dist * 1.25) / innerHeight;
+          look.x -= (e.clientX - p[0]) * k;
+          look.z -= (e.clientY - p[1]) * k * 1.4;
+          pts.set(e.pointerId, [e.clientX, e.clientY]);
+        }
+        frame();
+      });
+      const up = e => {
+        pts.delete(e.pointerId);
+        pinch = 0;
+      };
+      ren.domElement.addEventListener('pointerup', up);
+      ren.domElement.addEventListener('pointercancel', up);
+      addEventListener(
+        'wheel',
+        e => {
+          dist = Math.min(220, Math.max(8, dist * Math.exp(e.deltaY * 0.001)));
+          frame();
+        },
+        { passive: true },
+      );
+      addEventListener('keydown', e => {
+        const k = {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+          a: [-1, 0],
+          d: [1, 0],
+          w: [0, -1],
+          s: [0, 1],
+        }[e.key];
+        if (!k) return;
+        look.x += k[0] * 2;
+        look.z += k[1] * 2;
+        frame();
+      });
+      addEventListener('resize', frame);
+      frame();
+      window.GREYBOX = {
+        houseSpots,
+        scene,
+        ren,
+        frame,
+        look,
+        setTime,
+        get dist() {
+          return dist;
+        },
+        set dist(v) {
+          dist = v;
+        },
+      };
+    </script>
+  </body>
+</html>

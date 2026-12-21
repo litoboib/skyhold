@@ -580,7 +580,7 @@ export function tfxStep(dt) {
   TW.puffs = TW.puffs.filter(p => p.t < p.life).slice(-90);
   // Leaves blown off the trees in autumn or on windy days.
   TW.leaves = TW.leaves || [];
-  const windy = TW.wind > 1.5 || seasonAt(Date.now() / HR).n === 'Autumn';
+  const windy = TW.wind > 1.5 || seasonAt(worldNow() / HR).n === 'Autumn';
   if (windy && !snow && TW.leaves.length < 24 && Math.random() < dt * 3) {
     const [x, y] = TTREES[Math.floor(Math.random() * TTREES.length)];
     TW.leaves.push({
@@ -750,6 +750,7 @@ export function tfxTap(g, tp) {
 // Shared ground decoration for both town cameras. Project world coordinates first
 // so rain, paving, flowers and water stay fixed as the camera moves.
 import { dayId } from './hold.js';
+import { worldNow } from './clock.js';
 export function marketScene(g, project) {
   const j = S.journal,
     has = k => j?.decor.includes(k),
@@ -824,7 +825,7 @@ export function marketScene(g, project) {
       g.fill();
     }
   }
-  if ((j?.vigilUntil || 0) > Date.now())
+  if ((j?.vigilUntil || 0) > worldNow())
     for (let i = 0; i < 8; i++) {
       oval(547 + 15 * i, 848, 2, 3, '#fff2bd', 1.6);
       oval(547 + 15 * i, 848, 9, 2, '#ffad4c', 1.7 + 0.4 * Math.sin(t * 7 + i));

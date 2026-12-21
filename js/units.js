@@ -10,6 +10,7 @@ import {
   LEG,
   LV_BONUS,
   MAX_LV,
+  MODELS,
   MULT,
   PARTY_MAX,
   PROMO_SHARE,
@@ -20,6 +21,7 @@ import {
   SUMMON_ODDS,
   SYL1,
   SYL2,
+  byName,
 } from './champions.js';
 import {
   DPS_LEARN,
@@ -35,6 +37,7 @@ import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core
 import { ensureInv, eqBonus } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { mood } from './lodge.js';
+import { worldNow } from './clock.js';
 export const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 export function newName() {
   S.used = S.used || [];
@@ -58,8 +61,8 @@ export function tierRoll() {
   }
   return i;
 }
-// The first party of a town: the hero (js/hero.js) and four champions who answer their call.
-// The party always holds a tank, a healer and a damage dealer.
+// The first party of a town: the hero (js/hero.js) and the champions who answer their call, up to
+// PARTY_MAX in all. The party always holds a tank, a healer and a damage dealer.
 export function summon(hero) {
   const roles = [
     'tank',
@@ -72,6 +75,7 @@ export function summon(hero) {
     const i = roles.indexOf(hero.role);
     roles.splice(i >= 0 ? i : roles.length - 1, 1);
   }
+  roles.length = Math.min(roles.length, PARTY_MAX - (hero ? 1 : 0));
   roles.sort(() => rand() - 0.5);
   const big = rnd(roles.length);
   S.champs = roles.map((role, i) =>
@@ -88,7 +92,7 @@ export function summon(hero) {
     S.champs.unshift(hero);
   }
   S.started = true;
-  S.clearedAt = Date.now();
+  S.clearedAt = worldNow();
   save();
   emit('redraw');
 }
@@ -151,6 +155,9 @@ export function addCls(c) {
   if (c.cls === 'Mage' && !c.el) c.el = pick(Object.keys(ELS));
   if (c.rs == null) c.rs = 35 + rnd(31) + c.star * 3;
   if (c.role === 'damage' && !c.dskills) c.dskills = pickDps(c);
+  // Their 3D model, kept for good (also given to champions from before it existed).
+  const models = MODELS[c.cls || ''] || MODELS[c.role];
+  if (!c.model && models) c.model = byName(c.name, models);
 }
 // A mage's elemental path, with which spells they know right now.
 /** @param {Champion} c */

@@ -17,6 +17,23 @@ module.exports = {
       const before = await page.evaluate(() => JSON.stringify(stats(S.champs[0])));
       await click('#units .tailor');
       await click('[data-key=cut][data-n="3"]');
+      await click('[data-tab=Outfit]');
+      await click('[data-do=shuffle]');
+      ok(
+        await page.evaluate(() =>
+          [...document.querySelectorAll('#atelier [data-key][aria-pressed=true]')].some(
+            b => b.dataset.n !== '0',
+          ),
+        ),
+        'shuffle changes an outfit choice',
+      );
+      await click('[data-tab=Hair]');
+      eq(
+        await page.getAttribute('[data-key=cut][data-n="3"]', 'aria-pressed'),
+        'true',
+        'shuffle changes only the active tab',
+      );
+      ok(await page.evaluate(() => !S.champs[0].look), 'shuffling only changes the preview');
       await click('[data-do=cancel]:visible');
       await page.waitForSelector('#atelier', { state: 'detached' });
       ok(await page.evaluate(() => !S.champs[0].look), 'cancel');
@@ -30,6 +47,8 @@ module.exports = {
         await click('[data-tab="' + tab + '"]');
         await click('[data-key="' + key + '"][data-n="' + n + '"]');
       }
+      await click('[data-key=trim][data-n="1"]');
+      await click('[data-key=hideHead][data-n="1"]');
       await click('#atelier .apply');
       await page.waitForSelector('#atelier', { state: 'detached' });
       eq(await page.evaluate(() => JSON.stringify(stats(S.champs[0]))), before, 'stats');
@@ -37,7 +56,7 @@ module.exports = {
       await started(page);
       eq(
         await page.evaluate(() => [S.champs[0].look, !!S.champs[1].look]),
-        [{ cut: 2, face: 1, build: 3, dye: 4 }, false],
+        [{ cut: 2, face: 1, build: 3, dye: 4, trim: 1, hideHead: 1 }, false],
         'saved',
       );
       await page.evaluate(() => {
@@ -53,6 +72,51 @@ module.exports = {
       await page.reload();
       await started(page);
       ok(await page.evaluate(() => !S.champs[0].look), 'reset');
+    }),
+  'a double-density phone keeps the appearance preview framed through zoom and redraw': () =>
+    withPage({ ...phone, scale: 2, touch: true }, async page => {
+      await page.evaluate(() => {
+        SET.town = 'map';
+        SET.t3d = true;
+        S.heroAsked = true;
+        summon();
+        t3Ensure();
+      });
+      await wait3d(page);
+      await page.evaluate(() => {
+        UI.view = 'main';
+        UI.tab = 'units';
+        UI.ugrid = false;
+        UI.usel = 0;
+        draw();
+      });
+      await page.tap('#units .tailor');
+      await page.waitForSelector('#atelier .stage canvas');
+      const checkFrame = async zoomed => {
+        const frame = await page.evaluate(() => {
+          const stage = document.querySelector('#atelier[open] .stage');
+          const canvas = stage?.querySelector('canvas');
+          if (!canvas) return null;
+          const a = stage.getBoundingClientRect(),
+            b = canvas.getBoundingClientRect();
+          return {
+            zoomed: stage.closest('.mirror').classList.contains('zoom'),
+            fits:
+              b.width > 0 &&
+              b.height > 0 &&
+              ['left', 'top', 'width', 'height'].every(k => Math.abs(a[k] - b[k]) < 1),
+          };
+        });
+        eq(frame, { zoomed, fits: true }, 'canvas fills the editor stage');
+      };
+      await checkFrame(true);
+      await page.tap('#atelier [data-do=zoom]');
+      await checkFrame(false);
+      // A town clock redraw also tries to mount the champion sheet's live figure.
+      await page.evaluate(() => draw());
+      await checkFrame(false);
+      await page.tap('#atelier [data-do=zoom]');
+      await checkFrame(true);
     }),
   'new hero preview, town rig and Goblin Town share a style': () =>
     withPage(phone, async page => {
@@ -71,6 +135,8 @@ module.exports = {
       await click('[data-tab=Build]');
       await click('[data-key=frame][data-n="2"]');
       await click('[data-key=build][data-n="1"]');
+      await click('[data-tab=Outfit]');
+      await click('[data-key=dye][data-n="4"]');
       ok(await page.evaluate(() => document.querySelector('#atelier canvas').width > 0), 'preview');
       await click('#atelier .apply');
       await click('[data-h=go]');
@@ -88,6 +154,15 @@ module.exports = {
         ['q-female-peasant', 0.84, 4],
         'in game',
       );
-      await page.waitForFunction(() => D3 && D3.figs?.size > 0, null, { timeout: 30000 });
+      await page.waitForFunction(() => D3 && D3.figs?.has(R.units[0]), null, { timeout: 30000 });
+      ok(
+        await page.evaluate(() => {
+          const hero = R.units[0],
+            fig = D3.figs.get(hero);
+          const shirt = fig.o.getObjectByName('MI_Shirt');
+          return hero.c.look.dye === 4 && !!shirt && fig.mats.includes(shirt.material);
+        }),
+        'hit flashes and fades target the equipped dyed shirt',
+      );
     }),
 };

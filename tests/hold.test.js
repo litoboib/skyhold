@@ -100,7 +100,7 @@ module.exports = {
         const linked = cd > R.t && cd === g.comboAt;
         a.hp = 1;
         raidFinish(false, true);
-        const injured = a.c.recoveringUntil > Date.now();
+        const injured = a.c.recoveringUntil > worldNow();
         townAction('treat', a.c);
         return [locked, dodged, linked, injured, !a.c.recoveringUntil];
       });

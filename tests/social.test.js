@@ -63,16 +63,16 @@ module.exports['a full town day reroutes walkers while patrols stay on duty'] = 
       cancelAnimationFrame(TW.raf);
       const walker = TW.men.find(m => m.r === 'wander');
       const patrol = TW.men.find(m => m.c === guard);
-      const now = Date.now;
       const at = h => {
-        Date.now = () => new Date(2026, 5, 12, h).getTime();
+        setWorld(new Date(2026, 5, 12, h).getTime());
+        TW.second = -1; // read the hour again now
         twStep(0.05);
       };
       const arrive = m => {
         for (let i = 0; i < 1200 && m.path.length; i++) twStep(0.05);
         return [Math.round(m.x), Math.round(m.y)];
       };
-      try {
+      {
         walker.wait = patrol.wait = 0;
         walker.x = patrol.x = 600;
         walker.y = patrol.y = 600;
@@ -96,8 +96,6 @@ module.exports['a full town day reroutes walkers while patrols stay on duty'] = 
         conversation(TW, 'bye', 'ta');
         twStep(0.05);
         return { dawn, morning, dusk, night, held, resumed: arrive(walker), stops };
-      } finally {
-        Date.now = now;
       }
     });
     for (const [key, x, y] of [
@@ -123,10 +121,8 @@ module.exports['a full town day reroutes walkers while patrols stay on duty'] = 
 
 module.exports['shared food resets at local midnight without overdrawing the pantry'] = () =>
   withPage({ seed: 'supper' }, async page => {
-    await page.clock.setFixedTime(
-      await page.evaluate(() => new Date(2026, 5, 12, 23, 59).getTime()),
-    );
     await page.evaluate(() => {
+      setWorld(new Date(2026, 5, 12, 23, 59).getTime());
       SET.t3d = false;
       S.heroAsked = true;
       summon();
@@ -134,7 +130,7 @@ module.exports['shared food resets at local midnight without overdrawing the pan
       const [a, b] = S.champs;
       conversation({ you: { c: a }, sel: { m: { c: b } } }, 'meal', 'ia');
     });
-    await page.clock.setFixedTime(await page.evaluate(() => new Date(2026, 5, 13, 0, 1).getTime()));
+    await page.evaluate(() => setWorld(new Date(2026, 5, 13, 0, 1).getTime()));
     const meals = await page.evaluate(() => {
       const [a, b] = S.champs;
       const scene = { you: { c: a }, sel: { m: { c: b } } };

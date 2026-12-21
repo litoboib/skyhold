@@ -1,8 +1,9 @@
 // Battles, run headless with the party playing itself (window.skyAuto).
 const { withPage, newGame, ok, eq } = require('./lib');
 
-// A party of five at dungeon level L, all of the given star.
-const party = (L, star) => {
+// A party at dungeon level L, all of the given star: three (PARTY_MAX) of the five below, by
+// default a tank, a healer and a fire mage.
+const party = (L, star, take = [0, 1, 4]) => {
   const mk = (role, cls, el) => {
     const c = { name: newName(), role, star, tier: 1, v: 1 };
     if (cls) c.cls = cls;
@@ -20,7 +21,7 @@ const party = (L, star) => {
     mk('damage', 'Assassin'),
     mk('damage', 'Archer'),
     mk('damage', 'Mage', 'fire'),
-  ];
+  ].filter((c, i) => take.includes(i));
   S.bench = [];
   S.unlocked = L;
   S.started = true;
@@ -104,6 +105,27 @@ module.exports = {
         [party.toString(), runOut.toString()],
       );
       eq(r, ['defense', true, true], 'defense');
+    }),
+  'a dungeon has no speed buttons: only pause, which also resumes at normal speed': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        SET.bspeed = 4; // chosen in a town defense: never carried into a dungeon
+        startDungeon(1);
+      });
+      const shown = () =>
+        page.evaluate(() => ({
+          speed: R.speed,
+          buttons: [...document.querySelectorAll('[data-rs]')]
+            .filter(b => !b.hidden)
+            .map(b => b.dataset.rs),
+          label: qs(document, '[data-rs="0"]').getAttribute('aria-label'),
+        }));
+      eq(await shown(), { speed: 1, buttons: ['0'], label: 'Pause' }, 'normal speed');
+      await page.click('[data-rs="0"]');
+      eq(await shown(), { speed: 0, buttons: ['0'], label: 'Resume' }, 'paused');
+      await page.click('[data-rs="0"]');
+      eq(await shown(), { speed: 1, buttons: ['0'], label: 'Pause' }, 'resumed');
     }),
   'a healing badge shows on a portrait while heal over time works': () =>
     withPage(async page => {
@@ -374,7 +396,7 @@ module.exports = {
   'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
     withPage(async page => {
       const r = await page.evaluate(party => {
-        eval('(' + party + ')')(1, 2);
+        eval('(' + party + ')')(1, 2, [0, 3, 4]); // a tank, an archer and a mage
         startDungeon(1);
         R.speed = 0;
         const by = cls => R.units.find(u => u.c.cls === cls),

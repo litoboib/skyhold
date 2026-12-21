@@ -1,1 +1,92 @@
-{"res":{"wood":300,"stone":300,"gold":5000,"food":40,"herbs":0,"ore":0,"potion":0},"champs":[],"b":{"forge":0,"barracks":0,"workshop":0,"farm":0,"smithy":0,"apoth":0,"watch":0,"memorial":0},"gear":0,"unlocked":1,"clearedAt":0,"pop":10,"report":"","used":["Dunik","Liren","Emberlyn","Ashel","Noxwyn"],"bench":[{"name":"Dunik","role":"tank","star":2,"tier":2,"v":0.92,"pers":"Proud","soc":68,"rs":45},{"name":"Liren","role":"tank","star":1,"tier":0,"v":0.98,"pers":"Curious","soc":43,"rs":52},{"name":"Emberlyn","legend":"emberlyn","role":"tank","star":6,"tier":4,"v":1.05,"rs":75,"hap":60,"pers":"Hot-headed","soc":55,"lv":1,"xp":0,"inv":[null,null,null,null,null,null,null,null,null,null],"eq":{},"skin":"default"},{"name":"Ashel","role":"enhancer","star":2,"tier":0,"v":0.95,"skill":"Edge","pers":"Stubborn","soc":61,"rs":54},{"name":"Noxwyn","role":"damage","star":3,"tier":2,"v":0.94,"pers":"Stubborn","soc":55,"cls":"Mage","el":"wind","rs":67}],"stash":[],"skins":[],"plots":[null,null,null,null,null,null,null,null],"started":false,"seen":{},"firstDone":[],"lodge":{"lv":1,"rooms":[null,null,null,null,null],"chefs":[null],"hp":200},"def":{"wall":0,"guards":[],"found":{}},"hapT":1797536204188,"legendNew":true}
+{
+  "res": { "wood": 300, "stone": 300, "gold": 5000, "food": 40, "herbs": 0, "ore": 0, "potion": 0 },
+  "champs": [],
+  "b": {
+    "forge": 0,
+    "barracks": 0,
+    "workshop": 0,
+    "farm": 0,
+    "smithy": 0,
+    "apoth": 0,
+    "watch": 0,
+    "memorial": 0
+  },
+  "gear": 0,
+  "unlocked": 1,
+  "clearedAt": 0,
+  "pop": 10,
+  "report": "",
+  "used": ["Dunik", "Liren", "Emberlyn", "Ashel", "Noxwyn"],
+  "bench": [
+    {
+      "name": "Dunik",
+      "role": "tank",
+      "star": 2,
+      "tier": 2,
+      "v": 0.92,
+      "pers": "Proud",
+      "soc": 68,
+      "rs": 45
+    },
+    {
+      "name": "Liren",
+      "role": "tank",
+      "star": 1,
+      "tier": 0,
+      "v": 0.98,
+      "pers": "Curious",
+      "soc": 43,
+      "rs": 52
+    },
+    {
+      "name": "Emberlyn",
+      "legend": "emberlyn",
+      "role": "tank",
+      "star": 6,
+      "tier": 4,
+      "v": 1.05,
+      "rs": 75,
+      "hap": 60,
+      "pers": "Hot-headed",
+      "soc": 55,
+      "lv": 1,
+      "xp": 0,
+      "inv": [null, null, null, null, null, null, null, null, null, null],
+      "eq": {},
+      "skin": "default"
+    },
+    {
+      "name": "Ashel",
+      "role": "enhancer",
+      "star": 2,
+      "tier": 0,
+      "v": 0.95,
+      "skill": "Edge",
+      "pers": "Stubborn",
+      "soc": 61,
+      "rs": 54
+    },
+    {
+      "name": "Noxwyn",
+      "role": "damage",
+      "star": 3,
+      "tier": 2,
+      "v": 0.94,
+      "pers": "Stubborn",
+      "soc": 55,
+      "cls": "Mage",
+      "el": "wind",
+      "rs": 67
+    }
+  ],
+  "stash": [],
+  "skins": [],
+  "plots": [null, null, null, null, null, null, null, null],
+  "started": false,
+  "seen": {},
+  "firstDone": [],
+  "lodge": { "lv": 1, "rooms": [null, null, null, null, null], "chefs": [null], "hp": 200 },
+  "def": { "wall": 0, "guards": [], "found": {} },
+  "hapT": 1797536204188,
+  "legendNew": true
+}

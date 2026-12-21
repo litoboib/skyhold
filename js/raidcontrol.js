@@ -36,10 +36,11 @@ export function raidDrawRings(x) {
     x.stroke();
     x.restore();
   }
-  const u = R.sel;
-  if (!u || u.dead || R.over) return;
+  // A leader can aim from the wheel without opening the selection panel.
+  const u = raidWheelUnit();
+  if (!u) return;
   const pv = R.pv && R.pv.u === u ? R.pv.ring : null,
-    g = pv || raidBaseRing(u);
+    g = pv || (u === R.sel ? raidBaseRing(u) : null);
   if (!g || !g.r) return;
   x.fillStyle = rgba(g.col, pv ? 0.12 : 0.05);
   x.strokeStyle = rgba(g.col, pv ? 0.9 : 0.35);

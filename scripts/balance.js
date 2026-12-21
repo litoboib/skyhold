@@ -48,7 +48,7 @@ if (!cases.length) cases.push([1, 1], [1, 2], [1, 3]);
             mk('damage', 'Assassin'),
             mk('damage', 'Archer'),
             mk('damage', 'Mage', 'fire'),
-          ];
+          ].slice(0, PARTY_MAX);
           S.bench = [];
           S.unlocked = L;
           S.started = true;

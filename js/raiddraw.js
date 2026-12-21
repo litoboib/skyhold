@@ -1,6 +1,7 @@
 // Drawing a battle on the flat map: ground, scenery, monsters, champions, marks and effects.
 // ---------- drawing (all original, procedural art) ----------
 // Dungeon break scenery: the broken portal, the town wall and gate, and the houses behind it.
+import { drawCastRing, drawHeal } from './healcast.js';
 import { RI } from './champions.js';
 import { DELVE, RAID } from './dungeons.js';
 import { famOf, kindOf } from './combat.js';
@@ -251,6 +252,7 @@ export function raidGround(x, ox, oy, V, vh, vis) {
 // The marks on the ground around champion u: retreating, selected, their order, a shield, and
 // whether a previewed heal reaches them (returned). Shared by the 2D and 3D views.
 export function raidUnitMarks(x, u, hv) {
+  if (u.cast) drawCastRing(x, u);
   if (u.state === 'retreat') {
     x.strokeStyle = 'rgba(125,255,168,.6)';
     x.lineWidth = 2;
@@ -352,10 +354,7 @@ function raidDrawFx(x) {
       x.stroke();
       x.globalAlpha = 1;
     } else if (f.k === 'heal') {
-      x.fillStyle = 'rgba(125,255,168,.8)';
-      x.font = 'bold 12px sans-serif';
-      x.fillText('+', f.x - 8, f.y - 10 - (0.6 - f.t) * 20);
-      x.fillText('+', f.x + 8, f.y - 4 - (0.6 - f.t) * 26);
+      drawHeal(x, f.x, f.y, f.t);
     } else if (f.k === 'puff') {
       x.fillStyle = `rgba(200,200,190,${f.t})`;
       x.beginPath();

@@ -7,6 +7,7 @@ import { RUN, S, pick, rand, rnd } from './core.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { bondPairs, clash } from './relationships.js';
 import { expEligible } from './wildgate.js';
+import { worldNow } from './clock.js';
 
 // Champions with free time: the reserve with no job, plus the party when it isn't fighting.
 export const freeChamps = () => expEligible().concat(RUN.busy ? [] : S.champs || []);
@@ -71,7 +72,7 @@ export function wanderHour() {
   const ws = wanderers();
   const wlog = (S.wlog = S.wlog || []);
   const log = (c, e, s, f) => {
-    wlog.push({ n: c.name, e, s, t: Date.now(), f: f ? 1 : 0 });
+    wlog.push({ n: c.name, e, s, t: worldNow(), f: f ? 1 : 0 });
     if (wlog.length > WANDER.log) wlog.shift();
   };
   ws.forEach(c => {

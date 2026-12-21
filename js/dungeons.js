@@ -88,6 +88,9 @@ export const RAID = {
   // A monster that notices the party wakes its own pack, and sleeping monsters within packCall
   // of the woken join in.
   packMin: 1,
+  // Parties went from 5 champions to 3 (PARTY_MAX): each camp holds this share of its monsters
+  // (rounded, at least one). Half keeps level 1 close to how it played with 5 (balance report).
+  share: 0.5,
   packMax: 6,
   packGap: 110,
   packSpread: 150,

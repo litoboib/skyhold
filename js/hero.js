@@ -1,7 +1,15 @@
+import { availableRig } from './town3dfig.js';
 import { editLook } from './atelier.js';
 import { figMount, figWhenReady } from './fig3d.js';
 export function appearance(c, creating = false) {
-  editLook(c, creating, { figMount, figWhenReady, save, draw, allC });
+  editLook(c, creating, {
+    figMount,
+    figWhenReady,
+    save,
+    draw,
+    allC,
+    hasRig: x => !!availableRig(x),
+  });
 }
 // The character creator: your hero, the main character. Made when a town is founded (and offered
 // once to towns founded before heroes existed). The hero fights and levels like any champion,

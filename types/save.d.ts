@@ -79,6 +79,8 @@ interface Champion {
   lv?: number;
   /** damage dealers' class: Brawler, Assassin, Archer, Mage, Necromancer */
   cls?: string;
+  /** their own 3D model (MODELS in js/champions.js), kept from their summoning */
+  model?: string;
   /** a mage's element */
   el?: string;
   /** enhancer or sabotager skill */
@@ -225,6 +227,8 @@ interface Save {
   def?: { wall: number; guards: Guard[]; found: Record<string, number> };
   /** when happiness was last brought up to date */
   hapT?: number;
+  /** World time (js/clock.js): ms on the game calendar, which only moves while the game is open. */
+  wt?: number;
   /** who walks the town */
   walker?: string;
   heroName?: string;

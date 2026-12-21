@@ -399,6 +399,8 @@ function delveDeco(rooms, rnd) {
 }
 export function delveInit() {
   R.ex = R.mode !== 'defense';
+  // Dungeons play at normal speed (no 2× or 4×); only pausing is allowed.
+  if (R.ex) R.speed = Math.min(R.speed, 1);
   // The balance sweeps play by themselves: the old march from room to room, every door open.
   R.auto = !!flag('skyAuto');
   if (!R.ex) return;

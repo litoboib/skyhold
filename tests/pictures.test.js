@@ -109,6 +109,29 @@ const standStill = page =>
     }),
   );
 
+// Waits until a camera that eases after you has stopped: at() gives its position, which must
+// stay (almost) the same for 5 frames in a row.
+const camStill = (page, at) =>
+  page.waitForFunction(
+    at =>
+      new Promise(done => {
+        const pos = () => eval(at)();
+        let n = 0,
+          last = pos();
+        const step = () => {
+          const now = pos();
+          n = now.every((v, i) => Math.abs(v - last[i]) < 1e-4) ? n + 1 : 0;
+          last = now;
+          if (n >= 5) done(true);
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    at.toString(),
+    { timeout: 30000 },
+  );
+const townCam = () => (T3 && T3.look ? [T3.look.x, T3.look.z] : [0, 0]);
+
 // Models kept as separate files (assets/packs) are switched off, so the game run from source and
 // the single file (which has none) take the same pictures; tests/packs.test.js checks those.
 const shoot = (name, go) => () =>
@@ -168,6 +191,7 @@ module.exports = {
     });
     await standStill(page);
     await page.waitForTimeout(1500);
+    await camStill(page, townCam);
   }),
   'town map': shoot('town-map', async page => {
     await newGame(page);
@@ -215,6 +239,8 @@ module.exports = {
     // Less motion asked for: glows that pulse with time hold still, so the shot cannot catch them
     // at another moment.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.waitForTimeout(1500);
+    // the camera eases after you: wait until it has stopped
+    await camStill(page, () => (I3 && I3.look ? [I3.look.x, I3.look.z, I3.look.d] : [0, 0, 0]));
+    await page.waitForTimeout(500);
   }),
 };

@@ -45,6 +45,50 @@ module.exports = {
         );
       },
     ),
+  'mages share the battle mage models, each keeping the one their name picks': () =>
+    withPage(
+      {
+        init: () => {
+          window.SKYHOLD_PACKS = {
+            battlemage: '/assets/packs/battlemage.glb',
+            'battlemage-petite': '/assets/packs/battlemage-petite.glb',
+          };
+        },
+      },
+      async page => {
+        await newGame(page, 10);
+        await page.evaluate(() => t3Ensure());
+        await page.waitForFunction(
+          () => T3 && T3.rigs && T3.rigs.battlemage && T3.rigs['battlemage-petite'],
+          null,
+          { timeout: 30000 },
+        );
+        const r = await page.evaluate(() => {
+          const ms = allC().map(c => ({ ...c, role: 'damage', cls: 'Mage', look: undefined }));
+          return {
+            all: ms.every(c => /^battlemage/.test(t3CustomOf(c) || '')),
+            kinds: new Set(ms.map(c => t3CustomOf(c))).size,
+            listed: Object.values(MODELS).every(l => l.every(k => PACKS[k])),
+          };
+        });
+        eq(
+          r,
+          { all: true, kinds: 2, listed: true },
+          'every mage has a battle mage model, both used',
+        );
+        // A summoned mage keeps their model in the save, even when the list grows.
+        const kept = await page.evaluate(() => {
+          const c = { name: 'Lirel', role: 'damage', cls: 'Mage', star: 1, tier: 1, lv: 1 };
+          addCls(c);
+          const first = c.model;
+          MODELS.Mage.push('another-mage');
+          addCls(c);
+          MODELS.Mage.pop();
+          return [!!first, c.model === first, t3CustomOf(c) === first];
+        });
+        eq(kept, [true, true, true], 'the model is kept with the champion');
+      },
+    ),
   'the app keeps its models for offline play, and the single file plays without them': async () => {
     // A build of its own (dist-test/), with the test model as its only separate model.
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], {

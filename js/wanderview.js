@@ -9,6 +9,7 @@ import { ico } from './unitsview.js';
 import { mood } from './lodge.js';
 import { wanderers } from './wander.js';
 import { SET } from './settings.js';
+import { worldNow } from './clock.js';
 
 // Road network in map percentages, following RD in map.js (the map's y is stretched 1.5×).
 const WN = [
@@ -96,7 +97,7 @@ export function walkersHtml() {
     .map(c => {
       const w = walkOf(c),
         nw = (S.wlog || []).some(
-          x => x.n === c.name && x.f && Date.now() - x.t < WANDER.fresh * 36e5,
+          x => x.n === c.name && x.f && worldNow() - x.t < WANDER.fresh * 36e5,
         );
       return `<button class="wkr ${nw ? 'found' : ''} ${UI.msel === 'w:' + c.name ? 'on' : ''}" data-sel="w:${c.name}" style="left:${w.x}%;top:${w.y}%" aria-label="${t('wander.aria', { name: c.name })}">${ico(c)}</button>`;
     })

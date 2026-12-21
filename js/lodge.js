@@ -6,6 +6,7 @@ import { WISH } from './life.js';
 import { S, allC, have, rand, save } from './core.js';
 import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
+import { worldNow } from './clock.js';
 /** @param {Champion} c */
 export function mood(c) {
   const h = c.hap ?? 50;
@@ -73,7 +74,7 @@ function hapBase(c) {
     : 35;
 }
 export function hapTick() {
-  const now = Date.now(),
+  const now = worldNow(),
     H = 36e5;
   if (!S.hapT) {
     S.hapT = now;

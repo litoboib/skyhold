@@ -1,5 +1,6 @@
 import { regalia, outfitKey } from './regalia.js';
-import { lookBody, fitLook, lookKey } from './atelier.js';
+import { MODELS, byName } from './champions.js';
+import { applyBuild, rigCompatible, lookBody, fitLook, lookKey } from './atelier.js';
 // The town in 3D, part 3 of 4 (js/town3d.js starts it): champions as animated figures, and
 // champions with a model of their own (T3CUSTOM).
 // ---------- champions ----------
@@ -17,10 +18,12 @@ const t3Hash = c => {
   for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return h >>> 0;
 };
-export const t3Body = c => lookBody(c) || (t3Hash(c) & 1 ? 'q-female-peasant' : 'q-male-peasant');
+export const t3Body = c =>
+  lookBody(c) || (c.role === 'healer' || t3Hash(c) & 1 ? 'q-female-peasant' : 'q-male-peasant');
 // Hair colours (the pack's hair is grey, to be coloured): a champion's comes from their name.
 const T3HAIR = ['#3b2a1e', '#5e3d22', '#1f1a17', '#a87d43', '#7a3318', '#8a8478'];
-export const t3Hair = c => T3HAIR[(t3Hash(c) >> 1) % T3HAIR.length];
+export const t3Hair = c =>
+  c.role === 'healer' && !lookBody(c) ? '#ffdf8c' : T3HAIR[(t3Hash(c) >> 1) % T3HAIR.length];
 // How big a champion stands, by role: tanks a head taller, saboteurs slight.
 export const t3Size = c => (c.role === 'tank' ? 1.12 : c.role === 'sabotager' ? 0.9 : 1);
 // Quaternius' figures ('q-' bodies, scripts/chars3d.mjs) are about 1.8 m tall: this makes one
@@ -84,6 +87,19 @@ const T3HELD = {
 /** @param {{ r: string, l: string, k: number, grip?: number[], shield?: number }} [hands] */
 export function t3Arm(o, c, hands = { r: 'hand_r', l: 'hand_l', k: 1 }) {
   have(T3);
+  if (c.role === 'healer' && !lookBody(c) && hands.r === 'hand_r') {
+    const shirt = o.getObjectByName('MI_Shirt');
+    if (shirt) {
+      shirt.name = 'Skyhold_Elf';
+      shirt.geometry = shirt.geometry.clone();
+      const p = shirt.geometry.attributes.position;
+      const colors = new Float32Array(p.count * 3).fill(1);
+      shirt.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      shirt.material = shirt.material.clone();
+      shirt.material.vertexColors = true;
+      shirt.material.color.set(0xfff6db).multiplyScalar(3);
+    }
+  }
   fitLook(o, c);
   const kit = T3.kit,
     eq = (c && c.eq) || {},
@@ -94,6 +110,7 @@ export function t3Arm(o, c, hands = { r: 'hand_r', l: 'hand_l', k: 1 }) {
       const g = new THREE.Group();
       parts.forEach(p => {
         const m = new THREE.Mesh(p.geo, p.mat);
+        m.userData.sharedKit = true;
         m.castShadow = true;
         g.add(m);
       });
@@ -130,15 +147,24 @@ const T3CUSTOM = {};
 // A role's model, for every champion of that role without one of their own (a champion's own,
 // above, comes first). Models kept as separate files reach only the installable app and the
 // game run from source; elsewhere these champions keep the usual body.
-const T3ROLE = /** @type {Record<string, string>} */ ({ tank: 'tank-meshy' });
+const T3ROLE = /** @type {Record<string, string>} */ ({
+  tank: 'tank-meshy',
+  healer: 'healer-meshy',
+});
+// A champion's own 3D model (c.model, kept from their summoning: MODELS in js/champions.js),
+// or, for one without (a draft in the editor), the one they would be given.
+const t3ClassModel = c => {
+  const l = MODELS[c.cls || ''] || MODELS[c.role];
+  return c.model || (l ? byName(c.name, l) : undefined);
+};
 // A model packed into the game (A3D.custom), or one downloaded as its own file (js/packs.js)
 // once it has arrived (until then the champion keeps the usual body).
 const packed = k => typeof A3D !== 'undefined' && !!A3D.custom && !!A3D.custom[k];
-export const t3CustomOf = c => {
-  if (c?.look && lookKey(c) !== '0000000') return null;
-  const k = c && (T3CUSTOM[c.name] || T3ROLE[c.role]);
+export const t3CustomOf = c => (rigCompatible(c) ? availableRig(c) : null);
+export function availableRig(c) {
+  const k = c && (T3CUSTOM[c.name] || t3ClassModel(c) || T3ROLE[c.role]);
   return k && (packed(k) || !!(T3 && T3.rigs && T3.rigs[k])) ? k : null;
-};
+}
 // The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.
 function t3CustomGeo(k) {
   have(T3);
@@ -248,12 +274,15 @@ const T3FLAT = new WeakSet(),
     run: /run|jog|sprint/i,
     attack: /attack|slash|swing|melee|punch|strike|stab|hit/i,
     shoot: /shoot|cast|spell|magic|bow|throw|fire/i,
+    heal: /heal|restor|blessing|cast/i,
     death: /death|die|dying|dead|defeat/i,
   };
 // A model's own choice of clip for an action, by its exact name, where the names above would
 // pick the wrong one (the tank has a slow and a quick slash; the quick one is his blow).
 const T3CLIPS = /** @type {Record<string, Record<string, string>>} */ ({
   'tank-meshy': { idle: 'Idle_9', walk: 'Walking', attack: 'Right_Hand_Sword_Slash' },
+  battlemage: { idle: 'Idle_9', walk: 'Walking', shoot: 'Charged_Spell_Cast_1' },
+  'battlemage-petite': { idle: 'Idle_9', walk: 'Walking', shoot: 'Charged_Spell_Cast_1' },
 });
 /** @returns {Record<string, import('three').AnimationClip | null>} */
 export function t3RigClips(anims, model = '') {
@@ -315,6 +344,7 @@ function t3Rigged(c, k) {
   inner.position.set(-rig.cx * rig.s, -rig.y0 * rig.s, -rig.cz * rig.s);
   inner.add(m);
   o.add(inner);
+  applyBuild(o, c);
   // Weapon and shield in a Meshy or Mixamo skeleton's hands, sized as the usual figure holds them.
   const hand = m.getObjectByName('mixamorigRightHand');
   if (hand && m.getObjectByName('mixamorigLeftHand')) {
@@ -350,6 +380,12 @@ function t3Rigged(c, k) {
     }
     act[n] = a;
   });
+  if (c.role === 'healer' && rig.clips.heal) {
+    const a = mixer.clipAction(rig.clips.heal);
+    a.setLoop(THREE.LoopOnce, 1);
+    a.clampWhenFinished = true;
+    act.heal = a;
+  }
   return { o, mixer, act, mats };
 }
 // A champion's own figure, whichever kind their model is (null if they have none).

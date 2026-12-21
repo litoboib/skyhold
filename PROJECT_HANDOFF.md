@@ -1,34 +1,86 @@
 # Skyhold — Project Handoff
 
-**Current local update** — Read [Living Hold](LIVING_HOLD.md) first for the new systems, build instructions and Level 1 testing limit. The deployment information below is historical.
-
 A short guide for another developer or AI. It gives the main facts and points to the full
-detail in `README.md`, `CLAUDE.md` and `docs/PORTING.md`. Snapshot of 19 December 2026.
+detail in `README.md`, `CLAUDE.md`, `LIVING_HOLD.md` and `docs/PORTING.md`. Snapshot of
+19 December 2026 (evening).
 
 **Where things stand**
 
-- Pull request #14 (Phases 2, 6 and 5 plus fixes) is **merged** into `main`; the phone app
-  (GitHub Pages) shows it. The phase notes are in [PHASE_2_HANDOFF.md](PHASE_2_HANDOFF.md),
-  [PHASE_6_HANDOFF.md](PHASE_6_HANDOFF.md) and [PHASE_5_HANDOFF.md](PHASE_5_HANDOFF.md)
-  (Phase 5 was built after Phase 6).
-- Since the merge, branch `claude/epic-cray-07hgh8` holds a new batch, **with no pull request
-  open yet** (newest last):
-  1. Level 1 only everywhere: the speed checks no longer visit dungeon level 3.
-  2. Two builds for art: new models are separate files in the phone app (section 1).
-  3. Tank champions use a Meshy model (`tank-meshy`) in the phone app.
-  4. Its idle, sword slash and death animations.
-  5. Weapons and shields in the hands of Meshy/Mixamo rigged models.
-- Every check passes on that branch: lint, types, format, `npm test` (127) and
-  `npm run test:dist` (127).
+- `main` holds everything. Merged pull requests, newest last:
+  - #14: Phases 2, 6 and 5 plus fixes (notes: [PHASE_2_HANDOFF.md](PHASE_2_HANDOFF.md),
+    [PHASE_6_HANDOFF.md](PHASE_6_HANDOFF.md), [PHASE_5_HANDOFF.md](PHASE_5_HANDOFF.md)).
+  - #15: two builds for art, the Meshy tank (`tank-meshy`) with idle, walk, run, sword slash
+    and death, and weapons and shields in rigged models' hands.
+  - #16 (merge commit 1df8241):
+    1. **Living Hold** (read [LIVING_HOLD.md](LIVING_HOLD.md) for its systems): `js/hold.js`,
+       `js/journal.js`, `js/regalia.js`. Buildings now stop at level 10.
+    2. **Battle control fixes:** while exploring with no one picked, the skill wheel shows the
+       leader's skills (`raidWheelUnit()` in `js/raidcontrol.js`); the camera no longer moves
+       off centre when a champion is picked; moving a picked champion while exploring makes
+       them the leader, so the party follows.
+    3. **Appearance editor** (`js/atelier.js`): a champion's look is saved as `c.look`
+       (wording keys `look.*` in `js/text.js`).
+- Branch `claude/epic-cray-07hgh8` holds a new batch on top of `main`, **with no pull request
+  open yet**: Codex's checkpoint (below), merged and checked.
+- **Codex checkpoint (merged 19 December):**
+  - Appearance editor: shuffle per tab, trim colours, hide headgear, a sharper preview.
+    Changing only the build keeps an imported model (the Meshy tank); other look changes use the
+    standard figure (`rigCompatible`, `applyBuild` in `js/atelier.js`).
+  - **Elf healer on the standard figure:** healers get the female figure, blonde hair, elf ears,
+    a circlet and a white and green robe (`js/regalia.js`, `t3Arm` in `js/town3dfig.js`).
+  - Heal effects (`js/healcast.js`): a cast ring, sparkles on each healed champion, and a heal
+    pose in the dungeon (a `heal` clip if the model has one, else `shoot`).
+  - Holding the joystick still keeps the party walking (`js/stick.js`); the leader can aim
+    from the wheel with no one picked.
+  - Tests added: `atelier`, `elf`, `stickhold`, `wheelpreview`.
+- Every check passes: lint, types, format, `npm test` (150), `npm run test:dist` (150), soak
+  (120 days), and the balance check.
 - **Owner's rule: tests stay on dungeon level 1 (the goblin town).** No test, balance case or
   soak run enters a deeper level until the owner says otherwise.
+
+**Open questions for the owner**
+
+- Answered by the Codex checkpoint: a tank whose build only was changed keeps the Meshy model;
+  other look changes use the standard figure.
+- Still waiting on the owner: town economy Phase 0 audit; port prep 3 (plan doc, data export).
+
+**Next planned: a Meshy healer (female elf)**
+
+- The owner has a concept sheet (white and green robe, gold trim, long blonde hair) and may
+  make the model in Meshy, then put the file in the shared Drive folder. Until then healers use
+  the elf look on the standard figure. `T3ROLE.healer = 'healer-meshy'` is already mapped and
+  takes over once that pack exists.
+- Asked for: front view only for image-to-3D, solid (not see-through) cloth, about 5,000
+  triangles, rigged, with **idle, walking, running, dead and one heal cast**. The sheet's
+  "Revive" pose is **dropped**: permadeath means nothing revives.
+- To add it, follow "Adding a generated model" in section 7: put it in `art/custom/healer-meshy.glb`,
+  run `node scripts/packs.mjs`, and add its `T3CLIPS` entry in `js/town3dfig.js`. Mixamo-style hands get weapons through `t3Arm` as the tank does.
+- Biggest risk: automatic rigging of the long skirt and sleeves (stretching, cutting through
+  legs). Check it walking in the 3D town and battle before committing.
+
+**Art and speed check (19 December, read-only, before the healer)**
+
+Measured with `node scripts/perf.js` on this machine (software drawing):
+
+| Scene                    | Draw calls | Limit | Triangles |
+| ------------------------ | ---------- | ----- | --------- |
+| Town in 3D               | 45         | 65    | 49,497    |
+| Goblin town battle in 3D | 51         | 75    | 56,232    |
+| Room in 3D               | 32         | 45    | 4,854     |
+
+- The Meshy tank is one mesh, one material, one 1024 texture, 24 joints, 6 clips, 388 KB:
+  one draw call, against four for a Quaternius figure.
+- Estimates for a Meshy healer: draw calls slightly down (replaces a four-part figure), about
+  5,000 more triangles in a battle, about 400 KB more for the phone app only (the single file
+  is unchanged at 2.79 MB), about 5 MB of graphics memory for its texture. No budget needs
+  raising.
 
 ---
 
 ## 1. Project overview
 
 **What it is:** a phone-first fantasy auto-battler with island town management. You summon
-champions, build a town and send a party of up to 5 into dungeons. The look aims at Diablo 4 /
+champions, build a town and send a party of up to 3 into dungeons. The look aims at Diablo 4 /
 Path of Exile 2: 3D, seen from a high tilted camera. Every screen must fit 360×640 and work by
 touch; keyboard play is an extra.
 
@@ -191,7 +243,10 @@ touch; keyboard play is an extra.
 - **Shop:** a store.
 - **Custom 3D champions:** tanks use the Meshy model `tank-meshy` (5,000 triangles,
   388 KB) with idle, walk, run, a sword slash and death, holding their equipped weapon and
-  shield. Mapping: `T3ROLE` (by role) and `T3CUSTOM` (by champion name) in `js/town3dfig.js`;
+  shield. Mage champions use one of two Meshy models, `battlemage` (383 KB) or `battlemage-petite`
+  (349 KB), picked from their name (5,000 triangles each), with idle,
+  walk, run, a spell cast and death. Mapping: `T3CUSTOM` (by champion name), then `T3CLASS` (by
+  class), then `T3ROLE` (by role) in `js/town3dfig.js`;
   clip choices by name in `T3CLIPS`.
 - **App and quality:** keyboard controls and screen-reader labels; installable PWA, offline,
   battery saver; friendly crash screen with source-mapped reports (`npm run trace`).
@@ -349,7 +404,7 @@ review.
 
 **Next priorities**
 
-1. **Open a pull request for the new batch** when the owner asks (do not open one unasked).
+1. **Add the Meshy healer** when the owner sends the model (section "Next planned" at the top).
 2. **The preview artifact shows the single file,** so it cannot show the tank model. Switching it
    to the multi-file `dist/app` (with `packs/`) is planned but untested.
 3. **Count the shadow pass in the draw-call check:** three.js resets `renderer.info` after the
