@@ -524,11 +524,13 @@
         wing.scale.y = 0.8;
         for (const z of [4.5, 6.5, 8.5])
           add(new THREE.BoxGeometry(0.06, 1, 0.8), 0, 5.47, S + 1, z, win);
+        const wingEnd = inn.children.length;
         // The stable on the west side: open to the courtyard, with hay.
         add(new THREE.BoxGeometry(5, 2.4, 0.2), WOOD, -8, 1.2, 3.6);
         add(new THREE.BoxGeometry(0.2, 2.4, 6.5), WOOD, -10.4, 1.2, 6.8);
         add(new THREE.BoxGeometry(5.6, 0.15, 7), ROOF, -8, 2.6, 6.8).rotation.z = -0.18;
         for (const z of [6, 8.5]) add(new THREE.BoxGeometry(1.1, 0.8, 1.1), 0xb6a56f, -9.2, 0.4, z);
+        inn.userData.stable = inn.children.slice(wingEnd);
         // The courtyard: a low wall with a gate on the street, tables with benches, a well.
         add(new THREE.BoxGeometry(18, 0.04, 8), 0xa39d90, -0.6, 0.02, 7.5);
         for (const [x, w] of [
@@ -564,6 +566,7 @@
           [-1.6, 12, 2.4],
           [1.6, 12, 2.4],
           [0, 4.2, 2.2],
+          [-6.2, 5, 2.4],
         ]) {
           const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(
             new THREE.Vector3(0, 1, 0),
@@ -983,20 +986,13 @@
         ...[-3.53, -1.4, 0.3, 2.3, 4].map(x => [x, 4.92, 0.75, 0.7]),
         [-0.25, 6.35, 0.75, 0.75],
       ];
-      {
+      // Loads one of the owner's Meshy models, lit the game's simple way (the colour picture only,
+      // and the lamps' warm glow after dark), and hands it over once it has arrived.
+      function loadModel(url, done) {
         const loader = new THREE.GLTFLoader();
         loader.setMeshoptDecoder(THREE.MeshoptDecoder);
-        loader.load(INN.url, g => {
-          const m = g.scene,
-            box = new THREE.Box3().setFromObject(m),
-            k = INN.width / (box.max.x - box.min.x);
-          m.scale.setScalar(k);
-          m.position.set(
-            -((box.min.x + box.max.x) / 2) * k,
-            -box.min.y * k,
-            INN.front - box.max.z * k,
-          );
-          m.traverse(o => {
+        loader.load(url, g => {
+          g.scene.traverse(o => {
             if (!o.isMesh) return;
             o.material = new THREE.MeshLambertMaterial({
               map: o.material.map,
@@ -1005,24 +1001,51 @@
             litMats.push(o.material);
             o.castShadow = o.receiveShadow = true;
           });
-          inn.add(m);
+          done(g.scene);
           setTime(time);
-          inn.userData.main.forEach(o => (o.visible = false));
-          // Find each window's face by looking straight at it, and lay the glow just in front.
-          scene.updateMatrixWorld(true);
-          const ray = new THREE.Raycaster(),
-            back = new THREE.Vector3(0, 0, -1),
-            geos = INN_WINDOWS.map(([x, y, w, h]) => {
-              ray.set(new THREE.Vector3(x, y, INN.front + 5).applyMatrix4(inn.matrixWorld), back);
-              ray.ray.direction.transformDirection(inn.matrixWorld);
-              const hit = ray.intersectObject(m, true)[0],
-                z = hit ? inn.worldToLocal(hit.point.clone()).z + 0.03 : INN.front;
-              return new THREE.PlaneGeometry(w, h).translate(x, y, z);
-            });
-          inn.add(new THREE.Mesh(THREE.mergeGeometries(geos), innGlow));
           frame();
         });
       }
+      loadModel(INN.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = INN.width / (box.max.x - box.min.x);
+        m.scale.setScalar(k);
+        m.position.set(
+          -((box.min.x + box.max.x) / 2) * k,
+          -box.min.y * k,
+          INN.front - box.max.z * k,
+        );
+        inn.add(m);
+        inn.userData.main.forEach(o => (o.visible = false));
+        // Find each window's face by looking straight at it, and lay the glow just in front.
+        scene.updateMatrixWorld(true);
+        const ray = new THREE.Raycaster(),
+          back = new THREE.Vector3(0, 0, -1),
+          geos = INN_WINDOWS.map(([x, y, w, h]) => {
+            ray.set(new THREE.Vector3(x, y, INN.front + 5).applyMatrix4(inn.matrixWorld), back);
+            ray.ray.direction.transformDirection(inn.matrixWorld);
+            const hit = ray.intersectObject(m, true)[0],
+              z = hit ? inn.worldToLocal(hit.point.clone()).z + 0.03 : INN.front;
+            return new THREE.PlaneGeometry(w, h).translate(x, y, z);
+          });
+        inn.add(new THREE.Mesh(THREE.mergeGeometries(geos), innGlow));
+      });
+      // The stable, on the courtyard's west side: 7 long, its open side (with the stalls) turned
+      // to face the courtyard.
+      const STABLE = { length: 7, at: [-8.6, 6.8], url: window.STABLE_GLB || 'stable.glb' };
+      loadModel(STABLE.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = STABLE.length / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group();
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.rotation.y = Math.PI / 2;
+        holder.position.set(STABLE.at[0], 0, STABLE.at[1]);
+        inn.add(holder);
+        inn.userData.stable.forEach(o => (o.visible = false));
+      });
       let namesOn = true,
         mistOn = true;
       const press = (sel, on) =>
