@@ -384,12 +384,28 @@
       // a warm pool on the ground, all lamps' halos and pools drawn together in two calls.
       const glow = new THREE.MeshBasicMaterial({ color: 0x55534e }),
         lamps = [];
+      // The owner's Meshy street lamp (lamp.glb) replaces the grey posts once it loads. Its lantern
+      // hangs out from the post on an iron arm, LAMP.out of its height away, LAMP.up of the way up:
+      // each lamp turns its lantern over the path (away from the fountain, towards the square
+      // elsewhere), and the glow sits on the lantern.
+      const LAMP = { out: 0.2, up: 0.72 },
+        lampSpots = [],
+        lampStandIns = [];
       function lamp(x, z, h = 3.2) {
-        cyl(0.09, h, x, z, 0x4a4640, 0, 8);
+        const H = (h + 0.2) / LAMP.up,
+          r = Math.hypot(x, z) || 1,
+          s = r < 10 ? 1 : -1,
+          dx = (s * x) / r,
+          dz = (s * z) / r;
+        lampSpots.push([x, z, H, Math.atan2(dz, -dx)]);
+        const lx = x + dx * LAMP.out * H,
+          lz = z + dz * LAMP.out * H;
+        lampStandIns.push(cyl(0.09, h, x, z, 0x4a4640, 0, 8));
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.34), glow);
-        head.position.set(x, h + 0.2, z);
+        head.position.set(lx, h + 0.2, lz);
         scene.add(head);
-        lamps.push([x, h + 0.2, z]);
+        lampStandIns.push(head);
+        lamps.push([lx, h + 0.2, lz]);
       }
       // Four lamps on the fountain's step, so the Watcher is lit at night.
       for (const deg of [45, 135, 225, 315]) lamp(...at(deg, 4.75));
@@ -1029,6 +1045,64 @@
             return new THREE.PlaneGeometry(w, h).translate(x, y, z);
           });
         inn.add(new THREE.Mesh(THREE.mergeGeometries(geos), innGlow));
+      });
+      // A copy of a shape with its points as ordinary numbers: shrunk models store them packed
+      // into small whole numbers, which cannot be moved in place.
+      function plain(geo) {
+        const g = new THREE.BufferGeometry();
+        for (const [name, at] of Object.entries(geo.attributes)) {
+          const arr = new Float32Array(at.count * at.itemSize);
+          for (let i = 0; i < at.count; i++)
+            for (let c = 0; c < at.itemSize; c++) arr[i * at.itemSize + c] = at.getComponent(i, c);
+          g.setAttribute(name, new THREE.BufferAttribute(arr, at.itemSize));
+        }
+        if (geo.index) g.setIndex(geo.index.clone());
+        return g;
+      }
+      // Every lamp is the same model, joined into one shape: one call draws them all.
+      loadModel(window.LAMP_GLB || 'lamp.glb', m => {
+        m.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(m),
+          size = box.max.y - box.min.y,
+          // The post's foot: the middle of the lowest tenth of the model.
+          foot = new THREE.Box3().setFromObject(m, true);
+        foot.max.y = box.min.y + size * 0.1;
+        const base = new THREE.Vector3();
+        let n = 0;
+        m.traverse(o => {
+          if (!o.isMesh) return;
+          const p = o.geometry.attributes.position,
+            v = new THREE.Vector3();
+          for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+            if (v.y < foot.max.y) (base.add(v), n++);
+          }
+        });
+        base.divideScalar(n || 1);
+        const centre = new THREE.Matrix4().makeTranslation(-base.x, -box.min.y, -base.z),
+          mx = new THREE.Matrix4(),
+          q = new THREE.Quaternion(),
+          up = new THREE.Vector3(0, 1, 0);
+        m.traverse(o => {
+          if (!o.isMesh) return;
+          const all = new THREE.Mesh(
+            THREE.mergeGeometries(
+              lampSpots.map(([x, z, H, turn]) => {
+                const k = H / size;
+                mx.compose(
+                  new THREE.Vector3(x, 0, z),
+                  q.setFromAxisAngle(up, turn),
+                  new THREE.Vector3(k, k, k),
+                );
+                return plain(o.geometry).applyMatrix4(mx.multiply(centre).multiply(o.matrixWorld));
+              }),
+            ),
+            o.material,
+          );
+          all.castShadow = true;
+          scene.add(all);
+        });
+        lampStandIns.forEach(o => (o.visible = false));
       });
       // The stable, on the courtyard's west side: 7 long, its open side (with the stalls) turned
       // to face the courtyard.
