@@ -450,36 +450,51 @@
       };
       // The Bank and Treasury, where the town's magic crystals are stored (and its taxes paid):
       // a squat stone hall with four columns along its front (toward the ring road), a grey stand-in until its Meshy model.
-      landmark('Bank and Treasury', 141, L.ring - 5, 7.5, 5.5, 2, (g, w, d, h) => {
-        for (const fx of [-0.36, -0.12, 0.12, 0.36])
+      const bankStandIn = landmark(
+        'Bank and Treasury',
+        141,
+        L.ring - 5,
+        7.5,
+        5.5,
+        2,
+        (g, w, d, h) => {
+          for (const fx of [-0.36, -0.12, 0.12, 0.36])
+            part(
+              g,
+              new THREE.CylinderGeometry(0.3, 0.3, h, 10),
+              0xb0aca2,
+              fx * w,
+              h / 2,
+              -d / 2 - 0.6,
+            );
+        },
+      );
+      const guildStandIn = landmark(
+        "Explorers' Guild",
+        GUILD.deg,
+        GUILD.r,
+        10,
+        8,
+        2,
+        (g, w, d, h) =>
           part(
             g,
-            new THREE.CylinderGeometry(0.3, 0.3, h, 10),
+            new THREE.BoxGeometry(2.2, h + 5, 2.2),
             0xb0aca2,
-            fx * w,
-            h / 2,
-            -d / 2 - 0.6,
-          );
-      });
-      landmark("Explorers' Guild", GUILD.deg, GUILD.r, 10, 8, 2, (g, w, d, h) =>
-        part(
-          g,
-          new THREE.BoxGeometry(2.2, h + 5, 2.2),
-          0xb0aca2,
-          -w / 2 + 1.2,
-          (h + 5) / 2,
-          -d / 2 + 1.2,
-        ),
+            -w / 2 + 1.2,
+            (h + 5) / 2,
+            -d / 2 + 1.2,
+          ),
       );
       landmark('Town Hall', TOWN_HALL.deg, TOWN_HALL.r, 10, 7, 2, (g, w, d, h) =>
         part(g, new THREE.BoxGeometry(2.4, h + 6, 2.4), 0xb0aca2, 0, (h + 6) / 2, 0),
       );
       landmark('Tavern', TAVERN.deg, TAVERN.r, 8, 6.5, 2);
-      landmark("Wayfarers' Lodge", LODGE.deg, LODGE.r, 11, 8, 2);
-      landmark("Explorers' Inn", HOSTEL.deg, HOSTEL.r, 8, 6.5, 2);
+      const lodgeStandIn = landmark("Wayfarers' Lodge", LODGE.deg, LODGE.r, 11, 8, 2);
+      const hostelStandIn = landmark("Explorers' Inn", HOSTEL.deg, HOSTEL.r, 8, 6.5, 2);
       // The Enchanter's Workshop: tiny (bigger inside, the enchanter says), squeezed in beside the
       // Blacksmith, a grey stand-in until its Meshy model comes.
-      landmark("Enchanter's Workshop", 251.5, L.ring - 4.2, 2.6, 2.8, 1);
+      const enchanterStandIn = landmark("Enchanter's Workshop", 251.5, L.ring - 4.2, 2.6, 2.8, 1);
       const smithy = landmark(
         'Blacksmith',
         261,
@@ -1483,6 +1498,44 @@
         COLLEGE.tower,
         towerStandIns,
       );
+      // The owner's Meshy models for the named buildings take the grey stand-ins' places: centred
+      // where the stand-in stood, scaled by fit(box) and turned the stand-in's way (fronts on the
+      // models' +z side facing the centre) unless a bearing for the front is given.
+      function swapIn(standIn, url, fit, front, turn = 0) {
+        loadModel(url, m => {
+          const box = new THREE.Box3().setFromObject(m),
+            k = fit(box),
+            c = box.getCenter(new THREE.Vector3()),
+            holder = new THREE.Group();
+          m.scale.setScalar(k);
+          m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+          holder.add(m);
+          holder.position.copy(standIn.position);
+          holder.rotation.y =
+            (front === undefined ? standIn.rotation.y : inward(front + 180)) + turn;
+          scene.add(holder);
+          standIn.visible = false;
+        });
+      }
+      const across = w => b => w / Math.max(b.max.x - b.min.x, b.max.z - b.min.z),
+        tall = h => b => h / (b.max.y - b.min.y);
+      // The Explorers' Guild faces the West Gate street (south, toward the camera), its lookout
+      // tower on the right.
+      swapIn(guildStandIn, window.EXPLORERS_GUILD_GLB || 'explorers-guild.glb', across(11), 180);
+      // The budget inn: its door is on the model's +x gable end, turned to face the centre.
+      swapIn(
+        hostelStandIn,
+        window.BUDGET_INN_GLB || 'budget-inn.glb',
+        across(8),
+        undefined,
+        -Math.PI / 2,
+      );
+      swapIn(lodgeStandIn, window.LODGE_GLB || 'wayfarers-lodge.glb', across(11));
+      // The bank's columned front and vault door face the ring road.
+      swapIn(bankStandIn, window.BANK_GLB || 'bank.glb', across(8), 141);
+      // The Enchanter's Workshop is tiny on purpose (a little taller than two champions), its round
+      // door facing south like the Blacksmith's front.
+      swapIn(enchanterStandIn, window.ENCHANTER_GLB || 'enchanter.glb', tall(4.2), 180);
       loadModel(CHURCH.url, m => {
         const box = new THREE.Box3().setFromObject(m),
           k = CHURCH.length / (box.max.x - box.min.x),
