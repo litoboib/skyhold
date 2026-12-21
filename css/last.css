@@ -249,10 +249,18 @@ body {
 }
 #game:has(#island:not([hidden])) > .fairy p {
   max-width: 460px;
-  font-size: calc(13px * var(--ts, 1));
   opacity: 0.92;
 }
-#game:has(#island:not([hidden])) > .fairy .fi {
+/* The guide is compact on every screen: a short screen has little height to spare. */
+#game > .fairy {
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#game > .fairy p {
+  font-size: calc(13px * var(--ts, 1));
+  padding: 6px 10px;
+}
+#game > .fairy .fi {
   font-size: calc(22px * var(--ts, 1));
 }
 /* Battles use the whole width: the stick and skills sit at the screen's sides. */
@@ -265,4 +273,44 @@ body {
   bottom: 52px;
   max-height: none;
   width: min(49%, 380px);
+}
+/* The lobby sideways: the island floats on the right, the guide and the Town button on the left,
+   the menu along the bottom. */
+#lobby .lart {
+  left: auto;
+  right: 3%;
+  top: 48px;
+  width: auto;
+  height: calc(100% - 128px);
+  max-width: 50%;
+}
+#lobby .lfairy {
+  right: auto;
+  width: min(48%, 420px);
+  top: 100px;
+  bottom: auto;
+}
+#lobby .lb {
+  width: min(48%, 320px);
+}
+/* Rooms use the whole width too. */
+#inside .iwrap {
+  max-width: none;
+}
+@media (max-height: 380px) {
+  #lobby .lfairy {
+    width: 58%;
+    top: 92px;
+  }
+  #lobby #lsay {
+    font-size: calc(13px * var(--ts, 1));
+    padding: 7px 10px;
+  }
+  #lobby .lart {
+    max-width: 38%;
+  }
+  #lobby .lb {
+    bottom: 76px;
+    padding: 10px 14px;
+  }
 }
