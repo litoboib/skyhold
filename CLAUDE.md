@@ -11,8 +11,10 @@ Path of Exile 2: 3D, seen from a high tilted camera. Phones come first: every sc
 **Decided by the owner (20 December 2026): phones will be played sideways (landscape), with the
 camera zoom, angle and scale of Diablo Immortal** (a champion about a sixth of the screen's
 height, looking down at about 52 degrees). The camera is set up in the grey box
-(`tools/greybox/`); moving the game's screens to landscape is still to be planned, so until it is
-done the screens keep fitting 360x640 upright.
+(`tools/greybox/`). **Sideways only (21 December 2026):** the screens are being moved to
+landscape (step 1 of `docs/proposals/TOWN_IN_GAME.md`); once done, upright is dropped. The town
+then becomes Stonebridge, starting with the Great Square and a few empty lots; champions start
+with no home and stay at an inn (details to design with the owner).
 
 ## The owner's rules (do not change without asking)
 

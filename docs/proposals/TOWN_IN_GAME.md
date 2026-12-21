@@ -100,13 +100,14 @@ player chooses what to build.
 - Tests stay on dungeon level 1.
 - The 2D town stays for phones without 3D, drawn from the same layout data.
 
-## 6. Questions for the owner
+## 6. The owner's answers (21 December 2026)
 
-- **A. Upright play.** When the screens are sideways, should upright stay possible, or is the
-  game sideways only?
-- **B. The first district.** The Great Square alone, or the square with the Inn Quarter?
-- **C. Building spots.** Keep a fixed number of empty lots per district (like the 8 plots), or
-  let every named building of Stonebridge simply be there when its district opens?
-- **D. The champions' home.** The Wayfarers' Lodge, or a house of their own in town?
-- **E. Order.** Start with step 1 (sideways screens), or with steps 2 and 3 (the layout and
-  walking) while the screens wait?
+- **A. Sideways only.** Once the screens are moved, the game is played sideways; upright is
+  dropped.
+- **B. The first district** is the Great Square, with a few empty lots.
+- **C. Building spots:** each district has a few empty lots where the player chooses what to
+  build (as the 8 plots today).
+- **D. No home at the start.** The champions have no home of their own when the game begins and
+  must stay at an inn. (How the inn works, what it costs and how a home is gained later is still
+  to be designed with the owner.)
+- **E. Sideways screens come first** (step 1).
