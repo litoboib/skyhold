@@ -362,19 +362,25 @@
         towerUrl: window.MAGE_TOWER_GLB || 'mage-tower.glb',
       };
       const inCollege = deg => deg > 293 && deg < 331;
+      // The Explorers' Guild, where parties are recruited, stands just outside the ring road by
+      // the street to the West Gate, past the Blacksmith: a grey stand-in until its Meshy model comes.
+      const GUILD = { deg: 281, r: L.ring + 9.5 };
+      // Across that street from it, the budget inn where new explorers with little money stay.
+      const HOSTEL = { deg: 263, r: L.ring + 8.5 };
+      const inGuild = deg => (deg > 274 && deg < 289) || (deg > 255 && deg < 270);
       row(
         L.ring + L.street / 2 + 2.6,
         3.8,
         4.2,
         1,
-        deg => (deg > 20 && deg < 70) || inCollege(deg) || inQuarter(deg, 14),
+        deg => (deg > 20 && deg < 70) || inCollege(deg) || inGuild(deg) || inQuarter(deg, 14),
       );
       row(
         L.ring + 12,
         3.6,
         4,
         1,
-        deg => (deg > 20 && deg < 70) || inCollege(deg) || inQuarter(deg, 15),
+        deg => (deg > 20 && deg < 70) || inCollege(deg) || inGuild(deg) || inQuarter(deg, 15),
       );
       row(
         L.ring + 20,
@@ -433,6 +439,17 @@
           -d / 2 + 0.6,
         ),
       );
+      landmark("Explorers' Guild", GUILD.deg, GUILD.r, 10, 8, 2, (g, w, d, h) =>
+        part(
+          g,
+          new THREE.BoxGeometry(2.2, h + 5, 2.2),
+          0xb0aca2,
+          -w / 2 + 1.2,
+          (h + 5) / 2,
+          -d / 2 + 1.2,
+        ),
+      );
+      landmark("Explorers' Inn", HOSTEL.deg, HOSTEL.r, 8, 6.5, 2);
       const smithy = landmark(
         'Blacksmith',
         261,
