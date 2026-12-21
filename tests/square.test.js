@@ -57,7 +57,12 @@ module.exports = {
       if (process.env.TEST_DIST)
         // The single file has no models: grey shapes stand in for all of them.
         eq([got.loading, got.standIns > 20], [0, true], 'models and stand-ins in the single file');
-      else eq([got.loading, got.loaded, got.standIns], [28, 28, 0], 'models loaded');
+      else
+        eq(
+          [got.loading, got.loaded, got.standIns],
+          [29, 29, 0],
+          'models (and the blacksmith) loaded',
+        );
       await page.click('#sqback');
       await page.waitForFunction(() => !SQ.open && document.querySelector('#townwalk canvas#t3c'));
       noErrors(page);
@@ -91,6 +96,44 @@ module.exports = {
       await page.waitForFunction(z => SQ.z > z + 0.5, before, { timeout: 30000 });
       await page.keyboard.up('ArrowDown');
       ok(!(await page.evaluate(() => SQ.dir)), 'stopped when the key was let go');
+      noErrors(page);
+    }),
+
+  'the blacksmith keeps the smithy and greets your champion': () =>
+    withPage(async page => {
+      await intoSquare(page);
+      if (process.env.TEST_DIST) {
+        // The single file has no models, so no shopkeepers either.
+        eq(await page.evaluate(() => SQ.keepers.length), 0, 'no keepers in the single file');
+        return noErrors(page);
+      }
+      const at = await page.evaluate(() => {
+        const p = SQ.keepers[0];
+        return {
+          n: SQ.keepers.length,
+          model: p.k.model,
+          idle: p.act.idle.isRunning(),
+          x: p.holder.position.x,
+          z: p.holder.position.z,
+          tall: new THREE.Box3().setFromObject(p.holder).getSize(new THREE.Vector3()).y,
+          you: new THREE.Box3().setFromObject(SQ.fig.g).getSize(new THREE.Vector3()).y,
+        };
+      });
+      eq([at.n, at.model, at.idle], [1, 'npc-blacksmith', true], 'the blacksmith stands');
+      ok(
+        Math.abs(at.tall - at.you) < 0.15 * at.you,
+        'as tall as your champion: ' + JSON.stringify(at),
+      );
+      // In the smithy: its building, not the street, is where he stands.
+      ok(await page.evaluate(({ x, z }) => blocked(x, z), at), 'inside the smithy');
+      // Walk up to the smithy's front: he nods.
+      await page.evaluate(({ x, z }) => {
+        SQ.path = route(SQ.x, SQ.z, x, z + 3.2);
+        for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
+      }, at);
+      await page.waitForFunction(() => SQ.keepers[0].act.hello.isRunning(), null, {
+        timeout: 15000,
+      });
       noErrors(page);
     }),
 };

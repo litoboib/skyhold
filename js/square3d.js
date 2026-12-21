@@ -18,13 +18,27 @@ import { draw } from './ui.js';
 // How far out the district reaches (its places are within 52 of the middle), how fast your
 // champion runs (units a second) and where they start: just south of the fountain.
 const SQV = { reach: 58, speed: 4.5, start: [0, 11] };
+// The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
+// stand in, where in it (across and along its open front, as parts of its half-width and
+// half-depth: 0, 0 is its middle, 0, 1 its front edge), the animation they stand with and the one
+// they greet with when your champion comes within greet units.
+export const KEEPERS = [
+  {
+    model: 'npc-blacksmith',
+    at: 'blacksmith',
+    spot: [-0.3, 0.72],
+    idle: 'idle',
+    hello: 'agree',
+    greet: 4,
+  },
+];
 /**
  * The preview while open. dir: the stick's or the arrow keys' direction (x, z), or null; path:
  * corners to walk to after a tap.
  * @type {{ open: boolean, dir: number[] | null, path: [number, number][], x: number, z: number,
  *   scene: any, cam: any, sun: any, fig: any, look: any, raf: number, last: number,
  *   loading: number, loaded: number, steps: any, standIns: Record<string, any>, yaw: number,
- *   mv: boolean, stuck: boolean }}
+ *   mv: boolean, stuck: boolean, keepers: any[] }}
  */
 export const SQ = {
   open: false,
@@ -46,6 +60,7 @@ export const SQ = {
   yaw: Math.PI,
   mv: false,
   stuck: false,
+  keepers: [],
 };
 // The preview can be offered: turned on in Settings, with the 3D town running.
 export const sqAvail = () => SET.sq === true && !!T3 && T3.ready;
@@ -239,8 +254,9 @@ function sqBuild() {
 }
 // Downloads the owner's models (where there are any) and puts each in all its places.
 function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
-  const names = Object.keys(byKind).filter(n => townUrl(n));
-  SQ.loading = names.length;
+  const names = Object.keys(byKind).filter(n => townUrl(n)),
+    keepers = KEEPERS.filter(k => townUrl(k.model) && byKind[k.at]);
+  SQ.loading = names.length + keepers.length;
   SQ.loaded = 0;
   sqLoadShow();
   if (!names.length) return;
@@ -291,6 +307,80 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       })
       .catch(e => console.warn('Town model ' + name + ' failed to load:', e))
       .finally(done);
+  for (const k of keepers)
+    Promise.race([
+      loader.loadAsync(/** @type {string} */ (townUrl(k.model))),
+      new Promise(ok => setTimeout(ok, PACK_WAIT)),
+    ])
+      .then(g => {
+        if (g && SQ.scene === scene) sqKeeper(k, g, byKind[k.at][0]);
+      })
+      .catch(e => console.warn('Town model ' + k.model + ' failed to load:', e))
+      .finally(done);
+}
+// A shopkeeper in their building, facing out of its front, as tall as your champion.
+function sqKeeper(
+  /** @type {typeof KEEPERS[number]} */ k,
+  /** @type {any} */ g,
+  /** @type {number[]} */ place,
+) {
+  const m = placeMatrix(place),
+    box = PLACES.models[k.at].box,
+    local = new THREE.Vector3(
+      (box[0] + box[3]) / 2 + ((box[3] - box[0]) / 2) * k.spot[0],
+      0,
+      (box[2] + box[5]) / 2 + ((box[5] - box[2]) / 2) * k.spot[1],
+    ).applyMatrix4(m),
+    front = new THREE.Vector3(0, 0, 1).transformDirection(m),
+    o = g.scene;
+  o.traverse((/** @type {any} */ p) => {
+    if (!p.isMesh) return;
+    p.material = new THREE.MeshLambertMaterial({ map: p.material.map });
+    p.castShadow = p.receiveShadow = true;
+    p.frustumCulled = false;
+  });
+  o.updateMatrixWorld(true);
+  const own = new THREE.Box3().setFromObject(o),
+    tall = new THREE.Box3().setFromObject(SQ.fig ? SQ.fig.g : o),
+    h = tall.isEmpty() ? 1.75 : tall.max.y - tall.min.y,
+    holder = new THREE.Group();
+  o.scale.setScalar(h / (own.max.y - own.min.y || 1));
+  o.position.y = -own.min.y * o.scale.y;
+  holder.add(o);
+  holder.position.set(local.x, heightAt(local.x, local.z), local.z);
+  holder.rotation.y = Math.atan2(front.x, front.z);
+  SQ.scene.add(holder);
+  const mixer = new THREE.AnimationMixer(o),
+    clip = (/** @type {string} */ n) =>
+      g.animations.find((/** @type {any} */ a) => a.name === n) || g.animations[0],
+    act = {
+      idle: g.animations.length ? mixer.clipAction(clip(k.idle)) : null,
+      hello: g.animations.length ? mixer.clipAction(clip(k.hello)) : null,
+    };
+  if (act.idle) act.idle.play();
+  if (act.hello) {
+    act.hello.setLoop(THREE.LoopOnce, 1);
+    act.hello.clampWhenFinished = false;
+    // Back to standing once the greeting is done.
+    mixer.addEventListener('finished', () => {
+      if (act.idle) act.idle.reset().fadeIn(0.3).play();
+      if (act.hello) act.hello.fadeOut(0.3);
+    });
+  }
+  SQ.keepers.push({ k, holder, mixer, act, near: false });
+}
+// Each shopkeeper stands; one greets your champion as they come up to the shop.
+function sqKeepers(/** @type {number} */ dt) {
+  for (const p of SQ.keepers) {
+    const near =
+      Math.hypot(p.holder.position.x - SQ.x, p.holder.position.z - SQ.z) < p.k.greet + 0.5;
+    if (near && !p.near && p.act.hello && p.act.idle) {
+      p.act.hello.reset().fadeIn(0.3).play();
+      p.act.idle.fadeOut(0.3);
+    }
+    p.near = near;
+    if (SET.anim !== false) p.mixer.update(dt);
+  }
 }
 // The loading screen: shown until every model has come (or given up on).
 function sqLoadShow() {
@@ -325,6 +415,7 @@ export function sqClose() {
   if (SQ.scene) t3Free(SQ.scene);
   SQ.scene = SQ.fig = SQ.steps = null;
   SQ.standIns = {};
+  SQ.keepers = [];
   draw();
 }
 // ---------- every frame ----------
@@ -389,6 +480,7 @@ function sqDraw(/** @type {number} */ dt) {
     f.cur = want;
   }
   if (SET.anim !== false) f.mixer.update(dt);
+  sqKeepers(dt);
   // The camera eases after your champion, up and down the stairs too.
   const look = SQ.look,
     k = Math.min(1, dt * 5);

@@ -624,6 +624,10 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
     The preview (`js/square3d.js`) shows a loading screen while they download; the single file
     shows grey shapes of the same size in their places.
+  - The shopkeepers (`KEEPERS` in `js/square3d.js`, such as the Blacksmith at the smithy) are
+    rigged models of their own: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
+    assets/packs/town-npc-<who>.glb` shrinks one. Each stands in its building's open front, as
+    tall as your champion, plays its idle animation and greets you as you come up.
 - **Bare shapes** (a big sculpt with no skeleton) move as a puppet: breathing, a bob and lean when
   walking, a swing when casting, a fall; tinted in the champion's colour. Shrink one first:
 
