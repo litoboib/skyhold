@@ -9,3 +9,4 @@ owner's rules in CLAUDE.md always win over them.
 | ART_DIRECTION.md | The target look, art and lighting rules, phone limits | A read-only art and speed check (its section 16) |
 | CHAMPION_DESIGN.md | Champion classes, skills, growth | A read-only review (done once, December 2026) |
 | TOWN_ECONOMY.md | Resources, buildings, workers, trade | A read-only economy check (its section 21) |
+| TOWN_IN_GAME.md | Moving the Stonebridge grey box into the game (written by Claude, December 2026) | The owner's answers to its section 6 |
