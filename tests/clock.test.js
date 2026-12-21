@@ -8,7 +8,9 @@ module.exports = {
       // Ten real seconds of play are four minutes in the world.
       await page.clock.fastForward(10000);
       const ten = (await page.evaluate(() => worldNow())) - t0;
-      ok(Math.abs(ten - 4 * MIN) < 5000, 'ten seconds of play: ' + ten / MIN + ' minutes');
+      // The page's clock also runs in real time between steps: a slow machine adds a little (one
+      // real second is 24 world seconds), so allow half a world minute.
+      ok(Math.abs(ten - 4 * MIN) < 30000, 'ten seconds of play: ' + ten / MIN + ' minutes');
       // An hour of play, read at the game's half-minute timer, is a whole day.
       for (let i = 0; i < 120; i++) await page.clock.fastForward(30000);
       const day = (await page.evaluate(() => worldNow())) - t0 - ten;

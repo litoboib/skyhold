@@ -15,6 +15,12 @@ import { expEligible } from './wildgate.js';
 import { draw } from './ui.js';
 import { an, enchant, enchChance, enchCost, jLv, slots, wRank, wSpeed } from './town.js';
 
+// A job's output per hour and its total so far, worded from the plain numbers in JOB.
+/** @param {{ x?: number, dec?: number, unit?: string, text?: string }} f @param {number} r */
+const jobRate = (f, r) => f.text || ((f.x || 0) * r).toFixed(f.dec || 0) + (f.unit || '');
+/** @param {{ floor?: boolean, unit?: string }} f @param {number | undefined} made */
+const jobMade = (f, made) => (f.floor ? Math.floor(made || 0) : made || 0) + (f.unit || '');
+
 export function workHtml() {
   const p = UI.wk == null ? null : S.plots[UI.wk];
   if (!p || !JOB[p.k])
@@ -26,7 +32,7 @@ export function workHtml() {
     rate = ws.reduce((a, c) => a + wSpeed(c, JSK[p.k]), 0) * (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
   let h = `<div class="sth"><h2 style="margin:0">${B.e} ${B.n} · ${t('walk.lv', { l: p.l })}</h2><button class="chip" id="wkb">${t('wild.backToTown')}</button></div><p class="syp">${J.info}</p>`;
   if (UI.wmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.wmsg}</div>`;
-  h += `<div class="lgs"><div><b>${ws.length}/${sl}</b><small>${t('work.workers')}</small></div><div><b>${J.rate(rate)}</b><small>${t('work.output')}</small></div><div><b>${J.made(p)}</b><small>${t('work.made')}</small></div></div>`;
+  h += `<div class="lgs"><div><b>${ws.length}/${sl}</b><small>${t('work.workers')}</small></div><div><b>${jobRate(J.rate, rate)}</b><small>${t('work.output')}</small></div><div><b>${jobMade(J.made, p.made)}</b><small>${t('work.made')}</small></div></div>`;
   h +=
     `<h2>${J.t}s</h2><div class="party">` +
     Array.from({ length: sl }, (_, i) => {

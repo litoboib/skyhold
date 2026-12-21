@@ -40,10 +40,16 @@ empty (a file that breaks a rule fails `npm run lint`).
    return what to tell the player (`tryPromote(c)` gives `{ msg, died }`). Some rules still return
    finished sentences from `js/text.js`; returning plain facts (`{ kind, who, amount }`) instead
    would let an engine word them its own way.
-2. A test runner for the rules alone, in Node with no browser: rule tests in milliseconds instead
+2. A test runner for the rules alone (a start: `npm run export-data` already loads every rules
+   file in Node, with no browser, and fails if one cannot), in Node with no browser: rule tests in milliseconds instead
    of seconds, and the balance report and long self-play check much faster. The same tests then
    describe what the engine version must do.
-3. `npm run export-data`: write the data tables to JSON for the engine to load.
+3. ~~`npm run export-data`~~ (done): writes every data table to JSON in `dist/data/` (one file
+   per data file). It fails if a table holds something JSON cannot carry (a function, a Map,
+   NaN), and GitHub runs it on every check, so data files stay plain data. Wording that depends
+   on numbers is worked out by the screens from plain fields (the job output in `JOB`, for
+   example). Two helpers are left for the engine to write itself: `t()` (text.js) and `byName()`
+   (champions.js).
 
 ## When the move happens
 

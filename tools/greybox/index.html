@@ -249,8 +249,45 @@
         return new THREE.MeshLambertMaterial({ color: tint, map: t });
       };
 
-      // The ground, the square, the ring road and the streets.
-      flat(new THREE.CircleGeometry(150, 64), GREY.ground, 0);
+      // The Mage College (north-west, across town from the church): a walled close between the
+      // ring road and the town wall with the college hall round a courtyard and the Mage Tower,
+      // the tallest thing in town. The rows out there leave it room. It stands on a rise of its
+      // own (RISE, below), higher than the north terrace.
+      const COLLEGE = {
+        deg: 312,
+        r: L.ring + 24,
+        hall: [7, 2], // across, inward, from the close's centre
+        tower: [-9, -4],
+        hallLength: 24,
+        towerHeight: 36,
+        hallUrl: window.COLLEGE_GLB || 'college.glb',
+        towerUrl: window.MAGE_TOWER_GLB || 'mage-tower.glb',
+      };
+      // The River Quay: past the outer houses the east side of town drops QUAY.height to a lower
+      // quarter round the River Gate, where the river comes in under the wall: a canal runs along
+      // the inside of the wall (QUAY.canal from the centre), a paved quay (from QUAY.quay) beside
+      // it, and the River Gate street crosses it on a low bridge. (Outside the wall all is mist.)
+      const QUAY = {
+        from: 66,
+        to: 110,
+        edge: L.ring + 24,
+        out: 150,
+        height: -1.6,
+        quay: L.ring + 32,
+        canal: [L.ring + 39, L.wall - 1.2],
+      };
+      // three's circle and ring angles run anticlockwise from east; bearings clockwise from north.
+      const arcTheta = (from, to) => [
+        ((90 - to) * Math.PI) / 180,
+        (((to - from + 360) % 360) * Math.PI) / 180,
+      ];
+
+      // The ground (but the quay's low part), the square, the ring road and the streets.
+      {
+        const [t, span] = arcTheta(QUAY.from, QUAY.to);
+        flat(new THREE.CircleGeometry(150, 64, t + span, Math.PI * 2 - span), GREY.ground, 0);
+        flat(new THREE.CircleGeometry(QUAY.edge, 16, t, span), GREY.ground, 0);
+      }
       flat(new THREE.CircleGeometry(L.square, 48), GREY.plaza, 0.02).material = cobbles(
         [L.square * 2, L.square * 2],
         0xd6cebf,
@@ -294,20 +331,48 @@
         stair: { url: window.STAIR_SMALL_GLB || 'stair-small.glb', spots: [], standIns: [] },
         wall: { url: window.TERRACE_WALL_GLB || 'terrace-wall.glb', spots: [], standIns: [] },
       };
+      // The Mage College's rise: its whole walled close (RISE.half each way from its middle,
+      // turned as the close is) stands RISE.height up on a rocky plinth, its gate stair (steeper,
+      // RISE.rise a step) coming down to the ring road.
+      const RISE = { half: 17.5, height: 3.6, rise: 0.24, run: 0.3 };
+      {
+        const [x, z] = at(COLLEGE.deg, COLLEGE.r);
+        Object.assign(RISE, { x, z, turn: inward(COLLEGE.deg) });
+      }
+      // Every raised or lowered part of town. arc: between bearings from and to, edge to out from
+      // the centre; rect: a square RISE.half each way. The first that holds a point gives its height.
+      const LEVELS = [
+        { ...RISE, rect: true },
+        { ...TERRACE, sides: true },
+        { ...QUAY, sides: true },
+      ];
       const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180),
         bearing = (x, z) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360,
-        inTerraceArc = deg => deg >= TERRACE.from || deg <= TERRACE.to,
-        onTerrace = (x, z) => {
+        inArc = (l, deg) =>
+          l.from > l.to ? deg >= l.from || deg <= l.to : deg >= l.from && deg <= l.to,
+        inTerraceArc = deg => inArc(TERRACE, deg),
+        inLevel = (l, x, z) => {
+          if (l.rect) {
+            const dx = x - l.x,
+              dz = z - l.z,
+              c = Math.cos(l.turn),
+              s = Math.sin(l.turn);
+            return Math.abs(dx * c - dz * s) < l.half && Math.abs(dx * s + dz * c) < l.half;
+          }
           const r = Math.hypot(x, z);
-          return r > TERRACE.edge && r < TERRACE.out && inTerraceArc(bearing(x, z));
+          return r > l.edge && r < l.out && inArc(l, bearing(x, z));
         },
-        groundY = (x, z) => (onTerrace(x, z) ? TERRACE.height : 0),
-        // A house of width w at bearing deg, distance r, that would hang over one of its sides.
+        groundY = (x, z) => LEVELS.find(l => inLevel(l, x, z))?.height ?? 0,
+        // A house of width w at bearing deg, distance r, that would hang over a level's side.
         nearTerraceSide = (deg, r, w) =>
-          r > TERRACE.edge &&
-          [TERRACE.from, TERRACE.to].some(e => (angle(deg, e) * Math.PI * r) / 180 < w / 2 + 1.2);
-      // Raises every top-level thing whose middle stands on the terrace, once. Run when the town
-      // is built and again as each model arrives; things placed already lifted are marked so.
+          LEVELS.some(
+            l =>
+              l.sides &&
+              r > l.edge &&
+              [l.from, l.to].some(e => (angle(deg, e) * Math.PI * r) / 180 < w / 2 + 1.2),
+          );
+      // Raises (or lowers) every top-level thing whose middle stands on a level, once. Run when
+      // the town is built and again as each model arrives; things placed already are marked so.
       function liftAll() {
         const b = new THREE.Box3(),
           c = new THREE.Vector3();
@@ -317,17 +382,53 @@
           b.setFromObject(o);
           if (b.isEmpty()) continue;
           b.getCenter(c);
-          if (onTerrace(c.x, c.z)) o.position.y += TERRACE.height;
+          o.position.y += groundY(c.x, c.z);
         }
+      }
+      const fixed = o => ((o.userData.lifted = true), o);
+      // A flight of steps down from a level's edge: grey blocks of `run`, each `rise` lower, from
+      // `height` above `base` to `base`, `width` wide, starting at [x, z] and heading along -z of
+      // `dir` (radians, as facing()). Its model (`kind` of TERRACE_STONE, stretched to `wide`
+      // across and `high` tall) comes down toward its own +z, so it is turned half round.
+      function flight(x, z, dir, width, kind, o = {}) {
+        const { height = TERRACE.height, base = 0, rise = 0.2, run = 0.4 } = o,
+          { wide = width, high = height } = o,
+          n = Math.round(height / rise),
+          dx = -Math.sin(dir),
+          dz = -Math.cos(dir),
+          len = n * run,
+          P = TERRACE_STONE[kind];
+        for (let i = 0; i < n; i++) {
+          const d = (i + 0.5) * run;
+          P.standIns.push(
+            fixed(
+              box(
+                width,
+                height - i * (height / n),
+                run,
+                x + dx * d,
+                z + dz * d,
+                0xa29c90,
+                base,
+                dir,
+              ),
+            ),
+          );
+        }
+        P.spots.push([
+          x + (dx * len) / 2,
+          z + (dz * len) / 2,
+          dir + Math.PI,
+          [wide, high, len],
+          base,
+        ]);
+        return len;
       }
       {
         const T = TERRACE,
           H = T.height,
           STONE = 0x847f75,
-          fixed = o => ((o.userData.lifted = true), o),
-          // three's ring angles run anticlockwise from east; bearings clockwise from north.
-          theta = ((90 - T.to) * Math.PI) / 180,
-          span = (((T.to - T.from + 360) % 360) * Math.PI) / 180;
+          [theta, span] = arcTheta(T.from, T.to);
         // The streets on it go up with it, from its edge.
         for (const m of scene.children)
           if (m.userData.street !== undefined && inTerraceArc(m.userData.street)) {
@@ -380,25 +481,6 @@
               [0.6, H, len / n + 0.1],
             ]);
         }
-        // A flight of steps going down from the terrace's edge: n steps of T.run, each T.rise lower,
-        // `width` wide, starting at [x, z] and heading along `dir` (radians, as facing()).
-        // Its model (`kind` of TERRACE_STONE, stretched to `wide` across) comes down toward its
-        // own +z, so it is turned half round from the grey steps.
-        const flight = (x, z, dir, width, kind, wide = width, high = H) => {
-          const n = Math.round(H / T.rise),
-            dx = -Math.sin(dir),
-            dz = -Math.cos(dir),
-            len = n * T.run,
-            P = TERRACE_STONE[kind];
-          for (let i = 0; i < n; i++) {
-            const d = (i + 0.5) * T.run;
-            P.standIns.push(
-              fixed(box(width, H - i * T.rise, T.run, x + dx * d, z + dz * d, 0xa29c90, 0, dir)),
-            );
-          }
-          P.spots.push([x + (dx * len) / 2, z + (dz * len) / 2, dir + Math.PI, [wide, high, len]]);
-          return len;
-        };
         // The grand stair up the Keep's road, with stone cheeks either side, and the Church
         // stair: both come down into the square.
         // The grand stair's model has its cheeks and corner posts (standing 0.7 above the
@@ -410,7 +492,7 @@
           const [x, z] = at(deg, T.edge - 0.25),
             down = facing(deg);
           const len = cheeks
-            ? flight(x, z, down, width, 'grand', width + 1.4, H + 0.7)
+            ? flight(x, z, down, width, 'grand', { wide: width + 1.4, high: H + 0.7 })
             : flight(x, z, down, width, 'stair');
           if (cheeks)
             for (const side of [-1, 1]) {
@@ -430,6 +512,133 @@
           const [x, z] = at(deg, L.ring),
             dir = facing(deg) + (away * Math.PI) / 2;
           flight(x, z, dir, L.street + 0.6, 'stair');
+        }
+      }
+
+      // The Mage College's rise: a rocky plinth with boulders round its foot, and its gate stair.
+      {
+        const R = RISE,
+          to = (fx, fz) => [
+            R.x + Math.cos(R.turn) * fx + Math.sin(R.turn) * fz,
+            R.z - Math.sin(R.turn) * fx + Math.cos(R.turn) * fz,
+          ];
+        fixed(box(R.half * 2, R.height, R.half * 2, R.x, R.z, 0x6e685e, 0, R.turn));
+        let seed = 11;
+        const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+        for (let i = 0; i < 28; i++) {
+          const side = i % 4,
+            t = (rnd() - 0.5) * 2 * R.half,
+            out = R.half + 0.4 + rnd() * 0.8,
+            [fx, fz] = [
+              [t, -out],
+              [out, t],
+              [t, out],
+              [-out, t],
+            ][side];
+          if (side === 2 && Math.abs(t) < 4) continue; // the gate stair
+          const rock = new THREE.Mesh(
+            new THREE.SphereGeometry(0.8 + rnd() * 1.1, 5, 4),
+            mat(0x6f6a60),
+          );
+          const [rx, rz] = to(fx, fz);
+          rock.position.set(rx, 0.3 + rnd() * 0.8, rz);
+          rock.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+          rock.scale.y = 0.7 + rnd() * 0.6;
+          rock.castShadow = rock.receiveShadow = true;
+          scene.add(fixed(rock));
+        }
+        const [gx, gz] = to(0, R.half);
+        flight(gx, gz, R.turn + Math.PI, 3.6, 'stair', {
+          height: R.height,
+          rise: R.rise,
+          run: R.run,
+        });
+      }
+
+      // The River Quay: the low ground, its retaining wall and steps down the River Gate street,
+      // the street carried on down to the river, and the river itself.
+      {
+        const Q = QUAY,
+          D = -Q.height,
+          [theta, span] = arcTheta(Q.from, Q.to);
+        fixed(
+          flat(new THREE.RingGeometry(Q.edge, Q.out, 48, 1, theta, span), GREY.ground, Q.height),
+        );
+        const W = TERRACE_STONE.wall,
+          pieces = Math.round(((span * Q.edge) / (D * 4.5)) | 0) || 1;
+        for (let i = 0; i < 24; i++) {
+          const deg = Q.from + ((i + 0.5) / 24) * (Q.to - Q.from),
+            [x, z] = at(deg, Q.edge);
+          W.standIns.push(
+            fixed(box((span / 24) * Q.edge + 0.05, D, 0.5, x, z, 0x847f75, Q.height, facing(deg))),
+          );
+        }
+        for (let i = 0; i < pieces; i++) {
+          const deg = Q.from + ((i + 0.5) / pieces) * (Q.to - Q.from);
+          W.spots.push([
+            ...at(deg, Q.edge),
+            facing(deg) + Math.PI / 2,
+            [0.6, D, (span / pieces) * Q.edge + 0.1],
+            Q.height,
+          ]);
+        }
+        for (const deg of [Q.from, Q.to]) {
+          const len = L.wall - Q.edge,
+            [x, z] = at(deg, Q.edge + len / 2),
+            n = Math.round(len / (D * 4.5));
+          W.standIns.push(fixed(box(0.5, D, len, x, z, 0x847f75, Q.height, facing(deg))));
+          for (let i = 0; i < n; i++)
+            W.spots.push([
+              ...at(deg, Q.edge + ((i + 0.5) / n) * len),
+              facing(deg),
+              [0.6, D, len / n + 0.1],
+              Q.height,
+            ]);
+        }
+        // The River Gate street: level to the quay's edge, steps down, on low to the river.
+        for (const m of scene.children)
+          if (m.userData.street !== undefined && inArc(Q, m.userData.street)) {
+            const deg = m.userData.street,
+              len = Q.edge - L.square,
+              [x, z] = at(deg, L.square + len / 2);
+            m.scale.y = len / (L.wall - L.square);
+            m.position.set(x, 0.012, z);
+            fixed(m);
+            const [sx, sz] = at(deg, Q.edge),
+              down = flight(sx, sz, inward(deg), L.street + 0.4, 'stair', { height: D }),
+              low = L.wall - Q.edge - down,
+              [lx, lz] = at(deg, Q.edge + down + low / 2),
+              lower = fixed(
+                flat(new THREE.PlaneGeometry(L.street, low), GREY.road, Q.height + 0.012),
+              );
+            lower.material = cobbles([L.street, low], 0xc4bcae);
+            lower.position.set(lx, Q.height + 0.012, lz);
+            lower.rotation.z = -(deg * Math.PI) / 180;
+          }
+        // The quay: paving from QUAY.quay to the canal, a low kerb along the water, the canal
+        // itself, and a low stone bridge carrying the River Gate street over it.
+        const [c0, c1] = Q.canal,
+          y = Q.height;
+        fixed(
+          flat(new THREE.RingGeometry(Q.quay, c0, 48, 1, theta, span), GREY.plaza, y + 0.01),
+        ).material = cobbles([c0 * 2, c0 * 2], 0xb8b0a2);
+        const water = fixed(
+          flat(new THREE.RingGeometry(c0, c1, 48, 1, theta, span), 0x3d5560, y + 0.02),
+        );
+        water.material = new THREE.MeshLambertMaterial({ color: 0x3d5560 });
+        for (let i = 0; i < 24; i++) {
+          const deg = Q.from + ((i + 0.5) / 24) * (Q.to - Q.from);
+          if (angle(deg, 88) < 3) continue; // the bridge
+          fixed(box((span / 24) * c0 + 0.05, 0.35, 0.35, ...at(deg, c0), 0x8b867c, y, facing(deg)));
+        }
+        const bw = L.street + 0.8,
+          [bx, bz] = at(88, (c0 + c1) / 2);
+        fixed(box(bw, 0.3, c1 - c0 + 1.2, bx, bz, 0xa29c90, y, facing(88)));
+        for (const side of [-1, 1]) {
+          const a = ((88 + 90) * Math.PI) / 180,
+            ox = Math.sin(a) * side * (bw / 2),
+            oz = -Math.cos(a) * side * (bw / 2);
+          fixed(box(0.35, 0.9, c1 - c0 + 1.2, bx + ox, bz + oz, 0x8b867c, y, facing(88)));
         }
       }
 
@@ -598,19 +807,6 @@
       // a small yard with the inn behind it (built further down), so the rows leave room.
       const QUARTER = { deg: 164, r: L.ring + 26, yard: 7 };
       const inQuarter = (deg, a) => Math.abs(deg - QUARTER.deg) < a;
-      // The Mage College (north-west, across town from the church): a walled close between the
-      // ring road and the town wall with the college hall round a courtyard and the Mage Tower,
-      // the tallest thing in town. The rows out there leave it room.
-      const COLLEGE = {
-        deg: 312,
-        r: L.ring + 22,
-        hall: [7, 2], // across, inward, from the close's centre
-        tower: [-9, -4],
-        hallLength: 24,
-        towerHeight: 36,
-        hallUrl: window.COLLEGE_GLB || 'college.glb',
-        towerUrl: window.MAGE_TOWER_GLB || 'mage-tower.glb',
-      };
       const inCollege = deg => deg > 293 && deg < 331;
       // The Explorers' Guild, where parties are recruited, stands just outside the ring road by
       // the street to the West Gate, past the Blacksmith: a grey stand-in until its Meshy model comes.
@@ -667,7 +863,12 @@
         4,
         'ABAAB',
         deg =>
-          (deg > 20 && deg < 70) || inCollege(deg) || deg > 330 || deg < 25 || inQuarter(deg, 8),
+          (deg > 20 && deg < 70) ||
+          inCollege(deg) ||
+          deg > 330 ||
+          deg < 25 ||
+          inQuarter(deg, 8) ||
+          inArc(QUAY, deg), // the waterfront
         true,
       );
 
@@ -781,18 +982,23 @@
         false,
       );
       // Further out, past the first district: seen in the distance, through the mist.
+      // The owner's Tripo castle (keep.glb), 26 across, its door facing down the road to the
+      // square, replaces the grey keep once it loads.
+      const KEEP = { deg: 0, r: 72, width: 26, url: window.KEEP_GLB || 'keep.glb' },
+        keepStandIns = [];
       const keep = (() => {
-        const [x, z] = at(0, 72);
-        box(22, 2.5, 14, x, z + 2, 0x8b8880);
-        box(12, 9, 9, x, z, 0xa09d95, 2.5);
-        for (const [dx, dz] of [
-          [-6, -4.5],
-          [6, -4.5],
-          [-6, 4.5],
-          [6, 4.5],
-        ])
-          cyl(1.4, 14, x + dx, z + dz, 0xa09d95, 0, 12);
-        return [x, 18, z];
+        const [x, z] = at(KEEP.deg, KEEP.r);
+        keepStandIns.push(
+          box(22, 2.5, 14, x, z + 2, 0x8b8880),
+          box(12, 9, 9, x, z, 0xa09d95, 2.5),
+          ...[
+            [-6, -4.5],
+            [6, -4.5],
+            [-6, 4.5],
+            [6, 4.5],
+          ].map(([dx, dz]) => cyl(1.4, 14, x + dx, z + dz, 0xa09d95, 0, 12)),
+        );
+        return [x, 20, z];
       })();
       LANDMARK['Town Keep'] = keep;
       // The Church, the only one in town: the owner's Meshy cathedral (church.glb) replaces the
@@ -856,16 +1062,34 @@
         LANDMARK['Mage College'] = [cx, 16, cz];
         LANDMARK['Mage Tower'] = [tx, 39, tz];
       }
-      // The town wall and its towers.
-      const wallSeg = 56;
+      // The town wall and its towers. The owner's Tripo pieces replace the grey ones once they
+      // load: a length of wall (town-wall.glb, long along its z) on every section, a round tower
+      // (wall-tower.glb) every fifth, and a gatehouse (gatehouse.glb, its arch through its z) at
+      // each of the three gates. A spot is [x, z, turn, [width, height, length]].
+      const WALL = {
+        wall: { url: window.TOWN_WALL_GLB || 'town-wall.glb', spots: [], standIns: [] },
+        tower: { url: window.WALL_TOWER_GLB || 'wall-tower.glb', spots: [], standIns: [] },
+        gate: { url: window.GATEHOUSE_GLB || 'gatehouse.glb', spots: [], standIns: [] },
+      };
+      const wallSeg = 56,
+        segLen = (Math.PI * 2 * L.wall) / wallSeg;
       for (let i = 0; i < wallSeg; i++) {
         const deg = (i / wallSeg) * 360,
           [x, z] = at(deg, L.wall),
-          gate = [88, 180, 272].some(g => Math.abs(((deg - g + 540) % 360) - 180) < 5);
-        if (!gate)
-          box((Math.PI * 2 * L.wall) / wallSeg + 0.3, 5, 1.6, x, z, 0x8b8880, 0, facing(deg));
-        if (i % 5 === 0 || gate) cyl(2, 7, ...at(deg + (gate ? 4.5 : 0), L.wall), 0x8b8880, 0, 10);
-        if (gate) cyl(2, 7, ...at(deg - 4.5, L.wall), 0x8b8880, 0, 10);
+          gate = [88, 180, 272].find(g => Math.abs(((deg - g + 540) % 360) - 180) < 5);
+        if (gate === undefined) {
+          WALL.wall.standIns.push(box(segLen + 0.3, 5, 1.6, x, z, 0x8b8880, 0, facing(deg)));
+          WALL.wall.spots.push([x, z, facing(deg) + Math.PI / 2, [2.2, 6, segLen + 0.4]]);
+        }
+        if (i % 5 === 0 && gate === undefined) {
+          WALL.tower.standIns.push(cyl(2, 7, x, z, 0x8b8880, 0, 10));
+          WALL.tower.spots.push([x, z, deg, [5, 9, 5]]);
+        }
+        if (gate !== undefined) {
+          for (const side of [-1, 1])
+            WALL.gate.standIns.push(cyl(2, 7, ...at(gate + side * 4.5, L.wall), 0x8b8880, 0, 10));
+          WALL.gate.spots.push([...at(gate, L.wall), facing(gate), [17, 14, 7.5]]);
+        }
       }
 
       // ---------- the Great Square's furniture ----------
@@ -950,6 +1174,15 @@
           const r = L.ring - L.street / 2 - 1.2;
           prop('cypress', ...at(st.deg + side * ((L.street / 2 + 1.1) / r) * (180 / Math.PI), r));
         }
+      // Crates, hay and a cart waiting on the river quay by the bridge.
+      prop('crates', ...at(83, QUAY.quay + 3.5), 0.4);
+      prop('crates', ...at(84.3, QUAY.quay + 4.8), 1.3, 1.1);
+      prop('hay', ...at(93, QUAY.quay + 3.5), 0.2);
+      prop('cart', ...at(95, QUAY.quay + 4.5), 1.9);
+      {
+        const [x, z] = at(76, QUAY.quay + 4);
+        LANDMARK['River Quay'] = [x, QUAY.height + 3, z];
+      }
       for (const deg of [88, 180, 272])
         for (const side of [-1, 1])
           prop('deadTree', ...at(deg + side * 4.5, L.wall + 5), deg * 7 + side);
@@ -1725,9 +1958,9 @@
             );
             P.standIns.forEach(o => (o.visible = false));
           });
-      for (const P of Object.values(TERRACE_STONE))
+      for (const P of Object.values(WALL))
         loadModel(P.url, m => {
-          m.traverse(o => o.isMesh && o.material.color.setScalar(1.35));
+          m.traverse(o => o.isMesh && o.material.color.setScalar(1.3));
           const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
           placeMany(
             m,
@@ -1736,7 +1969,38 @@
               z,
               turn,
               [w / size.x, h / size.y, l / size.z],
-              0,
+            ]),
+          );
+          P.standIns.forEach(o => (o.visible = false));
+        });
+      loadModel(KEEP.url, m => {
+        m.traverse(o => o.isMesh && o.material.color.setScalar(1.3));
+        const box = new THREE.Box3().setFromObject(m),
+          k = KEEP.width / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group(),
+          [x, z] = at(KEEP.deg, KEEP.r);
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.position.set(x, groundY(x, z), z);
+        holder.userData.lifted = true;
+        holder.rotation.y = inward(KEEP.deg);
+        scene.add(holder);
+        keepStandIns.forEach(o => (o.visible = false));
+      });
+      for (const P of Object.values(TERRACE_STONE))
+        loadModel(P.url, m => {
+          m.traverse(o => o.isMesh && o.material.color.setScalar(1.35));
+          const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+          placeMany(
+            m,
+            P.spots.map(([x, z, turn, [w, h, l], y = 0]) => [
+              x,
+              z,
+              turn,
+              [w / size.x, h / size.y, l / size.z],
+              y,
               true,
             ]),
           );

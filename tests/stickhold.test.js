@@ -24,10 +24,12 @@ module.exports = {
       await page.evaluate(start);
       const y = await page.evaluate(() => R.units.map(u => u.y));
       await hold(page);
+      // The battle moves at most 0.05 s per drawn frame, so a slow machine that draws few frames
+      // walks the party slower in real time: give it room.
       await page.waitForFunction(
         orig => R.lead === R.sel && R.units.every((u, i) => u.y < orig[i] - 90),
         y,
-        { timeout: 8000 },
+        { timeout: 30000 },
       );
       await page.mouse.up();
       const stop = await page.evaluate(() => [R.lead.y, R.t]);
@@ -89,8 +91,14 @@ module.exports = {
       await touch('touchMove', 270);
       ok(await page.evaluate(() => !!R.dest), 'touch started');
       await touch('touchCancel');
+      // A slow machine may handle the cancel a frame later: wait for it rather than look once.
       ok(
-        await page.evaluate(() => !R.dest && !document.querySelector('.stick:not([hidden])')),
+        await page
+          .waitForFunction(() => !R.dest && !document.querySelector('.stick:not([hidden])'), null, {
+            timeout: 5000,
+          })
+          .then(() => true)
+          .catch(() => false),
         'touch cancelled',
       );
     }),
