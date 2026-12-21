@@ -351,7 +351,16 @@
       // The Mage College (north-west, across town from the church): a walled close between the
       // ring road and the town wall with the college hall round a courtyard and the Mage Tower,
       // the tallest thing in town. The rows out there leave it room.
-      const COLLEGE = { deg: 312, r: L.ring + 22 };
+      const COLLEGE = {
+        deg: 312,
+        r: L.ring + 22,
+        hall: [7, 2], // across, inward, from the close's centre
+        tower: [-9, -4],
+        hallLength: 24,
+        towerHeight: 36,
+        hallUrl: window.COLLEGE_GLB || 'college.glb',
+        towerUrl: window.MAGE_TOWER_GLB || 'mage-tower.glb',
+      };
       const inCollege = deg => deg > 293 && deg < 331;
       row(
         L.ring + L.street / 2 + 2.6,
@@ -474,9 +483,13 @@
         );
         LANDMARK.Church = [x, 16, z];
       }
-      // The Mage College's grey stand-ins, until the owner's Meshy models come: a low wall round
-      // the close, the college hall as four wings round a courtyard (a rune fountain in the middle),
-      // and the Mage Tower behind it, a slender spire with a pointed roof.
+      // The Mage College: a low wall round the close with a gate toward the ring road, the college
+      // hall (the owner's Meshy college.glb: wings round a courtyard with a rune fountain, 24 long,
+      // its entrance toward the gate) on the right, and the Mage Tower (mage-tower.glb, 36 tall,
+      // the tallest thing in town, its door toward the gate) on the left. Grey stand-ins wait in
+      // their places until the models load.
+      const collegeStandIns = [],
+        towerStandIns = [];
       {
         const [x, z] = at(COLLEGE.deg, COLLEGE.r),
           turn = inward(COLLEGE.deg),
@@ -484,7 +497,9 @@
             x + Math.cos(turn) * fx + Math.sin(turn) * fz,
             z - Math.sin(turn) * fx + Math.cos(turn) * fz,
           ];
-        // the close wall, with a gate on the side toward the ring road
+        COLLEGE.to = to;
+        COLLEGE.turn = turn;
+        // the close wall
         for (const [fx, fz, w, d] of [
           [0, -17, 34, 0.6],
           [-17, 0, 0.6, 34],
@@ -494,23 +509,25 @@
         ])
           box(w, 1.6, d, ...to(fx, fz), 0xc9c4b8, 0, turn);
         // the college hall: four wings round a courtyard
+        const [hx, hz] = COLLEGE.hall;
         for (const [fx, fz, w, d] of [
-          [0, 9, 18, 4],
-          [0, -5, 18, 4],
-          [-7, 2, 4, 10],
-          [7, 2, 4, 10],
+          [0, 10, 15, 4],
+          [0, -10, 15, 4],
+          [-5.5, 0, 4, 16],
+          [5.5, 0, 4, 16],
         ])
-          box(w, 6.5, d, ...to(fx, fz), 0xd2cec4, 0, turn);
-        cyl(1.4, 0.8, ...to(0, 2), 0x6f8fb8, 0, 16);
+          collegeStandIns.push(box(w, 6.5, d, ...to(hx + fx, hz + fz), 0xd2cec4, 0, turn));
+        collegeStandIns.push(cyl(1.4, 0.8, ...to(hx, hz), 0x6f8fb8, 0, 16));
         // the Mage Tower
-        const [tx, tz] = to(-9, -11);
-        cyl(3.2, 4, tx, tz, 0xc9c4b8, 0, 16);
-        cyl(2.2, 30, tx, tz, 0xd8d4ca, 4, 16, 1.9);
-        cyl(2.8, 1, tx, tz, 0x8a7a4a, 25, 16);
-        cyl(2.6, 9, tx, tz, 0x3f5a8a, 34, 16, 0.01);
-        const [cx, cz] = to(0, 2);
-        LANDMARK['Mage College'] = [cx, 9, cz];
-        LANDMARK['Mage Tower'] = [tx, 45, tz];
+        const [tx, tz] = to(...COLLEGE.tower);
+        towerStandIns.push(
+          cyl(5, 4, tx, tz, 0xc9c4b8, 0, 16),
+          cyl(3.2, 26, tx, tz, 0xd8d4ca, 4, 16, 2.6),
+          cyl(3, 6, tx, tz, 0x3f5a8a, 30, 16, 0.01),
+        );
+        const [cx, cz] = to(hx, hz);
+        LANDMARK['Mage College'] = [cx, 16, cz];
+        LANDMARK['Mage Tower'] = [tx, 39, tz];
       }
       // The town wall and its towers.
       const wallSeg = 56;
@@ -1390,6 +1407,35 @@
         scene.add(holder);
         apothecaryStandIns.forEach(o => (o.visible = false));
       });
+      // The Mage College hall and the Mage Tower: both models' fronts are on their +z side, turned
+      // toward the close's gate.
+      const placeCollege = (url, size, spot, hide) =>
+        loadModel(url, m => {
+          const box = new THREE.Box3().setFromObject(m),
+            k = size(box),
+            c = box.getCenter(new THREE.Vector3()),
+            holder = new THREE.Group(),
+            [x, z] = COLLEGE.to(...spot);
+          m.scale.setScalar(k);
+          m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+          holder.add(m);
+          holder.position.set(x, 0, z);
+          holder.rotation.y = COLLEGE.turn;
+          scene.add(holder);
+          hide.forEach(o => (o.visible = false));
+        });
+      placeCollege(
+        COLLEGE.hallUrl,
+        b => COLLEGE.hallLength / (b.max.z - b.min.z),
+        COLLEGE.hall,
+        collegeStandIns,
+      );
+      placeCollege(
+        COLLEGE.towerUrl,
+        b => COLLEGE.towerHeight / (b.max.y - b.min.y),
+        COLLEGE.tower,
+        towerStandIns,
+      );
       loadModel(CHURCH.url, m => {
         const box = new THREE.Box3().setFromObject(m),
           k = CHURCH.length / (box.max.x - box.min.x),
