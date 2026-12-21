@@ -3,7 +3,9 @@ const phone = { seed: 'style', viewport: { width: 360, height: 680 } };
 module.exports = {
   'appearance changes are local to the champion and survive reload': () =>
     withPage(phone, async page => {
-      const click = s => page.click(s, { timeout: 6000 });
+      // Generous: the editor's 3D preview can take a while to open when it is the first test run
+      // on a cold machine (as on GitHub, where a 6 s limit once ran out).
+      const click = s => page.click(s, { timeout: 30000 });
       await page.evaluate(() => {
         SET.town = 'map';
         S.heroAsked = true;
@@ -127,7 +129,7 @@ module.exports = {
         heroOpen('new');
       });
       await wait3d(page);
-      const click = s => page.click(s, { timeout: 7000 });
+      const click = s => page.click(s, { timeout: 30000 });
       await click('#hero .tailor');
       await click('[data-key=cut][data-n="4"]');
       await click('[data-tab=Face]');
