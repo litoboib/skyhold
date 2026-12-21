@@ -1,5 +1,5 @@
 const { withPage, started, eq, ok } = require('./lib');
-const phone = { seed: 'new-hold', viewport: { width: 360, height: 640 } };
+const phone = { seed: 'new-hold', viewport: { width: 640, height: 360 } };
 function setup() {
   S.heroAsked = true;
   SET.t3d = false;

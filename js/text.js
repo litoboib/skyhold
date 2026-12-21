@@ -40,6 +40,7 @@ export const TEXT = {
 
   // ---------- lobby and tabs (index.html) ----------
   'lobby.town': 'Town',
+  'turn.phone': 'Turn your phone sideways to play.',
   'lobby.settings': 'Settings',
   'lobby.menu': 'Menu',
   'lobby.champions': 'Champions',

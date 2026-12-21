@@ -2,7 +2,7 @@ const { withPage, eq } = require('./lib');
 
 module.exports = {
   'the leader can aim from the wheel without selecting a champion or showing idle rings': () =>
-    withPage({ seed: 'wheel-preview', viewport: { width: 360, height: 640 } }, async page => {
+    withPage({ seed: 'wheel-preview', viewport: { width: 640, height: 360 } }, async page => {
       await page.evaluate(() => {
         SET.t3d = false;
         S.heroAsked = true;

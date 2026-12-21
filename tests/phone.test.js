@@ -63,8 +63,24 @@ const problems = page =>
     return [...new Set(out)];
   });
 
-module.exports = Object.fromEntries(
-  Object.entries(PHONES).map(([phone, viewport]) => [
+const upright = async (viewport, touch) => {
+  let shown;
+  await withPage({ viewport, touch }, async page => {
+    shown = await page.evaluate(() => getComputedStyle(byId('turn')).display !== 'none');
+  });
+  return shown;
+};
+
+module.exports = Object.fromEntries([
+  [
+    'a phone held upright is asked to turn sideways; sideways, a computer or a mouse is not',
+    async () => {
+      eq(await upright({ width: 360, height: 640 }, true), true, 'upright phone');
+      eq(await upright({ width: 640, height: 360 }, true), false, 'sideways phone');
+      eq(await upright({ width: 400, height: 820 }, false), false, 'narrow window with a mouse');
+    },
+  ],
+  ...Object.entries(PHONES).map(([phone, viewport]) => [
     `${phone}: every screen fits and every button is big enough to tap`,
     () =>
       withPage({ viewport, touch: true }, async page => {
@@ -132,4 +148,4 @@ module.exports = Object.fromEntries(
         eq(seen, {}, 'problems');
       }),
   ]),
-);
+]);

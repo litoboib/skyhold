@@ -212,7 +212,7 @@ async function build() {
         start_url: './',
         scope: './',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'landscape',
         background_color: '#e8def2',
         theme_color: '#5a4bb5',
         icons: [
