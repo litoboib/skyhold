@@ -10,7 +10,8 @@
 // What it does to each model:
 // - textures: only the colour texture is kept (the game's lighting does not use normal, roughness,
 //   metal or occlusion maps), at most 1024 x 1024, as WebP;
-// - animations: frames that a straight line between their neighbours would give are dropped;
+// - animations: frames that a straight line between their neighbours would give are dropped,
+//   and a bone's move or size that never changes is set on the bone instead of kept as a track;
 // - shape: duplicate data removed, then quantized and compressed with meshopt, which the game's
 //   loader unpacks (the same squeezing as the packed art in js/assets3d.js);
 // - its triangle count is checked against the sizes in art/custom/README.md (a warning, not a stop).
@@ -40,14 +41,50 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   // Animations a model brings that the game never plays, left out to keep the download small.
   UNUSED = /** @type {Record<string, string[]>} */ ({
     'tank-meshy': ['Left_Slash', 'Walk_Backward_with_Sword_Shield'],
+    // The Blacksmith at the smithy in Stonebridge (assets/packs/town-npc-blacksmith.glb) stands
+    // and nods: idle and agree.
+    'npc-blacksmith-source': ['wait'],
   });
 
 const io = await glbIO();
+// A bone's move or size that stays the same for a whole animation (most bones only turn) is
+// set on the bone once instead, and its track left out: the same look, a smaller download.
+// Only when every animation holds it at the same value, so switching clips changes nothing.
+function still(doc) {
+  const held = new Map();
+  for (const a of doc.getRoot().listAnimations())
+    for (const c of a.listChannels()) {
+      const path = c.getTargetPath(),
+        node = c.getTargetNode(),
+        out = c.getSampler()?.getOutput();
+      if (!node || !out || path === 'rotation' || path === 'weights') continue;
+      const v = out.getArray(),
+        k = v.length / out.getCount();
+      let same = true;
+      for (let i = k; i < v.length && same; i++) if (Math.abs(v[i] - v[i % k]) > 1e-5) same = false;
+      const key = node.getName() + ' ' + path,
+        first = Array.from(v.slice(0, k)),
+        h = held.get(key) || { node, path, value: first, ok: true, channels: [] };
+      h.ok = h.ok && same && first.every((x, i) => Math.abs(x - h.value[i]) <= 1e-5);
+      h.channels.push(c);
+      held.set(key, h);
+    }
+  for (const h of held.values()) {
+    if (!h.ok) continue;
+    if (h.path === 'translation') h.node.setTranslation(h.value);
+    else h.node.setScale(h.value);
+    for (const c of h.channels) {
+      c.getSampler()?.dispose();
+      c.dispose();
+    }
+  }
+}
 // One model, shrunk: the GLB to write and what it holds.
 async function shrink(file) {
   const doc = await io.read(file),
     unused = UNUSED[path.basename(file, '.glb')] || [];
   for (const a of doc.getRoot().listAnimations()) if (unused.includes(a.getName())) a.dispose();
+  still(doc);
   // Only the colour texture is used: the others are dropped before anything is written.
   for (const m of doc.getRoot().listMaterials()) {
     m.setNormalTexture(null);

@@ -11,6 +11,7 @@ import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, iBlocked, inPanel, inTap } from './interior.js';
 import { TW, twBlocked, twPanel, twTap } from './townwalk.js';
 import { NEAR, nearOf } from './nearby.js';
+import { SQ } from './square3d.js';
 
 const KEY_DIR = {
   ArrowUp: [0, -1],
@@ -35,6 +36,7 @@ export function keyScene() {
     return !!(e && e.getClientRects().length);
   };
   if (shown('journal')) return '';
+  if (SQ.open && shown('sqv')) return 'square';
   if (R && shown('rcv')) return 'raid';
   if (IN && shown('icv')) return 'inside';
   if (TW && shown('tcv')) return 'town';
@@ -67,6 +69,12 @@ function keyWalk() {
   keyRaf = 0;
   const dir = keyDir(),
     sc = keyScene();
+  // The Stonebridge preview walks by direction (js/square3d.js).
+  if (sc === 'square') {
+    SQ.dir = dir;
+    if (dir) keyRaf = requestAnimationFrame(keyWalk);
+    return;
+  }
   if (!dir || (sc !== 'town' && sc !== 'inside')) return;
   const G = sc === 'town' ? TW : IN,
     you = G.you,
@@ -138,6 +146,7 @@ export function stickWalk(d) {
   stickDir = d;
   if (d && !keyRaf) keyRaf = requestAnimationFrame(keyWalk);
   if (d || keyDir()) return;
+  if (keyScene() === 'square') SQ.dir = null;
   const sc = keyScene(),
     you = sc === 'town' ? TW.you : sc === 'inside' ? IN.you : null;
   if (you) you.path = [];
@@ -153,6 +162,8 @@ document.addEventListener('keydown', e => {
     if (keyRaid(key)) e.preventDefault();
     return;
   }
+  // In the Stonebridge preview only the arrow keys work (Escape closes it, js/square3d.js).
+  if (sc === 'square' && !KEY_DIR[key]) return;
   const G = sc === 'town' ? TW : IN;
   if (KEY_DIR[key]) {
     e.preventDefault();
@@ -177,6 +188,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => {
   const key = keyOf(e);
   if (!keysHeld.delete(key) || keyDir()) return;
+  if (keyScene() === 'square') SQ.dir = null;
   const sc = keyScene(),
     you = sc === 'town' ? TW.you : sc === 'inside' ? IN.you : null;
   if (you) you.path = [];
@@ -214,7 +226,8 @@ function sayScene(sc) {
 }
 setInterval(() => {
   const sc = keyScene();
-  if (!sc) return;
+  // (The Stonebridge preview describes itself in its title and hint.)
+  if (!sc || sc === 'square') return;
   const id = { raid: 'rcv', inside: 'icv', town: 'tcv' }[sc],
     cv = byId(id);
   let d = document.getElementById('cvsay');

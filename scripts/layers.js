@@ -17,6 +17,7 @@ module.exports = {
     'monsters.js',
     'packs.js',
     'skills.js',
+    'stonebridgesolids.js',
     'text.js',
   ],
   // What happens: the save, battles, the town, champions, items.
@@ -37,6 +38,7 @@ module.exports = {
     'relationships.js',
     'savecheck.js',
     'settings.js',
+    'stonebridge.js',
     'tactics.js',
     'town.js',
     'units.js',

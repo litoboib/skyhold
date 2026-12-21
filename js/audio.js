@@ -141,6 +141,8 @@ function setUI() {
   byId('smute').checked = SET.muted;
   byId('sanim').checked = SET.anim !== false;
   byId('s3d').checked = SET.t3d !== false;
+  byId('ssq').checked = SET.sq === true;
+  byId('ssq').disabled = SET.t3d === false;
   const sg = byId('sgfx');
   sg.value = GFX[SET.gfx] ? SET.gfx : 'auto';
   sg.options[0].textContent = t('set.gfx.autoHere', { level: GFX[gfxAuto()].n });
@@ -221,6 +223,12 @@ byId('sts').onchange = e => {
   SET.ts = Number(e.target.value);
   saveSet();
   applyTextSize();
+};
+// The Stonebridge preview (js/square3d.js): a button for it in the Town's streets.
+byId('ssq').onchange = e => {
+  SET.sq = e.target.checked;
+  saveSet();
+  if (UI.tab === 'town') draw();
 };
 byId('s3d').onchange = e => {
   SET.t3d = e.target.checked;

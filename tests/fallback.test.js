@@ -76,7 +76,11 @@ module.exports = {
       await page.evaluate(() => (document.getElementById('townwalk').style.display = 'none'));
       await page.waitForTimeout(800);
       await page.evaluate(() => (document.getElementById('townwalk').style.display = ''));
-      await page.waitForTimeout(800);
+      // The view looks at its picture again once it is back (every T3_BLANK.gap ms): wait for
+      // that look, which either finds the town drawn or switches 3D off.
+      await page
+        .waitForFunction(() => t3Broken || (T3 && T3.ok), null, { timeout: 15000 })
+        .catch(() => {});
       const r = await page.evaluate(() => [t3Broken, T3.ok, !!TW.raf]);
       eq(r, [false, true, true], '3D still on and the town loop alive');
       await page.reload();

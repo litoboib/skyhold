@@ -65,6 +65,11 @@ with no home and stay at an inn (details to design with the owner).
 - **Two builds for art:** new models (`art/custom/*.glb`) are never packed into the game file.
   `node scripts/packs.mjs` shrinks them into `assets/packs/`; the phone app (`dist/app`) downloads
   them, the single file goes without (those champions keep the usual body). README: "3D art".
+- **Stonebridge (the new town):** its layout and walking rules are `js/stonebridge.js`; the grey
+  box (`tools/greybox/`) is where buildings are placed. After moving a building or changing a
+  model there, run `node scripts/stonebridgedata.mjs` (what blocks walking and where each model
+  stands) then `node scripts/townpacks.mjs` (the game's lighter copies, `assets/packs/town-*`).
+  The preview (Settings, "Stonebridge preview") is `js/square3d.js`.
 - Randomness that changes what happens goes through `rand()` in core.js (visual touches may use
   Math.random, only in the files lint allows), so a seed (`SKYHOLD_SEED`) replays a game.
 

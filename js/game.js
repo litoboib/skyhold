@@ -16,6 +16,8 @@ import * as m_dungeons from './dungeons.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
+import * as m_stonebridgesolids from './stonebridgesolids.js';
+import * as m_stonebridge from './stonebridge.js';
 import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
@@ -58,6 +60,7 @@ import * as m_wanderview from './wanderview.js';
 import * as m_interior from './interior.js';
 import * as m_townwalk from './townwalk.js';
 import * as m_townwalkdraw from './townwalkdraw.js';
+import * as m_square3d from './square3d.js';
 import * as m_townfx from './townfx.js';
 import * as m_town3d from './town3d.js';
 import * as m_town3dbuild from './town3dbuild.js';
@@ -94,6 +97,8 @@ for (const m of [
   m_life,
   m_ingredients,
   m_packs,
+  m_stonebridgesolids,
+  m_stonebridge,
   m_platform,
   m_hooks,
   m_hold,
@@ -136,6 +141,7 @@ for (const m of [
   m_interior,
   m_townwalk,
   m_townwalkdraw,
+  m_square3d,
   m_townfx,
   m_town3d,
   m_town3dbuild,

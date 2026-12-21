@@ -618,6 +618,16 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
   - the single file (`dist/skyhold.html`) leaves them out, and those champions keep the usual body.
     A model that fails to arrive (or takes over 20 seconds) is skipped the same way. Each must be
     under 400 KB (`tests/budget.test.js`); `tests/packs.test.js` checks all of the above.
+  - Stonebridge's buildings, stalls, trees and lamps travel the same way, as
+    `assets/packs/town-<name>.glb`: `node scripts/townpacks.mjs` makes them from the grey box's
+    models (`tools/greybox/`), lighter for a phone (buildings about 8,000 triangles, houses 2,500,
+    props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
+    The preview (`js/square3d.js`) shows a loading screen while they download; the single file
+    shows grey shapes of the same size in their places.
+  - The shopkeepers (`KEEPERS` in `js/square3d.js`, such as the Blacksmith at the smithy) are
+    rigged models of their own: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
+    assets/packs/town-npc-<who>.glb` shrinks one. Each stands in its building's open front, as
+    tall as your champion, plays its idle animation and greets you as you come up.
 - **Bare shapes** (a big sculpt with no skeleton) move as a puppet: breathing, a bob and lean when
   walking, a swing when casting, a fall; tinted in the champion's colour. Shrink one first:
 
@@ -792,6 +802,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
+  stonebridge.js    Stonebridge, the new town: its layout, levels, stairs and walking rules (route finding too)
+  stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
+  stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
+  square3d.js       The Stonebridge preview: the Great Square in 3D (Settings turns it on)
   town3d.js         The town in 3D, part 1: quality levels (GFX), the scene, the kit, materials
   town3dbuild.js    The town in 3D, part 2: buildings and grounds from the kit
   town3dfig.js      The town in 3D, part 3: champion and monster figures, animations, T3CUSTOM

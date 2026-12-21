@@ -917,6 +917,15 @@ export const TEXT = {
   'wander.party': 'In the party, strolling the town between battles.',
   'wander.reserve': 'In the reserve with no job, so wandering the town.',
 
+  // ---------- the Stonebridge preview (js/square3d.js) ----------
+  'sq.go': 'Stonebridge',
+  'sq.back': 'Leave Stonebridge',
+  'sq.title': 'Stonebridge: the Great Square (preview)',
+  'sq.loading': 'Loading Stonebridge…',
+  'sq.loaded': '{n} of {all} buildings',
+  'sq.hint': 'Drag the left side to walk, or tap where to go. The stairs lead up to the terrace.',
+  'set.sq': 'Stonebridge preview (the Great Square)',
+
   // ---------- the town streets (js/townwalk.js) ----------
   'walk.start':
     'You walk the streets as <b>{name}</b>. Drag the left side of the screen to walk. Tap a building or a champion to go to them.',

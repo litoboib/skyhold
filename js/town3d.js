@@ -573,12 +573,15 @@ function t3LoadAll() {
     // Models kept as separate files (js/packs.js): downloaded, and given up on after
     // PACK_WAIT ms so a slow connection never holds the view back (the champion keeps the usual
     // body until it arrives).
-    packs = Object.entries(packUrls()).map(([n, url]) =>
-      Promise.race([
-        loader.loadAsync(url).then(rig(n), failed(n)),
-        new Promise(ok => setTimeout(ok, PACK_WAIT)),
-      ]),
-    );
+    // (The app's list also holds the town's models, town-*, which js/square3d.js loads itself.)
+    packs = Object.entries(packUrls())
+      .filter(([n]) => !n.startsWith('town-'))
+      .map(([n, url]) =>
+        Promise.race([
+          loader.loadAsync(url).then(rig(n), failed(n)),
+          new Promise(ok => setTimeout(ok, PACK_WAIT)),
+        ]),
+      );
   view.mats = mats;
   // Clips are packed as 16-bit integers in base64 (scripts/pack3d.mjs): times in milliseconds,
   // rotations × 32767, positions in millimetres.

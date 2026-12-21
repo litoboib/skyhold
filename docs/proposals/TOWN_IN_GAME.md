@@ -49,15 +49,18 @@ on dungeon level 1.
    by touch. Panels move to the sides; the bottom tab bar becomes a side bar or a short top row.
    The phone tests check sideways sizes as well as today's upright ones. The game is still
    playable upright during the move; the owner decides when upright is dropped.
-2. **The town's layout as data.** Stonebridge's streets, building spots, districts, levels and
+2. **(Started.)** **The town's layout as data.** Stonebridge's streets, building spots, districts, levels and
    stairs move out of the grey box into a data file (`js/stonebridge.js`), following the layers
    rule: plain data and rules, no drawing. The grey box reads the same file, so the two can
    never drift apart.
-3. **Walking with heights.** The town walk learns ground height: walking up and down stairs, a
+3. **(Started: the rules and the grey box's Walk button.)** **Walking with heights.** The town walk learns ground height: walking up and down stairs, a
    level's edge as a wall you cannot step off, the camera following your height. Taps on a
    building still walk you to its door. Tests walk a champion up the grand stair and along the
-   quay.
-4. **The first district in 3D: the Great Square.** Only the square and its first ring of
+   quay. Buildings, stalls, trees, lamps and the canal are in the way: where a champion cannot
+   stand is read from the grey box's models by `node scripts/stonebridgedata.mjs` into
+   `js/stonebridgesolids.js` (run it again after moving a building or changing a model).
+4. **(Started: a preview, turned on in Settings.)** **The first district in 3D: the Great
+   Square.** Only the square and its first ring of
    buildings, with the owner's models, near and far copies, joined copies, night lights and the
    mist. The speed tests measure it against the budget before anything else is added.
 5. **The game's buildings find their homes.** Today's buildings move into Stonebridge (see
