@@ -343,34 +343,56 @@
       // a small yard with the inn behind it (built further down), so the rows leave room.
       const QUARTER = { deg: 164, r: L.ring + 26, yard: 7 };
       const inQuarter = (deg, a) => Math.abs(deg - QUARTER.deg) < a;
+      // The Mage College (north-west, across town from the church): a walled close between the
+      // ring road and the town wall with the college hall round a courtyard and the Mage Tower,
+      // the tallest thing in town. The rows out there leave it room.
+      const COLLEGE = { deg: 312, r: L.ring + 22 };
+      const inCollege = deg => deg > 293 && deg < 331;
       row(
         L.ring + L.street / 2 + 2.6,
         3.8,
         4.2,
         1,
-        deg => (deg > 20 && deg < 70) || inQuarter(deg, 14),
+        deg => (deg > 20 && deg < 70) || inCollege(deg) || inQuarter(deg, 14),
       );
-      row(L.ring + 12, 3.6, 4, 1, deg => (deg > 20 && deg < 70) || inQuarter(deg, 15));
+      row(
+        L.ring + 12,
+        3.6,
+        4,
+        1,
+        deg => (deg > 20 && deg < 70) || inCollege(deg) || inQuarter(deg, 15),
+      );
       row(
         L.ring + 20,
         3.6,
         4,
         1,
-        deg => (deg > 20 && deg < 70) || deg > 340 || deg < 15 || (deg > 148 && deg < 182),
+        deg =>
+          (deg > 20 && deg < 70) ||
+          inCollege(deg) ||
+          deg > 340 ||
+          deg < 15 ||
+          (deg > 148 && deg < 182),
       );
       row(
         L.ring + 28,
         3.6,
         4,
         1,
-        deg => (deg > 20 && deg < 70) || deg > 330 || deg < 25 || (deg > 150 && deg < 182),
+        deg =>
+          (deg > 20 && deg < 70) ||
+          inCollege(deg) ||
+          deg > 330 ||
+          deg < 25 ||
+          (deg > 150 && deg < 182),
       );
       row(
         L.ring + 36,
         3.6,
         4,
         1,
-        deg => (deg > 20 && deg < 70) || deg > 330 || deg < 25 || inQuarter(deg, 8),
+        deg =>
+          (deg > 20 && deg < 70) || inCollege(deg) || deg > 330 || deg < 25 || inQuarter(deg, 8),
       );
 
       // The named buildings of the first district, larger than the houses around them.
@@ -446,6 +468,44 @@
           cyl(1.6, 5, sx, sz, 0x7d7a74, 9, 4, 0.01),
         );
         LANDMARK.Church = [x, 16, z];
+      }
+      // The Mage College's grey stand-ins, until the owner's Meshy models come: a low wall round
+      // the close, the college hall as four wings round a courtyard (a rune fountain in the middle),
+      // and the Mage Tower behind it, a slender spire with a pointed roof.
+      {
+        const [x, z] = at(COLLEGE.deg, COLLEGE.r),
+          turn = inward(COLLEGE.deg),
+          to = (fx, fz) => [
+            x + Math.cos(turn) * fx + Math.sin(turn) * fz,
+            z - Math.sin(turn) * fx + Math.cos(turn) * fz,
+          ];
+        // the close wall, with a gate on the side toward the ring road
+        for (const [fx, fz, w, d] of [
+          [0, -17, 34, 0.6],
+          [-17, 0, 0.6, 34],
+          [17, 0, 0.6, 34],
+          [-10, 17, 14, 0.6],
+          [10, 17, 14, 0.6],
+        ])
+          box(w, 1.6, d, ...to(fx, fz), 0xc9c4b8, 0, turn);
+        // the college hall: four wings round a courtyard
+        for (const [fx, fz, w, d] of [
+          [0, 9, 18, 4],
+          [0, -5, 18, 4],
+          [-7, 2, 4, 10],
+          [7, 2, 4, 10],
+        ])
+          box(w, 6.5, d, ...to(fx, fz), 0xd2cec4, 0, turn);
+        cyl(1.4, 0.8, ...to(0, 2), 0x6f8fb8, 0, 16);
+        // the Mage Tower
+        const [tx, tz] = to(-9, -11);
+        cyl(3.2, 4, tx, tz, 0xc9c4b8, 0, 16);
+        cyl(2.2, 30, tx, tz, 0xd8d4ca, 4, 16, 1.9);
+        cyl(2.8, 1, tx, tz, 0x8a7a4a, 25, 16);
+        cyl(2.6, 9, tx, tz, 0x3f5a8a, 34, 16, 0.01);
+        const [cx, cz] = to(0, 2);
+        LANDMARK['Mage College'] = [cx, 9, cz];
+        LANDMARK['Mage Tower'] = [tx, 45, tz];
       }
       // The town wall and its towers.
       const wallSeg = 56;
