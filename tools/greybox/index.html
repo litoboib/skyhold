@@ -350,7 +350,7 @@
         L.ring - L.street / 2 - 2.6,
         4.2,
         'BAECABEA',
-        deg => nearLandmark(deg, 133, 150) || nearLandmark(deg, 249, 273),
+        deg => nearLandmark(deg, 133, 150) || nearLandmark(deg, 243, 273),
       );
       // The Inn Quarter (7 on the map) lies south-south-east, between the ring road and the wall:
       // a small yard with the inn behind it (built further down), so the rows leave room.
@@ -469,6 +469,9 @@
       landmark('Tavern', TAVERN.deg, TAVERN.r, 8, 6.5, 2);
       landmark("Wayfarers' Lodge", LODGE.deg, LODGE.r, 11, 8, 2);
       landmark("Explorers' Inn", HOSTEL.deg, HOSTEL.r, 8, 6.5, 2);
+      // The Enchanter's Workshop: tiny (bigger inside, the enchanter says), squeezed in beside the
+      // Blacksmith, a grey stand-in until its Meshy model comes.
+      landmark("Enchanter's Workshop", 251.5, L.ring - 4.2, 2.6, 2.8, 1);
       const smithy = landmark(
         'Blacksmith',
         261,
