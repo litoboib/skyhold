@@ -333,12 +333,17 @@
         apothecaryStandIns = [];
       // The tavern (where party members meet, make friends and hear rumours) takes the first row's
       // place on the square's west side, just north of the West Gate street, facing the market.
+      // The Town Hall stands at the head of the square, on its north side just west of the street to
+      // the Keep (the notice board is across that street), facing the fountain, its clock tower
+      // in the middle.
+      const TOWN_HALL = { deg: 343, r: L.square + 4 };
       const TAVERN = { deg: 291, r: L.square + 3.2 };
       modelRow(
         L.square + 3.2,
         4.4,
         'CADCECB',
-        deg => nearLandmark(deg, 86, 126) || nearLandmark(deg, 273, 310),
+        deg =>
+          nearLandmark(deg, 86, 126) || nearLandmark(deg, 273, 310) || nearLandmark(deg, 322, 361),
       );
       {
         const [x, z] = at(APOTHECARY.deg, L.square + 3.2);
@@ -465,6 +470,9 @@
           (h + 5) / 2,
           -d / 2 + 1.2,
         ),
+      );
+      landmark('Town Hall', TOWN_HALL.deg, TOWN_HALL.r, 10, 7, 2, (g, w, d, h) =>
+        part(g, new THREE.BoxGeometry(2.4, h + 6, 2.4), 0xb0aca2, 0, (h + 6) / 2, 0),
       );
       landmark('Tavern', TAVERN.deg, TAVERN.r, 8, 6.5, 2);
       landmark("Wayfarers' Lodge", LODGE.deg, LODGE.r, 11, 8, 2);
