@@ -1,7 +1,7 @@
 // All battle fixtures use Goblin Town. Each browser context has its own save.
 const { withPage, eq, started } = require('./lib');
 
-const phone = { seed: 'tactics', viewport: { width: 360, height: 640 }, touch: true };
+const phone = { seed: 'tactics', viewport: { width: 640, height: 360 }, touch: true };
 function setup() {
   SET.t3d = false;
   SET.town = 'map';

@@ -1,5 +1,5 @@
 const { withPage, eq, ok } = require('./lib');
-const phone = { seed: 'steady-thumb', viewport: { width: 360, height: 640 }, touch: true };
+const phone = { seed: 'steady-thumb', viewport: { width: 640, height: 360 }, touch: true };
 
 function start() {
   SET.t3d = false;
@@ -12,9 +12,9 @@ function start() {
 }
 
 async function hold(page) {
-  await page.mouse.move(90, 320);
+  await page.mouse.move(90, 200);
   await page.mouse.down();
-  await page.mouse.move(90, 270);
+  await page.mouse.move(90, 150);
   ok(await page.evaluate(() => !!R.dest), 'first step');
 }
 
@@ -87,8 +87,8 @@ module.exports = {
       const input = await page.context().newCDPSession(page);
       const touch = (type, y) =>
         input.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 90, y }] : [] });
-      await touch('touchStart', 320);
-      await touch('touchMove', 270);
+      await touch('touchStart', 200);
+      await touch('touchMove', 150);
       ok(await page.evaluate(() => !!R.dest), 'touch started');
       await touch('touchCancel');
       // A slow machine may handle the cancel a frame later: wait for it rather than look once.

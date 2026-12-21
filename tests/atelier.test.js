@@ -1,5 +1,5 @@
 const { withPage, started, wait3d, eq, ok } = require('./lib');
-const phone = { seed: 'style', viewport: { width: 360, height: 680 } };
+const phone = { seed: 'style', viewport: { width: 680, height: 360 } };
 module.exports = {
   'appearance changes are local to the champion and survive reload': () =>
     withPage(phone, async page => {

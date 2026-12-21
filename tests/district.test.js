@@ -1,5 +1,5 @@
 const { withPage, eq, ok } = require('./lib');
-const phone = { seed: 'south-gate', viewport: { width: 360, height: 640 } };
+const phone = { seed: 'south-gate', viewport: { width: 640, height: 360 } };
 function town() {
   SET.t3d = false;
   S.heroAsked = true;

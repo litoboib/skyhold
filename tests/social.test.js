@@ -1,7 +1,7 @@
 const { withPage, eq, ok, started } = require('./lib');
 module.exports = {
   'street conversations and a shared meal persist across visits': () =>
-    withPage({ seed: 'daily', viewport: { width: 360, height: 640 } }, async page => {
+    withPage({ seed: 'daily', viewport: { width: 640, height: 360 } }, async page => {
       const name = await page.evaluate(() => {
         SET.town = 'walk';
         SET.t3d = false;

@@ -1,11 +1,12 @@
-// The game on phones: a small portrait screen and a landscape one, with touch. Nothing may stick
+// The game on phones held sideways (the owner's choice: sideways only), a small screen and a
+// large one, with touch. Nothing may stick
 // out past the screen's sides, and every button must take taps from a finger-sized area
 // (28 × 28 pixels around its middle; small buttons may reach past their drawn edge).
 const { withPage, newGame, eq } = require('./lib');
 
 const PHONES = {
-  'small portrait phone': { width: 360, height: 640 },
-  'landscape phone': { width: 844, height: 390 },
+  'small sideways phone': { width: 640, height: 360 },
+  'large sideways phone': { width: 844, height: 390 },
 };
 
 // Problems on the screen as shown: elements past the sides, buttons too small to tap.
@@ -29,6 +30,8 @@ const problems = page =>
     // Map walkers (.wkr) are left out: one near the island's edge loses a sliver of its tap area
     // to the edge, and they are also reached in the streets.
     for (const e of document.querySelectorAll('button:not(.wkr), select, input')) {
+      // Short sideways screens scroll panels: a player scrolls a button into view first.
+      e.scrollIntoView({ block: 'center', inline: 'nearest' });
       const r = e.getBoundingClientRect();
       if (!r.width || !r.height || e.disabled) continue;
       const cx = r.left + r.width / 2,
@@ -60,8 +63,24 @@ const problems = page =>
     return [...new Set(out)];
   });
 
-module.exports = Object.fromEntries(
-  Object.entries(PHONES).map(([phone, viewport]) => [
+const upright = async (viewport, touch) => {
+  let shown;
+  await withPage({ viewport, touch }, async page => {
+    shown = await page.evaluate(() => getComputedStyle(byId('turn')).display !== 'none');
+  });
+  return shown;
+};
+
+module.exports = Object.fromEntries([
+  [
+    'a phone held upright is asked to turn sideways; sideways, a computer or a mouse is not',
+    async () => {
+      eq(await upright({ width: 360, height: 640 }, true), true, 'upright phone');
+      eq(await upright({ width: 640, height: 360 }, true), false, 'sideways phone');
+      eq(await upright({ width: 400, height: 820 }, false), false, 'narrow window with a mouse');
+    },
+  ],
+  ...Object.entries(PHONES).map(([phone, viewport]) => [
     `${phone}: every screen fits and every button is big enough to tap`,
     () =>
       withPage({ viewport, touch: true }, async page => {
@@ -129,4 +148,4 @@ module.exports = Object.fromEntries(
         eq(seen, {}, 'problems');
       }),
   ]),
-);
+]);

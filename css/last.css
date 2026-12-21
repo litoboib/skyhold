@@ -183,3 +183,245 @@
   font: inherit;
   font-weight: bold;
 }
+
+/* ---------- Sideways screens (docs/proposals/TOWN_IN_GAME.md, step 1) ----------
+   The phone is held sideways: the game fills the screen, the tabs run down the left side as a
+   rail, and on the town the guide floats over the view instead of pushing it down. */
+:root {
+  --rail: 84px;
+}
+body {
+  max-width: none;
+  padding: 0;
+}
+#lobby {
+  height: 100dvh;
+  min-height: 0;
+  border-radius: 0;
+  border: 0;
+}
+#game:not([hidden]) {
+  display: block;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 8px 10px 12px calc(var(--rail) + 8px);
+}
+#game > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+#game > .tabs {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--rail);
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 6px;
+  z-index: 20;
+  background: linear-gradient(90deg, var(--sky1), transparent);
+}
+#game > .tabs button {
+  flex: 0 0 auto;
+  min-height: 56px;
+  white-space: normal;
+}
+#game #island {
+  aspect-ratio: auto;
+  height: calc(100dvh - 20px);
+}
+/* On the town the guide floats over the top of the view, small, and lets taps through. */
+#game:has(#island:not([hidden])) > .fairy {
+  position: fixed;
+  top: 48px;
+  left: calc(var(--rail) + 8px);
+  right: 10px;
+  justify-content: center;
+  margin: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+#game:has(#island:not([hidden])) > .fairy p {
+  max-width: 460px;
+  opacity: 0.92;
+}
+/* The guide is compact on every screen: a short screen has little height to spare. */
+#game > .fairy {
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#game > .fairy p {
+  font-size: calc(13px * var(--ts, 1));
+  padding: 6px 10px;
+}
+#game > .fairy .fi {
+  font-size: calc(22px * var(--ts, 1));
+}
+/* Battles use the whole width: the stick and skills sit at the screen's sides. */
+#raid .rwrap {
+  max-width: none;
+}
+/* Building panels on the map: from under the top chips to above the bottom bar, at the side. */
+#game #island .ip {
+  top: 48px;
+  bottom: 52px;
+  max-height: none;
+  width: min(49%, 380px);
+}
+/* The lobby sideways: the island floats on the right, the guide and the Town button on the left,
+   the menu along the bottom. */
+#lobby .lart {
+  left: auto;
+  right: 3%;
+  top: 48px;
+  width: auto;
+  height: calc(100% - 128px);
+  max-width: 50%;
+}
+#lobby .lfairy {
+  right: auto;
+  width: min(48%, 420px);
+  top: 100px;
+  bottom: auto;
+}
+#lobby .lb {
+  width: min(48%, 320px);
+}
+/* Rooms use the whole width too. */
+#inside .iwrap {
+  max-width: none;
+}
+@media (max-height: 380px) {
+  #lobby .lfairy {
+    width: 58%;
+    top: 92px;
+  }
+  #lobby #lsay {
+    font-size: calc(13px * var(--ts, 1));
+    padding: 7px 10px;
+  }
+  #lobby .lart {
+    max-width: 38%;
+  }
+  #lobby .lb {
+    bottom: 76px;
+    padding: 10px 14px;
+  }
+}
+/* The inventory sideways: the champion and their gear on the left, the bag or stash on the right,
+   both fitting the screen's height. */
+@media (min-width: 600px) {
+  #stashv .dwrap {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  #stashv .doll .sl {
+    height: 40px;
+  }
+  #stashv .dfig {
+    min-height: 0;
+  }
+  #stashv .dgrid {
+    max-height: calc(100dvh - 150px);
+  }
+  #stashv .dp {
+    width: 38px;
+    height: 38px;
+  }
+}
+@media (min-width: 600px) and (max-height: 380px) {
+  #stashv .doll .sl {
+    height: 35px;
+  }
+  #stashv .doll .sl small {
+    font-size: calc(8.5px * var(--ts, 1));
+  }
+}
+/* Settings sideways: two columns of controls, scrolling if the screen is shorter still. */
+@media (min-width: 600px) {
+  .sdlg {
+    padding: 8px;
+  }
+  .sbox {
+    max-width: 600px;
+    max-height: 100%;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: center;
+  }
+  .sbox > h3,
+  .sbox > .pd,
+  .sbox > .serr,
+  .sbox > #sdone {
+    grid-column: 1 / -1;
+  }
+  .sbox > .s3dwhy {
+    grid-column: 2;
+  }
+  .hcard {
+    max-width: 600px;
+  }
+  .sbox > h3 {
+    margin-bottom: 4px;
+  }
+}
+/* The journal sideways: its title and tabs in a column on the left, the page on the right. */
+@media (min-width: 600px) {
+  #journal {
+    width: min(96vw, 860px);
+    height: min(94dvh, 600px);
+  }
+  #journal[open] {
+    flex-direction: row;
+  }
+  #journal header {
+    flex: 0 0 min(34%, 240px);
+    overflow-y: auto;
+    border-bottom: 0;
+    border-right: 1px solid #be965966;
+    padding: 10px;
+  }
+  #journal h2 {
+    font-size: 1.4em;
+  }
+  #journal nav {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #journal main {
+    flex: 1;
+    min-width: 0;
+  }
+}
+/* Skyhold is played sideways: a touch phone held upright is asked to turn. (The installed app
+   opens sideways by itself: its manifest asks for landscape.) */
+#turn {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
+  #turn {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    text-align: center;
+    background: #15110e;
+    color: #f3e7d3;
+    font-size: calc(18px * var(--ts, 1));
+  }
+  #turn .turn-ico {
+    font-size: 48px;
+  }
+}
