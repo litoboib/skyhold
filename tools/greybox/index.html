@@ -347,7 +347,7 @@
       );
       {
         const [x, z] = at(APOTHECARY.deg, L.square + 3.2);
-        apothecaryStandIns.push(house(5.8, 4.5, 2, x, z, inward(APOTHECARY.deg), 0x9c8f7c));
+        apothecaryStandIns.push(house(5.8, 4.5, 2, x, z, inward(APOTHECARY.deg), 0x9c8f7c, false));
         LANDMARK.Apothecary = [x, 10, z];
       }
       modelRow(L.square + 11, 4.2, 'ABECAEBC');
@@ -468,6 +468,7 @@
               -d / 2 - 0.6,
             );
         },
+        false,
       );
       const guildStandIn = landmark(
         "Explorers' Guild",
@@ -485,16 +486,43 @@
             (h + 5) / 2,
             -d / 2 + 1.2,
           ),
+        false,
       );
-      landmark('Town Hall', TOWN_HALL.deg, TOWN_HALL.r, 10, 7, 2, (g, w, d, h) =>
-        part(g, new THREE.BoxGeometry(2.4, h + 6, 2.4), 0xb0aca2, 0, (h + 6) / 2, 0),
+      const townHallStandIn = landmark(
+        'Town Hall',
+        TOWN_HALL.deg,
+        TOWN_HALL.r,
+        10,
+        7,
+        2,
+        (g, w, d, h) =>
+          part(g, new THREE.BoxGeometry(2.4, h + 6, 2.4), 0xb0aca2, 0, (h + 6) / 2, 0),
+        false,
       );
-      landmark('Tavern', TAVERN.deg, TAVERN.r, 8, 6.5, 2);
-      const lodgeStandIn = landmark("Wayfarers' Lodge", LODGE.deg, LODGE.r, 11, 8, 2);
-      const hostelStandIn = landmark("Explorers' Inn", HOSTEL.deg, HOSTEL.r, 8, 6.5, 2);
+      const tavernStandIn = landmark('Tavern', TAVERN.deg, TAVERN.r, 8, 6.5, 2, null, false);
+      const lodgeStandIn = landmark("Wayfarers' Lodge", LODGE.deg, LODGE.r, 11, 8, 2, null, false);
+      const hostelStandIn = landmark(
+        "Explorers' Inn",
+        HOSTEL.deg,
+        HOSTEL.r,
+        8,
+        6.5,
+        2,
+        null,
+        false,
+      );
       // The Enchanter's Workshop: tiny (bigger inside, the enchanter says), squeezed in beside the
       // Blacksmith, a grey stand-in until its Meshy model comes.
-      const enchanterStandIn = landmark("Enchanter's Workshop", 251.5, L.ring - 4.2, 2.6, 2.8, 1);
+      const enchanterStandIn = landmark(
+        "Enchanter's Workshop",
+        251.5,
+        L.ring - 4.2,
+        2.6,
+        2.8,
+        1,
+        null,
+        false,
+      );
       const smithy = landmark(
         'Blacksmith',
         261,
@@ -539,7 +567,7 @@
         const [x, z] = at(45, 56);
         const [sx, sz] = at(45, 62);
         churchStandIns.push(
-          house(8, 14, 3, x, z, facing(45) + Math.PI / 2, 0xa8a59d),
+          house(8, 14, 3, x, z, facing(45) + Math.PI / 2, 0xa8a59d, false),
           cyl(1.6, 9, sx, sz, 0xa8a59d, 0, 4),
           cyl(1.6, 5, sx, sz, 0x7d7a74, 9, 4, 0.01),
         );
@@ -1498,6 +1526,7 @@
         COLLEGE.tower,
         towerStandIns,
       );
+      // (Their stand-ins are built without lit windows, which would stay behind when they hide.)
       // The owner's Meshy models for the named buildings take the grey stand-ins' places: centred
       // where the stand-in stood, scaled by fit(box) and turned the stand-in's way (fronts on the
       // models' +z side facing the centre) unless a bearing for the front is given.
@@ -1533,6 +1562,11 @@
       swapIn(lodgeStandIn, window.LODGE_GLB || 'wayfarers-lodge.glb', across(11));
       // The bank's columned front and vault door face the ring road.
       swapIn(bankStandIn, window.BANK_GLB || 'bank.glb', across(8), 141);
+      // The Town Hall's clock tower and steps face the fountain (and the camera).
+      swapIn(townHallStandIn, window.TOWN_HALL_GLB || 'town-hall.glb', across(12));
+      // The tavern's long side, with its terrace of tables under strings of lanterns, is on the
+      // model's -x side: turned to face the square.
+      swapIn(tavernStandIn, window.TAVERN_GLB || 'tavern.glb', across(9.5), undefined, Math.PI / 2);
       // The Enchanter's Workshop is tiny on purpose (a little taller than two champions), its round
       // door facing south like the Blacksmith's front.
       swapIn(enchanterStandIn, window.ENCHANTER_GLB || 'enchanter.glb', tall(4.2), 180);
