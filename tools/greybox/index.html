@@ -198,18 +198,71 @@
       const facing = deg => Math.PI - (deg * Math.PI) / 180,
         inward = deg => facing(deg) + Math.PI;
 
+      // Cobbles: one tile of rounded stones drawn once (2 m across, about 25 cm a stone), repeated
+      // over the square, the ring road and the streets. A painted surface, not models, so the
+      // streets cost no more to draw than the plain grey did.
+      const COBBLE = { tile: 2, stones: 8 };
+      const cobbleTex = (() => {
+        const n = 256,
+          cv = document.createElement('canvas');
+        cv.width = cv.height = n;
+        const c = cv.getContext('2d'),
+          s = n / COBBLE.stones;
+        let seed = 7;
+        const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+        c.fillStyle = '#6f6a61'; // the mortar and grit between the stones
+        c.fillRect(0, 0, n, n);
+        for (let row = 0; row < COBBLE.stones; row++)
+          for (let col = -1; col < COBBLE.stones; col++) {
+            // Rows offset by half a stone, as laid; each stone a little off its place and
+            // different in size, shape and tone, packed tight with thin gaps.
+            const x = (col + (row % 2) * 0.5 + (r() - 0.5) * 0.12) * s + s / 2,
+              y = (row + (r() - 0.5) * 0.1) * s + s / 2,
+              w = s * (0.47 + r() * 0.06),
+              h = s * (0.45 + r() * 0.06),
+              a = (r() - 0.5) * 0.6,
+              v = 128 + Math.floor(r() * 30),
+              warm = Math.floor(r() * 8);
+            for (const dx of [0, n, -n])
+              for (const dy of [0, n, -n]) {
+                c.fillStyle = `rgb(${v + warm},${v + 1},${v - 4 - warm})`;
+                c.beginPath();
+                c.ellipse(x + dx, y + dy, w, h, a, 0, Math.PI * 2);
+                c.fill();
+              }
+          }
+        // Grit and wear: fine specks over everything so no two stones read the same.
+        for (let i = 0; i < 2500; i++) {
+          const g = r() < 0.5 ? 0 : 255;
+          c.fillStyle = `rgba(${g},${g},${g},${0.04 + r() * 0.06})`;
+          c.fillRect(r() * n, r() * n, 1 + r() * 2, 1 + r() * 2);
+        }
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        return t;
+      })();
+      // A cobbled material for a surface whose texture spans `across` metres from 0 to 1.
+      const cobbles = (across, tint) => {
+        const t = cobbleTex.clone();
+        t.needsUpdate = true;
+        t.repeat.set(across[0] / COBBLE.tile, across[1] / COBBLE.tile);
+        return new THREE.MeshLambertMaterial({ color: tint, map: t });
+      };
+
       // The ground, the square, the ring road and the streets.
       flat(new THREE.CircleGeometry(150, 64), GREY.ground, 0);
-      flat(new THREE.CircleGeometry(L.square, 48), GREY.plaza, 0.02);
-      flat(
-        new THREE.RingGeometry(L.ring - L.street / 2, L.ring + L.street / 2, 96),
-        GREY.road,
-        0.015,
+      flat(new THREE.CircleGeometry(L.square, 48), GREY.plaza, 0.02).material = cobbles(
+        [L.square * 2, L.square * 2],
+        0xd6cebf,
       );
+      const ringOut = L.ring + L.street / 2;
+      flat(new THREE.RingGeometry(L.ring - L.street / 2, ringOut, 96), GREY.road, 0.015).material =
+        cobbles([ringOut * 2, ringOut * 2], 0xc4bcae);
       for (const s of L.streets) {
         const len = L.wall - L.square,
           [x, z] = at(s.deg, L.square + len / 2);
         const m = flat(new THREE.PlaneGeometry(L.street, len), GREY.road, 0.012);
+        m.material = cobbles([L.street, len], 0xc4bcae);
         m.position.set(x, 0.012, z);
         m.rotation.z = -(s.deg * Math.PI) / 180;
       }
