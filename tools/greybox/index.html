@@ -162,7 +162,7 @@
         }
       }
       // A house: walls, then a pitched roof along its width. turn: which way its front faces.
-      function house(w, d, storeys, x, z, turn, c = GREY.stone) {
+      function house(w, d, storeys, x, z, turn, c = GREY.stone, lit = true) {
         const h = storeys * L.storey,
           g = new THREE.Group();
         const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
@@ -190,7 +190,7 @@
           for (const wx of fl ? [-w / 4, w / 4] : [w / 4 + 0.2])
             if ((seed = (seed * 9301 + 49297) % 233280) / 233280 < 0.7)
               list.push([wx, fl * L.storey + 1, d / 2 + 0.02, 0]);
-        windows(g, list);
+        if (lit) windows(g, list);
         return g;
       }
       // Turns a building at bearing deg so its front (+z) faces away from the town's centre;
@@ -272,15 +272,60 @@
           house(w, d, storeys + ((deg * 7) % 3 > 1.6 ? 1 : 0), x, z, inward(deg));
         }
       }
+      // The owner's Meshy houses (house-a.glb to house-d.glb): A narrow and tall, B wide and low,
+      // C with a shop front, D with a corner turret. size: the model's width, depth and height as
+      // it comes from Meshy; height: how tall it stands in the town, roof included.
+      const HOUSE_KINDS = {
+        A: { url: 'house-a.glb', size: [0.64, 0.8, 1.9], height: 8.5 },
+        B: { url: 'house-b.glb', size: [1.9, 1.15, 1.47], height: 5.8 },
+        C: { url: 'house-c.glb', size: [1.48, 1.08, 1.9], height: 6.8 },
+        D: { url: 'house-d.glb', size: [1.48, 1.59, 1.9], height: 8.4 },
+      };
+      const houseSpots = { A: [], B: [], C: [], D: [] },
+        houseStandIns = [];
+      // A row of the Meshy houses round the town, fronts on one line (r - depth / 2) facing the
+      // centre, each as wide as its model, in the order the pattern gives (a little bigger or
+      // smaller each time). Grey boxes of the same size stand in until the models arrive.
+      function modelRow(r, depth, pattern, skip = () => false) {
+        const front = r - depth / 2;
+        const fit = (kind, deg, i) => {
+          const K = HOUSE_KINDS[kind],
+            k = (K.height / K.size[2]) * (0.95 + ((i * 37) % 10) / 100),
+            w = K.size[0] * k,
+            d = K.size[1] * k,
+            span = ((w + 0.5) / (Math.PI * 2 * front)) * 360,
+            mid = deg + span / 2,
+            rc = front + d / 2;
+          if (deg + span > 360 || streetNear(mid, rc, w) || skip(mid)) return null;
+          return { kind, k, w, d, span, mid, rc };
+        };
+        for (let deg = 0, i = 0; deg < 360;) {
+          // The planned kind, or a narrower one if that will not fit before the next street.
+          const h = [pattern[i % pattern.length], 'C', 'A'].reduce(
+            (got, kind) => got || fit(kind, deg, i),
+            null,
+          );
+          if (!h) {
+            deg += 1;
+            continue;
+          }
+          const { kind, k, w, d, span, mid, rc } = h;
+          const [x, z] = at(mid, rc),
+            turn = inward(mid);
+          houseStandIns.push(house(w, d, 2, x, z, turn, GREY.stone, false));
+          houseSpots[kind].push([x, z, turn, k]);
+          deg += span;
+          i++;
+        }
+      }
       const nearLandmark = (deg, a, b) => deg > a && deg < b;
-      row(L.square + 3.2, 4.2, 4.4, 2);
-      row(L.square + 11, 4, 4.2, 2);
-      row(
+      modelRow(L.square + 3.2, 4.4, 'CADCACB');
+      modelRow(L.square + 11, 4.2, 'ABCAABC');
+      modelRow(
         L.ring - L.street / 2 - 2.6,
-        3.8,
         4.2,
-        2,
-        deg => nearLandmark(deg, 133, 150) || nearLandmark(deg, 256, 267),
+        'BACABA',
+        deg => nearLandmark(deg, 133, 150) || nearLandmark(deg, 249, 273),
       );
       // The Inn Quarter (7 on the map) lies south-south-east, between the ring road and the wall:
       // a small yard with the inn behind it (built further down), so the rows leave room.
@@ -317,11 +362,12 @@
       );
 
       // The named buildings of the first district, larger than the houses around them.
-      function landmark(name, deg, r, w, d, storeys, extra) {
+      function landmark(name, deg, r, w, d, storeys, extra, lit = true) {
         const [x, z] = at(deg, r),
-          g = house(w, d, storeys, x, z, inward(deg), 0xb0aca2);
+          g = house(w, d, storeys, x, z, inward(deg), 0xb0aca2, lit);
         if (extra) extra(g, w, d, storeys * L.storey);
         LANDMARK[name] = [x, storeys * L.storey + d * 0.5 + 1.2, z];
+        return g;
       }
       const part = (g, geo, c, x, y, z) => {
         const m = new THREE.Mesh(geo, mat(c));
@@ -339,10 +385,26 @@
           -d / 2 + 0.6,
         ),
       );
-      landmark('Blacksmith', 261, L.ring - 5, 6, 5, 1, (g, w, d, h) => {
-        part(g, new THREE.BoxGeometry(0.9, h + 2.4, 0.9), 0x7d7a74, -w / 2 + 0.8, (h + 2.4) / 2, 0);
-        part(g, new THREE.BoxGeometry(3, 0.1, 2.4), 0x7d7a74, 0, 1.9, d / 2 + 1.2);
-      });
+      const smithy = landmark(
+        'Blacksmith',
+        261,
+        L.ring - 5,
+        6,
+        5,
+        1,
+        (g, w, d, h) => {
+          part(
+            g,
+            new THREE.BoxGeometry(0.9, h + 2.4, 0.9),
+            0x7d7a74,
+            -w / 2 + 0.8,
+            (h + 2.4) / 2,
+            0,
+          );
+          part(g, new THREE.BoxGeometry(3, 0.1, 2.4), 0x7d7a74, 0, 1.9, d / 2 + 1.2);
+        },
+        false,
+      );
       // Further out, past the first district: seen in the distance, through the mist.
       const keep = (() => {
         const [x, z] = at(0, 72);
@@ -392,6 +454,9 @@
         lampSpots = [],
         lampStandIns = [];
       function lamp(x, z, h = 3.2) {
+        // The lantern hangs a little lower than the grey lamps' heads, so the lamp stands about
+        // three champions tall.
+        h = h * 0.8 - 0.15;
         const H = (h + 0.2) / LAMP.up,
           r = Math.hypot(x, z) || 1,
           s = r < 10 ? 1 : -1,
@@ -791,10 +856,12 @@
         winMat.color.set(T.win);
         glow.color.set(T.glow);
         // Lamps light the fountain and the inn: a warm glow on their own stone after dark.
+        glowAt = T.lamps;
         innGlow.color.setRGB(1, 0.62, 0.25).multiplyScalar(T.lamps * 0.6);
         litMats.forEach(m => m.emissive.setRGB(0.3, 0.2, 0.1).multiplyScalar(T.lamps));
       }
       const litMats = [];
+      let glowAt = 0;
       // The inn's window glow (see the inn below): black by day, which adds nothing.
       const innGlow = new THREE.MeshBasicMaterial({
         color: 0,
@@ -910,6 +977,8 @@
         if (t - lastT < 32) return;
         const dt = Math.min(0.1, (t - lastT) / 1000);
         lastT = t;
+        hearth.material.opacity =
+          (0.35 + 0.65 * glowAt) * (0.8 + 0.2 * Math.sin(t / 90) * Math.sin(t / 37));
         water.material.map.offset.x += dt * 0.03;
         water.material.map.offset.y -= dt * 0.02;
         banks.forEach((b, i) => {
@@ -1124,6 +1193,76 @@
         holder.position.set(BARRELS.at[0], 0, BARRELS.at[1]);
         inn.add(holder);
       });
+      // The houses: one model per kind, joined into one shape for all its places (one call each).
+      function placeMany(m, spots) {
+        m.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(m),
+          c = box.getCenter(new THREE.Vector3()),
+          centre = new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z),
+          mx = new THREE.Matrix4(),
+          q = new THREE.Quaternion(),
+          up = new THREE.Vector3(0, 1, 0);
+        m.traverse(o => {
+          if (!o.isMesh) return;
+          const all = new THREE.Mesh(
+            THREE.mergeGeometries(
+              spots.map(([x, z, turn, k]) => {
+                mx.compose(
+                  new THREE.Vector3(x, 0, z),
+                  q.setFromAxisAngle(up, turn),
+                  new THREE.Vector3(k, k, k),
+                );
+                return plain(o.geometry).applyMatrix4(mx.multiply(centre).multiply(o.matrixWorld));
+              }),
+            ),
+            o.material,
+          );
+          all.castShadow = all.receiveShadow = true;
+          scene.add(all);
+        });
+      }
+      let housesIn = 0;
+      for (const [kind, K] of Object.entries(HOUSE_KINDS))
+        loadModel(window['HOUSE_' + kind + '_GLB'] || K.url, m => {
+          if (houseSpots[kind].length) placeMany(m, houseSpots[kind]);
+          if (++housesIn === 4) houseStandIns.forEach(g => (g.visible = false));
+        });
+      // The Blacksmith, 7 wide, its open front (anvil and tools) turned along the ring road to the
+      // south, so the game's camera (which looks north) sees into it, and a glow on its hearth
+      // that flickers, brighter after dark.
+      const SMITHY = { width: 7, url: window.BLACKSMITH_GLB || 'blacksmith.glb' };
+      const hearth = new THREE.Points(
+        new THREE.BufferGeometry().setAttribute(
+          'position',
+          new THREE.Float32BufferAttribute([0, 0, 0], 3),
+        ),
+        new THREE.PointsMaterial({
+          map: spot,
+          color: 0xff7a30,
+          size: 7,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      hearth.visible = false;
+      loadModel(SMITHY.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = SMITHY.width / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group(),
+          a = (261 * Math.PI) / 180;
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        hearth.position.set(SMITHY.width * 0.25, 0.7, SMITHY.width * 0.56);
+        holder.add(hearth);
+        holder.position.copy(smithy.position);
+        holder.rotation.y = Math.PI / 2 - a + Math.PI;
+        scene.add(holder);
+        smithy.visible = false;
+        hearth.visible = true;
+      });
       // The stable, on the courtyard's west side: 7 long, its open side (with the stalls) turned
       // to face the courtyard.
       const STABLE = { length: 7, at: [-8.6, 6.8], url: window.STABLE_GLB || 'stable.glb' };
@@ -1231,6 +1370,7 @@
       addEventListener('resize', frame);
       frame();
       window.GREYBOX = {
+        houseSpots,
         scene,
         ren,
         frame,
