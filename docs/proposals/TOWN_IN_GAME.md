@@ -56,7 +56,9 @@ on dungeon level 1.
 3. **(Started: the rules and the grey box's Walk button.)** **Walking with heights.** The town walk learns ground height: walking up and down stairs, a
    level's edge as a wall you cannot step off, the camera following your height. Taps on a
    building still walk you to its door. Tests walk a champion up the grand stair and along the
-   quay.
+   quay. Buildings, stalls, trees, lamps and the canal are in the way: where a champion cannot
+   stand is read from the grey box's models by `node scripts/stonebridgesolids.mjs` into
+   `js/stonebridgesolids.js` (run it again after moving a building or changing a model).
 4. **The first district in 3D: the Great Square.** Only the square and its first ring of
    buildings, with the owner's models, near and far copies, joined copies, night lights and the
    mist. The speed tests measure it against the budget before anything else is added.

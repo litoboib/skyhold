@@ -602,12 +602,21 @@
         ],
         STALL_WIDTH = 2.4,
         stallSpots = STALLS.map(() => []),
-        stallStandIns = STALLS.map(() => []);
-      for (let i = 0; i < 16; i++) {
+        stallStandIns = STALLS.map(() => []),
+        // No stall in a stair's way: none on its steps or within 2 of its foot.
+        stairFoot = (x, z) =>
+          STAIRS.some(s => {
+            const px = x - s.x,
+              pz = z - s.z,
+              along = px * s.dx + pz * s.dz;
+            return along > 0 && along < s.len + 3 && Math.abs(px * -s.dz + pz * s.dx) < s.width / 2 + 1.5;
+          });
+      for (let i = 0, kind = 0; i < 16; i++) {
         const deg = 32 + i * 8.5,
           r = i % 2 ? 15.5 : 12,
           [x, z] = at(deg, r),
           g = new THREE.Group();
+        if (stairFoot(x, z)) continue;
         for (const [px, pz] of [
           [-0.7, -0.5],
           [0.7, -0.5],
@@ -628,8 +637,8 @@
         g.position.set(x, 0, z);
         g.rotation.y = facing(deg);
         scene.add(g);
-        stallStandIns[i % 3].push(g);
-        stallSpots[i % 3].push([x, z, inward(deg)]);
+        stallStandIns[kind % 3].push(g);
+        stallSpots[kind++ % 3].push([x, z, inward(deg)]);
       }
 
       // Rows of houses: around the square, along the ring road, and out to the wall.
@@ -1727,10 +1736,15 @@
       ];
       // Loads one of the owner's Meshy models, lit the game's simple way (the colour picture only,
       // and the lamps' warm glow after dark), and hands it over once it has arrived.
+      // How many models are still on their way (the solids exporter waits for none).
+      let loading = 0;
       function loadModel(url, done) {
         const loader = new THREE.GLTFLoader();
         loader.setMeshoptDecoder(THREE.MeshoptDecoder);
+        loading++;
+        const fail = () => loading--;
         loader.load(url, g => {
+          loading--;
           g.scene.traverse(o => {
             if (!o.isMesh) return;
             // Some Meshy files leave out which way each surface faces; work it out.
@@ -1746,7 +1760,7 @@
           liftAll();
           setTime(time);
           frame();
-        });
+        }, undefined, fail);
       }
       loadModel(INN.url, m => {
         const box = new THREE.Box3().setFromObject(m),
@@ -2319,6 +2333,9 @@
       addEventListener('resize', frame);
       frame();
       window.GREYBOX = {
+        get loading() {
+          return loading;
+        },
         walker,
         houseSpots,
         scene,

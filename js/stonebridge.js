@@ -6,6 +6,8 @@
 // clockwise from north, as on the town map; a place is often given as a bearing and a distance
 // from the middle of the Great Square.
 
+import { SOLIDS } from './stonebridgesolids.js';
+
 export const SB = {
   square: 20, // the Great Square's radius
   street: 3.2, // street width
@@ -213,9 +215,46 @@ export function heightAt(/** @type {number} */ x, /** @type {number} */ z) {
 /** Whether a point is inside the town wall (the mist lies outside). */
 export const inTown = (/** @type {number} */ x, /** @type {number} */ z) =>
   Math.hypot(x, z) < SB.wall - 1;
+/** Whether a point is in the canal (the River Gate street crosses it on its bridge). */
+export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
+  const r = Math.hypot(x, z),
+    deg = bearing(x, z);
+  return (
+    inArc(QUAY, deg) &&
+    r > QUAY.canal[0] &&
+    r < QUAY.canal[1] &&
+    Math.abs(r * Math.sin(((deg - 88) * Math.PI) / 180)) > SB.street / 2 + 0.4
+  );
+}
+// SOLIDS (stonebridgesolids.js) unpacked on first use: one byte a square, 1 where solid.
+/** @type {Uint8Array | null} */
+let solidGrid = null;
+function solids() {
+  if (solidGrid) return solidGrid;
+  const grid = new Uint8Array(SOLIDS.size * SOLIDS.size);
+  let k = 0,
+    on = 0;
+  for (const run of SOLIDS.runs.split(' ')) {
+    const n = parseInt(run, 36);
+    if (on) grid.fill(1, k, k + n);
+    k += n;
+    on ^= 1;
+  }
+  return (solidGrid = grid);
+}
+/**
+ * Whether a champion cannot stand at a point: outside the wall, in the canal, or where a
+ * building, stall, tree or other solid thing is (stonebridgesolids.js, from the grey box).
+ */
+export function blocked(/** @type {number} */ x, /** @type {number} */ z) {
+  if (!inTown(x, z) || inWater(x, z)) return true;
+  const i = Math.floor((x + SB.wall) / SOLIDS.cell),
+    j = Math.floor((z + SB.wall) / SOLIDS.cell);
+  return solids()[j * SOLIDS.size + i] === 1;
+}
 /**
  * Whether a champion can step from one point to the next (a short step, a stride at most):
- * not out through the wall, and not up or down more than a stride, so off a level's edge only by
+ * not out through the wall, into the canal or into anything solid, and not up or down more than a stride, so off a level's edge only by
  * its stairs.
  */
 export function canStep(
@@ -224,7 +263,7 @@ export function canStep(
   /** @type {number} */ x1,
   /** @type {number} */ z1,
 ) {
-  return inTown(x1, z1) && Math.abs(heightAt(x1, z1) - heightAt(x0, z0)) <= SB.stride;
+  return !blocked(x1, z1) && Math.abs(heightAt(x1, z1) - heightAt(x0, z0)) <= SB.stride;
 }
 /**
  * One step of walking from (x, z) by (dx, dz): straight on if it can, else sliding along
