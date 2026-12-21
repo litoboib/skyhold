@@ -217,9 +217,9 @@
       // The fountain in the middle of the square.
       // A wide paved step around it; the fountain itself is the owner's Meshy model (the Gothic
       // Watcher, fountain.glb), loaded below. Until it arrives a grey stand-in holds its place.
-      cyl(5.2, 0.15, 0, 0, 0xa09a8e, 0, 32);
+      cyl(7.2, 0.15, 0, 0, 0xa09a8e, 0, 32);
       const standIn = [
-        cyl(3.6, 0.6, 0, 0, 0xa7a49b, 0.15, 32),
+        cyl(5, 0.6, 0, 0, 0xa7a49b, 0.15, 32),
         cyl(0.45, 3.4, 0, 0, 0xa7a49b, 0.15, 12),
       ];
       // A low kerb around the square, broken where each street comes in.
@@ -392,7 +392,7 @@
         lamps.push([x, h + 0.2, z]);
       }
       // Four lamps on the fountain's step, so the Watcher is lit at night.
-      for (const deg of [45, 135, 225, 315]) lamp(...at(deg, 4.75));
+      for (const deg of [45, 135, 225, 315]) lamp(...at(deg, 6.6));
       // Lamps around the square's edge, two at each street mouth.
       for (const st of L.streets)
         for (const side of [-1, 1]) {
@@ -410,7 +410,7 @@
         scene.add(crown);
       }
       for (const deg of [222, 268, 318, 0, 180]) {
-        const [x, z] = at(deg, 8.5);
+        const [x, z] = at(deg, 10);
         box(1.8, 0.45, 0.55, x, z, 0x7a7266, 0, facing(deg));
       }
       // The notice board, where quests and news are posted, by the street to the keep.
@@ -778,12 +778,12 @@
 
       // Champions, for size: a few on the square.
       for (const [x, z] of [
-        [3, 4],
-        [4.2, 4.6],
-        [-5, 2],
+        [5.5, 6],
+        [6.6, 6.5],
+        [-8, 3],
         [1, -8],
         [-9, 12],
-        [0.4, 8.6],
+        [0.4, 9.2],
       ]) {
         cyl(0.28, 0.85, x, z, 0x3d6b9e, 0, 10);
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), mat(0xd7b59a));
@@ -895,7 +895,7 @@
       // ---------- the fountain: the Gothic Watcher ----------
       // Sized so its basin is 3.6 wide from the middle (as the grey stand-in was), which makes the
       // hooded watcher stand a little above the three-storey houses round the square.
-      const FOUNTAIN = { radius: 3.6, url: window.FOUNTAIN_GLB || 'fountain.glb' };
+      const FOUNTAIN = { radius: 5, url: window.FOUNTAIN_GLB || 'fountain.glb' };
       const water = new THREE.Mesh(
         new THREE.CircleGeometry(1, 48),
         new THREE.MeshLambertMaterial({
