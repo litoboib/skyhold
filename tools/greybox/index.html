@@ -230,11 +230,17 @@
       }
 
       // Market stalls on the square's east side (the Market District lies beyond them). The owner's
-      // Meshy stall (market-stall.glb, 2.4 wide, its goods on the model's +z side) replaces the grey
-      // ones once it loads, turned to face the fountain.
-      const STALL = { width: 2.4, url: window.STALL_GLB || 'market-stall.glb' },
-        stallSpots = [],
-        stallStandIns = [];
+      // three stalls (red with food from Meshy, green with herbs and blue with clothes from Tripo3D;
+      // 2.4 wide, goods on the models' +z side) replace the grey ones once loaded, taking turns so
+      // that neighbours differ, turned to face the fountain.
+      const STALLS = [
+          window.STALL_GLB || 'market-stall.glb',
+          window.STALL_HERBS_GLB || 'market-stall-herbs.glb',
+          window.STALL_CLOTH_GLB || 'market-stall-cloth.glb',
+        ],
+        STALL_WIDTH = 2.4,
+        stallSpots = STALLS.map(() => []),
+        stallStandIns = STALLS.map(() => []);
       for (let i = 0; i < 16; i++) {
         const deg = 32 + i * 8.5,
           r = i % 2 ? 15.5 : 12,
@@ -260,8 +266,8 @@
         g.position.set(x, 0, z);
         g.rotation.y = facing(deg);
         scene.add(g);
-        stallStandIns.push(g);
-        stallSpots.push([x, z, inward(deg)]);
+        stallStandIns[i % 3].push(g);
+        stallSpots[i % 3].push([x, z, inward(deg)]);
       }
 
       // Rows of houses: around the square, along the ring road, and out to the wall.
@@ -1431,15 +1437,17 @@
           scene.add(all);
         });
       }
-      loadModel(STALL.url, m => {
-        const box = new THREE.Box3().setFromObject(m),
-          k = STALL.width / (box.max.x - box.min.x);
-        placeMany(
-          m,
-          stallSpots.map(([x, z, turn]) => [x, z, turn, k]),
-        );
-        stallStandIns.forEach(o => (o.visible = false));
-      });
+      STALLS.forEach((url, kind) =>
+        loadModel(url, m => {
+          const box = new THREE.Box3().setFromObject(m),
+            k = STALL_WIDTH / (box.max.x - box.min.x);
+          placeMany(
+            m,
+            stallSpots[kind].map(([x, z, turn]) => [x, z, turn, k]),
+          );
+          stallStandIns[kind].forEach(o => (o.visible = false));
+        }),
+      );
       let housesIn = 0;
       for (const [kind, K] of Object.entries(HOUSE_KINDS))
         loadModel(window['HOUSE_' + kind + '_GLB'] || K.url, m => {
