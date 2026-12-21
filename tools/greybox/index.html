@@ -367,6 +367,10 @@
       const GUILD = { deg: 281, r: L.ring + 9.5 };
       // Across that street from it, the budget inn where new explorers with little money stay.
       const HOSTEL = { deg: 263, r: L.ring + 8.5 };
+      // Further out along the same street, toward the West Gate: the inn of established explorers,
+      // a step up from the budget inn (rest there for a bonus; better word of the dungeons).
+      const LODGE = { deg: 264, r: L.ring + 25 };
+      const inLodge = deg => deg > 255 && deg < 272;
       const inGuild = deg => (deg > 274 && deg < 289) || (deg > 255 && deg < 270);
       row(
         L.ring + L.street / 2 + 2.6,
@@ -390,6 +394,7 @@
         deg =>
           (deg > 20 && deg < 70) ||
           inCollege(deg) ||
+          inLodge(deg) ||
           deg > 340 ||
           deg < 15 ||
           (deg > 148 && deg < 182),
@@ -402,6 +407,7 @@
         deg =>
           (deg > 20 && deg < 70) ||
           inCollege(deg) ||
+          inLodge(deg) ||
           deg > 330 ||
           deg < 25 ||
           (deg > 150 && deg < 182),
@@ -449,6 +455,7 @@
           -d / 2 + 1.2,
         ),
       );
+      landmark("Wayfarers' Lodge", LODGE.deg, LODGE.r, 11, 8, 2);
       landmark("Explorers' Inn", HOSTEL.deg, HOSTEL.r, 8, 6.5, 2);
       const smithy = landmark(
         'Blacksmith',
