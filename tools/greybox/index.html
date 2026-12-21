@@ -781,18 +781,23 @@
         false,
       );
       // Further out, past the first district: seen in the distance, through the mist.
+      // The owner's Tripo castle (keep.glb), 26 across, its door facing down the road to the
+      // square, replaces the grey keep once it loads.
+      const KEEP = { deg: 0, r: 72, width: 26, url: window.KEEP_GLB || 'keep.glb' },
+        keepStandIns = [];
       const keep = (() => {
-        const [x, z] = at(0, 72);
-        box(22, 2.5, 14, x, z + 2, 0x8b8880);
-        box(12, 9, 9, x, z, 0xa09d95, 2.5);
-        for (const [dx, dz] of [
-          [-6, -4.5],
-          [6, -4.5],
-          [-6, 4.5],
-          [6, 4.5],
-        ])
-          cyl(1.4, 14, x + dx, z + dz, 0xa09d95, 0, 12);
-        return [x, 18, z];
+        const [x, z] = at(KEEP.deg, KEEP.r);
+        keepStandIns.push(
+          box(22, 2.5, 14, x, z + 2, 0x8b8880),
+          box(12, 9, 9, x, z, 0xa09d95, 2.5),
+          ...[
+            [-6, -4.5],
+            [6, -4.5],
+            [-6, 4.5],
+            [6, 4.5],
+          ].map(([dx, dz]) => cyl(1.4, 14, x + dx, z + dz, 0xa09d95, 0, 12)),
+        );
+        return [x, 20, z];
       })();
       LANDMARK['Town Keep'] = keep;
       // The Church, the only one in town: the owner's Meshy cathedral (church.glb) replaces the
@@ -856,16 +861,34 @@
         LANDMARK['Mage College'] = [cx, 16, cz];
         LANDMARK['Mage Tower'] = [tx, 39, tz];
       }
-      // The town wall and its towers.
-      const wallSeg = 56;
+      // The town wall and its towers. The owner's Tripo pieces replace the grey ones once they
+      // load: a length of wall (town-wall.glb, long along its z) on every section, a round tower
+      // (wall-tower.glb) every fifth, and a gatehouse (gatehouse.glb, its arch through its z) at
+      // each of the three gates. A spot is [x, z, turn, [width, height, length]].
+      const WALL = {
+        wall: { url: window.TOWN_WALL_GLB || 'town-wall.glb', spots: [], standIns: [] },
+        tower: { url: window.WALL_TOWER_GLB || 'wall-tower.glb', spots: [], standIns: [] },
+        gate: { url: window.GATEHOUSE_GLB || 'gatehouse.glb', spots: [], standIns: [] },
+      };
+      const wallSeg = 56,
+        segLen = (Math.PI * 2 * L.wall) / wallSeg;
       for (let i = 0; i < wallSeg; i++) {
         const deg = (i / wallSeg) * 360,
           [x, z] = at(deg, L.wall),
-          gate = [88, 180, 272].some(g => Math.abs(((deg - g + 540) % 360) - 180) < 5);
-        if (!gate)
-          box((Math.PI * 2 * L.wall) / wallSeg + 0.3, 5, 1.6, x, z, 0x8b8880, 0, facing(deg));
-        if (i % 5 === 0 || gate) cyl(2, 7, ...at(deg + (gate ? 4.5 : 0), L.wall), 0x8b8880, 0, 10);
-        if (gate) cyl(2, 7, ...at(deg - 4.5, L.wall), 0x8b8880, 0, 10);
+          gate = [88, 180, 272].find(g => Math.abs(((deg - g + 540) % 360) - 180) < 5);
+        if (gate === undefined) {
+          WALL.wall.standIns.push(box(segLen + 0.3, 5, 1.6, x, z, 0x8b8880, 0, facing(deg)));
+          WALL.wall.spots.push([x, z, facing(deg) + Math.PI / 2, [2.2, 6, segLen + 0.4]]);
+        }
+        if (i % 5 === 0 && gate === undefined) {
+          WALL.tower.standIns.push(cyl(2, 7, x, z, 0x8b8880, 0, 10));
+          WALL.tower.spots.push([x, z, deg, [5, 9, 5]]);
+        }
+        if (gate !== undefined) {
+          for (const side of [-1, 1])
+            WALL.gate.standIns.push(cyl(2, 7, ...at(gate + side * 4.5, L.wall), 0x8b8880, 0, 10));
+          WALL.gate.spots.push([...at(gate, L.wall), facing(gate), [17, 14, 7.5]]);
+        }
       }
 
       // ---------- the Great Square's furniture ----------
@@ -1725,6 +1748,37 @@
             );
             P.standIns.forEach(o => (o.visible = false));
           });
+      for (const P of Object.values(WALL))
+        loadModel(P.url, m => {
+          m.traverse(o => o.isMesh && o.material.color.setScalar(1.3));
+          const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+          placeMany(
+            m,
+            P.spots.map(([x, z, turn, [w, h, l]]) => [
+              x,
+              z,
+              turn,
+              [w / size.x, h / size.y, l / size.z],
+            ]),
+          );
+          P.standIns.forEach(o => (o.visible = false));
+        });
+      loadModel(KEEP.url, m => {
+        m.traverse(o => o.isMesh && o.material.color.setScalar(1.3));
+        const box = new THREE.Box3().setFromObject(m),
+          k = KEEP.width / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group(),
+          [x, z] = at(KEEP.deg, KEEP.r);
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.position.set(x, groundY(x, z), z);
+        holder.userData.lifted = true;
+        holder.rotation.y = inward(KEEP.deg);
+        scene.add(holder);
+        keepStandIns.forEach(o => (o.visible = false));
+      });
       for (const P of Object.values(TERRACE_STONE))
         loadModel(P.url, m => {
           m.traverse(o => o.isMesh && o.material.color.setScalar(1.35));
