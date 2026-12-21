@@ -277,14 +277,6 @@
           return (d * Math.PI * r) / 180 < (L.street + w) / 2 + 0.3;
         });
       const LANDMARK = {};
-      function row(r, w, d, storeys, skip = () => false) {
-        const step = ((w + 0.6) / (Math.PI * 2 * r)) * 360;
-        for (let deg = 0; deg < 360; deg += step) {
-          if (streetNear(deg, r, w) || skip(deg)) continue;
-          const [x, z] = at(deg, r);
-          house(w, d, storeys + ((deg * 7) % 3 > 1.6 ? 1 : 0), x, z, inward(deg));
-        }
-      }
       // The owner's Meshy houses (house-a.glb to house-d.glb): A narrow and tall, B wide and low,
       // C with a shop front, D with a corner turret. size: the model's width, depth and height as
       // it comes from Meshy; height: how tall it stands in the town, roof included.
@@ -299,10 +291,16 @@
       };
       const houseSpots = { A: [], B: [], C: [], D: [], E: [] },
         houseStandIns = [];
+      // The rows further out (toward the wall, far from the camera) use lighter copies of houses A
+      // and B (house-a-far.glb, house-b-far.glb: about a third of the detail), the start of the
+      // far-away copies the real game needs to stay smooth on phones.
+      const FAR_HOUSES = { A: 'house-a-far.glb', B: 'house-b-far.glb' },
+        farSpots = { A: [], B: [] };
       // A row of the Meshy houses round the town, fronts on one line (r - depth / 2) facing the
       // centre, each as wide as its model, in the order the pattern gives (a little bigger or
-      // smaller each time). Grey boxes of the same size stand in until the models arrive.
-      function modelRow(r, depth, pattern, skip = () => false) {
+      // smaller each time). Grey boxes of the same size stand in until the models arrive. far: use
+      // the lighter copies (A and B only).
+      function modelRow(r, depth, pattern, skip = () => false, far = false) {
         const front = r - depth / 2;
         const fit = (kind, deg, i) => {
           const K = HOUSE_KINDS[kind],
@@ -317,7 +315,7 @@
         };
         for (let deg = 0, i = 0; deg < 360;) {
           // The planned kind, or a narrower one if that will not fit before the next street.
-          const h = [pattern[i % pattern.length], 'C', 'A'].reduce(
+          const h = [pattern[i % pattern.length], ...(far ? ['A'] : ['C', 'A'])].reduce(
             (got, kind) => got || fit(kind, deg, i),
             null,
           );
@@ -329,7 +327,7 @@
           const [x, z] = at(mid, rc),
             turn = inward(mid);
           houseStandIns.push(house(w, d, 2, x, z, turn, GREY.stone, false));
-          houseSpots[kind].push([x, z, turn + (HOUSE_KINDS[kind].turn || 0), k]);
+          (far ? farSpots : houseSpots)[kind].push([x, z, turn + (HOUSE_KINDS[kind].turn || 0), k]);
           deg += span;
           i++;
         }
@@ -398,25 +396,24 @@
       const LODGE = { deg: 264, r: L.ring + 25 };
       const inLodge = deg => deg > 255 && deg < 272;
       const inGuild = deg => (deg > 274 && deg < 289) || (deg > 255 && deg < 270);
-      row(
+      modelRow(
         L.ring + L.street / 2 + 2.6,
-        3.8,
         4.2,
-        1,
+        'ABAAB',
         deg => (deg > 20 && deg < 70) || inCollege(deg) || inGuild(deg) || inQuarter(deg, 14),
+        true,
       );
-      row(
+      modelRow(
         L.ring + 12,
-        3.6,
         4,
-        1,
+        'ABAAB',
         deg => (deg > 20 && deg < 70) || inCollege(deg) || inGuild(deg) || inQuarter(deg, 15),
+        true,
       );
-      row(
+      modelRow(
         L.ring + 20,
-        3.6,
         4,
-        1,
+        'ABAAB',
         deg =>
           (deg > 20 && deg < 70) ||
           inCollege(deg) ||
@@ -424,12 +421,12 @@
           deg > 340 ||
           deg < 15 ||
           (deg > 148 && deg < 182),
+        true,
       );
-      row(
+      modelRow(
         L.ring + 28,
-        3.6,
         4,
-        1,
+        'ABAAB',
         deg =>
           (deg > 20 && deg < 70) ||
           inCollege(deg) ||
@@ -437,14 +434,15 @@
           deg > 330 ||
           deg < 25 ||
           (deg > 150 && deg < 182),
+        true,
       );
-      row(
+      modelRow(
         L.ring + 36,
-        3.6,
         4,
-        1,
+        'ABAAB',
         deg =>
           (deg > 20 && deg < 70) || inCollege(deg) || deg > 330 || deg < 25 || inQuarter(deg, 8),
+        true,
       );
 
       // The named buildings of the first district, larger than the houses around them.
@@ -932,7 +930,7 @@
       );
       scene.add(halos, pools);
       // The town's windows, merged (see windows()), and the inn's own windows share their look.
-      scene.add(new THREE.Mesh(THREE.mergeGeometries(winGeos), winMat));
+      if (winGeos.length) scene.add(new THREE.Mesh(THREE.mergeGeometries(winGeos), winMat));
       inn.traverse(o => o.material === inn.userData.win && (o.material = winMat));
 
       // The mist. Low drifting banks lie thin in the streets and thicken towards the walls; beyond
@@ -1449,11 +1447,19 @@
         }),
       );
       let housesIn = 0;
+      const houseLoads = Object.keys(HOUSE_KINDS).length + Object.keys(FAR_HOUSES).length,
+        housesLoaded = () => {
+          if (++housesIn === houseLoads) houseStandIns.forEach(g => (g.visible = false));
+        };
       for (const [kind, K] of Object.entries(HOUSE_KINDS))
         loadModel(window['HOUSE_' + kind + '_GLB'] || K.url, m => {
           if (houseSpots[kind].length) placeMany(m, houseSpots[kind]);
-          if (++housesIn === Object.keys(HOUSE_KINDS).length)
-            houseStandIns.forEach(g => (g.visible = false));
+          housesLoaded();
+        });
+      for (const [kind, url] of Object.entries(FAR_HOUSES))
+        loadModel(window['HOUSE_' + kind + '_FAR_GLB'] || url, m => {
+          if (farSpots[kind].length) placeMany(m, farSpots[kind]);
+          housesLoaded();
         });
       // The Blacksmith, 7 wide, its open front (anvil and tools) turned along the ring road to the
       // south, so the game's camera (which looks north) sees into it, and a glow on its hearth
