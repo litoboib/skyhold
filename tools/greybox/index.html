@@ -324,9 +324,14 @@
       const nearLandmark = (deg, a, b) => deg > a && deg < b;
       // The apothecary (potions) stands in the square's first row on the east, by the market;
       // the row leaves it a gap.
-      const APOTHECARY = { deg: 100, height: 8.5, url: window.APOTHECARY_GLB || 'apothecary.glb' },
+      const APOTHECARY = {
+          deg: 100,
+          face: 45,
+          height: 8.5,
+          url: window.APOTHECARY_GLB || 'apothecary.glb',
+        },
         apothecaryStandIns = [];
-      modelRow(L.square + 3.2, 4.4, 'CADCECB', deg => nearLandmark(deg, 86, 117));
+      modelRow(L.square + 3.2, 4.4, 'CADCECB', deg => nearLandmark(deg, 86, 126));
       {
         const [x, z] = at(APOTHECARY.deg, L.square + 3.2);
         apothecaryStandIns.push(house(5.8, 4.5, 2, x, z, inward(APOTHECARY.deg), 0x9c8f7c));
@@ -1369,8 +1374,8 @@
         scene.add(holder);
         noticeStandIns.forEach(o => (o.visible = false));
       });
-      // The Meshy apothecary: its shop window (on the model's +x side) faces the square, the
-      // green-domed tower beside it.
+      // The Meshy apothecary: its shop window (on the model's +x side) turned south-west, half to
+      // the square and half to the camera, so the front is seen in play; the green-domed tower beside it.
       loadModel(APOTHECARY.url, m => {
         const box = new THREE.Box3().setFromObject(m),
           k = APOTHECARY.height / (box.max.y - box.min.y),
@@ -1381,7 +1386,7 @@
         m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
         holder.add(m);
         holder.position.set(x, 0, z);
-        holder.rotation.y = inward(APOTHECARY.deg) - Math.PI / 2;
+        holder.rotation.y = inward(APOTHECARY.face) - Math.PI / 2;
         scene.add(holder);
         apothecaryStandIns.forEach(o => (o.visible = false));
       });
