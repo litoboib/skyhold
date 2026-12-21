@@ -21,7 +21,8 @@
     "trace": "node scripts/trace.js",
     "soak": "SOAK_DAYS=${SOAK_DAYS:-120} node tests/run.js soak",
     "coverage": "COVERAGE=1 node tests/run.js",
-    "art": "node scripts/art.mjs"
+    "art": "node scripts/art.mjs",
+    "export-data": "node --no-warnings scripts/exportdata.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
