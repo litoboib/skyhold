@@ -91,7 +91,7 @@
           { deg: 0, to: 'Town Keep' },
           { deg: 42, to: 'Church' },
           { deg: 88, to: 'River Gate' },
-          { deg: 140, to: "Healers' Guild" },
+          { deg: 140, to: 'Bank and Treasury' },
           { deg: 180, to: 'South Gate' },
           { deg: 228, to: 'Mill Lane' },
           { deg: 272, to: 'West Gate' },
@@ -443,16 +443,19 @@
         m.castShadow = m.receiveShadow = true;
         g.add(m);
       };
-      landmark("Healers' Guild", 141, L.ring - 5, 6.5, 5.5, 2, (g, w, d, h) =>
-        part(
-          g,
-          new THREE.BoxGeometry(1.6, h + 2.6, 1.6),
-          0xb0aca2,
-          w / 2 - 0.4,
-          (h + 2.6) / 2,
-          -d / 2 + 0.6,
-        ),
-      );
+      // The Bank and Treasury, where the town's magic crystals are stored (and its taxes paid):
+      // a squat stone hall with four columns along its front (toward the ring road), a grey stand-in until its Meshy model.
+      landmark('Bank and Treasury', 141, L.ring - 5, 7.5, 5.5, 2, (g, w, d, h) => {
+        for (const fx of [-0.36, -0.12, 0.12, 0.36])
+          part(
+            g,
+            new THREE.CylinderGeometry(0.3, 0.3, h, 10),
+            0xb0aca2,
+            fx * w,
+            h / 2,
+            -d / 2 - 0.6,
+          );
+      });
       landmark("Explorers' Guild", GUILD.deg, GUILD.r, 10, 8, 2, (g, w, d, h) =>
         part(
           g,
