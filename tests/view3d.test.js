@@ -108,7 +108,11 @@ module.exports = {
         startDungeon(1);
       });
       await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 30000 });
-      await page.waitForTimeout(1500);
+      // Monsters get a figure once the party can see them: wait for the first ones
+      // rather than a fixed pause, which a slow machine can outrun.
+      await page
+        .waitForFunction(() => D3 && D3.figs.size >= 5, null, { timeout: 15000 })
+        .catch(() => {});
       const r = await page.evaluate(() => ({
         figs: D3.figs.size,
         tris: T3.ren.info.render.triangles,
