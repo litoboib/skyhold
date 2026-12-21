@@ -16,6 +16,7 @@ import * as m_dungeons from './dungeons.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
+import * as m_stonebridge from './stonebridge.js';
 import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
@@ -94,6 +95,7 @@ for (const m of [
   m_life,
   m_ingredients,
   m_packs,
+  m_stonebridge,
   m_platform,
   m_hooks,
   m_hold,

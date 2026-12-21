@@ -72,36 +72,34 @@
       <button id="dusk">Day</button>
       <button id="names" aria-pressed="true">Names</button>
       <button id="mist" aria-pressed="true">Mist</button>
+      <button id="walkb" aria-pressed="false">Walk</button>
     </div>
     <div id="hint">
       Drag to move · pinch or scroll to zoom · the small figures are champions, for size
     </div>
     <script src="../../vendor/three.min.js"></script>
-    <script>
-      'use strict';
+    <script type="module">
       // ---------- the layout (units: the game's 3D units; north is -z) ----------
-      const L = {
-        square: 20, // the Great Square's radius
-        street: 3.2, // street width
-        ring: 42, // the ring road around the inner town
-        wall: 88, // the town wall
-        storey: 1.7, // a storey is a good head taller than a champion (1.3), as in the reference
-        // The streets out of the square, by compass bearing (0 = north, clockwise), as on the map.
-        streets: [
-          { deg: 0, to: 'Town Keep' },
-          { deg: 42, to: 'Church' },
-          { deg: 88, to: 'River Gate' },
-          { deg: 140, to: 'Bank and Treasury' },
-          { deg: 180, to: 'South Gate' },
-          { deg: 228, to: 'Mill Lane' },
-          { deg: 272, to: 'West Gate' },
-        ],
-      };
+      // Stonebridge's layout and its levels and stairs are shared with the game (js/stonebridge.js).
+      import {
+        SB as L,
+        at,
+        bearing,
+        angle,
+        facing,
+        inward,
+        COLLEGE as SB_COLLEGE,
+        TERRACE,
+        RISE,
+        QUAY,
+        LEVELS,
+        STAIRS,
+        inArc,
+        groundY,
+        heightAt,
+        walk,
+      } from '../../js/stonebridge.js';
       const GREY = { ground: 0x6f7066, stone: 0x9a9890, plaza: 0xb3ada0, road: 0x8f8a7e };
-      const at = (deg, r) => {
-        const a = (deg * Math.PI) / 180;
-        return [Math.sin(a) * r, -Math.cos(a) * r];
-      };
 
       // ---------- the scene ----------
       const ren = new THREE.WebGLRenderer({ antialias: true });
@@ -195,8 +193,6 @@
       }
       // Turns a building at bearing deg so its front (+z) faces away from the town's centre;
       // add half a turn (inward) to face the centre.
-      const facing = deg => Math.PI - (deg * Math.PI) / 180,
-        inward = deg => facing(deg) + Math.PI;
 
       // Cobbles: one tile of rounded stones drawn once (2 m across, about 25 cm a stone), repeated
       // over the square, the ring road and the streets. A painted surface, not models, so the
@@ -254,8 +250,7 @@
       // the tallest thing in town. The rows out there leave it room. It stands on a rise of its
       // own (RISE, below), higher than the north terrace.
       const COLLEGE = {
-        deg: 312,
-        r: L.ring + 24,
+        ...SB_COLLEGE,
         hall: [7, 2], // across, inward, from the close's centre
         tower: [-9, -4],
         hallLength: 24,
@@ -267,15 +262,6 @@
       // quarter round the River Gate, where the river comes in under the wall: a canal runs along
       // the inside of the wall (QUAY.canal from the centre), a paved quay (from QUAY.quay) beside
       // it, and the River Gate street crosses it on a low bridge. (Outside the wall all is mist.)
-      const QUAY = {
-        from: 66,
-        to: 110,
-        edge: L.ring + 24,
-        out: 150,
-        height: -1.6,
-        quay: L.ring + 32,
-        canal: [L.ring + 39, L.wall - 1.2],
-      };
       // three's circle and ring angles run anticlockwise from east; bearings clockwise from north.
       const arcTheta = (from, to) => [
         ((90 - to) * Math.PI) / 180,
@@ -314,15 +300,6 @@
       // between bearings TERRACE.from and TERRACE.to. A grand stair climbs to it from the square up
       // the Keep's road, a smaller one up the Church's street, and the ring road steps up and down
       // where it crosses its sides. Whatever is built on it is lifted onto it (liftAll, below).
-      const TERRACE = {
-        from: 326,
-        to: 62,
-        edge: L.square + 0.6,
-        out: L.wall + 2,
-        height: 2.4,
-        rise: 0.2, // each step
-        run: 0.4,
-      };
       // The owner's stone models for it (Tripo): a grand stair, a plain stair and a length of
       // retaining wall, each stretched to fill its place exactly. A spot is [x, z, turn, [width,
       // height, length]], the length along the model's own z; the grey blocks stand in till then.
@@ -334,35 +311,7 @@
       // The Mage College's rise: its whole walled close (RISE.half each way from its middle,
       // turned as the close is) stands RISE.height up on a rocky plinth, its gate stair (steeper,
       // RISE.rise a step) coming down to the ring road.
-      const RISE = { half: 17.5, height: 3.6, rise: 0.24, run: 0.3 };
-      {
-        const [x, z] = at(COLLEGE.deg, COLLEGE.r);
-        Object.assign(RISE, { x, z, turn: inward(COLLEGE.deg) });
-      }
-      // Every raised or lowered part of town. arc: between bearings from and to, edge to out from
-      // the centre; rect: a square RISE.half each way. The first that holds a point gives its height.
-      const LEVELS = [
-        { ...RISE, rect: true },
-        { ...TERRACE, sides: true },
-        { ...QUAY, sides: true },
-      ];
-      const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180),
-        bearing = (x, z) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360,
-        inArc = (l, deg) =>
-          l.from > l.to ? deg >= l.from || deg <= l.to : deg >= l.from && deg <= l.to,
-        inTerraceArc = deg => inArc(TERRACE, deg),
-        inLevel = (l, x, z) => {
-          if (l.rect) {
-            const dx = x - l.x,
-              dz = z - l.z,
-              c = Math.cos(l.turn),
-              s = Math.sin(l.turn);
-            return Math.abs(dx * c - dz * s) < l.half && Math.abs(dx * s + dz * c) < l.half;
-          }
-          const r = Math.hypot(x, z);
-          return r > l.edge && r < l.out && inArc(l, bearing(x, z));
-        },
-        groundY = (x, z) => LEVELS.find(l => inLevel(l, x, z))?.height ?? 0,
+      const inTerraceArc = deg => inArc(TERRACE, deg),
         // A house of width w at bearing deg, distance r, that would hang over a level's side.
         nearTerraceSide = (deg, r, w) =>
           LEVELS.some(
@@ -386,43 +335,42 @@
         }
       }
       const fixed = o => ((o.userData.lifted = true), o);
-      // A flight of steps down from a level's edge: grey blocks of `run`, each `rise` lower, from
-      // `height` above `base` to `base`, `width` wide, starting at [x, z] and heading along -z of
-      // `dir` (radians, as facing()). Its model (`kind` of TERRACE_STONE, stretched to `wide`
-      // across and `high` tall) comes down toward its own +z, so it is turned half round.
-      function flight(x, z, dir, width, kind, o = {}) {
-        const { height = TERRACE.height, base = 0, rise = 0.2, run = 0.4 } = o,
-          { wide = width, high = height } = o,
-          n = Math.round(height / rise),
-          dx = -Math.sin(dir),
-          dz = -Math.cos(dir),
-          len = n * run,
-          P = TERRACE_STONE[kind];
+      // A stair (js/stonebridge.js STAIRS) drawn as grey blocks, one a step, with a spot for its
+      // stone model (stretched to `wide` across and `high` tall), which comes down toward its own
+      // +z, so it is turned half round. Returns its length.
+      const byName = name => STAIRS.find(s => s.name === name);
+      function flight(s, o = {}) {
+        const dir = Math.atan2(-s.dx, -s.dz),
+          height = s.top - s.bottom,
+          { wide = s.width, high = height } = o,
+          n = Math.round(height / s.rise),
+          run = s.len / n,
+          P = TERRACE_STONE[s.kind];
         for (let i = 0; i < n; i++) {
           const d = (i + 0.5) * run;
           P.standIns.push(
             fixed(
               box(
-                width,
+                s.width,
                 height - i * (height / n),
                 run,
-                x + dx * d,
-                z + dz * d,
+                s.x + s.dx * d,
+                s.z + s.dz * d,
                 0xa29c90,
-                base,
+                s.bottom,
                 dir,
               ),
             ),
           );
         }
         P.spots.push([
-          x + (dx * len) / 2,
-          z + (dz * len) / 2,
+          s.x + (s.dx * s.len) / 2,
+          s.z + (s.dz * s.len) / 2,
           dir + Math.PI,
-          [wide, high, len],
-          base,
+          [wide, high, s.len],
+          s.bottom,
         ]);
-        return len;
+        return s.len;
       }
       {
         const T = TERRACE,
@@ -485,34 +433,25 @@
         // stair: both come down into the square.
         // The grand stair's model has its cheeks and corner posts (standing 0.7 above the
         // terrace) built in.
-        for (const [deg, width, cheeks] of [
-          [0, 5.4, true],
-          [42, 3.6, false],
-        ]) {
-          const [x, z] = at(deg, T.edge - 0.25),
-            down = facing(deg);
-          const len = cheeks
-            ? flight(x, z, down, width, 'grand', { wide: width + 1.4, high: H + 0.7 })
-            : flight(x, z, down, width, 'stair');
+        for (const s of [byName('Grand Stair'), byName('Church Stair')]) {
+          const cheeks = s.kind === 'grand',
+            width = s.width,
+            down = Math.atan2(-s.dx, -s.dz);
+          const len = flight(s, cheeks ? { wide: width + 1.4, high: H + 0.7 } : {});
           if (cheeks)
             for (const side of [-1, 1]) {
               const ox = Math.cos(down) * side * (width / 2 + 0.35),
                 oz = -Math.sin(down) * side * (width / 2 + 0.35),
-                [cx, cz] = at(deg, T.edge - len / 2);
+                cx = s.x + s.dx * (len / 2 - 0.25),
+                cz = s.z + s.dz * (len / 2 - 0.25);
               TERRACE_STONE.grand.standIns.push(
                 fixed(box(0.7, H + 0.5, len, cx + ox, cz + oz, STONE, 0, down)),
               );
             }
         }
         // Where the ring road crosses the terrace's sides it steps down, away from the terrace.
-        for (const [deg, away] of [
-          [T.from, -1],
-          [T.to, 1],
-        ]) {
-          const [x, z] = at(deg, L.ring),
-            dir = facing(deg) + (away * Math.PI) / 2;
-          flight(x, z, dir, L.street + 0.6, 'stair');
-        }
+        flight(byName('Ring Road West Steps'));
+        flight(byName('Ring Road East Steps'));
       }
 
       // The Mage College's rise: a rocky plinth with boulders round its foot, and its gate stair.
@@ -547,12 +486,7 @@
           rock.castShadow = rock.receiveShadow = true;
           scene.add(fixed(rock));
         }
-        const [gx, gz] = to(0, R.half);
-        flight(gx, gz, R.turn + Math.PI, 3.6, 'stair', {
-          height: R.height,
-          rise: R.rise,
-          run: R.run,
-        });
+        flight(byName('College Steps'));
       }
 
       // The River Quay: the low ground, its retaining wall and steps down the River Gate street,
@@ -604,8 +538,7 @@
             m.scale.y = len / (L.wall - L.square);
             m.position.set(x, 0.012, z);
             fixed(m);
-            const [sx, sz] = at(deg, Q.edge),
-              down = flight(sx, sz, inward(deg), L.street + 0.4, 'stair', { height: D }),
+            const down = flight(byName('Quay Steps')),
               low = L.wall - Q.edge - down,
               [lx, lz] = at(deg, Q.edge + down + low / 2),
               lower = fixed(
@@ -1661,6 +1594,7 @@
       let dist = VIEWS.game;
       const hint = document.getElementById('hint'),
         HINT = hint.textContent.trim();
+      let HINT_NOW = HINT;
       function frame() {
         const W = innerWidth,
           H = innerHeight,
@@ -1674,7 +1608,7 @@
           look.y + dist * Math.sin(CAM.pitch),
           look.z + dist * Math.cos(CAM.pitch),
         );
-        hint.textContent = portrait ? 'Best seen sideways: turn your phone' : HINT;
+        hint.textContent = portrait ? 'Best seen sideways: turn your phone' : HINT_NOW;
         cam.lookAt(look);
         cam.updateProjectionMatrix();
         sun.position.set(look.x - sunAt[0], sunAt[1], look.z + sunAt[2]);
@@ -1699,6 +1633,7 @@
         lastT = t;
         hearth.material.opacity =
           (0.35 + 0.65 * glowAt) * (0.8 + 0.2 * Math.sin(t / 90) * Math.sin(t / 37));
+        stepWalker(dt);
         water.material.map.offset.x += dt * 0.03;
         water.material.map.offset.y -= dt * 0.02;
         banks.forEach((b, i) => {
@@ -2237,16 +2172,102 @@
         e.currentTarget.setAttribute('aria-pressed', mistOn);
         frame();
       };
-      // Drag to move, pinch or scroll to zoom.
+      // ---------- walking (the game's walking rules, js/stonebridge.js) ----------
+      // With Walk on, a champion stands in the square: tap or hold where they should go and they
+      // walk there, up and down the stairs, stopped by the levels' edges; the camera follows.
+      const walker = {
+        on: false,
+        x: 0,
+        z: 10,
+        to: null,
+        fig: new THREE.Group(),
+      };
+      {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.9, 12), mat(0xd9a441));
+        body.position.y = 0.45;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 9), mat(0xe8cfa8));
+        head.position.y = 1.1;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.45, 0.55, 24),
+          new THREE.MeshBasicMaterial({ color: 0xffd34d }),
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.04;
+        walker.fig.add(body, head, ring);
+        walker.fig.traverse(o => (o.castShadow = true));
+        walker.fig.visible = false;
+        walker.fig.userData.lifted = true;
+        scene.add(walker.fig);
+      }
+      // The ground under a point on the screen: where the camera's ray meets the ground at the
+      // height found there (twice, so a tap on a terrace lands on its top).
+      const ray = new THREE.Raycaster(),
+        plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+        hit = new THREE.Vector3();
+      function groundAt(cx, cy) {
+        ray.setFromCamera(
+          new THREE.Vector2((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1),
+          cam,
+        );
+        let y = heightAt(walker.x, walker.z);
+        for (let i = 0; i < 3; i++) {
+          plane.constant = -y;
+          if (!ray.ray.intersectPlane(plane, hit)) return null;
+          y = heightAt(hit.x, hit.z);
+        }
+        return [hit.x, hit.z];
+      }
+      function placeWalker() {
+        const y = heightAt(walker.x, walker.z);
+        walker.fig.position.set(walker.x, y, walker.z);
+        look.set(walker.x, y, walker.z);
+      }
+      function stepWalker(dt) {
+        if (!walker.on || !walker.to) return;
+        const [tx, tz] = walker.to,
+          d = Math.hypot(tx - walker.x, tz - walker.z);
+        if (d < 0.1) return (walker.to = null);
+        const k = Math.min(d, 4.5 * dt) / d,
+          p = walk(walker.x, walker.z, (tx - walker.x) * k, (tz - walker.z) * k);
+        if (Math.hypot(p.x - walker.x, p.z - walker.z) < 1e-4) walker.to = null; // blocked
+        walker.x = p.x;
+        walker.z = p.z;
+        walker.fig.rotation.y = Math.atan2(tx - p.x, tz - p.z);
+        placeWalker();
+      }
+      document.getElementById('walkb').onclick = e => {
+        walker.on = !walker.on;
+        e.currentTarget.setAttribute('aria-pressed', walker.on);
+        walker.fig.visible = walker.on;
+        walker.to = null;
+        if (walker.on) {
+          dist = VIEWS.game;
+          press('[data-view]', false);
+          placeWalker();
+        }
+        hint.textContent = walker.on
+          ? 'Tap or hold where to walk · the stairs are the only way up or down'
+          : HINT;
+        HINT_NOW = hint.textContent;
+        frame();
+      };
+
+      // Drag to move, pinch or scroll to zoom (with Walk on, a finger steers the champion).
       const pts = new Map();
       let pinch = 0;
       ren.domElement.addEventListener('pointerdown', e => {
         ren.domElement.setPointerCapture(e.pointerId);
         pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (walker.on && pts.size === 1) walker.to = groundAt(e.clientX, e.clientY);
       });
       ren.domElement.addEventListener('pointermove', e => {
         const p = pts.get(e.pointerId);
         if (!p) return;
+        if (walker.on && pts.size === 1) {
+          pts.set(e.pointerId, [e.clientX, e.clientY]);
+          walker.to = groundAt(e.clientX, e.clientY);
+          return;
+        }
         if (pts.size === 2) {
           pts.set(e.pointerId, [e.clientX, e.clientY]);
           const [c, d] = [...pts.values()],
@@ -2287,6 +2308,10 @@
           s: [0, 1],
         }[e.key];
         if (!k) return;
+        if (walker.on) {
+          walker.to = [walker.x + k[0] * 2, walker.z + k[1] * 2];
+          return;
+        }
         look.x += k[0] * 2;
         look.z += k[1] * 2;
         frame();
@@ -2294,6 +2319,7 @@
       addEventListener('resize', frame);
       frame();
       window.GREYBOX = {
+        walker,
         houseSpots,
         scene,
         ren,

@@ -49,11 +49,11 @@ on dungeon level 1.
    by touch. Panels move to the sides; the bottom tab bar becomes a side bar or a short top row.
    The phone tests check sideways sizes as well as today's upright ones. The game is still
    playable upright during the move; the owner decides when upright is dropped.
-2. **The town's layout as data.** Stonebridge's streets, building spots, districts, levels and
+2. **(Started.)** **The town's layout as data.** Stonebridge's streets, building spots, districts, levels and
    stairs move out of the grey box into a data file (`js/stonebridge.js`), following the layers
    rule: plain data and rules, no drawing. The grey box reads the same file, so the two can
    never drift apart.
-3. **Walking with heights.** The town walk learns ground height: walking up and down stairs, a
+3. **(Started: the rules and the grey box's Walk button.)** **Walking with heights.** The town walk learns ground height: walking up and down stairs, a
    level's edge as a wall you cannot step off, the camera following your height. Taps on a
    building still walk you to its door. Tests walk a champion up the grand stair and along the
    quay.

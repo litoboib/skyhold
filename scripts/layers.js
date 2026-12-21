@@ -37,6 +37,7 @@ module.exports = {
     'relationships.js',
     'savecheck.js',
     'settings.js',
+    'stonebridge.js',
     'tactics.js',
     'town.js',
     'units.js',
