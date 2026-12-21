@@ -577,11 +577,10 @@
         inn.position.set(x, 0, z);
         inn.rotation.y = facing(innDeg);
         scene.add(inn);
-        // Lanterns at the gate and over the door.
+        // Lanterns at the gate and by the stable.
         for (const [lx, lz, h] of [
           [-1.6, 12, 2.4],
           [1.6, 12, 2.4],
-          [0, 4.2, 2.2],
           [-6.2, 5, 2.4],
         ]) {
           const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(
@@ -1010,6 +1009,8 @@
         loader.load(url, g => {
           g.scene.traverse(o => {
             if (!o.isMesh) return;
+            // Some Meshy files leave out which way each surface faces; work it out.
+            if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
             o.material = new THREE.MeshLambertMaterial({
               map: o.material.map,
               emissiveMap: o.material.map,
@@ -1103,6 +1104,25 @@
           scene.add(all);
         });
         lampStandIns.forEach(o => (o.visible = false));
+      });
+      // Barrels, crates and a coil of rope, stacked in the courtyard's corner by the inn's door.
+      const BARRELS = {
+        height: 1.1,
+        at: [4.1, 4.9],
+        turn: -0.5,
+        url: window.BARRELS_GLB || 'barrels.glb',
+      };
+      loadModel(BARRELS.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = BARRELS.height / (box.max.y - box.min.y),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group();
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.rotation.y = BARRELS.turn;
+        holder.position.set(BARRELS.at[0], 0, BARRELS.at[1]);
+        inn.add(holder);
       });
       // The stable, on the courtyard's west side: 7 long, its open side (with the stalls) turned
       // to face the courtyard.
