@@ -286,6 +286,14 @@
         rise: 0.2, // each step
         run: 0.4,
       };
+      // The owner's stone models for it (Tripo): a grand stair, a plain stair and a length of
+      // retaining wall, each stretched to fill its place exactly. A spot is [x, z, turn, [width,
+      // height, length]], the length along the model's own z; the grey blocks stand in till then.
+      const TERRACE_STONE = {
+        grand: { url: window.STAIR_GRAND_GLB || 'stair-grand.glb', spots: [], standIns: [] },
+        stair: { url: window.STAIR_SMALL_GLB || 'stair-small.glb', spots: [], standIns: [] },
+        wall: { url: window.TERRACE_WALL_GLB || 'terrace-wall.glb', spots: [], standIns: [] },
+      };
       const angle = (a, b) => Math.abs(((a - b + 540) % 360) - 180),
         bearing = (x, z) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360,
         inTerraceArc = deg => deg >= TERRACE.from || deg <= TERRACE.to,
@@ -341,44 +349,77 @@
           ),
         ).material = cobbles([ringOut * 2, ringOut * 2], 0xc4bcae);
         // The retaining walls: a curved face toward the square, straight ones down its sides.
-        const segs = 40;
+        // The wall model comes about 4.5 times as long as it is tall: lengths of about that.
+        const W = TERRACE_STONE.wall,
+          segs = 40,
+          pieces = 8;
         for (let i = 0; i < segs; i++) {
           const deg = T.from + ((i + 0.5) / segs) * ((T.to - T.from + 360) % 360),
             [x, z] = at(deg, T.edge);
-          fixed(box((span / segs) * T.edge + 0.05, H, 0.5, x, z, STONE, 0, facing(deg)));
+          W.standIns.push(
+            fixed(box((span / segs) * T.edge + 0.05, H, 0.5, x, z, STONE, 0, facing(deg))),
+          );
+        }
+        for (let i = 0; i < pieces; i++) {
+          const deg = T.from + ((i + 0.5) / pieces) * ((T.to - T.from + 360) % 360);
+          W.spots.push([
+            ...at(deg, T.edge),
+            facing(deg) + Math.PI / 2,
+            [0.6, H, (span / pieces) * T.edge + 0.1],
+          ]);
         }
         for (const deg of [T.from, T.to]) {
           const len = T.out - T.edge,
-            [x, z] = at(deg, T.edge + len / 2);
-          fixed(box(0.5, H, len, x, z, STONE, 0, facing(deg)));
+            [x, z] = at(deg, T.edge + len / 2),
+            n = Math.round(len / (H * 4.5));
+          W.standIns.push(fixed(box(0.5, H, len, x, z, STONE, 0, facing(deg))));
+          for (let i = 0; i < n; i++)
+            W.spots.push([
+              ...at(deg, T.edge + ((i + 0.5) / n) * len),
+              facing(deg),
+              [0.6, H, len / n + 0.1],
+            ]);
         }
         // A flight of steps going down from the terrace's edge: n steps of T.run, each T.rise lower,
         // `width` wide, starting at [x, z] and heading along `dir` (radians, as facing()).
-        const flight = (x, z, dir, width) => {
+        // Its model (`kind` of TERRACE_STONE, stretched to `wide` across) comes down toward its
+        // own +z, so it is turned half round from the grey steps.
+        const flight = (x, z, dir, width, kind, wide = width, high = H) => {
           const n = Math.round(H / T.rise),
             dx = -Math.sin(dir),
-            dz = -Math.cos(dir);
+            dz = -Math.cos(dir),
+            len = n * T.run,
+            P = TERRACE_STONE[kind];
           for (let i = 0; i < n; i++) {
             const d = (i + 0.5) * T.run;
-            fixed(box(width, H - i * T.rise, T.run, x + dx * d, z + dz * d, 0xa29c90, 0, dir));
+            P.standIns.push(
+              fixed(box(width, H - i * T.rise, T.run, x + dx * d, z + dz * d, 0xa29c90, 0, dir)),
+            );
           }
-          return n * T.run;
+          P.spots.push([x + (dx * len) / 2, z + (dz * len) / 2, dir + Math.PI, [wide, high, len]]);
+          return len;
         };
         // The grand stair up the Keep's road, with stone cheeks either side, and the Church
         // stair: both come down into the square.
+        // The grand stair's model has its cheeks and corner posts (standing 0.7 above the
+        // terrace) built in.
         for (const [deg, width, cheeks] of [
           [0, 5.4, true],
           [42, 3.6, false],
         ]) {
           const [x, z] = at(deg, T.edge - 0.25),
             down = facing(deg);
-          const len = flight(x, z, down, width);
+          const len = cheeks
+            ? flight(x, z, down, width, 'grand', width + 1.4, H + 0.7)
+            : flight(x, z, down, width, 'stair');
           if (cheeks)
             for (const side of [-1, 1]) {
               const ox = Math.cos(down) * side * (width / 2 + 0.35),
                 oz = -Math.sin(down) * side * (width / 2 + 0.35),
                 [cx, cz] = at(deg, T.edge - len / 2);
-              fixed(box(0.7, H + 0.5, len, cx + ox, cz + oz, STONE, 0, down));
+              TERRACE_STONE.grand.standIns.push(
+                fixed(box(0.7, H + 0.5, len, cx + ox, cz + oz, STONE, 0, down)),
+              );
             }
         }
         // Where the ring road crosses the terrace's sides it steps down, away from the terrace.
@@ -388,7 +429,7 @@
         ]) {
           const [x, z] = at(deg, L.ring),
             dir = facing(deg) + (away * Math.PI) / 2;
-          flight(x, z, dir, L.street + 0.6);
+          flight(x, z, dir, L.street + 0.6, 'stair');
         }
       }
 
@@ -1641,6 +1682,8 @@
         inn.add(holder);
       });
       // The houses: one model per kind, joined into one shape for all its places (one call each).
+      // A spot is [x, z, turn, k, y, level]: k a size, or [x, y, z] sizes; level: stand at y
+      // itself, not on the ground (or terrace) there.
       function placeMany(m, spots) {
         m.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(m),
@@ -1653,11 +1696,11 @@
           if (!o.isMesh) return;
           const all = new THREE.Mesh(
             THREE.mergeGeometries(
-              spots.map(([x, z, turn, k, y = 0]) => {
+              spots.map(([x, z, turn, k, y = 0, level = false]) => {
                 mx.compose(
-                  new THREE.Vector3(x, y + groundY(x, z), z),
+                  new THREE.Vector3(x, y + (level ? 0 : groundY(x, z)), z),
                   q.setFromAxisAngle(up, turn),
-                  new THREE.Vector3(k, k, k),
+                  Array.isArray(k) ? new THREE.Vector3(...k) : new THREE.Vector3(k, k, k),
                 );
                 return plain(o.geometry).applyMatrix4(mx.multiply(centre).multiply(o.matrixWorld));
               }),
@@ -1682,6 +1725,23 @@
             );
             P.standIns.forEach(o => (o.visible = false));
           });
+      for (const P of Object.values(TERRACE_STONE))
+        loadModel(P.url, m => {
+          m.traverse(o => o.isMesh && o.material.color.setScalar(1.35));
+          const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+          placeMany(
+            m,
+            P.spots.map(([x, z, turn, [w, h, l]]) => [
+              x,
+              z,
+              turn,
+              [w / size.x, h / size.y, l / size.z],
+              0,
+              true,
+            ]),
+          );
+          P.standIns.forEach(o => (o.visible = false));
+        });
       STALLS.forEach((url, kind) =>
         loadModel(url, m => {
           const box = new THREE.Box3().setFromObject(m),
