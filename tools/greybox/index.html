@@ -280,8 +280,11 @@
         B: { url: 'house-b.glb', size: [1.9, 1.15, 1.47], height: 5.8 },
         C: { url: 'house-c.glb', size: [1.48, 1.08, 1.9], height: 6.8 },
         D: { url: 'house-d.glb', size: [1.48, 1.59, 1.9], height: 8.4 },
+        // E's door and outside stair are on its side (+x): it is turned a quarter so they face
+        // the street, and its width along the street is its depth as it comes.
+        E: { url: 'house-e.glb', size: [1.47, 1.23, 1.9], height: 6.8, turn: -Math.PI / 2 },
       };
-      const houseSpots = { A: [], B: [], C: [], D: [] },
+      const houseSpots = { A: [], B: [], C: [], D: [], E: [] },
         houseStandIns = [];
       // A row of the Meshy houses round the town, fronts on one line (r - depth / 2) facing the
       // centre, each as wide as its model, in the order the pattern gives (a little bigger or
@@ -313,18 +316,18 @@
           const [x, z] = at(mid, rc),
             turn = inward(mid);
           houseStandIns.push(house(w, d, 2, x, z, turn, GREY.stone, false));
-          houseSpots[kind].push([x, z, turn, k]);
+          houseSpots[kind].push([x, z, turn + (HOUSE_KINDS[kind].turn || 0), k]);
           deg += span;
           i++;
         }
       }
       const nearLandmark = (deg, a, b) => deg > a && deg < b;
-      modelRow(L.square + 3.2, 4.4, 'CADCACB');
-      modelRow(L.square + 11, 4.2, 'ABCAABC');
+      modelRow(L.square + 3.2, 4.4, 'CADCECB');
+      modelRow(L.square + 11, 4.2, 'ABECAEBC');
       modelRow(
         L.ring - L.street / 2 - 2.6,
         4.2,
-        'BACABA',
+        'BAECABEA',
         deg => nearLandmark(deg, 133, 150) || nearLandmark(deg, 249, 273),
       );
       // The Inn Quarter (7 on the map) lies south-south-east, between the ring road and the wall:
@@ -420,13 +423,20 @@
         return [x, 18, z];
       })();
       LANDMARK['Town Keep'] = keep;
+      // The Church, the only one in town: the owner's Meshy cathedral (church.glb) replaces the
+      // grey one once it loads, 22 long, its great door (on the model's +x side) facing down the
+      // street to the square, the paladins' hall along its side.
+      const CHURCH = { length: 22, url: window.CHURCH_GLB || 'church.glb' },
+        churchStandIns = [];
       {
         const [x, z] = at(45, 56);
-        house(8, 14, 3, x, z, facing(45) + Math.PI / 2, 0xa8a59d);
         const [sx, sz] = at(45, 62);
-        cyl(1.6, 9, sx, sz, 0xa8a59d, 0, 4);
-        cyl(1.6, 5, sx, sz, 0x7d7a74, 9, 4, 0.01);
-        LANDMARK.Church = [x, 13, z];
+        churchStandIns.push(
+          house(8, 14, 3, x, z, facing(45) + Math.PI / 2, 0xa8a59d),
+          cyl(1.6, 9, sx, sz, 0xa8a59d, 0, 4),
+          cyl(1.6, 5, sx, sz, 0x7d7a74, 9, 4, 0.01),
+        );
+        LANDMARK.Church = [x, 16, z];
       }
       // The town wall and its towers.
       const wallSeg = 56;
@@ -494,13 +504,25 @@
         const [x, z] = at(deg, 8.5);
         box(1.8, 0.45, 0.55, x, z, 0x7a7266, 0, facing(deg));
       }
-      // The notice board, where quests and news are posted, by the street to the keep.
+      // The notice board, where quests and news are posted, by the street to the keep. The
+      // owner's Meshy board (notice-board.glb) replaces the grey one, its notices facing the fountain.
+      const NOTICE = { width: 2.8, url: window.NOTICE_GLB || 'notice-board.glb' },
+        noticeStandIns = [];
       {
         const [x, z] = at(12, L.square - 4);
-        box(2.2, 1.4, 0.15, x, z, 0x6a6258, 0.6, facing(12));
-        box(0.15, 2.1, 0.15, ...at(9, L.square - 4), 0x4a4640);
-        box(0.15, 2.1, 0.15, ...at(15, L.square - 4), 0x4a4640);
+        noticeStandIns.push(
+          box(2.2, 1.4, 0.15, x, z, 0x6a6258, 0.6, facing(12)),
+          box(0.15, 2.1, 0.15, ...at(9, L.square - 4), 0x4a4640),
+          box(0.15, 2.1, 0.15, ...at(15, L.square - 4), 0x4a4640),
+        );
         LANDMARK['Notice board'] = [x, 3, z];
+        // The Meshy board's lantern hangs at its right-hand end (seen from the front), about
+        // 1.5 up: its glow is one of the lamps'.
+        const v = new THREE.Vector3(NOTICE.width * 0.45, 0, 0).applyAxisAngle(
+          new THREE.Vector3(0, 1, 0),
+          inward(12),
+        );
+        lamps.push([x + v.x, 1.5, z + v.z]);
       }
 
       // ---------- the Inn Quarter (7 on the map) ----------
@@ -1225,7 +1247,8 @@
       for (const [kind, K] of Object.entries(HOUSE_KINDS))
         loadModel(window['HOUSE_' + kind + '_GLB'] || K.url, m => {
           if (houseSpots[kind].length) placeMany(m, houseSpots[kind]);
-          if (++housesIn === 4) houseStandIns.forEach(g => (g.visible = false));
+          if (++housesIn === Object.keys(HOUSE_KINDS).length)
+            houseStandIns.forEach(g => (g.visible = false));
         });
       // The Blacksmith, 7 wide, its open front (anvil and tools) turned along the ring road to the
       // south, so the game's camera (which looks north) sees into it, and a glow on its hearth
@@ -1262,6 +1285,35 @@
         scene.add(holder);
         smithy.visible = false;
         hearth.visible = true;
+      });
+      loadModel(NOTICE.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = NOTICE.width / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group(),
+          [x, z] = at(12, L.square - 4);
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.position.set(x, 0, z);
+        holder.rotation.y = inward(12);
+        scene.add(holder);
+        noticeStandIns.forEach(o => (o.visible = false));
+      });
+      loadModel(CHURCH.url, m => {
+        const box = new THREE.Box3().setFromObject(m),
+          k = CHURCH.length / (box.max.x - box.min.x),
+          c = box.getCenter(new THREE.Vector3()),
+          holder = new THREE.Group(),
+          [x, z] = at(45, 56);
+        m.scale.setScalar(k);
+        m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+        holder.add(m);
+        holder.position.set(x, 0, z);
+        // +x (the great door) turned to face the square.
+        holder.rotation.y = inward(45) - Math.PI / 2;
+        scene.add(holder);
+        churchStandIns.forEach(o => (o.visible = false));
       });
       // The stable, on the courtyard's west side: 7 long, its open side (with the stalls) turned
       // to face the courtyard.
