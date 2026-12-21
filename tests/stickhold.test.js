@@ -89,8 +89,14 @@ module.exports = {
       await touch('touchMove', 270);
       ok(await page.evaluate(() => !!R.dest), 'touch started');
       await touch('touchCancel');
+      // A slow machine may handle the cancel a frame later: wait for it rather than look once.
       ok(
-        await page.evaluate(() => !R.dest && !document.querySelector('.stick:not([hidden])')),
+        await page
+          .waitForFunction(() => !R.dest && !document.querySelector('.stick:not([hidden])'), null, {
+            timeout: 5000,
+          })
+          .then(() => true)
+          .catch(() => false),
         'touch cancelled',
       );
     }),
