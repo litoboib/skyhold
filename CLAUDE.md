@@ -81,7 +81,8 @@ with no home and stay at an inn (details to design with the owner).
 ```bash
 npm start            # serve the game at http://localhost:8080 (modules need http)
                      # add ?dev for the developer panel (source only, never in the build)
-npm test             # all browser tests, four at a time (~90s); npm test -- gear 3d for some
+npm run test:rules   # the rules alone, in plain Node (seconds): run it while working on a rule
+npm test             # all tests: the rules, then the browser (minutes); npm test -- gear 3d for some
 npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
 npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
@@ -106,7 +107,9 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
   `have(x)` (core.js): it stops with a clear error if it is not. Page elements always there:
   `byId('id')`, `qs(root, '#sel')`; a canvas's 2D surface: `ctx2d(cv)` (dom.js).
 - New THREE.Name: run `scripts/vendor3d.js` (a test checks the bundle has every part used).
-- Tests: every case opens its own page; never rely on another case. Use `started(page)` and
+- A test that only asks what the rules do goes in `tests/rules/` (`withGame`, no browser); one that
+  needs a screen, 3D, sound or a reload goes in `tests/` (`withPage`).
+- Tests: every case opens its own page or game; never rely on another case. Use `started(page)` and
   `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
 - Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.
 - Picture baselines (`tests/pictures/`): only update them (`npm run pictures`) for an intended

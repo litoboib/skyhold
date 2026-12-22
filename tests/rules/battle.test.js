@@ -1,0 +1,213 @@
+// Battles, run with no screen and the party playing itself (window.skyAuto). What a battle shows is
+// in tests/battle.test.js.
+const { withGame, ok, eq } = require('./lib'),
+  { party, runOut } = require('../party');
+
+module.exports = {
+  'the goblin town (level 1) can be won': () =>
+    // Seeded: the same fight every run (unseeded, a rare unlucky one can be lost).
+    withGame({ seed: 'goblin-town' }, async game => {
+      await game.found(0);
+      const r = await game.evaluate(runOut => {
+        window.skyAuto = true;
+        fight(1);
+        eval('(' + runOut + ')')();
+        return [R.killed === R.gobs.length, S.unlocked, S.last];
+      }, runOut.toString());
+      eq(r, [true, 2, 'win'], 'town cleared');
+    }),
+
+  'a dungeon level mixes monster kinds and can be won': () =>
+    withGame(async game => {
+      const r = await game.evaluate(
+        ([party, runOut]) => {
+          eval('(' + party + ')')(1, 2);
+          window.skyAuto = true;
+          startDungeon(1);
+          const kinds = new Set(R.gobs.map(g => g.k)),
+            ranged = R.gobs.filter(g => g.rng).length;
+          eval('(' + runOut + ')')();
+          return {
+            kinds: kinds.size,
+            allGoblins: [...kinds].every(
+              k => FAMILY.Goblins.roster.some(r => r[0] === k) || k === FAMILY.Goblins.boss,
+            ),
+            ranged,
+            won: R.won,
+            gear: /Gear found/.test(R.result),
+          };
+        },
+        [party.toString(), runOut.toString()],
+      );
+      ok(r.kinds >= 3, 'only ' + r.kinds + ' monster kinds');
+      ok(r.allGoblins, 'a non-goblin on a goblin level');
+      ok(r.ranged > 0, 'no archers or shamans');
+      ok(r.won && r.gear, 'level 1 not won, or no gear reported');
+    }),
+
+  'chill slows a champion, weakness softens their hits, and both wear off without hurting': () =>
+    withGame(async game => {
+      await game.found();
+      const r = await game.evaluate(() => {
+        startDungeon(1);
+        R.speed = 0;
+        const u = R.units[0],
+          g = R.gobs[0],
+          grid = R.map.grid;
+        R.map.grid = null; // measure on open ground, with no walls in the way
+        u.x = 0;
+        u.y = 0;
+        raidMoveTo(u, 1000, 0, 100, 0.1);
+        const free = u.x;
+        raidAfflict(u, g, 'chill');
+        raidAfflict(u, g, 'weakness');
+        u.x = 0;
+        raidMoveTo(u, 1000, 0, 100, 0.1);
+        R.map.grid = grid;
+        const slowed = u.x / free,
+          hp0 = g.hp;
+        raidHurtGob(g, 100, u, '');
+        const dealt = hp0 - g.hp,
+          uhp = u.hp,
+          left = u.ails.length;
+        for (let i = 0; i < 140; i++) raidStep(0.05); // past both
+        return [
+          Math.abs(slowed - (1 - AILMENTS.chill.pow)) < 0.01,
+          Math.abs(dealt - 100 * (1 - AILMENTS.weakness.pow)) < 0.5,
+          left,
+          u.hp >= uhp,
+          u.ails.length,
+        ];
+      });
+      eq(r, [true, true, 2, true, 0], 'slower, weaker, both on, no health lost, both gone');
+    }),
+
+  'monsters stand in packs, and one pack can be pulled without the whole room': () =>
+    withGame(async game => {
+      await game.found();
+      const r = await game.evaluate(() => {
+        startDungeon(1);
+        R.speed = 0;
+        // Pack sizes are random (1 to 6): count each pack, then take the room with the most.
+        const size = {};
+        R.gobs
+          .filter(g => !g.boss)
+          .forEach(g => {
+            const id = g.camp + ':' + g.pack;
+            size[id] = (size[id] || 0) + 1;
+          });
+        const packsIn = k => Object.keys(size).filter(id => id.startsWith(k.i + ':')).length,
+          k = R.map.camps.slice().sort((a, b) => packsIn(b) - packsIn(a))[0],
+          room = R.gobs.filter(g => g.camp === k.i && !g.boss);
+        // A champion shoots the first monster from afar: its pack wakes, the room sleeps on.
+        raidHurtGob(room[0], 1, R.units[0]);
+        return {
+          packs: packsIn(k),
+          woke: room.filter(g => g.aggro).length,
+          n: room.length,
+          sizes: Object.values(size),
+        };
+      });
+      ok(r.packs >= 2, `the room's monsters stand in ${r.packs} packs`);
+      ok(r.woke >= 1 && r.woke < r.n, `${r.woke} of ${r.n} woke`);
+      ok(new Set(r.sizes).size >= 2, `pack sizes across the level: ${r.sizes}`);
+    }),
+
+  'the healer saves mana for allies who are really hurt': () =>
+    withGame(async game => {
+      const r = await game.evaluate(party => {
+        eval('(' + party + ')')(1, 2);
+        startDungeon(1);
+        R.speed = 0;
+        const h = R.units.find(u => u.beh === 'healer'),
+          ally = R.units.find(u => u.beh === 'tank'),
+          alive = R.units.filter(u => !u.dead),
+          tryAt = share => {
+            alive.forEach(u => {
+              u.hp = u.max;
+              u.hots = [];
+            });
+            ally.x = h.x + 40;
+            ally.y = h.y;
+            ally.hp = ally.max * share;
+            h.mp = h.mmax || 300;
+            h.cd = 0;
+            h.hcd = {};
+            return raidHeal(h, alive, []);
+          };
+        return [tryAt(0.95), tryAt(0.85), tryAt(0.45)];
+      }, party.toString());
+      eq(r, [false, false, true], 'no spell on 95% or 85% health; a heal at 45%');
+    }),
+
+  'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
+    withGame(async game => {
+      const r = await game.evaluate(party => {
+        eval('(' + party + ')')(1, 2, [0, 3, 4]); // a tank, an archer and a mage
+        startDungeon(1);
+        R.speed = 0;
+        const by = cls => R.units.find(u => u.c.cls === cls),
+          archer = by('Archer'),
+          mage = by('Mage'),
+          tank = R.units.find(u => u.beh === 'tank'),
+          g = R.gobs.find(g => !g.boss),
+          rate = (u, n = 400) => {
+            let hits = 0;
+            for (let i = 0; i < n; i++) hits += raidShotLands(u, g) ? 1 : 0;
+            return hits / n;
+          },
+          hard = () => {
+            g.hp = g.max = 1e9;
+          };
+        hard();
+        g.agi = 0;
+        const sure = rate(archer); // archers: 100 accuracy
+        g.agi = 40;
+        const mageRate = rate(mage), // 90 - 40: about half
+          missText = R.txt.some(x => x.s === t('raid.miss'));
+        g.agi = 200;
+        const floor = rate(mage); // never below RAID.hitMin
+        // Spells dodge the same way: 30 casts at the very nimble monster.
+        const sp = magePath(mage.c).find(x => x.known),
+          before = R.missed || 0;
+        let spellHurt = 0;
+        g.aggro = true;
+        g.x = mage.x + 60;
+        g.y = mage.y;
+        for (let i = 0; i < 30; i++) {
+          mage.mp = 999;
+          mage.hcd = {};
+          mage.scd = 0;
+          const hp0 = g.hp;
+          raidMage(mage, [g], sp.n);
+          if (g.hp < hp0) spellHurt++;
+        }
+        const spellMissed = (R.missed || 0) - before;
+        // Melee: a tank's blows never miss, however nimble.
+        const was = R.missed || 0,
+          hp = g.hp;
+        for (let i = 0; i < 50; i++) raidStrike(tank, g);
+        return {
+          sure,
+          mageRate,
+          floor,
+          missText,
+          spellMissed,
+          spellHurt,
+          meleeMissed: (R.missed || 0) - was,
+          meleeHurt: g.hp < hp,
+          hitMin: RAID.hitMin / 100,
+          agis: new Set(R.gobs.map(g => g.agi)).size,
+        };
+      }, party.toString());
+      eq(r.sure, 1, 'an archer never misses a monster with no agility');
+      ok(r.mageRate > 0.38 && r.mageRate < 0.62, `90 accuracy against 40 agility: ${r.mageRate}`);
+      ok(Math.abs(r.floor - r.hitMin) < 0.08, `never below the minimum: ${r.floor}`);
+      ok(r.missText, 'a miss shows "Miss"');
+      ok(r.meleeMissed === 0 && r.meleeHurt, 'melee blows always land');
+      ok(
+        r.spellMissed > 5 && r.spellHurt > 2,
+        `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
+      );
+    }),
+};
