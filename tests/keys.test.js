@@ -300,4 +300,32 @@ module.exports = {
           'its button opens the chest',
         );
       }),
+  'letting go of the stick or a key elsewhere leaves no one walking in town': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.evaluate(() => {
+        SET.town = 'walk';
+        draw();
+      });
+      await town(page);
+      await page.evaluate(() => {
+        TW.men = [TW.you];
+        sqStand(-8, 8);
+        document.activeElement.blur();
+      });
+      // The stick held while the Units tab opens, and let go there.
+      await page.evaluate(() => stickWalk([1, 0]));
+      await page.waitForFunction(() => !!SQ.dir);
+      await page.evaluate(() => document.getElementById('tu').click());
+      await page.evaluate(() => stickWalk(null));
+      await page.waitForFunction(() => !SQ.dir, null, { timeout: 5000 });
+      // An arrow held while the Journal opens over the town, and let go there.
+      await page.evaluate(() => document.getElementById('tt').click());
+      await page.keyboard.down('ArrowRight');
+      await page.waitForFunction(() => !!SQ.dir);
+      await page.evaluate(() => document.getElementById('journal-open').onclick());
+      await page.keyboard.up('ArrowRight');
+      await page.waitForFunction(() => !SQ.dir, null, { timeout: 5000 });
+    }),
 };

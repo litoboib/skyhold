@@ -7,7 +7,8 @@ import { t } from './text.js';
 import { S, allC, have } from './core.js';
 import { emit } from './hooks.js';
 import { wxNow } from './weather.js';
-import { wanderers } from './wander.js';
+import { strollers } from './wander.js';
+import { isOut } from './wildgate.js';
 import { SB, at, blocked, placeDoor, placeSpots, route } from './stonebridge.js';
 import { TW } from './townwalk.js';
 
@@ -23,7 +24,7 @@ export const FOLK = {
  *   r?: string, mine?: boolean, mv?: boolean, pose?: string | null, duty?: string,
  *   work?: [number, number] | null, shift?: string | null, off?: boolean, phase?: string,
  *   errand?: boolean, stop?: number, step?: number, face?: [number, number] | null,
- *   say?: { s: string, t: number } | null }} Folk
+ *   retry?: number, say?: { s: string, t: number } | null }} Folk
  */
 
 // On free walks some champions return to a favourite corner of the square: a bearing and a
@@ -64,48 +65,70 @@ function randomSpot() {
 // At most one way is worked out per step: a new hour sends everyone somewhere at once, and all
 // their ways in one frame would be a stutter.
 let planned = false;
-// Sends m to a spot; false when they must ask again next step.
+// Sends m to a spot; false when they must ask again: next step, or after a while (retry) when there
+// is no way there from where they stand.
 function send(/** @type {Folk} */ m, /** @type {[number, number]} */ to) {
   if (planned) return false;
   planned = true;
   m.path = route(m.x, m.z, to[0], to[1]);
-  return true;
+  if (m.path.length || Math.hypot(to[0] - m.x, to[1] - m.z) < 1) return true;
+  m.retry = TW.t + 5;
+  return false;
 }
 
-/** Puts everyone who is out in town, beside whoever is there already (your champion). */
-export function folkPeople() {
-  const here = new Set(TW.men.map((/** @type {Folk} */ m) => m.c)),
-    add = (
-      /** @type {Champion | undefined} */ c,
-      /** @type {[number, number]} */ [x, z],
-      /** @type {string} */ r,
-    ) => {
-      if (!c || here.has(c)) return;
-      here.add(c);
-      TW.men.push({
-        c,
-        x,
-        z,
-        r,
-        work: r === 'work' ? [x, z] : null,
-        path: [],
-        wait: Math.random() * 3,
-      });
-    },
-    named = (/** @type {string} */ n) => allC().find(c => c.name === n);
-  wanderers()
-    .slice(0, FOLK.wander)
-    .forEach(c => add(c, randomSpot(), 'wander'));
-  S.plots.forEach((p, i) => {
-    if (!p || p.hp <= 0) return;
-    (p.w || []).forEach((n, j) => add(named(n), folkDoor(i, 0.9 * (j % 2 ? -1 : 1)), 'work'));
-  });
+// The i-th of several who keep to one spot: from units to its left or right, the next pair further
+// out, so no two stand in each other.
+const beside = (/** @type {number} */ i, /** @type {number} */ from) =>
+  (i % 2 ? -1 : 1) * (from + Math.floor(i / 2) * 0.9);
+/**
+ * What a champion does in town: why they are out (r), and the spot they keep to (work): workers at
+ * their building, guards on watch at either side of the dungeon portal.
+ * @returns {{ r: string, work: [number, number] | null }}
+ */
+function folkRole(/** @type {Champion} */ c) {
+  for (const [i, p] of S.plots.entries()) {
+    const j = p && p.hp > 0 ? (p.w || []).indexOf(c.name) : -1;
+    if (j >= 0) return { r: 'work', work: folkDoor(i, beside(j, 0.9)) };
+  }
   have(S.def);
-  S.def.guards.forEach((g, i) => {
-    if (g.pat) return add(named(g.n), randomSpot(), 'patrol');
-    // On watch: either side of the dungeon portal.
-    add(named(g.n), folkDoor('portal', (i % 2 ? -1 : 1) * (2 + Math.floor(i / 2) * 0.9)), 'post');
+  const i = S.def.guards.findIndex(g => g.n === c.name);
+  if (i < 0) return { r: 'wander', work: null };
+  if (S.def.guards[i].pat) return { r: 'patrol', work: null };
+  return { r: 'post', work: folkDoor('portal', beside(i, 2)) };
+}
+/** Sets someone already standing in town to what they do there: they walk to it from where they are. */
+export function folkBack(/** @type {Folk} */ m) {
+  Object.assign(m, folkRole(m.c), {
+    mine: false,
+    mv: false,
+    path: [],
+    shift: null,
+    off: undefined,
   });
+}
+/**
+ * Puts everyone who is out in town beside your champion. Whoever is there already stays where they
+ * are, and whoever has died or left town is gone.
+ */
+export function folkPeople() {
+  const here = new Map(TW.men.map((/** @type {Folk} */ m) => [m.c, m])),
+    out = new Set([
+      ...strollers().slice(0, FOLK.wander),
+      ...allC().filter(c => folkRole(c).r !== 'wander' && !isOut(c.name)),
+    ]);
+  out.delete(TW.you.c);
+  TW.men = [TW.you];
+  for (const c of out) {
+    const role = folkRole(c),
+      m = here.get(c);
+    if (!m) {
+      const [x, z] = role.work || randomSpot();
+      TW.men.push({ c, x, z, ...role, path: [], wait: Math.random() * 3 });
+      continue;
+    }
+    if (m.r !== role.r || String(m.work) !== String(role.work)) folkBack(m);
+    TW.men.push(m);
+  }
 }
 /** Someone's name, and what they are doing. */
 export const folkName = (/** @type {Folk} */ m) =>
@@ -116,8 +139,9 @@ export const folkName = (/** @type {Folk} */ m) =>
 // What someone does at this hour.
 function schedule(/** @type {Folk} */ m) {
   const phase = TW.phase,
-    off = phase === 'night' || phase === 'dusk';
-  if (m.r === 'work' && m.work && m.shift !== phase) {
+    // (Guards on watch keep it all night.)
+    off = m.r !== 'post' && (phase === 'night' || phase === 'dusk');
+  if (m.work && m.shift !== phase && TW.t >= (m.retry || 0)) {
     const move = m.shift === undefined ? off : m.off !== off,
       lane = ((m.c.name.charCodeAt(0) % 7) - 3) * 0.6;
     if (!move || send(m, off ? folkDoor('lodge', lane) : m.work)) {
@@ -125,7 +149,8 @@ function schedule(/** @type {Folk} */ m) {
       m.shift = phase;
     }
   }
-  const going = m.path.length > 0,
+  // (Not there yet either while there is no way.)
+  const going = m.path.length > 0 || (!!m.work && m.shift !== phase),
     inn = going ? 'toInn' : phase === 'night' ? 'resting' : 'supper';
   if (m.r === 'work') m.duty = off ? inn : going ? 'toWork' : 'working';
   else if (m.r === 'patrol') m.duty = 'patrol';
@@ -162,11 +187,14 @@ function next(/** @type {Folk} */ m) {
   m.errand = !m.errand;
   if (m.errand) {
     const to = TW.phase === 'day' ? 'chamber' : TW.phase === 'dawn' ? 'guard' : 'lodge';
-    send(m, folkDoor(to, Math.round(Math.random() * 4 - 2) * 0.7));
+    send(m, folkDoor(to, Math.random() * 2.8 - 1.4));
     m.wait = 4;
   } else {
+    // (Somewhere round their haunt: others may share it.)
     const haunt = TW.phase === 'day' ? HAUNTS[m.c.pers || ''] : undefined,
-      to = haunt ? at(...haunt) : randomSpot();
+      to = haunt
+        ? at(haunt[0] + Math.random() * 16 - 8, haunt[1] + Math.random() * 2 - 1)
+        : randomSpot();
     send(m, blocked(to[0], to[1]) ? randomSpot() : to);
     m.wait = 1;
   }

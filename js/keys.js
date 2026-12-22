@@ -69,9 +69,9 @@ function keyWalk() {
   keyRaf = 0;
   const dir = keyDir(),
     sc = keyScene();
-  // Stonebridge walks by direction (js/square3d.js).
+  // Stonebridge walks by direction (js/square3d.js), and stands still while it is out of sight.
+  SQ.dir = sc === 'square' ? dir : null;
   if (sc === 'square') {
-    SQ.dir = dir;
     if (dir) keyRaf = requestAnimationFrame(keyWalk);
     return;
   }
