@@ -109,9 +109,10 @@ module.exports = {
       });
       await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 30000 });
       // Monsters get a figure once the party can see them: wait for the first ones
-      // rather than a fixed pause, which a slow machine can outrun.
+      // rather than a fixed pause, which a slow machine can outrun. On GitHub's busy machines
+      // sight spreads slowly (15 seconds once showed only one monster): allow a minute.
       await page
-        .waitForFunction(() => D3 && D3.figs.size >= 5, null, { timeout: 15000 })
+        .waitForFunction(() => D3 && D3.figs.size >= 5, null, { timeout: 60000 })
         .catch(() => {});
       const r = await page.evaluate(() => ({
         figs: D3.figs.size,
@@ -159,10 +160,11 @@ module.exports = {
         return [((v.x + 1) / 2) * cv.clientWidth, ((1 - v.y) / 2) * cv.clientHeight, q.n];
       });
       await page.mouse.click(q[0], q[1]);
-      await page.waitForTimeout(200);
+      // The tap is handled on the next frame: wait for it (a slow machine can outrun a pause).
+      await page.waitForFunction(() => IN?.sel?.q, null, { timeout: 15000 }).catch(() => {});
       eq(await page.evaluate(() => IN.sel && IN.sel.q && IN.sel.q.n), q[2], 'tapped furniture');
       await page.evaluate(() => inClose());
-      await page.waitForTimeout(300);
+      await page.waitForFunction(() => !I3 && !IN, null, { timeout: 15000 }).catch(() => {});
       eq(await page.evaluate(() => [!!I3, !!IN]), [false, false], 'room closed');
     }),
   'graphics quality changes resolution and shadows': () =>
