@@ -7,7 +7,7 @@ import { t } from './text.js';
 import { S, allC, have } from './core.js';
 import { emit } from './hooks.js';
 import { wxNow } from './weather.js';
-import { wanderers } from './wander.js';
+import { strollers } from './wander.js';
 import { SB, at, blocked, placeDoor, placeSpots, route } from './stonebridge.js';
 import { TW } from './townwalk.js';
 
@@ -23,7 +23,7 @@ export const FOLK = {
  *   r?: string, mine?: boolean, mv?: boolean, pose?: string | null, duty?: string,
  *   work?: [number, number] | null, shift?: string | null, off?: boolean, phase?: string,
  *   errand?: boolean, stop?: number, step?: number, face?: [number, number] | null,
- *   say?: { s: string, t: number } | null }} Folk
+ *   retry?: number, say?: { s: string, t: number } | null }} Folk
  */
 
 // On free walks some champions return to a favourite corner of the square: a bearing and a
@@ -64,12 +64,15 @@ function randomSpot() {
 // At most one way is worked out per step: a new hour sends everyone somewhere at once, and all
 // their ways in one frame would be a stutter.
 let planned = false;
-// Sends m to a spot; false when they must ask again next step.
+// Sends m to a spot; false when they must ask again: next step, or after a while (retry) when there
+// is no way there from where they stand.
 function send(/** @type {Folk} */ m, /** @type {[number, number]} */ to) {
   if (planned) return false;
   planned = true;
   m.path = route(m.x, m.z, to[0], to[1]);
-  return true;
+  if (m.path.length || Math.hypot(to[0] - m.x, to[1] - m.z) < 1) return true;
+  m.retry = TW.t + 5;
+  return false;
 }
 
 // The i-th of several who keep to one spot: from units to its left or right, the next pair further
@@ -109,7 +112,7 @@ export function folkBack(/** @type {Folk} */ m) {
 export function folkPeople() {
   const here = new Map(TW.men.map((/** @type {Folk} */ m) => [m.c, m])),
     out = new Set([
-      ...wanderers().slice(0, FOLK.wander),
+      ...strollers().slice(0, FOLK.wander),
       ...allC().filter(c => folkRole(c).r !== 'wander'),
     ]);
   out.delete(TW.you.c);
@@ -137,7 +140,7 @@ function schedule(/** @type {Folk} */ m) {
   const phase = TW.phase,
     // (Guards on watch keep it all night.)
     off = m.r !== 'post' && (phase === 'night' || phase === 'dusk');
-  if (m.work && m.shift !== phase) {
+  if (m.work && m.shift !== phase && TW.t >= (m.retry || 0)) {
     const move = m.shift === undefined ? off : m.off !== off,
       lane = ((m.c.name.charCodeAt(0) % 7) - 3) * 0.6;
     if (!move || send(m, off ? folkDoor('lodge', lane) : m.work)) {
@@ -145,7 +148,8 @@ function schedule(/** @type {Folk} */ m) {
       m.shift = phase;
     }
   }
-  const going = m.path.length > 0,
+  // (Not there yet either while there is no way.)
+  const going = m.path.length > 0 || (!!m.work && m.shift !== phase),
     inn = going ? 'toInn' : phase === 'night' ? 'resting' : 'supper';
   if (m.r === 'work') m.duty = off ? inn : going ? 'toWork' : 'working';
   else if (m.r === 'patrol') m.duty = 'patrol';

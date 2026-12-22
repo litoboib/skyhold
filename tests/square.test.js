@@ -342,6 +342,7 @@ module.exports = {
           as(you);
           const m = who(c);
           for (let i = 0; i < 4000 && (i < 9 || m.path.length); i++) folkStep(0.05);
+          folkStep(0.05);
           return [m.duty, far([m.x, m.z], m.work) < 0.5];
         });
         return {
@@ -362,6 +363,57 @@ module.exports = {
         ],
         'back at their spots',
       );
+      noErrors(page);
+    }),
+
+  'someone who turns in while you watch the town is gone, but not in the middle of a talk': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        for (const c of allC()) c.idle = { k: 'wander', h: 9 };
+      });
+      const got = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const m = TW.men.find(m => S.bench.includes(m.c)),
+          out = () => TW.men.includes(m);
+        TW.sel = { m };
+        // Off to bed: nothing else about them changes (js/wander.js).
+        m.c.life = { ...(m.c.life || {}), activity: 'Sleeping' };
+        draw();
+        const talking = [out(), TW.sel?.m === m];
+        TW.sel = null;
+        draw();
+        const asleep = out();
+        m.c.life.activity = 'Shopping';
+        m.c.idle = { k: 'wander', h: 9 };
+        draw();
+        return { talking, asleep, up: TW.men.some(o => o.c === m.c) };
+      });
+      eq(got, { talking: [true, true], asleep: false, up: true }, 'turning in and getting up');
+      noErrors(page);
+    }),
+
+  'a worker with no way to their work is not at work, and goes once there is one': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        setWorld(new Date(2026, 5, 12, 12).getTime());
+        S.plots[0] = { k: 'farm', l: 1, hp: 100, w: [S.bench[0].name] };
+      });
+      const got = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const m = TW.men.find(m => m.r === 'work'),
+          far = () => Math.hypot(m.x - m.work[0], m.z - m.work[1]);
+        TW.men = [TW.you, m];
+        TW.second = -1;
+        // In the middle of the fountain, and called back to work.
+        folkBack(m);
+        Object.assign(m, { x: 0, z: 0 });
+        for (let i = 0; i < 10; i++) folkStep(0.05);
+        const stuck = [m.duty, m.pose, far() > 5];
+        Object.assign(m, { x: 0, z: 11 });
+        for (let i = 0; i < 4000 && m.duty !== 'working'; i++) folkStep(0.05);
+        return { stuck, then: [m.duty, m.pose, far() < 0.5] };
+      });
+      eq(got, { stuck: ['toWork', null, true], then: ['working', 'Work', true] }, 'going to work');
       noErrors(page);
     }),
 

@@ -18,6 +18,8 @@ import { SET, saveSet } from './settings.js';
 import { SQ, sqFrame, sqMount, sqStand } from './square3d.js';
 import { folkBack, folkPeople } from './townsfolk.js';
 import { openJournal } from './journal.js';
+import { strollers, wanderers } from './wander.js';
+import { isOut } from './wildgate.js';
 
 /**
  * The town walk, or null before it is first shown. you: who you walk as; men: everyone out in
@@ -69,16 +71,19 @@ function twInit() {
   sqStand(SQ.x, SQ.z); // (not on along the way of whoever they follow)
   TW.msg = t('walk.start', { name: hero.name });
 }
-// Who is out in town changes while you are elsewhere (a death, a recruit, a new job, an
-// expedition): this keeps them up to date.
+// Who is out in town changes (a death, a recruit, a new job, an expedition, someone turning in for
+// a rest): this keeps them up to date. Someone you are talking to stays until goodbye, unless they
+// died or left.
 function twPeople() {
   const who = JSON.stringify([
     allC().map(c => c.name),
+    strollers().map(c => c.name),
     S.exp?.team,
     S.plots.map(p => p && p.hp > 0 && p.w),
     S.def?.guards,
   ]);
-  if (TW.who === who) return;
+  const talk = TW.sel?.m?.c;
+  if (TW.who === who || (talk && allC().includes(talk) && !isOut(talk.name))) return;
   TW.who = who;
   folkPeople();
   // Whoever you were talking to is no longer here.
@@ -91,8 +96,8 @@ function twPeople() {
 export function twMount(isl) {
   if (!TW || !allC().includes(TW.you.c)) twInit();
   let o = isl.querySelector('#townwalk');
-  // (Coming back from the map, whoever has free time now is out too.)
-  if (!o) TW.who = '';
+  // Everyone with free time picks how to spend it as you come into town.
+  if (!o) wanderers();
   twPeople();
   if (!o) {
     isl.innerHTML = `<div id="townwalk"><canvas id="tcv" aria-hidden="true"></canvas><div id="thud"></div><div class="ipan" id="tpan" aria-live="polite"></div><div class="bb slim" id="tbar"></div><div id="sqload" role="status" hidden><b>${t('sq.loading')}</b><i><s></s></i><small id="sqloadn"></small></div></div>`;

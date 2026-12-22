@@ -278,7 +278,7 @@ export const blocked = (/** @type {number} */ x, /** @type {number} */ z) =>
  * Whether a champion can step from one point to the next (a short step, a stride at most):
  * not out through the wall, into the canal or into anything solid, and not up or down more than
  * a stride, so off a level's edge only by its stairs. Someone standing where a building has just
- * been put up can walk out of it.
+ * been put up can walk about in it, and so out of it.
  */
 export function canStep(
   /** @type {number} */ x0,
