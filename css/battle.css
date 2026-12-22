@@ -308,24 +308,26 @@
   border-color: #ffd34d;
   box-shadow: 0 0 0 2px #ffd34d;
 }
+/* The box says how much room there is; what shows (and takes a tap) is only the map in it. */
 .rmini {
   position: absolute;
   top: 98px;
   right: 8px;
   width: min(48%, 220px);
+  z-index: 2;
+  pointer-events: none;
+}
+.rmini canvas {
+  display: block;
+  margin: 0 0 0 auto;
   padding: 6px;
-  box-sizing: border-box;
   border-radius: 12px;
   border: 1px solid #6b5a48;
   background: rgba(10, 8, 6, 0.88);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-  text-align: center;
+  box-sizing: content-box;
   cursor: pointer;
-  z-index: 2;
-}
-.rmini canvas {
-  display: block;
-  margin: 0 auto;
+  pointer-events: auto;
 }
 .rmsg {
   position: absolute;

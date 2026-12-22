@@ -252,6 +252,9 @@ module.exports = Object.fromEntries([
         });
         eq(open, [true, true], 'the button for a chest is on the screen');
         await look('battle, a chest beside the party');
+        await page.click('#rmapb');
+        eq(await page.isVisible('#rmini'), true, 'the mini-map is open');
+        await look('battle, the mini-map open');
         eq(seen, {}, 'covered controls');
       }),
   ]),

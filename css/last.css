@@ -179,6 +179,12 @@
     right: 170px;
     bottom: calc(74px + var(--rpartyh, 58px));
   }
+  /* The open mini-map: between the champion's panel and that button, never over either. */
+  .rmini {
+    top: 52px;
+    right: 242px;
+    width: min(220px, 100% - 508px);
+  }
 }
 #save-warning:not([hidden]) {
   position: relative;
