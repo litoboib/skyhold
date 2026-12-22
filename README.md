@@ -532,7 +532,9 @@ Universal Animation Library (walk, run, idle, sword swing, spell, death). Goblin
 Bestiary's Puglin and imps its Imp; other monsters are still Kenney's Animated Characters
 Retro, repainted. Gameplay stays on the ground plane, exactly as in 2D.
 Buildings between the camera and you turn see-through. The light follows the hour and the
-weather, and the lamps burn brighter at night. Turn **3D view** off in Settings for the town's map
+weather, and the lamps burn brighter at night. At dusk the windows light up and pools of light
+fall from the lamps and the doors (`js/square3dnight.js`); after 11 most homes go dark, while the
+inns, the tavern and the shops stay lit; a wrecked building is dark all night. Turn **3D view** off in Settings for the town's map
 and flat dungeons and rooms. Phones without WebGL get those automatically.
 
 **Graphics quality** in Settings trades sharpness for speed: Low draws at normal resolution with no
@@ -622,10 +624,16 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     under 400 KB (`tests/budget.test.js`); `tests/packs.test.js` checks all of the above.
   - Stonebridge's buildings, stalls, trees and lamps travel the same way, as
     `assets/packs/town-<name>.glb`: `node scripts/townpacks.mjs` makes them from the grey box's
-    models (`tools/greybox/`), lighter for a phone (buildings about 8,000 triangles, houses 2,500,
-    props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
+    models (`tools/greybox/`), lighter for a phone (buildings about 8,000 triangles, or up to
+    14,000 where fewer would bend them, houses 3,600, stalls 3,200, props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
     The town (`js/square3d.js`) shows a loading screen while they download; the single file
     shows grey shapes of the same size in their places.
+  - A building's file carries a second picture with only its lit windows, for the evening. Where
+    they are is measured in `scripts/townwindows.mjs`: add a new building's windows there.
+  - Tripo's full downloads have about a million triangles. Shrinking one hundreds of times the
+    usual way joins triangles across the cuts in its picture, which scrambles it into veins and
+    stripes. Make the grey box's copy with `scripts/bake3d.py` instead: a new light shape with the
+    picture painted on afresh. Which settings to download with: `docs/MODEL_SETTINGS.md`.
   - The shopkeepers (`KEEPERS` in `js/square3d.js`, such as the Blacksmith at the smithy) are
     rigged models of their own: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
 assets/packs/town-npc-<who>.glb` shrinks one. Each stands in its building's open front, as
@@ -812,6 +820,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
   square3dworks.js  What the town has built (garden, lane, fountain, pennants), bunting and candles
+  square3dnight.js  Stonebridge after dark: lit windows and pools of light under lamps and doors
   town3d.js         What every 3D view shares: quality levels (GFX), the renderer, the kit, materials
   town3dfig.js      Champion figures for every 3D view, animations, T3CUSTOM
   delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches

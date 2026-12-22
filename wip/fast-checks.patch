@@ -1,0 +1,4014 @@
+diff --git a/.github/workflows/check.yml b/.github/workflows/check.yml
+index 5506dd3..209b12a 100644
+--- a/.github/workflows/check.yml
++++ b/.github/workflows/check.yml
+@@ -28,6 +28,9 @@ jobs:
+       - run: npm run format:check
+       # The data tables must stay plain data an engine can load (docs/PORTING.md).
+       - run: npm run export-data
++      # The rules alone, before the browser is even installed: a mistake in them shows in seconds.
++      # (npm test runs them again with everything else, and the other job on the built file.)
++      - run: npm run test:rules
+       - name: Install Playwright and Chromium
+         run: npm i --no-save playwright && npx playwright install --with-deps chromium
+       - run: npm test
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 27b1411..b746632 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -81,7 +81,8 @@ with no home and stay at an inn (details to design with the owner).
+ ```bash
+ npm start            # serve the game at http://localhost:8080 (modules need http)
+                      # add ?dev for the developer panel (source only, never in the build)
+-npm test             # all browser tests, four at a time (~90s); npm test -- gear 3d for some
++npm run test:rules   # the rules alone, in plain Node (seconds): run it while working on a rule
++npm test             # all tests: the rules, then the browser (minutes); npm test -- gear 3d for some
+ npm run test:dist    # build dist/skyhold.html and test that
+ npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
+ npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
+@@ -106,7 +107,9 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
+   `have(x)` (core.js): it stops with a clear error if it is not. Page elements always there:
+   `byId('id')`, `qs(root, '#sel')`; a canvas's 2D surface: `ctx2d(cv)` (dom.js).
+ - New THREE.Name: run `scripts/vendor3d.js` (a test checks the bundle has every part used).
+-- Tests: every case opens its own page; never rely on another case. Use `started(page)` and
++- A test that only asks what the rules do goes in `tests/rules/` (`withGame`, no browser); one that
++  needs a screen, 3D, sound or a reload goes in `tests/` (`withPage`).
++- Tests: every case opens its own page or game; never rely on another case. Use `started(page)` and
+   `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
+ - Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.
+ - Picture baselines (`tests/pictures/`): only update them (`npm run pictures`) for an intended
+diff --git a/PROJECT_HANDOFF.md b/PROJECT_HANDOFF.md
+index b122af1..8110029 100644
+--- a/PROJECT_HANDOFF.md
++++ b/PROJECT_HANDOFF.md
+@@ -99,7 +99,8 @@ facts and points to the full detail in `README.md`, `CLAUDE.md`, `LIVING_HOLD.md
+    everything else. The owner is not a programmer: explain in plain words, and never open,
+    merge or push to a pull request unless the owner asks.
+ 2. `npm ci`, then `npm start` (http://localhost:8080; add `?dev` for the developer panel) and
+-   `npm test` (all browser tests, about 6 minutes on a 4-core machine; Playwright's Chromium).
++   `npm test` (all tests, several minutes on a 4-core machine; Playwright's Chromium). The rules
++   alone take seconds and need no browser: `npm run test:rules`.
+ 3. Phones are played **sideways only** (640x360 and 844x390). Every screen must fit and work
+    by touch.
+ 
+@@ -249,6 +250,7 @@ touch; keyboard play is an extra.
+ | `css/`               | One stylesheet per screen; the build joins them in `index.html` order                                             |
+ | `types/`             | `save.d.ts` (save shape), `view3d.d.ts` (3D view objects), `data.d.ts`, `globals.d.ts`                            |
+ | `tests/`             | Browser tests (`*.test.js`), runner `run.js`, helpers `lib.js`, picture baselines `pictures/`, old saves `saves/` |
++| `tests/rules/`       | Rules tests in plain Node, no browser (`npm run test:rules`), helpers `lib.js`, the game they start `world.js`    |
+ | `scripts/`           | Build, dev server, balance sweep, art pipeline, layer list (`layers.js`), crash-report tracer                     |
+ | `art/`               | Source 3D art; `art/scenery`, `art/dungeon`, `art/props`, `art/monsters` are empty folders waiting for new models |
+ | `docs/PORTING.md`    | Plan for a later move to Godot or Unity, and the layer rules                                                      |
+@@ -404,8 +406,12 @@ touch; keyboard play is an extra.
+ 
+ **How changes are tested**
+ 
+-- All behaviour tests run in headless Chromium through Playwright (`tests/run.js`).
+-  - Every test case opens its own page; four run at a time.
++- `tests/run.js` runs two kinds of test, the quick one first:
++  - **Rules** (`tests/rules/`): the data and rules files in plain Node, no browser. Each case
++    gets a game of its own in a thread (`withGame` in `tests/rules/lib.js`), a tenth of a second
++    each. `tests/node.test.js` checks that this game starts and plays as the page's does.
++  - **The game on its page** (`tests/`): headless Chromium through Playwright. Every case opens
++    its own page; four run at a time.
+   - Helpers in `tests/lib.js`: `started(page)`, `reloadWith(page, raw)`, `newGame(page, n)`.
+ - Tests include:
+   - **Picture tests:** `tests/pictures/*.png`, strict. Update only for an intended look change.
+@@ -420,8 +426,9 @@ touch; keyboard play is an extra.
+ 
+ ```bash
+ npm start                      # http://localhost:8080 (modules need http); ?dev for the dev panel
+-npm test                       # all 127 browser tests (~4.5 min here)
+-npm test -- gear 3d            # only test files whose names match
++npm run test:rules             # the rules alone, in Node (seconds)
++npm test                       # all tests: the rules, then the browser (minutes)
++npm test -- gear 3d            # only test files whose names match, of both kinds
+ npm run test:dist              # build dist/skyhold.html and run the suite against it
+ npm run lint && npm run types && npm run format:check
+ npm run balance                # seeded battle report; --save to update scripts/balance.json
+@@ -435,8 +442,8 @@ every PR and on pushes to `main`.
+ 
+ **Slow or repetitive parts**
+ 
+-- **Every test starts a browser page,** even rule tests that never draw anything, which is about
+-  3–5 seconds each. The full suite runs twice per PR (source, then the built file).
++- **Every browser test starts a page of its own,** which takes seconds. The full suite runs twice
++  per PR (source, then the built file; there the rules tests run in the browser too).
+ - **Picture tests** sometimes need rebaselining after unrelated 3D changes.
+ 
+ **Big files worth splitting**
+@@ -456,10 +463,12 @@ review.
+ 
+ **Ways to cut overhead**
+ 
+-1. **Run rules tests in plain Node:** a Node runner for rules-only tests (planned in
+-   `docs/PORTING.md`) would take milliseconds, not seconds.
+-   - The rules no longer touch the page, so most can be imported in Node.
+-   - `npm run balance` and `soak` could also run without a browser.
++1. ~~**Run rules tests in plain Node**~~ (done): `npm run test:rules`; 44 cases moved.
++   - `npm run balance` and `soak` stay in the browser. Node's maths differs from Chromium's in the
++     last digit, so seeded battles drift apart and the report would not match
++     `scripts/balance.json`; Node was no faster at it either. `soak` also checks screens.
++   - More cases could move if starting a game (now in `js/main.js`, with the screens) had a rules
++     part of its own: reloading, repairing old saves.
+ 2. **Skip the built-file run when nothing could differ:** in `check.yml`, run `test:dist` only
+    when the build inputs changed, or only a smoke subset.
+ 3. **Move the art zips out of git:** to the `art-quaternius` release, as the Quaternius packs
+@@ -541,8 +550,8 @@ review.
+ - **`rand()` order:** adding dice calls inside rules shifts seeded replays and the balance
+   baseline (`scripts/balance.json`). Rerun `npm run balance`.
+ - **`RAID` numbers in `dungeons.js`:** these are battle balance. Rerun balance.
+-- **Text keys:** `tests/text.test.js` only recognises keys with known prefixes (`PREFIX`); use
+-  an existing prefix.
++- **Text keys:** the tests only recognise keys with known prefixes (`PREFIX` in `tests/textkeys.js`);
++  use an existing prefix.
+ - **`js/game.js` module order,** and the `THREE` parts used (rebuild with
+   `scripts/vendor3d.js`; a test checks).
+ - **Owner rules** (`CLAUDE.md`):
+@@ -564,9 +573,9 @@ review.
+   - `js/dungeons.js` (`RAID`)
+   - `js/raid.js`, `js/raidfight.js`, `js/raidskills.js`, `js/raidorders.js`
+   - `js/monsters.js`
+-  - `tests/battle.test.js`
++  - `tests/rules/battle.test.js`, `tests/battle.test.js`
+ - **Champions, gear:** `js/champions.js`, `js/units.js`, `js/gear.js`, `js/inventory.js`,
+-  `js/invview.js`, `tests/gear.test.js`.
++  `js/invview.js`, `tests/rules/gear.test.js`, `tests/gear.test.js`.
+ - **Save:** `js/core.js` (`SAVE_STEPS`, `load`, `save`), `types/save.d.ts`,
+   `tests/saves.test.js`.
+ - **3D:** the matching `*3d*.js` files, `types/view3d.d.ts`, `tests/view3d.test.js`,
+@@ -589,7 +598,8 @@ review.
+ 
+ **Testing procedure**
+ 
+-1. While working, run lint, types, format and the related tests (`npm test -- <name>`).
++1. While working, run lint, types, format, `npm run test:rules` and the related tests
++   (`npm test -- <name>`).
+ 2. Before a commit, run the full `npm test`. Before a PR, also run `npm run test:dist`.
+ 3. If battle numbers changed, run `npm run balance` and compare with `scripts/balance.json`.
+ 4. Update picture baselines only for an intended look change.
+diff --git a/README.md b/README.md
+index 5f96215..d912f88 100644
+--- a/README.md
++++ b/README.md
+@@ -109,20 +109,28 @@ Each place becomes `skyhold.html:6802:30 → js/core.js:169:35`. Build from the
+ 
+ ## Tests
+ 
+-`tests/` plays the game in a real (headless) browser and checks it: the data tables only point at
++`tests/` checks the game in two ways. `tests/rules/` runs the rules alone (battles, gear, the town's
++work), in plain Node with no browser: a few seconds for all of them. The rest plays the game in a
++real (headless) browser. Together they check: the data tables only point at
+ things that exist, gear rules and drop chances, starting a town, battles (the goblin town, a
+ dungeon break), expeditions and the pantry, the
+ 3D town, dungeons, breaks and rooms (including tapping), and the fallbacks to 2D when 3D fails.
+ **Only dungeon level 1 (the goblin town) is tested for now**, by the owner's choice: deeper levels
+ stay in the game but are not tuned yet, so no test, balance run or long play test enters them.
+-Run them after every change:
++Run them after every change (the rules first, then the browser):
+ 
+ ```bash
+ npm test
+ ```
+ 
++While working on a rule, the rules alone (add names for some: `npm run test:rules -- gear`):
++
++```bash
++npm run test:rules
++```
++
+ To play only Goblin Town, run `npm run test:level1`. This uses an isolated
+-browser save, checks the victory and stops after the first battle. It never
++save, checks the victory and stops after the first battle. It never
+ enters the next dungeon. `npm run test:tactics` checks party choices, marching,
+ target selection and orders in isolated saves. `npm run balance:level1` plays
+ 20 seeded Goblin Town runs each with one-star and two-star teams.
+@@ -138,7 +146,7 @@ npm test -- gear view3d
+ npm run test:dist
+ ```
+ 
+-The tests need Playwright and its Chromium once:
++The browser tests need Playwright and its Chromium once (the rules tests need neither):
+ 
+ ```bash
+ npm i -D playwright && npx playwright install chromium
+@@ -149,11 +157,16 @@ For a longer simulation without 3D rendering, run
+ `SOAK_2D=1 SOAK_DAYS=30 npm test -- soak` in a POSIX shell. This also checks for
+ storage warnings and compares the two copies after each simulated step.
+ 
+-To add a test, add a case to a `tests/*.test.js` file: each exports named async functions that
+-fail by throwing (`ok` and `eq` in `tests/lib.js` help). `withPage` opens a fresh game page and
+-fails the case if the page logs an error.
++To add a test, add a case to a `*.test.js` file: each exports named async functions that
++fail by throwing (`ok` and `eq` help). If the case only asks what the rules do, put it in
++`tests/rules/`: `withGame` (`tests/rules/lib.js`) starts a new game with no page and fails the case
++if the rules log an error. If it needs a screen, 3D, sound, touch or a reload, put it in `tests/`:
++`withPage` (`tests/lib.js`) opens a fresh game page and fails the case if the page logs an error.
++The two read alike, and `npm run test:dist` runs both on the built file in the browser.
++`tests/rules/world.js` starts the game in the page's place, and `tests/node.test.js` checks that
++both arrive at the same save.
+ 
+-On a machine with four or more cores, four cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
++On a machine with four or more cores, four browser cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
+ another having run first. `TEST_JOBS=1 npm test` runs them one at a time. The few files that
+ time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
+ with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
+@@ -204,7 +217,9 @@ level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
+ Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
+ `npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
+ the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
+-moves a lot. After a balance change you meant, save the new numbers and commit them:
++moves a lot. (The report and the long play test stay in the browser: Node's sines and powers differ
++from Chromium's in the last digit, which over a whole battle can change who hits whom, so the same
++seed would not give the same numbers; and Node plays the battles no faster.) After a balance change you meant, save the new numbers and commit them:
+ 
+ ```bash
+ npm run balance -- --save
+@@ -830,7 +845,8 @@ js/                 Game code, loaded in this order. Data and rules files never
+ scripts/serve.js    Local preview server
+ scripts/build.js    Bundles everything into dist/skyhold.html
+ scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+-tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases
++tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
++tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js
+ art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
+                     Quaternius' figures and clips (quaternius-chars);
+                     art/custom holds champions' own models; art/scenery, art/dungeon,
+@@ -849,8 +865,8 @@ Things modules ask of the code:
+   can change: the save `S` (replaced whole only with `setS()`), the screen state `UI`, the settings
+   `SET`.
+ - Two modules may import each other, but then neither may use the other's names while loading
+-  (outside a function): the load order between them is not fixed. `tests/modules.test.js` checks
+-  this.
++  (outside a function): the load order between them is not fixed. `tests/rules/modules.test.js`
++  checks this.
+ - The tests and the browser console reach every exported name from the page (`S`, `draw()`, ...),
+   read-only; `js/game.js` sets that up.
+ 
+diff --git a/docs/PORTING.md b/docs/PORTING.md
+index 0717165..b027495 100644
+--- a/docs/PORTING.md
++++ b/docs/PORTING.md
+@@ -40,10 +40,19 @@ empty (a file that breaks a rule fails `npm run lint`).
+    return what to tell the player (`tryPromote(c)` gives `{ msg, died }`). Some rules still return
+    finished sentences from `js/text.js`; returning plain facts (`{ kind, who, amount }`) instead
+    would let an engine word them its own way.
+-2. A test runner for the rules alone (a start: `npm run export-data` already loads every rules
+-   file in Node, with no browser, and fails if one cannot), in Node with no browser: rule tests in milliseconds instead
+-   of seconds, and the balance report and long self-play check much faster. The same tests then
+-   describe what the engine version must do.
++2. ~~A test runner for the rules alone~~ (done): `npm run test:rules` runs the cases in
++   `tests/rules/` in plain Node, each in about a tenth of a second. They describe what the
++   engine version must do. `tests/rules/world.js` shows all the rules need from a device: a place to
++   store the save, and a clock.
++   - Still in the browser: rule checks that start through `js/main.js` (reloading, repairing old
++     saves), the balance report and the long self-play check.
++   - **A seed does not carry a whole battle from one engine to another.** Sines, powers and the
++     like differ in the last digit between Chromium and Node, and by the end of a battle that can
++     change who hits whom. Expect the same between JavaScript and GDScript or C#: compare results
++     over many battles (as `npm run balance` does), not blow by blow.
++   - The rules shuffle with `sort(() => rand() - 0.5)`, whose number of dice rolls is up to each
++     engine's own sort (`tests/rules/sort.js`). Worth replacing with a plain seeded shuffle before
++     a move; it changes seeded games, so `scripts/balance.json` must then be saved again.
+ 3. ~~`npm run export-data`~~ (done): writes every data table to JSON in `dist/data/` (one file
+    per data file). It fails if a table holds something JSON cannot carry (a function, a Map,
+    NaN), and GitHub runs it on every check, so data files stay plain data. Wording that depends
+diff --git a/package.json b/package.json
+index 47392a4..97e7a79 100644
+--- a/package.json
++++ b/package.json
+@@ -10,6 +10,7 @@
+     "format": "prettier --write \"js/**/*.js\" \"css/**/*.css\" \"scripts/**/*.js\" \"tests/**/*.js\" \"types/**/*.ts\"",
+     "format:check": "prettier --check \"js/**/*.js\" \"css/**/*.css\" \"scripts/**/*.js\" \"tests/**/*.js\" \"types/**/*.ts\"",
+     "test": "node tests/run.js",
++    "test:rules": "node tests/run.js --rules",
+     "test:level1": "node tests/run.js --exact battle.test.js \"the goblin town (level 1) can be won\"",
+     "test:tactics": "node tests/run.js tactics.test.js",
+     "balance:level1": "node scripts/balance.js 20 1:1 1:2",
+diff --git a/tests/assert.js b/tests/assert.js
+new file mode 100644
+index 0000000..e76c08f
+--- /dev/null
++++ b/tests/assert.js
+@@ -0,0 +1,10 @@
++// The tests' tiny assert, shared by the browser tests (lib.js) and the rules tests (rules/lib.js).
++class Fail extends Error {}
++function ok(cond, msg) {
++  if (!cond) throw new Fail(msg);
++}
++function eq(a, b, msg) {
++  if (JSON.stringify(a) !== JSON.stringify(b))
++    throw new Fail(`${msg}: got ${JSON.stringify(a)}, wanted ${JSON.stringify(b)}`);
++}
++module.exports = { Fail, ok, eq };
+diff --git a/tests/battle.test.js b/tests/battle.test.js
+index 2f7971f..929d886 100644
+--- a/tests/battle.test.js
++++ b/tests/battle.test.js
+@@ -1,40 +1,7 @@
+-// Battles, run headless with the party playing itself (window.skyAuto).
+-const { withPage, newGame, ok, eq } = require('./lib');
+-
+-// A party at dungeon level L, all of the given star: three (PARTY_MAX) of the five below, by
+-// default a tank, a healer and a fire mage.
+-const party = (L, star, take = [0, 1, 4]) => {
+-  const mk = (role, cls, el) => {
+-    const c = { name: newName(), role, star, tier: 1, v: 1 };
+-    if (cls) c.cls = cls;
+-    if (el) c.el = el;
+-    addCls(c);
+-    ensureInv(c);
+-    setFloor(c, L - 1);
+-    c.rs = 60;
+-    c.hap = 60;
+-    return c;
+-  };
+-  S.champs = [
+-    mk('tank'),
+-    mk('healer'),
+-    mk('damage', 'Assassin'),
+-    mk('damage', 'Archer'),
+-    mk('damage', 'Mage', 'fire'),
+-  ].filter((c, i) => take.includes(i));
+-  S.bench = [];
+-  S.unlocked = L;
+-  S.started = true;
+-  UI.busy = false;
+-};
+-const runOut = () => {
+-  if (R.raf) cancelAnimationFrame(R.raf);
+-  let n = 0;
+-  while (!R.over && n < 40000) {
+-    raidStep(0.05);
+-    n++;
+-  }
+-};
++// Battles on their screen: the camera, the party's bars and badges, the buttons and the aiming.
++// The fighting itself is checked in tests/rules/battle.test.js.
++const { withPage, newGame, ok, eq } = require('./lib'),
++  { party, runOut } = require('./party');
+ 
+ // The 3D camera eases after its target; wait until it has stopped (the battle paused first).
+ const camStill = page =>
+@@ -51,45 +18,6 @@ const camStill = page =>
+   );
+ 
+ module.exports = {
+-  'the goblin town (level 1) can be won': () =>
+-    // Seeded: the same fight every run (unseeded, a rare unlucky one can be lost).
+-    withPage({ seed: 'goblin-town' }, async page => {
+-      await newGame(page, 0);
+-      const r = await page.evaluate(runOut => {
+-        window.skyAuto = true;
+-        fight(1);
+-        eval('(' + runOut + ')')();
+-        return [R.killed === R.gobs.length, S.unlocked, S.last];
+-      }, runOut.toString());
+-      eq(r, [true, 2, 'win'], 'town cleared');
+-    }),
+-  'a dungeon level mixes monster kinds and can be won': () =>
+-    withPage(async page => {
+-      const r = await page.evaluate(
+-        ([party, runOut]) => {
+-          eval('(' + party + ')')(1, 2);
+-          window.skyAuto = true;
+-          startDungeon(1);
+-          const kinds = new Set(R.gobs.map(g => g.k)),
+-            ranged = R.gobs.filter(g => g.rng).length;
+-          eval('(' + runOut + ')')();
+-          return {
+-            kinds: kinds.size,
+-            allGoblins: [...kinds].every(
+-              k => FAMILY.Goblins.roster.some(r => r[0] === k) || k === FAMILY.Goblins.boss,
+-            ),
+-            ranged,
+-            won: R.won,
+-            gear: /Gear found/.test(R.result),
+-          };
+-        },
+-        [party.toString(), runOut.toString()],
+-      );
+-      ok(r.kinds >= 3, 'only ' + r.kinds + ' monster kinds');
+-      ok(r.allGoblins, 'a non-goblin on a goblin level');
+-      ok(r.ranged > 0, 'no archers or shamans');
+-      ok(r.won && r.gear, 'level 1 not won, or no gear reported');
+-    }),
+   'a dungeon break can be held off': () =>
+     withPage(async page => {
+       const r = await page.evaluate(
+@@ -233,98 +161,6 @@ module.exports = {
+         'hidden, all three listed, counted, party-wide, longest shown, shield alone, gone',
+       );
+     }),
+-  'chill slows a champion, weakness softens their hits, and both wear off without hurting': () =>
+-    withPage(async page => {
+-      await newGame(page);
+-      const r = await page.evaluate(() => {
+-        startDungeon(1);
+-        R.speed = 0;
+-        const u = R.units[0],
+-          g = R.gobs[0],
+-          grid = R.map.grid;
+-        R.map.grid = null; // measure on open ground, with no walls in the way
+-        u.x = 0;
+-        u.y = 0;
+-        raidMoveTo(u, 1000, 0, 100, 0.1);
+-        const free = u.x;
+-        raidAfflict(u, g, 'chill');
+-        raidAfflict(u, g, 'weakness');
+-        u.x = 0;
+-        raidMoveTo(u, 1000, 0, 100, 0.1);
+-        R.map.grid = grid;
+-        const slowed = u.x / free,
+-          hp0 = g.hp;
+-        raidHurtGob(g, 100, u, '');
+-        const dealt = hp0 - g.hp,
+-          uhp = u.hp,
+-          left = u.ails.length;
+-        for (let i = 0; i < 140; i++) raidStep(0.05); // past both
+-        return [
+-          Math.abs(slowed - (1 - AILMENTS.chill.pow)) < 0.01,
+-          Math.abs(dealt - 100 * (1 - AILMENTS.weakness.pow)) < 0.5,
+-          left,
+-          u.hp >= uhp,
+-          u.ails.length,
+-        ];
+-      });
+-      eq(r, [true, true, 2, true, 0], 'slower, weaker, both on, no health lost, both gone');
+-    }),
+-  'monsters stand in packs, and one pack can be pulled without the whole room': () =>
+-    withPage(async page => {
+-      await newGame(page);
+-      const r = await page.evaluate(() => {
+-        startDungeon(1);
+-        R.speed = 0;
+-        // Pack sizes are random (1 to 6): count each pack, then take the room with the most.
+-        const size = {};
+-        R.gobs
+-          .filter(g => !g.boss)
+-          .forEach(g => {
+-            const id = g.camp + ':' + g.pack;
+-            size[id] = (size[id] || 0) + 1;
+-          });
+-        const packsIn = k => Object.keys(size).filter(id => id.startsWith(k.i + ':')).length,
+-          k = R.map.camps.slice().sort((a, b) => packsIn(b) - packsIn(a))[0],
+-          room = R.gobs.filter(g => g.camp === k.i && !g.boss);
+-        // A champion shoots the first monster from afar: its pack wakes, the room sleeps on.
+-        raidHurtGob(room[0], 1, R.units[0]);
+-        return {
+-          packs: packsIn(k),
+-          woke: room.filter(g => g.aggro).length,
+-          n: room.length,
+-          sizes: Object.values(size),
+-        };
+-      });
+-      ok(r.packs >= 2, `the room's monsters stand in ${r.packs} packs`);
+-      ok(r.woke >= 1 && r.woke < r.n, `${r.woke} of ${r.n} woke`);
+-      ok(new Set(r.sizes).size >= 2, `pack sizes across the level: ${r.sizes}`);
+-    }),
+-  'the healer saves mana for allies who are really hurt': () =>
+-    withPage(async page => {
+-      const r = await page.evaluate(party => {
+-        eval('(' + party + ')')(1, 2);
+-        startDungeon(1);
+-        R.speed = 0;
+-        const h = R.units.find(u => u.beh === 'healer'),
+-          ally = R.units.find(u => u.beh === 'tank'),
+-          alive = R.units.filter(u => !u.dead),
+-          tryAt = share => {
+-            alive.forEach(u => {
+-              u.hp = u.max;
+-              u.hots = [];
+-            });
+-            ally.x = h.x + 40;
+-            ally.y = h.y;
+-            ally.hp = ally.max * share;
+-            h.mp = h.mmax || 300;
+-            h.cd = 0;
+-            h.hcd = {};
+-            return raidHeal(h, alive, []);
+-          };
+-        return [tryAt(0.95), tryAt(0.85), tryAt(0.45)];
+-      }, party.toString());
+-      eq(r, [false, false, true], 'no spell on 95% or 85% health; a heal at 45%');
+-    }),
+   'no drag to look around: the camera stays on the selected champion, and walking leaves no marks':
+     () =>
+       withPage(async page => {
+@@ -393,76 +229,6 @@ module.exports = {
+           'a walk order leaves no ring on the ground',
+         );
+       }),
+-  'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
+-    withPage(async page => {
+-      const r = await page.evaluate(party => {
+-        eval('(' + party + ')')(1, 2, [0, 3, 4]); // a tank, an archer and a mage
+-        startDungeon(1);
+-        R.speed = 0;
+-        const by = cls => R.units.find(u => u.c.cls === cls),
+-          archer = by('Archer'),
+-          mage = by('Mage'),
+-          tank = R.units.find(u => u.beh === 'tank'),
+-          g = R.gobs.find(g => !g.boss),
+-          rate = (u, n = 400) => {
+-            let hits = 0;
+-            for (let i = 0; i < n; i++) hits += raidShotLands(u, g) ? 1 : 0;
+-            return hits / n;
+-          },
+-          hard = () => {
+-            g.hp = g.max = 1e9;
+-          };
+-        hard();
+-        g.agi = 0;
+-        const sure = rate(archer); // archers: 100 accuracy
+-        g.agi = 40;
+-        const mageRate = rate(mage), // 90 - 40: about half
+-          missText = R.txt.some(x => x.s === t('raid.miss'));
+-        g.agi = 200;
+-        const floor = rate(mage); // never below RAID.hitMin
+-        // Spells dodge the same way: 30 casts at the very nimble monster.
+-        const sp = magePath(mage.c).find(x => x.known),
+-          before = R.missed || 0;
+-        let spellHurt = 0;
+-        g.aggro = true;
+-        g.x = mage.x + 60;
+-        g.y = mage.y;
+-        for (let i = 0; i < 30; i++) {
+-          mage.mp = 999;
+-          mage.hcd = {};
+-          mage.scd = 0;
+-          const hp0 = g.hp;
+-          raidMage(mage, [g], sp.n);
+-          if (g.hp < hp0) spellHurt++;
+-        }
+-        const spellMissed = (R.missed || 0) - before;
+-        // Melee: a tank's blows never miss, however nimble.
+-        const was = R.missed || 0,
+-          hp = g.hp;
+-        for (let i = 0; i < 50; i++) raidStrike(tank, g);
+-        return {
+-          sure,
+-          mageRate,
+-          floor,
+-          missText,
+-          spellMissed,
+-          spellHurt,
+-          meleeMissed: (R.missed || 0) - was,
+-          meleeHurt: g.hp < hp,
+-          hitMin: RAID.hitMin / 100,
+-          agis: new Set(R.gobs.map(g => g.agi)).size,
+-        };
+-      }, party.toString());
+-      eq(r.sure, 1, 'an archer never misses a monster with no agility');
+-      ok(r.mageRate > 0.38 && r.mageRate < 0.62, `90 accuracy against 40 agility: ${r.mageRate}`);
+-      ok(Math.abs(r.floor - r.hitMin) < 0.08, `never below the minimum: ${r.floor}`);
+-      ok(r.missText, 'a miss shows "Miss"');
+-      ok(r.meleeMissed === 0 && r.meleeHurt, 'melee blows always land');
+-      ok(
+-        r.spellMissed > 5 && r.spellHurt > 2,
+-        `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
+-      );
+-    }),
+   "exploring, the button wheel shows the leader's skills with no one picked": () =>
+     withPage(async page => {
+       await newGame(page);
+diff --git a/tests/clock.test.js b/tests/clock.test.js
+index 2e027fc..fa38226 100644
+--- a/tests/clock.test.js
++++ b/tests/clock.test.js
+@@ -1,4 +1,6 @@
+-const { withPage, eq, ok, reloadWith } = require('./lib');
++// How the world's time passes (js/clock.js) on the page: with the game's own timers, put away and
++// closed. Waits set in minutes of play are in tests/rules/clock.test.js.
++const { withPage, ok, reloadWith } = require('./lib');
+ const MIN = 60000,
+   HOUR = 60 * MIN;
+ module.exports = {
+@@ -34,15 +36,4 @@ module.exports = {
+         'time passed while the game was closed',
+       );
+     }),
+-  'an injury lasts ten real minutes of play': () =>
+-    withPage({ clock: true }, async page => {
+-      eq(
+-        await page.evaluate(() => {
+-          const c = S.champs[0] || { name: 'x' };
+-          c.recoveringUntil = worldNow() + playMs(10 * 60000);
+-          return playMinLeft(c.recoveringUntil);
+-        }),
+-        10,
+-      );
+-    }),
+ };
+diff --git a/tests/coverage.js b/tests/coverage.js
+index 2ec7d3f..f926b95 100644
+--- a/tests/coverage.js
++++ b/tests/coverage.js
+@@ -22,10 +22,15 @@ async function stop(page) {
+   } catch (e) {
+     return; // the page was closed early
+   }
++  add(entries);
++}
++// Adds what one page, or one game run in Node (tests/rules/world.js), ran.
++function add(entries) {
+   for (const e of entries) {
+     const m = e.url.match(/\/(js\/[\w.-]+\.js)$/);
+-    if (!m || m[1] === 'js/assets3d.js' || !e.source) continue;
+-    const len = e.source.length;
++    if (!m || m[1] === 'js/assets3d.js') continue;
++    // (Node reports no source: it ran the file as it is.)
++    const len = (e.source ?? fs.readFileSync(path.join(ROOT, m[1]), 'utf8')).length;
+     let bytes = ran.get(m[1]);
+     if (!bytes) ran.set(m[1], (bytes = new Uint8Array(len)));
+     // Ranges come outermost first; inner ranges override the ones around them.
+@@ -101,4 +106,4 @@ body{font:14px system-ui;margin:20px}pre{font:12px ui-monospace,monospace;line-h
+ }
+ const pct = (a, b) => (b ? Math.round((100 * a) / b) : 100) + '%';
+ 
+-module.exports = { start, stop, report, ON };
++module.exports = { start, stop, add, report, ON };
+diff --git a/tests/data.test.js b/tests/data.test.js
+index ada5433..e3c5796 100644
+--- a/tests/data.test.js
++++ b/tests/data.test.js
+@@ -1,4 +1,5 @@
+-// The data tables only point at things that exist (a typo in a table fails here).
++// The packed 3D art (js/assets3d.js): every piece the code names is there, and none is unused or
++// too big. The data tables are checked in tests/rules/data.test.js.
+ const fs = require('fs'),
+   path = require('path');
+ const { withPage, ok } = require('./lib');
+@@ -30,232 +31,6 @@ const kitNames = () => [
+ ];
+ 
+ module.exports = {
+-  'every icon is a picture, and every icon named is listed': () =>
+-    withPage(async page => {
+-      const r = await page.evaluate(() => ({
+-        icons: ICONS,
+-        spells: Object.entries(HEAL_SKILLS).map(([id, k]) => [id, k.icon, k.buff, k.type]),
+-        ails: Object.entries(AILMENTS).map(([id, a]) => [id, a.kind, a.icon]),
+-        buffIcons: Object.entries(BUFF_ICON),
+-        support: Object.keys(SUPPORT),
+-        inflicts: Object.entries(MONSTER)
+-          .filter(([, m]) => m.inflict)
+-          .map(([id, m]) => [id, m.inflict]),
+-      }));
+-      for (const kind of ['spells', 'buffs', 'debuffs', 'curses'])
+-        for (const [n, f] of Object.entries(r.icons[kind]))
+-          ok(
+-            // (the single-file build carries the picture itself in place of its file name)
+-            f.startsWith('data:image/webp;base64,') ||
+-              (new RegExp(`^assets/icons/${kind}/[a-z0-9-]+\\.webp$`).test(f) &&
+-                fs.existsSync(path.join(__dirname, '..', f))),
+-            `${kind} icon ${n}: no picture at ${f.slice(0, 60)}`,
+-          );
+-      for (const [id, icon, buff, type] of r.spells) {
+-        ok(!icon || r.icons.spells[icon], `spell ${id}: icon ${icon} is not in ICONS.spells`);
+-        ok(
+-          type !== 'hot' ? !buff : r.icons.buffs[buff],
+-          `spell ${id}: buff ${buff} is not in ICONS.buffs`,
+-        );
+-      }
+-      for (const [k, icon] of r.buffIcons)
+-        ok(
+-          r.icons.buffs[icon] && (k === 'wall' || r.support.includes(k)),
+-          `BUFF_ICON ${k}: ${icon} is not in ICONS.buffs, or ${k} is no skill`,
+-        );
+-      for (const [id, kind, icon] of r.ails)
+-        ok(
+-          (kind === 'debuff' || kind === 'curse') && r.icons[kind + 's'][icon],
+-          `ailment ${id}: icon ${icon} is not in ICONS.${kind}s`,
+-        );
+-      for (const [id, [ail, p]] of r.inflicts)
+-        ok(r.ails.some(a => a[0] === ail) && p > 0 && p <= 1, `monster ${id}: inflict ${ail} ${p}`);
+-    }),
+-  'gear tables are consistent': () =>
+-    withPage(async page => {
+-      const bad = await page.evaluate(() => {
+-        const b = [];
+-        const slots = new Set(SLOTS.map(s => s[0]));
+-        for (const [k, G] of Object.entries(GEAR)) {
+-          if (!G.e) b.push(k + ' has no icon');
+-          G.slots.forEach(s => slots.has(s) || b.push(k + ' slot ' + s));
+-          for (const s in G.stat) if (!['atk', 'hp', 'def'].includes(s)) b.push(k + ' stat ' + s);
+-        }
+-        for (const [id, B] of Object.entries(BASES)) {
+-          if (!GEAR[B.k]) b.push(id + ' kind ' + B.k);
+-          if (B.wt && !ARMOR_WT[B.wt]) b.push(id + ' weight ' + B.wt);
+-          for (const s in B.stat || {})
+-            if (!['atk', 'hp', 'def'].includes(s)) b.push(id + ' stat ' + s);
+-        }
+-        const groups = new Set(
+-          Object.values(GEAR)
+-            .map(G => G.grp)
+-            .filter(Boolean),
+-        );
+-        for (const [k, W] of Object.entries({ ...WIELD, default: WIELD_DEFAULT })) {
+-          W.g.forEach(g => groups.has(g) || b.push(k + ' group ' + g));
+-          (W.armor || []).forEach(a => ARMOR_WT[a] || b.push(k + ' armor ' + a));
+-          if (!BASES[W.start] && !GEAR[W.start]) b.push(k + ' start ' + W.start);
+-        }
+-        CLASSES.forEach(c => WIELD[c] || b.push('no WIELD for class ' + c));
+-        Object.keys(ROLE).forEach(r => r === 'damage' || WIELD[r] || b.push('no WIELD for ' + r));
+-        for (const [k, G] of Object.entries(GRADE))
+-          if (!(G.mul >= 1) || !(G.w > 0)) b.push('grade ' + k);
+-        return b;
+-      });
+-      ok(!bad.length, bad.join(', '));
+-    }),
+-  'monster tables are consistent': () =>
+-    withPage(async page => {
+-      const bad = await page.evaluate(() => {
+-        const b = [];
+-        for (const [f, F] of Object.entries(FAMILY)) {
+-          if (!ELS[F.weak] || !ELS[F.resist]) b.push(f + ' elements');
+-          if (!MONSTER[F.boss]) b.push(f + ' boss ' + F.boss);
+-          F.roster.forEach(([k, w]) => (MONSTER[k] && w > 0) || b.push(f + ' roster ' + k));
+-          if (!['ears', 'tusks', 'wolf', 'bones', 'ghost'].includes(F.draw)) b.push(f + ' draw');
+-        }
+-        for (const [k, M] of Object.entries(MONSTER)) {
+-          if (M.rng && !['arrow', 'bolt'].includes(M.shot)) b.push(k + ' shoots nothing');
+-          if (!Object.values(FAMILY).some(F => F.boss === k || F.roster.some(r => r[0] === k)))
+-            b.push(k + ' is in no family');
+-        }
+-        DEPTHS.forEach((d, i) => {
+-          if (!FAMILY[d.fam]) b.push('depth ' + d.from + ' family ' + d.fam);
+-          if (i && d.from <= DEPTHS[i - 1].from) b.push('depths out of order at ' + d.from);
+-        });
+-        if (new Set(RELICS.map(r => r[0])).size !== RELICS.length) b.push('relic keys repeat');
+-        return b;
+-      });
+-      ok(!bad.length, bad.join(', '));
+-    }),
+-  'other tables are consistent': () =>
+-    withPage(async page => {
+-      const bad = await page.evaluate(() => {
+-        const b = [];
+-        const seasons = SEASONS.map(s => s.n);
+-        for (const [k, I] of Object.entries(INGREDIENTS)) {
+-          if (!ING_BY[I.by]) b.push(k + ' by ' + I.by);
+-          if (I.land && !['forest', 'cave', 'plains'].includes(I.land)) b.push(k + ' land');
+-          (I.season || []).forEach(s => seasons.includes(s) || b.push(k + ' season ' + s));
+-          if (!(I.w > 0)) b.push(k + ' weight');
+-        }
+-        for (const [k, B] of Object.entries(BLD)) if (!BLD_CAT[B.cat]) b.push(k + ' category');
+-        for (const [k, B] of Object.entries(BLD_IDEAS))
+-          if (!BLD_CAT[B.cat]) b.push(k + ' idea category');
+-        return b;
+-      });
+-      ok(!bad.length, bad.join(', '));
+-    }),
+-  'champion, skill and building tables are consistent': () =>
+-    withPage(async page => {
+-      const bad = await page.evaluate(() => {
+-        const b = [],
+-          res = Object.keys(RESN);
+-        for (const [r, list] of Object.entries(SKILLS)) {
+-          if (!ROLE[r]) b.push('skills for unknown role ' + r);
+-          list.forEach(n => {
+-            if (!DESC[n]) b.push(n + ' has no description');
+-            if (SUPPORT[n] === undefined) b.push(n + ' has no strength in SUPPORT');
+-          });
+-        }
+-        for (const [k, H] of Object.entries(HEAL_SKILLS))
+-          if (!H.n || !(H.mp >= 0) || !(H.cd > 0)) b.push('heal skill ' + k);
+-        for (const [k, D] of Object.entries(DPS_SKILLS)) {
+-          if (!D.n || !(D.mp >= 0) || !(D.cd > 0)) b.push('damage skill ' + k);
+-          (D.for || []).forEach(
+-            f => ['melee', 'ranged'].includes(f) || CLASSES.includes(f) || b.push(k + ' for ' + f),
+-          );
+-        }
+-        for (const [el, list] of Object.entries(MAGE_SPELLS)) {
+-          if (!ELS[el]) b.push('spells for unknown element ' + el);
+-          list.forEach(sp => (sp.n && sp.lv >= 1) || b.push(el + ' spell ' + sp.n));
+-        }
+-        for (const [k, L] of Object.entries(LEG)) if (!ROLE[L.role]) b.push(k + ' role ' + L.role);
+-        for (const [k, F] of Object.entries(FURNITURE))
+-          for (const r in F.cost || {}) res.includes(r) || b.push(k + ' costs ' + r);
+-        for (const [k, P] of Object.entries(PROMOTE))
+-          for (const r in P.cost) res.includes(r) || b.push('promotion ' + k + ' costs ' + r);
+-        for (const [k, sk] of Object.entries(JSK)) {
+-          if (!SKL[sk]) b.push('job ' + k + ' skill ' + sk);
+-          if (!BLD[k]) b.push('job skill for unknown building ' + k);
+-        }
+-        for (const k in JOB) if (!BLD[k]) b.push('job for unknown building ' + k);
+-        for (const k in ROOMS)
+-          BLD[k] || ['lodge', 'guard'].includes(k) || b.push('room for unknown building ' + k);
+-        TOWER.classes.forEach(c => CLASSES.includes(c) || b.push('tower class ' + c));
+-        return b;
+-      });
+-      ok(!bad.length, bad.join(', '));
+-    }),
+-  'life, summoning and item tables are consistent': () =>
+-    withPage(async page => {
+-      const bad = await page.evaluate(() => {
+-        const b = [],
+-          pers = Object.keys(PERS),
+-          isPers = (p, where) => pers.includes(p) || b.push(where + ': unknown personality ' + p),
+-          up = (a, where) =>
+-            a.every((x, i) => !i || x >= a[i - 1]) || b.push(where + ' should only rise');
+-        // Personalities: likes, wishes and clashes name real ones (and real furniture, places).
+-        for (const [p, likes] of Object.entries(LEISURE.likes)) {
+-          isPers(p, 'LEISURE');
+-          for (const s in likes) LEISURE.spots[s] || b.push('LEISURE ' + p + ' likes ' + s);
+-        }
+-        for (const [k, sp] of Object.entries(LEISURE.spots)) {
+-          if (!(sp.w > 0)) b.push('LEISURE spot ' + k + ' weight');
+-          // Planned spots (not live yet) may name buildings that do not exist yet.
+-          if (sp.live && sp.bld && !BLD[sp.bld]) b.push('LEISURE ' + k + ' at ' + sp.bld);
+-        }
+-        for (const [p, list] of Object.entries(WISH.likes)) {
+-          isPers(p, 'WISH');
+-          list.forEach(f => FURNITURE[f] || b.push('WISH ' + p + ' wants ' + f));
+-        }
+-        for (const [p, list] of Object.entries(CLASH)) {
+-          isPers(p, 'CLASH');
+-          list.forEach(q => isPers(q, 'CLASH ' + p));
+-        }
+-        for (const [by, who] of Object.entries(AFF)) {
+-          if (!ING_BY[by]) b.push('AFF for unknown work ' + by);
+-          for (const w in who)
+-            ROLE[w] || CLASSES.includes(w) || b.push('AFF ' + by + ' for unknown ' + w);
+-        }
+-        WANDER.res.forEach(r => RESN[r] || b.push('WANDER finds unknown ' + r));
+-        // Champions: every role has base stats; star tables line up and only rise.
+-        for (const r in ROLE) {
+-          const B = BASE[r];
+-          if (!B || !(B.hp > 0) || !(B.atk > 0) || !(B.def >= 0)) b.push('BASE for ' + r);
+-        }
+-        up(STAR, 'STAR');
+-        up(MULT, 'MULT');
+-        up(HEAL_LEARN, 'HEAL_LEARN');
+-        up(DPS_LEARN, 'DPS_LEARN');
+-        if (HEAL_LEARN.length !== STAR.length || DPS_LEARN.length !== STAR.length)
+-          b.push('HEAL_LEARN and DPS_LEARN need one entry per star, like STAR');
+-        const base = SUMMON_ODDS.base.reduce((a, [, p]) => a + p, 0);
+-        if (base !== 100) b.push('SUMMON_ODDS.base adds up to ' + base + ', not 100');
+-        up(
+-          SUMMON_ODDS.high.map(h => h.star),
+-          'SUMMON_ODDS.high stars',
+-        );
+-        SUMMON_ODDS.high.forEach(
+-          h => (h.pct > 0 && h.at > 0) || b.push('SUMMON_ODDS for star ' + h.star),
+-        );
+-        const skinIds = SKINS.map(k => k.id);
+-        if (new Set(skinIds).size !== skinIds.length) b.push('skin ids repeat');
+-        SKINS.forEach(k => (ROLE[k.r] && k.p > 0 && k.n && k.e) || b.push('skin ' + k.id));
+-        // Items and monsters: every one has a name and icon, and no number is below zero.
+-        for (const [k, C] of Object.entries(CONSUMABLE))
+-          if (!C.e || !C.n || !C.d) b.push('consumable ' + k + ' needs e, n and d');
+-        if (!(ENCHANT.max <= 1 && ENCHANT.base <= ENCHANT.max)) b.push('ENCHANT chances');
+-        for (const [k, M] of Object.entries(MONSTER)) {
+-          if (!M.n || !M.e) b.push('monster ' + k + ' needs n and e');
+-          for (const [f, v] of Object.entries(M))
+-            if (typeof v === 'number' && !(v >= 0)) b.push('monster ' + k + ' ' + f + ' = ' + v);
+-        }
+-        return b;
+-      });
+-      ok(!bad.length, bad.join(', '));
+-    }),
+   // A missing kit piece draws nothing, without an error: this catches a misspelled one.
+   'every 3D kit piece the code builds with is packed': () =>
+     withPage(async page => {
+diff --git a/tests/explore.test.js b/tests/explore.test.js
+index 23ee529..fd36ece 100644
+--- a/tests/explore.test.js
++++ b/tests/explore.test.js
+@@ -2,34 +2,6 @@
+ const { withPage, newGame, ok } = require('./lib');
+ 
+ module.exports = {
+-  'every expedition area brings back fitting ingredients': () =>
+-    withPage(async page => {
+-      await newGame(page, 4);
+-      const bad = await page.evaluate(() => {
+-        const b = [];
+-        for (const z of ALLZ) {
+-          const se = SEASONS.find(s => s.z.includes(z)).n;
+-          S.ing = {};
+-          S.exp = {
+-            team: S.bench.slice(0, 3).map(c => c.name),
+-            z: z.id,
+-            start: worldNow() - 6 * HR,
+-            end: worldNow() - 1,
+-          };
+-          expTick();
+-          const got = Object.keys(S.ing);
+-          if (!got.length) b.push(z.n + ' found nothing');
+-          got.forEach(k => {
+-            const I = INGREDIENTS[k];
+-            if ((I.land && I.land !== z.land) || (I.season && !I.season.includes(se)))
+-              b.push(z.n + ' found ' + k);
+-          });
+-          if (!/Ingredients:/.test(S.lastExp)) b.push(z.n + ' report');
+-        }
+-        return b;
+-      });
+-      ok(!bad.length, bad.join(', '));
+-    }),
+   'farms harvest farm ingredients and the pantry shows them': () =>
+     withPage(async page => {
+       await newGame(page, 0);
+diff --git a/tests/game.test.js b/tests/game.test.js
+index a90e989..1de06b5 100644
+--- a/tests/game.test.js
++++ b/tests/game.test.js
+@@ -92,73 +92,6 @@ module.exports = {
+       ]);
+       eq(r, [3, true, true], 'hero and party'); // PARTY_MAX
+     }),
+-  'every champion starts with a worn weapon for their class': () =>
+-    withPage(async page => {
+-      await newGame(page, 10);
+-      const bad = await page.evaluate(() => {
+-        const rec = newRecruit();
+-        return [...allC(), rec]
+-          .filter(
+-            c =>
+-              !(
+-                c.eq.main &&
+-                /^Worn /.test(c.eq.main.n) &&
+-                c.eq.main.p === STARTER_P &&
+-                canUse(c, c.eq.main.k)
+-              ),
+-          )
+-          .map(c => c.name + ' ' + (c.cls || c.role));
+-      });
+-      ok(!bad.length, 'no proper starting weapon: ' + bad.join(', '));
+-    }),
+-  'every new champion is summoned wearing basic clothes': () =>
+-    withPage(async page => {
+-      await newGame(page, 10);
+-      const r = await page.evaluate(() => {
+-        const rec = newRecruit(),
+-          bad = [...allC(), rec]
+-            .filter(c => !STARTER_CLOTHES.every(([slot, b]) => c.eq[slot] && c.eq[slot].b === b))
+-            .map(c => c.name);
+-        // What the five pieces give together.
+-        const sum = { hp: 0, def: 0, atk: 0 };
+-        for (const [slot] of STARTER_CLOTHES)
+-          for (const [s, v] of Object.entries(itemStats(rec.eq[slot]))) sum[s] += v;
+-        return { bad, sum, drops: Array.from({ length: 400 }, () => newItem(5).b) };
+-      });
+-      eq(r.bad, [], 'everyone wears the starter clothes');
+-      eq(r.sum, { hp: 5, def: 1, atk: 0 }, 'very little defense');
+-      ok(!r.drops.some(b => /^(cloth_shirt|cloth_pants|basic_)/.test(b || '')), 'they never drop');
+-    }),
+-  'older champions with empty hands get one weapon, once': () =>
+-    withPage(async page => {
+-      const r = await page.evaluate(() => {
+-        const old = {
+-          name: 'O',
+-          role: 'damage',
+-          cls: 'Archer',
+-          star: 1,
+-          tier: 1,
+-          v: 1,
+-          inv: Array(10).fill(null),
+-          eq: {},
+-        };
+-        const armed = {
+-          name: 'A',
+-          role: 'tank',
+-          star: 1,
+-          tier: 1,
+-          v: 1,
+-          inv: Array(10).fill(null),
+-          eq: { main: { k: 'weapon2h', p: 9, n: 'G' } },
+-        };
+-        ensureInv(old);
+-        ensureInv(armed);
+-        delete old.eq.main;
+-        ensureInv(old);
+-        return [armed.eq.main.n, !!old.sw, old.eq.main];
+-      });
+-      eq(r, ['G', true, null], 'kept own weapon, no second starter');
+-    }),
+   // The same seed gives the same summons, hero colour and dungeon map (tests/lib.js open({ seed })).
+   'a seed makes the game repeat': async () => {
+     const run = seed =>
+diff --git a/tests/gear.test.js b/tests/gear.test.js
+index 831fc5f..2a0a4ef 100644
+--- a/tests/gear.test.js
++++ b/tests/gear.test.js
+@@ -1,5 +1,5 @@
+-// Gear rules: stats, who can wield and wear what, drops, grades, starting weapons; moving gear
+-// and potions on the Inventory screen.
++// Gear on screen: moving gear and potions on the Inventory screen, grade letters. The rules of gear
++// are in tests/rules/gear.test.js.
+ const { withPage, newGame, ok, eq } = require('./lib');
+ 
+ module.exports = {
+@@ -40,101 +40,6 @@ module.exports = {
+       });
+       eq(result, [false, 30, true, 'Ring 30', 30, 0, true], 'stash navigation and transfer');
+     }),
+-  'plain items give the stats they always have': () =>
+-    withPage(async page => {
+-      // The formulas from before gear.js existed; items from old saves must keep these stats.
+-      const bad = await page.evaluate(() => {
+-        const RG = { bow: 1.6, longbow: 1.8, hcrossbow: 2, dcrossbow: 1.4 };
+-        const old = (k, p) => {
+-          const q = { hp: 0, atk: 0, def: 0 };
+-          if (k === 'weapon1h') q.atk += p;
+-          else if (k === 'weapon2h') q.atk += Math.round(p * 1.6);
+-          else if (RG[k]) q.atk += Math.round(p * RG[k]);
+-          else if (k === 'shield') ((q.def += Math.ceil(p / 2)), (q.hp += p * 3));
+-          else if (['necklace', 'ring', 'bracelet'].includes(k))
+-            ((q.atk += Math.ceil(p / 2)), (q.hp += p * 2));
+-          else ((q.hp += p * 4), (q.def += Math.ceil(p / 3)));
+-          return q;
+-        };
+-        const b = [];
+-        for (const k in GEAR)
+-          for (let p = 1; p <= 200; p++) {
+-            const a = old(k, p),
+-              n = eqBonus({ eq: { x: { k, p } } });
+-            if (a.hp !== n.hp || a.atk !== n.atk || a.def !== n.def) b.push(k + p);
+-          }
+-        return b;
+-      });
+-      ok(!bad.length, 'changed: ' + bad.slice(0, 5).join(', '));
+-    }),
+-  'classes wield and wear only what they may': () =>
+-    withPage(async page => {
+-      const r = await page.evaluate(() => {
+-        const mk = (role, cls) => {
+-          const c = { name: 'X', role, cls, star: 1, tier: 1, v: 1 };
+-          ensureInv(c);
+-          return c;
+-        };
+-        const mage = mk('damage', 'Mage'),
+-          tank = mk('tank'),
+-          sin = mk('damage', 'Assassin');
+-        const put = (c, it) => {
+-          c.inv[0] = it;
+-          return equip(c, 0);
+-        };
+-        return {
+-          magePlate: put(mage, { k: 'chest', b: 'plate_cuirass', p: 5, n: 'p' }),
+-          mageRobe: put(mage, { k: 'chest', b: 'robe', p: 5, n: 'r' }),
+-          mageSword: put(mage, { k: 'weapon1h', b: 'sword', p: 5, n: 's' }),
+-          tankPlate: put(tank, { k: 'chest', b: 'plate_cuirass', p: 5, n: 'p' }),
+-          tankShield: put(tank, { k: 'shield', b: 'kite_shield', p: 5, n: 'k' }),
+-          sinOff: [
+-            put(sin, { k: 'weapon1h', b: 'dagger', p: 5, n: 'd2' }),
+-            !!sin.eq.main,
+-            !!sin.eq.off,
+-          ],
+-          archerBow: canUse(mk('damage', 'Archer'), 'longbow'),
+-          archerSword: canUse(mk('damage', 'Archer'), 'weapon1h'),
+-        };
+-      });
+-      ok(/cannot wear heavy/.test(r.magePlate), 'a mage wore plate');
+-      eq(r.mageRobe, '', 'a mage wears a robe');
+-      ok(r.mageSword, 'a mage held a one-handed sword');
+-      eq([r.tankPlate, r.tankShield], ['', ''], 'a tank wears plate and a shield');
+-      eq(r.sinOff, ['', true, true], 'an assassin dual wields');
+-      eq([r.archerBow, r.archerSword], [true, false], 'archers use bows only');
+-    }),
+-  'drops have types, qualities and grades by level': () =>
+-    withPage(async page => {
+-      const r = await page.evaluate(() => {
+-        const g = L => {
+-          const c = {};
+-          for (let i = 0; i < 20000; i++) {
+-            const k = newItem(L).g || 'common';
+-            c[k] = (c[k] || 0) + 1;
+-          }
+-          return c;
+-        };
+-        const it = newItem(4);
+-        return {
+-          L1: g(1),
+-          L3: g(3),
+-          L15: g(15),
+-          named: /^(Worn|Sturdy|Fine|Runed|Gleaming) /.test(it.n),
+-          typed:
+-            Object.values(GEAR).every((G, i) => true) &&
+-            (!!it.b || !Object.keys(BASES).some(b => BASES[b].k === it.k)),
+-          power: it.p >= 6 && it.p <= 10,
+-          rareStats: itemStats({ k: 'chest', b: 'chain_shirt', p: 10, g: 'rare' }).hp,
+-        };
+-      });
+-      ok(!r.L1.rare && !r.L1.epic, 'rare or better dropped on level 1');
+-      ok(r.L1.uncommon > 4000 && r.L1.uncommon < 5600, 'about 24% uncommon on level 1');
+-      ok(r.L3.rare > 900 && r.L3.rare < 1500, 'about 6% rare from level 3');
+-      ok(r.L15.legendary > 30 && r.L15.legendary < 160, 'about 0.4% legendary from level 15');
+-      ok(r.named && r.typed && r.power, 'drop naming, type or power');
+-      eq(r.rareStats, 52, 'a rare chain shirt of power 10 gives 52 health');
+-    }),
+   // Grades show a letter as well as a colour, and the text size setting scales the text.
+   'grade letters and text size': () =>
+     withPage(async page => {
+diff --git a/tests/hold.test.js b/tests/hold.test.js
+index 6144acb..701354d 100644
+--- a/tests/hold.test.js
++++ b/tests/hold.test.js
+@@ -64,48 +64,6 @@ module.exports = {
+         'journal reload',
+       );
+     }),
+-  'level one warnings lock on, dodges move, linked strikes cool down and wounds heal': () =>
+-    withPage(phone, async page => {
+-      await page.evaluate(setup);
+-      const result = await page.evaluate(() => {
+-        fight(1);
+-        cancelAnimationFrame(R.raf);
+-        R.units.forEach((u, i) =>
+-          Object.assign(u, { x: 450 + i * 40, y: 1800, manual: true, cd: 9 }),
+-        );
+-        const [a, b] = R.units,
+-          g = R.gobs[0];
+-        // Isolate the captain so unrelated attacks cannot mask a successful dodge.
+-        R.gobs = [g];
+-        Object.assign(g, { x: 460, y: 1800, captain: true, rng: 0, aggro: true, cd: 0, hp: 9999 });
+-        R.sel = a;
+-        g.threat.set(a, 100);
+-        raidStep(0.05);
+-        const zone = g.windup,
+-          hp = a.hp;
+-        if (!zone) return ['no warning'];
+-        raidDodge();
+-        const dest = a.dash;
+-        raidDodge();
+-        const locked = !!dest && dest === a.dash;
+-        for (let i = 0; i < 26; i++) raidStep(0.05);
+-        const dodged = rdist(a, zone) > zone.radius && hp === a.hp && !g.windup;
+-        relAdd(a.name, b.name, 90);
+-        g.lastHit = null;
+-        g.comboAt = 0;
+-        raidHurtGob(g, 10, a, '');
+-        raidHurtGob(g, 10, b, '');
+-        const cd = g.comboAt;
+-        raidHurtGob(g, 10, a, '');
+-        const linked = cd > R.t && cd === g.comboAt;
+-        a.hp = 1;
+-        raidFinish(false, true);
+-        const injured = a.c.recoveringUntil > worldNow();
+-        townAction('treat', a.c);
+-        return [locked, dodged, linked, injured, !a.c.recoveringUntil];
+-      });
+-      eq(result, [true, true, true, true, true], 'combat');
+-    }),
+   'five Goblin Town wins name a weapon and a funeral never restores its bearer': () =>
+     withPage(phone, async page => {
+       await page.evaluate(setup);
+@@ -190,25 +148,3 @@ module.exports['class equipment renders, activity poses reset, and reduced motio
+       });
+       eq(result, [], 'rig checks');
+     });
+-module.exports['workers earn wages, buy furniture once, and illness pauses their shift'] = () =>
+-  withPage(phone, async page => {
+-    await page.evaluate(setup);
+-    const counts = await page.evaluate(() => {
+-      const c = S.champs[0],
+-        at = h => new Date(2026, 0, 2, h).getTime();
+-      S.lodge ||= { rooms: [], chefs: [], hp: 10 };
+-      S.lodge.chefs = [c.name];
+-      socialHour(at(12));
+-      const a = resident(c);
+-      a.illUntil = at(18);
+-      socialHour(at(17));
+-      const wage = a.coin;
+-      S.lodge.chefs = [];
+-      a.illUntil = 0;
+-      a.coin = 8;
+-      socialHour(at(14));
+-      socialHour(at(14));
+-      return [wage, a.coin, !!a.room, Object.values(S.furn).reduce((a, b) => a + b, 0)];
+-    });
+-    eq(counts, [2, 4, true, 1], 'wallet');
+-  });
+diff --git a/tests/lib.js b/tests/lib.js
+index 5370872..7e60c77 100644
+--- a/tests/lib.js
++++ b/tests/lib.js
+@@ -10,7 +10,8 @@ try {
+   process.exit(2);
+ }
+ const ROOT = path.resolve(__dirname, '..');
+-const coverage = require('./coverage');
++const coverage = require('./coverage'),
++  { Fail, ok, eq } = require('./assert');
+ // The game runs from a local server (browsers load modules only over http). TEST_DIST=1 runs the
+ // tests against the built dist/skyhold.html instead. That file also opens straight from disk
+ // (app.test.js checks it does), but the run loads it from the server: from disk, a busy browser
+@@ -139,14 +140,6 @@ async function newGame(page, n = 4) {
+ // Waits for the 3D renderer to finish loading its art.
+ const wait3d = page => page.waitForFunction(() => T3 && T3.ready, null, { timeout: 30000 });
+ 
+-class Fail extends Error {}
+-function ok(cond, msg) {
+-  if (!cond) throw new Fail(msg);
+-}
+-function eq(a, b, msg) {
+-  if (JSON.stringify(a) !== JSON.stringify(b))
+-    throw new Fail(`${msg}: got ${JSON.stringify(a)}, wanted ${JSON.stringify(b)}`);
+-}
+ // Fails if the page logged any errors.
+ function noErrors(page) {
+   ok(!page.errors.length, 'page errors: ' + page.errors.slice(0, 3).join(' | '));
+diff --git a/tests/memories.test.js b/tests/memories.test.js
+index 059a4a3..80b53c1 100644
+--- a/tests/memories.test.js
++++ b/tests/memories.test.js
+@@ -60,30 +60,6 @@ module.exports = {
+       }, lost);
+       eq(r, [false, false, ['grief', 'loss'], true], 'lasting memory');
+     }),
+-  'available reserves ask to join after three trips and remember their return': () =>
+-    withPage(phone, async page => {
+-      await page.evaluate(start);
+-      const r = await page.evaluate(() => {
+-        const [waiting, guard] = S.champs.splice(1); // a party of 3: one stays to go out
+-        S.bench.push(waiting, guard);
+-        S.def.guards.push({ n: guard.name, pat: true });
+-        const finish = () =>
+-          runResult(
+-            true,
+-            S.champs.map(c => ({ ...c, hp: 20 })),
+-            1,
+-          );
+-        finish();
+-        finish();
+-        finish();
+-        const before = [waiting.memories[0].kind, guard.missedRuns || 0];
+-        S.bench.shift();
+-        S.champs.push(waiting);
+-        finish();
+-        return [...before, waiting.missedRuns || 0, waiting.memories.map(m => m.kind)];
+-      });
+-      eq(r, ['wait', 0, 0, ['win']], 'bench and return');
+-    }),
+   'the memory list stays bounded and cycles without changing relationships': () =>
+     withPage(phone, async page => {
+       await page.evaluate(start);
+@@ -102,29 +78,3 @@ module.exports = {
+       );
+     }),
+ };
+-
+-module.exports['a real interception records the rescuer only for the protected champion'] = () =>
+-  withPage(phone, async page => {
+-    await page.evaluate(start);
+-    const result = await page.evaluate(() => {
+-      fight(1);
+-      cancelAnimationFrame(R.raf);
+-      const [friend, protectedUnit] = R.units;
+-      relAdd(friend.name, protectedUnit.name, 80);
+-      Object.assign(friend, { x: protectedUnit.x + 20, y: protectedUnit.y }); // close enough to leap
+-      Object.assign(protectedUnit, { hp: 1, def: 0, sh: 0, bub: 0 });
+-      // An interception is a chance: blow by blow until one lands (each failed blow is undone).
+-      for (let i = 0; i < 200 && !R.saves.length; i++) {
+-        Object.assign(protectedUnit, { hp: 1, dead: false, def: 0, sh: 0, bub: 0 });
+-        raidHurtUnit(protectedUnit, 2, R.gobs[0]);
+-      }
+-      return [
+-        R.LS,
+-        R.saves.length,
+-        protectedUnit.hp,
+-        protectedUnit.c.memories?.[0]?.who === friend.name,
+-        friend.c.memories?.length || 0,
+-      ];
+-    });
+-    eq(result, [1, 1, 1, true, 0], 'rescue memory');
+-  });
+diff --git a/tests/node.test.js b/tests/node.test.js
+new file mode 100644
+index 0000000..38bc357
+--- /dev/null
++++ b/tests/node.test.js
+@@ -0,0 +1,96 @@
++// The rules tests (tests/rules/) run the game's rules in Node, started by tests/rules/world.js in
++// place of the page. This holds the two together: with the same dice and clock, the page and Node
++// arrive at the same save. When it fails after a change to how a game starts (js/main.js), a town
++// is founded (js/hero.js) or a draw tidies the save (draw() in js/ui.js), make the same change in
++// tests/rules/world.js.
++const { withPage, newGame, eq } = require('./lib'),
++  { openGame } = require('./rules/lib'),
++  steadySort = require('./rules/sort');
++
++// The clock stands still, so no time passes between a step here and the same step there.
++const still = () => {
++  const at = Date.parse('2026-06-01T09:00:00Z');
++  Date.now = () => at;
++};
++// Plays the same steps on the page and in Node; what each step gave, side by side.
++async function both(steps) {
++  const play = async (evaluate, found) => {
++    const out = [];
++    for (const step of steps) out.push(await (step === 'found' ? found() : evaluate(step)));
++    return out;
++  };
++  let page = [],
++    node = [];
++  await withPage({ seed: 'same', init: `(${steadySort})();(${still})();` }, async p => {
++    page = await play(
++      f => p.evaluate(f),
++      () => newGame(p, 0),
++    );
++  });
++  const game = await openGame({ seed: 'same', init: still });
++  try {
++    node = await play(game.evaluate, () => game.found(0));
++  } finally {
++    await game.close();
++  }
++  return { page, node };
++}
++// Every place where two values differ: 'res.gold: 10 on the page, 9 in Node'.
++function differ(page, node, at = '') {
++  if (page && node && typeof page === 'object' && typeof node === 'object')
++    return [...new Set([...Object.keys(page), ...Object.keys(node)])].flatMap(k =>
++      differ(page[k], node[k], at ? at + '.' + k : k),
++    );
++  return page === node
++    ? []
++    : [`${at}: ${JSON.stringify(page)} on the page, ${JSON.stringify(node)} in Node`];
++}
++const save = () => JSON.parse(JSON.stringify(S));
++
++module.exports = {
++  'the rules in Node start a game and found a town as the page does': async () => {
++    const { page, node } = await both([save, 'found', save]);
++    eq(differ(page[0], node[0]), [], 'a new game');
++    // How each champion spends free time is picked once the town is on screen.
++    page[2].champs.forEach(c => delete c.idle);
++    eq(differ(page[2], node[2]), [], 'a town just founded');
++  },
++  'the same dice give the same champions, town and battle in Node as on the page': async () => {
++    const { page, node } = await both([
++      // (still in the lobby, so no screen rolls the dice)
++      () => {
++        S.heroAsked = true;
++        summon();
++        S.res.gold = 5000;
++        for (let i = 0; i < 6; i++) summonOne();
++        return JSON.parse(JSON.stringify(S));
++      },
++      // Two days of work.
++      () => {
++        const [a, b] = S.bench;
++        S.plots[0] = { k: 'farm', l: 2, hp: 100, w: [a.name] };
++        S.plots[1] = { k: 'smithy', l: 1, hp: 100, w: [b.name] };
++        Object.assign(S.res, { ore: 40, wood: 40 });
++        for (let h = 0; h < 48; h++) {
++          setWorld(worldNow() + HR);
++          hapTick();
++        }
++        return JSON.parse(JSON.stringify(S));
++      },
++      // A battle's opening. (Not its end: the last digit of a sine differs between Node and a
++      // browser, and by the end of a battle that can change who hit whom.)
++      () => {
++        startDungeon(1);
++        if (R.raf) cancelAnimationFrame(R.raf);
++        const near = x => Math.round(x * 1e6) / 1e6;
++        return [
++          R.units.map(u => [u.name, u.hp, near(u.atk), u.def, near(u.cd)]),
++          R.gobs.map(g => [g.k, near(g.x), near(g.y), near(g.hp), near(g.spd), g.pack]),
++        ];
++      },
++    ]);
++    eq(differ(page[0], node[0]), [], 'summons');
++    eq(differ(page[1], node[1]), [], 'two days in town');
++    eq(differ(page[2], node[2]), [], 'the opening of a battle');
++  },
++};
+diff --git a/tests/party.js b/tests/party.js
+new file mode 100644
+index 0000000..03596da
+--- /dev/null
++++ b/tests/party.js
+@@ -0,0 +1,38 @@
++// Fighting helpers for the battle tests, sent as text into the page or the game (evaluate()).
++
++// A party at dungeon level L, all of the given star: three (PARTY_MAX) of the five below, by
++// default a tank, a healer and a fire mage.
++const party = (L, star, take = [0, 1, 4]) => {
++  const mk = (role, cls, el) => {
++    const c = { name: newName(), role, star, tier: 1, v: 1 };
++    if (cls) c.cls = cls;
++    if (el) c.el = el;
++    addCls(c);
++    ensureInv(c);
++    setFloor(c, L - 1);
++    c.rs = 60;
++    c.hap = 60;
++    return c;
++  };
++  S.champs = [
++    mk('tank'),
++    mk('healer'),
++    mk('damage', 'Assassin'),
++    mk('damage', 'Archer'),
++    mk('damage', 'Mage', 'fire'),
++  ].filter((c, i) => take.includes(i));
++  S.bench = [];
++  S.unlocked = L;
++  S.started = true;
++  RUN.busy = false;
++};
++const runOut = () => {
++  if (R.raf) cancelAnimationFrame(R.raf);
++  let n = 0;
++  while (!R.over && n < 40000) {
++    raidStep(0.05);
++    n++;
++  }
++};
++
++module.exports = { party, runOut };
+diff --git a/tests/recovery.test.js b/tests/recovery.test.js
+index 56ad181..5eb298c 100644
+--- a/tests/recovery.test.js
++++ b/tests/recovery.test.js
+@@ -171,41 +171,6 @@ module.exports = {
+       eq(await page.evaluate(() => [saveProblem, S.res.gold]), ['restored', 91], 'lost primary');
+     }),
+ 
+-  'structural damage does not become the recovery copy': () =>
+-    withPage(async page => {
+-      const failures = await page.evaluate(() => {
+-        S.res.gold = 17;
+-        save();
+-        const samples = [
+-          { res: null },
+-          { res: { gold: 1 } },
+-          { unlocked: 1e9 },
+-          { v: -1 },
+-          { v: 0.5 },
+-          { bench: [null] },
+-          { plots: [{ k: 'forge', l: 1, w: 3 }] },
+-          { stash: [null] },
+-          { lodge: { lv: 1e9, rooms: [], chefs: [] } },
+-          { def: { guards: [null] } },
+-          { exp: { team: 42 } },
+-          { firstDone: {} },
+-        ];
+-        return samples.filter(patch => {
+-          const bad = JSON.stringify({ ...fresh(), ...patch });
+-          localStorage.setItem('skyhold', bad);
+-          setS(load() || fresh());
+-          finishLoad();
+-          return (
+-            saveProblem !== 'restored' ||
+-            S.res.gold !== 17 ||
+-            JSON.parse(localStorage.getItem('skyhold-good')).res.gold !== 17 ||
+-            localStorage.getItem('skyhold-broken') !== bad
+-          );
+-        });
+-      });
+-      eq(failures, [], 'all structural errors recovered');
+-    }),
+-
+   'a future format without champions is left completely alone': () =>
+     withPage(async page => {
+       const old = await page.evaluate(() => {
+diff --git a/tests/rules.test.js b/tests/rules.test.js
+index 217b2c3..5cdccfa 100644
+--- a/tests/rules.test.js
++++ b/tests/rules.test.js
+@@ -1,24 +1,7 @@
+-// Game rules, checked directly: healing, death, work, the lodge, grief, guards, breaks and the
+-// store. Each case sets up a small seeded game and calls the game's own rules.
++// Rules a screen or a reload has a part in: upgrades, death and the store. The others are in
++// tests/rules/, run without a browser.
+ const { withPage, newGame, reloadWith, ok, eq } = require('./lib');
+ 
+-// A party of damage dealers only (no healer), fresh from the summoning circle.
+-const noHealers = () => {
+-  const mk = cls => {
+-    const c = { name: newName(), role: 'damage', star: 2, tier: 1, v: 1, cls };
+-    addCls(c);
+-    ensureInv(c);
+-    c.rs = 60;
+-    c.hap = 60;
+-    return c;
+-  };
+-  S.champs = [mk('Brawler'), mk('Assassin'), mk('Archer')];
+-  S.bench = [];
+-  S.unlocked = 1;
+-  S.started = true;
+-  UI.busy = false;
+-};
+-
+ module.exports = {
+   'a building stops at level 10, however its upgrade is asked for': () =>
+     withPage(async page => {
+@@ -35,90 +18,6 @@ module.exports = {
+       });
+       eq(r, [10, 10], 'level after one upgrade, and after asking again');
+     }),
+-  // The owner's rule: no healing with time. Health comes back only from a healer's spells or a
+-  // potion, and every battle starts at full health.
+-  'no healing during fights, and every battle starts at full health': () =>
+-    withPage({ seed: 'rules' }, async page => {
+-      const r = await page.evaluate(noHealers => {
+-        eval('(' + noHealers + ')')();
+-        window.skyAuto = true;
+-        startDungeon(1);
+-        if (R.raf) cancelAnimationFrame(R.raf);
+-        // Hurt, but above the share where a champion drinks a potion (and their bags are empty).
+-        R.units.forEach(u => (u.hp = Math.round(u.max * 0.6)));
+-        const healed = [];
+-        let last = R.units.map(u => u.hp);
+-        for (let i = 0; i < 400 && !R.over; i++) {
+-          // Only champions in combat count: out of combat (RAID.calm quiet seconds), health may
+-          // slowly come back (the next test).
+-          const inCombat = R.units.map(u => (u.calm || 0) + 0.05 < RAID.calm);
+-          raidStep(0.05);
+-          R.units.forEach((u, j) => {
+-            if (inCombat[j] && u.hp > last[j])
+-              healed.push(`${u.name} ${last[j]} → ${u.hp} at step ${i}`);
+-          });
+-          last = R.units.map(u => u.hp);
+-        }
+-        const hurt = R.units.filter(u => !u.dead && u.hp < u.max).length;
+-        raidFinish(false, true);
+-        document.getElementById('raid').hidden = true;
+-        raidForget();
+-        UI.busy = false;
+-        // The next battle: everyone who came back starts at full health.
+-        startDungeon(1);
+-        if (R.raf) cancelAnimationFrame(R.raf);
+-        const full = R.units.every(u => u.hp === u.max);
+-        raidForget();
+-        UI.busy = false;
+-        return { healed: healed.slice(0, 3), hurt, full };
+-      }, noHealers.toString());
+-      eq(r.healed, [], 'nobody healed in a fight without a healer or a potion');
+-      ok(r.hurt > 0, 'the party was hurt when it left');
+-      ok(r.full, 'the next battle starts at full health');
+-    }),
+-  'out of combat for 8 seconds, health and mana slowly come back': () =>
+-    withPage({ seed: 'rules' }, async page => {
+-      const r = await page.evaluate(noHealers => {
+-        eval('(' + noHealers + ')')();
+-        startDungeon(1);
+-        if (R.raf) cancelAnimationFrame(R.raf);
+-        // At the entrance, before any monster has woken.
+-        const u = R.units[0],
+-          run = s => {
+-            for (let i = 0; i < s / 0.05; i++) raidStep(0.05);
+-            return [u.hp, u.mp];
+-          };
+-        u.hp = Math.round(u.max * 0.5);
+-        u.mp = 0;
+-        u.calm = 0;
+-        const quiet = raidAggro().length === 0,
+-          was = [u.hp, u.mp],
+-          early = run(RAID.calm - 1),
+-          later = run(3);
+-        // A monster close by puts them back in combat: nothing more comes back.
+-        const g = R.gobs.find(g => !g.dead);
+-        g.aggro = true;
+-        g.x = u.x + 10;
+-        g.y = u.y;
+-        g.tgt = R.units[1];
+-        u.hp = Math.round(u.max * 0.5);
+-        const near = [u.hp, run(0.5)[0]];
+-        raidForget();
+-        UI.busy = false;
+-        return {
+-          quiet,
+-          early: early[0] === was[0] && early[1] === was[1],
+-          up: later[0] > was[0] && later[1] > was[1],
+-          full: later[0] <= u.max,
+-          near: near[1] <= near[0],
+-        };
+-      }, noHealers.toString());
+-      ok(r.quiet, 'no fight at the entrance');
+-      ok(r.early, 'nothing comes back in the first 8 seconds');
+-      ok(r.up, 'then health and mana come back');
+-      ok(r.full, 'never past the maximum');
+-      ok(r.near, 'a monster within reach stops it');
+-    }),
+   // Permadeath: the fallen leave the party for good, and a reload does not bring them back.
+   'the fallen stay fallen, even after a reload': () =>
+     withPage({ seed: 'rules' }, async page => {
+@@ -140,109 +39,6 @@ module.exports = {
+       );
+       eq(r, [false, true], who + ' is gone and remembered among the fallen');
+     }),
+-  'workers make things each hour, only from what is in store': () =>
+-    withPage({ seed: 'rules' }, async page => {
+-      await newGame(page, 4);
+-      const r = await page.evaluate(() => {
+-        // Two reserve champions: one farms, one works the smithy.
+-        while (S.bench.length < 2) summonOne();
+-        const [a, b] = S.bench;
+-        S.lodge.rooms = S.lodge.rooms.map(() => null);
+-        S.plots[0] = { k: 'farm', l: 1, hp: 100, w: [a.name] };
+-        S.plots[1] = { k: 'smithy', l: 1, hp: 100, w: [b.name] };
+-        Object.assign(S.res, { food: 10, ore: 0, wood: 0 });
+-        const stash = S.stash.length;
+-        for (let h = 0; h < 6; h++) prodHour();
+-        const noOre = {
+-          food: S.res.food,
+-          made: S.stash.length - stash,
+-          ore: S.res.ore,
+-          wood: S.res.wood,
+-          farmSkill: (a.sk || {}).farm,
+-          smithSkill: (b.sk || {}).smith,
+-        };
+-        // With ore and wood in store the smithy works through what it saved up.
+-        Object.assign(S.res, { ore: 30, wood: 30 });
+-        prodHour();
+-        const made = S.stash.length - stash;
+-        // (Wood is not counted: champions wandering the town can find some in the same hour.)
+-        const used = 30 - S.res.ore;
+-        // A wrecked farm grows nothing.
+-        S.plots[0].hp = 0;
+-        const grown = S.plots[0].made;
+-        prodHour();
+-        return { noOre, made, used, wreckedFarm: S.plots[0].made - grown };
+-      });
+-      ok(r.noOre.food > 10, 'the farm grew food: ' + r.noOre.food);
+-      eq([r.noOre.made, r.noOre.ore], [0, 0], 'no ore, no gear, nothing owed');
+-      ok(r.noOre.wood >= 0, 'no wood owed');
+-      eq([r.noOre.farmSkill, r.noOre.smithSkill], [6, 6], 'workers learn their trade by the hour');
+-      ok(r.made >= 1, 'with ore the smithy makes gear');
+-      eq(r.used, 3 * r.made, 'each piece costs 3 ore');
+-      eq(r.wreckedFarm, 0, 'a wrecked farm grows nothing');
+-    }),
+-  'the lodge feeds its residents from the pantry, never below zero': () =>
+-    withPage({ seed: 'rules' }, async page => {
+-      await newGame(page, 4);
+-      const r = await page.evaluate(() => {
+-        S.plots = S.plots.map(() => null);
+-        const names = allC().map(c => c.name);
+-        S.lodge.rooms = [names[1], names[2], names[3], null, null];
+-        S.lodge.chefs = [names[4]];
+-        S.res.food = 2;
+-        prodHour();
+-        const short = [S.res.food, S.lodge.fedOK];
+-        S.res.food = 20;
+-        prodHour();
+-        return { short, fed: [S.res.food, S.lodge.fedOK] };
+-      });
+-      eq(r.short, [2, false], 'too little food: nobody eats, nothing goes below zero');
+-      eq(r.fed, [17, true], 'three residents eat three food');
+-    }),
+-  'grief fades by the hour, faster with a memorial': () =>
+-    withPage({ seed: 'rules' }, async page => {
+-      await newGame(page, 1);
+-      const r = await page.evaluate(() => {
+-        const c = S.champs[0];
+-        S.b.memorial = 0;
+-        c.grief = { n: 'Someone', h: 24 };
+-        griefHour();
+-        const plain = c.grief.h;
+-        S.b.memorial = 1;
+-        c.grief.h = 24;
+-        griefHour();
+-        const memorial = c.grief.h;
+-        c.grief.h = 1;
+-        griefHour();
+-        return [plain, memorial, 'grief' in c];
+-      });
+-      eq(r, [23, 22, false], 'hours of grief left');
+-    }),
+-  'guards on patrol grow in skill and resolve': () =>
+-    withPage({ seed: 'rules' }, async page => {
+-      await newGame(page, 4);
+-      const r = await page.evaluate(() => {
+-        summonOne();
+-        const g = S.bench[S.bench.length - 1];
+-        g.rs = 50;
+-        S.def.guards = [{ n: g.name, pat: true }];
+-        prodHour();
+-        prodHour();
+-        return [g.sk.guard, g.rs];
+-      });
+-      eq(r, [2, 51], 'guard skill and resolve after two hours');
+-    }),
+-  'a dungeon break never leaves a building below zero health': () =>
+-    withPage({ seed: 'rules' }, async page => {
+-      await newGame(page, 4);
+-      const r = await page.evaluate(() => {
+-        S.plots = S.plots.map((p, i) => (i < 3 ? { k: 'farm', l: 1, hp: 10 } : null));
+-        S.unlocked = 1;
+-        breakDamage(1);
+-        return [S.plots.filter(Boolean).every(p => p.hp >= 0), S.lodge.hp >= 0, S.pop >= 1];
+-      });
+-      eq(r, [true, true, true], 'buildings, lodge and people after a break');
+-    }),
+   'a skin costs its price once, and only with enough gold': () =>
+     withPage({ seed: 'rules' }, async page => {
+       await newGame(page, 0);
+diff --git a/tests/rules/battle.test.js b/tests/rules/battle.test.js
+new file mode 100644
+index 0000000..eeeef36
+--- /dev/null
++++ b/tests/rules/battle.test.js
+@@ -0,0 +1,213 @@
++// Battles, run with no screen and the party playing itself (window.skyAuto). What a battle shows is
++// in tests/battle.test.js.
++const { withGame, ok, eq } = require('./lib'),
++  { party, runOut } = require('../party');
++
++module.exports = {
++  'the goblin town (level 1) can be won': () =>
++    // Seeded: the same fight every run (unseeded, a rare unlucky one can be lost).
++    withGame({ seed: 'goblin-town' }, async game => {
++      await game.found(0);
++      const r = await game.evaluate(runOut => {
++        window.skyAuto = true;
++        fight(1);
++        eval('(' + runOut + ')')();
++        return [R.killed === R.gobs.length, S.unlocked, S.last];
++      }, runOut.toString());
++      eq(r, [true, 2, 'win'], 'town cleared');
++    }),
++
++  'a dungeon level mixes monster kinds and can be won': () =>
++    withGame(async game => {
++      const r = await game.evaluate(
++        ([party, runOut]) => {
++          eval('(' + party + ')')(1, 2);
++          window.skyAuto = true;
++          startDungeon(1);
++          const kinds = new Set(R.gobs.map(g => g.k)),
++            ranged = R.gobs.filter(g => g.rng).length;
++          eval('(' + runOut + ')')();
++          return {
++            kinds: kinds.size,
++            allGoblins: [...kinds].every(
++              k => FAMILY.Goblins.roster.some(r => r[0] === k) || k === FAMILY.Goblins.boss,
++            ),
++            ranged,
++            won: R.won,
++            gear: /Gear found/.test(R.result),
++          };
++        },
++        [party.toString(), runOut.toString()],
++      );
++      ok(r.kinds >= 3, 'only ' + r.kinds + ' monster kinds');
++      ok(r.allGoblins, 'a non-goblin on a goblin level');
++      ok(r.ranged > 0, 'no archers or shamans');
++      ok(r.won && r.gear, 'level 1 not won, or no gear reported');
++    }),
++
++  'chill slows a champion, weakness softens their hits, and both wear off without hurting': () =>
++    withGame(async game => {
++      await game.found();
++      const r = await game.evaluate(() => {
++        startDungeon(1);
++        R.speed = 0;
++        const u = R.units[0],
++          g = R.gobs[0],
++          grid = R.map.grid;
++        R.map.grid = null; // measure on open ground, with no walls in the way
++        u.x = 0;
++        u.y = 0;
++        raidMoveTo(u, 1000, 0, 100, 0.1);
++        const free = u.x;
++        raidAfflict(u, g, 'chill');
++        raidAfflict(u, g, 'weakness');
++        u.x = 0;
++        raidMoveTo(u, 1000, 0, 100, 0.1);
++        R.map.grid = grid;
++        const slowed = u.x / free,
++          hp0 = g.hp;
++        raidHurtGob(g, 100, u, '');
++        const dealt = hp0 - g.hp,
++          uhp = u.hp,
++          left = u.ails.length;
++        for (let i = 0; i < 140; i++) raidStep(0.05); // past both
++        return [
++          Math.abs(slowed - (1 - AILMENTS.chill.pow)) < 0.01,
++          Math.abs(dealt - 100 * (1 - AILMENTS.weakness.pow)) < 0.5,
++          left,
++          u.hp >= uhp,
++          u.ails.length,
++        ];
++      });
++      eq(r, [true, true, 2, true, 0], 'slower, weaker, both on, no health lost, both gone');
++    }),
++
++  'monsters stand in packs, and one pack can be pulled without the whole room': () =>
++    withGame(async game => {
++      await game.found();
++      const r = await game.evaluate(() => {
++        startDungeon(1);
++        R.speed = 0;
++        // Pack sizes are random (1 to 6): count each pack, then take the room with the most.
++        const size = {};
++        R.gobs
++          .filter(g => !g.boss)
++          .forEach(g => {
++            const id = g.camp + ':' + g.pack;
++            size[id] = (size[id] || 0) + 1;
++          });
++        const packsIn = k => Object.keys(size).filter(id => id.startsWith(k.i + ':')).length,
++          k = R.map.camps.slice().sort((a, b) => packsIn(b) - packsIn(a))[0],
++          room = R.gobs.filter(g => g.camp === k.i && !g.boss);
++        // A champion shoots the first monster from afar: its pack wakes, the room sleeps on.
++        raidHurtGob(room[0], 1, R.units[0]);
++        return {
++          packs: packsIn(k),
++          woke: room.filter(g => g.aggro).length,
++          n: room.length,
++          sizes: Object.values(size),
++        };
++      });
++      ok(r.packs >= 2, `the room's monsters stand in ${r.packs} packs`);
++      ok(r.woke >= 1 && r.woke < r.n, `${r.woke} of ${r.n} woke`);
++      ok(new Set(r.sizes).size >= 2, `pack sizes across the level: ${r.sizes}`);
++    }),
++
++  'the healer saves mana for allies who are really hurt': () =>
++    withGame(async game => {
++      const r = await game.evaluate(party => {
++        eval('(' + party + ')')(1, 2);
++        startDungeon(1);
++        R.speed = 0;
++        const h = R.units.find(u => u.beh === 'healer'),
++          ally = R.units.find(u => u.beh === 'tank'),
++          alive = R.units.filter(u => !u.dead),
++          tryAt = share => {
++            alive.forEach(u => {
++              u.hp = u.max;
++              u.hots = [];
++            });
++            ally.x = h.x + 40;
++            ally.y = h.y;
++            ally.hp = ally.max * share;
++            h.mp = h.mmax || 300;
++            h.cd = 0;
++            h.hcd = {};
++            return raidHeal(h, alive, []);
++          };
++        return [tryAt(0.95), tryAt(0.85), tryAt(0.45)];
++      }, party.toString());
++      eq(r, [false, false, true], 'no spell on 95% or 85% health; a heal at 45%');
++    }),
++
++  'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
++    withGame(async game => {
++      const r = await game.evaluate(party => {
++        eval('(' + party + ')')(1, 2, [0, 3, 4]); // a tank, an archer and a mage
++        startDungeon(1);
++        R.speed = 0;
++        const by = cls => R.units.find(u => u.c.cls === cls),
++          archer = by('Archer'),
++          mage = by('Mage'),
++          tank = R.units.find(u => u.beh === 'tank'),
++          g = R.gobs.find(g => !g.boss),
++          rate = (u, n = 400) => {
++            let hits = 0;
++            for (let i = 0; i < n; i++) hits += raidShotLands(u, g) ? 1 : 0;
++            return hits / n;
++          },
++          hard = () => {
++            g.hp = g.max = 1e9;
++          };
++        hard();
++        g.agi = 0;
++        const sure = rate(archer); // archers: 100 accuracy
++        g.agi = 40;
++        const mageRate = rate(mage), // 90 - 40: about half
++          missText = R.txt.some(x => x.s === t('raid.miss'));
++        g.agi = 200;
++        const floor = rate(mage); // never below RAID.hitMin
++        // Spells dodge the same way: 30 casts at the very nimble monster.
++        const sp = magePath(mage.c).find(x => x.known),
++          before = R.missed || 0;
++        let spellHurt = 0;
++        g.aggro = true;
++        g.x = mage.x + 60;
++        g.y = mage.y;
++        for (let i = 0; i < 30; i++) {
++          mage.mp = 999;
++          mage.hcd = {};
++          mage.scd = 0;
++          const hp0 = g.hp;
++          raidMage(mage, [g], sp.n);
++          if (g.hp < hp0) spellHurt++;
++        }
++        const spellMissed = (R.missed || 0) - before;
++        // Melee: a tank's blows never miss, however nimble.
++        const was = R.missed || 0,
++          hp = g.hp;
++        for (let i = 0; i < 50; i++) raidStrike(tank, g);
++        return {
++          sure,
++          mageRate,
++          floor,
++          missText,
++          spellMissed,
++          spellHurt,
++          meleeMissed: (R.missed || 0) - was,
++          meleeHurt: g.hp < hp,
++          hitMin: RAID.hitMin / 100,
++          agis: new Set(R.gobs.map(g => g.agi)).size,
++        };
++      }, party.toString());
++      eq(r.sure, 1, 'an archer never misses a monster with no agility');
++      ok(r.mageRate > 0.38 && r.mageRate < 0.62, `90 accuracy against 40 agility: ${r.mageRate}`);
++      ok(Math.abs(r.floor - r.hitMin) < 0.08, `never below the minimum: ${r.floor}`);
++      ok(r.missText, 'a miss shows "Miss"');
++      ok(r.meleeMissed === 0 && r.meleeHurt, 'melee blows always land');
++      ok(
++        r.spellMissed > 5 && r.spellHurt > 2,
++        `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
++      );
++    }),
++};
+diff --git a/tests/rules/clock.test.js b/tests/rules/clock.test.js
+new file mode 100644
+index 0000000..2be0ba8
+--- /dev/null
++++ b/tests/rules/clock.test.js
+@@ -0,0 +1,18 @@
++// Waits set in minutes of play (js/clock.js). How the world's time passes is in
++// tests/clock.test.js.
++const { withGame, eq } = require('./lib');
++
++module.exports = {
++  'an injury lasts ten real minutes of play': () =>
++    withGame(async game => {
++      eq(
++        await game.evaluate(() => {
++          const c = S.champs[0] || { name: 'x' };
++          c.recoveringUntil = worldNow() + playMs(10 * 60000);
++          return playMinLeft(c.recoveringUntil);
++        }),
++        10,
++        'minutes left',
++      );
++    }),
++};
+diff --git a/tests/rules/data.test.js b/tests/rules/data.test.js
+new file mode 100644
+index 0000000..411cbcc
+--- /dev/null
++++ b/tests/rules/data.test.js
+@@ -0,0 +1,238 @@
++// The data tables only point at things that exist (a typo in a table fails here).
++const fs = require('fs'),
++  path = require('path');
++const { withGame, ok, ROOT } = require('./lib');
++
++module.exports = {
++  'every icon is a picture, and every icon named is listed': () =>
++    withGame(async game => {
++      const r = await game.evaluate(() => ({
++        icons: ICONS,
++        spells: Object.entries(HEAL_SKILLS).map(([id, k]) => [id, k.icon, k.buff, k.type]),
++        ails: Object.entries(AILMENTS).map(([id, a]) => [id, a.kind, a.icon]),
++        buffIcons: Object.entries(BUFF_ICON),
++        support: Object.keys(SUPPORT),
++        inflicts: Object.entries(MONSTER)
++          .filter(([, m]) => m.inflict)
++          .map(([id, m]) => [id, m.inflict]),
++      }));
++      for (const kind of ['spells', 'buffs', 'debuffs', 'curses'])
++        for (const [n, f] of Object.entries(r.icons[kind]))
++          ok(
++            // (the single-file build carries the picture itself in place of its file name)
++            f.startsWith('data:image/webp;base64,') ||
++              (new RegExp(`^assets/icons/${kind}/[a-z0-9-]+\\.webp$`).test(f) &&
++                fs.existsSync(path.join(ROOT, f))),
++            `${kind} icon ${n}: no picture at ${f.slice(0, 60)}`,
++          );
++      for (const [id, icon, buff, type] of r.spells) {
++        ok(!icon || r.icons.spells[icon], `spell ${id}: icon ${icon} is not in ICONS.spells`);
++        ok(
++          type !== 'hot' ? !buff : r.icons.buffs[buff],
++          `spell ${id}: buff ${buff} is not in ICONS.buffs`,
++        );
++      }
++      for (const [k, icon] of r.buffIcons)
++        ok(
++          r.icons.buffs[icon] && (k === 'wall' || r.support.includes(k)),
++          `BUFF_ICON ${k}: ${icon} is not in ICONS.buffs, or ${k} is no skill`,
++        );
++      for (const [id, kind, icon] of r.ails)
++        ok(
++          (kind === 'debuff' || kind === 'curse') && r.icons[kind + 's'][icon],
++          `ailment ${id}: icon ${icon} is not in ICONS.${kind}s`,
++        );
++      for (const [id, [ail, p]] of r.inflicts)
++        ok(r.ails.some(a => a[0] === ail) && p > 0 && p <= 1, `monster ${id}: inflict ${ail} ${p}`);
++    }),
++
++  'gear tables are consistent': () =>
++    withGame(async game => {
++      const bad = await game.evaluate(() => {
++        const b = [];
++        const slots = new Set(SLOTS.map(s => s[0]));
++        for (const [k, G] of Object.entries(GEAR)) {
++          if (!G.e) b.push(k + ' has no icon');
++          G.slots.forEach(s => slots.has(s) || b.push(k + ' slot ' + s));
++          for (const s in G.stat) if (!['atk', 'hp', 'def'].includes(s)) b.push(k + ' stat ' + s);
++        }
++        for (const [id, B] of Object.entries(BASES)) {
++          if (!GEAR[B.k]) b.push(id + ' kind ' + B.k);
++          if (B.wt && !ARMOR_WT[B.wt]) b.push(id + ' weight ' + B.wt);
++          for (const s in B.stat || {})
++            if (!['atk', 'hp', 'def'].includes(s)) b.push(id + ' stat ' + s);
++        }
++        const groups = new Set(
++          Object.values(GEAR)
++            .map(G => G.grp)
++            .filter(Boolean),
++        );
++        for (const [k, W] of Object.entries({ ...WIELD, default: WIELD_DEFAULT })) {
++          W.g.forEach(g => groups.has(g) || b.push(k + ' group ' + g));
++          (W.armor || []).forEach(a => ARMOR_WT[a] || b.push(k + ' armor ' + a));
++          if (!BASES[W.start] && !GEAR[W.start]) b.push(k + ' start ' + W.start);
++        }
++        CLASSES.forEach(c => WIELD[c] || b.push('no WIELD for class ' + c));
++        Object.keys(ROLE).forEach(r => r === 'damage' || WIELD[r] || b.push('no WIELD for ' + r));
++        for (const [k, G] of Object.entries(GRADE))
++          if (!(G.mul >= 1) || !(G.w > 0)) b.push('grade ' + k);
++        return b;
++      });
++      ok(!bad.length, bad.join(', '));
++    }),
++
++  'monster tables are consistent': () =>
++    withGame(async game => {
++      const bad = await game.evaluate(() => {
++        const b = [];
++        for (const [f, F] of Object.entries(FAMILY)) {
++          if (!ELS[F.weak] || !ELS[F.resist]) b.push(f + ' elements');
++          if (!MONSTER[F.boss]) b.push(f + ' boss ' + F.boss);
++          F.roster.forEach(([k, w]) => (MONSTER[k] && w > 0) || b.push(f + ' roster ' + k));
++          if (!['ears', 'tusks', 'wolf', 'bones', 'ghost'].includes(F.draw)) b.push(f + ' draw');
++        }
++        for (const [k, M] of Object.entries(MONSTER)) {
++          if (M.rng && !['arrow', 'bolt'].includes(M.shot)) b.push(k + ' shoots nothing');
++          if (!Object.values(FAMILY).some(F => F.boss === k || F.roster.some(r => r[0] === k)))
++            b.push(k + ' is in no family');
++        }
++        DEPTHS.forEach((d, i) => {
++          if (!FAMILY[d.fam]) b.push('depth ' + d.from + ' family ' + d.fam);
++          if (i && d.from <= DEPTHS[i - 1].from) b.push('depths out of order at ' + d.from);
++        });
++        if (new Set(RELICS.map(r => r[0])).size !== RELICS.length) b.push('relic keys repeat');
++        return b;
++      });
++      ok(!bad.length, bad.join(', '));
++    }),
++
++  'other tables are consistent': () =>
++    withGame(async game => {
++      const bad = await game.evaluate(() => {
++        const b = [];
++        const seasons = SEASONS.map(s => s.n);
++        for (const [k, I] of Object.entries(INGREDIENTS)) {
++          if (!ING_BY[I.by]) b.push(k + ' by ' + I.by);
++          if (I.land && !['forest', 'cave', 'plains'].includes(I.land)) b.push(k + ' land');
++          (I.season || []).forEach(s => seasons.includes(s) || b.push(k + ' season ' + s));
++          if (!(I.w > 0)) b.push(k + ' weight');
++        }
++        for (const [k, B] of Object.entries(BLD)) if (!BLD_CAT[B.cat]) b.push(k + ' category');
++        for (const [k, B] of Object.entries(BLD_IDEAS))
++          if (!BLD_CAT[B.cat]) b.push(k + ' idea category');
++        return b;
++      });
++      ok(!bad.length, bad.join(', '));
++    }),
++
++  'champion, skill and building tables are consistent': () =>
++    withGame(async game => {
++      const bad = await game.evaluate(() => {
++        const b = [],
++          res = Object.keys(RESN);
++        for (const [r, list] of Object.entries(SKILLS)) {
++          if (!ROLE[r]) b.push('skills for unknown role ' + r);
++          list.forEach(n => {
++            if (!DESC[n]) b.push(n + ' has no description');
++            if (SUPPORT[n] === undefined) b.push(n + ' has no strength in SUPPORT');
++          });
++        }
++        for (const [k, H] of Object.entries(HEAL_SKILLS))
++          if (!H.n || !(H.mp >= 0) || !(H.cd > 0)) b.push('heal skill ' + k);
++        for (const [k, D] of Object.entries(DPS_SKILLS)) {
++          if (!D.n || !(D.mp >= 0) || !(D.cd > 0)) b.push('damage skill ' + k);
++          (D.for || []).forEach(
++            f => ['melee', 'ranged'].includes(f) || CLASSES.includes(f) || b.push(k + ' for ' + f),
++          );
++        }
++        for (const [el, list] of Object.entries(MAGE_SPELLS)) {
++          if (!ELS[el]) b.push('spells for unknown element ' + el);
++          list.forEach(sp => (sp.n && sp.lv >= 1) || b.push(el + ' spell ' + sp.n));
++        }
++        for (const [k, L] of Object.entries(LEG)) if (!ROLE[L.role]) b.push(k + ' role ' + L.role);
++        for (const [k, F] of Object.entries(FURNITURE))
++          for (const r in F.cost || {}) res.includes(r) || b.push(k + ' costs ' + r);
++        for (const [k, P] of Object.entries(PROMOTE))
++          for (const r in P.cost) res.includes(r) || b.push('promotion ' + k + ' costs ' + r);
++        for (const [k, sk] of Object.entries(JSK)) {
++          if (!SKL[sk]) b.push('job ' + k + ' skill ' + sk);
++          if (!BLD[k]) b.push('job skill for unknown building ' + k);
++        }
++        for (const k in JOB) if (!BLD[k]) b.push('job for unknown building ' + k);
++        for (const k in ROOMS)
++          BLD[k] || ['lodge', 'guard'].includes(k) || b.push('room for unknown building ' + k);
++        TOWER.classes.forEach(c => CLASSES.includes(c) || b.push('tower class ' + c));
++        return b;
++      });
++      ok(!bad.length, bad.join(', '));
++    }),
++
++  'life, summoning and item tables are consistent': () =>
++    withGame(async game => {
++      const bad = await game.evaluate(() => {
++        const b = [],
++          pers = Object.keys(PERS),
++          isPers = (p, where) => pers.includes(p) || b.push(where + ': unknown personality ' + p),
++          up = (a, where) =>
++            a.every((x, i) => !i || x >= a[i - 1]) || b.push(where + ' should only rise');
++        // Personalities: likes, wishes and clashes name real ones (and real furniture, places).
++        for (const [p, likes] of Object.entries(LEISURE.likes)) {
++          isPers(p, 'LEISURE');
++          for (const s in likes) LEISURE.spots[s] || b.push('LEISURE ' + p + ' likes ' + s);
++        }
++        for (const [k, sp] of Object.entries(LEISURE.spots)) {
++          if (!(sp.w > 0)) b.push('LEISURE spot ' + k + ' weight');
++          // Planned spots (not live yet) may name buildings that do not exist yet.
++          if (sp.live && sp.bld && !BLD[sp.bld]) b.push('LEISURE ' + k + ' at ' + sp.bld);
++        }
++        for (const [p, list] of Object.entries(WISH.likes)) {
++          isPers(p, 'WISH');
++          list.forEach(f => FURNITURE[f] || b.push('WISH ' + p + ' wants ' + f));
++        }
++        for (const [p, list] of Object.entries(CLASH)) {
++          isPers(p, 'CLASH');
++          list.forEach(q => isPers(q, 'CLASH ' + p));
++        }
++        for (const [by, who] of Object.entries(AFF)) {
++          if (!ING_BY[by]) b.push('AFF for unknown work ' + by);
++          for (const w in who)
++            ROLE[w] || CLASSES.includes(w) || b.push('AFF ' + by + ' for unknown ' + w);
++        }
++        WANDER.res.forEach(r => RESN[r] || b.push('WANDER finds unknown ' + r));
++        // Champions: every role has base stats; star tables line up and only rise.
++        for (const r in ROLE) {
++          const B = BASE[r];
++          if (!B || !(B.hp > 0) || !(B.atk > 0) || !(B.def >= 0)) b.push('BASE for ' + r);
++        }
++        up(STAR, 'STAR');
++        up(MULT, 'MULT');
++        up(HEAL_LEARN, 'HEAL_LEARN');
++        up(DPS_LEARN, 'DPS_LEARN');
++        if (HEAL_LEARN.length !== STAR.length || DPS_LEARN.length !== STAR.length)
++          b.push('HEAL_LEARN and DPS_LEARN need one entry per star, like STAR');
++        const base = SUMMON_ODDS.base.reduce((a, [, p]) => a + p, 0);
++        if (base !== 100) b.push('SUMMON_ODDS.base adds up to ' + base + ', not 100');
++        up(
++          SUMMON_ODDS.high.map(h => h.star),
++          'SUMMON_ODDS.high stars',
++        );
++        SUMMON_ODDS.high.forEach(
++          h => (h.pct > 0 && h.at > 0) || b.push('SUMMON_ODDS for star ' + h.star),
++        );
++        const skinIds = SKINS.map(k => k.id);
++        if (new Set(skinIds).size !== skinIds.length) b.push('skin ids repeat');
++        SKINS.forEach(k => (ROLE[k.r] && k.p > 0 && k.n && k.e) || b.push('skin ' + k.id));
++        // Items and monsters: every one has a name and icon, and no number is below zero.
++        for (const [k, C] of Object.entries(CONSUMABLE))
++          if (!C.e || !C.n || !C.d) b.push('consumable ' + k + ' needs e, n and d');
++        if (!(ENCHANT.max <= 1 && ENCHANT.base <= ENCHANT.max)) b.push('ENCHANT chances');
++        for (const [k, M] of Object.entries(MONSTER)) {
++          if (!M.n || !M.e) b.push('monster ' + k + ' needs n and e');
++          for (const [f, v] of Object.entries(M))
++            if (typeof v === 'number' && !(v >= 0)) b.push('monster ' + k + ' ' + f + ' = ' + v);
++        }
++        return b;
++      });
++      ok(!bad.length, bad.join(', '));
++    }),
++};
+diff --git a/tests/rules/explore.test.js b/tests/rules/explore.test.js
+new file mode 100644
+index 0000000..706dc83
+--- /dev/null
++++ b/tests/rules/explore.test.js
+@@ -0,0 +1,33 @@
++// What an expedition brings back (js/wildgate.js).
++const { withGame, ok } = require('./lib');
++
++module.exports = {
++  'every expedition area brings back fitting ingredients': () =>
++    withGame(async game => {
++      await game.found(4);
++      const bad = await game.evaluate(() => {
++        const b = [];
++        for (const z of ALLZ) {
++          const se = SEASONS.find(s => s.z.includes(z)).n;
++          S.ing = {};
++          S.exp = {
++            team: S.bench.slice(0, 3).map(c => c.name),
++            z: z.id,
++            start: worldNow() - 6 * HR,
++            end: worldNow() - 1,
++          };
++          expTick();
++          const got = Object.keys(S.ing);
++          if (!got.length) b.push(z.n + ' found nothing');
++          got.forEach(k => {
++            const I = INGREDIENTS[k];
++            if ((I.land && I.land !== z.land) || (I.season && !I.season.includes(se)))
++              b.push(z.n + ' found ' + k);
++          });
++          if (!/Ingredients:/.test(S.lastExp)) b.push(z.n + ' report');
++        }
++        return b;
++      });
++      ok(!bad.length, bad.join(', '));
++    }),
++};
+diff --git a/tests/rules/game.test.js b/tests/rules/game.test.js
+new file mode 100644
+index 0000000..e3480aa
+--- /dev/null
++++ b/tests/rules/game.test.js
+@@ -0,0 +1,74 @@
++// What a summoned champion starts with: one weapon and basic clothes (js/gear.js).
++const { withGame, ok, eq } = require('./lib');
++
++module.exports = {
++  'every champion starts with a worn weapon for their class': () =>
++    withGame(async game => {
++      await game.found(10);
++      const bad = await game.evaluate(() => {
++        const rec = newRecruit();
++        return [...allC(), rec]
++          .filter(
++            c =>
++              !(
++                c.eq.main &&
++                /^Worn /.test(c.eq.main.n) &&
++                c.eq.main.p === STARTER_P &&
++                canUse(c, c.eq.main.k)
++              ),
++          )
++          .map(c => c.name + ' ' + (c.cls || c.role));
++      });
++      ok(!bad.length, 'no proper starting weapon: ' + bad.join(', '));
++    }),
++
++  'every new champion is summoned wearing basic clothes': () =>
++    withGame(async game => {
++      await game.found(10);
++      const r = await game.evaluate(() => {
++        const rec = newRecruit(),
++          bad = [...allC(), rec]
++            .filter(c => !STARTER_CLOTHES.every(([slot, b]) => c.eq[slot] && c.eq[slot].b === b))
++            .map(c => c.name);
++        // What the five pieces give together.
++        const sum = { hp: 0, def: 0, atk: 0 };
++        for (const [slot] of STARTER_CLOTHES)
++          for (const [s, v] of Object.entries(itemStats(rec.eq[slot]))) sum[s] += v;
++        return { bad, sum, drops: Array.from({ length: 400 }, () => newItem(5).b) };
++      });
++      eq(r.bad, [], 'everyone wears the starter clothes');
++      eq(r.sum, { hp: 5, def: 1, atk: 0 }, 'very little defense');
++      ok(!r.drops.some(b => /^(cloth_shirt|cloth_pants|basic_)/.test(b || '')), 'they never drop');
++    }),
++
++  'older champions with empty hands get one weapon, once': () =>
++    withGame(async game => {
++      const r = await game.evaluate(() => {
++        const old = {
++          name: 'O',
++          role: 'damage',
++          cls: 'Archer',
++          star: 1,
++          tier: 1,
++          v: 1,
++          inv: Array(10).fill(null),
++          eq: {},
++        };
++        const armed = {
++          name: 'A',
++          role: 'tank',
++          star: 1,
++          tier: 1,
++          v: 1,
++          inv: Array(10).fill(null),
++          eq: { main: { k: 'weapon2h', p: 9, n: 'G' } },
++        };
++        ensureInv(old);
++        ensureInv(armed);
++        delete old.eq.main;
++        ensureInv(old);
++        return [armed.eq.main.n, !!old.sw, old.eq.main];
++      });
++      eq(r, ['G', true, null], 'kept own weapon, no second starter');
++    }),
++};
+diff --git a/tests/rules/gear.test.js b/tests/rules/gear.test.js
+new file mode 100644
+index 0000000..15f2ad2
+--- /dev/null
++++ b/tests/rules/gear.test.js
+@@ -0,0 +1,102 @@
++// Gear rules: stats, who can wield and wear what, drops and grades.
++const { withGame, ok, eq } = require('./lib');
++
++module.exports = {
++  'plain items give the stats they always have': () =>
++    withGame(async game => {
++      // The formulas from before gear.js existed; items from old saves must keep these stats.
++      const bad = await game.evaluate(() => {
++        const RG = { bow: 1.6, longbow: 1.8, hcrossbow: 2, dcrossbow: 1.4 };
++        const old = (k, p) => {
++          const q = { hp: 0, atk: 0, def: 0 };
++          if (k === 'weapon1h') q.atk += p;
++          else if (k === 'weapon2h') q.atk += Math.round(p * 1.6);
++          else if (RG[k]) q.atk += Math.round(p * RG[k]);
++          else if (k === 'shield') ((q.def += Math.ceil(p / 2)), (q.hp += p * 3));
++          else if (['necklace', 'ring', 'bracelet'].includes(k))
++            ((q.atk += Math.ceil(p / 2)), (q.hp += p * 2));
++          else ((q.hp += p * 4), (q.def += Math.ceil(p / 3)));
++          return q;
++        };
++        const b = [];
++        for (const k in GEAR)
++          for (let p = 1; p <= 200; p++) {
++            const a = old(k, p),
++              n = eqBonus({ eq: { x: { k, p } } });
++            if (a.hp !== n.hp || a.atk !== n.atk || a.def !== n.def) b.push(k + p);
++          }
++        return b;
++      });
++      ok(!bad.length, 'changed: ' + bad.slice(0, 5).join(', '));
++    }),
++
++  'classes wield and wear only what they may': () =>
++    withGame(async game => {
++      const r = await game.evaluate(() => {
++        const mk = (role, cls) => {
++          const c = { name: 'X', role, cls, star: 1, tier: 1, v: 1 };
++          ensureInv(c);
++          return c;
++        };
++        const mage = mk('damage', 'Mage'),
++          tank = mk('tank'),
++          sin = mk('damage', 'Assassin');
++        const put = (c, it) => {
++          c.inv[0] = it;
++          return equip(c, 0);
++        };
++        return {
++          magePlate: put(mage, { k: 'chest', b: 'plate_cuirass', p: 5, n: 'p' }),
++          mageRobe: put(mage, { k: 'chest', b: 'robe', p: 5, n: 'r' }),
++          mageSword: put(mage, { k: 'weapon1h', b: 'sword', p: 5, n: 's' }),
++          tankPlate: put(tank, { k: 'chest', b: 'plate_cuirass', p: 5, n: 'p' }),
++          tankShield: put(tank, { k: 'shield', b: 'kite_shield', p: 5, n: 'k' }),
++          sinOff: [
++            put(sin, { k: 'weapon1h', b: 'dagger', p: 5, n: 'd2' }),
++            !!sin.eq.main,
++            !!sin.eq.off,
++          ],
++          archerBow: canUse(mk('damage', 'Archer'), 'longbow'),
++          archerSword: canUse(mk('damage', 'Archer'), 'weapon1h'),
++        };
++      });
++      ok(/cannot wear heavy/.test(r.magePlate), 'a mage wore plate');
++      eq(r.mageRobe, '', 'a mage wears a robe');
++      ok(r.mageSword, 'a mage held a one-handed sword');
++      eq([r.tankPlate, r.tankShield], ['', ''], 'a tank wears plate and a shield');
++      eq(r.sinOff, ['', true, true], 'an assassin dual wields');
++      eq([r.archerBow, r.archerSword], [true, false], 'archers use bows only');
++    }),
++
++  'drops have types, qualities and grades by level': () =>
++    withGame(async game => {
++      const r = await game.evaluate(() => {
++        const g = L => {
++          const c = {};
++          for (let i = 0; i < 20000; i++) {
++            const k = newItem(L).g || 'common';
++            c[k] = (c[k] || 0) + 1;
++          }
++          return c;
++        };
++        const it = newItem(4);
++        return {
++          L1: g(1),
++          L3: g(3),
++          L15: g(15),
++          named: /^(Worn|Sturdy|Fine|Runed|Gleaming) /.test(it.n),
++          typed:
++            Object.values(GEAR).every((G, i) => true) &&
++            (!!it.b || !Object.keys(BASES).some(b => BASES[b].k === it.k)),
++          power: it.p >= 6 && it.p <= 10,
++          rareStats: itemStats({ k: 'chest', b: 'chain_shirt', p: 10, g: 'rare' }).hp,
++        };
++      });
++      ok(!r.L1.rare && !r.L1.epic, 'rare or better dropped on level 1');
++      ok(r.L1.uncommon > 4000 && r.L1.uncommon < 5600, 'about 24% uncommon on level 1');
++      ok(r.L3.rare > 900 && r.L3.rare < 1500, 'about 6% rare from level 3');
++      ok(r.L15.legendary > 30 && r.L15.legendary < 160, 'about 0.4% legendary from level 15');
++      ok(r.named && r.typed && r.power, 'drop naming, type or power');
++      eq(r.rareStats, 52, 'a rare chain shirt of power 10 gives 52 health');
++    }),
++};
+diff --git a/tests/rules/hold.test.js b/tests/rules/hold.test.js
+new file mode 100644
+index 0000000..43c1050
+--- /dev/null
++++ b/tests/rules/hold.test.js
+@@ -0,0 +1,78 @@
++// Living in the Hold (js/hold.js): a fight's warnings, wounds and their cure, wages and furniture.
++const { withGame, eq } = require('./lib');
++const town = { seed: 'new-hold' };
++function setup() {
++  S.heroAsked = true;
++  SET.t3d = false;
++  SET.town = 'map';
++  summon();
++  Object.assign(S.res, { gold: 40, wood: 40, stone: 40, herbs: 10 });
++  S.champs[0].pers = 'Stubborn';
++}
++module.exports = {
++  'level one warnings lock on, dodges move, linked strikes cool down and wounds heal': () =>
++    withGame(town, async game => {
++      await game.evaluate(setup);
++      const result = await game.evaluate(() => {
++        fight(1);
++        if (R.raf) cancelAnimationFrame(R.raf);
++        R.units.forEach((u, i) =>
++          Object.assign(u, { x: 450 + i * 40, y: 1800, manual: true, cd: 9 }),
++        );
++        const [a, b] = R.units,
++          g = R.gobs[0];
++        // Isolate the captain so unrelated attacks cannot mask a successful dodge.
++        R.gobs = [g];
++        Object.assign(g, { x: 460, y: 1800, captain: true, rng: 0, aggro: true, cd: 0, hp: 9999 });
++        R.sel = a;
++        g.threat.set(a, 100);
++        raidStep(0.05);
++        const zone = g.windup,
++          hp = a.hp;
++        if (!zone) return ['no warning'];
++        raidDodge();
++        const dest = a.dash;
++        raidDodge();
++        const locked = !!dest && dest === a.dash;
++        for (let i = 0; i < 26; i++) raidStep(0.05);
++        const dodged = rdist(a, zone) > zone.radius && hp === a.hp && !g.windup;
++        relAdd(a.name, b.name, 90);
++        g.lastHit = null;
++        g.comboAt = 0;
++        raidHurtGob(g, 10, a, '');
++        raidHurtGob(g, 10, b, '');
++        const cd = g.comboAt;
++        raidHurtGob(g, 10, a, '');
++        const linked = cd > R.t && cd === g.comboAt;
++        a.hp = 1;
++        raidFinish(false, true);
++        const injured = a.c.recoveringUntil > worldNow();
++        townAction('treat', a.c);
++        return [locked, dodged, linked, injured, !a.c.recoveringUntil];
++      });
++      eq(result, [true, true, true, true, true], 'combat');
++    }),
++};
++
++module.exports['workers earn wages, buy furniture once, and illness pauses their shift'] = () =>
++  withGame(town, async game => {
++    await game.evaluate(setup);
++    const counts = await game.evaluate(() => {
++      const c = S.champs[0],
++        at = h => new Date(2026, 0, 2, h).getTime();
++      S.lodge ||= { rooms: [], chefs: [], hp: 10 };
++      S.lodge.chefs = [c.name];
++      socialHour(at(12));
++      const a = resident(c);
++      a.illUntil = at(18);
++      socialHour(at(17));
++      const wage = a.coin;
++      S.lodge.chefs = [];
++      a.illUntil = 0;
++      a.coin = 8;
++      socialHour(at(14));
++      socialHour(at(14));
++      return [wage, a.coin, !!a.room, Object.values(S.furn).reduce((a, b) => a + b, 0)];
++    });
++    eq(counts, [2, 4, true, 1], 'wallet');
++  });
+diff --git a/tests/rules/lib.js b/tests/rules/lib.js
+new file mode 100644
+index 0000000..c66e5cb
+--- /dev/null
++++ b/tests/rules/lib.js
+@@ -0,0 +1,104 @@
++// Shared helpers for the rules tests: the game's data and rules (scripts/layers.js) run in plain
++// Node, with no browser. A case reads like a browser one, so it can be moved between the two:
++//
++//   'grief fades by the hour': () =>
++//     withGame({ seed: 'rules' }, async game => {
++//       await game.found(1);
++//       const r = await game.evaluate(() => { griefHour(); return S.champs[0].grief.h; });
++//       eq(r, 23, 'hours of grief left');
++//     }),
++//
++// Code given to evaluate() runs inside the game and uses its names (S, R, startDungeon(1), ...),
++// but only those of the data and rules files: screens (UI, draw, document) are not there. It is
++// sent as text, so it cannot see the test file's own variables: pass them as its one argument.
++//
++// With TEST_DIST=1 the same cases run in the browser on the built file (dist/skyhold.html), so
++// the build that players get is held to them too.
++const path = require('path'),
++  { Worker } = require('worker_threads'),
++  { ok, eq, Fail } = require('../assert'),
++  coverage = require('../coverage');
++const ROOT = path.resolve(__dirname, '../..');
++// The most one evaluate() may take (ms): a rule that never ends fails its case.
++const LIMIT = 120000;
++
++// A new game's rules in a thread of their own (world.js): every game has its own dice, save and
++// storage, as every browser page does. opts.seed makes its dice repeat; opts.init runs before
++// the rules load.
++async function openGame(opts = {}) {
++  const worker = new Worker(path.join(__dirname, 'world.js'), {
++    workerData: {
++      seed: opts.seed === undefined ? undefined : String(opts.seed),
++      init: opts.init && opts.init.toString(),
++      coverage: coverage.ON,
++    },
++    execArgv: ['--no-warnings'], // (Node says the js/ files are modules without being told so)
++  });
++  /** @type {null | { yes: Function, no: Function }} */
++  let waiting = null,
++    broken = null;
++  const settle = (how, v) => {
++    const w = waiting;
++    waiting = null;
++    if (w) w[how](v);
++  };
++  worker.on('message', m => (m.error ? settle('no', new Error(m.error)) : settle('yes', m.value)));
++  worker.on('error', e => {
++    broken = e;
++    settle('no', e);
++  });
++  const ask = message =>
++    new Promise((yes, no) => {
++      if (broken) return no(broken);
++      const late = setTimeout(() => {
++        broken = new Fail(`the rules did not finish in ${LIMIT / 1000}s`);
++        worker.terminate();
++        settle('no', broken);
++      }, LIMIT);
++      const done = f => v => {
++        clearTimeout(late);
++        f(v);
++      };
++      waiting = { yes: done(yes), no: done(no) };
++      if (message) worker.postMessage(message);
++    });
++  await ask(null); // the rules have loaded and the game has started
++  return {
++    /** Runs fn(arg) inside the game and gives back its result. */
++    evaluate: (fn, arg) => ask({ run: fn.toString(), arg }),
++    /** Founds a town with a hero named Aria and their party, then summons n more champions. */
++    found: (n = 4) => ask({ found: n }),
++    /** Ends the game; gives back the errors it logged. */
++    async close() {
++      if (broken) return [];
++      const { errors, ran } = await ask({ close: true });
++      await worker.terminate();
++      if (ran) coverage.add(ran);
++      return errors;
++    },
++  };
++}
++
++// Opens a game, runs fn(game), checks it logged no errors, and ends it.
++async function withGame(opts, fn) {
++  if (typeof opts === 'function') [opts, fn] = [{}, opts];
++  if (process.env.TEST_DIST) {
++    const { withPage, newGame } = require('../lib');
++    return withPage(opts, page =>
++      fn({
++        evaluate: (f, arg) => page.evaluate(f, arg),
++        found: n => newGame(page, n),
++      }),
++    );
++  }
++  const game = await openGame(opts);
++  let errors = [];
++  try {
++    await fn(game);
++  } finally {
++    errors = await game.close();
++  }
++  ok(!errors.length, 'errors: ' + errors.slice(0, 3).join(' | '));
++}
++
++module.exports = { withGame, openGame, ok, eq, ROOT };
+diff --git a/tests/rules/memories.test.js b/tests/rules/memories.test.js
+new file mode 100644
+index 0000000..d795a4f
+--- /dev/null
++++ b/tests/rules/memories.test.js
+@@ -0,0 +1,61 @@
++// What champions remember (js/relationships.js). What they say of it is in tests/memories.test.js.
++const { withGame, eq } = require('./lib');
++const town = { seed: 'remember' };
++const start = () => {
++  SET.town = 'map';
++  SET.t3d = false;
++  S.heroAsked = true;
++  summon();
++};
++module.exports = {
++  'available reserves ask to join after three trips and remember their return': () =>
++    withGame(town, async game => {
++      await game.evaluate(start);
++      const r = await game.evaluate(() => {
++        const [waiting, guard] = S.champs.splice(1); // a party of 3: one stays to go out
++        S.bench.push(waiting, guard);
++        S.def.guards.push({ n: guard.name, pat: true });
++        const finish = () =>
++          runResult(
++            true,
++            S.champs.map(c => ({ ...c, hp: 20 })),
++            1,
++          );
++        finish();
++        finish();
++        finish();
++        const before = [waiting.memories[0].kind, guard.missedRuns || 0];
++        S.bench.shift();
++        S.champs.push(waiting);
++        finish();
++        return [...before, waiting.missedRuns || 0, waiting.memories.map(m => m.kind)];
++      });
++      eq(r, ['wait', 0, 0, ['win']], 'bench and return');
++    }),
++};
++
++module.exports['a real interception records the rescuer only for the protected champion'] = () =>
++  withGame(town, async game => {
++    await game.evaluate(start);
++    const result = await game.evaluate(() => {
++      fight(1);
++      if (R.raf) cancelAnimationFrame(R.raf);
++      const [friend, protectedUnit] = R.units;
++      relAdd(friend.name, protectedUnit.name, 80);
++      Object.assign(friend, { x: protectedUnit.x + 20, y: protectedUnit.y }); // close enough to leap
++      Object.assign(protectedUnit, { hp: 1, def: 0, sh: 0, bub: 0 });
++      // An interception is a chance: blow by blow until one lands (each failed blow is undone).
++      for (let i = 0; i < 200 && !R.saves.length; i++) {
++        Object.assign(protectedUnit, { hp: 1, dead: false, def: 0, sh: 0, bub: 0 });
++        raidHurtUnit(protectedUnit, 2, R.gobs[0]);
++      }
++      return [
++        R.LS,
++        R.saves.length,
++        protectedUnit.hp,
++        protectedUnit.c.memories?.[0]?.who === friend.name,
++        friend.c.memories?.length || 0,
++      ];
++    });
++    eq(result, [1, 1, 1, true, 0], 'rescue memory');
++  });
+diff --git a/tests/modules.test.js b/tests/rules/modules.test.js
+similarity index 100%
+rename from tests/modules.test.js
+rename to tests/rules/modules.test.js
+diff --git a/tests/rules/recovery.test.js b/tests/rules/recovery.test.js
+new file mode 100644
+index 0000000..f63cdf1
+--- /dev/null
++++ b/tests/rules/recovery.test.js
+@@ -0,0 +1,40 @@
++// Telling a damaged save from a good one (js/savecheck.js). Coming back to the page with one is in
++// tests/recovery.test.js.
++const { withGame, eq } = require('./lib');
++
++module.exports = {
++  'structural damage does not become the recovery copy': () =>
++    withGame(async game => {
++      const failures = await game.evaluate(() => {
++        S.res.gold = 17;
++        save();
++        const samples = [
++          { res: null },
++          { res: { gold: 1 } },
++          { unlocked: 1e9 },
++          { v: -1 },
++          { v: 0.5 },
++          { bench: [null] },
++          { plots: [{ k: 'forge', l: 1, w: 3 }] },
++          { stash: [null] },
++          { lodge: { lv: 1e9, rooms: [], chefs: [] } },
++          { def: { guards: [null] } },
++          { exp: { team: 42 } },
++          { firstDone: {} },
++        ];
++        return samples.filter(patch => {
++          const bad = JSON.stringify({ ...fresh(), ...patch });
++          localStorage.setItem('skyhold', bad);
++          setS(load() || fresh());
++          finishLoad();
++          return (
++            saveProblem !== 'restored' ||
++            S.res.gold !== 17 ||
++            JSON.parse(localStorage.getItem('skyhold-good')).res.gold !== 17 ||
++            localStorage.getItem('skyhold-broken') !== bad
++          );
++        });
++      });
++      eq(failures, [], 'all structural errors recovered');
++    }),
++};
+diff --git a/tests/rules/rules.test.js b/tests/rules/rules.test.js
+new file mode 100644
+index 0000000..70342bf
+--- /dev/null
++++ b/tests/rules/rules.test.js
+@@ -0,0 +1,215 @@
++// Game rules, checked directly: healing, work, the lodge, grief, guards and breaks. Each case sets
++// up a small seeded game and calls the game's own rules.
++const { withGame, ok, eq } = require('./lib');
++
++// A party of damage dealers only (no healer), fresh from the summoning circle.
++const noHealers = () => {
++  const mk = cls => {
++    const c = { name: newName(), role: 'damage', star: 2, tier: 1, v: 1, cls };
++    addCls(c);
++    ensureInv(c);
++    c.rs = 60;
++    c.hap = 60;
++    return c;
++  };
++  S.champs = [mk('Brawler'), mk('Assassin'), mk('Archer')];
++  S.bench = [];
++  S.unlocked = 1;
++  S.started = true;
++  RUN.busy = false;
++};
++
++module.exports = {
++  // The owner's rule: no healing with time. Health comes back only from a healer's spells or a
++  // potion, and every battle starts at full health.
++  'no healing during fights, and every battle starts at full health': () =>
++    withGame({ seed: 'rules' }, async game => {
++      const r = await game.evaluate(noHealers => {
++        eval('(' + noHealers + ')')();
++        window.skyAuto = true;
++        startDungeon(1);
++        if (R.raf) cancelAnimationFrame(R.raf);
++        // Hurt, but above the share where a champion drinks a potion (and their bags are empty).
++        R.units.forEach(u => (u.hp = Math.round(u.max * 0.6)));
++        const healed = [];
++        let last = R.units.map(u => u.hp);
++        for (let i = 0; i < 400 && !R.over; i++) {
++          // Only champions in combat count: out of combat (RAID.calm quiet seconds), health may
++          // slowly come back (the next test).
++          const inCombat = R.units.map(u => (u.calm || 0) + 0.05 < RAID.calm);
++          raidStep(0.05);
++          R.units.forEach((u, j) => {
++            if (inCombat[j] && u.hp > last[j])
++              healed.push(`${u.name} ${last[j]} → ${u.hp} at step ${i}`);
++          });
++          last = R.units.map(u => u.hp);
++        }
++        const hurt = R.units.filter(u => !u.dead && u.hp < u.max).length;
++        raidFinish(false, true);
++        raidForget();
++        RUN.busy = false;
++        // The next battle: everyone who came back starts at full health.
++        startDungeon(1);
++        if (R.raf) cancelAnimationFrame(R.raf);
++        const full = R.units.every(u => u.hp === u.max);
++        raidForget();
++        RUN.busy = false;
++        return { healed: healed.slice(0, 3), hurt, full };
++      }, noHealers.toString());
++      eq(r.healed, [], 'nobody healed in a fight without a healer or a potion');
++      ok(r.hurt > 0, 'the party was hurt when it left');
++      ok(r.full, 'the next battle starts at full health');
++    }),
++
++  'out of combat for 8 seconds, health and mana slowly come back': () =>
++    withGame({ seed: 'rules' }, async game => {
++      const r = await game.evaluate(noHealers => {
++        eval('(' + noHealers + ')')();
++        startDungeon(1);
++        if (R.raf) cancelAnimationFrame(R.raf);
++        // At the entrance, before any monster has woken.
++        const u = R.units[0],
++          run = s => {
++            for (let i = 0; i < s / 0.05; i++) raidStep(0.05);
++            return [u.hp, u.mp];
++          };
++        u.hp = Math.round(u.max * 0.5);
++        u.mp = 0;
++        u.calm = 0;
++        const quiet = raidAggro().length === 0,
++          was = [u.hp, u.mp],
++          early = run(RAID.calm - 1),
++          later = run(3);
++        // A monster close by puts them back in combat: nothing more comes back.
++        const g = R.gobs.find(g => !g.dead);
++        g.aggro = true;
++        g.x = u.x + 10;
++        g.y = u.y;
++        g.tgt = R.units[1];
++        u.hp = Math.round(u.max * 0.5);
++        const near = [u.hp, run(0.5)[0]];
++        raidForget();
++        RUN.busy = false;
++        return {
++          quiet,
++          early: early[0] === was[0] && early[1] === was[1],
++          up: later[0] > was[0] && later[1] > was[1],
++          full: later[0] <= u.max,
++          near: near[1] <= near[0],
++        };
++      }, noHealers.toString());
++      ok(r.quiet, 'no fight at the entrance');
++      ok(r.early, 'nothing comes back in the first 8 seconds');
++      ok(r.up, 'then health and mana come back');
++      ok(r.full, 'never past the maximum');
++      ok(r.near, 'a monster within reach stops it');
++    }),
++
++  'workers make things each hour, only from what is in store': () =>
++    withGame({ seed: 'rules' }, async game => {
++      await game.found(4);
++      const r = await game.evaluate(() => {
++        // Two reserve champions: one farms, one works the smithy.
++        while (S.bench.length < 2) summonOne();
++        const [a, b] = S.bench;
++        S.lodge.rooms = S.lodge.rooms.map(() => null);
++        S.plots[0] = { k: 'farm', l: 1, hp: 100, w: [a.name] };
++        S.plots[1] = { k: 'smithy', l: 1, hp: 100, w: [b.name] };
++        Object.assign(S.res, { food: 10, ore: 0, wood: 0 });
++        const stash = S.stash.length;
++        for (let h = 0; h < 6; h++) prodHour();
++        const noOre = {
++          food: S.res.food,
++          made: S.stash.length - stash,
++          ore: S.res.ore,
++          wood: S.res.wood,
++          farmSkill: (a.sk || {}).farm,
++          smithSkill: (b.sk || {}).smith,
++        };
++        // With ore and wood in store the smithy works through what it saved up.
++        Object.assign(S.res, { ore: 30, wood: 30 });
++        prodHour();
++        const made = S.stash.length - stash;
++        // (Wood is not counted: champions wandering the town can find some in the same hour.)
++        const used = 30 - S.res.ore;
++        // A wrecked farm grows nothing.
++        S.plots[0].hp = 0;
++        const grown = S.plots[0].made;
++        prodHour();
++        return { noOre, made, used, wreckedFarm: S.plots[0].made - grown };
++      });
++      ok(r.noOre.food > 10, 'the farm grew food: ' + r.noOre.food);
++      eq([r.noOre.made, r.noOre.ore], [0, 0], 'no ore, no gear, nothing owed');
++      ok(r.noOre.wood >= 0, 'no wood owed');
++      eq([r.noOre.farmSkill, r.noOre.smithSkill], [6, 6], 'workers learn their trade by the hour');
++      ok(r.made >= 1, 'with ore the smithy makes gear');
++      eq(r.used, 3 * r.made, 'each piece costs 3 ore');
++      eq(r.wreckedFarm, 0, 'a wrecked farm grows nothing');
++    }),
++
++  'the lodge feeds its residents from the pantry, never below zero': () =>
++    withGame({ seed: 'rules' }, async game => {
++      await game.found(4);
++      const r = await game.evaluate(() => {
++        S.plots = S.plots.map(() => null);
++        const names = allC().map(c => c.name);
++        S.lodge.rooms = [names[1], names[2], names[3], null, null];
++        S.lodge.chefs = [names[4]];
++        S.res.food = 2;
++        prodHour();
++        const short = [S.res.food, S.lodge.fedOK];
++        S.res.food = 20;
++        prodHour();
++        return { short, fed: [S.res.food, S.lodge.fedOK] };
++      });
++      eq(r.short, [2, false], 'too little food: nobody eats, nothing goes below zero');
++      eq(r.fed, [17, true], 'three residents eat three food');
++    }),
++
++  'grief fades by the hour, faster with a memorial': () =>
++    withGame({ seed: 'rules' }, async game => {
++      await game.found(1);
++      const r = await game.evaluate(() => {
++        const c = S.champs[0];
++        S.b.memorial = 0;
++        c.grief = { n: 'Someone', h: 24 };
++        griefHour();
++        const plain = c.grief.h;
++        S.b.memorial = 1;
++        c.grief.h = 24;
++        griefHour();
++        const memorial = c.grief.h;
++        c.grief.h = 1;
++        griefHour();
++        return [plain, memorial, 'grief' in c];
++      });
++      eq(r, [23, 22, false], 'hours of grief left');
++    }),
++
++  'guards on patrol grow in skill and resolve': () =>
++    withGame({ seed: 'rules' }, async game => {
++      await game.found(4);
++      const r = await game.evaluate(() => {
++        summonOne();
++        const g = S.bench[S.bench.length - 1];
++        g.rs = 50;
++        S.def.guards = [{ n: g.name, pat: true }];
++        prodHour();
++        prodHour();
++        return [g.sk.guard, g.rs];
++      });
++      eq(r, [2, 51], 'guard skill and resolve after two hours');
++    }),
++
++  'a dungeon break never leaves a building below zero health': () =>
++    withGame({ seed: 'rules' }, async game => {
++      await game.found(4);
++      const r = await game.evaluate(() => {
++        S.plots = S.plots.map((p, i) => (i < 3 ? { k: 'farm', l: 1, hp: 10 } : null));
++        S.unlocked = 1;
++        breakDamage(1);
++        return [S.plots.filter(Boolean).every(p => p.hp >= 0), S.lodge.hp >= 0, S.pop >= 1];
++      });
++      eq(r, [true, true, true], 'buildings, lodge and people after a break');
++    }),
++};
+diff --git a/tests/rules/sort.js b/tests/rules/sort.js
+new file mode 100644
+index 0000000..c9430a3
+--- /dev/null
++++ b/tests/rules/sort.js
+@@ -0,0 +1,29 @@
++// The rules shuffle with sort(() => rand() - 0.5): how often such a sort rolls the dice, and where
++// each piece lands, is up to the browser, and Node's own sort does it another way. This puts in a
++// sort that asks as Chromium's does (each piece is placed among those before it by halving), so a
++// seed summons the same champions in Node as on the page. (An ordinary sort comes out the same
++// whichever way it is done.) Runs inside the game, before the rules load: tests/rules/world.js,
++// and tests/node.test.js on the page.
++module.exports = function steadySort() {
++  const own = Array.prototype.sort;
++  Object.defineProperty(Array.prototype, 'sort', {
++    configurable: true,
++    writable: true,
++    value: function (cmp) {
++      if (!cmp || this.length > 64) return own.call(this, cmp);
++      for (let i = 1; i < this.length; i++) {
++        const x = this[i];
++        let lo = 0,
++          hi = i;
++        while (lo < hi) {
++          const mid = (lo + hi) >> 1;
++          if (cmp(x, this[mid]) < 0) hi = mid;
++          else lo = mid + 1;
++        }
++        this.copyWithin(lo + 1, lo, i);
++        this[lo] = x;
++      }
++      return this;
++    },
++  });
++};
+diff --git a/tests/rules/stonebridge.test.js b/tests/rules/stonebridge.test.js
+new file mode 100644
+index 0000000..7703fde
+--- /dev/null
++++ b/tests/rules/stonebridge.test.js
+@@ -0,0 +1,137 @@
++// Stonebridge's layout and walking it (js/stonebridge.js): the stairs are the only way between
++// heights, a level's edge stops a walker, buildings and the canal are in the way, and nothing
++// leaves through the town wall.
++const { withGame, eq, ok } = require('./lib');
++
++// Walks from (bearing, distance) toward another in small steps; where the walker ends up.
++function trek(from, to, start) {
++  let [x, z] = start || at(from[0], from[1]);
++  const [tx, tz] = at(to[0], to[1]);
++  let y = heightAt(x, z),
++    low = y,
++    high = y;
++  for (let i = 0; i < 2000; i++) {
++    const d = Math.hypot(tx - x, tz - z);
++    if (d < 0.05) break;
++    const k = Math.min(0.2, d) / d;
++    ({ x, z, y } = walk(x, z, (tx - x) * k, (tz - z) * k));
++    low = Math.min(low, y);
++    high = Math.max(high, y);
++  }
++  return {
++    r: Math.round(Math.hypot(x, z) * 10) / 10,
++    deg: Math.round(bearing(x, z)),
++    y: Math.round(y * 100) / 100,
++    low: Math.round(low * 100) / 100,
++    high: Math.round(high * 100) / 100,
++  };
++}
++
++module.exports = {
++  'the stairs lead up to the terrace and the College and down to the quay': () =>
++    withGame({}, async game => {
++      const got = await game.evaluate(trek => {
++        const go = eval(`(${trek})`);
++        // The foot of the College's stair, and a little way up its close.
++        const s = STAIRS.find(s => s.name === 'College Steps'),
++          foot = [s.x + s.dx * (s.len + 1), s.z + s.dz * (s.len + 1)];
++        // Each from the square's edge, past the fountain, its lamps and the stalls.
++        return {
++          grand: go([0, 12], [0, 40]).y,
++          church: go([42, 14], [42, 40]).y,
++          quay: go([88, 18], [88, 80]).y,
++          college: go(null, [COLLEGE.deg, COLLEGE.r], foot).y,
++          down: go([0, 40], [0, 12]).y,
++        };
++      }, trek.toString());
++      eq(
++        got,
++        { grand: 2.4, church: 2.4, quay: -1.6, college: 3.6, down: 0 },
++        'heights reached by the stairs',
++      );
++    }),
++
++  'a level edge stops a walker where there is no stair': () =>
++    withGame({}, async game => {
++      const got = await game.evaluate(trek => {
++        const go = eval(`(${trek})`);
++        return {
++          // From the square straight north-east at a bearing with no stair: stopped at the
++          // terrace's edge, never climbing it.
++          terrace: go([20, 18], [20, 40]),
++          // From the ground between the terrace and the quay into the quay's side: stopped at
++          // its edge.
++          quay: go([63.5, 75], [80, 75]),
++          // Up from the quay, but not by its steps: stopped at its edge.
++          quayUp: go([100, 75], [100, 50]),
++        };
++      }, trek.toString());
++      ok(
++        got.terrace.r < 21 && got.terrace.high === 0,
++        'stopped below the terrace: ' + got.terrace.r,
++      );
++      ok(got.quay.deg < 66.5 && got.quay.low === 0, 'stopped above the quay: ' + got.quay.deg);
++      ok(got.quayUp.r > 65.9 && got.quayUp.high === -1.6, 'stopped on the quay: ' + got.quayUp.r);
++    }),
++
++  'buildings and the canal stop a walker, and the streets stay open': () =>
++    withGame({}, async game => {
++      const got = await game.evaluate(trek => {
++        const go = eval(`(${trek})`),
++          mid = (QUAY.canal[0] + QUAY.canal[1]) / 2;
++        return {
++          fountain: blocked(0, 0),
++          // From the terrace's ring road to a spot inside the first house beyond it: stopped
++          // at its wall.
++          house: go([20, 42], [20, 46.5]).r,
++          // Every street, down its middle from the square to past the inner rows.
++          streets: SB.streets
++            .filter(s => {
++              for (let r = 21; r < 33; r += 0.25) if (blocked(...at(s.deg, r))) return true;
++              return false;
++            })
++            .map(s => s.to),
++          canal: blocked(...at(80, mid)),
++          bridge: blocked(...at(88, mid)),
++          // From the quay toward the wall, beside the bridge: stopped at the water.
++          swim: go([84, 80], [84, 86]).r,
++        };
++      }, trek.toString());
++      eq(got.fountain, true, 'the fountain is in the way');
++      ok(got.house > 44 && got.house < 45.5, 'stopped by the first house: ' + got.house);
++      eq(got.streets, [], 'streets blocked');
++      eq([got.canal, got.bridge], [true, false], 'the canal is crossed only by the bridge');
++      ok(got.swim <= 81, 'stopped at the canal: ' + got.swim);
++    }),
++
++  'the town wall keeps walkers in and every stair is walkable': () =>
++    withGame({}, async game => {
++      const got = await game.evaluate(trek => {
++        const go = eval(`(${trek})`);
++        // Every stair, from its foot to its top and back: no step higher than a stride.
++        const stairs = STAIRS.map(s => {
++          const foot = [s.x + s.dx * (s.len + 0.6), s.z + s.dz * (s.len + 0.6)],
++            top = [s.x - s.dx * 0.6, s.z - s.dz * 0.6];
++          let [x, z] = foot,
++            blocked = 0;
++          for (let i = 0; i <= 100; i++) {
++            const t = i / 100,
++              nx = foot[0] + (top[0] - foot[0]) * t,
++              nz = foot[1] + (top[1] - foot[1]) * t;
++            if (!canStep(x, z, nx, nz)) blocked++;
++            [x, z] = [nx, nz];
++          }
++          return [
++            s.name,
++            blocked,
++            Math.abs(heightAt(...top) - s.top) < 1e-9,
++            heightAt(...foot) === s.bottom,
++          ];
++        });
++        return { wall: go([180, 60], [180, 120]).r, stairs };
++      }, trek.toString());
++      ok(got.wall < 88, 'kept inside the wall: ' + got.wall);
++      for (const [name, blocked, top, foot] of got.stairs)
++        eq([name, blocked, top, foot], [name, 0, true, true], name);
++    }),
++};
+diff --git a/tests/rules/tactics.test.js b/tests/rules/tactics.test.js
+new file mode 100644
+index 0000000..23aa7e6
+--- /dev/null
++++ b/tests/rules/tactics.test.js
+@@ -0,0 +1,189 @@
++// Formations and who a fighter goes for (js/tactics.js, js/raidfight.js). All battle fixtures use
++// Goblin Town. Choosing a plan on the Party screen is in tests/tactics.test.js.
++const { withGame, eq } = require('./lib');
++
++const town = { seed: 'tactics' };
++function setup() {
++  SET.t3d = false;
++  SET.town = 'map';
++  saveSet();
++  S.heroAsked = true;
++  summon();
++  return S.champs.map(c => c.name);
++}
++
++module.exports = {
++  'each formation fits short parties and shelters the healer': () =>
++    withGame(town, async game => {
++      const issues = await game.evaluate(() => {
++        const party = [
++          { role: 'healer' },
++          { role: 'tank' },
++          { role: 'damage', cls: 'Archer' },
++          { role: 'damage', cls: 'Assassin' },
++          { role: 'damage', cls: 'Mage' },
++        ];
++        const errors = [];
++        for (const shape of FORMATIONS)
++          for (let n = 1; n <= 5; n++) {
++            const slots = formationSlots(party.slice(0, n), shape);
++            if (
++              slots.length !== n ||
++              slots.some((s, i) =>
++                slots.slice(0, i).some(p => Math.hypot(p.side - s.side, p.depth - s.depth) < 30),
++              ) ||
++              (n > 1 && slots[1].depth !== 0) ||
++              slots[0].depth !== Math.max(...slots.map(s => s.depth))
++            )
++              errors.push([shape, n, slots]);
++          }
++        return errors;
++      });
++      eq(issues, [], 'party layouts');
++    }),
++
++  'a healer can lead an arc and survivors regroup without teleporting': () =>
++    withGame(town, async game => {
++      await game.evaluate(setup);
++      const result = await game.evaluate(() => {
++        S.walker = S.champs.find(c => c.role === 'healer').name;
++        S.formation = 'arc';
++        fight(1);
++        if (R.raf) cancelAnimationFrame(R.raf);
++        const L = R.lead,
++          alive = raidAlive();
++        const entrance = alive.every(
++          u => u.x === R.map.w / 2 + u.slot.side && u.y === R.map.h - 88 + u.slot.depth,
++        );
++        S.formation = 'ranks';
++        R.dir = { x: 1, y: 0 };
++        Object.assign(L, { x: 450, y: 1800, home: null });
++        for (let i = 0; i < 220; i++) for (const u of alive) delveUnit(u, [], alive, false, 0.05);
++        const rotated = alive.every(
++          u =>
++            Math.hypot(
++              u.x - L.x + u.slot.depth - L.slot.depth,
++              u.y - L.y - u.slot.side + L.slot.side,
++            ) <= 8.01,
++        );
++        L.dead = true;
++        const positions = () => raidAlive().map(u => [u.x, u.y]);
++        const before = positions();
++        delveStep(0.05);
++        return [
++          R.LS,
++          L.beh,
++          R.plan.formation,
++          entrance,
++          rotated,
++          R.lead.beh,
++          R.formed,
++          JSON.stringify(before) === JSON.stringify(positions()),
++          raidAlive()
++            .map(u => u.slot.depth)
++            .sort((a, b) => a - b),
++        ];
++      });
++      eq(result, [1, 'healer', 'arc', true, true, 'tank', 2, true, [0, 32]], 'formation');
++    }),
++
++  'targeting ignores the dead, sleeping and out-of-reach': () =>
++    withGame(town, async game => {
++      await game.evaluate(setup);
++      const picks = await game.evaluate(() => {
++        fight(1);
++        if (R.raf) cancelAnimationFrame(R.raf);
++        const tank = { beh: 'tank' },
++          healer = { beh: 'healer' },
++          archer = { beh: 'ranged' };
++        const enemy = (x, hp, tgt) => ({ x, y: 100, hp, tgt, aggro: true });
++        const enemies = [
++          enemy(20, 30, tank),
++          enemy(10, 4, null),
++          enemy(30, 22, healer),
++          enemy(8, 40, archer),
++          { ...enemy(1, 1, healer), dead: true },
++          { ...enemy(2, 1, tank), aggro: false },
++          enemy(120, 1, tank),
++        ];
++        const pick = priority =>
++          raidPriorityTarget({ x: 0, y: 100 }, enemies, tank, priority, 50)?.x;
++        const first = [pick('assist'), pick('finish'), pick('guard')];
++        healer.dead = true;
++        return [...first, pick('guard')];
++      });
++      eq(picks, [20, 10, 30, 8], 'attack priorities');
++    }),
++
++  'a direct order wins and the next fighter switches after a kill': () =>
++    withGame(town, async game => {
++      await game.evaluate(setup);
++      const hits = await game.evaluate(() => {
++        window.skyAuto = true;
++        S.priority = 'finish';
++        fight(1);
++        if (R.raf) cancelAnimationFrame(R.raf);
++        // Two fighters share a position and attack in roster order.
++        R.units.forEach((u, i) =>
++          Object.assign(u, {
++            x: 450,
++            y: 1800,
++            beh: 'melee',
++            manual: true,
++            cd: i < 2 ? 0 : 5,
++            atk: 9999,
++            rw: null,
++          }),
++        );
++        const [weak, ordered, other] = R.gobs;
++        [weak, ordered, other].forEach((g, i) =>
++          Object.assign(g, {
++            x: 460 + i,
++            y: 1800,
++            aggro: true,
++            hp: [1, 20, 5][i],
++            cd: 5,
++          }),
++        );
++        R.units[0].order = { k: 'attack', g: ordered };
++        raidStep(0.05);
++        const first = [R.units[0].state, !!ordered.dead, !!weak.dead, !!other.dead];
++        // Allow both fighters to act again with just two live targets.
++        const fresh = R.gobs.find(g => !g.dead && !g.aggro);
++        Object.assign(fresh, { x: 461, y: 1800, hp: 7, aggro: true, cd: 5 });
++        R.units[0].cd = R.units[1].cd = 0;
++        raidStep(0.05);
++        return [...first, !!other.dead, !!fresh.dead];
++      });
++      eq(hits, ['attack', true, true, false, true, true], 'direct and automatic attacks');
++    }),
++
++  'a goblin killed by a bleed cannot take a final swing': () =>
++    withGame(town, async game => {
++      await game.evaluate(setup);
++      const result = await game.evaluate(() => {
++        fight(1);
++        if (R.raf) cancelAnimationFrame(R.raf);
++        const [u] = R.units,
++          [g] = R.gobs;
++        const hp = u.hp;
++        R.units.forEach(c => Object.assign(c, { cd: 5, manual: true }));
++        Object.assign(g, {
++          x: u.x + 4,
++          y: u.y,
++          aggro: true,
++          hp: 1,
++          cd: 0,
++          tgt: u,
++          taunt: 5,
++          atk: 9999,
++          // (A captain's first blow is only a warning: this one has given his, so he would swing.)
++          warned: true,
++          dots: [{ left: 2, next: 0, amt: 2, from: u }],
++        });
++        raidStep(0.05);
++        return [g.dead, u.hp === hp];
++      });
++      eq(result, [true, true], 'fatal bleed');
++    }),
++};
+diff --git a/tests/rules/text.test.js b/tests/rules/text.test.js
+new file mode 100644
+index 0000000..db9a8d7
+--- /dev/null
++++ b/tests/rules/text.test.js
+@@ -0,0 +1,22 @@
++// The wording table (js/text.js): every line the code or the page asks for exists, and every line
++// is used. That the page shows them is in tests/text.test.js.
++const { withGame, eq } = require('./lib'),
++  { keysUsed } = require('../textkeys');
++
++module.exports = {
++  'every line asked for exists, and every line is used': () =>
++    withGame(async game => {
++      const used = keysUsed(),
++        r = await game.evaluate(used => {
++          const have = Object.keys(TEXT),
++            families = used.filter(k => k.endsWith('.'));
++          return {
++            missing: used.filter(k =>
++              k.endsWith('.') ? !have.some(h => h.startsWith(k)) : !(k in TEXT),
++            ),
++            unused: have.filter(k => !used.includes(k) && !families.some(f => k.startsWith(f))),
++          };
++        }, used);
++      eq(r, { missing: [], unused: [] }, 'wording table');
++    }),
++};
+diff --git a/tests/rules/world.js b/tests/rules/world.js
+new file mode 100644
+index 0000000..481f333
+--- /dev/null
++++ b/tests/rules/world.js
+@@ -0,0 +1,117 @@
++// One game's rules in a thread of its own, with no page (opened by tests/rules/lib.js). It gives
++// js/platform.js what it asks a device for (storage, the tests' switches), loads the data and
++// rules files, starts a new game as js/main.js does, then runs what the test sends.
++const { parentPort, workerData } = require('worker_threads'),
++  path = require('path'),
++  { pathToFileURL } = require('url'),
++  steadySort = require('./sort'),
++  layers = require('../../scripts/layers.js');
++const JS = path.resolve(__dirname, '../../js');
++const answer = value => parentPort.postMessage({ value }),
++  asFunction = src => (0, eval)('(' + src + ')');
++
++// Errors the game logs fail the case, as they do in a browser test.
++const errors = [];
++console.error = (...a) => errors.push(a.join(' '));
++
++// ---------- the device (js/platform.js) ----------
++const kept = new Map();
++Object.defineProperty(globalThis, 'localStorage', {
++  configurable: true,
++  value: {
++    getItem: k => (kept.has(k) ? kept.get(k) : null),
++    setItem: (k, v) => void kept.set(k, String(v)),
++    removeItem: k => void kept.delete(k),
++  },
++});
++globalThis.window = globalThis;
++if (workerData.seed !== undefined) window.SKYHOLD_SEED = workerData.seed;
++steadySort();
++
++// ---------- the game ----------
++// Every name the data and rules files export, reachable as on the page (js/game.js).
++async function loadRules() {
++  for (const f of [...layers.platform, ...layers.data, ...layers.rules]) {
++    const m = await import(pathToFileURL(path.join(JS, f)).href);
++    for (const k of Object.keys(m))
++      if (!(k in globalThis))
++        Object.defineProperty(globalThis, k, { get: () => m[k], configurable: true });
++  }
++}
++// What the page sets right in the save each time it draws (draw() in js/ui.js).
++function tidy() {
++  relFix();
++  lodgeFix();
++  hpFix();
++  defFix();
++  jobFix();
++  calcB();
++}
++// A new game, started as js/main.js starts one: the same rules in the same order, without the
++// screens and the repairs of old saves. (tests/node.test.js checks that the page and this arrive
++// at the same save, so a change to the startup there shows if it is missing here.)
++function start() {
++  setS(load() || fresh());
++  S.started = false;
++  S.seen = {};
++  S.firstDone = [];
++  checkBreak();
++  lodgeFix();
++  hpFix();
++  defFix();
++  jobFix();
++  hapTick();
++  expTick();
++  climbFix();
++  on('redraw', tidy);
++  tidy();
++  recoverMist();
++  finishLoad();
++  maybeDefend();
++}
++// Founds a town the way js/hero.js does with everything left as offered but the name (as
++// newGame() in tests/lib.js), then summons n more champions.
++function found(n) {
++  pick(SYL1) + pick(SYL2); // the name it offers
++  const crest = pick(HERO.crests),
++    col = pick(HERO.colors);
++  const hero = { name: 'Aria', role: 'tank', star: HERO.star, tier: HERO.tier, v: 1, fl: 0, lv: 1 };
++  Object.assign(hero, { hero: true, crest, col, pers: 'Brave' });
++  addCls(hero);
++  S.used.push(hero.name);
++  S.walker = S.heroName = hero.name;
++  S.heroAsked = true;
++  summon(hero);
++  S.res.gold = 9999;
++  for (let i = 0; i < n; i++) summonOne();
++}
++
++// ---------- coverage (npm run coverage) ----------
++let inspector = null;
++const inspect = (method, params) =>
++  new Promise((yes, no) => inspector.post(method, params, (e, r) => (e ? no(e) : yes(r))));
++async function startCoverage() {
++  inspector = new (require('inspector').Session)();
++  inspector.connect();
++  await inspect('Profiler.enable');
++  await inspect('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
++}
++
++(async () => {
++  if (workerData.coverage) await startCoverage();
++  if (workerData.init) asFunction(workerData.init)();
++  await loadRules();
++  start();
++  parentPort.on('message', async m => {
++    try {
++      if (m.close) {
++        const ran = inspector && (await inspect('Profiler.takePreciseCoverage')).result;
++        answer({ errors, ran: ran && ran.filter(s => s.url.includes('/js/')) });
++      } else if ('found' in m) answer(found(m.found));
++      else answer(await asFunction(m.run)(m.arg));
++    } catch (e) {
++      parentPort.postMessage({ error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
++    }
++  });
++  answer(null);
++})();
+diff --git a/tests/run.js b/tests/run.js
+index 1975ffa..2c5dfb8 100644
+--- a/tests/run.js
++++ b/tests/run.js
+@@ -1,14 +1,17 @@
+-// Runs every tests/*.test.js (or only those whose names contain an argument) and reports.
+-// Usage: npm test            all tests
+-//        npm test -- gear 3d  only files with "gear" or "3d" in their name
++// Runs the tests and reports. There are two kinds:
++//   tests/rules/*.test.js  the game's rules alone, in plain Node (tests/rules/lib.js): seconds
++//   tests/*.test.js        the game on its page, in a browser (tests/lib.js): minutes
++// Usage: npm test                       all tests, the rules first
++//        npm test -- gear 3d            only files with "gear" or "3d" in their name, of both kinds
++//        npm run test:rules             only the rules (npm run test:rules -- gear: some of them)
++//        npm run test:dist              all of them on the built file, the rules in the browser too
+ // Each test file exports { name: async () => {...} } cases; a case fails by throwing.
+-// Several cases run at once, each in its own browser tab (every case opens its own fresh page,
+-// so no case may rely on another having run). TEST_JOBS=1 runs one at a time. Some files run
+-// alone at the end (see ALONE).
++// Several cases run at once, each in its own browser tab or its own Node thread (every case opens
++// a game of its own, so no case may rely on another having run). TEST_JOBS=1 runs one at a time.
++// Some files run alone at the end (see ALONE).
+ const fs = require('fs');
+ const os = require('os');
+ const path = require('path');
+-const { closeBrowser } = require('./lib');
+ 
+ // app.test.js rebuilds dist/, which other tests may be loading; budget.test.js times things;
+ // pictures.test.js draws several full 3D scenes (Stonebridge, a dungeon, a room), and side by
+@@ -18,7 +21,11 @@ const ALONE = ['app.test.js', 'budget.test.js', 'pictures.test.js'];
+ // Four at once on a machine with four or more cores. With fewer (GitHub's runners have two), the
+ // software 3D drawing leaves no room, timing checks fail at random, and little time is saved: one
+ // at a time there.
+-const JOBS = Math.max(1, +process.env.TEST_JOBS || (os.cpus().length >= 4 ? 4 : 1));
++const JOBS = Math.max(1, +process.env.TEST_JOBS || (os.cpus().length >= 4 ? 4 : 1)),
++  // The rules draw nothing: as many at once as there are cores.
++  RULES_JOBS = Math.max(1, +process.env.TEST_JOBS || os.cpus().length);
++// Whether a file's cases need no browser (its name here starts with its folder: 'rules/gear.test.js').
++const inNode = f => f.startsWith('rules/') && !process.env.TEST_DIST;
+ 
+ // Runs one case; returns its report line and whether it passed.
+ async function runCase(f, name, fn) {
+@@ -35,29 +42,48 @@ async function runCase(f, name, fn) {
+ }
+ const casesOf = f =>
+   Object.entries(require(path.join(__dirname, f))).map(([name, fn]) => ({ f, name, fn }));
++const testsIn = dir =>
++  fs
++    .readdirSync(path.join(__dirname, dir))
++    .filter(f => f.endsWith('.test.js'))
++    .sort()
++    .map(f => dir + f);
++// Runs cases from the queue, up to `jobs` at a time.
++const runAll = (queue, jobs, run) =>
++  Promise.all(
++    Array.from({ length: Math.min(jobs, queue.length) }, async () => {
++      while (queue.length) await run(queue.shift());
++    }),
++  );
++const secs = t0 => Math.round((Date.now() - t0) / 100) / 10;
+ 
+ (async () => {
+-  const want = process.argv.slice(2);
++  let want = process.argv.slice(2);
+   // An exact request must fail closed if the file or case is renamed.
+   if (want[0] === '--exact') {
+     const [, file, name] = want;
+     if (want.length !== 3 || !/^[-\w]+\.test\.js$/.test(file))
+       throw new Error('Expected --exact file.test.js "case name"');
+-    const selected = casesOf(file).find(c => c.name === name);
++    const files = ['rules/' + file, file].filter(f => fs.existsSync(path.join(__dirname, f)));
++    const selected = files.flatMap(casesOf).find(c => c.name === name);
+     if (!selected) throw new Error('No matching test in ' + file);
+-    const result = await runCase(file, name, selected.fn);
++    const result = await runCase(selected.f, name, selected.fn);
+     console.log(result.line);
+-    await closeBrowser();
++    if (!inNode(selected.f)) await require('./lib').closeBrowser();
+     process.exitCode = result.ok ? 0 : 1;
+     return;
+   }
+-  const files = fs
+-    .readdirSync(__dirname)
+-    .filter(f => f.endsWith('.test.js'))
+-    .filter(f => !want.length || want.some(w => f.includes(w)))
+-    .sort();
+-  const shared = files.filter(f => !ALONE.includes(f)),
+-    alone = files.filter(f => ALONE.includes(f));
++  const rulesOnly = want[0] === '--rules';
++  if (rulesOnly) want = want.slice(1);
++  const files = [...testsIn('rules/'), ...(rulesOnly ? [] : testsIn(''))].filter(
++    f => !want.length || want.some(w => f.includes(w)),
++  );
++  // A name that fits no file is a slip: running nothing must not look like passing.
++  if (!files.length) throw new Error('No test file has ' + want.join(' or ') + ' in its name');
++  const node = files.filter(inNode),
++    paged = files.filter(f => !inNode(f)),
++    shared = paged.filter(f => !ALONE.includes(f)),
++    alone = paged.filter(f => ALONE.includes(f));
+   let pass = 0,
+     fail = 0;
+   const t0 = Date.now(),
+@@ -67,14 +93,15 @@ const casesOf = f =>
+       if (r.ok) pass++;
+       else fail++;
+     };
+-  const queue = shared.flatMap(casesOf);
+-  await Promise.all(
+-    Array.from({ length: Math.min(JOBS, queue.length) }, async () => {
+-      while (queue.length) await run(queue.shift());
+-    }),
+-  );
+-  for (const c of alone.flatMap(casesOf)) await run(c);
+-  await closeBrowser();
++  if (node.length) {
++    await runAll(node.flatMap(casesOf), RULES_JOBS, run);
++    if (paged.length) console.log(`  ${pass + fail} rules cases in ${secs(t0)}s; now the browser`);
++  }
++  if (paged.length) {
++    await runAll(shared.flatMap(casesOf), JOBS, run);
++    for (const c of alone.flatMap(casesOf)) await run(c);
++    await require('./lib').closeBrowser();
++  }
+   require('./coverage').report();
+   console.log(`\n${pass} passed, ${fail} failed in ${Math.round((Date.now() - t0) / 1000)}s`);
+   process.exit(fail ? 1 : 0);
+diff --git a/tests/stonebridge.test.js b/tests/stonebridge.test.js
+index bd8bb46..1aa07c1 100644
+--- a/tests/stonebridge.test.js
++++ b/tests/stonebridge.test.js
+@@ -1,140 +1,9 @@
+-// Stonebridge's layout and walking it (js/stonebridge.js): the stairs are the only way between
+-// heights, a level's edge stops a walker, buildings and the canal are in the way, and nothing
+-// leaves through the town wall.
+-const { withPage, eq, ok } = require('./lib');
+-
+-// Walks from (bearing, distance) toward another in small steps; where the walker ends up.
+-function trek(from, to, start) {
+-  let [x, z] = start || at(from[0], from[1]);
+-  const [tx, tz] = at(to[0], to[1]);
+-  let y = heightAt(x, z),
+-    low = y,
+-    high = y;
+-  for (let i = 0; i < 2000; i++) {
+-    const d = Math.hypot(tx - x, tz - z);
+-    if (d < 0.05) break;
+-    const k = Math.min(0.2, d) / d;
+-    ({ x, z, y } = walk(x, z, (tx - x) * k, (tz - z) * k));
+-    low = Math.min(low, y);
+-    high = Math.max(high, y);
+-  }
+-  return {
+-    r: Math.round(Math.hypot(x, z) * 10) / 10,
+-    deg: Math.round(bearing(x, z)),
+-    y: Math.round(y * 100) / 100,
+-    low: Math.round(low * 100) / 100,
+-    high: Math.round(high * 100) / 100,
+-  };
+-}
++// Finding the way in Stonebridge (js/stonebridge.js) to every place and favourite corner
++// (js/townsfolk.js), quickly enough for the page not to freeze. Walking itself is checked in
++// tests/rules/stonebridge.test.js.
++const { withPage, eq } = require('./lib');
+ 
+ module.exports = {
+-  'the stairs lead up to the terrace and the College and down to the quay': () =>
+-    withPage({}, async page => {
+-      const got = await page.evaluate(trek => {
+-        const go = eval(`(${trek})`);
+-        // The foot of the College's stair, and a little way up its close.
+-        const s = STAIRS.find(s => s.name === 'College Steps'),
+-          foot = [s.x + s.dx * (s.len + 1), s.z + s.dz * (s.len + 1)];
+-        // Each from the square's edge, past the fountain, its lamps and the stalls.
+-        return {
+-          grand: go([0, 12], [0, 40]).y,
+-          church: go([42, 14], [42, 40]).y,
+-          quay: go([88, 18], [88, 80]).y,
+-          college: go(null, [COLLEGE.deg, COLLEGE.r], foot).y,
+-          down: go([0, 40], [0, 12]).y,
+-        };
+-      }, trek.toString());
+-      eq(
+-        got,
+-        { grand: 2.4, church: 2.4, quay: -1.6, college: 3.6, down: 0 },
+-        'heights reached by the stairs',
+-      );
+-    }),
+-
+-  'a level edge stops a walker where there is no stair': () =>
+-    withPage({}, async page => {
+-      const got = await page.evaluate(trek => {
+-        const go = eval(`(${trek})`);
+-        return {
+-          // From the square straight north-east at a bearing with no stair: stopped at the
+-          // terrace's edge, never climbing it.
+-          terrace: go([20, 18], [20, 40]),
+-          // From the ground between the terrace and the quay into the quay's side: stopped at
+-          // its edge.
+-          quay: go([63.5, 75], [80, 75]),
+-          // Up from the quay, but not by its steps: stopped at its edge.
+-          quayUp: go([100, 75], [100, 50]),
+-        };
+-      }, trek.toString());
+-      ok(
+-        got.terrace.r < 21 && got.terrace.high === 0,
+-        'stopped below the terrace: ' + got.terrace.r,
+-      );
+-      ok(got.quay.deg < 66.5 && got.quay.low === 0, 'stopped above the quay: ' + got.quay.deg);
+-      ok(got.quayUp.r > 65.9 && got.quayUp.high === -1.6, 'stopped on the quay: ' + got.quayUp.r);
+-    }),
+-
+-  'buildings and the canal stop a walker, and the streets stay open': () =>
+-    withPage({}, async page => {
+-      const got = await page.evaluate(trek => {
+-        const go = eval(`(${trek})`),
+-          mid = (QUAY.canal[0] + QUAY.canal[1]) / 2;
+-        return {
+-          fountain: blocked(0, 0),
+-          // From the terrace's ring road to a spot inside the first house beyond it: stopped
+-          // at its wall.
+-          house: go([20, 42], [20, 46.5]).r,
+-          // Every street, down its middle from the square to past the inner rows.
+-          streets: SB.streets
+-            .filter(s => {
+-              for (let r = 21; r < 33; r += 0.25) if (blocked(...at(s.deg, r))) return true;
+-              return false;
+-            })
+-            .map(s => s.to),
+-          canal: blocked(...at(80, mid)),
+-          bridge: blocked(...at(88, mid)),
+-          // From the quay toward the wall, beside the bridge: stopped at the water.
+-          swim: go([84, 80], [84, 86]).r,
+-        };
+-      }, trek.toString());
+-      eq(got.fountain, true, 'the fountain is in the way');
+-      ok(got.house > 44 && got.house < 45.5, 'stopped by the first house: ' + got.house);
+-      eq(got.streets, [], 'streets blocked');
+-      eq([got.canal, got.bridge], [true, false], 'the canal is crossed only by the bridge');
+-      ok(got.swim <= 81, 'stopped at the canal: ' + got.swim);
+-    }),
+-
+-  'the town wall keeps walkers in and every stair is walkable': () =>
+-    withPage({}, async page => {
+-      const got = await page.evaluate(trek => {
+-        const go = eval(`(${trek})`);
+-        // Every stair, from its foot to its top and back: no step higher than a stride.
+-        const stairs = STAIRS.map(s => {
+-          const foot = [s.x + s.dx * (s.len + 0.6), s.z + s.dz * (s.len + 0.6)],
+-            top = [s.x - s.dx * 0.6, s.z - s.dz * 0.6];
+-          let [x, z] = foot,
+-            blocked = 0;
+-          for (let i = 0; i <= 100; i++) {
+-            const t = i / 100,
+-              nx = foot[0] + (top[0] - foot[0]) * t,
+-              nz = foot[1] + (top[1] - foot[1]) * t;
+-            if (!canStep(x, z, nx, nz)) blocked++;
+-            [x, z] = [nx, nz];
+-          }
+-          return [
+-            s.name,
+-            blocked,
+-            Math.abs(heightAt(...top) - s.top) < 1e-9,
+-            heightAt(...foot) === s.bottom,
+-          ];
+-        });
+-        return { wall: go([180, 60], [180, 120]).r, stairs };
+-      }, trek.toString());
+-      ok(got.wall < 88, 'kept inside the wall: ' + got.wall);
+-      for (const [name, blocked, top, foot] of got.stairs)
+-        eq([name, blocked, top, foot], [name, 0, true, true], name);
+-    }),
+-
+   // Working out a way must not freeze the phone (one to The Inn once took ten seconds).
+   'every place and favourite corner can be walked to, and the way is found quickly': () =>
+     withPage({}, async page => {
+diff --git a/tests/tactics.test.js b/tests/tactics.test.js
+index 0c76923..d9991c5 100644
+--- a/tests/tactics.test.js
++++ b/tests/tactics.test.js
+@@ -40,176 +40,4 @@ module.exports = {
+         'saved plan and roster',
+       );
+     }),
+-
+-  'each formation fits short parties and shelters the healer': () =>
+-    withPage(phone, async page => {
+-      const issues = await page.evaluate(() => {
+-        const party = [
+-          { role: 'healer' },
+-          { role: 'tank' },
+-          { role: 'damage', cls: 'Archer' },
+-          { role: 'damage', cls: 'Assassin' },
+-          { role: 'damage', cls: 'Mage' },
+-        ];
+-        const errors = [];
+-        for (const shape of FORMATIONS)
+-          for (let n = 1; n <= 5; n++) {
+-            const slots = formationSlots(party.slice(0, n), shape);
+-            if (
+-              slots.length !== n ||
+-              slots.some((s, i) =>
+-                slots.slice(0, i).some(p => Math.hypot(p.side - s.side, p.depth - s.depth) < 30),
+-              ) ||
+-              (n > 1 && slots[1].depth !== 0) ||
+-              slots[0].depth !== Math.max(...slots.map(s => s.depth))
+-            )
+-              errors.push([shape, n, slots]);
+-          }
+-        return errors;
+-      });
+-      eq(issues, [], 'party layouts');
+-    }),
+-
+-  'a healer can lead an arc and survivors regroup without teleporting': () =>
+-    withPage(phone, async page => {
+-      await page.evaluate(setup);
+-      const result = await page.evaluate(() => {
+-        S.walker = S.champs.find(c => c.role === 'healer').name;
+-        S.formation = 'arc';
+-        fight(1);
+-        cancelAnimationFrame(R.raf);
+-        const L = R.lead,
+-          alive = raidAlive();
+-        const entrance = alive.every(
+-          u => u.x === R.map.w / 2 + u.slot.side && u.y === R.map.h - 88 + u.slot.depth,
+-        );
+-        S.formation = 'ranks';
+-        R.dir = { x: 1, y: 0 };
+-        Object.assign(L, { x: 450, y: 1800, home: null });
+-        for (let i = 0; i < 220; i++) for (const u of alive) delveUnit(u, [], alive, false, 0.05);
+-        const rotated = alive.every(
+-          u =>
+-            Math.hypot(
+-              u.x - L.x + u.slot.depth - L.slot.depth,
+-              u.y - L.y - u.slot.side + L.slot.side,
+-            ) <= 8.01,
+-        );
+-        L.dead = true;
+-        const positions = () => raidAlive().map(u => [u.x, u.y]);
+-        const before = positions();
+-        delveStep(0.05);
+-        return [
+-          R.LS,
+-          L.beh,
+-          R.plan.formation,
+-          entrance,
+-          rotated,
+-          R.lead.beh,
+-          R.formed,
+-          JSON.stringify(before) === JSON.stringify(positions()),
+-          raidAlive()
+-            .map(u => u.slot.depth)
+-            .sort((a, b) => a - b),
+-        ];
+-      });
+-      eq(result, [1, 'healer', 'arc', true, true, 'tank', 2, true, [0, 32]], 'formation');
+-    }),
+-
+-  'targeting ignores the dead, sleeping and out-of-reach': () =>
+-    withPage(phone, async page => {
+-      await page.evaluate(setup);
+-      const picks = await page.evaluate(() => {
+-        fight(1);
+-        cancelAnimationFrame(R.raf);
+-        const tank = { beh: 'tank' },
+-          healer = { beh: 'healer' },
+-          archer = { beh: 'ranged' };
+-        const enemy = (x, hp, tgt) => ({ x, y: 100, hp, tgt, aggro: true });
+-        const enemies = [
+-          enemy(20, 30, tank),
+-          enemy(10, 4, null),
+-          enemy(30, 22, healer),
+-          enemy(8, 40, archer),
+-          { ...enemy(1, 1, healer), dead: true },
+-          { ...enemy(2, 1, tank), aggro: false },
+-          enemy(120, 1, tank),
+-        ];
+-        const pick = priority =>
+-          raidPriorityTarget({ x: 0, y: 100 }, enemies, tank, priority, 50)?.x;
+-        const first = [pick('assist'), pick('finish'), pick('guard')];
+-        healer.dead = true;
+-        return [...first, pick('guard')];
+-      });
+-      eq(picks, [20, 10, 30, 8], 'attack priorities');
+-    }),
+-
+-  'a direct order wins and the next fighter switches after a kill': () =>
+-    withPage(phone, async page => {
+-      await page.evaluate(setup);
+-      const hits = await page.evaluate(() => {
+-        window.skyAuto = true;
+-        S.priority = 'finish';
+-        fight(1);
+-        cancelAnimationFrame(R.raf);
+-        // Two fighters share a position and attack in roster order.
+-        R.units.forEach((u, i) =>
+-          Object.assign(u, {
+-            x: 450,
+-            y: 1800,
+-            beh: 'melee',
+-            manual: true,
+-            cd: i < 2 ? 0 : 5,
+-            atk: 9999,
+-            rw: null,
+-          }),
+-        );
+-        const [weak, ordered, other] = R.gobs;
+-        [weak, ordered, other].forEach((g, i) =>
+-          Object.assign(g, {
+-            x: 460 + i,
+-            y: 1800,
+-            aggro: true,
+-            hp: [1, 20, 5][i],
+-            cd: 5,
+-          }),
+-        );
+-        R.units[0].order = { k: 'attack', g: ordered };
+-        raidStep(0.05);
+-        const first = [R.units[0].state, !!ordered.dead, !!weak.dead, !!other.dead];
+-        // Allow both fighters to act again with just two live targets.
+-        const fresh = R.gobs.find(g => !g.dead && !g.aggro);
+-        Object.assign(fresh, { x: 461, y: 1800, hp: 7, aggro: true, cd: 5 });
+-        R.units[0].cd = R.units[1].cd = 0;
+-        raidStep(0.05);
+-        return [...first, !!other.dead, !!fresh.dead];
+-      });
+-      eq(hits, ['attack', true, true, false, true, true], 'direct and automatic attacks');
+-    }),
+-
+-  'a goblin killed by a bleed cannot take a final swing': () =>
+-    withPage(phone, async page => {
+-      await page.evaluate(setup);
+-      const result = await page.evaluate(() => {
+-        fight(1);
+-        cancelAnimationFrame(R.raf);
+-        const [u] = R.units,
+-          [g] = R.gobs;
+-        const hp = u.hp;
+-        R.units.forEach(c => Object.assign(c, { cd: 5, manual: true }));
+-        Object.assign(g, {
+-          x: u.x + 4,
+-          y: u.y,
+-          aggro: true,
+-          hp: 1,
+-          cd: 0,
+-          tgt: u,
+-          taunt: 5,
+-          atk: 9999,
+-          dots: [{ left: 2, next: 0, amt: 2, from: u }],
+-        });
+-        raidStep(0.05);
+-        return [g.dead, u.hp === hp];
+-      });
+-      eq(result, [true, true], 'fatal bleed');
+-    }),
+ };
+diff --git a/tests/text.test.js b/tests/text.test.js
+index 4ef248e..f2dc550 100644
+--- a/tests/text.test.js
++++ b/tests/text.test.js
+@@ -1,45 +1,9 @@
+-// The wording table (js/text.js): every line the code or the page asks for exists, every line is
+-// used, and the page shows the table's wording.
+-const fs = require('fs'),
+-  path = require('path');
+-const { withPage, newGame, eq, ROOT } = require('./lib');
+-
+-// Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label). A key
+-// ending in a dot ('walk.why.' + kind) stands for the family of lines that start with it.
+-const PREFIX =
+-  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost|say|hero|walk|raid|in|lodge|work|ench|def|inv|row|soc|rel|store|wander|duty|sbm|mon|near|look|sq|field|job|board|packtown|packui|wear)\.[\w.]*$/;
+-function keysUsed() {
+-  const code = fs
+-    .readdirSync(path.join(ROOT, 'js'))
+-    .filter(f => f !== 'text.js' && f !== 'assets3d.js')
+-    .flatMap(f =>
+-      [...fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').matchAll(/'([\w.]+)'/g)].map(m => m[1]),
+-    )
+-    .filter(k => PREFIX.test(k));
+-  const page = [
+-    ...fs
+-      .readFileSync(path.join(ROOT, 'index.html'), 'utf8')
+-      .matchAll(/data-t(?:-label)?="([^"]+)"/g),
+-  ].map(m => m[1]);
+-  return [...new Set([...code, ...page])];
+-}
++// The wording table (js/text.js) on the page: it shows the table's lines, with no keys or unfilled
++// parts. That every line exists and is used is checked in tests/rules/text.test.js.
++const { withPage, newGame, eq } = require('./lib'),
++  { PREFIX } = require('./textkeys');
+ 
+ module.exports = {
+-  'every line asked for exists, and every line is used': () =>
+-    withPage(async page => {
+-      const used = keysUsed(),
+-        r = await page.evaluate(used => {
+-          const have = Object.keys(TEXT),
+-            families = used.filter(k => k.endsWith('.'));
+-          return {
+-            missing: used.filter(k =>
+-              k.endsWith('.') ? !have.some(h => h.startsWith(k)) : !(k in TEXT),
+-            ),
+-            unused: have.filter(k => !used.includes(k) && !families.some(f => k.startsWith(f))),
+-          };
+-        }, used);
+-      eq(r, { missing: [], unused: [] }, 'wording table');
+-    }),
+   'the page shows the wording table': () =>
+     withPage(async page => {
+       const wrong = await page.evaluate(() =>
+diff --git a/tests/textkeys.js b/tests/textkeys.js
+new file mode 100644
+index 0000000..3774cf5
+--- /dev/null
++++ b/tests/textkeys.js
+@@ -0,0 +1,26 @@
++// Which lines of the wording table (js/text.js) the code and the page ask for, for the tests of it.
++const fs = require('fs'),
++  path = require('path');
++const ROOT = path.resolve(__dirname, '..');
++
++// Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label). A key
++// ending in a dot ('walk.why.' + kind) stands for the family of lines that start with it.
++const PREFIX =
++  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost|say|hero|walk|raid|in|lodge|work|ench|def|inv|row|soc|rel|store|wander|duty|sbm|mon|near|look|sq|field|job|board|packtown|packui|wear)\.[\w.]*$/;
++function keysUsed() {
++  const code = fs
++    .readdirSync(path.join(ROOT, 'js'))
++    .filter(f => f !== 'text.js' && f !== 'assets3d.js')
++    .flatMap(f =>
++      [...fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').matchAll(/'([\w.]+)'/g)].map(m => m[1]),
++    )
++    .filter(k => PREFIX.test(k));
++  const page = [
++    ...fs
++      .readFileSync(path.join(ROOT, 'index.html'), 'utf8')
++      .matchAll(/data-t(?:-label)?="([^"]+)"/g),
++  ].map(m => m[1]);
++  return [...new Set([...code, ...page])];
++}
++
++module.exports = { PREFIX, keysUsed };

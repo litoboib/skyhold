@@ -153,5 +153,6 @@ module.exports = [
       ],
     },
   },
-  { ignores: ['dist/', 'vendor/', 'node_modules/', 'js/assets3d.js', 'art/', 'scripts/vendor/'] },
+  // (.claude/worktrees/: copies of the project the coding assistant's helpers work in.)
+  { ignores: ['.claude/', 'dist/', 'vendor/', 'node_modules/', 'js/assets3d.js', 'art/', 'scripts/vendor/'] },
 ];

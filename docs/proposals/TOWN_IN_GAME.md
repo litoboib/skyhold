@@ -142,6 +142,6 @@ Stages, each one something the owner can try:
    preview's Settings switch goes. Phones without 3D keep the old flat streets for now.
 2. **The new Map and the old town's removal (done).** The overhead Stonebridge map replaces the island
    map and the flat streets, and the island town's code and art are removed.
-3. **Townsfolk.** Champions, workers on their shifts, wanderers and guards walk Stonebridge;
-   night lights; dungeon breaks shown in the town. (The people came with step 2, so street
-   conversations were not lost with the old streets; the rest of this step is still to do.)
+3. **Townsfolk (done).** Champions, workers on their shifts, wanderers and guards walk
+   Stonebridge, and windows, lamps and doors light it at night. Dungeon breaks shown in the town
+   were put aside (owner, 22 December).
