@@ -54,6 +54,12 @@ module.exports = {
         canvas: document.querySelector('#sqv canvas') !== null,
       }));
       ok(got.canvas, 'the 3D view is in the preview');
+      // The town redrawn under the preview (as the game's timers do) leaves the 3D view there.
+      await page.evaluate(() => draw());
+      ok(
+        await page.evaluate(() => document.querySelector('#sqv canvas') !== null),
+        'the 3D view stays in the preview when the town redraws',
+      );
       if (process.env.TEST_DIST)
         // The single file has no models: grey shapes stand in for all of them.
         eq([got.loading, got.standIns > 20], [0, true], 'models and stand-ins in the single file');
