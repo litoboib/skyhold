@@ -15,7 +15,7 @@ import { TW } from './townwalk.js';
 /** @typedef {import('./townsfolk.js').Folk} Folk */
 export const SQF = {
   far: 20, // people this near your champion have a figure on screen
-  most: 8, // the nearest this many: each is an animated figure, the dearest thing to draw
+  most: 6, // the nearest this many: each is an animated figure, the dearest thing to draw
   tap: 26, // how near a tap must be to someone, in screen pixels
   /** @type {Map<Folk, any>} */
   figs: new Map(),

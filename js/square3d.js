@@ -33,7 +33,7 @@ import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js
 // How far out the district reaches (its places are within 52 of the middle), how fast your
 // champion runs (units a second), where they start: just south of the fountain; and how long the
 // loading screen waits for the models at most (ms).
-export const SQV = { reach: 58, speed: 4.5, start: [0, 11], wait: 20000 };
+export const SQV = { reach: 58, speed: 4.5, start: [0, 11], wait: 20000, shade: 28 };
 // The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
 // stand in, where in it (across and along its open front, as parts of its half-width and
 // half-depth: 0, 0 is its middle, 0, 1 its front edge), the animation they stand with and the one
@@ -375,8 +375,7 @@ function squareLife(scene, hemi, sun) {
   water.rotation.x = -Math.PI / 2;
   water.position.y = 2.17;
   scene.add(water);
-  const ripples = [],
-    drops = dots(new Float32Array(8 * 58 * 3), glow, 0.13, 0xc3faff);
+  const drops = dots(new Float32Array(8 * 58 * 3), glow, 0.13, 0xc3faff);
   drops.frustumCulled = false;
   Object.assign(drops.material, {
     transparent: true,
@@ -384,21 +383,27 @@ function squareLife(scene, hemi, sun) {
     alphaTest: 0.03,
     blending: THREE.AdditiveBlending,
   });
-  const ring = new THREE.RingGeometry(0.93, 1, 32);
-  for (let i = 0; i < 8; i++) {
-    const a = (i * tau) / 8;
-    const wave = new THREE.Mesh(
-      ring,
-      new THREE.MeshBasicMaterial({ color: 0xb9ffff, transparent: true, depthWrite: false }),
-    );
-    wave.position.set(2.38 * Math.cos(a), 2.19, 2.38 * Math.sin(a));
-    wave.rotation.x = -Math.PI / 2;
-    scene.add(wave);
-    ripples.push(wave);
-  }
+  // Eight rings that widen and fade where the streams land: one mesh, so one thing to draw.
+  const ring = new THREE.RingGeometry(0.93, 1, 32).rotateX(-Math.PI / 2),
+    ringAt = ring.attributes.position,
+    waves = new THREE.Mesh(
+      THREE.mergeGeometries(Array(8).fill(ring)),
+      new THREE.MeshBasicMaterial({
+        color: 0xb9ffff,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+      }),
+    ),
+    waveAt = waves.geometry.attributes.position,
+    waveFade = new THREE.Float32BufferAttribute(new Float32Array(waveAt.count * 4).fill(1), 4);
+  waves.geometry.setAttribute('color', waveFade);
+  waves.position.y = 2.19;
+  waves.frustumCulled = false;
+  scene.add(waves);
   // Leaves, flowers and water take no light of their own accord: they darken with the hour here.
   const unlit = scene.children
-    .filter(o => (o.isPoints && o !== halos) || o === water || ripples.includes(o))
+    .filter(o => (o.isPoints && o !== halos) || o === water || o === waves)
     .map(o => ({ color: o.material.color, day: o.material.color.clone() }));
   let phase = '';
   return dt => {
@@ -441,10 +446,12 @@ function squareLife(scene, hemi, sun) {
     const attr = drops.geometry.attributes.position;
     for (let i = 0; i < 8; i++) {
       const a = (i * tau) / 8,
-        w = ripples[i],
         f = (time * 1.5 + i * 0.36) % 1;
-      w.scale.setScalar(0.08 + f * 0.45);
-      w.material.opacity = 0.9 * (1 - f);
+      for (let j = 0, k = i * ringAt.count; j < ringAt.count; j++, k++) {
+        waveAt.setX(k, 2.38 * Math.cos(a) + ringAt.getX(j) * (0.08 + f * 0.45));
+        waveAt.setZ(k, 2.38 * Math.sin(a) + ringAt.getZ(j) * (0.08 + f * 0.45));
+        waveFade.setW(k, 0.9 * (1 - f));
+      }
       for (let j = 0; j < 58; j++) {
         const u = (j / 58 + time * 1.14) % 1,
           r = 1.21 + 1.17 * u,
@@ -457,7 +464,7 @@ function squareLife(scene, hemi, sun) {
         );
       }
     }
-    attr.needsUpdate = true;
+    attr.needsUpdate = waveAt.needsUpdate = waveFade.needsUpdate = true;
   };
 }
 
@@ -590,6 +597,7 @@ function sqBuild() {
     GFX_VIEWS.push({ id: 'sq', light: () => SQ.sun, scene: () => SQ.scene });
   // The town's places, its building lots and the portal.
   nightClear();
+  crowds.length = 0;
   sbPlaces(scene);
   SQ.scene = scene;
   sqFig();
@@ -661,6 +669,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         }
         o.castShadow = o.receiveShadow = true;
       });
+      const placed = [];
       for (const m of byKind[name]) {
         const o = g.scene.clone();
         o.matrixAutoUpdate = false;
@@ -669,7 +678,9 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         scene.add(o);
         registerPlace(o, name);
         nightAdd(o, name);
+        placed.push(o);
       }
+      if (CROWD.test(name)) crowdAdd(scene, g.scene, placed);
       const s = SQ.standIns[name];
       if (s) {
         const k = obstacles.findIndex(o => o.root === s);
@@ -924,6 +935,7 @@ function sqDraw(/** @type {number} */ dt) {
   offset.add(look);
   SQ.cam.lookAt(look);
   clearSight(SQ.cam, y);
+  crowdDraw(SQ.cam);
   sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
   SQ.cam.updateMatrixWorld();
   SQ.sun.position.set(look.x - 9, look.y + 22, look.z + 12);
@@ -1039,6 +1051,66 @@ function lift(/** @type {PointerEvent} */ e) {
 window.addEventListener('pointerup', lift, true);
 window.addEventListener('pointercancel', lift, true);
 window.addEventListener('blur', () => fingers.clear());
+
+// ---------- many of a kind ----------
+// The small things that stand all over town. The graphics chip draws every one of a kind in one go
+// (the number of separate things to draw is the main cost on phones); a copy that must fade is
+// drawn on its own meanwhile.
+const CROWD = /^(bench|lamp|tree-|market-stall|terrace-wall)/;
+/** @type {{ meshes: any[], copies: { o: any, at: any, ball: any }[], shown: string }[]} */
+const crowds = [];
+function crowdAdd(scene, model, placed) {
+  model.updateMatrixWorld(true);
+  const parts = [];
+  model.traverse(p => {
+    if (p.isMesh) parts.push(p);
+  });
+  crowds.push({
+    meshes: parts.map(p => {
+      const m = new THREE.InstancedMesh(p.geometry, p.material, placed.length);
+      m.userData.part = p.matrixWorld.clone();
+      m.castShadow = m.receiveShadow = true;
+      m.frustumCulled = false; // (crowdDraw picks which copies are in view)
+      scene.add(m);
+      return m;
+    }),
+    copies: placed.map(o => ({
+      o,
+      at: o.matrix.clone(),
+      ball: new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()),
+    })),
+    shown: '',
+  });
+}
+// Which copies are drawn now: those in view, and those whose shadow may fall into it.
+function crowdDraw(cam) {
+  cam.updateMatrixWorld();
+  const view = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+    ),
+    alone = new Set(obstacles.filter(o => o.hidden).map(o => o.root)),
+    at = new THREE.Matrix4();
+  for (const c of crowds) {
+    const now = c.copies.filter(p => {
+      p.o.visible = alone.has(p.o);
+      return (
+        !p.o.visible &&
+        (Math.hypot(p.ball.center.x - SQ.look.x, p.ball.center.z - SQ.look.z) <
+          SQV.shade + p.ball.radius ||
+          view.intersectsSphere(p.ball))
+      );
+    });
+    const shown = now.map(p => c.copies.indexOf(p)).join();
+    if (shown === c.shown) continue;
+    c.shown = shown;
+    for (const m of c.meshes) {
+      now.forEach((p, i) => m.setMatrixAt(i, at.multiplyMatrices(p.at, m.userData.part)));
+      m.count = now.length;
+      m.visible = !!now.length;
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
 
 // Each placement needs its own materials so a single obstructing roof can fade.
 const obstacles = [];
