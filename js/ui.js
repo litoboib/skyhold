@@ -332,10 +332,10 @@ function fairy() {
   if (e) e.textContent = tip();
 }
 // Panels and rows that scroll inside a screen are made anew by draw(): each stays where the player
-// left it while it shows the same thing (what is listed here).
+// left it while it shows the same thing (what is listed here), and starts at its top otherwise.
 /** @type {Record<string, () => unknown[]>} */
 const SCROLLS = {
-  '#island .ip': () => [UI.msel, UI.bk],
+  '#island .ip': () => [UI.msel, UI.sel, document.querySelector('#island .ip h3')?.textContent],
   '#island .bs': () => [UI.msel],
   '#stashv .dpick': () => [],
   '#stashv .dgrid': () => [UI.usel, UI.dbag, UI.stashPage],

@@ -174,6 +174,8 @@
   bottom: calc(236px + var(--rpartyh, 58px));
 }
 #save-warning:not([hidden]) {
+  position: relative;
+  z-index: 21; /* over the tabs' shade */
   display: flex;
   align-items: center;
   gap: 10px;
@@ -208,6 +210,10 @@ body {
   max-width: none;
   padding: 0;
 }
+/* The save warning takes its room from the screen, so the lobby's menu stays in view. */
+body:has(#save-warning:not([hidden])) {
+  --full: calc(100dvh - var(--st) - var(--sb) - 68px);
+}
 #lobby {
   height: var(--full);
   min-height: 0;
@@ -230,8 +236,8 @@ body {
 #game > .tabs {
   position: fixed;
   left: var(--sl);
-  top: 0;
-  bottom: 0;
+  top: var(--st);
+  bottom: var(--sb);
   width: var(--rail);
   flex-direction: column;
   justify-content: center;
@@ -300,9 +306,12 @@ body {
 #inside .ipan:has(.cta) {
   left: 134px;
 }
-#townwalk #tpan:not(:has(button)),
-#inside .ipan:not(:has(button)) {
-  pointer-events: none;
+#inside .ipan {
+  max-height: calc(100% - 66px);
+  overflow-y: auto;
+}
+.ipan.thru {
+  pointer-events: none; /* js/dom.js, fillPanel */
 }
 /* The button for what is near waits while a panel or the furniture row needs its spot. */
 #townwalk:has(#tpan:not([hidden]) button) > .nbub,
@@ -322,7 +331,7 @@ body {
 /* A room and a battle: clear of the phone's edges, which show their dark ground. */
 #inside,
 #raid {
-  inset: var(--st) var(--sr) max(0px, var(--sb) - 10px) var(--sl);
+  inset: var(--st) var(--sr) var(--sb) var(--sl);
   box-shadow: 0 0 0 80px #15110e;
 }
 /* The lobby sideways: the island floats on the right, the guide and the Town button on the left,
@@ -411,6 +420,17 @@ body {
 }
 #raid .rwrap:has(.rsel:not([hidden])) #rcontract {
   left: var(--rside);
+}
+#raid .rwrap:has(.rsel:not([hidden])) #rcontract .contractNote {
+  width: calc(100vw - var(--sl) - var(--sr) - var(--rside) - 110px);
+  max-width: 280px;
+}
+/* (with both open, messages go under the champion's panel) */
+#raid .rwrap:has(.rsel:not([hidden])):has(#rcontract:not([hidden])) .rmsg.town-notice {
+  top: auto;
+  bottom: calc(74px + var(--rpartyh, 58px));
+  left: 8px;
+  max-width: calc(var(--rside) - 18px);
 }
 #raid .rwrap:has(.rsel:not([hidden])) #rcontract .contractChoices {
   width: calc(100vw - var(--sl) - var(--sr) - var(--rside) - 170px);
@@ -691,15 +711,16 @@ body {
 }
 #rcontract .contractChoices {
   display: flex;
+  flex-wrap: wrap; /* one under the other where the phone's edges leave little width */
   margin: 4px 0 0 126px;
-  width: min(420px, calc(100vw - 310px));
+  width: min(420px, calc(100vw - var(--sl) - var(--sr) - 310px));
   gap: 5px;
 }
 #rcontract button {
   pointer-events: auto;
   touch-action: manipulation;
   min-height: 40px;
-  flex: 1;
+  flex: 1 0 86px;
   padding: 4px 7px;
   border-radius: 7px;
   background: linear-gradient(#423524, #211b17);

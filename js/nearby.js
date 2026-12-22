@@ -249,18 +249,25 @@ export function nearMark(sc, g, scr, now) {
     // If the guide's bubble or the camera buttons cover the sign, put it below them, alongside
     // the character.
     const box = g.canvas.getBoundingClientRect();
-    let minY = 36;
-    for (const e of document.querySelectorAll('#fsay, #townwalk .sqLens')) {
-      const r = e.getBoundingClientRect(),
-        x = top.x + box.left;
-      if (r.width && x + w / 2 > r.left && x - w / 2 < r.right)
-        minY = Math.max(minY, r.bottom - box.top + 4);
+    const inView = x => Math.max(w / 2 + 4, Math.min(box.width - w / 2 - 4, x)),
+      over = [...document.querySelectorAll('#fsay, #townwalk .sqLens')]
+        .filter(e => e.checkVisibility({ visibilityProperty: true }))
+        .map(e => e.getBoundingClientRect());
+    // How low it must start where it now stands, clear of the stores along the top as well.
+    const clear = () =>
+      Math.max(
+        36,
+        ...over
+          .filter(r => top.x + w / 2 > r.left - box.left && top.x - w / 2 < r.right - box.left)
+          .map(r => r.bottom - box.top + 4),
+      );
+    top.x = inView(top.x);
+    if (top.y - 22 < clear()) {
+      top.y = clear() + 22;
+      top.x = inView(top.x + (top.x <= box.width / 2 ? 1 : -1) * (w / 2 + 38));
+      // (stepping aside may have put it under the other one)
+      top.y = Math.max(top.y, clear() + 22);
     }
-    if (top.y - 22 < minY) {
-      top.y = minY + 22;
-      top.x += (top.x <= box.width / 2 ? 1 : -1) * (w / 2 + 38);
-    }
-    top.x = Math.max(w / 2 + 4, Math.min(box.width - w / 2 - 4, top.x));
   }
   g.fillRect(top.x - w / 2, top.y - 22, w, 18);
   g.fillStyle = '#fff';

@@ -5,7 +5,7 @@
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
 import { S, allC, save } from './core.js';
-import { UI, byId } from './dom.js';
+import { UI, byId, fillPanel } from './dom.js';
 import { wxNow } from './weather.js';
 import { relLab, relV } from './relationships.js';
 import { mood } from './lodge.js';
@@ -204,8 +204,7 @@ export function twPanel() {
           `<button class="ifur ${c === TW.you.c ? 'on' : ''}" data-ta="who" data-tv="${c.name}"><b>${iEmoji(c)}</b><span>${c.name}</span><small>${'★'.repeat(c.star)}</small></button>`,
       )
       .join('')}</div>`;
-  el.innerHTML = h || '';
-  el.hidden = !h;
+  fillPanel(el, h || '');
 }
 
 // ---------- every frame ----------

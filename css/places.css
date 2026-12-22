@@ -197,6 +197,9 @@
   font-size: calc(22px * var(--ts, 1));
 }
 .ifur span {
+  max-width: 100%;
+  overflow-wrap: anywhere; /* a long name, larger text */
+  text-align: center;
   font-size: calc(12px * var(--ts, 1));
   font-weight: 700;
 }

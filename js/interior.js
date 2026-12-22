@@ -7,7 +7,7 @@ import { RI, SKINS } from './champions.js';
 import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
 import { RESI, ROOMTALK } from './life.js';
 import { S, afford, allC, have, save, vpick } from './core.js';
-import { UI, byId, ctx2d, fitCanvas, qs } from './dom.js';
+import { UI, byId, ctx2d, fillPanel, fitCanvas, qs } from './dom.js';
 import { recall, remember, clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood, wishes } from './lodge.js';
 import { RCOL } from './raid.js';
@@ -479,8 +479,7 @@ export function inPanel() {
   const h = IN.build ? buildHtml() : IN.msg || '',
     // The row of furniture stays where the player slid it to.
     left = el.querySelector('.ifurs')?.scrollLeft || 0;
-  el.innerHTML = h;
-  el.hidden = !h;
+  fillPanel(el, h);
   el.querySelector('.ifurs')?.scrollTo(left, 0);
 }
 function inStep(dt) {
