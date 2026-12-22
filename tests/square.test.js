@@ -110,6 +110,11 @@ module.exports = {
   'the town loads its models (grey shapes in the single file)': () =>
     withPage(async page => {
       await intoTown(page);
+      // (On a busy machine some come after the loading screen has stopped waiting.)
+      if (!process.env.TEST_DIST)
+        await page.waitForFunction(() => !Object.keys(SQ.standIns).length, null, {
+          timeout: 60000,
+        });
       const got = await page.evaluate(() => ({
         standIns: Object.keys(SQ.standIns).length,
         loaded: SQ.loaded,
@@ -124,6 +129,22 @@ module.exports = {
           [28, 28, 0],
           'models (and the blacksmith) loaded',
         );
+      noErrors(page);
+    }),
+
+  'a model that comes late still takes the place of its grey shape': () =>
+    withPage(async page => {
+      if (process.env.TEST_DIST) return; // the single file downloads no models
+      let come = () => {};
+      const late = new Promise(ok => (come = ok));
+      await page.route('**/town-bench*.glb', async r => {
+        await late;
+        await r.continue();
+      });
+      await intoTown(page, () => (SQV.wait = 1500));
+      eq(await page.evaluate(() => 'bench' in SQ.standIns), true, 'a grey bench for now');
+      come();
+      await page.waitForFunction(() => !('bench' in SQ.standIns), null, { timeout: 60000 });
       noErrors(page);
     }),
 
