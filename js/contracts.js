@@ -12,7 +12,7 @@ export function board(s, region) {
   const titles = region === 'frost' ? 'ice' : 'wood';
   return ['rescue', pool[i], pool[(i + 1) % 4]].map(kind => ({
     kind,
-    title: t('job.' + titles + '.' + kind),
+    title: t(titles === 'ice' ? 'job.ice.' + kind : 'job.wood.' + kind),
     brief: t('job.brief.' + kind),
     reward: pay[kind] + Math.min(s.scoutsSaved || 0, 2),
   }));
@@ -92,7 +92,7 @@ export function contractView(r) {
     hint,
     x: c.x,
     y: c.y,
-    choices: actions.map(k => t('job.' + k)),
+    choices: actions.map(k => t('job.act.' + k)),
     done: c.done,
   };
 }

@@ -876,18 +876,18 @@ const scaleView = value => {
 const controls = document.createElement('div');
 controls.className = 'sqLens';
 for (const [label, icon, action] of /** @type {[string,string,()=>void][]} */ ([
-  ['Rotate left', '↶', () => (lens.angle -= Math.PI / 6)],
-  ['Zoom out', '−', () => scaleView(lens.distance + 0.22)],
+  [t('sq.turnLeft'), '↶', () => (lens.angle -= Math.PI / 6)],
+  [t('sq.zoomOut'), '−', () => scaleView(lens.distance + 0.22)],
   [
-    'Reset camera',
+    t('sq.resetView'),
     '⌂',
     () => {
       lens.angle = 0;
       lens.distance = 1.62;
     },
   ],
-  ['Zoom in', '+', () => scaleView(lens.distance - 0.22)],
-  ['Rotate right', '↷', () => (lens.angle += Math.PI / 6)],
+  [t('sq.zoomIn'), '+', () => scaleView(lens.distance - 0.22)],
+  [t('sq.turnRight'), '↷', () => (lens.angle += Math.PI / 6)],
 ])) {
   const b = document.createElement('button');
   b.type = 'button';

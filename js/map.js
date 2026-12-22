@@ -237,11 +237,11 @@ export function panelHtml(side) {
         <section class="packForecast ${burden}" aria-live="polite">
           <strong>${t('packtown.load', { weight: load.weight, capacity: load.capacity })}</strong>
           <div aria-hidden="true"><i style="width:${pct}%"></i></div>
-          <small>${t('packtown.' + burden)}</small>
+          <small>${t('packtown.burden.' + burden)}</small>
         </section>
         <details class="packTips"><summary>${t('packtown.tips')}</summary>
           <p>${t('packtown.weight')}</p><p>${t('packtown.craft')}</p>
-          <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.' + k)}</li>`).join('')}</ul>
+          <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k)}</li>`).join('')}</ul>
         </details></div>`;
 
       const tower = S.watchtower

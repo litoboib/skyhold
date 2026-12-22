@@ -403,6 +403,8 @@
   gap: 7px;
   cursor: pointer;
   min-height: 42px;
+  /* room left of the tick box, so a finger just beside it still ticks it */
+  padding-left: 8px;
   line-height: 1.3;
   color: #ffe8b6;
 }

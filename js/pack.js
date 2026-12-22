@@ -57,7 +57,7 @@ function available(r, id, w, s, c) {
 export function fieldRecipes(r) {
   return recipes.map(([id, w, s, c]) => ({
     id,
-    label: t('field.' + id),
+    label: t('field.make.' + id),
     cost: t('field.cost.' + id),
     enabled: available(r, id, w, s, c),
   }));
