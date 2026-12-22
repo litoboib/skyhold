@@ -173,6 +173,13 @@
 .rwrap > .rwheel:not([hidden]) ~ .nbub {
   bottom: calc(236px + var(--rpartyh, 58px));
 }
+/* On a phone held sideways there is no room above the wheel: beside it. */
+@media (max-height: 460px) {
+  .rwrap > .rwheel:not([hidden]) ~ .nbub {
+    right: 170px;
+    bottom: calc(74px + var(--rpartyh, 58px));
+  }
+}
 #save-warning:not([hidden]) {
   position: relative;
   z-index: 21; /* over the tabs' shade */

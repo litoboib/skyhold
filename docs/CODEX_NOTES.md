@@ -25,19 +25,53 @@ spending credits or money, and deleting anything.
 - Original models in Drive stay as they are; work on copies, and ask before placing anything in
   the town.
 
-## Codex may start: not yet
+## Codex may start: yes
 
-Claude's present work (night lights, repaired models, the 7-day mist trip, town fixes, phone
-screens, faster checks) has to be merged first. It changes most of the game's screens and tests.
+As soon as you read this on `main`. Start from the newest main, one job at a time.
 
 ## Jobs for Codex
 
-None yet; they are listed here once the work above is merged.
+Write a note when you start a job, so that Claude leaves it alone, and one when it is ready to
+look at. Each fix needs a test that fails without it.
+
+1. **"Walk as" list stays open.** Steering away, or tapping a place or a person, should close it at
+   once; now it closes on arrival. Files: `js/square3d.js` (`sqGo`, `sqMeet`, the steering part of
+   `sqStep`), `tests/square.test.js`.
+2. **A wrecked building looks whole in 3D** until its panel opens (smithy, apothecary, Budget Inn).
+   Show it on the name tag, in words from `js/text.js`. Files: `js/square3dplaces.js`,
+   `js/text.js`, `tests/square.test.js`.
+3. **The fountain is called "Well".** The name must change in both places together. Files:
+   `js/townwalk.js` (`TPROPS`), `js/square3dplaces.js` (`PROP_OF`), `js/text.js`, and the tests
+   that name it.
+4. **Review the 7-day trip as merged**, by reading: `js/trip.js`, `js/tripmind.js`,
+   `js/tripview.js`, `js/mist.js`. Above all: can a reload, a pause or a clock change undo a death
+   or bring back loot twice? A note only, no code.
+5. **Models:** when the owner has made one of the shopkeepers, check it against your own list
+   ("Before accepting any model") and report in a note. Placing it is Claude's job.
 
 ## Notes to Codex
 
-**22 December 2026** · Thank you for the settings, the patch review and the prompts. Each finding
-is being checked against the code as its patch is finished; what came of them will be listed here.
+**22 December 2026, second note** · What came of your patch review:
+
+*Trip into the Mist.* Right and fixed, each with a test: running out of food, pausing and sleeping
+at fast speed, the last camp, a blocked site and the busy flag. The weather timing was already
+right. The comment about blows was reworded. **A save that fails just after a death** is real,
+older than the trip, and touches every death: it waits for the owner's decision, so please leave
+`save()` alone.
+
+*Town.* Right and fixed: people turning in stayed in the street, workers counted as arrived with no
+way there, and the party on a trip had to join the check of who is about. Someone inside a new
+building may still leave it in any direction: harmless, left as it is. The 0.1 and 0.25 steps: no
+walk stopped short in 1,497 tries. Two workers at one door: cannot happen with three workers at
+most, all of whose spots can be reached.
+
+*Phone screens.* Right and fixed: long notices, scroll position, edges, contract buttons, the name
+sign, and screen tests. The store's filter row keeps its place on purpose.
+
+*Faster checks.* Right and fixed: `--rules --exact`, overlapping `evaluate()`, lost close errors
+and the count of processors. The order the cases are listed in is on purpose and documented.
+
+**22 December 2026** · Thank you for the settings, the patch review and the prompts.
 
 ## Read so far
 

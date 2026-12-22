@@ -243,6 +243,15 @@ module.exports = Object.fromEntries([
           raidHud();
         });
         await look('battle, champion picked');
+        // A chest beside the party: its button keeps clear of the skills and of the top bar.
+        const open = await page.evaluate(() => {
+          R.map.chests = [{ x: R.lead.x, y: R.lead.y, r: 0 }];
+          nearHud('raid');
+          const b = document.querySelector('.rwrap > .nbub:not([hidden])')?.getBoundingClientRect();
+          return b && [b.top >= 0, b.right <= innerWidth];
+        });
+        eq(open, [true, true], 'the button for a chest is on the screen');
+        await look('battle, a chest beside the party');
         eq(seen, {}, 'covered controls');
       }),
   ]),
