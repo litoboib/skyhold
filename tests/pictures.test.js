@@ -229,6 +229,10 @@ module.exports = {
     await page.evaluate(() => {
       S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [S.champs[1].name] };
       save();
+      // Where people stand in the room is a visual roll, and three.js rolls too, for every object
+      // the town outside it is made of: the same rolls from here, whatever the town has.
+      let n = 7;
+      Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
       enterRoom(0);
     });
     await page.waitForFunction(() => I3 && T3 && T3.ready, null, { timeout: 30000 });

@@ -7,22 +7,24 @@
 //     @gltf-transform/extensions@4
 //   node scripts/townpacks.mjs
 // Each model keeps its own size and position (the places in js/stonebridgeplaces.js are for the
-// grey box's copy), and only its colour picture.
+// grey box's copy), its colour picture, and the picture of its windows lit up for the evening
+// (scripts/townwindows.mjs).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
   dedup,
+  dequantize,
   meshopt,
   prune,
   quantize,
-  simplify,
   textureCompress,
   weld,
 } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { glbIO } from './glb.mjs';
+import { windowGlow } from './townwindows.mjs';
 import { PLACES } from '../js/stonebridgeplaces.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
@@ -30,34 +32,117 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
   out = path.join(root, 'assets', 'packs'),
   // Triangles and picture size for each kind of model: buildings are big on screen and seen
   // close, so they keep more; props are small. (ART_DIRECTION.md, section 9: a phone's whole
-  // view should stay under about 150,000 triangles.)
+  // view should stay under about 150,000 triangles.) off: how far a corner may move, as a share
+  // of the model's size; too far, and thin things such as hanging signs fold up. A model that
+  // cannot reach its number of triangles within that keeps more.
   SIZE = {
-    building: { tris: 8000, px: 1024 },
-    house: { tris: 2500, px: 1024 },
-    prop: { tris: 2000, px: 512 },
-    stair: { tris: 5000, px: 1024 },
+    building: { tris: 8000, px: 1024, off: 0.014 },
+    house: { tris: 3600, px: 1024, off: 0.01 },
+    prop: { tris: 2000, px: 512, off: 0.03 },
+    // Already as light as they should be (scripts/bake3d.py), and large on screen.
+    baked: { tris: 4000, px: 1024, off: 0.01 },
+    stall: { tris: 3200, px: 512, off: 0.016 },
+    // Dark iron cut into hundreds of small pieces: nobody sees its picture slip, so its seams may
+    // be joined over.
+    lamp: { tris: 2000, px: 512, off: 0.03, seams: true },
+    stair: { tris: 5000, px: 1024, off: 0.008 },
   },
   kindOf = n =>
     /^house-/.test(n)
       ? 'house'
-      : /^stair-grand/.test(n)
-        ? 'stair'
-        : /^(bench|lamp|market-stall|tree-|notice-board|terrace-wall|stair-small)/.test(n)
-          ? 'prop'
-          : 'building';
+      : /^market-stall/.test(n)
+        ? 'stall'
+        : n === 'lamp'
+          ? 'lamp'
+          : /^stair-grand/.test(n)
+            ? 'stair'
+            : /^(tree-|terrace-wall|stair-small)/.test(n)
+              ? 'baked'
+              : /^(bench|notice-board)/.test(n)
+                ? 'prop'
+                : 'building';
+
+// The largest a file may be: a little under the app's limit (tests/budget.test.js: 400 KB).
+const LIMIT = 390 * 1024;
 
 await MeshoptSimplifier.ready;
-// Meshy's and Tripo's models are cut into many pieces along their picture's seams. The
-// simplifier leaves seams alone, so some models stop above their target (the tavern at 22,000
-// triangles). Letting it close them over seams ('Permissive') reaches every target, but it
-// scrambles the picture of a model cut into hundreds of tiny pieces, which Tripo's are: their
-// stalls and walls came out as stripes. So each model is first made the careful way, and only
-// one that would then break the size limit for a file is made the permissive way.
-const permissive = {
-  ...MeshoptSimplifier,
-  simplify: (idx, pos, stride, target, error, flags = []) =>
-    MeshoptSimplifier.simplify(idx, pos, stride, target, error, [...flags, 'Permissive']),
-};
+// Meshy's and Tripo's models are cut into many pieces along their picture's seams, and their
+// lighting directions (normals) are split at every edge too. Left in, those splits stop the
+// simplifier long before its target, and pushing it past them scrambles the picture: stripes on
+// Tripo's models, black shards on Meshy's. So the normals are taken off first, the corners that
+// then match are joined, and the simplifier weighs how far the picture would slip (UV_WEIGHT) as
+// well as how far the shape would move. The normals are worked out again at the end.
+const UV_WEIGHT = 1.5,
+  CREASE = Math.cos((48 * Math.PI) / 180);
+function shrink(prim, want, error, seams) {
+  const pos = prim.getAttribute('POSITION'),
+    uv = prim.getAttribute('TEXCOORD_0'),
+    n = pos.getCount(),
+    P = new Float32Array(n * 3),
+    U = new Float32Array(n * 2),
+    el = [];
+  for (let i = 0; i < n; i++) {
+    P.set(pos.getElement(i, el).slice(0, 3), i * 3);
+    U.set(uv.getElement(i, el).slice(0, 2), i * 2);
+  }
+  const [idx] = MeshoptSimplifier.simplifyWithAttributes(
+    new Uint32Array(prim.getIndices().getArray()),
+    P,
+    3,
+    U,
+    2,
+    [UV_WEIGHT, UV_WEIGHT],
+    null,
+    want * 3,
+    error,
+    seams ? ['Prune', 'Permissive'] : ['Prune'],
+  );
+  prim.getIndices().setArray(idx);
+}
+// A lighting direction for each corner: the mean of the faces that meet there, leaving out those
+// more than a crease away, so walls stay flat and domes stay round. No corner is split for it.
+function relight(doc, prim) {
+  const pos = prim.getAttribute('POSITION'),
+    idx = prim.getIndices().getArray(),
+    n = pos.getCount(),
+    at = [...Array(n)].map((_, i) => pos.getElement(i, [])),
+    key = at.map(p => p.map(v => v.toFixed(5)).join()),
+    faces = [],
+    byPlace = new Map(),
+    own = [...Array(n)].map(() => [0, 0, 0]),
+    unit = v => {
+      const l = Math.hypot(...v) || 1;
+      return v.map(x => x / l);
+    };
+  for (let i = 0; i < idx.length; i += 3) {
+    const [a, b, c] = [at[idx[i]], at[idx[i + 1]], at[idx[i + 2]]],
+      u = b.map((v, k) => v - a[k]),
+      w = c.map((v, k) => v - a[k]),
+      // As long as the face is large, so big faces count for more.
+      f = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]],
+      face = { f, u: unit(f) };
+    faces.push(face);
+    for (let k = 0; k < 3; k++) {
+      const v = idx[i + k];
+      f.forEach((x, j) => (own[v][j] += x));
+      if (!byPlace.has(key[v])) byPlace.set(key[v], []);
+      byPlace.get(key[v]).push(face);
+    }
+  }
+  const out = new Float32Array(n * 3);
+  for (let v = 0; v < n; v++) {
+    const mine = unit(own[v]),
+      sum = [0, 0, 0];
+    for (const face of byPlace.get(key[v]) || [])
+      if (face.u[0] * mine[0] + face.u[1] * mine[1] + face.u[2] * mine[2] > CREASE)
+        face.f.forEach((x, j) => (sum[j] += x));
+    out.set(sum.some(Boolean) ? unit(sum) : mine, v * 3);
+  }
+  prim.setAttribute(
+    'NORMAL',
+    doc.createAccessor().setType('VEC3').setArray(out).setBuffer(doc.getRoot().listBuffers()[0]),
+  );
+}
 await MeshoptDecoder.ready;
 // The grey box's models are already squeezed with meshopt: reading them needs its decoder.
 const io = (await glbIO()).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -66,7 +151,7 @@ let total = 0;
 for (const name of Object.keys(PLACES.models)) {
   const size = SIZE[kindOf(name)],
     file0 = path.join(src, name + '.glb');
-  let doc = await io.read(file0);
+  const doc = await io.read(file0);
   for (const m of doc.getRoot().listMaterials()) {
     m.setNormalTexture(null);
     m.setOcclusionTexture(null);
@@ -84,41 +169,52 @@ for (const name of Object.keys(PLACES.models)) {
     return tris;
   };
   const before = count();
-  await doc.transform(prune(), dedup(), weld());
-  const base = await io.writeBinary(doc);
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const p of mesh.listPrimitives())
+      for (const a of ['NORMAL', 'TANGENT', 'TEXCOORD_1', 'COLOR_0']) p.setAttribute(a, null);
+  await doc.transform(prune(), dedup(), dequantize(), weld());
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const p of mesh.listPrimitives()) {
+      if (before > size.tris)
+        shrink(p, size.tris * (p.getIndices().getCount() / 3 / before), size.off, size.seams);
+      relight(doc, p);
+    }
+  const after = count(),
+    glow = await windowGlow(doc, name);
+  if (glow)
+    doc
+      .getRoot()
+      .listMaterials()[0]
+      .setEmissiveTexture(doc.createTexture('glow').setImage(glow.image).setMimeType('image/webp'))
+      .setEmissiveFactor([1, 1, 1]);
+  await doc.transform(prune(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   // The picture, as large as it may be and still keep the file within the app's limit for one
   // model (tests/budget.test.js: 400 KB), with a little room.
-  const make = async simplifier => {
-    const copy = await io.readBinary(base);
-    if (before > size.tris)
-      await copy.transform(simplify({ simplifier, ratio: size.tris / before, error: 0.06 }));
-    await copy.transform(prune(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
-    const shape = await io.writeBinary(copy);
-    for (const px of [size.px, 768, 512, 384]) {
-      if (px > size.px) continue;
-      const pic = await io.readBinary(shape);
-      await pic.transform(
-        textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [px, px], quality: 78 }),
-      );
-      const glb = Buffer.from(await io.writeBinary(pic));
-      if (glb.length <= 380 * 1024) return { glb, doc: pic };
-    }
-    return null;
-  };
-  let made = await make(MeshoptSimplifier),
-    way = 'careful';
-  if (!made) {
-    made = await make(permissive);
-    way = 'permissive';
+  const shape = await io.writeBinary(doc);
+  let glb = null,
+    side = 0;
+  for (const px of [size.px, 768, 512, 384]) {
+    if (px > size.px) continue;
+    const pic = await io.readBinary(shape);
+    await pic.transform(
+      textureCompress({
+        encoder: sharp,
+        targetFormat: 'webp',
+        resize: [px, px],
+        quality: 78,
+        slots: /^baseColorTexture$/,
+      }),
+    );
+    glb = Buffer.from(await io.writeBinary(pic));
+    side = px;
+    if (glb.length <= LIMIT) break;
   }
-  if (!made) throw new Error(name + ': over the size limit even made the permissive way');
-  const glb = made.glb;
-  doc = made.doc;
+  if (glb.length > LIMIT) throw new Error(name + ': over the size limit');
   const file = path.join(out, 'town-' + name + '.glb');
   fs.writeFileSync(file, glb);
   total += glb.length;
   console.log(
-    `town-${name}: ${Math.round(before)} -> ${Math.round(count())} triangles, ${Math.round(glb.length / 1024)} KB, ${way}`,
+    `town-${name}: ${Math.round(before)} -> ${Math.round(after)} triangles, ${Math.round(glb.length / 1024)} KB, picture ${side}${glow ? `, windows ${(glow.share * 100).toFixed(2)}% (${Math.round(glow.image.length / 1024)} KB)` : ''}`,
   );
 }
 console.log(

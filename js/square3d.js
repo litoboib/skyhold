@@ -13,7 +13,6 @@ import { PLACES } from './stonebridgeplaces.js';
 import { STAIRS, TERRACE, heightAt, route, walk } from './stonebridge.js';
 import {
   GFX_VIEWS,
-  PACK_WAIT,
   T3,
   camAim,
   gfxLight,
@@ -26,13 +25,15 @@ import {
 import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
 import { TW, twPanel, twReach } from './townwalk.js';
 import { sqWorks } from './square3dworks.js';
+import { nightAdd, nightClear, sqNight } from './square3dnight.js';
 import { folkStep } from './townsfolk.js';
 import { sqFolk, sqFolkAt, sqOverlay } from './square3dfolk.js';
 import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 
 // How far out the district reaches (its places are within 52 of the middle), how fast your
-// champion runs (units a second) and where they start: just south of the fountain.
-const SQV = { reach: 58, speed: 4.5, start: [0, 11] };
+// champion runs (units a second), where they start: just south of the fountain; and how long the
+// loading screen waits for the models at most (ms).
+export const SQV = { reach: 58, speed: 4.5, start: [0, 11], wait: 20000 };
 // The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
 // stand in, where in it (across and along its open front, as parts of its half-width and
 // half-depth: 0, 0 is its middle, 0, 1 its front edge), the animation they stand with and the one
@@ -254,7 +255,7 @@ function squareInlay(scene) {
   mosaic.position.y = 0.022;
   scene.add(mosaic);
 }
-// The square's flower tubs, leafy crowns and lamplight share geometry or textures.
+// The square's flower tubs, lamplight and fountain water share geometry or textures.
 function squareLife(scene, hemi, sun) {
   let seed = 4241,
     time = 0;
@@ -304,8 +305,7 @@ function squareLife(scene, hemi, sun) {
     flowers = [],
     pots = [],
     bands = [],
-    lamps = [],
-    crowns = [];
+    lamps = [];
   function plant(x, z, h, r) {
     for (let i = 0; i < 26; i++) {
       const a = i * 2.4,
@@ -338,18 +338,9 @@ function squareLife(scene, hemi, sun) {
         plant(px, pz, 0.53, 0.31);
       }
     }
-    if (name === 'tree-square') {
-      const p = [];
-      for (let i = 0; i < 290; i++) {
-        const a = i * 2.4,
-          h = rand() * 2 - 1,
-          r = (2.15 + rand() * 0.64) * Math.sqrt(1 - h * h);
-        p.push(x + r * Math.cos(a), 4.48 + h * 1.57, z + r * Math.sin(a));
-      }
-      crowns.push({ x, z, points: dots(p, leaf, 1.15, 0xc2c899) });
+    if (name === 'tree-square')
       for (let i = 0; i < 8; i++)
         plant(x + Math.cos((i * tau) / 8) * 0.96, z + Math.sin((i * tau) / 8) * 0.96, 0.18, 0.48);
-    }
   }
   for (const list of [pots, bands]) {
     const mesh = solid(THREE.mergeGeometries(list), lambert(list === pots ? 0x79442a : 0xc2995b));
@@ -405,6 +396,10 @@ function squareLife(scene, hemi, sun) {
     scene.add(wave);
     ripples.push(wave);
   }
+  // Leaves, flowers and water take no light of their own accord: they darken with the hour here.
+  const unlit = scene.children
+    .filter(o => (o.isPoints && o !== halos) || o === water || ripples.includes(o))
+    .map(o => ({ color: o.material.color, day: o.material.color.clone() }));
   let phase = '';
   return dt => {
     if (tfxOn()) time += dt;
@@ -416,8 +411,12 @@ function squareLife(scene, hemi, sun) {
       const wet = ['rain', 'storm', 'snow', 'fog'].includes(weather.k),
         misty = weather.k === 'fog';
       sun.color.set(night ? 0x9fbaff : twilight ? 0xffa463 : 0xffe0b3);
-      sun.intensity = night ? 0.72 : twilight ? 1.8 : 2.15;
-      hemi.intensity = night ? 0.84 : twilight ? 1.28 : 1.65;
+      sun.intensity = night ? 0.95 : twilight ? 1.8 : 2.15;
+      hemi.intensity = night ? 1.15 : twilight ? 1.28 : 1.65;
+      for (const u of unlit) {
+        u.color.copy(u.day).multiplyScalar(night ? 0.2 : twilight ? 0.7 : 1);
+        if (night) u.color.b *= 1.35;
+      }
       scene.background.set(night ? 0x182139 : twilight ? 0xa07d77 : 0x798a98);
       // Bad weather: a grey sky and a weaker sun, and fog closes in.
       if (wet) {
@@ -429,12 +428,6 @@ function squareLife(scene, hemi, sun) {
       scene.fog.color.copy(scene.background);
       halos.material.opacity = night ? 1 : twilight ? 0.8 : 0.42;
     }
-    for (const c of crowns)
-      c.points.visible = !obstacles.some(
-        o =>
-          o.hidden &&
-          Math.hypot(o.root.matrix.elements[12] - c.x, o.root.matrix.elements[14] - c.z) < 0.05,
-      );
     const distance = p => (p[0] - SQ.x) ** 2 + (p[2] - SQ.z) ** 2;
     lamps.sort((a, b) => distance(a) - distance(b));
     lights.forEach((l, i) => {
@@ -596,6 +589,7 @@ function sqBuild() {
   if (!GFX_VIEWS.some(v => v.id === 'sq'))
     GFX_VIEWS.push({ id: 'sq', light: () => SQ.sun, scene: () => SQ.scene });
   // The town's places, its building lots and the portal.
+  nightClear();
   sbPlaces(scene);
   SQ.scene = scene;
   sqFig();
@@ -637,53 +631,59 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       SQ.loaded++;
       sqLoadShow();
     };
+  // The loading screen waits for each model, but not for ever: one that is late (a slow
+  // connection) takes its grey shape's place whenever it comes.
+  const fetchIn = (/** @type {string} */ name, /** @type {(g: any) => void} */ put) =>
+    Promise.race([
+      loader
+        .loadAsync(/** @type {string} */ (townUrl(name)))
+        .then((/** @type {any} */ g) => {
+          if (SQ.scene === scene) put(g);
+        })
+        .catch((/** @type {any} */ e) =>
+          console.warn('Town model ' + name + ' failed to load:', e),
+        ),
+      new Promise(ok => setTimeout(ok, SQV.wait)),
+    ]).then(done);
   for (const name of names)
-    Promise.race([
-      loader.loadAsync(/** @type {string} */ (townUrl(name))),
-      new Promise(ok => setTimeout(ok, PACK_WAIT)),
-    ])
-      .then(g => {
-        if (!g || SQ.scene !== scene) return;
-        const tint = PLACES.models[name].tint;
-        g.scene.traverse(o => {
-          if (!o.isMesh) return;
-          o.material = new THREE.MeshLambertMaterial({ map: o.material.map });
-          o.material.color.setScalar(tint);
-          o.castShadow = o.receiveShadow = true;
-        });
-        for (const m of byKind[name]) {
-          const o = g.scene.clone();
-          o.matrixAutoUpdate = false;
-          o.matrix.copy(placeMatrix(m));
-          o.matrixWorldNeedsUpdate = true;
-          scene.add(o);
-          registerPlace(o, name);
+    fetchIn(name, g => {
+      const tint = PLACES.models[name].tint;
+      g.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const { map, emissiveMap } = o.material;
+        o.material = new THREE.MeshLambertMaterial({ map });
+        o.material.color.setScalar(tint);
+        // Its lit windows, dark until dusk (js/square3dnight.js).
+        if (emissiveMap) {
+          o.material.emissiveMap = emissiveMap;
+          o.material.emissive.set(0xffffff);
+          o.material.emissiveIntensity = 0;
         }
-        const s = SQ.standIns[name];
-        if (s) {
-          const k = obstacles.findIndex(o => o.root === s);
-          if (k >= 0) obstacles.splice(k, 1);
-          scene.remove(s);
-          t3Free(s);
-          delete SQ.standIns[name];
-        }
-        if (name in stairs) {
-          stairs[name] = true;
-          if (stairs['stair-grand'] && stairs['stair-small']) SQ.steps.visible = false;
-        }
-      })
-      .catch(e => console.warn('Town model ' + name + ' failed to load:', e))
-      .finally(done);
-  for (const k of keepers)
-    Promise.race([
-      loader.loadAsync(/** @type {string} */ (townUrl(k.model))),
-      new Promise(ok => setTimeout(ok, PACK_WAIT)),
-    ])
-      .then(g => {
-        if (g && SQ.scene === scene) sqKeeper(k, g, byKind[k.at][0]);
-      })
-      .catch(e => console.warn('Town model ' + k.model + ' failed to load:', e))
-      .finally(done);
+        o.castShadow = o.receiveShadow = true;
+      });
+      for (const m of byKind[name]) {
+        const o = g.scene.clone();
+        o.matrixAutoUpdate = false;
+        o.matrix.copy(placeMatrix(m));
+        o.matrixWorldNeedsUpdate = true;
+        scene.add(o);
+        registerPlace(o, name);
+        nightAdd(o, name);
+      }
+      const s = SQ.standIns[name];
+      if (s) {
+        const k = obstacles.findIndex(o => o.root === s);
+        if (k >= 0) obstacles.splice(k, 1);
+        scene.remove(s);
+        t3Free(s);
+        delete SQ.standIns[name];
+      }
+      if (name in stairs) {
+        stairs[name] = true;
+        if (stairs['stair-grand'] && stairs['stair-small']) SQ.steps.visible = false;
+      }
+    });
+  for (const k of keepers) fetchIn(k.model, g => sqKeeper(k, g, byKind[k.at][0]));
 }
 // A shopkeeper in their building, facing out of its front, as tall as your champion.
 function sqKeeper(
@@ -895,6 +895,7 @@ function sqDraw(/** @type {number} */ dt) {
   sqFig();
   sbPlaces(SQ.scene);
   sqWorks(SQ.scene);
+  sqNight(SQ.scene, dt);
   const W = host.clientWidth,
     H = host.clientHeight,
     f = SQ.fig;
