@@ -22,10 +22,15 @@ async function stop(page) {
   } catch (e) {
     return; // the page was closed early
   }
+  add(entries);
+}
+// Adds what one page, or one game run in Node (tests/rules/world.js), ran.
+function add(entries) {
   for (const e of entries) {
     const m = e.url.match(/\/(js\/[\w.-]+\.js)$/);
-    if (!m || m[1] === 'js/assets3d.js' || !e.source) continue;
-    const len = e.source.length;
+    if (!m || m[1] === 'js/assets3d.js') continue;
+    // (Node reports no source: it ran the file as it is.)
+    const len = (e.source ?? fs.readFileSync(path.join(ROOT, m[1]), 'utf8')).length;
     let bytes = ran.get(m[1]);
     if (!bytes) ran.set(m[1], (bytes = new Uint8Array(len)));
     // Ranges come outermost first; inner ranges override the ones around them.
@@ -101,4 +106,4 @@ body{font:14px system-ui;margin:20px}pre{font:12px ui-monospace,monospace;line-h
 }
 const pct = (a, b) => (b ? Math.round((100 * a) / b) : 100) + '%';
 
-module.exports = { start, stop, report, ON };
+module.exports = { start, stop, add, report, ON };

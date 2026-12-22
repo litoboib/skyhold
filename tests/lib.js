@@ -10,7 +10,8 @@ try {
   process.exit(2);
 }
 const ROOT = path.resolve(__dirname, '..');
-const coverage = require('./coverage');
+const coverage = require('./coverage'),
+  { Fail, ok, eq } = require('./assert');
 // The game runs from a local server (browsers load modules only over http). TEST_DIST=1 runs the
 // tests against the built dist/skyhold.html instead. That file also opens straight from disk
 // (app.test.js checks it does), but the run loads it from the server: from disk, a busy browser
@@ -139,14 +140,6 @@ async function newGame(page, n = 4) {
 // Waits for the 3D renderer to finish loading its art.
 const wait3d = page => page.waitForFunction(() => T3 && T3.ready, null, { timeout: 30000 });
 
-class Fail extends Error {}
-function ok(cond, msg) {
-  if (!cond) throw new Fail(msg);
-}
-function eq(a, b, msg) {
-  if (JSON.stringify(a) !== JSON.stringify(b))
-    throw new Fail(`${msg}: got ${JSON.stringify(a)}, wanted ${JSON.stringify(b)}`);
-}
 // Fails if the page logged any errors.
 function noErrors(page) {
   ok(!page.errors.length, 'page errors: ' + page.errors.slice(0, 3).join(' | '));
