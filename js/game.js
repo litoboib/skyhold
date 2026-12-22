@@ -66,6 +66,8 @@ import * as m_wanderview from './wanderview.js';
 import * as m_interior from './interior.js';
 import * as m_townwalk from './townwalk.js';
 import * as m_townwalkdraw from './townwalkdraw.js';
+import * as m_stonebridgeplaces from './stonebridgeplaces.js';
+import * as m_square3dplaces from './square3dplaces.js';
 import * as m_square3d from './square3d.js';
 import * as m_townfx from './townfx.js';
 import * as m_town3d from './town3d.js';
@@ -153,6 +155,8 @@ for (const m of [
   m_interior,
   m_townwalk,
   m_townwalkdraw,
+  m_stonebridgeplaces,
+  m_square3dplaces,
   m_square3d,
   m_townfx,
   m_town3d,

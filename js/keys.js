@@ -11,7 +11,7 @@ import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, iBlocked, inPanel, inTap } from './interior.js';
 import { TW, twBlocked, twPanel, twTap } from './townwalk.js';
 import { NEAR, nearOf } from './nearby.js';
-import { SQ } from './square3d.js';
+import { SQ, sqGo } from './square3d.js';
 
 const KEY_DIR = {
   ArrowUp: [0, -1],
@@ -36,9 +36,10 @@ export function keyScene() {
     return !!(e && e.getClientRects().length);
   };
   if (shown('journal')) return '';
-  if (SQ.open && shown('sqv')) return 'square';
   if (R && shown('rcv')) return 'raid';
   if (IN && shown('icv')) return 'inside';
+  // Stonebridge, in the Town's street view (js/square3d.js).
+  if (SQ.open && shown('townwalk') && TW && TW.sb) return 'square';
   if (TW && shown('tcv')) return 'town';
   return '';
 }
@@ -102,7 +103,7 @@ function keyWalk() {
 // The nearest person or place to your champion, as a point to tap, within reach.
 function keyNearest(sc) {
   const n = nearOf(sc, NEAR.keyReach);
-  return n ? { x: n.x, y: n.y } : null;
+  return n ? { x: n.x, y: n.y, key: n.key } : null;
 }
 function keyRaid(key) {
   const n = +key;
@@ -162,9 +163,7 @@ document.addEventListener('keydown', e => {
     if (keyRaid(key)) e.preventDefault();
     return;
   }
-  // In the Stonebridge preview only the arrow keys work (Escape closes it, js/square3d.js).
-  if (sc === 'square' && !KEY_DIR[key]) return;
-  const G = sc === 'town' ? TW : IN;
+  const G = sc === 'town' || sc === 'square' ? TW : IN;
   if (KEY_DIR[key]) {
     e.preventDefault();
     keysHeld.add(key);
@@ -176,12 +175,13 @@ document.addEventListener('keydown', e => {
     const p = keyNearest(sc);
     if (p) {
       e.preventDefault();
-      sc === 'town' ? twTap(p.x, p.y) : inTap(p.x, p.y);
+      if (sc === 'square') sqGo(p.key);
+      else sc === 'town' ? twTap(p.x, p.y) : inTap(p.x, p.y);
     }
   } else if (key === 'Escape' && G.sel) {
     G.sel = null;
     G.msg = '';
-    sc === 'town' ? twPanel() : inPanel();
+    sc === 'inside' ? inPanel() : twPanel();
   }
 });
 // Letting go of the last arrow stops your champion where they stand.
@@ -209,6 +209,15 @@ function sayScene(sc) {
       sel: R.sel && !R.sel.dead ? t('say.selected', { name: R.sel.name }) : t('say.noneSelected'),
     });
   }
+  // In Stonebridge: who you walk as, and the place nearest you.
+  if (sc === 'square') {
+    const n = nearOf('square', NEAR.sqKey);
+    return [
+      t('say.town', { name: TW.you.c.name }),
+      n ? t('say.near', { names: n.name }) : t('say.alone'),
+      t('say.keys'),
+    ].join(' ');
+  }
   const G = sc === 'town' ? TW : IN,
     you = G.you,
     near = G.men
@@ -226,9 +235,8 @@ function sayScene(sc) {
 }
 setInterval(() => {
   const sc = keyScene();
-  // (The Stonebridge preview describes itself in its title and hint.)
-  if (!sc || sc === 'square') return;
-  const id = { raid: 'rcv', inside: 'icv', town: 'tcv' }[sc],
+  if (!sc) return;
+  const id = { raid: 'rcv', inside: 'icv', town: 'tcv', square: 't3c' }[sc],
     cv = byId(id);
   let d = document.getElementById('cvsay');
   if (!d) {

@@ -5,7 +5,7 @@
 // A failing check saves the new picture next to the old one as <name>.new.png (not committed).
 const fs = require('fs'),
   path = require('path');
-const { withPage, newGame, wait3d, ok } = require('./lib');
+const { withPage, newGame, ok } = require('./lib');
 
 const DIR = path.join(__dirname, 'pictures'),
   UPDATE = !!process.env.UPDATE_PICTURES,
@@ -96,19 +96,6 @@ async function check(page, name) {
   );
 }
 
-// Everyone in the town stands still in a fixed spot (on a slower machine they would otherwise
-// have walked further by the time of the picture).
-const standStill = page =>
-  page.evaluate(() =>
-    TW.men.forEach((m, i) => {
-      if (m === TW.you) return;
-      m.x = 420 + (i % 4) * 90;
-      m.y = TWALL + 260 + Math.floor(i / 4) * 80;
-      m.path = [];
-      m.wait = 1e9;
-    }),
-  );
-
 // Waits until a camera that eases after you has stopped: at() gives its position, which must
 // stay (almost) the same for 5 frames in a row.
 const camStill = (page, at) =>
@@ -130,7 +117,22 @@ const camStill = (page, at) =>
     at.toString(),
     { timeout: 30000 },
   );
-const townCam = () => (T3 && T3.look ? [T3.look.x, T3.look.z] : [0, 0]);
+const sqCam = () => (SQ.look ? [SQ.look.x, SQ.look.z] : [0, 0]);
+// Stonebridge, the town in 3D, built and still: your champion stands where they start, or in
+// front of a place (its key), and the camera has caught up.
+async function inTown(page, key) {
+  await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
+  await page.evaluate(key => {
+    const p = key === null ? null : SBP.list.find(p => p.q && p.q.key === key);
+    [SQ.x, SQ.z] = p ? p.door : [0, 11];
+    SQ.path = [];
+    SQ.yaw = Math.PI;
+    // The camera straight there (it would glide after them over many frames).
+    SQ.look.set(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
+  }, key);
+  await camStill(page, sqCam);
+  await page.waitForTimeout(1500);
+}
 
 // Models kept as separate files (assets/packs) are switched off, so the game run from source and
 // the single file (which has none) take the same pictures; tests/packs.test.js checks those.
@@ -168,36 +170,24 @@ module.exports = {
     await newGame(page);
     await page.evaluate(() => {
       S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
-      S.plots[1] = { k: 'tower', l: 1, hp: 140, w: [] };
+      S.plots[7] = { k: 'tower', l: 1, hp: 140, w: [] };
       SET.town = 'walk';
       save();
       draw();
     });
-    await wait3d(page);
-    await standStill(page);
-    await page.waitForTimeout(1500);
+    await inTown(page, null);
   }),
   'town buildings in 3D': shoot('town-buildings', async page => {
     await newGame(page);
     await page.evaluate(() => {
       S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
-      S.plots[1] = { k: 'tower', l: 1, hp: 140, w: [] };
+      S.plots[7] = { k: 'tower', l: 1, hp: 140, w: [] };
       SET.town = 'walk';
       save();
       draw();
     });
-    await wait3d(page);
-    // Walk over to the Magic Tower, so it and the smithy are in view.
-    await page.evaluate(() => {
-      const q = TW.places.find(q => q.key === 1);
-      TW.you.x = q.x + q.w / 2;
-      TW.you.y = q.y + q.h + 30;
-      TW.you.path = [];
-      T3.look = null;
-    });
-    await standStill(page);
-    await page.waitForTimeout(1500);
-    await camStill(page, townCam);
+    // In front of the Magic Tower, on the lot by the Tavern.
+    await inTown(page, 7);
   }),
   'town map': shoot('town-map', async page => {
     await newGame(page);
@@ -220,6 +210,8 @@ module.exports = {
       draw();
     });
     await page.waitForSelector('.cfig canvas', { timeout: 30000 });
+    // The figure drawn (a busy page can take a while after its canvas is placed).
+    await page.waitForFunction(() => FIG_SHOWN.n >= 2, null, { timeout: 30000 });
     await page.waitForTimeout(300);
   }),
   'dungeon in 3D': shoot('dungeon-3d', async page => {

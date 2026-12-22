@@ -32,18 +32,6 @@
     <div id="turn" aria-hidden="true">
       <span class="turn-ico">📱↻</span><b data-t="turn.phone">Turn your phone sideways to play.</b>
     </div>
-    <div id="sqv" hidden>
-      <div class="sqtop">
-        <button id="sqback" class="wx" data-t="sq.back">Leave Stonebridge</button>
-        <b data-t="sq.title">Stonebridge: the Great Square (preview)</b>
-      </div>
-      <div id="sqload" role="status" hidden>
-        <b data-t="sq.loading">Loading Stonebridge…</b><i><s></s></i><small id="sqloadn"></small>
-      </div>
-      <p class="sqhint" data-t="sq.hint">
-        Drag the left side to walk, or tap where to go. The stairs lead up to the terrace.
-      </p>
-    </div>
     <div id="save-warning" role="alert" hidden>
       <span id="save-message"></span>
       <button id="save-retry" data-t="save.retry">Retry save</button>
@@ -129,10 +117,6 @@
             ><input type="checkbox" id="s3d" /> <span data-t="set.3d">3D view</span></label
           >
           <small id="s3dwhy" class="s3dwhy"></small>
-          <label class="stog"
-            ><input type="checkbox" id="ssq" />
-            <span data-t="set.sq">Stonebridge preview (the Great Square)</span></label
-          >
           <label class="srow"
             ><span data-t="set.gfx">Graphics quality</span
             ><select id="sgfx">

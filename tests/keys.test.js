@@ -1,9 +1,13 @@
 // Keyboard play (js/keys.js): walking and talking in town, commanding in battle, and the spoken
 // descriptions of the canvas views.
-const { withPage, newGame, wait3d, ok, eq } = require('./lib');
+const { withPage, newGame, ok, eq } = require('./lib');
+
+// Waits for Stonebridge, the town in 3D, to be built and drawn.
+const town = page =>
+  page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
 
 module.exports = {
-  'arrow keys walk in town, Enter goes to the nearest place': () =>
+  'arrow keys walk in Stonebridge, Enter goes to the nearest place': () =>
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
@@ -12,56 +16,66 @@ module.exports = {
         save();
         draw();
       });
-      await wait3d(page);
+      await town(page);
+      // Open ground to the east and the north (js/stonebridge.js).
       await page.evaluate(() => {
-        TW.you.x = 600;
-        TW.you.y = 700;
-        TW.you.path = [];
+        SQ.x = -8;
+        SQ.z = 8;
+        SQ.path = [];
       });
-      const at = () => page.evaluate(() => [TW.you.x, TW.you.y]);
-      // Holds a key until your champion has gone 30 steps that way (slow machines take longer).
-      const hold = async (key, dx, dy) => {
+      const at = () => page.evaluate(() => [SQ.x, SQ.z]);
+      // Holds a key until your champion has gone 1.5 that way (slow machines take longer).
+      const hold = async (key, dx, dz, from) => {
+        await page.evaluate(([x, z]) => {
+          SQ.x = x;
+          SQ.z = z;
+          SQ.path = [];
+        }, from);
         const a = await at();
         await page.keyboard.down(key);
         await page
           .waitForFunction(
-            ([x, y, dx, dy]) => (TW.you.x - x) * dx + (TW.you.y - y) * dy > 30,
-            [a[0], a[1], dx, dy],
+            ([x, z, dx, dz]) => (SQ.x - x) * dx + (SQ.z - z) * dz > 1.5,
+            [a[0], a[1], dx, dz],
             { timeout: 25000 },
           )
           .catch(() => {});
         await page.keyboard.up(key);
         const b = await at();
         ok(
-          (b[0] - a[0]) * dx + (b[1] - a[1]) * dy > 30,
+          (b[0] - a[0]) * dx + (b[1] - a[1]) * dz > 1.5,
           `${key} walked: ${a.map(Math.round)} → ${b.map(Math.round)}`,
         );
-        ok(Math.abs((b[0] - a[0]) * dy) + Math.abs((b[1] - a[1]) * dx) < 6, `${key} went straight`);
+        ok(
+          Math.abs((b[0] - a[0]) * dz) + Math.abs((b[1] - a[1]) * dx) < 0.2,
+          `${key} went straight`,
+        );
       };
-      await hold('ArrowRight', 1, 0);
-      await hold('W', 0, -1);
+      await hold('ArrowRight', 1, 0, [-8, 8]);
+      await hold('W', 0, -1, [-4, 8]);
       await page.waitForTimeout(300);
       const still = await at();
       await page.waitForTimeout(300);
       eq(await at(), still, 'stops when the key is let go');
-      // Next to the smithy, Enter goes to it and opens its panel.
+      // In front of the Blacksmith (where the smithy now stands), Enter goes to it and opens its
+      // panel.
       await page.evaluate(() => {
-        const q = TW.places.find(q => q.key === 0);
-        TW.you.x = q.x + q.w / 2;
-        TW.you.y = q.y + q.h + 30;
-        TW.you.path = [];
-        TW.men = [TW.you];
+        const p = SBP.list.find(p => p.q && p.q.key === 0);
+        SQ.x = p.door[0];
+        SQ.z = p.door[1];
+        SQ.path = [];
         document.activeElement.blur();
       });
       await page.keyboard.press('Enter');
-      await page.waitForTimeout(100);
+      await page.waitForFunction(() => TW.msg, null, { timeout: 10000 }).catch(() => {});
       eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'Enter picked');
+      ok(await page.evaluate(() => TW.msg.includes('Smithy')), 'its panel opened');
       await page.keyboard.press('Escape');
       eq(await page.evaluate(() => TW.sel), null, 'Escape closed it');
-      // The streets are described for screen readers.
+      // The town is described for screen readers.
       await page.waitForTimeout(1100);
       const say = await page.evaluate(() => [
-        document.getElementById('tcv').getAttribute('aria-describedby'),
+        document.getElementById('t3c').getAttribute('aria-describedby'),
         document.getElementById('cvsay').textContent,
       ]);
       eq(say[0], 'cvsay', 'canvas described');
@@ -73,6 +87,40 @@ module.exports = {
       await page.waitForTimeout(300);
       await page.keyboard.up('ArrowLeft');
       eq(await at(), d, 'no walking behind the Settings dialog');
+    }),
+  'arrow keys walk the flat streets where there is no 3D, Enter goes to the nearest place': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
+        SET.t3d = false;
+        SET.town = 'walk';
+        save();
+        draw();
+      });
+      await page.evaluate(() => {
+        TW.you.x = 600;
+        TW.you.y = 700;
+        TW.you.path = [];
+      });
+      const at = () => page.evaluate(() => [TW.you.x, TW.you.y]);
+      const a = await at();
+      await page.keyboard.down('ArrowRight');
+      await page.waitForFunction(([x]) => TW.you.x - x > 30, a, { timeout: 25000 }).catch(() => {});
+      await page.keyboard.up('ArrowRight');
+      const b = await at();
+      ok(b[0] - a[0] > 30, `ArrowRight walked: ${a.map(Math.round)} → ${b.map(Math.round)}`);
+      await page.evaluate(() => {
+        const q = TW.places.find(q => q.key === 0);
+        TW.you.x = q.x + q.w / 2;
+        TW.you.y = q.y + q.h + 30;
+        TW.you.path = [];
+        TW.men = [TW.you];
+        document.activeElement.blur();
+      });
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(100);
+      eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'Enter picked');
     }),
   'number keys pick a champion in battle, arrows move them': () =>
     withPage(async page => {
@@ -139,20 +187,22 @@ module.exports = {
         save();
         draw();
       });
-      await wait3d(page);
+      await town(page);
       await page.evaluate(() => {
-        TW.you.x = 600;
-        TW.you.y = 700;
-        TW.you.path = [];
+        SQ.x = -8;
+        SQ.z = 8;
+        SQ.path = [];
       });
-      const cv = page.locator('#townwalk canvas').first(),
+      const cv = page.locator('#townwalk canvas#t3c'),
         box = await cv.boundingBox(),
         x = box.x + box.width / 4,
         y = box.y + box.height * 0.75,
-        at = () => page.evaluate(() => [TW.you.x, TW.you.y]);
+        at = () => page.evaluate(() => [SQ.x, SQ.z]);
       // A tap on open ground: nobody walks.
+      await page.evaluate(() => SBP.list.splice(0));
       await page.mouse.click(x, y);
-      eq(await page.evaluate(() => TW.you.path.length), 0, 'a ground tap gives no path');
+      await page.waitForTimeout(300);
+      eq(await page.evaluate(() => SQ.path.length), 0, 'a ground tap gives no path');
       // Put a thumb down on the left half and slide it: the stick shows and the champion walks.
       const a = await at();
       await page.mouse.move(x, y);
@@ -160,13 +210,13 @@ module.exports = {
       for (let i = 1; i <= 5; i++) await page.mouse.move(x + i * 8, y);
       ok(await page.locator('.stick:not([hidden])').count(), 'the stick shows under the thumb');
       await page
-        .waitForFunction(([x0, y0]) => Math.hypot(TW.you.x - x0, TW.you.y - y0) > 30, a, {
+        .waitForFunction(([x0, z0]) => Math.hypot(SQ.x - x0, SQ.z - z0) > 1.5, a, {
           timeout: 25000,
         })
         .catch(() => {});
       await page.mouse.up();
       const b = await at();
-      ok(Math.hypot(b[0] - a[0], b[1] - a[1]) > 30, `the stick walked (${a} to ${b})`);
+      ok(Math.hypot(b[0] - a[0], b[1] - a[1]) > 1.5, `the stick walked (${a} to ${b})`);
       eq(await page.locator('.stick:not([hidden])').count(), 0, 'the stick goes when let go');
       // In a battle the stick leads the party while exploring.
       // Level 1 can put goblins by the entrance, and monsters waking stop the march: keep them
@@ -195,35 +245,26 @@ module.exports = {
           save();
           draw();
         });
-        await wait3d(page);
-        // You stand by the well, and townsfolk wait far off so none strolls between. This is done
-        // again until the button shows: on a slow machine the town may still be settling (and
-        // placing people) when the test first moves you.
-        const lit = await page
-          .waitForFunction(
-            () => {
-              const w = TPROPS[0];
-              TW.you.x = w.x + w.w / 2;
-              TW.you.y = w.y + w.h + 30;
-              TW.you.path = [];
-              TW.men.forEach(m => {
-                if (m === TW.you) return;
-                m.x = TW.you.x + 2000;
-                m.path = [];
-                m.wait = 1e9;
-              });
-              const b = document.querySelector('#townwalk .nbub');
-              return !!b && !(/** @type {HTMLElement} */ (b).hidden);
-            },
-            null,
-            { timeout: 15000, polling: 250 },
-          )
-          .then(
-            () => true,
-            () => false,
-          );
-        ok(lit, 'a button shows near the well');
-        eq(await page.evaluate(() => nearNow('town').key === TPROPS[0]), true, 'the well is lit');
+        await town(page);
+        // You stand by the fountain (the island's well), and its button shows.
+        await page.evaluate(() => {
+          const p = SBP.list.find(p => p.pr === TPROPS[0]);
+          SQ.x = p.door[0];
+          SQ.z = p.door[1];
+          SQ.path = [];
+        });
+        await page
+          .waitForSelector('#townwalk .nbub:not([hidden])', { timeout: 15000 })
+          .catch(() => {});
+        ok(
+          await page.locator('#townwalk .nbub:not([hidden])').count(),
+          'a button shows near the well',
+        );
+        eq(
+          await page.evaluate(() => nearNow('square').key.pr === TPROPS[0]),
+          true,
+          'the well is lit',
+        );
         await page.click('#townwalk .nbub');
         eq(await page.evaluate(() => TW.sel && TW.sel.pr === TPROPS[0]), true, 'its button looks');
         // Underground: a chest near the party's leader.

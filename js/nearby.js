@@ -9,6 +9,8 @@ import { delveLeadPick, delveSeen, delveTap } from './delve.js';
 import { IN, inTap } from './interior.js';
 import { TPROPS, TW, twTap } from './townwalk.js';
 import { keyScene } from './keys.js';
+import { SQ, sqGo } from './square3d.js';
+import { SBP } from './square3dplaces.js';
 import { tfxOn } from './townfx.js';
 
 export const NEAR = {
@@ -16,6 +18,8 @@ export const NEAR = {
   keyReach: 110, // the keyboard's Enter reaches a little further
   delve: 80, // a chest or a door near the party's leader
   every: 150, // ms between looks
+  sq: 2.6, // in Stonebridge (in its units, metres and a half): how near a place's front must be
+  sqKey: 4, // and for the keyboard's Enter
 };
 /**
  * Something near: where to tap it (x, y), where it stands (fx, fy) and how big its mark is (r),
@@ -26,6 +30,7 @@ export const NEAR = {
 /** @param {string} sc @param {number} [reach] @returns {Near | null} */
 export function nearOf(sc, reach = NEAR.reach) {
   if (sc === 'raid') return nearDelve();
+  if (sc === 'square') return nearSquare(reach === NEAR.keyReach ? NEAR.sqKey : NEAR.sq);
   const G = sc === 'town' ? TW : sc === 'inside' ? IN : null;
   if (!G || !G.you) return null;
   const you = G.you;
@@ -69,6 +74,32 @@ export function nearOf(sc, reach = NEAR.reach) {
       key: q,
     };
   });
+  return best;
+}
+// In Stonebridge: the place whose front is nearest your champion.
+function nearSquare(/** @type {number} */ reach) {
+  /** @type {Near | null} */
+  let best = null,
+    bd = reach;
+  for (const p of SBP.list) {
+    const [x, y] = p.door,
+      d = Math.hypot(x - SQ.x, y - SQ.z);
+    if (d >= bd) continue;
+    bd = d;
+    const q = p.q,
+      pr = p.pr;
+    best = {
+      x,
+      y,
+      fx: x,
+      fy: y,
+      r: 1,
+      name: q ? q.n : pr.n,
+      icon: q ? (q.empty ? '🔨' : q.portal ? '🌀' : '🚪') : pr.e,
+      verb: t(q ? (q.empty ? 'near.build' : 'near.enter') : 'near.look'),
+      key: p,
+    };
+  }
   return best;
 }
 // Exploring a dungeon: a closed chest or door the party can see, near its leader.
@@ -117,12 +148,16 @@ function nearDelve() {
 // Uses the thing: the same as tapping it.
 export function nearUse(/** @type {string} */ sc, /** @type {Near} */ n) {
   if (sc === 'town') twTap(n.x, n.y);
+  else if (sc === 'square') sqGo(n.key);
   else if (sc === 'inside') inTap(n.x, n.y);
   else if (sc === 'raid') delveTap(n.x, n.y, 'use');
 }
 // Whether the thing's own panel is already open (then its button steps aside).
 function nearOpen(/** @type {string} */ sc, /** @type {Near} */ n) {
-  const sel = sc === 'town' ? TW && TW.sel : sc === 'inside' ? IN && IN.sel : null;
+  const sel =
+    sc === 'town' || sc === 'square' ? TW && TW.sel : sc === 'inside' ? IN && IN.sel : null;
+  if (sc === 'square')
+    return !!sel && ((!!sel.q && sel.q === n.key.q) || (!!sel.pr && sel.pr === n.key.pr));
   return !!sel && (sel.m === n.key || sel.q === n.key || sel.pr === n.key);
 }
 
@@ -134,7 +169,7 @@ export const nearNow = (/** @type {string} */ sc) => (ON.sc === sc ? ON.n : null
 // The button, in the view's frame (the town streets, the room, the battle map).
 function hud(/** @type {string} */ sc) {
   const host = document.querySelector(
-    sc === 'town' ? '#townwalk' : sc === 'inside' ? '#inside' : '#raid .rwrap',
+    sc === 'town' || sc === 'square' ? '#townwalk' : sc === 'inside' ? '#inside' : '#raid .rwrap',
   );
   if (!host) return null;
   let b = /** @type {HTMLButtonElement | null} */ (host.querySelector(':scope > .nbub'));

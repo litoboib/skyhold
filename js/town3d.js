@@ -260,14 +260,23 @@ export function gfxLight(l, size) {
   }
 }
 // Applies the quality to whatever 3D is showing (called when the setting changes).
+// Other 3D views' lights and scenes, for a change of quality (Stonebridge's, js/square3d.js).
+/** @type {{ id: string, light: () => any, scene: () => any }[]} */
+export const GFX_VIEWS = [];
 export function gfxApply() {
   if (!T3 || !T3.ren) return;
   T3.ren.shadowMap.enabled = gfx().shadow > 0;
   gfxLight(T3.sun, 2048);
+  for (const v of GFX_VIEWS) gfxLight(v.light(), 2048);
   if (typeof D3 !== 'undefined' && D3) (gfxLight(D3.spot, 1024), gfxLight(D3.sun, 1024));
   if (typeof I3 !== 'undefined' && I3) gfxLight(I3.sun, 1024);
   // Materials are rebuilt for the new shadow setting.
-  [T3.scene, D3 && D3.scene, typeof I3 !== 'undefined' && I3 && I3.scene].forEach(
+  [
+    T3.scene,
+    D3 && D3.scene,
+    typeof I3 !== 'undefined' && I3 && I3.scene,
+    ...GFX_VIEWS.map(v => v.scene()),
+  ].forEach(
     sc =>
       sc &&
       sc.traverse(x => {

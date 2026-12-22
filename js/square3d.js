@@ -1,21 +1,31 @@
-// A preview of Stonebridge in the game (docs/proposals/TOWN_IN_GAME.md, step 4): the Great
-// Square district in 3D, walked by your champion with the town's own rules (js/stonebridge.js).
-// Turned on in Settings; the Town's streets keep a button for it. The owner's models
+// Stonebridge, the town (docs/proposals/TOWN_IN_GAME.md, section 7): the Great Square district in
+// 3D, shown in the Town's street view (js/townwalk.js) whenever the 3D view can run, and walked by
+// your champion with the town's own rules (js/stonebridge.js). Its places, lots and portal are in
+// js/square3dplaces.js; a tap on one walks there and opens its panel. The owner's models
 // (scripts/townpacks.mjs) are downloaded by the installable app behind a loading screen; the
-// single-file game has none of them and shows grey shapes in their places. Nothing here
-// changes the save: it is a walk only.
+// single-file game has none of them and shows grey shapes in their places.
 import { wxNow } from './weather.js';
 import { tfxOn } from './townfx.js';
 import { t } from './text.js';
 import { allC, have } from './core.js';
-import { byId } from './dom.js';
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { STAIRS, TERRACE, heightAt, route, walk } from './stonebridge.js';
-import { PACK_WAIT, T3, camAim, gfxLight, gfxSkip, t3DrawnTex, t3Free, t3Fit } from './town3d.js';
+import {
+  GFX_VIEWS,
+  PACK_WAIT,
+  T3,
+  camAim,
+  gfxLight,
+  t3DrawnTex,
+  t3Ensure,
+  t3Free,
+  t3Fit,
+  t3Verify,
+} from './town3d.js';
 import { t3Man } from './town3dfig.js';
-import { TW } from './townwalk.js';
-import { draw } from './ui.js';
+import { TW, twPanel, twReach } from './townwalk.js';
+import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 
 // How far out the district reaches (its places are within 52 of the middle), how fast your
 // champion runs (units a second) and where they start: just south of the fountain.
@@ -35,15 +45,19 @@ export const KEEPERS = [
   },
 ];
 /**
- * The preview while open. dir: the stick's or the arrow keys' direction (x, z), or null; path:
- * corners to walk to after a tap.
- * @type {{ open: boolean, dir: number[] | null, path: [number, number][], x: number, z: number,
+ * Stonebridge's view. open: it is the town's view; host: the street view it draws in; dir: the
+ * stick's or the arrow keys' direction (x, z), or null; path: corners to walk to after a tap;
+ * arrive: a place was tapped, and its panel opens when your champion gets there.
+ * @type {{ open: boolean, host: HTMLElement | null, arrive: boolean, dir: number[] | null,
+ *   path: [number, number][], x: number, z: number,
  *   scene: any, cam: any, sun: any, fig: any, look: any, raf: number, last: number,
  *   loading: number, loaded: number, steps: any, standIns: Record<string, any>, yaw: number,
  *   mv: boolean, stuck: boolean, keepers: any[] }}
  */
 export const SQ = {
   open: false,
+  host: null,
+  arrive: false,
   dir: null,
   path: [],
   x: SQV.start[0],
@@ -64,10 +78,6 @@ export const SQ = {
   stuck: false,
   keepers: [],
 };
-// The preview can be offered: turned on in Settings, with the 3D town running.
-// Offer the Great Square by default in the dedicated offline edition.
-if (SET.sq == null && townUrl('fountain')?.startsWith('data:')) SET.sq = true;
-export const sqAvail = () => SET.sq === true && !!T3 && T3.ready;
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
 // champions' models), the game run from source reads them from assets/packs/, the single file
@@ -79,27 +89,6 @@ function townUrl(/** @type {string} */ name) {
   if (w.SKYHOLD_PACKS) return w.SKYHOLD_PACKS['town-' + name] || null;
   if (typeof __BUILD__ !== 'undefined') return null;
   return 'assets/packs/town-' + name + '.glb';
-}
-// A place's matrix (js/stonebridgeplaces.js keeps 12 numbers, the last row left out).
-function placeMatrix(/** @type {number[]} */ m) {
-  return new THREE.Matrix4().fromArray([
-    m[0],
-    m[1],
-    m[2],
-    0,
-    m[3],
-    m[4],
-    m[5],
-    0,
-    m[6],
-    m[7],
-    m[8],
-    0,
-    m[9],
-    m[10],
-    m[11],
-    1,
-  ]);
 }
 const lambert = (/** @type {number} */ c, /** @type {any} */ map = null) =>
   new THREE.MeshLambertMaterial({ color: c, map });
@@ -575,17 +564,46 @@ function sqBuild() {
     const o = solid(THREE.mergeGeometries(geos), lambert(0x9a9890));
     SQ.standIns[name] = o;
     scene.add(o);
+    // The grey shapes of a kind fade together when any of them stands between the camera and
+    // your champion (the single file has only these, so they must not hide you).
+    if (!/^(bench|lamp)$/.test(name))
+      obstacles.push({
+        boxes: geos.map(g => {
+          g.computeBoundingBox();
+          const b = g.boundingBox;
+          have(b);
+          return b.clone();
+        }),
+        mats: [o.material],
+        hidden: false,
+        root: o,
+      });
   }
-  // Your champion.
-  const c = (TW && TW.you && TW.you.c) || allC()[0],
-    f = t3Man({ c, x: 0, y: 0 }, scene);
-  f.ring.material.color.set('#ffd34d');
-  SQ.fig = f;
+  // A change of graphics quality reaches Stonebridge's sun and scene too (registered here, not
+  // as the file loads: js/town3d.js and this file load each other).
+  if (!GFX_VIEWS.some(v => v.id === 'sq'))
+    GFX_VIEWS.push({ id: 'sq', light: () => SQ.sun, scene: () => SQ.scene });
+  // The town's places, its building lots and the portal.
+  sbPlaces(scene);
   SQ.scene = scene;
+  sqFig();
   SQ.sun = sun;
   SQ.cam = new THREE.PerspectiveCamera(34, 1, 0.5, 120);
   SQ.look = new THREE.Vector3(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
   sqModels(byKind);
+}
+// Your champion: the one you walk as (js/townwalk.js), drawn again when you choose another.
+function sqFig() {
+  const c = (TW && TW.you && TW.you.c) || allC()[0];
+  if (!c || (SQ.fig && SQ.fig.c === c)) return;
+  if (SQ.fig) {
+    SQ.scene.remove(SQ.fig.g);
+    t3Free(SQ.fig.g);
+  }
+  const f = t3Man({ c, x: 0, y: 0 }, SQ.scene);
+  f.ring.material.color.set('#ffd34d');
+  f.c = c;
+  SQ.fig = f;
 }
 // Downloads the owner's models (where there are any) and puts each in all its places.
 function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
@@ -632,6 +650,8 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         }
         const s = SQ.standIns[name];
         if (s) {
+          const k = obstacles.findIndex(o => o.root === s);
+          if (k >= 0) obstacles.splice(k, 1);
           scene.remove(s);
           t3Free(s);
           delete SQ.standIns[name];
@@ -720,52 +740,70 @@ function sqKeepers(/** @type {number} */ dt) {
 }
 // The loading screen: shown until every model has come (or given up on).
 function sqLoadShow() {
-  const box = byId('sqload'),
-    waiting = SQ.loaded < SQ.loading;
+  const box = SQ.host && SQ.host.querySelector('#sqload');
+  if (!box) return;
+  const waiting = SQ.loaded < SQ.loading;
   box.hidden = !waiting;
   if (!waiting) return;
-  byId('sqloadn').textContent = t('sq.loaded', { n: SQ.loaded, all: SQ.loading });
+  /** @type {HTMLElement} */ (box.querySelector('#sqloadn')).textContent = t('sq.loaded', {
+    n: SQ.loaded,
+    all: SQ.loading,
+  });
   /** @type {HTMLElement} */ (box.querySelector('s')).style.width =
     Math.round((SQ.loaded / SQ.loading) * 100) + '%';
 }
 // ---------- open and close ----------
-export function sqOpen() {
-  if (!sqAvail() || SQ.open) return;
+/**
+ * Puts Stonebridge in the street view (host, js/townwalk.js): true when it can be shown there (the
+ * 3D view runs), else false and the flat streets are drawn instead. Its scene is built once, when
+ * the 3D art is ready, and kept while you are elsewhere in the game.
+ */
+export function sqMount(/** @type {HTMLElement} */ host) {
+  if (!t3Ensure()) return (SQ.open = false);
   have(T3);
-  const host = byId('sqv');
   SQ.open = true;
-  SQ.dir = null;
-  SQ.path = [];
-  host.hidden = false;
-  host.prepend(T3.ren.domElement);
-  sqBuild();
-  SQ.last = 0;
-  SQ.raf = requestAnimationFrame(sqLoop);
-  byId('sqback').focus();
+  SQ.host = host;
+  const cv = T3.ren.domElement;
+  if (cv.parentNode !== host) host.prepend(cv);
+  if (controls.parentNode !== host) host.append(controls);
+  if (!SQ.scene && !T3.ready) {
+    SQ.loading = 1;
+    SQ.loaded = 0;
+  }
+  sqLoadShow();
+  return true;
 }
-export function sqClose() {
-  if (!SQ.open) return;
-  animateSquare = null;
-  SQ.open = false;
-  fingers.clear();
-  obstacles.length = 0;
-  cancelAnimationFrame(SQ.raf);
-  byId('sqv').hidden = true;
-  if (SQ.scene) t3Free(SQ.scene);
-  SQ.scene = SQ.fig = SQ.steps = null;
-  SQ.standIns = {};
-  SQ.keepers = [];
-  draw();
-}
-// ---------- every frame ----------
-function sqLoop(/** @type {number} */ now) {
-  if (!SQ.open) return;
-  SQ.raf = requestAnimationFrame(sqLoop);
-  if (gfxSkip(now, SQ.last) || document.hidden) return;
-  const dt = Math.min(0.05, SQ.last ? (now - SQ.last) / 1000 : 0);
-  SQ.last = now;
+// ---------- every frame (from the street view's loop) ----------
+export function sqFrame(/** @type {number} */ dt) {
+  have(T3);
+  if (!SQ.scene) {
+    if (!T3.ready) return;
+    sqBuild();
+  }
   sqStep(dt);
   sqDraw(dt);
+}
+/**
+ * Goes to a place (a tap on it, its button when near, the Enter key): walks to its front, where
+ * its panel opens.
+ * @param {import('./square3dplaces.js').SbPlace} place
+ */
+export function sqGo(place) {
+  if (TW) {
+    TW.sel = place.q ? { q: place.q } : { pr: place.pr };
+    TW.msg = '';
+    twPanel();
+  }
+  SQ.stuck = false;
+  SQ.arrive = true;
+  SQ.path = route(SQ.x, SQ.z, place.door[0], place.door[1]);
+  if (!SQ.path.length) sqArrive();
+}
+// At a tapped place: its panel opens (js/townwalk.js).
+function sqArrive() {
+  if (!SQ.arrive) return;
+  SQ.arrive = false;
+  twReach();
 }
 // Your champion walks: the stick or the keys steer, else they follow the corners of a tap's way.
 export function sqStep(/** @type {number} */ dt) {
@@ -774,6 +812,13 @@ export function sqStep(/** @type {number} */ dt) {
     sp = SQV.speed * dt;
   if (SQ.dir) {
     SQ.path = [];
+    // Steering away from a place closes its panel.
+    if (TW && TW.sel) {
+      SQ.arrive = false;
+      TW.sel = null;
+      TW.msg = '';
+      twPanel();
+    }
     const [dx, dz] = SQ.dir,
       c = Math.cos(lens.angle),
       s = Math.sin(lens.angle);
@@ -783,8 +828,10 @@ export function sqStep(/** @type {number} */ dt) {
   } else if (SQ.path.length) {
     const [tx, tz] = SQ.path[0],
       d = Math.hypot(tx - SQ.x, tz - SQ.z);
-    if (d < 0.12) SQ.path.shift();
-    else {
+    if (d < 0.12) {
+      SQ.path.shift();
+      if (!SQ.path.length) sqArrive();
+    } else {
       const k = Math.min(d, sp) / d,
         p = walk(SQ.x, SQ.z, (tx - SQ.x) * k, (tz - SQ.z) * k);
       // Stopped short (nudged off the way): look for a way again from here, once.
@@ -792,6 +839,7 @@ export function sqStep(/** @type {number} */ dt) {
         const goal = SQ.path[SQ.path.length - 1];
         SQ.path = SQ.stuck ? [] : route(SQ.x, SQ.z, goal[0], goal[1]);
         SQ.stuck = true;
+        if (!SQ.path.length) sqArrive();
       } else SQ.stuck = false;
       SQ.x = p.x;
       SQ.z = p.z;
@@ -804,8 +852,13 @@ export function sqStep(/** @type {number} */ dt) {
 }
 function sqDraw(/** @type {number} */ dt) {
   have(T3);
-  const host = byId('sqv'),
-    W = host.clientWidth,
+  const host = SQ.host;
+  if (!host || !host.isConnected) return;
+  // Back from a room or a battle, which drew in the same 3D view: take it back.
+  if (T3.ren.domElement.parentNode !== host) host.prepend(T3.ren.domElement);
+  sqFig();
+  sbPlaces(SQ.scene);
+  const W = host.clientWidth,
     H = host.clientHeight,
     f = SQ.fig;
   if (!W || !H || !f) return;
@@ -837,38 +890,38 @@ function sqDraw(/** @type {number} */ dt) {
   offset.add(look);
   SQ.cam.lookAt(look);
   clearSight(SQ.cam, y);
+  sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
   SQ.cam.updateMatrixWorld();
   SQ.sun.position.set(look.x - 9, look.y + 22, look.z + 12);
   SQ.sun.target.position.copy(look);
   animateSquare?.(dt);
   T3.ren.render(SQ.scene, SQ.cam);
+  // A picture that stays blank turns 3D off (js/town3d.js).
+  t3Verify();
 }
-// A tap on the view: walk there, round whatever is in the way.
+// A tap on the view: on a place, walk to it.
 export function sqTap(/** @type {number} */ px, /** @type {number} */ py) {
   if (!SQ.open || !SQ.cam) return;
-  const r = byId('sqv').getBoundingClientRect(),
-    ray = new THREE.Raycaster(),
-    flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
-    hit = new THREE.Vector3();
+  const r = /** @type {HTMLElement} */ (SQ.host).getBoundingClientRect(),
+    ray = new THREE.Raycaster();
   ray.setFromCamera(
     new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1),
     SQ.cam,
   );
-  // The ground at the height found there (twice, so a tap on the terrace lands on its top).
-  let y = heightAt(SQ.x, SQ.z);
-  for (let i = 0; i < 3; i++) {
-    flat.constant = -y;
-    if (!ray.ray.intersectPlane(flat, hit)) return;
-    y = heightAt(hit.x, hit.z);
+  // A place (a building, a lot, the portal, a stall): walk to its front, and open its panel there.
+  const place = sbPick(ray.ray);
+  if (place) return sqGo(place);
+  // Open ground: nothing to go to (the stick walks, js/stick.js), as in the town before; an open
+  // panel closes.
+  if (TW) {
+    TW.sel = null;
+    TW.msg = '';
+    twPanel();
   }
-  SQ.path = route(SQ.x, SQ.z, hit.x, hit.z);
-  SQ.stuck = false;
 }
-byId('sqback').onclick = sqClose;
 // Stonebridge has its own camera. World navigation stays in the square's original coordinates.
 const lens = { angle: 0, distance: 1.62 },
   fingers = new Map();
-const view = byId('sqv');
 let pinch = 0;
 const scaleView = value => {
   lens.distance = Math.max(1.04, Math.min(2.5, value));
@@ -897,11 +950,13 @@ for (const [label, icon, action] of /** @type {[string,string,()=>void][]} */ ([
   b.onclick = action;
   controls.append(b);
 }
-view.append(controls);
-view.addEventListener(
+// The view's gestures: on Stonebridge's canvas in the street view only.
+const onView = (/** @type {Event} */ e) =>
+  SQ.open && !!SQ.host && e.target instanceof HTMLCanvasElement && e.target.parentNode === SQ.host;
+document.addEventListener(
   'wheel',
   e => {
-    if (!SQ.open || e.ctrlKey) return;
+    if (!onView(e) || e.ctrlKey) return;
     e.preventDefault();
     scaleView(lens.distance * Math.exp(Math.sign(e.deltaY) * 0.11));
   },
@@ -911,9 +966,9 @@ function gap() {
   const [a, b] = fingers.values();
   return Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
 }
-view.addEventListener('pointerdown', e => {
-  if (!SQ.open || !(e.target instanceof HTMLCanvasElement) || e.button !== 0) return;
-  e.target.setPointerCapture(e.pointerId);
+document.addEventListener('pointerdown', e => {
+  if (!onView(e) || e.button !== 0) return;
+  /** @type {HTMLCanvasElement} */ (e.target).setPointerCapture(e.pointerId);
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, tap: true });
   if (fingers.size > 1) {
     for (const f of fingers.values()) f.tap = false;
@@ -966,7 +1021,9 @@ function clearSight(cam, y) {
     ray = new THREE.Raycaster(eye, dir.normalize()).ray,
     hit = new THREE.Vector3();
   for (const obj of obstacles) {
-    const hide = !!ray.intersectBox(obj.box, hit) && hit.distanceToSquared(eye) < limit;
+    const hide = (obj.boxes || [obj.box]).some(
+      (/** @type {any} */ b) => !!ray.intersectBox(b, hit) && hit.distanceToSquared(eye) < limit,
+    );
     if (obj.hidden === hide) continue;
     obj.hidden = hide;
     for (const mat of obj.mats) {
@@ -977,6 +1034,3 @@ function clearSight(cam, y) {
     }
   }
 }
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && SQ.open) sqClose();
-});

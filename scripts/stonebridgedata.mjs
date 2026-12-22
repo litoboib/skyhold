@@ -207,7 +207,9 @@ const places = await page.evaluate(R => {
     models = Object.fromEntries(
       used.map(n => [n, { box: GREYBOX.models[n].box.map(r4), tint: r4(GREYBOX.models[n].tint) }]),
     );
-  return { models, placed };
+  // The building lots, in plot order: middle (x, z), turn, width and depth.
+  const lots = GREYBOX.lots.map(l => [l.x, l.z, l.turn, l.w, l.d].map(r4));
+  return { models, placed, lots };
 }, 52);
 await browser.close();
 server.close();
@@ -220,8 +222,9 @@ writeFileSync(
 // made by scripts/stonebridgedata.mjs from the grey box: do not edit by hand, run that again.
 // models: each model's box as loaded (min x, y, z, max x, y, z) and its tint (a colour scale);
 // placed: [model, then the matrix from the model's own space to the town's, by columns, its
-// last row (0, 0, 0, 1) left out].
-/** @type {{ models: Record<string, { box: number[], tint: number }>, placed: [string, ...number[]][] }} */
+// last row (0, 0, 0, 1) left out]; lots: the building lots in plot order, each [x, z, turn,
+// width, depth] (its front, +z before the turn, faces the square).
+/** @type {{ models: Record<string, { box: number[], tint: number }>, placed: [string, ...number[]][], lots: number[][] }} */
 export const PLACES = ${JSON.stringify(places)};
 `,
     { ...(await prettier.resolveConfig(placesFile)), filepath: placesFile },

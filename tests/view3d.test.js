@@ -22,7 +22,7 @@ module.exports = {
       const missing = await page.evaluate(n => n.filter(k => THREE[k] === undefined), names);
       eq(missing, [], 'missing from vendor/three.min.js (run scripts/vendor3d.js)');
     }),
-  'the town shows in 3D and taps select and walk': () =>
+  'the town shows in 3D (Stonebridge) and a tap on a building goes to it': () =>
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
@@ -32,24 +32,26 @@ module.exports = {
         draw();
       });
       await wait3d(page);
-      await page.evaluate(() => {
-        TW.you.x = 330;
-        TW.you.y = 540;
-        TW.you.path = [];
-        T3.look = null;
-      });
+      await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
       // The first drawn frames are checked (T3.ok) a moment after the view starts: wait for that.
       await page.waitForFunction(() => T3.ok || t3Broken, null, { timeout: 30000 });
-      const state = await page.evaluate(() => [TW.on3d, T3.ok, t3Broken]);
-      eq(state, [true, true, false], '3D town on, picture checked, not broken');
-      // The camera catches up with your champion, moved above: aim once it has stopped.
+      const state = await page.evaluate(() => [TW.on3d, TW.sb, T3.ok, t3Broken]);
+      eq(state, [true, true, true, false], 'Stonebridge on, picture checked, not broken');
+      // Your champion stands in front of the Blacksmith (where the smithy now is); the camera
+      // catches up, then the smithy is tapped.
+      await page.evaluate(() => {
+        const p = SBP.list.find(p => p.q && p.q.key === 0);
+        SQ.x = p.door[0];
+        SQ.z = p.door[1] + 3;
+        SQ.path = [];
+      });
       await page.evaluate(
         () =>
           new Promise(done => {
             let last = '',
               still = 0;
             const look = () => {
-              const p = T3.cam.position
+              const p = SQ.cam.position
                 .toArray()
                 .map(v => v.toFixed(3))
                 .join();
@@ -61,42 +63,25 @@ module.exports = {
             look();
           }),
       );
-      // Tap the smithy.
       const pt = await page.evaluate(() => {
-        const q = TW.places.find(q => q.key === 0),
-          v = new THREE.Vector3((q.x + q.w / 2) * T3S, 1.4, (q.y + q.h / 2) * T3S).project(T3.cam),
-          r = document.getElementById('tcv').getBoundingClientRect();
+        const p = SBP.list.find(p => p.q && p.q.key === 0),
+          v = p.box.getCenter(new THREE.Vector3()).project(SQ.cam),
+          r = SQ.host.getBoundingClientRect();
         return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
       });
       await page.mouse.click(pt.x, pt.y);
       await page.waitForFunction(() => TW.sel && TW.sel.q, null, { timeout: 5000 }).catch(() => {});
       eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'tapped building');
-      // Tap the ground: your champion walks there.
-      const before = await page.evaluate(() => [TW.you.x, TW.you.y]);
-      const g = await page.evaluate(() => {
-        const r = document.getElementById('tcv').getBoundingClientRect();
-        return [r.left + r.width * 0.2, r.top + r.height * 0.5];
-      });
-      await page.mouse.click(g[0], g[1]);
-      // Up to 8 seconds: slow machines (GitHub's) draw software 3D at a few frames a second.
-      await page
-        .waitForFunction(b => Math.hypot(TW.you.x - b[0], TW.you.y - b[1]) > 20, before, {
-          timeout: 8000,
-        })
-        .catch(() => {});
-      ok(
-        await page.evaluate(b => Math.hypot(TW.you.x - b[0], TW.you.y - b[1]) > 20, before),
-        'did not walk',
-      );
-      // The Settings switch drops to 2D and back.
+      ok(await page.evaluate(() => SQ.arrive && SQ.path.length > 0), 'on the way to it');
+      // The Settings switch drops to the flat streets.
       await page.evaluate(() => {
         SET.t3d = false;
         draw();
       });
       await page.waitForTimeout(300);
       eq(
-        await page.evaluate(() => [TW.on3d, !!document.getElementById('t3c')]),
-        [false, false],
+        await page.evaluate(() => [TW.on3d, TW.sb, !!document.querySelector('#townwalk #t3c')]),
+        [false, false, false],
         '2D when off',
       );
     }),
@@ -176,6 +161,8 @@ module.exports = {
         draw();
       });
       await wait3d(page);
+      // Stonebridge, the town in 3D.
+      await page.waitForFunction(() => SQ.open && SQ.scene, null, { timeout: 60000 });
       const at = q =>
         page.evaluate(async q => {
           SET.gfx = q;
@@ -184,7 +171,7 @@ module.exports = {
           const cv = T3.ren.domElement;
           return [
             T3.ren.shadowMap.enabled,
-            T3.sun.castShadow,
+            SQ.sun.castShadow,
             Math.round((cv.width / cv.clientWidth) * 10) / 10,
           ];
         }, q);

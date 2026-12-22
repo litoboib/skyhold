@@ -1069,9 +1069,6 @@ export const TEXT = {
   'wander.reserve': 'In the reserve with no job, so wandering the town.',
 
   // ---------- the Stonebridge preview (js/square3d.js) ----------
-  'sq.go': 'Stonebridge',
-  'sq.back': 'Leave Stonebridge',
-  'sq.title': 'Stonebridge · Great Square',
   'sq.loading': 'Loading Stonebridge…',
   'sq.loaded': '{n} of {all} buildings',
   'sq.turnLeft': 'Turn the view left',
@@ -1079,8 +1076,13 @@ export const TEXT = {
   'sq.zoomIn': 'Zoom in',
   'sq.zoomOut': 'Zoom out',
   'sq.resetView': 'Face north again',
-  'sq.hint': 'Tap to walk · Steer on the left · Pinch or scroll to zoom',
-  'set.sq': 'Stonebridge preview (the Great Square)',
+  'sq.lot': 'Empty lot',
+  'sq.place.chamber': '✨ The Inn · summoning',
+  'sq.place.synth': '🔮 Enchanter · synthesizer',
+  'sq.place.guard': '🛡️ Town Hall · guard',
+  'sq.place.lodge': '🛏️ Budget Inn · champions',
+  'sq.place.wild': '🧭 Explorers’ Guild · Wildgate',
+  'sq.place.portal': '🌀 Dungeon portal',
 
   // ---------- the town streets (js/townwalk.js) ----------
   'walk.start':

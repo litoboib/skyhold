@@ -31,6 +31,8 @@ let waiting = 0;
 /** @type {Set<() => void>} */
 const pending = new Set();
 
+// How many frames the live figure (on a champion's page) has drawn: tests wait for the first.
+export const FIG_SHOWN = { n: 0 };
 // True once the town's 3D art has loaded (the figures come from it); false without 3D.
 export function figReady() {
   if (ST && ST.broken) return false;
@@ -210,6 +212,7 @@ function tick(/** @type {number} */ now) {
     if (SET.anim !== false) s.fig.mixer.update(Math.min(0.1, (now - s.last) / 1000));
     s.last = now;
     render(s);
+    FIG_SHOWN.n++;
   }
   s.raf = requestAnimationFrame(tick);
 }

@@ -69,7 +69,9 @@ with no home and stay at an inn (details to design with the owner).
   box (`tools/greybox/`) is where buildings are placed. After moving a building or changing a
   model there, run `node scripts/stonebridgedata.mjs` (what blocks walking and where each model
   stands) then `node scripts/townpacks.mjs` (the game's lighter copies, `assets/packs/town-*`).
-  The preview (Settings, "Stonebridge preview") is `js/square3d.js`.
+  Stonebridge is the Town whenever 3D runs (`js/square3d.js`, its places and lots in
+  `js/square3dplaces.js`); phones without 3D still get the flat island streets until step 2 of
+  docs/proposals/TOWN_IN_GAME.md, section 7.
 - Randomness that changes what happens goes through `rand()` in core.js (visual touches may use
   Math.random, only in the files lint allows), so a seed (`SKYHOLD_SEED`) replays a game.
 
