@@ -38,8 +38,10 @@ module.exports = {
         });
         const [n, , , , , , items] = a;
         eq(a, [n, 40 - 3 * n, 2 * n, true, 0, 0, items], 'food');
-        await page.reload();
-        await page.waitForFunction(() => window.R?.mist, {}, { timeout: 10000 });
+        // Opening a saved trip builds its whole map as the game starts: a slow, busy machine
+        // (GitHub's) can take most of a minute, as it can to show the lobby (newGame).
+        await page.reload({ timeout: 60000 });
+        await page.waitForFunction(() => window.R?.mist, {}, { timeout: 60000 });
         eq(
           await page.evaluate(() => {
             const state = [
@@ -70,7 +72,7 @@ module.exports = {
           ],
           'resume',
         );
-        await page.reload();
+        await page.reload({ timeout: 60000 });
         eq(
           await page.evaluate(() => [S.manaCrystals, S.stash.length, !!R]),
           [10, items + 1, false],

@@ -9,6 +9,22 @@ const counts = page =>
     const m = T3.ren.info.memory;
     return { textures: m.textures, geometries: m.geometries };
   });
+// The counts once they stop changing: some shared pieces load a moment after a view opens, and
+// on a slow machine (GitHub's) later than a fixed pause allows. Read every half second until three
+// readings in a row agree (a minute at most).
+async function settled(page) {
+  let last = '',
+    same = 0,
+    now = await counts(page);
+  for (let i = 0; i < 120 && same < 2; i++) {
+    await page.waitForTimeout(500);
+    now = await counts(page);
+    const key = JSON.stringify(now);
+    same = key === last ? same + 1 : 0;
+    last = key;
+  }
+  return now;
+}
 // Three more visits may add one late piece of a shared cache (on a slow machine it can arrive
 // after the first two), but a leak adds at least one for every visit.
 const same = (now, was, what) =>
@@ -48,13 +64,13 @@ module.exports = {
       };
       await room();
       await room();
-      const afterRoom = await counts(page);
+      const afterRoom = await settled(page);
       for (let i = 0; i < 3; i++) await room();
-      same(await counts(page), afterRoom, 'after three more rooms');
+      same(await settled(page), afterRoom, 'after three more rooms');
       await dungeon();
       await dungeon();
-      const afterDungeon = await counts(page);
+      const afterDungeon = await settled(page);
       for (let i = 0; i < 3; i++) await dungeon();
-      same(await counts(page), afterDungeon, 'after three more dungeons');
+      same(await settled(page), afterDungeon, 'after three more dungeons');
     }),
 };
