@@ -820,6 +820,7 @@ export function sqStand(/** @type {number} */ x, /** @type {number} */ z) {
 export function sqGo(place) {
   if (TW) {
     TW.sel = place.q ? { q: place.q } : { pr: place.pr };
+    TW.pickWho = false;
     TW.msg = '';
     twPanel();
   }
@@ -834,6 +835,7 @@ export function sqGo(place) {
  */
 export function sqMeet(m) {
   TW.sel = { m };
+  TW.pickWho = false;
   TW.msg = '';
   twPanel();
   const d = Math.hypot(SQ.x - m.x, SQ.z - m.z),
@@ -859,10 +861,11 @@ export function sqStep(/** @type {number} */ dt) {
     sp = SQV.speed * dt;
   if (SQ.dir) {
     SQ.path = [];
-    // Steering away from a place closes its panel.
-    if (TW && TW.sel) {
+    // Steering also dismisses Walk as when no destination is selected.
+    if (TW && (TW.sel || TW.pickWho)) {
       SQ.arrive = false;
       TW.sel = null;
+      TW.pickWho = false;
       TW.msg = '';
       twPanel();
     }

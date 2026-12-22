@@ -443,6 +443,48 @@ module.exports = {
       noErrors(page);
     }),
 
+  'Walk as closes on steering or choosing a destination before arrival': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        for (const c of allC()) c.idle = { k: 'wander', h: 9 };
+      });
+      const results = await page.evaluate(() => {
+        const check = action => {
+          sqStand(0, 11);
+          TW.sel = null;
+          TW.pickWho = false;
+          document.querySelector('[data-ta="pick"]').click();
+          const panel = document.getElementById('tpan'),
+            opened = !!panel.querySelector('[data-ta="who"]');
+          action();
+          return [opened, !TW.pickWho && panel.hidden, SQ.arrive && SQ.path.length > 0];
+        };
+        return [
+          check(() => {
+            SQ.dir = [1, 0];
+            sqStep(0.05);
+            SQ.dir = null;
+          }),
+          check(() => sqGo(SBP.list.find(p => p.q?.key === 'portal'))),
+          check(() => {
+            const person = TW.men.find(m => m !== TW.you);
+            Object.assign(person, { x: 0, z: -8 });
+            sqMeet(person);
+          }),
+        ];
+      });
+      eq(
+        results,
+        [
+          [true, true, false],
+          [true, true, true],
+          [true, true, true],
+        ],
+        'opened, closed, walking',
+      );
+      noErrors(page);
+    }),
+
   'the panel in town never shows what is over: a lot built on, the list of who to walk as': () =>
     withPage(async page => {
       await intoTown(page);
