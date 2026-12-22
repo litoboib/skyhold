@@ -481,7 +481,11 @@ export function delveStep(dt) {
     R.fx.push({ k: 'puff', x: d.x, y: d.y, t: 0.5 });
   });
   (m.chests || []).forEach(c => {
-    if (!c.open && alive.some(u => rdist(u, c) < DELVE.reach)) delveChest(c);
+    if (!c.open) {
+      const near = alive.some(u => rdist(u, c) < DELVE.reach);
+      if (!near) c.blocked = false;
+      else if (!c.blocked) delveChest(c);
+    }
   });
   // Monsters waking stop the march, so you choose what happens next.
   const fight = R.gobs.some(g => g.aggro && !g.dead);
@@ -536,6 +540,7 @@ function delveChest(c) {
   c.open = true;
   if (R.mist) {
     raidToast(gatherMist(R, c));
+    if (!c.open) return;
     R.fx.push({ k: 'ring', x: c.x, y: c.y, r: 28, t: 0.7, col: '#b4ffd6' });
     emit('sound', 'win');
     return;

@@ -1,3 +1,4 @@
+import { contractTarget, contractBeacon } from './contractmarker.js';
 // Drawing a battle on the flat map: ground, scenery, monsters, champions, marks and effects.
 // ---------- drawing (all original, procedural art) ----------
 // Dungeon break scenery: the broken portal, the town wall and gate, and the houses behind it.
@@ -788,6 +789,16 @@ export function raidDraw() {
   fxDraw(x);
   fxMotes(x, ox, oy, V, vh);
   if (R.ex && !R.auto) delveDark(x, cv, ox, oy, sc, V, vh);
+  const contract = contractTarget(R);
+  if (contract && vis(contract.x, contract.y, 50))
+    contractBeacon(
+      x,
+      contract,
+      contract.x,
+      contract.y,
+      R.t,
+      Math.min(52, Math.max(18, contract.y - oy - 20)),
+    );
   x.textAlign = 'center';
   R.txt.forEach(t => {
     // Crits pop in large, then settle.

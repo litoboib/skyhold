@@ -1,3 +1,4 @@
+import { loadInfo } from './pack.js';
 // Camp times use the simulation clock. The world and approaching hunters keep moving.
 import { t } from './text.js';
 const SLEEP = 4;
@@ -45,6 +46,7 @@ export function tickCamp(r, dt) {
     100,
     m.fatigue +
       dt *
+        (loadInfo(r).heavy ? 1.25 : 1) *
         (m.region === 'frost' ? 1.4 : 1.15) *
         (m.weather === 'Blizzard' ? 1.5 : m.weather === 'Rain' ? 1.25 : 1),
   );

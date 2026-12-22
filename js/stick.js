@@ -103,6 +103,7 @@ document.addEventListener(
   'pointerdown',
   e => {
     const tg = /** @type {Element} */ (e.target);
+    if (tg.closest?.('#sqv canvas') && !e.isPrimary) return resetStick();
     if (held || !tg.closest || !tg.closest(VIEWS)) return;
     const scene = keyScene();
     if (!scene) return;

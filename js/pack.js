@@ -1,0 +1,78 @@
+// A shared expedition pack. Unit weights are game units, not kilograms.
+// Capacity is fixed at departure so a death cannot delete existing loot.
+import { save } from './core.js';
+import { BASES, GEAR } from './gear.js';
+import { t } from './text.js';
+import { repairField, hasWear } from './wear.js';
+
+export function itemWeight(item) {
+  if (!item) return 0;
+  if (item.q) return item.q;
+  const armor = BASES[item.b]?.wt;
+  if (armor) return armor === 'heavy' ? 3 : armor === 'medium' ? 2 : 1;
+  if (GEAR[item.k]?.hands === 2) return 4;
+  if (['shield', 'chest', 'weapon1h'].includes(item.k)) return 3;
+  return 1;
+}
+function measure(team, m) {
+  let weight =
+    (m.rations ?? m.food) + m.kits * 2 + Number(!!m.lantern) + (m.wood || 0) + (m.stone || 0);
+  for (const c of team) {
+    for (const it of Object.values(c.eq || {})) weight += itemWeight(it);
+    for (const it of c.inv || []) weight += itemWeight(it);
+  }
+  for (const it of m.gear || []) weight += itemWeight(it);
+  const capacity = 8 + 26 * team.length + (m.frame ? 12 : 0);
+  return {
+    weight,
+    capacity,
+    heavy: weight > capacity * 0.75,
+    free: Math.max(0, capacity - weight),
+  };
+}
+export const previewLoad = (s, p) => measure(s.champs, p);
+export const loadInfo = r =>
+  measure(
+    r.units.map(u => u.c),
+    r.mist,
+  );
+
+/** @type {[string, number, number, number][]} */
+const recipes = [
+  ['kits', 3, 1, 0],
+  ['mend', 1, 3, 0],
+  ['torch', 2, 2, 1],
+  ['dropWood', 1, 0, 0],
+  ['dropStone', 0, 1, 0],
+];
+function available(r, id, w, s, c) {
+  const m = r.mist;
+  if (!r.speed || r.over || m.sleepUntil || m.wood < w || m.stone < s || m.crystals < c)
+    return false;
+  if (id === 'dropWood' || id === 'dropStone') return true;
+  if (r.gobs.some(g => g.aggro && !g.dead) || r.units.some(u => !u.dead && u.cast)) return false;
+  if (id === 'mend') return hasWear(r);
+  return id !== 'torch' || !m.lantern;
+}
+export function fieldRecipes(r) {
+  return recipes.map(([id, w, s, c]) => ({
+    id,
+    label: t('field.' + id),
+    cost: t('field.cost.' + id),
+    enabled: available(r, id, w, s, c),
+  }));
+}
+export function craft(r, id) {
+  const row = recipes.find(a => a[0] === id);
+  if (!r?.mist || !row || !available(r, ...row)) return t('field.unavailable');
+  const [, w, s, c] = row,
+    m = r.mist;
+  if (id === 'mend' && !repairField(r)) return t('field.unavailable');
+  m.wood -= Number(w);
+  m.stone -= Number(s);
+  m.crystals -= Number(c);
+  if (id === 'kits') m.kits++;
+  if (id === 'torch') m.lantern = true;
+  save();
+  return t('field.done.' + id);
+}

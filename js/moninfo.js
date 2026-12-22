@@ -46,7 +46,7 @@ export function infoShow(g) {
     el = (/** @type {string} */ k) => (ELS[k] ? ELS[k].e + ' ' + ELS[k].n : '-'),
     row = (/** @type {string} */ k, /** @type {string | number} */ v, cls = '') =>
       `<tr><td>${t(k)}</td><td${cls ? ` class="${cls}"` : ''}>${v}</td></tr>`;
-  box.innerHTML = `<b>${K.e || F.e} ${K.n || F.n}${R.mist ? ' · ◆ ' + g.crystals : ''}${g.boss ? ' 👑' : ''}</b>${K.d ? `<small>${R.mist ? '<strong class="mistActivity"></strong> · ' : ''}${K.d}</small>` : ''}<i class="rihp"><i></i></i><table>${row('mon.hp', '', 'rihpn')}${row('mon.atk', Math.round(g.atk * 10) / 10)}${row('mon.def', g.def)}${row('mon.agi', g.agi || 0)}${row('mon.weak', el(F.weak))}${row('mon.resist', el(F.resist))}${row('mon.hit', t('mon.hitV', { p: hitChance(RAID.acc, g.agi || 0), a: hitChance(RAID.acc + RAID.accArcher, g.agi || 0) }))}${K.inflict ? row('mon.inflict', t('mon.inflictV', { ail: AILMENTS[K.inflict[0]].n, p: Math.round(K.inflict[1] * 100) })) : ''}</table>`;
+  box.innerHTML = `<b>${K.e || F.e} ${g.elite || K.n || F.n}${R.mist ? ' · ◆ ' + g.crystals : ''}${g.boss ? ' 👑' : ''}</b>${K.d ? `<small>${R.mist ? '<strong class="mistActivity"></strong> · ' : ''}${K.d}</small>` : ''}<i class="rihp"><i></i></i><table>${row('mon.hp', '', 'rihpn')}${row('mon.atk', Math.round(g.atk * 10) / 10)}${row('mon.def', g.def)}${row('mon.agi', g.agi || 0)}${row('mon.weak', el(F.weak))}${row('mon.resist', el(F.resist))}${row('mon.hit', t('mon.hitV', { p: hitChance(RAID.acc, g.agi || 0), a: hitChance(RAID.acc + RAID.accArcher, g.agi || 0) }))}${K.inflict ? row('mon.inflict', t('mon.inflictV', { ail: AILMENTS[K.inflict[0]].n, p: Math.round(K.inflict[1] * 100) })) : ''}</table>`;
   box.hidden = false;
   infoDraw();
 }
