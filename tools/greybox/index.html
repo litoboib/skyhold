@@ -439,13 +439,15 @@
         }
         // The grand stair up the Keep's road, with stone cheeks either side, and the Church
         // stair: both come down into the square.
-        // The grand stair's model has its cheeks and corner posts (standing 0.7 above the
-        // terrace) built in.
+        // The grand stair's model (Tripo, carved stone with urns on its posts) has its cheeks
+        // and corner posts built in; its top step is GRAND_TOP of its height up, the posts and
+        // urns above that, so it is stretched to put that step level with the terrace.
+        const GRAND_TOP = 0.722;
         for (const s of [byName('Grand Stair'), byName('Church Stair')]) {
           const cheeks = s.kind === 'grand',
             width = s.width,
             down = Math.atan2(-s.dx, -s.dz);
-          const len = flight(s, cheeks ? { wide: width + 1.4, high: H + 0.7 } : {});
+          const len = flight(s, cheeks ? { wide: width + 1.4, high: (H + 0.05) / GRAND_TOP } : {});
           if (cheeks)
             for (const side of [-1, 1]) {
               const ox = Math.cos(down) * side * (width / 2 + 0.35),
