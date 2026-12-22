@@ -56,6 +56,10 @@ export const baseOf = it => (it && BASES[it.b]) || {};
 export const itemIcon = it => (isCon(it) ? CONSUMABLE[it.k].e : gearOf(it.k).e);
 export const itemSub = it => (isCon(it) ? '×' + it.q : '+' + it.p + (it.r ? ELS[it.r].e : ''));
 const isWeapon = k => !!GEAR[k] && !!GEAR[k].grp && GEAR[k].grp !== 'shield';
+// Items from existing saves begin at full durability.
+export const durability = it =>
+  Number.isFinite(it?.durability) ? Math.max(0, Math.min(100, it.durability)) : 100;
+export const lowCondition = it => durability(it) < 30;
 // What one item adds, by its kind's stat table, its power and its grade.
 export function itemStats(it) {
   const G = gearOf(it.k),
@@ -65,7 +69,10 @@ export function itemStats(it) {
     // A hair off before ceil, so that 6 × 1/3 cannot round up to 3.
     rd = (B.rd || G.rd) === 'ceil' ? x => Math.ceil(x - 1e-9) : Math.round,
     q = {};
-  for (const s in st) q[s] = rd(p * st[s]);
+  for (const s in st) {
+    const value = rd(p * st[s]);
+    q[s] = lowCondition(it) ? value - Math.floor(value * 0.2) : value;
+  }
   return q;
 }
 // An item's stats as text: "+12 health · +2 defense".

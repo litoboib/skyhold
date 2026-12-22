@@ -1,5 +1,7 @@
 // Island map: building art, terrain, detail panels, build bar, map actions.
 import { t } from './text.js';
+import { previewLoad } from './pack.js';
+import { board } from './contracts.js';
 import { ELS, PARTY_MAX, SUMMON_GOLD } from './champions.js';
 import { MONSTER } from './monsters.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
@@ -214,19 +216,33 @@ export function panelHtml(side) {
     btn = `<button class="pb" data-act="enter" ${!full || UI.busy ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
     if (UI.sel === 1) {
       const plan = expeditionPlan(S.champs.length, packing);
+      const load = previewLoad(S, plan);
       const missing = shortage(S, plan);
+      const burden = load.weight > load.capacity ? 'over' : load.heavy ? 'heavy' : 'light';
+      const pct = Math.min(100, (100 * load.weight) / Math.max(1, load.capacity));
       const pick = (key, label, active) =>
         `<button type="button" data-act="pack-${key}" aria-pressed="${active}">${label}</button>`;
       const frost = plan.region === 'frost';
       const choices = `<div class="mistChoices">
         <div>${pick('woods', t('map.mist.woods'), !frost)}${pick('frost', t('map.mist.frost'), frost)}</div>
         <p>${t(frost ? 'map.mist.frostTip' : 'map.mist.woodsTip')}</p>
+        ${contractChoices()}
         <div>${pick('short', t('map.mist.short'), plan.duration === 90)}${pick('long', t('map.mist.long'), plan.duration === 180)}</div>
         <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>
         <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
-        <p>${t('map.mist.wood', { n: plan.timber, have: Math.floor(S.res.wood) })}</p>
         <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: 2 }), plan.lantern)}</div>
-        <p>${t('map.mist.night')}</p></div>`;
+        <p>${t('map.mist.night')}</p>
+        <label class="packFrame"><input type="checkbox" data-act="pack-frame" ${packing.frame ? 'checked' : ''}><span>${t('packtown.frame')}</span></label>
+        <p>${t('map.mist.wood', { n: plan.timber, have: Math.floor(S.res.wood) })}</p>
+        <section class="packForecast ${burden}" aria-live="polite">
+          <strong>${t('packtown.load', { weight: load.weight, capacity: load.capacity })}</strong>
+          <div aria-hidden="true"><i style="width:${pct}%"></i></div>
+          <small>${t('packtown.' + burden)}</small>
+        </section>
+        <details class="packTips"><summary>${t('packtown.tips')}</summary>
+          <p>${t('packtown.weight')}</p><p>${t('packtown.craft')}</p>
+          <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.' + k)}</li>`).join('')}</ul>
+        </details></div>`;
 
       const tower = S.watchtower
         ? `<p>${t('map.mist.towerOn')}</p>`
@@ -347,12 +363,52 @@ export function mapHtml() {
   return TERRAIN + fx + plots + pts + walkersHtml() + ov + hud + panelHtml(side) + barHtml();
 }
 let abandon = false;
-const packing = { region: 'woods', duration: 90, kits: 0, lantern: false };
+const packing = {
+  region: 'woods',
+  duration: 90,
+  kits: 0,
+  lantern: false,
+  frame: false,
+  contract: '',
+};
+let postingOpen = false;
+function contractChoices() {
+  const offers = board(S, packing.region);
+  const chosen = offers.find(o => o.kind === packing.contract);
+  if (!chosen) packing.contract = '';
+  return `<section class="mistBoard">
+    <button type="button" data-act="pack-postings" aria-expanded="${postingOpen}">${postingOpen ? '▾' : '▸'} ${t('board.label')} · ${chosen ? chosen.title : t('board.optional')}</button>
+    ${
+      postingOpen
+        ? `<p>${t('board.hint')}</p>
+       ${offers
+         .map(
+           o => `<button type="button" class="mistPosting" data-act="pack-contract-${o.kind}" aria-pressed="${packing.contract === o.kind}">
+          <strong>${packing.contract === o.kind ? '✓ ' : ''}${o.title}</strong><em>+${o.reward} ◆</em>
+          <small>${o.brief}</small></button>`,
+         )
+         .join('')}
+       <p>${t('board.progress', { jobs: S.contractsDone || 0, scouts: S.scoutsSaved || 0, relics: S.mistRelics || 0 })}</p>`
+        : ''
+    }
+    </section>`;
+}
+
 export function act(a) {
   if (typeof a === 'string' && a.startsWith('pack-')) {
     const key = a.slice(5);
+    if (key === 'frame') packing.frame = !packing.frame;
     if (key === 'light') packing.lantern = !packing.lantern;
-    if (key === 'woods' || key === 'frost') packing.region = key;
+    if (key === 'postings') postingOpen = !postingOpen;
+    if (key.startsWith('contract-')) {
+      const kind = key.slice('contract-'.length);
+      if (board(S, packing.region).some(o => o.kind === kind))
+        packing.contract = packing.contract === kind ? '' : kind;
+    }
+    if (key === 'woods' || key === 'frost') {
+      if (packing.region !== key) packing.contract = '';
+      packing.region = key;
+    }
     if (key === 'long' || key === 'short') packing.duration = key === 'long' ? 180 : 90;
     if (/^kits[0-3]$/.test(key)) packing.kits = Number(key.slice(-1));
     const panel = document.querySelector('#island .ip');
@@ -360,6 +416,12 @@ export function act(a) {
     draw();
     const next = document.querySelector('#island .ip');
     if (next) next.scrollTop = offset;
+    return;
+  }
+  if (a === 'contracts') {
+    UI.sel = 1;
+    UI.msel = 'portal';
+    postingOpen = true;
     return;
   }
   if (a !== 'found') abandon = false;
@@ -390,7 +452,11 @@ export function act(a) {
     S.watchtower = true;
     save();
   } else if (a === 'mist') {
-    fight(1, packing);
+    fight(1, { ...packing });
+    if (UI.busy) {
+      packing.contract = '';
+      postingOpen = false;
+    }
     return;
   } else if (a === 'enter') {
     fight(UI.sel);

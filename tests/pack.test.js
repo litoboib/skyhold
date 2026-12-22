@@ -1,0 +1,103 @@
+const { withPage, newGame, eq } = require('./lib');
+const options = { seed: 'pack', viewport: { width: 640, height: 360 }, touch: true };
+module.exports = {
+  'Pack crafting survives recovery and repairs never heal': () =>
+    withPage(options, async page => {
+      await newGame(page, 0);
+      eq(
+        await page.evaluate(() => {
+          S.res.wood = 10;
+          S.res.food = 50;
+          S.champs[0].eq.main.durability = 10;
+          fight(1, { region: 'woods', frame: true });
+          R.speed = 1;
+          const m = R.mist,
+            u = R.units[0];
+          Object.assign(m, { wood: 6, stone: 6, crystals: 1 });
+          const hp = (u.hp -= 10);
+          raidHud(true);
+          document.querySelector('#rpack').click();
+          for (const id of ['kits', 'torch', 'mend'])
+            document.querySelector('[data-craft="' + id + '"]').click();
+          R.speed = 0;
+          save();
+          return [
+            m.wood,
+            m.stone,
+            m.crystals,
+            m.kits,
+            m.lantern,
+            u.hp === hp,
+            u.c.eq.main.durability,
+          ];
+        }),
+        [0, 0, 0, 1, true, true, 100],
+        'field',
+      );
+      await page.reload({ timeout: 60000 });
+      await page.waitForFunction(() => window.R?.mist, {}, { timeout: 60000 });
+      eq(
+        await page.evaluate(() => {
+          const m = R.mist,
+            it = R.units[0].c.eq.main;
+          const before = [S.res.wood, m.frame, m.kits, m.lantern, it.durability];
+          R.t = 20;
+          raidFinish(false, true);
+          S.res.gold = 5;
+          return [
+            ...before,
+            it.durability,
+            townRepair([it]),
+            it.durability,
+            S.res.gold,
+            townRepair([it]),
+          ];
+        }),
+        [7, true, 1, true, 100, 98, true, 100, 4, false],
+        'recovery and town repairs',
+      );
+    }),
+  'Capacity blocks dispatch and leaves excess supplies at their site': () =>
+    withPage(options, async page => {
+      await newGame(page, 0);
+      eq(
+        await page.evaluate(() => {
+          const c = S.champs[0];
+          S.res.food = 50;
+          c.inv.push({ k: 'potion', q: 200 });
+          fight(1, true);
+          const blocked = !window.R && S.res.food === 50;
+          c.inv.pop();
+          fight(1, true);
+          const m = R.mist,
+            u = R.lead,
+            site = R.map.chests[0];
+          m.stone = loadInfo(R).free - 2;
+          const x = u.x;
+          raidMoveTo(u, x + 100, u.y, 100, 0.1);
+          const dx = u.x - x;
+          Object.assign(u, { x: site.x, y: site.y });
+          raidStep(0.05);
+          R.speed = 1;
+          craft(R, 'dropStone');
+          R.gobs[0].aggro = true;
+          m.wood = 3;
+          craft(R, 'kits');
+          R.gobs[0].aggro = false;
+          R.speed = 0;
+          craft(R, 'kits');
+          return [
+            blocked,
+            Math.round(dx * 10),
+            site.open,
+            site.leftWood,
+            site.leftStone,
+            loadInfo(R).free,
+            m.kits,
+          ];
+        }),
+        [true, 85, false, 1, 2, 0, 0],
+        'load limits',
+      );
+    }),
+};

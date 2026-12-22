@@ -182,6 +182,22 @@ async function build() {
       packs[name] = file;
     }
   const ver = sha(html + JSON.stringify(packs)).slice(0, 10);
+  // Optional offline Great Square edition. Keep the regular compact build and app unchanged.
+  if (process.env.STONEBRIDGE === '1') {
+    const town = {};
+    for (const [key, file] of Object.entries(packs)) {
+      if (key.startsWith('town-'))
+        town[key] =
+          'data:model/gltf-binary;base64,' +
+          fs.readFileSync(path.join(app, file)).toString('base64');
+    }
+    if (!town['town-fountain']) throw Error('Stonebridge model packs missing');
+    const offline = html.replace(
+      '</head>',
+      () => '<script>window.SKYHOLD_PACKS=' + JSON.stringify(town) + '</script></head>',
+    );
+    fs.writeFileSync(path.join(dist, 'stonebridge.html'), offline);
+  }
   const appHtml = html
     .replace(
       '</head>',

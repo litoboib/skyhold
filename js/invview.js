@@ -7,6 +7,8 @@ import { t } from './text.js';
 import { ARMOR_WT, CONSUMABLE, GRADE, SLOTS } from './gear.js';
 import { RI, ROLE } from './champions.js';
 import { S } from './core.js';
+import { durability, repairCost, townRepair } from './wear.js';
+import { lowCondition } from './inventory.js';
 import { UI } from './dom.js';
 import { allUnits } from './units.js';
 import { RCOL } from './raid.js';
@@ -137,7 +139,7 @@ function itemLine(it, c) {
   if (isCon(it))
     return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
   const why = c ? useWhy(c, it) : '';
-  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? 'Legend of the hold · ' : ''}${it.saga.victories} victories · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · Heirloom of ' + it.saga.heir : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
+  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? 'Legend of the hold · ' : ''}${it.saga.victories} victories · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · Heirloom of ' + it.saga.heir : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
 }
 // An equipment slot's button (tap to take the piece off).
 export function slotBtn(
@@ -148,7 +150,7 @@ export function slotBtn(
   const eq = c.eq || {},
     e = eq[s],
     blk = s === 'off' && two(eq.main);
-  return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk ? '⛔' : '·'}</b><small>${e ? itemSub(e) : l}</small></button>`;
+  return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk ? '⛔' : '·'}</b><small>${e && durability(e) < 100 ? `<span style="color:${lowCondition(e) ? '#ff917d' : '#f1ce82'}">${durability(e)}%</span>` : e ? itemSub(e) : l}</small></button>`;
 }
 // A bag cell (data-v) and a stash cell (data-h); tap to pick the piece.
 export const bagBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
@@ -158,15 +160,21 @@ export const stashBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
 const invHint = (/** @type {string} */ txt) =>
   `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${txt}</p>`;
 // The potion button (or a note), then the picked piece and what can be done with it.
+function repairButton(items, all) {
+  const cost = repairCost(items);
+  if (!cost) return '';
+  return `<button class="cta" id="${all ? 'repairEquipped' : 'repairItem'}" ${UI.busy || S.res.gold < cost ? 'disabled' : ''}>${t(all ? 'wear.all' : 'wear.one', { cost })}</button>${all && items.some(lowCondition) ? invHint(t('wear.low')) : ''}`;
+}
 export function invActs(/** @type {Champion} */ c) {
   const it = UI.isel
     ? UI.isel.src === 'inv'
       ? (c.inv || [])[UI.isel.i]
       : S.stash[UI.isel.i]
     : null;
-  return `${
+  return `${repairButton(Object.values(c.eq || {}), true)}${
     it
       ? itemLine(it, c) +
+        repairButton([it], false) +
         (UI.isel?.src === 'inv'
           ? (isCon(it)
               ? it.k === 'potion'
@@ -245,6 +253,19 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
         go();
       }),
   );
+  const fix = items => {
+    if (!townRepair(items)) return;
+    UI.imsg = t('wear.done');
+    go();
+  };
+  const all = g('repairEquipped'),
+    one = g('repairItem');
+  if (all) all.onclick = () => fix(Object.values(c.eq || {}));
+  if (one)
+    one.onclick = () => {
+      const pick = UI.isel;
+      if (pick) fix([pick.src === 'inv' ? c.inv[pick.i] : S.stash[pick.i]]);
+    };
   const eb = g('eq'),
     sb = g('st2'),
     gb = g('gv');

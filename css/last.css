@@ -547,3 +547,170 @@ body {
     animation: none;
   }
 }
+/* Optional field objectives. Keep the stick and the right-hand wheel accessible. */
+#rcontract {
+  position: absolute;
+  inset: 52px auto auto 8px;
+  z-index: 2;
+  pointer-events: none;
+  font:
+    12px/1.22 system-ui,
+    sans-serif;
+  color: #f1ead9;
+}
+#rcontract .contractNote {
+  width: min(37vw, 280px);
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border-left: 3px solid #e6b96c;
+  border-radius: 2px 6px 6px 2px;
+  background: linear-gradient(90deg, #15151bf5, #17171fd9);
+  text-shadow: 0 1px 2px #000;
+}
+#rcontract b {
+  display: block;
+  color: #ffda95;
+}
+#rcontract.complete .contractNote {
+  border-color: #86d6b4;
+}
+#rcontract.complete b {
+  color: #a0eac6;
+}
+#rcontract .contractChoices {
+  display: flex;
+  margin: 4px 0 0 126px;
+  width: min(420px, calc(100vw - 310px));
+  gap: 5px;
+}
+#rcontract button {
+  pointer-events: auto;
+  touch-action: manipulation;
+  min-height: 40px;
+  flex: 1;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: linear-gradient(#423524, #211b17);
+  border: 1px solid #be9a62;
+  color: #fff1d4;
+  font:
+    600 12px/1.15 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#rcontract button:active {
+  background: #695033;
+}
+#rcontract:not([hidden]) ~ .rmsg.town-notice {
+  left: calc(min(37vw, 280px) + 14px);
+  max-width: calc(100% - min(37vw, 280px) - 200px);
+  box-sizing: border-box;
+  transform: none;
+  padding: 4px 6px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.rwrap:has(.rinfo:not([hidden])) #rcontract {
+  visibility: hidden;
+}
+#rcontract:has(.contractChoices button) .contractNote {
+  min-height: 54px;
+}
+/* A non-modal pack between the two touch controls. */
+#raid.mistRun .rbar button {
+  padding-inline: clamp(6px, 1.45vw, 14px);
+  font-size: clamp(12px, 2.1vw, 16px);
+}
+#raid #rpack.heavy {
+  border-color: #e79c65;
+  color: #ffbd86;
+}
+#rrecipes:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: 52px;
+  bottom: calc(68px + var(--rpartyh, 58px));
+  left: max(134px, 50% - 224px);
+  width: min(448px, calc(100% - 304px));
+  max-height: 260px;
+  z-index: 5;
+  border: 1px solid #b79159;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #2e2923fa, #111519fa);
+  color: #ffe2a0;
+  box-shadow: 0 6px 20px #0008;
+  overflow: hidden;
+  font:
+    12px/1.2 system-ui,
+    sans-serif;
+}
+#rrecipes header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 10px;
+  font-size: 14px;
+}
+#rrecipes button {
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  font: inherit;
+}
+#rrecipes header button {
+  width: 44px;
+  min-height: 36px;
+  background: transparent;
+  border: 0;
+}
+#rrecipes .recipeList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#rrecipes .recipeList button {
+  min-height: 42px;
+  padding: 4px;
+  border-radius: 5px;
+  border: 1px solid #9e8155;
+  background: #483825;
+}
+#rrecipes .recipeList span {
+  display: block;
+  color: #f5efda;
+  font-size: 11px;
+}
+#rrecipes .recipeList button:disabled {
+  background: #252526;
+  border-color: #565044;
+  color: #baaea0;
+  cursor: default;
+}
+#rrecipes button:enabled:active {
+  background: #715231;
+}
+#rrecipes small {
+  display: block;
+  font: inherit;
+  font-size: 11px;
+  color: #aff1e1;
+  padding: 5px 8px;
+}
+.rwrap:has(#rrecipes:not([hidden])) :is(#rcontract, #rmsg) {
+  visibility: hidden;
+}
+/* Three tools above two wider discard actions on sideways phones. */
+#rrecipes .recipeList:has(button:nth-child(5):last-child) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#rrecipes .recipeList:has(button:nth-child(5):last-child) button {
+  grid-column: span 2;
+}
+#rrecipes .recipeList:has(button:nth-child(5):last-child) button:nth-child(n + 4) {
+  grid-column: span 3;
+}

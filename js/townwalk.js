@@ -418,7 +418,7 @@ function twReach() {
   if (!s) return;
   const b = (a, txt, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${txt}</button>`;
   if (s.pr)
-    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
+    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say} ${s.pr.n === 'Notice board' ? b('contracts', t('board.open')) : ''} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
   else if (s.m) {
     const c = s.m.c,
       why = s.m.duty ? s.m.duty + '. ' : s.m.r ? t('walk.why.' + s.m.r) : '',
@@ -449,6 +449,7 @@ function twReach() {
   twPanel();
 }
 function twAct(a, v) {
+  if (a === 'contracts') return twTo('portal', 'contracts');
   if (a === 'journal') return openJournal(v);
   const key = v === '' || isNaN(+v) ? v : +v;
   if (a === 'pick') {

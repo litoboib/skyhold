@@ -1,3 +1,4 @@
+import { previewLoad, loadInfo } from './pack.js';
 import { t } from './text.js';
 import { prepareFoes, tickFoes } from './mistfoes.js';
 // Short level-one expeditions use the battle clock, including pause and speed controls.
@@ -14,7 +15,8 @@ export function expeditionPlan(size, options) {
     lantern,
     region,
     food: Math.floor(duration / MEAL_SECONDS) * size,
-    timber: kits * 2,
+    frame: options?.frame === true,
+    timber: kits * 2 + (options?.frame === true ? 3 : 0),
     cost: lantern ? 2 : 0,
   };
 }
@@ -22,6 +24,8 @@ export function shortage(s, p) {
   if (!(s.res.food >= p.food)) return t('map.mist.needFood');
   if (!(s.res.wood >= p.timber)) return t('map.mist.needWood');
   if (!((s.manaCrystals || 0) >= p.cost)) return t('map.mist.needCrystals');
+  const bag = previewLoad(s, p);
+  if (bag.weight > bag.capacity) return t('field.over');
   return '';
 }
 export const TOWER_COST = { wood: 6, crystals: 4 };
@@ -87,8 +91,18 @@ export function prepareMist(r, plan) {
 export function gatherMist(r, c) {
   const n = band(r.map, c) + 1;
   const frost = r.map.divide ? c.x >= r.map.divide : r.mist.region === 'frost';
-  const wood = (frost ? 1 : 3) * n,
-    stone = 5 * n - wood;
+  const total = 5 * n;
+  const room = loadInfo(r).free;
+  // Keep uncollected materials at the site, including after a reload.
+  c.leftWood ??= (frost ? 1 : 3) * n;
+  c.leftStone ??= total - c.leftWood;
+  const wood = Math.min(room, c.leftWood),
+    stone = Math.min(room - wood, c.leftStone);
+  c.leftWood -= wood;
+  c.leftStone -= stone;
+  c.open = !(c.leftWood + c.leftStone);
+  if (!c.open) c.blocked = true;
+  if (!wood && !stone) return t('field.full');
   r.mist.wood += wood;
   r.mist.stone += stone;
   return t('raid.mist.gathered', { wood, stone });
