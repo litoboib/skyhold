@@ -71,6 +71,7 @@ export function d3Draw() {
   have(view.sparks);
   view.lamp.position.set(lx, 1.7, lz);
   view.lamp.intensity = LIGHT.lamp * fl;
+  if (R.mist) drawCamp(view);
   if (view.rim) {
     view.rim.position.set(lx + 1.5, 6, lz - 6);
     view.rim.target.position.set(lx, 0, lz);
@@ -436,4 +437,87 @@ export function d3Ground(px, py) {
   ray.setFromCamera(new THREE.Vector2((px / W) * 2 - 1, -(py / H) * 2 + 1), D3.cam);
   if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
   return { x: p.x / T3S, y: p.z / T3S };
+}
+
+// Reuse one bivouac and the party lamp. The fire follows the simulation clock.
+function drawCamp(view) {
+  let camp = view.scene.userData.camp;
+  if (!R.mist?.sleepUntil || R.over) {
+    if (camp) camp.visible = false;
+    return;
+  }
+  const lead = R.lead || R.units[0];
+  if (!camp) {
+    camp = new THREE.Group();
+    view.scene.userData.camp = camp;
+    view.scene.add(camp);
+    const place = (geo, mat, x, y, z) => {
+      const part = new THREE.Mesh(geo, mat);
+      part.position.set(x, y, z);
+      camp.add(part);
+      return part;
+    };
+    const mat = color => new THREE.MeshLambertMaterial({ color });
+    const canvas = mat(0x477871),
+      edge = mat(0xe5ad65),
+      oak = mat(0x573326),
+      rock = mat(0x685c55);
+    // A pitched canvas shelter, with ridge pole, trim and a shadowed entrance.
+    for (const side of [-1, 1]) {
+      const slope = place(
+        new THREE.BoxGeometry(1.64, 0.07, 1.85),
+        canvas,
+        -1 + side * 0.48,
+        0.66,
+        -0.55,
+      );
+      slope.rotation.z = -side * 0.94;
+      const trim = place(
+        new THREE.BoxGeometry(1.69, 0.09, 0.07),
+        edge,
+        -1 + side * 0.48,
+        0.66,
+        0.38,
+      );
+      trim.rotation.z = slope.rotation.z;
+    }
+    place(new THREE.BoxGeometry(0.1, 0.1, 2.14), oak, -1, 1.32, -0.55);
+    place(new THREE.ConeGeometry(0.83, 1.29, 4), mat(0x231a20), -1, 0.64, 0.05);
+    const stone = new THREE.SphereGeometry(0.103, 6, 4);
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5;
+      place(stone, rock, 0.66 + 0.36 * Math.cos(a), 0.07, 0.36 * Math.sin(a));
+    }
+    for (const side of [-1, 1])
+      place(new THREE.BoxGeometry(0.6, 0.11, 0.1), oak, 0.66, 0.12, 0).rotation.y = side * 0.78;
+    camp.userData.fire = [0xff6c20, 0xffcd4b, 0xfff5b7].map((color, i) =>
+      place(
+        new THREE.ConeGeometry(0.16 - i * 0.027, 0.56 - i * 0.09, 6),
+        new THREE.MeshBasicMaterial({ color }),
+        0.58 + i * 0.09,
+        0.35,
+        i * 0.075,
+      ),
+    );
+    const spark = new THREE.SphereGeometry(0.021, 4, 3),
+      gold = new THREE.MeshBasicMaterial({ color: 0xffbe5a });
+    camp.userData.sparks = Array.from({ length: 6 }, () => place(spark, gold, 0, 0, 0));
+  }
+  camp.visible = true;
+  camp.position.set(lead.x * T3S, 0, lead.y * T3S - 1.56);
+  camp.userData.fire.forEach((p, i) => {
+    p.scale.y = 1 + 0.21 * Math.sin(15 * R.t + i * 4);
+    p.rotation.z = 0.2 * Math.sin(9 * R.t + i);
+  });
+  camp.userData.sparks.forEach((p, i) => {
+    const age = (R.t * 1.2 + i / 6) % 1;
+    p.position.set(
+      0.66 + Math.sin(i * 5 + age * 4) * 0.14 + 0.24 * age,
+      0.38 + age,
+      Math.cos(i * 2) * 0.13,
+    );
+    p.scale.setScalar(1 - age);
+  });
+  view.lamp.position.set(camp.position.x + 0.66, 0.82, camp.position.z);
+  view.lamp.intensity *= 1.12 + 0.12 * Math.sin(19 * R.t);
 }

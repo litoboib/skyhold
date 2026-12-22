@@ -169,7 +169,9 @@ function packSpots(map, k, n) {
 // ---------- start ----------
 // Dungeon level 1 (RAID.level): the goblin-held town, liberated district by district. It counts
 // as a dungeon level for climbing, unlocking and first-clear relics (dungeonFinish).
-function startTown(L) {
+import { prepareMist, expeditionPlan, shortage } from './mist.js';
+/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean}} [mist] */
+function startTown(L, mist = false) {
   const M = mon(L),
     map = raidMap();
   map.w = RAID.w;
@@ -177,6 +179,7 @@ function startTown(L) {
   map.theme = 'town';
   startBattle({
     mode: 'raid',
+    mist,
     L,
     map,
     mon: {
@@ -191,8 +194,9 @@ function startTown(L) {
   });
 }
 // A dungeon level, fought in real time. Monsters grow 10% per level (mon() in combat.js).
-export function startDungeon(L) {
-  if (L === RAID.level) return startTown(L);
+/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean}} [mist] */
+export function startDungeon(L, mist = false) {
+  if (L === RAID.level) return startTown(L, mist);
   const M = mon(L),
     T = famOf(M.name),
     map = dungeonMap(L, M.count);
@@ -222,6 +226,26 @@ export function startDungeon(L) {
 function startBattle(cfg) {
   const team = cfg.team || S.champs;
   if (RUN.busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
+  if (cfg.mist) {
+    const plan = expeditionPlan(team.length, cfg.mist);
+    if (shortage(S, plan)) return;
+    S.res.food -= plan.food;
+    S.res.wood -= plan.timber;
+    if (plan.cost) S.manaCrystals = (S.manaCrystals || 0) - plan.cost;
+    cfg.mist = plan;
+    // Both gates lead into the same open field. Camp indices stay unique.
+    const field = cfg.map,
+      width = field.w,
+      count = field.camps.length;
+    const trail = [450, 610, 670, 360, 240, 510, 660, 430];
+    const east = field.camps.map((k, i) => ({ ...k, i: i + count, x: width + trail[i] }));
+    field.divide = width;
+    field.w *= 2;
+    field.camps.push(...east);
+    field.eastRoad = [{ x: width * 1.5, y: field.h + 40 }, ...east.map(({ x, y }) => ({ x, y }))];
+    field.patches.push(...field.patches.map(p => ({ ...p, x: p.x + width })));
+    field.start = { x: width * (plan.region === 'woods' ? 0.5 : 1.5), y: field.h - 60 };
+  }
   RUN.busy = true;
   S.report = '';
   const { map, mon: M } = cfg,
@@ -345,13 +369,21 @@ function startBattle(cfg) {
     endT: 0,
     msg: '',
     msgT: 0,
-    cam: { x: map.w / 2, y: map.h - 200 },
+    cam: { x: cfg.mist ? st.x : map.w / 2, y: map.h - 200 },
     last: 0,
     hudT: 0,
     killed: 0,
     clones: [],
   };
+  if (cfg.mist) prepareMist(R, cfg.mist);
   delveInit();
+  emit('raid:open');
+  if (cfg.mist) save();
+}
+// Resume the saved expedition without paying for provisions twice.
+export function resumeMist(snapshot) {
+  R = snapshot;
+  RUN.busy = true;
   emit('raid:open');
 }
 // Battles start at the speed the player last picked.
@@ -547,6 +579,34 @@ export function raidFinish(win, retreat) {
   R.over = true;
   R.retreated = !!retreat;
   if (R.mode === 'defense') return defenseFinish(retreat);
+  if (R.mist) {
+    const m = R.mist;
+    R.won = !!win;
+    if (win) {
+      S.manaCrystals = (S.manaCrystals || 0) + m.crystals;
+      S.res.wood += m.wood;
+      S.res.stone += m.stone;
+      m.gear.forEach(it => stashAdd(it));
+    }
+    const report = runResult(
+      !!win,
+      R.units.map(u => ({ ...u.c, hp: u.dead ? 0 : u.hp })),
+      1,
+    );
+    RUN.busy = false;
+    S.last = win ? 'win' : 'loss';
+    R.result =
+      (win
+        ? `Recalled from the Mist. Brought home ${m.crystals} mana crystals, ${m.wood} wood and ${m.stone} stone.` +
+          (m.gear.length ? ' Gear stashed: ' + m.gear.map(gradeName).join(', ') + '.' : '')
+        : 'The haul was lost in the Mist.') +
+      ' ' +
+      report;
+    save();
+    emit('sound', win ? 'win' : 'lose');
+    emit('raid:hud', true);
+    return;
+  }
   return dungeonFinish(win, retreat);
 }
 function raidUsedLine() {

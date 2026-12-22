@@ -127,6 +127,32 @@ export function delveProps(x, vis) {
   });
   (m.chests || []).forEach(c => {
     if (!vis(c.x, c.y, 30) || !delveSeen(c)) return;
+    if (R.mist) {
+      if (c.open) return;
+      x.save();
+      x.translate(c.x, c.y);
+      x.strokeStyle = '#9ffada';
+      x.lineWidth = 1.5;
+      x.beginPath();
+      x.ellipse(0, 2, 23, 14, 0, 0, 7);
+      x.stroke();
+      for (let i = 0; i < 3; i++) {
+        x.fillStyle = '#784731';
+        x.fillRect(-15, -9 + 5 * i, 17, 5);
+        x.fillStyle = '#ffcc83';
+        x.fillRect(-15, -9 + 5 * i, 4, 4);
+        x.fillStyle = ['#829099', '#49575e', '#c4cfc5'][i];
+        x.beginPath();
+        x.arc(7 + 4 * (i % 2), 3 - i * 5, 6, 0, 7);
+        x.fill();
+      }
+      x.translate(0, -22 + Math.sin(R.t * 3) * 2);
+      x.rotate(Math.PI / 4);
+      x.fillStyle = '#b6ffe0';
+      x.fillRect(-4, -4, 8, 8);
+      x.restore();
+      return;
+    }
     x.fillStyle = 'rgba(0,0,0,.35)';
     x.beginPath();
     x.ellipse(c.x, c.y + 8, 14, 4, 0, 0, 7);

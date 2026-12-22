@@ -42,7 +42,10 @@ export const accOf = c => RAID.acc + (c.cls === 'Archer' ? RAID.accArcher : 0);
 /** @type {(acc: number, agi: number) => number} */
 export const hitChance = (acc, agi) => Math.max(RAID.hitMin, acc - agi);
 // How a monster looks in 3D: its family's look with its kind's changes.
-export const monLook = g => ({ ...famOf(R && R.mon).look, ...(kindOf(g).look || {}) });
+export const monLook = g => ({
+  ...famOf(g.family || (R && R.mon)).look,
+  ...(kindOf(g).look || {}),
+});
 // Picks a kind from a family's roster, by weight.
 export function rollKind(fam) {
   const ro = fam.roster,
@@ -200,8 +203,9 @@ export function climbFloor(team, L) {
     : '';
 }
 // Every dungeon level is fought in real time on the battle map (raid.js).
-export function fight(L) {
+/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean}} [mist] */
+export function fight(L, mist = false) {
   if (RUN.busy || !S.champs.length || S.champs.length > PARTY_MAX || L > partyCap()) return;
   S.last = '';
-  startDungeon(L);
+  startDungeon(L, mist);
 }

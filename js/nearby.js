@@ -195,6 +195,17 @@ export function nearMark(sc, g, scr, now) {
   g.font = '600 12px system-ui, sans-serif';
   const w = g.measureText(n.name).width + 14;
   g.fillStyle = 'rgba(10,8,6,.75)';
+  if (sc === 'town') {
+    // If the tutorial covers the sign, put it alongside the character.
+    const hint = document.getElementById('fsay')?.getBoundingClientRect();
+    const box = g.canvas.getBoundingClientRect();
+    const minY = Math.max(36, (hint?.bottom || 0) - box.top + 4);
+    if (top.y - 22 < minY) {
+      top.y = minY + 22;
+      top.x += (top.x <= box.width / 2 ? 1 : -1) * (w / 2 + 38);
+    }
+    top.x = Math.max(w / 2 + 4, Math.min(box.width - w / 2 - 4, top.x));
+  }
   g.fillRect(top.x - w / 2, top.y - 22, w, 18);
   g.fillStyle = '#fff';
   g.textAlign = 'center';

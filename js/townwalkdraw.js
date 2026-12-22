@@ -65,19 +65,38 @@ export function twStatic() {
   // Cobbled streets: the high street (north gate to the lodge), the cross street (to the
   // Wildgate) and lanes to each row of plots, with worn verges.
   const street = (x, y, w, h) => {
-    g.fillStyle = '#9a8c78';
+    // Staggered slate blocks with chipped edges and a fine lip catching the sun.
+    const stone = ['#938777', '#938e83', '#857f76', '#a79b86', '#8a877f', '#9e9487'];
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    g.fillStyle = '#534f47';
     g.fillRect(x, y, w, h);
-    for (let yy = y; yy < y + h; yy += 12)
-      for (let xx = x + ((yy / 12) % 2) * 9; xx < x + w; xx += 18) {
-        g.fillStyle = rr() < 0.5 ? '#a8998a' : '#8d8070';
-        g.beginPath();
-        g.ellipse(xx + 6, yy + 6, 7, 5, 0, 0, 7);
+    for (let row = 0; row * 10 < h; row++) {
+      const yy = y + row * 10;
+      for (let xx = x - (row % 2) * 8; xx < x + w;) {
+        const span = 13 + Math.floor(rr() * 7);
+        g.fillStyle = stone[Math.floor(rr() * stone.length)];
+        rrect(g, xx, yy, span - 0.9, 9.1, 1 + rr() * 1.5);
         g.fill();
-        g.fillStyle = 'rgba(255,255,255,.1)';
-        g.beginPath();
-        g.ellipse(xx + 4, yy + 4, 3.5, 2, 0, 0, 7);
-        g.fill();
+        g.fillStyle = 'rgba(249,237,209,.34)';
+        g.fillRect(xx + 2, yy, span - 5, 1);
+        g.fillStyle = 'rgba(44,38,40,.19)';
+        g.fillRect(xx + 1.5, yy + 8, span - 4, 1);
+        g.fillRect(xx + 2 + rr() * (span - 6), yy + 2 + rr() * 4, 2, 1);
+        xx += span;
       }
+    }
+    const across = w > h;
+    const grime = g.createLinearGradient(x, y, x + (across ? 0 : w), y + (across ? h : 0));
+    grime.addColorStop(0, 'rgba(36,32,22,.45)');
+    grime.addColorStop(0.18, 'rgba(36,32,22,0)');
+    grime.addColorStop(0.82, 'rgba(36,32,22,0)');
+    grime.addColorStop(1, 'rgba(36,32,22,.45)');
+    g.fillStyle = grime;
+    g.fillRect(x, y, w, h);
+    g.restore();
   };
   tfxVerges(g);
   TSTREETS.forEach(s => street(...s));

@@ -398,6 +398,32 @@ function delveDeco(rooms, rnd) {
   return out;
 }
 export function delveInit() {
+  if (R.mist) {
+    // Reuse the route alone. Keep the trees off the gathering sites and the trail.
+    const map = R.map,
+      rnd = raidRng(713);
+    map.houses = [];
+    map.rubble = [];
+    map.fires = [];
+    map.trees = [];
+    for (let i = 0; i < (map.divide ? 235 : 125); i++) {
+      const x = rnd() * map.w,
+        y = rnd() * map.h;
+      const road = x >= map.divide ? map.eastRoad : map.road;
+      const j = road.findIndex(p => p.y < y);
+      const a = road[j > 0 ? j - 1 : road.length - 1],
+        b = j > 0 ? road[j] : a;
+      const trail = a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y || 1);
+      if (
+        (map.divide && Math.abs(y - 1290) < 65) ||
+        Math.abs(x - trail) < 135 ||
+        map.chests.some(c => rdist({ x, y }, c) < 100)
+      )
+        continue;
+      map.trees.push({ x, y, s: 0.7 + rnd() * 0.55 });
+    }
+    map.trees.sort((a, b) => a.y - b.y);
+  }
   R.ex = R.mode !== 'defense';
   // Dungeons play at normal speed (no 2× or 4×); only pausing is allowed.
   if (R.ex) R.speed = Math.min(R.speed, 1);
@@ -422,7 +448,14 @@ export function delveInit() {
   if (R.auto) (m.doors || []).forEach(d => (d.open = true));
   delveSee();
   if (!R.auto) {
-    raidToast(t('raid.exploreHint'));
+    raidToast(
+      R.mist
+        ? (R.mist.region === 'frost' ? 'Frozen Reach' : 'Whispering Woods') +
+            (R.mist.region === 'frost'
+              ? ' · Travel west to the woods'
+              : ' · Travel east to the ice')
+        : t('raid.exploreHint'),
+    );
     R.msgT = 6;
   }
 }
@@ -501,8 +534,15 @@ export const delveSeen = o => {
 };
 // Whether monster g is drawn: only where the party can see right now.
 export const delveShown = g => !R.ex || R.auto || delveVis(g);
+import { gatherMist } from './mist.js';
 function delveChest(c) {
   c.open = true;
+  if (R.mist) {
+    raidToast(gatherMist(R, c));
+    R.fx.push({ k: 'ring', x: c.x, y: c.y, r: 28, t: 0.7, col: '#b4ffd6' });
+    emit('sound', 'win');
+    return;
+  }
   const L = R.LS,
     gold = Math.round(DELVE.chestGold[0] + DELVE.chestGold[1] * L);
   S.res.gold += gold;

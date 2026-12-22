@@ -427,11 +427,47 @@ function d3Town() {
   // Dark heath beyond the town's edge, so the view never ends in a black void.
   const heath = new THREE.Mesh(
     new THREE.PlaneGeometry(m.w * T3S * 4, m.h * T3S * 3),
-    new THREE.MeshBasicMaterial({ color: 0x241c15 }),
+    new THREE.MeshBasicMaterial({
+      color: R.mist?.region === 'frost' ? 0x26374e : R.mist ? 0x102923 : 0x241c15,
+    }),
   );
   heath.rotation.x = -Math.PI / 2;
   heath.position.set((m.w * T3S) / 2, -0.03, (m.h * T3S) / 2);
   D3.scene.add(heath);
+  if (R.mist) {
+    const frost = R.mist.region === 'frost';
+    const woods = t3Batch();
+    m.trees.forEach((p, i) => woods.add('tree-large', p.x * T3S, 0, p.y * T3S, i % 4, p.s));
+    for (let x = 0.5; x < m.w * T3S; x++)
+      if (Math.abs((x % ((m.divide || m.w) * T3S)) - ((m.divide || m.w) * T3S) / 2) > 1.6)
+        woods.add('wall-fortified', x, 0, (m.h + 14) * T3S, 2, [1, 0.7, 0.6]);
+    D3.scene.add(d3FogAll(woods.done(), true));
+    if (frost || m.divide) {
+      // Low-poly ice formations and snow banks, merged into two draws.
+      const ice = new THREE.Group(),
+        blue = new THREE.MeshLambertMaterial({ color: 0x72bede }),
+        snow = new THREE.MeshLambertMaterial({ color: 0xe4f5ff });
+      m.trees.forEach((p, i) => {
+        if (m.divide && p.x < m.divide) return;
+        const bank = new THREE.Mesh(new THREE.SphereGeometry(0.85, 7, 4), snow);
+        bank.scale.set(p.s, 0.24, p.s * 0.8);
+        bank.position.set(p.x * T3S, 0, p.y * T3S);
+        ice.add(bank);
+        if (i % 3) return;
+        for (let j = 0; j < 3; j++) {
+          const shard = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.62 + p.s * 0.5, 5), blue);
+          shard.position.set(p.x * T3S + 0.4 + j * 0.19, 0.32, p.y * T3S + 0.24);
+          shard.rotation.z = (1 - j) * 0.38;
+          ice.add(shard);
+        }
+      });
+      t3Merge(ice);
+      D3.scene.add(d3FogAll(ice, true));
+    }
+    D3.hemi?.color.set(frost ? 0x94bbef : 0x83ada3);
+    D3.rim?.color.set(frost ? 0xd6faff : 0x87ddc7);
+    return;
+  }
   // Ruined houses: broken stone walls of uneven height, a charred beam or two.
   const rnd = raidRng(99),
     wm = new THREE.MeshLambertMaterial({ map: d3Tex('cobblestone'), color: 0x7a7068 }),
@@ -655,6 +691,32 @@ function d3Props() {
     view.doors.push({ d, hinge, a: d.open ? 1 : 0 });
   });
   (m.chests || []).forEach(c => {
+    if (R.mist) {
+      // The existing hinge animation folds the supplies below the ground on collection.
+      const pile = new THREE.Group(),
+        lid = new THREE.Group(),
+        stone = new THREE.MeshLambertMaterial({ color: 0x95a9ad }),
+        glow = new THREE.MeshBasicMaterial({ color: 0xa0ffdd });
+      for (let i = 0; i < 3; i++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.102, 0.65, 7), planks);
+        log.rotation.z = Math.PI / 2;
+        log.position.set(-0.25, i === 2 ? 0.28 : 0.11, i === 2 ? -0.6 : -0.7 + i * 0.2);
+        const rock = new THREE.Mesh(new THREE.SphereGeometry(0.22, 5, 3), stone);
+        rock.position.set(0.23 + 0.15 * (i % 2), 0.12 + 0.1 * i, -0.7 + 0.14 * (i % 2));
+        rock.rotation.y = i;
+        lid.add(log, rock);
+      }
+      const lock = new THREE.Mesh(new THREE.SphereGeometry(0.14, 4, 2), glow);
+      lock.position.set(0, 0.83, -0.6);
+      lock.scale.y = 1.45;
+      lid.add(lock);
+      t3Merge(lid);
+      pile.add(lid);
+      pile.position.set(c.x * T3S, 0, c.y * T3S + 0.6);
+      view.scene.add(d3FogAll(pile));
+      view.chests.push({ c, lid, lock, a: c.open ? 1 : 0 });
+      return;
+    }
     const g = new THREE.Group(),
       body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.32, 0.4), d3Fogged(planks)),
       lid = new THREE.Group(),

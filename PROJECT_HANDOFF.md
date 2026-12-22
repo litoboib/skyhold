@@ -1,3 +1,21 @@
+# Skyhold | Connected Level 1 wilderness
+
+This update supersedes the earlier Mist proposal. Keep tests on level 1. Preserve automatic recovery, permadeath, landscape phones, town-only food and no GitHub. Monsters drop mana crystals and sometimes gear (8%). Wood and stone come from gathering sites.
+
+Open the dungeon portal at level 1. Whispering Woods has a timber trail and Thornbound enemies weak to fire. Frozen Reach has a different trail, more stone, faster fatigue and Frostborn enemies weak to lightning. Each has three regular enemy types and a roaming northern boss worth 12 crystals. Existing model assets are reused. The two departure choices set the initial position on a single shared wilderness map. The western half is the Woods and the eastern half is the Reach. A pass links the central camps and you can cross anywhere. There is no other level involved. Older active saves retain their original map until the next departure. Wolves roam, guards disengage if drawn far away and hunters seek wounded targets. Each monster keeps its own family and elemental modifiers across the divide. Both bosses patrol. Check mistfoes.js, raid.js, mist.js, raidfight.js and raidskills.js.
+
+Weather follows the party leader and battle clock. From second 18 to 38 of each minute, rain in the Woods increases fatigue gain by 25% and blizzards in the Reach increase it by 50%. The HUD and minimap distinguish regions. Camping now renders a tent, fire and sleep poses in both renderers. See delve3dframe.js, delve3dfig.js, raiddraw.js, camping.js and css/last.css.
+
+At departure spend 3 food per champion for 90 seconds or 7 for 180. The party automatically eats every 25 seconds. Pack 0–3 camp kits for two wood each and an optional single-trip lantern for two crystals. Supplies are prepaid and unspent kits expire. Woods fatigue rises by 1.15 per second, frost by 1.4. At 75 fatigue basic attacks slow down. A kit allows four seconds of sleep away from threats, removing 65 fatigue on completion. Hunters may interrupt sleep. No camp healing bonus. Night begins at 45 seconds of each 90-second cycle. A lantern cuts night hunts from two enemies to one. The permanent watchtower costs 4 crystals and 6 wood and warns 4 seconds before hunts.
+
+Core changes are in mist.js, mistfoes.js, camping.js, map.js, raid.js, raidfight.js and raidscreen.js. mistrecovery.js checkpoints in the same save as the town. Automatic recovery pauses the encounter, including deaths, remaining time and supplies. Abrupt crashes may lose up to the last checkpoint (normally two battle seconds). Use the same browser profile and origin. Check old snapshots whenever adding fields.
+
+Workers follow shifts and return to the lodge. Look for different duty labels and poses by time of day. Weapon details now vary by class using existing models. See townwalk.js, town3dframe.js and regalia.js. Review the gate, square and summoning area on landscape phones. If using new three.js features verify them against the slim bundled library.
+
+Build with npm ci and npm run build. Run TEST_DIST=1 TEST_JOBS=1 node tests/run.js mist with Playwright Chromium. Test deeper travel and normal-party difficulty on both routes before increasing the timer. The long-route automated check advances the clock to test transitions. Next assess late-run balance and test more combinations of equipment, weather, device sizes and travel distances. Consider bespoke meshes before adding more regions.
+
+---
+
 # Skyhold — Project Handoff
 
 A short guide for another developer or AI (written for a hand-over to Codex). It gives the main

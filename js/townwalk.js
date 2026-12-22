@@ -286,7 +286,15 @@ function twPeople() {
     add = (c, x, y, r) => {
       if (!c || here.has(c)) return;
       here.add(c);
-      TW.men.push({ c, x, y, r, path: [], wait: Math.random() * 3 });
+      TW.men.push({
+        c,
+        x,
+        y,
+        r,
+        workplace: r === 'work' ? { x, y } : null,
+        path: [],
+        wait: Math.random() * 3,
+      });
     };
   wanderers()
     .slice(0, 12)
@@ -413,7 +421,7 @@ function twReach() {
     TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
   else if (s.m) {
     const c = s.m.c,
-      why = s.m.r ? t('walk.why.' + s.m.r) : '',
+      why = s.m.duty ? s.m.duty + '. ' : s.m.r ? t('walk.why.' + s.m.r) : '',
       rel = relLab(relV(TW.you.c.name, c.name));
     TW.msg = `<b>${c.name} ${'★'.repeat(c.star)}</b> · ${mood(c).e} ${mood(c).n}<br>${why} ${t('walk.with', { rel: rel.e + ' ' + rel.n, name: TW.you.c.name })}<div class="irow">${b('chat', t('walk.chat'))}${b('as', t('walk.as', { name: c.name }), c.name)}</div>`;
   } else {
@@ -463,6 +471,8 @@ function twAct(a, v) {
     TW.you.r = TW.you.r || 'wander';
     if (m) {
       m.mine = true;
+      m.pose = null;
+      m.shift = null;
       m.path = [];
       TW.you = m;
     } else {
@@ -508,6 +518,56 @@ const haunts = {
   Stubborn: [640, 800],
   'Hot-headed': [670, 825],
 };
+// Visible routines only. The town simulation accounts for actual work and meals.
+export function townName(m) {
+  return (m.c.hero ? m.c.crest + ' ' : '') + m.c.name + (!m.mine && m.duty ? ' · ' + m.duty : '');
+}
+function schedule(m) {
+  const phase = TW.phase;
+  const off = phase === 'night' || phase === 'dusk';
+  if (m.r === 'work' && m.workplace && m.shift !== phase) {
+    const door = twDoor(TFIX.lodge);
+    const lane = ((m.c.name.charCodeAt(0) % 7) - 3) * 22;
+    if (!twBlocked(door.x + lane, door.y)) door.x += lane;
+    if (m.shift === undefined ? off : m.off !== off) m.path = twPath(m, off ? door : m.workplace);
+    m.off = off;
+    m.shift = phase;
+  }
+  const lodge = phase === 'night' ? 'Resting' : 'Supper';
+  m.duty =
+    m.r === 'work'
+      ? off
+        ? m.path.length
+          ? 'To lodge'
+          : lodge
+        : m.path.length
+          ? 'To work'
+          : 'Working'
+      : m.r === 'patrol'
+        ? 'Patrolling'
+        : m.r === 'post'
+          ? 'On watch'
+          : m.errand
+            ? off
+              ? m.path.length
+                ? 'To lodge'
+                : lodge
+              : phase === 'dawn'
+                ? 'Muster'
+                : 'Training'
+            : phase === 'day'
+              ? 'Market'
+              : 'Strolling';
+  m.pose = m.path.length
+    ? null
+    : m.duty === 'Working' || m.duty === 'Training'
+      ? 'Work'
+      : m.duty === 'Supper'
+        ? 'Eat'
+        : m.duty === 'Resting'
+          ? 'Sit'
+          : null;
+}
 // ---------- update ----------
 export function twStep(dt) {
   TW.t += dt;
@@ -521,6 +581,7 @@ export function twStep(dt) {
     if (m.say && (m.say.t -= dt) <= 0) m.say = null;
     if (!m.mine && TW.sel?.m === m) {
       m.mv = false;
+      m.pose = null;
       m.flip = TW.you.x < m.x;
       return;
     }
@@ -533,6 +594,7 @@ export function twStep(dt) {
       }
       m.phase = TW.phase;
     }
+    if (!m.mine) schedule(m);
     if (m.path.length) {
       const n = m.path[0],
         dx = n.x - m.x,
@@ -546,7 +608,7 @@ export function twStep(dt) {
         m.y = n.y;
         m.path.shift();
         if (!m.path.length) {
-          m.wait = 2 + Math.random() * 6;
+          m.wait = m.errand && TW.phase === 'night' ? 45 : 2 + Math.random() * 6;
           if (m.mine && TW.arrive) {
             TW.arrive = false;
             twReach();
@@ -568,6 +630,11 @@ export function twStep(dt) {
         m.wait = 2;
         return;
       }
+      // Stay near the inn until the morning muster.
+      if (TW.phase === 'night' && m.errand) {
+        m.wait = 30;
+        return;
+      }
       m.errand = !m.errand;
       if (m.errand) {
         const target = TW.phase === 'day' ? 'chamber' : TW.phase === 'dawn' ? 'guard' : 'lodge';
@@ -578,8 +645,9 @@ export function twStep(dt) {
         m.wait = 4;
       } else {
         const favourite = haunts[m.c.pers];
-        const visit = favourite && TW.phase === 'day' && Math.random() < 0.5;
+        const visit = favourite && TW.phase === 'day';
         const spot = visit ? { x: favourite[0], y: favourite[1] } : twRandomSpot();
+        if (!visit && TW.phase === 'day') m.duty = 'Strolling';
         if (visit || Math.hypot(spot.x - m.x, spot.y - m.y) < 500) m.path = twPath(m, spot);
         m.wait = 1;
       }
@@ -605,6 +673,10 @@ function twLoop(t) {
   const ins = document.getElementById('inside');
   if (!UI.busy && (!ins || ins.hidden) && !document.hidden) {
     twStep(dt);
+    byId('townwalk')?.classList.toggle(
+      'mistEdge',
+      TW.you.y < TWALL + 130 || TW.you.x < 100 || TW.you.x > TWW - 100 || TW.you.y > TWH - 100,
+    );
     if (!(TW.on3d && T3 && T3.ready && !t3Broken && t3Safe(t3Draw))) twDraw();
   }
 }
