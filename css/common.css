@@ -22,7 +22,7 @@ details.codex summary {
   font-weight: 700;
   font-size: calc(16px * var(--ts, 1));
   cursor: pointer;
-  padding: 6px 0;
+  padding: 9px 0;
 }
 .lgc {
   background: var(--panel);
@@ -124,6 +124,7 @@ h2 {
   display: block;
 }
 .link {
+  min-height: 40px;
   background: none;
   border: 0;
   color: var(--mute);

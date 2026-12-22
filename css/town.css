@@ -171,6 +171,8 @@
   gap: 5px;
   flex-wrap: wrap;
   z-index: 3;
+  /* Nothing here to tap: a tap goes to what is behind. */
+  pointer-events: none;
 }
 .hc {
   background: var(--hud);
@@ -462,6 +464,7 @@ button.skc {
 }
 .chip {
   flex: 0 0 auto;
+  min-height: 40px;
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -477,6 +480,7 @@ button.skc {
   border-color: var(--acc);
 }
 .sbuy {
+  min-height: 40px;
   margin-top: 6px;
   width: 100%;
   padding: 8px 4px;

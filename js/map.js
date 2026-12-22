@@ -380,12 +380,7 @@ export function act(a) {
     }
     if (key === 'long' || key === 'short') packing.duration = key === 'long' ? 180 : 90;
     if (/^kits[0-3]$/.test(key)) packing.kits = Number(key.slice(-1));
-    const panel = document.querySelector('#island .ip');
-    const offset = panel?.scrollTop || 0;
-    draw();
-    const next = document.querySelector('#island .ip');
-    if (next) next.scrollTop = offset;
-    return;
+    return draw();
   }
   if (a === 'contracts') {
     UI.sel = 1;

@@ -331,9 +331,35 @@ function fairy() {
   const e = document.getElementById('fsay');
   if (e) e.textContent = tip();
 }
+// Panels and rows that scroll inside a screen are made anew by draw(): each stays where the player
+// left it while it shows the same thing (what is listed here).
+/** @type {Record<string, () => unknown[]>} */
+const SCROLLS = {
+  '#island .ip': () => [UI.msel, UI.bk],
+  '#island .bs': () => [UI.msel],
+  '#stashv .dpick': () => [],
+  '#stashv .dgrid': () => [UI.usel, UI.dbag, UI.stashPage],
+  '#store .chips': () => [],
+};
+/** What each showed when last drawn. @type {Record<string, string>} */
+const drawn = {};
+// Notes where each is now; the function it gives back puts them there again.
+function keepScrolls() {
+  const was = Object.keys(SCROLLS).map(sel => {
+    const e = document.querySelector(sel);
+    return { sel, key: drawn[sel], left: e?.scrollLeft || 0, top: e?.scrollTop || 0 };
+  });
+  return () =>
+    was.forEach(({ sel, key, left, top }) => {
+      const e = document.querySelector(sel);
+      drawn[sel] = e ? JSON.stringify(SCROLLS[sel]()) : '';
+      if (e && drawn[sel] === key) e.scrollTo(left, top);
+    });
+}
 // The rules ask for a redraw with a signal (js/hooks.js).
 on('redraw', () => draw());
 export function draw() {
+  const scrollBack = keepScrolls();
   lostCheck();
   relFix();
   lodgeFix();
@@ -362,6 +388,7 @@ export function draw() {
       : '';
     byId('main').innerHTML = banner();
   }
+  scrollBack();
   heroCheck();
 }
 

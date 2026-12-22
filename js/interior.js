@@ -476,9 +476,12 @@ function inAct(a) {
 export function inPanel() {
   const el = document.getElementById('ipan');
   if (!el) return;
-  const h = IN.build ? buildHtml() : IN.msg || '';
+  const h = IN.build ? buildHtml() : IN.msg || '',
+    // The row of furniture stays where the player slid it to.
+    left = el.querySelector('.ifurs')?.scrollLeft || 0;
   el.innerHTML = h;
   el.hidden = !h;
+  el.querySelector('.ifurs')?.scrollTo(left, 0);
 }
 function inStep(dt) {
   IN.t += dt;

@@ -246,10 +246,16 @@ export function nearMark(sc, g, scr, now) {
   const w = g.measureText(n.name).width + 14;
   g.fillStyle = 'rgba(10,8,6,.75)';
   if (sc === 'square') {
-    // If the tutorial covers the sign, put it alongside the character.
-    const hint = document.getElementById('fsay')?.getBoundingClientRect();
+    // If the guide's bubble or the camera buttons cover the sign, put it below them, alongside
+    // the character.
     const box = g.canvas.getBoundingClientRect();
-    const minY = Math.max(36, (hint?.bottom || 0) - box.top + 4);
+    let minY = 36;
+    for (const e of document.querySelectorAll('#fsay, #townwalk .sqLens')) {
+      const r = e.getBoundingClientRect(),
+        x = top.x + box.left;
+      if (r.width && x + w / 2 > r.left && x - w / 2 < r.right)
+        minY = Math.max(minY, r.bottom - box.top + 4);
+    }
     if (top.y - 22 < minY) {
       top.y = minY + 22;
       top.x += (top.x <= box.width / 2 ? 1 : -1) * (w / 2 + 38);

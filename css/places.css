@@ -121,13 +121,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 5px 12px;
   border-radius: 10px;
   background: rgba(20, 16, 12, 0.85);
   color: #f3e9d6;
 }
 .itop button,
 .ipan .cta {
+  min-height: 40px;
   font: inherit;
   font-weight: 700;
   border: 0;
@@ -139,6 +140,7 @@
 }
 .ipan {
   position: absolute;
+  z-index: 3;
   left: 8px;
   right: 8px;
   bottom: 10px;
@@ -244,6 +246,7 @@
   z-index: 60;
   display: grid;
   place-items: center;
+  overflow-y: auto; /* larger text on a short screen */
   padding: 20px;
   background: rgba(15, 10, 8, 0.92);
   color: #f3e9d6;
@@ -293,10 +296,13 @@
   touch-action: none;
 }
 .bb.slim .walk {
-  margin-left: auto;
+  margin-left: 10px;
   font-weight: 700;
 }
 #tbar {
+  /* A touch see-through: Chrome does not draw what a solid bar hides of the 3D view under it, but
+     leaves out the strip along the view's top instead of the one under the bar. */
+  background: color-mix(in srgb, var(--hud) 98%, transparent);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -352,7 +358,7 @@
 .mistChoices button {
   flex: 1;
   min-width: 0;
-  min-height: 35px;
+  min-height: 40px;
   color: #dbe7de;
   background: #101d20;
   border: 1px solid #506768;

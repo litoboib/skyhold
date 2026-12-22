@@ -44,7 +44,7 @@
 }
 #townwalk .sqLens {
   position: absolute;
-  right: max(8px, env(safe-area-inset-right));
+  right: 8px;
   top: 8px;
   display: flex;
   gap: 3px;
@@ -59,8 +59,8 @@
     21px Georgia,
     serif;
   padding: 0;
-  width: 39px;
-  height: 39px;
+  width: 40px;
+  height: 40px;
   box-shadow: 0 2px 5px #0006;
 }
 #townwalk .sqLens button:active {

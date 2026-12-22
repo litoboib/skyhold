@@ -25,6 +25,7 @@ import { openJournal } from './journal.js';
  * @type {any}
  */
 export let TW = null;
+const NOTE = 10; // seconds a line with nothing to tap stays (you walk as..., you are now...)
 
 // ---------- places ----------
 // The fixed places: what each opens, and its room if it has one.
@@ -67,7 +68,12 @@ function twInit() {
   TW.you = { c: hero, x: SQ.x, z: SQ.z, path: [], wait: 0, mine: true };
   TW.men.push(TW.you);
   folkPeople();
-  TW.msg = t('walk.start', { name: hero.name });
+  twNote(t('walk.start', { name: hero.name }));
+}
+// Says a line that goes away by itself (twLoop), unless something else is said first.
+function twNote(/** @type {string} */ text) {
+  TW.msg = text;
+  TW.note = { text, left: NOTE };
 }
 /** Shows the town in the page; false where 3D cannot start (the map shows instead). */
 export function twMount(isl) {
@@ -108,6 +114,11 @@ function twTo(key, a) {
   UI.msel = key;
   if (a) act(a);
   draw();
+  // The notice board's contracts are some way down the portal's panel: straight to them.
+  const board = /** @type {HTMLElement | null} */ (document.querySelector('#island .mistBoard')),
+    panel = board && /** @type {HTMLElement} */ (board.closest('.ip'));
+  if (panel && a === 'contracts')
+    panel.scrollTop += board.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
 }
 
 // ---------- panels and actions ----------
@@ -175,7 +186,7 @@ function twAct(a, v) {
     sqStand(TW.you.x, TW.you.z);
     TW.pickWho = false;
     TW.sel = null;
-    TW.msg = t('walk.youAre', { name: c.name });
+    twNote(t('walk.youAre', { name: c.name }));
     twPanel();
   } else if (TW.sel?.m && conversation(TW, a, 'ta')) {
     if (a === 'meal') byId('thud').innerHTML = hudHtml();
@@ -212,5 +223,14 @@ function twLoop(now) {
   TW.last = now;
   const ins = document.getElementById('inside');
   // If drawing fails, 3D is switched off and the Town shows its map (js/town3d.js).
-  if (!UI.busy && (!ins || ins.hidden) && !document.hidden) t3Safe(() => sqFrame(dt));
+  if (!UI.busy && (!ins || ins.hidden) && !document.hidden) {
+    t3Safe(() => sqFrame(dt));
+    if (SQ.scene && TW.note && (TW.note.left -= dt) <= 0) {
+      if (TW.msg === TW.note.text) {
+        TW.msg = '';
+        twPanel();
+      }
+      TW.note = null;
+    }
+  }
 }

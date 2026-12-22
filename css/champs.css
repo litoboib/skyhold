@@ -337,6 +337,7 @@
 /* The Inventory screen (invview.js): champions to pick along the top; the figure in the middle
    with jewellery on its left and armour and weapons on its right; the bag or stash underneath. */
 #stashv {
+  --mute: #c9b89c; /* small print on the dark ground */
   background: linear-gradient(#211a15, #110d0a);
   color: #f3e7d3;
   border-radius: 14px;
@@ -401,6 +402,8 @@
 }
 .doll .sl,
 .dgrid .sl {
+  aspect-ratio: auto;
+  width: 100%;
   min-height: 0;
   height: 50px;
   padding: 2px;
@@ -445,7 +448,7 @@
 }
 .dtabs button {
   flex: 1;
-  min-height: 38px;
+  min-height: 40px;
   border: 1px solid rgba(201, 184, 156, 0.35);
   border-radius: 6px;
   background: #1a1410;
