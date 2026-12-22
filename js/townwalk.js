@@ -16,7 +16,7 @@ import { gfxSkip, t3Safe, t3Want } from './town3d.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { SQ, sqFrame, sqMount, sqStand } from './square3d.js';
-import { folkPeople } from './townsfolk.js';
+import { folkBack, folkPeople } from './townsfolk.js';
 import { openJournal } from './journal.js';
 
 /**
@@ -66,19 +66,37 @@ function twInit() {
   TW = { t: 0, last: 0, men: [], sel: null, msg: '', chats: {}, you: null };
   TW.you = { c: hero, x: SQ.x, z: SQ.z, path: [], wait: 0, mine: true };
   TW.men.push(TW.you);
-  folkPeople();
+  sqStand(SQ.x, SQ.z); // (not on along the way of whoever they follow)
   TW.msg = t('walk.start', { name: hero.name });
+}
+// Who is out in town changes while you are elsewhere (a death, a recruit, a new job, an
+// expedition): this keeps them up to date.
+function twPeople() {
+  const who = JSON.stringify([
+    allC().map(c => c.name),
+    S.exp?.team,
+    S.plots.map(p => p && p.hp > 0 && p.w),
+    S.def?.guards,
+  ]);
+  if (TW.who === who) return;
+  TW.who = who;
+  folkPeople();
+  // Whoever you were talking to is no longer here.
+  if (TW.sel?.m && !TW.men.includes(TW.sel.m)) {
+    TW.sel = null;
+    TW.msg = '';
+  }
 }
 /** Shows the town in the page; false where 3D cannot start (the map shows instead). */
 export function twMount(isl) {
   if (!TW || !allC().includes(TW.you.c)) twInit();
   let o = isl.querySelector('#townwalk');
+  // (Coming back from the map, whoever has free time now is out too.)
+  if (!o) TW.who = '';
+  twPeople();
   if (!o) {
     isl.innerHTML = `<div id="townwalk"><canvas id="tcv" aria-hidden="true"></canvas><div id="thud"></div><div class="ipan" id="tpan" aria-live="polite"></div><div class="bb slim" id="tbar"></div><div id="sqload" role="status" hidden><b>${t('sq.loading')}</b><i><s></s></i><small id="sqloadn"></small></div></div>`;
     o = isl.querySelector('#townwalk');
-    // Coming back from the map: refresh who is out in the streets.
-    TW.men = [TW.you];
-    folkPeople();
     o.addEventListener('click', e => {
       const b = e.target.closest('[data-ta]');
       if (b) twAct(b.dataset.ta, b.dataset.tv);
@@ -96,7 +114,7 @@ export function twMount(isl) {
 function twClose() {
   SET.town = 'map';
   saveSet();
-  if (TW) TW.sel = null;
+  if (TW) Object.assign(TW, { sel: null, msg: '', pickWho: false });
   save();
   draw();
 }
@@ -114,6 +132,7 @@ function twTo(key, a) {
 export function twReach() {
   const s = TW.sel;
   if (!s) return;
+  TW.pickWho = false;
   const b = (a, txt, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${txt}</button>`;
   if (s.pr)
     TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say} ${s.pr.n === 'Notice board' ? b('contracts', t('board.open')) : ''} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
@@ -164,11 +183,10 @@ function twAct(a, v) {
     const c = allC().find(x => x.name === v);
     if (!c) return;
     S.walker = c.name;
-    // They take over where they stand (or beside you), and who you were strolls on.
+    // They take over where they stand (or beside you), and who you were goes back to their day.
     const m = TW.men.find(m => m.c === c),
       was = TW.you;
-    was.mine = was.mv = false;
-    was.r = was.r || 'wander';
+    folkBack(was);
     TW.you = m || { c, x: was.x, z: was.z, path: [], wait: 0 };
     Object.assign(TW.you, { mine: true, pose: null, shift: undefined, path: [] });
     if (!m) TW.men.push(TW.you);

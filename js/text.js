@@ -69,11 +69,11 @@ export const TEXT = {
   // ---------- the fairy's tips (tip() in js/ui.js) ----------
   'tip.fighting': 'Your champions are fighting. Watch their health bars.',
   'tip.welcome':
-    'Welcome to Skyhold! Create your hero at the summoning chamber, and four champions answer their call. Up to {max} champions enter the portal together.',
+    'Welcome to Skyhold! Create your hero at The Inn, and two champions answer their call. Up to {max} champions enter the portal together.',
   'tip.legend':
     '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her in the Units tab.',
   'tip.shortHanded':
-    'Your champions are too few to fill a party, and gold is short. You can fight on short-handed, scrape together gold for summons, or found a new town from the summoning chamber.',
+    'Your champions are too few to fill a party, and gold is short. You can fight on short-handed, scrape together gold for summons, or found a new town from The Inn.',
   'tip.smallParty':
     "Party 1 has {n} of {max} champions. You can still enter the portal, but it's harder short-handed. Add reserve champions from the Units tab, or summon new ones.",
   'tip.breakHeld':
@@ -91,7 +91,7 @@ export const TEXT = {
   'tip.hungry':
     'The lodge pantry is empty and residents are hungry. Build a farm and hire a farmer.',
   'tip.wildgate': 'The Wildgate is open! Send reserve champions to gather in the {zone}.',
-  'tip.rooms': 'Your champions earned rooms in the lodge. Tap the lodge to move them in.',
+  'tip.rooms': 'Your champions earned rooms in the lodge. Tap the Budget Inn to move them in.',
   'tip.chef': 'Your lodge residents need a chef. Assign a reserve champion to the lodge kitchen.',
   'tip.build':
     'You have enough loot to build or upgrade a {building}. Tap an empty lot or a building in town.',
@@ -109,7 +109,7 @@ export const TEXT = {
   'lobby.party': 'Party',
   'lobby.inventory': 'Inventory',
   'lobby.recruit': 'Recruit',
-  'lobby.noChampions': 'No champions yet. Recruit them in the summoning chamber.',
+  'lobby.noChampions': 'No champions yet. Recruit them at The Inn.',
   'lobby.formation': 'Marching formation',
   'lobby.frontLine': 'Front line · {names}',
   'lobby.front': 'Front',
@@ -210,7 +210,7 @@ export const TEXT = {
   'mats.attempt': 'Cost per attempt',
   'bld.chamber': 'The Inn · summoning',
   'bld.chamber.first':
-    'Create your hero, and four champions answer their call. The party always includes a tank, a healer and a damage dealer.',
+    'Create your hero, and two champions answer their call. The party always includes a tank and a healer.',
   'bld.chamber.hero': '👑 Create your hero',
   'bld.chamber.summon':
     'Call another champion. Any role can appear. New champions wait in your reserve.',
@@ -393,7 +393,7 @@ export const TEXT = {
     'Dissolve spare champions into ✨ star essence. Higher stars, better tiers and deeper climbs give more. Star essence will be used to promote champions in a later update.',
   'synth.have': 'You have {n} star essence.',
   'synth.pick': 'Champions to dissolve',
-  'synth.only': 'Only reserve champions can be dissolved. Summon more from the summoning chamber.',
+  'synth.only': 'Only reserve champions can be dissolved. Summon more at The Inn.',
   'synth.gain': 'Essence gained: ✨ {n}',
   'synth.confirmMany': 'Tap again to dissolve {n} champions',
   'synth.confirmOne': 'Tap again to dissolve {n} champion',
@@ -436,7 +436,7 @@ export const TEXT = {
   'hero.yours': 'Your hero',
   'hero.create': 'Create your hero',
   'hero.introNew':
-    'Every town is founded by someone. Your hero is the champion you walk as in town and the one who leads the party underground. Four champions will answer their call.',
+    'Every town is founded by someone. Your hero is the champion you walk as in town and the one who leads the party underground. Two champions will answer their call.',
   'hero.introJoin':
     'Your town has no hero yet. Your hero is the champion you walk as in town and the one who leads the party underground.',
   // The appearance editor (js/atelier.js)
@@ -866,7 +866,7 @@ export const TEXT = {
   'lodge.relieve': 'Relieve chef',
   'lodge.chooseChef': 'Choose a chef',
   'lodge.chefMoves': 'A chef who lives in a room moves into the kitchen.',
-  'lodge.noReserve': 'No reserve champions available. Summon more from the summoning chamber.',
+  'lodge.noReserve': 'No reserve champions available. Summon more at The Inn.',
   'lodge.upgraded': 'The lodge is now level {n}. The Party {n} wing is open.',
 
   // ---------- jobs and the work panel (js/town.js) ----------
@@ -981,7 +981,7 @@ export const TEXT = {
   'units.inRoster': 'In your roster',
   'units.notYet': 'Not yet summoned',
   'units.voice': 'Voice lines',
-  'units.legendChance': 'Has a small chance to answer any single summon at the summoning chamber.',
+  'units.legendChance': 'Has a small chance to answer any single summon at The Inn.',
   'units.elNote':
     '{el} spells deal 50% more damage to {good} and 40% less to {bad}. Retrain to plan for the floors ahead (🪙80):',
   'row.stars': 'Stars',
@@ -1073,7 +1073,7 @@ export const TEXT = {
   'wander.party': 'In the party, strolling the town between battles.',
   'wander.reserve': 'In the reserve with no job, so wandering the town.',
 
-  // ---------- the Stonebridge preview (js/square3d.js) ----------
+  // ---------- Stonebridge in 3D (js/square3d.js) ----------
   'sq.loading': 'Loading Stonebridge…',
   'sq.loaded': '{n} of {all} buildings',
   'sq.turnLeft': 'Turn the view left',

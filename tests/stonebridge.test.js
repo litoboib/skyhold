@@ -157,4 +157,54 @@ module.exports = {
       });
       eq(bad, [], 'ways');
     }),
+
+  'a building put up where your champion stands lets them out, and no one in': () =>
+    withPage({}, async page => {
+      const got = await page.evaluate(() => {
+        const [x, z, turn, w, d] = PLACES.lots[0],
+          b = { x, z, turn, hw: (w - 1.4) / 2 + 0.35, hd: (d - 1.4) / 2 + 0.35 };
+        BUILT.push(b);
+        const steps = (x, z, dx, dz) => {
+          for (let i = 0; i < 80; i++) ({ x, z } = walk(x, z, dx * 0.2, dz * 0.2));
+          return [x, z];
+        };
+        // Out by its front, by the stick and by a way worked out to the square.
+        const fx = Math.sin(turn),
+          fz = Math.cos(turn),
+          front = [x + fx * (b.hd + 1), z + fz * (b.hd + 1)];
+        return {
+          inside: blocked(x, z),
+          out: blocked(...steps(x, z, fx, fz)),
+          way: route(x, z, 0, 11).length > 0,
+          // And from its front, back at it: stopped at the wall.
+          in: blocked(...steps(...front, -fx, -fz)),
+        };
+      });
+      eq(got, { inside: true, out: false, way: true, in: false }, 'in the new building');
+    }),
+
+  'a way round the buildings can be walked to its end, past the tips of their corners': () =>
+    withPage({}, async page => {
+      const got = await page.evaluate(() => {
+        for (const [x, z, turn, w, d] of PLACES.lots)
+          BUILT.push({ x, z, turn, hw: (w - 1.4) / 2 + 0.35, hd: (d - 1.4) / 2 + 0.35 });
+        // From behind the north-west lots into the square, as js/square3d.js follows a way: at
+        // two frame rates.
+        const door = placeDoor(placeSpots(S.plots)[1]);
+        return [0.075, 0.225].map(sp => {
+          let x = -19.13,
+            z = -24.01;
+          const path = route(x, z, door.x, door.z);
+          for (let i = 0; i < 5000 && path.length; i++) {
+            const [tx, tz] = path[0],
+              d = Math.hypot(tx - x, tz - z),
+              k = Math.min(d, sp) / d;
+            if (d < 0.12) path.shift();
+            else ({ x, z } = walk(x, z, (tx - x) * k, (tz - z) * k));
+          }
+          return Math.hypot(door.x - x, door.z - z) < 0.2;
+        });
+      });
+      eq(got, [true, true], 'arrived');
+    }),
 };

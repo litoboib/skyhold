@@ -244,33 +244,41 @@ function solids() {
   return (solidGrid = grid);
 }
 /**
- * Whether a champion cannot stand at a point: outside the wall, in the canal, or where a
- * building, stall, tree or other solid thing is (stonebridgesolids.js, from the grey box).
- */
-/**
  * What stands on the building lots and the portal (they change as the player builds, so they are
  * not in the fixed grid): boxes, each its middle, turn and half its width and depth, a body's
  * room included. Set by the town view (js/square3dplaces.js).
  * @type {{ x: number, z: number, turn: number, hw: number, hd: number }[]}
  */
 export const BUILT = [];
-export function blocked(/** @type {number} */ x, /** @type {number} */ z) {
-  if (!inTown(x, z) || inWater(x, z)) return true;
+/** The one of those a point is in, if any. */
+function builtAt(/** @type {number} */ x, /** @type {number} */ z) {
   for (const b of BUILT) {
     const dx = x - b.x,
       dz = z - b.z,
       c = Math.cos(b.turn),
       s = Math.sin(b.turn);
-    if (Math.abs(dx * c - dz * s) < b.hw && Math.abs(dx * s + dz * c) < b.hd) return true;
+    if (Math.abs(dx * c - dz * s) < b.hw && Math.abs(dx * s + dz * c) < b.hd) return b;
   }
+  return null;
+}
+// Out of bounds or in something that never moves: the wall, the canal, the fixed grid.
+function fixed(/** @type {number} */ x, /** @type {number} */ z) {
+  if (!inTown(x, z) || inWater(x, z)) return true;
   const i = Math.floor((x + SB.wall) / SOLIDS.cell),
     j = Math.floor((z + SB.wall) / SOLIDS.cell);
   return solids()[j * SOLIDS.size + i] === 1;
 }
 /**
+ * Whether a champion cannot stand at a point: outside the wall, in the canal, or where a
+ * building, stall, tree or other solid thing is (stonebridgesolids.js, from the grey box).
+ */
+export const blocked = (/** @type {number} */ x, /** @type {number} */ z) =>
+  !!builtAt(x, z) || fixed(x, z);
+/**
  * Whether a champion can step from one point to the next (a short step, a stride at most):
- * not out through the wall, into the canal or into anything solid, and not up or down more than a stride, so off a level's edge only by
- * its stairs.
+ * not out through the wall, into the canal or into anything solid, and not up or down more than
+ * a stride, so off a level's edge only by its stairs. Someone standing where a building has just
+ * been put up can walk out of it.
  */
 export function canStep(
   /** @type {number} */ x0,
@@ -278,7 +286,12 @@ export function canStep(
   /** @type {number} */ x1,
   /** @type {number} */ z1,
 ) {
-  return !blocked(x1, z1) && Math.abs(heightAt(x1, z1) - heightAt(x0, z0)) <= SB.stride;
+  const b = builtAt(x1, z1);
+  return (
+    (!b || b === builtAt(x0, z0)) &&
+    !fixed(x1, z1) &&
+    Math.abs(heightAt(x1, z1) - heightAt(x0, z0)) <= SB.stride
+  );
 }
 /**
  * One step of walking from (x, z) by (dx, dz): straight on if it can, else sliding along
@@ -441,14 +454,17 @@ export function route(
   }
   return out;
 }
-/** Whether a champion can walk straight from one point to another, short step by short step. */
+/**
+ * Whether a champion can walk straight from one point to another, short step by short step (short
+ * enough not to miss the tip of a corner, which would stop them on the way).
+ */
 export function clear(
   /** @type {number} */ x0,
   /** @type {number} */ z0,
   /** @type {number} */ x1,
   /** @type {number} */ z1,
 ) {
-  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.2));
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.1));
   let x = x0,
     z = z0;
   for (let i = 1; i <= n; i++) {

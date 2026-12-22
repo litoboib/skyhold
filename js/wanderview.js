@@ -60,7 +60,7 @@ function walkStep(dt) {
     }
     const [tx, ty] = WN[w.to],
       dx = tx - w.x,
-      dy = (ty - w.y) * 1.5,
+      dy = ty - w.y,
       d = Math.hypot(dx, dy),
       s = sp * dt;
     if (d <= s) {
@@ -72,7 +72,7 @@ function walkStep(dt) {
       if (Math.random() < WANDER.pause) w.wait = 1 + Math.random() * 4;
     } else {
       w.x += (dx / d) * s;
-      w.y += (dy / d / 1.5) * s;
+      w.y += (dy / d) * s;
     }
     w.flip = dx < 0;
   }

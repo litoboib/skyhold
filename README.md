@@ -1,6 +1,6 @@
 # Skyhold
 
-A phone-friendly fantasy game: summon champions, fight through 100 dungeon levels, and build up a floating island town.
+A phone-friendly fantasy game: summon champions, fight through 100 dungeon levels, and build up the walled town of Stonebridge.
 
 ## Play / preview
 
@@ -210,7 +210,7 @@ moves a lot. After a balance change you meant, save the new numbers and commit t
 npm run balance -- --save
 ```
 
-`tests/phone.test.js` plays on a small portrait phone and a landscape one, by touch: no screen may
+`tests/phone.test.js` plays on a small and a large sideways phone, by touch: no screen may
 run past the sides, and every button must take taps from a finger-sized area. `tests/budget.test.js`
 holds size and speed limits (the game file, three.js, the 3D art, startup, the 3D town); passing
 one means something grew a lot, so look at what changed before raising it.
@@ -352,8 +352,8 @@ Champions level up by climbing: each victory on a dungeon level a champion hasn'
 
 Every town is founded by a hero, the main character, made in the character creator when the
 game starts (and again when you found a new town). You choose their name, role, class or skill
-(and a Mage's element), personality, crest and colour. Four summoned champions answer their
-call, and the party always holds a tank, a healer and a damage dealer. The hero starts at
+(and a Mage's element), personality, crest and colour. Two summoned champions answer their
+call, and the party always holds a tank and a healer. The hero starts at
 `HERO.star` stars with above-average potential.
 
 The hero is who you walk as in town, and they lead the party in dungeons. They level and wear
@@ -486,7 +486,7 @@ enter the dungeon, though every empty spot makes it harder.
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
 often costs one. Only a new town's first party is free; every summon after that costs
 gold (`SUMMON_GOLD`). With too few champions to fill a party and not enough gold to summon the
-rest, the summoning chamber offers to found a new town. With no champions left at all and not
+rest, The Inn offers to found a new town. With no champions left at all and not
 enough gold for one, the town has fallen and the player must found a new one. Past towns are
 remembered (`S.towns`).
 
@@ -624,7 +624,7 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     `assets/packs/town-<name>.glb`: `node scripts/townpacks.mjs` makes them from the grey box's
     models (`tools/greybox/`), lighter for a phone (buildings about 8,000 triangles, houses 2,500,
     props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
-    The preview (`js/square3d.js`) shows a loading screen while they download; the single file
+    The town (`js/square3d.js`) shows a loading screen while they download; the single file
     shows grey shapes of the same size in their places.
   - The shopkeepers (`KEEPERS` in `js/square3d.js`, such as the Blacksmith at the smithy) are
     rigged models of their own: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
@@ -682,7 +682,7 @@ it in `js/monsters.js`. A test checks every picture exists and every name used i
 ## Building interiors
 
 Walk up to a building in town, or tap it on the map, and press **🚪 Enter** to walk inside (every plot building, the
-lodge and the guardhouse). You walk in as a champion who is there, or one with free time.
+Budget Inn and the Town Hall). You walk in as a champion who is there, or one with free time.
 
 - Tap the floor to walk; champions path around furniture.
 - Tap furniture to use it: some open the building's screen (Manage workers, Open lodge, Open
@@ -749,7 +749,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   hooks.js          Signals from the rules to the screens: redraw, sound, battle HUD, effects
   core.js           Rules: the dice, the save and loading it, resource checks, RUN (a battle runs)
   clock.js          Rules: the world clock (a game day is one real hour of play; stops while away)
-  savecheck.js      Validates island data before migration and writing
+  savecheck.js      Checks a save is sound before migration and writing
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
@@ -858,7 +858,7 @@ Saves live in the browser's `localStorage` under `skyhold` and `skyhold-settings
 
 ### Automatic recovery
 
-Skyhold keeps one playable island per browser origin. A successful save also updates
+Skyhold keeps one playable town per browser origin. A successful save also updates
 a hidden recovery copy. If the main save is missing or damaged, Skyhold tries that
 copy automatically and tells you what happened. Deaths and confirmed resets update
 the copy too. There are no selectable restore points, manual imports or exports.
@@ -868,14 +868,14 @@ the copy too. There are no selectable restore points, manual imports or exports.
 - If only the recovery copy fails, the main save succeeded. Retry to restore
   backup protection. Skyhold tries to discard the outdated copy to avoid reviving
   fallen champions.
-- Use one tab at a time. If another tab has changed the island, Skyhold refuses
+- Use one tab at a time. If another tab has changed the town, Skyhold refuses
   to overwrite it. Reopening loads the saved progress and loses unsaved changes.
 - Open newer saves in an up-to-date version. This version leaves those saves alone.
 - Both copies live on this device. Clearing site data or losing the device can
   remove both. Automatic recovery cannot undo that.
 
 The first **Start over** tap expires after five seconds or when the button loses
-focus. Confirming replaces the island only if the browser accepts the write.
+focus. Confirming replaces the town only if the browser accepts the write.
 
 Every save carries its layout version (`S.v`). A change that needs old saves reshaped adds a step
 to `SAVE_STEPS` in `js/core.js`; steps only reshape, they never give or take anything.

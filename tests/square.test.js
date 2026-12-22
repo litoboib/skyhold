@@ -270,4 +270,111 @@ module.exports = {
       ok((await count()) > garden, 'and the rest');
       noErrors(page);
     }),
+
+  'the town keeps up with who lives there: the dead are gone, recruits come, workers go back': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        setWorld(new Date(2026, 5, 12, 12).getTime());
+        for (const c of allC()) c.idle = { k: 'wander', h: 9 };
+      });
+      const out = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const tab = id => document.getElementById(id).click(),
+          names = () => TW.men.map(m => m.c.name),
+          dead = TW.men.find(m => S.bench.includes(m.c)).c;
+        // Talking to someone who then dies while the Units tab is open; someone new arrives.
+        sqMeet(TW.men.find(m => m.c === dead));
+        tab('tu');
+        S.bench = S.bench.filter(c => c !== dead);
+        const c = { ...newRecruit(), idle: { k: 'wander', h: 9 } };
+        S.bench.push(c);
+        tab('tt');
+        return {
+          dead: names().includes(dead.name),
+          talking: !!TW.sel,
+          recruit: names().includes(c.name),
+          twice: names().length - new Set(names()).size,
+        };
+      });
+      eq(out, { dead: false, talking: false, recruit: true, twice: 0 }, 'after a death');
+      // Three workers and a guard on watch each have a spot of their own, and go back to it after
+      // you have walked as them.
+      const jobs = await page.evaluate(() => {
+        const [a, b, c, g] = S.bench;
+        S.plots[0] = { k: 'farm', l: 3, hp: 180, w: [a.name, b.name, c.name] };
+        S.def.guards.push({ n: g.name, pat: false });
+        draw();
+        cancelAnimationFrame(TW.raf);
+        const you = TW.you.c.name,
+          who = c => TW.men.find(m => m.c === c),
+          as = name => {
+            document.querySelector('[data-ta="pick"]').click();
+            document.querySelector(`[data-ta="who"][data-tv="${name}"]`).click();
+          },
+          spots = [a, b, c].map(c => who(c).work),
+          far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+        TW.second = -1;
+        const back = [a, g].map(c => {
+          as(c.name);
+          Object.assign(TW.you, { x: -8, z: 8 });
+          folkStep(0.05);
+          as(you);
+          const m = who(c);
+          for (let i = 0; i < 4000 && (i < 9 || m.path.length); i++) folkStep(0.05);
+          return [m.duty, far([m.x, m.z], m.work) < 0.5];
+        });
+        return {
+          apart: Math.min(
+            far(spots[0], spots[1]),
+            far(spots[0], spots[2]),
+            far(spots[1], spots[2]),
+          ),
+          back,
+        };
+      });
+      ok(jobs.apart > 0.8, 'the workers stand apart: ' + jobs.apart);
+      eq(
+        jobs.back,
+        [
+          ['working', true],
+          ['watch', true],
+        ],
+        'back at their spots',
+      );
+      noErrors(page);
+    }),
+
+  'the panel in town never shows what is over: a lot built on, the list of who to walk as': () =>
+    withPage(async page => {
+      await intoTown(page);
+      const got = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const panel = () => document.getElementById('tpan'),
+          reach = key => {
+            sqGo(SBP.list.find(p => p.q && p.q.key === key));
+            for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
+            sqStep(0.05);
+          };
+        // The list is open when a tap sends you to the portal: its panel shows on arriving.
+        document.querySelector('[data-ta="pick"]').click();
+        reach('portal');
+        const portal = !!panel().querySelector('[data-tv="portal"]');
+        // An empty lot, built on from its panel.
+        reach(0);
+        const lot = !!panel().querySelector('[data-ta="to"][data-tv="0"]');
+        panel().querySelector('[data-ta="to"]').click();
+        S.res.wood = S.res.stone = 9999;
+        UI.bk = 'farm';
+        draw();
+        act('build');
+        act('close');
+        return { portal, lot, built: !!S.plots[0], town: SET.town, panel: panel().textContent };
+      });
+      eq(
+        got,
+        { portal: true, lot: true, built: true, town: 'walk', panel: '' },
+        'the panels in town',
+      );
+      noErrors(page);
+    }),
 };
