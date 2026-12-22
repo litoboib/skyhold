@@ -6,7 +6,7 @@ import { ELS, PARTY_MAX, SUMMON_GOLD } from './champions.js';
 import { MONSTER } from './monsters.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
 import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
-import { RAID } from './dungeons.js';
+import { RAID, TRIP } from './dungeons.js';
 import { RESI, RESN, WX, WXL } from './life.js';
 import { S, afford, allC, dur, have, save } from './core.js';
 import { UI } from './dom.js';
@@ -16,7 +16,10 @@ import { newTown } from './unitsview.js';
 import { lodgeArt } from './lodgeview.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
-import { wildNow } from './wildgate.js';
+import { isOut, wildNow } from './wildgate.js';
+import { trip, tripWhy } from './trip.js';
+import { mistStatus } from './mist.js';
+import { openTrip } from './tripview.js';
 import { wildArt } from './wildgateview.js';
 import { dmul, gSlots, left } from './defenses.js';
 import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
@@ -200,44 +203,12 @@ export function panelHtml(side) {
     d += short;
     if (full)
       body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div><p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
-    btn = `<button class="pb" data-act="enter" ${!full || UI.busy ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
-    if (UI.sel === 1) {
-      const plan = expeditionPlan(S.champs.length, packing);
-      const load = previewLoad(S, plan);
-      const missing = shortage(S, plan);
-      const burden = load.weight > load.capacity ? 'over' : load.heavy ? 'heavy' : 'light';
-      const pct = Math.min(100, (100 * load.weight) / Math.max(1, load.capacity));
-      const pick = (key, label, active) =>
-        `<button type="button" data-act="pack-${key}" aria-pressed="${active}">${label}</button>`;
-      const frost = plan.region === 'frost';
-      const choices = `<div class="mistChoices">
-        <div>${pick('woods', t('map.mist.woods'), !frost)}${pick('frost', t('map.mist.frost'), frost)}</div>
-        <p>${t(frost ? 'map.mist.frostTip' : 'map.mist.woodsTip')}</p>
-        ${contractChoices()}
-        <div>${pick('short', t('map.mist.short'), plan.duration === 90)}${pick('long', t('map.mist.long'), plan.duration === 180)}</div>
-        <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>
-        <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
-        <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: 2 }), plan.lantern)}</div>
-        <p>${t('map.mist.night')}</p>
-        <label class="packFrame"><input type="checkbox" data-act="pack-frame" ${packing.frame ? 'checked' : ''}><span>${t('packtown.frame')}</span></label>
-        <p>${t('map.mist.wood', { n: plan.timber, have: Math.floor(S.res.wood) })}</p>
-        <section class="packForecast ${burden}" aria-live="polite">
-          <strong>${t('packtown.load', { weight: load.weight, capacity: load.capacity })}</strong>
-          <div aria-hidden="true"><i style="width:${pct}%"></i></div>
-          <small>${t('packtown.burden.' + burden)}</small>
-        </section>
-        <details class="packTips"><summary>${t('packtown.tips')}</summary>
-          <p>${t('packtown.weight')}</p><p>${t('packtown.craft')}</p>
-          <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k)}</li>`).join('')}</ul>
-        </details></div>`;
-
-      const tower = S.watchtower
-        ? `<p>${t('map.mist.towerOn')}</p>`
-        : `<button class="pb" data-act="watchtower" ${UI.busy || !canBuildTower(S) ? 'disabled' : ''}>${t('map.mist.tower', { crystals: TOWER_COST.crystals, wood: TOWER_COST.wood })}</button><p>${t('map.mist.towerTip')}</p>`;
-      body =
-        `<div class="mistOffer"><b>${t('map.mist.title', { n: S.manaCrystals || 0 })}</b>${choices}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { left: plan.duration })}</button><p>${t('map.mist.rules')}</p>${tower}</div>` +
-        body;
-    }
+    // Someone out in the Mist cannot fight here too: say who, and where to change the party.
+    const gone = S.champs.filter(c => isOut(c.name));
+    if (gone.length)
+      body = `<p class="pn">${t('trip.partyAway', { names: gone.map(c => c.name).join(', ') })}</p>${body}`;
+    btn = `<button class="pb" data-act="enter" ${!full || UI.busy || gone.length ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
+    if (UI.sel === 1) body = mistOffer(full) + body;
   } else {
     const p = S.plots[UI.msel];
     if (p) {
@@ -331,10 +302,62 @@ export function mapHtml() {
     );
   return town + ov + hudHtml() + panelHtml(side) + barHtml();
 }
+// The Mist's part of the portal's panel: the trip under way, or what to pack for the next one.
+/** @param {boolean} full whether there is a party at all */
+function mistOffer(full) {
+  const out = trip();
+  const tower = S.watchtower
+    ? `<p>${t('map.mist.towerOn')}</p>`
+    : `<button class="pb" data-act="watchtower" ${UI.busy || !canBuildTower(S) ? 'disabled' : ''}>${t('map.mist.tower', { crystals: TOWER_COST.crystals, wood: TOWER_COST.wood })}</button><p>${t('map.mist.towerTip')}</p>`;
+  const box = (/** @type {string} */ inside) =>
+    `<div class="mistOffer"><b>${t('map.mist.title', { n: S.manaCrystals || 0 })}</b>${inside}${tower}</div>`;
+  if (out) {
+    const m = mistStatus(out);
+    return box(
+      `<p>${t('trip.day', { day: m.day, days: TRIP.days })} · ${t('trip.left', { left: m.left })}</p><button class="pb" data-act="trip">${t('trip.title')}</button>`,
+    );
+  }
+  const plan = expeditionPlan(S.champs.length, packing);
+  const load = previewLoad(S, plan);
+  const missing = tripWhy() || shortage(S, plan);
+  const burden = load.weight > load.capacity ? 'over' : load.heavy ? 'heavy' : 'light';
+  const pct = Math.min(100, (100 * load.weight) / Math.max(1, load.capacity));
+  const pick = (key, label, active) =>
+    `<button type="button" data-act="pack-${key}" aria-pressed="${active}">${label}</button>`;
+  const frost = plan.region === 'frost';
+  // The first meal they would miss, and whether they last until they are pulled home.
+  const hungry = 24 * (TRIP.days - plan.fed) - TRIP.mealAt,
+    lasts = Math.ceil(100 / TRIP.hunger),
+    low =
+      plan.fed < TRIP.days
+        ? `<p class="tired">${t(hungry < lasts ? 'map.mist.foodThin' : 'map.mist.foodLow', { day: plan.fed + 1, hours: lasts })}</p>`
+        : '';
+  return box(`<div class="mistChoices">
+        <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
+        <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
+        <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
+        <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
+        <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: 2 }), plan.lantern)}</div>
+        <p>${t('map.mist.night')}</p>
+        <label class="packFrame"><input type="checkbox" data-act="pack-frame" ${packing.frame ? 'checked' : ''}><span>${t('packtown.frame')}</span></label>
+        <p>${t('map.mist.wood', { n: plan.timber, have: Math.floor(S.res.wood) })}</p>
+        <div><span>${t('map.mist.jobs')}</span>${pick('woods', t('map.mist.woods'), !frost)}${pick('frost', t('map.mist.frost'), frost)}</div>
+        <p>${t(frost ? 'map.mist.frostTip' : 'map.mist.woodsTip')}</p>
+        ${contractChoices()}
+        <section class="packForecast ${burden}" aria-live="polite">
+          <strong>${t('packtown.load', { weight: load.weight, capacity: load.capacity })}</strong>
+          <div aria-hidden="true"><i style="width:${pct}%"></i></div>
+          <small>${t('packtown.burden.' + burden)}</small>
+        </section>
+        <details class="packTips"><summary>${t('packtown.tips')}</summary>
+          <p>${t('packtown.weight')}</p><p>${t('packtown.craft')}</p>
+          <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k)}</li>`).join('')}</ul>
+        </details></div><button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button>`);
+}
 let abandon = false;
 const packing = {
   region: 'woods',
-  duration: 90,
+  fed: TRIP.days,
   kits: 0,
   lantern: false,
   frame: false,
@@ -378,7 +401,8 @@ export function act(a) {
       if (packing.region !== key) packing.contract = '';
       packing.region = key;
     }
-    if (key === 'long' || key === 'short') packing.duration = key === 'long' ? 180 : 90;
+    if (key === 'fed-') packing.fed = Math.max(1, packing.fed - 1);
+    if (key === 'fed+') packing.fed = Math.min(TRIP.days, packing.fed + 1);
     if (/^kits[0-3]$/.test(key)) packing.kits = Number(key.slice(-1));
     return draw();
   }
@@ -388,6 +412,7 @@ export function act(a) {
     postingOpen = true;
     return;
   }
+  if (a === 'trip') return openTrip();
   if (a !== 'found') abandon = false;
   if (a === 'close') {
     UI.msel = null;

@@ -17,13 +17,14 @@ export function board(s, region) {
     reward: pay[kind] + Math.min(s.scoutsSaved || 0, 2),
   }));
 }
-export function startContract(s, r, kind) {
+/** The job taken from one region's notice board: its place is there, wherever the party lands. */
+export function startContract(s, r, kind, region = r.mist.region) {
   const m = r.mist;
-  const offer = board(s, m.region).find(q => q.kind === kind);
+  const offer = board(s, region).find(q => q.kind === kind);
   // Rotate on departure only. Reopening the board never rerolls a job.
   s.noticeRoll = ((s.noticeRoll || 0) + 1 + rnd(3)) % 4;
   if (!offer) return;
-  const local = r.map.camps.filter(k => k.x >= r.map.divide === (m.region === 'frost'));
+  const local = r.map.camps.filter(k => k.x >= r.map.divide === (region === 'frost'));
   const site = local[1 + rnd(2)];
   m.contract = { ...offer, x: site.x + 85, y: site.y + 54, done: false };
   const c = m.contract;

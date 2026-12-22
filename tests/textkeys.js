@@ -1,0 +1,26 @@
+// Which lines of the wording table (js/text.js) the code and the page ask for, for the tests of it.
+const fs = require('fs'),
+  path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+
+// Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label). A key
+// ending in a dot ('walk.why.' + kind) stands for the family of lines that start with it.
+const PREFIX =
+  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost|say|hero|walk|raid|in|lodge|work|ench|def|inv|row|soc|rel|store|wander|duty|sbm|mon|near|look|sq|field|job|board|packtown|packui|wear|trip)\.[\w.]*$/;
+function keysUsed() {
+  const code = fs
+    .readdirSync(path.join(ROOT, 'js'))
+    .filter(f => f !== 'text.js' && f !== 'assets3d.js')
+    .flatMap(f =>
+      [...fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').matchAll(/'([\w.]+)'/g)].map(m => m[1]),
+    )
+    .filter(k => PREFIX.test(k));
+  const page = [
+    ...fs
+      .readFileSync(path.join(ROOT, 'index.html'), 'utf8')
+      .matchAll(/data-t(?:-label)?="([^"]+)"/g),
+  ].map(m => m[1]);
+  return [...new Set([...code, ...page])];
+}
+
+module.exports = { PREFIX, keysUsed };

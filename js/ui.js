@@ -24,7 +24,7 @@ import { canFill, lodgeFix } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
 import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
 import { bindWork, workHtml } from './townview.js';
-import { expEligible, noParty, wildNow } from './wildgate.js';
+import { expEligible, isOut, noParty, wildNow } from './wildgate.js';
 import { bindWild, wildHtml } from './wildgateview.js';
 import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
@@ -252,7 +252,7 @@ function tabs() {
         b =>
           (b.onclick = () => {
             const u = allUnits()[UI.usel];
-            if (!u || UI.busy || S.res.gold < 80) return;
+            if (!u || UI.busy || isOut(u.c.name) || S.res.gold < 80) return;
             S.res.gold -= 80;
             u.c.el = b.dataset.el;
             save();
@@ -309,6 +309,7 @@ function tip() {
     return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });
   if (S.report)
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
+  if (S.trip) return t('trip.tip');
   if (S.last === 'loss') return t('tip.lost');
   if (S.unlocked === 1 && !S.gear) return t('tip.firstFloor');
   if (LIMIT - (worldNow() - S.clearedAt) < DAY)

@@ -63,6 +63,8 @@ interface HoldResident {
 interface Champion {
   life?: HoldResident;
   recoveringUntil?: number;
+  /** World time until which they rest from a trip into the Mist: they cannot go on another. */
+  restUntil?: number;
 
   memories?: ChampionMemory[];
   missedRuns?: number;
@@ -182,6 +184,27 @@ interface Decor {
   y: number;
 }
 
+/** What a trip into the Mist came to. */
+interface TripReport {
+  win: boolean;
+  /** days out */
+  days: number;
+  /** who came home, and who never will, by name */
+  home: string[];
+  fallen: string[];
+  /** what they brought */
+  crystals: number;
+  wood: number;
+  stone: number;
+  gear: string[];
+  /** monsters slain */
+  kills: number;
+  /** days the survivors must rest */
+  rest: number;
+  /** the contract, gear found on the dead, grief */
+  notes: string[];
+}
+
 /** The whole save. */
 interface Save {
   contractsDone?: number;
@@ -189,7 +212,12 @@ interface Save {
   mistRelics?: number;
   noticeRoll?: number;
   watchtower?: boolean;
+  /** The trip into the Mist, whole (js/mistrecovery.js packs it). */
   mistRun?: unknown;
+  /** Who is out on it, by name (the living). */
+  trip?: { team: string[] };
+  /** How the last trip ended, until the player has read it (js/tripview.js). */
+  tripReport?: TripReport;
   manaCrystals?: number;
   journal?: {
     vigilUntil?: number;

@@ -161,7 +161,9 @@ weapon plus starter clothes, seeded randomness, phone first.
 2. **The new clock** (one day per hour) — **built** (js/clock.js). The 30-day wait comes with
    the trip loop, since today's dungeon runs are not mist trips.
 3. **The trip loop in the goblin zone:** portal, random landing, 7 days, rations and hunger, return
-   from anywhere. Goblins as stand-ins. The owner plays it to judge the fun.
+   from anywhere. Goblins as stand-ins. The owner plays it to judge the fun. — **built** on the
+   level 1 field (js/trip.js, js/tripmind.js, js/tripview.js; its numbers are TRIP in
+   js/dungeons.js).
 4. **Tax and death by poverty.**
 5. **The town districts** and the first unlock. A grey box of the Great Square (2 on the
    Stonebridge map) and the Inn Quarter (7) is in `tools/greybox/` (not in the game yet). How it

@@ -1,4 +1,3 @@
-import { wearParty } from './wear.js';
 import { recordLoss } from './hold.js';
 // Real-time, top-down battles: every dungeon level (level 1 is the goblin-held town) and town defense.
 // The party fights its way from the entrance to the far end, one group of monsters at a time.
@@ -47,6 +46,20 @@ import { playMs, worldNow } from './clock.js';
 // The battle in progress, or null. (Its many fields are not typed yet: any, as before.)
 /** @type {any} */
 export let R = null;
+/**
+ * Runs fn with battle r as the battle in progress, then puts back whatever was: a trip into the
+ * Mist carries on this way while the player is in town or in another battle (js/trip.js).
+ * @param {any} r @param {() => void} fn
+ */
+export function withBattle(r, fn) {
+  const was = R;
+  R = r;
+  try {
+    fn();
+  } finally {
+    R = was;
+  }
+}
 
 // Seeded random numbers, so the town layout is the same every visit (seededRng in core.js).
 export const raidRng = seededRng;
@@ -171,9 +184,17 @@ function packSpots(map, k, n) {
 // ---------- start ----------
 // Dungeon level 1 (RAID.level): the goblin-held town, liberated district by district. It counts
 // as a dungeon level for climbing, unlocking and first-clear relics (dungeonFinish).
-import { startContract, settleContract } from './contracts.js';
-import { prepareMist, expeditionPlan, shortage } from './mist.js';
-/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean,contract?:string,frame?:boolean}} [mist] */
+import { startContract } from './contracts.js';
+import { prepareMist, expeditionPlan, landing, note, shortage } from './mist.js';
+import { tripFinish, tripStart, tripWhy } from './trip.js';
+import { byItself } from './tripmind.js';
+/**
+ * What the player packs for the Mist (js/map.js): days of food each, camp kits, a lantern, a pack
+ * frame, and a job from the notice board of one region.
+ * @typedef {{ region?: string, fed?: number, kits?: number, lantern?: boolean, frame?: boolean,
+ *   contract?: string }} MistPack
+ */
+/** @param {number} L @param {boolean | MistPack} [mist] */
 function startTown(L, mist = false) {
   const M = mon(L),
     map = raidMap();
@@ -197,7 +218,7 @@ function startTown(L, mist = false) {
   });
 }
 // A dungeon level, fought in real time. Monsters grow 10% per level (mon() in combat.js).
-/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean,contract?:string,frame?:boolean}} [mist] */
+/** @param {number} L @param {boolean | MistPack} [mist] */
 export function startDungeon(L, mist = false) {
   if (L === RAID.level) return startTown(L, mist);
   const M = mon(L),
@@ -231,13 +252,13 @@ function startBattle(cfg) {
   if (RUN.busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
   if (cfg.mist) {
     const plan = expeditionPlan(team.length, cfg.mist);
-    if (shortage(S, plan)) return;
+    if (tripWhy(team) || shortage(S, plan)) return;
     S.res.food -= plan.food;
     S.res.wood -= plan.timber;
     if (plan.cost) S.manaCrystals = (S.manaCrystals || 0) - plan.cost;
-    cfg.job = cfg.mist.contract;
+    cfg.job = { kind: cfg.mist.contract, region: plan.region };
     cfg.mist = plan;
-    // Both gates lead into the same open field. Camp indices stay unique.
+    // The woods and the ice make one open field. Camp indices stay unique.
     const field = cfg.map,
       width = field.w,
       count = field.camps.length;
@@ -248,10 +269,11 @@ function startBattle(cfg) {
     field.camps.push(...east);
     field.eastRoad = [{ x: width * 1.5, y: field.h + 40 }, ...east.map(({ x, y }) => ({ x, y }))];
     field.patches.push(...field.patches.map(p => ({ ...p, x: p.x + width })));
-    // Both gates, where a party can arrive: no pack is set down within sight of either
+    // Chance picks the spot outside the wall. No pack is set down within sight of it
     // (packSpots), so a trip never starts in a fight.
-    field.gates = [0.5, 1.5].map(k => ({ x: width * k, y: field.h - 60 }));
-    field.start = field.gates[plan.region === 'woods' ? 0 : 1];
+    field.start = landing(field);
+    field.gates = [field.start];
+    plan.region = field.start.x < width ? 'woods' : 'frost';
   }
   RUN.busy = true;
   S.report = '';
@@ -384,15 +406,24 @@ function startBattle(cfg) {
   };
   if (cfg.mist) {
     prepareMist(R, cfg.mist);
-    startContract(S, R, cfg.job);
+    startContract(S, R, cfg.job.kind, cfg.job.region);
   }
   delveInit();
+  if (cfg.mist) {
+    R.speed = 1;
+    R.mist.auto = false;
+    byItself(R, true);
+    tripStart(R);
+    note(R, t(R.mist.region === 'frost' ? 'raid.mist.arriveFrost' : 'raid.mist.arriveWoods'));
+    R.msgT = 6;
+  }
   emit('raid:open');
   if (cfg.mist) save();
 }
-// Resume the saved expedition without paying for provisions twice.
-export function resumeMist(snapshot) {
-  R = snapshot;
+// Puts a battle already under way on screen: the trip into the Mist (tripLook in js/trip.js).
+/** @param {any} r */
+export function showBattle(r) {
+  R = r;
   RUN.busy = true;
   emit('raid:open');
 }
@@ -586,43 +617,10 @@ function defenseFinish(retreat) {
 // ---------- results ----------
 export function raidFinish(win, retreat) {
   if (!R || R.over) return;
+  if (R.mist) return tripFinish(!!win);
   R.over = true;
   R.retreated = !!retreat;
   if (R.mode === 'defense') return defenseFinish(retreat);
-  if (R.mist) {
-    const m = R.mist;
-    wearParty(R);
-    const contractResult = settleContract(S, R, win);
-    R.won = !!win;
-    if (win) {
-      S.manaCrystals = (S.manaCrystals || 0) + m.crystals;
-      S.res.wood += m.wood;
-      S.res.stone += m.stone;
-      m.gear.forEach(it => stashAdd(it));
-    }
-    const report = runResult(
-      !!win,
-      R.units.map(u => ({ ...u.c, hp: u.dead ? 0 : u.hp })),
-      1,
-    );
-    RUN.busy = false;
-    S.last = win ? 'win' : 'loss';
-    R.result =
-      (win
-        ? t('raid.mist.home', { crystals: m.crystals, wood: m.wood, stone: m.stone }) +
-          (m.gear.length
-            ? ' ' + t('raid.mist.stashed', { items: m.gear.map(gradeName).join(', ') })
-            : '')
-        : t('raid.mist.lost')) +
-      ' ' +
-      contractResult +
-      ' ' +
-      report;
-    save();
-    emit('sound', win ? 'win' : 'lose');
-    emit('raid:hud', true);
-    return;
-  }
   return dungeonFinish(win, retreat);
 }
 function raidUsedLine() {

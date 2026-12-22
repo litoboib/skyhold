@@ -38,6 +38,7 @@ import { ensureInv, eqBonus } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { mood } from './lodge.js';
 import { worldNow } from './clock.js';
+import { isOut } from './wildgate.js';
 export const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 export function newName() {
   S.used = S.used || [];
@@ -315,7 +316,7 @@ export function promoInfo(c) {
 /** @param {Champion} c @returns {{ msg: string, died: boolean } | null} */
 export function tryPromote(c) {
   const p = promoInfo(c);
-  if (!p || !p.ready || !p.paid || RUN.busy) return null;
+  if (!p || !p.ready || !p.paid || RUN.busy || isOut(c.name)) return null;
   let msg = '',
     died = false;
   for (const r in p.cost) S.res[r] -= p.cost[r];
