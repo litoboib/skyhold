@@ -7,7 +7,7 @@ const { withPage, newGame, eq, ROOT } = require('./lib');
 // Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label). A key
 // ending in a dot ('walk.why.' + kind) stands for the family of lines that start with it.
 const PREFIX =
-  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost|say|hero|walk|raid|in|lodge|work|ench|def|inv|row|soc|rel|store|wander|duty|sbm|mon|near|look|sq|field|job|board|packtown|packui|wear)\.[\w.]*$/;
+  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost|say|hero|walk|raid|in|lodge|work|ench|def|inv|row|soc|rel|store|wander|duty|sbm|mon|near|look|sq|field|job|board|packtown|packui|wear|trip)\.[\w.]*$/;
 function keysUsed() {
   const code = fs
     .readdirSync(path.join(ROOT, 'js'))

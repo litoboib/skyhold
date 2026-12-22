@@ -80,6 +80,8 @@ export function twMount(isl) {
     (isOut(TW.you.c.name) && allC().some(c => !isOut(c.name)))
   )
     twInit();
+  // Nobody who has left the town is still seen in its streets.
+  TW.men = TW.men.filter(m => m === TW.you || !isOut(m.c.name));
   let o = isl.querySelector('#townwalk');
   if (!o) {
     isl.innerHTML = `<div id="townwalk"><canvas id="tcv" aria-hidden="true"></canvas><div id="thud"></div><div class="ipan" id="tpan" aria-live="polite"></div><div class="bb slim" id="tbar"></div><div id="sqload" role="status" hidden><b>${t('sq.loading')}</b><i><s></s></i><small id="sqloadn"></small></div></div>`;
@@ -196,7 +198,7 @@ export function twPanel() {
   let h = TW.msg;
   if (TW.pickWho)
     h = `<b>${t('walk.pick')}</b><div class="ifurs">${allC()
-      .filter(c => c === TW.you.c || !isOut(c.name))
+      .filter((c, i, all) => !isOut(c.name) || all.every(x => isOut(x.name)))
       .map(
         c =>
           `<button class="ifur ${c === TW.you.c ? 'on' : ''}" data-ta="who" data-tv="${c.name}"><b>${iEmoji(c)}</b><span>${c.name}</span><small>${'★'.repeat(c.star)}</small></button>`,

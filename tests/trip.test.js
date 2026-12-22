@@ -40,6 +40,7 @@ module.exports = {
         UI.usel = 0;
         UI.isel = null;
         UI.utab = 'gear';
+        UI.ugrid = UI.usw = false;
         draw();
         const slot = document.querySelector('#units [data-q="main"]');
         slot?.click();
@@ -169,6 +170,96 @@ module.exports = {
       );
       ok(await page.locator('#rres').isVisible(), 'the report is shown');
     }),
+  'Whoever starves takes no further part, not even in the step they die': () =>
+    withPage(phone('starved'), async page => {
+      await newGame(page, 0);
+      await sendOut(page);
+      const r = await page.evaluate(() => {
+        tripLook();
+        R.speed = 0;
+        const lead = R.lead,
+          g = R.gobs.find(g => !g.boss);
+        for (const x of R.gobs) if (x !== g) Object.assign(x, { dead: true, downAt: 1e9 });
+        R.mist.rollAt = 1e9;
+        // At rest, with a heal over time, beside a monster set on them: every way to act or heal.
+        Object.assign(lead, { calm: 100, hp: 5, unfed: true, hunger: 0.001, cd: 0 });
+        lead.hots = [{ from: lead, amt: 50, left: 5, next: 0 }];
+        for (const u of R.units) if (u !== lead) u.hp = u.max = 1e6;
+        Object.assign(g, { x: lead.x + 20, y: lead.y, aggro: true, hp: 1e6, max: 1e6, cd: 0 });
+        g.threat.set(lead, 1e6);
+        g.tgt = lead;
+        const at = [lead.x, lead.y];
+        raidStep(0.05);
+        const first = [lead.dead, lead.hp, R.lead !== lead && !R.lead.dead, g.tgt !== lead];
+        for (let i = 0; i < 100; i++) raidStep(0.05);
+        return [
+          ...first,
+          lead.hp,
+          lead.x === at[0] && lead.y === at[1],
+          !g.lastHit || g.lastHit.u !== lead,
+          allC().some(c => c.name === lead.name),
+        ];
+      });
+      eq(r, [true, 0, true, true, 0, true, true, false], 'the starved stay dead');
+    }),
+  'Pausing spends no owed time, and an ambush ends the fast sleep at once': () =>
+    withPage(phone('pause'), async page => {
+      await newGame(page, 0);
+      await sendOut(page, { kits: 1 });
+      const r = await page.evaluate(() => {
+        const now = Date.now(),
+          real = Date.now;
+        Date.now = () => now;
+        const run = trip(),
+          m = run.mist;
+        tripRun();
+        byItself(run, false);
+        for (const g of run.gobs) if (!g.boss) g.y = 300;
+        tripLook();
+        R.speed = 0;
+        m.owed = 5;
+        const t0 = R.t;
+        tripRun(true);
+        const paused = [R.t - t0, m.owed];
+        R.speed = 1;
+        m.owed = 0;
+        m.rollAt = 1e9;
+        toggleCamp(R);
+        const asleep = !!m.sleepUntil;
+        // The hunters come in the second of the four steps.
+        m.hunt = R.t + 0.08;
+        m.owed = 0.05;
+        const t1 = R.t;
+        tripRun(true);
+        const woke = [!m.sleepUntil, Math.round((R.t - t1) * 100)];
+        // The last kit is spent, but tonight's camp is still theirs.
+        raidHud();
+        const button = !document.getElementById('rcamp').disabled;
+        Date.now = real;
+        return [...paused, asleep, ...woke, m.kits, button];
+      });
+      eq(r, [0, 5, true, true, 10, 0, true], 'pause and ambush');
+    }),
+  'A site too full to carry from is left alone, and a trip that ended leaves the town open': () =>
+    withPage({ ...phone('site'), clock: true }, async page => {
+      await newGame(page, 0);
+      await sendOut(page);
+      await page.evaluate(() => {
+        const r = trip(),
+          site = r.map.chests[0];
+        for (const g of r.gobs) g.dead = true;
+        for (const c of r.map.chests) c.open = c !== site;
+        window.before = nextGoal(r)?.of === site;
+        site.blocked = true;
+        window.after = nextGoal(r)?.of === site;
+        tripLook();
+        raidFinish(true);
+      });
+      eq(await page.evaluate(() => [window.before, window.after]), [true, false], 'the site');
+      // The town's hours pass while the report is still open (js/main.js, every 30 seconds).
+      await page.clock.fastForward(31000);
+      eq(await page.evaluate(() => [watching(), UI.busy]), [true, false], 'the town is open');
+    }),
   'Those who come home wait thirty days; everyone else can go': () =>
     withPage(phone('rest'), async page => {
       await newGame(page, 3);
@@ -214,7 +305,7 @@ module.exports = {
       );
       eq([r[0], ...r.slice(3)], [false, true, true, false, '', true, ''], 'who can go');
     }),
-  'Closing the game never takes a loss back': () =>
+  'A death out there is saved at once, and closing the game does not take it back': () =>
     withPage(phone('close'), async page => {
       await newGame(page, 1);
       const names = await sendOut(page);

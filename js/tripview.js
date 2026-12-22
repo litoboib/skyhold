@@ -150,16 +150,22 @@ function openReport() {
     `<button type="button" class="go" data-trip="close">${t('trip.done')}</button>`,
   );
 }
-dlg.addEventListener('click', e => {
-  const b = /** @type {Element} */ (e.target).closest('[data-trip]');
-  if (!(b instanceof HTMLElement)) return;
-  dlg.close();
-  if (b.dataset.trip === 'look') tripLook();
-});
-dlg.addEventListener('close', () => {
+// The report counts as read once its page is closed.
+function closed() {
   if (dlg.dataset.kind === 'report') reportRead();
   dlg.innerHTML = dlg.dataset.kind = '';
   chipDraw();
+}
+dlg.addEventListener('click', e => {
+  const b = /** @type {Element} */ (e.target).closest('[data-trip]');
+  if (!(b instanceof HTMLElement)) return;
+  closed();
+  dlg.close();
+  if (b.dataset.trip === 'look') tripLook();
+});
+// (The browser tells of a closed dialog a moment later: it may be open again by then.)
+dlg.addEventListener('close', () => {
+  if (!dlg.open) closed();
 });
 // Kept up to date while it is open; its buttons stay put, so no tap is lost.
 function pageDraw() {

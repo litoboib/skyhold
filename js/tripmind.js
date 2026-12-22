@@ -118,7 +118,8 @@ export function nextGoal(r) {
   // A contract's place comes first; its choice waits there for the player.
   if (job && !job.done && !job.seen && !job.target) add('job', job, job, -600);
   if (loadInfo(r).free >= 3)
-    for (const c of r.map.chests) if (!c.open) add('gather', c, c, 150 * band(r.map, c));
+    for (const c of r.map.chests)
+      if (!c.open && !c.blocked) add('gather', c, c, 150 * band(r.map, c));
   const packs = new Set();
   for (const g of r.gobs) {
     const id = g.camp + '|' + g.pack;

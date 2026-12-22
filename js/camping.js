@@ -15,7 +15,7 @@ export function disturbed(r) {
   );
 }
 /** Tonight's camp, if the party is standing in it. */
-const bed = r => {
+export const bed = r => {
   const c = r.mist.camp;
   return c && r.t < c.wake && Math.hypot(r.lead.x - c.x, r.lead.y - c.y) < 90 ? c : null;
 };

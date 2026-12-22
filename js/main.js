@@ -179,10 +179,13 @@ setInterval(() => {
   if (document.hidden) return;
   worldNow();
   // Looking in on the trip into the Mist, the town goes on unseen: nobody in it is fighting.
-  if (watching()) {
+  if (watching() && RUN.busy) {
     RUN.busy = false;
-    hours();
-    RUN.busy = true;
+    try {
+      hours();
+    } finally {
+      RUN.busy = true;
+    }
   }
   if (UI.busy) return;
   const news = hours();

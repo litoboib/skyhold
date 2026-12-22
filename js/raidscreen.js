@@ -7,7 +7,7 @@ import { AILMENTS } from './monsters.js';
 import { RAID, TRIP } from './dungeons.js';
 import { byId, qs } from './dom.js';
 import { famOf } from './combat.js';
-import { exhausted } from './camping.js';
+import { bed, exhausted } from './camping.js';
 import { raidCamp, raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
 import { raidPickAlly, raidSelHud, raidSelect, raidTap, raidWheelUnit } from './raidcontrol.js';
 import {
@@ -502,7 +502,7 @@ export function raidHud(full) {
     camp.textContent = m.sleepUntil
       ? t('raid.mist.wake', { left: span((m.sleepUntil - R.t) / m.hour) })
       : t('raid.mist.camp', { n: m.kits || 0 });
-    camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits);
+    camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits && !bed(R));
     camp.title = t('raid.mist.campTip', { n: TRIP.sleep });
     camp.classList.toggle('on', !!m.sleepUntil);
   }

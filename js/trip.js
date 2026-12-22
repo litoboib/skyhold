@@ -102,17 +102,19 @@ export function tripLeave() {
  */
 export function tripRun(smooth = false) {
   const r = run,
-    m = r.mist,
-    now = worldNow();
+    m = r.mist;
+  // Paused in the field: what is owed waits too.
+  if (watching() && !r.speed) return;
+  const now = worldNow();
   m.owed = (m.owed || 0) + Math.max(0, now - m.at) / 1000 / CLOCK.speed;
   m.at = now;
   for (let n = 0; n < TRIP.burst && !r.over && m.owed > 1e-6; n++) {
     if (!smooth && m.owed < TRIP.step - 1e-6) break;
     const dt = Math.min(TRIP.step, m.owed);
     m.owed -= dt;
-    // Asleep, several steps go by in the time of one.
-    for (let k = m.sleepUntil && !m.short ? TRIP.sleepSpeed : 1; k > 0 && !r.over; k--)
-      raidStep(dt);
+    raidStep(dt);
+    // Asleep, several steps go by in the time of one, until the moment something wakes them.
+    for (let k = 1; k < TRIP.sleepSpeed && m.sleepUntil && !m.short && !r.over; k++) raidStep(dt);
   }
 }
 /** The trip's timer (js/main.js), for while the player is not in the field. */

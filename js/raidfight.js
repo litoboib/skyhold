@@ -16,7 +16,7 @@ import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
-import { dClear, dMoveTo, dWalk, delveDone, delveStep, delveUnit } from './delve.js';
+import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
 
 export function raidAlive() {
@@ -456,10 +456,12 @@ export function raidStep(dt) {
   for (const k in R.buff) R.buff[k] = Math.max(0, R.buff[k] - dt);
   for (const k in R.debuff) R.debuff[k] = Math.max(0, R.debuff[k] - dt);
   R.msgT = Math.max(0, R.msgT - dt);
+  // Hunger comes first: whoever starves now takes no part in the rest of the step.
+  if (R.mist) mistMeals(R, dt);
   const alive = raidAlive();
   if (!alive.length) return raidFinish(R.won);
   if (R.mist) {
-    mistMeals(R, dt);
+    delveLead();
     const m = R.mist;
     if (
       S.watchtower &&

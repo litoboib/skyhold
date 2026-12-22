@@ -47,8 +47,8 @@ on('save:prepare', () => {
   S.mistRun = encode(r);
   last = r.t;
 });
-// Often in a fight, and as one begins, so closing the game never takes a blow back; a death is
-// saved at once (buryFallen in js/trip.js). A calm party is saved less often.
+// Every couple of seconds in a fight, and as one begins, so closing the game takes back little of
+// it; a death is saved at once (buryFallen in js/trip.js). A calm party is saved less often.
 on('mist:step', () => {
   const r = trip();
   if (!r) return;

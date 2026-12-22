@@ -458,17 +458,21 @@ export function delveLeadPick() {
   return al.find(u => u.name === S.walker) || al.find(u => u.beh === 'tank') || al[0] || R.units[0];
 }
 
+// Someone living always leads.
+export function delveLead() {
+  if (R.lead && !R.lead.dead) return;
+  R.lead = delveLeadPick();
+  R.lead.home = null;
+  if (!R.auto) raidToast(t('raid.leadsNow', { name: R.lead.name }));
+}
+
 // ---------- each step ----------
 export function delveStep(dt) {
   const m = R.map,
     alive = raidAlive();
   if (!alive.length) return;
   if (alive.length !== R.formed) formParty(alive);
-  if (!R.lead || R.lead.dead) {
-    R.lead = delveLeadPick();
-    R.lead.home = null;
-    if (!R.auto) raidToast(t('raid.leadsNow', { name: R.lead.name }));
-  }
+  delveLead();
   // Doors open as a champion walks up; the noise carries no further than the room behind.
   (m.doors || []).forEach(d => {
     if (d.open || !alive.some(u => rdist(u, d) < DELVE.door)) return;
