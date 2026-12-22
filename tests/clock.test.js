@@ -1,4 +1,6 @@
-const { withPage, eq, ok, reloadWith } = require('./lib');
+// How the world's time passes (js/clock.js) on the page: with the game's own timers, put away and
+// closed. Waits set in minutes of play are in tests/rules/clock.test.js.
+const { withPage, ok, reloadWith } = require('./lib');
 const MIN = 60000,
   HOUR = 60 * MIN;
 module.exports = {
@@ -32,17 +34,6 @@ module.exports = {
       ok(
         Math.abs((await page.evaluate(() => worldNow())) - before) < MIN,
         'time passed while the game was closed',
-      );
-    }),
-  'an injury lasts ten real minutes of play': () =>
-    withPage({ clock: true }, async page => {
-      eq(
-        await page.evaluate(() => {
-          const c = S.champs[0] || { name: 'x' };
-          c.recoveringUntil = worldNow() + playMs(10 * 60000);
-          return playMinLeft(c.recoveringUntil);
-        }),
-        10,
       );
     }),
 };

@@ -1,45 +1,9 @@
-// The wording table (js/text.js): every line the code or the page asks for exists, every line is
-// used, and the page shows the table's wording.
-const fs = require('fs'),
-  path = require('path');
-const { withPage, newGame, eq, ROOT } = require('./lib');
-
-// Keys written in the code ('tip.hurry', ...) and in index.html (data-t, data-t-label). A key
-// ending in a dot ('walk.why.' + kind) stands for the family of lines that start with it.
-const PREFIX =
-  /^(tip|lobby|tab|set|save|crash|load|map|bar|panel|mats|bld|portal|wx|wild|units|skin|skills|synth|promo|lost|say|hero|walk|raid|in|lodge|work|ench|def|inv|row|soc|rel|store|wander|duty|sbm|mon|near|look|sq|field|job|board|packtown|packui|wear)\.[\w.]*$/;
-function keysUsed() {
-  const code = fs
-    .readdirSync(path.join(ROOT, 'js'))
-    .filter(f => f !== 'text.js' && f !== 'assets3d.js')
-    .flatMap(f =>
-      [...fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').matchAll(/'([\w.]+)'/g)].map(m => m[1]),
-    )
-    .filter(k => PREFIX.test(k));
-  const page = [
-    ...fs
-      .readFileSync(path.join(ROOT, 'index.html'), 'utf8')
-      .matchAll(/data-t(?:-label)?="([^"]+)"/g),
-  ].map(m => m[1]);
-  return [...new Set([...code, ...page])];
-}
+// The wording table (js/text.js) on the page: it shows the table's lines, with no keys or unfilled
+// parts. That every line exists and is used is checked in tests/rules/text.test.js.
+const { withPage, newGame, eq } = require('./lib'),
+  { PREFIX } = require('./textkeys');
 
 module.exports = {
-  'every line asked for exists, and every line is used': () =>
-    withPage(async page => {
-      const used = keysUsed(),
-        r = await page.evaluate(used => {
-          const have = Object.keys(TEXT),
-            families = used.filter(k => k.endsWith('.'));
-          return {
-            missing: used.filter(k =>
-              k.endsWith('.') ? !have.some(h => h.startsWith(k)) : !(k in TEXT),
-            ),
-            unused: have.filter(k => !used.includes(k) && !families.some(f => k.startsWith(f))),
-          };
-        }, used);
-      eq(r, { missing: [], unused: [] }, 'wording table');
-    }),
   'the page shows the wording table': () =>
     withPage(async page => {
       const wrong = await page.evaluate(() =>
