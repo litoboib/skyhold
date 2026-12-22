@@ -626,7 +626,7 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     shows grey shapes of the same size in their places.
   - The shopkeepers (`KEEPERS` in `js/square3d.js`, such as the Blacksmith at the smithy) are
     rigged models of their own: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
-    assets/packs/town-npc-<who>.glb` shrinks one. Each stands in its building's open front, as
+assets/packs/town-npc-<who>.glb` shrinks one. Each stands in its building's open front, as
     tall as your champion, plays its idle animation and greets you as you come up.
 - **Bare shapes** (a big sculpt with no skeleton) move as a puppet: breathing, a bob and lean when
   walking, a swing when casting, a fall; tinted in the champion's colour. Shrink one first:
@@ -805,7 +805,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridge.js    Stonebridge, the new town: its layout, levels, stairs and walking rules (route finding too)
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
-  square3d.js       The Stonebridge preview: the Great Square in 3D (Settings turns it on)
+  square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
+  square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
   town3d.js         The town in 3D, part 1: quality levels (GFX), the scene, the kit, materials
   town3dbuild.js    The town in 3D, part 2: buildings and grounds from the kit
   town3dfig.js      The town in 3D, part 3: champion and monster figures, animations, T3CUSTOM

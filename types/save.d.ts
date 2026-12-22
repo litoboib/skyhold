@@ -8,6 +8,7 @@ type Res = Record<string, number>;
 
 /** A piece of gear or a consumable, in a bag, a slot or the stash. */
 interface Item {
+  durability?: number;
   saga?: { victories: number; bearers: string[]; title?: string; heir?: string };
 
   /** kind: a GEAR key (weapon1h, helm, ...) or a CONSUMABLE key (potion, tonic, ...) */
@@ -183,6 +184,10 @@ interface Decor {
 
 /** The whole save. */
 interface Save {
+  contractsDone?: number;
+  scoutsSaved?: number;
+  mistRelics?: number;
+  noticeRoll?: number;
   watchtower?: boolean;
   mistRun?: unknown;
   manaCrystals?: number;

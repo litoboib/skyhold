@@ -10,8 +10,11 @@ const os = require('os');
 const path = require('path');
 const { closeBrowser } = require('./lib');
 
-// app.test.js rebuilds dist/, which other tests may be loading; budget.test.js times things.
-const ALONE = ['app.test.js', 'budget.test.js'];
+// app.test.js rebuilds dist/, which other tests may be loading; budget.test.js times things;
+// pictures.test.js draws several full 3D scenes (Stonebridge, a dungeon, a room), and side by
+// side on a machine drawing 3D without a graphics chip (GitHub's) they starved each other and
+// the tests beside them for over 30 seconds.
+const ALONE = ['app.test.js', 'budget.test.js', 'pictures.test.js'];
 // Four at once on a machine with four or more cores. With fewer (GitHub's runners have two), the
 // software 3D drawing leaves no room, timing checks fail at random, and little time is saved: one
 // at a time there.

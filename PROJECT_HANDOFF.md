@@ -1,3 +1,74 @@
+# Stonebridge | Camera and Great Square scenery
+
+This pass is for the Stonebridge preview. Phase 3 is still paused and the island visual pass is excluded. Nothing was pushed to GitHub.
+
+Open Stonebridge-Square.html in a WebGL browser in landscape. Choose Town, create a champion if needed, and choose Stonebridge on the lower bar. If it is missing, enable 3D and Stonebridge preview in Settings. Tap to walk, steer on the left, pinch or scroll to zoom, and use the upper right buttons for rotation, zoom and reset. The centre house button restores north and the default distance.
+
+## For Claude
+
+Choose just one source route. These supersede the previous filenames below.
+
+- Stonebridge-Upgrade.patch applies after the first Stonebridge patch or ZIP.
+- Stonebridge-Full.patch includes both Stonebridge passes and applies to public base 24657fa2c849103dad7ed2292fc5750341cb187d or Phase 2. It leaves unrelated gameplay alone.
+- Stonebridge-Square-Changes.zip includes Phase 1, Phase 2 and both Stonebridge passes as changed files for the original public base. Preserve independent edits before overlaying. The project assets and unchanged files come from the repository.
+
+For a patch run git apply --check with its filename and then git apply with the same filename. Build with npm ci and STONEBRIDGE=1 npm run build in Bash. Use dist/stonebridge.html for the edition with embedded models. The app build still downloads models and the standard compact HTML still uses stand-ins.
+
+Camera and effects are in js/square3d.js. js/stick.js releases steering on a second pointer in this view. css/square.css and js/text.js cover controls. Occlusion uses bounding boxes and can fade a little early. Flowers, tubs and foliage are decorative. Water uses animated droplets and ripples. Existing assets, collision data, hero movement speed, saves and expedition rules remain intact. Check real phone pinch, low-end frame rate, night lighting and awkward occlusion angles next. Keep dungeon testing within Level 1.
+
+---
+
+# Stonebridge | Great Square
+
+This release targets Stonebridge only on top of Phase 2. It excludes the separate island town visual changes. Phase 3 remains paused. No GitHub writes.
+
+- Stonebridge.html contains the game, the Phase 1 and 2 features and all 29 Great Square model packs. Enter Town, create a champion if needed, then choose Stonebridge in the lower bar. Use landscape and 3D. If previously disabled, turn on Stonebridge preview in Settings. The Great Square remains a walkable preview.
+- Use Stonebridge.patch for just the four Stonebridge changes. Run `git apply --check Stonebridge.patch` then `git apply Stonebridge.patch` from the repo root. The patch works with the public base 24657fa2c849103dad7ed2292fc5750341cb187d or with Phase 2 installed. It leaves any separate island changes intact.
+- Alternatively Stonebridge-Changes.zip overlays the original public base and includes contracts, the survival economy and this pass. Preserve independent edits. The archive requires the base project and its assets/packs. Apply only one route.
+- Run `npm ci` followed by `STONEBRIDGE=1 npm run build` in Bash. Open dist/stonebridge.html. Regular dist/skyhold.html still uses placeholders, while dist/app uses downloadable packs.
+
+js/square3d.js widens this camera only, adds seeded weathered masonry, a radial stone and brass inlay, contact shadows and scattered leaves. css/square.css and js/text.js refine the overlay. scripts/build.js makes the optional offline edition. The models are the existing project assets. No new NPC schedules or building interiors. Keep the Level 1 limit, permanent deaths, automatic recovery, town-only food, and monster drops restricted to crystals and gear.
+
+# Skyhold | Phase 2 expedition supplies and repairs
+
+For Claude, choose one route from the repository root. The base is litoboib/skyhold at 24657fa2c849103dad7ed2292fc5750341cb187d. No GitHub changes were made.
+
+- On the original base use Skyhold-Combined.patch, which includes both contracts and the economy.
+- With the previous Skyhold-Contracts.patch already applied use Skyhold-Economy-Only.patch.
+- Run `git apply --check <filename>` then `git apply <filename>` using the chosen file. If the check fails, review overlapping changes before merging. Alternatively Skyhold-Economy-Changes.zip contains the changed source files for both phases. Preserve any independent edits before overlaying those files. The ZIP needs the rest of the repo.
+- Skyhold-Economy.html is a standalone build for playtesting. Keep automatic recovery, permadeath, town-only food, monster drops limited to gear and mana crystals, and Level 1 testing.
+
+## How to play
+
+Check load at the portal. The shared pack holds 8 plus 26 per starting champion. An optional frame adds 12 capacity for 3 town wood. Above 75% load, movement drops 15% and fatigue builds 25% faster. Excess materials remain at the gathering site. Leave and return after making space. Gear that cannot fit is lost. Crystals weigh nothing.
+
+Tap the pack during an expedition. Time keeps moving. Outside combat, make a camp kit for 3 wood and 1 stone, mend equipped gear for 1 wood and 3 stone, or make a lantern for 2 wood, 2 stone and 1 crystal. Discard spare wood or stone to free space.
+
+Equipped items lose one condition point per ten seconds or part thereof since departure or the last field repair, capped at 20 per trip. Retreat counts. Below 30 condition bonuses fall by up to 20%. Old equipment defaults to full condition. Town repairs cost one gold per 25 missing points rounded up. Repairs do not restore HP.
+
+## Development
+
+See js/pack.js and js/wear.js for rules, js/map.js for preparation, js/raidscreen.js for field actions and js/invview.js for repairs. Build with npm ci and npm run build. With Playwright Chromium installed run `TEST_DIST=1 TEST_JOBS=1 node tests/run.js pack.test.js contracts.test.js mist`.
+
+Build, types, lint and formatting passed. Eight existing contract and Mist tests passed before the final armour weight and timer adjustments. Both new Level 1 pack tests passed on the final build. Checked the pack panel at 640 × 360. Next, play a normal expedition with light and heavy parties to tune the thresholds and repair costs. The automated tests set up controlled encounters and do not establish balance.
+
+---
+
+# Skyhold | Phase 1 expedition contracts
+In town use the Notice board near the market or the level 1 portal. Select a region first. The board offers one rescue and two rotating jobs. Tap a job again to leave without a contract. Follow the diamond on the minimap and the bell near the target. The clock runs during choices. Return successfully for payment. The first two scouts rescued each add one crystal to future full rewards.
+
+- Rescue a scout at the cost of 15 fatigue or salvage the ruins for stone and reduced pay.
+- Hunt a named elite. Its marker follows the monster.
+- Recover a relic by holding the site for six seconds against hunters or spend its power to reduce fatigue.
+- Light a beacon and defend the outpost for twelve seconds. Moving away pauses progress.
+- Trade three gathered wood for six stone or guide a traveler for a camp kit and reduced pay.
+
+js/contracts.js owns contracts. The offer rotation advances on departure. Encounter progress is part of the existing expedition snapshot. Save totals are optional fields. js/contractmarker.js draws the location markers. The current encounters use markers and text choices. They do not add new character models, companion AI or explorable village interiors. Next playtest with regular parties, review difficulty and test additional branches. The focused tests position targets and accelerate combat to isolate the mechanics.
+
+Build with npm ci and npm run build. With Playwright Chromium installed run TEST_DIST=1 TEST_JOBS=1 node tests/run.js contracts.test.js mist. Use npm run lint, npm run types and npm run format:check. This section supersedes older GitHub access notes below.
+
+---
+
 # Skyhold | Connected Level 1 wilderness
 
 This update supersedes the earlier Mist proposal. Keep tests on level 1. Preserve automatic recovery, permadeath, landscape phones, town-only food and no GitHub. Monsters drop mana crystals and sometimes gear (8%). Wood and stone come from gathering sites.

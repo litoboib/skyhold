@@ -1,3 +1,4 @@
+import { wearParty } from './wear.js';
 import { recordLoss } from './hold.js';
 // Real-time, top-down battles: every dungeon level (level 1 is the goblin-held town) and town defense.
 // The party fights its way from the entrance to the far end, one group of monsters at a time.
@@ -170,8 +171,9 @@ function packSpots(map, k, n) {
 // ---------- start ----------
 // Dungeon level 1 (RAID.level): the goblin-held town, liberated district by district. It counts
 // as a dungeon level for climbing, unlocking and first-clear relics (dungeonFinish).
+import { startContract, settleContract } from './contracts.js';
 import { prepareMist, expeditionPlan, shortage } from './mist.js';
-/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean}} [mist] */
+/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean,contract?:string,frame?:boolean}} [mist] */
 function startTown(L, mist = false) {
   const M = mon(L),
     map = raidMap();
@@ -195,7 +197,7 @@ function startTown(L, mist = false) {
   });
 }
 // A dungeon level, fought in real time. Monsters grow 10% per level (mon() in combat.js).
-/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean}} [mist] */
+/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean,contract?:string,frame?:boolean}} [mist] */
 export function startDungeon(L, mist = false) {
   if (L === RAID.level) return startTown(L, mist);
   const M = mon(L),
@@ -233,6 +235,7 @@ function startBattle(cfg) {
     S.res.food -= plan.food;
     S.res.wood -= plan.timber;
     if (plan.cost) S.manaCrystals = (S.manaCrystals || 0) - plan.cost;
+    cfg.job = cfg.mist.contract;
     cfg.mist = plan;
     // Both gates lead into the same open field. Camp indices stay unique.
     const field = cfg.map,
@@ -379,7 +382,10 @@ function startBattle(cfg) {
     killed: 0,
     clones: [],
   };
-  if (cfg.mist) prepareMist(R, cfg.mist);
+  if (cfg.mist) {
+    prepareMist(R, cfg.mist);
+    startContract(S, R, cfg.job);
+  }
   delveInit();
   emit('raid:open');
   if (cfg.mist) save();
@@ -585,6 +591,8 @@ export function raidFinish(win, retreat) {
   if (R.mode === 'defense') return defenseFinish(retreat);
   if (R.mist) {
     const m = R.mist;
+    wearParty(R);
+    const contractResult = settleContract(S, R, win);
     R.won = !!win;
     if (win) {
       S.manaCrystals = (S.manaCrystals || 0) + m.crystals;
@@ -606,6 +614,8 @@ export function raidFinish(win, retreat) {
             ? ' ' + t('raid.mist.stashed', { items: m.gear.map(gradeName).join(', ') })
             : '')
         : t('raid.mist.lost')) +
+      ' ' +
+      contractResult +
       ' ' +
       report;
     save();

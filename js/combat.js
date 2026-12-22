@@ -203,7 +203,7 @@ export function climbFloor(team, L) {
     : '';
 }
 // Every dungeon level is fought in real time on the battle map (raid.js).
-/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean}} [mist] */
+/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean,contract?:string,frame?:boolean}} [mist] */
 export function fight(L, mist = false) {
   if (RUN.busy || !S.champs.length || S.champs.length > PARTY_MAX || L > partyCap()) return;
   S.last = '';

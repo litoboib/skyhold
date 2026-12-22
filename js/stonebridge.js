@@ -246,8 +246,22 @@ function solids() {
  * Whether a champion cannot stand at a point: outside the wall, in the canal, or where a
  * building, stall, tree or other solid thing is (stonebridgesolids.js, from the grey box).
  */
+/**
+ * What stands on the building lots and the portal (they change as the player builds, so they are
+ * not in the fixed grid): boxes, each its middle, turn and half its width and depth, a body's
+ * room included. Set by the town view (js/square3dplaces.js).
+ * @type {{ x: number, z: number, turn: number, hw: number, hd: number }[]}
+ */
+export const BUILT = [];
 export function blocked(/** @type {number} */ x, /** @type {number} */ z) {
   if (!inTown(x, z) || inWater(x, z)) return true;
+  for (const b of BUILT) {
+    const dx = x - b.x,
+      dz = z - b.z,
+      c = Math.cos(b.turn),
+      s = Math.sin(b.turn);
+    if (Math.abs(dx * c - dz * s) < b.hw && Math.abs(dx * s + dz * c) < b.hd) return true;
+  }
   const i = Math.floor((x + SB.wall) / SOLIDS.cell),
     j = Math.floor((z + SB.wall) / SOLIDS.cell);
   return solids()[j * SOLIDS.size + i] === 1;

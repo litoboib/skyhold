@@ -619,7 +619,9 @@
             const px = x - s.x,
               pz = z - s.z,
               along = px * s.dx + pz * s.dz;
-            return along > 0 && along < s.len + 3 && Math.abs(px * -s.dz + pz * s.dx) < s.width / 2 + 1.5;
+            return (
+              along > 0 && along < s.len + 3 && Math.abs(px * -s.dz + pz * s.dx) < s.width / 2 + 1.5
+            );
           });
       for (let i = 0, kind = 0; i < 16; i++) {
         const deg = 32 + i * 8.5,
@@ -736,12 +738,45 @@
       // in the middle.
       const TOWN_HALL = { deg: 343, r: L.square + 4 };
       const TAVERN = { deg: 291, r: L.square + 3.2 };
+      // Eight building lots in the first row, facing the square, where the player builds (as the
+      // island's eight plots, in their order: plot 1 on the first lot). Each is bare ground with
+      // a stake at each corner; the game draws what is built there. By bearing, clear of the
+      // streets, the terrace's sides and the landmarks (the terrace's front row cannot be reached
+      // from the square, so none is there).
+      const LOT = { w: 5.2, d: 4.4, degs: [168, 196, 152, 212, 242, 258, 74, 313] },
+        lots = LOT.degs.map((deg, i) => {
+          const [x, z] = at(deg, L.square + 3.2),
+            turn = inward(deg),
+            g = new THREE.Group(),
+            ground = new THREE.Mesh(new THREE.BoxGeometry(LOT.w, 0.06, LOT.d), mat(0x8a7356));
+          ground.position.y = 0.03;
+          ground.receiveShadow = true;
+          g.add(ground);
+          for (const [sx, sz] of [
+            [-1, -1],
+            [1, -1],
+            [-1, 1],
+            [1, 1],
+          ]) {
+            const stake = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, 0.12), mat(0x6b5236));
+            stake.position.set((sx * LOT.w) / 2, 0.3, (sz * LOT.d) / 2);
+            g.add(stake);
+          }
+          g.position.set(x, 0, z);
+          g.rotation.y = turn;
+          scene.add(g);
+          LANDMARK['Lot ' + (i + 1)] = [x, 1.5, z];
+          return { x, z, turn, deg };
+        });
       modelRow(
         L.square + 3.2,
         4.4,
         'CADCECB',
         deg =>
-          nearLandmark(deg, 86, 126) || nearLandmark(deg, 273, 310) || nearLandmark(deg, 322, 361),
+          nearLandmark(deg, 86, 126) ||
+          nearLandmark(deg, 273, 310) ||
+          nearLandmark(deg, 322, 361) ||
+          LOT.degs.some(l => angle(deg, l) < 11),
       );
       {
         const [x, z] = at(APOTHECARY.deg, L.square + 3.2);
@@ -1752,34 +1787,42 @@
       // and the lamps' warm glow after dark), and hands it over once it has arrived.
       function loadModel(url, done) {
         const loader = new THREE.GLTFLoader(),
-          name = url.split('/').pop().replace(/\.glb$/, '');
+          name = url
+            .split('/')
+            .pop()
+            .replace(/\.glb$/, '');
         loader.setMeshoptDecoder(THREE.MeshoptDecoder);
         loading++;
         const fail = () => loading--;
-        loader.load(url, g => {
-          loading--;
-          const b = new THREE.Box3().setFromObject(g.scene);
-          models[name] = { box: [...b.min.toArray(), ...b.max.toArray()], tint: 1 };
-          g.scene.userData.model = name;
-          g.scene.traverse(o => {
-            if (!o.isMesh) return;
-            // Some Meshy files leave out which way each surface faces; work it out.
-            if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-            o.material = new THREE.MeshLambertMaterial({
-              map: o.material.map,
-              emissiveMap: o.material.map,
+        loader.load(
+          url,
+          g => {
+            loading--;
+            const b = new THREE.Box3().setFromObject(g.scene);
+            models[name] = { box: [...b.min.toArray(), ...b.max.toArray()], tint: 1 };
+            g.scene.userData.model = name;
+            g.scene.traverse(o => {
+              if (!o.isMesh) return;
+              // Some Meshy files leave out which way each surface faces; work it out.
+              if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+              o.material = new THREE.MeshLambertMaterial({
+                map: o.material.map,
+                emissiveMap: o.material.map,
+              });
+              litMats.push(o.material);
+              o.castShadow = o.receiveShadow = true;
             });
-            litMats.push(o.material);
-            o.castShadow = o.receiveShadow = true;
-          });
-          done(g.scene);
-          g.scene.traverse(o => {
-            if (o.isMesh && models[name].tint === 1) models[name].tint = o.material.color.r;
-          });
-          liftAll();
-          setTime(time);
-          frame();
-        }, undefined, fail);
+            done(g.scene);
+            g.scene.traverse(o => {
+              if (o.isMesh && models[name].tint === 1) models[name].tint = o.material.color.r;
+            });
+            liftAll();
+            setTime(time);
+            frame();
+          },
+          undefined,
+          fail,
+        );
       }
       loadModel(INN.url, m => {
         const box = new THREE.Box3().setFromObject(m),
@@ -1844,7 +1887,11 @@
           up = new THREE.Vector3(0, 1, 0);
         for (const [x, z, H, turn] of lampSpots) {
           const k = H / size;
-          mx.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, turn), new THREE.Vector3(k, k, k));
+          mx.compose(
+            new THREE.Vector3(x, 0, z),
+            q.setFromAxisAngle(up, turn),
+            new THREE.Vector3(k, k, k),
+          );
           placed.push([m.userData.model, mx.multiply(centre).multiply(m.matrixWorld).toArray()]);
         }
         m.traverse(o => {
@@ -2383,6 +2430,8 @@
         },
         walker,
         houseSpots,
+        // The building lots: where each stands, its turn (its front faces the square), its size.
+        lots: lots.map(l => ({ ...l, w: LOT.w, d: LOT.d })),
         scene,
         ren,
         frame,

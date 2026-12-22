@@ -1,7 +1,9 @@
+import { loadInfo, itemWeight } from './pack.js';
 // The battle simulation: each step of a fight (raidStep), hits and damage, monsters waking and
 // moving, champions' basic attacks. Their skills, spells, support and heals are in
 // js/raidskills.js. Started by js/raid.js.
 // ---------- simulation ----------
+import { tickContract } from './contracts.js';
 import { dispatchHunt } from './mistfoes.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -75,8 +77,12 @@ export function raidHurtGob(g, d, u, kind) {
       R.mist.crystals += g.crystals;
       if (rand() < 0.08) {
         const gear = newItem(R.LS);
-        R.mist.gear.push(gear);
-        raidToast(t('raid.mist.found', { item: gradeName(gear) }));
+        if (loadInfo(R).free < itemWeight(gear))
+          raidToast(t('field.noGear', { name: gradeName(gear) }));
+        else {
+          R.mist.gear.push(gear);
+          raidToast(t('raid.mist.found', { item: gradeName(gear) }));
+        }
       }
     }
     // Necromancers raise some of the fallen to fight for the party.
@@ -248,6 +254,7 @@ function raidWake(w) {
     );
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
+  if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
   const dx = tx - o.x,
@@ -904,6 +911,7 @@ export function raidStep(dt) {
     return;
   }
   if (R.mist) {
+    tickContract(R, dt);
     if (dead >= RAID.loseDead || dead === R.units.length) raidFinish(false);
     else if (R.t >= (R.mist.duration || 90)) raidFinish(true);
     else emit('mist:step');

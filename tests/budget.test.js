@@ -29,7 +29,10 @@ const KB = 1024,
     // each limit is about half again what it draws now (raised when champions became Quaternius'
     // figures, which draw in four parts: skin, clothes, shirt and hair).
     calls: {
-      'town in 3D': 65,
+      // The town is Stonebridge's Great Square now (82 calls for the square and its scenery, 4
+      // for the lots, the portal and the names near you): its limit is the town plan's phone
+      // budget (docs/proposals/TOWN_IN_GAME.md, about 100 draw calls on screen).
+      'town in 3D': 100,
       'goblin town battle in 3D': 75,
       'room in 3D': 45,
     },

@@ -259,11 +259,17 @@ module.exports = {
   // A missing kit piece draws nothing, without an error: this catches a misspelled one.
   'every 3D kit piece the code builds with is packed': () =>
     withPage(async page => {
-      const missing = await page.evaluate(names => {
-        const all = [...names];
-        for (const h of Object.values(T3HOUSE)) all.push(...Object.values(V3WALL[h.wall] || {}));
-        return [...new Set(all)].filter(n => !A3D.kit[n]);
-      }, kitNames());
+      // Stonebridge's own models (js/stonebridgeplaces.js) are town packs, not kit pieces.
+      const { PLACES } = await import(path.join(__dirname, '..', 'js', 'stonebridgeplaces.js')),
+        town = Object.keys(PLACES.models);
+      const missing = await page.evaluate(
+        ([names, town]) => {
+          const all = [...names];
+          for (const h of Object.values(T3HOUSE)) all.push(...Object.values(V3WALL[h.wall] || {}));
+          return [...new Set(all)].filter(n => !A3D.kit[n] && !town.includes(n));
+        },
+        [kitNames(), town],
+      );
       ok(!missing.length, 'not in js/assets3d.js: ' + missing.join(', '));
     }),
   // Art stays lean: each packed piece is used by the code and none is outsized. A limit here is

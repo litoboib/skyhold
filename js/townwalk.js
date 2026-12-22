@@ -14,12 +14,12 @@ import { act, hudHtml } from './map.js';
 import { wanderers } from './wander.js';
 import { conversation, enterRoom, iEmoji } from './interior.js';
 import { tfxStep } from './townfx.js';
-import { T3, gfxSkip, t3Broken, t3Mount, t3Safe } from './town3d.js';
+import { T3, gfxSkip, t3Broken, t3Safe } from './town3d.js';
 import { t3Draw, t3Pick } from './town3dframe.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { twDraw } from './townwalkdraw.js';
-import { SQ, sqAvail, sqOpen } from './square3d.js';
+import { sqFrame, sqMount } from './square3d.js';
 
 export const TWW = 1200,
   TWH = 1500,
@@ -142,7 +142,7 @@ export const ROOF = {
   tower: '#3d3a8a',
 };
 // Every place you can walk up to: built plots, empty lots and the fixed places.
-function twPlaces() {
+export function twPlaces() {
   const out = [];
   S.plots.forEach((p, i) => {
     const [cx, cy] = TPLOT[i];
@@ -332,7 +332,7 @@ export function twMount(isl) {
   TW.places = twPlaces();
   let o = isl.querySelector('#townwalk');
   if (!o) {
-    isl.innerHTML = `<div id="townwalk"><canvas id="tcv" aria-label="Town streets"></canvas><div id="thud"></div><div class="ipan" id="tpan" aria-live="polite"></div><div class="bb slim" id="tbar"></div></div>`;
+    isl.innerHTML = `<div id="townwalk"><canvas id="tcv" aria-label="Town streets"></canvas><div id="thud"></div><div class="ipan" id="tpan" aria-live="polite"></div><div class="bb slim" id="tbar"></div><div id="sqload" role="status" hidden><b>${t('sq.loading')}</b><i><s></s></i><small id="sqloadn"></small></div></div>`;
     o = isl.querySelector('#townwalk');
     // Coming back from the map: refresh who is out in the streets.
     TW.men = [TW.you];
@@ -351,16 +351,17 @@ export function twMount(isl) {
       if (b) twAct(b.dataset.ta, b.dataset.tv);
     });
   }
-  // The 3D town when it can be shown, else the 2D one. While the Stonebridge preview is open it
-  // holds the one 3D canvas: a redraw of the town under it (a timer's, say) must not take it back.
-  TW.on3d = SQ.open || t3Mount(o);
+  // Stonebridge in 3D when it can be shown (js/square3d.js), else the flat streets.
+  TW.sb = sqMount(o);
+  TW.on3d = TW.sb;
+  o.classList.toggle('sb', TW.sb);
   if (!TW.on3d) {
     const old = o.querySelector('#t3c');
     if (old) old.remove();
   }
   o.querySelector('#thud').innerHTML = hudHtml();
   o.querySelector('#tbar').innerHTML =
-    `<button class="wx" data-ta="to" data-tv="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button><span class="tsp"></span>${sqAvail() ? `<button class="wx" data-ta="sq">🏰 ${t('sq.go')}</button>` : ''}<button class="wx" data-ta="pick">🚶 Walk as</button><button class="wx" data-ta="map">🗺️ Map</button>`;
+    `<button class="wx" data-ta="to" data-tv="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button><span class="tsp"></span><button class="wx" data-ta="pick">🚶 Walk as</button><button class="wx" data-ta="map">🗺️ Map</button>`;
   twPanel();
   if (!TW.raf) TW.raf = requestAnimationFrame(twLoop);
 }
@@ -414,12 +415,12 @@ export function twTap(x, y) {
     twReach();
   }
 }
-function twReach() {
+export function twReach() {
   const s = TW.sel;
   if (!s) return;
   const b = (a, txt, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${txt}</button>`;
   if (s.pr)
-    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
+    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say} ${s.pr.n === 'Notice board' ? b('contracts', t('board.open')) : ''} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
   else if (s.m) {
     const c = s.m.c,
       why = s.m.duty ? s.m.duty + '. ' : s.m.r ? t('walk.why.' + s.m.r) : '',
@@ -450,6 +451,7 @@ function twReach() {
   twPanel();
 }
 function twAct(a, v) {
+  if (a === 'contracts') return twTo('portal', 'contracts');
   if (a === 'journal') return openJournal(v);
   const key = v === '' || isNaN(+v) ? v : +v;
   if (a === 'pick') {
@@ -457,7 +459,6 @@ function twAct(a, v) {
     return twPanel();
   }
   if (a === 'map') return twClose();
-  if (a === 'sq') return sqOpen();
   if (a === 'in') enterRoom(key);
   else if (a === 'to') twTo(key);
   else if (a === 'wk') twTo(key, 'openwk');
@@ -666,13 +667,17 @@ function twLoop(t) {
   // The next frame is asked for first, so one bad frame can never stop the town for good
   // (that left whatever was last on screen, such as a flat blue picture, frozen there).
   TW.raf = requestAnimationFrame(twLoop);
-  // The Stonebridge preview has the 3D view while it is open.
-  if (SQ.open) return;
   if (gfxSkip(t, TW.last)) return;
   const dt = Math.min(0.05, TW.last ? (t - TW.last) / 1000 : 0);
   TW.last = t;
   const ins = document.getElementById('inside');
   if (!UI.busy && (!ins || ins.hidden) && !document.hidden) {
+    // Stonebridge: your champion walks its streets (the townsfolk come in a later step). If its
+    // drawing fails, 3D is switched off and the flat streets are drawn from then on.
+    if (TW.sb) {
+      t3Safe(() => sqFrame(dt));
+      return;
+    }
     twStep(dt);
     byId('townwalk')?.classList.toggle(
       'mistEdge',

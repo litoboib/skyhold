@@ -2,6 +2,7 @@
 // order, drag to look around, hold for a monster's card), the speed buttons, the party's
 // portraits with their bars and badges along the bottom, and the HUD across the top.
 import { t } from './text.js';
+import { contractView, chooseEvent } from './contracts.js';
 import { AILMENTS } from './monsters.js';
 import { RAID } from './dungeons.js';
 import { byId, qs } from './dom.js';
@@ -39,13 +40,14 @@ on('raid:close', () => {
   if (R && R.raf) cancelAnimationFrame(R.raf);
   d3Dispose();
 });
+import { loadInfo, fieldRecipes, craft } from './pack.js';
 import { mistStatus } from './mist.js';
 export function raidOpen() {
   let o = document.getElementById('raid');
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div>${miniHtml()}${infoHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div id="rcontract" hidden><div class="contractNote"><b></b><span></span></div><div class="contractChoices"></div></div>${miniHtml()}${infoHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
       0, 1, 2, 4,
     ]
       .map(
@@ -54,7 +56,7 @@ export function raidOpen() {
       )
       .join(
         '',
-      )}</div><button id="rcamp" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div><div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div><section id="rrecipes" hidden aria-labelledby="rpacktitle"><header><b id="rpacktitle">${t('packui.title')}</b><button type="button" aria-label="${t('packui.close')}">✕</button></header><div class="recipeList"></div><small role="status"></small></section><div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -73,6 +75,21 @@ export function raidOpen() {
           raidHud();
         }),
     );
+    const panel = qs(o, '#rrecipes');
+    const togglePack = () => {
+      if (!R?.mist || R.over) return;
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) {
+        miniToggle(false);
+        infoShow(null);
+      }
+      packHud();
+    };
+    qs(o, '#rpack').onclick = togglePack;
+    qs(panel, 'header button').onclick = togglePack;
+    panel.onkeydown = e => {
+      if (e.key === 'Escape') togglePack();
+    };
     qs(o, '#rcamp').onclick = () => {
       raidCamp();
       raidHud();
@@ -264,6 +281,7 @@ export function raidOpen() {
       });
     });
   }
+  byId('rrecipes').hidden = true;
   o.classList.toggle('mistRun', !!R.mist);
   o.hidden = false;
   byId('rres').hidden = true;
@@ -434,6 +452,8 @@ export function raidHud(full) {
       : R.mode === 'raid'
         ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
         : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
+  packHud();
+  contractHud();
   partyHud();
   miniDraw();
   infoDraw();
@@ -512,4 +532,87 @@ function mistHud(r) {
     where = t(m.region === 'frost' ? 'raid.mist.reach' : 'raid.mist.woods', { rank: m.rank }),
     sky = m.weather && m.weather !== 'Clear' ? ' · ' + t('raid.mist.wx.' + m.weather) : '';
   return `<b>${t('raid.mist.recall', { left: Math.floor(m.left / 60) + ':' + String(m.left % 60).padStart(2, '0') })}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span>🍞 ${m.rations} · ${t('raid.mist.hunger', { n: m.hunger })}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}</span>${warning}`;
+}
+
+// The clock keeps running. A moving target can change the hint between pointer down
+// and pointer up, so only replace buttons if the actual choices change.
+function contractHud() {
+  const box = byId('rcontract');
+  const view = R.mist && !R.over ? contractView(R) : null;
+  box.hidden = !view;
+  if (!view) return;
+  box.classList.toggle('complete', view.done);
+  const title = qs(box, 'b'),
+    hint = qs(box, 'span');
+  if (title.textContent !== view.title) title.textContent = view.title;
+  if (hint.textContent !== view.hint) hint.textContent = view.hint;
+  const actions = qs(box, '.contractChoices');
+  const key = JSON.stringify([view.title, ...view.choices]);
+  if (actions.dataset.options === key) return;
+  actions.dataset.options = key;
+  actions.replaceChildren();
+  view.choices.forEach((label, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.choice = String(index);
+    button.textContent = label;
+    button.onclick = () => {
+      if (!R?.mist || R.over || !box.contains(button)) return;
+      chooseEvent(R, index);
+      raidHud();
+    };
+    actions.appendChild(button);
+  });
+}
+
+const recipeIcons = { kits: '⛺', mend: '🔨', torch: '🏮', dropWood: '🪵', dropStone: '🪨' };
+function packHud() {
+  const button = byId('rpack'),
+    panel = byId('rrecipes');
+  button.hidden = !R.mist || R.over;
+  if (button.hidden) {
+    panel.hidden = true;
+    return;
+  }
+  const { weight, capacity, heavy } = loadInfo(R);
+  button.textContent = `🎒 ${weight}/${capacity}`;
+  button.title = t(heavy ? 'packui.heavy' : 'packui.title');
+  button.classList.toggle('heavy', heavy);
+  button.classList.toggle('on', !panel.hidden);
+  button.setAttribute('aria-expanded', String(!panel.hidden));
+  if (panel.hidden) return;
+  const hint = qs(panel, 'small');
+  const message = !R.speed
+    ? t('packui.paused')
+    : R.msgT > 0
+      ? R.msg
+      : t(heavy ? 'packui.heavy' : 'packui.live');
+  if (hint.textContent !== message) hint.textContent = message;
+  // Retain the same touch targets and scroll position while weight and availability change.
+  const list = qs(panel, '.recipeList');
+  const recipes = fieldRecipes(R);
+  recipes.forEach(({ id, label, cost, enabled }, i) => {
+    let row = /** @type {HTMLButtonElement} */ (list.children[i]);
+    if (!row || row.dataset.craft !== id) {
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.dataset.craft = id;
+      next.innerHTML = '<b></b><span></span>';
+      next.onclick = () => {
+        if (!R?.mist || R.over || !R.speed || panel.hidden) return;
+        raidToast(craft(R, id));
+        raidHud();
+      };
+      if (row) row.replaceWith(next);
+      else list.appendChild(next);
+      row = next;
+    }
+    const name = qs(row, 'b'),
+      price = qs(row, 'span');
+    const title = (recipeIcons[id] || '⚒') + ' ' + label;
+    if (name.textContent !== title) name.textContent = title;
+    if (price.textContent !== cost) price.textContent = cost;
+    row.disabled = !enabled || !R.speed;
+  });
+  while (list.children.length > recipes.length) list.lastElementChild?.remove();
 }

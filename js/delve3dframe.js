@@ -1,3 +1,4 @@
+import { contractTarget, contractBeacon } from './contractmarker.js';
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
 // ---------- every frame ----------
@@ -340,6 +341,12 @@ function d3Overlay(W, H) {
     x.fillRect(p.x - q.s * 0.7, p.y - q.s * 0.7, q.s * 1.4, q.s * 1.4);
   });
   x.globalAlpha = 1;
+  const contract = contractTarget(R);
+  if (contract) {
+    const p = scr(contract.x, 0, contract.y);
+    if (p.ok && p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H + 70)
+      contractBeacon(x, contract, p.x, p.y, R.t, Math.min(72, Math.max(20, p.y - 24)));
+  }
   // Damage numbers; crits pop in large.
   R.txt.forEach(t => {
     const p = scr(t.x, 1.3, t.y);

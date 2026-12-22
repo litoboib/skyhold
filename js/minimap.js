@@ -1,3 +1,4 @@
+import { contractTarget, contractBeacon } from './contractmarker.js';
 // The mini-map: a small map button in a battle that opens the whole level's layout, but only
 // what the party has seen (R.fog in js/delve.js). Unexplored ground stays dark; champions,
 // open doors, unopened chests and the monsters in sight show as dots. Tap the map or the
@@ -93,6 +94,8 @@ export function miniDraw() {
   });
   (m.chests || []).forEach(c => !c.open && seen(c) && dot(c.x, c.y, 2.5, MINI.chest));
   R.gobs.forEach(o => !o.dead && delveVis(o) && dot(o.x, o.y, 2, MINI.mon));
+  const contract = contractTarget(R, true);
+  if (contract) contractBeacon(g, contract, contract.x * sc, contract.y * sc, R.t, 0);
   R.units.forEach(
     u =>
       !u.dead &&

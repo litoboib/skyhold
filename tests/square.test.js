@@ -1,94 +1,196 @@
-// The Stonebridge preview (js/square3d.js): turned on in Settings, it opens from the Town's
-// streets, shows the Great Square with the owner's models (from assets/packs/town-*.glb, or grey
-// shapes in the single file), and your champion walks it by the town's rules.
-const { withPage, newGame, wait3d, ok, eq, noErrors } = require('./lib');
+// Stonebridge, the town (js/square3d.js, its places in js/square3dplaces.js): whenever 3D runs the
+// Town's street view shows the Great Square with the owner's models (from
+// assets/packs/town-*.glb, or grey shapes in the single file); every place of the old town stands
+// in it, the plots on their lots or in their own buildings, and your champion walks it by the
+// town's rules.
+const { withPage, newGame, ok, eq, noErrors } = require('./lib');
 
 // (A new game is made upright, as the other tests do, then the phone turns sideways.)
 const SIDEWAYS = { width: 844, height: 390 };
-// A new game in the Town's streets in 3D, with the preview turned on.
-async function intoSquare(page) {
+// A new game in the Town's street view, with Stonebridge built and its models in.
+async function intoTown(page, before = () => {}) {
   await newGame(page);
   await page.setViewportSize(SIDEWAYS);
+  await page.evaluate(before);
   await page.evaluate(() => {
-    SET.sq = true;
     UI.tab = 'town';
+    SET.town = 'walk';
     draw();
   });
-  await wait3d(page);
-  await page.evaluate(() => draw());
-  await page.click('[data-ta="sq"]');
-  await page.waitForFunction(() => SQ.open && SQ.loaded >= SQ.loading, null, { timeout: 60000 });
+  await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig && SQ.loaded >= SQ.loading, null, {
+    timeout: 60000,
+  });
+}
+// Where a place is on screen (the middle of its box), with your champion stood near it first.
+async function onScreen(page, key) {
+  await page.evaluate(key => {
+    const p = SBP.list.find(p => p.q && p.q.key === key);
+    SQ.x = p.door[0];
+    SQ.z = p.door[1];
+    SQ.path = [];
+    SQ.look.set(SQ.x, 0, SQ.z);
+  }, key);
+  // A few frames, for the camera to settle there.
+  await page.evaluate(
+    () =>
+      new Promise(ok =>
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 300))),
+      ),
+  );
+  return page.evaluate(key => {
+    const p = SBP.list.find(p => p.q && p.q.key === key),
+      v = p.box.getCenter(new THREE.Vector3()).project(SQ.cam),
+      r = SQ.host.getBoundingClientRect();
+    return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+  }, key);
 }
 
 module.exports = {
-  'the preview is turned on and off in Settings': () =>
+  'Stonebridge is the town, with every place, eight lots and the portal on the square': () =>
     withPage(async page => {
-      // Settings opens from the lobby.
-      await page.click('#lset');
-      ok(!(await page.isChecked('#ssq')), 'off at first');
-      await page.check('#ssq');
-      await page.click('#sdone');
-      await newGame(page);
-      await page.evaluate(() => {
-        UI.tab = 'town';
-        draw();
-      });
-      await wait3d(page);
+      await intoTown(page);
+      const got = await page.evaluate(() => ({
+        places: SBP.list.filter(p => p.q).map(p => p.q.key),
+        lots: SBP.list.filter(p => p.q && p.q.empty).length,
+        canvas: !!document.querySelector('#townwalk.sb > canvas#t3c'),
+        portal: (() => {
+          const p = SBP.list.find(p => p.q && p.q.key === 'portal'),
+            c = p.box.getCenter(new THREE.Vector3());
+          return Math.hypot(c.x, c.z);
+        })(),
+      }));
+      ok(got.canvas, 'the 3D view is in the street view');
+      eq(
+        got.places,
+        [0, 1, 2, 3, 4, 5, 6, 7, 'chamber', 'synth', 'guard', 'lodge', 'wild', 'portal'],
+        'every place',
+      );
+      eq(got.lots, 8, 'eight empty lots');
+      ok(got.portal < 20, 'the portal is on the Great Square: ' + got.portal);
+      // The town redrawn (as the game's timers do) leaves the 3D view there.
       await page.evaluate(() => draw());
-      ok(await page.locator('[data-ta="sq"]').isVisible(), 'the Stonebridge button shows');
+      ok(
+        await page.evaluate(() => !!document.querySelector('#townwalk > canvas#t3c')),
+        'the 3D view stays when the town redraws',
+      );
+      // What is built shows: a farm on its lot (solid, so walked round), the first smithy in the
+      // Blacksmith's building with its lot left bare, a second smithy on its own lot.
       await page.evaluate(() => {
-        SET.sq = false;
+        S.plots[0] = { k: 'farm', l: 2, hp: 100, w: [] };
+        S.plots[1] = { k: 'smithy', l: 3, hp: 100, w: [] };
+        S.plots[2] = { k: 'smithy', l: 1, hp: 100, w: [] };
         draw();
       });
-      eq(await page.locator('[data-ta="sq"]').count(), 0, 'Stonebridge buttons when off');
+      await page.waitForFunction(() => SBP.list.some(p => p.q && p.q.key === 0 && !p.q.empty));
+      const built = await page.evaluate(() => {
+        const at = key => SBP.list.filter(p => p.q && p.q.key === key);
+        const lot = PLACES.lots[0];
+        return {
+          farm: at(0).map(p => p.q.n),
+          smithy: at(1).map(p => p.door.map(Math.round)),
+          second: at(2).length,
+          solid: blocked(lot[0], lot[1]),
+          built: BUILT.length,
+        };
+      });
+      eq(built.farm, ['Farm'], 'the farm stands on its lot');
+      eq(built.second, 1, 'the second smithy stands on its lot');
+      ok(built.solid, 'a building on a lot is walked round');
+      eq(built.built, 3, 'the farm, the second smithy and the portal are solid');
+      const smithy = await page.evaluate(() => {
+        const p = SBP.list.find(p => p.q && p.q.key === 1),
+          b = PLACES.placed.find(p => p[0] === 'blacksmith');
+        return Math.hypot(p.door[0] - b[10], p.door[1] - b[12]);
+      });
+      ok(smithy < 8, 'the first smithy is in the Blacksmith: ' + smithy);
       noErrors(page);
     }),
 
-  'the Great Square opens with its models and closes back to town': () =>
+  'the town loads its models (grey shapes in the single file)': () =>
     withPage(async page => {
-      await intoSquare(page);
+      await intoTown(page);
       const got = await page.evaluate(() => ({
         standIns: Object.keys(SQ.standIns).length,
         loaded: SQ.loaded,
         loading: SQ.loading,
-        canvas: document.querySelector('#sqv canvas') !== null,
       }));
-      ok(got.canvas, 'the 3D view is in the preview');
-      // The town redrawn under the preview (as the game's timers do) leaves the 3D view there.
-      await page.evaluate(() => draw());
-      ok(
-        await page.evaluate(() => document.querySelector('#sqv canvas') !== null),
-        'the 3D view stays in the preview when the town redraws',
-      );
       if (process.env.TEST_DIST)
         // The single file has no models: grey shapes stand in for all of them.
         eq([got.loading, got.standIns > 20], [0, true], 'models and stand-ins in the single file');
       else
         eq(
           [got.loading, got.loaded, got.standIns],
-          [29, 29, 0],
+          [28, 28, 0],
           'models (and the blacksmith) loaded',
         );
-      await page.click('#sqback');
-      await page.waitForFunction(() => !SQ.open && document.querySelector('#townwalk canvas#t3c'));
+      noErrors(page);
+    }),
+
+  'a tap on a place walks there and opens its panel; rooms and the map come back to town': () =>
+    withPage(async page => {
+      // The farm on the eighth lot, by the Tavern, whose front faces the camera.
+      await intoTown(page, () => {
+        S.plots[7] = { k: 'farm', l: 2, hp: 100, w: [] };
+      });
+      // The portal, tapped from a little way off: your champion walks there, then its panel opens.
+      const [x, y] = await onScreen(page, 'portal');
+      await page.evaluate(() => (SQ.z += 3));
+      await page.mouse.click(x, y);
+      eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.key), 'portal', 'tapped');
+      await page.evaluate(() => {
+        for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
+      });
+      await page.waitForFunction(() => TW.msg.includes('data-tv="portal"'), null, {
+        timeout: 10000,
+      });
+      // The farm: Enter goes into its room, which takes the 3D view; back out, the town has it.
+      const [fx, fy] = await onScreen(page, 7);
+      await page.mouse.click(fx, fy);
+      await page.waitForSelector('#tpan [data-ta="in"]', { timeout: 10000 });
+      await page.click('#tpan [data-ta="in"]');
+      await page.waitForFunction(
+        () => !!document.querySelector('#inside .iwrap > canvas#t3c'),
+        null,
+        {
+          timeout: 30000,
+        },
+      );
+      await page.evaluate(() => inClose());
+      await page.waitForFunction(() => !!document.querySelector('#townwalk > canvas#t3c'), null, {
+        timeout: 30000,
+      });
+      // Details: the map, with the farm's panel open; closing it comes back to Stonebridge.
+      await page.mouse.click(fx, fy);
+      await page.waitForSelector('#tpan [data-ta="to"]', { timeout: 10000 });
+      await page.click('#tpan [data-ta="to"]');
+      eq(await page.evaluate(() => [SET.town, UI.msel]), ['map', 7], 'the map, the farm open');
+      await page.evaluate(() => act('close'));
+      await page.waitForFunction(
+        () => SQ.open && !!document.querySelector('#townwalk > canvas#t3c'),
+        null,
+        {
+          timeout: 30000,
+        },
+      );
       noErrors(page);
     }),
 
   'your champion walks round the stalls and up the Grand Stair': () =>
     withPage(async page => {
-      await intoSquare(page);
+      await intoTown(page);
       // Walks in steps of a twentieth of a second until there, without waiting on the screen.
       const arrive = () =>
         page.evaluate(() => {
           for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
           return { x: SQ.x, z: SQ.z, y: heightAt(SQ.x, SQ.z), left: SQ.path.length };
         });
-      // A tap on the screen above your champion: they set off there.
-      const start = await page.evaluate(() => [SQ.x, SQ.z]);
-      await page.mouse.click(600, 140);
-      ok(await page.evaluate(() => SQ.path.length > 0), 'a way to the tap');
-      const tapped = await arrive();
-      ok(Math.hypot(tapped.x - start[0], tapped.z - start[1]) > 2, 'walked after a tap');
+      // Across the market, round the stalls.
+      await page.evaluate(() => (SQ.path = route(SQ.x, SQ.z, 16, 6)));
+      const market = await arrive();
+      ok(
+        Math.hypot(market.x - 16, market.z - 6) < 1,
+        'across the market: ' + JSON.stringify(market),
+      );
       // Up the Grand Stair to the terrace, round whatever is in the way.
       await page.evaluate(() => (SQ.path = route(SQ.x, SQ.z, 0, -28)));
       const top = await arrive();
@@ -107,7 +209,7 @@ module.exports = {
 
   'the blacksmith keeps the smithy and greets your champion': () =>
     withPage(async page => {
-      await intoSquare(page);
+      await intoTown(page);
       if (process.env.TEST_DIST) {
         // The single file has no models, so no shopkeepers either.
         eq(await page.evaluate(() => SQ.keepers.length), 0, 'no keepers in the single file');

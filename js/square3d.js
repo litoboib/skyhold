@@ -1,19 +1,31 @@
-// A preview of Stonebridge in the game (docs/proposals/TOWN_IN_GAME.md, step 4): the Great
-// Square district in 3D, walked by your champion with the town's own rules (js/stonebridge.js).
-// Turned on in Settings; the Town's streets keep a button for it. The owner's models
+// Stonebridge, the town (docs/proposals/TOWN_IN_GAME.md, section 7): the Great Square district in
+// 3D, shown in the Town's street view (js/townwalk.js) whenever the 3D view can run, and walked by
+// your champion with the town's own rules (js/stonebridge.js). Its places, lots and portal are in
+// js/square3dplaces.js; a tap on one walks there and opens its panel. The owner's models
 // (scripts/townpacks.mjs) are downloaded by the installable app behind a loading screen; the
-// single-file game has none of them and shows grey shapes in their places. Nothing here
-// changes the save: it is a walk only.
+// single-file game has none of them and shows grey shapes in their places.
+import { wxNow } from './weather.js';
+import { tfxOn } from './townfx.js';
 import { t } from './text.js';
 import { allC, have } from './core.js';
-import { byId } from './dom.js';
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { STAIRS, TERRACE, heightAt, route, walk } from './stonebridge.js';
-import { PACK_WAIT, T3, camAim, gfxLight, gfxSkip, t3DrawnTex, t3Free, t3Fit } from './town3d.js';
+import {
+  GFX_VIEWS,
+  PACK_WAIT,
+  T3,
+  camAim,
+  gfxLight,
+  t3DrawnTex,
+  t3Ensure,
+  t3Free,
+  t3Fit,
+  t3Verify,
+} from './town3d.js';
 import { t3Man } from './town3dfig.js';
-import { TW } from './townwalk.js';
-import { draw } from './ui.js';
+import { TW, twPanel, twReach } from './townwalk.js';
+import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 
 // How far out the district reaches (its places are within 52 of the middle), how fast your
 // champion runs (units a second) and where they start: just south of the fountain.
@@ -33,15 +45,19 @@ export const KEEPERS = [
   },
 ];
 /**
- * The preview while open. dir: the stick's or the arrow keys' direction (x, z), or null; path:
- * corners to walk to after a tap.
- * @type {{ open: boolean, dir: number[] | null, path: [number, number][], x: number, z: number,
+ * Stonebridge's view. open: it is the town's view; host: the street view it draws in; dir: the
+ * stick's or the arrow keys' direction (x, z), or null; path: corners to walk to after a tap;
+ * arrive: a place was tapped, and its panel opens when your champion gets there.
+ * @type {{ open: boolean, host: HTMLElement | null, arrive: boolean, dir: number[] | null,
+ *   path: [number, number][], x: number, z: number,
  *   scene: any, cam: any, sun: any, fig: any, look: any, raf: number, last: number,
  *   loading: number, loaded: number, steps: any, standIns: Record<string, any>, yaw: number,
  *   mv: boolean, stuck: boolean, keepers: any[] }}
  */
 export const SQ = {
   open: false,
+  host: null,
+  arrive: false,
   dir: null,
   path: [],
   x: SQV.start[0],
@@ -62,8 +78,6 @@ export const SQ = {
   stuck: false,
   keepers: [],
 };
-// The preview can be offered: turned on in Settings, with the 3D town running.
-export const sqAvail = () => SET.sq === true && !!T3 && T3.ready;
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
 // champions' models), the game run from source reads them from assets/packs/, the single file
@@ -76,27 +90,6 @@ function townUrl(/** @type {string} */ name) {
   if (typeof __BUILD__ !== 'undefined') return null;
   return 'assets/packs/town-' + name + '.glb';
 }
-// A place's matrix (js/stonebridgeplaces.js keeps 12 numbers, the last row left out).
-function placeMatrix(/** @type {number[]} */ m) {
-  return new THREE.Matrix4().fromArray([
-    m[0],
-    m[1],
-    m[2],
-    0,
-    m[3],
-    m[4],
-    m[5],
-    0,
-    m[6],
-    m[7],
-    m[8],
-    0,
-    m[9],
-    m[10],
-    m[11],
-    1,
-  ]);
-}
 const lambert = (/** @type {number} */ c, /** @type {any} */ map = null) =>
   new THREE.MeshLambertMaterial({ color: c, map });
 function solid(geo, mat, shadow = true) {
@@ -105,46 +98,375 @@ function solid(geo, mat, shadow = true) {
   m.receiveShadow = true;
   return m;
 }
-// Cobbles: one tile of rounded stones, repeated over the ground.
-function cobbles(/** @type {number} */ across, /** @type {number} */ tint) {
+// Weathered slate courses. Build once, independently of gameplay randomness.
+function cobbles(across, tint) {
   const tex = t3DrawnTex(
-    128,
-    128,
+    512,
+    512,
     g => {
-      let seed = 7;
-      const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280,
-        s = 16;
-      g.fillStyle = '#6f6a61';
-      g.fillRect(0, 0, 128, 128);
-      for (let row = 0; row < 8; row++)
-        for (let col = -1; col < 8; col++) {
-          const x = (col + (row % 2) * 0.5) * s + s / 2,
-            y = row * s + s / 2,
-            v = 128 + Math.floor(r() * 30);
-          for (const dx of [0, 128, -128]) {
-            g.fillStyle = `rgb(${v},${v + 1},${v - 4})`;
+      let seed = 42;
+      const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      g.fillStyle = '#343437';
+      g.fillRect(0, 0, 512, 512);
+      for (let row = 0; row < 16; row++) {
+        let x = row % 2 ? -19 : 0;
+        const end = x + 512;
+        while (x < end) {
+          let w = 36 + Math.floor(r() * 27);
+          if (end - x - w < 31) w = end - x;
+          const y = row * 32,
+            v = Math.floor(100 + 42 * r()),
+            warm = r() * 16;
+          const grad = g.createLinearGradient(0, y, 0, y + 32);
+          for (const [t, d] of [
+            [0, 32],
+            [0.12, 5],
+            [0.88, -3],
+            [1, -32],
+          ])
+            grad.addColorStop(
+              t,
+              'rgb(' + (v + d + warm) + ',' + (v + d + 3) + ',' + (v + d + 6 - warm * 0.5) + ')',
+            );
+          g.fillStyle = grad;
+          const cut = 2 + 4 * r();
+          for (const left of [x, x + 512]) {
             g.beginPath();
-            g.ellipse(x + dx, y, s * 0.47, s * 0.45, (r() - 0.5) * 0.6, 0, Math.PI * 2);
+            g.moveTo(left + cut, y + 1);
+            g.lineTo(left + w - 4, y + 1);
+            g.lineTo(left + w - 1, y + cut);
+            g.lineTo(left + w - 1, y + 28);
+            g.lineTo(left + w - cut, y + 31);
+            g.lineTo(left + 4, y + 31);
+            g.lineTo(left + 1, y + 27);
+            g.lineTo(left + 1, y + cut);
+            g.closePath();
             g.fill();
           }
+          x += w;
         }
+      }
+      const pixels = g.getImageData(0, 0, 512, 512);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        const d = (r() - 0.5) * 38;
+        for (let k = 0; k < 3; k++) pixels.data[i + k] += d;
+      }
+      g.putImageData(pixels, 0, 0);
     },
     { sharp: true },
   );
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(across / 2, across / 2);
+  tex.repeat.set(across / 6, across / 6);
   return lambert(tint, tex);
 }
+
+// Concentric masonry edging, brass compass points, fallen leaves and contact shadows.
+function squareInlay(scene) {
+  const tex = t3DrawnTex(
+    2048,
+    2048,
+    g => {
+      g.translate(1024, 1024);
+      g.scale(51.2, 51.2);
+      const circle = (r, width, color) => {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.beginPath();
+        g.arc(0, 0, r, 0, 2 * Math.PI);
+        g.stroke();
+      };
+      for (const r of [4.4, 7.1, 9.5, 12.8, 18.9]) {
+        circle(r, 0.62, '#28282b');
+        circle(r, 0.54, '#afa184');
+        circle(r, 0.42, '#4c5054');
+        g.setLineDash([0.027, 0.38]);
+        circle(r, 0.56, '#191d21');
+        g.setLineDash([]);
+        circle(r, 0.05, '#d2a960');
+      }
+      for (let i = 0; i < 16; i++) {
+        g.rotate(Math.PI / 8);
+        const path = new Path2D();
+        path.moveTo(0, 9.65);
+        path.lineTo(0.54, 10.32);
+        path.lineTo(0, i % 2 ? 11.35 : 12.48);
+        path.lineTo(-0.54, 10.32);
+        path.closePath();
+        g.fillStyle = '#343942';
+        g.fill(path);
+        g.strokeStyle = '#cfaa6c';
+        g.lineWidth = 0.08;
+        g.stroke(path);
+        g.fillStyle = '#b79355';
+        g.beginPath();
+        g.moveTo(0, 9.88);
+        g.lineTo(0.33, 10.35);
+        g.lineTo(0, i % 2 ? 11.06 : 12.1);
+        g.fill();
+      }
+      let seed = 125;
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (const [name, ...m] of PLACES.placed) {
+        const x = m[9],
+          z = m[11];
+        if (Math.hypot(x, z) > 21) continue;
+        g.save();
+        g.translate(x, z);
+        const tree = name.startsWith('tree');
+        const radius = tree ? 2.8 : name === 'fountain' ? 4.35 : name === 'lamp' ? 0.8 : 1.65;
+        if (name === 'bench') {
+          g.rotate(Math.atan2(m[2], m[0]));
+          g.scale(1, 0.45);
+        }
+        const shade = g.createRadialGradient(0, 0, 0, 0, 0, radius);
+        shade.addColorStop(0, '#101318df');
+        shade.addColorStop(1, '#10131800');
+        g.fillStyle = shade;
+        g.fillRect(-radius, -radius, radius * 2, radius * 2);
+        if (tree)
+          for (let j = 0; j < 135; j++) {
+            g.fillStyle = ['#82502b', '#c88943', '#ad7637', '#b79b60'][j % 4];
+            g.beginPath();
+            g.ellipse(
+              (rand() - rand()) * 5,
+              (rand() - rand()) * 5,
+              0.065,
+              0.028,
+              rand() * Math.PI,
+              0,
+              7,
+            );
+            g.fill();
+          }
+        g.restore();
+      }
+    },
+    { sharp: true },
+  );
+  const mat = lambert(0xffffff, tex);
+  mat.transparent = true;
+  mat.depthWrite = false;
+  const mosaic = solid(new THREE.CircleGeometry(20, 96), mat, false);
+  mosaic.rotation.x = -Math.PI / 2;
+  mosaic.position.y = 0.022;
+  scene.add(mosaic);
+}
+// The square's flower tubs, leafy crowns and lamplight share geometry or textures.
+function squareLife(scene, hemi, sun) {
+  let seed = 4241,
+    time = 0;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tau = 2 * Math.PI;
+  const leaf = t3DrawnTex(128, 128, g => {
+    for (let i = 0; i < 125; i++) {
+      const a = rand() * tau,
+        r = rand() * 53;
+      g.fillStyle = ['#253e30', '#3c5632', '#536632', '#76843f', '#97a04d'][Math.floor(i / 25)];
+      g.beginPath();
+      g.ellipse(64 + r * Math.cos(a), 64 + r * Math.sin(a), 4 + rand() * 8, 3, a + rand(), 0, 7);
+      g.fill();
+    }
+  });
+  const bloom = t3DrawnTex(64, 64, g => {
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = '#f2d7ae';
+      g.beginPath();
+      g.ellipse(
+        32 + 16 * Math.cos((i * tau) / 6),
+        32 + 16 * Math.sin((i * tau) / 6),
+        13,
+        10,
+        (i * tau) / 6,
+        0,
+        7,
+      );
+      g.fill();
+    }
+    g.fillStyle = '#d99039';
+    g.beginPath();
+    g.arc(32, 32, 10, 0, 7);
+    g.fill();
+  });
+  const dots = (positions, map, size, color) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    const points = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({ map, size, color, alphaTest: 0.4 }),
+    );
+    scene.add(points);
+    return points;
+  };
+  const bushes = [],
+    flowers = [],
+    pots = [],
+    bands = [],
+    lamps = [],
+    crowns = [];
+  function plant(x, z, h, r) {
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4,
+        d = Math.sqrt(rand()) * r;
+      const px = x + d * Math.cos(a),
+        pz = z + d * Math.sin(a),
+        y = h + 0.2 * (1 - d / r) + rand() * 0.12;
+      bushes.push(px, y, pz);
+      if (i % 2) flowers.push(px, y + 0.16, pz);
+    }
+  }
+  for (const [name, ...m] of PLACES.placed) {
+    const x = m[9],
+      z = m[11];
+    if (name === 'lamp') lamps.push([x, m[10] + 1.16, z]);
+    if (name === 'bench') {
+      for (const side of [-0.68, 0.68]) {
+        const px = x + m[0] * side,
+          pz = z + m[2] * side;
+        pots.push(new THREE.CylinderGeometry(0.34, 0.23, 0.46, 10).translate(px, 0.25, pz));
+        for (const y of [0.13, 0.43])
+          bands.push(
+            new THREE.CylinderGeometry(
+              y > 0.3 ? 0.35 : 0.28,
+              y > 0.3 ? 0.35 : 0.28,
+              0.055,
+              10,
+            ).translate(px, y, pz),
+          );
+        plant(px, pz, 0.53, 0.31);
+      }
+    }
+    if (name === 'tree-square') {
+      const p = [];
+      for (let i = 0; i < 290; i++) {
+        const a = i * 2.4,
+          h = rand() * 2 - 1,
+          r = (2.15 + rand() * 0.64) * Math.sqrt(1 - h * h);
+        p.push(x + r * Math.cos(a), 4.48 + h * 1.57, z + r * Math.sin(a));
+      }
+      crowns.push({ x, z, points: dots(p, leaf, 1.15, 0xc2c899) });
+      for (let i = 0; i < 8; i++)
+        plant(x + Math.cos((i * tau) / 8) * 0.96, z + Math.sin((i * tau) / 8) * 0.96, 0.18, 0.48);
+    }
+  }
+  for (const list of [pots, bands]) {
+    const mesh = solid(THREE.mergeGeometries(list), lambert(list === pots ? 0x79442a : 0xc2995b));
+    scene.add(mesh);
+    list.forEach(g => g.dispose());
+  }
+  dots(bushes, leaf, 0.49, 0xffffff);
+  dots(flowers, bloom, 0.145, 0xffcfbd);
+  const glow = t3DrawnTex(64, 64, g => {
+    const gradient = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, '#fffdea');
+    gradient.addColorStop(0.22, '#ffc26499');
+    gradient.addColorStop(1, '#ff742300');
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 64, 64);
+  });
+  const halos = dots(lamps.flat(), glow, 2.2, 0xffffff);
+  Object.assign(halos.material, {
+    transparent: true,
+    depthWrite: false,
+    alphaTest: 0,
+    blending: THREE.AdditiveBlending,
+  });
+  const lights = [new THREE.PointLight(0xffad55, 4, 6), new THREE.PointLight(0xffad55, 4, 6)];
+  scene.add(...lights);
+  // Falling beads follow eight parabolic streams from the middle bowl to the pool.
+  const water = solid(
+    new THREE.CircleGeometry(2.93, 72),
+    new THREE.MeshBasicMaterial({ color: 0x39878e, transparent: true, opacity: 0.79 }),
+    false,
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = 2.17;
+  scene.add(water);
+  const ripples = [],
+    drops = dots(new Float32Array(8 * 58 * 3), glow, 0.13, 0xc3faff);
+  drops.frustumCulled = false;
+  Object.assign(drops.material, {
+    transparent: true,
+    depthWrite: false,
+    alphaTest: 0.03,
+    blending: THREE.AdditiveBlending,
+  });
+  const ring = new THREE.RingGeometry(0.93, 1, 32);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * tau) / 8;
+    const wave = new THREE.Mesh(
+      ring,
+      new THREE.MeshBasicMaterial({ color: 0xb9ffff, transparent: true, depthWrite: false }),
+    );
+    wave.position.set(2.38 * Math.cos(a), 2.19, 2.38 * Math.sin(a));
+    wave.rotation.x = -Math.PI / 2;
+    scene.add(wave);
+    ripples.push(wave);
+  }
+  let phase = '';
+  return dt => {
+    if (tfxOn()) time += dt;
+    const weather = wxNow(),
+      night = weather.phase === 'night',
+      twilight = ['dawn', 'dusk'].includes(weather.phase);
+    if (phase !== weather.phase) {
+      phase = weather.phase;
+      sun.color.set(night ? 0x9fbaff : twilight ? 0xffa463 : 0xffe0b3);
+      sun.intensity = night ? 0.72 : twilight ? 1.8 : 2.15;
+      hemi.intensity = night ? 0.84 : twilight ? 1.28 : 1.65;
+      scene.background.set(night ? 0x182139 : twilight ? 0xa07d77 : 0x798a98);
+      scene.fog.color.copy(scene.background);
+      halos.material.opacity = night ? 1 : twilight ? 0.8 : 0.42;
+    }
+    for (const c of crowns)
+      c.points.visible = !obstacles.some(
+        o =>
+          o.hidden &&
+          Math.hypot(o.root.matrix.elements[12] - c.x, o.root.matrix.elements[14] - c.z) < 0.05,
+      );
+    const distance = p => (p[0] - SQ.x) ** 2 + (p[2] - SQ.z) ** 2;
+    lamps.sort((a, b) => distance(a) - distance(b));
+    lights.forEach((l, i) => {
+      const p = lamps[i];
+      l.position.set(p[0], p[1], p[2]);
+      l.intensity =
+        (night ? 19 : twilight ? 12 : 4) *
+        (1 + 0.05 * Math.sin(time * 6 + i)) *
+        Math.max(0, 1 - distance(p) / 144);
+    });
+    const attr = drops.geometry.attributes.position;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * tau) / 8,
+        w = ripples[i],
+        f = (time * 1.5 + i * 0.36) % 1;
+      w.scale.setScalar(0.08 + f * 0.45);
+      w.material.opacity = 0.9 * (1 - f);
+      for (let j = 0; j < 58; j++) {
+        const u = (j / 58 + time * 1.14) % 1,
+          r = 1.21 + 1.17 * u,
+          angle = a + 0.028 * u * Math.sin(j * 13 + i);
+        attr.setXYZ(
+          i * 58 + j,
+          r * Math.cos(angle),
+          5.32 + 0.52 * u - 3.66 * u * u,
+          r * Math.sin(angle),
+        );
+      }
+    }
+    attr.needsUpdate = true;
+  };
+}
+
+let animateSquare;
 // ---------- building the district ----------
 function sqBuild() {
   have(T3);
   const scene = new THREE.Scene(),
     R = SQV.reach,
-    sky = 0x9fb4c8;
+    sky = 0x798a98;
   scene.background = new THREE.Color(sky);
-  scene.fog = new THREE.Fog(sky, 30, 66);
-  const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x4a3c2c, 1.2),
-    sun = new THREE.DirectionalLight(0xffe6c0, 2.3);
+  scene.fog = new THREE.Fog(sky, 19, 49);
+  const hemi = new THREE.HemisphereLight(0xcbdfff, 0x665544, 1.65),
+    sun = new THREE.DirectionalLight(0xffe0b3, 2.15);
   gfxLight(sun, 2048);
   Object.assign(sun.shadow.camera, {
     left: -18,
@@ -158,17 +480,19 @@ function sqBuild() {
   sun.shadow.normalBias = 0.02;
   scene.add(hemi, sun, sun.target);
   // The ground, the square's paving and the north terrace (its top, its front and its sides).
-  const ground = solid(new THREE.CircleGeometry(R, 64), cobbles(R * 2, 0xa8a294), false);
+  const ground = solid(new THREE.CircleGeometry(R, 64), cobbles(R * 2, 0xbdbbb6), false);
   ground.rotation.x = -Math.PI / 2;
-  const square = solid(new THREE.CircleGeometry(20, 64), cobbles(40, 0xc2bcae), false);
+  const square = solid(new THREE.CircleGeometry(20, 64), cobbles(40, 0xdad9d6), false);
   square.rotation.x = -Math.PI / 2;
   square.position.y = 0.01;
+  squareInlay(scene);
+  animateSquare = squareLife(scene, hemi, sun);
   const T = TERRACE,
     span = (((T.to - T.from) % 360) + 360) % 360,
     deg = Math.PI / 180,
     top = solid(
       new THREE.RingGeometry(T.edge, R, 64, 1, (90 - T.to) * deg, span * deg),
-      cobbles(R * 2, 0xa8a294),
+      cobbles(R * 2, 0xbdbbb6),
       false,
     ),
     stone = lambert(0x8b867c);
@@ -240,17 +564,46 @@ function sqBuild() {
     const o = solid(THREE.mergeGeometries(geos), lambert(0x9a9890));
     SQ.standIns[name] = o;
     scene.add(o);
+    // The grey shapes of a kind fade together when any of them stands between the camera and
+    // your champion (the single file has only these, so they must not hide you).
+    if (!/^(bench|lamp)$/.test(name))
+      obstacles.push({
+        boxes: geos.map(g => {
+          g.computeBoundingBox();
+          const b = g.boundingBox;
+          have(b);
+          return b.clone();
+        }),
+        mats: [o.material],
+        hidden: false,
+        root: o,
+      });
   }
-  // Your champion.
-  const c = (TW && TW.you && TW.you.c) || allC()[0],
-    f = t3Man({ c, x: 0, y: 0 }, scene);
-  f.ring.material.color.set('#ffd34d');
-  SQ.fig = f;
+  // A change of graphics quality reaches Stonebridge's sun and scene too (registered here, not
+  // as the file loads: js/town3d.js and this file load each other).
+  if (!GFX_VIEWS.some(v => v.id === 'sq'))
+    GFX_VIEWS.push({ id: 'sq', light: () => SQ.sun, scene: () => SQ.scene });
+  // The town's places, its building lots and the portal.
+  sbPlaces(scene);
   SQ.scene = scene;
+  sqFig();
   SQ.sun = sun;
   SQ.cam = new THREE.PerspectiveCamera(34, 1, 0.5, 120);
   SQ.look = new THREE.Vector3(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
   sqModels(byKind);
+}
+// Your champion: the one you walk as (js/townwalk.js), drawn again when you choose another.
+function sqFig() {
+  const c = (TW && TW.you && TW.you.c) || allC()[0];
+  if (!c || (SQ.fig && SQ.fig.c === c)) return;
+  if (SQ.fig) {
+    SQ.scene.remove(SQ.fig.g);
+    t3Free(SQ.fig.g);
+  }
+  const f = t3Man({ c, x: 0, y: 0 }, SQ.scene);
+  f.ring.material.color.set('#ffd34d');
+  f.c = c;
+  SQ.fig = f;
 }
 // Downloads the owner's models (where there are any) and puts each in all its places.
 function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
@@ -293,9 +646,12 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
           o.matrix.copy(placeMatrix(m));
           o.matrixWorldNeedsUpdate = true;
           scene.add(o);
+          registerPlace(o, name);
         }
         const s = SQ.standIns[name];
         if (s) {
+          const k = obstacles.findIndex(o => o.root === s);
+          if (k >= 0) obstacles.splice(k, 1);
           scene.remove(s);
           t3Free(s);
           delete SQ.standIns[name];
@@ -384,49 +740,70 @@ function sqKeepers(/** @type {number} */ dt) {
 }
 // The loading screen: shown until every model has come (or given up on).
 function sqLoadShow() {
-  const box = byId('sqload'),
-    waiting = SQ.loaded < SQ.loading;
+  const box = SQ.host && SQ.host.querySelector('#sqload');
+  if (!box) return;
+  const waiting = SQ.loaded < SQ.loading;
   box.hidden = !waiting;
   if (!waiting) return;
-  byId('sqloadn').textContent = t('sq.loaded', { n: SQ.loaded, all: SQ.loading });
+  /** @type {HTMLElement} */ (box.querySelector('#sqloadn')).textContent = t('sq.loaded', {
+    n: SQ.loaded,
+    all: SQ.loading,
+  });
   /** @type {HTMLElement} */ (box.querySelector('s')).style.width =
     Math.round((SQ.loaded / SQ.loading) * 100) + '%';
 }
 // ---------- open and close ----------
-export function sqOpen() {
-  if (!sqAvail() || SQ.open) return;
+/**
+ * Puts Stonebridge in the street view (host, js/townwalk.js): true when it can be shown there (the
+ * 3D view runs), else false and the flat streets are drawn instead. Its scene is built once, when
+ * the 3D art is ready, and kept while you are elsewhere in the game.
+ */
+export function sqMount(/** @type {HTMLElement} */ host) {
+  if (!t3Ensure()) return (SQ.open = false);
   have(T3);
-  const host = byId('sqv');
   SQ.open = true;
-  SQ.dir = null;
-  SQ.path = [];
-  host.hidden = false;
-  host.prepend(T3.ren.domElement);
-  sqBuild();
-  SQ.last = 0;
-  SQ.raf = requestAnimationFrame(sqLoop);
-  byId('sqback').focus();
+  SQ.host = host;
+  const cv = T3.ren.domElement;
+  if (cv.parentNode !== host) host.prepend(cv);
+  if (controls.parentNode !== host) host.append(controls);
+  if (!SQ.scene && !T3.ready) {
+    SQ.loading = 1;
+    SQ.loaded = 0;
+  }
+  sqLoadShow();
+  return true;
 }
-export function sqClose() {
-  if (!SQ.open) return;
-  SQ.open = false;
-  cancelAnimationFrame(SQ.raf);
-  byId('sqv').hidden = true;
-  if (SQ.scene) t3Free(SQ.scene);
-  SQ.scene = SQ.fig = SQ.steps = null;
-  SQ.standIns = {};
-  SQ.keepers = [];
-  draw();
-}
-// ---------- every frame ----------
-function sqLoop(/** @type {number} */ now) {
-  if (!SQ.open) return;
-  SQ.raf = requestAnimationFrame(sqLoop);
-  if (gfxSkip(now, SQ.last) || document.hidden) return;
-  const dt = Math.min(0.05, SQ.last ? (now - SQ.last) / 1000 : 0);
-  SQ.last = now;
+// ---------- every frame (from the street view's loop) ----------
+export function sqFrame(/** @type {number} */ dt) {
+  have(T3);
+  if (!SQ.scene) {
+    if (!T3.ready) return;
+    sqBuild();
+  }
   sqStep(dt);
   sqDraw(dt);
+}
+/**
+ * Goes to a place (a tap on it, its button when near, the Enter key): walks to its front, where
+ * its panel opens.
+ * @param {import('./square3dplaces.js').SbPlace} place
+ */
+export function sqGo(place) {
+  if (TW) {
+    TW.sel = place.q ? { q: place.q } : { pr: place.pr };
+    TW.msg = '';
+    twPanel();
+  }
+  SQ.stuck = false;
+  SQ.arrive = true;
+  SQ.path = route(SQ.x, SQ.z, place.door[0], place.door[1]);
+  if (!SQ.path.length) sqArrive();
+}
+// At a tapped place: its panel opens (js/townwalk.js).
+function sqArrive() {
+  if (!SQ.arrive) return;
+  SQ.arrive = false;
+  twReach();
 }
 // Your champion walks: the stick or the keys steer, else they follow the corners of a tap's way.
 export function sqStep(/** @type {number} */ dt) {
@@ -435,14 +812,26 @@ export function sqStep(/** @type {number} */ dt) {
     sp = SQV.speed * dt;
   if (SQ.dir) {
     SQ.path = [];
-    const p = walk(SQ.x, SQ.z, SQ.dir[0] * sp, SQ.dir[1] * sp);
+    // Steering away from a place closes its panel.
+    if (TW && TW.sel) {
+      SQ.arrive = false;
+      TW.sel = null;
+      TW.msg = '';
+      twPanel();
+    }
+    const [dx, dz] = SQ.dir,
+      c = Math.cos(lens.angle),
+      s = Math.sin(lens.angle);
+    const p = walk(SQ.x, SQ.z, (dx * c + dz * s) * sp, (dz * c - dx * s) * sp);
     SQ.x = p.x;
     SQ.z = p.z;
   } else if (SQ.path.length) {
     const [tx, tz] = SQ.path[0],
       d = Math.hypot(tx - SQ.x, tz - SQ.z);
-    if (d < 0.12) SQ.path.shift();
-    else {
+    if (d < 0.12) {
+      SQ.path.shift();
+      if (!SQ.path.length) sqArrive();
+    } else {
       const k = Math.min(d, sp) / d,
         p = walk(SQ.x, SQ.z, (tx - SQ.x) * k, (tz - SQ.z) * k);
       // Stopped short (nudged off the way): look for a way again from here, once.
@@ -450,6 +839,7 @@ export function sqStep(/** @type {number} */ dt) {
         const goal = SQ.path[SQ.path.length - 1];
         SQ.path = SQ.stuck ? [] : route(SQ.x, SQ.z, goal[0], goal[1]);
         SQ.stuck = true;
+        if (!SQ.path.length) sqArrive();
       } else SQ.stuck = false;
       SQ.x = p.x;
       SQ.z = p.z;
@@ -462,8 +852,13 @@ export function sqStep(/** @type {number} */ dt) {
 }
 function sqDraw(/** @type {number} */ dt) {
   have(T3);
-  const host = byId('sqv'),
-    W = host.clientWidth,
+  const host = SQ.host;
+  if (!host || !host.isConnected) return;
+  // Back from a room or a battle, which drew in the same 3D view: take it back.
+  if (T3.ren.domElement.parentNode !== host) host.prepend(T3.ren.domElement);
+  sqFig();
+  sbPlaces(SQ.scene);
+  const W = host.clientWidth,
     H = host.clientHeight,
     f = SQ.fig;
   if (!W || !H || !f) return;
@@ -488,35 +883,154 @@ function sqDraw(/** @type {number} */ dt) {
   look.y += (y - look.y) * k;
   look.z += (SQ.z - look.z) * k;
   camAim(SQ.cam, W, H, look);
+  // Pull back only in Stonebridge. Tap rays use this same camera.
+  const offset = SQ.cam.position.sub(look).multiplyScalar(lens.distance);
+  offset.x = offset.z * Math.sin(lens.angle);
+  offset.z *= Math.cos(lens.angle);
+  offset.add(look);
+  SQ.cam.lookAt(look);
+  clearSight(SQ.cam, y);
+  sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
+  SQ.cam.updateMatrixWorld();
   SQ.sun.position.set(look.x - 9, look.y + 22, look.z + 12);
   SQ.sun.target.position.copy(look);
+  animateSquare?.(dt);
   T3.ren.render(SQ.scene, SQ.cam);
+  // A picture that stays blank turns 3D off (js/town3d.js).
+  t3Verify();
 }
-// A tap on the view: walk there, round whatever is in the way.
+// A tap on the view: on a place, walk to it.
 export function sqTap(/** @type {number} */ px, /** @type {number} */ py) {
   if (!SQ.open || !SQ.cam) return;
-  const r = byId('sqv').getBoundingClientRect(),
-    ray = new THREE.Raycaster(),
-    flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
-    hit = new THREE.Vector3();
+  const r = /** @type {HTMLElement} */ (SQ.host).getBoundingClientRect(),
+    ray = new THREE.Raycaster();
   ray.setFromCamera(
     new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1),
     SQ.cam,
   );
-  // The ground at the height found there (twice, so a tap on the terrace lands on its top).
-  let y = heightAt(SQ.x, SQ.z);
-  for (let i = 0; i < 3; i++) {
-    flat.constant = -y;
-    if (!ray.ray.intersectPlane(flat, hit)) return;
-    y = heightAt(hit.x, hit.z);
+  // A place (a building, a lot, the portal, a stall): walk to its front, and open its panel there.
+  const place = sbPick(ray.ray);
+  if (place) return sqGo(place);
+  // Open ground: nothing to go to (the stick walks, js/stick.js), as in the town before; an open
+  // panel closes.
+  if (TW) {
+    TW.sel = null;
+    TW.msg = '';
+    twPanel();
   }
-  SQ.path = route(SQ.x, SQ.z, hit.x, hit.z);
-  SQ.stuck = false;
 }
-byId('sqback').onclick = sqClose;
-byId('sqv').addEventListener('pointerdown', e => {
-  if (/** @type {Element} */ (e.target).tagName === 'CANVAS') sqTap(e.clientX, e.clientY);
+// Stonebridge has its own camera. World navigation stays in the square's original coordinates.
+const lens = { angle: 0, distance: 1.62 },
+  fingers = new Map();
+let pinch = 0;
+const scaleView = value => {
+  lens.distance = Math.max(1.04, Math.min(2.5, value));
+};
+const controls = document.createElement('div');
+controls.className = 'sqLens';
+for (const [label, icon, action] of /** @type {[string,string,()=>void][]} */ ([
+  [t('sq.turnLeft'), '↶', () => (lens.angle -= Math.PI / 6)],
+  [t('sq.zoomOut'), '−', () => scaleView(lens.distance + 0.22)],
+  [
+    t('sq.resetView'),
+    '⌂',
+    () => {
+      lens.angle = 0;
+      lens.distance = 1.62;
+    },
+  ],
+  [t('sq.zoomIn'), '+', () => scaleView(lens.distance - 0.22)],
+  [t('sq.turnRight'), '↷', () => (lens.angle += Math.PI / 6)],
+])) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = icon;
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  b.onclick = action;
+  controls.append(b);
+}
+// The view's gestures: on Stonebridge's canvas in the street view only.
+const onView = (/** @type {Event} */ e) =>
+  SQ.open && !!SQ.host && e.target instanceof HTMLCanvasElement && e.target.parentNode === SQ.host;
+document.addEventListener(
+  'wheel',
+  e => {
+    if (!onView(e) || e.ctrlKey) return;
+    e.preventDefault();
+    scaleView(lens.distance * Math.exp(Math.sign(e.deltaY) * 0.11));
+  },
+  { passive: false },
+);
+function gap() {
+  const [a, b] = fingers.values();
+  return Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+}
+document.addEventListener('pointerdown', e => {
+  if (!onView(e) || e.button !== 0) return;
+  /** @type {HTMLCanvasElement} */ (e.target).setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, tap: true });
+  if (fingers.size > 1) {
+    for (const f of fingers.values()) f.tap = false;
+    pinch = gap();
+  }
 });
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && SQ.open) sqClose();
-});
+window.addEventListener(
+  'pointermove',
+  e => {
+    const f = fingers.get(e.pointerId);
+    if (!f) return;
+    if (Math.hypot(e.clientX - f.x, e.clientY - f.y) > 10) f.tap = false;
+    if (fingers.size < 2) return;
+    f.x = e.clientX;
+    f.y = e.clientY;
+    const next = gap();
+    scaleView((lens.distance * pinch) / next);
+    pinch = next;
+  },
+  true,
+);
+function lift(/** @type {PointerEvent} */ e) {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  fingers.delete(e.pointerId);
+  if (fingers.size >= 2) pinch = gap();
+  if (f.tap && e.type === 'pointerup' && SQ.open) sqTap(e.clientX, e.clientY);
+}
+window.addEventListener('pointerup', lift, true);
+window.addEventListener('pointercancel', lift, true);
+window.addEventListener('blur', () => fingers.clear());
+
+// Each placement needs its own materials so a single obstructing roof can fade.
+const obstacles = [];
+function registerPlace(o, name) {
+  if (name.startsWith('stair') || name === 'bench' || name === 'lamp') return;
+  const mats = [];
+  o.traverse(p => {
+    if (p.isMesh) {
+      p.material = p.material.clone();
+      mats.push(p.material);
+    }
+  });
+  obstacles.push({ box: new THREE.Box3().setFromObject(o), mats, hidden: false, root: o });
+}
+function clearSight(cam, y) {
+  const eye = new THREE.Vector3(SQ.x, y + 1, SQ.z),
+    dir = cam.position.clone().sub(eye);
+  const limit = dir.lengthSq(),
+    ray = new THREE.Raycaster(eye, dir.normalize()).ray,
+    hit = new THREE.Vector3();
+  for (const obj of obstacles) {
+    const hide = (obj.boxes || [obj.box]).some(
+      (/** @type {any} */ b) => !!ray.intersectBox(b, hit) && hit.distanceToSquared(eye) < limit,
+    );
+    if (obj.hidden === hide) continue;
+    obj.hidden = hide;
+    for (const mat of obj.mats) {
+      mat.transparent = hide;
+      mat.opacity = hide ? 0.18 : 1;
+      mat.depthWrite = !hide;
+      mat.needsUpdate = true;
+    }
+  }
+}

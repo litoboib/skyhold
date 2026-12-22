@@ -114,3 +114,33 @@ player chooses what to build.
   must stay at an inn. (How the inn works, what it costs and how a home is gained later is still
   to be designed with the owner.)
 - **E. Sideways screens come first** (step 1).
+
+## 7. The switch: Stonebridge replaces the island town (owner, 22 December 2026)
+
+The owner asked to drop the island town and move to Stonebridge now, with these answers:
+
+- **Lots and buildings.** Each of today's buildings moves into its matching Stonebridge building
+  at the same level: the Smithy or Forge into the Blacksmith, the Apothecary into the
+  Apothecary. Buildings without a match stand on empty lots facing the Great Square (eight lot
+  spots, as there are eight plots today). Saves keep every building and its level; nothing about
+  the save changes, because the eight plots stay as they are and only where each is drawn moves.
+- **The champions' home.** The Budget Inn does what the Lodge does today. How the inn really
+  works (costs, earning a home) is designed later.
+- **The portal** stands on the Great Square.
+- **The Map screen** is redrawn as a simple overhead map of Stonebridge, which is also what phones
+  without 3D show.
+
+The other fixed places: the Summoning chamber becomes the Inn (new champions arrive there), the
+Unit synthesizer the Enchanter, the Guardhouse the Town Hall, and the Wildgate the Explorers'
+Guild.
+
+Stages, each one something the owner can try:
+
+1. **Stonebridge is the Town.** The Town tab opens the Great Square in place of the island
+   streets: every place above can be tapped, walked to and used with the same panels and rooms
+   as before, the lots show what is built on them, and the portal stands in the square. The
+   preview's Settings switch goes. Phones without 3D keep the old flat streets for now.
+2. **The new Map and the old town's removal.** The overhead Stonebridge map replaces the island
+   map and the flat streets, and the island town's code and art are removed.
+3. **Townsfolk.** Champions, workers on their shifts, wanderers and guards walk Stonebridge;
+   night lights; dungeon breaks shown in the town.

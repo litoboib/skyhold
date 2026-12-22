@@ -42,6 +42,8 @@ import * as m_defensesview from './defensesview.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
+import * as m_pack from './pack.js';
+import * as m_wear from './wear.js';
 import * as m_mist from './mist.js';
 import * as m_camping from './camping.js';
 import * as m_mistfoes from './mistfoes.js';
@@ -64,6 +66,8 @@ import * as m_wanderview from './wanderview.js';
 import * as m_interior from './interior.js';
 import * as m_townwalk from './townwalk.js';
 import * as m_townwalkdraw from './townwalkdraw.js';
+import * as m_stonebridgeplaces from './stonebridgeplaces.js';
+import * as m_square3dplaces from './square3dplaces.js';
 import * as m_square3d from './square3d.js';
 import * as m_townfx from './townfx.js';
 import * as m_town3d from './town3d.js';
@@ -127,6 +131,8 @@ for (const m of [
   m_combat,
   m_tactics,
   m_raid,
+  m_pack,
+  m_wear,
   m_mist,
   m_camping,
   m_mistfoes,
@@ -149,6 +155,8 @@ for (const m of [
   m_interior,
   m_townwalk,
   m_townwalkdraw,
+  m_stonebridgeplaces,
+  m_square3dplaces,
   m_square3d,
   m_townfx,
   m_town3d,
