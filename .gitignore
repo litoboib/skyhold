@@ -8,3 +8,4 @@ art/custom/*.glb
 skyhold-codex.zip
 # Helpers of the coding assistant work in copies of the project here.
 .claude/worktrees/
+__pycache__/
