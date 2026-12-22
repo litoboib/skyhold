@@ -55,6 +55,7 @@ Build, types, lint and formatting passed. Eight existing contract and Mist tests
 ---
 
 # Skyhold | Phase 1 expedition contracts
+
 In town use the Notice board near the market or the level 1 portal. Select a region first. The board offers one rescue and two rotating jobs. Tap a job again to leave without a contract. Follow the diamond on the minimap and the bell near the target. The clock runs during choices. Return successfully for payment. The first two scouts rescued each add one crystal to future full rewards.
 
 - Rescue a scout at the cost of 15 fatigue or salvage the ruins for stone and reduced pay.
@@ -157,9 +158,14 @@ untrusted downloads: inspect with `python3 -I`, never run anything from them)
   (white hair streak, steel left arm, one-shoulder burnt cape, greatsword) and a standard
   paladin (closed helm, round shield, mace). Each: one figure, A-pose, about 5,000 triangles,
   one 1024 colour texture, rigged with idle and walk where offered.
-- **What we learned about generated art:** Tripo's low-poly models cut their picture into
-  hundreds of tiny scraps, which smear when shrunk for phones; downloading at **4K** fixes most
-  of it (the new stall and stair look clean). Meshy lays its picture out in big tidy pieces.
+- **What we learned about generated art** (measurements and settings: `docs/MODEL_SETTINGS.md`):
+  Tripo's full downloads have about a million triangles; shrinking those hundreds of times the
+  usual way scrambled their pictures into veins and stripes. Nothing was wrong with the owner's
+  files: `scripts/bake3d.py` makes a light shape and paints the full model's picture onto it
+  afresh. The cloth and herb stalls, stairs, walls, trees, bench, cart, crates, hay, well, gatehouse, towers and Keep
+  were all remade that way (22 December), so none of them needs downloading again. Tripo's
+  low-poly downloads cut their picture into scraps of about 6 triangles (Meshy's: 18 to 46), so
+  they cannot be shrunk further: for props, prefer Tripo's **full** download.
   Characters from Tripo are fine at 2K. The game keeps only the colour picture (no normal,
   roughness or metal maps).
 
@@ -168,8 +174,10 @@ untrusted downloads: inspect with `python3 -I`, never run anything from them)
 - A building, stall or prop: put the shrunk model in `tools/greybox/<name>.glb` and place it
   in the grey box (`tools/greybox/index.html`), then run `node scripts/stonebridgedata.mjs`
   (walking data and places) and `node scripts/townpacks.mjs` (the game's lighter copies,
-  `assets/packs/town-*.glb`; buildings 8,000 triangles, houses 2,500, props 2,000, the Grand
-  Stair 5,000; each under 400 KB). Needs
+  `assets/packs/town-*.glb`; buildings 8,000 triangles or a little more, houses 3,600, stalls
+  3,200, props 2,000, the Grand Stair 5,000; each under 400 KB). For a full Tripo download, make
+  the grey box's copy with `scripts/bake3d.py`. A building's windows glow at night: measure
+  where they are in `scripts/townwindows.mjs`. Needs
   `npm i --no-save sharp meshoptimizer @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4`.
 - A shopkeeper: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
 assets/packs/town-npc-<who>.glb`, then add an entry to `KEEPERS` in `js/square3d.js`
