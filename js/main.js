@@ -2,7 +2,7 @@
 import { on } from './hooks.js';
 import { t } from './text.js';
 import { JSK } from './buildings.js';
-import { S, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
+import { RUN, S, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
 import { UI, applyText, byId } from './dom.js';
 import { applyAnimSetting } from './anim.js';
 import { wxNow } from './weather.js';
@@ -14,7 +14,8 @@ import { expTick } from './wildgate.js';
 import { checkBreak, defFix, left } from './defenses.js';
 import { claimRelic, partyCap } from './combat.js';
 import { recoverMist } from './mistrecovery.js';
-import { R, maybeDefend } from './raid.js';
+import { maybeDefend } from './raid.js';
+import { trip, tripTick, watching } from './trip.js';
 import { t3Ensure } from './town3d.js';
 import { draw } from './ui.js';
 import { clockPause, worldNow } from './clock.js';
@@ -170,17 +171,24 @@ maybeDefend();
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   clockPause();
-  if (S.started && (!UI.busy || R?.mist)) save();
+  if (S.started && (!UI.busy || trip())) save();
 });
+// The town's hours: production, happiness, expeditions and the dungeon's own clock.
+const hours = () => [checkBreak(), hapTick(), expTick()].some(Boolean);
 setInterval(() => {
+  if (document.hidden) return;
   worldNow();
+  // Looking in on the trip into the Mist, the town goes on unseen: nobody in it is fighting.
+  if (watching()) {
+    RUN.busy = false;
+    hours();
+    RUN.busy = true;
+  }
   if (UI.busy) return;
-  const cb = checkBreak(),
-    ht = hapTick(),
-    et = expTick();
+  const news = hours();
   const wq = wxNow(),
     wkey = wq.k + wq.phase;
-  if (cb || ht || et || UI.tab === 'wild' || wkey !== window._wk) {
+  if (news || UI.tab === 'wild' || wkey !== window._wk) {
     window._wk = wkey;
     draw();
     maybeDefend();
@@ -189,6 +197,10 @@ setInterval(() => {
       c.textContent = left();
     });
 }, 30000);
+// The trip into the Mist carries on while the player is in town (js/trip.js).
+setInterval(() => {
+  if (!document.hidden) tripTick();
+}, 500);
 window.addEventListener('pagehide', () => {
-  if (R?.mist && !R.over) save();
+  if (trip()) save();
 });

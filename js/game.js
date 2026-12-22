@@ -48,6 +48,8 @@ import * as m_mist from './mist.js';
 import * as m_camping from './camping.js';
 import * as m_mistfoes from './mistfoes.js';
 import * as m_mistrecovery from './mistrecovery.js';
+import * as m_trip from './trip.js';
+import * as m_tripmind from './tripmind.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidorders from './raidorders.js';
@@ -82,6 +84,7 @@ import * as m_inside3d from './inside3d.js';
 import * as m_inside3dframe from './inside3dframe.js';
 import * as m_hero from './hero.js';
 import * as m_lobbymenu from './lobbymenu.js';
+import * as m_tripview from './tripview.js';
 import * as m_ui from './ui.js';
 import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
@@ -138,6 +141,8 @@ for (const m of [
   m_camping,
   m_mistfoes,
   m_mistrecovery,
+  m_trip,
+  m_tripmind,
   m_raidfight,
   m_raidskills,
   m_raidorders,
@@ -172,6 +177,7 @@ for (const m of [
   m_inside3dframe,
   m_hero,
   m_lobbymenu,
+  m_tripview,
   m_ui,
   m_audio,
   m_keys,

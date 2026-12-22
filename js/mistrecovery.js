@@ -1,11 +1,11 @@
-// Save the current encounter in the same atomic write as town resources. Targets,
+// Save the trip into the Mist (js/trip.js) in the same atomic write as town resources. Targets,
 // threat tables and spells point to live actors, so preserve shared references.
-import { t } from './text.js';
 import { on } from './hooks.js';
-import { S, save } from './core.js';
-import { R, resumeMist } from './raid.js';
+import { TRIP } from './dungeons.js';
+import { S, allC, save } from './core.js';
+import { trip, tripResume } from './trip.js';
 
-const transient = new Set(['raf', 'last', 'dk', 'vp', 'fxLast', 'info', 'pv', 'fx', 'txt']);
+const transient = new Set('raf last dk vp fxLast info pv fx txt press aimed sel'.split(' '));
 function encode(r) {
   const ids = new Map();
   function pack(v) {
@@ -40,37 +40,44 @@ function decode(data) {
   return unpack(data);
 }
 let last = 0,
-  fallen = 0;
+  fought = false;
 on('save:prepare', () => {
-  if (!R?.mist) return;
-  if (R.over) {
-    delete S.mistRun;
-    return;
-  }
-  S.mistRun = encode(R);
-  last = R.t;
-  fallen = R.units.filter(u => u.dead).length;
+  const r = trip();
+  if (!r) return void delete S.mistRun;
+  S.mistRun = encode(r);
+  last = r.t;
 });
+// Often in a fight, and as one begins, so closing the game never takes a blow back; a death is
+// saved at once (buryFallen in js/trip.js). A calm party is saved less often.
 on('mist:step', () => {
-  if (R.over) return;
-  if (R.t - last >= 2 || R.units.filter(u => u.dead).length !== fallen) save();
+  const r = trip();
+  if (!r) return;
+  const fight = r.gobs.some(g => g.aggro && !g.dead);
+  if ((fight && !fought) || r.t - last >= (fight ? TRIP.save.fight : TRIP.save.calm)) save();
+  fought = fight;
 });
+// A trip that set out before trips lasted days had 90 or 180 seconds, and 24 hours in every 90.
+// It finishes on that clock and by those rules: its own recall, its hunters every 14 seconds, a
+// nap of 4. Nobody is hungry by its end, and nobody has to rest afterwards.
+function shortTrip(run) {
+  const m = run.mist;
+  Object.assign(m, { short: true, hour: 90 / 24, meal: 25, nap: 4 });
+  m.duration ||= 90;
+  m.log = [];
+  delete m.hunger;
+}
+// The trip in the save, if there is one, carries on where it stood; nothing is paid for twice.
 export function recoverMist() {
-  if (!S.mistRun) return;
+  if (!S.mistRun) return void delete S.trip;
   const run = decode(S.mistRun);
+  if (!run.mist.hour) shortTrip(run);
   for (const u of run.units) {
-    const c = S.champs.find(c => c.name === u.name);
-    if (!c) throw new Error('Missing expedition champion');
-    u.c = c;
+    // The dead keep the copy in the trip: they are gone from the town.
+    const c = allC().find(c => c.name === u.name);
+    if (c) u.c = c;
+    else if (!u.dead) throw new Error('Missing expedition champion');
   }
-  Object.assign(run, {
-    fx: [],
-    txt: [],
-    speed: 0,
-    msg: t('raid.mist.recovered'),
-    msgT: 4,
-  });
+  Object.assign(run, { fx: [], txt: [], sel: null });
   last = run.t;
-  fallen = run.units.filter(u => u.dead).length;
-  resumeMist(run);
+  tripResume(run);
 }

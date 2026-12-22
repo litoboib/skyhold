@@ -15,6 +15,7 @@ module.exports = {
         const c = R.mist.contract;
         c.x = R.lead.x;
         c.y = R.lead.y;
+        byItself(R, false); // the player leads, so the party waits here
         raidHud(true);
       });
       await page.click('#rcontract button[data-choice="0"]');
@@ -28,9 +29,10 @@ module.exports = {
         'pending',
       );
       await page.reload();
-      await page.waitForFunction(() => window.R?.mist);
+      await page.waitForFunction(() => window.trip?.());
       eq(
         await page.evaluate(() => {
+          tripLook(); // the trip carried on by itself
           const old = S.manaCrystals || 0;
           const m = R.mist;
           raidFinish(true);
@@ -61,7 +63,9 @@ module.exports = {
         ]) {
           S.noticeRoll = roll;
           S.res.food = 50;
+          for (const c of S.champs) delete c.restUntil;
           fight(1, { region: 'woods', contract: kind });
+          byItself(R, false);
           const m = R.mist,
             c = m.contract;
           if (c.target) {
@@ -84,7 +88,7 @@ module.exports = {
             }
           }
           const completed = S.contractsDone || 0;
-          raidFinish(kind !== 'trade', kind === 'trade');
+          raidFinish(kind !== 'trade');
           out.push([!!c.done, (S.contractsDone || 0) - completed]);
           raidClose();
         }

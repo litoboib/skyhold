@@ -6,7 +6,7 @@ import { MAX_LV, PARTY_MAX, ROLE } from './champions.js';
 import { DEPTHS, FAMILY, MONSTER } from './monsters.js';
 import { RUN, S, allC, rand, rnd } from './core.js';
 import { fearful, floorOf, setFloor } from './units.js';
-import { expEligible } from './wildgate.js';
+import { expEligible, isOut } from './wildgate.js';
 import { remember, bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
 import { RAID } from './dungeons.js';
@@ -60,20 +60,25 @@ export const elInfo = el => ({
   good: Object.keys(FAMILY).filter(m => FAMILY[m].weak === el),
   bad: Object.keys(FAMILY).filter(m => FAMILY[m].resist === el),
 });
-export function runResult(w, team, L) {
+// What a battle leaves behind for those who went (team: copies, hp 0 for the dead), wherever they
+// are now: a trip's party may have been moved to the reserve meanwhile. buried: the dead have
+// already left the town's books (buryFallen in js/trip.js).
+export function runResult(w, team, L, buried = false) {
   const dead = team.filter(t => t.hp <= 0),
     k = dead.length,
     cl = v => Math.max(0, Math.min(100, v));
-  if (k) {
+  if (k && !buried) {
     S.fallen = (S.fallen || []).concat(dead.map(t => ({ n: t.name, r: t.cls || ROLE[t.role], L })));
     const dn = new Set(dead.map(t => t.name));
     S.champs = S.champs.filter(c => !dn.has(c.name));
   }
+  const names = new Set(team.map(t => t.name)),
+    went = allC().filter(c => names.has(c.name));
   if (team.length)
     reportTown(
       (w ? 'Victory' : 'Return') + ' on level ' + L + ' · ' + (team.length - k) + ' survivors.',
     );
-  dead.forEach(recordLoss);
+  if (!buried) dead.forEach(recordLoss);
   const rec = [];
   let had = false;
   S.stash = S.stash || [];
@@ -99,11 +104,11 @@ export function runResult(w, team, L) {
   });
   // Only count available reserves. A job or an expedition is already a posting.
   for (const c of expEligible()) {
-    if (fearful(c)) continue;
+    if (fearful(c) || names.has(c.name)) continue;
     c.missedRuns = Math.min(3, (c.missedRuns || 0) + 1);
     if (c.missedRuns === 3) remember(c, { kind: 'wait' });
   }
-  for (const c of S.champs) {
+  for (const c of went) {
     const weapon = c.eq?.main;
     if (weapon && w) {
       const saga = (weapon.saga ||= { victories: 0, bearers: [] });
@@ -118,28 +123,32 @@ export function runResult(w, team, L) {
     delete c.missedRuns;
     remember(c, { kind: w ? 'win' : 'loss', floor: L });
   }
-  const grief = [].concat(...dead.map(t => griefFor(t.name, 1)));
-  bondPairs(S.champs, w ? 6 : 3);
-  S.champs.forEach(c => {
+  const grief = buried ? [] : [].concat(...dead.map(t => griefFor(t.name, 1)));
+  bondPairs(went, w ? 6 : 3);
+  went.forEach(c => {
     if (w) c.wins = (c.wins || 0) + 1;
     c.hap = cl((c.hap ?? 50) + (w ? 5 : -8) - 4 * k);
     c.rs = cl((c.rs ?? 50) + (w ? (k ? 2 : 6) : -4) - 5 * k);
   });
-  (S.bench || []).forEach(c => {
+  allC().forEach(c => {
+    if (names.has(c.name)) return;
     const f = k * 8 * Math.max(0.4, 1 - 0.1 * (c.star - 1) - 0.01 * ((c.lv || 1) - 1));
     c.rs = cl((c.rs ?? 50) - f + (w && !k ? 2 : 0));
   });
   allC().forEach(c => {
     if (c.legend === 'emberlyn') c.rs = Math.max(40, c.rs ?? 50);
   });
-  const sc = S.champs.filter(fearful);
+  // Those who will not go again, or not together, step back from the party.
+  const together = S.champs.filter(c => names.has(c.name));
+  const sc = together.filter(fearful);
   if (sc.length) {
-    S.champs = S.champs.filter(c => !fearful(c));
+    S.champs = S.champs.filter(c => !sc.includes(c));
     S.bench = (S.bench || []).concat(sc);
   }
-  const lv = [];
-  S.champs.forEach(a =>
-    S.champs.forEach(b => {
+  const lv = [],
+    left = together.filter(c => !sc.includes(c));
+  left.forEach(a =>
+    left.forEach(b => {
       if (a.name < b.name && relV(a.name, b.name) <= -30) {
         const l = (a.wins || 0) <= (b.wins || 0) ? a : b;
         if (!lv.some(x => x[0] === l)) lv.push([l, l === a ? b : a]);
@@ -192,7 +201,7 @@ export function partyCap() {
 export function climbFloor(team, L) {
   const up = [];
   team.forEach(t => {
-    const c = t.hp > 0 && S.champs.find(x => x.name === t.name);
+    const c = t.hp > 0 && allC().find(x => x.name === t.name);
     if (c && floorOf(c) === L - 1 && (c.lv || 1) < MAX_LV) {
       setFloor(c, L);
       up.push(c);
@@ -203,9 +212,11 @@ export function climbFloor(team, L) {
     : '';
 }
 // Every dungeon level is fought in real time on the battle map (raid.js).
-/** @param {number} L @param {boolean | {region:string,duration:number,kits:number,lantern:boolean,contract?:string,frame?:boolean}} [mist] */
+/** @param {number} L @param {boolean | import('./raid.js').MistPack} [mist] */
 export function fight(L, mist = false) {
   if (RUN.busy || !S.champs.length || S.champs.length > PARTY_MAX || L > partyCap()) return;
+  // Someone out in the Mist cannot be in two places.
+  if (S.champs.some(c => isOut(c.name))) return;
   S.last = '';
   startDungeon(L, mist);
 }

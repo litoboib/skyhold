@@ -14,6 +14,7 @@ import { RCOL } from './raid.js';
 import { act } from './map.js';
 import { emit } from './hooks.js';
 import { atSpot, freeChamps } from './wander.js';
+import { isOut } from './wildgate.js';
 import { gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { I3, i3Dispose, i3Want } from './inside3d.js';
 import { i3Draw, i3Pick } from './inside3dframe.js';
@@ -46,7 +47,8 @@ function roomPeople(key) {
   const p = typeof key === 'number' ? S.plots[key] : null,
     k = p ? p.k : key;
   if (p && JOB[p.k]) (p.w || []).forEach(n => add(by(n), 'job'));
-  if (k === 'barracks' && !UI.busy) (S.champs || []).forEach(c => add(c, 'job'));
+  if (k === 'barracks' && !UI.busy)
+    (S.champs || []).filter(c => !isOut(c.name)).forEach(c => add(c, 'job'));
   if (k === 'watch') (S.def?.guards || []).filter(g => g.pat).forEach(g => add(by(g.n), 'job'));
   if (k === 'guard') (S.def?.guards || []).filter(g => !g.pat).forEach(g => add(by(g.n), 'job'));
   if (k === 'memorial')

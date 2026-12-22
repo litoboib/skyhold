@@ -448,11 +448,7 @@ export function delveInit() {
   if (R.auto) (m.doors || []).forEach(d => (d.open = true));
   delveSee();
   if (!R.auto) {
-    raidToast(
-      R.mist
-        ? t(R.mist.region === 'frost' ? 'raid.mist.arriveFrost' : 'raid.mist.arriveWoods')
-        : t('raid.exploreHint'),
-    );
+    raidToast(t('raid.exploreHint'));
     R.msgT = 6;
   }
 }
@@ -536,6 +532,7 @@ export const delveSeen = o => {
 // Whether monster g is drawn: only where the party can see right now.
 export const delveShown = g => !R.ex || R.auto || delveVis(g);
 import { gatherMist } from './mist.js';
+import { byItself } from './tripmind.js';
 function delveChest(c) {
   c.open = true;
   if (R.mist) {
@@ -651,6 +648,8 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
   if (!to) return raidToast('There is no way there');
   const L = R.lead;
   if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast('There is no way there');
+  // In the Mist the party acts by itself until the player steers it.
+  if (R.mist) byItself(R, false);
   R.dest = to;
   const dx = to.x - L.x,
     dy = to.y - L.y,
