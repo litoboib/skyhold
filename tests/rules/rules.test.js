@@ -109,6 +109,7 @@ module.exports = {
     withGame({ seed: 'rules' }, async game => {
       await game.found(4);
       const r = await game.evaluate(() => {
+        WANDER.find = 0; // (someone strolling could find some of what is counted here)
         // Two reserve champions: one farms, one works the smithy.
         while (S.bench.length < 2) summonOne();
         const [a, b] = S.bench;
@@ -151,6 +152,7 @@ module.exports = {
     withGame({ seed: 'rules' }, async game => {
       await game.found(4);
       const r = await game.evaluate(() => {
+        WANDER.find = 0; // (someone strolling could find some of what is counted here)
         S.plots = S.plots.map(() => null);
         const names = allC().map(c => c.name);
         S.lodge.rooms = [names[1], names[2], names[3], null, null];

@@ -21,9 +21,9 @@ const ALONE = ['app.test.js', 'budget.test.js', 'pictures.test.js'];
 // Four at once on a machine with four or more cores. With fewer (GitHub's runners have two), the
 // software 3D drawing leaves no room, timing checks fail at random, and little time is saved: one
 // at a time there.
-const JOBS = Math.max(1, +process.env.TEST_JOBS || (os.cpus().length >= 4 ? 4 : 1)),
+const JOBS = Math.max(1, +process.env.TEST_JOBS || (os.availableParallelism() >= 4 ? 4 : 1)),
   // The rules draw nothing: as many at once as there are cores.
-  RULES_JOBS = Math.max(1, +process.env.TEST_JOBS || os.cpus().length);
+  RULES_JOBS = Math.max(1, +process.env.TEST_JOBS || os.availableParallelism());
 // Whether a file's cases need no browser (its name here starts with its folder: 'rules/gear.test.js').
 const inNode = f => f.startsWith('rules/') && !process.env.TEST_DIST;
 
@@ -59,12 +59,16 @@ const secs = t0 => Math.round((Date.now() - t0) / 100) / 10;
 
 (async () => {
   let want = process.argv.slice(2);
+  const rulesOnly = want[0] === '--rules';
+  if (rulesOnly) want = want.slice(1);
   // An exact request must fail closed if the file or case is renamed.
   if (want[0] === '--exact') {
     const [, file, name] = want;
     if (want.length !== 3 || !/^[-\w]+\.test\.js$/.test(file))
       throw new Error('Expected --exact file.test.js "case name"');
-    const files = ['rules/' + file, file].filter(f => fs.existsSync(path.join(__dirname, f)));
+    const files = ['rules/' + file, ...(rulesOnly ? [] : [file])].filter(f =>
+      fs.existsSync(path.join(__dirname, f)),
+    );
     const selected = files.flatMap(casesOf).find(c => c.name === name);
     if (!selected) throw new Error('No matching test in ' + file);
     const result = await runCase(selected.f, name, selected.fn);
@@ -73,10 +77,11 @@ const secs = t0 => Math.round((Date.now() - t0) / 100) / 10;
     process.exitCode = result.ok ? 0 : 1;
     return;
   }
-  const rulesOnly = want[0] === '--rules';
-  if (rulesOnly) want = want.slice(1);
+  // An option in the wrong place would be taken for part of a file's name.
+  const odd = want.find(w => w.startsWith('--'));
+  if (odd) throw new Error('Did not expect ' + odd + ' here');
   const files = [...testsIn('rules/'), ...(rulesOnly ? [] : testsIn(''))].filter(
-    f => !want.length || want.some(w => f.includes(w)),
+    f => !want.length || want.some(w => path.basename(f).includes(w)),
   );
   // A name that fits no file is a slip: running nothing must not look like passing.
   if (!files.length) throw new Error('No test file has ' + want.join(' or ') + ' in its name');

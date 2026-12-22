@@ -50,6 +50,8 @@ async function openGame(opts = {}) {
   const ask = message =>
     new Promise((yes, no) => {
       if (broken) return no(broken);
+      // One question at a time: a second would take the first one's answer.
+      if (waiting) return no(new Fail('await the last evaluate() before the next'));
       const late = setTimeout(() => {
         broken = new Fail(`the rules did not finish in ${LIMIT / 1000}s`);
         worker.terminate();

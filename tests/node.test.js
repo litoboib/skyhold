@@ -20,7 +20,8 @@ async function both(steps) {
     return out;
   };
   let page = [],
-    node = [];
+    node = [],
+    errors = [];
   await withPage({ seed: 'same', init: `(${steadySort})();(${still})();` }, async p => {
     page = await play(
       f => p.evaluate(f),
@@ -31,8 +32,9 @@ async function both(steps) {
   try {
     node = await play(game.evaluate, () => game.found(0));
   } finally {
-    await game.close();
+    errors = await game.close();
   }
+  eq(errors, [], 'errors logged in Node');
   return { page, node };
 }
 // Every place where two values differ: 'res.gold: 10 on the page, 9 in Node'.
