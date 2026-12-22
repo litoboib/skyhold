@@ -1,0 +1,243 @@
+/* The trip into the Mist seen from the town (js/tripview.js): the button that is there while a
+   party is out, its page and its report; and what the field shows only on a trip. */
+#tripchip {
+  position: fixed;
+  z-index: 21; /* above the tabs, below battles */
+  left: calc(6px + env(safe-area-inset-left, 0px));
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  width: 76px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 3px;
+  border: 1px solid #658488;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #1d3f47, #12151a);
+  color: #dff3f0;
+  font: 700 calc(11px * var(--ts, 1)) / 1.2 system-ui;
+  cursor: pointer;
+}
+#tripchip[hidden] {
+  display: none;
+}
+#tripchip small {
+  font-weight: 500;
+  color: #abede9;
+}
+#tripchip.alarm {
+  border-color: #ff9d78;
+  background: linear-gradient(160deg, #5a2c22, #1a1210);
+}
+#tripchip.inLobby {
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  bottom: calc(166px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  min-width: 150px;
+  padding: 2px 14px;
+  font-size: calc(13px * var(--ts, 1));
+}
+@media (max-height: 380px) {
+  #tripchip.inLobby {
+    bottom: calc(146px + env(safe-area-inset-bottom, 0px));
+  }
+}
+#tripdlg {
+  box-sizing: border-box;
+  width: min(96vw, 760px);
+  max-width: none;
+  height: min(94dvh, 440px);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #658488;
+  border-radius: 14px;
+  background: #12191d;
+  color: #e6e0d3;
+  font: calc(13px * var(--ts, 1)) / 1.4 system-ui;
+}
+#tripdlg[open] {
+  display: flex;
+  flex-direction: column;
+}
+#tripdlg[data-kind='report'] {
+  width: min(92vw, 520px);
+  height: fit-content;
+  max-height: 94dvh;
+}
+#tripdlg::backdrop {
+  background: #0b1017b8;
+}
+#tripdlg header {
+  flex: none;
+  padding: 8px 14px;
+  background: linear-gradient(130deg, #1f4149, #12191d);
+  border-bottom: 1px solid #65848866;
+}
+#tripdlg header b {
+  color: #abede9;
+  font-size: 1.2em;
+  margin-right: 8px;
+}
+#tripdlg main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 14px;
+  overflow-wrap: anywhere;
+}
+#tripdlg[data-kind='page'] main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 16px;
+  align-items: start;
+}
+#tripdlg p {
+  margin: 0 0 7px;
+}
+#tripdlg main b,
+#rres h2 {
+  color: #ffdf9f;
+}
+#tripdlg h2 {
+  margin: 4px 0 8px;
+  color: #abede9;
+  font-size: 1.4em;
+}
+#tripdlg .bad,
+#rres .bad {
+  color: #ffb098;
+}
+#tripdlg .tnow small {
+  display: block;
+  color: #abc7c4;
+}
+#tripdlg ul,
+#tripdlg ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#tripdlg ol li {
+  padding: 3px 0;
+  border-top: 1px solid #ffffff1c;
+}
+#tripdlg ol small {
+  color: #9cc0c6;
+}
+#tripdlg .twho li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+#tripdlg .twho li > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+#tripdlg .twho li.dead {
+  opacity: 0.6;
+  filter: grayscale(1);
+}
+#tripdlg .twho em {
+  display: block;
+  color: #ffb098;
+}
+.tbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.15;
+}
+.tbar small {
+  flex: 0 0 52px;
+  color: #b9c9c5;
+}
+.tbar > i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #33302c;
+  overflow: hidden;
+}
+.tbar > i > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #3f9a62, #6fd08c);
+}
+.tbar.mp > i > i {
+  background: linear-gradient(90deg, #2f6fd1, #69a8ff);
+}
+.tbar.fed > i > i,
+.rfed > i {
+  background: linear-gradient(90deg, #b9812f, #f0c569);
+}
+.tbar.fed.low > i > i {
+  background: linear-gradient(90deg, #a3361f, #ff7a55);
+}
+#tripdlg footer {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid #65848866;
+}
+#tripdlg footer button {
+  min-height: 42px;
+  min-width: 110px;
+  border: 1px solid #658488;
+  border-radius: 8px;
+  background: #22343a;
+  color: #e8f3f0;
+  font: 700 1em system-ui;
+  cursor: pointer;
+}
+#tripdlg footer button.go {
+  background: linear-gradient(#f3cd84, #cf9d4c);
+  border-color: #ffe2a6;
+  color: #251c0c;
+}
+/* How well fed each champion is, under their health and mana in the field. */
+.rfed {
+  display: block;
+  width: 100%;
+  max-width: 52px;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: #3a2f28;
+  overflow: hidden;
+}
+.rfed > i {
+  display: block;
+  height: 100%;
+}
+/* Where a party is chosen: who is away in the Mist, and who still rests from it. */
+.ccw {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 38%;
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: #101d20e6;
+  border: 1px solid #658488;
+  color: #cdeeea;
+  font: 700 calc(11px * var(--ts, 1)) / 1.25 system-ui;
+  text-align: center;
+}
+.fedRow {
+  justify-content: space-between;
+}
+.fedRow button {
+  flex: 0 0 44px !important;
+  font-size: 18px !important;
+}
+.fedRow b {
+  flex: 1;
+  text-align: center;
+  color: #ffe8b6;
+}

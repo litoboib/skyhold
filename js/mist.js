@@ -1,22 +1,38 @@
+// The Mist: what a party packs, where it lands, its food and hunger, what it gathers, and how
+// the outskirts fill again behind it. The trip itself (its clock, who is away, coming home) is
+// js/trip.js; its numbers are TRIP in js/dungeons.js.
 import { previewLoad, loadInfo } from './pack.js';
 import { t } from './text.js';
 import { prepareFoes, tickFoes } from './mistfoes.js';
-// Short level-one expeditions use the battle clock, including pause and speed controls.
-export const MIST_SECONDS = 90;
-const MEAL_SECONDS = 25;
+import { TRIP } from './dungeons.js';
+import { CLOCK } from './clock.js';
+import { rand } from './core.js';
+import { raidFall } from './raidfight.js';
+
+// Seconds of play in one game hour. A trip keeps its own copy (r.mist.hour): one that was under
+// way before trips lasted days still runs on the short hours it set out with (js/mistrecovery.js).
+export const HOUR = 3600 / CLOCK.speed;
+const whole = (n, low, high, or) => (Number.isInteger(n) && n >= low && n <= high ? n : or);
+/** What a party of this size packs: options are the choices made at the portal. */
 export function expeditionPlan(size, options) {
-  const duration = options?.duration === 180 ? 180 : MIST_SECONDS;
-  const kits = [1, 2, 3].includes(options?.kits) ? options.kits : 0;
+  const kits = whole(options?.kits, 0, 3, 0);
   const lantern = options?.lantern === true;
-  const region = options?.region === 'frost' ? 'frost' : 'woods';
+  const frame = options?.frame === true;
+  // Days of food. A party must take at least one, and may take less than the trip needs.
+  const fed = whole(options?.fed, 1, TRIP.days, TRIP.days);
   return {
-    duration,
+    duration: TRIP.days * 24 * HOUR,
+    hour: HOUR,
+    meal: 24 * HOUR,
+    nap: TRIP.sleep * HOUR,
     kits,
     lantern,
-    region,
-    food: Math.floor(duration / MEAL_SECONDS) * size,
-    frame: options?.frame === true,
-    timber: kits * 2 + (options?.frame === true ? 3 : 0),
+    // Whose jobs are on the notice board; where the party lands is chance (landing).
+    region: options?.region === 'frost' ? 'frost' : 'woods',
+    fed,
+    food: fed * size * TRIP.ration,
+    frame,
+    timber: kits * 2 + (frame ? 3 : 0),
     cost: lantern ? 2 : 0,
   };
 }
@@ -28,42 +44,147 @@ export function shortage(s, p) {
   if (bag.weight > bag.capacity) return t('field.over');
   return '';
 }
+/** A chance spot just outside the wall (the field's near edge), clear of every camp. */
+export function landing(field) {
+  const y = field.h - TRIP.land.wall,
+    from = TRIP.land.side,
+    wide = field.w - 2 * from;
+  for (let i = 0; i < 100; i++) {
+    const p = { x: from + rand() * wide, y };
+    if (field.camps.every(k => Math.hypot(k.x - p.x, k.y - p.y) >= TRIP.land.camp)) return p;
+  }
+  return { x: field.w / 2, y };
+}
 export const TOWER_COST = { wood: 6, crystals: 4 };
 export function canBuildTower(s) {
   return (
     !s.watchtower && s.res.wood >= TOWER_COST.wood && (s.manaCrystals || 0) >= TOWER_COST.crystals
   );
 }
-// Food is packed once at departure. Meals do not restore health or mana.
+// ---------- the trip's calendar ----------
+// Days and hours are counted from the landing, which is at dawn: half of each day is night.
+export const hoursOut = r => r.t / r.mist.hour;
+/** Night at this moment of the trip (seconds; now, unless said). */
+export const nightAt = (r, at = r.t) => (at / r.mist.hour) % 24 >= 12;
+/** Whole game hours, as "5d 3h". */
+export const span = hours => {
+  const h = Math.max(0, Math.ceil(hours));
+  return h >= 24 ? t('trip.dh', { d: Math.floor(h / 24), h: h % 24 }) : t('trip.h', { h });
+};
+/** Something worth telling: shown in the field, and kept for the trip's page. */
+export function note(r, text) {
+  const m = r.mist;
+  r.msg = text;
+  r.msgT = 3;
+  m.log = [{ h: Math.floor(hoursOut(r)), text }, ...(m.log || [])].slice(0, 12);
+}
+
+// ---------- food and hunger ----------
+// Food is packed once, at departure; none is found outside. A meal never restores health or mana.
+function eat(r) {
+  const m = r.mist;
+  let missed = 0;
+  // The hungriest first, when there is not enough for all.
+  r.units
+    .filter(u => !u.dead)
+    .sort((a, b) => (a.hunger ?? 100) - (b.hunger ?? 100))
+    .forEach(u => {
+      if (m.rations >= TRIP.ration) {
+        m.rations -= TRIP.ration;
+        u.unfed = false;
+        u.hunger = 100;
+      } else {
+        u.unfed = true;
+        missed++;
+      }
+    });
+  if (missed) note(r, t(m.rations > 0 ? 'trip.foodShort' : 'trip.foodGone'));
+}
+function hunger(r, dt) {
+  for (const u of r.units) {
+    if (u.dead || !u.unfed) continue;
+    u.hunger = Math.max(0, (u.hunger ?? 100) - (TRIP.hunger * dt) / r.mist.hour);
+    if (u.hunger <= 0) {
+      raidFall(u, t('trip.starved', { name: u.name }));
+      note(r, t('trip.starved', { name: u.name }));
+    }
+  }
+}
+/** How many more days the food lasts everyone still standing. */
+export const foodDays = r =>
+  Math.floor(r.mist.rations / (TRIP.ration * Math.max(1, r.units.filter(u => !u.dead).length)));
+
+// ---------- the outskirts fill again ----------
+// Long after the party has moved on, a slain monster's place is taken and an emptied site has
+// something to gather again. Bosses and a contract's quarry do not come back.
+function refill(r) {
+  const m = r.mist;
+  if (!m.refill || r.t < m.refill) return;
+  m.refill = r.t + m.hour / 5;
+  const wait = TRIP.refill.hours * m.hour,
+    lonely = (x, y) =>
+      r.units.every(u => u.dead || Math.hypot(u.x - x, u.y - y) >= TRIP.refill.far);
+  for (const g of r.gobs) {
+    if (!g.dead || g.boss || g.elite) continue;
+    g.downAt ??= r.t;
+    if (r.t - g.downAt < wait || !lonely(g.hx, g.hy)) continue;
+    Object.assign(g, { dead: false, hp: g.max, x: g.hx, y: g.hy, tgt: null, windup: null });
+    Object.assign(g, { aggro: false, hunting: false, returning: false, taunt: 0, slow: 0 });
+    Object.assign(g, { weak: 0, dots: [], hitT: 0 });
+    g.threat.clear();
+    delete g.downAt;
+    delete g.lastHit;
+    r.map.camps[g.camp].freed = false;
+  }
+  for (const c of r.map.chests) {
+    if (!c.open) continue;
+    c.openAt ??= r.t;
+    if (r.t - c.openAt < wait || !lonely(c.x, c.y)) continue;
+    c.open = c.blocked = false;
+    delete c.openAt;
+    delete c.leftWood;
+    delete c.leftStone;
+  }
+}
+
+// Every step of a trip: the weather where the party is, the monsters, meals, and refilling.
 export function mistMeals(r, dt = 0) {
+  const m = r.mist;
   if (r.map.divide && r.lead) {
     const frost = r.lead.x >= r.map.divide;
-    r.mist.region = frost ? 'frost' : 'woods';
+    m.region = frost ? 'frost' : 'woods';
     r.mon = frost ? 'Frostborn' : 'Thornbound';
-    const phase = r.t % 60;
-    r.mist.weather = phase >= 18 && phase < 38 ? (frost ? 'Blizzard' : 'Rain') : 'Clear';
+    // Rain or a blizzard for a third of every sixteen hours.
+    const phase = hoursOut(r) % 16;
+    m.weather = phase >= 4.8 && phase < 38 / 3.75 ? (frost ? 'Blizzard' : 'Rain') : 'Clear';
   }
-  if (r.mist.region) tickFoes(r, dt);
-  const m = r.mist;
+  if (m.region) tickFoes(r, dt);
   while (r.t >= m.nextMeal) {
-    m.rations = Math.max(0, m.rations - r.units.length);
-    m.nextMeal += MEAL_SECONDS;
+    eat(r);
+    m.nextMeal += m.meal;
   }
-  m.hunger = Math.floor((100 * (r.t - m.nextMeal + MEAL_SECONDS)) / MEAL_SECONDS);
+  hunger(r, dt);
+  refill(r);
 }
-const band = (map, point) => Math.min(3, Math.max(0, Math.floor((map.h - point.y) / (map.h / 4))));
+/** How deep a point lies, 0 (by the wall) to 3. */
+export const band = (map, point) =>
+  Math.min(3, Math.max(0, Math.floor((map.h - point.y) / (map.h / 4))));
 export function prepareMist(r, plan) {
   r.mist = {
     ...plan,
     crystals: 0,
     wood: 0,
     stone: 0,
-    hunt: 8,
+    // The next ambush, once one is coming, and when the dice are next rolled for it (js/trip.js).
+    hunt: 1e9,
+    rollAt: TRIP.ambush.grace * plan.hour,
     warned: 0,
     gear: [],
+    log: [],
     rations: plan.food,
-    hunger: 0,
-    nextMeal: MEAL_SECONDS,
+    nextMeal: TRIP.mealAt * plan.hour,
+    refill: plan.hour,
+    auto: true, // the party acts by itself (js/tripmind.js) until the player steers it
   };
   for (const g of r.gobs) {
     const depth = band(r.map, r.map.camps[g.camp]);
@@ -109,7 +230,16 @@ export function gatherMist(r, c) {
 }
 export function mistStatus(r) {
   const m = r.mist,
-    left = Math.max(0, Math.ceil((m.duration || MIST_SECONDS) - r.t));
+    left = Math.max(0, m.duration - r.t);
   const depth = band(r.map, r.lead || r.units[0]);
-  return { left, rank: depth + 1, ...m };
+  return {
+    left: span(left / m.hour),
+    day: Math.min(Math.ceil(m.duration / m.hour / 24), Math.floor(hoursOut(r) / 24) + 1),
+    night: nightAt(r),
+    foodDays: foodDays(r),
+    rank: depth + 1,
+    ...m,
+    // Seconds left, for a trip from before trips lasted days.
+    seconds: Math.ceil(left),
+  };
 }

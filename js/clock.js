@@ -12,11 +12,19 @@ export const CLOCK = {
   gap: 35000, // the most real time (ms) one reading counts; a longer gap means the game was away
 };
 let last = 0;
+let held = () => false;
+/**
+ * The whole world stands still while fn says so: pausing a trip in the Mist (js/trip.js) must
+ * not let the town get ahead of it. @param {() => boolean} fn
+ */
+export function clockHeld(fn) {
+  held = fn;
+}
 /** The world's time now, in ms on the game's calendar. */
 export function worldNow() {
   const real = Date.now();
   if (!S.wt) S.wt = real;
-  else if (last) S.wt += Math.min(Math.max(0, real - last), CLOCK.gap) * CLOCK.speed;
+  else if (last && !held()) S.wt += Math.min(Math.max(0, real - last), CLOCK.gap) * CLOCK.speed;
   last = real;
   return S.wt;
 }

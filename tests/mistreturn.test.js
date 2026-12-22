@@ -37,32 +37,37 @@ module.exports = {
           ];
         });
         const [n, , , , , , items] = a;
-        eq(a, [n, 40 - 3 * n, 2 * n, true, 0, 0, items], 'food');
-        // Opening a saved trip builds its whole map as the game starts: a slow, busy machine
-        // (GitHub's) can take most of a minute, as it can to show the lobby (newGame).
+        // Seven days of food each, and nothing eaten yet.
+        eq(a, [n, 40 - 7 * n, 7 * n, true, 0, 0, items], 'food');
+        // The trip carries on by itself, with the player in the lobby. (A slow, busy machine can
+        // take most of a minute to start.)
         await page.reload({ timeout: 60000 });
-        await page.waitForFunction(() => window.R?.mist, {}, { timeout: 60000 });
+        await page.waitForFunction(() => window.trip?.(), {}, { timeout: 60000 });
         eq(
           await page.evaluate(() => {
+            const inTown = !R && !UI.busy;
+            tripLook();
+            R.speed = 0;
             const state = [
-              R.speed,
-              R.t,
-              R.gobs[0].threat.get(R.lead),
+              inTown,
+              R.t >= 25.01 && R.t < 1500,
+              R.gobs[0].threat.get(R.units[0]) >= 555,
               S.res.food,
               R.mist.rations,
               R.units.at(-1).dead,
               R.units[0].c === S.champs[0],
             ];
-            R.t = 90;
+            for (const u of R.units) if (!u.dead) u.hp = u.max = 1e6;
+            R.t = R.mist.duration;
             raidStep(0.01);
             return [...state, S.manaCrystals, S.stash.length, !!S.mistRun, S.champs.length];
           }),
           [
-            0,
-            25.01,
-            555,
-            40 - 3 * n,
-            2 * n,
+            true,
+            true,
+            true,
+            40 - 7 * n,
+            7 * n,
             n > 1,
             true,
             10,

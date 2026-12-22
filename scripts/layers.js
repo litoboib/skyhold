@@ -40,6 +40,8 @@ module.exports = {
     'camping.js',
     'mistfoes.js',
     'mistrecovery.js',
+    'trip.js',
+    'tripmind.js',
     'raidfight.js',
     'raidorders.js',
     'raidskills.js',

@@ -9,6 +9,7 @@ import { UI, byId } from './dom.js';
 import { wxNow } from './weather.js';
 import { relLab, relV } from './relationships.js';
 import { mood } from './lodge.js';
+import { isOut } from './wildgate.js';
 import { left } from './defenses.js';
 import { act, hudHtml } from './map.js';
 import { conversation, enterRoom, iEmoji } from './interior.js';
@@ -61,8 +62,10 @@ export const townView = () =>
   S.started && allC().length && SET.town !== 'map' && t3Want() ? 'walk' : 'map';
 function twInit() {
   if (TW?.raf) cancelAnimationFrame(TW.raf);
-  const all = allC(),
-    hero = all.find(c => c.name === S.walker) || S.champs[0] || all[0];
+  // Someone who is in town, if anyone is: the party may be out in the Mist.
+  const home = allC().filter(c => !isOut(c.name)),
+    all = home.length ? home : allC(),
+    hero = all.find(c => c.name === S.walker) || all[0];
   TW = { t: 0, last: 0, men: [], sel: null, msg: '', chats: {}, you: null };
   TW.you = { c: hero, x: SQ.x, z: SQ.z, path: [], wait: 0, mine: true };
   TW.men.push(TW.you);
@@ -71,7 +74,14 @@ function twInit() {
 }
 /** Shows the town in the page; false where 3D cannot start (the map shows instead). */
 export function twMount(isl) {
-  if (!TW || !allC().includes(TW.you.c)) twInit();
+  if (
+    !TW ||
+    !allC().includes(TW.you.c) ||
+    (isOut(TW.you.c.name) && allC().some(c => !isOut(c.name)))
+  )
+    twInit();
+  // Nobody who has left the town is still seen in its streets.
+  TW.men = TW.men.filter(m => m === TW.you || !isOut(m.c.name));
   let o = isl.querySelector('#townwalk');
   if (!o) {
     isl.innerHTML = `<div id="townwalk"><canvas id="tcv" aria-hidden="true"></canvas><div id="thud"></div><div class="ipan" id="tpan" aria-live="polite"></div><div class="bb slim" id="tbar"></div><div id="sqload" role="status" hidden><b>${t('sq.loading')}</b><i><s></s></i><small id="sqloadn"></small></div></div>`;
@@ -188,6 +198,7 @@ export function twPanel() {
   let h = TW.msg;
   if (TW.pickWho)
     h = `<b>${t('walk.pick')}</b><div class="ifurs">${allC()
+      .filter((c, i, all) => !isOut(c.name) || all.every(x => isOut(x.name)))
       .map(
         c =>
           `<button class="ifur ${c === TW.you.c ? 'on' : ''}" data-ta="who" data-tv="${c.name}"><b>${iEmoji(c)}</b><span>${c.name}</span><small>${'★'.repeat(c.star)}</small></button>`,
