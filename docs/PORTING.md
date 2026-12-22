@@ -40,10 +40,19 @@ empty (a file that breaks a rule fails `npm run lint`).
    return what to tell the player (`tryPromote(c)` gives `{ msg, died }`). Some rules still return
    finished sentences from `js/text.js`; returning plain facts (`{ kind, who, amount }`) instead
    would let an engine word them its own way.
-2. A test runner for the rules alone (a start: `npm run export-data` already loads every rules
-   file in Node, with no browser, and fails if one cannot), in Node with no browser: rule tests in milliseconds instead
-   of seconds, and the balance report and long self-play check much faster. The same tests then
-   describe what the engine version must do.
+2. ~~A test runner for the rules alone~~ (done): `npm run test:rules` runs the cases in
+   `tests/rules/` in plain Node, each in about a tenth of a second. They describe what the
+   engine version must do. `tests/rules/world.js` shows all the rules need from a device: a place to
+   store the save, and a clock.
+   - Still in the browser: rule checks that start through `js/main.js` (reloading, repairing old
+     saves), the balance report and the long self-play check.
+   - **A seed does not carry a whole battle from one engine to another.** Sines, powers and the
+     like differ in the last digit between Chromium and Node, and by the end of a battle that can
+     change who hits whom. Expect the same between JavaScript and GDScript or C#: compare results
+     over many battles (as `npm run balance` does), not blow by blow.
+   - The rules shuffle with `sort(() => rand() - 0.5)`, whose number of dice rolls is up to each
+     engine's own sort (`tests/rules/sort.js`). Worth replacing with a plain seeded shuffle before
+     a move; it changes seeded games, so `scripts/balance.json` must then be saved again.
 3. ~~`npm run export-data`~~ (done): writes every data table to JSON in `dist/data/` (one file
    per data file). It fails if a table holds something JSON cannot carry (a function, a Map,
    NaN), and GitHub runs it on every check, so data files stay plain data. Wording that depends

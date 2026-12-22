@@ -109,20 +109,28 @@ Each place becomes `skyhold.html:6802:30 → js/core.js:169:35`. Build from the 
 
 ## Tests
 
-`tests/` plays the game in a real (headless) browser and checks it: the data tables only point at
+`tests/` checks the game in two ways. `tests/rules/` runs the rules alone (battles, gear, the town's
+work), in plain Node with no browser: a few seconds for all of them. The rest plays the game in a
+real (headless) browser. Together they check: the data tables only point at
 things that exist, gear rules and drop chances, starting a town, battles (the goblin town, a
 dungeon break), expeditions and the pantry, the
 3D town, dungeons, breaks and rooms (including tapping), and the fallbacks to 2D when 3D fails.
 **Only dungeon level 1 (the goblin town) is tested for now**, by the owner's choice: deeper levels
 stay in the game but are not tuned yet, so no test, balance run or long play test enters them.
-Run them after every change:
+Run them after every change (the rules first, then the browser):
 
 ```bash
 npm test
 ```
 
+While working on a rule, the rules alone (add names for some: `npm run test:rules -- gear`):
+
+```bash
+npm run test:rules
+```
+
 To play only Goblin Town, run `npm run test:level1`. This uses an isolated
-browser save, checks the victory and stops after the first battle. It never
+save, checks the victory and stops after the first battle. It never
 enters the next dungeon. `npm run test:tactics` checks party choices, marching,
 target selection and orders in isolated saves. `npm run balance:level1` plays
 20 seeded Goblin Town runs each with one-star and two-star teams.
@@ -138,7 +146,7 @@ npm test -- gear view3d
 npm run test:dist
 ```
 
-The tests need Playwright and its Chromium once:
+The browser tests need Playwright and its Chromium once (the rules tests need neither):
 
 ```bash
 npm i -D playwright && npx playwright install chromium
@@ -149,11 +157,16 @@ For a longer simulation without 3D rendering, run
 `SOAK_2D=1 SOAK_DAYS=30 npm test -- soak` in a POSIX shell. This also checks for
 storage warnings and compares the two copies after each simulated step.
 
-To add a test, add a case to a `tests/*.test.js` file: each exports named async functions that
-fail by throwing (`ok` and `eq` in `tests/lib.js` help). `withPage` opens a fresh game page and
-fails the case if the page logs an error.
+To add a test, add a case to a `*.test.js` file: each exports named async functions that
+fail by throwing (`ok` and `eq` help). If the case only asks what the rules do, put it in
+`tests/rules/`: `withGame` (`tests/rules/lib.js`) starts a new game with no page and fails the case
+if the rules log an error. If it needs a screen, 3D, sound, touch or a reload, put it in `tests/`:
+`withPage` (`tests/lib.js`) opens a fresh game page and fails the case if the page logs an error.
+The two read alike, and `npm run test:dist` runs both on the built file in the browser.
+`tests/rules/world.js` starts the game in the page's place, and `tests/node.test.js` checks that
+both arrive at the same save.
 
-On a machine with four or more cores, four cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
+On a machine with four or more cores, four browser cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
 another having run first. `TEST_JOBS=1 npm test` runs them one at a time. The few files that
 time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
@@ -204,7 +217,9 @@ level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
 Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
 `npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
 the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
-moves a lot. After a balance change you meant, save the new numbers and commit them:
+moves a lot. (The report and the long play test stay in the browser: Node's sines and powers differ
+from Chromium's in the last digit, which over a whole battle can change who hits whom, so the same
+seed would not give the same numbers; and Node plays the battles no faster.) After a balance change you meant, save the new numbers and commit them:
 
 ```bash
 npm run balance -- --save
@@ -830,7 +845,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
-tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases
+tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
+tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
                     Quaternius' figures and clips (quaternius-chars);
                     art/custom holds champions' own models; art/scenery, art/dungeon,
@@ -849,8 +865,8 @@ Things modules ask of the code:
   can change: the save `S` (replaced whole only with `setS()`), the screen state `UI`, the settings
   `SET`.
 - Two modules may import each other, but then neither may use the other's names while loading
-  (outside a function): the load order between them is not fixed. `tests/modules.test.js` checks
-  this.
+  (outside a function): the load order between them is not fixed. `tests/rules/modules.test.js`
+  checks this.
 - The tests and the browser console reach every exported name from the page (`S`, `draw()`, ...),
   read-only; `js/game.js` sets that up.
 

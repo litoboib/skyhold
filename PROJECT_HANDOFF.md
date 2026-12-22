@@ -99,7 +99,8 @@ facts and points to the full detail in `README.md`, `CLAUDE.md`, `LIVING_HOLD.md
    everything else. The owner is not a programmer: explain in plain words, and never open,
    merge or push to a pull request unless the owner asks.
 2. `npm ci`, then `npm start` (http://localhost:8080; add `?dev` for the developer panel) and
-   `npm test` (all browser tests, about 6 minutes on a 4-core machine; Playwright's Chromium).
+   `npm test` (all tests, several minutes on a 4-core machine; Playwright's Chromium). The rules
+   alone take seconds and need no browser: `npm run test:rules`.
 3. Phones are played **sideways only** (640x360 and 844x390). Every screen must fit and work
    by touch.
 
@@ -249,6 +250,7 @@ touch; keyboard play is an extra.
 | `css/`               | One stylesheet per screen; the build joins them in `index.html` order                                             |
 | `types/`             | `save.d.ts` (save shape), `view3d.d.ts` (3D view objects), `data.d.ts`, `globals.d.ts`                            |
 | `tests/`             | Browser tests (`*.test.js`), runner `run.js`, helpers `lib.js`, picture baselines `pictures/`, old saves `saves/` |
+| `tests/rules/`       | Rules tests in plain Node, no browser (`npm run test:rules`), helpers `lib.js`, the game they start `world.js`    |
 | `scripts/`           | Build, dev server, balance sweep, art pipeline, layer list (`layers.js`), crash-report tracer                     |
 | `art/`               | Source 3D art; `art/scenery`, `art/dungeon`, `art/props`, `art/monsters` are empty folders waiting for new models |
 | `docs/PORTING.md`    | Plan for a later move to Godot or Unity, and the layer rules                                                      |
@@ -404,8 +406,12 @@ touch; keyboard play is an extra.
 
 **How changes are tested**
 
-- All behaviour tests run in headless Chromium through Playwright (`tests/run.js`).
-  - Every test case opens its own page; four run at a time.
+- `tests/run.js` runs two kinds of test, the quick one first:
+  - **Rules** (`tests/rules/`): the data and rules files in plain Node, no browser. Each case
+    gets a game of its own in a thread (`withGame` in `tests/rules/lib.js`), a tenth of a second
+    each. `tests/node.test.js` checks that this game starts and plays as the page's does.
+  - **The game on its page** (`tests/`): headless Chromium through Playwright. Every case opens
+    its own page; four run at a time.
   - Helpers in `tests/lib.js`: `started(page)`, `reloadWith(page, raw)`, `newGame(page, n)`.
 - Tests include:
   - **Picture tests:** `tests/pictures/*.png`, strict. Update only for an intended look change.
@@ -420,8 +426,9 @@ touch; keyboard play is an extra.
 
 ```bash
 npm start                      # http://localhost:8080 (modules need http); ?dev for the dev panel
-npm test                       # all 127 browser tests (~4.5 min here)
-npm test -- gear 3d            # only test files whose names match
+npm run test:rules             # the rules alone, in Node (seconds)
+npm test                       # all tests: the rules, then the browser (minutes)
+npm test -- gear 3d            # only test files whose names match, of both kinds
 npm run test:dist              # build dist/skyhold.html and run the suite against it
 npm run lint && npm run types && npm run format:check
 npm run balance                # seeded battle report; --save to update scripts/balance.json
@@ -435,8 +442,8 @@ every PR and on pushes to `main`.
 
 **Slow or repetitive parts**
 
-- **Every test starts a browser page,** even rule tests that never draw anything, which is about
-  3–5 seconds each. The full suite runs twice per PR (source, then the built file).
+- **Every browser test starts a page of its own,** which takes seconds. The full suite runs twice
+  per PR (source, then the built file; there the rules tests run in the browser too).
 - **Picture tests** sometimes need rebaselining after unrelated 3D changes.
 
 **Big files worth splitting**
@@ -456,10 +463,12 @@ review.
 
 **Ways to cut overhead**
 
-1. **Run rules tests in plain Node:** a Node runner for rules-only tests (planned in
-   `docs/PORTING.md`) would take milliseconds, not seconds.
-   - The rules no longer touch the page, so most can be imported in Node.
-   - `npm run balance` and `soak` could also run without a browser.
+1. ~~**Run rules tests in plain Node**~~ (done): `npm run test:rules`; 44 cases moved.
+   - `npm run balance` and `soak` stay in the browser. Node's maths differs from Chromium's in the
+     last digit, so seeded battles drift apart and the report would not match
+     `scripts/balance.json`; Node was no faster at it either. `soak` also checks screens.
+   - More cases could move if starting a game (now in `js/main.js`, with the screens) had a rules
+     part of its own: reloading, repairing old saves.
 2. **Skip the built-file run when nothing could differ:** in `check.yml`, run `test:dist` only
    when the build inputs changed, or only a smoke subset.
 3. **Move the art zips out of git:** to the `art-quaternius` release, as the Quaternius packs
@@ -541,8 +550,8 @@ review.
 - **`rand()` order:** adding dice calls inside rules shifts seeded replays and the balance
   baseline (`scripts/balance.json`). Rerun `npm run balance`.
 - **`RAID` numbers in `dungeons.js`:** these are battle balance. Rerun balance.
-- **Text keys:** `tests/text.test.js` only recognises keys with known prefixes (`PREFIX`); use
-  an existing prefix.
+- **Text keys:** the tests only recognise keys with known prefixes (`PREFIX` in `tests/textkeys.js`);
+  use an existing prefix.
 - **`js/game.js` module order,** and the `THREE` parts used (rebuild with
   `scripts/vendor3d.js`; a test checks).
 - **Owner rules** (`CLAUDE.md`):
@@ -564,9 +573,9 @@ review.
   - `js/dungeons.js` (`RAID`)
   - `js/raid.js`, `js/raidfight.js`, `js/raidskills.js`, `js/raidorders.js`
   - `js/monsters.js`
-  - `tests/battle.test.js`
+  - `tests/rules/battle.test.js`, `tests/battle.test.js`
 - **Champions, gear:** `js/champions.js`, `js/units.js`, `js/gear.js`, `js/inventory.js`,
-  `js/invview.js`, `tests/gear.test.js`.
+  `js/invview.js`, `tests/rules/gear.test.js`, `tests/gear.test.js`.
 - **Save:** `js/core.js` (`SAVE_STEPS`, `load`, `save`), `types/save.d.ts`,
   `tests/saves.test.js`.
 - **3D:** the matching `*3d*.js` files, `types/view3d.d.ts`, `tests/view3d.test.js`,
@@ -589,7 +598,8 @@ review.
 
 **Testing procedure**
 
-1. While working, run lint, types, format and the related tests (`npm test -- <name>`).
+1. While working, run lint, types, format, `npm run test:rules` and the related tests
+   (`npm test -- <name>`).
 2. Before a commit, run the full `npm test`. Before a PR, also run `npm run test:dist`.
 3. If battle numbers changed, run `npm run balance` and compare with `scripts/balance.json`.
 4. Update picture baselines only for an intended look change.

@@ -28,6 +28,9 @@ jobs:
       - run: npm run format:check
       # The data tables must stay plain data an engine can load (docs/PORTING.md).
       - run: npm run export-data
+      # The rules alone, before the browser is even installed: a mistake in them shows in seconds.
+      # (npm test runs them again with everything else, and the other job on the built file.)
+      - run: npm run test:rules
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - run: npm test
