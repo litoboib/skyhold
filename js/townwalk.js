@@ -351,8 +351,9 @@ export function twMount(isl) {
       if (b) twAct(b.dataset.ta, b.dataset.tv);
     });
   }
-  // The 3D town when it can be shown, else the 2D one.
-  TW.on3d = t3Mount(o);
+  // The 3D town when it can be shown, else the 2D one. While the Stonebridge preview is open it
+  // holds the one 3D canvas: a redraw of the town under it (a timer's, say) must not take it back.
+  TW.on3d = SQ.open || t3Mount(o);
   if (!TW.on3d) {
     const old = o.querySelector('#t3c');
     if (old) old.remove();
