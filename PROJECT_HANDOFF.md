@@ -1,79 +1,111 @@
+# Skyhold | Connected Level 1 wilderness
+
+This update supersedes the earlier Mist proposal. Keep tests on level 1. Preserve automatic recovery, permadeath, landscape phones, town-only food and no GitHub. Monsters drop mana crystals and sometimes gear (8%). Wood and stone come from gathering sites.
+
+Open the dungeon portal at level 1. Whispering Woods has a timber trail and Thornbound enemies weak to fire. Frozen Reach has a different trail, more stone, faster fatigue and Frostborn enemies weak to lightning. Each has three regular enemy types and a roaming northern boss worth 12 crystals. Existing model assets are reused. The two departure choices set the initial position on a single shared wilderness map. The western half is the Woods and the eastern half is the Reach. A pass links the central camps and you can cross anywhere. There is no other level involved. Older active saves retain their original map until the next departure. Wolves roam, guards disengage if drawn far away and hunters seek wounded targets. Each monster keeps its own family and elemental modifiers across the divide. Both bosses patrol. Check mistfoes.js, raid.js, mist.js, raidfight.js and raidskills.js.
+
+Weather follows the party leader and battle clock. From second 18 to 38 of each minute, rain in the Woods increases fatigue gain by 25% and blizzards in the Reach increase it by 50%. The HUD and minimap distinguish regions. Camping now renders a tent, fire and sleep poses in both renderers. See delve3dframe.js, delve3dfig.js, raiddraw.js, camping.js and css/last.css.
+
+At departure spend 3 food per champion for 90 seconds or 7 for 180. The party automatically eats every 25 seconds. Pack 0–3 camp kits for two wood each and an optional single-trip lantern for two crystals. Supplies are prepaid and unspent kits expire. Woods fatigue rises by 1.15 per second, frost by 1.4. At 75 fatigue basic attacks slow down. A kit allows four seconds of sleep away from threats, removing 65 fatigue on completion. Hunters may interrupt sleep. No camp healing bonus. Night begins at 45 seconds of each 90-second cycle. A lantern cuts night hunts from two enemies to one. The permanent watchtower costs 4 crystals and 6 wood and warns 4 seconds before hunts.
+
+Core changes are in mist.js, mistfoes.js, camping.js, map.js, raid.js, raidfight.js and raidscreen.js. mistrecovery.js checkpoints in the same save as the town. Automatic recovery pauses the encounter, including deaths, remaining time and supplies. Abrupt crashes may lose up to the last checkpoint (normally two battle seconds). Use the same browser profile and origin. Check old snapshots whenever adding fields.
+
+Workers follow shifts and return to the lodge. Look for different duty labels and poses by time of day. Weapon details now vary by class using existing models. See townwalk.js, town3dframe.js and regalia.js. Review the gate, square and summoning area on landscape phones. If using new three.js features verify them against the slim bundled library.
+
+Build with npm ci and npm run build. Run TEST_DIST=1 TEST_JOBS=1 node tests/run.js mist with Playwright Chromium. Test deeper travel and normal-party difficulty on both routes before increasing the timer. The long-route automated check advances the clock to test transitions. Next assess late-run balance and test more combinations of equipment, weather, device sizes and travel distances. Consider bespoke meshes before adding more regions.
+
+---
+
 # Skyhold — Project Handoff
 
-A short guide for another developer or AI. It gives the main facts and points to the full
-detail in `README.md`, `CLAUDE.md`, `LIVING_HOLD.md` and `docs/PORTING.md`. Snapshot of
-19 December 2026 (evening).
+A short guide for another developer or AI (written for a hand-over to Codex). It gives the main
+facts and points to the full detail in `README.md`, `CLAUDE.md`, `LIVING_HOLD.md`,
+`docs/PORTING.md` and `docs/proposals/TOWN_IN_GAME.md`. Snapshot of 22 December 2026.
+
+**Start here**
+
+1. Read `CLAUDE.md` (the owner's rules and the project's habits). It is short and it overrides
+   everything else. The owner is not a programmer: explain in plain words, and never open,
+   merge or push to a pull request unless the owner asks.
+2. `npm ci`, then `npm start` (http://localhost:8080; add `?dev` for the developer panel) and
+   `npm test` (all browser tests, about 6 minutes on a 4-core machine; Playwright's Chromium).
+3. Phones are played **sideways only** (640x360 and 844x390). Every screen must fit and work
+   by touch.
 
 **Where things stand**
 
-- `main` holds everything. Merged pull requests, newest last:
-  - #14: Phases 2, 6 and 5 plus fixes (notes: [PHASE_2_HANDOFF.md](PHASE_2_HANDOFF.md),
-    [PHASE_6_HANDOFF.md](PHASE_6_HANDOFF.md), [PHASE_5_HANDOFF.md](PHASE_5_HANDOFF.md)).
-  - #15: two builds for art, the Meshy tank (`tank-meshy`) with idle, walk, run, sword slash
-    and death, and weapons and shields in rigged models' hands.
-  - #16 (merge commit 1df8241):
-    1. **Living Hold** (read [LIVING_HOLD.md](LIVING_HOLD.md) for its systems): `js/hold.js`,
-       `js/journal.js`, `js/regalia.js`. Buildings now stop at level 10.
-    2. **Battle control fixes:** while exploring with no one picked, the skill wheel shows the
-       leader's skills (`raidWheelUnit()` in `js/raidcontrol.js`); the camera no longer moves
-       off centre when a champion is picked; moving a picked champion while exploring makes
-       them the leader, so the party follows.
-    3. **Appearance editor** (`js/atelier.js`): a champion's look is saved as `c.look`
-       (wording keys `look.*` in `js/text.js`).
-- Branch `claude/epic-cray-07hgh8` holds a new batch on top of `main`, **with no pull request
-  open yet**: Codex's checkpoint (below), merged and checked.
-- **Codex checkpoint (merged 19 December):**
-  - Appearance editor: shuffle per tab, trim colours, hide headgear, a sharper preview.
-    Changing only the build keeps an imported model (the Meshy tank); other look changes use the
-    standard figure (`rigCompatible`, `applyBuild` in `js/atelier.js`).
-  - **Elf healer on the standard figure:** healers get the female figure, blonde hair, elf ears,
-    a circlet and a white and green robe (`js/regalia.js`, `t3Arm` in `js/town3dfig.js`).
-  - Heal effects (`js/healcast.js`): a cast ring, sparkles on each healed champion, and a heal
-    pose in the dungeon (a `heal` clip if the model has one, else `shoot`).
-  - Holding the joystick still keeps the party walking (`js/stick.js`); the leader can aim
-    from the wheel with no one picked.
-  - Tests added: `atelier`, `elf`, `stickhold`, `wheelpreview`.
-- Every check passes: lint, types, format, `npm test` (150), `npm run test:dist` (150), soak
-  (120 days), and the balance check.
-- **Owner's rule: tests stay on dungeon level 1 (the goblin town).** No test, balance case or
-  soak run enters a deeper level until the owner says otherwise.
+- `main` holds everything up to pull request #20 (merge commit dbaa043). The phone app
+  (GitHub Pages, `.github/workflows/site.yml`) was updated from it on 21 December.
+  Recent merged pull requests:
+  - #18: port prep 3 (data export to JSON, rules load without a browser), the town plan.
+  - #19: **sideways screens** (stages 1-3): tabs as a rail on the left, the town and battles
+    fill the screen, an upright phone is asked to turn (`css/last.css`, "Sideways screens").
+  - #20: **Stonebridge** (the new town) begins:
+    1. Its layout and walking rules (`js/stonebridge.js`, rules layer): the Great Square, the
+       ring road, the north terrace and its stairs, the Mage College's rise and the River
+       Quay; `heightAt`, `blocked`, `walk` (sliding) and `route` (A* on a 0.5 grid).
+    2. Buildings, stalls, trees and the canal block walking: `js/stonebridgesolids.js`
+       (generated from the grey box by `scripts/stonebridgedata.mjs`).
+    3. The **Great Square preview** (`js/square3d.js`): turned on in Settings ("Stonebridge
+       preview"), a 🏰 Stonebridge button in the Town opens the square in 3D; tap to walk
+       (routes round things), stick or arrow keys too. 28 kinds of model, 191 placed
+       (`js/stonebridgeplaces.js`, generated), loaded behind a loading screen.
+    4. **Shopkeepers:** `KEEPERS` in `js/square3d.js`. The Blacksmith (owner's Tripo model,
+       rigged, `assets/packs/town-npc-blacksmith.glb`, 367 KB) stands in the smithy, plays
+       idle and nods ("agree") when your champion comes near.
+    5. Two test fixes for GitHub's slower machine (fixed pauses replaced by waits).
+- Branch `claude/epic-cray-07hgh8` has **two commits on top of `main` (plus the one adding this handoff), no pull request open**:
+  - 479d070: the art scripts read meshopt-compressed models (`scripts/glb.mjs` registers the
+    decoder; Tripo's downloads now come compressed).
+  - fb28813: the **new carved Grand Stair** (owner's 4K Tripo model) in the grey box and the
+    game, turned to come down into the square and stretched so its top step meets the terrace
+    (`GRAND_TOP` in `tools/greybox/index.html`). Walking data rebuilt.
+- Every check passed on fb28813: lint, types, format, `npm test` (163). The single file
+  (`dist/skyhold.html`) is 2,802 KB of its 2,900 KB limit.
+- **Owner's rule: tests stay on dungeon level 1 (the goblin town).**
 
-**Open questions for the owner**
+**Open with the owner (ask, don't decide)**
 
-- Answered by the Codex checkpoint: a tank whose build only was changed keeps the Meshy model;
-  other look changes use the standard figure.
-- Still waiting on the owner: town economy Phase 0 audit; port prep 3 (plan doc, data export).
+- Open a pull request for the two commits above? (Asked, not answered yet.)
+- The new 4K Tripo market stall ("medieval fantasy market stall", Drive, 5:11 pm on
+  21 December) is checked but not placed: replace which stall, or add it as another?
+- The terrace's retaining wall (`terrace-wall`) is the worst-looking model left (an old Tripo
+  model, smeared). Suggested: a 4K Tripo or Meshy remake.
+- A stall stands right in front of the smithy and hides the Blacksmith from the game's camera;
+  moving it in the grey box was offered.
+- The inn (champions start with no home and stay at an inn) still needs designing with the
+  owner. Also deferred: see section 3.
 
-**Next planned: a Meshy healer (female elf)**
+**Art waiting on the owner's Google Drive folder** (ask the owner for the link; files are
+untrusted downloads: inspect with `python3 -I`, never run anything from them)
 
-- The owner has a concept sheet (white and green robe, gold trim, long blonde hair) and may
-  make the model in Meshy, then put the file in the shared Drive folder. Until then healers use
-  the elf look on the standard figure. `T3ROLE.healer = 'healer-meshy'` is already mapped and
-  takes over once that pack exists.
-- Asked for: front view only for image-to-3D, solid (not see-through) cloth, about 5,000
-  triangles, rigged, with **idle, walking, running, dead and one heal cast**. The sheet's
-  "Revive" pose is **dropped**: permadeath means nothing revives.
-- To add it, follow "Adding a generated model" in section 7: put it in `art/custom/healer-meshy.glb`,
-  run `node scripts/packs.mjs`, and add its `T3CLIPS` entry in `js/town3dfig.js`. Mixamo-style hands get weapons through `t3Arm` as the tank does.
-- Biggest risk: automatic rigging of the long skirt and sleeves (stretching, cutting through
-  legs). Check it walking in the 3D town and battle before committing.
+- On Drive, not yet checked: "paladin knight" and "knight warrior" models.
+- Prompts given to the owner, models not made yet: the Pope (high pontiff), the Grand Wizard,
+  a barmaid, the Budget Inn innkeeper, an eccentric enchanter, a priest, a mage acolyte
+  (female), a mid-rank mage (adept), the paladins' Lord Commander, a named paladin lieutenant
+  (white hair streak, steel left arm, one-shoulder burnt cape, greatsword) and a standard
+  paladin (closed helm, round shield, mace). Each: one figure, A-pose, about 5,000 triangles,
+  one 1024 colour texture, rigged with idle and walk where offered.
+- **What we learned about generated art:** Tripo's low-poly models cut their picture into
+  hundreds of tiny scraps, which smear when shrunk for phones; downloading at **4K** fixes most
+  of it (the new stall and stair look clean). Meshy lays its picture out in big tidy pieces.
+  Characters from Tripo are fine at 2K. The game keeps only the colour picture (no normal,
+  roughness or metal maps).
 
-**Art and speed check (19 December, read-only, before the healer)**
+**Adding art to Stonebridge**
 
-Measured with `node scripts/perf.js` on this machine (software drawing):
-
-| Scene                    | Draw calls | Limit | Triangles |
-| ------------------------ | ---------- | ----- | --------- |
-| Town in 3D               | 45         | 65    | 49,497    |
-| Goblin town battle in 3D | 51         | 75    | 56,232    |
-| Room in 3D               | 32         | 45    | 4,854     |
-
-- The Meshy tank is one mesh, one material, one 1024 texture, 24 joints, 6 clips, 388 KB:
-  one draw call, against four for a Quaternius figure.
-- Estimates for a Meshy healer: draw calls slightly down (replaces a four-part figure), about
-  5,000 more triangles in a battle, about 400 KB more for the phone app only (the single file
-  is unchanged at 2.79 MB), about 5 MB of graphics memory for its texture. No budget needs
-  raising.
+- A building, stall or prop: put the shrunk model in `tools/greybox/<name>.glb` and place it
+  in the grey box (`tools/greybox/index.html`), then run `node scripts/stonebridgedata.mjs`
+  (walking data and places) and `node scripts/townpacks.mjs` (the game's lighter copies,
+  `assets/packs/town-*.glb`; buildings 8,000 triangles, houses 2,500, props 2,000, the Grand
+  Stair 5,000; each under 400 KB). Needs
+  `npm i --no-save sharp meshoptimizer @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4`.
+- A shopkeeper: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
+assets/packs/town-npc-<who>.glb`, then add an entry to `KEEPERS` in `js/square3d.js`
+  (its building, where in its front, its idle and greeting clips). Unused clips go in
+  `UNUSED` in `scripts/packs.mjs`.
+- The originals (`art/custom/*-source.glb`, about 1.9 GB) are **not in git** and not in the
+  zip; they were only on the previous machine and on the owner's Drive.
 
 ---
 
@@ -248,6 +280,9 @@ touch; keyboard play is an extra.
   walk, run, a spell cast and death. Mapping: `T3CUSTOM` (by champion name), then `T3CLASS` (by
   class), then `T3ROLE` (by role) in `js/town3dfig.js`;
   clip choices by name in `T3CLIPS`.
+- **Stonebridge preview:** the Great Square in 3D with the owner's models, walking rules,
+  routes round obstacles, a loading screen and the Blacksmith (see the top of this file).
+- **Sideways screens:** every screen laid out for a phone held sideways.
 - **App and quality:** keyboard controls and screen-reader labels; installable PWA, offline,
   battery saver; friendly crash screen with source-mapped reports (`npm run trace`).
 
@@ -258,7 +293,11 @@ touch; keyboard play is an extra.
 - **Separating rules from screens:** done for every rules file.
   The Node-only rules test runner and `npm run export-data` are planned (`docs/PORTING.md`).
 - **New art folders:** `art/scenery`, `art/dungeon`, `art/props` and `art/monsters` exist, but
-  nothing packs or places their models yet. Only champions (`art/custom`) have a pipeline.
+  nothing packs or places their models yet. Champions (`art/custom`, `scripts/packs.mjs`) and
+  Stonebridge (`tools/greybox`, `scripts/townpacks.mjs`) have pipelines.
+- **Stonebridge:** only a preview; the old island town is still the game's town. The plan for
+  the move (districts loaded one at a time, the inn, empty lots) is
+  `docs/proposals/TOWN_IN_GAME.md`.
 - **Tank skills** have no animation of their own; the model's `Shield_Push_Left` clip is kept
   for that but not used yet.
 - **Portraits:** planned to grow with star level (`portrait()` in `hero.js`), waiting for art.
@@ -272,11 +311,12 @@ touch; keyboard play is an extra.
 - multiple parties
 - kitchen and recipes
 - a rigged model for Mara
+- the inn's design (champions start homeless and stay at an inn)
 - real portraits, and generated 3D art for the other roles, monsters and scenery
 
 **Biggest technical limits**
 
-- **Build file near its size limit:** `dist/skyhold.html` is about 2.88 MB, against a test
+- **Build file near its size limit:** `dist/skyhold.html` is about 2.80 MB, against a test
   limit of 2900 KB (`tests/budget.test.js`).
   - `js/assets3d.js` is 1.55 MB (limit 1650 KB). The art is base64 inside the JavaScript.
   - New models therefore go through the two-builds pipeline (section 1), not into this file.
@@ -404,15 +444,15 @@ review.
 
 **Next priorities**
 
-1. **Add the Meshy healer** when the owner sends the model (section "Next planned" at the top).
-2. **The preview artifact shows the single file,** so it cannot show the tank model. Switching it
-   to the multi-file `dist/app` (with `packs/`) is planned but untested.
-3. **Count the shadow pass in the draw-call check:** three.js resets `renderer.info` after the
+1. **Ask the owner** about the open items at the top of this file (pull request, the new
+   stall, the terrace wall, the stall in front of the smithy).
+2. **Check and add the owner's new models** from Drive as they arrive (paladins, church and
+   tower people, inn and tavern staff). Shopkeepers go in `KEEPERS`.
+3. **Continue moving Stonebridge into the game** (`docs/proposals/TOWN_IN_GAME.md`, step 4
+   onward): more districts, loaded one at a time; then the inn and empty lots.
+4. **The preview artifact shows the single file,** so it cannot show the separate models.
+5. **Count the shadow pass in the draw-call check:** three.js resets `renderer.info` after the
    shadow pass, so `tests/budget.test.js` and `scripts/perf.js` undercount on Medium/High.
-4. **More generated models** (other roles, monsters, scenery): same pipeline; see
-   `art/custom/README.md` for sizes. Before new 3D art, offer the owner the art check in
-   `docs/proposals/ART_DIRECTION.md` section 16 (done once on 19 December 2026).
-5. **Add the Node rules test runner and `npm run export-data`** (`docs/PORTING.md`).
 6. **Town economy Phase 0 audit** (`TOWN_ECONOMY.md` section 21): queued, waiting for the owner.
 7. **Balance and difficulty curve,** once the owner decides (it is deferred).
 
@@ -473,7 +513,7 @@ review.
    for a champion). Add unused clips to `UNUSED` there if it is too big.
 3. Map it in `js/town3dfig.js`: `T3ROLE` or `T3CUSTOM`, and `T3CLIPS` if the names would pick
    the wrong clip.
-4. Look at it in the town, a level 1 battle and the champion page at 360×640; commit
+4. Look at it in the town, a level 1 battle and the champion page at 844×390 (sideways); commit
    `assets/packs/` and `js/packs.js` (never the original).
 
 **Testing procedure**
@@ -482,7 +522,10 @@ review.
 2. Before a commit, run the full `npm test`. Before a PR, also run `npm run test:dist`.
 3. If battle numbers changed, run `npm run balance` and compare with `scripts/balance.json`.
 4. Update picture baselines only for an intended look change.
-5. Every test case stands alone. Use `started()` / `reloadWith()`, never fixed pauses.
+5. Every test case stands alone. Use `started()` / `reloadWith()` and wait for a condition,
+   never a fixed pause: GitHub's machines are slower and fixed pauses fail there.
+6. `TEST_DIST=1 node tests/run.js <name>` tests the built files as they are: run
+   `npm run build` first (or use `npm run test:dist`, which builds).
 
 **Conventions**
 

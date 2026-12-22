@@ -33,7 +33,7 @@ const FOR = [
     ['mine', 'ore', 2.5],
   ],
   PLN = [
-    ['hunt', 'food', 6],
+    ['hunt', 'wood', 6],
     ['forage', 'herbs', 2],
   ];
 export const SEASONS = [
@@ -169,6 +169,7 @@ export function ingFind(by, land, season, n) {
       const I = INGREDIENTS[k];
       return (
         I.by === by &&
+        (!land || !I.use?.includes('cook')) &&
         (!land || !I.land || I.land === land) &&
         (!I.season || I.season.includes(season))
       );

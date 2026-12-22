@@ -1,3 +1,4 @@
+import { gradeOf } from './inventory.js';
 import { healPose } from './healcast.js';
 // Dungeons in 3D, part 2 of 3 (js/delve3d.js starts it): champions and monsters as animated
 // figures, by family and kind (monLook in js/combat.js).
@@ -45,7 +46,7 @@ function d3MonSkin(t) {
 }
 // A wolf: body, head, snout, ears, four legs and a tail, which trot when it runs.
 // A four-legged beast; c is its coat colour (its kind's col, else wolf grey).
-function d3Wolf(boss, c) {
+function d3Wolf(boss, c, kind) {
   const col = new THREE.Color(c || '#8b8d96').multiplyScalar(boss ? 0.62 : 1),
     mat = new THREE.MeshLambertMaterial({ color: col }),
     dark = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),
@@ -64,6 +65,15 @@ function d3Wolf(boss, c) {
     e.position.set(x, 0.72, 0.38);
     g.add(e);
   });
+  if (boss && kind === 'thornhart') {
+    const bone = new THREE.MeshLambertMaterial({ color: 0xffdc8b, emissive: 0x40260c });
+    for (const side of [-1, 1]) {
+      const branch = box(0.036, 0.38, 0.04, side * 0.17, 0.8, 0.38, bone);
+      branch.rotation.z = -side * 0.65;
+      const tine = box(0.026, 0.2, 0.03, side * 0.16, 0.94, 0.38, bone);
+      g.add(branch, tine);
+    }
+  }
   const legs = [];
   [
     [-0.1, 0.25],
@@ -92,7 +102,7 @@ function d3MakeFig(o, mon) {
     g = new THREE.Group(),
     f = { g, mon, t, px: o.x, py: o.y, yaw: 0, cur: '', lg: o.lgAt, dead: false };
   if (t && t.wolf) {
-    f.wolf = d3Wolf(o.boss, kindOf(o).col);
+    f.wolf = d3Wolf(o.boss, kindOf(o).col, o.k);
     f.mats = f.wolf.userData.mats;
     g.add(f.wolf);
     g.scale.setScalar(o.boss ? 1.5 : 1);
@@ -180,6 +190,32 @@ function d3MakeFig(o, mon) {
   }
   // A ring under champions, in their role's colour (the hero's own colour for the hero).
   if (!mon) {
+    // Separate the resting pose from the skeleton and its ground-level markers.
+    f.rest = new THREE.Group();
+    f.rest.add(f.o);
+    g.add(f.rest);
+    f.held = [];
+    f.o.traverse(node => {
+      if (node.userData.held) f.held.push(node);
+    });
+    // Brass ferrules with enamel in the weapon's quality colour, fitted in grip space.
+    const main = o.c.eq?.main;
+    if (main && f.held.length) {
+      const grip =
+        f.held.find(node => /hand_r|RightHand/i.test(node.parent?.name || '')) || f.held[0];
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.063, 0.063, 0.11, 8),
+        new THREE.MeshLambertMaterial({ color: 0xdab770 }),
+      );
+      band.position.y = 0.125;
+      grip.add(band);
+      const stone = new THREE.Mesh(
+        new THREE.SphereGeometry(0.049, 6, 4),
+        new THREE.MeshBasicMaterial({ color: main.saga?.title ? 0xffba39 : gradeOf(main).col }),
+      );
+      stone.position.set(0, 0.125, 0.054);
+      grip.add(stone);
+    }
     f.ring = new THREE.Mesh(
       new THREE.RingGeometry(0.27, 0.34, 24),
       new THREE.MeshBasicMaterial({
@@ -390,7 +426,22 @@ export function d3Figures(dt, gdt) {
     let f = view.figs.get(u);
     if (!f) view.figs.set(u, (f = d3MakeFig(u, false)));
     d3Pose(u, f, dt, gdt);
-    f.ring.visible = !u.dead;
+    const sleeping = !!R.mist?.sleepUntil && !R.over && !u.dead;
+    f.recline = Math.min(
+      1,
+      Math.max(
+        0,
+        (f.recline ?? (sleeping && R.mist.sleepUntil - R.t < 3 ? 1 : 0)) +
+          gdt * (sleeping ? 2.1 : -3.4),
+      ),
+    );
+    const tilt = f.recline * f.recline * (3 - 2 * f.recline);
+    f.rest.rotation.x = -tilt * 1.49;
+    f.rest.rotation.z = tilt * 0.17;
+    f.rest.position.set(0, tilt * (0.17 + 0.016 * Math.sin(R.t * 3 + u.x)), tilt * 0.66);
+    if (tilt) f.o.rotation.y *= 1 - tilt;
+    f.held.forEach(h => (h.visible = tilt < 0.45));
+    f.ring.visible = !u.dead && !sleeping;
     if (f.flow) d3FlowStep(u, f.flow, dt);
     const fade = u.hid > 0 ? 0.35 : hv && R.pv && !(rdist(u, R.pv.u) < hv.r) ? 0.45 : 1;
     f.mats.forEach(m => {

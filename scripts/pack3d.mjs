@@ -30,6 +30,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
 const KIT_SKIP = new Set([
   'barrels',
   'battlement-corner-outer',
+  // The town's lanterns are iron now (js/town3dbuild.js), not a crate on a pole.
+  'detail-crate-small',
   'floor',
   'ladder',
   'pulley',

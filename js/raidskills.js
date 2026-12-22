@@ -31,11 +31,11 @@ export function raidDps(u, aggro, only) {
   const ready = (u.c.dskills || [])
     .map(id => DPS_SKILLS[id] && { id, ...DPS_SKILLS[id] })
     .filter(k => k && (!only || k.id === only) && (u.hcd[k.id] || 0) <= 0 && u.mp >= k.mp);
-  const em = (u.c.el ? elMul(u.c.el, R.mon) : 1) * raidBuffMul(),
+  const em = g => (u.c.el ? elMul(u.c.el, g.family || R.mon) : 1) * raidBuffMul(),
     hit = (g, p) =>
       raidHurtGob(
         g,
-        Math.max(1, u.atk * p * em * RAID.heroDmg - (R.buff.Pierce > 0 ? 0 : g.def)),
+        Math.max(1, u.atk * p * em(g) * RAID.heroDmg - (R.buff.Pierce > 0 ? 0 : g.def)),
         u,
         'crit',
       );
@@ -62,7 +62,7 @@ export function raidDps(u, aggro, only) {
       raidStrike(u, g);
       g.dots = (g.dots || []).concat({
         id: k.id,
-        amt: u.atk * k.pow * em * RAID.heroDmg,
+        amt: u.atk * k.pow * em(g) * RAID.heroDmg,
         left: k.dur,
         next: 1,
         from: u,
@@ -132,14 +132,14 @@ export function raidMage(u, aggro, only) {
   if (u.scd > 0) return false;
   const force = !!only;
   const el = u.c.el,
-    em = (el ? elMul(el, R.mon) : 1) * raidBuffMul() * arcMul(u.c);
+    em = g => (el ? elMul(el, g.family || R.mon) : 1) * raidBuffMul() * arcMul(u.c);
   const ready = magePath(u.c)
     .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
     .reverse();
   // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own.
   const hit = (g, p) => {
     if (!raidShotLands(u, g)) return false;
-    raidHurtGob(g, Math.max(1, u.atk * p * em * RAID.heroDmg), u, 'crit');
+    raidHurtGob(g, Math.max(1, u.atk * p * em(g) * RAID.heroDmg), u, 'crit');
     return true;
   };
   const col = RELEM[el] || '#fff';
@@ -155,7 +155,7 @@ export function raidMage(u, aggro, only) {
       if (hit(g, 1))
         g.dots = (g.dots || []).concat({
           id: sp.n,
-          amt: u.atk * sp.pow * em * RAID.heroDmg,
+          amt: u.atk * sp.pow * em(g) * RAID.heroDmg,
           left: sp.dur,
           next: 1,
           from: u,

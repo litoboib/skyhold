@@ -6,7 +6,7 @@ import { allC, have } from './core.js';
 import { T3S, byId, ctx2d, fitCanvas } from './dom.js';
 import { wxNow } from './weather.js';
 import { EMOJI_FONT, rrect } from './interior.js';
-import { TLAMPS, TTREES, TW } from './townwalk.js';
+import { townName, TLAMPS, TTREES, TW } from './townwalk.js';
 import { marketScene, tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, t3Fit, t3Verify } from './town3d.js';
 import { t3Places } from './town3dbuild.js';
@@ -30,7 +30,7 @@ export function t3Draw() {
     pan = document.getElementById('tpan'),
     padB = pan && !pan.hidden ? pan.offsetHeight / H : 0,
     tx = you.x * T3S,
-    tz = you.y * T3S + padB * 6,
+    tz = you.y * T3S + padB * (pan?.querySelector('button') ? 6 : 2),
     look = T3.look || (T3.look = new THREE.Vector3(tx, 0, tz)),
     k = Math.min(1, dt * 5);
   look.x += (tx - look.x) * k;
@@ -84,8 +84,8 @@ function t3Sky(look) {
   fog.far = wq.k === 'fog' ? 30 : 58;
   T3.sun.color.set(sunCol);
   T3.sun.intensity = (ph === 'night' ? 0.55 : ph === 'day' ? 2.6 : 1.5) * (wet ? 0.55 : 1);
-  T3.hemi.intensity = ph === 'night' ? 0.45 : wet ? 1.0 : 1.15;
-  T3.hemi.color.set(ph === 'night' ? 0x4a5a9a : 0xdfe8ff);
+  T3.hemi.intensity = ph === 'night' ? 0.68 : wet ? 1.0 : 1.15;
+  T3.hemi.color.set(ph === 'night' ? 0x768ada : 0xdfe8ff);
   // The sun (or moon) sits up and to the left, so shadows fall down and to the right.
   T3.sun.position.set(
     look.x + (ph === 'dusk' ? 14 : -10),
@@ -95,7 +95,7 @@ function t3Sky(look) {
   T3.sun.target.position.copy(look);
   // Lanterns, the nearest lamps' light, and lit windows.
   have(T3.lanternMat);
-  T3.lanternMat.color.set(dark ? 0xffd08a : 0x8a7a5a);
+  T3.lanternMat.color.set(dark ? 0xffdf9a : 0x8a7a5a);
   const near = TLAMPS.map(([x, y], i) => ({ i, d: Math.hypot(x * T3S - look.x, y * T3S - look.z) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, T3.lamps.length);
@@ -105,7 +105,7 @@ function t3Sky(look) {
       l = lamps[j],
       fl = (TW.flick && TW.flick[i]) || 1;
     l.position.set(x * T3S, 1.35, y * T3S);
-    l.intensity = dark * 9 * fl;
+    l.intensity = dark * 6.5 * fl;
   });
   T3.glows.forEach(m => (m.opacity = dark * (wet ? 1 : 0.95)));
   // Fireflies on clear nights.
@@ -175,7 +175,7 @@ function t3Overlay(W, H) {
     if (!p.ok || p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) return;
     shown.push({ m, ...p, foot: scr(m.x * T3S, 0, m.y * T3S) });
     g.font = '600 10px system-ui, sans-serif';
-    const label = (m.c.hero ? m.c.crest + ' ' : '') + m.c.name;
+    const label = townName(m);
     g.strokeStyle = 'rgba(0,0,0,.65)';
     g.lineWidth = 3;
     g.strokeText(label, p.x, p.y - 8);
@@ -209,7 +209,7 @@ function t3Overlay(W, H) {
   TW.places.forEach(q => {
     if (!q.empty) return;
     const p = scr((q.x + q.w / 2) * T3S, 0.1, (q.y + q.h / 2) * T3S);
-    if (!p.ok) return;
+    if (!p.ok || p.y < 42 || p.x < 38 || p.x > W - 38 || p.y > H - 45) return;
     g.font = '600 12px system-ui, sans-serif';
     g.fillStyle = 'rgba(255,245,220,.75)';
     g.strokeStyle = 'rgba(40,30,20,.5)';

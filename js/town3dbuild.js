@@ -102,11 +102,24 @@ export function t3World() {
   const lb = t3Batch(),
     lantern = new THREE.MeshBasicMaterial({ color: 0xffd08a });
   const lanterns = (T3.lanterns = []);
+  // Reuse the same ironwork meshes across town, with one draw per part.
+  const frame = new THREE.MeshLambertMaterial({ color: 0x513827 });
+  const iron = (geometry, height) => {
+    const copies = TLAMPS.map(([x, y]) => geometry.clone().translate(x * T3S, height, y * T3S));
+    const batch = new THREE.Mesh(THREE.mergeGeometries(copies), frame);
+    geometry.dispose();
+    copies.forEach(piece => piece.dispose());
+    S3.add(batch);
+  };
+  iron(new THREE.CylinderGeometry(0.09, 0.15, 0.23, 8), 0.115);
+  iron(new THREE.CylinderGeometry(0.18, 0.095, 0.1, 6), 1.15);
+  iron(new THREE.CylinderGeometry(0.025, 0.21, 0.16, 6), 1.56);
+  const glass = new THREE.CylinderGeometry(0.145, 0.125, 0.29, 6);
   TLAMPS.forEach(([x, y]) => {
     lb.add('structure-pole', x * T3S, 0, y * T3S, 0, [0.9, 1.25, 0.9]);
-    lb.add('detail-crate-small', x * T3S, 1.2, y * T3S, 0, [0.7, 0.6, 0.7]);
-    const l = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.16), lantern);
-    l.position.set(x * T3S, 1.27, y * T3S);
+
+    const l = new THREE.Mesh(glass, lantern);
+    l.position.set(x * T3S, 1.34, y * T3S);
     S3.add(l);
     lanterns.push(l);
   });

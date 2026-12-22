@@ -2,6 +2,7 @@
 // ---------- drawing (all original, procedural art) ----------
 // Dungeon break scenery: the broken portal, the town wall and gate, and the houses behind it.
 import { drawCastRing, drawHeal } from './healcast.js';
+import { gradeOf, itemIcon } from './inventory.js';
 import { RI } from './champions.js';
 import { DELVE, RAID } from './dungeons.js';
 import { famOf, kindOf } from './combat.js';
@@ -75,12 +76,12 @@ function raidShade(hex) {
 // One monster, drawn by kind. c is its body colour.
 function raidMonster(x, g, r, bob, c) {
   // The drawing style: the kind's own, else its family's (see FAMILY in js/monsters.js).
-  const m = kindOf(g).draw || famOf(R.mon).draw,
+  const m = kindOf(g).draw || famOf(g.family || R.mon).draw,
     y = g.y + bob;
   x.fillStyle = c;
   if (m === 'wolf') {
     // Long body facing its target, pointed ears, tail.
-    const a = g.tgt ? Math.atan2(g.tgt.y - g.y, g.tgt.x - g.x) : Math.PI / 2;
+    const a = g.tgt ? Math.atan2(g.tgt.y - g.y, g.tgt.x - g.x) : (g.face ?? Math.PI / 2);
     x.save();
     x.translate(g.x, y);
     x.rotate(a);
@@ -104,6 +105,19 @@ function raidMonster(x, g, r, bob, c) {
     x.moveTo(-r * 1.3, 0);
     x.lineTo(-r * 2, Math.sin(g.wob) * r * 0.5);
     x.stroke();
+    if (g.k === 'thornhart') {
+      x.lineWidth = 2;
+      x.strokeStyle = '#ffe493';
+      for (const side of [-1, 1]) {
+        x.beginPath();
+        x.moveTo(r, 0);
+        x.lineTo(0.7 * r, side * r);
+        x.lineTo(0, side * r * 1.5);
+        x.moveTo(0.7 * r, side * r);
+        x.lineTo(0.9 * r, side * r * 1.55);
+        x.stroke();
+      }
+    }
     x.fillStyle = '#ffd34d';
     x.fillRect(r * 1.45, -r * 0.3, r * 0.2, r * 0.18);
     x.fillRect(r * 1.45, r * 0.12, r * 0.2, r * 0.18);
@@ -174,20 +188,65 @@ function raidMonster(x, g, r, bob, c) {
 }
 // Open ground: the scorched town (or old bare-rock levels) with its road and plazas.
 export function raidGround(x, ox, oy, V, vh, vis) {
+  const m = R.map;
+  if (!m.divide) return paintRegion(x, ox, oy, V, vh, vis, R.mist?.region === 'frost', m.road);
+  for (const frost of [false, true]) {
+    x.save();
+    x.beginPath();
+    x.rect(frost ? m.divide : 0, 0, m.divide, m.h);
+    x.clip();
+    paintRegion(x, ox, oy, V, vh, vis, frost, frost ? m.eastRoad : m.road);
+    x.restore();
+  }
+  x.save();
+  // A strip of frost softens the join between the two painted terrains.
+  const thaw = x.createLinearGradient(m.divide - 95, 0, m.divide + 95, 0);
+  thaw.addColorStop(0, '#64797900');
+  thaw.addColorStop(0.5, '#647979');
+  thaw.addColorStop(1, '#64797900');
+  x.fillStyle = thaw;
+  x.fillRect(m.divide - 95, 0, 190, m.h);
+  x.strokeStyle = '#4a5046';
+  x.lineWidth = 54;
+  x.lineCap = 'round';
+  x.beginPath();
+  x.moveTo(430, 1290);
+  x.bezierCurveTo(710, 1220, 1000, 1360, 1260, 1290);
+  x.stroke();
+  x.lineWidth = 43;
+  x.strokeStyle = '#928775';
+  x.stroke();
+  x.strokeStyle = '#776d60';
+  x.lineWidth = 26;
+  x.stroke();
+  x.restore();
+}
+function paintRegion(x, ox, oy, V, vh, vis, frost, road) {
   const dun = R.map.theme === 'dungeon',
     dfn = R.map.theme === 'defense';
-  // Scorched ground, or bare rock underground.
-  x.fillStyle = dun ? '#1d1b19' : dfn ? '#3b4430' : '#4a3d31';
+  x.fillStyle = frost
+    ? '#889eaf'
+    : R.mist
+      ? '#253e37'
+      : dun
+        ? '#1d1b19'
+        : dfn
+          ? '#3b4430'
+          : '#4a3d31';
   x.fillRect(ox, oy, V, vh);
   R.map.patches.forEach(p => {
     if (!vis(p.x, p.y, p.r)) return;
-    x.fillStyle = dun
+    x.fillStyle = frost
       ? p.d < 0.5
-        ? 'rgba(0,0,0,.35)'
-        : 'rgba(70,64,58,.25)'
-      : p.d < 0.5
-        ? 'rgba(30,24,20,.35)'
-        : 'rgba(110,96,70,.25)';
+        ? '#d8f4ff55'
+        : '#41678c40'
+      : dun
+        ? p.d < 0.5
+          ? 'rgba(0,0,0,.35)'
+          : 'rgba(70,64,58,.25)'
+        : p.d < 0.5
+          ? 'rgba(30,24,20,.35)'
+          : 'rgba(110,96,70,.25)';
     x.beginPath();
     x.ellipse(p.x, p.y, p.r, p.r * 0.6, 0, 0, 7);
     x.fill();
@@ -195,27 +254,52 @@ export function raidGround(x, ox, oy, V, vh, vis) {
   // Cobbled road through the districts.
   x.lineCap = 'round';
   x.lineJoin = 'round';
-  (dun
+  (frost
     ? [
-        ['#0e0d0c', 92],
-        ['#3a3530', 76],
+        ['#b4cad8', 95],
+        ['#658097', 77],
+        ['#52647a', 46],
       ]
-    : [
-        ['#2f2720', 64],
-        ['#7b6d5c', 54],
-      ]
+    : R.mist
+      ? [
+          ['#324638', 97],
+          ['#53583d', 74],
+          ['#736446', 49],
+        ]
+      : dun
+        ? [
+            ['#0e0d0c', 92],
+            ['#3a3530', 76],
+          ]
+        : [
+            ['#2f2720', 64],
+            ['#7b6d5c', 54],
+          ]
   ).forEach(([c, w]) => {
     x.strokeStyle = c;
     x.lineWidth = w;
     x.beginPath();
-    R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
+    road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
     x.stroke();
   });
+  if (R.mist) {
+    // Moss banks with damp leaf litter along the trail.
+    for (const p of R.map.patches) {
+      if (!vis(p.x, p.y, 120)) continue;
+      for (let i = 0; i < 15; i++) {
+        x.fillStyle = frost ? '#e4f9ff99' : i % 3 ? '#81935169' : '#d4a65275';
+        x.beginPath();
+        x.ellipse(p.x + Math.sin(i * 31) * p.r, p.y + Math.cos(i * 11) * p.r, 4, 1.6, i, 0, 7);
+        x.fill();
+      }
+    }
+    return;
+  }
   x.setLineDash([3, 9]);
   x.strokeStyle = 'rgba(40,32,26,.5)';
   x.lineWidth = 40;
   x.beginPath();
-  R.map.road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
+  road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
   x.stroke();
   x.setLineDash([]);
   // Plazas, or underground chambers.
@@ -427,14 +511,46 @@ export function raidDraw() {
     }
   }
   if (dfn) raidDrawDefense(x, vis);
-  if (town && vis(RAID.w / 2, RAID.h - 20, 500)) {
-    x.fillStyle = '#5d5650';
-    x.fillRect(0, RAID.h - 30, RAID.w / 2 - 60, 18);
-    x.fillRect(RAID.w / 2 + 60, RAID.h - 30, RAID.w / 2 - 60, 18);
-    x.fillStyle = '#3a3531';
-    for (let i = 0; i < RAID.w; i += 70)
-      if (Math.abs(i - RAID.w / 2) > 70) x.fillRect(i, RAID.h - 36, 14, 8);
-  }
+  if (town)
+    for (let edge = 0; edge < R.map.w; edge += RAID.w) {
+      if (!vis(edge + RAID.w / 2, RAID.h - 20, 500)) continue;
+      x.save();
+      x.translate(edge, 0);
+      x.fillStyle = '#5d5650';
+      x.fillRect(0, RAID.h - 30, RAID.w / 2 - 60, 18);
+      x.fillRect(RAID.w / 2 + 60, RAID.h - 30, RAID.w / 2 - 60, 18);
+      x.fillStyle = '#3a3531';
+      for (let i = 0; i < RAID.w; i += 70)
+        if (Math.abs(i - RAID.w / 2) > 70) x.fillRect(i, RAID.h - 36, 14, 8);
+      x.restore();
+    }
+  if (R.mist)
+    for (const p of R.map.trees) {
+      if (!vis(p.x, p.y, 105)) continue;
+      x.save();
+      x.translate(p.x, p.y);
+      x.scale(p.s, p.s);
+      x.fillStyle = '#061c1b77';
+      x.beginPath();
+      x.ellipse(0, 0, 34, 14, 0, 0, 7);
+      x.fill();
+      x.fillStyle = '#51392b';
+      x.fillRect(-5, -36, 10, 36);
+      for (let i = 0; i < 3; i++) {
+        const w = 31 - i * 6,
+          h = -13 - i * 16;
+        x.fillStyle = (R.map.divide ? p.x >= R.map.divide : R.mist.region === 'frost')
+          ? ['#304965', '#7298af', '#d9effa'][i]
+          : ['#112928', '#184037', '#285446'][i];
+        x.beginPath();
+        x.moveTo(-w, h);
+        x.lineTo(0, h - 41);
+        x.lineTo(w, h);
+        x.lineTo(0, h - 5);
+        x.fill();
+      }
+      x.restore();
+    }
   // Ruined houses.
   R.map.rubble.forEach(r => {
     if (!vis(r.x, r.y, 10)) return;
@@ -490,7 +606,7 @@ export function raidDraw() {
   if (R.ex) delveProps(x, vis);
   // Town hall at the north end.
   const th = R.map.camps[R.map.camps.length - 1];
-  if (town && vis(th.x, th.y - 150, 200)) {
+  if (!R.mist && town && vis(th.x, th.y - 150, 200)) {
     x.fillStyle = th.freed ? '#7c6a55' : '#3a302a';
     x.fillRect(th.x - 130, th.y - 230, 260, 110);
     x.strokeStyle = '#a19582';
@@ -526,7 +642,7 @@ export function raidDraw() {
   });
   // Liberated plazas: a raised banner and cheering townsfolk.
   R.map.camps.forEach(k => {
-    if (!town || !vis(k.x, k.y, 120) || !delveSeen(k)) return;
+    if (R.mist || !town || !vis(k.x, k.y, 120) || !delveSeen(k)) return;
     districtBanner(x, k, k.x + 52, k.y - 10, 1);
     if (!k.freed) return;
     for (let i = 0; i < 4; i++) {
@@ -543,7 +659,7 @@ export function raidDraw() {
   // Fallen monsters.
   const mcol = famOf(R.mon).col;
   R.gobs.forEach(g => {
-    const dw = kindOf(g).draw || famOf(R.mon).draw;
+    const dw = kindOf(g).draw || famOf(g.family || R.mon).draw;
     if (!g.dead || g.breach || !vis(g.x, g.y, 20) || dw === 'ghost') return;
     x.fillStyle = dw === 'bones' ? 'rgba(220,214,196,.45)' : 'rgba(40,30,25,.55)';
     x.beginPath();
@@ -558,7 +674,7 @@ export function raidDraw() {
     x.translate(fo.x, fo.y);
     const K = kindOf(g),
       kc = K.col || mcol,
-      r = (g.boss ? 17 : 10) * (famOf(R.mon).size || 1) * (K.size || 1),
+      r = (g.boss ? 17 : 10) * (famOf(g.family || R.mon).size || 1) * (K.size || 1),
       bob = Math.sin(g.wob) * (g.aggro ? 1.5 : 0.6);
     x.fillStyle = 'rgba(0,0,0,.3)';
     x.beginPath();
@@ -606,6 +722,8 @@ export function raidDraw() {
   });
   raidDrawRings(x);
   const hv = R.pv && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
+  const sleeping = R.mist?.sleepUntil && !R.over;
+  if (sleeping) drawBivouac(x, R.lead || R.units[0]);
   // Champions.
   R.units.forEach(u => {
     if (!vis(u.x, u.y, 30)) return;
@@ -635,7 +753,29 @@ export function raidDraw() {
     x.font = '13px sans-serif';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.fillText(RI[u.c.role], u.x, u.y + 1);
+    if (sleeping) {
+      const rise = (R.t * 0.7 + u.x) % 1;
+      x.fillStyle = '#f5efe6';
+      x.font = 'bold 15px Georgia';
+      x.fillText('z', u.x, u.y + Math.sin(R.t * 3 + u.x) * 1.4);
+      x.globalAlpha = 1 - rise;
+      x.fillText('Z', u.x + 11 + rise * 5, u.y - 9 - rise * 15);
+      x.globalAlpha = 1;
+    } else {
+      x.fillText(RI[u.c.role], u.x, u.y + 1);
+      const main = u.c.eq?.main;
+      if (main) {
+        x.fillStyle = '#18171e';
+        x.beginPath();
+        x.arc(u.x + 12, u.y + 9, 7.5, 0, 7);
+        x.fill();
+        x.lineWidth = 1.5;
+        x.strokeStyle = gradeOf(main).col;
+        x.stroke();
+        x.font = '10px sans-serif';
+        x.fillText(itemIcon(main), u.x + 12, u.y + 9);
+      }
+    }
     x.fillStyle = '#111';
     x.fillRect(u.x - 14, u.y - 22, 28, 4);
     x.fillStyle = u.hp / u.max > 0.35 ? '#4fd17a' : '#e0402a';
@@ -667,4 +807,65 @@ export function raidDraw() {
     x.fillStyle = 'rgba(255,211,77,.07)';
     x.fillRect(0, 0, cv.width, cv.height);
   }
+}
+
+function drawBivouac(x, lead) {
+  x.save();
+  x.translate(lead.x, lead.y - 58);
+  const poly = (color, points) => {
+    x.fillStyle = color;
+    x.beginPath();
+    for (const [a, b] of points) x.lineTo(a, b);
+    x.closePath();
+    x.fill();
+  };
+  poly('#294744', [
+    [-85, 12],
+    [-54, -31],
+    [-27, -40],
+    [4, 4],
+    [-26, 16],
+  ]);
+  poly('#588c7e', [
+    [-54, -31],
+    [-27, -40],
+    [4, 4],
+    [-26, 16],
+  ]);
+  poly('#1b191e', [
+    [-73, 13],
+    [-54, -22],
+    [-37, 15],
+  ]);
+  x.strokeStyle = '#e2b370';
+  x.lineWidth = 3;
+  x.beginPath();
+  x.moveTo(-85, 12);
+  x.lineTo(-54, -31);
+  x.lineTo(-26, 16);
+  x.stroke();
+  x.translate(26, 0);
+  const glow = x.createRadialGradient(0, 0, 0, 0, 0, 49);
+  glow.addColorStop(0, 'rgba(255,148,47,.8)');
+  glow.addColorStop(1, 'rgba(252,90,20,0)');
+  x.fillStyle = glow;
+  x.fillRect(-49, -49, 98, 98);
+  for (let i = 0; i < 9; i++) {
+    x.fillStyle = i % 2 ? '#766857' : '#968470';
+    x.beginPath();
+    x.arc(16 * Math.cos(i * 0.7), 10 * Math.sin(i * 0.7), 4, 0, 7);
+    x.fill();
+  }
+  for (const i of [-1, 1, 0]) {
+    const h = 22 + Math.sin(R.t * 16 + i * 4) * 4;
+    poly(i ? '#ff771c' : '#ffdf63', [
+      [i * 6 - 6, 4],
+      [i * 8 + Math.cos(R.t * 8) * 3, -h],
+      [i * 6 + 6, 4],
+    ]);
+    const age = (R.t + 1 + i / 3) % 1;
+    x.fillStyle = '#ffc65b';
+    x.fillRect(i * 6 + age * 7, -24 - age * 17, 2, 2);
+  }
+  x.restore();
 }

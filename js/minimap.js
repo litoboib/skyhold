@@ -61,6 +61,10 @@ export function miniDraw() {
       const i = r * F.cols + c;
       if (!F.seen[i]) continue;
       g.fillStyle = m.grid && !m.grid[i] ? MINI.wall : F.vis[i] ? MINI.now : MINI.floor;
+      if (m.divide) {
+        const east = c * cell >= m.divide * sc;
+        g.fillStyle = east ? (F.vis[i] ? '#9ebed5' : '#48647c') : F.vis[i] ? '#8fae85' : '#435e51';
+      }
       g.fillRect(c * cell, r * cell, cell + 0.5, cell + 0.5);
     }
   const dot = (x, y, rad, col, ring) => {

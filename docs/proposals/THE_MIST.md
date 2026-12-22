@@ -1,6 +1,6 @@
 # The Mist — design proposal
 
-Status: **draft for the owner to review**. Nothing here is built yet. Written 20 December 2026
+Status: **draft for the owner to review**. The current prototype is described in PROJECT_HANDOFF.md. Written 20 December 2026
 from the owner's answers; open questions are in section 11.
 
 ## 1. In one paragraph
@@ -91,14 +91,14 @@ zone's far edge, where its gateway stands) is a real journey that a party plans 
 | 7    | Thornwood (giant beasts and spiders)                 | A tree so tall it reaches the clouds |
 
 - **The goal is to gather, not to clear.** There is no "kill them all": a trip is about bringing
-  back as much as possible (food, materials, loot) before the 7 days end and the party is pulled
+  back as much as possible (materials, mana crystals, gear) before the 7 days end and the party is pulled
   home. Out there the party also finds **clues to what the mist is** (proposal: ruins, journals of
   those lost before, strange objects, survivors). Clues lead outward, towards the gateway at the
   zone's far edge, and from there into the next level. The truth, and the way out, lie at the
   deepest level of the mist. (How the zones and levels connect: section 11, J.)
 - **"Level 1" for testing is the goblin zone of mist level 1**: every test, balance case and
   soak run stays there, near the walls.
-- Each zone has its own monsters, weather, ground, food sources and dangers (cold in the winter
+- Each zone has its own monsters, weather, ground, resources and dangers (cold in the winter
   zone drains food faster; wraiths drain mana; and so on). The deeper out, the better the hunting
   and loot, and the worse the danger.
 
@@ -120,7 +120,7 @@ the bosses' details later.
 - **Rations:** the party takes food from the town's pantry when they leave. Each champion eats
   each day.
 - **Hunger bar:** when there is nothing to eat, a champion's hunger bar falls. **At 0 they
-  die.** Hunting monsters and gathering (herbs, berries, fish) refill rations.
+  die.** All provisions come from town. No food can be found outside. Monsters drop only mana crystals and gear.
 - **Health and mana** follow the owner's rules: no healing in combat except a healer's spells
   and potions; out of combat they slowly refill; they come back to full at home; every battle
   starts at full health and mana.

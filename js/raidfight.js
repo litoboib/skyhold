@@ -2,13 +2,15 @@
 // moving, champions' basic attacks. Their skills, spells, support and heals are in
 // js/raidskills.js. Started by js/raid.js.
 // ---------- simulation ----------
+import { dispatchHunt } from './mistfoes.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
 import { SUPPORT } from './skills.js';
 import { BAG, CONSUMABLE, ENCHANT } from './gear.js';
 import { BREAK, RAID } from './dungeons.js';
 import { AILMENTS, FXCOL } from './monsters.js';
-import { rand } from './core.js';
+import { rand, S } from './core.js';
+import { newItem, gradeName } from './inventory.js';
 import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
@@ -30,7 +32,7 @@ export function raidHurtGob(g, d, u, kind) {
   if (g.dead) return;
   if (u) u.calm = 0; // attacking puts a champion in combat (see raidStep)
   if (R.debuff.Wither > 0) d *= SUPPORT.Wither;
-  if (u && u.rune && u.rune.els.includes(famOf(R.mon).weak)) d *= 1 + ENCHANT.weak;
+  if (u && u.rune && u.rune.els.includes(famOf(g.family || R.mon).weak)) d *= 1 + ENCHANT.weak;
   if (u && u.c && u.c.legend === 'emberlyn' && !u.clone) d *= 2 - u.hp / u.max;
   if (u && u.ails) d *= raidAilMul(u, 'weak');
   // Count landed hits, never missed shots or damage over time.
@@ -46,14 +48,15 @@ export function raidHurtGob(g, d, u, kind) {
     ) {
       d *= 1.25;
       g.comboAt = R.t + 5;
-      R.txt.push({ x: g.x, y: g.y - 34, s: 'Linked strike +25%', col: '#ffde78', big: true, t: 1 });
+      R.txt.push({ x: g.x, y: g.y - 34, s: t('raid.linked'), col: '#ffde78', big: true, t: 1 });
       if (!R.auto) emit('sound', 'magic');
     }
     g.lastHit = { u, at: R.t };
   }
   g.hp -= d;
   g.hitT = 0.15;
-  if (kind !== 'bleed') emit('fx', 'hit', g, u, FXCOL[R.mon] || '#d0453a', kind === 'crit');
+  if (kind !== 'bleed')
+    emit('fx', 'hit', g, u, FXCOL[g.family || R.mon] || '#d0453a', kind === 'crit');
   if (!g.aggro) raidWake(g);
   g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
   if (d >= 1)
@@ -68,6 +71,14 @@ export function raidHurtGob(g, d, u, kind) {
   if (g.hp <= 0) {
     g.dead = true;
     R.killed++;
+    if (R.mist) {
+      R.mist.crystals += g.crystals;
+      if (rand() < 0.08) {
+        const gear = newItem(R.LS);
+        R.mist.gear.push(gear);
+        raidToast(t('raid.mist.found', { item: gradeName(gear) }));
+      }
+    }
     // Necromancers raise some of the fallen to fight for the party.
     if (
       u &&
@@ -97,7 +108,15 @@ export function raidHurtGob(g, d, u, kind) {
       });
     }
     R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });
-    emit('fx', 'burst', g.x, g.y, FXCOL[R.mon] || '#d0453a', g.boss ? 26 : 9, g.boss ? 120 : 70);
+    emit(
+      'fx',
+      'burst',
+      g.x,
+      g.y,
+      FXCOL[g.family || R.mon] || '#d0453a',
+      g.boss ? 26 : 9,
+      g.boss ? 120 : 70,
+    );
     if (g.boss) emit('fx', 'shake', 7);
     const left = R.gobs.filter(x => !x.dead && x.camp === g.camp).length;
     if (!left) {
@@ -204,15 +223,29 @@ function raidWake(w) {
   const woke = [],
     wake = g => {
       if (g.dead || g.aggro || R.t < g.spawnAt) return;
+      if (R.mist) g.returning = false;
       g.aggro = true;
       woke.push(g);
       const near = raidAlive().reduce((a, u) => (!a || rdist(u, g) < rdist(a, g) ? u : a), null);
       if (near) g.threat.set(near, 5);
     };
   const whole = w.boss || w.pack == null || w.pack < 0 || R.mode === 'defense';
-  R.gobs.forEach(g => g.camp === w.camp && (whole || g.pack === w.pack) && wake(g));
+  // In the Mist, scouts and bosses may be a long way from their pack.
+  R.gobs.forEach(
+    g =>
+      g.camp === w.camp &&
+      (whole || g.pack === w.pack) &&
+      (!R.mist || g === w || (!g.returning && rdist(w, g) < RAID.aggroR)) &&
+      wake(g),
+  );
   for (let i = 0; i < woke.length; i++)
-    R.gobs.forEach(g => g.camp === w.camp && rdist(g, woke[i]) < RAID.packCall && wake(g));
+    R.gobs.forEach(
+      g =>
+        g.camp === w.camp &&
+        (!R.mist || !g.returning) &&
+        rdist(g, woke[i]) < RAID.packCall &&
+        wake(g),
+    );
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
@@ -368,7 +401,7 @@ export function raidStrike(u, g) {
         ((u.rune && u.rune.crit) || 0) +
         (B.Edge > 0 ? SUPPORT.Edge : 0);
   const cm = crit ? (u.c.cls === 'Assassin' ? 2.2 : 1.5) + (B.Edge > 0 ? 0.5 : 0) : 1,
-    rm = raidBuffMul() * (u.c.el ? elMul(u.c.el, R.mon) : 1) * (u.ambush || 1),
+    rm = raidBuffMul() * (u.c.el ? elMul(u.c.el, g.family || R.mon) : 1) * (u.ambush || 1),
     pierce =
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
   const hit = s => Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def));
@@ -397,20 +430,57 @@ const inReachOf = (g, u) =>
   !g.dead && rdist(g, u) <= (g.rng || 22) + RAID.calmReach && (!R.ex || dClear(g, u));
 // Who the party marches behind: the tank, else the first still standing.
 const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
+import { mistMeals } from './mist.js';
+import { tickCamp, toggleCamp, huntersAt, exhausted } from './camping.js';
+export function raidCamp() {
+  if (!R?.mist || R.over || !R.speed) return;
+  raidToast(toggleCamp(R));
+  emit('mist:step');
+}
 export function raidStep(dt) {
   if (!R || R.over) return;
   R.t += dt;
   for (const k in R.buff) R.buff[k] = Math.max(0, R.buff[k] - dt);
   for (const k in R.debuff) R.debuff[k] = Math.max(0, R.debuff[k] - dt);
   R.msgT = Math.max(0, R.msgT - dt);
+  const alive = raidAlive();
+  if (!alive.length) return raidFinish(R.won);
+  if (R.mist) {
+    mistMeals(R, dt);
+    const m = R.mist;
+    if (
+      S.watchtower &&
+      m.hunt < (m.duration || 90) &&
+      R.t >= m.hunt - 4 &&
+      R.t < m.hunt &&
+      m.warned !== m.hunt &&
+      R.gobs.some(g => !g.dead && !g.aggro && !g.boss)
+    ) {
+      m.warned = m.hunt;
+      raidToast(
+        t(huntersAt(m, m.hunt) === 2 ? 'raid.mist.tower2' : 'raid.mist.tower1', {
+          left: Math.ceil(m.hunt - R.t),
+        }),
+      );
+    }
+  }
+  if (R.mist && R.t >= R.mist.hunt) {
+    const count = huntersAt(R.mist, R.mist.hunt);
+    R.mist.hunt += 14;
+    const hunters = dispatchHunt(R, alive, count);
+    if (hunters.length)
+      raidToast(hunters.length === 2 ? t('raid.mist.hunt2') : t('raid.mist.hunt1'));
+  }
+  if (R.mist) {
+    const event = tickCamp(R, dt);
+    if (event) raidToast(event);
+  }
   let aggro = raidAggro(),
     kills = R.killed;
-  const alive = raidAlive(),
-    fighting = aggro.length > 0,
+  const fighting = aggro.length > 0,
     tank = alive.find(u => u.beh === 'tank'),
     healers = alive.filter(u => u.beh === 'healer'),
     next = R.map.camps.find(k => !k.freed && !k.side);
-  if (!alive.length) return raidFinish(R.won);
   if (R.ex) delveStep(dt);
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
@@ -450,7 +520,10 @@ export function raidStep(dt) {
   }
   alive.forEach((u, idx) => {
     refreshEnemies();
-    u.cd -= (dt / (R.buff.Haste > 0 ? SUPPORT.Haste : 1)) * raidAilMul(u, 'slow');
+    u.cd -=
+      (exhausted(R.mist) ? 0.8 : 1) *
+      (dt / (R.buff.Haste > 0 ? SUPPORT.Haste : 1)) *
+      raidAilMul(u, 'slow');
     u.scd -= dt;
     u.hitT = Math.max(0, u.hitT - dt);
     if (u.tagT) u.tagT = Math.max(0, u.tagT - dt);
@@ -496,6 +569,10 @@ export function raidStep(dt) {
     if (u.dead) return;
     u.bagCd = Math.max(0, u.bagCd - dt);
     u.hgcd = Math.max(0, (u.hgcd || 0) - dt);
+    if (R.mist?.sleepUntil) {
+      u.state = 'hold';
+      return;
+    }
     // On auto, champions drink a potion from their own bag when close to falling.
     if (fighting && !u.manual && u.hp / u.max < BAG.autoAt && u.bagCd <= 0) {
       const i = u.c.inv.findIndex(it => it && CONSUMABLE[it.k] && CONSUMABLE[it.k].heal);
@@ -629,6 +706,7 @@ export function raidStep(dt) {
     if (
       !g.dead &&
       !g.aggro &&
+      (!R.mist || !g.returning) &&
       R.t >= g.spawnAt &&
       alive.some(u => rdist(u, g) < RAID.aggroR && dClear(u, g))
     )
@@ -823,6 +901,12 @@ export function raidStep(dt) {
       R.endT += dt;
       if (R.endT > 1.5) raidFinish(true);
     } else if (!alive.length) raidFinish(false);
+    return;
+  }
+  if (R.mist) {
+    if (dead >= RAID.loseDead || dead === R.units.length) raidFinish(false);
+    else if (R.t >= (R.mist.duration || 90)) raidFinish(true);
+    else emit('mist:step');
     return;
   }
   // Won once every room on the way is cleared; side rooms are up to you.

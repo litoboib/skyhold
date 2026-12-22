@@ -183,6 +183,9 @@ interface Decor {
 
 /** The whole save. */
 interface Save {
+  watchtower?: boolean;
+  mistRun?: unknown;
+  manaCrystals?: number;
   journal?: {
     vigilUntil?: number;
     rep: number;

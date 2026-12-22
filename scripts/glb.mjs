@@ -1,15 +1,17 @@
 // Small helpers shared by the art scripts (village3d, props3d, chars3d, pack3d).
-import { MeshoptEncoder } from 'meshoptimizer';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import sharp from 'sharp';
 
-// Reads and writes GLB files, able to compress models with meshopt.
+// Reads and writes GLB files, able to compress models with meshopt (and to read models that come
+// compressed that way, as Tripo's downloads now do).
 export async function glbIO() {
   await MeshoptEncoder.ready;
+  await MeshoptDecoder.ready;
   return new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+    .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 }
 // A GLB's JSON chunk, and its binary chunk (with its 8-byte header).
 export const glbJson = b => JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());

@@ -3,6 +3,7 @@ import { t } from './text.js';
 import { ELS, PARTY_MAX, SUMMON_GOLD } from './champions.js';
 import { MONSTER } from './monsters.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
+import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
 import { RAID } from './dungeons.js';
 import { RESI, RESN, WX, WXL } from './life.js';
 import { S, afford, allC, dur, have, save } from './core.js';
@@ -211,6 +212,29 @@ export function panelHtml(side) {
     if (full)
       body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div><p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
     btn = `<button class="pb" data-act="enter" ${!full || UI.busy ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
+    if (UI.sel === 1) {
+      const plan = expeditionPlan(S.champs.length, packing);
+      const missing = shortage(S, plan);
+      const pick = (key, label, active) =>
+        `<button type="button" data-act="pack-${key}" aria-pressed="${active}">${label}</button>`;
+      const frost = plan.region === 'frost';
+      const choices = `<div class="mistChoices">
+        <div>${pick('woods', t('map.mist.woods'), !frost)}${pick('frost', t('map.mist.frost'), frost)}</div>
+        <p>${t(frost ? 'map.mist.frostTip' : 'map.mist.woodsTip')}</p>
+        <div>${pick('short', t('map.mist.short'), plan.duration === 90)}${pick('long', t('map.mist.long'), plan.duration === 180)}</div>
+        <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>
+        <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
+        <p>${t('map.mist.wood', { n: plan.timber, have: Math.floor(S.res.wood) })}</p>
+        <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: 2 }), plan.lantern)}</div>
+        <p>${t('map.mist.night')}</p></div>`;
+
+      const tower = S.watchtower
+        ? `<p>${t('map.mist.towerOn')}</p>`
+        : `<button class="pb" data-act="watchtower" ${UI.busy || !canBuildTower(S) ? 'disabled' : ''}>${t('map.mist.tower', { crystals: TOWER_COST.crystals, wood: TOWER_COST.wood })}</button><p>${t('map.mist.towerTip')}</p>`;
+      body =
+        `<div class="mistOffer"><b>${t('map.mist.title', { n: S.manaCrystals || 0 })}</b>${choices}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { left: plan.duration })}</button><p>${t('map.mist.rules')}</p>${tower}</div>` +
+        body;
+    }
   } else {
     const p = S.plots[UI.msel];
     if (p) {
@@ -323,7 +347,21 @@ export function mapHtml() {
   return TERRAIN + fx + plots + pts + walkersHtml() + ov + hud + panelHtml(side) + barHtml();
 }
 let abandon = false;
+const packing = { region: 'woods', duration: 90, kits: 0, lantern: false };
 export function act(a) {
+  if (typeof a === 'string' && a.startsWith('pack-')) {
+    const key = a.slice(5);
+    if (key === 'light') packing.lantern = !packing.lantern;
+    if (key === 'woods' || key === 'frost') packing.region = key;
+    if (key === 'long' || key === 'short') packing.duration = key === 'long' ? 180 : 90;
+    if (/^kits[0-3]$/.test(key)) packing.kits = Number(key.slice(-1));
+    const panel = document.querySelector('#island .ip');
+    const offset = panel?.scrollTop || 0;
+    draw();
+    const next = document.querySelector('#island .ip');
+    if (next) next.scrollTop = offset;
+    return;
+  }
   if (a !== 'found') abandon = false;
   if (a === 'close') {
     UI.msel = null;
@@ -345,7 +383,16 @@ export function act(a) {
     return;
   } else if (a === 'lvm') UI.sel = Math.max(1, UI.sel - 1);
   else if (a === 'lvp') UI.sel = Math.min(partyCap(), UI.sel + 1);
-  else if (a === 'enter') {
+  else if (a === 'watchtower') {
+    if (UI.busy || !canBuildTower(S)) return;
+    S.res.wood -= TOWER_COST.wood;
+    S.manaCrystals = (S.manaCrystals || 0) - TOWER_COST.crystals;
+    S.watchtower = true;
+    save();
+  } else if (a === 'mist') {
+    fight(1, packing);
+    return;
+  } else if (a === 'enter') {
     fight(UI.sel);
     return;
   } else if (a === 'repair') {

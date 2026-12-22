@@ -13,7 +13,8 @@ import { hpFix, jobFix, maxHp } from './town.js';
 import { expTick } from './wildgate.js';
 import { checkBreak, defFix, left } from './defenses.js';
 import { claimRelic, partyCap } from './combat.js';
-import { maybeDefend } from './raid.js';
+import { recoverMist } from './mistrecovery.js';
+import { R, maybeDefend } from './raid.js';
 import { t3Ensure } from './town3d.js';
 import { draw } from './ui.js';
 import { clockPause, worldNow } from './clock.js';
@@ -161,6 +162,7 @@ expTick();
 climbFix();
 UI.sel = partyCap();
 draw();
+recoverMist();
 finishLoad();
 maybeDefend();
 // The world only moves while the game is in view (js/clock.js): putting it away stops the clock,
@@ -168,7 +170,7 @@ maybeDefend();
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   clockPause();
-  if (S.started && !UI.busy) save();
+  if (S.started && (!UI.busy || R?.mist)) save();
 });
 setInterval(() => {
   worldNow();
@@ -187,3 +189,6 @@ setInterval(() => {
       c.textContent = left();
     });
 }, 30000);
+window.addEventListener('pagehide', () => {
+  if (R?.mist && !R.over) save();
+});

@@ -194,6 +194,7 @@ export function save() {
   if (actual === undefined) return warn('write');
   if (actual !== primary) return warn('changed');
   if (!archiveDamage()) return warn('write');
+  emit('save:prepare');
   if (!validIsland(S)) return warn('invalid');
   const raw = JSON.stringify(S);
   if (raw !== primary && !store.set('skyhold', raw)) return warn('write');

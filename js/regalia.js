@@ -20,6 +20,7 @@ export function regalia(o, c, hands) {
     gold = lookColor(c, 'trim') || 0xffcd65,
     steel = 0x8faac2,
     oak = 0x8a4624;
+  const role = c.cls || c.role;
   const parts = [];
   function piece(geo, col, x, y, z, rz = 0) {
     geo.rotateZ(rz);
@@ -68,6 +69,10 @@ export function regalia(o, c, hands) {
         bar(0.036, long * 0.49, 0.035, gold, -0.15, sign * long * 0.8, 0, sign * 0.72);
       }
       bar(0.008, long * 2, 0.008, steel, -0.23, 0, 0);
+      if (role === 'Archer') {
+        for (const sign of [-1, 1])
+          bar(0.056, 0.12, 0.053, 0x77ba72, -0.067, sign * long * 0.55, 0, sign * 0.46);
+      }
       for (const part of parts) part.rotateX(-0.84);
       if (key.includes('cross')) bar(0.65, 0.07, 0.07, oak, -0.06, 0, 0);
     } else if (key.includes('staff') || key === 'wand' || key === 'spear') {
@@ -76,22 +81,49 @@ export function regalia(o, c, hands) {
       bar(0.075, 0.1, 0.075, gold, 0, h * 0.9, 0);
       if (key === 'spear') piece(new THREE.ConeGeometry(0.065, 0.32, 5), trim, 0, h + 0.1, 0);
       else {
-        gem(0.1, key === 'bone_staff' ? 0x95e3ad : 0x8ef2ff, 0, h + 0.05, 0);
+        const focus = role === 'enhancer' ? 0xffc657 : role === 'Necromancer' ? 0x95e3ad : 0x8ef2ff;
+        gem(0.1, focus, 0, h + 0.05, 0);
+        if (role === 'Necromancer') {
+          for (const side of [-1, 1])
+            piece(
+              new THREE.ConeGeometry(0.055, 0.29, 6),
+              0xe0d2ae,
+              side * 0.155,
+              h + 0.09,
+              0,
+              -side * 0.36,
+            );
+        } else if (role === 'Mage' || role === 'enhancer') {
+          bar(0.195, 0.195, 0.018, gold, 0, h + 0.05, -0.025, 0.785);
+          gem(0.041, focus, 0, h + 0.225, 0);
+        }
         piece(new THREE.TorusGeometry(0.132, 0.019, 4, 10), gold, 0, h + 0.05, 0);
       }
-    } else if (key === 'knuckles') bar(0.18, 0.07, 0.09, trim, 0, 0.05, 0);
-    else if (key === 'mace' || key === 'warhammer') {
+    } else if (key === 'knuckles') {
+      bar(0.18, 0.07, 0.09, trim, 0, 0.05, 0);
+      for (const x of [-0.065, 0, 0.065]) gem(0.035, 0xe28a40, x, 0.092, 0);
+    } else if (key === 'mace' || key === 'warhammer') {
       bar(0.045, 0.76, 0.045, oak, 0, 0.18, 0);
-      if (key === 'mace') gem(0.123, trim, 0, 0.54, 0);
-      else bar(0.35, 0.18, 0.17, trim, 0, 0.54, 0);
+      if (key === 'mace') {
+        gem(0.123, trim, 0, 0.54, 0);
+        if (role === 'healer') {
+          piece(new THREE.CylinderGeometry(0.129, 0.129, 0.055, 8), gold, 0, 0.54, 0);
+          gem(0.076, 0x54e1ac, 0, 0.665, 0);
+        }
+      } else bar(0.35, 0.18, 0.17, trim, 0, 0.54, 0);
     } else if (key === 'sickle') {
       bar(0.05, 0.42, 0.05, oak, 0, 0.1, 0);
       piece(new THREE.TorusGeometry(0.15, 0.038, 4, 9, Math.PI * 1.25), trim, -0.13, 0.32, 0, -0.3);
     }
+    if (key === 'sickle' || key === 'dagger' || key === 'sword') {
+      const accent = role === 'tank' ? 0x5cacf1 : role === 'sabotager' ? 0xdb657a : 0xb784c8;
+      gem(0.057, accent, 0, -0.138, 0);
+      bar(0.078, 0.036, 0.078, gold, 0, -0.093, 0);
+    }
     attach(bone, true);
   }
   if (rig) return;
-  const role = c.cls || c.role;
+
   if (role === 'healer' && !lookIndex(c, 'frame')) {
     for (const side of ['l', 'r']) {
       piece(

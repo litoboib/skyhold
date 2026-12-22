@@ -6,7 +6,8 @@ import { AILMENTS } from './monsters.js';
 import { RAID } from './dungeons.js';
 import { byId, qs } from './dom.js';
 import { famOf } from './combat.js';
-import { raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
+import { exhausted, nightAt } from './camping.js';
+import { raidCamp, raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
 import { raidPickAlly, raidSelHud, raidSelect, raidTap, raidWheelUnit } from './raidcontrol.js';
 import {
   raidAbilities,
@@ -38,6 +39,7 @@ on('raid:close', () => {
   if (R && R.raf) cancelAnimationFrame(R.raf);
   d3Dispose();
 });
+import { mistStatus } from './mist.js';
 export function raidOpen() {
   let o = document.getElementById('raid');
   if (!o) {
@@ -52,7 +54,7 @@ export function raidOpen() {
       )
       .join(
         '',
-      )}</div><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div><div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rcamp" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div><div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -71,6 +73,10 @@ export function raidOpen() {
           raidHud();
         }),
     );
+    qs(o, '#rcamp').onclick = () => {
+      raidCamp();
+      raidHud();
+    };
     qs(o, '#rdodge').onclick = () => {
       raidDodge();
       raidHud();
@@ -258,6 +264,7 @@ export function raidOpen() {
       });
     });
   }
+  o.classList.toggle('mistRun', !!R.mist);
   o.hidden = false;
   byId('rres').hidden = true;
   if ((R.ex || R.mode === 'defense') && !R.auto) t3Ensure();
@@ -420,8 +427,9 @@ export function raidHud(full) {
     .filter(k => R.buff[k] > 0)
     .concat(Object.keys(R.debuff).filter(k => R.debuff[k] > 0));
   const mi = famOf(R.mon).e;
-  g('rtop').innerHTML =
-    R.mode === 'defense'
+  g('rtop').innerHTML = R.mist
+    ? mistHud(R)
+    : R.mode === 'defense'
       ? `<b>${t('raid.hud.break')}</b><span title="${t('raid.hud.coming', { mon: R.mon })}">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="${t('raid.hud.broke')}">🏚️ ${R.breached}</span><span title="${t('raid.hud.waves')}">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
       : R.mode === 'raid'
         ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
@@ -443,6 +451,21 @@ export function raidHud(full) {
       b.setAttribute('aria-label', t(play ? 'raid.resume' : 'raid.pause'));
     }
   });
+  const camp = g('rcamp'),
+    m = R.mist;
+  camp.hidden = !m;
+  g('raid').dataset.weather = m?.weather || 'Clear';
+  g('raid').classList.toggle('weatherPaused', !R.speed || R.over);
+  g('raid').classList.toggle('mistNight', !!m && nightAt(R.t));
+  g('raid').classList.toggle('litCamp', !!m && !!(m.lantern || m.sleepUntil));
+  if (m) {
+    camp.textContent = m.sleepUntil
+      ? t('raid.mist.wake', { left: Math.ceil(m.sleepUntil - R.t) })
+      : t('raid.mist.camp', { n: m.kits || 0 });
+    camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits);
+    camp.title = t('raid.mist.campTip');
+    camp.classList.toggle('on', !!m.sleepUntil);
+  }
   const dodge = g('rdodge');
   dodge.hidden = !R.ex || R.auto;
   if (!dodge.hidden) {
@@ -473,7 +496,20 @@ export function raidHud(full) {
   if (R.over && full) {
     g('rres').hidden = false;
     g('rres').innerHTML =
-      `<h2>${t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
+      `<h2>${R.mist && R.won ? t('raid.mist.safe') : t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
     g('rdone').onclick = raidClose;
   }
+}
+function mistHud(r) {
+  const m = mistStatus(r);
+  const warning =
+    m.warned === m.hunt
+      ? `<span style="color:#ffd18d">${t('raid.mist.hunter', { left: Math.ceil(m.hunt - r.t) })}</span>`
+      : '';
+  const time = t(
+      nightAt(r.t) ? (m.lantern ? 'raid.mist.litNight' : 'raid.mist.night') : 'raid.mist.day',
+    ),
+    where = t(m.region === 'frost' ? 'raid.mist.reach' : 'raid.mist.woods', { rank: m.rank }),
+    sky = m.weather && m.weather !== 'Clear' ? ' · ' + t('raid.mist.wx.' + m.weather) : '';
+  return `<b>${t('raid.mist.recall', { left: Math.floor(m.left / 60) + ':' + String(m.left % 60).padStart(2, '0') })}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span>🍞 ${m.rations} · ${t('raid.mist.hunger', { n: m.hunger })}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}</span>${warning}`;
 }

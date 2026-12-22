@@ -9,7 +9,19 @@ import { wxNow } from './weather.js';
 import { HR, seasonAt } from './wildgate.js';
 import { RCOL } from './raid.js';
 import { EMOJI_FONT, iEmoji, rrect } from './interior.js';
-import { TFIX, TLOT, TPLOT, TSTREETS, TTREES, TW, TWALL, TWH, TWW, tfxStreet } from './townwalk.js';
+import {
+  townName,
+  TFIX,
+  TLOT,
+  TPLOT,
+  TSTREETS,
+  TTREES,
+  TW,
+  TWALL,
+  TWH,
+  TWW,
+  tfxStreet,
+} from './townwalk.js';
 import { shade } from './townwalkdraw.js';
 import { SET } from './settings.js';
 
@@ -486,7 +498,7 @@ export function tfxMan(g, m) {
   g.font = '600 10px system-ui, sans-serif';
   g.strokeStyle = 'rgba(0,0,0,.6)';
   g.lineWidth = 3;
-  const label = (m.c.hero ? m.c.crest + ' ' : '') + m.c.name;
+  const label = townName(m);
   g.strokeText(label, m.x, m.y + 24);
   g.fillStyle = m.mine ? '#ffe9a8' : '#fff';
   g.fillText(label, m.x, m.y + 24);
