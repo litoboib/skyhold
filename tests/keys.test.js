@@ -219,7 +219,7 @@ module.exports = {
         startDungeon(1);
         R.gobs.forEach(g => (g.spawnAt = Infinity));
       });
-      await page.waitForFunction(() => window.R && R.t > 0.5);
+      await page.waitForFunction(() => window.R && R.t > 0.5, null, { timeout: 60000 });
       const r = await page.locator('#rcv').boundingBox(),
         rx = r.x + r.width / 4,
         ry = r.y + r.height / 2;

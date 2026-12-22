@@ -24,6 +24,7 @@ import { D3, d3Dispose, d3Want } from './delve3d.js';
 import { on } from './hooks.js';
 import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
+import { figReady } from './fig3d.js';
 import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
 import { ICONS } from './icons.js';
 import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
@@ -347,11 +348,14 @@ const STATES = [
 ];
 // The party along the bottom: each champion's round portrait with their stars underneath, then
 // health and mana bars. Built once per battle and then only updated, so a tap is never lost to
-// a redraw halfway through it.
+// a redraw halfway through it (and once more when the 3D art arrives, for their faces).
 function partyHud() {
   if (!R) return;
   const box = byId('rparty'),
-    sig = R.units.map(u => u.name).join('|') + (R.mist && !R.mist.short ? '|fed' : '');
+    sig =
+      R.units.map(u => u.name).join('|') +
+      (R.mist && !R.mist.short ? '|fed' : '') +
+      (figReady() ? '|faces' : '');
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
     box.innerHTML = R.units
