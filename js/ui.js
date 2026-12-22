@@ -351,8 +351,8 @@ export function draw() {
       SET.town = 'walk';
       saveSet();
     }
-    if (townView() === 'walk') twMount(isl);
-    else {
+    // The streets in 3D (js/townwalk.js), or the map: chosen, or where 3D cannot start.
+    if (!(townView() === 'walk' && twMount(isl))) {
       isl.innerHTML = mapHtml();
       bindMap(isl);
     }

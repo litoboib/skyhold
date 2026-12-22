@@ -46,8 +46,8 @@ module.exports = {
           'never used 3D',
         );
         ok(
-          await page.evaluate(() => !!TW && document.getElementById('tcv').width > 0),
-          'no 2D town',
+          await page.evaluate(() => !!document.querySelector('#island .sbmap [data-sel="lodge"]')),
+          'no town map',
         );
       },
     ),

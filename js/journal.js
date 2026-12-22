@@ -64,7 +64,7 @@ function journalPage(message = '') {
       .join('');
     body =
       card(
-        'Island dispatch',
+        'Town dispatch',
         `<p>${loose.length ? esc(loose.map(x => x.name).join(', ')) + ' · rewards ready' : people.length + ' champions in the hold'} · ${j.rep >= 8 ? 'Trusted' : j.rep < 0 ? 'Distrusted' : 'New leadership'}</p>${button('tab', 'Review requests', 'Quests')}`,
       ) +
       visitorCard() +

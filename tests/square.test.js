@@ -24,6 +24,7 @@ async function intoTown(page, before = () => {}) {
 // Where a place is on screen (the middle of its box), with your champion stood near it first.
 async function onScreen(page, key) {
   await page.evaluate(key => {
+    TW.men = [TW.you]; // no one strolling past to tap instead
     const p = SBP.list.find(p => p.q && p.q.key === key);
     SQ.x = p.door[0];
     SQ.z = p.door[1];
@@ -52,7 +53,7 @@ module.exports = {
       const got = await page.evaluate(() => ({
         places: SBP.list.filter(p => p.q).map(p => p.q.key),
         lots: SBP.list.filter(p => p.q && p.q.empty).length,
-        canvas: !!document.querySelector('#townwalk.sb > canvas#t3c'),
+        canvas: !!document.querySelector('#townwalk > canvas#t3c'),
         portal: (() => {
           const p = SBP.list.find(p => p.q && p.q.key === 'portal'),
             c = p.box.getCenter(new THREE.Vector3());
@@ -242,6 +243,31 @@ module.exports = {
       await page.waitForFunction(() => SQ.keepers[0].act.hello.isRunning(), null, {
         timeout: 15000,
       });
+      noErrors(page);
+    }),
+
+  'what the town builds and celebrates shows in the square': () =>
+    withPage(async page => {
+      await intoTown(page);
+      const count = () =>
+        page.evaluate(() => {
+          sqWorks(SQ.scene);
+          let n = 0;
+          SQ.scene.traverse(o => {
+            if (o.material && o.material.vertexColors) n += o.geometry.attributes.position.count;
+          });
+          return n;
+        });
+      const none = await count();
+      await page.evaluate(() => ledger().decor.push('garden'));
+      const garden = await count();
+      ok(garden > none, 'the herb garden');
+      await page.evaluate(() => {
+        ledger().decor.push('road', 'fountain', 'banner');
+        ledger().festival = dayId();
+        ledger().vigilUntil = worldNow() + 1e6;
+      });
+      ok((await count()) > garden, 'and the rest');
       noErrors(page);
     }),
 };

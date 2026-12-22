@@ -1,82 +1,166 @@
-/* The town screen: the island map and its pins, the top bar, panels, the bottom bar, skills, chips and the shop. (The files in css/ load in the order index.html lists them.) */
+/* The town screen: the Stonebridge map and its places, the top bar, panels, the bottom bar, skills, chips and the shop. (The files in css/ load in the order index.html lists them.) */
 #island {
   position: relative;
   aspect-ratio: 2/3;
   border-radius: 16px;
   overflow: hidden;
   border: 2px solid var(--hudl);
-  background: var(--dirt);
+  background: #b49a74;
 }
-.vsvg {
+/* The map of Stonebridge (js/sbmap.js): larger than the screen, dragged with a finger. */
+.sbmv {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+.sbmv::-webkit-scrollbar {
+  display: none;
+}
+.sbmap {
+  position: relative;
+}
+.sbsvg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.dr {
-  fill: var(--dirt);
+.sbg {
+  fill: #b49a74;
 }
-.dr2 {
-  fill: var(--dirt2);
-  opacity: 0.45;
+.sbt {
+  fill: #c7b08a;
+  stroke: #7d6548;
+  stroke-width: 0.5;
 }
-.gd {
-  fill: var(--g1);
-}
-.gd2 {
-  fill: var(--g2);
-}
-.rl,
-.rd {
-  fill: none;
+.sbr {
+  stroke: #d8c8a6;
   stroke-linecap: round;
 }
-.rl {
-  stroke: var(--roadl);
+.sbq {
+  fill: #cfc4b0;
+  stroke: #8f8371;
+  stroke-width: 0.4;
 }
-.rd {
-  stroke: var(--road);
+.sbl {
+  fill: #a2835c;
+  stroke: #5f4a33;
+  stroke-width: 0.25;
+  stroke-dasharray: 0.8 0.6;
 }
-.mp {
+.sbh {
+  fill: #8c5a43;
+  stroke: #4d3426;
+  stroke-width: 0.25;
+}
+.sbs {
+  fill: #e2d6bd;
+  stroke: #9b8b70;
+  stroke-width: 0.2;
+}
+.sbm0 {
+  fill: #c0503a;
+}
+.sbm1 {
+  fill: #3f7fa8;
+}
+.sbm2 {
+  fill: #5f9a46;
+}
+.sbtr {
+  fill: #4f8f3f;
+  stroke: #355f2a;
+  stroke-width: 0.25;
+}
+.sbw {
+  fill: #6fb7d8;
+  stroke: #e9e2d3;
+  stroke-width: 0.6;
+}
+.sbn {
+  font:
+    700 1.5px 'Nunito Sans',
+    system-ui,
+    sans-serif;
+  fill: #3b2b1d;
+  text-anchor: middle;
+  opacity: 0.8;
+}
+.sbn.sq {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-size: 2.2px;
+  font-weight: 400;
+}
+/* A place on the map: a round sign with its level or name under it. */
+.sbp {
   position: absolute;
-  width: 20.5%;
   transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
   background: none;
   border: 0;
   padding: 0;
   cursor: pointer;
   color: inherit;
+  z-index: 2;
 }
-.mp.big {
-  width: 26%;
+.sbi {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: calc(20px * var(--ts, 1));
+  background: rgba(255, 250, 238, 0.92);
+  border: 2px solid #5f4a33;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
 }
-.mp svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
+.sbp.fx .sbi {
+  border-color: #937746;
+  background: #2a3f46;
 }
-.mp.on svg {
-  filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 3px #fff);
+.sbp.lot .sbi {
+  background: rgba(255, 250, 238, 0.55);
+  border-style: dashed;
+  color: #5f4a33;
+  font-weight: 800;
 }
-.mp:focus-visible {
+.sbb {
+  font-size: calc(11px * var(--ts, 1));
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--hud);
+  color: var(--hudt);
+}
+.sbp.on .sbi {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 10px #fff;
+}
+.sbp:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 2px;
   border-radius: 12px;
 }
-.lvb {
-  position: absolute;
-  left: 50%;
-  bottom: 3%;
-  transform: translateX(-50%);
-  background: var(--hud);
-  color: var(--hudt);
-  border: 1px solid var(--hudl);
-  border-radius: 8px;
-  font-size: calc(10.5px * var(--ts, 1));
-  padding: 1px 6px;
-  font-weight: 700;
-  white-space: nowrap;
+.sbp.wreck .sbi {
+  filter: grayscale(0.85) brightness(0.75);
+}
+.sbp.gopen .sbi {
+  box-shadow: 0 0 10px #8dffa8;
+}
+.sbp .hpb {
+  position: relative;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 30px;
 }
 .hud {
   position: absolute;
@@ -412,16 +496,10 @@ button.skc {
 .sbuy.cf {
   background: #2f8a6a;
 }
-.mp.mid {
-  width: 22%;
-}
 .syp {
   font-size: calc(13px * var(--ts, 1));
   color: var(--mute);
   margin: 6px 0;
-}
-.mp.wide {
-  width: 34%;
 }
 .lgs {
   display: grid;

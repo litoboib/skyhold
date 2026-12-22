@@ -1,4 +1,5 @@
-// Wanderers on the island map: idle champions stroll its roads, and a tap shows what they found.
+// Wanderers on the town map: idle champions stroll its roads, and a tap shows what they found
+// and lets you talk to them, as in the streets (js/townwalk.js).
 // The rules (who wanders, the hourly finds) live in wander.js.
 import { t } from './text.js';
 import { PERS, WANDER } from './life.js';
@@ -10,36 +11,27 @@ import { mood } from './lodge.js';
 import { wanderers } from './wander.js';
 import { SET } from './settings.js';
 import { worldNow } from './clock.js';
+import { SB, at } from './stonebridge.js';
+import { mapPct } from './sbmap.js';
+import { conversation } from './interior.js';
 
-// Road network in map percentages, following RD in map.js (the map's y is stretched 1.5×).
+// Where wanderers walk, in map percentages (js/sbmap.js): round the Great Square's edge (eight
+// points) and out along its streets to the ring of houses beyond.
+const RING = [0, 45, 90, 135, 180, 225, 270, 315],
+  OUT = [
+    [88, 2],
+    [140, 3],
+    [180, 4],
+    [228, 5],
+    [272, 6],
+  ];
 const WN = [
-  [4, 26.7],
-  [24, 26.7],
-  [50, 26.7],
-  [76, 26.7],
-  [96, 26.7],
-  [24, 17],
-  [50, 17],
-  [76, 17],
-  [4, 46.3],
-  [50, 46.3],
-  [96, 46.3],
-  [50, 62],
-  [50, 82],
+  ...RING.map(deg => mapPct(...at(deg, SB.square - 2))),
+  ...OUT.map(([deg]) => mapPct(...at(deg, SB.square + 10))),
 ];
 const WE = [
-  [0, 1],
-  [1, 2],
-  [2, 3],
-  [3, 4],
-  [1, 5],
-  [2, 6],
-  [3, 7],
-  [2, 9],
-  [8, 9],
-  [9, 10],
-  [9, 11],
-  [11, 12],
+  ...RING.map((_, i) => [i, (i + 1) % RING.length]),
+  ...OUT.map(([, ring], i) => [ring, RING.length + i]),
 ];
 const wNext = i => WE.filter(e => e.includes(i)).map(e => (e[0] === i ? e[1] : e[0]));
 export const WALK = Object.create(null); // name → { x, y, to, wait }, kept in memory only
@@ -129,9 +121,24 @@ function walkLoop(t) {
     });
   }
 }
+// The talk going on from the map: with whom (sel.m.c), as whom (you.c), and what was last said.
+/** @type {{ you: { c: Champion }, sel: { m: { c: Champion, r: string } } | null, msg: string, chats: object } | null} */
+let talk = null;
+const chats = {}; // who has already had a first chat this visit
+/** Says something (a: 'chat', 'plans', ...; js/interior.js) to the champion whose panel is open. */
+export function wanderTalk(/** @type {string} */ a) {
+  const c = allC().find(x => 'w:' + x.name === UI.msel),
+    you = allC().find(x => x.name === S.walker) || S.champs[0];
+  if (!c || !you || c === you) return;
+  if (talk?.sel?.m.c !== c || talk.you.c !== you)
+    talk = { you: { c: you }, sel: { m: { c, r: 'wander' } }, msg: '', chats };
+  conversation(talk, a, 'mt');
+  if (!talk.sel) talk = null;
+}
 export function wanderPanel(n) {
   const c = allC().find(x => x.name === n);
   if (!c) return null;
+  const you = allC().find(x => x.name === S.walker) || S.champs[0];
   const mine = (S.wlog || [])
       .filter(x => x.n === n)
       .slice(-3)
@@ -144,6 +151,11 @@ export function wanderPanel(n) {
       `<p class="pn">${m.e} ${m.n} · ${resolve(c).e} ${resolve(c).n}</p>` +
       (mine.length
         ? '<p class="pn">' + mine.map(x => `${x.e} ${x.s}`).join('<br>') + '</p>'
-        : `<p class="pn">${t('wander.nothing')}</p>`),
+        : `<p class="pn">${t('wander.nothing')}</p>`) +
+      (talk?.sel?.m.c === c
+        ? `<div class="pn">${talk.msg}</div>`
+        : you && you !== c
+          ? `<button class="cta" data-mt="chat">${t('walk.chat')}</button>`
+          : ''),
   };
 }

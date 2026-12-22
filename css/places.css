@@ -305,7 +305,8 @@
 #tbar .wx {
   white-space: nowrap;
 }
-.ipan .talk-options {
+.ipan .talk-options,
+#island .ip .talk-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
@@ -313,7 +314,8 @@
   align-items: center;
   text-align: center;
 }
-.ipan .talk-options .cta {
+.ipan .talk-options .cta,
+#island .ip .talk-options .cta {
   margin: 0;
   width: 100%;
   min-height: 44px;
@@ -321,7 +323,8 @@
   white-space: normal;
   font-size: calc(13px * var(--ts, 1));
 }
-.ipan .talk-options > :last-child:nth-child(odd) {
+.ipan .talk-options > :last-child:nth-child(odd),
+#island .ip .talk-options > :last-child:nth-child(odd) {
   grid-column: 1/-1;
 }
 .ipan:has(.talk-options) {

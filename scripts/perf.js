@@ -1,5 +1,5 @@
 // Measures where each frame's time goes in the main scenes: the town in 3D, the goblin town battle
-// (dungeon level 1), a room, and the 2D island map. For each scene it reports:
+// (dungeon level 1), a room, and the town map. For each scene it reports:
 //   frames   frames drawn in the measuring time
 //   js ms    the game's own work per frame (moving, deciding, building the picture), in ms
 //   draw ms  three.js drawing per frame (here the browser draws 3D in software, so this is far

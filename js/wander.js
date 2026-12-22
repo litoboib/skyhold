@@ -1,5 +1,5 @@
 // Town wandering rules: each hour, champions with free time may turn up small finds or run into
-// each other (WANDER in life.js). Their strolls on the island map are drawn by wanderview.js.
+// each other (WANDER in life.js). Their strolls on the town map are drawn by wanderview.js.
 import { t } from './text.js';
 import { CONSUMABLE } from './gear.js';
 import { LEISURE, RESI, RESN, WANDER } from './life.js';

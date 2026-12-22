@@ -1,6 +1,6 @@
-// Building data: the island's buildings, the lodge, town jobs, rooms and furniture inside
+// Building data: the town's buildings, the lodge, town jobs, rooms and furniture inside
 // buildings, and the Magic Tower.
-// The island's buildings. cat: its category (BLD_CAT). e: icon. n: name. d: what it does.
+// The town's buildings. cat: its category (BLD_CAT). e: icon. n: name. d: what it does.
 // c: what level 1 costs (bcost() in js/town.js scales it for higher levels).
 export const BLD_CAT = {
   war: 'Military',
@@ -82,7 +82,7 @@ export const BLD_IDEAS = {
   stables: { cat: 'make', n: 'Stables', d: 'Expeditions travel farther and come back sooner.' },
   dock: { cat: 'make', n: 'Sky dock', d: 'Fishers catch sky-fish for the pantry.' },
   mill: { cat: 'make', n: 'Lumber mill', d: 'Turns wood into planks for better buildings.' },
-  quarry: { cat: 'make', n: 'Quarry', d: 'Steady stone and ore from the island itself.' },
+  quarry: { cat: 'make', n: 'Quarry', d: 'Steady stone and ore from the hills outside town.' },
   granary: { cat: 'make', n: 'Granary', d: 'Stores more food so the lodge never goes hungry.' },
   alchemist: {
     cat: 'arcane',

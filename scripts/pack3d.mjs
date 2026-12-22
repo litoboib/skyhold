@@ -27,19 +27,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
     'data:image/webp;base64,' +
     (await sharp(f).webp({ quality: 90 }).toBuffer()).toString('base64');
 
-const KIT_SKIP = new Set([
-  'barrels',
-  'battlement-corner-outer',
-  // The town's lanterns are iron now (js/town3dbuild.js), not a crate on a pole.
-  'detail-crate-small',
-  'floor',
-  'ladder',
-  'pulley',
-  'roof-edge',
-  'roof-high-side-corner',
-  'wall-detail',
-  'wood-floor',
-]);
+const KIT_SKIP = new Set(
+  (
+    'barrels battlement battlement-corner-outer column-wood detail-barrel detail-crate ' +
+    'detail-crate-ropes detail-crate-small fence-wood floor ladder overhang pulley roof-edge ' +
+    'roof-high-side-corner structure-pole structure-poles structure-wall-cross tower tower-base ' +
+    'tower-edge tower-paint tower-top tree-shrub wall-detail wall-fortified-gate ' +
+    'wall-fortified-window wood-floor'
+  ).split(' '),
+);
+// Textures only those pieces use.
+const TEX_SKIP = ['barrel.png', 'cobblestonePainted.png', 'fence.png', 'water.png'];
 
 // Quantizes a model. Textures stay outside it, named as before (the game maps the names to
 // A3D.tex), so the packed models do not each carry their own copy.
@@ -110,13 +108,6 @@ function clips(file) {
   );
 }
 
-// The village pieces (Quaternius, made small by scripts/village3d.mjs) join the kit as 'v:Name',
-// and their WebP colour textures join the kit's textures.
-const village = fs.existsSync(art('quaternius-village'))
-  ? Object.fromEntries(
-      Object.entries(await glbs('quaternius-village')).map(([n, v]) => ['v:' + n, v]),
-    )
-  : {};
 // The room furniture (Quaternius' props, made small by scripts/props3d.mjs) joins as 'p:Name'.
 const props = fs.existsSync(art('quaternius-props'))
   ? Object.fromEntries(
@@ -134,14 +125,14 @@ function webps(dir) {
     : {};
 }
 const A3D = {
-  kit: { ...(await glbs('kenney-fantasy')), ...village, ...props },
+  kit: { ...(await glbs('kenney-fantasy')), ...props },
   tex: {
     ...Object.fromEntries(
       fs
         .readdirSync(art('kenney-fantasy/Textures'))
+        .filter(f => !TEX_SKIP.includes(f))
         .map(f => ['Textures/' + f, png(art('kenney-fantasy/Textures/' + f))]),
     ),
-    ...webps('quaternius-village/Textures'),
     ...webps('quaternius-props/Textures'),
     ...webps('quaternius-chars/Textures'),
   },

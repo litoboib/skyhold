@@ -93,7 +93,8 @@ export const TEXT = {
   'tip.wildgate': 'The Wildgate is open! Send reserve champions to gather in the {zone}.',
   'tip.rooms': 'Your champions earned rooms in the lodge. Tap the lodge to move them in.',
   'tip.chef': 'Your lodge residents need a chef. Assign a reserve champion to the lodge kitchen.',
-  'tip.build': 'You have enough loot to build or upgrade a {building}. Tap a plot on the island.',
+  'tip.build':
+    'You have enough loot to build or upgrade a {building}. Tap an empty lot or a building in town.',
   'tip.summon':
     'You have enough gold to summon another champion. Enhancers and sabotagers can turn a fight around.',
   'tip.firstBuild': 'Win battles for wood, stone and gold, then tap an empty plot to build.',
@@ -163,19 +164,19 @@ export const TEXT = {
   'save.warning.write':
     'Progress unsaved. Free up space or enable storage, then retry before closing.',
   'save.warning.changed':
-    'The saved island changed elsewhere. This tab cannot save. Reopen Skyhold to load the latest island.',
-  'save.warning.invalid': 'Unexpected island data. Saving paused to protect your previous save.',
-  'save.warning.backup': 'Island saved. Free up space and retry to update the recovery copy.',
+    'The saved town changed elsewhere. This tab cannot save. Reopen Skyhold to load the latest town.',
+  'save.warning.invalid': 'Unexpected town data. Saving paused to protect your previous save.',
+  'save.warning.backup': 'Town saved. Free up space and retry to update the recovery copy.',
   'save.newer':
-    'This island was saved by a newer version of Skyhold. This copy will not save over it: open the newest version to keep playing.',
+    'This town was saved by a newer version of Skyhold. This copy will not save over it: open the newest version to keep playing.',
   'save.restored':
-    'Your saved island was missing or damaged. Skyhold recovered the latest available backup.',
+    'Your saved town was missing or damaged. Skyhold recovered the latest available backup.',
   'save.broken':
-    'Your saved island could not be read, so a new one was started. Damaged data has been kept for recovery.',
+    'Your saved town could not be read, so a new one was started. Damaged data has been kept for recovery.',
 
   // ---------- the crash screen (js/crash.js) ----------
   'crash.title': 'Something went wrong',
-  'crash.what': 'Skyhold hit an error it did not expect. Your saved island is safe.',
+  'crash.what': 'Skyhold hit an error it did not expect. Your saved town is safe.',
   'crash.help':
     'Reloading usually fixes it. If it keeps happening, copy the report and send it along.',
   'crash.report': 'Crash report',
@@ -184,17 +185,21 @@ export const TEXT = {
   'crash.reload': 'Reload',
   'crash.keep': 'Keep playing anyway',
 
-  // ---------- the island map and its building panels (js/map.js) ----------
+  // ---------- the town map and its building panels (js/map.js) ----------
   'map.plot': '{name}, level {lv}',
-  'map.empty': 'Empty plot. Build here',
+  'map.empty': 'Empty lot. Build here',
   'map.wrecked': '💥 Wrecked',
   'map.lv': 'Lv {lv}',
-  'map.chamber': 'Summoning chamber',
-  'map.synth': 'Unit synthesizer',
+  'map.chamber': 'The Inn',
+  'map.synth': 'Enchanter',
   'map.portal': 'Dungeon portal',
-  'map.lodge': 'Champion lodge',
-  'map.wild': 'Wildgate',
-  'map.guard': 'Guardhouse',
+  'map.lodge': 'Budget Inn',
+  'map.wild': 'Explorers’ Guild',
+  'map.guard': 'Town Hall',
+  'sbm.aria': 'Map of Stonebridge. Drag to look around; tap a place.',
+  'sbm.square': 'Great Square',
+  'sbm.tavern': 'Tavern',
+  'sbm.bank': 'Bank',
   'bar.break': 'Break in {left}',
   'bar.tapPlot': 'Tap a plot to build.',
   'bar.walk': '🚶 Back to the streets',
@@ -203,7 +208,7 @@ export const TEXT = {
   'mats.repair': 'Repair cost',
   'mats.need': 'Required materials',
   'mats.attempt': 'Cost per attempt',
-  'bld.chamber': 'Summoning chamber',
+  'bld.chamber': 'The Inn · summoning',
   'bld.chamber.first':
     'Create your hero, and four champions answer their call. The party always includes a tank, a healer and a damage dealer.',
   'bld.chamber.hero': '👑 Create your hero',
@@ -218,18 +223,18 @@ export const TEXT = {
     '⚠️ Too few champions to fill a party, and not enough gold to summon the rest. You can still fight short-handed, wait for wanderers and patrols to turn up gold, or let this town go.',
   'bld.chamber.abandon': 'Tap again: abandon this town',
   'bld.chamber.found': '🏚️ Found a new town',
-  'bld.guard': 'Guardhouse',
-  'bld.guard.about': 'Post guards and build walls to protect the island from dungeon breaks.',
+  'bld.guard': 'Town Hall · guard',
+  'bld.guard.about': 'Post guards and build walls to protect the town from dungeon breaks.',
   'bld.guard.state':
     'Guards: {n}/{max}, {patrol} on patrol<br>Walls: Lv {wall}<br>Break damage: −{cut}%',
   'bld.guard.open': 'Open defenses',
   'bld.enter': '🚪 Enter',
-  'bld.wild': 'Wildgate',
+  'bld.wild': 'Explorers’ Guild · Wildgate',
   'bld.wild.open': 'Open now: {zone}. Closes in {left}.',
   'bld.wild.closed': 'Closed. Next opening: {zone} in {left}.',
   'bld.wild.out': 'Gatherers out: back in {left}.',
   'bld.wild.button': 'Open Wildgate',
-  'bld.lodge': 'Champion lodge · Lv {lv}',
+  'bld.lodge': 'Budget Inn · Lv {lv}',
   'bld.lodge.about': 'Home for champions who have proven themselves in the dungeon.',
   'bld.lodge.state': 'Rooms filled: {rooms}/{max}<br>Chefs: {chefs}/{lv}<br>Menu: {menu}',
   'bld.lodge.relax': '🛋️ Relaxing here: {who}',
@@ -237,7 +242,7 @@ export const TEXT = {
   'bld.lodge.open': 'Open lodge',
   'bld.lodge.wrecked': '<b>Wrecked:</b> residents have no beds and the kitchen is closed.',
   'bld.repair': 'Repair',
-  'bld.synth': 'Unit synthesizer',
+  'bld.synth': 'Enchanter · synthesizer',
   'bld.synth.about': 'Dissolve spare champions into star essence.',
   'bld.synth.reserve': 'Reserve champions: {n}',
   'bld.synth.open': 'Open synthesizer',
@@ -547,7 +552,7 @@ export const TEXT = {
 
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
   'raid.unguarded':
-    'The dungeon broke open and {n} {mon} swarmed the island with no one to stop them. {dmg}',
+    'The dungeon broke open and {n} {mon} swarmed the town with no one to stop them. {dmg}',
   'raid.breachedOne': '{n} has broken into town!',
   'raid.breachedMany': '{n} have broken into town!',
   'raid.held': 'Your champions held the line: all {n} {mon} were stopped before the gate.',
@@ -916,7 +921,7 @@ export const TEXT = {
   'def.watch': '👁️ Watch',
   'def.post': 'Post a guard',
   'def.isPatrol':
-    '<b>{name}</b> is patrolling the island. Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only get half the guard bonus when the dungeon breaks.',
+    '<b>{name}</b> is patrolling the town. Patrols keep residents happier, sometimes find supplies and rebuild courage faster, but only get half the guard bonus when the dungeon breaks.',
   'def.isWatch':
     '<b>{name}</b> is standing watch. Guards on watch fight at full strength during a dungeon break.',
   'def.toWatch': 'Station on watch',
@@ -930,7 +935,7 @@ export const TEXT = {
   'def.wallsDone':
     '<h3>Walls complete</h3><p class="pd">Your walls are at their highest level.</p>',
   'def.wallTo': 'Build walls to Lv {lv}',
-  'def.wallNote': 'Stone walls around the island. Each level cuts dungeon break damage by 8%.',
+  'def.wallNote': 'Stone walls around the town. Each level cuts dungeon break damage by 8%.',
   'def.build': 'Build walls',
   'def.posted': '{name} is now a town guard.',
   'def.setOut': '{name} set out on patrol.',
@@ -1048,12 +1053,12 @@ export const TEXT = {
   'store.note': 'Each skin works on every champion of its role. Equip skins from the Units tab.',
   'store.bought': '{name} bought. Equip it from the Units tab.',
   'set.reset': 'Start over',
-  'set.3d.off': '3D is off on this device: {why}. Using 2D.',
-  'set.3d.none': '3D is not available. Using 2D.',
+  'set.3d.off': '3D is off on this device: {why}. The town shows its map.',
+  'set.3d.none': '3D is not available. The town shows its map.',
   'set.3d.on': '3D is running.',
   'set.3d.starting': '3D is starting…',
   'set.3d.later': '3D starts when you walk the town.',
-  'set.resetSure': 'Tap again to erase your island',
+  'set.resetSure': 'Tap again to erase your town',
   'lobby.breakIn': 'Dungeon break in {left}',
   'lobby.begin': 'Create your hero to begin',
   'wander.aria': '{name}, wandering',
@@ -1090,8 +1095,21 @@ export const TEXT = {
   'walk.why.wander': 'Strolling the streets.',
   'walk.why.work': 'Taking a break outside work.',
   'walk.why.patrol': 'Patrolling the streets.',
-  'walk.plans.patrol': 'I check the guardhouse, the market and the Wildgate. Walk a round with me?',
-  'walk.why.post': 'On watch at the gate.',
+  'walk.plans.patrol':
+    'I check the Town Hall, the square and the Explorers’ Guild. Walk a round with me?',
+  'walk.why.post': 'On watch by the dungeon portal.',
+  // What someone is doing now, after their name in the streets.
+  'duty.toInn': 'Going to the inn',
+  'duty.resting': 'Resting',
+  'duty.supper': 'Supper',
+  'duty.toWork': 'Going to work',
+  'duty.working': 'Working',
+  'duty.patrol': 'Town patrol',
+  'duty.watch': 'On watch',
+  'duty.muster': 'Morning muster',
+  'duty.training': 'Training',
+  'duty.market': 'Market visit',
+  'duty.strolling': 'Strolling',
   'walk.with': '{rel} with {name}.',
   'soc.memories': 'Memories',
   'soc.position': 'Memory {index} of {count}',
@@ -1113,7 +1131,7 @@ export const TEXT = {
   'soc.voice.Proud': 'I’ve been working on my footwork. Watch closely.',
   'soc.voice.Kind': 'Have you eaten? I can always find another bowl.',
   'soc.voice.Loner': 'I know a quiet spot behind the lodge. Just us, all right?',
-  'soc.voice.Curious': 'How deep do you think the well goes on a floating island?',
+  'soc.voice.Curious': 'How far do you think the river runs, past the bridge?',
   'soc.voice.Stubborn': 'That knot beat me yesterday. Today I brought more rope.',
   'walk.promise': 'I’ll help',
   'walk.quest': 'Personal quest',
@@ -1126,13 +1144,14 @@ export const TEXT = {
   'walk.short': 'Let’s leave the last of the food for the others.',
   'walk.thanks': 'You saved me the crust, {name}! Here, take half.',
   'walk.gain': '+{happy} happiness · +{bond} bond',
-  'walk.plans.night': 'I’m heading for the lodge. Someone always leaves a candle in the window.',
-  'walk.plans.dusk': 'I can smell supper from here. See you at the lodge?',
-  'walk.plans.dawn': 'The night watch is coming off duty. I’ll meet them by the guardhouse.',
-  'walk.plans.day': 'I’m stopping by the summoning chamber. I want to meet the new arrivals.',
+  'walk.plans.night': 'I’m heading for the inn. Someone always leaves a candle in the window.',
+  'walk.plans.dusk': 'I can smell supper from here. See you at the inn?',
+  'walk.plans.dawn': 'The night watch is coming off duty. I’ll meet them by the Town Hall.',
+  'walk.plans.day': 'I’m stopping by The Inn. I want to meet the new arrivals.',
   'walk.plans.job': 'One more shift. I’ll put the tools away before I leave.',
   'walk.plans.work': 'Just stretching my legs before I get back to work.',
-  'walk.plans.post': 'I’m counting everyone through the gate. I want the same number coming back.',
+  'walk.plans.post':
+    'I’m counting everyone through the portal. I want the same number coming back.',
   'walk.plans.cook': 'I’m watching the soup. The trick is to toast the herbs first.',
   'walk.plans.visit': 'I came to catch up with an old friend.',
   'walk.plans.rest': 'I found a quiet corner. Sit with me a while?',
@@ -1140,12 +1159,11 @@ export const TEXT = {
   'walk.feel.tired': 'A little worn out. I miss sitting down to a proper meal.',
   'walk.feel.cold': 'I’m still sore about things. Give me a little room.',
   'walk.feel.friend': 'Better now you’re here, {name}. You always know when to check in.',
-  'walk.feel.high': 'I was up before the bell today. I could run the whole island!',
+  'walk.feel.high': 'I was up before the bell today. I could run round the whole town!',
   'walk.feel.fine': 'Doing all right. A quiet day suits me.',
   'walk.chat': '💬 Chat',
   'walk.as': '🚶 Walk as {name}',
   'walk.empty': '<b>Empty plot</b><br>Room for a new building.',
-  'walk.emptyName': 'Empty plot',
   'walk.buildHere': '🔨 Build here',
   'walk.portal':
     '<b>🌀 Dungeon portal</b><br>Level {level} is the deepest you can reach. Monsters break out if it is not cleared in time: <b>{left}</b>.',
@@ -1164,7 +1182,6 @@ export const TEXT = {
   'walk.pick': 'Walk as',
 
   // ---------- the 3D views ----------
-  'load.3d': 'Loading 3D',
 };
 // A line of wording, with {name} parts filled in from vars. An unknown key shows as itself.
 export function t(key, vars) {

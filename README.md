@@ -160,7 +160,7 @@ with `started(page)` rather than a fixed pause, and put a save in place with `re
 machine is slower than yours.
 
 To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
-battle, a room, the island map):
+battle, a room, the town's map):
 
 ```bash
 node scripts/perf.js
@@ -497,39 +497,43 @@ spend their free time either wandering the town or relaxing at the lodge, switch
 hours (Curious champions like to roam; Loners, Shy and Calm ones prefer the lodge). Relaxing
 lifts mood faster and brings everyone at the lodge closer; a wrecked lodge sends them all out
 walking. Taverns, restaurants and other amenities can be added later as new `LEISURE` spots.
-Wanderers walk the island's roads. Tap one to see their mood and what they've been up to. Each hour a
+Wanderers stroll the town and its map. Tap one to see their mood and what they've been up to, and to talk. Each hour a
 wanderer may find a few resources or a consumable (Curious champions twice as often) and cheers
 up a little, and wanderers who run into each other grow closer, or quarrel if their
 personalities clash. A ✨ marks a wanderer who found something in the last few hours.
 
 ## Walking the town
 
-The Town tab opens on the streets of a medieval town laid out from your island (before your
-first summon, and with **🗺️ Map**, it shows the island map instead): the north gate opens onto the dungeon portal, the high street runs past your 8 plots to
-the market square (well, stalls, notice board) and on to the lodge, and the Wildgate is in the
-east wall. You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk
-(the stick), tap a building to go to its door (Enter, Manage workers, Details), an empty plot to build there,
-the portal to choose a level, or a champion to chat with them or walk as them. Wanderers
-stroll the streets, workers stand outside their building and guards keep the gate. The town
-follows the island's time of day (lamps and windows light up at night) and weather. **🗺️ Map**
-shows the island map; **🚶 Back to the streets** returns. Places that need the map (Details,
-Build here, Choose a level) open it with their panel, and closing the panel brings you back. Planned: bounties on the notice board.
+The Town tab opens on **Stonebridge**: the Great Square round its fountain, with the buildings on
+its streets, eight building lots facing the square and the dungeon portal on its west side.
+(Before your first summon, with **🗺️ Map**, and where 3D cannot run, it shows the town's map seen
+from above instead.) New champions arrive at The Inn, champions live at the Budget Inn, the guard
+is at the Town Hall, the Wildgate at the Explorers' Guild and the synthesizer at the Enchanter.
+You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk (the
+stick), tap a building to go to its door (Enter, Manage workers, Details), an empty lot to build
+there, the portal to choose a level, or a champion to walk up and chat with them or walk as them.
+Wanderers stroll the square and run errands by the hour, workers keep their shifts, guards patrol
+from the Town Hall to the Explorers' Guild or stand by the portal, and everyone turns in at the
+Budget Inn for the night (`js/townsfolk.js`; phones draw the eight nearest). What you build in the
+Town Journal (herb garden, paved lane, fountain, pennants), a festival's bunting and a vigil's
+candles show in the square (`js/square3dworks.js`). Places that need the map (Details, Build here,
+Choose a level) open it with their panel, and closing the panel brings you back. On the map, tap a
+wanderer to talk to them there. Planned: bounties on the notice board.
 
 ### The town in 3D
 
-The streets are drawn in 3D in the style of an action RPG (Diablo IV, Path of Exile 2): a high,
-tilted camera follows your champion through a lit town with real shadows. Houses are put
-together from Quaternius' Medieval Village MegaKit (plaster or brick walls, windows, doors and
-tiled roofs tinted per building); towers, the town wall and small props from Kenney's Retro
-Fantasy Kit. Champions are Quaternius'
+The town is drawn in 3D in the style of an action RPG (Diablo IV, Path of Exile 2): a high,
+tilted camera follows your champion. Its buildings are the owner's models, which the phone app
+downloads (`assets/packs/town-*`); the single file shows grey shapes in their places. Champions
+are Quaternius'
 Universal Base Characters in the Fantasy outfits' peasant clothes, with a shirt in their role's
 colour (your hero's own colour for the hero) and hair coloured by name; they move with the
 Universal Animation Library (walk, run, idle, sword swing, spell, death). Goblins are the
 Bestiary's Puglin and imps its Imp; other monsters are still Kenney's Animated Characters
 Retro, repainted. Gameplay stays on the ground plane, exactly as in 2D.
-Buildings between the camera and you turn see-through. Lamps, lit windows and the portal light
-the town at night. Turn **3D view** off in Settings for the flat 2D town and dungeons. Phones
-without WebGL get 2D automatically.
+Buildings between the camera and you turn see-through. The light follows the hour and the
+weather, and the lamps burn brighter at night. Turn **3D view** off in Settings for the town's map
+and flat dungeons and rooms. Phones without WebGL get those automatically.
 
 **Graphics quality** in Settings trades sharpness for speed: Low draws at normal resolution with no
 shadows, Medium at 1.5× with soft shadows, High at full screen sharpness with sharper shadows. Auto
@@ -575,16 +579,14 @@ node scripts/pack3d.mjs
 ```
 
 To rebuild everything from the Quaternius packs (unzipped into one folder), in order, run
-`npm run art -- <folder>`: it runs `village3d`, `props3d` and `chars3d` (skipping a pack that is
+`npm run art -- <folder>`: it runs `props3d` and `chars3d` (skipping a pack that is
 not there), then `pack3d`. The art scripts share their model and texture helpers in
 `scripts/glb.mjs`.
 
 The full Quaternius packs are too big for the repository; they are kept as files on its
-`art-quaternius` release (Medieval Village MegaKit, Dungeon Monsters Bestiary, Universal Base
+`art-quaternius` release (Dungeon Monsters Bestiary, Universal Base
 Characters, Modular Character Outfits, Universal Animation Library 1 and 2, Fantasy Props
-MegaKit). `art/quaternius-village`
-holds only the pieces the town builds with, made small by `scripts/village3d.mjs` (it lists them;
-see its first lines to run it). In the game they are named `v:<piece>`. `art/quaternius-chars`
+MegaKit). `art/quaternius-chars`
 holds the figures and clips, made by `scripts/chars3d.mjs` from the character packs: heads, hair
 and outfits joined on one skeleton (only the base body's head and hands are kept), finger bones folded into the hands, simplified to about 2,200
 triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
@@ -679,7 +681,7 @@ it in `js/monsters.js`. A test checks every picture exists and every name used i
 
 ## Building interiors
 
-Tap a building on the island and press **🚪 Enter** to walk inside (every plot building, the
+Walk up to a building in town, or tap it on the map, and press **🚪 Enter** to walk inside (every plot building, the
 lodge and the guardhouse). You walk in as a champion who is there, or one with free time.
 
 - Tap the floor to walk; champions path around furniture.
@@ -792,13 +794,14 @@ js/                 Game code, loaded in this order. Data and rules files never 
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
   store.js          Skin store
-  map.js            Island map: building art, terrain, detail panels, build bar
+  map.js            The Map screen: building panels, build bar, actions
+  sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
   wander.js         Town wandering (rules): who has free time, hourly finds and meetings
-  wanderview.js     Wanderers walking the island's roads, and their panel when tapped
+  wanderview.js     Wanderers walking the map's streets, and their panel (and talk) when tapped
   interior.js       Building interiors: walking inside, chatting, Build mode for furniture
-  townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
-  townwalkdraw.js   Drawing the walkable town on the flat map (and its ground for the 3D town)
-  townfx.js         Town polish: ground, walls, house fronts, swaying trees, banners, lamps, ambient life (visual only)
+  townwalk.js       The town you walk: its places, their panels and what they do, each frame
+  townsfolk.js      Who is out in Stonebridge and where they go: errands, shifts, patrols
+  townfx.js         Small visual helpers the views share: motion on or off, dark edges, rain and snow
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
@@ -807,10 +810,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
-  town3d.js         The town in 3D, part 1: quality levels (GFX), the scene, the kit, materials
-  town3dbuild.js    The town in 3D, part 2: buildings and grounds from the kit
-  town3dfig.js      The town in 3D, part 3: champion and monster figures, animations, T3CUSTOM
-  town3dframe.js    The town in 3D, part 4: camera, light, each frame, taps
+  square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
+  square3dworks.js  What the town has built (garden, lane, fountain, pennants), bunting and candles
+  town3d.js         What every 3D view shares: quality levels (GFX), the renderer, the kit, materials
+  town3dfig.js      Champion figures for every 3D view, animations, T3CUSTOM
   delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
@@ -829,8 +832,7 @@ scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
-                    the pieces of Quaternius' Medieval Village MegaKit the town uses
-                    (quaternius-village), Quaternius' figures and clips (quaternius-chars);
+                    Quaternius' figures and clips (quaternius-chars);
                     art/custom holds champions' own models; art/scenery, art/dungeon,
                     art/props and art/monsters are ready for new models (each has a README
                     on what goes in it and how big a model may be)

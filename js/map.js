@@ -1,4 +1,4 @@
-// Island map: building art, terrain, detail panels, build bar, map actions.
+// The Map screen: building art, detail panels, build bar, map actions.
 import { t } from './text.js';
 import { previewLoad } from './pack.js';
 import { board } from './contracts.js';
@@ -21,23 +21,16 @@ import { wildArt } from './wildgateview.js';
 import { dmul, gSlots, left } from './defenses.js';
 import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
 import { atSpot } from './wander.js';
-import { WALK, walkersHtml, wanderPanel } from './wanderview.js';
+import { WALK, walkersHtml, wanderPanel, wanderTalk } from './wanderview.js';
 import { enterRoom } from './interior.js';
 import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { worldNow } from './clock.js';
+import { placeSpots } from './stonebridge.js';
+import { mapPct, sbMapBind, sbMapHtml } from './sbmap.js';
+import { t3Want } from './town3d.js';
 
-const PP = [
-  [16, 36.7],
-  [38, 36.7],
-  [62, 36.7],
-  [84, 36.7],
-  [16, 55.8],
-  [38, 55.8],
-  [62, 55.8],
-  [84, 55.8],
-];
 const PATCH =
   '<ellipse cx="50" cy="66" rx="46" ry="21" fill="#a8825a"/><ellipse cx="50" cy="64" rx="42" ry="18" fill="#c9a578"/>';
 const ART = {
@@ -69,12 +62,6 @@ const ART = {
 };
 const art = k =>
   `<svg viewBox="0 0 100 90" aria-hidden="true">${PATCH}${k === 'lodge' ? lodgeArt(S.lodge ? S.lodge.lv : 1) : k === 'wild' ? wildArt(wildNow()) : ART[k]}</svg>`;
-const EMPTY =
-  '<svg viewBox="0 0 100 90" aria-hidden="true"><ellipse cx="50" cy="66" rx="44" ry="20" fill="#caa67c" stroke="#8f6a43" stroke-width="2" stroke-dasharray="6 4"/><text x="50" y="75" text-anchor="middle" font-size="26" font-weight="700" fill="#7b5a3a">+</text></svg>';
-const tree = (x, y) =>
-  `<rect x="${x - 0.8}" y="${y}" width="1.6" height="3.4" fill="#6b4a2f"/><circle cx="${x}" cy="${y - 1}" r="4.2" fill="#4f8f3f"/><circle cx="${x - 1.3}" cy="${y - 2.4}" r="2.3" fill="#72b457"/>`;
-const RD = 'M0 40H100M0 69.4H100M50 24V150M24 24V40M76 24V40';
-const TERRAIN = `<svg class="vsvg" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="150" class="dr"/><ellipse cx="27" cy="76" rx="5" ry="2" class="dr2"/><ellipse cx="73" cy="47" rx="5" ry="2" class="dr2"/><ellipse cx="14" cy="96" rx="7" ry="2.4" class="dr2"/><ellipse cx="86" cy="98" rx="6" ry="2.2" class="dr2"/><path d="M0 0H100V27C88 32 76 25 62 29S34 35 20 29S6 27 0 30Z" class="gd"/><ellipse cx="20" cy="14" rx="20" ry="8" class="gd2"/><ellipse cx="82" cy="12" rx="17" ry="7" class="gd2"/><path d="${RD}" class="rl" stroke-width="6.6"/><path d="${RD}" class="rd" stroke-width="5"/>${tree(5, 24)}${tree(95, 24)}</svg>`;
 export function matsHtml(c) {
   return (
     `<div class="mh">${t('mats.need')}</div>` +
@@ -313,54 +300,36 @@ export function barHtml() {
           `<button class="bc ${UI.bk === k ? 'on' : ''} ${afford(bcost(k, 0)) && !bldLocked(k) ? '' : 'dim'}" data-bk="${k}" aria-label="${BLD[k].n}">${art(k)}<span>${BLD[k].n}</span></button>`,
       )
       .join('')}</div></div>`;
-  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && allC().length && !UI.busy ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
+  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && allC().length && !UI.busy && t3Want() ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
 }
 export const hudHtml = () =>
   `<div class="hud">${['wood', 'stone', 'gold', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(S.res[r] || 0)}</b></span>`).join('')}</div>`;
 export function mapHtml() {
-  const side =
-    UI.msel === 'chamber' || UI.msel === 'synth' || UI.msel === 'lodge' || UI.msel === 'guard'
-      ? 'r'
-      : UI.msel === 'portal' || UI.msel === 'wild' || UI.msel === 'weather'
-        ? 'l'
-        : typeof UI.msel === 'string' && UI.msel.startsWith('w:')
-          ? (WALK[UI.msel.slice(2)] || { x: 0 }).x < 50
-            ? 'r'
-            : 'l'
-          : typeof UI.msel === 'number'
-            ? PP[UI.msel][0] < 50
-              ? 'r'
-              : 'l'
-            : '';
-  const hud = hudHtml();
-  const plots = S.plots
-    .map(
-      (p, i) =>
-        `<button class="mp ${UI.msel === i ? 'on' : ''} ${p && p.hp <= 0 ? 'wreck' : ''}" style="left:${PP[i][0]}%;top:${PP[i][1]}%" data-sel="${i}" aria-label="${p ? t('map.plot', { name: BLD[p.k].n, lv: p.l }) : t('map.empty')}">${p ? art(p.k) : EMPTY}${p ? `<b class="lvb">${p.hp <= 0 ? t('map.wrecked') : t('map.lv', { lv: p.l })}</b>${hpMini(p.hp, maxHp(p))}` : ''}</button>`,
-    )
-    .join('');
-  const fx = [
-    ['chamber', 24, 15.8, t('map.chamber'), 'big'],
-    ['synth', 50, 15.8, t('map.synth'), 'mid'],
-    ['portal', 76, 15.8, t('map.portal'), 'big'],
-    ['lodge', 50, 72, t('map.lodge'), 'wide'],
-    ['wild', 85, 72, t('map.wild'), 'mid'],
-    ['guard', 15, 72, t('map.guard'), 'mid'],
-  ]
-    .map(
-      ([k, x, y, n, z]) =>
-        `<button class="mp ${z} ${UI.msel === k ? 'on' : ''} ${k === 'wild' && wildNow().open ? 'gopen' : ''} ${k === 'lodge' && S.lodge && S.lodge.hp <= 0 ? 'wreck' : ''}" style="left:${x}%;top:${y}%" data-sel="${k}" aria-label="${n}">${art(k)}${k === 'lodge' && S.lodge ? `<b class="lvb">${S.lodge.hp <= 0 ? t('map.wrecked') : t('map.lv', { lv: S.lodge.lv })}</b>${hpMini(S.lodge.hp, lodgeMax(S.lodge))}` : ''}</button>`,
-    )
-    .join('');
+  // A place's panel opens on the side of the screen away from it.
+  const spots = placeSpots(S.plots),
+    sel = UI.msel,
+    spot = sel !== null && sel !== undefined ? spots[sel] : null,
+    walker = typeof sel === 'string' && sel.startsWith('w:') ? WALK[sel.slice(2)] : null,
+    x = spot ? mapPct(spot.at[0], spot.at[1])[0] : walker ? walker.x : sel === 'weather' ? 0 : null;
+  const side = x === null ? '' : x < 50 ? 'r' : 'l';
   const wq = wxNow(),
     ov = `<div class="wxo ${wq.phase}"></div><div class="wxp ${wq.k}"></div>`;
   have(S.def);
-  const pts = S.def.guards
-    .filter(g => g.pat)
-    .slice(0, 3)
-    .map((g, i) => `<span class="pt pt${i}" aria-hidden="true">💂</span>`)
-    .join('');
-  return TERRAIN + fx + plots + pts + walkersHtml() + ov + hud + panelHtml(side) + barHtml();
+  const lodge = S.lodge,
+    town = sbMapHtml(
+      {
+        wrecked: k => k === 'lodge' && !!lodge && lodge.hp <= 0,
+        open: k => k === 'wild' && wildNow().open,
+        bar: k => {
+          if (k === 'lodge') return lodge ? hpMini(lodge.hp, lodgeMax(lodge)) : '';
+          const p = typeof k === 'number' ? S.plots[k] : null;
+          return p ? hpMini(p.hp, maxHp(p)) : '';
+        },
+      },
+      Math.min(3, S.def.guards.filter(g => g.pat).length),
+      walkersHtml(),
+    );
+  return town + ov + hudHtml() + panelHtml(side) + barHtml();
 }
 let abandon = false;
 const packing = {
@@ -545,6 +514,7 @@ export function act(a) {
   draw();
 }
 export function bindMap(el) {
+  sbMapBind(el);
   el.querySelectorAll('[data-sel]').forEach(
     b =>
       (b.onclick = () => {
@@ -563,6 +533,14 @@ export function bindMap(el) {
       }),
   );
   el.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => act(b.dataset.act)));
+  // Talking to a champion strolling on the map (js/wanderview.js).
+  el.querySelectorAll('[data-mt]').forEach(
+    b =>
+      (b.onclick = () => {
+        wanderTalk(b.dataset.mt);
+        draw();
+      }),
+  );
 }
 
 export function matchupHtml(mn) {

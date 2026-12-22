@@ -2,7 +2,7 @@
   "name": "skyhold",
   "version": "1.0.0",
   "private": true,
-  "description": "Skyhold: a phone-friendly fantasy auto-battler with island town management.",
+  "description": "Skyhold: a phone-friendly fantasy auto-battler with town management.",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
     "start": "node scripts/serve.js",

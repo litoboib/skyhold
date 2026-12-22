@@ -23,8 +23,11 @@ import {
   t3Fit,
   t3Verify,
 } from './town3d.js';
-import { t3Man } from './town3dfig.js';
+import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
 import { TW, twPanel, twReach } from './townwalk.js';
+import { sqWorks } from './square3dworks.js';
+import { folkStep } from './townsfolk.js';
+import { sqFolk, sqFolkAt, sqOverlay } from './square3dfolk.js';
 import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 
 // How far out the district reaches (its places are within 52 of the middle), how fast your
@@ -408,12 +411,21 @@ function squareLife(scene, hemi, sun) {
     const weather = wxNow(),
       night = weather.phase === 'night',
       twilight = ['dawn', 'dusk'].includes(weather.phase);
-    if (phase !== weather.phase) {
-      phase = weather.phase;
+    if (phase !== weather.phase + weather.k) {
+      phase = weather.phase + weather.k;
+      const wet = ['rain', 'storm', 'snow', 'fog'].includes(weather.k),
+        misty = weather.k === 'fog';
       sun.color.set(night ? 0x9fbaff : twilight ? 0xffa463 : 0xffe0b3);
       sun.intensity = night ? 0.72 : twilight ? 1.8 : 2.15;
       hemi.intensity = night ? 0.84 : twilight ? 1.28 : 1.65;
       scene.background.set(night ? 0x182139 : twilight ? 0xa07d77 : 0x798a98);
+      // Bad weather: a grey sky and a weaker sun, and fog closes in.
+      if (wet) {
+        sun.intensity *= 0.55;
+        scene.background.lerp(new THREE.Color(0x7a8088), night ? 0.15 : 0.55);
+      }
+      scene.fog.near = misty ? 9 : 19;
+      scene.fog.far = misty ? 27 : 49;
       scene.fog.color.copy(scene.background);
       halos.material.opacity = night ? 1 : twilight ? 0.8 : 0.42;
     }
@@ -595,14 +607,13 @@ function sqBuild() {
 // Your champion: the one you walk as (js/townwalk.js), drawn again when you choose another.
 function sqFig() {
   const c = (TW && TW.you && TW.you.c) || allC()[0];
-  if (!c || (SQ.fig && SQ.fig.c === c)) return;
+  if (!c || (SQ.fig && !t3Stale(SQ.fig, c))) return;
   if (SQ.fig) {
     SQ.scene.remove(SQ.fig.g);
     t3Free(SQ.fig.g);
   }
   const f = t3Man({ c, x: 0, y: 0 }, SQ.scene);
   f.ring.material.color.set('#ffd34d');
-  f.c = c;
   SQ.fig = f;
 }
 // Downloads the owner's models (where there are any) and puts each in all its places.
@@ -781,7 +792,14 @@ export function sqFrame(/** @type {number} */ dt) {
     sqBuild();
   }
   sqStep(dt);
+  // Your champion as the rest of the town sees them (js/townsfolk.js).
+  Object.assign(TW.you, { x: SQ.x, z: SQ.z, mv: SQ.mv });
+  folkStep(dt);
   sqDraw(dt);
+}
+/** Stands your champion at a spot at once (walking as someone else, who is already there). */
+export function sqStand(/** @type {number} */ x, /** @type {number} */ z) {
+  Object.assign(SQ, { x, z, path: [], arrive: false, stuck: false });
 }
 /**
  * Goes to a place (a tap on it, its button when near, the Enter key): walks to its front, where
@@ -799,10 +817,28 @@ export function sqGo(place) {
   SQ.path = route(SQ.x, SQ.z, place.door[0], place.door[1]);
   if (!SQ.path.length) sqArrive();
 }
+/**
+ * Goes to someone in town: they stop and wait, and the talk panel opens beside them.
+ * @param {import('./townsfolk.js').Folk} m
+ */
+export function sqMeet(m) {
+  TW.sel = { m };
+  TW.msg = '';
+  twPanel();
+  const d = Math.hypot(SQ.x - m.x, SQ.z - m.z),
+    k = 0.95 / (d || 1);
+  SQ.stuck = false;
+  SQ.arrive = true;
+  SQ.path = d < 1.3 ? [] : route(SQ.x, SQ.z, m.x + (SQ.x - m.x) * k, m.z + (SQ.z - m.z) * k);
+  if (!SQ.path.length) sqArrive();
+}
 // At a tapped place: its panel opens (js/townwalk.js).
 function sqArrive() {
   if (!SQ.arrive) return;
   SQ.arrive = false;
+  // Turned to whoever you came to talk to.
+  const m = TW?.sel?.m;
+  if (m) SQ.yaw = Math.atan2(m.x - SQ.x, m.z - SQ.z);
   twReach();
 }
 // Your champion walks: the stick or the keys steer, else they follow the corners of a tap's way.
@@ -858,6 +894,7 @@ function sqDraw(/** @type {number} */ dt) {
   if (T3.ren.domElement.parentNode !== host) host.prepend(T3.ren.domElement);
   sqFig();
   sbPlaces(SQ.scene);
+  sqWorks(SQ.scene);
   const W = host.clientWidth,
     H = host.clientHeight,
     f = SQ.fig;
@@ -868,14 +905,10 @@ function sqDraw(/** @type {number} */ dt) {
   let turn = SQ.yaw - f.o.rotation.y;
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));
   f.o.rotation.y += turn * Math.min(1, dt * 12);
-  const want = SQ.mv ? 'run' : 'idle';
-  if (want !== f.cur) {
-    f.act[want].reset().fadeIn(0.15).play();
-    f.act[f.cur].fadeOut(0.15);
-    f.cur = want;
-  }
+  t3Pace(f, SQ.mv ? 'run' : 'idle');
   if (SET.anim !== false) f.mixer.update(dt);
   sqKeepers(dt);
+  sqFolk(SQ.scene, dt);
   // The camera eases after your champion, up and down the stairs too.
   const look = SQ.look,
     k = Math.min(1, dt * 5);
@@ -896,14 +929,19 @@ function sqDraw(/** @type {number} */ dt) {
   SQ.sun.target.position.copy(look);
   animateSquare?.(dt);
   T3.ren.render(SQ.scene, SQ.cam);
+  sqOverlay(SQ.cam, W, H);
+  // The Mist closes in at the edge of the district.
+  host.classList.toggle('mistEdge', Math.hypot(SQ.x, SQ.z) > SQV.reach - 2);
   // A picture that stays blank turns 3D off (js/town3d.js).
   t3Verify();
 }
-// A tap on the view: on a place, walk to it.
+// A tap on the view: on someone or on a place, walk to them.
 export function sqTap(/** @type {number} */ px, /** @type {number} */ py) {
   if (!SQ.open || !SQ.cam) return;
   const r = /** @type {HTMLElement} */ (SQ.host).getBoundingClientRect(),
     ray = new THREE.Raycaster();
+  const who = sqFolkAt(px - r.left, py - r.top);
+  if (who) return sqMeet(who);
   ray.setFromCamera(
     new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1),
     SQ.cam,

@@ -263,12 +263,8 @@ module.exports = {
       const { PLACES } = await import(path.join(__dirname, '..', 'js', 'stonebridgeplaces.js')),
         town = Object.keys(PLACES.models);
       const missing = await page.evaluate(
-        ([names, town]) => {
-          const all = [...names];
-          for (const h of Object.values(T3HOUSE)) all.push(...Object.values(V3WALL[h.wall] || {}));
-          return [...new Set(all)].filter(n => !A3D.kit[n] && !town.includes(n));
-        },
-        [kitNames(), town],
+        ([names, town]) => names.filter(n => !A3D.kit[n] && !town.includes(n)),
+        [[...new Set(kitNames())], town],
       );
       ok(!missing.length, 'not in js/assets3d.js: ' + missing.join(', '));
     }),

@@ -88,39 +88,33 @@ module.exports = {
       await page.keyboard.up('ArrowLeft');
       eq(await at(), d, 'no walking behind the Settings dialog');
     }),
-  'arrow keys walk the flat streets where there is no 3D, Enter goes to the nearest place': () =>
+  'in town Enter goes to the nearest person or place, Escape closes the panel': () =>
     withPage(async page => {
       await newGame(page);
       await page.evaluate(() => {
-        S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
-        SET.t3d = false;
         SET.town = 'walk';
-        save();
         draw();
       });
+      await page.waitForFunction(() => keyScene() === 'square' && SQ.fig, null, { timeout: 60000 });
       await page.evaluate(() => {
-        TW.you.x = 600;
-        TW.you.y = 700;
-        TW.you.path = [];
-      });
-      const at = () => page.evaluate(() => [TW.you.x, TW.you.y]);
-      const a = await at();
-      await page.keyboard.down('ArrowRight');
-      await page.waitForFunction(([x]) => TW.you.x - x > 30, a, { timeout: 25000 }).catch(() => {});
-      await page.keyboard.up('ArrowRight');
-      const b = await at();
-      ok(b[0] - a[0] > 30, `ArrowRight walked: ${a.map(Math.round)} → ${b.map(Math.round)}`);
-      await page.evaluate(() => {
-        const q = TW.places.find(q => q.key === 0);
-        TW.you.x = q.x + q.w / 2;
-        TW.you.y = q.y + q.h + 30;
-        TW.you.path = [];
+        const p = SBP.list.find(p => p.q && p.q.key === 'guard');
+        sqStand(p.door[0], p.door[1]);
         TW.men = [TW.you];
         document.activeElement.blur();
       });
       await page.keyboard.press('Enter');
-      await page.waitForTimeout(100);
-      eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'Enter picked');
+      eq(await page.evaluate(() => TW.sel?.q?.key), 'guard', 'Enter picked the Town Hall');
+      await page.keyboard.press('Escape');
+      eq(await page.evaluate(() => TW.sel), null, 'Escape closed it');
+      // Someone nearer than the building comes first.
+      const name = await page.evaluate(() => {
+        const c = S.champs.find(c => c !== TW.you.c);
+        sqStand(0, 11); // open square, with only the bench's side of the fountain near
+        TW.men.push({ c, x: SQ.x + 0.3, z: SQ.z, r: 'post', path: [], wait: 0 });
+        return c.name;
+      });
+      await page.keyboard.press('Enter');
+      eq(await page.evaluate(() => TW.sel?.m?.c.name), name, 'Enter picked the person');
     }),
   'number keys pick a champion in battle, arrows move them': () =>
     withPage(async page => {

@@ -7,9 +7,9 @@ import { t } from './text.js';
 import { R, rdist } from './raid.js';
 import { delveLeadPick, delveSeen, delveTap } from './delve.js';
 import { IN, inTap } from './interior.js';
-import { TPROPS, TW, twTap } from './townwalk.js';
+import { TW } from './townwalk.js';
 import { keyScene } from './keys.js';
-import { SQ, sqGo } from './square3d.js';
+import { SQ, sqGo, sqMeet } from './square3d.js';
 import { SBP } from './square3dplaces.js';
 import { tfxOn } from './townfx.js';
 
@@ -31,7 +31,7 @@ export const NEAR = {
 export function nearOf(sc, reach = NEAR.reach) {
   if (sc === 'raid') return nearDelve();
   if (sc === 'square') return nearSquare(reach === NEAR.keyReach ? NEAR.sqKey : NEAR.sq);
-  const G = sc === 'town' ? TW : sc === 'inside' ? IN : null;
+  const G = sc === 'inside' ? IN : null;
   if (!G || !G.you) return null;
   const you = G.you;
   /** @type {Near | null} */
@@ -54,14 +54,12 @@ export function nearOf(sc, reach = NEAR.reach) {
       key: m,
     };
   });
-  const rects = sc === 'town' ? G.places.concat(TPROPS) : G.room.props;
-  rects.forEach((/** @type {any} */ q) => {
+  G.room.props.forEach((/** @type {any} */ q) => {
     const nx = Math.max(q.x, Math.min(you.x, q.x + q.w)),
       ny = Math.max(q.y, Math.min(you.y, q.y + q.h)),
       d = Math.hypot(nx - you.x, ny - you.y);
     if (d >= bd) return;
     bd = d;
-    const place = sc === 'town' && G.places.includes(q);
     best = {
       x: q.x + q.w / 2,
       y: q.y + q.h / 2,
@@ -69,14 +67,14 @@ export function nearOf(sc, reach = NEAR.reach) {
       fy: q.y + q.h / 2,
       r: Math.max(14, Math.min(60, Math.max(q.w, q.h) / 2)),
       name: q.n || '',
-      icon: place ? (q.empty ? '🔨' : '🚪') : q.e || q.icon || '🔎',
-      verb: t(place ? (q.empty ? 'near.build' : 'near.enter') : 'near.look'),
+      icon: q.e || q.icon || '🔎',
+      verb: t('near.look'),
       key: q,
     };
   });
   return best;
 }
-// In Stonebridge: the place whose front is nearest your champion.
+// In Stonebridge: whoever or whichever place's front is nearest your champion.
 function nearSquare(/** @type {number} */ reach) {
   /** @type {Near | null} */
   let best = null,
@@ -98,6 +96,22 @@ function nearSquare(/** @type {number} */ reach) {
       icon: q ? (q.empty ? '🔨' : q.portal ? '🌀' : '🚪') : pr.e,
       verb: t(q ? (q.empty ? 'near.build' : 'near.enter') : 'near.look'),
       key: p,
+    };
+  }
+  for (const m of TW.men) {
+    const d = Math.hypot(m.x - SQ.x, m.z - SQ.z);
+    if (m === TW.you || d >= bd) continue;
+    bd = d;
+    best = {
+      x: m.x,
+      y: m.z,
+      fx: m.x,
+      fy: m.z,
+      r: 0.5,
+      name: m.c.name,
+      icon: '💬',
+      verb: t('near.talk'),
+      key: m,
     };
   }
   return best;
@@ -147,17 +161,18 @@ function nearDelve() {
 }
 // Uses the thing: the same as tapping it.
 export function nearUse(/** @type {string} */ sc, /** @type {Near} */ n) {
-  if (sc === 'town') twTap(n.x, n.y);
-  else if (sc === 'square') sqGo(n.key);
+  if (sc === 'square') n.key.c ? sqMeet(n.key) : sqGo(n.key);
   else if (sc === 'inside') inTap(n.x, n.y);
   else if (sc === 'raid') delveTap(n.x, n.y, 'use');
 }
 // Whether the thing's own panel is already open (then its button steps aside).
 function nearOpen(/** @type {string} */ sc, /** @type {Near} */ n) {
-  const sel =
-    sc === 'town' || sc === 'square' ? TW && TW.sel : sc === 'inside' ? IN && IN.sel : null;
+  const sel = sc === 'square' ? TW && TW.sel : sc === 'inside' ? IN && IN.sel : null;
   if (sc === 'square')
-    return !!sel && ((!!sel.q && sel.q === n.key.q) || (!!sel.pr && sel.pr === n.key.pr));
+    return (
+      !!sel &&
+      (sel.m === n.key || (!!sel.q && sel.q === n.key.q) || (!!sel.pr && sel.pr === n.key.pr))
+    );
   return !!sel && (sel.m === n.key || sel.q === n.key || sel.pr === n.key);
 }
 
@@ -169,7 +184,7 @@ export const nearNow = (/** @type {string} */ sc) => (ON.sc === sc ? ON.n : null
 // The button, in the view's frame (the town streets, the room, the battle map).
 function hud(/** @type {string} */ sc) {
   const host = document.querySelector(
-    sc === 'town' || sc === 'square' ? '#townwalk' : sc === 'inside' ? '#inside' : '#raid .rwrap',
+    sc === 'square' ? '#townwalk' : sc === 'inside' ? '#inside' : '#raid .rwrap',
   );
   if (!host) return null;
   let b = /** @type {HTMLButtonElement | null} */ (host.querySelector(':scope > .nbub'));
@@ -230,7 +245,7 @@ export function nearMark(sc, g, scr, now) {
   g.font = '600 12px system-ui, sans-serif';
   const w = g.measureText(n.name).width + 14;
   g.fillStyle = 'rgba(10,8,6,.75)';
-  if (sc === 'town') {
+  if (sc === 'square') {
     // If the tutorial covers the sign, put it alongside the character.
     const hint = document.getElementById('fsay')?.getBoundingClientRect();
     const box = g.canvas.getBoundingClientRect();

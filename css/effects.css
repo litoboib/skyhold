@@ -9,50 +9,37 @@
   animation-iteration-count: infinite;
   animation-direction: alternate;
 }
-.pt0 {
-  top: 26.7%;
+.pt0,
+.pt1,
+.pt2 {
+  left: var(--x0);
+  top: var(--y0);
   animation-name: pa;
+}
+.pt0 {
   animation-duration: 18s;
 }
 .pt1 {
-  left: 50%;
-  animation-name: pb;
   animation-duration: 14s;
 }
 .pt2 {
-  top: 46.3%;
-  animation-name: pa;
   animation-duration: 22s;
   animation-delay: -7s;
 }
+/* Out along their street and back (js/sbmap.js sets where each starts and ends). */
 @keyframes pa {
   from {
-    left: 4%;
+    left: var(--x0);
+    top: var(--y0);
   }
   to {
-    left: 96%;
-  }
-}
-@keyframes pb {
-  from {
-    top: 28%;
-  }
-  to {
-    top: 60%;
+    left: var(--x1);
+    top: var(--y1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .pt {
     animation: none !important;
-  }
-  .pt0 {
-    left: 30%;
-  }
-  .pt2 {
-    left: 70%;
-  }
-  .pt1 {
-    top: 56%;
   }
 }
 .wxo,

@@ -60,20 +60,21 @@ import * as m_minimap from './minimap.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_store from './store.js';
+import * as m_sbmap from './sbmap.js';
 import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
 import * as m_interior from './interior.js';
 import * as m_townwalk from './townwalk.js';
-import * as m_townwalkdraw from './townwalkdraw.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dplaces from './square3dplaces.js';
+import * as m_townsfolk from './townsfolk.js';
+import * as m_square3dfolk from './square3dfolk.js';
+import * as m_square3dworks from './square3dworks.js';
 import * as m_square3d from './square3d.js';
 import * as m_townfx from './townfx.js';
 import * as m_town3d from './town3d.js';
-import * as m_town3dbuild from './town3dbuild.js';
 import * as m_town3dfig from './town3dfig.js';
-import * as m_town3dframe from './town3dframe.js';
 import * as m_delve3d from './delve3d.js';
 import * as m_delve3dfig from './delve3dfig.js';
 import * as m_delve3dframe from './delve3dframe.js';
@@ -149,20 +150,21 @@ for (const m of [
   m_moninfo,
   m_fx,
   m_store,
+  m_sbmap,
   m_map,
   m_wander,
   m_wanderview,
   m_interior,
   m_townwalk,
-  m_townwalkdraw,
   m_stonebridgeplaces,
   m_square3dplaces,
+  m_townsfolk,
+  m_square3dfolk,
+  m_square3dworks,
   m_square3d,
   m_townfx,
   m_town3d,
-  m_town3dbuild,
   m_town3dfig,
-  m_town3dframe,
   m_delve3d,
   m_delve3dfig,
   m_delve3dframe,

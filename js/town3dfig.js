@@ -1,17 +1,15 @@
 import { regalia, outfitKey } from './regalia.js';
 import { MODELS, byName } from './champions.js';
 import { applyBuild, rigCompatible, lookBody, fitLook, lookKey } from './atelier.js';
-// The town in 3D, part 3 of 4 (js/town3d.js starts it): champions as animated figures, and
+// Champions as animated figures, for every 3D view (js/town3d.js has what they share), and
 // champions with a model of their own (T3CUSTOM).
 // ---------- champions ----------
 // A champion's body: a man or a woman by name, in a shirt of their role's colour (or the hero's
 // own colour); tanks stand taller and saboteurs slighter.
 import { have } from './core.js';
-import { T3S } from './dom.js';
 import { RCOL } from './raid.js';
-import { TW } from './townwalk.js';
 import { tfxOn } from './townfx.js';
-import { T3, t3Free } from './town3d.js';
+import { T3 } from './town3d.js';
 
 const t3Hash = c => {
   let h = 0;
@@ -447,55 +445,15 @@ export function t3Man(m, scene) {
     py: m.y,
   };
 }
-// Keeps a 3D figure for everyone in the streets, walking, running or idling, facing their way.
-export function t3SyncMen(dt) {
-  have(T3);
-  const view = T3;
-  const seen = new Set();
-  TW.men.forEach(m => {
-    seen.add(m);
-    let f = view.men.get(m);
-    if (
-      f &&
-      (f.c !== m.c ||
-        f.outfit !== outfitKey(m.c) ||
-        f.look !== lookKey(m.c) ||
-        f.own !== t3CustomOf(m.c))
-    ) {
-      view.scene.remove(f.g);
-      t3Free(f.g);
-      f = null;
-    }
-    if (!f) view.men.set(m, (f = t3Man(m)));
-    const dx = m.x - f.px,
-      dy = m.y - f.py;
-    f.px = m.x;
-    f.py = m.y;
-    if (Math.hypot(dx, dy) > 0.01) f.yaw = Math.atan2(dx, dy);
-    let d = f.yaw - f.o.rotation.y;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    f.o.rotation.y += d * Math.min(1, dt * 12);
-    f.g.position.set(m.x * T3S, 0, m.y * T3S);
-    const want = m.mv ? (m.mine ? 'run' : 'walk') : 'idle';
-    if (want !== f.cur) {
-      f.act[want].reset().fadeIn(0.15).play();
-      f.act[f.cur].fadeOut(0.15);
-      f.cur = want;
-    }
-    townMotion(f, m, TW.t, dt);
-    const sel = TW.sel && TW.sel.m === m;
-    f.ring.material.color.set(
-      m.mine ? '#ffd34d' : sel ? '#ffffff' : m.c.hero ? m.c.col : RCOL[m.c.role],
-    );
-    const p = m.mine && tfxOn() ? 1 + Math.sin(TW.t * 3) * 0.08 : 1;
-    f.ring.scale.setScalar(p * (m.mine || m.c.hero ? 1.15 : 1));
-  });
-  for (const [m, f] of view.men)
-    if (!seen.has(m)) {
-      view.scene.remove(f.g);
-      t3Free(f.g);
-      view.men.delete(m);
-    }
+/** Whether champion c no longer looks as figure f was made (new gear, a new look, a new model). */
+export const t3Stale = (f, c) =>
+  f.c !== c || f.outfit !== outfitKey(c) || f.look !== lookKey(c) || f.own !== t3CustomOf(c);
+/** Eases a figure into another gait: 'idle', 'walk' or 'run'. */
+export function t3Pace(f, want) {
+  if (want === f.cur) return;
+  f.act[want].reset().fadeIn(0.15).play();
+  f.act[f.cur].fadeOut(0.15);
+  f.cur = want;
 }
 
 // Layer a pose over the idle clip in character space, independent of facing.

@@ -22,12 +22,13 @@ const problems = page =>
     if (document.documentElement.scrollWidth > W) out.push('page scrolls sideways');
     for (const e of document.querySelectorAll('body *')) {
       const r = e.getBoundingClientRect();
-      // Rows meant to scroll sideways (build bar, chips, tabs, parties) may hold more.
-      if (!r.width || !r.height || e.closest('[hidden], .bs, .chips, .stb, .party, .rparty'))
+      // Rows meant to scroll sideways (build bar, chips, tabs, parties) may hold more, and so
+      // may the town map, which a finger drags.
+      if (!r.width || !r.height || e.closest('[hidden], .bs, .chips, .stb, .party, .rparty, .sbmv'))
         continue;
       if (r.right > W + 1 || r.left < -1) out.push('past the side: ' + name(e));
     }
-    // Map walkers (.wkr) are left out: one near the island's edge loses a sliver of its tap area
+    // Map walkers (.wkr) are left out: one near the map's edge loses a sliver of its tap area
     // to the edge, and they are also reached in the streets.
     for (const e of document.querySelectorAll('button:not(.wkr), select, input')) {
       // Short sideways screens scroll panels: a player scrolls a button into view first.

@@ -32,6 +32,9 @@ export const UI = {
   view: 'lobby',
   /** @type {string | number | null} */
   msel: null,
+  /** where the town map is dragged to (js/sbmap.js), kept while the game runs
+   * @type {{ l: number, t: number } | null} */
+  mscroll: null,
   /** @type {string | null} */
   bk: null,
   utab: 'combat',
