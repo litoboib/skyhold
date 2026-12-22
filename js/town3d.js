@@ -1,12 +1,9 @@
-// The town in 3D, in the style of an action RPG: a high, tilted camera follows your champion
-// through a lit town built from Kenney's Retro Fantasy Kit, with animated champions (Kenney's
-// Animated Characters Retro, art/). Movement, paths, taps and panels stay in townwalk.js: this
-// file only draws the town (world x, y become 3D x, z at 1/40 scale) and turns taps on the
-// screen back into town positions. Names, speech, the tap marker and rain are drawn on the 2D
-// canvas laid over it. Without WebGL, or with "3D view" off in Settings, the 2D town is used.
+// What every 3D view shares (the town, js/square3d.js; battles and dungeons, js/delve3d*.js;
+// rooms, js/inside3d*.js): the one renderer, the art unpacked from js/assets3d.js and
+// assets/packs/, the camera's angle, the graphics quality and freeing graphics memory. Without
+// WebGL, or with "3D view" off in Settings, the town shows its map and battles are drawn flat.
 import { have } from './core.js';
 import { UI, ctx2d } from './dom.js';
-import { t3World } from './town3dbuild.js';
 import { t3RigClips } from './town3dfig.js';
 import { D3 } from './delve3d.js';
 import { I3 } from './inside3d.js';
@@ -48,7 +45,7 @@ function t3Kept() {
   Object.values(T3.dtex || {}).forEach(add);
   Object.values(T3.chars || {}).forEach(walk);
   Object.values(T3.rigs || {}).forEach(r => walk(r.scene));
-  [T3.flame, ...Object.values(T3.greyRoofs || {}), T3.lanternMat, ...(T3.glows || [])].forEach(add);
+  [T3.flame, ...Object.values(T3.greyRoofs || {})].forEach(add);
   return keep;
 }
 // Frees the graphics memory of what a view (a dungeon, a room) made for itself: geometries,
@@ -173,15 +170,6 @@ export function t3DrawnTex(w, h, draw, o = {}) {
   return tex;
 }
 // ---------- start-up ----------
-// Puts the 3D canvas into the town view (making the renderer the first time). False when the
-// 2D town should be drawn instead.
-export function t3Mount(host) {
-  if (!t3Ensure()) return false;
-  have(T3);
-  const cv = T3.ren.domElement;
-  if (cv.parentNode !== host) host.prepend(cv);
-  return true;
-}
 // Makes the renderer and starts loading the art, once (the town and the dungeons share it).
 export function t3Ensure() {
   if (!t3Want()) return false;
@@ -266,7 +254,6 @@ export const GFX_VIEWS = [];
 export function gfxApply() {
   if (!T3 || !T3.ren) return;
   T3.ren.shadowMap.enabled = gfx().shadow > 0;
-  gfxLight(T3.sun, 2048);
   for (const v of GFX_VIEWS) gfxLight(v.light(), 2048);
   if (typeof D3 !== 'undefined' && D3) (gfxLight(D3.spot, 1024), gfxLight(D3.sun, 1024));
   if (typeof I3 !== 'undefined' && I3) gfxLight(I3.sun, 1024);
@@ -305,7 +292,7 @@ function t3Check(ren) {
   if (Math.abs(px[0] - 0x33) > 12 || Math.abs(px[1] - 0x66) > 12 || Math.abs(px[2] - 0xcc) > 12)
     throw new Error('WebGL draws nothing here (' + px.join(',') + ')');
 }
-// Gives up on 3D for this visit: the 2D town, dungeons and rooms take over at once.
+// Gives up on 3D for this visit: the town's map and the flat dungeons and rooms take over at once.
 function t3Fail(why) {
   if (t3Broken) return;
   console.warn('3D off:', why);
@@ -378,57 +365,20 @@ function t3Create() {
   ren.shadowMap.type = THREE.PCFSoftShadowMap;
   ren.toneMapping = THREE.ACESFilmicToneMapping;
   ren.toneMappingExposure = 1.05;
-  const scene = new THREE.Scene(),
-    cam = new THREE.PerspectiveCamera(34, 1, 0.5, 120),
-    hemi = new THREE.HemisphereLight(0xdfe8ff, 0x4a3c2c, 1.1),
-    sun = new THREE.DirectionalLight(0xffe6c0, 2.4);
-  gfxLight(sun, 2048);
-  Object.assign(sun.shadow.camera, {
-    left: -16,
-    right: 16,
-    top: 16,
-    bottom: -16,
-    near: 1,
-    far: 60,
-  });
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.02;
-  scene.add(hemi, sun, sun.target);
-  scene.fog = new THREE.Fog(0x9fb4c8, 26, 60);
   T3 = {
     ren,
-    scene,
-    cam,
-    hemi,
-    sun,
+    scene: new THREE.Scene(),
     kit: {},
     ready: false,
-    men: new Map(),
     skins: {},
-    lamps: [],
-    glows: [],
-    builds: null,
-    sig: '',
-    look: null,
-    clock: 0,
     vf: 0,
     blank: 0,
     vNext: 0,
   };
-  for (let i = 0; i < 6; i++) {
-    const l = new THREE.PointLight(0xffb860, 0, 7, 1.6);
-    scene.add(l);
-    T3.lamps.push(l);
-  }
   t3LoadAll().then(
     () => {
-      try {
-        t3World();
-        have(T3);
-        T3.ready = true;
-      } catch (e) {
-        t3Fail('the town could not be built: ' + e.message);
-      }
+      have(T3);
+      T3.ready = true;
     },
     e => t3Fail('the art failed to load: ' + (e && e.message)),
   );

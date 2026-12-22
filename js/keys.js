@@ -1,5 +1,5 @@
 // Keyboard play on a computer, and spoken descriptions of the views drawn on a canvas.
-// Town streets and building interiors: arrow keys or WASD walk your champion, Enter or Space
+// The town and building interiors: arrow keys or WASD walk your champion, Enter or Space
 // goes to whoever or whatever is nearest, Escape closes its panel. Battles and dungeons: 1-5 pick
 // a champion, the arrow keys move them (or the party's leader), Escape lets go of them.
 import { t } from './text.js';
@@ -8,10 +8,10 @@ import { R } from './raid.js';
 import { raidSelect } from './raidcontrol.js';
 import { raidOrderMove } from './raidorders.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
-import { IN, iBlocked, inPanel, inTap } from './interior.js';
-import { TW, twBlocked, twPanel, twTap } from './townwalk.js';
-import { NEAR, nearOf } from './nearby.js';
-import { SQ, sqGo } from './square3d.js';
+import { IN, iBlocked, inPanel } from './interior.js';
+import { TW, twPanel } from './townwalk.js';
+import { NEAR, nearOf, nearUse } from './nearby.js';
+import { SQ } from './square3d.js';
 
 const KEY_DIR = {
   ArrowUp: [0, -1],
@@ -29,7 +29,7 @@ let keyRaf = 0;
 /** @type {number[] | null} */
 let stickDir = null;
 
-// Which keyboard-driven view is on screen: 'raid', 'inside', 'town' or ''.
+// Which keyboard-driven view is on screen: 'raid', 'inside', 'square' or ''.
 export function keyScene() {
   const shown = id => {
     const e = document.getElementById(id);
@@ -38,9 +38,8 @@ export function keyScene() {
   if (shown('journal')) return '';
   if (R && shown('rcv')) return 'raid';
   if (IN && shown('icv')) return 'inside';
-  // Stonebridge, in the Town's street view (js/square3d.js).
-  if (SQ.open && shown('townwalk') && TW && TW.sb) return 'square';
-  if (TW && shown('tcv')) return 'town';
+  // The town, Stonebridge (js/square3d.js).
+  if (SQ.open && shown('townwalk') && TW) return 'square';
   return '';
 }
 // Keys go to the game only when no field, list or dialog wants them.
@@ -70,40 +69,33 @@ function keyWalk() {
   keyRaf = 0;
   const dir = keyDir(),
     sc = keyScene();
-  // The Stonebridge preview walks by direction (js/square3d.js).
+  // Stonebridge walks by direction (js/square3d.js), and stands still while it is out of sight.
+  SQ.dir = sc === 'square' ? dir : null;
   if (sc === 'square') {
-    SQ.dir = dir;
     if (dir) keyRaf = requestAnimationFrame(keyWalk);
     return;
   }
-  if (!dir || (sc !== 'town' && sc !== 'inside')) return;
-  const G = sc === 'town' ? TW : IN,
-    you = G.you,
-    blocked = sc === 'town' ? twBlocked : iBlocked;
+  if (!dir || sc !== 'inside') return;
+  const you = IN.you;
   if (you) {
     // Straight on if it is clear, else sliding along whatever is in the way.
     const tries = [dir, [Math.sign(dir[0]), 0], [0, Math.sign(dir[1])]];
     for (const [dx, dy] of tries) {
       if (!dx && !dy) continue;
-      const step = [24, 12].find(st => !blocked(you.x + dx * st, you.y + dy * st));
+      const step = [24, 12].find(st => !iBlocked(you.x + dx * st, you.y + dy * st));
       if (step) {
         you.path = [{ x: you.x + dx * step, y: you.y + dy * step }];
         break;
       }
     }
-    if (G.sel) {
-      G.sel = null;
-      G.arrive = false;
-      G.msg = '';
-      sc === 'town' ? twPanel() : inPanel();
+    if (IN.sel) {
+      IN.sel = null;
+      IN.arrive = false;
+      IN.msg = '';
+      inPanel();
     }
   }
   keyRaf = requestAnimationFrame(keyWalk);
-}
-// The nearest person or place to your champion, as a point to tap, within reach.
-function keyNearest(sc) {
-  const n = nearOf(sc, NEAR.keyReach);
-  return n ? { x: n.x, y: n.y, key: n.key } : null;
 }
 function keyRaid(key) {
   const n = +key;
@@ -148,9 +140,7 @@ export function stickWalk(d) {
   if (d && !keyRaf) keyRaf = requestAnimationFrame(keyWalk);
   if (d || keyDir()) return;
   if (keyScene() === 'square') SQ.dir = null;
-  const sc = keyScene(),
-    you = sc === 'town' ? TW.you : sc === 'inside' ? IN.you : null;
-  if (you) you.path = [];
+  if (keyScene() === 'inside' && IN.you) IN.you.path = [];
 }
 // Letters count the same in either case (W or w).
 const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
@@ -163,7 +153,7 @@ document.addEventListener('keydown', e => {
     if (keyRaid(key)) e.preventDefault();
     return;
   }
-  const G = sc === 'town' || sc === 'square' ? TW : IN;
+  const G = sc === 'square' ? TW : IN;
   if (KEY_DIR[key]) {
     e.preventDefault();
     keysHeld.add(key);
@@ -172,11 +162,11 @@ document.addEventListener('keydown', e => {
     (key === 'Enter' || key === ' ') &&
     !(/** @type {Element} */ (e.target).closest('button, a, [data-ta], [data-ia]'))
   ) {
-    const p = keyNearest(sc);
-    if (p) {
+    // The nearest person or place within reach.
+    const n = nearOf(sc, NEAR.keyReach);
+    if (n) {
       e.preventDefault();
-      if (sc === 'square') sqGo(p.key);
-      else sc === 'town' ? twTap(p.x, p.y) : inTap(p.x, p.y);
+      nearUse(sc, n);
     }
   } else if (key === 'Escape' && G.sel) {
     G.sel = null;
@@ -189,9 +179,7 @@ document.addEventListener('keyup', e => {
   const key = keyOf(e);
   if (!keysHeld.delete(key) || keyDir()) return;
   if (keyScene() === 'square') SQ.dir = null;
-  const sc = keyScene(),
-    you = sc === 'town' ? TW.you : sc === 'inside' ? IN.you : null;
-  if (you) you.path = [];
+  if (keyScene() === 'inside' && IN.you) IN.you.path = [];
 });
 window.addEventListener('blur', () => keysHeld.clear());
 
@@ -218,13 +206,11 @@ function sayScene(sc) {
       t('say.keys'),
     ].join(' ');
   }
-  const G = sc === 'town' ? TW : IN,
-    you = G.you,
-    near = G.men
+  const you = IN.you,
+    near = IN.men
       .filter(m => m !== you && m.c && Math.hypot(m.x - you.x, m.y - you.y) < 220)
       .map(m => m.c.name);
-  const where =
-    sc === 'town' ? t('say.town', { name: you.c.name }) : t('say.inside', { place: IN.name });
+  const where = t('say.inside', { place: IN.name });
   return (
     where +
     ' ' +
@@ -236,7 +222,7 @@ function sayScene(sc) {
 setInterval(() => {
   const sc = keyScene();
   if (!sc) return;
-  const id = { raid: 'rcv', inside: 'icv', town: 'tcv', square: 't3c' }[sc],
+  const id = { raid: 'rcv', inside: 'icv', square: 't3c' }[sc],
     cv = byId(id);
   let d = document.getElementById('cvsay');
   if (!d) {

@@ -7,8 +7,8 @@ module.exports = {
         fight(1, true);
         R.speed = 0;
         const m = R.mist;
-        R.t = 19;
-        m.hunt = 40;
+        R.t = 5 * m.hour; // it rains from the fifth hour
+        m.rollAt = 1e9;
         const bosses = R.gobs.filter(g => g.boss);
         const old = bosses.map(g => g.y);
         const visit = site => {
@@ -25,7 +25,7 @@ module.exports = {
           m.fatigue > 2 * gain,
           bosses.length,
           bosses.every((g, i) => g.y !== old[i]),
-          R.t > 19 && R.t < 20,
+          R.t > 750 && R.t < 751,
         ];
       });
       eq(a[0], ['woods', 'Rain', 3, 2, 'Thornbound'], 'west');

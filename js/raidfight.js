@@ -4,7 +4,6 @@ import { loadInfo, itemWeight } from './pack.js';
 // js/raidskills.js. Started by js/raid.js.
 // ---------- simulation ----------
 import { tickContract } from './contracts.js';
-import { dispatchHunt } from './mistfoes.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
 import { SUPPORT } from './skills.js';
@@ -17,7 +16,7 @@ import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
-import { dClear, dMoveTo, dWalk, delveDone, delveStep, delveUnit } from './delve.js';
+import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
 
 export function raidAlive() {
@@ -81,9 +80,10 @@ export function raidHurtGob(g, d, u, kind) {
           raidToast(t('field.noGear', { name: gradeName(gear) }));
         else {
           R.mist.gear.push(gear);
-          raidToast(t('raid.mist.found', { item: gradeName(gear) }));
+          note(R, t('raid.mist.found', { item: gradeName(gear) }));
         }
       }
+      if (g.boss) note(R, t('trip.slew', { name: kindOf(g).n }));
     }
     // Necromancers raise some of the fallen to fight for the party.
     if (
@@ -211,16 +211,17 @@ export function raidHurtUnit(u, d, from, kind) {
     col: kind === 'ail' ? '#ff4d5e' : '#ff8a7a',
     t: 0.8,
   });
-  if (u.hp <= 0) {
-    u.hp = 0;
-    u.dead = true;
-    u.diedAt = R.map.camps.findIndex(k => !k.freed);
-    if (!u.clone) raidToast(t('raid.fell', { name: u.name }));
-    else if (u.minion) raidToast(t('raid.crumbles', { name: u.name }));
-    emit('fx', 'burst', u.x, u.y, '#9a948c', 14, 60);
-    emit('fx', 'shake', 5);
-    R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
-  }
+  if (u.hp <= 0) raidFall(u, t(u.minion ? 'raid.crumbles' : 'raid.fell', { name: u.name }));
+}
+// Champion u falls. (Shadow clones and the risen go the same way, clones without a word.)
+export function raidFall(u, say) {
+  u.hp = 0;
+  u.dead = true;
+  u.diedAt = R.map.camps.findIndex(k => !k.freed);
+  if (!u.clone || u.minion) raidToast(say);
+  emit('fx', 'burst', u.x, u.y, '#9a948c', 14, 60);
+  emit('fx', 'shake', 5);
+  R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
 }
 // Monster w has noticed the party: it wakes with its own pack, and any sleeping monster standing
 // within RAID.packCall of one of them joins in. The rest of the room sleeps on, so a careful
@@ -437,10 +438,15 @@ const inReachOf = (g, u) =>
   !g.dead && rdist(g, u) <= (g.rng || 22) + RAID.calmReach && (!R.ex || dClear(g, u));
 // Who the party marches behind: the tank, else the first still standing.
 const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
-import { mistMeals } from './mist.js';
+import { mistMeals, note } from './mist.js';
 import { tickCamp, toggleCamp, huntersAt, exhausted } from './camping.js';
+import { buryFallen, tripAmbush } from './trip.js';
+import { byItself, tripMind } from './tripmind.js';
+// The player's Camp button. Waking the party puts the player in charge: left to itself it would
+// go straight back to bed.
 export function raidCamp() {
   if (!R?.mist || R.over || !R.speed) return;
+  if (R.mist.sleepUntil) byItself(R, false);
   raidToast(toggleCamp(R));
   emit('mist:step');
 }
@@ -450,14 +456,16 @@ export function raidStep(dt) {
   for (const k in R.buff) R.buff[k] = Math.max(0, R.buff[k] - dt);
   for (const k in R.debuff) R.debuff[k] = Math.max(0, R.debuff[k] - dt);
   R.msgT = Math.max(0, R.msgT - dt);
+  // Hunger comes first: whoever starves now takes no part in the rest of the step.
+  if (R.mist) mistMeals(R, dt);
   const alive = raidAlive();
   if (!alive.length) return raidFinish(R.won);
   if (R.mist) {
-    mistMeals(R, dt);
+    delveLead();
     const m = R.mist;
     if (
       S.watchtower &&
-      m.hunt < (m.duration || 90) &&
+      m.hunt < m.duration &&
       R.t >= m.hunt - 4 &&
       R.t < m.hunt &&
       m.warned !== m.hunt &&
@@ -465,22 +473,14 @@ export function raidStep(dt) {
     ) {
       m.warned = m.hunt;
       raidToast(
-        t(huntersAt(m, m.hunt) === 2 ? 'raid.mist.tower2' : 'raid.mist.tower1', {
+        t(huntersAt(R, m.hunt) === 2 ? 'raid.mist.tower2' : 'raid.mist.tower1', {
           left: Math.ceil(m.hunt - R.t),
         }),
       );
     }
-  }
-  if (R.mist && R.t >= R.mist.hunt) {
-    const count = huntersAt(R.mist, R.mist.hunt);
-    R.mist.hunt += 14;
-    const hunters = dispatchHunt(R, alive, count);
-    if (hunters.length)
-      raidToast(hunters.length === 2 ? t('raid.mist.hunt2') : t('raid.mist.hunt1'));
-  }
-  if (R.mist) {
-    const event = tickCamp(R, dt);
-    if (event) raidToast(event);
+    tripAmbush(R, alive);
+    tickCamp(R, dt);
+    tripMind(R, dt);
   }
   let aggro = raidAggro(),
     kills = R.killed;
@@ -912,8 +912,9 @@ export function raidStep(dt) {
   }
   if (R.mist) {
     tickContract(R, dt);
+    if (dead) buryFallen(R);
     if (dead >= RAID.loseDead || dead === R.units.length) raidFinish(false);
-    else if (R.t >= (R.mist.duration || 90)) raidFinish(true);
+    else if (R.t >= R.mist.duration) raidFinish(true);
     else emit('mist:step');
     return;
   }

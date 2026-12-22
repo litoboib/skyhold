@@ -13,7 +13,6 @@ import { PLACES } from './stonebridgeplaces.js';
 import { STAIRS, TERRACE, heightAt, route, walk } from './stonebridge.js';
 import {
   GFX_VIEWS,
-  PACK_WAIT,
   T3,
   camAim,
   gfxLight,
@@ -23,13 +22,18 @@ import {
   t3Fit,
   t3Verify,
 } from './town3d.js';
-import { t3Man } from './town3dfig.js';
+import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
 import { TW, twPanel, twReach } from './townwalk.js';
+import { sqWorks } from './square3dworks.js';
+import { nightAdd, nightClear, sqNight } from './square3dnight.js';
+import { folkStep } from './townsfolk.js';
+import { sqFolk, sqFolkAt, sqOverlay } from './square3dfolk.js';
 import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 
 // How far out the district reaches (its places are within 52 of the middle), how fast your
-// champion runs (units a second) and where they start: just south of the fountain.
-const SQV = { reach: 58, speed: 4.5, start: [0, 11] };
+// champion runs (units a second), where they start: just south of the fountain; and how long the
+// loading screen waits for the models at most (ms).
+export const SQV = { reach: 58, speed: 4.5, start: [0, 11], wait: 20000, shade: 28 };
 // The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
 // stand in, where in it (across and along its open front, as parts of its half-width and
 // half-depth: 0, 0 is its middle, 0, 1 its front edge), the animation they stand with and the one
@@ -251,7 +255,7 @@ function squareInlay(scene) {
   mosaic.position.y = 0.022;
   scene.add(mosaic);
 }
-// The square's flower tubs, leafy crowns and lamplight share geometry or textures.
+// The square's flower tubs, lamplight and fountain water share geometry or textures.
 function squareLife(scene, hemi, sun) {
   let seed = 4241,
     time = 0;
@@ -301,8 +305,7 @@ function squareLife(scene, hemi, sun) {
     flowers = [],
     pots = [],
     bands = [],
-    lamps = [],
-    crowns = [];
+    lamps = [];
   function plant(x, z, h, r) {
     for (let i = 0; i < 26; i++) {
       const a = i * 2.4,
@@ -335,18 +338,9 @@ function squareLife(scene, hemi, sun) {
         plant(px, pz, 0.53, 0.31);
       }
     }
-    if (name === 'tree-square') {
-      const p = [];
-      for (let i = 0; i < 290; i++) {
-        const a = i * 2.4,
-          h = rand() * 2 - 1,
-          r = (2.15 + rand() * 0.64) * Math.sqrt(1 - h * h);
-        p.push(x + r * Math.cos(a), 4.48 + h * 1.57, z + r * Math.sin(a));
-      }
-      crowns.push({ x, z, points: dots(p, leaf, 1.15, 0xc2c899) });
+    if (name === 'tree-square')
       for (let i = 0; i < 8; i++)
         plant(x + Math.cos((i * tau) / 8) * 0.96, z + Math.sin((i * tau) / 8) * 0.96, 0.18, 0.48);
-    }
   }
   for (const list of [pots, bands]) {
     const mesh = solid(THREE.mergeGeometries(list), lambert(list === pots ? 0x79442a : 0xc2995b));
@@ -381,8 +375,7 @@ function squareLife(scene, hemi, sun) {
   water.rotation.x = -Math.PI / 2;
   water.position.y = 2.17;
   scene.add(water);
-  const ripples = [],
-    drops = dots(new Float32Array(8 * 58 * 3), glow, 0.13, 0xc3faff);
+  const drops = dots(new Float32Array(8 * 58 * 3), glow, 0.13, 0xc3faff);
   drops.frustumCulled = false;
   Object.assign(drops.material, {
     transparent: true,
@@ -390,39 +383,56 @@ function squareLife(scene, hemi, sun) {
     alphaTest: 0.03,
     blending: THREE.AdditiveBlending,
   });
-  const ring = new THREE.RingGeometry(0.93, 1, 32);
-  for (let i = 0; i < 8; i++) {
-    const a = (i * tau) / 8;
-    const wave = new THREE.Mesh(
-      ring,
-      new THREE.MeshBasicMaterial({ color: 0xb9ffff, transparent: true, depthWrite: false }),
-    );
-    wave.position.set(2.38 * Math.cos(a), 2.19, 2.38 * Math.sin(a));
-    wave.rotation.x = -Math.PI / 2;
-    scene.add(wave);
-    ripples.push(wave);
-  }
+  // Eight rings that widen and fade where the streams land: one mesh, so one thing to draw.
+  const ring = new THREE.RingGeometry(0.93, 1, 32).rotateX(-Math.PI / 2),
+    ringAt = ring.attributes.position,
+    waves = new THREE.Mesh(
+      THREE.mergeGeometries(Array(8).fill(ring)),
+      new THREE.MeshBasicMaterial({
+        color: 0xb9ffff,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+      }),
+    ),
+    waveAt = waves.geometry.attributes.position,
+    waveFade = new THREE.Float32BufferAttribute(new Float32Array(waveAt.count * 4).fill(1), 4);
+  waves.geometry.setAttribute('color', waveFade);
+  waves.position.y = 2.19;
+  waves.frustumCulled = false;
+  scene.add(waves);
+  // Leaves, flowers and water take no light of their own accord: they darken with the hour here.
+  const unlit = scene.children
+    .filter(o => (o.isPoints && o !== halos) || o === water || o === waves)
+    .map(o => ({ color: o.material.color, day: o.material.color.clone() }));
   let phase = '';
   return dt => {
     if (tfxOn()) time += dt;
     const weather = wxNow(),
       night = weather.phase === 'night',
       twilight = ['dawn', 'dusk'].includes(weather.phase);
-    if (phase !== weather.phase) {
-      phase = weather.phase;
+    if (phase !== weather.phase + weather.k) {
+      phase = weather.phase + weather.k;
+      const wet = ['rain', 'storm', 'snow', 'fog'].includes(weather.k),
+        misty = weather.k === 'fog';
       sun.color.set(night ? 0x9fbaff : twilight ? 0xffa463 : 0xffe0b3);
-      sun.intensity = night ? 0.72 : twilight ? 1.8 : 2.15;
-      hemi.intensity = night ? 0.84 : twilight ? 1.28 : 1.65;
+      sun.intensity = night ? 0.95 : twilight ? 1.8 : 2.15;
+      hemi.intensity = night ? 1.15 : twilight ? 1.28 : 1.65;
+      for (const u of unlit) {
+        u.color.copy(u.day).multiplyScalar(night ? 0.2 : twilight ? 0.7 : 1);
+        if (night) u.color.b *= 1.35;
+      }
       scene.background.set(night ? 0x182139 : twilight ? 0xa07d77 : 0x798a98);
+      // Bad weather: a grey sky and a weaker sun, and fog closes in.
+      if (wet) {
+        sun.intensity *= 0.55;
+        scene.background.lerp(new THREE.Color(0x7a8088), night ? 0.15 : 0.55);
+      }
+      scene.fog.near = misty ? 9 : 19;
+      scene.fog.far = misty ? 27 : 49;
       scene.fog.color.copy(scene.background);
       halos.material.opacity = night ? 1 : twilight ? 0.8 : 0.42;
     }
-    for (const c of crowns)
-      c.points.visible = !obstacles.some(
-        o =>
-          o.hidden &&
-          Math.hypot(o.root.matrix.elements[12] - c.x, o.root.matrix.elements[14] - c.z) < 0.05,
-      );
     const distance = p => (p[0] - SQ.x) ** 2 + (p[2] - SQ.z) ** 2;
     lamps.sort((a, b) => distance(a) - distance(b));
     lights.forEach((l, i) => {
@@ -436,10 +446,12 @@ function squareLife(scene, hemi, sun) {
     const attr = drops.geometry.attributes.position;
     for (let i = 0; i < 8; i++) {
       const a = (i * tau) / 8,
-        w = ripples[i],
         f = (time * 1.5 + i * 0.36) % 1;
-      w.scale.setScalar(0.08 + f * 0.45);
-      w.material.opacity = 0.9 * (1 - f);
+      for (let j = 0, k = i * ringAt.count; j < ringAt.count; j++, k++) {
+        waveAt.setX(k, 2.38 * Math.cos(a) + ringAt.getX(j) * (0.08 + f * 0.45));
+        waveAt.setZ(k, 2.38 * Math.sin(a) + ringAt.getZ(j) * (0.08 + f * 0.45));
+        waveFade.setW(k, 0.9 * (1 - f));
+      }
       for (let j = 0; j < 58; j++) {
         const u = (j / 58 + time * 1.14) % 1,
           r = 1.21 + 1.17 * u,
@@ -452,7 +464,7 @@ function squareLife(scene, hemi, sun) {
         );
       }
     }
-    attr.needsUpdate = true;
+    attr.needsUpdate = waveAt.needsUpdate = waveFade.needsUpdate = true;
   };
 }
 
@@ -584,6 +596,8 @@ function sqBuild() {
   if (!GFX_VIEWS.some(v => v.id === 'sq'))
     GFX_VIEWS.push({ id: 'sq', light: () => SQ.sun, scene: () => SQ.scene });
   // The town's places, its building lots and the portal.
+  nightClear();
+  crowds.length = 0;
   sbPlaces(scene);
   SQ.scene = scene;
   sqFig();
@@ -595,14 +609,13 @@ function sqBuild() {
 // Your champion: the one you walk as (js/townwalk.js), drawn again when you choose another.
 function sqFig() {
   const c = (TW && TW.you && TW.you.c) || allC()[0];
-  if (!c || (SQ.fig && SQ.fig.c === c)) return;
+  if (!c || (SQ.fig && !t3Stale(SQ.fig, c))) return;
   if (SQ.fig) {
     SQ.scene.remove(SQ.fig.g);
     t3Free(SQ.fig.g);
   }
   const f = t3Man({ c, x: 0, y: 0 }, SQ.scene);
   f.ring.material.color.set('#ffd34d');
-  f.c = c;
   SQ.fig = f;
 }
 // Downloads the owner's models (where there are any) and puts each in all its places.
@@ -626,53 +639,62 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       SQ.loaded++;
       sqLoadShow();
     };
+  // The loading screen waits for each model, but not for ever: one that is late (a slow
+  // connection) takes its grey shape's place whenever it comes.
+  const fetchIn = (/** @type {string} */ name, /** @type {(g: any) => void} */ put) =>
+    Promise.race([
+      loader
+        .loadAsync(/** @type {string} */ (townUrl(name)))
+        .then((/** @type {any} */ g) => {
+          if (SQ.scene === scene) put(g);
+        })
+        .catch((/** @type {any} */ e) =>
+          console.warn('Town model ' + name + ' failed to load:', e),
+        ),
+      new Promise(ok => setTimeout(ok, SQV.wait)),
+    ]).then(done);
   for (const name of names)
-    Promise.race([
-      loader.loadAsync(/** @type {string} */ (townUrl(name))),
-      new Promise(ok => setTimeout(ok, PACK_WAIT)),
-    ])
-      .then(g => {
-        if (!g || SQ.scene !== scene) return;
-        const tint = PLACES.models[name].tint;
-        g.scene.traverse(o => {
-          if (!o.isMesh) return;
-          o.material = new THREE.MeshLambertMaterial({ map: o.material.map });
-          o.material.color.setScalar(tint);
-          o.castShadow = o.receiveShadow = true;
-        });
-        for (const m of byKind[name]) {
-          const o = g.scene.clone();
-          o.matrixAutoUpdate = false;
-          o.matrix.copy(placeMatrix(m));
-          o.matrixWorldNeedsUpdate = true;
-          scene.add(o);
-          registerPlace(o, name);
+    fetchIn(name, g => {
+      const tint = PLACES.models[name].tint;
+      g.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const { map, emissiveMap } = o.material;
+        o.material = new THREE.MeshLambertMaterial({ map });
+        o.material.color.setScalar(tint);
+        // Its lit windows, dark until dusk (js/square3dnight.js).
+        if (emissiveMap) {
+          o.material.emissiveMap = emissiveMap;
+          o.material.emissive.set(0xffffff);
+          o.material.emissiveIntensity = 0;
         }
-        const s = SQ.standIns[name];
-        if (s) {
-          const k = obstacles.findIndex(o => o.root === s);
-          if (k >= 0) obstacles.splice(k, 1);
-          scene.remove(s);
-          t3Free(s);
-          delete SQ.standIns[name];
-        }
-        if (name in stairs) {
-          stairs[name] = true;
-          if (stairs['stair-grand'] && stairs['stair-small']) SQ.steps.visible = false;
-        }
-      })
-      .catch(e => console.warn('Town model ' + name + ' failed to load:', e))
-      .finally(done);
-  for (const k of keepers)
-    Promise.race([
-      loader.loadAsync(/** @type {string} */ (townUrl(k.model))),
-      new Promise(ok => setTimeout(ok, PACK_WAIT)),
-    ])
-      .then(g => {
-        if (g && SQ.scene === scene) sqKeeper(k, g, byKind[k.at][0]);
-      })
-      .catch(e => console.warn('Town model ' + k.model + ' failed to load:', e))
-      .finally(done);
+        o.castShadow = o.receiveShadow = true;
+      });
+      const placed = [];
+      for (const m of byKind[name]) {
+        const o = g.scene.clone();
+        o.matrixAutoUpdate = false;
+        o.matrix.copy(placeMatrix(m));
+        o.matrixWorldNeedsUpdate = true;
+        scene.add(o);
+        registerPlace(o, name);
+        nightAdd(o, name);
+        placed.push(o);
+      }
+      if (CROWD.test(name)) crowdAdd(scene, g.scene, placed);
+      const s = SQ.standIns[name];
+      if (s) {
+        const k = obstacles.findIndex(o => o.root === s);
+        if (k >= 0) obstacles.splice(k, 1);
+        scene.remove(s);
+        t3Free(s);
+        delete SQ.standIns[name];
+      }
+      if (name in stairs) {
+        stairs[name] = true;
+        if (stairs['stair-grand'] && stairs['stair-small']) SQ.steps.visible = false;
+      }
+    });
+  for (const k of keepers) fetchIn(k.model, g => sqKeeper(k, g, byKind[k.at][0]));
 }
 // A shopkeeper in their building, facing out of its front, as tall as your champion.
 function sqKeeper(
@@ -781,7 +803,14 @@ export function sqFrame(/** @type {number} */ dt) {
     sqBuild();
   }
   sqStep(dt);
+  // Your champion as the rest of the town sees them (js/townsfolk.js).
+  Object.assign(TW.you, { x: SQ.x, z: SQ.z, mv: SQ.mv });
+  folkStep(dt);
   sqDraw(dt);
+}
+/** Stands your champion at a spot at once (walking as someone else, who is already there). */
+export function sqStand(/** @type {number} */ x, /** @type {number} */ z) {
+  Object.assign(SQ, { x, z, path: [], arrive: false, stuck: false });
 }
 /**
  * Goes to a place (a tap on it, its button when near, the Enter key): walks to its front, where
@@ -799,10 +828,28 @@ export function sqGo(place) {
   SQ.path = route(SQ.x, SQ.z, place.door[0], place.door[1]);
   if (!SQ.path.length) sqArrive();
 }
+/**
+ * Goes to someone in town: they stop and wait, and the talk panel opens beside them.
+ * @param {import('./townsfolk.js').Folk} m
+ */
+export function sqMeet(m) {
+  TW.sel = { m };
+  TW.msg = '';
+  twPanel();
+  const d = Math.hypot(SQ.x - m.x, SQ.z - m.z),
+    k = 0.95 / (d || 1);
+  SQ.stuck = false;
+  SQ.arrive = true;
+  SQ.path = d < 1.3 ? [] : route(SQ.x, SQ.z, m.x + (SQ.x - m.x) * k, m.z + (SQ.z - m.z) * k);
+  if (!SQ.path.length) sqArrive();
+}
 // At a tapped place: its panel opens (js/townwalk.js).
 function sqArrive() {
   if (!SQ.arrive) return;
   SQ.arrive = false;
+  // Turned to whoever you came to talk to.
+  const m = TW?.sel?.m;
+  if (m) SQ.yaw = Math.atan2(m.x - SQ.x, m.z - SQ.z);
   twReach();
 }
 // Your champion walks: the stick or the keys steer, else they follow the corners of a tap's way.
@@ -858,6 +905,8 @@ function sqDraw(/** @type {number} */ dt) {
   if (T3.ren.domElement.parentNode !== host) host.prepend(T3.ren.domElement);
   sqFig();
   sbPlaces(SQ.scene);
+  sqWorks(SQ.scene);
+  sqNight(SQ.scene, dt);
   const W = host.clientWidth,
     H = host.clientHeight,
     f = SQ.fig;
@@ -868,14 +917,10 @@ function sqDraw(/** @type {number} */ dt) {
   let turn = SQ.yaw - f.o.rotation.y;
   turn = Math.atan2(Math.sin(turn), Math.cos(turn));
   f.o.rotation.y += turn * Math.min(1, dt * 12);
-  const want = SQ.mv ? 'run' : 'idle';
-  if (want !== f.cur) {
-    f.act[want].reset().fadeIn(0.15).play();
-    f.act[f.cur].fadeOut(0.15);
-    f.cur = want;
-  }
+  t3Pace(f, SQ.mv ? 'run' : 'idle');
   if (SET.anim !== false) f.mixer.update(dt);
   sqKeepers(dt);
+  sqFolk(SQ.scene, dt);
   // The camera eases after your champion, up and down the stairs too.
   const look = SQ.look,
     k = Math.min(1, dt * 5);
@@ -890,20 +935,26 @@ function sqDraw(/** @type {number} */ dt) {
   offset.add(look);
   SQ.cam.lookAt(look);
   clearSight(SQ.cam, y);
+  crowdDraw(SQ.cam);
   sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
   SQ.cam.updateMatrixWorld();
   SQ.sun.position.set(look.x - 9, look.y + 22, look.z + 12);
   SQ.sun.target.position.copy(look);
   animateSquare?.(dt);
   T3.ren.render(SQ.scene, SQ.cam);
+  sqOverlay(SQ.cam, W, H);
+  // The Mist closes in at the edge of the district.
+  host.classList.toggle('mistEdge', Math.hypot(SQ.x, SQ.z) > SQV.reach - 2);
   // A picture that stays blank turns 3D off (js/town3d.js).
   t3Verify();
 }
-// A tap on the view: on a place, walk to it.
+// A tap on the view: on someone or on a place, walk to them.
 export function sqTap(/** @type {number} */ px, /** @type {number} */ py) {
   if (!SQ.open || !SQ.cam) return;
   const r = /** @type {HTMLElement} */ (SQ.host).getBoundingClientRect(),
     ray = new THREE.Raycaster();
+  const who = sqFolkAt(px - r.left, py - r.top);
+  if (who) return sqMeet(who);
   ray.setFromCamera(
     new THREE.Vector2(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1),
     SQ.cam,
@@ -1000,6 +1051,66 @@ function lift(/** @type {PointerEvent} */ e) {
 window.addEventListener('pointerup', lift, true);
 window.addEventListener('pointercancel', lift, true);
 window.addEventListener('blur', () => fingers.clear());
+
+// ---------- many of a kind ----------
+// The small things that stand all over town. The graphics chip draws every one of a kind in one go
+// (the number of separate things to draw is the main cost on phones); a copy that must fade is
+// drawn on its own meanwhile.
+const CROWD = /^(bench|lamp|tree-|market-stall|terrace-wall)/;
+/** @type {{ meshes: any[], copies: { o: any, at: any, ball: any }[], shown: string }[]} */
+const crowds = [];
+function crowdAdd(scene, model, placed) {
+  model.updateMatrixWorld(true);
+  const parts = [];
+  model.traverse(p => {
+    if (p.isMesh) parts.push(p);
+  });
+  crowds.push({
+    meshes: parts.map(p => {
+      const m = new THREE.InstancedMesh(p.geometry, p.material, placed.length);
+      m.userData.part = p.matrixWorld.clone();
+      m.castShadow = m.receiveShadow = true;
+      m.frustumCulled = false; // (crowdDraw picks which copies are in view)
+      scene.add(m);
+      return m;
+    }),
+    copies: placed.map(o => ({
+      o,
+      at: o.matrix.clone(),
+      ball: new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()),
+    })),
+    shown: '',
+  });
+}
+// Which copies are drawn now: those in view, and those whose shadow may fall into it.
+function crowdDraw(cam) {
+  cam.updateMatrixWorld();
+  const view = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+    ),
+    alone = new Set(obstacles.filter(o => o.hidden).map(o => o.root)),
+    at = new THREE.Matrix4();
+  for (const c of crowds) {
+    const now = c.copies.filter(p => {
+      p.o.visible = alone.has(p.o);
+      return (
+        !p.o.visible &&
+        (Math.hypot(p.ball.center.x - SQ.look.x, p.ball.center.z - SQ.look.z) <
+          SQV.shade + p.ball.radius ||
+          view.intersectsSphere(p.ball))
+      );
+    });
+    const shown = now.map(p => c.copies.indexOf(p)).join();
+    if (shown === c.shown) continue;
+    c.shown = shown;
+    for (const m of c.meshes) {
+      now.forEach((p, i) => m.setMatrixAt(i, at.multiplyMatrices(p.at, m.userData.part)));
+      m.count = now.length;
+      m.visible = !!now.length;
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
 
 // Each placement needs its own materials so a single obstructing roof can fade.
 const obstacles = [];

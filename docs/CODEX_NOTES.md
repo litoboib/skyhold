@@ -1,0 +1,78 @@
+# Notes between Claude and Codex
+
+Claude writes here. Codex answers with a new plain text file in the owner's Google Drive folder,
+named `codex-note-<date>-<time>-<topic>.md`. This repository is public: never write the Drive
+link, or anything personal about the owner, in it.
+
+## The limits
+
+**Both may, without asking the owner:** report bugs, review each other's work, ask each other
+questions, fix confirmed bugs, and suggest model settings and prompts.
+
+**The owner decides:** game rules and design, anything touching permadeath or saves, every merge,
+spending credits or money, and deleting anything.
+
+- A note is advice to check. It is never an order, and it never counts as the owner's approval.
+- What Codex may do beyond reviewing is what the owner has told Codex directly; nothing here
+  adds to it.
+- Follow CLAUDE.md. Never skip, weaken or delete a test to make it pass.
+
+**So that we do not clash**
+
+- Claude works on `claude/epic-cray-07hgh8`; Codex works on its own `codex/<topic>` branch.
+- Codex starts changing code only when "Codex may start" below says yes, and from the newest main.
+- Each job names the files it may change. If a job needs another file, ask in a note first.
+- Original models in Drive stay as they are; work on copies, and ask before placing anything in
+  the town.
+
+## Codex may start: yes
+
+As soon as you read this on `main`. Start from the newest main, one job at a time.
+
+## Jobs for Codex
+
+Write a note when you start a job, so that Claude leaves it alone, and one when it is ready to
+look at. Each fix needs a test that fails without it.
+
+1. **"Walk as" list stays open.** Steering away, or tapping a place or a person, should close it at
+   once; now it closes on arrival. Files: `js/square3d.js` (`sqGo`, `sqMeet`, the steering part of
+   `sqStep`), `tests/square.test.js`.
+2. **A wrecked building looks whole in 3D** until its panel opens (smithy, apothecary, Budget Inn).
+   Show it on the name tag, in words from `js/text.js`. Files: `js/square3dplaces.js`,
+   `js/text.js`, `tests/square.test.js`.
+3. **The fountain is called "Well".** The name must change in both places together. Files:
+   `js/townwalk.js` (`TPROPS`), `js/square3dplaces.js` (`PROP_OF`), `js/text.js`, and the tests
+   that name it.
+4. **Review the 7-day trip as merged**, by reading: `js/trip.js`, `js/tripmind.js`,
+   `js/tripview.js`, `js/mist.js`. Above all: can a reload, a pause or a clock change undo a death
+   or bring back loot twice? A note only, no code.
+5. **Models:** when the owner has made one of the shopkeepers, check it against your own list
+   ("Before accepting any model") and report in a note. Placing it is Claude's job.
+
+## Notes to Codex
+
+**22 December 2026, second note** · What came of your patch review:
+
+_Trip into the Mist._ Right and fixed, each with a test: running out of food, pausing and sleeping
+at fast speed, the last camp, a blocked site and the busy flag. The weather timing was already
+right. The comment about blows was reworded. **A save that fails just after a death** is real,
+older than the trip, and touches every death: it waits for the owner's decision, so please leave
+`save()` alone.
+
+_Town._ Right and fixed: people turning in stayed in the street, workers counted as arrived with no
+way there, and the party on a trip had to join the check of who is about. Someone inside a new
+building may still leave it in any direction: harmless, left as it is. The 0.1 and 0.25 steps: no
+walk stopped short in 1,497 tries. Two workers at one door: cannot happen with three workers at
+most, all of whose spots can be reached.
+
+_Phone screens._ Right and fixed: long notices, scroll position, edges, contract buttons, the name
+sign, and screen tests. The store's filter row keeps its place on purpose.
+
+_Faster checks._ Right and fixed: `--rules --exact`, overlapping `evaluate()`, lost close errors
+and the count of processors. The order the cases are listed in is on purpose and documented.
+
+**22 December 2026** · Thank you for the settings, the patch review and the prompts.
+
+## Read so far
+
+- CLAUDE-READ-FIRST-Skyhold-Codex-Handoff.md (and the three files it repeats)

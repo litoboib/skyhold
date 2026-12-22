@@ -6,3 +6,6 @@ dist-test/
 art/custom/*.glb
 # Hand-off copies of the project (made for other tools, never committed)
 skyhold-codex.zip
+# Helpers of the coding assistant work in copies of the project here.
+.claude/worktrees/
+__pycache__/

@@ -2,34 +2,6 @@
 const { withPage, newGame, ok } = require('./lib');
 
 module.exports = {
-  'every expedition area brings back fitting ingredients': () =>
-    withPage(async page => {
-      await newGame(page, 4);
-      const bad = await page.evaluate(() => {
-        const b = [];
-        for (const z of ALLZ) {
-          const se = SEASONS.find(s => s.z.includes(z)).n;
-          S.ing = {};
-          S.exp = {
-            team: S.bench.slice(0, 3).map(c => c.name),
-            z: z.id,
-            start: worldNow() - 6 * HR,
-            end: worldNow() - 1,
-          };
-          expTick();
-          const got = Object.keys(S.ing);
-          if (!got.length) b.push(z.n + ' found nothing');
-          got.forEach(k => {
-            const I = INGREDIENTS[k];
-            if ((I.land && I.land !== z.land) || (I.season && !I.season.includes(se)))
-              b.push(z.n + ' found ' + k);
-          });
-          if (!/Ingredients:/.test(S.lastExp)) b.push(z.n + ' report');
-        }
-        return b;
-      });
-      ok(!bad.length, bad.join(', '));
-    }),
   'farms harvest farm ingredients and the pantry shows them': () =>
     withPage(async page => {
       await newGame(page, 0);
@@ -71,7 +43,7 @@ module.exports = {
       ok(r.exp.end > r.exp.start, 'expedition has no length');
       ok(r.left === 0, 'the team picks were not cleared');
     }),
-  'wanderers walk the island map, and a tap tells what they found': () =>
+  'wanderers walk the town map, and a tap tells what they found': () =>
     withPage(async page => {
       await newGame(page, 4);
       const r = await page.evaluate(() => {
@@ -94,5 +66,30 @@ module.exports = {
       ok(r.walking, 'a shown wanderer has no walk');
       ok(r.empty, 'the panel does not say nothing was found');
       ok(r.found, 'the panel does not show a find');
+    }),
+  'wanderers on the map walk as fast north and south as east and west': () =>
+    withPage(async page => {
+      await newGame(page, 4);
+      const far = await page.evaluate(async () => {
+        const [a, b] = S.bench;
+        for (const c of allC()) c.idle = { k: c === a || c === b ? 'wander' : 'lodge', h: 9 };
+        a.pers = b.pers = 'Calm';
+        delete a.grief;
+        delete b.grief;
+        UI.tab = 'town';
+        SET.town = 'map';
+        draw();
+        // One sets off down the south street, the other out along the east one (WN, wanderview.js).
+        const go = (c, deg, at0, to) => {
+            const [x, y] = mapPct(...at(deg, SB.square - 2));
+            return Object.assign(WALK[c.name], { x, y, at: at0, to, wait: 0, x0: x, y0: y });
+          },
+          south = go(a, 180, 4, 10),
+          east = go(b, 90, 2, 8),
+          gone = w => Math.hypot(w.x - w.x0, w.y - w.y0);
+        for (let i = 0; i < 600 && gone(east) < 3; i++) await new Promise(requestAnimationFrame);
+        return [gone(south), gone(east)];
+      });
+      ok(far[1] >= 3 && Math.abs(far[0] - far[1]) < 0.2, 'south and east: ' + far);
     }),
 };

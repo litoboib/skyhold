@@ -1,14 +1,15 @@
 /* Stonebridge (js/square3d.js): the Great Square in 3D, in the Town's street view. */
-#townwalk.sb #tcv {
-  display: none;
-}
-#townwalk.sb > canvas {
+#townwalk > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
   touch-action: none;
+}
+/* Names, bubbles and rain, over the 3D view (js/square3dfolk.js); taps go through it. */
+#townwalk > #tcv {
+  pointer-events: none;
 }
 #townwalk #sqload {
   z-index: 5;
@@ -43,7 +44,7 @@
 }
 #townwalk .sqLens {
   position: absolute;
-  right: max(8px, env(safe-area-inset-right));
+  right: 8px;
   top: 8px;
   display: flex;
   gap: 3px;
@@ -58,8 +59,8 @@
     21px Georgia,
     serif;
   padding: 0;
-  width: 39px;
-  height: 39px;
+  width: 40px;
+  height: 40px;
   box-shadow: 0 2px 5px #0006;
 }
 #townwalk .sqLens button:active {

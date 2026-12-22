@@ -224,7 +224,7 @@ async function build() {
       {
         name: 'Skyhold',
         short_name: 'Skyhold',
-        description: 'A fantasy auto-battler with island town management.',
+        description: 'A fantasy auto-battler with town management.',
         start_url: './',
         scope: './',
         display: 'standalone',

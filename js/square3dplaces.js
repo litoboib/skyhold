@@ -7,22 +7,24 @@ import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { BUILT, at, heightAt } from './stonebridge.js';
+import { BUILT, heightAt, placeDoor, placeSpots } from './stonebridge.js';
 import { t3DrawnTex, t3Free } from './town3d.js';
-import { ROOF, TPROPS, twPlaces } from './townwalk.js';
+import { TPROPS, twPlaces } from './townwalk.js';
+import { nightAdd, nightDrop, paneMat } from './square3dnight.js';
 
-// The Stonebridge building each of the island's fixed places moved into. The Budget Inn does the
-// lodge's work for now (how the inn really works is designed later).
-export const MOVED = {
-  chamber: 'inn',
-  synth: 'enchanter',
-  guard: 'town-hall',
-  lodge: 'budget-inn',
-  wild: 'explorers-guild',
-};
-// Buildings the player builds that have a building of their own in Stonebridge: the first of each
-// such kind stands there (at its level); a second stays on its lot.
-export const OWN = { smithy: 'blacksmith', forge: 'blacksmith', apoth: 'apothecary' };
+// The roof colour of each building on a lot.
+const ROOF = /** @type {Record<string, string>} */ ({
+  forge: '#8a4a3a',
+  barracks: '#56636e',
+  workshop: '#7a5a3a',
+  farm: '#c4a256',
+  smithy: '#4e4440',
+  apoth: '#4f6b5a',
+  watch: '#6a6058',
+  memorial: '#5a5670',
+  tower: '#4b4875',
+});
+
 // What a tap on the square's other things opens (as the island's props did).
 const PROP_OF = {
   fountain: 'Well',
@@ -31,8 +33,6 @@ const PROP_OF = {
   'market-stall-herbs': 'Fruit stall',
   'market-stall-cloth': 'Cloth stall',
 };
-// The dungeon portal: on the Great Square's west side, facing the fountain.
-export const PORTAL = { deg: 272, r: 13.5 };
 // Names show over places this near your champion.
 const NAME_NEAR = 17;
 
@@ -67,17 +67,18 @@ export function placeMatrix(/** @type {number[]} */ m) {
 function modelSpot(/** @type {string} */ name, /** @type {number[]} */ m) {
   const mat = placeMatrix(m),
     b = PLACES.models[name].box,
-    V = THREE.Vector3,
-    box = new THREE.Box3().setFromPoints(
+    d = placeDoor({ model: name, m, at: [0, 0] });
+  return {
+    box: new THREE.Box3().setFromPoints(
       [0, 1, 2, 3, 4, 5, 6, 7].map(i =>
-        new V(i & 1 ? b[3] : b[0], i & 2 ? b[4] : b[1], i & 4 ? b[5] : b[2]).applyMatrix4(mat),
+        new THREE.Vector3(
+          i & 1 ? b[3] : b[0],
+          i & 2 ? b[4] : b[1],
+          i & 4 ? b[5] : b[2],
+        ).applyMatrix4(mat),
       ),
     ),
-    front = new V((b[0] + b[3]) / 2, 0, b[5]).applyMatrix4(mat),
-    f = new V(0, 0, 1).transformDirection(mat);
-  return {
-    box,
-    door: /** @type {[number, number]} */ ([front.x + f.x * 1.1, front.z + f.z * 1.1]),
+    door: /** @type {[number, number]} */ ([d.x, d.z]),
   };
 }
 // A name tag: words on a small dark card that always faces the camera.
@@ -113,25 +114,67 @@ function shade(/** @type {any} */ o) {
   });
   return o;
 }
-// A building on a lot until it has a model of its own: walls, a pitched roof in its colour and a
-// door. A wrecked one stands low and dark.
+// A shape in one flat colour, to be joined with others into one thing to draw.
+function painted(/** @type {any} */ g, /** @type {number | string} */ c) {
+  const color = new THREE.Color(c),
+    n = g.attributes.position.count,
+    a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([color.r, color.g, color.b], i * 3);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(a, 3));
+  return g;
+}
+function joined(/** @type {any[]} */ parts, /** @type {any} */ material) {
+  const o = new THREE.Mesh(THREE.mergeGeometries(parts), material);
+  parts.forEach(g => g.dispose());
+  return o;
+}
+// A building on a lot until it has a model of its own: walls, a pitched roof in its colour, a
+// door and windows that light up at dusk (js/square3dnight.js). A wrecked one stands low and dark.
 function lotHouse(/** @type {string} */ k, /** @type {number} */ w, d, wrecked = false) {
   const g = new THREE.Group(),
     h = wrecked ? 1.4 : 3.4,
-    walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(wrecked ? 0x5a554d : 0xb9ab92)),
     rr = (d + 0.5) / Math.sqrt(3),
-    rg = new THREE.CylinderGeometry(rr, rr, w + 0.4, 3),
-    roof = new THREE.Mesh(rg, mat(wrecked ? 0x3c3934 : ROOF[k] || '#6a6058')),
-    door = new THREE.Mesh(new THREE.BoxGeometry(1, 1.75, 0.08), mat(0x4a3826));
-  walls.position.y = h / 2;
-  rg.rotateZ(Math.PI / 2);
-  rg.rotateX(-Math.PI / 2);
-  roof.scale.y = 0.75;
-  roof.position.y = h + (rr / 2) * 0.75;
-  door.position.set(0, 0.875, d / 2 + 0.04);
-  g.add(walls, door);
-  if (!wrecked) g.add(roof);
-  return shade(g);
+    box = (
+      /** @type {[number, number, number]} */ size,
+      /** @type {[number, number, number]} */ at,
+    ) => new THREE.BoxGeometry(...size).translate(...at),
+    parts = [
+      painted(box([w, h, d], [0, h / 2, 0]), wrecked ? 0x5a554d : 0xb9ab92),
+      painted(box([1, 1.75, 0.08], [0, 0.875, d / 2 + 0.04]), 0x4a3826),
+    ];
+  if (!wrecked) {
+    const roof = new THREE.CylinderGeometry(rr, rr, w + 0.4, 3);
+    roof.rotateZ(Math.PI / 2);
+    roof.rotateX(-Math.PI / 2);
+    roof.scale(1, 0.75, 1);
+    roof.translate(0, h + (rr / 2) * 0.75, 0);
+    parts.push(painted(roof, ROOF[k] || '#6a6058'));
+  }
+  // Either side of the door, above it, and on both ends: a dark frame with the pane in it.
+  const panes = /** @type {any[]} */ ([]);
+  if (!wrecked)
+    for (const [x, y, z] of /** @type {[number, number, number][]} */ ([
+      [-w * 0.32, 1.5, d / 2],
+      [w * 0.32, 1.5, d / 2],
+      [0, 2.65, d / 2],
+      [-w / 2, 1.8, 0],
+      [w / 2, 1.8, 0],
+    ])) {
+      const add = (/** @type {number} */ wide, /** @type {number} */ tall, deep = 0.1) =>
+        box(z ? [wide, tall, deep] : [deep, tall, wide], [x, y, z]);
+      parts.push(painted(add(0.86, 0.96), 0x4a3826));
+      panes.push(add(0.66, 0.76, 0.14));
+    }
+  g.add(
+    shade(joined(parts, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))),
+  );
+  if (panes.length) {
+    const glass = joined(panes, paneMat());
+    glass.receiveShadow = true;
+    g.add(glass);
+    g.userData.panes = [glass.material];
+  }
+  return g;
 }
 // An empty lot: bare ground, a stake at each corner and a sign.
 function lotGround(/** @type {number} */ w, /** @type {number} */ d, empty = true) {
@@ -220,33 +263,29 @@ export function sbPlaces(/** @type {any} */ scene) {
   }
   SBP.sig = sig;
   const g = new THREE.Group(),
-    list = /** @type {SbPlace[]} */ ([]),
-    taken = new Set();
+    list = /** @type {SbPlace[]} */ ([]);
   BUILT.length = 0;
   SBP.fade = [];
+  nightDrop();
   const add = (/** @type {SbPlace} */ p, /** @type {number} */ y) => {
     p.tag.position.set((p.box.min.x + p.box.max.x) / 2, y, (p.box.min.z + p.box.max.z) / 2);
     g.add(p.tag);
     list.push(p);
   };
-  // The first placement of a model.
-  const placed = (/** @type {string} */ name) => {
-    const m = PLACES.placed.find(p => p[0] === name);
-    return m ? /** @type {number[]} */ (m.slice(1)) : null;
-  };
+  const spots = placeSpots(S.plots);
   for (const q0 of twPlaces()) {
-    const q = { ...q0, n: q0.p ? q0.n : nameOf(q0) };
+    const q = { ...q0, n: q0.p ? q0.n : nameOf(q0) },
+      spot = spots[q.key];
+    if (!spot) continue;
+    const door = placeDoor(q.p && spot.lot ? { lot: spot.lot, at: spot.at } : spot);
     // A fixed place, in the building it moved into.
-    const moved = typeof q.key === 'string' && /** @type {any} */ (MOVED)[q.key];
-    if (moved) {
-      const m = placed(moved);
-      if (!m) continue;
-      const s = modelSpot(moved, m);
+    if (typeof q.key === 'string' && spot.model && spot.m) {
+      const s = modelSpot(spot.model, spot.m);
       add({ q, ...s, tag: tag(nameOf(q)) }, s.box.max.y + 0.9);
       continue;
     }
     if (q.key === 'portal') {
-      const [x, z] = at(PORTAL.deg, PORTAL.r),
+      const [x, z] = spot.at,
         turn = Math.atan2(-x, -z),
         o = portal(),
         y = heightAt(x, z);
@@ -263,7 +302,7 @@ export function sbPlaces(/** @type {any} */ scene) {
         {
           q,
           box,
-          door: [x + Math.sin(turn) * 2.2, z + Math.cos(turn) * 2.2],
+          door: [door.x, door.z],
           tag: tag(t('sq.place.portal')),
         },
         y + 3.5,
@@ -272,22 +311,15 @@ export function sbPlaces(/** @type {any} */ scene) {
     }
     if (typeof q.key !== 'number') continue;
     // A plot: in its own Stonebridge building (the first of its kind), else on its lot.
-    const own = q.p && /** @type {any} */ (OWN)[q.p.k];
-    if (own && !taken.has(own)) {
-      taken.add(own);
-      const m = placed(own);
-      if (m) {
-        const s = modelSpot(own, m);
-        add({ q, ...s, tag: tag(nameOf(q)) }, s.box.max.y + 0.9);
-        q.inLot = false;
-      }
+    if (q.p && spot.model && spot.m) {
+      const s = modelSpot(spot.model, spot.m);
+      add({ q, ...s, tag: tag(nameOf(q)) }, s.box.max.y + 0.9);
+      q.inLot = false;
     }
-    const lot = PLACES.lots[q.key];
+    const lot = spot.lot;
     if (!lot) continue;
     const [x, z, turn, w, d] = lot,
       y = heightAt(x, z),
-      fx = Math.sin(turn),
-      fz = Math.cos(turn),
       onLot = q.p && q.inLot !== false;
     const ground = lotGround(w, d, !q.p);
     ground.position.set(x, y, z);
@@ -309,6 +341,7 @@ export function sbPlaces(/** @type {any} */ scene) {
       const mats = /** @type {any[]} */ ([]);
       o.traverse((/** @type {any} */ p) => p.isMesh && mats.push(p.material));
       SBP.fade.push({ box: new THREE.Box3().setFromObject(o), mats, hidden: false });
+      nightAdd(o, null, o.userData.panes);
       top = y + (wrecked ? 2.2 : 6);
     }
     const box = new THREE.Box3().setFromObject(ground);
@@ -317,7 +350,7 @@ export function sbPlaces(/** @type {any} */ scene) {
       {
         q,
         box,
-        door: [x + fx * (d / 2 + 1.1), z + fz * (d / 2 + 1.1)],
+        door: [door.x, door.z],
         tag: tag(nameOf(q)),
       },
       top + 0.6,

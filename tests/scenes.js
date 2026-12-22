@@ -23,7 +23,7 @@ const SCENES = {
     });
     await wait3d(page);
   },
-  'island map (2D)': async page => {
+  'town map': async page => {
     await town(page);
     await page.evaluate(() => {
       SET.town = 'map';

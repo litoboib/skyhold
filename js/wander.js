@@ -1,16 +1,18 @@
 // Town wandering rules: each hour, champions with free time may turn up small finds or run into
-// each other (WANDER in life.js). Their strolls on the island map are drawn by wanderview.js.
+// each other (WANDER in life.js). Their strolls on the town map are drawn by wanderview.js.
 import { t } from './text.js';
 import { CONSUMABLE } from './gear.js';
 import { LEISURE, RESI, RESN, WANDER } from './life.js';
 import { RUN, S, pick, rand, rnd } from './core.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { bondPairs, clash } from './relationships.js';
-import { expEligible } from './wildgate.js';
+import { expEligible, isOut } from './wildgate.js';
 import { worldNow } from './clock.js';
 
-// Champions with free time: the reserve with no job, plus the party when it isn't fighting.
-export const freeChamps = () => expEligible().concat(RUN.busy ? [] : S.champs || []);
+// Champions with free time: the reserve with no job, plus the party when it isn't fighting or
+// out in the Mist.
+export const freeChamps = () =>
+  expEligible().concat(RUN.busy ? [] : (S.champs || []).filter(c => !isOut(c.name)));
 // Free-time spots open right now (LEISURE in data.js).
 function leisureOpen() {
   return Object.keys(LEISURE.spots).filter(k => {
@@ -20,14 +22,14 @@ function leisureOpen() {
     return !L.bld || S.plots.some(p => p && p.k === L.bld && (p.hp ?? 0) > 0);
   });
 }
+// Whether c is at the lodge for a meal, a rest or the night.
+const turnedIn = (/** @type {Champion} */ c, /** @type {string[]} */ open) =>
+  open.includes('lodge') && ['Resting', 'Sleeping', 'Eating'].includes(c.life?.activity || '');
 // Where champion c is spending free time, choosing a new spot when the old one is up or closed.
 /** @param {Champion} c */
 function leisureOf(c) {
   const open = leisureOpen();
-  if (
-    open.includes('lodge') &&
-    ['Resting', 'Sleeping', 'Eating'].includes(c.life?.activity || '')
-  ) {
+  if (turnedIn(c, open)) {
     c.idle = { k: 'lodge', h: 1 };
     return 'lodge';
   }
@@ -53,6 +55,14 @@ export const leisureTxt = c => {
   return L.e + ' ' + L.n;
 };
 export const wanderers = () => freeChamps().filter(c => leisureOf(c) === 'wander');
+// Who is out strolling as things stand, for the town to show at any moment: no dice are thrown, so
+// looking changes nothing (someone yet to choose their next spot strolls until they do).
+export function strollers() {
+  const open = leisureOpen();
+  return freeChamps().filter(
+    c => !turnedIn(c, open) && (!c.idle || !open.includes(c.idle.k) || c.idle.k === 'wander'),
+  );
+}
 export const atSpot = k => freeChamps().filter(c => leisureOf(c) === k);
 // One hour of wandering for everyone free to wander: small finds, meetings and a little cheer.
 export function wanderHour() {

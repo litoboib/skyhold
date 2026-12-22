@@ -7,7 +7,7 @@ import { playMs, worldNow } from './clock.js';
 export const origins = {
   Cheerful: [
     'I learned my first songs on a ferry. The last one sank in a storm.',
-    'Host a feast for the island',
+    'Host a feast for the town',
     'festival',
   ],
   Brave: [

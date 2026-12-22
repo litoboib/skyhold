@@ -7,6 +7,7 @@
 // from the middle of the Great Square.
 
 import { SOLIDS } from './stonebridgesolids.js';
+import { PLACES } from './stonebridgeplaces.js';
 
 export const SB = {
   square: 20, // the Great Square's radius
@@ -243,33 +244,41 @@ function solids() {
   return (solidGrid = grid);
 }
 /**
- * Whether a champion cannot stand at a point: outside the wall, in the canal, or where a
- * building, stall, tree or other solid thing is (stonebridgesolids.js, from the grey box).
- */
-/**
  * What stands on the building lots and the portal (they change as the player builds, so they are
  * not in the fixed grid): boxes, each its middle, turn and half its width and depth, a body's
  * room included. Set by the town view (js/square3dplaces.js).
  * @type {{ x: number, z: number, turn: number, hw: number, hd: number }[]}
  */
 export const BUILT = [];
-export function blocked(/** @type {number} */ x, /** @type {number} */ z) {
-  if (!inTown(x, z) || inWater(x, z)) return true;
+/** The one of those a point is in, if any. */
+function builtAt(/** @type {number} */ x, /** @type {number} */ z) {
   for (const b of BUILT) {
     const dx = x - b.x,
       dz = z - b.z,
       c = Math.cos(b.turn),
       s = Math.sin(b.turn);
-    if (Math.abs(dx * c - dz * s) < b.hw && Math.abs(dx * s + dz * c) < b.hd) return true;
+    if (Math.abs(dx * c - dz * s) < b.hw && Math.abs(dx * s + dz * c) < b.hd) return b;
   }
+  return null;
+}
+// Out of bounds or in something that never moves: the wall, the canal, the fixed grid.
+function fixed(/** @type {number} */ x, /** @type {number} */ z) {
+  if (!inTown(x, z) || inWater(x, z)) return true;
   const i = Math.floor((x + SB.wall) / SOLIDS.cell),
     j = Math.floor((z + SB.wall) / SOLIDS.cell);
   return solids()[j * SOLIDS.size + i] === 1;
 }
 /**
+ * Whether a champion cannot stand at a point: outside the wall, in the canal, or where a
+ * building, stall, tree or other solid thing is (stonebridgesolids.js, from the grey box).
+ */
+export const blocked = (/** @type {number} */ x, /** @type {number} */ z) =>
+  !!builtAt(x, z) || fixed(x, z);
+/**
  * Whether a champion can step from one point to the next (a short step, a stride at most):
- * not out through the wall, into the canal or into anything solid, and not up or down more than a stride, so off a level's edge only by
- * its stairs.
+ * not out through the wall, into the canal or into anything solid, and not up or down more than
+ * a stride, so off a level's edge only by its stairs. Someone standing where a building has just
+ * been put up can walk about in it, and so out of it.
  */
 export function canStep(
   /** @type {number} */ x0,
@@ -277,7 +286,12 @@ export function canStep(
   /** @type {number} */ x1,
   /** @type {number} */ z1,
 ) {
-  return !blocked(x1, z1) && Math.abs(heightAt(x1, z1) - heightAt(x0, z0)) <= SB.stride;
+  const b = builtAt(x1, z1);
+  return (
+    (!b || b === builtAt(x0, z0)) &&
+    !fixed(x1, z1) &&
+    Math.abs(heightAt(x1, z1) - heightAt(x0, z0)) <= SB.stride
+  );
 }
 /**
  * One step of walking from (x, z) by (dx, dz): straight on if it can, else sliding along
@@ -346,7 +360,10 @@ export function route(
     [ti, tj] = best;
   }
   const n = W * H,
-    cost = new Float32Array(n).fill(Infinity),
+    // (64-bit: rounded to 32 bits, a square's cost could look beaten by the very way that set it,
+    // and it was looked at again and again; seconds for some ways)
+    cost = new Float64Array(n).fill(Infinity),
+    done = new Uint8Array(n),
     from = new Int32Array(n).fill(-1),
     /** @type {number[]} */ heap = [],
     est = (/** @type {number} */ k) => {
@@ -354,7 +371,7 @@ export function route(
         dj = Math.abs(Math.floor(k / W) - tj);
       return Math.max(di, dj) + 0.414 * Math.min(di, dj);
     },
-    pri = new Float32Array(n),
+    pri = new Float64Array(n),
     push = (/** @type {number} */ k) => {
       heap.push(k);
       for (let i = heap.length - 1; i > 0;) {
@@ -393,6 +410,8 @@ export function route(
   while (heap.length) {
     const k = pop();
     if (k === goal) break;
+    if (done[k]) continue;
+    done[k] = 1;
     const i = k % W,
       j = Math.floor(k / W),
       x = i === si && j === sj ? x0 : X(i),
@@ -404,7 +423,7 @@ export function route(
         if ((!di && !dj) || ni < 0 || nj < 0 || ni >= W || nj >= H) continue;
         const nk = nj * W + ni,
           c = cost[k] + (di && dj ? 1.414 : 1);
-        if (c >= cost[nk] || !clear(x, z, X(ni), Z(nj))) continue;
+        if (done[nk] || c >= cost[nk] || !clear(x, z, X(ni), Z(nj))) continue;
         // No cutting a corner past something solid.
         if (di && dj && (blocked(X(ni), z) || blocked(x, Z(nj)))) continue;
         cost[nk] = c;
@@ -435,14 +454,17 @@ export function route(
   }
   return out;
 }
-/** Whether a champion can walk straight from one point to another, short step by short step. */
+/**
+ * Whether a champion can walk straight from one point to another, short step by short step (short
+ * enough not to miss the tip of a corner, which would stop them on the way).
+ */
 export function clear(
   /** @type {number} */ x0,
   /** @type {number} */ z0,
   /** @type {number} */ x1,
   /** @type {number} */ z1,
 ) {
-  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.2));
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.1));
   let x = x0,
     z = z0;
   for (let i = 1; i <= n; i++) {
@@ -453,4 +475,105 @@ export function clear(
     z = nz;
   }
   return true;
+}
+
+// ---------- where the town's places stand (docs/proposals/TOWN_IN_GAME.md, section 7) ----------
+// The places keep their island keys (plot numbers, 'lodge', 'portal', ...), so their panels,
+// rooms and screens stay the same; only where they stand moved. The 3D town (js/square3dplaces.js)
+// and the map (js/sbmap.js) both read this, so the two always agree.
+
+// The Stonebridge building each of the island's fixed places moved into. The Budget Inn does the
+// lodge's work for now (how the inn really works is designed later).
+export const MOVED = {
+  chamber: 'inn',
+  synth: 'enchanter',
+  guard: 'town-hall',
+  lodge: 'budget-inn',
+  wild: 'explorers-guild',
+};
+// Buildings the player builds that have a building of their own in Stonebridge: the first of each
+// such kind stands there (at its level); a second stays on its lot.
+export const OWN = { smithy: 'blacksmith', forge: 'blacksmith', apoth: 'apothecary' };
+// The dungeon portal: on the Great Square's west side, facing the fountain.
+export const PORTAL = { deg: 272, r: 13.5 };
+
+/** The first placement of a model in the town (its 12 matrix numbers), or null. */
+export function placedAt(/** @type {string} */ name) {
+  const m = PLACES.placed.find(p => p[0] === name);
+  return m ? /** @type {number[]} */ (m.slice(1)) : null;
+}
+/**
+ * A placed model seen from above: its four corners [x, z], its middle, and the way its front
+ * faces (a unit [x, z]). m is its 12 matrix numbers (by columns, the last row left out).
+ * @param {string} name @param {number[]} m
+ */
+export function outline(name, m) {
+  const b = PLACES.models[name].box,
+    // A point in the model's own space, in the town's (x and z only).
+    pt = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) =>
+      /** @type {[number, number]} */ ([
+        m[0] * x + m[3] * y + m[6] * z + m[9],
+        m[2] * x + m[5] * y + m[8] * z + m[11],
+      ]),
+    y = (b[1] + b[4]) / 2,
+    corners = [pt(b[0], y, b[2]), pt(b[3], y, b[2]), pt(b[3], y, b[5]), pt(b[0], y, b[5])],
+    mid = pt((b[0] + b[3]) / 2, y, (b[2] + b[5]) / 2),
+    fx = m[6],
+    fz = m[8],
+    l = Math.hypot(fx, fz) || 1;
+  return { corners, mid, face: /** @type {[number, number]} */ ([fx / l, fz / l]) };
+}
+/**
+ * Where each place stands, for the plots as built now: in a Stonebridge building of its own
+ * (model, m), on its lot (lot: [x, z, turn, w, d]), or for the portal at its spot. A plot whose
+ * building moved into its own Stonebridge building still has its lot, left bare.
+ * @param {({ k: string } | null)[]} plots
+ * @returns {Record<string, { model?: string, m?: number[], lot?: number[], at: [number, number] }>}
+ */
+export function placeSpots(plots) {
+  /** @type {Record<string, { model?: string, m?: number[], lot?: number[], at: [number, number] }>} */
+  const out = {};
+  for (const [key, model] of Object.entries(MOVED)) {
+    const m = placedAt(model);
+    if (m) out[key] = { model, m, at: outline(model, m).mid };
+  }
+  out.portal = { at: at(PORTAL.deg, PORTAL.r) };
+  const taken = new Set();
+  plots.forEach((p, i) => {
+    const lot = PLACES.lots[i];
+    if (!lot) return;
+    const own = p && /** @type {Record<string, string>} */ (OWN)[p.k],
+      m = own && !taken.has(own) ? placedAt(own) : null;
+    if (own && m) {
+      taken.add(own);
+      out[i] = { model: own, m, lot, at: outline(own, m).mid };
+    } else out[i] = { lot, at: [lot[0], lot[1]] };
+  });
+  return out;
+}
+/**
+ * Where a champion stands to use a place, a step in front of its front, and the way that front
+ * faces (fx, fz).
+ * @param {ReturnType<typeof placeSpots>[string]} spot
+ */
+export function placeDoor(spot) {
+  if (spot.model && spot.m) {
+    const o = outline(spot.model, spot.m),
+      [fx, fz] = o.face,
+      [, , c, d] = o.corners;
+    return { x: (c[0] + d[0]) / 2 + fx * 1.1, z: (c[1] + d[1]) / 2 + fz * 1.1, fx, fz };
+  }
+  if (spot.lot) {
+    const [x, z, turn, , d] = spot.lot,
+      fx = Math.sin(turn),
+      fz = Math.cos(turn),
+      out = d / 2 + 1.1;
+    return { x: x + fx * out, z: z + fz * out, fx, fz };
+  }
+  // The portal faces the middle of the square.
+  const [x, z] = spot.at,
+    r = Math.hypot(x, z) || 1,
+    fx = -x / r,
+    fz = -z / r;
+  return { x: x + fx * 2.2, z: z + fz * 2.2, fx, fz };
 }

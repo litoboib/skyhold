@@ -24,7 +24,7 @@ import { canFill, lodgeFix } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
 import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
 import { bindWork, workHtml } from './townview.js';
-import { expEligible, noParty, wildNow } from './wildgate.js';
+import { expEligible, isOut, noParty, wildNow } from './wildgate.js';
 import { bindWild, wildHtml } from './wildgateview.js';
 import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
@@ -252,7 +252,7 @@ function tabs() {
         b =>
           (b.onclick = () => {
             const u = allUnits()[UI.usel];
-            if (!u || UI.busy || S.res.gold < 80) return;
+            if (!u || UI.busy || isOut(u.c.name) || S.res.gold < 80) return;
             S.res.gold -= 80;
             u.c.el = b.dataset.el;
             save();
@@ -309,6 +309,7 @@ function tip() {
     return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });
   if (S.report)
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
+  if (S.trip) return t('trip.tip');
   if (S.last === 'loss') return t('tip.lost');
   if (S.unlocked === 1 && !S.gear) return t('tip.firstFloor');
   if (LIMIT - (worldNow() - S.clearedAt) < DAY)
@@ -331,9 +332,35 @@ function fairy() {
   const e = document.getElementById('fsay');
   if (e) e.textContent = tip();
 }
+// Panels and rows that scroll inside a screen are made anew by draw(): each stays where the player
+// left it while it shows the same thing (what is listed here), and starts at its top otherwise.
+/** @type {Record<string, () => unknown[]>} */
+const SCROLLS = {
+  '#island .ip': () => [UI.msel, UI.sel, document.querySelector('#island .ip h3')?.textContent],
+  '#island .bs': () => [UI.msel],
+  '#stashv .dpick': () => [],
+  '#stashv .dgrid': () => [UI.usel, UI.dbag, UI.stashPage],
+  '#store .chips': () => [],
+};
+/** What each showed when last drawn. @type {Record<string, string>} */
+const drawn = {};
+// Notes where each is now; the function it gives back puts them there again.
+function keepScrolls() {
+  const was = Object.keys(SCROLLS).map(sel => {
+    const e = document.querySelector(sel);
+    return { sel, key: drawn[sel], left: e?.scrollLeft || 0, top: e?.scrollTop || 0 };
+  });
+  return () =>
+    was.forEach(({ sel, key, left, top }) => {
+      const e = document.querySelector(sel);
+      drawn[sel] = e ? JSON.stringify(SCROLLS[sel]()) : '';
+      if (e && drawn[sel] === key) e.scrollTo(left, top);
+    });
+}
 // The rules ask for a redraw with a signal (js/hooks.js).
 on('redraw', () => draw());
 export function draw() {
+  const scrollBack = keepScrolls();
   lostCheck();
   relFix();
   lodgeFix();
@@ -351,8 +378,8 @@ export function draw() {
       SET.town = 'walk';
       saveSet();
     }
-    if (townView() === 'walk') twMount(isl);
-    else {
+    // The streets in 3D (js/townwalk.js), or the map: chosen, or where 3D cannot start.
+    if (!(townView() === 'walk' && twMount(isl))) {
       isl.innerHTML = mapHtml();
       bindMap(isl);
     }
@@ -362,6 +389,7 @@ export function draw() {
       : '';
     byId('main').innerHTML = banner();
   }
+  scrollBack();
   heroCheck();
 }
 

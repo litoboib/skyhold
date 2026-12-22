@@ -29,7 +29,6 @@ function find(...parts) {
 const run = (script, ...args) =>
   execFileSync(process.execPath, [path.join(here, script), ...args], { stdio: 'inherit' });
 const steps = [
-  ['village3d.mjs', find('glTF/Wall_Plaster_Straight.gltf')],
   ['props3d.mjs', find('Exports/glTF/Anvil.gltf')],
   ['chars3d.mjs', find('Universal Base Characters[Standard]')],
 ];

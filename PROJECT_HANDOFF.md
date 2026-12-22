@@ -1,8 +1,8 @@
 # Stonebridge | Camera and Great Square scenery
 
-This pass is for the Stonebridge preview. Phase 3 is still paused and the island visual pass is excluded. Nothing was pushed to GitHub.
+This pass was made while Stonebridge was still a preview; pull request #25 merged it. **Stonebridge is the town now** (22 December 2026): the Settings switch, the Stonebridge button and the old island town are gone. Phase 3 is still paused.
 
-Open Stonebridge-Square.html in a WebGL browser in landscape. Choose Town, create a champion if needed, and choose Stonebridge on the lower bar. If it is missing, enable 3D and Stonebridge preview in Settings. Tap to walk, steer on the left, pinch or scroll to zoom, and use the upper right buttons for rotation, zoom and reset. The centre house button restores north and the default distance.
+Open the game in a WebGL browser in landscape, create a hero if needed and choose Town (3D view must be on in Settings). Tap a place or a person to walk there, steer on the left, pinch or scroll to zoom, and use the upper right buttons for rotation, zoom and reset. The centre house button restores north and the default distance.
 
 ## For Claude
 
@@ -20,9 +20,9 @@ Camera and effects are in js/square3d.js. js/stick.js releases steering on a sec
 
 # Stonebridge | Great Square
 
-This release targets Stonebridge only on top of Phase 2. It excludes the separate island town visual changes. Phase 3 remains paused. No GitHub writes.
+This release targeted Stonebridge only, on top of Phase 2 (also merged in pull request #25). Phase 3 remains paused.
 
-- Stonebridge.html contains the game, the Phase 1 and 2 features and all 29 Great Square model packs. Enter Town, create a champion if needed, then choose Stonebridge in the lower bar. Use landscape and 3D. If previously disabled, turn on Stonebridge preview in Settings. The Great Square remains a walkable preview.
+- Stonebridge.html contains the game, the Phase 1 and 2 features and all 29 Great Square model packs. Create a hero if needed, then enter Town. Use landscape and 3D.
 - Use Stonebridge.patch for just the four Stonebridge changes. Run `git apply --check Stonebridge.patch` then `git apply Stonebridge.patch` from the repo root. The patch works with the public base 24657fa2c849103dad7ed2292fc5750341cb187d or with Phase 2 installed. It leaves any separate island changes intact.
 - Alternatively Stonebridge-Changes.zip overlays the original public base and includes contracts, the survival economy and this pass. Preserve independent edits. The archive requires the base project and its assets/packs. Apply only one route.
 - Run `npm ci` followed by `STONEBRIDGE=1 npm run build` in Bash. Open dist/stonebridge.html. Regular dist/skyhold.html still uses placeholders, while dist/app uses downloadable packs.
@@ -55,6 +55,7 @@ Build, types, lint and formatting passed. Eight existing contract and Mist tests
 ---
 
 # Skyhold | Phase 1 expedition contracts
+
 In town use the Notice board near the market or the level 1 portal. Select a region first. The board offers one rescue and two rotating jobs. Tap a job again to leave without a contract. Follow the diamond on the minimap and the bell near the target. The clock runs during choices. Return successfully for payment. The first two scouts rescued each add one crystal to future full rewards.
 
 - Rescue a scout at the cost of 15 fatigue or salvage the ruins for stone and reduced pay.
@@ -81,7 +82,7 @@ At departure spend 3 food per champion for 90 seconds or 7 for 180. The party au
 
 Core changes are in mist.js, mistfoes.js, camping.js, map.js, raid.js, raidfight.js and raidscreen.js. mistrecovery.js checkpoints in the same save as the town. Automatic recovery pauses the encounter, including deaths, remaining time and supplies. Abrupt crashes may lose up to the last checkpoint (normally two battle seconds). Use the same browser profile and origin. Check old snapshots whenever adding fields.
 
-Workers follow shifts and return to the lodge. Look for different duty labels and poses by time of day. Weapon details now vary by class using existing models. See townwalk.js, town3dframe.js and regalia.js. Review the gate, square and summoning area on landscape phones. If using new three.js features verify them against the slim bundled library.
+Workers follow shifts and return to the Budget Inn. Look for different duty labels and poses by time of day. Weapon details now vary by class using existing models. See townsfolk.js, square3dfolk.js and regalia.js. Review the square, the portal and The Inn on landscape phones. If using new three.js features verify them against the slim bundled library.
 
 Build with npm ci and npm run build. Run TEST_DIST=1 TEST_JOBS=1 node tests/run.js mist with Playwright Chromium. Test deeper travel and normal-party difficulty on both routes before increasing the timer. The long-route automated check advances the clock to test transitions. Next assess late-run balance and test more combinations of equipment, weather, device sizes and travel distances. Consider bespoke meshes before adding more regions.
 
@@ -99,14 +100,15 @@ facts and points to the full detail in `README.md`, `CLAUDE.md`, `LIVING_HOLD.md
    everything else. The owner is not a programmer: explain in plain words, and never open,
    merge or push to a pull request unless the owner asks.
 2. `npm ci`, then `npm start` (http://localhost:8080; add `?dev` for the developer panel) and
-   `npm test` (all browser tests, about 6 minutes on a 4-core machine; Playwright's Chromium).
+   `npm test` (all tests, several minutes on a 4-core machine; Playwright's Chromium). The rules
+   alone take seconds and need no browser: `npm run test:rules`.
 3. Phones are played **sideways only** (640x360 and 844x390). Every screen must fit and work
    by touch.
 
 **Where things stand**
 
-- `main` holds everything up to pull request #20 (merge commit dbaa043). The phone app
-  (GitHub Pages, `.github/workflows/site.yml`) was updated from it on 21 December.
+- `main` holds everything up to pull request #25 (merge commit edcc848, 22 December). Each merge
+  updates the phone app (GitHub Pages, `.github/workflows/site.yml`).
   Recent merged pull requests:
   - #18: port prep 3 (data export to JSON, rules load without a browser), the town plan.
   - #19: **sideways screens** (stages 1-3): tabs as a rail on the left, the town and battles
@@ -117,27 +119,29 @@ facts and points to the full detail in `README.md`, `CLAUDE.md`, `LIVING_HOLD.md
        Quay; `heightAt`, `blocked`, `walk` (sliding) and `route` (A* on a 0.5 grid).
     2. Buildings, stalls, trees and the canal block walking: `js/stonebridgesolids.js`
        (generated from the grey box by `scripts/stonebridgedata.mjs`).
-    3. The **Great Square preview** (`js/square3d.js`): turned on in Settings ("Stonebridge
-       preview"), a 🏰 Stonebridge button in the Town opens the square in 3D; tap to walk
-       (routes round things), stick or arrow keys too. 28 kinds of model, 191 placed
-       (`js/stonebridgeplaces.js`, generated), loaded behind a loading screen.
+    3. The **Great Square** in 3D (`js/square3d.js`), at first as a preview: tap a place or a
+       person to walk there (routes round things), stick or arrow keys too. 28 kinds of model, 191
+       placed (`js/stonebridgeplaces.js`, generated), loaded behind a loading screen.
     4. **Shopkeepers:** `KEEPERS` in `js/square3d.js`. The Blacksmith (owner's Tripo model,
        rigged, `assets/packs/town-npc-blacksmith.glb`, 367 KB) stands in the smithy, plays
        idle and nods ("agree") when your champion comes near.
     5. Two test fixes for GitHub's slower machine (fixed pauses replaced by waits).
-- Branch `claude/epic-cray-07hgh8` has **two commits on top of `main` (plus the one adding this handoff), no pull request open**:
-  - 479d070: the art scripts read meshopt-compressed models (`scripts/glb.mjs` registers the
-    decoder; Tripo's downloads now come compressed).
-  - fb28813: the **new carved Grand Stair** (owner's 4K Tripo model) in the grey box and the
-    game, turned to come down into the square and stretched so its top step meets the terrace
-    (`GRAND_TOP` in `tools/greybox/index.html`). Walking data rebuilt.
-- Every check passed on fb28813: lint, types, format, `npm test` (163). The single file
-  (`dist/skyhold.html`) is 2,802 KB of its 2,900 KB limit.
+  - #21: the Mist wilderness, and the **new carved Grand Stair** (owner's 4K Tripo model), turned to
+    come down into the square and stretched so its top step meets the terrace (`GRAND_TOP` in
+    `tools/greybox/index.html`). The art scripts read meshopt-compressed models.
+  - #22 to #24: town models shrunk without scrambling their textures; steadier tests; the 3D
+    view stays when the town redraws.
+  - #25: contracts, pack weight and gear wear, the square's scenery and camera, and **step 1 of the
+    town switch: Stonebridge is the Town**.
+- Branch `claude/epic-cray-07hgh8` holds the work since, starting with **step 2 of the switch**
+  (a8d28f7): the map of Stonebridge (`js/sbmap.js`, also what phones without 3D show), the
+  people in its streets (`js/townsfolk.js`, `js/square3dfolk.js`), and the island town's code and
+  art removed. The plan and what is left are in `docs/proposals/TOWN_IN_GAME.md`, section 7.
+- The single file (`dist/skyhold.html`) must stay under 2,900 KB (`tests/budget.test.js`).
 - **Owner's rule: tests stay on dungeon level 1 (the goblin town).**
 
 **Open with the owner (ask, don't decide)**
 
-- Open a pull request for the two commits above? (Asked, not answered yet.)
 - The new 4K Tripo market stall ("medieval fantasy market stall", Drive, 5:11 pm on
   21 December) is checked but not placed: replace which stall, or add it as another?
 - The terrace's retaining wall (`terrace-wall`) is the worst-looking model left (an old Tripo
@@ -150,16 +154,23 @@ facts and points to the full detail in `README.md`, `CLAUDE.md`, `LIVING_HOLD.md
 **Art waiting on the owner's Google Drive folder** (ask the owner for the link; files are
 untrusted downloads: inspect with `python3 -I`, never run anything from them)
 
-- On Drive, not yet checked: "paladin knight" and "knight warrior" models.
+- On Drive, checked: the "paladin knight" and "knight warrior" models. Both look very good at 5,000
+  triangles and 2048 px, but have no skeleton or animations, so they cannot be used yet: the owner
+  needs to rig them, add an idle and a greeting clip, and export them again.
 - Prompts given to the owner, models not made yet: the Pope (high pontiff), the Grand Wizard,
   a barmaid, the Budget Inn innkeeper, an eccentric enchanter, a priest, a mage acolyte
   (female), a mid-rank mage (adept), the paladins' Lord Commander, a named paladin lieutenant
   (white hair streak, steel left arm, one-shoulder burnt cape, greatsword) and a standard
   paladin (closed helm, round shield, mace). Each: one figure, A-pose, about 5,000 triangles,
   one 1024 colour texture, rigged with idle and walk where offered.
-- **What we learned about generated art:** Tripo's low-poly models cut their picture into
-  hundreds of tiny scraps, which smear when shrunk for phones; downloading at **4K** fixes most
-  of it (the new stall and stair look clean). Meshy lays its picture out in big tidy pieces.
+- **What we learned about generated art** (measurements and settings: `docs/MODEL_SETTINGS.md`):
+  Tripo's full downloads have about a million triangles; shrinking those hundreds of times the
+  usual way scrambled their pictures into veins and stripes. Nothing was wrong with the owner's
+  files: `scripts/bake3d.py` makes a light shape and paints the full model's picture onto it
+  afresh. The cloth and herb stalls, stairs, walls, trees, bench, cart, crates, hay, well, gatehouse, towers and Keep
+  were all remade that way (22 December), so none of them needs downloading again. Tripo's
+  low-poly downloads cut their picture into scraps of about 6 triangles (Meshy's: 18 to 46), so
+  they cannot be shrunk further: for props, prefer Tripo's **full** download.
   Characters from Tripo are fine at 2K. The game keeps only the colour picture (no normal,
   roughness or metal maps).
 
@@ -168,8 +179,10 @@ untrusted downloads: inspect with `python3 -I`, never run anything from them)
 - A building, stall or prop: put the shrunk model in `tools/greybox/<name>.glb` and place it
   in the grey box (`tools/greybox/index.html`), then run `node scripts/stonebridgedata.mjs`
   (walking data and places) and `node scripts/townpacks.mjs` (the game's lighter copies,
-  `assets/packs/town-*.glb`; buildings 8,000 triangles, houses 2,500, props 2,000, the Grand
-  Stair 5,000; each under 400 KB). Needs
+  `assets/packs/town-*.glb`; buildings 8,000 triangles or a little more, houses 3,600, stalls
+  3,200, props 2,000, the Grand Stair 5,000; each under 400 KB). For a full Tripo download, make
+  the grey box's copy with `scripts/bake3d.py`. A building's windows glow at night: measure
+  where they are in `scripts/townwindows.mjs`. Needs
   `npm i --no-save sharp meshoptimizer @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4`.
 - A shopkeeper: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
 assets/packs/town-npc-<who>.glb`, then add an entry to `KEEPERS` in `js/square3d.js`
@@ -182,10 +195,10 @@ assets/packs/town-npc-<who>.glb`, then add an entry to `KEEPERS` in `js/square3d
 
 ## 1. Project overview
 
-**What it is:** a phone-first fantasy auto-battler with island town management. You summon
+**What it is:** a phone-first fantasy auto-battler with town management. You summon
 champions, build a town and send a party of up to 3 into dungeons. The look aims at Diablo 4 /
-Path of Exile 2: 3D, seen from a high tilted camera. Every screen must fit 360×640 and work by
-touch; keyboard play is an extra.
+Path of Exile 2: 3D, seen from a high tilted camera. Phones are held sideways: every screen must fit
+640×360 and work by touch; keyboard play is an extra.
 
 **Technologies**
 
@@ -249,6 +262,7 @@ touch; keyboard play is an extra.
 | `css/`               | One stylesheet per screen; the build joins them in `index.html` order                                             |
 | `types/`             | `save.d.ts` (save shape), `view3d.d.ts` (3D view objects), `data.d.ts`, `globals.d.ts`                            |
 | `tests/`             | Browser tests (`*.test.js`), runner `run.js`, helpers `lib.js`, picture baselines `pictures/`, old saves `saves/` |
+| `tests/rules/`       | Rules tests in plain Node, no browser (`npm run test:rules`), helpers `lib.js`, the game they start `world.js`    |
 | `scripts/`           | Build, dev server, balance sweep, art pipeline, layer list (`layers.js`), crash-report tracer                     |
 | `art/`               | Source 3D art; `art/scenery`, `art/dungeon`, `art/props`, `art/monsters` are empty folders waiting for new models |
 | `docs/PORTING.md`    | Plan for a later move to Godot or Unity, and the layer rules                                                      |
@@ -266,35 +280,35 @@ touch; keyboard play is an extra.
 - **Platform:** `platform.js` is the only rules-side door to the device (`store.get/set`,
   `flag()`).
 - **Views:** everything else: `ui.js`, `map.js`, `*view.js`, `raidscreen.js`, `raidcontrol.js`,
-  `raiddraw.js`, and the 3D files `town3d*`, `delve3d*`, `inside3d*`, `fig3d.js`, `fx.js`, and so on.
+  `raiddraw.js`, and the 3D files `town3d*`, `square3d*`, `delve3d*`, `inside3d*`, `fig3d.js`, `fx.js`, and so on.
 - `todo` in `scripts/layers.js` is empty: no rules file builds HTML or reads `UI`. Keep it
   that way.
 
 ### Main gameplay systems
 
-| System                                          | Data                                          | Rules                                                                                               | Screens                                               |
-| ----------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Champions (summon, stars, synthesis, promotion) | `champions.js`                                | `units.js`                                                                                          | `unitsview.js`, `lobbymenu.js`, `hero.js`             |
-| Gear, inventory, equipment                      | `gear.js` (`STARTER_CLOTHES`)                 | `inventory.js`                                                                                      | `invview.js` (paper doll)                             |
-| Skills                                          | `skills.js`                                   | `raidskills.js`, `raidorders.js`                                                                    | `raidcontrol.js` (wheel, aim rings)                   |
-| Combat (real-time, auto plus orders)            | `dungeons.js` (`RAID` numbers), `monsters.js` | `raid.js` (start/close, state `R`), `raidfight.js` (each tick), `combat.js` (levels, relics, entry) | `raidscreen.js`, `raiddraw.js`, `fx.js`               |
-| Dungeon exploring (fog, rooms, chests)          | `dungeons.js`                                 | `delve.js`                                                                                          | `delvedraw.js`, `delve3d*.js`, `minimap.js`           |
-| Town (plots, jobs, upkeep)                      | `buildings.js`                                | `town.js`                                                                                           | `map.js`, `townview.js`, `town3d*.js`, `townwalk*.js` |
-| Lodge, happiness, wishes                        | `buildings.js`, `life.js`                     | `lodge.js`                                                                                          | `lodgeview.js`, `interior.js`, `inside3d*.js`         |
-| Relationships                                   | `life.js`                                     | `relationships.js`                                                                                  | `unitsview.js`                                        |
-| Wandering                                       | `life.js` (`WANDER`)                          | `wander.js`                                                                                         | `wanderview.js`                                       |
-| Wildgate expeditions, seasons, ingredients      | `life.js`, `ingredients.js`                   | `wildgate.js`                                                                                       | `wildgateview.js`                                     |
-| Dungeon breaks (town defense)                   | `dungeons.js` (`BREAK`)                       | `defenses.js`                                                                                       | `defensesview.js`                                     |
-| Weather and time of day                         | `life.js`                                     | `weather.js`                                                                                        | `townfx.js`                                           |
+| System                                          | Data                                          | Rules                                                                                               | Screens                                                                            |
+| ----------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Champions (summon, stars, synthesis, promotion) | `champions.js`                                | `units.js`                                                                                          | `unitsview.js`, `lobbymenu.js`, `hero.js`                                          |
+| Gear, inventory, equipment                      | `gear.js` (`STARTER_CLOTHES`)                 | `inventory.js`                                                                                      | `invview.js` (paper doll)                                                          |
+| Skills                                          | `skills.js`                                   | `raidskills.js`, `raidorders.js`                                                                    | `raidcontrol.js` (wheel, aim rings)                                                |
+| Combat (real-time, auto plus orders)            | `dungeons.js` (`RAID` numbers), `monsters.js` | `raid.js` (start/close, state `R`), `raidfight.js` (each tick), `combat.js` (levels, relics, entry) | `raidscreen.js`, `raiddraw.js`, `fx.js`                                            |
+| Dungeon exploring (fog, rooms, chests)          | `dungeons.js`                                 | `delve.js`                                                                                          | `delvedraw.js`, `delve3d*.js`, `minimap.js`                                        |
+| Town (plots, jobs, upkeep)                      | `buildings.js`                                | `town.js`                                                                                           | `map.js`, `sbmap.js`, `townview.js`, `townwalk.js`, `townsfolk.js`, `square3d*.js` |
+| Lodge, happiness, wishes                        | `buildings.js`, `life.js`                     | `lodge.js`                                                                                          | `lodgeview.js`, `interior.js`, `inside3d*.js`                                      |
+| Relationships                                   | `life.js`                                     | `relationships.js`                                                                                  | `unitsview.js`                                                                     |
+| Wandering                                       | `life.js` (`WANDER`)                          | `wander.js`                                                                                         | `wanderview.js`                                                                    |
+| Wildgate expeditions, seasons, ingredients      | `life.js`, `ingredients.js`                   | `wildgate.js`                                                                                       | `wildgateview.js`                                                                  |
+| Dungeon breaks (town defense)                   | `dungeons.js` (`BREAK`)                       | `defenses.js`                                                                                       | `defensesview.js`                                                                  |
+| Weather and time of day                         | `life.js`                                     | `weather.js`                                                                                        | `townfx.js`                                                                        |
 
 ### Player data, save and load (`js/core.js`)
 
 - **`S` is the whole save:** party `S.champs`, reserve `S.bench`, resources, plots, lodge, items
   and so on. Its shape is in `types/save.d.ts`. Change it with `setS()` or by changing its fields.
-- **Saving** uses `platform.js` to store the main island under `skyhold` and mirror
+- **Saving** uses `platform.js` to store the save under `skyhold` and mirror
   committed progress under `skyhold-good`. A stale tab checks its last observed value
   before writing. Simultaneous writes can still race.
-- **Loading** validates the island with `savecheck.js` before migration and defers
+- **Loading** validates the save with `savecheck.js` before migration and defers
   startup writes until `finishLoad()` after the first successful draw. Invalid data
   is kept under `skyhold-broken` before repair. A future format remains read-only.
 - **Automatic recovery only.** Deaths and resets must carry over to the recovery copy.
@@ -340,7 +354,7 @@ touch; keyboard play is an extra.
 - **Battles:** real time, with an auto mode, a skill wheel and aimed skills (for example the
   tank's Sweeping Slash and the healer's Shield Bubble), potions, and speeds 1×/2×/4×.
 - **Danger:** dungeon breaks (town defense); permadeath with fallen-town handling.
-- **Island life:** relationships and bonds; island wandering; Wildgate expeditions with seasons
+- **Town life:** relationships and bonds; town wandering; Wildgate expeditions with seasons
   and ingredients.
 - **Magic Tower:** apprentices and enchanting.
 - **Shop:** a store.
@@ -351,8 +365,9 @@ touch; keyboard play is an extra.
   walk, run, a spell cast and death. Mapping: `T3CUSTOM` (by champion name), then `T3CLASS` (by
   class), then `T3ROLE` (by role) in `js/town3dfig.js`;
   clip choices by name in `T3CLIPS`.
-- **Stonebridge preview:** the Great Square in 3D with the owner's models, walking rules,
-  routes round obstacles, a loading screen and the Blacksmith (see the top of this file).
+- **Stonebridge, the town:** the Great Square in 3D with the owner's models, eight building lots, the
+  portal, walking rules, routes round obstacles, a loading screen, the Blacksmith, townsfolk on
+  their errands and shifts, and a map of it all (see the top of this file).
 - **Sideways screens:** every screen laid out for a phone held sideways.
 - **App and quality:** keyboard controls and screen-reader labels; installable PWA, offline,
   battery saver; friendly crash screen with source-mapped reports (`npm run trace`).
@@ -366,9 +381,9 @@ touch; keyboard play is an extra.
 - **New art folders:** `art/scenery`, `art/dungeon`, `art/props` and `art/monsters` exist, but
   nothing packs or places their models yet. Champions (`art/custom`, `scripts/packs.mjs`) and
   Stonebridge (`tools/greybox`, `scripts/townpacks.mjs`) have pipelines.
-- **Stonebridge:** only a preview; the old island town is still the game's town. The plan for
-  the move (districts loaded one at a time, the inn, empty lots) is
-  `docs/proposals/TOWN_IN_GAME.md`.
+- **Stonebridge:** only its first district, the Great Square, is in the game. Still to come: more
+  districts (loaded one at a time), how the inn works, night lights and dungeon breaks shown in
+  the town (`docs/proposals/TOWN_IN_GAME.md`).
 - **Tank skills** have no animation of their own; the model's `Shield_Push_Left` clip is kept
   for that but not used yet.
 - **Portraits:** planned to grow with star level (`portrait()` in `hero.js`), waiting for art.
@@ -404,12 +419,16 @@ touch; keyboard play is an extra.
 
 **How changes are tested**
 
-- All behaviour tests run in headless Chromium through Playwright (`tests/run.js`).
-  - Every test case opens its own page; four run at a time.
+- `tests/run.js` runs two kinds of test, the quick one first:
+  - **Rules** (`tests/rules/`): the data and rules files in plain Node, no browser. Each case
+    gets a game of its own in a thread (`withGame` in `tests/rules/lib.js`), a tenth of a second
+    each. `tests/node.test.js` checks that this game starts and plays as the page's does.
+  - **The game on its page** (`tests/`): headless Chromium through Playwright. Every case opens
+    its own page; four run at a time.
   - Helpers in `tests/lib.js`: `started(page)`, `reloadWith(page, raw)`, `newGame(page, n)`.
 - Tests include:
   - **Picture tests:** `tests/pictures/*.png`, strict. Update only for an intended look change.
-  - **Phone-size checks** at 360×640.
+  - **Phone-size checks** at 640×360 and 844×390.
   - **Wording:** no raw keys on screen, and every text key used.
   - **Saves:** old saves still load.
   - **Speed:** size and timing budgets, frame-rate and memory checks.
@@ -420,8 +439,9 @@ touch; keyboard play is an extra.
 
 ```bash
 npm start                      # http://localhost:8080 (modules need http); ?dev for the dev panel
-npm test                       # all 127 browser tests (~4.5 min here)
-npm test -- gear 3d            # only test files whose names match
+npm run test:rules             # the rules alone, in Node (seconds)
+npm test                       # all tests: the rules, then the browser (minutes)
+npm test -- gear 3d            # only test files whose names match, of both kinds
 npm run test:dist              # build dist/skyhold.html and run the suite against it
 npm run lint && npm run types && npm run format:check
 npm run balance                # seeded battle report; --save to update scripts/balance.json
@@ -435,8 +455,8 @@ every PR and on pushes to `main`.
 
 **Slow or repetitive parts**
 
-- **Every test starts a browser page,** even rule tests that never draw anything, which is about
-  3–5 seconds each. The full suite runs twice per PR (source, then the built file).
+- **Every browser test starts a page of its own,** which takes seconds. The full suite runs twice
+  per PR (source, then the built file; there the rules tests run in the browser too).
 - **Picture tests** sometimes need rebaselining after unrelated 3D changes.
 
 **Big files worth splitting**
@@ -456,10 +476,12 @@ review.
 
 **Ways to cut overhead**
 
-1. **Run rules tests in plain Node:** a Node runner for rules-only tests (planned in
-   `docs/PORTING.md`) would take milliseconds, not seconds.
-   - The rules no longer touch the page, so most can be imported in Node.
-   - `npm run balance` and `soak` could also run without a browser.
+1. ~~**Run rules tests in plain Node**~~ (done): `npm run test:rules`; 44 cases moved.
+   - `npm run balance` and `soak` stay in the browser. Node's maths differs from Chromium's in the
+     last digit, so seeded battles drift apart and the report would not match
+     `scripts/balance.json`; Node was no faster at it either. `soak` also checks screens.
+   - More cases could move if starting a game (now in `js/main.js`, with the screens) had a rules
+     part of its own: reloading, repairing old saves.
 2. **Skip the built-file run when nothing could differ:** in `check.yml`, run `test:dist` only
    when the build inputs changed, or only a smoke subset.
 3. **Move the art zips out of git:** to the `art-quaternius` release, as the Quaternius packs
@@ -515,12 +537,12 @@ review.
 
 **Next priorities**
 
-1. **Ask the owner** about the open items at the top of this file (pull request, the new
+1. **Ask the owner** about the open items at the top of this file (the new
    stall, the terrace wall, the stall in front of the smithy).
 2. **Check and add the owner's new models** from Drive as they arrive (paladins, church and
    tower people, inn and tavern staff). Shopkeepers go in `KEEPERS`.
-3. **Continue moving Stonebridge into the game** (`docs/proposals/TOWN_IN_GAME.md`, step 4
-   onward): more districts, loaded one at a time; then the inn and empty lots.
+3. **Continue Stonebridge** (`docs/proposals/TOWN_IN_GAME.md`, section 7, step 3): night lights
+   and dungeon breaks shown in the town; then more districts, loaded one at a time, and the inn.
 4. **The preview artifact shows the single file,** so it cannot show the separate models.
 5. **Count the shadow pass in the draw-call check:** three.js resets `renderer.info` after the
    shadow pass, so `tests/budget.test.js` and `scripts/perf.js` undercount on Medium/High.
@@ -541,8 +563,8 @@ review.
 - **`rand()` order:** adding dice calls inside rules shifts seeded replays and the balance
   baseline (`scripts/balance.json`). Rerun `npm run balance`.
 - **`RAID` numbers in `dungeons.js`:** these are battle balance. Rerun balance.
-- **Text keys:** `tests/text.test.js` only recognises keys with known prefixes (`PREFIX`); use
-  an existing prefix.
+- **Text keys:** the tests only recognise keys with known prefixes (`PREFIX` in `tests/textkeys.js`);
+  use an existing prefix.
 - **`js/game.js` module order,** and the `THREE` parts used (rebuild with
   `scripts/vendor3d.js`; a test checks).
 - **Owner rules** (`CLAUDE.md`):
@@ -564,9 +586,9 @@ review.
   - `js/dungeons.js` (`RAID`)
   - `js/raid.js`, `js/raidfight.js`, `js/raidskills.js`, `js/raidorders.js`
   - `js/monsters.js`
-  - `tests/battle.test.js`
+  - `tests/rules/battle.test.js`, `tests/battle.test.js`
 - **Champions, gear:** `js/champions.js`, `js/units.js`, `js/gear.js`, `js/inventory.js`,
-  `js/invview.js`, `tests/gear.test.js`.
+  `js/invview.js`, `tests/rules/gear.test.js`, `tests/gear.test.js`.
 - **Save:** `js/core.js` (`SAVE_STEPS`, `load`, `save`), `types/save.d.ts`,
   `tests/saves.test.js`.
 - **3D:** the matching `*3d*.js` files, `types/view3d.d.ts`, `tests/view3d.test.js`,
@@ -589,7 +611,8 @@ review.
 
 **Testing procedure**
 
-1. While working, run lint, types, format and the related tests (`npm test -- <name>`).
+1. While working, run lint, types, format, `npm run test:rules` and the related tests
+   (`npm test -- <name>`).
 2. Before a commit, run the full `npm test`. Before a PR, also run `npm run test:dist`.
 3. If battle numbers changed, run `npm run balance` and compare with `scripts/balance.json`.
 4. Update picture baselines only for an intended look change.

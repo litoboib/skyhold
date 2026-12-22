@@ -35,14 +35,15 @@ module.exports = {
         'field',
       );
       await page.reload({ timeout: 60000 });
-      await page.waitForFunction(() => window.R?.mist, {}, { timeout: 60000 });
+      await page.waitForFunction(() => window.trip?.(), {}, { timeout: 60000 });
       eq(
         await page.evaluate(() => {
+          tripLook();
           const m = R.mist,
             it = R.units[0].c.eq.main;
           const before = [S.res.wood, m.frame, m.kits, m.lantern, it.durability];
           R.t = 20;
-          raidFinish(false, true);
+          raidFinish(true);
           S.res.gold = 5;
           return [
             ...before,

@@ -2,7 +2,7 @@
 // memory (on a phone, that ends in lag and then a crash). After two visits fill the shared caches
 // (some of their pictures load a moment later), the counts of textures and geometries must stay
 // where they are.
-const { withPage, newGame, wait3d, ok } = require('./lib');
+const { withPage, newGame, wait3d, ok, eq } = require('./lib');
 
 const counts = page =>
   page.evaluate(() => {
@@ -44,6 +44,29 @@ module.exports = {
         draw();
       });
       await wait3d(page);
+      // The people in the streets give back everything as they go, however often they come.
+      const people = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const men = TW.men,
+          count = () => T3.ren.info.memory.geometries,
+          empty = [],
+          full = [];
+        for (let k = 0; k < 6; k++) {
+          TW.men = men;
+          for (const m of men) if (m !== TW.you) Object.assign(m, { x: SQ.x + 2, z: SQ.z });
+          for (let i = 0; i < 12; i++) sqFrame(0.001);
+          full.push(count());
+          TW.men = [TW.you];
+          sqFrame(0.001);
+          empty.push(count());
+        }
+        TW.men = men;
+        // From here on the streets stay empty: someone new walking into view between two counts
+        // is not a leak, but looks like one.
+        SQF.far = 0;
+        return { came: full[5] > empty[5], more: [full[5] - full[1], empty[5] - empty[1]] };
+      });
+      eq(people, { came: true, more: [0, 0] }, 'people come and go six times');
       const room = async () => {
         await page.evaluate(() => enterRoom(0));
         await page.waitForFunction(() => I3 && T3.ready, null, { timeout: 60000 });

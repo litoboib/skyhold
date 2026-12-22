@@ -247,10 +247,10 @@
 /* The monster card (js/moninfo.js), under the top bar on the left. */
 .rinfo {
   position: absolute;
-  z-index: 2; /* above battle messages */
+  z-index: 3; /* above battle messages and the champion's panel */
   top: 52px;
   left: 8px;
-  width: min(58%, 230px);
+  width: min(58%, 230px * var(--ts, 1));
   padding: 8px 10px;
   box-sizing: border-box;
   border: 1px solid #6b5a48;
@@ -365,6 +365,7 @@
   gap: 8px;
 }
 .rbar button {
+  min-height: 40px;
   padding: 8px 14px;
   border-radius: 10px;
   border: 1px solid #5a4d40;
@@ -388,6 +389,9 @@
   right: 16px;
   top: 50%;
   transform: translateY(-50%);
+  z-index: 7;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
   padding: 16px;
   border-radius: 14px;
   background: var(--panel);
@@ -420,8 +424,9 @@
   position: absolute;
   left: 8px;
   top: 52px;
-  width: min(250px, 64%);
-  max-height: 38%;
+  z-index: 2;
+  width: min(110px + 140px * var(--ts, 1), 64%);
+  max-height: 50%;
   overflow-y: auto;
   padding: 6px 8px;
   border-radius: 12px;
@@ -459,6 +464,17 @@
   background: #2a221c;
   font-size: calc(13px * var(--ts, 1));
   font-weight: 700;
+}
+/* They take taps from a finger-sized area. */
+.rsh > button,
+.rst .rtg {
+  position: relative;
+}
+.rsh > button::before,
+.rst .rtg::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
 }
 .rsh > .rtg.on {
   background: #5a4bb5;
@@ -707,7 +723,8 @@
 }
 #s3dwhy {
   display: block;
-  margin: -4px 0 8px 30px;
+  margin: -10px 0 4px 30px;
+  pointer-events: none; /* taps reach the switch it sits under */
   font-size: calc(12px * var(--ts, 1));
   opacity: 0.75;
 }

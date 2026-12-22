@@ -35,8 +35,8 @@ module.exports = {
       await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
       // The first drawn frames are checked (T3.ok) a moment after the view starts: wait for that.
       await page.waitForFunction(() => T3.ok || t3Broken, null, { timeout: 30000 });
-      const state = await page.evaluate(() => [TW.on3d, TW.sb, T3.ok, t3Broken]);
-      eq(state, [true, true, true, false], 'Stonebridge on, picture checked, not broken');
+      const state = await page.evaluate(() => [SQ.open, T3.ok, t3Broken]);
+      eq(state, [true, true, false], 'Stonebridge on, picture checked, not broken');
       // Your champion stands in front of the Blacksmith (where the smithy now is); the camera
       // catches up, then the smithy is tapped.
       await page.evaluate(() => {
@@ -73,16 +73,18 @@ module.exports = {
       await page.waitForFunction(() => TW.sel && TW.sel.q, null, { timeout: 5000 }).catch(() => {});
       eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'tapped building');
       ok(await page.evaluate(() => SQ.arrive && SQ.path.length > 0), 'on the way to it');
-      // The Settings switch drops to the flat streets.
+      // The Settings switch shows the town's map instead.
       await page.evaluate(() => {
         SET.t3d = false;
         draw();
       });
-      await page.waitForTimeout(300);
       eq(
-        await page.evaluate(() => [TW.on3d, TW.sb, !!document.querySelector('#townwalk #t3c')]),
-        [false, false, false],
-        '2D when off',
+        await page.evaluate(() => [
+          !!document.getElementById('townwalk'),
+          !!document.querySelector('#island .sbmap'),
+        ]),
+        [false, true],
+        'the map when 3D is off',
       );
     }),
   'a dungeon level shows in 3D with its monsters': () =>

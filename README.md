@@ -1,6 +1,6 @@
 # Skyhold
 
-A phone-friendly fantasy game: summon champions, fight through 100 dungeon levels, and build up a floating island town.
+A phone-friendly fantasy game: summon champions, fight through 100 dungeon levels, and build up the walled town of Stonebridge.
 
 ## Play / preview
 
@@ -109,20 +109,28 @@ Each place becomes `skyhold.html:6802:30 → js/core.js:169:35`. Build from the 
 
 ## Tests
 
-`tests/` plays the game in a real (headless) browser and checks it: the data tables only point at
+`tests/` checks the game in two ways. `tests/rules/` runs the rules alone (battles, gear, the town's
+work), in plain Node with no browser: a few seconds for all of them. The rest plays the game in a
+real (headless) browser. Together they check: the data tables only point at
 things that exist, gear rules and drop chances, starting a town, battles (the goblin town, a
 dungeon break), expeditions and the pantry, the
 3D town, dungeons, breaks and rooms (including tapping), and the fallbacks to 2D when 3D fails.
 **Only dungeon level 1 (the goblin town) is tested for now**, by the owner's choice: deeper levels
 stay in the game but are not tuned yet, so no test, balance run or long play test enters them.
-Run them after every change:
+Run them after every change (the rules first, then the browser):
 
 ```bash
 npm test
 ```
 
+While working on a rule, the rules alone (add names for some: `npm run test:rules -- gear`):
+
+```bash
+npm run test:rules
+```
+
 To play only Goblin Town, run `npm run test:level1`. This uses an isolated
-browser save, checks the victory and stops after the first battle. It never
+save, checks the victory and stops after the first battle. It never
 enters the next dungeon. `npm run test:tactics` checks party choices, marching,
 target selection and orders in isolated saves. `npm run balance:level1` plays
 20 seeded Goblin Town runs each with one-star and two-star teams.
@@ -138,7 +146,7 @@ npm test -- gear view3d
 npm run test:dist
 ```
 
-The tests need Playwright and its Chromium once:
+The browser tests need Playwright and its Chromium once (the rules tests need neither):
 
 ```bash
 npm i -D playwright && npx playwright install chromium
@@ -149,18 +157,23 @@ For a longer simulation without 3D rendering, run
 `SOAK_2D=1 SOAK_DAYS=30 npm test -- soak` in a POSIX shell. This also checks for
 storage warnings and compares the two copies after each simulated step.
 
-To add a test, add a case to a `tests/*.test.js` file: each exports named async functions that
-fail by throwing (`ok` and `eq` in `tests/lib.js` help). `withPage` opens a fresh game page and
-fails the case if the page logs an error.
+To add a test, add a case to a `*.test.js` file: each exports named async functions that
+fail by throwing (`ok` and `eq` help). If the case only asks what the rules do, put it in
+`tests/rules/`: `withGame` (`tests/rules/lib.js`) starts a new game with no page and fails the case
+if the rules log an error. If it needs a screen, 3D, sound, touch or a reload, put it in `tests/`:
+`withPage` (`tests/lib.js`) opens a fresh game page and fails the case if the page logs an error.
+The two read alike, and `npm run test:dist` runs both on the built file in the browser.
+`tests/rules/world.js` starts the game in the page's place, and `tests/node.test.js` checks that
+both arrive at the same save.
 
-On a machine with four or more cores, four cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
+On a machine with four or more cores, four browser cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
 another having run first. `TEST_JOBS=1 npm test` runs them one at a time. The few files that
 time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours.
 
 To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
-battle, a room, the island map):
+battle, a room, the town's map):
 
 ```bash
 node scripts/perf.js
@@ -204,13 +217,15 @@ level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
 Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
 `npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
 the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
-moves a lot. After a balance change you meant, save the new numbers and commit them:
+moves a lot. (The report and the long play test stay in the browser: Node's sines and powers differ
+from Chromium's in the last digit, which over a whole battle can change who hits whom, so the same
+seed would not give the same numbers; and Node plays the battles no faster.) After a balance change you meant, save the new numbers and commit them:
 
 ```bash
 npm run balance -- --save
 ```
 
-`tests/phone.test.js` plays on a small portrait phone and a landscape one, by touch: no screen may
+`tests/phone.test.js` plays on a small and a large sideways phone, by touch: no screen may
 run past the sides, and every button must take taps from a finger-sized area. `tests/budget.test.js`
 holds size and speed limits (the game file, three.js, the 3D art, startup, the 3D town); passing
 one means something grew a lot, so look at what changed before raising it.
@@ -352,8 +367,8 @@ Champions level up by climbing: each victory on a dungeon level a champion hasn'
 
 Every town is founded by a hero, the main character, made in the character creator when the
 game starts (and again when you found a new town). You choose their name, role, class or skill
-(and a Mage's element), personality, crest and colour. Four summoned champions answer their
-call, and the party always holds a tank, a healer and a damage dealer. The hero starts at
+(and a Mage's element), personality, crest and colour. Two summoned champions answer their
+call, and the party always holds a tank and a healer. The hero starts at
 `HERO.star` stars with above-average potential.
 
 The hero is who you walk as in town, and they lead the party in dungeons. They level and wear
@@ -486,7 +501,7 @@ enter the dungeon, though every empty spot makes it harder.
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
 often costs one. Only a new town's first party is free; every summon after that costs
 gold (`SUMMON_GOLD`). With too few champions to fill a party and not enough gold to summon the
-rest, the summoning chamber offers to found a new town. With no champions left at all and not
+rest, The Inn offers to found a new town. With no champions left at all and not
 enough gold for one, the town has fallen and the player must found a new one. Past towns are
 remembered (`S.towns`).
 
@@ -497,39 +512,45 @@ spend their free time either wandering the town or relaxing at the lodge, switch
 hours (Curious champions like to roam; Loners, Shy and Calm ones prefer the lodge). Relaxing
 lifts mood faster and brings everyone at the lodge closer; a wrecked lodge sends them all out
 walking. Taverns, restaurants and other amenities can be added later as new `LEISURE` spots.
-Wanderers walk the island's roads. Tap one to see their mood and what they've been up to. Each hour a
+Wanderers stroll the town and its map. Tap one to see their mood and what they've been up to, and to talk. Each hour a
 wanderer may find a few resources or a consumable (Curious champions twice as often) and cheers
 up a little, and wanderers who run into each other grow closer, or quarrel if their
 personalities clash. A ✨ marks a wanderer who found something in the last few hours.
 
 ## Walking the town
 
-The Town tab opens on the streets of a medieval town laid out from your island (before your
-first summon, and with **🗺️ Map**, it shows the island map instead): the north gate opens onto the dungeon portal, the high street runs past your 8 plots to
-the market square (well, stalls, notice board) and on to the lodge, and the Wildgate is in the
-east wall. You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk
-(the stick), tap a building to go to its door (Enter, Manage workers, Details), an empty plot to build there,
-the portal to choose a level, or a champion to chat with them or walk as them. Wanderers
-stroll the streets, workers stand outside their building and guards keep the gate. The town
-follows the island's time of day (lamps and windows light up at night) and weather. **🗺️ Map**
-shows the island map; **🚶 Back to the streets** returns. Places that need the map (Details,
-Build here, Choose a level) open it with their panel, and closing the panel brings you back. Planned: bounties on the notice board.
+The Town tab opens on **Stonebridge**: the Great Square round its fountain, with the buildings on
+its streets, eight building lots facing the square and the dungeon portal on its west side.
+(Before your first summon, with **🗺️ Map**, and where 3D cannot run, it shows the town's map seen
+from above instead.) New champions arrive at The Inn, champions live at the Budget Inn, the guard
+is at the Town Hall, the Wildgate at the Explorers' Guild and the synthesizer at the Enchanter.
+You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk (the
+stick), tap a building to go to its door (Enter, Manage workers, Details), an empty lot to build
+there, the portal to choose a level, or a champion to walk up and chat with them or walk as them.
+Wanderers stroll the square and run errands by the hour, workers keep their shifts, guards patrol
+from the Town Hall to the Explorers' Guild or stand by the portal, and everyone turns in at the
+Budget Inn for the night (`js/townsfolk.js`; phones draw the eight nearest). What you build in the
+Town Journal (herb garden, paved lane, fountain, pennants), a festival's bunting and a vigil's
+candles show in the square (`js/square3dworks.js`). Places that need the map (Details, Build here,
+Choose a level) open it with their panel, and closing the panel brings you back. On the map, tap a
+wanderer to talk to them there. Planned: bounties on the notice board.
 
 ### The town in 3D
 
-The streets are drawn in 3D in the style of an action RPG (Diablo IV, Path of Exile 2): a high,
-tilted camera follows your champion through a lit town with real shadows. Houses are put
-together from Quaternius' Medieval Village MegaKit (plaster or brick walls, windows, doors and
-tiled roofs tinted per building); towers, the town wall and small props from Kenney's Retro
-Fantasy Kit. Champions are Quaternius'
+The town is drawn in 3D in the style of an action RPG (Diablo IV, Path of Exile 2): a high,
+tilted camera follows your champion. Its buildings are the owner's models, which the phone app
+downloads (`assets/packs/town-*`); the single file shows grey shapes in their places. Champions
+are Quaternius'
 Universal Base Characters in the Fantasy outfits' peasant clothes, with a shirt in their role's
 colour (your hero's own colour for the hero) and hair coloured by name; they move with the
 Universal Animation Library (walk, run, idle, sword swing, spell, death). Goblins are the
 Bestiary's Puglin and imps its Imp; other monsters are still Kenney's Animated Characters
 Retro, repainted. Gameplay stays on the ground plane, exactly as in 2D.
-Buildings between the camera and you turn see-through. Lamps, lit windows and the portal light
-the town at night. Turn **3D view** off in Settings for the flat 2D town and dungeons. Phones
-without WebGL get 2D automatically.
+Buildings between the camera and you turn see-through. The light follows the hour and the
+weather, and the lamps burn brighter at night. At dusk the windows light up and pools of light
+fall from the lamps and the doors (`js/square3dnight.js`); after 11 most homes go dark, while the
+inns, the tavern and the shops stay lit; a wrecked building is dark all night. Turn **3D view** off in Settings for the town's map
+and flat dungeons and rooms. Phones without WebGL get those automatically.
 
 **Graphics quality** in Settings trades sharpness for speed: Low draws at normal resolution with no
 shadows, Medium at 1.5× with soft shadows, High at full screen sharpness with sharper shadows. Auto
@@ -575,16 +596,14 @@ node scripts/pack3d.mjs
 ```
 
 To rebuild everything from the Quaternius packs (unzipped into one folder), in order, run
-`npm run art -- <folder>`: it runs `village3d`, `props3d` and `chars3d` (skipping a pack that is
+`npm run art -- <folder>`: it runs `props3d` and `chars3d` (skipping a pack that is
 not there), then `pack3d`. The art scripts share their model and texture helpers in
 `scripts/glb.mjs`.
 
 The full Quaternius packs are too big for the repository; they are kept as files on its
-`art-quaternius` release (Medieval Village MegaKit, Dungeon Monsters Bestiary, Universal Base
+`art-quaternius` release (Dungeon Monsters Bestiary, Universal Base
 Characters, Modular Character Outfits, Universal Animation Library 1 and 2, Fantasy Props
-MegaKit). `art/quaternius-village`
-holds only the pieces the town builds with, made small by `scripts/village3d.mjs` (it lists them;
-see its first lines to run it). In the game they are named `v:<piece>`. `art/quaternius-chars`
+MegaKit). `art/quaternius-chars`
 holds the figures and clips, made by `scripts/chars3d.mjs` from the character packs: heads, hair
 and outfits joined on one skeleton (only the base body's head and hands are kept), finger bones folded into the hands, simplified to about 2,200
 triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
@@ -620,10 +639,16 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     under 400 KB (`tests/budget.test.js`); `tests/packs.test.js` checks all of the above.
   - Stonebridge's buildings, stalls, trees and lamps travel the same way, as
     `assets/packs/town-<name>.glb`: `node scripts/townpacks.mjs` makes them from the grey box's
-    models (`tools/greybox/`), lighter for a phone (buildings about 8,000 triangles, houses 2,500,
-    props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
-    The preview (`js/square3d.js`) shows a loading screen while they download; the single file
+    models (`tools/greybox/`), lighter for a phone (buildings about 8,000 triangles, or up to
+    14,000 where fewer would bend them, houses 3,600, stalls 3,200, props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
+    The town (`js/square3d.js`) shows a loading screen while they download; the single file
     shows grey shapes of the same size in their places.
+  - A building's file carries a second picture with only its lit windows, for the evening. Where
+    they are is measured in `scripts/townwindows.mjs`: add a new building's windows there.
+  - Tripo's full downloads have about a million triangles. Shrinking one hundreds of times the
+    usual way joins triangles across the cuts in its picture, which scrambles it into veins and
+    stripes. Make the grey box's copy with `scripts/bake3d.py` instead: a new light shape with the
+    picture painted on afresh. Which settings to download with: `docs/MODEL_SETTINGS.md`.
   - The shopkeepers (`KEEPERS` in `js/square3d.js`, such as the Blacksmith at the smithy) are
     rigged models of their own: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
 assets/packs/town-npc-<who>.glb` shrinks one. Each stands in its building's open front, as
@@ -679,8 +704,8 @@ it in `js/monsters.js`. A test checks every picture exists and every name used i
 
 ## Building interiors
 
-Tap a building on the island and press **🚪 Enter** to walk inside (every plot building, the
-lodge and the guardhouse). You walk in as a champion who is there, or one with free time.
+Walk up to a building in town, or tap it on the map, and press **🚪 Enter** to walk inside (every plot building, the
+Budget Inn and the Town Hall). You walk in as a champion who is there, or one with free time.
 
 - Tap the floor to walk; champions path around furniture.
 - Tap furniture to use it: some open the building's screen (Manage workers, Open lodge, Open
@@ -747,7 +772,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   hooks.js          Signals from the rules to the screens: redraw, sound, battle HUD, effects
   core.js           Rules: the dice, the save and loading it, resource checks, RUN (a battle runs)
   clock.js          Rules: the world clock (a game day is one real hour of play; stops while away)
-  savecheck.js      Validates island data before migration and writing
+  savecheck.js      Checks a save is sound before migration and writing
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
@@ -792,13 +817,14 @@ js/                 Game code, loaded in this order. Data and rules files never 
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
   store.js          Skin store
-  map.js            Island map: building art, terrain, detail panels, build bar
+  map.js            The Map screen: building panels, build bar, actions
+  sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
   wander.js         Town wandering (rules): who has free time, hourly finds and meetings
-  wanderview.js     Wanderers walking the island's roads, and their panel when tapped
+  wanderview.js     Wanderers walking the map's streets, and their panel (and talk) when tapped
   interior.js       Building interiors: walking inside, chatting, Build mode for furniture
-  townwalk.js       The walkable medieval town: layout, walking, places to visit, day and night
-  townwalkdraw.js   Drawing the walkable town on the flat map (and its ground for the 3D town)
-  townfx.js         Town polish: ground, walls, house fronts, swaying trees, banners, lamps, ambient life (visual only)
+  townwalk.js       The town you walk: its places, their panels and what they do, each frame
+  townsfolk.js      Who is out in Stonebridge and where they go: errands, shifts, patrols
+  townfx.js         Small visual helpers the views share: motion on or off, dark edges, rain and snow
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
@@ -807,10 +833,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
-  town3d.js         The town in 3D, part 1: quality levels (GFX), the scene, the kit, materials
-  town3dbuild.js    The town in 3D, part 2: buildings and grounds from the kit
-  town3dfig.js      The town in 3D, part 3: champion and monster figures, animations, T3CUSTOM
-  town3dframe.js    The town in 3D, part 4: camera, light, each frame, taps
+  square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
+  square3dworks.js  What the town has built (garden, lane, fountain, pennants), bunting and candles
+  square3dnight.js  Stonebridge after dark: lit windows and pools of light under lamps and doors
+  town3d.js         What every 3D view shares: quality levels (GFX), the renderer, the kit, materials
+  town3dfig.js      Champion figures for every 3D view, animations, T3CUSTOM
   delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
@@ -827,10 +854,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
-tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases
+tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
+tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
-                    the pieces of Quaternius' Medieval Village MegaKit the town uses
-                    (quaternius-village), Quaternius' figures and clips (quaternius-chars);
+                    Quaternius' figures and clips (quaternius-chars);
                     art/custom holds champions' own models; art/scenery, art/dungeon,
                     art/props and art/monsters are ready for new models (each has a README
                     on what goes in it and how big a model may be)
@@ -847,8 +874,8 @@ Things modules ask of the code:
   can change: the save `S` (replaced whole only with `setS()`), the screen state `UI`, the settings
   `SET`.
 - Two modules may import each other, but then neither may use the other's names while loading
-  (outside a function): the load order between them is not fixed. `tests/modules.test.js` checks
-  this.
+  (outside a function): the load order between them is not fixed. `tests/rules/modules.test.js`
+  checks this.
 - The tests and the browser console reach every exported name from the page (`S`, `draw()`, ...),
   read-only; `js/game.js` sets that up.
 
@@ -856,7 +883,7 @@ Saves live in the browser's `localStorage` under `skyhold` and `skyhold-settings
 
 ### Automatic recovery
 
-Skyhold keeps one playable island per browser origin. A successful save also updates
+Skyhold keeps one playable town per browser origin. A successful save also updates
 a hidden recovery copy. If the main save is missing or damaged, Skyhold tries that
 copy automatically and tells you what happened. Deaths and confirmed resets update
 the copy too. There are no selectable restore points, manual imports or exports.
@@ -866,14 +893,14 @@ the copy too. There are no selectable restore points, manual imports or exports.
 - If only the recovery copy fails, the main save succeeded. Retry to restore
   backup protection. Skyhold tries to discard the outdated copy to avoid reviving
   fallen champions.
-- Use one tab at a time. If another tab has changed the island, Skyhold refuses
+- Use one tab at a time. If another tab has changed the town, Skyhold refuses
   to overwrite it. Reopening loads the saved progress and loses unsaved changes.
 - Open newer saves in an up-to-date version. This version leaves those saves alone.
 - Both copies live on this device. Clearing site data or losing the device can
   remove both. Automatic recovery cannot undo that.
 
 The first **Start over** tap expires after five seconds or when the button loses
-focus. Confirming replaces the island only if the browser accepts the write.
+focus. Confirming replaces the town only if the browser accepts the write.
 
 Every save carries its layout version (`S.v`). A change that needs old saves reshaped adds a step
 to `SAVE_STEPS` in `js/core.js`; steps only reshape, they never give or take anything.

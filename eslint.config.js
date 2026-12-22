@@ -80,10 +80,9 @@ module.exports = [
       'js/core.js',
       'js/anim.js',
       'js/fx.js',
-      'js/townfx.js',
       'js/*3d*.js',
       'js/interior.js',
-      'js/townwalk.js',
+      'js/townsfolk.js',
       'js/wanderview.js',
     ],
     rules: { 'no-restricted-properties': 'off' },
@@ -154,5 +153,6 @@ module.exports = [
       ],
     },
   },
-  { ignores: ['dist/', 'vendor/', 'node_modules/', 'js/assets3d.js', 'art/', 'scripts/vendor/'] },
+  // (.claude/worktrees/: copies of the project the coding assistant's helpers work in.)
+  { ignores: ['.claude/', 'dist/', 'vendor/', 'node_modules/', 'js/assets3d.js', 'art/', 'scripts/vendor/'] },
 ];

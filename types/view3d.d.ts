@@ -25,24 +25,14 @@ interface Rig3 {
 /** The town in 3D (js/town3d.js and its parts). */
 interface Town3D {
   ren: import('three').WebGLRenderer;
+  /** a scene of its own that is never drawn: figures made without one stand in it */
   scene: import('three').Scene;
-  cam: import('three').PerspectiveCamera;
-  hemi: import('three').HemisphereLight;
-  sun: import('three').DirectionalLight;
   /** kit pieces by name: each a list of geometry + material pairs */
   kit: Record<string, { geo: Geo3; mat: Mat3 }[]>;
   ready: boolean;
   /** whether a first frame was checked and found drawn */
   ok?: boolean;
-  /** figures by the walker they show */
-  men: Map<any, any>;
   skins: Record<string, Lambert3>;
-  lamps: import('three').PointLight[];
-  glows: Mat3[];
-  builds: import('three').Group | null;
-  sig: string;
-  look: Vec3 | null;
-  clock: number;
   vf: number;
   /** Blank looks in a row at the drawn picture (see t3Verify). */
   blank: number;
@@ -59,18 +49,6 @@ interface Town3D {
   flame?: Tex3;
   /** figure geometry by kind (js/town3dfig.js) */
   cgeo?: Record<string, Geo3>;
-  ground?: Mesh3;
-  trees?: Obj3;
-  lanterns?: Obj3[];
-  lanternMat?: import('three').MeshBasicMaterial;
-  awnings?: Obj3[];
-  portal?: { disc: Mesh3; plight: import('three').PointLight };
-  banners?: import('three').Mesh<import('three').PlaneGeometry, Lambert3>[];
-  flies?: import('three').Points;
-  wild?: Obj3 | null;
-  dark?: number;
-  /** figures' places on the screen this frame, for names and taps */
-  scr?: any[];
 }
 
 /** A dungeon level or the goblin town in 3D (js/delve3d.js and its parts). */

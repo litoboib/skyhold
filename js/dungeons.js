@@ -99,6 +99,43 @@ export const RAID = {
   lootWin: 3, // loot compared with a normal level-1 win
   drops: 3, // gear pieces for liberating the town
 };
+// A trip into the Mist (js/mist.js, js/trip.js; docs/proposals/THE_MIST.md, sections 2, 5 and 6).
+// Hours and days are the game's: a day is one hour of play, an hour two and a half minutes. The
+// party's own time runs faster while it sleeps, so a trip takes less play than its length.
+export const TRIP = {
+  days: 7, // then the party is pulled home from wherever it stands
+  rest: 30, // days before a champion who came home can go out again
+  // Food, all of it from the town's pantry.
+  ration: 1, // what each champion eats a day
+  mealAt: 12, // hours after setting out of the first meal; then one every 24
+  hunger: 3, // of 100, what the hunger bar loses each hour once a meal is missed; at 0 they die
+  // Sleep. One camp kit is one night.
+  sleep: 8, // hours
+  sleepSpeed: 4, // how many times faster the party's time runs meanwhile
+  fatigue: 3.75, // of 100, gained each hour awake (more in rain, snow and under a heavy load)
+  rested: 12.5, // of 100, slept off each hour
+  // Ambushes: the chance each hour that a monster comes hunting (two at night with no lantern).
+  ambush: { day: 0.1, night: 0.18, asleep: 2, grace: 2 }, // asleep: times as likely; none in the first hours
+  // The outskirts fill again: hours until a slain monster (never a boss) or an emptied gathering
+  // site is back, once no champion is within `far` of it.
+  refill: { hours: 48, far: 500 },
+  // Landing just outside the town's wall: how far from it, and how far from the nearest camp.
+  land: { wall: 60, side: 70, camp: 250 },
+  step: 0.05, // seconds of battle in one step while the player is elsewhere
+  burst: 1500, // the most steps in one go, so catching up never freezes the game
+  save: { calm: 30, fight: 2 }, // seconds between the trip's own saves
+  // How the party behaves by itself (js/tripmind.js). Shares are of full health or mana.
+  mind: {
+    every: 0.5, // seconds between decisions
+    rest: 0.75, // someone below this share of health: stop and rest...
+    mana: 0.5, // ...or below this share of mana...
+    ready: 0.97, // ...until everyone is back to this
+    risk: 0.45, // the share of its health the party will expect to lose in a fight it picks
+    tired: 70, // fatigue at which it camps even by day
+    bed: 25, // fatigue at which it goes to bed at night
+    camp: 260, // it sleeps no nearer than this to a monster's post
+  },
+};
 // Dungeon breaks: when the break timer runs out, part of the next uncleared level's monsters
 // climb out and march on the town, in waves. Every champion in town defends (not chefs, workers
 // or anyone on an expedition). These fights give no levels, loot or drops. Monsters that reach

@@ -1,6 +1,6 @@
-const { withPage, newGame, eq } = require('./lib');
+const { withPage, newGame, eq, ok } = require('./lib');
 module.exports = {
-  'The portal opens a timed run and rewards only survivors': () =>
+  'The portal sends a party out for seven days, and rewards only those who come home': () =>
     withPage({ seed: 'mist', viewport: { width: 640, height: 360 }, touch: true }, async page => {
       await newGame(page, 0);
       await page.evaluate(() => {
@@ -13,7 +13,8 @@ module.exports = {
       await page.click('[data-act="mist"]', { timeout: 30000 });
       const result = await page.evaluate(() => {
         R.speed = 0;
-        const old = S.res.wood;
+        const old = S.res.wood,
+          names = R.units.map(u => u.name);
         const g = R.gobs[0];
         const scaling = R.gobs.at(-1).crystals > g.crystals;
         raidHurtGob(g, 1e6, R.lead, '');
@@ -22,60 +23,90 @@ module.exports = {
         const pending = R.mist.wood > 0 && S.res.wood === old && !S.manaCrystals;
         // Isolate the clock and reward accounting from party balance.
         for (const u of R.units) u.hp = u.max = 1e6;
-        for (let i = 0; i < 1800 && R.t < 89.91 && !R.over; i++) raidStep(0.05);
-        const running = !R.over && R.mist.hunt > 90;
+        for (let i = 0; i < 1900; i++) raidStep(0.05);
+        const pastNinety = R.t > 90 && !R.over;
+        R.t = R.mist.duration - 0.08;
         raidStep(0.05);
+        const running = !R.over;
         raidStep(0.05);
         return [
           scaling,
           pending,
+          R.mist.duration,
+          pastNinety,
           running,
           R.over,
           R.won,
           S.manaCrystals === R.mist.crystals && S.manaCrystals >= 1,
-          S.res.wood - old,
+          S.res.wood - old === R.mist.wood && R.mist.wood >= 3,
           S.unlocked,
+          names.every(n => allC().find(c => c.name === n).restUntil > worldNow() + 29.9 * 864e5),
+          !!S.trip || !!S.mistRun,
         ];
       });
-      eq(result, [true, true, true, true, true, true, 3, 1], 'recall');
+      // Seven game days of an hour each.
+      eq(result, [true, true, 25200, true, true, true, true, true, true, 1, true, false], 'recall');
     }),
-  'Leaving early forfeits all mist loot': () =>
-    withPage(async page => {
+  'There is no leaving early, and a party that dies out there brings nothing home': () =>
+    withPage({ seed: 'lost', viewport: { width: 640, height: 360 }, touch: true }, async page => {
       await newGame(page, 0);
+      const names = await page.evaluate(() => {
+        fight(1, true);
+        R.mist.stone = 14;
+        R.mist.crystals = 20;
+        return R.units.map(u => u.name);
+      });
+      // The button that leaves a dungeon only goes back to the town here.
+      await page.click('#rret');
       eq(
-        await page.evaluate(() => {
-          fight(1, true);
-          const old = S.res.stone;
-          R.mist.stone = 14;
-          R.mist.crystals = 20;
-          raidFinish(false, true);
-          return [S.res.stone - old, S.manaCrystals || 0, S.unlocked];
-        }),
-        [0, 0, 1],
-        'retreat',
+        await page.evaluate(() => [R, UI.busy, trip().mist.stone >= 14, S.trip.team, S.res.stone]),
+        [null, false, true, names, 0],
+        'the party stays out',
       );
+      const lost = await page.evaluate(() => {
+        tripLook();
+        for (const u of R.units) raidHurtUnit(u, 1e9, R.gobs[0], '');
+        raidStep(0.05);
+        return [
+          R.over,
+          R.won,
+          S.res.stone,
+          S.manaCrystals || 0,
+          S.unlocked,
+          allC().length,
+          S.fallen.map(f => f.n).sort(),
+          !!S.trip || !!S.mistRun,
+        ];
+      });
+      eq(lost, [true, false, 0, 0, 1, 0, [...names].sort(), false], 'all lost');
     }),
-  'A trip never starts within sight of a pack, whichever gate and however packs fall': () =>
+  'A trip lands at a chance spot outside the wall, never within sight of a pack': () =>
     withPage({ seed: 'gates' }, async page => {
       await newGame(page, 0);
-      const near = await page.evaluate(() => {
+      const land = await page.evaluate(() => {
         const out = [];
-        for (const region of ['woods', 'frost', 'woods', 'frost', 'woods', 'frost'])
-          for (let i = 0; i < 3; i++) {
-            S.res.food = 99;
-            S.res.wood = 99;
-            fight(1, { region, duration: 90, kits: 0, lantern: false });
-            R.speed = 0;
-            const close = Math.min(
-              ...R.gobs
-                .filter(g => !g.boss)
-                .flatMap(g => R.map.gates.map(q => Math.hypot(g.hx - q.x, g.hy - q.y))),
-            );
-            out.push(close > RAID.aggroR);
-            raidFinish(false, true);
-          }
+        for (let i = 0; i < 18; i++) {
+          S.res.food = 99;
+          fight(1, true);
+          const lead = R.units[0],
+            at = R.map.start;
+          out.push({
+            x: Math.round(at.x),
+            outside: at.y > R.map.h - 100 && Math.hypot(lead.x - at.x, lead.y - at.y) < 120,
+            clear: R.gobs.every(
+              g => !g.aggro && Math.hypot(g.hx - at.x, g.hy - at.y) > RAID.aggroR,
+            ),
+          });
+          raidFinish(true);
+          raidClose();
+          for (const c of allC()) delete c.restUntil;
+        }
         return out;
       });
-      eq(near, Array(18).fill(true), 'no pack within sight of a gate');
+      ok(
+        land.every(l => l.outside && l.clear),
+        'by the wall and out of sight: ' + JSON.stringify(land),
+      );
+      ok(new Set(land.map(l => l.x)).size > 12, 'a different spot each time');
     }),
 };

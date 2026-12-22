@@ -8,12 +8,12 @@
   align-items: center;
   justify-content: center;
   background: rgba(12, 10, 18, 0.78);
-  padding: 12px;
+  padding: 12px max(12px, var(--sr)) max(12px, var(--sb)) max(12px, var(--sl));
 }
 #hero[hidden] {
   display: none;
 }
-.hcard {
+#hero .hcard {
   color: var(--ink);
   width: 100%;
   max-width: 460px;
@@ -24,10 +24,10 @@
   padding: 16px 16px 12px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
 }
-.hcard h2 {
+#hero .hcard h2 {
   margin: 0 0 4px;
 }
-.hcard h3 {
+#hero .hcard h3 {
   margin: 14px 0 6px;
   font-size: calc(14px * var(--ts, 1));
   text-transform: uppercase;
@@ -145,14 +145,15 @@
   font-size: calc(13.5px * var(--ts, 1));
   color: #b3452f;
 }
-.hcard .cta {
+#hero .hcard .cta {
   width: 100%;
 }
-.hcard .cta:disabled {
+#hero .hcard .cta:disabled {
   opacity: 0.5;
 }
 .hlater {
   display: block;
+  min-height: 40px;
   margin: 8px auto 0;
   padding: 6px 12px;
   border: 0;

@@ -32,6 +32,9 @@ export const UI = {
   view: 'lobby',
   /** @type {string | number | null} */
   msel: null,
+  /** where the town map is dragged to (js/sbmap.js), kept while the game runs
+   * @type {{ l: number, t: number } | null} */
+  mscroll: null,
   /** @type {string | null} */
   bk: null,
   utab: 'combat',
@@ -87,6 +90,33 @@ export const byId = id => /** @type {HTMLElement} */ (document.getElementById(id
 export function qs(root, sel) {
   return /** @type {HTMLElement} */ (root.querySelector(sel));
 }
+// Fills a panel (.ipan) with html, or hides it when there is none. New contents show from their
+// top; the same ones stay where they were scrolled. A line with nothing to tap lets a thumb
+// through to the view behind it (.thru), unless it is so long that the thumb must scroll it.
+/** @type {WeakMap<HTMLElement, string>} */
+const filled = new WeakMap();
+/** @param {HTMLElement} el @param {string} html */
+export function fillPanel(el, html) {
+  const top = filled.get(el) === html ? el.scrollTop : 0;
+  filled.set(el, html);
+  el.innerHTML = html;
+  el.hidden = !html;
+  el.scrollTop = top;
+  letThrough(el);
+  if (!fits)
+    fits = new ResizeObserver(es =>
+      es.forEach(e => letThrough(/** @type {HTMLElement} */ (e.target))),
+    );
+  fits.observe(/** @type {Element} */ (/** @type {unknown} */ (el)));
+}
+/** Checks again when a panel's size changes. @type {ResizeObserver | null} */
+let fits = null;
+/** @param {HTMLElement} el */
+const letThrough = el =>
+  el.classList.toggle(
+    'thru',
+    !el.querySelector('button') && el.scrollHeight <= el.clientHeight + 1,
+  );
 // Gives canvas cv as many pixels as it shows on screen (W x H, at pixel ratio dpr), when it does
 // not have them already: a drawn canvas stays sharp on every screen.
 /** @param {HTMLCanvasElement} cv @param {number} W @param {number} H @param {number} dpr */

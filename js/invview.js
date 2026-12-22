@@ -39,6 +39,7 @@ import {
 } from './inventory.js';
 import { figMount, figPic } from './fig3d.js';
 import { heroTag } from './hero.js';
+import { isOut } from './wildgate.js';
 import { draw } from './ui.js';
 
 // Which slots stand on each side of the figure.
@@ -215,6 +216,14 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
       emit('redraw');
     };
   ensureInv(c); // already done for the sheet just drawn
+  // Nobody can hand gear to, or take it from, someone who is out of the town.
+  const away = () => {
+    if (!isOut(c.name)) return false;
+    UI.imsg = t('trip.noChange', { name: c.name });
+    UI.isel = null;
+    emit('redraw');
+    return true;
+  };
   U.querySelectorAll('button[data-stash-page]').forEach(button => {
     const b = /** @type {HTMLButtonElement} */ (button);
     b.onclick = () => {
@@ -248,12 +257,14 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
   U.querySelectorAll('[data-q]').forEach(
     b =>
       (b.onclick = () => {
+        if (away()) return;
         UI.imsg = unequip(c, b.dataset.q);
         UI.isel = null;
         go();
       }),
   );
-  const fix = items => {
+  const fix = (items, carried = true) => {
+    if (carried && away()) return;
     if (!townRepair(items)) return;
     UI.imsg = t('wear.done');
     go();
@@ -264,13 +275,14 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
   if (one)
     one.onclick = () => {
       const pick = UI.isel;
-      if (pick) fix([pick.src === 'inv' ? c.inv[pick.i] : S.stash[pick.i]]);
+      if (pick) fix([pick.src === 'inv' ? c.inv[pick.i] : S.stash[pick.i]], pick.src === 'inv');
     };
   const eb = g('eq'),
     sb = g('st2'),
     gb = g('gv');
   if (eb)
     eb.onclick = () => {
+      if (away()) return;
       have(UI.isel);
       UI.imsg = equip(c, UI.isel.i);
       UI.isel = null;
@@ -278,6 +290,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     };
   if (sb)
     sb.onclick = () => {
+      if (away()) return;
       have(UI.isel);
       UI.imsg = toStash(c, UI.isel.i);
       UI.isel = null;
@@ -285,6 +298,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     };
   if (gb)
     gb.onclick = () => {
+      if (away()) return;
       have(UI.isel);
       UI.imsg = fromStash(c, UI.isel.i);
       UI.isel = null;
@@ -294,11 +308,13 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     rt = g('rt');
   if (pk)
     pk.onclick = () => {
+      if (away()) return;
       UI.imsg = packPotion(c);
       go();
     };
   if (rt)
     rt.onclick = () => {
+      if (away()) return;
       have(UI.isel);
       if (!returnPotion(c, UI.isel.i)) UI.isel = null;
       UI.imsg = '';

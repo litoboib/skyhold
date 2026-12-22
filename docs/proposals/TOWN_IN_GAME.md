@@ -136,11 +136,12 @@ Guild.
 
 Stages, each one something the owner can try:
 
-1. **Stonebridge is the Town.** The Town tab opens the Great Square in place of the island
+1. **Stonebridge is the Town (done).** The Town tab opens the Great Square in place of the island
    streets: every place above can be tapped, walked to and used with the same panels and rooms
    as before, the lots show what is built on them, and the portal stands in the square. The
    preview's Settings switch goes. Phones without 3D keep the old flat streets for now.
-2. **The new Map and the old town's removal.** The overhead Stonebridge map replaces the island
+2. **The new Map and the old town's removal (done).** The overhead Stonebridge map replaces the island
    map and the flat streets, and the island town's code and art are removed.
-3. **Townsfolk.** Champions, workers on their shifts, wanderers and guards walk Stonebridge;
-   night lights; dungeon breaks shown in the town.
+3. **Townsfolk (done).** Champions, workers on their shifts, wanderers and guards walk
+   Stonebridge, and windows, lamps and doors light it at night. Dungeon breaks shown in the town
+   were put aside (owner, 22 December).

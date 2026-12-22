@@ -217,7 +217,8 @@ export function wildNow() {
     sLeft: (SW - (t % SW)) * HR,
   };
 }
-export const isOut = n => !!S.exp && S.exp.team.includes(n);
+// Out of the town: on an expedition from here, or on a trip into the Mist (js/trip.js).
+export const isOut = n => !!S.exp?.team.includes(n) || !!S.trip?.team.includes(n);
 export const isWorker = n => S.plots.some(p => p && (p.w || []).includes(n));
 /**
  * @param {Champion} c
@@ -228,7 +229,7 @@ export function noParty(c, out) {
   return fearful(c)
     ? c.name + ' is too afraid to join a dungeon party.'
     : isOut(c.name)
-      ? c.name + ' is out exploring the wilds.'
+      ? t(S.trip?.team.includes(c.name) ? 'trip.isOut' : 'work.isExploring', { name: c.name })
       : rv
         ? c.name + ' refuses to fight alongside their rival ' + rv.name + '.'
         : '';

@@ -22,12 +22,13 @@ const problems = page =>
     if (document.documentElement.scrollWidth > W) out.push('page scrolls sideways');
     for (const e of document.querySelectorAll('body *')) {
       const r = e.getBoundingClientRect();
-      // Rows meant to scroll sideways (build bar, chips, tabs, parties) may hold more.
-      if (!r.width || !r.height || e.closest('[hidden], .bs, .chips, .stb, .party, .rparty'))
+      // Rows meant to scroll sideways (build bar, chips, tabs, parties) may hold more, and so
+      // may the town map, which a finger drags.
+      if (!r.width || !r.height || e.closest('[hidden], .bs, .chips, .stb, .party, .rparty, .sbmv'))
         continue;
       if (r.right > W + 1 || r.left < -1) out.push('past the side: ' + name(e));
     }
-    // Map walkers (.wkr) are left out: one near the island's edge loses a sliver of its tap area
+    // Map walkers (.wkr) are left out: one near the map's edge loses a sliver of its tap area
     // to the edge, and they are also reached in the streets.
     for (const e of document.querySelectorAll('button:not(.wkr), select, input')) {
       // Short sideways screens scroll panels: a player scrolls a button into view first.
@@ -70,6 +71,37 @@ const upright = async (viewport, touch) => {
   });
   return shown;
 };
+
+// Controls whose middle does not take a tap because something else lies over it, or that are off
+// the screen. Pins on the map are left out: the map slides, and panels open over it.
+const covered = page =>
+  page.evaluate(() => {
+    const out = [],
+      cover = ['#lost', '#raid', '#inside', '.sdlg'].map(q => document.querySelector(q)),
+      root = cover.find(e => e && !(/** @type {HTMLElement} */ (e).hidden)) || document.body;
+    for (const e of root.querySelectorAll('button:not(.sbp, .wkr), select, summary')) {
+      if (!e.checkVisibility({ visibilityProperty: true })) continue;
+      e.scrollIntoView({ block: 'center', inline: 'center' });
+      const r = e.getBoundingClientRect(),
+        hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!r.width || (hit && (e === hit || e.contains(hit)))) continue;
+      out.push(
+        `${e.id || e.textContent?.trim().slice(0, 20)} under ${hit ? hit.id || hit.className || hit.tagName : 'the edge'}`,
+      );
+    }
+    return out;
+  });
+const streets = async page => {
+  await newGame(page, 4);
+  await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
+};
+// The edges a phone keeps for itself (its notch and home bar), as in a real one.
+const edges = async (page, insets) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  return cdp;
+};
+const NOTCH = { top: 0, right: 44, bottom: 21, left: 44 };
 
 module.exports = Object.fromEntries([
   [
@@ -148,4 +180,201 @@ module.exports = Object.fromEntries([
         eq(seen, {}, 'problems');
       }),
   ]),
+  ...Object.entries(PHONES).map(([phone, viewport]) => [
+    `${phone}: nothing covers a control on the main screens, with or without a notch`,
+    () =>
+      withPage({ viewport, touch: true }, async page => {
+        const seen = {};
+        const look = async where => {
+          const c = await covered(page);
+          if (c.length) seen[where] = c;
+        };
+        await streets(page);
+        for (const notch of [false, true]) {
+          if (notch) await edges(page, NOTCH);
+          const as = notch ? ', notch' : '';
+          await page.evaluate(() => {
+            UI.view = 'lobby';
+            draw();
+          });
+          await look('lobby' + as);
+          await page.evaluate(() => openSet(true));
+          await look('settings' + as);
+          await page.evaluate(() => {
+            openSet(false);
+            UI.view = 'game';
+            SET.town = 'walk';
+            UI.tab = 'town';
+            UI.msel = null;
+            draw();
+          });
+          await look('streets' + as);
+          await page.evaluate(() => {
+            TW.sel = { q: SBP.list.find(b => b.q?.key === 'guard').q };
+            twReach();
+          });
+          await look('streets, at the Town Hall' + as);
+          for (const k of [null, 'portal', 'lodge', 0]) {
+            await page.evaluate(k => {
+              SET.town = 'map';
+              UI.msel = k;
+              draw();
+            }, k);
+            await look(`map, ${k}` + as);
+          }
+          for (const tab of ['units', 'party', 'inv', 'recruit', 'store']) {
+            await page.evaluate(tab => {
+              UI.msel = null;
+              UI.tab = tab;
+              draw();
+            }, tab);
+            await look(tab + as);
+          }
+        }
+        await page.evaluate(() => {
+          UI.tab = 'town';
+          startDungeon(1);
+          R.speed = 0;
+        });
+        await page.waitForTimeout(300);
+        await look('battle');
+        await page.evaluate(() => {
+          raidSelect(R.units[0]);
+          raidHud();
+        });
+        await look('battle, champion picked');
+        // A chest beside the party: its button keeps clear of the skills and of the top bar.
+        const open = await page.evaluate(() => {
+          R.map.chests = [{ x: R.lead.x, y: R.lead.y, r: 0 }];
+          nearHud('raid');
+          const b = document.querySelector('.rwrap > .nbub:not([hidden])')?.getBoundingClientRect();
+          return b && [b.top >= 0, b.right <= innerWidth];
+        });
+        eq(open, [true, true], 'the button for a chest is on the screen');
+        await look('battle, a chest beside the party');
+        eq(seen, {}, 'covered controls');
+      }),
+  ]),
+  [
+    'the town: a camera button works by touch, and the opening line goes away by itself',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        await streets(page);
+        const height = () => page.evaluate(() => SQ.cam.position.y);
+        eq(await page.isVisible('#tpan'), true, 'the opening line shows');
+        await page.evaluate(() => (TW.note.left = 0));
+        await page.waitForFunction(() => byId('tpan').hidden, null, { timeout: 10000 });
+        const was = await height(),
+          at = await page.locator('.sqLens button').nth(3).boundingBox();
+        await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+        await page.waitForFunction(y => SQ.cam.position.y < y - 0.5, was, { timeout: 10000 });
+      }),
+  ],
+  [
+    'a long notice scrolls under a thumb, a short one lets it through, and new words start at the top',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        await streets(page);
+        const say = text =>
+          page.evaluate(text => {
+            TW.msg = text;
+            twPanel();
+            const p = byId('tpan');
+            return [p.scrollTop, getComputedStyle(p).pointerEvents];
+          }, text);
+        eq(await say('Rain is coming.'), [0, 'none'], 'a short line');
+        eq(await say('A long tale of the old bridge. '.repeat(60)), [0, 'auto'], 'a long one');
+        const cdp = await page.context().newCDPSession(page),
+          box = await page.locator('#tpan').boundingBox();
+        const x = box.x + box.width / 2,
+          y = box.y + box.height / 2 + 60;
+        const touch = (type, touchPoints) =>
+          cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await touch('touchStart', [{ x, y }]);
+        for (let i = 1; i <= 12; i++) await touch('touchMove', [{ x, y: y - i * 10 }]);
+        await touch('touchEnd', []);
+        await page.waitForTimeout(300);
+        eq(await page.evaluate(() => byId('tpan').scrollTop > 40), true, 'a swipe scrolls it');
+        eq(await say('Another tale of the river. '.repeat(60)), [0, 'auto'], 'new words');
+      }),
+  ],
+  [
+    'a map panel stays where it was scrolled, and opens at its top for something else',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        await newGame(page, 4);
+        const top = change =>
+          page.evaluate(change => {
+            const panel = () => document.querySelector('#island .ip');
+            SET.town = 'map';
+            UI.tab = 'town';
+            UI.msel = 'portal';
+            UI.sel = 1;
+            S.unlocked = 2; // (only its panel is read: nobody goes there)
+            S.champs.forEach(c => (c.fl = 1));
+            draw();
+            panel().scrollTop = 120;
+            if (change === 'level') UI.sel = 2;
+            else if (change === 'place') UI.msel = 'lodge';
+            else act('pack-long');
+            draw();
+            return [UI.sel, panel().scrollTop];
+          }, change);
+        eq(await top('pack'), [1, 120], 'packing keeps the place');
+        eq((await top('place'))[1], 0, 'another building');
+        eq((await top('level'))[1], 0, 'another level');
+      }),
+  ],
+  [
+    'contract buttons hold their words between the notch and the skills, a champion picked',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        await newGame(page, 4);
+        await edges(page, NOTCH);
+        await page.evaluate(() => startDungeon(1, true));
+        for (const kind of ['rescue', 'relic', 'trade']) {
+          const bad = await page.evaluate(kind => {
+            R.speed = 1;
+            R.mist.contract = { kind, title: 'The long road', x: R.lead.x, y: R.lead.y, reward: 3 };
+            raidSelect(R.units[0]);
+            raidHud();
+            const wheel = byId('rwheel').getBoundingClientRect(),
+              panel = byId('rsel').getBoundingClientRect(),
+              all = [...document.querySelectorAll('#rcontract button')];
+            const out = all
+              .filter(b => {
+                const r = b.getBoundingClientRect();
+                return (
+                  b.scrollWidth > b.clientWidth ||
+                  b.scrollHeight > b.clientHeight ||
+                  r.height < 40 ||
+                  r.left < panel.right ||
+                  r.right > wheel.left
+                );
+              })
+              .map(b => b.textContent);
+            R.speed = 0;
+            return [all.length, out];
+          }, kind);
+          eq(bad, [2, []], kind);
+        }
+      }),
+  ],
+  [
+    'larger text: the end of the game still shows its button',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        await newGame(page, 0);
+        const r = await page.evaluate(() => {
+          document.documentElement.style.setProperty('--ts', '1.3');
+          S.champs = [];
+          S.bench = [];
+          S.res.gold = 0;
+          draw();
+          const b = document.querySelector('#lost button').getBoundingClientRect();
+          return [b.top >= 0, b.bottom <= innerHeight];
+        });
+        eq(r, [true, true], 'the button is on the screen');
+      }),
+  ],
 ]);

@@ -24,6 +24,7 @@ async function intoTown(page, before = () => {}) {
 // Where a place is on screen (the middle of its box), with your champion stood near it first.
 async function onScreen(page, key) {
   await page.evaluate(key => {
+    TW.men = [TW.you]; // no one strolling past to tap instead
     const p = SBP.list.find(p => p.q && p.q.key === key);
     SQ.x = p.door[0];
     SQ.z = p.door[1];
@@ -52,7 +53,7 @@ module.exports = {
       const got = await page.evaluate(() => ({
         places: SBP.list.filter(p => p.q).map(p => p.q.key),
         lots: SBP.list.filter(p => p.q && p.q.empty).length,
-        canvas: !!document.querySelector('#townwalk.sb > canvas#t3c'),
+        canvas: !!document.querySelector('#townwalk > canvas#t3c'),
         portal: (() => {
           const p = SBP.list.find(p => p.q && p.q.key === 'portal'),
             c = p.box.getCenter(new THREE.Vector3());
@@ -109,6 +110,11 @@ module.exports = {
   'the town loads its models (grey shapes in the single file)': () =>
     withPage(async page => {
       await intoTown(page);
+      // (On a busy machine some come after the loading screen has stopped waiting.)
+      if (!process.env.TEST_DIST)
+        await page.waitForFunction(() => !Object.keys(SQ.standIns).length, null, {
+          timeout: 60000,
+        });
       const got = await page.evaluate(() => ({
         standIns: Object.keys(SQ.standIns).length,
         loaded: SQ.loaded,
@@ -123,6 +129,22 @@ module.exports = {
           [28, 28, 0],
           'models (and the blacksmith) loaded',
         );
+      noErrors(page);
+    }),
+
+  'a model that comes late still takes the place of its grey shape': () =>
+    withPage(async page => {
+      if (process.env.TEST_DIST) return; // the single file downloads no models
+      let come = () => {};
+      const late = new Promise(ok => (come = ok));
+      await page.route('**/town-bench*.glb', async r => {
+        await late;
+        await r.continue();
+      });
+      await intoTown(page, () => (SQV.wait = 1500));
+      eq(await page.evaluate(() => 'bench' in SQ.standIns), true, 'a grey bench for now');
+      come();
+      await page.waitForFunction(() => !('bench' in SQ.standIns), null, { timeout: 60000 });
       noErrors(page);
     }),
 
@@ -242,6 +264,216 @@ module.exports = {
       await page.waitForFunction(() => SQ.keepers[0].act.hello.isRunning(), null, {
         timeout: 15000,
       });
+      noErrors(page);
+    }),
+
+  'what the town builds and celebrates shows in the square': () =>
+    withPage(async page => {
+      await intoTown(page);
+      const count = () =>
+        page.evaluate(() => {
+          sqWorks(SQ.scene);
+          let n = 0;
+          SQ.scene.traverse(o => {
+            if (o.material && o.material.vertexColors) n += o.geometry.attributes.position.count;
+          });
+          return n;
+        });
+      const none = await count();
+      await page.evaluate(() => ledger().decor.push('garden'));
+      const garden = await count();
+      ok(garden > none, 'the herb garden');
+      await page.evaluate(() => {
+        ledger().decor.push('road', 'fountain', 'banner');
+        ledger().festival = dayId();
+        ledger().vigilUntil = worldNow() + 1e6;
+      });
+      ok((await count()) > garden, 'and the rest');
+      noErrors(page);
+    }),
+
+  'the town keeps up with who lives there: the dead are gone, recruits come, workers go back': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        setWorld(new Date(2026, 5, 12, 12).getTime());
+        for (const c of allC()) c.idle = { k: 'wander', h: 9 };
+      });
+      const out = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const tab = id => document.getElementById(id).click(),
+          names = () => TW.men.map(m => m.c.name),
+          dead = TW.men.find(m => S.bench.includes(m.c)).c;
+        // Talking to someone who then dies while the Units tab is open; someone new arrives.
+        sqMeet(TW.men.find(m => m.c === dead));
+        tab('tu');
+        S.bench = S.bench.filter(c => c !== dead);
+        const c = { ...newRecruit(), idle: { k: 'wander', h: 9 } };
+        S.bench.push(c);
+        tab('tt');
+        return {
+          dead: names().includes(dead.name),
+          talking: !!TW.sel,
+          recruit: names().includes(c.name),
+          twice: names().length - new Set(names()).size,
+        };
+      });
+      eq(out, { dead: false, talking: false, recruit: true, twice: 0 }, 'after a death');
+      // Three workers and a guard on watch each have a spot of their own, and go back to it after
+      // you have walked as them.
+      const jobs = await page.evaluate(() => {
+        const [a, b, c, g] = S.bench;
+        S.plots[0] = { k: 'farm', l: 3, hp: 180, w: [a.name, b.name, c.name] };
+        S.def.guards.push({ n: g.name, pat: false });
+        draw();
+        cancelAnimationFrame(TW.raf);
+        const you = TW.you.c.name,
+          who = c => TW.men.find(m => m.c === c),
+          as = name => {
+            document.querySelector('[data-ta="pick"]').click();
+            document.querySelector(`[data-ta="who"][data-tv="${name}"]`).click();
+          },
+          spots = [a, b, c].map(c => who(c).work),
+          far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+        TW.second = -1;
+        const back = [a, g].map(c => {
+          as(c.name);
+          Object.assign(TW.you, { x: -8, z: 8 });
+          folkStep(0.05);
+          as(you);
+          const m = who(c);
+          for (let i = 0; i < 4000 && (i < 9 || m.path.length); i++) folkStep(0.05);
+          folkStep(0.05);
+          return [m.duty, far([m.x, m.z], m.work) < 0.5];
+        });
+        return {
+          apart: Math.min(
+            far(spots[0], spots[1]),
+            far(spots[0], spots[2]),
+            far(spots[1], spots[2]),
+          ),
+          back,
+        };
+      });
+      ok(jobs.apart > 0.8, 'the workers stand apart: ' + jobs.apart);
+      eq(
+        jobs.back,
+        [
+          ['working', true],
+          ['watch', true],
+        ],
+        'back at their spots',
+      );
+      noErrors(page);
+    }),
+
+  'someone who turns in while you watch the town is gone, but not in the middle of a talk': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        for (const c of allC()) c.idle = { k: 'wander', h: 9 };
+      });
+      const got = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const m = TW.men.find(m => S.bench.includes(m.c)),
+          out = () => TW.men.includes(m);
+        TW.sel = { m };
+        // Off to bed: nothing else about them changes (js/wander.js).
+        m.c.life = { ...(m.c.life || {}), activity: 'Sleeping' };
+        draw();
+        const talking = [out(), TW.sel?.m === m];
+        TW.sel = null;
+        draw();
+        const asleep = out();
+        m.c.life.activity = 'Shopping';
+        m.c.idle = { k: 'wander', h: 9 };
+        draw();
+        return { talking, asleep, up: TW.men.some(o => o.c === m.c) };
+      });
+      eq(got, { talking: [true, true], asleep: false, up: true }, 'turning in and getting up');
+      noErrors(page);
+    }),
+
+  'a party that sets out into the Mist leaves the streets, and you walk as someone still here':
+    () =>
+      withPage(async page => {
+        await intoTown(page, () => {
+          for (const c of allC()) c.idle = { k: 'wander', h: 9 };
+        });
+        const got = await page.evaluate(() => {
+          cancelAnimationFrame(TW.raf);
+          const party = S.champs.map(c => c.name),
+            seen = () => TW.men.filter(m => party.includes(m.c.name)).length,
+            before = seen();
+          S.res.food = 60;
+          fight(1, true);
+          tripLeave();
+          draw();
+          return {
+            before: before > 0,
+            after: seen(),
+            you: S.bench.includes(TW.you.c),
+            others: TW.men.length > 1,
+          };
+        });
+        eq(got, { before: true, after: 0, you: true, others: true }, 'who is in the streets');
+        noErrors(page);
+      }),
+
+  'a worker with no way to their work is not at work, and goes once there is one': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        setWorld(new Date(2026, 5, 12, 12).getTime());
+        S.plots[0] = { k: 'farm', l: 1, hp: 100, w: [S.bench[0].name] };
+      });
+      const got = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const m = TW.men.find(m => m.r === 'work'),
+          far = () => Math.hypot(m.x - m.work[0], m.z - m.work[1]);
+        TW.men = [TW.you, m];
+        TW.second = -1;
+        // In the middle of the fountain, and called back to work.
+        folkBack(m);
+        Object.assign(m, { x: 0, z: 0 });
+        for (let i = 0; i < 10; i++) folkStep(0.05);
+        const stuck = [m.duty, m.pose, far() > 5];
+        Object.assign(m, { x: 0, z: 11 });
+        for (let i = 0; i < 4000 && m.duty !== 'working'; i++) folkStep(0.05);
+        return { stuck, then: [m.duty, m.pose, far() < 0.5] };
+      });
+      eq(got, { stuck: ['toWork', null, true], then: ['working', 'Work', true] }, 'going to work');
+      noErrors(page);
+    }),
+
+  'the panel in town never shows what is over: a lot built on, the list of who to walk as': () =>
+    withPage(async page => {
+      await intoTown(page);
+      const got = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const panel = () => document.getElementById('tpan'),
+          reach = key => {
+            sqGo(SBP.list.find(p => p.q && p.q.key === key));
+            for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
+            sqStep(0.05);
+          };
+        // The list is open when a tap sends you to the portal: its panel shows on arriving.
+        document.querySelector('[data-ta="pick"]').click();
+        reach('portal');
+        const portal = !!panel().querySelector('[data-tv="portal"]');
+        // An empty lot, built on from its panel.
+        reach(0);
+        const lot = !!panel().querySelector('[data-ta="to"][data-tv="0"]');
+        panel().querySelector('[data-ta="to"]').click();
+        S.res.wood = S.res.stone = 9999;
+        UI.bk = 'farm';
+        draw();
+        act('build');
+        act('close');
+        return { portal, lot, built: !!S.plots[0], town: SET.town, panel: panel().textContent };
+      });
+      eq(
+        got,
+        { portal: true, lot: true, built: true, town: 'walk', panel: '' },
+        'the panels in town',
+      );
       noErrors(page);
     }),
 };

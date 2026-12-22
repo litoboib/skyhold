@@ -4,10 +4,10 @@
 import { t } from './text.js';
 import { contractView, chooseEvent } from './contracts.js';
 import { AILMENTS } from './monsters.js';
-import { RAID } from './dungeons.js';
+import { RAID, TRIP } from './dungeons.js';
 import { byId, qs } from './dom.js';
 import { famOf } from './combat.js';
-import { exhausted, nightAt } from './camping.js';
+import { bed, exhausted } from './camping.js';
 import { raidCamp, raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
 import { raidPickAlly, raidSelHud, raidSelect, raidTap, raidWheelUnit } from './raidcontrol.js';
 import {
@@ -41,7 +41,11 @@ on('raid:close', () => {
   d3Dispose();
 });
 import { loadInfo, fieldRecipes, craft } from './pack.js';
-import { mistStatus } from './mist.js';
+import { mistStatus, nightAt, span } from './mist.js';
+import { trip, tripLeave, tripRun } from './trip.js';
+import { byItself } from './tripmind.js';
+import { reportHtml, reportRead } from './tripview.js';
+
 export function raidOpen() {
   let o = document.getElementById('raid');
   if (!o) {
@@ -56,7 +60,7 @@ export function raidOpen() {
       )
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div><section id="rrecipes" hidden aria-labelledby="rpacktitle"><header><b id="rpacktitle">${t('packui.title')}</b><button type="button" aria-label="${t('packui.close')}">✕</button></header><div class="recipeList"></div><small role="status"></small></section><div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div><section id="rrecipes" hidden aria-labelledby="rpacktitle"><header><b id="rpacktitle">${t('packui.title')}</b><button type="button" aria-label="${t('packui.close')}">✕</button></header><div class="recipeList"></div><small role="status"></small></section><div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -94,12 +98,24 @@ export function raidOpen() {
       raidCamp();
       raidHud();
     };
+    // The Mist: the party acts by itself, or the player leads it.
+    qs(o, '#rauto').onclick = () => {
+      if (!R?.mist || R.over) return;
+      byItself(R, !R.mist.auto);
+      raidToast(t(R.mist.auto ? 'trip.autoOn' : 'trip.autoOff'));
+      raidHud();
+    };
     qs(o, '#rdodge').onclick = () => {
       raidDodge();
       raidHud();
     };
-    qs(o, '#rret').onclick = () =>
-      R && !R.over && (R.won ? raidFinish(true) : raidFinish(false, true));
+    qs(o, '#rret').onclick = () => {
+      if (!R || R.over) return;
+      // There is no leaving the Mist early: the button goes back to the town, not the party.
+      if (R.mist) tripLeave();
+      else if (R.won) raidFinish(true);
+      else raidFinish(false, true);
+    };
     const cv = qs(o, '#rcv'),
       in3d = () => !!(D3 && D3.R === R && d3Want()),
       /** The map point under a screen point (pick: a figure there counts too). @param {MouseEvent} e */
@@ -298,7 +314,8 @@ export function raidOpen() {
     if (gfxSkip(now, R.last, true)) return;
     const dt = Math.min(0.05, (now - R.last) / 1000);
     R.last = now;
-    for (let i = 0; i < R.speed; i++) raidStep(dt);
+    if (!R.mist) for (let i = 0; i < R.speed; i++) raidStep(dt);
+    else if (trip()) tripRun(true);
     // In 3D when it can be (js/delve3d.js), else the flat map.
     if (!(d3Want() && t3Safe(d3Draw))) {
       if (D3 && T3 && T3.ren.domElement.parentNode === o.querySelector('.rwrap'))
@@ -334,13 +351,13 @@ const STATES = [
 function partyHud() {
   if (!R) return;
   const box = byId('rparty'),
-    sig = R.units.map(u => u.name).join('|');
+    sig = R.units.map(u => u.name).join('|') + (R.mist && !R.mist.short ? '|fed' : '');
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
     box.innerHTML = R.units
       .map(
         (u, i) =>
-          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c).replace('<i class="pob"', '<i class="phot" hidden><img alt=""><b></b></i><i class="pail" hidden><img alt=""><b></b></i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i><i class="rcast"><i></i></i></div>`,
+          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c).replace('<i class="pob"', '<i class="phot" hidden><img alt=""><b></b></i><i class="pail" hidden><img alt=""><b></b></i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i>${R.mist && !R.mist.short ? '<i class="rfed"><i></i></i>' : ''}<i class="rcast"><i></i></i></div>`,
       )
       .join('');
     // The skills panel opens just above the row, however many rows it takes.
@@ -372,6 +389,9 @@ function partyHud() {
     }
     qs(el, '.rhp > i').style.width = (100 * u.hp) / u.max + '%';
     qs(el, '.rmp > i').style.width = (100 * u.mp) / u.mmax + '%';
+    // In the Mist, how well fed they are: it only falls once meals are missed.
+    const fed = /** @type {HTMLElement | null} */ (el.querySelector('.rfed > i'));
+    if (fed) fed.style.width = (u.hunger ?? 100) + '%';
     // Badges on the portrait: on the right, what helps them (green): heals over time, the
     // enhancers' party skills, a Vigor shield, Shield Wall; on the left, ailments hurting them
     // (red). Each shows a count when there are several.
@@ -476,15 +496,24 @@ export function raidHud(full) {
   camp.hidden = !m;
   g('raid').dataset.weather = m?.weather || 'Clear';
   g('raid').classList.toggle('weatherPaused', !R.speed || R.over);
-  g('raid').classList.toggle('mistNight', !!m && nightAt(R.t));
+  g('raid').classList.toggle('mistNight', !!m && nightAt(R));
   g('raid').classList.toggle('litCamp', !!m && !!(m.lantern || m.sleepUntil));
   if (m) {
     camp.textContent = m.sleepUntil
-      ? t('raid.mist.wake', { left: Math.ceil(m.sleepUntil - R.t) })
+      ? t('raid.mist.wake', { left: span((m.sleepUntil - R.t) / m.hour) })
       : t('raid.mist.camp', { n: m.kits || 0 });
-    camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits);
-    camp.title = t('raid.mist.campTip');
+    camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits && !bed(R));
+    camp.title = t('raid.mist.campTip', { n: TRIP.sleep });
     camp.classList.toggle('on', !!m.sleepUntil);
+  }
+  const auto = g('rauto');
+  auto.hidden = !m;
+  if (m) {
+    auto.textContent = t(m.auto ? 'trip.auto' : 'trip.byHand');
+    auto.title = t('trip.autoTip');
+    auto.disabled = R.over;
+    auto.classList.toggle('on', !!m.auto);
+    auto.setAttribute('aria-pressed', String(!!m.auto));
   }
   const dodge = g('rdodge');
   dodge.hidden = !R.ex || R.auto;
@@ -498,8 +527,15 @@ export function raidHud(full) {
   }
   g('rret').disabled = R.over;
   g('rret').textContent = t(
-    R.mode === 'defense' ? 'raid.fallBack' : R.won ? 'raid.leave' : 'raid.retreat',
+    m
+      ? 'trip.toTown'
+      : R.mode === 'defense'
+        ? 'raid.fallBack'
+        : R.won
+          ? 'raid.leave'
+          : 'raid.retreat',
   );
+  g('rret').title = m ? t('trip.toTownTip') : '';
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
   if (R.brief && full && !R.over) {
@@ -513,10 +549,18 @@ export function raidHud(full) {
       raidHud();
     };
   }
-  if (R.over && full) {
+  if (R.over && full && m) {
     g('rres').hidden = false;
     g('rres').innerHTML =
-      `<h2>${R.mist && R.won ? t('raid.mist.safe') : t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
+      reportHtml() + `<button class="pb" id="rdone">${t('raid.end.return')}</button>`;
+    g('rdone').onclick = () => {
+      reportRead();
+      raidClose();
+    };
+  } else if (R.over && full) {
+    g('rres').hidden = false;
+    g('rres').innerHTML =
+      `<h2>${t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
     g('rdone').onclick = raidClose;
   }
 }
@@ -527,11 +571,28 @@ function mistHud(r) {
       ? `<span style="color:#ffd18d">${t('raid.mist.hunter', { left: Math.ceil(m.hunt - r.t) })}</span>`
       : '';
   const time = t(
-      nightAt(r.t) ? (m.lantern ? 'raid.mist.litNight' : 'raid.mist.night') : 'raid.mist.day',
+      m.night ? (m.lantern ? 'raid.mist.litNight' : 'raid.mist.night') : 'raid.mist.day',
     ),
     where = t(m.region === 'frost' ? 'raid.mist.reach' : 'raid.mist.woods', { rank: m.rank }),
-    sky = m.weather && m.weather !== 'Clear' ? ' · ' + t('raid.mist.wx.' + m.weather) : '';
-  return `<b>${t('raid.mist.recall', { left: Math.floor(m.left / 60) + ':' + String(m.left % 60).padStart(2, '0') })}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span>🍞 ${m.rations} · ${t('raid.mist.hunger', { n: m.hunger })}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}</span>${warning}`;
+    sky = m.weather && m.weather !== 'Clear' ? ' · ' + t('raid.mist.wx.' + m.weather) : '',
+    // A trip from before trips lasted days counts down its seconds.
+    clock = m.short
+      ? t('raid.mist.recall', {
+          left: Math.floor(m.seconds / 60) + ':' + String(m.seconds % 60).padStart(2, '0'),
+        })
+      : t('raid.mist.left', { day: m.day, left: m.left }),
+    food = m.short
+      ? ''
+      : ' · ' +
+        t(
+          m.foodDays > 1
+            ? 'raid.mist.foodFor'
+            : m.foodDays
+              ? 'raid.mist.foodOne'
+              : 'raid.mist.foodNone',
+          { n: m.foodDays },
+        );
+  return `<b>${clock}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span class="${m.short || m.foodDays ? '' : 'tired'}">🍞 ${m.rations}${food}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}</span>${warning}`;
 }
 
 // The clock keeps running. A moving target can change the hint between pointer down

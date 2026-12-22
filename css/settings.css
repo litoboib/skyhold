@@ -110,9 +110,6 @@
 .lsb:focus-visible {
   outline: 3px solid #fff;
 }
-.mp.gopen svg {
-  filter: drop-shadow(0 0 6px #8dffa8);
-}
 .hpb {
   position: absolute;
   left: 25%;
@@ -127,7 +124,4 @@
 .hpb i {
   display: block;
   height: 100%;
-}
-.mp.wreck svg {
-  filter: grayscale(0.85) brightness(0.75);
 }

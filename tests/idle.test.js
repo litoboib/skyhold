@@ -5,7 +5,6 @@ module.exports = {
   'town and map animations pause in the lobby and resume on return': () =>
     withPage({ seed: 'idle' }, async page => {
       await page.evaluate(() => {
-        SET.t3d = false;
         SET.town = 'walk';
         S.heroAsked = true;
         summon();

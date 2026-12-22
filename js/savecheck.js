@@ -24,6 +24,7 @@ function champion(c) {
         (c.life.quest == null ||
           (record(c.life.quest) && name(c.life.quest.goal) && name(c.life.quest.kind))))) &&
     (c.missedRuns == null || level(c.missedRuns, 3)) &&
+    (c.restUntil == null || Number.isFinite(c.restUntil)) &&
     (c.memories == null ||
       (Array.isArray(c.memories) &&
         c.memories.length <= 6 &&
@@ -91,7 +92,16 @@ export function validIsland(s) {
     !list(s.plots ?? [], plot)
   )
     return false;
-  const { lodge, def, exp } = s;
+  const { lodge, def, exp, trip, tripReport } = s;
+  if (trip != null && !(record(trip) && list(trip.team, name))) return false;
+  if (
+    tripReport != null &&
+    !(
+      record(tripReport) &&
+      ['home', 'fallen', 'gear', 'notes'].every(k => list(tripReport[k], name))
+    )
+  )
+    return false;
   if (
     lodge != null &&
     !(level(lodge.lv, 5) && Array.isArray(lodge.rooms) && Array.isArray(lodge.chefs))

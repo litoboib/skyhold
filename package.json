@@ -2,7 +2,7 @@
   "name": "skyhold",
   "version": "1.0.0",
   "private": true,
-  "description": "Skyhold: a phone-friendly fantasy auto-battler with island town management.",
+  "description": "Skyhold: a phone-friendly fantasy auto-battler with town management.",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
     "start": "node scripts/serve.js",
@@ -10,6 +10,7 @@
     "format": "prettier --write \"js/**/*.js\" \"css/**/*.css\" \"scripts/**/*.js\" \"tests/**/*.js\" \"types/**/*.ts\"",
     "format:check": "prettier --check \"js/**/*.js\" \"css/**/*.css\" \"scripts/**/*.js\" \"tests/**/*.js\" \"types/**/*.ts\"",
     "test": "node tests/run.js",
+    "test:rules": "node tests/run.js --rules",
     "test:level1": "node tests/run.js --exact battle.test.js \"the goblin town (level 1) can be won\"",
     "test:tactics": "node tests/run.js tactics.test.js",
     "balance:level1": "node scripts/balance.js 20 1:1 1:2",

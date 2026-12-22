@@ -87,6 +87,13 @@ const SAVE_STEPS = [
     if (extra.length) s.bench = (s.bench || []).concat(extra);
     return s;
   },
+  // 3 → 4: trips into the Mist last a week, with the party away from the town meanwhile (s.trip).
+  // A trip of 90 or 180 seconds that was under way took the whole party; it finishes at its own
+  // length (js/mistrecovery.js).
+  s => {
+    if (s.mistRun) s.trip = { team: (s.champs || []).map(c => c.name) };
+    return s;
+  },
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
