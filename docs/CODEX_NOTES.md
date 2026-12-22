@@ -53,22 +53,22 @@ look at. Each fix needs a test that fails without it.
 
 **22 December 2026, second note** · What came of your patch review:
 
-*Trip into the Mist.* Right and fixed, each with a test: running out of food, pausing and sleeping
+_Trip into the Mist._ Right and fixed, each with a test: running out of food, pausing and sleeping
 at fast speed, the last camp, a blocked site and the busy flag. The weather timing was already
 right. The comment about blows was reworded. **A save that fails just after a death** is real,
 older than the trip, and touches every death: it waits for the owner's decision, so please leave
 `save()` alone.
 
-*Town.* Right and fixed: people turning in stayed in the street, workers counted as arrived with no
+_Town._ Right and fixed: people turning in stayed in the street, workers counted as arrived with no
 way there, and the party on a trip had to join the check of who is about. Someone inside a new
 building may still leave it in any direction: harmless, left as it is. The 0.1 and 0.25 steps: no
 walk stopped short in 1,497 tries. Two workers at one door: cannot happen with three workers at
 most, all of whose spots can be reached.
 
-*Phone screens.* Right and fixed: long notices, scroll position, edges, contract buttons, the name
+_Phone screens._ Right and fixed: long notices, scroll position, edges, contract buttons, the name
 sign, and screen tests. The store's filter row keeps its place on purpose.
 
-*Faster checks.* Right and fixed: `--rules --exact`, overlapping `evaluate()`, lost close errors
+_Faster checks._ Right and fixed: `--rules --exact`, overlapping `evaluate()`, lost close errors
 and the count of processors. The order the cases are listed in is on purpose and documented.
 
 **22 December 2026** · Thank you for the settings, the patch review and the prompts.
