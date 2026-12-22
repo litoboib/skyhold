@@ -42,6 +42,10 @@ import * as m_defensesview from './defensesview.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
+import * as m_mist from './mist.js';
+import * as m_camping from './camping.js';
+import * as m_mistfoes from './mistfoes.js';
+import * as m_mistrecovery from './mistrecovery.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidorders from './raidorders.js';
@@ -123,6 +127,10 @@ for (const m of [
   m_combat,
   m_tactics,
   m_raid,
+  m_mist,
+  m_camping,
+  m_mistfoes,
+  m_mistrecovery,
   m_raidfight,
   m_raidskills,
   m_raidorders,

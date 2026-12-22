@@ -157,6 +157,7 @@ function packSpots(map, k, n) {
     // Late tries take any open spot, so a crowded room still fits everyone.
     if (
       !open(p.x, p.y) ||
+      map.gates?.some(q => Math.hypot(q.x - p.x, q.y - p.y) < RAID.aggroR + 80) ||
       (tries < 150 && spots.some(q => Math.hypot(q.x - p.x, q.y - p.y) < RAID.packGap))
     )
       continue;
@@ -244,7 +245,10 @@ function startBattle(cfg) {
     field.camps.push(...east);
     field.eastRoad = [{ x: width * 1.5, y: field.h + 40 }, ...east.map(({ x, y }) => ({ x, y }))];
     field.patches.push(...field.patches.map(p => ({ ...p, x: p.x + width })));
-    field.start = { x: width * (plan.region === 'woods' ? 0.5 : 1.5), y: field.h - 60 };
+    // Both gates, where a party can arrive: no pack is set down within sight of either
+    // (packSpots), so a trip never starts in a fight.
+    field.gates = [0.5, 1.5].map(k => ({ x: width * k, y: field.h - 60 }));
+    field.start = field.gates[plan.region === 'woods' ? 0 : 1];
   }
   RUN.busy = true;
   S.report = '';
@@ -597,9 +601,11 @@ export function raidFinish(win, retreat) {
     S.last = win ? 'win' : 'loss';
     R.result =
       (win
-        ? `Recalled from the Mist. Brought home ${m.crystals} mana crystals, ${m.wood} wood and ${m.stone} stone.` +
-          (m.gear.length ? ' Gear stashed: ' + m.gear.map(gradeName).join(', ') + '.' : '')
-        : 'The haul was lost in the Mist.') +
+        ? t('raid.mist.home', { crystals: m.crystals, wood: m.wood, stone: m.stone }) +
+          (m.gear.length
+            ? ' ' + t('raid.mist.stashed', { items: m.gear.map(gradeName).join(', ') })
+            : '')
+        : t('raid.mist.lost')) +
       ' ' +
       report;
     save();

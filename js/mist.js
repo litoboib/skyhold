@@ -1,3 +1,4 @@
+import { t } from './text.js';
 import { prepareFoes, tickFoes } from './mistfoes.js';
 // Short level-one expeditions use the battle clock, including pause and speed controls.
 export const MIST_SECONDS = 90;
@@ -18,9 +19,9 @@ export function expeditionPlan(size, options) {
   };
 }
 export function shortage(s, p) {
-  if (!(s.res.food >= p.food)) return 'Need more food';
-  if (!(s.res.wood >= p.timber)) return 'Need more wood';
-  if (!((s.manaCrystals || 0) >= p.cost)) return 'Need more crystals';
+  if (!(s.res.food >= p.food)) return t('map.mist.needFood');
+  if (!(s.res.wood >= p.timber)) return t('map.mist.needWood');
+  if (!((s.manaCrystals || 0) >= p.cost)) return t('map.mist.needCrystals');
   return '';
 }
 export const TOWER_COST = { wood: 6, crystals: 4 };
@@ -46,7 +47,6 @@ export function mistMeals(r, dt = 0) {
   }
   m.hunger = Math.floor((100 * (r.t - m.nextMeal + MEAL_SECONDS)) / MEAL_SECONDS);
 }
-const bands = ['Wall', 'Outskirts', 'Hollow', 'Deep mist'];
 const band = (map, point) => Math.min(3, Math.max(0, Math.floor((map.h - point.y) / (map.h / 4))));
 export function prepareMist(r, plan) {
   r.mist = {
@@ -91,11 +91,11 @@ export function gatherMist(r, c) {
     stone = 5 * n - wood;
   r.mist.wood += wood;
   r.mist.stone += stone;
-  return '+' + wood + ' wood · +' + stone + ' stone';
+  return t('raid.mist.gathered', { wood, stone });
 }
 export function mistStatus(r) {
   const m = r.mist,
     left = Math.max(0, Math.ceil((m.duration || MIST_SECONDS) - r.t));
   const depth = band(r.map, r.lead || r.units[0]);
-  return { left, zone: bands[depth], rank: depth + 1, ...m };
+  return { left, rank: depth + 1, ...m };
 }

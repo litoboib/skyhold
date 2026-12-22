@@ -1,5 +1,6 @@
 // Save the current encounter in the same atomic write as town resources. Targets,
 // threat tables and spells point to live actors, so preserve shared references.
+import { t } from './text.js';
 import { on } from './hooks.js';
 import { S, save } from './core.js';
 import { R, resumeMist } from './raid.js';
@@ -66,7 +67,7 @@ export function recoverMist() {
     fx: [],
     txt: [],
     speed: 0,
-    msg: 'Expedition recovered · Tap ▶ to resume',
+    msg: t('raid.mist.recovered'),
     msgT: 4,
   });
   last = run.t;

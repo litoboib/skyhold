@@ -48,7 +48,7 @@ export function raidHurtGob(g, d, u, kind) {
     ) {
       d *= 1.25;
       g.comboAt = R.t + 5;
-      R.txt.push({ x: g.x, y: g.y - 34, s: 'Linked strike +25%', col: '#ffde78', big: true, t: 1 });
+      R.txt.push({ x: g.x, y: g.y - 34, s: t('raid.linked'), col: '#ffde78', big: true, t: 1 });
       if (!R.auto) emit('sound', 'magic');
     }
     g.lastHit = { u, at: R.t };
@@ -76,7 +76,7 @@ export function raidHurtGob(g, d, u, kind) {
       if (rand() < 0.08) {
         const gear = newItem(R.LS);
         R.mist.gear.push(gear);
-        raidToast('Found ' + gradeName(gear) + ' · survive to keep it');
+        raidToast(t('raid.mist.found', { item: gradeName(gear) }));
       }
     }
     // Necromancers raise some of the fallen to fight for the party.
@@ -458,11 +458,9 @@ export function raidStep(dt) {
     ) {
       m.warned = m.hunt;
       raidToast(
-        'Watchtower · ' +
-          (huntersAt(m, m.hunt) === 2 ? 'two hunters' : 'hunter') +
-          ' in ' +
-          Math.ceil(m.hunt - R.t) +
-          's',
+        t(huntersAt(m, m.hunt) === 2 ? 'raid.mist.tower2' : 'raid.mist.tower1', {
+          left: Math.ceil(m.hunt - R.t),
+        }),
       );
     }
   }
@@ -471,11 +469,7 @@ export function raidStep(dt) {
     R.mist.hunt += 14;
     const hunters = dispatchHunt(R, alive, count);
     if (hunters.length)
-      raidToast(
-        hunters.length === 2
-          ? 'Night hunt · two hunters approach'
-          : 'Something in the mist is hunting you.',
-      );
+      raidToast(hunters.length === 2 ? t('raid.mist.hunt2') : t('raid.mist.hunt1'));
   }
   if (R.mist) {
     const event = tickCamp(R, dt);

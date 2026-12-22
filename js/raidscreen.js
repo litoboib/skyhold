@@ -460,10 +460,10 @@ export function raidHud(full) {
   g('raid').classList.toggle('litCamp', !!m && !!(m.lantern || m.sleepUntil));
   if (m) {
     camp.textContent = m.sleepUntil
-      ? 'Wake · ' + Math.ceil(m.sleepUntil - R.t) + 's'
-      : 'Camp · ' + (m.kits || 0);
+      ? t('raid.mist.wake', { left: Math.ceil(m.sleepUntil - R.t) })
+      : t('raid.mist.camp', { n: m.kits || 0 });
     camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits);
-    camp.title = 'Spend a kit to sleep for 4s and recover 65 fatigue. Hunters can interrupt.';
+    camp.title = t('raid.mist.campTip');
     camp.classList.toggle('on', !!m.sleepUntil);
   }
   const dodge = g('rdodge');
@@ -496,7 +496,7 @@ export function raidHud(full) {
   if (R.over && full) {
     g('rres').hidden = false;
     g('rres').innerHTML =
-      `<h2>${R.mist && R.won ? 'Safe return' : t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
+      `<h2>${R.mist && R.won ? t('raid.mist.safe') : t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
     g('rdone').onclick = raidClose;
   }
 }
@@ -504,7 +504,12 @@ function mistHud(r) {
   const m = mistStatus(r);
   const warning =
     m.warned === m.hunt
-      ? `<span style="color:#ffd18d">Hunter · ${Math.ceil(m.hunt - r.t)}s</span>`
+      ? `<span style="color:#ffd18d">${t('raid.mist.hunter', { left: Math.ceil(m.hunt - r.t) })}</span>`
       : '';
-  return `<b>Recall ${Math.floor(m.left / 60)}:${String(m.left % 60).padStart(2, '0')}</b><span>${nightAt(r.t) ? (m.lantern ? '🏮 Night' : '☾ Night') : '☀ Day'} · ${m.region === 'frost' ? 'Reach' : 'Woods'} ${m.rank}/4${m.weather && m.weather !== 'Clear' ? ' · ' + m.weather : ''}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span>🍞 ${m.rations} · Hunger ${m.hunger}%</span><span class="${exhausted(m) ? 'tired' : ''}">${exhausted(m) ? 'Exhausted' : 'Fatigue'} ${Math.floor(m.fatigue || 0)}%</span>${warning}`;
+  const time = t(
+      nightAt(r.t) ? (m.lantern ? 'raid.mist.litNight' : 'raid.mist.night') : 'raid.mist.day',
+    ),
+    where = t(m.region === 'frost' ? 'raid.mist.reach' : 'raid.mist.woods', { rank: m.rank }),
+    sky = m.weather && m.weather !== 'Clear' ? ' · ' + t('raid.mist.wx.' + m.weather) : '';
+  return `<b>${t('raid.mist.recall', { left: Math.floor(m.left / 60) + ':' + String(m.left % 60).padStart(2, '0') })}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span>🍞 ${m.rations} · ${t('raid.mist.hunger', { n: m.hunger })}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}</span>${warning}`;
 }

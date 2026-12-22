@@ -450,10 +450,7 @@ export function delveInit() {
   if (!R.auto) {
     raidToast(
       R.mist
-        ? (R.mist.region === 'frost' ? 'Frozen Reach' : 'Whispering Woods') +
-            (R.mist.region === 'frost'
-              ? ' · Travel west to the woods'
-              : ' · Travel east to the ice')
+        ? t(R.mist.region === 'frost' ? 'raid.mist.arriveFrost' : 'raid.mist.arriveWoods')
         : t('raid.exploreHint'),
     );
     R.msgT = 6;

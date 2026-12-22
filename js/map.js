@@ -219,20 +219,20 @@ export function panelHtml(side) {
         `<button type="button" data-act="pack-${key}" aria-pressed="${active}">${label}</button>`;
       const frost = plan.region === 'frost';
       const choices = `<div class="mistChoices">
-        <div>${pick('woods', 'Woods', !frost)}${pick('frost', 'Frozen Reach', frost)}</div>
-        <p>${frost ? 'Ice · Bring lightning · Woods lie west' : 'Woods · Bring fire · Ice lies east'}</p>
-        <div>${pick('short', '90 sec', plan.duration === 90)}${pick('long', '3 min', plan.duration === 180)}</div>
-        <p>Pack ${plan.food} food from town · ${Math.floor(S.res.food)} available</p>
-        <div><span>Camp kits</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
-        <p>${plan.timber} wood of ${Math.floor(S.res.wood)} · Sleep to reduce fatigue</p>
-        <div>${pick('light', (plan.lantern ? '✓ ' : '') + 'Lantern · ◆ 2', plan.lantern)}</div>
-        <p>Rain and blizzards increase fatigue. Night falls at 45s. A lantern limits each night hunt to one enemy.</p></div>`;
+        <div>${pick('woods', t('map.mist.woods'), !frost)}${pick('frost', t('map.mist.frost'), frost)}</div>
+        <p>${t(frost ? 'map.mist.frostTip' : 'map.mist.woodsTip')}</p>
+        <div>${pick('short', t('map.mist.short'), plan.duration === 90)}${pick('long', t('map.mist.long'), plan.duration === 180)}</div>
+        <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>
+        <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
+        <p>${t('map.mist.wood', { n: plan.timber, have: Math.floor(S.res.wood) })}</p>
+        <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: 2 }), plan.lantern)}</div>
+        <p>${t('map.mist.night')}</p></div>`;
 
       const tower = S.watchtower
-        ? '<p>Watchtower active · 4s hunter warning</p>'
-        : `<button class="pb" data-act="watchtower" ${UI.busy || !canBuildTower(S) ? 'disabled' : ''}>Watchtower · ◆ ${TOWER_COST.crystals} + ${TOWER_COST.wood} wood</button><p>Gives 4 seconds of warning before a hunt.</p>`;
+        ? `<p>${t('map.mist.towerOn')}</p>`
+        : `<button class="pb" data-act="watchtower" ${UI.busy || !canBuildTower(S) ? 'disabled' : ''}>${t('map.mist.tower', { crystals: TOWER_COST.crystals, wood: TOWER_COST.wood })}</button><p>${t('map.mist.towerTip')}</p>`;
       body =
-        `<div class="mistOffer"><b>The Mist · ◆ ${S.manaCrystals || 0} stored</b>${choices}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || 'Enter the Mist · ' + plan.duration + 's'}</button><p>All supplies are spent at departure. Hunt for crystals and gear. Gather wood and stone at glowing sites. Retreat loses the haul. Death is permanent.</p>${tower}</div>` +
+        `<div class="mistOffer"><b>${t('map.mist.title', { n: S.manaCrystals || 0 })}</b>${choices}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { left: plan.duration })}</button><p>${t('map.mist.rules')}</p>${tower}</div>` +
         body;
     }
   } else {

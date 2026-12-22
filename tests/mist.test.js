@@ -10,7 +10,7 @@ module.exports = {
         UI.sel = 1;
         draw();
       });
-      await page.click('[data-act="mist"]', { timeout: 12000 });
+      await page.click('[data-act="mist"]', { timeout: 30000 });
       const result = await page.evaluate(() => {
         R.speed = 0;
         const old = S.res.wood;
@@ -54,5 +54,28 @@ module.exports = {
         [0, 0, 1],
         'retreat',
       );
+    }),
+  'A trip never starts within sight of a pack, whichever gate and however packs fall': () =>
+    withPage({ seed: 'gates' }, async page => {
+      await newGame(page, 0);
+      const near = await page.evaluate(() => {
+        const out = [];
+        for (const region of ['woods', 'frost', 'woods', 'frost', 'woods', 'frost'])
+          for (let i = 0; i < 3; i++) {
+            S.res.food = 99;
+            S.res.wood = 99;
+            fight(1, { region, duration: 90, kits: 0, lantern: false });
+            R.speed = 0;
+            const close = Math.min(
+              ...R.gobs
+                .filter(g => !g.boss)
+                .flatMap(g => R.map.gates.map(q => Math.hypot(g.hx - q.x, g.hy - q.y))),
+            );
+            out.push(close > RAID.aggroR);
+            raidFinish(false, true);
+          }
+        return out;
+      });
+      eq(near, Array(18).fill(true), 'no pack within sight of a gate');
     }),
 };

@@ -1,4 +1,5 @@
 // Camp times use the simulation clock. The world and approaching hunters keep moving.
+import { t } from './text.js';
 const SLEEP = 4;
 export const exhausted = m => (m?.fatigue || 0) >= 75;
 export const nightAt = seconds => seconds % 90 >= 45;
@@ -13,15 +14,15 @@ export function toggleCamp(r) {
   const m = r.mist;
   if (m.sleepUntil) {
     m.sleepUntil = 0;
-    return 'Camp broken early · kit spent';
+    return t('raid.mist.campBroken');
   }
-  if (!(m.kits > 0)) return 'Pack camp kits at the portal';
-  if (disturbed(r)) return 'Find safety before sleeping';
-  if ((m.duration || 90) - r.t < SLEEP) return 'Too close to recall';
+  if (!(m.kits > 0)) return t('raid.mist.noKits');
+  if (disturbed(r)) return t('raid.mist.unsafe');
+  if ((m.duration || 90) - r.t < SLEEP) return t('raid.mist.tooLate');
   m.kits--;
   m.sleepUntil = r.t + SLEEP;
   r.dest = null;
-  return 'Sleeping · hunters can interrupt';
+  return t('raid.mist.sleeping');
 }
 export function tickCamp(r, dt) {
   const m = r.mist;
@@ -30,12 +31,12 @@ export function tickCamp(r, dt) {
   if (m.sleepUntil) {
     if (disturbed(r) || r.dest) {
       m.sleepUntil = 0;
-      return 'Sleep interrupted · kit spent';
+      return t('raid.mist.woken');
     }
     if (r.t >= m.sleepUntil) {
       m.sleepUntil = 0;
       m.fatigue = Math.max(0, m.fatigue - 65);
-      return 'Rested · fatigue reduced';
+      return t('raid.mist.rested');
     }
     return;
   }
@@ -47,5 +48,5 @@ export function tickCamp(r, dt) {
         (m.region === 'frost' ? 1.4 : 1.15) *
         (m.weather === 'Blizzard' ? 1.5 : m.weather === 'Rain' ? 1.25 : 1),
   );
-  if (!tired && exhausted(m)) return 'Exhausted · attacks 20% slower until rested';
+  if (!tired && exhausted(m)) return t('raid.mist.exhausted');
 }
