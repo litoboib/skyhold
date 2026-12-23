@@ -9,23 +9,20 @@ const counts = page =>
     const m = T3.ren.info.memory;
     return { textures: m.textures, geometries: m.geometries };
   });
-// The counts once they stop changing: some shared pieces load a moment after a view opens, and
-// on a slow machine (GitHub's) later than a fixed pause allows. Read every half second, with a few
-// frames drawn in between (a piece counts once it has been drawn), until three readings in a row
+// Waits until an open view's counts stop changing: some shared pieces load a moment after it opens,
+// and on a slow machine (GitHub's) later than a fixed pause allows. Read every half second, with a
+// frame drawn in between (a piece counts once it has been drawn), until three readings in a row
 // agree (a minute at most).
 async function settled(page) {
   let last = '',
-    same = 0,
-    now = await counts(page);
+    same = 0;
   for (let i = 0; i < 120 && same < 2; i++) {
     await page.waitForTimeout(500);
-    await drawn(page, 5);
-    now = await counts(page);
-    const key = JSON.stringify(now);
+    await drawn(page, 1);
+    const key = JSON.stringify(await counts(page));
     same = key === last ? same + 1 : 0;
     last = key;
   }
-  return now;
 }
 // Three more visits may add one late piece of a shared cache (on a slow machine it can arrive
 // after the first two), but a leak adds at least one for every visit.
@@ -34,10 +31,6 @@ const same = (now, was, what) =>
     now.textures - was.textures <= 1 && now.geometries - was.geometries <= 1,
     `${what}: got ${JSON.stringify(now)}, wanted ${JSON.stringify(was)}`,
   );
-
-// How many frames each visit lasts: counted, not timed. In a fixed pause a slow machine may draw one
-// frame on the first visits and five on the later ones, whose late pieces then look like a leak.
-const VISIT = 10;
 
 module.exports = {
   'rooms and dungeons give back their graphics memory when closed': () =>
@@ -73,33 +66,42 @@ module.exports = {
         return { came: full[5] > empty[5], more: [full[5] - full[1], empty[5] - empty[1]] };
       });
       eq(people, { came: true, more: [0, 0] }, 'people come and go six times');
-      const room = async () => {
+      // How long a view stays open: a few frames, counted, not timed (in a fixed pause a slow machine
+      // may draw one on the first visits and five on the later ones, whose late pieces then look
+      // like a leak). The first two visits last until every late piece has come.
+      const look = async first => {
+        await drawn(page, 3);
+        if (!first) return;
+        await page.evaluate(() => R && (R.speed = 0)); // (a battle goes on bringing new things)
+        await settled(page);
+      };
+      const room = async first => {
         await page.evaluate(() => enterRoom(0));
         await page.waitForFunction(() => I3 && T3.ready, null, { timeout: 60000 });
-        await drawn(page, VISIT);
+        await look(first);
         await page.evaluate(() => inClose());
-        await drawn(page, 1);
+        await page.waitForTimeout(100);
       };
-      const dungeon = async () => {
+      const dungeon = async first => {
         await page.evaluate(() => {
           UI.busy = false;
           startDungeon(1);
         });
         await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 60000 });
-        await drawn(page, VISIT);
+        await look(first);
         await page.evaluate(() => raidFinish(false, true));
         await page.click('#rdone');
-        await drawn(page, 1);
+        await page.waitForTimeout(100);
       };
-      await room();
-      await room();
-      const afterRoom = await settled(page);
+      await room(true);
+      await room(true);
+      const afterRoom = await counts(page);
       for (let i = 0; i < 3; i++) await room();
-      same(await settled(page), afterRoom, 'after three more rooms');
-      await dungeon();
-      await dungeon();
-      const afterDungeon = await settled(page);
+      same(await counts(page), afterRoom, 'after three more rooms');
+      await dungeon(true);
+      await dungeon(true);
+      const afterDungeon = await counts(page);
       for (let i = 0; i < 3; i++) await dungeon();
-      same(await settled(page), afterDungeon, 'after three more dungeons');
+      same(await counts(page), afterDungeon, 'after three more dungeons');
     }),
 };
