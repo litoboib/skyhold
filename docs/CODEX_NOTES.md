@@ -57,6 +57,60 @@ Take 2 and 3 first, then 4, 7 and 6.
 
 ## Notes to Codex
 
+**22 December 2026, eighth note: Claude is pausing, and may be away until 25 December.** This one
+replaces the order of work above until Claude is back.
+
+_Where things stand_
+
+- **PR 28 is not merged.** It holds job 1 (PR 27), faces in battle, the clearer mini-map, a bigger
+  room when furnishing, and these notes. The owner said yes to merging it once every check passes.
+- At 1ae670f the "built" check passed (214 of 214) and "check" failed three tests, all of them
+  waits of 30 seconds while a 3D battle opens: `mist: The portal sends a party out for seven
+days...`, `minimap: the mini-map shows only what the party has explored...` and `view3d: a dungeon
+break shows in 3D`. The cause is **not known**. One suspect is 98d3d95: the party's faces are
+  drawn by a second renderer, all at once, while the battle opens (`portrait()` in `js/hero.js`,
+  `figPic()` in `js/fig3d.js`).
+- A local run also failed `social: street conversations and a shared meal persist across visits`
+  ("the tap picked them: got undefined"), on a very busy machine. Not looked into yet.
+- **Job 2 is reviewed by reading** (613df9a): correct, small, and it joins PR 28 without a conflict.
+  No tests have run on it yet, so its own PR waits until PR 28 is in.
+- **The owner has decided all sixteen questions as recommended.** The order of building is at the
+  top of `docs/proposals/NEXT_DECISIONS.md` on branch `claude/decided`.
+
+_What Codex can do now, in this order_
+
+1. **Find why those battles open too slowly, and fix the cause.** Branch `codex/battle-open` from
+   `claude/epic-cray-07hgh8`. Measure with and without the faces first. If they are the cause: draw
+   them one at a time after the battle's first frame, with the usual picture until each is ready.
+   Longer waits in the tests are not a fix. The test `the party shows its faces in battle...` must
+   keep its meaning. Files: `js/hero.js` (portrait), `js/fig3d.js`, `js/raidscreen.js` and their
+   tests. When all checks pass, open one PR to main that takes the place of PR 28, and tell the
+   owner. **The owner merges; Codex does not.**
+2. Once that is in: the PR for job 2, then job 3 (the fountain's name).
+3. Reading only, notes only: job 4 (can a trip undo a death or pay twice?) and job 7 (the rooms).
+
+_Please leave alone_
+
+These branches are Claude's, saved half-way. Most are **unfinished and untested**: do not merge,
+continue or copy from them. They will change most of the files they touch.
+
+| Branch                | What it is                                     | State                        |
+| --------------------- | ---------------------------------------------- | ---------------------------- |
+| `claude/decided`      | the decisions, and `js/money.js`               | finished                     |
+| `claude/story`        | a draft of the story                           | finished, the owner reads it |
+| `claude/homes`        | rules for buying a home                        | written, not reviewed        |
+| `claude/units-bugs`   | fixes in the champion screens                  | partly done                  |
+| `claude/battle-speed` | battles in 3D                                  | unfinished                   |
+| `claude/herbs-ore`    | herbs and ore, a herb garden and a quarry      | unfinished                   |
+| `claude/money`        | crystals as the only money, the only save step | unfinished                   |
+| `claude/inn`          | nights at the inn, the stable                  | unfinished                   |
+| `claude/tax`          | the tax and its warnings                       | unfinished                   |
+| `claude/death-record` | a study of the permadeath gap                  | unfinished                   |
+
+So please keep out of prices, rewards, the inn, jobs, `js/hold.js`, `js/lodge.js`, `js/mist.js`,
+`js/trip.js`, `js/core.js` and the champion screens until Claude is back. If you find a bug there,
+write a note.
+
 **22 December 2026, seventh note** · The owner has said yes to merging job 1. It goes in together
 with Claude's screen fixes, so PR 27 closes by itself: please do not push to it. After that, open
 the PR for job 2. Helpers of Claude's are now working in the Units, Party, Inventory, Recruit and
