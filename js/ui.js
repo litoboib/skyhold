@@ -30,7 +30,7 @@ import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
 import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
-import { bindMap, disarmFound, mapHtml } from './map.js';
+import { bindMap, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
 import { appearance, heroCheck, heroLostText, heroNews } from './hero.js';
 import { SET, saveSet } from './settings.js';
@@ -52,7 +52,6 @@ function leaveScreen() {
   closeAsk();
   UI.promoMsg = UI.sym = UI.smsg = UI.swmsg = '';
   UI.scf = null;
-  disarmFound();
 }
 // The picked champion is kept by their place in the list. When someone above them leaves it (a
 // death on a trip into the Mist, say) the page stays with the same champion.

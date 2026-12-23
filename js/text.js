@@ -221,7 +221,6 @@ export const TEXT = {
   'bld.chamber.call': 'Summon a champion',
   'bld.chamber.short':
     '⚠️ Too few champions to fill a party, and not enough gold to summon the rest. You can still fight short-handed, wait for wanderers and patrols to turn up gold, or let this town go.',
-  'bld.chamber.abandon': 'Tap again: abandon this town',
   'bld.chamber.found': '🏚️ Found a new town',
   'bld.guard': 'Town Hall · guard',
   'bld.guard.about': 'Post guards and build walls to protect the town from dungeon breaks.',
@@ -340,7 +339,7 @@ export const TEXT = {
   'units.party': 'Party 1 · main party',
   'units.empty': 'Empty',
   'units.reserve': 'Reserve',
-  'units.noReserve': 'No reserve champions yet. Summon more from the Town tab.',
+  'units.noReserve': 'No reserve champions yet. Summon more at The Inn.',
   'units.yourHero': 'Your hero',
   'units.cancelSwap': 'Cancel swap',
   'units.add': 'Add to Party 1',
@@ -425,6 +424,11 @@ export const TEXT = {
     'Everyone in it, every building and everything you own is gone for good. The new town starts from nothing.',
   'ask.resetYes': 'Yes, erase it',
   'ask.resetNo': 'No, keep my town',
+  'ask.found': 'Abandon this town?',
+  'ask.foundWhy':
+    'Everyone still in it, every building and everything you own is gone for good. You start again in a new town.',
+  'ask.foundYes': 'Yes, abandon it',
+  'ask.foundNo': 'No, stay',
   'lost.title': 'The town has fallen',
   'lost.one':
     'Your last champion is gone, and there is not enough gold to call another. {n} champion died for this town, which reached dungeon level {level}.',

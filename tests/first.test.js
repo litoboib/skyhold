@@ -310,4 +310,33 @@ module.exports = {
       for (const mode of ['town', 'break'])
         ok((await fought(mode, true)) === (await fought(mode, false)), mode + ': the same fight');
     },
+  'abandoning the town asks first, and a double tap never does it': () =>
+    withPage(phone(SMALL), async page => {
+      await page.evaluate(() => {
+        SET.town = 'map';
+        S.heroAsked = true;
+        summon();
+        while (allC().length > 2) allC()[2] === S.champs[2] ? S.champs.pop() : S.bench.pop();
+        S.res.gold = 0;
+        UI.view = 'game';
+        UI.tab = 'town';
+        UI.msel = 'chamber';
+        draw();
+      });
+      const towns = () => page.evaluate(() => [allC().length, (S.towns || []).length]);
+      const button = '[data-act=found]';
+      await page.evaluate(q => {
+        document.querySelector(q).click();
+        document.querySelector(q).click();
+        document.querySelector('#ask [data-ask=yes]').click();
+      }, button);
+      eq(await towns(), [2, 0], 'a double tap');
+      await page.waitForTimeout(700); // the question ignores taps meant for the button underneath
+      await page.tap('#ask [data-ask=no]');
+      eq(await towns(), [2, 0], 'no');
+      await page.evaluate(q => document.querySelector(q).click(), button);
+      await page.waitForTimeout(700);
+      await page.tap('#ask [data-ask=yes]');
+      eq(await towns(), [0, 1], 'yes: a new town');
+    }),
 };

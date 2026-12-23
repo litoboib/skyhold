@@ -76,6 +76,16 @@ export const askReset = yes =>
     },
     yes,
   );
+export const askFound = yes =>
+  ask(
+    {
+      q: t('ask.found'),
+      d: t('ask.foundWhy'),
+      yes: t('ask.foundYes'),
+      no: t('ask.foundNo'),
+    },
+    yes,
+  );
 export const askDissolve = (/** @type {string[]} */ names, yes) =>
   ask(
     {
