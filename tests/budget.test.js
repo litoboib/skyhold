@@ -33,7 +33,9 @@ const KB = 1024,
       // for the lots, the portal and the names near you): its limit is the town plan's phone
       // budget (docs/proposals/TOWN_IN_GAME.md, about 100 draw calls on screen).
       'town in 3D': 100,
-      'goblin town battle in 3D': 75,
+      // (35 and 32 calls: what is small in a battle is drawn together, js/delve3dpaint.js)
+      'goblin town battle in 3D': 50,
+      'Mist trip in 3D': 50,
       'room in 3D': 45,
     },
   };
@@ -83,6 +85,59 @@ module.exports = {
     }
     ok(!late('ready'), `the page took ${best.ready} ms to be ready, limit ${LIMIT.ready}`);
     ok(!late('town3d'), `the 3D town took ${best.town3d} ms, limit ${LIMIT.town3d}`);
+  },
+  // Sending a picture to the graphics chip and building a shader are the slowest things a frame of
+  // a battle can do.
+  'a battle sends the graphics chip little, and the next one keeps its shaders': async () => {
+    const page = await open({ seed: 'perf', calm: true });
+    try {
+      await SCENES['goblin town battle in 3D'](page);
+      const r = await page.evaluate(() => {
+        const P = WebGL2RenderingContext.prototype,
+          { texSubImage2D } = P;
+        let dots = 0;
+        P.texSubImage2D = function (...a) {
+          // (a picture comes with its own size, or with the size to take from it)
+          dots += a.length > 7 ? a[4] * a[5] : a[6].width * a[6].height;
+          return texSubImage2D.apply(this, a);
+        };
+        // The most dots sent in one of ten frames.
+        const busiest = () => {
+          let most = 0;
+          for (let i = 0; i < 10; i++) {
+            dots = 0;
+            d3Draw();
+            most = Math.max(most, dots);
+          }
+          return most;
+        };
+        R.speed = 0;
+        d3Draw();
+        const calm = busiest();
+        // A champion selected: a ring round them, and how far they strike.
+        R.sel = R.units[0];
+        const ringed = busiest(),
+          shown = D3.decal.visible;
+        P.texSubImage2D = texSubImage2D;
+        // (the next battle may show something new, a chest say, and need a shader for that)
+        const first = [...T3.ren.info.programs];
+        raidFinish(false, true);
+        byId('rdone').click();
+        UI.busy = false;
+        startDungeon(1);
+        d3Draw();
+        const again = first.filter(p => !T3.ren.info.programs.includes(p)).length;
+        return { calm, ringed, shown, first: first.length, again };
+      });
+      // (the whole floor is 1100 dots across: a million of them)
+      ok(r.calm < 100000, `a calm frame sends ${r.calm} dots`);
+      ok(r.shown, 'the ring round the selected champion shows');
+      ok(r.ringed < 400000, `a frame with a ring on the floor sends ${r.ringed} dots`);
+      ok(r.first > 10, `${r.first} shaders in the first battle`);
+      ok(r.again === 0, `the second battle lost ${r.again} of the first one's shaders`);
+    } finally {
+      await page.done();
+    }
   },
   'each 3D scene draws in few calls': async () => {
     for (const [name, limit] of Object.entries(LIMIT.calls)) {
