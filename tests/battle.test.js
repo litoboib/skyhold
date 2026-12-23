@@ -75,10 +75,18 @@ module.exports = {
         const before = all();
         T3.ready = true;
         raidHud();
-        return { before, now: all() };
+        const immediate = all();
+        return { before, immediate };
       });
       eq(faces.before, ['', '', ''], 'empty circles while the art loads');
-      eq(new Set(faces.now.filter(Boolean)).size, 3, 'three different faces');
+      eq(faces.immediate.filter(Boolean).length, 0, 'the HUD never draws 3D faces synchronously');
+      await page.waitForFunction(() => document.querySelectorAll('#rparty .pfc').length === 3);
+      const now = await page.evaluate(() =>
+        [...document.querySelectorAll('#rparty .por')].map(
+          p => p.querySelector('.pfc')?.style.backgroundImage || '',
+        ),
+      );
+      eq(new Set(now.filter(Boolean)).size, 3, 'three different faces');
       noErrors(page);
     }),
 
