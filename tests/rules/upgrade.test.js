@@ -108,6 +108,12 @@ module.exports = {
         ok(raw.includes('"gold":' + gold), 'the test writes ' + gold);
         eq(await load2(game, raw), [null, null], 'gold ' + gold);
       }
+      // Nor may gold be missing from a save that still counted in it, whichever version it was.
+      for (const v of [4, 5]) {
+        const s = before(() => ({ v }));
+        delete s.res.gold;
+        eq(await load2(game, JSON.stringify(s)), [null, null], 'version ' + v + ' without gold');
+      }
       // Broken money in a save of today's kind is damage too.
       const now = await game.evaluate(() => {
         const s = fresh();
