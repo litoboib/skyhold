@@ -73,7 +73,7 @@ export const TEXT = {
   'tip.legend':
     '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her in the Units tab.',
   'tip.shortHanded':
-    'Your champions are too few to fill a party. The portal is drawing crystals out of the mist and will call the next one by itself. You can fight on short-handed, or found a new town from The Inn.',
+    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or found a new town from The Inn.',
   'tip.smallParty':
     "Party 1 has {n} of {max} champions. You can still enter the portal, but it's harder short-handed. Add reserve champions from the Units tab.",
   'tip.breakHeld':
