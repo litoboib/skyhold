@@ -130,6 +130,38 @@ module.exports = {
       await page.evaluate(() => foundTown());
       eq(await asks(), true, 'the next town asks');
     }),
+  'after a phone call the sound comes back with the next tap': () =>
+    withPage(
+      {
+        ...phone(SMALL),
+        init: () => {
+          // A phone's sound, as an iPhone leaves it when a call comes in.
+          window.woken = 0;
+          window.AudioContext = class {
+            state = 'interrupted';
+            currentTime = 0;
+            resume() {
+              window.woken++;
+              this.state = 'running';
+              return Promise.resolve();
+            }
+            createOscillator() {
+              return { frequency: {}, connect: x => x, start() {}, stop() {} };
+            }
+            createGain() {
+              return {
+                gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+                connect() {},
+              };
+            }
+          };
+        },
+      },
+      async page => {
+        await page.tap('#lset');
+        eq(await page.evaluate(() => window.woken), 1, 'the sound was started again');
+      },
+    ),
   'the crash screen’s last button is as easy to tap as the others': () =>
     withPage({ ...phone(SMALL), allowErrors: true }, async page => {
       await largest(page);

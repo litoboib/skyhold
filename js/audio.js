@@ -98,7 +98,9 @@ export function sfx(k) {
   if (v <= 0) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === 'suspended' && navigator.userActivation?.isActive)
+    // Paused before the first tap, or (on an iPhone: 'interrupted') by a call or another app. Phones
+    // without userActivation are asked anyway: a refusal is harmless.
+    if (AC.state !== 'running' && (navigator.userActivation?.isActive ?? true))
       void AC.resume().catch(() => {});
     if (battleSound(AC, k, v)) return;
     const N =
