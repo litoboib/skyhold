@@ -21,6 +21,7 @@ import * as m_stonebridge from './stonebridge.js';
 import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
+import * as m_money from './money.js';
 import * as m_core from './core.js';
 import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
@@ -39,6 +40,7 @@ import * as m_wildgate from './wildgate.js';
 import * as m_wildgateview from './wildgateview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
+import * as m_burial from './burial.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
@@ -116,6 +118,7 @@ for (const m of [
   m_platform,
   m_hooks,
   m_hold,
+  m_money,
   m_core,
   m_clock,
   m_dom,
@@ -134,6 +137,7 @@ for (const m of [
   m_wildgateview,
   m_defenses,
   m_defensesview,
+  m_burial,
   m_combat,
   m_tactics,
   m_raid,

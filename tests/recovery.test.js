@@ -31,6 +31,33 @@ module.exports = {
       );
     }),
 
+  'the lobby tells of a champion who fell in a battle the app was closed in': () =>
+    withPage({ seed: 'cut-short' }, async page => {
+      const name = await page.evaluate(() => {
+        SET.t3d = false;
+        saveSet();
+        S.heroAsked = true;
+        summon();
+        save();
+        fight(1);
+        if (R.raf) cancelAnimationFrame(R.raf);
+        const u = R.units[1];
+        u.saved = 1;
+        raidHurtUnit(u, 1e9, R.gobs[0], '');
+        raidStep(0.05);
+        return u.name;
+      });
+      await page.reload();
+      await started(page);
+      eq(
+        await page.evaluate(() => [allC().length, S.fallen.map(f => f.n), S.slain ?? null]),
+        [2, [name], null],
+        'buried at the next load',
+      );
+      const line = await page.textContent('#lnote');
+      ok(line.includes(name) && (await page.isVisible('#lnote')), 'told in the lobby: ' + line);
+    }),
+
   'a failed backup can be retried independently of the primary': () =>
     withPage(async page => {
       eq(

@@ -285,6 +285,8 @@ interface Save {
   evNew?: string;
   /** the fallen: name, role or class, the level they fell on (or town: fell defending it) */
   fallen?: { n: string; r: string; L: number; town?: number }[];
+  /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
+  slain?: { n: string; L: number; town?: number }[];
   legendNew?: boolean;
   exp?: Expedition | null;
   lastExp?: string;

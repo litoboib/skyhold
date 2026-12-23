@@ -24,12 +24,13 @@ const LIMIT = 120000;
 
 // A new game's rules in a thread of their own (world.js): every game has its own dice, save and
 // storage, as every browser page does. opts.seed makes its dice repeat; opts.init runs before
-// the rules load.
+// the rules load; opts.storage is what the phone had kept (the app opened again).
 async function openGame(opts = {}) {
   const worker = new Worker(path.join(__dirname, 'world.js'), {
     workerData: {
       seed: opts.seed === undefined ? undefined : String(opts.seed),
       init: opts.init && opts.init.toString(),
+      storage: opts.storage,
       coverage: coverage.ON,
     },
     execArgv: ['--no-warnings'], // (Node says the js/ files are modules without being told so)
@@ -86,7 +87,11 @@ async function withGame(opts, fn) {
   if (typeof opts === 'function') [opts, fn] = [{}, opts];
   if (process.env.TEST_DIST) {
     const { withPage, newGame } = require('../lib');
-    return withPage(opts, page =>
+    const { storage, init, ...rest } = opts;
+    // (Only as the page first opens: a reload keeps what the game has saved since.)
+    const plant = `if (!localStorage.length) for (const [k, v] of Object.entries(${JSON.stringify(storage || {})})) localStorage.setItem(k, v);`;
+    rest.init = storage ? plant + (init ? `;(${init})();` : '') : init;
+    return withPage(rest, page =>
       fn({
         evaluate: (f, arg) => page.evaluate(f, arg),
         found: n => newGame(page, n),

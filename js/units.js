@@ -1,4 +1,5 @@
-import { partWays, recordLoss } from './hold.js';
+import { die } from './burial.js';
+import { partWays } from './hold.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -15,7 +16,6 @@ import {
   PARTY_MAX,
   PROMO_SHARE,
   PROMOTE,
-  ROLE,
   STAR,
   SUMMON_GOLD,
   SUMMON_ODDS,
@@ -324,15 +324,7 @@ export function tryPromote(c) {
   const roll = rand() * 100;
   if (roll < p.death) {
     const inParty = S.champs.includes(c);
-    S.champs = S.champs.filter(x => x !== c);
-    S.bench = (S.bench || []).filter(x => x !== c);
-    S.stash = S.stash || [];
-    Object.values(c.eq || {})
-      .concat(c.inv || [])
-      .forEach(it => it && S.stash.push(it));
-    S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], L: floorOf(c) });
-    recordLoss(c);
-    const gm = griefFor(c.name, 1);
+    const gm = die(c, { L: floorOf(c) });
     msg = t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
     died = true;
     if (inParty) S.report = S.report || '';

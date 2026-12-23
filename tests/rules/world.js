@@ -15,7 +15,7 @@ const errors = [];
 console.error = (...a) => errors.push(a.join(' '));
 
 // ---------- the device (js/platform.js) ----------
-const kept = new Map();
+const kept = new Map(Object.entries(workerData.storage || {}));
 Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
   value: {
@@ -52,9 +52,10 @@ function tidy() {
 // at the same save, so a change to the startup there shows if it is missing here.)
 function start() {
   setS(load() || fresh());
-  S.started = false;
-  S.seen = {};
-  S.firstDone = [];
+  buryLeft();
+  S.started = S.started || S.champs.length > 0;
+  S.seen = S.seen || {};
+  S.firstDone = S.firstDone || [];
   checkBreak();
   lodgeFix();
   hpFix();

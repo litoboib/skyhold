@@ -8,13 +8,12 @@
 // whether anyone watches, and closing the game stops the trip like everything else.
 import { t } from './text.js';
 import { emit, hush } from './hooks.js';
-import { ROLE } from './champions.js';
 import { TRIP } from './dungeons.js';
 import { RUN, S, allC, rand, save } from './core.js';
 import { CLOCK, clockHeld, worldNow } from './clock.js';
 import { gradeName, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
-import { recordLoss } from './hold.js';
+import { bury } from './burial.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
 import { wearParty } from './wear.js';
@@ -158,11 +157,7 @@ export function buryFallen(/** @type {any} */ r) {
   for (const u of dead) {
     u.buried = true;
     const c = u.c;
-    S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], L: 1 });
-    S.champs = S.champs.filter(x => x.name !== c.name);
-    S.bench = (S.bench || []).filter(x => x.name !== c.name);
-    if (S.trip) S.trip.team = S.trip.team.filter(n => n !== c.name);
-    recordLoss(c);
+    bury([c], { L: 1 });
     r.mist.grief = (r.mist.grief || []).concat(griefFor(c.name, 1)).slice(0, 3);
     // (Someone who starved has already been told of.)
     if (!(u.hunger <= 0)) note(r, t('raid.fell', { name: c.name }));

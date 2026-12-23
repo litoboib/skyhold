@@ -1,10 +1,11 @@
-import { recordLoss, legendAfter, reportTown } from './hold.js';
+import { legendAfter, reportTown } from './hold.js';
+import { bury, gearFound, worn } from './burial.js';
 // Dungeon combat: monsters, elemental matchups, battle results, relics and level climbs.
 // The battles themselves run in raid.js.
 import { t } from './text.js';
-import { MAX_LV, PARTY_MAX, ROLE } from './champions.js';
+import { MAX_LV, PARTY_MAX } from './champions.js';
 import { DEPTHS, FAMILY, MONSTER } from './monsters.js';
-import { RUN, S, allC, rand, rnd } from './core.js';
+import { RUN, S, allC, rand } from './core.js';
 import { fearful, floorOf, setFloor } from './units.js';
 import { expEligible, isOut } from './wildgate.js';
 import { remember, bondPairs, griefFor, relV } from './relationships.js';
@@ -67,31 +68,21 @@ export function runResult(w, team, L, buried = false) {
   const dead = team.filter(t => t.hp <= 0),
     k = dead.length,
     cl = v => Math.max(0, Math.min(100, v));
-  if (k && !buried) {
-    S.fallen = (S.fallen || []).concat(dead.map(t => ({ n: t.name, r: t.cls || ROLE[t.role], L })));
-    const dn = new Set(dead.map(t => t.name));
-    S.champs = S.champs.filter(c => !dn.has(c.name));
-  }
-  const names = new Set(team.map(t => t.name)),
-    went = allC().filter(c => names.has(c.name));
   if (team.length)
     reportTown(
       (w ? 'Victory' : 'Return') + ' on level ' + L + ' · ' + (team.length - k) + ' survivors.',
     );
-  if (!buried) dead.forEach(recordLoss);
+  const fell = buried ? dead : bury(dead, { L }),
+    names = new Set(team.map(t => t.name)),
+    went = allC().filter(c => names.has(c.name));
   const rec = [];
   let had = false;
-  S.stash = S.stash || [];
-  dead.forEach(d => {
-    const it = Object.values(d.eq || {})
-      .concat(d.inv || [])
-      .filter(Boolean);
+  fell.forEach(d => {
+    const it = worn(d);
     if (!it.length) return;
     had = true;
-    if (rand() >= 0.25) return;
-    const got = it.sort(() => rand() - 0.5).slice(0, 1 + rnd(it.length));
-    for (const it of got) if (it.saga) it.saga.heir = d.name;
-    S.stash.push(...got);
+    const got = gearFound(d);
+    if (!got.length) return;
     rec.push(
       got.length === it.length && it.length > 1
         ? t('raid.allGear', { name: d.name })
@@ -123,7 +114,7 @@ export function runResult(w, team, L, buried = false) {
     delete c.missedRuns;
     remember(c, { kind: w ? 'win' : 'loss', floor: L });
   }
-  const grief = buried ? [] : [].concat(...dead.map(t => griefFor(t.name, 1)));
+  const grief = buried ? [] : [].concat(...fell.map(t => griefFor(t.name, 1)));
   bondPairs(went, w ? 6 : 3);
   went.forEach(c => {
     if (w) c.wins = (c.wins || 0) + 1;

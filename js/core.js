@@ -94,6 +94,10 @@ const SAVE_STEPS = [
     if (s.mistRun) s.trip = { team: (s.champs || []).map(c => c.name) };
     return s;
   },
+  // 4 → 5: a death in a battle is saved at once (S.slain, js/burial.js). Nothing to reshape: the
+  // new version is there so that an older copy of the game, which would not read it, leaves the
+  // town alone.
+  s => s,
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
