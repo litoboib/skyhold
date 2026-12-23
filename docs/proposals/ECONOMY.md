@@ -8,6 +8,12 @@ Status: **decided by the owner, 23 December 2026.** It replaces the amounts in N
 - **Trade is open.** No limit on what the town sells. Each sale lowers that good's price a little,
   and the price recovers over the next days.
 - **The tax is 1,000 crystals a month** (30 game days) **for each champion**, for now.
+
+> **Changed by the owner later on 23 December 2026.** Jail no longer ends in synthesis, and nobody
+> is lost over unpaid tax. After 30 days they are released and work off the debt: half of their
+> wages goes to it, and no new tax falls due until it is cleared. Where this page still says
+> "synthesized", this holds instead.
+
 - **Who cannot pay goes to jail,** for up to one month. If the debt is still not paid by then, they
   are synthesized: gone for good, as when a champion is dissolved.
 - **The daily tournament is on hold:** out of the game until the owner brings it back.
