@@ -141,3 +141,19 @@ interface Ingredient {
   use: ('cook' | 'brew' | 'craft')[];
   d: string;
 }
+
+/** A town job (JOB in js/buildings.js). */
+interface Job {
+  /** what the worker is called, and their icon */
+  t: string;
+  e: string;
+  info: string;
+  /** steady work: how much of `res` a full day of work brings in, whatever the level or worker */
+  steady?: number;
+  res?: string;
+  /** the most workers, if fewer than the building's level would allow */
+  max?: number;
+  /** how the Workers screen words the output per hour (or day), and what was made so far */
+  rate: { x?: number; dec?: number; unit?: string; text?: string };
+  made: { floor?: boolean; unit?: string };
+}

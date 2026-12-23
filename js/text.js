@@ -737,7 +737,7 @@ export const TEXT = {
   'raid.mist.woken': 'Woken by an attack',
   'raid.mist.rested': 'Rested · fatigue reduced',
   'raid.mist.exhausted': 'Exhausted · attacks 20% slower until rested',
-  'raid.mist.gathered': '+{wood} wood · +{stone} stone',
+  'raid.mist.gathered': '{what}',
   'raid.mist.found': 'Found {item} · survive to keep it',
   // ---------- a trip into the Mist (js/trip.js, js/tripmind.js, js/tripview.js) ----------
   'trip.dh': '{d}d {h}h',
@@ -984,6 +984,8 @@ export const TEXT = {
   'work.blueprint': 'The tower is still a blueprint: planned wings will open in future updates.',
   'work.note':
     'Only reserve champions can work. Higher-star champions work faster, and workers speed up with experience: their skill rises a level every 24 hours worked, up to level 10.',
+  'work.steady':
+    'Only reserve champions can work. This is steady work: one worker is enough, and a day of it brings in the same whoever does it and whatever the weather.',
   'work.moreSlots': 'Upgrade this building to open more worker slots.',
   'work.started': '{name} started work as {who}.',
   'work.stopped': '{name} stopped working.',

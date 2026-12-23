@@ -14,9 +14,11 @@ export function itemWeight(item) {
   if (['shield', 'chest', 'weapon1h'].includes(item.k)) return 3;
   return 1;
 }
+/** What the party gathered weighs: a wood or a stone 1 each, herbs and ore 1 for every two. */
+export const fieldWeight = m =>
+  (m.wood || 0) + (m.stone || 0) + Math.ceil(((m.herbs || 0) + (m.ore || 0)) / 2);
 function measure(team, m) {
-  let weight =
-    (m.rations ?? m.food) + m.kits * 2 + Number(!!m.lantern) + (m.wood || 0) + (m.stone || 0);
+  let weight = (m.rations ?? m.food) + m.kits * 2 + Number(!!m.lantern) + fieldWeight(m);
   for (const c of team) {
     for (const it of Object.values(c.eq || {})) weight += itemWeight(it);
     for (const it of c.inv || []) weight += itemWeight(it);

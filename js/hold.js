@@ -270,7 +270,7 @@ export function quote(key) {
   return { price, supply };
 }
 export const improvements = {
-  garden: ['Herb garden', 4, 2],
+  garden: ['Flower beds', 4, 2],
   banner: ['Festival pennant', 4, 0],
   road: ['Paved market lane', 2, 6],
   fountain: ['Stone fountain', 2, 8],

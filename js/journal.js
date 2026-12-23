@@ -126,7 +126,7 @@ function journalPage(message = '') {
     body =
       card(
         c.name + ' · ' + (c.pers || c.role),
-        `<p>“${esc(q.past)}”</p><strong>${esc(q.goal)}</strong><p>${esc({ train: 'Bonds → Tournament or practice below', garden: 'Square → Herb garden', banner: 'Square → Festival pennant', festival: 'Square → Host feast', meal: 'Town → Chat → Share 2 food', room: 'Furnish a nook below', honor: 'Heroes → Gather for a funeral', victory: 'Party → Enter the dungeon and win', visit: 'Gazette → Introduce your champion' }[q.kind])}</p>${!p.quest ? button('accept', 'Make a promise') + button('decline', 'Decline · −1 trust', '', p.declined === day) : p.quest.claimed ? '✓ Fulfilled' : p.quest.done ? button('claim', 'Collect reward') : 'Promise in progress'}`,
+        `<p>“${esc(q.past)}”</p><strong>${esc(q.goal)}</strong><p>${esc({ train: 'Bonds → Tournament or practice below', garden: 'Square → Flower beds', banner: 'Square → Festival pennant', festival: 'Square → Host feast', meal: 'Town → Chat → Share 2 food', room: 'Furnish a nook below', honor: 'Heroes → Gather for a funeral', victory: 'Party → Enter the dungeon and win', visit: 'Gazette → Introduce your champion' }[q.kind])}</p>${!p.quest ? button('accept', 'Make a promise') + button('decline', 'Decline · −1 trust', '', p.declined === day) : p.quest.claimed ? '✓ Fulfilled' : p.quest.done ? button('claim', 'Collect reward') : 'Promise in progress'}`,
       ) +
       card(
         'Daily life',
