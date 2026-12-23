@@ -801,6 +801,7 @@ export function raidStep(dt) {
               u,
               g.atk *
                 (u === zone.target ? 1.1 : 0.38) *
+                (g.boss ? RAID.bossBlow : 1) *
                 (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
               g,
             );

@@ -277,4 +277,27 @@ module.exports = {
           ok(r.over, 'the battle ends, at ' + say);
         }
     }),
+
+  "a boss's heavy blow lands at a quarter of its strength; a captain's is as hard as ever": () =>
+    withGame({ seed: 'heavy' }, async game => {
+      await game.found(0);
+      const r = await game.evaluate(party => {
+        eval('(' + party + ')')(1, 1);
+        window.skyAuto = true;
+        startDungeon(1);
+        const boss = R.gobs.find(g => g.boss),
+          u = R.units[0];
+        for (const g of R.gobs) if (g !== boss) Object.assign(g, { dead: true, hp: 0 });
+        raidHurtGob(boss, 1, u, '');
+        const blow = isBoss => {
+          R.units.forEach(o => Object.assign(o, { hp: 1e6, max: 1e6, def: 0, cd: 99, mp: 0 }));
+          Object.assign(boss, { x: u.x + 30, y: u.y, atk: 1000, boss: isBoss, weak: 0 });
+          boss.windup = { target: u, x: u.x, y: u.y, radius: 40, end: R.t };
+          raidStep(0.05);
+          return 1e6 - u.hp;
+        };
+        return [blow(true), blow(false)];
+      }, party.toString());
+      eq(r, [275, 1100], 'the blow of a boss, and of a captain');
+    }),
 };
