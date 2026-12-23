@@ -31,6 +31,7 @@ import { jailTab } from './jailview.js';
 import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
 import { atSpot } from './wander.js';
 import { WALK, walkersHtml, wanderPanel, wanderTalk } from './wanderview.js';
+import { askFound } from './ask.js';
 import { enterRoom } from './interior.js';
 import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
@@ -117,7 +118,7 @@ export function chamberParts() {
     btn = '';
   if (shortHanded()) {
     body += `<p class="pn">${t('bld.chamber.short')}</p>`;
-    btn += `<button class="pb" data-act="found">${t(abandon ? 'bld.chamber.abandon' : 'bld.chamber.found')}</button>`;
+    btn += `<button class="pb" data-act="found">${t('bld.chamber.found')}</button>`;
   }
   return {
     d:
@@ -377,8 +378,6 @@ export function mistOffer(full) {
           <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k, { n: COST.torch })}</li>`).join('')}</ul>
         </details></div><button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button>`);
 }
-let abandon = false;
-export const disarmFound = () => (abandon = false);
 const packing = {
   region: 'woods',
   fed: TRIP.days,
@@ -431,18 +430,14 @@ export function act(a) {
     return draw();
   }
   if (a === 'trip') return openTrip();
-  if (a !== 'found') abandon = false;
   if (a === 'close') {
     UI.msel = null;
     UI.bk = null;
   } else if (a === 'found') {
-    if (!abandon) {
-      abandon = true;
-      draw();
-      return;
-    }
-    abandon = false;
-    newTown();
+    // (A battle may begin while the question is open: a town in a fight is not left.)
+    askFound(() => {
+      if (!UI.busy) newTown();
+    });
     return;
   } else if (a === 'summon5') {
     heroOpen('new');

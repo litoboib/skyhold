@@ -1,8 +1,9 @@
 // The installable app (dist/app, made by npm run build): it has what a phone needs to install
 // it, and once opened it plays with no connection. The single file plays straight from disk.
 const { execFileSync } = require('child_process'),
+  fs = require('fs'),
   path = require('path');
-const { newContext, newGame, ok, eq, ROOT, started } = require('./lib');
+const { newContext, newGame, ok, eq, ROOT, started, reloadWith } = require('./lib');
 
 module.exports = {
   'the app installs and opens offline': async () => {
@@ -63,7 +64,81 @@ module.exports = {
       await ctx.close();
       server.close();
     }
-  }, // The single file opens straight from disk (no server), plays, and keeps its save.
+  },
+  'the installed app really gets the newest version, on a weak signal too': async () => {
+    execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+    const server = require('../scripts/serve.js')(0, true);
+    // The website, with a newer page once `answers` is set: so many answers, then only silence.
+    const [usual] = /** @type {any[]} */ (server.listeners('request')),
+      page2 = fs
+        .readFileSync(path.join(ROOT, 'dist/app/index.html'), 'utf8')
+        .replace(/commit:(["'`])\w+\1/g, 'commit:"0000000"')
+        .replace('<body', '<body data-newest="1"');
+    let answers = -1;
+    server.removeAllListeners('request');
+    server.on('request', (q, a) => {
+      if (answers < 0 || !/\/dist\/app\/(index\.html)?(\?|$)/.test(q.url || '')) return usual(q, a);
+      if (answers-- > 0) a.writeHead(200, { 'Content-Type': 'text/html' }).end(page2);
+      answers = Math.max(answers, 0);
+    });
+    const ctx = await newContext({ viewport: { width: 844, height: 390 } });
+    try {
+      const page = await ctx.newPage();
+      await page.goto(`http://localhost:${server.address().port}/dist/app/`);
+      await started(page);
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      const raw = await page.evaluate(() => {
+        save();
+        const s = JSON.parse(localStorage.getItem('skyhold'));
+        s.v += 1;
+        return JSON.stringify(s) + ' ';
+      });
+      await reloadWith(page, raw);
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      const newest = () => page.evaluate(() => document.body.dataset.newest || '');
+      await page.click('#newest');
+      await page.waitForFunction(() =>
+        /newest version the website has/.test(byId('lnote').textContent),
+      );
+      eq(await newest(), '', 'the website has nothing newer: it says so');
+      // The website has a newer page, but falls silent before the game opens it.
+      answers = 1;
+      await page.click('#newest');
+      await page.waitForFunction(() => document.body?.dataset.newest === '1', null, {
+        timeout: 30000,
+      });
+      await started(page);
+      eq(await page.evaluate(() => localStorage.getItem('skyhold')), raw, 'byte for byte');
+      await ctx.setOffline(true);
+      await page.click('#newest');
+      await page.waitForFunction(() => /No connection/.test(byId('lnote').textContent));
+    } finally {
+      await ctx.close();
+      server.closeAllConnections();
+      server.close();
+    }
+  },
+  'the single file says it cannot update itself when its town is from a newer version':
+    async () => {
+      execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+      const ctx = await newContext({ viewport: { width: 640, height: 360 } });
+      try {
+        const page = await ctx.newPage(),
+          raw = '{"v":10000,"world":"different"}';
+        await page.addInitScript(r => localStorage.setItem('skyhold', r), raw);
+        await page.goto('file://' + path.join(ROOT, 'dist/skyhold.html'));
+        await started(page);
+        ok(
+          /this file cannot update itself/.test((await page.textContent('#lnote')) || ''),
+          'words',
+        );
+        ok(!(await page.isVisible('#newest')) && !(await page.isVisible('#town')), 'no button');
+        eq(await page.evaluate(() => localStorage.getItem('skyhold')), raw, 'left alone');
+      } finally {
+        await ctx.close();
+      }
+    },
+  // The single file opens straight from disk (no server), plays, and keeps its save.
   'the single file plays from disk and keeps its save': async () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
     const ctx = await newContext({ viewport: { width: 400, height: 820 } });

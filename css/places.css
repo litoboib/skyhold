@@ -366,7 +366,7 @@
   background: #101d20;
   border: 1px solid #506768;
   border-radius: 5px;
-  font: 600 13px system-ui;
+  font: 600 calc(13px * var(--ts, 1)) system-ui;
   padding: 3px;
 }
 .mistChoices button[aria-pressed='true'] {
@@ -376,7 +376,7 @@
   box-shadow: inset 0 -2px #d3a764;
 }
 .mistChoices span {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 .mistBoard {
   margin: 8px 0;
@@ -402,7 +402,7 @@
 }
 .mistPosting small {
   grid-column: 1/-1;
-  font: 400 12px/1.35 system-ui;
+  font: 400 calc(12px * var(--ts, 1)) / 1.35 system-ui;
   color: #e2dfd4;
 }
 .mistPosting em {
@@ -431,7 +431,7 @@
   --tone: #83d5c2;
   padding: 8px;
   background: #0e1a20;
-  font: 13px/1.35 system-ui;
+  font: calc(13px * var(--ts, 1)) / 1.35 system-ui;
   color: var(--tone);
   border-radius: 5px;
 }
@@ -462,11 +462,11 @@
   border-right: 1px solid #ede8cf;
 }
 .packForecast small {
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
 }
 .packTips {
   color: #e2dfd4;
-  font: 13px/1.4 system-ui;
+  font: calc(13px * var(--ts, 1)) / 1.4 system-ui;
 }
 .packTips summary {
   padding: 10px 0;

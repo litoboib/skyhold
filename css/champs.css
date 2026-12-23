@@ -115,6 +115,7 @@
   padding: 18px 5px 4px;
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 45%);
   border-bottom: 3px solid #e0a526;
+  container-type: inline-size;
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: end;
@@ -138,12 +139,19 @@
   font-size: calc(10px * var(--ts, 1));
   letter-spacing: -1px;
 }
-/* A long name goes on under itself: never cut short. */
+/* A long name is never cut short, nor broken inside a word: --w (js/dom.js, fitNames) is how wide
+   its longest word is, and it takes the whole width when there is no room beside the level. */
 .ccf b {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: calc(12.5px * var(--ts, 1));
+  font-size: min(12.5px * var(--ts, 1), 98cqi / var(--w, 1));
   text-shadow: 0 1px 2px #000;
+}
+.ccf:has(b.long) .ccl {
+  grid-row: auto;
+}
+.ccf b.long {
+  grid-column: 1 / -1;
 }
 .ccard.tg {
   outline: 3px solid #7fd4ff;
@@ -229,16 +237,18 @@
   border-radius: 6px;
   padding: 4px 6px;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: 0 6px;
   min-width: 0;
+  container-type: inline-size;
 }
 .cname b {
   margin-left: auto;
   min-width: 0;
   overflow-wrap: anywhere;
   text-align: right;
-  font-size: calc(16px * var(--ts, 1));
+  font-size: min(16px * var(--ts, 1), 98cqi / var(--w, 1));
 }
 .clv {
   color: #ffd34d;
@@ -438,11 +448,12 @@
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
   pointer-events: none;
   line-height: 1.15;
+  container-type: inline-size;
 }
 .dname b {
   display: block;
   overflow-wrap: anywhere;
-  font-size: calc(14px * var(--ts, 1));
+  font-size: min(14px * var(--ts, 1), 98cqi / var(--w, 1));
 }
 .dname small {
   color: #c9b89c;
@@ -479,7 +490,37 @@
   display: block;
 }
 .dact {
+  scroll-margin: 8px;
   font-size: calc(14px * var(--ts, 1));
+}
+/* What can be done with the picked piece: side by side where there is room. */
+.pacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.pacts .cta {
+  flex: 1 1 calc(110px * var(--ts, 1));
+  margin-top: 6px;
+}
+/* On a champion's page (invview.js invHtml) the piece's words and buttons stay at the bottom of the
+   screen while the bag and the stash scroll above them. */
+.gact {
+  position: sticky;
+  bottom: -12px; /* over the strip #game leaves under its last line (css/last.css) */
+  z-index: 2;
+  margin: 8px -12px 0;
+  padding: 0 12px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 14px rgba(0, 0, 0, 0.18);
+}
+.gact > div:first-child {
+  max-height: 34dvh;
+  overflow-y: auto;
+}
+.gact .cta {
+  padding: 10px 6px;
 }
 .stash-pages {
   align-items: center;

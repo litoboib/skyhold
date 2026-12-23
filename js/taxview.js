@@ -5,9 +5,9 @@
 import { t } from './text.js';
 import { on } from './hooks.js';
 import { JOB } from './buildings.js';
-import { S, allC } from './core.js';
+import { RUN, S, allC } from './core.js';
 import { clockHeld, worldNow } from './clock.js';
-import { UI } from './dom.js';
+import { UI, turnShown } from './dom.js';
 import { purse, townMoney } from './money.js';
 import { TAX, canHelp, taxAsk, taxHelp, taxMark, taxNeed, taxTold } from './tax.js';
 import { debt, debtPay, jailLeft, jailed } from './jail.js';
@@ -103,7 +103,9 @@ function show(list) {
 // a trip brought home.
 function refresh() {
   // (Out of sight nothing may read the world clock: that would set it going again.)
-  if (document.hidden || dlg.open || UI.busy || R || S.tripReport) return;
+  // (Nor over the page asking to turn the phone, or once another window has the town.)
+  if (document.hidden || RUN.closed || turnShown()) return;
+  if (dlg.open || UI.busy || R || S.tripReport) return;
   // Nobody goes on standing in a room they are gone from.
   if (IN?.men.some((/** @type {any} */ m) => m.c && (!allC().includes(m.c) || jailed(m.c))))
     inClose();

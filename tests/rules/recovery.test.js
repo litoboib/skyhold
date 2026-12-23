@@ -96,6 +96,48 @@ module.exports = {
       });
       eq(failures, [], 'all structural errors recovered');
     }),
+  'a recovery copy from a newer version is left alone, and so is the older town beside it': () =>
+    withGame(async game => {
+      const r = await game.evaluate(() => {
+        S.manaCrystals = 17;
+        save();
+        const town = localStorage.getItem('skyhold') + ' ',
+          copy = JSON.stringify({ ...JSON.parse(town), v: SAVE_V + 1 }) + ' ';
+        localStorage.setItem('skyhold', town);
+        localStorage.setItem('skyhold-good', copy);
+        setS(load() || fresh());
+        finishLoad();
+        const saved = save();
+        return [
+          saveProblem,
+          saved,
+          localStorage.getItem('skyhold') === town,
+          localStorage.getItem('skyhold-good') === copy,
+        ];
+      });
+      eq(r, ['newer', false, true, true], 'both as they were');
+    }),
+  'nor is it for a trip that is damaged in the older town: nothing is mended yet': () =>
+    withGame(async game => {
+      const r = await game.evaluate(() => {
+        save();
+        const s = { ...JSON.parse(localStorage.getItem('skyhold')), trip: { team: ['Nobody'] } },
+          town = JSON.stringify(s),
+          copy = JSON.stringify({ ...s, v: SAVE_V + 1 });
+        localStorage.setItem('skyhold', town);
+        localStorage.setItem('skyhold-good', copy);
+        setS(load() || fresh());
+        finishLoad();
+        return [
+          saveProblem,
+          save(),
+          localStorage.getItem('skyhold') === town,
+          localStorage.getItem('skyhold-good') === copy,
+          localStorage.getItem('skyhold-broken'),
+        ];
+      });
+      eq(r, ['newer', false, true, true, null], 'both as they were');
+    }),
   'a trip damaged in the save alone comes back from the backup, and stays': async () => {
     const good = await away(),
       { seen } = await opens(good),

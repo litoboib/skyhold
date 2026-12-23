@@ -73,7 +73,7 @@ export const TEXT = {
   'tip.legend':
     '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her in the Units tab.',
   'tip.shortHanded':
-    'Your champions are too few to fill a party. The portal is drawing crystals out of the mist and will call the next one by itself. You can fight on short-handed, or found a new town from The Inn.',
+    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or found a new town from The Inn.',
   'tip.smallParty':
     "Party 1 has {n} of {max} champions. You can still enter the portal, but it's harder short-handed. Add reserve champions from the Units tab.",
   'tip.breakHeld':
@@ -181,7 +181,15 @@ export const TEXT = {
   'save.warning.invalid': 'Unexpected town data. Saving paused to protect your previous save.',
   'save.warning.backup': 'Town saved. Free up space and retry to update the recovery copy.',
   'save.newer':
-    'This town was saved by a newer version of Skyhold. This copy will not save over it: open the newest version to keep playing.',
+    'This town was saved by a newer version of Skyhold. Get the newest version to keep playing. Your town is safe.',
+  'save.newerFile':
+    'This town was saved by a newer version of Skyhold, and this file cannot update itself. Open the newest Skyhold file to keep playing. Your town is safe.',
+  'save.newest': 'Get the newest version',
+  'save.newestLooking': 'Getting the newest version…',
+  'save.newestOffline':
+    'No connection to Skyhold’s website. Check your internet and try again. Your town is safe.',
+  'save.newestSame':
+    'This is the newest version the website has right now, and your town needs a newer one. Try again later. Your town is safe.',
   'save.restored':
     'Your saved town was missing or damaged. Skyhold recovered the latest available backup.',
   'save.broken':
@@ -241,7 +249,6 @@ export const TEXT = {
   'bld.chamber.reserve': 'In reserve: {n}',
   'bld.chamber.short':
     '⚠️ Too few champions to fill a party. You can still fight short-handed and wait for the portal, or let this town go.',
-  'bld.chamber.abandon': 'Tap again: abandon this town',
   'bld.chamber.found': '🏚️ Found a new town',
   'bld.guard': 'Town Hall · guard',
   'bld.guard.about': 'Post guards and build walls to protect the town from dungeon breaks.',
@@ -343,7 +350,7 @@ export const TEXT = {
   'units.party': 'Party 1 · main party',
   'units.empty': 'Empty',
   'units.reserve': 'Reserve',
-  'units.noReserve': 'No reserve champions yet. Summon more from the Town tab.',
+  'units.noReserve': 'No reserve champions yet. Newcomers arrive at The Inn.',
   'units.yourHero': 'Your hero',
   'units.cancelSwap': 'Cancel swap',
   'units.add': 'Add to Party 1',
@@ -420,6 +427,16 @@ export const TEXT = {
   'ask.dissolveMany': 'Dissolve {n} champions?',
   'ask.dissolveYes': 'Yes, dissolve',
   'ask.dissolveNo': 'No, keep them',
+  'ask.reset': 'Erase this town and start over?',
+  'ask.resetWhy':
+    'Everyone in it, every building and everything you own is gone for good. The new town starts from nothing.',
+  'ask.resetYes': 'Yes, erase it',
+  'ask.resetNo': 'No, keep my town',
+  'ask.found': 'Abandon this town?',
+  'ask.foundWhy':
+    'Everyone still in it, every building and everything you own is gone for good. You start again in a new town.',
+  'ask.foundYes': 'Yes, abandon it',
+  'ask.foundNo': 'No, stay',
   'lost.title': 'The town has fallen',
   'lost.one':
     'Your last champion is gone, and there was nothing left to call another. {n} champion died for this town, which reached dungeon level {level}.',
@@ -1234,7 +1251,6 @@ export const TEXT = {
   'set.3d.on': '3D is running.',
   'set.3d.starting': '3D is starting…',
   'set.3d.later': '3D starts when you walk the town.',
-  'set.resetSure': 'Tap again to erase your town',
   'lobby.breakIn': 'Dungeon break in {left}',
   'lobby.begin': 'Create your hero to begin',
   'wander.aria': '{name}, wandering',

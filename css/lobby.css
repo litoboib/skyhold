@@ -386,3 +386,11 @@
     padding: 5px 7px;
   }
 }
+
+/* A town saved by a newer version (js/newest.js): the start screen only says so and gets it. */
+body.newer :is(#town, #lres, #lbreak, .lfairy, .lnav, #reset) {
+  display: none;
+}
+.lb:disabled {
+  opacity: 0.6;
+}

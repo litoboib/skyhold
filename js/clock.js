@@ -16,8 +16,9 @@ let last = 0;
 const holds = [];
 /**
  * The whole world stands still while fn says so: pausing a trip in the Mist (js/trip.js) must
- * not let the town get ahead of it, and the question about the tax (js/taxview.js) waits for its
- * answer. @param {() => boolean} fn
+ * not let the town get ahead of it, the question about the tax (js/taxview.js) waits for its
+ * answer, and a phone held upright shows only the page asking to turn it (js/main.js).
+ * @param {() => boolean} fn
  */
 export function clockHeld(fn) {
   holds.push(fn);

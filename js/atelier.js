@@ -293,6 +293,7 @@ export function editLook(
       }
     }
     paint();
+    if (next) get('.options').scrollTop = 0; // another tab's choices show from their first row
     if (key) get('[data-key="' + key + '"][data-n="' + n + '"]').focus({ preventScroll: true });
     if (next) get('[data-tab="' + tab + '"]').focus({ preventScroll: true });
   };

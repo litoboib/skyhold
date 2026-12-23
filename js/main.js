@@ -3,7 +3,7 @@ import { on } from './hooks.js';
 import { t } from './text.js';
 import { JSK } from './buildings.js';
 import { RUN, S, allC, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
-import { UI, applyText, byId } from './dom.js';
+import { UI, applyText, byId, turnShown } from './dom.js';
 import { applyAnimSetting } from './anim.js';
 import { wxNow } from './weather.js';
 import { addCls, climbFix } from './units.js';
@@ -16,6 +16,7 @@ import { claimRelic, partyCap } from './combat.js';
 import { buryLater, buryLeft } from './burial.js';
 import { retryNotes } from './deathnote.js';
 import { recoverMist } from './mistrecovery.js';
+import { onlyNewest } from './newest.js';
 import { backToWork } from './posts.js';
 import { R, maybeDefend } from './raid.js';
 import { skipDays } from './portal.js';
@@ -23,7 +24,8 @@ import { oneWindow } from './onewindow.js';
 import { trip, tripTick, watching } from './trip.js';
 import { t3Ensure } from './town3d.js';
 import { draw } from './ui.js';
-import { clockPause, worldNow } from './clock.js';
+import { askReset } from './ask.js';
+import { clockHeld, clockPause, worldNow } from './clock.js';
 
 // What the phone would not save: the reason, and who fell without it being written down. Shown
 // over a battle too.
@@ -48,24 +50,18 @@ byId('save-retry').onclick = () => {
   if (!save()) retryNotes();
 };
 
-const reset = byId('reset');
-let resetTimer;
-function cancelReset() {
-  clearTimeout(resetTimer);
-  reset.dataset.c = '';
-  reset.textContent = t('set.reset');
-}
-reset.onblur = cancelReset;
-reset.onclick = e => {
-  if (UI.busy || saveProblem === 'newer') return;
-  const b = e.target;
-  if (b.dataset.c !== '1') {
-    b.dataset.c = '1';
-    resetTimer = setTimeout(cancelReset, 5000);
-    b.textContent = t('set.resetSure');
-    return;
-  }
-  cancelReset();
+// The warning takes its room from the screen under it (--warn, css/last.css), however many lines it
+// runs to.
+new ResizeObserver(() => {
+  const h = byId('save-warning').offsetHeight;
+  document.documentElement.style.setProperty('--warn', (h && h + 10) + 'px');
+}).observe(/** @type {any} */ (byId('save-warning')));
+
+byId('reset').onclick = () => {
+  if (!UI.busy) askReset(startOver);
+};
+function startOver() {
+  if (UI.busy) return;
   const old = S;
   setS(fresh());
   if (!save()) {
@@ -79,7 +75,7 @@ reset.onclick = e => {
   UI.msel = null;
   UI.bk = null;
   draw();
-};
+}
 applyText();
 applyAnimSetting();
 oneWindow();
@@ -94,10 +90,7 @@ function lobbyNote(line) {
   n.hidden = false;
 }
 // Tell the player when their save could not be used as it is (see load() in core.js).
-if (saveProblem)
-  lobbyNote(
-    t({ newer: 'save.newer', broken: 'save.broken', restored: 'save.restored' }[saveProblem]),
-  );
+if (saveProblem) lobbyNote(saveProblem === 'newer' ? onlyNewest() : t('save.' + saveProblem));
 if (!S.plots) {
   S.plots = Array(8).fill(null);
   let i = 0;
@@ -217,6 +210,12 @@ document.addEventListener('visibilitychange', () => {
   clockPause();
   if (S.started && (!UI.busy || trip())) save();
 });
+// Held upright, a phone shows only the page asking to turn it: the world waits, and with it the
+// tax and the dungeon. (Its clock is still read, so that the time that went by is never owed.)
+clockHeld(turnShown);
+setInterval(() => {
+  if (!document.hidden && !RUN.closed && turnShown()) worldNow();
+}, 1000);
 // The town's hours: production, happiness and the dungeon's own clock.
 const hours = () => [checkBreak(), hapTick()].some(Boolean);
 setInterval(() => {
@@ -254,7 +253,7 @@ setInterval(() => {
 }, 500);
 // With nobody left alive the days fly by, until the portal brings someone (js/portal.js).
 setInterval(() => {
-  if (document.hidden || UI.busy || R || !skipDays()) return;
+  if (document.hidden || UI.busy || R || turnShown() || !skipDays()) return;
   hours();
   draw();
 }, 1000);

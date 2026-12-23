@@ -3,7 +3,7 @@
 // champion's own page. (Their rules are in
 // tests/rules/tax.test.js.)
 /* global jailIt */
-const { withPage, eq, ok, started } = require('./lib');
+const { withPage, eq, ok, started, reloadWith } = require('./lib');
 
 const phone = { seed: 'tax', viewport: { width: 640, height: 360 }, touch: true, clock: true };
 
@@ -80,6 +80,82 @@ const fits = page =>
   });
 
 module.exports = {
+  'upright, only the page asking to turn shows: the tax and its question wait': () =>
+    withPage(phone, async page => {
+      await setup(page, [0, 0, 1000, 1000, 1000], 25);
+      const turn = upright =>
+          page.setViewportSize(upright ? { width: 360, height: 640 } : phone.viewport),
+        now = () => page.evaluate(() => worldNow()),
+        shown = () =>
+          page.evaluate(() => [
+            ...[byId('turn'), byId('taxdlg')].map(e =>
+              e.checkVisibility({ visibilityProperty: true }),
+            ),
+            getComputedStyle(byId('taxdlg'), '::backdrop').visibility,
+          ]);
+      // Upright before the question is due: no time goes by, however long it takes.
+      await turn(true);
+      const at = await now();
+      await page.clock.runFor(20 * 60000);
+      eq([await now(), await isOpen(page)], [at, false], 'the time, and no question');
+      // Due, but nothing is asked behind that page.
+      await page.evaluate(() => {
+        for (const c of allC()) c.tax.at -= 5 * 36e5;
+      });
+      await page.clock.runFor(3000);
+      eq(await isOpen(page), false, 'asked while upright');
+      await turn(false);
+      await page.clock.runFor(1500);
+      await open(page);
+      eq((await shown()).slice(0, 2), [false, true], 'sideways: the question');
+      // Turned with the question open: it waits behind the page, as it was.
+      const then = await now();
+      await turn(true);
+      await page.clock.runFor(60000);
+      eq(await shown(), [true, false, 'hidden'], 'upright: only the page asking to turn');
+      await turn(false);
+      eq((await shown()).slice(0, 2), [false, true], 'the question again');
+      eq(await now(), then, 'the time in the question');
+      await page.locator('#taxdlg [data-tax=leave]').click();
+      ok(!(await isOpen(page)), 'it can be answered');
+    }),
+  'no question over a town from a newer version, or one open in another window': () =>
+    withPage({ ...phone, allowErrors: true }, async page => {
+      await setup(page, [0, 0, 1000, 1000, 1000], 20);
+      const raw = await page.evaluate(() => {
+        save();
+        return localStorage.getItem('skyhold');
+      });
+      await page.clock.runFor(1500);
+      await open(page);
+      // (The other window has saved: this one no longer owns the town.)
+      await page.evaluate(() => localStorage.setItem('skyhold', localStorage.skyhold + ' '));
+      await page.evaluate(() =>
+        window.dispatchEvent(new StorageEvent('storage', { key: 'skyhold', newValue: '{}' })),
+      );
+      await page.clock.runFor(5000);
+      eq(
+        await page.evaluate(() => [byId('stopped').hidden, byId('taxdlg').open]),
+        [false, false],
+        'stopped by another window',
+      );
+      const newer = JSON.stringify({
+        ...JSON.parse(raw),
+        v: (await page.evaluate(() => SAVE_V)) + 1,
+      });
+      await reloadWith(page, newer);
+      await page.clock.runFor(5000);
+      eq(
+        await page.evaluate(() => [
+          saveProblem,
+          byId('taxdlg').open,
+          byId('newest').checkVisibility(),
+          localStorage.getItem('skyhold'),
+        ]),
+        ['newer', false, true, newer],
+        'a newer version',
+      );
+    }),
   'a day before the tax the world stops and asks; a double tap pays for one, and never for two':
     () =>
       withPage(phone, async page => {
