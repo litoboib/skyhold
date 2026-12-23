@@ -229,6 +229,46 @@ module.exports = {
       noErrors(page);
     }),
 
+  '3D name tags show wrecked buildings before a tap and clear on repair': () =>
+    withPage(async page => {
+      await intoTown(page);
+      const result = await page.evaluate(() => {
+        // Read the words actually painted on each tag, independently of the panel.
+        const labels = new Map(),
+          proto = CanvasRenderingContext2D.prototype,
+          paint = proto.fillText;
+        proto.fillText = function (text, ...args) {
+          labels.set(this.canvas, text);
+          return paint.call(this, text, ...args);
+        };
+        try {
+          S.plots[0] = { k: 'smithy', l: 2, hp: 100, w: [] };
+          S.plots[1] = { k: 'apoth', l: 1, hp: 100, w: [] };
+          const read = hp => {
+            S.plots[0].hp = S.plots[1].hp = S.lodge.hp = hp;
+            sbPlaces(SQ.scene);
+            return [0, 1, 'lodge', 2].map(key => {
+              const place = SBP.list.find(p => p.q?.key === key);
+              return labels.get(place.tag.material.map.image);
+            });
+          };
+          return [read(100), read(0), read(1)];
+        } finally {
+          proto.fillText = paint;
+        }
+      });
+      const [whole, broken, repaired] = result;
+      eq(
+        broken.slice(0, 3).map(s => /wrecked/i.test(s)),
+        [true, true, true],
+        'damage visible',
+      );
+      ok(!whole.some(s => /wrecked/i.test(s)), 'healthy tags');
+      eq(broken[3], whole[3], 'empty lot unchanged');
+      eq(repaired, whole, 'names and levels restored');
+      noErrors(page);
+    }),
+
   'the blacksmith keeps the smithy and greets your champion': () =>
     withPage(async page => {
       await intoTown(page);
@@ -440,6 +480,48 @@ module.exports = {
         return { stuck, then: [m.duty, m.pose, far() < 0.5] };
       });
       eq(got, { stuck: ['toWork', null, true], then: ['working', 'Work', true] }, 'going to work');
+      noErrors(page);
+    }),
+
+  'Walk as closes on steering or choosing a destination before arrival': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        for (const c of allC()) c.idle = { k: 'wander', h: 9 };
+      });
+      const results = await page.evaluate(() => {
+        const check = action => {
+          sqStand(0, 11);
+          TW.sel = null;
+          TW.pickWho = false;
+          document.querySelector('[data-ta="pick"]').click();
+          const panel = document.getElementById('tpan'),
+            opened = !!panel.querySelector('[data-ta="who"]');
+          action();
+          return [opened, !TW.pickWho && panel.hidden, SQ.arrive && SQ.path.length > 0];
+        };
+        return [
+          check(() => {
+            SQ.dir = [1, 0];
+            sqStep(0.05);
+            SQ.dir = null;
+          }),
+          check(() => sqGo(SBP.list.find(p => p.q?.key === 'portal'))),
+          check(() => {
+            const person = TW.men.find(m => m !== TW.you);
+            Object.assign(person, { x: 0, z: -8 });
+            sqMeet(person);
+          }),
+        ];
+      });
+      eq(
+        results,
+        [
+          [true, true, false],
+          [true, true, true],
+          [true, true, true],
+        ],
+        'opened, closed, walking',
+      );
       noErrors(page);
     }),
 

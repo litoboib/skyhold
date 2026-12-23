@@ -39,10 +39,10 @@ export const heroOf = () => allC().find(c => c.hero);
 // PORTRAIT (champions.js), or a legend's own; without one it is the face of their 3D figure
 // (js/fig3d.js), and an empty circle where there is no 3D.
 /** @param {Champion} c */
-export function portrait(c) {
+export function portrait(c, deferFace = false) {
   const src =
       (c.legend && LEG[c.legend] && LEG[c.legend].img) || PORTRAIT[c.cls || ''] || PORTRAIT[c.role],
-    face = src ? '' : figPic(c),
+    face = src || deferFace ? '' : figPic(c),
     col = RCOL[c.role] || '#8a7458';
   return `<span class="pwrap"><span class="por" style="border-color:${col}">${src ? `<img src="${src}" alt="">` : face ? `<i class="pfc" style="background-image:url(${face})"></i>` : ''}<i class="pob" style="background:${col}">${RI[c.role] || ''}</i></span><span class="pst" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</span></span>`;
 }
@@ -246,10 +246,11 @@ function heroMake() {
   save();
   draw();
 }
-// Word of the hero's death, once, before the screen is drawn. A dungeon break they fell in is
-// still told as well.
+// Word of the hero's death, once, before the town is drawn: that is where the report is read, and
+// a battle that starts before then clears it. A dungeon break they fell in is still told as well.
 export const heroLostText = () => t('hero.lost', { name: S.heroName || '' });
 export function heroNews() {
+  if (UI.view !== 'game' || UI.tab !== 'town' || UI.busy) return;
   if (!heroLost() || S.heroGone === S.heroName) return;
   S.heroGone = S.heroName;
   S.report = (S.report ? S.report + ' ' : '') + heroLostText();

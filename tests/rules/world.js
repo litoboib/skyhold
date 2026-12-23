@@ -15,7 +15,7 @@ const errors = [];
 console.error = (...a) => errors.push(a.join(' '));
 
 // ---------- the device (js/platform.js) ----------
-const kept = new Map();
+const kept = new Map(Object.entries(workerData.storage || {}));
 Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
   value: {
@@ -25,6 +25,13 @@ Object.defineProperty(globalThis, 'localStorage', {
   },
 });
 globalThis.window = globalThis;
+// The second place for death notes (the page has a database for it).
+const lines = new Map();
+const secondPlace = {
+  lines: async () => [...lines.values()],
+  set: async (k, line) => !!lines.set(k, line),
+  remove: async k => lines.delete(k),
+};
 if (workerData.seed !== undefined) window.SKYHOLD_SEED = workerData.seed;
 steadySort();
 
@@ -50,11 +57,12 @@ function tidy() {
 // A new game, started as js/main.js starts one: the same rules in the same order, without the
 // screens and the repairs of old saves. (tests/node.test.js checks that the page and this arrive
 // at the same save, so a change to the startup there shows if it is missing here.)
-function start() {
+async function start() {
   setS(load() || fresh());
-  S.started = false;
-  S.seen = {};
-  S.firstDone = [];
+  buryLeft();
+  S.started = S.started || S.champs.length > 0;
+  S.seen = S.seen || {};
+  S.firstDone = S.firstDone || [];
   checkBreak();
   lodgeFix();
   hpFix();
@@ -63,12 +71,18 @@ function start() {
   hapTick();
   expTick();
   climbFix();
-  on('redraw', tidy);
   tidy();
   recoverMist();
   finishLoad();
+  await buryLater();
   maybeDefend();
 }
+// The app closed and opened again, on what it had saved.
+globalThis.reopen = () => {
+  raidForget();
+  RUN.busy = false;
+  return start();
+};
 // Founds a town the way js/hero.js does with everything left as offered but the name (as
 // newGame() in tests/lib.js), then summons n more champions.
 function found(n) {
@@ -101,7 +115,9 @@ async function startCoverage() {
   if (workerData.coverage) await startCoverage();
   if (workerData.init) asFunction(workerData.init)();
   await loadRules();
-  start();
+  Object.assign(second, secondPlace);
+  on('redraw', tidy);
+  await start();
   parentPort.on('message', async m => {
     try {
       if (m.close) {

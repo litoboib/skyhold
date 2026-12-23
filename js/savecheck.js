@@ -92,7 +92,9 @@ export function validIsland(s) {
     !list(s.plots ?? [], plot)
   )
     return false;
-  const { lodge, def, exp, trip, tripReport } = s;
+  const { lodge, def, exp, trip, tripReport, slain } = s;
+  if (slain != null && !list(slain, d => record(d) && name(d.n) && Number.isInteger(d.L)))
+    return false;
   if (trip != null && !(record(trip) && list(trip.team, name))) return false;
   if (
     tripReport != null &&

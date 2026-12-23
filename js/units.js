@@ -1,4 +1,5 @@
-import { partWays, recordLoss } from './hold.js';
+import { die } from './burial.js';
+import { partWays } from './hold.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -15,7 +16,6 @@ import {
   PARTY_MAX,
   PROMO_SHARE,
   PROMOTE,
-  ROLE,
   STAR,
   SUMMON_GOLD,
   SUMMON_ODDS,
@@ -244,6 +244,8 @@ export function essOf(f) {
 // Dissolves the named reserve champions into star essence; returns what to tell the player.
 /** @param {string[]} names @returns {string} */
 export function synth(names) {
+  // (Someone may have been buried while the question waited.)
+  names = names.filter(nm => S.bench.some(c => c.name === nm));
   if (RUN.busy || !names.length) return '';
   let gain = 0;
   S.stash = S.stash || [];
@@ -251,7 +253,6 @@ export function synth(names) {
     gm = [];
   names.forEach(nm => {
     const i = S.bench.findIndex(c => c.name === nm);
-    if (i < 0) return;
     const f = S.bench[i];
     gm.push(...griefFor(nm, 0.5));
     partWays(f);
@@ -324,15 +325,7 @@ export function tryPromote(c) {
   const roll = rand() * 100;
   if (roll < p.death) {
     const inParty = S.champs.includes(c);
-    S.champs = S.champs.filter(x => x !== c);
-    S.bench = (S.bench || []).filter(x => x !== c);
-    S.stash = S.stash || [];
-    Object.values(c.eq || {})
-      .concat(c.inv || [])
-      .forEach(it => it && S.stash.push(it));
-    S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], L: floorOf(c) });
-    recordLoss(c);
-    const gm = griefFor(c.name, 1);
+    const gm = die(c, { L: floorOf(c), by: 'rite' });
     msg = t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
     died = true;
     if (inParty) S.report = S.report || '';

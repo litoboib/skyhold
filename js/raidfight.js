@@ -10,7 +10,7 @@ import { SUPPORT } from './skills.js';
 import { BAG, CONSUMABLE, ENCHANT } from './gear.js';
 import { BREAK, RAID } from './dungeons.js';
 import { AILMENTS, FXCOL } from './monsters.js';
-import { rand, S } from './core.js';
+import { RUN, rand, S } from './core.js';
 import { newItem, gradeName } from './inventory.js';
 import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
@@ -211,7 +211,9 @@ export function raidHurtUnit(u, d, from, kind) {
     col: kind === 'ail' ? '#ff4d5e' : '#ff8a7a',
     t: 0.8,
   });
-  if (u.hp <= 0) raidFall(u, t(u.minion ? 'raid.crumbles' : 'raid.fell', { name: u.name }));
+  if (u.hp > 0) return;
+  u.foe = from?.k; // for the memorial (js/burial.js)
+  raidFall(u, t(u.minion ? 'raid.crumbles' : 'raid.fell', { name: u.name }));
 }
 // Champion u falls. (Shadow clones and the risen go the same way, clones without a word.)
 export function raidFall(u, say) {
@@ -441,6 +443,7 @@ const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 import { mistMeals, note } from './mist.js';
 import { tickCamp, toggleCamp, huntersAt, exhausted } from './camping.js';
 import { buryFallen, tripAmbush } from './trip.js';
+import { fellInBattle } from './burial.js';
 import { byItself, tripMind } from './tripmind.js';
 // The player's Camp button. Waking the party puts the player in charge: left to itself it would
 // go straight back to bed.
@@ -451,7 +454,7 @@ export function raidCamp() {
   emit('mist:step');
 }
 export function raidStep(dt) {
-  if (!R || R.over) return;
+  if (!R || R.over || RUN.hold || RUN.closed) return;
   R.t += dt;
   for (const k in R.buff) R.buff[k] = Math.max(0, R.buff[k] - dt);
   for (const k in R.debuff) R.debuff[k] = Math.max(0, R.debuff[k] - dt);
@@ -903,6 +906,7 @@ export function raidStep(dt) {
   R.map.camps.forEach(k => (k.cheer = Math.max(0, k.cheer - dt)));
   // End conditions.
   const dead = R.units.filter(u => u.dead).length;
+  if (dead && !R.mist) fellInBattle(R);
   if (R.mode === 'defense') {
     if (R.gobs.every(g => g.dead)) {
       R.endT += dt;
