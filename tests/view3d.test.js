@@ -223,6 +223,73 @@ module.exports = {
         'auto steps',
       );
     }),
+  // The slowest devices need it most: every frame may take a quarter of a second or more.
+  'auto quality also steps down on the slowest devices, never for one long wait': () =>
+    withPage(async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        UI.gfxAdapt = true;
+        SET.gfx = undefined;
+        let now = performance.now() + 1e6;
+        // Frames of these lengths, as a view's loop sends them; loops: how many views draw.
+        const run = (gaps, loops = 1) => {
+            for (const ms of gaps) {
+              const last = now;
+              now += ms;
+              UI.gfxTouched = now;
+              for (let i = 0; i < loops; i++) gfxSkip(now, last, i > 0);
+            }
+          },
+          of = (n, ms) => Array(n).fill(ms),
+          // From a fresh start, long past a view's first frames.
+          steps = go => {
+            UI.gfxDown = 0;
+            now += 1e5; // (another view opens)
+            run(of(200, 10));
+            go();
+            return UI.gfxDown;
+          },
+          out = {},
+          load = document.getElementById('sqload') || document.createElement('div');
+        // (the town's own may still be up)
+        load.id = 'sqload';
+        document.body.append(load);
+        load.hidden = true;
+        for (const ms of [251, 300, 500, 1000]) out[ms] = steps(() => run(of(200, ms)));
+        out.both = steps(() => run(of(200, 500), 2)); // a battle, the town behind it
+        out.once = steps(() => run([...of(20, 16), 5000, ...of(200, 16)]));
+        out.once30 = steps(() => run([...of(20, 33), 5000, ...of(200, 33)]));
+        out.opening = steps(() => {
+          now += 1e5;
+          run([...of(20, 1000), ...of(200, 16)]);
+        });
+        out.back = steps(() => {
+          document.dispatchEvent(new Event('visibilitychange'));
+          run([60000, ...of(19, 1000), ...of(200, 16)]);
+        });
+        load.hidden = false;
+        out.loading = steps(() => run(of(200, 1000)));
+        UI.busy = true; // a battle opened over it
+        out.battle = steps(() => run(of(200, 1000)));
+        UI.busy = false;
+        load.hidden = true;
+        out.loaded = steps(() => run(of(200, 1000)));
+        SET.gfx = 'high';
+        out.chosen = [steps(() => run(of(400, 1000))), SET.gfx];
+        SET.gfx = undefined;
+        return out;
+      });
+      for (const ms of [251, 300, 500, 1000])
+        ok(r[ms] > 0, `every frame ${ms} ms: stepped down ${r[ms]} times`);
+      ok(r.both > 0, 'also with the town running behind a battle');
+      eq([r.once, r.once30], [0, 0], 'one wait of 5 seconds lowers nothing, at 60 or 30 a second');
+      eq(r.opening, 0, "a view's first frames are not counted");
+      eq(r.back, 0, 'nor the first after the page was hidden');
+      eq(r.loading, 0, 'nor any behind the loading screen');
+      ok(r.battle > 0, 'a battle opened over it is counted');
+      ok(r.loaded > 0, 'they are once it has gone');
+      eq(r.chosen, [0, 'high'], 'a quality chosen by hand stays');
+    }),
   // The test browser draws 3D in software, too slowly to count frames, so this asks the
   // battery saver directly whether a frame some milliseconds after the last would be drawn.
   'battery saver: Low draws at most 30 frames, and an untouched town 20': () =>
