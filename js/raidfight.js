@@ -323,7 +323,7 @@ function intercept(u, enemies) {
   for (const g of enemies) {
     const ally = g.tgt;
     if (g.dead || !ally || ally.dead || ally === u || ally.clone || ally.beh === 'tank') continue;
-    const gap = Math.max(0, rdist(g, ally) - (g.rng || 22));
+    const gap = Math.max(0, rdist(g, ally) - reachOf(g));
     const cost =
       gap +
       rdist(u, g) * 0.35 -
@@ -434,10 +434,19 @@ export function raidStrike(u, g) {
     R.fx.push({ k: 'slash', x: g.x, y: g.y, a: u.face, t: 0.2 });
   }
 }
+// Bodies are kept this far apart (the end of raidStep). A boss is wider than the others, so it is
+// reached, and reaches, from that much further off: with one reach for all, a boss and those who
+// fight it hand to hand were pushed out of each other's reach, and stood there for ever.
+const APART = 18,
+  BOSS_APART = 26;
+/** How much further off monster g is reached, and reaches, hand to hand. */
+export const wider = g => (g.boss ? BOSS_APART - APART : 0);
+/** How far monster g's attacks reach: its shooting range, or hand to hand. */
+const reachOf = g => g.rng || 22 + wider(g);
 // Whether champion u stands where awake monster g could attack them: within its reach (close by
 // for a melee monster, its shooting range for archers and casters) with a clear line to them.
 const inReachOf = (g, u) =>
-  !g.dead && rdist(g, u) <= (g.rng || 22) + RAID.calmReach && (!R.ex || dClear(g, u));
+  !g.dead && rdist(g, u) <= reachOf(g) + RAID.calmReach && (!R.ex || dClear(g, u));
 // Who the party marches behind: the tank, else the first still standing.
 const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 import { mistMeals, note } from './mist.js';
@@ -640,7 +649,7 @@ export function raidStep(dt) {
             .sort((a, b) => rdist(a, a.tgt) - rdist(b, b.tgt))[0];
       const foe = peel || near;
       u.state = peel ? 'peel' : 'hold';
-      if (rdist(u, foe) > 26) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
+      if (rdist(u, foe) > 26 + wider(foe)) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
       else if (u.cd <= 0) {
         raidStrike(u, foe);
         u.cd = RAID.atkCd.tank;
@@ -665,7 +674,7 @@ export function raidStep(dt) {
             aggro.filter(g => g.tgt === tank).sort((a, b) => rdist(a, u) - rdist(b, u))[0]) ||
           near;
       u.state = 'fight';
-      if (rdist(u, foe) > 24) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
+      if (rdist(u, foe) > 24 + wider(foe)) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
       else if (u.cd <= 0) {
         raidStrike(u, foe);
         u.cd = RAID.atkCd.melee;
@@ -735,7 +744,7 @@ export function raidStep(dt) {
     }
     const g = raidNearestGob(k, aggro);
     if (!g) return;
-    if (rdist(k, g) > 24) raidMoveTo(k, g.x, g.y, 110, dt);
+    if (rdist(k, g) > 24 + wider(g)) raidMoveTo(k, g.x, g.y, 110, dt);
     else if (k.cd <= 0) {
       raidHurtGob(g, Math.max(1, k.atk * RAID.heroDmg - g.def), k, '');
       R.fx.push({ k: 'slash', x: g.x, y: g.y, a: k.face, t: 0.2 });
@@ -792,6 +801,7 @@ export function raidStep(dt) {
               u,
               g.atk *
                 (u === zone.target ? 1.1 : 0.38) *
+                (g.boss ? RAID.bossBlow : 1) *
                 (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
               g,
             );
@@ -828,7 +838,7 @@ export function raidStep(dt) {
       if (p.x > 20 && p.x < R.map.w - 20 && p.y > 20 && p.y < R.map.h - 20 && dClear(g, p))
         raidMoveTo(g, p.x, p.y, g.spd * slow * 0.65, dt);
     }
-    if (d > (g.rng || 22)) {
+    if (d > reachOf(g)) {
       const wing = R.ex && !g.rng && !g.taunt && d > 52 && d < 150 ? g.wing * 28 : 0;
       const p = { x: t.x + ((t.y - g.y) / d) * wing, y: t.y - ((t.x - g.x) / d) * wing };
       const aim = wing && dClear(g, p) ? p : t;
@@ -875,7 +885,7 @@ export function raidStep(dt) {
         dx = b.x - a.x,
         dy = b.y - a.y,
         d = Math.hypot(dx, dy),
-        m = (a.boss || b.boss ? 26 : 18) - d;
+        m = (a.boss || b.boss ? BOSS_APART : APART) - d;
       // On the march, champions slip past each other in narrow corridors.
       if (marching && a.c && b.c) continue;
       if (m > 0 && d > 0.01) {
