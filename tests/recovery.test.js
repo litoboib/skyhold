@@ -94,26 +94,35 @@ module.exports = {
       );
     }),
 
-  'reset expires and cannot destroy a town when storage fails': () =>
+  'starting over asks first, and cannot destroy a town when storage fails': () =>
     withPage({ clock: true }, async page => {
       await page.evaluate(() => {
         SET.town = 'map';
         S.heroAsked = true;
         summon();
         byId('town').click();
-        byId('reset').click();
       });
-      await page.clock.fastForward(6000);
+      // The question (js/ask.js) ignores a tap meant for the button underneath.
+      const ask = async () => {
+        await page.evaluate(() => {
+          byId('reset').click();
+          byId('reset').click();
+          document.querySelector('#ask [data-ask=yes]').click();
+        });
+        await page.clock.fastForward(600);
+      };
+      await ask();
+      await page.click('#ask [data-ask=no]');
+      eq(await page.evaluate(() => S.champs.length), 3, 'a double tap, then no');
+      await ask();
       eq(
         await page.evaluate(() => {
-          const reset = byId('reset');
-          reset.click();
           const retained = S.champs.length;
           const set = Storage.prototype.setItem;
           Storage.prototype.setItem = () => {
             throw new DOMException('full', 'QuotaExceededError');
           };
-          reset.click();
+          document.querySelector('#ask [data-ask=yes]').click();
           Storage.prototype.setItem = set;
           return [
             retained,
@@ -122,12 +131,10 @@ module.exports = {
           ];
         }),
         [3, 3, 3], // a party of 3 (PARTY_MAX)
-        'expired click and failed write',
+        'failed write',
       );
-      await page.evaluate(() => {
-        byId('reset').click();
-        byId('reset').click();
-      });
+      await ask();
+      await page.click('#ask [data-ask=yes]');
       eq(
         await page.evaluate(() => [
           S.champs.length,

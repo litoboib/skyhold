@@ -420,6 +420,11 @@ export const TEXT = {
   'ask.dissolveMany': 'Dissolve {n} champions?',
   'ask.dissolveYes': 'Yes, dissolve',
   'ask.dissolveNo': 'No, keep them',
+  'ask.reset': 'Erase this town and start over?',
+  'ask.resetWhy':
+    'Everyone in it, every building and everything you own is gone for good. The new town starts from nothing.',
+  'ask.resetYes': 'Yes, erase it',
+  'ask.resetNo': 'No, keep my town',
   'lost.title': 'The town has fallen',
   'lost.one':
     'Your last champion is gone, and there is not enough gold to call another. {n} champion died for this town, which reached dungeon level {level}.',
@@ -1147,7 +1152,6 @@ export const TEXT = {
   'set.3d.on': '3D is running.',
   'set.3d.starting': '3D is starting…',
   'set.3d.later': '3D starts when you walk the town.',
-  'set.resetSure': 'Tap again to erase your town',
   'lobby.breakIn': 'Dungeon break in {left}',
   'lobby.begin': 'Create your hero to begin',
   'wander.aria': '{name}, wandering',

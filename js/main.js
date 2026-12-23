@@ -18,6 +18,7 @@ import { maybeDefend } from './raid.js';
 import { trip, tripTick, watching } from './trip.js';
 import { t3Ensure } from './town3d.js';
 import { draw } from './ui.js';
+import { askReset } from './ask.js';
 import { clockPause, worldNow } from './clock.js';
 
 on('save:warning', reason => {
@@ -37,24 +38,11 @@ new ResizeObserver(() => {
   document.documentElement.style.setProperty('--warn', (h && h + 10) + 'px');
 }).observe(/** @type {any} */ (byId('save-warning')));
 
-const reset = byId('reset');
-let resetTimer;
-function cancelReset() {
-  clearTimeout(resetTimer);
-  reset.dataset.c = '';
-  reset.textContent = t('set.reset');
-}
-reset.onblur = cancelReset;
-reset.onclick = e => {
-  if (UI.busy || saveProblem === 'newer') return;
-  const b = e.target;
-  if (b.dataset.c !== '1') {
-    b.dataset.c = '1';
-    resetTimer = setTimeout(cancelReset, 5000);
-    b.textContent = t('set.resetSure');
-    return;
-  }
-  cancelReset();
+byId('reset').onclick = () => {
+  if (!UI.busy && saveProblem !== 'newer') askReset(startOver);
+};
+function startOver() {
+  if (UI.busy) return;
   const old = S;
   setS(fresh());
   if (!save()) {
@@ -68,7 +56,7 @@ reset.onclick = e => {
   UI.msel = null;
   UI.bk = null;
   draw();
-};
+}
 applyText();
 applyAnimSetting();
 setS(load() || fresh());

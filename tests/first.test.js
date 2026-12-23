@@ -130,6 +130,17 @@ module.exports = {
       await page.evaluate(() => foundTown());
       eq(await asks(), true, 'the next town asks');
     }),
+  'a question asked right after another still takes its yes': () =>
+    withPage(phone(SMALL), async page => {
+      await page.evaluate(() => {
+        askDissolve(['Doran'], () => {});
+        closeAsk();
+        askDissolve(['Berit'], () => (window.gone = 'Berit'));
+      });
+      await page.waitForTimeout(700); // it ignores taps meant for the button underneath
+      await page.tap('#ask [data-ask=yes]');
+      eq(await page.evaluate(() => window.gone), 'Berit', 'the yes counted');
+    }),
   'after a phone call the sound comes back with the next tap': () =>
     withPage(
       {

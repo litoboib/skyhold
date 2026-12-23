@@ -899,8 +899,8 @@ the copy too. There are no selectable restore points, manual imports or exports.
 - Both copies live on this device. Clearing site data or losing the device can
   remove both. Automatic recovery cannot undo that.
 
-The first **Start over** tap expires after five seconds or when the button loses
-focus. Confirming replaces the town only if the browser accepts the write.
+**Start over** asks a clear yes or no first (`js/ask.js`), so a double tap never erases a
+town. Yes replaces the town only if the browser accepts the write.
 
 Every save carries its layout version (`S.v`). A change that needs old saves reshaped adds a step
 to `SAVE_STEPS` in `js/core.js`; steps only reshape, they never give or take anything.
