@@ -189,8 +189,21 @@ const camStill = (page, at) =>
 // pictures onto the graphics chip, resizing) takes frames, and in a fixed pause a slow machine may
 // not draw one.
 async function drawn(page, n) {
-  const to = n + (await page.evaluate(() => T3.ren.info.render.frame));
-  await page.waitForFunction(to => T3.ren.info.render.frame >= to, to, { timeout: 60000 });
+  const from = await page.evaluate(() => T3.ren.info.render.frame);
+  await page
+    .waitForFunction(to => T3.ren.info.render.frame >= to, from + n, { timeout: 60000 })
+    .catch(async e => {
+      // What the 3D view was doing, to tell a slow machine from a view that stopped.
+      const now = await page.evaluate(() => ({
+        frames: T3.ren.info.render.frame,
+        broken: t3Broken && t3Why,
+        town: SQ.open && [SQ.loaded, SQ.loading, !!TW.raf],
+        room: !!I3,
+        battle: !!D3 && { t: R?.t, over: R?.over },
+        view: UI.view,
+      }));
+      throw new Fail(`${n} more frames after ${from}: ${e.message} ${JSON.stringify(now)}`);
+    });
 }
 
 // Fails if the page logged any errors.

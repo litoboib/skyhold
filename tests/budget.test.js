@@ -4,7 +4,7 @@
 const { execFileSync } = require('child_process'),
   fs = require('fs'),
   path = require('path');
-const { open, newGame, wait3d, drawn, ok, ROOT } = require('./lib'),
+const { open, newGame, wait3d, inStreets, drawn, ok, ROOT } = require('./lib'),
   { SCENES } = require('./scenes');
 
 const KB = 1024,
@@ -105,9 +105,7 @@ module.exports = {
         });
         // The town's models take the places of their grey shapes one by one, and are drawn one
         // kind at a time only once they have come. What counts is the town as it then stays.
-        await page.waitForFunction(() => !SQ.open || SQ.loaded >= SQ.loading, null, {
-          timeout: 60000,
-        });
+        if (name === 'town in 3D') await inStreets(page);
         await page.waitForTimeout(1500);
         await drawn(page, 10);
         // The most calls any one of the next frames takes.
