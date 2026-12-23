@@ -2,12 +2,12 @@ import { openJournal } from './journal.js';
 // Screen switching, lobby, banner, fairy tips, and the main draw().
 import { t } from './text.js';
 import { on } from './hooks.js';
-import { PARTY_MAX } from './champions.js';
+import { PARTY_MAX, RETRAIN } from './champions.js';
 import { BLD } from './buildings.js';
-import { S, afford, save } from './core.js';
+import { S, afford, allC, save } from './core.js';
 import { UI, byId } from './dom.js';
 import { wxNow } from './weather.js';
-import { allUnits, shortHanded, tryPromote } from './units.js';
+import { allUnits, promoInfo, shortHanded, tryPromote } from './units.js';
 import {
   bindSynth,
   codexHtml,
@@ -20,23 +20,56 @@ import {
 import { figMount } from './fig3d.js';
 import { bindDoll, bindInv, dollHtml } from './invview.js';
 import { relFix } from './relationships.js';
-import { canFill, lodgeFix } from './lodge.js';
+import { lodgeFix, sleeps } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
 import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
 import { bindWork, workHtml } from './townview.js';
-import { expEligible, isOut, noParty, wildNow } from './wildgate.js';
+import { expEligible, hasJob, isOut, noParty, wildNow } from './wildgate.js';
 import { bindWild, wildHtml } from './wildgateview.js';
 import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
 import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
-import { bindMap, mapHtml } from './map.js';
+import { bindMap, disarmFound, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
-import { appearance, heroCheck } from './hero.js';
+import { appearance, heroCheck, heroLostText, heroNews } from './hero.js';
 import { SET, saveSet } from './settings.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 import { worldNow } from './clock.js';
+import { askPromote, closeAsk } from './ask.js';
+import { townMoney, townPay } from './money.js';
+import { portalWaits } from './portal.js';
 
+// What was on screen at the last draw: which screen, and which champion's page.
+let screen = '';
+/** @type {{ c: Champion, i: number } | null} */
+let shown = null;
+// A question (promote, dissolve) or a button waiting for its second tap (buy, abandon the town)
+// waits no longer once the player has gone to another screen, and what the last tap did is not told
+// again there.
+function leaveScreen() {
+  const now = [UI.view, UI.tab, UI.tab === 'units' && (UI.ugrid || UI.usw)].join();
+  if (now === screen) return;
+  screen = now;
+  closeAsk();
+  UI.promoMsg = UI.sym = UI.smsg = UI.swmsg = '';
+  UI.scf = null;
+  disarmFound();
+}
+// The picked champion is kept by their place in the list. When someone above them leaves it (a
+// death on a trip into the Mist, say) the page stays with the same champion.
+function followUnit() {
+  const us = allUnits();
+  if (shown && UI.usel === shown.i && us[UI.usel]?.c !== shown.c) {
+    const { c } = shown,
+      j = us.findIndex(u => u.c === c);
+    if (j >= 0) UI.usel = j;
+    else closeAsk();
+  }
+  if (UI.usel >= us.length) UI.usel = 0;
+  const u = us[UI.usel];
+  shown = u ? { c: u.c, i: UI.usel } : null;
+}
 function lobbyDraw() {
   byId('journal-open').hidden = !S.started;
   byId('brand').hidden = !!S.started;
@@ -46,7 +79,7 @@ function lobbyDraw() {
   g('lres').innerHTML = [
     ['🪵', S.res.wood],
     ['🪨', S.res.stone],
-    ['🪙', S.res.gold],
+    ['◆', townMoney()],
     ['👥', S.pop],
   ]
     .map(([i, v]) => `<span>${i} <b>${v}</b></span>`)
@@ -125,6 +158,7 @@ function tabs() {
   if (onUnits) {
     S.legendNew = false;
     S.evNew = '';
+    if (S.portal) delete S.portal.came;
     const grid = UI.ugrid || UI.usw;
     g('units').innerHTML = grid ? gridHtml() + fallenHtml() + codexHtml() : unitsHtml();
     g('units').classList.toggle('grid', grid);
@@ -170,9 +204,11 @@ function tabs() {
             ) {
               UI.usw = false;
               UI.ugrid = false;
-              UI.imsg = noParty(
-                (u[UI.usel].loc === 'Reserve' ? u[UI.usel] : u[j]).c,
-                (u[UI.usel].loc === 'Reserve' ? u[j] : u[UI.usel]).c,
+              return refuse(
+                noParty(
+                  (u[UI.usel].loc === 'Reserve' ? u[UI.usel] : u[j]).c,
+                  (u[UI.usel].loc === 'Reserve' ? u[j] : u[UI.usel]).c,
+                ),
               );
             } else if (UI.usw && !UI.busy && u[j].loc !== u[UI.usel].loc) {
               const a = u[UI.usel],
@@ -192,7 +228,6 @@ function tabs() {
               UI.usel = j;
               UI.isel = null;
               UI.imsg = '';
-              UI.promoArm = false;
               UI.promoMsg = '';
             }
             draw();
@@ -203,27 +238,26 @@ function tabs() {
       pr.onclick = () => {
         const c = allUnits()[UI.usel] && allUnits()[UI.usel].c;
         if (!c) return;
-        if (!UI.promoArm) {
-          UI.promoArm = true;
+        const p = promoInfo(c);
+        if (!p) return;
+        askPromote(c, p.death, () => {
+          // (The town goes on while the question waits: this is for a champion still in it.)
+          const r = allC().includes(c) && tryPromote(c);
+          if (r) {
+            UI.promoMsg = r.msg;
+            if (r.died) UI.usel = 0;
+          }
           draw();
-          return;
-        }
-        UI.promoArm = false;
-        const r = tryPromote(c);
-        if (r) {
-          UI.promoMsg = r.msg;
-          if (r.died) UI.usel = 0;
-        }
-        draw();
+        });
       };
     const sw = g('sw');
     if (sw)
       sw.onclick = () => {
+        UI.swmsg = '';
         const u = allUnits()[UI.usel];
         if (u && u.loc === 'Reserve' && S.champs.length < PARTY_MAX && !UI.usw) {
           if (noParty(u.c)) {
-            UI.imsg = noParty(u.c);
-            draw();
+            refuse(noParty(u.c));
             return;
           }
           S.bench.splice(u.i, 1);
@@ -243,6 +277,7 @@ function tabs() {
         b =>
           (b.onclick = () => {
             UI.utab = b.dataset.ut || 'combat';
+            UI.imsg = '';
             draw();
           }),
       );
@@ -252,8 +287,7 @@ function tabs() {
         b =>
           (b.onclick = () => {
             const u = allUnits()[UI.usel];
-            if (!u || UI.busy || isOut(u.c.name) || S.res.gold < 80) return;
-            S.res.gold -= 80;
+            if (!u || UI.busy || isOut(u.c.name) || !townPay(RETRAIN)) return;
             u.c.el = b.dataset.el;
             save();
             draw();
@@ -288,6 +322,14 @@ function tabs() {
     bindInv();
   }
 }
+// Says why the picked champion cannot join the party, by the button that asked.
+/** @param {string} why */
+function refuse(why) {
+  leaveScreen();
+  UI.swmsg = why;
+  draw();
+  byId('units').querySelector('.swno')?.scrollIntoView({ block: 'nearest' });
+}
 function banner() {
   if (!S.started) return '';
   return (
@@ -303,11 +345,13 @@ function tip() {
   if (UI.busy) return t('tip.fighting');
   if (!S.started) return t('tip.welcome', { max: PARTY_MAX });
   if (S.legendNew) return t('tip.legend');
+  if (S.portal?.came) return t('tip.came', { name: S.portal.came });
   if (S.evNew) return '💞 ' + S.evNew;
   if (shortHanded()) return t('tip.shortHanded');
   if (!UI.busy && S.champs.length < PARTY_MAX)
     return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });
-  if (S.report)
+  // (Word of the hero's death is told there too: that alone is no dungeon break.)
+  if (S.report && S.report !== heroLostText())
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
   if (S.trip) return t('trip.tip');
   if (S.last === 'loss') return t('tip.lost');
@@ -319,12 +363,18 @@ function tip() {
   if (S.lodge && S.lodge.fedOK === false) return t('tip.hungry');
   if (S.started && wildNow().open && !S.exp && expEligible().length)
     return t('tip.wildgate', { zone: wildNow().z.n });
-  if (canFill()) return t('tip.rooms');
+  const wait = portalWaits();
+  if (!wait.crystals && wait.bed) return t('tip.portalBed');
+  // Somebody without a bed: they have no work to pay for one, or the inn is full.
+  const cold = allC().filter(c => sleeps(c) === 'stable'),
+    poor = cold.find(c => c.life?.stable?.why === 'poor' && !hasJob(c.name)),
+    late = cold.find(c => c.life?.stable?.why === 'full');
+  if (poor) return t('tip.poor', { name: poor.name });
+  if (late && S.lodge && S.lodge.lv < 5) return t('tip.full', { name: late.name });
   if (S.lodge && S.lodge.rooms.some(Boolean) && !S.lodge.chefs.some(Boolean)) return t('tip.chef');
   for (const k in BLD) {
     if (afford(bcost(k, 0)) && !bldLocked(k)) return t('tip.build', { building: BLD[k].n });
   }
-  if (S.res.gold >= 60 && !(S.bench || []).length) return t('tip.summon');
   if (!S.plots.some(p => p)) return t('tip.firstBuild');
   return t('tip.keepSealed', { level: S.unlocked, left: left() });
 }
@@ -361,6 +411,9 @@ function keepScrolls() {
 on('redraw', () => draw());
 export function draw() {
   const scrollBack = keepScrolls();
+  leaveScreen();
+  followUnit();
+  heroNews();
   lostCheck();
   relFix();
   lodgeFix();

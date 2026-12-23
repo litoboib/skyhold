@@ -2,13 +2,13 @@
 // it, and once opened it plays with no connection. The single file plays straight from disk.
 const { execFileSync } = require('child_process'),
   path = require('path');
-const { getBrowser, newGame, ok, eq, ROOT, started } = require('./lib');
+const { newContext, newGame, ok, eq, ROOT, started } = require('./lib');
 
 module.exports = {
   'the app installs and opens offline': async () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
     const server = require('../scripts/serve.js')(0, true);
-    const ctx = await (await getBrowser()).newContext({ viewport: { width: 400, height: 820 } });
+    const ctx = await newContext({ viewport: { width: 400, height: 820 } });
     try {
       const page = await ctx.newPage(),
         url = `http://localhost:${server.address().port}/dist/app/`;
@@ -48,7 +48,7 @@ module.exports = {
         'one offline game copy',
       );
       await page.evaluate(() => {
-        S.res.gold = 71;
+        S.res.wood = 71;
         save();
       });
       await ctx.setOffline(true);
@@ -58,7 +58,7 @@ module.exports = {
       ok(await page.evaluate(() => typeof S === 'object' && !!S), 'the game runs offline');
       await page.goto(url + 'index.html?launch=offline');
       await started(page);
-      eq(await page.evaluate(() => S.res.gold), 71, 'saved island opens offline');
+      eq(await page.evaluate(() => S.res.wood), 71, 'saved island opens offline');
     } finally {
       await ctx.close();
       server.close();
@@ -66,7 +66,7 @@ module.exports = {
   }, // The single file opens straight from disk (no server), plays, and keeps its save.
   'the single file plays from disk and keeps its save': async () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
-    const ctx = await (await getBrowser()).newContext({ viewport: { width: 400, height: 820 } });
+    const ctx = await newContext({ viewport: { width: 400, height: 820 } });
     try {
       const page = await ctx.newPage(),
         errors = [];
@@ -79,8 +79,16 @@ module.exports = {
         return S.champs.length;
       });
       await page.waitForTimeout(500);
-      await page.reload();
-      await started(page);
+      // From disk, Chromium itself opens about one reload in ten with an empty storage, and has it
+      // all back at the next one (a page of two lines with no game in it does the same; pages from
+      // a server never do). Such a reload says nothing about the game: go again. A save the game
+      // did not keep is missing every time.
+      await page.addInitScript(() => (window.hadSave = localStorage.getItem('skyhold') !== null));
+      for (let go = 0; go < 5; go++) {
+        await page.reload();
+        await started(page);
+        if (await page.evaluate(() => window.hadSave)) break;
+      }
       eq(await page.evaluate(() => S.champs.length), n, 'champions after a reload');
       eq(errors, [], 'page errors');
     } finally {

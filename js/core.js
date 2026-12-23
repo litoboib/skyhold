@@ -1,6 +1,6 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
-import { flag, store } from './platform.js';
+import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
 // The game's dice: summons, drops, maps, fights and events roll rand(); purely visual touches
@@ -38,8 +38,9 @@ export const pick = a => a[rnd(a.length)];
 // at a different speed cannot change what the dice roll.
 export const vpick = a => a[Math.floor(Math.random() * a.length)];
 // What is going on right now that is not saved: busy while a battle (or dungeon) runs. Screens
-// see it as UI.busy (js/dom.js).
-export const RUN = { busy: false };
+// see it as UI.busy (js/dom.js). hold: the fight waits until a death is written down
+// (js/deathnote.js). closed: the game goes on in another window (js/onewindow.js).
+export const RUN = { busy: false, hold: false, closed: false };
 /** The save: everything the player has (its shape: types/save.d.ts). @type {Save} */
 export let S;
 // Replaces the whole save (a new game, or a loaded one).
@@ -49,7 +50,7 @@ export function setS(v) {
 /** @returns {Save} */
 export function fresh() {
   return {
-    res: { wood: 0, stone: 0, gold: 0, food: 40, herbs: 0, ore: 0, potion: 0 },
+    res: { wood: 0, stone: 0, food: 40, herbs: 0, ore: 0, potion: 0 },
     champs: [],
     b: { forge: 0, barracks: 0, workshop: 0 },
     gear: 0,
@@ -70,7 +71,7 @@ export function fresh() {
 // Every save carries the version of its layout (S.v). When a change to the game needs old saves
 // changed too, add a step to SAVE_STEPS: step i upgrades a save from version i to i + 1, and
 // loading runs every step a save has not had yet, in order. Steps only reshape data so the game
-// can read it; they never give or take anything.
+// can read it; they never give anything (and take only what the owner decided: 5 → 6).
 const SAVE_STEPS = [
   // 0 → 1: saves from before versions. The checks in main.js bring them up to date.
   s => s,
@@ -92,6 +93,34 @@ const SAVE_STEPS = [
   // length (js/mistrecovery.js).
   s => {
     if (s.mistRun) s.trip = { team: (s.champs || []).map(c => c.name) };
+    return s;
+  },
+  // 4 → 5: a death in a battle is saved at once (S.slain, js/burial.js). Nothing to reshape: the
+  // new version is there so that an older copy of the game, which would not read it, leaves the
+  // town alone.
+  s => s,
+  // 5 → 6: mana crystals became the only money (docs/proposals/ECONOMY.md). 2 gold become 5
+  // crystals, rounded down, for the town to spend. Crystals from before do not carry over (nor
+  // what a trip under way had gathered: js/mistrecovery.js) and the portal starts empty.
+  // Champions' purses stay one for one. A town that had fallen, with nobody left and too little
+  // gold (60) to call anyone, stays fallen: towns no longer fall, but that must not raise one.
+  // Whoever fell in a battle the app was closed in (S.slain) is no longer living either.
+  s => {
+    const { gold } = s.res,
+      dead = (s.slain || []).map(d => d.n),
+      left = [...(s.champs || []), ...(s.bench || [])].some(c => !dead.includes(c.name));
+    s.manaCrystals = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(gold * 2.5)));
+    s.portal = { held: 0 };
+    delete s.fell;
+    if (s.started && !left && gold < 60) s.fell = true;
+    // Gold is gone from everywhere it was kept or told of.
+    delete s.res.gold;
+    if (s.def?.found) delete s.def.found.gold;
+    if (s.wlog) s.wlog = s.wlog.filter(e => e?.e !== '🪙');
+    if (s.tripReport) s.tripReport.crystals = 0;
+    // The trader's stock of the day: the market is open now (js/market.js) and starts afresh.
+    if (s.journal) delete s.journal.stock;
+    delete s.market;
     return s;
   },
 ];
@@ -132,7 +161,10 @@ function parseIsland(raw) {
       saveProblem = 'newer';
       return null;
     }
-    return validIsland(s) ? upgradeSave(s) : null;
+    if (!validIsland(s)) return null;
+    const town = upgradeSave(s);
+    if (numbers(town, 'old' + sum(raw))) dirty = true;
+    return town;
   } catch {
     return null;
   }
@@ -179,10 +211,51 @@ function mirror(raw) {
   warn('backup');
 }
 
+// The town and everyone in it have a number of their own, never given twice (a name may come back):
+// js/deathnote.js goes by it. A town from an older version gets them as it is read, made from its
+// own saved text (from): should the start fail before they are saved, the next one gives the same,
+// and a death in between is still known. Gives whether one was missing.
+/** @param {Save} s @param {string} [from] */
+function numbers(s, from) {
+  const all = [s, ...s.champs, ...(s.bench || [])].filter(x => typeof x.id !== 'string');
+  all.forEach((x, i) => (x.id = from ? from + '-' + i : newNumber()));
+  return all.length > 0;
+}
+// Two sums of 32 bits and the length: no two towns come out the same.
+function sum(/** @type {string} */ text) {
+  let a = 7,
+    b = 11;
+  for (let i = 0; i < text.length; i++) {
+    a = (Math.imul(a, 31) + text.charCodeAt(i)) | 0;
+    b = Math.imul(b ^ text.charCodeAt(i), 16777619);
+  }
+  return [a, b, text.length].map(n => (n >>> 0).toString(36)).join('-');
+}
+// Whether the town in this window is the one in the storage: not when another window has saved
+// since, nor while the storage or its save cannot be used.
+export function ownsTown() {
+  const now = store.read('skyhold');
+  return (
+    !RUN.closed &&
+    saveProblem !== 'newer' &&
+    primary !== undefined &&
+    (now === undefined || now === primary)
+  );
+}
+
+// This window plays no longer: what it holds is never saved again.
+export function closeTown() {
+  RUN.closed = true;
+  warn('changed');
+}
+
 // Initialization can trigger several autosaves (production, expeditions, breaks).
 // Commit only after migration, catch-up and the first draw have all succeeded.
 export function finishLoad() {
   loading = false;
+  // A phone that keeps nothing (some private windows) says so before the town is founded.
+  if (primary === null && !store.set('skyhold-try', '')) warn('none');
+  store.remove('skyhold-try');
   if (dirty || saveProblem === 'restored') save();
   else if (!saveProblem && primary != null && store.get('skyhold-good') !== primary) {
     if (store.read('skyhold') !== primary) warn('changed');
@@ -190,8 +263,13 @@ export function finishLoad() {
   }
 }
 
+// The player plays on after an error stopped the start: finishLoad() never came, so nothing is
+// saved (the fallen are still written down: js/deathnote.js), and they are told.
+export const halfStarted = () => loading && !warn('start');
+
 export function save() {
   if (saveProblem === 'newer') return false;
+  if (RUN.closed) return warn('changed');
   if (loading) {
     dirty = true;
     return false;
@@ -201,16 +279,18 @@ export function save() {
   if (actual === undefined) return warn('write');
   if (actual !== primary) return warn('changed');
   if (!archiveDamage()) return warn('write');
+  numbers(S);
   emit('save:prepare');
   if (!validIsland(S)) return warn('invalid');
   const raw = JSON.stringify(S);
-  if (raw !== primary && !store.set('skyhold', raw)) return warn('write');
+  if (raw !== primary && !store.set('skyhold', raw)) return warn(primary ? 'write' : 'none');
   const changed = raw !== primary;
   primary = raw;
   // Mirror successful saves, including deaths and deliberate resets. A failed
   // primary write must never displace the previous recovery copy.
   if (changed || store.get('skyhold-good') !== raw) mirror(raw);
   else warn(null);
+  emit('save:done');
   return true;
 }
 export const allC = () => S.champs.concat(S.bench || []);
@@ -229,4 +309,6 @@ export function dur(ms) {
 export function have(v, what = 'a value') {
   if (v == null) throw new Error(what + ' is missing');
 }
-export const afford = c => Object.keys(c).every(r => S.res[r] >= c[r]);
+/** Whether the town has all of a price: { wood: 20, crystals: 3 }. (js/money.js pays it: spend.) */
+export const afford = c =>
+  Object.keys(c).every(r => (r === 'crystals' ? S.manaCrystals || 0 : S.res[r]) >= c[r]);

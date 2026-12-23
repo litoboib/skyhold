@@ -1,8 +1,31 @@
 # The next decisions
 
-Status: **draft for the owner to answer**, 22 December 2026. Nothing here is built. Seven parts
-of the game are waiting for a decision. Each has two or three options, a recommendation and its
-numbers. The questions are listed again at the end, so you can answer with letters.
+Status: **decided by the owner, 22 December 2026: every question as recommended** (1a A, 1b A,
+1c A, 1d A, 2a A, 2b A, 2c A, 3a A, 3b A, 3c A, 3d A, 4 A, 5a A, 5b A, 6 A, 7 C). The other options
+stay below as a record. The order of building is right here.
+
+> **Changed by the owner on 23 December 2026: read [ECONOMY.md](ECONOMY.md) first.** Trade has no
+> limit, the tax is 1,000 crystals a month, who cannot pay goes to jail instead of dying, the
+> player buys the homes, and every amount in crystals has changed with it. The tournament is on hold.
+
+## The order of building
+
+Each step is its own piece of work, tested on the goblin zone, and leaves a game that can be played.
+**The tax comes only after champions can earn it** (steps 2 and 3), because it kills for good.
+
+1. **Herbs and ore without the Wildgate** (5a, 5b steps 1 and 2): trips bring them home; the herb
+   garden and the quarry.
+2. **Crystals are the only money** (3a to 3d, 2c, 4): prices, old saves, a trip's pay and the
+   party's third, practice stops paying, the portal's half, the town summons by itself, and the
+   portal fills itself when fewer than three live.
+3. **The inn** (1a to 1c): a night costs 2, resting champions may work, the stable, 3 trips
+   brought home for each new level.
+4. **The tax** (2a, 2b): 7 every 7 days, the first week free, the marks and warnings, help from the
+   town. Before it goes in: a town that plays itself for 60 days must lose nobody who had work.
+5. **The Inn Quarter and homes** (6, 1d): opened by the first party home after all 7 days, with a
+   page from the diary.
+6. **The Wildgate closes** (5b steps 3 and 4), once a town has gone 30 days without it.
+7. **The story** (7 C): those who went before, told a little with each trip.
 
 Numbers marked **(today)** are in the game now. Numbers marked **(measured)** come from letting
 the game play itself. **Everything else is an estimate** to try out and tune.

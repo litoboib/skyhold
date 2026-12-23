@@ -19,6 +19,8 @@ const ROOF = /** @type {Record<string, string>} */ ({
   barracks: '#56636e',
   workshop: '#7a5a3a',
   farm: '#c4a256',
+  garden: '#6f8f4a',
+  quarry: '#7d7a74',
   smithy: '#4e4440',
   apoth: '#4f6b5a',
   watch: '#6a6058',

@@ -3,6 +3,11 @@ import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
+import { COST, PAY, TOURNAMENT } from './economy.js';
+import { spare } from './lodge.js';
+import { buy, goods, sell } from './market.js';
+import { earn, pays, townGain } from './money.js';
+import { t } from './text.js';
 
 export const origins = {
   Cheerful: [
@@ -69,7 +74,7 @@ export const guests = [
 ];
 export const visitor = () => guests[dayId() % guests.length];
 export function ledger() {
-  return (S.journal ||= { rep: 0, news: [], stock: {}, decor: [], honors: [] });
+  return (S.journal ||= { rep: 0, news: [], decor: [], honors: [] });
 }
 export function resident(c) {
   return (c.life ||= { coin: 0, trust: 0, training: 0 });
@@ -86,11 +91,20 @@ function favor(c, value) {
   j.rep = Math.min(100, Math.max(-100, j.rep + value));
   p.trust = Math.min(20, Math.max(-20, p.trust + value));
 }
+// A promise nobody can keep any more: a meal with, or a service for, someone who was dissolved.
+// (A companion who fell is honoured instead: recordLoss.)
+function outOfReach(q) {
+  if (!q || q.done || !q.who) return false;
+  return q.kind === 'meal'
+    ? !allC().some(x => x.name === q.who)
+    : q.kind === 'honor' && !S.fallen?.some(f => f.n === q.who);
+}
 export function ambition(c) {
   const [past, goal, kind] = origins[c.pers] || origins.Curious;
   const p = resident(c);
+  if (outOfReach(p.quest)) delete p.quest;
   if (p.quest) return { past, ...p.quest };
-  if (c.grief)
+  if (c.grief && S.fallen?.some(f => f.n === c.grief.n))
     return { past, kind: 'honor', goal: 'Hold a remembrance for ' + c.grief.n, who: c.grief.n };
   if (c.missedRuns >= 3) return { past, kind: 'victory', goal: 'Take me along on a winning run' };
   const rescue = c.memories?.find(m => m.kind === 'rescue');
@@ -118,14 +132,17 @@ export function townMeal(a, b) {
     }
   }
 }
+// Champion c has left the town for good: whoever they were courting or married to is single.
+export function partWays(c) {
+  const life = allC().find(x => x !== c && x.name === c.life?.partner)?.life;
+  if (!life || life.partner !== c.name) return;
+  delete life.partner;
+  delete life.married;
+}
 export function recordLoss(c) {
   const j = ledger(),
     p = resident(c);
-  const mate = allC().find(x => x.name === p.partner);
-  if (mate?.life) {
-    delete mate.life.partner;
-    delete mate.life.married;
-  }
+  partWays(c);
   for (const other of allC()) {
     const q = other.life?.quest;
     if (q && q.who === c.name && q.kind === 'meal' && !q.done) {
@@ -182,21 +199,17 @@ export function socialHour(time) {
     }
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
-      // Wages come from local customers, never silently spend the player's gold.
-      if (hr === 12 || hr === 17) p.coin += 2;
+      // Wages come from local customers, never silently spend the town's crystals.
+      if (hr === 12 || hr === 17) earn(c, PAY.day / 2);
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
+      // Nothing to pay: a bed at the inn comes with its meals (innNight in js/lodge.js).
       p.activity = 'Eating';
-      if (p.coin > 0) {
-        p.coin--;
-        c.hap = Math.min(100, (c.hap ?? 50) + 1);
-      }
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && p.coin >= 4 && !p.room) {
+    } else if (hr === 14 && spare(c) >= COST.nook && !p.room && pays(c, COST.nook)) {
       p.activity = 'Shopping';
-      p.coin -= 4;
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);
       progress(c, 'room');
       reportTown(c.name + ' bought a ' + p.room.toLowerCase() + ' for their room.', time);
@@ -242,28 +255,16 @@ export function socialHour(time) {
     }
   }
 }
-export const goods = ['food', 'wood', 'stone', 'herbs'];
-export function quote(key) {
-  const j = ledger(),
-    d = dayId();
-  const market = j.stock[key];
-  const supply = market?.day === d ? market.left : 8;
-  const price = Math.max(
-    3,
-    4 +
-      ((d + goods.indexOf(key)) % 3) +
-      Math.floor((8 - supply) / 3) -
-      (visitor()[2] === key ? 1 : 0),
-  );
-  return { price, supply };
-}
 export const improvements = {
-  garden: ['Herb garden', 4, 2],
+  garden: ['Flower beds', 4, 2],
   banner: ['Festival pennant', 4, 0],
   road: ['Paved market lane', 2, 6],
   fountain: ['Stone fountain', 2, 8],
 };
-export function townAction(action, c, b, key = '') {
+/**
+ * What a button of the journal does, told in a line. key: what it is about; n: how many of it.
+ */
+export function townAction(action, c, b, key = '', n = 0) {
   if (RUN.busy || !S.started) return 'Finish the battle first.';
   const people = allC(),
     j = ledger(),
@@ -271,15 +272,12 @@ export function townAction(action, c, b, key = '') {
     r = S.res;
   if (action === 'buy' || action === 'sell') {
     if (!goods.includes(key)) return 'Choose an item.';
-    const { price, supply } = quote(key),
-      sign = action === 'buy' ? 1 : -1;
-    if (sign === 1 && (!supply || r.gold < price)) return 'Not enough gold or stock.';
-    if (sign === -1 && (!(r[key] >= 2) || supply >= 16))
-      return 'The stall is full or you need two units.';
-    r[key] = (r[key] || 0) + sign * 2;
-    r.gold += sign === 1 ? -price : price - 2;
-    j.stock[key] = { day: d, left: supply - sign };
-    return sign === 1 ? 'Purchased two ' + key + '.' : 'Sold two ' + key + '.';
+    if (action === 'buy')
+      return t(buy(key, n) ? 'store.trade.bought' : 'store.trade.short', { n, goods: key });
+    // (The town may have eaten some of it since the button was drawn.)
+    const lot = Math.min(n, Math.floor(r[key] || 0)),
+      pay = sell(key, lot);
+    return t(pay ? 'store.trade.sold' : 'store.trade.none', { n: lot, goods: key, pay });
   }
   if (action === 'build' && Object.hasOwn(improvements, key)) {
     const [name, w, s] = improvements[key];
@@ -302,9 +300,10 @@ export function townAction(action, c, b, key = '') {
     if (h.held) return 'This service has already been held.';
     h.held = true;
     j.vigilUntil = worldNow() + playMs(600000);
+    // (A service is held once: those away keep their promise by it too.)
+    for (const member of people) progress(member, 'honor', key);
     const guests = people.filter(x => !isOut(x.name));
     for (const member of guests) {
-      progress(member, 'honor', key);
       if (member.grief?.n === key) member.rs = Math.min(100, (member.rs ?? 50) + 3);
     }
     return reportTown(
@@ -332,10 +331,12 @@ export function townAction(action, c, b, key = '') {
   }
   if (action === 'claim' && p.quest?.done && !p.quest.claimed) {
     p.quest.claimed = true;
-    p.coin += 3;
+    p.coin += PAY.promise;
     favor(c, 3);
     c.rs = Math.min(100, (c.rs ?? 50) + 5);
-    return reportTown(c.name + ' earned 3 silver and 5 resolve. Reputation +3.');
+    return reportTown(
+      c.name + ' earned ' + PAY.promise + ' crystals and 5 resolve. Reputation +3.',
+    );
   }
   if (action === 'decline' && !p.quest && p.declined !== d) {
     p.declined = d;
@@ -352,15 +353,14 @@ export function townAction(action, c, b, key = '') {
   if (action === 'cache' && j.cache === d && j.found !== d) {
     delete j.cache;
     j.found = d;
-    r.gold += 3;
-    return reportTown(c.name + ' found three gold by the well.');
+    townGain(PAY.well);
+    return reportTown(c.name + ' found ' + PAY.well + ' crystals by the well.');
   }
   if (action === 'train' && p.trained !== d) {
     p.trained = d;
     p.training = Math.min(100, p.training + 1);
-    p.coin++;
     progress(c, 'train');
-    return reportTown(c.name + ' completed a practice bout and earned one silver.');
+    return reportTown(c.name + ' completed a practice bout.');
   }
   if (action === 'room' && !p.room && r.wood >= 3) {
     r.wood -= 3;
@@ -417,10 +417,10 @@ export function townAction(action, c, b, key = '') {
     favor(c, 1);
     return reportTown(c.name + ' and ' + b.name + ' made peace over supper. Bond +10.');
   }
-  if (action === 'duel' && p.duel !== d && other.duel !== d) {
+  if (action === 'duel' && TOURNAMENT.on && p.duel !== d && other.duel !== d) {
     p.duel = other.duel = d;
     const winner = p.training + (c.rs || 50) / 10 >= other.training + (b.rs || 50) / 10 ? c : b;
-    resident(winner).coin += 2;
+    resident(winner).coin += PAY.tournament;
     relAdd(c.name, b.name, clash(c, b) ? -2 : 3);
     progress(c, 'train');
     progress(b, 'train');
@@ -428,7 +428,9 @@ export function townAction(action, c, b, key = '') {
       winner.name +
         ' won the daily tournament against ' +
         (winner === c ? b.name : c.name) +
-        ' and took two silver.',
+        ' and took ' +
+        PAY.tournament +
+        ' crystals.',
     );
   }
   return 'Unavailable right now.';

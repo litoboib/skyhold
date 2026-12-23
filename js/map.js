@@ -2,21 +2,25 @@
 import { t } from './text.js';
 import { previewLoad } from './pack.js';
 import { board } from './contracts.js';
-import { ELS, PARTY_MAX, SUMMON_GOLD } from './champions.js';
+import { ELS, PARTY_MAX, SUMMON } from './champions.js';
 import { MONSTER } from './monsters.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
 import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
 import { RAID, TRIP } from './dungeons.js';
+import { COST } from './economy.js';
 import { RESI, RESN, WX, WXL } from './life.js';
 import { S, afford, allC, dur, have, save } from './core.js';
 import { UI } from './dom.js';
 import { wxNow } from './weather.js';
-import { floorOf, legendFree, shortHanded, starOdds, summonOne } from './units.js';
+import { floorOf, freeChampions, legendFree, shortHanded, starOdds } from './units.js';
 import { newTown } from './unitsview.js';
+import { INN, sleeps } from './lodge.js';
 import { lodgeArt } from './lodgeview.js';
-import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
+import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots, topLevel } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
 import { isOut, wildNow } from './wildgate.js';
+import { portal, spend, stock, townMoney, townPay } from './money.js';
+import { portalPrice, portalWaits } from './portal.js';
 import { trip, tripWhy } from './trip.js';
 import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
@@ -48,6 +52,10 @@ const ART = {
   synth:
     '<rect x="30" y="56" width="40" height="8" rx="2" fill="#6f6c80"/><rect x="30" y="26" width="7" height="32" fill="#8d8aa3"/><rect x="63" y="26" width="7" height="32" fill="#8d8aa3"/><rect x="27" y="22" width="46" height="6" rx="2" fill="#5a4bb5"/><circle cx="50" cy="44" r="15" fill="none" stroke="#6fe0c8" stroke-width="1.5" stroke-dasharray="3 3"/><polygon points="50,31 59,44 50,57 41,44" fill="#4fc9b0"/><polygon points="50,35 55,44 50,53 45,44" fill="#d9fff6" opacity=".85"/>',
   farm: '<rect x="14" y="48" width="44" height="16" fill="#7a5a3a"/><path d="M16 51h40M16 56h40M16 61h40" stroke="#9cc65f" stroke-width="2.5"/><rect x="60" y="36" width="24" height="28" fill="#b3452f"/><polygon points="57,38 72,24 87,38" fill="#7a2f22"/><rect x="68" y="50" width="8" height="14" fill="#5b2a1f"/><path d="M68 50l8 14M76 50l-8 14" stroke="#e8d9b8" stroke-width="1.2"/>',
+  garden:
+    '<rect x="12" y="48" width="50" height="16" rx="2" fill="#7a5a3a"/><path d="M16 56h42" stroke="#5b4028" stroke-width="2"/><g fill="#5f9a4a"><circle cx="19" cy="49" r="5"/><circle cx="31" cy="47" r="6"/><circle cx="43" cy="49" r="5"/><circle cx="55" cy="47" r="6"/></g><g fill="#c79be0"><circle cx="30" cy="43" r="2"/><circle cx="34" cy="46" r="2"/><circle cx="54" cy="43" r="2"/><circle cx="58" cy="46" r="2"/></g><rect x="66" y="40" width="20" height="24" fill="#e3cf9f"/><polygon points="62,42 76,26 90,42" fill="#6f8f4a"/><rect x="72" y="50" width="8" height="14" fill="#4a3322"/>',
+  quarry:
+    '<polygon points="12,64 18,38 34,28 50,34 58,64" fill="#8d8a84"/><polygon points="18,38 34,28 50,34 40,42 26,46" fill="#b3b0a8"/><path d="M26 46l4 18M40 42l4 22" stroke="#6e6b66" stroke-width="2"/><circle cx="33" cy="54" r="2.6" fill="#c97f3d"/><circle cx="23" cy="56" r="2" fill="#c97f3d"/><circle cx="49" cy="52" r="2.2" fill="#c97f3d"/><rect x="64" y="52" width="22" height="9" rx="1" fill="#7a5a3a"/><circle cx="69" cy="63" r="3" fill="#3f3f46"/><circle cx="81" cy="63" r="3" fill="#3f3f46"/><path d="M66 52l5-6 5 3 5-5 4 8z" fill="#a3a3a8"/><path d="M62 24q12-9 24 0" fill="none" stroke="#55555c" stroke-width="3.5"/><path d="M74 20v26" stroke="#7a5a3a" stroke-width="3"/>',
   smithy:
     '<rect x="24" y="38" width="52" height="26" fill="#6e6e76"/><polygon points="20,40 50,22 80,40" fill="#3f3f46"/><rect x="30" y="46" width="14" height="12" rx="2" fill="#ff8a3d"/><rect x="33" y="49" width="8" height="6" fill="#ffd166"/><rect x="54" y="52" width="16" height="5" fill="#2e2e33"/><rect x="58" y="57" width="8" height="7" fill="#2e2e33"/><rect x="66" y="14" width="7" height="20" fill="#55555c"/><circle cx="70" cy="9" r="4" fill="#cfcfd6" opacity=".7"/>',
   apoth:
@@ -71,7 +79,7 @@ export function matsHtml(c) {
     Object.keys(c)
       .filter(r => c[r] > 0)
       .map(r => {
-        const h = Math.floor(S.res[r] || 0),
+        const h = Math.floor(stock(r)),
           n = c[r];
         return `<div class="mr"><span class="mi" aria-hidden="true">${RESI[r]}</span><span class="mb ${h >= n ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * h) / n)}%"></i><em>${RESN[r]} ${h}/${n}</em></span></div>`;
       })
@@ -88,19 +96,32 @@ export function chamberParts() {
       body: '',
       btn: `<button class="pb" data-act="summon5">${t('bld.chamber.hero')}</button>`,
     };
-  const sc = SUMMON_GOLD;
+  // How full the portal is, and what it waits for: nobody buys a champion (js/portal.js).
+  const price = portalPrice(),
+    held = Math.floor(portal().held),
+    wait = portalWaits(),
+    few = freeChampions().length < SUMMON.few;
+  const line = wait.crystals
+    ? t(few ? 'bld.chamber.fills' : 'bld.chamber.waits', { n: wait.crystals, day: SUMMON.draw })
+    : wait.bed
+      ? ''
+      : t('bld.chamber.soon');
   let body =
-      matsHtml({ gold: sc }) +
+      `<div class="mr portalFill"><span class="mi" aria-hidden="true">◆</span><span class="mb ${wait.crystals ? '' : 'ok'}"><i style="width:${Math.min(100, (100 * held) / price)}%"></i><em>${t('bld.chamber.held', { n: held, price })}</em></span></div>` +
+      (line ? `<p class="pn" role="status">${line}</p>` : '') +
+      (wait.bed ? `<p class="pn">🛏️ ${t('bld.chamber.bed.' + wait.bed)}</p>` : '') +
       `<p class="pn">${t('bld.chamber.odds')} ${starOdds()
         .map(([s, p]) => `${s}★ ${+p.toFixed(1)}%`)
         .join(' · ')}</p><p class="pn">${t('bld.chamber.reserve', { n: bn })}</p>`,
-    btn = `<button class="pb" data-act="summon1" ${S.res.gold < sc || bn >= 10 || UI.busy ? 'disabled' : ''}>${t(bn >= 10 ? 'bld.chamber.full' : 'bld.chamber.call')}</button>`;
+    btn = '';
   if (shortHanded()) {
     body += `<p class="pn">${t('bld.chamber.short')}</p>`;
     btn += `<button class="pb" data-act="found">${t(abandon ? 'bld.chamber.abandon' : 'bld.chamber.found')}</button>`;
   }
   return {
-    d: t('bld.chamber.summon') + (legendFree('emberlyn') ? ' ' + t('bld.chamber.legend') : ''),
+    d:
+      t('bld.chamber.summon', { each: SUMMON.each, least: SUMMON.least }) +
+      (legendFree('emberlyn') ? ' ' + t('bld.chamber.legend') : ''),
     body,
     btn,
   };
@@ -158,9 +179,9 @@ export function panelHtml(side) {
       rs = L.rooms.filter(Boolean).length,
       ch = L.chefs.filter(Boolean).length;
     title = t('bld.lodge', { lv: L.lv });
-    d = t('bld.lodge.about');
+    d = t('bld.lodge.about', { cost: INN.night });
     const rx = L.hp > 0 ? atSpot('lodge') : [];
-    body = `<p class="pn">${t('bld.lodge.state', { rooms: rs, max: 5 * L.lv, chefs: ch, lv: L.lv, menu: MEALS[L.lv - 1] })}</p><p class="pn">${t('bld.lodge.relax', { who: rx.length ? rx.map(c => c.name).join(', ') : t('bld.lodge.nobody') })}</p>`;
+    body = `<p class="pn">${t('bld.lodge.state', { rooms: rs, max: L.rooms.length, stable: allC().filter(c => sleeps(c) === 'stable').length, chefs: ch, lv: L.lv, menu: MEALS[L.lv - 1] })}</p><p class="pn">${t('bld.lodge.relax', { who: rx.length ? rx.map(c => c.name).join(', ') : t('bld.lodge.nobody') })}</p>`;
     btn =
       `<button class="pb" data-act="openlg">${t('bld.lodge.open')}</button>` +
       (L.hp > 0 ? `<button class="pb" data-act="inside">${t('bld.enter')}</button>` : '');
@@ -214,7 +235,7 @@ export function panelHtml(side) {
     if (p) {
       title = t('bld.plot', { name: BLD[p.k].n, lv: p.l });
       d = BLD[p.k].d + '.';
-      if (p.l >= 10) body = `<p class="pn">${t('bld.max')}</p>`;
+      if (p.l >= topLevel(p.k)) body = `<p class="pn">${t('bld.max')}</p>`;
       else {
         const c = bcost(p.k, p.l);
         body = matsHtml(c);
@@ -274,7 +295,7 @@ export function barHtml() {
   return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && allC().length && !UI.busy && t3Want() ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
 }
 export const hudHtml = () =>
-  `<div class="hud">${['wood', 'stone', 'gold', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(S.res[r] || 0)}</b></span>`).join('')}</div>`;
+  `<div class="hud">${['wood', 'stone', 'crystals', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(stock(r))}</b></span>`).join('')}</div>`;
 export function mapHtml() {
   // A place's panel opens on the side of the screen away from it.
   const spots = placeSpots(S.plots),
@@ -310,7 +331,7 @@ function mistOffer(full) {
     ? `<p>${t('map.mist.towerOn')}</p>`
     : `<button class="pb" data-act="watchtower" ${UI.busy || !canBuildTower(S) ? 'disabled' : ''}>${t('map.mist.tower', { crystals: TOWER_COST.crystals, wood: TOWER_COST.wood })}</button><p>${t('map.mist.towerTip')}</p>`;
   const box = (/** @type {string} */ inside) =>
-    `<div class="mistOffer"><b>${t('map.mist.title', { n: S.manaCrystals || 0 })}</b>${inside}${tower}</div>`;
+    `<div class="mistOffer"><b>${t('map.mist.title', { n: townMoney() })}</b>${inside}${tower}</div>`;
   if (out) {
     const m = mistStatus(out);
     return box(
@@ -337,7 +358,7 @@ function mistOffer(full) {
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
         <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
         <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
-        <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: 2 }), plan.lantern)}</div>
+        <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: COST.lantern }), plan.lantern)}</div>
         <p>${t('map.mist.night')}</p>
         <label class="packFrame"><input type="checkbox" data-act="pack-frame" ${packing.frame ? 'checked' : ''}><span>${t('packtown.frame')}</span></label>
         <p>${t('map.mist.wood', { n: plan.timber, have: Math.floor(S.res.wood) })}</p>
@@ -351,10 +372,11 @@ function mistOffer(full) {
         </section>
         <details class="packTips"><summary>${t('packtown.tips')}</summary>
           <p>${t('packtown.weight')}</p><p>${t('packtown.craft')}</p>
-          <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k)}</li>`).join('')}</ul>
+          <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k, { n: COST.torch })}</li>`).join('')}</ul>
         </details></div><button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button>`);
 }
 let abandon = false;
+export const disarmFound = () => (abandon = false);
 const packing = {
   region: 'woods',
   fed: TRIP.days,
@@ -429,15 +451,12 @@ export function act(a) {
   } else if (a === 'summon5') {
     heroOpen('new');
     return;
-  } else if (a === 'summon1') {
-    summonOne();
-    return;
   } else if (a === 'lvm') UI.sel = Math.max(1, UI.sel - 1);
   else if (a === 'lvp') UI.sel = Math.min(partyCap(), UI.sel + 1);
   else if (a === 'watchtower') {
     if (UI.busy || !canBuildTower(S)) return;
     S.res.wood -= TOWER_COST.wood;
-    S.manaCrystals = (S.manaCrystals || 0) - TOWER_COST.crystals;
+    townPay(TOWER_COST.crystals);
     S.watchtower = true;
     save();
   } else if (a === 'mist') {
@@ -457,16 +476,14 @@ export function act(a) {
       const L = S.lodge,
         m = lodgeMax(L),
         rc = repCost(lodgeBase(L), L.hp, m);
-      if (!afford(rc)) return;
-      for (const r in rc) S.res[r] -= rc[r];
+      if (!spend(rc)) return;
       L.hp = m;
     } else {
       const p = S.plots[/** @type {number} */ (UI.msel)];
       if (!p) return;
       const m = maxHp(p),
         rc = repCost(bcost(p.k, p.l - 1), p.hp, m);
-      if (!afford(rc)) return;
-      for (const r in rc) S.res[r] -= rc[r];
+      if (!spend(rc)) return;
       p.hp = m;
     }
     save();
@@ -511,17 +528,16 @@ export function act(a) {
   } else if (a === 'opensy') {
     UI.tab = 'synth';
     UI.msel = null;
-    UI.syc = false;
     UI.sym = '';
     window.scrollTo(0, 0);
   } else if (a === 'build' || a === 'up') {
     const p = S.plots[/** @type {number} */ (UI.msel)],
       k = a === 'up' ? p && p.k : UI.bk;
-    // (a building tops out at level 10, as the plot screen says; the save check holds to it too)
-    if (!k || UI.busy || (p && (p.hp < maxHp(p) || p.l >= 10)) || (!p && bldLocked(k))) return;
+    // (a building has a top level, as the plot screen says; the save check allows 10 at most)
+    if (!k || UI.busy || (p && (p.hp < maxHp(p) || p.l >= topLevel(k))) || (!p && bldLocked(k)))
+      return;
     const c = bcost(k, p ? p.l : 0);
-    if (!afford(c)) return;
-    for (const r in c) S.res[r] -= c[r];
+    if (!spend(c)) return;
     if (p) {
       p.l++;
       p.hp = (p.hp ?? 0) + 40;

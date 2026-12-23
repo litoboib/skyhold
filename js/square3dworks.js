@@ -1,5 +1,5 @@
 // What the town has built and is celebrating, in Stonebridge's square (js/hold.js, the Town
-// Journal): the herb garden, the paved lane, the small stone fountain and the pennants, bunting
+// Journal): the flower beds, the paved lane, the small stone fountain and the pennants, bunting
 // on a festival day and candles during a vigil. One mesh with painted corners, so the lot costs
 // one draw; made again only when something changes.
 import { S } from './core.js';

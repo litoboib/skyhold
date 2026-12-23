@@ -40,6 +40,8 @@ import {
 import { figMount, figPic } from './fig3d.js';
 import { heroTag } from './hero.js';
 import { isOut } from './wildgate.js';
+import { inMist } from './trip.js';
+import { townMoney } from './money.js';
 import { draw } from './ui.js';
 
 // Which slots stand on each side of the figure.
@@ -164,7 +166,7 @@ const invHint = (/** @type {string} */ txt) =>
 function repairButton(items, all) {
   const cost = repairCost(items);
   if (!cost) return '';
-  return `<button class="cta" id="${all ? 'repairEquipped' : 'repairItem'}" ${UI.busy || S.res.gold < cost ? 'disabled' : ''}>${t(all ? 'wear.all' : 'wear.one', { cost })}</button>${all && items.some(lowCondition) ? invHint(t('wear.low')) : ''}`;
+  return `<button class="cta" id="${all ? 'repairEquipped' : 'repairItem'}" ${UI.busy || townMoney() < cost ? 'disabled' : ''}>${t(all ? 'wear.all' : 'wear.one', { cost })}</button>${all && items.some(lowCondition) ? invHint(t('wear.low')) : ''}`;
 }
 export function invActs(/** @type {Champion} */ c) {
   const it = UI.isel
@@ -219,7 +221,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
   // Nobody can hand gear to, or take it from, someone who is out of the town.
   const away = () => {
     if (!isOut(c.name)) return false;
-    UI.imsg = t('trip.noChange', { name: c.name });
+    UI.imsg = t(inMist(c.name) ? 'trip.noChange' : 'work.noChange', { name: c.name });
     UI.isel = null;
     emit('redraw');
     return true;

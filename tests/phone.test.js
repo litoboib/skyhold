@@ -2,7 +2,7 @@
 // large one, with touch. Nothing may stick
 // out past the screen's sides, and every button must take taps from a finger-sized area
 // (28 × 28 pixels around its middle; small buttons may reach past their drawn edge).
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, inStreets, camStill, drawn, eq, ok } = require('./lib');
 
 const PHONES = {
   'small sideways phone': { width: 640, height: 360 },
@@ -72,6 +72,56 @@ const upright = async (viewport, touch) => {
   return shown;
 };
 
+// Every number of five digits or more on the screen as shown (crystals come to that now), in root:
+// how many there are, and which are cut off, broken over two lines, past the side or covered.
+const digits = (page, root) =>
+  page.evaluate(root => {
+    const out = [];
+    let seen = 0;
+    const from = root && document.querySelector(root),
+      walk = document.createTreeWalker(from || document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const node = walk.currentNode,
+        e = node.parentElement,
+        text = node.textContent || '';
+      if (!e?.checkVisibility({ visibilityProperty: true })) continue;
+      for (const m of text.matchAll(/\d{5,}/g)) {
+        e.scrollIntoView({ block: 'center', inline: 'nearest' });
+        const range = document.createRange();
+        range.setStart(node, m.index);
+        range.setEnd(node, m.index + m[0].length);
+        const lines = range.getClientRects(),
+          r = range.getBoundingClientRect(),
+          bad = (/** @type {string} */ why) =>
+            out.push(
+              `${why}: "${text.trim().slice(0, 40)}" in ${e.id || e.className || e.tagName}`,
+            );
+        if (!r.width) continue;
+        seen++;
+        if (lines.length > 1) bad('broken');
+        if (r.left < 0 || r.right > innerWidth) bad('past the side');
+        for (
+          let p = e;
+          p && p !== document.body;
+          p = /** @type {HTMLElement} */ (p.parentElement)
+        ) {
+          const box = p.getBoundingClientRect(),
+            css = getComputedStyle(p);
+          if (css.overflowX !== 'visible' && (r.left < box.left - 1 || r.right > box.right + 1))
+            bad('cut off');
+          // (A button or a card is as wide as what it says.)
+          if (p.tagName === 'BUTTON' && (r.left < box.left || r.right > box.right))
+            bad('sticks out');
+        }
+        // (What lets taps through to the map cannot be found under a point.)
+        const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2),
+          through = getComputedStyle(e).pointerEvents === 'none';
+        if (!through && (!hit || !(hit.contains(e) || e.contains(hit)))) bad('covered');
+      }
+    }
+    return { seen, out: [...new Set(out)] };
+  }, root);
+
 // Controls whose middle does not take a tap because something else lies over it, or that are off
 // the screen. Pins on the map are left out: the map slides, and panels open over it.
 const covered = page =>
@@ -93,7 +143,7 @@ const covered = page =>
   });
 const streets = async page => {
   await newGame(page, 4);
-  await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
+  await inStreets(page);
 };
 // The edges a phone keeps for itself (its notch and home bar), as in a real one.
 const edges = async (page, insets) => {
@@ -156,7 +206,10 @@ module.exports = Object.fromEntries([
           return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
         });
         await page.touchscreen.tap(at.x, at.y);
-        await page.waitForTimeout(100);
+        // (the browser tells the game of a tap a moment after the finger is up)
+        await page
+          .waitForFunction(() => R.sel === R.units[0], null, { timeout: 10000 })
+          .catch(() => {});
         eq(await page.evaluate(() => R.sel === R.units[0]), true, 'tapped a champion');
         // Their skills show, one button each: on the wheel above the party bars (the rest in
         // their panel at the top), the two not overlapping.
@@ -274,6 +327,31 @@ module.exports = Object.fromEntries([
       }),
   ],
   [
+    'the opening line can be read however long the town takes to load',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        if (process.env.TEST_DIST) return; // the single file downloads no models: nothing to wait for
+        let come = () => {};
+        const late = new Promise(ok => (come = ok));
+        await page.route('**/town-bench*.glb', async r => {
+          await late;
+          await r.continue();
+        });
+        await page.evaluate(() => (SQV.wait = 1e6)); // the loading screen waits for the bench
+        await newGame(page, 4);
+        await page.waitForFunction(() => SQ.scene && SQ.loaded === SQ.loading - 1, null, {
+          timeout: 60000,
+        });
+        await page.evaluate(() => (TW.note.left = 0.01));
+        await drawn(page, 5);
+        const hidden = () => page.evaluate(() => [byId('sqload').hidden, byId('tpan').hidden]);
+        eq(await hidden(), [false, false], 'still there behind the loading screen');
+        come();
+        await inStreets(page);
+        await page.waitForFunction(() => byId('tpan').hidden, null, { timeout: 10000 });
+      }),
+  ],
+  [
     'a long notice scrolls under a thumb, a short one lets it through, and new words start at the top',
     () =>
       withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
@@ -296,7 +374,10 @@ module.exports = Object.fromEntries([
         await touch('touchStart', [{ x, y }]);
         for (let i = 1; i <= 12; i++) await touch('touchMove', [{ x, y: y - i * 10 }]);
         await touch('touchEnd', []);
-        await page.waitForTimeout(300);
+        // (the scroll follows the thumb a frame or two later)
+        await page
+          .waitForFunction(() => byId('tpan').scrollTop > 40, null, { timeout: 10000 })
+          .catch(() => {});
         eq(await page.evaluate(() => byId('tpan').scrollTop > 40), true, 'a swipe scrolls it');
         eq(await say('Another tale of the river. '.repeat(60)), [0, 'auto'], 'new words');
       }),
@@ -378,27 +459,106 @@ module.exports = Object.fromEntries([
         await page.tap('.ifur[data-if="chair"]');
         // Where two neighbouring squares in the middle of the room are on the screen, once the
         // camera has come to rest.
-        const squares = () =>
-          page.evaluate(() => {
-            const cv = T3.ren.domElement,
-              r = cv.getBoundingClientRect();
-            return [5.5, 6.5].map(n => {
-              const v = new THREE.Vector3(n * FURN_TILE * T3S, 0, IH * 0.6 * T3S).project(I3.cam);
-              return [r.x + ((v.x + 1) / 2) * r.width, r.y + ((1 - v.y) / 2) * r.height];
-            });
+        await camStill(page, () => (I3?.look ? [I3.look.x, I3.look.z, I3.look.d] : null));
+        const now = await page.evaluate(() => {
+          const cv = T3.ren.domElement,
+            r = cv.getBoundingClientRect();
+          return [5.5, 6.5].map(n => {
+            const v = new THREE.Vector3(n * FURN_TILE * T3S, 0, IH * 0.6 * T3S).project(I3.cam);
+            return [r.x + ((v.x + 1) / 2) * r.width, r.y + ((1 - v.y) / 2) * r.height];
           });
-        let was = '',
-          now = await squares();
-        for (let i = 0; i < 60 && JSON.stringify(now.map(p => p.map(Math.round))) !== was; i++) {
-          was = JSON.stringify(now.map(p => p.map(Math.round)));
-          await page.waitForTimeout(300);
-          now = await squares();
-        }
+        });
         const wide = now[1][0] - now[0][0];
         ok(wide >= 24, `a square is ${Math.round(wide)} pixels wide`);
         await page.touchscreen.tap(now[0][0], now[0][1]);
         await page.waitForFunction(() => IN.room.props.some(q => q.decor), null, { timeout: 5000 });
       }),
+  ],
+  [
+    'larger text: five digits of crystals fit wherever they show',
+    () =>
+      withPage(
+        { seed: 'rich', viewport: PHONES['small sideways phone'], touch: true },
+        async page => {
+          await newGame(page, 3);
+          const bad = {};
+          const look = async (where, root) => {
+            const r = await digits(page, root);
+            if (!r.seen) bad[where] = 'no such number there';
+            else if (r.out.length) bad[where] = r.out;
+          };
+          await page.evaluate(() => {
+            document.documentElement.style.setProperty('--ts', '1.3');
+            S.heroAsked = true;
+            SET.town = 'map';
+            Object.assign(S.res, { wood: 12345, stone: 23456, food: 34567, essence: 45678 });
+            S.manaCrystals = 98765;
+            S.portal = { held: 43210 };
+            S.unlocked = 40;
+            S.plots[0] = { k: 'tower', l: 9, hp: 1e4, w: [] };
+            Object.assign(S.champs[0], { star: 5, fl: 80 });
+            resident(S.champs[0]).coin = 54321;
+            UI.view = 'lobby';
+            draw();
+          });
+          await look('lobby');
+          for (const [tab, spot] of [
+            ['town', null],
+            ['town', 'portal'],
+            ['town', 'lodge'],
+            ['town', 'guard'],
+            ['town', 0],
+            ['store', null],
+            ['recruit', null],
+            ['units', null],
+            ['lodge', null],
+          ]) {
+            await page.evaluate(
+              ([tab, spot]) => {
+                UI.view = 'game';
+                UI.tab = tab;
+                UI.msel = spot;
+                UI.ugrid = false;
+                UI.usel = 0;
+                draw();
+              },
+              [tab, spot],
+            );
+            await look(tab + (spot === null ? '' : ', ' + spot));
+          }
+          for (const tab of ['Market', 'Quests']) {
+            await page.evaluate(() => {
+              UI.view = 'lobby';
+              draw();
+            });
+            if (tab === 'Market') await page.click('#journal-open');
+            await page.click(`[data-j=tab][data-value=${tab}]`);
+            await look('journal, ' + tab, '#journal');
+          }
+          await page.evaluate(() => {
+            byId('journal').close();
+            S.res.food = 60;
+            fight(1, {});
+            R.speed = 0;
+            R.mist.crystals = 12345;
+            raidHud(true);
+          });
+          await look('battle in the Mist', '#raid');
+          await page.evaluate(() => {
+            tripLeave();
+            openTrip();
+          });
+          await look('trip page', '#tripdlg');
+          await page.evaluate(() => {
+            tripLook();
+            raidFinish(true); // the report: what was brought, each one's share, the town's
+            raidClose();
+            openTrip();
+          });
+          await look('trip report', '#tripdlg');
+          eq(bad, {}, 'numbers that do not fit');
+        },
+      ),
   ],
   [
     'larger text: the end of the game still shows its button',
@@ -409,7 +569,7 @@ module.exports = Object.fromEntries([
           document.documentElement.style.setProperty('--ts', '1.3');
           S.champs = [];
           S.bench = [];
-          S.res.gold = 0;
+          S.fell = true;
           draw();
           const b = document.querySelector('#lost button').getBoundingClientRect();
           return [b.top >= 0, b.bottom <= innerHeight];

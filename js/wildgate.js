@@ -219,6 +219,9 @@ export function wildNow() {
 }
 // Out of the town: on an expedition from here, or on a trip into the Mist (js/trip.js).
 export const isOut = n => !!S.exp?.team.includes(n) || !!S.trip?.team.includes(n);
+/** Where someone out of the town is. @param {Champion} c */
+export const outTxt = c =>
+  t(S.trip?.team.includes(c.name) ? 'trip.isOut' : 'work.isExploring', { name: c.name });
 export const isWorker = n => S.plots.some(p => p && (p.w || []).includes(n));
 /**
  * @param {Champion} c
@@ -229,19 +232,21 @@ export function noParty(c, out) {
   return fearful(c)
     ? c.name + ' is too afraid to join a dungeon party.'
     : isOut(c.name)
-      ? t(S.trip?.team.includes(c.name) ? 'trip.isOut' : 'work.isExploring', { name: c.name })
+      ? outTxt(c)
       : rv
         ? c.name + ' refuses to fight alongside their rival ' + rv.name + '.'
         : '';
 }
-export const expEligible = () =>
-  (S.bench || []).filter(
-    c =>
-      !isGuard(c.name) &&
-      !isWorker(c.name) &&
-      !(S.lodge && S.lodge.chefs.includes(c.name)) &&
-      !isOut(c.name),
-  );
+/** Whether someone has a job: a guard, a worker or a cook. @param {string} n */
+export const hasJob = n => isGuard(n) || isWorker(n) || !!S.lodge?.chefs.includes(n);
+// Who can go out of the Wildgate: the reserve, but for those with a job.
+export const expEligible = () => (S.bench || []).filter(c => !hasJob(c.name) && !isOut(c.name));
+/**
+ * Who can be given a job: anyone in town without one, resting from a trip or in the party too
+ * (they leave it to go out or to fight: leaveJobs in js/town.js). The reserve comes first.
+ */
+export const jobEligible = () =>
+  (S.bench || []).concat(S.champs).filter(c => !hasJob(c.name) && !isOut(c.name));
 export function haul(team, z, hrs) {
   const o = {};
   team.forEach(c =>

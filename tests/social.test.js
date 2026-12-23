@@ -1,4 +1,4 @@
-const { withPage, eq, ok, started } = require('./lib');
+const { withPage, eq, ok, started, inStreets } = require('./lib');
 // A new town with everyone out for a stroll, in Stonebridge's streets.
 async function streets(page) {
   await page.evaluate(() => {
@@ -9,7 +9,7 @@ async function streets(page) {
     S.champs.forEach(c => (c.idle = { k: 'wander', h: 3 }));
     byId('town').click();
   });
-  await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
+  await inStreets(page);
 }
 module.exports = {
   'street conversations and a shared meal persist across visits': () =>
@@ -159,7 +159,6 @@ module.exports['without 3D the map offers the same talk with whoever is strollin
       SET.t3d = false;
       S.heroAsked = true;
       summon();
-      S.res.gold = 5000;
       summonOne();
       S.bench[0].idle = { k: 'wander', h: 3 };
       S.bench[0].hap = 40;

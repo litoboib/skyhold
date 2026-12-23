@@ -16,7 +16,7 @@ The game's code is sorted into three layers. Only the last one is tied to the br
 Two small files stand between the rules and the rest:
 
 - **`js/platform.js`**: the only place the rules touch the device (storage for the save and
-  settings, test switches). In Godot: `FileAccess` / `ConfigFile`. In Unity: `PlayerPrefs` or a file.
+  settings, a second place for the death notes, test switches). In Godot: `FileAccess` / `ConfigFile`. In Unity: `PlayerPrefs` or a file.
 - **`js/hooks.js`**: signals. A rule never calls a screen; it sends a signal (`emit('redraw')`,
   `emit('sound', 'win')`, `emit('raid:hud')`) and the screens listen. In Godot these become
   signals; in Unity, C# events.

@@ -6,7 +6,8 @@ function setup() {
   SET.t3d = false;
   SET.town = 'map';
   summon();
-  Object.assign(S.res, { gold: 40, wood: 40, stone: 40, herbs: 10 });
+  S.manaCrystals = 200;
+  Object.assign(S.res, { wood: 40, stone: 40, herbs: 10 });
   S.champs[0].pers = 'Stubborn';
 }
 module.exports = {
@@ -69,10 +70,28 @@ module.exports['workers earn wages, buy furniture once, and illness pauses their
       const wage = a.coin;
       S.lodge.chefs = [];
       a.illUntil = 0;
-      a.coin = 8;
+      a.coin = INN.night + 90; // (tonight's bed is not spent on furniture)
       socialHour(at(14));
       socialHour(at(14));
-      return [wage, a.coin, !!a.room, Object.values(S.furn).reduce((a, b) => a + b, 0)];
+      return [wage, a.coin - INN.night, !!a.room, Object.values(S.furn).reduce((a, b) => a + b, 0)];
     });
-    eq(counts, [2, 4, true, 1], 'wallet');
+    eq(counts, [30, 70, true, 1], 'wallet');
+  });
+
+module.exports['a service held while a friend is away keeps their promise too'] = () =>
+  withGame(town, async game => {
+    await game.evaluate(setup);
+    const r = await game.evaluate(() => {
+      const [a, b] = S.champs;
+      S.fallen = [{ n: 'Doran', r: 'Tank', L: 1 }];
+      for (const c of [a, b]) {
+        resident(c).quest = { kind: 'honor', goal: 'Hold a remembrance for Doran', who: 'Doran' };
+        c.grief = { n: 'Doran', h: 9 };
+        c.rs = 50;
+      }
+      S.exp = { team: [b.name], z: 'sp1', start: worldNow(), end: worldNow() + 9e9 };
+      townAction('honor', a, undefined, 'Doran');
+      return [!!a.life.quest.done, !!b.life.quest.done, a.rs, b.rs];
+    });
+    eq(r, [true, true, 53, 50], 'both promises kept; only those there take heart');
   });

@@ -3,7 +3,7 @@
 // value fails the check. Add a field here when you add one to the save.
 // Fields marked ? are missing from older saves, or only there once something has happened.
 
-/** What a resource is: wood, stone, gold, food, herbs, ore, potion. */
+/** What a resource is: wood, stone, food, herbs, ore, potion. (Money: manaCrystals.) */
 type Res = Record<string, number>;
 
 /** A piece of gear or a consumable, in a bag, a slot or the stash. */
@@ -43,12 +43,17 @@ interface ChampionMemory {
   floor?: number;
 }
 interface HoldResident {
+  /** the mana crystals in their purse (js/money.js) */
   coin: number;
   trust: number;
   training: number;
   activity?: string;
   room?: string;
   illUntil?: number;
+  /** the last night they were asked to pay the inn for (nightOf in js/lodge.js) */
+  night?: number;
+  /** without a bed: how many nights in a row, and why the last time (a 'lodge.why.' key) */
+  stable?: { nights: number; why: string };
   partner?: string;
   married?: boolean;
   since?: number;
@@ -61,6 +66,8 @@ interface HoldResident {
   quest?: { kind: string; goal: string; who?: string; done?: boolean; claimed?: boolean };
 }
 interface Champion {
+  /** a number of their own, never given to anyone else (numbers() in js/core.js) */
+  id?: string;
   life?: HoldResident;
   recoveringUntil?: number;
   /** World time until which they rest from a trip into the Mist: they cannot go on another. */
@@ -148,10 +155,10 @@ interface Plot {
   prog?: number;
 }
 
-/** The champion lodge. */
+/** The champion lodge: the Budget Inn. */
 interface Lodge {
   lv: number;
-  /** who sleeps in each room (names) */
+  /** the guest who has each bed, paid for up to the next evening (names) */
   rooms: (string | null)[];
   chefs: (string | null)[];
   /** health (hpFix fills in old saves) */
@@ -194,8 +201,13 @@ interface TripReport {
   fallen: string[];
   /** what they brought */
   crystals: number;
+  /** what each survivor kept of the crystals; the rest is the town's */
+  share?: number;
   wood: number;
   stone: number;
+  /** (reports from before trips found herbs and ore have neither) */
+  herbs?: number;
+  ore?: number;
   gear: string[];
   /** monsters slain */
   kills: number;
@@ -205,8 +217,52 @@ interface TripReport {
   notes: string[];
 }
 
+/** What ended a champion: a fight in the dungeon, defending the town, on a trip into the Mist (by
+ * a monster or of hunger), the promotion rite, or the tax. */
+type DeathBy = 'fight' | 'defence' | 'trip' | 'hunger' | 'rite' | 'tax';
+/** How and where someone died (js/burial.js). Deaths from before the record have only L and town. */
+interface Death {
+  /** the dungeon level (0 in the town) */
+  L: number;
+  /** 1: defending the town */
+  town?: number;
+  by?: DeathBy;
+  /** the monster that killed them: a MONSTER key (js/monsters.js) */
+  foe?: string;
+  /** where in the Mist: 'woods' or 'frost' */
+  zone?: string;
+  /** who was in that party with them, by name, living or not */
+  with?: string[];
+  /** the world's time (S.wt) */
+  at?: number;
+}
+/** Who a fallen champion was, as the town knew them on that day. Their wins, weapon, a promise
+ * they kept and their funeral are in journal.honors. */
+interface Remembered {
+  /** their number */
+  id?: string;
+  role: string;
+  star: number;
+  pers?: string;
+  hero?: boolean;
+  legend?: string;
+  el?: string;
+  model?: string;
+  skin?: string;
+  look?: Record<string, number>;
+  /** whom they were courting or married to */
+  partner?: string;
+  married?: boolean;
+  /** the closest first (at most 4 of each) */
+  friends?: string[];
+  rivals?: string[];
+  memories?: ChampionMemory[];
+}
+
 /** The whole save. */
 interface Save {
+  /** the town's own number, never given to another (numbers() in js/core.js) */
+  id?: string;
   contractsDone?: number;
   scoutsSaved?: number;
   mistRelics?: number;
@@ -218,12 +274,32 @@ interface Save {
   trip?: { team: string[] };
   /** How the last trip ended, until the player has read it (js/tripview.js). */
   tripReport?: TripReport;
+  /** The town's money, its own half: what the player may spend (js/money.js). */
   manaCrystals?: number;
+  /** trips into the Mist brought home, which the inn's upgrades ask for (js/lodge.js) */
+  tripsHome?: number;
+  /** The portal (js/portal.js). */
+  portal?: {
+    /** the crystals gathered towards the next champion */
+    held: number;
+    /** the last odd crystal went to the town: the next one is the portal's */
+    odd?: boolean;
+    /** nobody has lived here since the last champion died, and the town has suffered for it */
+    empty?: boolean;
+    /** who came through last, until the player has seen them */
+    came?: string;
+  };
+  /** This town had fallen before towns stopped falling: only a new one can be founded. */
+  fell?: boolean;
+  /** How many dungeon battles were won on that day (winPays in js/raid.js). */
+  dayWins?: { day: number; n: number };
+  /** The market (js/market.js), by good: how much of its full price was left (0 to 1) after the
+   * last sale, and the world's time then. */
+  market?: Record<string, { level: number; at: number }>;
   journal?: {
     vigilUntil?: number;
     rep: number;
     news: { day: number; line: string }[];
-    stock: Record<string, { day: number; left: number }>;
     decor: string[];
     honors: { name: string; wins: number; weapon: string; deed: string; held?: boolean }[];
     festival?: number;
@@ -284,7 +360,9 @@ interface Save {
   evts?: { t: number; a: string; b: string; txt: string }[];
   evNew?: string;
   /** the fallen: name, role or class, the level they fell on (or town: fell defending it) */
-  fallen?: { n: string; r: string; L: number; town?: number }[];
+  fallen?: ({ n: string; r: string; who?: Remembered } & Death)[];
+  /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
+  slain?: ({ n: string } & Death)[];
   legendNew?: boolean;
   exp?: Expedition | null;
   lastExp?: string;

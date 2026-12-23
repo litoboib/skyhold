@@ -8,7 +8,8 @@ module.exports = {
       await newGame(page, 4);
       const r = await page.evaluate(() => {
         S.plots[0] = { k: 'farm', l: 9, hp: 1000, w: [] };
-        Object.assign(S.res, { wood: 1e6, stone: 1e6, gold: 1e6, ore: 1e6, food: 1e6 });
+        Object.assign(S.res, { wood: 1e6, stone: 1e6, ore: 1e6, food: 1e6 });
+        S.manaCrystals = 1e6;
         UI.msel = 0;
         act('up');
         const nine = S.plots[0].l;
@@ -39,28 +40,28 @@ module.exports = {
       );
       eq(r, [false, true], who + ' is gone and remembered among the fallen');
     }),
-  'a skin costs its price once, and only with enough gold': () =>
+  'a skin costs its price once, and only with enough crystals': () =>
     withPage({ seed: 'rules' }, async page => {
       await newGame(page, 0);
       const k = await page.evaluate(() => {
-        S.res.gold = 100;
+        S.manaCrystals = 750;
         UI.tab = 'store';
         draw();
-        return SKINS.find(s => s.p > 100).id;
+        return SKINS.find(s => s.p > 750).id;
       });
       ok(await page.locator(`[data-buy="${k}"]`).isDisabled(), 'too dear: the button is off');
       await page.evaluate(() => {
-        S.res.gold = 1000;
+        S.manaCrystals = 2000;
         draw();
       });
       await page.click(`[data-buy="${k}"]`);
-      eq(await page.evaluate(() => S.res.gold), 1000, 'the first tap only asks to confirm');
+      eq(await page.evaluate(() => S.manaCrystals), 2000, 'the first tap only asks to confirm');
       await page.click(`[data-buy="${k}"]`);
       const r = await page.evaluate(
-        k => [S.res.gold, S.skins.filter(s => s === k).length, SKINS.find(s => s.id === k).p],
+        k => [S.manaCrystals, S.skins.filter(s => s === k).length, SKINS.find(s => s.id === k).p],
         k,
       );
-      eq([r[0], r[1]], [1000 - r[2], 1], 'bought once, for its price');
+      eq([r[0], r[1]], [2000 - r[2], 1], 'bought once, for its price');
       ok((await page.locator(`[data-buy="${k}"]`).count()) === 0, 'then it shows as owned');
     }),
 };

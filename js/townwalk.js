@@ -351,7 +351,8 @@ function twLoop(now) {
   // If drawing fails, 3D is switched off and the Town shows its map (js/town3d.js).
   if (!UI.busy && (!ins || ins.hidden) && !document.hidden) {
     t3Safe(() => sqFrame(dt));
-    if (SQ.scene && TW.note && (TW.note.left -= dt) <= 0) {
+    // (Its time starts once it can be read: not while the loading screen lies over it.)
+    if (SQ.scene && SQ.loaded >= SQ.loading && TW.note && (TW.note.left -= dt) <= 0) {
       if (TW.msg === TW.note.text) {
         TW.msg = '';
         twPanel();

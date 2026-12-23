@@ -2,7 +2,8 @@
 // and checks after every step that nothing impossible has happened. In the normal test run it
 // plays a few days; `npm run soak` plays many more (SOAK_DAYS=300 npm run soak for longer, and
 // SOAK_SEED=anything for a different game; a failure names the day, and the same seed repeats it).
-// Each day: summon when there is room, build or upgrade, promote, fight dungeon level 1 (only
+// Each day: the town is given some money (half of it fills the portal, which summons by itself
+// while the inn has a bed), then build or upgrade, promote, fight dungeon level 1 (only
 // level 1 is tested for now, the owner's choice: deeper levels are not tuned yet), then let a few hours pass (happiness, jobs, expeditions and breaks catch up).
 const { withPage, newGame, ok } = require('./lib');
 
@@ -20,6 +21,16 @@ const broken = () => {
     b.push('recovery copy is out of date');
   for (const [k, v] of Object.entries(S.res))
     if (typeof v !== 'number' || !isFinite(v) || v < 0) b.push(`resource ${k} is ${v}`);
+  // Money: the town and every purse hold whole crystals; the portal fills by parts of one.
+  if (!(Number.isSafeInteger(S.manaCrystals || 0) && (S.manaCrystals || 0) >= 0))
+    b.push(`the town holds ${S.manaCrystals} crystals`);
+  if (!(isFinite(portal().held) && portal().held >= 0))
+    b.push(`the portal holds ${portal().held} crystals`);
+  for (const c of all)
+    if (!(Number.isSafeInteger(purse(c)) && purse(c) >= 0))
+      b.push(`${c.name} carries ${purse(c)} crystals`);
+  if ('gold' in S.res) b.push('there is gold in the town');
+  if (S.fell) b.push('the town has fallen');
   if (new Set(names).size !== names.length) b.push('a champion is in two places: ' + names);
   if (S.champs.length > PARTY_MAX) b.push(`${S.champs.length} in the party`);
   const fallen = new Set((S.fallen || []).map(f => f.n));
@@ -70,12 +81,12 @@ const playDay = () => {
     return line;
   };
   if (R && !R.over) did.push(finishBattle());
-  S.res.gold += 400;
+  townGain(4000);
   S.res.wood += 150;
   S.res.stone += 150;
-  if (S.champs.length + (S.bench || []).length < 8) {
-    summonOne();
-    did.push('summoned');
+  if (S.portal.came) {
+    did.push(S.portal.came + ' came through the portal');
+    delete S.portal.came;
   }
   // Fill the party from the reserve, the way the player does (the units tab's swap button).
   UI.tab = 'units';
@@ -100,6 +111,12 @@ const playDay = () => {
       did.push('repaired ' + p.k);
     }
   });
+  // (A wrecked inn has no bed for whom the portal calls.)
+  if (S.lodge.hp < lodgeMax(S.lodge)) {
+    UI.msel = 'lodge';
+    act('repair');
+    did.push('repaired the inn');
+  }
   const empty = S.plots.findIndex(p => !p),
     kinds = Object.keys(BLD).filter(k => !bldLocked(k));
   if (empty >= 0 && kinds.length) {
@@ -108,7 +125,10 @@ const playDay = () => {
     act('build');
     did.push('built ' + (S.plots[empty] ? S.plots[empty].k : 'nothing'));
   } else {
-    const i = S.plots.reduce((m, p, j) => (p && (m < 0 || p.l < S.plots[m].l) ? j : m), -1);
+    const i = S.plots.reduce(
+      (m, p, j) => (p && p.l < topLevel(p.k) && (m < 0 || p.l < S.plots[m].l) ? j : m),
+      -1,
+    );
     if (i >= 0) {
       const l = S.plots[i].l;
       UI.msel = i;
@@ -138,9 +158,12 @@ module.exports = {
           SET.t3d = false;
           SET.town = 'map';
         });
-      await newGame(page, 4);
+      // The founding three: the inn's two spare beds are for whom the portal calls.
+      await newGame(page, 0);
+      let came = 0;
       for (let day = 1; day <= DAYS; day++) {
         const did = await page.evaluate(playDay);
+        if (did.includes('came through the portal')) came++;
         let bad = await page.evaluate(broken);
         ok(!bad.length, `day ${day} after "${did}": ${bad.join('; ')}`);
         // A full day passes on the world clock (js/clock.js), and the game's half-minute timer
@@ -154,5 +177,6 @@ module.exports = {
           console.log(`    day ${day} (save ${kb} KB): ${did}`);
         }
       }
+      ok(came > 0, 'the portal called champions by itself');
     }),
 };

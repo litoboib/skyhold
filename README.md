@@ -196,11 +196,12 @@ It runs the tests, lists each file's share of lines run (least first), and write
 `coverage/index.html`, which shows every file with its lines in green (run) or red (never run).
 Add tests where the red is in game rules; `npm run coverage -- gear` covers only some files.
 
-The long play test lets the game play itself: each game day it summons, fills the party from
-the reserve, repairs, builds or upgrades, promotes, fights the next level (and the town's defense
-when a break comes), then advances the clock by 24 hours. After every step it checks nothing impossible happened:
-no resource below zero, nobody in two places or back from the dead, every champion armed with
-sound numbers, no building past its health. The normal run plays 4 days; this plays 120:
+The long play test lets the game play itself: each game day the town is given some money (the portal
+summons by itself), it fills the party from the reserve, repairs, builds or upgrades, promotes,
+fights dungeon level 1 (and the town's defense when a break comes), then advances the clock by 24
+hours. After every step it checks nothing impossible happened: no resource or money below zero,
+nobody in two places or back from the dead, every champion armed with sound numbers, no building
+past its health. The normal run plays 4 days; this plays 120:
 
 ```bash
 npm run soak
@@ -264,8 +265,9 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `STAR`, `MULT`: base stat multiplier for each star tier and potential
 - `MAX_LV`, `LV_BONUS`: level cap, and stat gain per level
 - `PARTY_MAX`: the most champions in a party (any smaller party may still enter the dungeon)
-- `SUMMON_ODDS`, `SUMMON_GOLD`: summon chances per star (and the dungeon level that unlocks
-  4★, 5★ and 6★), and the summon price
+- `SUMMON_ODDS`: summon chances per star (and the dungeon level that unlocks 4★, 5★ and 6★)
+- `SUMMON`: the portal's price, what it draws while too few are alive, and what an empty town
+  suffers (see "Money and the portal")
 - `CLASSES`, `CLS`, `ELS`, `ROLE`: classes, their stat shapes, the five elements, the roles
 - `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
 - `HERO`: your hero (starting stars and potential, name length, crests and colours)
@@ -405,7 +407,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   monsters from noticing you. When a fight breaks out on the march, the party halts.
 - Tap a monster with no champion selected and the whole party turns on it.
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
-  dimly remembered. Chests hold gold (to the treasury) and sometimes a consumable (to the stash).
+  dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
   or tap 🏁 Leave. Retreat gives up the level.
 - The party runs along the bottom of the screen: each champion's round portrait with their stars
@@ -499,15 +501,63 @@ A party holds up to `PARTY_MAX` champions (3), and any party from one champion u
 enter the dungeon, though every empty spot makes it harder.
 
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
-often costs one. Only a new town's first party is free; every summon after that costs
-gold (`SUMMON_GOLD`). With too few champions to fill a party and not enough gold to summon the
-rest, The Inn offers to found a new town. With no champions left at all and not
-enough gold for one, the town has fallen and the player must found a new one. Past towns are
-remembered (`S.towns`).
+often costs one. Every death is written down the moment it happens, so closing the game never
+brings anyone back (`js/burial.js`, `docs/proposals/DEATH_RECORD.md`). Only a new town's first party is free; everyone after that comes through the
+portal. With too few champions to fill a party, the Units screen offers to found a new town.
+With nobody left the town does not fall: the days fly by (about a minute until the portal calls
+someone), the pantry spoils and every building needs repair. The dead stay dead. A town that had
+already fallen before this rule stays fallen (`S.fell`), and the player must found a new one.
+Past towns are remembered (`S.towns`).
+
+## Money and the portal
+
+Mana crystals (◆) are the only money. The rules are in `js/money.js`: the town's crystals are
+`S.manaCrystals`, and each champion has a purse of their own. What the town receives always goes
+through `townGain()`: half fills the portal, half is the town's to spend. A price is an object
+such as `{ wood: 20, crystals: 75 }`, checked with `afford()` and paid with `spend()`. The amounts
+are the owner's (docs/proposals/ECONOMY.md); those with no table of their own are in `js/economy.js`:
+a day's work pays 60 (`PAY.day`), half at noon and half at 5 pm.
+
+- **Trips into the mist** are the main income: monsters there carry crystals (`TRIP.crystals` in
+  `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three). A third goes to the
+  survivors' purses in equal parts, the rest to the town. A lost party brings nothing.
+- **Dungeon wins** pay 60 crystals for the first of a day and half as much for each further one
+  (`winPays()` in `js/raid.js`, `DUNGEON.crystals`); chests hold a share of that, paid with the win.
+  Small finds pay a little. Practice bouts pay nothing, and patrols and strollers find goods, never
+  money.
+- **The market** (`js/market.js`, the journal's Market tab; numbers: `MARKET` in `js/economy.js`)
+  buys any amount of food, wood, stone and herbs. Each sale lowers that good's price by a fixed
+  share, so a hoard sold at once brings little, and each day the price wins back half of what it
+  lost: one champion working for the market earns the town about a day's pay (60). Buying always
+  costs more than selling can bring.
+- **The portal** (`js/portal.js`) calls a champion by itself once it holds the price (750 for each
+  champion living in town, never less than 1,500) and the inn has a free bed. The Recruit screen
+  shows what it waits for. With fewer than three champions free (`freeChampions()`) it draws 150
+  crystals a day from the mist.
+
+## The Budget Inn
+
+The rules are in `js/lodge.js` (`INN`), and the screen is `js/lodgeview.js`.
+
+- **A night costs 20 crystals** from the champion's own purse, meals included. The innkeeper keeps
+  it. Everyone at home is asked at 8 in the evening, once a night (`life.night` remembers which).
+  Whoever comes home later that night is asked on arrival, and whoever comes home by day that
+  evening. Nobody pays while out in the Mist, and their bed goes to someone else meanwhile.
+- **Order:** guests who pay keep their bed. A free one goes to whoever has slept longest in the
+  stable, then to the party, then to the reserve.
+- **The stable** is free and mood sinks there toward 40. It is for those who cannot pay, those whom
+  a bed would put behind with the tax (`keepForTax()`), and those who find the inn full.
+- **Cooks**, one a level, sleep in the kitchen for free. There are 5 beds a level, up to level 5.
+  Whoever sleeps neither at the inn nor in its stable is named in one place, `elsewhere()`.
+- **Each new level** asks for three more trips brought home (`S.tripsHome`) and its price.
+
+Anyone at home may hold a job: the party too, and those resting after a trip. They leave it when
+they go out on a trip or into a battle (`leaveJobs()` in `js/town.js`); guards who defend the town
+keep their post.
 
 ## Town wandering
 
-Champions with nothing to do (reserve champions without a job, and the party between battles)
+Champions with nothing to do (nobody's cook, guard or worker)
 spend their free time either wandering the town or relaxing at the lodge, switching every few
 hours (Curious champions like to roam; Loners, Shy and Calm ones prefer the lodge). Relaxing
 lifts mood faster and brings everyone at the lodge closer; a wrecked lodge sends them all out
@@ -740,14 +790,14 @@ Planned: furniture from crafting and the store.
 
 ## Magic Tower (work in progress)
 
-Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Reserve mages
+Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Mages
 work there as apprentices: every hour of study raises their Arcane study skill (a level every 24
 hours, up to 10), and each level adds 2% spell power in battle. Study never raises a champion's
 level.
 **Enchanting** (tower level 6) puts an elemental rune on gear from the stash. 🔥 Fire adds
 attack, ⛰️ earth defense, 💧 water health (all by item power), 🌪️ wind 4% move speed and 🌩️
 lightning 3% critical chance. A rune on a weapon also deals 25% more damage to monsters weak to
-its element. An apprentice must be studying there. Each try costs gold and ore and can fail
+its element. An apprentice must be studying there. Each try costs crystals and ore and can fail
 (60% base, +3% per Arcane study level of the best apprentice, +10% when they walk that
 element's path, up to 95%); a failure spends the materials but never harms the gear.
 
@@ -771,6 +821,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     consumables
   monsters.js       Data: monster kinds, families, depths, boss relics
   dungeons.js       Data: battle engine numbers, the goblin town, dungeon levels, breaks, exploring
+  economy.js        Data: what work pays and what things cost (docs/proposals/ECONOMY.md)
   life.js           Data: gathering affinities, leisure, wandering, wishes, weather, personalities
   ingredients.js    Data: ingredients from the wilds and farms
   game.js           Entry: loads every module in order; exposes their names to tests and the console
@@ -783,6 +834,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
+  market.js         The open market: prices that fall with every sale and come back by the day
+  money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
+  portal.js         The portal: calling champions by itself, and a town with nobody left
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
@@ -794,8 +848,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     a live figure (turned with a finger) on their page
   inventory.js      Gear rules: drops, equipping, the bag and stash, potions
   relationships.js  Bonds, rivalries, grief, friendship events
-  lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
-  lodgeview.js      The lodge screen: rooms, chefs, upgrades and repairs
+  lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
+  lodgeview.js      The inn's screen: who sleeps where, chefs, upgrades and repairs
   town.js           Buildings, workers, hourly production, building health and repairs
   townview.js       A workplace's page (workers, tower wings, enchanting), health bars
   wildgate.js       Seasons, gathering zones, expeditions, finding ingredients, the pantry
@@ -804,6 +858,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   defensesview.js   The defenses screen: walls, guards, patrols
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
+  burial.js         Rules: every death passes through here (battles, trips, hunger, the promotion
+                    rite); a death in a battle is saved at once, and buried even if the app is closed
+  deathnote.js      Rules: a line written down at each death, in two places, and read as the game opens,
+                    so the fallen stay dead even when the save was refused or came too late
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
@@ -822,6 +880,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
+  onewindow.js      One window plays at a time: an older one stops when the game is opened again
   store.js          Skin store
   map.js            The Map screen: building panels, build bar, actions
   sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
@@ -900,8 +959,15 @@ the copy too. There are no selectable restore points, manual imports or exports.
 - If only the recovery copy fails, the main save succeeded. Retry to restore
   backup protection. Skyhold tries to discard the outdated copy to avoid reviving
   fallen champions.
-- Use one tab at a time. If another tab has changed the town, Skyhold refuses
-  to overwrite it. Reopening loads the saved progress and loses unsaved changes.
+- One window plays at a time (`js/onewindow.js`). When the game is opened again,
+  the older window stops and saves nothing more; **Play here instead** loads the
+  town there and stops the other one.
+- Every death is written down the moment it happens (`js/deathnote.js`): in room
+  kept free beside the save, and in a second storage that confirms each write.
+  The notes are read as the game opens, and whoever is named in one is buried.
+  If nothing at all accepts the note, the fight stops until **Try again** works.
+- After an error at the start, **Keep playing anyway** saves nothing, and a message says so. Deaths
+  are written down all the same, so whoever falls then stays dead.
 - Open newer saves in an up-to-date version. This version leaves those saves alone.
 - Both copies live on this device. Clearing site data or losing the device can
   remove both. Automatic recovery cannot undo that.

@@ -18,8 +18,8 @@ export const WANDER = {
   speed: 4,
   pause: 0.35,
   show: 10,
-  find: 0.06,
-  res: ['wood', 'stone', 'gold', 'herbs', 'food'],
+  find: 0.048,
+  res: ['wood', 'stone', 'herbs', 'food'],
   amt: [2, 6],
   item: 0.01,
   curious: 2,
@@ -139,7 +139,7 @@ export const CLASH = {
 export const RESI = {
     wood: '🪵',
     stone: '🪨',
-    gold: '🪙',
+    crystals: '◆',
     food: '🌾',
     herbs: '🌿',
     ore: '⛏️',
@@ -149,7 +149,7 @@ export const RESI = {
   RESN = {
     wood: 'Wood',
     stone: 'Stone',
-    gold: 'Gold',
+    crystals: 'Crystals',
     food: 'Food',
     herbs: 'Herbs',
     ore: 'Ore',
