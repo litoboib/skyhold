@@ -111,6 +111,12 @@ const playDay = () => {
       did.push('repaired ' + p.k);
     }
   });
+  // (A wrecked inn has no bed for whom the portal calls.)
+  if (S.lodge.hp < lodgeMax(S.lodge)) {
+    UI.msel = 'lodge';
+    act('repair');
+    did.push('repaired the inn');
+  }
   const empty = S.plots.findIndex(p => !p),
     kinds = Object.keys(BLD).filter(k => !bldLocked(k));
   if (empty >= 0 && kinds.length) {
@@ -149,9 +155,12 @@ module.exports = {
           SET.t3d = false;
           SET.town = 'map';
         });
-      await newGame(page, 4);
+      // The founding three: the inn's two spare beds are for whom the portal calls.
+      await newGame(page, 0);
+      let came = 0;
       for (let day = 1; day <= DAYS; day++) {
         const did = await page.evaluate(playDay);
+        if (did.includes('came through the portal')) came++;
         let bad = await page.evaluate(broken);
         ok(!bad.length, `day ${day} after "${did}": ${bad.join('; ')}`);
         // A full day passes on the world clock (js/clock.js), and the game's half-minute timer
@@ -165,5 +174,6 @@ module.exports = {
           console.log(`    day ${day} (save ${kb} KB): ${did}`);
         }
       }
+      ok(came > 0, 'the portal called champions by itself');
     }),
 };
