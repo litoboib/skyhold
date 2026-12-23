@@ -1,0 +1,98 @@
+// The installed app's offline helper (scripts/sw.js), run here with a make-believe browser around
+// it: what it keeps when it installs, and what it opens when the signal is good, bad or gone.
+const fs = require('fs'),
+  path = require('path'),
+  vm = require('vm');
+const { eq, ROOT } = require('./lib');
+
+const SITE = 'https://example.test/skyhold/';
+// The helper with fetch answering as `net(request)` says, and waits that end at once.
+function helper(net) {
+  const kept = new Map(),
+    on = {},
+    asked = [],
+    waits = [];
+  const cache = {
+    addAll: async rs => {
+      for (const r of rs) {
+        asked.push(r.cache || 'default');
+        kept.set(String(r.url || r), 'kept');
+      }
+    },
+    match: async u => kept.get(String(u)),
+    put: async () => {},
+    keys: async () => [],
+  };
+  vm.runInNewContext(
+    fs
+      .readFileSync(path.join(ROOT, 'scripts/sw.js'), 'utf8')
+      .replace('@@VERSION@@', 'v1')
+      .replace('@@PACKS@@', '[]'),
+    {
+      self: {
+        registration: { scope: SITE },
+        addEventListener: (k, f) => (on[k] = f),
+        skipWaiting: () => {},
+        clients: { claim: () => {} },
+      },
+      caches: {
+        open: async () => cache,
+        match: async u => kept.get(String(u)),
+        keys: async () => [],
+      },
+      fetch: net,
+      setTimeout: (f, ms) => waits.push([f, ms]),
+      URL,
+      Request,
+      Response: { error: () => 'error page' },
+    },
+  );
+  const wait = e => new Promise(yes => on[e]({ waitUntil: p => yes(p) }));
+  return {
+    asked,
+    waits,
+    install: () => wait('install'),
+    open: () =>
+      new Promise(yes =>
+        on.fetch({
+          request: { method: 'GET', mode: 'navigate', url: SITE },
+          respondWith: p => yes(p),
+        }),
+      ),
+  };
+}
+const GOOD = { status: 200 },
+  DOWN = { status: 503 },
+  never = new Promise(() => {});
+
+module.exports = {
+  'the offline copy comes from the website, never from what the browser still holds': async () => {
+    const h = helper(async () => GOOD);
+    await h.install();
+    eq([...new Set(h.asked)], ['reload'], 'how each file is asked for');
+  },
+  'the app opens its kept copy when offline, on a weak signal or when the website is down':
+    async () => {
+      const opens = async (net, late) => {
+        const h = helper(net);
+        await h.install();
+        const page = h.open();
+        if (late) h.waits.forEach(([f]) => f());
+        // A page still waiting after everything has had its turn would be a blank screen.
+        return Promise.race([page, new Promise(r => setTimeout(r, 50, 'blank screen'))]);
+      };
+      eq(await opens(async () => GOOD), GOOD, 'a good signal: the newest version');
+      eq(await opens(() => Promise.reject(new Error('offline'))), 'kept', 'offline');
+      eq(await opens(async () => DOWN), 'kept', 'the website is down');
+      eq(await opens(() => never, true), 'kept', 'a signal too weak to answer');
+    },
+  'with no copy kept, a slow start waits for the website': async () => {
+    let answer;
+    const h = helper(() => new Promise(r => (answer = r)));
+    const page = h.open();
+    h.waits.forEach(([f]) => f());
+    await new Promise(r => setTimeout(r, 10));
+    answer(DOWN);
+    eq(await page, DOWN, 'what the website said');
+  },
+};

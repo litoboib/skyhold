@@ -13,7 +13,9 @@ const VERSION = '@@VERSION@@',
   // outlasts game updates (an unchanged model is not downloaded again), and models the current
   // game no longer lists are removed from it.
   PACKS = /** @type {string[]} */ (JSON.parse('@@PACKS@@')).map(f => new URL(f, SCOPE).href),
-  PACK_CACHE = 'skyhold-packs:' + encodeURIComponent(SCOPE);
+  PACK_CACHE = 'skyhold-packs:' + encodeURIComponent(SCOPE),
+  // On a weak signal the kept copy opens after this long (ms), not a blank screen for a minute.
+  PATIENCE = 5000;
 
 // Downloads the models not kept yet. A model that cannot be fetched now is skipped: the game
 // shows the usual body for it and tries again when it is next needed.
@@ -48,7 +50,9 @@ self.addEventListener('install', e => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then(c => c.addAll([PAGE, ...ASSETS]))
+      // Straight from the website: the browser may still hold the version before this one, and it
+      // would be kept as the offline copy until the next update.
+      .then(c => c.addAll([PAGE, ...ASSETS].map(u => new Request(u, { cache: 'reload' }))))
       .then(keepPacks)
       .then(() => self.skipWaiting()),
   );
@@ -73,14 +77,10 @@ self.addEventListener('activate', e => {
 async function navigate(req) {
   // The new worker refreshes the offline copy at install time. An unsuccessful
   // fetch must not replace it with an error document or a sign-in redirect.
-  let response;
-  try {
-    response = await fetch(req);
-    if (response.status < 500) return response;
-  } catch {
-    // Offline.
-  }
-  return (await caches.match(PAGE, { cacheName: CACHE })) || response || Response.error();
+  const online = fetch(req).catch(() => null), // (offline)
+    response = await Promise.race([online, new Promise(late => setTimeout(late, PATIENCE))]);
+  if (response && response.status < 500) return response;
+  return (await caches.match(PAGE, { cacheName: CACHE })) || (await online) || Response.error();
 }
 
 self.addEventListener('fetch', e => {
