@@ -264,8 +264,8 @@ export function streetCargo(/** @type {any} */ scene, /** @type {number[][]} */ 
   addBatch(scene, parts, 'Market handcarts');
 }
 
-// Keep the doorstep between the front of the scaled house and the edge of its
-// walk-grid padding. The door itself has only a flat woven rush mat.
+// Keep the frontages inside the existing walk-grid padding. These are scenery,
+// independent of champions' names and the state of the town.
 export function homeDetails(/** @type {any} */ scene, /** @type {number[][]} */ rows) {
   if (!rows.length) return;
   const parts = /** @type {any[]} */ ([]),
@@ -277,6 +277,23 @@ export function homeDetails(/** @type {any} */ scene, /** @type {number[][]} */ 
       trim = [0x963e30, 0x3e6661, 0x855d28][i % 3],
       bloom = [0xf2ae3d, 0xffe6aa, 0xc95166, 0xab8ad9][i % 4];
     const box = (w, h, d, c, a, b) => add(new THREE.BoxGeometry(w, h, d), c, a, b, front);
+    // The east lane and the far south house have been closed up. The lower
+    // wall sits behind the eaves, so return the sides of the boards to it.
+    if (i === 0 || i === 5) {
+      const lean = i === 0 ? 0.55 : -0.55;
+      for (const s of [-1, 1]) {
+        add(new THREE.BoxGeometry(0.1, 1.24, 1.06), 0x483629, s * 0.44, 0.62, front - 0.53);
+        add(new THREE.BoxGeometry(1.06, 0.12, 0.06), 0x795739, 0, 0.61 + s * 0.4, front + 0.037);
+      }
+      for (let j = 0; j < 5; j++) {
+        const h = [1.18, 1.21, 1.17, 1.2, 1.15][j];
+        box(0.166, h, 0.05, [0x625346, 0x75654e, 0x57463a][(i + j) % 3], (j - 2) * 0.17, h / 2);
+      }
+      add(new THREE.BoxGeometry(1.2, 0.14, 0.055).rotateZ(lean), 0xb08756, 0, 0.61, front + 0.093);
+      return;
+    }
+
+    // At the other doors a woven rush mat picks up the household colours.
     box(0.81, 0.03, 0.27, 0xc3975c, 0, 0.015);
     for (const s of [-1, 1]) {
       box(0.041, 0.008, 0.27, trim, s * 0.345, 0.034);
@@ -304,7 +321,21 @@ export function homeDetails(/** @type {any} */ scene, /** @type {number[][]} */ 
       );
     }
 
-    if (i % 3 === 1) {
+    if (i === 1 || i === 3) {
+      // A pair of washed cloths draped over a little trestle.
+      for (const s of [-1, 1]) {
+        const a = -side + s * 0.32;
+        box(0.06, 0.83, 0.06, 0x69452e, a, 0.415);
+        box(0.08, 0.06, 0.26, 0x92653f, a, 0.03);
+      }
+      box(0.82, 0.055, 0.055, 0xa77d4f, -side, 0.8);
+      for (const s of [-1, 1]) {
+        const a = -side + s * 0.135,
+          h = s > 0 ? 0.37 : 0.53;
+        box(0.238, h, 0.085, s > 0 ? 0xe1cb9d : trim, a, 0.84 - h / 2);
+        box(0.238, 0.046, 0.09, s > 0 ? trim : 0xe1cb9d, a, 0.92 - h);
+      }
+    } else if (i % 3 === 1) {
       // Small ale firkin with iron hoops and a wooden bung.
       for (const s of [-1, 1]) {
         add(

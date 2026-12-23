@@ -8,7 +8,7 @@ import { nearMark, nearNow } from './nearby.js';
 import { heightAt } from './stonebridge.js';
 import { t3Free } from './town3d.js';
 import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
-import { tfxRain } from './townfx.js';
+import { tfxOn, tfxRain } from './townfx.js';
 import { folkName } from './townsfolk.js';
 import { TW } from './townwalk.js';
 
@@ -29,6 +29,17 @@ function drop(/** @type {Folk} */ m) {
   f.g.removeFromParent();
   t3Free(f.g);
   SQF.figs.delete(m);
+}
+// A guard scans the street between pauses. Shoppers look along the counter a little faster.
+// Offset the turn by where they stand, keeping their actual facing for the next step or chat.
+function glance(/** @type {Folk} */ m) {
+  if (m.mv || m.pose || m.say || TW.sel?.m === m) return 0;
+  const guard = m.duty === 'watch' || m.duty === 'patrol';
+  if ((!guard && !(m.stall && m.face)) || !tfxOn()) return 0;
+  const look = Math.sin(TW.t * (guard ? 0.68 : 1.55) + m.x * 1.7 + m.z * 0.9);
+  // Ease out of the forward stance, hold the glance, then ease back.
+  const u = Math.min(1, Math.max(0, (Math.abs(look) - 0.5) / 0.4));
+  return Math.sign(look) * (guard ? 0.24 : 0.15) * u * u * (3 - 2 * u);
 }
 /** Moves the figures: everyone near you walks, stands, works or sits where js/townsfolk.js says. */
 export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
@@ -59,7 +70,7 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
     f.px = m.x;
     f.py = m.z;
     if (Math.hypot(dx, dz) > 1e-4) f.yaw = Math.atan2(dx, dz);
-    const turn = f.yaw - f.o.rotation.y;
+    const turn = f.yaw + glance(m) - f.o.rotation.y;
     f.o.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 12);
     f.g.position.set(m.x, heightAt(m.x, m.z), m.z);
     t3Pace(f, m.mv ? 'walk' : 'idle');

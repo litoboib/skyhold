@@ -128,6 +128,71 @@ function joined(/** @type {any[]} */ parts, /** @type {any} */ material) {
   parts.forEach(g => g.dispose());
   return o;
 }
+// Below a front window, inside the 0.35 already blocked along the wall. The fittings
+// join the walls, so they fade with the house and need no separate draw or light.
+function tradeFront(
+  /** @type {any[]} */ parts,
+  /** @type {string} */ k,
+  /** @type {number} */ x,
+  /** @type {number} */ wall,
+) {
+  const timber = 0x714629,
+    iron = 0x37373a,
+    brass = 0xd5a253,
+    add = (shape, color, dx, y, depth) =>
+      parts.push(painted(shape.translate(x + dx, y, wall + depth), color)),
+    plank = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  if (k === 'forge' || k === 'smithy') {
+    // A blade cooling in a banded trough, with its hilt above the water.
+    add(plank(0.92, 0.43, 0.3), timber, 0, 0.25, 0.18);
+    for (const dx of [-0.33, 0.33]) add(plank(0.07, 0.44, 0.32), iron, dx, 0.25, 0.18);
+    add(plank(0.81, 0.018, 0.21), 0x639398, 0, 0.473, 0.18);
+    add(plank(0.1, 0.3, 0.05).rotateZ(-0.56), 0xc5caca, 0.06, 0.58, 0.18);
+    add(plank(0.32, 0.055, 0.07).rotateZ(-0.56), brass, 0.14, 0.71, 0.18);
+    add(plank(0.07, 0.2, 0.07).rotateZ(-0.56), iron, 0.19, 0.79, 0.18);
+  } else if (k === 'apoth') {
+    // Sage and flowering herbs in a terracotta box.
+    add(plank(0.94, 0.42, 0.26), 0x975139, 0, 0.245, 0.18);
+    add(plank(1, 0.085, 0.3), 0xc07b55, 0, 0.44, 0.18);
+    for (let i = -2; i <= 2; i++) {
+      const tall = i % 2 !== 0;
+      add(
+        new THREE.CylinderGeometry(0.04, 0.14, tall ? 0.4 : 0.29, 5).rotateZ(-i * 0.15),
+        tall ? 0x496638 : 0x7f974a,
+        i * 0.17,
+        tall ? 0.65 : 0.57,
+        0.19,
+      );
+      if (tall)
+        add(new THREE.CylinderGeometry(0.04, 0.085, 0.15, 5), 0xbb85b8, i * 0.2, 0.88, 0.19);
+    }
+  } else if (k === 'workshop') {
+    // Uneven lengths of sawn oak held together with two dark straps.
+    for (let i = 0; i < 3; i++)
+      add(
+        plank(1.07 - i * 0.1, 0.15, 0.26),
+        i === 1 ? 0x985829 : 0xc18a52,
+        i * 0.035,
+        0.11 + i * 0.16,
+        0.19,
+      );
+    for (const dx of [-0.27, 0.27]) add(plank(0.07, 0.49, 0.28), iron, dx, 0.28, 0.19);
+  } else if (k === 'barracks' || k === 'watch') {
+    // A brass-rimmed shield propped against the stone footing.
+    for (const [radius, depth, color] of [
+      [0.41, 0.11, brass],
+      [0.35, 0.15, k === 'watch' ? 0x843f35 : 0x3e5366],
+      [0.12, 0.2, brass],
+    ])
+      add(
+        new THREE.CylinderGeometry(radius, radius, 0.08, 10).rotateX(Math.PI / 2),
+        color,
+        0,
+        0.45,
+        depth,
+      );
+  }
+}
 // A building on a lot until it has a model of its own: walls, a pitched roof in its colour, a
 // door and windows that light up at dusk (js/square3dnight.js). A wrecked one stands low and dark.
 function lotHouse(/** @type {string} */ k, /** @type {number} */ w, d, wrecked = false) {
@@ -192,6 +257,7 @@ function lotHouse(/** @type {string} */ k, /** @type {number} */ w, d, wrecked =
     );
     for (const y of [0.4, 1.47])
       parts.push(painted(box([0.95, 0.09, 0.045], [0, y, d / 2 + 0.093]), 0x2e2b2b));
+    tradeFront(parts, k, (k === 'apoth' || k === 'workshop' ? -1 : 1) * w * 0.32, d / 2);
     // Farmhouses have golden sheaves beside the door. Craftspeople have brick flues.
     if (k === 'farm') {
       for (const side of [-1, 1]) {
