@@ -17,6 +17,7 @@ import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, camSouth, t3Fit, t3Verify } from './town3d.js';
 import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures } from './delve3dfig.js';
+import { d3Adorn } from './delve3dpaint.js';
 
 export function d3Draw() {
   have(T3);
@@ -59,6 +60,7 @@ export function d3Draw() {
   look.x += (tx - look.x) * k;
   look.z += (tz - look.z) * k;
   camAim(view.cam, W, H, look, j.x * T3S, j.y * T3S);
+  view.cam.updateMatrixWorld();
   // Light: the party's lantern, and the nearest torches the party has found.
   const L = al[0],
     lx = L.x * T3S,
@@ -142,12 +144,9 @@ export function d3Draw() {
   d3Figures(dt, gdt);
   d3Fires(view);
   d3Decal(look);
-  // The first time, every shader is asked for at once, so the graphics driver can build them
-  // side by side; drawing would ask for one, wait for it, and then ask for the next.
-  if (!view.asked) {
-    view.asked = true;
-    T3.ren.compile(view.scene, view.cam);
-  }
+  // (three.js would work out everything's place while drawing: too late for what champions wear)
+  view.scene.updateMatrixWorld();
+  d3Adorn(view.trinkets, view.figs.values());
   T3.ren.render(view.scene, view.cam);
   t3Verify();
   d3Overlay(W, H);
@@ -174,7 +173,6 @@ function d3Fires(view) {
     sticks.visible = flames.visible = at > 0;
   }
   if (!flames.visible) return;
-  view.cam.updateMatrixWorld();
   const e = view.cam.matrixWorld.elements,
     pos = flames.geometry.attributes.position,
     [w, h, y, z] = view.town ? [0.7, 0.9, 0.4, 0] : [0.38, 0.5, 1.05, 0.14];

@@ -34,6 +34,7 @@ const KB = 1024,
       // budget (docs/proposals/TOWN_IN_GAME.md, about 100 draw calls on screen).
       'town in 3D': 100,
       'goblin town battle in 3D': 75,
+      'Mist trip in 3D': 75,
       'room in 3D': 45,
     },
   };
@@ -76,6 +77,69 @@ module.exports = {
       await wait3d(page);
       const took = Date.now() - t0;
       ok(took <= LIMIT.town3d, `the 3D town took ${took} ms, limit ${LIMIT.town3d}`);
+    } finally {
+      await page.done();
+    }
+  },
+  // Sending a picture to the graphics chip and building a shader are the slowest things a frame of
+  // a battle can do.
+  'a battle sends the graphics chip little, and the next one builds no shaders again': async () => {
+    const page = await open({ seed: 'perf', calm: true });
+    try {
+      await SCENES['goblin town battle in 3D'](page);
+      const r = await page.evaluate(async () => {
+        const gl = T3.ren.getContext(),
+          P = WebGL2RenderingContext.prototype,
+          was = [P.texSubImage2D, P.texImage2D, P.linkProgram],
+          count = { dots: 0, shaders: 0 },
+          size = (/** @type {any[]} */ a) => {
+            const from = a[a.length - 1];
+            return from && from.width
+              ? from.width * from.height
+              : a[a.length - 5] * a[a.length - 4];
+          };
+        P.texSubImage2D = function (...a) {
+          count.dots += size(a) || 0;
+          return was[0].apply(this, a);
+        };
+        P.linkProgram = function (...a) {
+          count.shaders++;
+          return was[2].apply(this, a);
+        };
+        // Most dots sent in a frame, over ten of them.
+        const busiest = () => {
+          let most = 0;
+          for (let i = 0; i < 10; i++) {
+            count.dots = 0;
+            d3Draw();
+            most = Math.max(most, count.dots);
+          }
+          return most;
+        };
+        R.speed = 0;
+        cancelAnimationFrame(R.raf);
+        d3Draw();
+        const calm = busiest();
+        // A champion selected: a ring round them, and how far they strike.
+        R.sel = R.units[0];
+        const ringed = busiest(),
+          shown = !!D3.decal && D3.decal.visible;
+        raidFinish(false, true);
+        byId('rdone').click();
+        UI.busy = false;
+        startDungeon(1);
+        cancelAnimationFrame(R.raf);
+        count.shaders = 0;
+        d3Draw();
+        const again = count.shaders;
+        [P.texSubImage2D, P.texImage2D, P.linkProgram] = was;
+        gl.finish();
+        return { calm, ringed, shown, again };
+      });
+      ok(r.calm < 70 * KB, `a calm frame sends ${kb(r.calm)} of dots`);
+      ok(r.shown, 'the ring round the selected champion shows');
+      ok(r.ringed < 300 * KB, `a frame with a ring on the floor sends ${kb(r.ringed)} of dots`);
+      ok(r.again === 0, `the second battle builds ${r.again} shaders`);
     } finally {
       await page.done();
     }

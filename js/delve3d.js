@@ -11,6 +11,7 @@ import { T3S } from './dom.js';
 import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
+import { d3Trinkets } from './delve3dpaint.js';
 import { T3, gfxLight, t3Batch, t3DrawnTex, t3Free, t3Merge, t3Want } from './town3d.js';
 
 /** @type {Delve3D | null} */
@@ -93,6 +94,16 @@ function d3FogAll(g, cut) {
 }
 
 // ---------- building the level ----------
+// Adds a part of the level that stands by itself (the town hall, the wall along the south edge),
+// to be left out while it is off the screen (d3Figures). three.js goes by the ball round a part
+// for that, which for a long wall is as wide as the town.
+function d3Apart(g) {
+  have(D3);
+  D3.scene.add(g);
+  g.updateMatrixWorld(true);
+  // (2: how far its shadow may reach)
+  D3.apart.push({ g, box: new THREE.Box3().setFromObject(g).expandByScalar(2) });
+}
 export function d3Build() {
   d3Dispose();
   const m = R.map,
@@ -131,8 +142,11 @@ export function d3Build() {
     chests: [],
     fires: [],
     decals: {},
+    apart: [],
+    trinkets: d3Trinkets(scene),
     banners: [],
   };
+  scene.matrixWorldAutoUpdate = false; // (d3Draw does it, once)
   scene.background = new THREE.Color(town ? 0x0c0e16 : 0x050406);
   // Light: a dim ambient, a lantern carried with the party (casting shadows), torches near
   // the party, and the glow of spells.
@@ -460,12 +474,14 @@ function d3Town() {
   D3.scene.add(heath);
   if (R.mist) {
     const frost = R.mist.region === 'frost';
-    const woods = t3Batch();
+    const woods = t3Batch(),
+      wall = t3Batch();
     m.trees.forEach((p, i) => woods.add('tree-large', p.x * T3S, 0, p.y * T3S, i % 4, p.s));
     for (let x = 0.5; x < m.w * T3S; x++)
       if (Math.abs((x % ((m.divide || m.w) * T3S)) - ((m.divide || m.w) * T3S) / 2) > 1.6)
-        woods.add('wall-fortified', x, 0, (m.h + 14) * T3S, 2, [1, 0.7, 0.6]);
+        wall.add('wall-fortified', x, 0, (m.h + 14) * T3S, 2, [1, 0.7, 0.6]);
     D3.scene.add(d3FogAll(woods.done(), true));
+    d3Apart(d3FogAll(wall.done(), true));
     if (frost || m.divide) {
       // Low-poly ice formations and snow banks, merged into two draws.
       const ice = new THREE.Group(),
@@ -550,6 +566,8 @@ function d3Town() {
       );
       b.add('roof-high-side', x, 1.2, zz, z ? 1 : 3, [1.08, 1, 1.37], '#5a3a2a');
     }
+  d3Apart(d3FogAll(b.done()));
+  const wall = t3Batch();
   // Just past the bottom edge of the map: champions may walk to within 20 of the edge (and start
   // 30 from it), so a wall inside the edge would have them standing in it.
   const W = RAID.w * T3S,
@@ -557,11 +575,13 @@ function d3Town() {
   for (let x = 0.5; x < W; x += 1)
     if (Math.abs(x - W / 2) > 1.6)
       // Beside the gap, the wall steps down to half height.
-      b.add('wall-fortified', x, 0, Z, 2, [1, Math.abs(x - W / 2) < 2.6 ? 0.45 : 0.9, 0.6]);
+      wall.add('wall-fortified', x, 0, Z, 2, [1, Math.abs(x - W / 2) < 2.6 ? 0.45 : 0.9, 0.6]);
+  d3Apart(d3FogAll(wall.done()));
+  const stones = t3Batch();
   m.rubble.forEach(
-    (r, i) => i % 4 || b.add('bricks', r.x * T3S, 0, r.y * T3S, i, 0.3 + r.s * 0.05),
+    (r, i) => i % 4 || stones.add('bricks', r.x * T3S, 0, r.y * T3S, i, 0.3 + r.s * 0.05),
   );
-  D3.scene.add(d3FogAll(b.done()));
+  D3.scene.add(d3FogAll(stones.done()));
 }
 // A town defense: the field between the broken dungeon portal and the town wall. The road
 // winds down to the gate; the town's houses stand behind the wall; braziers burn at the gate.

@@ -84,8 +84,10 @@ interface Delve3D {
     flames: Mesh3;
     all: number[];
   };
-  /** whether its shaders have been asked for */
-  asked?: boolean;
+  /** parts of the level left out while off the screen, and how far each reaches */
+  apart: { g: Obj3; box: import('three').Box3 }[];
+  /** the party's rings, bands and stones (js/delve3dpaint.js) */
+  trinkets: any;
   banners: any[];
   hemi?: import('three').HemisphereLight;
   /** the party's lantern, and the spotlight that casts its shadows */
