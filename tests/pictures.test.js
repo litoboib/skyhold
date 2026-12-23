@@ -203,7 +203,8 @@ module.exports = {
     });
     await page.waitForFunction(() => D3 && D3.R === R && T3.ready, null, { timeout: 30000 });
     await camStill(page, () => (D3 && D3.look ? [D3.look.x, D3.look.z] : null));
-    await page.waitForTimeout(1500);
+    // The party fills in one portrait per frame after the map opens.
+    await page.waitForFunction(() => document.querySelectorAll('#rparty .pfc').length === 3);
     await drawn(page, 5);
   }),
   'room in 3D': shoot('room-3d', async page => {
