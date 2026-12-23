@@ -1,11 +1,13 @@
 // The Mist: what a party packs, where it lands, its food and hunger, what it gathers, and how
 // the outskirts fill again behind it. The trip itself (its clock, who is away, coming home) is
 // js/trip.js; its numbers are TRIP in js/dungeons.js.
-import { previewLoad, loadInfo } from './pack.js';
+import { fieldWeight, previewLoad, loadInfo } from './pack.js';
 import { t } from './text.js';
 import { prepareFoes, tickFoes } from './mistfoes.js';
 import { TRIP } from './dungeons.js';
+import { COST } from './economy.js';
 import { CLOCK } from './clock.js';
+import { RESN } from './life.js';
 import { rand } from './core.js';
 import { raidFall } from './raidfight.js';
 
@@ -33,7 +35,7 @@ export function expeditionPlan(size, options) {
     food: fed * size * TRIP.ration,
     frame,
     timber: kits * 2 + (frame ? 3 : 0),
-    cost: lantern ? 2 : 0,
+    cost: lantern ? COST.lantern : 0,
   };
 }
 export function shortage(s, p) {
@@ -55,7 +57,7 @@ export function landing(field) {
   }
   return { x: field.w / 2, y };
 }
-export const TOWER_COST = { wood: 6, crystals: 4 };
+export const TOWER_COST = { wood: 6, crystals: COST.watchtower };
 export function canBuildTower(s) {
   return (
     !s.watchtower && s.res.wood >= TOWER_COST.wood && (s.manaCrystals || 0) >= TOWER_COST.crystals
@@ -114,6 +116,21 @@ function hunger(r, dt) {
 export const foodDays = r =>
   Math.floor(r.mist.rations / (TRIP.ration * Math.max(1, r.units.filter(u => !u.dead).length)));
 
+// ---------- crystals ----------
+// What monster g carries (TRIP.crystals); it is the party's when g falls.
+const carried = (r, g) =>
+  g.boss
+    ? TRIP.crystals.boss
+    : rand() < TRIP.crystals.chance
+      ? TRIP.crystals.each * (1 + band(r.map, r.map.camps[g.camp]))
+      : 0;
+/** Gives every monster out there what it carries. A trip that set out before the monsters carried
+ * their crystals this way (js/mistrecovery.js) is known by its missing m.carry. */
+export function giveCrystals(r) {
+  r.mist.carry = 1;
+  for (const g of r.gobs) g.crystals = carried(r, g);
+}
+
 // ---------- the outskirts fill again ----------
 // Long after the party has moved on, a slain monster's place is taken and an emptied site has
 // something to gather again. Bosses and a contract's quarry do not come back.
@@ -131,6 +148,7 @@ function refill(r) {
     Object.assign(g, { dead: false, hp: g.max, x: g.hx, y: g.hy, tgt: null, windup: null });
     Object.assign(g, { aggro: false, hunting: false, returning: false, taunt: 0, slow: 0 });
     Object.assign(g, { weak: 0, dots: [], hitT: 0 });
+    g.crystals = carried(r, g);
     g.threat.clear();
     delete g.downAt;
     delete g.lastHit;
@@ -142,8 +160,7 @@ function refill(r) {
     if (r.t - c.openAt < wait || !lonely(c.x, c.y)) continue;
     c.open = c.blocked = false;
     delete c.openAt;
-    delete c.leftWood;
-    delete c.leftStone;
+    for (const [, left] of FINDS) delete c[left];
   }
 }
 
@@ -175,6 +192,8 @@ export function prepareMist(r, plan) {
     crystals: 0,
     wood: 0,
     stone: 0,
+    herbs: 0,
+    ore: 0,
     // The next ambush, once one is coming, and when the dice are next rolled for it (js/trip.js).
     hunt: 1e9,
     rollAt: TRIP.ambush.grace * plan.hour,
@@ -186,9 +205,9 @@ export function prepareMist(r, plan) {
     refill: plan.hour,
     auto: true, // the party acts by itself (js/tripmind.js) until the player steers it
   };
+  giveCrystals(r);
   for (const g of r.gobs) {
     const depth = band(r.map, r.map.camps[g.camp]);
-    g.crystals = 1 + depth;
     g.hp = g.max = Math.ceil(g.max * [0.65, 1, 1.5, 2.2][depth]);
     g.atk *= [0.65, 1, 1.4, 1.9][depth];
   }
@@ -209,24 +228,52 @@ export function prepareMist(r, plan) {
     }
   }
 }
+// What a gathering site gives, and where the site keeps what did not fit in the pack.
+/** @type {[string, string][]} */
+const FINDS = [
+  ['herbs', 'leftHerbs'],
+  ['ore', 'leftOre'],
+  ['wood', 'leftWood'],
+  ['stone', 'leftStone'],
+];
 export function gatherMist(r, c) {
-  const n = band(r.map, c) + 1;
-  const frost = r.map.divide ? c.x >= r.map.divide : r.mist.region === 'frost';
-  const total = 5 * n;
-  const room = loadInfo(r).free;
-  // Keep uncollected materials at the site, including after a reload.
-  c.leftWood ??= (frost ? 1 : 3) * n;
-  c.leftStone ??= total - c.leftWood;
-  const wood = Math.min(room, c.leftWood),
-    stone = Math.min(room - wood, c.leftStone);
-  c.leftWood -= wood;
-  c.leftStone -= stone;
-  c.open = !(c.leftWood + c.leftStone);
+  const m = r.mist,
+    n = band(r.map, c) + 1,
+    frost = r.map.divide ? c.x >= r.map.divide : m.region === 'frost',
+    wood = (frost ? 1 : 3) * n,
+    full = { ...TRIP.finds, wood, stone: 5 * n - wood };
+  full.herbs *= n;
+  full.ore = Math.floor(full.ore * n);
+  // Keep uncollected materials at the site, including after a reload. (One already half emptied
+  // on a trip from before there were herbs and ore has none.)
+  if (c.leftWood == null) for (const [res, left] of FINDS) c[left] = full[res];
+  // One at a time, whatever there is most of still: a pack with little room left takes some of
+  // everything, not only what is rare. (Wood and stone count as one thing, the wood first.)
+  const got = { herbs: 0, ore: 0, wood: 0, stone: 0 },
+    share = (/** @type {[string, string]} */ [res, left]) =>
+      res === 'wood' || res === 'stone'
+        ? (c.leftWood + c.leftStone) / (5 * n)
+        : (c[left] || 0) / full[res];
+  let room = loadInfo(r).free;
+  for (;;) {
+    const weighs = (/** @type {[string, string]} */ [res]) =>
+        fieldWeight({ ...m, [res]: m[res] + 1 }) - fieldWeight(m),
+      next = FINDS.filter(f => c[f[1]] > 0 && weighs(f) <= room).sort(
+        (a, b) => share(b) - share(a),
+      )[0];
+    if (!next) break;
+    const [res, left] = next;
+    room -= weighs(next);
+    m[res]++;
+    got[res]++;
+    c[left]--;
+  }
+  c.open = !FINDS.some(f => c[f[1]] > 0);
   if (!c.open) c.blocked = true;
-  if (!wood && !stone) return t('field.full');
-  r.mist.wood += wood;
-  r.mist.stone += stone;
-  return t('raid.mist.gathered', { wood, stone });
+  const what = ['wood', 'stone', 'herbs', 'ore']
+    .filter(k => got[k])
+    .map(k => `+${got[k]} ${RESN[k].toLowerCase()}`);
+  return what.length ? t('raid.mist.gathered', { what: what.join(' · ') }) : t('field.full');
 }
 export function mistStatus(r) {
   const m = r.mist,

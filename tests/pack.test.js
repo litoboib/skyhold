@@ -13,7 +13,7 @@ module.exports = {
           R.speed = 1;
           const m = R.mist,
             u = R.units[0];
-          Object.assign(m, { wood: 6, stone: 6, crystals: 1 });
+          Object.assign(m, { wood: 6, stone: 6, crystals: 25 });
           const hp = (u.hp -= 10);
           raidHud(true);
           document.querySelector('#rpack').click();
@@ -44,17 +44,17 @@ module.exports = {
           const before = [S.res.wood, m.frame, m.kits, m.lantern, it.durability];
           R.t = 20;
           raidFinish(true);
-          S.res.gold = 5;
+          S.manaCrystals = 5;
           return [
             ...before,
             it.durability,
             townRepair([it]),
             it.durability,
-            S.res.gold,
+            S.manaCrystals,
             townRepair([it]),
           ];
         }),
-        [7, true, 1, true, 100, 98, true, 100, 4, false],
+        [7, true, 1, true, 100, 98, true, 100, 0, false],
         'recovery and town repairs',
       );
     }),
@@ -93,11 +93,12 @@ module.exports = {
             site.open,
             site.leftWood,
             site.leftStone,
+            site.leftHerbs, // (one of the two free spaces went to its herb)
             loadInfo(R).free,
             m.kits,
           ];
         }),
-        [true, 85, false, 1, 2, 0, 0],
+        [true, 85, false, 2, 2, 0, 0, 0],
         'load limits',
       );
     }),

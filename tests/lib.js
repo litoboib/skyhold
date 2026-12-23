@@ -145,7 +145,6 @@ async function newGame(page, n = 4) {
   await page.click('[data-h="go"]');
   await page.waitForTimeout(200);
   await page.evaluate(n => {
-    S.res.gold = 9999;
     for (let i = 0; i < n; i++) summonOne();
   }, n);
 }

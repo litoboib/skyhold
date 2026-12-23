@@ -652,7 +652,7 @@ module.exports = {
           rite.star = 3;
           setFloor(rite, 60);
           for (const k in S.res) S.res[k] = 1e6;
-          S.res.essence = 1e6;
+          S.res.essence = S.manaCrystals = 1e6;
           const was = { ...PROMOTE[3] };
           PROMOTE[3].death = 100;
           const { died } = tryPromote(rite);
