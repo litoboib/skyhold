@@ -17,6 +17,8 @@ function town(coins) {
   const now = Date.now();
   Date.now = () => now;
   WANDER.find = WANDER.item = WANDER.cheer = LEISURE.spots.lodge.cheer = 0;
+  // No tax to save for: these cases look at the inn alone. (Both together: tests/rules/tax.test.js.)
+  TAX.due = 0;
   S.res.food = 5000;
   S.clearedAt = day(28, 0);
   S.hapT = day(1, 12);

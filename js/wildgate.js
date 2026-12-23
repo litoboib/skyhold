@@ -6,6 +6,7 @@ import { S, rand } from './core.js';
 import { fearful } from './units.js';
 import { relV } from './relationships.js';
 import { isGuard } from './defenses.js';
+import { inJail, jailed } from './jail.js';
 import { worldNow } from './clock.js';
 
 export const HR = 36e5; // an hour of world time
@@ -46,10 +47,16 @@ export function ingFind(by, land, season, n) {
   return got;
 }
 
-/** Out of the town, on a trip into the Mist (js/trip.js). @param {string} n */
-export const isOut = n => !!S.trip?.team.includes(n);
+/** Away from the town, on a trip into the Mist (js/trip.js). @param {string} n */
+export const isAway = n => !!S.trip?.team.includes(n);
+/**
+ * Whether nobody can call on this champion now: they are away, or in jail (js/jail.js). Every list
+ * of who is available (work, party, defence, gear, walks, talks, weddings...) asks this.
+ * @param {string} n
+ */
+export const isOut = n => isAway(n) || inJail(n);
 /** Where someone out of the town is. @param {Champion} c */
-export const outTxt = c => t('trip.isOut', { name: c.name });
+export const outTxt = c => t(jailed(c) ? 'jail.isIn' : 'trip.isOut', { name: c.name });
 export const isWorker = n => S.plots.some(p => p && (p.w || []).includes(n));
 /**
  * @param {Champion} c

@@ -33,7 +33,9 @@ import { matsHtml } from './map.js';
 import { wishHtml } from './interior.js';
 import { heroOf, heroTag } from './hero.js';
 import { figPic, figWhenReady } from './fig3d.js';
+import { taxLine, taxTag } from './taxview.js';
 import { R, RCOL } from './raid.js';
+import { jailed } from './jail.js';
 import { portal, townMoney } from './money.js';
 import { portalPrice, townEmpty } from './portal.js';
 import { draw } from './ui.js';
@@ -83,7 +85,7 @@ export function champCard(
   tag = t('units.partyTag'),
 ) {
   const c = y.c;
-  return `<button ${attrs} style="--rc:${RCOL[c.role] || '#8a7458'}" aria-label="${c.name}">${cardPic(c)}<span class="ccb"><i title="${ROLE[c.role]}">${RI[c.role] || ''}</i>${c.el ? `<i>${ELS[c.el].e}</i>` : ''}${fearful(c) ? '<i>😨</i>' : ''}${c.grief ? '<i>🖤</i>' : ''}</span>${y.loc === 'Party' ? `<span class="ccp">${tag}</span>` : ''}${mistTag(c)}<span class="ccf"><span class="ccl"><small>LV.</small>${c.lv || 1}</span><span class="ccs">${'★'.repeat(c.star)}</span><b>${heroTag(c)}${c.name}</b></span></button>`;
+  return `<button ${attrs} style="--rc:${RCOL[c.role] || '#8a7458'}" aria-label="${c.name}">${cardPic(c)}<span class="ccb"><i title="${ROLE[c.role]}">${RI[c.role] || ''}</i>${c.el ? `<i>${ELS[c.el].e}</i>` : ''}${fearful(c) ? '<i>😨</i>' : ''}${c.grief ? '<i>🖤</i>' : ''}</span>${y.loc === 'Party' ? `<span class="ccp">${tag}</span>` : ''}${mistTag(c)}<span class="ccf">${taxTag(c)}<span class="ccl"><small>LV.</small>${c.lv || 1}</span><span class="ccs">${'★'.repeat(c.star)}</span><b>${heroTag(c)}${c.name}</b></span></button>`;
 }
 // The Champions screen: a tall card for every champion (party first); tap one for their page.
 // While swapping, the cards that can take the picked champion's place are lit.
@@ -118,7 +120,7 @@ export function unitsHtml() {
     /** @type {string} */ n,
     /** @type {string | number} */ v,
   ) => `<div class="cst"><span>${ic} ${n}</span><b>${v}</b></div>`;
-  return `<div class="chead"><button class="cback" data-ugrid="1">${t('units.back')}</button></div><div class="chero"><div class="cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span></div><div class="cside"><div class="cstars" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</div><div class="cname"><span class="clv"><small>LV.</small>${c.lv || 1}<small>/${MAX_LV}</small></span><b>${heroTag(c)}${c.name}</b></div><div class="crole">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + sub : sub) : ''}</div><div class="cloc ${x.loc === 'Party' ? 'in' : ''}">${t(x.loc === 'Party' ? 'units.inParty' : 'units.inReserve')}${inMist(c.name) ? ' · ' + t('trip.away') : restLeft(c) ? ' · ' + t('trip.resting', { left: restLeft(c) }) : ''}${fearful(c) ? ' · 😨' : ''}${c.grief ? ' · 🖤' : ''}</div><div class="cstat"><div class="csh">${t('units.status')}</div>${st('❤️', t('row.health'), s.hp)}${st('⚔️', t('row.damage'), s.atk)}${st('🛡️', t('row.defense'), s.def)}${st('🎯', t('row.accuracy'), acc + '%')}${st('💥', t('row.critChance'), crit + '%')}</div></div></div>
+  return `<div class="chead"><button class="cback" data-ugrid="1">${t('units.back')}</button></div><div class="chero"><div class="cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span></div><div class="cside"><div class="cstars" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</div><div class="cname"><span class="clv"><small>LV.</small>${c.lv || 1}<small>/${MAX_LV}</small></span><b>${heroTag(c)}${c.name}</b></div><div class="crole">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + sub : sub) : ''}</div><div class="cloc ${x.loc === 'Party' ? 'in' : ''}">${t(x.loc === 'Party' ? 'units.inParty' : 'units.inReserve')}${jailed(c) ? ' · ' + t('lodge.at.jail') : inMist(c.name) ? ' · ' + t('trip.away') : restLeft(c) ? ' · ' + t('trip.resting', { left: restLeft(c) }) : ''}${fearful(c) ? ' · 😨' : ''}${c.grief ? ' · 🖤' : ''}</div>${taxLine(c)}<div class="cstat"><div class="csh">${t('units.status')}</div>${st('❤️', t('row.health'), s.hp)}${st('⚔️', t('row.damage'), s.atk)}${st('🛡️', t('row.defense'), s.def)}${st('🎯', t('row.accuracy'), acc + '%')}${st('💥', t('row.critChance'), crit + '%')}</div></div></div>
  <div class="dt"><h2 class="sr">${heroTag(c)}${c.name}</h2>
  <div class="stb" role="tablist">${[
    ['combat', t('units.tab.combat')],

@@ -16,6 +16,7 @@ import { leisureTxt, wanderHour } from './wander.js';
 import { worldNow } from './clock.js';
 import { price, spend } from './money.js';
 import { portalHour } from './portal.js';
+import { jailed } from './jail.js';
 import { restLeft } from './trip.js';
 import { backToWork } from './posts.js';
 export function bcost(k, l) {
@@ -69,6 +70,7 @@ export function jobTxt(c) {
   const gd = S.def && S.def.guards.find(x => x.n === c.name);
   if (gd) return t(gd.pat ? 'work.guardPatrol' : 'work.guardWatch');
   if (S.lodge && S.lodge.chefs.includes(c.name)) return t('work.chef');
+  if (jailed(c)) return t('lodge.at.jail');
   if (isOut(c.name)) return t('trip.away');
   const p = S.plots.find(p => p && (p.w || []).includes(c.name));
   return p

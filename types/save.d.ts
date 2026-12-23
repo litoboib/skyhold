@@ -65,8 +65,27 @@ interface HoldResident {
   declined?: number;
   quest?: { kind: string; goal: string; who?: string; done?: boolean; claimed?: boolean };
 }
+/** A day that decides over a champion (js/tax.js), in world time: their next bill is due. */
+interface TaxDay {
+  at: number;
+  /** when the player was asked about it, a day before, because nobody had paid... */
+  told?: number;
+  /** ...and the hours the town must still live before it can be too late */
+  hours?: number;
+}
+/** A champion's time in jail (js/jail.js); `at` is its end. */
+interface JailTerm extends TaxDay {
+  /** the crystals somebody must pay for them to walk free */
+  debt: number;
+  /** the town news has told that a week is left */
+  warned?: boolean;
+}
 interface Champion {
   life?: HoldResident;
+  /** Their next tax bill. Missing in jail, and for someone new until the town's next hour. */
+  tax?: TaxDay;
+  /** They are in jail for the tax they could not pay. */
+  jail?: JailTerm;
   recoveringUntil?: number;
   /** World time until which they rest from a trip into the Mist: they cannot go on another. */
   restUntil?: number;
@@ -347,6 +366,8 @@ interface Save {
   fallen?: { n: string; r: string; L: number; town?: number }[];
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
   slain?: { n: string; L: number; town?: number }[];
+  /** Who was synthesized at the end of their month in jail, until the player has read it. */
+  jailGone?: string[];
   legendNew?: boolean;
   /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;

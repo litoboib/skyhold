@@ -1,4 +1,5 @@
-// A home of their own and the inn: no night to pay, a bed free for someone else, a better mood.
+// A home of their own and the inn: no night to pay, a bed free for someone else, a better mood;
+// and what the jail does to it.
 const { withGame, eq } = require('./lib');
 
 const town = (n, fn) =>
@@ -41,6 +42,24 @@ module.exports = {
         return [...out, a.hap >= 85, b.hap < 60];
       });
       eq(r, [[100, 80, false, true], ['home', 'home', true], 1, 1, true, true], 'at home');
+    }),
+  'whoever is in jail keeps their home but eats nothing there, and is not given one': () =>
+    town(2, async game => {
+      const r = await game.evaluate(() => {
+        const [, a, b, c] = allC();
+        giveHome(0, a);
+        S.res.food = 100;
+        for (const x of [a, b]) x.jail = { at: worldNow() + 30 * 864e5, debt: 900 };
+        homesHour(worldNow());
+        const out = [S.res.food, isHome(a), sleeps(a), giveHome(1, b), townMoney()];
+        // Their husband or wife can be, and it is theirs too once they are free.
+        Object.assign(b.life, { partner: c.name, married: true });
+        Object.assign(c.life, { partner: b.name, married: true });
+        out.push(giveHome(1, c), isHome(b), sleeps(b));
+        delete b.jail;
+        return [...out, sleeps(b)];
+      });
+      eq(r, [100, true, 'jail', false, 7500, true, true, 'jail', 'home'], 'the jail');
     }),
   'someone dissolved leaves their home at once to their husband or wife, or empty': () =>
     town(2, async game => {

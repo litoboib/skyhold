@@ -4,11 +4,12 @@ import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonNow } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
 import { COST, PAY, TOURNAMENT } from './economy.js';
-import { spare } from './lodge.js';
+import { keepForTax, spare } from './lodge.js';
 import { buy, goods, sell } from './market.js';
 import { earn, pays, townGain } from './money.js';
 import { homeLoss } from './homes.js';
 import { t } from './text.js';
+import { jailed } from './jail.js';
 
 export const origins = {
   Cheerful: [
@@ -202,7 +203,7 @@ export function socialHour(time) {
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
       // Wages come from local customers, never silently spend the town's crystals.
-      if (hr === 12 || hr === 17) earn(c, PAY.day / 2);
+      if (PAY.at.includes(hr)) earn(c, PAY.day / PAY.at.length);
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
       // Nothing to pay: a bed at the inn comes with its meals (innNight in js/lodge.js).
@@ -210,7 +211,12 @@ export function socialHour(time) {
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && spare(c) >= COST.nook && !p.room && pays(c, COST.nook)) {
+    } else if (
+      hr === 14 &&
+      spare(c, keepForTax(c, time)) >= COST.nook &&
+      !p.room &&
+      pays(c, COST.nook)
+    ) {
       p.activity = 'Shopping';
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);
       progress(c, 'room');
@@ -319,6 +325,7 @@ export function townAction(action, c, b, key = '', n = 0) {
     );
   }
   if (!c || !people.includes(c)) return 'Choose a champion.';
+  if (jailed(c)) return t('jail.isIn', { name: c.name });
   const p = resident(c);
   if (action === 'accept' && !p.quest) {
     const { kind, goal, who } = ambition(c);
@@ -392,6 +399,7 @@ export function townAction(action, c, b, key = '', n = 0) {
       c.name + ' hosted the ' + daySeason() + ' feast. Everyone at home gained up to 4 happiness.',
     );
   }
+  if (b && jailed(b)) return t('jail.isIn', { name: b.name });
   if (!b || c === b || !people.includes(b) || isOut(b.name)) return 'Unavailable right now.';
   const other = resident(b),
     v = relV(c.name, b.name);

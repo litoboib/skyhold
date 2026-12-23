@@ -162,8 +162,10 @@ module.exports = {
 
   // The proof the plan asked for before the Wildgate closed (docs/proposals/NEXT_DECISIONS.md, 5b).
   // The town starts from nothing and gathers its wood and stone in the goblin town, going there
-  // only when it is short of them; nobody goes on a trip, which would bring more.
-  'a town that never uses the Wildgate brews and forges for 30 days': () =>
+  // only when it is short of them; nobody goes on a trip, which would bring more. Everyone has work
+  // from the first day, in a building or on guard, so everyone pays the tax three times by
+  // themselves (docs/proposals/ECONOMY.md: nobody may be lost with steady work).
+  'a town that never uses the Wildgate brews, forges and pays every tax for 90 days': () =>
     withGame({ seed: 'town' }, async game => {
       await game.found(2);
       const r = await game.evaluate(() => {
@@ -174,8 +176,9 @@ module.exports = {
           at = k => S.plots.find(p => p?.k === k),
           made = k => at(k)?.made || 0,
           days = [];
-        let battles = 0;
-        for (let day = 0; day < 30; day++) {
+        let battles = 0,
+          asked = 0;
+        for (let day = 0; day < 91; day++) {
           const missing = () => want.filter(k => !at(k)),
             next = missing()[0];
           if (next ? !afford(bcost(next, 0)) : S.res.wood < 10) {
@@ -198,19 +201,24 @@ module.exports = {
           work('apoth', S.res.herbs >= 6);
           work('smithy', S.res.ore >= 6);
           for (const k of want) work(k);
+          for (const n of free) S.def.guards.push({ n, pat: true });
           for (let h = 0; h < 24; h++) {
             setWorld(worldNow() + 36e5);
             hapTick();
             jobFix();
+            asked += taxAsk().length;
           }
-          days.push([made('apoth'), made('smithy')]);
+          days.push([made('apoth'), made('smithy'), battles]);
         }
         return {
+          month: days[29],
           battles,
-          potions: S.res.potion,
           forged: made('smithy'),
           stash: S.stash.length,
-          late: days[29].map((n, i) => n - days[19][i]),
+          late: days[89].map((n, i) => n - days[79][i]),
+          asked,
+          bills: allC().map(c => Math.round((c.tax.at - worldNow()) / 864e5)),
+          jail: allC().filter(jailed).length + (S.jailGone || []).length,
           fallen: (S.fallen || []).length,
           gate: [S.exp || null, S.lastExp || null, S.trip || null],
         };
@@ -218,9 +226,11 @@ module.exports = {
       eq(r.gate, [null, null, null], 'nobody went out');
       // What the plan promised: about 3 potions and 2 pieces of gear a day, a gardener and a
       // quarry worker giving 6 herbs and 6 ore. The first days go to building it all.
-      ok(r.potions >= 80 && r.forged >= 50, `${r.potions} potions, ${r.forged} pieces of gear`);
+      ok(r.month[0] >= 80 && r.month[1] >= 50, 'potions and gear in the first month: ' + r.month);
       ok(r.stash >= r.forged, 'what the smith forged is in the stash: ' + r.stash);
       ok(r.late[0] >= 28 && r.late[1] >= 18, 'and it goes on: the last ten days made ' + r.late);
-      ok(r.battles <= 8 && !r.fallen, `${r.battles} short battles, ${r.fallen} fallen`);
+      ok(r.month[2] <= 8 && !r.fallen, `${r.month[2]} short battles, ${r.fallen} fallen`);
+      // Three bills of 1,000 each, and the next comes in 29 days: nobody was even asked about.
+      eq([r.asked, r.jail, r.bills], [0, 0, [29, 29, 29, 29, 29]], 'asked, in jail, next bills');
     }),
 };

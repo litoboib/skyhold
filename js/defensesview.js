@@ -10,16 +10,18 @@ import { matsHtml } from './map.js';
 import { pickNote, waitNote, waitTxt } from './townview.js';
 import { dropPost, waiting } from './posts.js';
 import { draw } from './ui.js';
+import { bindHall, hallTabs, jailHtml } from './jailview.js';
 import { dmul, gBonus, gSlots, guardEligible, wallCost } from './defenses.js';
 
 export function defHtml() {
+  if (UI.jail) return jailHtml();
   have(S.def);
   const D = S.def,
     sl = gSlots(),
     gs = D.guards,
     aw = waiting('guard'),
     dm = Math.round((1 - dmul()) * 100);
-  let h = `<div class="sth"><h2 style="margin:0">${t('def.title')}</h2><button class="chip" id="dfb">${t('wild.backToTown')}</button></div><p class="syp">${t('def.intro')}</p>`;
+  let h = `<div class="sth"><h2 style="margin:0">${t('def.title')}</h2><button class="chip" id="dfb">${t('wild.backToTown')}</button></div>${hallTabs()}<p class="syp">${t('def.intro')}</p>`;
   if (UI.dmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.dmsg}</div>`;
   h += `<div class="lgs"><div><b>${t('walk.lv', { l: D.wall })}</b><small>${t('def.walls')}</small></div><div><b>−${dm}%</b><small>${t('def.breakDmg')}</small></div><div><b>${gs.length}/${sl}</b><small>${t('def.guards')}</small></div></div>`;
   h +=
@@ -67,8 +69,10 @@ export function bindDef(el) {
     UI.tab = 'town';
     UI.dsel = null;
     UI.dmsg = '';
+    UI.jail = false;
     draw();
   };
+  bindHall(el);
   el.querySelectorAll('[data-ds]').forEach(
     b =>
       (b.onclick = () => {

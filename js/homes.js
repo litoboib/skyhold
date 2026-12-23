@@ -14,6 +14,7 @@ import { worldNow } from './clock.js';
 import { dayId, reportTown } from './hold.js';
 import { townPay } from './money.js';
 import { isOut } from './wildgate.js';
+import { jailed } from './jail.js';
 
 export const HOMES = {
   count: 6,
@@ -107,15 +108,20 @@ export function homeCost(i) {
   return h === null ? HOMES.price : h && !h.who.length ? 0 : null;
 }
 /**
- * Who can be given a home: every champion without one, each with their husband or wife. (Someone
- * just married to a home owner moves in there within the hour.)
+ * Who can be given a home: every champion without one, each with their husband or wife, but not
+ * someone in jail alone. (Someone just married to a home owner moves in there within the hour.)
  * @returns {Champion[][]}
  */
 export function homeSeekers() {
   const all = allC();
   return all
     .map(c => [c, spouse(c)].filter(x => !!x))
-    .filter(two => !two.some(isHome) && !(two[1] && all.indexOf(two[1]) < all.indexOf(two[0])));
+    .filter(
+      two =>
+        !two.some(isHome) &&
+        !two.every(jailed) &&
+        !(two[1] && all.indexOf(two[1]) < all.indexOf(two[0])),
+    );
 }
 /**
  * The player gives house i to champion c, whose husband or wife moves in too. The town pays, if the

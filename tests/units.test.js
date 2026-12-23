@@ -4,7 +4,7 @@ const { withPage, newGame, started, ok, eq } = require('./lib');
 const PHONE = { viewport: { width: 640, height: 360 }, touch: true, seed: 'units' };
 // Opens a champion's page as the player finds it, with everyone ready for promotion.
 const ready = () => {
-  S.manaCrystals = 1000;
+  S.manaCrystals = 5000;
   S.res.essence = 5000;
   allC().forEach(c => Object.assign(c, { star: 1, fl: 30 }));
   UI.view = 'game';
@@ -420,7 +420,7 @@ module.exports = {
         UI.view = 'game';
         UI.tab = 'town';
         draw();
-        const first = byId('main').textContent.includes('your hero, has fallen'),
+        const first = byId('main').textContent.includes('your hero, is gone for good'),
           tip = byId('fsay').textContent;
         return [first, tip === t('tip.breakLost')];
       });
