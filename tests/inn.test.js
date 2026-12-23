@@ -16,7 +16,7 @@ module.exports = {
         Object.assign(S.res, { wood: 200, stone: 140 });
         const [cook, guest, broke] = S.champs;
         resident(cook).coin = resident(broke).coin = 0;
-        resident(guest).coin = 7;
+        resident(guest).coin = 70;
         S.lodge.chefs = [];
         S.lodge.rooms = [];
         lodgeFix();
