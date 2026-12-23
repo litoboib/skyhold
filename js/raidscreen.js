@@ -43,7 +43,8 @@ on('raid:close', () => {
 });
 import { loadInfo, fieldRecipes, craft } from './pack.js';
 import { mistStatus, nightAt, span } from './mist.js';
-import { trip, tripLeave, tripRun } from './trip.js';
+import { trip, tripLeave, tripRun, watching } from './trip.js';
+import { clockHeld, worldNow } from './clock.js';
 import { byItself } from './tripmind.js';
 import { reportHtml, reportRead } from './tripview.js';
 
@@ -316,9 +317,11 @@ export function raidOpen() {
     // Asked for first, so one bad frame cannot freeze the battle (closing it cancels this).
     R.raf = requestAnimationFrame(loop);
     // Held upright, the phone shows only the page asking to turn it: the fight waits as it stands,
-    // like a pause. (A trip into the Mist goes on by the world's time, seen or not: js/trip.js.)
-    if (!R.mist && turnShown()) {
+    // like a pause. On a trip into the Mist the whole world waits with it (below); its clock is
+    // still read, so that the time that went by here is never owed.
+    if (turnShown()) {
       R.last = now;
+      if (R.mist) worldNow();
       return;
     }
     if (gfxSkip(now, R.last, true)) return;
@@ -345,6 +348,7 @@ export function raidOpen() {
   };
   R.raf = requestAnimationFrame(loop);
 }
+clockHeld(() => watching() && !!trip() && turnShown());
 // Keep the original buttons, badges and any custom pictures in place.
 function nextFace(/** @type {HTMLElement} */ box) {
   const i = Number(box.dataset.nextFace);

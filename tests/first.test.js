@@ -310,6 +310,64 @@ module.exports = {
       for (const mode of ['town', 'break'])
         ok((await fought(mode, true)) === (await fought(mode, false)), mode + ': the same fight');
     },
+  'a trip being watched waits while the phone is upright, and the whole world waits with it':
+    async () => {
+      // The same trip twice, once with a while upright. The test moves the phone's clock itself.
+      const out = async (turn, speed = 1) => {
+        let seen;
+        await withPage(phone(SMALL), async page => {
+          await page.evaluate(speed => {
+            SET.gfx = 'high';
+            SET.t3d = false;
+            S.heroAsked = true;
+            summon();
+            S.res.food = 60;
+            let due = [],
+              now = performance.now(),
+              date = Date.UTC(2026, 5, 1, 8);
+            Date.now = () => date;
+            setWorld(date);
+            window.requestAnimationFrame = f => due.push(f);
+            window.frames16 = n => {
+              while (n--) {
+                const run = due;
+                due = [];
+                now += 16;
+                date += 16;
+                run.forEach(f => f(now));
+              }
+            };
+            fight(1, {});
+            R.last = now;
+            R.speed = speed;
+          }, speed);
+          const frames = n =>
+            page.evaluate(n => {
+              window.frames16(n);
+              worldNow();
+              return JSON.stringify([
+                S.wt,
+                S.res,
+                R.speed,
+                R.t,
+                R.units.map(u => [u.name, u.x, u.y, u.hp, u.mp, u.hunger, !!u.dead]),
+                R.gobs.map(g => [g.x, g.y, g.hp, !!g.dead]),
+              ]);
+            }, n);
+          const before = await frames(200);
+          if (turn) {
+            await page.setViewportSize({ width: 360, height: 640 });
+            ok((await frames(600)) === before, 'nothing moved, and no time went by');
+            await page.setViewportSize(SMALL);
+          }
+          seen = await frames(400);
+          eq(seen !== before, speed > 0, 'it goes on, unless it was paused');
+        });
+        return seen;
+      };
+      ok((await out(true)) === (await out(false)), 'the same trip, at the same hour');
+      ok((await out(true, 0)) === (await out(false, 0)), 'a paused one stays paused');
+    },
   'abandoning the town asks first, and a double tap never does it': () =>
     withPage(phone(SMALL), async page => {
       await page.evaluate(() => {
