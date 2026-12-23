@@ -5,7 +5,7 @@ import { on } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { BLD } from './buildings.js';
 import { S, afford, save, allC } from './core.js';
-import { UI, byId } from './dom.js';
+import { UI, byId, fitNames } from './dom.js';
 import { wxNow } from './weather.js';
 import { allUnits, promoInfo, shortHanded, tryPromote } from './units.js';
 import {
@@ -322,6 +322,7 @@ function tabs() {
 }
 // Says why the picked champion cannot join the party, by the button that asked.
 /** @param {string} why */
+  fitNames(byId('game'));
 function refuse(why) {
   leaveScreen();
   UI.swmsg = why;

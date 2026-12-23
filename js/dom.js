@@ -126,6 +126,29 @@ export function fitCanvas(cv, W, H, dpr) {
   cv.width = Math.round(W * dpr);
   cv.height = Math.round(H * dpr);
 }
+/** Measures words for fitNames. @type {CanvasRenderingContext2D | null} */
+let pen = null;
+/**
+ * A long name never breaks in the middle of a word: css/champs.css makes it smaller until its
+ * longest word (--w wide, in letter heights) fits, and on a card it goes under the level (.long).
+ * @param {HTMLElement} root
+ */
+export function fitNames(root) {
+  const g = (pen ||= ctx2d(document.createElement('canvas'))),
+    names = [...root.querySelectorAll('.ccf b, .cname b, .dname b')].filter(b => b.clientWidth);
+  // Read them all first, then change them, so the page is laid out once.
+  const wide = names.map(b => {
+    const { fontFamily, fontSize } = getComputedStyle(b);
+    g.font = '700 100px ' + fontFamily;
+    const words = (b.textContent || '').split(/\s+|(?<=-)/),
+      w = Math.max(...words.map(x => g.measureText(x).width)) / 100;
+    return { w, long: w * parseFloat(fontSize) > b.clientWidth };
+  });
+  names.forEach((b, i) => {
+    b.style.setProperty('--w', wide[i].w.toFixed(3));
+    b.classList.toggle('long', wide[i].long);
+  });
+}
 // A canvas's 2D drawing surface (a canvas always has one unless it already draws in 3D).
 /** @param {HTMLElement} cv a canvas */
 export function ctx2d(cv) {

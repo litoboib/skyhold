@@ -434,6 +434,53 @@ module.exports = {
       }
       ok(/Exploring · 2h \d+m/.test(r.page), 'their page: ' + r.page);
     }),
+  'a long name is never broken inside a word, at any text size or level': () =>
+    withPage(PHONE, async page => {
+      await newGame(page, 4);
+      const bad = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const out = [];
+        // Words of name e that run over more than one line, or out of their place.
+        const look = (where, q) => {
+          draw();
+          for (const e of document.querySelectorAll(q)) {
+            const text = [...e.childNodes].find(n => n.nodeType === 3 && n.data.trim()),
+              box = e.parentElement.getBoundingClientRect(),
+              r = document.createRange();
+            for (const m of text.data.matchAll(/[^\s-]+-?/g)) {
+              r.setStart(text, m.index);
+              r.setEnd(text, m.index + m[0].length);
+              const lines = [...r.getClientRects()];
+              if (lines.length !== 1 || lines[0].left < box.left || lines[0].right > box.right)
+                out.push(`${where}: ${m[0]}`);
+            }
+            if (parseFloat(getComputedStyle(e).fontSize) < 9) out.push(where + ': too small');
+          }
+        };
+        UI.view = 'game';
+        S.bench[0].name = 'Fennwyn 213';
+        for (const name of ['Maximiliananna', 'Jean-Bartholom', 'Wilhelmina Mae'])
+          for (const ts of ['1', '1.3'])
+            for (const lv of [1, 100]) {
+              const as = [name, ts, lv].join(' ');
+              S.champs[0].name = S.heroName = name;
+              allC().forEach(c => (c.lv = lv));
+              document.documentElement.style.setProperty('--ts', ts);
+              UI.usel = 0;
+              UI.tab = 'units';
+              UI.ugrid = true;
+              look('cards ' + as, '#units .ccf b');
+              UI.ugrid = false;
+              look('page ' + as, '#units .cname b');
+              UI.tab = 'party';
+              look('party ' + as, '#partyv .ccf b');
+              UI.tab = 'inv';
+              look('inventory ' + as, '#stashv .dname b');
+            }
+        return out;
+      });
+      eq(bad, [], 'broken names');
+    }),
   'a picked piece shows its buttons at once, on the Gear page and in the Inventory': () =>
     withPage(PHONE, async page => {
       await newGame(page, 0);
