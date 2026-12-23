@@ -19,19 +19,19 @@ Status: **decided by the owner, 23 December 2026.** It replaces the amounts in N
 A champion earned 120 a month. Owing 1,000, every one of them would be jailed at the first bill, so
 what is earned and what things cost both go up.
 
-| What                                       | Before          | Now                                                                  |
-| ------------------------------------------ | --------------- | -------------------------------------------------------------------- |
-| A day's work                               | 4               | **60**                                                               |
-| A night at the inn                         | 2               | **20**                                                               |
-| Tax                                        | 7 every 7 days  | **1,000 every 30 days**                                              |
-| Prices (buildings, promotions, repairs...) | gold price ÷ 5  | **gold price × 5** (25 times as much)                                |
-| A first trip brings home                   | about 150       | **about 3,750**, a third for the party                               |
-| Mist bosses, contracts, promises           |                 | **25 times as much**                                                 |
-| A win in the goblin town                   | about 10        | **60 for the first each day, then half each time** (to be confirmed) |
-| A new champion, for each living in town    | 30, at least 60 | **750, at least 1,500**                                              |
-| The portal's own draw, fewer than 3 free   | 6 a day         | **150 a day**                                                        |
-| A home                                     | 60              | **1,500**, from the town                                             |
-| Gold in an old save                        | 10 gold = 1     | **2 gold = 5** (worth the same as before)                            |
+| What                                       | Before          | Now                                                |
+| ------------------------------------------ | --------------- | -------------------------------------------------- |
+| A day's work                               | 4               | **60**                                             |
+| A night at the inn                         | 2               | **20**                                             |
+| Tax                                        | 7 every 7 days  | **1,000 every 30 days**                            |
+| Prices (buildings, promotions, repairs...) | gold price ÷ 5  | **gold price × 5** (25 times as much)              |
+| A first trip brings home                   | about 150       | **about 3,750**, a third for the party             |
+| Mist bosses, contracts, promises           |                 | **25 times as much**                               |
+| A win in the goblin town                   | about 10        | **60 for the first each day, then half each time** |
+| A new champion, for each living in town    | 30, at least 60 | **750, at least 1,500**                            |
+| The portal's own draw, fewer than 3 free   | 6 a day         | **150 a day**                                      |
+| A home                                     | 60              | **1,500**, from the town                           |
+| Gold in an old save                        | 10 gold = 1     | **2 gold = 5** (worth the same as before)          |
 
 **What a champion has at the end of a month:**
 
@@ -48,7 +48,7 @@ pays (60), once the price has settled. Buying must always cost more than selling
 day and from one day to the next, so that nobody gets rich by buying and selling back. The price
 falls with every sale and has no lower limit, so selling a hoard at once brings little.
 
-**The goblin town (not confirmed by the owner yet).** It can be won again and again, 2 to 5 minutes
+**The goblin town (confirmed by the owner, 23 December).** It can be won again and again, 2 to 5 minutes
 each time (measured). At 25 times today's pay, four wins would cover a champion's tax. So the first
 win of a day pays 60 and each further win that day half of the one before.
 
