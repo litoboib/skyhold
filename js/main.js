@@ -10,12 +10,13 @@ import { addCls, climbFix } from './units.js';
 import { ensureInv } from './inventory.js';
 import { hapTick, lodgeFix } from './lodge.js';
 import { hpFix, jobFix, maxHp } from './town.js';
-import { expTick } from './wildgate.js';
+import { gateHome } from './gatehome.js';
 import { checkBreak, defFix, left } from './defenses.js';
 import { claimRelic, partyCap } from './combat.js';
 import { buryLater, buryLeft } from './burial.js';
 import { retryNotes } from './deathnote.js';
 import { recoverMist } from './mistrecovery.js';
+import { backToWork } from './posts.js';
 import { R, maybeDefend } from './raid.js';
 import { skipDays } from './portal.js';
 import { oneWindow } from './onewindow.js';
@@ -183,16 +184,19 @@ S.res.food = S.res.food ?? 40;
 S.res.herbs = S.res.herbs || 0;
 S.res.ore = S.res.ore || 0;
 S.res.potion = S.res.potion || 0;
+// A team out of the Wildgate in an old save is home again (js/gatehome.js).
+const gate = gateHome();
+if (gate) lobbyNote(gate);
 lodgeFix();
 hpFix();
 defFix();
 jobFix();
 hapTick();
-expTick();
 climbFix();
 UI.sel = partyCap();
 draw();
 recoverMist();
+backToWork(); // (a battle that was on when the game closed is over)
 finishLoad();
 // The second place the death notes are kept answers a moment later (js/deathnote.js). A dungeon
 // break waits for it, though not for long.
@@ -213,8 +217,8 @@ document.addEventListener('visibilitychange', () => {
   clockPause();
   if (S.started && (!UI.busy || trip())) save();
 });
-// The town's hours: production, happiness, expeditions and the dungeon's own clock.
-const hours = () => [checkBreak(), hapTick(), expTick()].some(Boolean);
+// The town's hours: production, happiness and the dungeon's own clock.
+const hours = () => [checkBreak(), hapTick()].some(Boolean);
 setInterval(() => {
   if (document.hidden || RUN.closed) return;
   worldNow();

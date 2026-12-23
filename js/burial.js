@@ -1,6 +1,6 @@
 // Every death passes through here: in a battle, defending the town, on a trip into the Mist (by a
 // monster or by hunger) and in the promotion rite. The fallen never return.
-//   die(c, how)       someone dies in the town itself (the promotion rite; later, the tax)
+//   die(c, how)       someone dies in the town itself (the promotion rite)
 //   fellInBattle(r)   someone has fallen in a battle that is still going on: saved at once
 //   bury(dead, how)   the burial itself, for the ends of battles and trips
 //   buryLeft(), buryLater()   as the game opens: whoever is known to have fallen but is alive in

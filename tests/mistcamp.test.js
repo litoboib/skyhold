@@ -5,9 +5,7 @@ module.exports = {
       await newGame(page, 0);
       await page.evaluate(() => {
         SET.town = 'map';
-        UI.tab = 'town';
-        UI.msel = 'portal';
-        UI.sel = 1;
+        UI.tab = 'wild';
         S.res.wood = 5;
         S.res.food = 40;
         S.manaCrystals = 50;

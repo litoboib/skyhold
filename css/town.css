@@ -152,9 +152,6 @@
 .sbp.wreck .sbi {
   filter: grayscale(0.85) brightness(0.75);
 }
-.sbp.gopen .sbi {
-  box-shadow: 0 0 10px #8dffa8;
-}
 .sbp .hpb {
   position: relative;
   left: 0;
@@ -508,6 +505,29 @@ button.skc {
   font-size: calc(13px * var(--ts, 1));
   color: var(--mute);
   margin: 6px 0;
+}
+/* The Explorers' Guild: who goes, and beside them what they pack. */
+.guild {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0 14px;
+  align-items: start;
+}
+.guild > section:first-child {
+  position: sticky;
+  top: 0;
+}
+.guild .party {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 8px;
+}
+@media (max-width: 480px) {
+  .guild {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guild > section:first-child {
+    position: static;
+  }
 }
 .lgs {
   display: grid;

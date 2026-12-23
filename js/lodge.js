@@ -9,7 +9,10 @@ import { S, afford, allC, have, rand, save } from './core.js';
 import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
 import { worldNow } from './clock.js';
+import { jailed } from './jail.js';
+import { taxHour, taxPace } from './tax.js';
 import { dayId, resident } from './hold.js';
+import { homeMood, homeText, isHome } from './homes.js';
 import { pays, purse, spend } from './money.js';
 import { inMist } from './trip.js';
 import { isOut } from './wildgate.js';
@@ -55,23 +58,23 @@ export const nightOf = (/** @type {number} */ time) =>
  * Where champion c sleeps instead of at the inn or in its stable: the only place that says so.
  * They are never asked to pay for a bed, their old one is free for someone else, and the inn's
  * pantry does not feed them. '' for everyone else, whom the evening asks (innNight).
- * Still to come, a line each: a home of their own ('home': isHome in js/homes.js) and the jail
- * ('jail': js/tax.js).
  * @param {Champion} c
- * @returns {'' | 'mist' | 'kitchen'}
+ * @returns {'' | 'jail' | 'mist' | 'home' | 'kitchen'}
  */
 export function elsewhere(c) {
+  if (jailed(c)) return 'jail';
   if (inMist(c.name)) return 'mist';
+  if (isHome(c)) return 'home';
   if (S.lodge?.chefs.includes(c.name)) return 'kitchen';
   return '';
 }
 /**
  * The crystals champion c should have put aside for their tax by now: a thirtieth of it for each
- * day gone by. Whoever would fall behind that by paying for a bed sleeps in the stable. There is
- * no tax yet, so nothing (js/tax.js will say: taxPace).
- * @param {Champion} c
+ * day gone by (taxPace in js/tax.js). Whoever would fall behind that by paying for a bed sleeps in
+ * the stable.
+ * @param {Champion} c @param {number} [time] the hour it is, when the town is catching up
  */
-export const keepForTax = c => 0;
+export const keepForTax = (c, time) => taxPace(c, time);
 /**
  * What champion c can spend and still pay for tonight's bed and be on time with the tax.
  * @param {Champion} c @param {number} [tax]
@@ -117,7 +120,7 @@ export function innNight(time = worldNow()) {
     const p = resident(c),
       own = L.rooms.indexOf(c.name),
       bed = own >= 0 ? own : L.rooms.indexOf(null),
-      why = bedWhy(c) || (bed < 0 ? 'full' : '');
+      why = bedWhy(c, keepForTax(c, time)) || (bed < 0 ? 'full' : '');
     p.night = night;
     if (!why && pays(c, INN.night)) {
       L.rooms[bed] = c.name;
@@ -130,9 +133,9 @@ export function innNight(time = worldNow()) {
 }
 /**
  * Where champion c sleeps: a bed at the inn, its kitchen (the cooks), the stable, or out in the
- * Mist. 'evening': home since the last evening, so they have not been asked yet.
+ * Mist, in jail, or in a home of their own. 'evening': back since the last evening, so not asked yet.
  * @param {Champion} c
- * @returns {'mist' | 'kitchen' | 'bed' | 'stable' | 'evening'}
+ * @returns {'jail' | 'mist' | 'home' | 'kitchen' | 'bed' | 'stable' | 'evening'}
  */
 export function sleeps(c, time = S.hapT || worldNow()) {
   const other = elsewhere(c);
@@ -142,7 +145,9 @@ export function sleeps(c, time = S.hapT || worldNow()) {
 }
 /** Where champion c sleeps, and why it is the stable. @param {Champion} c */
 export function homeTxt(c) {
-  return t('lodge.at.' + sleeps(c), {
+  const where = sleeps(c);
+  if (where === 'home') return homeText(c);
+  return t('lodge.at.' + where, {
     n: (S.lodge?.rooms.indexOf(c.name) ?? 0) + 1,
     why: t('lodge.why.' + (c.life?.stable?.why || 'poor'), { cost: INN.night }),
     hour: INN.opens - 12,
@@ -170,9 +175,10 @@ function hapBase(c, time) {
     where = sleeps(c, time);
   // The inn has no say yet over someone away in the Mist, or back since the last evening.
   if (where === 'mist' || where === 'evening') return null;
+  if (where === 'home') return homeMood(c);
   if (L.hp <= 0) return 40;
   if (where === 'kitchen') return 60;
-  if (where !== 'bed') return 40; // (the stable; a home of their own will be better)
+  if (where !== 'bed') return 40; // (the stable)
   const res = innGuests(),
     k = res.indexOf(c.name);
   return k < chefCap() && L.fedOK !== false
@@ -209,6 +215,7 @@ export function hapTick() {
       const r0 = c.rs ?? 50;
       c.rs = r0 + (50 - r0) * 0.03;
     });
+    taxHour(time);
   }
   save();
   return true;
@@ -238,10 +245,11 @@ export const lodgeCost = n => ({
   crystals: COST.inn * (n - 1),
 });
 /** Beds nobody needs: every champion in town takes one, or will when they are home from the Mist,
- * but not those who live somewhere else (the cooks in the kitchen). */
+ * but not those who live somewhere else (the cooks in the kitchen, a home of their own). */
 export const freeBeds = () =>
   S.lodge
-    ? INN.beds * S.lodge.lv - allC().filter(c => ['', 'mist'].includes(elsewhere(c))).length
+    ? INN.beds * S.lodge.lv -
+      allC().filter(c => !isHome(c) && ['', 'mist'].includes(elsewhere(c))).length
     : 0;
 export const chefCap = () =>
   (S.lodge?.chefs || []).filter(Boolean).reduce((a, n) => {

@@ -150,7 +150,7 @@ export const TRIP = {
 };
 // Dungeon breaks: when the break timer runs out, part of the next uncleared level's monsters
 // climb out and march on the town, in waves. Every champion in town defends (not chefs, workers
-// or anyone on an expedition). These fights give no levels, loot or drops. Monsters that reach
+// or anyone on a trip). These fights give no levels, loot or drops. Monsters that reach
 // the town gate kill residents and damage buildings (walls and watchtowers soften the damage).
 export const BREAK = {
   share: 0.25, // of the level's monsters that invade (never its boss)

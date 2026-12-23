@@ -347,8 +347,8 @@ module.exports = {
         sqMeet(TW.men.find(m => m.c === dead));
         tab('tu');
         S.bench = S.bench.filter(c => c !== dead);
-        const c = { ...newRecruit(), idle: { k: 'wander', h: 9 } };
-        S.bench.push(c);
+        const c = newcomer();
+        c.idle = { k: 'wander', h: 9 };
         tab('tt');
         return {
           dead: names().includes(dead.name),

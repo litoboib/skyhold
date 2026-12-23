@@ -1,13 +1,15 @@
 // Persistent town life. Outcomes use the local calendar and roster, never the battle dice.
 import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
-import { isOut, seasonAt } from './wildgate.js';
+import { isOut, seasonNow } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
 import { COST, PAY, TOURNAMENT } from './economy.js';
-import { spare } from './lodge.js';
+import { keepForTax, spare } from './lodge.js';
 import { buy, goods, sell } from './market.js';
-import { earn, pays, townGain } from './money.js';
+import { pays, townGain } from './money.js';
+import { homeLoss } from './homes.js';
 import { t } from './text.js';
+import { jailed, wage } from './jail.js';
 
 export const origins = {
   Cheerful: [
@@ -65,7 +67,7 @@ export const dayId = (time = worldNow()) => {
   const d = new Date(time);
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 };
-export const daySeason = () => seasonAt(Math.floor(worldNow() / 3600000)).n;
+export const daySeason = () => seasonNow();
 export const guests = [
   ['Nell · Seed merchant', 'The roots hold better if you mix stone dust into the soil.', 'herbs'],
   ['Bram · Retired duelist', 'My left shoulder dips before I swing. Watch for it.', 'stone'],
@@ -134,6 +136,7 @@ export function townMeal(a, b) {
 }
 // Champion c has left the town for good: whoever they were courting or married to is single.
 export function partWays(c) {
+  homeLoss(c); // (their husband or wife keeps their home: before the marriage is struck off)
   const life = allC().find(x => x !== c && x.name === c.life?.partner)?.life;
   if (!life || life.partner !== c.name) return;
   delete life.partner;
@@ -200,7 +203,7 @@ export function socialHour(time) {
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
       // Wages come from local customers, never silently spend the town's crystals.
-      if (hr === 12 || hr === 17) earn(c, PAY.day / 2);
+      if (PAY.at.includes(hr)) wage(c, PAY.day / PAY.at.length, time);
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
       // Nothing to pay: a bed at the inn comes with its meals (innNight in js/lodge.js).
@@ -208,7 +211,12 @@ export function socialHour(time) {
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && spare(c) >= COST.nook && !p.room && pays(c, COST.nook)) {
+    } else if (
+      hr === 14 &&
+      spare(c, keepForTax(c, time)) >= COST.nook &&
+      !p.room &&
+      pays(c, COST.nook)
+    ) {
       p.activity = 'Shopping';
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);
       progress(c, 'room');
@@ -317,6 +325,7 @@ export function townAction(action, c, b, key = '', n = 0) {
     );
   }
   if (!c || !people.includes(c)) return 'Choose a champion.';
+  if (jailed(c)) return t('jail.isIn', { name: c.name });
   const p = resident(c);
   if (action === 'accept' && !p.quest) {
     const { kind, goal, who } = ambition(c);
@@ -343,7 +352,7 @@ export function townAction(action, c, b, key = '', n = 0) {
     favor(c, -1);
     return reportTown(c.name + ' was turned away. Reputation −1.');
   }
-  if (isOut(c.name)) return 'Away on expedition.';
+  if (isOut(c.name)) return t('trip.isOut', { name: c.name });
   if (action === 'visit' && p.visited !== d) {
     p.visited = d;
     progress(c, 'visit');
@@ -390,6 +399,7 @@ export function townAction(action, c, b, key = '', n = 0) {
       c.name + ' hosted the ' + daySeason() + ' feast. Everyone at home gained up to 4 happiness.',
     );
   }
+  if (b && jailed(b)) return t('jail.isIn', { name: b.name });
   if (!b || c === b || !people.includes(b) || isOut(b.name)) return 'Unavailable right now.';
   const other = resident(b),
     v = relV(c.name, b.name);

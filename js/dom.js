@@ -51,6 +51,10 @@ export const UI = {
   /** @type {string | null} */
   lsel: null,
   lmsg: '',
+  /** the house chosen on the homes page (js/homesview.js), 0 to 5
+   * @type {number | null} */
+  hsel: null,
+  hmsg: '',
   /** @type {string | number | null} */
   wk: null,
   /** @type {number | null} */
@@ -61,12 +65,11 @@ export const UI = {
   /** @type {string | null} */
   erune: null,
   emsg: '',
-  /** @type {string[]} */
-  wsT: [],
-  wsD: 0,
   /** @type {number | null} */
   dsel: null,
   dmsg: '',
+  /** the Town Hall shows the jail (js/jailview.js), not the guard */
+  jail: false,
   // The town walk was left for a panel, and closing it goes back to the streets.
   twBack: false,
   // A promotion waiting for a second tap, and the last promotion's message.

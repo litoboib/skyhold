@@ -4,7 +4,7 @@ const { withPage, newGame, started, ok, eq } = require('./lib');
 const PHONE = { viewport: { width: 640, height: 360 }, touch: true, seed: 'units' };
 // Opens a champion's page as the player finds it, with everyone ready for promotion.
 const ready = () => {
-  S.manaCrystals = 1000;
+  S.manaCrystals = 5000;
   S.res.essence = 5000;
   allC().forEach(c => Object.assign(c, { star: 1, fl: 30 }));
   UI.view = 'game';
@@ -310,18 +310,18 @@ module.exports = {
       const r = await page.evaluate(() => {
         const c = S.bench[0],
           say = () => byId('units').textContent;
-        S.exp = { team: [c.name], z: 'sp1', start: worldNow(), end: worldNow() + 9e9 };
+        S.trip = { team: [c.name] };
         UI.tab = 'units';
         UI.ugrid = false;
         UI.usel = S.champs.length;
         draw();
-        const out = [byId('promo').disabled, say().includes(t('work.isExploring', c))];
+        const out = [byId('promo').disabled, say().includes(t('trip.isOut', c))];
         UI.utab = 'gear';
         draw();
         document.querySelector('#units [data-q=main]').click();
         return [...out, UI.imsg.includes('Mist'), !!c.eq.main];
       });
-      eq(r, [true, true, false, true], 'button off, why, no word of the Mist, weapon kept');
+      eq(r, [true, true, true, true], 'button off, why, and their weapon stays');
     }),
   'a refused swap says why where it was asked for': () =>
     withPage(PHONE, async page => {
