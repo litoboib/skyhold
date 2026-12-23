@@ -563,7 +563,7 @@ export const TEXT = {
   'hero.why.element': 'Choose an element.',
   'hero.why.skill': 'Choose a skill.',
   'hero.why.full': 'Your party and reserve are full. Make room first.',
-  'hero.lost': '{name}, your hero, is gone for good. Your champions carry on without them.',
+  'hero.lost': '{name}, your hero, has fallen. Your champions carry on without them.',
 
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
   'raid.unguarded':
