@@ -279,10 +279,16 @@ export function d3Trinkets(scene) {
 /**
  * Puts them where the figures are now (their places in the scene must be up to date).
  * @param {ReturnType<typeof d3Trinkets>} all @param {Iterable<any>} figs
+ * @param {import('three').Camera} cam
  */
-export function d3Adorn(all, figs) {
-  for (const f of figs) {
-    if (!f.ring || !f.g.visible) continue;
+export function d3Adorn(all, figs, cam) {
+  // The furthest first: where two rings cross, the nearer one lies on top.
+  const e = cam.matrixWorldInverse.elements,
+    near = f => e[2] * f.g.position.x + e[6] * f.g.position.y + e[10] * f.g.position.z,
+    party = [];
+  for (const f of figs) if (f.ring && f.g.visible) party.push(f);
+  party.sort((a, b) => near(a) - near(b));
+  for (const f of party) {
     if (f.ring.visible) all.rings.put(f.g.matrixWorld, f.ring.color);
     if (!f.grip || !f.grip.visible) continue;
     all.bands.put(f.grip.matrixWorld);

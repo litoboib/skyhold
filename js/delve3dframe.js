@@ -146,7 +146,7 @@ export function d3Draw() {
   d3Decal(look);
   // (three.js would work out everything's place while drawing: too late for what champions wear)
   view.scene.updateMatrixWorld();
-  d3Adorn(view.trinkets, view.figs.values());
+  d3Adorn(view.trinkets, view.figs.values(), view.cam);
   T3.ren.render(view.scene, view.cam);
   t3Verify();
   d3Overlay(W, H);
@@ -254,7 +254,7 @@ const FEEL = {
 const feel = /** @type {CanvasRenderingContext2D} */ (
   /** @type {unknown} */ (
     new Proxy(FEEL, {
-      get: (known, k) => known[/** @type {string} */ (k)] || (() => extent.add(0, 0, 1e6)),
+      get: (known, k) => known[/** @type {string} */ (k)] || (() => (extent.add(0, 0, 1e6), feel)),
       set: () => true, // (colours and widths)
     })
   )
