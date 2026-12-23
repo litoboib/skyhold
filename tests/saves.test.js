@@ -64,7 +64,8 @@ module.exports = {
       ok(await page.locator('#lnote').isVisible(), 'the player is told');
     }),
   // Real saves made by older versions of the game (tests/saves/, named by the date and commit
-  // that made them) still load: nobody is lost, nothing is given or taken, every screen opens.
+  // that made them) still load: nobody is lost, nothing is given or taken (gold becomes
+  // crystals at ten to one), every screen opens.
   'saves made by older versions of the game still load': async () => {
     const PARTY_MAX_NOW = 3; // PARTY_MAX in js/champions.js
     const dir = path.join(__dirname, 'saves');
@@ -96,6 +97,7 @@ module.exports = {
               .map(c => c.name)
               .sort(),
             res: S.res,
+            crystals: [S.manaCrystals, portal().held],
             unarmed: allC()
               .filter(c => !(c.eq && c.eq.main))
               .map(c => c.name),
@@ -113,7 +115,12 @@ module.exports = {
         );
         eq([r.v, r.problem], [true, null], f + ': upgraded to this version');
         eq(r.names, names(old), f + ': the same champions');
-        for (const [k, n] of Object.entries(old.res)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
+        const { gold, ...goods } = old.res;
+        for (const [k, n] of Object.entries(goods)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
+        if (gold !== undefined) {
+          eq(r.crystals, [Math.floor(gold / 10), 0], f + ': ten gold became one crystal');
+          eq('gold' in r.res, false, f + ': no gold left');
+        }
         eq(r.unarmed, [], f + ': everyone holds a weapon');
         eq(r.dressed, [], f + ': nobody is given starter clothes for free');
         ok(r.party <= PARTY_MAX_NOW, f + ": the party fits today's limit");
