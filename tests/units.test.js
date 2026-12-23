@@ -1,10 +1,10 @@
 // Champion screens whose rules live in units.js: dissolving into essence, star promotion and the
 // "all lost" screen.
-const { withPage, newGame, ok, eq } = require('./lib');
+const { withPage, newGame, started, ok, eq } = require('./lib');
 const PHONE = { viewport: { width: 640, height: 360 }, touch: true, seed: 'units' };
 // Opens a champion's page as the player finds it, with everyone ready for promotion.
 const ready = () => {
-  S.res.gold = 5000;
+  S.manaCrystals = 1000;
   S.res.essence = 5000;
   allC().forEach(c => Object.assign(c, { star: 1, fl: 30 }));
   UI.view = 'game';
@@ -52,7 +52,7 @@ module.exports = {
         c.star = 1;
         c.fl = 20;
         S.res.essence = 1000;
-        S.res.gold = 1000;
+        S.manaCrystals = 200;
         UI.tab = 'units';
         UI.ugrid = false;
         UI.usel = 0;
@@ -76,7 +76,7 @@ module.exports = {
       const r = await page.evaluate(() => {
         S.champs = [];
         S.bench = [];
-        S.res.gold = 0;
+        S.fell = true; // it had fallen before towns stopped falling
         UI.tab = 'units';
         draw();
         const lost = document.getElementById('lost'),
@@ -92,6 +92,96 @@ module.exports = {
       ok(r.shown, 'no lost screen');
       eq([r.towns, r.tab, r.hidden], [1, 'town', true], 'a new town, on the town screen');
     }),
+  // (What the rules make of it is in tests/rules/empty.test.js.)
+  'when the last one dies in battle or in the rite the empty town shows, until someone comes':
+    async () => {
+      const shown = page =>
+        page.evaluate(() => {
+          const o = document.getElementById('lost');
+          return [
+            !!o && !o.hidden && o.textContent.includes(t('lost.empty')),
+            !!document.getElementById('found'),
+            document.body.textContent.includes('Your champions carry on without them'),
+          ];
+        });
+      // In a battle: the empty town shows once the player has read how it ended.
+      await withPage(PHONE, async page => {
+        await newGame(page, 0);
+        await page.evaluate(() => {
+          S.portal = { held: 50 }; // (the last ten seconds of the minute are enough)
+          fight(1);
+          if (R.raf) cancelAnimationFrame(R.raf);
+          for (const u of R.units) {
+            u.saved = 1;
+            raidHurtUnit(u, 1e9, R.gobs[0], '');
+          }
+          raidStep(0.05);
+          raidHud(true);
+        });
+        eq((await shown(page))[0], false, 'the battle’s end comes first');
+        await page.click('#rdone');
+        eq(await shown(page), [true, false, false], 'after a battle');
+        // The hero was among them: their death is not told as if others carried on.
+        await page.waitForFunction(() => allC().length === 1, null, { timeout: 40000 });
+        await page.waitForFunction(() => document.getElementById('lost').hidden);
+        eq((await shown(page))[2], false, 'nor once someone new is here');
+      });
+      // In the promotion rite, from a champion's page.
+      await withPage(PHONE, async page => {
+        await newGame(page, 0);
+        await page.evaluate(ready);
+        await page.evaluate(() => {
+          S.champs = S.champs.slice(0, 1);
+          PROMOTE[1].death = 100;
+          UI.tab = 'units';
+          UI.ugrid = false;
+          UI.usel = 0;
+          draw();
+          byId('promo').click();
+        });
+        await answer(page, 'yes');
+        eq(await shown(page), [true, false, false], 'after the rite');
+      });
+    },
+  'the empty town shows after a trip nobody came home from, and after a battle the app was closed in':
+    async () => {
+      const empty = page =>
+        page.waitForFunction(
+          () => {
+            const o = document.getElementById('lost');
+            return !allC().length && o && !o.hidden && o.textContent.includes(t('lost.empty'));
+          },
+          null,
+          { timeout: 20000 },
+        );
+      await withPage(PHONE, async page => {
+        await newGame(page, 0);
+        await page.evaluate(() => {
+          S.res.food = 60;
+          fight(1, {});
+          tripLeave();
+          for (const u of trip().units) Object.assign(u, { hp: 0, dead: true });
+        });
+        await empty(page);
+        eq(await page.evaluate(() => [S.fallen.length, S.tripReport?.win]), [3, false], 'the trip');
+      });
+      await withPage(PHONE, async page => {
+        await newGame(page, 0);
+        await page.evaluate(() => {
+          fight(1);
+          if (R.raf) cancelAnimationFrame(R.raf);
+          for (const u of R.units) {
+            u.saved = 1;
+            raidHurtUnit(u, 1e9, R.gobs[0], '');
+          }
+          fellInBattle(R); // saved; the app is closed before the battle's end
+        });
+        await page.reload();
+        await started(page);
+        await empty(page);
+        eq(await page.evaluate(() => [S.fallen.length, S.slain ?? null]), [3, null], 'the battle');
+      });
+    },
   'the champion whose page was open last is dissolved: the Units screen still opens': () =>
     withPage(PHONE, async page => {
       await newGame(page, 4);

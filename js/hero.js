@@ -245,7 +245,8 @@ export const heroLostText = () => t('hero.lost', { name: S.heroName || '' });
 export function heroNews() {
   if (!heroLost() || S.heroGone === S.heroName) return;
   S.heroGone = S.heroName;
-  S.report = (S.report ? S.report + ' ' : '') + heroLostText();
+  // (With nobody left, the empty town's own screen says it all: lostCheck in js/unitsview.js.)
+  if (allC().length) S.report = (S.report ? S.report + ' ' : '') + heroLostText();
   save();
 }
 // Called from draw(): opens the creator when a town has no hero yet.

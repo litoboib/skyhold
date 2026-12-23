@@ -6,7 +6,8 @@ function setup() {
   SET.t3d = false;
   SET.town = 'map';
   summon();
-  Object.assign(S.res, { gold: 40, wood: 40, stone: 40, herbs: 10 });
+  S.manaCrystals = 8;
+  Object.assign(S.res, { wood: 40, stone: 40, herbs: 10 });
   S.champs[0].pers = 'Stubborn';
 }
 module.exports = {

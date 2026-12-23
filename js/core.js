@@ -49,7 +49,7 @@ export function setS(v) {
 /** @returns {Save} */
 export function fresh() {
   return {
-    res: { wood: 0, stone: 0, gold: 0, food: 40, herbs: 0, ore: 0, potion: 0 },
+    res: { wood: 0, stone: 0, food: 40, herbs: 0, ore: 0, potion: 0 },
     champs: [],
     b: { forge: 0, barracks: 0, workshop: 0 },
     gear: 0,
@@ -70,7 +70,7 @@ export function fresh() {
 // Every save carries the version of its layout (S.v). When a change to the game needs old saves
 // changed too, add a step to SAVE_STEPS: step i upgrades a save from version i to i + 1, and
 // loading runs every step a save has not had yet, in order. Steps only reshape data so the game
-// can read it; they never give or take anything.
+// can read it; they never give anything (and take only what the owner decided: 5 → 6).
 const SAVE_STEPS = [
   // 0 → 1: saves from before versions. The checks in main.js bring them up to date.
   s => s,
@@ -98,6 +98,27 @@ const SAVE_STEPS = [
   // new version is there so that an older copy of the game, which would not read it, leaves the
   // town alone.
   s => s,
+  // 5 → 6: mana crystals became the only money (docs/proposals/NEXT_DECISIONS.md, 3b). 10 gold
+  // become 1 crystal, rounded down, for the town to spend. Crystals from before do not carry over
+  // (nor what a trip under way had gathered: js/mistrecovery.js) and the portal starts empty.
+  // Champions' purses stay one for one. A town that had fallen, with nobody left and too little
+  // gold (60) to call anyone, stays fallen: towns no longer fall, but that must not raise one.
+  // Whoever fell in a battle the app was closed in (S.slain) is no longer living either.
+  s => {
+    const { gold } = s.res,
+      dead = (s.slain || []).map(d => d.n),
+      left = [...(s.champs || []), ...(s.bench || [])].some(c => !dead.includes(c.name));
+    s.manaCrystals = Math.max(0, Math.floor(gold / 10));
+    s.portal = { held: 0 };
+    delete s.fell;
+    if (s.started && !left && gold < 60) s.fell = true;
+    // Gold is gone from everywhere it was kept or told of.
+    delete s.res.gold;
+    if (s.def?.found) delete s.def.found.gold;
+    if (s.wlog) s.wlog = s.wlog.filter(e => e?.e !== '🪙');
+    if (s.tripReport) s.tripReport.crystals = 0;
+    return s;
+  },
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
@@ -233,4 +254,6 @@ export function dur(ms) {
 export function have(v, what = 'a value') {
   if (v == null) throw new Error(what + ' is missing');
 }
-export const afford = c => Object.keys(c).every(r => S.res[r] >= c[r]);
+/** Whether the town has all of a price: { wood: 20, crystals: 3 }. (js/money.js pays it: spend.) */
+export const afford = c =>
+  Object.keys(c).every(r => (r === 'crystals' ? S.manaCrystals || 0 : S.res[r]) >= c[r]);

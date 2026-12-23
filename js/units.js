@@ -17,7 +17,6 @@ import {
   PROMO_SHARE,
   PROMOTE,
   STAR,
-  SUMMON_GOLD,
   SUMMON_ODDS,
   SYL1,
   SYL2,
@@ -39,6 +38,7 @@ import { griefFor } from './relationships.js';
 import { mood } from './lodge.js';
 import { worldNow } from './clock.js';
 import { isOut } from './wildgate.js';
+import { spend } from './money.js';
 export const vr = () => Math.round((0.9 + rand() * 0.2) * 100) / 100;
 export function newName() {
   S.used = S.used || [];
@@ -177,17 +177,16 @@ function pickDps(c) {
       .sort(() => rand() - 0.5);
   return ids.slice(0, Math.min(ids.length, DPS_LEARN[c.star] || 1));
 }
-export function summonOne() {
+/** A champion comes through the portal and waits in the reserve; saved at once. Nobody pays here:
+ * the portal calls them once it holds the price (portalHour in js/portal.js). */
+export function newcomer() {
   S.bench = S.bench || [];
-  const cost = SUMMON_GOLD;
-  if (RUN.busy || S.res.gold < cost || S.bench.length >= 10) return;
-  S.res.gold -= cost;
   if (legendFree('emberlyn') && rand() < 0.015) {
-    S.bench.push(makeLegend('emberlyn'));
+    const L = makeLegend('emberlyn');
+    S.bench.push(L);
     S.legendNew = true;
     save();
-    emit('redraw');
-    return;
+    return L;
   }
   const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']);
   const c = { name: newName(), role, star: rollStar(), tier: tierRoll(), v: vr(), fl: 0, lv: 1 };
@@ -196,6 +195,12 @@ export function summonOne() {
   ensureInv(c);
   S.bench.push(c);
   save();
+  return c;
+}
+/** The same at once and for nothing: for the tests and the developer panel only. */
+export function summonOne() {
+  if (RUN.busy) return;
+  newcomer();
   emit('redraw');
 }
 // Current summon odds as [[stars, percent], ...], given how deep the dungeon is unlocked.
@@ -317,10 +322,9 @@ export function promoInfo(c) {
 /** @param {Champion} c @returns {{ msg: string, died: boolean } | null} */
 export function tryPromote(c) {
   const p = promoInfo(c);
-  if (!p || !p.ready || !p.paid || RUN.busy || isOut(c.name)) return null;
+  if (!p || !p.ready || RUN.busy || isOut(c.name) || !spend(p.cost)) return null;
   let msg = '',
     died = false;
-  for (const r in p.cost) S.res[r] -= p.cost[r];
   const roll = rand() * 100;
   if (roll < p.death) {
     const inParty = S.champs.includes(c);
@@ -341,12 +345,10 @@ export function tryPromote(c) {
 }
 
 // ---------- A fallen town ----------
-// Fallen: no champions left and not enough gold to summon one. Short-handed: even spending all
-// the gold, the town can't put 5 champions in a party.
-export const townLost = () =>
-  !!S.started && !RUN.busy && allC().length === 0 && S.res.gold < SUMMON_GOLD;
-export const shortHanded = () =>
-  !!S.started && !RUN.busy && allC().length + Math.floor(S.res.gold / SUMMON_GOLD) < PARTY_MAX;
+// Fallen: only a town that had already fallen when towns still did (SAVE_STEPS 5 → 6 in
+// js/core.js); now the portal brings someone (js/portal.js). Short-handed: too few to fill a party.
+export const townLost = () => !!S.fell && !RUN.busy && allC().length === 0;
+export const shortHanded = () => !!S.started && !RUN.busy && allC().length < PARTY_MAX;
 // Starts over on a fresh island, remembering the towns that came before.
 export function foundTown() {
   const past = (S.towns || []).concat({

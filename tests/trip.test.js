@@ -362,7 +362,8 @@ module.exports = {
           before,
           clock,
           end: [R.over, R.won, S.champs.length, S.champs.some(c => c.restUntil)],
-          crystals: (S.manaCrystals || 0) === m.crystals,
+          // Crystals from before they were the only money do not carry over.
+          crystals: before[3] === 0 && S.tripReport.crystals === m.crystals,
           gone: !S.trip && !S.mistRun,
         };
       });

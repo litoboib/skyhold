@@ -33,15 +33,21 @@ module.exports = {
       eq(
         await page.evaluate(() => {
           tripLook(); // the trip carried on by itself
-          const old = S.manaCrystals || 0;
-          const m = R.mist;
+          // Everyone's crystals: the town's, the portal's and the champions' purses.
+          const all = () =>
+            (S.manaCrystals || 0) +
+            (S.portal?.held || 0) +
+            allC().reduce((n, c) => n + (c.life?.coin || 0), 0);
+          const old = all();
+          const m = R.mist,
+            found = m.crystals;
           raidFinish(true);
           raidFinish(true);
           return [
             m.contract.title,
             S.scoutsSaved,
             S.contractsDone,
-            S.manaCrystals - old - m.crystals,
+            all() - old - found,
             !!S.mistRun,
             S.unlocked,
           ];

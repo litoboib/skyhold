@@ -68,12 +68,12 @@ module.exports = {
             if (k === 'skyhold-good') throw new DOMException('full', 'QuotaExceededError');
             set.call(this, k, v);
           };
-          S.res.gold = 50;
+          S.res.wood = 50;
           const result = save();
           Storage.prototype.setItem = set;
           return [
             result,
-            JSON.parse(localStorage.getItem('skyhold')).res.gold,
+            JSON.parse(localStorage.getItem('skyhold')).res.wood,
             localStorage.getItem('skyhold-good'),
           ];
         }),
@@ -168,9 +168,9 @@ module.exports = {
   'recovery keeps first-session progress and repairs the primary': () =>
     withPage(async page => {
       await page.evaluate(() => {
-        S.res.gold = 83;
+        S.res.wood = 83;
         save();
-        S.res.gold = 91;
+        S.res.wood = 91;
         save();
       });
       const damaged = '{"v":1,"champs":[null]}';
@@ -178,8 +178,8 @@ module.exports = {
       eq(
         await page.evaluate(() => [
           saveProblem,
-          S.res.gold,
-          JSON.parse(localStorage.getItem('skyhold')).res.gold,
+          S.res.wood,
+          JSON.parse(localStorage.getItem('skyhold')).res.wood,
           localStorage.getItem('skyhold-broken'),
         ]),
         ['restored', 91, 91, damaged],
@@ -188,14 +188,14 @@ module.exports = {
       await page.reload();
       await started(page);
       eq(
-        await page.evaluate(() => [saveProblem, S.res.gold]),
+        await page.evaluate(() => [saveProblem, S.res.wood]),
         [null, 91],
         'repair survives reload',
       );
       await page.evaluate(() => localStorage.removeItem('skyhold'));
       await page.reload();
       await started(page);
-      eq(await page.evaluate(() => [saveProblem, S.res.gold]), ['restored', 91], 'lost primary');
+      eq(await page.evaluate(() => [saveProblem, S.res.wood]), ['restored', 91], 'lost primary');
     }),
 
   'a future format without champions is left completely alone': () =>
@@ -222,19 +222,19 @@ module.exports = {
   'a failed write preserves both copies and the retry saves current progress': () =>
     withPage(async page => {
       const before = await page.evaluate(() => {
-        S.res.gold = 33;
+        S.res.wood = 33;
         save();
         const write = Storage.prototype.setItem;
         Storage.prototype.setItem = function (k, v) {
           if (k === 'skyhold') throw new DOMException('full', 'QuotaExceededError');
           return write.call(this, k, v);
         };
-        S.res.gold = 44;
+        S.res.wood = 44;
         const result = save();
         Storage.prototype.setItem = write;
         return [
           result,
-          ...['skyhold', 'skyhold-good'].map(k => JSON.parse(localStorage.getItem(k)).res.gold),
+          ...['skyhold', 'skyhold-good'].map(k => JSON.parse(localStorage.getItem(k)).res.wood),
         ];
       });
       eq(before, [false, 33, 33], 'failed write');
@@ -242,7 +242,7 @@ module.exports = {
       ok(await page.isHidden('#save-warning'), 'retry clears the warning');
       eq(
         await page.evaluate(() =>
-          ['skyhold', 'skyhold-good'].map(k => JSON.parse(localStorage.getItem(k)).res.gold),
+          ['skyhold', 'skyhold-good'].map(k => JSON.parse(localStorage.getItem(k)).res.wood),
         ),
         [44, 44],
         'updated',
@@ -279,11 +279,11 @@ module.exports = {
       await other.goto(page.url());
       await started(other);
       await other.evaluate(() => {
-        S.res.gold = 97;
+        S.res.wood = 97;
         save();
       });
       eq(
-        await page.evaluate(() => [save(), JSON.parse(localStorage.getItem('skyhold')).res.gold]),
+        await page.evaluate(() => [save(), JSON.parse(localStorage.getItem('skyhold')).res.wood]),
         [false, 97],
         'other tab wins',
       );

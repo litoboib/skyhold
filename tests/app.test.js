@@ -48,7 +48,7 @@ module.exports = {
         'one offline game copy',
       );
       await page.evaluate(() => {
-        S.res.gold = 71;
+        S.res.wood = 71;
         save();
       });
       await ctx.setOffline(true);
@@ -58,7 +58,7 @@ module.exports = {
       ok(await page.evaluate(() => typeof S === 'object' && !!S), 'the game runs offline');
       await page.goto(url + 'index.html?launch=offline');
       await started(page);
-      eq(await page.evaluate(() => S.res.gold), 71, 'saved island opens offline');
+      eq(await page.evaluate(() => S.res.wood), 71, 'saved island opens offline');
     } finally {
       await ctx.close();
       server.close();

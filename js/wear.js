@@ -1,5 +1,6 @@
 // Equipment condition belongs to the item and follows it into bags and the stash.
-import { RUN, S } from './core.js';
+import { RUN } from './core.js';
+import { townPay } from './money.js';
 import { durability, eqBonus, isCon } from './inventory.js';
 import { bondMul } from './relationships.js';
 export { durability };
@@ -38,13 +39,12 @@ export function repairField(r) {
 }
 
 export function repairCost(items) {
-  return Math.ceil(gear(items).reduce((n, it) => n + 100 - durability(it), 0) / 25);
+  return Math.ceil(gear(items).reduce((n, it) => n + 100 - durability(it), 0) / 125);
 }
 
 export function townRepair(items) {
   const cost = repairCost(items);
-  if (RUN.busy || !cost || S.res.gold < cost) return false;
-  S.res.gold -= cost;
+  if (RUN.busy || !cost || !townPay(cost)) return false;
   for (const it of gear(items)) it.durability = 100;
   return true;
 }

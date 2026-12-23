@@ -60,7 +60,14 @@ module.exports = {
             for (const u of R.units) if (!u.dead) u.hp = u.max = 1e6;
             R.t = R.mist.duration;
             raidStep(0.01);
-            return [...state, S.manaCrystals, S.stash.length, !!S.mistRun, S.champs.length];
+            const purses = allC().reduce((n, c) => n + (c.life?.coin || 0), 0);
+            return [
+              ...state,
+              S.manaCrystals + S.portal.held + purses,
+              S.stash.length,
+              !!S.mistRun,
+              S.champs.length,
+            ];
           }),
           [
             true,
@@ -79,7 +86,11 @@ module.exports = {
         );
         await page.reload({ timeout: 60000 });
         eq(
-          await page.evaluate(() => [S.manaCrystals, S.stash.length, !!R]),
+          await page.evaluate(() => [
+            S.manaCrystals + S.portal.held + allC().reduce((n, c) => n + (c.life?.coin || 0), 0),
+            S.stash.length,
+            !!R,
+          ]),
           [10, items + 1, false],
           'once',
         );

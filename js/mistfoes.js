@@ -44,10 +44,7 @@ export function prepareFoes(r) {
     g.mcd = family.cd * (kind.cd || 1);
     g.rng = kind.rng || 0;
     g.agi = kind.agi ?? family.agi;
-    if (g.boss) {
-      r.mist.bossIndex = i;
-      g.crystals *= 3;
-    }
+    if (g.boss) r.mist.bossIndex = i;
   });
 }
 

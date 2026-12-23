@@ -3,6 +3,8 @@ import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
+import { price, townGain, townPay } from './money.js';
+import { t } from './text.js';
 
 export const origins = {
   Cheerful: [
@@ -194,7 +196,7 @@ export function socialHour(time) {
     }
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
-      // Wages come from local customers, never silently spend the player's gold.
+      // Wages come from local customers, never silently spend the town's crystals.
       if (hr === 12 || hr === 17) p.coin += 2;
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
@@ -260,15 +262,19 @@ export function quote(key) {
     d = dayId();
   const market = j.stock[key];
   const supply = market?.day === d ? market.left : 8;
-  const price = Math.max(
+  // A pair's worth, in fifths of a crystal.
+  const worth = Math.max(
     3,
     4 +
       ((d + goods.indexOf(key)) % 3) +
       Math.floor((8 - supply) / 3) -
       (visitor()[2] === key ? 1 : 0),
   );
-  return { price, supply };
+  // The trader sells a pair for that, rounded up, and buys five pairs at once for a little less
+  // than they are worth: whole crystals, with nothing gained by rounding.
+  return { price: price(worth / 5), pays: worth - 2, supply };
 }
+export const SELL = 5; // pairs the trader buys at once
 export const improvements = {
   garden: ['Flower beds', 4, 2],
   banner: ['Festival pennant', 4, 0],
@@ -283,15 +289,19 @@ export function townAction(action, c, b, key = '') {
     r = S.res;
   if (action === 'buy' || action === 'sell') {
     if (!goods.includes(key)) return 'Choose an item.';
-    const { price, supply } = quote(key),
-      sign = action === 'buy' ? 1 : -1;
-    if (sign === 1 && (!supply || r.gold < price)) return 'Not enough gold or stock.';
-    if (sign === -1 && (!(r[key] >= 2) || supply >= 16))
-      return 'The stall is full or you need two units.';
-    r[key] = (r[key] || 0) + sign * 2;
-    r.gold += sign === 1 ? -price : price - 2;
-    j.stock[key] = { day: d, left: supply - sign };
-    return sign === 1 ? 'Purchased two ' + key + '.' : 'Sold two ' + key + '.';
+    const { price, pays, supply } = quote(key),
+      lot = 2 * SELL;
+    if (action === 'buy') {
+      if (!supply || !townPay(price)) return t('store.trade.short');
+      r[key] = (r[key] || 0) + 2;
+      j.stock[key] = { day: d, left: supply - 1 };
+      return t('store.trade.bought', { goods: key });
+    }
+    if (!(r[key] >= lot) || supply + SELL > 16) return t('store.trade.full', { n: lot });
+    r[key] -= lot;
+    townGain(pays);
+    j.stock[key] = { day: d, left: supply + SELL };
+    return t('store.trade.sold', { n: lot, goods: key, pay: pays });
   }
   if (action === 'build' && Object.hasOwn(improvements, key)) {
     const [name, w, s] = improvements[key];
@@ -348,7 +358,7 @@ export function townAction(action, c, b, key = '') {
     p.coin += 3;
     favor(c, 3);
     c.rs = Math.min(100, (c.rs ?? 50) + 5);
-    return reportTown(c.name + ' earned 3 silver and 5 resolve. Reputation +3.');
+    return reportTown(c.name + ' earned 3 crystals and 5 resolve. Reputation +3.');
   }
   if (action === 'decline' && !p.quest && p.declined !== d) {
     p.declined = d;
@@ -365,15 +375,14 @@ export function townAction(action, c, b, key = '') {
   if (action === 'cache' && j.cache === d && j.found !== d) {
     delete j.cache;
     j.found = d;
-    r.gold += 3;
-    return reportTown(c.name + ' found three gold by the well.');
+    townGain(1);
+    return reportTown(c.name + ' found a crystal by the well.');
   }
   if (action === 'train' && p.trained !== d) {
     p.trained = d;
     p.training = Math.min(100, p.training + 1);
-    p.coin++;
     progress(c, 'train');
-    return reportTown(c.name + ' completed a practice bout and earned one silver.');
+    return reportTown(c.name + ' completed a practice bout.');
   }
   if (action === 'room' && !p.room && r.wood >= 3) {
     r.wood -= 3;
@@ -441,7 +450,7 @@ export function townAction(action, c, b, key = '') {
       winner.name +
         ' won the daily tournament against ' +
         (winner === c ? b.name : c.name) +
-        ' and took two silver.',
+        ' and took two crystals.',
     );
   }
   return 'Unavailable right now.';

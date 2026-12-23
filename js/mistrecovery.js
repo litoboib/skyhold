@@ -4,6 +4,7 @@ import { on } from './hooks.js';
 import { TRIP } from './dungeons.js';
 import { S, allC, save } from './core.js';
 import { trip, tripResume } from './trip.js';
+import { giveCrystals } from './mist.js';
 
 const transient = new Set('raf last dk vp fxLast info pv fx txt press aimed sel'.split(' '));
 function encode(r) {
@@ -74,6 +75,12 @@ export function recoverMist() {
   // One that set out before trips found herbs and ore.
   run.mist.herbs ??= 0;
   run.mist.ore ??= 0;
+  // A trip from before crystals were the only money: what it had gathered does not carry over, as
+  // the town's own did not (SAVE_STEPS in js/core.js), and the monsters left carry today's.
+  if (!run.mist.carry) {
+    run.mist.crystals = 0;
+    giveCrystals(run);
+  }
   for (const u of run.units) {
     // The dead keep the copy in the trip: they are gone from the town.
     const c = allC().find(c => c.name === u.name);
