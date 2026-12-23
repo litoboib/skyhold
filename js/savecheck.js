@@ -33,7 +33,8 @@ function champion(c) {
     (c.missedRuns == null || level(c.missedRuns, 3)) &&
     (c.restUntil == null || Number.isFinite(c.restUntil)) &&
     (c.tax == null || lastDay(c.tax)) &&
-    (c.jail == null || (lastDay(c.jail) && money(c.jail.debt))) &&
+    (c.jail == null || (record(c.jail) && Number.isFinite(c.jail.at) && money(c.jail.debt))) &&
+    (c.owes == null || money(c.owes)) &&
     (c.memories == null ||
       (Array.isArray(c.memories) &&
         c.memories.length <= 6 &&
@@ -107,10 +108,9 @@ export function validIsland(s) {
     !list(s.plots ?? [], plot)
   )
     return false;
-  const { lodge, def, exp, trip, tripReport, slain, quarter, jailGone } = s;
+  const { lodge, def, exp, trip, tripReport, slain, quarter } = s;
   if (slain != null && !list(slain, d => record(d) && name(d.n) && Number.isInteger(d.L)))
     return false;
-  if (jailGone != null && !list(jailGone, name)) return false;
   if (trip != null && !(record(trip) && list(trip.team, name))) return false;
   if (
     tripReport != null &&

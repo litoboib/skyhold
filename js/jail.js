@@ -1,27 +1,27 @@
-// The jail (docs/proposals/ECONOMY.md, "The jail, step by step"): where whoever cannot pay the tax
-// (js/tax.js) waits for the town to pay what is missing. What they had saved has gone towards it.
+// The jail and the debt after it (docs/proposals/ECONOMY.md, "The jail, step by step"): where whoever
+// cannot pay the tax (js/tax.js) goes. What they had saved has gone towards it.
 //
 // In jail a champion does nothing and costs nothing: isOut (js/wildgate.js) counts them among
-// those nobody can call on, and lodgeFix gives their bed away. The town can pay at any time and
-// they walk free. After JAIL.days they are synthesized, gone for good, as if the player had
-// dissolved them: never before the player has been asked a last time, and a day has passed.
+// those nobody can call on, and lodgeFix gives their bed away. After JAIL.days they are released and
+// work off what they still owe (c.owes): that share of each wage goes to the town, and no new tax
+// falls due (they have no c.tax) until it is paid. Without work the debt waits: it never grows, and
+// nobody goes back to jail for it. The town can pay it at any time, in jail or after. Nobody is ever
+// lost over the tax.
 import { t } from './text.js';
 import { S, allC, save } from './core.js';
 import { worldNow } from './clock.js';
 import { reportTown } from './hold.js';
-import { purse, pays, townGain, townPay } from './money.js';
+import { earn, purse, pays, townGain, townPay } from './money.js';
 import { lodgeFix } from './lodge.js';
 import { defFix } from './defenses.js';
 import { dropPost, takeOff } from './posts.js';
 import { jobFix } from './town.js';
-import { noteDeath } from './deathnote.js';
-import { dissolve } from './units.js';
-import { TAX, answered, askNow, firstBill, lastCall, runsOut } from './tax.js';
+import { TAX, firstBill } from './tax.js';
 
 const DAY = 864e5;
 export const JAIL = {
   days: 30, // the longest anyone stays
-  warn: 7, // days before the end that the town news tells of it
+  share: 0.5, // of each wage, once they are out, until the debt is paid
 };
 /** Whether champion c is in jail. @param {Champion} c */
 export const jailed = c => !!c.jail;
@@ -33,8 +33,14 @@ export const prisoners = () =>
     .filter(jailed)
     .sort((a, b) => (a.jail?.at || 0) - (b.jail?.at || 0));
 /** World time (ms) champion c still has in jail. @param {Champion} c */
-export const jailLeft = (c, now = worldNow()) =>
-  c.jail ? Math.max(0, lastCall(c.jail, now) - now) : 0;
+export const jailLeft = (c, now = worldNow()) => (c.jail ? Math.max(0, c.jail.at - now) : 0);
+/** The crystals champion c owes for a tax they could not pay: in jail, or working it off. */
+export const debt = (/** @type {Champion} */ c) => c.jail?.debt ?? c.owes ?? 0;
+/** Everyone out of jail who is working off a debt, who owes the least first. */
+export const debtors = () =>
+  allC()
+    .filter(c => c.owes)
+    .sort((a, b) => debt(a) - debt(b));
 
 /** They leave the party, their work and their bed. The caller has counted their time (js/tax.js). */
 export function sendToJail(/** @type {Champion[]} */ list, /** @type {number} */ time) {
@@ -60,59 +66,46 @@ function tidy() {
   save();
 }
 /**
- * The town pays what champion c still owes, and they walk free at once; their next bill comes in a
- * month. False when the town cannot, or they are not in jail. @param {Champion} c
+ * The town pays what champion c still owes, in jail (they walk free at once) or after; their next
+ * bill comes in a month. False when the town cannot, or they owe nothing. @param {Champion} c
  */
-export function jailPay(c) {
-  const b = c.jail;
-  if (!b || !townPay(b.debt)) return false;
-  delete c.jail;
-  firstBill(c);
-  reportTown(t('jail.news.free', { name: c.name, n: b.debt }));
+export function debtPay(c) {
+  const n = debt(c);
+  if (!n || !townPay(n)) return false;
+  reportTown(t(c.jail ? 'jail.news.free' : 'debt.news.helped', { name: c.name, n }));
+  settled(c);
   save();
   return true;
 }
-/** Who the game must stop and ask about a last time. */
-export const jailAsk = (now = worldNow()) =>
-  askNow(
-    prisoners().map(c => ({ c, b: c.jail })),
-    now,
-  );
-/** The player has seen that question, and lets them go. @param {Champion[]} list */
-export function jailTold(list) {
-  const now = worldNow(),
-    asked = jailAsk(now);
-  for (const c of list) if (c.jail && asked.includes(c)) answered(c.jail, now);
-  save();
-}
-/** One hour of the town (taxHour in js/tax.js). @param {number} time */
-export function jailHour(time) {
-  /** @type {Champion[]} */
-  const over = [];
-  for (const c of prisoners()) {
-    const b = /** @type {JailTerm} */ (c.jail);
-    if (!b.warned && time >= b.at - JAIL.warn * DAY) {
-      b.warned = true;
-      reportTown(t('jail.news.week', { name: c.name, n: b.debt, days: JAIL.warn }), time);
-    }
-    if (runsOut(b, time)) over.push(c);
-  }
-  if (!over.length) return;
-  for (const c of over) synthesized(c, time);
-  tidy();
+/** Nothing is owed any more: a new month begins. @param {Champion} c @param {number} [time] */
+function settled(c, time) {
+  delete c.jail;
+  delete c.owes;
+  firstBill(c, time);
 }
 /**
- * The month in jail is over for champion c: they are synthesized, gone for good. It is written down
- * at once like a death (js/deathnote.js), so a save that was refused or is out of date does not
- * bring them back: as the game opens again, buryNow (js/burial.js) sends them here. The caller saves.
- * @param {Champion} c @param {number} [time]
+ * Champion c is paid n crystals for their work. A share of it goes to what they owe, never more than
+ * that, and reaches the town as the tax does. @param {Champion} c @param {number} n
+ * @param {number} time the hour, on the world clock
  */
-export function synthesized(c, time = worldNow()) {
-  noteDeath(c, { L: 0, by: 'jail' });
-  const { gain } = dissolve(c);
-  // (In an older copy of the town they may be anywhere, a trip included.)
-  if (S.trip) S.trip.team = S.trip.team.filter(n => n !== c.name);
-  reportTown(t('jail.news.gone', { name: c.name, gain }), time);
-  // Until the player has read it (js/taxview.js).
-  S.jailGone = (S.jailGone || []).filter(n => n !== c.name).concat(c.name);
+export function wage(c, n, time) {
+  earn(c, n);
+  const part = Math.min(c.owes || 0, Math.floor(n * JAIL.share));
+  if (!c.owes || !part || !pays(c, part)) return;
+  townGain(part);
+  c.owes -= part;
+  if (c.owes) return;
+  settled(c, time);
+  reportTown(t('debt.news.paid', { name: c.name, days: TAX.every }), time);
+}
+/** One hour of the town (taxHour in js/tax.js): whose month is over is out. @param {number} time */
+export function jailHour(time) {
+  const out = allC().filter(c => c.jail && time >= c.jail.at);
+  if (!out.length) return;
+  for (const c of out) {
+    c.owes = debt(c);
+    delete c.jail;
+    reportTown(t('jail.news.out', { name: c.name, days: JAIL.days, n: c.owes }), time);
+  }
+  tidy();
 }

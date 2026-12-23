@@ -206,7 +206,7 @@ let ready = () => {
 };
 buryLater().then(names => {
   tellFallen(names);
-  if (names.length || S.jailGone?.length) draw();
+  if (names.length) draw();
   ready();
 });
 setTimeout(() => ready(), 1500);

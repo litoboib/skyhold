@@ -570,7 +570,7 @@ someone else, and their mood moves toward 90.
 ## The tax and the jail
 
 The rules are `js/tax.js` (`TAX`) and `js/jail.js` (`JAIL`); the screens are `js/taxview.js` and
-`js/jailview.js`. It can end a champion, so nothing in it may come as a surprise.
+`js/jailview.js`. Nobody is ever lost over it, and nothing in it may come as a surprise.
 
 - **Every champion owes the town 1,000 crystals every 30 days**, from their own purse. The first
   bill comes 30 days after they arrive (or after an older save is opened).
@@ -588,10 +588,11 @@ The rules are `js/tax.js` (`TAX`) and `js/jail.js` (`JAIL`); the screens are `js
   `isOut()` counts them among those nobody can call on; `isAway()` means only a trip. The town can
   pay the debt at any time (the jail's page at the Town Hall) and they walk free, with their next
   bill 30 days later.
-- **After 30 days** they are synthesized like anyone the player dissolves (`dissolve()` in
-  `js/units.js`), for good, the main character too. That is noted beside the save like a death, so
-  no refused save or older copy brings them back. The town news warns a week before, and the world
-  stops for a last question a day before.
+- **After 30 days** they are released and work off what they still owe (`c.owes`), the main
+  character too: half of each wage (`wage()` in `js/jail.js`) goes to the debt and reaches the town
+  as the tax does. Trips, sales and gifts are theirs. The debt never grows, nobody goes back to jail
+  for it, and without work it waits. The town can pay it at any time. No tax falls due meanwhile (they
+  have no `c.tax`); once it is paid, a new month of 30 days begins.
 - With **everyone in jail** the portal calls someone at once, whatever it holds.
 
 ## Town wandering
@@ -864,9 +865,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   core.js           Rules: the dice, the save and loading it, resource checks, RUN (a battle runs)
   clock.js          Rules: the world clock (a game day is one real hour of play; stops while away)
   tax.js            Rules: the tax: each champion's bill, who is on pace, the question a day before
-  jail.js           Rules: the jail: who could not pay, what frees them, and the end after 30 days
-  taxview.js        Tax and jail on screen: the mark on a card, the questions that stop the world
-  jailview.js       The jail's page at the Town Hall
+  jail.js           Rules: the jail, the release after 30 days, and working off the debt
+  taxview.js        Tax and debts on screen: the mark on a card, the question that stops the world
+  jailview.js       The page of the jail and the debts at the Town Hall
   savecheck.js      Checks a save is sound before migration and writing
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
   settings.js       The player's settings (SET), kept between visits

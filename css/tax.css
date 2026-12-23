@@ -1,6 +1,6 @@
 /* The tax and the jail on screen (js/taxview.js, js/jailview.js): the mark on a champion who is
-   short, the questions a day before the bill and before the end of a month in jail, and the jail's
-   page at the Town Hall. */
+   short or in debt, the question a day before the bill, and the page of the jail and the debts at
+   the Town Hall. */
 .ctax {
   grid-column: 1 / -1;
   justify-self: center;
@@ -139,11 +139,6 @@ ul.jail {
   border-color: #ffe2a6;
   color: #251c0c;
 }
-#taxdlg footer button.no {
-  background: #3a1d18;
-  border-color: #ff9d78;
-  color: #ffd9c4;
-}
 .jtabs {
   display: flex;
   gap: 8px;
@@ -153,7 +148,7 @@ ul.jail {
   min-height: 40px;
 }
 .jtown {
-  margin: 0 0 4px;
+  margin: 8px 0 4px;
   font-weight: 700;
 }
 ul.jail {

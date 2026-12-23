@@ -5,15 +5,12 @@
 //   bury(dead, how)   the burial itself, for the ends of battles and trips
 //   buryLeft(), buryLater()   as the game opens: whoever is known to have fallen but is alive in
 //                     the saved town (a battle the app was closed in, a save that was refused)
-// Whoever is synthesized at the end of a month in jail is not among them, but is noted beside the
-// save in the same way (synthesized() in js/jail.js).
 // Whoever calls die() or bury() saves the town afterwards.
 import { ROLE } from './champions.js';
 import { S, allC, rand, rnd, save } from './core.js';
 import { laterNotes, named, noteDeath, readNotes } from './deathnote.js';
 import { recordLoss } from './hold.js';
 import { stashAdd } from './inventory.js';
-import { synthesized } from './jail.js';
 import { R } from './raid.js';
 import { griefFor, relV } from './relationships.js';
 import { trip } from './trip.js';
@@ -138,26 +135,23 @@ export function lieDown(/** @type {any} */ u) {
 }
 // Those known to have fallen are buried now, together, as at the end of the battle they fell in.
 // The rest of that battle never happened. (What someone on a trip wore may still be found at its
-// end.) Whoever was synthesized at the end of their month in jail is no fallen champion: that is
-// done again, and told by itself (S.jailGone). Gives the names of the fallen.
+// end.) Gives their names.
 function buryNow(/** @type {[Champion | null | undefined, Death][]} */ list) {
   /** @type {Map<Champion, Death>} */
   const hows = new Map();
   for (const [c, how] of list) if (c && !hows.has(c)) hows.set(c, how);
-  const away = new Set(S.trip?.team),
-    fell = [...hows.keys()].filter(c => hows.get(c)?.by !== 'jail');
-  bury(fell, c => /** @type {Death} */ (hows.get(c)));
+  const away = new Set(S.trip?.team);
+  bury([...hows.keys()], c => /** @type {Death} */ (hows.get(c)));
   for (const [c, how] of hows) {
     for (const r of new Set([R, trip()]))
       for (const u of r?.units || []) if (u.c && u.name === c.name && !u.dead) lieDown(u);
     // (Level 0 is the town itself.)
-    if (how.by === 'jail') synthesized(c);
-    else if (!how.L || how.by === 'defence' || how.by === 'rite') gearHome(c);
+    if (!how.L || how.by === 'defence' || how.by === 'rite') gearHome(c);
     else if (!away.has(c.name)) gearFound(c);
   }
-  for (const c of fell) griefFor(c.name, 1);
+  for (const c of hows.keys()) griefFor(c.name, 1);
   if (hows.size) save();
-  return fell.map(c => c.name);
+  return [...hows.keys()].map(c => c.name);
 }
 /**
  * The town as it was loaded: whoever fell in a battle that was cut short, or is named in a death

@@ -9,7 +9,9 @@ Status: **decided by the owner, 23 December 2026.** It replaces the amounts in N
   and the price recovers over the next days.
 - **The tax is 1,000 crystals a month** (30 game days) **for each champion**, for now.
 - **Who cannot pay goes to jail,** for up to one month. If the debt is still not paid by then, they
-  are synthesized: gone for good, as when a champion is dissolved.
+  are released and work it off: half of their wages goes to it, and no new tax falls due until it is
+  paid. (First decided as synthesis; changed by the owner later on 23 December 2026. Nobody is lost
+  over the tax.)
 - **The daily tournament is on hold:** out of the game until the owner brings it back.
 - **The main character buys homes.** The player chooses the house and who moves in, and the town's
   crystals pay. Nobody buys by themselves.
@@ -70,16 +72,17 @@ win of a day pays 60 and each further win that day half of the one before.
    nothing from the pantry, and their bed at the inn is free for someone else.
 2. **The town can pay what is missing at any time,** and they walk free at once. Their next bill
    comes 30 days later.
-3. **Seven days before the end** they are marked in the town news. **One day before,** the game
-   pauses and asks a last time.
-4. **After 30 days they are synthesized:** gone for good, with star essence for the town and their
-   gear in the stash, exactly as when the player dissolves them. It is saved at once and nothing
-   brings them back. This also holds for the main character.
+3. **After 30 days they are released,** the main character too, and work off what is missing: half of
+   each day's wages (30 of 60) goes to it, until it is paid. Money from trips and sales is theirs.
+   The debt never grows, nobody goes back to jail for it, and without work it waits. The town can
+   still pay it at any time.
+4. **No new tax** falls due before the debt is paid. Then a full 30 days begin. Owing all 1,000 takes
+   34 days of work.
 5. A jailed champion still counts as living in town for the portal's price, but not among the three
    the portal watches for. If everyone is in jail, the portal calls someone.
 6. The jail is a page at the Town Hall for now. It needs no new model.
 
-No time passes while the game is closed, so nobody is jailed or lost while the player is away.
+No time passes while the game is closed, so nobody is jailed while the player is away.
 
 ## Who builds what
 

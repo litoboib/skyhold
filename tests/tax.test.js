@@ -1,10 +1,20 @@
-// The tax and the jail on the screen of a small sideways phone, with the largest text: the two
-// questions that stop the world, and the jail's page at the Town Hall. (Their rules are in
+// The tax and the jail on the screen of a small sideways phone, with the largest text: the
+// question that stops the world, the page of the jail and the debts at the Town Hall, and a debt on a
+// champion's own page. (Their rules are in
 // tests/rules/tax.test.js.)
 /* global jailIt */
 const { withPage, eq, ok, started } = require('./lib');
 
 const phone = { seed: 'tax', viewport: { width: 640, height: 360 }, touch: true, clock: true };
+
+// The same on a small phone and on a longer one.
+const phones = async run => {
+  for (const [width, height] of [
+    [640, 360],
+    [844, 390],
+  ])
+    await withPage({ ...phone, viewport: { width, height } }, run);
+};
 
 // A town of three plus two; their purses, and the hours until everyone's bill. From here on the
 // page's clock moves only when the test says so.
@@ -127,13 +137,22 @@ module.exports = {
         await page.click(`.ctaxl [data-taxpay="${b}"]`);
         eq((await state())[1], [1, 1, 0, 0, 0], 'paid from their page');
       }),
-  'the jail at the Town Hall: who is in, what is missing, how long, and the town pays': () =>
-    withPage(phone, async page => {
+  'the jail at the Town Hall: who is in, who has a debt, what is missing, and the town pays': () =>
+    phones(async page => {
       const names = await setup(page, [0, 0, 0, 0, 0], 700);
       await page.evaluate(() => {
-        const [, a, , b] = allC();
+        const [, a, c, b, d] = allC();
         jailIt(a, 400, 20.1);
         jailIt(b, 0, 5.5);
+        // One is out and at work, one out without any.
+        for (const [x, owes] of [
+          [c, 640],
+          [d, 90],
+        ]) {
+          delete x.tax;
+          x.owes = owes;
+        }
+        S.def.guards = [{ n: d.name, pat: false }];
         S.manaCrystals = 700;
         UI.tab = 'town';
         UI.msel = 'guard';
@@ -153,10 +172,18 @@ module.exports = {
       eq(
         await rows(),
         [
-          [names[3], '◆ 1000 missing', '5 days left', 'Pay ◆ 1000', true],
-          [names[1], '◆ 600 missing', '20 days left', 'Pay ◆ 600', false],
+          [names[3], '◆ 1000 missing', 'Free in 5 days', 'Pay ◆ 1000', true],
+          [names[1], '◆ 600 missing', 'Free in 20 days', 'Pay ◆ 600', false],
+          [
+            names[4],
+            'Owes ◆ 90',
+            await page.evaluate(n => jobTxt(allC().find(c => c.name === n)), names[4]),
+            'Pay ◆ 90',
+            false,
+          ],
+          [names[2], 'Owes ◆ 640', 'No work: the debt waits', 'Pay ◆ 640', false],
         ],
-        'who is in',
+        'who is in, and who has a debt',
       );
       ok(
         await page.evaluate(
@@ -169,61 +196,64 @@ module.exports = {
         'the page does not fit',
       );
       await page.click(`.jail [data-taxpay="${names[1]}"]`);
-      eq((await rows()).length, 1, 'one is free');
+      eq((await rows()).length, 3, 'one is free');
       eq(
         await page.evaluate(n => [townMoney(), isOut(n)], names[1]),
         [100, false],
         'paid for, and free',
       );
     }),
-  'a day before the end the world stops a last time, and whoever is gone is told of once': () =>
-    withPage(phone, async page => {
-      const names = await setup(page, [0, 0, 0, 0, 0], 700);
-      await page.evaluate(() => {
-        const [a, b] = allC();
-        jailIt(a, 400, 0.8);
-        jailIt(b, 0, 0.8);
-        S.manaCrystals = 700;
-      });
-      await page.clock.runFor(1500);
-      await open(page);
-      ok(await fits(page), 'the question does not fit the screen');
-      const say = () => page.evaluate(() => byId('taxdlg').innerText);
-      ok(/gone for good/.test(await say()), 'what will happen: ' + (await say()));
-      await page.clock.runFor(800);
-      await page.click(`#taxdlg [data-taxpay="${names[0]}"]`);
-      eq(await page.locator('#taxdlg li').count(), 1, 'one is paid for');
-      await page.clock.runFor(800);
-      await page.click('#taxdlg [data-tax=leave]');
-      // The last day goes by.
-      const left = await page.evaluate(() => {
-        for (let h = 0; h < 25; h++) {
-          setWorld(worldNow() + 36e5);
-          hapTick();
-        }
-        draw();
-        return allC().map(c => c.name);
-      });
-      ok(left.includes(names[0]) && !left.includes(names[1]), 'who is left: ' + left);
-      // The game stops there and then. They are gone all the same, and it is told once.
-      await page.reload();
-      await started(page);
-      await page.evaluate(() => {
-        UI.view = 'game';
-        UI.tab = 'units';
-        draw();
-      });
-      await page.clock.runFor(1500);
-      await open(page);
-      ok((await say()).includes(names[1]), 'who is gone: ' + (await say()));
-      await page.clock.runFor(800);
-      await page.click('#taxdlg [data-tax=read]');
-      await page.clock.runFor(5000);
-      ok(!(await isOpen(page)), 'told twice');
-      eq(
-        await page.evaluate(n => [allC().some(c => c.name === n), S.jailGone], names[1]),
-        [false, null],
-        'after reading it',
-      );
-    }),
+  'the month in jail ends without a question, and their page and the journal tell of the debt':
+    () =>
+      phones(async page => {
+        const names = await setup(page, [0, 0, 0, 0, 0], 700);
+        const name = names[0]; // (the main character)
+        await page.evaluate(() => jailIt(allC()[0], 360, 0.8));
+        await page.clock.runFor(3000);
+        ok(!(await isOpen(page)), 'nothing is asked');
+        await page.evaluate(() => {
+          for (let h = 0; h < 21; h++) {
+            setWorld(worldNow() + 36e5);
+            hapTick();
+          }
+        });
+        await page.reload();
+        await started(page);
+        const line = () =>
+          page.evaluate(n => {
+            UI.view = 'game';
+            UI.tab = 'units';
+            UI.ugrid = false;
+            UI.usel = allC().findIndex(c => c.name === n);
+            draw();
+            return document.querySelector('.ctaxl')?.textContent ?? '';
+          }, name);
+        ok(
+          (await line()).startsWith('Owes ◆ 640. Half of each day’s wages goes to it.'),
+          'on their page: ' + (await line()),
+        );
+        const seen = await page.evaluate(n => {
+          const at = document.querySelector('.ctaxl').getBoundingClientRect(),
+            out = [at.left >= 0 && at.right <= innerWidth];
+          UI.ugrid = true;
+          draw();
+          const tags = [...document.querySelectorAll('.ctax')];
+          out.push(tags.map(e => e.textContent).join() === 'Owes 640');
+          out.push(tags.every(e => e.scrollWidth <= e.clientWidth + 1));
+          out.push(S.journal.news.some(x => x.line.startsWith(n + ' is out of jail')));
+          document.getElementById('journal-open').onclick();
+          out.push(document.getElementById('journal').innerText.includes('still owes 640'));
+          document.getElementById('journal').close();
+          S.manaCrystals = 700;
+          return out;
+        }, name);
+        eq(seen, [true, true, true, true, true], 'the page, the card, the journal');
+        await line();
+        await page.click(`.ctaxl [data-taxpay="${name}"]`);
+        eq(
+          await page.evaluate(() => [townMoney(), debt(allC()[0]), !!allC()[0].tax]),
+          [60, 0, true],
+          'the town pays it early',
+        );
+      }),
 };

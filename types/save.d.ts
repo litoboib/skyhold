@@ -65,7 +65,7 @@ interface HoldResident {
   declined?: number;
   quest?: { kind: string; goal: string; who?: string; done?: boolean; claimed?: boolean };
 }
-/** A day that decides over a champion (js/tax.js), in world time: their next bill is due. */
+/** The day a champion's next bill is due (js/tax.js), in world time. */
 interface TaxDay {
   at: number;
   /** when the player was asked about it, a day before, because nobody had paid... */
@@ -74,20 +74,21 @@ interface TaxDay {
   hours?: number;
 }
 /** A champion's time in jail (js/jail.js); `at` is its end. */
-interface JailTerm extends TaxDay {
-  /** the crystals somebody must pay for them to walk free */
+interface JailTerm {
+  at: number;
+  /** the crystals they still owe: whoever pays them walks free */
   debt: number;
-  /** the town news has told that a week is left */
-  warned?: boolean;
 }
 interface Champion {
   /** a number of their own, never given to anyone else (numbers() in js/core.js) */
   id?: string;
   life?: HoldResident;
-  /** Their next tax bill. Missing in jail, and for someone new until the town's next hour. */
+  /** Their next tax bill. Missing in jail, with a debt, and for someone new until the town's next hour. */
   tax?: TaxDay;
   /** They are in jail for the tax they could not pay. */
   jail?: JailTerm;
+  /** Out of jail, what they still owe: half of each wage goes to it (js/jail.js). */
+  owes?: number;
   recoveringUntil?: number;
   /** World time until which they rest from a trip into the Mist: they cannot go on another. */
   restUntil?: number;
@@ -264,9 +265,8 @@ interface Quarter {
 }
 
 /** What ended a champion: a fight in the dungeon, defending the town, on a trip into the Mist (by
- * a monster or of hunger), or the promotion rite. 'jail': synthesized after a month in jail for the
- * tax; only in a note (js/deathnote.js), never among the fallen. */
-type DeathBy = 'fight' | 'defence' | 'trip' | 'hunger' | 'rite' | 'jail';
+ * a monster or of hunger), or the promotion rite. */
+type DeathBy = 'fight' | 'defence' | 'trip' | 'hunger' | 'rite';
 /** How and where someone died (js/burial.js). Deaths from before the record have only L and town. */
 interface Death {
   /** the dungeon level (0 in the town) */
@@ -413,8 +413,6 @@ interface Save {
   fallen?: ({ n: string; r: string; who?: Remembered } & Death)[];
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
   slain?: ({ n: string } & Death)[];
-  /** Who was synthesized at the end of their month in jail, until the player has read it. */
-  jailGone?: string[];
   legendNew?: boolean;
   /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;

@@ -1,4 +1,4 @@
-// A town that plays itself for 90 days: three taxes and a whole term in jail (docs/proposals/
+// A town that plays itself for 110 days: three taxes, a whole term in jail and the debt after it (docs/proposals/
 // ECONOMY.md: "must lose nobody who had steady work"). TOWN_SEEDS=20 plays that many towns, and
 // TOWN=1 prints what became of each. It fights nothing deeper than the goblin town: its trips are
 // real ones that end with what a first trip brings, and nobody is hurt.
@@ -8,8 +8,9 @@ const { clock } = require('./days');
 
 // The player: everyone has work but the two named idle; every second week (from a day the dice
 // choose) three who have rested go out for seven days; what the town has it builds with. Nobody is ever
-// helped with their tax, but the first of the idle, ten days into their term.
-function play(trips) {
+// helped with their tax, but the first of the idle, ten days into their term. The second serves the
+// whole month, and then finds work.
+function play([trips, DAYS]) {
   SUMMON.least = 1500; // (newcomers may come here: js/champions.js)
   const { DAY } = tx,
     [first, second] = S.bench.slice(-2).map(c => c.name),
@@ -70,7 +71,7 @@ function play(trips) {
     work();
   };
   let last = -1;
-  while (worldNow() - start < 91 * DAY) {
+  while (worldNow() - start < DAYS * DAY) {
     tx.turn();
     if (S.trip && worldNow() - out > 7 * DAY) tx.home(3750);
     if (today() !== last) {
@@ -87,30 +88,27 @@ function play(trips) {
       if (taxMark(c)) mine ? once(c.name, 'marked') : did.marked++;
       if (c.jail) mine ? once(c.name, 'jailed') : did.jailed++;
     }
-    for (const c of [...taxAsk(), ...jailAsk()])
-      if (idle.includes(c.name)) once(c.name, c.jail ? 'lastAsked' : 'asked');
+    for (const c of taxAsk())
+      if (idle.includes(c.name)) once(c.name, 'asked');
       else did.asked++;
     if (taxAsk().length) taxTold(taxAsk());
-    if (jailAsk().length) jailTold(jailAsk());
     const c = tx.by(first);
     if (c?.jail && today() - log[first].jailed >= 10) {
       S.manaCrystals = Math.max(townMoney(), c.jail.debt);
-      jailPay(c);
+      debtPay(c);
       once(first, 'freed');
       idle.splice(0, 1); // (and has work from now on)
       work();
     }
-    const there = !!tx.by(second);
-    if (!there && log[second].gone === undefined) {
-      once(second, 'gone');
-      // The game stops at that very moment; and once more, later on.
-      const essence = S.res.essence;
-      tx.reopen(0, true);
-      log[second].back = [!!tx.by(second), S.res.essence === essence];
-    }
+    const late = tx.by(second);
+    if (late?.owes && idle.includes(second)) {
+      Object.assign(log[second], { released: today(), owed: late.owes });
+      idle.splice(idle.indexOf(second), 1);
+      work();
+    } else if (log[second].released && !late.owes) once(second, 'cleared');
   }
   tx.reopen(1e9);
-  for (const n of names) if (!tx.by(n)) did.gone.push(n === second ? 'second' : n);
+  for (const n of names) if (!tx.by(n)) did.gone.push(n);
   return {
     first: log[first],
     second: log[second],
@@ -126,23 +124,32 @@ const town = trips => async () => {
     await withGame({ seed: 'town' + i }, async game => {
       await game.found(4);
       await game.evaluate(clock);
-      const { first, second, ...all } = await game.evaluate(play, trips);
-      if (process.env.TOWN) console.log(`    town ${i}:`, JSON.stringify(all));
-      eq([all.jailed, all.gone, all.fallen], [0, ['second'], 0], 'jailed, gone and fallen');
+      const { first, second, ...all } = await game.evaluate(play, [
+        trips,
+        +process.env.TOWN_DAYS || 110,
+      ]);
+      if (process.env.TOWN) console.log(`    town ${i}:`, JSON.stringify({ ...all, second }));
+      eq([all.jailed, all.gone, all.fallen], [0, [], 0], 'jailed, gone and fallen');
       eq([all.idle, all.asked], [0, 0], 'days without work, and questions about those who have it');
       // One who never works: marked, asked about, jailed, and free again once the town pays.
       eq(first, { marked: 23, asked: 29, jailed: 30, freed: 40 }, 'the first idle one');
-      // Nobody pays for the other: gone after 30 days, also when the game stops there and then.
+      // Nobody pays for the other: out after 30 days, and 34 days of work pay the whole 1,000.
+      const { cleared, ...before } = second;
       eq(
-        second,
-        { marked: 23, asked: 29, jailed: 30, lastAsked: 59, gone: 60, back: [false, true] },
+        before,
+        { marked: 23, asked: 29, jailed: 30, released: 60, owed: 1000 },
         'the second idle one',
       );
-      ok(all.came > 0 && all.trips > 0 === trips, 'newcomers and trips: ' + JSON.stringify(all));
+      ok(cleared >= 93 && (trips || cleared <= 95), 'their debt was paid on day ' + cleared);
+      ok(
+        all.came > 0 && all.trips > 0 === trips,
+        'newcomers and trips: ' + JSON.stringify({ ...all, second }),
+      );
     });
 };
 
 module.exports = {
-  'a town that works for 90 days loses and jails nobody but the idle': town(false),
-  'a town that works and goes on trips for 90 days loses and jails nobody but the idle': town(true),
+  'a town that works for 110 days loses nobody and jails only the idle': town(false),
+  'a town that works and goes on trips for 110 days loses nobody and jails only the idle':
+    town(true),
 };

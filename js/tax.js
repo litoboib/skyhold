@@ -1,8 +1,8 @@
 // The tax (docs/proposals/ECONOMY.md, "The tax, step by step"). Every champion pays the town
 // TAX.due crystals every TAX.every days from their own purse. Whoever cannot goes to jail
-// (js/jail.js), and whoever is still there a month later is synthesized: gone for good.
+// (js/jail.js) for a month, and then works off what is missing before any new bill.
 //
-// Because it ends that way, none of it comes as a surprise. A week before, whoever will not make
+// None of it comes as a surprise. A week before, whoever will not make
 // it is marked (taxMark). One day before, the game stops and asks (taxAsk; the question is
 // js/taxview.js): find them work, or pay what is missing from the town's money (taxHelp). Only the
 // player's answer (taxTold) starts the last day, and nothing happens to anyone before a full day
@@ -46,8 +46,8 @@ export function taxPace(c, now = worldNow()) {
   return Math.ceil((TAX.due * Math.min(TAX.every, Math.max(0, gone))) / TAX.every);
 }
 
-// ---------- the last day, of a bill (c.tax) or of a term in jail (c.jail) ----------
-/** When it is over for someone nobody pays for. Never before a full day after the question. */
+// ---------- the last day of a bill ----------
+/** When they go to jail if nobody pays. Never before a full day after the question. */
 export const lastCall = (/** @type {TaxDay} */ b, now = worldNow()) =>
   Math.max(b.at, (b.told ?? now) + DAY);
 /**
@@ -147,9 +147,9 @@ export function taxHelp(c) {
 }
 
 // ---------- the hourly count ----------
-/** A month from now is champion c's next bill: they are new here, or out of jail. */
-export const firstBill = (/** @type {Champion} */ c) =>
-  void (c.tax = { at: worldNow() + TAX.every * DAY });
+/** A month from now is champion c's next bill: they are new here, or have paid off a debt. */
+export const firstBill = (/** @type {Champion} */ c, time = worldNow()) =>
+  void (c.tax = { at: time + TAX.every * DAY });
 // This bill is paid. The next comes a month after its date, however late the money was.
 /** @param {Champion} c */
 function settle(c) {
@@ -166,7 +166,8 @@ export function taxHour(time) {
   const short = [];
   let paid = 0;
   for (const c of allC()) {
-    if (c.jail) continue;
+    // (In jail, or working off what they could not pay: no new bill until that is done.)
+    if (c.jail || c.owes) continue;
     // Someone new (and everyone in a save from before the tax): their first month is free.
     if (!c.tax) firstBill(c);
     const b = /** @type {TaxDay} */ (c.tax);

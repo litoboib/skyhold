@@ -250,9 +250,8 @@ export function essOf(f) {
 // Dissolves the named reserve champions into star essence; returns what to tell the player.
 /** @param {string[]} names @returns {string} */
 /**
- * Champion c is synthesized and gone for good, whether from the reserve, the party or jail: the town
- * keeps their star essence and their gear, and their friends grieve. The caller saves.
- * @param {Champion} c
+ * Champion c is dissolved, gone for good: the town keeps their star essence and their gear, and
+ * their friends grieve. The caller saves. @param {Champion} c
  */
 export function dissolve(c) {
   const gain = essOf(c),

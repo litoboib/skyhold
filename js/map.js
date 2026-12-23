@@ -27,7 +27,7 @@ import { trip, tripWhy } from './trip.js';
 import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
 import { dmul, gSlots, left } from './defenses.js';
-import { prisoners } from './jail.js';
+import { jailTab } from './jailview.js';
 import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
 import { atSpot } from './wander.js';
 import { WALK, walkersHtml, wanderPanel, wanderTalk } from './wanderview.js';
@@ -165,7 +165,7 @@ export function panelHtml(side) {
     title = t('bld.guard');
     d = t('bld.guard.about');
     body = `<p class="pn">${t('bld.guard.state', { n: D.guards.length, max: gSlots(), patrol: D.guards.filter(g => g.pat).length, wall: D.wall, cut: Math.round((1 - dmul()) * 100) })}</p>`;
-    btn = `<button class="pb" data-act="opendef">${t('bld.guard.open')}</button><button class="pb" data-act="openjail">${t('jail.tab', { n: prisoners().length })}</button><button class="pb" data-act="inside">${t('bld.enter')}</button>`;
+    btn = `<button class="pb" data-act="opendef">${t('bld.guard.open')}</button><button class="pb" data-act="openjail">${jailTab()}</button><button class="pb" data-act="inside">${t('bld.enter')}</button>`;
   } else if (UI.msel === 'wild') {
     title = t('map.wild');
     d = t('guild.about');

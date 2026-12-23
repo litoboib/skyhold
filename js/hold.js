@@ -6,10 +6,10 @@ import { playMs, worldNow } from './clock.js';
 import { COST, PAY, TOURNAMENT } from './economy.js';
 import { keepForTax, spare } from './lodge.js';
 import { buy, goods, sell } from './market.js';
-import { earn, pays, townGain } from './money.js';
+import { pays, townGain } from './money.js';
 import { homeLoss } from './homes.js';
 import { t } from './text.js';
-import { jailed } from './jail.js';
+import { jailed, wage } from './jail.js';
 
 export const origins = {
   Cheerful: [
@@ -203,7 +203,7 @@ export function socialHour(time) {
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
       // Wages come from local customers, never silently spend the town's crystals.
-      if (PAY.at.includes(hr)) earn(c, PAY.day / PAY.at.length);
+      if (PAY.at.includes(hr)) wage(c, PAY.day / PAY.at.length, time);
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
       // Nothing to pay: a bed at the inn comes with its meals (innNight in js/lodge.js).

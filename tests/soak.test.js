@@ -35,11 +35,13 @@ const broken = () => {
   if (new Set(names).size !== names.length) b.push('a champion is in two places: ' + names);
   if (S.champs.length > PARTY_MAX) b.push(`${S.champs.length} in the party`);
   for (const c of all) {
+    if (c.owes !== undefined && !(Number.isSafeInteger(c.owes) && c.owes > 0 && c.owes <= TAX.due))
+      b.push(`${c.name} owes ${c.owes}`);
+    if (c.owes && (c.tax || c.jail)) b.push(c.name + ' is billed or in jail while in debt');
     if (!c.jail) continue;
     if (c.tax) b.push(c.name + ' is billed in jail');
     if (S.champs.includes(c) || hasJob(c.name)) b.push(c.name + ' is in jail and out of it');
   }
-  for (const n of S.jailGone || []) if (names.includes(n)) b.push(n + ' is gone but still here');
   const fallen = new Set((S.fallen || []).map(f => f.n));
   for (const c of all) {
     if (fallen.has(c.name)) b.push(c.name + ' fell but is still here');
@@ -157,19 +159,15 @@ const playDay = () => {
   return did.join(', ');
 };
 
-// The questions of the tax and the jail, which stop the world until they are answered. The player
-// reads who is gone and pays for whoever the town can; every third question they leave it to them.
+// The question of the tax, which stops the world until it is answered. The player pays for whoever
+// the town can; every third question they leave it to them.
 let asked = 0;
 const answer = leave => {
   const d = document.getElementById('taxdlg'),
-    kind = d.dataset.kind,
     is = s => d.querySelector(s + ':not([disabled])'),
-    b =
-      is('[data-tax=read]') ||
-      (!leave && (is('[data-tax=all]') || is('[data-taxpay]'))) ||
-      is('[data-tax=leave]');
+    b = (!leave && (is('[data-tax=all]') || is('[data-taxpay]'))) || is('[data-tax=leave]');
   b.click();
-  return kind + ': ' + (b.dataset.tax || 'paid for one');
+  return 'tax: ' + (b.dataset.tax || 'paid for one');
 };
 async function answers(page) {
   const did = [],
@@ -177,7 +175,7 @@ async function answers(page) {
   await page.clock.runFor(2000); // (it asks within a second)
   for (let taps = 0, leave = false; await page.evaluate(open); taps++) {
     ok(taps < 40, 'the question never ends: ' + did.join(', '));
-    if (!did.length || /leave|read/.test(did[did.length - 1])) leave = ++asked % 3 === 0;
+    if (!did.length || /leave/.test(did[did.length - 1])) leave = ++asked % 3 === 0;
     did.push(await page.evaluate(answer, leave));
     await page.clock.runFor(2000);
   }

@@ -909,35 +909,33 @@ export const TEXT = {
   'tax.card': 'Tax −{n}',
   'tax.saved': 'Tax: ◆ {n} of {due} saved, due in {left}.',
   'tax.purse': '◆ {n} of {due} · {left}',
-  'tax.read': 'Go on',
   'tax.news.paid': 'The town took in {n} crystals in tax.',
   'tax.news.helped': 'The town paid {n} crystals of tax for {name}.',
 
-  // ---------- the jail (js/jail.js, js/jailview.js, js/taxview.js) ----------
-  'jail.title': 'Their last day in jail',
-  'jail.about':
-    'Tomorrow they are synthesized: gone for good, like a champion you dissolve. This is the last time you are asked.',
-  'jail.leave': 'Let them go',
-  'jail.gone': 'Gone for good',
-  'jail.goneNames':
-    'Nobody paid the tax of {names} in time, and they were synthesized. Their star essence and their gear stay with the town.',
+  // ---------- the jail and the debt (js/jail.js, js/jailview.js, js/taxview.js) ----------
   'jail.isIn': '{name} is in jail.',
   'jail.noChange': '{name} is in jail. Their gear stays as it is until they are free.',
-  'jail.owes': 'In jail for the tax: ◆ {n} missing, {left} left.',
-  'jail.page': '⛓️ Town Hall · jail',
-  'jail.tab': 'Jail · {n}',
+  'jail.owes': 'In jail for the tax: ◆ {n} missing, free in {left}.',
+  'jail.page': '⛓️ Town Hall · jail and debts',
+  'jail.tab': 'Jail and debts · {n}',
   'jail.rules':
-    'Whoever cannot pay the tax waits here for up to {days} days. Once the town pays what is missing they walk free. After that they are synthesized, gone for good.',
+    'Whoever cannot pay the tax waits here for {days} days, or until the town pays what is missing. Then they work it off: half of each day’s wages goes to the debt, and no new tax comes until it is paid.',
+  'jail.in': 'In jail',
   'jail.short': '◆ {n} missing',
-  'jail.left': '{left} left',
-  'jail.empty': 'Nobody is in jail.',
+  'jail.left': 'Free in {left}',
+  'jail.empty': 'Nobody is in jail or in debt.',
   'jail.news.in':
-    '{name} could not pay the tax and went to jail. {n} crystals are missing; the town has {days} days.',
+    '{name} could not pay the tax and went to jail for {days} days. {n} crystals are missing.',
   'jail.news.free': 'The town paid {n} crystals, and {name} walked out of jail.',
-  'jail.news.week':
-    '{name} has {days} days left in jail. {n} crystals would free them. After that they are synthesized.',
-  'jail.news.gone':
-    'Nobody paid for {name}, who was synthesized. The town keeps {gain} star essence.',
+  'jail.news.out':
+    '{name} is out of jail after {days} days and still owes {n} crystals. Half of each day’s wages goes to it.',
+  'debt.owes': 'Owes ◆ {n}. Half of each day’s wages goes to it.',
+  'debt.card': 'Owes {n}',
+  'debt.list': 'Working off a debt',
+  'debt.short': 'Owes ◆ {n}',
+  'debt.noWork': 'No work: the debt waits',
+  'debt.news.helped': 'The town paid the {n} crystals {name} still owed.',
+  'debt.news.paid': '{name} has worked off the whole debt. Their next tax comes in {days} days.',
 
   // ---------- inside buildings (js/interior.js) ----------
   'in.lodge': 'Champion lodge',

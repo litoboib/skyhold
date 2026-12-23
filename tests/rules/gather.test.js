@@ -218,7 +218,7 @@ module.exports = {
           late: days[89].map((n, i) => n - days[79][i]),
           asked,
           bills: allC().map(c => Math.round((c.tax.at - worldNow()) / 864e5)),
-          jail: allC().filter(jailed).length + (S.jailGone || []).length,
+          jail: allC().filter(jailed).length,
           fallen: (S.fallen || []).length,
           gate: [S.exp || null, S.lastExp || null, S.trip || null],
         };
