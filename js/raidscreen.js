@@ -24,7 +24,7 @@ import { D3, d3Dispose, d3Want } from './delve3d.js';
 import { on } from './hooks.js';
 import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
-import { figReady } from './fig3d.js';
+import { figPic, figReady } from './fig3d.js';
 import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
 import { ICONS } from './icons.js';
 import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
@@ -306,6 +306,9 @@ export function raidOpen() {
   // Each battle starts with the mini-map closed.
   miniToggle(false);
   infoShow(null);
+  const partyBox = byId('rparty');
+  partyBox.dataset.sig = '';
+  let openingFrames = 12; // About 200 ms at 60 fps for the first map interaction.
   raidHud(true);
   R.last = performance.now();
   const loop = now => {
@@ -313,10 +316,15 @@ export function raidOpen() {
     // Asked for first, so one bad frame cannot freeze the battle (closing it cancels this).
     R.raf = requestAnimationFrame(loop);
     if (gfxSkip(now, R.last, true)) return;
-    const dt = Math.min(0.05, (now - R.last) / 1000);
+    // (The first frame's time can be from before the battle opened, on a slow phone.)
+    const dt = Math.min(0.05, Math.max(0, now - R.last) / 1000);
     R.last = now;
     if (!R.mist) for (let i = 0; i < R.speed; i++) raidStep(dt);
     else if (trip()) tripRun(true);
+    // Read back at most one portrait before submitting more 3D work. Leave
+    // the opening frames free for the map and controls, even if art loads late.
+    if (openingFrames > 0) openingFrames--;
+    else nextFace(partyBox);
     // In 3D when it can be (js/delve3d.js), else the flat map.
     if (!(d3Want() && t3Safe(d3Draw))) {
       if (D3 && T3 && T3.ren.domElement.parentNode === o.querySelector('.rwrap'))
@@ -330,6 +338,20 @@ export function raidOpen() {
     }
   };
   R.raf = requestAnimationFrame(loop);
+}
+// Keep the original buttons, badges and any custom pictures in place.
+function nextFace(/** @type {HTMLElement} */ box) {
+  const i = Number(box.dataset.nextFace);
+  if (!R || !R.units[i] || !figReady()) return;
+  box.dataset.nextFace = String(i + 1);
+  const por = box.children[i]?.querySelector('.por');
+  if (!por || por.querySelector(':scope > img')) return;
+  const url = figPic(R.units[i].c);
+  if (!url) return;
+  const face = document.createElement('i');
+  face.className = 'pfc';
+  face.style.backgroundImage = 'url(' + url + ')';
+  por.prepend(face);
 }
 // Battle states shown under a champion's name (others show nothing).
 const STATES = [
@@ -352,16 +374,18 @@ const STATES = [
 function partyHud() {
   if (!R) return;
   const box = byId('rparty'),
+    ready = figReady(),
     sig =
       R.units.map(u => u.name).join('|') +
       (R.mist && !R.mist.short ? '|fed' : '') +
-      (figReady() ? '|faces' : '');
+      (ready ? '|faces' : '');
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
+    box.dataset.nextFace = ready ? '0' : '-1';
     box.innerHTML = R.units
       .map(
         (u, i) =>
-          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c).replace('<i class="pob"', '<i class="phot" hidden><img alt=""><b></b></i><i class="pail" hidden><img alt=""><b></b></i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i>${R.mist && !R.mist.short ? '<i class="rfed"><i></i></i>' : ''}<i class="rcast"><i></i></i></div>`,
+          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c, true).replace('<i class="pob"', '<i class="phot" hidden><img alt=""><b></b></i><i class="pail" hidden><img alt=""><b></b></i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i>${R.mist && !R.mist.short ? '<i class="rfed"><i></i></i>' : ''}<i class="rcast"><i></i></i></div>`,
       )
       .join('');
     // The skills panel opens just above the row, however many rows it takes.

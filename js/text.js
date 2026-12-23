@@ -159,6 +159,17 @@ export const TEXT = {
 
   // ---------- saves (js/core.js, js/main.js) ----------
   'save.retry': 'Retry save',
+  'save.again': 'Try again',
+  'save.window': 'Skyhold is open in another window',
+  'save.windowAbout':
+    'Only one window plays at a time, so this one has stopped. Your town carries on in the other.',
+  'save.here': 'Play here instead',
+  'save.warning.none':
+    'This phone does not let Skyhold save (a private window, perhaps). You can play, but your town is gone once you close it.',
+  'save.warning.death':
+    'This phone cannot save {name}’s death. Free some space, then tap Try again.',
+  'save.warning.start':
+    'Skyhold did not start properly: nothing you do now is saved, and whoever falls stays dead. Reload to play on.',
   'save.warning.read':
     'Storage unavailable. Enable site storage and reopen Skyhold. Progress here cannot be saved.',
   'save.warning.write':

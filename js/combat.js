@@ -72,7 +72,7 @@ export function runResult(w, team, L, buried = false) {
     reportTown(
       (w ? 'Victory' : 'Return') + ' on level ' + L + ' · ' + (team.length - k) + ' survivors.',
     );
-  const fell = buried ? dead : bury(dead, { L }),
+  const fell = buried ? dead : bury(dead, { L, by: 'fight' }),
     names = new Set(team.map(t => t.name)),
     went = allC().filter(c => names.has(c.name));
   const rec = [];

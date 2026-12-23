@@ -42,3 +42,57 @@ export const store = {
 /** @param {string} name */
 export const flag = name =>
   typeof window !== 'undefined' ? /** @type {any} */ (window)[name] : undefined;
+// A number never given before (for a town, a champion), from the device's own dice: not the
+// game's (rand() in js/core.js), and not a count, which an older save would give out again.
+export function newNumber() {
+  const n = crypto.getRandomValues(new Uint32Array(2));
+  return Date.now().toString(36) + n[0].toString(36) + n[1].toString(36);
+}
+// A second place for a few short lines by name, away from the save. It answers a moment later,
+// but only once the line is really on the disk: the first place may be a minute late (Chrome).
+// Never fails: without such a place, or with one that does not answer, nothing is kept and it
+// says so. (Godot: FileAccess.flush.)
+const DB = 'skyhold-notes',
+  ANSWER = 3000; // the longest wait for it to keep a line (ms)
+/** @param {IDBTransactionMode} mode @param {(s: IDBObjectStore) => IDBRequest} ask */
+const inDb = (mode, ask) =>
+  new Promise((yes, no) => {
+    const o = indexedDB.open(DB, 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('lines');
+    o.onerror = o.onblocked = no;
+    o.onsuccess = () => {
+      const db = o.result;
+      try {
+        const tx = db.transaction('lines', mode, { durability: 'strict' }),
+          q = ask(tx.objectStore('lines'));
+        tx.oncomplete = () => (db.close(), yes(q.result));
+        tx.onabort = tx.onerror = e => (db.close(), no(e));
+      } catch (e) {
+        db.close();
+        no(e);
+      }
+    };
+  });
+export const second = {
+  /** Every line kept there. @returns {Promise<string[]>} */
+  lines: () =>
+    inDb('readonly', s => s.getAll()).then(
+      xs => xs.filter((/** @type {unknown} */ x) => typeof x === 'string'),
+      () => [],
+    ),
+  /** Whether the line is safely kept. @param {string} k @param {string} line */
+  set: (k, line) =>
+    Promise.race([
+      inDb('readwrite', s => s.put(line, k)).then(
+        () => true,
+        () => false,
+      ),
+      new Promise(no => setTimeout(no, ANSWER, false)),
+    ]),
+  /** @param {string} k @returns {Promise<boolean>} */
+  remove: k =>
+    inDb('readwrite', s => s.delete(k)).then(
+      () => true,
+      () => false,
+    ),
+};

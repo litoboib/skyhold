@@ -18,6 +18,26 @@ const camStill = page =>
   );
 
 module.exports = {
+  // A phone that was busy opening the battle gives its first frame a time from before that.
+  'a first frame from before the battle opened does not turn its clock back': () =>
+    withPage({ seed: 'late-frame' }, async page => {
+      await newGame(page, 2);
+      const r = await page.evaluate(() => {
+        SET.t3d = false;
+        const raf = window.requestAnimationFrame;
+        let frame = null;
+        window.requestAnimationFrame = f => ((frame = f), 0);
+        fight(1);
+        window.requestAnimationFrame = raf;
+        const u = R.units[1];
+        u.saved = 1;
+        raidHurtUnit(u, 1e9, R.gobs[0], ''); // a puff of dust, drawn by its age
+        const age = Math.max(...R.fx.map(f => f.t));
+        frame(R.last - 900);
+        return [R.t >= 0, Math.max(...R.fx.map(f => f.t)) <= age];
+      });
+      eq(r, [true, true], 'the fight and its effects do not run backwards');
+    }),
   'a dungeon break can be held off': () =>
     withPage(async page => {
       const r = await page.evaluate(
@@ -75,10 +95,18 @@ module.exports = {
         const before = all();
         T3.ready = true;
         raidHud();
-        return { before, now: all() };
+        const immediate = all();
+        return { before, immediate };
       });
       eq(faces.before, ['', '', ''], 'empty circles while the art loads');
-      eq(new Set(faces.now.filter(Boolean)).size, 3, 'three different faces');
+      eq(faces.immediate.filter(Boolean).length, 0, 'the HUD never draws 3D faces synchronously');
+      await page.waitForFunction(() => document.querySelectorAll('#rparty .pfc').length === 3);
+      const now = await page.evaluate(() =>
+        [...document.querySelectorAll('#rparty .por')].map(
+          p => p.querySelector('.pfc')?.style.backgroundImage || '',
+        ),
+      );
+      eq(new Set(now.filter(Boolean)).size, 3, 'three different faces');
       noErrors(page);
     }),
 

@@ -1,6 +1,6 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
-import { flag, store } from './platform.js';
+import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
 // The game's dice: summons, drops, maps, fights and events roll rand(); purely visual touches
@@ -38,8 +38,9 @@ export const pick = a => a[rnd(a.length)];
 // at a different speed cannot change what the dice roll.
 export const vpick = a => a[Math.floor(Math.random() * a.length)];
 // What is going on right now that is not saved: busy while a battle (or dungeon) runs. Screens
-// see it as UI.busy (js/dom.js).
-export const RUN = { busy: false };
+// see it as UI.busy (js/dom.js). hold: the fight waits until a death is written down
+// (js/deathnote.js). closed: the game goes on in another window (js/onewindow.js).
+export const RUN = { busy: false, hold: false, closed: false };
 /** The save: everything the player has (its shape: types/save.d.ts). @type {Save} */
 export let S;
 // Replaces the whole save (a new game, or a loaded one).
@@ -136,7 +137,10 @@ function parseIsland(raw) {
       saveProblem = 'newer';
       return null;
     }
-    return validIsland(s) ? upgradeSave(s) : null;
+    if (!validIsland(s)) return null;
+    const town = upgradeSave(s);
+    if (numbers(town, 'old' + sum(raw))) dirty = true;
+    return town;
   } catch {
     return null;
   }
@@ -183,10 +187,51 @@ function mirror(raw) {
   warn('backup');
 }
 
+// The town and everyone in it have a number of their own, never given twice (a name may come back):
+// js/deathnote.js goes by it. A town from an older version gets them as it is read, made from its
+// own saved text (from): should the start fail before they are saved, the next one gives the same,
+// and a death in between is still known. Gives whether one was missing.
+/** @param {Save} s @param {string} [from] */
+function numbers(s, from) {
+  const all = [s, ...s.champs, ...(s.bench || [])].filter(x => typeof x.id !== 'string');
+  all.forEach((x, i) => (x.id = from ? from + '-' + i : newNumber()));
+  return all.length > 0;
+}
+// Two sums of 32 bits and the length: no two towns come out the same.
+function sum(/** @type {string} */ text) {
+  let a = 7,
+    b = 11;
+  for (let i = 0; i < text.length; i++) {
+    a = (Math.imul(a, 31) + text.charCodeAt(i)) | 0;
+    b = Math.imul(b ^ text.charCodeAt(i), 16777619);
+  }
+  return [a, b, text.length].map(n => (n >>> 0).toString(36)).join('-');
+}
+// Whether the town in this window is the one in the storage: not when another window has saved
+// since, nor while the storage or its save cannot be used.
+export function ownsTown() {
+  const now = store.read('skyhold');
+  return (
+    !RUN.closed &&
+    saveProblem !== 'newer' &&
+    primary !== undefined &&
+    (now === undefined || now === primary)
+  );
+}
+
+// This window plays no longer: what it holds is never saved again.
+export function closeTown() {
+  RUN.closed = true;
+  warn('changed');
+}
+
 // Initialization can trigger several autosaves (production, expeditions, breaks).
 // Commit only after migration, catch-up and the first draw have all succeeded.
 export function finishLoad() {
   loading = false;
+  // A phone that keeps nothing (some private windows) says so before the town is founded.
+  if (primary === null && !store.set('skyhold-try', '')) warn('none');
+  store.remove('skyhold-try');
   if (dirty || saveProblem === 'restored') save();
   else if (!saveProblem && primary != null && store.get('skyhold-good') !== primary) {
     if (store.read('skyhold') !== primary) warn('changed');
@@ -194,8 +239,13 @@ export function finishLoad() {
   }
 }
 
+// The player plays on after an error stopped the start: finishLoad() never came, so nothing is
+// saved (the fallen are still written down: js/deathnote.js), and they are told.
+export const halfStarted = () => loading && !warn('start');
+
 export function save() {
   if (saveProblem === 'newer') return false;
+  if (RUN.closed) return warn('changed');
   if (loading) {
     dirty = true;
     return false;
@@ -205,16 +255,18 @@ export function save() {
   if (actual === undefined) return warn('write');
   if (actual !== primary) return warn('changed');
   if (!archiveDamage()) return warn('write');
+  numbers(S);
   emit('save:prepare');
   if (!validIsland(S)) return warn('invalid');
   const raw = JSON.stringify(S);
-  if (raw !== primary && !store.set('skyhold', raw)) return warn('write');
+  if (raw !== primary && !store.set('skyhold', raw)) return warn(primary ? 'write' : 'none');
   const changed = raw !== primary;
   primary = raw;
   // Mirror successful saves, including deaths and deliberate resets. A failed
   // primary write must never displace the previous recovery copy.
   if (changed || store.get('skyhold-good') !== raw) mirror(raw);
   else warn(null);
+  emit('save:done');
   return true;
 }
 export const allC = () => S.champs.concat(S.bench || []);

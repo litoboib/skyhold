@@ -4,6 +4,7 @@ import { on } from './hooks.js';
 import { TRIP } from './dungeons.js';
 import { S, allC, save } from './core.js';
 import { trip, tripResume } from './trip.js';
+import { lieDown } from './burial.js';
 
 const transient = new Set('raf last dk vp fxLast info pv fx txt press aimed sel'.split(' '));
 function encode(r) {
@@ -78,7 +79,8 @@ export function recoverMist() {
     // The dead keep the copy in the trip: they are gone from the town.
     const c = allC().find(c => c.name === u.name);
     if (c) u.c = c;
-    else if (!u.dead) throw new Error('Missing expedition champion');
+    // Buried since that save (js/deathnote.js): the party goes on without them.
+    else if (!u.dead) lieDown(u);
   }
   Object.assign(run, { fx: [], txt: [], sel: null });
   last = run.t;

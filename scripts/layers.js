@@ -27,6 +27,7 @@ module.exports = {
     'clock.js',
     'combat.js',
     'core.js',
+    'deathnote.js',
     'defenses.js',
     'delve.js',
     'hooks.js',
