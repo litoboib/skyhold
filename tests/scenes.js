@@ -44,7 +44,7 @@ const SCENES = {
     await page.evaluate(() => {
       UI.busy = false;
       S.res.food = S.res.wood = 60;
-      S.manaCrystals = 10;
+      S.manaCrystals = 1000;
       fight(1, { kits: 2, lantern: true });
       R.speed = 0;
       const [u] = R.units;
