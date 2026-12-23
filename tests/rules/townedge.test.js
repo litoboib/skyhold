@@ -32,6 +32,21 @@ const town = fn =>
         return out;
       };
       const boxes = PLACES.placed.map(([n, ...m]) => outline(n, m).corners);
+      // Include the rotated footprints of the extra models, without walk padding.
+      for (const [x, z, yaw, k] of [...ROWS, ...CARTS]) {
+        const w = k ? 0.321 * k : 0.85,
+          d = k ? 0.401 * k : 1.55,
+          c = Math.cos(yaw),
+          s = Math.sin(yaw);
+        boxes.push(
+          [
+            [-w, -d],
+            [w, -d],
+            [w, d],
+            [-w, d],
+          ].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]),
+        );
+      }
       for (const [x, z, turn, w, d] of PLACES.lots)
         for (const [a, b] of [
           [-1, -1],
@@ -72,6 +87,27 @@ const town = fn =>
   });
 
 module.exports = {
+  'all six houses and six handcarts stay inside the district and block their full footprints': () =>
+    town(async game => {
+      const issues = await game.evaluate(() => {
+        const bad = [];
+        for (const [x, z, yaw, k] of [...ROWS, ...CARTS]) {
+          const w = k ? 0.321 * k : 0.85,
+            d = k ? 0.401 * k : 1.55,
+            c = Math.cos(yaw),
+            s = Math.sin(yaw);
+          for (const a of [-w, 0, w])
+            for (const b of [-d, 0, d]) {
+              const px = x + a * c + b * s,
+                pz = z - a * s + b * c;
+              if (Math.hypot(px, pz) > 57 || !blocked(px, pz)) bad.push([px, pz]);
+            }
+        }
+        return [ROWS.length, CARTS.length, bad];
+      });
+      eq(issues, [6, 6, []], 'count, edge and solid corners');
+    }),
+
   'nobody can walk off the drawn ground, and every street goes right up to its edge': () =>
     town(async game => {
       const r = await game.evaluate(() => {

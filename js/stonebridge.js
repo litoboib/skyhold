@@ -251,6 +251,24 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
     Math.abs(r * Math.sin(((deg - 88) * Math.PI) / 180)) > SB.street / 2 + 0.4
   );
 }
+// Extra frontage in gaps between the original homes. Same positions and turns for
+// the renderer and walk grid. The last value is the house-a model scale.
+export const ROWS = [
+  [16, 9, 1.229, 3.75],
+  [21, 9, -1.806, 3.9],
+  [-32, -11, 4.552, 3.6],
+  [4, 34, -2.854, 3.85],
+  [-36, 19, 5.368, 3.75],
+  [15, 38, 0.546, 3.55],
+];
+export const CARTS = [
+  [2, 12, -2.806],
+  [6, -2, -1.079],
+  [17, -7, -1.01],
+  [-16, 3, 1.926],
+  [-10, 15, 2.724],
+  [8, -14, -0.349],
+];
 // ---------- what stands in the way ----------
 /**
  * Which building lots are empty, by plot: those have a stake at each corner to walk round. Set by
@@ -326,10 +344,34 @@ function drawnSolids() {
   });
   return grid;
 }
+// The houses and carts are drawn in addition to the baked town. Stamp them
+// after filtering so the old grid cannot discard them as empty ground.
+function withFrontage(/** @type {Uint8Array} */ grid) {
+  // Rasterise once so pathfinding stays a single grid lookup.
+  for (const [x, z, yaw, scale] of [...ROWS, ...CARTS]) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      hw = scale ? 0.321 * scale : 0.85,
+      hd = scale ? 0.401 * scale : 1.55;
+    const a = Math.floor((x + SB.wall) / SOLIDS.cell),
+      b = Math.floor((z + SB.wall) / SOLIDS.cell);
+    for (let j = b - 12; j <= b + 12; j++)
+      for (let i = a - 12; i <= a + 12; i++) {
+        const dx = (i + 0.5) * SOLIDS.cell - SB.wall - x,
+          dz = (j + 0.5) * SOLIDS.cell - SB.wall - z;
+        if (Math.abs(dx * c - dz * s) < hw + 0.28 && Math.abs(dx * s + dz * c) < hd + 0.28)
+          grid[j * SOLIDS.size + i] = 1;
+      }
+  }
+  return grid;
+}
 // Each worked out on first use.
 /** @type {{ whole: Uint8Array | null, drawn: Uint8Array | null }} */
 const grids = { whole: null, drawn: null };
-const solids = () => (WHOLE.on ? (grids.whole ||= unpack()) : (grids.drawn ||= drawnSolids()));
+const solids = () =>
+  WHOLE.on
+    ? (grids.whole ||= withFrontage(unpack()))
+    : (grids.drawn ||= withFrontage(drawnSolids()));
 /**
  * What stands on the building lots and the portal (they change as the player builds, so they are
  * not in the fixed grid): boxes, each its middle, turn and half its width and depth, a body's
