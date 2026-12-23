@@ -545,6 +545,32 @@ Anyone at home may hold a job: the party too, and those resting after a trip. Th
 they go out on a trip or into a battle (`leaveJobs()` in `js/town.js`); guards who defend the town
 keep their post.
 
+## The tax and the jail
+
+The rules are `js/tax.js` (`TAX`) and `js/jail.js` (`JAIL`); the screens are `js/taxview.js` and
+`js/jailview.js`. It can end a champion, so nothing in it may come as a surprise.
+
+- **Every champion owes the town 1,000 crystals every 30 days**, from their own purse. The first
+  bill comes 30 days after they arrive (or after an older save is opened).
+- **On pace** (`taxPace()`): a thirtieth for each day of the month that has begun. Nobody buys a bed
+  or furniture with what they should have put aside by now.
+- **Seven days before**, whoever will not make it is marked on their card. Someone at work whose
+  wages will cover it by the day is not. **One day before**, the world stops and asks: find them
+  work, or pay what is missing from the town's crystals. One question covers everyone whose bill
+  falls on that day.
+- **On the day** they pay all of it or go to jail, and what they had saved goes towards the debt.
+  Nobody is jailed before a full day has passed since the player answered, both on the world clock
+  and in hours the town has lived. Whoever is out on a trip settles when they are home, with a day
+  to do it.
+- **In jail** (`c.jail`) a champion does nothing, pays nothing, eats nothing and needs no bed.
+  `isOut()` counts them among those nobody can call on; `isAway()` means only a trip or an
+  expedition. The town can pay the debt at any time (the jail's page at the Town Hall) and they
+  walk free, with their next bill 30 days later.
+- **After 30 days** they are synthesized like anyone the player dissolves (`dissolve()` in
+  `js/units.js`), for good, the main character too. The town news warns a week before, and the
+  world stops for a last question a day before.
+- With **everyone in jail** the portal calls someone at once, whatever it holds.
+
 ## Town wandering
 
 Champions with nothing to do (nobody's cook, guard or worker)

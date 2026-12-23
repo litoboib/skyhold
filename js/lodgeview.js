@@ -7,7 +7,6 @@ import { UI } from './dom.js';
 import { ico } from './unitsview.js';
 import { jLv, lodgeMax } from './town.js';
 import { jobEligible } from './wildgate.js';
-import { purse } from './money.js';
 import { draw } from './ui.js';
 import {
   INN,
@@ -23,12 +22,14 @@ import {
   sleeps,
 } from './lodge.js';
 import { matsHtml } from './map.js';
+import { purseTxt } from './taxview.js';
 import { pickNote } from './townview.js';
 
-// A champion under the inn's roof or in its stable: their mood and what is in their purse.
+// A champion under the inn's roof or in its stable: their mood and what is in their purse, of what
+// the tax will ask and when.
 /** @param {Champion} c */
 const sleeper = (c, note = '') =>
-  `<div class="ch rm"><div class="ic">${ico(c)}</div><b>${c.name}</b>${hapBar(c)}<small>◆ ${purse(c)}</small>${note ? `<small>${note}</small>` : ''}</div>`;
+  `<div class="ch rm"><div class="ic">${ico(c)}</div><b>${c.name}</b>${hapBar(c)}<small>${purseTxt(c)}</small>${note ? `<small>${note}</small>` : ''}</div>`;
 export function lodgeHtml() {
   have(S.lodge);
   const L = S.lodge,

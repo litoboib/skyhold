@@ -14,7 +14,7 @@ import { jailAsk, jailLeft, jailPay, jailTold, jailed } from './jail.js';
 import { span } from './mist.js';
 import { jobTxt, slots } from './town.js';
 import { gSlots } from './defenses.js';
-import { expEligible, hasJob } from './wildgate.js';
+import { hasJob, jobEligible } from './wildgate.js';
 import { heroTag, portrait } from './hero.js';
 import { IN, inClose } from './interior.js';
 import { R } from './raid.js';
@@ -42,6 +42,15 @@ export function taxTxt(/** @type {Champion} */ c) {
   const left = Math.max(0, c.tax.at - worldNow());
   return t('tax.saved', { n: Math.min(TAX.due, purse(c)), due: TAX.due, left: days(left) });
 }
+/** What is in their purse, of what the tax will ask and when: on a small card. */
+export const purseTxt = (/** @type {Champion} */ c) =>
+  c.tax
+    ? t('tax.purse', {
+        n: purse(c),
+        due: TAX.due,
+        left: days(Math.max(0, c.tax.at - worldNow())),
+      })
+    : `◆ ${purse(c)}`;
 /** On their card: in jail, or what is missing and how long they have. @param {Champion} c */
 export function taxTag(c) {
   if (jailed(c)) return `<span class="ctax">${t('jail.card', { left: days(jailLeft(c)) })}</span>`;
@@ -69,7 +78,7 @@ document.body.appendChild(dlg);
 // The world waits for the answer.
 clockHeld(() => dlg.open);
 let since = 0, // when what is on screen last changed
-  closed = 0;
+  closed = -STILL;
 /** The two questions: whom each is about, what it says, and what leaving them to it does. */
 const ASK = {
   tax: { list: taxAsk, told: taxTold, title: 'tax.title', about: 'tax.about', leave: 'tax.leave' },
@@ -130,7 +139,7 @@ function refresh() {
 // To a place with work to give, when someone has none.
 /** @param {Champion[]} list */
 function toWork(list) {
-  if (!list.some(c => expEligible().includes(c))) return;
+  if (!list.some(c => jobEligible().includes(c))) return;
   if (IN) inClose();
   const i = S.plots.findIndex(
     p => p && JOB[p.k] && p.k !== 'tower' && p.hp > 0 && (p.w || []).length < slots(p),
@@ -205,5 +214,10 @@ dlg.addEventListener('close', () => {
 });
 // Only an answer closes a question. (Some browsers let a second Escape through: it is asked again.)
 dlg.addEventListener('cancel', e => dlg.dataset.kind !== 'gone' && e.preventDefault());
-on('raid:open', () => dlg.open && dlg.close());
+// A battle comes first: what was on the screen then is asked, or told, again after it.
+on('raid:open', () => {
+  if (!dlg.open) return;
+  dlg.dataset.kind = '';
+  dlg.close();
+});
 setInterval(refresh, 1000);

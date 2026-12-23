@@ -913,6 +913,7 @@ export const TEXT = {
   'tax.days': '{n} days',
   'tax.card': '◆ {n} short · {left}',
   'tax.saved': 'Tax: ◆ {n} of {due} saved, due in {left}.',
+  'tax.purse': '◆ {n} of {due} · {left}',
   'tax.read': 'Go on',
   'tax.news.paid': 'The town took in {n} crystals in tax.',
   'tax.news.helped': 'The town paid {n} crystals of tax for {name}.',
