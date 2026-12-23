@@ -17,9 +17,9 @@ const failing = () => {
     document.addEventListener('readystatechange', () => {
       const e = document.getElementById('lbreak');
       if (e && !window.failed)
-        Object.defineProperty(e, 'textContent', {
+        Object.defineProperty(e, 'innerHTML', {
           configurable: true,
-          set: () => ((window.failed = true), delete e.textContent, fail()),
+          set: () => ((window.failed = true), delete e.innerHTML, fail()),
         });
     });
 };
