@@ -2,9 +2,10 @@
 // and the installable app download them; the single file plays without them. The model here is
 // tests/fixtures/packs/test-rig.glb (Quaternius' imp, CC0, shrunk by node scripts/packs.mjs
 // --one).
-const { execFileSync } = require('child_process'),
+const { execFile } = require('child_process'),
+  { promisify } = require('util'),
   path = require('path');
-const { getBrowser, withPage, newGame, wait3d, started, ok, eq, ROOT } = require('./lib');
+const { newContext, withPage, newGame, wait3d, started, ok, eq, ROOT } = require('./lib');
 
 const town = async page => {
   await newGame(page);
@@ -90,13 +91,14 @@ module.exports = {
       },
     ),
   'the app keeps its models for offline play, and the single file plays without them': async () => {
-    // A build of its own (dist-test/), with the test model as its only separate model.
-    execFileSync('node', [path.join(ROOT, 'scripts/build.js')], {
-      stdio: 'ignore',
+    // A build of its own (dist-test/), with the test model as its only separate model. (Not
+    // execFileSync: until the build was done that would hold up every other case running now, and
+    // the server they load the game from.)
+    await promisify(execFile)('node', [path.join(ROOT, 'scripts/build.js')], {
       env: { ...process.env, SKYHOLD_DIST: 'dist-test', SKYHOLD_PACKS: 'tests/fixtures/packs' },
     });
     const server = require('../scripts/serve.js')(0, true);
-    const ctx = await (await getBrowser()).newContext({ viewport: { width: 400, height: 820 } });
+    const ctx = await newContext({ viewport: { width: 400, height: 820 } });
     try {
       const page = await ctx.newPage(),
         url = `http://localhost:${server.address().port}/dist-test/app/`,
