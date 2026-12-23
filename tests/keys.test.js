@@ -231,7 +231,7 @@ module.exports = {
       ok(await page.evaluate(() => !!R.dest), 'the stick leads the party');
       await page.mouse.up();
     }),
-  'something near you lights up, and its button uses it (a well in town, a chest underground)':
+  'something near you lights up, and its button uses it (a fountain in town, a chest underground)':
     () =>
       withPage(async page => {
         await newGame(page);
@@ -241,24 +241,33 @@ module.exports = {
           draw();
         });
         await town(page);
-        // You stand by the fountain (the island's well), and its button shows.
+        // You stand by the fountain, and its button shows.
         await page.evaluate(() => {
           const p = SBP.list.find(p => p.pr === TPROPS[0]);
           SQ.x = p.door[0];
           SQ.z = p.door[1];
           SQ.path = [];
         });
-        await page
-          .waitForSelector('#townwalk .nbub:not([hidden])', { timeout: 15000 })
-          .catch(() => {});
+        await page.waitForFunction(
+          () =>
+            nearNow('square')?.key.pr === TPROPS[0] &&
+            document.querySelector('#townwalk .nbub:not([hidden])'),
+          null,
+          { timeout: 15000 },
+        );
+        eq(await page.evaluate(() => nearNow('square').name), 'Fountain', 'name above the model');
+        ok(
+          (await page.locator('#townwalk .nbub').getAttribute('aria-label')).endsWith(': Fountain'),
+          'the button names the fountain',
+        );
         ok(
           await page.locator('#townwalk .nbub:not([hidden])').count(),
-          'a button shows near the well',
+          'a button shows near the fountain',
         );
         eq(
           await page.evaluate(() => nearNow('square').key.pr === TPROPS[0]),
           true,
-          'the well is lit',
+          'the fountain is lit',
         );
         await page.click('#townwalk .nbub');
         eq(await page.evaluate(() => TW.sel && TW.sel.pr === TPROPS[0]), true, 'its button looks');

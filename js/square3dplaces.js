@@ -27,7 +27,7 @@ const ROOF = /** @type {Record<string, string>} */ ({
 
 // What a tap on the square's other things opens (as the island's props did).
 const PROP_OF = {
-  fountain: 'Well',
+  fountain: t('walk.fountain'),
   'notice-board': 'Notice board',
   'market-stall': 'Fruit stall',
   'market-stall-herbs': 'Fruit stall',

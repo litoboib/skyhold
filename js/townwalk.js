@@ -41,7 +41,11 @@ const TFIX = /** @type {Record<string, { open: string, room?: string, portal?: n
 });
 // Things in the square you can walk up to, with a line about each.
 export const TPROPS = [
-  { n: 'Well', e: '🪣', say: 'Cold, clear water. Townsfolk gather here to trade news.' },
+  {
+    n: t('walk.fountain'),
+    e: '⛲',
+    say: 'Cold, clear water. Townsfolk gather here to trade news.',
+  },
   { n: 'Notice board', e: '📜', say: 'Read today’s news and meet the visiting trader.' },
   { n: 'Fruit stall', e: '🍎', say: 'Fresh from the farms.' },
   { n: 'Cloth stall', e: '🧵', say: 'Banners, cloaks and patches.' },
