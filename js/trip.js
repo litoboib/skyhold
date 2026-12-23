@@ -157,7 +157,7 @@ export function buryFallen(/** @type {any} */ r) {
   for (const u of dead) {
     u.buried = true;
     const c = u.c;
-    bury([c], { L: 1 });
+    bury([c], { L: 1, by: u.hunger <= 0 ? 'hunger' : 'trip' });
     r.mist.grief = (r.mist.grief || []).concat(griefFor(c.name, 1)).slice(0, 3);
     // (Someone who starved has already been told of.)
     if (!(u.hunger <= 0)) note(r, t('raid.fell', { name: c.name }));

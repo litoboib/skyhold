@@ -322,7 +322,7 @@ export function tryPromote(c) {
   const roll = rand() * 100;
   if (roll < p.death) {
     const inParty = S.champs.includes(c);
-    const gm = die(c, { L: floorOf(c) });
+    const gm = die(c, { L: floorOf(c), by: 'rite' });
     msg = t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
     died = true;
     if (inParty) S.report = S.report || '';

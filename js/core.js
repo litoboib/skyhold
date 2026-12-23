@@ -1,6 +1,6 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
-import { flag, store } from './platform.js';
+import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
 // The game's dice: summons, drops, maps, fights and events roll rand(); purely visual touches
@@ -183,10 +183,25 @@ function mirror(raw) {
   warn('backup');
 }
 
+// The town and everyone in it have a number of their own, never given twice (a name may come back):
+// js/deathnote.js goes by it. Gives whether one was missing.
+function numbers() {
+  const all = [S, ...S.champs, ...(S.bench || [])].filter(x => typeof x.id !== 'string');
+  for (const x of all) x.id = newNumber();
+  return all.length > 0;
+}
+// Whether the town in this window is the one in the storage: not when another window has saved
+// since, nor while the storage or its save cannot be used.
+export function ownsTown() {
+  const now = store.read('skyhold');
+  return saveProblem !== 'newer' && primary !== undefined && (now === undefined || now === primary);
+}
+
 // Initialization can trigger several autosaves (production, expeditions, breaks).
 // Commit only after migration, catch-up and the first draw have all succeeded.
 export function finishLoad() {
   loading = false;
+  if (saveProblem !== 'newer' && primary != null && numbers()) dirty = true;
   if (dirty || saveProblem === 'restored') save();
   else if (!saveProblem && primary != null && store.get('skyhold-good') !== primary) {
     if (store.read('skyhold') !== primary) warn('changed');
@@ -205,6 +220,7 @@ export function save() {
   if (actual === undefined) return warn('write');
   if (actual !== primary) return warn('changed');
   if (!archiveDamage()) return warn('write');
+  numbers();
   emit('save:prepare');
   if (!validIsland(S)) return warn('invalid');
   const raw = JSON.stringify(S);
@@ -215,6 +231,7 @@ export function save() {
   // primary write must never displace the previous recovery copy.
   if (changed || store.get('skyhold-good') !== raw) mirror(raw);
   else warn(null);
+  emit('save:done');
   return true;
 }
 export const allC = () => S.champs.concat(S.bench || []);

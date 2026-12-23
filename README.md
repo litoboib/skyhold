@@ -800,6 +800,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     relics, level climbs
   burial.js         Rules: every death passes through here (battles, trips, hunger, the promotion
                     rite); a death in a battle is saved at once, and buried even if the app is closed
+  deathnote.js      Rules: a line written down at each death, in two places, and read as the game opens,
+                    so the fallen stay dead even when the save was refused or came too late
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)

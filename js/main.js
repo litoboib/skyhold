@@ -13,7 +13,7 @@ import { hpFix, jobFix, maxHp } from './town.js';
 import { expTick } from './wildgate.js';
 import { checkBreak, defFix, left } from './defenses.js';
 import { claimRelic, partyCap } from './combat.js';
-import { buryLeft } from './burial.js';
+import { buryLater, buryLeft } from './burial.js';
 import { recoverMist } from './mistrecovery.js';
 import { maybeDefend } from './raid.js';
 import { trip, tripTick, watching } from './trip.js';
@@ -98,8 +98,10 @@ S.champs.concat(S.bench).forEach(c => {
   ensureInv(c);
 });
 // Whoever fell in a battle the app was closed in the middle of is buried now.
-const late = buryLeft();
-if (late.length) lobbyNote(t('save.fell', { names: late.join(', ') }));
+function tellFallen(names) {
+  if (names.length) lobbyNote(t('save.fell', { names: names.join(', ') }));
+}
+tellFallen(buryLeft());
 S.report = S.report || '';
 S.clearedAt = S.clearedAt || (S.champs.length ? worldNow() : 0);
 byId('tt').onclick = () => {
@@ -172,7 +174,18 @@ UI.sel = partyCap();
 draw();
 recoverMist();
 finishLoad();
-maybeDefend();
+// The second place the death notes are kept answers a moment later (js/deathnote.js). A dungeon
+// break waits for it, though not for long.
+let ready = () => {
+  ready = () => {};
+  maybeDefend();
+};
+buryLater().then(names => {
+  tellFallen(names);
+  if (names.length) draw();
+  ready();
+});
+setTimeout(() => ready(), 1500);
 // The world only moves while the game is in view (js/clock.js): putting it away stops the clock,
 // and the save keeps the time it stopped at.
 document.addEventListener('visibilitychange', () => {

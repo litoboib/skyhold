@@ -5,6 +5,7 @@
 //
 // The signals:
 //   'save:warning', reason  show a storage warning, or clear it when reason is null
+//   'save:done'           the town is saved (js/deathnote.js)
 //   'redraw'              the save changed: redraw the open screen
 //   'sound', key          play a sound ('win', 'lose', 'tap', ...)
 //   'raid:hud', full      a battle's numbers changed: refresh its buttons and bars

@@ -61,6 +61,8 @@ interface HoldResident {
   quest?: { kind: string; goal: string; who?: string; done?: boolean; claimed?: boolean };
 }
 interface Champion {
+  /** a number of their own, never given to anyone else (numbers() in js/core.js) */
+  id?: string;
   life?: HoldResident;
   recoveringUntil?: number;
   /** World time until which they rest from a trip into the Mist: they cannot go on another. */
@@ -205,8 +207,14 @@ interface TripReport {
   notes: string[];
 }
 
+/** What ended a champion: a fight in the dungeon, defending the town, on a trip into the Mist (by
+ * a monster or of hunger), the promotion rite, or the tax. */
+type DeathBy = 'fight' | 'defence' | 'trip' | 'hunger' | 'rite' | 'tax';
+
 /** The whole save. */
 interface Save {
+  /** the town's own number, never given to another (numbers() in js/core.js) */
+  id?: string;
   contractsDone?: number;
   scoutsSaved?: number;
   mistRelics?: number;
@@ -284,9 +292,9 @@ interface Save {
   evts?: { t: number; a: string; b: string; txt: string }[];
   evNew?: string;
   /** the fallen: name, role or class, the level they fell on (or town: fell defending it) */
-  fallen?: { n: string; r: string; L: number; town?: number }[];
+  fallen?: { n: string; r: string; L: number; town?: number; by?: DeathBy }[];
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
-  slain?: { n: string; L: number; town?: number }[];
+  slain?: { n: string; L: number; town?: number; by?: DeathBy }[];
   legendNew?: boolean;
   exp?: Expedition | null;
   lastExp?: string;
