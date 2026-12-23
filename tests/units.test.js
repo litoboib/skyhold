@@ -399,6 +399,41 @@ module.exports = {
       });
       eq(bad, [], 'cut short');
     }),
+  'someone gathering beyond the Wildgate is marked, like someone in the Mist': () =>
+    withPage(PHONE, async page => {
+      await newGame(page, 2);
+      const r = await page.evaluate(() => {
+        const [out, home] = S.bench;
+        S.exp = {
+          team: [out.name],
+          z: wildNow().z.id,
+          start: worldNow(),
+          end: worldNow() + 2.5 * 36e5,
+        };
+        UI.view = 'game';
+        const marks = q =>
+          [out, home].map(
+            c => document.querySelector(`${q} [aria-label="${c.name}"] .ccw`)?.textContent || '',
+          );
+        UI.tab = 'units';
+        UI.ugrid = true;
+        draw();
+        const grid = marks('#units');
+        UI.ugrid = false;
+        UI.usel = S.champs.length;
+        draw();
+        const page = document.querySelector('#units .cloc').textContent;
+        UI.tab = 'party';
+        draw();
+        return { grid, party: marks('#partyv'), page };
+      });
+      // (The town's clock runs on meanwhile: the hours are enough.)
+      for (const [where, [away, there]] of Object.entries({ Units: r.grid, Party: r.party })) {
+        ok(/^Exploring · 2h \d+m$/.test(away), `${where} card of the one away: ` + away);
+        eq(there, '', where + ' card of the one at home');
+      }
+      ok(/Exploring · 2h \d+m/.test(r.page), 'their page: ' + r.page);
+    }),
   'a picked piece shows its buttons at once, on the Gear page and in the Inventory': () =>
     withPage(PHONE, async page => {
       await newGame(page, 0);

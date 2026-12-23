@@ -306,6 +306,7 @@ export const TEXT = {
   'wild.back': '{team} returned from {zone} with {haul}.',
   'wild.ingredients': 'Ingredients: {list}.',
   'wild.title': '🌲 Wildgate',
+  'wild.away': 'Exploring · {left}',
   'wild.backToTown': '‹ Back to town',
   'wild.about':
     'Safe expeditions into the wilds around the dungeon. No one gets hurt out here. The gate opens every {every} hours for {open} hours, and each opening leads to a different area.',

@@ -5,7 +5,7 @@ import { DESC, DPS_SKILLS, HEAL_SKILLS, MAGE_HEADSTART } from './skills.js';
 import { SKL, TOWER } from './buildings.js';
 import { RAID } from './dungeons.js';
 import { PERS, SKI, SKN } from './life.js';
-import { S, allC } from './core.js';
+import { S, allC, dur } from './core.js';
 import { UI } from './dom.js';
 import { avatar } from './anim.js';
 import { rangedOf } from './inventory.js';
@@ -17,6 +17,7 @@ import { aff, gLv, isOut, outTxt } from './wildgate.js';
 import { askDissolve } from './ask.js';
 import { inMist, restLeft, trip } from './trip.js';
 import { mistStatus } from './mist.js';
+import { worldNow } from './clock.js';
 import { accOf, elInfo } from './combat.js';
 import { matsHtml } from './map.js';
 import { wishHtml } from './interior.js';
@@ -51,16 +52,22 @@ export function cardPic(c) {
     ? `<img class="${own ? 'art' : 'fig'}" src="${src}" alt="">`
     : `<span class="csign">${RI[c.role] || '?'}</span>`;
 }
-// Who cannot go into the Mist now, and for how long: away on a trip, or resting from the last one.
+// Where someone gathering beyond the Wildgate is, and for how much longer; '' for everyone else.
+/** @param {Champion} c */
+const gathering = c =>
+  S.exp?.team.includes(c.name) ? t('wild.away', { left: dur(S.exp.end - worldNow()) }) : '';
+// Who cannot go into the Mist now, and for how long: away on a trip or an expedition, or resting
+// from the last trip.
 /** @param {Champion} c */
 export function mistTag(c) {
   const out = trip(),
-    rest = restLeft(c);
-  return inMist(c.name)
-    ? `<span class="ccw">${out ? t('trip.awayLeft', { left: mistStatus(out).left }) : t('trip.away')}</span>`
-    : rest
-      ? `<span class="ccw">${t('trip.resting', { left: rest })}</span>`
-      : '';
+    rest = restLeft(c),
+    why = inMist(c.name)
+      ? out
+        ? t('trip.awayLeft', { left: mistStatus(out).left })
+        : t('trip.away')
+      : gathering(c) || (rest && t('trip.resting', { left: rest }));
+  return why ? `<span class="ccw">${why}</span>` : '';
 }
 // A champion's tall card: picture, role and element signs, level, stars and name. attrs: the
 // button's class and data attributes.
@@ -89,7 +96,7 @@ export function gridHtml() {
 }
 export function unitsHtml() {
   const u = allUnits();
-  if (!u.length) return '<p>No champions yet. Summon your first 5 from the Town tab.</p>';
+  if (!u.length) return `<p class="mnote">${t('lobby.noChampions')}</p>`;
   if (UI.usel >= u.length) UI.usel = 0;
   const x = u[UI.usel],
     c = x.c,
@@ -105,7 +112,7 @@ export function unitsHtml() {
     /** @type {string} */ n,
     /** @type {string | number} */ v,
   ) => `<div class="cst"><span>${ic} ${n}</span><b>${v}</b></div>`;
-  return `<div class="chead"><button class="cback" data-ugrid="1">${t('units.back')}</button></div><div class="chero"><div class="cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span></div><div class="cside"><div class="cstars" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</div><div class="cname"><span class="clv"><small>LV.</small>${c.lv || 1}<small>/${MAX_LV}</small></span><b>${heroTag(c)}${c.name}</b></div><div class="crole">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + sub : sub) : ''}</div><div class="cloc ${x.loc === 'Party' ? 'in' : ''}">${t(x.loc === 'Party' ? 'units.inParty' : 'units.inReserve')}${inMist(c.name) ? ' · ' + t('trip.away') : restLeft(c) ? ' · ' + t('trip.resting', { left: restLeft(c) }) : ''}${fearful(c) ? ' · 😨' : ''}${c.grief ? ' · 🖤' : ''}</div><div class="cstat"><div class="csh">${t('units.status')}</div>${st('❤️', t('row.health'), s.hp)}${st('⚔️', t('row.damage'), s.atk)}${st('🛡️', t('row.defense'), s.def)}${st('🎯', t('row.accuracy'), acc + '%')}${st('💥', t('row.critChance'), crit + '%')}</div></div></div>
+  return `<div class="chead"><button class="cback" data-ugrid="1">${t('units.back')}</button></div><div class="chero"><div class="cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span></div><div class="cside"><div class="cstars" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</div><div class="cname"><span class="clv"><small>LV.</small>${c.lv || 1}<small>/${MAX_LV}</small></span><b>${heroTag(c)}${c.name}</b></div><div class="crole">${c.hero ? `<b class="hyou">${t('units.yourHero')}</b> · ` : ''}${ROLE[c.role]}${sub ? ' · ' + (c.el ? ELS[c.el].e + ' ' + sub : sub) : ''}</div><div class="cloc ${x.loc === 'Party' ? 'in' : ''}">${t(x.loc === 'Party' ? 'units.inParty' : 'units.inReserve')}${inMist(c.name) ? ' · ' + t('trip.away') : gathering(c) ? ' · ' + gathering(c) : restLeft(c) ? ' · ' + t('trip.resting', { left: restLeft(c) }) : ''}${fearful(c) ? ' · 😨' : ''}${c.grief ? ' · 🖤' : ''}</div><div class="cstat"><div class="csh">${t('units.status')}</div>${st('❤️', t('row.health'), s.hp)}${st('⚔️', t('row.damage'), s.atk)}${st('🛡️', t('row.defense'), s.def)}${st('🎯', t('row.accuracy'), acc + '%')}${st('💥', t('row.critChance'), crit + '%')}</div></div></div>
  <div class="dt"><h2 class="sr">${heroTag(c)}${c.name}</h2>
  <div class="stb" role="tablist">${[
    ['combat', t('units.tab.combat')],
