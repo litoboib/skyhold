@@ -798,6 +798,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   defensesview.js   The defenses screen: walls, guards, patrols
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
                     relics, level climbs
+  burial.js         Rules: every death passes through here (battles, trips, hunger, the promotion
+                    rite); a death in a battle is saved at once, and buried even if the app is closed
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)

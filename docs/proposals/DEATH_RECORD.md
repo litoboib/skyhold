@@ -1,6 +1,7 @@
 # A record of every death
 
-Status: **a proposal, not approved.** Nothing here is built. The question for you is at the end.
+Status: **decided by the owner, 22 December 2026**: yes, as recommended, with the memories. It is
+being built in steps.
 
 Permadeath is your first rule: the fallen never come back. This page says where the game breaks that
 rule today and how to close the gap. Clearing the phone’s browser storage by hand is left out: it

@@ -13,6 +13,7 @@ import { hpFix, jobFix, maxHp } from './town.js';
 import { expTick } from './wildgate.js';
 import { checkBreak, defFix, left } from './defenses.js';
 import { claimRelic, partyCap } from './combat.js';
+import { buryLeft } from './burial.js';
 import { recoverMist } from './mistrecovery.js';
 import { maybeDefend } from './raid.js';
 import { trip, tripTick, watching } from './trip.js';
@@ -68,14 +69,17 @@ setS(load() || fresh());
 // The 3D art loads while the player is still in the lobby, so the town opens in 3D at once.
 if (S.started || S.champs.length)
   (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => t3Ensure(), { timeout: 2000 });
-// Tell the player when their save could not be used as it is (see load() in core.js).
-if (saveProblem) {
+// A word to the player in the lobby.
+function lobbyNote(line) {
   const n = byId('lnote');
-  n.textContent = t(
-    { newer: 'save.newer', broken: 'save.broken', restored: 'save.restored' }[saveProblem],
-  );
+  n.textContent = [n.textContent, line].filter(Boolean).join(' ');
   n.hidden = false;
 }
+// Tell the player when their save could not be used as it is (see load() in core.js).
+if (saveProblem)
+  lobbyNote(
+    t({ newer: 'save.newer', broken: 'save.broken', restored: 'save.restored' }[saveProblem]),
+  );
 if (!S.plots) {
   S.plots = Array(8).fill(null);
   let i = 0;
@@ -93,6 +97,9 @@ S.champs.concat(S.bench).forEach(c => {
   addCls(c);
   ensureInv(c);
 });
+// Whoever fell in a battle the app was closed in the middle of is buried now.
+const late = buryLeft();
+if (late.length) lobbyNote(t('save.fell', { names: late.join(', ') }));
 S.report = S.report || '';
 S.clearedAt = S.clearedAt || (S.champs.length ? worldNow() : 0);
 byId('tt').onclick = () => {

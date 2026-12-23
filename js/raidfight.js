@@ -441,6 +441,7 @@ const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 import { mistMeals, note } from './mist.js';
 import { tickCamp, toggleCamp, huntersAt, exhausted } from './camping.js';
 import { buryFallen, tripAmbush } from './trip.js';
+import { fellInBattle } from './burial.js';
 import { byItself, tripMind } from './tripmind.js';
 // The player's Camp button. Waking the party puts the player in charge: left to itself it would
 // go straight back to bed.
@@ -903,6 +904,7 @@ export function raidStep(dt) {
   R.map.camps.forEach(k => (k.cheer = Math.max(0, k.cheer - dt)));
   // End conditions.
   const dead = R.units.filter(u => u.dead).length;
+  if (dead && !R.mist) fellInBattle(R);
   if (R.mode === 'defense') {
     if (R.gobs.every(g => g.dead)) {
       R.endT += dt;

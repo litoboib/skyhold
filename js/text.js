@@ -174,6 +174,8 @@ export const TEXT = {
   'save.broken':
     'Your saved town could not be read, so a new one was started. Damaged data has been kept for recovery.',
 
+  'save.fell': '{names} fell before the game closed. The town remembers them.',
+
   // ---------- the crash screen (js/crash.js) ----------
   'crash.title': 'Something went wrong',
   'crash.what': 'Skyhold hit an error it did not expect. Your saved town is safe.',

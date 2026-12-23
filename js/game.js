@@ -40,6 +40,7 @@ import * as m_wildgate from './wildgate.js';
 import * as m_wildgateview from './wildgateview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
+import * as m_burial from './burial.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
@@ -135,6 +136,7 @@ for (const m of [
   m_wildgateview,
   m_defenses,
   m_defensesview,
+  m_burial,
   m_combat,
   m_tactics,
   m_raid,
