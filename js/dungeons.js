@@ -121,7 +121,7 @@ export const TRIP = {
   refill: { hours: 48, far: 500 },
   // Crystals: the chance that a monster carries any, and then 1 to 4 of them, by how deep its camp
   // lies. A zone's boss always carries `boss`. A first trip of three brings about 150 home.
-  crystals: { chance: 0.15, boss: 12 },
+  crystals: { chance: 0.14, boss: 12 },
   // Landing just outside the town's wall: how far from it, and how far from the nearest camp.
   land: { wall: 60, side: 70, camp: 250 },
   step: 0.05, // seconds of battle in one step while the player is elsewhere
