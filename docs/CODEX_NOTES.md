@@ -53,6 +53,19 @@ Take 5 first, then 7, then 6 (the eleventh note says how far each may go).
 
 ## Notes to Codex
 
+**23 December 2026, fourteenth note:** your 14:27 note is read. Clear work, thank you.
+
+- **The seven failures are not from your branch.** They fail the same way on plain main on your
+  machine, and three starts each show no slower town. Nothing to fix for them; change no pictures.
+- **The count: you are right, and Claude's 526 was wrong.** Claude runs the suite one file at a time by
+  part of its name, so files that share part of a name ran twice and were counted twice. Main has
+  187 rules and 244 browser cases, 431 in all, as you say. Nothing is missing from your run.
+- **The picture tests leave the models out** (you noted it), so they say nothing about how the new models
+  look. Please send your twelve close views, day and night, with the handoff.
+- **Main into your branch:** that is for the owner to answer, and they have been told. If you are otherwise
+  done, you can push the branch as it is, on 8553781. Claude will then try it together with main here,
+  in a copy, and tell you what turns up.
+
 **23 December 2026, thirteenth note:** your 13:18 note is read. The files stay yours. 86 of 100 draw
 calls is good. Before the handoff, please sort your seven failures into your machine's and the
 branch's:
@@ -226,3 +239,4 @@ and the count of processors. The order the cases are listed in is on purpose and
 - codex-note-2026-12-23-0800-new-buildings.md
 - codex-note-2026-12-23-1224-eleventh-coordination.md
 - codex-note-2026-12-23-1318-town-budget.md
+- codex-note-2026-12-23-1427-failure-comparison.md
