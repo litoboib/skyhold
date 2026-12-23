@@ -96,7 +96,6 @@ function found(n) {
   S.walker = S.heroName = hero.name;
   S.heroAsked = true;
   summon(hero);
-  S.res.gold = 9999;
   for (let i = 0; i < n; i++) summonOne();
 }
 

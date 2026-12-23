@@ -23,7 +23,7 @@ export const BLD = {
     e: '🧰',
     n: 'Workshop',
     d: '+10% loot per level',
-    c: { wood: 20, stone: 10, gold: 15 },
+    c: { wood: 20, stone: 10, crystals: 75 },
   },
   farm: {
     cat: 'make',
@@ -53,14 +53,14 @@ export const BLD = {
     e: '🔨',
     n: 'Smithy',
     d: 'Blacksmiths forge gear from ore and wood',
-    c: { wood: 30, stone: 25, gold: 10 },
+    c: { wood: 30, stone: 25, crystals: 50 },
   },
   apoth: {
     cat: 'make',
     e: '⚗️',
     n: 'Apothecary',
     d: 'Brewers make healing potions from herbs',
-    c: { wood: 25, stone: 10, gold: 20 },
+    c: { wood: 25, stone: 10, crystals: 100 },
   },
   watch: {
     cat: 'war',
@@ -74,14 +74,14 @@ export const BLD = {
     e: '🕯️',
     n: 'Memorial',
     d: 'Honors the fallen. Grieving champions recover faster and regain courage',
-    c: { wood: 10, stone: 40, gold: 10 },
+    c: { wood: 10, stone: 40, crystals: 50 },
   },
   tower: {
     cat: 'arcane',
     e: '🔮',
     n: 'Magic Tower',
-    d: 'Reserve mages study arcane lore here. New wings open as the tower grows',
-    c: { wood: 60, stone: 80, gold: 60 },
+    d: 'Mages study arcane lore here. New wings open as the tower grows',
+    c: { wood: 60, stone: 80, crystals: 300 },
   },
 };
 // Buildings planned for later: not buildable yet, kept here as the plan. To add one, give it an
@@ -93,7 +93,7 @@ export const BLD_IDEAS = {
     n: 'Kitchen',
     d: 'Cooks turn pantry ingredients into meals that boost the party.',
   },
-  market: { cat: 'civic', n: 'Market', d: 'Trade spare materials and ingredients for gold.' },
+  market: { cat: 'civic', n: 'Market', d: 'Trade spare materials and ingredients for crystals.' },
   library: { cat: 'arcane', n: 'Library', d: 'Champions study to learn skills faster.' },
   chapel: { cat: 'civic', n: 'Chapel', d: 'Restores resolve and comforts the grieving.' },
   stables: { cat: 'make', n: 'Stables', d: 'Expeditions travel farther and come back sooner.' },
@@ -162,7 +162,7 @@ export const JOB = {
   tower: {
     t: 'Apprentice',
     e: '🧙',
-    info: 'Only mages can study here, and only from the reserve. Each hour of study raises their Arcane study skill, which adds spell power in every battle once they join a party. Study never raises a champion’s level: that still comes only from climbing the dungeon.',
+    info: 'Only mages can study here. Each hour of study raises their Arcane study skill, which adds spell power in every battle once they join a party. Study never raises a champion’s level: that still comes only from climbing the dungeon.',
     rate: { text: '+2% spell / 24 h' },
     made: { floor: true, unit: ' h studied' },
   },
@@ -667,11 +667,19 @@ export const FURN_TILE = 40;
 export const FURNITURE = {
   chair: { e: '🪑', n: 'Chair', w: 1, h: 1, c: '#8a6648', rest: 1, cost: { wood: 8 } },
   plant: { e: '🪴', n: 'Potted plant', w: 1, h: 1, c: '#5a7a4a', cost: { wood: 4, herbs: 4 } },
-  lamp: { e: '🏮', n: 'Lantern', w: 1, h: 1, c: '#6b4f36', cost: { wood: 4, gold: 6 } },
+  lamp: { e: '🏮', n: 'Lantern', w: 1, h: 1, c: '#6b4f36', cost: { wood: 4, crystals: 30 } },
   barrel: { e: '🛢️', n: 'Barrel', w: 1, h: 1, c: '#7a5a3a', cost: { wood: 10 } },
   table: { e: '🍽️', n: 'Table', w: 2, h: 1, c: '#7a5a3a', rest: 1, cost: { wood: 16 } },
-  shelf: { e: '📚', n: 'Bookshelf', w: 2, h: 1, c: '#5b3a20', cost: { wood: 20, gold: 10 } },
-  couch: { e: '🛋️', n: 'Couch', w: 3, h: 1, c: '#8a4a4a', rest: 1, cost: { wood: 24, gold: 20 } },
+  shelf: { e: '📚', n: 'Bookshelf', w: 2, h: 1, c: '#5b3a20', cost: { wood: 20, crystals: 50 } },
+  couch: {
+    e: '🛋️',
+    n: 'Couch',
+    w: 3,
+    h: 1,
+    c: '#8a4a4a',
+    rest: 1,
+    cost: { wood: 24, crystals: 100 },
+  },
   rug: {
     e: '',
     icon: '🧶',
@@ -681,9 +689,9 @@ export const FURNITURE = {
     c: '#9a4a3a',
     solid: false,
     rest: 1,
-    cost: { gold: 25 },
+    cost: { crystals: 125 },
   },
-  statue: { e: '🗿', n: 'Statue', w: 1, h: 1, c: '#8d8a80', cost: { stone: 30, gold: 15 } },
+  statue: { e: '🗿', n: 'Statue', w: 1, h: 1, c: '#8d8a80', cost: { stone: 30, crystals: 75 } },
 };
 // Magic Tower blueprint. A work in progress: only wings with live:true do anything yet; the rest
 // are planned and show as locked previews in the tower screen. `lv` is the tower level a wing

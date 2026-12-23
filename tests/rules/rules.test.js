@@ -158,10 +158,11 @@ module.exports = {
         S.lodge.rooms = [names[1], names[2], names[3], null, null];
         S.lodge.chefs = [names[4]];
         S.res.food = 2;
-        prodHour();
+        const noon = new Date(2026, 0, 2, 12).getTime(); // (their beds are paid for till evening)
+        prodHour(noon);
         const short = [S.res.food, S.lodge.fedOK];
         S.res.food = 20;
-        prodHour();
+        prodHour(noon + 36e5);
         return { short, fed: [S.res.food, S.lodge.fedOK] };
       });
       eq(r.short, [2, false], 'too little food: nobody eats, nothing goes below zero');

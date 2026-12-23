@@ -1,11 +1,22 @@
 // The Units screen: the champion list and sheet, skins, synthesizer, fallen, codex. Rules live in units.js.
 import { t } from './text.js';
-import { ELS, LEG, MAX_LV, PARTY_MAX, PORTRAIT, RI, ROLE, ROLED, SKINS } from './champions.js';
+import {
+  ELS,
+  LEG,
+  MAX_LV,
+  PARTY_MAX,
+  PORTRAIT,
+  RETRAIN,
+  RI,
+  ROLE,
+  ROLED,
+  SKINS,
+} from './champions.js';
 import { DESC, DPS_SKILLS, HEAL_SKILLS, MAGE_HEADSTART } from './skills.js';
 import { SKL, TOWER } from './buildings.js';
 import { RAID } from './dungeons.js';
 import { PERS, SKI, SKN } from './life.js';
-import { S, allC } from './core.js';
+import { RUN, S, allC } from './core.js';
 import { UI } from './dom.js';
 import { avatar } from './anim.js';
 import { rangedOf } from './inventory.js';
@@ -22,7 +33,9 @@ import { matsHtml } from './map.js';
 import { wishHtml } from './interior.js';
 import { heroOf, heroTag } from './hero.js';
 import { figPic, figWhenReady } from './fig3d.js';
-import { RCOL } from './raid.js';
+import { R, RCOL } from './raid.js';
+import { portal, townMoney } from './money.js';
+import { portalPrice, townEmpty } from './portal.js';
 import { draw } from './ui.js';
 import {
   allUnits,
@@ -272,12 +285,12 @@ export function combatHtml(c, s, row, crit, acc, d) {
     c.el
       ? (() => {
           const i = elInfo(c.el);
-          return `<p class="syp" style="margin-top:10px">${t('units.elNote', { el: ELS[c.el].e + ' ' + ELS[c.el].n, good: i.good.join(', '), bad: i.bad.join(', ') })}</p><div class="chips">${Object.keys(
+          return `<p class="syp" style="margin-top:10px">${t('units.elNote', { el: ELS[c.el].e + ' ' + ELS[c.el].n, good: i.good.join(', '), bad: i.bad.join(', '), cost: RETRAIN })}</p><div class="chips">${Object.keys(
             ELS,
           )
             .map(
               q =>
-                `<button class="chip ${c.el === q ? 'on' : ''}" data-el="${q}" ${c.el === q || S.res.gold < 80 || UI.busy || isOut(c.name) ? 'disabled' : ''}>${ELS[q].e} ${ELS[q].n}</button>`,
+                `<button class="chip ${c.el === q ? 'on' : ''}" data-el="${q}" ${c.el === q || townMoney() < RETRAIN || UI.busy || isOut(c.name) ? 'disabled' : ''}>${ELS[q].e} ${ELS[q].n}</button>`,
             )
             .join('')}</div>`;
         })()
@@ -360,7 +373,8 @@ export function newTown() {
 // Shows the "all lost" screen over everything while the town has fallen.
 export function lostCheck() {
   let o = document.getElementById('lost');
-  if (!townLost()) {
+  const empty = townEmpty() && !RUN.busy && !R;
+  if (!townLost() && !empty) {
     if (o) o.hidden = true;
     return;
   }
@@ -376,5 +390,12 @@ export function lostCheck() {
   const n = (S.fallen || []).length,
     past = S.towns || [];
   o.hidden = false;
+  // Nobody is left, for now: the days fly by until the portal brings someone (js/portal.js).
+  if (empty) {
+    const held = Math.floor(portal().held),
+      price = portalPrice();
+    o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🌀</div><h2>${t('lost.empty')}</h2><p>${t('lost.empty.text')}</p><div class="mr portalFill"><span class="mi" aria-hidden="true">◆</span><span class="mb"><i style="width:${Math.min(100, (100 * held) / price)}%"></i><em>${t('bld.chamber.held', { n: held, price })}</em></span></div><p class="lostm">${t('lost.empty.town')}</p></div>`;
+    return;
+  }
   o.innerHTML = `<div class="lostc"><div class="lostp" aria-hidden="true">🏚️</div><h2>${t('lost.title')}</h2><p>${t(n === 1 ? 'lost.one' : 'lost.many', { n, level: S.unlocked || 1 })}</p>${past.length ? `<p class="lostm">${t('lost.past', { n: past.length, deepest: Math.max(S.unlocked || 1, ...past.map(x => x.lv)) })}</p>` : ''}<button class="cta" id="found">${t('lost.found')}</button></div>`;
 }
