@@ -82,15 +82,12 @@ export const TEXT = {
     'Oh no, monsters broke into town! Repair your damaged buildings and clear the next level before another break.',
   'tip.lost':
     'That was a tough fight. Upgrade the Forge or Barracks, or replay an easier level, then try again.',
-  'tip.firstFloor': 'Tap the dungeon portal to pack for the Mist or enter the first dungeon.',
+  'tip.firstFloor': 'Enter the dungeon portal, or plan a trip at the Explorers’ Guild.',
   'tip.hurry': 'Hurry! The dungeon breaks in {left}. Clear level {level} now.',
   'tip.wrecked':
     'Some buildings were wrecked and stopped working. Tap them on the map to repair them.',
-  'tip.gatherersBack':
-    'Your gatherers are back from the wilds. Open the Wildgate to see what they found.',
   'tip.hungry':
     'The lodge pantry is empty and residents are hungry. Build a farm and hire a farmer.',
-  'tip.wildgate': 'The Wildgate is open! Send reserve champions to gather in the {zone}.',
   'tip.poor':
     '{name} could not pay for a bed and slept in the stable. Give them work, so they can earn it.',
   'tip.full':
@@ -252,11 +249,6 @@ export const TEXT = {
     'Guards: {n}/{max}, {patrol} on patrol<br>Walls: Lv {wall}<br>Break damage: −{cut}%',
   'bld.guard.open': 'Open defenses',
   'bld.enter': '🚪 Enter',
-  'bld.wild': 'Explorers’ Guild · Wildgate',
-  'bld.wild.open': 'Open now: {zone}. Closes in {left}.',
-  'bld.wild.closed': 'Closed. Next opening: {zone} in {left}.',
-  'bld.wild.out': 'Gatherers out: back in {left}.',
-  'bld.wild.button': 'Open Wildgate',
   'bld.lodge': 'Budget Inn · Lv {lv}',
   'bld.lodge.about':
     'A bed and meals for ◆ {cost} a night, from each champion’s own purse. The stable is free.',
@@ -282,6 +274,9 @@ export const TEXT = {
   'bld.wrecked': '<b>Wrecked:</b> no bonuses or production until it is repaired.',
   'bld.repairFirst': 'Repair it before upgrading.',
   'bld.build': 'Build',
+  'portal.mist': 'Trips into the Mist',
+  'portal.mistPlan':
+    'A party can also go through here into the Mist for days. Plan it at the Explorers’ Guild.',
   'portal.short':
     '<b>Party 1 has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
   'portal.noHero': 'Create your hero and call your champions before you enter.',
@@ -317,43 +312,27 @@ export const TEXT = {
   'wx.about': 'The weather follows a 24-hour schedule that changes with the season.',
   'wx.forecast': 'Weather forecast',
 
-  // ---------- the Wildgate (js/wildgate.js) ----------
-  'wild.mats': 'Seasonal materials',
+  // ---------- the Explorers' Guild (js/guildview.js), and the closed Wildgate (js/gatehome.js) ----------
+  'guild.title': '🧭 Explorers’ Guild',
+  'guild.about':
+    'Trips into the Mist are planned here: who goes, what they pack and the job they take. A party that comes home brings crystals, wood, stone, herbs and ore.',
+  'guild.who': 'Who goes',
+  'guild.ready': 'Ready to go',
+  'guild.party': 'Change the party',
+  'guild.plan': '🧭 Plan a trip',
+  'guild.open': 'Enter the guild',
+  'gate.home': '{team} came home from {area} with what they had found: {found}.',
+  'gate.homeEmpty': '{team} came home from {area}.',
+  'gate.closed':
+    'The Wildgate is closed for good. Herbs and ore now come from trips into the Mist, planned at the Explorers’ Guild, and from the herb garden and the quarry.',
+  'wild.mats': 'Rare materials',
   'wild.undiscovered': 'Undiscovered',
   'wild.matsAbout':
-    'Rare materials found only in each season’s terrain. They’re saved for special crafting later.',
+    'Brought back through the Wildgate before it closed. They’re saved for special crafting later.',
   'wild.pantryAbout':
-    'Ingredients from the wilds and the farms, kept for cooking and brewing. What turns up depends on the land and the season.',
+    'Ingredients kept for cooking and brewing. What the farms grow depends on the season.',
   'wild.pantry': 'Pantry',
-  'wild.lucky': 'Lucky find: a rich patch doubled their {what}!',
-  'wild.shrine': 'They found a hidden shrine and came back with renewed courage.',
-  'wild.traveler': 'They met a lost traveler, {name}, who joined your reserve.',
-  'wild.back': '{team} returned from {zone} with {haul}.',
-  'wild.ingredients': 'Ingredients: {list}.',
-  'wild.title': '🌲 Wildgate',
   'wild.backToTown': '‹ Back to town',
-  'wild.about':
-    'Safe expeditions into the wilds around the dungeon. No one gets hurt out here. The gate opens every {every} hours for {open} hours, and each opening leads to a different area.',
-  'wild.closed': 'Gate closed',
-  'wild.openNow': 'Open now, closes in {left}. {about} Rare find: {rare}.',
-  'wild.next': 'Next opening: {zone} in {left}.',
-  'wild.season':
-    '{season} season · {next} arrives in {left}. Each season brings its own terrain and rare materials.',
-  'wild.out': 'Expedition in progress',
-  'wild.gatheringMany': '{team} are gathering in the {zone}.',
-  'wild.gatheringOne': '{team} is gathering in the {zone}.',
-  'wild.backIn': 'Back in {left}.',
-  'wild.comeBack': 'Come back when the gate opens to send a gathering team.',
-  'wild.team': '1. Gathering team (up to 3)',
-  'wild.noneFree': 'No free reserve champions. Party members, chefs and workers can’t go.',
-  'wild.howLong': '2. How long',
-  'wild.hour': '{n} hour',
-  'wild.hours': '{n} hours',
-  'wild.untilClose': 'Until it closes ({left})',
-  'wild.haul': 'Expected haul',
-  'wild.pick': 'Pick at least one champion.',
-  'wild.send': 'Send expedition',
-  'wild.skills': 'Gatherers build {skills} skills as they go, and each class has natural talents.',
 
   // ---------- the Units tab, the synthesizer and promotions (js/units.js) ----------
   'units.tab.combat': 'Combat',
@@ -408,9 +387,6 @@ export const TEXT = {
   'skills.healing': 'Healing spells',
   'skills.radius': 'radius {n}',
   'skills.reach': 'reach {n}',
-  'skills.gathering': 'Gathering',
-  'skills.gatherAbout':
-    'Trained on Wildgate expeditions, about a level per 6 hours gathered. Higher levels bring back more.',
   'skills.crafts': 'Crafts and duties',
   'skills.craftAbout':
     'Trained on the job: a level per 24 hours worked, up to level 10. Current job: {job}.',
@@ -916,6 +892,51 @@ export const TEXT = {
   'panel.relics': 'Dungeon relics: {list}',
   'raid.firstClear': 'First clear! Special reward: {relic} ×{n}.',
 
+  // ---------- the tax (js/tax.js, js/taxview.js) ----------
+  'tax.title': 'Tax day is near',
+  'tax.town': 'The town has ◆ {n}',
+  'tax.about':
+    'Tomorrow each of them owes the town ◆ {n}. Whoever cannot pay goes to jail. A day’s work earns ◆ {wage}.',
+  'tax.short': '◆ {n} missing · {left} left',
+  'tax.noWork': 'No work',
+  'tax.tooMuch': 'A day’s work is not enough',
+  'tax.help': 'Pay ◆ {n}',
+  'tax.helpFor': 'The town pays {n} crystals for {name}',
+  'tax.helpAll': 'Pay for all: ◆ {n}',
+  'tax.leave': 'Find them work',
+  'tax.days': '{n} days',
+  'tax.hours': '{n} h',
+  'tax.card': 'Tax −{n}',
+  'tax.saved': 'Tax: ◆ {n} of {due} saved, due in {left}.',
+  'tax.purse': '◆ {n} of {due} · {left}',
+  'tax.news.paid': 'The town took in {n} crystals in tax.',
+  'tax.news.helped': 'The town paid {n} crystals of tax for {name}.',
+
+  // ---------- the jail and the debt (js/jail.js, js/jailview.js, js/taxview.js) ----------
+  'jail.isIn': '{name} is in jail.',
+  'jail.noChange': '{name} is in jail. Their gear stays as it is until they are free.',
+  'jail.owes': 'In jail for the tax: ◆ {n} missing, free in {left}.',
+  'jail.page': '⛓️ Town Hall · jail and debts',
+  'jail.tab': 'Jail and debts · {n}',
+  'jail.rules':
+    'Whoever cannot pay the tax waits here for {days} days, or until the town pays what is missing. Then they work it off: half of each day’s wages goes to the debt, and no new tax comes until it is paid.',
+  'jail.in': 'In jail',
+  'jail.short': '◆ {n} missing',
+  'jail.left': 'Free in {left}',
+  'jail.empty': 'Nobody is in jail or in debt.',
+  'jail.news.in':
+    '{name} could not pay the tax and went to jail for {days} days. {n} crystals are missing.',
+  'jail.news.free': 'The town paid {n} crystals, and {name} walked out of jail.',
+  'jail.news.out':
+    '{name} is out of jail after {days} days and still owes {n} crystals. Half of each day’s wages goes to it.',
+  'debt.owes': 'Owes ◆ {n}. Half of each day’s wages goes to it.',
+  'debt.card': 'Owes {n}',
+  'debt.list': 'Working off a debt',
+  'debt.short': 'Owes ◆ {n}',
+  'debt.noWork': 'No work: the debt waits',
+  'debt.news.helped': 'The town paid the {n} crystals {name} still owed.',
+  'debt.news.paid': '{name} has worked off the whole debt. Their next tax comes in {days} days.',
+
   // ---------- inside buildings (js/interior.js) ----------
   'in.lodge': 'Champion lodge',
   'in.guard': 'Guardhouse',
@@ -958,6 +979,7 @@ export const TEXT = {
   'lodge.at.stable': 'Stable: {why}',
   'lodge.at.evening': 'Waits for {hour} PM',
   'lodge.at.mist': 'Out in the Mist',
+  'lodge.at.jail': 'In jail',
   'lodge.why.poor': 'could not pay ◆ {cost}',
   'lodge.why.tax': 'saving for the tax',
   'lodge.why.full': 'no bed was free',
@@ -1000,10 +1022,7 @@ export const TEXT = {
   'work.guardPatrol': 'Town guard (on patrol)',
   'work.guardWatch': 'Town guard (on watch)',
   'work.chef': 'Lodge chef',
-  'work.exploring': 'Exploring the wilds',
-  'work.isExploring': '{name} is out exploring the wilds.',
-  'work.noChange':
-    '{name} is out exploring the wilds. Their gear stays as it is until they are home.',
+  'work.noChange': '{name} is out in the Mist. Their gear stays as it is until they are home.',
   'work.at': '{job} at the {place}',
   'work.free': 'None · free time: {what}',
   'work.gone': 'Building gone',
@@ -1018,8 +1037,11 @@ export const TEXT = {
   'work.noneFree': 'Nobody in town is free. Summon more, or relieve a chef, worker or guard.',
   'work.inParty': 'In the party',
   'work.anyone':
-    'Anyone in town can work, also while resting after a trip. Party members leave their work when they go out on a trip or into a battle.',
-  'work.left': '{names} left their work: the party needed them.',
+    'Anyone in town can work, also while resting after a trip. When the party goes out on a trip or into a battle, their work waits for them.',
+  'work.waits': 'Waits for {name}',
+  'work.waitsNote':
+    '{name} is away and comes back to this work by themselves. Choose someone else, and it is theirs instead.',
+  'work.left': '{names} left for a while. Their work waits for them.',
   'work.wings': 'Tower wings',
   'work.planned': '🚧 Planned',
   'work.open': '✓ Open',
@@ -1235,13 +1257,22 @@ export const TEXT = {
   'sq.zoomIn': 'Zoom in',
   'sq.zoomOut': 'Zoom out',
   'sq.resetView': 'Face north again',
+  'walk.guide': 'Walk to a place',
+  'walk.closeGuide': 'Close directions',
+  'walk.places': 'Places',
+  'walk.stop': 'Stop',
+  'walk.nearest': 'Nearest',
+  'walk.time': 'About {seconds}s left',
+  'walk.heading': 'Walking to {name}',
+  'walk.noPath': 'The way is blocked. Try another approach.',
+  'walk.fountain': 'Fountain',
   'sq.lot': 'Empty lot',
   'sq.wrecked': '{name} · Wrecked',
   'sq.place.chamber': '✨ The Inn · summoning',
   'sq.place.synth': '🔮 Enchanter · synthesizer',
   'sq.place.guard': '🛡️ Town Hall · guard',
   'sq.place.lodge': '🛏️ Budget Inn · champions',
-  'sq.place.wild': '🧭 Explorers’ Guild · Wildgate',
+  'sq.place.wild': '🧭 Explorers’ Guild · trips',
   'sq.place.portal': '🌀 Dungeon portal',
 
   // ---------- the town streets (js/townwalk.js) ----------
@@ -1255,6 +1286,7 @@ export const TEXT = {
   'walk.why.post': 'On watch by the dungeon portal.',
   // What someone is doing now, after their name in the streets.
   'duty.toInn': 'Going to the inn',
+  'duty.toHome': 'Heading home',
   'duty.resting': 'Resting',
   'duty.supper': 'Supper',
   'duty.toWork': 'Going to work',
@@ -1263,7 +1295,10 @@ export const TEXT = {
   'duty.watch': 'On watch',
   'duty.muster': 'Morning muster',
   'duty.training': 'Training',
-  'duty.market': 'Market visit',
+  'duty.market': 'Heading to market',
+  'duty.herbs': 'Choosing herbs',
+  'duty.cloth': 'Comparing fabrics',
+  'duty.fruit': 'Checking the fruit',
   'duty.strolling': 'Strolling',
   'walk.with': '{rel} with {name}.',
   'soc.memories': 'Memories',
@@ -1335,6 +1370,43 @@ export const TEXT = {
   'walk.clash': 'They don’t get along.',
   'walk.closer': 'They feel a little closer.',
   'walk.pick': 'Walk as',
+
+  // ---------- homes in the Inn Quarter (js/homes.js) ----------
+  // (What the page says belongs to the story: docs/proposals/NEXT_DECISIONS.md, question 7.)
+  'homes.page':
+    'They brought home a page from a lost diary. The Inn Quarter has opened: {n} houses there are for sale. Ask at The Inn.',
+  'homes.open':
+    'The Inn Quarter has opened. {n} houses round the well are for sale: ask at The Inn.',
+  'homes.at': 'Own home in the Inn Quarter',
+  'homes.with': 'Home in the Inn Quarter with {name}',
+  'homes.two': '{a} and {b}',
+  'homes.bought': 'The town bought a home in the Inn Quarter for {who} (◆ {n}).',
+  'homes.given': '{who} got the keys to an empty house in the Inn Quarter.',
+  'homes.movedIn': '{name} moved in with {mate} in the Inn Quarter.',
+  'homes.empty':
+    'A house in the Inn Quarter stands empty. It is the town’s, to give to someone else.',
+  // The page (js/homesview.js)
+  'homes.button': '🏠 Homes',
+  'homes.title': 'Homes in the Inn Quarter',
+  'homes.town': 'The town has ◆ {n}',
+  'homes.house': 'House {i}',
+  'homes.sale': 'For sale: ◆ {n}',
+  'homes.free': 'Empty, paid for',
+  'homes.about':
+    'Choose a house, then who moves in. The town pays ◆ {n} once. A night at home costs nothing, and people are happier there. A married couple moves in together.',
+  'homes.full': 'Somebody lives in every house.',
+  'homes.allHoused': 'Everyone in town has a home.',
+  'homes.poor': 'This house costs ◆ {n}. The town has ◆ {have}.',
+  'homes.who': 'Who moves into house {i}?',
+  'homes.askBuy': 'Buy house {i} for {who}?',
+  'homes.askBuyWhy': 'The town pays ◆ {n} and has ◆ {left} left.',
+  'homes.askGive': 'Give house {i} to {who}?',
+  'homes.askGiveWhy': 'The house is already the town’s, so this costs nothing.',
+  'homes.forLife': 'It is theirs for life: nobody can be moved out again.',
+  'homes.yesBuy': 'Buy for ◆ {n}',
+  'homes.yesGive': 'Give it',
+  'homes.no': 'Not now',
+  'homes.done': '{who} moved into house {i}.',
 
   // ---------- the 3D views ----------
 };

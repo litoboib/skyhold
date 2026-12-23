@@ -65,10 +65,30 @@ interface HoldResident {
   declined?: number;
   quest?: { kind: string; goal: string; who?: string; done?: boolean; claimed?: boolean };
 }
+/** The day a champion's next bill is due (js/tax.js), in world time. */
+interface TaxDay {
+  at: number;
+  /** when the player was asked about it, a day before, because nobody had paid... */
+  told?: number;
+  /** ...and the hours the town must still live before it can be too late */
+  hours?: number;
+}
+/** A champion's time in jail (js/jail.js); `at` is its end. */
+interface JailTerm {
+  at: number;
+  /** the crystals they still owe: whoever pays them walks free */
+  debt: number;
+}
 interface Champion {
   /** a number of their own, never given to anyone else (numbers() in js/core.js) */
   id?: string;
   life?: HoldResident;
+  /** Their next tax bill. Missing in jail, with a debt, and for someone new until the town's next hour. */
+  tax?: TaxDay;
+  /** They are in jail for the tax they could not pay. */
+  jail?: JailTerm;
+  /** Out of jail, what they still owe: half of each wage goes to it (js/jail.js). */
+  owes?: number;
   recoveringUntil?: number;
   /** World time until which they rest from a trip into the Mist: they cannot go on another. */
   restUntil?: number;
@@ -132,7 +152,7 @@ interface Champion {
   wish?: string[];
   idle?: Idle;
   wins?: number;
-  /** skill gains from expeditions, by job skill */
+  /** hours of gathering out of the Wildgate, by skill, from before it closed */
   gs?: Record<string, number>;
   /** when summoned */
   born?: number;
@@ -174,7 +194,17 @@ interface Guard {
   pat: boolean;
 }
 
-/** An expedition out of the Wildgate. */
+/** Work that waits for the champion who left it, to go out or to fight (js/posts.js). */
+interface Post {
+  n: string;
+  at: 'kitchen' | 'guard' | 'plot';
+  /** which place in the kitchen, or which building */
+  i?: number;
+  /** a guard who patrolled */
+  pat?: boolean;
+}
+
+/** A team out of the Wildgate, in a save from before it closed (js/gatehome.js). */
 interface Expedition {
   team: string[];
   /** the area's id */
@@ -217,9 +247,26 @@ interface TripReport {
   notes: string[];
 }
 
+/** A house the town has bought (js/homes.js). */
+interface Home {
+  /** who lives there; nobody while it stands empty */
+  who: string[];
+  /** the day they were given it */
+  day: number;
+}
+/** The Inn Quarter, once it has opened (js/homes.js). */
+interface Quarter {
+  /** the day it opened */
+  day: number;
+  /** its six houses; null for one nobody has bought yet */
+  homes: (Home | null)[];
+  /** whether the pantry could feed those at home in the last hour */
+  fed?: boolean;
+}
+
 /** What ended a champion: a fight in the dungeon, defending the town, on a trip into the Mist (by
- * a monster or of hunger), the promotion rite, or the tax. */
-type DeathBy = 'fight' | 'defence' | 'trip' | 'hunger' | 'rite' | 'tax';
+ * a monster or of hunger), or the promotion rite. */
+type DeathBy = 'fight' | 'defence' | 'trip' | 'hunger' | 'rite';
 /** How and where someone died (js/burial.js). Deaths from before the record have only L and town. */
 interface Death {
   /** the dungeon level (0 in the town) */
@@ -336,7 +383,10 @@ interface Save {
   /** levels cleared for the first time (relic and reward checks) */
   firstDone?: number[];
   lodge?: Lodge;
+  /** the Inn Quarter; missing while it is closed */
+  quarter?: Quarter;
   def?: { wall: number; guards: Guard[]; found: Record<string, number> };
+  posts?: Post[];
   /** when happiness was last brought up to date */
   hapT?: number;
   /** World time (js/clock.js): ms on the game calendar, which only moves while the game is open. */
@@ -364,6 +414,7 @@ interface Save {
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
   slain?: ({ n: string } & Death)[];
   legendNew?: boolean;
+  /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;
   lastExp?: string;
   expNew?: boolean;

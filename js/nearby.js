@@ -10,7 +10,7 @@ import { IN, inTap } from './interior.js';
 import { TW } from './townwalk.js';
 import { keyScene } from './keys.js';
 import { SQ, sqGo, sqMeet } from './square3d.js';
-import { SBP } from './square3dplaces.js';
+import { SBP, sbDoorName } from './square3dplaces.js';
 import { tfxOn } from './townfx.js';
 
 export const NEAR = {
@@ -242,38 +242,21 @@ export function nearMark(sc, g, scr, now) {
   g.ellipse(c.x, c.y, rx, rx * 0.55, 0, 0, 7);
   g.stroke();
   g.restore();
+  // A visible roof sign already fits. Keep the ring and only add a name if the sign is hidden.
+  if (sc === 'square' && n.key.tag?.visible && n.key.tag.parent) return;
   g.font = '600 12px system-ui, sans-serif';
   const w = g.measureText(n.name).width + 14;
   g.fillStyle = 'rgba(10,8,6,.75)';
+  top.y -= 13;
   if (sc === 'square') {
-    // If the guide's bubble or the camera buttons cover the sign, put it below them, alongside
-    // the character.
-    const box = g.canvas.getBoundingClientRect();
-    const inView = x => Math.max(w / 2 + 4, Math.min(box.width - w / 2 - 4, x)),
-      over = [...document.querySelectorAll('#fsay, #townwalk .sqLens')]
-        .filter(e => e.checkVisibility({ visibilityProperty: true }))
-        .map(e => e.getBoundingClientRect());
-    // How low it must start where it now stands, clear of the stores along the top as well.
-    const clear = () =>
-      Math.max(
-        36,
-        ...over
-          .filter(r => top.x + w / 2 > r.left - box.left && top.x - w / 2 < r.right - box.left)
-          .map(r => r.bottom - box.top + 4),
-      );
-    top.x = inView(top.x);
-    if (top.y - 22 < clear()) {
-      top.y = clear() + 22;
-      top.x = inView(top.x + (top.x <= box.width / 2 ? 1 : -1) * (w / 2 + 38));
-      // (stepping aside may have put it under the other one)
-      top.y = Math.max(top.y, clear() + 22);
-    }
+    const { width, height } = g.canvas.getBoundingClientRect();
+    [top.x, top.y] = sbDoorName(top.x, top.y, w, width, height);
   }
-  g.fillRect(top.x - w / 2, top.y - 22, w, 18);
+  g.fillRect(top.x - w / 2, top.y - 9, w, 18);
   g.fillStyle = '#fff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(n.name, top.x, top.y - 13);
+  g.fillText(n.name, top.x, top.y);
 }
 // Looks every NEAR.every ms while a walkable view is open.
 setInterval(() => nearHud(keyScene()), NEAR.every);

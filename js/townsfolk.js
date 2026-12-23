@@ -1,15 +1,17 @@
 // Who is out in Stonebridge, and where they go: idle champions stroll the Great Square and its
 // streets and run errands by the time of day, workers keep their shifts at their building, guards
-// patrol or stand by the portal, and everyone heads to the Budget Inn for the night. Looks only:
+// patrol or stand by the portal, and residents head home or to the inn for the night. Looks only:
 // real work and meals are counted elsewhere (js/town.js, js/lodge.js). Drawing them is in
 // js/square3dfolk.js, talking to them in js/townwalk.js. Positions are Stonebridge's (x, z).
 import { t } from './text.js';
 import { S, allC, have } from './core.js';
 import { emit } from './hooks.js';
 import { wxNow } from './weather.js';
-import { strollers } from './wander.js';
+import { freeChamps, strollers } from './wander.js';
 import { isOut } from './wildgate.js';
-import { SB, at, blocked, placeDoor, placeSpots, route } from './stonebridge.js';
+import { homeOf, isHome } from './homes.js';
+import { ROWS, SB, at, blocked, placeDoor, placeSpots, route } from './stonebridge.js';
+import { SBP } from './square3dplaces.js';
 import { TW } from './townwalk.js';
 
 export const FOLK = {
@@ -23,6 +25,8 @@ export const FOLK = {
  * @typedef {{ c: Champion, x: number, z: number, path: [number, number][], wait: number,
  *   r?: string, mine?: boolean, mv?: boolean, pose?: string | null, duty?: string,
  *   work?: [number, number] | null, shift?: string | null, off?: boolean, phase?: string,
+ *   stall?: import('./square3dplaces.js').SbPlace, browsed?: boolean,
+ *   home?: { i: number, side: number },
  *   errand?: boolean, stop?: number, step?: number, face?: [number, number] | null,
  *   retry?: number, say?: { s: string, t: number } | null }} Folk
  */
@@ -32,7 +36,7 @@ export const FOLK = {
 export const HAUNTS = /** @type {Record<string, [number, number]>} */ ({
   Cheerful: [40, 8.5],
   Kind: [80, 8.5],
-  Curious: [110, 9],
+  Curious: [112, 13.4],
   Calm: [330, 8],
   Loner: [250, 17.5],
   Shy: [225, 17],
@@ -103,6 +107,9 @@ export function folkBack(/** @type {Folk} */ m) {
     mv: false,
     path: [],
     shift: null,
+    home: undefined,
+    stall: undefined,
+    browsed: undefined,
     off: undefined,
   });
 }
@@ -111,14 +118,25 @@ export function folkBack(/** @type {Folk} */ m) {
  * are, and whoever has died or left town is gone.
  */
 export function folkPeople() {
+  // At supper the usual stroller list sends diners indoors. Residents who
+  // have their own home can instead meet their household at the doorstep.
   const here = new Map(TW.men.map((/** @type {Folk} */ m) => [m.c, m])),
-    out = new Set([
-      ...strollers().slice(0, FOLK.wander),
-      ...allC().filter(c => folkRole(c).r !== 'wander' && !isOut(c.name)),
-    ]);
-  out.delete(TW.you.c);
+    hour = wxNow().h,
+    supper = S.quarter && hour >= 18 && hour < 22,
+    walkers = strollers(),
+    out = supper ? [...new Set([...freeChamps().filter(isHome), ...walkers])] : walkers,
+    indoors = (/** @type {Champion} */ c) =>
+      isHome(c) && ['Sleeping', 'Resting'].includes(c.life?.activity || ''),
+    visible = new Set(out.filter(c => !indoors(c)).slice(0, FOLK.wander));
+  for (const c of allC()) {
+    const role = folkRole(c).r;
+    if (role === 'wander' || isOut(c.name)) continue;
+    if (role === 'work' && indoors(c)) continue;
+    visible.add(c);
+  }
+  visible.delete(TW.you.c);
   TW.men = [TW.you];
-  for (const c of out) {
+  for (const c of visible) {
     const role = folkRole(c),
       m = here.get(c);
     if (!m) {
@@ -135,6 +153,47 @@ export const folkName = (/** @type {Folk} */ m) =>
   (m.c.hero ? m.c.crest + ' ' : '') +
   m.c.name +
   (!m.mine && m.duty ? ' · ' + t('duty.' + m.duty) : '');
+
+// A home's two supper spots sit just outside the doorway, facing one another.
+// This is a visual destination only. The quarter itself accounts for meals.
+function homeward(/** @type {Folk} */ m) {
+  const evening = TW.phase === 'dusk' || TW.phase === 'night',
+    i = evening && (m.r === 'work' || m.r === 'wander') ? homeOf(m.c.name) : -1,
+    row = ROWS[i];
+  if (!row) {
+    // Morning, or a change of address. Pick up the ordinary routine again.
+    if (m.home) folkBack(m);
+    return false;
+  }
+  m.phase = TW.phase;
+  const side = S.quarter?.homes[i]?.who[0] === m.c.name ? -0.48 : 0.48;
+  if (m.home?.i !== i || m.home.side !== side) {
+    m.stall = undefined;
+    m.path = [];
+    m.home = undefined;
+    m.mv = false;
+    m.pose = null;
+    m.duty = 'toHome';
+    // Stay close enough to the door to leave the lane clear.
+    if (planned || TW.t < (m.retry || 0)) return true;
+    const [x, z, turn, scale] = row,
+      s = Math.sin(turn),
+      c = Math.cos(turn),
+      front = 0.401 * scale + 0.6;
+    if (!send(m, [x + s * front + c * side, z + c * front - s * side])) return true;
+    m.home = { i, side };
+  }
+  if (!m.path.length) {
+    m.mv = false;
+    m.duty = TW.phase === 'night' ? 'resting' : 'supper';
+    m.pose = TW.phase === 'night' ? 'Sit' : 'Eat';
+    const partner = TW.men.find(
+      (/** @type {Folk} */ o) => o !== m && o.home?.i === i && !o.path.length && !o.mine,
+    );
+    if (partner) m.face = [partner.x, partner.z];
+  }
+  return true;
+}
 
 // What someone does at this hour.
 function schedule(/** @type {Folk} */ m) {
@@ -156,7 +215,17 @@ function schedule(/** @type {Folk} */ m) {
   else if (m.r === 'patrol') m.duty = 'patrol';
   else if (m.r === 'post') m.duty = 'watch';
   else if (m.errand) m.duty = off ? inn : phase === 'dawn' ? 'muster' : 'training';
-  else m.duty = phase === 'day' ? 'market' : 'strolling';
+  else if (m.stall) {
+    const { box, pr } = m.stall;
+    m.duty = going
+      ? 'market'
+      : pr.n === 'Herb stall'
+        ? 'herbs'
+        : pr.n === 'Cloth stall'
+          ? 'cloth'
+          : 'fruit';
+    if (!going) m.face = [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2];
+  } else m.duty = 'strolling';
   m.pose = going
     ? null
     : m.duty === 'working' || m.duty === 'training'
@@ -184,12 +253,39 @@ function next(/** @type {Folk} */ m) {
     m.wait = 30;
     return;
   }
-  m.errand = !m.errand;
+  m.stall = undefined;
+  // Start the day with a market visit, then resume training.
+  m.errand = TW.phase === 'day' && m.browsed === undefined ? false : !m.errand;
   if (m.errand) {
     const to = TW.phase === 'day' ? 'chamber' : TW.phase === 'dawn' ? 'guard' : 'lodge';
     send(m, folkDoor(to, Math.random() * 2.8 - 1.4));
     m.wait = 4;
   } else {
+    // Alternate daytime visits to the counters with walks near a favourite haunt.
+    // Reserve the approach while walking, even if the scene rebuilds its list.
+    if (TW.phase === 'day' && !m.browsed) {
+      const stalls = SBP.list.filter(
+        p =>
+          p.pr?.n.endsWith('stall') &&
+          !blocked(...p.door) &&
+          !TW.men.some(
+            (/** @type {Folk} */ other) =>
+              !other.mine &&
+              other.stall &&
+              Math.hypot(other.stall.door[0] - p.door[0], other.stall.door[1] - p.door[1]) < 1,
+          ),
+      );
+      if (stalls.length) {
+        const stall = stalls[Math.floor(Math.random() * stalls.length)];
+        if (send(m, stall.door)) {
+          m.stall = stall;
+          m.browsed = true;
+        }
+        m.wait = 4;
+        return;
+      }
+    }
+    m.browsed = false;
     // (Somewhere round their haunt: others may share it.)
     const haunt = TW.phase === 'day' ? HAUNTS[m.c.pers || ''] : undefined,
       to = haunt
@@ -256,13 +352,19 @@ export function folkStep(/** @type {number} */ dt) {
       m.face = [TW.you.x, TW.you.z];
       continue;
     }
+    if (homeward(m)) {
+      if (m.path.length) stride(m, dt);
+      continue;
+    }
     // A new part of the day: strollers change their plans.
     if (m.r === 'wander' && m.phase !== TW.phase) {
       if (m.phase) {
         m.path = [];
         m.wait = 0;
-        m.errand = false;
       }
+      m.stall = undefined;
+      m.browsed = undefined;
+      m.errand = false;
       m.phase = TW.phase;
     }
     schedule(m);

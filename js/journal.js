@@ -17,6 +17,8 @@ import { t } from './text.js';
 import { MARKET, PAY, TOURNAMENT } from './economy.js';
 import { buyCosts, goods, priceLevel, sellPays } from './market.js';
 import { townMoney } from './money.js';
+import { jailed } from './jail.js';
+import { taxTxt } from './taxview.js';
 import { playMinLeft, worldNow } from './clock.js';
 import { INN } from './lodge.js';
 const esc = x =>
@@ -147,7 +149,7 @@ function journalPage(message = '') {
       ) +
       card(
         'Daily life',
-        `<p>${esc(p.activity || 'At home')} · ◆ ${p.coin} · Trust ${p.trust} · Training ${p.training}</p><p>${esc(p.room || 'No personal furniture')}</p>${button('train', 'Practice', '', p.trained === day)}${p.room ? '' : button('room', 'Furnish nook · 3 wood', '', S.res.wood < 3)}<p>Place personal furniture from storage using Build inside a room. Workers earn ${PAY.day / 2} crystals at noon and 5 pm. Residents spend their own savings on a bed at the inn (${INN.night} a night, meals included) and on furniture.</p>`,
+        `<p>${jailed(c) ? t('lodge.at.jail') : esc(p.activity || 'At home')} · ◆ ${p.coin} · Trust ${p.trust} · Training ${p.training}</p><p>${taxTxt(c)}</p><p>${esc(p.room || 'No personal furniture')}</p>${button('train', 'Practice', '', p.trained === day)}${p.room ? '' : button('room', 'Furnish nook · 3 wood', '', S.res.wood < 3)}<p>Place personal furniture from storage using Build inside a room. Workers earn ${PAY.day / 2} crystals at noon and 5 pm. Residents spend their own savings on a bed at the inn (${INN.night} a night, meals included) and on furniture.</p>`,
       );
     const until = Math.max(c.recoveringUntil || 0, p.illUntil || 0);
     if (until > worldNow())

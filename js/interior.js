@@ -54,7 +54,7 @@ function roomPeople(key) {
   if (k === 'guard') (S.def?.guards || []).filter(g => !g.pat).forEach(g => add(by(g.n), 'job'));
   if (k === 'memorial')
     allC()
-      .filter(c => c.grief && !UI.busy)
+      .filter(c => c.grief && !UI.busy && !isOut(c.name))
       .forEach(c => add(c, 'rest'));
   if (k === 'lodge') {
     (S.lodge?.chefs || []).filter(Boolean).forEach(n => add(by(n), 'cook'));

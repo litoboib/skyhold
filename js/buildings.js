@@ -96,7 +96,7 @@ export const BLD_IDEAS = {
   market: { cat: 'civic', n: 'Market', d: 'Trade spare materials and ingredients for crystals.' },
   library: { cat: 'arcane', n: 'Library', d: 'Champions study to learn skills faster.' },
   chapel: { cat: 'civic', n: 'Chapel', d: 'Restores resolve and comforts the grieving.' },
-  stables: { cat: 'make', n: 'Stables', d: 'Expeditions travel farther and come back sooner.' },
+  stables: { cat: 'make', n: 'Stables', d: 'Trips into the Mist bring more home.' },
   dock: { cat: 'make', n: 'Sky dock', d: 'Fishers catch sky-fish for the pantry.' },
   mill: { cat: 'make', n: 'Lumber mill', d: 'Turns wood into planks for better buildings.' },
   granary: { cat: 'make', n: 'Granary', d: 'Stores more food so the lodge never goes hungry.' },

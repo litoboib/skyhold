@@ -29,69 +29,47 @@
   height: 100%;
 }
 .sbg {
-  fill: #b49a74;
+  fill: #d8bc8c;
 }
 .sbt {
-  fill: #c7b08a;
-  stroke: #7d6548;
-  stroke-width: 0.5;
+  fill: #ead1a5;
+  stroke: #967349;
+  stroke-width: 0.38;
 }
 .sbr {
-  stroke: #d8c8a6;
-  stroke-linecap: round;
+  stroke: #f9ebc9;
 }
 .sbq {
-  fill: #cfc4b0;
-  stroke: #8f8371;
-  stroke-width: 0.4;
+  fill: #e8d4aa;
+  stroke: #856642;
+  stroke-width: 0.3;
 }
 .sbl {
-  fill: #a2835c;
-  stroke: #5f4a33;
-  stroke-width: 0.25;
-  stroke-dasharray: 0.8 0.6;
-}
-.sbh {
-  fill: #8c5a43;
-  stroke: #4d3426;
-  stroke-width: 0.25;
+  fill: url(#sbHatch);
+  stroke: #815f38;
+  stroke-width: 0.23;
+  stroke-dasharray: 0.8 0.55;
 }
 .sbs {
-  fill: #e2d6bd;
-  stroke: #9b8b70;
+  fill: url(#sbHatch);
+  stroke: #96754d;
   stroke-width: 0.2;
-}
-.sbm0 {
-  fill: #c0503a;
-}
-.sbm1 {
-  fill: #3f7fa8;
-}
-.sbm2 {
-  fill: #5f9a46;
-}
-.sbtr {
-  fill: #4f8f3f;
-  stroke: #355f2a;
-  stroke-width: 0.25;
-}
-.sbw {
-  fill: #6fb7d8;
-  stroke: #e9e2d3;
-  stroke-width: 0.6;
 }
 .sbn {
   font:
     700 1.5px 'Nunito Sans',
     system-ui,
     sans-serif;
-  fill: #3b2b1d;
+  fill: #3b281c;
+  stroke: #f9ebc9;
+  stroke-width: 0.48;
+  stroke-linejoin: round;
+  paint-order: stroke;
   text-anchor: middle;
-  opacity: 0.8;
 }
 .sbn.sq {
   font-family: 'MedievalSharp', Georgia, serif;
-  font-size: 2.2px;
+  font-size: 1.85px;
   font-weight: 400;
 }
 /* A place on the map: a round sign with its level or name under it. */
@@ -151,9 +129,6 @@
 }
 .sbp.wreck .sbi {
   filter: grayscale(0.85) brightness(0.75);
-}
-.sbp.gopen .sbi {
-  box-shadow: 0 0 10px #8dffa8;
 }
 .sbp .hpb {
   position: relative;
@@ -508,6 +483,29 @@ button.skc {
   font-size: calc(13px * var(--ts, 1));
   color: var(--mute);
   margin: 6px 0;
+}
+/* The Explorers' Guild: who goes, and beside them what they pack. */
+.guild {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0 14px;
+  align-items: start;
+}
+.guild > section:first-child {
+  position: sticky;
+  top: 0;
+}
+.guild .party {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 8px;
+}
+@media (max-width: 480px) {
+  .guild {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guild > section:first-child {
+    position: static;
+  }
 }
 .lgs {
   display: grid;

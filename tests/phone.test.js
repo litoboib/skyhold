@@ -185,7 +185,7 @@ module.exports = Object.fromEntries([
           }, k);
           await look('map, ' + k + ' panel');
         }
-        for (const tb of ['units', 'store']) {
+        for (const tb of ['units', 'store', 'wild']) {
           await page.evaluate(tb => {
             UI.msel = null;
             UI.tab = tb;
@@ -406,6 +406,15 @@ module.exports = Object.fromEntries([
           }, change);
         eq(await top('pack'), [1, 120], 'packing keeps the place');
         eq((await top('place'))[1], 0, 'another building');
+        // So does the page where trips are planned: a choice low on it does not jump to the top.
+        const guild = await page.evaluate(() => {
+          act('openwild');
+          const g = byId('game');
+          g.scrollTop = 220;
+          act('pack-kits2');
+          return [g.scrollTop, qs(byId('wild'), '[data-act="pack-kits2"]').ariaPressed];
+        });
+        eq(guild, [220, 'true'], 'packing at the guild');
         eq((await top('level'))[1], 0, 'another level');
       }),
   ],

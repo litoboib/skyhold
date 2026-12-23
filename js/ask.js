@@ -1,6 +1,7 @@
 // A yes or no question before something that cannot be undone: risking a champion's life in a
 // promotion, dissolving champions. Two separate buttons, so a double tap never answers it.
 import { t } from './text.js';
+import { on } from './hooks.js';
 
 /** @type {HTMLDialogElement | null} */
 let el = null;
@@ -55,7 +56,8 @@ export function closeAsk() {
   then = null;
   if (el?.open) el.close();
 }
-/** The two questions the game asks. */
+on('raid:open', closeAsk);
+/** The two questions about champions. (Homes: js/homesview.js.) */
 export const askPromote = (/** @type {Champion} */ c, /** @type {number} */ death, yes) =>
   ask(
     {

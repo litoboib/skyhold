@@ -28,7 +28,7 @@ import {
 import { bondMul, griefFor } from './relationships.js';
 import { lodgeFix } from './lodge.js';
 import { breakDamage, defFix, defenders, gBonus, isGuard } from './defenses.js';
-import { leaveJobs } from './town.js';
+import { backToWork, leaveJobs } from './posts.js';
 import {
   agiOf,
   claimRelic,
@@ -542,7 +542,7 @@ export function startDefense() {
     u.atk *= m;
     u.guard = 1;
   });
-  // Guards keep their post, for this is their work; a cook or worker of the party leaves theirs.
+  // Guards keep their post, for this is their work; a cook's or worker's waits for them.
   leaveJobs(team.filter(c => !isGuard(c.name)).map(c => c.name));
   R.breached = 0;
   R.speed = 0;
@@ -600,6 +600,7 @@ function defenseFinish(retreat) {
     .join(' ');
   S.report = t('raid.brokeOpen', { head });
   RUN.busy = false;
+  backToWork();
   save();
   emit('sound', B ? 'lose' : 'win');
   emit('raid:hud', true);
@@ -682,6 +683,8 @@ function dungeonFinish(win, retreat) {
       ? ' Recovering for 10 min (−8% movement): ' + hurt.map(u => u.name).join(', ')
       : '');
   RUN.busy = false;
+  // Back at work before the town lives the hours of the battle, so no pay is missed.
+  backToWork();
   S.last = win ? 'win' : 'loss';
   save();
   emit('sound', win ? 'win' : 'lose');

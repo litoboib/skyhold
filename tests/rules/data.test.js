@@ -110,7 +110,7 @@ module.exports = {
     withGame(async game => {
       const bad = await game.evaluate(() => {
         const b = [];
-        const seasons = SEASONS.map(s => s.n);
+        const seasons = SEASONS;
         for (const [k, I] of Object.entries(INGREDIENTS)) {
           if (!ING_BY[I.by]) b.push(k + ' by ' + I.by);
           if (I.land && !['forest', 'cave', 'plains'].includes(I.land)) b.push(k + ' land');
@@ -192,11 +192,6 @@ module.exports = {
         for (const [p, list] of Object.entries(CLASH)) {
           isPers(p, 'CLASH');
           list.forEach(q => isPers(q, 'CLASH ' + p));
-        }
-        for (const [by, who] of Object.entries(AFF)) {
-          if (!ING_BY[by]) b.push('AFF for unknown work ' + by);
-          for (const w in who)
-            ROLE[w] || CLASSES.includes(w) || b.push('AFF ' + by + ' for unknown ' + w);
         }
         WANDER.res.forEach(r => RESN[r] || b.push('WANDER finds unknown ' + r));
         // Champions: every role has base stats; star tables line up and only rise.

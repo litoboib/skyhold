@@ -1,5 +1,6 @@
 import { die } from './burial.js';
 import { partWays } from './hold.js';
+import { jailed } from './jail.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -248,29 +249,38 @@ export function essOf(f) {
 }
 // Dissolves the named reserve champions into star essence; returns what to tell the player.
 /** @param {string[]} names @returns {string} */
+/**
+ * Champion c is dissolved, gone for good: the town keeps their star essence and their gear, and
+ * their friends grieve. The caller saves. @param {Champion} c
+ */
+export function dissolve(c) {
+  const gain = essOf(c),
+    grief = griefFor(c.name, 0.5);
+  partWays(c);
+  S.stash = (S.stash || []).concat(
+    Object.values(c.eq || {})
+      .concat(c.inv || [])
+      .filter(it => !!it),
+  );
+  S.champs = S.champs.filter(x => x !== c);
+  S.bench = (S.bench || []).filter(x => x !== c);
+  S.res.essence = (S.res.essence || 0) + gain;
+  return { gain, grief };
+}
 export function synth(names) {
   // (Someone may have been buried while the question waited.)
   names = names.filter(nm => S.bench.some(c => c.name === nm));
   if (RUN.busy || !names.length) return '';
   let gain = 0;
-  S.stash = S.stash || [];
   const n = names.length,
     gm = [];
   names.forEach(nm => {
-    const i = S.bench.findIndex(c => c.name === nm);
-    const f = S.bench[i];
-    gm.push(...griefFor(nm, 0.5));
-    partWays(f);
-    gain += essOf(f);
-    Object.values(f.eq || {}).forEach(it => {
-      if (it) S.stash.push(it);
-    });
-    (f.inv || []).forEach(it => {
-      if (it) S.stash.push(it);
-    });
-    S.bench.splice(i, 1);
+    const f = S.bench.find(c => c.name === nm);
+    if (!f) return;
+    const gone = dissolve(f);
+    gm.push(...gone.grief);
+    gain += gone.gain;
   });
-  S.res.essence = (S.res.essence || 0) + gain;
   save();
   return (
     t(n > 1 ? 'synth.dissolvedMany' : 'synth.dissolvedOne', { n, gain }) +
@@ -352,9 +362,10 @@ export const townLost = () => !!S.fell && !RUN.busy && allC().length === 0;
 export const shortHanded = () => !!S.started && !RUN.busy && freeChampions().length < PARTY_MAX;
 /**
  * The champions the portal counts on: with fewer than SUMMON.few of them it draws crystals out of
- * the mist by itself. (Everyone who lives in town still counts for the price.)
+ * the mist by itself. Whoever is in jail is not one of them (js/jail.js), but like everyone who
+ * lives in town still counts for the price.
  */
-export const freeChampions = () => allC();
+export const freeChampions = () => allC().filter(c => !jailed(c));
 // Starts over on a fresh island, remembering the towns that came before.
 export function foundTown() {
   const past = (S.towns || []).concat({
