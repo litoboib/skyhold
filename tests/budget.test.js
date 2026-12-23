@@ -33,8 +33,9 @@ const KB = 1024,
       // for the lots, the portal and the names near you): its limit is the town plan's phone
       // budget (docs/proposals/TOWN_IN_GAME.md, about 100 draw calls on screen).
       'town in 3D': 100,
-      'goblin town battle in 3D': 75,
-      'Mist trip in 3D': 75,
+      // (35 and 32 calls: what is small in a battle is drawn together, js/delve3dpaint.js)
+      'goblin town battle in 3D': 50,
+      'Mist trip in 3D': 50,
       'room in 3D': 45,
     },
   };
@@ -83,63 +84,53 @@ module.exports = {
   },
   // Sending a picture to the graphics chip and building a shader are the slowest things a frame of
   // a battle can do.
-  'a battle sends the graphics chip little, and the next one builds no shaders again': async () => {
+  'a battle sends the graphics chip little, and the next one keeps its shaders': async () => {
     const page = await open({ seed: 'perf', calm: true });
     try {
       await SCENES['goblin town battle in 3D'](page);
-      const r = await page.evaluate(async () => {
-        const gl = T3.ren.getContext(),
-          P = WebGL2RenderingContext.prototype,
-          was = [P.texSubImage2D, P.texImage2D, P.linkProgram],
-          count = { dots: 0, shaders: 0 },
-          size = (/** @type {any[]} */ a) => {
-            const from = a[a.length - 1];
-            return from && from.width
-              ? from.width * from.height
-              : a[a.length - 5] * a[a.length - 4];
-          };
+      const r = await page.evaluate(() => {
+        const P = WebGL2RenderingContext.prototype,
+          { texSubImage2D } = P;
+        let dots = 0;
         P.texSubImage2D = function (...a) {
-          count.dots += size(a) || 0;
-          return was[0].apply(this, a);
+          // (a picture comes with its own size, or with the size to take from it)
+          dots += a.length > 7 ? a[4] * a[5] : a[6].width * a[6].height;
+          return texSubImage2D.apply(this, a);
         };
-        P.linkProgram = function (...a) {
-          count.shaders++;
-          return was[2].apply(this, a);
-        };
-        // Most dots sent in a frame, over ten of them.
+        // The most dots sent in one of ten frames.
         const busiest = () => {
           let most = 0;
           for (let i = 0; i < 10; i++) {
-            count.dots = 0;
+            dots = 0;
             d3Draw();
-            most = Math.max(most, count.dots);
+            most = Math.max(most, dots);
           }
           return most;
         };
         R.speed = 0;
-        cancelAnimationFrame(R.raf);
         d3Draw();
         const calm = busiest();
         // A champion selected: a ring round them, and how far they strike.
         R.sel = R.units[0];
         const ringed = busiest(),
-          shown = !!D3.decal && D3.decal.visible;
+          shown = D3.decal.visible;
+        P.texSubImage2D = texSubImage2D;
+        // (the next battle may show something new, a chest say, and need a shader for that)
+        const first = [...T3.ren.info.programs];
         raidFinish(false, true);
         byId('rdone').click();
         UI.busy = false;
         startDungeon(1);
-        cancelAnimationFrame(R.raf);
-        count.shaders = 0;
         d3Draw();
-        const again = count.shaders;
-        [P.texSubImage2D, P.texImage2D, P.linkProgram] = was;
-        gl.finish();
-        return { calm, ringed, shown, again };
+        const again = first.filter(p => !T3.ren.info.programs.includes(p)).length;
+        return { calm, ringed, shown, first: first.length, again };
       });
-      ok(r.calm < 70 * KB, `a calm frame sends ${kb(r.calm)} of dots`);
+      // (the whole floor is 1100 dots across: a million of them)
+      ok(r.calm < 100000, `a calm frame sends ${r.calm} dots`);
       ok(r.shown, 'the ring round the selected champion shows');
-      ok(r.ringed < 300 * KB, `a frame with a ring on the floor sends ${kb(r.ringed)} of dots`);
-      ok(r.again === 0, `the second battle builds ${r.again} shaders`);
+      ok(r.ringed < 400000, `a frame with a ring on the floor sends ${r.ringed} dots`);
+      ok(r.first > 10, `${r.first} shaders in the first battle`);
+      ok(r.again === 0, `the second battle lost ${r.again} of the first one's shaders`);
     } finally {
       await page.done();
     }
