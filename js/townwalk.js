@@ -16,7 +16,8 @@ import { conversation, enterRoom, iEmoji } from './interior.js';
 import { gfxSkip, t3Safe, t3Want } from './town3d.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
-import { SQ, sqFrame, sqMount, sqStand } from './square3d.js';
+import { SBP } from './square3dplaces.js';
+import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
 import { folkBack, folkPeople } from './townsfolk.js';
 import { openJournal } from './journal.js';
 import { strollers, wanderers } from './wander.js';
@@ -41,10 +42,36 @@ const TFIX = /** @type {Record<string, { open: string, room?: string, portal?: n
 });
 // Things in the square you can walk up to, with a line about each.
 export const TPROPS = [
-  { n: 'Well', e: '🪣', say: 'Cold, clear water. Townsfolk gather here to trade news.' },
+  {
+    n: t('walk.fountain'),
+    e: '⛲',
+    say: 'Cold, clear water. Townsfolk gather here to trade news.',
+  },
   { n: 'Notice board', e: '📜', say: 'Read today’s news and meet the visiting trader.' },
-  { n: 'Fruit stall', e: '🍎', say: 'Fresh from the farms.' },
-  { n: 'Cloth stall', e: '🧵', say: 'Banners, cloaks and patches.' },
+  {
+    n: 'Fruit stall',
+    e: '🍎',
+    say: 'The grower weighs red apples on a brass scale.',
+    dawn: 'A farm cart rattles in with the first baskets of pears.',
+    dusk: 'The grower sets aside bruised apples for cider.',
+    night: 'Dried apple rings hang above the lantern.',
+  },
+  {
+    n: 'Cloth stall',
+    e: '🧵',
+    say: 'A tailor stitches a torn guard cloak with blue thread.',
+    dawn: 'The tailor shakes the mist from a bolt of wool.',
+    dusk: 'A watchman tries on a freshly mended cloak.',
+    night: 'A silver needle flashes in the lamplight.',
+  },
+  {
+    n: 'Herb stall',
+    e: '🌿',
+    say: 'The herbalist ties rosemary into bundles with red twine.',
+    dawn: 'Dew still clings to the mint leaves.',
+    dusk: 'The herbalist hangs sage from the rafters to dry.',
+    night: 'The sharp scent of crushed mint cuts through the mist.',
+  },
 ];
 /** Every place you can walk up to: built plots, empty lots and the fixed places. */
 export function twPlaces() {
@@ -83,22 +110,27 @@ function twNote(/** @type {string} */ text) {
 // turning in for a rest): this keeps them up to date. Someone you are talking to stays until
 // goodbye, unless they died or left.
 function twPeople() {
+  const talk = TW.sel?.m;
   const who = JSON.stringify([
+    talk?.c.name,
     allC().map(c => c.name),
     strollers().map(c => c.name),
+    S.quarter && [
+      wxNow().h,
+      S.quarter.homes.map(h => h?.who),
+      allC().map(c => [c.life?.activity, !!c.jail]),
+    ],
     S.trip?.team,
     S.plots.map(p => p && p.hp > 0 && p.w),
     S.def?.guards,
   ]);
-  const talk = TW.sel?.m?.c;
-  if (TW.who === who || (talk && allC().includes(talk) && !isOut(talk.name))) return;
+  if (TW.who === who) return;
   TW.who = who;
   folkPeople();
-  // Whoever you were talking to is no longer here.
-  if (TW.sel?.m && !TW.men.includes(TW.sel.m)) {
-    TW.sel = null;
-    TW.msg = '';
-  }
+  // Only the person talking to you stays out after bedtime.
+  if (!talk || TW.men.includes(talk)) return;
+  if (allC().includes(talk.c) && !isOut(talk.c.name)) TW.men.push(talk);
+  else twStop();
 }
 /** Shows the town in the page; false where 3D cannot start (the map shows instead). */
 export function twMount(isl) {
@@ -123,7 +155,7 @@ export function twMount(isl) {
   if (!sqMount(o)) return false;
   o.querySelector('#thud').innerHTML = hudHtml();
   o.querySelector('#tbar').innerHTML =
-    `<button class="wx" data-ta="to" data-tv="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button><span class="tsp"></span><button class="wx" data-ta="pick">🚶 Walk as</button><button class="wx" data-ta="map">🗺️ Map</button>`;
+    `<button class="wx" data-ta="to" data-tv="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button><span class="tsp"></span><button class="wx" data-ta="places">⌖ ${t('walk.places')}</button><button class="wx" data-ta="pick">🚶 Walk as</button><button class="wx" data-ta="map">🗺️ Map</button>`;
   twPanel();
   if (!TW.raf) TW.raf = requestAnimationFrame(twLoop);
   return true;
@@ -132,7 +164,7 @@ export function twMount(isl) {
 function twClose() {
   SET.town = 'map';
   saveSet();
-  if (TW) Object.assign(TW, { sel: null, msg: '', pickWho: false });
+  twStop();
   save();
   draw();
 }
@@ -155,7 +187,7 @@ export function twReach() {
   TW.pickWho = false;
   const b = (a, txt, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${txt}</button>`;
   if (s.pr)
-    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr.say} ${s.pr.n === 'Notice board' ? b('contracts', t('board.open')) : ''} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
+    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr[wxNow().phase] ?? s.pr.say} ${s.pr.n === 'Notice board' ? b('contracts', t('board.open')) : ''} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
   else if (s.m) {
     const c = s.m.c,
       why = s.m.duty ? t('duty.' + s.m.duty) + '. ' : s.m.r ? t('walk.why.' + s.m.r) : '',
@@ -187,7 +219,76 @@ export function twReach() {
   }
   twPanel();
 }
+// A single choice for each service. For repeat stalls and empty lots offer the
+// nearest entrance. Plot keys remain stable when a building changes state.
+function destinations() {
+  const unique = new Map();
+  for (const place of SBP.list) {
+    const { q, pr, door } = place;
+    const key = q ? (q.empty ? 'empty' : 'place-' + q.key) : 'prop-' + TPROPS.indexOf(pr);
+    const distance = Math.hypot(door[0] - SQ.x, door[1] - SQ.z);
+    if (unique.has(key) && unique.get(key).distance <= distance) continue;
+    const building = q?.key === 'lodge' ? S.lodge : q?.p;
+    const damaged = building && building.hp <= 0;
+    const name = pr
+      ? pr.e + ' ' + pr.n
+      : q.p
+        ? BLD[q.p.k].e + ' ' + q.n + ' · ' + t('walk.lv', { l: q.p.l })
+        : q.n;
+    unique.set(key, {
+      key,
+      place,
+      distance,
+      damaged,
+      name,
+      order: damaged
+        ? 0
+        : q?.portal
+          ? 1
+          : pr?.n === 'Notice board'
+            ? 2
+            : q?.empty
+              ? 5
+              : q?.p
+                ? 4
+                : 3,
+    });
+  }
+  if (TW.nearest) return [...unique.values()].sort((a, b) => a.distance - b.distance);
+  return [...unique.values()].sort((a, b) => a.order - b.order || a.distance - b.distance);
+}
+function guidePanel() {
+  const links = destinations()
+    .map(
+      ({ key, name, damaged }) =>
+        `<button class="sqDestination" data-ta="visit" data-tv="${key}">${damaged ? t('sq.wrecked', { name }) : name}</button>`,
+    )
+    .join('');
+  return `<div class="sqHeading"><b>${t('walk.guide')}</b><button class="sqNearest" data-ta="nearest" aria-pressed="${!!TW.nearest}">${t('walk.nearest')}</button><button data-ta="places" aria-label="${t('walk.closeGuide')}">✕</button></div><div class="sqDestinations">${links}</div>`;
+}
+/** Cancel a walk where you stand and dismiss its panel, optionally opening Places. */
+export function twStop(guide = false) {
+  if (!TW) return;
+  sqStand(SQ.x, SQ.z);
+  Object.assign(TW, { guide, sel: null, pickWho: false, msg: '' });
+  twPanel();
+}
 function twAct(a, v) {
+  if (a === 'nearest') {
+    TW.nearest = !TW.nearest;
+    twPanel();
+    /** @type {HTMLButtonElement|null} */ (document.querySelector('#tpan .sqNearest'))?.focus({
+      preventScroll: true,
+    });
+    return;
+  }
+  if (a === 'places' || a === 'stop') return twStop(a === 'places' && !TW.guide);
+  if (a === 'visit') {
+    const entry = destinations().find(d => d.key === v);
+    if (entry) return sqGo(entry.place, true);
+    return twPanel();
+  }
+  TW.guide = false;
   if (a === 'contracts') return twTo('wild', 'contracts');
   if (a === 'journal') return openJournal(v);
   const key = v === '' || isNaN(+v) ? v : +v;
@@ -216,6 +317,8 @@ function twAct(a, v) {
     sqStand(TW.you.x, TW.you.z);
     TW.pickWho = false;
     TW.sel = null;
+    // The previous walker may be due indoors already.
+    folkPeople();
     twNote(t('walk.youAre', { name: c.name }));
     twPanel();
   } else if (TW.sel?.m && conversation(TW, a, 'ta')) {
@@ -227,7 +330,8 @@ export function twPanel() {
   const el = document.getElementById('tpan');
   if (!el || !TW) return;
   let h = TW.msg;
-  if (TW.pickWho)
+  if (TW.guide) h = guidePanel();
+  else if (TW.pickWho)
     h = `<b>${t('walk.pick')}</b><div class="ifurs">${allC()
       .filter((c, i, all) => !isOut(c.name) || all.every(x => isOut(x.name)))
       .map(

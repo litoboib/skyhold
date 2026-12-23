@@ -307,6 +307,37 @@ function play(days) {
 }
 
 module.exports = {
+  'tax warnings count the final shift only when the worker can earn it': town(
+    1,
+    [
+      [0, false, false, 0],
+      [0, false, false, 0],
+      [30, true, true, 970],
+      [0, false, false, 0],
+    ],
+    () => {
+      const c = allC()[3],
+        at = (h, m) => new Date(2026, 0, 5, h, m).getTime();
+      S.def.guards = [{ n: c.name, pat: false }];
+      const check = (now, due, well) => {
+        // The last town update was 16:30. Payroll runs at 17:30, before tax.
+        S.hapT = at(16, 30);
+        setWorld(now);
+        c.tax = { at: due };
+        Object.assign(resident(c), { coin: 970, illUntil: well });
+        const warning = [taxShort(c), !!taxMark(c), taxAsk().includes(c)];
+        setWorld(at(17, 30));
+        hapTick();
+        return [...warning, purse(c)];
+      };
+      return [
+        check(at(17, 10), at(17, 30), 0),
+        check(at(16, 40), at(17, 30), 0),
+        check(at(16, 40), at(17, 30), at(17, 31)),
+        check(at(16, 40), at(17, 30), at(17, 30)),
+      ];
+    },
+  ),
   'everyone pays the town 1,000 crystals every 30 days, and a newcomer’s first month is free': town(
     1,
     {
@@ -1140,7 +1171,7 @@ module.exports = {
   },
   'whatever is played, nobody goes unwarned, pays twice, gets away or comes back': async () => {
     const all = {};
-    for (let i = 1; i <= (MORE || 5); i++)
+    for (let i = 1; i <= (MORE || 8); i++)
       await withGame({ seed: 'any' + i }, async game => {
         await game.found(3);
         await game.evaluate(clock);

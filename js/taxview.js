@@ -142,16 +142,21 @@ function answer(act) {
     goOn();
   } else {
     taxTold(list);
-    dlg.close();
+    shut();
     toWork(list);
   }
   draw();
+}
+// (Noted here: the browser tells of the closing a moment later, and a tap can come in between.)
+function shut() {
+  closed = performance.now();
+  dlg.close();
 }
 // The question stays until everyone in it is paid for, or left to it.
 function goOn() {
   const list = taxAsk();
   if (list.length) show(list);
-  else dlg.close();
+  else shut();
 }
 document.addEventListener('click', e => {
   const b = /** @type {Element} */ (e.target).closest?.('[data-tax], [data-taxpay]');
@@ -174,9 +179,8 @@ document.addEventListener(
   },
   true,
 );
-dlg.addEventListener('close', () => (closed = performance.now()));
 // Only an answer closes a question. (Some browsers let a second Escape through: it is asked again.)
 dlg.addEventListener('cancel', e => e.preventDefault());
 // A battle comes first: the question is asked again after it.
-on('raid:open', () => dlg.open && dlg.close());
+on('raid:open', () => dlg.open && shut());
 setInterval(refresh, 1000);

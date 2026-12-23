@@ -9,7 +9,17 @@ import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { UI } from './dom.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { SB, TERRACE, at, outline, placeSpots } from './stonebridge.js';
+import {
+  CARTS,
+  LANES,
+  ROWS,
+  SB,
+  TERRACE,
+  at,
+  laneLine,
+  outline,
+  placeSpots,
+} from './stonebridge.js';
 
 // The part of town the map shows (x, z its north-west corner, w and h its size in the town's
 // units), and how many pixels each unit takes.
@@ -32,8 +42,59 @@ const ROOF = {
   'budget-inn': '#86603e',
   'explorers-guild': '#3f6a7a',
 };
-// Models the map leaves out: too small to see, or drawn as part of the ground (terrace walls).
-const SKIP = /^(lamp|bench|terrace-wall)$/;
+// A single set of small ink drawings for the whole sheet. Roofs and shop awnings
+// use a 10 by 10 grid, fitted to each building's four corners below.
+const ink = `<defs>
+  <pattern id="sbPaper" width="7" height="6" patternUnits="userSpaceOnUse">
+    <path d="M1 1h.55m3 1.5h.3M.3 4.8h.25M4 5h.6M2.5 3.3h.25" stroke="#674924" stroke-width=".12" opacity=".19"/>
+  </pattern>
+  <pattern id="sbHatch" width=".68" height=".68" patternUnits="userSpaceOnUse">
+    <path d="M0 .68L.68 0" stroke="#664c32" stroke-width=".11" opacity=".32"/>
+  </pattern>
+  <g id="sbRoof" stroke="#553b2a" stroke-linejoin="round" stroke-width=".35">
+    <path d="M0 0H10V10H0Z" fill="currentColor"/>
+    <path d="M0 0H10L8 5H2Z" fill="#fff3bc" fill-opacity=".24"/>
+    <path d="M0 10H10L8 5H2Z" fill="#381f1c" fill-opacity=".18"/>
+    <path d="M2 4.4H8" stroke="#ffe4ac" opacity=".75"/>
+    <path d="M7.1 2h1.5v1.7H7.1z" fill="#6d4e35"/>
+  </g>
+  <g id="sbStall">
+    <path d="M0 0H10V10H0Z" fill="currentColor" stroke="#63412a" stroke-width=".6"/>
+    <path d="M3 .3V9.7M7 .3V9.7" stroke="#ffecbd" stroke-width="1.7"/>
+    <path d="M0 6H10V10H0Z" fill="#42291c" opacity=".28"/>
+  </g>
+  <g id="sbTree">
+    <circle cx=".15" cy=".22" r="1.04" fill="#674825" opacity=".25"/>
+    <path d="M-.85-.35Q-.75-.96-.2-.84Q.35-1.19.62-.64Q1.2-.43.91.12Q1.03.67.41.8Q.01 1.2-.46.8Q-1.06.66-.87.16Q-1.15-.09-.85-.35Z" fill="#486c51" stroke="#394936" stroke-width=".09"/>
+    <circle cx="-.16" cy="-.17" r=".63" fill="#87a263"/>
+    <path d="M-.65-.24Q-.5-.7.05-.57M-.47.4Q-.05.74.36.31" stroke="#c2c584" stroke-width=".11" fill="none"/>
+  </g>
+  <g id="sbCart" stroke="#563b28" stroke-width=".2">
+    <path d="M-.38 .5V1.5M.38 .5V1.5M-.76-.62v1M.76-.62v1"/>
+    <path d="M-.56-.84H.56V.56H-.56Z" fill="#bc8850"/>
+    <path d="M-.35-.55L.35.24M.35-.55L-.35.24" stroke="#f8d998"/>
+  </g>
+  <g id="sbBasin" fill="none">
+    <circle r="4.4" stroke="#8e6b44" stroke-width=".65"/>
+    <circle r="4.4" stroke="#f8db99" stroke-width=".38" stroke-dasharray=".55 .09"/>
+    <path d="M0-4L.9-2.1 2.8-2.8 2.1-.9 4 0 2.1.9 2.8 2.8 .9 2.1 0 4-.9 2.1-2.8 2.8-2.1.9-4 0-2.1-.9-2.8-2.8-.9-2.1Z" fill="#a5804e"/>
+    <circle r="2.35" fill="#498281" stroke="#594432" stroke-width=".22"/>
+    <circle r="1.66" stroke="#c3dec4" stroke-width=".18"/>
+    <circle r=".8" fill="#fbeecc" stroke="#5c5237" stroke-width=".2"/>
+  </g>
+</defs>`;
+
+// The SVG plane faces south. Applying the local axes this way preserves the
+// direction of the roof even for houses pointing back towards the square.
+function stamp(
+  /** @type {string} */ symbol,
+  /** @type {[number, number][]} */ corners,
+  /** @type {string} */ color,
+) {
+  const [[x, z], [x1, z1], , [x2, z2]] = corners;
+  const axes = [x1 - x, z1 - z, x2 - x, z2 - z].map(n => f1(n) / 10).join(' ');
+  return `<use href="#${symbol}" color="${color}" transform="matrix(${axes} ${f1(x)} ${f1(z)})"/>`;
+}
 
 const f1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
 const pts = (/** @type {[number, number][]} */ ps) =>
@@ -82,51 +143,70 @@ function groundSvg() {
   if (ground) return ground;
   const { x, z, w, h } = VIEW,
     out = [];
-  out.push(`<rect x="${x}" y="${z}" width="${w}" height="${h}" class="sbg"/>`);
-  // The north terrace stands higher: a lighter ground with a darker edge.
+  out.push(ink, `<rect x="${x}" y="${z}" width="${w}" height="${h}" class="sbg"/>`);
   out.push(`<polygon points="${band(TERRACE.from, TERRACE.to, TERRACE.edge, 140)}" class="sbt"/>`);
-  // The streets out of the square and the ring road.
-  for (const s of SB.streets) {
-    const [ax, az] = at(s.deg, SB.square - 1),
-      [bx, bz] = at(s.deg, 140);
-    out.push(
-      `<line x1="${f1(ax)}" y1="${f1(az)}" x2="${f1(bx)}" y2="${f1(bz)}" class="sbr" stroke-width="${SB.street}"/>`,
-    );
-  }
-  out.push(`<circle r="${SB.ring}" class="sbr" stroke-width="${SB.street}" fill="none"/>`);
-  // The Great Square, paved.
-  out.push(`<circle r="${SB.square}" class="sbq"/>`);
+  // The back lanes, under the streets they open onto.
+  for (const [wider, color] of /** @type {[number, string][]} */ ([
+    [0.35, '#a98a5c'],
+    [0, '#eed8ab'],
+  ]))
+    for (const { width, points } of LANES)
+      out.push(
+        `<polyline points="${pts(laneLine(points))}" fill="none" stroke="${color}" stroke-width="${f1(width + wider)}" stroke-linejoin="round" stroke-linecap="round"/>`,
+      );
+  // Stroke the seven spokes and ring together so the paving meets cleanly.
+  const roads = SB.streets.map(s => `M${pts([at(s.deg, SB.square - 1), at(s.deg, 140)])}`).join('');
+  const r = SB.ring;
+  out.push(`<defs><path id="sbRoad" d="${roads}M${r} 0a${r} ${r} 0 1 0 -${2 * r} 0a${r} ${r} 0 1 0 ${2 * r} 0" fill="none" stroke="inherit" stroke-width="inherit"/></defs>
+    <use href="#sbRoad" stroke="#937349" stroke-width="${SB.street + 0.42}"/>
+    <use href="#sbRoad" class="sbr" stroke-width="${SB.street}"/>
+    <circle r="${SB.square}" class="sbq"/>
+    <circle r="${SB.square - 0.7}" stroke="#b39665" stroke-width=".32" fill="none" stroke-dasharray=".65 .15"/>
+    <path d="M0 20Q-1.7 13-3.6 4.3M-20-.8Q-10-2-4 3M20-.7Q13-2 5 1M-15 13Q-11 8-3 4M13 15Q9 17 0 12M0-20Q2.8-11 3.3-4M13-15Q9-7 0-6M13 15Q18 7 14-2" stroke="#f9ebc9" stroke-width="2.4" fill="none"/>
+    <rect x="${x}" y="${z}" width="${w}" height="${h}" fill="url(#sbPaper)"/>`);
   // The building lots: bare ground with a dashed edge.
   for (const [lx, lz, turn, lw, ld] of PLACES.lots)
     out.push(`<polygon points="${pts(box(lx, lz, turn, lw, ld))}" class="sbl"/>`);
   // Every building, tree, stall and stair, seen from above.
+  const houses = ['#a75e41', '#b58053', '#99634d', '#a86b4b', '#8c6654'];
+  let house = 0;
   for (const [name, ...m] of PLACES.placed) {
-    if (SKIP.test(name)) continue;
+    if (/^(lamp|terrace-wall)$/.test(name)) continue;
     const o = outline(name, m);
+    const [cx, cz] = o.mid.map(f1);
     if (/^tree/.test(name)) {
-      const r = Math.max(
-        0.9,
-        Math.hypot(o.corners[0][0] - o.mid[0], o.corners[0][1] - o.mid[1]) * 0.6,
-      );
-      out.push(`<circle cx="${f1(o.mid[0])}" cy="${f1(o.mid[1])}" r="${f1(r)}" class="sbtr"/>`);
-    } else if (name === 'fountain')
-      out.push(`<circle cx="${f1(o.mid[0])}" cy="${f1(o.mid[1])}" r="1.6" class="sbw"/>`);
-    else {
-      const cls = /^stair/.test(name)
-          ? 'sbs'
-          : /^market/.test(name)
-            ? name === 'market-stall'
-              ? 'sbm0'
-              : name === 'market-stall-cloth'
-                ? 'sbm1'
-                : 'sbm2'
-            : 'sbh',
-        fill = /** @type {Record<string, string>} */ (ROOF)[name];
+      const radius = Math.max(0.9, Math.hypot(o.corners[0][0] - cx, o.corners[0][1] - cz) * 0.6);
+      out.push(`<use href="#sbTree" transform="translate(${cx} ${cz}) scale(${f1(radius)})"/>`);
+    } else if (name === 'fountain') out.push(`<use href="#sbBasin" x="${cx}" y="${cz}"/>`);
+    else if (/^market/.test(name)) {
+      const color =
+        name === 'market-stall' ? '#a84430' : name === 'market-stall-cloth' ? '#39777c' : '#758340';
+      out.push(stamp('sbStall', o.corners, color));
+    } else if (/^stair/.test(name)) out.push(`<polygon points="${pts(o.corners)}" class="sbs"/>`);
+    else if (name === 'bench' || name === 'notice-board')
       out.push(
-        `<polygon points="${pts(o.corners)}" class="${cls}"${fill ? ` style="fill:${fill}"` : ''}/>`,
+        `<polygon points="${pts(o.corners)}" fill="#926038" stroke="#5c422e" stroke-width=".12"/>`,
       );
+    else {
+      const color =
+        /** @type {Record<string, string>} */ (ROOF)[name] || houses[house++ % houses.length];
+      out.push(stamp('sbRoof', o.corners, color));
     }
   }
+  // Extra homes and carts share their positions and turns with the walk grid.
+  const b = PLACES.models['house-a'].box;
+  for (const [x, z, yaw, k] of ROWS)
+    out.push(
+      stamp(
+        'sbRoof',
+        box(x, z, yaw, (b[3] - b[0]) * k, (b[5] - b[2]) * k),
+        houses[house++ % houses.length],
+      ),
+    );
+  for (const [x, z, yaw] of CARTS)
+    out.push(
+      `<use href="#sbCart" transform="translate(${x} ${z}) rotate(${f1((-yaw * 180) / Math.PI)})"/>`,
+    );
   // Names of the town's other buildings (not places of the game yet).
   const named = [
     ['tavern', t('sbm.tavern')],
@@ -138,7 +218,7 @@ function groundSvg() {
     const o = outline(model, /** @type {number[]} */ (m.slice(1)));
     out.push(`<text x="${f1(o.mid[0])}" y="${f1(o.mid[1] + 4.2)}" class="sbn">${label}</text>`);
   }
-  out.push(`<text x="0" y="${-SB.square + 3.4}" class="sbn sq">${t('sbm.square')}</text>`);
+  out.push(`<text x="0.4" y="-5.55" class="sbn sq">${t('sbm.square')}</text>`);
   ground = `<svg class="sbsvg" viewBox="${x} ${z} ${w} ${h}" aria-hidden="true">${out.join('')}</svg>`;
   return ground;
 }
