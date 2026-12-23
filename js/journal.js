@@ -14,7 +14,7 @@ import {
 } from './hold.js';
 import { draw } from './ui.js';
 import { t } from './text.js';
-import { MARKET, PAY } from './economy.js';
+import { MARKET, PAY, TOURNAMENT } from './economy.js';
 import { buyCosts, goods, priceLevel, sellPays } from './market.js';
 import { townMoney } from './money.js';
 import { playMinLeft, worldNow } from './clock.js';
@@ -142,7 +142,7 @@ function journalPage(message = '') {
     body =
       card(
         c.name + ' · ' + (c.pers || c.role),
-        `<p>“${esc(q.past)}”</p><strong>${esc(q.goal)}</strong><p>${esc({ train: 'Bonds → Tournament or practice below', garden: 'Square → Herb garden', banner: 'Square → Festival pennant', festival: 'Square → Host feast', meal: 'Town → Chat → Share 2 food', room: 'Furnish a nook below', honor: 'Heroes → Gather for a funeral', victory: 'Party → Enter the dungeon and win', visit: 'Gazette → Introduce your champion' }[q.kind])}</p>${!p.quest ? button('accept', 'Make a promise') + button('decline', 'Decline · −1 trust', '', p.declined === day) : p.quest.claimed ? '✓ Fulfilled' : p.quest.done ? button('claim', 'Collect reward') : 'Promise in progress'}`,
+        `<p>“${esc(q.past)}”</p><strong>${esc(q.goal)}</strong><p>${esc({ train: t(TOURNAMENT.on ? 'soc.train.both' : 'soc.train'), garden: 'Square → Herb garden', banner: 'Square → Festival pennant', festival: 'Square → Host feast', meal: 'Town → Chat → Share 2 food', room: 'Furnish a nook below', honor: 'Heroes → Gather for a funeral', victory: 'Party → Enter the dungeon and win', visit: 'Gazette → Introduce your champion' }[q.kind])}</p>${!p.quest ? button('accept', 'Make a promise') + button('decline', 'Decline · −1 trust', '', p.declined === day) : p.quest.claimed ? '✓ Fulfilled' : p.quest.done ? button('claim', 'Collect reward') : 'Promise in progress'}`,
       ) +
       card(
         'Daily life',
@@ -163,7 +163,7 @@ function journalPage(message = '') {
         pick(others, b, 'two') +
         card(
           relLab(v).n + ' · ' + Math.round(v),
-          `<p>${esc(first)} · ${p.partner ? esc((p.married ? 'Married to ' : 'Courting ') + p.partner) : 'Single'}<br>${esc(second)} · ${mate.partner ? esc((mate.married ? 'Married to ' : 'Courting ') + mate.partner) : 'Single'}</p><p>Courting takes 60 bond. Vows take 75 and two days together. A tournament awards ${PAY.tournament} crystals to the winner.</p>${button('court', 'Invite on a date', '', v < 60 || !!p.partner || !!mate.partner)}${button('vows', 'Exchange vows', '', v < 75 || p.partner !== second || p.married || day - (p.since ?? day) < 2)}${button('peace', 'Make peace · 2 food', '', v >= 0 || S.res.food < 2 || p.peace === day || mate.peace === day)}${button('duel', 'Tournament', '', p.duel === day || mate.duel === day)}`,
+          `<p>${esc(first)} · ${p.partner ? esc((p.married ? 'Married to ' : 'Courting ') + p.partner) : 'Single'}<br>${esc(second)} · ${mate.partner ? esc((mate.married ? 'Married to ' : 'Courting ') + mate.partner) : 'Single'}</p><p>Courting takes 60 bond. Vows take 75 and two days together.${TOURNAMENT.on ? ' ' + t('soc.tournament', { n: PAY.tournament }) : ''}</p>${button('court', 'Invite on a date', '', v < 60 || !!p.partner || !!mate.partner)}${button('vows', 'Exchange vows', '', v < 75 || p.partner !== second || p.married || day - (p.since ?? day) < 2)}${button('peace', 'Make peace · 2 food', '', v >= 0 || S.res.food < 2 || p.peace === day || mate.peace === day)}${TOURNAMENT.on ? button('duel', 'Tournament', '', p.duel === day || mate.duel === day) : ''}`,
         );
     }
   } else {

@@ -3,7 +3,7 @@ import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
-import { COST, PAY } from './economy.js';
+import { COST, PAY, TOURNAMENT } from './economy.js';
 import { buy, goods, sell } from './market.js';
 import { townGain } from './money.js';
 import { t } from './text.js';
@@ -407,7 +407,7 @@ export function townAction(action, c, b, key = '', n = 0) {
     favor(c, 1);
     return reportTown(c.name + ' and ' + b.name + ' made peace over supper. Bond +10.');
   }
-  if (action === 'duel' && p.duel !== d && other.duel !== d) {
+  if (action === 'duel' && TOURNAMENT.on && p.duel !== d && other.duel !== d) {
     p.duel = other.duel = d;
     const winner = p.training + (c.rs || 50) / 10 >= other.training + (b.rs || 50) / 10 ? c : b;
     resident(winner).coin += PAY.tournament;

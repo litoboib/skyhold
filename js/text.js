@@ -1152,6 +1152,9 @@ export const TEXT = {
   'store.confirm': 'Tap to confirm',
   'store.buy': 'Buy · ◆ {p}',
   // The trader in the journal's Market (townAction in js/hold.js).
+  'soc.train': 'Practice below',
+  'soc.train.both': 'Bonds → Tournament, or practice below',
+  'soc.tournament': 'A tournament awards {n} crystals to the winner.',
   'store.trade.about':
     'The town has ◆ {n}. Every sale lowers the price of that good; it comes back over the next days. The visiting trader sells {goods} cheaper today.',
   'store.trade.have': '{goods} · {n}',

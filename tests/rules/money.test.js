@@ -141,6 +141,42 @@ module.exports = {
       });
       eq(r, [0, 7, 0], 'purse, training, the town');
     }),
+  'the daily tournament is on hold, and every promise can be kept without it': () =>
+    withGame(async game => {
+      await game.found(2);
+      const r = await game.evaluate(() => {
+        const [a, b] = S.champs,
+          news = () => S.journal?.news.length || 0;
+        for (const c of [a, b]) resident(c).coin = 0;
+        const said = townAction('duel', a, b),
+          held = [said, purse(a) + purse(b), a.life.duel ?? null, relV(a.name, b.name), news()];
+        // Someone who longs for a rematch: the promise is given, and one practice bout keeps it.
+        const longs = Object.keys(origins).filter(k => origins[k][2] === 'train'),
+          kept = longs.map(pers => {
+            a.pers = pers;
+            delete a.life.quest;
+            delete a.life.trained;
+            townAction('accept', a);
+            const given = [a.life.quest.kind, !!a.life.quest.done];
+            townAction('train', a);
+            return [...given, !!a.life.quest.done];
+          });
+        // One switch brings it back.
+        TOURNAMENT.on = true;
+        townAction('duel', a, b);
+        return [held, kept, purse(a) + purse(b)];
+      });
+      eq(r[0], ['Unavailable right now.', 0, null, 0, 0], 'refused, and nothing happened');
+      eq(
+        r[1],
+        [
+          ['train', false, true],
+          ['train', false, true],
+        ],
+        'the promises of the hot-headed and the stubborn',
+      );
+      eq(r[2], 50, 'the prize, once it is back');
+    }),
   'only a dungeon win pays crystals; turning back at once does not': () =>
     withGame({ seed: 'pay' }, async game => {
       await game.found(0);

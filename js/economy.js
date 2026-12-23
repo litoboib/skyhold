@@ -21,6 +21,9 @@ export const COST = {
   supper: 1,
   nook: 20, // a piece of furniture for their room, once
 };
+// The daily tournament is on hold (the owner, 23 December 2026). true brings it back: its button
+// and what the journal says of it (js/journal.js), and its rule (js/hold.js).
+export const TOURNAMENT = { on: false };
 // The open market (js/market.js): the town sells as much as it likes, and buys as much as it can
 // pay. Every sale lowers that good's price by a fixed share, with no lower limit, so everything
 // sold in one go brings at most price × slow: selling a hoard at once brings little. Each day the
