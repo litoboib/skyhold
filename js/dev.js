@@ -18,7 +18,7 @@ function devPanel() {
   const ACTS = {
     'Resources +500': () => {
       for (const k of Object.keys(S.res)) S.res[k] += 500;
-      townGain(1000); // half of it fills the portal
+      townGain(20000); // half of it fills the portal
       return 'Every resource +500.';
     },
     'Summon a champion': () => {

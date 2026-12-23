@@ -10,7 +10,7 @@ module.exports = {
           if (R) throw Error('left without food');
           S.res.food = 40;
           S.res.wood = 6;
-          S.manaCrystals = 4;
+          S.manaCrystals = 100;
           act('watchtower');
           fight(1, true);
           R.speed = 0;

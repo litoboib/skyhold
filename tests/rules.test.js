@@ -44,24 +44,24 @@ module.exports = {
     withPage({ seed: 'rules' }, async page => {
       await newGame(page, 0);
       const k = await page.evaluate(() => {
-        S.manaCrystals = 30;
+        S.manaCrystals = 750;
         UI.tab = 'store';
         draw();
-        return SKINS.find(s => s.p > 30).id;
+        return SKINS.find(s => s.p > 750).id;
       });
       ok(await page.locator(`[data-buy="${k}"]`).isDisabled(), 'too dear: the button is off');
       await page.evaluate(() => {
-        S.manaCrystals = 100;
+        S.manaCrystals = 2000;
         draw();
       });
       await page.click(`[data-buy="${k}"]`);
-      eq(await page.evaluate(() => S.manaCrystals), 100, 'the first tap only asks to confirm');
+      eq(await page.evaluate(() => S.manaCrystals), 2000, 'the first tap only asks to confirm');
       await page.click(`[data-buy="${k}"]`);
       const r = await page.evaluate(
         k => [S.manaCrystals, S.skins.filter(s => s === k).length, SKINS.find(s => s.id === k).p],
         k,
       );
-      eq([r[0], r[1]], [100 - r[2], 1], 'bought once, for its price');
+      eq([r[0], r[1]], [2000 - r[2], 1], 'bought once, for its price');
       ok((await page.locator(`[data-buy="${k}"]`).count()) === 0, 'then it shows as owned');
     }),
 };

@@ -13,6 +13,7 @@ import * as m_buildings from './buildings.js';
 import * as m_gear from './gear.js';
 import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
+import * as m_economy from './economy.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
@@ -22,6 +23,7 @@ import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
 import * as m_money from './money.js';
+import * as m_market from './market.js';
 import * as m_core from './core.js';
 import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
@@ -111,6 +113,7 @@ for (const m of [
   m_gear,
   m_monsters,
   m_dungeons,
+  m_economy,
   m_life,
   m_ingredients,
   m_packs,
@@ -120,6 +123,7 @@ for (const m of [
   m_hooks,
   m_hold,
   m_money,
+  m_market,
   m_core,
   m_clock,
   m_dom,

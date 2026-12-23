@@ -68,21 +68,21 @@ export function validIsland(s) {
       !(
         record(s.journal) &&
         Number.isFinite(s.journal.rep) &&
-        record(s.journal.stock) &&
-        Object.values(s.journal.stock).every(
-          v =>
-            record(v) &&
-            Number.isInteger(v.day) &&
-            Number.isInteger(v.left) &&
-            v.left >= 0 &&
-            v.left <= 16,
-        ) &&
         list(s.journal.decor, name) &&
         list(
           s.journal.news,
           n => record(n) && name(n.line) && Number.isInteger(n.day) && Math.abs(n.day) < 100000000,
         ) &&
         list(s.journal.honors, h => record(h) && name(h.name))
+      )) ||
+    (s.dayWins != null &&
+      !(record(s.dayWins) && [s.dayWins.day, s.dayWins.n].every(Number.isSafeInteger))) ||
+    (s.market != null &&
+      !(
+        record(s.market) &&
+        Object.values(s.market).every(
+          m => record(m) && Number.isFinite(m.at) && m.level >= 0 && m.level <= 1,
+        )
       )) ||
     // (Gold was the town's money until version 6.)
     !['wood', 'stone', ...((s.v ?? 0) < 6 ? ['gold'] : [])].every(k => Number.isFinite(s.res[k])) ||

@@ -407,7 +407,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   monsters from noticing you. When a fight breaks out on the march, the party halts.
 - Tap a monster with no champion selected and the whole party turns on it.
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
-  dimly remembered. Chests hold mana crystals (to the town) and sometimes a consumable (to the stash).
+  dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
   or tap 🏁 Leave. Retreat gives up the level.
 - The party runs along the bottom of the screen: each champion's round portrait with their stars
@@ -513,21 +513,50 @@ Past towns are remembered (`S.towns`).
 Mana crystals (◆) are the only money. The rules are in `js/money.js`: the town's crystals are
 `S.manaCrystals`, and each champion has a purse of their own. What the town receives always goes
 through `townGain()`: half fills the portal, half is the town's to spend. A price is an object
-such as `{ wood: 20, crystals: 3 }`, checked with `afford()` and paid with `spend()`.
+such as `{ wood: 20, crystals: 75 }`, checked with `afford()` and paid with `spend()`. The amounts
+are the owner's (docs/proposals/ECONOMY.md); those with no table of their own are in `js/economy.js`:
+a day's work pays 60 (`PAY.day`), half at noon and half at 5 pm.
 
 - **Trips into the mist** are the main income: monsters there carry crystals (`TRIP.crystals` in
-  `js/dungeons.js`, about 150 for a normal first seven-day trip of three). A third goes to the
+  `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three). A third goes to the
   survivors' purses in equal parts, the rest to the town. A lost party brings nothing.
-- **Dungeon wins and chests**, goods sold to the trader and small finds pay a little. Practice
-  bouts pay nothing, and patrols and strollers find goods, never money.
-- **The portal** (`js/portal.js`) calls a champion by itself once it holds the price (30 for each
-  champion living in town, never less than 60) and the inn has a free bed. The Recruit screen
-  shows what it waits for. With fewer than three champions alive it draws 6 crystals a day from
-  the mist.
+- **Dungeon wins** pay 60 crystals for the first of a day and half as much for each further one
+  (`winPays()` in `js/raid.js`, `DUNGEON.crystals`); chests hold a share of that, paid with the win.
+  Small finds pay a little. Practice bouts pay nothing, and patrols and strollers find goods, never
+  money.
+- **The market** (`js/market.js`, the journal's Market tab; numbers: `MARKET` in `js/economy.js`)
+  buys any amount of food, wood, stone and herbs. Each sale lowers that good's price by a fixed
+  share, so a hoard sold at once brings little, and each day the price wins back half of what it
+  lost: one champion working for the market earns the town about a day's pay (60). Buying always
+  costs more than selling can bring.
+- **The portal** (`js/portal.js`) calls a champion by itself once it holds the price (750 for each
+  champion living in town, never less than 1,500) and the inn has a free bed. The Recruit screen
+  shows what it waits for. With fewer than three champions free (`freeChampions()`) it draws 150
+  crystals a day from the mist.
+
+## The Budget Inn
+
+The rules are in `js/lodge.js` (`INN`), and the screen is `js/lodgeview.js`.
+
+- **A night costs 20 crystals** from the champion's own purse, meals included. The innkeeper keeps
+  it. Everyone at home is asked at 8 in the evening, once a night (`life.night` remembers which).
+  Whoever comes home later that night is asked on arrival, and whoever comes home by day that
+  evening. Nobody pays while out in the Mist, and their bed goes to someone else meanwhile.
+- **Order:** guests who pay keep their bed. A free one goes to whoever has slept longest in the
+  stable, then to the party, then to the reserve.
+- **The stable** is free and mood sinks there toward 40. It is for those who cannot pay, those whom
+  a bed would put behind with the tax (`keepForTax()`), and those who find the inn full.
+- **Cooks**, one a level, sleep in the kitchen for free. There are 5 beds a level, up to level 5.
+  Whoever sleeps neither at the inn nor in its stable is named in one place, `elsewhere()`.
+- **Each new level** asks for three more trips brought home (`S.tripsHome`) and its price.
+
+Anyone at home may hold a job: the party too, and those resting after a trip. They leave it when
+they go out on a trip or into a battle (`leaveJobs()` in `js/town.js`); guards who defend the town
+keep their post.
 
 ## Town wandering
 
-Champions with nothing to do (reserve champions without a job, and the party between battles)
+Champions with nothing to do (nobody's cook, guard or worker)
 spend their free time either wandering the town or relaxing at the lodge, switching every few
 hours (Curious champions like to roam; Loners, Shy and Calm ones prefer the lodge). Relaxing
 lifts mood faster and brings everyone at the lodge closer; a wrecked lodge sends them all out
@@ -754,7 +783,7 @@ Planned: furniture from crafting and the store.
 
 ## Magic Tower (work in progress)
 
-Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Reserve mages
+Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Mages
 work there as apprentices: every hour of study raises their Arcane study skill (a level every 24
 hours, up to 10), and each level adds 2% spell power in battle. Study never raises a champion's
 level.
@@ -785,6 +814,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     consumables
   monsters.js       Data: monster kinds, families, depths, boss relics
   dungeons.js       Data: battle engine numbers, the goblin town, dungeon levels, breaks, exploring
+  economy.js        Data: what work pays and what things cost (docs/proposals/ECONOMY.md)
   life.js           Data: gathering affinities, leisure, wandering, wishes, weather, personalities
   ingredients.js    Data: ingredients from the wilds and farms
   game.js           Entry: loads every module in order; exposes their names to tests and the console
@@ -797,6 +827,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
+  market.js         The open market: prices that fall with every sale and come back by the day
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
@@ -810,8 +841,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     a live figure (turned with a finger) on their page
   inventory.js      Gear rules: drops, equipping, the bag and stash, potions
   relationships.js  Bonds, rivalries, grief, friendship events
-  lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
-  lodgeview.js      The lodge screen: rooms, chefs, upgrades and repairs
+  lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
+  lodgeview.js      The inn's screen: who sleeps where, chefs, upgrades and repairs
   town.js           Buildings, workers, hourly production, building health and repairs
   townview.js       A workplace's page (workers, tower wings, enchanting), health bars
   wildgate.js       Seasons, gathering zones, expeditions, finding ingredients, the pantry

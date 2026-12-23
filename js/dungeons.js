@@ -123,9 +123,14 @@ export const TRIP = {
   // each zone deeper): this many per zone, only whole ones, so ore starts in the second zone.
   // A normal trip brings home about 20 herbs and 10 ore (they weigh half as much: js/pack.js).
   finds: { herbs: 1, ore: 0.5 },
-  // Crystals: the chance that a monster carries any, and then 1 to 4 of them, by how deep its camp
-  // lies. A zone's boss always carries `boss`. A first trip of three brings about 150 home.
-  crystals: { chance: 0.14, boss: 12 },
+  // Crystals: the chance that a monster carries any, and then 1 to 4 times `each`, by how deep its
+  // camp lies. A zone's boss always carries `boss`. A first trip of three brings about 3,750 home.
+  crystals: { chance: 0.14, each: 25, boss: 300 },
+  // The notice board (js/contracts.js): what each kind of job pays when it is done, `scout` more
+  // for each rescued scout (the first two), and `part` when the party took the easy way out.
+  jobs: { rescue: 100, hunt: 150, relic: 125, trade: 100, defend: 175 },
+  scout: 25,
+  part: 25,
   // Landing just outside the town's wall: how far from it, and how far from the nearest camp.
   land: { wall: 60, side: 70, camp: 250 },
   step: 0.05, // seconds of battle in one step while the player is elsewhere
@@ -167,6 +172,10 @@ export const DUNGEON = {
   bossAtk: 2.5,
   perRoom: 6, // monsters per room at level 1...
   perRoomGrow: 0.05, // ...plus this many more for each level
+  // What wins pay (winPays in js/raid.js), of any level: the day's first win pays `first`, and each
+  // further win that day `again` of the one before, rounded down. Levels below the goblin town pay
+  // `deeper` more for each level down.
+  crystals: { first: 60, again: 0.5, deeper: 20 },
 };
 // Exploring a level at your own pace (js/delve.js): the party goes only where you send it, and
 // champions hold their ground unless set to engage.
@@ -185,7 +194,9 @@ export const DELVE = {
   deep: 0.4, // chance a side branch goes one room further
   sideGuard: 0.6, // chance a side room is guarded
   sideMon: 3, // monsters guarding a side room
-  chestCrystals: [2.4, 0.8], // crystals in a chest: first + second × level, rounded up
+  // Crystals in a chest: this share of what winning pays that time, and only with the win. The
+  // goblin town has six chests, together worth as much as the win.
+  chestShare: 1 / 6,
   chestItem: 0.5, // chance a chest also holds a consumable
   view: 380, // how much of the level's width fits on screen (the town view is RAID.view)
   sight: 250, // champions see this far (in a straight line, so not through walls)

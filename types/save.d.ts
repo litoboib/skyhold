@@ -50,6 +50,10 @@ interface HoldResident {
   activity?: string;
   room?: string;
   illUntil?: number;
+  /** the last night they were asked to pay the inn for (nightOf in js/lodge.js) */
+  night?: number;
+  /** without a bed: how many nights in a row, and why the last time (a 'lodge.why.' key) */
+  stable?: { nights: number; why: string };
   partner?: string;
   married?: boolean;
   since?: number;
@@ -149,10 +153,10 @@ interface Plot {
   prog?: number;
 }
 
-/** The champion lodge. */
+/** The champion lodge: the Budget Inn. */
 interface Lodge {
   lv: number;
-  /** who sleeps in each room (names) */
+  /** the guest who has each bed, paid for up to the next evening (names) */
   rooms: (string | null)[];
   chefs: (string | null)[];
   /** health (hpFix fills in old saves) */
@@ -226,6 +230,8 @@ interface Save {
   tripReport?: TripReport;
   /** The town's money, its own half: what the player may spend (js/money.js). */
   manaCrystals?: number;
+  /** trips into the Mist brought home, which the inn's upgrades ask for (js/lodge.js) */
+  tripsHome?: number;
   /** The portal (js/portal.js). */
   portal?: {
     /** the crystals gathered towards the next champion */
@@ -239,11 +245,15 @@ interface Save {
   };
   /** This town had fallen before towns stopped falling: only a new one can be founded. */
   fell?: boolean;
+  /** How many dungeon battles were won on that day (winPays in js/raid.js). */
+  dayWins?: { day: number; n: number };
+  /** The market (js/market.js), by good: how much of its full price was left (0 to 1) after the
+   * last sale, and the world's time then. */
+  market?: Record<string, { level: number; at: number }>;
   journal?: {
     vigilUntil?: number;
     rep: number;
     news: { day: number; line: string }[];
-    stock: Record<string, { day: number; left: number }>;
     decor: string[];
     honors: { name: string; wins: number; weapon: string; deed: string; held?: boolean }[];
     festival?: number;

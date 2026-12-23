@@ -92,14 +92,14 @@ export const ROLE = {
 };
 // Gear kinds, slots, who wields what, quality and grade: see js/gear.js.
 export const SKINS = [
-  { id: 'stoneguard', n: 'Stoneguard', r: 'tank', e: '🗿', c: '#8d8a80', p: 30 },
-  { id: 'frostwall', n: 'Frost Bulwark', r: 'tank', e: '🧊', c: '#6fb3d6', p: 50 },
-  { id: 'bloom', n: 'Bloom Mender', r: 'healer', e: '🌸', c: '#e79bb8', p: 30 },
-  { id: 'moonlit', n: 'Moonlit Cleric', r: 'healer', e: '🌙', c: '#8f86d9', p: 50 },
-  { id: 'ember', n: 'Ember Blade', r: 'damage', e: '🔥', c: '#e0743c', p: 30 },
-  { id: 'storm', n: 'Storm Hunter', r: 'damage', e: '⚡', c: '#e8c23a', p: 50 },
-  { id: 'starweave', n: 'Starweaver', r: 'enhancer', e: '🌟', c: '#d9b44a', p: 40 },
-  { id: 'hexmoth', n: 'Hexmoth', r: 'sabotager', e: '🦋', c: '#7d5fb5', p: 40 },
+  { id: 'stoneguard', n: 'Stoneguard', r: 'tank', e: '🗿', c: '#8d8a80', p: 750 },
+  { id: 'frostwall', n: 'Frost Bulwark', r: 'tank', e: '🧊', c: '#6fb3d6', p: 1250 },
+  { id: 'bloom', n: 'Bloom Mender', r: 'healer', e: '🌸', c: '#e79bb8', p: 750 },
+  { id: 'moonlit', n: 'Moonlit Cleric', r: 'healer', e: '🌙', c: '#8f86d9', p: 1250 },
+  { id: 'ember', n: 'Ember Blade', r: 'damage', e: '🔥', c: '#e0743c', p: 750 },
+  { id: 'storm', n: 'Storm Hunter', r: 'damage', e: '⚡', c: '#e8c23a', p: 1250 },
+  { id: 'starweave', n: 'Starweaver', r: 'enhancer', e: '🌟', c: '#d9b44a', p: 1000 },
+  { id: 'hexmoth', n: 'Hexmoth', r: 'sabotager', e: '🦋', c: '#7d5fb5', p: 1000 },
 ];
 // Pictures for the small round character portraits (the party bars in battle), by class for
 // damage dealers (Archer, Mage, ...) or by role (tank, healer, ...); a legend shows their own
@@ -130,15 +130,15 @@ export const LEG = {
 // Summoning (js/portal.js). Only a new town's founding party is free; after that the portal calls
 // a champion by itself once it holds the price in crystals and the inn has a free bed.
 export const SUMMON = {
-  each: 30, // the price: this much for each champion living in town...
-  least: 60, // ...and never less than this
-  few: 3, // with fewer than this many champions alive...
-  draw: 6, // ...the portal draws this many crystals a day out of the mist
+  each: 750, // the price: this much for each champion living in town...
+  least: 1500, // ...and never less than this
+  few: 3, // with fewer than this many champions free (freeChampions() in js/units.js)...
+  draw: 150, // ...the portal draws this many crystals a day out of the mist
   skip: 4, // with nobody left, the hours that pass each second: 10 days in a minute
   ruin: 0.25, // ...and what is left of every building's health
 };
 // Crystals to teach a mage another element.
-export const RETRAIN = 16;
+export const RETRAIN = 400;
 // The most champions in a party. Any party from 1 up to this many may enter the dungeon.
 export const PARTY_MAX = 3;
 // Your hero: the main character, made in the character creator (js/hero.js) when a town is
@@ -157,11 +157,11 @@ export const HERO = {
 //   fail:  percent chance the attempt fails (cost is lost, stars stay)
 //   death: percent chance the champion dies in the attempt (gone for good)
 export const PROMOTE = {
-  1: { at: 20, cost: { essence: 150, crystals: 40 }, fail: 15, death: 3 },
-  2: { at: 35, cost: { essence: 300, crystals: 80 }, fail: 20, death: 4 },
-  3: { at: 50, cost: { essence: 600, crystals: 160 }, fail: 25, death: 5 },
-  4: { at: 60, cost: { essence: 1200, crystals: 300 }, fail: 30, death: 6 },
-  5: { at: 80, cost: { essence: 2500, crystals: 600 }, fail: 40, death: 8 },
+  1: { at: 20, cost: { essence: 150, crystals: 1000 }, fail: 15, death: 3 },
+  2: { at: 35, cost: { essence: 300, crystals: 2000 }, fail: 20, death: 4 },
+  3: { at: 50, cost: { essence: 600, crystals: 4000 }, fail: 25, death: 5 },
+  4: { at: 60, cost: { essence: 1200, crystals: 7500 }, fail: 30, death: 6 },
+  5: { at: 80, cost: { essence: 2500, crystals: 15000 }, fail: 40, death: 8 },
 };
 // A promoted champion gets this share of the stat gain that summoned champions of the new star
 // have, so a summoned champion of the same star always has better base stats.

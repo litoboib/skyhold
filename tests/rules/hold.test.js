@@ -6,7 +6,7 @@ function setup() {
   SET.t3d = false;
   SET.town = 'map';
   summon();
-  S.manaCrystals = 8;
+  S.manaCrystals = 200;
   Object.assign(S.res, { wood: 40, stone: 40, herbs: 10 });
   S.champs[0].pers = 'Stubborn';
 }
@@ -70,12 +70,12 @@ module.exports['workers earn wages, buy furniture once, and illness pauses their
       const wage = a.coin;
       S.lodge.chefs = [];
       a.illUntil = 0;
-      a.coin = 8;
+      a.coin = INN.night + 90; // (tonight's bed is not spent on furniture)
       socialHour(at(14));
       socialHour(at(14));
-      return [wage, a.coin, !!a.room, Object.values(S.furn).reduce((a, b) => a + b, 0)];
+      return [wage, a.coin - INN.night, !!a.room, Object.values(S.furn).reduce((a, b) => a + b, 0)];
     });
-    eq(counts, [2, 4, true, 1], 'wallet');
+    eq(counts, [30, 70, true, 1], 'wallet');
   });
 
 module.exports['a service held while a friend is away keeps their promise too'] = () =>

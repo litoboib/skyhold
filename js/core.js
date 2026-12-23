@@ -98,9 +98,9 @@ const SAVE_STEPS = [
   // new version is there so that an older copy of the game, which would not read it, leaves the
   // town alone.
   s => s,
-  // 5 → 6: mana crystals became the only money (docs/proposals/NEXT_DECISIONS.md, 3b). 10 gold
-  // become 1 crystal, rounded down, for the town to spend. Crystals from before do not carry over
-  // (nor what a trip under way had gathered: js/mistrecovery.js) and the portal starts empty.
+  // 5 → 6: mana crystals became the only money (docs/proposals/ECONOMY.md). 2 gold become 5
+  // crystals, rounded down, for the town to spend. Crystals from before do not carry over (nor
+  // what a trip under way had gathered: js/mistrecovery.js) and the portal starts empty.
   // Champions' purses stay one for one. A town that had fallen, with nobody left and too little
   // gold (60) to call anyone, stays fallen: towns no longer fall, but that must not raise one.
   // Whoever fell in a battle the app was closed in (S.slain) is no longer living either.
@@ -108,7 +108,7 @@ const SAVE_STEPS = [
     const { gold } = s.res,
       dead = (s.slain || []).map(d => d.n),
       left = [...(s.champs || []), ...(s.bench || [])].some(c => !dead.includes(c.name));
-    s.manaCrystals = Math.max(0, Math.floor(gold / 10));
+    s.manaCrystals = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(gold * 2.5)));
     s.portal = { held: 0 };
     delete s.fell;
     if (s.started && !left && gold < 60) s.fell = true;
@@ -117,6 +117,9 @@ const SAVE_STEPS = [
     if (s.def?.found) delete s.def.found.gold;
     if (s.wlog) s.wlog = s.wlog.filter(e => e?.e !== '🪙');
     if (s.tripReport) s.tripReport.crystals = 0;
+    // The trader's stock of the day: the market is open now (js/market.js) and starts afresh.
+    if (s.journal) delete s.journal.stock;
+    delete s.market;
     return s;
   },
 ];

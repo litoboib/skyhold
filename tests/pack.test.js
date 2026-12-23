@@ -13,7 +13,7 @@ module.exports = {
           R.speed = 1;
           const m = R.mist,
             u = R.units[0];
-          Object.assign(m, { wood: 6, stone: 6, crystals: 1 });
+          Object.assign(m, { wood: 6, stone: 6, crystals: 25 });
           const hp = (u.hp -= 10);
           raidHud(true);
           document.querySelector('#rpack').click();
@@ -44,7 +44,7 @@ module.exports = {
           const before = [S.res.wood, m.frame, m.kits, m.lantern, it.durability];
           R.t = 20;
           raidFinish(true);
-          S.manaCrystals = 1;
+          S.manaCrystals = 5;
           return [
             ...before,
             it.durability,

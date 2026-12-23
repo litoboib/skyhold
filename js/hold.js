@@ -3,7 +3,10 @@ import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
-import { price, townGain, townPay } from './money.js';
+import { COST, PAY, TOURNAMENT } from './economy.js';
+import { spare } from './lodge.js';
+import { buy, goods, sell } from './market.js';
+import { earn, pays, townGain } from './money.js';
 import { t } from './text.js';
 
 export const origins = {
@@ -71,7 +74,7 @@ export const guests = [
 ];
 export const visitor = () => guests[dayId() % guests.length];
 export function ledger() {
-  return (S.journal ||= { rep: 0, news: [], stock: {}, decor: [], honors: [] });
+  return (S.journal ||= { rep: 0, news: [], decor: [], honors: [] });
 }
 export function resident(c) {
   return (c.life ||= { coin: 0, trust: 0, training: 0 });
@@ -197,20 +200,16 @@ export function socialHour(time) {
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
       // Wages come from local customers, never silently spend the town's crystals.
-      if (hr === 12 || hr === 17) p.coin += 2;
+      if (hr === 12 || hr === 17) earn(c, PAY.day / 2);
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
+      // Nothing to pay: a bed at the inn comes with its meals (innNight in js/lodge.js).
       p.activity = 'Eating';
-      if (p.coin > 0) {
-        p.coin--;
-        c.hap = Math.min(100, (c.hap ?? 50) + 1);
-      }
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && p.coin >= 4 && !p.room) {
+    } else if (hr === 14 && spare(c) >= COST.nook && !p.room && pays(c, COST.nook)) {
       p.activity = 'Shopping';
-      p.coin -= 4;
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);
       progress(c, 'room');
       reportTown(c.name + ' bought a ' + p.room.toLowerCase() + ' for their room.', time);
@@ -256,32 +255,16 @@ export function socialHour(time) {
     }
   }
 }
-export const goods = ['food', 'wood', 'stone', 'herbs'];
-export function quote(key) {
-  const j = ledger(),
-    d = dayId();
-  const market = j.stock[key];
-  const supply = market?.day === d ? market.left : 8;
-  // A pair's worth, in fifths of a crystal.
-  const worth = Math.max(
-    3,
-    4 +
-      ((d + goods.indexOf(key)) % 3) +
-      Math.floor((8 - supply) / 3) -
-      (visitor()[2] === key ? 1 : 0),
-  );
-  // The trader sells a pair for that, rounded up, and buys five pairs at once for a little less
-  // than they are worth: whole crystals, with nothing gained by rounding.
-  return { price: price(worth / 5), pays: worth - 2, supply };
-}
-export const SELL = 5; // pairs the trader buys at once
 export const improvements = {
   garden: ['Flower beds', 4, 2],
   banner: ['Festival pennant', 4, 0],
   road: ['Paved market lane', 2, 6],
   fountain: ['Stone fountain', 2, 8],
 };
-export function townAction(action, c, b, key = '') {
+/**
+ * What a button of the journal does, told in a line. key: what it is about; n: how many of it.
+ */
+export function townAction(action, c, b, key = '', n = 0) {
   if (RUN.busy || !S.started) return 'Finish the battle first.';
   const people = allC(),
     j = ledger(),
@@ -289,19 +272,12 @@ export function townAction(action, c, b, key = '') {
     r = S.res;
   if (action === 'buy' || action === 'sell') {
     if (!goods.includes(key)) return 'Choose an item.';
-    const { price, pays, supply } = quote(key),
-      lot = 2 * SELL;
-    if (action === 'buy') {
-      if (!supply || !townPay(price)) return t('store.trade.short');
-      r[key] = (r[key] || 0) + 2;
-      j.stock[key] = { day: d, left: supply - 1 };
-      return t('store.trade.bought', { goods: key });
-    }
-    if (!(r[key] >= lot) || supply + SELL > 16) return t('store.trade.full', { n: lot });
-    r[key] -= lot;
-    townGain(pays);
-    j.stock[key] = { day: d, left: supply + SELL };
-    return t('store.trade.sold', { n: lot, goods: key, pay: pays });
+    if (action === 'buy')
+      return t(buy(key, n) ? 'store.trade.bought' : 'store.trade.short', { n, goods: key });
+    // (The town may have eaten some of it since the button was drawn.)
+    const lot = Math.min(n, Math.floor(r[key] || 0)),
+      pay = sell(key, lot);
+    return t(pay ? 'store.trade.sold' : 'store.trade.none', { n: lot, goods: key, pay });
   }
   if (action === 'build' && Object.hasOwn(improvements, key)) {
     const [name, w, s] = improvements[key];
@@ -355,10 +331,12 @@ export function townAction(action, c, b, key = '') {
   }
   if (action === 'claim' && p.quest?.done && !p.quest.claimed) {
     p.quest.claimed = true;
-    p.coin += 3;
+    p.coin += PAY.promise;
     favor(c, 3);
     c.rs = Math.min(100, (c.rs ?? 50) + 5);
-    return reportTown(c.name + ' earned 3 crystals and 5 resolve. Reputation +3.');
+    return reportTown(
+      c.name + ' earned ' + PAY.promise + ' crystals and 5 resolve. Reputation +3.',
+    );
   }
   if (action === 'decline' && !p.quest && p.declined !== d) {
     p.declined = d;
@@ -375,8 +353,8 @@ export function townAction(action, c, b, key = '') {
   if (action === 'cache' && j.cache === d && j.found !== d) {
     delete j.cache;
     j.found = d;
-    townGain(1);
-    return reportTown(c.name + ' found a crystal by the well.');
+    townGain(PAY.well);
+    return reportTown(c.name + ' found ' + PAY.well + ' crystals by the well.');
   }
   if (action === 'train' && p.trained !== d) {
     p.trained = d;
@@ -439,10 +417,10 @@ export function townAction(action, c, b, key = '') {
     favor(c, 1);
     return reportTown(c.name + ' and ' + b.name + ' made peace over supper. Bond +10.');
   }
-  if (action === 'duel' && p.duel !== d && other.duel !== d) {
+  if (action === 'duel' && TOURNAMENT.on && p.duel !== d && other.duel !== d) {
     p.duel = other.duel = d;
     const winner = p.training + (c.rs || 50) / 10 >= other.training + (b.rs || 50) / 10 ? c : b;
-    resident(winner).coin += 2;
+    resident(winner).coin += PAY.tournament;
     relAdd(c.name, b.name, clash(c, b) ? -2 : 3);
     progress(c, 'train');
     progress(b, 'train');
@@ -450,7 +428,9 @@ export function townAction(action, c, b, key = '') {
       winner.name +
         ' won the daily tournament against ' +
         (winner === c ? b.name : c.name) +
-        ' and took two crystals.',
+        ' and took ' +
+        PAY.tournament +
+        ' crystals.',
     );
   }
   return 'Unavailable right now.';

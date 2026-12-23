@@ -5,6 +5,7 @@ import { fieldWeight, previewLoad, loadInfo } from './pack.js';
 import { t } from './text.js';
 import { prepareFoes, tickFoes } from './mistfoes.js';
 import { TRIP } from './dungeons.js';
+import { COST } from './economy.js';
 import { CLOCK } from './clock.js';
 import { RESN } from './life.js';
 import { rand } from './core.js';
@@ -34,7 +35,7 @@ export function expeditionPlan(size, options) {
     food: fed * size * TRIP.ration,
     frame,
     timber: kits * 2 + (frame ? 3 : 0),
-    cost: lantern ? 2 : 0,
+    cost: lantern ? COST.lantern : 0,
   };
 }
 export function shortage(s, p) {
@@ -56,7 +57,7 @@ export function landing(field) {
   }
   return { x: field.w / 2, y };
 }
-export const TOWER_COST = { wood: 6, crystals: 4 };
+export const TOWER_COST = { wood: 6, crystals: COST.watchtower };
 export function canBuildTower(s) {
   return (
     !s.watchtower && s.res.wood >= TOWER_COST.wood && (s.manaCrystals || 0) >= TOWER_COST.crystals
@@ -121,7 +122,7 @@ const carried = (r, g) =>
   g.boss
     ? TRIP.crystals.boss
     : rand() < TRIP.crystals.chance
-      ? 1 + band(r.map, r.map.camps[g.camp])
+      ? TRIP.crystals.each * (1 + band(r.map, r.map.camps[g.camp]))
       : 0;
 /** Gives every monster out there what it carries. A trip that set out before the monsters carried
  * their crystals this way (js/mistrecovery.js) is known by its missing m.carry. */

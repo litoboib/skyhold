@@ -81,7 +81,7 @@ const playDay = () => {
     return line;
   };
   if (R && !R.over) did.push(finishBattle());
-  townGain(160);
+  townGain(4000);
   S.res.wood += 150;
   S.res.stone += 150;
   if (S.portal.came) {

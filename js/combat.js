@@ -8,6 +8,7 @@ import { DEPTHS, FAMILY, MONSTER } from './monsters.js';
 import { RUN, S, allC, rand } from './core.js';
 import { fearful, floorOf, setFloor } from './units.js';
 import { expEligible, isOut } from './wildgate.js';
+import { leaveJobs } from './town.js';
 import { remember, bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
 import { RAID } from './dungeons.js';
@@ -210,4 +211,6 @@ export function fight(L, mist = false) {
   if (S.champs.some(c => isOut(c.name))) return;
   S.last = '';
   startDungeon(L, mist);
+  // They are on their way (a trip can be refused): whatever work they had, they leave.
+  if (RUN.busy) leaveJobs(S.champs.map(c => c.name));
 }

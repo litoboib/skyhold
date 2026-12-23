@@ -203,6 +203,8 @@ export function tripFinish(/** @type {boolean} */ win) {
   // A trip from before trips lasted days asks no rest, as it did when they set out.
   if (!m.short)
     for (const c of allC()) if (home.includes(c.name)) c.restUntil = worldNow() + TRIP.rest * DAY;
+  // Each new level of the inn asks for trips brought home (js/lodge.js).
+  if (win && !m.short) S.tripsHome = (S.tripsHome || 0) + 1;
   delete S.trip;
   delete S.mistRun;
   S.last = win ? 'win' : 'loss';
