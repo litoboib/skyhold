@@ -1286,9 +1286,9 @@ export const TEXT = {
   'walk.pick': 'Walk as',
 
   // ---------- homes in the Inn Quarter (js/homes.js) ----------
-  // (The page's own words belong to the story: docs/proposals/NEXT_DECISIONS.md, question 7.)
+  // (What the page says belongs to the story: docs/proposals/NEXT_DECISIONS.md, question 7.)
   'homes.page':
-    'They carried a page from a lost diary: “The houses round the well stand empty now. Whoever finds this, live in them.” The Inn Quarter is open, with {n} houses for sale.',
+    'They brought home a page from a lost diary. The Inn Quarter has opened: {n} empty houses there are for sale.',
   'homes.open': 'The Inn Quarter has opened. {n} houses round the well are for sale.',
   'homes.at': 'Own home in the Inn Quarter',
   'homes.with': 'Home in the Inn Quarter with {name}',

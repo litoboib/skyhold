@@ -525,6 +525,16 @@ such as `{ wood: 20, crystals: 3 }`, checked with `afford()` and paid with `spen
   shows what it waits for. With fewer than three champions alive it draws 6 crystals a day from
   the mist.
 
+## Homes
+
+The rules are in `js/homes.js`, the plan in `docs/proposals/INN_QUARTER.md`. The first party home
+after all 7 days brings a page from a lost diary, which opens the Inn Quarter for good (`S.quarter`,
+missing until then). From then on champions buy its six houses by themselves: 60 crystals from
+their own purse, at 7 in the evening, as long as 7 are left for the next tax. A married couple pays
+together. A home costs nothing a night; those who live in one still eat from the pantry. After a
+death the husband or wife keeps it, or it is for sale again. The inn (`js/lodge.js`) does not ask
+`isHome()` and `homeMood()` yet, so a home does not free a bed or lift mood toward 90 so far.
+
 ## Town wandering
 
 Champions with nothing to do (reserve champions without a job, and the party between battles)
@@ -799,6 +809,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   weather.js        Daily forecast and current weather
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
+  homes.js          The Inn Quarter: how it opens, and who buys, shares and keeps its six homes
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
