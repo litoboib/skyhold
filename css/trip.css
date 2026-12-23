@@ -234,7 +234,7 @@
 }
 .fedRow button {
   flex: 0 0 44px !important;
-  font-size: 18px !important;
+  font-size: calc(18px * var(--ts, 1)) !important;
 }
 .fedRow b {
   flex: 1;

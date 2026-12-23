@@ -339,4 +339,73 @@ module.exports = {
       await page.tap('#ask [data-ask=yes]');
       eq(await towns(), [0, 1], 'yes: a new town');
     }),
+  'the Mist follows the text size: packing for it, and out there, with nothing over anything': () =>
+    withPage({ ...phone(LARGE), seed: 'bell' }, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        summon();
+        S.res.food = 60;
+        UI.view = 'game';
+        UI.tab = 'town';
+        SET.town = 'map';
+      });
+      const sizes = list =>
+        page.evaluate(
+          list =>
+            [1, 1.3].map(ts => {
+              SET.ts = ts;
+              applyTextSize();
+              return list.map(q =>
+                parseFloat(getComputedStyle(document.querySelector(q)).fontSize),
+              );
+            }),
+          list,
+        );
+      const grown = async list => {
+        const [usual, large] = await sizes(list);
+        eq(
+          list.filter((q, i) => large[i] < usual[i] * 1.29),
+          [],
+          'too small still at the largest text',
+        );
+      };
+      await page.evaluate(() => {
+        act('contracts');
+        draw();
+      });
+      for (const a of ['pack-frost', 'pack-contract-rescue']) await page.click(`[data-act="${a}"]`);
+      await grown(['.mistChoices button', '.mistPosting small', '.packForecast', '.packTips']);
+      await page.click('[data-act="mist"]');
+      await page.evaluate(() => {
+        const c = R.mist.contract;
+        c.x = R.lead.x;
+        c.y = R.lead.y;
+        byItself(R, false);
+        R.speed = 0;
+        raidHud(true);
+        byId('rpack').click();
+      });
+      await grown(['#rcontract b', '#rrecipes b', '#rrecipes span', '#rpack']);
+      for (const size of [LARGE, SMALL]) {
+        await page.setViewportSize(size);
+        const at = size.width + ' wide';
+        const r = await page.evaluate(() => {
+          const box = q => document.querySelector(q).getBoundingClientRect(),
+            clipped = [...document.querySelectorAll('#rrecipes .recipeList button')].filter(
+              b => b.scrollHeight > b.clientHeight + 1,
+            ).length;
+          const pack = box('#rtop').bottom <= box('#rrecipes').top;
+          byId('rpack').click();
+          raidHud();
+          const job = box('#rtop').bottom <= box('#rcontract').top,
+            bar = [...document.querySelectorAll('.rbar button')].every(
+              b => !b.offsetWidth || b.getBoundingClientRect().right <= innerWidth,
+            );
+          byId('rpack').click();
+          return { clipped, pack, job, bar };
+        });
+        eq(r, { clipped: 0, pack: true, job: true, bar: true }, at);
+      }
+    }),
 };

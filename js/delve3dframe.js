@@ -1,3 +1,4 @@
+import { SET } from './settings.js';
 import { contractTarget, contractBeacon } from './contractmarker.js';
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
@@ -259,7 +260,7 @@ function d3Overlay(W, H) {
       x.fill();
     }
     if (u.tag && u.tagT > 0) {
-      x.font = '600 10px system-ui, sans-serif';
+      x.font = `600 ${10 * SET.ts}px system-ui, sans-serif`;
       x.fillStyle = '#ffe9a8';
       x.fillText(u.tag, p.x, p.y - 20);
     }

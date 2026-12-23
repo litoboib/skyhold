@@ -752,7 +752,7 @@
   .rbar button {
     padding: 7px 6px;
     min-height: 42px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ts, 1));
   }
   .rspd {
     flex: 1;
