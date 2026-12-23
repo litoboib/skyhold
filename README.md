@@ -529,11 +529,13 @@ such as `{ wood: 20, crystals: 3 }`, checked with `afford()` and paid with `spen
 
 The rules are in `js/homes.js`, the plan in `docs/proposals/INN_QUARTER.md`. The first party home
 after all 7 days brings a page from a lost diary, which opens the Inn Quarter for good (`S.quarter`,
-missing until then). From then on champions buy its six houses by themselves: 60 crystals from
-their own purse, at 7 in the evening, as long as 7 are left for the next tax. A married couple pays
-together. A home costs nothing a night; those who live in one still eat from the pantry. After a
-death the husband or wife keeps it, or it is for sale again. The inn (`js/lodge.js`) does not ask
-`isHome()` and `homeMood()` yet, so a home does not free a bed or lift mood toward 90 so far.
+missing until then). From then on The Inn has a page (`js/homesview.js`) with its six houses. The
+player chooses a house and who moves in, answers a clear question, and the town pays 1,500 crystals.
+Nobody buys by themselves. A married couple moves in together. A home costs nothing a night; those
+who live in one still eat from the pantry. It is theirs for life: after a death the husband or wife
+keeps it, and with nobody left it stays the town's, to give to someone else for nothing. The inn
+(`js/lodge.js`) does not ask `isHome()` and `homeMood()` yet, so a home does not free a bed or lift
+mood toward 90 so far.
 
 ## Town wandering
 
@@ -809,7 +811,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   weather.js        Daily forecast and current weather
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
-  homes.js          The Inn Quarter: how it opens, and who buys, shares and keeps its six homes
+  homes.js          The Inn Quarter: how it opens, giving someone one of its six homes, who keeps it
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
@@ -823,6 +825,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
   lodgeview.js      The lodge screen: rooms, chefs, upgrades and repairs
+  homesview.js      The homes page: the six houses, and giving someone one
   town.js           Buildings, workers, hourly production, building health and repairs
   townview.js       A workplace's page (workers, tower wings, enchanting), health bars
   wildgate.js       Seasons, gathering zones, expeditions, finding ingredients, the pantry

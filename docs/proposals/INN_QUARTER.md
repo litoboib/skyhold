@@ -1,8 +1,9 @@
 # The Inn Quarter and the first six homes
 
-Status: **a plan for the owner to read**, 23 December 2026. It works out step 5 of
-NEXT_DECISIONS.md (questions 6 A and 1d A, both decided). The rules are built and tested. The
-quarter itself, its page and its lots are not. One question is at the end (section 7).
+Status: **a plan the owner has answered**, 23 December 2026. It works out step 5 of
+NEXT_DECISIONS.md (questions 6 A and 1d A), with the owner's change to who buys
+([ECONOMY.md](ECONOMY.md)). The rules and the page for the homes are built and tested. The quarter
+itself and its lots are not drawn yet.
 
 Numbers marked **(measured)** were read from the game or the grey box. Those marked **(estimate)**
 still have to be tried.
@@ -15,38 +16,43 @@ still have to be tried.
    good, and is saved together with what they brought.
 3. **Behind The Inn** the mist has lifted from a small yard: a well, two trees, lamps, benches, a
    cart, crates and hay. Six empty houses and three empty lots stand round it.
-4. **Champions save up and buy a house by themselves.** The town news tells you who. From then on
-   they go home there at night, and the windows light up.
+4. **You buy the houses, for whoever you like.** At The Inn a page shows the six houses. You choose
+   one, then who moves in, and the town pays. From then on they go home there at night, and the
+   windows light up.
 
 An old save starts with the quarter closed, whatever its champions have done before.
 
 ## 2. The rules and the prices (built)
 
-| What                    | How it works                                                               |
-| ----------------------- | -------------------------------------------------------------------------- |
-| Homes                   | 6, all the same                                                            |
-| Price                   | 60 crystals, once, from the champion's own purse. The town never pays      |
-| Who buys                | A champion with no home, by themselves, at 7 in the evening                |
-| What they keep back     | 7 crystals for their next tax, so they buy when they have 67               |
-| A married couple        | Pays together, about half each. Both must be in town, and each keeps 7     |
-| More buyers than houses | Whoever has saved most goes first. The others wait                         |
-| A night at home         | Free. At the inn it is 2                                                   |
-| Mood                    | Moves toward 90. At the level 1 inn it is 70, in the stable 40             |
-| The owner dies          | The husband or wife keeps the house. With nobody left it is for sale again |
+| What                 | How it works                                                                  |
+| -------------------- | ----------------------------------------------------------------------------- |
+| Homes                | 6, all the same                                                               |
+| Who decides          | The player: which house, and who moves in. Nobody buys by themselves          |
+| Price                | 1,500 crystals, once, from the town. Nothing from the champion's purse        |
+| Who can be given one | Any champion with no home, also someone out on a trip                         |
+| A married couple     | Moves in together, for one price                                              |
+| A night at home      | Free. At the inn it is 20                                                     |
+| Mood                 | Moves toward 90. At the level 1 inn it is 70, in the stable 40                |
+| The owner dies       | The husband or wife keeps the house                                           |
+| Nobody left in it    | The house stays the town's. You can give it to someone else, and that is free |
+| The main character   | Can live in one like anyone else. If they have died, you go on giving homes   |
 
-**How long it takes.** A champion with a job saves 1 crystal a day at the inn. Alone that is 67
-days for the first home, and 37 for a couple. Trips are quicker: a first trip pays each of three
-about 16. Once at home, a champion saves 3 a day instead of 1.
+**How long it takes (estimate).** With the amounts in ECONOMY.md a town of four receives about 7,400
+crystals in a round of 37 days, and half of that fills the portal. So a home costs such a town
+about two fifths of what it can spend in a round. A champion at home keeps 600 crystals a month
+more, because the nights are free. That makes the monthly tax of 1,000 much easier to pay.
 
 **Small things the decisions left open.** This is how they are built, and each is easy to change:
 
-- The 60 crystals go to nobody in town, like the money for the inn. Otherwise the town could grow
-  rich without ever going out.
+- **A home is for life.** Nobody can be moved out or to another house, so the question before
+  paying says so. Only an empty house can be given.
+- The 1,500 crystals go to nobody in town.
 - People at home eat from the town's pantry, 24 a day, as at the inn. They need no cook. If the
   pantry is empty, their mood sinks toward 40.
-- When two people who each own a house marry, they move into the one bought first. The other is for
-  sale again, and nobody gets money back.
-- Courting is not enough to share a house or its price.
+- When someone with a home marries, the other moves in within the hour, for free. If both have a
+  house, they live in the one lived in longest, and the other stands empty.
+- Courting is not enough to share a house.
+- Dissolving a champion who lives alone leaves the house empty, too.
 
 ## 3. What stands there today
 
@@ -110,8 +116,9 @@ Each step leaves a game that can be played.
 2. **The inn knows about homes.** Whoever has one pays no night, frees their bed and gets the
    better mood. The portal needs a free bed, so every home also makes room for a newcomer.
    (`js/lodge.js`)
-3. **A page for the homes:** the six houses, who lives in each, and who is closest to buying one.
-   It waits for your answer in section 7. (a new screen file, `js/text.js`)
+3. **A page for the homes. Done.** The six houses, who lives in each, and giving someone an empty
+   one, with a clear question first. It opens from The Inn once the quarter is open.
+   (`js/homesview.js`, `css/homes.css`)
 4. **The quarter as data:** the six houses, the three lots and the mist's edge, read from the grey
    box. (`tools/greybox/`, `scripts/stonebridgedata.mjs`, `js/stonebridge.js`,
    `js/stonebridgeplaces.js`)
@@ -123,30 +130,26 @@ Each step leaves a game that can be played.
    (`js/sbmap.js`)
 8. **Going home at night**, with lit windows. (`js/townsfolk.js`, `js/square3dnight.js`)
 
-If you want it sooner, steps 2 and 3 work without the drawing: homes can be bought and lived in
-before you can walk there.
+Steps 2 and 3 work without the drawing: homes can be bought and lived in before you can walk there.
 
 **One loose end in the story draft.** There, Pell of the Budget Inn opens the street behind his inn.
 The quarter lies behind the other inn, The Inn. Either Pell keeps that one, or his line changes.
 
-## 7. The question for you
+## 7. The question, and the owner's answer
 
-**Who decides that a champion buys a home?**
+**Who decides that a champion gets a home?** Three ways were offered: the champion alone, the
+champion with a button to hurry them, or the player.
 
-- **A. The champion.** They buy by themselves, as they pay for their own bed and tax. The page only
-  shows who lives where and who is saving. There is no button.
-- **B. The champion, but you can hurry them.** The page also has a Buy button for whoever has
-  enough. It spends their crystals, never the town's, and lets you choose who gets the last house.
-- **C. You.** Nobody buys until you press the button.
-
-**Recommended: A.** What is in a champion's purse is theirs, and it is one thing less to remember. B
-is a small addition if you miss it. With C, a champion could pay for the inn for weeks because
-nobody pressed a button.
+**The owner's answer (23 December 2026): the player.** The main character buys. The player chooses
+the house and who moves in, for anyone, and the town's crystals pay 1,500 a home. Nobody buys by
+themselves.
 
 ## 8. For whoever builds it
 
 Positions are Stonebridge's (x, z), as in `js/stonebridge.js`. The well is at (18.7, 65.4).
 
+- **What is in the save:** `S.quarter.homes` has six entries: `null` for a house nobody has bought,
+  else `{ who, day }`. An empty `who` is a house that is the town's and stands empty.
 - **Houses, by number:** 1 (9.9, 77.1), 2 (6.6, 77.4), 3 (32.7, 71.2), 4 (37.6, 68.0),
   5 (36.8, 59.9), 6 (34.2, 51.4). House n is `S.quarter.homes[n - 1]`. The grey box draws them with
   the far copies (`house-a-far`, `house-b-far`); up close they need `house-a` and `house-b`.
