@@ -286,7 +286,7 @@ function play(days) {
     },
     pay() {
       const c = pick(allC().filter(debt));
-      if (!c || some(0.8)) return;
+      if (!c || some(0.6)) return;
       const had = townMoney(),
         n = debt(c),
         ok = debtPay(c);
@@ -348,9 +348,10 @@ module.exports = {
       return out;
     },
   ),
-  'in every older save the first bill comes 30 days after the upgrade, and only then': () =>
-    withGame({ seed: 'old' }, async game => {
-      for (const f of fs.readdirSync(SAVES).filter(f => f.endsWith('.json'))) {
+  'in every older save the first bill comes 30 days after the upgrade, and only then': async () => {
+    // (A game each: in the browser the tax question of one would stop the world of the next.)
+    for (const f of fs.readdirSync(SAVES).filter(f => f.endsWith('.json')))
+      await withGame({ seed: 'old' }, async game => {
         const r = await game.evaluate(
           ([raw, clock]) => {
             localStorage.removeItem('skyhold-good');
@@ -371,8 +372,8 @@ module.exports = {
           [fs.readFileSync(path.join(SAVES, f), 'utf8'), clock.toString()],
         );
         eq(r, [0, [30], 0, 0, 0], f);
-      }
-    }),
+      });
+  },
   'on pace is a thirtieth for each day, the one in hand included, and nobody spends below it': town(
     1,
     {
