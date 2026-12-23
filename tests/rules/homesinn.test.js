@@ -61,6 +61,40 @@ module.exports = {
       });
       eq(r, [100, true, 'jail', false, 7500, true, true, 'jail', 'home'], 'the jail');
     }),
+  'a jailed hero keeps their shared home and resumes eating there on release with debt': () =>
+    town(0, async game => {
+      const r = await game.evaluate(() => {
+        const [hero, mate] = allC(),
+          now = new Date(2027, 0, 5, 20).getTime();
+        Object.assign(hero.life, { partner: mate.name, married: true });
+        Object.assign(mate.life, { partner: hero.name, married: true });
+        giveHome(0, hero);
+        sendToJail([hero], now);
+        const release = hero.jail.at;
+        socialHour(now);
+        S.res.food = 3;
+        const household = time => {
+          homesHour(time);
+          return [
+            sleeps(hero, time),
+            sleeps(mate, time),
+            homeOf(hero.name),
+            homeOf(mate.name),
+            S.res.food,
+          ];
+        };
+        jailHour(release - 1);
+        const before = household(release - 1);
+        jailHour(release);
+        const after = household(release);
+        return [before, after, hero.owes, !!hero.tax, mate.life.partner === hero.name];
+      });
+      eq(
+        r,
+        [['jail', 'home', 0, 0, 2], ['home', 'home', 0, 0, 0], 900, false, true],
+        'shared home, food and outstanding balance',
+      );
+    }),
   'someone dissolved leaves their home at once to their husband or wife, or empty': () =>
     town(2, async game => {
       const r = await game.evaluate(() => {

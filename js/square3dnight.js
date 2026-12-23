@@ -5,7 +5,8 @@ import { S } from './core.js';
 import { wxNow } from './weather.js';
 import { t3DrawnTex } from './town3d.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { heightAt, placeDoor, placeSpots } from './stonebridge.js';
+import { heightAt, placeDoor, placeSpots, ROWS } from './stonebridge.js';
+import { boarded, homeFronts } from './square3dworks.js';
 import { tfxOn } from './townfx.js';
 
 export const GLOW = {
@@ -33,14 +34,20 @@ const DOOR = /** @type {Record<string, number>} */ ({
 /**
  * The buildings with windows. house: a home, which may go dark at night (when it does: 0 to 1);
  * model: the building's model, or null for one on a lot.
- * @type {{ list: { mats: any[], house: number | null, model: string | null }[], pools: any,
+ * @type {{ list: { mats: any[], house: number | null, row: number, model: string | null }[], pools: any,
  *   level: number, sig: string }}
  */
 export const SQN = { list: [], pools: null, level: -1, sig: '' };
 
 /** Starts over, for a scene built again. */
 export function nightClear() {
+  market = null;
   Object.assign(SQN, { list: [], pools: null, level: -1, sig: '' });
+}
+// Always the same homes stay up late, chosen by where they stand.
+function bedtime(/** @type {number} */ x, /** @type {number} */ z) {
+  const at = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+  return at - Math.floor(at);
 }
 /**
  * A building whose windows light up (its parts with a glowing picture, or `panes` of their own).
@@ -57,11 +64,11 @@ export function nightAdd(
       if (p.isMesh && p.material.emissiveMap) mats.push(p.material);
     });
   if (!mats.length) return;
-  // Always the same homes stay up late: chosen by where they stand.
   const e = o.matrix.elements,
-    at = Math.sin(e[12] * 12.9898 + e[14] * 78.233) * 43758.5453,
-    home = !!model && model.startsWith('house');
-  SQN.list.push({ mats, house: home ? at - Math.floor(at) : null, model });
+    house = model?.startsWith('house') ? bedtime(e[12], e[14]) : null,
+    // These are the same translations used by sqBuild when it places the six homes.
+    row = model === 'house-a' ? ROWS.findIndex(([x, z]) => x === e[12] && z === e[14]) : -1;
+  SQN.list.push({ mats, house, row, model });
   SQN.sig = '';
 }
 /** The buildings on lots were taken down (js/square3dplaces.js builds them again). */
@@ -83,6 +90,118 @@ function ruined() {
   if (S.lodge && S.lodge.hp <= 0 && spots.lodge?.model) out.add(spots.lodge.model);
   return out;
 }
+// A painted trade emblem hangs from each stall. Share the artwork across the square.
+function tradeSign(/** @type {string} */ trade) {
+  return t3DrawnTex(128, 160, g => {
+    const herbs = trade.endsWith('herbs'),
+      cloth = trade.endsWith('cloth');
+    g.beginPath();
+    g.moveTo(5, 5);
+    g.lineTo(123, 5);
+    g.lineTo(123, 119);
+    g.lineTo(64, 154);
+    g.lineTo(5, 119);
+    g.closePath();
+    g.fillStyle = herbs ? '#126556' : cloth ? '#374887' : '#992e32';
+    g.fill();
+    g.lineWidth = 7;
+    g.strokeStyle = '#ecc27d';
+    g.stroke();
+    g.fillStyle = g.strokeStyle = '#fff1be';
+    g.lineWidth = 6;
+    g.lineCap = 'round';
+    g.beginPath();
+    if (herbs) {
+      g.moveTo(64, 119);
+      g.lineTo(64, 55);
+      g.stroke();
+      for (const [x, y, r] of [
+        [64, 41, 0],
+        [40, 62, -0.85],
+        [88, 62, 0.85],
+        [40, 95, -0.85],
+        [88, 95, 0.85],
+      ]) {
+        g.beginPath();
+        g.ellipse(x, y, 10, 20, r, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else if (cloth) {
+      g.translate(64, 70);
+      g.rotate(0.35);
+      for (const y of [-42, 42]) g.fillRect(-36, y - 5, 72, 10);
+      for (let y = -22; y <= 32; y += 13) {
+        g.moveTo(-24, y);
+        g.lineTo(24, y - 10);
+      }
+      g.stroke();
+    } else {
+      g.ellipse(64, 34, 9, 19, 0.95, 0, Math.PI * 2);
+      g.fill();
+      for (const x of [49, 79]) {
+        g.beginPath();
+        g.ellipse(x, 83, 24, 34, (x - 64) * 0.017, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  });
+}
+function marketSigns(/** @type {any} */ scene) {
+  const signs = [],
+    timber = [],
+    lights = [],
+    mats = new Map();
+  for (const [model, ...m] of PLACES.placed) {
+    if (!model.startsWith('market-stall')) continue;
+    const { x, z, fx, fz } = placeDoor({ model, m, at: [m[9], m[11]] });
+    const px = x - fx * 0.99 + fz * 0.92,
+      pz = z - fz * 0.99 - fx * 0.92,
+      base = heightAt(px, pz),
+      yaw = Math.atan2(fx, fz);
+    timber.push(new THREE.BoxGeometry(0.08, 3.12, 0.08).translate(px, base + 1.56, pz));
+    timber.push(
+      new THREE.BoxGeometry(0.96, 0.075, 0.075)
+        .rotateY(yaw)
+        .translate(px - fz * 0.36, base + 3, pz + fx * 0.36),
+    );
+    timber.push(new THREE.ConeGeometry(0.2, 0.15, 6).translate(px, base + 3.47, pz));
+    timber.push(new THREE.BoxGeometry(0.26, 0.075, 0.26).translate(px, base + 3.06, pz));
+    lights.push(
+      new THREE.SphereGeometry(0.14, 5, 3).scale(1, 1.55, 1).translate(px, base + 3.22, pz),
+    );
+    if (!mats.has(model))
+      mats.set(
+        model,
+        new THREE.MeshBasicMaterial({
+          map: tradeSign(model),
+          side: THREE.DoubleSide,
+          alphaTest: 0.5,
+        }),
+      );
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.825).translate(0, -0.41, 0),
+      mats.get(model),
+    );
+    sign.position.set(px - fz * 0.45, base + 2.98, pz + fx * 0.45);
+    sign.rotation.order = 'YXZ';
+    sign.rotation.y = yaw;
+    sign.name = model + '-sign';
+    signs.push(sign);
+    scene.add(sign);
+  }
+  const caps = new THREE.MeshBasicMaterial();
+  scene.add(
+    new THREE.Mesh(
+      THREE.mergeGeometries(timber),
+      new THREE.MeshLambertMaterial({ color: 0x77432a }),
+    ),
+    new THREE.Mesh(THREE.mergeGeometries(lights), caps),
+  );
+  for (const g of [...timber, ...lights]) g.dispose();
+  return { signs, caps, time: 0 };
+}
+let market = /** @type {ReturnType<typeof marketSigns>|null} */ (null);
+
 // The pools: soft round patches just above the ground, all one mesh, brightened as light is.
 function pools(/** @type {any} */ scene) {
   const geos = [],
@@ -92,18 +211,30 @@ function pools(/** @type {any} */ scene) {
     /** @type {number} */ z,
     /** @type {number} */ r,
     /** @type {number} */ hex,
+    yaw = 0,
+    width = r,
   ) => {
-    const g = new THREE.PlaneGeometry(r * 2, r * 2);
-    g.rotateX(-Math.PI / 2);
+    const g = new THREE.PlaneGeometry(width * 2, r * 2);
+    g.rotateX(-Math.PI / 2).rotateY(yaw);
     g.translate(x, heightAt(x, z) + 0.05, z);
     color.set(hex);
-    const c = new Float32Array(12);
-    for (let i = 0; i < 4; i++) c.set([color.r, color.g, color.b], i * 3);
-    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    const c = new Float32Array(16);
+    for (let i = 0; i < 4; i++) c.set([color.r, color.g, color.b, 1], i * 4);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4));
     geos.push(g);
   };
+  // The first six quads belong to the Inn Quarter, in house order. Cast a
+  // short oval of light past each rush mat, along the way the door faces.
+  for (const [x, z, yaw, scale] of ROWS) {
+    const d = PLACES.models['house-a'].box[5] * scale + 0.45;
+    add(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, 1.35, 0xffa043, yaw, 0.91);
+  }
   for (const [name, ...m] of PLACES.placed) {
     if (name === 'lamp') add(m[9], m[11], 2.7, 0xffa550);
+    if (name.startsWith('market-stall')) {
+      const d = placeDoor({ model: name, m, at: [m[9], m[11]] });
+      add(d.x - d.fx * 0.55, d.z - d.fz * 0.55, 2.35, name.endsWith('herbs') ? 0xffd892 : 0xff993e);
+    }
     if (!(name in DOOR)) continue;
     const d = placeDoor({ model: name, m, at: [m[9], m[11]] });
     add(d.x + d.fx * 0.4, d.z + d.fz * 0.4, 2.9, DOOR[name]);
@@ -132,6 +263,19 @@ function pools(/** @type {any} */ scene) {
   scene.add(o);
   return o;
 }
+
+// Hide dark doorsteps with alpha so even fog can't brighten them. The shared
+// material handles the dusk fade without changing the vertices each frame.
+function lightSteps(/** @type {boolean[]} */ lit) {
+  const colors = SQN.pools.geometry.attributes.color;
+  lit.forEach((on, row) => {
+    const first = row * 4;
+    const alpha = on ? 0.75 : 0;
+    if (colors.getW(first) === alpha) return;
+    for (let i = first; i < first + 4; i++) colors.setW(i, alpha);
+    colors.needsUpdate = true;
+  });
+}
 /** Each frame: the lights go up at dusk and down at dawn, over a few seconds. */
 export function sqNight(/** @type {any} */ scene, /** @type {number} */ dt) {
   const { phase, h } = wxNow(),
@@ -144,16 +288,47 @@ export function sqNight(/** @type {any} */ scene, /** @type {number} */ dt) {
         : SQN.level + Math.max(-step, Math.min(step, want - SQN.level)),
     late = h >= 23 || h < 5,
     dark = ruined(),
-    sig = [level.toFixed(3), late, [...dark].join()].join('|');
+    fronts = homeFronts(),
+    sig = [level.toFixed(3), late, [...dark].join(), fronts].join('|');
+  if (!market) market = marketSigns(scene);
+  const wind = tfxOn();
+  market.time += wind ? dt : 0;
+  for (const sign of market.signs) {
+    const { x, z } = sign.position;
+    sign.rotation.x = wind
+      ? 0.095 * Math.sin(market.time * 2.3 + x * 0.7 + z * 0.4) +
+        0.035 * Math.sin(market.time * 4 + z)
+      : 0;
+  }
+  market.caps.color.setRGB(1, 0.41 + 0.33 * level, 0.07 + 0.2 * level);
   SQN.level = level;
   if (sig === SQN.sig) return;
   SQN.sig = sig;
+  // Decide once for panes and doorsteps, even before the house models arrive.
+  const share = late ? GLOW.late : GLOW.evening,
+    homes = ROWS.map(([x, z], i) => {
+      const up = bedtime(x, z) < share;
+      return fronts ? fronts[i] !== '0' && (!late || up) : up && !boarded(i, fronts);
+    });
   for (const b of SQN.list) {
-    const up = b.house === null || b.house < (late ? GLOW.late : GLOW.evening),
-      on = up && !(b.model && dark.has(b.model));
+    const lit = b.row >= 0 ? homes[b.row] : b.house === null || b.house < share,
+      on = lit && !(b.model && dark.has(b.model));
     for (const m of b.mats) m.emissiveIntensity = on ? level * GLOW.pane : 0;
   }
   if (!SQN.pools) SQN.pools = pools(scene);
+  lightSteps(homes);
   SQN.pools.visible = level > 0;
   SQN.pools.material.opacity = level * GLOW.pool;
+}
+
+// The stall itself fades when the camera crosses it. Keep its hanging sign
+// clear of the champion as well, including while rotating the view.
+export function clearSigns(/** @type {any} */ ray) {
+  if (!market) return;
+  const center = new THREE.Vector3();
+  for (const sign of market.signs) {
+    center.copy(sign.position);
+    center.y -= 0.41;
+    sign.visible = ray.distanceToPoint(center) > 1.05;
+  }
 }

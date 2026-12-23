@@ -13,6 +13,8 @@
 // (inside a building) are filled in, and each solid square is widened by one, so a champion's
 // body (about 30 cm round its middle) keeps clear. A lane up the middle of every stair is kept
 // open (its sides stay solid); water (the canal) is a rule in js/stonebridge.js, not part of this grid.
+// The grid holds everything in the grey box; the game leaves out what it does not draw (drawnSolids
+// in js/stonebridge.js, from the places file), so nobody bumps into something they cannot see.
 import { createRequire } from 'module';
 import { writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -30,7 +32,7 @@ page.on('pageerror', e => {
   console.error('grey box error:', e.message);
   process.exitCode = 1;
 });
-await page.goto(`http://localhost:${port}/tools/greybox/index.html`);
+await page.goto(`http://localhost:${port}/tools/greybox/index.html?geometry`);
 await page.waitForFunction(() => window.GREYBOX && GREYBOX.loading === 0, null, {
   timeout: 240000,
 });
@@ -101,9 +103,10 @@ const grid = await page.evaluate(async () => {
     }
     return poly;
   }
-  const { scene, walker } = GREYBOX,
+  const { scene, walker, figures } = GREYBOX,
     v = new THREE.Vector3(),
     shown = o => {
+      if (figures.includes(o)) return false;
       for (let p = o; p; p = p.parent) if (!p.visible || p === walker.fig) return false;
       return true;
     };
