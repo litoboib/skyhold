@@ -175,10 +175,12 @@ module.exports = {
       await withGame({ storage: good }, async game => {
         half = await game.evaluate(() => {
           const texts = [],
-            set = store.set;
-          store.set = (k, v) => {
+            // (the page's storage, or the plain one in Node)
+            own = typeof Storage === 'undefined' ? localStorage : Storage.prototype,
+            set = own.setItem;
+          own.setItem = function (k, v) {
             if (k === 'skyhold') texts.push([v, localStorage.getItem('skyhold-deaths')]);
-            return set(k, v);
+            return set.call(this, k, v);
           };
           for (const u of trip().units) {
             u.hp = 0;
@@ -186,7 +188,7 @@ module.exports = {
           }
           // (nobody watching, as in tripTick: js/trip.js)
           withBattle(trip(), () => hush(() => raidStep(0.05)));
-          store.set = set;
+          own.setItem = set;
           return texts.find(([v]) => JSON.parse(v).trip && !JSON.parse(v).mistRun);
         });
       });
