@@ -63,9 +63,13 @@ module.exports = {
           this.clear();
         };
       });
-      // One blank look is not enough (a slow device can still be loading its pictures)...
-      await page.waitForFunction(() => T3.blank >= 1);
-      eq(await page.evaluate(() => t3Broken), false, 'gave up on the first blank look');
+      // One blank look is not enough (a slow device can still be loading its pictures)... Both are
+      // read in the same frame: the last look comes seconds after the first, and a busy machine
+      // may take longer than that to answer a second question.
+      const first = await page.waitForFunction(
+        () => (t3Broken || T3.blank >= 1) && { gaveUp: t3Broken },
+      );
+      eq(await first.jsonValue(), { gaveUp: false }, 'gave up on the first blank look');
       // ...but a picture that stays blank turns 3D off.
       await page.waitForFunction(() => t3Broken, null, { timeout: 30000 });
     }),
