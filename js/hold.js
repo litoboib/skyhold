@@ -3,10 +3,10 @@ import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
-import { price, townGain, townPay } from './money.js';
+import { earn, pays, price, townGain, townPay } from './money.js';
+import { keepForTax, spare } from './lodge.js';
 import { t } from './text.js';
 import { jailed } from './jail.js';
-import { taxSpare } from './tax.js';
 
 export const origins = {
   Cheerful: [
@@ -199,21 +199,16 @@ export function socialHour(time) {
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
       // Wages come from local customers, never silently spend the town's crystals.
-      if (hr === 12 || hr === 17) p.coin += 2;
+      if (hr === 12 || hr === 17) earn(c, 2);
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
+      // Nothing to pay: a bed at the inn comes with its meals (innNight in js/lodge.js).
       p.activity = 'Eating';
-      // (Nobody spends what they should have put aside for their tax: js/tax.js.)
-      if (p.coin > 0 && taxSpare(c, time) >= 1) {
-        p.coin--;
-        c.hap = Math.min(100, (c.hap ?? 50) + 1);
-      }
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && p.coin >= 4 && !p.room && taxSpare(c, time) >= 4) {
+    } else if (hr === 14 && spare(c, keepForTax(c, time)) >= 4 && !p.room && pays(c, 4)) {
       p.activity = 'Shopping';
-      p.coin -= 4;
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);
       progress(c, 'room');
       reportTown(c.name + ' bought a ' + p.room.toLowerCase() + ' for their room.', time);

@@ -13,6 +13,7 @@ import { UI } from './dom.js';
 import { wxNow } from './weather.js';
 import { floorOf, legendFree, shortHanded, starOdds } from './units.js';
 import { newTown } from './unitsview.js';
+import { INN, sleeps } from './lodge.js';
 import { lodgeArt } from './lodgeview.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
@@ -174,9 +175,9 @@ export function panelHtml(side) {
       rs = L.rooms.filter(Boolean).length,
       ch = L.chefs.filter(Boolean).length;
     title = t('bld.lodge', { lv: L.lv });
-    d = t('bld.lodge.about');
+    d = t('bld.lodge.about', { cost: INN.night });
     const rx = L.hp > 0 ? atSpot('lodge') : [];
-    body = `<p class="pn">${t('bld.lodge.state', { rooms: rs, max: 5 * L.lv, chefs: ch, lv: L.lv, menu: MEALS[L.lv - 1] })}</p><p class="pn">${t('bld.lodge.relax', { who: rx.length ? rx.map(c => c.name).join(', ') : t('bld.lodge.nobody') })}</p>`;
+    body = `<p class="pn">${t('bld.lodge.state', { rooms: rs, max: L.rooms.length, stable: allC().filter(c => sleeps(c) === 'stable').length, chefs: ch, lv: L.lv, menu: MEALS[L.lv - 1] })}</p><p class="pn">${t('bld.lodge.relax', { who: rx.length ? rx.map(c => c.name).join(', ') : t('bld.lodge.nobody') })}</p>`;
     btn =
       `<button class="pb" data-act="openlg">${t('bld.lodge.open')}</button>` +
       (L.hp > 0 ? `<button class="pb" data-act="inside">${t('bld.enter')}</button>` : '');

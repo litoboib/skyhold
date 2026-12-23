@@ -28,6 +28,7 @@ import {
 import { bondMul, griefFor } from './relationships.js';
 import { lodgeFix } from './lodge.js';
 import { breakDamage, defFix, defenders, gBonus, isGuard } from './defenses.js';
+import { leaveJobs } from './town.js';
 import {
   agiOf,
   claimRelic,
@@ -540,6 +541,8 @@ export function startDefense() {
     u.atk *= m;
     u.guard = 1;
   });
+  // Guards keep their post, for this is their work; a cook or worker of the party leaves theirs.
+  leaveJobs(team.filter(c => !isGuard(c.name)).map(c => c.name));
   R.breached = 0;
   R.speed = 0;
   R.brief = `The dungeon has broken open! ${n} ${M.name.toLowerCase()} are climbing out and marching on the town in ${map.camps.length} wave${map.camps.length > 1 ? 's' : ''}. ${team.length} champion${team.length > 1 ? 's' : ''} in town will defend it. Every monster that reaches the gate kills residents and damages buildings. These monsters give no levels, loot or drops.`;

@@ -250,6 +250,12 @@ export function noParty(c, out) {
 export const hasJob = n => isGuard(n) || isWorker(n) || !!S.lodge?.chefs.includes(n);
 // Who can go out of the Wildgate: the reserve, but for those with a job.
 export const expEligible = () => (S.bench || []).filter(c => !hasJob(c.name) && !isOut(c.name));
+/**
+ * Who can be given a job: anyone in town without one, resting from a trip or in the party too
+ * (they leave it to go out or to fight: leaveJobs in js/town.js). The reserve comes first.
+ */
+export const jobEligible = () =>
+  (S.bench || []).concat(S.champs).filter(c => !hasJob(c.name) && !isOut(c.name));
 export function haul(team, z, hrs) {
   const o = {};
   team.forEach(c =>

@@ -298,7 +298,7 @@ module.exports = {
         // How many bills each has paid, and what the town took in: half of it is the portal's.
         paid = () => allC().map((c, i) => Math.round((c.tax.at - months[i]) / tx.DAY) / 30),
         took = () => townMoney() + portal().held;
-      tx.purses(3000);
+      tx.purses(5000);
       tx.live(29.9 * 24);
       out.day29 = paid();
       tx.live(24);
@@ -308,15 +308,15 @@ module.exports = {
       tx.live(1);
       const c = S.bench[S.bench.length - 1];
       months.push(c.tax.at);
-      resident(c).coin = 3000;
+      resident(c).coin = 5000;
       tx.live(25.2 * 24);
       out.day60 = paid();
       tx.live(5 * 24);
       [out.day65, out.took65] = [paid(), took()];
-      // (The rest of what is gone from their purses went on suppers and furniture.)
+      // (The rest of what is gone from their purses went on the inn, and once on furniture.)
       out.left = allC().every((x, i) => {
-        const left = purse(x) - (i < 4 ? 1000 : 2000);
-        return left <= 0 && left > -150;
+        const spent = 5000 - out.day65[i] * 1000 - purse(x);
+        return spent === (i < 4 ? 65 : 30) * INN.night + 4;
       });
       return out;
     },
@@ -350,27 +350,24 @@ module.exports = {
     1,
     {
       pace: [0, 34, 34, 300, 334, 967, 1000, 1000],
-      spare: [-34, 16],
-      left: [200, 200, 200, 100],
+      left: [200, 200, 219, 100],
       furniture: [1, 0, 0, 0],
+      night: ['bed', 'bed', 'tax', 'tax'],
     },
     () => {
       const all = allC(),
-        a = all[0],
         out = {},
-        start = a.tax.at - 30 * tx.DAY;
-      out.pace = [0, 0.99, 1, 9, 9.01, 28.5, 29.5, 40].map(d => taxPace(a, start + d * tx.DAY));
-      out.spare = [0, 50].map(n => {
-        resident(a).coin = n;
-        return taxSpare(a, start + tx.HOUR);
-      });
-      tx.purses(0);
-      // From the fifth morning to the sixth there are two suppers, and furniture to buy at two.
+        start = all[0].tax.at - 30 * tx.DAY;
+      out.pace = [0, 0.99, 1, 9, 9.01, 28.5, 29.5, 40].map(d =>
+        taxPace(all[0], start + d * tx.DAY),
+      );
+      // From the fifth morning to the sixth: furniture for 4 at two, and a bed for 20 at eight.
       tx.live(5 * 24);
-      [206, 201, 200, 100].forEach((n, i) => (resident(all[i]).coin = n));
+      [224, 220, 219, 100].forEach((n, i) => (resident(all[i]).coin = n));
       tx.live(23);
       out.left = all.map(purse);
       out.furniture = all.map(c => (resident(c).room ? 1 : 0));
+      out.night = all.map(c => (sleeps(c) === 'bed' ? 'bed' : c.life.stable.why));
       return out;
     },
   ),
@@ -380,41 +377,42 @@ module.exports = {
       early: [null, null, null],
       week: [
         [997, 7],
-        [201, 7],
+        [421, 7],
         [300, 7],
       ],
       enough: null,
       later: [[997, 3], null, null],
-      dayBefore: [[997, 1], [20, 1], null],
+      dayBefore: [[997, 1], [61, 1], null],
+      asked: [true, true, false],
+      enoughToday: [null, false],
     },
     () => {
-      // One without work, a guard who will just make it, and one who gets the rest in time.
-      const [, , , idle, guard, lucky] = allC(),
+      // One without work, a guard who will just earn it, and one who gets the rest in time.
+      const them = allC().slice(3),
+        [idle, guard, lucky] = them,
         out = {},
         marks = () =>
-          [idle, guard, lucky].map(c => {
+          them.map(c => {
             const m = taxMark(c);
             return m && [m.need, Math.ceil(m.left / tx.DAY)];
           });
       S.def.guards = [{ n: guard.name, pat: false }];
       tx.until(idle, 7.2);
-      resident(idle).coin = 3;
-      resident(guard).coin = 780;
-      resident(lucky).coin = 700;
+      [3, 579, 700].forEach((n, i) => (resident(them[i]).coin = n));
       out.early = marks();
       tx.until(idle, 6.98);
-      // (Five whole days before the question, of 60 less 20 for the inn: 200.)
-      resident(guard).coin = 799;
       out.week = marks();
-      resident(guard).coin = 800;
+      resident(guard).coin = 580; // (a week's work earns the other 420)
       out.enough = marks()[1];
       tx.until(idle, 2.9);
-      resident(guard).coin = 960;
-      earn(lucky, 400); // (and spends some of what is not needed yet)
+      earn(lucky, 400); // (and sleeps in a bed from what is not needed yet)
       out.later = marks();
       tx.until(idle, 1);
-      resident(guard).coin = 980;
+      resident(guard).coin = 939;
       out.dayBefore = marks();
+      out.asked = them.map(c => taxAsk().includes(c));
+      resident(guard).coin = 940;
+      out.enoughToday = [marks()[1], taxAsk().includes(guard)];
       return out;
     },
   ),
@@ -483,7 +481,6 @@ module.exports = {
       S.plots[0] = { k: 'smithy', l: 1, hp: 100, w: [smith.name] };
       S.def.guards = [{ n: guard.name, pat: false }];
       S.lodge.chefs = [cook.name];
-      S.lodge.rooms[0] = mate.name;
       Object.assign(resident(mate), { partner: friend.name, married: true });
       Object.assign(resident(friend), { partner: mate.name, married: true });
       them.forEach(c => (c.wins = 3));
@@ -499,6 +496,7 @@ module.exports = {
       while (worldNow() - told < tx.DAY - tx.HOUR / 10) tx.turn();
       out.before = inside();
       S.manaCrystals = 0; // (the others have paid)
+      S.lodge.rooms[0] = mate.name;
       while (worldNow() - told < tx.DAY + tx.HOUR) tx.turn();
       out.after = inside();
       out.debts = them.map(c => c.jail?.debt);
@@ -511,7 +509,8 @@ module.exports = {
       out.lists = Object.entries({
         work: expEligible(),
         guard: guardEligible(),
-        rooms: eligible(),
+        jobs: jobEligible(),
+        meals: innGuests(),
         defence: defenders(),
         free: freeChamps(),
         walks: strollers(),
@@ -741,10 +740,10 @@ module.exports = {
     () => {
       const [, , , guard, idle] = allC(),
         bill = guard.tax.at;
-      S.def.guards = [{ n: guard.name, pat: false }];
       tx.until(guard, 1);
       allC().forEach(c => (resident(c).coin = c === guard ? 940 : c === idle ? 999 : 1000));
       taxTold(taxAsk());
+      S.def.guards = [{ n: guard.name, pat: false }];
       tx.battle(100);
       return { guard: [jailed(guard), guard.tax?.at > bill], idle: jailed(idle) };
     },

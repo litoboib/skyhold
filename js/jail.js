@@ -12,7 +12,7 @@ import { reportTown } from './hold.js';
 import { purse, pays, townGain, townPay } from './money.js';
 import { lodgeFix } from './lodge.js';
 import { defFix } from './defenses.js';
-import { jobFix } from './town.js';
+import { jobFix, leaveJobs } from './town.js';
 import { dissolve } from './units.js';
 import { TAX, answered, askNow, firstBill, lastCall, runsOut } from './tax.js';
 
@@ -36,6 +36,7 @@ export const jailLeft = (c, now = worldNow()) =>
 
 /** They leave the party, their work and their bed. The caller has counted their time (js/tax.js). */
 export function sendToJail(/** @type {Champion[]} */ list, /** @type {number} */ time) {
+  leaveJobs(list.map(c => c.name));
   for (const c of list) {
     const saved = Math.min(TAX.due, purse(c));
     pays(c, saved);
@@ -46,6 +47,7 @@ export function sendToJail(/** @type {Champion[]} */ list, /** @type {number} */
   }
   S.champs = S.champs.filter(c => !list.includes(c));
   S.bench = (S.bench || []).filter(c => !list.includes(c)).concat(list);
+  if (S.lodge) S.lodge.rooms = S.lodge.rooms.map(n => (list.some(c => c.name === n) ? null : n));
   tidy();
 }
 function tidy() {

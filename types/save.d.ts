@@ -50,6 +50,10 @@ interface HoldResident {
   activity?: string;
   room?: string;
   illUntil?: number;
+  /** the last night they were asked to pay the inn for (nightOf in js/lodge.js) */
+  night?: number;
+  /** without a bed: how many nights in a row, and why the last time (a 'lodge.why.' key) */
+  stable?: { nights: number; why: string };
   partner?: string;
   married?: boolean;
   since?: number;
@@ -168,10 +172,10 @@ interface Plot {
   prog?: number;
 }
 
-/** The champion lodge. */
+/** The champion lodge: the Budget Inn. */
 interface Lodge {
   lv: number;
-  /** who sleeps in each room (names) */
+  /** the guest who has each bed, paid for up to the next evening (names) */
   rooms: (string | null)[];
   chefs: (string | null)[];
   /** health (hpFix fills in old saves) */
@@ -242,6 +246,8 @@ interface Save {
   tripReport?: TripReport;
   /** The town's money, its own half: what the player may spend (js/money.js). */
   manaCrystals?: number;
+  /** trips into the Mist brought home, which the inn's upgrades ask for (js/lodge.js) */
+  tripsHome?: number;
   /** The portal (js/portal.js). */
   portal?: {
     /** the crystals gathered towards the next champion */

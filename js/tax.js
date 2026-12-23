@@ -26,10 +26,10 @@ export const TAX = {
   due: 1000, // crystals each time
   every: 30, // days from one bill to the next, and before a newcomer's first
   mark: 7, // days before the bill that whoever will not make it is marked
-  // What a day's work earns and a night at the inn costs, to tell who will make it. (They are set
-  // in js/hold.js and js/lodge.js.)
+  // What a day's work earns, half of it at each of these hours, to tell who will make it. (Both are
+  // set in socialHour, js/hold.js.)
   wage: 60,
-  night: 20,
+  paidAt: [12, 17],
 };
 
 // ---------- what a champion owes ----------
@@ -45,8 +45,6 @@ export function taxPace(c, now = worldNow()) {
   const gone = TAX.every - Math.floor((c.tax.at - now) / DAY);
   return Math.ceil((TAX.due * Math.min(TAX.every, Math.max(0, gone))) / TAX.every);
 }
-/** What champion c can spend without falling behind; below 0 when they are. @param {Champion} c */
-export const taxSpare = (c, now = worldNow()) => purse(c) - taxPace(c, now);
 
 // ---------- the last day, of a bill (c.tax) or of a term in jail (c.jail) ----------
 /** When it is over for someone nobody pays for. Never before a full day after the question. */
@@ -83,25 +81,35 @@ export function runsOut(b, time) {
 
 // ---------- who is short ----------
 /**
+ * What champion c lacks for their next bill and will not have earned by then either; 0 when they
+ * will make it. (Someone at work is paid every day, and who is behind the pace spends nothing.)
+ * @param {Champion} c
+ */
+export function taxShort(c, now = worldNow()) {
+  const need = taxNeed(c);
+  if (!need || !c.tax || !hasJob(c.name)) return need;
+  let wages = 0;
+  for (let h = Math.floor(now / HOUR) + 1; h * HOUR < c.tax.at; h++)
+    if (TAX.paidAt.includes(new Date(h * HOUR).getHours())) wages += TAX.wage / TAX.paidAt.length;
+  return wages >= need ? 0 : need;
+}
+/**
  * For a champion at home whose bill is near (or past) and who will not make it: what they lack,
  * the world time left (ms), and whether the question has been asked. Otherwise null.
  * @param {Champion} c
  */
 export function taxMark(c, now = worldNow()) {
-  const b = c.tax,
-    need = taxNeed(c);
-  if (!b || !need || isAway(c.name) || b.at - now > TAX.mark * DAY) return null;
-  // Someone with work may still earn the rest in the whole days that are left.
-  const days = Math.max(0, Math.floor((b.at - now) / DAY) - 1),
-    more = hasJob(c.name) ? days * (TAX.wage - TAX.night) : 0;
-  if (more >= need) return null;
+  const b = c.tax;
+  if (!b || isAway(c.name) || b.at - now > TAX.mark * DAY) return null;
+  const need = taxShort(c, now);
+  if (!need) return null;
   return { need, left: Math.max(0, lastCall(b, now) - now), told: b.told !== undefined };
 }
-/** Who the game must stop and ask about now: whoever is at home and short. */
+/** Who the game must stop and ask about now: whoever is at home and will not make it. */
 export const taxAsk = (now = worldNow()) =>
   askNow(
     allC()
-      .filter(c => !isAway(c.name) && taxNeed(c) > 0)
+      .filter(c => !isAway(c.name) && taxShort(c, now) > 0)
       .map(c => ({ c, b: c.tax })),
     now,
   );

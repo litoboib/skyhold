@@ -1,4 +1,4 @@
-import { socialHour } from './hold.js';
+import { reportTown, socialHour } from './hold.js';
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
 import { t } from './text.js';
 import { BLD, JOB, JSK, TOWER } from './buildings.js';
@@ -8,14 +8,15 @@ import { S, afford, allC, have, pick, rand, rnd } from './core.js';
 import { wxMul, wxNow } from './weather.js';
 import { newItem } from './inventory.js';
 import { bfEvents, griefHour, relHour } from './relationships.js';
-import { chefCap, lodgeCost } from './lodge.js';
-import { ingFind, isOut, wildNow } from './wildgate.js';
+import { chefCap, innGuests, innNight, lodgeCost } from './lodge.js';
+import { hasJob, ingFind, isOut, wildNow } from './wildgate.js';
 import { isGuard } from './defenses.js';
 import { leisureTxt, wanderHour } from './wander.js';
 import { worldNow } from './clock.js';
 import { price, spend } from './money.js';
 import { portalHour } from './portal.js';
 import { jailed } from './jail.js';
+import { restLeft } from './trip.js';
 export function bcost(k, l) {
   const b = BLD[k].c,
     m = Math.pow(1.5, l),
@@ -39,24 +40,44 @@ export const wRank = (c, k) => jLv(c, k);
 export const wSpeed = (c, k) => (1 + 0.1 * (c.star - 1)) * (1 + 0.1 * (jLv(c, k) - 1));
 export function jobFix() {
   have(S.lodge);
-  const bn = new Set((S.bench || []).map(c => c.name)),
+  const all = new Set(allC().map(c => c.name)),
     ch = new Set(S.lodge.chefs.filter(Boolean)),
     seen = new Set();
   S.plots.forEach(p => {
     if (!p || !JOB[p.k]) return;
     p.w = (p.w || [])
       .filter(
-        n => bn.has(n) && !ch.has(n) && !isGuard(n) && !isOut(n) && !seen.has(n) && seen.add(n),
+        n => all.has(n) && !ch.has(n) && !isGuard(n) && !isOut(n) && !seen.has(n) && seen.add(n),
       )
       .slice(0, slots(p));
   });
 }
+/**
+ * Whoever goes out on a trip or into a battle leaves their work; it is told in the town's news.
+ * @param {string[]} names
+ */
+export function leaveJobs(names) {
+  const gone = names.filter(hasJob),
+    left = (/** @type {string | null} */ n) => !!n && gone.includes(n);
+  if (!gone.length) return;
+  if (S.lodge) S.lodge.chefs = S.lodge.chefs.map(n => (left(n) ? null : n));
+  if (S.def) S.def.guards = S.def.guards.filter(g => !left(g.n));
+  for (const p of S.plots) if (p?.w) p.w = p.w.filter(n => !left(n));
+  reportTown(t('work.left', { names: gone.join(', ') }));
+}
+/** What to know before giving champion c a job: resting, or in the party. @param {Champion} c */
+export const jobNote = c =>
+  restLeft(c)
+    ? t('trip.resting', { left: restLeft(c) })
+    : S.champs.includes(c)
+      ? t('work.inParty')
+      : '';
 /** @param {Champion} c */
 export function jobTxt(c) {
   const gd = S.def && S.def.guards.find(x => x.n === c.name);
   if (gd) return t(gd.pat ? 'work.guardPatrol' : 'work.guardWatch');
   if (S.lodge && S.lodge.chefs.includes(c.name)) return t('work.chef');
-  if (jailed(c)) return t('jail.home');
+  if (jailed(c)) return t('lodge.at.jail');
   if (isOut(c.name)) return t('work.exploring');
   const p = S.plots.find(p => p && (p.w || []).includes(c.name));
   return p
@@ -65,6 +86,7 @@ export function jobTxt(c) {
 }
 export function prodHour(time = worldNow()) {
   socialHour(time);
+  innNight(time);
   relHour();
   griefHour();
   wanderHour();
@@ -79,7 +101,7 @@ export function prodHour(time = worldNow()) {
     });
   if (S.def)
     S.def.guards.forEach(g => {
-      const c = (S.bench || []).find(x => x.name === g.n);
+      const c = allC().find(x => x.name === g.n);
       if (!c) return;
       c.sk = c.sk || {};
       c.sk.guard = (c.sk.guard || 0) + 1;
@@ -92,7 +114,7 @@ export function prodHour(time = worldNow()) {
         S.def.found[r] = (S.def.found[r] || 0) + v;
       }
     });
-  const byN = n => (S.bench || []).find(c => c.name === n);
+  const byN = n => allC().find(c => c.name === n);
   S.stash = S.stash || [];
   S.plots.forEach(p => {
     if (!p || !JOB[p.k] || p.hp <= 0) return;
@@ -132,8 +154,7 @@ export function prodHour(time = worldNow()) {
   const L = S.lodge;
   if (L && L.hp <= 0) L.fedOK = false;
   else if (L) {
-    const rs = L.rooms.filter(Boolean).length,
-      f = Math.min(rs, chefCap());
+    const f = Math.min(innGuests().length, chefCap());
     if ((S.res.food || 0) >= f) {
       S.res.food -= f;
       L.fedOK = true;
@@ -155,7 +176,7 @@ export const enchCost = it => ({
 // Try to put rune r on item it at tower p: pays the cost, then true if it took, false if it
 // fizzled, null if it could not be tried (no apprentice, or not enough to pay).
 export function enchant(p, it, r) {
-  const ws = (p.w || []).map(n => (S.bench || []).find(c => c.name === n)).filter(Boolean),
+  const ws = (p.w || []).map(n => allC().find(c => c.name === n)).filter(Boolean),
     c = enchCost(it);
   if (!ws.length || !spend(c)) return null;
   if (rand() >= enchChance(ws, r)) return false;
