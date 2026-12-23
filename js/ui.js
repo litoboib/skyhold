@@ -319,10 +319,10 @@ function tabs() {
       );
     bindInv();
   }
+  fitNames(byId('game'));
 }
 // Says why the picked champion cannot join the party, by the button that asked.
 /** @param {string} why */
-  fitNames(byId('game'));
 function refuse(why) {
   leaveScreen();
   UI.swmsg = why;
