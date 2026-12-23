@@ -574,7 +574,7 @@ export const TEXT = {
   'hero.why.element': 'Choose an element.',
   'hero.why.skill': 'Choose a skill.',
   'hero.why.full': 'Your party and reserve are full. Make room first.',
-  'hero.lost': '{name}, your hero, has fallen. Your champions carry on without them.',
+  'hero.lost': '{name}, your hero, is gone for good. Your champions carry on without them.',
 
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
   'raid.unguarded':
@@ -926,6 +926,7 @@ export const TEXT = {
   'jail.goneNames':
     'Nobody paid the tax of {names} in time, and they were synthesized. Their star essence and their gear stay with the town.',
   'jail.isIn': '{name} is in jail.',
+  'jail.noChange': '{name} is in jail. Their gear stays as it is until they are free.',
   'jail.card': 'In jail · {left}',
   'jail.owes': 'In jail for the tax: ◆ {n} missing, {left} left.',
   'jail.page': '⛓️ Town Hall · jail',

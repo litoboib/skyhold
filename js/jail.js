@@ -36,7 +36,10 @@ export const jailLeft = (c, now = worldNow()) =>
 
 /** They leave the party, their work and their bed. The caller has counted their time (js/tax.js). */
 export function sendToJail(/** @type {Champion[]} */ list, /** @type {number} */ time) {
-  leaveJobs(list.map(c => c.name));
+  leaveJobs(
+    list.map(c => c.name),
+    false,
+  );
   for (const c of list) {
     const saved = Math.min(TAX.due, purse(c));
     pays(c, saved);

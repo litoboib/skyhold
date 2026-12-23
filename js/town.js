@@ -54,16 +54,17 @@ export function jobFix() {
 }
 /**
  * Whoever goes out on a trip or into a battle leaves their work; it is told in the town's news.
+ * (Whoever goes to jail too, but that is news of its own: js/jail.js.)
  * @param {string[]} names
  */
-export function leaveJobs(names) {
+export function leaveJobs(names, news = true) {
   const gone = names.filter(hasJob),
     left = (/** @type {string | null} */ n) => !!n && gone.includes(n);
   if (!gone.length) return;
   if (S.lodge) S.lodge.chefs = S.lodge.chefs.map(n => (left(n) ? null : n));
   if (S.def) S.def.guards = S.def.guards.filter(g => !left(g.n));
   for (const p of S.plots) if (p?.w) p.w = p.w.filter(n => !left(n));
-  reportTown(t('work.left', { names: gone.join(', ') }));
+  if (news) reportTown(t('work.left', { names: gone.join(', ') }));
 }
 /** What to know before giving champion c a job: resting, or in the party. @param {Champion} c */
 export const jobNote = c =>
