@@ -14,6 +14,7 @@ import { recall, bondMul, relLab, relV } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
 import { aff, gLv, isOut, outTxt } from './wildgate.js';
+import { askDissolve } from './ask.js';
 import { inMist, restLeft, trip } from './trip.js';
 import { mistStatus } from './mist.js';
 import { accOf, elInfo } from './combat.js';
@@ -153,13 +154,12 @@ export function synthHtml() {
       : `<p class="syp">${t('synth.only')}</p>`);
   // Each name left in UI.syF is in the reserve (filtered just above).
   const gain = UI.syF.reduce((a, n) => a + essOf(/** @type {{ c: Champion }} */ (byN(n)).c), 0);
-  h += `<div class="dt"><b>${t('synth.gain', { n: gain })}</b><button class="cta" id="sygo" ${!UI.syF.length || UI.busy ? 'disabled' : ''}>${UI.syc ? t(UI.syF.length > 1 ? 'synth.confirmMany' : 'synth.confirmOne', { n: UI.syF.length }) : t('synth.go')}</button><p class="syp">${t('synth.gone')}</p></div>`;
+  h += `<div class="dt"><b>${t('synth.gain', { n: gain })}</b><button class="cta" id="sygo" ${!UI.syF.length || UI.busy ? 'disabled' : ''}>${t('synth.go')}</button><p class="syp">${t('synth.gone')}</p></div>`;
   return h;
 }
 export function bindSynth(el) {
   el.querySelector('#syb').onclick = () => {
     UI.tab = 'town';
-    UI.syc = false;
     UI.sym = '';
     draw();
   };
@@ -168,7 +168,6 @@ export function bindSynth(el) {
       (b.onclick = () => {
         const n = b.dataset.syf;
         UI.syF = UI.syF.includes(n) ? UI.syF.filter(x => x !== n) : UI.syF.concat(n);
-        UI.syc = false;
         UI.sym = '';
         draw();
       }),
@@ -176,15 +175,13 @@ export function bindSynth(el) {
   const go = el.querySelector('#sygo');
   if (go)
     go.onclick = () => {
-      if (!UI.syc) {
-        UI.syc = true;
+      const names = [...UI.syF];
+      askDissolve(names, () => {
+        if (UI.busy) return;
+        UI.sym = synth(names);
+        UI.syF = [];
         draw();
-        return;
-      }
-      UI.sym = synth(UI.syF);
-      UI.syF = [];
-      UI.syc = false;
-      draw();
+      });
     };
 }
 /** @param {Champion} c */
@@ -318,7 +315,7 @@ export function promoHtml(c) {
     `<p class="syp">${t('promo.needs', { from: c.star, to: c.star + 1, level: p.at, name: c.name, now: floorOf(c) >= p.at ? t('promo.done') : t('promo.now', { level: floorOf(c) }) })}</p>` +
     matsHtml(p.cost).replace(t('mats.need'), t('mats.attempt')) +
     `<p class="syp">${t('promo.chances', { ok, fail: p.fail, death: p.death })}</p>` +
-    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${UI.promoArm ? t('promo.confirm', { name: c.name }) : t('promo.go')}</button>` +
+    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${t('promo.go')}</button>` +
     (out ? `<p class="syp">${outTxt(c)}</p>` : '')
   );
 }

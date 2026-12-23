@@ -10,26 +10,35 @@ const ready = () => {
   UI.view = 'game';
 };
 
+// Answers the question on screen (js/ask.js), once it takes taps.
+async function answer(page, what) {
+  await page.waitForSelector('#ask[open]');
+  await page.waitForTimeout(600); // it ignores taps meant for the button underneath
+  await page.click(`#ask [data-ask=${what}]`);
+}
 module.exports = {
   'dissolving a reserve champion gives essence and tells the player': () =>
     withPage(async page => {
       await newGame(page, 4);
-      const r = await page.evaluate(() => {
-        const c = S.bench[0],
-          ess0 = S.res.essence || 0;
+      const had = await page.evaluate(() => {
+        const c = (window.who = S.bench[0]);
         UI.tab = 'synth';
         UI.syF = [];
         draw();
         document.querySelector(`[data-syf="${c.name}"]`).click();
-        document.getElementById('sygo').click(); // asks to confirm
-        document.getElementById('sygo').click();
+        byId('sygo').click();
+        return S.res.essence || 0;
+      });
+      await answer(page, 'yes');
+      const r = await page.evaluate(ess0 => {
+        const c = window.who;
         return {
           gone: !S.bench.includes(c),
           gain: (S.res.essence || 0) - ess0,
           msg: UI.sym,
           picks: UI.syF.length,
         };
-      });
+      }, had);
       ok(r.gone, 'the champion is still in the reserve');
       ok(r.gain > 0, 'no essence gained');
       ok(/essence/i.test(r.msg), 'no message: ' + r.msg);
@@ -38,7 +47,7 @@ module.exports = {
   'the promotion rite ends in a told result': () =>
     withPage(async page => {
       await newGame(page, 4);
-      const r = await page.evaluate(() => {
+      await page.evaluate(() => {
         const c = S.champs[0];
         c.star = 1;
         c.fl = 20;
@@ -48,9 +57,13 @@ module.exports = {
         UI.ugrid = false;
         UI.usel = 0;
         draw();
-        document.getElementById('promo').click(); // asks to confirm
-        document.getElementById('promo').click();
-        const alive = allC().includes(c);
+        window.who = c;
+      });
+      await page.click('#promo');
+      await answer(page, 'yes');
+      const r = await page.evaluate(() => {
+        const c = window.who,
+          alive = allC().includes(c);
         return { msg: UI.promoMsg, star: c.star, alive, usel: UI.usel, paid: S.res.essence < 1000 };
       });
       ok(r.paid, 'the rite cost nothing');
@@ -82,7 +95,7 @@ module.exports = {
   'the champion whose page was open last is dissolved: the Units screen still opens': () =>
     withPage(PHONE, async page => {
       await newGame(page, 4);
-      const n = await page.evaluate(() => {
+      await page.evaluate(() => {
         UI.tab = 'units';
         UI.ugrid = false;
         UI.usel = allUnits().length - 1;
@@ -91,27 +104,93 @@ module.exports = {
         draw();
         [...document.querySelectorAll('[data-syf]')].pop().click();
         byId('sygo').click();
-        byId('sygo').click();
+      });
+      await answer(page, 'yes');
+      const n = await page.evaluate(() => {
         byId('tu').click();
         return [document.querySelectorAll('#units [data-u]').length, allC().length];
       });
       eq(n, [6, 6], 'cards, champions');
+    }),
+  'a risky promotion or a dissolve asks first, and a double tap never answers yes': () =>
+    withPage(PHONE, async page => {
+      await newGame(page, 5);
+      await page.evaluate(ready);
+      const at = () =>
+          page.evaluate(() => [allC().length, S.champs[0].star, Math.round(S.res.essence)]),
+        both = () =>
+          page.evaluate(() =>
+            ['no', 'yes'].map(k => {
+              const b = document.querySelector(`#ask [data-ask=${k}]`).getBoundingClientRect();
+              return {
+                x: b.x + b.width / 2,
+                y: b.y + b.height / 2,
+                l: b.left,
+                r: b.right,
+                b: b.bottom,
+              };
+            }),
+          );
+      await page.evaluate(() => {
+        SET.ts = 1.3; // the largest text
+        applyTextSize();
+        UI.tab = 'units';
+        UI.ugrid = false;
+        UI.usel = 0;
+        draw();
+      });
+      const before = await at();
+      // Taps all over, as fast as they come, where both answers appear.
+      await page.locator('#promo').scrollIntoViewIfNeeded();
+      await page.evaluate(() => byId('promo').click());
+      const [no, yes] = await both();
+      await page.touchscreen.tap(yes.x, yes.y);
+      eq(await at(), before, 'a second tap at once does nothing');
+      ok(no.r + 20 < yes.l && yes.b <= 360 && yes.r <= 640, 'both answers fit, well apart');
+      await answer(page, 'no');
+      eq(await at(), before, 'no changes nothing');
+      await page.evaluate(() => {
+        byId('promo').click();
+      });
+      await page.keyboard.press('Escape');
+      eq(await page.evaluate(() => byId('ask').open), false, 'Escape is a no');
+      eq(await at(), before, 'and changes nothing');
+      await page.evaluate(() => byId('promo').click());
+      await answer(page, 'yes');
+      ok((await at())[2] < before[2], 'yes attempts it');
+      // Dissolving: named in the question, gone only after a yes.
+      const who = await page.evaluate(() => {
+        UI.tab = 'synth';
+        draw();
+        const b = document.querySelector('[data-syf]');
+        b.click();
+        byId('sygo').click();
+        return b.dataset.syf;
+      });
+      ok((await page.textContent('#askq')).includes(who), 'the question names them');
+      const has = () => page.evaluate(n => allC().some(c => c.name === n), who);
+      await answer(page, 'no');
+      eq(await has(), true, 'still here after a no');
+      await page.click('#sygo');
+      await answer(page, 'yes');
+      eq(await has(), false, 'dissolved after a yes');
     }),
   'a tap that waits to be confirmed never carries over to another champion or screen': () =>
     withPage(PHONE, async page => {
       await newGame(page, 4);
       await page.evaluate(ready);
       const r = await page.evaluate(() => {
-        const nav = go => document.querySelector(`.lnav [data-go=${go}]`).click();
+        const asking = () => byId('ask').open,
+          nav = go => document.querySelector(`.lnav [data-go=${go}]`).click();
         UI.tab = 'units';
         UI.ugrid = false;
         UI.usel = 0;
         draw();
         byId('promo').click();
-        const armed = UI.promoArm;
+        const armed = asking();
         nav('party');
         document.querySelectorAll('#partyv .pbar [data-pu]')[1].click();
-        const out = [armed, UI.usel, UI.promoArm];
+        const out = [armed, UI.usel, asking()];
         // Choosing someone to swap with, then leaving: Units opens as usual.
         byId('sw').click();
         byId('ts').click();
@@ -129,7 +208,7 @@ module.exports = {
         byId('tt').click();
         UI.tab = 'synth';
         draw();
-        return [...out, UI.syc];
+        return [...out, asking()];
       });
       eq(r, [true, 1, false, true, false, null, false], 'what waits after each move');
     }),
@@ -209,15 +288,15 @@ module.exports = {
       const r = await page.evaluate(() => [
         allUnits()[UI.usel].c.name,
         document.querySelector('#units .cname b').textContent,
-        UI.promoArm,
+        document.querySelector('#ask[open] #askq').textContent.includes(allUnits()[UI.usel].c.name),
         [...document.querySelectorAll('#units .cname')].length,
       ]);
-      eq(r, [name, name, true, 1], 'the same champion, still waiting for the second tap');
+      eq(r, [name, name, true, 1], 'the same champion, and the question is still about them');
     }),
   'a promise about a dissolved companion makes way for one that can be kept': () =>
     withPage(PHONE, async page => {
       await newGame(page, 5);
-      const r = await page.evaluate(() => {
+      await page.evaluate(() => {
         const [a, b, c] = S.bench;
         for (const x of [a, c]) {
           x.memories = [];
@@ -232,7 +311,11 @@ module.exports = {
         UI.syF = [b.name];
         draw();
         byId('sygo').click();
-        byId('sygo').click();
+        window.friends = [a, c];
+      });
+      await answer(page, 'yes');
+      const r = await page.evaluate(() => {
+        const [a, c] = window.friends;
         return [!!c.grief, ambition(a).who || '', ambition(c).who || '', a.life.partner || ''];
       });
       eq(r, [true, '', '', ''], 'they grieve; no goal needs the one who is gone; single');

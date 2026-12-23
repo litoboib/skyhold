@@ -512,7 +512,6 @@ export function act(a) {
   } else if (a === 'opensy') {
     UI.tab = 'synth';
     UI.msel = null;
-    UI.syc = false;
     UI.sym = '';
     window.scrollTo(0, 0);
   } else if (a === 'build' || a === 'up') {

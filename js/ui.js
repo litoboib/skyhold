@@ -4,10 +4,10 @@ import { t } from './text.js';
 import { on } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { BLD } from './buildings.js';
-import { S, afford, save } from './core.js';
+import { S, afford, save, allC } from './core.js';
 import { UI, byId } from './dom.js';
 import { wxNow } from './weather.js';
-import { allUnits, shortHanded, tryPromote } from './units.js';
+import { allUnits, promoInfo, shortHanded, tryPromote } from './units.js';
 import {
   bindSynth,
   codexHtml,
@@ -36,18 +36,20 @@ import { appearance, heroCheck, heroLostText, heroNews } from './hero.js';
 import { SET, saveSet } from './settings.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 import { worldNow } from './clock.js';
+import { askPromote, closeAsk } from './ask.js';
 
 // What was on screen at the last draw: which screen, and which champion's page.
 let screen = '';
 /** @type {{ c: Champion, i: number } | null} */
 let shown = null;
-// A button waiting for its second tap (promote, dissolve, buy, abandon the town) waits no longer
-// once the player has gone to another screen, and what the last tap did is not told again there.
+// A question (promote, dissolve) or a button waiting for its second tap (buy, abandon the town)
+// waits no longer once the player has gone to another screen, and what the last tap did is not told
+// again there.
 function leaveScreen() {
   const now = [UI.view, UI.tab, UI.tab === 'units' && (UI.ugrid || UI.usw)].join();
   if (now === screen) return;
   screen = now;
-  UI.promoArm = UI.syc = false;
+  closeAsk();
   UI.promoMsg = UI.sym = UI.smsg = UI.swmsg = '';
   UI.scf = null;
   disarmFound();
@@ -60,7 +62,7 @@ function followUnit() {
     const { c } = shown,
       j = us.findIndex(u => u.c === c);
     if (j >= 0) UI.usel = j;
-    else UI.promoArm = false;
+    else closeAsk();
   }
   if (UI.usel >= us.length) UI.usel = 0;
   const u = us[UI.usel];
@@ -223,7 +225,6 @@ function tabs() {
               UI.usel = j;
               UI.isel = null;
               UI.imsg = '';
-              UI.promoArm = false;
               UI.promoMsg = '';
             }
             draw();
@@ -234,18 +235,17 @@ function tabs() {
       pr.onclick = () => {
         const c = allUnits()[UI.usel] && allUnits()[UI.usel].c;
         if (!c) return;
-        if (!UI.promoArm) {
-          UI.promoArm = true;
+        const p = promoInfo(c);
+        if (!p) return;
+        askPromote(c, p.death, () => {
+          // (The town goes on while the question waits: this is for a champion still in it.)
+          const r = allC().includes(c) && tryPromote(c);
+          if (r) {
+            UI.promoMsg = r.msg;
+            if (r.died) UI.usel = 0;
+          }
           draw();
-          return;
-        }
-        UI.promoArm = false;
-        const r = tryPromote(c);
-        if (r) {
-          UI.promoMsg = r.msg;
-          if (r.died) UI.usel = 0;
-        }
-        draw();
+        });
       };
     const sw = g('sw');
     if (sw)

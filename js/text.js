@@ -395,8 +395,6 @@ export const TEXT = {
   'synth.pick': 'Champions to dissolve',
   'synth.only': 'Only reserve champions can be dissolved. Summon more at The Inn.',
   'synth.gain': 'Essence gained: ✨ {n}',
-  'synth.confirmMany': 'Tap again to dissolve {n} champions',
-  'synth.confirmOne': 'Tap again to dissolve {n} champion',
   'synth.go': 'Synthesize',
   'synth.gone': 'Dissolved champions are gone for good. Their gear moves to your stash.',
   'promo.max': 'This champion is at the highest star tier.',
@@ -406,12 +404,21 @@ export const TEXT = {
   'promo.now': 'now {level}',
   'promo.chances':
     'Chances: ✨ {ok}% success · {fail}% failure (cost lost) · 💀 {death}% the champion dies',
-  'promo.confirm': "Tap again: risk {name}'s life",
   'promo.go': 'Attempt promotion',
   'promo.died':
     '💀 The promotion rite overwhelmed {name}. They did not survive. Their gear was moved to your stash.',
   'promo.success': '✨ Success! {name} rose to {star}★.',
   'promo.failed': 'The rite failed. {name} stays {star}★, and the materials are spent.',
+  // The questions before something that cannot be undone (js/ask.js).
+  'ask.promo': 'Risk {name}’s life for {star}★?',
+  'ask.promoWhy':
+    '{name} dies in {death} of 100 attempts, and the dead do not come back. The materials are spent either way.',
+  'ask.promoYes': 'Yes, risk it',
+  'ask.promoNo': 'No, not now',
+  'ask.dissolve': 'Dissolve {names}?',
+  'ask.dissolveMany': 'Dissolve {n} champions?',
+  'ask.dissolveYes': 'Yes, dissolve',
+  'ask.dissolveNo': 'No, keep them',
   'lost.title': 'The town has fallen',
   'lost.one':
     'Your last champion is gone, and there is not enough gold to call another. {n} champion died for this town, which reached dungeon level {level}.',

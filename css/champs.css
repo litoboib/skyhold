@@ -560,3 +560,50 @@
   color: #ffdc94;
   padding: 4px 6px 4px 9px;
 }
+/* The question before something that cannot be undone (js/ask.js). */
+#ask {
+  box-sizing: border-box;
+  width: min(92vw, 440px);
+  max-height: 94dvh;
+  margin: auto;
+  padding: 16px 18px;
+  overflow-y: auto;
+  border: 1px solid #b0564a;
+  border-radius: 14px;
+  background: #12191d;
+  color: #e6e0d3;
+  font: calc(14px * var(--ts, 1)) / 1.45 system-ui;
+}
+#ask::backdrop {
+  background: #0b1017c8;
+}
+#ask h2 {
+  margin: 0 0 6px;
+  color: #fff;
+  font-size: calc(18px * var(--ts, 1));
+  overflow-wrap: anywhere;
+}
+#ask p {
+  margin: 0 0 14px;
+}
+#ask footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px; /* far enough apart that a thumb never hits both */
+}
+#ask button {
+  flex: 1;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px solid #658488;
+  border-radius: 10px;
+  background: #24353a;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#ask [data-ask='yes'] {
+  border-color: #d9776a;
+  background: #8c2f26;
+}
