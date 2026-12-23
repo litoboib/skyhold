@@ -75,6 +75,8 @@ export function validIsland(s) {
         ) &&
         list(s.journal.honors, h => record(h) && name(h.name))
       )) ||
+    (s.dayWins != null &&
+      !(record(s.dayWins) && [s.dayWins.day, s.dayWins.n].every(Number.isSafeInteger))) ||
     (s.market != null &&
       !(
         record(s.market) &&

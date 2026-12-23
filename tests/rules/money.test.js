@@ -156,8 +156,60 @@ module.exports = {
           };
         return [play(false, true), play(true, false)];
       });
-      // (42 gold for the goblin town before.)
-      eq(r, [0, 210], 'crystals');
+      eq(r, [0, 60], 'crystals');
+    }),
+  'each further win of a day pays half, chests too, and a new day starts over': () =>
+    withGame({ seed: 'again' }, async game => {
+      await game.found(0);
+      const r = await game.evaluate(() => {
+        const all = () => townMoney() + portal().held,
+          // One battle for the goblin town, with this many chests opened on the way.
+          play = (win, open) => {
+            const had = all(),
+              goods = S.res.wood;
+            fight(1);
+            const chests = R.map.chests;
+            chests.slice(0, open).forEach(c => {
+              Object.assign(R.lead, { x: c.x, y: c.y });
+              delveStep(0);
+            });
+            const found = R.haul;
+            raidFinish(win, !win);
+            const told = R.result.match(/next win today would pay ◆(\d+)|no more crystals/);
+            raidForget();
+            RUN.busy = false;
+            for (const c of allC()) c.hp = undefined;
+            return [all() - had, found, told && (told[1] || 'none'), S.res.wood > goods];
+          };
+        setWorld(new Date(2026, 5, 1, 1).getTime());
+        const day = [play(false, 1), ...Array.from({ length: 7 }, () => play(true, 0))];
+        setWorld(worldNow() + 864e5);
+        const next = [play(true, 6), play(true, 6), play(false, 6)];
+        return [day, next];
+      });
+      eq(
+        r[0],
+        [
+          [0, 10, null, true], // the chest's crystals stay behind with a retreat
+          [60, 0, '30', true],
+          [30, 0, '15', true],
+          [15, 0, '7', true],
+          [7, 0, '3', true],
+          [3, 0, '1', true],
+          [1, 0, 'none', true],
+          [0, 0, 'none', true],
+        ],
+        'one day: what it paid, what the chests held, what the next would pay, and wood as ever',
+      );
+      eq(
+        r[1],
+        [
+          [120, 60, '30', true],
+          [60, 30, '15', true],
+          [0, 12, null, true],
+        ],
+        'the next day, with all six chests opened',
+      );
     }),
   'strollers and patrols find goods, never money': () =>
     withGame({ seed: 'finds' }, async game => {

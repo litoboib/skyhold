@@ -236,6 +236,8 @@ interface Save {
   };
   /** This town had fallen before towns stopped falling: only a new one can be founded. */
   fell?: boolean;
+  /** How many dungeon battles were won on that day (winPays in js/raid.js). */
+  dayWins?: { day: number; n: number };
   /** The market (js/market.js), by good: how much of its full price was left (0 to 1) after the
    * last sale, and the world's time then. */
   market?: Record<string, { level: number; at: number }>;

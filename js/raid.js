@@ -1,4 +1,4 @@
-import { recordLoss } from './hold.js';
+import { dayId, recordLoss } from './hold.js';
 // Real-time, top-down battles: every dungeon level (level 1 is the goblin-held town) and town defense.
 // The party fights its way from the entrance to the far end, one group of monsters at a time.
 // This file starts battles (maps, the party, the monsters) and finishes them (results, loot).
@@ -188,7 +188,7 @@ import { startContract } from './contracts.js';
 import { prepareMist, expeditionPlan, landing, note, shortage } from './mist.js';
 import { tripFinish, tripStart, tripWhy } from './trip.js';
 import { byItself } from './tripmind.js';
-import { price, townGain, townPay } from './money.js';
+import { townGain, townPay } from './money.js';
 /**
  * What the player packs for the Mist (js/map.js): days of food each, camp kits, a lantern, a pack
  * frame, and a job from the notice board of one region.
@@ -640,6 +640,17 @@ function raidLoot(n) {
   }
   return t('raid.found', { items: got.join(', ') });
 }
+// How many battles below the town were won today.
+const winsToday = () => (S.dayWins?.day === dayId() ? S.dayWins.n : 0);
+/**
+ * What winning dungeon level L pays now: half as much with each win of the day, so that winning
+ * the same easy level again and again does not pay. (DUNGEON.crystals in js/dungeons.js.)
+ * @param {number} L
+ */
+export const winPays = L => {
+  const C = DUNGEON.crystals;
+  return Math.floor((C.first + C.deeper * (L - 1)) * C.again ** winsToday());
+};
 // The same rewards and consequences as the old turn-based dungeon fight.
 function dungeonFinish(win, retreat) {
   const L = R.LS,
@@ -651,9 +662,10 @@ function dungeonFinish(win, retreat) {
     stone: Math.round((4 + 2 * L) * f * w),
   };
   for (const r in g) S.res[r] += g[r];
-  // Crystals are for a win only: a party that turns back at once must not be paid for it.
-  const crystals = win ? price((DUNGEON.crystals[0] + DUNGEON.crystals[1] * L) * f * w) : 0;
-  townGain(crystals);
+  // Crystals are for a win only, those from chests too: a party that turns back must not be paid.
+  const crystals = win ? winPays(L) : 0;
+  townGain(crystals + (win ? R.haul || 0 : 0));
+  if (win) S.dayWins = { day: dayId(), n: winsToday() + 1 };
   S.seen = S.seen || {};
   S.seen[L] = 1;
   const team = R.units.map(u => ({ ...u.c, hp: u.dead ? 0 : u.hp }));
@@ -707,7 +719,8 @@ function dungeonFinish(win, retreat) {
     up,
     fc,
     raidUsedLine(),
-    delveLootLine(),
+    delveLootLine(win),
+    win ? t(winPays(L) ? 'raid.next' : 'raid.nextNone', { n: winPays(L) }) : '',
     win && rand() < BAG.drop ? raidLoot(1) : '',
     R.saves.length ? t('raid.heroic', { moments: R.saves.slice(0, 3).join(' ') }) : '',
     rm,

@@ -589,7 +589,12 @@ export const TEXT = {
   'raid.leads': '{name} leads the party',
   'raid.leadsNow': '{name} leads the party now',
   'raid.chest': 'Chest: {got}',
+  'raid.chestEmpty': 'empty',
   'raid.chests': 'Chests opened: {list} (crystals to the town, items to the stash).',
+  'raid.chestsLost':
+    'Chests opened: {list} (items to the stash; crystals only come home with a win).',
+  'raid.next': 'The next win today would pay ◆{n}.',
+  'raid.nextNone': 'Winning again today would pay no more crystals.',
   'raid.fallBack': 'Fall back',
   'raid.leave': '🏁 Leave',
   'raid.retreat': 'Retreat',

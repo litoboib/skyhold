@@ -407,7 +407,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   monsters from noticing you. When a fight breaks out on the march, the party halts.
 - Tap a monster with no champion selected and the whole party turns on it.
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
-  dimly remembered. Chests hold mana crystals (to the town) and sometimes a consumable (to the stash).
+  dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
   or tap 🏁 Leave. Retreat gives up the level.
 - The party runs along the bottom of the screen: each champion's round portrait with their stars
@@ -519,8 +519,10 @@ are the owner's (docs/proposals/ECONOMY.md); those with no table of their own ar
 - **Trips into the mist** are the main income: monsters there carry crystals (`TRIP.crystals` in
   `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three). A third goes to the
   survivors' purses in equal parts, the rest to the town. A lost party brings nothing.
-- **Dungeon wins and chests** and small finds pay a little. Practice bouts pay nothing, and patrols
-  and strollers find goods, never money.
+- **Dungeon wins** pay 60 crystals for the first of a day and half as much for each further one
+  (`winPays()` in `js/raid.js`, `DUNGEON.crystals`); chests hold a share of that, paid with the win.
+  Small finds pay a little. Practice bouts pay nothing, and patrols and strollers find goods, never
+  money.
 - **The market** (`js/market.js`, the journal's Market tab; numbers: `MARKET` in `js/economy.js`)
   buys any amount of food, wood, stone and herbs. Each sale lowers that good's price by a fixed
   share, so a hoard sold at once brings little, and each day the price wins back half of what it
