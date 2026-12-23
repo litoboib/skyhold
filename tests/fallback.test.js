@@ -18,7 +18,8 @@ module.exports = {
       await page.evaluate(() =>
         T3.ren.getContext().getExtension('WEBGL_lose_context').loseContext(),
       );
-      await page.waitForTimeout(600);
+      // The browser says so a moment later.
+      await page.waitForFunction(() => t3Broken, null, { timeout: 10000 }).catch(() => {});
       eq(
         await page.evaluate(() => [t3Broken, !!document.getElementById('t3c')]),
         [true, false],
@@ -39,7 +40,7 @@ module.exports = {
       },
       async page => {
         await toTown(page);
-        await page.waitForTimeout(1500);
+        await page.waitForFunction(() => t3Broken, null, { timeout: 10000 }).catch(() => {});
         eq(
           await page.evaluate(() => [!!T3, t3Broken, !!document.getElementById('t3c')]),
           [false, true, false],

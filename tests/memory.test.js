@@ -2,7 +2,7 @@
 // memory (on a phone, that ends in lag and then a crash). After two visits fill the shared caches
 // (some of their pictures load a moment later), the counts of textures and geometries must stay
 // where they are.
-const { withPage, newGame, wait3d, ok, eq } = require('./lib');
+const { withPage, newGame, inStreets, drawn, ok, eq } = require('./lib');
 
 const counts = page =>
   page.evaluate(() => {
@@ -10,14 +10,16 @@ const counts = page =>
     return { textures: m.textures, geometries: m.geometries };
   });
 // The counts once they stop changing: some shared pieces load a moment after a view opens, and
-// on a slow machine (GitHub's) later than a fixed pause allows. Read every half second until three
-// readings in a row agree (a minute at most).
+// on a slow machine (GitHub's) later than a fixed pause allows. Read every half second, with a few
+// frames drawn in between (a piece counts once it has been drawn), until three readings in a row
+// agree (a minute at most).
 async function settled(page) {
   let last = '',
     same = 0,
     now = await counts(page);
   for (let i = 0; i < 120 && same < 2; i++) {
     await page.waitForTimeout(500);
+    await drawn(page, 5);
     now = await counts(page);
     const key = JSON.stringify(now);
     same = key === last ? same + 1 : 0;
@@ -33,6 +35,10 @@ const same = (now, was, what) =>
     `${what}: got ${JSON.stringify(now)}, wanted ${JSON.stringify(was)}`,
   );
 
+// How many frames each visit lasts: counted, not timed. In a fixed pause a slow machine may draw one
+// frame on the first visits and five on the later ones, whose late pieces then look like a leak.
+const VISIT = 10;
+
 module.exports = {
   'rooms and dungeons give back their graphics memory when closed': () =>
     withPage({ seed: 'memory' }, async page => {
@@ -43,7 +49,7 @@ module.exports = {
         SET.town = 'walk';
         draw();
       });
-      await wait3d(page);
+      await inStreets(page);
       // The people in the streets give back everything as they go, however often they come.
       const people = await page.evaluate(() => {
         cancelAnimationFrame(TW.raf);
@@ -70,9 +76,9 @@ module.exports = {
       const room = async () => {
         await page.evaluate(() => enterRoom(0));
         await page.waitForFunction(() => I3 && T3.ready, null, { timeout: 60000 });
-        await page.waitForTimeout(600);
+        await drawn(page, VISIT);
         await page.evaluate(() => inClose());
-        await page.waitForTimeout(100);
+        await drawn(page, 1);
       };
       const dungeon = async () => {
         await page.evaluate(() => {
@@ -80,10 +86,10 @@ module.exports = {
           startDungeon(1);
         });
         await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 60000 });
-        await page.waitForTimeout(600);
+        await drawn(page, VISIT);
         await page.evaluate(() => raidFinish(false, true));
         await page.click('#rdone');
-        await page.waitForTimeout(100);
+        await drawn(page, 1);
       };
       await room();
       await room();
