@@ -14,6 +14,9 @@ module.exports = {
         c.x = R.lead.x;
         c.y = R.lead.y;
         byItself(R, false); // the player leads, so the party waits here
+        // No monsters here: a fight may draw the leader away from the scout, out of reach.
+        R.gobs.length = 0;
+        for (const u of R.units) u.target = null;
         raidHud(true);
       });
       await page.click('#rcontract button[data-choice="0"]');

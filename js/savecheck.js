@@ -21,7 +21,7 @@ const lastDay = d =>
   Number.isFinite(d.at) &&
   ['told', 'hours'].every(k => d[k] == null || Number.isFinite(d[k]));
 
-function champion(c) {
+export function champion(c) {
   return (
     record(c) &&
     name(c.name) &&

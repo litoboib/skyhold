@@ -48,6 +48,7 @@ module.exports = {
     'contracts.js',
     'camping.js',
     'mistfoes.js',
+    'mistpack.js',
     'mistrecovery.js',
     'trip.js',
     'tripmind.js',

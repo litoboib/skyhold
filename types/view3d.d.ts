@@ -74,8 +74,20 @@ interface Delve3D {
   };
   torches: any[];
   doors: { d: any; hinge: Obj3; a: number }[];
-  chests: { c: any; lid: Obj3; lock: Obj3; a: number }[];
-  fires: { f: any; g: Obj3; s: import('three').Sprite }[];
+  chests: { c: any; lid: Obj3; a: number }[];
+  /** every fire, whether it burns where the party has been, and whether that just changed */
+  fires: { f: any; on: boolean }[];
+  firesNew?: boolean;
+  /** all their sticks and flames, and the sticks' whole index */
+  flames?: {
+    sticks: Mesh3;
+    flames: Mesh3;
+    all: number[];
+  };
+  /** parts of the level left out while off the screen, and how far each reaches */
+  apart: { g: Obj3; box: import('three').Box3 }[];
+  /** the party's rings, bands and stones (js/delve3dpaint.js) */
+  trinkets: any;
   banners: any[];
   hemi?: import('three').HemisphereLight;
   /** the party's lantern, and the spotlight that casts its shadows */
@@ -91,7 +103,8 @@ interface Delve3D {
   lit?: { x: number; y: number }[];
   /** marks drawn on the floor (rings, paths), from a canvas */
   decal?: import('three').Mesh<import('three').PlaneGeometry, import('three').MeshBasicMaterial>;
-  decalCv?: HTMLCanvasElement;
+  /** the canvases it uses, by size in pixels */
+  decals: Record<number, Tex3>;
   portal?: {
     pool: import('three').Mesh<Geo3, import('three').MeshBasicMaterial>;
     swirl: Mesh3;

@@ -55,7 +55,10 @@ module.exports = {
       ]);
       eq(r, ['5', ['boom 3', 'boom 4', 'boom 5', 'boom 6', 'boom 7']], 'the last five kept');
       await page.click('#serrcopy');
-      await page.waitForTimeout(100);
+      // (the browser copies in its own time)
+      await page
+        .waitForFunction(() => byId('serrcopy').textContent === 'Copied', null, { timeout: 10000 })
+        .catch(() => {});
       eq(await page.textContent('#serrcopy'), 'Copied', 'copied');
       await page.click('#serrclear');
       ok(await page.locator('#serr').isHidden(), 'cleared');

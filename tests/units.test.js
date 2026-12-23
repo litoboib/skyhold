@@ -101,8 +101,7 @@ module.exports = {
           return [
             !!o && !o.hidden && o.textContent.includes(t('lost.empty')),
             !!document.getElementById('found'),
-            // (What shows: the built file has the whole game, words and all, inside its body.)
-            document.body.innerText.includes('Your champions carry on without them'),
+            byId('main').textContent.includes('Your champions carry on without them'),
           ];
         });
       // In a battle: the empty town shows once the player has read how it ended.

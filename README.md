@@ -869,6 +869,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   taxview.js        Tax and debts on screen: the mark on a card, the question that stops the world
   jailview.js       The page of the jail and the debts at the Town Hall
   savecheck.js      Checks a save is sound before migration and writing
+  mistpack.js       The trip into the Mist as it lies in the save, and whether it fits the town
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
@@ -948,6 +949,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   town3dfig.js      Champion figures for every 3D view, animations, T3CUSTOM
   delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
+  delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, wolves, the party's rings
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
   inside3d.js       Building interiors in 3D, part 1: the room, furniture from shapes
   inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
