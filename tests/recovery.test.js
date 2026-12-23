@@ -639,15 +639,54 @@ module.exports = {
       });
   },
 
+  'word of its own last save, after a reload, does not stop the only window': () =>
+    withPage(async page => {
+      await newGame(page, 1);
+      const got = await page.evaluate(() => {
+        save();
+        const saved = localStorage.getItem('skyhold'),
+          word = newValue =>
+            window.dispatchEvent(new StorageEvent('storage', { key: 'skyhold', newValue })),
+          stopped = () => !document.getElementById('stopped').hidden;
+        word(saved);
+        const own = stopped();
+        localStorage.setItem('skyhold', saved + ' ');
+        word(saved + ' ');
+        return [own, stopped()];
+      });
+      eq(got, [false, true], 'its own town, then one another window saved');
+    }),
+
+  'a question asked right after another one closed still takes its yes': () =>
+    withPage(async page => {
+      await newGame(page, 1);
+      const words = { q: 'a', d: 'b', yes: 'c', no: 'd' };
+      await page.evaluate(w => {
+        window.saidYes = 0;
+        ask(w, () => {});
+        document.getElementById('ask').close();
+        ask(w, () => window.saidYes++);
+      }, words);
+      await page.waitForTimeout(600); // it ignores taps meant for the button underneath
+      await page.click('#ask [data-ask=yes]');
+      eq(await page.evaluate(() => window.saidYes), 1, 'yes');
+    }),
+
   'a stale tab cannot replace progress written since it loaded': () =>
     withPage(async page => {
       const other = await page.context().newPage();
       await other.goto(page.url());
       await started(other);
-      await other.evaluate(() => {
-        S.res.gold = 97;
-        save();
-      });
+      eq(
+        await other.evaluate(() => {
+          S.res.gold = 97;
+          return [save(), RUN.closed, document.getElementById('save-message').textContent];
+        }),
+        [true, false, ''],
+        'the other window saves',
+      );
+      // (Two windows may run apart in the browser: word of a save takes a moment to cross over.)
+      await page.waitForFunction(() => localStorage.getItem('skyhold') !== null);
       eq(
         await page.evaluate(() => [save(), JSON.parse(localStorage.getItem('skyhold')).res.gold]),
         [false, 97],

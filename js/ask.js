@@ -17,8 +17,11 @@ function build() {
   d.setAttribute('aria-labelledby', 'askq');
   d.setAttribute('aria-describedby', 'askd');
   d.innerHTML = `<h2 id="askq"></h2><p id="askd"></p><footer><button type="button" data-ask="no"></button><button type="button" data-ask="yes"></button></footer>`;
-  // Escape, or the phone's back button, is a no.
-  d.addEventListener('close', () => (then = null));
+  // Escape, or the phone's back button, is a no. (The browser says "closed" a moment later: by then
+  // the next question may be open, and its yes must still count.)
+  d.addEventListener('close', () => {
+    if (!d.open) then = null;
+  });
   d.addEventListener('click', e => {
     const b = /** @type {HTMLElement} */ (e.target).closest('[data-ask]');
     if (!b || performance.now() - since < SOON) return;
