@@ -50,15 +50,21 @@ module.exports = {
         S.plots[0] = farm;
         for (let h = 0; h < 37 * 24; h++) prodHour();
         const food = farm.made / 37,
-          days = { food: { food }, herbs: { herbs: 6 }, patrol: { wood: 4, stone: 4 } },
+          // (Patrols bring wood one day and stone another.)
+          days = {
+            food: [{ food }],
+            herbs: [{ herbs: 6 }],
+            patrol: [{ wood: 8 }, { stone: 8 }],
+          },
           earned = {};
         for (const k in days)
           for (const workers of [1, 2, 4]) {
             setS(fresh());
             let sum = 0;
             for (let day = 0; day < 36; day++) {
-              for (const g in days[k]) {
-                S.res[g] = days[k][g] * workers;
+              const made = days[k][day % days[k].length];
+              for (const g in made) {
+                S.res[g] = made[g] * workers;
                 const pay = sell(g, S.res[g]);
                 if (day >= 6) sum += pay;
               }
