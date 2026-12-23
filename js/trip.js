@@ -13,7 +13,7 @@ import { RUN, S, allC, rand, save } from './core.js';
 import { CLOCK, clockHeld, worldNow } from './clock.js';
 import { gradeName, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
-import { bury } from './burial.js';
+import { bury, fellHow } from './burial.js';
 import { tripPay } from './money.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
@@ -103,12 +103,12 @@ export function tripLeave() {
 export function tripRun(smooth = false) {
   const r = run,
     m = r.mist;
-  // Paused in the field: what is owed waits too.
-  if (watching() && !r.speed) return;
+  // Paused in the field, or until a death is written down: what is owed waits too.
+  if ((watching() && !r.speed) || RUN.hold) return;
   const now = worldNow();
   m.owed = (m.owed || 0) + Math.max(0, now - m.at) / 1000 / CLOCK.speed;
   m.at = now;
-  for (let n = 0; n < TRIP.burst && !r.over && m.owed > 1e-6; n++) {
+  for (let n = 0; n < TRIP.burst && !r.over && !RUN.hold && m.owed > 1e-6; n++) {
     if (!smooth && m.owed < TRIP.step - 1e-6) break;
     const dt = Math.min(TRIP.step, m.owed);
     m.owed -= dt;
@@ -155,10 +155,17 @@ export function tripAmbush(/** @type {any} */ r, /** @type {any[]} */ alive) {
 export function buryFallen(/** @type {any} */ r) {
   const dead = r.units.filter((/** @type {any} */ u) => u.dead && !u.buried);
   if (!dead.length) return;
+  bury(
+    dead.map((/** @type {any} */ u) => u.c),
+    c =>
+      fellHow(
+        r,
+        dead.find((/** @type {any} */ u) => u.c === c),
+      ),
+  );
   for (const u of dead) {
     u.buried = true;
     const c = u.c;
-    bury([c], { L: 1 });
     r.mist.grief = (r.mist.grief || []).concat(griefFor(c.name, 1)).slice(0, 3);
     // (Someone who starved has already been told of.)
     if (!(u.hunger <= 0)) note(r, t('raid.fell', { name: c.name }));

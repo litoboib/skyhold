@@ -249,6 +249,8 @@ export function essOf(f) {
 // Dissolves the named reserve champions into star essence; returns what to tell the player.
 /** @param {string[]} names @returns {string} */
 export function synth(names) {
+  // (Someone may have been buried while the question waited.)
+  names = names.filter(nm => S.bench.some(c => c.name === nm));
   if (RUN.busy || !names.length) return '';
   let gain = 0;
   S.stash = S.stash || [];
@@ -256,7 +258,6 @@ export function synth(names) {
     gm = [];
   names.forEach(nm => {
     const i = S.bench.findIndex(c => c.name === nm);
-    if (i < 0) return;
     const f = S.bench[i];
     gm.push(...griefFor(nm, 0.5));
     partWays(f);
@@ -328,7 +329,7 @@ export function tryPromote(c) {
   const roll = rand() * 100;
   if (roll < p.death) {
     const inParty = S.champs.includes(c);
-    const gm = die(c, { L: floorOf(c) });
+    const gm = die(c, { L: floorOf(c), by: 'rite' });
     msg = t('promo.died', { name: c.name }) + (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '');
     died = true;
     if (inParty) S.report = S.report || '';

@@ -66,6 +66,8 @@ interface HoldResident {
   quest?: { kind: string; goal: string; who?: string; done?: boolean; claimed?: boolean };
 }
 interface Champion {
+  /** a number of their own, never given to anyone else (numbers() in js/core.js) */
+  id?: string;
   life?: HoldResident;
   recoveringUntil?: number;
   /** World time until which they rest from a trip into the Mist: they cannot go on another. */
@@ -215,8 +217,52 @@ interface TripReport {
   notes: string[];
 }
 
+/** What ended a champion: a fight in the dungeon, defending the town, on a trip into the Mist (by
+ * a monster or of hunger), the promotion rite, or the tax. */
+type DeathBy = 'fight' | 'defence' | 'trip' | 'hunger' | 'rite' | 'tax';
+/** How and where someone died (js/burial.js). Deaths from before the record have only L and town. */
+interface Death {
+  /** the dungeon level (0 in the town) */
+  L: number;
+  /** 1: defending the town */
+  town?: number;
+  by?: DeathBy;
+  /** the monster that killed them: a MONSTER key (js/monsters.js) */
+  foe?: string;
+  /** where in the Mist: 'woods' or 'frost' */
+  zone?: string;
+  /** who was in that party with them, by name, living or not */
+  with?: string[];
+  /** the world's time (S.wt) */
+  at?: number;
+}
+/** Who a fallen champion was, as the town knew them on that day. Their wins, weapon, a promise
+ * they kept and their funeral are in journal.honors. */
+interface Remembered {
+  /** their number */
+  id?: string;
+  role: string;
+  star: number;
+  pers?: string;
+  hero?: boolean;
+  legend?: string;
+  el?: string;
+  model?: string;
+  skin?: string;
+  look?: Record<string, number>;
+  /** whom they were courting or married to */
+  partner?: string;
+  married?: boolean;
+  /** the closest first (at most 4 of each) */
+  friends?: string[];
+  rivals?: string[];
+  memories?: ChampionMemory[];
+}
+
 /** The whole save. */
 interface Save {
+  /** the town's own number, never given to another (numbers() in js/core.js) */
+  id?: string;
   contractsDone?: number;
   scoutsSaved?: number;
   mistRelics?: number;
@@ -314,9 +360,9 @@ interface Save {
   evts?: { t: number; a: string; b: string; txt: string }[];
   evNew?: string;
   /** the fallen: name, role or class, the level they fell on (or town: fell defending it) */
-  fallen?: { n: string; r: string; L: number; town?: number }[];
+  fallen?: ({ n: string; r: string; who?: Remembered } & Death)[];
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
-  slain?: { n: string; L: number; town?: number }[];
+  slain?: ({ n: string } & Death)[];
   legendNew?: boolean;
   exp?: Expedition | null;
   lastExp?: string;

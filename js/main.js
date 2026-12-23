@@ -13,23 +13,38 @@ import { hpFix, jobFix, maxHp } from './town.js';
 import { expTick } from './wildgate.js';
 import { checkBreak, defFix, left } from './defenses.js';
 import { claimRelic, partyCap } from './combat.js';
-import { buryLeft } from './burial.js';
+import { buryLater, buryLeft } from './burial.js';
+import { retryNotes } from './deathnote.js';
 import { recoverMist } from './mistrecovery.js';
 import { R, maybeDefend } from './raid.js';
 import { skipDays } from './portal.js';
+import { oneWindow } from './onewindow.js';
 import { trip, tripTick, watching } from './trip.js';
 import { t3Ensure } from './town3d.js';
 import { draw } from './ui.js';
 import { clockPause, worldNow } from './clock.js';
 
+// What the phone would not save: the reason, and who fell without it being written down. Shown
+// over a battle too.
+let unsaved = '',
+  unwritten = '';
+function saveWarning() {
+  const reason = unwritten ? 'death' : unsaved;
+  byId('save-warning').hidden = !reason;
+  byId('save-message').textContent = reason ? t('save.warning.' + reason, { name: unwritten }) : '';
+  byId('save-retry').textContent = t(unwritten ? 'save.again' : 'save.retry');
+  byId('save-retry').hidden = !['write', 'backup', 'none', 'death'].includes(reason);
+}
 on('save:warning', reason => {
-  const panel = byId('save-warning');
-  panel.hidden = !reason;
-  byId('save-message').textContent = reason ? t('save.warning.' + reason) : '';
-  byId('save-retry').hidden = reason !== 'write' && reason !== 'backup';
+  unsaved = reason || '';
+  saveWarning();
+});
+on('death:unsaved', names => {
+  unwritten = names;
+  saveWarning();
 });
 byId('save-retry').onclick = () => {
-  if (!UI.busy) save();
+  if (!save()) retryNotes();
 };
 
 const reset = byId('reset');
@@ -66,6 +81,7 @@ reset.onclick = e => {
 };
 applyText();
 applyAnimSetting();
+oneWindow();
 setS(load() || fresh());
 // The 3D art loads while the player is still in the lobby, so the town opens in 3D at once.
 if (S.started || S.champs.length)
@@ -99,8 +115,10 @@ S.champs.concat(S.bench).forEach(c => {
   ensureInv(c);
 });
 // Whoever fell in a battle the app was closed in the middle of is buried now.
-const late = buryLeft();
-if (late.length) lobbyNote(t('save.fell', { names: late.join(', ') }));
+function tellFallen(names) {
+  if (names.length) lobbyNote(t('save.fell', { names: names.join(', ') }));
+}
+tellFallen(buryLeft());
 S.report = S.report || '';
 S.clearedAt = S.clearedAt || (S.champs.length ? worldNow() : 0);
 byId('tt').onclick = () => {
@@ -176,7 +194,18 @@ UI.sel = partyCap();
 draw();
 recoverMist();
 finishLoad();
-maybeDefend();
+// The second place the death notes are kept answers a moment later (js/deathnote.js). A dungeon
+// break waits for it, though not for long.
+let ready = () => {
+  ready = () => {};
+  maybeDefend();
+};
+buryLater().then(names => {
+  tellFallen(names);
+  if (names.length) draw();
+  ready();
+});
+setTimeout(() => ready(), 1500);
 // The world only moves while the game is in view (js/clock.js): putting it away stops the clock,
 // and the save keeps the time it stopped at.
 document.addEventListener('visibilitychange', () => {
@@ -187,7 +216,7 @@ document.addEventListener('visibilitychange', () => {
 // The town's hours: production, happiness, expeditions and the dungeon's own clock.
 const hours = () => [checkBreak(), hapTick(), expTick()].some(Boolean);
 setInterval(() => {
-  if (document.hidden) return;
+  if (document.hidden || RUN.closed) return;
   worldNow();
   // Looking in on the trip into the Mist, the town goes on unseen: nobody in it is fighting.
   if (watching() && RUN.busy) {
@@ -213,7 +242,7 @@ setInterval(() => {
 }, 30000);
 // The trip into the Mist carries on while the player is in town (js/trip.js).
 setInterval(() => {
-  if (document.hidden) return;
+  if (document.hidden || RUN.closed) return;
   const home = allC().length;
   tripTick();
   // Someone fell out there: no screen goes on showing them.

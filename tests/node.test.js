@@ -37,11 +37,12 @@ async function both(steps) {
   eq(errors, [], 'errors logged in Node');
   return { page, node };
 }
-// Every place where two values differ: 'res.gold: 10 on the page, 9 in Node'.
+// Every place where two values differ: 'res.gold: 10 on the page, 9 in Node'. (Not the numbers of
+// the town and its champions, which are never the same twice: numbers() in js/core.js.)
 function differ(page, node, at = '') {
   if (page && node && typeof page === 'object' && typeof node === 'object')
     return [...new Set([...Object.keys(page), ...Object.keys(node)])].flatMap(k =>
-      differ(page[k], node[k], at ? at + '.' + k : k),
+      k === 'id' ? [] : differ(page[k], node[k], at ? at + '.' + k : k),
     );
   return page === node
     ? []
