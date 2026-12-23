@@ -409,7 +409,7 @@ module.exports = Object.fromEntries([
           document.documentElement.style.setProperty('--ts', '1.3');
           S.champs = [];
           S.bench = [];
-          S.res.gold = 0;
+          S.fell = true;
           draw();
           const b = document.querySelector('#lost button').getBoundingClientRect();
           return [b.top >= 0, b.bottom <= innerHeight];

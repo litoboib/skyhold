@@ -119,6 +119,9 @@ export const TRIP = {
   // The outskirts fill again: hours until a slain monster (never a boss) or an emptied gathering
   // site is back, once no champion is within `far` of it.
   refill: { hours: 48, far: 500 },
+  // Crystals: the chance that a monster carries any, and then 1 to 4 of them, by how deep its camp
+  // lies. A zone's boss always carries `boss`. A first trip of three brings about 150 home.
+  crystals: { chance: 0.14, boss: 12 },
   // Landing just outside the town's wall: how far from it, and how far from the nearest camp.
   land: { wall: 60, side: 70, camp: 250 },
   step: 0.05, // seconds of battle in one step while the player is elsewhere
@@ -178,7 +181,7 @@ export const DELVE = {
   deep: 0.4, // chance a side branch goes one room further
   sideGuard: 0.6, // chance a side room is guarded
   sideMon: 3, // monsters guarding a side room
-  chestGold: [12, 4], // gold in a chest: first + second × level
+  chestCrystals: [2.4, 0.8], // crystals in a chest: first + second × level, rounded up
   chestItem: 0.5, // chance a chest also holds a consumable
   view: 380, // how much of the level's width fits on screen (the town view is RAID.view)
   sight: 250, // champions see this far (in a straight line, so not through walls)

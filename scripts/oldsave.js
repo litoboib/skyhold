@@ -37,7 +37,7 @@ async function saveFrom(browser, commit) {
       await page.waitForTimeout(300);
     }
     const raw = await page.evaluate(() => {
-      S.res.gold = 5000;
+      if ('gold' in S.res) S.res.gold = 5000;
       S.res.wood = 300;
       S.res.stone = 300;
       for (let i = 0; i < 5; i++) summonOne();

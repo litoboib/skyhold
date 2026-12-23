@@ -16,9 +16,13 @@ module.exports = {
     await withPage({ init: asked }, async page => {
       await newGame(page);
       await page.click('#devp [data-dv="open"]');
-      const gold = await page.evaluate(() => S.res.gold);
+      const had = await page.evaluate(() => [S.res.wood, S.manaCrystals || 0]);
       await page.click('#devp [data-dv="Resources +500"]');
-      eq(await page.evaluate(() => S.res.gold), gold + 500, 'resources');
+      eq(
+        await page.evaluate(() => [S.res.wood, S.manaCrystals]),
+        had.map(n => n + 500),
+        'resources',
+      );
       const n = await page.evaluate(() => allC().length);
       await page.click('#devp [data-dv="Summon a champion"]');
       eq(await page.evaluate(() => allC().length), n + 1, 'a summon');

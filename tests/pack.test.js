@@ -44,17 +44,17 @@ module.exports = {
           const before = [S.res.wood, m.frame, m.kits, m.lantern, it.durability];
           R.t = 20;
           raidFinish(true);
-          S.res.gold = 5;
+          S.manaCrystals = 1;
           return [
             ...before,
             it.durability,
             townRepair([it]),
             it.durability,
-            S.res.gold,
+            S.manaCrystals,
             townRepair([it]),
           ];
         }),
-        [7, true, 1, true, 100, 98, true, 100, 4, false],
+        [7, true, 1, true, 100, 98, true, 100, 0, false],
         'recovery and town repairs',
       );
     }),

@@ -16,6 +16,7 @@ import { gradeName, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { recordLoss } from './hold.js';
 import { quarterTrip } from './homes.js';
+import { tripPay } from './money.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
 import { wearParty } from './wear.js';
@@ -180,8 +181,14 @@ export function tripFinish(/** @type {boolean} */ win) {
   buryFallen(r);
   wearParty(r);
   const contract = settleContract(S, r, win);
+  let share = 0;
   if (win) {
-    S.manaCrystals = (S.manaCrystals || 0) + m.crystals;
+    share = tripPay(
+      m.crystals,
+      r.units
+        .filter((/** @type {any} */ u) => !u.dead)
+        .map((/** @type {any} */ u) => allC().find(c => c.name === u.name) || u.c),
+    );
     S.res.wood += m.wood;
     S.res.stone += m.stone;
     m.gear.forEach((/** @type {Item} */ it) => stashAdd(it));
@@ -211,6 +218,7 @@ export function tripFinish(/** @type {boolean} */ win) {
     home,
     fallen: names(true),
     crystals: win ? m.crystals : 0,
+    share,
     wood: win ? m.wood : 0,
     stone: win ? m.stone : 0,
     gear: win ? m.gear.map(gradeName) : [],

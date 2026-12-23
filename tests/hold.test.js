@@ -5,7 +5,8 @@ function setup() {
   SET.t3d = false;
   SET.town = 'map';
   summon();
-  Object.assign(S.res, { gold: 40, wood: 40, stone: 40, herbs: 10 });
+  S.manaCrystals = 8;
+  Object.assign(S.res, { wood: 40, stone: 40, herbs: 10 });
   S.champs[0].pers = 'Stubborn';
 }
 module.exports = {
@@ -60,7 +61,7 @@ module.exports = {
             Object.values(S.furn).reduce((a, b) => a + b, 0),
           ];
         }),
-        [4, 3, 7, true, true, ['garden'], 1],
+        [3, 3, 7, true, true, ['garden'], 1],
         'journal reload',
       );
     }),
