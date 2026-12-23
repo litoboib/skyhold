@@ -41,8 +41,8 @@ module.exports = {
             name,
           );
       ok(
-        (await row(guest)).includes('◆ 5'),
-        'two of the seven crystals paid: ' + (await row(guest)),
+        (await row(guest)).includes('◆ 50'),
+        'a night paid out of seventy crystals: ' + (await row(guest)),
       );
       const why = await page.evaluate(() => t('lodge.why.poor', { cost: INN.night }));
       ok((await row(broke)).includes(why), 'why the stable: ' + (await row(broke)));

@@ -7,12 +7,12 @@ import { UI } from './dom.js';
 import { ico } from './unitsview.js';
 import { jLv, lodgeMax } from './town.js';
 import { jobEligible } from './wildgate.js';
-import { inMist } from './trip.js';
 import { purse } from './money.js';
 import { draw } from './ui.js';
 import {
   INN,
   chefCap,
+  elsewhere,
   homeTxt,
   innGuests,
   lodgeCost,
@@ -36,7 +36,7 @@ export function lodgeHtml() {
     eaters = innGuests().length,
     fedN = L.fedOK === false ? 0 : Math.min(eaters, chefCap()),
     noBed = allC().filter(c => ['stable', 'evening'].includes(sleeps(c))),
-    away = allC().filter(c => inMist(c.name));
+    away = allC().filter(c => elsewhere(c) === 'mist');
   let h = `<div class="sth"><h2 style="margin:0">${t('lodge.title', { lv: L.lv })}</h2><button class="chip" id="lgb">${t('wild.backToTown')}</button></div>`;
   if (UI.lmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.lmsg}</div>`;
   h += `<div class="lgs"><div><b>◆ ${INN.night}</b><small>${t('lodge.night')}</small></div><div><b>${L.rooms.filter(Boolean).length}/${L.rooms.length}</b><small>${t('lodge.filled')}</small></div><div><b>${fedN}/${eaters}</b><small>${t('lodge.fed')}</small></div></div><p class="syp">${t('lodge.intro', { hour: INN.opens - 12 })}</p>`;
@@ -46,7 +46,7 @@ export function lodgeHtml() {
       .map(n => {
         const c = n && byN(n);
         return c
-          ? sleeper(c, inMist(c.name) ? t('trip.away') : '')
+          ? sleeper(c, elsewhere(c) ? homeTxt(c) : '')
           : `<div class="ch rm empty"><div class="ic">🛏️</div><small>${t('lodge.empty')}</small></div>`;
       })
       .join('')}</div>`;

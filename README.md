@@ -529,15 +529,16 @@ such as `{ wood: 20, crystals: 3 }`, checked with `afford()` and paid with `spen
 
 The rules are in `js/lodge.js` (`INN`), and the screen is `js/lodgeview.js`.
 
-- **A night costs 2 crystals** from the champion's own purse, meals included. The innkeeper keeps
+- **A night costs 20 crystals** from the champion's own purse, meals included. The innkeeper keeps
   it. Everyone at home is asked at 8 in the evening, once a night (`life.night` remembers which).
   Whoever comes home later that night is asked on arrival, and whoever comes home by day that
   evening. Nobody pays while out in the Mist, and their bed goes to someone else meanwhile.
 - **Order:** guests who pay keep their bed. A free one goes to whoever has slept longest in the
   stable, then to the party, then to the reserve.
-- **The stable** is free and mood sinks there toward 40. It is for those who cannot pay, those who
-  keep their crystals for the next tax (`keepForTax()`), and those who find the inn full.
+- **The stable** is free and mood sinks there toward 40. It is for those who cannot pay, those whom
+  a bed would put behind with the tax (`keepForTax()`), and those who find the inn full.
 - **Cooks**, one a level, sleep in the kitchen for free. There are 5 beds a level, up to level 5.
+  Whoever sleeps neither at the inn nor in its stable is named in one place, `elsewhere()`.
 - **Each new level** asks for three more trips brought home (`S.tripsHome`) and its price.
 
 Anyone at home may hold a job: the party too, and those resting after a trip. They leave it when

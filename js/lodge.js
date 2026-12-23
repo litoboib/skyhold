@@ -15,7 +15,7 @@ import { isOut } from './wildgate.js';
 
 export const INN = {
   beds: 5, // beds at each level (a wing)
-  night: 2, // crystals a night costs a guest, meals included; the innkeeper keeps them
+  night: 20, // crystals a night costs a guest, meals included; the innkeeper keeps them
   opens: 20, // the hour of the evening the night begins: every guest pays, and free beds are given
   closes: 6, // the hour after which whoever comes home waits for the next evening
   trips: 3, // trips brought home that each new level asks for
@@ -51,17 +51,31 @@ const hourOf = (/** @type {number} */ time) => new Date(time).getHours();
 export const nightOf = (/** @type {number} */ time) =>
   dayId(time) - (hourOf(time) < INN.opens ? 1 : 0);
 /**
- * The crystals a champion keeps back for their next tax: they sleep in the stable rather than
- * spend them. There is no tax yet, so nothing (js/tax.js will say: taxNeed).
+ * Where champion c sleeps instead of at the inn or in its stable: the only place that says so.
+ * They are never asked to pay for a bed, their old one is free for someone else, and the inn's
+ * pantry does not feed them. '' for everyone else, whom the evening asks (innNight).
+ * Still to come, a line each: a home of their own ('home': isHome in js/homes.js) and the jail
+ * ('jail': js/tax.js).
+ * @param {Champion} c
+ * @returns {'' | 'mist' | 'kitchen'}
+ */
+export function elsewhere(c) {
+  if (inMist(c.name)) return 'mist';
+  if (S.lodge?.chefs.includes(c.name)) return 'kitchen';
+  return '';
+}
+/**
+ * The crystals champion c should have put aside for their tax by now: a thirtieth of it for each
+ * day gone by. Whoever would fall behind that by paying for a bed sleeps in the stable. There is
+ * no tax yet, so nothing (js/tax.js will say: taxPace).
  * @param {Champion} c
  */
 export const keepForTax = c => 0;
 /**
- * What champion c can spend and still pay for tonight's bed and the next tax.
+ * What champion c can spend and still pay for tonight's bed and be on time with the tax.
  * @param {Champion} c @param {number} [tax]
  */
-export const spare = (c, tax = keepForTax(c)) =>
-  purse(c) - tax - (S.lodge?.chefs.includes(c.name) ? 0 : INN.night);
+export const spare = (c, tax = keepForTax(c)) => purse(c) - tax - (elsewhere(c) ? 0 : INN.night);
 /**
  * Why champion c gets no bed tonight even if one is free (a 'lodge.why.' key), or ''.
  * @param {Champion} c @param {number} [tax]
@@ -86,13 +100,17 @@ export function innNight(time = worldNow()) {
   const L = S.lodge,
     night = nightOf(time);
   have(L);
-  // Nobody pays for a night in the Mist: those beds are free again.
-  L.rooms = L.rooms.map(n => (n && inMist(n) ? null : n));
-  for (const c of allC()) if (L.chefs.includes(c.name)) delete resident(c).stable;
+  // Nobody pays for a bed while they sleep somewhere else: those beds are free again.
+  for (const c of allC()) {
+    const where = elsewhere(c);
+    if (where) L.rooms = L.rooms.map(n => (n === c.name ? null : n));
+    // (Whoever is out in the Mist will have waited no less when they come home.)
+    if (where && where !== 'mist') delete resident(c).stable;
+  }
   const guest = (/** @type {Champion} */ c) => L.rooms.includes(c.name),
     nights = (/** @type {Champion} */ c) => c.life?.stable?.nights || 0;
   const asked = allC()
-    .filter(c => !isOut(c.name) && !L.chefs.includes(c.name) && resident(c).night !== night)
+    .filter(c => !isOut(c.name) && !elsewhere(c) && resident(c).night !== night)
     .sort((a, b) => +guest(b) - +guest(a) || nights(b) - nights(a));
   for (const c of asked) {
     const p = resident(c),
@@ -116,10 +134,9 @@ export function innNight(time = worldNow()) {
  * @returns {'mist' | 'kitchen' | 'bed' | 'stable' | 'evening'}
  */
 export function sleeps(c, time = S.hapT || worldNow()) {
-  const L = S.lodge;
-  if (inMist(c.name)) return 'mist';
-  if (L?.chefs.includes(c.name)) return 'kitchen';
-  if (L?.rooms.includes(c.name)) return 'bed';
+  const other = elsewhere(c);
+  if (other) return other;
+  if (S.lodge?.rooms.includes(c.name)) return 'bed';
   return c.life?.stable && c.life.night === nightOf(time) ? 'stable' : 'evening';
 }
 /** Where champion c sleeps, and why it is the stable. @param {Champion} c */
@@ -130,8 +147,13 @@ export function homeTxt(c) {
     hour: INN.opens - 12,
   });
 }
-/** The guests who eat at the inn: whoever has a bed, unless they are out in the Mist. */
-export const innGuests = () => (S.lodge?.rooms || []).filter(n => !!n && !inMist(n));
+/** The guests who eat at the inn: whoever has a bed there and does not sleep somewhere else. */
+export const innGuests = () => {
+  const away = allC()
+    .filter(elsewhere)
+    .map(c => c.name);
+  return (S.lodge?.rooms || []).filter(n => !!n && !away.includes(n));
+};
 
 // ---------- mood ----------
 // What champion c's mood moves toward; null while it stays as it is.
@@ -149,7 +171,7 @@ function hapBase(c, time) {
   if (where === 'mist' || where === 'evening') return null;
   if (L.hp <= 0) return 40;
   if (where === 'kitchen') return 60;
-  if (where === 'stable') return 40;
+  if (where !== 'bed') return 40; // (the stable; a home of their own will be better)
   const res = innGuests(),
     k = res.indexOf(c.name);
   return k < chefCap() && L.fedOK !== false
@@ -214,9 +236,12 @@ export const lodgeCost = n => ({
   stone: 140 * (n - 1),
   crystals: 24 * (n - 1),
 });
-/** Beds nobody needs: every champion living in town takes one, but the cooks sleep in the kitchen. */
+/** Beds nobody needs: every champion in town takes one, or will when they are home from the Mist,
+ * but not those who live somewhere else (the cooks in the kitchen). */
 export const freeBeds = () =>
-  S.lodge ? INN.beds * S.lodge.lv - allC().filter(c => !S.lodge?.chefs.includes(c.name)).length : 0;
+  S.lodge
+    ? INN.beds * S.lodge.lv - allC().filter(c => ['', 'mist'].includes(elsewhere(c))).length
+    : 0;
 export const chefCap = () =>
   (S.lodge?.chefs || []).filter(Boolean).reduce((a, n) => {
     const c = allC().find(x => x.name === n);

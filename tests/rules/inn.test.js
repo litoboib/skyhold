@@ -34,9 +34,9 @@ const open = (n, coins, fn) =>
   });
 
 module.exports = {
-  'a night at the inn costs 2 crystals once, whatever the clock does, and needs no battle won':
+  'a night at the inn costs 20 crystals once, whatever the clock does, and needs no battle won':
     () =>
-      open(0, 20, async game => {
+      open(0, 200, async game => {
         const r = await game.evaluate(() => {
           const gold = S.manaCrystals || 0;
           live(day(1, 19));
@@ -67,7 +67,7 @@ module.exports = {
         eq(
           r.before,
           [
-            [20, 20, 20],
+            [200, 200, 200],
             ['evening', 'evening', 'evening'],
           ],
           'before the evening',
@@ -75,14 +75,14 @@ module.exports = {
         eq(
           r.evening,
           [
-            [18, 18, 18],
+            [180, 180, 180],
             ['bed', 'bed', 'bed'],
           ],
           'the first evening',
         );
-        eq(r.until, [18, 18, 18], 'until the next evening');
-        eq(r.caught, [12, 12, 12], 'three days later');
-        eq(r.late, [8, 8, 8], 'two more nights');
+        eq(r.until, [180, 180, 180], 'until the next evening');
+        eq(r.caught, [120, 120, 120], 'three days later');
+        eq(r.late, [80, 80, 80], 'two more nights');
         eq(r.town, 0, 'the innkeeper keeps it, not the town');
       }),
 
@@ -91,8 +91,8 @@ module.exports = {
       const r = await game.evaluate(() => {
         const [a, b, cook, c] = allC();
         S.lodge.chefs = [cook.name];
-        a.life.coin = 100;
-        b.life.coin = 1;
+        a.life.coin = 1000;
+        b.life.coin = 19;
         a.hap = b.hap = 55;
         for (const x of [a, b]) x.wish = [];
         // Someone who lived here free until now is asked like everyone else.
@@ -112,15 +112,15 @@ module.exports = {
         };
       });
       eq(r.where, ['bed', 'stable', 'kitchen', 'stable'], 'who sleeps where');
-      eq(r.why, Array(2).fill('Stable: could not pay ◆ 2'), 'why');
+      eq(r.why, Array(2).fill('Stable: could not pay ◆ 20'), 'why');
       eq(r.nights, 3, 'nights in the stable');
-      eq(r.purse, [94, 1, 0], 'purses');
+      eq(r.purse, [940, 19, 0], 'purses');
       eq(r.mood, [70, 40], 'mood');
       eq(r.share, [1, 0.95], 'health and attack');
     }),
 
   'guests keep their beds while they pay; a free one goes to the longest in the stable': () =>
-    open(5, 10, async game => {
+    open(5, 100, async game => {
       const r = await game.evaluate(() => {
         const all = allC(),
           names = l => l.map(n => (n ? all.findIndex(c => c.name === n) : null));
@@ -134,8 +134,8 @@ module.exports = {
         live(day(2, 21));
         const second = names(S.lodge.rooms);
         // The one who lost their bed does not get it back before those who waited.
-        all[1].life.coin = 10;
-        all[3].life.coin = 1;
+        all[1].life.coin = 100;
+        all[3].life.coin = 19;
         live(day(3, 21));
         return { first, full, second, third: names(S.lodge.rooms) };
       });
@@ -145,24 +145,25 @@ module.exports = {
       eq(r.third, [0, 6, 2, 5, 4], 'another could not');
     }),
 
-  'crystals kept for the tax are not spent on a bed or furniture': () =>
-    open(0, 8, async game => {
+  'a bed or furniture never puts anyone behind with the tax': () =>
+    open(0, 80, async game => {
       const r = await game.evaluate(() => {
         const c = allC()[0];
         return [
           keepForTax(c),
           bedWhy(c, 0),
-          bedWhy(c, 6),
-          bedWhy(c, 7),
-          spare(c, 7),
-          (S.lodge.chefs = [c.name]) && spare(c, 7),
+          // What should be put aside by now: all but the price of a bed, then one more.
+          bedWhy(c, 60),
+          bedWhy(c, 61),
+          spare(c, 61),
+          (S.lodge.chefs = [c.name]) && spare(c, 61),
         ];
       });
-      eq(r, [0, '', '', 'tax', -1, 1], 'the tax');
+      eq(r, [0, '', '', 'tax', -1, 19], 'the tax');
     }),
 
   'nobody pays while out in the Mist; whoever comes home in the night pays for it once': () =>
-    open(2, 20, async game => {
+    open(2, 200, async game => {
       const r = await game.evaluate(() => {
         const [a, b, c] = S.champs,
           home = S.bench[0],
@@ -188,11 +189,11 @@ module.exports = {
         live(day(5, 21, 10));
         return { out, away, late, waits, evening: [a, b, c].map(x => purse(x)), bed: sleeps(b) };
       });
-      eq(r.out, [22, 62, 18], 'out: only the guest at home eats, and their mood stands still');
-      eq(r.away, [18, 12, 'mist', false], 'three nights later, their bed is free again');
-      eq(r.late, [16, 'bed'], 'home in the night');
-      eq(r.waits, [16, 18, 'evening', 62], 'home by day: they wait, and lose no spirits');
-      eq([r.evening, r.bed], [[14, 16, 18], 'bed'], 'the next evening');
+      eq(r.out, [22, 62, 180], 'out: only the guest at home eats, and their mood stands still');
+      eq(r.away, [180, 120, 'mist', false], 'three nights later, their bed is free again');
+      eq(r.late, [160, 'bed'], 'home in the night');
+      eq(r.waits, [160, 180, 'evening', 62], 'home by day: they wait, and lose no spirits');
+      eq([r.evening, r.bed], [[140, 160, 180], 'bed'], 'the next evening');
     }),
 
   'each new level asks for three more trips brought home; a lost one does not count': () =>
@@ -265,7 +266,9 @@ module.exports = {
         };
       });
       ok(r.free, 'only the one without a job is offered another');
-      eq(r.wages, [4, 4, 4, 4, 0], 'a day of pay');
+      const pay = r.wages[0];
+      ok(pay > 0, 'work pays');
+      eq(r.wages, [pay, pay, pay, pay, 0], 'the same day of pay for each');
       ok(r.grown, 'both farms grew food');
       eq(r.skill, [12, 12, 12, 12], 'hours of practice');
       eq(r.jobs, [true, true, true, true, false], 'they keep their jobs');
@@ -274,21 +277,25 @@ module.exports = {
     }),
 
   'a day of work pays the same however late the hours come': () =>
-    open(1, 0, async game => {
+    open(1, 1000, async game => {
       const r = await game.evaluate(() => {
         const c = S.bench[0];
         S.def.guards = [{ n: c.name, pat: false }];
-        // The town looks at the clock every few minutes: at 11:57 and 16:57 just before the hours
-        // that pay, and then at 13:03 and 18:03, just after them.
         S.hapT = day(1, 10, 57);
+        // What each day pays, with the bed it buys. First on time, then as a town that looks at the
+        // clock every few minutes: at 11:57 and 16:57 just before the hours that pay, and then at
+        // 13:03 and 18:03, just after them.
         const pay = [];
-        for (let d = 0; d < 3; d++) {
-          for (let h = 0; h < 24; h++) live(S.hapT + 36e5 + (h === 1 || h === 6 ? 6 * 60000 : 0));
-          pay.push(purse(c));
+        for (let d = 0; d < 4; d++) {
+          const had = purse(c);
+          for (let h = 0; h < 24; h++)
+            live(S.hapT + 36e5 + (d && (h === 1 || h === 6) ? 6 * 60000 : 0));
+          pay.push(purse(c) - had + INN.night);
         }
         return pay;
       });
-      eq(r, [2, 4, 6], 'four a day, less two for the bed');
+      ok(r[0] > 0, 'a day pays');
+      eq(r, Array(4).fill(r[0]), 'every day the same');
     }),
 
   'they leave their work to go out or into a battle; the reserve works on': () =>

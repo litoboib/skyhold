@@ -70,10 +70,10 @@ module.exports['workers earn wages, buy furniture once, and illness pauses their
       const wage = a.coin;
       S.lodge.chefs = [];
       a.illUntil = 0;
-      a.coin = 8;
+      a.coin = INN.night + 8; // (tonight's bed is not spent on furniture)
       socialHour(at(14));
       socialHour(at(14));
-      return [wage, a.coin, !!a.room, Object.values(S.furn).reduce((a, b) => a + b, 0)];
+      return [wage, a.coin - INN.night, !!a.room, Object.values(S.furn).reduce((a, b) => a + b, 0)];
     });
     eq(counts, [2, 4, true, 1], 'wallet');
   });
