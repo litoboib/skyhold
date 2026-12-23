@@ -1,5 +1,6 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
+import { keepDead, mendTrip, tripFits } from './mistpack.js';
 import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
@@ -186,7 +187,10 @@ export function load() {
     return null;
   }
   const current = parseIsland(primary);
-  if (current || saveProblem === 'newer') return current;
+  if (saveProblem === 'newer') return null;
+  // The town may be sound and its trip into the Mist not: then the backup is asked first too,
+  // before either copy is written over.
+  if (current && tripFits(current)) return current;
 
   const backup = store.read('skyhold-good');
   if (backup === undefined) {
@@ -197,6 +201,20 @@ export function load() {
   if (primary === null && backup === null) return null;
   const recovered = parseIsland(backup);
   if (saveProblem === 'newer') return null;
+  if (current && !(recovered && tripFits(recovered))) {
+    // No copy is better: the newest town, with what can be saved of its trip.
+    archivePending = primary;
+    if (!archiveDamage()) warn('write');
+    mendTrip(current);
+    numbers(current);
+    dirty = true;
+    return current;
+  }
+  if (recovered) {
+    if (current) keepDead(current, recovered);
+    if (!tripFits(recovered)) mendTrip(recovered);
+    numbers(recovered);
+  }
   saveProblem = recovered ? 'restored' : 'broken';
   archivePending = primary ?? (recovered ? null : backup);
   if (!archiveDamage()) warn('write');
