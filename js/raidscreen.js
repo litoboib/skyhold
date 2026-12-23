@@ -216,7 +216,8 @@ export function raidOpen() {
       box.addEventListener('pointerdown', e => {
         const b = /** @type {Element} */ (e.target).closest('[data-ra],[data-rb]');
         if (!R || !b) return;
-        R.press = { t: performance.now(), mouse: e.pointerType === 'mouse' };
+        // (the event's own time, when the finger moved: a slow phone may hear of it much later)
+        R.press = { t: e.timeStamp, mouse: e.pointerType === 'mouse' };
         if (R.pv && R.pv.pick) return; // an ally is being picked: the click decides
         preview(b);
         // An aimed ability (the tank's Sweeping Slash): hold, slide the thumb to turn the half
@@ -238,7 +239,7 @@ export function raidOpen() {
           u = raidWheelUnit();
         if (!pv || !pv.aim || !u || pv.u !== u) return;
         const m = raidCast(u, pv.aim.id, pv.dir);
-        R.aimed = { id: pv.aim.id, t: performance.now() };
+        R.aimed = { id: pv.aim.id, t: e.timeStamp };
         R.pv = null;
         if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId))
           e.target.releasePointerCapture(e.pointerId);
@@ -262,10 +263,10 @@ export function raidOpen() {
         if (!b || !u) return;
         const d = b.dataset;
         // A long press on a touch screen only shows the range; a quick tap casts.
-        const peek = R.press && !R.press.mouse && performance.now() - R.press.t > 400;
+        const peek = R.press && !R.press.mouse && e.timeStamp - R.press.t > 400;
         R.press = null;
         // An aimed ability already swung when the thumb let go.
-        const aimed = R.aimed && R.aimed.id === d.ra && performance.now() - R.aimed.t < 800;
+        const aimed = R.aimed && R.aimed.id === d.ra && e.timeStamp - R.aimed.t < 800;
         R.aimed = null;
         if (aimed || (peek && (d.ra || d.rb))) return;
         let m = '';

@@ -901,6 +901,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   town3dfig.js      Champion figures for every 3D view, animations, T3CUSTOM
   delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
+  delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, wolves, the party's rings
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
   inside3d.js       Building interiors in 3D, part 1: the room, furniture from shapes
   inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps

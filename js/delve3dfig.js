@@ -13,6 +13,7 @@ import { fxOffset } from './fx.js';
 import { T3, t3DrawnTex, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
+import { d3Suit, d3Wolf } from './delve3dpaint.js';
 
 function d3MonSkin(t) {
   have(T3);
@@ -43,56 +44,6 @@ function d3MonSkin(t) {
   };
   img.src = A3D.skins[t.skin];
   return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
-}
-// A wolf: body, head, snout, ears, four legs and a tail, which trot when it runs.
-// A four-legged beast; c is its coat colour (its kind's col, else wolf grey).
-function d3Wolf(boss, c, kind) {
-  const col = new THREE.Color(c || '#8b8d96').multiplyScalar(boss ? 0.62 : 1),
-    mat = new THREE.MeshLambertMaterial({ color: col }),
-    dark = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),
-    g = new THREE.Group(),
-    box = (w, h, d, x, y, z, m = mat) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-      b.position.set(x, y, z);
-      b.castShadow = true;
-      return b;
-    };
-  g.add(box(0.3, 0.28, 0.7, 0, 0.42, 0));
-  g.add(box(0.26, 0.24, 0.28, 0, 0.56, 0.42));
-  g.add(box(0.14, 0.12, 0.2, 0, 0.5, 0.62, dark));
-  [-0.08, 0.08].forEach(x => {
-    const e = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), mat);
-    e.position.set(x, 0.72, 0.38);
-    g.add(e);
-  });
-  if (boss && kind === 'thornhart') {
-    const bone = new THREE.MeshLambertMaterial({ color: 0xffdc8b, emissive: 0x40260c });
-    for (const side of [-1, 1]) {
-      const branch = box(0.036, 0.38, 0.04, side * 0.17, 0.8, 0.38, bone);
-      branch.rotation.z = -side * 0.65;
-      const tine = box(0.026, 0.2, 0.03, side * 0.16, 0.94, 0.38, bone);
-      g.add(branch, tine);
-    }
-  }
-  const legs = [];
-  [
-    [-0.1, 0.25],
-    [0.1, 0.25],
-    [-0.1, -0.25],
-    [0.1, -0.25],
-  ].forEach(([x, z]) => {
-    const p = new THREE.Group();
-    p.position.set(x, 0.38, z);
-    p.add(box(0.08, 0.38, 0.08, 0, -0.19, 0, dark));
-    g.add(p);
-    legs.push(p);
-  });
-  const tail = box(0.07, 0.07, 0.34, 0, 0.5, -0.48);
-  tail.rotation.x = -0.6;
-  g.add(tail);
-  g.userData.legs = legs;
-  g.userData.mats = [mat, dark];
-  return g;
 }
 function d3MakeFig(o, mon) {
   have(D3);
@@ -132,7 +83,10 @@ function d3MakeFig(o, mon) {
       m = fig.o;
       // Fit the character first. Dyes replace individual materials, while
       // untouched skins still need private copies for fades and hit flashes.
-      if (!t) t3Arm(m, o.c);
+      if (!t) {
+        t3Arm(m, o.c);
+        d3Suit(m, o.c);
+      }
       f.mats = [];
       m.traverse(x => {
         if (!(x instanceof THREE.Mesh) || x.userData.sharedKit) return;
@@ -198,36 +152,17 @@ function d3MakeFig(o, mon) {
     f.o.traverse(node => {
       if (node.userData.held) f.held.push(node);
     });
-    // Brass ferrules with enamel in the weapon's quality colour, fitted in grip space.
+    // Brass ferrules with enamel in the weapon's quality colour, fitted in grip space
+    // (drawn with everyone's: d3Adorn, js/delve3dpaint.js).
     const main = o.c.eq?.main;
     if (main && f.held.length) {
-      const grip =
-        f.held.find(node => /hand_r|RightHand/i.test(node.parent?.name || '')) || f.held[0];
-      const band = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.063, 0.063, 0.11, 8),
-        new THREE.MeshLambertMaterial({ color: 0xdab770 }),
-      );
-      band.position.y = 0.125;
-      grip.add(band);
-      const stone = new THREE.Mesh(
-        new THREE.SphereGeometry(0.049, 6, 4),
-        new THREE.MeshBasicMaterial({ color: main.saga?.title ? 0xffba39 : gradeOf(main).col }),
-      );
-      stone.position.set(0, 0.125, 0.054);
-      grip.add(stone);
+      f.grip = f.held.find(node => /hand_r|RightHand/i.test(node.parent?.name || '')) || f.held[0];
+      f.stone = new THREE.Color(main.saga?.title ? 0xffba39 : gradeOf(main).col);
     }
-    f.ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.27, 0.34, 24),
-      new THREE.MeshBasicMaterial({
-        color: o.c.hero && o.c.col ? o.c.col : RCOL[o.c.role],
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-      }),
-    );
-    f.ring.rotation.x = -Math.PI / 2;
-    f.ring.position.y = 0.025;
-    g.add(f.ring);
+    f.ring = {
+      color: new THREE.Color(o.c.hero && o.c.col ? o.c.col : RCOL[o.c.role]),
+      visible: true,
+    };
     f.flow = d3Flow();
     g.add(f.flow);
   }
@@ -297,6 +232,7 @@ function d3Flow() {
     grp = new THREE.Group(),
     disc = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), mat(swirl)),
     rise = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 1.15, 16, 1, true), mat(streaks));
+  disc.renderOrder = rise.renderOrder = 0.75; // (over the rings, js/delve3dpaint.js)
   disc.rotation.x = -Math.PI / 2;
   disc.position.y = 0.03;
   rise.position.y = 0.6;
@@ -416,9 +352,29 @@ function d3Pose(o, f, dt, gdt) {
     f.g.position.y += f.style === 'cast' ? 0.11 * phase : 0;
   }
 }
+// Whether figure f, or its shadow, may be on the screen. Monsters are figures as soon as the party
+// can see them, which is further than the screen reaches.
+/** @type {{ eye: import('three').Frustum, at: import('three').Matrix4, ball: import('three').Sphere } | null} */
+let sight = null;
+function d3OnScreen(f, big = 1) {
+  have(D3);
+  have(sight);
+  const at = f.g.position,
+    // The light stands 7 high: the further off, the longer the shadow.
+    lamp = D3.sun ? null : D3.spot?.position,
+    far = lamp ? Math.hypot(at.x - lamp.x, at.z - lamp.z) : 3;
+  sight.ball.center.set(at.x, 0.6 * big, at.z);
+  sight.ball.radius = (1.6 + 0.35 * far) * big;
+  return sight.eye.intersectsSphere(sight.ball);
+}
 export function d3Figures(dt, gdt) {
   have(D3);
   const view = D3;
+  sight ||= { eye: new THREE.Frustum(), at: new THREE.Matrix4(), ball: new THREE.Sphere() };
+  sight.eye.setFromProjectionMatrix(
+    sight.at.multiplyMatrices(view.cam.projectionMatrix, view.cam.matrixWorldInverse),
+  );
+  for (const a of view.apart) a.g.visible = sight.eye.intersectsBox(a.box);
   const seen = new Set(),
     hv = R.pv && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
   R.units.forEach(u => {
@@ -443,6 +399,7 @@ export function d3Figures(dt, gdt) {
     f.held.forEach(h => (h.visible = tilt < 0.45));
     f.ring.visible = !u.dead && !sleeping;
     if (f.flow) d3FlowStep(u, f.flow, dt);
+    f.g.visible = d3OnScreen(f);
     const fade = u.hid > 0 ? 0.35 : hv && R.pv && !(rdist(u, R.pv.u) < hv.r) ? 0.45 : 1;
     f.mats.forEach(m => {
       m.transparent = fade < 1;
@@ -456,8 +413,8 @@ export function d3Figures(dt, gdt) {
     if (!f && !show) return;
     if (!f) view.figs.set(g, (f = d3MakeFig(g, true)));
     seen.add(g);
-    f.g.visible = show && !(g.dead && f.t && f.t.ghost);
     if (show) d3Pose(g, f, dt, gdt);
+    f.g.visible = show && !(g.dead && f.t && f.t.ghost) && d3OnScreen(f, g.boss ? 1.6 : 1);
   });
   // Shadow clones and summoned minions: a dark ghost of a champion.
   R.clones.forEach(k => {
@@ -471,10 +428,11 @@ export function d3Figures(dt, gdt) {
         m.opacity = 0.55;
         m.color = new THREE.Color(k.minion ? 0x6a8a68 : 0x5a4a8a);
       });
-      f.ring.material.color.set(k.minion ? '#9dff9a' : '#b69cff');
+      f.ring.color.set(k.minion ? '#9dff9a' : '#b69cff');
       view.figs.set(k, f);
     }
     d3Pose(k, f, dt, gdt);
+    f.g.visible = d3OnScreen(f);
   });
   for (const [o, f] of view.figs)
     if (!seen.has(o)) {
