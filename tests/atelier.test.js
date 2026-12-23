@@ -1,4 +1,4 @@
-const { withPage, started, wait3d, eq, ok } = require('./lib');
+const { withPage, newGame, started, wait3d, eq, ok } = require('./lib');
 const phone = { seed: 'style', viewport: { width: 680, height: 360 } };
 module.exports = {
   'appearance changes are local to the champion and survive reload': () =>
@@ -166,5 +166,23 @@ module.exports = {
         }),
         'hit flashes and fades target the equipped dyed shirt',
       );
+    }),
+  'on a sideways phone the figure and the choices show together': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+      await newGame(page, 0);
+      const r = await page.evaluate(() => {
+        UI.view = 'game';
+        appearance(allC()[0]);
+        const box = q => document.querySelector('#atelier ' + q).getBoundingClientRect(),
+          last = [...document.querySelectorAll('#atelier [data-key=cut]')]
+            .pop()
+            .getBoundingClientRect();
+        return [
+          box('.mirror').right <= box('.options').left + 1,
+          last.bottom <= box('footer').top,
+          box('.mirror').height > 128,
+        ];
+      });
+      eq(r, [true, true, true], 'side by side, every hairstyle in view, a bigger figure');
     }),
 };

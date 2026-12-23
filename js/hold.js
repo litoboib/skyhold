@@ -89,11 +89,20 @@ function favor(c, value) {
   j.rep = Math.min(100, Math.max(-100, j.rep + value));
   p.trust = Math.min(20, Math.max(-20, p.trust + value));
 }
+// A promise nobody can keep any more: a meal with, or a service for, someone who was dissolved.
+// (A companion who fell is honoured instead: recordLoss.)
+function outOfReach(q) {
+  if (!q || q.done || !q.who) return false;
+  return q.kind === 'meal'
+    ? !allC().some(x => x.name === q.who)
+    : q.kind === 'honor' && !S.fallen?.some(f => f.n === q.who);
+}
 export function ambition(c) {
   const [past, goal, kind] = origins[c.pers] || origins.Curious;
   const p = resident(c);
+  if (outOfReach(p.quest)) delete p.quest;
   if (p.quest) return { past, ...p.quest };
-  if (c.grief)
+  if (c.grief && S.fallen?.some(f => f.n === c.grief.n))
     return { past, kind: 'honor', goal: 'Hold a remembrance for ' + c.grief.n, who: c.grief.n };
   if (c.missedRuns >= 3) return { past, kind: 'victory', goal: 'Take me along on a winning run' };
   const rescue = c.memories?.find(m => m.kind === 'rescue');
@@ -121,14 +130,17 @@ export function townMeal(a, b) {
     }
   }
 }
+// Champion c has left the town for good: whoever they were courting or married to is single.
+export function partWays(c) {
+  const life = allC().find(x => x !== c && x.name === c.life?.partner)?.life;
+  if (!life || life.partner !== c.name) return;
+  delete life.partner;
+  delete life.married;
+}
 export function recordLoss(c) {
   const j = ledger(),
     p = resident(c);
-  const mate = allC().find(x => x.name === p.partner);
-  if (mate?.life) {
-    delete mate.life.partner;
-    delete mate.life.married;
-  }
+  partWays(c);
   for (const other of allC()) {
     const q = other.life?.quest;
     if (q && q.who === c.name && q.kind === 'meal' && !q.done) {
@@ -314,9 +326,10 @@ export function townAction(action, c, b, key = '') {
     if (h.held) return 'This service has already been held.';
     h.held = true;
     j.vigilUntil = worldNow() + playMs(600000);
+    // (A service is held once: those away keep their promise by it too.)
+    for (const member of people) progress(member, 'honor', key);
     const guests = people.filter(x => !isOut(x.name));
     for (const member of guests) {
-      progress(member, 'honor', key);
       if (member.grief?.n === key) member.rs = Math.min(100, (member.rs ?? 50) + 3);
     }
     return reportTown(

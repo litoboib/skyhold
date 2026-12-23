@@ -4,10 +4,10 @@ import { t } from './text.js';
 import { on } from './hooks.js';
 import { PARTY_MAX, RETRAIN } from './champions.js';
 import { BLD } from './buildings.js';
-import { S, afford, save } from './core.js';
+import { S, afford, save, allC } from './core.js';
 import { UI, byId } from './dom.js';
 import { wxNow } from './weather.js';
-import { allUnits, shortHanded, tryPromote } from './units.js';
+import { allUnits, promoInfo, shortHanded, tryPromote } from './units.js';
 import {
   bindSynth,
   codexHtml,
@@ -30,15 +30,46 @@ import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
 import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
-import { bindMap, mapHtml } from './map.js';
+import { bindMap, disarmFound, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
-import { appearance, heroCheck } from './hero.js';
+import { appearance, heroCheck, heroLostText, heroNews } from './hero.js';
 import { SET, saveSet } from './settings.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 import { worldNow } from './clock.js';
 import { townMoney, townPay } from './money.js';
 import { portalWaits } from './portal.js';
+import { askPromote, closeAsk } from './ask.js';
 
+// What was on screen at the last draw: which screen, and which champion's page.
+let screen = '';
+/** @type {{ c: Champion, i: number } | null} */
+let shown = null;
+// A question (promote, dissolve) or a button waiting for its second tap (buy, abandon the town)
+// waits no longer once the player has gone to another screen, and what the last tap did is not told
+// again there.
+function leaveScreen() {
+  const now = [UI.view, UI.tab, UI.tab === 'units' && (UI.ugrid || UI.usw)].join();
+  if (now === screen) return;
+  screen = now;
+  closeAsk();
+  UI.promoMsg = UI.sym = UI.smsg = UI.swmsg = '';
+  UI.scf = null;
+  disarmFound();
+}
+// The picked champion is kept by their place in the list. When someone above them leaves it (a
+// death on a trip into the Mist, say) the page stays with the same champion.
+function followUnit() {
+  const us = allUnits();
+  if (shown && UI.usel === shown.i && us[UI.usel]?.c !== shown.c) {
+    const { c } = shown,
+      j = us.findIndex(u => u.c === c);
+    if (j >= 0) UI.usel = j;
+    else closeAsk();
+  }
+  if (UI.usel >= us.length) UI.usel = 0;
+  const u = us[UI.usel];
+  shown = u ? { c: u.c, i: UI.usel } : null;
+}
 function lobbyDraw() {
   byId('journal-open').hidden = !S.started;
   byId('brand').hidden = !!S.started;
@@ -173,9 +204,11 @@ function tabs() {
             ) {
               UI.usw = false;
               UI.ugrid = false;
-              UI.imsg = noParty(
-                (u[UI.usel].loc === 'Reserve' ? u[UI.usel] : u[j]).c,
-                (u[UI.usel].loc === 'Reserve' ? u[j] : u[UI.usel]).c,
+              return refuse(
+                noParty(
+                  (u[UI.usel].loc === 'Reserve' ? u[UI.usel] : u[j]).c,
+                  (u[UI.usel].loc === 'Reserve' ? u[j] : u[UI.usel]).c,
+                ),
               );
             } else if (UI.usw && !UI.busy && u[j].loc !== u[UI.usel].loc) {
               const a = u[UI.usel],
@@ -195,7 +228,6 @@ function tabs() {
               UI.usel = j;
               UI.isel = null;
               UI.imsg = '';
-              UI.promoArm = false;
               UI.promoMsg = '';
             }
             draw();
@@ -206,27 +238,26 @@ function tabs() {
       pr.onclick = () => {
         const c = allUnits()[UI.usel] && allUnits()[UI.usel].c;
         if (!c) return;
-        if (!UI.promoArm) {
-          UI.promoArm = true;
+        const p = promoInfo(c);
+        if (!p) return;
+        askPromote(c, p.death, () => {
+          // (The town goes on while the question waits: this is for a champion still in it.)
+          const r = allC().includes(c) && tryPromote(c);
+          if (r) {
+            UI.promoMsg = r.msg;
+            if (r.died) UI.usel = 0;
+          }
           draw();
-          return;
-        }
-        UI.promoArm = false;
-        const r = tryPromote(c);
-        if (r) {
-          UI.promoMsg = r.msg;
-          if (r.died) UI.usel = 0;
-        }
-        draw();
+        });
       };
     const sw = g('sw');
     if (sw)
       sw.onclick = () => {
+        UI.swmsg = '';
         const u = allUnits()[UI.usel];
         if (u && u.loc === 'Reserve' && S.champs.length < PARTY_MAX && !UI.usw) {
           if (noParty(u.c)) {
-            UI.imsg = noParty(u.c);
-            draw();
+            refuse(noParty(u.c));
             return;
           }
           S.bench.splice(u.i, 1);
@@ -246,6 +277,7 @@ function tabs() {
         b =>
           (b.onclick = () => {
             UI.utab = b.dataset.ut || 'combat';
+            UI.imsg = '';
             draw();
           }),
       );
@@ -290,6 +322,14 @@ function tabs() {
     bindInv();
   }
 }
+// Says why the picked champion cannot join the party, by the button that asked.
+/** @param {string} why */
+function refuse(why) {
+  leaveScreen();
+  UI.swmsg = why;
+  draw();
+  byId('units').querySelector('.swno')?.scrollIntoView({ block: 'nearest' });
+}
 function banner() {
   if (!S.started) return '';
   return (
@@ -310,7 +350,8 @@ function tip() {
   if (shortHanded()) return t('tip.shortHanded');
   if (!UI.busy && S.champs.length < PARTY_MAX)
     return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });
-  if (S.report)
+  // (Word of the hero's death is told there too: that alone is no dungeon break.)
+  if (S.report && S.report !== heroLostText())
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
   if (S.trip) return t('trip.tip');
   if (S.last === 'loss') return t('tip.lost');
@@ -365,6 +406,9 @@ function keepScrolls() {
 on('redraw', () => draw());
 export function draw() {
   const scrollBack = keepScrolls();
+  leaveScreen();
+  followUnit();
+  heroNews();
   lostCheck();
   relFix();
   lodgeFix();

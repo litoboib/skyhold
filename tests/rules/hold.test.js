@@ -77,3 +77,21 @@ module.exports['workers earn wages, buy furniture once, and illness pauses their
     });
     eq(counts, [2, 7, true, 1], 'wallet');
   });
+
+module.exports['a service held while a friend is away keeps their promise too'] = () =>
+  withGame(town, async game => {
+    await game.evaluate(setup);
+    const r = await game.evaluate(() => {
+      const [a, b] = S.champs;
+      S.fallen = [{ n: 'Doran', r: 'Tank', L: 1 }];
+      for (const c of [a, b]) {
+        resident(c).quest = { kind: 'honor', goal: 'Hold a remembrance for Doran', who: 'Doran' };
+        c.grief = { n: 'Doran', h: 9 };
+        c.rs = 50;
+      }
+      S.exp = { team: [b.name], z: 'sp1', start: worldNow(), end: worldNow() + 9e9 };
+      townAction('honor', a, undefined, 'Doran');
+      return [!!a.life.quest.done, !!b.life.quest.done, a.rs, b.rs];
+    });
+    eq(r, [true, true, 53, 50], 'both promises kept; only those there take heart');
+  });

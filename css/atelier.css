@@ -219,3 +219,33 @@
     min-height: 0;
   }
 }
+/* On a phone held sideways the figure stands on the left and the choices scroll on the right, so
+   both show at once. */
+@media (max-height: 530px) and (min-width: 600px) {
+  #atelier[open] {
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) auto auto auto / minmax(0, 42%) minmax(0, 1fr);
+    width: min(94vw, 720px, 100vw - 2 * max(12px, var(--sl), var(--sr)));
+    height: 94dvh;
+    max-width: none;
+    overflow: hidden;
+  }
+  #atelier header,
+  #atelier footer {
+    grid-column: 1 / -1;
+  }
+  #atelier .mirror {
+    grid-area: 2 / 1 / 6 / 2;
+    height: auto;
+  }
+  #atelier nav,
+  #atelier .options,
+  #atelier .rig-note,
+  #atelier .err {
+    grid-column: 2;
+    min-width: 0;
+  }
+  #atelier .options {
+    overflow-y: auto;
+  }
+}

@@ -2,7 +2,7 @@
 import { on } from './hooks.js';
 import { t } from './text.js';
 import { JSK } from './buildings.js';
-import { RUN, S, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
+import { RUN, S, allC, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
 import { UI, applyText, byId } from './dom.js';
 import { applyAnimSetting } from './anim.js';
 import { wxNow } from './weather.js';
@@ -125,6 +125,9 @@ byId('tl').onclick = () => {
 byId('tu').onclick = () => {
   UI.tab = 'units';
   UI.ugrid = true;
+  UI.usw = false;
+  UI.isel = null;
+  UI.imsg = '';
   draw();
 };
 byId('ts').onclick = () => {
@@ -203,7 +206,11 @@ setInterval(() => {
 }, 30000);
 // The trip into the Mist carries on while the player is in town (js/trip.js).
 setInterval(() => {
-  if (!document.hidden) tripTick();
+  if (document.hidden) return;
+  const home = allC().length;
+  tripTick();
+  // Someone fell out there: no screen goes on showing them.
+  if (allC().length !== home) draw();
 }, 500);
 // With nobody left alive the days fly by, until the portal brings someone (js/portal.js).
 setInterval(() => {

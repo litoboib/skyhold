@@ -370,6 +370,7 @@ function mistOffer(full) {
         </details></div><button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button>`);
 }
 let abandon = false;
+export const disarmFound = () => (abandon = false);
 const packing = {
   region: 'woods',
   fed: TRIP.days,
@@ -521,7 +522,6 @@ export function act(a) {
   } else if (a === 'opensy') {
     UI.tab = 'synth';
     UI.msel = null;
-    UI.syc = false;
     UI.sym = '';
     window.scrollTo(0, 0);
   } else if (a === 'build' || a === 'up') {

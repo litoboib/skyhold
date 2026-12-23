@@ -492,6 +492,9 @@ body:has(#save-warning:not([hidden])) {
     font-size: 17px;
     line-height: 1;
   }
+  #stashv .doll .sl small {
+    font-size: min(calc(9.5px * var(--ts, 1)), 11px);
+  }
   #stashv .dfig {
     min-height: 0;
   }
