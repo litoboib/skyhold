@@ -1,7 +1,8 @@
 // Building data: the town's buildings, the lodge, town jobs, rooms and furniture inside
 // buildings, and the Magic Tower.
 // The town's buildings. cat: its category (BLD_CAT). e: icon. n: name. d: what it does.
-// c: what level 1 costs (bcost() in js/town.js scales it for higher levels).
+// c: what level 1 costs (bcost() in js/town.js scales it for higher levels). top: its highest
+// level, if not 10.
 export const BLD_CAT = {
   war: 'Military',
   make: 'Production',
@@ -30,6 +31,22 @@ export const BLD = {
     n: 'Farm',
     d: 'Farmers grow food for the lodge kitchen',
     c: { wood: 15, stone: 5 },
+  },
+  garden: {
+    cat: 'make',
+    e: '🌿',
+    n: 'Herb garden',
+    d: 'A gardener grows 6 herbs a day for potions',
+    c: { wood: 15, stone: 5 },
+    top: 1,
+  },
+  quarry: {
+    cat: 'make',
+    e: '⛏️',
+    n: 'Quarry',
+    d: 'A quarry worker digs 6 ore a day for the smithy',
+    c: { wood: 15, stone: 10 },
+    top: 1,
   },
   smithy: {
     cat: 'make',
@@ -82,7 +99,6 @@ export const BLD_IDEAS = {
   stables: { cat: 'make', n: 'Stables', d: 'Expeditions travel farther and come back sooner.' },
   dock: { cat: 'make', n: 'Sky dock', d: 'Fishers catch sky-fish for the pantry.' },
   mill: { cat: 'make', n: 'Lumber mill', d: 'Turns wood into planks for better buildings.' },
-  quarry: { cat: 'make', n: 'Quarry', d: 'Steady stone and ore from the hills outside town.' },
   granary: { cat: 'make', n: 'Granary', d: 'Stores more food so the lodge never goes hungry.' },
   alchemist: {
     cat: 'arcane',
@@ -98,6 +114,9 @@ export const BLD_IDEAS = {
 };
 export const AMEN = ['Bunk rooms', 'Dining hall', 'Bathhouse', 'Training yard', 'Sky garden'],
   MEALS = ['Simple stew', 'Hearty roast', 'Spiced feast', 'Skyfruit banquet', 'Royal banquet'];
+// The jobs. steady: what one day's work brings in of `res`, whoever does it and at any level (the
+// others are worked out in prodHour(), js/town.js). max: the most workers, if fewer than usual.
+/** @type {Record<string, Job>} */
 export const JOB = {
   farm: {
     t: 'Farmer',
@@ -105,6 +124,26 @@ export const JOB = {
     info: 'Farmers grow food. Each fed lodge resident eats 1 food per hour, so keep the pantry stocked.',
     rate: { x: 3, dec: 1, unit: ' 🌾/h' },
     made: { floor: true, unit: ' 🌾' },
+  },
+  garden: {
+    t: 'Gardener',
+    e: '🧑‍🌾',
+    info: 'A gardener grows 6 herbs for each full day of work. Brewers turn herbs into healing potions.',
+    res: 'herbs',
+    steady: 6,
+    max: 1,
+    rate: { x: 6, unit: ' 🌿/day' },
+    made: { floor: true, unit: ' 🌿' },
+  },
+  quarry: {
+    t: 'Quarry worker',
+    e: '👷',
+    info: 'A quarry worker digs 6 ore for each full day of work. Blacksmiths turn ore into gear, and enchanters need it too.',
+    res: 'ore',
+    steady: 6,
+    max: 1,
+    rate: { x: 6, unit: ' ⛏️/day' },
+    made: { floor: true, unit: ' ⛏️' },
   },
   smithy: {
     t: 'Blacksmith',
@@ -289,6 +328,87 @@ export const ROOMS = {
         job: 1,
         act: 'openwk',
       },
+    ],
+  },
+  garden: {
+    wall: '#5f7350',
+    floor: '#8a7a55',
+    props: [
+      {
+        e: '🌿',
+        n: 'Drying shelf',
+        x: 30,
+        y: 40,
+        w: 110,
+        h: 46,
+        c: '#6b4f36',
+        say: 'Bundles hang here until a brewer comes for them. Two herbs make one potion.',
+      },
+      { e: '🪴', n: 'Potted plants', x: 290, y: 90, w: 44, h: 44, c: '#5a7a4a' },
+      {
+        e: '🌿',
+        n: 'Herb table',
+        x: 130,
+        y: 180,
+        w: 100,
+        h: 44,
+        c: '#7a5a3a',
+        job: 1,
+        act: 'openwk',
+      },
+      {
+        e: '🪣',
+        n: 'Rain barrel',
+        x: 20,
+        y: 200,
+        w: 44,
+        h: 44,
+        c: '#4f6b7a',
+        job: 1,
+        say: 'Rainwater for the beds.',
+      },
+      { e: '💐', n: 'Flower pots', x: 290, y: 230, w: 44, h: 44, c: '#5a7a4a' },
+      { e: '🪑', n: 'Bench', x: 40, y: 310, w: 90, h: 34, c: '#6b4f36', rest: 1 },
+    ],
+  },
+  quarry: {
+    wall: '#66625c',
+    floor: '#7d7468',
+    props: [
+      {
+        e: '⛏️',
+        n: 'Ore bin',
+        x: 30,
+        y: 90,
+        w: 60,
+        h: 60,
+        c: '#5d5a66',
+        job: 1,
+        say: 'The day’s ore, ready for the smithy. Each piece of gear takes 3.',
+      },
+      {
+        e: '⛏️',
+        n: 'Sorting table',
+        x: 140,
+        y: 190,
+        w: 100,
+        h: 44,
+        c: '#7a5a3a',
+        job: 1,
+        act: 'openwk',
+      },
+      {
+        e: '🛠️',
+        n: 'Tool rack',
+        x: 300,
+        y: 80,
+        w: 40,
+        h: 110,
+        c: '#6b4f36',
+        say: 'Picks, wedges and a very large hammer.',
+      },
+      { e: '📦', n: 'Crates', x: 270, y: 250, w: 60, h: 60, c: '#a6784a' },
+      { e: '🪑', n: 'Bench', x: 40, y: 290, w: 90, h: 34, c: '#6b4f36', rest: 1 },
     ],
   },
   smithy: {
@@ -620,10 +740,27 @@ export const TOWER = {
     },
   ],
 };
-export const JSK = { farm: 'farm', smithy: 'smith', apoth: 'brew', tower: 'arcane' };
+export const JSK = {
+  farm: 'farm',
+  garden: 'herb',
+  quarry: 'quarry',
+  smithy: 'smith',
+  apoth: 'brew',
+  tower: 'arcane',
+};
 export const SKL = {
   farm: { e: '🌾', n: 'Farming', fx: 'Each level makes farm work 10% faster.' },
   cook: { e: '🍳', n: 'Cooking', fx: 'Every 2 levels, a chef can feed 1 more lodge resident.' },
+  herb: {
+    e: '🌿',
+    n: 'Herb growing',
+    fx: 'Hours worked in the herb garden. It gives 6 herbs a day at any level, for now.',
+  },
+  quarry: {
+    e: '⛏️',
+    n: 'Quarrying',
+    fx: 'Hours worked in the quarry. It gives 6 ore a day at any level, for now.',
+  },
   smith: { e: '🔨', n: 'Smithing', fx: 'Each level makes smithy work 10% faster.' },
   brew: { e: '⚗️', n: 'Brewing', fx: 'Each level makes brewing 10% faster.' },
   guard: {

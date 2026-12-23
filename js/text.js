@@ -159,6 +159,17 @@ export const TEXT = {
 
   // ---------- saves (js/core.js, js/main.js) ----------
   'save.retry': 'Retry save',
+  'save.again': 'Try again',
+  'save.window': 'Skyhold is open in another window',
+  'save.windowAbout':
+    'Only one window plays at a time, so this one has stopped. Your town carries on in the other.',
+  'save.here': 'Play here instead',
+  'save.warning.none':
+    'This phone does not let Skyhold save (a private window, perhaps). You can play, but your town is gone once you close it.',
+  'save.warning.death':
+    'This phone cannot save {name}’s death. Free some space, then tap Try again.',
+  'save.warning.start':
+    'Skyhold did not start properly: nothing you do now is saved, and whoever falls stays dead. Reload to play on.',
   'save.warning.read':
     'Storage unavailable. Enable site storage and reopen Skyhold. Progress here cannot be saved.',
   'save.warning.write':
@@ -173,6 +184,8 @@ export const TEXT = {
     'Your saved town was missing or damaged. Skyhold recovered the latest available backup.',
   'save.broken':
     'Your saved town could not be read, so a new one was started. Damaged data has been kept for recovery.',
+
+  'save.fell': '{names} fell before the game closed. The town remembers them.',
 
   // ---------- the crash screen (js/crash.js) ----------
   'crash.title': 'Something went wrong',
@@ -390,13 +403,11 @@ export const TEXT = {
   'skills.craftAbout':
     'Trained on the job: a level per 24 hours worked, up to level 10. Current job: {job}.',
   'synth.about':
-    'Dissolve spare champions into ✨ star essence. Higher stars, better tiers and deeper climbs give more. Star essence will be used to promote champions in a later update.',
+    'Dissolve spare champions into ✨ star essence. Higher stars, better tiers and deeper climbs give more. Star essence pays for star promotions.',
   'synth.have': 'You have {n} star essence.',
   'synth.pick': 'Champions to dissolve',
   'synth.only': 'Only reserve champions can be dissolved. Summon more at The Inn.',
   'synth.gain': 'Essence gained: ✨ {n}',
-  'synth.confirmMany': 'Tap again to dissolve {n} champions',
-  'synth.confirmOne': 'Tap again to dissolve {n} champion',
   'synth.go': 'Synthesize',
   'synth.gone': 'Dissolved champions are gone for good. Their gear moves to your stash.',
   'promo.max': 'This champion is at the highest star tier.',
@@ -406,12 +417,21 @@ export const TEXT = {
   'promo.now': 'now {level}',
   'promo.chances':
     'Chances: ✨ {ok}% success · {fail}% failure (cost lost) · 💀 {death}% the champion dies',
-  'promo.confirm': "Tap again: risk {name}'s life",
   'promo.go': 'Attempt promotion',
   'promo.died':
     '💀 The promotion rite overwhelmed {name}. They did not survive. Their gear was moved to your stash.',
   'promo.success': '✨ Success! {name} rose to {star}★.',
   'promo.failed': 'The rite failed. {name} stays {star}★, and the materials are spent.',
+  // The questions before something that cannot be undone (js/ask.js).
+  'ask.promo': 'Risk {name}’s life for {star}★?',
+  'ask.promoWhy':
+    '{name} dies in {death} of 100 attempts, and the dead do not come back. The materials are spent either way.',
+  'ask.promoYes': 'Yes, risk it',
+  'ask.promoNo': 'No, not now',
+  'ask.dissolve': 'Dissolve {names}?',
+  'ask.dissolveMany': 'Dissolve {n} champions?',
+  'ask.dissolveYes': 'Yes, dissolve',
+  'ask.dissolveNo': 'No, keep them',
   'lost.title': 'The town has fallen',
   'lost.one':
     'Your last champion is gone, and there is not enough gold to call another. {n} champion died for this town, which reached dungeon level {level}.',
@@ -549,6 +569,7 @@ export const TEXT = {
   'hero.why.element': 'Choose an element.',
   'hero.why.skill': 'Choose a skill.',
   'hero.why.full': 'Your party and reserve are full. Make room first.',
+  'hero.lost': '{name}, your hero, has fallen. Your champions carry on without them.',
 
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
   'raid.unguarded':
@@ -727,7 +748,7 @@ export const TEXT = {
   'raid.mist.woken': 'Woken by an attack',
   'raid.mist.rested': 'Rested · fatigue reduced',
   'raid.mist.exhausted': 'Exhausted · attacks 20% slower until rested',
-  'raid.mist.gathered': '+{wood} wood · +{stone} stone',
+  'raid.mist.gathered': '{what}',
   'raid.mist.found': 'Found {item} · survive to keep it',
   // ---------- a trip into the Mist (js/trip.js, js/tripmind.js, js/tripview.js) ----------
   'trip.dh': '{d}d {h}h',
@@ -953,6 +974,8 @@ export const TEXT = {
   'work.chef': 'Lodge chef',
   'work.exploring': 'Exploring the wilds',
   'work.isExploring': '{name} is out exploring the wilds.',
+  'work.noChange':
+    '{name} is out exploring the wilds. Their gear stays as it is until they are home.',
   'work.at': '{job} at the {place}',
   'work.free': 'None · free time: {what}',
   'work.gone': 'Building gone',
@@ -972,6 +995,8 @@ export const TEXT = {
   'work.blueprint': 'The tower is still a blueprint: planned wings will open in future updates.',
   'work.note':
     'Only reserve champions can work. Higher-star champions work faster, and workers speed up with experience: their skill rises a level every 24 hours worked, up to level 10.',
+  'work.steady':
+    'Only reserve champions can work. This is steady work: one worker is enough, and a day of it brings in the same whoever does it and whatever the weather.',
   'work.moreSlots': 'Upgrade this building to open more worker slots.',
   'work.started': '{name} started work as {who}.',
   'work.stopped': '{name} stopped working.',
@@ -1160,6 +1185,7 @@ export const TEXT = {
   'sq.zoomOut': 'Zoom out',
   'sq.resetView': 'Face north again',
   'sq.lot': 'Empty lot',
+  'sq.wrecked': '{name} · Wrecked',
   'sq.place.chamber': '✨ The Inn · summoning',
   'sq.place.synth': '🔮 Enchanter · synthesizer',
   'sq.place.guard': '🛡️ Town Hall · guard',

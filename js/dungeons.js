@@ -119,6 +119,10 @@ export const TRIP = {
   // The outskirts fill again: hours until a slain monster (never a boss) or an emptied gathering
   // site is back, once no champion is within `far` of it.
   refill: { hours: 48, far: 500 },
+  // Herbs and ore at each gathering site, beside its wood and stone (5 near the wall, 5 more for
+  // each zone deeper): this many per zone, only whole ones, so ore starts in the second zone.
+  // A normal trip brings home about 20 herbs and 10 ore (they weigh half as much: js/pack.js).
+  finds: { herbs: 1, ore: 0.5 },
   // Landing just outside the town's wall: how far from it, and how far from the nearest camp.
   land: { wall: 60, side: 70, camp: 250 },
   step: 0.05, // seconds of battle in one step while the player is elsewhere

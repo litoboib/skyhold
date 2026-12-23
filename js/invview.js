@@ -40,6 +40,7 @@ import {
 import { figMount, figPic } from './fig3d.js';
 import { heroTag } from './hero.js';
 import { isOut } from './wildgate.js';
+import { inMist } from './trip.js';
 import { draw } from './ui.js';
 
 // Which slots stand on each side of the figure.
@@ -219,7 +220,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
   // Nobody can hand gear to, or take it from, someone who is out of the town.
   const away = () => {
     if (!isOut(c.name)) return false;
-    UI.imsg = t('trip.noChange', { name: c.name });
+    UI.imsg = t(inMist(c.name) ? 'trip.noChange' : 'work.noChange', { name: c.name });
     UI.isel = null;
     emit('redraw');
     return true;

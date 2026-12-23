@@ -8,13 +8,12 @@
 // whether anyone watches, and closing the game stops the trip like everything else.
 import { t } from './text.js';
 import { emit, hush } from './hooks.js';
-import { ROLE } from './champions.js';
 import { TRIP } from './dungeons.js';
 import { RUN, S, allC, rand, save } from './core.js';
 import { CLOCK, clockHeld, worldNow } from './clock.js';
 import { gradeName, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
-import { recordLoss } from './hold.js';
+import { bury, fellHow } from './burial.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
 import { wearParty } from './wear.js';
@@ -103,12 +102,12 @@ export function tripLeave() {
 export function tripRun(smooth = false) {
   const r = run,
     m = r.mist;
-  // Paused in the field: what is owed waits too.
-  if (watching() && !r.speed) return;
+  // Paused in the field, or until a death is written down: what is owed waits too.
+  if ((watching() && !r.speed) || RUN.hold) return;
   const now = worldNow();
   m.owed = (m.owed || 0) + Math.max(0, now - m.at) / 1000 / CLOCK.speed;
   m.at = now;
-  for (let n = 0; n < TRIP.burst && !r.over && m.owed > 1e-6; n++) {
+  for (let n = 0; n < TRIP.burst && !r.over && !RUN.hold && m.owed > 1e-6; n++) {
     if (!smooth && m.owed < TRIP.step - 1e-6) break;
     const dt = Math.min(TRIP.step, m.owed);
     m.owed -= dt;
@@ -155,14 +154,17 @@ export function tripAmbush(/** @type {any} */ r, /** @type {any[]} */ alive) {
 export function buryFallen(/** @type {any} */ r) {
   const dead = r.units.filter((/** @type {any} */ u) => u.dead && !u.buried);
   if (!dead.length) return;
+  bury(
+    dead.map((/** @type {any} */ u) => u.c),
+    c =>
+      fellHow(
+        r,
+        dead.find((/** @type {any} */ u) => u.c === c),
+      ),
+  );
   for (const u of dead) {
     u.buried = true;
     const c = u.c;
-    S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], L: 1 });
-    S.champs = S.champs.filter(x => x.name !== c.name);
-    S.bench = (S.bench || []).filter(x => x.name !== c.name);
-    if (S.trip) S.trip.team = S.trip.team.filter(n => n !== c.name);
-    recordLoss(c);
     r.mist.grief = (r.mist.grief || []).concat(griefFor(c.name, 1)).slice(0, 3);
     // (Someone who starved has already been told of.)
     if (!(u.hunger <= 0)) note(r, t('raid.fell', { name: c.name }));
@@ -183,6 +185,8 @@ export function tripFinish(/** @type {boolean} */ win) {
     S.manaCrystals = (S.manaCrystals || 0) + m.crystals;
     S.res.wood += m.wood;
     S.res.stone += m.stone;
+    S.res.herbs += m.herbs;
+    S.res.ore += m.ore;
     m.gear.forEach((/** @type {Item} */ it) => stashAdd(it));
   }
   const names = (/** @type {boolean} */ dead) =>
@@ -210,6 +214,8 @@ export function tripFinish(/** @type {boolean} */ win) {
     crystals: win ? m.crystals : 0,
     wood: win ? m.wood : 0,
     stone: win ? m.stone : 0,
+    herbs: win ? m.herbs : 0,
+    ore: win ? m.ore : 0,
     gear: win ? m.gear.map(gradeName) : [],
     kills: r.killed,
     rest: m.short ? 0 : TRIP.rest,

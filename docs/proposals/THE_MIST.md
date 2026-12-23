@@ -188,7 +188,8 @@ game easier.
   camping), each champion doing the job of their class (tank, healer and so on), with you
   dropping in to steer, fight and choose.
 - **C. Lucky portals — decided:** they lead to secret bosses (details from the owner later).
-- **D. Tax.** Decided: paid in mana crystals, the only currency. Open: how much and how often.
+- **D. Tax.** Decided: paid in mana crystals, the only currency: 7 every 7 days
+  (NEXT_DECISIONS.md, question 2).
 - **E. Wildgate expeditions — decided:** removed.
 - **F. District unlocks — decided:** by the story; as the champions learn more, more of the
   town opens to be discovered.
@@ -199,7 +200,7 @@ game easier.
   the same level 3 entrance; a party
   can go back to earlier levels. Every zone is open from the start, but each is large, so far
   zones are a long walk. No crossing sideways below level 1. The mist is about 10 levels deep. Still open: what lies below level 3.
-- **I. The story.** Not made yet (who tells it, and what the mist really is).
+- **I. The story — decided:** those who went before (NEXT_DECISIONS.md, question 7).
 - **G. Losing everyone — decided:** the town does not fall. Whenever it has gathered enough mana
-  crystals, it summons new champions through the portal on its own. Open: what happens if every
-  champion is dead and the town has too few crystals to summon?
+  crystals, it summons new champions through the portal on its own. With fewer than
+  three alive, the portal fills itself (NEXT_DECISIONS.md, question 4).

@@ -23,9 +23,11 @@ module.exports = {
   ],
   // What happens: the save, battles, the town, champions, items.
   rules: [
+    'burial.js',
     'clock.js',
     'combat.js',
     'core.js',
+    'deathnote.js',
     'defenses.js',
     'delve.js',
     'hooks.js',
@@ -34,6 +36,7 @@ module.exports = {
     'lodge.js',
     'raid.js',
     'mist.js',
+    'money.js',
     'pack.js',
     'wear.js',
     'contracts.js',

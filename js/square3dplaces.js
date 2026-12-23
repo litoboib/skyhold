@@ -18,6 +18,8 @@ const ROOF = /** @type {Record<string, string>} */ ({
   barracks: '#56636e',
   workshop: '#7a5a3a',
   farm: '#c4a256',
+  garden: '#6f8f4a',
+  quarry: '#7d7a74',
   smithy: '#4e4440',
   apoth: '#4f6b5a',
   watch: '#6a6058',
@@ -231,6 +233,16 @@ function nameOf(/** @type {any} */ q) {
   return t('sq.place.' + q.key);
 }
 
+// Keep the panel name unchanged. Its repair message already says what happened.
+function buildingTag(/** @type {any} */ q) {
+  const building = q.key === 'lodge' ? S.lodge : q.p;
+  if (building && building.hp <= 0) {
+    const name = q.p ? BLD[q.p.k].n : t('map.lodge');
+    return tag(t('sq.wrecked', { name }));
+  }
+  return tag(nameOf(q));
+}
+
 /** The places as built now, the group that draws the lots and the portal, and what they show. */
 export const SBP = {
   /** @type {SbPlace[]} */
@@ -281,7 +293,7 @@ export function sbPlaces(/** @type {any} */ scene) {
     // A fixed place, in the building it moved into.
     if (typeof q.key === 'string' && spot.model && spot.m) {
       const s = modelSpot(spot.model, spot.m);
-      add({ q, ...s, tag: tag(nameOf(q)) }, s.box.max.y + 0.9);
+      add({ q, ...s, tag: buildingTag(q) }, s.box.max.y + 0.9);
       continue;
     }
     if (q.key === 'portal') {
@@ -313,7 +325,7 @@ export function sbPlaces(/** @type {any} */ scene) {
     // A plot: in its own Stonebridge building (the first of its kind), else on its lot.
     if (q.p && spot.model && spot.m) {
       const s = modelSpot(spot.model, spot.m);
-      add({ q, ...s, tag: tag(nameOf(q)) }, s.box.max.y + 0.9);
+      add({ q, ...s, tag: buildingTag(q) }, s.box.max.y + 0.9);
       q.inLot = false;
     }
     const lot = spot.lot;
@@ -351,7 +363,7 @@ export function sbPlaces(/** @type {any} */ scene) {
         q,
         box,
         door: [door.x, door.z],
-        tag: tag(nameOf(q)),
+        tag: buildingTag(q),
       },
       top + 0.6,
     );

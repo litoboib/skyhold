@@ -317,7 +317,8 @@ export function raidOpen() {
     // Asked for first, so one bad frame cannot freeze the battle (closing it cancels this).
     R.raf = requestAnimationFrame(loop);
     if (gfxSkip(now, R.last, true)) return;
-    const dt = Math.min(0.05, (now - R.last) / 1000);
+    // (The first frame's time can be from before the battle opened, on a slow phone.)
+    const dt = Math.min(0.05, Math.max(0, now - R.last) / 1000);
     R.last = now;
     if (!R.mist) for (let i = 0; i < R.speed; i++) raidStep(dt);
     else if (trip()) tripRun(true);

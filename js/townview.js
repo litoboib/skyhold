@@ -29,7 +29,9 @@ export function workHtml() {
     B = BLD[p.k],
     ws = (p.w || []).map(n => (S.bench || []).find(c => c.name === n)).filter(Boolean),
     sl = slots(p),
-    rate = ws.reduce((a, c) => a + wSpeed(c, JSK[p.k]), 0) * (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
+    rate = J.steady
+      ? ws.length
+      : ws.reduce((a, c) => a + wSpeed(c, JSK[p.k]), 0) * (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
   let h = `<div class="sth"><h2 style="margin:0">${B.e} ${B.n} · ${t('walk.lv', { l: p.l })}</h2><button class="chip" id="wkb">${t('wild.backToTown')}</button></div><p class="syp">${J.info}</p>`;
   if (UI.wmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.wmsg}</div>`;
   h += `<div class="lgs"><div><b>${ws.length}/${sl}</b><small>${t('work.workers')}</small></div><div><b>${jobRate(J.rate, rate)}</b><small>${t('work.output')}</small></div><div><b>${jobMade(J.made, p.made)}</b><small>${t('work.made')}</small></div></div>`;
@@ -67,7 +69,10 @@ export function workHtml() {
         .join('') +
       `</div><p class="syp">${t('work.blueprint')}</p>` +
       enchHtml(p, ws);
-  return h + `<p class="syp">${t('work.note')}${sl < 3 ? ' ' + t('work.moreSlots') : ''}</p>`;
+  return (
+    h +
+    `<p class="syp">${t(J.steady ? 'work.steady' : 'work.note')}${sl < 3 && !J.max ? ' ' + t('work.moreSlots') : ''}</p>`
+  );
 }
 export function enchHtml(p, ws) {
   const W = TOWER.wings.find(w => w.k === 'enchant');

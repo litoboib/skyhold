@@ -1,23 +1,32 @@
 // Battles on their screen: the camera, the party's bars and badges, the buttons and the aiming.
 // The fighting itself is checked in tests/rules/battle.test.js.
-const { withPage, newGame, ok, eq, noErrors } = require('./lib'),
+const { withPage, newGame, camStill, ok, eq, noErrors } = require('./lib'),
   { party, runOut } = require('./party');
 
-// The 3D camera eases after its target; wait until it has stopped (the battle paused first).
-const camStill = page =>
-  page.waitForFunction(
-    () => {
-      const l = window.D3 && D3.look,
-        k = l ? l.x.toFixed(1) + ',' + l.z.toFixed(1) : '';
-      const still = !!l && window.lastLook === k;
-      window.lastLook = k;
-      return still;
-    },
-    null,
-    { polling: 300, timeout: 60000 },
-  );
+// The battle's 3D camera has come to rest (the battle paused first).
+const lookStill = page => camStill(page, () => (D3?.look ? [D3.look.x, D3.look.z] : null));
 
 module.exports = {
+  // A phone that was busy opening the battle gives its first frame a time from before that.
+  'a first frame from before the battle opened does not turn its clock back': () =>
+    withPage({ seed: 'late-frame' }, async page => {
+      await newGame(page, 2);
+      const r = await page.evaluate(() => {
+        SET.t3d = false;
+        const raf = window.requestAnimationFrame;
+        let frame = null;
+        window.requestAnimationFrame = f => ((frame = f), 0);
+        fight(1);
+        window.requestAnimationFrame = raf;
+        const u = R.units[1];
+        u.saved = 1;
+        raidHurtUnit(u, 1e9, R.gobs[0], ''); // a puff of dust, drawn by its age
+        const age = Math.max(...R.fx.map(f => f.t));
+        frame(R.last - 900);
+        return [R.t >= 0, Math.max(...R.fx.map(f => f.t)) <= age];
+      });
+      eq(r, [true, true], 'the fight and its effects do not run backwards');
+    }),
   'a dungeon break can be held off': () =>
     withPage(async page => {
       const r = await page.evaluate(
@@ -204,7 +213,7 @@ module.exports = {
         await page.waitForFunction(() => window.R && R.t > 0.5);
         // Paused, so a slow drag on a busy test machine is not mistaken for the party walking.
         await page.evaluate(() => (R.speed = 0));
-        await camStill(page);
+        await lookStill(page);
         // Where the camera looks, in map units (the 3D view's target, else the flat map's centre).
         const cam = () =>
           page.evaluate(() =>
@@ -248,7 +257,7 @@ module.exports = {
           raidSelect(u);
           return { u: { x: u.x, y: u.y }, L: { x: L.x, y: L.y } };
         });
-        await page.waitForTimeout(2500);
+        await lookStill(page);
         const c = await cam();
         ok(
           Math.abs(c.x - at.u.x) < Math.abs(c.x - at.L.x) || Math.abs(at.u.x - at.L.x) < 40,
@@ -304,7 +313,7 @@ module.exports = {
           }
         });
       });
-      await camStill(page);
+      await lookStill(page);
       await page.waitForFunction(() => (D3.scr || []).some(s => s.o === window.testMon));
       const at = await page.evaluate(() => {
           const s = D3.scr.find(s => s.o === window.testMon),
