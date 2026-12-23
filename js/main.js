@@ -15,6 +15,7 @@ import { checkBreak, defFix, left } from './defenses.js';
 import { claimRelic, partyCap } from './combat.js';
 import { buryLeft } from './burial.js';
 import { recoverMist } from './mistrecovery.js';
+import { backToWork } from './posts.js';
 import { R, maybeDefend } from './raid.js';
 import { skipDays } from './portal.js';
 import { trip, tripTick, watching } from './trip.js';
@@ -175,6 +176,7 @@ climbFix();
 UI.sel = partyCap();
 draw();
 recoverMist();
+backToWork(); // (a battle that was on when the game closed is over)
 finishLoad();
 maybeDefend();
 // The world only moves while the game is in view (js/clock.js): putting it away stops the clock,

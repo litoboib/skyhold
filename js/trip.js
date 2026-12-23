@@ -17,6 +17,7 @@ import { bury } from './burial.js';
 import { tripPay } from './money.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
+import { backToWork } from './posts.js';
 import { wearParty } from './wear.js';
 import { dispatchHunt } from './mistfoes.js';
 import { huntersAt } from './camping.js';
@@ -203,6 +204,8 @@ export function tripFinish(/** @type {boolean} */ win) {
   // A trip from before trips lasted days asks no rest, as it did when they set out.
   if (!m.short)
     for (const c of allC()) if (home.includes(c.name)) c.restUntil = worldNow() + TRIP.rest * DAY;
+  // Each new level of the inn asks for trips brought home (js/lodge.js).
+  if (win && !m.short) S.tripsHome = (S.tripsHome || 0) + 1;
   delete S.trip;
   delete S.mistRun;
   S.last = win ? 'win' : 'loss';
@@ -223,6 +226,7 @@ export function tripFinish(/** @type {boolean} */ win) {
     notes: [contract, after, ...(m.grief || [])].filter(Boolean),
   };
   if (seen) RUN.busy = false;
+  backToWork(home);
   save();
   emit('sound', win ? 'win' : 'lose');
   emit('raid:hud', true);

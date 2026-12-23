@@ -117,6 +117,7 @@ export function validIsland(s) {
   )
     return false;
   if (def != null && !list(def.guards, g => record(g) && name(g.n))) return false;
+  if (s.posts != null && !list(s.posts, p => record(p) && name(p.n) && name(p.at))) return false;
   if (
     exp != null &&
     !(list(exp.team, name) && name(exp.z) && Number.isFinite(exp.start) && Number.isFinite(exp.end))

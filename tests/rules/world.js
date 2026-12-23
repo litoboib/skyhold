@@ -67,6 +67,7 @@ function start() {
   on('redraw', tidy);
   tidy();
   recoverMist();
+  backToWork();
   finishLoad();
   maybeDefend();
 }

@@ -4,16 +4,17 @@ import { ELS } from './champions.js';
 import { BLD, JOB, JSK, SKL, TOWER } from './buildings.js';
 import { ENCHANT } from './gear.js';
 import { RESI } from './life.js';
-import { S, afford, save } from './core.js';
+import { S, afford, allC, save } from './core.js';
 import { UI } from './dom.js';
 import { wxMul } from './weather.js';
 import { fearful, resolve } from './units.js';
 import { ico } from './unitsview.js';
 import { isCon, itemIcon, itemSub, runeTxt } from './inventory.js';
 import { gradeCss } from './invview.js';
-import { expEligible } from './wildgate.js';
+import { jobEligible } from './wildgate.js';
+import { dropPost, waiting } from './posts.js';
 import { draw } from './ui.js';
-import { an, enchant, enchChance, enchCost, jLv, slots, wRank, wSpeed } from './town.js';
+import { an, enchant, enchChance, enchCost, jLv, jobNote, slots, wRank, wSpeed } from './town.js';
 
 // A job's output per hour and its total so far, worded from the plain numbers in JOB.
 /** @param {{ x?: number, dec?: number, unit?: string, text?: string }} f @param {number} r */
@@ -21,13 +22,22 @@ const jobRate = (f, r) => f.text || ((f.x || 0) * r).toFixed(f.dec || 0) + (f.un
 /** @param {{ floor?: boolean, unit?: string }} f @param {number | undefined} made */
 const jobMade = (f, made) => (f.floor ? Math.floor(made || 0) : made || 0) + (f.unit || '');
 
+/** Under a champion who could take a job: resting from a trip, or in the party. */
+/** @param {Champion} c */
+export const pickNote = c => (jobNote(c) ? `<small><b>${jobNote(c)}</b></small>` : '');
+/** On an empty post, and over the list of who could take it: who it waits for (js/posts.js). */
+/** @param {Post | undefined} p */
+export const waitTxt = p => (p ? t('work.waits', { name: p.n }) : '');
+/** @param {Post | undefined} p */
+export const waitNote = p => (p ? `<p class="syp">${t('work.waitsNote', { name: p.n })}</p>` : '');
 export function workHtml() {
   const p = UI.wk == null ? null : S.plots[UI.wk];
   if (!p || !JOB[p.k])
     return `<div class="sth"><h2 style="margin:0">${t('work.gone')}</h2><button class="chip" id="wkb">${t('wild.backToTown')}</button></div>`;
   const J = JOB[p.k],
     B = BLD[p.k],
-    ws = (p.w || []).map(n => (S.bench || []).find(c => c.name === n)).filter(Boolean),
+    ws = (p.w || []).map(n => allC().find(c => c.name === n)).filter(Boolean),
+    aw = waiting('plot', UI.wk ?? -1),
     sl = slots(p),
     rate = J.steady
       ? ws.length
@@ -42,7 +52,7 @@ export function workHtml() {
         on = UI.wsel === i ? 'on' : '';
       return c
         ? `<button class="ch ${on}" data-ws="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${J.e} ${SKL[JSK[p.k]].n} ${wRank(c, JSK[p.k])}</small></button>`
-        : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>${t('work.hire', { who: an(J.t) })}</small></button>`;
+        : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>${waitTxt(aw[i - ws.length]) || t('work.hire', { who: an(J.t) })}</small></button>`;
     }).join('') +
     '</div>';
   if (UI.wsel != null) {
@@ -50,8 +60,8 @@ export function workHtml() {
     if (c)
       h += `<div class="dt">${t('work.exp', { name: c.name, h: Math.floor((c.sk || {})[JSK[p.k]] || 0), skill: SKL[JSK[p.k]].n.toLowerCase(), lv: jLv(c, JSK[p.k]) })}<button class="cta" data-wa="fire">${t('work.relieve')}</button></div>`;
     else {
-      const el = expEligible().filter(c => p.k !== 'tower' || TOWER.classes.includes(c.cls || ''));
-      h += `<div class="dt"><b>${t('work.choose', { who: an(J.t) })}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small></button>`).join('')}</div>` : `<p class="syp">${t(p.k === 'tower' ? 'work.noMages' : 'work.noneFree')}</p>`}</div>`;
+      const el = jobEligible().filter(c => p.k !== 'tower' || TOWER.classes.includes(c.cls || ''));
+      h += `<div class="dt"><b>${t('work.choose', { who: an(J.t) })}</b>${waitNote(aw[UI.wsel - ws.length])}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small>${pickNote(c)}</button>`).join('')}</div>` : `<p class="syp">${t(p.k === 'tower' ? 'work.noMages' : 'work.noneFree')}</p>`}</div>`;
     }
   }
   if (p.k === 'tower')
@@ -71,7 +81,7 @@ export function workHtml() {
       enchHtml(p, ws);
   return (
     h +
-    `<p class="syp">${t(J.steady ? 'work.steady' : 'work.note')}${sl < 3 && !J.max ? ' ' + t('work.moreSlots') : ''}</p>`
+    `<p class="syp">${t('work.anyone')} ${t(J.steady ? 'work.steady' : 'work.note')}${sl < 3 && !J.max ? ' ' + t('work.moreSlots') : ''}</p>`
   );
 }
 export function enchHtml(p, ws) {
@@ -131,6 +141,7 @@ export function bindWork(el) {
   el.querySelectorAll('[data-wh]').forEach(
     b =>
       (b.onclick = () => {
+        dropPost(waiting('plot', UI.wk ?? -1)[(UI.wsel ?? 0) - (p.w || []).length]?.n);
         p.w = (p.w || []).concat(b.dataset.wh);
         UI.wmsg = t('work.started', { name: b.dataset.wh, who: an(JOB[p.k].t) });
         UI.wsel = null;

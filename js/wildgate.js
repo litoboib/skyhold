@@ -237,14 +237,16 @@ export function noParty(c, out) {
         ? c.name + ' refuses to fight alongside their rival ' + rv.name + '.'
         : '';
 }
-export const expEligible = () =>
-  (S.bench || []).filter(
-    c =>
-      !isGuard(c.name) &&
-      !isWorker(c.name) &&
-      !(S.lodge && S.lodge.chefs.includes(c.name)) &&
-      !isOut(c.name),
-  );
+/** Whether someone has a job: a guard, a worker or a cook. @param {string} n */
+export const hasJob = n => isGuard(n) || isWorker(n) || !!S.lodge?.chefs.includes(n);
+// Who can go out of the Wildgate: the reserve, but for those with a job.
+export const expEligible = () => (S.bench || []).filter(c => !hasJob(c.name) && !isOut(c.name));
+/**
+ * Who can be given a job: anyone in town without one, resting from a trip or in the party too
+ * (it waits while they go out or fight: js/posts.js). The reserve comes first.
+ */
+export const jobEligible = () =>
+  (S.bench || []).concat(S.champs).filter(c => !hasJob(c.name) && !isOut(c.name));
 export function haul(team, z, hrs) {
   const o = {};
   team.forEach(c =>
