@@ -185,6 +185,8 @@ export function tripFinish(/** @type {boolean} */ win) {
     S.manaCrystals = (S.manaCrystals || 0) + m.crystals;
     S.res.wood += m.wood;
     S.res.stone += m.stone;
+    S.res.herbs += m.herbs;
+    S.res.ore += m.ore;
     m.gear.forEach((/** @type {Item} */ it) => stashAdd(it));
   }
   const names = (/** @type {boolean} */ dead) =>
@@ -212,6 +214,8 @@ export function tripFinish(/** @type {boolean} */ win) {
     crystals: win ? m.crystals : 0,
     wood: win ? m.wood : 0,
     stone: win ? m.stone : 0,
+    herbs: win ? m.herbs : 0,
+    ore: win ? m.ore : 0,
     gear: win ? m.gear.map(gradeName) : [],
     kills: r.killed,
     rest: m.short ? 0 : TRIP.rest,

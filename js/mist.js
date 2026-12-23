@@ -1,11 +1,12 @@
 // The Mist: what a party packs, where it lands, its food and hunger, what it gathers, and how
 // the outskirts fill again behind it. The trip itself (its clock, who is away, coming home) is
 // js/trip.js; its numbers are TRIP in js/dungeons.js.
-import { previewLoad, loadInfo } from './pack.js';
+import { fieldWeight, previewLoad, loadInfo } from './pack.js';
 import { t } from './text.js';
 import { prepareFoes, tickFoes } from './mistfoes.js';
 import { TRIP } from './dungeons.js';
 import { CLOCK } from './clock.js';
+import { RESN } from './life.js';
 import { rand } from './core.js';
 import { raidFall } from './raidfight.js';
 
@@ -142,8 +143,7 @@ function refill(r) {
     if (r.t - c.openAt < wait || !lonely(c.x, c.y)) continue;
     c.open = c.blocked = false;
     delete c.openAt;
-    delete c.leftWood;
-    delete c.leftStone;
+    for (const [, left] of FINDS) delete c[left];
   }
 }
 
@@ -175,6 +175,8 @@ export function prepareMist(r, plan) {
     crystals: 0,
     wood: 0,
     stone: 0,
+    herbs: 0,
+    ore: 0,
     // The next ambush, once one is coming, and when the dice are next rolled for it (js/trip.js).
     hunt: 1e9,
     rollAt: TRIP.ambush.grace * plan.hour,
@@ -209,24 +211,52 @@ export function prepareMist(r, plan) {
     }
   }
 }
+// What a gathering site gives, and where the site keeps what did not fit in the pack.
+/** @type {[string, string][]} */
+const FINDS = [
+  ['herbs', 'leftHerbs'],
+  ['ore', 'leftOre'],
+  ['wood', 'leftWood'],
+  ['stone', 'leftStone'],
+];
 export function gatherMist(r, c) {
-  const n = band(r.map, c) + 1;
-  const frost = r.map.divide ? c.x >= r.map.divide : r.mist.region === 'frost';
-  const total = 5 * n;
-  const room = loadInfo(r).free;
-  // Keep uncollected materials at the site, including after a reload.
-  c.leftWood ??= (frost ? 1 : 3) * n;
-  c.leftStone ??= total - c.leftWood;
-  const wood = Math.min(room, c.leftWood),
-    stone = Math.min(room - wood, c.leftStone);
-  c.leftWood -= wood;
-  c.leftStone -= stone;
-  c.open = !(c.leftWood + c.leftStone);
+  const m = r.mist,
+    n = band(r.map, c) + 1,
+    frost = r.map.divide ? c.x >= r.map.divide : m.region === 'frost',
+    wood = (frost ? 1 : 3) * n,
+    full = { ...TRIP.finds, wood, stone: 5 * n - wood };
+  full.herbs *= n;
+  full.ore = Math.floor(full.ore * n);
+  // Keep uncollected materials at the site, including after a reload. (One already half emptied
+  // on a trip from before there were herbs and ore has none.)
+  if (c.leftWood == null) for (const [res, left] of FINDS) c[left] = full[res];
+  // One at a time, whatever there is most of still: a pack with little room left takes some of
+  // everything, not only what is rare. (Wood and stone count as one thing, the wood first.)
+  const got = { herbs: 0, ore: 0, wood: 0, stone: 0 },
+    share = (/** @type {[string, string]} */ [res, left]) =>
+      res === 'wood' || res === 'stone'
+        ? (c.leftWood + c.leftStone) / (5 * n)
+        : (c[left] || 0) / full[res];
+  let room = loadInfo(r).free;
+  for (;;) {
+    const weighs = (/** @type {[string, string]} */ [res]) =>
+        fieldWeight({ ...m, [res]: m[res] + 1 }) - fieldWeight(m),
+      next = FINDS.filter(f => c[f[1]] > 0 && weighs(f) <= room).sort(
+        (a, b) => share(b) - share(a),
+      )[0];
+    if (!next) break;
+    const [res, left] = next;
+    room -= weighs(next);
+    m[res]++;
+    got[res]++;
+    c[left]--;
+  }
+  c.open = !FINDS.some(f => c[f[1]] > 0);
   if (!c.open) c.blocked = true;
-  if (!wood && !stone) return t('field.full');
-  r.mist.wood += wood;
-  r.mist.stone += stone;
-  return t('raid.mist.gathered', { wood, stone });
+  const what = ['wood', 'stone', 'herbs', 'ore']
+    .filter(k => got[k])
+    .map(k => `+${got[k]} ${RESN[k].toLowerCase()}`);
+  return what.length ? t('raid.mist.gathered', { what: what.join(' · ') }) : t('field.full');
 }
 export function mistStatus(r) {
   const m = r.mist,
