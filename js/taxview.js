@@ -11,7 +11,6 @@ import { UI } from './dom.js';
 import { purse, townMoney } from './money.js';
 import { TAX, canHelp, taxAsk, taxHelp, taxMark, taxNeed, taxTold } from './tax.js';
 import { jailAsk, jailLeft, jailPay, jailTold, jailed } from './jail.js';
-import { span } from './mist.js';
 import { jobTxt, slots } from './town.js';
 import { gSlots } from './defenses.js';
 import { hasJob, jobEligible } from './wildgate.js';
@@ -30,10 +29,10 @@ export const esc = (/** @type {any} */ x) =>
     .replaceAll('"', '&quot;');
 
 // ---------- a champion's tax, on other screens ----------
-/** World time in words, whole days only from two on. @param {number} ms */
-export const days = ms => {
-  const n = Math.floor(ms / HOUR / 24);
-  return n >= 2 ? t('tax.days', { n }) : span(ms / HOUR);
+/** World time in words, short enough for a card: whole days, and hours below two. */
+export const days = (/** @type {number} */ ms) => {
+  const h = Math.ceil(ms / HOUR);
+  return h >= 48 ? t('tax.days', { n: Math.floor(h / 24) }) : t('tax.hours', { n: h });
 };
 /** What they have saved and when it is due, for any page that shows their money. */
 export function taxTxt(/** @type {Champion} */ c) {
@@ -53,9 +52,9 @@ export const purseTxt = (/** @type {Champion} */ c) =>
     : `◆ ${purse(c)}`;
 /** On their card: in jail, or what is missing and how long they have. @param {Champion} c */
 export function taxTag(c) {
-  if (jailed(c)) return `<span class="ctax">${t('jail.card', { left: days(jailLeft(c)) })}</span>`;
+  if (jailed(c)) return `<span class="ctax">${t('lodge.at.jail')}<br>${days(jailLeft(c))}</span>`;
   const m = taxMark(c);
-  return m ? `<span class="ctax">${t('tax.card', { n: m.need, left: days(m.left) })}</span>` : '';
+  return m ? `<span class="ctax">${t('tax.card', { n: m.need })}<br>${days(m.left)}</span>` : '';
 }
 /** On their page, where the town can also pay from the day before. @param {Champion} c */
 export function taxLine(c) {
@@ -77,7 +76,7 @@ dlg.id = 'taxdlg';
 document.body.appendChild(dlg);
 // The world waits for the answer.
 clockHeld(() => dlg.open);
-let since = 0, // when what is on screen last changed
+let since = -STILL, // when what is on screen last changed
   closed = -STILL;
 /** The two questions: whom each is about, what it says, and what leaving them to it does. */
 const ASK = {

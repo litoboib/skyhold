@@ -6,14 +6,17 @@ const { withPage, eq, ok, started } = require('./lib');
 
 const phone = { seed: 'tax', viewport: { width: 640, height: 360 }, touch: true, clock: true };
 
-// A town of three plus two; their purses, and the hours until everyone's bill.
-const setup = (page, purses, hours) =>
-  page.evaluate(
+// A town of three plus two; their purses, and the hours until everyone's bill. From here on the
+// page's clock moves only when the test says so.
+const setup = async (page, purses, hours) => {
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  return page.evaluate(
     ([purses, hours]) => {
       S.heroAsked = true;
       SET.t3d = false;
       SET.town = 'map';
       SET.ts = 1.3;
+      saveSet(); // (also for after a reload: drawing the 3D town here takes a minute)
       document.documentElement.style.setProperty('--ts', 1.3);
       summon();
       summonOne();
@@ -42,6 +45,7 @@ const setup = (page, purses, hours) =>
     },
     [purses, hours],
   );
+};
 const open = page => page.waitForSelector('#taxdlg[open]', { timeout: 60000 });
 const isOpen = page => page.evaluate(() => byId('taxdlg').open);
 // Everything the player must read or tap is on the screen, or a scroll of its list away.
@@ -56,7 +60,11 @@ const fits = page =>
       [...document.querySelectorAll('#taxdlg button')].every(e => box(e).height >= 40) &&
       document.querySelector('#taxdlg main').clientHeight > 90 &&
       [...document.querySelectorAll('#taxdlg *')].every(
-        e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline',
+        // (The badge on a portrait's edge is meant to stick out.)
+        e =>
+          e.closest('.pwrap') ||
+          e.scrollWidth <= e.clientWidth + 1 ||
+          getComputedStyle(e).display === 'inline',
       )
     );
   });
@@ -124,7 +132,7 @@ module.exports = {
       const names = await setup(page, [0, 0, 0, 0, 0], 700);
       await page.evaluate(() => {
         const [, a, , b] = allC();
-        jailIt(a, 400, 20);
+        jailIt(a, 400, 20.1);
         jailIt(b, 0, 5.5);
         S.manaCrystals = 700;
         UI.tab = 'town';
@@ -194,14 +202,15 @@ module.exports = {
           hapTick();
         }
         draw();
-        return allC().length;
+        return allC().map(c => c.name);
       });
-      eq(left, 4, 'who is left');
+      ok(left.includes(names[0]) && !left.includes(names[1]), 'who is left: ' + left);
       // The game stops there and then. They are gone all the same, and it is told once.
       await page.reload();
       await started(page);
       await page.evaluate(() => {
         UI.view = 'game';
+        UI.tab = 'units';
         draw();
       });
       await page.clock.runFor(1500);
@@ -211,6 +220,10 @@ module.exports = {
       await page.click('#taxdlg [data-tax=read]');
       await page.clock.runFor(5000);
       ok(!(await isOpen(page)), 'told twice');
-      eq(await page.evaluate(() => [allC().length, S.jailGone]), [4, null], 'after reading it');
+      eq(
+        await page.evaluate(n => [allC().some(c => c.name === n), S.jailGone], names[1]),
+        [false, null],
+        'after reading it',
+      );
     }),
 };

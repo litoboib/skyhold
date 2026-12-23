@@ -154,6 +154,16 @@ ul.jail {
 }
 .jtown {
   margin: 0 0 4px;
-  color: #abede9;
   font-weight: 700;
+}
+ul.jail {
+  padding: 2px 12px;
+  border: 1px solid #ff9d78;
+  border-radius: 12px;
+  background: #1a1413;
+  color: #eee3d6;
+  font: calc(13px * var(--ts, 1)) / 1.35 system-ui;
+}
+.jail li:first-child {
+  border-top: 0;
 }
