@@ -12,17 +12,35 @@ import { laterNotes, named, noteDeath, readNotes } from './deathnote.js';
 import { recordLoss } from './hold.js';
 import { stashAdd } from './inventory.js';
 import { R } from './raid.js';
-import { griefFor } from './relationships.js';
+import { griefFor, relV } from './relationships.js';
 import { trip } from './trip.js';
 
-/** @typedef {import('./deathnote.js').Death} Death */
-
-const isSlain = (/** @type {string} */ n) => !!S.slain?.some(s => s.n === n);
+/**
+ * Who champion c was, for the memorial: what the town forgets once they are gone from it.
+ * @param {Champion} c @returns {Remembered}
+ */
+function remembered(c) {
+  const bonds = allC()
+      .filter(o => o.name !== c.name)
+      .map(o => ({ n: o.name, v: relV(c.name, o.name) }))
+      .sort((a, b) => b.v - a.v),
+    names = (/** @type {typeof bonds} */ l) => (l.length ? l.slice(0, 4).map(b => b.n) : undefined);
+  const { id, role, star, pers, hero, legend, el, model, skin, look, memories } = c;
+  return {
+    ...{ id, role, star, pers, hero, legend, el, model, skin, look, memories },
+    partner: c.life?.partner,
+    married: c.life?.married,
+    friends: names(bonds.filter(b => b.v >= 30)),
+    rivals: names(bonds.filter(b => b.v <= -30).reverse()),
+  };
+}
 
 /**
- * The dead leave the party, the reserve and the trip, their names join the fallen, and the town
- * remembers them (recordLoss). Gives those who were still living: nobody is buried twice.
- * @param {Champion[]} dead @param {Death} how @returns {Champion[]}
+ * The dead leave the party, the reserve and the trip, their names join the fallen with who they
+ * were, and the town mourns them (recordLoss). Gives those who were still living: nobody is
+ * buried twice. how: the same for all of them, or a function of each; of someone who fell in a
+ * battle it is known since then (S.slain).
+ * @param {Champion[]} dead @param {Death | ((c: Champion) => Death)} how @returns {Champion[]}
  */
 export function bury(dead, how) {
   // (A battle hands over copies: the town's own champions are the ones to bury.)
@@ -31,10 +49,14 @@ export function bury(dead, how) {
     names = now.map(c => c.name),
     stays = (/** @type {string} */ n) => !names.includes(n);
   if (!now.length) return now;
-  for (const n of names) noteDeath(/** @type {Champion} */ (living.get(n)), how, isSlain(n));
-  S.fallen = (S.fallen || []).concat(
-    now.map(c => ({ n: c.name, r: c.cls || ROLE[c.role], ...how })),
-  );
+  const graves = now.map(c => {
+    const own = /** @type {Champion} */ (living.get(c.name)),
+      { n, ...slain } = S.slain?.find(s => s.n === c.name) || { n: '' },
+      fell = { at: S.wt, ...(typeof how === 'function' ? how(c) : how), ...slain };
+    noteDeath(own, fell, !!n);
+    return { n: c.name, r: c.cls || ROLE[c.role], ...fell, who: remembered(own) };
+  });
+  S.fallen = (S.fallen || []).concat(graves);
   S.champs = S.champs.filter(c => stays(c.name));
   S.bench = (S.bench || []).filter(c => stays(c.name));
   if (S.trip) S.trip.team = S.trip.team.filter(stays);
@@ -78,9 +100,16 @@ export function die(c, how) {
   return griefFor(c.name, 1);
 }
 
-/** How the dead of battle r fell. @param {any} r @returns {Death} */
-export const fellHow = r =>
-  r.mode === 'defense' ? { L: r.LS, town: 1, by: 'defence' } : { L: r.LS, by: 'fight' };
+/** How champion u of battle or trip r fell. @param {any} r @param {any} [u] @returns {Death} */
+export const fellHow = (r, u) => ({
+  L: r.mist ? 1 : r.LS,
+  ...(r.mode === 'defense' ? { town: 1 } : {}),
+  by: r.mode === 'defense' ? 'defence' : !r.mist ? 'fight' : u?.hunger <= 0 ? 'hunger' : 'trip',
+  foe: u?.foe,
+  zone: r.mist?.region,
+  with: r.units.filter((/** @type {any} */ o) => o !== u).map((/** @type {any} */ o) => o.name),
+  at: S.wt,
+});
 /**
  * Whoever has just fallen in battle r, which is not over: the town is saved with their death in it
  * (S.slain) before the fight goes on. The end of the battle buries them with everything else it
@@ -92,8 +121,8 @@ export function fellInBattle(r) {
   if (!now.length) return;
   for (const u of now) {
     u.told = true;
-    noteDeath(u.c, fellHow(r));
-    S.slain = (S.slain || []).concat({ n: u.c.name, ...fellHow(r) });
+    noteDeath(u.c, fellHow(r, u));
+    S.slain = (S.slain || []).concat({ n: u.c.name, ...fellHow(r, u) });
   }
   save();
 }
@@ -104,40 +133,40 @@ export function lieDown(/** @type {any} */ u) {
   u.hp = 0;
   u.dead = u.buried = u.told = true;
 }
-// Someone known to have fallen is buried now, as at the end of the battle they fell in. The rest
-// of that battle never happened. (What someone on a trip wore may still be found at its end.)
-function buryNow(/** @type {Champion} */ c, /** @type {Death} */ how) {
-  const away = !!S.trip?.team.includes(c.name);
-  bury([c], how);
-  for (const r of new Set([R, trip()]))
-    for (const u of r?.units || []) if (u.c && u.name === c.name && !u.dead) lieDown(u);
-  if (['defence', 'rite', 'tax'].includes(how.by || '')) gearHome(c);
-  else if (!away) gearFound(c);
-  griefFor(c.name, 1);
-  return c.name;
+// Those known to have fallen are buried now, together, as at the end of the battle they fell in.
+// The rest of that battle never happened. (What someone on a trip wore may still be found at its
+// end.) Gives their names.
+function buryNow(/** @type {[Champion | null | undefined, Death][]} */ list) {
+  /** @type {Map<Champion, Death>} */
+  const hows = new Map();
+  for (const [c, how] of list) if (c && !hows.has(c)) hows.set(c, how);
+  const away = new Set(S.trip?.team);
+  bury([...hows.keys()], c => /** @type {Death} */ (hows.get(c)));
+  for (const [c, how] of hows) {
+    for (const r of new Set([R, trip()]))
+      for (const u of r?.units || []) if (u.c && u.name === c.name && !u.dead) lieDown(u);
+    // (Level 0 is the town itself.)
+    if (!how.L || how.by === 'defence' || how.by === 'rite') gearHome(c);
+    else if (!away.has(c.name)) gearFound(c);
+  }
+  for (const c of hows.keys()) griefFor(c.name, 1);
+  if (hows.size) save();
+  return [...hows.keys()].map(c => c.name);
 }
-const buryNoted = (/** @type {import('./deathnote.js').DeathNote[]} */ notes) =>
-  notes.flatMap(d => {
-    const c = named(d);
-    return c ? [buryNow(c, d.how)] : [];
-  });
 /**
  * The town as it was loaded: whoever fell in a battle that was cut short, or is named in a death
  * note beside the save, is buried. Gives their names.
  */
 export function buryLeft() {
-  const left = (S.slain || []).flatMap(({ n, ...how }) => {
-    const c = allC().find(c => c.name === n);
-    return c ? [buryNow(c, how)] : [];
-  });
+  const slain = S.slain || [],
+    names = buryNow([
+      ...slain.map(
+        ({ n, ...how }) => /** @type {[any, Death]} */ ([allC().find(c => c.name === n), how]),
+      ),
+      ...readNotes().map(d => /** @type {[any, Death]} */ ([named(d), d.how])),
+    ]);
   delete S.slain;
-  const names = left.concat(buryNoted(readNotes()));
-  if (names.length) save();
   return names;
 }
 /** The same for the notes in the second place, which answers a moment later. */
-export async function buryLater() {
-  const names = buryNoted(await laterNotes());
-  if (names.length) save();
-  return names;
-}
+export const buryLater = async () => buryNow((await laterNotes()).map(d => [named(d), d.how]));

@@ -499,7 +499,9 @@ A party holds up to `PARTY_MAX` champions (3), and any party from one champion u
 enter the dungeon, though every empty spot makes it harder.
 
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
-often costs one. Only a new town's first party is free; every summon after that costs
+often costs one. Every death is written down the moment it happens, so closing the game never
+brings anyone back (`js/burial.js`, `docs/proposals/DEATH_RECORD.md`). Only a new town's first
+party is free; every summon after that costs
 gold (`SUMMON_GOLD`). With too few champions to fill a party and not enough gold to summon the
 rest, The Inn offers to found a new town. With no champions left at all and not
 enough gold for one, the town has fallen and the player must found a new one. Past towns are

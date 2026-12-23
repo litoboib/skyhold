@@ -16,12 +16,11 @@ import { emit, on } from './hooks.js';
 import { second, store } from './platform.js';
 
 /**
- * How someone died. L: the dungeon level (0 in the town); town: 1 for defending it.
- * @typedef {{ L: number, town?: number, by?: DeathBy }} Death
+ * One note: the town, the champion (number and name), when, and how they died.
  * @typedef {{ t: string, c: string, n: string, at: number, how: Death }} DeathNote
  */
 const KEY = 'skyhold-deaths',
-  ROOM = 4096, // letters kept free beside the save: about 30 notes, and a few are ever open
+  ROOM = 4096, // letters kept free beside the save: 15 notes or more, and a few are ever open
   KEEP = 36e5; // how long a note stays in the second place at least: the save may be on its way
 
 // ---------- one line ----------
@@ -146,7 +145,9 @@ export async function laterNotes() {
  */
 export function noteDeath(c, how, again = false) {
   if (!S.id || !c.id || !ownsTown()) return;
-  const d = { t: S.id, c: c.id, n: c.name, at: Date.now(), how };
+  // (A short line: of a whole town defending itself, two names will do.)
+  const short = { ...how, with: how.with?.slice(0, 2) },
+    d = { t: S.id, c: c.id, n: c.name, at: Date.now(), how: short };
   if (!again) {
     if (!open.some(o => o.t === d.t && o.c === d.c)) open.push(d);
     room = writeRoom();

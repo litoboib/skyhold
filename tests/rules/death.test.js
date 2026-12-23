@@ -161,7 +161,7 @@ async function fights({ n, seed }) {
         watch(r);
       });
       // A death the save did not take: the fight waits for the second place's answer.
-      if (RUN.hold) for (let k = 0; k < 9; k++) await null;
+      if (RUN.hold) await new Promise(r => setTimeout(r));
       if (RUN.hold) break;
     }
     // It stops for good only when neither place takes the note, and says for whom.
@@ -203,6 +203,8 @@ async function fights({ n, seed }) {
         for (let q = 0; q < 20 && !R.over; q++) raidStep(0.1);
       });
   }
+  localStorage.setItem = put;
+  second.set = keep;
   return { bad, did };
 }
 
@@ -554,6 +556,103 @@ module.exports = {
       } finally {
         eq(await game.close(), [], 'errors');
       }
+    },
+
+  'the memorial keeps who they were: friends, rivals, husband or wife, who was with them, what killed them':
+    async () => {
+      // Two of the party, married to each other, fall in the same moment.
+      const fall = async kind => {
+        const [a, b, c] = S.champs,
+          bench = S.bench[0];
+        relAdd(a.name, b.name, 90);
+        relAdd(b.name, c.name, -50);
+        relAdd(b.name, bench.name, 40);
+        for (const [x, y] of [
+          [a, b],
+          [b, a],
+        ])
+          Object.assign(resident(x), { partner: y.name, married: true });
+        remember(b, { kind: 'rescue', who: c.name });
+        const who = { names: [a.name, b.name, c.name, bench.name], pers: b.pers, star: b.star };
+        S.res.food = S.res.wood = 60;
+        if (kind === 'defence') {
+          S.breakQ = 1;
+          maybeDefend();
+        } else fight(1, ...(kind === 'trip' ? [{}] : []));
+        const units = R.units.filter(u => u.c === a || u.c === b),
+          foe = R.gobs[0];
+        for (const u of units) {
+          u.saved = 1;
+          raidHurtUnit(u, 1e9, foe, '');
+        }
+        raidStep(0.05);
+        const near = R.units.filter(u => u.c !== b).map(u => u.name);
+        return { ...who, foe: foe.k, zone: R.mist?.region, near };
+      };
+      for (const kind of ['fight', 'defence', 'trip'])
+        for (const cut of [false, true]) {
+          let was, storage;
+          const look = async game => {
+            const r = await game.evaluate(() => {
+              relFix(); // as every drawing of a screen does
+              save();
+              return JSON.parse(localStorage.getItem('skyhold')).fallen;
+            });
+            const [a, b, c, d] = was.names,
+              say = kind + (cut ? ', cut short' : ''),
+              own = r.find(f => f.n === b);
+            eq(
+              r.map(f => f.n),
+              [a, b],
+              say,
+            );
+            eq([own.by, own.foe, own.zone, own.with], [kind, was.foe, was.zone, was.near], say);
+            ok(own.at > 0 && own.who.id, say + ': when, and their number');
+            eq(
+              [own.who.pers, own.who.star, own.who.partner, own.who.married],
+              [was.pers, was.star, a, true],
+              say + ': who they were',
+            );
+            eq(
+              [own.who.friends, own.who.rivals, own.who.memories[0]],
+              [[a, d], [c], { kind: 'rescue', who: c }],
+              say + ': their bonds',
+            );
+            ok(JSON.stringify(own).length < 700, say + ': ' + JSON.stringify(own).length);
+          };
+          await withGame({ seed: 'memorial' }, async game => {
+            await game.found(4);
+            was = await game.evaluate(fall, kind);
+            storage = await closed(game);
+            if (cut) return;
+            await game.evaluate(kind => {
+              if (kind !== 'trip') raidFinish(false, true);
+            }, kind);
+            await look(game);
+          });
+          if (cut) await withGame({ storage }, look);
+        }
+      // Hunger, and the promotion rite.
+      await withGame({ seed: 'ways' }, async game => {
+        await game.found(4);
+        const r = await game.evaluate(() => {
+          const rite = S.bench[0];
+          rite.star = 3;
+          setFloor(rite, 60);
+          for (const k in S.res) S.res[k] = 1e6;
+          S.res.essence = 1e6;
+          const was = { ...PROMOTE[3] };
+          PROMOTE[3].death = 100;
+          const { died } = tryPromote(rite);
+          Object.assign(PROMOTE[3], was);
+          fight(1, {});
+          R.mist.rations = 0;
+          Object.assign(R.units[0], { hunger: 0.001, unfed: true });
+          raidStep(0.05);
+          return [died, S.fallen.map(f => f.by)];
+        });
+        eq(r, [true, ['rite', 'hunger']], 'the ways to die');
+      });
     },
 
   'every death goes through js/burial.js: no other file writes the list of the fallen': () => {

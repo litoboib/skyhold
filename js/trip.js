@@ -13,7 +13,7 @@ import { RUN, S, allC, rand, save } from './core.js';
 import { CLOCK, clockHeld, worldNow } from './clock.js';
 import { gradeName, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
-import { bury } from './burial.js';
+import { bury, fellHow } from './burial.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
 import { wearParty } from './wear.js';
@@ -154,10 +154,17 @@ export function tripAmbush(/** @type {any} */ r, /** @type {any[]} */ alive) {
 export function buryFallen(/** @type {any} */ r) {
   const dead = r.units.filter((/** @type {any} */ u) => u.dead && !u.buried);
   if (!dead.length) return;
+  bury(
+    dead.map((/** @type {any} */ u) => u.c),
+    c =>
+      fellHow(
+        r,
+        dead.find((/** @type {any} */ u) => u.c === c),
+      ),
+  );
   for (const u of dead) {
     u.buried = true;
     const c = u.c;
-    bury([c], { L: 1, by: u.hunger <= 0 ? 'hunger' : 'trip' });
     r.mist.grief = (r.mist.grief || []).concat(griefFor(c.name, 1)).slice(0, 3);
     // (Someone who starved has already been told of.)
     if (!(u.hunger <= 0)) note(r, t('raid.fell', { name: c.name }));

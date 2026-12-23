@@ -211,7 +211,9 @@ export function raidHurtUnit(u, d, from, kind) {
     col: kind === 'ail' ? '#ff4d5e' : '#ff8a7a',
     t: 0.8,
   });
-  if (u.hp <= 0) raidFall(u, t(u.minion ? 'raid.crumbles' : 'raid.fell', { name: u.name }));
+  if (u.hp > 0) return;
+  u.foe = from?.k; // for the memorial (js/burial.js)
+  raidFall(u, t(u.minion ? 'raid.crumbles' : 'raid.fell', { name: u.name }));
 }
 // Champion u falls. (Shadow clones and the risen go the same way, clones without a word.)
 export function raidFall(u, say) {
