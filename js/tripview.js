@@ -109,7 +109,7 @@ export function reportHtml() {
       : ''
   }<p>${
     q.win
-      ? `<b>${t('trip.brought')}</b> ◆&nbsp;${q.crystals} · ${haul(q)}${q.gear.length ? '<br>' + t('trip.gear', { items: q.gear.map(esc).join(', ') }) : ''}`
+      ? `<b>${t('trip.brought')}</b> ◆&nbsp;${q.crystals} · ${haul(q)}${q.gear.length ? '<br>' + t('trip.gear', { items: q.gear.map(esc).join(', ') }) : ''}${q.share ? '<br>' + t(q.home.length > 1 ? 'trip.shares' : 'trip.shareOne', { n: q.share, rest: q.crystals - q.share * q.home.length }) : ''}`
       : t('trip.nothingBack')
   }<br>${t('trip.kills', { n: q.kills })}</p>${q.notes.map(n => `<p class="${q.fallen.length ? 'bad' : ''}">${n}</p>`).join('')}${
     q.rest && names ? `<p>${t('trip.mustRest', { days: q.rest })}</p>` : ''

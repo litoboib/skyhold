@@ -14,7 +14,7 @@ module.exports = {
         while (S.bench.length < 2) summonOne();
         S.lodge.rooms = S.lodge.rooms.map(() => null);
         WANDER.find = 0;
-        Object.assign(S.res, { wood: 30, stone: 15, gold: 0, herbs: 0, ore: 0 });
+        Object.assign(S.res, { wood: 30, stone: 15, herbs: 0, ore: 0 });
         UI.view = 'game';
         UI.tab = 'town';
         SET.town = 'map';
@@ -58,7 +58,13 @@ module.exports = {
           const { herbs, ore } = S.res;
           for (let h = 0; h < 24; h++) prodHour();
           save();
-          return [S.res.wood, S.res.stone, S.res.gold, S.res.herbs - herbs, S.res.ore - ore];
+          return [
+            S.res.wood,
+            S.res.stone,
+            S.manaCrystals || 0,
+            S.res.herbs - herbs,
+            S.res.ore - ore,
+          ];
         }),
         [0, 0, 0, 6, 6],
         'paid for in wood and stone, and a day of work',

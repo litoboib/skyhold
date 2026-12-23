@@ -12,7 +12,7 @@ import { DELVE, DUNGEON } from './dungeons.js';
 import { S, rand, save } from './core.js';
 import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
-import { R, raidRng, rclamp, rdist } from './raid.js';
+import { R, raidRng, rclamp, rdist, winPays } from './raid.js';
 import { raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
 
 export const DCELL = 30; // walkable grid cell, in level units
@@ -444,6 +444,7 @@ export function delveInit() {
   R.dest = null;
   R.dir = { x: 0, y: -1 };
   R.chests = [];
+  R.haul = 0; // crystals in the chests opened so far
   R.units.forEach(u => (u.stance = R.auto ? 'engage' : 'hold'));
   if (R.auto) (m.doors || []).forEach(d => (d.open = true));
   delveSee();
@@ -546,24 +547,25 @@ function delveChest(c) {
     emit('sound', 'win');
     return;
   }
-  const L = R.LS,
-    gold = Math.round(DELVE.chestGold[0] + DELVE.chestGold[1] * L);
-  S.res.gold += gold;
-  let got = `🪙${gold}`;
+  // The crystals are the town's once the battle is won (dungeonFinish in js/raid.js).
+  const n = Math.floor(winPays(R.LS) * DELVE.chestShare),
+    found = n ? [`◆${n}`] : [];
+  R.haul += n;
   if (rand() < DELVE.chestItem) {
     const it = newConsumable();
     stashAdd(it);
-    got += ` and ${CONSUMABLE[it.k].e} ${CONSUMABLE[it.k].n}`;
+    found.push(CONSUMABLE[it.k].e + ' ' + CONSUMABLE[it.k].n);
   }
+  const got = found.join(' + ') || t('raid.chestEmpty');
   R.chests.push(got);
   raidToast(t('raid.chest', { got }));
   emit('sound', 'win');
   R.fx.push({ k: 'ring', x: c.x, y: c.y, r: 24, t: 0.7, col: '#ffd34d' });
   save();
 }
-export function delveLootLine() {
+export function delveLootLine(win) {
   return R.ex && R.chests && R.chests.length
-    ? `Chests opened: ${R.chests.join('; ')} (gold to the treasury, items to the stash).`
+    ? t(win ? 'raid.chests' : 'raid.chestsLost', { list: R.chests.join('; ') })
     : '';
 }
 

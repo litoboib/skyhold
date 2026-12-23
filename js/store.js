@@ -3,6 +3,7 @@ import { t } from './text.js';
 import { ROLE, SKINS } from './champions.js';
 import { S, save } from './core.js';
 import { UI } from './dom.js';
+import { townMoney, townPay } from './money.js';
 import { draw } from './ui.js';
 
 export function storeHtml() {
@@ -14,10 +15,10 @@ export function storeHtml() {
         `<button class="chip ${UI.sf === r ? 'on' : ''}" data-sf="${r}">${r === 'all' ? t('store.all') : ROLE[r]}</button>`,
     )
     .join('');
-  return `<div class="sth"><h2 style="margin:0">${t('store.title')}</h2><span class="hc2">🪙 <b>${S.res.gold}</b></span></div><div class="chips">${chips}</div><div class="skg">${list
+  return `<div class="sth"><h2 style="margin:0">${t('store.title')}</h2><span class="hc2">◆ <b>${townMoney()}</b></span></div><div class="chips">${chips}</div><div class="skg">${list
     .map(k => {
       const own = S.skins.includes(k.id),
-        ok = S.res.gold >= k.p;
+        ok = townMoney() >= k.p;
       return `<div class="skc"><span class="skb" style="background:${k.c}" aria-hidden="true">${k.e}</span><b>${k.n}</b><small>${t('store.roleSkin', { role: ROLE[k.r] })}</small>${own ? `<button class="sbuy" disabled>${t('store.owned')}</button>` : `<button class="sbuy ${UI.scf === k.id ? 'cf' : ''}" data-buy="${k.id}" ${ok ? '' : 'disabled'}>${UI.scf === k.id ? t('store.confirm') : t('store.buy', { p: k.p })}</button>`}</div>`;
     })
     .join(
@@ -45,8 +46,7 @@ export function bindStore(el) {
           draw();
           return;
         }
-        if (S.res.gold < k.p) return;
-        S.res.gold -= k.p;
+        if (!townPay(k.p)) return;
         S.skins = S.skins || [];
         S.skins.push(k.id);
         UI.scf = null;

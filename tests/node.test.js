@@ -64,7 +64,6 @@ module.exports = {
       () => {
         S.heroAsked = true;
         summon();
-        S.res.gold = 5000;
         for (let i = 0; i < 6; i++) summonOne();
         return JSON.parse(JSON.stringify(S));
       },
