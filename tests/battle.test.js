@@ -374,6 +374,67 @@ module.exports = {
       await page.click('#rwheel [data-ra="w:wall"]');
       ok((await page.evaluate(() => R.sel.wcd || 0)) > wcd, 'a bubble casts (Shield Wall)');
     }),
+  // How long a finger was down is not how long the game took to notice: on a slow phone one frame
+  // can take half a second, and a tap waits for it.
+  'a quick tap on a skill casts on a slow phone too, and a long press still only shows its range':
+    () =>
+      withPage({ seed: 'taps', viewport: { width: 640, height: 360 }, touch: true }, async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          startDungeon(1);
+          cancelAnimationFrame(R.raf); // (no frames of its own: the delays below are the only ones)
+          const u = R.units.find(u => u.c.role === 'tank'),
+            g = R.gobs.find(o => !o.dead && !o.boss);
+          u.x = g.x - 30;
+          u.y = g.y;
+          u.mp = u.mmax;
+          g.max = g.hp = 1e6;
+          raidStep(0.02);
+          raidSelect(u);
+          raidHud();
+          // The game is busy for this long after it hears of a finger going down, or up.
+          window.busy = { pointerdown: 0, pointerup: 0 };
+          for (const k of ['pointerdown', 'pointerup'])
+            byId('rwheel').addEventListener(k, () => {
+              const end = performance.now() + window.busy[k];
+              while (performance.now() < end);
+            });
+          window.clicks = 0;
+          byId('rwheel').addEventListener('click', () => window.clicks++);
+        });
+        const cdp = await page.context().newCDPSession(page);
+        // Touches a skill for `held` ms, whatever the game is doing meanwhile.
+        const touch = async (id, held, busy) => {
+          await page.evaluate(b => {
+            Object.assign(window.busy, { pointerdown: 0, pointerup: 0 }, b);
+            Object.assign(R.sel, { wcd: 0, ccd: 0 });
+            R.msg = '';
+            window.clicks = 0;
+          }, busy);
+          const b = await page.locator(`#rwheel [data-ra="${id}"]`).boundingBox(),
+            at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
+            down = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at });
+          await page.waitForTimeout(held);
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await down;
+          await page.waitForTimeout(100);
+          return page.evaluate(() => ({
+            wall: R.sel.wcd > 0,
+            sweep: R.sel.ccd > 0,
+            msg: R.msg || '',
+            clicks: window.clicks,
+          }));
+        };
+        const quick = await touch('w:wall', 60, { pointerdown: 700 });
+        eq(quick.clicks, 1, 'the tap reached the button');
+        ok(quick.wall, 'a quick tap casts, though the game heard of it 0.7 seconds late');
+        ok(!(await touch('w:wall', 700, {})).wall, 'a long press only shows the range');
+        // An aimed skill swings when the thumb lets go; the click that follows is the same tap.
+        const aimed = await touch('c:sweep', 60, { pointerup: 1000 });
+        eq(aimed.clicks, 1, 'the click came after the swing');
+        ok(aimed.sweep, 'letting go swings');
+        eq(aimed.msg, '', 'and it is not cast a second time (no "not ready")');
+      }),
   "the tank's Sweeping Slash: hold to aim a half circle, let go to hit what is inside": () =>
     withPage(async page => {
       await newGame(page);
