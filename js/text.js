@@ -1225,6 +1225,7 @@ export const TEXT = {
   'sq.zoomOut': 'Zoom out',
   'sq.resetView': 'Face north again',
   'sq.lot': 'Empty lot',
+  'sq.wrecked': '{name} · Wrecked',
   'sq.place.chamber': '✨ The Inn · summoning',
   'sq.place.synth': '🔮 Enchanter · synthesizer',
   'sq.place.guard': '🛡️ Town Hall · guard',
