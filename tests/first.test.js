@@ -432,7 +432,13 @@ module.exports = {
       ok(await page.isEnabled('#newest'), 'it can be tried again');
       eq(await kept(), all, 'the saved town, byte for byte');
       // A good answer: the game loads again.
-      answer = r => r.continue();
+      // (Another build than this one, or the button rightly says there is nothing newer.)
+      const own = await page.evaluate(() => BUILD.commit);
+      answer = async r => {
+        const got = await r.fetch(),
+          body = await got.text();
+        await r.fulfill({ response: got, body: own ? body.replaceAll(own, '0000000') : body });
+      };
       await page.evaluate(() => (window.before = true));
       await page.tap('#newest');
       await page.waitForFunction(() => !window.before);
