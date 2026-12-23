@@ -130,4 +130,25 @@ module.exports = {
       await page.evaluate(() => foundTown());
       eq(await asks(), true, 'the next town asks');
     }),
+  'the crash screen’s last button is as easy to tap as the others': () =>
+    withPage({ ...phone(SMALL), allowErrors: true }, async page => {
+      await largest(page);
+      await page.evaluate(() => {
+        setTimeout(() => {
+          throw new Error('test explosion');
+        });
+      });
+      await page.waitForSelector('.crash');
+      const r = await page.evaluate(() => {
+        const b = document.querySelector('#crkeep');
+        b.scrollIntoView({ block: 'nearest' });
+        const q = b.getBoundingClientRect();
+        return [
+          q.height >= 40,
+          q.bottom <= innerHeight,
+          parseFloat(getComputedStyle(b).fontSize) > 16,
+        ];
+      });
+      eq(r, [true, true, true], 'tall enough, on the screen, larger text');
+    }),
 };
