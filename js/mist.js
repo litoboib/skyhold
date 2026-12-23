@@ -114,6 +114,21 @@ function hunger(r, dt) {
 export const foodDays = r =>
   Math.floor(r.mist.rations / (TRIP.ration * Math.max(1, r.units.filter(u => !u.dead).length)));
 
+// ---------- crystals ----------
+// What monster g carries (TRIP.crystals); it is the party's when g falls.
+const carried = (r, g) =>
+  g.boss
+    ? TRIP.crystals.boss
+    : rand() < TRIP.crystals.chance
+      ? 1 + band(r.map, r.map.camps[g.camp])
+      : 0;
+/** Gives every monster out there what it carries. A trip that set out before the monsters carried
+ * their crystals this way (js/mistrecovery.js) is known by its missing m.carry. */
+export function giveCrystals(r) {
+  r.mist.carry = 1;
+  for (const g of r.gobs) g.crystals = carried(r, g);
+}
+
 // ---------- the outskirts fill again ----------
 // Long after the party has moved on, a slain monster's place is taken and an emptied site has
 // something to gather again. Bosses and a contract's quarry do not come back.
@@ -131,6 +146,7 @@ function refill(r) {
     Object.assign(g, { dead: false, hp: g.max, x: g.hx, y: g.hy, tgt: null, windup: null });
     Object.assign(g, { aggro: false, hunting: false, returning: false, taunt: 0, slow: 0 });
     Object.assign(g, { weak: 0, dots: [], hitT: 0 });
+    g.crystals = carried(r, g);
     g.threat.clear();
     delete g.downAt;
     delete g.lastHit;
@@ -186,9 +202,9 @@ export function prepareMist(r, plan) {
     refill: plan.hour,
     auto: true, // the party acts by itself (js/tripmind.js) until the player steers it
   };
+  giveCrystals(r);
   for (const g of r.gobs) {
     const depth = band(r.map, r.map.camps[g.camp]);
-    g.crystals = 1 + depth;
     g.hp = g.max = Math.ceil(g.max * [0.65, 1, 1.5, 2.2][depth]);
     g.atk *= [0.65, 1, 1.4, 1.9][depth];
   }

@@ -19,7 +19,6 @@ module.exports = {
       await page.evaluate(() => {
         SET.town = 'map';
         SET.anim = true;
-        S.res.gold = 5000;
         summonOne();
         S.bench[0].idle = { k: 'wander', h: 3 };
         draw();

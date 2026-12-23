@@ -1,5 +1,4 @@
 // The journal is a native modal so touch, tab order and Escape stay inside it.
-import { t } from './text.js';
 import { S, allC, save, RUN } from './core.js';
 import { byId } from './dom.js';
 import { relV, relLab } from './relationships.js';
@@ -12,10 +11,13 @@ import {
   visitor,
   goods,
   quote,
+  SELL,
   improvements,
   townAction,
 } from './hold.js';
 import { draw } from './ui.js';
+import { t } from './text.js';
+import { townMoney } from './money.js';
 import { playMinLeft, worldNow } from './clock.js';
 const esc = x =>
   String(x ?? '')
@@ -110,15 +112,16 @@ function journalPage(message = '') {
     body =
       card(
         'Trading post',
-        `<p>Prices per pair · ${Math.floor(S.res.gold)} gold available. The visiting trader discounts ${visitor()[2]} today.</p>`,
+        `<p>${esc(t('store.trade.about', { n: townMoney(), goods: visitor()[2] }))}</p>`,
       ) +
       goods
         .map(k => {
-          const { price, supply } = quote(k),
+          const { price, pays, supply } = quote(k),
+            lot = 2 * SELL,
             n = Math.floor(S.res[k] || 0);
           return card(
             k[0].toUpperCase() + k.slice(1) + ' · ' + n + ' owned',
-            `<small>${supply} pairs in stock</small><div>${button('buy', 'Buy 2 · ' + price + 'g', k, !supply || S.res.gold < price)}${button('sell', 'Sell 2 · ' + (price - 2) + 'g', k, n < 2 || supply >= 16)}</div>`,
+            `<small>${supply} pairs in stock</small><div>${button('buy', t('store.trade.buy', { n: price }), k, !supply || townMoney() < price)}${button('sell', t('store.trade.sell', { lot, n: pays }), k, n < lot || supply + SELL > 16)}</div>`,
           );
         })
         .join('');
@@ -131,7 +134,7 @@ function journalPage(message = '') {
       ) +
       card(
         'Daily life',
-        `<p>${esc(p.activity || 'At home')} · ${p.coin} silver · Trust ${p.trust} · Training ${p.training}</p><p>${esc(p.room || 'No personal furniture')}</p>${button('train', 'Practice · +1 silver', '', p.trained === day)}${p.room ? '' : button('room', 'Furnish nook · 3 wood', '', S.res.wood < 3)}<p>Place personal furniture from storage using Build inside a room. Workers earn 2 silver at noon and 5 pm. Residents spend their own savings on meals and furniture.</p>`,
+        `<p>${esc(p.activity || 'At home')} · ◆ ${p.coin} · Trust ${p.trust} · Training ${p.training}</p><p>${esc(p.room || 'No personal furniture')}</p>${button('train', 'Practice', '', p.trained === day)}${p.room ? '' : button('room', 'Furnish nook · 3 wood', '', S.res.wood < 3)}<p>Place personal furniture from storage using Build inside a room. Workers earn 2 crystals at noon and 5 pm. Residents spend their own savings on meals and furniture.</p>`,
       );
     const until = Math.max(c.recoveringUntil || 0, p.illUntil || 0);
     if (until > worldNow())
@@ -148,7 +151,7 @@ function journalPage(message = '') {
         pick(others, b, 'two') +
         card(
           relLab(v).n + ' · ' + Math.round(v),
-          `<p>${esc(first)} · ${p.partner ? esc((p.married ? 'Married to ' : 'Courting ') + p.partner) : 'Single'}<br>${esc(second)} · ${mate.partner ? esc((mate.married ? 'Married to ' : 'Courting ') + mate.partner) : 'Single'}</p><p>Courting takes 60 bond. Vows take 75 and two days together. A tournament awards 2 silver to the winner.</p>${button('court', 'Invite on a date', '', v < 60 || !!p.partner || !!mate.partner)}${button('vows', 'Exchange vows', '', v < 75 || p.partner !== second || p.married || day - (p.since ?? day) < 2)}${button('peace', 'Make peace · 2 food', '', v >= 0 || S.res.food < 2 || p.peace === day || mate.peace === day)}${button('duel', 'Tournament', '', p.duel === day || mate.duel === day)}`,
+          `<p>${esc(first)} · ${p.partner ? esc((p.married ? 'Married to ' : 'Courting ') + p.partner) : 'Single'}<br>${esc(second)} · ${mate.partner ? esc((mate.married ? 'Married to ' : 'Courting ') + mate.partner) : 'Single'}</p><p>Courting takes 60 bond. Vows take 75 and two days together. A tournament awards 2 crystals to the winner.</p>${button('court', 'Invite on a date', '', v < 60 || !!p.partner || !!mate.partner)}${button('vows', 'Exchange vows', '', v < 75 || p.partner !== second || p.married || day - (p.since ?? day) < 2)}${button('peace', 'Make peace · 2 food', '', v >= 0 || S.res.food < 2 || p.peace === day || mate.peace === day)}${button('duel', 'Tournament', '', p.duel === day || mate.duel === day)}`,
         );
     }
   } else {

@@ -35,7 +35,7 @@ module.exports = {
         c.star = 1;
         c.fl = 20;
         S.res.essence = 1000;
-        S.res.gold = 1000;
+        S.manaCrystals = 200;
         UI.tab = 'units';
         UI.ugrid = false;
         UI.usel = 0;
@@ -55,7 +55,7 @@ module.exports = {
       const r = await page.evaluate(() => {
         S.champs = [];
         S.bench = [];
-        S.res.gold = 0;
+        S.fell = true; // it had fallen before towns stopped falling
         UI.tab = 'units';
         draw();
         const lost = document.getElementById('lost'),

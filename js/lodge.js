@@ -98,7 +98,14 @@ export function hapTick() {
   save();
   return true;
 }
-export const lodgeCost = n => ({ wood: 200 * (n - 1), stone: 140 * (n - 1), gold: 120 * (n - 1) });
+export const lodgeCost = n => ({
+  wood: 200 * (n - 1),
+  stone: 140 * (n - 1),
+  crystals: 24 * (n - 1),
+});
+/** Beds nobody needs: every champion living in town takes one, but the cooks sleep in the kitchen. */
+export const freeBeds = () =>
+  S.lodge ? 5 * S.lodge.lv - allC().filter(c => !S.lodge?.chefs.includes(c.name)).length : 0;
 export const chefCap = () =>
   (S.lodge?.chefs || []).filter(Boolean).reduce((a, n) => {
     const c = allC().find(x => x.name === n);

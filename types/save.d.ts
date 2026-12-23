@@ -3,7 +3,7 @@
 // value fails the check. Add a field here when you add one to the save.
 // Fields marked ? are missing from older saves, or only there once something has happened.
 
-/** What a resource is: wood, stone, gold, food, herbs, ore, potion. */
+/** What a resource is: wood, stone, food, herbs, ore, potion. (Money: manaCrystals.) */
 type Res = Record<string, number>;
 
 /** A piece of gear or a consumable, in a bag, a slot or the stash. */
@@ -43,6 +43,7 @@ interface ChampionMemory {
   floor?: number;
 }
 interface HoldResident {
+  /** the mana crystals in their purse (js/money.js) */
   coin: number;
   trust: number;
   training: number;
@@ -205,6 +206,8 @@ interface TripReport {
   fallen: string[];
   /** what they brought */
   crystals: number;
+  /** what each survivor kept of the crystals; the rest is the town's */
+  share?: number;
   wood: number;
   stone: number;
   gear: string[];
@@ -229,7 +232,21 @@ interface Save {
   trip?: { team: string[] };
   /** How the last trip ended, until the player has read it (js/tripview.js). */
   tripReport?: TripReport;
+  /** The town's money, its own half: what the player may spend (js/money.js). */
   manaCrystals?: number;
+  /** The portal (js/portal.js). */
+  portal?: {
+    /** the crystals gathered towards the next champion */
+    held: number;
+    /** the last odd crystal went to the town: the next one is the portal's */
+    odd?: boolean;
+    /** nobody has lived here since the last champion died, and the town has suffered for it */
+    empty?: boolean;
+    /** who came through last, until the player has seen them */
+    came?: string;
+  };
+  /** This town had fallen before towns stopped falling: only a new one can be founded. */
+  fell?: boolean;
   journal?: {
     vigilUntil?: number;
     rep: number;

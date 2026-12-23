@@ -80,28 +80,34 @@ const cases = {
     2,
     async game => {
       const r = await game.evaluate(() => {
-        const n = allC().length,
-          rich = c => (resident(c).coin = 100),
+        // Exactly one bill in every purse: nothing of it goes on supper, so what leaves is tax.
+        const all = allC().slice(),
+          n = all.length,
+          paid = () => all.filter(c => !purse(c)).length / n,
           at = [];
-        allC().forEach(rich);
+        tx.purses(7);
         tx.live(6.9 * 24);
-        at.push(townMoney());
+        at.push(paid(), townMoney());
         tx.live(24);
-        at.push(townMoney() / n);
+        // The town's half of it (the other half is the portal's: js/money.js).
+        at.push(paid(), townMoney() - Math.ceil((7 * n) / 2));
         // Someone new, on the eighth day.
         summonOne();
         const c = S.bench[S.bench.length - 1];
-        rich(c);
+        tx.purses(7);
         tx.live(6.9 * 24);
-        at.push(townMoney() / n);
+        at.push(paid(), purse(c));
         tx.live(24);
-        at.push((townMoney() - 14 * n) / 7);
-        tx.live(14 * 24);
-        at.push(townMoney() / 7 - 4 * n);
+        at.push(paid(), purse(c));
+        tx.purses(7);
+        tx.live(6.1 * 24);
+        at.push(paid(), purse(c));
+        tx.live(24);
+        at.push(paid(), purse(c));
         return at;
       });
-      // Bills on days 7, 14, 21 and 28; the newcomer's on days 15, 22 and 29.
-      eq(r, [0, 7, 14, 1, 3], 'crystals');
+      // Bills on days 7, 14 and 21; the newcomer's on days 15 and 22.
+      eq(r, [0, 0, 1, 0, 1, 7, 1, 0, 1, 7, 1, 0], 'who has paid, and the newcomer’s purse');
     },
   ),
 };

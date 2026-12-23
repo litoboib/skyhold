@@ -145,7 +145,7 @@ export function settleContract(s, r, win) {
   const c = r.mist.contract;
   if (!c) return '';
   if (!win || !c.done) return t('job.failed', { title: c.title });
-  s.manaCrystals = (s.manaCrystals || 0) + c.reward;
+  r.mist.crystals += c.reward; // shared out with the rest of what they bring (js/trip.js)
   s.contractsDone = (s.contractsDone || 0) + 1;
   if (c.action === 'escort') s.scoutsSaved = (s.scoutsSaved || 0) + 1;
   if (c.action === 'recover') s.mistRelics = (s.mistRelics || 0) + 1;

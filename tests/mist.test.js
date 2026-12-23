@@ -17,6 +17,7 @@ module.exports = {
           names = R.units.map(u => u.name);
         const g = R.gobs[0];
         const scaling = R.gobs.at(-1).crystals > g.crystals;
+        g.crystals = 7; // (most monsters carry none)
         raidHurtGob(g, 1e6, R.lead, '');
         Object.assign(R.lead, { x: R.map.chests[0].x, y: R.map.chests[0].y });
         raidStep(0.05);
@@ -37,7 +38,12 @@ module.exports = {
           running,
           R.over,
           R.won,
-          S.manaCrystals === R.mist.crystals && S.manaCrystals >= 1,
+          // A third of the crystals for the party, in equal shares; of the rest, half for the portal.
+          S.tripReport.share === Math.floor(R.mist.crystals / 3 / names.length) &&
+            names.every(n => purse(allC().find(c => c.name === n)) === S.tripReport.share),
+          S.manaCrystals + S.portal.held + names.length * S.tripReport.share === R.mist.crystals &&
+            [0, 1].includes(S.manaCrystals - S.portal.held) &&
+            R.mist.crystals >= 7,
           S.res.wood - old === R.mist.wood && R.mist.wood >= 3,
           S.unlocked,
           names.every(n => allC().find(c => c.name === n).restUntil > worldNow() + 29.9 * 864e5),
@@ -45,7 +51,11 @@ module.exports = {
         ];
       });
       // Seven game days of an hour each.
-      eq(result, [true, true, 25200, true, true, true, true, true, true, 1, true, false], 'recall');
+      eq(
+        result,
+        [true, true, 25200, true, true, true, true, true, true, true, 1, true, false],
+        'recall',
+      );
     }),
   'There is no leaving early, and a party that dies out there brings nothing home': () =>
     withPage({ seed: 'lost', viewport: { width: 640, height: 360 }, touch: true }, async page => {
