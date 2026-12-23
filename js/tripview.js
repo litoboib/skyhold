@@ -7,6 +7,7 @@ import { on } from './hooks.js';
 import { S, save } from './core.js';
 import { UI, byId, qs } from './dom.js';
 import { TRIP } from './dungeons.js';
+import { RESI } from './life.js';
 import { loadInfo } from './pack.js';
 import { exhausted } from './camping.js';
 import { mistStatus } from './mist.js';
@@ -62,6 +63,9 @@ function whoHtml(u) {
         bar('fed' + (fed < 0.5 ? ' low' : ''), fed, t(u.unfed ? 'trip.starving' : 'trip.hunger'))
   }</div></li>`;
 }
+// (A report from before trips found herbs and ore has neither.)
+const haul = x =>
+  ['wood', 'stone', 'herbs', 'ore'].map(k => `${RESI[k]}&nbsp;${x[k] || 0}`).join(' · ');
 function jobHtml(r) {
   const c = r.mist.contract;
   if (!c) return '';
@@ -83,7 +87,7 @@ function pageHtml(r) {
     <ul class="twho">${r.units.map(whoHtml).join('')}</ul></div>
   <div class="tcol"><p class="${m.foodDays ? '' : 'bad'}"><b>${t('trip.food')}</b> 🍞 ${food}</p>
     <p class="${exhausted(m) ? 'bad' : ''}"><b>${t('trip.fatigue')}</b> ${Math.floor(m.fatigue || 0)}% · <b>${t('trip.kits')}</b> ${m.kits || 0}${m.lantern ? ' ' + t('trip.lit') : ''}</p>
-    <p><b>${t('trip.carry')}</b> ◆ ${m.crystals} · 🪵 ${m.wood} · 🪨 ${m.stone} · ⚔ ${m.gear.length}<br><b>${t('trip.load')}</b> ${load.weight} / ${load.capacity}</p>
+    <p><b>${t('trip.carry')}</b> ◆&nbsp;${m.crystals} · ${haul(m)} · ⚔&nbsp;${m.gear.length}<br><b>${t('trip.load')}</b> ${load.weight} / ${load.capacity}</p>
     ${jobHtml(r)}
     <p><b>${t('trip.log')}</b></p><ol>${
       (m.log || [])
@@ -105,7 +109,7 @@ export function reportHtml() {
       : ''
   }<p>${
     q.win
-      ? `<b>${t('trip.brought')}</b> ◆ ${q.crystals} · 🪵 ${q.wood} · 🪨 ${q.stone}${q.gear.length ? '<br>' + t('trip.gear', { items: q.gear.map(esc).join(', ') }) : ''}`
+      ? `<b>${t('trip.brought')}</b> ◆&nbsp;${q.crystals} · ${haul(q)}${q.gear.length ? '<br>' + t('trip.gear', { items: q.gear.map(esc).join(', ') }) : ''}`
       : t('trip.nothingBack')
   }<br>${t('trip.kills', { n: q.kills })}</p>${q.notes.map(n => `<p class="${q.fallen.length ? 'bad' : ''}">${n}</p>`).join('')}${
     q.rest && names ? `<p>${t('trip.mustRest', { days: q.rest })}</p>` : ''

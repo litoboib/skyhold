@@ -93,11 +93,12 @@ module.exports = {
             site.open,
             site.leftWood,
             site.leftStone,
+            site.leftHerbs, // (one of the two free spaces went to its herb)
             loadInfo(R).free,
             m.kits,
           ];
         }),
-        [true, 85, false, 1, 2, 0, 0],
+        [true, 85, false, 2, 2, 0, 0, 0],
         'load limits',
       );
     }),

@@ -14,7 +14,7 @@ import { wxNow } from './weather.js';
 import { floorOf, legendFree, shortHanded, starOdds, summonOne } from './units.js';
 import { newTown } from './unitsview.js';
 import { lodgeArt } from './lodgeview.js';
-import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
+import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots, topLevel } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
 import { isOut, wildNow } from './wildgate.js';
 import { trip, tripWhy } from './trip.js';
@@ -48,6 +48,10 @@ const ART = {
   synth:
     '<rect x="30" y="56" width="40" height="8" rx="2" fill="#6f6c80"/><rect x="30" y="26" width="7" height="32" fill="#8d8aa3"/><rect x="63" y="26" width="7" height="32" fill="#8d8aa3"/><rect x="27" y="22" width="46" height="6" rx="2" fill="#5a4bb5"/><circle cx="50" cy="44" r="15" fill="none" stroke="#6fe0c8" stroke-width="1.5" stroke-dasharray="3 3"/><polygon points="50,31 59,44 50,57 41,44" fill="#4fc9b0"/><polygon points="50,35 55,44 50,53 45,44" fill="#d9fff6" opacity=".85"/>',
   farm: '<rect x="14" y="48" width="44" height="16" fill="#7a5a3a"/><path d="M16 51h40M16 56h40M16 61h40" stroke="#9cc65f" stroke-width="2.5"/><rect x="60" y="36" width="24" height="28" fill="#b3452f"/><polygon points="57,38 72,24 87,38" fill="#7a2f22"/><rect x="68" y="50" width="8" height="14" fill="#5b2a1f"/><path d="M68 50l8 14M76 50l-8 14" stroke="#e8d9b8" stroke-width="1.2"/>',
+  garden:
+    '<rect x="12" y="48" width="50" height="16" rx="2" fill="#7a5a3a"/><path d="M16 56h42" stroke="#5b4028" stroke-width="2"/><g fill="#5f9a4a"><circle cx="19" cy="49" r="5"/><circle cx="31" cy="47" r="6"/><circle cx="43" cy="49" r="5"/><circle cx="55" cy="47" r="6"/></g><g fill="#c79be0"><circle cx="30" cy="43" r="2"/><circle cx="34" cy="46" r="2"/><circle cx="54" cy="43" r="2"/><circle cx="58" cy="46" r="2"/></g><rect x="66" y="40" width="20" height="24" fill="#e3cf9f"/><polygon points="62,42 76,26 90,42" fill="#6f8f4a"/><rect x="72" y="50" width="8" height="14" fill="#4a3322"/>',
+  quarry:
+    '<polygon points="12,64 18,38 34,28 50,34 58,64" fill="#8d8a84"/><polygon points="18,38 34,28 50,34 40,42 26,46" fill="#b3b0a8"/><path d="M26 46l4 18M40 42l4 22" stroke="#6e6b66" stroke-width="2"/><circle cx="33" cy="54" r="2.6" fill="#c97f3d"/><circle cx="23" cy="56" r="2" fill="#c97f3d"/><circle cx="49" cy="52" r="2.2" fill="#c97f3d"/><rect x="64" y="52" width="22" height="9" rx="1" fill="#7a5a3a"/><circle cx="69" cy="63" r="3" fill="#3f3f46"/><circle cx="81" cy="63" r="3" fill="#3f3f46"/><path d="M66 52l5-6 5 3 5-5 4 8z" fill="#a3a3a8"/><path d="M62 24q12-9 24 0" fill="none" stroke="#55555c" stroke-width="3.5"/><path d="M74 20v26" stroke="#7a5a3a" stroke-width="3"/>',
   smithy:
     '<rect x="24" y="38" width="52" height="26" fill="#6e6e76"/><polygon points="20,40 50,22 80,40" fill="#3f3f46"/><rect x="30" y="46" width="14" height="12" rx="2" fill="#ff8a3d"/><rect x="33" y="49" width="8" height="6" fill="#ffd166"/><rect x="54" y="52" width="16" height="5" fill="#2e2e33"/><rect x="58" y="57" width="8" height="7" fill="#2e2e33"/><rect x="66" y="14" width="7" height="20" fill="#55555c"/><circle cx="70" cy="9" r="4" fill="#cfcfd6" opacity=".7"/>',
   apoth:
@@ -214,7 +218,7 @@ export function panelHtml(side) {
     if (p) {
       title = t('bld.plot', { name: BLD[p.k].n, lv: p.l });
       d = BLD[p.k].d + '.';
-      if (p.l >= 10) body = `<p class="pn">${t('bld.max')}</p>`;
+      if (p.l >= topLevel(p.k)) body = `<p class="pn">${t('bld.max')}</p>`;
       else {
         const c = bcost(p.k, p.l);
         body = matsHtml(c);
@@ -517,8 +521,9 @@ export function act(a) {
   } else if (a === 'build' || a === 'up') {
     const p = S.plots[/** @type {number} */ (UI.msel)],
       k = a === 'up' ? p && p.k : UI.bk;
-    // (a building tops out at level 10, as the plot screen says; the save check holds to it too)
-    if (!k || UI.busy || (p && (p.hp < maxHp(p) || p.l >= 10)) || (!p && bldLocked(k))) return;
+    // (a building has a top level, as the plot screen says; the save check allows 10 at most)
+    if (!k || UI.busy || (p && (p.hp < maxHp(p) || p.l >= topLevel(k))) || (!p && bldLocked(k)))
+      return;
     const c = bcost(k, p ? p.l : 0);
     if (!afford(c)) return;
     for (const r in c) S.res[r] -= c[r];
