@@ -47,6 +47,123 @@ async function onScreen(page, key) {
 }
 
 module.exports = {
+  'diagonal buildings stay visible from the entrance and fade behind the champion': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        S.plots[7] = { k: 'farm', l: 2, hp: 100, w: [] };
+      });
+      const seen = await page.evaluate(() => {
+        const [x, z] = SBP.list.find(p => p.q?.key === 7).door;
+        const [cx, cz] = PLACES.lots[7];
+        SET.anim = false;
+        const turn = SBP.glow.rotation.z;
+        const look = side => {
+          const position = new THREE.Vector3(x + (x - cx) * side * 3, 5, z + (z - cz) * side * 3);
+          sbPlacesStep(0.05, x, 0, z, { position });
+          return SBP.fade[0].hidden;
+        };
+        return [look(1), look(-1), look(1), turn === SBP.glow.rotation.z];
+      });
+      eq(seen, [false, true, false, true], 'camera and motion settings');
+      noErrors(page);
+    }),
+  'Stonebridge shoppers visit different counters and leave by dusk': () =>
+    withPage(async page => {
+      await intoTown(page, () => {
+        setWorld(new Date(2026, 5, 12, 12).getTime());
+        for (const c of allC()) c.idle = { k: 'wander', h: 9 };
+      });
+      const got = await page.evaluate(() => {
+        const visitors = TW.men.filter(m => !m.mine).slice(0, 2);
+        TW.phase = 'day';
+        TW.second = Math.floor(Date.now() / 1000);
+        for (const m of visitors) Object.assign(m, { r: 'wander', phase: 'dawn', work: null });
+        for (let i = 0; i < 3; i++) folkStep(0.05);
+        const separate =
+          visitors.length === 2 &&
+          visitors.every(m => m.stall) &&
+          visitors[0].stall !== visitors[1].stall;
+        const arrived = new Set();
+        for (let i = 0; i < 1800 && arrived.size < 2; i++) {
+          folkStep(0.05);
+          for (const m of visitors) {
+            if (m.face && ['herbs', 'fruit', 'cloth'].includes(m.duty)) {
+              arrived.add(m);
+              m.wait = 1000;
+            }
+          }
+        }
+        if (arrived.size !== 2) return [false];
+        setWorld(new Date(2026, 5, 12, 19).getTime());
+        TW.phase = 'dusk';
+        folkStep(0.05);
+        return [
+          separate,
+          visitors.every(m => !m.stall),
+          SBP.list.some(p => p.pr?.n === 'Herb stall'),
+        ];
+      });
+      eq(got, [true, true, true], 'market routine');
+      noErrors(page);
+    }),
+  'Places guides a champion to the fountain and lets them cancel a walk': () =>
+    withPage({ touch: true, viewport: { width: 640, height: 360 } }, async page => {
+      await intoTown(page);
+      await page.setViewportSize({ width: 640, height: 360 });
+      const result = await page.evaluate(() => {
+        const button = action => document.querySelector('[data-ta="' + action + '"]');
+        const open = () => button('places').click();
+        const choose = name =>
+          Array.from(document.querySelectorAll('[data-ta="visit"]'))
+            .find(b => b.textContent.includes(name))
+            .click();
+        open();
+        const panel = byId('tpan'),
+          fits =
+            panel.scrollWidth <= panel.clientWidth &&
+            byId('tbar').scrollWidth <= byId('tbar').clientWidth;
+        const fountain = SBP.list.find(p => p.pr?.n === 'Fountain');
+        button('nearest').click();
+        const nearest =
+          button('nearest').getAttribute('aria-pressed') === 'true' &&
+          !button('visit').textContent.includes('Dungeon portal');
+        button('nearest').click();
+        const restored = button('visit').textContent.includes('Dungeon portal');
+        choose('Dungeon portal');
+        const initial = Number(byId('sqTime').dataset.seconds);
+        for (let i = 0; i < 26; i++) sqStep(0.05);
+        const countsDown = Number(byId('sqTime').dataset.seconds) < initial;
+        const moving = SQ.arrive && SQ.path.length > 0;
+        button('stop').click();
+        const stopped =
+          !document.getElementById('sqTime') && !SQ.arrive && !SQ.path.length && !TW.sel;
+        open();
+        choose('Fountain');
+        for (let i = 0; i < 600 && SQ.path.length; i++) sqStep(0.05);
+        const reached =
+          Math.hypot(SQ.x - fountain.door[0], SQ.z - fountain.door[1]) < 0.25 &&
+          panel.textContent.includes('Fountain');
+        open();
+        choose('Dungeon portal');
+        SQ.dir = [1, 0];
+        sqStep(0.05);
+        SQ.dir = null;
+        const steered = !SQ.arrive && !SQ.path.length && !TW.sel;
+        sqGo({ ...fountain, door: [1000, 1000] });
+        return [
+          fits,
+          nearest && restored,
+          countsDown,
+          moving,
+          stopped,
+          reached,
+          steered,
+          !TW.sel && !SQ.arrive && !panel.textContent.includes('Fountain'),
+        ];
+      });
+      eq(result, [true, true, true, true, true, true, true, true], 'directions');
+      noErrors(page);
+    }),
   'Stonebridge is the town, with every place, eight lots and the portal on the square': () =>
     withPage(async page => {
       await intoTown(page);
@@ -226,6 +343,46 @@ module.exports = {
       await page.waitForFunction(z => SQ.z > z + 0.5, before, { timeout: 30000 });
       await page.keyboard.up('ArrowDown');
       ok(!(await page.evaluate(() => SQ.dir)), 'stopped when the key was let go');
+      noErrors(page);
+    }),
+
+  '3D name tags show wrecked buildings before a tap and clear on repair': () =>
+    withPage(async page => {
+      await intoTown(page);
+      const result = await page.evaluate(() => {
+        // Read the words actually painted on each tag, independently of the panel.
+        const labels = new Map(),
+          proto = CanvasRenderingContext2D.prototype,
+          paint = proto.fillText;
+        proto.fillText = function (text, ...args) {
+          labels.set(this.canvas, text);
+          return paint.call(this, text, ...args);
+        };
+        try {
+          S.plots[0] = { k: 'smithy', l: 2, hp: 100, w: [] };
+          S.plots[1] = { k: 'apoth', l: 1, hp: 100, w: [] };
+          const read = hp => {
+            S.plots[0].hp = S.plots[1].hp = S.lodge.hp = hp;
+            sbPlaces(SQ.scene);
+            return [0, 1, 'lodge', 2].map(key => {
+              const place = SBP.list.find(p => p.q?.key === key);
+              return labels.get(place.tag.material.map.image);
+            });
+          };
+          return [read(100), read(0), read(1)];
+        } finally {
+          proto.fillText = paint;
+        }
+      });
+      const [whole, broken, repaired] = result;
+      eq(
+        broken.slice(0, 3).map(s => /wrecked/i.test(s)),
+        [true, true, true],
+        'damage visible',
+      );
+      ok(!whole.some(s => /wrecked/i.test(s)), 'healthy tags');
+      eq(broken[3], whole[3], 'empty lot unchanged');
+      eq(repaired, whole, 'names and levels restored');
       noErrors(page);
     }),
 

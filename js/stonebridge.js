@@ -227,6 +227,24 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
     Math.abs(r * Math.sin(((deg - 88) * Math.PI) / 180)) > SB.street / 2 + 0.4
   );
 }
+// Extra frontage in gaps between the original homes. Same positions and turns for
+// the renderer and walk grid. The last value is the house-a model scale.
+export const ROWS = [
+  [16, 9, 1.229, 3.75],
+  [21, 9, -1.806, 3.9],
+  [-32, -11, 4.552, 3.6],
+  [4, 34, -2.854, 3.85],
+  [-36, 19, 5.368, 3.75],
+  [15, 38, 0.546, 3.55],
+];
+export const CARTS = [
+  [2, 12, -2.806],
+  [6, -2, -1.079],
+  [17, -7, -1.01],
+  [-16, 3, 1.926],
+  [-10, 15, 2.724],
+  [8, -14, -0.349],
+];
 // SOLIDS (stonebridgesolids.js) unpacked on first use: one byte a square, 1 where solid.
 /** @type {Uint8Array | null} */
 let solidGrid = null;
@@ -240,6 +258,22 @@ function solids() {
     if (on) grid.fill(1, k, k + n);
     k += n;
     on ^= 1;
+  }
+  // Rasterise once so pathfinding stays a single grid lookup.
+  for (const [x, z, yaw, scale] of [...ROWS, ...CARTS]) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      hw = scale ? 0.321 * scale : 0.85,
+      hd = scale ? 0.401 * scale : 1.55;
+    const a = Math.floor((x + SB.wall) / SOLIDS.cell),
+      b = Math.floor((z + SB.wall) / SOLIDS.cell);
+    for (let j = b - 12; j <= b + 12; j++)
+      for (let i = a - 12; i <= a + 12; i++) {
+        const dx = (i + 0.5) * SOLIDS.cell - SB.wall - x,
+          dz = (j + 0.5) * SOLIDS.cell - SB.wall - z;
+        if (Math.abs(dx * c - dz * s) < hw + 0.28 && Math.abs(dx * s + dz * c) < hd + 0.28)
+          grid[j * SOLIDS.size + i] = 1;
+      }
   }
   return (solidGrid = grid);
 }

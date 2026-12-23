@@ -28,6 +28,22 @@ function trek(from, to, start) {
 }
 
 module.exports = {
+  'new homes and handcarts block movement but leave approaches open': () =>
+    withGame({}, async game => {
+      const issues = await game.evaluate(() => {
+        const out = [];
+        for (const [x, z] of [...ROWS, ...CARTS]) if (!blocked(x, z)) out.push([x, z]);
+        for (const [x, z, yaw, k] of ROWS) {
+          const d = k * 0.3907 + 1.1,
+            a = x + Math.sin(yaw) * d,
+            b = z + Math.cos(yaw) * d;
+          const end = route(0, 11, a, b).at(-1);
+          if (!end || Math.hypot(end[0] - a, end[1] - b) > 0.01) out.push([x, z]);
+        }
+        return out;
+      });
+      eq(issues, [], 'street frontage');
+    }),
   'the stairs lead up to the terrace and the College and down to the quay': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {

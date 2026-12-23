@@ -66,3 +66,66 @@
 #townwalk .sqLens button:active {
   background: #794736;
 }
+#tpan:has(.sqDestinations) {
+  background: #181b1df5;
+  border: 1px solid #a58b59;
+  color: #f9e5bd;
+  max-width: 540px;
+  margin: auto;
+}
+.sqHeading,
+.sqWalking {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sqHeading {
+  font:
+    17px MedievalSharp,
+    serif;
+  margin-bottom: 6px;
+}
+.sqHeading button,
+.sqDestination {
+  border: 1px solid #776647;
+  background: linear-gradient(#383635, #242424);
+  color: #ffebc7;
+  border-radius: 5px;
+  min-height: 38px;
+  min-width: 38px;
+}
+.sqDestinations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.sqDestination {
+  text-align: left;
+  padding: 6px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.sqDestination:active,
+.sqDestination:focus-visible {
+  background: #693b2e;
+  border-color: #eabf72;
+}
+.sqWalking .cta {
+  margin: 0;
+}
+.sqHeading .sqNearest {
+  margin-left: auto;
+  font: 13px system-ui;
+  padding: 0 10px;
+}
+.sqHeading .sqNearest[aria-pressed='true'] {
+  color: #241802;
+  background: #ebcd8f;
+}
+#sqTime {
+  display: block;
+  font-size: 12px;
+  opacity: 0.85;
+  margin-top: 3px;
+}

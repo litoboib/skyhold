@@ -10,7 +10,7 @@ import { t } from './text.js';
 import { allC, have } from './core.js';
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { STAIRS, TERRACE, heightAt, route, walk } from './stonebridge.js';
+import { ROWS, CARTS, STAIRS, TERRACE, heightAt, route, walk } from './stonebridge.js';
 import {
   GFX_VIEWS,
   T3,
@@ -24,8 +24,8 @@ import {
 } from './town3d.js';
 import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
 import { TW, twPanel, twReach } from './townwalk.js';
-import { sqWorks } from './square3dworks.js';
-import { nightAdd, nightClear, sqNight } from './square3dnight.js';
+import { homeDetails, sqWorks, streetCargo } from './square3dworks.js';
+import { clearSigns, nightAdd, nightClear, sqNight } from './square3dnight.js';
 import { folkStep } from './townsfolk.js';
 import { sqFolk, sqFolkAt, sqOverlay } from './square3dfolk.js';
 import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
@@ -164,7 +164,7 @@ function cobbles(across, tint) {
   return lambert(tint, tex);
 }
 
-// Concentric masonry edging, brass compass points, fallen leaves and contact shadows.
+// Curving cart tracks, masonry edging, fallen leaves and contact shadows.
 function squareInlay(scene) {
   const tex = t3DrawnTex(
     2048,
@@ -179,7 +179,7 @@ function squareInlay(scene) {
         g.arc(0, 0, r, 0, 2 * Math.PI);
         g.stroke();
       };
-      for (const r of [4.4, 7.1, 9.5, 12.8, 18.9]) {
+      for (const r of [4.4]) {
         circle(r, 0.62, '#28282b');
         circle(r, 0.54, '#afa184');
         circle(r, 0.42, '#4c5054');
@@ -188,28 +188,66 @@ function squareInlay(scene) {
         g.setLineDash([]);
         circle(r, 0.05, '#d2a960');
       }
-      for (let i = 0; i < 16; i++) {
-        g.rotate(Math.PI / 8);
-        const path = new Path2D();
-        path.moveTo(0, 9.65);
-        path.lineTo(0.54, 10.32);
-        path.lineTo(0, i % 2 ? 11.35 : 12.48);
-        path.lineTo(-0.54, 10.32);
-        path.closePath();
-        g.fillStyle = '#343942';
-        g.fill(path);
-        g.strokeStyle = '#cfaa6c';
-        g.lineWidth = 0.08;
-        g.stroke(path);
-        g.fillStyle = '#b79355';
-        g.beginPath();
-        g.moveTo(0, 9.88);
-        g.lineTo(0.33, 10.35);
-        g.lineTo(0, i % 2 ? 11.06 : 12.1);
-        g.fill();
-      }
       let seed = 125;
       const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      // Curved lanes join the square from each gate. Edge stones, wheel ruts and
+      // loose grit are baked into the existing paving texture, never per-frame.
+      for (const [x0, z0, x1, z1, x2, z2, w] of [
+        [0, 21, -1.7, 13, -3.6, 4.3, 2.65],
+        [-21, -0.8, -10, -2, -4, 3, 3.1],
+        [21, -0.7, 13, -2, 5, 1, 2.8],
+        [-16, 14, -11, 8, -3, 4, 2.6],
+        [14, 17, 9, 17, 0, 12, 2.35],
+        [0, -21, 2.8, -11, 3.3, -4, 2.8],
+        [14, -16, 9, -7, 0, -6, 2.5],
+        [14, 15, 18, 7, 14, -2, 2.55],
+      ]) {
+        const n = Math.ceil(Math.hypot(x2 - x0, z2 - z0) * 3.4);
+        for (let j = 0; j < n; j++) {
+          const t = j / n,
+            u = 1 - t,
+            x = x0 * u * u + 2 * x1 * u * t + x2 * t * t,
+            z = z0 * u * u + 2 * z1 * u * t + z2 * t * t;
+          if (Math.hypot(x, z) < 5) continue;
+          g.save();
+          g.translate(x, z);
+          g.rotate(Math.atan2((z1 - z0) * u + (z2 - z1) * t, (x1 - x0) * u + (x2 - x1) * t));
+          g.globalAlpha = Math.min(1, t * 12, u * 8);
+          for (const side of [-1, 1]) {
+            const edge = side * (w * 0.5 + Math.sin(t * 8) * 0.09 + rand() * 0.06);
+            g.fillStyle = '#211b1744';
+            g.fillRect(-0.2, edge - 0.12, 0.4, 0.26);
+            g.fillStyle = ['#a29074ac', '#746651bf', '#baab90a6'][j % 3];
+            g.fillRect(-0.12, edge - 0.08, 0.25, 0.16);
+            for (let k = 0; k < 26; k++) {
+              g.fillStyle = k % 3 ? '#422f2038' : '#e5bb754d';
+              g.fillRect(
+                rand() * 0.4 - 0.2,
+                edge + (rand() - rand()) * 0.55,
+                0.015 + rand() * 0.06,
+                0.03,
+              );
+            }
+            g.fillStyle = '#c69b6430';
+            g.fillRect(-0.19, side * 0.53 - 0.12, 0.39, 0.24);
+            g.fillStyle = '#39241738';
+            g.fillRect(-0.2, side * 0.53 - 0.04, 0.4, 0.07);
+          }
+          g.restore();
+        }
+      }
+      for (const [x, z, yaw] of CARTS) {
+        g.save();
+        g.translate(x, z);
+        g.rotate(-yaw);
+        g.scale(1.4, 2);
+        const shade = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        shade.addColorStop(0, '#100f0ee6');
+        shade.addColorStop(1, '#100f0e00');
+        g.fillStyle = shade;
+        g.fillRect(-1, -1, 2, 2);
+        g.restore();
+      }
       for (const [name, ...m] of PLACES.placed) {
         const x = m[9],
           z = m[11];
@@ -565,6 +603,26 @@ function sqBuild() {
   SQ.standIns = {};
   const byKind = /** @type {Record<string, number[][]>} */ ({});
   for (const [name, ...m] of PLACES.placed) (byKind[name] = byKind[name] || []).push(m);
+  streetCargo(scene, CARTS);
+  homeDetails(scene, ROWS);
+  for (const [x, z, yaw, k] of ROWS) {
+    const c = Math.cos(yaw) * k,
+      s = Math.sin(yaw) * k;
+    byKind['house-a'].push([
+      c,
+      0,
+      -s,
+      0,
+      k,
+      0,
+      s,
+      0,
+      c,
+      x,
+      -PLACES.models['house-a'].box[1] * k,
+      z,
+    ]);
+  }
   for (const [name, list] of Object.entries(byKind)) {
     if (/^stair-/.test(name)) continue;
     const b = PLACES.models[name].box,
@@ -817,17 +875,41 @@ export function sqStand(/** @type {number} */ x, /** @type {number} */ z) {
  * its panel opens.
  * @param {import('./square3dplaces.js').SbPlace} place
  */
-export function sqGo(place) {
+export function sqGo(place, guided = false) {
   if (TW) {
     TW.sel = place.q ? { q: place.q } : { pr: place.pr };
+    TW.sel.door = place.door;
+    TW.guide = false;
     TW.pickWho = false;
-    TW.msg = '';
+    const name = place.q?.n || place.pr?.n;
+    TW.msg = guided
+      ? `<span class="sqWalking"><span>${t('walk.heading', { name })}<small id="sqTime"></small></span><button class="cta" data-ta="stop">${t('walk.stop')}</button></span>`
+      : '';
     twPanel();
   }
   SQ.stuck = false;
   SQ.arrive = true;
   SQ.path = route(SQ.x, SQ.z, place.door[0], place.door[1]);
   if (!SQ.path.length) sqArrive();
+  else if (guided) updateWalkTime();
+}
+// Count the actual route around walls, including every remaining corner.
+function updateWalkTime() {
+  const label = document.getElementById('sqTime');
+  if (!label) return;
+  let x = SQ.x,
+    z = SQ.z,
+    total = 0;
+  for (const [tx, tz] of SQ.path) {
+    total += Math.hypot(tx - x, tz - z);
+    x = tx;
+    z = tz;
+  }
+  const seconds = Math.max(1, Math.ceil(total / SQV.speed));
+  if (label.dataset.seconds !== String(seconds)) {
+    label.dataset.seconds = String(seconds);
+    label.textContent = t('walk.time', { seconds });
+  }
 }
 /**
  * Goes to someone in town: they stop and wait, and the talk panel opens beside them.
@@ -835,6 +917,7 @@ export function sqGo(place) {
  */
 export function sqMeet(m) {
   TW.sel = { m };
+  TW.guide = false;
   TW.pickWho = false;
   TW.msg = '';
   twPanel();
@@ -849,6 +932,14 @@ export function sqMeet(m) {
 function sqArrive() {
   if (!SQ.arrive) return;
   SQ.arrive = false;
+  // An empty route can mean either arrival or failure. Never open a
+  // destination remotely when the approach was blocked.
+  const door = TW?.sel?.door;
+  if (door && Math.hypot(SQ.x - door[0], SQ.z - door[1]) > 1.3) {
+    TW.sel = null;
+    TW.msg = t('walk.noPath');
+    return twPanel();
+  }
   // Turned to whoever you came to talk to.
   const m = TW?.sel?.m;
   if (m) SQ.yaw = Math.atan2(m.x - SQ.x, m.z - SQ.z);
@@ -862,9 +953,10 @@ export function sqStep(/** @type {number} */ dt) {
   if (SQ.dir) {
     SQ.path = [];
     // Steering also dismisses Walk as when no destination is selected.
-    if (TW && (TW.sel || TW.pickWho)) {
+    if (TW && (TW.sel || TW.pickWho || TW.guide)) {
       SQ.arrive = false;
       TW.sel = null;
+      TW.guide = false;
       TW.pickWho = false;
       TW.msg = '';
       twPanel();
@@ -895,6 +987,7 @@ export function sqStep(/** @type {number} */ dt) {
       SQ.z = p.z;
     }
   }
+  if (SQ.arrive && SQ.path.length && TW?.sel?.door) updateWalkTime();
   const dx = SQ.x - x0,
     dz = SQ.z - z0;
   SQ.mv = Math.hypot(dx, dz) > 1e-4;
@@ -945,7 +1038,7 @@ function sqDraw(/** @type {number} */ dt) {
   SQ.sun.target.position.copy(look);
   animateSquare?.(dt);
   T3.ren.render(SQ.scene, SQ.cam);
-  sqOverlay(SQ.cam, W, H);
+  sqOverlay(SQ.cam, W, H, SQ.arrive && TW?.sel?.door ? SQ.path : []);
   // The Mist closes in at the edge of the district.
   host.classList.toggle('mistEdge', Math.hypot(SQ.x, SQ.z) > SQV.reach - 2);
   // A picture that stays blank turns 3D off (js/town3d.js).
@@ -968,6 +1061,8 @@ export function sqTap(/** @type {number} */ px, /** @type {number} */ py) {
   // Open ground: nothing to go to (the stick walks, js/stick.js), as in the town before; an open
   // panel closes.
   if (TW) {
+    sqStand(SQ.x, SQ.z);
+    TW.guide = false;
     TW.sel = null;
     TW.msg = '';
     twPanel();
@@ -1134,6 +1229,7 @@ function clearSight(cam, y) {
   const limit = dir.lengthSq(),
     ray = new THREE.Raycaster(eye, dir.normalize()).ray,
     hit = new THREE.Vector3();
+  clearSigns(ray);
   for (const obj of obstacles) {
     const hide = (obj.boxes || [obj.box]).some(
       (/** @type {any} */ b) => !!ray.intersectBox(b, hit) && hit.distanceToSquared(eye) < limit,

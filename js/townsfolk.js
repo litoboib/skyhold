@@ -10,6 +10,7 @@ import { wxNow } from './weather.js';
 import { strollers } from './wander.js';
 import { isOut } from './wildgate.js';
 import { SB, at, blocked, placeDoor, placeSpots, route } from './stonebridge.js';
+import { SBP } from './square3dplaces.js';
 import { TW } from './townwalk.js';
 
 export const FOLK = {
@@ -23,6 +24,7 @@ export const FOLK = {
  * @typedef {{ c: Champion, x: number, z: number, path: [number, number][], wait: number,
  *   r?: string, mine?: boolean, mv?: boolean, pose?: string | null, duty?: string,
  *   work?: [number, number] | null, shift?: string | null, off?: boolean, phase?: string,
+ *   stall?: import('./square3dplaces.js').SbPlace, browsed?: boolean,
  *   errand?: boolean, stop?: number, step?: number, face?: [number, number] | null,
  *   retry?: number, say?: { s: string, t: number } | null }} Folk
  */
@@ -103,6 +105,8 @@ export function folkBack(/** @type {Folk} */ m) {
     mv: false,
     path: [],
     shift: null,
+    stall: undefined,
+    browsed: undefined,
     off: undefined,
   });
 }
@@ -156,7 +160,17 @@ function schedule(/** @type {Folk} */ m) {
   else if (m.r === 'patrol') m.duty = 'patrol';
   else if (m.r === 'post') m.duty = 'watch';
   else if (m.errand) m.duty = off ? inn : phase === 'dawn' ? 'muster' : 'training';
-  else m.duty = phase === 'day' ? 'market' : 'strolling';
+  else if (m.stall) {
+    const { box, pr } = m.stall;
+    m.duty = going
+      ? 'market'
+      : pr.n === 'Herb stall'
+        ? 'herbs'
+        : pr.n === 'Cloth stall'
+          ? 'cloth'
+          : 'fruit';
+    if (!going) m.face = [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2];
+  } else m.duty = 'strolling';
   m.pose = going
     ? null
     : m.duty === 'working' || m.duty === 'training'
@@ -184,12 +198,39 @@ function next(/** @type {Folk} */ m) {
     m.wait = 30;
     return;
   }
-  m.errand = !m.errand;
+  m.stall = undefined;
+  // Start the day with a market visit, then resume training.
+  m.errand = TW.phase === 'day' && m.browsed === undefined ? false : !m.errand;
   if (m.errand) {
     const to = TW.phase === 'day' ? 'chamber' : TW.phase === 'dawn' ? 'guard' : 'lodge';
     send(m, folkDoor(to, Math.random() * 2.8 - 1.4));
     m.wait = 4;
   } else {
+    // Alternate daytime visits to the counters with walks near a favourite haunt.
+    // Reserve the approach while walking, even if the scene rebuilds its list.
+    if (TW.phase === 'day' && !m.browsed) {
+      const stalls = SBP.list.filter(
+        p =>
+          p.pr?.n.endsWith('stall') &&
+          !blocked(...p.door) &&
+          !TW.men.some(
+            (/** @type {Folk} */ other) =>
+              !other.mine &&
+              other.stall &&
+              Math.hypot(other.stall.door[0] - p.door[0], other.stall.door[1] - p.door[1]) < 1,
+          ),
+      );
+      if (stalls.length) {
+        const stall = stalls[Math.floor(Math.random() * stalls.length)];
+        if (send(m, stall.door)) {
+          m.stall = stall;
+          m.browsed = true;
+        }
+        m.wait = 4;
+        return;
+      }
+    }
+    m.browsed = false;
     // (Somewhere round their haunt: others may share it.)
     const haunt = TW.phase === 'day' ? HAUNTS[m.c.pers || ''] : undefined,
       to = haunt
@@ -261,8 +302,10 @@ export function folkStep(/** @type {number} */ dt) {
       if (m.phase) {
         m.path = [];
         m.wait = 0;
-        m.errand = false;
       }
+      m.stall = undefined;
+      m.browsed = undefined;
+      m.errand = false;
       m.phase = TW.phase;
     }
     schedule(m);

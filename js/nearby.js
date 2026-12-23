@@ -253,6 +253,33 @@ export function nearMark(sc, g, scr, now) {
       over = [...document.querySelectorAll('#fsay, #townwalk .sqLens')]
         .filter(e => e.checkVisibility({ visibilityProperty: true }))
         .map(e => e.getBoundingClientRect());
+    // Keep the action ring, but don't put a second copy of a readable
+    // building name over the champion. Fall back to it when the 3D tag is
+    // clipped, outside the view or covered by the guide or camera controls.
+    if (n.key.tag?.visible && SQ.cam && n.key.tag.parent) {
+      const v = n.key.tag.position.clone().project(SQ.cam);
+      const x = ((1 + v.x) * box.width) / 2,
+        y = ((1 - v.y) * box.height) / 2;
+      const half = Math.max(
+        w / 2,
+        (0.5 * n.key.tag.scale.x * box.height * SQ.cam.projectionMatrix.elements[5]) /
+          (2 * n.key.tag.position.distanceTo(SQ.cam.position)),
+      );
+      if (
+        x > half &&
+        x < box.width - half &&
+        y > 48 &&
+        y < box.height - 68 &&
+        !over.some(
+          r =>
+            x + half > r.left - box.left &&
+            x - half < r.right - box.left &&
+            y - 18 < r.bottom - box.top &&
+            y + 18 > r.top - box.top,
+        )
+      )
+        return;
+    }
     // How low it must start where it now stands, clear of the stores along the top as well.
     const clear = () =>
       Math.max(

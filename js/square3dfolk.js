@@ -72,6 +72,7 @@ export function sqOverlay(
   /** @type {any} */ cam,
   /** @type {number} */ W,
   /** @type {number} */ H,
+  /** @type {[number,number][]} */ path,
 ) {
   const cv = /** @type {HTMLCanvasElement} */ (byId('tcv')),
     dpr = window.devicePixelRatio || 1,
@@ -87,6 +88,7 @@ export function sqOverlay(
   g.clearRect(0, 0, W, H);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  if (path.length) drawWalkTrail(g, scr, path);
   SQF.shown = [];
   for (const m of /** @type {Folk[]} */ (TW.men)) {
     if (m !== TW.you && !SQF.figs.get(m)?.g.visible) continue;
@@ -150,4 +152,55 @@ export function sqFolkAt(/** @type {number} */ px, /** @type {number} */ py) {
     }
   }
   return best;
+}
+
+// Anchor the marks to the destination so they stay on the paving as the hero moves.
+function drawWalkTrail(
+  /** @type {CanvasRenderingContext2D} */ g,
+  /** @type {(x:number,h:number,z:number)=>{x:number,y:number}} */ scr,
+  /** @type {[number,number][]} */ path,
+) {
+  const { x, z } = TW.you;
+  let [a, b] = path[path.length - 1],
+    gap = 1.25;
+  g.save();
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.beginPath();
+  if (Math.hypot(a - x, b - z) < 15) {
+    const p = scr(a, 0.16, b);
+    g.moveTo(p.x, p.y - 7);
+    g.lineTo(p.x + 5, p.y);
+    g.lineTo(p.x, p.y + 7);
+    g.lineTo(p.x - 5, p.y);
+    g.closePath();
+  }
+  for (let i = path.length - 2; i >= -1; i--) {
+    const [tx, tz] = i < 0 ? [x, z] : path[i];
+    const len = Math.hypot(tx - a, tz - b);
+    for (; gap < len; gap += 1.25) {
+      const px = a + ((tx - a) * gap) / len,
+        pz = b + ((tz - b) * gap) / len,
+        d = Math.hypot(px - x, pz - z);
+      if (d < 1.1 || d > 15) continue;
+      const p = scr(px, 0.12, pz),
+        q = scr(px + ((a - tx) / len) * 0.3, 0.12, pz + ((b - tz) / len) * 0.3);
+      const angle = Math.atan2(q.y - p.y, q.x - p.x),
+        u = 3.6 * Math.cos(angle),
+        v = 3.6 * Math.sin(angle);
+      g.moveTo(p.x - u - v, p.y - v + u);
+      g.lineTo(p.x + u * 0.4, p.y + v * 0.4);
+      g.lineTo(p.x - u + v, p.y - v - u);
+    }
+    gap -= len;
+    a = tx;
+    b = tz;
+  }
+  g.strokeStyle = 'rgba(39,23,9,.8)';
+  g.lineWidth = 4;
+  g.stroke();
+  g.strokeStyle = '#ffe199';
+  g.lineWidth = 2;
+  g.stroke();
+  g.restore();
 }
