@@ -7,6 +7,7 @@ import { RI, SKINS } from './champions.js';
 import { BLD, FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
 import { RESI, ROOMTALK } from './life.js';
 import { S, afford, allC, have, save, vpick } from './core.js';
+import { spend } from './money.js';
 import { UI, byId, ctx2d, fillPanel, fitCanvas, qs } from './dom.js';
 import { recall, remember, clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood, wishes } from './lodge.js';
@@ -790,7 +791,7 @@ function buildTap(x, y) {
   if (!moving) {
     S.furn = S.furn || {};
     if (furnOwned(f)) S.furn[f]--;
-    else for (const k in F.cost) S.res[k] -= F.cost[k];
+    else spend(F.cost);
     if (!furnOwned(f) && !afford(F.cost)) IN.pick = null;
   }
   // Anyone now standing inside furniture steps out of it.

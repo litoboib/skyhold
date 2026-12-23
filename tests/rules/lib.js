@@ -93,7 +93,11 @@ async function withGame(opts, fn) {
     rest.init = storage ? plant + (init ? `;(${init})();` : '') : init;
     return withPage(rest, page =>
       fn({
-        evaluate: (f, arg) => page.evaluate(f, arg),
+        // (Code given as text is a function here too, as in world.js; a page would only read it.)
+        evaluate: (f, arg) =>
+          typeof f === 'string'
+            ? page.evaluate(`(${f})(${JSON.stringify(arg)})`)
+            : page.evaluate(f, arg),
         found: n => newGame(page, n),
       }),
     );

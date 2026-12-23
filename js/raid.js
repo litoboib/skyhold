@@ -1,3 +1,4 @@
+import { dayId } from './hold.js';
 // Real-time, top-down battles: every dungeon level (level 1 is the goblin-held town) and town defense.
 // The party fights its way from the entrance to the far end, one group of monsters at a time.
 // This file starts battles (maps, the party, the monsters) and finishes them (results, loot).
@@ -27,6 +28,7 @@ import {
 import { bondMul, griefFor } from './relationships.js';
 import { lodgeFix } from './lodge.js';
 import { breakDamage, defFix, defenders, gBonus, isGuard } from './defenses.js';
+import { leaveJobs } from './town.js';
 import {
   agiOf,
   claimRelic,
@@ -188,6 +190,7 @@ import { startContract } from './contracts.js';
 import { prepareMist, expeditionPlan, landing, note, shortage } from './mist.js';
 import { tripFinish, tripStart, tripWhy } from './trip.js';
 import { byItself } from './tripmind.js';
+import { townGain, townPay } from './money.js';
 /**
  * What the player packs for the Mist (js/map.js): days of food each, camp kits, a lantern, a pack
  * frame, and a job from the notice board of one region.
@@ -255,7 +258,7 @@ function startBattle(cfg) {
     if (tripWhy(team) || shortage(S, plan)) return;
     S.res.food -= plan.food;
     S.res.wood -= plan.timber;
-    if (plan.cost) S.manaCrystals = (S.manaCrystals || 0) - plan.cost;
+    townPay(plan.cost);
     cfg.job = { kind: cfg.mist.contract, region: plan.region };
     cfg.mist = plan;
     // The woods and the ice make one open field. Camp indices stay unique.
@@ -539,6 +542,8 @@ export function startDefense() {
     u.atk *= m;
     u.guard = 1;
   });
+  // Guards keep their post, for this is their work; a cook or worker of the party leaves theirs.
+  leaveJobs(team.filter(c => !isGuard(c.name)).map(c => c.name));
   R.breached = 0;
   R.speed = 0;
   R.brief = `The dungeon has broken open! ${n} ${M.name.toLowerCase()} are climbing out and marching on the town in ${map.camps.length} wave${map.camps.length > 1 ? 's' : ''}. ${team.length} champion${team.length > 1 ? 's' : ''} in town will defend it. Every monster that reaches the gate kills residents and damages buildings. These monsters give no levels, loot or drops.`;
@@ -625,6 +630,17 @@ function raidLoot(n) {
   }
   return t('raid.found', { items: got.join(', ') });
 }
+// How many battles below the town were won today.
+const winsToday = () => (S.dayWins?.day === dayId() ? S.dayWins.n : 0);
+/**
+ * What winning dungeon level L pays now: half as much with each win of the day, so that winning
+ * the same easy level again and again does not pay. (DUNGEON.crystals in js/dungeons.js.)
+ * @param {number} L
+ */
+export const winPays = L => {
+  const C = DUNGEON.crystals;
+  return Math.floor((C.first + C.deeper * (L - 1)) * C.again ** winsToday());
+};
 // The same rewards and consequences as the old turn-based dungeon fight.
 function dungeonFinish(win, retreat) {
   const L = R.LS,
@@ -634,9 +650,12 @@ function dungeonFinish(win, retreat) {
   const g = {
     wood: Math.round((10 + 3 * L) * f * w),
     stone: Math.round((4 + 2 * L) * f * w),
-    gold: Math.round((10 + 4 * L) * f * w),
   };
   for (const r in g) S.res[r] += g[r];
+  // Crystals are for a win only, those from chests too: a party that turns back must not be paid.
+  const crystals = win ? winPays(L) : 0;
+  townGain(crystals + (win ? R.haul || 0 : 0));
+  if (win) S.dayWins = { day: dayId(), n: winsToday() + 1 };
   S.seen = S.seen || {};
   S.seen[L] = 1;
   const team = R.units.map(u => ({ ...u.c, hp: u.dead ? 0 : u.hp }));
@@ -681,7 +700,7 @@ function dungeonFinish(win, retreat) {
         killed: R.killed,
         mon: R.mon.toLowerCase(),
         drops: RAID.drops,
-        loot: `🪵${g.wood} 🪨${g.stone} 🪙${g.gold}`,
+        loot: `🪵${g.wood} 🪨${g.stone}${crystals ? ' ◆' + crystals : ''}`,
       },
     ),
     loot.length
@@ -690,7 +709,8 @@ function dungeonFinish(win, retreat) {
     up,
     fc,
     raidUsedLine(),
-    delveLootLine(),
+    delveLootLine(win),
+    win ? t(winPays(L) ? 'raid.next' : 'raid.nextNone', { n: winPays(L) }) : '',
     win && rand() < BAG.drop ? raidLoot(1) : '',
     R.saves.length ? t('raid.heroic', { moments: R.saves.slice(0, 3).join(' ') }) : '',
     rm,

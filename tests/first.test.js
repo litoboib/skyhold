@@ -348,6 +348,8 @@ module.exports = {
               return JSON.stringify([
                 S.wt,
                 S.res,
+                S.manaCrystals,
+                S.portal,
                 R.speed,
                 R.t,
                 R.units.map(u => [u.name, u.x, u.y, u.hp, u.mp, u.hunger, !!u.dead]),
@@ -452,7 +454,6 @@ module.exports = {
         S.heroAsked = true;
         summon();
         while (allC().length > 2) allC()[2] === S.champs[2] ? S.champs.pop() : S.bench.pop();
-        S.res.gold = 0;
         UI.view = 'game';
         UI.tab = 'town';
         UI.msel = 'chamber';

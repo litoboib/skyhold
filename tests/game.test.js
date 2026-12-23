@@ -78,9 +78,28 @@ module.exports = {
         'and they wear it',
       );
       await open('recruit');
-      const before = await page.evaluate(() => (S.bench || []).length);
-      await page.click('#recruitv [data-act="summon1"]');
-      eq(await page.evaluate(() => (S.bench || []).length), before + 1, 'Recruit summons');
+      // Nobody buys a champion: the screen shows the portal filling and what it waits for.
+      const look = () => page.textContent('#recruitv');
+      ok((await look()).includes('0 of 5250 crystals'), 'the portal holds nothing yet');
+      eq(await page.locator('#recruitv [data-act]').count(), 0, 'no button calls a champion');
+      await page.evaluate(() => {
+        townGain(2000);
+        draw();
+      });
+      ok((await look()).includes('Waiting for 4250 more crystals'), 'half of 2,000 filled it');
+      const [before, after] = await page.evaluate(() => {
+        const n = allC().length;
+        townGain(10000);
+        draw();
+        const full = document.getElementById('recruitv').textContent;
+        S.lodge.lv = 2; // (its five beds were all taken)
+        setWorld(worldNow() + 36e5);
+        hapTick();
+        draw();
+        return [[n, full.includes('no free bed')], [allC().length]];
+      });
+      eq([before, after], [[7, true], [8]], 'full, it waits for a bed; then someone comes');
+      ok((await look()).includes('750 of 6000 crystals'), 'and the portal fills for the next one');
     }),
   'founding a town makes a hero and a party': () =>
     withPage(async page => {

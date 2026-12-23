@@ -41,6 +41,7 @@ import { figMount, figPic } from './fig3d.js';
 import { heroTag } from './hero.js';
 import { isOut } from './wildgate.js';
 import { inMist } from './trip.js';
+import { townMoney } from './money.js';
 import { draw } from './ui.js';
 
 // Which slots stand on each side of the figure.
@@ -165,7 +166,7 @@ const invHint = (/** @type {string} */ txt) =>
 function repairButton(items, all) {
   const cost = repairCost(items);
   if (!cost) return '';
-  return `<button class="cta" id="${all ? 'repairEquipped' : 'repairItem'}" ${UI.busy || S.res.gold < cost ? 'disabled' : ''}>${t(all ? 'wear.all' : 'wear.one', { cost })}</button>${all && items.some(lowCondition) ? invHint(t('wear.low')) : ''}`;
+  return `<button class="cta" id="${all ? 'repairEquipped' : 'repairItem'}" ${UI.busy || townMoney() < cost ? 'disabled' : ''}>${t(all ? 'wear.all' : 'wear.one', { cost })}</button>${all && items.some(lowCondition) ? invHint(t('wear.low')) : ''}`;
 }
 export const invActs = (/** @type {Champion} */ c) =>
   repairButton(Object.values(c.eq || {}), true) + pickedActs(c);

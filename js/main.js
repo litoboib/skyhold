@@ -17,8 +17,9 @@ import { buryLater, buryLeft } from './burial.js';
 import { retryNotes } from './deathnote.js';
 import { recoverMist } from './mistrecovery.js';
 import { onlyNewest } from './newest.js';
+import { R, maybeDefend } from './raid.js';
+import { skipDays } from './portal.js';
 import { oneWindow } from './onewindow.js';
-import { maybeDefend } from './raid.js';
 import { trip, tripTick, watching } from './trip.js';
 import { t3Ensure } from './town3d.js';
 import { draw } from './ui.js';
@@ -240,6 +241,12 @@ setInterval(() => {
   // Someone fell out there: no screen goes on showing them.
   if (allC().length !== home) draw();
 }, 500);
+// With nobody left alive the days fly by, until the portal brings someone (js/portal.js).
+setInterval(() => {
+  if (document.hidden || UI.busy || R || !skipDays()) return;
+  hours();
+  draw();
+}, 1000);
 window.addEventListener('pagehide', () => {
   if (trip()) save();
 });

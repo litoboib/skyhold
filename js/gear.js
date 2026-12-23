@@ -414,11 +414,11 @@ export const GRADE = {
 // ---------- runes, consumables and the bag ----------
 // Enchanting (Magic Tower wing). A rune adds a stat to the gear it is on (`per` × item power, or
 // a flat share for spd/crit). A rune on a weapon also deals `weak` more damage to monsters that
-// are weak to its element. Each try costs gold and ore by item power and can fail: the chance
+// are weak to its element. Each try costs crystals and ore by item power and can fail: the chance
 // is `base` + `perLv` per Arcane study level of the best apprentice, + `match` when that
 // apprentice walks the rune's own elemental path. A failed try spends the cost; the gear is safe.
 export const ENCHANT = {
-  gold: [20, 3],
+  crystals: [100, 15],
   ore: [2, 0.25],
   base: 0.6,
   perLv: 0.03,

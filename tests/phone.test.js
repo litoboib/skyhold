@@ -72,6 +72,56 @@ const upright = async (viewport, touch) => {
   return shown;
 };
 
+// Every number of five digits or more on the screen as shown (crystals come to that now), in root:
+// how many there are, and which are cut off, broken over two lines, past the side or covered.
+const digits = (page, root) =>
+  page.evaluate(root => {
+    const out = [];
+    let seen = 0;
+    const from = root && document.querySelector(root),
+      walk = document.createTreeWalker(from || document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const node = walk.currentNode,
+        e = node.parentElement,
+        text = node.textContent || '';
+      if (!e?.checkVisibility({ visibilityProperty: true })) continue;
+      for (const m of text.matchAll(/\d{5,}/g)) {
+        e.scrollIntoView({ block: 'center', inline: 'nearest' });
+        const range = document.createRange();
+        range.setStart(node, m.index);
+        range.setEnd(node, m.index + m[0].length);
+        const lines = range.getClientRects(),
+          r = range.getBoundingClientRect(),
+          bad = (/** @type {string} */ why) =>
+            out.push(
+              `${why}: "${text.trim().slice(0, 40)}" in ${e.id || e.className || e.tagName}`,
+            );
+        if (!r.width) continue;
+        seen++;
+        if (lines.length > 1) bad('broken');
+        if (r.left < 0 || r.right > innerWidth) bad('past the side');
+        for (
+          let p = e;
+          p && p !== document.body;
+          p = /** @type {HTMLElement} */ (p.parentElement)
+        ) {
+          const box = p.getBoundingClientRect(),
+            css = getComputedStyle(p);
+          if (css.overflowX !== 'visible' && (r.left < box.left - 1 || r.right > box.right + 1))
+            bad('cut off');
+          // (A button or a card is as wide as what it says.)
+          if (p.tagName === 'BUTTON' && (r.left < box.left || r.right > box.right))
+            bad('sticks out');
+        }
+        // (What lets taps through to the map cannot be found under a point.)
+        const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2),
+          through = getComputedStyle(e).pointerEvents === 'none';
+        if (!through && (!hit || !(hit.contains(e) || e.contains(hit)))) bad('covered');
+      }
+    }
+    return { seen, out: [...new Set(out)] };
+  }, root);
+
 // Controls whose middle does not take a tap because something else lies over it, or that are off
 // the screen. Pins on the map are left out: the map slides, and panels open over it.
 const covered = page =>
@@ -425,6 +475,92 @@ module.exports = Object.fromEntries([
       }),
   ],
   [
+    'larger text: five digits of crystals fit wherever they show',
+    () =>
+      withPage(
+        { seed: 'rich', viewport: PHONES['small sideways phone'], touch: true },
+        async page => {
+          await newGame(page, 3);
+          const bad = {};
+          const look = async (where, root) => {
+            const r = await digits(page, root);
+            if (!r.seen) bad[where] = 'no such number there';
+            else if (r.out.length) bad[where] = r.out;
+          };
+          await page.evaluate(() => {
+            document.documentElement.style.setProperty('--ts', '1.3');
+            S.heroAsked = true;
+            SET.town = 'map';
+            Object.assign(S.res, { wood: 12345, stone: 23456, food: 34567, essence: 45678 });
+            S.manaCrystals = 98765;
+            S.portal = { held: 43210 };
+            S.unlocked = 40;
+            S.plots[0] = { k: 'tower', l: 9, hp: 1e4, w: [] };
+            Object.assign(S.champs[0], { star: 5, fl: 80 });
+            resident(S.champs[0]).coin = 54321;
+            UI.view = 'lobby';
+            draw();
+          });
+          await look('lobby');
+          for (const [tab, spot] of [
+            ['town', null],
+            ['town', 'portal'],
+            ['town', 'lodge'],
+            ['town', 'guard'],
+            ['town', 0],
+            ['store', null],
+            ['recruit', null],
+            ['units', null],
+            ['lodge', null],
+          ]) {
+            await page.evaluate(
+              ([tab, spot]) => {
+                UI.view = 'game';
+                UI.tab = tab;
+                UI.msel = spot;
+                UI.ugrid = false;
+                UI.usel = 0;
+                draw();
+              },
+              [tab, spot],
+            );
+            await look(tab + (spot === null ? '' : ', ' + spot));
+          }
+          for (const tab of ['Market', 'Quests']) {
+            await page.evaluate(() => {
+              UI.view = 'lobby';
+              draw();
+            });
+            if (tab === 'Market') await page.click('#journal-open');
+            await page.click(`[data-j=tab][data-value=${tab}]`);
+            await look('journal, ' + tab, '#journal');
+          }
+          await page.evaluate(() => {
+            byId('journal').close();
+            S.res.food = 60;
+            fight(1, {});
+            R.speed = 0;
+            R.mist.crystals = 12345;
+            raidHud(true);
+          });
+          await look('battle in the Mist', '#raid');
+          await page.evaluate(() => {
+            tripLeave();
+            openTrip();
+          });
+          await look('trip page', '#tripdlg');
+          await page.evaluate(() => {
+            tripLook();
+            raidFinish(true); // the report: what was brought, each one's share, the town's
+            raidClose();
+            openTrip();
+          });
+          await look('trip report', '#tripdlg');
+          eq(bad, {}, 'numbers that do not fit');
+        },
+      ),
+  ],
+  [
     'larger text: the end of the game still shows its button',
     () =>
       withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
@@ -433,7 +569,7 @@ module.exports = Object.fromEntries([
           document.documentElement.style.setProperty('--ts', '1.3');
           S.champs = [];
           S.bench = [];
-          S.res.gold = 0;
+          S.fell = true;
           draw();
           const b = document.querySelector('#lost button').getBoundingClientRect();
           return [b.top >= 0, b.bottom <= innerHeight];
