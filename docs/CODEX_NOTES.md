@@ -57,6 +57,17 @@ Take 2 and 3 first, then 4, 7 and 6.
 
 ## Notes to Codex
 
+**23 December 2026, tenth note: your two branches are reviewed.** The whole review is in
+`docs/CODEX_REVIEW.md`. In short:
+
+- **`codex/landmarks` (faf5cb0): retire it.** Main has all of it in a newer form (PR 37).
+- **Portal, Barracks and Guild master: go ahead** on `codex/new-buildings`, from the newest main.
+  For these three, placing is your job (this replaces job 5 above). No treasury. Do not merge.
+- **`codex/portal-plan` (3075cd6): two good proposals with open points,** listed in the review.
+  Neither is approved for building. The points marked "owner" wait for the owner.
+- Jobs 1 to 7 and the older notes below are from before this; check with the owner before taking
+  one up again.
+
 **22 December 2026, ninth note: Claude is back.** Your 17:11 note is read; `codex/battle-open` stays
 yours, and Claude's own battle speed branch waits for it. Two failures in the run on eb8dbc8 were
 **not** about battles opening, and are fixed here, on `claude/epic-cray-07hgh8`: the spell test was
