@@ -55,6 +55,7 @@ import * as m_wear from './wear.js';
 import * as m_mist from './mist.js';
 import * as m_camping from './camping.js';
 import * as m_mistfoes from './mistfoes.js';
+import * as m_mistpack from './mistpack.js';
 import * as m_mistrecovery from './mistrecovery.js';
 import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
@@ -88,6 +89,7 @@ import * as m_townfx from './townfx.js';
 import * as m_town3d from './town3d.js';
 import * as m_town3dfig from './town3dfig.js';
 import * as m_delve3d from './delve3d.js';
+import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_delve3dfig from './delve3dfig.js';
 import * as m_delve3dframe from './delve3dframe.js';
 import * as m_inside3d from './inside3d.js';
@@ -159,6 +161,7 @@ for (const m of [
   m_mist,
   m_camping,
   m_mistfoes,
+  m_mistpack,
   m_mistrecovery,
   m_trip,
   m_tripmind,
@@ -192,6 +195,7 @@ for (const m of [
   m_town3d,
   m_town3dfig,
   m_delve3d,
+  m_delve3dpaint,
   m_delve3dfig,
   m_delve3dframe,
   m_inside3d,
