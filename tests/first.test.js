@@ -13,6 +13,94 @@ const largest = page =>
   });
 
 module.exports = {
+  'the guide on the start screen never talks behind the Town button, at the largest text too': () =>
+    withPage(phone(LARGE), async page => {
+      const under = () =>
+        page.evaluate(() =>
+          Object.keys(TEXT)
+            .filter(k => k.startsWith('tip.'))
+            .filter(k => {
+              byId('lsay').textContent = t(k, {
+                max: 3,
+                n: 2,
+                left: '47h 59m',
+                level: 100,
+                zone: 'Whispering Woods',
+                building: 'Apothecary',
+              });
+              const say = byId('lsay').getBoundingClientRect();
+              return say.bottom > byId('town').getBoundingClientRect().top;
+            }),
+        );
+      const seen = {};
+      for (const ts of [1, 1.3]) {
+        await page.evaluate(ts => {
+          SET.ts = ts;
+          applyTextSize();
+        }, ts);
+        for (const size of [LARGE, SMALL]) {
+          await page.setViewportSize(size);
+          seen[`${size.width}, text ${ts}`] = await under();
+        }
+      }
+      eq(
+        seen,
+        { '844, text 1': [], '640, text 1': [], '844, text 1.3': [], '640, text 1.3': [] },
+        'tips behind the button',
+      );
+    }),
+  'word about the saved town reads in full, and the menu under it stays on the screen': () =>
+    withPage(phone(SMALL), async page => {
+      await largest(page);
+      // What was drawn over the middle of each line of el, if anything was.
+      const readable = (id, line) =>
+        page.evaluate(
+          ([id, line]) => {
+            const e = byId(id),
+              r = document.createRange();
+            e.textContent = t(line);
+            const box = e.closest('[role=alert]');
+            box.hidden = false;
+            r.selectNodeContents(e);
+            const say = byId('lsay').getBoundingClientRect(),
+              me = box.getBoundingClientRect();
+            return [
+              [...r.getClientRects()].every(l =>
+                box.contains(document.elementFromPoint(l.left + l.width / 2, l.top + l.height / 2)),
+              ),
+              !say.width || say.top >= me.bottom,
+            ];
+          },
+          [id, line],
+        );
+      eq(await readable('lnote', 'save.newer'), [true, true], 'the note, clear of the guide');
+      await page.evaluate(() => (byId('lnote').hidden = true));
+      eq(await readable('save-message', 'save.warning.changed'), [true, true], 'the warning');
+      await page.waitForTimeout(100);
+      const r = await page.evaluate(() => {
+        const box = q => document.querySelector(q).getBoundingClientRect(),
+          say = box('#lsay');
+        return [
+          document.documentElement.scrollHeight <= innerHeight,
+          box('.lnav').bottom <= innerHeight,
+          !say.width || say.bottom <= box('#town').top,
+        ];
+      });
+      eq(r, [true, true, true], 'nothing pushed off, the guide not behind the Town button');
+    }),
+  'a phone turned upright shows only the page asking to turn it back': () =>
+    withPage(phone(SMALL), async page => {
+      await page.evaluate(() => askDissolve(['Doran'], () => {}));
+      const shown = () =>
+        page.evaluate(() =>
+          [byId('turn'), byId('ask')].map(e => e.checkVisibility({ visibilityProperty: true })),
+        );
+      eq(await shown(), [false, true], 'sideways: a question');
+      await page.setViewportSize({ width: 360, height: 640 });
+      eq(await shown(), [true, false], 'upright: only the page asking to turn');
+      await page.setViewportSize(SMALL);
+      eq(await shown(), [false, true], 'sideways again: the question as it was');
+    }),
   'a hero may be named in any alphabet, and the keyboard’s Done key puts it away': () =>
     withPage(phone(SMALL), async page => {
       await page.tap('#town');

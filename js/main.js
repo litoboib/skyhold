@@ -30,6 +30,13 @@ byId('save-retry').onclick = () => {
   if (!UI.busy) save();
 };
 
+// The warning takes its room from the screen under it (--warn, css/last.css), however many lines it
+// runs to.
+new ResizeObserver(() => {
+  const h = byId('save-warning').offsetHeight;
+  document.documentElement.style.setProperty('--warn', (h && h + 10) + 'px');
+}).observe(/** @type {any} */ (byId('save-warning')));
+
 const reset = byId('reset');
 let resetTimer;
 function cancelReset() {
