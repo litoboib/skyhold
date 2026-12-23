@@ -29,6 +29,8 @@ export const UI = {
   dbag: 'bag',
   stashPage: 0,
   imsg: '',
+  /** why the last swap into the party was refused */
+  swmsg: '',
   view: 'lobby',
   /** @type {string | number | null} */
   msel: null,
@@ -68,7 +70,6 @@ export const UI = {
   // The town walk was left for a panel, and closing it goes back to the streets.
   twBack: false,
   // A promotion waiting for a second tap, and the last promotion's message.
-  promoArm: false,
   promoMsg: '',
   // When the player last touched the screen (the battery saver in js/town3d.js).
   gfxTouched: performance.now(),

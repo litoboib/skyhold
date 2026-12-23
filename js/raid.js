@@ -1,4 +1,3 @@
-import { recordLoss } from './hold.js';
 // Real-time, top-down battles: every dungeon level (level 1 is the goblin-held town) and town defense.
 // The party fights its way from the entrance to the far end, one group of monsters at a time.
 // This file starts battles (maps, the party, the monsters) and finishes them (results, loot).
@@ -9,7 +8,7 @@ import { recordLoss } from './hold.js';
 import { raidBeh, partyPlan } from './tactics.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
-import { PARTY_MAX, ROLE } from './champions.js';
+import { PARTY_MAX } from './champions.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { MONSTER } from './monsters.js';
 import { BREAK, DUNGEON, RAID } from './dungeons.js';
@@ -38,6 +37,7 @@ import {
   rollKind,
   runResult,
 } from './combat.js';
+import { bury, fellHow, gearHome } from './burial.js';
 import { raidToast } from './raidfight.js';
 import { delveInit, delveLootLine, delveMap } from './delve.js';
 import { SET } from './settings.js';
@@ -563,26 +563,12 @@ function defenseFinish(retreat) {
     B = R.breached,
     dmg = breakDamage(B / N);
   // Champions who fall defending the town are gone, but their gear is safe at home.
-  const dead = R.units.filter(u => u.dead).map(u => u.c),
-    dn = new Set(dead.map(c => c.name));
-  if (dead.length) {
-    S.fallen = (S.fallen || []).concat(
-      dead.map(c => ({ n: c.name, r: c.cls || ROLE[c.role], L: R.LS, town: 1 })),
-    );
-    S.champs = S.champs.filter(c => !dn.has(c.name));
-    S.bench = (S.bench || []).filter(c => !dn.has(c.name));
-    dead.forEach(recordLoss);
-    dead.forEach(c =>
-      Object.values(c.eq || {})
-        .concat(c.inv || [])
-        .filter(Boolean)
-        .forEach(it => {
-          if (it.saga) it.saga.heir = c.name;
-          stashAdd(it);
-        }),
-    );
-  }
-  const grief = [].concat(...dead.map(c => griefFor(c.name, 1)));
+  const dead = bury(
+    R.units.filter(u => u.dead).map(u => u.c),
+    fellHow(R),
+  );
+  dead.forEach(gearHome);
+  const grief = dead.flatMap(c => griefFor(c.name, 1));
   // Guards who held their post gain courage.
   R.units.forEach(u => {
     if (!u.dead && isGuard(u.name)) u.c.rs = Math.min(100, (u.c.rs ?? 50) + 5);

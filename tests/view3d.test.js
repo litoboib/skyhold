@@ -1,7 +1,7 @@
 // The 3D views: the town, a dungeon, a dungeon break and a room, and tapping in them.
 const fs = require('fs'),
   path = require('path');
-const { withPage, newGame, wait3d, ok, eq } = require('./lib');
+const { withPage, newGame, wait3d, inStreets, camStill, drawn, ok, eq } = require('./lib');
 
 module.exports = {
   // vendor/three.min.js holds only the parts of three.js the game uses (scripts/vendor3d.js).
@@ -31,8 +31,7 @@ module.exports = {
         save();
         draw();
       });
-      await wait3d(page);
-      await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
+      await inStreets(page);
       // The first drawn frames are checked (T3.ok) a moment after the view starts: wait for that.
       await page.waitForFunction(() => T3.ok || t3Broken, null, { timeout: 30000 });
       const state = await page.evaluate(() => [SQ.open, T3.ok, t3Broken]);
@@ -139,7 +138,8 @@ module.exports = {
         enterRoom(0);
       });
       await page.waitForFunction(() => I3 && T3 && T3.ready, null, { timeout: 30000 });
-      await page.waitForTimeout(1200);
+      // The furniture is tapped where it is on the screen: once the camera has come to rest.
+      await camStill(page, () => (I3?.look ? [I3.look.x, I3.look.z, I3.look.d] : null));
       const q = await page.evaluate(() => {
         const q = IN.room.props.find(q => q.job) || IN.room.props[0],
           v = new THREE.Vector3((q.x + q.w / 2) * T3S, 0.4, (q.y + q.h / 2) * T3S).project(I3.cam),
@@ -165,18 +165,21 @@ module.exports = {
       await wait3d(page);
       // Stonebridge, the town in 3D.
       await page.waitForFunction(() => SQ.open && SQ.scene, null, { timeout: 60000 });
-      const at = q =>
-        page.evaluate(async q => {
+      const at = async q => {
+        await page.evaluate(q => {
           SET.gfx = q;
           gfxApply();
-          await new Promise(r => setTimeout(r, 500));
+        }, q);
+        await drawn(page, 2); // the view takes its new size as it is next drawn
+        return page.evaluate(() => {
           const cv = T3.ren.domElement;
           return [
             T3.ren.shadowMap.enabled,
             SQ.sun.castShadow,
             Math.round((cv.width / cv.clientWidth) * 10) / 10,
           ];
-        }, q);
+        });
+      };
       eq(await at('low'), [false, false, 1], 'low: no shadows, 1x');
       eq(await at('medium'), [true, true, 1.5], 'medium: shadows, 1.5x');
       eq(await at('high'), [true, true, 2], 'high: shadows, 2x');

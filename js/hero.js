@@ -51,13 +51,24 @@ export const heroTag = c =>
     : '';
 // The town's hero has died; the other champions carry on.
 const heroLost = () => !!S.heroName && !heroOf();
-const heroName = () => pick(SYL1) + pick(SYL2);
+// Names that are spoken for: the living, the fallen (the memorial goes by name) and the legends.
+const nameTaken = (/** @type {string} */ n) =>
+  allC().some(c => c.name === n) ||
+  (S.fallen || []).some(f => f.n === n) ||
+  Object.values(LEG).some(l => l.name === n);
+const escName = (/** @type {string} */ n) =>
+  n.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+function heroName() {
+  let n = '';
+  for (let i = 0; i < 50 && (!n || nameTaken(n)); i++) n = pick(SYL1) + pick(SYL2);
+  return n;
+}
 function heroWhy() {
   const n = (HD.name || '').trim();
   if (!n) return t('hero.why.name');
   if (n.length > HERO.nameMax) return t('hero.why.long', { max: HERO.nameMax });
   if (!/^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ -][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/.test(n)) return t('hero.why.letters');
-  if (allC().some(c => c.name === n)) return t('hero.why.taken', { name: n });
+  if (nameTaken(n)) return t('hero.why.taken', { name: n });
   if (HD.role === 'damage' && !HD.cls) return t('hero.why.class');
   if (HD.cls === 'Mage' && !HD.el) return t('hero.why.element');
   if (SKILLS[HD.role] && !HD.skill) return t('hero.why.skill');
@@ -103,7 +114,7 @@ function heroPrev() {
     e = document.querySelector('#hero .herr');
   if (!p || !e) return;
   const sub = HD.role === 'damage' ? HD.cls : SKILLS[HD.role] ? HD.skill : '';
-  p.innerHTML = `<span class="hav" style="border-color:${HD.col}"><span>${RI[HD.role]}</span><i style="background:${HD.col}">${HD.crest}</i></span><div><b>${(HD.name || '').trim() || t('hero.yours')}</b><small>${'★'.repeat(HERO.star)} ${ROLE[HD.role]}${sub ? ' · ' + (HD.el ? ELS[HD.el].e + ' ' : '') + sub : ''} · ${HD.pers}</small></div>`;
+  p.innerHTML = `<span class="hav" style="border-color:${HD.col}"><span>${RI[HD.role]}</span><i style="background:${HD.col}">${HD.crest}</i></span><div><b>${escName((HD.name || '').trim()) || t('hero.yours')}</b><small>${'★'.repeat(HERO.star)} ${ROLE[HD.role]}${sub ? ' · ' + (HD.el ? ELS[HD.el].e + ' ' : '') + sub : ''} · ${HD.pers}</small></div>`;
   e.textContent = heroWhy();
   /** @type {HTMLButtonElement} */ (document.querySelector('#hero [data-h="go"]')).disabled =
     !!heroWhy();
@@ -142,7 +153,7 @@ function heroDraw() {
           : '';
   o.innerHTML = `<div class="hcard" role="dialog" aria-modal="true" aria-labelledby="hh"><h2 id="hh">${t(heroMode === 'new' ? 'hero.create' : 'hero.yours')}</h2><p class="hsub">${t(
     heroMode === 'new' ? 'hero.introNew' : 'hero.introJoin',
-  )} ${t('hero.falls')}</p><div class="hprev"></div><button data-h="appearance" class="tailor">${t('look.customize')}</button><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${HD.name}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
+  )} ${t('hero.falls')}</p><div class="hprev"></div><button data-h="appearance" class="tailor">${t('look.customize')}</button><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${escName(HD.name)}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
     t('hero.pers'),
     Object.keys(PERS)
       .map(k => opt('pers', k, HD.pers === k, `<b>${k}</b>`))
@@ -228,15 +239,19 @@ function heroMake() {
   save();
   draw();
 }
+// Word of the hero's death, once, before the town is drawn: that is where the report is read, and
+// a battle that starts before then clears it. A dungeon break they fell in is still told as well.
+export const heroLostText = () => t('hero.lost', { name: S.heroName || '' });
+export function heroNews() {
+  if (UI.view !== 'game' || UI.tab !== 'town' || UI.busy) return;
+  if (!heroLost() || S.heroGone === S.heroName) return;
+  S.heroGone = S.heroName;
+  S.report = (S.report ? S.report + ' ' : '') + heroLostText();
+  save();
+}
 // Called from draw(): opens the creator when a town has no hero yet.
 export function heroCheck() {
   const o = document.getElementById('hero');
-  // Word of the hero's death, once.
-  if (heroLost() && S.heroGone !== S.heroName) {
-    S.heroGone = S.heroName;
-    S.report = `${S.heroName}, your hero, has fallen. Your champions carry on without them.`;
-    save();
-  }
   if ((o && !o.hidden) || UI.view !== 'game' || UI.busy || R || heroSkip || townLost()) return;
   if (!S.started) heroOpen('new');
   else if (!S.heroAsked && !S.heroName && allC().length) heroOpen('join');

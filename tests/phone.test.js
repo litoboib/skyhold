@@ -2,7 +2,7 @@
 // large one, with touch. Nothing may stick
 // out past the screen's sides, and every button must take taps from a finger-sized area
 // (28 × 28 pixels around its middle; small buttons may reach past their drawn edge).
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, inStreets, camStill, drawn, eq, ok } = require('./lib');
 
 const PHONES = {
   'small sideways phone': { width: 640, height: 360 },
@@ -93,7 +93,7 @@ const covered = page =>
   });
 const streets = async page => {
   await newGame(page, 4);
-  await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
+  await inStreets(page);
 };
 // The edges a phone keeps for itself (its notch and home bar), as in a real one.
 const edges = async (page, insets) => {
@@ -156,7 +156,10 @@ module.exports = Object.fromEntries([
           return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
         });
         await page.touchscreen.tap(at.x, at.y);
-        await page.waitForTimeout(100);
+        // (the browser tells the game of a tap a moment after the finger is up)
+        await page
+          .waitForFunction(() => R.sel === R.units[0], null, { timeout: 10000 })
+          .catch(() => {});
         eq(await page.evaluate(() => R.sel === R.units[0]), true, 'tapped a champion');
         // Their skills show, one button each: on the wheel above the party bars (the rest in
         // their panel at the top), the two not overlapping.
@@ -274,6 +277,31 @@ module.exports = Object.fromEntries([
       }),
   ],
   [
+    'the opening line can be read however long the town takes to load',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        if (process.env.TEST_DIST) return; // the single file downloads no models: nothing to wait for
+        let come = () => {};
+        const late = new Promise(ok => (come = ok));
+        await page.route('**/town-bench*.glb', async r => {
+          await late;
+          await r.continue();
+        });
+        await page.evaluate(() => (SQV.wait = 1e6)); // the loading screen waits for the bench
+        await newGame(page, 4);
+        await page.waitForFunction(() => SQ.scene && SQ.loaded === SQ.loading - 1, null, {
+          timeout: 60000,
+        });
+        await page.evaluate(() => (TW.note.left = 0.01));
+        await drawn(page, 5);
+        const hidden = () => page.evaluate(() => [byId('sqload').hidden, byId('tpan').hidden]);
+        eq(await hidden(), [false, false], 'still there behind the loading screen');
+        come();
+        await inStreets(page);
+        await page.waitForFunction(() => byId('tpan').hidden, null, { timeout: 10000 });
+      }),
+  ],
+  [
     'a long notice scrolls under a thumb, a short one lets it through, and new words start at the top',
     () =>
       withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
@@ -296,7 +324,10 @@ module.exports = Object.fromEntries([
         await touch('touchStart', [{ x, y }]);
         for (let i = 1; i <= 12; i++) await touch('touchMove', [{ x, y: y - i * 10 }]);
         await touch('touchEnd', []);
-        await page.waitForTimeout(300);
+        // (the scroll follows the thumb a frame or two later)
+        await page
+          .waitForFunction(() => byId('tpan').scrollTop > 40, null, { timeout: 10000 })
+          .catch(() => {});
         eq(await page.evaluate(() => byId('tpan').scrollTop > 40), true, 'a swipe scrolls it');
         eq(await say('Another tale of the river. '.repeat(60)), [0, 'auto'], 'new words');
       }),
@@ -378,22 +409,15 @@ module.exports = Object.fromEntries([
         await page.tap('.ifur[data-if="chair"]');
         // Where two neighbouring squares in the middle of the room are on the screen, once the
         // camera has come to rest.
-        const squares = () =>
-          page.evaluate(() => {
-            const cv = T3.ren.domElement,
-              r = cv.getBoundingClientRect();
-            return [5.5, 6.5].map(n => {
-              const v = new THREE.Vector3(n * FURN_TILE * T3S, 0, IH * 0.6 * T3S).project(I3.cam);
-              return [r.x + ((v.x + 1) / 2) * r.width, r.y + ((1 - v.y) / 2) * r.height];
-            });
+        await camStill(page, () => (I3?.look ? [I3.look.x, I3.look.z, I3.look.d] : null));
+        const now = await page.evaluate(() => {
+          const cv = T3.ren.domElement,
+            r = cv.getBoundingClientRect();
+          return [5.5, 6.5].map(n => {
+            const v = new THREE.Vector3(n * FURN_TILE * T3S, 0, IH * 0.6 * T3S).project(I3.cam);
+            return [r.x + ((v.x + 1) / 2) * r.width, r.y + ((1 - v.y) / 2) * r.height];
           });
-        let was = '',
-          now = await squares();
-        for (let i = 0; i < 60 && JSON.stringify(now.map(p => p.map(Math.round))) !== was; i++) {
-          was = JSON.stringify(now.map(p => p.map(Math.round)));
-          await page.waitForTimeout(300);
-          now = await squares();
-        }
+        });
         const wide = now[1][0] - now[0][0];
         ok(wide >= 24, `a square is ${Math.round(wide)} pixels wide`);
         await page.touchscreen.tap(now[0][0], now[0][1]);

@@ -1,4 +1,4 @@
-// Shared helpers for the test suite: a browser, a fresh game, and a tiny assert.
+// Shared helpers for the test suite: browsers, a fresh game, and a tiny assert.
 const path = require('path');
 let playwright;
 try {
@@ -24,27 +24,39 @@ function startServer() {
   }
 }
 
-let browser = null;
-// One browser for the whole run; software WebGL so the 3D views render anywhere.
-async function getBrowser() {
+// The browsers open now, and whether a case is using each.
+/** @type {{ app: Promise<import('playwright').Browser>, used: boolean }[]} */
+let browsers = [];
+// A browser context (a visitor with nothing saved) in a browser no other case is using, so cases
+// that run at once have one each. All pages of a browser draw their 3D in one process, one after
+// the other: two battles side by side in one browser each draw at two thirds of the pace they have
+// in browsers of their own, and one that is opening holds the other up for half a second at a time.
+// Software WebGL so the 3D views render anywhere.
+async function newContext(opts) {
   startServer();
-  if (!browser)
-    browser = playwright.chromium.launch({
+  let b = browsers.find(b => !b.used);
+  if (!b) {
+    const app = playwright.chromium.launch({
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
-  return browser;
+    browsers.push((b = { app, used: true }));
+  }
+  b.used = true;
+  const ctx = await (await b.app).newContext(opts);
+  ctx.on('close', () => (b.used = false));
+  return ctx;
 }
 async function closeBrowser() {
-  if (browser) await (await browser).close();
-  browser = null;
+  const all = browsers;
+  browsers = [];
+  await Promise.all(all.map(async b => (await b.app).close()));
 }
 
 // A new phone-sized page with the game loaded and a clean save. `errors` collects page errors
 // and console errors (GPU driver chatter is ignored). opts.init runs before the game loads;
 // opts.seed makes its randomness repeat.
 async function open(opts = {}) {
-  const b = await getBrowser();
-  const ctx = await b.newContext({
+  const ctx = await newContext({
     viewport: opts.viewport || { width: 400, height: 820 },
     deviceScaleFactor: opts.scale || 1,
     hasTouch: !!opts.touch,
@@ -78,8 +90,9 @@ async function open(opts = {}) {
       };
     });
   }
-  // opts.clock: the page's clock stands still unless the test moves it (page.clock.fastForward).
-  // A number starts it at that time (ms since 1970) instead of the usual morning.
+  // opts.clock: the page's clock starts on a set morning (or, for a number, at that time in ms since
+  // 1970) and a test can move it on (page.clock.fastForward). It also runs on in real time, which
+  // counts on a slow machine, until page.clock.pauseAt stops it.
   if (opts.clock)
     await page.clock.install({
       time: new Date(typeof opts.clock === 'number' ? opts.clock : '2026-06-01T08:00:00Z'),
@@ -140,6 +153,59 @@ async function newGame(page, n = 4) {
 // Waits for the 3D renderer to finish loading its art.
 const wait3d = page => page.waitForFunction(() => T3 && T3.ready, null, { timeout: 30000 });
 
+// Waits for Stonebridge, the town in 3D: built, and its loading screen gone. Until then that
+// screen lies over the town, and a tap lands on it instead of on the town (a slow machine brings
+// the models in for 15 seconds or more; the game itself stops waiting after SQV.wait).
+const inStreets = page =>
+  page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig && SQ.loaded >= SQ.loading, null, {
+    timeout: 60000,
+  });
+
+// Waits until a camera that eases after you has stopped: at() gives its position (null: no camera
+// yet), which must stay (almost) the same for 5 frames in a row. Counted in frames, not in time: a slow machine may
+// draw fewer than three frames a second, and between two of them every camera stands still. (It
+// takes about 40 frames to come to rest, so such a machine needs the whole minute.)
+const camStill = (page, at) =>
+  page.waitForFunction(
+    at =>
+      new Promise(done => {
+        const pos = () => eval(at)();
+        let n = 0,
+          last = pos();
+        const step = () => {
+          const now = pos();
+          n = now && last && now.every((v, i) => Math.abs(v - last[i]) < 1e-4) ? n + 1 : 0;
+          last = now;
+          if (n >= 5) done(true);
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    at.toString(),
+    { timeout: 60000 },
+  );
+
+// Waits until the 3D view has drawn n more frames. What a view does as it is drawn (loading its
+// pictures onto the graphics chip, resizing) takes frames, and in a fixed pause a slow machine may
+// not draw one.
+async function drawn(page, n) {
+  const from = await page.evaluate(() => T3.ren.info.render.frame);
+  await page
+    .waitForFunction(to => T3.ren.info.render.frame >= to, from + n, { timeout: 60000 })
+    .catch(async e => {
+      // What the 3D view was doing, to tell a slow machine from a view that stopped.
+      const now = await page.evaluate(() => ({
+        frames: T3.ren.info.render.frame,
+        broken: t3Broken && t3Why,
+        town: SQ.open && [SQ.loaded, SQ.loading, !!TW.raf],
+        room: !!I3,
+        battle: !!D3 && { t: R?.t, over: R?.over },
+        view: UI.view,
+      }));
+      throw new Fail(`${n} more frames after ${from}: ${e.message} ${JSON.stringify(now)}`);
+    });
+}
+
 // Fails if the page logged any errors.
 function noErrors(page) {
   ok(!page.errors.length, 'page errors: ' + page.errors.slice(0, 3).join(' | '));
@@ -151,11 +217,14 @@ module.exports = {
   reloadWith,
   started,
   wait3d,
+  inStreets,
+  camStill,
+  drawn,
   ok,
   eq,
   noErrors,
   closeBrowser,
-  getBrowser,
+  newContext,
   ROOT,
   Fail,
 };

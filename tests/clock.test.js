@@ -1,29 +1,30 @@
 // How the world's time passes (js/clock.js) on the page: with the game's own timers, put away and
 // closed. Waits set in minutes of play are in tests/rules/clock.test.js.
-const { withPage, ok, reloadWith } = require('./lib');
+const { withPage, eq, reloadWith } = require('./lib');
 const MIN = 60000,
   HOUR = 60 * MIN;
 module.exports = {
   'a game day lasts one real hour, and the world waits while the game is away': () =>
     withPage({ clock: true }, async page => {
+      // From here on only this test moves the page's clock. (Left alone it also runs in real time,
+      // 24 world seconds for each, which on a slow machine soon adds up to minutes.)
+      await page.clock.pauseAt(new Date('2026-06-01T08:05:00Z'));
       const t0 = await page.evaluate(() => worldNow());
       // Ten real seconds of play are four minutes in the world.
       await page.clock.fastForward(10000);
       const ten = (await page.evaluate(() => worldNow())) - t0;
-      // The page's clock also runs in real time between steps: a slow machine adds a little (one
-      // real second is 24 world seconds), so allow half a world minute.
-      ok(Math.abs(ten - 4 * MIN) < 30000, 'ten seconds of play: ' + ten / MIN + ' minutes');
+      eq(ten, 4 * MIN, 'ten seconds of play');
       // An hour of play, read at the game's half-minute timer, is a whole day.
       for (let i = 0; i < 120; i++) await page.clock.fastForward(30000);
       const day = (await page.evaluate(() => worldNow())) - t0 - ten;
-      ok(Math.abs(day - 24 * HOUR) < MIN, 'an hour of play is not a day: ' + day / HOUR);
+      eq(day, 24 * HOUR, 'an hour of play is a day');
       // Put away for a day: the world stands still.
       const before = await page.evaluate(() => {
         clockPause();
         return S.wt;
       });
       await page.clock.fastForward(24 * HOUR);
-      ok((await page.evaluate(() => worldNow())) - before < 5000, 'time passed while away');
+      eq((await page.evaluate(() => worldNow())) - before, 0, 'no time passed while away');
       // A closed game too: the save keeps the time it stopped at.
       const raw = await page.evaluate(() => {
         save();
@@ -31,9 +32,10 @@ module.exports = {
       });
       await page.clock.fastForward(24 * HOUR);
       await reloadWith(page, raw);
-      ok(
-        Math.abs((await page.evaluate(() => worldNow())) - before) < MIN,
-        'time passed while the game was closed',
+      eq(
+        (await page.evaluate(() => worldNow())) - before,
+        0,
+        'no time passed while the game was closed',
       );
     }),
 };

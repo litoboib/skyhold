@@ -1,10 +1,17 @@
 // Keyboard play (js/keys.js): walking and talking in town, commanding in battle, and the spoken
 // descriptions of the canvas views.
-const { withPage, newGame, ok, eq } = require('./lib');
+const { withPage, newGame, inStreets, ok, eq } = require('./lib');
 
-// Waits for Stonebridge, the town in 3D, to be built and drawn.
-const town = page =>
-  page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
+// What the line for screen readers says, once it starts as it should. The game looks at it once a
+// second, or whenever a slow machine gets round to it.
+const said = async (page, start) => {
+  await page
+    .waitForFunction(s => document.getElementById('cvsay')?.textContent.startsWith(s), start, {
+      timeout: 10000,
+    })
+    .catch(() => {});
+  return page.evaluate(() => document.getElementById('cvsay')?.textContent || '');
+};
 
 module.exports = {
   'arrow keys walk in Stonebridge, Enter goes to the nearest place': () =>
@@ -16,7 +23,7 @@ module.exports = {
         save();
         draw();
       });
-      await town(page);
+      await inStreets(page);
       // Open ground to the east and the north (js/stonebridge.js).
       await page.evaluate(() => {
         SQ.x = -8;
@@ -73,13 +80,14 @@ module.exports = {
       await page.keyboard.press('Escape');
       eq(await page.evaluate(() => TW.sel), null, 'Escape closed it');
       // The town is described for screen readers.
-      await page.waitForTimeout(1100);
-      const say = await page.evaluate(() => [
-        document.getElementById('t3c').getAttribute('aria-describedby'),
-        document.getElementById('cvsay').textContent,
-      ]);
-      eq(say[0], 'cvsay', 'canvas described');
-      ok(say[1].startsWith('Town streets. You are walking as Aria.'), say[1]);
+      const line = 'Town streets. You are walking as Aria.',
+        say = await said(page, line);
+      ok(say.startsWith(line), say);
+      eq(
+        await page.evaluate(() => byId('t3c').getAttribute('aria-describedby')),
+        'cvsay',
+        'canvas described',
+      );
       // With Settings open the keys are left alone.
       await page.evaluate(() => openSet(true));
       const d = await at();
@@ -127,17 +135,7 @@ module.exports = {
       await page.keyboard.press('ArrowRight');
       const o = await page.evaluate(() => [R.lead === R.sel, !!R.sel.order]);
       eq(o, [true, false], 'the arrow made them the leader, with no order of their own');
-      // The line for screen readers updates once a second: wait for the battle's.
-      await page
-        .waitForFunction(
-          () => /^Battle\./.test(document.getElementById('cvsay').textContent),
-          null,
-          {
-            timeout: 10000,
-          },
-        )
-        .catch(() => {});
-      const say = await page.evaluate(() => document.getElementById('cvsay').textContent);
+      const say = await said(page, 'Battle.');
       ok(/^Battle\. \d of \d champions standing/.test(say) && say.includes('is selected'), say);
       await page.keyboard.press('Escape');
       eq(await page.evaluate(() => R.sel), null, 'Escape lets go');
@@ -170,8 +168,7 @@ module.exports = {
       await page.keyboard.up('ArrowRight');
       const b = await at();
       ok(b[0] > a[0] + 30, `walked right: ${a.map(Math.round)} → ${b.map(Math.round)}`);
-      await page.waitForTimeout(1100);
-      const say = await page.evaluate(() => document.getElementById('cvsay').textContent);
+      const say = await said(page, 'Inside the ');
       ok(say.startsWith('Inside the '), say);
     }),
   'the on-screen stick walks in town and leads a battle; a tap on open ground goes nowhere': () =>
@@ -182,7 +179,7 @@ module.exports = {
         save();
         draw();
       });
-      await town(page);
+      await inStreets(page);
       await page.evaluate(() => {
         SQ.x = -8;
         SQ.z = 8;
@@ -240,7 +237,7 @@ module.exports = {
           save();
           draw();
         });
-        await town(page);
+        await inStreets(page);
         // You stand by the fountain (the island's well), and its button shows.
         await page.evaluate(() => {
           const p = SBP.list.find(p => p.pr === TPROPS[0]);
@@ -309,7 +306,7 @@ module.exports = {
         SET.town = 'walk';
         draw();
       });
-      await town(page);
+      await inStreets(page);
       await page.evaluate(() => {
         TW.men = [TW.you];
         sqStand(-8, 8);

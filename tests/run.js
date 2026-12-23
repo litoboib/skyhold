@@ -6,7 +6,7 @@
 //        npm run test:rules             only the rules (npm run test:rules -- gear: some of them)
 //        npm run test:dist              all of them on the built file, the rules in the browser too
 // Each test file exports { name: async () => {...} } cases; a case fails by throwing.
-// Several cases run at once, each in its own browser tab or its own Node thread (every case opens
+// Several cases run at once, each in its own browser or its own Node thread (every case opens
 // a game of its own, so no case may rely on another having run). TEST_JOBS=1 runs one at a time.
 // Some files run alone at the end (see ALONE).
 const fs = require('fs');
@@ -16,11 +16,11 @@ const path = require('path');
 // app.test.js rebuilds dist/, which other tests may be loading; budget.test.js times things;
 // pictures.test.js draws several full 3D scenes (Stonebridge, a dungeon, a room), and side by
 // side on a machine drawing 3D without a graphics chip (GitHub's) they starved each other and
-// the tests beside them for over 30 seconds.
+// the tests beside them for over 30 seconds (when all cases still shared one browser).
 const ALONE = ['app.test.js', 'budget.test.js', 'pictures.test.js'];
-// Four at once on a machine with four or more cores. With fewer (GitHub's runners have two), the
-// software 3D drawing leaves no room, timing checks fail at random, and little time is saved: one
-// at a time there.
+// Four at once on a machine with four or more cores (GitHub's have four since the repository is
+// public), each in a browser of its own (tests/lib.js). With fewer, the software 3D drawing leaves
+// no room, timing checks fail at random, and little time is saved: one at a time there.
 const JOBS = Math.max(1, +process.env.TEST_JOBS || (os.availableParallelism() >= 4 ? 4 : 1)),
   // The rules draw nothing: as many at once as there are cores.
   RULES_JOBS = Math.max(1, +process.env.TEST_JOBS || os.availableParallelism());
