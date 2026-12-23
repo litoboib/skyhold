@@ -1,51 +1,18 @@
-// Save the trip into the Mist (js/trip.js) in the same atomic write as town resources. Targets,
-// threat tables and spells point to live actors, so preserve shared references.
+// Save the trip into the Mist (js/trip.js) in the same atomic write as town resources, packed by
+// js/mistpack.js, and carry on with it when the game opens.
 import { on } from './hooks.js';
 import { TRIP } from './dungeons.js';
 import { S, allC, save } from './core.js';
 import { trip, tripResume } from './trip.js';
 import { lieDown } from './burial.js';
+import { packTrip, unpackTrip } from './mistpack.js';
 
-const transient = new Set('raf last dk vp fxLast info pv fx txt press aimed sel'.split(' '));
-function encode(r) {
-  const ids = new Map();
-  function pack(v) {
-    if (!v || typeof v !== 'object') return v;
-    if (ids.has(v)) return { ref: ids.get(v) };
-    const id = ids.size;
-    ids.set(v, id);
-    if (v instanceof Uint8Array) return { id, bytes: Array.from(v) };
-    if (v instanceof Map) return { id, pairs: [...v].map(([k, x]) => [pack(k), pack(x)]) };
-    if (Array.isArray(v)) return { id, list: v.map(pack) };
-    const entries = [];
-    for (const k of Object.keys(v)) {
-      if (v === r && transient.has(k)) continue;
-      if (v[k] !== undefined && typeof v[k] !== 'function') entries.push([k, pack(v[k])]);
-    }
-    return { id, entries };
-  }
-  return pack(r);
-}
-function decode(data) {
-  const refs = [];
-  function unpack(v) {
-    if (!v || typeof v !== 'object') return v;
-    if ('ref' in v) return refs[v.ref];
-    const obj = v.bytes ? Uint8Array.from(v.bytes) : v.pairs ? new Map() : v.list ? [] : {};
-    refs[v.id] = obj;
-    if (v.pairs) for (const [k, x] of v.pairs) obj.set(unpack(k), unpack(x));
-    if (v.list) for (const x of v.list) obj.push(unpack(x));
-    if (v.entries) for (const [k, x] of v.entries) if (k !== '__proto__') obj[k] = unpack(x);
-    return obj;
-  }
-  return unpack(data);
-}
 let last = 0,
   fought = false;
 on('save:prepare', () => {
   const r = trip();
   if (!r) return void delete S.mistRun;
-  S.mistRun = encode(r);
+  S.mistRun = packTrip(r);
   last = r.t;
 });
 // Every couple of seconds in a fight, and as one begins, so closing the game takes back little of
@@ -70,7 +37,7 @@ function shortTrip(run) {
 // The trip in the save, if there is one, carries on where it stood; nothing is paid for twice.
 export function recoverMist() {
   if (!S.mistRun) return void delete S.trip;
-  const run = decode(S.mistRun);
+  const run = unpackTrip(S.mistRun);
   if (!run.mist.hour) shortTrip(run);
   for (const u of run.units) {
     // The dead keep the copy in the trip: they are gone from the town.

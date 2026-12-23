@@ -775,6 +775,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   core.js           Rules: the dice, the save and loading it, resource checks, RUN (a battle runs)
   clock.js          Rules: the world clock (a game day is one real hour of play; stops while away)
   savecheck.js      Checks a save is sound before migration and writing
+  mistpack.js       The trip into the Mist as it lies in the save, and whether it fits the town
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow

@@ -50,6 +50,7 @@ import * as m_wear from './wear.js';
 import * as m_mist from './mist.js';
 import * as m_camping from './camping.js';
 import * as m_mistfoes from './mistfoes.js';
+import * as m_mistpack from './mistpack.js';
 import * as m_mistrecovery from './mistrecovery.js';
 import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
@@ -149,6 +150,7 @@ for (const m of [
   m_mist,
   m_camping,
   m_mistfoes,
+  m_mistpack,
   m_mistrecovery,
   m_trip,
   m_tripmind,

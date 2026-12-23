@@ -14,7 +14,7 @@ const item = x =>
 const slot = x => x == null || item(x);
 const level = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
 
-function champion(c) {
+export function champion(c) {
   return (
     record(c) &&
     name(c.name) &&
