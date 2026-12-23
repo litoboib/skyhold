@@ -585,11 +585,11 @@ The rules are `js/tax.js` (`TAX`) and `js/jail.js` (`JAIL`); the screens are `js
   and in hours the town has lived. Whoever is out on a trip settles when they are home, with a day
   to do it.
 - **In jail** (`c.jail`) a champion does nothing, pays nothing, eats nothing and needs no bed.
-  `isOut()` counts them among those nobody can call on; `isAway()` means only a trip or an
-  expedition. The town can pay the debt at any time (the jail's page at the Town Hall) and they
+  `isOut()` counts them among those nobody can call on; `isAway()` means only a trip. The town can pay the debt at any time (the jail's page at the Town Hall) and they
   walk free, with their next bill 30 days later.
 - **After 30 days** they are synthesized like anyone the player dissolves (`dissolve()` in
-  `js/units.js`), for good, the main character too. The town news warns a week before, and the
+  `js/units.js`), for good, the main character too. That is noted beside the save like a death, so no refused save or older
+  copy brings them back. The town news warns a week before, and the
   world stops for a last question a day before.
 - With **everyone in jail** the portal calls someone at once, whatever it holds.
 

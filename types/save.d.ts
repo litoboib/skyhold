@@ -264,8 +264,9 @@ interface Quarter {
 }
 
 /** What ended a champion: a fight in the dungeon, defending the town, on a trip into the Mist (by
- * a monster or of hunger), the promotion rite, or the tax. */
-type DeathBy = 'fight' | 'defence' | 'trip' | 'hunger' | 'rite' | 'tax';
+ * a monster or of hunger), or the promotion rite. 'jail': synthesized after a month in jail for the
+ * tax; only in a note (js/deathnote.js), never among the fallen. */
+type DeathBy = 'fight' | 'defence' | 'trip' | 'hunger' | 'rite' | 'jail';
 /** How and where someone died (js/burial.js). Deaths from before the record have only L and town. */
 interface Death {
   /** the dungeon level (0 in the town) */

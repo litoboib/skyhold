@@ -677,6 +677,75 @@ module.exports = {
         return out;
       },
     ),
+  'whoever was synthesized stays gone when the save was refused, or an older copy comes back':
+    async () => {
+      const KEYS = ['skyhold', 'skyhold-good', 'skyhold-deaths'];
+      let r;
+      await withGame({ seed: 'refused' }, async game => {
+        await game.found(3);
+        await game.evaluate(clock);
+        r = await game.evaluate(async keys => {
+          const kept = () =>
+              Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]).filter(e => e[1])),
+            out = { older: {} },
+            c = S.champs[1];
+          // Two copies from before: at home, and out on a trip.
+          save();
+          out.older.home = kept();
+          tx.out();
+          save();
+          out.older.trip = kept();
+          tx.home(0);
+          tx.jail(c);
+          while (c.jail.at - worldNow() > 0.9 * tx.DAY) tx.turn();
+          jailTold(jailAsk());
+          // The storage is full: nothing longer than what is there goes in any more.
+          const set = localStorage.setItem;
+          localStorage.setItem = (k, v) => {
+            if (v.length > (localStorage.getItem(k) || '').length) throw new Error('full');
+            set(k, v);
+          };
+          S.journal.news[0].line += 'x'.repeat(5000);
+          tx.live(26);
+          Object.assign(out, { name: c.name, gain: essOf(c), gone: !tx.by(c.name) });
+          out.full = kept();
+          out.note = localStorage.getItem('skyhold-deaths').trim();
+          out.line = (await second.lines())[0];
+          return out;
+        }, KEYS);
+      });
+      ok(r.gone && JSON.parse(r.full.skyhold).bench.some(c => c.name === r.name), 'the refusal');
+      const look = async (name, line) => {
+        if (line) {
+          await second.set('a line', line);
+          await buryLater();
+        }
+        save();
+        const s = JSON.parse(localStorage.getItem('skyhold'));
+        return [
+          [...s.champs, ...s.bench].some(c => c.name === name),
+          s.trip?.team.includes(name) || false,
+          s.jailGone,
+          (s.fallen || []).length,
+          s.res.essence,
+        ];
+      };
+      const want = [false, false, [r.name], 0, r.gain],
+        towns = { full: r.full, ...r.older };
+      for (const k in towns) {
+        // From the note beside the save, and then from the second place alone.
+        await withGame({ storage: { ...towns[k], 'skyhold-deaths': r.note } }, async game =>
+          eq(await game.evaluate(look, r.name), want, k),
+        );
+        await withGame({ storage: { ...towns[k], 'skyhold-deaths': '' } }, async game =>
+          eq(
+            await game.evaluate(`([name, line]) => (${look})(name, line)`, [r.name, r.line]),
+            want,
+            k + ', the second place',
+          ),
+        );
+      }
+    },
   'with everyone in jail the portal calls someone at once, or the town would be stuck': town(
     0,
     { few: [2, 1], notEmpty: false, stuck: [4, 1, 0], after: 4 },

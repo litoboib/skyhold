@@ -14,6 +14,7 @@ import { lodgeFix } from './lodge.js';
 import { defFix } from './defenses.js';
 import { dropPost, takeOff } from './posts.js';
 import { jobFix } from './town.js';
+import { noteDeath } from './deathnote.js';
 import { dissolve } from './units.js';
 import { TAX, answered, askNow, firstBill, lastCall, runsOut } from './tax.js';
 
@@ -97,11 +98,21 @@ export function jailHour(time) {
     if (runsOut(b, time)) over.push(c);
   }
   if (!over.length) return;
-  for (const c of over) {
-    const { gain } = dissolve(c);
-    reportTown(t('jail.news.gone', { name: c.name, gain }), time);
-  }
-  // Until the player has read it (js/taxview.js).
-  S.jailGone = (S.jailGone || []).concat(over.map(c => c.name));
+  for (const c of over) synthesized(c, time);
   tidy();
+}
+/**
+ * The month in jail is over for champion c: they are synthesized, gone for good. It is written down
+ * at once like a death (js/deathnote.js), so a save that was refused or is out of date does not
+ * bring them back: as the game opens again, buryNow (js/burial.js) sends them here. The caller saves.
+ * @param {Champion} c @param {number} [time]
+ */
+export function synthesized(c, time = worldNow()) {
+  noteDeath(c, { L: 0, by: 'jail' });
+  const { gain } = dissolve(c);
+  // (In an older copy of the town they may be anywhere, a trip included.)
+  if (S.trip) S.trip.team = S.trip.team.filter(n => n !== c.name);
+  reportTown(t('jail.news.gone', { name: c.name, gain }), time);
+  // Until the player has read it (js/taxview.js).
+  S.jailGone = (S.jailGone || []).filter(n => n !== c.name).concat(c.name);
 }
