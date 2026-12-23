@@ -1,5 +1,6 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
+import { keepDead, mendTrip, tripFits } from './mistpack.js';
 import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
@@ -195,15 +196,15 @@ export function load() {
   const current = parseIsland(primary);
   if (saveProblem === 'newer') return null;
   const backup = store.read('skyhold-good');
-  if (current) {
-    // A copy from a newer version beside it may know of deaths this town does not, and playing on
-    // would write over it: that is for the newest version to settle.
-    if (backup && backup !== primary && fromNewer(backup)) {
-      saveProblem = 'newer';
-      return null;
-    }
-    return current;
+  // First of all: a copy from a newer version may know of deaths this town does not, and playing
+  // on, or mending the trip, would write over it: that is for the newest version to settle.
+  if (current && backup && backup !== primary && fromNewer(backup)) {
+    saveProblem = 'newer';
+    return null;
   }
+  // The town may be sound and its trip into the Mist not: then the backup is asked first too,
+  // before either copy is written over.
+  if (current && tripFits(current)) return current;
   if (backup === undefined) {
     primary = undefined;
     warn('read');
@@ -212,6 +213,20 @@ export function load() {
   if (primary === null && backup === null) return null;
   const recovered = parseIsland(backup);
   if (saveProblem === 'newer') return null;
+  if (current && !(recovered && tripFits(recovered))) {
+    // No copy is better: the newest town, with what can be saved of its trip.
+    archivePending = primary;
+    if (!archiveDamage()) warn('write');
+    mendTrip(current);
+    numbers(current);
+    dirty = true;
+    return current;
+  }
+  if (recovered) {
+    if (current) keepDead(current, recovered);
+    if (!tripFits(recovered)) mendTrip(recovered);
+    numbers(recovered);
+  }
   saveProblem = recovered ? 'restored' : 'broken';
   archivePending = primary ?? (recovered ? null : backup);
   if (!archiveDamage()) warn('write');
