@@ -514,7 +514,8 @@ Mana crystals (◆) are the only money. The rules are in `js/money.js`: the town
 `S.manaCrystals`, and each champion has a purse of their own. What the town receives always goes
 through `townGain()`: half fills the portal, half is the town's to spend. A price is an object
 such as `{ wood: 20, crystals: 75 }`, checked with `afford()` and paid with `spend()`. The amounts
-are the owner's (docs/proposals/ECONOMY.md); those with no table of their own are in `js/economy.js`.
+are the owner's (docs/proposals/ECONOMY.md); those with no table of their own are in `js/economy.js`:
+a day's work pays 60 (`PAY.day`), half at noon and half at 5 pm.
 
 - **Trips into the mist** are the main income: monsters there carry crystals (`TRIP.crystals` in
   `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three). A third goes to the
@@ -533,9 +534,29 @@ are the owner's (docs/proposals/ECONOMY.md); those with no table of their own ar
   shows what it waits for. With fewer than three champions free (`freeChampions()`) it draws 150
   crystals a day from the mist.
 
+## The Budget Inn
+
+The rules are in `js/lodge.js` (`INN`), and the screen is `js/lodgeview.js`.
+
+- **A night costs 20 crystals** from the champion's own purse, meals included. The innkeeper keeps
+  it. Everyone at home is asked at 8 in the evening, once a night (`life.night` remembers which).
+  Whoever comes home later that night is asked on arrival, and whoever comes home by day that
+  evening. Nobody pays while out in the Mist, and their bed goes to someone else meanwhile.
+- **Order:** guests who pay keep their bed. A free one goes to whoever has slept longest in the
+  stable, then to the party, then to the reserve.
+- **The stable** is free and mood sinks there toward 40. It is for those who cannot pay, those whom
+  a bed would put behind with the tax (`keepForTax()`), and those who find the inn full.
+- **Cooks**, one a level, sleep in the kitchen for free. There are 5 beds a level, up to level 5.
+  Whoever sleeps neither at the inn nor in its stable is named in one place, `elsewhere()`.
+- **Each new level** asks for three more trips brought home (`S.tripsHome`) and its price.
+
+Anyone at home may hold a job: the party too, and those resting after a trip. They leave it when
+they go out on a trip or into a battle (`leaveJobs()` in `js/town.js`); guards who defend the town
+keep their post.
+
 ## Town wandering
 
-Champions with nothing to do (reserve champions without a job, and the party between battles)
+Champions with nothing to do (nobody's cook, guard or worker)
 spend their free time either wandering the town or relaxing at the lodge, switching every few
 hours (Curious champions like to roam; Loners, Shy and Calm ones prefer the lodge). Relaxing
 lifts mood faster and brings everyone at the lodge closer; a wrecked lodge sends them all out
@@ -762,7 +783,7 @@ Planned: furniture from crafting and the store.
 
 ## Magic Tower (work in progress)
 
-Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Reserve mages
+Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Mages
 work there as apprentices: every hour of study raises their Arcane study skill (a level every 24
 hours, up to 10), and each level adds 2% spell power in battle. Study never raises a champion's
 level.
@@ -820,8 +841,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     a live figure (turned with a finger) on their page
   inventory.js      Gear rules: drops, equipping, the bag and stash, potions
   relationships.js  Bonds, rivalries, grief, friendship events
-  lodge.js          Champion lodge: rooms, chefs, happiness, upgrades
-  lodgeview.js      The lodge screen: rooms, chefs, upgrades and repairs
+  lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
+  lodgeview.js      The inn's screen: who sleeps where, chefs, upgrades and repairs
   town.js           Buildings, workers, hourly production, building health and repairs
   townview.js       A workplace's page (workers, tower wings, enchanting), health bars
   wildgate.js       Seasons, gathering zones, expeditions, finding ingredients, the pantry

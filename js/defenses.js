@@ -6,7 +6,7 @@ import { COST } from './economy.js';
 import { RUN, S, allC, have, pick, rand, save } from './core.js';
 import { lodgeFix } from './lodge.js';
 import { calcB, hpFix, jLv } from './town.js';
-import { expEligible, isOut, isWorker } from './wildgate.js';
+import { isOut, isWorker, jobEligible } from './wildgate.js';
 import { worldNow } from './clock.js';
 export const watchN = () => S.plots.filter(p => p && p.k === 'watch' && p.hp > 0).length,
   gSlots = () => 3 + 2 * watchN();
@@ -21,18 +21,18 @@ export function dmul() {
 export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, crystals: COST.wall * n });
 export function defFix() {
   S.def = S.def || { wall: 0, guards: [], found: {} };
-  const bn = new Set((S.bench || []).map(c => c.name));
+  const all = new Set(allC().map(c => c.name));
   S.def.guards = S.def.guards
     .filter(
       g =>
-        bn.has(g.n) &&
+        all.has(g.n) &&
         !(S.lodge && S.lodge.chefs.includes(g.n)) &&
         !isOut(g.n) &&
         !S.plots.some(p => p && (p.w || []).includes(g.n)),
     )
     .slice(0, gSlots());
 }
-export const guardEligible = () => expEligible().sort((a, b) => (a.rs ?? 50) - (b.rs ?? 50));
+export const guardEligible = () => jobEligible().sort((a, b) => (a.rs ?? 50) - (b.rs ?? 50));
 export const DAY = 864e5,
   LIMIT = 5 * DAY;
 export function left() {
@@ -65,10 +65,13 @@ export function checkBreak() {
   save();
   return true;
 }
-// Champions who defend the town: everyone at home except chefs, workers and explorers.
+// Champions who defend the town: the party, and the reserve except chefs, workers and explorers.
+// (A chef or worker of the party leaves their work to fight: leaveJobs in js/town.js.)
 export const defenders = () =>
   allC().filter(
-    c => !isWorker(c.name) && !(S.lodge && S.lodge.chefs.includes(c.name)) && !isOut(c.name),
+    c =>
+      !isOut(c.name) &&
+      (S.champs.includes(c) || !(isWorker(c.name) || S.lodge?.chefs.includes(c.name))),
   );
 // What the invaders who got through do: kill residents and damage buildings.
 // f: share of the invaders that reached the gate. Returns a sentence for the report.

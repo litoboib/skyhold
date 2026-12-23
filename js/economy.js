@@ -12,14 +12,12 @@ export const PAY = {
 };
 export const COST = {
   wall: 100, // the walls: this much times the level
-  inn: 600, // the inn: this much times the level it is at
+  inn: 600, // the inn: this much times the level it is at (a night there: INN in js/lodge.js)
   repair: 5, // mending gear: for every 25 points of wear, all pieces together
   lantern: 50, // for a trip into the Mist
   watchtower: 100,
   torch: 25, // a lantern made on the way
-  // What champions buy themselves, from their own purse.
-  supper: 1,
-  nook: 20, // a piece of furniture for their room, once
+  nook: 20, // furniture a champion buys for their room from their own purse, once
 };
 // The daily tournament is on hold (the owner, 23 December 2026). true brings it back: its button
 // and what the journal says of it (js/journal.js), and its rule (js/hold.js).

@@ -4,8 +4,9 @@ import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
 import { COST, PAY, TOURNAMENT } from './economy.js';
+import { spare } from './lodge.js';
 import { buy, goods, sell } from './market.js';
-import { townGain } from './money.js';
+import { earn, pays, townGain } from './money.js';
 import { t } from './text.js';
 
 export const origins = {
@@ -187,20 +188,16 @@ export function socialHour(time) {
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
       // Wages come from local customers, never silently spend the town's crystals.
-      if (hr === 12 || hr === 17) p.coin += PAY.day / 2;
+      if (hr === 12 || hr === 17) earn(c, PAY.day / 2);
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
+      // Nothing to pay: a bed at the inn comes with its meals (innNight in js/lodge.js).
       p.activity = 'Eating';
-      if (p.coin >= COST.supper) {
-        p.coin -= COST.supper;
-        c.hap = Math.min(100, (c.hap ?? 50) + 1);
-      }
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && p.coin >= COST.nook && !p.room) {
+    } else if (hr === 14 && spare(c) >= COST.nook && !p.room && pays(c, COST.nook)) {
       p.activity = 'Shopping';
-      p.coin -= COST.nook;
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);
       progress(c, 'room');
       reportTown(c.name + ' bought a ' + p.room.toLowerCase() + ' for their room.', time);

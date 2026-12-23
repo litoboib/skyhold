@@ -63,7 +63,7 @@ export const BLD = {
     cat: 'arcane',
     e: '🔮',
     n: 'Magic Tower',
-    d: 'Reserve mages study arcane lore here. New wings open as the tower grows',
+    d: 'Mages study arcane lore here. New wings open as the tower grows',
     c: { wood: 60, stone: 80, crystals: 300 },
   },
 };
@@ -123,7 +123,7 @@ export const JOB = {
   tower: {
     t: 'Apprentice',
     e: '🧙',
-    info: 'Only mages can study here, and only from the reserve. Each hour of study raises their Arcane study skill, which adds spell power in every battle once they join a party. Study never raises a champion’s level: that still comes only from climbing the dungeon.',
+    info: 'Only mages can study here. Each hour of study raises their Arcane study skill, which adds spell power in every battle once they join a party. Study never raises a champion’s level: that still comes only from climbing the dungeon.',
     rate: { text: '+2% spell / 24 h' },
     made: { floor: true, unit: ' h studied' },
   },
