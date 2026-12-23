@@ -2,13 +2,13 @@
 // it, and once opened it plays with no connection. The single file plays straight from disk.
 const { execFileSync } = require('child_process'),
   path = require('path');
-const { getBrowser, newGame, ok, eq, ROOT, started } = require('./lib');
+const { newContext, newGame, ok, eq, ROOT, started } = require('./lib');
 
 module.exports = {
   'the app installs and opens offline': async () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
     const server = require('../scripts/serve.js')(0, true);
-    const ctx = await (await getBrowser()).newContext({ viewport: { width: 400, height: 820 } });
+    const ctx = await newContext({ viewport: { width: 400, height: 820 } });
     try {
       const page = await ctx.newPage(),
         url = `http://localhost:${server.address().port}/dist/app/`;
@@ -66,7 +66,7 @@ module.exports = {
   }, // The single file opens straight from disk (no server), plays, and keeps its save.
   'the single file plays from disk and keeps its save': async () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
-    const ctx = await (await getBrowser()).newContext({ viewport: { width: 400, height: 820 } });
+    const ctx = await newContext({ viewport: { width: 400, height: 820 } });
     try {
       const page = await ctx.newPage(),
         errors = [];
