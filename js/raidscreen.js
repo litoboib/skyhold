@@ -5,7 +5,7 @@ import { t } from './text.js';
 import { contractView, chooseEvent } from './contracts.js';
 import { AILMENTS } from './monsters.js';
 import { RAID, TRIP } from './dungeons.js';
-import { byId, qs } from './dom.js';
+import { byId, qs, turnShown } from './dom.js';
 import { famOf } from './combat.js';
 import { bed, exhausted } from './camping.js';
 import { raidCamp, raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
@@ -312,6 +312,12 @@ export function raidOpen() {
     if (!R) return;
     // Asked for first, so one bad frame cannot freeze the battle (closing it cancels this).
     R.raf = requestAnimationFrame(loop);
+    // Held upright, the phone shows only the page asking to turn it: the fight waits as it stands,
+    // like a pause. (A trip into the Mist goes on by the world's time, seen or not: js/trip.js.)
+    if (!R.mist && turnShown()) {
+      R.last = now;
+      return;
+    }
     if (gfxSkip(now, R.last, true)) return;
     const dt = Math.min(0.05, (now - R.last) / 1000);
     R.last = now;

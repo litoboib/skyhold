@@ -251,4 +251,63 @@ module.exports = {
       });
       eq(r, [true, true, true], 'tall enough, on the screen, larger text');
     }),
+  'a battle waits while the phone is held upright, and then goes on as if nothing happened':
+    async () => {
+      // The same goblin town fight, or dungeon break, twice: once with a while upright in the middle.
+      // The test hands out the frames itself, so both fights are made of exactly the same steps.
+      const fought = async (mode, turn) => {
+        let seen;
+        await withPage(phone(SMALL), async page => {
+          await page.evaluate(mode => {
+            SET.gfx = 'high';
+            SET.t3d = false;
+            S.heroAsked = true;
+            summon();
+            let due = [],
+              now = performance.now();
+            window.requestAnimationFrame = f => due.push(f);
+            window.frames16 = n => {
+              while (n--) {
+                const run = due;
+                due = [];
+                now += 16;
+                run.forEach(f => f(now));
+              }
+            };
+            if (mode === 'break') {
+              S.breakQ = 1;
+              startDefense();
+              byId('rgo').click();
+            } else {
+              fight(1);
+              const g = R.gobs[0];
+              // Beside the first goblin, so the fight is on at once.
+              R.units.forEach((u, i) => ((u.x = g.x + 20 + i * 4), (u.y = g.y)));
+            }
+            R.last = now;
+          }, mode);
+          const frames = n =>
+            page.evaluate(n => {
+              window.frames16(n);
+              return JSON.stringify([
+                R.t,
+                R.over,
+                R.units.map(u => [u.name, u.x, u.y, u.hp, u.mp, u.cd, !!u.dead]),
+                R.gobs.map(g => [g.x, g.y, g.hp, !!g.dead]),
+              ]);
+            }, n);
+          const before = await frames(250);
+          if (turn) {
+            await page.setViewportSize({ width: 360, height: 640 });
+            ok((await frames(600)) === before, mode + ': nothing moved, was hurt or healed');
+            await page.setViewportSize(SMALL);
+          }
+          seen = await frames(400);
+          ok(seen !== before, mode + ': it goes on');
+        });
+        return seen;
+      };
+      for (const mode of ['town', 'break'])
+        ok((await fought(mode, true)) === (await fought(mode, false)), mode + ': the same fight');
+    },
 };

@@ -149,6 +149,9 @@ export function fitNames(root) {
     b.classList.toggle('long', wide[i].long);
   });
 }
+const TURNED = matchMedia('(orientation: portrait) and (max-width: 600px) and (pointer: coarse)');
+/** Whether the page asking to turn the phone sideways (#turn, css/last.css) covers the game. */
+export const turnShown = () => TURNED.matches;
 // A canvas's 2D drawing surface (a canvas always has one unless it already draws in 3D).
 /** @param {HTMLElement} cv a canvas */
 export function ctx2d(cv) {
