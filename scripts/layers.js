@@ -32,6 +32,7 @@ module.exports = {
     'delve.js',
     'hooks.js',
     'hold.js',
+    'homes.js',
     'inventory.js',
     'lodge.js',
     'market.js',

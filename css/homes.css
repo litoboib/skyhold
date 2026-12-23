@@ -1,0 +1,79 @@
+/* The homes in the Inn Quarter (js/homesview.js): the six houses at the left, beside them who can move into the one chosen. (The files in css/ load in the order index.html lists them.) */
+#homes .sth {
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  font-size: calc(14px * var(--ts, 1));
+}
+#homes .sth h2 {
+  margin: 0;
+  flex: 1;
+}
+#homes > .dt {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+}
+.hmain {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.hmain > .dt {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: calc(14px * var(--ts, 1));
+}
+.hmain p {
+  margin: 0;
+}
+.hms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.hm {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(14px * var(--ts, 1));
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.hm > span {
+  grid-row: 1 / 3;
+  font-size: calc(22px * var(--ts, 1));
+}
+.hm small {
+  align-self: start;
+  color: var(--mute);
+  font-size: calc(12px * var(--ts, 1));
+}
+button.hm {
+  border-style: dashed;
+  border-color: var(--acc);
+  cursor: pointer;
+}
+.hm.on {
+  outline: 3px solid var(--acc);
+}
+.hwho {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+.hwho .ch {
+  min-height: 48px;
+  padding: 6px;
+  overflow-wrap: anywhere;
+}

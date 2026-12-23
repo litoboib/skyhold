@@ -7,6 +7,7 @@ import { COST, PAY, TOURNAMENT } from './economy.js';
 import { spare } from './lodge.js';
 import { buy, goods, sell } from './market.js';
 import { earn, pays, townGain } from './money.js';
+import { homeLoss } from './homes.js';
 import { t } from './text.js';
 
 export const origins = {
@@ -134,6 +135,7 @@ export function townMeal(a, b) {
 }
 // Champion c has left the town for good: whoever they were courting or married to is single.
 export function partWays(c) {
+  homeLoss(c); // (their husband or wife keeps their home: before the marriage is struck off)
   const life = allC().find(x => x !== c && x.name === c.life?.partner)?.life;
   if (!life || life.partner !== c.name) return;
   delete life.partner;

@@ -16,6 +16,8 @@ import { floorOf, freeChampions, legendFree, shortHanded, starOdds } from './uni
 import { newTown } from './unitsview.js';
 import { INN, sleeps } from './lodge.js';
 import { lodgeArt } from './lodgeview.js';
+import { quarterOpen } from './homes.js';
+import { openHomes } from './homesview.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots, topLevel } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
 import { isOut } from './wildgate.js';
@@ -136,6 +138,8 @@ export function panelHtml(side) {
   if (UI.msel === 'chamber') {
     title = t('bld.chamber');
     ({ d, body, btn } = chamberParts());
+    if (quarterOpen())
+      body = `<button class="pb" data-act="openhm">${t('homes.button')}</button>` + body;
   } else if (UI.msel === 'weather') {
     const x = wxNow(),
       ci = Math.floor(x.h / 4);
@@ -517,6 +521,9 @@ export function act(a) {
     UI.msel = null;
     UI.lsel = null;
     UI.lmsg = '';
+    window.scrollTo(0, 0);
+  } else if (a === 'openhm') {
+    openHomes();
     window.scrollTo(0, 0);
   } else if (a === 'opensy') {
     UI.tab = 'synth';

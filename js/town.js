@@ -1,4 +1,5 @@
 import { socialHour } from './hold.js';
+import { homesHour } from './homes.js';
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
 import { t } from './text.js';
 import { BLD, JOB, JSK, TOWER } from './buildings.js';
@@ -81,6 +82,7 @@ export function prodHour(time = worldNow()) {
   griefHour();
   wanderHour();
   bfEvents();
+  homesHour(time);
   if (S.lodge && S.lodge.hp > 0)
     S.lodge.chefs.filter(Boolean).forEach(n => {
       const c = allC().find(x => x.name === n);

@@ -24,6 +24,7 @@ import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
 import * as m_money from './money.js';
 import * as m_market from './market.js';
+import * as m_homes from './homes.js';
 import * as m_core from './core.js';
 import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
@@ -36,6 +37,7 @@ import * as m_inventory from './inventory.js';
 import * as m_relationships from './relationships.js';
 import * as m_lodge from './lodge.js';
 import * as m_lodgeview from './lodgeview.js';
+import * as m_homesview from './homesview.js';
 import * as m_town from './town.js';
 import * as m_portal from './portal.js';
 import * as m_posts from './posts.js';
@@ -126,6 +128,7 @@ for (const m of [
   m_hold,
   m_money,
   m_market,
+  m_homes,
   m_core,
   m_clock,
   m_dom,
@@ -138,6 +141,7 @@ for (const m of [
   m_relationships,
   m_lodge,
   m_lodgeview,
+  m_homesview,
   m_town,
   m_portal,
   m_posts,
