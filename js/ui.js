@@ -4,7 +4,7 @@ import { t } from './text.js';
 import { on } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { BLD } from './buildings.js';
-import { S, afford, save } from './core.js';
+import { S, afford, allC, save } from './core.js';
 import { UI, byId } from './dom.js';
 import { wxNow } from './weather.js';
 import { allUnits, shortHanded, tryPromote } from './units.js';
@@ -20,11 +20,11 @@ import {
 import { figMount } from './fig3d.js';
 import { bindDoll, bindInv, dollHtml } from './invview.js';
 import { relFix } from './relationships.js';
-import { canFill, lodgeFix } from './lodge.js';
+import { lodgeFix, sleeps } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
 import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
 import { bindWork, workHtml } from './townview.js';
-import { expEligible, isOut, noParty, wildNow } from './wildgate.js';
+import { expEligible, hasJob, isOut, noParty, wildNow } from './wildgate.js';
 import { bindWild, wildHtml } from './wildgateview.js';
 import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
@@ -319,7 +319,12 @@ function tip() {
   if (S.lodge && S.lodge.fedOK === false) return t('tip.hungry');
   if (S.started && wildNow().open && !S.exp && expEligible().length)
     return t('tip.wildgate', { zone: wildNow().z.n });
-  if (canFill()) return t('tip.rooms');
+  // Somebody without a bed: they have no work to pay for one, or the inn is full.
+  const cold = allC().filter(c => sleeps(c) === 'stable'),
+    poor = cold.find(c => c.life?.stable?.why === 'poor' && !hasJob(c.name)),
+    late = cold.find(c => c.life?.stable?.why === 'full');
+  if (poor) return t('tip.poor', { name: poor.name });
+  if (late && S.lodge && S.lodge.lv < 5) return t('tip.full', { name: late.name });
   if (S.lodge && S.lodge.rooms.some(Boolean) && !S.lodge.chefs.some(Boolean)) return t('tip.chef');
   for (const k in BLD) {
     if (afford(bcost(k, 0)) && !bldLocked(k)) return t('tip.build', { building: BLD[k].n });

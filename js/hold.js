@@ -3,6 +3,8 @@ import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
+import { earn, pays } from './money.js';
+import { spare } from './lodge.js';
 
 export const origins = {
   Cheerful: [
@@ -183,20 +185,16 @@ export function socialHour(time) {
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
       // Wages come from local customers, never silently spend the player's gold.
-      if (hr === 12 || hr === 17) p.coin += 2;
+      if (hr === 12 || hr === 17) earn(c, 2);
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
+      // Nothing to pay: a bed at the inn comes with its meals (innNight in js/lodge.js).
       p.activity = 'Eating';
-      if (p.coin > 0) {
-        p.coin--;
-        c.hap = Math.min(100, (c.hap ?? 50) + 1);
-      }
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && p.coin >= 4 && !p.room) {
+    } else if (hr === 14 && spare(c) >= 4 && !p.room && pays(c, 4)) {
       p.activity = 'Shopping';
-      p.coin -= 4;
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);
       progress(c, 'room');
       reportTown(c.name + ' bought a ' + p.room.toLowerCase() + ' for their room.', time);
