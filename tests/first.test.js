@@ -160,6 +160,44 @@ module.exports = {
       );
       eq(new Set(said).size, 5, 'different every time: ' + said.join(', '));
     }),
+  'every choice in Settings is still there the next time': () =>
+    withPage(phone(SMALL), async page => {
+      const shown = () =>
+        page.evaluate(() => [
+          ...[...document.querySelectorAll('[data-vol]')].map(e => e.value),
+          ...['smute', 'sanim', 's3d'].map(id => byId(id).checked),
+          byId('sgfx').value,
+          byId('sts').value,
+        ]);
+      const opened = async () => {
+        await page.tap('#lset');
+        return shown();
+      };
+      eq(await opened(), ['80', '60', '80', false, true, true, 'auto', '1'], 'as it comes');
+      for (const [k, v] of [
+        ['master', '35'],
+        ['music', '10'],
+        ['sfx', '0'],
+      ])
+        await page.fill(`[data-vol=${k}]`, v);
+      await page.selectOption('#sgfx', 'low'); // (greyed out once 3D is off)
+      for (const id of ['smute', 'sanim', 's3d']) await page.tap('#' + id);
+      await page.selectOption('#sts', '1.3');
+      const chosen = ['35', '10', '0', true, false, false, 'low', '1.3'];
+      eq(await shown(), chosen, 'chosen');
+      await page.tap('#sdone');
+      await page.reload();
+      await started(page);
+      eq(await opened(), chosen, 'after a reload');
+      eq(
+        await page.evaluate(() => [
+          document.documentElement.classList.contains('noanim'),
+          getComputedStyle(document.documentElement).getPropertyValue('--ts'),
+        ]),
+        [true, '1.3'],
+        'and in force at once',
+      );
+    }),
   'after a phone call the sound comes back with the next tap': () =>
     withPage(
       {
