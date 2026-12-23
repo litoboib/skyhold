@@ -773,7 +773,7 @@ Planned: furniture from crafting and the store.
 
 ## Magic Tower (work in progress)
 
-Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Reserve mages
+Once the party reaches dungeon level 5, a Magic Tower can be built on any plot. Mages
 work there as apprentices: every hour of study raises their Arcane study skill (a level every 24
 hours, up to 10), and each level adds 2% spell power in battle. Study never raises a champion's
 level.
