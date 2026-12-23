@@ -49,6 +49,10 @@ export const UI = {
   /** @type {string | null} */
   lsel: null,
   lmsg: '',
+  /** the house chosen on the homes page (js/homesview.js), 0 to 5
+   * @type {number | null} */
+  hsel: null,
+  hmsg: '',
   /** @type {string | number | null} */
   wk: null,
   /** @type {number | null} */

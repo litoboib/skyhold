@@ -35,6 +35,7 @@ import * as m_inventory from './inventory.js';
 import * as m_relationships from './relationships.js';
 import * as m_lodge from './lodge.js';
 import * as m_lodgeview from './lodgeview.js';
+import * as m_homesview from './homesview.js';
 import * as m_town from './town.js';
 import * as m_portal from './portal.js';
 import * as m_townview from './townview.js';
@@ -132,6 +133,7 @@ for (const m of [
   m_relationships,
   m_lodge,
   m_lodgeview,
+  m_homesview,
   m_town,
   m_portal,
   m_townview,

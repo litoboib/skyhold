@@ -1288,14 +1288,39 @@ export const TEXT = {
   // ---------- homes in the Inn Quarter (js/homes.js) ----------
   // (What the page says belongs to the story: docs/proposals/NEXT_DECISIONS.md, question 7.)
   'homes.page':
-    'They brought home a page from a lost diary. The Inn Quarter has opened: {n} empty houses there are for sale.',
-  'homes.open': 'The Inn Quarter has opened. {n} houses round the well are for sale.',
+    'They brought home a page from a lost diary. The Inn Quarter has opened: {n} houses there are for sale. Ask at The Inn.',
+  'homes.open':
+    'The Inn Quarter has opened. {n} houses round the well are for sale: ask at The Inn.',
   'homes.at': 'Own home in the Inn Quarter',
   'homes.with': 'Home in the Inn Quarter with {name}',
-  'homes.bought': '{name} bought a home in the Inn Quarter for ◆ {n}.',
-  'homes.boughtTwo': '{a} and {b} bought a home in the Inn Quarter together for ◆ {n}.',
+  'homes.two': '{a} and {b}',
+  'homes.bought': 'The town bought a home in the Inn Quarter for {who} (◆ {n}).',
+  'homes.given': '{who} got the keys to an empty house in the Inn Quarter.',
   'homes.movedIn': '{name} moved in with {mate} in the Inn Quarter.',
-  'homes.empty': 'A house in the Inn Quarter stands empty and is for sale.',
+  'homes.empty':
+    'A house in the Inn Quarter stands empty. It is the town’s, to give to someone else.',
+  // The page (js/homesview.js)
+  'homes.button': '🏠 Homes',
+  'homes.title': 'Homes in the Inn Quarter',
+  'homes.town': 'The town has ◆ {n}',
+  'homes.house': 'House {i}',
+  'homes.sale': 'For sale: ◆ {n}',
+  'homes.free': 'Empty, paid for',
+  'homes.about':
+    'Choose a house, then who moves in. The town pays ◆ {n} once. A night at home costs nothing, and people are happier there. A married couple moves in together.',
+  'homes.full': 'Somebody lives in every house.',
+  'homes.allHoused': 'Everyone in town has a home.',
+  'homes.poor': 'This house costs ◆ {n}. The town has ◆ {have}.',
+  'homes.who': 'Who moves into house {i}?',
+  'homes.askBuy': 'Buy house {i} for {who}?',
+  'homes.askBuyWhy': 'The town pays ◆ {n} and has ◆ {left} left.',
+  'homes.askGive': 'Give house {i} to {who}?',
+  'homes.askGiveWhy': 'The house is already the town’s, so this costs nothing.',
+  'homes.forLife': 'It is theirs for life: nobody can be moved out again.',
+  'homes.yesBuy': 'Buy for ◆ {n}',
+  'homes.yesGive': 'Give it',
+  'homes.no': 'Not now',
+  'homes.done': '{who} moved into house {i}.',
 
   // ---------- the 3D views ----------
 };

@@ -22,6 +22,8 @@ import { bindDoll, bindInv, dollHtml } from './invview.js';
 import { relFix } from './relationships.js';
 import { canFill, lodgeFix } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
+import { quarterOpen } from './homes.js';
+import { bindHomes, homesHtml } from './homesview.js';
 import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
 import { bindWork, workHtml } from './townview.js';
 import { expEligible, isOut, noParty, wildNow } from './wildgate.js';
@@ -71,6 +73,7 @@ function tabs() {
   g('game').hidden = UI.view === 'lobby';
   lobbyDraw();
   if (UI.view === 'lobby') return;
+  if (UI.tab === 'homes' && !quarterOpen()) UI.tab = 'town'; // (a new town)
   const tw = UI.tab === 'town';
   g('island').hidden = !tw;
   g('main').hidden = !tw;
@@ -93,10 +96,14 @@ function tabs() {
   g('store').hidden = UI.tab !== 'store';
   g('synth').hidden = UI.tab !== 'synth';
   g('lodge').hidden = UI.tab !== 'lodge';
+  g('homes').hidden = UI.tab !== 'homes';
   g('work').hidden = UI.tab !== 'work';
   g('wild').hidden = UI.tab !== 'wild';
   g('def').hidden = UI.tab !== 'def';
-  g('tt').classList.toggle('on', tw || ['synth', 'lodge', 'work', 'wild', 'def'].includes(UI.tab));
+  g('tt').classList.toggle(
+    'on',
+    tw || ['synth', 'lodge', 'homes', 'work', 'wild', 'def'].includes(UI.tab),
+  );
   g('tu').classList.toggle('on', onUnits || UI.tab === 'party');
   g('ts').classList.toggle('on', UI.tab === 'store');
   if (UI.tab === 'store') {
@@ -110,6 +117,10 @@ function tabs() {
   if (UI.tab === 'lodge') {
     g('lodge').innerHTML = lodgeHtml();
     bindLodge(g('lodge'));
+  }
+  if (UI.tab === 'homes') {
+    g('homes').innerHTML = homesHtml();
+    bindHomes(g('homes'));
   }
   if (UI.tab === 'work') {
     g('work').innerHTML = workHtml();

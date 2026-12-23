@@ -1,5 +1,5 @@
-// The Inn Quarter and its six homes (js/homes.js): how the quarter opens, who buys a home and
-// when, and who keeps it.
+// The Inn Quarter and its six homes (js/homes.js): how the quarter opens, how the player gives
+// someone a home and what the town pays, and who keeps it.
 const { withGame, eq, ok } = require('./lib');
 
 // A town of n + 3 champions (the hero, two companions and n more) with empty purses and plenty of
@@ -79,130 +79,160 @@ module.exports = {
       });
       eq(r, [false, '', false], 'closed');
     }),
-  'while the quarter is closed, as in every old save, nobody has a home or can buy one': () =>
+  'while the quarter is closed, as in every old save, nobody can be given a home': () =>
     town(2, async game => {
       const r = await game.evaluate(() => {
         const c = S.champs[0];
-        earn(c, 500);
+        S.manaCrystals = 9000;
         homesHour(evening());
-        const bought = buyHome(c);
+        const given = giveHome(0, c);
         // An old save says nothing about the quarter; it loads, and the quarter is closed.
         save();
         setS(load());
         const old = S.champs[0];
-        return [bought, purse(old), quarterOpen(), isHome(old), homeMood(old), homeText(old)];
-      });
-      eq(r, [false, 500, false, false, null, ''], 'closed');
-    }),
-  'a champion buys a home for 60 one evening, once 7 are left for their tax': () =>
-    town(1, async game => {
-      const r = await game.evaluate(() => {
-        const [c] = S.champs,
-          out = [],
-          hour = (coin, h, d) => {
-            resident(c).coin = coin;
-            homesHour(evening(d, h));
-            out.push([isHome(c), purse(c)]);
-          };
-        openUp();
-        hour(66, 19, 5);
-        hour(67, 12, 6);
-        S.trip = { team: [c.name] };
-        hour(67, 19, 6);
-        delete S.trip;
-        hour(67, 19, 7);
-        const money = townMoney();
-        // They have a home: another evening with a full purse buys nothing more.
-        hour(300, 19, 8);
-        return [out, who(), money, townMoney(), homeText(c), ledger().news.map(n => n.line)];
+        return [
+          [given, homeCost(0), townMoney()],
+          [quarterOpen(), isHome(old), homeMood(old), homeText(old)],
+        ];
       });
       eq(
-        r[0],
+        r,
         [
-          [false, 66],
-          [false, 67],
-          [false, 67],
-          [true, 7],
-          [true, 300],
+          [false, null, 9000],
+          [false, false, null, ''],
         ],
-        'one short; at noon; away in the Mist; that evening; and only once',
+        'closed',
       );
-      ok(r[1][0] && r[1].slice(1).every(h => h === null), 'the first house is theirs: ' + r[1]);
-      eq(r[2], r[3], 'the town neither pays nor earns');
-      eq(r[4], 'Own home in the Inn Quarter', 'where they live');
-      ok(r[5][0].endsWith('bought a home in the Inn Quarter for ◆ 60.'), 'the news: ' + r[5][0]);
     }),
-  'a married couple pays together and shares the home; courting is not enough': () =>
+  'the player gives a champion a home: the town pays 1500 once, and nobody’s purse is touched':
+    () =>
+      town(1, async game => {
+        const r = await game.evaluate(() => {
+          const [a, b] = allC(),
+            out = [],
+            give = (i, c) => out.push([giveHome(i, c), townMoney(), isHome(c)]);
+          openUp();
+          a.life.coin = b.life.coin = 5000;
+          S.manaCrystals = 1499;
+          give(3, a);
+          S.manaCrystals = 3100;
+          give(3, a);
+          give(3, b); // somebody lives there
+          give(4, a); // they have a home already
+          give(6, b); // there is no such house
+          give(0, { name: 'Nobody', life: {} });
+          const news = ledger().news[0].line;
+          return [
+            out,
+            who(),
+            [purse(a), purse(b)],
+            homeText(a),
+            news === t('homes.bought', { who: a.name, n: 1500 }),
+          ];
+        });
+        eq(
+          r[0],
+          [
+            [false, 1499, false],
+            [true, 1600, true],
+            [false, 1600, false],
+            [false, 1600, true],
+            [false, 1600, false],
+            [false, 1600, false],
+          ],
+          'one crystal short; bought; and what cannot be done costs nothing',
+        );
+        ok(r[1][3] && r[1].filter(Boolean).length === 1, 'the chosen house is theirs: ' + r[1]);
+        eq(r.slice(2), [[5000, 5000], 'Own home in the Inn Quarter', true], 'purses, words, news');
+      }),
+  'nobody buys a home by themselves, however much they and the town have saved': () =>
     town(4, async game => {
       const r = await game.evaluate(() => {
-        const [a, b] = allC(),
-          tryWith = (x, y) => {
-            openUp();
-            S.quarter.homes = Array(6).fill(null);
-            a.life.coin = x;
-            b.life.coin = y;
-            homesHour(evening());
-            return [purse(a), purse(b), isHome(a), isHome(b)];
-          };
+        openUp();
+        S.manaCrystals = 9000;
+        for (const c of allC()) c.life.coin = 9000;
+        for (let h = 0; h < 48; h++) homesHour(evening(5, h));
+        return [who(), townMoney(), allC().every(c => purse(c) === 9000)];
+      });
+      eq(r, [Array(6).fill(null), 9000, true], 'houses, the town, purses');
+    }),
+  'a married couple moves in together for one price; courting is not enough': () =>
+    town(4, async game => {
+      const r = await game.evaluate(() => {
+        const [a, b, c] = allC(),
+          sets = () => homeSeekers().map(two => two.map(x => x.name).join('+')),
+          rest = allC()
+            .slice(2)
+            .map(x => x.name);
+        openUp();
+        S.manaCrystals = 9000;
         a.life.partner = b.name;
         b.life.partner = a.name;
-        const courting = tryWith(40, 40);
+        const courting = sets().join() === [a.name, b.name, ...rest].join();
         wed(a, b);
-        const out = [
-          courting,
-          tryWith(40, 40),
-          tryWith(50, 24),
-          tryWith(24, 50),
-          tryWith(40, 33), // one crystal short between them
-          tryWith(100, 6), // the other cannot pay their own next tax
-        ];
-        S.trip = { team: [b.name] };
-        out.push(tryWith(40, 40));
-        delete S.trip;
-        tryWith(40, 40);
+        const asOne = sets().join() === [a.name + '+' + b.name, ...rest].join();
+        // Asked for either of them, both move in.
+        const given = giveHome(1, b),
+          left = sets().join() === rest.join(),
+          money = townMoney();
+        // Married to a home owner a moment ago: they move in there, and need no house of their own.
+        giveHome(2, c);
+        const d = allC()[3];
+        wed(c, d);
         return [
-          out,
-          who().filter(Boolean).length,
-          homeText(a) === t('homes.with', { name: b.name }),
+          [courting, asOne, given, left],
+          [
+            who()[1] === a.name + '+' + b.name,
+            money,
+            homeText(a) === t('homes.with', { name: b.name }),
+          ],
+          [giveHome(3, d), homeSeekers().some(two => two.includes(d)), townMoney()],
         ];
       });
-      eq(
-        r[0],
-        [
-          [40, 40, false, false],
-          [10, 10, true, true],
-          [7, 7, true, true],
-          [7, 7, true, true],
-          [40, 33, false, false],
-          [100, 6, false, false],
-          [40, 40, false, false],
-        ],
-        'purses after, and whether each has a home',
-      );
-      eq(r.slice(1), [1, true], 'one house for the two');
+      eq(r[0], [true, true, true, true], 'who can be given a home');
+      eq(r[1], [true, 7500, true], 'one house and one price for the two');
+      eq(r[2], [false, false, 6000], 'just married to an owner');
     }),
-  'there are six homes: whoever has saved most buys first, and the seventh waits for one': () =>
+  'a house with nobody left in it stays the town’s: someone else gets it for nothing': () =>
     town(5, async game => {
       const r = await game.evaluate(() => {
         const all = allC();
         openUp();
-        all.forEach((c, i) => (c.life.coin = 70 + i));
-        homesHour(evening());
-        const first = all.map(c => isHome(c)),
-          left = all.map(purse);
-        // One owner dies alone: the house stands empty, and the next evening it is sold again.
-        const dead = all[7];
+        S.manaCrystals = 9000;
+        for (let i = 0; i < 6; i++) giveHome(i, all[i]);
+        const full = [townMoney(), S.quarter.homes.map((_, i) => homeCost(i)), giveHome(0, all[6])];
+        // One owner dies alone. The house stands empty, at no cost, also after a reload.
+        const dead = all[2];
         S.champs = S.champs.filter(c => c !== dead);
         S.bench = S.bench.filter(c => c !== dead);
         recordLoss(dead);
-        const empty = who().filter(h => h === null).length,
-          said = ledger().news.some(n => n.line === t('homes.empty'));
+        const said = ledger().news.filter(n => n.line === t('homes.empty')).length;
+        save();
+        setS(load());
         homesHour(evening(6));
-        return [first, left, empty, said, isHome(all[1]), isHome(all[0]), who().includes(null)];
+        const next = allC().find(c => c.name === all[6].name),
+          empty = [homeCost(2), validIsland(JSON.parse(localStorage.getItem('skyhold')))],
+          given = [giveHome(2, next), who()[2] === next.name, townMoney()],
+          news = ledger().news[0].line === t('homes.given', { who: next.name });
+        return [full, said, empty, given, news];
       });
-      eq(r[0], [false, false, true, true, true, true, true, true], 'the six with the most saved');
-      eq(r[1], [70, 71, 12, 13, 14, 15, 16, 17], 'only they have paid');
-      eq(r.slice(2), [1, true, true, false, false], 'after a death');
+      eq(r[0], [0, Array(6).fill(null), false], 'all six bought, and none left for the seventh');
+      eq(r.slice(1), [1, [0, true], [true, true, 0], true], 'empty, then given again');
+    }),
+  'the player goes on giving homes after the main character has died': () =>
+    town(3, async game => {
+      const r = await game.evaluate(() => {
+        openUp();
+        S.manaCrystals = 3000;
+        const hero = allC().find(c => c.name === S.heroName),
+          [a, b] = allC().filter(c => c !== hero);
+        giveHome(0, hero);
+        S.champs = S.champs.filter(c => c !== hero);
+        S.bench = S.bench.filter(c => c !== hero);
+        recordLoss(hero);
+        return [!!hero, giveHome(0, a), giveHome(1, b), townMoney(), isHome(a), isHome(b)];
+      });
+      eq(r, [true, true, true, 0, true, true], 'the empty house, and a new one');
     }),
   'when an owner dies, their husband or wife keeps the home, even if just married': () =>
     town(4, async game => {
@@ -212,29 +242,30 @@ module.exports = {
             S.champs = S.champs.filter(o => o !== x);
             S.bench = S.bench.filter(o => o !== x);
             recordLoss(x);
-          };
+          },
+          said = () => ledger().news.filter(n => n.line === t('homes.empty')).length;
         openUp();
+        S.manaCrystals = 9000;
         wed(a, b);
-        a.life.coin = b.life.coin = 40;
-        c.life.coin = 67;
-        homesHour(evening());
+        giveHome(0, a);
+        giveHome(1, c);
         die(a);
-        const widow = [who()[0] === b.name || who()[1] === b.name, isHome(b), !!b.life.married];
+        const widow = [who()[0] === b.name, isHome(b), !!b.life.married];
         // Married a moment ago: they had not even moved in.
         wed(c, d);
         const before = isHome(d);
         die(c);
-        const just = [before, isHome(d), homeText(d)];
+        const just = [before, isHome(d), homeText(d), said()];
         // Alone again, and gone too: nobody is left there.
         die(b);
         die(d);
-        return [widow, just, who()];
+        return [widow, just, who(), said()];
       });
       eq(r[0], [true, true, false], 'the widow keeps it');
-      eq(r[1], [false, true, 'Own home in the Inn Quarter'], 'the newlywed keeps it');
-      eq(r[2], Array(6).fill(null), 'then all stand empty');
+      eq(r[1], [false, true, 'Own home in the Inn Quarter', 0], 'the newlywed keeps it');
+      eq(r.slice(2), [['', '', null, null, null, null], 2], 'then both stand empty');
     }),
-  'newlyweds share one home: the first bought, and the other is for sale again': () =>
+  'newlyweds share one home: the one lived in longest, and the other stands empty': () =>
     town(4, async game => {
       const r = await game.evaluate(() => {
         const [a, b, c, d] = allC();
@@ -246,14 +277,14 @@ module.exports = {
         wed(c, d);
         homesHour(evening(5, 9));
         const names = [b.name + '+' + a.name, c.name + '+' + d.name];
-        const got = [who()[0], who()[1] === names[0], who()[2] === names[1]];
+        const got = [who()[0], homeCost(0), who()[1] === names[0], who()[2] === names[1]];
         // Someone dissolved into essence, or gone in any other way, does not keep a house.
         S.bench = S.bench.filter(x => x !== c && x !== d);
         S.champs = S.champs.filter(x => x !== c && x !== d);
         homesHour(evening(5, 10));
-        return [got, who()[2]];
+        return [got, who()[2], homeCost(2)];
       });
-      eq(r, [[null, true, true], null], 'the houses');
+      eq(r, [['', 0, true, true], '', 0], 'the houses');
     }),
   'a home costs nothing a night, its people eat from the pantry, and mood there moves to 90': () =>
     town(2, async game => {
@@ -281,26 +312,29 @@ module.exports = {
       });
       eq(r, [[90, null], [9, 9, 30, 90], [0, 90], [0, 40], 90], 'purses, food and mood');
     }),
-  'the town’s own hours sell homes, and they are there after closing the game': () =>
+  'homes are there after closing the game, and a damaged quarter is noticed': () =>
     town(2, async game => {
       const r = await game.evaluate(() => {
-        const c = S.champs[0];
+        const [c, d] = allC();
         openUp();
-        c.life.coin = 80;
-        // Two days of hours, as the town catches up on them (hapTick).
-        S.hapT = worldNow() - 48 * 36e5;
+        S.manaCrystals = 1500;
+        giveHome(5, c);
+        wed(c, d);
+        // Two hours of the town's own time (hapTick): the newlywed moves in.
+        S.hapT = worldNow() - 2 * 36e5;
         hapTick();
-        const bought = isHome(c),
-          raw = localStorage.getItem('skyhold');
+        const both = who()[5] === c.name + '+' + d.name;
+        save();
+        const raw = localStorage.getItem('skyhold');
         setS(load());
-        const kept = [isHome(S.champs[0]), S.quarter.homes.length];
+        const kept = [isHome(allC()[0]), isHome(allC()[1]), S.quarter.homes.length];
         // A damaged quarter is not read as a town without one.
         const bad = JSON.parse(raw);
         bad.quarter.homes = 'gone';
         const none = JSON.parse(raw);
         delete none.quarter;
-        return [bought, kept, validIsland(JSON.parse(raw)), validIsland(bad), validIsland(none)];
+        return [both, kept, validIsland(JSON.parse(raw)), validIsland(bad), validIsland(none)];
       });
-      eq(r, [true, [true, 6], true, false, true], 'bought, kept, and checked');
+      eq(r, [true, [true, true, 6], true, false, true], 'moved in, kept, and checked');
     }),
 };

@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="css/atelier.css" />
     <link rel="stylesheet" href="css/square.css" />
     <link rel="stylesheet" href="css/trip.css" />
+    <link rel="stylesheet" href="css/homes.css" />
     <link rel="stylesheet" href="css/last.css" />
   </head>
   <body>
@@ -38,6 +39,14 @@
       <button id="save-retry" data-t="save.retry">Retry save</button>
     </div>
     <dialog id="journal" aria-label="Town Journal"></dialog>
+    <dialog id="homeask" role="alertdialog" aria-labelledby="homeaskq" aria-describedby="homeaskd">
+      <h2 id="homeaskq" data-ask="q"></h2>
+      <p id="homeaskd" data-ask="d"></p>
+      <footer>
+        <button type="button" data-ask="no"></button>
+        <button type="button" data-ask="yes"></button>
+      </footer>
+    </dialog>
     <div id="lobby">
       <div class="ltop">
         <button id="journal-open" class="lchip" hidden>📖 Journal</button>
@@ -170,6 +179,7 @@
       <div id="store" hidden></div>
       <div id="synth" hidden></div>
       <div id="lodge" hidden></div>
+      <div id="homes" hidden></div>
       <div id="work" hidden></div>
       <div id="wild" hidden></div>
       <div id="def" hidden></div>
