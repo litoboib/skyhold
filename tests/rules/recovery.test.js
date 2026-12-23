@@ -165,6 +165,43 @@ module.exports = {
         eq([s.out.length, s.team.length], [3, 2], what + ': the others go on');
       }
   },
+  // As the last of a party dies, the town is saved with their deaths before the trip is put away:
+  // the one moment the game itself writes a trip without what it carries. The app closed right
+  // then, the backup still has all of them alive.
+  'a whole party that died stays dead when the app is closed before the backup is written':
+    async () => {
+      const good = await away();
+      let half;
+      await withGame({ storage: good }, async game => {
+        half = await game.evaluate(() => {
+          const texts = [],
+            set = store.set;
+          store.set = (k, v) => {
+            if (k === 'skyhold') texts.push([v, localStorage.getItem('skyhold-deaths')]);
+            return set(k, v);
+          };
+          for (const u of trip().units) {
+            u.hp = 0;
+            u.dead = true;
+          }
+          // (nobody watching, as in tripTick: js/trip.js)
+          withBattle(trip(), () => hush(() => raidStep(0.05)));
+          store.set = set;
+          return texts.find(([v]) => JSON.parse(v).trip && !JSON.parse(v).mistRun);
+        });
+      });
+      ok(half, 'the game no longer writes such a save');
+      const party = JSON.parse(good.skyhold).trip.team.slice().sort();
+      for (const kept of [
+        { skyhold: half[0], 'skyhold-good': good.skyhold },
+        { skyhold: half[0], 'skyhold-good': good.skyhold, 'skyhold-deaths': half[1] },
+        { skyhold: half[0], 'skyhold-good': half[0] },
+      ])
+        for (const s of (await opens(kept, 2)).seen) {
+          eq(s.fallen.slice().sort(), party, 'each has one grave');
+          ok(!s.living.some(n => party.includes(n)), 'nobody came back');
+        }
+    },
   'with no good backup, a traveller lost from the town alone is not dead': async () => {
     const good = await away(),
       name = JSON.parse(good.skyhold).champs[1].name,
