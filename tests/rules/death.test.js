@@ -67,6 +67,7 @@ const oneDown = kind => {
     S.breakQ = 1;
     maybeDefend();
   }
+  if (R.raf) cancelAnimationFrame(R.raf); // (in the browser: the test makes the steps)
   for (let i = 0; i < 20; i++) raidStep(0.05);
   const u = R.units[1];
   Object.assign(u.c, { inv: [{ k: 'potion', q: 1 }] });
@@ -214,10 +215,7 @@ module.exports = {
       let storage, name, before;
       await withGame({ seed: 'cut-' + kind }, async game => {
         await game.found(3);
-        ({ name, before } = await game.evaluate(
-          `kind => { const r = (${oneDown})(kind); return r; }`,
-          kind,
-        ));
+        ({ name, before } = await game.evaluate(oneDown, kind));
         storage = await closed(game);
       });
       await withGame({ seed: 'again', storage }, async game => {
@@ -265,20 +263,18 @@ module.exports = {
     withGame({ seed: 'once' }, async game => {
       await game.found(3);
       for (const kind of ['town', 'defence']) {
-        const r = await game.evaluate(
-          `kind => {
-            const was = (S.fallen || []).length, { name } = (${oneDown})(kind);
-            const told = (S.slain || []).map(s => s.n), alive = allC().some(c => c.name === name);
-            raidFinish(false, true);
-            return [told[0] === name, alive, S.fallen.length - was, 'slain' in S,
-              localStorage.getItem('skyhold') === JSON.stringify(S)];
-          }`,
-          kind,
-        );
+        const { name } = await game.evaluate(oneDown, kind);
+        const r = await game.evaluate(name => {
+          const buried = () => (S.fallen || []).filter(f => f.n === name).length,
+            before = [S.slain[0].n === name, allC().some(c => c.name === name), buried()];
+          raidFinish(false, true);
+          const same = localStorage.getItem('skyhold') === JSON.stringify(S);
+          return [...before, buried(), 'slain' in S, same];
+        }, name);
         eq(
           r,
-          [true, true, 1, false, true],
-          kind + ': told, still listed, buried once, cleared, saved',
+          [true, true, 0, 1, false, true],
+          kind + ': told, still listed, buried once at the end, cleared, saved',
         );
         await game.evaluate(() => {
           raidForget();
@@ -579,6 +575,7 @@ module.exports = {
           S.breakQ = 1;
           maybeDefend();
         } else fight(1, ...(kind === 'trip' ? [{}] : []));
+        if (R.raf) cancelAnimationFrame(R.raf);
         const units = R.units.filter(u => u.c === a || u.c === b),
           foe = R.gobs[0];
         for (const u of units) {
