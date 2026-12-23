@@ -67,6 +67,8 @@ export const UI = {
   /** @type {number | null} */
   dsel: null,
   dmsg: '',
+  /** the Town Hall shows the jail (js/jailview.js), not the guard */
+  jail: false,
   // The town walk was left for a panel, and closing it goes back to the streets.
   twBack: false,
   // A promotion waiting for a second tap, and the last promotion's message.

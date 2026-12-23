@@ -22,6 +22,7 @@ import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
 import * as m_money from './money.js';
+import * as m_jail from './jail.js';
 import * as m_tax from './tax.js';
 import * as m_core from './core.js';
 import * as m_clock from './clock.js';
@@ -90,6 +91,7 @@ import * as m_hero from './hero.js';
 import * as m_lobbymenu from './lobbymenu.js';
 import * as m_tripview from './tripview.js';
 import * as m_taxview from './taxview.js';
+import * as m_jailview from './jailview.js';
 import * as m_ask from './ask.js';
 import * as m_ui from './ui.js';
 import * as m_audio from './audio.js';
@@ -121,6 +123,7 @@ for (const m of [
   m_hooks,
   m_hold,
   m_money,
+  m_jail,
   m_tax,
   m_core,
   m_clock,
@@ -189,6 +192,7 @@ for (const m of [
   m_lobbymenu,
   m_tripview,
   m_taxview,
+  m_jailview,
   m_ask,
   m_ui,
   m_audio,

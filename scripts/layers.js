@@ -31,6 +31,7 @@ module.exports = {
     'hooks.js',
     'hold.js',
     'inventory.js',
+    'jail.js',
     'lodge.js',
     'raid.js',
     'mist.js',

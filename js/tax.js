@@ -1,96 +1,135 @@
-// The tax (docs/proposals/NEXT_DECISIONS.md, section 2). Every champion pays the town 7 crystals
-// every 7 days from their own purse; whoever cannot pay on the day dies, like any other death.
+// The tax (docs/proposals/ECONOMY.md, "The tax, step by step"). Every champion pays the town
+// TAX.due crystals every TAX.every days from their own purse. Whoever cannot goes to jail
+// (js/jail.js), and whoever is still there a month later is synthesized: gone for good.
 //
-// Because it kills for good, it never comes as a surprise. Three days before, a champion who is
-// short is marked (taxMark). One day before, the game stops and asks (taxAsk; the question is
+// Because it ends that way, none of it comes as a surprise. A week before, whoever will not make
+// it is marked (taxMark). One day before, the game stops and asks (taxAsk; the question is
 // js/taxview.js): find them work, or pay what is missing from the town's money (taxHelp). Only the
-// player's answer to that question (taxTold) starts the last day, and nobody dies before a full
-// day has passed since then: on the world clock, which only moves while the game is open
+// player's answer (taxTold) starts the last day, and nothing happens to anyone before a full day
+// has passed since then: on the world clock, which only moves while the game is open
 // (js/clock.js), and in hours the town has really lived, with their wages. If the question comes
 // late (a long battle, a party just home) the day of reckoning comes later, never the bill twice.
 //
-// Whoever is out in the Mist is neither billed nor killed there. What came due meanwhile is owed
-// when they are home: they are asked about anew, and have a day.
+// Whoever is away is not billed there. What came due meanwhile is owed when they are home: they
+// are asked about anew, and have a day.
 import { t } from './text.js';
-import { ROLE } from './champions.js';
 import { RUN, S, allC, save } from './core.js';
 import { worldNow } from './clock.js';
-import { dayId, recordLoss, reportTown } from './hold.js';
+import { dayId, reportTown } from './hold.js';
 import { pays, purse, townGain, townPay } from './money.js';
-import { stashAdd } from './inventory.js';
-import { griefFor } from './relationships.js';
-import { lodgeFix } from './lodge.js';
-import { defFix } from './defenses.js';
-import { jobFix } from './town.js';
-import { isOut } from './wildgate.js';
+import { hasJob, isAway } from './wildgate.js';
+import { jailHour, sendToJail } from './jail.js';
 
 const HOUR = 36e5,
   DAY = 24 * HOUR;
 export const TAX = {
-  due: 7, // crystals each time
-  every: 7, // days from one bill to the next, and before a newcomer's first
-  mark: 3, // days before the bill that a champion who is short is marked
-  wage: 4, // what a day's work earns (js/hold.js), for the player to judge by
+  due: 1000, // crystals each time
+  every: 30, // days from one bill to the next, and before a newcomer's first
+  mark: 7, // days before the bill that whoever will not make it is marked
+  // What a day's work earns and a night at the inn costs, to tell who will make it. (They are set
+  // in js/hold.js and js/lodge.js.)
+  wage: 60,
+  night: 20,
 };
 
 // ---------- what a champion owes ----------
+/** The crystals champion c still lacks for their next bill. @param {Champion} c */
+export const taxNeed = c => (c.tax ? Math.max(0, TAX.due - purse(c)) : 0);
 /**
- * The crystals champion c still lacks for their next bill: 0 once it is saved. spend: what they
- * lack if they first paid this much for something else (a bed, a meal), so that nobody spends
- * their tax: taxNeed(c, price) > 0 means they cannot afford it. @param {Champion} c
+ * What champion c should have put aside by now: a thirtieth of the tax for each day of the month,
+ * the one in hand included. So whoever is on pace every evening has it all on the last one.
+ * Nobody spends below it. @param {Champion} c
  */
-export const taxNeed = (c, spend = 0) => Math.max(0, TAX.due - Math.max(0, purse(c) - spend));
-// When it is over for someone who stays short. Never before a full day after the question.
-/** @param {TaxBill} b @param {number} now */
-const lastCall = (b, now) => Math.max(b.at, (b.told ?? now) + DAY);
+export function taxPace(c, now = worldNow()) {
+  if (!c.tax) return 0;
+  const gone = TAX.every - Math.floor((c.tax.at - now) / DAY);
+  return Math.ceil((TAX.due * Math.min(TAX.every, Math.max(0, gone))) / TAX.every);
+}
+/** What champion c can spend without falling behind; below 0 when they are. @param {Champion} c */
+export const taxSpare = (c, now = worldNow()) => purse(c) - taxPace(c, now);
+
+// ---------- the last day, of a bill (c.tax) or of a term in jail (c.jail) ----------
+/** When it is over for someone nobody pays for. Never before a full day after the question. */
+export const lastCall = (/** @type {TaxDay} */ b, now = worldNow()) =>
+  Math.max(b.at, (b.told ?? now) + DAY);
 /**
- * For a champion at home whose bill is near (or past) and who is short: what they lack, the world
- * time left (ms), and whether the question has been asked. Otherwise null. @param {Champion} c
+ * Which of these the game must stop and ask about now: from a day before the first of their dates,
+ * with everyone whose date falls on that same day. None while the town has hours to catch up on
+ * (after a battle): the wages in them count.
+ * @param {{ c: Champion, b: TaxDay | undefined }[]} list @returns {Champion[]}
+ */
+export function askNow(list, now = worldNow()) {
+  if (S.hapT && now - S.hapT >= HOUR) return [];
+  const open = list
+    .flatMap(({ c, b }) => (b && b.told === undefined ? [{ c, at: b.at }] : []))
+    .sort((a, b) => a.at - b.at);
+  if (!open.length || open[0].at - now > DAY) return [];
+  const day = dayId(open[0].at);
+  return open.filter(x => x.at - now <= DAY || dayId(x.at) === day).map(x => x.c);
+}
+/** The question has been answered: the last day begins. @param {TaxDay} b */
+export function answered(b, now = worldNow()) {
+  b.told = now;
+  b.hours = DAY / HOUR;
+}
+/** One more hour of the last day; true once it is over. @param {TaxDay} b @param {number} time */
+export function runsOut(b, time) {
+  if (b.told === undefined || time <= b.told) return false;
+  // (Hours are lost when the town has more than three days to catch up on: hapTick. Then the day
+  // may be long over before one of them, with its wages, has been lived.)
+  b.hours = (b.hours ?? DAY / HOUR) - 1;
+  return b.hours <= 0 && time >= lastCall(b, time);
+}
+
+// ---------- who is short ----------
+/**
+ * For a champion at home whose bill is near (or past) and who will not make it: what they lack,
+ * the world time left (ms), and whether the question has been asked. Otherwise null.
+ * @param {Champion} c
  */
 export function taxMark(c, now = worldNow()) {
   const b = c.tax,
     need = taxNeed(c);
-  if (!b || !need || isOut(c.name) || b.at - now > TAX.mark * DAY) return null;
+  if (!b || !need || isAway(c.name) || b.at - now > TAX.mark * DAY) return null;
+  // Someone with work may still earn the rest in the whole days that are left.
+  const days = Math.max(0, Math.floor((b.at - now) / DAY) - 1),
+    more = hasJob(c.name) ? days * (TAX.wage - TAX.night) : 0;
+  if (more >= need) return null;
   return { need, left: Math.max(0, lastCall(b, now) - now), told: b.told !== undefined };
 }
-/**
- * Who the game must stop and ask about now: everyone at home who is short, from a day before the
- * first of their bills, with those whose bill falls on that same day. Empty while the town has
- * hours to catch up on (after a battle): the wages in them count.
- */
-export function taxAsk(now = worldNow()) {
-  if (S.hapT && now - S.hapT >= HOUR) return [];
-  const short = allC()
-    .flatMap(c => (c.tax && c.tax.told === undefined ? [{ c, at: c.tax.at }] : []))
-    .filter(x => !isOut(x.c.name) && taxNeed(x.c) > 0)
-    .sort((a, b) => a.at - b.at);
-  if (!short.length || short[0].at - now > DAY) return [];
-  const day = dayId(short[0].at);
-  return short.filter(x => x.at - now <= DAY || dayId(x.at) === day).map(x => x.c);
-}
+/** Who the game must stop and ask about now: whoever is at home and short. */
+export const taxAsk = (now = worldNow()) =>
+  askNow(
+    allC()
+      .filter(c => !isAway(c.name) && taxNeed(c) > 0)
+      .map(c => ({ c, b: c.tax })),
+    now,
+  );
 
 // ---------- the player's answer ----------
+/** Whether the town can pay for champion c now: they are short, at home, and it is the day before
+ * their bill or later. (So it can for everyone in a question, in any order.) @param {Champion} c */
+export const canHelp = (c, now = worldNow()) =>
+  !!c.tax && taxNeed(c) > 0 && !isAway(c.name) && dayId(c.tax.at) <= dayId(now + DAY);
 /**
- * The player has seen the question about these champions and leaves it to them to earn the rest:
- * their last day starts now. @param {Champion[]} list
+ * The player has seen the question about these champions and leaves it to them to earn the rest.
+ * @param {Champion[]} list
  */
 export function taxTold(list) {
   const now = worldNow(),
     asked = taxAsk(now);
-  for (const c of list)
-    if (c.tax && asked.includes(c)) Object.assign(c.tax, { told: now, hours: DAY / HOUR });
+  for (const c of list) if (c.tax && asked.includes(c)) answered(c.tax, now);
   save();
 }
 /**
  * The town pays what champion c lacks, and their bill is settled at once: nothing is left for them
  * to spend on something else. Their own crystals go to the town as always; the town's are gone.
- * Open from the question until the day itself. False when there is nothing to pay, or the town
- * cannot. @param {Champion} c
+ * False when it is not the time, or the town cannot. @param {Champion} c
  */
 export function taxHelp(c) {
   const need = taxNeed(c),
     own = TAX.due - need;
-  if (!need || !(taxMark(c)?.told || taxAsk().includes(c)) || !townPay(need)) return false;
+  if (!canHelp(c) || !townPay(need)) return false;
   pays(c, own);
   townGain(own);
   settle(c);
@@ -100,83 +139,45 @@ export function taxHelp(c) {
 }
 
 // ---------- the hourly count ----------
-// This bill is paid. The next comes a week after its date, however late the money was.
+/** A month from now is champion c's next bill: they are new here, or out of jail. */
+export const firstBill = (/** @type {Champion} */ c) =>
+  void (c.tax = { at: worldNow() + TAX.every * DAY });
+// This bill is paid. The next comes a month after its date, however late the money was.
 /** @param {Champion} c */
 function settle(c) {
   if (c.tax) c.tax = { at: c.tax.at + TAX.every * DAY };
 }
 // Whether what the player was told still counts when they come home. Not after the Mist, nor if
 // the bill came due on an expedition out of the Wildgate: they are asked about again, with a day.
-/** @param {Champion} c @param {TaxBill} b */
+/** @param {Champion} c @param {TaxDay} b */
 const newStart = (c, b) =>
   !!S.trip?.team.includes(c.name) || (!!S.exp && b.at >= S.exp.start && b.at <= S.exp.end);
 /**
  * One hour of the town, once its wages are in (hapTick in js/lodge.js): new bills, payments, and
- * the end for whoever is out of time. @param {number} time the hour, on the world clock
+ * jail for whoever is out of time. @param {number} time the hour, on the world clock
  */
 export function taxHour(time) {
   // (No hour of the town passes in a battle, and none may ever count: work pays nothing in it.)
   if (RUN.busy) return;
   /** @type {Champion[]} */
-  const lost = [];
+  const short = [];
   let paid = 0;
   for (const c of allC()) {
-    // Someone new (and everyone in a save from before the tax): their first week is free.
-    c.tax ||= { at: worldNow() + TAX.every * DAY };
-    if (isOut(c.name)) {
-      if (newStart(c, c.tax)) c.tax = { at: c.tax.at };
-      continue;
-    }
-    // On the day; or, for someone who was short, as soon as they have it.
-    while ((time >= c.tax.at || c.tax.told !== undefined) && pays(c, TAX.due)) {
+    if (c.jail) continue;
+    // Someone new (and everyone in a save from before the tax): their first month is free.
+    if (!c.tax) firstBill(c);
+    const b = /** @type {TaxDay} */ (c.tax);
+    if (isAway(c.name)) {
+      if (newStart(c, b)) c.tax = { at: b.at };
+    } else if (time >= b.at && pays(c, TAX.due)) {
       paid += TAX.due;
       settle(c);
-    }
-    const b = c.tax;
-    if (b.told === undefined || time <= b.told) continue;
-    // (Hours are lost when the town has more than three days to catch up on: hapTick. Then the
-    // day may be long over before one of them, with its wages, has been lived.)
-    b.hours = (b.hours ?? DAY / HOUR) - 1;
-    if (b.hours <= 0 && time >= lastCall(b, time)) lost.push(c);
+    } else if (runsOut(b, time) && taxNeed(c)) short.push(c);
   }
   if (paid) {
     townGain(paid);
     reportTown(t('tax.news.paid', { n: paid }), time);
   }
-  if (lost.length) taxDeaths(lost, time);
-}
-
-// ---------- whoever could not pay ----------
-// The one place where the tax kills. All of it is in die(): the caller saves.
-/** @param {Champion[]} lost @param {number} time */
-function taxDeaths(lost, time) {
-  for (const c of lost) {
-    die(c, { L: 0, tax: 1 });
-    reportTown(t('tax.news.died', { name: c.name }), time);
-  }
-  // Nobody dead keeps a room or a job through the hours still to come.
-  lodgeFix();
-  defFix();
-  jobFix();
-  // Until the player has read it (js/taxview.js).
-  S.taxGone = (S.taxGone || []).concat(lost.map(c => c.name));
-  save();
-}
-/**
- * A death at home, as any other: they leave the party and the reserve, their name joins the
- * fallen, their partner is alone and their friends grieve, and what they wore stays in the town.
- * (To be die() of js/burial.js, where every death comes together: same arguments, same result.)
- * @param {Champion} c @param {{ L: number, tax?: number }} how
- */
-function die(c, how) {
-  S.fallen = (S.fallen || []).concat({ n: c.name, r: c.cls || ROLE[c.role], ...how });
-  S.champs = S.champs.filter(x => x !== c);
-  S.bench = (S.bench || []).filter(x => x !== c);
-  recordLoss(c);
-  for (const it of Object.values(c.eq || {}).concat(c.inv || []))
-    if (it) {
-      if (it.saga) it.saga.heir = c.name;
-      stashAdd(it);
-    }
-  return griefFor(c.name, 1);
+  if (short.length) sendToJail(short, time);
+  jailHour(time);
 }

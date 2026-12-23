@@ -210,8 +210,7 @@ export function fallenHtml() {
     .slice(-20)
     .reverse()
     .map(
-      x =>
-        `🪦 ${x.n}, ${x.r}, ${x.tax ? t('units.fellTax') : x.town ? t('units.fellTown') : t('units.fellOn', { level: x.L })}`,
+      x => `🪦 ${x.n}, ${x.r}, ${x.town ? t('units.fellTown') : t('units.fellOn', { level: x.L })}`,
     )
     .join('<br>')}</p>`;
 }

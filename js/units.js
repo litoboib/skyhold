@@ -248,28 +248,37 @@ export function essOf(f) {
 }
 // Dissolves the named reserve champions into star essence; returns what to tell the player.
 /** @param {string[]} names @returns {string} */
+/**
+ * Champion c is synthesized and gone for good, whether from the reserve, the party or jail: the town
+ * keeps their star essence and their gear, and their friends grieve. The caller saves.
+ * @param {Champion} c
+ */
+export function dissolve(c) {
+  const gain = essOf(c),
+    grief = griefFor(c.name, 0.5);
+  partWays(c);
+  S.stash = (S.stash || []).concat(
+    Object.values(c.eq || {})
+      .concat(c.inv || [])
+      .filter(it => !!it),
+  );
+  S.champs = S.champs.filter(x => x !== c);
+  S.bench = (S.bench || []).filter(x => x !== c);
+  S.res.essence = (S.res.essence || 0) + gain;
+  return { gain, grief };
+}
 export function synth(names) {
   if (RUN.busy || !names.length) return '';
   let gain = 0;
-  S.stash = S.stash || [];
   const n = names.length,
     gm = [];
   names.forEach(nm => {
-    const i = S.bench.findIndex(c => c.name === nm);
-    if (i < 0) return;
-    const f = S.bench[i];
-    gm.push(...griefFor(nm, 0.5));
-    partWays(f);
-    gain += essOf(f);
-    Object.values(f.eq || {}).forEach(it => {
-      if (it) S.stash.push(it);
-    });
-    (f.inv || []).forEach(it => {
-      if (it) S.stash.push(it);
-    });
-    S.bench.splice(i, 1);
+    const f = S.bench.find(c => c.name === nm);
+    if (!f) return;
+    const gone = dissolve(f);
+    gm.push(...gone.grief);
+    gain += gone.gain;
   });
-  S.res.essence = (S.res.essence || 0) + gain;
   save();
   return (
     t(n > 1 ? 'synth.dissolvedMany' : 'synth.dissolvedOne', { n, gain }) +

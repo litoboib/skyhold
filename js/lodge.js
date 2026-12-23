@@ -7,6 +7,7 @@ import { S, allC, have, rand, save } from './core.js';
 import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
 import { worldNow } from './clock.js';
+import { jailed } from './jail.js';
 import { taxHour } from './tax.js';
 /** @param {Champion} c */
 export function mood(c) {
@@ -22,7 +23,7 @@ export function mood(c) {
 export function lodgeFix() {
   S.lodge = S.lodge || { lv: 1, rooms: [], chefs: [], hp: lodgeMax({ lv: 1 }) };
   const L = S.lodge,
-    ns = new Set(allC().map(c => c.name)),
+    ns = new Set(allC().flatMap(c => (jailed(c) ? [] : [c.name]))),
     pt = new Set(S.champs.map(c => c.name));
   L.rooms = Array.from({ length: 5 * L.lv }, (_, i) => {
     const n = L.rooms[i];
@@ -36,6 +37,7 @@ export function lodgeFix() {
 /** @param {Champion} c */
 export function homeTxt(c) {
   const L = S.lodge;
+  if (jailed(c)) return t('jail.home');
   if (!L) return t('lodge.noRoom');
   const r = L.rooms.indexOf(c.name);
   if (r >= 0) return t('lodge.room', { n: r + 1 });
@@ -46,7 +48,10 @@ export function eligible() {
   const L = S.lodge;
   have(L);
   return allC()
-    .filter(c => (c.wins || 0) > 0 && !L.rooms.includes(c.name) && !L.chefs.includes(c.name))
+    .filter(
+      c =>
+        (c.wins || 0) > 0 && !jailed(c) && !L.rooms.includes(c.name) && !L.chefs.includes(c.name),
+    )
     .sort((a, b) => +S.champs.includes(b) - +S.champs.includes(a) || (b.wins || 0) - (a.wins || 0));
 }
 export const canFill = () => !!S.lodge && S.lodge.rooms.includes(null) && eligible().length > 0;
@@ -103,9 +108,11 @@ export const lodgeCost = n => ({
   stone: 140 * (n - 1),
   crystals: 24 * (n - 1),
 });
-/** Beds nobody needs: every champion living in town takes one, but the cooks sleep in the kitchen. */
+/** Beds nobody needs: everyone in town takes one, but for the cooks (in the kitchen) and the jail. */
 export const freeBeds = () =>
-  S.lodge ? 5 * S.lodge.lv - allC().filter(c => !S.lodge?.chefs.includes(c.name)).length : 0;
+  S.lodge
+    ? 5 * S.lodge.lv - allC().filter(c => !jailed(c) && !S.lodge?.chefs.includes(c.name)).length
+    : 0;
 export const chefCap = () =>
   (S.lodge?.chefs || []).filter(Boolean).reduce((a, n) => {
     const c = allC().find(x => x.name === n);

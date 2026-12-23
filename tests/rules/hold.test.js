@@ -70,12 +70,12 @@ module.exports['workers earn wages, buy furniture once, and illness pauses their
       const wage = a.coin;
       S.lodge.chefs = [];
       a.illUntil = 0;
-      a.coin = 11; // (4 for the furniture, 7 kept for the tax)
+      a.coin = 8;
       socialHour(at(14));
       socialHour(at(14));
       return [wage, a.coin, !!a.room, Object.values(S.furn).reduce((a, b) => a + b, 0)];
     });
-    eq(counts, [2, 7, true, 1], 'wallet');
+    eq(counts, [2, 4, true, 1], 'wallet');
   });
 
 module.exports['a service held while a friend is away keeps their promise too'] = () =>

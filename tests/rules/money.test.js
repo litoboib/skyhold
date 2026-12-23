@@ -186,16 +186,16 @@ module.exports = {
           hapTick();
         };
         hour();
-        const bills = () => allC().reduce((a, c) => a + c.tax.at, 0) / (7 * 24 * 36e5),
+        const bills = () => allC().reduce((a, c) => a + c.tax.at, 0) / (TAX.every * 24 * 36e5),
           first = bills();
         for (let h = 1; h < 24 * 60; h++) hour();
         const goods = Object.keys(S.def.found).sort(),
           strolled = S.wlog.some(e => e.f),
-          tax = Math.round(bills() - first) * 7;
-        return [townMoney() + portal().held, tax, goods, strolled, 'gold' in S.res];
+          tax = Math.round(bills() - first) * TAX.due;
+        return [townMoney() + portal().held - tax, goods, strolled, 'gold' in S.res];
       });
-      // All the town received is the tax the two guards paid from their wages (js/tax.js).
-      eq(r, [112, 112, ['stone', 'wood'], true, false], 'crystals, tax, both kinds of finds');
+      // (All the town may receive is the tax the two guards pay from their wages: js/tax.js.)
+      eq(r, [0, ['stone', 'wood'], true, false], 'other crystals, and both kinds of finds');
     }),
   'a third of what a trip brings goes to its survivors in equal parts, the rest to the town': () =>
     withGame({ seed: 'share' }, async game => {

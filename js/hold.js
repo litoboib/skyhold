@@ -5,7 +5,8 @@ import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
 import { price, townGain, townPay } from './money.js';
 import { t } from './text.js';
-import { taxNeed } from './tax.js';
+import { jailed } from './jail.js';
+import { taxSpare } from './tax.js';
 
 export const origins = {
   Cheerful: [
@@ -202,15 +203,15 @@ export function socialHour(time) {
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
       p.activity = 'Eating';
-      // (Nobody spends what they need for their tax: js/tax.js.)
-      if (p.coin > 0 && !taxNeed(c, 1)) {
+      // (Nobody spends what they should have put aside for their tax: js/tax.js.)
+      if (p.coin > 0 && taxSpare(c, time) >= 1) {
         p.coin--;
         c.hap = Math.min(100, (c.hap ?? 50) + 1);
       }
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && p.coin >= 4 && !p.room && !taxNeed(c, 4)) {
+    } else if (hr === 14 && p.coin >= 4 && !p.room && taxSpare(c, time) >= 4) {
       p.activity = 'Shopping';
       p.coin -= 4;
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);
@@ -343,6 +344,7 @@ export function townAction(action, c, b, key = '') {
     );
   }
   if (!c || !people.includes(c)) return 'Choose a champion.';
+  if (jailed(c)) return t('jail.isIn', { name: c.name });
   const p = resident(c);
   if (action === 'accept' && !p.quest) {
     const { kind, goal, who } = ambition(c);
@@ -414,6 +416,7 @@ export function townAction(action, c, b, key = '') {
       c.name + ' hosted the ' + daySeason() + ' feast. Everyone at home gained up to 4 happiness.',
     );
   }
+  if (b && jailed(b)) return t('jail.isIn', { name: b.name });
   if (!b || c === b || !people.includes(b) || isOut(b.name)) return 'Unavailable right now.';
   const other = resident(b),
     v = relV(c.name, b.name);

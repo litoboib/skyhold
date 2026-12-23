@@ -9,6 +9,7 @@ import { addCls, fearful, newName, tierRoll, vr } from './units.js';
 import { ensureInv } from './inventory.js';
 import { bondPairs, relV } from './relationships.js';
 import { isGuard } from './defenses.js';
+import { inJail, jailed } from './jail.js';
 import { worldNow } from './clock.js';
 export const HR = 36e5,
   WP = 8,
@@ -217,11 +218,19 @@ export function wildNow() {
     sLeft: (SW - (t % SW)) * HR,
   };
 }
-// Out of the town: on an expedition from here, or on a trip into the Mist (js/trip.js).
-export const isOut = n => !!S.exp?.team.includes(n) || !!S.trip?.team.includes(n);
+/** Away from the town: on an expedition from here, or on a trip into the Mist (js/trip.js). */
+export const isAway = (/** @type {string} */ n) =>
+  !!S.exp?.team.includes(n) || !!S.trip?.team.includes(n);
+/**
+ * Whether nobody can call on this champion now: they are away, or in jail (js/jail.js). Every list
+ * of who is available (work, party, defence, gear, walks, talks, weddings...) asks this.
+ */
+export const isOut = (/** @type {string} */ n) => isAway(n) || inJail(n);
 /** Where someone out of the town is. @param {Champion} c */
 export const outTxt = c =>
-  t(S.trip?.team.includes(c.name) ? 'trip.isOut' : 'work.isExploring', { name: c.name });
+  t(jailed(c) ? 'jail.isIn' : S.trip?.team.includes(c.name) ? 'trip.isOut' : 'work.isExploring', {
+    name: c.name,
+  });
 export const isWorker = n => S.plots.some(p => p && (p.w || []).includes(n));
 /**
  * @param {Champion} c
@@ -237,14 +246,10 @@ export function noParty(c, out) {
         ? c.name + ' refuses to fight alongside their rival ' + rv.name + '.'
         : '';
 }
-export const expEligible = () =>
-  (S.bench || []).filter(
-    c =>
-      !isGuard(c.name) &&
-      !isWorker(c.name) &&
-      !(S.lodge && S.lodge.chefs.includes(c.name)) &&
-      !isOut(c.name),
-  );
+/** Whether someone has a job: a guard, a worker or a cook. @param {string} n */
+export const hasJob = n => isGuard(n) || isWorker(n) || !!S.lodge?.chefs.includes(n);
+// Who can go out of the Wildgate: the reserve, but for those with a job.
+export const expEligible = () => (S.bench || []).filter(c => !hasJob(c.name) && !isOut(c.name));
 export function haul(team, z, hrs) {
   const o = {};
   team.forEach(c =>

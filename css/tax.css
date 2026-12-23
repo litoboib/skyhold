@@ -1,5 +1,6 @@
-/* The tax on screen (js/taxview.js): the mark on a champion who is short, the question a day
-   before the bill, and word of whoever could not pay. */
+/* The tax and the jail on screen (js/taxview.js, js/jailview.js): the mark on a champion who is
+   short, the questions a day before the bill and before the end of a month in jail, and the jail's
+   page at the Town Hall. */
 .ctax {
   grid-column: 1 / -1;
   justify-self: center;
@@ -70,30 +71,36 @@
 #taxdlg p {
   margin: 0 0 4px;
 }
-#taxdlg ul {
+#taxdlg ul,
+ul.jail {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-#taxdlg li {
+#taxdlg li,
+.jail li {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 5px 0;
   border-top: 1px solid #ffffff1c;
 }
-#taxdlg li > div {
+#taxdlg li > div,
+.jail li > div {
   flex: 1;
   min-width: 0;
 }
-#taxdlg li b {
+#taxdlg li b,
+.jail li b {
   color: #ffdf9f;
 }
-#taxdlg li div > span:last-of-type {
+#taxdlg li div > span:last-of-type,
+.jail li div > span:last-of-type {
   display: block;
   color: #ffb098;
 }
-#taxdlg small {
+#taxdlg small,
+.jail li small {
   display: block;
   color: #cbbfb0;
   font-size: 0.92em;
@@ -131,4 +138,22 @@
   background: linear-gradient(#f3cd84, #cf9d4c);
   border-color: #ffe2a6;
   color: #251c0c;
+}
+#taxdlg footer button.no {
+  background: #3a1d18;
+  border-color: #ff9d78;
+  color: #ffd9c4;
+}
+.jtabs {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+}
+.jtabs .chip {
+  min-height: 40px;
+}
+.jtown {
+  margin: 0 0 4px;
+  color: #abede9;
+  font-weight: 700;
 }

@@ -15,6 +15,12 @@ const slot = x => x == null || item(x);
 const money = n => Number.isFinite(n) && n >= 0;
 const level = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
 
+// (js/tax.js) A date, and what is left of the last day before it.
+const lastDay = d =>
+  record(d) &&
+  Number.isFinite(d.at) &&
+  ['told', 'hours'].every(k => d[k] == null || Number.isFinite(d[k]));
+
 function champion(c) {
   return (
     record(c) &&
@@ -26,10 +32,8 @@ function champion(c) {
           (record(c.life.quest) && name(c.life.quest.goal) && name(c.life.quest.kind))))) &&
     (c.missedRuns == null || level(c.missedRuns, 3)) &&
     (c.restUntil == null || Number.isFinite(c.restUntil)) &&
-    (c.tax == null ||
-      (record(c.tax) &&
-        Number.isFinite(c.tax.at) &&
-        ['told', 'hours'].every(k => c.tax[k] == null || Number.isFinite(c.tax[k])))) &&
+    (c.tax == null || lastDay(c.tax)) &&
+    (c.jail == null || (lastDay(c.jail) && money(c.jail.debt))) &&
     (c.memories == null ||
       (Array.isArray(c.memories) &&
         c.memories.length <= 6 &&
@@ -103,8 +107,8 @@ export function validIsland(s) {
     !list(s.plots ?? [], plot)
   )
     return false;
-  const { lodge, def, exp, trip, tripReport, taxGone } = s;
-  if (taxGone != null && !list(taxGone, name)) return false;
+  const { lodge, def, exp, trip, tripReport, jailGone } = s;
+  if (jailGone != null && !list(jailGone, name)) return false;
   if (trip != null && !(record(trip) && list(trip.team, name))) return false;
   if (
     tripReport != null &&

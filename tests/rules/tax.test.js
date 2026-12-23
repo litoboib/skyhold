@@ -1,204 +1,423 @@
-// The tax (js/tax.js): 7 crystals every 7 days from each champion's purse, and death for whoever
-// cannot pay on the day. What matters most is what must never happen, whatever the player does:
-// a death nobody was asked about a full day before, a bill paid twice, or a way out of it. (The
-// question on the screen is in tests/tax.test.js.)
+// The tax and the jail (js/tax.js, js/jail.js; docs/proposals/ECONOMY.md). What matters most is
+// what must never happen, whatever the player does: someone jailed or synthesized who was not
+// asked about a full day before, a bill paid twice, a way out of it, or a way back. Most cases take
+// the rules one by one; the last plays at random and holds the game to them (TAX_SEEDS=200 plays
+// more such games). A town that plays itself for 90 days is in tests/rules/selfplay.test.js, and
+// the questions on the screen are in tests/tax.test.js.
 /* global tx */
 const fs = require('fs'),
   path = require('path');
-const { withGame, eq } = require('./lib');
+const { withGame, eq, ok } = require('./lib');
+const { clock } = require('./days');
 
-const SAVES = path.join(__dirname, '../saves');
+const SAVES = path.join(__dirname, '../saves'),
+  MORE = +process.env.TAX_SEEDS || 0;
 
-// The page as far as the tax goes: a clock that only this test moves, and the timer that brings
-// the town up to date every half minute (js/main.js). It is Monday, 8 in the morning; everyone has
-// empty pockets, and their first bill comes in 7 days, a little after 9.
-function helpers() {
-  const HOUR = 36e5,
-    DAY = 24 * HOUR,
-    STEP = 30000;
-  let now = new Date(2026, 0, 5, 8).getTime();
-  Date.now = () => now;
-  setWorld(now);
-  S.hapT = now;
-  const steps = hours => Math.round((hours * HOUR) / CLOCK.speed / STEP);
-  const tx = {
-    HOUR,
-    DAY,
-    /** World time the player has really been in the game for. */
-    played: 0,
-    by: name => allC().find(c => c.name === name),
-    /** One turn of the page's timer: half a minute, a fifth of the town's hour. */
-    turn() {
-      now += STEP;
-      tx.played += STEP * CLOCK.speed;
-      worldNow();
-      if (RUN.busy) return;
-      hapTick();
-      expTick();
-    },
-    /** Hours pass in the town, as the player walks about in it. */
-    live(hours) {
-      for (let k = steps(hours); k > 0; k--) tx.turn();
-    },
-    /** Hours pass in a battle: the town waits, then catches up at the next half minute. */
-    battle(hours) {
-      RUN.busy = true;
-      for (let k = steps(hours); k > 1; k--) tx.turn();
-      RUN.busy = false;
-      tx.turn();
-    },
-    /** Lives on until c's bill is `days` away. */
-    until(c, days) {
-      while (c.tax.at - worldNow() > days * DAY) tx.turn();
-    },
-    /** The device's clock moves by this many real ms, however unlikely. */
-    device: ms => void (now += ms),
-    /** What would be read back if the game stopped now. */
-    kept: () => JSON.parse(localStorage.getItem('skyhold')),
-    /** The game is closed, or stops at once (cut), and opens again so many real ms later. */
-    reopen(later = 0, cut = false) {
-      if (!cut) {
-        clockPause();
-        save();
-      }
-      now += later;
-      // (A new page has read no clock yet, so the first reading counts nothing.)
-      clockPause();
-      setS(load());
-      lodgeFix();
-      hpFix();
-      defFix();
-      jobFix();
-      hapTick();
-      expTick();
-      recoverMist();
-      finishLoad();
-    },
-    /** The party goes into the Mist, and the town lives on. */
-    out() {
-      S.res.food = S.res.wood = 60;
-      startDungeon(1, {});
-      tripLeave();
-    },
-    /** They come home with this many crystals, all but the dead, and the player has read of it. */
-    home(crystals, dead = []) {
-      const r = trip();
-      for (const u of r.units) if (dead.includes(u.name)) Object.assign(u, { dead: true, hp: 0 });
-      r.mist.crystals = crystals;
-      tripFinish(r.units.some(u => !u.dead));
-      delete S.tripReport;
-    },
-    /** Everyone's purse. */
-    purses: n => allC().forEach(c => (resident(c).coin = n)),
-    asked: () => taxAsk().map(c => c.name),
-    /** Weeks c's bill has moved on from the first one. */
-    first: S.wt + HOUR + 7 * DAY,
-    week: c => Math.round((c.tax.at - tx.first) / DAY) / 7,
-  };
-  window.tx = tx;
-  tx.live(1);
-  tx.purses(0);
-  S.manaCrystals = 0;
-  S.portal = { held: 0 };
-  save();
-}
-// A case in a town of 3 + n champions: what run() gives back, played inside the game.
+// A case in a town of 3 + n champions with empty pockets: what run() gives back, played inside the
+// game. It is Monday, 9 in the morning; every bill comes in 30 days, at 9.
 const town = (n, want, run) => () =>
   withGame({ seed: 'tax' }, async game => {
     await game.found(n);
-    await game.evaluate(helpers);
+    await game.evaluate(clock);
     eq(await game.evaluate(run), want, 'what became of it');
   });
 
+// A player who does anything at all, at any moment, and a book kept beside the game of what it owes
+// everyone: who was asked and when, what was paid and by whom. Whatever the game then does to
+// someone must follow from the book.
+function play(days) {
+  const { HOUR, DAY } = tx,
+    pick = list => list[Math.floor(rand() * list.length)],
+    some = p => rand() < p,
+    wrong = [],
+    did = { paid: 0, jailed: 0, gone: 0, helped: 0, freed: 0, trips: 0, exps: 0, cuts: 0 };
+  // What the game has saved is what a cut goes back to, and the book with it. But whoever is gone
+  // stays gone, and whoever is in jail is there until somebody pays.
+  let book = { played: 0, lived: 0, who: {} },
+    keptText = '',
+    keptBook = '';
+  const gone = new Set(),
+    inside = new Map();
+  const say = (c, what) =>
+    wrong.push(`${c.name || c}: ${what} (day ${Math.floor(tx.played / DAY)})`);
+  const page = c =>
+    (book.who[c.name] ||= { at: c.tax?.at, told: null, purse: purse(c), jail: null });
+  const since = told => told && [tx.played - told.played, tx.lived - told.lived];
+  const voided = p => void (p.told = null);
+  // What must be true of everyone after anything that happens. acts: what the player just did to
+  // them, by name: 'help' or 'free'.
+  const look = (acts = {}) => {
+    const now = worldNow();
+    for (const c of allC()) {
+      const p = page(c),
+        act = acts[c.name],
+        away = isAway(c.name);
+      if (gone.has(c.name)) say(c, 'came back from the dead');
+      if (purse(c) < 0) say(c, 'owes money');
+      if (c.jail && c.tax) say(c, 'is billed in jail');
+      if (c.jail && !p.jail) {
+        const [played, lived] = since(p.told) || [0, 0];
+        did.jailed++;
+        if (played < DAY || lived < 24) say(c, `jailed ${played / HOUR} h after being asked`);
+        if (now < p.at) say(c, 'jailed before the day');
+        if (away || p.away) say(c, 'jailed while away');
+        if (purse(c) || !(c.jail.debt > 0 && c.jail.debt <= 1000)) say(c, 'jailed with money');
+        if (p.purse >= 1000) say(c, 'jailed though they had it');
+        // (In a battle's catching up the hour they went in may be three days ago.)
+        const end = c.jail.at - 30 * DAY;
+        if (end < p.at || end < p.told?.at + DAY || end > now) say(c, 'jailed for another time');
+        p.jail = c.jail.at;
+        p.told = null;
+        inside.set(c.name, c.jail.debt);
+      } else if (!c.jail && (p.jail || inside.has(c.name))) {
+        if (act !== 'free') say(c, 'out of jail with nobody paying');
+        if (c.tax?.at !== now + 30 * DAY) say(c, 'freed without a next bill in 30 days');
+        inside.delete(c.name);
+        p.jail = p.told = null;
+        did.freed++;
+      } else if (c.jail) {
+        if (c.jail.debt !== inside.get(c.name) || c.jail.at !== p.jail) say(c, 'has another term');
+        if (S.champs.includes(c)) say(c, 'in the party and in jail');
+        if (hasJob(c.name) || S.lodge.rooms.includes(c.name)) say(c, 'has a job or a room in jail');
+        if (away || expEligible().includes(c) || defenders().includes(c)) say(c, 'out of jail');
+        if (purse(c)) say(c, 'earns in jail');
+      } else if (c.tax && p.at !== undefined && c.tax.at !== p.at) {
+        // A bill was settled: exactly one, on its day (or with the town's help), for 1,000.
+        if (c.tax.at !== p.at + 30 * DAY) say(c, `the bill moved ${(c.tax.at - p.at) / DAY} days`);
+        if (away) say(c, 'paid while away');
+        if (act === 'help') did.helped++;
+        else {
+          did.paid++;
+          if (now < p.at) say(c, 'paid before the day');
+          // (They may have earned a wage or two in the same turn, and had supper.)
+          if (p.purse + 60 * 4 < 1000 && !acts.many) say(c, 'paid what they did not have');
+          if (purse(c) > p.purse - 1000 + 60 * 5) say(c, 'did not pay for it');
+        }
+        p.told = null;
+      } else if (p.told && !away && c.tax && purse(c) < 1000) {
+        // Nobody gets away with it either.
+        const [played, lived] = since(p.told);
+        if (now > c.tax.at + 2 * HOUR && played > DAY + 2 * HOUR && lived > 26)
+          say(c, `still free ${played / HOUR} h after being asked`);
+      }
+      if (c.tax) p.at = c.tax.at;
+      p.purse = purse(c);
+      // Away from here, a question asked before counts no more, but for a short expedition.
+      if (S.trip?.team.includes(c.name)) voided(p);
+      if (S.exp?.team.includes(c.name) && p.at >= S.exp.start && p.at <= S.exp.end) voided(p);
+      p.away = away;
+    }
+    // Who is missing?
+    for (const n in book.who) {
+      if (gone.has(n) || tx.by(n)) continue;
+      gone.add(n);
+      const p = book.who[n];
+      if (acts[n] === 'dead') continue;
+      did.gone++;
+      if (!p.jail) say(n, 'gone, and not from jail');
+      else if (now < p.jail) say(n, 'gone before 30 days');
+      const [played, lived] = since(p.told) || [0, 0];
+      if (played < DAY || lived < 24) say(n, `gone ${played / HOUR} h after being asked`);
+      if (!S.jailGone?.includes(n)) say(n, 'gone without a word');
+      if (S.fallen?.some(f => f.n === n)) say(n, 'is among the fallen');
+      inside.delete(n);
+    }
+    Object.assign(book, { played: tx.played, lived: tx.lived });
+    const text = localStorage.getItem('skyhold');
+    if (text !== keptText) [keptText, keptBook] = [text, JSON.stringify(book)];
+  };
+  const reopen = (later, cut) => {
+    // (What was done since the last save is lost, as on a phone that stops there.)
+    if (cut) {
+      did.cuts++;
+      book = JSON.parse(keptBook);
+      Object.assign(tx, { played: book.played, lived: book.lived });
+    } else {
+      save();
+      look();
+    }
+    tx.reopen(later, cut);
+    look();
+  };
+  // The questions, answered in every way there is.
+  const questions = () => {
+    for (const [ask, told, pay, act] of [
+      [taxAsk, taxTold, taxHelp, 'help'],
+      [jailAsk, jailTold, jailPay, 'free'],
+    ]) {
+      const list = ask();
+      if (!list.length || some(0.3)) continue; // (the screen may fail to ask)
+      if (some(0.1)) reopen(some(0.5) ? 0 : 1e8, some(0.5));
+      if (some(0.3)) S.manaCrystals = pick([0, 500, 3000]);
+      for (const c of ask())
+        if (some(0.3)) {
+          const had = townMoney(),
+            n = act === 'help' ? taxNeed(c) : c.jail.debt,
+            ok = pay(c);
+          if (ok !== had >= n || (ok && townMoney() > had - n + 500)) say(c, 'the town paid wrong');
+          look(ok ? { [c.name]: act } : {});
+        }
+      const left = ask();
+      told(some(0.9) ? left : allC());
+      for (const c of left) page(c).told = { played: tx.played, lived: tx.lived, at: worldNow() };
+      save();
+      look();
+      if (some(0.1)) reopen(0, true);
+    }
+  };
+  const live = hours => {
+    for (let k = Math.round(hours * 5); k > 0; k--) {
+      const lived = tx.lived;
+      tx.turn();
+      // (An expedition that comes home between two hours of the town is saved too.)
+      if (tx.lived === lived && localStorage.getItem('skyhold') === keptText) continue;
+      look();
+      questions();
+    }
+  };
+  const free = () => allC().filter(c => !isOut(c.name));
+  const ACTS = {
+    live: () => live(1 + rand() * 60),
+    more: () => live(24 + rand() * 72),
+    long: () => live(24 * (3 + rand() * 7)),
+    battle() {
+      tx.battle(1 + rand() * 100);
+      look({ many: true });
+    },
+    cutBattle() {
+      RUN.busy = true;
+      for (let k = rand() * 200; k > 0; k--) tx.turn();
+      reopen(rand() * 1e8, true);
+    },
+    trip() {
+      if (!S.trip) {
+        if (S.champs.length < 2 || S.champs.some(c => c.jail)) return;
+        tx.out();
+        if (S.trip) did.trips++;
+        return look();
+      }
+      const team = S.trip.team,
+        dead = some(0.2) ? [pick(team)] : [];
+      trip();
+      tx.home(Math.floor(rand() * 9000), dead);
+      save();
+      look(Object.fromEntries(dead.map(n => [n, 'dead'])));
+    },
+    exp() {
+      if (!expEligible().length) return;
+      const names = [pick(expEligible()).name];
+      // Sometimes one tries to send somebody from jail.
+      if (inside.size) names.push([...inside.keys()][0]);
+      if (sendExp(names, pick([0, 1]))) did.exps++;
+      look();
+    },
+    work() {
+      const c = pick(free());
+      if (!c) return;
+      if (some(0.6) && S.bench.includes(c) && !hasJob(c.name))
+        S.def.guards.push({ n: c.name, pat: some(0.5) });
+      else S.def.guards = S.def.guards.filter(g => g.n !== c.name);
+      save();
+    },
+    money() {
+      const c = pick(free());
+      if (c && some(0.7)) resident(c).coin = Math.floor(rand() * 1300);
+      else S.manaCrystals = Math.floor(rand() * 4000);
+      save();
+      look({ many: true });
+      for (const c of allC()) page(c).purse = purse(c);
+    },
+    clock: () => tx.device((rand() - 0.5) * 1e11),
+    close: () => reopen(rand() * 1e11, false),
+    cut: () => reopen(rand() * 1e9, true),
+    newcomer() {
+      if (allC().length < 9) summonOne();
+      save();
+      look();
+    },
+    party() {
+      const c = pick(S.bench.filter(c => !isOut(c.name) && !hasJob(c.name))),
+        o = pick(S.champs.filter(c => !isOut(c.name)));
+      if (S.trip || (S.champs.length > 2 && !o)) return;
+      if (c && S.champs.length < 3) S.champs.push(c);
+      else if (c && o) S.champs[S.champs.indexOf(o)] = c;
+      if (!S.champs.includes(c)) return;
+      S.bench = S.bench.filter(x => x !== c);
+      if (o && !S.champs.includes(o)) S.bench.push(o);
+      save();
+      look();
+    },
+    couple() {
+      const [a, b] = [pick(allC()), pick(allC())];
+      if (a === b || resident(a).partner || resident(b).partner) return;
+      Object.assign(resident(a), { partner: b.name, married: true });
+      Object.assign(resident(b), { partner: a.name, married: true });
+    },
+    ill() {
+      const c = pick(allC());
+      resident(c).illUntil = worldNow() + rand() * 1e9;
+    },
+    pay() {
+      const c = pick(allC().filter(jailed));
+      if (!c || some(0.8)) return;
+      const had = townMoney(),
+        n = c.jail.debt,
+        ok = jailPay(c);
+      if (ok !== had >= n || (ok && townMoney() !== had - n)) say(c, 'freed at the wrong price');
+      look(ok ? { [c.name]: 'free' } : {});
+    },
+  };
+  save();
+  look();
+  for (let k = 0; tx.played < days * DAY && !wrong.length && allC().length; k++) {
+    const act = pick(Object.keys(ACTS));
+    ACTS[act]();
+    if (wrong.length) wrong.push(`step ${k}: ${act}`);
+    if (!allC().length) break;
+    live(1);
+  }
+  return { wrong, ...did };
+}
+
 module.exports = {
-  'everyone pays the town 7 crystals every 7 days, and a newcomer’s first week is free': town(
-    2,
+  'everyone pays the town 1,000 crystals every 30 days, and a newcomer’s first month is free': town(
+    1,
     {
-      before: [0, 0],
-      day7: [1, 18],
-      day14: [1, 7],
-      day15: [1, 0],
-      day21: [1, 7],
-      day22: [1, 0],
+      day29: [0, 0, 0, 0],
+      day30: [1, 1, 1, 1],
+      took30: 4000,
+      day60: [2, 2, 2, 2, 0],
+      day65: [2, 2, 2, 2, 1],
+      took65: 9000,
+      left: true,
     },
     () => {
-      // Exactly one bill in every purse: nothing of it goes on supper, so what leaves is tax.
-      const all = allC().slice(),
-        paid = () => all.filter(c => !purse(c)).length / all.length,
-        out = {};
-      tx.purses(7);
-      tx.live(6.9 * 24);
-      out.before = [paid(), townMoney()];
+      const first = S.champs[0].tax.at,
+        out = {},
+        months = [first, first, first, first],
+        // How many bills each has paid, and what the town took in: half of it is the portal's.
+        paid = () => allC().map((c, i) => Math.round((c.tax.at - months[i]) / tx.DAY) / 30),
+        took = () => townMoney() + portal().held;
+      tx.purses(3000);
+      tx.live(29.9 * 24);
+      out.day29 = paid();
       tx.live(24);
-      out.day7 = [paid(), townMoney()]; // half of 35: the rest is the portal's (js/money.js)
+      [out.day30, out.took30] = [paid(), took()];
+      tx.live(4 * 24);
       summonOne();
+      tx.live(1);
       const c = S.bench[S.bench.length - 1];
-      tx.purses(7);
-      tx.live(6.9 * 24);
-      out.day14 = [paid(), purse(c)];
-      tx.live(24);
-      out.day15 = [paid(), purse(c)];
-      tx.purses(7);
-      tx.live(6.1 * 24);
-      out.day21 = [paid(), purse(c)];
-      tx.live(24);
-      out.day22 = [paid(), purse(c)];
+      months.push(c.tax.at);
+      resident(c).coin = 3000;
+      tx.live(25.2 * 24);
+      out.day60 = paid();
+      tx.live(5 * 24);
+      [out.day65, out.took65] = [paid(), took()];
+      // (The rest of what is gone from their purses went on suppers and furniture.)
+      out.left = allC().every((x, i) => {
+        const left = purse(x) - (i < 4 ? 1000 : 2000);
+        return left <= 0 && left > -150;
+      });
       return out;
     },
   ),
-  'in every older save the first bill comes 7 days after the upgrade, and only then': () =>
+  'in every older save the first bill comes 30 days after the upgrade, and only then': () =>
     withGame({ seed: 'old' }, async game => {
       for (const f of fs.readdirSync(SAVES).filter(f => f.endsWith('.json'))) {
         const r = await game.evaluate(
-          ([raw, helpers]) => {
+          ([raw, clock]) => {
             localStorage.removeItem('skyhold-good');
             localStorage.setItem('skyhold', raw);
             setS(load());
             finishLoad();
-            const before = allC().filter(c => c.tax).length;
-            (0, eval)('(' + helpers + ')')();
+            const before = allC().filter(c => c.tax || c.jail).length;
+            (0, eval)('(' + clock + ')')();
             const n = allC().length,
               days = new Set(allC().map(c => Math.round((c.tax.at - worldNow()) / tx.DAY)));
-            tx.live(5.8 * 24);
-            const early = tx.asked().length;
+            tx.live(28.8 * 24);
+            tx.purses(0);
+            const early = taxAsk().length;
             tx.live(10);
             const home = allC().filter(c => !isOut(c.name)).length;
-            return [before, [...days], early, tx.asked().length - home, allC().length - n];
+            return [before, [...days], early, taxAsk().length - home, allC().length - n];
           },
-          [fs.readFileSync(path.join(SAVES, f), 'utf8'), helpers.toString()],
+          [fs.readFileSync(path.join(SAVES, f), 'utf8'), clock.toString()],
         );
-        eq(r, [0, [7], 0, 0, 0], f);
+        eq(r, [0, [30], 0, 0, 0], f);
       }
     }),
-  'a champion who is short is marked three days before, with what is missing': town(
+  'on pace is a thirtieth for each day, the one in hand included, and nobody spends below it': town(
     1,
-    { early: null, short4: [4, 3], short2: [2, 3], enough: null, need: [0, 1] },
+    {
+      pace: [0, 34, 34, 300, 334, 967, 1000, 1000],
+      spare: [-34, 16],
+      left: [200, 200, 200, 100],
+      furniture: [1, 0, 0, 0],
+    },
     () => {
-      const c = S.bench[0],
-        mark = () => {
-          const m = taxMark(c);
-          return m && [m.need, Math.round(m.left / tx.DAY)];
-        },
-        out = {};
-      resident(c).coin = 3;
-      tx.until(c, 3.1);
-      out.early = mark();
-      tx.live(4);
-      out.short4 = mark();
-      earn(c, 2);
-      out.short2 = mark();
-      earn(c, 2);
-      out.enough = mark();
-      out.need = [taxNeed(c), taxNeed(c, 1)]; // (the second if they bought something for 1)
+      const all = allC(),
+        a = all[0],
+        out = {},
+        start = a.tax.at - 30 * tx.DAY;
+      out.pace = [0, 0.99, 1, 9, 9.01, 28.5, 29.5, 40].map(d => taxPace(a, start + d * tx.DAY));
+      out.spare = [0, 50].map(n => {
+        resident(a).coin = n;
+        return taxSpare(a, start + tx.HOUR);
+      });
+      tx.purses(0);
+      // From the fifth morning to the sixth there are two suppers, and furniture to buy at two.
+      tx.live(5 * 24);
+      [206, 201, 200, 100].forEach((n, i) => (resident(all[i]).coin = n));
+      tx.live(23);
+      out.left = all.map(purse);
+      out.furniture = all.map(c => (resident(c).room ? 1 : 0));
       return out;
     },
   ),
-  'nobody spends their tax on supper or furniture': town(1, [[7, 7, 3], 0], () => {
-    const some = S.champs.slice();
-    some.forEach((c, i) => (resident(c).coin = [9, 7, 3][i]));
-    tx.live(5 * 24);
-    return [some.map(purse), some.filter(c => resident(c).room).length];
-  }),
+  'a week before, whoever will not make it is marked, with what is missing': town(
+    3,
+    {
+      early: [null, null, null],
+      week: [
+        [997, 7],
+        [201, 7],
+        [300, 7],
+      ],
+      enough: null,
+      later: [[997, 3], null, null],
+      dayBefore: [[997, 1], [20, 1], null],
+    },
+    () => {
+      // One without work, a guard who will just make it, and one who gets the rest in time.
+      const [, , , idle, guard, lucky] = allC(),
+        out = {},
+        marks = () =>
+          [idle, guard, lucky].map(c => {
+            const m = taxMark(c);
+            return m && [m.need, Math.ceil(m.left / tx.DAY)];
+          });
+      S.def.guards = [{ n: guard.name, pat: false }];
+      tx.until(idle, 7.2);
+      resident(idle).coin = 3;
+      resident(guard).coin = 780;
+      resident(lucky).coin = 700;
+      out.early = marks();
+      tx.until(idle, 6.98);
+      // (Five whole days before the question, of 60 less 20 for the inn: 200.)
+      resident(guard).coin = 799;
+      out.week = marks();
+      resident(guard).coin = 800;
+      out.enough = marks()[1];
+      tx.until(idle, 2.9);
+      resident(guard).coin = 960;
+      earn(lucky, 400); // (and spends some of what is not needed yet)
+      out.later = marks();
+      tx.until(idle, 1);
+      resident(guard).coin = 980;
+      out.dayBefore = marks();
+      return out;
+    },
+  ),
   'a day before, one question about everyone short whose bill falls on that day': town(
     2,
     { early: '.....', dayBefore: 'ab..e', answered: '.....', later: '..c..' },
@@ -208,9 +427,9 @@ module.exports = {
       // Bills at 9 in the morning; b's at 7 that evening, c's at 5 the next morning. d has enough.
       b.tax.at += 10 * tx.HOUR;
       c.tax.at += 20 * tx.HOUR;
-      resident(d).coin = 7;
       const out = {};
       tx.until(a, 1.1);
+      resident(d).coin = 1100;
       out.early = is();
       tx.live(3);
       out.dayBefore = is();
@@ -221,28 +440,45 @@ module.exports = {
       return out;
     },
   ),
-  'on the day whoever cannot pay dies as anyone does, and it is saved at once': town(
+  'the town can pay for everyone in a question, whoever comes first': town(
+    1,
+    { asked: 4, paid: [true, true, true, true], next: 0, day: 0 },
+    () => {
+      // The last bill is ten hours after the first, more than a day away when they are asked.
+      const all = allC().slice();
+      all.forEach((c, i) => (c.tax.at += 3 * i * tx.HOUR));
+      tx.until(all[0], 1);
+      S.manaCrystals = 4000;
+      const out = { asked: taxAsk().length, paid: all.map(taxHelp) };
+      out.next = taxAsk().length;
+      tx.live(2 * 24);
+      out.day = all.filter(jailed).length;
+      return out;
+    },
+  ),
+  'on the day whoever cannot pay goes to jail, and is then in nobody’s way or list': town(
     5,
     {
       asked: 4,
       before: 0,
       after: 4,
-      left: 4,
-      fallen: ['mate', 'guard', 'cook', 'smith'].map(n => [n, 1, 0]),
-      hall: ['mate', 'guard', 'cook', 'smith'],
-      told: ['mate', 'guard', 'cook', 'smith'],
+      debts: [600, 1000, 1000, 1000],
+      paidIn: 200,
+      purses: [0, 0, 0, 0],
+      party: 2,
       jobs: [[], [], [null], []],
-      widow: [undefined, undefined],
-      grief: 'guard',
-      gear: true,
-      heir: 'smith',
-      reloaded: [4, 4, 4],
+      freeBeds: 1,
+      lists: [],
+      asks: ['Mate is in jail.', 'Mate is in jail.', 'Mate is in jail.'],
+      married: [true, true],
+      month: [0, true, 0],
+      saved: 4,
     },
     () => {
       const [, mate, , guard, cook, smith, , friend] = allC(),
-        dead = { mate, guard, cook, smith },
-        who = n => Object.keys(dead).find(k => dead[k].name === n),
-        gone = () => Object.values(dead).filter(c => !allC().includes(c)).length,
+        them = [mate, guard, cook, smith],
+        inside = () => them.filter(jailed).length,
+        any = list => list.some(x => them.some(c => c === x || c.name === (x?.name ?? x))),
         out = {};
       S.plots[0] = { k: 'smithy', l: 1, hp: 100, w: [smith.name] };
       S.def.guards = [{ n: guard.name, pat: false }];
@@ -250,210 +486,352 @@ module.exports = {
       S.lodge.rooms[0] = mate.name;
       Object.assign(resident(mate), { partner: friend.name, married: true });
       Object.assign(resident(friend), { partner: mate.name, married: true });
-      relAdd(friend.name, guard.name, 70);
-      smith.eq.main.saga = { bearers: [smith.name], victories: 0 };
-      const gear = Object.values(dead).map(c => c.eq.main);
-      tx.purses(100);
-      // One crystal short, and too ill to earn it.
-      for (const c of Object.values(dead)) Object.assign(resident(c), { coin: 6, illUntil: 1e15 });
-      // The answer comes a few hours into the last day, so that the day is over as much later.
+      them.forEach(c => (c.wins = 3));
       tx.until(mate, 0.9);
+      tx.purses(1000);
+      // Too ill to earn anything.
+      for (const c of them) Object.assign(resident(c), { coin: 0, illUntil: 1e15 });
+      resident(mate).coin = 400;
+      S.manaCrystals = 0;
       out.asked = taxAsk().length;
       taxTold(taxAsk());
       const told = worldNow();
       while (worldNow() - told < tx.DAY - tx.HOUR / 10) tx.turn();
-      out.before = gone();
+      out.before = inside();
+      S.manaCrystals = 0; // (the others have paid)
       while (worldNow() - told < tx.DAY + tx.HOUR) tx.turn();
-      out.after = gone();
-      out.left = allC().length;
-      out.fallen = S.fallen.map(f => [who(f.n), f.tax, f.L]);
-      out.hall = S.journal.honors.map(h => who(h.name));
-      out.told = S.taxGone.map(who);
+      out.after = inside();
+      out.debts = them.map(c => c.jail?.debt);
+      out.paidIn = townMoney();
+      out.purses = them.map(purse);
+      out.party = S.champs.length;
       out.jobs = [S.plots[0].w, S.def.guards, S.lodge.chefs, S.lodge.rooms.filter(Boolean)];
-      out.widow = [friend.life.partner, friend.life.married];
-      out.grief = who(friend.grief.n);
-      out.gear = gear.every(it => S.stash.includes(it));
-      out.heir = who(smith.eq.main.saga.heir);
-      // The game stops at that very moment and opens again: they are gone all the same.
-      tx.reopen(0, true);
-      out.reloaded = [allC().length, S.fallen.length, S.taxGone.length];
+      // Eight champions, and only the four who are free need one of the five beds.
+      out.freeBeds = freeBeds();
+      out.lists = Object.entries({
+        work: expEligible(),
+        guard: guardEligible(),
+        rooms: eligible(),
+        defence: defenders(),
+        free: freeChamps(),
+        walks: strollers(),
+      }).flatMap(([k, l]) => (any(l) ? [k] : []));
+      const say = s => s.replaceAll(mate.name, 'Mate');
+      out.asks = [
+        say(noParty(mate)),
+        say(townAction('train', mate)),
+        say(townAction('peace', friend, mate)),
+      ];
+      // Two weeks: nothing earned, nothing paid, no new bill, still married, and no expedition.
+      them.forEach(c => (c.life.illUntil = 0));
+      tx.live(14 * 24);
+      out.married = [friend.life.partner === mate.name, mate.life.partner === friend.name];
+      out.month = [Math.max(...them.map(purse)), them.every(c => !c.tax && jailed(c)), 0];
+      while (!wildNow().open) tx.turn();
+      out.month[2] = +sendExp([guard.name], 1);
+      out.saved = tx.kept().bench.filter(c => c.jail).length;
       return out;
     },
   ),
-  'nobody dies of a question that was not answered, however long it stands': town(
-    1,
-    { month: [4, 4], battle: 4, answered: 4, over: 1, paid: [0, 1] },
-    () => {
-      const c = S.bench[0],
-        out = {};
-      tx.live(30 * 24);
-      out.month = [allC().length, taxAsk().length];
-      tx.battle(60);
-      out.battle = allC().length;
-      // Answered at last, 25 days late: they have a full day, and owe the first bill first.
-      taxTold(taxAsk());
-      tx.live(23.8);
-      out.answered = allC().length;
-      earn(c, 7);
-      tx.live(2);
-      out.over = allC().length;
-      out.paid = [purse(c), tx.week(c)];
-      return out;
-    },
-  ),
-  'the town pays what is missing, once, and only when asked and able': town(
+  'the town pays before the day only what is missing, once, and only when asked and able': town(
     1,
     {
       early: false,
       needsNone: false,
-      // 4 of the town's crystals are gone; of a's own 3 the town gets 2 and the portal 1.
-      helped: [true, 48, 1, 0, 1],
-      again: [false, 48],
-      tooPoor: [false, 6, true],
-      late: [true, 0, 1, undefined],
-      end: [1, 1, 1, 1, 4],
+      // 400 of the town's crystals are gone; of a's own 600 the town and the portal get half each.
+      helped: [true, 4900, 300, 0, 60],
+      again: [false, 4900],
+      tooPoor: [false, 999, true],
+      late: [true, 0, 60, undefined],
+      end: [60, 60, 60, 60, 0],
     },
     () => {
       const [a, b, c, d] = allC(),
-        out = {};
-      resident(a).coin = 3;
-      resident(b).coin = resident(d).coin = 7;
-      S.manaCrystals = 50;
+        out = {},
+        next = x => Math.round((x.tax.at - bill) / tx.DAY) + 30,
+        bill = a.tax.at;
+      S.manaCrystals = 5000;
       tx.until(a, 2);
+      [a, b, c, d].forEach((x, i) => (resident(x).coin = [600, 1000, 0, 1000][i]));
       out.early = taxHelp(a);
       tx.until(a, 0.95);
+      resident(b).coin = resident(d).coin = 1000;
       out.needsNone = taxHelp(b);
-      out.helped = [taxHelp(a), townMoney(), portal().held, purse(a), tx.week(a)];
+      out.helped = [taxHelp(a), townMoney(), portal().held, purse(a), next(a)];
       out.again = [taxHelp(a), townMoney()];
       // c was left to earn it, and is helped after all.
       taxTold(taxAsk());
-      S.manaCrystals = 6;
+      S.manaCrystals = 999;
       out.tooPoor = [taxHelp(c), townMoney(), c.tax.told > 0];
-      S.manaCrystals = 7;
+      S.manaCrystals = 1000;
       tx.live(12);
-      out.late = [taxHelp(c), townMoney(), tx.week(c), c.tax.told];
+      out.late = [taxHelp(c), townMoney(), next(c), c.tax.told];
       tx.live(3 * 24);
-      out.end = [...allC().map(tx.week), allC().length];
+      out.end = [...allC().map(next), allC().filter(jailed).length];
+      return out;
+    },
+  ),
+  'the town can pay at any time and they walk free at once, with 30 days to the next bill': town(
+    0,
+    {
+      poor: [false, 699, true],
+      free: [true, 0, false, 30, 0],
+      again: [false, 0],
+      back: [true, true, ''],
+      still: false,
+    },
+    () => {
+      const out = {},
+        c = tx.jail(S.champs[1], 300);
+      tx.live(12 * 24);
+      S.manaCrystals = 699;
+      out.poor = [jailPay(c), townMoney(), jailed(c)];
+      S.manaCrystals = 700;
+      const pays = jailPay(c);
+      out.free = [pays, townMoney(), jailed(c), (c.tax.at - worldNow()) / tx.DAY, purse(c)];
+      out.again = [jailPay(c), townMoney()];
+      out.back = [expEligible().includes(c), freeChamps().includes(c), noParty(c)];
+      tx.reopen(0, true);
+      out.still = jailed(tx.by(c.name));
+      return out;
+    },
+  ),
+  'after 30 days they are synthesized like anyone dissolved, for good, even the main character':
+    town(
+      2,
+      {
+        news: [false, true],
+        asked: [0, 2],
+        unanswered: [2, 0],
+        answered: 2,
+        gone: 0,
+        left: 3,
+        fallen: 0,
+        essence: true,
+        gear: true,
+        widow: [undefined, undefined],
+        grief: true,
+        told: true,
+        reopened: [3, true, 0],
+      },
+      () => {
+        const [hero, b, friend] = allC(),
+          out = {},
+          them = [hero, b],
+          there = () => them.filter(c => allC().includes(c)).length,
+          week = () => S.journal.news.some(n => n.line.includes(hero.name + ' has 7 days left'));
+        Object.assign(resident(b), { partner: friend.name });
+        Object.assign(resident(friend), { partner: b.name });
+        relAdd(friend.name, b.name, 70);
+        them.forEach(c => tx.jail(c));
+        allC().forEach(c => delete c.grief);
+        const end = hero.jail.at,
+          until = days => {
+            while (end - worldNow() > days * tx.DAY) tx.turn();
+          };
+        until(7.2);
+        out.news = [week()];
+        until(6.9);
+        out.news.push(week());
+        until(1.1);
+        out.asked = [jailAsk().length];
+        until(0.9);
+        out.asked.push(jailAsk().length);
+        // However long the question stands, nothing happens before the answer and a day.
+        tx.live(10 * 24);
+        out.unanswered = [there(), S.jailGone?.length ?? 0];
+        jailTold(jailAsk());
+        tx.live(23.8);
+        out.answered = there();
+        const essence = S.res.essence || 0,
+          gear = them.map(c => c.eq.main);
+        tx.live(1.2);
+        out.gone = there();
+        out.left = allC().length;
+        out.fallen = S.fallen?.length ?? 0;
+        out.essence = S.res.essence - essence === essOf(hero) + essOf(b);
+        out.gear = gear.every(it => S.stash.includes(it));
+        out.widow = [friend.life.partner, friend.life.married];
+        out.grief = friend.grief?.n === b.name;
+        out.told = S.jailGone.join() === them.map(c => c.name).join();
+        // The game stops at that very moment, and is closed and opened again.
+        const all = S.res.essence;
+        tx.reopen(0, true);
+        tx.live(30);
+        tx.reopen(1e9);
+        const names = new Set(them.map(c => c.name));
+        const back = allC().filter(c => names.has(c.name)).length;
+        out.reopened = [allC().length, S.res.essence === all, back];
+        return out;
+      },
+    ),
+  'with everyone in jail the portal calls someone at once, or the town would be stuck': town(
+    0,
+    { few: [2, 1], notEmpty: false, stuck: [4, 1, 0], after: 4 },
+    () => {
+      const out = {},
+        [a, b, c] = allC();
+      S.portal = { held: 0 };
+      // With two free it draws from the mist, as it does for fewer than three alive.
+      tx.jail(a);
+      S.portal = { held: 0 };
+      tx.live(24);
+      out.few = [freeChampions(), +(portal().held > 0)];
+      tx.jail(b);
+      tx.jail(c);
+      S.portal = { held: 10 };
+      out.notEmpty = townEmpty();
+      tx.live(1);
+      out.stuck = [allC().length, freeChampions(), portal().held];
+      tx.live(5 * 24);
+      out.after = allC().length;
+      return out;
+    },
+  ),
+  'nobody goes to jail for a question that was not answered, however long it stands': town(
+    1,
+    { twoMonths: [0, 4], battle: 0, answered: 0, over: 3, paid: [0, 30] },
+    () => {
+      const c = S.bench[0],
+        out = {},
+        inside = () => allC().filter(jailed).length,
+        bill = c.tax.at;
+      tx.live(60 * 24);
+      out.twoMonths = [inside(), taxAsk().length];
+      tx.battle(60);
+      out.battle = inside();
+      // Answered at last, a month late: they have a full day, and owe the first bill first.
+      taxTold(taxAsk());
+      tx.live(23.8);
+      out.answered = inside();
+      earn(c, 1000);
+      tx.live(2);
+      out.over = inside();
+      out.paid = [purse(c), (c.tax.at - bill) / tx.DAY];
       return out;
     },
   ),
   'whoever finds work in time pays, and a day’s work earns what the question says': town(
-    3,
-    { wage: true, asked: 2, worked: [true, 0], idle: false },
+    2,
+    { wage: true, asked: 2, worked: [false, 0], idle: true },
     () => {
       const [, , , guard, idle] = allC(),
         work = () => (S.def.guards = [{ n: guard.name, pat: false }]),
         out = {};
       work();
-      tx.live(24);
+      tx.live(8.6); // (it is half past five)
       out.wage = purse(guard) === TAX.wage;
       S.def.guards = [];
-      allC().forEach(c => (resident(c).coin = c === guard || c === idle ? 3 : 7));
       tx.until(guard, 1);
+      allC().forEach(c => (resident(c).coin = c === guard || c === idle ? 940 : 1000));
       out.asked = taxAsk().length;
       taxTold(taxAsk());
       work();
       tx.live(26);
-      out.worked = [allC().includes(guard), purse(guard)];
-      out.idle = allC().includes(idle);
+      out.worked = [jailed(guard), purse(guard)];
+      out.idle = jailed(idle);
       return out;
     },
   ),
   // The town lives at most the last three days of a long battle (hapTick in js/lodge.js), so the
   // day can be over before it has lived one hour of it, and paid one wage.
-  'after a battle of days nobody dies before the town has lived a day, and its wages count': town(
-    3,
-    { guard: [true, 1], idle: false },
+  'after a battle of days nobody is jailed before the town has lived a day, wages included': town(
+    2,
+    { guard: [false, true], idle: true },
     () => {
-      const [, , , guard, idle] = allC();
+      const [, , , guard, idle] = allC(),
+        bill = guard.tax.at;
       S.def.guards = [{ n: guard.name, pat: false }];
       tx.until(guard, 1);
-      allC().forEach(c => (resident(c).coin = c === guard ? 3 : c === idle ? 6 : 7));
+      allC().forEach(c => (resident(c).coin = c === guard ? 940 : c === idle ? 999 : 1000));
       taxTold(taxAsk());
       tx.battle(100);
-      return { guard: [allC().includes(guard), tx.week(guard)], idle: allC().includes(idle) };
+      return { guard: [jailed(guard), guard.tax?.at > bill], idle: jailed(idle) };
     },
   ),
   'in a battle no time is up: the question waits until the town has caught up': town(
     1,
-    { fighting: [0, 4], after: [4, 4, true], secondBattle: 4, over: 0 },
+    { fighting: [0, 0], after: [4, 0, true], secondBattle: 0, over: 4 },
     () => {
       const c = S.bench[0],
-        out = {};
+        out = {},
+        inside = () => allC().filter(jailed).length;
       tx.until(c, 1.5);
       // The day itself goes by in a battle.
       RUN.busy = true;
       for (let k = 0; k < 5 * 60; k++) tx.turn();
-      out.fighting = [taxAsk().length, allC().length];
+      out.fighting = [taxAsk().length, inside()];
       RUN.busy = false;
       tx.turn();
-      out.after = [taxAsk().length, allC().length, c.tax.at < worldNow()];
+      out.after = [taxAsk().length, inside(), c.tax.at < worldNow()];
       taxTold(taxAsk());
       tx.battle(23);
       RUN.busy = true;
       for (let k = 1; k < 50; k++) taxHour(worldNow() + k * tx.HOUR); // (should it ever run in one)
       RUN.busy = false;
-      out.secondBattle = allC().length;
+      out.secondBattle = inside();
       tx.live(2.2);
-      out.over = allC().length;
+      out.over = inside();
       return out;
     },
   ),
-  'nobody is taxed or lost out in the Mist: they owe it at home, with a day to find it': town(
+  'nobody is taxed or jailed out in the Mist: they owe it at home, with a day to find it': town(
     1,
     {
       asked: 2,
-      away: [4, 7, null, 0],
-      stillAway: [4, 7, 0],
-      share: [2, 9],
-      home: [2, 1],
+      away: [0, 1000, null, 0, true],
+      stillAway: [0, 1000, 0],
+      share: [2, 1002],
+      home: [2, 30],
       again: true,
-      dayLater: true,
-      over: [false, [0, 1]],
+      dayLater: false,
+      over: [true, 998],
     },
     () => {
       const [a, b, c] = S.champs.map(c => c.name),
         is = name => tx.by(name),
+        inside = () => allC().filter(jailed).length,
+        bill = is(a).tax.at,
         out = {};
-      S.bench[0].tax.at += 30 * tx.DAY;
-      resident(is(b)).coin = 7;
-      // Told before they left: that day neither goes on out there nor counts at home.
+      S.bench[0].tax.at += 90 * tx.DAY;
       tx.until(is(a), 0.8);
+      resident(is(b)).coin = 1000;
+      // Told before they left: that day neither goes on out there nor counts at home.
       out.asked = taxAsk().length;
       taxTold(taxAsk());
       tx.live(10);
       tx.out();
       tx.live(3 * 24);
-      out.away = [allC().length, purse(is(b)), taxMark(is(a)), taxAsk().length];
+      out.away = [inside(), purse(is(b)), taxMark(is(a)), taxAsk().length, bill < worldNow()];
       tx.reopen(5e6);
       tx.live(4 * 24);
-      out.stillAway = [allC().length, purse(is(b)), tx.week(is(a))];
+      out.stillAway = [inside(), purse(is(b)), (is(a).tax.at - bill) / tx.DAY];
       // c dies out there; the others bring home 12 crystals, a share of 2 each.
       tx.home(12, [c]);
       out.share = [purse(is(a)), purse(is(b))];
       tx.live(1);
-      out.home = [purse(is(b)), tx.week(is(b))];
-      earn(is(b), 5); // (enough for b's next bill, which is near by now)
-      out.again = tx.asked().join() === a;
+      out.home = [purse(is(b)), (is(b).tax.at - bill) / tx.DAY];
+      out.again =
+        taxAsk()
+          .map(c => c.name)
+          .join() === a;
       taxTold(taxAsk());
       tx.live(23);
-      out.dayLater = !!is(a);
+      out.dayLater = jailed(is(a));
       tx.live(3);
-      out.over = [!!is(a), S.fallen.map(f => f.tax || 0)];
+      out.over = [jailed(is(a)), is(a).jail?.debt];
       return out;
     },
   ),
   'a bill that comes due on an expedition waits too, but going on one is no way out': town(
     3,
-    { due2: [true, 'asked again', true, false], due20: [true, 'still told', true, false] },
+    { due2: [true, 'asked again', false, true], due20: [true, 'still told', false, true] },
     () => {
       const out = {};
       for (const due of [2, 20]) {
         const c = S.bench[0],
           steps = [];
         while (!(wildNow().open && wildNow().left > 2.7 * tx.HOUR)) tx.turn();
-        tx.purses(7);
-        resident(c).coin = 0;
         c.tax = { at: worldNow() + due * tx.HOUR };
         taxTold(taxAsk());
         sendExp([c.name], 0);
@@ -462,64 +840,79 @@ module.exports = {
         steps.push(taxAsk().includes(c) ? 'asked again' : c.tax.told ? 'still told' : '');
         taxTold(taxAsk());
         tx.live(18);
-        steps.push(allC().includes(c));
+        steps.push(jailed(c));
         tx.live(7);
-        steps.push(allC().includes(c));
+        steps.push(jailed(c));
         out['due' + due] = steps;
       }
       return out;
     },
   ),
-  'closing the game, or its device’s clock, neither hurries the day nor puts it off': town(
+  'closing the game, or its device’s clock, neither hurries a day nor puts it off': town(
     1,
     {
       unanswered: [true, undefined],
       answered: [true, 0],
-      jumps: [true, 0, true],
-      over: [false, true],
-      still: [0, true],
+      jumps: [false, true],
+      jail: [true, true],
+      term: [true, true],
+      gone: [0, true],
+      still: 0,
     },
     () => {
       const YEAR = 365 * 864e5,
         name = S.bench[0].name,
         c = () => tx.by(name),
         out = {};
+      const twist = told => {
+        // A year ahead, two years back, again and again: only what is played counts.
+        for (let k = 0; k < 20; k++) {
+          tx.live(1);
+          tx.device(k % 2 ? YEAR : -2 * YEAR);
+          tx.reopen(k % 3 ? 0 : YEAR, k % 5 === 0);
+        }
+        return worldNow() - told < tx.DAY;
+      };
+      const hours = told => (worldNow() - told) / tx.HOUR;
       tx.until(c(), 1);
       // Closed for a year with the question on the screen: it stands there again.
       tx.reopen(YEAR);
-      out.unanswered = [tx.asked().includes(name), c().tax.told];
+      out.unanswered = [taxAsk().includes(c()), c().tax.told];
       taxTold(taxAsk());
-      const told = c().tax.told;
+      let told = worldNow();
       // The answer is kept at once, also when the game stops there and then.
       tx.reopen(1000, true);
       out.answered = [c().tax.told === told, taxAsk().length];
-      // A year ahead, two years back, again and again: only what is played counts.
-      for (let k = 0; k < 20; k++) {
-        tx.live(1);
-        tx.device(k % 2 ? YEAR : -2 * YEAR);
-        tx.reopen(k % 3 ? 0 : YEAR, k % 5 === 0);
-      }
-      const hours = () => (worldNow() - told) / tx.HOUR;
-      out.jumps = [!!c(), tx.week(c()), hours() < 24];
-      while (c() && hours() < 40) tx.turn();
-      out.over = [!!c(), hours() >= 24 && hours() < 25.3];
+      const early = twist(told);
+      out.jumps = [jailed(c()), early];
+      while (!jailed(c()) && hours(told) < 40) tx.turn();
+      out.jail = [jailed(c()), hours(told) >= 24 && hours(told) < 25.3];
+      const end = c().jail.at;
+      tx.reopen(YEAR);
+      while (end - worldNow() > tx.DAY) tx.turn();
+      told = worldNow();
+      jailTold(jailAsk());
+      out.term = [twist(told), jailed(c())];
+      while (c() && hours(told) < 40) tx.turn();
+      out.gone = [+!!c(), hours(told) >= 24 && hours(told) < 25.3];
       tx.reopen(0, true);
       tx.reopen(YEAR);
-      out.still = [allC().length, S.fallen.length === 4];
+      out.still = +!!c();
       return out;
     },
   ),
   'opening the game again never bills anyone twice, or gives a bill back': town(
     1,
-    { purses: [7, 7, 7, 7], weeks: [1, 1, 1, 1] },
+    { purses: [1000, 1000, 1000, 1000], next: [30, 30, 30, 30] },
     () => {
+      const bill = S.bench[0].tax.at;
       tx.until(S.bench[0], 0.02);
-      tx.purses(14);
-      for (let k = 0; k < 12; k++) {
+      tx.purses(2000);
+      for (let k = 0; k < 4; k++) {
         tx.live(0.4);
         tx.reopen(k * 1e7, k % 2 === 0);
       }
-      return { purses: allC().map(purse), weeks: allC().map(tx.week) };
+      return { purses: allC().map(purse), next: allC().map(c => (c.tax.at - bill) / tx.DAY) };
     },
   ),
   'many hours at once come to the same as hour by hour': async () => {
@@ -527,20 +920,33 @@ module.exports = {
     for (const how of ['live', 'battle'])
       await withGame({ seed: 'hours' }, async game => {
         await game.found(5);
-        await game.evaluate(helpers);
+        await game.evaluate(clock);
         const end = await game.evaluate(how => {
           const all = allC().slice();
           S.def.guards = S.bench.slice(0, 2).map(c => ({ n: c.name, pat: false }));
-          all.forEach((c, i) => (resident(c).coin = i));
           tx.until(all[0], 1);
+          all.forEach((c, i) => (resident(c).coin = 1000 - 13 * i));
           taxTold(taxAsk());
           // Past the day, in one go or not.
           tx[how](65);
-          return all.map(c => [allC().includes(c), purse(c), tx.week(c)]);
+          return all.map(c => [purse(c), c.jail?.debt, c.tax?.at]);
         }, how);
         ends.push(end);
       });
-    eq(ends[1], ends[0], 'who lives, their purse and the weeks they paid');
-    eq([...new Set(ends[0].map(x => x[0]))].length, 2, 'some lived and some did not');
+    eq(ends[1], ends[0], 'purses, debts and next bills');
+    eq(new Set(ends[0].map(x => !!x[1])).size, 2, 'some paid and some did not');
+  },
+  'whatever is played, nobody goes unwarned, pays twice, gets away or comes back': async () => {
+    const all = {};
+    for (let i = 1; i <= (MORE || 5); i++)
+      await withGame({ seed: 'any' + i }, async game => {
+        await game.found(3);
+        await game.evaluate(clock);
+        const { wrong, ...did } = await game.evaluate(play, 100);
+        eq(wrong, [], `game ${i} (seed any${i})`);
+        for (const k in did) all[k] = (all[k] || 0) + did[k];
+      });
+    if (MORE) console.log('   ', JSON.stringify(all));
+    for (const k in all) ok(all[k] > 3, `too few: ${k} ${all[k]}`);
   },
 };

@@ -897,25 +897,47 @@ export const TEXT = {
   'tax.title': 'Tax day is near',
   'tax.town': 'The town has ◆ {n}',
   'tax.about':
-    'Everyone pays the town {n} crystals every {days} days. Whoever cannot pay on the day dies, for good.',
-  'tax.wage':
-    'A day’s work earns {n}. Until the day, the town can still pay from a champion’s page.',
-  'tax.short': '{n} of {due} crystals missing · {left} left',
+    'Tomorrow each of them owes the town ◆ {n}. Whoever cannot pay goes to jail. A day’s work earns ◆ {wage}.',
+  'tax.short': '◆ {n} missing · {left} left',
   'tax.noWork': 'No work',
   'tax.tooMuch': 'A day’s work is not enough',
-  'tax.help': 'Town pays {n}',
+  'tax.help': 'Pay ◆ {n}',
   'tax.helpFor': 'The town pays {n} crystals for {name}',
-  'tax.helpAll': 'Pay for everyone: {n}',
-  'tax.findWork': 'Find them work',
+  'tax.helpAll': 'Pay for all: ◆ {n}',
+  'tax.leave': 'Find them work',
+  'tax.days': '{n} days',
   'tax.card': '◆ {n} short · {left}',
-  'tax.page': 'Tax: {n} crystals missing, {left} left.',
-  'tax.gone': 'Lost to the tax',
-  'tax.goneNames':
-    '{names} could not pay the tax, and faded into the Mist for good. Their gear is in the stash.',
+  'tax.saved': 'Tax: ◆ {n} of {due} saved, due in {left}.',
   'tax.read': 'Go on',
   'tax.news.paid': 'The town took in {n} crystals in tax.',
   'tax.news.helped': 'The town paid {n} crystals of tax for {name}.',
-  'tax.news.died': '{name} could not pay the tax.',
+
+  // ---------- the jail (js/jail.js, js/jailview.js, js/taxview.js) ----------
+  'jail.title': 'Their last day in jail',
+  'jail.about':
+    'Tomorrow they are synthesized: gone for good, like a champion you dissolve. This is the last time you are asked.',
+  'jail.leave': 'Let them go',
+  'jail.gone': 'Gone for good',
+  'jail.goneNames':
+    'Nobody paid the tax of {names} in time, and they were synthesized. Their star essence and their gear stay with the town.',
+  'jail.isIn': '{name} is in jail.',
+  'jail.home': 'In jail',
+  'jail.card': 'In jail · {left}',
+  'jail.owes': 'In jail for the tax: ◆ {n} missing, {left} left.',
+  'jail.page': '⛓️ Town Hall · jail',
+  'jail.tab': 'Jail · {n}',
+  'jail.rules':
+    'Whoever cannot pay the tax waits here for up to {days} days. Once the town pays what is missing they walk free. After that they are synthesized, gone for good.',
+  'jail.short': '◆ {n} missing',
+  'jail.left': '{left} left',
+  'jail.empty': 'Nobody is in jail.',
+  'jail.news.in':
+    '{name} could not pay the tax and went to jail. {n} crystals are missing; the town has {days} days.',
+  'jail.news.free': 'The town paid {n} crystals, and {name} walked out of jail.',
+  'jail.news.week':
+    '{name} has {days} days left in jail. {n} crystals would free them. After that they are synthesized.',
+  'jail.news.gone':
+    'Nobody paid for {name}, who was synthesized. The town keeps {gain} star essence.',
 
   // ---------- inside buildings (js/interior.js) ----------
   'in.lodge': 'Champion lodge',
@@ -1205,7 +1227,6 @@ export const TEXT = {
   'wander.argued': 'argued with {name} in the square',
   'wander.chatted': 'stopped to chat with {name}',
   'units.fellTown': 'fell defending the town',
-  'units.fellTax': 'could not pay the tax',
   'units.fellOn': 'fell on level {level}',
   'synth.dissolvedOne': '{n} champion dissolved into ✨ {gain} star essence.',
   'synth.dissolvedMany': '{n} champions dissolved into ✨ {gain} star essence.',

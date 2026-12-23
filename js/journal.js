@@ -18,6 +18,8 @@ import {
 import { draw } from './ui.js';
 import { t } from './text.js';
 import { townMoney } from './money.js';
+import { jailed } from './jail.js';
+import { taxTxt } from './taxview.js';
 import { playMinLeft, worldNow } from './clock.js';
 const esc = x =>
   String(x ?? '')
@@ -90,7 +92,7 @@ function journalPage(message = '') {
           const h = j.honors.find(x => x.name === f.n);
           return card(
             '✦ ' + f.n,
-            `<p>${esc(f.r)} · ${f.tax ? t('units.fellTax') : f.town ? 'Town defense' : 'Level ' + f.L} · ${h?.wins ?? '—'} wins</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? '🕯 Remembered' : button('honor', 'Gather for a funeral', f.n)}`,
+            `<p>${esc(f.r)} · ${f.town ? 'Town defense' : 'Level ' + f.L} · ${h?.wins ?? '—'} wins</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? '🕯 Remembered' : button('honor', 'Gather for a funeral', f.n)}`,
           );
         })
         .join('');
@@ -134,7 +136,7 @@ function journalPage(message = '') {
       ) +
       card(
         'Daily life',
-        `<p>${esc(p.activity || 'At home')} · ◆ ${p.coin} · Trust ${p.trust} · Training ${p.training}</p><p>${esc(p.room || 'No personal furniture')}</p>${button('train', 'Practice', '', p.trained === day)}${p.room ? '' : button('room', 'Furnish nook · 3 wood', '', S.res.wood < 3)}<p>Place personal furniture from storage using Build inside a room. Workers earn 2 crystals at noon and 5 pm. Residents spend their own savings on meals and furniture.</p>`,
+        `<p>${jailed(c) ? t('jail.home') : esc(p.activity || 'At home')} · ◆ ${p.coin} · Trust ${p.trust} · Training ${p.training}</p><p>${taxTxt(c)}</p><p>${esc(p.room || 'No personal furniture')}</p>${button('train', 'Practice', '', p.trained === day)}${p.room ? '' : button('room', 'Furnish nook · 3 wood', '', S.res.wood < 3)}<p>Place personal furniture from storage using Build inside a room. Workers earn 2 crystals at noon and 5 pm. Residents spend their own savings on meals and furniture.</p>`,
       );
     const until = Math.max(c.recoveringUntil || 0, p.illUntil || 0);
     if (until > worldNow())
