@@ -81,6 +81,7 @@ export function bindParty(el) {
     UI.tab = 'units';
     UI.ugrid = swap;
     UI.usw = swap;
+    UI.isel = null;
     UI.imsg = '';
     draw();
   };

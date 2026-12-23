@@ -24,6 +24,7 @@
   color: #c9b89c;
 }
 #units.grid .mnote,
+#units.grid > .syp,
 .pwall .mnote {
   color: #c9b89c;
 }
@@ -137,11 +138,10 @@
   font-size: calc(10px * var(--ts, 1));
   letter-spacing: -1px;
 }
+/* A long name goes on under itself: never cut short. */
 .ccf b {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: calc(12.5px * var(--ts, 1));
   text-shadow: 0 1px 2px #000;
 }
@@ -236,9 +236,8 @@
 .cname b {
   margin-left: auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: right;
   font-size: calc(16px * var(--ts, 1));
 }
 .clv {
@@ -284,6 +283,13 @@
 }
 .cst b {
   color: #ffd34d;
+}
+.swno {
+  scroll-margin: 12px;
+  margin: 8px 0 0;
+  font-weight: 700;
+  font-size: calc(14px * var(--ts, 1));
+  color: var(--bad);
 }
 
 /* The Party screen (lobbymenu.js partyHtml): the five as cards, three above and two below, each
@@ -435,6 +441,7 @@
 }
 .dname b {
   display: block;
+  overflow-wrap: anywhere;
   font-size: calc(14px * var(--ts, 1));
 }
 .dname small {
@@ -476,8 +483,17 @@
 }
 .stash-pages {
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   font-variant-numeric: tabular-nums;
+}
+.stash-pages span {
+  white-space: nowrap;
+}
+.stash-pages button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: calc(13px * var(--ts, 1));
 }
 .stash-pages button:disabled {
   opacity: 0.5;
@@ -543,4 +559,51 @@
   background: #23190ee8;
   color: #ffdc94;
   padding: 4px 6px 4px 9px;
+}
+/* The question before something that cannot be undone (js/ask.js). */
+#ask {
+  box-sizing: border-box;
+  width: min(92vw, 440px);
+  max-height: 94dvh;
+  margin: auto;
+  padding: 16px 18px;
+  overflow-y: auto;
+  border: 1px solid #b0564a;
+  border-radius: 14px;
+  background: #12191d;
+  color: #e6e0d3;
+  font: calc(14px * var(--ts, 1)) / 1.45 system-ui;
+}
+#ask::backdrop {
+  background: #0b1017c8;
+}
+#ask h2 {
+  margin: 0 0 6px;
+  color: #fff;
+  font-size: calc(18px * var(--ts, 1));
+  overflow-wrap: anywhere;
+}
+#ask p {
+  margin: 0 0 14px;
+}
+#ask footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px; /* far enough apart that a thumb never hits both */
+}
+#ask button {
+  flex: 1;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px solid #658488;
+  border-radius: 10px;
+  background: #24353a;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#ask [data-ask='yes'] {
+  border-color: #d9776a;
+  background: #8c2f26;
 }
