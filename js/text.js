@@ -82,8 +82,7 @@ export const TEXT = {
     'Oh no, monsters broke into town! Repair your damaged buildings and clear the next level before another break.',
   'tip.lost':
     'That was a tough fight. Upgrade the Forge or Barracks, or replay an easier level, then try again.',
-  'tip.firstFloor':
-    'Enter the first dungeon through the portal, or plan a trip into the Mist at the Explorers’ Guild.',
+  'tip.firstFloor': 'Enter the dungeon portal, or plan a trip at the Explorers’ Guild.',
   'tip.hurry': 'Hurry! The dungeon breaks in {left}. Clear level {level} now.',
   'tip.wrecked':
     'Some buildings were wrecked and stopped working. Tap them on the map to repair them.',

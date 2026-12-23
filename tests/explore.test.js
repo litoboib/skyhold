@@ -102,6 +102,37 @@ module.exports = {
           'the page',
         );
       }),
+  'from the streets, the guild and the notice board lead to its page, and back': () =>
+    withPage({ viewport: { width: 844, height: 390 }, touch: true }, async page => {
+      await newGame(page, 0);
+      await page.evaluate(() => {
+        SET.town = 'walk';
+        UI.tab = 'town';
+        draw();
+      });
+      await page.waitForFunction(() => SQ.open && SQ.scene, null, { timeout: 60000 });
+      // Standing there: what the panel offers, and where it goes.
+      const seen = await page.evaluate(() =>
+        [{ q: twPlaces().find(q => q.key === 'wild') }, { pr: TPROPS[1] }].map((sel, i) => {
+          TW.sel = sel;
+          twReach();
+          const go = i ? 'contracts' : 'ex';
+          /** @type {HTMLElement} */ (qs(byId('tpan'), `[data-ta="${go}"]`)).click();
+          const board = qs(byId('wild'), '.mistBoard').getBoundingClientRect(),
+            r = [UI.tab, !!document.querySelector('.mistPosting'), Math.abs(board.top) < 60];
+          qs(byId('wild'), '#wdb').click();
+          return [...r, UI.tab, SET.town];
+        }),
+      );
+      eq(
+        seen,
+        [
+          ['wild', false, false, 'town', 'walk'],
+          ['wild', true, true, 'town', 'walk'],
+        ],
+        'the page, the contracts open and in view, and the streets again',
+      );
+    }),
   'wanderers walk the town map, and a tap tells what they found': () =>
     withPage(async page => {
       await newGame(page, 4);
