@@ -5,7 +5,7 @@
 // A failing check saves the new picture next to the old one as <name>.new.png (not committed).
 const fs = require('fs'),
   path = require('path');
-const { withPage, newGame, ok } = require('./lib');
+const { withPage, newGame, inStreets, camStill, drawn, ok } = require('./lib');
 
 const DIR = path.join(__dirname, 'pictures'),
   UPDATE = !!process.env.UPDATE_PICTURES,
@@ -96,32 +96,11 @@ async function check(page, name) {
   );
 }
 
-// Waits until a camera that eases after you has stopped: at() gives its position, which must
-// stay (almost) the same for 5 frames in a row.
-const camStill = (page, at) =>
-  page.waitForFunction(
-    at =>
-      new Promise(done => {
-        const pos = () => eval(at)();
-        let n = 0,
-          last = pos();
-        const step = () => {
-          const now = pos();
-          n = now.every((v, i) => Math.abs(v - last[i]) < 1e-4) ? n + 1 : 0;
-          last = now;
-          if (n >= 5) done(true);
-          else requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      }),
-    at.toString(),
-    { timeout: 30000 },
-  );
 const sqCam = () => (SQ.look ? [SQ.look.x, SQ.look.z] : [0, 0]);
 // Stonebridge, the town in 3D, built and still: your champion stands where they start, or in
 // front of a place (its key), and the camera has caught up.
 async function inTown(page, key) {
-  await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig, null, { timeout: 60000 });
+  await inStreets(page);
   await page.evaluate(key => {
     const p = key === null ? null : SBP.list.find(p => p.q && p.q.key === key);
     [SQ.x, SQ.z] = p ? p.door : [0, 11];
@@ -132,6 +111,7 @@ async function inTown(page, key) {
   }, key);
   await camStill(page, sqCam);
   await page.waitForTimeout(1500);
+  await drawn(page, 5);
 }
 
 // Models kept as separate files (assets/packs) are switched off, so the game run from source and
@@ -222,7 +202,9 @@ module.exports = {
       R.speed = 0;
     });
     await page.waitForFunction(() => D3 && D3.R === R && T3.ready, null, { timeout: 30000 });
+    await camStill(page, () => (D3 && D3.look ? [D3.look.x, D3.look.z] : null));
     await page.waitForTimeout(1500);
+    await drawn(page, 5);
   }),
   'room in 3D': shoot('room-3d', async page => {
     await newGame(page);
