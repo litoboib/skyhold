@@ -10,7 +10,7 @@ module.exports = {
         S.portal = { held: 0 };
         S.manaCrystals = 0;
         const out = [portalPrice()];
-        townGain(238);
+        townGain(5998);
         portalHour();
         out.push([portal().held, portalWaits(), allC().length]); // one short
         townGain(2);
@@ -26,20 +26,20 @@ module.exports = {
         out.push([allC().length, portalPrice()]);
         return out;
       });
-      eq(r[0], 120, 'the price with four in town');
-      eq(r[1], [119, { crystals: 1, bed: '' }, 4], 'one crystal short');
+      eq(r[0], 3000, 'the price with four in town');
+      eq(r[1], [2999, { crystals: 1, bed: '' }, 4], 'one crystal short');
       eq(
         r[2],
         [
-          [0, 120, 5, true],
+          [0, 3000, 5, true],
           [true, 0],
           [true, 1],
         ],
         'the newcomer, the save, their kit',
       );
-      eq(r[3], [5, 150], 'afterwards');
+      eq(r[3], [5, 3750], 'afterwards');
     }),
-  'a champion costs 30 for each one living in town, and never less than 60': () =>
+  'a champion costs 750 for each one living in town, and never less than 1,500': () =>
     withGame(async game => {
       await game.found(0);
       const r = await game.evaluate(() => {
@@ -50,13 +50,13 @@ module.exports = {
           return portalPrice();
         });
       });
-      eq(r, [60, 60, 60, 90, 120, 300], 'prices');
+      eq(r, [1500, 1500, 1500, 2250, 3000, 7500], 'prices');
     }),
   'the portal waits for a free bed: a cook needs none, a wrecked inn has none': () =>
     withGame(async game => {
       await game.found(2); // five champions, five beds
       const r = await game.evaluate(() => {
-        S.portal = { held: 1000 };
+        S.portal = { held: 10000 };
         const n = () => {
             portalHour();
             return [allC().length, portalWaits().bed];
@@ -80,12 +80,12 @@ module.exports = {
             [6, 'full'],
             [7, ''],
           ],
-          1000 - 150 - 180,
+          10000 - 3750 - 4500,
         ],
         'champions, and why it waits',
       );
     }),
-  'with fewer than three alive the portal draws 6 crystals a day, up to the price': () =>
+  'with fewer than three free the portal draws 150 crystals a day, up to the price': () =>
     withGame(async game => {
       await game.found(0);
       const r = await game.evaluate(() => {
@@ -102,7 +102,7 @@ module.exports = {
         for (let h = 0; h < 24 * 30; h++) portalHour();
         return [...days, S.portal.held, allC().length];
       });
-      eq(r, [0, 6, 6, 60, 1], 'three, two, one alive; a month of waiting');
+      eq(r, [0, 150, 150, 1500, 1], 'three, two, one alive; a month of waiting');
     }),
   'with nobody left the days fly by, the town suffers once, and someone new comes': () =>
     withGame({ seed: 'empty' }, async game => {
@@ -159,7 +159,7 @@ module.exports = {
         const come = game =>
           game.evaluate(() => {
             summon();
-            S.portal = { held: 90 };
+            S.portal = { held: 2250 };
             portalHour();
             return allC().map(c => [c.name, c.role, c.star, c.tier]);
           });

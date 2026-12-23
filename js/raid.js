@@ -652,7 +652,7 @@ function dungeonFinish(win, retreat) {
   };
   for (const r in g) S.res[r] += g[r];
   // Crystals are for a win only: a party that turns back at once must not be paid for it.
-  const crystals = win ? price((2 + 0.8 * L) * f * w) : 0;
+  const crystals = win ? price((DUNGEON.crystals[0] + DUNGEON.crystals[1] * L) * f * w) : 0;
   townGain(crystals);
   S.seen = S.seen || {};
   S.seen[L] = 1;

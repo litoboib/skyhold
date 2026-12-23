@@ -418,7 +418,7 @@ export const GRADE = {
 // is `base` + `perLv` per Arcane study level of the best apprentice, + `match` when that
 // apprentice walks the rune's own elemental path. A failed try spends the cost; the gear is safe.
 export const ENCHANT = {
-  crystals: [4, 0.6],
+  crystals: [100, 15],
   ore: [2, 0.25],
   base: 0.6,
   perLv: 0.03,

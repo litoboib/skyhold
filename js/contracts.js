@@ -1,3 +1,4 @@
+import { TRIP } from './dungeons.js';
 import { loadInfo } from './pack.js';
 // One optional objective per departure. Store only plain data so automatic
 // recovery can restore an unfinished defence and a player's encounter choice.
@@ -5,7 +6,6 @@ import { save, rnd } from './core.js';
 import { dispatchHunt } from './mistfoes.js';
 import { t } from './text.js';
 
-const pay = { rescue: 4, hunt: 6, relic: 5, trade: 4, defend: 7 };
 const pool = ['hunt', 'relic', 'trade', 'defend'];
 export function board(s, region) {
   const i = ((s.noticeRoll || 0) + (region === 'frost' ? 2 : 0)) % 4;
@@ -14,7 +14,7 @@ export function board(s, region) {
     kind,
     title: t(titles === 'ice' ? 'job.ice.' + kind : 'job.wood.' + kind),
     brief: t('job.brief.' + kind),
-    reward: pay[kind] + Math.min(s.scoutsSaved || 0, 2),
+    reward: TRIP.jobs[kind] + TRIP.scout * Math.min(s.scoutsSaved || 0, 2),
   }));
 }
 /** The job taken from one region's notice board: its place is there, wherever the party lands. */
@@ -93,7 +93,7 @@ export function contractView(r) {
     hint,
     x: c.x,
     y: c.y,
-    choices: actions.map(k => t('job.act.' + k)),
+    choices: actions.map(k => t('job.act.' + k, { n: TRIP.part })),
     done: c.done,
   };
 }
@@ -117,11 +117,11 @@ export function chooseEvent(r, index) {
   if (action === 'escort') m.fatigue = Math.min(100, (m.fatigue || 0) + 15);
   if (action === 'salvage') {
     m.stone += 4;
-    c.reward = 1;
+    c.reward = TRIP.part;
   }
   if (action === 'release') {
     m.fatigue = Math.max(0, (m.fatigue || 0) - 40);
-    c.reward = 1;
+    c.reward = TRIP.part;
   }
   if (action === 'barter') {
     m.wood -= 3;
@@ -129,7 +129,7 @@ export function chooseEvent(r, index) {
   }
   if (action === 'guide') {
     m.kits++;
-    c.reward = 1;
+    c.reward = TRIP.part;
   }
   if (action === 'stand' || action === 'recover') {
     dispatchHunt(
@@ -150,6 +150,8 @@ export function settleContract(s, r, win) {
   if (c.action === 'escort') s.scoutsSaved = (s.scoutsSaved || 0) + 1;
   if (c.action === 'recover') s.mistRelics = (s.mistRelics || 0) + 1;
   return (
-    t('job.paid', { title: c.title, n: c.reward }) + ' ' + t('job.end.' + (c.action || 'hunt'))
+    t('job.paid', { title: c.title, n: c.reward }) +
+    ' ' +
+    t('job.end.' + (c.action || 'hunt'), { n: TRIP.scout })
   );
 }

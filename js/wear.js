@@ -1,5 +1,6 @@
 // Equipment condition belongs to the item and follows it into bags and the stash.
 import { RUN } from './core.js';
+import { COST } from './economy.js';
 import { townPay } from './money.js';
 import { durability, eqBonus, isCon } from './inventory.js';
 import { bondMul } from './relationships.js';
@@ -39,7 +40,7 @@ export function repairField(r) {
 }
 
 export function repairCost(items) {
-  return Math.ceil(gear(items).reduce((n, it) => n + 100 - durability(it), 0) / 125);
+  return COST.repair * Math.ceil(gear(items).reduce((n, it) => n + 100 - durability(it), 0) / 25);
 }
 
 export function townRepair(items) {

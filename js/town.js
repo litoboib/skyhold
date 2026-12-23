@@ -20,7 +20,8 @@ export function bcost(k, l) {
     m = Math.pow(1.5, l),
     o = {};
   for (const r in b)
-    o[r] = r === 'crystals' ? price(Math.round(5 * b[r] * m) / 5) : Math.round(b[r] * m);
+    // Crystals go up in fives, to keep prices round.
+    o[r] = r === 'crystals' ? 5 * Math.round((b[r] / 5) * m) : Math.round(b[r] * m);
   return o;
 }
 export const an = t => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t.toLowerCase();

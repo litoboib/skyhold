@@ -1,5 +1,5 @@
 // Mana crystals: the town's money, each champion's purse, prices, and what brings crystals in
-// (js/money.js). Gold is gone (docs/proposals/NEXT_DECISIONS.md, 3).
+// (js/money.js, js/economy.js). Gold is gone; the amounts are the owner's (docs/proposals/ECONOMY.md).
 const { withGame, eq, ok } = require('./lib');
 
 module.exports = {
@@ -66,13 +66,13 @@ module.exports = {
         'short by one crystal, then enough',
       );
     }),
-  'every gold price is a fifth in crystals, rounded up': () =>
+  'every price is five times what it was in gold': () =>
     withGame(async game => {
       const r = await game.evaluate(() => {
         // What each thing cost in gold.
         const wrong = [],
           same = (what, now, gold) => {
-            if (now !== Math.ceil(gold / 5)) wrong.push([what, now, gold]);
+            if (now !== 5 * gold) wrong.push([what, now, gold]);
           };
         const B = { workshop: 15, smithy: 10, apoth: 20, memorial: 10, tower: 60 };
         for (const k in BLD)
@@ -99,6 +99,19 @@ module.exports = {
             ]),
             Math.ceil((200 - 2 * d) / 25),
           );
+        // What never had a price in gold is 25 times what it was in crystals.
+        const m = board(S, 'woods').map(o => o.reward);
+        for (const [what, now, was] of [
+          ['a lantern', expeditionPlan(3, { lantern: true }).cost, 2],
+          ['a watchtower', TOWER_COST.crystals, 4],
+          ['a torch on the way', COST.torch, 1],
+          ['contracts', m[0] + m[1] + m[2], 4 + 6 + 5],
+          ['contracts done halfway', TRIP.part, 1],
+          ['a rescued scout’s part', board({ scoutsSaved: 9 }, 'woods')[0].reward - m[0], 2],
+          ['a promise', PAY.promise, 3],
+          ['the cache by the well', PAY.well, 1],
+        ])
+          if (now !== 25 * was) wrong.push([what, now, was]);
         // Nothing asks for gold any more, and nothing holds any.
         const asks = JSON.stringify([
           BLD,
@@ -171,7 +184,7 @@ module.exports = {
         return [play(false, true), play(true, false)];
       });
       // (42 gold for the goblin town before.)
-      eq(r, [0, 9], 'crystals');
+      eq(r, [0, 210], 'crystals');
     }),
   'strollers and patrols find goods, never money': () =>
     withGame({ seed: 'finds' }, async game => {
@@ -274,8 +287,8 @@ module.exports = {
         const bosses = R.gobs.filter(g => g.boss).map(g => g.crystals);
         return [sum / 200, bosses, R.gobs.every(g => Number.isInteger(g.crystals))];
       });
-      // Before: 1 to 4 each and three times as many for a boss, 292 in all.
-      ok(r[0] > 50 && r[0] < 70, 'crystals out there at the start: ' + r[0]);
-      eq(r.slice(1), [[12, 12], true], 'bosses, and whole crystals');
+      // Before: 1 to 4 each and three times as many for a boss, 292 in all; now 25 times a sixth.
+      ok(r[0] > 1250 && r[0] < 1750, 'crystals out there at the start: ' + r[0]);
+      eq(r.slice(1), [[300, 300], true], 'bosses, and whole crystals');
     }),
 };

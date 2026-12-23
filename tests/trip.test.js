@@ -11,7 +11,7 @@ const sendOut = (page, pack = {}) =>
   page.evaluate(pack => {
     S.res.food = 60;
     S.res.wood = 60;
-    S.manaCrystals = 10;
+    S.manaCrystals = 250;
     fight(1, pack);
     tripLeave();
     return trip().units.map(u => u.name);

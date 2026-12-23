@@ -2,6 +2,7 @@
 import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { BREAK } from './dungeons.js';
+import { COST } from './economy.js';
 import { RUN, S, allC, have, pick, rand, save } from './core.js';
 import { lodgeFix } from './lodge.js';
 import { calcB, hpFix, jLv } from './town.js';
@@ -17,7 +18,7 @@ export function dmul() {
   have(S.def);
   return Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
 }
-export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, crystals: 4 * n });
+export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, crystals: COST.wall * n });
 export function defFix() {
   S.def = S.def || { wall: 0, guards: [], found: {} };
   const bn = new Set((S.bench || []).map(c => c.name));

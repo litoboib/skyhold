@@ -20,7 +20,7 @@ module.exports = {
       await page.click('#devp [data-dv="Resources +500"]');
       eq(
         await page.evaluate(() => [S.res.wood, S.manaCrystals]),
-        had.map(n => n + 500),
+        [had[0] + 500, had[1] + 10000],
         'resources',
       );
       const n = await page.evaluate(() => allC().length);

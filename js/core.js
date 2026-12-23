@@ -94,15 +94,15 @@ const SAVE_STEPS = [
     if (s.mistRun) s.trip = { team: (s.champs || []).map(c => c.name) };
     return s;
   },
-  // 4 → 5: mana crystals became the only money (docs/proposals/NEXT_DECISIONS.md, 3b). 10 gold
-  // become 1 crystal, rounded down, for the town to spend. Crystals from before do not carry over
-  // (nor what a trip under way had gathered: js/mistrecovery.js) and the portal starts empty.
+  // 4 → 5: mana crystals became the only money (docs/proposals/ECONOMY.md). 2 gold become 5
+  // crystals, rounded down, for the town to spend. Crystals from before do not carry over (nor
+  // what a trip under way had gathered: js/mistrecovery.js) and the portal starts empty.
   // Champions' purses stay one for one. A town that had fallen, with nobody left and too little
   // gold (60) to call anyone, stays fallen: towns no longer fall, but that must not raise one.
   s => {
     const { gold } = s.res,
       left = (s.champs || []).length + (s.bench || []).length;
-    s.manaCrystals = Math.max(0, Math.floor(gold / 10));
+    s.manaCrystals = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(gold * 2.5)));
     s.portal = { held: 0 };
     delete s.fell;
     if (s.started && !left && gold < 60) s.fell = true;

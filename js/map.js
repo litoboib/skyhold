@@ -7,11 +7,12 @@ import { MONSTER } from './monsters.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
 import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
 import { RAID, TRIP } from './dungeons.js';
+import { COST } from './economy.js';
 import { RESI, RESN, WX, WXL } from './life.js';
 import { S, afford, allC, dur, have, save } from './core.js';
 import { UI } from './dom.js';
 import { wxNow } from './weather.js';
-import { floorOf, legendFree, shortHanded, starOdds } from './units.js';
+import { floorOf, freeChampions, legendFree, shortHanded, starOdds } from './units.js';
 import { newTown } from './unitsview.js';
 import { lodgeArt } from './lodgeview.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
@@ -94,7 +95,7 @@ export function chamberParts() {
   const price = portalPrice(),
     held = Math.floor(portal().held),
     wait = portalWaits(),
-    few = allC().length < SUMMON.few;
+    few = freeChampions().length < SUMMON.few;
   const line = wait.crystals
     ? t(few ? 'bld.chamber.fills' : 'bld.chamber.waits', { n: wait.crystals, day: SUMMON.draw })
     : wait.bed
@@ -352,7 +353,7 @@ function mistOffer(full) {
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
         <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
         <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
-        <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: 2 }), plan.lantern)}</div>
+        <div>${pick('light', (plan.lantern ? '✓ ' : '') + t('map.mist.lantern', { cost: COST.lantern }), plan.lantern)}</div>
         <p>${t('map.mist.night')}</p>
         <label class="packFrame"><input type="checkbox" data-act="pack-frame" ${packing.frame ? 'checked' : ''}><span>${t('packtown.frame')}</span></label>
         <p>${t('map.mist.wood', { n: plan.timber, have: Math.floor(S.res.wood) })}</p>
@@ -366,7 +367,7 @@ function mistOffer(full) {
         </section>
         <details class="packTips"><summary>${t('packtown.tips')}</summary>
           <p>${t('packtown.weight')}</p><p>${t('packtown.craft')}</p>
-          <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k)}</li>`).join('')}</ul>
+          <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k, { n: COST.torch })}</li>`).join('')}</ul>
         </details></div><button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button>`);
 }
 let abandon = false;

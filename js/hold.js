@@ -3,6 +3,7 @@ import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
+import { COST, PAY } from './economy.js';
 import { price, townGain, townPay } from './money.js';
 import { t } from './text.js';
 
@@ -185,20 +186,20 @@ export function socialHour(time) {
     if (shift && hr >= 7 && hr < 18) {
       p.activity = 'Working';
       // Wages come from local customers, never silently spend the town's crystals.
-      if (hr === 12 || hr === 17) p.coin += 2;
+      if (hr === 12 || hr === 17) p.coin += PAY.day / 2;
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
       p.activity = 'Eating';
-      if (p.coin > 0) {
-        p.coin--;
+      if (p.coin >= COST.supper) {
+        p.coin -= COST.supper;
         c.hap = Math.min(100, (c.hap ?? 50) + 1);
       }
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && p.coin >= 4 && !p.room) {
+    } else if (hr === 14 && p.coin >= COST.nook && !p.room) {
       p.activity = 'Shopping';
-      p.coin -= 4;
+      p.coin -= COST.nook;
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);
       progress(c, 'room');
       reportTown(c.name + ' bought a ' + p.room.toLowerCase() + ' for their room.', time);
@@ -342,10 +343,12 @@ export function townAction(action, c, b, key = '') {
   }
   if (action === 'claim' && p.quest?.done && !p.quest.claimed) {
     p.quest.claimed = true;
-    p.coin += 3;
+    p.coin += PAY.promise;
     favor(c, 3);
     c.rs = Math.min(100, (c.rs ?? 50) + 5);
-    return reportTown(c.name + ' earned 3 crystals and 5 resolve. Reputation +3.');
+    return reportTown(
+      c.name + ' earned ' + PAY.promise + ' crystals and 5 resolve. Reputation +3.',
+    );
   }
   if (action === 'decline' && !p.quest && p.declined !== d) {
     p.declined = d;
@@ -362,8 +365,8 @@ export function townAction(action, c, b, key = '') {
   if (action === 'cache' && j.cache === d && j.found !== d) {
     delete j.cache;
     j.found = d;
-    townGain(1);
-    return reportTown(c.name + ' found a crystal by the well.');
+    townGain(PAY.well);
+    return reportTown(c.name + ' found ' + PAY.well + ' crystals by the well.');
   }
   if (action === 'train' && p.trained !== d) {
     p.trained = d;
@@ -429,7 +432,7 @@ export function townAction(action, c, b, key = '') {
   if (action === 'duel' && p.duel !== d && other.duel !== d) {
     p.duel = other.duel = d;
     const winner = p.training + (c.rs || 50) / 10 >= other.training + (b.rs || 50) / 10 ? c : b;
-    resident(winner).coin += 2;
+    resident(winner).coin += PAY.tournament;
     relAdd(c.name, b.name, clash(c, b) ? -2 : 3);
     progress(c, 'train');
     progress(b, 'train');
@@ -437,7 +440,9 @@ export function townAction(action, c, b, key = '') {
       winner.name +
         ' won the daily tournament against ' +
         (winner === c ? b.name : c.name) +
-        ' and took two crystals.',
+        ' and took ' +
+        PAY.tournament +
+        ' crystals.',
     );
   }
   return 'Unavailable right now.';

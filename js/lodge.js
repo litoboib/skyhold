@@ -3,6 +3,7 @@ import { t } from './text.js';
 import { FURNITURE, ROOMS } from './buildings.js';
 import { isGuard } from './defenses.js';
 import { WISH } from './life.js';
+import { COST } from './economy.js';
 import { S, allC, have, rand, save } from './core.js';
 import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
@@ -99,7 +100,7 @@ export function hapTick() {
 export const lodgeCost = n => ({
   wood: 200 * (n - 1),
   stone: 140 * (n - 1),
-  crystals: 24 * (n - 1),
+  crystals: COST.inn * (n - 1),
 });
 /** Beds nobody needs: every champion living in town takes one, but the cooks sleep in the kitchen. */
 export const freeBeds = () =>

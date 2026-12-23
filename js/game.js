@@ -13,6 +13,7 @@ import * as m_buildings from './buildings.js';
 import * as m_gear from './gear.js';
 import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
+import * as m_economy from './economy.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
@@ -109,6 +110,7 @@ for (const m of [
   m_gear,
   m_monsters,
   m_dungeons,
+  m_economy,
   m_life,
   m_ingredients,
   m_packs,

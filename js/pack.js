@@ -1,6 +1,7 @@
 // A shared expedition pack. Unit weights are game units, not kilograms.
 // Capacity is fixed at departure so a death cannot delete existing loot.
 import { save } from './core.js';
+import { COST } from './economy.js';
 import { BASES, GEAR } from './gear.js';
 import { t } from './text.js';
 import { repairField, hasWear } from './wear.js';
@@ -41,7 +42,7 @@ export const loadInfo = r =>
 const recipes = [
   ['kits', 3, 1, 0],
   ['mend', 1, 3, 0],
-  ['torch', 2, 2, 1],
+  ['torch', 2, 2, COST.torch],
   ['dropWood', 1, 0, 0],
   ['dropStone', 0, 1, 0],
 ];
@@ -58,7 +59,7 @@ export function fieldRecipes(r) {
   return recipes.map(([id, w, s, c]) => ({
     id,
     label: t('field.make.' + id),
-    cost: t('field.cost.' + id),
+    cost: t('field.cost.' + id, { n: c }),
     enabled: available(r, id, w, s, c),
   }));
 }

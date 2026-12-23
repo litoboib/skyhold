@@ -10,6 +10,7 @@ module.exports = {
     'buildings.js',
     'champions.js',
     'dungeons.js',
+    'economy.js',
     'gear.js',
     'icons.js',
     'ingredients.js',

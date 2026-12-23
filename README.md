@@ -513,17 +513,18 @@ Past towns are remembered (`S.towns`).
 Mana crystals (◆) are the only money. The rules are in `js/money.js`: the town's crystals are
 `S.manaCrystals`, and each champion has a purse of their own. What the town receives always goes
 through `townGain()`: half fills the portal, half is the town's to spend. A price is an object
-such as `{ wood: 20, crystals: 3 }`, checked with `afford()` and paid with `spend()`.
+such as `{ wood: 20, crystals: 75 }`, checked with `afford()` and paid with `spend()`. The amounts
+are the owner's (docs/proposals/ECONOMY.md); those with no table of their own are in `js/economy.js`.
 
 - **Trips into the mist** are the main income: monsters there carry crystals (`TRIP.crystals` in
-  `js/dungeons.js`, about 150 for a normal first seven-day trip of three). A third goes to the
+  `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three). A third goes to the
   survivors' purses in equal parts, the rest to the town. A lost party brings nothing.
 - **Dungeon wins and chests**, goods sold to the trader and small finds pay a little. Practice
   bouts pay nothing, and patrols and strollers find goods, never money.
-- **The portal** (`js/portal.js`) calls a champion by itself once it holds the price (30 for each
-  champion living in town, never less than 60) and the inn has a free bed. The Recruit screen
-  shows what it waits for. With fewer than three champions alive it draws 6 crystals a day from
-  the mist.
+- **The portal** (`js/portal.js`) calls a champion by itself once it holds the price (750 for each
+  champion living in town, never less than 1,500) and the inn has a free bed. The Recruit screen
+  shows what it waits for. With fewer than three champions free (`freeChampions()`) it draws 150
+  crystals a day from the mist.
 
 ## Town wandering
 
@@ -785,6 +786,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     consumables
   monsters.js       Data: monster kinds, families, depths, boss relics
   dungeons.js       Data: battle engine numbers, the goblin town, dungeon levels, breaks, exploring
+  economy.js        Data: what work pays and what things cost (docs/proposals/ECONOMY.md)
   life.js           Data: gathering affinities, leisure, wandering, wishes, weather, personalities
   ingredients.js    Data: ingredients from the wilds and farms
   game.js           Entry: loads every module in order; exposes their names to tests and the console

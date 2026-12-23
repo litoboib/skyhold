@@ -65,7 +65,7 @@ module.exports = {
     }),
   // Real saves made by older versions of the game (tests/saves/, named by the date and commit
   // that made them) still load: nobody is lost, nothing is given or taken (gold becomes
-  // crystals at ten to one), every screen opens.
+  // crystals, five for every two), every screen opens.
   'saves made by older versions of the game still load': async () => {
     const PARTY_MAX_NOW = 3; // PARTY_MAX in js/champions.js
     const dir = path.join(__dirname, 'saves');
@@ -118,7 +118,7 @@ module.exports = {
         const { gold, ...goods } = old.res;
         for (const [k, n] of Object.entries(goods)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
         if (gold !== undefined) {
-          eq(r.crystals, [Math.floor(gold / 10), 0], f + ': ten gold became one crystal');
+          eq(r.crystals, [Math.floor(gold * 2.5), 0], f + ': two gold became five crystals');
           eq('gold' in r.res, false, f + ': no gold left');
         }
         eq(r.unarmed, [], f + ': everyone holds a weapon');

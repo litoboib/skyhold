@@ -355,7 +355,12 @@ export function tryPromote(c) {
 // Fallen: only a town that had already fallen when towns still did (SAVE_STEPS 4 → 5 in
 // js/core.js); now the portal brings someone (js/portal.js). Short-handed: too few to fill a party.
 export const townLost = () => !!S.fell && !RUN.busy && allC().length === 0;
-export const shortHanded = () => !!S.started && !RUN.busy && allC().length < PARTY_MAX;
+export const shortHanded = () => !!S.started && !RUN.busy && freeChampions().length < PARTY_MAX;
+/**
+ * The champions the portal counts on: with fewer than SUMMON.few of them it draws crystals out of
+ * the mist by itself. (Everyone who lives in town still counts for the price.)
+ */
+export const freeChampions = () => allC();
 // Starts over on a fresh island, remembering the towns that came before.
 export function foundTown() {
   const past = (S.towns || []).concat({
