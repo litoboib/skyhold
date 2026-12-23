@@ -1,6 +1,7 @@
 // Stonebridge, the walled town (docs/proposals/TOWN_IN_GAME.md, steps 2 and 3): its layout as
 // plain data, and the rules for walking it. No drawing here: the grey box (tools/greybox/) draws
-// from these numbers, and the game will too, so the two never drift apart.
+// from these numbers, and the game will too, so the two never drift apart. The grey box shows the
+// whole town; the game draws a part of it, and nobody walks further than that part (DRAWN).
 //
 // Units are the game's 3D units (a champion is 1.3 tall). North is -z. A bearing is in degrees
 // clockwise from north, as on the town map; a place is often given as a bearing and a distance
@@ -89,16 +90,39 @@ export const QUAY = {
 
 /**
  * @typedef {{ height: number, rect?: boolean, sides?: boolean, half?: number, x?: number,
- *   z?: number, turn?: number, from?: number, to?: number, edge?: number, out?: number }} Level
+ *   z?: number, turn?: number, from?: number, to?: number, edge?: number, out?: number,
+ *   drawn?: boolean }} Level
  */
 // Every raised or lowered part of town. arc: between bearings from and to, edge to out from the
-// centre; rect: a square half each way. The first that holds a point gives its height.
+// centre; rect: a square half each way; drawn: the game draws it (js/square3d.js), else only the
+// grey box does, and in the game the ground is flat there. The first that holds a point gives its
+// height.
 /** @type {Level[]} */
 export const LEVELS = [
   { ...RISE, rect: true },
-  { ...TERRACE, sides: true },
+  { ...TERRACE, sides: true, drawn: true },
   { ...QUAY, sides: true },
 ];
+
+// ---------- how much of the town the game draws ----------
+/** Whether the whole town is there, out to its wall: the grey box says so. The game has a part. */
+export const WHOLE = { on: false };
+/**
+ * The ground the game draws: circles (a middle and a radius). The first is the Great Square
+ * district (js/square3d.js draws that ground from it). A part of town that opens later adds its
+ * own circle, once its ground and its models are drawn too; walking there opens with it.
+ * @type {{ x: number, z: number, r: number }[]}
+ */
+export const DRAWN = [{ x: 0, z: 0, r: 58 }];
+// Walkers stop this far inside the rim of the drawn ground: room for a body and its ring.
+const RIM = 1;
+/** How far a point is inside the edge of what can be walked (below 0: beyond it). */
+export function edgeLeft(/** @type {number} */ x, /** @type {number} */ z) {
+  if (WHOLE.on) return SB.wall - 1 - Math.hypot(x, z);
+  let left = -Infinity;
+  for (const d of DRAWN) left = Math.max(left, d.r - RIM - Math.hypot(x - d.x, z - d.z));
+  return left;
+}
 
 /** Whether a bearing lies on a level's arc (arcs may cross north). @param {Level} l */
 export const inArc = (l, /** @type {number} */ deg) => {
@@ -121,7 +145,7 @@ export function inLevel(l, /** @type {number} */ x, /** @type {number} */ z) {
 }
 /** The height of the ground (not counting stairs) at a point. */
 export const groundY = (/** @type {number} */ x, /** @type {number} */ z) =>
-  LEVELS.find(l => inLevel(l, x, z))?.height ?? 0;
+  LEVELS.find(l => (WHOLE.on || l.drawn) && inLevel(l, x, z))?.height ?? 0;
 
 /**
  * A flight of steps, always on the lower ground: from its top edge's middle (x, z) it heads
@@ -227,11 +251,14 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
     Math.abs(r * Math.sin(((deg - 88) * Math.PI) / 180)) > SB.street / 2 + 0.4
   );
 }
-// SOLIDS (stonebridgesolids.js) unpacked on first use: one byte a square, 1 where solid.
-/** @type {Uint8Array | null} */
-let solidGrid = null;
-function solids() {
-  if (solidGrid) return solidGrid;
+// ---------- what stands in the way ----------
+/**
+ * Which building lots are empty, by plot: those have a stake at each corner to walk round. Set by
+ * the town view as the player builds (js/square3dplaces.js).
+ */
+export const STAKED = PLACES.lots.map(() => true);
+// SOLIDS (stonebridgesolids.js) unpacked: one byte a square, 1 where solid.
+function unpack() {
   const grid = new Uint8Array(SOLIDS.size * SOLIDS.size);
   let k = 0,
     on = 0;
@@ -241,8 +268,68 @@ function solids() {
     k += n;
     on ^= 1;
   }
-  return (solidGrid = grid);
+  return grid;
 }
+// The solid squares of only what the game draws, so nobody bumps into what they cannot see: those
+// in or right beside a model it places (PLACES), and 2 + plot at a lot's corner stakes. The grid
+// holds everything in the grey box: houses further out, the College, plain grey shapes.
+function drawnSolids() {
+  const all = unpack(),
+    grid = new Uint8Array(all.length),
+    BESIDE = 0.5, // (a square and a bit: SOLIDS is one square wider than what stands there)
+    mark = (
+      /** @type {[number, number][]} */ corners,
+      /** @type {number} */ out,
+      /** @type {number} */ as,
+    ) => {
+      const [[ax, az], [bx, bz], , [dx, dz]] = corners,
+        w = Math.hypot(bx - ax, bz - az),
+        d = Math.hypot(dx - ax, dz - az),
+        cell = (/** @type {number} */ v) => Math.floor((v + SB.wall) / SOLIDS.cell),
+        xs = corners.map(c => c[0]),
+        zs = corners.map(c => c[1]);
+      for (let j = cell(Math.min(...zs) - out); j <= cell(Math.max(...zs) + out); j++)
+        for (let i = cell(Math.min(...xs) - out); i <= cell(Math.max(...xs) + out); i++) {
+          const k = j * SOLIDS.size + i;
+          if (!all[k] || grid[k] === 1) continue;
+          const x = (i + 0.5) * SOLIDS.cell - SB.wall - ax,
+            z = (j + 0.5) * SOLIDS.cell - SB.wall - az,
+            along = (x * (bx - ax) + z * (bz - az)) / w,
+            deep = (x * (dx - ax) + z * (dz - az)) / d;
+          if (along > -out && along < w + out && deep > -out && deep < d + out) grid[k] = as;
+        }
+    };
+  for (const [name, ...m] of PLACES.placed) mark(outline(name, m).corners, BESIDE, 1);
+  PLACES.lots.forEach(([x, z, turn, w, d], plot) => {
+    const c = Math.cos(turn),
+      s = Math.sin(turn);
+    for (const [a, b] of [
+      [-w / 2, -d / 2],
+      [w / 2, -d / 2],
+      [-w / 2, d / 2],
+      [w / 2, d / 2],
+    ]) {
+      const px = x + a * c + b * s,
+        pz = z - a * s + b * c,
+        o = 0.06; // (half a stake)
+      mark(
+        [
+          [px - o, pz - o],
+          [px + o, pz - o],
+          [px + o, pz + o],
+          [px - o, pz + o],
+        ],
+        BESIDE,
+        2 + plot,
+      );
+    }
+  });
+  return grid;
+}
+// Each worked out on first use.
+/** @type {{ whole: Uint8Array | null, drawn: Uint8Array | null }} */
+const grids = { whole: null, drawn: null };
+const solids = () => (WHOLE.on ? (grids.whole ||= unpack()) : (grids.drawn ||= drawnSolids()));
 /**
  * What stands on the building lots and the portal (they change as the player builds, so they are
  * not in the fixed grid): boxes, each its middle, turn and half its width and depth, a body's
@@ -261,22 +348,24 @@ function builtAt(/** @type {number} */ x, /** @type {number} */ z) {
   }
   return null;
 }
-// Out of bounds or in something that never moves: the wall, the canal, the fixed grid.
+// Out of bounds or in something that never moves: the edge, the canal, the fixed grid.
 function fixed(/** @type {number} */ x, /** @type {number} */ z) {
-  if (!inTown(x, z) || inWater(x, z)) return true;
+  if (edgeLeft(x, z) <= 0 || inWater(x, z)) return true;
   const i = Math.floor((x + SB.wall) / SOLIDS.cell),
     j = Math.floor((z + SB.wall) / SOLIDS.cell);
-  return solids()[j * SOLIDS.size + i] === 1;
+  const what = solids()[j * SOLIDS.size + i];
+  return what === 1 || (what > 1 && STAKED[what - 2]);
 }
 /**
- * Whether a champion cannot stand at a point: outside the wall, in the canal, or where a
- * building, stall, tree or other solid thing is (stonebridgesolids.js, from the grey box).
+ * Whether a champion cannot stand at a point: beyond the edge of what the game draws, in the
+ * canal, or where a building, stall, tree or other solid thing is (stonebridgesolids.js, from the
+ * grey box).
  */
 export const blocked = (/** @type {number} */ x, /** @type {number} */ z) =>
   !!builtAt(x, z) || fixed(x, z);
 /**
  * Whether a champion can step from one point to the next (a short step, a stride at most):
- * not out through the wall, into the canal or into anything solid, and not up or down more than
+ * not out over the edge, into the canal or into anything solid, and not up or down more than
  * a stride, so off a level's edge only by its stairs. Someone standing where a building has just
  * been put up can walk about in it, and so out of it.
  */
@@ -295,7 +384,7 @@ export function canStep(
 }
 /**
  * One step of walking from (x, z) by (dx, dz): straight on if it can, else sliding along
- * whatever is in the way (an edge, the wall), else standing still. Long moves are taken in
+ * whatever is in the way (a level's edge, the town's), else standing still. Long moves are taken in
  * short steps. Returns where the champion ends and the height they stand at.
  */
 export function walk(

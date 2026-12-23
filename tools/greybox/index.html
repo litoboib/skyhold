@@ -98,7 +98,10 @@
         groundY,
         heightAt,
         walk,
+        WHOLE,
       } from '../../js/stonebridge.js';
+      // The whole town stands here, out to its wall; the game draws and walks only a part of it.
+      WHOLE.on = true;
       const GREY = { ground: 0x6f7066, stone: 0x9a9890, plaza: 0xb3ada0, road: 0x8f8a7e };
 
       // ---------- the scene ----------
@@ -1578,7 +1581,9 @@
       });
       setTime('Day');
 
-      // Champions, for size: a few on the square.
+      // Champions, for size: a few on the square (nothing to walk round in the game, so left out of
+      // what scripts/stonebridgedata.mjs reads).
+      const figures = [];
       for (const [x, z] of [
         [3, 4],
         [4.2, 4.6],
@@ -1587,11 +1592,12 @@
         [-9, 12],
         [0.4, 8.6],
       ]) {
-        cyl(0.28, 0.85, x, z, 0x3d6b9e, 0, 10);
+        figures.push(cyl(0.28, 0.85, x, z, 0x3d6b9e, 0, 10));
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), mat(0xd7b59a));
         head.position.set(x, 1.08, z);
         head.castShadow = true;
         scene.add(head);
+        figures.push(head);
       }
 
       // Names over the buildings.
@@ -2429,6 +2435,7 @@
           return all;
         },
         walker,
+        figures,
         houseSpots,
         // The building lots: where each stands, its turn (its front faces the square), its size.
         lots: lots.map(l => ({ ...l, w: LOT.w, d: LOT.d })),

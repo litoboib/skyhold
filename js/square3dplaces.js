@@ -7,7 +7,7 @@ import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { BUILT, heightAt, placeDoor, placeSpots } from './stonebridge.js';
+import { BUILT, STAKED, heightAt, placeDoor, placeSpots } from './stonebridge.js';
 import { t3DrawnTex, t3Free } from './town3d.js';
 import { TPROPS, twPlaces } from './townwalk.js';
 import { nightAdd, nightDrop, paneMat } from './square3dnight.js';
@@ -321,6 +321,7 @@ export function sbPlaces(/** @type {any} */ scene) {
     const [x, z, turn, w, d] = lot,
       y = heightAt(x, z),
       onLot = q.p && q.inLot !== false;
+    STAKED[q.key] = !q.p;
     const ground = lotGround(w, d, !q.p);
     ground.position.set(x, y, z);
     ground.rotation.y = turn;

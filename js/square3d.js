@@ -10,7 +10,7 @@ import { t } from './text.js';
 import { allC, have } from './core.js';
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { STAIRS, TERRACE, heightAt, route, walk } from './stonebridge.js';
+import { DRAWN, STAIRS, TERRACE, edgeLeft, heightAt, route, walk } from './stonebridge.js';
 import {
   GFX_VIEWS,
   T3,
@@ -30,10 +30,9 @@ import { folkStep } from './townsfolk.js';
 import { sqFolk, sqFolkAt, sqOverlay } from './square3dfolk.js';
 import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 
-// How far out the district reaches (its places are within 52 of the middle), how fast your
-// champion runs (units a second), where they start: just south of the fountain; and how long the
-// loading screen waits for the models at most (ms).
-export const SQV = { reach: 58, speed: 4.5, start: [0, 11], wait: 20000, shade: 28 };
+// How fast your champion runs (units a second), where they start: just south of the fountain; and
+// how long the loading screen waits for the models at most (ms).
+export const SQV = { speed: 4.5, start: [0, 11], wait: 20000, shade: 28 };
 // The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
 // stand in, where in it (across and along its open front, as parts of its half-width and
 // half-depth: 0, 0 is its middle, 0, 1 its front edge), the animation they stand with and the one
@@ -473,7 +472,8 @@ let animateSquare;
 function sqBuild() {
   have(T3);
   const scene = new THREE.Scene(),
-    R = SQV.reach,
+    // How far out the ground reaches (the district's places are within 52 of the middle).
+    R = DRAWN[0].r,
     sky = 0x798a98;
   scene.background = new THREE.Color(sky);
   scene.fog = new THREE.Fog(sky, 19, 49);
@@ -947,7 +947,7 @@ function sqDraw(/** @type {number} */ dt) {
   T3.ren.render(SQ.scene, SQ.cam);
   sqOverlay(SQ.cam, W, H);
   // The Mist closes in at the edge of the district.
-  host.classList.toggle('mistEdge', Math.hypot(SQ.x, SQ.z) > SQV.reach - 2);
+  host.classList.toggle('mistEdge', edgeLeft(SQ.x, SQ.z) < 1);
   // A picture that stays blank turns 3D off (js/town3d.js).
   t3Verify();
 }

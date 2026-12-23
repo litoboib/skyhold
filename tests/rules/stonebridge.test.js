@@ -1,6 +1,7 @@
 // Stonebridge's layout and walking it (js/stonebridge.js): the stairs are the only way between
 // heights, a level's edge stops a walker, buildings and the canal are in the way, and nothing
-// leaves through the town wall.
+// leaves through the town wall. All of it on the whole town, as in the grey box (WHOLE); the game
+// draws and walks only a part: tests/rules/townedge.test.js.
 const { withGame, eq, ok } = require('./lib');
 
 // Walks from (bearing, distance) toward another in small steps; where the walker ends up.
@@ -31,6 +32,7 @@ module.exports = {
   'the stairs lead up to the terrace and the College and down to the quay': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {
+        WHOLE.on = true;
         const go = eval(`(${trek})`);
         // The foot of the College's stair, and a little way up its close.
         const s = STAIRS.find(s => s.name === 'College Steps'),
@@ -54,6 +56,7 @@ module.exports = {
   'a level edge stops a walker where there is no stair': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {
+        WHOLE.on = true;
         const go = eval(`(${trek})`);
         return {
           // From the square straight north-east at a bearing with no stair: stopped at the
@@ -77,6 +80,7 @@ module.exports = {
   'buildings and the canal stop a walker, and the streets stay open': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {
+        WHOLE.on = true;
         const go = eval(`(${trek})`),
           mid = (QUAY.canal[0] + QUAY.canal[1]) / 2;
         return {
@@ -107,6 +111,7 @@ module.exports = {
   'the town wall keeps walkers in and every stair is walkable': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {
+        WHOLE.on = true;
         const go = eval(`(${trek})`);
         // Every stair, from its foot to its top and back: no step higher than a stride.
         const stairs = STAIRS.map(s => {
