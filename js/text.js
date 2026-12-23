@@ -1165,7 +1165,7 @@ export const TEXT = {
   'soc.train.both': 'Bonds → Tournament, or practice below',
   'soc.tournament': 'A tournament awards {n} crystals to the winner.',
   'store.trade.about':
-    'The town has ◆ {n}. Every sale lowers the price of that good; it comes back over the next days. The visiting trader sells {goods} cheaper today.',
+    'The town has ◆ {n}. Selling lowers a price for a few days, and half of the pay fills the portal. Cheaper to buy today: {goods}.',
   'store.trade.have': '{goods} · {n}',
   'store.trade.food': 'Food',
   'store.trade.wood': 'Wood',
