@@ -170,6 +170,13 @@ function parseIsland(raw) {
     return null;
   }
 }
+function fromNewer(/** @type {string} */ raw) {
+  try {
+    return JSON.parse(raw)?.v > SAVE_V;
+  } catch {
+    return false;
+  }
+}
 function archiveDamage() {
   if (archivePending === null) return true;
   if (!store.set('skyhold-broken', archivePending)) return false;
@@ -188,11 +195,16 @@ export function load() {
   }
   const current = parseIsland(primary);
   if (saveProblem === 'newer') return null;
+  const backup = store.read('skyhold-good');
+  // First of all: a copy from a newer version may know of deaths this town does not, and playing
+  // on, or mending the trip, would write over it: that is for the newest version to settle.
+  if (current && backup && backup !== primary && fromNewer(backup)) {
+    saveProblem = 'newer';
+    return null;
+  }
   // The town may be sound and its trip into the Mist not: then the backup is asked first too,
   // before either copy is written over.
   if (current && tripFits(current)) return current;
-
-  const backup = store.read('skyhold-good');
   if (backup === undefined) {
     primary = undefined;
     warn('read');

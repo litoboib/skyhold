@@ -82,6 +82,10 @@ export const RAID = {
   acc: 90,
   accArcher: 10,
   hitMin: 30,
+  // How hard a boss's heavy blow (the red circle) lands, as a share of its attack. Since a boss and
+  // those beside it really reach each other (wider(), js/raidfight.js) it strikes far more often:
+  // at a quarter, a 1★ party wins and loses as many on level 1 as it did before (1,000 battles).
+  bossBlow: 0.25,
   aggroR: 130, // a monster notices the party this close (with a clear line to them)
   // Monsters stand in packs spread over their room: each pack a random size from packMin to
   // packMax, packs at least packGap apart (in the open town, within packSpread of the camp).

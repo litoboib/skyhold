@@ -76,6 +76,7 @@ import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
+import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
@@ -190,6 +191,7 @@ for (const m of [
   m_minimap,
   m_moninfo,
   m_fx,
+  m_newest,
   m_onewindow,
   m_store,
   m_sbmap,

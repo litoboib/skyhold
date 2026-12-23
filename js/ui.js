@@ -4,8 +4,8 @@ import { t } from './text.js';
 import { on } from './hooks.js';
 import { PARTY_MAX, RETRAIN } from './champions.js';
 import { BLD } from './buildings.js';
-import { S, afford, allC, save } from './core.js';
-import { UI, byId } from './dom.js';
+import { S, afford, save, allC, saveProblem } from './core.js';
+import { UI, byId, fitNames } from './dom.js';
 import { wxNow } from './weather.js';
 import { allUnits, promoInfo, shortHanded, tryPromote } from './units.js';
 import {
@@ -32,7 +32,7 @@ import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
 import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
-import { bindMap, disarmFound, mapHtml } from './map.js';
+import { bindMap, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
 import { appearance, heroCheck, heroLostText, heroNews } from './hero.js';
 import { SET, saveSet } from './settings.js';
@@ -46,7 +46,7 @@ import { portalWaits } from './portal.js';
 let screen = '';
 /** @type {{ c: Champion, i: number } | null} */
 let shown = null;
-// A question (promote, dissolve) or a button waiting for its second tap (buy, abandon the town)
+// A question (promote, dissolve) or a button waiting for its second tap (buy)
 // waits no longer once the player has gone to another screen, and what the last tap did is not told
 // again there.
 function leaveScreen() {
@@ -56,7 +56,6 @@ function leaveScreen() {
   closeAsk();
   UI.promoMsg = UI.sym = UI.smsg = UI.swmsg = '';
   UI.scf = null;
-  disarmFound();
 }
 // The picked champion is kept by their place in the list. When someone above them leaves it (a
 // death on a trip into the Mist, say) the page stays with the same champion.
@@ -90,12 +89,15 @@ function lobbyDraw() {
   g('ldot').hidden = !(
     Object.keys(BLD).some(k => afford(bcost(k, 0)) && !bldLocked(k)) || S.report
   );
-  g('lbreak').textContent =
+  // (.cdv: main.js keeps the time left right between draws.)
+  g('lbreak').innerHTML =
     wxNow().w.e +
     ' ' +
     wxNow().w.n +
     ' · ' +
-    (S.started && S.clearedAt ? t('lobby.breakIn', { left: left() }) : t('lobby.begin'));
+    (S.started && S.clearedAt
+      ? t('lobby.breakIn', { left: `<span class="cdv">${left()}</span>` })
+      : t('lobby.begin'));
 }
 function tabs() {
   const onUnits = UI.tab === 'units',
@@ -331,6 +333,7 @@ function tabs() {
       );
     bindInv();
   }
+  fitNames(byId('game'));
 }
 // Says why the picked champion cannot join the party, by the button that asked.
 /** @param {string} why */
@@ -417,6 +420,8 @@ function keepScrolls() {
 // The rules ask for a redraw with a signal (js/hooks.js).
 on('redraw', () => draw());
 export function draw() {
+  // A town from a newer version: only the start screen, which gets that version (js/newest.js).
+  if (saveProblem === 'newer') UI.view = 'lobby';
   const scrollBack = keepScrolls();
   leaveScreen();
   followUnit();

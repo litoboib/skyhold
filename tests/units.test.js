@@ -547,4 +547,95 @@ module.exports = {
       });
       eq(bad, [], 'cut short');
     }),
+  'a long name is never broken inside a word, at any text size or level': () =>
+    withPage(PHONE, async page => {
+      await newGame(page, 4);
+      const bad = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const out = [];
+        // Words of name e that run over more than one line, or out of their place.
+        const look = (where, q) => {
+          draw();
+          for (const e of document.querySelectorAll(q)) {
+            const text = [...e.childNodes].find(n => n.nodeType === 3 && n.data.trim()),
+              box = e.parentElement.getBoundingClientRect(),
+              r = document.createRange();
+            for (const m of text.data.matchAll(/[^\s-]+-?/g)) {
+              r.setStart(text, m.index);
+              r.setEnd(text, m.index + m[0].length);
+              const lines = [...r.getClientRects()];
+              if (lines.length !== 1 || lines[0].left < box.left || lines[0].right > box.right)
+                out.push(`${where}: ${m[0]}`);
+            }
+            if (parseFloat(getComputedStyle(e).fontSize) < 9) out.push(where + ': too small');
+          }
+        };
+        UI.view = 'game';
+        S.bench[0].name = 'Fennwyn 213';
+        for (const name of ['Maximiliananna', 'Jean-Bartholom', 'Wilhelmina Mae'])
+          for (const ts of ['1', '1.3'])
+            for (const lv of [1, 100]) {
+              const as = [name, ts, lv].join(' ');
+              S.champs[0].name = S.heroName = name;
+              allC().forEach(c => (c.lv = lv));
+              document.documentElement.style.setProperty('--ts', ts);
+              UI.usel = 0;
+              UI.tab = 'units';
+              UI.ugrid = true;
+              look('cards ' + as, '#units .ccf b');
+              UI.ugrid = false;
+              look('page ' + as, '#units .cname b');
+              UI.tab = 'party';
+              look('party ' + as, '#partyv .ccf b');
+              UI.tab = 'inv';
+              look('inventory ' + as, '#stashv .dname b');
+            }
+        return out;
+      });
+      eq(bad, [], 'broken names');
+    }),
+  'a picked piece shows its buttons at once, on the Gear page and in the Inventory': () =>
+    withPage(PHONE, async page => {
+      await newGame(page, 0);
+      await page.evaluate(() => {
+        S.champs[0].inv[0] = { ...newItem(5), g: 'rare' };
+        S.stash = [newItem(3), newItem(3)];
+        UI.view = 'game';
+        UI.usel = 0;
+        UI.utab = 'gear';
+      });
+      // Taps a piece where a thumb finds it, then says which of its buttons take a tap.
+      const pick = async (tab, cell, ids) => {
+        await page.evaluate(tab => {
+          UI.isel = null;
+          UI.tab = tab;
+          UI.ugrid = false;
+          UI.dbag = 'bag';
+          draw();
+        }, tab);
+        const root = tab === 'units' ? '#units' : '#stashv';
+        if (tab === 'inv' && cell.includes('data-h')) await page.tap(root + ' [data-db=stash]');
+        await page.tap(`${root} ${cell}`);
+        return page.evaluate(
+          ([root, ids]) =>
+            ids.filter(id => {
+              const b = document.querySelector(`${root} #${id}`),
+                r = b.getBoundingClientRect(),
+                hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return r.top < 0 || r.bottom > innerHeight || !b.contains(hit);
+            }),
+          [root, ids],
+        );
+      };
+      for (const ts of [1, 1.3]) {
+        await page.evaluate(ts => {
+          SET.ts = ts;
+          applyTextSize();
+        }, ts);
+        for (const tab of ['units', 'inv']) {
+          eq(await pick(tab, '[data-v="0"]', ['eq', 'st2']), [], `${tab}, bag, text ${ts}`);
+          eq(await pick(tab, '[data-h="1"]', ['gv']), [], `${tab}, stash, text ${ts}`);
+        }
+      }
+    }),
 };

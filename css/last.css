@@ -251,16 +251,13 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
 :root {
   --rail: 84px;
   /* The screen's height, less what the phone keeps at its edges (base.css). */
-  --full: calc(100dvh - var(--st) - var(--sb));
+  --full: calc(100dvh - var(--st) - var(--sb) - var(--warn, 0px));
 }
 body {
   max-width: none;
   padding: 0;
 }
-/* The save warning takes its room from the screen, so the lobby's menu stays in view. */
-body:has(#save-warning:not([hidden])) {
-  --full: calc(100dvh - var(--st) - var(--sb) - 68px);
-}
+/* (--warn is the room the save warning takes above the screen: js/main.js.) */
 #lobby {
   height: var(--full);
   min-height: 0;
@@ -283,7 +280,7 @@ body:has(#save-warning:not([hidden])) {
 #game > .tabs {
   position: fixed;
   left: var(--sl);
-  top: var(--st);
+  top: calc(var(--st) + var(--warn, 0px));
   bottom: var(--sb);
   width: var(--rail);
   flex-direction: column;
@@ -307,7 +304,7 @@ body:has(#save-warning:not([hidden])) {
    camera buttons, and lets taps through. She steps aside while a panel is open. */
 #game:has(#island:not([hidden])) > .fairy {
   position: fixed;
-  top: calc(var(--st) + 46px);
+  top: calc(var(--st) + var(--warn, 0px) + 46px);
   left: calc(var(--sl) + var(--rail) + 14px);
   width: 300px;
   margin: 0;
@@ -427,6 +424,25 @@ body:has(#save-warning:not([hidden])) {
 #lobby .lb {
   width: min(48%, 320px);
 }
+/* Word about the saved town comes before the guide's tips, which have no room beside it. */
+#lobby .lnote:not([hidden]) ~ .lfairy {
+  display: none;
+}
+@media (max-height: 460px) {
+  body:has(#save-warning:not([hidden])) #lobby .lfairy {
+    display: none;
+  }
+  /* Larger text: the guide's longest tips still end above the Town button. */
+  #lobby #lsay {
+    line-height: calc(1.4 - (var(--ts, 1) - 1) / 3);
+  }
+  #lobby .lb {
+    padding: calc(16px - 20px * (var(--ts, 1) - 1)) 14px;
+  }
+  #lobby .lb .le {
+    font-size: 30px;
+  }
+}
 /* Rooms use the whole width too. */
 #inside .iwrap {
   max-width: none;
@@ -461,9 +477,7 @@ body:has(#save-warning:not([hidden])) {
   #lost h2 {
     margin: 0 0 6px;
   }
-  /* Larger text: the guide's longest tips still end above the Town button. */
   #lobby .lb .le {
-    font-size: 30px;
     line-height: 1.3;
   }
   #lobby #lsay {
@@ -489,7 +503,7 @@ body:has(#save-warning:not([hidden])) {
   max-width: calc(100% - var(--rside) - 10px - 100px * var(--ts, 1));
   transform: none;
   padding: 4px 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
   line-height: 1.2;
 }
 #raid .rwrap:has(.rsel:not([hidden])) #rcontract {
@@ -505,6 +519,8 @@ body:has(#save-warning:not([hidden])) {
   bottom: calc(74px + var(--rpartyh, 58px));
   left: 8px;
   max-width: calc(var(--rside) - 18px);
+  font-size: min(12px * var(--ts, 1), 1.95vw);
+  line-height: 1.1;
 }
 #raid .rwrap:has(.rsel:not([hidden])) #rcontract .contractChoices {
   width: calc(100vw - var(--sl) - var(--sr) - var(--rside) - 170px);
@@ -633,6 +649,10 @@ body:has(#save-warning:not([hidden])) {
   #turn .turn-ico {
     font-size: 48px;
   }
+  /* An open question, the journal or the appearance editor waits behind it, as it was. */
+  dialog {
+    visibility: hidden;
+  }
 }
 .mistOffer {
   background: linear-gradient(110deg, #112b32, #12151a);
@@ -643,7 +663,7 @@ body:has(#save-warning:not([hidden])) {
 }
 .mistOffer p {
   color: #e3dbce;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   line-height: 1.3;
   margin: 5px 0;
 }
@@ -675,7 +695,8 @@ body:has(#save-warning:not([hidden])) {
 }
 #raid.mistRun .rtop {
   padding: 4px 7px;
-  font-size: 12px;
+  /* Never so large that a second line covers what stands under the bar. */
+  font-size: min(12px * var(--ts, 1), 1.95vw);
   gap: 2px 8px;
   z-index: 2;
   pointer-events: none;
@@ -763,7 +784,7 @@ body:has(#save-warning:not([hidden])) {
   z-index: 2;
   pointer-events: none;
   font:
-    12px/1.22 system-ui,
+    calc(12px * var(--ts, 1)) / 1.22 system-ui,
     sans-serif;
   color: #f1ead9;
 }
@@ -804,7 +825,7 @@ body:has(#save-warning:not([hidden])) {
   border: 1px solid #be9a62;
   color: #fff1d4;
   font:
-    600 12px/1.15 system-ui,
+    600 calc(12px * var(--ts, 1)) / 1.15 system-ui,
     sans-serif;
   cursor: pointer;
 }
@@ -817,7 +838,7 @@ body:has(#save-warning:not([hidden])) {
   box-sizing: border-box;
   transform: none;
   padding: 4px 6px;
-  font-size: 12px;
+  font-size: min(12px * var(--ts, 1), 1.95vw);
   line-height: 1.2;
 }
 .rwrap:has(.rinfo:not([hidden])) :is(#rcontract, #rsel) {
@@ -830,7 +851,7 @@ body:has(#save-warning:not([hidden])) {
 #raid.mistRun .rbar button {
   min-width: 40px;
   padding-inline: clamp(6px, 1.45vw, 14px);
-  font-size: clamp(12px, 2.1vw, 16px);
+  font-size: calc(clamp(12px, 2.1vw, 16px) * var(--ts, 1));
 }
 #raid #rpack.heavy {
   border-color: #e79c65;
@@ -853,7 +874,7 @@ body:has(#save-warning:not([hidden])) {
   box-shadow: 0 6px 20px #0008;
   overflow: hidden;
   font:
-    12px/1.2 system-ui,
+    calc(12px * var(--ts, 1)) / 1.2 system-ui,
     sans-serif;
 }
 #rrecipes header {
@@ -861,7 +882,7 @@ body:has(#save-warning:not([hidden])) {
   align-items: center;
   justify-content: space-between;
   padding-left: 10px;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
 }
 #rrecipes button {
   color: inherit;
@@ -878,6 +899,7 @@ body:has(#save-warning:not([hidden])) {
 #rrecipes .recipeList {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content; /* a tile is as tall as its words: the list scrolls */
   gap: 4px;
   padding: 0 6px;
   overflow-y: auto;
@@ -894,7 +916,7 @@ body:has(#save-warning:not([hidden])) {
 #rrecipes .recipeList span {
   display: block;
   color: #f5efda;
-  font-size: 11px;
+  font-size: calc(11px * var(--ts, 1));
 }
 #rrecipes .recipeList button:disabled {
   background: #252526;
@@ -908,7 +930,7 @@ body:has(#save-warning:not([hidden])) {
 #rrecipes small {
   display: block;
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--ts, 1));
   color: #aff1e1;
   padding: 5px 8px;
 }

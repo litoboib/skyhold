@@ -5,7 +5,7 @@ import { t } from './text.js';
 import { contractView, chooseEvent } from './contracts.js';
 import { AILMENTS } from './monsters.js';
 import { RAID, TRIP } from './dungeons.js';
-import { byId, qs } from './dom.js';
+import { byId, qs, turnShown } from './dom.js';
 import { famOf } from './combat.js';
 import { bed, exhausted } from './camping.js';
 import { raidCamp, raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
@@ -44,6 +44,7 @@ on('raid:close', () => {
 import { loadInfo, fieldRecipes, craft } from './pack.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
+import { worldNow } from './clock.js';
 import { byItself } from './tripmind.js';
 import { reportHtml, reportRead } from './tripview.js';
 
@@ -316,6 +317,14 @@ export function raidOpen() {
     if (!R) return;
     // Asked for first, so one bad frame cannot freeze the battle (closing it cancels this).
     R.raf = requestAnimationFrame(loop);
+    // Held upright, the phone shows only the page asking to turn it: the fight waits as it stands,
+    // like a pause. The whole world waits with it (js/main.js); on a trip into the Mist its clock is
+    // still read, so that the time that went by here is never owed.
+    if (turnShown()) {
+      R.last = now;
+      if (R.mist) worldNow();
+      return;
+    }
     if (gfxSkip(now, R.last, true)) return;
     // (The first frame's time can be from before the battle opened, on a slow phone.)
     const dt = Math.min(0.05, Math.max(0, now - R.last) / 1000);

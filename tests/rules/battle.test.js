@@ -211,4 +211,93 @@ module.exports = {
         `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
       );
     }),
+
+  // A boss is wider than other monsters: with one reach for all, it and those who fought it hand to
+  // hand were pushed out of each other's reach, and stood there for ever (Aria, Yarar and Fennen,
+  // by the goblin warchief). At 60 pictures a second most champions never hit it at all.
+  'nobody stands by a boss without a blow: both sides reach, at any speed of the picture': () =>
+    withGame({ seed: 'warchief' }, async game => {
+      await game.found(0);
+      for (const dt of [0.05, 1 / 30, 1 / 60])
+        for (const order of [false, true]) {
+          const r = await game.evaluate(
+            ([dt, order]) => {
+              const mk = (role, cls) => {
+                const c = { name: newName(), role, star: 1, tier: 1, v: 1, cls };
+                addCls(c);
+                ensureInv(c);
+                return Object.assign(c, { inv: [], rs: 60, hap: 60 });
+              };
+              S.bench = [];
+              S.champs = [mk('tank'), mk('damage', 'Assassin'), mk('damage', 'Assassin')];
+              window.skyAuto = true;
+              fight(1);
+              const boss = R.gobs.find(g => g.boss),
+                spots = [
+                  [292, 467],
+                  [304, 480],
+                  [304, 499],
+                ];
+              for (const g of R.gobs) if (g !== boss) Object.assign(g, { dead: true, hp: 0 });
+              R.map.camps.forEach(k => (k.freed = k.i !== boss.camp));
+              Object.assign(boss, { x: 279, y: 491 });
+              // (Skills reach further, but by then their mana is long spent.)
+              R.units.forEach((u, i) => {
+                Object.assign(u, { x: spots[i][0], y: spots[i][1], mp: 0, hp: 1e5, max: 1e5 });
+                if (order) u.order = { k: 'attack', g: boss };
+              });
+              raidHurtGob(boss, 1, R.units[0], '');
+              boss.hp = boss.max = 1e6;
+              const hits = R.units.map(() => 0),
+                cds = R.units.map(u => u.cd);
+              let hurt = 0,
+                hp = 3e5;
+              for (let t = 0; t < 30; t += dt) {
+                raidStep(dt);
+                R.units.forEach((u, i) => {
+                  if (u.cd > cds[i]) hits[i]++;
+                  cds[i] = u.cd;
+                });
+                const now = R.units.reduce((n, u) => n + u.hp, 0);
+                if (now < hp) hurt++;
+                hp = now;
+              }
+              boss.hp = 200;
+              for (let t = 0; t < 60 && !R.over; t += dt) raidStep(dt);
+              const over = R.over;
+              raidForget();
+              RUN.busy = false;
+              return { hits, hurt, over };
+            },
+            [dt, order],
+          );
+          const say = `${Math.round(1 / dt)} a second${order ? ', ordered' : ''}: ${JSON.stringify(r)}`;
+          ok(Math.min(...r.hits) >= 20, 'everyone hits it about once a second, at ' + say);
+          ok(r.hurt >= 10, 'it hits back, at ' + say);
+          ok(r.over, 'the battle ends, at ' + say);
+        }
+    }),
+
+  "a boss's heavy blow lands at a quarter of its strength; a captain's is as hard as ever": () =>
+    withGame({ seed: 'heavy' }, async game => {
+      await game.found(0);
+      const r = await game.evaluate(party => {
+        eval('(' + party + ')')(1, 1);
+        window.skyAuto = true;
+        startDungeon(1);
+        const boss = R.gobs.find(g => g.boss),
+          u = R.units[0];
+        for (const g of R.gobs) if (g !== boss) Object.assign(g, { dead: true, hp: 0 });
+        raidHurtGob(boss, 1, u, '');
+        const blow = isBoss => {
+          R.units.forEach(o => Object.assign(o, { hp: 1e6, max: 1e6, def: 0, cd: 99, mp: 0 }));
+          Object.assign(boss, { x: u.x + 30, y: u.y, atk: 1000, boss: isBoss, weak: 0 });
+          boss.windup = { target: u, x: u.x, y: u.y, radius: 40, end: R.t };
+          raidStep(0.05);
+          return 1e6 - u.hp;
+        };
+        return [blow(true), blow(false)];
+      }, party.toString());
+      eq(r, [275, 1100], 'the blow of a boss, and of a captain');
+    }),
 };

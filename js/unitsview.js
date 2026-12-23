@@ -66,16 +66,18 @@ export function cardPic(c) {
     ? `<img class="${own ? 'art' : 'fig'}" src="${src}" alt="">`
     : `<span class="csign">${RI[c.role] || '?'}</span>`;
 }
-// Who cannot go into the Mist now, and for how long: away on a trip, or resting from the last one.
+// Who cannot go into the Mist now, and for how long: away on a trip, or resting from
+// the last one.
 /** @param {Champion} c */
 export function mistTag(c) {
   const out = trip(),
-    rest = restLeft(c);
-  return inMist(c.name)
-    ? `<span class="ccw">${out ? t('trip.awayLeft', { left: mistStatus(out).left }) : t('trip.away')}</span>`
-    : rest
-      ? `<span class="ccw">${t('trip.resting', { left: rest })}</span>`
-      : '';
+    rest = restLeft(c),
+    why = inMist(c.name)
+      ? out
+        ? t('trip.awayLeft', { left: mistStatus(out).left })
+        : t('trip.away')
+      : rest && t('trip.resting', { left: rest });
+  return why ? `<span class="ccw">${why}</span>` : '';
 }
 // A champion's tall card: picture, role and element signs, level, stars and name. attrs: the
 // button's class and data attributes.
@@ -104,7 +106,7 @@ export function gridHtml() {
 }
 export function unitsHtml() {
   const u = allUnits();
-  if (!u.length) return '<p>No champions yet. Summon your first 5 from the Town tab.</p>';
+  if (!u.length) return `<p class="mnote">${t('lobby.noChampions')}</p>`;
   if (UI.usel >= u.length) UI.usel = 0;
   const x = u[UI.usel],
     c = x.c,

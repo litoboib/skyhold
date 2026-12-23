@@ -185,4 +185,40 @@ module.exports = {
       });
       eq(r, [true, true, true], 'side by side, every hairstyle in view, a bigger figure');
     }),
+  'the editor follows the text size, and every choice can still be reached': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+      await newGame(page, 0);
+      const r = await page.evaluate(async () => {
+        UI.view = 'game';
+        const parts = ['header strong', 'nav button', '.dye-label', '.rack button', '.apply'],
+          open = ts => {
+            document.querySelector('#atelier')?.remove();
+            SET.ts = ts;
+            applyTextSize();
+            appearance(allC()[0]);
+            return parts.map(q =>
+              parseFloat(getComputedStyle(document.querySelector('#atelier ' + q)).fontSize),
+            );
+          };
+        const usual = open(1),
+          grown = open(1.3).map((px, i) => +(px / usual[i]).toFixed(2));
+        // Down to the last of the longest list, then to another tab.
+        const lost = [],
+          tab = k => document.querySelector(`#atelier [data-tab=${k}]`).click(),
+          options = document.querySelector('#atelier .options');
+        for (const k of ['Hair', 'Face', 'Build', 'Outfit']) {
+          tab(k);
+          for (const b of options.querySelectorAll('button')) {
+            b.scrollIntoView({ block: 'nearest' });
+            const q = b.getBoundingClientRect(),
+              hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+            if (!b.contains(hit)) lost.push(b.dataset.key + b.dataset.n);
+          }
+        }
+        const down = options.scrollTop;
+        tab('Hair');
+        return { grown, lost, down: down > 0, top: options.scrollTop };
+      });
+      eq(r, { grown: [1.3, 1.3, 1.3, 1.3, 1.3], lost: [], down: true, top: 0 }, 'the editor');
+    }),
 };
