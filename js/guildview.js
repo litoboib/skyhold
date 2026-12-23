@@ -6,20 +6,27 @@ import { S } from './core.js';
 import { UI, qs } from './dom.js';
 import { RARES } from './gatehome.js';
 import { act, mistOffer } from './map.js';
-import { trip } from './trip.js';
-import { ico, mistTag } from './unitsview.js';
+import { inMist, restLeft } from './trip.js';
+import { ico } from './unitsview.js';
 import { draw } from './ui.js';
 
+// Whether champion c can go: away already, still resting, or ready.
+/** @param {Champion} c */
+function readiness(c) {
+  if (inMist(c.name)) return t('trip.away');
+  const rest = restLeft(c);
+  return rest ? t('trip.resting', { left: rest }) : t('guild.ready');
+}
 export function guildHtml() {
   const party = S.champs
     .map(
       c =>
-        `<div class="ch"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div>${mistTag(c) || `<small>${t('guild.ready')}</small>`}</div>`,
+        `<div class="ch"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${readiness(c)}</small></div>`,
     )
     .join('');
   return `<div class="sth"><h2 style="margin:0">${t('guild.title')}</h2><button class="chip" id="wdb">${t('wild.backToTown')}</button></div>
   <p class="syp">${t('guild.about')}</p>
-  <div class="guild"><section><h2>${t(trip() ? 'units.party' : 'guild.who')}</h2>${party ? `<div class="party">${party}</div>` : `<p class="syp">${t('portal.empty')}</p>`}<button class="chip" id="wdp">${t('guild.party')}</button></section>
+  <div class="guild"><section><h2>${t('guild.who')}</h2>${party ? `<div class="party">${party}</div>` : `<p class="syp">${t('portal.empty')}</p>`}<button class="chip" id="wdp">${t('guild.party')}</button></section>
   <section>${mistOffer(S.champs.length > 0)}</section></div>
   ${pantryHtml()}${raresHtml()}`;
 }

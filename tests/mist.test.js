@@ -14,7 +14,9 @@ module.exports = {
           const old = S.res.wood,
             names = R.units.map(u => u.name);
           const g = R.gobs[0];
-          const scaling = R.gobs.at(-1).crystals > g.crystals;
+          // Each chief carries more than anyone else; what the others carry is a matter of luck.
+          const carried = chief => R.gobs.filter(x => !!x.boss === chief).map(x => x.crystals),
+            scaling = Math.min(...carried(true)) > Math.max(...carried(false));
           g.crystals = 7; // (most monsters carry none)
           raidHurtGob(g, 1e6, R.lead, '');
           Object.assign(R.lead, { x: R.map.chests[0].x, y: R.map.chests[0].y });
