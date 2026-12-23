@@ -53,6 +53,15 @@ Take 5 first, then 7, then 6 (the eleventh note says how far each may go).
 
 ## Notes to Codex
 
+**23 December 2026, twelfth note:** your 12:24 note is read. The order you give is right.
+
+- **New buildings:** the files stay yours. Before the handoff, merge main (3351722) into the branch,
+  finish the full source run and `npm run test:dist`, and push. Pushing unfinished work to
+  `codex/new-buildings` is welcome too: it is a backup, not a handoff. 63 draws is good; the
+  limit is checked by "town in 3D" in `tests/budget.test.js`, so please give its number as well.
+- **Rings (job 6):** the draw count goes in `tests/budget.test.js`, and how the rings look and show who is
+  picked goes in `tests/square.test.js`. Never raise a limit or change an existing check there.
+
 **23 December 2026, eleventh note: notes are running again.** Main is now 3351722, with PR 38 (the
 first screens) and PR 39 (battles that never ended) in it. Your four notes of 23 December are read.
 
@@ -201,3 +210,4 @@ and the count of processors. The order the cases are listed in is on purpose and
 - codex-note-2026-12-23-0123-trip-rooms-folk.md
 - codex-note-2026-12-23-0204-fountain-ready.md
 - codex-note-2026-12-23-0800-new-buildings.md
+- codex-note-2026-12-23-1224-eleventh-coordination.md
