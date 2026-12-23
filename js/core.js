@@ -1,6 +1,6 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
-import { flag, store } from './platform.js';
+import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
 // The game's dice: summons, drops, maps, fights and events roll rand(); purely visual touches
@@ -38,8 +38,9 @@ export const pick = a => a[rnd(a.length)];
 // at a different speed cannot change what the dice roll.
 export const vpick = a => a[Math.floor(Math.random() * a.length)];
 // What is going on right now that is not saved: busy while a battle (or dungeon) runs. Screens
-// see it as UI.busy (js/dom.js).
-export const RUN = { busy: false };
+// see it as UI.busy (js/dom.js). hold: the fight waits until a death is written down
+// (js/deathnote.js). closed: the game goes on in another window (js/onewindow.js).
+export const RUN = { busy: false, hold: false, closed: false };
 /** The save: everything the player has (its shape: types/save.d.ts). @type {Save} */
 export let S;
 // Replaces the whole save (a new game, or a loaded one).
@@ -183,10 +184,39 @@ function mirror(raw) {
   warn('backup');
 }
 
+// The town and everyone in it have a number of their own, never given twice (a name may come back):
+// js/deathnote.js goes by it. Gives whether one was missing.
+function numbers() {
+  const all = [S, ...S.champs, ...(S.bench || [])].filter(x => typeof x.id !== 'string');
+  for (const x of all) x.id = newNumber();
+  return all.length > 0;
+}
+// Whether the town in this window is the one in the storage: not when another window has saved
+// since, nor while the storage or its save cannot be used.
+export function ownsTown() {
+  const now = store.read('skyhold');
+  return (
+    !RUN.closed &&
+    saveProblem !== 'newer' &&
+    primary !== undefined &&
+    (now === undefined || now === primary)
+  );
+}
+
+// This window plays no longer: what it holds is never saved again.
+export function closeTown() {
+  RUN.closed = true;
+  warn('changed');
+}
+
 // Initialization can trigger several autosaves (production, expeditions, breaks).
 // Commit only after migration, catch-up and the first draw have all succeeded.
 export function finishLoad() {
   loading = false;
+  if (saveProblem !== 'newer' && primary != null && numbers()) dirty = true;
+  // A phone that keeps nothing (some private windows) says so before the town is founded.
+  if (primary === null && !store.set('skyhold-try', '')) warn('none');
+  store.remove('skyhold-try');
   if (dirty || saveProblem === 'restored') save();
   else if (!saveProblem && primary != null && store.get('skyhold-good') !== primary) {
     if (store.read('skyhold') !== primary) warn('changed');
@@ -196,6 +226,7 @@ export function finishLoad() {
 
 export function save() {
   if (saveProblem === 'newer') return false;
+  if (RUN.closed) return warn('changed');
   if (loading) {
     dirty = true;
     return false;
@@ -205,16 +236,18 @@ export function save() {
   if (actual === undefined) return warn('write');
   if (actual !== primary) return warn('changed');
   if (!archiveDamage()) return warn('write');
+  numbers();
   emit('save:prepare');
   if (!validIsland(S)) return warn('invalid');
   const raw = JSON.stringify(S);
-  if (raw !== primary && !store.set('skyhold', raw)) return warn('write');
+  if (raw !== primary && !store.set('skyhold', raw)) return warn(primary ? 'write' : 'none');
   const changed = raw !== primary;
   primary = raw;
   // Mirror successful saves, including deaths and deliberate resets. A failed
   // primary write must never displace the previous recovery copy.
   if (changed || store.get('skyhold-good') !== raw) mirror(raw);
   else warn(null);
+  emit('save:done');
   return true;
 }
 export const allC = () => S.champs.concat(S.bench || []);

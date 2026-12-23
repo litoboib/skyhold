@@ -41,6 +41,7 @@ import * as m_wildgateview from './wildgateview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
 import * as m_burial from './burial.js';
+import * as m_deathnote from './deathnote.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
@@ -63,6 +64,7 @@ import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
+import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
 import * as m_map from './map.js';
@@ -138,6 +140,7 @@ for (const m of [
   m_defenses,
   m_defensesview,
   m_burial,
+  m_deathnote,
   m_combat,
   m_tactics,
   m_raid,
@@ -160,6 +163,7 @@ for (const m of [
   m_minimap,
   m_moninfo,
   m_fx,
+  m_onewindow,
   m_store,
   m_sbmap,
   m_map,
