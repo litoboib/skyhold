@@ -79,8 +79,16 @@ module.exports = {
         return S.champs.length;
       });
       await page.waitForTimeout(500);
-      await page.reload();
-      await started(page);
+      // From disk, Chromium itself opens about one reload in ten with an empty storage, and has it
+      // all back at the next one (a page of two lines with no game in it does the same; pages from
+      // a server never do). Such a reload says nothing about the game: go again. A save the game
+      // did not keep is missing every time.
+      await page.addInitScript(() => (window.hadSave = localStorage.getItem('skyhold') !== null));
+      for (let go = 0; go < 5; go++) {
+        await page.reload();
+        await started(page);
+        if (await page.evaluate(() => window.hadSave)) break;
+      }
       eq(await page.evaluate(() => S.champs.length), n, 'champions after a reload');
       eq(errors, [], 'page errors');
     } finally {
