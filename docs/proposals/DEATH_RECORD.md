@@ -93,8 +93,9 @@ fallen cannot be filled in.
 ## How it was tested
 
 - Every way to die, with the game closed right after: the dead stay dead, everyone else lives.
-- 5,000 random fights and trips in which 5,000 champions fell, closed at a random moment on a phone
-  that refuses to save at random: nobody came back, nobody else died, nobody was buried twice.
+- 5,000 random fights and trips in which 5,238 champions fell, closed at a random moment on a phone
+  that refuses to save at random. Nobody else died and nobody was buried twice. Nobody came back
+  unless both places had refused the note, and then the fight had stopped to say so.
 - Every “must never” above, with each letter of a note damaged in turn, and all the old saves we
   keep: nobody lost.
 - The real game in a real Chrome, killed outright a third of a second after a death (a battle, the
