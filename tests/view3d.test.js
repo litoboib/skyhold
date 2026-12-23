@@ -242,6 +242,10 @@ module.exports = {
         out.battle = draws(16, true);
         dispatchEvent(new Event('pointerdown'));
         out.touched = gfxSkip(performance.now() + 16, performance.now(), false) === false;
+        // A thumb held on the stick for minutes, walking, only ever moves.
+        UI.gfxTouched = performance.now() - GFX_IDLE.after - 1;
+        dispatchEvent(new Event('pointermove'));
+        out.walking = gfxSkip(performance.now() + 16, performance.now(), false) === false;
         return out;
       });
       eq(
@@ -252,6 +256,7 @@ module.exports = {
           idle: [false, true],
           battle: true,
           touched: true,
+          walking: true,
         },
         'which frames are drawn',
       );

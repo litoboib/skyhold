@@ -220,8 +220,9 @@ export function gfxPace(gap) {
 }
 // Battery saver: whether a view's loop should skip this frame. Low quality draws at most 30
 // frames a second; the town and rooms (not battles) drop to 20 after a minute untouched, and
-// any touch brings them back at once. `last` is when the loop last drew.
-['pointerdown', 'keydown', 'wheel'].forEach(ev =>
+// any touch brings them back at once, and a thumb kept on the stick is touching all along. `last`
+// is when the loop last drew.
+['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(ev =>
   addEventListener(ev, () => (UI.gfxTouched = performance.now()), { passive: true, capture: true }),
 );
 export const GFX_IDLE = { after: 60000, fps: 20 };
