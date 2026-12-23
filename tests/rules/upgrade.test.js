@@ -148,7 +148,7 @@ module.exports = {
         const [a] = await load2(game, JSON.stringify(s));
         const r = await game.evaluate(() => {
           for (let i = 0; i < 100; i++) {
-            skipDays();
+            if (!skipDays()) setWorld(worldNow() + 4 * 36e5);
             hapTick();
           }
           return [townLost(), allC().length > 0];
