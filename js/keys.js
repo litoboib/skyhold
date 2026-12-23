@@ -35,7 +35,7 @@ export function keyScene() {
     const e = document.getElementById(id);
     return !!(e && e.getClientRects().length);
   };
-  if (shown('journal')) return '';
+  if (shown('journal') || shown('taxdlg')) return '';
   if (R && shown('rcv')) return 'raid';
   if (IN && shown('icv')) return 'inside';
   // The town, Stonebridge (js/square3d.js).

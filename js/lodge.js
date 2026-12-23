@@ -7,6 +7,7 @@ import { S, allC, have, rand, save } from './core.js';
 import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
 import { worldNow } from './clock.js';
+import { taxHour } from './tax.js';
 /** @param {Champion} c */
 export function mood(c) {
   const h = c.hap ?? 50;
@@ -92,6 +93,7 @@ export function hapTick() {
       const r0 = c.rs ?? 50;
       c.rs = r0 + (50 - r0) * 0.03;
     });
+    taxHour(now - (n - 1 - i) * H);
   }
   save();
   return true;

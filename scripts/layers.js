@@ -51,6 +51,7 @@ module.exports = {
     'settings.js',
     'stonebridge.js',
     'tactics.js',
+    'tax.js',
     'town.js',
     'units.js',
     'wander.js',

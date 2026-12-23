@@ -60,8 +60,19 @@ interface HoldResident {
   declined?: number;
   quest?: { kind: string; goal: string; who?: string; done?: boolean; claimed?: boolean };
 }
+/** A champion's next tax bill (js/tax.js), in world time. */
+interface TaxBill {
+  /** when it is due */
+  at: number;
+  /** when the player was asked about it, a day before, because they were short... */
+  told?: number;
+  /** ...and the hours the town must still live before it can be too late */
+  hours?: number;
+}
 interface Champion {
   life?: HoldResident;
+  /** Missing for someone new, until the town's next hour. */
+  tax?: TaxBill;
   recoveringUntil?: number;
   /** World time until which they rest from a trip into the Mist: they cannot go on another. */
   restUntil?: number;
@@ -283,8 +294,11 @@ interface Save {
   /** happenings between champions */
   evts?: { t: number; a: string; b: string; txt: string }[];
   evNew?: string;
-  /** the fallen: name, role or class, the level they fell on (or town: fell defending it) */
-  fallen?: { n: string; r: string; L: number; town?: number }[];
+  /** the fallen: name, role or class, the level they fell on (or town: fell defending it; tax:
+   * could not pay it) */
+  fallen?: { n: string; r: string; L: number; town?: number; tax?: number }[];
+  /** Who the tax took (js/tax.js), by name, until the player has read it. */
+  taxGone?: string[];
   legendNew?: boolean;
   exp?: Expedition | null;
   lastExp?: string;

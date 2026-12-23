@@ -25,6 +25,10 @@ function champion(c) {
           (record(c.life.quest) && name(c.life.quest.goal) && name(c.life.quest.kind))))) &&
     (c.missedRuns == null || level(c.missedRuns, 3)) &&
     (c.restUntil == null || Number.isFinite(c.restUntil)) &&
+    (c.tax == null ||
+      (record(c.tax) &&
+        Number.isFinite(c.tax.at) &&
+        ['told', 'hours'].every(k => c.tax[k] == null || Number.isFinite(c.tax[k])))) &&
     (c.memories == null ||
       (Array.isArray(c.memories) &&
         c.memories.length <= 6 &&
@@ -92,7 +96,8 @@ export function validIsland(s) {
     !list(s.plots ?? [], plot)
   )
     return false;
-  const { lodge, def, exp, trip, tripReport } = s;
+  const { lodge, def, exp, trip, tripReport, taxGone } = s;
+  if (taxGone != null && !list(taxGone, name)) return false;
   if (trip != null && !(record(trip) && list(trip.team, name))) return false;
   if (
     tripReport != null &&

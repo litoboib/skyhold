@@ -867,6 +867,30 @@ export const TEXT = {
   'panel.relics': 'Dungeon relics: {list}',
   'raid.firstClear': 'First clear! Special reward: {relic} ×{n}.',
 
+  // ---------- the tax (js/tax.js, js/taxview.js) ----------
+  'tax.title': 'Tax day is near',
+  'tax.town': 'The town has ◆ {n}',
+  'tax.about':
+    'Everyone pays the town {n} crystals every {days} days. Whoever cannot pay on the day dies, for good.',
+  'tax.wage':
+    'A day’s work earns {n}. Until the day, the town can still pay from a champion’s page.',
+  'tax.short': '{n} of {due} crystals missing · {left} left',
+  'tax.noWork': 'No work',
+  'tax.tooMuch': 'A day’s work is not enough',
+  'tax.help': 'Town pays {n}',
+  'tax.helpFor': 'The town pays {n} crystals for {name}',
+  'tax.helpAll': 'Pay for everyone: {n}',
+  'tax.findWork': 'Find them work',
+  'tax.card': '◆ {n} short · {left}',
+  'tax.page': 'Tax: {n} crystals missing, {left} left.',
+  'tax.gone': 'Lost to the tax',
+  'tax.goneNames':
+    '{names} could not pay the tax, and faded into the Mist for good. Their gear is in the stash.',
+  'tax.read': 'Go on',
+  'tax.news.paid': 'The town took in {n} crystals in tax.',
+  'tax.news.helped': 'The town paid {n} crystals of tax for {name}.',
+  'tax.news.died': '{name} could not pay the tax.',
+
   // ---------- inside buildings (js/interior.js) ----------
   'in.lodge': 'Champion lodge',
   'in.guard': 'Guardhouse',
@@ -1145,6 +1169,7 @@ export const TEXT = {
   'wander.argued': 'argued with {name} in the square',
   'wander.chatted': 'stopped to chat with {name}',
   'units.fellTown': 'fell defending the town',
+  'units.fellTax': 'could not pay the tax',
   'units.fellOn': 'fell on level {level}',
   'synth.dissolvedOne': '{n} champion dissolved into ✨ {gain} star essence.',
   'synth.dissolvedMany': '{n} champions dissolved into ✨ {gain} star essence.',

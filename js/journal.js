@@ -1,4 +1,5 @@
 // The journal is a native modal so touch, tab order and Escape stay inside it.
+import { t } from './text.js';
 import { S, allC, save, RUN } from './core.js';
 import { byId } from './dom.js';
 import { relV, relLab } from './relationships.js';
@@ -87,7 +88,7 @@ function journalPage(message = '') {
           const h = j.honors.find(x => x.name === f.n);
           return card(
             '✦ ' + f.n,
-            `<p>${esc(f.r)} · ${f.town ? 'Town defense' : 'Level ' + f.L} · ${h?.wins ?? '—'} wins</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? '🕯 Remembered' : button('honor', 'Gather for a funeral', f.n)}`,
+            `<p>${esc(f.r)} · ${f.tax ? t('units.fellTax') : f.town ? 'Town defense' : 'Level ' + f.L} · ${h?.wins ?? '—'} wins</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? '🕯 Remembered' : button('honor', 'Gather for a funeral', f.n)}`,
           );
         })
         .join('');

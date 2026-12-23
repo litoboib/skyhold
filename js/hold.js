@@ -3,6 +3,7 @@ import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
+import { taxNeed } from './tax.js';
 
 export const origins = {
   Cheerful: [
@@ -187,14 +188,15 @@ export function socialHour(time) {
     } else if (hr < 6 || hr >= 22) p.activity = 'Sleeping';
     else if (hr === 7 || hr === 18) {
       p.activity = 'Eating';
-      if (p.coin > 0) {
+      // (Nobody spends what they need for their tax: js/tax.js.)
+      if (p.coin > 0 && !taxNeed(c, 1)) {
         p.coin--;
         c.hap = Math.min(100, (c.hap ?? 50) + 1);
       }
     } else if (hr === 10 || hr === 16) {
       p.activity = 'Training';
       p.training = Math.min(100, p.training + 1);
-    } else if (hr === 14 && p.coin >= 4 && !p.room) {
+    } else if (hr === 14 && p.coin >= 4 && !p.room && !taxNeed(c, 4)) {
       p.activity = 'Shopping';
       p.coin -= 4;
       furnish(p, ['Reading lamp', 'Fern', 'Woven rug'][c.name.length % 3]);

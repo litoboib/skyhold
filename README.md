@@ -772,6 +772,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   hooks.js          Signals from the rules to the screens: redraw, sound, battle HUD, effects
   core.js           Rules: the dice, the save and loading it, resource checks, RUN (a battle runs)
   clock.js          Rules: the world clock (a game day is one real hour of play; stops while away)
+  tax.js            Rules: the tax: each champion's bill, the last day, who can pay and who dies
+  taxview.js        The tax on screen: the mark on a card, the question that stops the world
   savecheck.js      Checks a save is sound before migration and writing
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
   settings.js       The player's settings (SET), kept between visits
