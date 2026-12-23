@@ -72,7 +72,10 @@ module.exports = {
         // (Married a moment ago: b has not moved in yet.)
         Object.assign(a.life, { partner: b.name, married: true });
         Object.assign(b.life, { partner: a.name, married: true });
-        synth([a.name, c.name]);
+        // (dissolve, not synth: in a page that name is also the synthesizer's own part of it.)
+        dissolve(a);
+        dissolve(c);
+        save();
         return [S.quarter.homes[0].who[0] === b.name, isHome(b), homeCost(1)];
       });
       eq(r, [true, true, 0], 'the houses');
