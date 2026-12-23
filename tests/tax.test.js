@@ -111,7 +111,14 @@ module.exports = {
         await page.evaluate(() => addEventListener('click', () => window.hits++));
         const leave = page.locator('#taxdlg [data-tax=leave]'),
           box = await leave.boundingBox();
-        await leave.click();
+        // (at once, before the browser tells that the question has closed)
+        await leave.evaluate(
+          (b, at) => {
+            b.click();
+            document.elementFromPoint(at.x, at.y).click();
+          },
+          { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+        );
         ok(!(await isOpen(page)), 'still open');
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         eq(await page.evaluate(() => window.hits), 1, 'the second tap went through');

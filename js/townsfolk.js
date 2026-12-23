@@ -36,7 +36,7 @@ export const FOLK = {
 export const HAUNTS = /** @type {Record<string, [number, number]>} */ ({
   Cheerful: [40, 8.5],
   Kind: [80, 8.5],
-  Curious: [110, 9],
+  Curious: [112, 13.4],
   Calm: [330, 8],
   Loner: [250, 17.5],
   Shy: [225, 17],
