@@ -167,27 +167,31 @@ function repairButton(items, all) {
   if (!cost) return '';
   return `<button class="cta" id="${all ? 'repairEquipped' : 'repairItem'}" ${UI.busy || S.res.gold < cost ? 'disabled' : ''}>${t(all ? 'wear.all' : 'wear.one', { cost })}</button>${all && items.some(lowCondition) ? invHint(t('wear.low')) : ''}`;
 }
-export function invActs(/** @type {Champion} */ c) {
+export const invActs = (/** @type {Champion} */ c) =>
+  repairButton(Object.values(c.eq || {}), true) + pickedActs(c);
+// The picked piece, what can be done with it, and what the last tap did ('' when there is neither).
+function pickedActs(/** @type {Champion} */ c) {
   const it = UI.isel
     ? UI.isel.src === 'inv'
       ? (c.inv || [])[UI.isel.i]
       : S.stash[UI.isel.i]
     : null;
-  return `${repairButton(Object.values(c.eq || {}), true)}${
+  return `${
     it
       ? itemLine(it, c) +
+        '<div class="pacts">' +
         repairButton([it], false) +
         (UI.isel?.src === 'inv'
           ? (isCon(it)
               ? it.k === 'potion'
-                ? `<button class="cta" id="rt" style="margin-top:6px">${t('inv.return')}</button>`
+                ? `<button class="cta" id="rt">${t('inv.return')}</button>`
                 : ''
-              : `<button class="cta" id="eq" style="margin-top:6px">${t('inv.equip')}</button>`) +
-            `<button class="cta" id="st2" style="margin-top:6px">${t('inv.toStash')}</button>`
-          : `<button class="cta" id="gv" style="margin-top:6px">${t('inv.give', { name: c.name })}</button>`)
+              : `<button class="cta" id="eq">${t('inv.equip')}</button>`) +
+            `<button class="cta" id="st2">${t('inv.toStash')}</button>`
+          : `<button class="cta" id="gv">${t('inv.give', { name: c.name })}</button>`) +
+        '</div>'
       : ''
-  }
- ${UI.imsg ? invHint(UI.imsg) : ''}`;
+  }${UI.imsg ? invHint(UI.imsg) : ''}`;
 }
 export const potionBtn = (/** @type {Champion} */ c) =>
   S.res.potion >= 1
@@ -197,14 +201,15 @@ export const potionBtn = (/** @type {Champion} */ c) =>
 export function invHtml(c) {
   ensureInv(c);
   S.stash = S.stash || [];
-  const { pager, cells } = stashView();
+  const { pager, cells } = stashView(),
+    picked = pickedActs(c);
   return `<h2 style="margin:14px 0 6px">${t('inv.equipment')}</h2><div class="slots">${SLOTS.map(([s, l]) => slotBtn(c, s, l)).join('')}</div>
  <h2 style="margin:14px 0 6px">${t('inv.title', { n: c.inv.filter(Boolean).length })}</h2><div class="slots five">${c.inv.map(bagBtn).join('')}</div>
  ${potionBtn(c)}
  <h2 style="margin:14px 0 6px">${t('inv.stash', { n: S.stash.length })}</h2>${
    S.stash.length ? `${pager}<div class="slots five">${cells}</div>` : invHint(t('inv.stashEmpty'))
  }
- ${invActs(c)}`;
+ ${repairButton(Object.values(c.eq || {}), true)}${picked ? `<div class="gact">${picked}</div>` : ''}`;
 }
 // Makes the gear buttons in root work (the champion page's Gear tab, or the Inventory screen).
 export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
@@ -217,6 +222,13 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
       emit('redraw');
     };
   ensureInv(c); // already done for the sheet just drawn
+  // Shows the picked piece: its buttons come into view on a short screen (in the Inventory; on a
+  // champion's page they stay at the bottom of the screen, .gact in css/champs.css).
+  const picked = () => {
+    UI.imsg = '';
+    emit('redraw');
+    if (UI.isel) U.querySelector('.dact')?.scrollIntoView({ block: 'nearest' });
+  };
   // Nobody can hand gear to, or take it from, someone who is out of the town.
   const away = () => {
     if (!isOut(c.name)) return false;
@@ -242,8 +254,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
           c.inv[i] && !(UI.isel && UI.isel.src === 'inv' && UI.isel.i === i)
             ? { src: 'inv', i }
             : null;
-        UI.imsg = '';
-        emit('redraw');
+        picked();
       }),
   );
   U.querySelectorAll('[data-h]').forEach(
@@ -251,8 +262,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
       (b.onclick = () => {
         const i = Number(b.dataset.h);
         UI.isel = UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? null : { src: 'st', i };
-        UI.imsg = '';
-        emit('redraw');
+        picked();
       }),
   );
   U.querySelectorAll('[data-q]').forEach(

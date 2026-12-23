@@ -490,8 +490,38 @@
   white-space: nowrap;
 }
 .stash-pages button {
+  scroll-margin: 8px;
   flex: 1 1 auto;
   min-width: 0;
+/* What can be done with the picked piece: side by side where there is room. */
+.pacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.pacts .cta {
+  flex: 1 1 calc(110px * var(--ts, 1));
+  margin-top: 6px;
+}
+/* On a champion's page (invview.js invHtml) the piece's words and buttons stay at the bottom of the
+   screen while the bag and the stash scroll above them. */
+.gact {
+  position: sticky;
+  bottom: -12px; /* over the strip #game leaves under its last line (css/last.css) */
+  z-index: 2;
+  margin: 8px -12px 0;
+  padding: 0 12px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 14px rgba(0, 0, 0, 0.18);
+}
+.gact > div:first-child {
+  max-height: 34dvh;
+  overflow-y: auto;
+}
+.gact .cta {
+  padding: 10px 6px;
+}
   padding: 0 4px;
   font-size: calc(13px * var(--ts, 1));
 }
