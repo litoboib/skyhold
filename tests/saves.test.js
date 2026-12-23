@@ -12,6 +12,7 @@ module.exports = {
         save();
         const s = JSON.parse(localStorage.getItem('skyhold'));
         delete s.v;
+        s.res.gold = 100; // (the town's money in those days)
         return { raw: JSON.stringify(s), n: s.champs.length };
       });
       await reloadWith(page, before.raw);
