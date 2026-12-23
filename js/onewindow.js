@@ -37,9 +37,10 @@ export function oneWindow() {
     };
     others.postMessage(me);
   }
-  // Another window has saved the town, or did while this one was put away.
+  // Another window has saved the town, or did while this one was put away. (After a reload, word of
+  // the last save of the page that was left can still come in: that is the town opened here.)
   window.addEventListener('storage', e => {
-    if (e.key === 'skyhold' && e.newValue) stop();
+    if (e.key === 'skyhold' && e.newValue && !ownsTown()) stop();
   });
   window.addEventListener('pageshow', e => {
     if (e.persisted && !ownsTown()) stop();
