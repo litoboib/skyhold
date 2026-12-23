@@ -558,14 +558,14 @@ defend the town keep their post.
 ## Homes
 
 The rules are in `js/homes.js`, the plan in `docs/proposals/INN_QUARTER.md`. The first party home
-after all 7 days brings a page from a lost diary, which opens the Inn Quarter for good (`S.quarter`,
-missing until then). From then on The Inn has a page (`js/homesview.js`) with its six houses. The
-player chooses a house and who moves in, answers a clear question, and the town pays 1,500 crystals.
-Nobody buys by themselves. A married couple moves in together. A home costs nothing a night; those
-who live in one still eat from the pantry. It is theirs for life: after a death the husband or wife
-keeps it, and with nobody left it stays the town's, to give to someone else for nothing. Whoever has a home
-pays no night at the inn (`elsewhere()`), leaves their bed there to someone else, and their mood
-moves toward 90.
+after all 7 days brings a page from a lost diary, which opens the Inn Quarter for good
+(`S.quarter`, missing until then). From then on The Inn has a page (`js/homesview.js`) with its six
+houses. The player chooses a house and who moves in, answers a clear question, and the town pays
+1,500 crystals. Nobody buys by themselves. A married couple moves in together. A home costs nothing
+a night; those who live in one still eat from the pantry. It is theirs for life: after a death the
+husband or wife keeps it, and with nobody left it stays the town's, to give to someone else for
+nothing. Whoever has a home pays no night at the inn (`elsewhere()`), leaves their bed there to
+someone else, and their mood moves toward 90.
 
 ## The tax and the jail
 
@@ -585,12 +585,13 @@ The rules are `js/tax.js` (`TAX`) and `js/jail.js` (`JAIL`); the screens are `js
   and in hours the town has lived. Whoever is out on a trip settles when they are home, with a day
   to do it.
 - **In jail** (`c.jail`) a champion does nothing, pays nothing, eats nothing and needs no bed.
-  `isOut()` counts them among those nobody can call on; `isAway()` means only a trip. The town can pay the debt at any time (the jail's page at the Town Hall) and they
-  walk free, with their next bill 30 days later.
+  `isOut()` counts them among those nobody can call on; `isAway()` means only a trip. The town can
+  pay the debt at any time (the jail's page at the Town Hall) and they walk free, with their next
+  bill 30 days later.
 - **After 30 days** they are synthesized like anyone the player dissolves (`dissolve()` in
-  `js/units.js`), for good, the main character too. That is noted beside the save like a death, so no refused save or older
-  copy brings them back. The town news warns a week before, and the
-  world stops for a last question a day before.
+  `js/units.js`), for good, the main character too. That is noted beside the save like a death, so
+  no refused save or older copy brings them back. The town news warns a week before, and the world
+  stops for a last question a day before.
 - With **everyone in jail** the portal calls someone at once, whatever it holds.
 
 ## Town wandering

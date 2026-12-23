@@ -219,7 +219,7 @@ module.exports = {
         SET.t3d = false;
         saveSet();
         allC().forEach(c => Object.assign(c, { star: 1, fl: 30 }));
-        S.res.essence = 5000;
+        S.res.essence = S.manaCrystals = 5000;
         save();
         noteDeath(S.bench[0], { L: 1, by: 'fight' });
         while (!(await second.lines()).length) await new Promise(r => setTimeout(r, 20));

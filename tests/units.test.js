@@ -446,7 +446,7 @@ module.exports = {
           return [allC().some(c => c.name === n), f.n, f.by, byId('main').textContent];
         }, name);
         eq(r.slice(0, 3), [false, name, 'rite'], 'buried');
-        ok(r[3].includes(name + ', your hero, has fallen'), 'the town hears of its hero');
+        ok(r[3].includes(name + ', your hero, is gone for good'), 'the town hears of its hero');
         ok(
           await page.evaluate(
             n => JSON.parse(localStorage.getItem('skyhold')).champs.some(c => c.name === n),
@@ -463,7 +463,7 @@ module.exports = {
           return [
             allC().some(c => c.name === n),
             S.fallen.map(f => f.n + ' ' + f.by),
-            byId('main').textContent.split(n + ', your hero, has fallen').length - 1,
+            byId('main').textContent.split(n + ', your hero, is gone for good').length - 1,
           ];
         }, name);
         eq(again, [false, [name + ' rite'], 1], 'dead after the app is opened again, told once');
