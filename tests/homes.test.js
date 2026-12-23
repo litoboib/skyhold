@@ -28,7 +28,7 @@ const panel = page =>
     draw();
     return !!document.querySelector('[data-act="openhm"]');
   });
-// What sticks out past the sides, or gives a finger less than 40 by 40 pixels.
+// What sticks out past the sides, gives a finger less than 40 by 40 pixels, or is no plain line.
 const misfits = page =>
   page.evaluate(() => {
     const out = [],
@@ -37,6 +37,7 @@ const misfits = page =>
       side = box.getBoundingClientRect();
     if (box.scrollWidth > box.clientWidth) out.push('scrolls sideways');
     if (ask.open && ask.scrollHeight > ask.clientHeight) out.push('the question scrolls');
+    if (/homes\.|[{}]/.test(box.textContent || '')) out.push('a line is missing a part');
     for (const e of box.querySelectorAll('*')) {
       const r = e.getBoundingClientRect(),
         what = e.className + ' ' + e.textContent?.trim().slice(0, 20);
