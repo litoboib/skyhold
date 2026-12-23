@@ -10,7 +10,7 @@ import { SUPPORT } from './skills.js';
 import { BAG, CONSUMABLE, ENCHANT } from './gear.js';
 import { BREAK, RAID } from './dungeons.js';
 import { AILMENTS, FXCOL } from './monsters.js';
-import { rand, S } from './core.js';
+import { RUN, rand, S } from './core.js';
 import { newItem, gradeName } from './inventory.js';
 import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
@@ -452,7 +452,7 @@ export function raidCamp() {
   emit('mist:step');
 }
 export function raidStep(dt) {
-  if (!R || R.over) return;
+  if (!R || R.over || RUN.hold || RUN.closed) return;
   R.t += dt;
   for (const k in R.buff) R.buff[k] = Math.max(0, R.buff[k] - dt);
   for (const k in R.debuff) R.debuff[k] = Math.max(0, R.debuff[k] - dt);

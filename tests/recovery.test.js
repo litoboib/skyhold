@@ -1,6 +1,7 @@
 // Storage fault injection uses real saves and the browser's storage API. Each test has
 // an isolated context, so neither the planted damage nor the mocks reach other tests.
 const { withPage, reloadWith, started, eq, ok } = require('./lib');
+const PHONE = { width: 640, height: 360 };
 
 module.exports = {
   'automatic recovery preserves a death without an intervening reload': () =>
@@ -272,6 +273,129 @@ module.exports = {
         );
       },
     ),
+
+  'a phone that keeps nothing says so at the start, and the game can still be played': () =>
+    withPage(
+      {
+        viewport: PHONE,
+        init: () => {
+          Storage.prototype.setItem = () => {
+            throw new DOMException('full', 'QuotaExceededError');
+          };
+          indexedDB.open = () => {
+            throw new DOMException('no', 'SecurityError');
+          };
+        },
+      },
+      async page => {
+        ok(await page.isVisible('#save-warning'), 'told before the town is founded');
+        const line = await page.textContent('#save-message');
+        ok(/does not let Skyhold save/.test(line), line);
+        const r = await page.evaluate(async () => {
+          SET.t3d = false;
+          S.heroAsked = true;
+          summon();
+          save();
+          fight(1);
+          cancelAnimationFrame(R.raf);
+          R.units[1].saved = 1;
+          raidHurtUnit(R.units[1], 1e9, R.gobs[0], '');
+          raidStep(0.05);
+          await new Promise(r => setTimeout(r, 100));
+          const t = R.t;
+          raidStep(0.05);
+          return R.t > t;
+        });
+        ok(r, 'the fight goes on: there is no saved town to go back to');
+      },
+    ),
+
+  'a death the phone will not save stops the fight until it can, and says so over it': () =>
+    withPage({ viewport: PHONE, touch: true, seed: 'unsaved' }, async page => {
+      const name = await page.evaluate(() => {
+        SET.t3d = false;
+        saveSet();
+        S.heroAsked = true;
+        summon();
+        save();
+        fight(1);
+        window.put = Storage.prototype.setItem;
+        Storage.prototype.setItem = () => {
+          throw new DOMException('full', 'QuotaExceededError');
+        };
+        window.second2 = second.set;
+        second.set = async () => false;
+        const u = R.units[1];
+        u.saved = 1;
+        raidHurtUnit(u, 1e9, R.gobs[0], '');
+        return u.name;
+      });
+      await page.waitForSelector('#save-warning:not([hidden])');
+      await page.waitForFunction(() => RUN.hold);
+      const line = await page.textContent('#save-message');
+      ok(line.includes(name) && /Try again/.test(line), line);
+      eq(
+        await page.evaluate(() => {
+          const b = document.getElementById('save-retry').getBoundingClientRect(),
+            at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+          return [at?.id, b.height >= 40, b.right <= innerWidth && b.x >= 0 && b.y >= 0];
+        }),
+        ['save-retry', true, true],
+        'the button is over the battle and can be tapped',
+      );
+      const still = async () => {
+        const t = await page.evaluate(() => R.t);
+        await page.waitForTimeout(400);
+        return (await page.evaluate(() => R.t)) === t;
+      };
+      ok(await still(), 'the fight waits');
+      await page.tap('#save-retry');
+      ok(
+        (await still()) && (await page.isVisible('#save-warning')),
+        'nothing changed: it still waits',
+      );
+      await page.evaluate(() => (Storage.prototype.setItem = window.put));
+      await page.tap('#save-retry');
+      ok(!(await still()), 'the fight goes on');
+      ok(!(await page.isVisible('#save-warning')), 'the message is gone');
+      eq(
+        await page.evaluate(() => JSON.parse(localStorage.getItem('skyhold')).slain.map(s => s.n)),
+        [name],
+        'the death is saved',
+      );
+    }),
+
+  'opened twice, the older window stops and the newer one plays': () =>
+    withPage({ viewport: PHONE }, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        saveSet();
+        S.heroAsked = true;
+        summon();
+        save();
+        document.getElementById('town').click();
+      });
+      const other = await page.context().newPage();
+      await other.goto(page.url());
+      await started(other);
+      ok(await page.isVisible('#stopped'), 'the older window says it has stopped');
+      ok(!(await other.isVisible('#stopped')), 'the newer one plays');
+      eq(
+        await page.evaluate(() => {
+          S.res.wood = 77;
+          return [save(), JSON.parse(localStorage.getItem('skyhold')).res.wood === 77];
+        }),
+        [false, false],
+        'nothing in the older one is saved',
+      );
+      ok(await other.evaluate(() => save()), 'the newer one saves');
+      // "Play here instead": the other way round.
+      await page.click('#stopped-go');
+      await page.waitForFunction(() => document.getElementById('stopped')?.hidden);
+      await started(page);
+      ok(await other.isVisible('#stopped'), 'now the other one has stopped');
+      ok(await page.evaluate(() => save()), 'this one plays');
+    }),
 
   'a stale tab cannot replace progress written since it loaded': () =>
     withPage(async page => {

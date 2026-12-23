@@ -31,7 +31,7 @@ export function bury(dead, how) {
     names = now.map(c => c.name),
     stays = (/** @type {string} */ n) => !names.includes(n);
   if (!now.length) return now;
-  for (const n of names) noteDeath(/** @type {Champion} */ (living.get(n)), how, !isSlain(n));
+  for (const n of names) noteDeath(/** @type {Champion} */ (living.get(n)), how, isSlain(n));
   S.fallen = (S.fallen || []).concat(
     now.map(c => ({ n: c.name, r: c.cls || ROLE[c.role], ...how })),
   );

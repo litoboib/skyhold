@@ -94,6 +94,9 @@ async function fights({ n, seed }) {
     put(k, v);
   };
   second.set = async (k, line) => (other === 'ok' ? keep(k, line) : false);
+  let onUnsaved = () => {};
+  if (!window.listens) on('death:unsaved', names => window.listens(names));
+  window.listens = names => onUnsaved(names);
   const KEYS = ['skyhold', 'skyhold-good', 'skyhold-deaths'],
     disk = () => KEYS.map(k => localStorage.getItem(k)),
     names = xs => xs.map(c => c.name).sort(),
@@ -138,8 +141,10 @@ async function fights({ n, seed }) {
       start = roll(stop + 1);
     for (const u of r.units) if (roll(2)) u.hp = u.max = 30 + roll(80);
     if (kind === 'trip' && !roll(3)) for (const u of r.units) u.hunger = roll(3);
-    withBattle(r, () => {
-      for (let q = 0; q < stop && !r.over; q++) {
+    let warned = '';
+    onUnsaved = names => (warned = names);
+    for (let q = 0; q < stop && !r.over; q++) {
+      withBattle(r, () => {
         if (q === start) {
           old = disk();
           first =
@@ -154,9 +159,15 @@ async function fights({ n, seed }) {
         if (!roll(90) && u && !u.dead) raidHurtUnit(u, 1e4, r.gobs[0], roll(2) ? 'ail' : '');
         raidStep(0.1);
         watch(r);
-      }
-    });
-    await null;
+      });
+      // A death the save did not take: the fight waits for the second place's answer.
+      if (RUN.hold) for (let k = 0; k < 9; k++) await null;
+      if (RUN.hold) break;
+    }
+    // It stops for good only when neither place takes the note, and says for whom.
+    const alone = [...gone].filter(n => !sure.has(n));
+    if (RUN.hold !== alone.length > 0 || (RUN.hold && !alone.includes(warned)))
+      bad.push([i, kind, trouble, 'held: ' + RUN.hold, 'warned: ' + warned, alone].join(' | '));
     did.fights++;
     if (!r.over) did.cut++;
     // Closed. Whoever was seen to fall must be gone; everyone else must live.

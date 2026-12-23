@@ -102,12 +102,12 @@ export function tripLeave() {
 export function tripRun(smooth = false) {
   const r = run,
     m = r.mist;
-  // Paused in the field: what is owed waits too.
-  if (watching() && !r.speed) return;
+  // Paused in the field, or until a death is written down: what is owed waits too.
+  if ((watching() && !r.speed) || RUN.hold) return;
   const now = worldNow();
   m.owed = (m.owed || 0) + Math.max(0, now - m.at) / 1000 / CLOCK.speed;
   m.at = now;
-  for (let n = 0; n < TRIP.burst && !r.over && m.owed > 1e-6; n++) {
+  for (let n = 0; n < TRIP.burst && !r.over && !RUN.hold && m.owed > 1e-6; n++) {
     if (!smooth && m.owed < TRIP.step - 1e-6) break;
     const dt = Math.min(TRIP.step, m.owed);
     m.owed -= dt;

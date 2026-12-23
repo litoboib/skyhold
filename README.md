@@ -820,6 +820,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
+  onewindow.js      One window plays at a time: an older one stops when the game is opened again
   store.js          Skin store
   map.js            The Map screen: building panels, build bar, actions
   sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
@@ -897,8 +898,13 @@ the copy too. There are no selectable restore points, manual imports or exports.
 - If only the recovery copy fails, the main save succeeded. Retry to restore
   backup protection. Skyhold tries to discard the outdated copy to avoid reviving
   fallen champions.
-- Use one tab at a time. If another tab has changed the town, Skyhold refuses
-  to overwrite it. Reopening loads the saved progress and loses unsaved changes.
+- One window plays at a time (`js/onewindow.js`). When the game is opened again,
+  the older window stops and saves nothing more; **Play here instead** loads the
+  town there and stops the other one.
+- Every death is written down the moment it happens (`js/deathnote.js`): in room
+  kept free beside the save, and in a second storage that confirms each write.
+  The notes are read as the game opens, and whoever is named in one is buried.
+  If nothing at all accepts the note, the fight stops until **Try again** works.
 - Open newer saves in an up-to-date version. This version leaves those saves alone.
 - Both copies live on this device. Clearing site data or losing the device can
   remove both. Automatic recovery cannot undo that.

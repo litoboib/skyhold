@@ -9,8 +9,10 @@
 // A living champion must never die by mistake. A note counts only for the one champion with the
 // same number and name in the town with the same number; numbers are never given twice. A damaged
 // note is ignored. When in doubt, the champion lives.
-import { S, allC, ownsTown } from './core.js';
-import { on } from './hooks.js';
+//
+// While neither place has taken the note, nor the save the death, the fight waits (RUN.hold).
+import { RUN, S, allC, ownsTown } from './core.js';
+import { emit, on } from './hooks.js';
 import { second, store } from './platform.js';
 
 /**
@@ -67,12 +69,24 @@ function livesIn(/** @type {Save | null} */ s, /** @type {DeathNote} */ d) {
 /** The notes not crossed out yet. @type {DeathNote[]} */
 let open = [];
 let room = false; // the free room is there
+/** The notes neither place has taken yet, with the champion alive in the save. @type {DeathNote[]} */
+let unkept = [];
+let told = false; // the player knows of them
+const wait = () => {
+  RUN.hold = unkept.length > 0;
+  if (!RUN.hold && told) {
+    told = false;
+    emit('death:unsaved', '');
+  }
+};
 const writeRoom = () =>
   store.set(KEY, open.length ? open.map(seal).join('\n').padEnd(ROOM) : ''.padEnd(ROOM));
 /** Reads the notes beside the save, as the game opens. @returns {DeathNote[]} */
 export function readNotes() {
   const text = store.get(KEY);
   room = (text?.length || 0) >= ROOM;
+  unkept = [];
+  wait();
   open = (text || '')
     .split('\n')
     .map(l => unseal(l.trimEnd()))
@@ -81,6 +95,8 @@ export function readNotes() {
 }
 // Crossed out once the save and its backup both show the death (or have no such town any more).
 on('save:done', () => {
+  unkept = [];
+  wait();
   const good = open.length ? store.read('skyhold-good') : null;
   // (The backup is the same text, or gone: anything else is an older town.)
   if (good !== null && good !== store.read('skyhold')) return;
@@ -91,7 +107,15 @@ on('save:done', () => {
 });
 
 // ---------- the second place ----------
-const keep = (/** @type {DeathNote} */ d) => second.set(d.t + ' ' + d.c, seal(d));
+async function keep(/** @type {DeathNote} */ d) {
+  if (await second.set(d.t + ' ' + d.c, seal(d)))
+    unkept = unkept.filter(o => o.t !== d.t || o.c !== d.c);
+  else if (unkept.length) {
+    told = true;
+    emit('death:unsaved', unkept.map(o => o.n).join(', '));
+  }
+  wait();
+}
 /**
  * The notes in the second place, a moment after the game opened. Those that no saved copy of the
  * town needs any more are crossed out. (Not at once: a save may reach the disk minutes later.)
@@ -115,14 +139,27 @@ export async function laterNotes() {
 
 // ---------- writing ----------
 /**
- * Champion c has died: the note is written before anything else happens. beside: also in the room
- * beside the save (not when the save already has the death). Gives whether that worked, and the
- * second place's answer. A window whose town is no longer the saved one writes nothing.
- * @param {Champion} c @param {Death} how @param {boolean} [beside]
+ * Champion c has died: the note is written before anything else happens. again: they have a note
+ * already, and only the second place's is renewed. A window whose town is no longer the saved one
+ * writes nothing. Where no town was ever saved there is nothing to go back to: the fight goes on.
+ * @param {Champion} c @param {Death} how @param {boolean} [again]
  */
-export function noteDeath(c, how, beside = true) {
-  if (!S.id || !c.id || !ownsTown()) return { kept: false, later: Promise.resolve(false) };
+export function noteDeath(c, how, again = false) {
+  if (!S.id || !c.id || !ownsTown()) return;
   const d = { t: S.id, c: c.id, n: c.name, at: Date.now(), how };
-  if (beside && !open.some(o => o.t === d.t && o.c === d.c)) open.push(d);
-  return { kept: beside && (room = writeRoom()), later: keep(d) };
+  if (!again) {
+    if (!open.some(o => o.t === d.t && o.c === d.c)) open.push(d);
+    room = writeRoom();
+    if (!room && store.read('skyhold') !== null) unkept.push(d);
+  }
+  wait();
+  keep(d);
+}
+/** The player has made room: tries the notes that were refused again. */
+export function retryNotes() {
+  if (!unkept.length) return;
+  room = writeRoom();
+  if (room) unkept = [];
+  unkept.forEach(keep);
+  wait();
 }
