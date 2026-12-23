@@ -151,7 +151,6 @@ module.exports['without 3D the map offers the same talk with whoever is strollin
       SET.t3d = false;
       S.heroAsked = true;
       summon();
-      S.res.gold = 5000;
       summonOne();
       S.bench[0].idle = { k: 'wander', h: 3 };
       S.bench[0].hap = 40;

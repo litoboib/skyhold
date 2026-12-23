@@ -2,6 +2,7 @@
 import { t } from './text.js';
 import { AMEN, MEALS } from './buildings.js';
 import { S, afford, have, save } from './core.js';
+import { spend } from './money.js';
 import { UI } from './dom.js';
 import { allUnits } from './units.js';
 import { ico } from './unitsview.js';
@@ -164,11 +165,10 @@ export function bindLodge(el) {
             UI.busy ||
             L.lv >= 5 ||
             S.unlocked - 1 < 10 * (n - 1) ||
-            !afford(c) ||
-            L.hp < lodgeMax(L)
+            L.hp < lodgeMax(L) ||
+            !spend(c)
           )
             return;
-          for (const r in c) S.res[r] -= c[r];
           L.lv = n;
           L.hp += 100;
           UI.lmsg = t('lodge.upgraded', { n });

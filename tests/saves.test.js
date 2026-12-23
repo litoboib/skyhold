@@ -37,7 +37,7 @@ module.exports = {
       });
       await reloadWith(page, raw);
       const after = await page.evaluate(() => {
-        S.res.gold += 100;
+        S.res.wood += 100;
         save();
         return [saveProblem, localStorage.getItem('skyhold')];
       });

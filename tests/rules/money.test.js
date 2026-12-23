@@ -1,5 +1,6 @@
-// Mana crystals: the town's money and each champion's purse (js/money.js).
-const { withGame, eq } = require('./lib');
+// Mana crystals: the town's money, each champion's purse, prices, and what brings crystals in
+// (js/money.js). Gold is gone (docs/proposals/NEXT_DECISIONS.md, 3).
+const { withGame, eq, ok } = require('./lib');
 
 module.exports = {
   'the town and a champion pay only what they have, and money never goes below nothing': () =>
@@ -9,8 +10,10 @@ module.exports = {
         const c = S.champs[0];
         S.manaCrystals = 0;
         resident(c).coin = 0;
-        townGain(10);
+        townGain(20);
         townGain(-5);
+        townGain(NaN);
+        townGain(Infinity);
         earn(c, 4);
         earn(c, NaN);
         return [
@@ -20,5 +23,259 @@ module.exports = {
       });
       eq(r[0], [false, 10, true, 6, false, false], 'the town');
       eq(r[1], [false, 4, true, 1, false, 1], 'a champion');
+    }),
+  'half of all the town receives fills the portal, and no odd crystal is lost': () =>
+    withGame(async game => {
+      const r = await game.evaluate(() => {
+        const out = [];
+        S.manaCrystals = 0;
+        for (const n of [10, 7, 7, 1, 1, 1]) {
+          townGain(n);
+          out.push([townMoney(), portal().held]);
+        }
+        return out;
+      });
+      eq(
+        r,
+        [
+          [5, 5],
+          [9, 8],
+          [12, 12],
+          [13, 12],
+          [13, 13],
+          [14, 13],
+        ],
+        'the town’s, the portal’s',
+      );
+    }),
+  'a price is paid whole or not at all': () =>
+    withGame(async game => {
+      const r = await game.evaluate(() => {
+        S.res.wood = 20;
+        S.manaCrystals = 2;
+        const short = [spend({ wood: 20, crystals: 3 }), S.res.wood, S.manaCrystals];
+        S.manaCrystals = 3;
+        return [short, [spend({ wood: 20, crystals: 3 }), S.res.wood, S.manaCrystals]];
+      });
+      eq(
+        r,
+        [
+          [false, 20, 2],
+          [true, 0, 0],
+        ],
+        'short by one crystal, then enough',
+      );
+    }),
+  'every gold price is a fifth in crystals, rounded up': () =>
+    withGame(async game => {
+      const r = await game.evaluate(() => {
+        // What each thing cost in gold.
+        const wrong = [],
+          same = (what, now, gold) => {
+            if (now !== Math.ceil(gold / 5)) wrong.push([what, now, gold]);
+          };
+        const B = { workshop: 15, smithy: 10, apoth: 20, memorial: 10, tower: 60 };
+        for (const k in BLD)
+          for (let l = 0; l < 10; l++)
+            same(k + ' ' + l, bcost(k, l).crystals || 0, Math.round((B[k] || 0) * 1.5 ** l));
+        for (let n = 2; n <= 5; n++) same('inn ' + n, lodgeCost(n).crystals, 120 * (n - 1));
+        for (let n = 1; n <= 5; n++) same('wall ' + n, wallCost(n).crystals, 20 * n);
+        const F = { lamp: 6, shelf: 10, couch: 20, rug: 25, statue: 15 };
+        for (const f in FURNITURE) same(f, FURNITURE[f].cost.crystals || 0, F[f] || 0);
+        [200, 400, 800, 1500, 3000].forEach((g, i) =>
+          same('promotion ' + (i + 1), PROMOTE[i + 1].cost.crystals, g),
+        );
+        const K = { stoneguard: 150, bloom: 150, ember: 150, starweave: 200, hexmoth: 200 };
+        for (const s of SKINS) same(s.id, s.p, K[s.id] || 250);
+        for (let p = 1; p < 200; p++)
+          same('rune at power ' + p, enchCost({ p }).crystals, Math.round(20 + 3 * p));
+        same('retraining a mage', RETRAIN, 80);
+        for (let d = 0; d <= 100; d += 5)
+          same(
+            'repair to ' + d,
+            repairCost([
+              { k: 'helm', durability: d },
+              { k: 'chest', durability: d },
+            ]),
+            Math.ceil((200 - 2 * d) / 25),
+          );
+        // Nothing asks for gold any more, and nothing holds any.
+        const asks = JSON.stringify([
+          BLD,
+          FURNITURE,
+          PROMOTE,
+          ENCHANT,
+          WANDER,
+          RESI,
+          RESN,
+          fresh(),
+        ]);
+        return [wrong, /gold/i.test(asks)];
+      });
+      eq(r, [[], false], 'prices that differ, and any gold left');
+    }),
+  'the trader pays by the same rule, and buying to sell again gains nothing': () =>
+    withGame(async game => {
+      await game.found(0);
+      const r = await game.evaluate(() => {
+        const all = () => townMoney() + portal().held;
+        S.manaCrystals = 1000;
+        S.res.herbs = 0;
+        const start = all();
+        let sales = 0;
+        // Thirty days of a trader who buys every pair on offer and sells all they can.
+        for (let day = 0; day < 30; day++) {
+          for (let i = 0; i < 40; i++) {
+            townAction('buy', null, null, 'herbs');
+            if (townAction('sell', null, null, 'herbs').startsWith('Sold')) sales++;
+          }
+          setWorld(worldNow() + 864e5);
+        }
+        const traded = all() - start;
+        // One day's selling of goods the town already had: ten at once, a fifth of the gold.
+        S.res.wood = 100;
+        const worth = quote('wood').pays,
+          had = all(),
+          told = [townAction('sell', null, null, 'wood'), townAction('sell', null, null, 'wood')];
+        return [traded < 0, sales > 0, all() - had === worth, S.res.wood, told[0] !== told[1]];
+      });
+      eq(r, [true, true, true, 90, true], 'trading in a circle, and one day of selling');
+    }),
+  'a practice bout pays nothing, however often the button is pressed': () =>
+    withGame(async game => {
+      await game.found(2);
+      const r = await game.evaluate(() => {
+        const c = S.champs[0];
+        resident(c).coin = 0;
+        for (let day = 0; day < 7; day++) {
+          for (let i = 0; i < 3; i++) townAction('train', c);
+          setWorld(worldNow() + 864e5);
+        }
+        return [purse(c), c.life.training, townMoney() + portal().held];
+      });
+      eq(r, [0, 7, 0], 'purse, training, the town');
+    }),
+  'only a dungeon win pays crystals; turning back at once does not': () =>
+    withGame({ seed: 'pay' }, async game => {
+      await game.found(0);
+      const r = await game.evaluate(() => {
+        const all = () => townMoney() + portal().held,
+          play = (win, back) => {
+            const before = all();
+            fight(1);
+            raidFinish(win, back);
+            raidForget();
+            RUN.busy = false;
+            return all() - before;
+          };
+        return [play(false, true), play(true, false)];
+      });
+      // (42 gold for the goblin town before.)
+      eq(r, [0, 9], 'crystals');
+    }),
+  'strollers and patrols find goods, never money': () =>
+    withGame({ seed: 'finds' }, async game => {
+      await game.found(4);
+      const r = await game.evaluate(() => {
+        S.res.food = 1e6;
+        S.def.guards = S.bench.slice(0, 2).map(c => ({ n: c.name, pat: true }));
+        S.portal = { held: 0 };
+        for (let h = 0; h < 24 * 60; h++) {
+          S.breakQ = 0;
+          setWorld(worldNow() + 36e5);
+          hapTick();
+        }
+        const goods = Object.keys(S.def.found).sort();
+        return [townMoney() + portal().held, goods, S.wlog.some(e => e.f), 'gold' in S.res];
+      });
+      eq(r, [0, ['stone', 'wood'], true, false], 'crystals, what patrols found, strollers’ finds');
+    }),
+  'a third of what a trip brings goes to its survivors in equal parts, the rest to the town': () =>
+    withGame({ seed: 'share' }, async game => {
+      await game.found(0);
+      const r = await game.evaluate(() => {
+        const out = [];
+        for (const [n, k] of [
+          [150, 3],
+          [151, 3],
+          [100, 1],
+          [8, 3],
+          [0, 2],
+        ]) {
+          S.manaCrystals = 0;
+          S.portal = { held: 0 };
+          for (const c of S.champs) resident(c).coin = 0;
+          const each = tripPay(n, S.champs.slice(0, k));
+          out.push([each, S.champs.map(purse), townMoney() + portal().held]);
+        }
+        return out;
+      });
+      eq(
+        r,
+        [
+          [16, [16, 16, 16], 102],
+          [16, [16, 16, 16], 103],
+          [33, [33, 0, 0], 67],
+          [0, [0, 0, 0], 8],
+          [0, [0, 0, 0], 0],
+        ],
+        'each survivor’s part, the purses, the town with its portal',
+      );
+    }),
+  'the pay reaches those who came home, and a lost party brings nothing': () =>
+    withGame({ seed: 'home' }, async game => {
+      await game.found(0);
+      const r = await game.evaluate(() => {
+        const out = [];
+        for (const win of [true, false]) {
+          S.res.food = 60;
+          S.manaCrystals = 0;
+          S.portal = { held: 0 };
+          for (const c of allC()) {
+            delete c.restUntil;
+            resident(c).coin = 0;
+          }
+          fight(1, { region: 'woods' });
+          const run = R;
+          run.mist.crystals = 90;
+          // One falls on the first trip; nobody comes back from the second.
+          (win ? run.units.slice(0, 1) : run.units).forEach(u => {
+            u.hp = 0;
+            u.dead = true;
+          });
+          raidFinish(win);
+          raidForget();
+          RUN.busy = false;
+          const q = S.tripReport;
+          out.push([q.crystals, q.share, allC().map(purse), townMoney() + portal().held]);
+        }
+        return out;
+      });
+      eq(
+        r,
+        [
+          [90, 15, [15, 15], 60],
+          [0, 0, [], 0],
+        ],
+        'home, then lost',
+      );
+    }),
+  'monsters in the Mist carry about a sixth of what they did, and bosses always carry theirs': () =>
+    withGame({ seed: 'carry' }, async game => {
+      await game.found(0);
+      const r = await game.evaluate(() => {
+        S.res.food = 60;
+        fight(1, {});
+        let sum = 0;
+        for (let i = 0; i < 200; i++) {
+          giveCrystals(R);
+          sum += R.gobs.reduce((n, g) => n + g.crystals, 0);
+        }
+        const bosses = R.gobs.filter(g => g.boss).map(g => g.crystals);
+        return [sum / 200, bosses, R.gobs.every(g => Number.isInteger(g.crystals))];
+      });
+      // Before: 1 to 4 each and three times as many for a boss, 292 in all.
+      ok(r[0] > 50 && r[0] < 70, 'crystals out there at the start: ' + r[0]);
+      eq(r.slice(1), [[12, 12], true], 'bosses, and whole crystals');
     }),
 };

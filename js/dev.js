@@ -11,12 +11,14 @@ import { R, maybeDefend, raidFinish } from './raid.js';
 import { T3 } from './town3d.js';
 import { draw } from './ui.js';
 import { worldNow } from './clock.js';
+import { townGain } from './money.js';
 
 function devPanel() {
   // Each shortcut: a label and what it does. Returns a line saying what happened.
   const ACTS = {
     'Resources +500': () => {
       for (const k of Object.keys(S.res)) S.res[k] += 500;
+      townGain(1000); // half of it fills the portal
       return 'Every resource +500.';
     },
     'Summon a champion': () => {
