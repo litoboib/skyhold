@@ -397,8 +397,14 @@ module.exports = {
         document.dispatchEvent(new Event('visibilitychange'));
         window.dispatchEvent(new Event('pagehide'));
         save();
+        // Word of a save from the page that was left, coming in late.
+        window.dispatchEvent(new StorageEvent('storage', { key: 'skyhold', newValue: '{}' }));
       });
-      eq([await seen(), await page.isHidden('#game')], [['newest', 'lset'], true], 'no way in');
+      eq(
+        [await seen(), await page.isHidden('#game'), await page.isHidden('#stopped')],
+        [['newest', 'lset'], true, true],
+        'no way in',
+      );
       const fits = () =>
         page.evaluate(() => {
           const n = byId('lnote').getBoundingClientRect(),
@@ -415,11 +421,9 @@ module.exports = {
       }
       // The website's answer, for the button alone.
       let answer = r => r.abort();
-      await page.route('**/index.html', r =>
+      await page.route(page.url(), r =>
         r.request().isNavigationRequest() ? r.continue() : answer(r),
       );
-      const url = page.url();
-      if (!url.endsWith('index.html')) throw new Error('unexpected address ' + url);
       await page.tap('#newest');
       await says('No connection');
       answer = r => r.fulfill({ contentType: 'text/html', body: 'Welcome to the hotel' });

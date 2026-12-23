@@ -2,7 +2,7 @@
 // other, and someone who fell in one would still live in the other. So a window that opens says
 // so, and any older one stops: nothing in it moves or is saved again. A tap there opens the town
 // afresh, and the other window stops.
-import { RUN, closeTown, ownsTown } from './core.js';
+import { RUN, closeTown, ownsTown, saveProblem } from './core.js';
 import { clockPause } from './clock.js';
 import { UI, byId } from './dom.js';
 import { newNumber } from './platform.js';
@@ -40,7 +40,8 @@ export function oneWindow() {
   // Another window has saved the town, or did while this one was put away. (After a reload, word of
   // the last save of the page that was left can still come in: that is the town opened here.)
   window.addEventListener('storage', e => {
-    if (e.key === 'skyhold' && e.newValue && !ownsTown()) stop();
+    // (Nothing is played here while the town needs a newer version: js/newest.js.)
+    if (e.key === 'skyhold' && e.newValue && saveProblem !== 'newer' && !ownsTown()) stop();
   });
   window.addEventListener('pageshow', e => {
     if (e.persisted && !ownsTown()) stop();

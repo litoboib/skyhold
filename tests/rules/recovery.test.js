@@ -37,4 +37,25 @@ module.exports = {
       });
       eq(failures, [], 'all structural errors recovered');
     }),
+  'a recovery copy from a newer version is left alone, and so is the older town beside it': () =>
+    withGame(async game => {
+      const r = await game.evaluate(() => {
+        S.res.gold = 17;
+        save();
+        const town = localStorage.getItem('skyhold') + ' ',
+          copy = JSON.stringify({ ...JSON.parse(town), v: SAVE_V + 1 }) + ' ';
+        localStorage.setItem('skyhold', town);
+        localStorage.setItem('skyhold-good', copy);
+        setS(load() || fresh());
+        finishLoad();
+        const saved = save();
+        return [
+          saveProblem,
+          saved,
+          localStorage.getItem('skyhold') === town,
+          localStorage.getItem('skyhold-good') === copy,
+        ];
+      });
+      eq(r, ['newer', false, true, true], 'both as they were');
+    }),
 };

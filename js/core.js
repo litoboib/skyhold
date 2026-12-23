@@ -145,6 +145,13 @@ function parseIsland(raw) {
     return null;
   }
 }
+function fromNewer(/** @type {string} */ raw) {
+  try {
+    return JSON.parse(raw)?.v > SAVE_V;
+  } catch {
+    return false;
+  }
+}
 function archiveDamage() {
   if (archivePending === null) return true;
   if (!store.set('skyhold-broken', archivePending)) return false;
@@ -162,9 +169,17 @@ export function load() {
     return null;
   }
   const current = parseIsland(primary);
-  if (current || saveProblem === 'newer') return current;
-
+  if (saveProblem === 'newer') return null;
   const backup = store.read('skyhold-good');
+  if (current) {
+    // A copy from a newer version beside it may know of deaths this town does not, and playing on
+    // would write over it: that is for the newest version to settle.
+    if (backup && backup !== primary && fromNewer(backup)) {
+      saveProblem = 'newer';
+      return null;
+    }
+    return current;
+  }
   if (backup === undefined) {
     primary = undefined;
     warn('read');
