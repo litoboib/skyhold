@@ -127,33 +127,6 @@ module.exports = {
       });
       eq(r, [[], false], 'prices that differ, and any gold left');
     }),
-  'the trader pays by the same rule, and buying to sell again gains nothing': () =>
-    withGame(async game => {
-      await game.found(0);
-      const r = await game.evaluate(() => {
-        const all = () => townMoney() + portal().held;
-        S.manaCrystals = 1000;
-        S.res.herbs = 0;
-        const start = all();
-        let sales = 0;
-        // Thirty days of a trader who buys every pair on offer and sells all they can.
-        for (let day = 0; day < 30; day++) {
-          for (let i = 0; i < 40; i++) {
-            townAction('buy', null, null, 'herbs');
-            if (townAction('sell', null, null, 'herbs').startsWith('Sold')) sales++;
-          }
-          setWorld(worldNow() + 864e5);
-        }
-        const traded = all() - start;
-        // One day's selling of goods the town already had: ten at once, a fifth of the gold.
-        S.res.wood = 100;
-        const worth = quote('wood').pays,
-          had = all(),
-          told = [townAction('sell', null, null, 'wood'), townAction('sell', null, null, 'wood')];
-        return [traded < 0, sales > 0, all() - had === worth, S.res.wood, told[0] !== told[1]];
-      });
-      eq(r, [true, true, true, 90, true], 'trading in a circle, and one day of selling');
-    }),
   'a practice bout pays nothing, however often the button is pressed': () =>
     withGame(async game => {
       await game.found(2);

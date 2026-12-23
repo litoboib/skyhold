@@ -519,8 +519,13 @@ are the owner's (docs/proposals/ECONOMY.md); those with no table of their own ar
 - **Trips into the mist** are the main income: monsters there carry crystals (`TRIP.crystals` in
   `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three). A third goes to the
   survivors' purses in equal parts, the rest to the town. A lost party brings nothing.
-- **Dungeon wins and chests**, goods sold to the trader and small finds pay a little. Practice
-  bouts pay nothing, and patrols and strollers find goods, never money.
+- **Dungeon wins and chests** and small finds pay a little. Practice bouts pay nothing, and patrols
+  and strollers find goods, never money.
+- **The market** (`js/market.js`, the journal's Market tab; numbers: `MARKET` in `js/economy.js`)
+  buys any amount of food, wood, stone and herbs. Each sale lowers that good's price by a fixed
+  share, so a hoard sold at once brings little, and each day the price wins back half of what it
+  lost: one champion working for the market earns the town about a day's pay (60). Buying always
+  costs more than selling can bring.
 - **The portal** (`js/portal.js`) calls a champion by itself once it holds the price (750 for each
   champion living in town, never less than 1,500) and the inn has a free bed. The Recruit screen
   shows what it waits for. With fewer than three champions free (`freeChampions()`) it draws 150
@@ -799,6 +804,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
+  market.js         The open market: prices that fall with every sale and come back by the day
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
   units.js          Champions: summoning and odds, stats, dungeon climb levels,

@@ -9,15 +9,13 @@ import {
   dayId,
   daySeason,
   visitor,
-  goods,
-  quote,
-  SELL,
   improvements,
   townAction,
 } from './hold.js';
 import { draw } from './ui.js';
 import { t } from './text.js';
-import { PAY } from './economy.js';
+import { MARKET, PAY } from './economy.js';
+import { buyCosts, goods, priceLevel, sellPays } from './market.js';
 import { townMoney } from './money.js';
 import { playMinLeft, worldNow } from './clock.js';
 const esc = x =>
@@ -117,12 +115,25 @@ function journalPage(message = '') {
       ) +
       goods
         .map(k => {
-          const { price, pays, supply } = quote(k),
-            lot = 2 * SELL,
-            n = Math.floor(S.res[k] || 0);
+          const n = Math.floor(S.res[k] || 0),
+            { buy, sell } = MARKET.lots,
+            offer = (/** @type {number} */ lot, /** @type {string} */ label) => {
+              const pay = sellPays(k, lot);
+              return button('sell', t(label, { lot, n: pay }), k + ' ' + lot, n < lot || !pay);
+            };
           return card(
-            k[0].toUpperCase() + k.slice(1) + ' · ' + n + ' owned',
-            `<small>${supply} pairs in stock</small><div>${button('buy', t('store.trade.buy', { n: price }), k, !supply || townMoney() < price)}${button('sell', t('store.trade.sell', { lot, n: pays }), k, n < lot || supply + SELL > 16)}</div>`,
+            t('store.trade.have', { goods: t('store.trade.' + k), n }),
+            `<small>${t('store.trade.level', { n: Math.round(100 * priceLevel(k)) })}</small><div class="trade">${offer(sell, 'store.trade.sell')}${offer(n, 'store.trade.all')}${buy
+              .map(lot => {
+                const cost = buyCosts(k, lot);
+                return button(
+                  'buy',
+                  t('store.trade.buy', { lot, n: cost }),
+                  k + ' ' + lot,
+                  townMoney() < cost,
+                );
+              })
+              .join('')}</div>`,
           );
         })
         .join('');
@@ -196,12 +207,14 @@ export function openJournal(page = 'Gazette') {
       tab = value || 'Gazette';
       return journalPage();
     }
-    const people = allC();
+    const people = allC(),
+      [what, lot] = j === 'buy' || j === 'sell' ? (value || '').split(' ') : [value];
     const message = townAction(
       j,
       people.find(c => c.name === first),
       people.find(c => c.name === second),
-      value,
+      what,
+      Number(lot),
     );
     journalPage(save() ? message : message + ' Check the save warning before leaving.');
   };

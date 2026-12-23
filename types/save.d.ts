@@ -236,11 +236,13 @@ interface Save {
   };
   /** This town had fallen before towns stopped falling: only a new one can be founded. */
   fell?: boolean;
+  /** The market (js/market.js), by good: how much of its full price was left (0 to 1) after the
+   * last sale, and the world's time then. */
+  market?: Record<string, { level: number; at: number }>;
   journal?: {
     vigilUntil?: number;
     rep: number;
     news: { day: number; line: string }[];
-    stock: Record<string, { day: number; left: number }>;
     decor: string[];
     honors: { name: string; wins: number; weapon: string; deed: string; held?: boolean }[];
     festival?: number;

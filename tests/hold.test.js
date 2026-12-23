@@ -27,7 +27,8 @@ module.exports = {
       }
       for (const key of ['accept', 'train', 'claim', 'room']) await press('[data-j=' + key + ']');
       await press('[data-value=Market]');
-      await press('[data-j=buy][data-value=wood]');
+      await press('[data-j=buy][data-value="wood 2"]');
+      await press('[data-j=sell][data-value="stone 10"]');
       await press('[data-value=Square]');
       await press('[data-j=build][data-value=garden]');
       await page.evaluate(() => {
@@ -54,14 +55,14 @@ module.exports = {
           return [
             a.life.coin,
             ledger().rep,
-            quote('wood').supply,
+            [S.res.wood, S.res.stone, S.market.stone.level < 1],
             a.life.married,
             b.life.married,
             ledger().decor,
             Object.values(S.furn).reduce((a, b) => a + b, 0),
           ];
         }),
-        [3, 3, 7, true, true, ['garden'], 1],
+        [75, 3, [35, 28, true], true, true, ['garden'], 1],
         'journal reload',
       );
     }),

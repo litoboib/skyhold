@@ -21,3 +21,28 @@ export const COST = {
   supper: 1,
   nook: 20, // a piece of furniture for their room, once
 };
+// The open market (js/market.js): the town sells as much as it likes, and buys as much as it can
+// pay. Every sale lowers that good's price by a fixed share, with no lower limit, so everything
+// sold in one go brings at most price × slow: selling a hoard at once brings little. Each day the
+// price wins back a share of what it has lost.
+export const MARKET = {
+  // price: what the first one brings when none was sold lately. slow: how many sold bring that
+  // down to about a third (37%). They follow what a champion makes in a day of work (75 food on a
+  // farm at first and 150 with practice, 6 herbs in a herb garden, about 4 wood and 4 stone on
+  // patrol), so that one champion working for the market earns the town about PAY.day once the
+  // price has settled.
+  goods: {
+    food: { price: 1.45, slow: 100 },
+    wood: { price: 13, slow: 8 },
+    stone: { price: 13, slow: 8 },
+    herbs: { price: 22, slow: 8 },
+  },
+  back: 0.5, // the share of what a price has lost that it wins back in a day
+  days: [0.9, 1, 1.1], // prices are a little lower or higher from one day to the next
+  // Buying costs this many times the full price, however much was sold; the visiting trader takes
+  // `guest` times that for their own good. The least that buying can cost (1.6 × 0.9 × 0.9 = 1.3)
+  // must stay above the most that selling can bring (1.1): nobody gets rich by buying and selling.
+  markup: 1.6,
+  guest: 0.9,
+  lots: { buy: [2, 10], sell: 10 }, // with one tap (selling: or everything)
+};

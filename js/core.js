@@ -111,6 +111,9 @@ const SAVE_STEPS = [
     if (s.def?.found) delete s.def.found.gold;
     if (s.wlog) s.wlog = s.wlog.filter(e => e?.e !== '🪙');
     if (s.tripReport) s.tripReport.crystals = 0;
+    // The trader's stock of the day: the market is open now (js/market.js) and starts afresh.
+    if (s.journal) delete s.journal.stock;
+    delete s.market;
     return s;
   },
 ];

@@ -33,6 +33,7 @@ module.exports = {
     'hold.js',
     'inventory.js',
     'lodge.js',
+    'market.js',
     'raid.js',
     'mist.js',
     'money.js',

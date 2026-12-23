@@ -137,6 +137,50 @@ module.exports = {
       });
       eq(worse, [], 'better off');
     }),
+  'a hoard of goods from before is worth no more than it was, at once or over a month': () =>
+    withGame(async game => {
+      const s = before(s => ({
+        res: { ...s.res, gold: 0, food: 10000, wood: 10000, stone: 10000, herbs: 10000 },
+        journal: {
+          ...{ rep: 0, news: [], decor: [], honors: [] },
+          stock: { wood: { day: 20000, left: 3 } },
+        },
+        market: { wood: { level: 1, at: 0 } },
+      }));
+      const [a] = await load2(game, JSON.stringify(s));
+      eq(a.town, 0, 'no money yet');
+      const r = await game.evaluate(() => {
+        const clean = [S.journal.stock, S.market],
+          all = () => townMoney() + portal().held;
+        for (const g of goods) sell(g, S.res[g] / 2);
+        const once = townMoney();
+        let was = 0;
+        for (let day = 0; day < 30; day++) {
+          for (const g of goods) sell(g, 100);
+          // The trader from before bought pairs, up to 16 of each good in stock, each for a little
+          // less than the pair before. They started every day with 8.
+          for (const [i, g] of goods.entries())
+            for (let supply = 8; supply < 16; supply++)
+              was +=
+                Math.max(
+                  3,
+                  4 +
+                    ((dayId() + i) % 3) +
+                    Math.floor((8 - supply) / 3) -
+                    (visitor()[2] === g ? 1 : 0),
+                ) - 2;
+          setWorld(worldNow() + 864e5);
+        }
+        return [clean, once, all(), 5 * was];
+      });
+      eq(r[0], [null, null], 'the trader’s stock is gone, and the market starts afresh');
+      // (The tax is 1,000 a month for each champion.)
+      ok(r[1] > 0 && r[1] < 300, 'sold at once, for the town: ' + r[1]);
+      ok(
+        r[2] < r[3],
+        `a month of selling: ${r[2]} crystals; the old trader’s gold is worth ${r[3]}`,
+      );
+    }),
   'a town that had fallen stays fallen, and one with gold for a champion does not fall': () =>
     withGame(async game => {
       const rows = [
