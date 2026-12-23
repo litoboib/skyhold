@@ -108,7 +108,8 @@ module.exports = {
       await withPage(PHONE, async page => {
         await newGame(page, 0);
         await page.evaluate(() => {
-          S.portal = { held: 50 }; // (the last ten seconds of the minute are enough)
+          // (The last ten seconds of the minute are enough.)
+          S.portal = { held: (SUMMON.least * 5) / 6 };
           fight(1);
           if (R.raf) cancelAnimationFrame(R.raf);
           for (const u of R.units) {
