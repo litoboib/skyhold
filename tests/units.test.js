@@ -1,6 +1,6 @@
 // Champion screens whose rules live in units.js: dissolving into essence, star promotion and the
 // "all lost" screen.
-const { withPage, newGame, ok, eq } = require('./lib');
+const { withPage, newGame, started, ok, eq } = require('./lib');
 const PHONE = { viewport: { width: 640, height: 360 }, touch: true, seed: 'units' };
 // Opens a champion's page as the player finds it, with everyone ready for promotion.
 const ready = () => {
@@ -320,6 +320,63 @@ module.exports = {
       });
       eq(r, [true, '', '', ''], 'they grieve; no goal needs the one who is gone; single');
     }),
+  'who dies in the promotion the player agreed to stays dead, even when the phone will not save it':
+    () =>
+      withPage(PHONE, async page => {
+        await newGame(page, 4);
+        await page.evaluate(ready);
+        const name = await page.evaluate(() => {
+          SET.t3d = false;
+          saveSet();
+          save();
+          PROMOTE[1].death = 100;
+          UI.tab = 'units';
+          UI.ugrid = false;
+          UI.usel = allUnits().findIndex(u => u.c.hero);
+          draw();
+          byId('promo').click();
+          // From now on the town itself cannot be written.
+          const set = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (k, v) {
+            if (/^skyhold(-good)?$/.test(k)) throw new DOMException('full', 'QuotaExceededError');
+            set.call(this, k, v);
+          };
+          return allUnits()[UI.usel].c.name;
+        });
+        ok(
+          /dies in 100 of 100/.test(await page.textContent('#askd')),
+          'the question gives the odds',
+        );
+        await answer(page, 'yes');
+        const r = await page.evaluate(n => {
+          UI.tab = 'town';
+          draw();
+          const f = S.fallen.at(-1);
+          return [allC().some(c => c.name === n), f.n, f.by, byId('main').textContent];
+        }, name);
+        eq(r.slice(0, 3), [false, name, 'rite'], 'buried');
+        ok(r[3].includes(name + ', your hero, has fallen'), 'the town hears of its hero');
+        ok(
+          await page.evaluate(
+            n => JSON.parse(localStorage.getItem('skyhold')).champs.some(c => c.name === n),
+            name,
+          ),
+          'alive in the saved town',
+        );
+        await page.reload();
+        await started(page);
+        const again = await page.evaluate(n => {
+          UI.view = 'game';
+          UI.tab = 'town';
+          draw();
+          return [
+            allC().some(c => c.name === n),
+            S.fallen.map(f => f.n + ' ' + f.by),
+            byId('main').textContent.split(n + ', your hero, has fallen').length - 1,
+          ];
+        }, name);
+        eq(again, [false, [name + ' rite'], 1], 'dead after the app is opened again, told once');
+      }),
   "the hero's death is told at once, and is no dungeon break": () =>
     withPage(PHONE, async page => {
       await newGame(page, 4);

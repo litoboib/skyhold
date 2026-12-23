@@ -468,6 +468,21 @@ module.exports = {
       const r = await game.evaluate(() => [S.id, ...allC().map(c => c.id)]);
       eq(r, was, 'the same after the app is opened again');
     });
+    // A town that has none yet gets the same ones each time it is opened, until they are saved:
+    // someone who falls after a start that failed (nothing is saved then) is known the next time.
+    const fresh = JSON.parse(storage.skyhold),
+      opened = async town => {
+        let ids;
+        await withGame({ storage: { skyhold: JSON.stringify(town) } }, async game => {
+          ids = await game.evaluate(() => [S.id, ...allC().map(c => c.id)]);
+        });
+        return ids;
+      };
+    for (const x of [fresh, ...fresh.champs, ...fresh.bench]) delete x.id;
+    const first = await opened(fresh);
+    eq(await opened(fresh), first, 'the same numbers for the same saved town');
+    const other = await opened({ ...fresh, pop: fresh.pop + 1 });
+    ok(!first.some(id => other.includes(id)), 'and others for any other town');
   },
 
   'a note is crossed out once the save and its backup show the death, later in the second place':

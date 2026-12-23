@@ -244,6 +244,8 @@ export function essOf(f) {
 // Dissolves the named reserve champions into star essence; returns what to tell the player.
 /** @param {string[]} names @returns {string} */
 export function synth(names) {
+  // (Someone may have been buried while the question waited.)
+  names = names.filter(nm => S.bench.some(c => c.name === nm));
   if (RUN.busy || !names.length) return '';
   let gain = 0;
   S.stash = S.stash || [];
@@ -251,7 +253,6 @@ export function synth(names) {
     gm = [];
   names.forEach(nm => {
     const i = S.bench.findIndex(c => c.name === nm);
-    if (i < 0) return;
     const f = S.bench[i];
     gm.push(...griefFor(nm, 0.5));
     partWays(f);

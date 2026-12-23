@@ -67,6 +67,7 @@ function livesIn(/** @type {Save | null} */ s, /** @type {DeathNote} */ d) {
 // ---------- the first place: beside the save ----------
 /** The notes not crossed out yet. @type {DeathNote[]} */
 let open = [];
+let known = false; // they have been read
 let room = false; // the free room is there
 /** The notes neither place has taken yet, with the champion alive in the save. @type {DeathNote[]} */
 let unkept = [];
@@ -83,6 +84,7 @@ const writeRoom = () =>
 /** Reads the notes beside the save, as the game opens. @returns {DeathNote[]} */
 export function readNotes() {
   const text = store.get(KEY);
+  known = true;
   room = (text?.length || 0) >= ROOM;
   unkept = [];
   wait();
@@ -145,6 +147,7 @@ export async function laterNotes() {
  */
 export function noteDeath(c, how, again = false) {
   if (!S.id || !c.id || !ownsTown()) return;
+  if (!known) readNotes(); // (an error stopped the start before that: never write over them)
   // (A short line: of a whole town defending itself, two names will do.)
   const short = { ...how, with: how.with?.slice(0, 2) },
     d = { t: S.id, c: c.id, n: c.name, at: Date.now(), how: short };

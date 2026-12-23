@@ -118,6 +118,10 @@ fallen cannot be filled in.
   more late in storing the save.
 - **The numbers** (`S.id`, and `id` on each champion) come from the device’s own dice, not from
   `rand()`. A town or champion without one gets it the next time the town is saved.
+  The first time a town from an older version is read, its numbers are made from its saved text, so
+  that a start that fails before saving gives the same ones the next time.
+- **“Keep playing anyway” after an error at the start** still saves nothing, but now says so, and
+  the notes work there too: whoever falls is buried when the game next opens.
 - **Someone buried by a note while out on a trip** lies down in it as well, so the game always opens.
 - **While no place has taken a death, `RUN.hold` stops every fight.** `js/onewindow.js` stops the
   older window.

@@ -907,6 +907,8 @@ the copy too. There are no selectable restore points, manual imports or exports.
   kept free beside the save, and in a second storage that confirms each write.
   The notes are read as the game opens, and whoever is named in one is buried.
   If nothing at all accepts the note, the fight stops until **Try again** works.
+- After an error at the start, **Keep playing anyway** saves nothing, and a message says so. Deaths
+  are written down all the same, so whoever falls then stays dead.
 - Open newer saves in an up-to-date version. This version leaves those saves alone.
 - Both copies live on this device. Clearing site data or losing the device can
   remove both. Automatic recovery cannot undo that.

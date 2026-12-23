@@ -137,7 +137,10 @@ function parseIsland(raw) {
       saveProblem = 'newer';
       return null;
     }
-    return validIsland(s) ? upgradeSave(s) : null;
+    if (!validIsland(s)) return null;
+    const town = upgradeSave(s);
+    if (numbers(town, 'old' + sum(raw))) dirty = true;
+    return town;
   } catch {
     return null;
   }
@@ -185,11 +188,24 @@ function mirror(raw) {
 }
 
 // The town and everyone in it have a number of their own, never given twice (a name may come back):
-// js/deathnote.js goes by it. Gives whether one was missing.
-function numbers() {
-  const all = [S, ...S.champs, ...(S.bench || [])].filter(x => typeof x.id !== 'string');
-  for (const x of all) x.id = newNumber();
+// js/deathnote.js goes by it. A town from an older version gets them as it is read, made from its
+// own saved text (from): should the start fail before they are saved, the next one gives the same,
+// and a death in between is still known. Gives whether one was missing.
+/** @param {Save} s @param {string} [from] */
+function numbers(s, from) {
+  const all = [s, ...s.champs, ...(s.bench || [])].filter(x => typeof x.id !== 'string');
+  all.forEach((x, i) => (x.id = from ? from + '-' + i : newNumber()));
   return all.length > 0;
+}
+// Two sums of 32 bits and the length: no two towns come out the same.
+function sum(/** @type {string} */ text) {
+  let a = 7,
+    b = 11;
+  for (let i = 0; i < text.length; i++) {
+    a = (Math.imul(a, 31) + text.charCodeAt(i)) | 0;
+    b = Math.imul(b ^ text.charCodeAt(i), 16777619);
+  }
+  return [a, b, text.length].map(n => (n >>> 0).toString(36)).join('-');
 }
 // Whether the town in this window is the one in the storage: not when another window has saved
 // since, nor while the storage or its save cannot be used.
@@ -213,7 +229,6 @@ export function closeTown() {
 // Commit only after migration, catch-up and the first draw have all succeeded.
 export function finishLoad() {
   loading = false;
-  if (saveProblem !== 'newer' && primary != null && numbers()) dirty = true;
   // A phone that keeps nothing (some private windows) says so before the town is founded.
   if (primary === null && !store.set('skyhold-try', '')) warn('none');
   store.remove('skyhold-try');
@@ -223,6 +238,10 @@ export function finishLoad() {
     else mirror(primary);
   }
 }
+
+// The player plays on after an error stopped the start: finishLoad() never came, so nothing is
+// saved (the fallen are still written down: js/deathnote.js), and they are told.
+export const halfStarted = () => loading && !warn('start');
 
 export function save() {
   if (saveProblem === 'newer') return false;
@@ -236,7 +255,7 @@ export function save() {
   if (actual === undefined) return warn('write');
   if (actual !== primary) return warn('changed');
   if (!archiveDamage()) return warn('write');
-  numbers();
+  numbers(S);
   emit('save:prepare');
   if (!validIsland(S)) return warn('invalid');
   const raw = JSON.stringify(S);

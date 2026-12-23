@@ -17,6 +17,8 @@ function stop() {
     UI.view = 'lobby';
     draw();
   }
+  // (A question or the journal would lie over the page and hold every tap.)
+  for (const d of document.querySelectorAll('dialog')) d.close();
   const page = byId('stopped');
   for (const e of document.body.children) if (e !== page) e.setAttribute('inert', '');
   page.hidden = false;
