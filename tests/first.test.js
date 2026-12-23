@@ -141,6 +141,25 @@ module.exports = {
       await page.tap('#ask [data-ask=yes]');
       eq(await page.evaluate(() => window.gone), 'Berit', 'the yes counted');
     }),
+  'the time left on the start screen goes down while it is open': () =>
+    withPage({ ...phone(SMALL), clock: true }, async page => {
+      const says = () => page.textContent('#lbreak');
+      await page.evaluate(() => {
+        S.heroAsked = true;
+        summon();
+      });
+      // Every half minute, not only when an hour strikes in town (then every screen is drawn again).
+      const said = [await says()];
+      for (let i = 0; i < 4; i++) {
+        await page.clock.fastForward(30000);
+        said.push(await says());
+      }
+      ok(
+        said.every(x => /Dungeon break in \d+d \d+h \d+m$/.test(x)),
+        said[0],
+      );
+      eq(new Set(said).size, 5, 'different every time: ' + said.join(', '));
+    }),
   'after a phone call the sound comes back with the next tap': () =>
     withPage(
       {

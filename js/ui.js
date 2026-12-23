@@ -86,12 +86,15 @@ function lobbyDraw() {
   g('ldot').hidden = !(
     Object.keys(BLD).some(k => afford(bcost(k, 0)) && !bldLocked(k)) || S.report
   );
-  g('lbreak').textContent =
+  // (.cdv: main.js keeps the time left right between draws.)
+  g('lbreak').innerHTML =
     wxNow().w.e +
     ' ' +
     wxNow().w.n +
     ' · ' +
-    (S.started && S.clearedAt ? t('lobby.breakIn', { left: left() }) : t('lobby.begin'));
+    (S.started && S.clearedAt
+      ? t('lobby.breakIn', { left: `<span class="cdv">${left()}</span>` })
+      : t('lobby.begin'));
 }
 function tabs() {
   const onUnits = UI.tab === 'units',
