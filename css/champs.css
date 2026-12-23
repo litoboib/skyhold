@@ -24,6 +24,7 @@
   color: #c9b89c;
 }
 #units.grid .mnote,
+#units.grid > .syp,
 .pwall .mnote {
   color: #c9b89c;
 }
@@ -137,11 +138,10 @@
   font-size: calc(10px * var(--ts, 1));
   letter-spacing: -1px;
 }
+/* A long name goes on under itself: never cut short. */
 .ccf b {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: calc(12.5px * var(--ts, 1));
   text-shadow: 0 1px 2px #000;
 }
@@ -236,9 +236,8 @@
 .cname b {
   margin-left: auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: right;
   font-size: calc(16px * var(--ts, 1));
 }
 .clv {
@@ -284,6 +283,13 @@
 }
 .cst b {
   color: #ffd34d;
+}
+.swno {
+  scroll-margin: 12px;
+  margin: 8px 0 0;
+  font-weight: 700;
+  font-size: calc(14px * var(--ts, 1));
+  color: var(--bad);
 }
 
 /* The Party screen (lobbymenu.js partyHtml): the five as cards, three above and two below, each
@@ -435,6 +441,7 @@
 }
 .dname b {
   display: block;
+  overflow-wrap: anywhere;
   font-size: calc(14px * var(--ts, 1));
 }
 .dname small {
@@ -476,8 +483,17 @@
 }
 .stash-pages {
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   font-variant-numeric: tabular-nums;
+}
+.stash-pages span {
+  white-space: nowrap;
+}
+.stash-pages button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: calc(13px * var(--ts, 1));
 }
 .stash-pages button:disabled {
   opacity: 0.5;

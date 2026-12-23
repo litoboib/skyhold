@@ -29,6 +29,8 @@ export const UI = {
   dbag: 'bag',
   stashPage: 0,
   imsg: '',
+  /** why the last swap into the party was refused */
+  swmsg: '',
   view: 'lobby',
   /** @type {string | number | null} */
   msel: null,

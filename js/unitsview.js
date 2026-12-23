@@ -13,7 +13,7 @@ import { invHtml } from './invview.js';
 import { recall, bondMul, relLab, relV } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
-import { aff, gLv, isOut } from './wildgate.js';
+import { aff, gLv, isOut, outTxt } from './wildgate.js';
 import { inMist, restLeft, trip } from './trip.js';
 import { mistStatus } from './mist.js';
 import { accOf, elInfo } from './combat.js';
@@ -120,7 +120,7 @@ export function unitsHtml() {
    .join(
      '',
    )}</div>${UI.utab === 'skins' ? skinsHtml(c) : UI.utab === 'skills' ? skillsHtml(c) : UI.utab === 'gear' ? invHtml(c) : UI.utab === 'social' ? socialHtml(c, row) : combatHtml(c, s, row, crit, acc, d) + promoHtml(c)}<button class="cta" id="sw" ${UI.busy || !(S.bench || []).length ? 'disabled' : ''}>${t(UI.usw ? 'units.cancelSwap' : x.loc === 'Reserve' ? (S.champs.length < PARTY_MAX ? 'units.add' : 'units.swapIn') : 'units.swapOut')}</button>
- <p style="font-size:calc(12.5px*var(--ts,1));color:var(--mute);margin:8px 0 0">${t(UI.usw ? (x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty') : 'units.statsNote')}</p></div>`;
+ ${UI.swmsg ? `<p class="swno" role="status">${UI.swmsg}</p>` : ''}<p style="font-size:calc(12.5px*var(--ts,1));color:var(--mute);margin:8px 0 0">${t(UI.usw ? (x.loc === 'Party' ? 'units.tapReserve' : 'units.tapParty') : 'units.statsNote')}</p></div>`;
 }
 /** @param {Champion} c */
 export function ico(c) {
@@ -280,7 +280,7 @@ export function combatHtml(c, s, row, crit, acc, d) {
           )
             .map(
               q =>
-                `<button class="chip ${c.el === q ? 'on' : ''}" data-el="${q}" ${c.el === q || S.res.gold < 80 || UI.busy ? 'disabled' : ''}>${ELS[q].e} ${ELS[q].n}</button>`,
+                `<button class="chip ${c.el === q ? 'on' : ''}" data-el="${q}" ${c.el === q || S.res.gold < 80 || UI.busy || isOut(c.name) ? 'disabled' : ''}>${ELS[q].e} ${ELS[q].n}</button>`,
             )
             .join('')}</div>`;
         })()
@@ -309,7 +309,8 @@ export function promoHtml(c) {
   const head = `<h2 style="margin:12px 0 6px">${t('promo.title')}</h2>`;
   const note = UI.promoMsg ? `<div class="dt" style="margin:0 0 8px">${UI.promoMsg}</div>` : '';
   if (!p) return head + note + `<p class="syp">${t('promo.max')}</p>`;
-  const can = p.ready && p.paid && !UI.busy,
+  const out = isOut(c.name),
+    can = p.ready && p.paid && !UI.busy && !out,
     ok = 100 - p.fail - p.death;
   return (
     head +
@@ -317,7 +318,8 @@ export function promoHtml(c) {
     `<p class="syp">${t('promo.needs', { from: c.star, to: c.star + 1, level: p.at, name: c.name, now: floorOf(c) >= p.at ? t('promo.done') : t('promo.now', { level: floorOf(c) }) })}</p>` +
     matsHtml(p.cost).replace(t('mats.need'), t('mats.attempt')) +
     `<p class="syp">${t('promo.chances', { ok, fail: p.fail, death: p.death })}</p>` +
-    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${UI.promoArm ? t('promo.confirm', { name: c.name }) : t('promo.go')}</button>`
+    `<button class="cta" id="promo" ${can ? '' : 'disabled'}>${UI.promoArm ? t('promo.confirm', { name: c.name }) : t('promo.go')}</button>` +
+    (out ? `<p class="syp">${outTxt(c)}</p>` : '')
   );
 }
 /** @param {Champion} c */

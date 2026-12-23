@@ -1,4 +1,4 @@
-import { recordLoss } from './hold.js';
+import { partWays, recordLoss } from './hold.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -254,6 +254,7 @@ export function synth(names) {
     if (i < 0) return;
     const f = S.bench[i];
     gm.push(...griefFor(nm, 0.5));
+    partWays(f);
     gain += essOf(f);
     Object.values(f.eq || {}).forEach(it => {
       if (it) S.stash.push(it);

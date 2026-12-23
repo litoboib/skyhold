@@ -355,6 +355,7 @@ function mistOffer(full) {
         </details></div><button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button>`);
 }
 let abandon = false;
+export const disarmFound = () => (abandon = false);
 const packing = {
   region: 'woods',
   fed: TRIP.days,

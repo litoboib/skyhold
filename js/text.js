@@ -390,7 +390,7 @@ export const TEXT = {
   'skills.craftAbout':
     'Trained on the job: a level per 24 hours worked, up to level 10. Current job: {job}.',
   'synth.about':
-    'Dissolve spare champions into ✨ star essence. Higher stars, better tiers and deeper climbs give more. Star essence will be used to promote champions in a later update.',
+    'Dissolve spare champions into ✨ star essence. Higher stars, better tiers and deeper climbs give more. Star essence pays for star promotions.',
   'synth.have': 'You have {n} star essence.',
   'synth.pick': 'Champions to dissolve',
   'synth.only': 'Only reserve champions can be dissolved. Summon more at The Inn.',
@@ -549,6 +549,7 @@ export const TEXT = {
   'hero.why.element': 'Choose an element.',
   'hero.why.skill': 'Choose a skill.',
   'hero.why.full': 'Your party and reserve are full. Make room first.',
+  'hero.lost': '{name}, your hero, has fallen. Your champions carry on without them.',
 
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
   'raid.unguarded':
@@ -953,6 +954,8 @@ export const TEXT = {
   'work.chef': 'Lodge chef',
   'work.exploring': 'Exploring the wilds',
   'work.isExploring': '{name} is out exploring the wilds.',
+  'work.noChange':
+    '{name} is out exploring the wilds. Their gear stays as it is until they are home.',
   'work.at': '{job} at the {place}',
   'work.free': 'None · free time: {what}',
   'work.gone': 'Building gone',
