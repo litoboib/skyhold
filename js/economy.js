@@ -5,7 +5,8 @@
 // the Mist, contracts, chests and dungeons pay is in dungeons.js (TRIP.crystals, TRIP.jobs,
 // DELVE.chestCrystals, DUNGEON.crystals).
 export const PAY = {
-  day: 60, // a day's work, from the townsfolk: half at noon and half at 5 pm
+  day: 60, // a day's work, from the townsfolk, in equal parts...
+  at: [12, 17], // ...at these hours: noon and 5 pm
   promise: 75, // a champion's promise fulfilled, once each
   well: 25, // the cache by the well
   tournament: 50, // the daily tournament's winner (while it is on hold nobody wins)

@@ -17,6 +17,8 @@ function town(coins) {
   const now = Date.now();
   Date.now = () => now;
   WANDER.find = WANDER.item = WANDER.cheer = LEISURE.spots.lodge.cheer = 0;
+  // No tax to save for: these cases look at the inn alone. (Both together: tests/rules/tax.test.js.)
+  TAX.due = 0;
   S.res.food = 5000;
   S.clearedAt = day(28, 0);
   S.hapT = day(1, 12);
@@ -262,7 +264,7 @@ module.exports = {
           skill: [cook.sk.cook, farmer.sk.farm, guard.sk.guard, resting.sk.farm],
           jobs: allC().map(c => hasJob(c.name)),
           strolling: freeChamps().map(c => c.name === idle.name),
-          gate: expEligible().length,
+          idle: freeReserve().length,
         };
       });
       ok(r.free, 'only the one without a job is offered another');
@@ -273,7 +275,7 @@ module.exports = {
       eq(r.skill, [12, 12, 12, 12], 'hours of practice');
       eq(r.jobs, [true, true, true, true, false], 'they keep their jobs');
       eq(r.strolling, [true], 'only the idle one has free time');
-      eq(r.gate, 1, 'the Wildgate takes only idle champions of the reserve');
+      eq(r.idle, 1, 'one of the reserve has nothing to do');
     }),
 
   'a day of work pays the same however late the hours come': () =>
@@ -333,7 +335,7 @@ module.exports = {
           [cook, farmer, guard, miller, watch].map(c => +fighting.includes(c.name)),
           jobs(),
         );
-        return { out, news: ledger().news.filter(n => /left their work/.test(n.line)).length };
+        return { out, news: ledger().news.filter(n => /work waits for them/.test(n.line)).length };
       });
       eq(r.out[0], [0, 0, 0, 1, 1], 'after entering the dungeon');
       eq(r.out[1], [0, 0, 0, 1, 1], 'after setting out');

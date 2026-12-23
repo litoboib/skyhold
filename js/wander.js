@@ -6,13 +6,13 @@ import { LEISURE, RESI, RESN, WANDER } from './life.js';
 import { RUN, S, pick, rand, rnd } from './core.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { bondPairs, clash } from './relationships.js';
-import { expEligible, hasJob, isOut } from './wildgate.js';
+import { freeReserve, hasJob, isOut } from './wildgate.js';
 import { worldNow } from './clock.js';
 
 // Champions with free time: whoever has no job, and the party only when it isn't fighting or out
 // in the Mist.
 export const freeChamps = () =>
-  expEligible().concat(
+  freeReserve().concat(
     RUN.busy ? [] : (S.champs || []).filter(c => !hasJob(c.name) && !isOut(c.name)),
   );
 // Free-time spots open right now (LEISURE in data.js).

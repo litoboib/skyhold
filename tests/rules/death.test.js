@@ -40,7 +40,7 @@ async function noted(kind = 'die') {
           raidStep(0.05);
         });
       else {
-        die(c, { L: 0, by: 'tax' });
+        die(c, { L: 0, by: 'rite' });
         save();
       }
       return { name: c.name, line: (await second.lines())[0] };
@@ -330,7 +330,7 @@ module.exports = {
           ],
           name,
         );
-        const by = kind === 'trip' ? 'trip' : 'tax';
+        const by = kind === 'trip' ? 'trip' : 'rite';
         eq(r, [false, [[name, by]], kind === 'trip' ? [false, true, false] : 0, 1], kind);
       });
       // The same from the second place, which answers a moment later.

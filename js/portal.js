@@ -18,10 +18,13 @@ export const portalPrice = () => Math.max(SUMMON.least, SUMMON.each * allC().len
 /** Nobody is left, and the portal is yet to bring someone. */
 export const townEmpty = () => !!S.started && !S.fell && !allC().length;
 /** What the portal waits for: how many crystals are missing, and why there is no bed ('' if one
- * is free, 'full', or 'wrecked'). A town with nobody in it always has a bed to offer. */
+ * is free, 'full', or 'wrecked'). A town with nobody in it always has a bed to offer; and with
+ * everyone in jail someone comes at once, or nobody could do anything about it. */
 export function portalWaits() {
   have(S.lodge);
-  const bed = !allC().length ? '' : S.lodge.hp <= 0 ? 'wrecked' : freeBeds() > 0 ? '' : 'full';
+  const free = freeChampions().length;
+  if (!free && allC().length) return { crystals: 0, bed: '' };
+  const bed = !free ? '' : S.lodge.hp <= 0 ? 'wrecked' : freeBeds() > 0 ? '' : 'full';
   return { crystals: Math.max(0, Math.ceil(portalPrice() - portal().held)), bed };
 }
 // What losing everyone does to the town, once: the pantry spoils and every building needs repair.
@@ -48,7 +51,7 @@ export function portalHour() {
   if (freeChampions().length < SUMMON.few && p.held < portalPrice()) p.held += SUMMON.draw / 24;
   const wait = portalWaits();
   if (wait.crystals || wait.bed) return;
-  p.held -= portalPrice();
+  p.held = Math.max(0, p.held - portalPrice());
   delete p.empty;
   p.came = newcomer().name;
 }

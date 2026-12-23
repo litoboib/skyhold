@@ -7,17 +7,21 @@ import { UI } from './dom.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
 import { matsHtml } from './map.js';
-import { pickNote } from './townview.js';
+import { pickNote, waitNote, waitTxt } from './townview.js';
+import { dropPost, waiting } from './posts.js';
 import { draw } from './ui.js';
+import { bindHall, hallTabs, jailHtml } from './jailview.js';
 import { dmul, gBonus, gSlots, guardEligible, wallCost } from './defenses.js';
 
 export function defHtml() {
+  if (UI.jail) return jailHtml();
   have(S.def);
   const D = S.def,
     sl = gSlots(),
     gs = D.guards,
+    aw = waiting('guard'),
     dm = Math.round((1 - dmul()) * 100);
-  let h = `<div class="sth"><h2 style="margin:0">${t('def.title')}</h2><button class="chip" id="dfb">${t('wild.backToTown')}</button></div><p class="syp">${t('def.intro')}</p>`;
+  let h = `<div class="sth"><h2 style="margin:0">${t('def.title')}</h2><button class="chip" id="dfb">${t('wild.backToTown')}</button></div>${hallTabs()}<p class="syp">${t('def.intro')}</p>`;
   if (UI.dmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.dmsg}</div>`;
   h += `<div class="lgs"><div><b>${t('walk.lv', { l: D.wall })}</b><small>${t('def.walls')}</small></div><div><b>−${dm}%</b><small>${t('def.breakDmg')}</small></div><div><b>${gs.length}/${sl}</b><small>${t('def.guards')}</small></div></div>`;
   h +=
@@ -28,7 +32,7 @@ export function defHtml() {
         on = UI.dsel === i ? 'on' : '';
       return c
         ? `<button class="ch ${on}" data-ds="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${t(g.pat ? 'def.patrol' : 'def.watch')} · +${Math.round(gBonus(c, g) * 100)}%</small></button>`
-        : `<button class="ch rm empty ${on}" data-ds="${i}"><div class="ic">🛡️</div><small>${t('def.post')}</small></button>`;
+        : `<button class="ch rm empty ${on}" data-ds="${i}"><div class="ic">🛡️</div><small>${waitTxt(aw[i - gs.length]) || t('def.post')}</small></button>`;
     }).join('') +
     '</div>';
   if (UI.dsel != null) {
@@ -38,7 +42,7 @@ export function defHtml() {
       h += `<div class="dt">${t(g.pat ? 'def.isPatrol' : 'def.isWatch', { name: c.name })}<button class="cta" data-da="mode">${t(g.pat ? 'def.toWatch' : 'def.toPatrol')}</button><button class="cta" data-da="fire">${t('def.relieve')}</button></div>`;
     else {
       const el = guardEligible();
-      h += `<div class="dt"><b>${t('def.choose')}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('def.goodGuards')} ${t('work.anyone')}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
+      h += `<div class="dt"><b>${t('def.choose')}</b>${waitNote(aw[UI.dsel - gs.length])}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('def.goodGuards')} ${t('work.anyone')}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
     }
   }
   const f = D.found || {},
@@ -65,8 +69,10 @@ export function bindDef(el) {
     UI.tab = 'town';
     UI.dsel = null;
     UI.dmsg = '';
+    UI.jail = false;
     draw();
   };
+  bindHall(el);
   el.querySelectorAll('[data-ds]').forEach(
     b =>
       (b.onclick = () => {
@@ -79,6 +85,7 @@ export function bindDef(el) {
   el.querySelectorAll('[data-dh]').forEach(
     b =>
       (b.onclick = () => {
+        dropPost(waiting('guard')[(UI.dsel ?? 0) - D.guards.length]?.n);
         D.guards.push({ n: b.dataset.dh, pat: false });
         UI.dmsg = t('def.posted', { name: b.dataset.dh });
         UI.dsel = null;

@@ -15,8 +15,10 @@ let last = 0;
 /** @type {(() => boolean)[]} */
 const holds = [];
 /**
- * The whole world stands still while fn says so: pausing a trip in the Mist (js/trip.js), or
- * holding the phone upright on it (js/raidscreen.js), must not let the town get ahead of it. @param {() => boolean} fn
+ * The whole world stands still while fn says so: pausing a trip in the Mist (js/trip.js) must
+ * not let the town get ahead of it, the question about the tax (js/taxview.js) waits for its
+ * answer, and a phone held upright shows only the page asking to turn it (js/main.js).
+ * @param {() => boolean} fn
  */
 export function clockHeld(fn) {
   holds.push(fn);
@@ -25,7 +27,7 @@ export function clockHeld(fn) {
 export function worldNow() {
   const real = Date.now();
   if (!S.wt) S.wt = real;
-  else if (last && !holds.some(fn => fn()))
+  else if (last && !holds.some(held => held()))
     S.wt += Math.min(Math.max(0, real - last), CLOCK.gap) * CLOCK.speed;
   last = real;
   return S.wt;

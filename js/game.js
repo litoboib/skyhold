@@ -24,6 +24,9 @@ import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
 import * as m_money from './money.js';
 import * as m_market from './market.js';
+import * as m_homes from './homes.js';
+import * as m_jail from './jail.js';
+import * as m_tax from './tax.js';
 import * as m_contracts from './contracts.js';
 import * as m_savecheck from './savecheck.js';
 import * as m_core from './core.js';
@@ -38,11 +41,14 @@ import * as m_inventory from './inventory.js';
 import * as m_relationships from './relationships.js';
 import * as m_lodge from './lodge.js';
 import * as m_lodgeview from './lodgeview.js';
+import * as m_homesview from './homesview.js';
 import * as m_town from './town.js';
 import * as m_portal from './portal.js';
+import * as m_posts from './posts.js';
 import * as m_townview from './townview.js';
 import * as m_wildgate from './wildgate.js';
-import * as m_wildgateview from './wildgateview.js';
+import * as m_gatehome from './gatehome.js';
+import * as m_guildview from './guildview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
 import * as m_burial from './burial.js';
@@ -98,6 +104,8 @@ import * as m_inside3dframe from './inside3dframe.js';
 import * as m_hero from './hero.js';
 import * as m_lobbymenu from './lobbymenu.js';
 import * as m_tripview from './tripview.js';
+import * as m_taxview from './taxview.js';
+import * as m_jailview from './jailview.js';
 import * as m_ask from './ask.js';
 import * as m_ui from './ui.js';
 import * as m_audio from './audio.js';
@@ -131,6 +139,9 @@ for (const m of [
   m_hold,
   m_money,
   m_market,
+  m_homes,
+  m_jail,
+  m_tax,
   m_contracts,
   m_savecheck,
   m_core,
@@ -145,11 +156,14 @@ for (const m of [
   m_relationships,
   m_lodge,
   m_lodgeview,
+  m_homesview,
   m_town,
   m_portal,
+  m_posts,
   m_townview,
   m_wildgate,
-  m_wildgateview,
+  m_gatehome,
+  m_guildview,
   m_defenses,
   m_defensesview,
   m_burial,
@@ -205,6 +219,8 @@ for (const m of [
   m_hero,
   m_lobbymenu,
   m_tripview,
+  m_taxview,
+  m_jailview,
   m_ask,
   m_ui,
   m_audio,

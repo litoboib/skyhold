@@ -4,7 +4,7 @@ const { withPage, newGame, started, ok, eq } = require('./lib');
 const PHONE = { viewport: { width: 640, height: 360 }, touch: true, seed: 'units' };
 // Opens a champion's page as the player finds it, with everyone ready for promotion.
 const ready = () => {
-  S.manaCrystals = 1000;
+  S.manaCrystals = 5000;
   S.res.essence = 5000;
   allC().forEach(c => Object.assign(c, { star: 1, fl: 30 }));
   UI.view = 'game';
@@ -310,18 +310,18 @@ module.exports = {
       const r = await page.evaluate(() => {
         const c = S.bench[0],
           say = () => byId('units').textContent;
-        S.exp = { team: [c.name], z: 'sp1', start: worldNow(), end: worldNow() + 9e9 };
+        S.trip = { team: [c.name] };
         UI.tab = 'units';
         UI.ugrid = false;
         UI.usel = S.champs.length;
         draw();
-        const out = [byId('promo').disabled, say().includes(t('work.isExploring', c))];
+        const out = [byId('promo').disabled, say().includes(t('trip.isOut', c))];
         UI.utab = 'gear';
         draw();
         document.querySelector('#units [data-q=main]').click();
         return [...out, UI.imsg.includes('Mist'), !!c.eq.main];
       });
-      eq(r, [true, true, false, true], 'button off, why, no word of the Mist, weapon kept');
+      eq(r, [true, true, true, true], 'button off, why, and their weapon stays');
     }),
   'a refused swap says why where it was asked for': () =>
     withPage(PHONE, async page => {
@@ -546,41 +546,6 @@ module.exports = {
         return out;
       });
       eq(bad, [], 'cut short');
-    }),
-  'someone gathering beyond the Wildgate is marked, like someone in the Mist': () =>
-    withPage(PHONE, async page => {
-      await newGame(page, 2);
-      const r = await page.evaluate(() => {
-        const [out, home] = S.bench;
-        S.exp = {
-          team: [out.name],
-          z: wildNow().z.id,
-          start: worldNow(),
-          end: worldNow() + 2.5 * 36e5,
-        };
-        UI.view = 'game';
-        const marks = q =>
-          [out, home].map(
-            c => document.querySelector(`${q} [aria-label="${c.name}"] .ccw`)?.textContent || '',
-          );
-        UI.tab = 'units';
-        UI.ugrid = true;
-        draw();
-        const grid = marks('#units');
-        UI.ugrid = false;
-        UI.usel = S.champs.length;
-        draw();
-        const page = document.querySelector('#units .cloc').textContent;
-        UI.tab = 'party';
-        draw();
-        return { grid, party: marks('#partyv'), page };
-      });
-      // (The town's clock runs on meanwhile: the hours are enough.)
-      for (const [where, [away, there]] of Object.entries({ Units: r.grid, Party: r.party })) {
-        ok(/^Exploring · 2h \d+m$/.test(away), `${where} card of the one away: ` + away);
-        eq(there, '', where + ' card of the one at home');
-      }
-      ok(/Exploring · 2h \d+m/.test(r.page), 'their page: ' + r.page);
     }),
   'a long name is never broken inside a word, at any text size or level': () =>
     withPage(PHONE, async page => {

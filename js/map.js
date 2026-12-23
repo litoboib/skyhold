@@ -9,23 +9,25 @@ import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
 import { RAID, TRIP } from './dungeons.js';
 import { COST } from './economy.js';
 import { RESI, RESN, WX, WXL } from './life.js';
-import { S, afford, allC, dur, have, save } from './core.js';
+import { S, afford, allC, have, save } from './core.js';
 import { UI } from './dom.js';
 import { wxNow } from './weather.js';
 import { floorOf, freeChampions, legendFree, shortHanded, starOdds } from './units.js';
 import { newTown } from './unitsview.js';
 import { INN, sleeps } from './lodge.js';
 import { lodgeArt } from './lodgeview.js';
+import { quarterOpen } from './homes.js';
+import { openHomes } from './homesview.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots, topLevel } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
-import { isOut, wildNow } from './wildgate.js';
+import { isOut } from './wildgate.js';
 import { portal, spend, stock, townMoney, townPay } from './money.js';
 import { portalPrice, portalWaits } from './portal.js';
 import { trip, tripWhy } from './trip.js';
 import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
-import { wildArt } from './wildgateview.js';
 import { dmul, gSlots, left } from './defenses.js';
+import { jailTab } from './jailview.js';
 import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
 import { atSpot } from './wander.js';
 import { WALK, walkersHtml, wanderPanel, wanderTalk } from './wanderview.js';
@@ -34,7 +36,6 @@ import { enterRoom } from './interior.js';
 import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
-import { worldNow } from './clock.js';
 import { placeSpots } from './stonebridge.js';
 import { mapPct, sbMapBind, sbMapHtml } from './sbmap.js';
 import { t3Want } from './town3d.js';
@@ -73,7 +74,7 @@ const ART = {
     '<rect x="24" y="64" width="52" height="5" rx="2" fill="#6f6c80"/><ellipse cx="50" cy="40" rx="22" ry="28" fill="#2a2146" stroke="#8d8aa3" stroke-width="7"/><ellipse cx="50" cy="40" rx="15" ry="21" fill="#9d90f0" opacity=".85"/><ellipse cx="50" cy="40" rx="8" ry="13" fill="#e6e0ff" opacity=".7"/>',
 };
 const art = k =>
-  `<svg viewBox="0 0 100 90" aria-hidden="true">${PATCH}${k === 'lodge' ? lodgeArt(S.lodge ? S.lodge.lv : 1) : k === 'wild' ? wildArt(wildNow()) : ART[k]}</svg>`;
+  `<svg viewBox="0 0 100 90" aria-hidden="true">${PATCH}${k === 'lodge' ? lodgeArt(S.lodge ? S.lodge.lv : 1) : ART[k]}</svg>`;
 export function matsHtml(c) {
   return (
     `<div class="mh">${t('mats.need')}</div>` +
@@ -139,6 +140,8 @@ export function panelHtml(side) {
   if (UI.msel === 'chamber') {
     title = t('bld.chamber');
     ({ d, body, btn } = chamberParts());
+    if (quarterOpen())
+      body = `<button class="pb" data-act="openhm">${t('homes.button')}</button>` + body;
   } else if (UI.msel === 'weather') {
     const x = wxNow(),
       ci = Math.floor(x.h / 4);
@@ -163,17 +166,12 @@ export function panelHtml(side) {
     title = t('bld.guard');
     d = t('bld.guard.about');
     body = `<p class="pn">${t('bld.guard.state', { n: D.guards.length, max: gSlots(), patrol: D.guards.filter(g => g.pat).length, wall: D.wall, cut: Math.round((1 - dmul()) * 100) })}</p>`;
-    btn = `<button class="pb" data-act="opendef">${t('bld.guard.open')}</button><button class="pb" data-act="inside">${t('bld.enter')}</button>`;
+    btn = `<button class="pb" data-act="opendef">${t('bld.guard.open')}</button><button class="pb" data-act="openjail">${jailTab()}</button><button class="pb" data-act="inside">${t('bld.enter')}</button>`;
   } else if (UI.msel === 'wild') {
-    const w = wildNow();
-    title = t('bld.wild');
-    d = w.open
-      ? t('bld.wild.open', { zone: w.z.e + ' ' + w.z.n, left: dur(w.left) })
-      : t('bld.wild.closed', { zone: w.nz.e + ' ' + w.nz.n, left: dur(w.left) });
-    body = S.exp
-      ? `<p class="pn">${t('bld.wild.out', { left: dur(S.exp.end - worldNow()) })}</p>`
-      : '';
-    btn = `<button class="pb" data-act="openwild">${t('bld.wild.button')}</button>`;
+    title = t('map.wild');
+    d = t('guild.about');
+    body = tripNow();
+    btn = `<button class="pb" data-act="openwild">${t(body ? 'guild.open' : 'guild.plan')}</button>`;
   } else if (UI.msel === 'lodge') {
     have(S.lodge);
     const L = S.lodge,
@@ -230,7 +228,10 @@ export function panelHtml(side) {
     if (gone.length)
       body = `<p class="pn">${t('trip.partyAway', { names: gone.map(c => c.name).join(', ') })}</p>${body}`;
     btn = `<button class="pb" data-act="enter" ${!full || UI.busy || gone.length ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
-    if (UI.sel === 1) body = mistOffer(full) + body;
+    if (UI.sel === 1)
+      body =
+        `<div class="mistOffer"><b>${t('portal.mist')}</b>${tripNow() || `<p>${t('portal.mistPlan')}</p><button class="pb" data-act="openwild">${t('guild.plan')}</button>`}</div>` +
+        body;
   } else {
     const p = S.plots[UI.msel];
     if (p) {
@@ -312,7 +313,6 @@ export function mapHtml() {
     town = sbMapHtml(
       {
         wrecked: k => k === 'lodge' && !!lodge && lodge.hp <= 0,
-        open: k => k === 'wild' && wildNow().open,
         bar: k => {
           if (k === 'lodge') return lodge ? hpMini(lodge.hp, lodgeMax(lodge)) : '';
           const p = typeof k === 'number' ? S.plots[k] : null;
@@ -324,21 +324,23 @@ export function mapHtml() {
     );
   return town + ov + hudHtml() + panelHtml(side) + barHtml();
 }
-// The Mist's part of the portal's panel: the trip under way, or what to pack for the next one.
-/** @param {boolean} full whether there is a party at all */
-function mistOffer(full) {
+// The trip under way, with the way to its page, or ''.
+function tripNow() {
   const out = trip();
+  if (!out) return '';
+  const m = mistStatus(out);
+  return `<p>${t('trip.day', { day: m.day, days: TRIP.days })} · ${t('trip.left', { left: m.left })}</p><button class="pb" data-act="trip">${t('trip.title')}</button>`;
+}
+// At the Explorers' Guild (js/guildview.js): the trip under way, or what to pack for the next one.
+/** @param {boolean} full whether there is a party at all */
+export function mistOffer(full) {
+  const out = tripNow();
   const tower = S.watchtower
     ? `<p>${t('map.mist.towerOn')}</p>`
     : `<button class="pb" data-act="watchtower" ${UI.busy || !canBuildTower(S) ? 'disabled' : ''}>${t('map.mist.tower', { crystals: TOWER_COST.crystals, wood: TOWER_COST.wood })}</button><p>${t('map.mist.towerTip')}</p>`;
   const box = (/** @type {string} */ inside) =>
     `<div class="mistOffer"><b>${t('map.mist.title', { n: townMoney() })}</b>${inside}${tower}</div>`;
-  if (out) {
-    const m = mistStatus(out);
-    return box(
-      `<p>${t('trip.day', { day: m.day, days: TRIP.days })} · ${t('trip.left', { left: m.left })}</p><button class="pb" data-act="trip">${t('trip.title')}</button>`,
-    );
-  }
+  if (out) return box(out);
   const plan = expeditionPlan(S.champs.length, packing);
   const load = previewLoad(S, plan);
   const missing = tripWhy() || shortage(S, plan);
@@ -427,12 +429,6 @@ export function act(a) {
     if (/^kits[0-3]$/.test(key)) packing.kits = Number(key.slice(-1));
     return draw();
   }
-  if (a === 'contracts') {
-    UI.sel = 1;
-    UI.msel = 'portal';
-    postingOpen = true;
-    return;
-  }
   if (a === 'trip') return openTrip();
   if (a === 'close') {
     UI.msel = null;
@@ -459,6 +455,7 @@ export function act(a) {
     if (UI.busy) {
       packing.contract = '';
       postingOpen = false;
+      UI.tab = 'town'; // (where the player comes back to)
     }
     return;
   } else if (a === 'enter') {
@@ -504,13 +501,15 @@ export function act(a) {
     draw();
     enterRoom(k);
     return;
-  } else if (a === 'opendef') {
+  } else if (a === 'opendef' || a === 'openjail') {
     UI.tab = 'def';
+    UI.jail = a === 'openjail';
     UI.msel = null;
     UI.dsel = null;
     UI.dmsg = '';
     window.scrollTo(0, 0);
-  } else if (a === 'openwild') {
+  } else if (a === 'openwild' || a === 'contracts') {
+    if (a === 'contracts') postingOpen = true;
     UI.tab = 'wild';
     UI.msel = null;
     window.scrollTo(0, 0);
@@ -519,6 +518,9 @@ export function act(a) {
     UI.msel = null;
     UI.lsel = null;
     UI.lmsg = '';
+    window.scrollTo(0, 0);
+  } else if (a === 'openhm') {
+    openHomes();
     window.scrollTo(0, 0);
   } else if (a === 'opensy') {
     UI.tab = 'synth';

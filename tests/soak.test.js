@@ -4,7 +4,8 @@
 // SOAK_SEED=anything for a different game; a failure names the day, and the same seed repeats it).
 // Each day: the town is given some money (half of it fills the portal, which summons by itself
 // while the inn has a bed), then build or upgrade, promote, fight dungeon level 1 (only
-// level 1 is tested for now, the owner's choice: deeper levels are not tuned yet), then let a few hours pass (happiness, jobs, expeditions and breaks catch up).
+// level 1 is tested for now, the owner's choice: deeper levels are not tuned yet), then let a day
+// pass (happiness, jobs, the tax and breaks catch up) and answer what the game asks about the tax.
 const { withPage, newGame, ok } = require('./lib');
 
 const DAYS = +process.env.SOAK_DAYS || 4,
@@ -33,6 +34,14 @@ const broken = () => {
   if (S.fell) b.push('the town has fallen');
   if (new Set(names).size !== names.length) b.push('a champion is in two places: ' + names);
   if (S.champs.length > PARTY_MAX) b.push(`${S.champs.length} in the party`);
+  for (const c of all) {
+    if (c.owes !== undefined && !(Number.isSafeInteger(c.owes) && c.owes > 0 && c.owes <= TAX.due))
+      b.push(`${c.name} owes ${c.owes}`);
+    if (c.owes && (c.tax || c.jail)) b.push(c.name + ' is billed or in jail while in debt');
+    if (!c.jail) continue;
+    if (c.tax) b.push(c.name + ' is billed in jail');
+    if (S.champs.includes(c) || hasJob(c.name)) b.push(c.name + ' is in jail and out of it');
+  }
   const fallen = new Set((S.fallen || []).map(f => f.n));
   for (const c of all) {
     if (fallen.has(c.name)) b.push(c.name + ' fell but is still here');
@@ -150,6 +159,29 @@ const playDay = () => {
   return did.join(', ');
 };
 
+// The question of the tax, which stops the world until it is answered. The player pays for whoever
+// the town can; every third question they leave it to them.
+let asked = 0;
+const answer = leave => {
+  const d = document.getElementById('taxdlg'),
+    is = s => d.querySelector(s + ':not([disabled])'),
+    b = (!leave && (is('[data-tax=all]') || is('[data-taxpay]'))) || is('[data-tax=leave]');
+  b.click();
+  return 'tax: ' + (b.dataset.tax || 'paid for one');
+};
+async function answers(page) {
+  const did = [],
+    open = () => document.getElementById('taxdlg')?.open || false;
+  await page.clock.runFor(2000); // (it asks within a second)
+  for (let taps = 0, leave = false; await page.evaluate(open); taps++) {
+    ok(taps < 40, 'the question never ends: ' + did.join(', '));
+    if (!did.length || /leave/.test(did[did.length - 1])) leave = ++asked % 3 === 0;
+    did.push(await page.evaluate(answer, leave));
+    await page.clock.runFor(2000);
+  }
+  return did;
+}
+
 module.exports = {
   'the game plays itself for days and stays sound': () =>
     withPage({ seed: process.env.SOAK_SEED || 'soak', clock: true }, async page => {
@@ -161,6 +193,7 @@ module.exports = {
       // The founding three: the inn's two spare beds are for whom the portal calls.
       await newGame(page, 0);
       let came = 0;
+      asked = 0;
       for (let day = 1; day <= DAYS; day++) {
         const did = await page.evaluate(playDay);
         if (did.includes('came through the portal')) came++;
@@ -170,11 +203,14 @@ module.exports = {
         // catches up on everything at once.
         await page.evaluate(day => setWorld(worldNow() + day), 24 * HOUR);
         await page.clock.fastForward(31e3);
+        const said = await answers(page);
         bad = await page.evaluate(broken);
         ok(!bad.length, `day ${day}, hours later: ${bad.join('; ')}`);
         if (process.env.SOAK_DAYS) {
           const kb = await page.evaluate(() => Math.round(JSON.stringify(S).length / 1024));
-          console.log(`    day ${day} (save ${kb} KB): ${did}`);
+          console.log(
+            `    day ${day} (save ${kb} KB): ${did}${said.length ? '; ' + said.join(', ') : ''}`,
+          );
         }
       }
       ok(came > 0, 'the portal called champions by itself');

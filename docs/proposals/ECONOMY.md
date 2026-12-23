@@ -9,7 +9,9 @@ Status: **decided by the owner, 23 December 2026.** It replaces the amounts in N
   and the price recovers over the next days.
 - **The tax is 1,000 crystals a month** (30 game days) **for each champion**, for now.
 - **Who cannot pay goes to jail,** for up to one month. If the debt is still not paid by then, they
-  are synthesized: gone for good, as when a champion is dissolved.
+  are released and work it off: half of their wages goes to it, and no new tax falls due until it is
+  paid. (First decided as synthesis; changed by the owner later on 23 December 2026. Nobody is lost
+  over the tax.)
 - **The daily tournament is on hold:** out of the game until the owner brings it back.
 - **The main character buys homes.** The player chooses the house and who moves in, and the town's
   crystals pay. Nobody buys by themselves.
@@ -19,19 +21,20 @@ Status: **decided by the owner, 23 December 2026.** It replaces the amounts in N
 A champion earned 120 a month. Owing 1,000, every one of them would be jailed at the first bill, so
 what is earned and what things cost both go up.
 
-| What                                       | Before          | Now                                                |
-| ------------------------------------------ | --------------- | -------------------------------------------------- |
-| A day's work                               | 4               | **60**                                             |
-| A night at the inn                         | 2               | **20**                                             |
-| Tax                                        | 7 every 7 days  | **1,000 every 30 days**                            |
-| Prices (buildings, promotions, repairs...) | gold price ÷ 5  | **gold price × 5** (25 times as much)              |
-| A first trip brings home                   | about 150       | **about 3,750**, a third for the party             |
-| Mist bosses, contracts, promises           |                 | **25 times as much**                               |
-| A win in the goblin town                   | about 10        | **60 for the first each day, then half each time** |
-| A new champion, for each living in town    | 30, at least 60 | **750, at least 1,500**                            |
-| The portal's own draw, fewer than 3 free   | 6 a day         | **150 a day**                                      |
-| A home                                     | 60              | **1,500**, from the town                           |
-| Gold in an old save                        | 10 gold = 1     | **2 gold = 5** (worth the same as before)          |
+| What                                       | Before          | Now                                                     |
+| ------------------------------------------ | --------------- | ------------------------------------------------------- |
+| A day's work                               | 4               | **60**                                                  |
+| A night at the inn                         | 2               | **20**                                                  |
+| Tax                                        | 7 every 7 days  | **1,000 every 30 days**                                 |
+| Prices (buildings, promotions, repairs...) | gold price ÷ 5  | **gold price × 5** (25 times as much)                   |
+| A first trip brings home                   | about 150       | **about 3,750**, a third for the party                  |
+| Mist bosses, contracts, promises           |                 | **25 times as much**                                    |
+| A win in the goblin town                   | about 10        | **60 for the first each day, then half each time**      |
+| A new champion, for each living in town    | 30, at least 60 | **750, at least 1,500**                                 |
+| The portal's own draw, fewer than 3 free   | 6 a day         | **150 a day**                                           |
+| A home                                     | 60              | **1,500**, from the town                                |
+| Gold in an old save                        | 10 gold = 1     | **2 gold = 5** (worth the same as before)               |
+| Crystals in an old save                    |                 | **lost, with those in the portal** (owner, 23 December) |
 
 **What a champion has at the end of a month:**
 
@@ -69,16 +72,17 @@ win of a day pays 60 and each further win that day half of the one before.
    nothing from the pantry, and their bed at the inn is free for someone else.
 2. **The town can pay what is missing at any time,** and they walk free at once. Their next bill
    comes 30 days later.
-3. **Seven days before the end** they are marked in the town news. **One day before,** the game
-   pauses and asks a last time.
-4. **After 30 days they are synthesized:** gone for good, with star essence for the town and their
-   gear in the stash, exactly as when the player dissolves them. It is saved at once and nothing
-   brings them back. This also holds for the main character.
+3. **After 30 days they are released,** the main character too, and work off what is missing: half of
+   each day's wages (30 of 60) goes to it, until it is paid. Money from trips and sales is theirs.
+   The debt never grows, nobody goes back to jail for it, and without work it waits. The town can
+   still pay it at any time.
+4. **No new tax** falls due before the debt is paid. Then a full 30 days begin. Owing all 1,000 takes
+   34 days of work.
 5. A jailed champion still counts as living in town for the portal's price, but not among the three
    the portal watches for. If everyone is in jail, the portal calls someone.
 6. The jail is a page at the Town Hall for now. It needs no new model.
 
-No time passes while the game is closed, so nobody is jailed or lost while the player is away.
+No time passes while the game is closed, so nobody is jailed while the player is away.
 
 ## Who builds what
 

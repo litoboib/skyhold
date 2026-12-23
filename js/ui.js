@@ -22,10 +22,12 @@ import { bindDoll, bindInv, dollHtml } from './invview.js';
 import { relFix } from './relationships.js';
 import { lodgeFix, sleeps } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
+import { quarterOpen } from './homes.js';
+import { bindHomes, homesHtml } from './homesview.js';
 import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
 import { bindWork, workHtml } from './townview.js';
-import { expEligible, hasJob, isOut, noParty, wildNow } from './wildgate.js';
-import { bindWild, wildHtml } from './wildgateview.js';
+import { hasJob, isOut, noParty } from './wildgate.js';
+import { bindGuild, guildHtml } from './guildview.js';
 import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
 import { RELICS } from './monsters.js';
@@ -104,6 +106,7 @@ function tabs() {
   g('game').hidden = UI.view === 'lobby';
   lobbyDraw();
   if (UI.view === 'lobby') return;
+  if (UI.tab === 'homes' && !quarterOpen()) UI.tab = 'town'; // (a new town)
   const tw = UI.tab === 'town';
   g('island').hidden = !tw;
   g('main').hidden = !tw;
@@ -126,10 +129,14 @@ function tabs() {
   g('store').hidden = UI.tab !== 'store';
   g('synth').hidden = UI.tab !== 'synth';
   g('lodge').hidden = UI.tab !== 'lodge';
+  g('homes').hidden = UI.tab !== 'homes';
   g('work').hidden = UI.tab !== 'work';
   g('wild').hidden = UI.tab !== 'wild';
   g('def').hidden = UI.tab !== 'def';
-  g('tt').classList.toggle('on', tw || ['synth', 'lodge', 'work', 'wild', 'def'].includes(UI.tab));
+  g('tt').classList.toggle(
+    'on',
+    tw || ['synth', 'lodge', 'homes', 'work', 'wild', 'def'].includes(UI.tab),
+  );
   g('tu').classList.toggle('on', onUnits || UI.tab === 'party');
   g('ts').classList.toggle('on', UI.tab === 'store');
   if (UI.tab === 'store') {
@@ -144,6 +151,10 @@ function tabs() {
     g('lodge').innerHTML = lodgeHtml();
     bindLodge(g('lodge'));
   }
+  if (UI.tab === 'homes') {
+    g('homes').innerHTML = homesHtml();
+    bindHomes(g('homes'));
+  }
   if (UI.tab === 'work') {
     g('work').innerHTML = workHtml();
     bindWork(g('work'));
@@ -153,9 +164,8 @@ function tabs() {
     bindDef(g('def'));
   }
   if (UI.tab === 'wild') {
-    S.expNew = false;
-    g('wild').innerHTML = wildHtml();
-    bindWild(g('wild'));
+    g('wild').innerHTML = guildHtml();
+    bindGuild(g('wild'));
   }
   if (onUnits) {
     S.legendNew = false;
@@ -362,10 +372,7 @@ function tip() {
   if (LIMIT - (worldNow() - S.clearedAt) < DAY)
     return t('tip.hurry', { left: left(), level: S.unlocked });
   if (S.plots.some(p => p && p.hp <= 0) || (S.lodge && S.lodge.hp <= 0)) return t('tip.wrecked');
-  if (S.expNew) return t('tip.gatherersBack');
   if (S.lodge && S.lodge.fedOK === false) return t('tip.hungry');
-  if (S.started && wildNow().open && !S.exp && expEligible().length)
-    return t('tip.wildgate', { zone: wildNow().z.n });
   const wait = portalWaits();
   if (!wait.crystals && wait.bed) return t('tip.portalBed');
   // Somebody without a bed: they have no work to pay for one, or the inn is full.

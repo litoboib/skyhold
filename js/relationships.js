@@ -3,6 +3,7 @@ import { t } from './text.js';
 import { CLASH } from './life.js';
 import { S, allC, rand, rnd } from './core.js';
 import { worldNow } from './clock.js';
+import { jailed } from './jail.js';
 
 export const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a),
   relV = (a, b) => (S.rel || {})[rk(a, b)] || 0;
@@ -77,7 +78,7 @@ export function griefHour() {
   });
 }
 export function bfEvents() {
-  const al = allC();
+  const al = allC().filter(c => !jailed(c));
   for (let i = 0; i < al.length; i++)
     for (let j = i + 1; j < al.length; j++) {
       const a = al[i],

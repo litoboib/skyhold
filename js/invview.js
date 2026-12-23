@@ -40,8 +40,9 @@ import {
 import { figMount, figPic } from './fig3d.js';
 import { heroTag } from './hero.js';
 import { isOut } from './wildgate.js';
-import { inMist } from './trip.js';
+import { jailed } from './jail.js';
 import { townMoney } from './money.js';
+import { inMist } from './trip.js';
 import { draw } from './ui.js';
 
 // Which slots stand on each side of the figure.
@@ -230,10 +231,12 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     emit('redraw');
     if (UI.isel) U.querySelector('.dact')?.scrollIntoView({ block: 'nearest' });
   };
-  // Nobody can hand gear to, or take it from, someone who is out of the town.
+  // Nobody can hand gear to, or take it from, someone who is out of the town or in jail.
   const away = () => {
     if (!isOut(c.name)) return false;
-    UI.imsg = t(inMist(c.name) ? 'trip.noChange' : 'work.noChange', { name: c.name });
+    UI.imsg = t(jailed(c) ? 'jail.noChange' : inMist(c.name) ? 'trip.noChange' : 'work.noChange', {
+      name: c.name,
+    });
     UI.isel = null;
     emit('redraw');
     return true;
