@@ -34,9 +34,9 @@ export const MARKET = {
   // price has settled.
   goods: {
     food: { price: 1.45, slow: 100 },
-    wood: { price: 13, slow: 8 },
-    stone: { price: 13, slow: 8 },
-    herbs: { price: 22, slow: 8 },
+    wood: { price: 14, slow: 8 },
+    stone: { price: 14, slow: 8 },
+    herbs: { price: 21, slow: 8 },
   },
   back: 0.5, // the share of what a price has lost that it wins back in a day
   days: [0.9, 1, 1.1], // prices are a little lower or higher from one day to the next

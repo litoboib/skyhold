@@ -52,7 +52,7 @@ module.exports = {
             S.unlocked,
           ];
         }),
-        ['The Frozen Bell', 1, 1, 4, false, 1],
+        ['The Frozen Bell', 1, 1, 100, false, 1],
         'once',
       );
     }),
