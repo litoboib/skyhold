@@ -5,9 +5,7 @@ module.exports = {
       await newGame(page, 0);
       await page.evaluate(() => {
         SET.town = 'map';
-        UI.tab = 'town';
         act('contracts');
-        draw();
       });
       for (const action of ['pack-frost', 'pack-contract-rescue', 'mist'])
         await page.click('[data-act="' + action + '"]');

@@ -9,7 +9,7 @@ import { wxMul, wxNow } from './weather.js';
 import { newItem } from './inventory.js';
 import { bfEvents, griefHour, relHour } from './relationships.js';
 import { chefCap, innGuests, innNight, lodgeCost } from './lodge.js';
-import { ingFind, isOut, wildNow } from './wildgate.js';
+import { ingFind, isOut, seasonNow } from './wildgate.js';
 import { isGuard } from './defenses.js';
 import { leisureTxt, wanderHour } from './wander.js';
 import { worldNow } from './clock.js';
@@ -67,7 +67,7 @@ export function jobTxt(c) {
   const gd = S.def && S.def.guards.find(x => x.n === c.name);
   if (gd) return t(gd.pat ? 'work.guardPatrol' : 'work.guardWatch');
   if (S.lodge && S.lodge.chefs.includes(c.name)) return t('work.chef');
-  if (isOut(c.name)) return t('work.exploring');
+  if (isOut(c.name)) return t('trip.away');
   const p = S.plots.find(p => p && (p.w || []).includes(c.name));
   return p
     ? t('work.at', { job: JOB[p.k].t, place: BLD[p.k].n.toLowerCase() })
@@ -135,7 +135,7 @@ export function prodHour(time = worldNow()) {
       S.res.food = (S.res.food || 0) + 3 * r;
       p.made = (p.made || 0) + 3 * r;
       // Farmers also bring in ingredients for the pantry (js/ingredients.js), by season.
-      ingFind('farm', null, wildNow().se.n, 3 * r * ING_RATE.farm);
+      ingFind('farm', null, seasonNow(), 3 * r * ING_RATE.farm);
       return;
     }
     const per = p.k === 'smithy' ? 3 : 2,

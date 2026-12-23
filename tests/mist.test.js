@@ -1,62 +1,61 @@
 const { withPage, newGame, eq, ok } = require('./lib');
 module.exports = {
-  'The portal sends a party out for seven days, and rewards only those who come home': () =>
-    withPage({ seed: 'mist', viewport: { width: 640, height: 360 }, touch: true }, async page => {
-      await newGame(page, 0);
-      await page.evaluate(() => {
-        SET.town = 'map';
-        UI.tab = 'town';
-        UI.msel = 'portal';
-        UI.sel = 1;
-        draw();
-      });
-      await page.click('[data-act="mist"]', { timeout: 30000 });
-      const result = await page.evaluate(() => {
-        R.speed = 0;
-        const old = S.res.wood,
-          names = R.units.map(u => u.name);
-        const g = R.gobs[0];
-        const scaling = R.gobs.at(-1).crystals > g.crystals;
-        g.crystals = 7; // (most monsters carry none)
-        raidHurtGob(g, 1e6, R.lead, '');
-        Object.assign(R.lead, { x: R.map.chests[0].x, y: R.map.chests[0].y });
-        raidStep(0.05);
-        const pending = R.mist.wood > 0 && S.res.wood === old && !S.manaCrystals;
-        // Isolate the clock and reward accounting from party balance.
-        for (const u of R.units) u.hp = u.max = 1e6;
-        for (let i = 0; i < 1900; i++) raidStep(0.05);
-        const pastNinety = R.t > 90 && !R.over;
-        R.t = R.mist.duration - 0.08;
-        raidStep(0.05);
-        const running = !R.over;
-        raidStep(0.05);
-        return [
-          scaling,
-          pending,
-          R.mist.duration,
-          pastNinety,
-          running,
-          R.over,
-          R.won,
-          // A third of the crystals for the party, in equal shares; of the rest, half for the portal.
-          S.tripReport.share === Math.floor(R.mist.crystals / 3 / names.length) &&
-            names.every(n => purse(allC().find(c => c.name === n)) === S.tripReport.share),
-          S.manaCrystals + S.portal.held + names.length * S.tripReport.share === R.mist.crystals &&
-            [0, 1].includes(S.manaCrystals - S.portal.held) &&
-            R.mist.crystals >= 7,
-          S.res.wood - old === R.mist.wood && R.mist.wood >= 3,
-          S.unlocked,
-          names.every(n => allC().find(c => c.name === n).restUntil > worldNow() + 29.9 * 864e5),
-          !!S.trip || !!S.mistRun,
-        ];
-      });
-      // Seven game days of an hour each.
-      eq(
-        result,
-        [true, true, 25200, true, true, true, true, true, true, true, 1, true, false],
-        'recall',
-      );
-    }),
+  'The Explorers’ Guild sends a party out for seven days, and rewards only those who come home':
+    () =>
+      withPage({ seed: 'mist', viewport: { width: 640, height: 360 }, touch: true }, async page => {
+        await newGame(page, 0);
+        await page.evaluate(() => {
+          SET.town = 'map';
+          act('openwild');
+        });
+        await page.click('[data-act="mist"]', { timeout: 30000 });
+        const result = await page.evaluate(() => {
+          R.speed = 0;
+          const old = S.res.wood,
+            names = R.units.map(u => u.name);
+          const g = R.gobs[0];
+          const scaling = R.gobs.at(-1).crystals > g.crystals;
+          g.crystals = 7; // (most monsters carry none)
+          raidHurtGob(g, 1e6, R.lead, '');
+          Object.assign(R.lead, { x: R.map.chests[0].x, y: R.map.chests[0].y });
+          raidStep(0.05);
+          const pending = R.mist.wood > 0 && S.res.wood === old && !S.manaCrystals;
+          // Isolate the clock and reward accounting from party balance.
+          for (const u of R.units) u.hp = u.max = 1e6;
+          for (let i = 0; i < 1900; i++) raidStep(0.05);
+          const pastNinety = R.t > 90 && !R.over;
+          R.t = R.mist.duration - 0.08;
+          raidStep(0.05);
+          const running = !R.over;
+          raidStep(0.05);
+          return [
+            scaling,
+            pending,
+            R.mist.duration,
+            pastNinety,
+            running,
+            R.over,
+            R.won,
+            // A third of the crystals for the party, in equal shares; of the rest, half for the portal.
+            S.tripReport.share === Math.floor(R.mist.crystals / 3 / names.length) &&
+              names.every(n => purse(allC().find(c => c.name === n)) === S.tripReport.share),
+            S.manaCrystals + S.portal.held + names.length * S.tripReport.share ===
+              R.mist.crystals &&
+              [0, 1].includes(S.manaCrystals - S.portal.held) &&
+              R.mist.crystals >= 7,
+            S.res.wood - old === R.mist.wood && R.mist.wood >= 3,
+            S.unlocked,
+            names.every(n => allC().find(c => c.name === n).restUntil > worldNow() + 29.9 * 864e5),
+            !!S.trip || !!S.mistRun,
+          ];
+        });
+        // Seven game days of an hour each.
+        eq(
+          result,
+          [true, true, 25200, true, true, true, true, true, true, true, 1, true, false],
+          'recall',
+        );
+      }),
   'There is no leaving early, and a party that dies out there brings nothing home': () =>
     withPage({ seed: 'lost', viewport: { width: 640, height: 360 }, touch: true }, async page => {
       await newGame(page, 0);

@@ -24,8 +24,8 @@ import { lodgeFix, sleeps } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
 import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
 import { bindWork, workHtml } from './townview.js';
-import { expEligible, hasJob, isOut, noParty, wildNow } from './wildgate.js';
-import { bindWild, wildHtml } from './wildgateview.js';
+import { hasJob, isOut, noParty } from './wildgate.js';
+import { bindGuild, guildHtml } from './guildview.js';
 import { DAY, LIMIT, defFix, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
 import { RELICS } from './monsters.js';
@@ -151,9 +151,8 @@ function tabs() {
     bindDef(g('def'));
   }
   if (UI.tab === 'wild') {
-    S.expNew = false;
-    g('wild').innerHTML = wildHtml();
-    bindWild(g('wild'));
+    g('wild').innerHTML = guildHtml();
+    bindGuild(g('wild'));
   }
   if (onUnits) {
     S.legendNew = false;
@@ -359,10 +358,7 @@ function tip() {
   if (LIMIT - (worldNow() - S.clearedAt) < DAY)
     return t('tip.hurry', { left: left(), level: S.unlocked });
   if (S.plots.some(p => p && p.hp <= 0) || (S.lodge && S.lodge.hp <= 0)) return t('tip.wrecked');
-  if (S.expNew) return t('tip.gatherersBack');
   if (S.lodge && S.lodge.fedOK === false) return t('tip.hungry');
-  if (S.started && wildNow().open && !S.exp && expEligible().length)
-    return t('tip.wildgate', { zone: wildNow().z.n });
   const wait = portalWaits();
   if (!wait.crystals && wait.bed) return t('tip.portalBed');
   // Somebody without a bed: they have no work to pay for one, or the inn is full.

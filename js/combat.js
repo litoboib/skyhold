@@ -7,7 +7,7 @@ import { MAX_LV, PARTY_MAX } from './champions.js';
 import { DEPTHS, FAMILY, MONSTER } from './monsters.js';
 import { RUN, S, allC, rand } from './core.js';
 import { fearful, floorOf, setFloor } from './units.js';
-import { expEligible, isOut } from './wildgate.js';
+import { freeReserve, isOut } from './wildgate.js';
 import { leaveJobs } from './posts.js';
 import { remember, bondPairs, griefFor, relV } from './relationships.js';
 import { R, startDungeon } from './raid.js';
@@ -94,8 +94,8 @@ export function runResult(w, team, L, buried = false) {
           }),
     );
   });
-  // Only count available reserves. A job or an expedition is already a posting.
-  for (const c of expEligible()) {
+  // Only count available reserves. A job is already a posting.
+  for (const c of freeReserve()) {
     if (fearful(c) || names.has(c.name)) continue;
     c.missedRuns = Math.min(3, (c.missedRuns || 0) + 1);
     if (c.missedRuns === 3) remember(c, { kind: 'wait' });

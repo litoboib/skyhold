@@ -135,7 +135,7 @@ module.exports = Object.fromEntries([
           }, k);
           await look('map, ' + k + ' panel');
         }
-        for (const tb of ['units', 'store']) {
+        for (const tb of ['units', 'store', 'wild']) {
           await page.evaluate(tb => {
             UI.msel = null;
             UI.tab = tb;

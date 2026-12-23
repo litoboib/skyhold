@@ -15,7 +15,7 @@ import {
 import { DESC, DPS_SKILLS, HEAL_SKILLS, MAGE_HEADSTART } from './skills.js';
 import { SKL, TOWER } from './buildings.js';
 import { RAID } from './dungeons.js';
-import { PERS, SKI, SKN } from './life.js';
+import { PERS } from './life.js';
 import { RUN, S, allC } from './core.js';
 import { UI } from './dom.js';
 import { avatar } from './anim.js';
@@ -24,7 +24,7 @@ import { invHtml } from './invview.js';
 import { recall, bondMul, relLab, relV } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
-import { aff, gLv, isOut, outTxt } from './wildgate.js';
+import { isOut, outTxt } from './wildgate.js';
 import { askDissolve } from './ask.js';
 import { inMist, restLeft, trip } from './trip.js';
 import { mistStatus } from './mist.js';
@@ -217,13 +217,6 @@ export function fallenHtml() {
 export function skillsHtml(c) {
   const bar = (h, per, l) =>
     `<div class="hb" style="height:6px;margin-top:3px"><i style="width:${l >= 10 ? 100 : Math.round((100 * (h % per)) / per)}%;background:var(--acc)"></i></div>`;
-  const gr = Object.keys(SKI)
-    .map(k => {
-      const h = (c.gs || {})[k] || 0,
-        l = gLv(c, k);
-      return `<tr><td>${SKI[k]} ${SKN[k]}${aff(c, k) > 1 ? ' <span style="color:var(--mute);font-weight:400">· talent</span>' : ''}${bar(h, 6, l)}</td><td>Lv ${l}</td></tr>`;
-    })
-    .join('');
   const wr = Object.keys(SKL)
     .filter(k => k !== 'arcane' || TOWER.classes.includes(c.cls || ''))
     .map(k => {
@@ -248,7 +241,7 @@ export function skillsHtml(c) {
     heal +
     mage +
     dps +
-    `<h2 style="margin:4px 0 6px">${t('skills.gathering')}</h2><table>${gr}</table><p class="syp">${t('skills.gatherAbout')}</p><h2 style="margin:12px 0 6px">${t('skills.crafts')}</h2><table>${wr}</table><p class="syp">${t('skills.craftAbout', { job: `<b>${jobTxt(c)}</b>` })}</p><p class="syp">${Object.values(
+    `<h2 style="margin:4px 0 6px">${t('skills.crafts')}</h2><table>${wr}</table><p class="syp">${t('skills.craftAbout', { job: `<b>${jobTxt(c)}</b>` })}</p><p class="syp">${Object.values(
       SKL,
     )
       .map(x => x.e + ' ' + x.fx)

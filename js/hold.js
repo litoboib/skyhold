@@ -1,7 +1,7 @@
 // Persistent town life. Outcomes use the local calendar and roster, never the battle dice.
 import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
-import { isOut, seasonAt } from './wildgate.js';
+import { isOut, seasonNow } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
 import { earn, pays, price, townGain, townPay } from './money.js';
 import { spare } from './lodge.js';
@@ -63,7 +63,7 @@ export const dayId = (time = worldNow()) => {
   const d = new Date(time);
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 };
-export const daySeason = () => seasonAt(Math.floor(worldNow() / 3600000)).n;
+export const daySeason = () => seasonNow();
 export const guests = [
   ['Nell · Seed merchant', 'The roots hold better if you mix stone dust into the soil.', 'herbs'],
   ['Bram · Retired duelist', 'My left shoulder dips before I swing. Watch for it.', 'stone'],
@@ -362,7 +362,7 @@ export function townAction(action, c, b, key = '') {
     favor(c, -1);
     return reportTown(c.name + ' was turned away. Reputation −1.');
   }
-  if (isOut(c.name)) return 'Away on expedition.';
+  if (isOut(c.name)) return t('trip.isOut', { name: c.name });
   if (action === 'visit' && p.visited !== d) {
     p.visited = d;
     progress(c, 'visit');

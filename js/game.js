@@ -39,7 +39,8 @@ import * as m_portal from './portal.js';
 import * as m_posts from './posts.js';
 import * as m_townview from './townview.js';
 import * as m_wildgate from './wildgate.js';
-import * as m_wildgateview from './wildgateview.js';
+import * as m_gatehome from './gatehome.js';
+import * as m_guildview from './guildview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
 import * as m_burial from './burial.js';
@@ -138,7 +139,8 @@ for (const m of [
   m_posts,
   m_townview,
   m_wildgate,
-  m_wildgateview,
+  m_gatehome,
+  m_guildview,
   m_defenses,
   m_defensesview,
   m_burial,

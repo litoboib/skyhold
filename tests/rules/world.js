@@ -57,12 +57,12 @@ function start() {
   S.seen = S.seen || {};
   S.firstDone = S.firstDone || [];
   checkBreak();
+  gateHome();
   lodgeFix();
   hpFix();
   defFix();
   jobFix();
   hapTick();
-  expTick();
   climbFix();
   on('redraw', tidy);
   tidy();

@@ -12,7 +12,7 @@ function wxRand(k, i) {
 function forecast(d) {
   const k = d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(),
     d0 = new Date(d.getTime()),
-    pool = WXS[seasonAt(Math.floor(d0.setHours(0, 0, 0, 0) / HR)).n];
+    pool = WXS[seasonAt(Math.floor(d0.setHours(0, 0, 0, 0) / HR))];
   return Array.from({ length: 6 }, (_, i) => pool[Math.floor(wxRand(k, i) * pool.length)]);
 }
 export function wxNow() {

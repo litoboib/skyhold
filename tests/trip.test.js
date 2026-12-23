@@ -50,7 +50,7 @@ module.exports = {
           why: !!why,
           free: !R && !UI.busy,
           armed: !!slot && c.eq.main === weapon,
-          works: expEligible().length > 0 && expEligible().every(x => !isOut(x.name)),
+          works: freeReserve().length > 0 && freeReserve().every(x => !isOut(x.name)),
           resting: freeChamps().every(x => !S.trip.team.includes(x.name)),
         };
       });

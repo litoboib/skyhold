@@ -1,13 +1,5 @@
-// Town life data: expeditions' skill affinities, wandering, leisure, wishes, room talk, weather,
+// Town life data: wandering, leisure, wishes, room talk, weather,
 // personalities and resilience.
-export const SKI = { forage: '🌿', wood: '🪓', mine: '⛏️', hunt: '🏹' },
-  SKN = { forage: 'Foraging', wood: 'Woodcutting', mine: 'Mining', hunt: 'Hunting' };
-export const AFF = {
-  forage: { healer: 1.4, enhancer: 1.2 },
-  wood: { tank: 1.3, Brawler: 1.3 },
-  mine: { tank: 1.4, Brawler: 1.4 },
-  hunt: { Archer: 1.5, Assassin: 1.4, sabotager: 1.2 },
-};
 // Town wandering (js/wander.js). Idle champions walk the roads at `speed` (map % per second),
 // pausing at crossroads (`pause` chance), at most `show` at once. Each hour, each wanderer has
 // `find` chance to pick up `amt` of a resource or else `item` chance to find a consumable

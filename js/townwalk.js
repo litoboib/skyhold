@@ -79,14 +79,13 @@ function twNote(/** @type {string} */ text) {
   TW.msg = text;
   TW.note = { text, left: NOTE };
 }
-// Who is out in town changes (a death, a recruit, a new job, an expedition or a trip, someone
+// Who is out in town changes (a death, a recruit, a new job, a trip, someone
 // turning in for a rest): this keeps them up to date. Someone you are talking to stays until
 // goodbye, unless they died or left.
 function twPeople() {
   const who = JSON.stringify([
     allC().map(c => c.name),
     strollers().map(c => c.name),
-    S.exp?.team,
     S.trip?.team,
     S.plots.map(p => p && p.hp > 0 && p.w),
     S.def?.guards,
@@ -145,11 +144,8 @@ function twTo(key, a) {
   UI.msel = key;
   if (a) act(a);
   draw();
-  // The notice board's contracts are some way down the portal's panel: straight to them.
-  const board = /** @type {HTMLElement | null} */ (document.querySelector('#island .mistBoard')),
-    panel = board && /** @type {HTMLElement} */ (board.closest('.ip'));
-  if (panel && a === 'contracts')
-    panel.scrollTop += board.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
+  // The notice board's contracts are some way down the Explorers' Guild's page: straight to them.
+  if (a === 'contracts') document.querySelector('#wild .mistBoard')?.scrollIntoView();
 }
 
 // ---------- panels and actions ----------
@@ -183,14 +179,16 @@ export function twReach() {
               ? b('lg', t('walk.lodge'))
               : q.key === 'guard'
                 ? b('df', t('walk.defenses'))
-                : '';
+                : q.key === 'wild'
+                  ? b('ex', t('guild.plan'))
+                  : '';
       TW.msg = `<b>${p ? BLD[p.k].e + ' ' + q.n + ' · ' + t('walk.lv', { l: p.l }) : q.n}</b><br>${p ? BLD[p.k].d + '.' : ''}<div class="irow">${room ? b('in', t('walk.enter'), q.key) : ''}${extra}${b('to', t('walk.details'), q.key)}</div>`;
     }
   }
   twPanel();
 }
 function twAct(a, v) {
-  if (a === 'contracts') return twTo('portal', 'contracts');
+  if (a === 'contracts') return twTo('wild', 'contracts');
   if (a === 'journal') return openJournal(v);
   const key = v === '' || isNaN(+v) ? v : +v;
   if (a === 'pick') {
@@ -203,6 +201,7 @@ function twAct(a, v) {
   else if (a === 'wk') twTo(key, 'openwk');
   else if (a === 'lg') twTo('lodge', 'openlg');
   else if (a === 'df') twTo('guard', 'opendef');
+  else if (a === 'ex') twTo('wild', 'openwild');
   else if (a === 'as' || a === 'who') {
     const c = allC().find(x => x.name === v);
     if (!c) return;

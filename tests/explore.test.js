@@ -1,5 +1,5 @@
-// Expeditions, the pantry and wanderers.
-const { withPage, newGame, ok } = require('./lib');
+// The Explorers' Guild (js/guildview.js), its pantry, and wanderers.
+const { withPage, newGame, eq, ok } = require('./lib');
 
 module.exports = {
   'farms harvest farm ingredients and the pantry shows them': () =>
@@ -19,30 +19,89 @@ module.exports = {
         };
       });
       ok(r.farm && r.n === 50, 'farm finds');
-      ok(r.pantry, 'no pantry on the Wildgate screen');
+      ok(r.pantry, 'no pantry on the page of the Explorers’ Guild');
     }),
-  'a team picked on the Wildgate screen sets out on an expedition': () =>
-    withPage(async page => {
-      await newGame(page, 4);
-      const r = await page.evaluate(() => {
-        // Stop the clock an hour into an open gate.
-        const t0 = Math.floor(worldNow() / (8 * HR)) * 8 * HR + HR;
-        setWorld(t0);
-        S.exp = null;
-        UI.wsT = [];
-        UI.tab = 'wild';
-        draw();
-        const pick = document.querySelector('#wild [data-wt]');
-        pick.click();
-        const name = pick.dataset.wt;
-        document.querySelector('#wild [data-wd]').click();
-        document.getElementById('wgo').click();
-        return { exp: S.exp, name, left: UI.wsT.length };
-      });
-      ok(r.exp && r.exp.team.length === 1 && r.exp.team[0] === r.name, 'no expedition set out');
-      ok(r.exp.end > r.exp.start, 'expedition has no length');
-      ok(r.left === 0, 'the team picks were not cleared');
-    }),
+  'trips are planned at the Explorers’ Guild, and nothing in town sends anyone to the Wildgate':
+    () =>
+      withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+        await newGame(page, 2);
+        const r = await page.evaluate(() => {
+          SET.town = 'map';
+          S.ing = { thyme: 2 };
+          S.res.food = 60;
+          const page = () => byId('wild').textContent,
+            tapped = (/** @type {string} */ sel) =>
+              /** @type {HTMLElement} */ (document.querySelector(sel)).click(),
+            go = () => /** @type {HTMLButtonElement} */ (qs(byId('wild'), '[data-act="mist"]'));
+          // The portal's panel and the guild's own both lead to its page.
+          const ways = ['portal', 'wild'].map(k => {
+            UI.tab = 'town';
+            UI.sel = 1;
+            UI.msel = k;
+            draw();
+            tapped('#island .ip [data-act="openwild"]');
+            return UI.tab;
+          });
+          const party = S.champs.every(c => page().includes(c.name)),
+            can = !go().disabled,
+            stores = [
+              page().includes(INGREDIENTS.thyme.n), // (some is left)
+              page().includes(ING_BY.hunt), // (none is, and nobody hunts any more)
+              /Wildgate|Rare materials/.test(page()),
+            ];
+          // Somebody still resting: the page says who, and nobody sets out.
+          S.champs[1].restUntil = worldNow() + 9 * 864e5;
+          S.mats = { opal: 2 };
+          draw();
+          const tired = [go().disabled, go().textContent.includes(S.champs[1].name)],
+            rare = page().includes('Fire opal') && !page().includes('Dewpetal');
+          delete S.champs[1].restUntil;
+          tapped('#wdp');
+          const change = UI.tab;
+          act('openwild');
+          go().click();
+          const out = [!!S.trip, watching()];
+          tripLeave();
+          const back = UI.tab;
+          act('openwild');
+          const now =
+            page().includes(t('trip.title')) && !document.querySelector('#wild .mistChoices');
+          // Nothing the town says or offers needs the gate.
+          const words = JSON.stringify(
+            Object.entries(TEXT).filter(([k]) => !/^(gate|wild)\./.test(k)),
+          );
+          return {
+            ways,
+            party,
+            can,
+            stores,
+            tired,
+            rare,
+            change,
+            out,
+            back,
+            now,
+            gate: /wildgate|expedition/i.test(words),
+          };
+        });
+        eq(
+          r,
+          {
+            ways: ['wild', 'wild'],
+            party: true,
+            can: true,
+            stores: [true, false, false],
+            tired: [true, true],
+            rare: true,
+            change: 'party',
+            out: [true, true],
+            back: 'town',
+            now: true,
+            gate: false,
+          },
+          'the page',
+        );
+      }),
   'wanderers walk the town map, and a tap tells what they found': () =>
     withPage(async page => {
       await newGame(page, 4);

@@ -262,7 +262,7 @@ module.exports = {
           skill: [cook.sk.cook, farmer.sk.farm, guard.sk.guard, resting.sk.farm],
           jobs: allC().map(c => hasJob(c.name)),
           strolling: freeChamps().map(c => c.name === idle.name),
-          gate: expEligible().length,
+          idle: freeReserve().length,
         };
       });
       ok(r.free, 'only the one without a job is offered another');
@@ -273,7 +273,7 @@ module.exports = {
       eq(r.skill, [12, 12, 12, 12], 'hours of practice');
       eq(r.jobs, [true, true, true, true, false], 'they keep their jobs');
       eq(r.strolling, [true], 'only the idle one has free time');
-      eq(r.gate, 1, 'the Wildgate takes only idle champions of the reserve');
+      eq(r.idle, 1, 'one of the reserve has nothing to do');
     }),
 
   'a day of work pays the same however late the hours come': () =>

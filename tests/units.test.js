@@ -309,18 +309,18 @@ module.exports = {
       const r = await page.evaluate(() => {
         const c = S.bench[0],
           say = () => byId('units').textContent;
-        S.exp = { team: [c.name], z: 'sp1', start: worldNow(), end: worldNow() + 9e9 };
+        S.trip = { team: [c.name] };
         UI.tab = 'units';
         UI.ugrid = false;
         UI.usel = S.champs.length;
         draw();
-        const out = [byId('promo').disabled, say().includes(t('work.isExploring', c))];
+        const out = [byId('promo').disabled, say().includes(t('trip.isOut', c))];
         UI.utab = 'gear';
         draw();
         document.querySelector('#units [data-q=main]').click();
         return [...out, UI.imsg.includes('Mist'), !!c.eq.main];
       });
-      eq(r, [true, true, false, true], 'button off, why, no word of the Mist, weapon kept');
+      eq(r, [true, true, true, true], 'button off, why, and their weapon stays');
     }),
   'a refused swap says why where it was asked for': () =>
     withPage(PHONE, async page => {

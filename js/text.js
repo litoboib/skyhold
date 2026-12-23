@@ -82,15 +82,13 @@ export const TEXT = {
     'Oh no, monsters broke into town! Repair your damaged buildings and clear the next level before another break.',
   'tip.lost':
     'That was a tough fight. Upgrade the Forge or Barracks, or replay an easier level, then try again.',
-  'tip.firstFloor': 'Tap the dungeon portal to pack for the Mist or enter the first dungeon.',
+  'tip.firstFloor':
+    'Enter the first dungeon through the portal, or plan a trip into the Mist at the Explorers’ Guild.',
   'tip.hurry': 'Hurry! The dungeon breaks in {left}. Clear level {level} now.',
   'tip.wrecked':
     'Some buildings were wrecked and stopped working. Tap them on the map to repair them.',
-  'tip.gatherersBack':
-    'Your gatherers are back from the wilds. Open the Wildgate to see what they found.',
   'tip.hungry':
     'The lodge pantry is empty and residents are hungry. Build a farm and hire a farmer.',
-  'tip.wildgate': 'The Wildgate is open! Send reserve champions to gather in the {zone}.',
   'tip.poor':
     '{name} could not pay for a bed and slept in the stable. Give them work, so they can earn it.',
   'tip.full':
@@ -241,11 +239,6 @@ export const TEXT = {
     'Guards: {n}/{max}, {patrol} on patrol<br>Walls: Lv {wall}<br>Break damage: −{cut}%',
   'bld.guard.open': 'Open defenses',
   'bld.enter': '🚪 Enter',
-  'bld.wild': 'Explorers’ Guild · Wildgate',
-  'bld.wild.open': 'Open now: {zone}. Closes in {left}.',
-  'bld.wild.closed': 'Closed. Next opening: {zone} in {left}.',
-  'bld.wild.out': 'Gatherers out: back in {left}.',
-  'bld.wild.button': 'Open Wildgate',
   'bld.lodge': 'Budget Inn · Lv {lv}',
   'bld.lodge.about':
     'A bed and meals for ◆ {cost} a night, from each champion’s own purse. The stable is free.',
@@ -271,6 +264,9 @@ export const TEXT = {
   'bld.wrecked': '<b>Wrecked:</b> no bonuses or production until it is repaired.',
   'bld.repairFirst': 'Repair it before upgrading.',
   'bld.build': 'Build',
+  'portal.mist': 'Trips into the Mist',
+  'portal.mistPlan':
+    'A party can also go through here into the Mist for days. Plan it at the Explorers’ Guild.',
   'portal.short':
     '<b>Party 1 has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
   'portal.noHero': 'Create your hero and call your champions before you enter.',
@@ -306,43 +302,27 @@ export const TEXT = {
   'wx.about': 'The weather follows a 24-hour schedule that changes with the season.',
   'wx.forecast': 'Weather forecast',
 
-  // ---------- the Wildgate (js/wildgate.js) ----------
-  'wild.mats': 'Seasonal materials',
+  // ---------- the Explorers' Guild (js/guildview.js), and the closed Wildgate (js/gatehome.js) ----------
+  'guild.title': '🧭 Explorers’ Guild',
+  'guild.about':
+    'Trips into the Mist are planned here: who goes, what they pack and the job they take. A party that comes home brings crystals, wood, stone, herbs and ore.',
+  'guild.who': 'Who goes',
+  'guild.ready': 'Ready to go',
+  'guild.party': 'Change the party',
+  'guild.plan': '🧭 Plan a trip',
+  'guild.open': 'Enter the guild',
+  'gate.home': '{team} came home from {area} with what they had found: {found}.',
+  'gate.homeEmpty': '{team} came home from {area}.',
+  'gate.closed':
+    'The Wildgate is closed for good. Herbs and ore now come from trips into the Mist, planned at the Explorers’ Guild, and from the herb garden and the quarry.',
+  'wild.mats': 'Rare materials',
   'wild.undiscovered': 'Undiscovered',
   'wild.matsAbout':
-    'Rare materials found only in each season’s terrain. They’re saved for special crafting later.',
+    'Brought back through the Wildgate before it closed. They’re saved for special crafting later.',
   'wild.pantryAbout':
-    'Ingredients from the wilds and the farms, kept for cooking and brewing. What turns up depends on the land and the season.',
+    'Ingredients kept for cooking and brewing. What the farms grow depends on the season.',
   'wild.pantry': 'Pantry',
-  'wild.lucky': 'Lucky find: a rich patch doubled their {what}!',
-  'wild.shrine': 'They found a hidden shrine and came back with renewed courage.',
-  'wild.traveler': 'They met a lost traveler, {name}, who joined your reserve.',
-  'wild.back': '{team} returned from {zone} with {haul}.',
-  'wild.ingredients': 'Ingredients: {list}.',
-  'wild.title': '🌲 Wildgate',
   'wild.backToTown': '‹ Back to town',
-  'wild.about':
-    'Safe expeditions into the wilds around the dungeon. No one gets hurt out here. The gate opens every {every} hours for {open} hours, and each opening leads to a different area.',
-  'wild.closed': 'Gate closed',
-  'wild.openNow': 'Open now, closes in {left}. {about} Rare find: {rare}.',
-  'wild.next': 'Next opening: {zone} in {left}.',
-  'wild.season':
-    '{season} season · {next} arrives in {left}. Each season brings its own terrain and rare materials.',
-  'wild.out': 'Expedition in progress',
-  'wild.gatheringMany': '{team} are gathering in the {zone}.',
-  'wild.gatheringOne': '{team} is gathering in the {zone}.',
-  'wild.backIn': 'Back in {left}.',
-  'wild.comeBack': 'Come back when the gate opens to send a gathering team.',
-  'wild.team': '1. Gathering team (up to 3)',
-  'wild.noneFree': 'No free reserve champions. Party members, chefs and workers can’t go.',
-  'wild.howLong': '2. How long',
-  'wild.hour': '{n} hour',
-  'wild.hours': '{n} hours',
-  'wild.untilClose': 'Until it closes ({left})',
-  'wild.haul': 'Expected haul',
-  'wild.pick': 'Pick at least one champion.',
-  'wild.send': 'Send expedition',
-  'wild.skills': 'Gatherers build {skills} skills as they go, and each class has natural talents.',
 
   // ---------- the Units tab, the synthesizer and promotions (js/units.js) ----------
   'units.tab.combat': 'Combat',
@@ -397,9 +377,6 @@ export const TEXT = {
   'skills.healing': 'Healing spells',
   'skills.radius': 'radius {n}',
   'skills.reach': 'reach {n}',
-  'skills.gathering': 'Gathering',
-  'skills.gatherAbout':
-    'Trained on Wildgate expeditions, about a level per 6 hours gathered. Higher levels bring back more.',
   'skills.crafts': 'Crafts and duties',
   'skills.craftAbout':
     'Trained on the job: a level per 24 hours worked, up to level 10. Current job: {job}.',
@@ -984,10 +961,7 @@ export const TEXT = {
   'work.guardPatrol': 'Town guard (on patrol)',
   'work.guardWatch': 'Town guard (on watch)',
   'work.chef': 'Lodge chef',
-  'work.exploring': 'Exploring the wilds',
-  'work.isExploring': '{name} is out exploring the wilds.',
-  'work.noChange':
-    '{name} is out exploring the wilds. Their gear stays as it is until they are home.',
+  'work.noChange': '{name} is out in the Mist. Their gear stays as it is until they are home.',
   'work.at': '{job} at the {place}',
   'work.free': 'None · free time: {what}',
   'work.gone': 'Building gone',
@@ -1216,7 +1190,7 @@ export const TEXT = {
   'sq.place.synth': '🔮 Enchanter · synthesizer',
   'sq.place.guard': '🛡️ Town Hall · guard',
   'sq.place.lodge': '🛏️ Budget Inn · champions',
-  'sq.place.wild': '🧭 Explorers’ Guild · Wildgate',
+  'sq.place.wild': '🧭 Explorers’ Guild · trips',
   'sq.place.portal': '🌀 Dungeon portal',
 
   // ---------- the town streets (js/townwalk.js) ----------
