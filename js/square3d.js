@@ -11,6 +11,8 @@ import { allC, have } from './core.js';
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';
 import {
+  LANES,
+  laneLine,
   DRAWN,
   at,
   outline,
@@ -209,10 +211,40 @@ function streetWash(scene, radius) {
         r * Math.cos(a),
         2 + pick() * 6,
         2 + pick() * 6,
-        ['#1c242294', '#58422987', '#49532c94', '#293928ab'][i % 4],
+        ['#3a403838', '#7a624548', '#69734a4c', '#4a584448'][i % 4],
       );
     }
     const half = SB.street / 2;
+    // The back lanes: trodden earth with a ragged edge, under the paved streets they open onto.
+    g.lineCap = g.lineJoin = 'round';
+    for (const { width, points } of LANES) {
+      const line = laneLine(points);
+      for (const [w, color] of /** @type {[number, string][]} */ ([
+        [width + 0.5, '#2b241d8c'],
+        [width, '#a98a5e8f'],
+        [width * 0.45, '#cbb07c5e'],
+      ])) {
+        g.beginPath();
+        for (const p of line) g.lineTo(...p);
+        g.lineWidth = w;
+        g.strokeStyle = color;
+        g.stroke();
+      }
+      for (let i = 1; i < line.length; i++) {
+        const [ax, az] = line[i - 1],
+          [bx, bz] = line[i],
+          len = Math.hypot(bx - ax, bz - az);
+        for (let q = 0; q < len; q += 0.3) {
+          const off = (pick() < 0.5 ? -1 : 1) * (width / 2 - 0.1 + pick() * 0.5),
+            x = ax + ((bx - ax) * q - (bz - az) * off) / len,
+            z = az + ((bz - az) * q + (bx - ax) * off) / len;
+          g.fillStyle = ['#5d6b34b0', '#2d2620a0', '#c9ad78a0'][Math.floor(pick() * 3)];
+          g.fillRect(x, z, 0.12 + 0.2 * pick(), 0.12 + 0.2 * pick());
+        }
+      }
+    }
+    g.lineCap = 'butt';
+    g.lineJoin = 'miter';
     // Paint the borders first so the passing road breaks the kerb at a crossing.
     for (const edge of [true, false]) {
       const path = () => {
@@ -270,10 +302,10 @@ function streetWash(scene, radius) {
       g.save();
       g.translate(...mid);
       g.rotate(Math.atan2(m[2], m[0]));
-      stain(0, 0, side(0, 1) * 0.8 + 0.6, side(0, 3) * 0.8 + 0.6, '#151416f5');
+      stain(0, 0, side(0, 1) * 0.8 + 0.6, side(0, 3) * 0.72 + 0.5, '#1d1a1890');
       g.restore();
     }
-    for (const [x, z] of ROWS) stain(x, z, 3.5, 3.5, '#171719f2');
+    for (const [x, z] of ROWS) stain(x, z, 2.9, 2.9, '#1d1a1890');
   });
   const T = TERRACE,
     rad = Math.PI / 180,

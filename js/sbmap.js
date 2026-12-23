@@ -9,7 +9,17 @@ import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { UI } from './dom.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { CARTS, ROWS, SB, TERRACE, at, outline, placeSpots } from './stonebridge.js';
+import {
+  CARTS,
+  LANES,
+  ROWS,
+  SB,
+  TERRACE,
+  at,
+  laneLine,
+  outline,
+  placeSpots,
+} from './stonebridge.js';
 
 // The part of town the map shows (x, z its north-west corner, w and h its size in the town's
 // units), and how many pixels each unit takes.
@@ -135,6 +145,15 @@ function groundSvg() {
     out = [];
   out.push(ink, `<rect x="${x}" y="${z}" width="${w}" height="${h}" class="sbg"/>`);
   out.push(`<polygon points="${band(TERRACE.from, TERRACE.to, TERRACE.edge, 140)}" class="sbt"/>`);
+  // The back lanes, under the streets they open onto.
+  for (const [wider, color] of /** @type {[number, string][]} */ ([
+    [0.35, '#a98a5c'],
+    [0, '#eed8ab'],
+  ]))
+    for (const { width, points } of LANES)
+      out.push(
+        `<polyline points="${pts(laneLine(points))}" fill="none" stroke="${color}" stroke-width="${f1(width + wider)}" stroke-linejoin="round" stroke-linecap="round"/>`,
+      );
   // Stroke the seven spokes and ring together so the paving meets cleanly.
   const roads = SB.streets.map(s => `M${pts([at(s.deg, SB.square - 1), at(s.deg, 140)])}`).join('');
   const r = SB.ring;

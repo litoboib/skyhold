@@ -617,11 +617,12 @@
         stallSpots = STALLS.map(() => []),
         stallStandIns = STALLS.map(() => []),
         // x, z and the turn of the counter towards its customers, in degrees.
-        // The fruit and herb row bends round the north approach. The longer
+        // The fruit and herb row bends round the north approach and leaves the
+        // foot of the Church Stair open. The longer
         // cloth market splits around a little court on the way to the bank.
         market = [
-          [6.8, -10.9, 9], [9.75, -11.38, 10], [12.65, -10.7, -30],
-          [14.75, -8.4, -54], [15.9, -5.6, -78],
+          [5.6, -11.3, 9], [13.5, -10.1, -36],
+          [15.3, -7.6, -56], [16.1, -4.85, -78],
           [8.1, -3.5, 100], [7.85, -6.55, 72],
           [9.15, 3.2, 100], [9.7, 6.28, 105], [10.5, 9.12, 105],
           [15.65, 2.95, -84], [15.1, 6.12, -76], [14.25, 8.95, -69],
@@ -786,19 +787,19 @@
       }
       // Formal terraces by the Town Hall give way to crooked rows around
       // working yards on the lower streets. Doors face the lanes, not the fountain.
-      modelRow(L.square + 11, 4.2, 'ABECAEBC', deg => deg > 85 && deg < 310);
+      modelRow(L.square + 11, 4.2, 'ABECAEBC', deg => deg > 85 && deg < 318);
       const blocks = [
         // Above and below the smithy yard, opposite the back of the tavern.
         ['C', -29.65, -5.25, -80, 3.28], ['A', -29.35, -10.15, -90, 4.05],
         ['A', -29.1, -13.25, -96, 3.92], ['B', -25.25, -17.75, -15, 3.32],
         ['E', -29.7, 4.85, 89, 3.45], ['A', -29.7, 9.38, 79, 4.17],
-        ['C', -27.2, 14.65, 155, 3.44], ['A', -24.0, 17.1, 132, 3.68],
+        ['C', -27.2, 14.65, 155, 3.44], ['A', -23.6, 17.45, 132, 3.68],
         // Mill Lane cottages and the yard behind the southern building lots.
         ['A', -23.9, 26.28, -135, 4.08], ['A', -21.5, 28.72, -134, 3.86],
         ['C', -17, 29.36, 150, 3.28], ['A', -12, 28.52, 102, 4.12],
         ['B', -5.9, 29.98, 7, 3.42],
         ['C', 5.8, 29.83, -7, 3.5], ['A', 10.35, 29.35, -17, 4.04],
-        ['A', 13.37, 28.47, -22, 3.85], ['E', 17.35, 25.45, -48, 3.38],
+        ['A', 13.37, 28.47, -22, 3.85], ['E', 16.45, 24.95, -48, 3.38],
         // Two short frontages behind the apothecary, a gap towards the river.
         ['A', 29.3, 3.15, -100, 3.95], ['C', 30.15, 7.65, -106, 3.32],
         ['A', 28.88, 12.1, -78, 3.87], ['B', 26.5, 17.1, -34, 3.35],
@@ -813,7 +814,7 @@
         L.ring - L.street / 2 - 2.6,
         4.2,
         'BAECABEA',
-        deg => nearLandmark(deg, 133, 150) || nearLandmark(deg, 243, 273),
+        deg => nearLandmark(deg, 133, 153) || nearLandmark(deg, 213, 223) || nearLandmark(deg, 243, 273),
       );
       // The Inn Quarter (7 on the map) lies south-south-east, between the ring road and the wall:
       // a small yard with the inn behind it (built further down), so the rows leave room.
@@ -829,7 +830,7 @@
       // a step up from the budget inn (rest there for a bonus; better word of the dungeons).
       const LODGE = { deg: 264, r: L.ring + 25 };
       const inLodge = deg => deg > 255 && deg < 272;
-      const inGuild = deg => (deg > 274 && deg < 289) || (deg > 255 && deg < 270);
+      const inGuild = deg => (deg > 274 && deg < 293) || (deg > 255 && deg < 270);
       modelRow(
         L.ring + L.street / 2 + 2.6,
         4.2,

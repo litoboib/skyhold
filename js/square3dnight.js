@@ -146,11 +146,19 @@ function tradeSign(/** @type {string} */ trade) {
     }
   });
 }
+// Puts a sign's board where it hangs now, in the one mesh all the stalls of its kind share.
+function hang(/** @type {{ board: any, mesh: any, i: number }} */ { board, mesh, i }) {
+  board.scale.setScalar(board.visible ? 1 : 0);
+  board.updateMatrix();
+  mesh.setMatrixAt(i, board.matrix);
+  mesh.instanceMatrix.needsUpdate = true;
+}
 function marketSigns(/** @type {any} */ scene) {
-  const signs = [],
+  const signs = /** @type {{ board: any, mesh: any, i: number }[]} */ ([]),
     timber = [],
     lights = [],
-    mats = new Map();
+    meshes = new Map(),
+    many = PLACES.placed.filter(([n]) => n.startsWith('market-stall')).length;
   for (const [model, ...m] of PLACES.placed) {
     if (!model.startsWith('market-stall')) continue;
     const { x, z, fx, fz } = placeDoor({ model, m, at: [m[9], m[11]] });
@@ -169,25 +177,28 @@ function marketSigns(/** @type {any} */ scene) {
     lights.push(
       new THREE.SphereGeometry(0.14, 5, 3).scale(1, 1.55, 1).translate(px, base + 3.22, pz),
     );
-    if (!mats.has(model))
-      mats.set(
-        model,
+    let mesh = meshes.get(model);
+    if (!mesh) {
+      mesh = new THREE.InstancedMesh(
+        new THREE.PlaneGeometry(0.66, 0.825).translate(0, -0.41, 0),
         new THREE.MeshBasicMaterial({
           map: tradeSign(model),
           side: THREE.DoubleSide,
           alphaTest: 0.5,
         }),
+        many,
       );
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.66, 0.825).translate(0, -0.41, 0),
-      mats.get(model),
-    );
-    sign.position.set(px - fz * 0.45, base + 2.98, pz + fx * 0.45);
-    sign.rotation.order = 'YXZ';
-    sign.rotation.y = yaw;
-    sign.name = model + '-sign';
-    signs.push(sign);
-    scene.add(sign);
+      mesh.name = model + '-signs';
+      mesh.count = 0;
+      mesh.frustumCulled = false; // (its bounds are one sign's)
+      meshes.set(model, mesh);
+      scene.add(mesh);
+    }
+    const board = new THREE.Group();
+    board.position.set(px - fz * 0.45, base + 2.98, pz + fx * 0.45);
+    board.rotation.order = 'YXZ';
+    board.rotation.y = yaw;
+    signs.push({ board, mesh, i: mesh.count++ });
   }
   const caps = new THREE.MeshBasicMaterial();
   scene.add(
@@ -294,11 +305,12 @@ export function sqNight(/** @type {any} */ scene, /** @type {number} */ dt) {
   const wind = tfxOn();
   market.time += wind ? dt : 0;
   for (const sign of market.signs) {
-    const { x, z } = sign.position;
-    sign.rotation.x = wind
+    const { x, z } = sign.board.position;
+    sign.board.rotation.x = wind
       ? 0.095 * Math.sin(market.time * 2.3 + x * 0.7 + z * 0.4) +
         0.035 * Math.sin(market.time * 4 + z)
       : 0;
+    hang(sign);
   }
   market.caps.color.setRGB(1, 0.41 + 0.33 * level, 0.07 + 0.2 * level);
   SQN.level = level;
@@ -327,8 +339,9 @@ export function clearSigns(/** @type {any} */ ray) {
   if (!market) return;
   const center = new THREE.Vector3();
   for (const sign of market.signs) {
-    center.copy(sign.position);
+    center.copy(sign.board.position);
     center.y -= 0.41;
-    sign.visible = ray.distanceToPoint(center) > 1.05;
+    sign.board.visible = ray.distanceToPoint(center) > 1.05;
+    hang(sign);
   }
 }

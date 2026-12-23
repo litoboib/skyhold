@@ -155,4 +155,81 @@ module.exports = {
       for (const [name, blocked, top, foot] of got.stairs)
         eq([name, blocked, top, foot], [name, 0, true, true], name);
     }),
+
+  'the back lanes can be walked from end to end': () =>
+    withGame({}, async game => {
+      const stuck = await game.evaluate(() =>
+        LANES.flatMap(({ points }, lane) => {
+          const line = laneLine(points),
+            bad = [];
+          for (let i = 1; i < line.length; i++) {
+            const [ax, az] = line[i - 1],
+              [bx, bz] = line[i],
+              n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1);
+            for (let k = 0; k <= n; k++) {
+              const x = ax + ((bx - ax) * k) / n,
+                z = az + ((bz - az) * k) / n;
+              if (blocked(x, z)) bad.push([lane, +x.toFixed(1), +z.toFixed(1)]);
+            }
+          }
+          return bad.slice(0, 1);
+        }),
+      );
+      eq(stuck, [], 'a wall across a lane');
+    }),
+
+  'no house, shop or stall stands inside another': () =>
+    withGame({}, async game => {
+      const hits = await game.evaluate(() => {
+        const box = ([x, z, turn], w, d) => {
+          const c = Math.cos(turn),
+            s = Math.sin(turn);
+          return [
+            [-w / 2, -d / 2],
+            [w / 2, -d / 2],
+            [w / 2, d / 2],
+            [-w / 2, d / 2],
+          ].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
+        };
+        const things = [
+          ...PLACES.placed
+            .filter(([n]) => !/^(lamp|bench|tree|terrace-wall|stair)/.test(n))
+            .map(([n, ...m]) => [n, outline(n, m).corners]),
+          ...ROWS.map(r => ['home', box(r, 0.642 * r[3], 0.802 * r[3])]),
+          ...CARTS.map(c => ['cart', box(c, 1.7, 3.1)]),
+          ...PLACES.lots.map(l => ['lot', box(l, l[3], l[4])]),
+        ];
+        // How deep two boxes stand in each other (0: clear), along each one's own sides.
+        const deep = (a, b) => {
+          let least = Infinity;
+          for (const q of [a, b])
+            for (const [m, n] of [
+              [0, 1],
+              [0, 3],
+            ]) {
+              const x = q[n][0] - q[m][0],
+                z = q[n][1] - q[m][1],
+                len = Math.hypot(x, z),
+                [pa, pb] = [a, b].map(o => o.map(p => (p[0] * x + p[1] * z) / len));
+              least = Math.min(
+                least,
+                Math.min(Math.max(...pa), Math.max(...pb)) -
+                  Math.max(Math.min(...pa), Math.min(...pb)),
+              );
+            }
+          return least;
+        };
+        const out = [];
+        things.forEach(([n, a], i) =>
+          things.slice(i + 1).forEach(([m, b]) => {
+            // (roofs may touch, and the Town Hall's wide eaves reach over the houses behind it)
+            const over = deep(a, b);
+            if (over > (n === 'town-hall' || m === 'town-hall' ? 0.9 : 0.25))
+              out.push([n, m, +over.toFixed(2), a[0].map(Math.round)]);
+          }),
+        );
+        return out;
+      });
+      eq(hits, [], 'standing in each other');
+    }),
 };
