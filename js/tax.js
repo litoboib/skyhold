@@ -13,7 +13,7 @@
 // when they are home: they are asked about anew, and have a day.
 import { t } from './text.js';
 import { ROLE } from './champions.js';
-import { S, allC, save } from './core.js';
+import { RUN, S, allC, save } from './core.js';
 import { worldNow } from './clock.js';
 import { dayId, recordLoss, reportTown } from './hold.js';
 import { pays, purse, townGain, townPay } from './money.js';
@@ -115,6 +115,8 @@ const newStart = (c, b) =>
  * the end for whoever is out of time. @param {number} time the hour, on the world clock
  */
 export function taxHour(time) {
+  // (No hour of the town passes in a battle, and none may ever count: work pays nothing in it.)
+  if (RUN.busy) return;
   /** @type {Champion[]} */
   const lost = [];
   let paid = 0;
@@ -132,6 +134,8 @@ export function taxHour(time) {
     }
     const b = c.tax;
     if (b.told === undefined || time <= b.told) continue;
+    // (Hours are lost when the town has more than three days to catch up on: hapTick. Then the
+    // day may be long over before one of them, with its wages, has been lived.)
     b.hours = (b.hours ?? DAY / HOUR) - 1;
     if (b.hours <= 0 && time >= lastCall(b, time)) lost.push(c);
   }
