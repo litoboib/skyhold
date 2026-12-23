@@ -65,11 +65,11 @@ module.exports = {
   'structural damage does not become the recovery copy': () =>
     withGame(async game => {
       const failures = await game.evaluate(() => {
-        S.res.gold = 17;
+        S.res.wood = 17;
         save();
         const samples = [
           { res: null },
-          { res: { gold: 1 } },
+          { res: { wood: 1 } },
           { unlocked: 1e9 },
           { v: -1 },
           { v: 0.5 },
@@ -88,8 +88,8 @@ module.exports = {
           finishLoad();
           return (
             saveProblem !== 'restored' ||
-            S.res.gold !== 17 ||
-            JSON.parse(localStorage.getItem('skyhold-good')).res.gold !== 17 ||
+            S.res.wood !== 17 ||
+            JSON.parse(localStorage.getItem('skyhold-good')).res.wood !== 17 ||
             localStorage.getItem('skyhold-broken') !== bad
           );
         });

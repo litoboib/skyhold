@@ -4,6 +4,10 @@ Status: **decided by the owner, 22 December 2026: every question as recommended*
 1c A, 1d A, 2a A, 2b A, 2c A, 3a A, 3b A, 3c A, 3d A, 4 A, 5a A, 5b A, 6 A, 7 C). The other options
 stay below as a record. The order of building is right here.
 
+> **Changed by the owner on 23 December 2026: read [ECONOMY.md](ECONOMY.md) first.** Trade has no
+> limit, the tax is 1,000 crystals a month, who cannot pay goes to jail instead of dying, the
+> player buys the homes, and every amount in crystals has changed with it. The tournament is on hold.
+
 ## The order of building
 
 Each step is its own piece of work, tested on the goblin zone, and leaves a game that can be played.

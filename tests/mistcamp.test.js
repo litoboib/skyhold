@@ -10,7 +10,7 @@ module.exports = {
         UI.sel = 1;
         S.res.wood = 5;
         S.res.food = 40;
-        S.manaCrystals = 2;
+        S.manaCrystals = 50;
         draw();
       });
       // One day's food less than the trip needs, two camp kits and a lantern.

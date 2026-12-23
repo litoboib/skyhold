@@ -1,6 +1,7 @@
 // A shared expedition pack. Unit weights are game units, not kilograms.
 // Capacity is fixed at departure so a death cannot delete existing loot.
 import { save } from './core.js';
+import { COST } from './economy.js';
 import { BASES, GEAR } from './gear.js';
 import { t } from './text.js';
 import { repairField, hasWear } from './wear.js';
@@ -14,9 +15,11 @@ export function itemWeight(item) {
   if (['shield', 'chest', 'weapon1h'].includes(item.k)) return 3;
   return 1;
 }
+/** What the party gathered weighs: a wood or a stone 1 each, herbs and ore 1 for every two. */
+export const fieldWeight = m =>
+  (m.wood || 0) + (m.stone || 0) + Math.ceil(((m.herbs || 0) + (m.ore || 0)) / 2);
 function measure(team, m) {
-  let weight =
-    (m.rations ?? m.food) + m.kits * 2 + Number(!!m.lantern) + (m.wood || 0) + (m.stone || 0);
+  let weight = (m.rations ?? m.food) + m.kits * 2 + Number(!!m.lantern) + fieldWeight(m);
   for (const c of team) {
     for (const it of Object.values(c.eq || {})) weight += itemWeight(it);
     for (const it of c.inv || []) weight += itemWeight(it);
@@ -41,7 +44,7 @@ export const loadInfo = r =>
 const recipes = [
   ['kits', 3, 1, 0],
   ['mend', 1, 3, 0],
-  ['torch', 2, 2, 1],
+  ['torch', 2, 2, COST.torch],
   ['dropWood', 1, 0, 0],
   ['dropStone', 0, 1, 0],
 ];
@@ -58,7 +61,7 @@ export function fieldRecipes(r) {
   return recipes.map(([id, w, s, c]) => ({
     id,
     label: t('field.make.' + id),
-    cost: t('field.cost.' + id),
+    cost: t('field.cost.' + id, { n: c }),
     enabled: available(r, id, w, s, c),
   }));
 }

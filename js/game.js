@@ -13,6 +13,7 @@ import * as m_buildings from './buildings.js';
 import * as m_gear from './gear.js';
 import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
+import * as m_economy from './economy.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
@@ -22,6 +23,9 @@ import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
 import * as m_money from './money.js';
+import * as m_market from './market.js';
+import * as m_contracts from './contracts.js';
+import * as m_savecheck from './savecheck.js';
 import * as m_core from './core.js';
 import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
@@ -35,6 +39,7 @@ import * as m_relationships from './relationships.js';
 import * as m_lodge from './lodge.js';
 import * as m_lodgeview from './lodgeview.js';
 import * as m_town from './town.js';
+import * as m_portal from './portal.js';
 import * as m_townview from './townview.js';
 import * as m_wildgate from './wildgate.js';
 import * as m_wildgateview from './wildgateview.js';
@@ -113,6 +118,7 @@ for (const m of [
   m_gear,
   m_monsters,
   m_dungeons,
+  m_economy,
   m_life,
   m_ingredients,
   m_packs,
@@ -122,6 +128,9 @@ for (const m of [
   m_hooks,
   m_hold,
   m_money,
+  m_market,
+  m_contracts,
+  m_savecheck,
   m_core,
   m_clock,
   m_dom,
@@ -135,6 +144,7 @@ for (const m of [
   m_lodge,
   m_lodgeview,
   m_town,
+  m_portal,
   m_townview,
   m_wildgate,
   m_wildgateview,

@@ -12,6 +12,7 @@ const item = x =>
   (x.saga == null ||
     (record(x.saga) && list(x.saga.bearers, name) && Number.isInteger(x.saga.victories)));
 const slot = x => x == null || item(x);
+const money = n => Number.isFinite(n) && n >= 0;
 const level = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
 
 export function champion(c) {
@@ -67,15 +68,6 @@ export function validIsland(s) {
       !(
         record(s.journal) &&
         Number.isFinite(s.journal.rep) &&
-        record(s.journal.stock) &&
-        Object.values(s.journal.stock).every(
-          v =>
-            record(v) &&
-            Number.isInteger(v.day) &&
-            Number.isInteger(v.left) &&
-            v.left >= 0 &&
-            v.left <= 16,
-        ) &&
         list(s.journal.decor, name) &&
         list(
           s.journal.news,
@@ -83,7 +75,22 @@ export function validIsland(s) {
         ) &&
         list(s.journal.honors, h => record(h) && name(h.name))
       )) ||
-    !['wood', 'stone', 'gold'].every(k => Number.isFinite(s.res[k])) ||
+    (s.dayWins != null &&
+      !(record(s.dayWins) && [s.dayWins.day, s.dayWins.n].every(Number.isSafeInteger))) ||
+    (s.market != null &&
+      !(
+        record(s.market) &&
+        Object.values(s.market).every(
+          m => record(m) && Number.isFinite(m.at) && m.level >= 0 && m.level <= 1,
+        )
+      )) ||
+    // (Gold was the town's money until version 6.)
+    !['wood', 'stone', ...((s.v ?? 0) < 6 ? ['gold'] : [])].every(k => Number.isFinite(s.res[k])) ||
+    (s.v >= 6 &&
+      !(
+        money(s.manaCrystals ?? 0) &&
+        (s.portal == null || (record(s.portal) && money(s.portal.held)))
+      )) ||
     !Object.values(s.res).every(Number.isFinite) ||
     !level(s.unlocked, 100) ||
     !list(s.champs, champion) ||

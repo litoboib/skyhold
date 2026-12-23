@@ -4,16 +4,16 @@ import { ELS } from './champions.js';
 import { BLD, JOB, JSK, SKL, TOWER } from './buildings.js';
 import { ENCHANT } from './gear.js';
 import { RESI } from './life.js';
-import { S, afford, save } from './core.js';
+import { S, afford, allC, save } from './core.js';
 import { UI } from './dom.js';
 import { wxMul } from './weather.js';
 import { fearful, resolve } from './units.js';
 import { ico } from './unitsview.js';
 import { isCon, itemIcon, itemSub, runeTxt } from './inventory.js';
 import { gradeCss } from './invview.js';
-import { expEligible } from './wildgate.js';
+import { jobEligible } from './wildgate.js';
 import { draw } from './ui.js';
-import { an, enchant, enchChance, enchCost, jLv, slots, wRank, wSpeed } from './town.js';
+import { an, enchant, enchChance, enchCost, jLv, jobNote, slots, wRank, wSpeed } from './town.js';
 
 // A job's output per hour and its total so far, worded from the plain numbers in JOB.
 /** @param {{ x?: number, dec?: number, unit?: string, text?: string }} f @param {number} r */
@@ -21,15 +21,20 @@ const jobRate = (f, r) => f.text || ((f.x || 0) * r).toFixed(f.dec || 0) + (f.un
 /** @param {{ floor?: boolean, unit?: string }} f @param {number | undefined} made */
 const jobMade = (f, made) => (f.floor ? Math.floor(made || 0) : made || 0) + (f.unit || '');
 
+/** Under a champion who could take a job: resting from a trip, or in the party. */
+/** @param {Champion} c */
+export const pickNote = c => (jobNote(c) ? `<small><b>${jobNote(c)}</b></small>` : '');
 export function workHtml() {
   const p = UI.wk == null ? null : S.plots[UI.wk];
   if (!p || !JOB[p.k])
     return `<div class="sth"><h2 style="margin:0">${t('work.gone')}</h2><button class="chip" id="wkb">${t('wild.backToTown')}</button></div>`;
   const J = JOB[p.k],
     B = BLD[p.k],
-    ws = (p.w || []).map(n => (S.bench || []).find(c => c.name === n)).filter(Boolean),
+    ws = (p.w || []).map(n => allC().find(c => c.name === n)).filter(Boolean),
     sl = slots(p),
-    rate = ws.reduce((a, c) => a + wSpeed(c, JSK[p.k]), 0) * (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
+    rate = J.steady
+      ? ws.length
+      : ws.reduce((a, c) => a + wSpeed(c, JSK[p.k]), 0) * (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
   let h = `<div class="sth"><h2 style="margin:0">${B.e} ${B.n} · ${t('walk.lv', { l: p.l })}</h2><button class="chip" id="wkb">${t('wild.backToTown')}</button></div><p class="syp">${J.info}</p>`;
   if (UI.wmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.wmsg}</div>`;
   h += `<div class="lgs"><div><b>${ws.length}/${sl}</b><small>${t('work.workers')}</small></div><div><b>${jobRate(J.rate, rate)}</b><small>${t('work.output')}</small></div><div><b>${jobMade(J.made, p.made)}</b><small>${t('work.made')}</small></div></div>`;
@@ -48,8 +53,8 @@ export function workHtml() {
     if (c)
       h += `<div class="dt">${t('work.exp', { name: c.name, h: Math.floor((c.sk || {})[JSK[p.k]] || 0), skill: SKL[JSK[p.k]].n.toLowerCase(), lv: jLv(c, JSK[p.k]) })}<button class="cta" data-wa="fire">${t('work.relieve')}</button></div>`;
     else {
-      const el = expEligible().filter(c => p.k !== 'tower' || TOWER.classes.includes(c.cls || ''));
-      h += `<div class="dt"><b>${t('work.choose', { who: an(J.t) })}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small></button>`).join('')}</div>` : `<p class="syp">${t(p.k === 'tower' ? 'work.noMages' : 'work.noneFree')}</p>`}</div>`;
+      const el = jobEligible().filter(c => p.k !== 'tower' || TOWER.classes.includes(c.cls || ''));
+      h += `<div class="dt"><b>${t('work.choose', { who: an(J.t) })}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small>${pickNote(c)}</button>`).join('')}</div>` : `<p class="syp">${t(p.k === 'tower' ? 'work.noMages' : 'work.noneFree')}</p>`}</div>`;
     }
   }
   if (p.k === 'tower')
@@ -67,7 +72,10 @@ export function workHtml() {
         .join('') +
       `</div><p class="syp">${t('work.blueprint')}</p>` +
       enchHtml(p, ws);
-  return h + `<p class="syp">${t('work.note')}${sl < 3 ? ' ' + t('work.moreSlots') : ''}</p>`;
+  return (
+    h +
+    `<p class="syp">${t('work.anyone')} ${t(J.steady ? 'work.steady' : 'work.note')}${sl < 3 && !J.max ? ' ' + t('work.moreSlots') : ''}</p>`
+  );
 }
 export function enchHtml(p, ws) {
   const W = TOWER.wings.find(w => w.k === 'enchant');

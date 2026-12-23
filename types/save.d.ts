@@ -3,7 +3,7 @@
 // value fails the check. Add a field here when you add one to the save.
 // Fields marked ? are missing from older saves, or only there once something has happened.
 
-/** What a resource is: wood, stone, gold, food, herbs, ore, potion. */
+/** What a resource is: wood, stone, food, herbs, ore, potion. (Money: manaCrystals.) */
 type Res = Record<string, number>;
 
 /** A piece of gear or a consumable, in a bag, a slot or the stash. */
@@ -43,12 +43,17 @@ interface ChampionMemory {
   floor?: number;
 }
 interface HoldResident {
+  /** the mana crystals in their purse (js/money.js) */
   coin: number;
   trust: number;
   training: number;
   activity?: string;
   room?: string;
   illUntil?: number;
+  /** the last night they were asked to pay the inn for (nightOf in js/lodge.js) */
+  night?: number;
+  /** without a bed: how many nights in a row, and why the last time (a 'lodge.why.' key) */
+  stable?: { nights: number; why: string };
   partner?: string;
   married?: boolean;
   since?: number;
@@ -150,10 +155,10 @@ interface Plot {
   prog?: number;
 }
 
-/** The champion lodge. */
+/** The champion lodge: the Budget Inn. */
 interface Lodge {
   lv: number;
-  /** who sleeps in each room (names) */
+  /** the guest who has each bed, paid for up to the next evening (names) */
   rooms: (string | null)[];
   chefs: (string | null)[];
   /** health (hpFix fills in old saves) */
@@ -196,8 +201,13 @@ interface TripReport {
   fallen: string[];
   /** what they brought */
   crystals: number;
+  /** what each survivor kept of the crystals; the rest is the town's */
+  share?: number;
   wood: number;
   stone: number;
+  /** (reports from before trips found herbs and ore have neither) */
+  herbs?: number;
+  ore?: number;
   gear: string[];
   /** monsters slain */
   kills: number;
@@ -264,12 +274,32 @@ interface Save {
   trip?: { team: string[] };
   /** How the last trip ended, until the player has read it (js/tripview.js). */
   tripReport?: TripReport;
+  /** The town's money, its own half: what the player may spend (js/money.js). */
   manaCrystals?: number;
+  /** trips into the Mist brought home, which the inn's upgrades ask for (js/lodge.js) */
+  tripsHome?: number;
+  /** The portal (js/portal.js). */
+  portal?: {
+    /** the crystals gathered towards the next champion */
+    held: number;
+    /** the last odd crystal went to the town: the next one is the portal's */
+    odd?: boolean;
+    /** nobody has lived here since the last champion died, and the town has suffered for it */
+    empty?: boolean;
+    /** who came through last, until the player has seen them */
+    came?: string;
+  };
+  /** This town had fallen before towns stopped falling: only a new one can be founded. */
+  fell?: boolean;
+  /** How many dungeon battles were won on that day (winPays in js/raid.js). */
+  dayWins?: { day: number; n: number };
+  /** The market (js/market.js), by good: how much of its full price was left (0 to 1) after the
+   * last sale, and the world's time then. */
+  market?: Record<string, { level: number; at: number }>;
   journal?: {
     vigilUntil?: number;
     rep: number;
     news: { day: number; line: string }[];
-    stock: Record<string, { day: number; left: number }>;
     decor: string[];
     honors: { name: string; wins: number; weapon: string; deed: string; held?: boolean }[];
     festival?: number;
