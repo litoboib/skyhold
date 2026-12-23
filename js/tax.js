@@ -88,9 +88,16 @@ export function runsOut(b, time) {
 export function taxShort(c, now = worldNow()) {
   const need = taxNeed(c);
   if (!need || !c.tax || !hasJob(c.name)) return need;
+  // hapTick runs on the town's own hourly cadence, which may be partway
+  // through a clock hour. The billing tick pays wages before collecting tax.
+  const last = S.hapT && S.hapT <= now && now - S.hapT < HOUR ? S.hapT : now;
+  const well = c.life?.illUntil ?? 0;
   let wages = 0;
-  for (let h = Math.floor(now / HOUR) + 1; h * HOUR < c.tax.at; h++)
-    if (TAX.paidAt.includes(new Date(h * HOUR).getHours())) wages += TAX.wage / TAX.paidAt.length;
+  for (let time = last; time < c.tax.at; time += HOUR) {
+    const tick = time + HOUR;
+    if (tick >= well && TAX.paidAt.includes(new Date(tick).getHours()))
+      wages += TAX.wage / TAX.paidAt.length;
+  }
   return wages >= need ? 0 : need;
 }
 /**

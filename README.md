@@ -619,12 +619,20 @@ You walk as a champion you choose (**Walk as…**, remembered). Drag the left si
 stick), tap a building to go to its door (Enter, Manage workers, Details), an empty lot to build
 there, the portal to choose a level, or a champion to walk up and chat with them or walk as them.
 Wanderers stroll the square and run errands by the hour, workers keep their shifts, guards patrol
-from the Town Hall to the Explorers' Guild or stand by the portal, and everyone turns in at the
-Budget Inn for the night (`js/townsfolk.js`; phones draw the eight nearest). What you build in the
+from the Town Hall to the Explorers' Guild or stand by the portal, and those without a house turn in at the
+Budget Inn for the night. Homeowners can meet at their own door for supper. Occupied houses
+show boots and laundry and light up at dusk. The map shares the six house locations with the
+street view. Phones draw the eight nearest residents (`js/townsfolk.js`). What you build in the
 Town Journal (herb garden, paved lane, fountain, pennants), a festival's bunting and a vigil's
 candles show in the square (`js/square3dworks.js`). Places that need the map (Details, Build here,
 Choose a level) open it with their panel, and closing the panel brings you back. On the map, tap a
 wanderer to talk to them there. Planned: bounties on the notice board.
+
+You can walk as far as the ground is drawn, where the mist closes in (`DRAWN` in
+`js/stonebridge.js`: a circle of 58 round the fountain, less one step), and only what is drawn is in
+the way: the rest of the town's layout, out to its wall at 88, is so far only in the grey box
+(`WHOLE`). A part of town that opens later adds its own circle to `DRAWN`, and its models to
+`js/stonebridgeplaces.js`.
 
 ### The town in 3D
 
@@ -937,7 +945,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
-  stonebridge.js    Stonebridge, the new town: its layout, levels, stairs and walking rules (route finding too)
+  stonebridge.js    Stonebridge, the new town: its layout, levels, stairs, walking rules (route finding too) and
+                    how far the game draws it
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view

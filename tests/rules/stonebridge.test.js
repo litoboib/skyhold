@@ -1,6 +1,7 @@
 // Stonebridge's layout and walking it (js/stonebridge.js): the stairs are the only way between
 // heights, a level's edge stops a walker, buildings and the canal are in the way, and nothing
-// leaves through the town wall.
+// leaves through the town wall. All of it on the whole town, as in the grey box (WHOLE); the game
+// draws and walks only a part: tests/rules/townedge.test.js.
 const { withGame, eq, ok } = require('./lib');
 
 // Walks from (bearing, distance) toward another in small steps; where the walker ends up.
@@ -28,9 +29,26 @@ function trek(from, to, start) {
 }
 
 module.exports = {
+  'new homes and handcarts block movement but leave approaches open': () =>
+    withGame({}, async game => {
+      const issues = await game.evaluate(() => {
+        const out = [];
+        for (const [x, z] of [...ROWS, ...CARTS]) if (!blocked(x, z)) out.push([x, z]);
+        for (const [x, z, yaw, k] of ROWS) {
+          const d = k * 0.3907 + 1.1,
+            a = x + Math.sin(yaw) * d,
+            b = z + Math.cos(yaw) * d;
+          const end = route(0, 11, a, b).at(-1);
+          if (!end || Math.hypot(end[0] - a, end[1] - b) > 0.01) out.push([x, z]);
+        }
+        return out;
+      });
+      eq(issues, [], 'street frontage');
+    }),
   'the stairs lead up to the terrace and the College and down to the quay': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {
+        WHOLE.on = true;
         const go = eval(`(${trek})`);
         // The foot of the College's stair, and a little way up its close.
         const s = STAIRS.find(s => s.name === 'College Steps'),
@@ -54,6 +72,7 @@ module.exports = {
   'a level edge stops a walker where there is no stair': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {
+        WHOLE.on = true;
         const go = eval(`(${trek})`);
         return {
           // From the square straight north-east at a bearing with no stair: stopped at the
@@ -77,6 +96,7 @@ module.exports = {
   'buildings and the canal stop a walker, and the streets stay open': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {
+        WHOLE.on = true;
         const go = eval(`(${trek})`),
           mid = (QUAY.canal[0] + QUAY.canal[1]) / 2;
         return {
@@ -107,6 +127,7 @@ module.exports = {
   'the town wall keeps walkers in and every stair is walkable': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {
+        WHOLE.on = true;
         const go = eval(`(${trek})`);
         // Every stair, from its foot to its top and back: no step higher than a stride.
         const stairs = STAIRS.map(s => {
@@ -133,5 +154,82 @@ module.exports = {
       ok(got.wall < 88, 'kept inside the wall: ' + got.wall);
       for (const [name, blocked, top, foot] of got.stairs)
         eq([name, blocked, top, foot], [name, 0, true, true], name);
+    }),
+
+  'the back lanes can be walked from end to end': () =>
+    withGame({}, async game => {
+      const stuck = await game.evaluate(() =>
+        LANES.flatMap(({ points }, lane) => {
+          const line = laneLine(points),
+            bad = [];
+          for (let i = 1; i < line.length; i++) {
+            const [ax, az] = line[i - 1],
+              [bx, bz] = line[i],
+              n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1);
+            for (let k = 0; k <= n; k++) {
+              const x = ax + ((bx - ax) * k) / n,
+                z = az + ((bz - az) * k) / n;
+              if (blocked(x, z)) bad.push([lane, +x.toFixed(1), +z.toFixed(1)]);
+            }
+          }
+          return bad.slice(0, 1);
+        }),
+      );
+      eq(stuck, [], 'a wall across a lane');
+    }),
+
+  'no house, shop or stall stands inside another': () =>
+    withGame({}, async game => {
+      const hits = await game.evaluate(() => {
+        const box = ([x, z, turn], w, d) => {
+          const c = Math.cos(turn),
+            s = Math.sin(turn);
+          return [
+            [-w / 2, -d / 2],
+            [w / 2, -d / 2],
+            [w / 2, d / 2],
+            [-w / 2, d / 2],
+          ].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
+        };
+        const things = [
+          ...PLACES.placed
+            .filter(([n]) => !/^(lamp|bench|tree|terrace-wall|stair)/.test(n))
+            .map(([n, ...m]) => [n, outline(n, m).corners]),
+          ...ROWS.map(r => ['home', box(r, 0.642 * r[3], 0.802 * r[3])]),
+          ...CARTS.map(c => ['cart', box(c, 1.7, 3.1)]),
+          ...PLACES.lots.map(l => ['lot', box(l, l[3], l[4])]),
+        ];
+        // How deep two boxes stand in each other (0: clear), along each one's own sides.
+        const deep = (a, b) => {
+          let least = Infinity;
+          for (const q of [a, b])
+            for (const [m, n] of [
+              [0, 1],
+              [0, 3],
+            ]) {
+              const x = q[n][0] - q[m][0],
+                z = q[n][1] - q[m][1],
+                len = Math.hypot(x, z),
+                [pa, pb] = [a, b].map(o => o.map(p => (p[0] * x + p[1] * z) / len));
+              least = Math.min(
+                least,
+                Math.min(Math.max(...pa), Math.max(...pb)) -
+                  Math.max(Math.min(...pa), Math.min(...pb)),
+              );
+            }
+          return least;
+        };
+        const out = [];
+        things.forEach(([n, a], i) =>
+          things.slice(i + 1).forEach(([m, b]) => {
+            // (roofs may touch, and the Town Hall's wide eaves reach over the houses behind it)
+            const over = deep(a, b);
+            if (over > (n === 'town-hall' || m === 'town-hall' ? 0.9 : 0.25))
+              out.push([n, m, +over.toFixed(2), a[0].map(Math.round)]);
+          }),
+        );
+        return out;
+      });
+      eq(hits, [], 'standing in each other');
     }),
 };

@@ -112,6 +112,11 @@ module.exports['a full town day sends strollers about while patrols stay on duty
         stops.push(arrive(patrol));
       }
       at(7);
+      // The first daytime errand is now shopping. Let the shopper finish
+      // browsing and set out for training without advancing the town clock.
+      const market = arrive(walker),
+        counter = walker.stall?.door;
+      for (let i = 0; i < 200 && !walker.path.length; i++) folkStep(0.05);
       const morning = arrive(walker);
       at(18);
       const dusk = arrive(walker);
@@ -124,6 +129,8 @@ module.exports['a full town day sends strollers about while patrols stay on duty
       for (let i = 0; i < 4; i++) folkStep(0.05);
       const resumed = arrive(walker);
       return {
+        market,
+        counter,
         went: { dawn, morning, dusk, night, resumed },
         held,
         stops,
@@ -131,6 +138,7 @@ module.exports['a full town day sends strollers about while patrols stay on duty
       };
     });
     const near = (a, b, far) => Math.hypot(a[0] - b[0], a[1] - b[1]) < far;
+    ok(day.counter && near(day.market, day.counter, 0.1), 'visited the market before training');
     for (const [when, where] of [
       ['dawn', 'guard'],
       ['morning', 'chamber'],

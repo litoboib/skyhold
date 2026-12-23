@@ -57,12 +57,18 @@ module.exports = {
       const got = await page.evaluate(() => {
         for (const [x, z, turn, w, d] of PLACES.lots)
           BUILT.push({ x, z, turn, hw: (w - 1.4) / 2 + 0.35, hd: (d - 1.4) / 2 + 0.35 });
-        // From behind the north-west lots into the square, as js/square3d.js follows a way: at
-        // two frame rates.
+        // From behind the north-west lots to a door across the square, as js/square3d.js follows
+        // a way: from three yards there, each at two frame rates.
         const door = placeDoor(placeSpots(S.plots)[1]);
-        return [0.075, 0.225].map(sp => {
-          let x = -19.13,
-            z = -24.01;
+        const from = [
+          [-19.6, -20.5],
+          [-26, -21],
+          [-22, -14.5],
+        ];
+        const walks = from.flatMap(f => [0.075, 0.225].map(sp => [...f, sp]));
+        return walks.filter(([x0, z0, sp]) => {
+          let x = x0,
+            z = z0;
           const path = route(x, z, door.x, door.z);
           for (let i = 0; i < 5000 && path.length; i++) {
             const [tx, tz] = path[0],
@@ -71,9 +77,9 @@ module.exports = {
             if (d < 0.12) path.shift();
             else ({ x, z } = walk(x, z, (tx - x) * k, (tz - z) * k));
           }
-          return Math.hypot(door.x - x, door.z - z) < 0.2;
+          return Math.hypot(door.x - x, door.z - z) >= 0.2;
         });
       });
-      eq(got, [true, true], 'arrived');
+      eq(got, [], 'stuck on the way');
     }),
 };

@@ -9,7 +9,7 @@ import { raidSelect } from './raidcontrol.js';
 import { raidOrderMove } from './raidorders.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, iBlocked, inPanel } from './interior.js';
-import { TW, twPanel } from './townwalk.js';
+import { TW, twStop } from './townwalk.js';
 import { NEAR, nearOf, nearUse } from './nearby.js';
 import { SQ } from './square3d.js';
 
@@ -153,7 +153,6 @@ document.addEventListener('keydown', e => {
     if (keyRaid(key)) e.preventDefault();
     return;
   }
-  const G = sc === 'square' ? TW : IN;
   if (KEY_DIR[key]) {
     e.preventDefault();
     keysHeld.add(key);
@@ -168,10 +167,13 @@ document.addEventListener('keydown', e => {
       e.preventDefault();
       nearUse(sc, n);
     }
-  } else if (key === 'Escape' && G.sel) {
-    G.sel = null;
-    G.msg = '';
-    sc === 'inside' ? inPanel() : twPanel();
+  } else if (key === 'Escape') {
+    if (sc === 'square') twStop();
+    else if (IN.sel) {
+      IN.sel = null;
+      IN.msg = '';
+      inPanel();
+    }
   }
 });
 // Letting go of the last arrow stops your champion where they stand.
