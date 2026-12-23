@@ -16,6 +16,7 @@ import { claimRelic, partyCap } from './combat.js';
 import { buryLater, buryLeft } from './burial.js';
 import { retryNotes } from './deathnote.js';
 import { recoverMist } from './mistrecovery.js';
+import { onlyNewest } from './newest.js';
 import { oneWindow } from './onewindow.js';
 import { maybeDefend } from './raid.js';
 import { trip, tripTick, watching } from './trip.js';
@@ -55,7 +56,7 @@ new ResizeObserver(() => {
 }).observe(/** @type {any} */ (byId('save-warning')));
 
 byId('reset').onclick = () => {
-  if (!UI.busy && saveProblem !== 'newer') askReset(startOver);
+  if (!UI.busy) askReset(startOver);
 };
 function startOver() {
   if (UI.busy) return;
@@ -87,10 +88,7 @@ function lobbyNote(line) {
   n.hidden = false;
 }
 // Tell the player when their save could not be used as it is (see load() in core.js).
-if (saveProblem)
-  lobbyNote(
-    t({ newer: 'save.newer', broken: 'save.broken', restored: 'save.restored' }[saveProblem]),
-  );
+if (saveProblem) lobbyNote(saveProblem === 'newer' ? onlyNewest() : t('save.' + saveProblem));
 if (!S.plots) {
   S.plots = Array(8).fill(null);
   let i = 0;

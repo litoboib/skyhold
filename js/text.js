@@ -179,7 +179,15 @@ export const TEXT = {
   'save.warning.invalid': 'Unexpected town data. Saving paused to protect your previous save.',
   'save.warning.backup': 'Town saved. Free up space and retry to update the recovery copy.',
   'save.newer':
-    'This town was saved by a newer version of Skyhold. This copy will not save over it: open the newest version to keep playing.',
+    'This town was saved by a newer version of Skyhold. Get the newest version to keep playing. Your town is safe.',
+  'save.newerFile':
+    'This town was saved by a newer version of Skyhold, and this file cannot update itself. Open the newest Skyhold file to keep playing. Your town is safe.',
+  'save.newest': 'Get the newest version',
+  'save.newestLooking': 'Getting the newest version…',
+  'save.newestOffline':
+    'No connection to Skyhold’s website. Check your internet and try again. Your town is safe.',
+  'save.newestSame':
+    'This is the newest version the website has right now, and your town needs a newer one. Try again later. Your town is safe.',
   'save.restored':
     'Your saved town was missing or damaged. Skyhold recovered the latest available backup.',
   'save.broken':

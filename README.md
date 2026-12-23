@@ -822,6 +822,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
+  newest.js         A town from a newer version: the start screen gets that version, and play waits
   onewindow.js      One window plays at a time: an older one stops when the game is opened again
   store.js          Skin store
   map.js            The Map screen: building panels, build bar, actions
@@ -909,7 +910,8 @@ the copy too. There are no selectable restore points, manual imports or exports.
   If nothing at all accepts the note, the fight stops until **Try again** works.
 - After an error at the start, **Keep playing anyway** saves nothing, and a message says so. Deaths
   are written down all the same, so whoever falls then stays dead.
-- Open newer saves in an up-to-date version. This version leaves those saves alone.
+- A town saved by a newer version does not open in an older one: the start screen offers **Get
+  the newest version** (`js/newest.js`) and nothing else, and the saved town is left alone.
 - Both copies live on this device. Clearing site data or losing the device can
   remove both. Automatic recovery cannot undo that.
 

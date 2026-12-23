@@ -4,7 +4,7 @@ import { t } from './text.js';
 import { on } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { BLD } from './buildings.js';
-import { S, afford, save, allC } from './core.js';
+import { S, afford, save, allC, saveProblem } from './core.js';
 import { UI, byId, fitNames } from './dom.js';
 import { wxNow } from './weather.js';
 import { allUnits, promoInfo, shortHanded, tryPromote } from './units.js';
@@ -404,6 +404,8 @@ function keepScrolls() {
 // The rules ask for a redraw with a signal (js/hooks.js).
 on('redraw', () => draw());
 export function draw() {
+  // A town from a newer version: only the start screen, which gets that version (js/newest.js).
+  if (saveProblem === 'newer') UI.view = 'lobby';
   const scrollBack = keepScrolls();
   leaveScreen();
   followUnit();

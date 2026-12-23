@@ -1,6 +1,6 @@
 // The first screens a player meets: the start screen and what it says about the saved town, the
 // page that asks for a sideways phone, making a hero, and the sound.
-const { withPage, started, ok, eq } = require('./lib');
+const { withPage, newGame, reloadWith, started, ok, eq } = require('./lib');
 
 const SMALL = { width: 640, height: 360 },
   LARGE = { width: 844, height: 390 };
@@ -368,6 +368,73 @@ module.exports = {
       ok((await out(true)) === (await out(false)), 'the same trip, at the same hour');
       ok((await out(true, 0)) === (await out(false, 0)), 'a paused one stays paused');
     },
+  'a town from a newer version does not open: only the newest version can be fetched': () =>
+    withPage({ ...phone(SMALL), allowErrors: true }, async page => {
+      await newGame(page, 2);
+      await largest(page);
+      const raw = await page.evaluate(() => {
+        saveSet();
+        save();
+        const s = JSON.parse(localStorage.getItem('skyhold'));
+        s.v = SAVE_V + 1;
+        return JSON.stringify(s) + ' '; // (not as this version would write it)
+      });
+      await reloadWith(page, raw);
+      const kept = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+      const all = await kept();
+      ok(all.includes(JSON.stringify(raw)), 'the town is there');
+      const seen = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('body button')]
+            .filter(b => b.checkVisibility({ visibilityProperty: true }))
+            .map(b => b.id),
+        );
+      eq(await seen(), ['newest', 'lset'], 'what can be tapped');
+      await page.evaluate(() => {
+        for (const id of ['town', 'tu', 'ts', 'reset']) byId(id).click();
+        document.querySelectorAll('.lnav button').forEach(b => b.click());
+        document.querySelector('#ask [data-ask=yes]')?.click();
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('pagehide'));
+        save();
+      });
+      eq([await seen(), await page.isHidden('#game')], [['newest', 'lset'], true], 'no way in');
+      const fits = () =>
+        page.evaluate(() => {
+          const n = byId('lnote').getBoundingClientRect(),
+            b = byId('newest').getBoundingClientRect();
+          return n.bottom <= b.top && b.bottom <= innerHeight && b.right <= innerWidth;
+        });
+      const says = async part => {
+        await page.waitForFunction(p => byId('lnote').textContent.includes(p), part);
+        ok(await fits(), 'the words and the button fit: ' + part);
+      };
+      for (const size of [LARGE, SMALL]) {
+        await page.setViewportSize(size);
+        await says('Get the newest version');
+      }
+      // The website's answer, for the button alone.
+      let answer = r => r.abort();
+      await page.route('**/index.html', r =>
+        r.request().isNavigationRequest() ? r.continue() : answer(r),
+      );
+      const url = page.url();
+      if (!url.endsWith('index.html')) throw new Error('unexpected address ' + url);
+      await page.tap('#newest');
+      await says('No connection');
+      answer = r => r.fulfill({ contentType: 'text/html', body: 'Welcome to the hotel' });
+      await page.tap('#newest');
+      await says('No connection');
+      ok(await page.isEnabled('#newest'), 'it can be tried again');
+      eq(await kept(), all, 'the saved town, byte for byte');
+      // A good answer: the game loads again.
+      answer = r => r.continue();
+      await page.evaluate(() => (window.before = true));
+      await page.tap('#newest');
+      await page.waitForFunction(() => !window.before);
+      await started(page);
+      eq(await kept(), all, 'and after the reload');
+    }),
   'abandoning the town asks first, and a double tap never does it': () =>
     withPage(phone(SMALL), async page => {
       await page.evaluate(() => {
