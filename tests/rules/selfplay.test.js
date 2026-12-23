@@ -16,7 +16,7 @@ function play(trips) {
     [first, second] = S.bench.slice(-2).map(c => c.name),
     idle = [first, second],
     log = Object.fromEntries(idle.map(n => [n, {}])),
-    did = { marked: 0, asked: 0, jailed: 0, trips: 0, came: 0, stable: 0, gone: [] },
+    did = { marked: 0, asked: 0, jailed: 0, trips: 0, came: 0, stable: 0, idle: 0, gone: [] },
     start = worldNow(),
     today = () => Math.floor((worldNow() - start) / DAY),
     names = new Set(allC().map(c => c.name)),
@@ -30,13 +30,19 @@ function play(trips) {
   const work = () => {
     for (const c of jobEligible()) {
       if (idle.includes(c.name)) continue;
-      if (S.lodge.chefs.includes(null)) S.lodge.chefs[S.lodge.chefs.indexOf(null)] = c.name;
-      else if (spot()) spot().w.push(c.name);
+      if (S.lodge.chefs.includes(null)) {
+        // (A cook sleeps in the kitchen: js/lodgeview.js.)
+        S.lodge.rooms = S.lodge.rooms.map(n => (n === c.name ? null : n));
+        S.lodge.chefs[S.lodge.chefs.indexOf(null)] = c.name;
+      } else if (spot()) spot().w.push(c.name);
       else if (S.def.guards.length < gSlots()) S.def.guards.push({ n: c.name, pat: true });
       lodgeFix();
       defFix();
       jobFix();
     }
+    did.idle += allC().filter(
+      c => !idle.includes(c.name) && !isOut(c.name) && !hasJob(c.name),
+    ).length;
   };
   const build = () => {
     const i = S.plots.indexOf(null);
@@ -124,7 +130,7 @@ const town = trips => async () => {
       const { first, second, ...all } = await game.evaluate(play, trips);
       if (process.env.TOWN) console.log(`    town ${i}:`, JSON.stringify(all));
       eq([all.jailed, all.gone, all.fallen], [0, ['second'], 0], 'jailed, gone and fallen');
-      eq(all.asked, 0, 'questions about someone with steady work');
+      eq([all.idle, all.asked], [0, 0], 'days without work, and questions about those who have it');
       // One who never works: marked, asked about, jailed, and free again once the town pays.
       eq(first, { marked: 23, asked: 29, jailed: 30, freed: 40 }, 'the first idle one');
       // Nobody pays for the other: gone after 30 days, also when the game stops there and then.
