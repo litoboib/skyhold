@@ -112,7 +112,7 @@ module.exports = {
     town(async game => {
       const r = await game.evaluate(() => {
         const all = seen(),
-          far = Math.max(...all.map(([x, z]) => Math.hypot(x, z)));
+          far = all.reduce((most, [x, z]) => Math.max(most, Math.hypot(x, z)), 0);
         // Straight out from the square at each bearing with the stick, in the steps of a slow
         // phone (0.45), then along the edge both ways: still inside.
         let out = 0;
