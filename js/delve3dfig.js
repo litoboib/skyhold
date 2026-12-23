@@ -94,6 +94,24 @@ function d3Wolf(boss, c, kind) {
   g.userData.mats = [mat, dark];
   return g;
 }
+// The shadow of anything with a skeleton. three.js has one material for every shadow, and sets it
+// up afresh each time it goes from a figure to something still and back (a sword, a wall).
+/** @type {import('three').MeshDepthMaterial | null} */
+let shade = null;
+/** @param {import('three').Object3D} o */
+function d3Shade(o) {
+  shade ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  const mat = shade;
+  o.traverse(x => {
+    const m = /** @type {import('three').SkinnedMesh} */ (x);
+    // (a see-through part needs a shadow of its own shape: three.js makes that one)
+    if (
+      m.isSkinnedMesh &&
+      !(/** @type {any[]} */ ([]).concat(m.material).some(k => k.alphaTest > 0))
+    )
+      m.customDepthMaterial = mat;
+  });
+}
 function d3MakeFig(o, mon) {
   have(D3);
   have(T3);
@@ -188,6 +206,7 @@ function d3MakeFig(o, mon) {
       g.add(crown);
     }
   }
+  if (f.o) d3Shade(f.o);
   // A ring under champions, in their role's colour (the hero's own colour for the hero).
   if (!mon) {
     // Separate the resting pose from the skeleton and its ground-level markers.

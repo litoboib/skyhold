@@ -15,7 +15,7 @@ import { districtBanner, fxJolt, fxTick } from './fx.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, camSouth, t3Fit, t3Verify } from './town3d.js';
-import { D3, LIGHT, d3Build, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
+import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures } from './delve3dfig.js';
 
 export function d3Draw() {
@@ -89,12 +89,8 @@ export function d3Draw() {
         on =
           (!view.town || !R.map.camps[f.camp] || !R.map.camps[f.camp].freed) &&
           (d3Seen(f) || d3Seen({ x: f.x, y: f.y + 20 }));
-      o.g.visible = on;
-      if (on) {
-        const s = 1 + Math.sin(R.t * 11 + f.p) * 0.08 + Math.sin(R.t * 23 + f.p) * 0.04;
-        o.s.scale.y = (view.town ? 0.9 : 0.5) * s;
-      }
-      return on;
+      if (o.on !== on) view.firesNew = true;
+      return (o.on = on);
     })
     .map(o => ({ o, d: Math.hypot(o.f.x * T3S - lx, o.f.y * T3S - lz) }))
     .sort((a, b) => a.d - b.d);
@@ -144,29 +140,171 @@ export function d3Draw() {
     chest.visible = delveSeen(o.c);
   });
   d3Figures(dt, gdt);
+  d3Fires(view);
   d3Decal(look);
+  // The first time, every shader is asked for at once, so the graphics driver can build them
+  // side by side; drawing would ask for one, wait for it, and then ask for the next.
+  if (!view.asked) {
+    view.asked = true;
+    T3.ren.compile(view.scene, view.cam);
+  }
   T3.ren.render(view.scene, view.cam);
   t3Verify();
   d3Overlay(W, H);
 }
+// The burning fires the party has found: which sticks are drawn (when that changes), and every
+// flame, flickering and facing the camera.
+/** @param {Delve3D} view */
+function d3Fires(view) {
+  if (!view.flames) return;
+  const { sticks, flames, all } = view.flames,
+    n = view.fires.length,
+    per = all.length / n,
+    index = sticks.geometry.index;
+  have(index);
+  if (view.firesNew) {
+    view.firesNew = false;
+    let at = 0;
+    view.fires.forEach((o, i) => {
+      if (o.on) for (let k = 0; k < per; k++) index.setX(at++, all[i * per + k]);
+    });
+    index.needsUpdate = true;
+    sticks.geometry.setDrawRange(0, at);
+    flames.geometry.setDrawRange(0, (at / per) * 6);
+    sticks.visible = flames.visible = at > 0;
+  }
+  if (!flames.visible) return;
+  view.cam.updateMatrixWorld();
+  const e = view.cam.matrixWorld.elements,
+    pos = flames.geometry.attributes.position,
+    [w, h, y, z] = view.town ? [0.7, 0.9, 0.4, 0] : [0.38, 0.5, 1.05, 0.14];
+  let v = 0;
+  for (const { f, on } of view.fires) {
+    if (!on) continue;
+    const s = 1 + Math.sin(R.t * 11 + f.p) * 0.08 + Math.sin(R.t * 23 + f.p) * 0.04;
+    for (let c = 0; c < 4; c++) {
+      // (the corners in the order of their texture coordinates: along the bottom, then the top)
+      const a = (c === 1 || c === 2 ? 0.5 : -0.5) * w,
+        b = (c > 1 ? 0.5 : -0.5) * h * s;
+      pos.setXYZ(
+        v++,
+        f.x * T3S + e[0] * a + e[4] * b,
+        y + e[1] * a + e[5] * b,
+        f.y * T3S + z + e[2] * a + e[6] * b,
+      );
+    }
+  }
+  pos.needsUpdate = true;
+}
+// Stands in for the floor canvas to learn how much of it a drawing would cover, without drawing:
+// it follows the shapes' outlines (and where translate moves them) in level units. Anything it
+// does not know counts as covering everything.
+const extent = {
+  x0: 0,
+  y0: 0,
+  x1: 0,
+  y1: 0,
+  ox: 0,
+  oy: 0,
+  turned: false,
+  /** @type {[number, number, boolean][]} */
+  saved: [],
+  clear() {
+    this.x0 = this.y0 = Infinity;
+    this.x1 = this.y1 = -Infinity;
+    this.ox = this.oy = this.saved.length = 0;
+    this.turned = false;
+  },
+  /** @param {number} x @param {number} y @param {number} r */
+  add(x, y, r) {
+    // Turned round (ox, oy), a point may be anywhere at its distance from it.
+    if (this.turned) ((r += Math.hypot(x, y)), (x = y = 0));
+    x += this.ox;
+    y += this.oy;
+    r += 5; // (half the widest line, and its soft edge)
+    this.x0 = Math.min(this.x0, x - r);
+    this.y0 = Math.min(this.y0, y - r);
+    this.x1 = Math.max(this.x1, x + r);
+    this.y1 = Math.max(this.y1, y + r);
+  },
+};
+const still = () => {};
+/** @type {Record<string, Function>} */
+const FEEL = {
+  save: () => extent.saved.push([extent.ox, extent.oy, extent.turned]),
+  restore: () => ([extent.ox, extent.oy, extent.turned] = extent.saved.pop() || [0, 0, false]),
+  translate(/** @type {number} */ x, /** @type {number} */ y) {
+    if (extent.turned) return extent.add(0, 0, 1e6);
+    extent.ox += x;
+    extent.oy += y;
+  },
+  rotate: () => (extent.turned = true),
+  arc: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) =>
+    extent.add(x, y, r),
+  moveTo: (/** @type {number} */ x, /** @type {number} */ y) => extent.add(x, y, 0),
+  lineTo: (/** @type {number} */ x, /** @type {number} */ y) => extent.add(x, y, 0),
+  fillRect: (/** @type {number} */ x, /** @type {number} */ y, w = 0, h = 0) => {
+    extent.add(x, y, 0);
+    extent.add(x + w, y + h, 0);
+  },
+  beginPath: still,
+  closePath: still,
+  setLineDash: still,
+  fill: still,
+  stroke: still,
+};
+const feel = /** @type {CanvasRenderingContext2D} */ (
+  /** @type {unknown} */ (
+    new Proxy(FEEL, {
+      get: (known, k) => known[/** @type {string} */ (k)] || (() => extent.add(0, 0, 1e6)),
+      set: () => true, // (colours and widths)
+    })
+  )
+);
 // The floor canvas: ability ranges, champions' orders and marks, where the party is headed, and
 // rings from taps and spells, painted in level coordinates over the area in view.
 function d3Decal(look) {
   have(D3);
-  have(D3.decalCv);
   have(D3.decal);
-  const size = 1100,
-    cx = look.x / T3S,
-    cz = look.z / T3S - 160,
-    cv = D3.decalCv,
-    decal = D3.decal,
+  const decal = D3.decal,
+    across = DECAL.across,
+    full = DECAL.sizes[DECAL.sizes.length - 1],
+    unit = across / full, // level units to a pixel
+    left = look.x / T3S - across / 2,
+    top = look.z / T3S - 160 - across / 2;
+  extent.clear();
+  d3Marks(feel);
+  // The pixels covered, of the full-size canvas; they start on a step of 16 so that its smaller
+  // copies for far away (mipmaps) come out the same whichever size is used.
+  const from = (/** @type {number} */ v) => Math.max(0, Math.floor(v / unit / 16) * 16),
+    to = (/** @type {number} */ v) => Math.min(full, Math.ceil(v / unit)),
+    px = from(extent.x0 - left),
+    py = from(extent.y0 - top),
+    need = Math.max(to(extent.x1 - left) - px, to(extent.y1 - top) - py);
+  decal.visible = to(extent.x1 - left) > px && to(extent.y1 - top) > py;
+  if (!decal.visible) return;
+  const size = DECAL.sizes.find(s => s >= need) || full,
+    tex = d3DecalTex(size),
+    cv = /** @type {HTMLCanvasElement} */ (tex.image),
     x = ctx2d(cv),
-    k = cv.width / size;
+    k = 1 / unit;
   x.setTransform(1, 0, 0, 1, 0, 0);
-  x.clearRect(0, 0, cv.width, cv.height);
-  x.setTransform(k, 0, 0, k, (size / 2 - cx) * k, (size / 2 - cz) * k);
+  x.clearRect(0, 0, size, size);
+  x.setTransform(k, 0, 0, k, -left * k - px, -top * k - py);
   x.textAlign = 'center';
   x.textBaseline = 'middle';
+  d3Marks(x);
+  tex.needsUpdate = true;
+  decal.material.map = tex;
+  decal.position.set(
+    (left + (px + size / 2) * unit) * T3S,
+    0.02,
+    (top + (py + size / 2) * unit) * T3S,
+  );
+  decal.scale.set(size * unit * T3S, size * unit * T3S, 1);
+}
+/** What is drawn on the floor now. @param {CanvasRenderingContext2D} x */
+function d3Marks(x) {
   raidDrawRings(x);
   const hv = R.pv && R.pv.ring && R.pv.ring.heal ? R.pv.ring : null;
   R.units.forEach(u => !u.dead && raidUnitMarks(x, u, hv));
@@ -181,10 +319,6 @@ function d3Decal(look) {
     x.stroke();
     x.globalAlpha = 1;
   });
-  have(decal.material.map);
-  decal.material.map.needsUpdate = true;
-  decal.position.set(cx * T3S, 0.02, cz * T3S);
-  decal.scale.set(size * T3S, size * T3S, 1);
 }
 // Over the screen: health bars, the leader's mark, damage numbers, spells in flight, sparks
 // and blood, the rally glow and a vignette.

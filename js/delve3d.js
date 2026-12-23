@@ -130,6 +130,7 @@ export function d3Build() {
     doors: [],
     chests: [],
     fires: [],
+    decals: {},
     banners: [],
   };
   scene.background = new THREE.Color(town ? 0x0c0e16 : 0x050406);
@@ -190,12 +191,11 @@ export function d3Build() {
   } else if (town) d3Town();
   else d3Halls();
   d3Props();
-  // The floor canvas for rings, orders and range previews.
-  const dt = t3DrawnTex(1024, 1024, () => {});
+  // The floor canvas for rings, orders and range previews (d3Decal picks its size).
   D3.decal = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({
-      map: dt,
+      map: d3DecalTex(DECAL.sizes[0]),
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
@@ -204,15 +204,39 @@ export function d3Build() {
   );
   D3.decal.rotation.x = -Math.PI / 2;
   D3.decal.renderOrder = 2;
-  D3.decalCv = /** @type {HTMLCanvasElement} */ (dt.image);
+  D3.decal.visible = false;
   scene.add(D3.decal);
   d3FogUpdate(true);
+}
+// The floor canvas covers DECAL.across level units round where the camera looks, at
+// DECAL.across / 1024 units to a pixel. Sending a canvas to the graphics chip is one of the
+// slowest things a frame can do, so each frame uses the smallest of these sizes that holds what
+// is drawn on the floor (mostly a ring or two), and none at all when nothing is.
+export const DECAL = { across: 1100, sizes: [128, 256, 512, 1024] };
+/** The floor canvas of this size, made when first needed. @param {number} size */
+export function d3DecalTex(size) {
+  have(D3);
+  return (D3.decals[size] ||= t3DrawnTex(size, size, () => {}));
+}
+// The shader programs battles have used. Closing a battle frees its materials, and three.js
+// would throw away the programs with them, only to build them again (the slowest part of opening
+// a battle) the next time; counting them as used once more keeps them.
+const programs = new WeakSet();
+function d3KeepPrograms() {
+  have(T3);
+  for (const p of T3.ren.info.programs || [])
+    if (!programs.has(p)) {
+      programs.add(p);
+      p.usedTimes++;
+    }
 }
 export function d3Dispose() {
   if (T3 && T3.ren.domElement.closest('#raid')) T3.ren.domElement.remove();
   if (!D3) return;
+  d3KeepPrograms();
   // Meshes, points, lines and sprites all carry a geometry and material(s) to free.
   t3Free(D3.scene);
+  Object.values(D3.decals).forEach(tex => tex.dispose());
   D3.fog.tex.dispose();
   D3 = null;
 }
@@ -668,7 +692,7 @@ function d3Props() {
   const m = R.map,
     planks = new THREE.MeshLambertMaterial({ map: d3Tex('planks'), color: 0x9a7a58 }),
     iron = new THREE.MeshLambertMaterial({ color: 0x3a3a40 }),
-    gold = new THREE.MeshLambertMaterial({ color: 0xc9a227, emissive: 0x3a2a00 });
+    gold = d3Fogged(new THREE.MeshLambertMaterial({ color: 0xc9a227, emissive: 0x3a2a00 }));
   (m.doors || []).forEach(d => {
     // A wooden door hung on one side, swinging back when it opens.
     const hinge = new THREE.Group(),
@@ -714,15 +738,16 @@ function d3Props() {
       pile.add(lid);
       pile.position.set(c.x * T3S, 0, c.y * T3S + 0.6);
       view.scene.add(d3FogAll(pile));
-      view.chests.push({ c, lid, lock, a: c.open ? 1 : 0 });
+      view.chests.push({ c, lid, a: c.open ? 1 : 0 });
       return;
     }
     const g = new THREE.Group(),
       body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.32, 0.4), d3Fogged(planks)),
       lid = new THREE.Group(),
       top = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.42), d3Fogged(planks)),
-      band = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.05, 0.44), d3Fogged(gold)),
-      lock = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.05), d3Fogged(gold));
+      band = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.05, 0.44), gold),
+      lock = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.05), gold),
+      trim = new THREE.Group();
     body.position.y = 0.16;
     body.castShadow = true;
     band.position.y = 0.3;
@@ -730,49 +755,57 @@ function d3Props() {
     lid.add(top);
     lid.position.set(0, 0.32, -0.21);
     lock.position.set(0, 0.28, 0.21);
-    g.add(body, band, lid, lock);
+    trim.add(band, lock);
+    t3Merge(trim);
+    g.add(body, trim, lid);
     g.position.set(c.x * T3S, 0, c.y * T3S);
     view.scene.add(g);
-    view.chests.push({ c, lid, lock, a: c.open ? 1 : 0 });
+    view.chests.push({ c, lid, a: c.open ? 1 : 0 });
   });
   // Flames: on a torch on the wall underground, on the ground among the ruins in the town.
-  const flame = d3Flame();
-  m.fires.concat(view.extraFires || []).forEach(f => {
-    const g = new THREE.Group(),
-      s = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: flame,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-    if (view.town) {
-      s.scale.set(0.7, 0.9, 1);
-      s.position.y = 0.4;
-      const logs = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.05, 0.05, 0.6, 5),
-        new THREE.MeshLambertMaterial({ color: 0x2a1a10 }),
-      );
-      logs.rotation.z = Math.PI / 2;
-      logs.position.y = 0.05;
-      g.add(logs);
-      g.position.set(f.x * T3S, 0, f.y * T3S);
-    } else {
-      const stick = new THREE.Mesh(
-        new THREE.BoxGeometry(0.06, 0.32, 0.06),
-        d3Fogged(new THREE.MeshLambertMaterial({ color: 0x4a3a2a })),
-      );
-      stick.position.set(0, 0.8, 0.05);
-      stick.rotation.x = 0.35;
-      s.scale.set(0.38, 0.5, 1);
-      s.position.set(0, 1.05, 0.12);
-      g.add(stick);
-      g.position.set(f.x * T3S, 0, f.y * T3S + 0.02);
-    }
-    g.add(s);
-    view.scene.add(g);
-    view.fires.push({ f, g, s });
-  });
+  // Dozens burn at once, so all the flames are one mesh and all that carries them is another;
+  // d3Fires (js/delve3dframe.js) puts in only the burning ones the party has found.
+  view.fires = m.fires.concat(view.extraFires || []).map(f => ({ f, on: false }));
+  const n = view.fires.length;
+  if (!n) return;
+  const stick = view.town
+      ? new THREE.CylinderGeometry(0.05, 0.05, 0.6, 5)
+      : new THREE.BoxGeometry(0.06, 0.32, 0.06),
+    wood = view.town
+      ? new THREE.MeshLambertMaterial({ color: 0x2a1a10 })
+      : d3Fogged(new THREE.MeshLambertMaterial({ color: 0x4a3a2a }));
+  if (view.town) stick.rotateZ(Math.PI / 2).translate(0, 0.05, 0);
+  else stick.rotateX(0.35).translate(0, 0.8, 0.07);
+  const each = view.fires.map(({ f }) => stick.clone().translate(f.x * T3S, 0, f.y * T3S)),
+    sticks = new THREE.Mesh(THREE.mergeGeometries(each), wood),
+    flames = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({
+        map: d3Flame(),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    ),
+    uv = [],
+    ix = [];
+  each.concat(stick).forEach(g => g.dispose());
+  for (let i = 0; i < n; i++) {
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    ix.push(...[0, 1, 2, 0, 2, 3].map(k => i * 4 + k));
+  }
+  flames.geometry.setAttribute('position', new THREE.Float32BufferAttribute(n * 12, 3));
+  flames.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  flames.geometry.setIndex(ix);
+  // (after the rings under champions, which lie on the ground below them)
+  flames.renderOrder = 1;
+  // Only some are drawn, and the flames turn to the camera: their bounds say nothing.
+  sticks.frustumCulled = flames.frustumCulled = false;
+  sticks.visible = flames.visible = false;
+  view.scene.add(sticks, flames);
+  const index = sticks.geometry.index;
+  have(index);
+  view.flames = { sticks, flames, all: Array.from(index.array) };
 }
 // A soft flame, drawn once.
 export function d3Flame() {
