@@ -479,10 +479,23 @@ export function inPanel() {
   const el = document.getElementById('ipan');
   if (!el) return;
   const h = IN.build ? buildHtml() : IN.msg || '',
-    // The row of furniture stays where the player slid it to.
-    left = el.querySelector('.ifurs')?.scrollLeft || 0;
+    // The furniture stays where the player slid it to.
+    was = el.querySelector('.ifurs'),
+    left = was?.scrollLeft || 0,
+    top = was?.scrollTop || 0;
   fillPanel(el, h);
-  el.querySelector('.ifurs')?.scrollTo(left, 0);
+  el.querySelector('.ifurs')?.scrollTo(left, top);
+}
+/**
+ * What the panel leaves free of a W x H view: how much it takes below, and at the right (where
+ * the furniture stands on a phone held sideways, css/last.css).
+ * @param {number} W @returns {{ bot: number, right: number }}
+ */
+export function inFree(W) {
+  const pan = document.getElementById('ipan');
+  if (!pan || pan.hidden) return { bot: 60, right: 0 };
+  if (IN.build && pan.offsetLeft > W / 2) return { bot: 12, right: W - pan.offsetLeft };
+  return { bot: Math.max(60, pan.offsetHeight + 20), right: 0 };
 }
 function inStep(dt) {
   IN.t += dt;
@@ -549,10 +562,9 @@ function inDraw() {
     W = cv.clientWidth,
     H = cv.clientHeight;
   fitCanvas(/** @type {HTMLCanvasElement} */ (cv), W, H, dpr);
-  const pan = document.getElementById('ipan'),
-    bot = Math.max(60, pan && !pan.hidden ? pan.offsetHeight + 20 : 0),
-    sc = Math.min(W / IW, (H - 56 - bot) / IH),
-    ox = (W - IW * sc) / 2,
+  const { bot, right } = inFree(W),
+    sc = Math.min((W - right) / IW, (H - 56 - bot) / IH),
+    ox = (W - right - IW * sc) / 2,
     oy = 56 + (H - 56 - bot - IH * sc) / 2;
   IN.vp = { sc, ox, oy };
   const g = ctx2d(cv),

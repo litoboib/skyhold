@@ -178,7 +178,7 @@ module.exports = {
         tripLook();
         R.speed = 0;
         const lead = R.lead,
-          g = R.gobs.find(g => !g.boss);
+          g = R.gobs.find(g => !g.boss && !g.dead);
         for (const x of R.gobs) if (x !== g) Object.assign(x, { dead: true, downAt: 1e9 });
         R.mist.rollAt = 1e9;
         // At rest, with a heal over time, beside a monster set on them: every way to act or heal.
@@ -186,6 +186,8 @@ module.exports = {
         lead.hots = [{ from: lead, amt: 50, left: 5, next: 0 }];
         for (const u of R.units) if (u !== lead) u.hp = u.max = 1e6;
         Object.assign(g, { x: lead.x + 20, y: lead.y, aggro: true, hp: 1e6, max: 1e6, cd: 0 });
+        // (on a slow machine the party may have met some already: one still alive, not mid-blow)
+        Object.assign(g, { windup: null, taunt: 0 });
         g.threat.set(lead, 1e6);
         g.tgt = lead;
         const at = [lead.x, lead.y];
@@ -214,7 +216,14 @@ module.exports = {
           m = run.mist;
         tripRun();
         byItself(run, false);
-        for (const g of run.gobs) if (!g.boss) g.y = 300;
+        // Nothing near them and nobody after them: on a slow machine the trip has gone on for a
+        // while by now, and they may have met monsters.
+        for (const g of run.gobs) {
+          if (!g.boss) g.y = 300;
+          g.aggro = null;
+        }
+        for (const u of run.units)
+          Object.assign(u, { cast: null, dash: null, order: null, ails: [] });
         tripLook();
         R.speed = 0;
         m.owed = 5;

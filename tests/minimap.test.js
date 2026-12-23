@@ -35,7 +35,7 @@ module.exports = {
       await page.waitForFunction(n => R.fog.seen.reduce((a, v) => a + (v ? 1 : 0), 0) > n, a.s);
       const b = await seen();
       ok(b.s > a.s, `more is known after exploring (${a.s} → ${b.s})`);
-      await page.click('#rmini');
+      await page.click('#rmcv');
       ok(await page.isHidden('#rmini'), 'a tap on the map closes it');
     }),
 };

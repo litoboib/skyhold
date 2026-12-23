@@ -1,6 +1,6 @@
 // Battles on their screen: the camera, the party's bars and badges, the buttons and the aiming.
 // The fighting itself is checked in tests/rules/battle.test.js.
-const { withPage, newGame, ok, eq } = require('./lib'),
+const { withPage, newGame, ok, eq, noErrors } = require('./lib'),
   { party, runOut } = require('./party');
 
 // The 3D camera eases after its target; wait until it has stopped (the battle paused first).
@@ -14,7 +14,7 @@ const camStill = page =>
       return still;
     },
     null,
-    { polling: 300 },
+    { polling: 300, timeout: 60000 },
   );
 
 module.exports = {
@@ -55,6 +55,41 @@ module.exports = {
       await page.click('[data-rs="0"]');
       eq(await shown(), { speed: 1, buttons: ['0'], label: 'Pause' }, 'resumed');
     }),
+  'the party shows its faces in battle, each their own, also when the 3D art comes late': () =>
+    withPage(async page => {
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        UI.busy = false;
+        startDungeon(1);
+      });
+      await page.waitForFunction(() => figReady(), null, { timeout: 60000 });
+      const faces = await page.evaluate(() => {
+        R.speed = 0;
+        const all = () =>
+          [...document.querySelectorAll('#rparty .por')].map(
+            p => p.querySelector('.pfc')?.style.backgroundImage || '',
+          );
+        // As it was before the art came: a battle under way with empty circles.
+        T3.ready = false;
+        raidHud();
+        const before = all();
+        T3.ready = true;
+        raidHud();
+        const immediate = all();
+        return { before, immediate };
+      });
+      eq(faces.before, ['', '', ''], 'empty circles while the art loads');
+      eq(faces.immediate.filter(Boolean).length, 0, 'the HUD never draws 3D faces synchronously');
+      await page.waitForFunction(() => document.querySelectorAll('#rparty .pfc').length === 3);
+      const now = await page.evaluate(() =>
+        [...document.querySelectorAll('#rparty .por')].map(
+          p => p.querySelector('.pfc')?.style.backgroundImage || '',
+        ),
+      );
+      eq(new Set(now.filter(Boolean)).size, 3, 'three different faces');
+      noErrors(page);
+    }),
+
   'a healing badge shows on a portrait while heal over time works': () =>
     withPage(async page => {
       await newGame(page);

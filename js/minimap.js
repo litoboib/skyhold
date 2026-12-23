@@ -16,7 +16,7 @@ const MINI = {
   door: '#c9a36a',
   chest: '#ffd34d',
   mon: '#e04a3a',
-  pad: 6,
+  pad: 7, // the frame round the map (css/battle.css: 6 and a 1 px line)
 };
 
 // Whether the button shows: only while exploring (the party goes where you send it).

@@ -6,7 +6,7 @@ import { have } from './core.js';
 import { T3S, byId, ctx2d, fitCanvas } from './dom.js';
 import { wxNow } from './weather.js';
 import { RCOL } from './raid.js';
-import { EMOJI_FONT, IH, IN, IW } from './interior.js';
+import { EMOJI_FONT, IH, IN, IW, inFree } from './interior.js';
 import { T3, t3Fit, t3Free, t3Verify } from './town3d.js';
 import { townMotion, t3Man } from './town3dfig.js';
 import { tfxOn } from './townfx.js';
@@ -27,9 +27,8 @@ export function i3Draw() {
     dt = Math.min(0.05, I3.clock ? now - I3.clock : 0);
   I3.clock = now;
   // Fit the whole room between the title bar and the panel below.
-  const pan = document.getElementById('ipan'),
-    bot = Math.max(60, pan && !pan.hidden ? pan.offsetHeight + 20 : 0);
-  i3Fit(W, H, 56, bot);
+  const { bot, right } = inFree(W);
+  i3Fit(W, H, 56, bot, right);
   i3Follow(dt);
   // Fires flicker, the orb and rune circle pulse, windows follow the time of day.
   const t = now;
@@ -79,9 +78,9 @@ export function i3Draw() {
 }
 // Camera placement: tilted like the town, far enough back that the room fits the free part of
 // the screen, and shifted so the room sits in the middle of it.
-function i3Fit(W, H, top, bot) {
+function i3Fit(W, H, top, bot, right) {
   have(I3);
-  const key = [W, H, top, bot].join(',');
+  const key = [W, H, top, bot, right].join(',');
   if (I3.fit === key) return;
   I3.fit = key;
   const cam = I3.cam,
@@ -124,14 +123,14 @@ function i3Fit(W, H, top, bot) {
   for (let i = 0; i < 60; i++) {
     const wpx = ((b.x1 - b.x0) / 2) * W,
       hpx = ((b.y1 - b.y0) / 2) * H;
-    if (wpx <= W * 0.96 && hpx <= room * 0.98) break;
+    if (wpx <= (W - right) * 0.96 && hpx <= room * 0.98) break;
     dist *= 1.04;
     b = place(dist);
   }
   // Centre it in the free band between the bars.
   const mid = ((1 - (b.y0 + b.y1) / 2) / 2) * H,
     want = top + room / 2;
-  cam.setViewOffset(W, H, 0, mid - want, W, H);
+  cam.setViewOffset(W, H, right / 2, mid - want, W, H);
   cam.updateProjectionMatrix();
   I3.dist = dist;
 }

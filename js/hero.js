@@ -1,6 +1,6 @@
 import { availableRig } from './town3dfig.js';
 import { editLook } from './atelier.js';
-import { figMount, figWhenReady } from './fig3d.js';
+import { figMount, figPic, figWhenReady } from './fig3d.js';
 export function appearance(c, creating = false) {
   editLook(c, creating, {
     figMount,
@@ -35,13 +35,15 @@ let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town t
 export const heroOf = () => allC().find(c => c.hero);
 /** @param {Champion} c */
 // A champion's small round portrait with their stars underneath. The picture comes from
-// PORTRAIT (champions.js), or a legend's own; without one the circle is left empty.
+// PORTRAIT (champions.js), or a legend's own; without one it is the face of their 3D figure
+// (js/fig3d.js), and an empty circle where there is no 3D.
 /** @param {Champion} c */
-export function portrait(c) {
+export function portrait(c, deferFace = false) {
   const src =
       (c.legend && LEG[c.legend] && LEG[c.legend].img) || PORTRAIT[c.cls || ''] || PORTRAIT[c.role],
+    face = src || deferFace ? '' : figPic(c),
     col = RCOL[c.role] || '#8a7458';
-  return `<span class="pwrap"><span class="por" style="border-color:${col}">${src ? `<img src="${src}" alt="">` : ''}<i class="pob" style="background:${col}">${RI[c.role] || ''}</i></span><span class="pst" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</span></span>`;
+  return `<span class="pwrap"><span class="por" style="border-color:${col}">${src ? `<img src="${src}" alt="">` : face ? `<i class="pfc" style="background-image:url(${face})"></i>` : ''}<i class="pob" style="background:${col}">${RI[c.role] || ''}</i></span><span class="pst" aria-label="${t('units.stars', { n: c.star })}">${'★'.repeat(c.star)}</span></span>`;
 }
 export const heroTag = c =>
   c && c.hero
