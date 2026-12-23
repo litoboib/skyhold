@@ -222,7 +222,8 @@ module.exports = {
       R.speed = 0;
     });
     await page.waitForFunction(() => D3 && D3.R === R && T3.ready, null, { timeout: 30000 });
-    await page.waitForTimeout(1500);
+    // The party fills in one portrait per frame after the map opens.
+    await page.waitForFunction(() => document.querySelectorAll('#rparty .pfc').length === 3);
   }),
   'room in 3D': shoot('room-3d', async page => {
     await newGame(page);
