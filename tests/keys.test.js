@@ -151,8 +151,9 @@ module.exports = {
         draw();
         act('inside');
       });
-      await page.waitForSelector('#icv');
-      await page.waitForTimeout(300);
+      // Its 3D view is loaded and drawing: a slow machine draws only a frame or two a second
+      // while the art loads, and each frame is one short step.
+      await page.waitForFunction(() => I3 && T3?.ready && I3.clock, null, { timeout: 60000 });
       // Stand somewhere with open floor to the right (where you start inside is random).
       await page.evaluate(() => {
         for (let y = IWALL + 20; y < IH - 20; y += 10)
@@ -165,7 +166,7 @@ module.exports = {
       const at = () => page.evaluate(() => [IN.you.x, IN.you.y]);
       const a = await at();
       await page.keyboard.down('ArrowRight');
-      await page.waitForFunction(x => IN.you.x > x + 30, a[0], { timeout: 8000 }).catch(() => {});
+      await page.waitForFunction(x => IN.you.x > x + 30, a[0], { timeout: 30000 }).catch(() => {});
       await page.keyboard.up('ArrowRight');
       const b = await at();
       ok(b[0] > a[0] + 30, `walked right: ${a.map(Math.round)} → ${b.map(Math.round)}`);

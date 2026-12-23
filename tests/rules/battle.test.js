@@ -141,7 +141,8 @@ module.exports = {
     }),
 
   'ranged shots and spells can miss nimble monsters; melee blows always land': () =>
-    withGame(async game => {
+    // Seeded: the same dice every run (unseeded, about one run in 500 is simply unlucky).
+    withGame({ seed: 'nimble' }, async game => {
       const r = await game.evaluate(party => {
         eval('(' + party + ')')(1, 2, [0, 3, 4]); // a tank, an archer and a mage
         startDungeon(1);
@@ -167,14 +168,14 @@ module.exports = {
           missText = R.txt.some(x => x.s === t('raid.miss'));
         g.agi = 200;
         const floor = rate(mage); // never below RAID.hitMin
-        // Spells dodge the same way: 30 casts at the very nimble monster.
+        // Spells dodge the same way: 200 casts at the very nimble monster.
         const sp = magePath(mage.c).find(x => x.known),
           before = R.missed || 0;
         let spellHurt = 0;
         g.aggro = true;
         g.x = mage.x + 60;
         g.y = mage.y;
-        for (let i = 0; i < 30; i++) {
+        for (let i = 0; i < 200; i++) {
           mage.mp = 999;
           mage.hcd = {};
           mage.scd = 0;
@@ -206,7 +207,7 @@ module.exports = {
       ok(r.missText, 'a miss shows "Miss"');
       ok(r.meleeMissed === 0 && r.meleeHurt, 'melee blows always land');
       ok(
-        r.spellMissed > 5 && r.spellHurt > 2,
+        r.spellMissed > 100 && r.spellHurt > 30,
         `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
       );
     }),
