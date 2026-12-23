@@ -245,17 +245,18 @@ module.exports = {
           SQ.z = p.door[1];
           SQ.path = [];
         });
+        // (Until the game looks again, the button may still be for someone you stood beside.)
         await page
-          .waitForSelector('#townwalk .nbub:not([hidden])', { timeout: 15000 })
+          .waitForFunction(() => nearNow('square')?.key.pr === TPROPS[0], null, { timeout: 15000 })
           .catch(() => {});
+        eq(
+          await page.evaluate(() => nearNow('square')?.key.pr === TPROPS[0]),
+          true,
+          'the well is lit',
+        );
         ok(
           await page.locator('#townwalk .nbub:not([hidden])').count(),
           'a button shows near the well',
-        );
-        eq(
-          await page.evaluate(() => nearNow('square').key.pr === TPROPS[0]),
-          true,
-          'the well is lit',
         );
         await page.click('#townwalk .nbub');
         eq(await page.evaluate(() => TW.sel && TW.sel.pr === TPROPS[0]), true, 'its button looks');

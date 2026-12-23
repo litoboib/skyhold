@@ -108,7 +108,10 @@ const playDay = () => {
     act('build');
     did.push('built ' + (S.plots[empty] ? S.plots[empty].k : 'nothing'));
   } else {
-    const i = S.plots.reduce((m, p, j) => (p && (m < 0 || p.l < S.plots[m].l) ? j : m), -1);
+    const i = S.plots.reduce(
+      (m, p, j) => (p && p.l < topLevel(p.k) && (m < 0 || p.l < S.plots[m].l) ? j : m),
+      -1,
+    );
     if (i >= 0) {
       const l = S.plots[i].l;
       UI.msel = i;

@@ -21,7 +21,9 @@ export function bcost(k, l) {
   return o;
 }
 export const an = t => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t.toLowerCase();
-export const slots = p => Math.min(3, p.l);
+export const slots = p => Math.min(JOB[p.k]?.max || 3, p.l);
+// The highest level a building can reach.
+export const topLevel = k => BLD[k].top || 10;
 // Why a building can't be built yet, or '' when it can.
 export const bldLocked = k =>
   k === 'tower' && (S.unlocked || 1) < TOWER.unlock
@@ -100,6 +102,15 @@ export function prodHour(time = worldNow()) {
       c.sk = c.sk || {};
       c.sk[JSK[p.k]] = (c.sk[JSK[p.k]] || 0) + 1;
     });
+    // Steady work (the herb garden, the quarry): a day of it is 24 hours on the world's clock, day
+    // and night as for every job, and brings JOB.steady, spread evenly over those hours.
+    const job = JOB[p.k];
+    if (job.steady && job.res) {
+      if (!r) return;
+      S.res[job.res] = (S.res[job.res] || 0) + job.steady / 24;
+      p.made = (p.made || 0) + job.steady / 24;
+      return;
+    }
     r *= (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
     if (!r) return;
     if (p.k === 'tower') {

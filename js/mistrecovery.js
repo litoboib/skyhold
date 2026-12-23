@@ -72,6 +72,9 @@ export function recoverMist() {
   if (!S.mistRun) return void delete S.trip;
   const run = decode(S.mistRun);
   if (!run.mist.hour) shortTrip(run);
+  // One that set out before trips found herbs and ore.
+  run.mist.herbs ??= 0;
+  run.mist.ore ??= 0;
   for (const u of run.units) {
     // The dead keep the copy in the trip: they are gone from the town.
     const c = allC().find(c => c.name === u.name);

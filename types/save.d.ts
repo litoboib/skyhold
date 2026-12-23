@@ -198,6 +198,9 @@ interface TripReport {
   crystals: number;
   wood: number;
   stone: number;
+  /** (reports from before trips found herbs and ore have neither) */
+  herbs?: number;
+  ore?: number;
   gear: string[];
   /** monsters slain */
   kills: number;
