@@ -2,7 +2,7 @@
 // large one, with touch. Nothing may stick
 // out past the screen's sides, and every button must take taps from a finger-sized area
 // (28 × 28 pixels around its middle; small buttons may reach past their drawn edge).
-const { withPage, newGame, eq } = require('./lib');
+const { withPage, newGame, eq, ok } = require('./lib');
 
 const PHONES = {
   'small sideways phone': { width: 640, height: 360 },
@@ -361,6 +361,43 @@ module.exports = Object.fromEntries([
           }, kind);
           eq(bad, [2, []], kind);
         }
+      }),
+  ],
+  [
+    'furnishing a room: the squares are big enough to tap, and a tap puts the chair there',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        await newGame(page, 3);
+        await page.evaluate(() => {
+          S.res.wood = 500;
+          S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
+          enterRoom(0);
+        });
+        await page.waitForFunction(() => I3 && T3.ready, null, { timeout: 60000 });
+        await page.tap('#ibuild');
+        await page.tap('.ifur[data-if="chair"]');
+        // Where two neighbouring squares in the middle of the room are on the screen, once the
+        // camera has come to rest.
+        const squares = () =>
+          page.evaluate(() => {
+            const cv = T3.ren.domElement,
+              r = cv.getBoundingClientRect();
+            return [5.5, 6.5].map(n => {
+              const v = new THREE.Vector3(n * FURN_TILE * T3S, 0, IH * 0.6 * T3S).project(I3.cam);
+              return [r.x + ((v.x + 1) / 2) * r.width, r.y + ((1 - v.y) / 2) * r.height];
+            });
+          });
+        let was = '',
+          now = await squares();
+        for (let i = 0; i < 60 && JSON.stringify(now.map(p => p.map(Math.round))) !== was; i++) {
+          was = JSON.stringify(now.map(p => p.map(Math.round)));
+          await page.waitForTimeout(300);
+          now = await squares();
+        }
+        const wide = now[1][0] - now[0][0];
+        ok(wide >= 24, `a square is ${Math.round(wide)} pixels wide`);
+        await page.touchscreen.tap(now[0][0], now[0][1]);
+        await page.waitForFunction(() => IN.room.props.some(q => q.decor), null, { timeout: 5000 });
       }),
   ],
   [

@@ -323,6 +323,33 @@ body:has(#save-warning:not([hidden])) {
   max-height: calc(100% - 66px);
   overflow-y: auto;
 }
+/* Furnishing a room on a phone held sideways: the furniture stands at the right, so the room keeps
+   the height of the screen and its squares are big enough to tap (js/interior.js, inFree). */
+@media (max-height: 460px) and (orientation: landscape) {
+  #inside:has(#ibuild.on) #ipan {
+    left: auto;
+    top: 62px;
+    bottom: 8px;
+    width: 256px;
+    max-height: none;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  #inside:has(#ibuild.on) .ifurs {
+    flex: 1;
+    min-height: 0;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow: hidden auto;
+  }
+  #inside:has(#ibuild.on) .ifur {
+    width: 72px;
+  }
+  #inside:has(#ibuild.on) .stick-home {
+    display: none;
+  }
+}
 .ipan.thru {
   pointer-events: none; /* js/dom.js, fillPanel */
 }
