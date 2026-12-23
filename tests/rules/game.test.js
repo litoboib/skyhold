@@ -6,8 +6,7 @@ module.exports = {
     withGame(async game => {
       await game.found(10);
       const bad = await game.evaluate(() => {
-        const rec = newRecruit();
-        return [...allC(), rec]
+        return allC()
           .filter(
             c =>
               !(
@@ -26,8 +25,8 @@ module.exports = {
     withGame(async game => {
       await game.found(10);
       const r = await game.evaluate(() => {
-        const rec = newRecruit(),
-          bad = [...allC(), rec]
+        const rec = S.bench[0],
+          bad = allC()
             .filter(c => !STARTER_CLOTHES.every(([slot, b]) => c.eq[slot] && c.eq[slot].b === b))
             .map(c => c.name);
         // What the five pieces give together.

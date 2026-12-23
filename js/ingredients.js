@@ -1,5 +1,5 @@
-// Ingredient data: what champions find while exploring the wilds (foraging, woodcutting, mining,
-// hunting) and what farmers harvest in town. Ingredients are kept in the pantry (S.ing) for
+// Ingredient data: what farmers harvest in town, and what champions once found through the Wildgate
+// (foraging, woodcutting, mining, hunting; it is closed: js/gatehome.js). Ingredients are kept in the pantry (S.ing) for
 // cooking and brewing; the rules that find them are in js/wildgate.js (ingFind).
 //
 // by: the skill that finds it ('forage', 'wood', 'mine', 'hunt', or 'farm' for town farms).
@@ -349,9 +349,8 @@ export const INGREDIENTS = {
     d: 'Grows only on floating islands. Rare and wonderful.',
   },
 };
-// How many ingredients turn up. Expeditions: per champion, per hour, for each gathering skill the
-// area uses (times the champion's affinity for that skill). Farms: per point of food grown.
-export const ING_RATE = { wild: 0.3, farm: 0.05 };
+// How many ingredients turn up at the farms, for each point of food grown.
+export const ING_RATE = { farm: 0.05 };
 // Shown names for the ways ingredients are found.
 export const ING_BY = {
   forage: 'Foraging',

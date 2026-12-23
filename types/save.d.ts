@@ -130,7 +130,7 @@ interface Champion {
   wish?: string[];
   idle?: Idle;
   wins?: number;
-  /** skill gains from expeditions, by job skill */
+  /** hours of gathering out of the Wildgate, by skill, from before it closed */
   gs?: Record<string, number>;
   /** when summoned */
   born?: number;
@@ -172,7 +172,17 @@ interface Guard {
   pat: boolean;
 }
 
-/** An expedition out of the Wildgate. */
+/** Work that waits for the champion who left it, to go out or to fight (js/posts.js). */
+interface Post {
+  n: string;
+  at: 'kitchen' | 'guard' | 'plot';
+  /** which place in the kitchen, or which building */
+  i?: number;
+  /** a guard who patrolled */
+  pat?: boolean;
+}
+
+/** A team out of the Wildgate, in a save from before it closed (js/gatehome.js). */
 interface Expedition {
   team: string[];
   /** the area's id */
@@ -291,6 +301,7 @@ interface Save {
   firstDone?: number[];
   lodge?: Lodge;
   def?: { wall: number; guards: Guard[]; found: Record<string, number> };
+  posts?: Post[];
   /** when happiness was last brought up to date */
   hapT?: number;
   /** World time (js/clock.js): ms on the game calendar, which only moves while the game is open. */
@@ -318,6 +329,7 @@ interface Save {
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
   slain?: { n: string; L: number; town?: number }[];
   legendNew?: boolean;
+  /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;
   lastExp?: string;
   expNew?: boolean;

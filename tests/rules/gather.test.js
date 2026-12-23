@@ -159,4 +159,68 @@ module.exports = {
       eq(r.none, [0, 0], 'no work, no herbs or ore');
       eq([r.skill, r.made], [24, [6, 6]], 'hours worked, and made so far');
     }),
+
+  // The proof the plan asked for before the Wildgate closed (docs/proposals/NEXT_DECISIONS.md, 5b).
+  // The town starts from nothing and gathers its wood and stone in the goblin town, going there
+  // only when it is short of them; nobody goes on a trip, which would bring more.
+  'a town that never uses the Wildgate brews and forges for 30 days': () =>
+    withGame({ seed: 'town' }, async game => {
+      await game.found(2);
+      const r = await game.evaluate(() => {
+        const start = Date.now();
+        Date.now = () => start; // (only the days played below go by)
+        window.skyAuto = true;
+        const want = ['garden', 'quarry', 'farm', 'apoth', 'smithy'],
+          at = k => S.plots.find(p => p?.k === k),
+          made = k => at(k)?.made || 0,
+          days = [];
+        let battles = 0;
+        for (let day = 0; day < 30; day++) {
+          const missing = () => want.filter(k => !at(k)),
+            next = missing()[0];
+          if (next ? !afford(bcost(next, 0)) : S.res.wood < 10) {
+            fight(1);
+            for (let n = 0; !R.over && n < 40000; n++) raidStep(0.05);
+            raidClose();
+            battles++;
+          }
+          for (const k of missing())
+            if (spend(bcost(k, 0)))
+              S.plots[S.plots.indexOf(null)] = { k, l: 1, hp: maxHp({ l: 1 }), w: [] };
+          // Each morning the work is shared out: what the store can feed, then the gathering.
+          takeOff(allC().map(c => c.name));
+          const free = allC().map(c => c.name),
+            work = (k, when = true) => {
+              const p = at(k);
+              if (when && p && free.length && !p.w.length) p.w = [free.shift()];
+            };
+          work('farm', S.res.food < 30);
+          work('apoth', S.res.herbs >= 6);
+          work('smithy', S.res.ore >= 6);
+          for (const k of want) work(k);
+          for (let h = 0; h < 24; h++) {
+            setWorld(worldNow() + 36e5);
+            hapTick();
+            jobFix();
+          }
+          days.push([made('apoth'), made('smithy')]);
+        }
+        return {
+          battles,
+          potions: S.res.potion,
+          forged: made('smithy'),
+          stash: S.stash.length,
+          late: days[29].map((n, i) => n - days[19][i]),
+          fallen: (S.fallen || []).length,
+          gate: [S.exp || null, S.lastExp || null, S.trip || null],
+        };
+      });
+      eq(r.gate, [null, null, null], 'nobody went out');
+      // What the plan promised: about 3 potions and 2 pieces of gear a day, a gardener and a
+      // quarry worker giving 6 herbs and 6 ore. The first days go to building it all.
+      ok(r.potions >= 80 && r.forged >= 50, `${r.potions} potions, ${r.forged} pieces of gear`);
+      ok(r.stash >= r.forged, 'what the smith forged is in the stash: ' + r.stash);
+      ok(r.late[0] >= 28 && r.late[1] >= 18, 'and it goes on: the last ten days made ' + r.late);
+      ok(r.battles <= 8 && !r.fallen, `${r.battles} short battles, ${r.fallen} fallen`);
+    }),
 };

@@ -61,9 +61,6 @@ export const UI = {
   /** @type {string | null} */
   erune: null,
   emsg: '',
-  /** @type {string[]} */
-  wsT: [],
-  wsD: 0,
   /** @type {number | null} */
   dsel: null,
   dmsg: '',

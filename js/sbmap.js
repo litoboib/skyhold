@@ -159,7 +159,7 @@ function pin(
 
 /**
  * The map's moving part: the place buttons, drawn again whenever the town changes.
- * @param {{ wrecked: (k: string | number) => boolean, open: (k: string) => boolean,
+ * @param {{ wrecked: (k: string | number) => boolean,
  *   bar: (k: string | number) => string }} how what each place shows (from js/map.js)
  */
 function pinsHtml(how) {
@@ -168,7 +168,7 @@ function pinsHtml(how) {
   for (const k of /** @type {(keyof typeof SIGN)[]} */ (Object.keys(SIGN))) {
     const s = spots[k];
     if (!s) continue;
-    const cls = (how.wrecked(k) ? 'wreck ' : '') + (how.open(k) ? 'gopen' : '');
+    const cls = how.wrecked(k) ? 'wreck' : '';
     out.push(pin(k, s.at, SIGN[k], t('map.' + k), t('map.' + k), how.bar(k), 'fx ' + cls));
   }
   S.plots.forEach((p, i) => {

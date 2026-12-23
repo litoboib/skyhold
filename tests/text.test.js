@@ -41,7 +41,7 @@ module.exports = {
         }
         UI.msel = null;
         look('map', mapHtml());
-        look('wildgate', wildHtml());
+        look('guild', guildHtml());
         look('synthesizer', synthHtml());
         for (const ut of ['combat', 'social', 'skills', 'gear', 'skins']) {
           UI.utab = ut;

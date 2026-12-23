@@ -89,7 +89,7 @@ module.exports['a service held while a friend is away keeps their promise too'] 
         c.grief = { n: 'Doran', h: 9 };
         c.rs = 50;
       }
-      S.exp = { team: [b.name], z: 'sp1', start: worldNow(), end: worldNow() + 9e9 };
+      S.trip = { team: [b.name] };
       townAction('honor', a, undefined, 'Doran');
       return [!!a.life.quest.done, !!b.life.quest.done, a.rs, b.rs];
     });

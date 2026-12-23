@@ -17,6 +17,7 @@ import { bury } from './burial.js';
 import { tripPay } from './money.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
+import { backToWork } from './posts.js';
 import { wearParty } from './wear.js';
 import { dispatchHunt } from './mistfoes.js';
 import { huntersAt } from './camping.js';
@@ -225,6 +226,7 @@ export function tripFinish(/** @type {boolean} */ win) {
     notes: [contract, after, ...(m.grief || [])].filter(Boolean),
   };
   if (seen) RUN.busy = false;
+  backToWork(home);
   save();
   emit('sound', win ? 'win' : 'lose');
   emit('raid:hud', true);

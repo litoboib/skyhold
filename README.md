@@ -113,7 +113,7 @@ Each place becomes `skyhold.html:6802:30 → js/core.js:169:35`. Build from the 
 work), in plain Node with no browser: a few seconds for all of them. The rest plays the game in a
 real (headless) browser. Together they check: the data tables only point at
 things that exist, gear rules and drop chances, starting a town, battles (the goblin town, a
-dungeon break), expeditions and the pantry, the
+dungeon break), trips and the pantry, the
 3D town, dungeons, breaks and rooms (including tapping), and the fallbacks to 2D when 3D fails.
 **Only dungeon level 1 (the goblin town) is tested for now**, by the owner's choice: deeper levels
 stay in the game but are not tuned yet, so no test, balance run or long play test enters them.
@@ -349,11 +349,10 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `INGREDIENTS`: 43 ingredients by how they are found (foraging, woodcutting, mining,
   hunting, farming), the land (forest, cave, plains) and seasons they turn up in, how
   common they are, and what they are for (cooking, brewing, crafting)
-- `ING_RATE`: how many turn up on expeditions and at farms
+- `ING_RATE`: how many turn up at the farms
 
 **`js/life.js`**: town life
 
-- `AFF`: who is good at which gathering skill on expeditions
 - `LEISURE`, `WANDER`: where champions spend free time, and town wandering (walking speed,
   hourly chances of finds, consumables and meetings)
 - `WISH`, `ROOMTALK`: what champions wish for inside buildings, and chat lines
@@ -551,8 +550,9 @@ The rules are in `js/lodge.js` (`INN`), and the screen is `js/lodgeview.js`.
 - **Each new level** asks for three more trips brought home (`S.tripsHome`) and its price.
 
 Anyone at home may hold a job: the party too, and those resting after a trip. They leave it when
-they go out on a trip or into a battle (`leaveJobs()` in `js/town.js`); guards who defend the town
-keep their post.
+they go out on a trip or into a battle, and go back to it by themselves once home (`js/posts.js`).
+Until then the post shows who it waits for, and the player may give it to someone else. Guards who
+defend the town keep their post.
 
 ## Town wandering
 
@@ -572,7 +572,8 @@ The Town tab opens on **Stonebridge**: the Great Square round its fountain, with
 its streets, eight building lots facing the square and the dungeon portal on its west side.
 (Before your first summon, with **🗺️ Map**, and where 3D cannot run, it shows the town's map seen
 from above instead.) New champions arrive at The Inn, champions live at the Budget Inn, the guard
-is at the Town Hall, the Wildgate at the Explorers' Guild and the synthesizer at the Enchanter.
+is at the Town Hall, trips are planned at the Explorers' Guild and the synthesizer is at the
+Enchanter.
 You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk (the
 stick), tap a building to go to its door (Enter, Manage workers, Details), an empty lot to build
 there, the portal to choose a level, or a champion to walk up and chat with them or walk as them.
@@ -815,8 +816,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   monsters.js       Data: monster kinds, families, depths, boss relics
   dungeons.js       Data: battle engine numbers, the goblin town, dungeon levels, breaks, exploring
   economy.js        Data: what work pays and what things cost (docs/proposals/ECONOMY.md)
-  life.js           Data: gathering affinities, leisure, wandering, wishes, weather, personalities
-  ingredients.js    Data: ingredients from the wilds and farms
+  life.js           Data: leisure, wandering, wishes, weather, personalities
+  ingredients.js    Data: ingredients from the farms, and those once brought back from the wilds
   game.js           Entry: loads every module in order; exposes their names to tests and the console
   platform.js       What the rules need from the device: storage, test switches (docs/PORTING.md)
   hooks.js          Signals from the rules to the screens: redraw, sound, battle HUD, effects
@@ -830,6 +831,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   market.js         The open market: prices that fall with every sale and come back by the day
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
+  posts.js          Work that waits for whoever goes out on a trip or into a battle
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
@@ -845,8 +847,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   lodgeview.js      The inn's screen: who sleeps where, chefs, upgrades and repairs
   town.js           Buildings, workers, hourly production, building health and repairs
   townview.js       A workplace's page (workers, tower wings, enchanting), health bars
-  wildgate.js       Seasons, gathering zones, expeditions, finding ingredients, the pantry
-  wildgateview.js   The Wildgate screen: zones, expeditions, the pantry
+  wildgate.js       Who is out of the town, busy or free; the seasons, finding ingredients
+  gatehome.js       The closed Wildgate: a team still out in an old save comes home, once
+  guildview.js      The Explorers' Guild: planning trips into the Mist, the pantry
   defenses.js       Walls, guards, patrols, the dungeon breaking open
   defensesview.js   The defenses screen: walls, guards, patrols
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
@@ -899,7 +902,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   inside3d.js       Building interiors in 3D, part 1: the room, furniture from shapes
   inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
-  text.js           The game's wording (tips, Settings, building panels, Units, Wildgate): t('key') looks a line up
+  text.js           The game's wording (tips, Settings, building panels, Units, trips): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)

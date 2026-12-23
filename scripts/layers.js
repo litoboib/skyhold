@@ -40,6 +40,7 @@ module.exports = {
     'money.js',
     'pack.js',
     'portal.js',
+    'posts.js',
     'wear.js',
     'contracts.js',
     'camping.js',
@@ -60,6 +61,7 @@ module.exports = {
     'wander.js',
     'weather.js',
     'wildgate.js',
+    'gatehome.js',
   ],
   // Data and rules files that still reach the screens, each with what is left to move out.
   // This list only ever shrinks.

@@ -207,7 +207,7 @@ function mirror(raw) {
   warn('backup');
 }
 
-// Initialization can trigger several autosaves (production, expeditions, breaks).
+// Initialization can trigger several autosaves (production, breaks).
 // Commit only after migration, catch-up and the first draw have all succeeded.
 export function finishLoad() {
   loading = false;
