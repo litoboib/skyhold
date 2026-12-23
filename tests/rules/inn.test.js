@@ -54,7 +54,7 @@ module.exports = {
           const caught = allC().map(c => purse(c));
           // An hour of the town's day that is late each time never makes a night twice or not at all.
           S.hapT = day(5, 19, 57);
-          for (let h = 1; h <= 48; h++) live(S.hapT + 36e5 + (h % 2) * 6 * 60000);
+          for (let h = 1; h <= 48; h++) live(S.hapT + 36e5 + (h === 1 || h === 6 ? 6 * 60000 : 0));
           return {
             before,
             evening,
@@ -278,11 +278,12 @@ module.exports = {
       const r = await game.evaluate(() => {
         const c = S.bench[0];
         S.def.guards = [{ n: c.name, pat: false }];
-        // The town's hours are looked at every few minutes: some just before the next, some after.
+        // The town looks at the clock every few minutes: at 11:57 and 16:57 just before the hours
+        // that pay, and then at 13:03 and 18:03, just after them.
         S.hapT = day(1, 10, 57);
         const pay = [];
         for (let d = 0; d < 3; d++) {
-          for (let h = 0; h < 24; h++) live(S.hapT + 36e5 + (h % 2) * 6 * 60000);
+          for (let h = 0; h < 24; h++) live(S.hapT + 36e5 + (h === 1 || h === 6 ? 6 * 60000 : 0));
           pay.push(purse(c));
         }
         return pay;
