@@ -17,7 +17,7 @@ export function dmul() {
   have(S.def);
   return Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
 }
-export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, gold: 20 * n });
+export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, crystals: 4 * n });
 export function defFix() {
   S.def = S.def || { wall: 0, guards: [], found: {} };
   const all = new Set(allC().map(c => c.name));

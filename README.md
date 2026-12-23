@@ -196,11 +196,12 @@ It runs the tests, lists each file's share of lines run (least first), and write
 `coverage/index.html`, which shows every file with its lines in green (run) or red (never run).
 Add tests where the red is in game rules; `npm run coverage -- gear` covers only some files.
 
-The long play test lets the game play itself: each game day it summons, fills the party from
-the reserve, repairs, builds or upgrades, promotes, fights the next level (and the town's defense
-when a break comes), then advances the clock by 24 hours. After every step it checks nothing impossible happened:
-no resource below zero, nobody in two places or back from the dead, every champion armed with
-sound numbers, no building past its health. The normal run plays 4 days; this plays 120:
+The long play test lets the game play itself: each game day the town is given some money (the portal
+summons by itself), it fills the party from the reserve, repairs, builds or upgrades, promotes,
+fights dungeon level 1 (and the town's defense when a break comes), then advances the clock by 24
+hours. After every step it checks nothing impossible happened: no resource or money below zero,
+nobody in two places or back from the dead, every champion armed with sound numbers, no building
+past its health. The normal run plays 4 days; this plays 120:
 
 ```bash
 npm run soak
@@ -264,8 +265,9 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `STAR`, `MULT`: base stat multiplier for each star tier and potential
 - `MAX_LV`, `LV_BONUS`: level cap, and stat gain per level
 - `PARTY_MAX`: the most champions in a party (any smaller party may still enter the dungeon)
-- `SUMMON_ODDS`, `SUMMON_GOLD`: summon chances per star (and the dungeon level that unlocks
-  4★, 5★ and 6★), and the summon price
+- `SUMMON_ODDS`: summon chances per star (and the dungeon level that unlocks 4★, 5★ and 6★)
+- `SUMMON`: the portal's price, what it draws while too few are alive, and what an empty town
+  suffers (see "Money and the portal")
 - `CLASSES`, `CLS`, `ELS`, `ROLE`: classes, their stat shapes, the five elements, the roles
 - `PROMOTE`, `PROMO_SHARE`: star promotion milestones, costs, failure and death chances
 - `HERO`: your hero (starting stars and potential, name length, crests and colours)
@@ -405,7 +407,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   monsters from noticing you. When a fight breaks out on the march, the party halts.
 - Tap a monster with no champion selected and the whole party turns on it.
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
-  dimly remembered. Chests hold gold (to the treasury) and sometimes a consumable (to the stash).
+  dimly remembered. Chests hold mana crystals (to the town) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
   or tap 🏁 Leave. Retreat gives up the level.
 - The party runs along the bottom of the screen: each champion's round portrait with their stars
@@ -499,11 +501,29 @@ A party holds up to `PARTY_MAX` champions (3), and any party from one champion u
 enter the dungeon, though every empty spot makes it harder.
 
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
-often costs one. Only a new town's first party is free; every summon after that costs
-gold (`SUMMON_GOLD`). With too few champions to fill a party and not enough gold to summon the
-rest, The Inn offers to found a new town. With no champions left at all and not
-enough gold for one, the town has fallen and the player must found a new one. Past towns are
-remembered (`S.towns`).
+often costs one. Only a new town's first party is free; everyone after that comes through the
+portal. With too few champions to fill a party, the Units screen offers to found a new town.
+With nobody left the town does not fall: the days fly by (about a minute until the portal calls
+someone), the pantry spoils and every building needs repair. The dead stay dead. A town that had
+already fallen before this rule stays fallen (`S.fell`), and the player must found a new one.
+Past towns are remembered (`S.towns`).
+
+## Money and the portal
+
+Mana crystals (◆) are the only money. The rules are in `js/money.js`: the town's crystals are
+`S.manaCrystals`, and each champion has a purse of their own. What the town receives always goes
+through `townGain()`: half fills the portal, half is the town's to spend. A price is an object
+such as `{ wood: 20, crystals: 3 }`, checked with `afford()` and paid with `spend()`.
+
+- **Trips into the mist** are the main income: monsters there carry crystals (`TRIP.crystals` in
+  `js/dungeons.js`, about 150 for a normal first seven-day trip of three). A third goes to the
+  survivors' purses in equal parts, the rest to the town. A lost party brings nothing.
+- **Dungeon wins and chests**, goods sold to the trader and small finds pay a little. Practice
+  bouts pay nothing, and patrols and strollers find goods, never money.
+- **The portal** (`js/portal.js`) calls a champion by itself once it holds the price (30 for each
+  champion living in town, never less than 60) and the inn has a free bed. The Recruit screen
+  shows what it waits for. With fewer than three champions alive it draws 6 crystals a day from
+  the mist.
 
 ## Town wandering
 
@@ -741,7 +761,7 @@ level.
 **Enchanting** (tower level 6) puts an elemental rune on gear from the stash. 🔥 Fire adds
 attack, ⛰️ earth defense, 💧 water health (all by item power), 🌪️ wind 4% move speed and 🌩️
 lightning 3% critical chance. A rune on a weapon also deals 25% more damage to monsters weak to
-its element. An apprentice must be studying there. Each try costs gold and ore and can fail
+its element. An apprentice must be studying there. Each try costs crystals and ore and can fail
 (60% base, +3% per Arcane study level of the best apprentice, +10% when they walk that
 element's path, up to 95%); a failure spends the materials but never harms the gear.
 
@@ -777,6 +797,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
+  money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
+  portal.js         The portal: calling champions by itself, and a town with nobody left
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,

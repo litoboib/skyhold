@@ -536,6 +536,7 @@ export const delveSeen = o => {
 // Whether monster g is drawn: only where the party can see right now.
 export const delveShown = g => !R.ex || R.auto || delveVis(g);
 import { gatherMist } from './mist.js';
+import { price, townGain } from './money.js';
 import { byItself } from './tripmind.js';
 function delveChest(c) {
   c.open = true;
@@ -547,9 +548,9 @@ function delveChest(c) {
     return;
   }
   const L = R.LS,
-    gold = Math.round(DELVE.chestGold[0] + DELVE.chestGold[1] * L);
-  S.res.gold += gold;
-  let got = `🪙${gold}`;
+    n = price(DELVE.chestCrystals[0] + DELVE.chestCrystals[1] * L);
+  townGain(n);
+  let got = `◆${n}`;
   if (rand() < DELVE.chestItem) {
     const it = newConsumable();
     stashAdd(it);
@@ -562,9 +563,7 @@ function delveChest(c) {
   save();
 }
 export function delveLootLine() {
-  return R.ex && R.chests && R.chests.length
-    ? `Chests opened: ${R.chests.join('; ')} (gold to the treasury, items to the stash).`
-    : '';
+  return R.ex && R.chests && R.chests.length ? t('raid.chests', { list: R.chests.join('; ') }) : '';
 }
 
 // ---------- the party ----------

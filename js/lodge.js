@@ -9,7 +9,7 @@ import { wxNow } from './weather.js';
 import { jLv, lodgeMax, prodHour } from './town.js';
 import { worldNow } from './clock.js';
 import { dayId, resident } from './hold.js';
-import { pays, purse } from './money.js';
+import { pays, purse, spend } from './money.js';
 import { inMist } from './trip.js';
 import { isOut } from './wildgate.js';
 
@@ -203,15 +203,20 @@ export function lodgeReady() {
 /** Takes the inn up a level; false when it is not ready. */
 export function lodgeRaise() {
   const L = S.lodge;
-  if (!L || !lodgeReady()) return false;
-  const c = lodgeCost(L.lv + 1);
-  for (const r in c) S.res[r] -= c[r];
+  if (!L || !lodgeReady() || !spend(lodgeCost(L.lv + 1))) return false;
   L.lv++;
   L.hp += 100;
   lodgeFix(); // (the new wing's beds)
   return true;
 }
-export const lodgeCost = n => ({ wood: 200 * (n - 1), stone: 140 * (n - 1), gold: 120 * (n - 1) });
+export const lodgeCost = n => ({
+  wood: 200 * (n - 1),
+  stone: 140 * (n - 1),
+  crystals: 24 * (n - 1),
+});
+/** Beds nobody needs: every champion living in town takes one, but the cooks sleep in the kitchen. */
+export const freeBeds = () =>
+  S.lodge ? INN.beds * S.lodge.lv - allC().filter(c => !S.lodge?.chefs.includes(c.name)).length : 0;
 export const chefCap = () =>
   (S.lodge?.chefs || []).filter(Boolean).reduce((a, n) => {
     const c = allC().find(x => x.name === n);

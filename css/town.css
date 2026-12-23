@@ -239,6 +239,10 @@
   width: 20px;
   text-align: center;
 }
+/* The portal's crystals on the Recruit screen: a little room above, under the words. */
+.mr.portalFill {
+  margin-top: 8px;
+}
 .mb {
   position: relative;
   flex: 1;

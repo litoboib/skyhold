@@ -2,7 +2,7 @@ import { openJournal } from './journal.js';
 // Screen switching, lobby, banner, fairy tips, and the main draw().
 import { t } from './text.js';
 import { on } from './hooks.js';
-import { PARTY_MAX } from './champions.js';
+import { PARTY_MAX, RETRAIN } from './champions.js';
 import { BLD } from './buildings.js';
 import { S, afford, allC, save } from './core.js';
 import { UI, byId } from './dom.js';
@@ -36,6 +36,8 @@ import { appearance, heroCheck } from './hero.js';
 import { SET, saveSet } from './settings.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 import { worldNow } from './clock.js';
+import { townMoney, townPay } from './money.js';
+import { portalWaits } from './portal.js';
 
 function lobbyDraw() {
   byId('journal-open').hidden = !S.started;
@@ -46,7 +48,7 @@ function lobbyDraw() {
   g('lres').innerHTML = [
     ['🪵', S.res.wood],
     ['🪨', S.res.stone],
-    ['🪙', S.res.gold],
+    ['◆', townMoney()],
     ['👥', S.pop],
   ]
     .map(([i, v]) => `<span>${i} <b>${v}</b></span>`)
@@ -125,6 +127,7 @@ function tabs() {
   if (onUnits) {
     S.legendNew = false;
     S.evNew = '';
+    if (S.portal) delete S.portal.came;
     const grid = UI.ugrid || UI.usw;
     g('units').innerHTML = grid ? gridHtml() + fallenHtml() + codexHtml() : unitsHtml();
     g('units').classList.toggle('grid', grid);
@@ -252,8 +255,7 @@ function tabs() {
         b =>
           (b.onclick = () => {
             const u = allUnits()[UI.usel];
-            if (!u || UI.busy || isOut(u.c.name) || S.res.gold < 80) return;
-            S.res.gold -= 80;
+            if (!u || UI.busy || isOut(u.c.name) || !townPay(RETRAIN)) return;
             u.c.el = b.dataset.el;
             save();
             draw();
@@ -303,6 +305,7 @@ function tip() {
   if (UI.busy) return t('tip.fighting');
   if (!S.started) return t('tip.welcome', { max: PARTY_MAX });
   if (S.legendNew) return t('tip.legend');
+  if (S.portal?.came) return t('tip.came', { name: S.portal.came });
   if (S.evNew) return '💞 ' + S.evNew;
   if (shortHanded()) return t('tip.shortHanded');
   if (!UI.busy && S.champs.length < PARTY_MAX)
@@ -319,6 +322,8 @@ function tip() {
   if (S.lodge && S.lodge.fedOK === false) return t('tip.hungry');
   if (S.started && wildNow().open && !S.exp && expEligible().length)
     return t('tip.wildgate', { zone: wildNow().z.n });
+  const wait = portalWaits();
+  if (!wait.crystals && wait.bed) return t('tip.portalBed');
   // Somebody without a bed: they have no work to pay for one, or the inn is full.
   const cold = allC().filter(c => sleeps(c) === 'stable'),
     poor = cold.find(c => c.life?.stable?.why === 'poor' && !hasJob(c.name)),
@@ -329,7 +334,6 @@ function tip() {
   for (const k in BLD) {
     if (afford(bcost(k, 0)) && !bldLocked(k)) return t('tip.build', { building: BLD[k].n });
   }
-  if (S.res.gold >= 60 && !(S.bench || []).length) return t('tip.summon');
   if (!S.plots.some(p => p)) return t('tip.firstBuild');
   return t('tip.keepSealed', { level: S.unlocked, left: left() });
 }

@@ -2,7 +2,7 @@
 import { t } from './text.js';
 import { previewLoad } from './pack.js';
 import { board } from './contracts.js';
-import { ELS, PARTY_MAX, SUMMON_GOLD } from './champions.js';
+import { ELS, PARTY_MAX, SUMMON } from './champions.js';
 import { MONSTER } from './monsters.js';
 import { BLD, BLD_CAT, JOB, MEALS, ROOMS } from './buildings.js';
 import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
@@ -11,13 +11,15 @@ import { RESI, RESN, WX, WXL } from './life.js';
 import { S, afford, allC, dur, have, save } from './core.js';
 import { UI } from './dom.js';
 import { wxNow } from './weather.js';
-import { floorOf, legendFree, shortHanded, starOdds, summonOne } from './units.js';
+import { floorOf, legendFree, shortHanded, starOdds } from './units.js';
 import { newTown } from './unitsview.js';
 import { INN, sleeps } from './lodge.js';
 import { lodgeArt } from './lodgeview.js';
 import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, slots } from './town.js';
 import { hpBarHtml, hpMini } from './townview.js';
 import { isOut, wildNow } from './wildgate.js';
+import { portal, spend, stock, townMoney, townPay } from './money.js';
+import { portalPrice, portalWaits } from './portal.js';
 import { trip, tripWhy } from './trip.js';
 import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
@@ -72,7 +74,7 @@ export function matsHtml(c) {
     Object.keys(c)
       .filter(r => c[r] > 0)
       .map(r => {
-        const h = Math.floor(S.res[r] || 0),
+        const h = Math.floor(stock(r)),
           n = c[r];
         return `<div class="mr"><span class="mi" aria-hidden="true">${RESI[r]}</span><span class="mb ${h >= n ? 'ok' : ''}"><i style="width:${Math.min(100, (100 * h) / n)}%"></i><em>${RESN[r]} ${h}/${n}</em></span></div>`;
       })
@@ -89,19 +91,32 @@ export function chamberParts() {
       body: '',
       btn: `<button class="pb" data-act="summon5">${t('bld.chamber.hero')}</button>`,
     };
-  const sc = SUMMON_GOLD;
+  // How full the portal is, and what it waits for: nobody buys a champion (js/portal.js).
+  const price = portalPrice(),
+    held = Math.floor(portal().held),
+    wait = portalWaits(),
+    few = allC().length < SUMMON.few;
+  const line = wait.crystals
+    ? t(few ? 'bld.chamber.fills' : 'bld.chamber.waits', { n: wait.crystals, day: SUMMON.draw })
+    : wait.bed
+      ? ''
+      : t('bld.chamber.soon');
   let body =
-      matsHtml({ gold: sc }) +
+      `<div class="mr portalFill"><span class="mi" aria-hidden="true">◆</span><span class="mb ${wait.crystals ? '' : 'ok'}"><i style="width:${Math.min(100, (100 * held) / price)}%"></i><em>${t('bld.chamber.held', { n: held, price })}</em></span></div>` +
+      (line ? `<p class="pn" role="status">${line}</p>` : '') +
+      (wait.bed ? `<p class="pn">🛏️ ${t('bld.chamber.bed.' + wait.bed)}</p>` : '') +
       `<p class="pn">${t('bld.chamber.odds')} ${starOdds()
         .map(([s, p]) => `${s}★ ${+p.toFixed(1)}%`)
         .join(' · ')}</p><p class="pn">${t('bld.chamber.reserve', { n: bn })}</p>`,
-    btn = `<button class="pb" data-act="summon1" ${S.res.gold < sc || bn >= 10 || UI.busy ? 'disabled' : ''}>${t(bn >= 10 ? 'bld.chamber.full' : 'bld.chamber.call')}</button>`;
+    btn = '';
   if (shortHanded()) {
     body += `<p class="pn">${t('bld.chamber.short')}</p>`;
     btn += `<button class="pb" data-act="found">${t(abandon ? 'bld.chamber.abandon' : 'bld.chamber.found')}</button>`;
   }
   return {
-    d: t('bld.chamber.summon') + (legendFree('emberlyn') ? ' ' + t('bld.chamber.legend') : ''),
+    d:
+      t('bld.chamber.summon', { each: SUMMON.each, least: SUMMON.least }) +
+      (legendFree('emberlyn') ? ' ' + t('bld.chamber.legend') : ''),
     body,
     btn,
   };
@@ -275,7 +290,7 @@ export function barHtml() {
   return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && allC().length && !UI.busy && t3Want() ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
 }
 export const hudHtml = () =>
-  `<div class="hud">${['wood', 'stone', 'gold', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(S.res[r] || 0)}</b></span>`).join('')}</div>`;
+  `<div class="hud">${['wood', 'stone', 'crystals', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(stock(r))}</b></span>`).join('')}</div>`;
 export function mapHtml() {
   // A place's panel opens on the side of the screen away from it.
   const spots = placeSpots(S.plots),
@@ -311,7 +326,7 @@ function mistOffer(full) {
     ? `<p>${t('map.mist.towerOn')}</p>`
     : `<button class="pb" data-act="watchtower" ${UI.busy || !canBuildTower(S) ? 'disabled' : ''}>${t('map.mist.tower', { crystals: TOWER_COST.crystals, wood: TOWER_COST.wood })}</button><p>${t('map.mist.towerTip')}</p>`;
   const box = (/** @type {string} */ inside) =>
-    `<div class="mistOffer"><b>${t('map.mist.title', { n: S.manaCrystals || 0 })}</b>${inside}${tower}</div>`;
+    `<div class="mistOffer"><b>${t('map.mist.title', { n: townMoney() })}</b>${inside}${tower}</div>`;
   if (out) {
     const m = mistStatus(out);
     return box(
@@ -430,15 +445,12 @@ export function act(a) {
   } else if (a === 'summon5') {
     heroOpen('new');
     return;
-  } else if (a === 'summon1') {
-    summonOne();
-    return;
   } else if (a === 'lvm') UI.sel = Math.max(1, UI.sel - 1);
   else if (a === 'lvp') UI.sel = Math.min(partyCap(), UI.sel + 1);
   else if (a === 'watchtower') {
     if (UI.busy || !canBuildTower(S)) return;
     S.res.wood -= TOWER_COST.wood;
-    S.manaCrystals = (S.manaCrystals || 0) - TOWER_COST.crystals;
+    townPay(TOWER_COST.crystals);
     S.watchtower = true;
     save();
   } else if (a === 'mist') {
@@ -458,16 +470,14 @@ export function act(a) {
       const L = S.lodge,
         m = lodgeMax(L),
         rc = repCost(lodgeBase(L), L.hp, m);
-      if (!afford(rc)) return;
-      for (const r in rc) S.res[r] -= rc[r];
+      if (!spend(rc)) return;
       L.hp = m;
     } else {
       const p = S.plots[/** @type {number} */ (UI.msel)];
       if (!p) return;
       const m = maxHp(p),
         rc = repCost(bcost(p.k, p.l - 1), p.hp, m);
-      if (!afford(rc)) return;
-      for (const r in rc) S.res[r] -= rc[r];
+      if (!spend(rc)) return;
       p.hp = m;
     }
     save();
@@ -521,8 +531,7 @@ export function act(a) {
     // (a building tops out at level 10, as the plot screen says; the save check holds to it too)
     if (!k || UI.busy || (p && (p.hp < maxHp(p) || p.l >= 10)) || (!p && bldLocked(k))) return;
     const c = bcost(k, p ? p.l : 0);
-    if (!afford(c)) return;
-    for (const r in c) S.res[r] -= c[r];
+    if (!spend(c)) return;
     if (p) {
       p.l++;
       p.hp = (p.hp ?? 0) + 40;

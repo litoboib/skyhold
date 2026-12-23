@@ -198,7 +198,8 @@ module.exports = {
   'each new level asks for three more trips brought home; a lost one does not count': () =>
     open(0, 0, async game => {
       const r = await game.evaluate(() => {
-        Object.assign(S.res, { wood: 9999, stone: 9999, gold: 9999 });
+        Object.assign(S.res, { wood: 9999, stone: 9999 });
+        S.manaCrystals = 9999;
         S.unlocked = 60; // (cleared dungeon levels no longer count)
         const out = [];
         for (const win of [true, false, true, true]) {
@@ -209,8 +210,9 @@ module.exports = {
           raidClose();
           out.push([S.tripsHome || 0, lodgeReady()]);
         }
+        S.res.wood = S.res.stone = S.manaCrystals = 500;
         const raised = [lodgeRaise(), S.lodge.lv, S.lodge.rooms.length, S.lodge.chefs.length],
-          paid = [9999 - S.res.wood, 9999 - S.res.stone],
+          paid = [S.res.wood, S.res.stone, S.manaCrystals].map(n => 500 - n),
           again = lodgeRaise();
         // An old save keeps the level it has, and starts counting at nothing.
         S.lodge.lv = 3;
@@ -229,7 +231,7 @@ module.exports = {
         'trips home',
       );
       eq(r.raised, [true, 2, 10, 2], 'level 2');
-      eq(r.paid, [200, 140], 'at the price it had');
+      eq(r.paid, [200, 140, 24], 'at the price it had');
       eq(r.again, false, 'level 3 asks for three more');
       eq(r.old, [3, false, 9], 'an old save');
     }),

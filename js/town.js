@@ -13,12 +13,15 @@ import { hasJob, ingFind, isOut, wildNow } from './wildgate.js';
 import { isGuard } from './defenses.js';
 import { leisureTxt, wanderHour } from './wander.js';
 import { worldNow } from './clock.js';
+import { price, spend } from './money.js';
+import { portalHour } from './portal.js';
 import { restLeft } from './trip.js';
 export function bcost(k, l) {
   const b = BLD[k].c,
     m = Math.pow(1.5, l),
     o = {};
-  for (const r in b) o[r] = Math.round(b[r] * m);
+  for (const r in b)
+    o[r] = r === 'crystals' ? price(Math.round(5 * b[r] * m) / 5) : Math.round(b[r] * m);
   return o;
 }
 export const an = t => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t.toLowerCase();
@@ -61,8 +64,7 @@ export function leaveJobs(names) {
   for (const p of S.plots) if (p?.w) p.w = p.w.filter(n => !left(n));
   reportTown(t('work.left', { names: gone.join(', ') }));
 }
-/** What to know before giving champion c a job: they are resting, or in the party. */
-/** @param {Champion} c */
+/** What to know before giving champion c a job: resting, or in the party. @param {Champion} c */
 export const jobNote = c =>
   restLeft(c)
     ? t('trip.resting', { left: restLeft(c) })
@@ -102,8 +104,8 @@ export function prodHour(time = worldNow()) {
       c.sk = c.sk || {};
       c.sk.guard = (c.sk.guard || 0) + 1;
       c.rs = Math.min(100, (c.rs ?? 50) + (g.pat ? 0.5 : 0.2));
-      if (g.pat && !wxNow().w.nopat && rand() < 0.1) {
-        const r = pick(['wood', 'stone', 'gold']),
+      if (g.pat && !wxNow().w.nopat && rand() < 0.2 / 3) {
+        const r = pick(['wood', 'stone']),
           v = 3 + rnd(6);
         S.res[r] += v;
         have(S.def);
@@ -156,6 +158,7 @@ export function prodHour(time = worldNow()) {
       L.fedOK = true;
     } else L.fedOK = false;
   }
+  portalHour();
 }
 // The tower's best enchanter right now, and the success chance of a rune of element r.
 export function enchChance(ws, r) {
@@ -165,7 +168,7 @@ export function enchChance(ws, r) {
   return Math.min(ENCHANT.max, ENCHANT.base + ENCHANT.perLv * (jLv(best, 'arcane') - 1) + m);
 }
 export const enchCost = it => ({
-  gold: Math.round(ENCHANT.gold[0] + ENCHANT.gold[1] * it.p),
+  crystals: price(ENCHANT.crystals[0] + ENCHANT.crystals[1] * it.p),
   ore: Math.round(ENCHANT.ore[0] + ENCHANT.ore[1] * it.p),
 });
 // Try to put rune r on item it at tower p: pays the cost, then true if it took, false if it
@@ -173,8 +176,7 @@ export const enchCost = it => ({
 export function enchant(p, it, r) {
   const ws = (p.w || []).map(n => allC().find(c => c.name === n)).filter(Boolean),
     c = enchCost(it);
-  if (!afford(c) || !ws.length) return null;
-  for (const k in c) S.res[k] -= c[k];
+  if (!ws.length || !spend(c)) return null;
   if (rand() >= enchChance(ws, r)) return false;
   it.r = r;
   return true;

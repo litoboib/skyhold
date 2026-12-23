@@ -189,6 +189,7 @@ import { startContract } from './contracts.js';
 import { prepareMist, expeditionPlan, landing, note, shortage } from './mist.js';
 import { tripFinish, tripStart, tripWhy } from './trip.js';
 import { byItself } from './tripmind.js';
+import { price, townGain, townPay } from './money.js';
 /**
  * What the player packs for the Mist (js/map.js): days of food each, camp kits, a lantern, a pack
  * frame, and a job from the notice board of one region.
@@ -256,7 +257,7 @@ function startBattle(cfg) {
     if (tripWhy(team) || shortage(S, plan)) return;
     S.res.food -= plan.food;
     S.res.wood -= plan.timber;
-    if (plan.cost) S.manaCrystals = (S.manaCrystals || 0) - plan.cost;
+    townPay(plan.cost);
     cfg.job = { kind: cfg.mist.contract, region: plan.region };
     cfg.mist = plan;
     // The woods and the ice make one open field. Camp indices stay unique.
@@ -651,9 +652,11 @@ function dungeonFinish(win, retreat) {
   const g = {
     wood: Math.round((10 + 3 * L) * f * w),
     stone: Math.round((4 + 2 * L) * f * w),
-    gold: Math.round((10 + 4 * L) * f * w),
   };
   for (const r in g) S.res[r] += g[r];
+  // Crystals are for a win only: a party that turns back at once must not be paid for it.
+  const crystals = win ? price((2 + 0.8 * L) * f * w) : 0;
+  townGain(crystals);
   S.seen = S.seen || {};
   S.seen[L] = 1;
   const team = R.units.map(u => ({ ...u.c, hp: u.dead ? 0 : u.hp }));
@@ -698,7 +701,7 @@ function dungeonFinish(win, retreat) {
         killed: R.killed,
         mon: R.mon.toLowerCase(),
         drops: RAID.drops,
-        loot: `🪵${g.wood} 🪨${g.stone} 🪙${g.gold}`,
+        loot: `🪵${g.wood} 🪨${g.stone}${crystals ? ' ◆' + crystals : ''}`,
       },
     ),
     loot.length
