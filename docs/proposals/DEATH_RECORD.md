@@ -1,17 +1,18 @@
 # A record of every death
 
-Status: **decided by the owner, 22 December 2026**: yes, as recommended, with the memories. It is
-being built in steps.
+Status: **decided by the owner, 22 December 2026, and built.** Asked “Shall I record every death the
+moment it happens, so nobody who falls can come back?”, you answered “Yes”: as recommended, with the
+memories. The two sections at the end say how it was built and tested.
 
-Permadeath is your first rule: the fallen never come back. This page says where the game breaks that
-rule today and how to close the gap. Clearing the phone’s browser storage by hand is left out: it
-wipes the whole town, and no game in a browser can prevent it.
+Permadeath is your first rule: the fallen never come back. This page says where the game used to
+break that rule and how the gap was closed. Clearing the phone’s browser storage by hand is left
+out: it wipes the whole town, and no game in a browser can prevent it.
 
-## What can happen today
+## What could happen before
 
-**The gap is bigger than we thought.** We knew about a save that fails at the moment of a death. The
-common case is much simpler: a battle for the goblin town, a deeper level or the town’s defence
-saves nothing until it is over. If the app closes before then, everyone who fell in it is alive
+**The gap was bigger than we thought.** We knew about a save that fails at the moment of a death. The
+common case was much simpler: a battle for the goblin town, a deeper level or the town’s defence
+saved nothing until it was over. If the app closed before then, everyone who fell in it was alive
 again.
 
 | What happens                                                                  | Do the dead return? | On a real phone                                                                                         |
@@ -28,7 +29,7 @@ again.
 | The app updates itself                                                        | No                  | It replaces the game, never the save                                                                    |
 | The phone’s clock is changed                                                  | No                  | Tested up to ten years each way                                                                         |
 
-## The fix I recommend
+## The fix
 
 **A death note.** The moment a champion falls, in any way, the game writes one short line: which
 town, which champion, how and where. Only then does the fight go on. Each time the game opens, it
@@ -42,7 +43,8 @@ see anything.
 - **One window plays at a time.** If you open the game twice, the older window stops.
 - **A note is crossed out** once both the save and its backup show the death.
 - **The rest of the unfinished battle is still forgotten**, as now: no loot and no level won. What a
-  champion wore is lost with them. In the town’s defence it goes to the stash, as today.
+  champion wore follows today’s rules: usually lost with them (one time in four some of it is found),
+  and in the town’s defence it goes to the stash.
 
 You can still close the game just before a champion falls in these battles, much as you can tap
 Retreat. That undoes no death, so it stays.
@@ -52,10 +54,9 @@ Retreat. That undoes no death, so it stays.
 **Kill a living champion by mistake.** When in doubt, the champion lives.
 
 - **A name used twice.** There are only 200 names, so two towns of ten share at least one about four
-  times in ten. The hero creator also checks a name only against the living, so a new hero can be
-  called like someone who fell. A name alone therefore never counts. Each town and each champion
-  gets a number that is never given again, and both must match. The hero creator should also refuse
-  the names of the fallen: today two such graves would share one memorial.
+  times in ten. A name alone therefore never counts. Each town and each champion
+  gets a number that is never given again, and both must match. The hero creator also refuses the
+  names of the fallen, so two graves never share one memorial.
 - **A new town** has a new number, so old notes mean nothing there.
 - **A damaged note** is ignored, and the notes beside it still count.
 - **Old saves** lose nobody. Their champions get numbers when the game first opens, and until those
@@ -72,61 +73,59 @@ Retreat. That undoes no death, so it stays.
   If a phone refuses everything, no game can prevent that.
 - **If the phone never lets the game save** (some private windows): a clear message at the start,
   and you may play on. There is no saved town to go back to.
+- **If you open the game twice:** the older window says “Skyhold is open in another window” and
+  offers “Play here instead”.
 
-Today the save warning is hidden behind the battle, and its Retry button does nothing there.
+The save warning now shows over a battle too, and its button works there.
 
 ## Remembering who they were
 
-The day a champion dies, the game forgets most of them. It keeps the name, class, wins, weapon, a
-kept promise and the level they fell on. It loses their personality, friends, rivals, husband or
-wife, who was with them, where it was and what killed them. The story (question 7) needs all of
-these.
+The day a champion died, the game used to forget most of them. It kept the name, class, wins, weapon,
+a kept promise and the level they fell on. Now the memorial also keeps their personality, stars and
+looks, up to four friends and four rivals, husband or wife, their own memories, who was with them,
+where it was, when, and what killed them. The story (question 7) needs all of these. No screen shows
+them yet.
 
-Keeping them costs very little: about 330 letters for each champion, so a hundred dead take less
-than 1% of the room. Both ideas need the same thing, one place in the code that every death passes
-through, so it is cheapest to do them together. These memories belong in the town’s own save, on the
-memorial, not in the death note. Champions who have already fallen cannot be filled in.
+It costs 300 to 500 letters for each champion, so a hundred dead take about 2% of the room, backup
+included. The memories are in the town’s own save, not in the death note. Champions who had already
+fallen cannot be filled in.
 
-## A simpler alternative
-
-Save the whole town at each death in every battle, as trips already do, with no separate note. This
-closes the two likely gaps and needs no numbers for champions. The rare ones stay: a phone that
-dies, a game open twice, a save that is refused. It is a good first step if you want less.
-
-## How it would be tested
+## How it was tested
 
 - Every way to die, with the game closed right after: the dead stay dead, everyone else lives.
-- Thousands of random fights, closed or refused a save at random moments, against a simple list of
-  who was seen to fall.
-- Every “must never” above, and all the old saves we keep: nobody lost.
-- A real browser killed outright just after a death, then opened again.
-- The messages, on a small phone held sideways.
+- 5,000 random fights and trips in which 5,238 champions fell, closed at a random moment on a phone
+  that refuses to save at random. Nobody else died and nobody was buried twice. Nobody came back
+  unless both places had refused the note, and then the fight had stopped to say so.
+- Every “must never” above, with each letter of a note damaged in turn, and all the old saves we
+  keep: nobody lost.
+- The real game in a real Chrome, killed outright a third of a second after a death (a battle, the
+  town’s defence, a trip, a promotion), then opened again: the dead stay dead.
+- 120 seeded battles, trips and promotions played before and after: the same dice, the same endings.
+- The messages, on a phone held sideways at 640x360.
 
-## The question
+## How it is built
 
-**Should the game write down every death the moment it happens and check those notes each time it
-opens, so that a fallen champion can never return, even when the app closes in the middle of a
-battle? Yes or no.**
-
-If yes, I would keep the memories too; answer “yes, without the memories” to leave them out. I would
-build it before the tax, which adds a new way to die.
-
-## For whoever builds it
-
-- **The two likely gaps:** `dungeonFinish` and `defenseFinish` (`js/raid.js`) are the first to
-  record a death (the first through `runResult` in `js/combat.js`), and `js/main.js` does not save a
-  hidden page during a battle unless a trip is out. Trips do it right: `buryFallen` in `js/trip.js`.
-- **Bury them on the trip too.** If the note removes someone from the town while the trip in the
-  save still has them alive, `recoverMist` (`js/mistrecovery.js`) stops with “Missing expedition
-  champion” and the game no longer opens.
-- **A window that is out of date** (`save()` would answer `changed`) must not write a note: its town
-  is no longer the real one.
-- **The numbers** must not come from `rand()` (it would change the dice) or from a counter: a town
-  that goes back to an older save would give the same number twice. Drop notes that match nobody.
-- **The second storage** (IndexedDB, with strict durability) answers a little later, so reading it
-  comes before `load()`, with a time limit. Both belong in `js/platform.js`.
-- **What killed them** is known in `raidHurtUnit` but not passed to `raidFall` (`js/raidfight.js`).
-- **An older copy of the game** ignores the notes, so ship them with a new save version.
-- **Chrome’s delay** is its own rule: at most 60 writes and about 10 MB an hour
-  (`local_storage_impl.cc`). Putting the app away makes it write early. Safari’s code waits half a
-  second.
+- **One place for every death: `js/burial.js`.** Battles and trips call `bury()`. For a death in the
+  town itself (the promotion rite, and the tax when it comes) call
+  `const lines = die(champion, { L: 0, by: 'tax' })`, then `save()`: the champion is buried, their
+  gear goes to the stash, and `lines` names the friends who mourn them. No other file may write the
+  list of the fallen (a test checks).
+- **A death in a battle** goes on the save at once as `S.slain`, and the end of the battle turns it
+  into a grave. If the battle was cut short, the next start does.
+- **The notes: `js/deathnote.js`.** Beside the save under `skyhold-deaths`, always 4,096 letters
+  long so that it fits even when the storage is full, and in a small database of its own
+  (`second` in `js/platform.js`), kept there for at least an hour because Chrome may be a minute or
+  more late in storing the save.
+- **The numbers** (`S.id`, and `id` on each champion) come from the device’s own dice, not from
+  `rand()`. A town or champion without one gets it the next time the town is saved.
+  The first time a town from an older version is read, its numbers are made from its saved text, so
+  that a start that fails before saving gives the same ones the next time.
+- **“Keep playing anyway” after an error at the start** still saves nothing, but now says so, and
+  the notes work there too: whoever falls is buried when the game next opens.
+- **Someone buried by a note while out on a trip** lies down in it as well, so the game always opens.
+- **While no place has taken a death, `RUN.hold` stops every fight.** `js/onewindow.js` stops the
+  older window.
+- **The save version went from 4 to 5**, so an older copy of the game, which would ignore the notes,
+  leaves the town alone.
+- **What is left:** a phone that refuses everything and is then closed can still bring someone back,
+  and so can clearing the browser’s storage by hand. No game in a browser can prevent either.

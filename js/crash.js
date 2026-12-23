@@ -3,7 +3,7 @@
 // size and the browser; nothing personal). Loaded first, so it also catches errors while the
 // other scripts load.
 import { t } from './text.js';
-import { SAVE_V, buildName } from './core.js';
+import { SAVE_V, buildName, halfStarted } from './core.js';
 import { UI } from './dom.js';
 
 /** @type {{ shown: boolean, list: string[], at: string }} */
@@ -91,7 +91,10 @@ function crashShow(err) {
     copyText(box.value, e.target, box, t('crash.copied'));
   };
   btn('#crload').onclick = () => location.reload();
-  btn('#crkeep').onclick = () => d.remove();
+  btn('#crkeep').onclick = () => {
+    d.remove();
+    halfStarted();
+  };
 }
 window.addEventListener('error', e => {
   // Only script errors: a picture that fails to load also fires 'error', with no error object.

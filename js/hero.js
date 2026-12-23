@@ -239,10 +239,11 @@ function heroMake() {
   save();
   draw();
 }
-// Word of the hero's death, once, before the screen is drawn. A dungeon break they fell in is
-// still told as well.
+// Word of the hero's death, once, before the town is drawn: that is where the report is read, and
+// a battle that starts before then clears it. A dungeon break they fell in is still told as well.
 export const heroLostText = () => t('hero.lost', { name: S.heroName || '' });
 export function heroNews() {
+  if (UI.view !== 'game' || UI.tab !== 'town' || UI.busy) return;
   if (!heroLost() || S.heroGone === S.heroName) return;
   S.heroGone = S.heroName;
   // (With nobody left, the empty town's own screen says it all: lostCheck in js/unitsview.js.)

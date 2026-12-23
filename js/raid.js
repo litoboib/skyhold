@@ -39,7 +39,7 @@ import {
   rollKind,
   runResult,
 } from './combat.js';
-import { bury, gearHome } from './burial.js';
+import { bury, fellHow, gearHome } from './burial.js';
 import { raidToast } from './raidfight.js';
 import { delveInit, delveLootLine, delveMap } from './delve.js';
 import { SET } from './settings.js';
@@ -570,7 +570,7 @@ function defenseFinish(retreat) {
   // Champions who fall defending the town are gone, but their gear is safe at home.
   const dead = bury(
     R.units.filter(u => u.dead).map(u => u.c),
-    { L: R.LS, town: 1 },
+    fellHow(R),
   );
   dead.forEach(gearHome);
   const grief = dead.flatMap(c => griefFor(c.name, 1));

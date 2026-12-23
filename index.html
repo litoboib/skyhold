@@ -179,6 +179,11 @@
 
       <button class="link" id="reset" data-t="set.reset">Start over</button>
     </div>
+    <div id="stopped" role="alertdialog" aria-labelledby="stopped-t" hidden>
+      <b id="stopped-t" data-t="save.window">Skyhold is open in another window</b>
+      <p data-t="save.windowAbout">Only one window plays at a time, so this one has stopped.</p>
+      <button id="stopped-go" data-t="save.here">Play here instead</button>
+    </div>
     <script src="vendor/three.min.js"></script>
     <script src="js/assets3d.js"></script>
     <script data-source-only>
