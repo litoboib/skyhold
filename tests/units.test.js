@@ -246,7 +246,7 @@ module.exports = {
         UI.view = 'game';
         UI.tab = 'town';
         draw();
-        const first = byId('main').textContent.includes(heroLostText()),
+        const first = byId('main').textContent.includes('your hero, has fallen'),
           tip = byId('fsay').textContent;
         return [first, tip === t('tip.breakLost')];
       });
