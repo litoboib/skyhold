@@ -15,6 +15,7 @@ import { CLOCK, clockHeld, worldNow } from './clock.js';
 import { gradeName, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { recordLoss } from './hold.js';
+import { quarterTrip } from './homes.js';
 import { runResult } from './combat.js';
 import { settleContract } from './contracts.js';
 import { wearParty } from './wear.js';
@@ -199,6 +200,8 @@ export function tripFinish(/** @type {boolean} */ win) {
   // A trip from before trips lasted days asks no rest, as it did when they set out.
   if (!m.short)
     for (const c of allC()) if (home.includes(c.name)) c.restUntil = worldNow() + TRIP.rest * DAY;
+  // The first party home after all 7 days opens the Inn Quarter (saved with the rest, below).
+  const page = quarterTrip(win && home.length > 0, hoursOut(r));
   delete S.trip;
   delete S.mistRun;
   S.last = win ? 'win' : 'loss';
@@ -213,7 +216,7 @@ export function tripFinish(/** @type {boolean} */ win) {
     gear: win ? m.gear.map(gradeName) : [],
     kills: r.killed,
     rest: m.short ? 0 : TRIP.rest,
-    notes: [contract, after, ...(m.grief || [])].filter(Boolean),
+    notes: [page, contract, after, ...(m.grief || [])].filter(Boolean),
   };
   if (seen) RUN.busy = false;
   save();

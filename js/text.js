@@ -1259,6 +1259,18 @@ export const TEXT = {
   'walk.closer': 'They feel a little closer.',
   'walk.pick': 'Walk as',
 
+  // ---------- homes in the Inn Quarter (js/homes.js) ----------
+  // (The page's own words belong to the story: docs/proposals/NEXT_DECISIONS.md, question 7.)
+  'homes.page':
+    'They carried a page from a lost diary: “The houses round the well stand empty now. Whoever finds this, live in them.” The Inn Quarter is open, with {n} houses for sale.',
+  'homes.open': 'The Inn Quarter has opened. {n} houses round the well are for sale.',
+  'homes.at': 'Own home in the Inn Quarter',
+  'homes.with': 'Home in the Inn Quarter with {name}',
+  'homes.bought': '{name} bought a home in the Inn Quarter for ◆ {n}.',
+  'homes.boughtTwo': '{a} and {b} bought a home in the Inn Quarter together for ◆ {n}.',
+  'homes.movedIn': '{name} moved in with {mate} in the Inn Quarter.',
+  'homes.empty': 'A house in the Inn Quarter stands empty and is for sale.',
+
   // ---------- the 3D views ----------
 };
 // A line of wording, with {name} parts filled in from vars. An unknown key shows as itself.

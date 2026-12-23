@@ -205,6 +205,16 @@ interface TripReport {
   notes: string[];
 }
 
+/** The Inn Quarter, once it has opened (js/homes.js). */
+interface Quarter {
+  /** the day it opened */
+  day: number;
+  /** its six houses: who lives there and since when, or null while it is for sale */
+  homes: ({ who: string[]; day: number } | null)[];
+  /** whether the pantry could feed those at home in the last hour */
+  fed?: boolean;
+}
+
 /** The whole save. */
 interface Save {
   contractsDone?: number;
@@ -260,6 +270,8 @@ interface Save {
   /** levels cleared for the first time (relic and reward checks) */
   firstDone?: number[];
   lodge?: Lodge;
+  /** the Inn Quarter; missing while it is closed */
+  quarter?: Quarter;
   def?: { wall: number; guards: Guard[]; found: Record<string, number> };
   /** when happiness was last brought up to date */
   hapT?: number;

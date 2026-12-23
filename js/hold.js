@@ -3,6 +3,7 @@ import { S, allC, RUN } from './core.js';
 import { relAdd, relV, clash } from './relationships.js';
 import { isOut, seasonAt } from './wildgate.js';
 import { playMs, worldNow } from './clock.js';
+import { homeLoss } from './homes.js';
 
 export const origins = {
   Cheerful: [
@@ -121,6 +122,7 @@ export function townMeal(a, b) {
 export function recordLoss(c) {
   const j = ledger(),
     p = resident(c);
+  homeLoss(c);
   const mate = allC().find(x => x.name === p.partner);
   if (mate?.life) {
     delete mate.life.partner;

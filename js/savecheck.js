@@ -92,7 +92,7 @@ export function validIsland(s) {
     !list(s.plots ?? [], plot)
   )
     return false;
-  const { lodge, def, exp, trip, tripReport } = s;
+  const { lodge, def, exp, trip, tripReport, quarter } = s;
   if (trip != null && !(record(trip) && list(trip.team, name))) return false;
   if (
     tripReport != null &&
@@ -105,6 +105,11 @@ export function validIsland(s) {
   if (
     lodge != null &&
     !(level(lodge.lv, 5) && Array.isArray(lodge.rooms) && Array.isArray(lodge.chefs))
+  )
+    return false;
+  if (
+    quarter != null &&
+    !(record(quarter) && list(quarter.homes, h => h === null || (record(h) && list(h.who, name))))
   )
     return false;
   if (def != null && !list(def.guards, g => record(g) && name(g.n))) return false;

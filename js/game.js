@@ -22,6 +22,7 @@ import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
 import * as m_money from './money.js';
+import * as m_homes from './homes.js';
 import * as m_core from './core.js';
 import * as m_clock from './clock.js';
 import * as m_dom from './dom.js';
@@ -117,6 +118,7 @@ for (const m of [
   m_hooks,
   m_hold,
   m_money,
+  m_homes,
   m_core,
   m_clock,
   m_dom,
