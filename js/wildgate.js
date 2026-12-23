@@ -240,7 +240,7 @@ export const hasJob = n => isGuard(n) || isWorker(n) || !!S.lodge?.chefs.include
 export const expEligible = () => (S.bench || []).filter(c => !hasJob(c.name) && !isOut(c.name));
 /**
  * Who can be given a job: anyone in town without one, resting from a trip or in the party too
- * (they leave it to go out or to fight: leaveJobs in js/town.js). The reserve comes first.
+ * (it waits while they go out or fight: js/posts.js). The reserve comes first.
  */
 export const jobEligible = () =>
   (S.bench || []).concat(S.champs).filter(c => !hasJob(c.name) && !isOut(c.name));

@@ -990,8 +990,11 @@ export const TEXT = {
   'work.noneFree': 'Nobody in town is free. Summon more, or relieve a chef, worker or guard.',
   'work.inParty': 'In the party',
   'work.anyone':
-    'Anyone in town can work, also while resting after a trip. Party members leave their work when they go out on a trip or into a battle.',
-  'work.left': '{names} left their work: the party needed them.',
+    'Anyone in town can work, also while resting after a trip. When the party goes out on a trip or into a battle, their work waits for them.',
+  'work.waits': 'Waits for {name}',
+  'work.waitsNote':
+    '{name} is away and comes back to this work by themselves. Choose someone else, and it is theirs instead.',
+  'work.left': '{names} left for a while. Their work waits for them.',
   'work.wings': 'Tower wings',
   'work.planned': '🚧 Planned',
   'work.open': '✓ Open',

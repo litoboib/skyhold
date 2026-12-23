@@ -333,7 +333,7 @@ module.exports = {
           [cook, farmer, guard, miller, watch].map(c => +fighting.includes(c.name)),
           jobs(),
         );
-        return { out, news: ledger().news.filter(n => /left their work/.test(n.line)).length };
+        return { out, news: ledger().news.filter(n => /work waits for them/.test(n.line)).length };
       });
       eq(r.out[0], [0, 0, 0, 1, 1], 'after entering the dungeon');
       eq(r.out[1], [0, 0, 0, 1, 1], 'after setting out');

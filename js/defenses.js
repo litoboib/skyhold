@@ -65,7 +65,7 @@ export function checkBreak() {
   return true;
 }
 // Champions who defend the town: the party, and the reserve except chefs, workers and explorers.
-// (A chef or worker of the party leaves their work to fight: leaveJobs in js/town.js.)
+// (The work of a chef or worker of the party waits while they fight: js/posts.js.)
 export const defenders = () =>
   allC().filter(
     c =>

@@ -12,6 +12,7 @@ import { ico } from './unitsview.js';
 import { isCon, itemIcon, itemSub, runeTxt } from './inventory.js';
 import { gradeCss } from './invview.js';
 import { jobEligible } from './wildgate.js';
+import { dropPost, waiting } from './posts.js';
 import { draw } from './ui.js';
 import { an, enchant, enchChance, enchCost, jLv, jobNote, slots, wRank, wSpeed } from './town.js';
 
@@ -24,6 +25,11 @@ const jobMade = (f, made) => (f.floor ? Math.floor(made || 0) : made || 0) + (f.
 /** Under a champion who could take a job: resting from a trip, or in the party. */
 /** @param {Champion} c */
 export const pickNote = c => (jobNote(c) ? `<small><b>${jobNote(c)}</b></small>` : '');
+/** On an empty post, and over the list of who could take it: who it waits for (js/posts.js). */
+/** @param {Post | undefined} p */
+export const waitTxt = p => (p ? t('work.waits', { name: p.n }) : '');
+/** @param {Post | undefined} p */
+export const waitNote = p => (p ? `<p class="syp">${t('work.waitsNote', { name: p.n })}</p>` : '');
 export function workHtml() {
   const p = UI.wk == null ? null : S.plots[UI.wk];
   if (!p || !JOB[p.k])
@@ -31,6 +37,7 @@ export function workHtml() {
   const J = JOB[p.k],
     B = BLD[p.k],
     ws = (p.w || []).map(n => allC().find(c => c.name === n)).filter(Boolean),
+    aw = waiting('plot', UI.wk ?? -1),
     sl = slots(p),
     rate = ws.reduce((a, c) => a + wSpeed(c, JSK[p.k]), 0) * (1 + 0.15 * (p.l - 1)) * wxMul(p.k);
   let h = `<div class="sth"><h2 style="margin:0">${B.e} ${B.n} · ${t('walk.lv', { l: p.l })}</h2><button class="chip" id="wkb">${t('wild.backToTown')}</button></div><p class="syp">${J.info}</p>`;
@@ -43,7 +50,7 @@ export function workHtml() {
         on = UI.wsel === i ? 'on' : '';
       return c
         ? `<button class="ch ${on}" data-ws="${i}"><div class="ic">${ico(c)}</div><b>${c.name}</b><small>${J.e} ${SKL[JSK[p.k]].n} ${wRank(c, JSK[p.k])}</small></button>`
-        : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>${t('work.hire', { who: an(J.t) })}</small></button>`;
+        : `<button class="ch rm empty ${on}" data-ws="${i}"><div class="ic">${J.e}</div><small>${waitTxt(aw[i - ws.length]) || t('work.hire', { who: an(J.t) })}</small></button>`;
     }).join('') +
     '</div>';
   if (UI.wsel != null) {
@@ -52,7 +59,7 @@ export function workHtml() {
       h += `<div class="dt">${t('work.exp', { name: c.name, h: Math.floor((c.sk || {})[JSK[p.k]] || 0), skill: SKL[JSK[p.k]].n.toLowerCase(), lv: jLv(c, JSK[p.k]) })}<button class="cta" data-wa="fire">${t('work.relieve')}</button></div>`;
     else {
       const el = jobEligible().filter(c => p.k !== 'tower' || TOWER.classes.includes(c.cls || ''));
-      h += `<div class="dt"><b>${t('work.choose', { who: an(J.t) })}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small>${pickNote(c)}</button>`).join('')}</div>` : `<p class="syp">${t(p.k === 'tower' ? 'work.noMages' : 'work.noneFree')}</p>`}</div>`;
+      h += `<div class="dt"><b>${t('work.choose', { who: an(J.t) })}</b>${waitNote(aw[UI.wsel - ws.length])}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-wh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${fearful(c) ? '😨 ' : ''}${resolve(c).n}</small>${pickNote(c)}</button>`).join('')}</div>` : `<p class="syp">${t(p.k === 'tower' ? 'work.noMages' : 'work.noneFree')}</p>`}</div>`;
     }
   }
   if (p.k === 'tower')
@@ -132,6 +139,7 @@ export function bindWork(el) {
   el.querySelectorAll('[data-wh]').forEach(
     b =>
       (b.onclick = () => {
+        dropPost(waiting('plot', UI.wk ?? -1)[(UI.wsel ?? 0) - (p.w || []).length]?.n);
         p.w = (p.w || []).concat(b.dataset.wh);
         UI.wmsg = t('work.started', { name: b.dataset.wh, who: an(JOB[p.k].t) });
         UI.wsel = null;

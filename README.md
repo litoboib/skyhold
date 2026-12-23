@@ -542,8 +542,9 @@ The rules are in `js/lodge.js` (`INN`), and the screen is `js/lodgeview.js`.
 - **Each new level** asks for three more trips brought home (`S.tripsHome`) and its price.
 
 Anyone at home may hold a job: the party too, and those resting after a trip. They leave it when
-they go out on a trip or into a battle (`leaveJobs()` in `js/town.js`); guards who defend the town
-keep their post.
+they go out on a trip or into a battle, and go back to it by themselves once home (`js/posts.js`).
+Until then the post shows who it waits for, and the player may give it to someone else. Guards who
+defend the town keep their post.
 
 ## Town wandering
 
@@ -819,6 +820,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   weather.js        Daily forecast and current weather
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
+  posts.js          Work that waits for whoever goes out on a trip or into a battle
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,

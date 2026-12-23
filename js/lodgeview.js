@@ -23,7 +23,8 @@ import {
   sleeps,
 } from './lodge.js';
 import { matsHtml } from './map.js';
-import { pickNote } from './townview.js';
+import { pickNote, waitNote, waitTxt } from './townview.js';
+import { waiting } from './posts.js';
 
 // A champion under the inn's roof or in its stable: their mood and what is in their purse.
 /** @param {Champion} c */
@@ -60,7 +61,7 @@ export function lodgeHtml() {
       const n = L.chefs[i],
         c = n && byN(n),
         on = UI.lsel === 'c' + i ? 'on' : '';
-      return `<button class="ch ${on}" data-cf="${i}"><div class="ic">${c ? '🧑‍🍳' : '🍳'}</div>${c ? `<b>${c.name}</b><small>${t('lodge.chef', { lv: jLv(c, 'cook') })}</small>` : `<small>${t('lodge.hire')}</small>`}</button>`;
+      return `<button class="ch ${on}" data-cf="${i}"><div class="ic">${c ? '🧑‍🍳' : '🍳'}</div>${c ? `<b>${c.name}</b><small>${t('lodge.chef', { lv: jLv(c, 'cook') })}</small>` : `<small>${waitTxt(waiting('kitchen').find(p => p.i === i)) || t('lodge.hire')}</small>`}</button>`;
     }).join('') +
     '</div>';
   if (UI.lsel) {
@@ -69,7 +70,7 @@ export function lodgeHtml() {
       h += `<div class="dt">${t('lodge.cooking', { name: n, meal: MEALS[L.lv - 1].toLowerCase() })}<button class="cta" data-la="fire">${t('lodge.relieve')}</button></div>`;
     else {
       const el = jobEligible();
-      h += `<div class="dt"><b>${t('lodge.chooseChef')}</b>${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-hc="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('lodge.chefMoves')} ${t('work.anyone')}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
+      h += `<div class="dt"><b>${t('lodge.chooseChef')}</b>${waitNote(waiting('kitchen').find(p => 'c' + p.i === UI.lsel))}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-hc="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('lodge.chefMoves')} ${t('work.anyone')}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
     }
   }
   return h + lodgeUp();

@@ -1,4 +1,4 @@
-import { reportTown, socialHour } from './hold.js';
+import { socialHour } from './hold.js';
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
 import { t } from './text.js';
 import { BLD, JOB, JSK, TOWER } from './buildings.js';
@@ -9,13 +9,14 @@ import { wxMul, wxNow } from './weather.js';
 import { newItem } from './inventory.js';
 import { bfEvents, griefHour, relHour } from './relationships.js';
 import { chefCap, innGuests, innNight, lodgeCost } from './lodge.js';
-import { hasJob, ingFind, isOut, wildNow } from './wildgate.js';
+import { ingFind, isOut, wildNow } from './wildgate.js';
 import { isGuard } from './defenses.js';
 import { leisureTxt, wanderHour } from './wander.js';
 import { worldNow } from './clock.js';
 import { price, spend } from './money.js';
 import { portalHour } from './portal.js';
 import { restLeft } from './trip.js';
+import { backToWork } from './posts.js';
 export function bcost(k, l) {
   const b = BLD[k].c,
     m = Math.pow(1.5, l),
@@ -50,19 +51,7 @@ export function jobFix() {
       )
       .slice(0, slots(p));
   });
-}
-/**
- * Whoever goes out on a trip or into a battle leaves their work; it is told in the town's news.
- * @param {string[]} names
- */
-export function leaveJobs(names) {
-  const gone = names.filter(hasJob),
-    left = (/** @type {string | null} */ n) => !!n && gone.includes(n);
-  if (!gone.length) return;
-  if (S.lodge) S.lodge.chefs = S.lodge.chefs.map(n => (left(n) ? null : n));
-  if (S.def) S.def.guards = S.def.guards.filter(g => !left(g.n));
-  for (const p of S.plots) if (p?.w) p.w = p.w.filter(n => !left(n));
-  reportTown(t('work.left', { names: gone.join(', ') }));
+  backToWork();
 }
 /** What to know before giving champion c a job: resting, or in the party. @param {Champion} c */
 export const jobNote = c =>

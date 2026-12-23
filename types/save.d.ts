@@ -172,6 +172,16 @@ interface Guard {
   pat: boolean;
 }
 
+/** Work that waits for the champion who left it, to go out or to fight (js/posts.js). */
+interface Post {
+  n: string;
+  at: 'kitchen' | 'guard' | 'plot';
+  /** which place in the kitchen, or which building */
+  i?: number;
+  /** a guard who patrolled */
+  pat?: boolean;
+}
+
 /** An expedition out of the Wildgate. */
 interface Expedition {
   team: string[];
@@ -284,6 +294,7 @@ interface Save {
   firstDone?: number[];
   lodge?: Lodge;
   def?: { wall: number; guards: Guard[]; found: Record<string, number> };
+  posts?: Post[];
   /** when happiness was last brought up to date */
   hapT?: number;
   /** World time (js/clock.js): ms on the game calendar, which only moves while the game is open. */

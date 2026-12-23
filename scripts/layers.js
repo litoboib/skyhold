@@ -37,6 +37,7 @@ module.exports = {
     'money.js',
     'pack.js',
     'portal.js',
+    'posts.js',
     'wear.js',
     'contracts.js',
     'camping.js',

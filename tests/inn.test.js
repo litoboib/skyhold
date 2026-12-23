@@ -74,4 +74,59 @@ module.exports = {
         'ten beds and the one in the stable, paid, nothing past the sides',
       );
     }),
+
+  'a post shows who it waits for, and can be given to someone else': () =>
+    withPage(phone, async page => {
+      const [cook, farmer, guard, other] = await page.evaluate(() => {
+        S.heroAsked = true;
+        SET.t3d = false;
+        SET.town = 'map';
+        summon();
+        summonOne();
+        const [cook, farmer, guard] = S.champs,
+          names = S.champs.map(c => c.name);
+        S.plots[0] = { k: 'farm', l: 3, hp: 100, w: [farmer.name] };
+        lodgeFix();
+        S.lodge.chefs = [cook.name];
+        defFix();
+        S.def.guards = [{ n: guard.name, pat: false }];
+        // The party is out in the Mist.
+        S.trip = { team: names };
+        leaveJobs(names);
+        UI.view = 'game';
+        return names.concat(S.bench[0].name);
+      });
+      const show = tab =>
+          page.evaluate(tab => {
+            UI.tab = tab;
+            UI.wk = 0;
+            draw();
+          }, tab),
+        said = tab => page.evaluate(id => byId(id).innerText, tab),
+        waits = name => page.evaluate(name => t('work.waits', { name }), name);
+      for (const [tab, name] of [
+        ['lodge', cook],
+        ['work', farmer],
+        ['def', guard],
+      ]) {
+        await show(tab);
+        ok((await said(tab)).includes(await waits(name)), tab + ' waits');
+      }
+      // The farm's waiting place goes to someone else; the kitchen still waits.
+      await show('work');
+      await page.click('[data-ws="0"]');
+      const note = await page.evaluate(name => t('work.waitsNote', { name }), farmer);
+      ok((await said('work')).includes(note), 'the note over the list');
+      await page.click(`[data-wh="${other}"]`);
+      ok(!(await said('work')).includes(await waits(farmer)), 'the farm waits no more');
+      eq(
+        await page.evaluate(() => [S.plots[0].w, S.posts.map(p => p.at)]),
+        [[other], ['kitchen', 'guard']],
+        'given away',
+      );
+      ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'nothing past the sides',
+      );
+    }),
 };
