@@ -29,7 +29,8 @@ import { draw } from './ui.js';
 
 /** @type {any} */ // the hero being made: { name, role, cls, el, skill, pers, crest, col }
 let HD = null;
-let heroSkip = false; // "Not now" for this session
+/** The town the player said "Not now" in, for as long as the game stays open. @type {Save | null} */
+let heroSkip = null;
 let heroMode = 'new'; // 'new': first champion of a town; 'join': joins a town that has champions
 
 export const heroOf = () => allC().find(c => c.hero);
@@ -67,7 +68,8 @@ function heroWhy() {
   const n = (HD.name || '').trim();
   if (!n) return t('hero.why.name');
   if (n.length > HERO.nameMax) return t('hero.why.long', { max: HERO.nameMax });
-  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ -][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/.test(n)) return t('hero.why.letters');
+  // (Letters of any alphabet, with their accents: Łucja, Şeyma, Анна.)
+  if (!/^\p{L}[\p{L}\p{M}]*(?:[ -]\p{L}[\p{L}\p{M}]*)*$/u.test(n)) return t('hero.why.letters');
   if (nameTaken(n)) return t('hero.why.taken', { name: n });
   if (HD.role === 'damage' && !HD.cls) return t('hero.why.class');
   if (HD.cls === 'Mage' && !HD.el) return t('hero.why.element');
@@ -99,6 +101,11 @@ export function heroOpen(mode) {
       if (inp.id !== 'hname') return;
       HD.name = inp.value;
       heroPrev();
+    });
+    // The keyboard's own Done key puts the keyboard away: it hides the page on a sideways phone.
+    o.addEventListener('keydown', e => {
+      const inp = /** @type {HTMLInputElement} */ (e.target);
+      if (e.key === 'Enter' && inp.id === 'hname') inp.blur();
     });
   }
   o.hidden = false;
@@ -153,7 +160,7 @@ function heroDraw() {
           : '';
   o.innerHTML = `<div class="hcard" role="dialog" aria-modal="true" aria-labelledby="hh"><h2 id="hh">${t(heroMode === 'new' ? 'hero.create' : 'hero.yours')}</h2><p class="hsub">${t(
     heroMode === 'new' ? 'hero.introNew' : 'hero.introJoin',
-  )} ${t('hero.falls')}</p><div class="hprev"></div><button data-h="appearance" class="tailor">${t('look.customize')}</button><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" spellcheck="false" value="${escName(HD.name)}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
+  )} ${t('hero.falls')}</p><div class="hprev"></div><button data-h="appearance" class="tailor">${t('look.customize')}</button><h3><label for="hname">${t('hero.name')}</label></h3><div class="hname"><input id="hname" maxlength="${HERO.nameMax}" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" value="${escName(HD.name)}"><button data-h="dice" aria-label="${t('hero.random')}">🎲</button></div>${sec(t('hero.role'), roles, t('hero.role.' + HD.role))}${cls}${sec(
     t('hero.pers'),
     Object.keys(PERS)
       .map(k => opt('pers', k, HD.pers === k, `<b>${k}</b>`))
@@ -186,7 +193,7 @@ function heroClick(e) {
     inp = document.getElementById('hname');
   if (inp) HD.name = inp.value;
   if (k === 'later') {
-    heroSkip = true;
+    heroSkip = S;
     if (heroMode === 'join') S.heroAsked = true;
     save();
     return heroClose();
@@ -251,7 +258,8 @@ export function heroNews() {
 // Called from draw(): opens the creator when a town has no hero yet.
 export function heroCheck() {
   const o = document.getElementById('hero');
-  if ((o && !o.hidden) || UI.view !== 'game' || UI.busy || R || heroSkip || townLost()) return;
+  if ((o && !o.hidden) || UI.view !== 'game' || UI.busy || R || heroSkip === S || townLost())
+    return;
   if (!S.started) heroOpen('new');
   else if (!S.heroAsked && !S.heroName && allC().length) heroOpen('join');
 }
