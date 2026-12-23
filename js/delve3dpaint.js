@@ -282,9 +282,13 @@ export function d3Trinkets(scene) {
  * @param {import('three').Camera} cam
  */
 export function d3Adorn(all, figs, cam) {
-  // The furthest first: where two rings cross, the nearer one lies on top.
+  // The furthest first: where two rings cross, the nearer one lies on top. Measured at the ring's
+  // middle, 0.025 up a figure that may lean: that settles it for two who stand level.
   const e = cam.matrixWorldInverse.elements,
-    near = f => e[2] * f.g.position.x + e[6] * f.g.position.y + e[10] * f.g.position.z,
+    near = f => {
+      const m = f.g.matrixWorld.elements;
+      return [0, 1, 2].reduce((n, i) => n + e[2 + i * 4] * (m[12 + i] + 0.025 * m[4 + i]), 0);
+    },
     party = [];
   for (const f of figs) if (f.ring && f.g.visible) party.push(f);
   party.sort((a, b) => near(a) - near(b));
