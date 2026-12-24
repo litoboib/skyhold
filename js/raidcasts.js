@@ -231,7 +231,7 @@ function burst(g, alive) {
   if (!R.auto) emit('sound', 'burst');
   const weak = g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1;
   for (const u of [...alive, ...R.clones].filter(hit))
-    raidHurtUnit(u, g.atk * F.blow * weak * chanted(g), g);
+    raidHurtUnit(u, g.atk * F.blow * weak * chanted(g), g, 'slam');
   const own = (g.max / (kindOf(g).hp || 1)) * F.own;
   for (const o of R.gobs.filter(o => o !== g && R.t >= o.spawnAt && hit(o)))
     raidHurtGob(o, own, null, 'crit');

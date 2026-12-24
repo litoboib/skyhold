@@ -338,7 +338,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
 **`js/monsters.js`**: what lives in the dungeon (the rules are in `js/raid.js`, `js/raidfight.js` and
 `js/combat.js`)
 
-- `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, hobgoblin,
+- `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, powder goblin, hobgoblin,
   goblin knight, dire wolf, zombie, ghoul, ogre, banshee, trolls, gnolls, lizardfolk,
   golems, demons...): health, attack, armor, speed and attack rate next to its family's,
   attack range for archers and casters, size, colour and 3D look
@@ -431,6 +431,22 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - Monsters sleep until the party comes into sight of them, and closed doors keep a room's
   monsters from noticing you. When a fight breaks out on the march, the party halts.
 - Tap a monster and the whole party turns on it.
+- **The leader's skills are yours**: the champion you lead attacks by themselves and drinks their own
+  potion, but casts nothing until you tap a skill. The others go on alone, and a new leader waits in
+  turn. Settings turn it back ("Leader uses skills: By themselves"). In a battle on auto, a defense
+  where nobody is picked and a trip left to itself, everyone casts.
+- **Red circles** (captains and bosses): 1.25 seconds, then a blow worth about two and a half
+  ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
+  others step out by themselves, a little late, so a slow one is sometimes caught.
+- **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
+  tank's fourth skill), Shadow Step and Spark break it if they land in time; their buttons pulse
+  while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
+- **The goblin shaman** chants, and then the goblins round it hit 30% harder for 8 seconds: break
+  the chant or kill it first. **The powder goblin** lights its keg, runs at you and bursts after 3
+  seconds, on goblins too: shoot it early or lead it into its friends. No monster heals another.
+- **Rest**: after a fight a button shows the seconds until everyone is full. Tap it and the party sits
+  down; a monster waking, a step or a second tap has them up. It changes nothing about how fast they mend.
+- Each of these is taught in one line, once, when it first happens.
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
@@ -994,6 +1010,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     party's portraits with bars and badges, and the HUD
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
+  raidcasts.js      Rules: whose skills wait for the player, stepping out of red circles, casts and breaking
+                    them, Shield Bash, and the goblins with a trick (shaman, powder goblin)
+  raidrest.js       Rules: resting after a fight, how long it takes and what ends it
+  castmarks.js      How casts, dazes, a chant's fury and the powder goblin's keg look
+  restview.js       The Rest button, and champions sitting down
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
