@@ -86,6 +86,23 @@ module.exports = {
       eq(await opens(async () => DOWN), 'kept', 'the website is down');
       eq(await opens(() => never, true), 'kept', 'a signal too weak to answer');
     },
+  'opening the app asks the website itself, and a page that breaks off on the way is not shown':
+    async () => {
+      /** @type {any[]} */
+      const asked = [];
+      // The first part of the page comes, then the connection drops.
+      const cut = () =>
+        new Response(
+          new ReadableStream({
+            start: c => c.enqueue(new Uint8Array(9)),
+            pull: c => c.error(new Error('connection lost')),
+          }),
+        );
+      const h = helper(async (...how) => (asked.push(how), cut()));
+      await h.install();
+      eq(await h.open(), 'kept', 'the connection dropped partway');
+      eq(asked[0][1]?.cache, 'no-cache', 'never the copy the browser may keep for 10 minutes');
+    },
   'with no copy kept, a slow start waits for the website': async () => {
     let answer;
     const h = helper(() => new Promise(r => (answer = r)));

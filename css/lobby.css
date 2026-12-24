@@ -101,6 +101,35 @@
 .lb .le {
   font-size: calc(30px * var(--ts, 1));
 }
+/* A newer version is on the phone (js/newest.js): the offer to restart, beside the Town button,
+   short of the gear, and no taller than the Town button, so the guide's tips never meet it. */
+.lnew {
+  position: absolute;
+  left: calc(24px + min(48%, 320px));
+  right: 84px;
+  bottom: 84px;
+}
+#lnew {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 2px solid var(--acc);
+  border-radius: 16px;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: calc(13px * var(--ts, 1));
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+#lnew b {
+  font-size: calc(15px * var(--ts, 1));
+}
 .lb i {
   position: absolute;
   top: -4px;

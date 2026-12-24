@@ -463,6 +463,16 @@ body {
     bottom: 76px;
     padding: 10px 14px;
   }
+  /* (Its words stay on one line each beside a notch, at the largest text too.) */
+  #lobby .lnew {
+    bottom: 76px;
+  }
+  #lobby #lnew {
+    padding: 4px 8px;
+  }
+  #lobby #lnew b {
+    font-size: calc(14px * var(--ts, 1));
+  }
   /* The end of the game: its button shows without scrolling, larger text or not. */
   #lost {
     padding: 8px 20px;

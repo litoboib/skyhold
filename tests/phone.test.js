@@ -171,6 +171,7 @@ module.exports = Object.fromEntries([
           const p = await problems(page);
           if (p.length) seen[where] = p;
         };
+        await page.evaluate(() => newestReady());
         await look('start');
         await page.evaluate(() => openSet(true));
         await look('settings');
@@ -248,6 +249,7 @@ module.exports = Object.fromEntries([
           const as = notch ? ', notch' : '';
           await page.evaluate(() => {
             UI.view = 'lobby';
+            newestReady();
             draw();
           });
           await look('lobby' + as);
