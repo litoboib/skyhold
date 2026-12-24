@@ -125,9 +125,9 @@ const SAVE_STEPS = [
     return s;
   },
   // 6 → 7: tanks can learn Second Wind (TANK_SKILLS). Those from before keep the skills they have,
-  // and learn it with their next star.
+  // and learn it with their next star. (It needs no other step: it may stand anywhere from here on.)
   s => {
-    for (const c of (s.champs || []).concat(s.bench || [])) if (c.role === 'tank') c.tskills = [];
+    for (const c of (s.champs || []).concat(s.bench || [])) if (c.role === 'tank') c.tskills ||= [];
     return s;
   },
 ];

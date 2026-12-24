@@ -128,7 +128,7 @@ for (const f of OLD)
       eq(r.dressed, [], f + ': nobody is given starter clothes for free');
       ok(r.party <= PARTY_MAX_NOW, f + ": the party fits today's limit");
       // Every tab of the town draws from this save without an error.
-      await page.click('text=Town');
+      await page.click('#town');
       for (const tab of ['town', 'units', 'work', 'lodge', 'def', 'wild', 'store', 'synth'])
         await page.evaluate(tab => {
           UI.tab = tab;

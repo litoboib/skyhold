@@ -71,34 +71,37 @@ export const TEXT = {
   // ---------- the fairy's tips (tip() in js/ui.js) ----------
   'tip.fighting': 'Your champions are fighting. Watch their health bars.',
   'tip.welcome':
-    'Welcome to Skyhold! Create your hero at The Inn, and two champions answer their call. Up to {max} champions enter the portal together.',
+    'Welcome to Skyhold! Tap Town to create your hero. Two champions join them, and the three of you fight as a party.',
   'tip.legend':
-    '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her in the Units tab.',
+    '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her under Champions.',
   'tip.shortHanded':
-    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or found a new town from The Inn.',
+    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or start a new town at The Inn.',
   'tip.smallParty':
-    "Party 1 has {n} of {max} champions. You can still enter the portal, but it's harder short-handed. Add reserve champions from the Units tab.",
+    'Your party has {n} of {max} champions. You can still fight, but it is harder. Tap Champions to add someone from the reserve.',
   'tip.breakHeld':
     'Your champions held off the dungeon break. Clear the next level before the dungeon breaks again.',
   'tip.breakLost':
     'Oh no, monsters broke into town! Repair your damaged buildings and clear the next level before another break.',
   'tip.lost':
     'That was a tough fight. Upgrade the Forge or Barracks, or replay an easier level, then try again.',
-  'tip.firstFloor': 'Enter the dungeon portal, or plan a trip at the Explorers’ Guild.',
+  'tip.firstFloor':
+    'Time for your first fight. In town, tap Places, choose Dungeon portal, then “Enter the goblin town”.',
+  'tip.firstMap':
+    'Time for your first fight. In town, tap the Dungeon portal on the map, then “Enter the goblin town”.',
   'tip.hurry': 'Hurry! The dungeon breaks in {left}. Clear level {level} now.',
   'tip.wrecked':
     'Some buildings were wrecked and stopped working. Tap them on the map to repair them.',
   'tip.hungry':
     'The Budget Inn’s pantry is empty and its guests are hungry. Build a farm and hire a farmer.',
   'tip.poor':
-    '{name} could not pay for a bed and slept in the stable. Give them work, so they can earn it.',
+    '{name} could not pay for a bed and slept in the stable. Work pays: make them a chef at the Budget Inn or a guard at the Town Hall.',
   'tip.full':
     'The Budget Inn is full, and {name} slept in the stable. An upgrade adds five more beds.',
   'tip.chef': 'The guests at the Budget Inn need a chef. Give someone the job in its kitchen.',
   'tip.build':
     'You have enough loot to build or upgrade a {building}. Tap an empty lot or a building in town.',
   'tip.came':
-    '{name} came through the portal and waits in your reserve. Meet them in the Units tab.',
+    '{name} came through the portal and waits in your reserve. Meet them under Champions.',
   'tip.portalBed':
     'The portal is ready to call another champion, but nobody would have a bed. Repair or improve the Budget Inn.',
   'tip.firstBuild': 'Win battles for wood, stone and crystals, then tap an empty plot to build.',
@@ -116,7 +119,7 @@ export const TEXT = {
   'lobby.update': 'New version ready',
   'lobby.updateTap': 'Tap to restart',
   'lobby.updateGoing': 'Restarting…',
-  'lobby.noChampions': 'No champions yet. Create your hero at The Inn first.',
+  'lobby.noChampions': 'No champions yet. Tap Town to create your hero first.',
   'lobby.formation': 'Marching formation',
   'lobby.frontLine': 'Front line · {names}',
   'lobby.front': 'Front',
@@ -135,7 +138,7 @@ export const TEXT = {
   'lobby.partyHow': 'Tap a card (or ⓘ) to see a champion; ⇄ swaps them for someone in reserve.',
   'tab.lobby': '‹ Lobby',
   'tab.town': 'Town',
-  'tab.units': 'Units',
+  'tab.units': 'Champions',
   'tab.store': 'Store',
 
   // ---------- settings (index.html, js/audio.js) ----------
@@ -153,6 +156,9 @@ export const TEXT = {
   'set.gfx.low': 'Low: fastest, no shadows',
   'set.gfx.medium': 'Medium',
   'set.gfx.high': 'High: sharpest',
+  'set.lead': 'Leader uses skills',
+  'set.lead.tap': 'I tap',
+  'set.lead.self': 'By themselves',
   'set.text': 'Text size',
   'set.text.normal': 'Normal',
   'set.text.large': 'Large',
@@ -254,7 +260,7 @@ export const TEXT = {
   'bld.chamber.reserve': 'In reserve: {n}',
   'bld.chamber.short':
     '⚠️ Too few champions to fill a party. You can still fight short-handed and wait for the portal, or let this town go.',
-  'bld.chamber.found': '🏚️ Found a new town',
+  'bld.chamber.found': '🏚️ Start a new town',
   'bld.guard': 'Town Hall · guard',
   'bld.guard.about': 'Post guards and build walls to protect the town from dungeon breaks.',
   'bld.guard.state':
@@ -290,11 +296,11 @@ export const TEXT = {
   'portal.mistPlan':
     'A party can also go through here into the Mist for days. Plan it at the Explorers’ Guild.',
   'portal.short':
-    '<b>Party 1 has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
+    '<b>Your party has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
   'portal.noHero': 'Create your hero and call your champions before you enter.',
-  'portal.empty': 'Party 1 is empty. Add champions from the Units tab.',
+  'portal.empty': 'Your party is empty. Add someone under Champions.',
   'portal.raid':
-    'Level {level} of 100: 🏚️ The goblin-held town. A goblin warband holds the ruined town beyond the portal, {n} districts deep with their warchief at the town hall. Free it district by district. Fallen champions never return.',
+    'Goblins hold the ruined town beyond the portal: {n} districts, and their warchief at the town hall. Whoever falls there never returns.',
   'portal.unknown':
     'Level {level} of 100: ❔ Unknown. No scout has returned from this floor. Its monsters, their numbers and any bosses are a mystery until your first attempt.',
   'portal.level':
@@ -316,7 +322,7 @@ export const TEXT = {
   'portal.growth': 'Champions gain a level each time they win on their next uncleared level.',
   'portal.breaks': 'Dungeon breaks in {left}',
   'portal.busy': 'Champions are fighting',
-  'portal.liberate': '🏚️ Liberate the town',
+  'portal.liberate': '🏚️ Enter the goblin town',
   'portal.enterUnknown': 'Enter the unknown',
   'portal.breakthrough': 'Attempt breakthrough',
   'portal.enter': 'Enter portal',
@@ -354,15 +360,15 @@ export const TEXT = {
   'units.tab.skills': 'Skills',
   'units.tab.gear': 'Gear',
   'units.tab.skins': 'Skins',
-  'units.party': 'Party 1 · main party',
+  'units.party': 'Your party',
   'units.empty': 'Empty',
   'units.reserve': 'Reserve',
   'units.noReserve': 'No reserve champions yet. Newcomers arrive at The Inn.',
   'units.yourHero': 'Your hero',
   'units.cancelSwap': 'Cancel swap',
-  'units.add': 'Add to Party 1',
-  'units.swapIn': 'Swap into Party 1',
-  'units.swapOut': 'Swap out of Party 1',
+  'units.add': 'Add to the party',
+  'units.swapIn': 'Swap into the party',
+  'units.swapOut': 'Swap out of the party',
   'units.back': '‹ Champions',
   'units.status': 'Status',
   'units.inParty': 'In the party',
@@ -450,7 +456,7 @@ export const TEXT = {
   'lost.many':
     'Your last champion is gone, and there was nothing left to call another. {n} champions died for this town, which reached dungeon level {level}.',
   'lost.past': 'Towns before this one: {n}. Deepest level ever reached: {deepest}.',
-  'lost.found': 'Found a new town',
+  'lost.found': 'Start a new town',
   'lost.empty': 'Nobody is left',
   'lost.empty.text':
     'The dead will not come back. The portal draws crystals out of the mist, and the days fly by until someone new comes through.',
@@ -466,7 +472,7 @@ export const TEXT = {
   'say.keys':
     'Arrow keys or WASD walk, Enter goes to who or what is nearest, Escape closes its panel.',
   'say.battle':
-    'Battle. {up} of {n} champions standing, {foes} monsters in sight. {sel} The number keys pick a champion, the arrow keys move them, Escape lets go.',
+    'Battle. {up} of {n} champions standing, {foes} monsters in sight. {sel} The number keys pick a champion, the arrow keys move them, Shift dashes the way they are held, Escape lets go.',
   'say.selected': '{name} is selected.',
   'say.noneSelected': 'No champion is selected.',
 
@@ -474,7 +480,7 @@ export const TEXT = {
   'hero.yours': 'Your hero',
   'hero.create': 'Create your hero',
   'hero.introNew':
-    'Every town is founded by someone. Your hero is the champion you walk as in town and the one who leads the party underground. Two champions will answer their call.',
+    'Every town starts with a hero. Your hero is the champion you walk as in town and the one who leads the party underground. Two champions will answer their call.',
   'hero.introJoin':
     'Your town has no hero yet. Your hero is the champion you walk as in town and the one who leads the party underground.',
   // The appearance editor (js/atelier.js)
@@ -576,7 +582,7 @@ export const TEXT = {
   'hero.crest': 'Crest',
   'hero.colour': 'Colour',
   'hero.starts': 'Your hero starts at {star}★ with above-average potential.',
-  'hero.found': 'Found the town',
+  'hero.found': 'Start the town',
   'hero.raise': 'Raise this hero',
   'hero.later': 'Not now',
   'hero.why.name': 'Give your hero a name.',
@@ -610,7 +616,7 @@ export const TEXT = {
     'The party retreated after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
   'raid.beaten':
     'The party was beaten back after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
-  'raid.gear': 'Gear found: {items}.',
+  'raid.gear': 'Gear found, now in your stash (wear it from Inventory): {items}.',
   'raid.heroic': 'Heroic moments: {moments}',
   'raid.leads': '{name} leads the party',
   'raid.leadsNow': '{name} leads the party now',
@@ -619,7 +625,8 @@ export const TEXT = {
   'raid.chests': 'Chests opened: {list} (crystals to the town, items to the stash).',
   'raid.chestsLost':
     'Chests opened: {list} (items to the stash; crystals only come home with a win).',
-  'raid.next': 'At this level, the next win today would pay ◆{n}.',
+  'raid.next':
+    'Half of these crystals fill the portal, which calls new champions. At this level, the next win today would pay ◆{n}.',
   'raid.nextNone': 'Winning this level again today would pay no more crystals.',
   'raid.fallBack': 'Fall back',
   'raid.leave': '🏁 Leave',
@@ -661,10 +668,27 @@ export const TEXT = {
   'raid.ab.sweep': 'Sweeping Slash',
   'raid.ab.sweepNote':
     'Hold to aim, let go to slash every monster in front. They turn on the tank.',
+  'raid.ab.bash': 'Shield Bash',
+  'raid.ab.bashNote':
+    'Strikes one monster, breaks its cast and dazes it for a moment. Bosses are not dazed.',
+  'raid.broken': 'Broken!',
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
+  // Told once ever, when it first happens (teach() in js/raidcasts.js).
+  'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
+  'raid.teach.fuse': 'A powder goblin! Shoot it early, or lead it into its friends',
+  'raid.teach.rest': 'Hurt after a fight? Tap Rest, and the party sits down until all are well',
+  'raid.rest': 'Rest {n}s',
+  'raid.rest.up': 'Get up · {n}s',
+  'raid.rest.noise': 'A noise! Everyone is up',
+  'raid.rest.done': 'All rested',
+  'raid.teach.lead': 'Your leader’s skills wait for you: tap one on the right',
   'raid.noSkill': 'Empty skill slot',
   'raid.abilities': 'Abilities',
   'raid.hitNearest': 'Attack the nearest monster',
+  'raid.hitTip': 'Attack the nearest monster. Slide down to dash the way you push the stick.',
+  'raid.dash': 'Dash',
+  'raid.circle': 'Red circle! Slide down on the attack button.',
+  'raid.noRoom': 'No room to dash',
   'raid.noMonster': 'No monster in range',
   'raid.noAlly': 'No ally in range',
   'raid.busy': '{name} is already casting',
@@ -736,7 +760,9 @@ export const TEXT = {
   'map.mist.towerTip': 'Gives 4 seconds of warning before a hunt.',
   'map.mist.enter': 'Enter the Mist · {n} days',
   'map.mist.rules':
-    'They land somewhere outside the wall and are pulled home after {days} days ({hours} hours of play, less for time asleep). There is no leaving early. They act by themselves, and you can look in at any time. Whoever comes home rests {rest} days. Death is permanent, and the haul is lost if nobody returns.',
+    'A trip lasts {days} days: about {hours} hours with the game open, less for time asleep. Nobody can come home early, and until then those who go cannot fight in the dungeon or work. They act by themselves, and you can look in at any time. Afterwards they rest {rest} days before another trip. Whoever dies stays dead, and if nobody returns, what they found is lost.',
+  'map.mist.break':
+    '⚠️ The dungeon breaks open in {left}. They may not be home by then, and only those who stay in town can defend it.',
   'map.mist.needFood': 'Need more food',
   'map.mist.needWood': 'Need more wood',
   'map.mist.needCrystals': 'Need more crystals',
@@ -868,6 +894,8 @@ export const TEXT = {
   'raid.exploreHint':
     'Drag on the left to move. Tap a champion to lead with them. Tap an enemy to attack.',
   'raid.unit': '{name}: {state}',
+  'raid.unitBars': '{who}. Health {hp} of {hpMax}, mana {mp} of {mpMax}',
+  'raid.bar': '{n} / {max}',
   'raid.hot': '{spell} ({s}s left)',
   'raid.shieldLeft': 'Vigor shield: soaks {n} more damage',
   'raid.map': 'Battle map',
@@ -928,11 +956,12 @@ export const TEXT = {
   'tax.helpFor': 'The town pays {n} crystals for {name}',
   'tax.helpAll': 'Pay for all: ◆ {n}',
   'tax.leave': 'Find them work',
+  'tax.unpaid': 'Do not pay',
   'tax.days': '{n} days',
   'tax.hours': '{n} h',
   'tax.card': 'Tax −{n}',
   'tax.saved': 'Tax: ◆ {n} of {due} saved, due in {left}.',
-  'tax.purse': '◆ {n} of {due} · {left}',
+  'tax.purse': 'Tax: ◆ {n} of {due} · {left}',
   'tax.news.paid': 'The town took in {n} crystals in tax.',
   'tax.news.helped': 'The town paid {n} crystals of tax for {name}.',
 
@@ -1029,7 +1058,7 @@ export const TEXT = {
   'lodge.empty': 'Free bed',
   'lodge.noBed': 'Without a bed',
   'lodge.stableNote':
-    'The stable is free, but nobody eats there and spirits sink. Work pays for a bed.',
+    'The stable is free, but nobody eats there and spirits sink. Give them work: a day of it pays ◆ {wage}.',
   'lodge.kitchen': 'Kitchen',
   'lodge.kitchenNote':
     'Each chef cooks for 5 guests, more with practice, and sleeps here for free, and chefs cook better meals as the inn levels up. Champions too afraid to fight often find their calling here.',
@@ -1063,7 +1092,7 @@ export const TEXT = {
   'work.noneFree': 'Nobody in town is free. Relieve a chef, worker or guard first.',
   'work.inParty': 'In the party',
   'work.anyone':
-    'Anyone in town can work, also while resting after a trip. When the party goes out on a trip or into a battle, their work waits for them.',
+    'A day of any work pays them ◆ {wage}. Anyone in town can work, also while resting after a trip. When the party goes out on a trip or into a battle, their work waits for them.',
   'work.waits': 'Waits for {name}',
   'work.waitsNote':
     '{name} is away and comes back to this work by themselves. Choose someone else, and it is theirs instead.',
@@ -1168,6 +1197,7 @@ export const TEXT = {
   'inv.fromBag': 'Used in battle from {name}’s bag.',
   'inv.return': 'Return a potion to town',
   'inv.equip': 'Equip',
+  'inv.inBag': 'In {name}’s bag, not worn yet. Tap Equip to wear it.',
   'inv.toStash': 'Send to stash',
   'inv.give': 'Give to {name}',
 
@@ -1266,8 +1296,8 @@ export const TEXT = {
   'store.trade.none': 'There is nothing to sell, or nobody pays for more {goods} today.',
   'store.trade.bought': 'Bought {n} {goods}.',
   'store.trade.sold': 'Sold {n} {goods} for {pay} crystals.',
-  'store.note': 'Each skin works on every champion of its role. Equip skins from the Units tab.',
-  'store.bought': '{name} bought. Equip it from the Units tab.',
+  'store.note': 'Each skin works on every champion of its role. Equip skins under Champions.',
+  'store.bought': '{name} bought. Equip it under Champions.',
   'set.reset': 'Start over',
   'set.3d.off': '3D is off on this device: {why}. The town shows its map.',
   'set.3d.none': '3D is not available. The town shows its map.',

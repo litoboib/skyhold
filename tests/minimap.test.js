@@ -16,9 +16,18 @@ module.exports = {
           const all = R.fog.seen.length,
             s = R.fog.seen.reduce((a, v) => a + (v ? 1 : 0), 0);
           // Where the party stands the ground is drawn: lighter than the blank parchment.
+          // (Five spots round the leader: the two others may stand on one each.)
           const cv = byId('rmcv'),
-            px = ctx2d(cv).getImageData(cv.width / 2 + 30, cv.height / 2 + 20, 1, 1).data,
-            drawn = px[0] > 170;
+            light = (x, y) =>
+              ctx2d(cv).getImageData(cv.width / 2 + x, cv.height / 2 + y, 1, 1).data[0] > 170,
+            spots = [
+              [30, 20],
+              [-30, 20],
+              [0, 30],
+              [36, 0],
+              [-36, 0],
+            ],
+            drawn = spots.filter(p => light(...p)).length >= 3;
           return { s, all, drawn };
         });
       const a = await seen();

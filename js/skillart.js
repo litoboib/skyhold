@@ -410,6 +410,15 @@ const DRAW = {
       band('M3 45C16 52 34 52 49 45C58 40 61 30 54 27C49 25 45 30 49 34', 5, 'b') +
       band('M12 57C24 61 38 60 48 56', 4, 'b'),
   ],
+  // Shield Bash: a round shield driven home, with the blow's star before it.
+  'k:bash': [
+    ['steel', 'gold', 'dawn'],
+    () =>
+      [0, 45, 90, 135, 180, 225, 270, 315].map(turn => ray(42, 24, turn)).join('') +
+      p('M26 14a23 23 0 1 1 0 46a23 23 0 1 1 0-46z') +
+      p('M26 28a9 9 0 1 1 0 18a9 9 0 1 1 0-18z', 'b') +
+      shine('M10 34c2-7 7-12 13-13', 2.6),
+  ],
   // The healer's Shield Bubble: someone safe inside it.
   'b:bubble': [
     ['water', 'ice'],

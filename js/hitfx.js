@@ -7,6 +7,7 @@
 // The marks on the floor use only lines and arcs: the 3D view works out from them how large a
 // canvas it needs (`extent` in js/delve3dframe.js), and anything else would count as the whole floor.
 import { on } from './hooks.js';
+import { RAID } from './dungeons.js';
 import { R } from './raid.js';
 import { DPS_SKILLS } from './skills.js';
 import { fxOn } from './fx.js';
@@ -368,13 +369,12 @@ function cracks(
   }
   x.fill();
 }
-const WINDUP = 1.25; // (how long before the blow the warning shows: js/raidfight.js)
 // The warning before a heavy blow: scorched ground that fills from the middle and is full as the
 // blow lands. (With Animations off: filled from the start, a rim that closes tells the time.)
 /** @param {Ctx} x @param {{x: number, y: number, radius: number, end: number}} z */
 export function dangerMark(x, z) {
   const left = Math.max(0, z.end - R.t),
-    q = clamp(1 - left / WINDUP),
+    q = clamp(1 - left / RAID.circle.time),
     moves = fxOn(),
     disc = (/** @type {number} */ r) => {
       x.beginPath();

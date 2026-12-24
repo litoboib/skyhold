@@ -43,8 +43,8 @@ module.exports = {
         for (const src of pics) await Object.assign(new Image(), { src }).decode();
         return [
           new Set(pics).size,
-          // (4: the healer's Shield Bubble and the tank's three)
-          4 +
+          // (5: the healer's Shield Bubble and the tank's four)
+          5 +
             c.heals.length +
             c.dskills.length +
             Object.keys(TANK_SKILLS).length +

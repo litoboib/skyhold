@@ -16,9 +16,12 @@ import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
+import { DASH, dashFree } from './dash.js';
+import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { leechHit, selfHealStep } from './selfheal.js';
 import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
+import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -61,8 +64,8 @@ export function raidHurtGob(g, d, u, kind) {
   if (kind !== 'bleed')
     emit('fx', 'hit', g, u, FXCOL[g.family || R.mon] || '#d0453a', kind === 'crit');
   if (!g.aggro) raidWake(g);
-  g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
-  if (d >= 1)
+  if (u) g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
+  if (d >= 1 && kind !== 'burst')
     R.txt.push({
       x: g.x,
       y: g.y - 14,
@@ -164,9 +167,9 @@ export const raidAilMul = (u, eff) =>
     1,
   );
 // kind 'ail': health lost to an ailment (a bleed...), which armor, walls and wards do not lessen
-// and no friend can step in front of.
+// and no friend can step in front of. Kind 'slam': a red circle, which alone reaches a dashing one.
 export function raidHurtUnit(u, d, from, kind) {
-  if (u.dead) return;
+  if (u.dead || (u.dash && !kind)) return;
   u.calm = 0; // in combat (see raidStep)
   if (kind === 'ail') d = Math.max(1, Math.round(d));
   else
@@ -357,52 +360,26 @@ export function raidShotLands(u, g) {
   R.txt.push({ x: g.x, y: g.y - 14, s: t('raid.miss'), col: '#b8c0cc', t: 0.8 });
   return false;
 }
-// A warning locks onto a point. Moving out works even without the dodge button.
+// A warning locks onto a point. Moving out works even without a dash (js/dash.js).
+const warnCircle = () => raidToast(t('raid.circle'));
 export function dangerZones() {
   return R.gobs.filter(g => !g.dead && g.windup);
 }
-export function dodgeTarget() {
-  const threats = dangerZones();
-  const atRisk = u => threats.some(g => rdist(u, g.windup) < g.windup.radius);
-  const alive = raidAlive();
-  return (
-    (R.sel && !R.sel.dead && R.sel) ||
-    alive.find(atRisk) ||
-    alive.find(u => u === R.lead) ||
-    alive[0]
-  );
-}
-export function raidDodge() {
-  if (!R || R.over || !R.ex || R.auto || !R.speed) return;
-  const u = dodgeTarget();
-  if (!u || R.t < u.readyStep) return;
-  const zones = dangerZones();
-  const source =
-    zones.find(g => rdist(u, g.windup) < g.windup.radius) || raidNearestGob(u, raidAggro());
-  if (!source) return raidToast('No threat nearby');
-  const a = Math.atan2(u.y - source.y, u.x - source.x);
-  for (const offset of [0, 1, -1, 1.57, -1.57, 2, -2, Math.PI]) {
-    const p = { x: u.x + 65 * Math.cos(a + offset), y: u.y + 65 * Math.sin(a + offset) };
-    if (
-      p.x < 18 ||
-      p.x > R.map.w - 18 ||
-      p.y < 18 ||
-      p.y > R.map.h - 18 ||
-      !dWalk(p.x, p.y, true) ||
-      !dClear(u, p) ||
-      zones.some(g => rdist(p, g.windup) < g.windup.radius)
-    )
-      continue;
-    u.dash = { ...p, end: R.t + 0.23 };
-    u.evadeUntil = Math.max(R.t + 0.23, ...zones.map(g => g.windup.end));
-    u.readyStep = R.t + 4;
+/** Champion u dashes to the first of these spots they can reach (none: nothing happens). Unless the
+ * player steers them, they then stay out of the red circles there are until those have gone off.
+ * @param {any} u @param {{ x: number, y: number }[]} spots */
+export function raidDash(u, spots, steered = false) {
+  for (const p of spots) {
+    if (!dashFree(u, p)) continue;
+    u.dash = { ...p, end: R.t + DASH.time };
+    u.evadeUntil = Math.max(u.dash.end, ...(steered ? [] : dangerZones().map(g => g.windup.end)));
+    u.readyStep = R.t + DASH.wait;
     u.order = null;
     u.cast = null;
     if (u === R.lead) R.dest = null;
     emit('sound', 'dodge');
     return;
   }
-  raidToast('No room to dodge');
 }
 // One attack from champion u against monster g.
 export function raidStrike(u, g) {
@@ -510,6 +487,8 @@ export function raidStep(dt) {
     healers = alive.filter(u => u.beh === 'healer'),
     next = R.map.camps.find(k => !k.freed && !k.side);
   if (R.ex) delveStep(dt);
+  castsStep(fighting);
+  restStep();
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
   const camp = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1],
@@ -572,6 +551,7 @@ export function raidStep(dt) {
     u.wcd = Math.max(0, (u.wcd || 0) - dt);
     u.ccd = Math.max(0, (u.ccd || 0) - dt);
     u.bcd = Math.max(0, (u.bcd || 0) - dt);
+    u.kcd = Math.max(0, (u.kcd || 0) - dt);
     u.bubT = Math.max(0, (u.bubT || 0) - dt);
     if (!u.bubT) u.bub = 0;
     for (const id in u.hcd) u.hcd[id] -= dt;
@@ -608,13 +588,14 @@ export function raidStep(dt) {
       if (i >= 0) raidUseItem(u, i);
     }
     if (u.dash) {
-      if (raidMoveTo(u, u.dash.x, u.dash.y, 390, dt) || R.t >= u.dash.end) {
+      if (raidMoveTo(u, u.dash.x, u.dash.y, DASH.speed, dt) || R.t >= u.dash.end) {
         u.dash = null;
         u.home = { x: u.x, y: u.y };
       }
       return;
     }
     if (!u.order && u.evadeUntil > R.t) return;
+    if (stepOut(u, dt)) return;
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
     // A long heal begun with no monster awake goes on to its end like any other.
     if (R.ex && !R.auto && !fighting && raidCastTick(u, Infinity, dt)) return;
@@ -647,7 +628,7 @@ export function raidStep(dt) {
       return;
     }
     if (!aggro.length) return;
-    if (!u.manual) raidSkill(u, aggro);
+    if (castsAlone(u)) raidSkill(u, aggro);
     refreshEnemies();
     const near = raidNearestGob(u, aggro);
     if (!near) return;
@@ -715,7 +696,7 @@ export function raidStep(dt) {
         u.state = 'back';
       }
       if (u.beh === 'healer') {
-        if (!(!u.manual && raidHeal(u, alive, aggro)) && u.cd <= 0 && nd < RAID.shootRange) {
+        if (!(castsAlone(u) && raidHeal(u, alive, aggro)) && u.cd <= 0 && nd < RAID.shootRange) {
           raidStrike(u, near);
           u.cd = RAID.atkCd.ranged;
         }
@@ -805,6 +786,7 @@ export function raidStep(dt) {
     }
     if (R.mode === 'defense' && g.y > R.map.gate.y + 20) return raidBreach(g);
     g.taunt = Math.max(0, g.taunt - dt);
+    if (trickStep(g, alive, dt)) return;
     if (g.windup) {
       const zone = g.windup;
       if (R.t >= zone.end) {
@@ -812,19 +794,24 @@ export function raidStep(dt) {
         g.cd = g.mcd || R.mcd;
         emit('fx', 'slam', zone.x, zone.y, zone.radius);
         const ail = g.boss && kindOf(g).inflict;
-        for (const u of alive)
-          if (!u.dead && rdist(u, zone) < zone.radius && dClear(g, u)) {
+        for (const u of alive) {
+          // (Whoever is dashing: where they are going to.)
+          const at = u.dash || u;
+          if (!u.dead && rdist(at, zone) < zone.radius && dClear(g, at)) {
             raidHurtUnit(
               u,
               g.atk *
-                (u === zone.target ? 1.1 : 0.38) *
+                (u === zone.target ? RAID.circle.blow : RAID.circle.beside) *
                 (g.boss ? RAID.bossBlow : 1) *
+                chanted(g) *
                 (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
               g,
+              'slam',
             );
             // A boss strikes only this way, so its bleed or chill comes with it.
             if (ail && !u.dead && rand() < ail[1]) raidAfflict(u, g, ail[0]);
           }
+        }
       }
       return;
     }
@@ -864,10 +851,17 @@ export function raidStep(dt) {
       const aim = wing && dClear(g, p) ? p : t;
       raidMoveTo(g, aim.x, aim.y, g.spd * slow, dt);
     } else if (R.ex && g.cd <= 0 && !t.clone && (g.boss || (g.captain && !g.warned))) {
-      g.windup = { target: t, x: t.x, y: t.y, radius: g.boss ? 40 : 29, end: R.t + 1.25 };
+      g.windup = {
+        target: t,
+        x: t.x,
+        y: t.y,
+        radius: g.boss ? 40 : 29,
+        from: R.t,
+        end: R.t + RAID.circle.time,
+      };
       g.warned = true;
       if (!R.auto) {
-        raidToast('Leave the red circle or tap Dodge');
+        warnCircle();
         emit('sound', 'warn');
       }
     } else if (g.cd <= 0) {
@@ -882,12 +876,13 @@ export function raidStep(dt) {
       raidHurtUnit(
         t,
         g.atk *
+          chanted(g) *
           (g.weak > 0 || DB.Hex > 0 ? SUPPORT.Hex : 1) *
           (!(DB.Silence > 0) && rand() < 0.2 ? 2 : 1),
         g,
       );
       // Some monsters' hits leave an ailment (a dire wolf's bite may make them bleed).
-      if (K.inflict && !t.dead && rand() < K.inflict[1]) raidAfflict(t, g, K.inflict[0]);
+      if (K.inflict && !t.dead && !t.dash && rand() < K.inflict[1]) raidAfflict(t, g, K.inflict[0]);
       g.cd = ((g.mcd || R.mcd) * (g.boss ? 1.3 : 1)) / slow;
       if (!g.rng) R.fx.push({ k: 'claw', x: t.x, y: t.y, t: 0.15 });
     }

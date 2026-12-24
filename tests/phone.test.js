@@ -264,19 +264,24 @@ module.exports = Object.fromEntries([
           .waitForFunction(() => R.lead === R.units[0], null, { timeout: 10000 })
           .catch(() => {});
         eq(await page.evaluate(() => R.lead === R.units[0]), true, 'tapped a champion');
-        // Their skills show, one button each, on the wheel above the party bars.
+        // Their skills show, one button each, on the wheel: no circle over a portrait or its bars.
         eq(
           await page.evaluate(() => {
-            const w = byId('rwheel').getBoundingClientRect(),
-              bars = byId('rparty').getBoundingClientRect();
+            const box = q => [...document.querySelectorAll(q)].map(e => e.getBoundingClientRect()),
+              party = box('#rparty .rpm');
             return [
               document.querySelectorAll('#rwheel [data-ra]').length ===
                 raidAbilities(R.lead).length,
-              w.bottom <= bars.top,
+              party.length,
+              box('#rwheel button').filter(w =>
+                party.some(
+                  p => w.left < p.right && p.left < w.right && w.top < p.bottom && p.top < w.bottom,
+                ),
+              ).length,
             ];
           }),
-          [true, true],
-          'skills shown above the party bars',
+          [true, 3, 0],
+          'skills shown, clear of the party',
         );
         await look('battle, champion picked');
         eq(seen, {}, 'problems');

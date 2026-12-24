@@ -10,6 +10,8 @@ import { I3 } from './inside3d.js';
 import { SQV } from './square3d.js';
 import { takeFile } from './square3dbuild.js';
 import { draw } from './ui.js';
+import { IN } from './interior.js';
+import { R } from './raid.js';
 import { SET } from './settings.js';
 import { PACKS } from './packs.js';
 import { squeeze } from './squeeze3d.js';
@@ -18,7 +20,17 @@ import { squeeze } from './squeeze3d.js';
 export let T3 = null;
 export let t3Broken = false;
 export const t3Want = () =>
-  SET.t3d !== false && !t3Broken && !!window.THREE && (typeof A3D !== 'undefined' || !!artName());
+  SET.t3d !== false &&
+  !t3Broken &&
+  !artGone &&
+  !!window.THREE &&
+  (typeof A3D !== 'undefined' || !!artName());
+// The packed art could not be had (no signal) when a screen needed it: until it comes the game goes
+// without 3D, and asks for it again now and then (artAgain).
+let artGone = false,
+  artAsking = false,
+  artAsked = 0; // when the last try ended (performance.now)
+export const ART_AGAIN = { gap: 60000 }; // ms between those tries
 // In the installable app the packed art (js/assets3d.js) is a file of its own beside the page
 // (scripts/build.js names it), so the start screen need not wait for it.
 const artName = () =>
@@ -31,9 +43,15 @@ export function artIn(tries = 3) {
     const get = () => {
       const s = document.createElement('script');
       s.src = artName() || '';
-      s.onload = () => ok();
+      // (a file that came broken off is as good as none)
+      s.onload = () => (typeof A3D !== 'undefined' ? ok() : missed());
       // (a weak signal: twice more, a little later)
-      s.onerror = () => (--tries > 0 ? setTimeout(get, 2000) : no(new Error('no 3D art')));
+      const missed = (s.onerror = () => {
+        s.remove();
+        if (--tries > 0) return void setTimeout(get, 2000);
+        art = null; // (asked for again as the town opens: the signal may be back by then)
+        no(new Error('no 3D art'));
+      });
       document.head.append(s);
     };
     if (typeof A3D !== 'undefined') ok();
@@ -214,7 +232,47 @@ export function t3Ensure() {
       T3 = null;
       return false;
     }
+  // (It did not come while the player was on the start screen.)
+  else if (!T3.ready && !artAsking && UI.view !== 'lobby') artLoad();
   return true;
+}
+// Brings the packed art in and unpacks it.
+function artLoad(tries = 3) {
+  artAsking = true;
+  (typeof A3D !== 'undefined' ? t3LoadAll() : artIn(tries).then(t3LoadAll)).then(
+    () => {
+      have(T3);
+      T3.ready = true;
+      artBack();
+    },
+    e => {
+      const why = 'the art failed to load: ' + (e && e.message);
+      if (typeof A3D !== 'undefined') return t3Fail(why);
+      artAsking = false;
+      artAsked = performance.now();
+      // (Nothing needs it on the start screen: the town asks again as it opens.)
+      if (artGone || t3Broken || UI.view === 'lobby') return;
+      console.warn('3D waits:', why);
+      artGone = true;
+      t3Why = why;
+      T3?.ren.domElement.remove();
+      draw();
+    },
+  );
+}
+// 3D takes over from the map once the art is here, but never in the middle of something.
+function artBack() {
+  if (!artGone || t3Broken || UI.busy || R || IN || UI.msel !== null) return;
+  artGone = false;
+  t3Why = '';
+  draw();
+}
+/** Asks quietly for art that did not come (js/main.js calls this every second). */
+export function artAgain() {
+  if (!T3 || t3Broken || SET.t3d === false) return;
+  if (T3.ready) return artBack();
+  if (artAsking || UI.busy || R || performance.now() - artAsked < ART_AGAIN.gap) return;
+  artLoad(1);
 }
 // ---------- graphics quality ----------
 // Presets for the 3D views (Settings, Graphics). res: the most screen pixels drawn per CSS pixel
@@ -428,13 +486,7 @@ function t3Create() {
     blank: 0,
     vNext: 0,
   };
-  (typeof A3D !== 'undefined' ? t3LoadAll() : artIn().then(t3LoadAll)).then(
-    () => {
-      have(T3);
-      T3.ready = true;
-    },
-    e => t3Fail('the art failed to load: ' + (e && e.message)),
-  );
+  artLoad();
 }
 // Where each model in js/packs.js is downloaded from: the installable app lists its copies
 // (window.SKYHOLD_PACKS, written by scripts/build.js); the game run from source (npm start)

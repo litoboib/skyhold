@@ -1,5 +1,6 @@
 // The Budget Inn's screen: who sleeps where and what it costs, the kitchen, upgrades. Rules live in
 // lodge.js.
+import { PAY } from './economy.js';
 import { t } from './text.js';
 import { AMEN, MEALS } from './buildings.js';
 import { S, allC, have, save } from './core.js';
@@ -53,7 +54,7 @@ export function lodgeHtml() {
       })
       .join('')}</div>`;
   if (noBed.length)
-    h += `<h2>${t('lodge.noBed')}</h2><div class="party">${noBed.map(c => sleeper(c, homeTxt(c))).join('')}</div><p class="syp">${t('lodge.stableNote')}</p>`;
+    h += `<h2>${t('lodge.noBed')}</h2><div class="party">${noBed.map(c => sleeper(c, homeTxt(c))).join('')}</div><p class="syp">${t('lodge.stableNote', { wage: PAY.day })}</p>`;
   if (away.length) h += `<p class="syp">${t('trip.away')}: ${away.map(c => c.name).join(', ')}</p>`;
   h += `<p class="syp">${t('lodge.pantry', { food: Math.floor(S.res.food || 0), menu: MEALS[L.lv - 1] })}${L.hp <= 0 ? ' ' + t('bld.lodge.wrecked') : L.fedOK === false ? ' <b>' + t('lodge.hungry') + '</b>' : ''}<br>${t('lodge.amen', { list: AMEN.slice(0, L.lv).join(', ') })}</p>`;
   h +=
@@ -71,7 +72,7 @@ export function lodgeHtml() {
       h += `<div class="dt">${t('lodge.cooking', { name: n, meal: MEALS[L.lv - 1].toLowerCase() })}<button class="cta" data-la="fire">${t('lodge.relieve')}</button></div>`;
     else {
       const el = jobEligible();
-      h += `<div class="dt"><b>${t('lodge.chooseChef')}</b>${waitNote(waiting('kitchen').find(p => 'c' + p.i === UI.lsel))}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-hc="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('lodge.chefMoves')} ${t('work.anyone')}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
+      h += `<div class="dt"><b>${t('lodge.chooseChef')}</b>${waitNote(waiting('kitchen').find(p => 'c' + p.i === UI.lsel))}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-hc="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('lodge.chefMoves')} ${t('work.anyone', { wage: PAY.day })}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
     }
   }
   return h + lodgeUp();

@@ -316,7 +316,7 @@ function startBattle(cfg) {
       retreat: false,
       hcd: {},
       bagCd: 0,
-      manual: false, // true: the player casts this champion's abilities and items
+      manual: false, // true: does nothing by themselves but attack (see also castsAlone(), js/raidcasts.js)
       order: null, // the player's move / hold / attack order
     };
   });

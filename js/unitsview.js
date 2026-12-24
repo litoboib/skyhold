@@ -263,6 +263,7 @@ export function skillsHtml(c) {
       ? own('t:taunt', t('raid.ab.taunt'), t('raid.ab.tauntNote'), RAID.skill.tank.mp) +
         own('c:sweep', t('raid.ab.sweep'), t('raid.ab.sweepNote')) +
         own('w:wall', t('raid.tag.shieldWall'), t('raid.ab.wallNote')) +
+        own('k:bash', t('raid.ab.bash'), t('raid.ab.bashNote'), RAID.bash.mp) +
         (c.tskills || [])
           .map(id => TANK_SKILLS[id])
           .map((k, i) => (k ? own('r:' + c.tskills?.[i], k.n, k.d, k.mp) : ''))

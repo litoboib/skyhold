@@ -220,9 +220,10 @@ export const DPS_SKILLS = {
     pow: 0.35,
     dur: 8,
     at: 0.8,
-    d: 'A vicious blow, and for 8 seconds 35% of the damage they deal comes back to them as health.',
+    d: 'A vicious blow, then 8 seconds in which 35% of the damage they deal heals them. It keeps this fighter going; it does not protect the party.',
   },
 };
+// breaks: true on any skill or spell: landing on a monster, it ends its cast (js/raidcasts.js).
 // Assassin-only skills (`for` can name a class as well as melee/ranged):
 //   vanish: hides for `dur` seconds; goblins lose track, and the next strike deals pow x damage
 //   step:   blinks behind a goblin hunting an ally and strikes it for pow x attack
@@ -245,7 +246,8 @@ Object.assign(DPS_SKILLS, {
     mp: 25,
     cd: 8,
     pow: 1.5,
-    d: 'Blinks behind a monster that is hunting an ally and strikes it.',
+    breaks: true,
+    d: 'Blinks behind a monster that is hunting an ally and strikes it. Breaks its cast.',
   },
   clone: {
     n: 'Shadow Clone',
@@ -429,7 +431,8 @@ export const MAGE_SPELLS = {
       cd: 5,
       pow: 1,
       jumps: 2,
-      d: 'A jolt that arcs between up to 3 monsters.',
+      breaks: true,
+      d: 'A jolt that arcs between up to 3 monsters and breaks their casts.',
     },
     {
       n: 'Chain Lightning',

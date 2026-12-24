@@ -856,4 +856,36 @@ module.exports = {
       );
       noErrors(page);
     }),
+  'the loading screen stays until what stands near your champion has come': () =>
+    withPage(
+      {
+        init: () => {
+          // The town's models are on their way until window.letIn is called.
+          const get = window.fetch,
+            wait = new Promise(ok => (window.letIn = ok));
+          window.fetch = async (...how) => {
+            if (/town-/.test(String(how[0]))) await wait;
+            return get(...how);
+          };
+        },
+      },
+      async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          UI.tab = 'town';
+          SET.town = 'walk';
+          draw();
+        });
+        await page.waitForFunction(() => SQ.scene, null, { timeout: 60000 });
+        const [all, near, hidden] = await page.evaluate(() => [
+          SQ.loading,
+          SQ.near,
+          byId('sqload').hidden,
+        ]);
+        // (The single file has no models to wait for.)
+        if (all) eq([near > 0, hidden], [true, false], 'models near by, and the loading screen');
+        await page.evaluate(() => window.letIn());
+        await page.waitForFunction(() => byId('sqload').hidden, null, { timeout: 60000 });
+      },
+    ),
 };
