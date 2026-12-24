@@ -14,6 +14,7 @@ import { raidHide, raidSay, raidWheelUnit } from './raidcontrol.js';
 import { skillSrc } from './skillart.js';
 import { BUFF_ICON, DPS_SKILLS, HEAL_SKILLS } from './skills.js';
 import { bannerBy } from './supportskills.js';
+import { selfHeals } from './selfheal.js';
 import { t3Want } from './town3d.js';
 
 const PARTY = {
@@ -230,6 +231,7 @@ function unitHud(/** @type {HTMLElement} */ el, /** @type {any} */ u, /** @type 
     if (by) timed(by.k, by.end - R.t, skillSrc('s:' + by.k));
     if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
     if (u.grit > 0) timed(DPS_SKILLS.grit.n, u.grit, skillSrc('d:grit'));
+    for (const [n, left, k] of selfHeals(u)) timed(n, left, ICONS.buffs[BUFF_ICON[k]]);
     if (u.bubT > 0)
       good.push({
         left: u.bubT,

@@ -25,8 +25,8 @@ import { aimedAt } from './aim.js';
 
 const MINIONS = 3, // of the necromancer's dead at once
   SHOVE = 0.22, // seconds a push takes
-  STRAY = 600, // further off than this, one of them is of no use to the necromancer
   RUN_SPEED = 390, // Shoulder Charge, in level units a second
+  STRAY = 600, // further off than this, one of them is of no use to the necromancer
   HAND = 34; // how far a champion reaches hand to hand
 const sound = (/** @type {string} */ s) => !R.auto && emit('sound', s);
 const say = (/** @type {any} */ o, /** @type {string} */ id, col = '#ffe9a8') =>

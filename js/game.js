@@ -86,6 +86,7 @@ import * as m_gather from './gather.js';
 import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
+import * as m_selfheal from './selfheal.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidparty from './raidparty.js';
@@ -256,6 +257,7 @@ for (const m of [
   m_aim,
   m_raidrest,
   m_raidorders,
+  m_selfheal,
   m_raidcontrol,
   m_raiddraw,
   m_raidparty,

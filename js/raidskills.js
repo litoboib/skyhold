@@ -12,6 +12,7 @@ import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
 import { delveShown } from './delve.js';
 import { ailing, classSkill, cleanse, spellGround, spellTouch } from './classskills.js';
+import { raidWind, startLeech } from './selfheal.js';
 import { breakCast, castingNear, raidBash } from './raidcasts.js';
 import { aimedAt, inArea } from './aim.js';
 import { raidSupportCast } from './supportskills.js';
@@ -121,6 +122,10 @@ export function raidDps(u, aggro, only) {
         if (rdist(g, u) < 150 && rand() < 0.5) g.threat.set(R.clones[R.clones.length - 1], 30);
       });
       R.fx.push({ k: 'puff', x: u.x + 16, y: u.y + 6, t: 0.5 });
+    } else if (k.type === 'leech') {
+      const g = startLeech(u, k, aggro, force);
+      if (!g) continue;
+      hit(g, k.hit);
     } else if (!classSkill(u, k, aggro, force)) continue;
     u.mp -= k.mp;
     u.hcd[k.id] = k.cd;
@@ -250,7 +255,8 @@ export function raidSkill(u, aggro) {
   // (A mage's own two skills are a way out of trouble: they come before the spells.)
   if (u.c.role === 'damage') return raidDps(u, aggro) || (u.c.cls === 'Mage' && raidMage(u, aggro));
   // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
-  if (u.beh === 'tank') return raidWall(u) || raidBash(u) || raidTaunt(u, aggro);
+  if (u.beh === 'tank')
+    return raidWall(u) || raidWind(u, aggro) || raidBash(u) || raidTaunt(u, aggro);
   if (u.c.role === 'enhancer' || u.c.role === 'sabotager') return raidSupportCast(u, aggro);
   return false;
 }

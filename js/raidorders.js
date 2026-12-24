@@ -4,7 +4,7 @@
 // range rings that show them are in js/raidcontrol.js.
 import { t } from './text.js';
 import { ELS } from './champions.js';
-import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT_USE } from './skills.js';
+import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT_USE, TANK_SKILLS } from './skills.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { RAID } from './dungeons.js';
 import { magePath } from './units.js';
@@ -32,6 +32,7 @@ import {
   raidWall,
 } from './raidskills.js';
 import { bannerSpot, raidSupportCast, supportOf } from './supportskills.js';
+import { raidWind, windOf } from './selfheal.js';
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { roundShield } from './goblintricks.js';
 import { aimRing, castAt } from './aim.js';
@@ -287,15 +288,6 @@ export function raidAbilities(u) {
         wait: () => u.ccd || 0,
       },
       {
-        id: 'w:wall',
-        e: '🛡️',
-        n: t('raid.tag.shieldWall'),
-        d: t('raid.ab.wallNote'),
-        mp: 0,
-        cd: RAID.wallCd,
-        wait: () => u.wcd || 0,
-      },
-      {
         id: 'k:bash',
         e: '💥',
         n: t('raid.ab.bash'),
@@ -307,6 +299,22 @@ export function raidAbilities(u) {
         wait: () => u.kcd || 0,
       },
     );
+  const wind = windOf(c);
+  if (wind) {
+    const { n, d, mp, cd } = TANK_SKILLS[wind];
+    out.push({ id: 'r:' + wind, e: '💚', n, d, mp, cd, wait: () => u.rcd || 0 });
+  }
+  // (Last of the tank's: where they have five, it stands beside the wheel of four.)
+  if (c.role === 'tank')
+    out.push({
+      id: 'w:wall',
+      e: '🛡️',
+      n: t('raid.tag.shieldWall'),
+      d: t('raid.ab.wallNote'),
+      mp: 0,
+      cd: RAID.wallCd,
+      wait: () => u.wcd || 0,
+    });
   if (c.role === 'enhancer' || c.role === 'sabotager')
     supportOf(c).forEach(k => {
       const use = SUPPORT_USE[k];
@@ -346,6 +354,7 @@ export function raidCast(u, id, dir, to, at) {
       m: () => raidMage(u, aggro, k),
       d: () => raidDps(u, aggro, k),
       w: () => raidWall(u, true),
+      r: () => raidWind(u, aggro, true),
       c: () => raidSweep(u, dir),
       b: () => raidBubble(u, to),
       t: () => raidTaunt(u, aggro, true),

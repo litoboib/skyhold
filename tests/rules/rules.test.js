@@ -13,6 +13,7 @@ const noHealers = () => {
     return c;
   };
   S.champs = [mk('Brawler'), mk('Assassin'), mk('Archer')];
+  S.champs.forEach(c => (c.dskills = c.dskills.filter(id => DPS_SKILLS[id].type !== 'leech')));
   S.bench = [];
   S.unlocked = 1;
   S.started = true;
@@ -20,8 +21,9 @@ const noHealers = () => {
 };
 
 module.exports = {
-  // The owner's rule: no healing with time. Health comes back only from a healer's spells or a
-  // potion, and every battle starts at full health.
+  // The owner's rule: no healing with time. Health comes back only from a healer's spells, a
+  // potion, or a skill or gear of their own made for it (selfheal.test.js), which nobody here has.
+  // Every battle starts at full health.
   'no healing during fights, and every battle starts at full health': () =>
     withGame({ seed: 'rules' }, async game => {
       const r = await game.evaluate(noHealers => {
@@ -59,6 +61,41 @@ module.exports = {
       eq(r.healed, [], 'nobody healed in a fight without a healer or a potion');
       ok(r.hurt > 0, 'the party was hurt when it left');
       ok(r.full, 'the next battle starts at full health');
+    }),
+
+  'a tank who has learned nothing, in ordinary gear, gets no health back in a fight': () =>
+    withGame({ seed: 'rules' }, async game => {
+      const r = await game.evaluate(noHealers => {
+        eval('(' + noHealers + ')')();
+        const tank = { name: 'Bram', role: 'tank', star: 2, tier: 1, v: 1, tskills: [] };
+        addCls(tank);
+        ensureInv(tank);
+        // One of every kind of gear, none of it made to bring health back.
+        for (const [slot] of SLOTS) {
+          const b = Object.keys(BASES).find(
+            id => GEAR[BASES[id].k].slots.includes(slot) && !BASES[id].stat?.regen,
+          );
+          if (b) tank.eq[slot] = { k: BASES[b].k, b, p: 5, n: BASES[b].n };
+        }
+        S.champs[0] = tank;
+        window.skyAuto = true;
+        startDungeon(1);
+        if (R.raf) cancelAnimationFrame(R.raf);
+        R.units.forEach(u => (u.hp = Math.round(u.max * 0.5)));
+        let healed = 0,
+          fought = 0;
+        for (let i = 0; i < 1200 && !R.over; i++) {
+          const was = R.units.map(u => [u.hp, (u.calm || 0) + 0.05 < RAID.calm]);
+          raidStep(0.05);
+          R.units.forEach((u, j) => {
+            if (was[j][1]) fought++;
+            if (was[j][1] && u.hp > was[j][0]) healed++;
+          });
+        }
+        return { healed, fought, own: R.regained || 0, worn: Object.keys(tank.eq).length };
+      }, noHealers.toString());
+      ok(r.fought > 300 && r.worn > 10, 'they fought, in full gear: ' + JSON.stringify(r));
+      eq([r.healed, r.own], [0, 0], 'times anyone got health back');
     }),
 
   'out of combat for 8 seconds, health and mana slowly come back': () =>

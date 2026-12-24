@@ -67,6 +67,7 @@ module.exports = {
     'raidorders.js',
     'raidskills.js',
     'supportskills.js',
+    'selfheal.js',
     'relationships.js',
     'savecheck.js',
     'settings.js',

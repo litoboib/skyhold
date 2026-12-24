@@ -174,7 +174,7 @@ module.exports = {
         const kinds = [
           ...CLASSES.map(cls => ({ role: 'damage', cls, el: 'wind', dskills: skillsOf(cls) })),
           ...['enhancer', 'sabotager'].map(role => ({ role, sskills: SKILLS[role] })),
-          { role: 'tank' },
+          { role: 'tank', tskills: ['wind'] },
         ].map(k => ({
           ...k,
           star: 6,
@@ -186,7 +186,7 @@ module.exports = {
           go(['enhancer', ['Fury']]);
           const u = R.lead,
             who = k.cls || k.role;
-          for (const f of ['cls', 'el', 'dskills', 'sskills']) delete u.c[f];
+          for (const f of ['cls', 'el', 'dskills', 'sskills', 'tskills']) delete u.c[f];
           Object.assign(u.c, k);
           if (k.cls !== 'Mage') delete u.c.el;
           u.beh = k.role === 'tank' ? 'tank' : 'ranged';
@@ -197,7 +197,9 @@ module.exports = {
             round = document.querySelectorAll('#rwheel > .rwb[data-ra]').length;
           if (on.join() !== has.map(a => a.id).join()) out.push(who + ' on the wheel: ' + on);
           if (round > 4) out.push(who + ' has ' + round + ' circles');
-          if (k.cls !== 'Mage' && has.length > 4) out.push(who + ' knows ' + has.length);
+          // (A mage's spells and a tank's Shield Wall may stand in the row beside the circles.)
+          if (k.cls !== 'Mage' && k.role !== 'tank' && has.length > 4)
+            out.push(who + ' knows ' + has.length);
           for (const a of has) if (!page.includes(a.n)) out.push(who + ' has no page for ' + a.n);
           raidFinish(false, true);
           raidClose();

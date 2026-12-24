@@ -34,7 +34,7 @@ module.exports = {
       }
       for (const [k, icon] of r.buffIcons)
         ok(
-          r.icons.buffs[icon] && (k === 'wall' || r.support.includes(k)),
+          r.icons.buffs[icon] && (['wall', 'wind', 'leech'].includes(k) || r.support.includes(k)),
           `BUFF_ICON ${k}: ${icon} is not in ICONS.buffs, or ${k} is no skill`,
         );
       for (const [id, kind, icon] of r.ails)
@@ -60,7 +60,7 @@ module.exports = {
           if (!GEAR[B.k]) b.push(id + ' kind ' + B.k);
           if (B.wt && !ARMOR_WT[B.wt]) b.push(id + ' weight ' + B.wt);
           for (const s in B.stat || {})
-            if (!['atk', 'hp', 'def'].includes(s)) b.push(id + ' stat ' + s);
+            if (!['atk', 'hp', 'def', 'regen'].includes(s)) b.push(id + ' stat ' + s);
         }
         const groups = new Set(
           Object.values(GEAR)
@@ -145,6 +145,8 @@ module.exports = {
             f => ['melee', 'ranged'].includes(f) || CLASSES.includes(f) || b.push(k + ' for ' + f),
           );
         }
+        for (const [k, D] of Object.entries(TANK_SKILLS))
+          if (!D.n || !(D.mp >= 0) || !(D.cd > D.dur) || !(D.star >= 1)) b.push('tank skill ' + k);
         for (const [el, list] of Object.entries(MAGE_SPELLS)) {
           if (!ELS[el]) b.push('spells for unknown element ' + el);
           list.forEach(sp => (sp.n && sp.lv >= 1) || b.push(el + ' spell ' + sp.n));

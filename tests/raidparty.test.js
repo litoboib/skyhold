@@ -152,6 +152,20 @@ module.exports = {
                 eq(shown, [false, true], 'Gather, and no Rest');
                 eq(await tangles(page), [], on ? 'gathering' : 'Gather');
               }
+              // A tank's fifth skill stands beside the four circles, on none of them.
+              const fifth = await page.evaluate(() => {
+                const wall = qs(
+                    byId('rwheel'),
+                    '.rmore [data-ra="w:wall"]',
+                  ).getBoundingClientRect(),
+                  mid = b => [b.left + b.width / 2, b.top + b.height / 2, b.width / 2],
+                  [x, y, r] = mid(wall);
+                return [...document.querySelectorAll('#rwheel > .rwb')].filter(e => {
+                  const [ex, ey, er] = mid(e.getBoundingClientRect());
+                  return Math.hypot(ex - x, ey - y) < er + r;
+                }).length;
+              });
+              eq(fifth, 0, 'Shield Wall lies on another circle');
               await page.evaluate(() => {
                 Object.assign(R.gobs[0], { cast: null, aggro: false });
                 R.gather = 0;

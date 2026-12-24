@@ -17,6 +17,7 @@ import { districtBanner, fxDraw, fxJolt, fxTick } from './fx.js';
 import {
   boltMark,
   buffMotes,
+  selfHealGlow,
   clawMark,
   dustPuff,
   fallMarks,
@@ -432,6 +433,7 @@ function d3Overlay(W, H) {
     woundMarks(x, u, { x: p.x - 15, y: p.y }, mid);
     buffMotes(x, u, mid);
     supportMarks(x, u, { x: p.x + 15, y: p.y });
+    selfHealGlow(x, u, mid, 1.4);
     if (u.sh > 0) {
       x.fillStyle = '#9fc4ff';
       x.fillRect(p.x - 15, p.y - 4, 30 * Math.min(1, u.sh / u.max), 2);

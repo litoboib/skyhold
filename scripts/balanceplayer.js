@@ -116,6 +116,8 @@ const person = () => {
     const skills = (u, foes) => {
       if (u.beh === 'tank') {
         if (share(u, 'hp') < 0.5 && can(u, 'w:wall')) raidCast(u, 'w:wall');
+        // Badly hurt with a real fight still on: a deep breath.
+        if (share(u, 'hp') < 0.55 && foes.length > 1 && can(u, 'r:wind')) raidCast(u, 'r:wind');
         const loose = foes.filter(g => g.tgt && g.tgt !== u && rdist(g, u) < RAID.tauntR);
         if (loose.length && can(u, 't:taunt')) raidCast(u, 't:taunt');
         const near = raidNearestGob(u, foes, RAID.sweep.r);

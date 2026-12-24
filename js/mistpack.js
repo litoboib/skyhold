@@ -115,6 +115,7 @@ export function mendTrip(/** @type {Save} */ s) {
     const told = relearnOne(c);
     if (told.length) s.relearned = (s.relearned || []).concat(told);
     oneSkill(c);
+    if (c.role === 'tank') c.tskills ||= [];
     if (s.champs.length < PARTY_MAX) s.champs.push(c);
     else s.bench = (s.bench || []).concat(c);
   }
