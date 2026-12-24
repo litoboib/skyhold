@@ -157,8 +157,10 @@ export function tripMind(r, dt) {
   if (!alive.length || !r.lead) return;
   const doing = k => (m.doing = k);
   if (foes.length) {
-    // Close in on what has arrived; wait together for what is still on its way.
-    for (const u of alive) u.stance = foes.some(g => gap(g, u) < 240) ? 'engage' : 'hold';
+    // Close in together once one of them has something in reach; wait together for what is still on
+    // its way. (Not each for themselves: one would run after a monster while the others stood by.)
+    const here = foes.some(g => alive.some(u => gap(g, u) < 240));
+    for (const u of alive) u.stance = here ? 'engage' : 'hold';
     return doing('fight');
   }
   if (m.sleepUntil) return doing('sleep');

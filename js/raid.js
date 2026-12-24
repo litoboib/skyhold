@@ -631,10 +631,12 @@ export function raidFinish(win, retreat) {
 function raidUsedLine() {
   const k = Object.keys(R.used);
   return k.length
-    ? t('raid.used', { items: k.map(i => CONSUMABLE[i].e + '×' + R.used[i]).join(' ') })
+    ? t('raid.used', {
+        items: k.map(i => `${CONSUMABLE[i].e} ${CONSUMABLE[i].n} ×${R.used[i]}`).join(', '),
+      })
     : '';
 }
-// Consumables found on the way, into the stash.
+// Consumables found on the way, into the stash (potions: the town's store).
 function raidLoot(n) {
   const got = [];
   for (let i = 0; i < n; i++) {

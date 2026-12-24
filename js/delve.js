@@ -428,8 +428,9 @@ export function delveInit() {
   R.ex = R.mode !== 'defense';
   // Dungeons play at normal speed (no 2× or 4×); only pausing is allowed.
   if (R.ex) R.speed = Math.min(R.speed, 1);
-  // The balance sweeps play by themselves: the old march from room to room, every door open.
-  R.auto = !!flag('skyAuto');
+  // The balance sweeps play by themselves: the old march from room to room, every door open. Never
+  // a trip: that party has a mind of its own (js/tripmind.js), which the march would not listen to.
+  R.auto = !!flag('skyAuto') && !R.mist;
   if (!R.ex) return;
   const m = R.map,
     cols = Math.ceil(m.w / DCELL),

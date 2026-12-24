@@ -277,6 +277,26 @@ Object.assign(module.exports, {
       await page.tap('#tpan [data-ta="as"]');
       eq(await page.evaluate(() => TW.you.c.name), name, 'walking as them');
     }),
+  'the button to talk is written once, and left alone while the same person stands there': () =>
+    withPage({ viewport: { width: 640, height: 360 }, seed: 'talk' }, async page => {
+      await square(page);
+      await page.waitForSelector('#townwalk .nbub.talk:not([hidden])', { timeout: 20000 });
+      const [idle, other, says] = await page.evaluate(() => {
+        const b = qs(document, '#townwalk .nbub'),
+          eye = new MutationObserver(() => {}),
+          writes = () => (nearHud('square'), eye.takeRecords().length);
+        nearHud('square');
+        const all = { subtree: true, childList: true, attributes: true, characterData: true };
+        eye.observe(b, all);
+        const idle = writes() + writes();
+        // Someone else steps up: then it is written.
+        Object.assign(men[0], { x: men[0].x + 60 });
+        Object.assign(men[1], { x: SQ.x - 1.6, z: SQ.z - 0.9 });
+        return [idle, writes(), b.title === 'Talk: ' + men[1].c.name && b.ariaLabel === b.title];
+      });
+      eq(idle, 0, 'writes to the page while nothing changed');
+      ok(other > 0 && says, 'the button says who stands there now');
+    }),
   'names stand over everyone with the post they really have, yours alone': () =>
     withPage({ viewport: { width: 840, height: 640 }, seed: 'talk' }, async page => {
       await square(page);
