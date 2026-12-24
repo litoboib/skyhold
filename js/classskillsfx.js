@@ -458,10 +458,11 @@ const OVER = {
     });
   },
   cleanse(x, f, scr, q) {
+    const at = place(f);
     x.fillStyle = f.col;
     for (let i = 0; i < 8; i++) {
       const a = i * 2.4,
-        p = scr(f.x + Math.cos(a) * 14, 0.2 + (0.4 + scatter(i)) * 1.5 * q + 0.3, f.y);
+        p = scr(at.x + Math.cos(a) * 14, 0.2 + (0.4 + scatter(i)) * 1.5 * q + 0.3, at.y);
       circle(x, p, 3 * (1 - q) + 0.8);
       x.fill();
     }
