@@ -426,4 +426,35 @@ module.exports = {
       await page.waitForFunction(() => T3 && T3.ready, null, { timeout: 15000 });
       ok(await page.evaluate(() => UI.view === 'lobby'), 'still in the lobby, 3D ready');
     }),
+  'a fallen monster that returns has its own colours again': () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        SET.anim = false; // (it darkens at once)
+        startDungeon(1);
+        const g = R.gobs.find(g => !g.boss);
+        R.gobs = [g];
+        [g.x, g.y] = [R.lead.x, R.lead.y - 60];
+        raidStep(0.02);
+        R.speed = 0;
+      });
+      await page.waitForFunction(() => D3 && D3.R === R && D3.figs.has(R.gobs[0]), null, {
+        timeout: 60000,
+      });
+      const [own, fallen, back] = await page.evaluate(() => {
+        cancelAnimationFrame(R.raf);
+        const g = R.gobs[0],
+          light = () => {
+            d3Draw();
+            return D3.figs.get(g).mats.reduce((n, m) => n + m.color.r + m.color.g + m.color.b, 0);
+          },
+          own = light();
+        g.dead = true;
+        const fallen = light();
+        g.dead = false;
+        return [own, fallen, light()];
+      });
+      ok(fallen < own * 0.6, `darker where it lies (${fallen} of ${own})`);
+      ok(Math.abs(back - own) < 0.001, `as bright as before (${back} of ${own})`);
+    }),
 };

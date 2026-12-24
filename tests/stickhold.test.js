@@ -230,9 +230,11 @@ module.exports = {
       await touch('touchStart', [90, 200, 0]);
       await touch('touchMove', thumb);
       await page.waitForFunction(() => !!R.dest);
-      const b = [...(await middle('#rdodge')), 1];
-      await touch('touchStart', thumb, b);
-      await touch('touchEnd', b);
+      // The other thumb slides down on the big attack button.
+      const [x, y0] = await middle('#rwheel .rwb.big');
+      await touch('touchStart', thumb, [x, y0, 1]);
+      for (const d of [15, 30, 45]) await touch('touchMove', thumb, [x, y0 + d, 1]);
+      await touch('touchEnd', [x, y0 + 45, 1]);
       await page.waitForFunction(() => R.lead.evadeUntil > 0);
       const y = await page.evaluate(() => R.lead.y);
       await page.waitForFunction(y => R.dest && R.lead.y < y - 90, y, { timeout: LONG });

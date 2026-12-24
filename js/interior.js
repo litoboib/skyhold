@@ -14,9 +14,10 @@ import { gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { I3, i3Dispose, i3Want } from './inside3d.js';
 import { i3Draw, i3Pick } from './inside3dframe.js';
 import { draw } from './ui.js';
-import { IW, IH, roomProps, roomPeople } from './interiorroom.js';
+import { IW, IH, propUse, roomProps, roomPeople } from './interiorroom.js';
 import { iSpot, iGo, furnitureFor, iWander } from './interiorwalk.js';
 import { conversation } from './interiortalk.js';
+import { roomSay } from './roomsay.js';
 import { inDraw } from './interiordraw.js';
 import { buildToggle, buildHtml, buildTap, buildAct } from './interiorbuild.js';
 /** @type {any} */ // the room being walked, or null (its fields are not typed yet)
@@ -135,7 +136,10 @@ export function inTap(x, y) {
     IN.sel = { m: who };
     iGo(you, { x: who.x + (you.x < who.x ? -26 : 26), y: who.y });
   } else {
-    const q = IN.room.props.find(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h);
+    // (What is only for looks counts as the floor it stands on.)
+    const q = IN.room.props.find(
+      q => propUse(q) && x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h,
+    );
     if (q) {
       IN.sel = { q };
       iGo(you, iSpot(q));
@@ -163,7 +167,7 @@ function inReach() {
   if (!s) return;
   if (s.q) {
     const q = s.q;
-    IN.msg = `<b>${q.e} ${q.n}</b><br>${q.say || ''}`;
+    IN.msg = `<b>${q.e} ${q.n}</b><br>${roomSay(q, IN.key)}`;
     if (q.rest || q.job || q.cook) {
       const action =
         q.cook || /table/i.test(q.n)
@@ -173,7 +177,7 @@ function inReach() {
             : q.rest
               ? 'Sit'
               : 'Work';
-      IN.msg += `<button class="cta" data-ia="pose${action}">${action}</button>`;
+      IN.msg += `<button class="cta" data-ia="pose${action}">${t('in.pose.' + action)}</button>`;
     }
     if (q.act === 'fallen') {
       const fl = (S.fallen || []).slice(-6).reverse();
@@ -193,7 +197,7 @@ function inReach() {
 function inAct(a) {
   if (a.startsWith('pose') && IN.sel?.q) {
     IN.you.pose = a.slice(4);
-    IN.msg = IN.you.pose + ' · Move to finish';
+    IN.msg = t('in.posing');
     return inPanel();
   }
   const s = IN && IN.sel;
@@ -229,7 +233,7 @@ export function inPanel() {
 }
 /**
  * What the panel leaves free of a W x H view: how much it takes below, and at the right (where
- * the furniture stands on a phone held sideways, css/last.css).
+ * the furniture stands on a phone held sideways, css/places.css).
  * @param {number} W @returns {{ bot: number, right: number }}
  */
 export function inFree(W) {

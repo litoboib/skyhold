@@ -379,7 +379,8 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     gb = g('gv');
   if (eb)
     eb.onclick = () => {
-      if (away()) return;
+      // (Not the second tap of a double tap on Give, which was in this place: here and below.)
+      if (tapRepeats() || away()) return;
       have(UI.isel);
       UI.imsg = equip(c, UI.isel.i);
       UI.isel = null;
@@ -387,7 +388,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     };
   if (sb)
     sb.onclick = () => {
-      if (away()) return;
+      if (tapRepeats() || away()) return;
       have(UI.isel);
       UI.imsg = toStash(c, UI.isel.i);
       UI.isel = null;
@@ -397,8 +398,12 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     gb.onclick = () => {
       if (away()) return;
       have(UI.isel);
+      const it = S.stash[UI.isel.i];
       UI.imsg = fromStash(c, UI.isel.i);
-      UI.isel = null;
+      // Gear in the bag is not worn yet: it stays picked, with Equip at hand, and that is said.
+      const at = isCon(it) ? -1 : c.inv.indexOf(it);
+      UI.isel = at < 0 ? null : { src: 'inv', i: at };
+      if (at >= 0) UI.imsg = t('inv.inBag', { name: c.name });
       go();
     };
   U.querySelectorAll('[data-many]').forEach(b => {
