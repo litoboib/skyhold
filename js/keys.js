@@ -10,7 +10,7 @@ import { miniIsOpen, miniToggle } from './minimap.js';
 import { raidOrderMove } from './raidorders.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, iBlocked, inPanel } from './interior.js';
-import { TW, twStop } from './townwalk.js';
+import { TW, twNext, twStop, twTalking } from './townwalk.js';
 import { NEAR, nearOf, nearUse } from './nearby.js';
 import { SQ } from './square3d.js';
 
@@ -160,6 +160,11 @@ document.addEventListener('keydown', e => {
     (key === 'Enter' || key === ' ') &&
     !(/** @type {Element} */ (e.target).closest('button, a, [data-ta], [data-ia]'))
   ) {
+    // Talking: on to the next page, or goodbye.
+    if (sc === 'square' && twTalking()) {
+      e.preventDefault();
+      return twNext();
+    }
     // The nearest person or place within reach.
     const n = nearOf(sc, NEAR.keyReach);
     if (n) {
