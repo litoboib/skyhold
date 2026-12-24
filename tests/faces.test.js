@@ -77,6 +77,12 @@ module.exports = {
       await show({ tab: 'units', ugrid: true }, '#units .ccard > img.flat', all);
       await show({ tab: 'inv', usel: 0 }, '.dp img.flat', all);
       await show({ tab: 'inv', usel: 0 }, '.cfb img.flat', 1);
+      // Health, attack and defense lie over the shirt, which may be white: on a dark strip.
+      const strip = await page.evaluate(
+        () => getComputedStyle(document.querySelector('.dstat')).backgroundColor,
+      );
+      const [red, green, blue, solid = 1] = strip.match(/[\d.]+/g).map(Number);
+      ok(Math.max(red, green, blue) < 40 && solid > 0.7, 'numbers over a pale shirt: ' + strip);
       await page.evaluate(() => allC().forEach(c => (c.skin = 'default')));
       const walking = await page.evaluate(() => wanderers().length);
       await show({ tab: 'town' }, '.wkr img.pic', walking);

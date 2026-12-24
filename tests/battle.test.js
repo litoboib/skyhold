@@ -730,11 +730,13 @@ module.exports = {
       [640, 360],
       [844, 390],
       [840, 640],
-    ].map(([width, height]) => [
-      `before a town's defense the champions can be seen and placed by touch (${width}x${height})`,
+      [640, 360, 1.3], // the largest text
+    ].map(([width, height, text = 1]) => [
+      `before a town's defense the champions can be seen and placed by touch (${width}x${height}${text > 1 ? ', large text' : ''})`,
       () =>
         withPage({ viewport: { width, height }, touch: true }, async page => {
           await newGame(page, 7);
+          await page.selectOption('#sts', String(text), { force: true });
           await page.evaluate(() => {
             SET.t3d = false;
             SET.bspeed = 1;
