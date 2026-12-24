@@ -70,7 +70,9 @@ module.exports = {
       );
       if (!process.env.TEST_DIST) return;
       const html = fs.readFileSync(path.join(ROOT, 'dist/skyhold.html'), 'utf8');
-      for (const s of ['pic-t', 'pic-w', 'dataset.icons', 'pumpkin:'])
+      const heart = 'M16 28.500C7 21.500'; // (as js/pictoart.js draws it)
+      ok(fs.readFileSync(path.join(ROOT, 'js/pictoart.js'), 'utf8').includes(heart), 'the heart');
+      for (const s of ['pic-t', 'pic-w', 'dataset.icons', heart])
         ok(!html.includes(s), `the built file contains "${s}"`);
     }),
   ...Object.fromEntries(
