@@ -986,6 +986,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3dlife.js   The square's flower tubs, lamplight and fountain water
   square3dkeepers.js The shopkeepers: who stands where, and their greeting
   square3dsight.js  Many copies drawn as one, and buildings that fade out of your way
+  shade3d.js        Shadows and people out of view are left out, with the same picture
   square3dview.js   Its camera: the turn and zoom buttons, the wheel, a pinch, and what counts as a tap
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them

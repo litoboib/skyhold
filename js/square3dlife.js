@@ -5,6 +5,7 @@ import { tfxOn } from './townfx.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { DRAWN } from './stonebridgeground.js';
 import { t3DrawnTex } from './town3d.js';
+import { inSight } from './shade3d.js';
 import { SQ } from './square3d.js';
 import { lambert, solid, edgeMist } from './square3dground.js';
 
@@ -152,6 +153,7 @@ export function squareLife(scene, hemi, sun) {
   waves.position.y = 2.19;
   waves.frustumCulled = false;
   scene.add(waves);
+  const basin = new THREE.Sphere(new THREE.Vector3(0, 4, 0), 4);
   // Leaves, flowers and water take no light of their own accord: they darken with the hour here.
   const unlit = scene.children
     .filter(o => (o.isPoints && o !== halos) || o === water || o === waves)
@@ -195,6 +197,9 @@ export function squareLife(scene, hemi, sun) {
         (1 + 0.05 * Math.sin(time * 6 + i)) *
         Math.max(0, 1 - distance(p) / 144);
     });
+    // The water moves by the clock alone, so out of view it can wait.
+    drops.visible = waves.visible = inSight(basin);
+    if (!drops.visible) return;
     const attr = drops.geometry.attributes.position;
     for (let i = 0; i < 8; i++) {
       const a = (i * tau) / 8,

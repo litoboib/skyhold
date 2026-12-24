@@ -15,6 +15,7 @@ import { route } from './stonebridgeroute.js';
 import { steer, walk } from './stonebridgewalk.js';
 import { T3, camAim, t3Ensure, t3Free, t3Fit, t3Verify } from './town3d.js';
 import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
+import { shadeBody, shadeFor } from './shade3d.js';
 import { TW, twPanel, twReach, twStop } from './townwalk.js';
 import { sqWorks } from './square3dworks.js';
 import { sqNight } from './square3dnight.js';
@@ -29,7 +30,7 @@ import { crowdDraw, clearSight } from './square3dsight.js';
 
 // How fast your champion runs (units a second), where they start: just south of the fountain; and
 // how long the loading screen waits for the models at most (ms).
-export const SQV = { speed: 4.5, start: [0, 11], wait: 20000, shade: 28 };
+export const SQV = { speed: 4.5, start: [0, 11], wait: 20000 };
 /**
  * Stonebridge's view. open: it is the town's view; host: the street view it draws in; dir: the
  * stick's or the arrow keys' direction (x, z), or null; path: corners to walk to after a tap;
@@ -75,6 +76,7 @@ export function sqFig() {
     t3Free(SQ.fig.g);
   }
   const f = t3Man({ c, x: 0, y: 0 }, SQ.scene);
+  shadeBody(f.g);
   f.ring.material.color.set('#ffd34d');
   SQ.fig = f;
 }
@@ -283,12 +285,13 @@ function sqDraw(/** @type {number} */ dt) {
   offset.add(look);
   SQ.cam.lookAt(look);
   talkView(SQ.cam, W, H, dt);
-  clearSight(SQ.cam, y);
-  crowdDraw(SQ.cam);
-  sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
   SQ.cam.updateMatrixWorld();
   SQ.sun.position.set(look.x - 9, look.y + 22, look.z + 12);
   SQ.sun.target.position.copy(look);
+  shadeFor(SQ.sun, SQ.cam);
+  clearSight(SQ.cam, y);
+  crowdDraw();
+  sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
   animateSquare?.(dt);
   T3.ren.render(SQ.scene, SQ.cam);
   sqOverlay(SQ.cam, W, H, SQ.arrive && TW?.sel?.door ? SQ.path : []);

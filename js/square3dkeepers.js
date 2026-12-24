@@ -3,6 +3,7 @@
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { heightAt } from './stonebridgeground.js';
+import { shadeBody } from './shade3d.js';
 import { placeMatrix } from './square3dplaces.js';
 import { SQ } from './square3d.js';
 
@@ -72,6 +73,7 @@ export function sqKeeper(
   holder.position.set(local.x, heightAt(local.x, local.z), local.z);
   holder.rotation.y = Math.atan2(front.x, front.z);
   SQ.scene.add(holder);
+  shadeBody(holder);
   const mixer = new THREE.AnimationMixer(o),
     clip = (/** @type {string} */ n) =>
       g.animations.find((/** @type {any} */ a) => a.name === n) || g.animations[0],
