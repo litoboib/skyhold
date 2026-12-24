@@ -9,9 +9,13 @@ import { raidBeh } from './tactics.js';
 
 export const ODDS = {
   safe: 0.15, // someone dies on fewer trips than this: "Safe"
-  doomed: 0.6, // on more than this: "They will likely die"
+  doomed: 0.5, // on more than this, so more likely than not: "They will likely die"
   /** @type {Record<string, number[]>} */
-  fit: { near: [0, 0], half: [0, 0], far: [0, 0] },
+  fit: {
+    near: [18.693, -1.858, -3.358, 0.469, -1.245, 0.815, 0.989, -1.048],
+    half: [19.457, -1.858, -3.358, 0.469, -1.245, 0.815, 0.989, -1.048],
+    far: [20.334, -1.858, -3.358, 0.469, -1.245, 0.815, 0.989, -1.048],
+  },
 };
 /** What the warning looks at. @param {Champion[]} team */
 export function tripSigns(team) {

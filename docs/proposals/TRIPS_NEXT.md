@@ -1,6 +1,8 @@
 # The step after fights: trips into the Mist
 
-Status: **a proposal, 24 December 2026. Nothing here is built.** The decisions for you are at the end.
+Status: **the first step (section 5) is built, 24 December 2026**, on the branch `claude/trip-finds`:
+what came of it is in section 8. Sections 1 to 4 tell how trips were before it, and everything under
+"After that" is still a proposal.
 
 **How to read it.** "Today" facts were checked in the code, and the file and line are given (like
 `trip.js:149`, all in `js/`). Numbers marked **(measured)** come from 150 whole trips the game played
@@ -293,7 +295,7 @@ Everything else each side makes for itself. Ways to tie them together:
 
 ---
 
-## 5. The recommended first step
+## 5. The recommended first step (built: see section 8)
 
 **"They found something."** About a week's worth in size, with no new models:
 
@@ -378,3 +380,29 @@ Answer with the number and a few words. My pick is in bold.
 14. Should town buildings need things only trips bring? **No, only make them cheaper** / yes
 15. New art for finds, like the bridge? **Later** / now
 16. A much bigger land? **One region as a trial, after the first step** / start on it now / later
+
+---
+
+## 8. What was built of section 5, and what it came to
+
+![The cards](../looks/finds.jpg)
+
+### Every amount (all in `js/findkinds.js`)
+
+| What                    | Amount                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| How often they ask      | First after 4 to 8 minutes of play, then 13 to 17 minutes apart, never within 6 of the last one closing |
+| How long they wait      | 2 hours of the trip: 5 minutes of play                                                                 |
+| The same find twice     | Only when 10 more minutes brought nothing else                                                         |
+| **Crystal vein**        | 20 crystals a blow, 5 blows at most. A hunter hears it: 0, 2, 3 or 4, 5, 6 or 7 times in 10            |
+| **Strongbox**           | Weighs 12, one good piece of gear at home; or 20 crystals now                                          |
+| **Cold camp**           | A night's sleep with no kit, hunters come 5 times in 10; or up to 6 wood. Only from 40% fatigue        |
+| **Sleeping pack**       | 50 crystals. Creep in: Assassin 9 in 10, Archer 7, casters 6, others 5, tank 3. Or strike first: 30% off each one's health, then the fight |
+| **The job**             | Pays what it did                                                                                       |
+| Taken off the monsters  | 1 crystal carrier in 28 fewer: the chance that one carries crystals is 0.135, and was 0.14              |
+| How far out             | Near the wall: the first 28% of the land. Halfway: 50%. To the far edge: all of it                     |
+
+They ask only where there is a choice: no strongbox they could not carry, no camp when they are fresh
+or the pack is full.
+
+@@TABLES@@
