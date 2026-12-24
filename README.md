@@ -33,8 +33,8 @@ This writes `dist/skyhold.html` with all CSS, JavaScript and images inlined.
 ### Install as an app
 
 `npm run build` also writes `dist/app/`: the same game as an app players can add to their phone's
-home screen, which then opens full screen and plays with no connection. Put the folder's five
-files on any website with https (free hosts such as Netlify or Cloudflare Pages work), open it on
+home screen, which then opens full screen and plays with no connection. Put everything in that
+folder on any website with https (free hosts such as Netlify or Cloudflare Pages work), open it on
 the phone, and choose **Add to Home Screen** (Safari's Share menu, or Chrome's menu). Updates reach
 players by themselves the next time they open it online. A game left open asks the website as well,
 each time the player comes back to it and every half hour, and downloads a new version in the
@@ -49,6 +49,14 @@ repository to be public (Pages is free for public ones) and Settings â†’ Pages â
 `scripts/sw.js` is the offline helper, and `assets/icon.svg` is the icon (redraw the PNGs from it
 if it changes). Try it locally with `npm run build && npm start`, then open
 http://localhost:8080/dist/app/.
+
+**What the app loads, in this order** (so a slow connection waits as little as it can): the page,
+which is the start screen and the game; the packed 3D art (`art.<hash>.js`, nearly half of what the
+page used to be; an update downloads it only when it changed); your champions' own models; the
+town's models, six at a time, the nearest to your champion first (`js/square3dbuild.js`), already
+from the start screen; and last, on a first visit, the offline helper, which keeps what is there.
+The town's loading screen waits only for the models that can be seen as the town opens
+(`SQV.near`); those further off take the places of their grey shapes as they come.
 
 ## Code formatting
 
@@ -764,7 +772,7 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     `assets/packs/town-<name>.glb`: `node scripts/townpacks.mjs` makes them from the grey box's
     models (`tools/greybox/`), lighter for a phone (buildings about 8,000 triangles, or up to
     14,000 where fewer would bend them, houses 3,600, stalls 3,200, props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
-    The town (`js/square3dbuild.js`) shows a loading screen while they download; the single file
+    The town (`js/square3dbuild.js`) shows a loading screen while the nearest ones download; the single file
     shows grey shapes of the same size in their places.
   - Each picture is packed for the graphics chip as it comes (`js/squeeze3d.js`), to a quarter of
     the memory: into ASTC, which nearly every phone made since about 2015 reads. The chip does the
