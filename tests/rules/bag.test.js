@@ -90,13 +90,13 @@ module.exports = {
           out = {};
         const bag = () => c.inv.map(it => (it ? it.k[0] + (it.q ?? '') : '.')).join(''),
           stash = () => S.stash.map(it => it.k[0] + (it.q ?? '')).join(' ');
-        c.inv = [{ k: 'tonic', q: 3 }, null, { k: 'firebomb', q: 1 }, ...Array(7).fill(null)];
-        S.stash = [{ k: 'tonic', q: 9 }];
+        c.inv = [{ k: 'stoneskin', q: 3 }, null, { k: 'firebomb', q: 1 }, ...Array(7).fill(null)];
+        S.stash = [{ k: 'stoneskin', q: 9 }];
         out.take = [fromStash(c, 0), bag(), stash()];
         out.back = [toStash(c, 0), toStash(c, 1), toStash(c, 2), bag(), stash()];
         // Room for only some of it: the rest stays.
         c.inv = Array(10).fill({ k: 'ring', p: 1, n: 'r' });
-        c.inv[4] = { k: 'tonic', q: 4 };
+        c.inv[4] = { k: 'stoneskin', q: 4 };
         out.some = [fromStash(c, 0), bag(), stash()];
         const said = fromStash(c, 0);
         out.none = [said !== '', bag(), stash()];
@@ -111,10 +111,10 @@ module.exports = {
         return out;
       });
       eq(r, {
-        take: ['', 't5t5f1t2......', ''],
-        back: ['', '', '', '...t2......', 't10 f1'],
-        some: ['', 'rrrrt5rrrrr', 't9 f1'],
-        none: [true, 'rrrrt5rrrrr', 't9 f1'],
+        take: ['', 's5s5f1s2......', ''],
+        back: ['', '', '', '...s2......', 's10 f1'],
+        some: ['', 'rrrrs5rrrrr', 's9 f1'],
+        none: [true, 'rrrrs5rrrrr', 's9 f1'],
         gear: [true, 2],
         moved: ['', 'b', 'a'],
       });

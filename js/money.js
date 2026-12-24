@@ -30,6 +30,12 @@ export function townPay(n) {
   S.manaCrystals = townMoney() - n;
   return true;
 }
+/** The town takes back a price it had paid, whole: none of it is new, so none goes to the portal. */
+export function payBack(/** @type {Record<string, number>} */ cost) {
+  for (const r in cost)
+    if (r === 'crystals') S.manaCrystals = townMoney() + cost[r];
+    else S.res[r] = (S.res[r] || 0) + cost[r];
+}
 /** What the town has of something a price can ask for: crystals, or a kind of goods. */
 export const stock = (/** @type {string} */ r) => (r === 'crystals' ? townMoney() : S.res[r] || 0);
 /**

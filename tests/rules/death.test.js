@@ -254,8 +254,8 @@ module.exports = {
       storage = await closed(game);
     });
     await withGame({ storage }, async game => {
-      const r = await game.evaluate(() => S.stash.filter(i => i.k === 'potion').length);
-      ok(r > 0, 'their potion is not in the stash');
+      const r = await game.evaluate(() => S.res.potion || 0);
+      ok(r > 0, 'their potion is not in the town');
     });
   },
 
