@@ -8,8 +8,8 @@ models or pictures were made.
 ## The short version
 
 - **By every measure we can take here, a phone can carry it.** The new land is nine times the Mist,
-  and in most things asks less of the phone than the Mist does. Only the longest freeze, just after
-  opening, is about the same or slightly longer. A real phone still has to confirm it.
+  and in most things asks less of the phone than the Mist does. Only the longest freeze is worse: one
+  picture now and then, up to about a tenth of a second. A real phone still has to confirm it.
 - **It feels large on the map and small on foot.** Corner to corner is about a minute and a half.
 - **You can now try it on your own phone:** one file, that never touches your town (see below).
 - **It was samey; now ten kinds of place play differently,** and no two alike lie side by side. That
@@ -80,30 +80,32 @@ warbands of every kind of goblin, and lights among the giants' stones.
 ## Can a phone carry it?
 
 Measured on a processor slowed down four times, over a walk across the whole land (88 seconds), next
-to three walks across the Mist (107 seconds).
+to three walks across the Mist (103 seconds).
 
-| Screen, quality | Work for one picture (ms) | Longest freeze (ms) | Things drawn, at most | Time to open (s) |
-| --------------- | ------------------------- | ------------------- | --------------------- | ---------------- |
-|                 | Mist / **new land**       | Mist / **new land** | Mist / **new land**   | Mist / **new**   |
-| 844x390, Low    | 10.3 / **7.2**            | 45 / **53**         | 50 / **42**           | 1.9 / **2.1**    |
-| 844x390, Medium | 12.9 / **8.2**            | 49 / **53**         | 50 / **42**           | 2.4 / **2.6**    |
-| 840x640, Low    | 11.3 / **8.6**            | 46 / **60**         | 48 / **37**           | 2.5 / **2.4**    |
-| 840x640, Medium | 13.8 / **10.2**           | 60 / **59**         | 48 / **37**           | 3.0 / **3.0**    |
+| Screen, quality | Work for one picture (ms) | Longest freeze (ms)    | Things drawn, at most | Time to open (s)      |
+| --------------- | ------------------------- | ---------------------- | --------------------- | --------------------- |
+|                 | Mist / **land** / far     | Mist / **land** / far  | Mist / **land** / far | Mist / **land** / far |
+| 844x390, Low    | 9.4 / **6.9** / 7.7       | 49 / **75** / 78       | 50 / **41** / 41      | 1.8 / **2.0** / 2.2   |
+| 844x390, Medium | 12.0 / **9.0** / 8.7      | 47 / **51** / 63       | 50 / **41** / 41      | 2.6 / **2.7** / 2.6   |
+| 840x640, Low    | 11.3 / **8.4** / 7.1      | 74 / **77** / 63       | 46 / **41** / 41      | 2.5 / **2.1** / 2.2   |
+| 840x640, Medium | 14.8 / **11.5** / 9.9     | 53 / **77** / 83       | 46 / **41** / 41      | 3.0 / **3.2** / 2.9   |
+
+(Measured again with the ten kinds of place. "Far" is the land with the camera that draws back.)
 
 A smooth 30 pictures a second leaves 33 ms for each.
 
-**Memory does not grow.** After one round trip across the land the graphics chip held 90 shapes and 67
-pictures, and after four round trips still 90 and 67 (the Mist: 97 and 106). The game's own memory went
-from 15 to 18 MB on the first round and then stayed at 18 (the Mist: from 15 to 21).
+**Memory does not grow.** With the far view, the graphics chip held 92 shapes and 62 pictures after one
+round trip across the land, and after four still 92 and 62. The game's own memory went from 15 to 18 MB on
+the first round and ended at 19.
 
-- **Freezes: a tie, and here the new land does not win.** Its longest one was a little longer in three
-  of the four rows, and rare: 3 to 5 pictures of 2,646 took over 33 ms (the Mist: 3 to 19 of 3,196). Where
-  I looked closer (the second row, twice), they came in the first second and a half after opening, while
-  the surroundings were still being painted. The rest of the walk had none.
-- **The numbers move from run to run,** and with whatever else this machine is doing. The second row was
-  measured five times. The longest freeze went from 43 to 62 ms on the Mist and from 50 to 115 ms on the
-  new land (the 115 with another measurement running beside it). The work for one picture was lower on
-  the new land each time.
+- **Freezes: here the land does worse than the Mist.** Its longest was longer in every row, and longer than
+  in the first trial. They are rare: 1 to 8 pictures of 2,649 took over 33 ms (the Mist: 4 to 46 of
+  3,073). I looked closer at the first row in a further run: the longest, 115 ms, was one picture four
+  seconds in, as the first monsters came near. My guess, not yet proven, is that each kind of monster is
+  built when it is first seen, and there are more kinds now. Building them during the loading screen
+  should cure it.
+- **The far view costs nothing we can measure** beyond that.
+- **The numbers move from run to run,** and with whatever else this machine is doing.
 - **No piece ever came late**, even at twice walking pace.
 - **What was not measured:** a real phone. This machine has no graphics chip, so how fast one fills the
   screen, how warm the phone gets and what the battery does are unknown. The number of things drawn
@@ -117,10 +119,10 @@ on a phone for an evening.
 
 | Measured on three lands               |                                            |
 | ------------------------------------- | ------------------------------------------ |
-| Corner to corner                      | 88 to 114 seconds, a few fights on the way |
-| Gate to Ashford / the Ring / the Keep | about 43 / 54 / 78 seconds                 |
+| Corner to corner                      | 88 to 118 seconds, a few fights on the way |
+| Gate to Ashford / the Ring / the Keep | about 44 / 56 / 80 seconds                 |
 | From one place to the nearest three   | about 8 seconds, never over 13             |
-| Longest stretch with nothing in view  | 4 to 7 seconds                             |
+| Longest stretch with nothing in view  | 4 to 14 seconds, mostly under 9            |
 | Walking to every place once           | 11 minutes, without the fights             |
 
 **What is good:** the roads. They bend round woods and ruins, they fork, and a trail leaving the road
@@ -151,10 +153,10 @@ it is 45 seconds across.
 
 - **Food and time: almost nothing.** Crossing the land takes about 36 minutes of the game's clock, of a
   trip of seven days.
-- **Crystals: now about the same as the Mist.** Parties leading themselves for three days carried about
-  1,570 on the new land and 1,830 in the Mist (the average of six runs each, which differ widely: 650 to
-  2,700 and 725 to 2,425). No rule about crystals was changed: with fewer monsters at many places, and
-  some hidden until you come, it came out level.
+- **Crystals: now the same as the Mist.** Parties leading themselves for three days carried 1,540 on the
+  new land and 1,520 in the Mist, the average of ten runs each. Single runs differ widely, from 300 to
+  2,700. No rule about crystals was changed: with fewer monsters at many places, and some hidden until
+  you come, it came out level. (In the first trial it was nearly twice the Mist's.)
 - **The empty days would not go away by themselves.** After half a day about half of the monsters were
   down, here as in the Mist. There are twice as many, but the party also meets them twice as fast.
 - **Danger: the way home is longer.** From the Mist's far edge it is half a minute; from here a minute
