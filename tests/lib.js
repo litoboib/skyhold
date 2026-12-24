@@ -50,6 +50,11 @@ async function newContext(opts) {
   }
   const app = await b.app,
     ctx = await app.newContext(opts);
+  // How long a tap or a wait may take before it counts as failed. None of them checks how fast the
+  // game is, and a tap waits for several new pictures: right after a town or a battle opens, one
+  // picture alone took 11 seconds on a processor shared by five pages, and a tap up to 29. So a
+  // case needs no limit of its own, and a shorter one fails on GitHub's machines now and then.
+  ctx.setDefaultTimeout(60000);
   ctx.on('close', () => {
     b.rested = rested(app);
     b.used = false;
@@ -180,7 +185,7 @@ async function newGame(page, n = 4) {
 }
 
 // Waits for the 3D renderer to finish loading its art.
-const wait3d = page => page.waitForFunction(() => T3 && T3.ready, null, { timeout: 30000 });
+const wait3d = page => page.waitForFunction(() => T3 && T3.ready);
 
 // Waits for Stonebridge, the town in 3D: built, and its loading screen gone. Until then that
 // screen lies over the town, and a tap lands on it instead of on the town (a slow machine brings
@@ -212,6 +217,19 @@ const camStill = (page, at) =>
       }),
     at.toString(),
     { timeout: 60000 },
+  );
+
+// Waits until the page has made n more pictures, 3D or not. For seeing that something stands still:
+// what moves does so once a picture, and a fixed pause may hold not even one on a slow machine, so
+// that nothing could have moved.
+const frames = (page, n) =>
+  page.evaluate(
+    n =>
+      new Promise(done => {
+        const next = () => (n-- > 0 ? requestAnimationFrame(next) : done(true));
+        next();
+      }),
+    n,
   );
 
 // Waits until the 3D view has drawn n more frames. What a view does as it is drawn (loading its
@@ -260,6 +278,7 @@ module.exports = {
   inStreets,
   camStill,
   drawn,
+  frames,
   shows,
   tapsAt,
   ok,
