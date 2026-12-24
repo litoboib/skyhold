@@ -282,8 +282,10 @@ const CAST = {
     return true;
   },
   blink(u, k, foes, force) {
-    const close = near(u, foes, 48).filter(g => after(g, u) && !g.rng);
-    if (!force && !close.length) return false;
+    // By themselves: from a monster that has reached them, or out of a blow about to land.
+    const close = near(u, foes, 48).some(g => after(g, u) && !g.rng),
+      under = dangerZones().some((/** @type {any} */ g) => rdist(u, g.windup) < g.windup.radius);
+    if (!force && !close && !under) return false;
     const to = wayOff(u, k.reach, foes);
     if (!to) return false;
     const from = { x: u.x, y: u.y };
@@ -386,7 +388,7 @@ export const ailing = (/** @type {any} */ o) => !!o.ails?.length;
 export function cleanse(/** @type {any} */ o) {
   const worst = [...o.ails].sort((a, b) => b.left - a.left)[0];
   o.ails = o.ails.filter((/** @type {any} */ a) => a !== worst);
-  mark(o, 'cleanse', 24, 0.6, { col: '#d8fff0' });
+  mark(o, 'cleanse', 24, 0.6, { col: '#d8fff0', on: o });
   R.txt.push({
     ...{ x: o.x, y: o.y - 34, col: '#d8fff0', big: true, t: 1 },
     s: t('skill.cleansed', { ail: AILMENTS[worst.id].n }),

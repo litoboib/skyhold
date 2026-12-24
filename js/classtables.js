@@ -72,7 +72,7 @@ export const CLASS_SKILLS = {
     n: 'Blink',
     type: 'blink',
     for: ['Mage'],
-    mp: 25,
+    mp: 15,
     cd: 12,
     reach: 120,
     d: 'Jumps a short way out of trouble.',

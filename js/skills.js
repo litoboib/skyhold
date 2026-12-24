@@ -352,7 +352,7 @@ export const MAGE_SPELLS = {
       cd: 6,
       pow: 1.5,
       range: 25,
-      daze: 0.8,
+      daze: 0.5,
       d: 'A spike of rock hits a monster and any beside it, and dazes them for a moment.',
     },
     {
@@ -363,8 +363,8 @@ export const MAGE_SPELLS = {
       cd: 11,
       pow: 1.2,
       range: 75,
-      daze: 1.2,
-      d: 'Shakes the ground: monsters are hurt and stand dazed for 1.2 seconds.',
+      daze: 0.8,
+      d: 'Shakes the ground: monsters are hurt and stand dazed for a moment.',
     },
     {
       n: 'Landslide',
