@@ -8,6 +8,7 @@ import { dayId } from './hold.js';
 // survivors gain resolve, happiness and bonds through runResult() (combat.js).
 import { raidBeh, partyPlan } from './tactics.js';
 import { t } from './text.js';
+import { WORKS } from './buildings.js';
 import { emit } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { BAG, CONSUMABLE } from './gear.js';
@@ -659,7 +660,7 @@ function dungeonFinish(win, retreat) {
   const L = R.LS,
     town = R.mode === 'raid',
     f = (win ? 1 : 0.25) * (L % 5 === 0 ? 1.5 : 1) * (town ? RAID.lootWin : 1),
-    w = 1 + 0.1 * S.b.workshop;
+    w = 1 + WORKS.workshop * S.b.workshop;
   const g = {
     wood: Math.round((10 + 3 * L) * f * w),
     stone: Math.round((4 + 2 * L) * f * w),

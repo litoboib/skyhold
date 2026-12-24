@@ -84,6 +84,8 @@ export const TEXT = {
     'Oh no, monsters broke into town! Repair your damaged buildings and clear the next level before another break.',
   'tip.lost':
     'That was a tough fight. Upgrade the Forge or Barracks, or replay an easier level, then try again.',
+  'tip.lostFirst':
+    'That was a tough fight. Build or upgrade a Forge or Barracks, bring a full party, then try again.',
   'tip.firstFloor':
     'Time for your first fight. In town, tap Places, choose Dungeon portal, then “Enter the goblin town”.',
   'tip.firstMap':
@@ -986,6 +988,12 @@ export const TEXT = {
   'in.carved': 'Carved here: {names}.',
   'in.noNames': 'No names yet. May it stay that way.',
   'in.use': 'Use',
+  // Trying a piece of furniture: only for looks, so the words promise nothing.
+  'in.pose.Sit': 'Sit down',
+  'in.pose.Sleep': 'Lie down',
+  'in.pose.Eat': 'Take a seat',
+  'in.pose.Work': 'Try it out',
+  'in.posing': 'Walk on to stop.',
   'in.why.job': 'At work here.',
   'in.why.cook': 'Cooking for the inn.',
   'in.why.rest': 'Taking it easy.',
@@ -1010,6 +1018,66 @@ export const TEXT = {
   'in.wishNote': '{name} is happier for each wish placed in {room}: enter it and use 🔨 Build.',
   'in.allWishes': 'Every wish is granted.',
 
+  // What a piece of furniture tells whoever walks up to it (js/roomsay.js fills in the numbers).
+  'room.forge.hearth': 'The hearth roars. Every blade your champions carry is tempered by it.',
+  'room.forge.anvil': 'The forge sharpens every champion: +{each}% attack per level, +{now}% now.',
+  'room.forge.rack': 'Blades waiting for a new edge.',
+  'room.forge.barrel': 'The water hisses where hot steel went in.',
+  'room.forge.coal': 'Plenty of fuel.',
+  'room.barracks.bunk':
+    'For a rest between drills. At night champions sleep at the inn, in its stable or at home.',
+  'room.barracks.dummy':
+    'Drills here toughen every champion: +{each}% health per level, +{now}% now.',
+  'room.barracks.armor': 'Your party trains here: {names}.',
+  'room.barracks.armor.none': 'Your party trains here. Nobody of it is in town now.',
+  'room.barracks.mess': 'Old tally marks of dungeon wins are carved into the wood.',
+  'room.workshop.bench':
+    'Sorting loot here brings home more wood and stone from the dungeon: +{each}% per level, +{now}% now.',
+  'room.workshop.tinker': 'The town has {wood} wood and {stone} stone.',
+  'room.workshop.crates': 'Dungeon salvage, waiting to be sorted.',
+  'room.workshop.map': 'Notes on every dungeon level your champions have seen.',
+  'room.farm.hay': 'The pantry holds {n} food. Each fed guest at the inn eats 1 an hour.',
+  'room.farm.stall': 'This farm has brought in {n} food so far.',
+  'room.garden.shelf':
+    'Bundles hang here until a brewer comes for them. {herbs} herbs and {food} food make one potion.',
+  'room.garden.rain': 'Rainwater for the beds.',
+  'room.garden.bench': 'The town has {n} herbs.',
+  'room.quarry.bin': 'The town has {n} ore. Each piece of gear takes {ore}.',
+  'room.quarry.rack': 'Picks, wedges and a very large hammer.',
+  'room.quarry.crates': 'This quarry has brought up {n} ore so far.',
+  'room.quarry.bench': 'A quarry worker digs {n} ore for each full day of work.',
+  'room.smithy.fire': 'Gear made here so far: {n}.',
+  'room.smithy.bin': 'Each piece of gear takes {ore} ore and {wood} wood.',
+  'room.smithy.gear': 'New gear goes straight to the stash.',
+  'room.apoth.shelf': 'Potions in town: {n}. Pack them into a champion’s bag from the Inventory.',
+  'room.apoth.desk': '{herbs} herbs and {food} food make one potion.',
+  'room.watch.ladder': 'From the top you can see the dungeon portal.',
+  'room.watch.bows': 'Each watchtower adds {each} guard posts. The town has {n} posts now.',
+  'room.watch.brazier':
+    'Walls and watchtowers now take {n}% off what a dungeon break does to buildings.',
+  'room.memorial.candles': 'Someone keeps the candles lit.',
+  'room.memorial.bench': 'Grieving now: {names}.',
+  'room.memorial.bench.none': 'Nobody in town is grieving now.',
+  'room.memorial.flowers':
+    'Fresh flowers. Grieving champions heal faster with the memorial standing.',
+  'room.tower.books': 'Spellbooks for every elemental path.',
+  'room.tower.orb': 'Clouded. It shows nothing yet.',
+  'room.tower.circle': 'Each level of Arcane study adds {n}% spell power.',
+  'room.lodge.fire': 'Relaxing here: {names}.',
+  'room.lodge.fire.none': 'Nobody is relaxing here right now.',
+  'room.lodge.couch': 'Beds taken: {n} of {max}.',
+  'room.lodge.table': 'Guests eat here while there is a chef and food in the pantry.',
+  'room.lodge.rooms': 'Champions pay ◆ {n} for their own bed each evening.',
+  'room.guard.armor': 'Guard posts filled: {n} of {max}.',
+  'room.guard.rack':
+    'In a dungeon break, guards on watch fight with at least {n}% more health and attack. On patrol it is half of that.',
+  'room.guard.cots': 'Each dungeon break a guard survives gives them back some courage.',
+  'room.guard.table': 'The dungeon breaks in {left}, unless the party clears level {level} first.',
+  'room.guard.table.none': 'No dungeon break is on its way.',
+  // Furniture you have placed: whose wish it is (WISH in js/life.js).
+  'room.own': '{names} wished for this here, and it makes them happier.',
+  'room.own.none': 'Nobody who belongs in this room has wished for one.',
+
   // ---------- the Budget Inn (js/lodge.js) ----------
   // Where a champion sleeps (sleeps() in js/lodge.js), and why it is the stable.
   'lodge.at.bed': 'Inn room {n}',
@@ -1025,7 +1093,7 @@ export const TEXT = {
   'lodge.full':
     '<h3>Fully upgraded</h3><p class="pd">The inn has {n} beds, the most it can have.</p>',
   'lodge.upNote':
-    'Opens wing {n} (5 beds), adds a {amen} and another chef station, and chefs learn to cook {meal}.',
+    'Opens wing {n} ({beds} beds) and room for another chef, who all learn to cook {meal}. The happiness of a guest who is fed then settles around {mood}.',
   'lodge.needs': 'Requirements',
   'lodge.trips': 'Trips brought home {have}/{need}',
   'lodge.upgrade': 'Upgrade the inn',
@@ -1037,7 +1105,7 @@ export const TEXT = {
   'lodge.fed': 'Guests fed',
   'lodge.pantry': 'Pantry: {food} 🌾. Each fed guest eats 1 food per hour. On the menu: {menu}.',
   'lodge.hungry': 'The pantry ran out, so the guests are going hungry. Build a farm.',
-  'lodge.amen': 'Amenities: {list}',
+  'lodge.fedMood': 'The happiness of a guest who is fed settles around {n}.',
   'lodge.wing': 'Wing {n}',
   'lodge.empty': 'Free bed',
   'lodge.noBed': 'Without a bed',
@@ -1127,11 +1195,11 @@ export const TEXT = {
   'def.goodGuards':
     'Champions with low morale or weak stats make good guards. Each dungeon break they survive restores some of their courage.',
   'def.found': 'Patrols have found {list} so far.',
-  'def.posts': 'You have {n} guard posts. Each watchtower you build on a plot adds 2 more.',
+  'def.posts': 'You have {n} guard posts. Each watchtower you build on a plot adds {more} more.',
   'def.wallsDone':
     '<h3>Walls complete</h3><p class="pd">Your walls are at their highest level.</p>',
   'def.wallTo': 'Build walls to Lv {lv}',
-  'def.wallNote': 'Stone walls around the town. Each level cuts dungeon break damage by 8%.',
+  'def.wallNote': 'Stone walls around the town. Each level cuts dungeon break damage by {cut}%.',
   'def.build': 'Build walls',
   'def.posted': '{name} is now a town guard.',
   'def.setOut': '{name} set out on patrol.',
@@ -1322,11 +1390,17 @@ export const TEXT = {
   'sq.title.patrol': 'Town Guard',
   'sq.title.post': 'Portal Guard',
   // What the shopkeepers say when you talk to them.
+  // (The smith's building is the town's smithy, or its Forge: js/square3dkeepers.js.)
   'sq.keeper.smith':
-    'Mind the sparks. Bring me ore and wood, and I’ll make you gear worth carrying.',
+    'Mind the sparks. Find me a worker, and every {ore} ore and {wood} wood become a piece of gear for your stash.',
+  'sq.keeper.smith.busy':
+    'Mind the sparks. Every {ore} ore and {wood} wood we get become a piece of gear for your stash.',
+  'sq.keeper.smith.forge':
+    'Mind the sparks. This forge keeps every champion’s weapon keen: +{now}% attack. New gear is made at a smithy.',
   'sq.keeper.guild': 'Welcome to the Explorers’ Guild. Planning a trip into the Mist?',
   // What someone calls out to you as you come up to them.
   'sq.call.smith': 'Come in, the forge is hot. Need some gear?',
+  'sq.call.smith.forge': 'Come in, the forge is hot. Are those blades still keen?',
   'sq.call.guild': 'There you are! Shall we plan a trip into the Mist?',
   'sq.call.hello': 'Hello, {name}. Out for a walk?',
   'sq.call.friend': '{name}! Good to see you. Stop and talk a while?',
@@ -1422,6 +1496,7 @@ export const TEXT = {
   'walk.thanks': 'You saved me the crust, {name}! Here, take half.',
   'walk.gain': '+{happy} happiness · +{bond} bond',
   'walk.plans.night': 'I’m heading for the inn. Someone always leaves a candle in the window.',
+  'walk.plans.home': 'I’m heading home. Supper at my own table tonight.',
   'walk.plans.dusk': 'I can smell supper from here. See you at the inn?',
   'walk.plans.dawn': 'The night watch is coming off duty. I’ll meet them by the Town Hall.',
   'walk.plans.day': 'I’m stopping by The Inn. I want to meet the new arrivals.',
@@ -1452,7 +1527,7 @@ export const TEXT = {
   'walk.empty': '<b>Empty plot</b><br>Room for a new building.',
   'walk.buildHere': '🔨 Build here',
   'walk.portal':
-    '<b>🌀 Dungeon portal</b><br>Level {level} is the deepest you can reach. Monsters break out if it is not cleared in time: <b>{left}</b>.',
+    '<b>🌀 Dungeon portal</b><br>Level {level} is the deepest you can reach. Monsters break out unless you clear it in time: <b>{left}</b>. Clearing an easier level does not hold them back.',
   'walk.chooseLevel': 'Choose a level',
   'walk.wrecked': '<b>{name}</b> · wrecked<br>No one can go in until it is repaired.',
   'walk.repair': 'Repair',

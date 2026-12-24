@@ -38,6 +38,7 @@ const FLAT = [
   'money.test.js',
   'node.test.js',
   'pack.test.js',
+  'rooms.test.js',
   'recovery.test.js',
   'rules.test.js',
   'stickhold.test.js',
