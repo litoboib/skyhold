@@ -143,6 +143,50 @@ module.exports = {
       await page.done();
     }
   },
+  // What is worked out and sent for a battle should not grow with how many have fallen, and nothing
+  // that shows later in a fight should have to wait for its shader.
+  'a battle builds its shaders as it opens, and the fallen cost no more work': async () => {
+    const page = await open({ seed: 'perf', calm: true });
+    try {
+      await SCENES['goblin town battle in 3D'](page);
+      const r = await page.evaluate(() => {
+        cancelAnimationFrame(R.raf);
+        d3Draw();
+        const { programs } = T3.ren.info,
+          first = programs.length,
+          u = R.units[1],
+          fallen = R.gobs.filter(g => !g.boss).slice(0, 5);
+        // A heal at work on a champion, and a ring round them.
+        u.hots = [{ id: Object.keys(HEAL_SKILLS)[0], left: 9, next: 1, amt: 1, from: u }];
+        R.sel = u;
+        fallen.forEach((g, i) =>
+          Object.assign(g, { x: R.lead.x - 40 + i * 20, y: R.lead.y - 40, spawnAt: 0, dead: true }),
+        );
+        R.fog.vis.fill(1);
+        // Each picture a twentieth of a second after the last, by the battle's own clocks.
+        const bones = () => {
+          const was = fallen.map(g => boneSends(g));
+          D3.clock = performance.now() / 1000 - 0.05;
+          R.t += 0.05;
+          d3Draw();
+          return fallen.reduce((n, g, i) => n + boneSends(g) - was[i], 0);
+        };
+        const boneSends = g => {
+          let n = 0;
+          D3.figs.get(g)?.g.traverse(o => (n += o.skeleton?.boneTexture?.version || 0));
+          return n;
+        };
+        const falling = [bones(), bones(), bones()][2];
+        for (let i = 0; i < 100; i++) bones();
+        return { falling, resting: bones(), later: programs.length - first };
+      });
+      ok(r.falling > 0, 'the falling move');
+      ok(r.resting === 0, `bones of the fallen sent ${r.resting} times in a picture`);
+      ok(r.later === 0, `${r.later} shaders built in the middle of the fight`);
+    } finally {
+      await page.done();
+    }
+  },
   // An unfolded phone's page can be any size, odd ones too, and Medium draws 1.5 pixels to each.
   'a 3D view of any size is sized once, not for every picture': async () => {
     const page = await open({ scale: 2.6 });

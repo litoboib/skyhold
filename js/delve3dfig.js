@@ -257,9 +257,40 @@ function d3FlowStep(u, flow, dt) {
   // (the streaks' picture is shared, so it follows the battle's clock, not each figure)
   d.rise.material.map.offset.y = -((R.t * FLOW.climb) % 1);
 }
+// A figure off the screen does not move its limbs: the time that goes by is kept, and made up for
+// here in one go, before it is seen again or does something else.
+function d3Catch(f) {
+  if (f.owed) f.mixer.update(f.owed);
+  f.owed = 0;
+}
+// A fallen monster that has come to rest is done with: its bones stay as they are, and nothing
+// more is worked out for it (d3Places) or sent to the graphics chip but the drawing itself.
+function d3Rest(f) {
+  if (f.mixer) d3Catch(f);
+  f.g.updateMatrixWorld(true);
+  f.g.traverse(x => {
+    if (!x.isSkinnedMesh) return;
+    x.skeleton.update();
+    x.skeleton.update = () => {};
+  });
+  f.still = f.g.userData.still = true;
+}
+// In the Mist the fallen may return: they move again.
+function d3Rise(f) {
+  f.g.traverse(x => {
+    if (x.isSkinnedMesh) delete x.skeleton.update;
+  });
+  f.still = f.g.userData.still = false;
+}
+/** Works out where everything in view stands, but for what is hidden or has come to rest. */
+export function d3Places() {
+  have(D3);
+  for (const o of D3.scene.children) if (o.visible && !o.userData.still) o.updateMatrixWorld(true);
+}
 // Plays animation k on figure f, blending from the last one.
 function d3Play(f, k) {
   if (!f.act || f.cur === k) return;
+  d3Catch(f);
   const a = f.act[k];
   a.reset().fadeIn(0.12).play();
   if (f.act[f.cur]) f.act[f.cur].fadeOut(0.12);
@@ -303,8 +334,14 @@ function d3Gaze(u, f, gdt) {
   if (u !== L && pick < 2) return Math.atan2(L.x - u.x, L.y - u.y);
   return ahead + [0, 0, 0, 0.6, -0.6][pick] * (u === L ? 0.6 : 1);
 }
+// Whether the last blow's push and flash (js/fx.js) are over for one that has fallen.
+const d3Settled = o => !(R.t - (o.kbAt ?? -9) < 0.5 || R.t - (o.lgAt ?? -9) < 0.5);
 // Moves, turns and animates one figure to match unit or monster o.
 function d3Pose(o, f, dt, gdt) {
+  if (f.still) {
+    if (o.dead) return;
+    d3Rise(f);
+  }
   const dx = o.x - f.px,
     dy = o.y - f.py,
     moved = Math.hypot(dx, dy);
@@ -338,6 +375,8 @@ function d3Pose(o, f, dt, gdt) {
     // (0.15: half its width, so that it lies on the ground and not in it)
     f.wolf.rotation.z = o.dead ? Math.min(Math.PI / 2, f.wolf.rotation.z + dt * 6) : 0;
     f.wolf.position.y = 0.15 * Math.sin(f.wolf.rotation.z);
+    if (o.dead && f.wolf.rotation.z >= Math.PI / 2 && Math.abs(d) < 0.001 && d3Settled(o))
+      d3Rest(f);
     return;
   }
   if (f.t && f.t.ghost) f.o.position.y = 0.2 + Math.sin(R.t * 2 + o.wob) * 0.06;
@@ -346,6 +385,7 @@ function d3Pose(o, f, dt, gdt) {
   if (f.crown) f.crown.visible = !o.dead;
   if (o.dead) want = 'death';
   else if (o.lgAt != null && o.lgAt !== f.lg) {
+    d3Catch(f);
     f.lg = o.lgAt;
     const key = o.c?.eq?.main?.b || o.c?.eq?.main?.k || '';
     f.style =
@@ -375,7 +415,9 @@ function d3Pose(o, f, dt, gdt) {
     f.atkT = 0;
   } else f.prayer = null;
   d3Play(f, want);
-  f.mixer.update(gdt);
+  f.owed = (f.owed || 0) + gdt;
+  if (!f.mon || d3OnScreen(f, o.boss ? 1.6 : 1)) d3Catch(f);
+  if (f.mon && o.dead && f.act.death.paused && Math.abs(d) < 0.001 && d3Settled(o)) d3Rest(f);
   if (!f.mon && f.swing && f.g) {
     const phase = o.dead || f.atkT <= 0 ? 0 : Math.sin((Math.PI * f.atkT) / f.swing);
     const power =
