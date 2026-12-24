@@ -798,7 +798,7 @@ module.exports = {
         R.speed = 0;
         raidHud(true);
         byId('rpack').click();
-        document.querySelector('[data-ptab=found]').click();
+        document.querySelector('[data-ptab=made]').click();
       });
       await grown(['#rcontract b', '#rrecipes .recipeList span', '#rrecipes .psup', '#rpack']);
       for (const size of [LARGE, SMALL]) {
@@ -818,7 +818,7 @@ module.exports = {
               b => !b.offsetWidth || b.getBoundingClientRect().right <= innerWidth,
             );
           byId('rpack').click();
-          document.querySelector('[data-ptab=found]').click();
+          document.querySelector('[data-ptab=made]').click();
           return { clipped, pack, job, bar };
         });
         eq(r, { clipped: 0, pack: true, job: true, bar: true }, at);

@@ -902,9 +902,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     status right, tabs below), skins, synthesizer, fallen, codex
   packview.js       The pack on a trip into the Mist: the same page as the Inventory screen
   tripgear.js       Its rules: changing gear between fights, taking what was found
-  invview.js        The Inventory screen, a paper doll: the figure with jewellery to its left,
-                    armour and weapons to its right, the bag or stash below; the gear buttons and
-                    what tapping them does
+  invview.js        The Inventory screen, over the whole screen: the figure with jewellery to its
+                    left, armour and weapons to its right, then the bag or stash in a framed panel
+                    with its tabs; the gear buttons and what tapping them does
+  itemart.js        Pictures of every kind of gear, drawn as small SVGs (stand-ins for painted ones)
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
   inventory.js      Gear rules: drops, equipping, the bag and stash, potions

@@ -350,39 +350,80 @@
   color: #c9b89c;
 }
 
-/* The Inventory screen (invview.js): champions to pick along the top; the figure in the middle
-   with jewellery on its left and armour and weapons on its right; the bag or stash underneath. */
-#stashv {
+/* The Inventory (invview.js) and the pack on a trip (packview.js): a page over the whole screen.
+   Left: the champion on a dais in a dark hall, their gear around them. Right: a framed panel with
+   the purse and ✕, what they carry, and the tabs. */
+.dollv {
   --mute: #c9b89c; /* small print on the dark ground */
-  background: linear-gradient(#211a15, #110d0a);
+  --edge: #5b4a35;
+  --slotw: clamp(38px, 11.6dvh, 74px);
+  position: fixed;
+  inset: 0;
+  z-index: 40; /* over the tabs; the pack sits higher (css/last.css) */
+  padding: max(6px, var(--st)) calc(8px + var(--sr)) max(6px, var(--sb)) calc(8px + var(--sl));
+  background:
+    radial-gradient(46% 60% at 28% 46%, #3a2417 0, transparent 100%),
+    linear-gradient(#0b0908, #15100c 55%, #0a0807);
   color: #f3e7d3;
-  border-radius: 14px;
-  padding: 8px;
 }
-#stashv .mnote {
+.dollv .mnote {
   color: #c9b89c;
 }
 .dwrap {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
   gap: 10px;
+  height: 100%;
 }
 .dleft,
 .dright,
 .dfig,
-.dcol {
+.dcol,
+.dbody {
   min-width: 0;
+}
+.dleft {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.dhead {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: none;
+}
+.dname {
+  flex: 0 0 34%;
+  min-width: 0;
+  line-height: 1.15;
+  container-type: inline-size;
+}
+.dname b {
+  display: block;
+  overflow-wrap: anywhere;
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: #eadbbd;
+  font-size: min(19px * var(--ts, 1), 98cqi / var(--w, 1));
+}
+.dname small {
+  color: #d9a657;
+  font-size: calc(12px * var(--ts, 1));
 }
 .dpick {
   display: flex;
-  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
   overflow-x: auto;
-  padding: 2px 2px 6px;
+  padding: 3px;
 }
 .dp {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border-radius: 50%;
   border: 2px solid var(--rc);
@@ -403,91 +444,254 @@
   box-shadow: 0 0 0 2px #ffd34d;
 }
 .doll {
+  flex: 1;
+  min-height: 0;
+  max-height: 480px; /* (on a nearly square screen: the figure would outgrow its width) */
+  margin: auto 0;
   display: grid;
-  grid-template-columns: 50px minmax(0, 1fr) 104px;
-  gap: 4px;
-  align-items: stretch;
+  grid-template-columns: var(--slotw) minmax(0, 1fr) calc(2 * var(--slotw) + 5px);
+  gap: 5px;
 }
 .dcol {
   display: grid;
-  gap: 4px;
-  align-content: start;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 5px;
+  min-height: 0;
 }
 .dcol.two {
   grid-template-columns: 1fr 1fr;
 }
-.doll .sl,
-.dgrid .sl {
+/* A slot or a cell of the bag: a dark plate with the piece on it, its grade in the glow behind. */
+.dollv .sl {
+  position: relative;
+  display: block;
   aspect-ratio: auto;
   width: 100%;
+  height: 100%;
   min-height: 0;
-  height: 50px;
-  padding: 2px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(201, 184, 156, 0.35);
-  border-radius: 4px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge) !important;
+  border-radius: 2px;
+  background:
+    radial-gradient(
+      75% 65% at 50% 55%,
+      color-mix(in srgb, var(--grc, #6b5b48) 34%, transparent),
+      transparent
+    ),
+    linear-gradient(#1c1712, #0d0a08);
+  box-shadow:
+    inset 0 0 0 1px #000,
+    inset 0 0 10px #000a !important;
   color: #f3e7d3;
 }
-.doll .sl small,
-.dgrid .sl small {
-  color: #c9b89c;
-  font-size: calc(9.5px * var(--ts, 1));
+.dollv .sl[data-gr] {
+  border-color: var(--grc) !important;
 }
-.dfig {
-  min-height: 330px;
-  border: 1px solid rgba(201, 184, 156, 0.2);
+.dollv .sl.bare {
+  --grc: #1c1712;
 }
-.dname {
+.dollv .sl.on {
+  outline: 0;
+  border-color: #ffd98a !important;
+  box-shadow:
+    inset 0 0 0 1px #ffd98a,
+    inset 0 0 14px #ffb84a77 !important;
+}
+.dollv .sl b {
+  position: absolute;
+  inset: 3px;
+  display: grid;
+  place-items: center;
+}
+.iart {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  filter: saturate(0.85) drop-shadow(0 2px 2px #000a);
+  pointer-events: none;
+}
+.iart.none {
+  filter: grayscale(0.75);
+  opacity: 0.55;
+}
+/* (The other hand of a two-handed weapon.) */
+.sl.held .iart {
+  opacity: 0.3;
+}
+/* Its strength in the corner, as small as it can be read. */
+.dollv .sl small {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  padding: 0 2px;
+  border-radius: 2px;
+  background: #0a0807b8;
+  color: #eadbbd;
+  font-size: min(calc(10px * var(--ts, 1)), 13px);
+  line-height: 1.25;
+}
+.dollv .sl.bare small,
+.dollv .sl small:empty {
+  display: none;
+}
+.slots .sl .iart {
+  height: 34px;
+}
+/* The dais they stand on. */
+.dollv .dfig {
+  min-height: 0;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(42% 7% at 50% 90%, #0009, transparent),
+    radial-gradient(
+      58% 11% at 50% 91%,
+      #6a5238 0 62%,
+      #3a2c1e 64% 78%,
+      #20170f 80% 97%,
+      transparent
+    ),
+    radial-gradient(60% 45% at 50% 45%, #6b3f2255, transparent);
+}
+.dstat {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 1;
-  padding: 4px;
   text-align: center;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+  white-space: nowrap;
   pointer-events: none;
-  line-height: 1.15;
-  container-type: inline-size;
+  color: #eadbbd;
+  text-shadow: 0 1px 3px #000;
+  font-size: min(12px * var(--ts, 1), 15px);
 }
-.dname b {
-  display: block;
-  overflow-wrap: anywhere;
-  font-size: min(14px * var(--ts, 1), 98cqi / var(--w, 1));
-}
-.dname small {
-  color: #c9b89c;
-  font-size: calc(11px * var(--ts, 1));
-}
-.dtabs {
+.dright {
   display: flex;
-  gap: 4px;
-  margin-bottom: 6px;
+  flex-direction: column;
+  min-height: 0;
+  padding: 5px 7px 6px;
+  border: 1px solid var(--edge);
+  background: linear-gradient(#15110dee, #0b0907ee);
+  box-shadow:
+    inset 0 0 0 2px #0a0807,
+    inset 0 0 0 3px #3b2f22,
+    0 0 18px #000;
 }
-.dtabs button {
+.dtop {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.dpurse {
   flex: 1;
-  min-height: 40px;
-  border: 1px solid rgba(201, 184, 156, 0.35);
-  border-radius: 6px;
-  background: #1a1410;
-  color: #c9b89c;
-  font: inherit;
-  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 14px;
+  color: #eadbbd;
+  font-size: calc(14px * var(--ts, 1));
+}
+.dpurse .heavy {
+  color: #ffbd86;
+}
+.dx {
+  flex: none;
+  width: 44px;
+  height: 40px;
+  border: 1px solid #b06a45;
+  border-radius: 3px;
+  background: linear-gradient(#8c3420, #4d170d);
+  box-shadow: inset 0 0 0 2px #2a0d07;
+  color: #f8e6c8;
+  font-size: 19px;
   cursor: pointer;
 }
-.dtabs button.on {
-  background: #5a4630;
-  color: #fff;
+.dbody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 .dgrid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  max-height: 320px;
-  overflow-y: auto;
+  grid-auto-rows: clamp(50px, 16dvh, 92px);
+  gap: 3px;
 }
-.dgrid .sl.dz {
-  display: block;
+.dollv .dgrid .dz {
+  opacity: 0.5;
+}
+.dtabs {
+  display: flex;
+  flex: none;
+  gap: 5px;
+  margin-top: 5px;
+}
+.dtabs button {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 2px 4px;
+  border: 1px solid #3b2f22;
+  border-radius: 2px;
+  background: #17120e;
+  color: #b5a487;
+  font: inherit;
+  font-size: calc(12px * var(--ts, 1));
+  line-height: 1.1;
+  cursor: pointer;
+}
+.dtabs .iart {
+  flex: none;
+  width: 20px;
+  height: 28px;
+  opacity: 0.8;
+}
+.dtabs button.on {
+  background: linear-gradient(#5c4230, #3a2a1d);
+  border-bottom: 3px solid #c08a55;
+  color: #fff3da;
+}
+.dtabs .on .iart {
+  opacity: 1;
+  filter: brightness(2.1);
+}
+/* A narrow window (a computer's: phones are held sideways): the two halves under one another. */
+@media (max-width: 599px) {
+  .dollv {
+    overflow-y: auto;
+  }
+  .dwrap {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .doll {
+    flex: none;
+    height: 360px;
+  }
+}
+.dollv .cta {
+  border: 1px solid #a37b45;
+  border-radius: 3px;
+  background: linear-gradient(#6b4a2c, #3c2817);
+  box-shadow: inset 0 0 0 2px #20150c;
+  color: #ffeccb;
+}
+.dollv .cta:disabled {
+  background: #26211c;
+  border-color: #4a4035;
+  color: #9d917f;
 }
 .dact {
   scroll-margin: 8px;

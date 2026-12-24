@@ -17,7 +17,7 @@ module.exports = {
           const hp = (u.hp -= 10);
           raidHud(true);
           document.querySelector('#rpack').click();
-          document.querySelector('[data-ptab=found]').click();
+          document.querySelector('[data-ptab=made]').click();
           for (const id of ['kits', 'torch', 'mend'])
             document.querySelector('[data-craft="' + id + '"]').click();
           R.speed = 0;

@@ -756,6 +756,7 @@ export const TEXT = {
   'raid.mist.hunt2': 'Night hunt · two hunters approach',
   'packui.title': 'Field pack',
   'packui.found': 'Found {n}',
+  'packui.made': 'Supplies',
   'packui.noneFound': 'No gear found yet. What monsters drop lies here, for anyone to wear.',
   'packui.leave': 'Put with found gear',
   'packui.fight': 'Not while monsters are after you.',
@@ -1133,6 +1134,9 @@ export const TEXT = {
   'def.killedMany': '{n} residents were killed',
 
   // ---------- equipment, bag and stash (js/inventory.js) ----------
+  'inv.crystals': 'The town’s crystals',
+  'inv.close': 'Close the inventory',
+  'inv.stats': '❤ {hp} · ⚔ {atk} · 🛡 {def}',
   'inv.someone': 'This champion',
   'inv.cannotUse': '{name} cannot use that.',
   'inv.cannotWear': '{who}s cannot wear {wt}.',

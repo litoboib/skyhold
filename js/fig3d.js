@@ -185,6 +185,7 @@ export function figMount(/** @type {HTMLElement} */ host, /** @type {Champion} *
     s.ren.setPixelRatio(dpr);
     s.ren.setSize(w, h, false);
     s.cam.aspect = w / h;
+    s.cam.zoom = Math.min(1, w / h / 0.52); // (a narrow place shows the arms too)
     s.cam.updateProjectionMatrix();
     if (!s.raf) s.raf = requestAnimationFrame(tick);
     return true;
@@ -200,6 +201,7 @@ function tick(/** @type {number} */ now) {
   s.raf = 0;
   if (!s.host || !s.host.isConnected || s.host.closest('[hidden]') || !s.fig || s.broken) {
     s.host = null;
+    s.cam.zoom = 1;
     // The stage goes back to the picture size, for the cards.
     s.ren.setPixelRatio(1);
     s.ren.setSize(FIG.w, FIG.h, false);

@@ -113,6 +113,7 @@ import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_fig3d from './fig3d.js';
+import * as m_itemart from './itemart.js';
 import * as m_invview from './invview.js';
 import * as m_packview from './packview.js';
 import * as m_nearby from './nearby.js';
@@ -230,6 +231,7 @@ for (const m of [
   m_keys,
   m_stick,
   m_fig3d,
+  m_itemart,
   m_invview,
   m_packview,
   m_nearby,

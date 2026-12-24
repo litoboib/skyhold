@@ -1,8 +1,8 @@
-// The Inventory screen (the lobby's menu), like a paper doll: pick a champion along the top; their
-// 3D figure stands in the middle with jewellery on its left and armour and weapons on its right;
-// their bag (or the shared stash) is underneath. Tap a piece in a
+// The Inventory screen (the lobby's menu), a page over the whole screen: the champion stands on the
+// left with jewellery on one side and armour and weapons on the other, everyone else to pick from
+// above them; on the right their bag or the shared stash, with the tabs beneath. Tap a piece in a
 // slot to take it off, a piece in the bag or stash to read about it and equip, give or store it.
-// The rules are inventory.js's; the figure is fig3d.js's (later it will wear what is equipped).
+// The rules are inventory.js's; the figure is fig3d.js's; the pictures of gear are itemart.js's.
 import { t } from './text.js';
 import { ARMOR_WT, CONSUMABLE, GRADE, SLOTS } from './gear.js';
 import { RI, ROLE } from './champions.js';
@@ -44,6 +44,8 @@ import { jailed } from './jail.js';
 import { townMoney } from './money.js';
 import { inMist } from './trip.js';
 import { draw } from './ui.js';
+import { itemPic, slotPic } from './itemart.js';
+import { stats } from './units.js';
 
 // Which slots stand on each side of the figure.
 const DOLL = {
@@ -84,12 +86,50 @@ export function dollHtml() {
     { cells, pager, count } = stash
       ? stashView()
       : { cells: bag.map(bagBtn).join(''), pager: '', count: bag.length };
+  // (With a piece picked, only what can be done with it: a small screen has room for one.)
+  const picked = pickedActs(c),
+    idle = stash
+      ? S.stash.length
+        ? ''
+        : `<p class="mnote">${t('inv.stashEmpty')}</p>`
+      : potionBtn(c);
   return dollPage(
     us.map(y => y.c),
     UI.usel,
-    `<div class="dtabs" role="tablist"><button role="tab" data-db="bag" aria-selected="${!stash}" class="${stash ? '' : 'on'}">${t('inv.bagTab', { n: (c.inv || []).filter(Boolean).length, max: (c.inv || []).length })}</button><button role="tab" data-db="stash" aria-selected="${stash}" class="${stash ? 'on' : ''}">${t('inv.stashTab', { n: S.stash.length })}</button></div>${pager}${gridHtml(cells, count)}${stash ? (S.stash.length ? '' : `<p class="mnote">${t('inv.stashEmpty')}</p>`) : potionBtn(c)}<div class="dact">${invActs(c)}</div>`,
+    dollSide({
+      purse: `<span title="${t('inv.crystals')}">◆ ${Math.floor(townMoney())}</span>`,
+      close: `data-db="close" aria-label="${t('inv.close')}"`,
+      body: `${pager}${gridHtml(cells, count)}<div class="dact">${picked || idle + repairButton(Object.values(c.eq || {}), true)}</div>`,
+      tabs: [
+        {
+          at: 'data-db="bag"',
+          on: !stash,
+          pic: slotPic('head'),
+          name: t('inv.bagTab', { n: bag.filter(Boolean).length, max: bag.length }),
+        },
+        {
+          at: 'data-db="stash"',
+          on: stash,
+          pic: slotPic('off'),
+          name: t('inv.stashTab', { n: S.stash.length }),
+        },
+      ],
+    }),
   );
 }
+/**
+ * The right side: what they have to spend and the ✕ on top, the list and what can be done in the
+ * middle, the tabs beneath.
+ * @param {{ purse: string, close: string, body: string,
+ *   tabs: { at: string, on: boolean, pic: string, name: string }[] }} o
+ */
+export const dollSide = ({ purse, close, body, tabs }) =>
+  `<div class="dtop"><div class="dpurse">${purse}</div><button type="button" class="dx" ${close}>✕</button></div><div class="dbody">${body}</div><div class="dtabs" role="tablist">${tabs
+    .map(
+      x =>
+        `<button role="tab" ${x.at} aria-selected="${x.on}" class="${x.on ? 'on' : ''}">${x.pic}<span>${x.name}</span></button>`,
+    )
+    .join('')}</div>`;
 /** The bag's or the stash's cells, filled out to whole rows with empty ones. */
 export const gridHtml = (/** @type {string} */ cells, /** @type {number} */ count) =>
   `<div class="dgrid">${cells}${'<span class="sl dz"></span>'.repeat(
@@ -109,7 +149,8 @@ export function dollPage(who, at, right) {
       })
       .join(''),
     col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');
-  return `<div class="dwrap"><div class="dleft"><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
+  const { hp, atk, def } = stats(c);
+  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
 }
 /** Champion c's live figure on such a page, in place of the picture. */
 export function dollFigure(/** @type {HTMLElement} */ el, /** @type {Champion} */ c) {
@@ -131,8 +172,9 @@ export function bindDoll(el) {
     const e = /** @type {HTMLElement} */ (b);
     e.onclick = () => {
       UI.imsg = '';
-      UI.dbag = e.dataset.db === 'stash' ? 'stash' : 'bag';
       UI.isel = null;
+      if (e.dataset.db === 'close') UI.view = 'lobby';
+      else UI.dbag = e.dataset.db === 'stash' ? 'stash' : 'bag';
       draw();
     };
   });
@@ -170,13 +212,13 @@ export function slotBtn(
   const eq = c.eq || {},
     e = eq[s],
     blk = s === 'off' && two(eq.main);
-  return `<button class="sl" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemIcon(e) : blk ? '⛔' : '·'}</b><small>${e && durability(e) < 100 ? `<span style="color:${lowCondition(e) ? '#ff917d' : '#f1ce82'}">${durability(e)}%</span>` : e ? itemSub(e) : l}</small></button>`;
+  return `<button class="sl${e ? '' : blk ? ' held' : ' bare'}" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemPic(e) : blk ? itemPic(eq.main) : slotPic(s)}</b><small>${e && durability(e) < 100 ? `<span style="color:${lowCondition(e) ? '#ff917d' : '#f1ce82'}">${durability(e)}%</span>` : e ? itemSub(e) : l}</small></button>`;
 }
 // A bag cell (data-v) and a stash cell (data-h); tap to pick the piece.
 export const bagBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
-  `<button class="sl ${UI.isel && UI.isel.src === 'inv' && UI.isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`;
+  `<button class="sl ${UI.isel && UI.isel.src === 'inv' && UI.isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemPic(e) : ''}</b><small>${e ? itemSub(e) : ''}</small></button>`;
 export const stashBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
-  `<button class="sl ${UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? 'on' : ''}" data-h="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`;
+  `<button class="sl ${UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? 'on' : ''}" data-h="${i}"${gradeCss(e)}><b>${itemPic(e)}</b><small>${itemSub(e)}</small></button>`;
 export const invHint = (/** @type {string} */ txt) =>
   `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${txt}</p>`;
 // The potion button (or a note), then the picked piece and what can be done with it.
