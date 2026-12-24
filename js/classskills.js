@@ -349,7 +349,7 @@ const CAST = {
     g.feebleBy = k.less;
     u.calm = 0;
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col: '#9aa84a' });
-    mark(g, 'touch', 22, 0.6, { col: '#9aa84a' });
+    mark(g, 'touch', 22, 0.6, { col: '#9aa84a', on: g });
     say(g, 'withered', '#c3d06a');
     sound('touch');
     return true;

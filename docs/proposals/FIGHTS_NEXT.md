@@ -304,8 +304,25 @@ These make healers stronger, so the goblin town would get easier unless somethin
 | What         | Built as                                                                             |
 | ------------ | ------------------------------------------------------------------------------------ |
 | Earth's daze | 0.5 and 0.8 seconds, not 0.8 and 1.2: earth mages won the goblin town far more often |
+| Long Shot    | 1.4x, not 1.6x: Archers playing by themselves gained the most from their new skills  |
 | Blink        | 15 mana, not 25; a mage alone keeps that much back, or they never had it when needed |
 | Bosses       | Not pinned, pushed or dazed; big monsters are pushed half as far                     |
+
+**The healers' gain** did not need more set back than this: over 200 battles a row at 1★, the goblin
+town is won about as often as before. "Alone" is a party that plays itself, "person" plays as a
+person would, "careless" does so badly; "-" was not measured at that length.
+
+| Wins in 100 (deaths a battle) | Alone, before | after     | Person, before | after      | Careless, before | after     |
+| ----------------------------- | ------------- | --------- | -------------- | ---------- | ---------------- | --------- |
+| Brawler                       | 77 (0.81)     | 77 (0.82) | 82 (0.75)      | 80 (0.81)  | 63 (1.46)        | 72 (1.24) |
+| Assassin                      | 67 (1.09)     | 72 (0.94) | 83 (0.78)      | 85 (0.69)  | 71 (1.28)        | 78 (1.03) |
+| Archer                        | 78 (0.85)     | 84 (0.67) | 95 (0.30)      | 97 (0.28)  | 85 (0.73)        | 77 (0.86) |
+| Fire Mage                     | 99 (0.06)     | 98 (0.07) | 100 (0.05)     | 100 (0.04) | -                | -         |
+| Earth Mage                    | 81 (0.78)     | 83 (0.76) | 94 (0.34)      | 95 (0.27)  | 78 (0.94)        | 76 (0.97) |
+| Wind Mage                     | 90 (0.34)     | 95 (0.21) | -              | -          | -                | -         |
+| Necromancer                   | 97 (0.13)     | 95 (0.23) | 99 (0.13)      | 95 (0.27)  | 97 (0.33)        | 90 (0.65) |
+
+At 2★ and 3★ every class wins every time, before and after.
 
 ### Enhancer and Sabotager: 1 today, up to 4 after
 
