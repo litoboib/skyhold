@@ -117,7 +117,7 @@
   bottom: 74px;
 }
 .rwrap > .rwheel:not([hidden]) ~ .nbub {
-  bottom: 228px;
+  bottom: 230px;
 }
 /* On a phone held sideways there is no room above the wheel: beside it. */
 @media (max-height: 460px) {

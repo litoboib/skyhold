@@ -425,7 +425,7 @@
   left: var(--rhead);
   right: 8px;
   transform: none;
-  padding: 6px 12px;
+  padding: 5px 12px;
   border-radius: 10px;
   font-size: min(
     13px * var(--ts, 1),
@@ -461,7 +461,7 @@
 .rwheel {
   position: absolute;
   right: 6px;
-  bottom: 56px;
+  bottom: 64px;
   width: 156px;
   height: 156px;
   pointer-events: none;

@@ -779,22 +779,26 @@ module.exports = {
           eq(r.under, 0, 'champions under the bar');
           await page.touchscreen.tap(r.at.x, r.at.y);
           await page.waitForFunction(n => R.sel === R.units[n], r.n, { timeout: 5000 });
-          // Slide the thumb on the left half, twice.
-          const input = await page.context().newCDPSession(page),
-            touch = (type, y) =>
+          // Slide the thumb down from the stick's outline, twice.
+          const home = await page.evaluate(() => {
+              const b = qs(byId('raid'), '.stick-home').getBoundingClientRect();
+              return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+            }),
+            input = await page.context().newCDPSession(page),
+            touch = (type, down = -1) =>
               input.send('Input.dispatchTouchEvent', {
                 type,
-                touchPoints: y ? [{ x: 90, y }] : [],
+                touchPoints: down < 0 ? [] : [{ x: home.x, y: home.y + down }],
               });
           for (let i = 0; i < 2; i++) {
-            await touch('touchStart', 180);
-            await touch('touchMove', 230);
+            await touch('touchStart', 0);
+            await touch('touchMove', 50);
             await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i, {
               timeout: 5000,
             });
             // (It rests before it lets go: the tap after a quick flick gives no click.)
             await page.waitForTimeout(300);
-            await touch('touchMove', 230);
+            await touch('touchMove', 50);
             await touch('touchEnd');
           }
           const name = await page.evaluate(() => R.sel.name);
