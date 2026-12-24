@@ -320,7 +320,7 @@ export function askView(/** @type {any} */ r) {
     job = a.kind === 'job',
     n = a.kind === 'pack' ? pack(r, a).length : a.step * FINDS.vein.pays;
   return {
-    kind: job ? 'job.' + c.kind : a.kind,
+    kind: job ? 'job_' + c.kind : a.kind,
     title: job ? c.title : t('find.title.' + a.kind),
     text: job
       ? t('job.ask.' + c.kind)

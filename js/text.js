@@ -886,7 +886,6 @@ export const TEXT = {
   'trip.foodShort': 'Not enough food for everyone. Someone goes hungry.',
   'trip.foodGone': 'The food is gone. Hunger sets in.',
   'trip.starved': '{name} has starved.',
-  'trip.jobHere': '{title}: the choice is yours. Look in to make it.',
   'trip.auto': 'Auto',
   'trip.byHand': 'By hand',
   'trip.autoTip': 'Auto: the party acts by itself. Steering takes over; tap to hand back.',

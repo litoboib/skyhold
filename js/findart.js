@@ -97,25 +97,25 @@ const SCENES = {
     zed(84, 60, 0.7) +
     zed(170, 92, 1) +
     zed(180, 78, 0.75),
-  'job.rescue': () =>
+  job_rescue: () =>
     land() +
     near +
     '<g stroke="#12100c" stroke-width="2" stroke-linejoin="round"><path d="M36 124V84l22-20l12 12v48z" fill="#59605c"/><path d="M128 124V70l16-10l24 26v38z" fill="#4d5451"/><path d="M60 122l70-26l5 8l-68 26z" fill="#6f4a2c"/></g><path d="M44 96h12v14H44zM146 90h12v14h-12z" fill="#131715"/>' +
     person(100, 128, '#47603a', 0.9) +
     '<path d="M108 98l14-18" stroke="#d9b48f" stroke-width="4" stroke-linecap="round"/>' +
     mist,
-  'job.relic': () =>
+  job_relic: () =>
     land('#5b5a7c', '#1c1a30') +
     near +
     '<g stroke="#15131c" stroke-width="2" stroke-linejoin="round" fill="#6d6b7a"><path d="M40 126V62h14v64zM148 126V74l12-6v58z"/><path d="M74 126v-22h54v22z" fill="#7f7d8d"/><path d="M68 104h66v-8H68z" fill="#9593a3"/></g><circle cx="101" cy="78" r="36" fill="url(#fpglow)"/><g stroke="#3d2408" stroke-width="2"><path d="M88 66h26c0 16-5 22-13 22s-13-6-13-22z" fill="#e2b04f"/><path d="M97 88h8v6h-8zM91 94h20" fill="#e2b04f"/></g>' +
     mist,
-  'job.trade': () =>
+  job_trade: () =>
     land() +
     near +
     '<g stroke="#16100a" stroke-width="2" stroke-linejoin="round"><path d="M98 112h62l6-24H92z" fill="url(#fpwood)"/><path d="M98 88c4-26 56-26 62 0z" fill="#b9a67c"/></g><g fill="#3a2716" stroke="#8b6439" stroke-width="3"><circle cx="112" cy="118" r="11"/><circle cx="150" cy="118" r="11"/></g><path d="M92 96l-22 14" stroke="#6f4a2c" stroke-width="4"/>' +
     person(56, 128, '#6b4a6e', 1.05) +
     mist,
-  'job.defend': () =>
+  job_defend: () =>
     land('#6a5a55', '#1f1b26') +
     near +
     '<g stroke="#130d08" stroke-width="2" stroke-linejoin="round"><path d="M84 128l10-54h14l10 54z" fill="#5b3a22"/><path d="M80 74h42v-10H80z" fill="#7a5230"/><path d="M88 106l26-18M86 88l28 18" fill="none" stroke="#7a5230" stroke-width="4"/></g>' +
@@ -125,6 +125,6 @@ const SCENES = {
     '</g>' +
     mist,
 };
-/** The picture for a find ('vein') or a job ('job.relic'); the words beside it say what it is. */
+/** The picture for a find ('vein') or a job (job_relic); the words beside it say what it is. */
 export const findPic = (/** @type {string} */ kind) =>
   `<svg class="findpic" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(SCENES[kind] || SCENES.box)()}</svg>`;
