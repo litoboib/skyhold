@@ -145,7 +145,9 @@ export function t3Fit(W, H) {
   have(T3);
   const cv = T3.ren.domElement,
     dpr = gfxDpr();
-  if (cv.width === Math.round(W * dpr) && cv.height === Math.round(H * dpr)) return;
+  // (rounded down, as three.js does: rounded up, a view an odd number of pixels wide or high would
+  // never match at 1.5 pixels each, and be sized anew for every picture)
+  if (cv.width === Math.floor(W * dpr) && cv.height === Math.floor(H * dpr)) return;
   T3.ren.setPixelRatio(dpr);
   T3.ren.setSize(W, H, false);
 }

@@ -139,6 +139,40 @@ module.exports = {
       await page.done();
     }
   },
+  // An unfolded phone's page can be any size, odd ones too, and Medium draws 1.5 pixels to each.
+  'a 3D view of any size is sized once, not for every picture': async () => {
+    const page = await open({ scale: 2.6 });
+    try {
+      const again = await page.evaluate(() => {
+        t3Ensure();
+        const { ren } = T3,
+          { setSize } = ren,
+          out = [];
+        let sized = 0;
+        ren.setSize = (...a) => {
+          sized++;
+          setSize.apply(ren, a);
+        };
+        for (const q of Object.keys(GFX))
+          for (const [w, h] of [
+            [1000, 660],
+            [1001, 661],
+            [844, 391],
+          ]) {
+            SET.gfx = q;
+            t3Fit(w, h);
+            const first = sized;
+            for (let i = 0; i < 5; i++) t3Fit(w, h);
+            if (sized > first) out.push(`${q} ${w}x${h}: ${sized - first} times in 5 pictures`);
+          }
+        ren.setSize = setSize;
+        return out;
+      });
+      ok(!again.length, 'sized again though nothing changed: ' + again.join(', '));
+    } finally {
+      await page.done();
+    }
+  },
   'each 3D scene draws in few calls': async () => {
     for (const [name, limit] of Object.entries(LIMIT.calls)) {
       const page = await open({ seed: 'perf', calm: true });
