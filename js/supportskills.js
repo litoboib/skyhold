@@ -115,7 +115,7 @@ export function bannerSpot(u) {
 // Under whichever monster in reach has the most others round it (n: how many it would hold).
 function snareSpot(u, aggro) {
   const { r = 0, most = 1 } = SUPPORT_USE.Snare,
-    free = aggro.filter(g => !g.dead && !(g.held > 0));
+    free = aggro.filter(g => !g.dead && !(g.snared > 0));
   let best = /** @type {any} */ (null);
   for (const g of free) {
     const d = rdist(g, u);
@@ -127,14 +127,14 @@ function snareSpot(u, aggro) {
 }
 /** Once in every step of a battle. */
 export function supportStep(dt) {
-  for (const g of R.gobs) if (g.held > 0) g.held -= dt;
+  for (const g of R.gobs) if (g.snared > 0) g.snared -= dt;
   if (!R.laid.length) return;
   for (const l of R.laid) {
     if (l.k !== 'Snare') continue;
     for (const g of R.gobs) {
       if (!l.left) break;
-      if (g.dead || !g.aggro || g.held > 0 || rdist(g, l) > l.r) continue;
-      g.held = SUPPORT.Snare;
+      if (g.dead || !g.aggro || g.snared > 0 || rdist(g, l) > l.r) continue;
+      g.snared = SUPPORT.Snare;
       l.left--;
       R.held = (R.held || 0) + 1;
       R.txt.push({ x: g.x, y: g.y - 30, s: t('raid.snared'), col: '#d9b3ff', t: 0.9 });
@@ -144,7 +144,7 @@ export function supportStep(dt) {
 }
 /** Held fast in a snare: it does nothing. (A boss is only kept from walking: raidMoveTo. A heavy
  * blow already begun still lands.) */
-export const heldFast = g => g.held > 0 && !g.boss && !g.windup;
+export const inSnare = g => g.snared > 0 && !g.boss && !g.windup;
 /** Whether champion u stands beside a War Banner: the one that lasts longest. */
 export const bannerBy = u =>
   R.laid

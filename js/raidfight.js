@@ -19,7 +19,7 @@ import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
-import { bannerPace, heldFast, supportStep } from './supportskills.js';
+import { bannerPace, inSnare, supportStep } from './supportskills.js';
 import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
 
 export function raidAlive() {
@@ -262,7 +262,7 @@ function raidWake(w) {
     );
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
-  if (o.held > 0) return false; // (in a sabotager's snare)
+  if (o.snared > 0) return false; // (in a sabotager's snare)
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
@@ -818,7 +818,7 @@ export function raidStep(dt) {
     }
     if (R.mode === 'defense' && g.y > R.map.gate.y + 20) return raidBreach(g);
     g.taunt = Math.max(0, g.taunt - dt);
-    if (trickStep(g, alive, dt) || heldFast(g)) return;
+    if (trickStep(g, alive, dt) || inSnare(g)) return;
     if (g.windup) {
       const zone = g.windup;
       if (R.t >= zone.end) {

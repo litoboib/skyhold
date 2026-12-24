@@ -50,7 +50,7 @@ export function supportOn(/** @type {any} */ o) {
     if (o.sh > 0) out.unshift(['Vigor', 9]);
     const by = bannerBy(o);
     if (by) out.push(['War Banner', by.end - R.t]);
-  } else if (o.held > 0) out.unshift(['Snare', o.held]);
+  } else if (o.snared > 0) out.unshift(['Snare', o.snared]);
   return out;
 }
 /** Beside o's health bar; right: the bar's right end. @param {Ctx} x @param {any} o @param {{x: number, y: number}} right */
@@ -82,7 +82,7 @@ export function laidMarks(x) {
     else bannerMark(x, l, l.r * grow);
     x.globalAlpha = 1;
   }
-  for (const g of R.gobs) if (g.held > 0 && !g.dead) ropes(x, g);
+  for (const g of R.gobs) if (g.snared > 0 && !g.dead) ropes(x, g);
 }
 const ring = (
   /** @type {Ctx} */ x,
@@ -148,7 +148,7 @@ function snareMark(/** @type {Ctx} */ x, /** @type {any} */ l, /** @type {number
 }
 // Two loops round the feet, drawn tight as the time runs out.
 function ropes(/** @type {Ctx} */ x, /** @type {any} */ g) {
-  const r = (g.boss ? 22 : 14) + 3 * Math.max(0, g.held - SUPPORT.Snare + 0.4);
+  const r = (g.boss ? 22 : 14) + 3 * Math.max(0, g.snared - SUPPORT.Snare + 0.4);
   for (const [col, wide] of /** @type {[string, number][]} */ ([
     ['rgba(18,8,28,.9)', 5],
     ['#d9b3ff', 2.5],

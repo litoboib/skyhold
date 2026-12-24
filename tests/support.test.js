@@ -75,7 +75,7 @@ module.exports = {
               for (const k of four)
                 if (R.buff[k] !== undefined) R.buff[k] = 5;
                 else if (R.debuff[k] !== undefined) R.debuff[k] = 5;
-              R.gobs.forEach(g => (g.held = role === 'sabotager' ? 2 : 0));
+              R.gobs.forEach(g => (g.snared = role === 'sabotager' ? 2 : 0));
               if (role === 'enhancer') {
                 R.units.forEach(u => (u.sh = 5));
                 Object.assign(R.laid[0] || (R.laid[0] = {}), { k: 'War Banner', r: 200 });

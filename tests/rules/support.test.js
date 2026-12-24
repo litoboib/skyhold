@@ -267,15 +267,15 @@ module.exports = {
         let u = help('sabotager', ['Snare'], 4);
         const why = raidCast(u, 's:Snare');
         raidStep(0.05);
-        const held = R.gobs.filter(g => g.held > 0).length,
+        const held = R.gobs.filter(g => g.snared > 0).length,
           spent = !R.laid.length;
         // One that is held neither walks nor strikes, and is free again after its time.
-        const g = R.gobs.find(g => g.held > 0);
+        const g = R.gobs.find(g => g.snared > 0);
         Object.assign(g, { spd: 80, cd: 0, atk: 5, x: 450, y: 1700, tgt: R.units[0] });
         g.threat.set(R.units[0], 1e9);
         const at = [g.x, g.y].map(Math.round);
         let hits = 0;
-        while (g.held > 0.05) raidStep(0.05);
+        while (g.snared > 0.05) raidStep(0.05);
         const stood = rdist(g, { x: at[0], y: at[1] }) < 14;
         hits = R.units[0].hits || 0;
         for (let i = 0; i < 40; i++) raidStep(0.05);
@@ -283,11 +283,11 @@ module.exports = {
         // A boss.
         u = help('sabotager', ['Snare'], 1);
         const b = R.gobs[0];
-        Object.assign(b, { boss: true, spd: 80, y: 1600, cd: 0, held: 2, tgt: R.units[0] });
+        Object.assign(b, { boss: true, spd: 80, y: 1600, cd: 0, snared: 2, tgt: R.units[0] });
         const from = b.y;
         raidStep(0.05);
         const pinned = b.y === from;
-        Object.assign(b, { y: R.units[0].y - 24, x: R.units[0].x, held: 2 });
+        Object.assign(b, { y: R.units[0].y - 24, x: R.units[0].x, snared: 2 });
         b.threat.set(R.units[0], 1e9);
         raidStep(0.05);
         return { why, held, spent, stood, hits, free, pinned, strikes: !!b.windup };
