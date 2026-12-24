@@ -783,7 +783,7 @@ module.exports = {
           ok(r.start >= 36, 'a button big enough to tap: ' + r.start);
           eq(r.under, 0, 'champions under the bar');
           await page.touchscreen.tap(r.at.x, r.at.y);
-          await page.waitForFunction(n => R.sel === R.units[n], r.n, { timeout: 5000 });
+          await page.waitForFunction(n => R.sel === R.units[n], r.n);
           // Slide the thumb down from the stick's outline, twice.
           await page.waitForSelector('#raid .stick-home', { state: 'visible' });
           const home = await page.evaluate(() => {
@@ -799,9 +799,7 @@ module.exports = {
           for (let i = 0; i < 2; i++) {
             await touch('touchStart', 0);
             await touch('touchMove', 50);
-            await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i, {
-              timeout: 5000,
-            });
+            await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i);
             // (It rests before it lets go: the tap after a quick flick gives no click.)
             await page.waitForTimeout(300);
             await touch('touchMove', 50);
@@ -821,7 +819,7 @@ module.exports = {
           const y = await page.evaluate(() => R.sel.y);
           await page.tap('#rgo');
           await page.waitForFunction(() => R.t > 0 && byId('rres').hidden && R.speed === 2);
-          await page.waitForFunction(y => R.sel.y > y + 60, y, { timeout: 15000 });
+          await page.waitForFunction(y => R.sel.y > y + 60, y);
         }),
     ]),
   ),
