@@ -74,8 +74,10 @@ function compactArt(source) {
   );
 }
 const scripts = [];
+let art = ''; // the packed 3D art, as it stands in the single file
 html = html.replace(/<script src="([^"]+)"><\/script>\n?/g, (_, f) => {
-  scripts.push(f === 'js/assets3d.js' ? compactArt(read(f)) : read(f).trimEnd());
+  if (f === 'js/assets3d.js') art = compactArt(read(f));
+  scripts.push(f === 'js/assets3d.js' ? art : read(f).trimEnd());
   return scripts.length === 1 ? '@@SCRIPTS@@\n' : '';
 });
 // The source-only note (index.html opened from disk) has no place in the built file.
@@ -181,6 +183,12 @@ async function build() {
       fs.writeFileSync(path.join(app, file), b);
       packs[name] = file;
     }
+  // In the app the packed 3D art, nearly half of the page, is a file of its own too: the start screen
+  // does not wait for it, and an update downloads it only when the art has changed.
+  if (html.split(art).length !== 2) throw new Error('The 3D art was not found in the built file');
+  const artFile = `art.${sha(art).slice(0, 8)}.js`;
+  for (const f of fs.readdirSync(app)) if (/^art\..*\.js$/.test(f)) fs.rmSync(path.join(app, f));
+  fs.writeFileSync(path.join(app, artFile), art);
   const ver = sha(html + JSON.stringify(packs)).slice(0, 10);
   // Optional offline Great Square edition. Keep the regular compact build and app unchanged.
   if (process.env.STONEBRIDGE === '1') {
@@ -199,6 +207,10 @@ async function build() {
     fs.writeFileSync(path.join(dist, 'stonebridge.html'), offline);
   }
   const appHtml = html
+    // (An empty line stays in its place, so that crash reports still point at the right line. The name
+    // comes first in the page: the offline helper looks for it there.)
+    .replace(art, '')
+    .replace('<head>', () => `<head><script>window.SKYHOLD_ART = '${artFile}';</script>`)
     .replace(
       '</head>',
       () =>
@@ -212,8 +224,14 @@ async function build() {
     .replace(
       /<\/body>(?![\s\S]*<\/body>)/,
       () =>
-        "<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') " +
-        "navigator.serviceWorker.register('sw.js').catch(() => {});</script>\n</body>",
+        // On a first visit the helper that keeps the game for offline play starts once the town's
+        // models are here (js/square3dbuild.js), or after 45 seconds: it keeps the same files, and
+        // earlier it took half the line from the game the player is waiting for.
+        "<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') {" +
+        "const go = () => navigator.serviceWorker.register('sw.js').catch(() => {});" +
+        'if (navigator.serviceWorker.controller) go(); else {' +
+        "addEventListener('skyhold:models', go, { once: true }); setTimeout(go, 45000); }}" +
+        '</script>\n</body>',
     );
   fs.writeFileSync(path.join(app, 'index.html'), appHtml);
   for (const n of ['icon-192.png', 'icon-512.png'])

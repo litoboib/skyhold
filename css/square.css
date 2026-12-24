@@ -24,9 +24,6 @@
   background: #1c1a17;
   color: #e9dfc8;
 }
-#sqload[hidden] {
-  display: none;
-}
 #sqload i {
   display: block;
   width: 220px;
@@ -65,6 +62,16 @@
 }
 #townwalk .sqLens button:active {
   background: #794736;
+}
+/* A narrow phone has no room for the camera buttons beside the stores: they sit under them. */
+@media (max-width: 720px) {
+  #townwalk .sqLens {
+    top: 36px;
+  }
+  /* (a long talk needs their spot too) */
+  #townwalk:has(.talk-options) .sqLens {
+    visibility: hidden;
+  }
 }
 #tpan:has(.sqDestinations) {
   background: #181b1df5;
@@ -149,16 +156,12 @@
   align-items: flex-end;
   gap: 7px;
 }
-#townwalk #tpan.tk[hidden] {
-  display: none;
-}
 #tpan.tk > * {
   pointer-events: auto;
 }
 .tk-box {
   --line: calc(21px * var(--ts, 1));
   --face: calc(var(--line) * 3 + 45px);
-  box-sizing: border-box;
   align-self: stretch;
   display: flex;
   position: relative;
@@ -222,7 +225,6 @@
 .tk-page {
   flex: 1;
   min-width: 0;
-  box-sizing: border-box;
   padding: 7px 18px 8px;
   color: #3d2516;
   background:
@@ -310,7 +312,6 @@
 }
 .tk-acts .cta,
 .tk-acts small {
-  box-sizing: border-box;
   margin: 0;
   width: 100%;
   min-height: 40px;

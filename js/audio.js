@@ -23,15 +23,93 @@ let AC = null;
 on('sound', k => sfx(k));
 // One impact per short real-time window, even on multi-target spells at 4x.
 let nextImpact = 0;
+let nextHeal = 0;
 on('fx', (kind, target, from, colour, heavy) => {
-  if (kind !== 'hit' || !R || R.mode !== 'raid' || R.auto || document.hidden) return;
+  if (!R || R.auto || document.hidden) return;
   const now = performance.now();
-  if (now < nextImpact) return;
+  if (kind === 'slam') return sfx('slam');
+  if (kind === 'restore') {
+    if (now < nextHeal) return;
+    nextHeal = now + 350;
+    return sfx('heal');
+  }
+  if (kind !== 'hit' || now < nextImpact) return;
   nextImpact = now + 110;
-  sfx(
-    heavy ? 'crush' : from && (from.beh === 'ranged' || from.beh === 'healer') ? 'magic' : 'clash',
-  );
+  sfx(impactOf(target, from, heavy));
 });
+// What a blow sounds like: by who takes it, what struck it, and whether it kills.
+function impactOf(target, from, heavy) {
+  if (target.c) return heavy ? 'crush' : 'struck';
+  if (target.hp <= 0) return target.boss ? 'slam' : 'slain';
+  if (from?.rw) return heavy ? 'pierce' : 'arrow';
+  if (from?.beh === 'ranged' || from?.beh === 'healer') return heavy ? 'spell' : 'magic';
+  return heavy ? 'crush' : 'clash';
+}
+// The same sound is never quite the same twice running: each a little higher or lower.
+const TUNE = [1, 0.93, 1.06, 0.97, 1.1, 0.9, 1.03];
+let tune = 0;
+// Each blow is two short sweeps: [from, to, seconds, level, delay, wave].
+/** @type {Record<string, [number, number, number, number, number?, OscillatorType?][]>} */
+const BLOWS = {
+  clash: [
+    [300, 90, 0.13, 0.095, 0, 'triangle'],
+    [1620, 1260, 0.09, 0.04],
+  ],
+  crush: [
+    [180, 45, 0.24, 0.18, 0, 'triangle'],
+    [840, 580, 0.09, 0.04],
+  ],
+  struck: [
+    [170, 62, 0.14, 0.12, 0, 'triangle'],
+    [520, 210, 0.06, 0.03, 0.004, 'triangle'],
+  ],
+  arrow: [
+    [1250, 320, 0.05, 0.04, 0, 'triangle'],
+    [210, 80, 0.09, 0.1, 0.03, 'triangle'],
+  ],
+  pierce: [
+    [1500, 260, 0.07, 0.06, 0, 'triangle'],
+    [150, 48, 0.2, 0.16, 0.03, 'triangle'],
+  ],
+  magic: [
+    [1046, 523, 0.16, 0.052],
+    [1568, 784, 0.11, 0.024],
+  ],
+  spell: [
+    [620, 96, 0.3, 0.09],
+    [120, 42, 0.32, 0.15, 0.04, 'triangle'],
+  ],
+  // The last breath of a monster over the thud of its fall.
+  slain: [
+    [260, 74, 0.26, 0.06, 0, 'sawtooth'],
+    [120, 38, 0.24, 0.17, 0.05, 'triangle'],
+  ],
+  slam: [
+    [96, 28, 0.55, 0.3, 0, 'triangle'],
+    [260, 50, 0.2, 0.09, 0.01, 'sawtooth'],
+  ],
+  // A low growl that rises: something heavy is coming.
+  warn: [
+    [70, 128, 0.5, 0.15, 0, 'sawtooth'],
+    [140, 262, 0.5, 0.05, 0.04, 'triangle'],
+  ],
+  dodge: [
+    [260, 760, 0.14, 0.035, 0, 'triangle'],
+    [520, 180, 0.16, 0.03, 0.08, 'triangle'],
+  ],
+  heal: [
+    [523, 528, 0.38, 0.045],
+    [784, 790, 0.46, 0.035, 0.09],
+  ],
+  linked: [
+    [392, 396, 0.22, 0.07, 0, 'triangle'],
+    [587, 592, 0.3, 0.06, 0.07, 'triangle'],
+  ],
+  fallen: [
+    [196, 98, 0.9, 0.16, 0, 'triangle'],
+    [147, 73, 1.1, 0.13, 0.22, 'triangle'],
+  ],
+};
 
 // Short pitch sweeps give sword strikes a low body and metallic edge.
 // Bell partials overlap as each district is reclaimed.
@@ -50,20 +128,7 @@ function battleSound(ac, key, volume) {
     oscillator.start(at);
     oscillator.stop(at + duration + 0.01);
   };
-  if (
-    key === 'stoneStep' ||
-    key === 'grassStep' ||
-    key === 'wetStep' ||
-    key === 'woodStep' ||
-    key === 'snowStep'
-  ) {
-    const pitch = { stoneStep: 470, grassStep: 135, wetStep: 710, woodStep: 255, snowStep: 340 }[
-      key
-    ];
-    note(pitch, 58, 0.086, 0.045, 0, 'triangle');
-    if (key === 'wetStep') note(380, 810, 0.065, 0.013, 0.037);
-    if (key === 'snowStep') note(810, 145, 0.092, 0.012, 0.022, 'triangle');
-  } else if (key === 'birds' || key === 'crickets') {
+  if (key === 'birds' || key === 'crickets') {
     const f = key === 'birds' ? 1850 : 3600;
     note(f, f * 1.35, 0.116, 0.016);
     note(f * 1.18, f, 0.16, 0.012, 0.155);
@@ -76,20 +141,9 @@ function battleSound(ac, key, volume) {
       note(f, f, 0.8, 0.12, i * 0.115);
       note(f * 2.01, f * 2, 0.38, 0.036, i * 0.115);
     });
-  } else if (key === 'magic') {
-    note(1046, 523, 0.16, 0.052);
-    note(1568, 784, 0.11, 0.024);
-  } else if (key === 'clash' || key === 'crush') {
-    const heavy = key === 'crush';
-    note(
-      heavy ? 180 : 300,
-      heavy ? 45 : 90,
-      heavy ? 0.24 : 0.13,
-      heavy ? 0.18 : 0.095,
-      0,
-      'triangle',
-    );
-    note(heavy ? 840 : 1620, heavy ? 580 : 1260, 0.09, 0.04);
+  } else if (BLOWS[key]) {
+    const k = TUNE[tune++ % TUNE.length];
+    for (const [from, to, ...rest] of BLOWS[key]) note(from * k, to * k, ...rest);
   } else return false;
   return true;
 }

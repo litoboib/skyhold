@@ -6,6 +6,8 @@ import { lookKey } from './atelier.js';
 // what they hold shows; their own picture (PORTRAIT, a legend's art) wins on the cards.
 // It has its own small renderer, so drawing it never disturbs the town or a battle.
 import { have } from './core.js';
+import { turnShown } from './dom.js';
+import { emit } from './hooks.js';
 import { SET } from './settings.js';
 import { T3, t3Ensure, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
@@ -16,7 +18,8 @@ const FIG = {
   w: 180, // the stage picture, in pixels (cards show it smaller)
   h: 270,
   face: 256, // a close picture of a face, square
-  cache: 48, // bound the card images retained across equipment changes and fallen towns
+  cache: 128, // the most pictures kept: a card and a face for each of a big town, and some spare
+  first: 4, // how many a screen draws before it shows; the rest come one a frame (figLater)
   fps: 30, // the most frames a second for a live figure
   turn: 0.012, // radians turned per pixel a finger drags
 };
@@ -27,8 +30,34 @@ const FIG = {
  */
 /** @type {Stage | null} */
 let ST = null;
-/** @type {Map<string, string>} */
+/** The pictures drawn, by what they show, the longest unused first. @type {Map<string, string>} */
 const pics = new Map();
+// The picture kept under key, if there is one: used now, so it is kept the longer for it.
+function hadPic(/** @type {string} */ key) {
+  const url = pics.get(key);
+  if (url) {
+    pics.delete(key);
+    pics.set(key, url);
+  }
+  return url;
+}
+// Keeps what the stage shows under key, and gives its address: a short one (blob:), so a page with
+// 40 pictures is not two million letters for the browser to read at every tap.
+function keepPic(/** @type {string} */ key, /** @type {HTMLCanvasElement} */ cv) {
+  const data = atob(cv.toDataURL('image/png').split(',')[1]),
+    url = URL.createObjectURL(
+      new Blob([Uint8Array.from(data, ch => ch.charCodeAt(0))], { type: 'image/png' }),
+    );
+  // The longest unused goes, but none that is on the page now.
+  for (const [k, old] of pics) {
+    if (pics.size < FIG.cache) break;
+    if (document.querySelector(`[src="${old}"], [style*="${old}"]`)) continue;
+    URL.revokeObjectURL(old);
+    pics.delete(k);
+  }
+  pics.set(key, url);
+  return url;
+}
 let waiting = 0;
 /** @type {Set<() => void>} */
 const pending = new Set();
@@ -98,17 +127,20 @@ const figKey = (/** @type {Champion} */ c) => {
     eq.off && (eq.off.b || eq.off.k),
   ].join('|');
 };
+// Takes the figure off the stage for good.
+function clear(/** @type {Stage} */ s) {
+  if (!s.fig) return;
+  s.scene.remove(s.fig.g);
+  s.fig.mixer.stopAllAction();
+  t3Free(s.fig.g);
+  s.fig = null;
+}
 // Puts champion c on the stage, standing in their idle, the camera framing them head to toe.
 function pose(/** @type {Champion} */ c) {
   const s = stage(),
     key = figKey(c);
   if (s.fig && s.fig.key === key) return s;
-  if (s.fig) {
-    s.scene.remove(s.fig.g);
-    s.fig.mixer.stopAllAction();
-    t3Free(s.fig.g);
-    s.fig = null;
-  }
+  clear(s);
   have(T3);
   const own = t3Own(c);
   let o, mixer, idle;
@@ -145,27 +177,108 @@ function render(/** @type {Stage} */ s) {
 export function figPic(/** @type {Champion} */ c) {
   if (!figReady()) return '';
   const key = figKey(c);
-  const had = pics.get(key);
+  const had = hadPic(key);
   if (had) return had;
   // A single renderer serves portraits, champion sheets and the editor. A
   // background redraw must neither replace the draft nor steal its canvas.
   if (document.querySelector('#atelier[open]')) return '';
   try {
-    const s = pose(c),
-      yaw = s.yaw;
-    s.yaw = -0.35;
-    render(s);
-    s.yaw = yaw;
-    const url = s.ren.domElement.toDataURL('image/png');
-    if (pics.size >= FIG.cache) {
-      const first = pics.keys().next();
-      if (!first.done) pics.delete(first.value);
-    }
-    pics.set(key, url);
-    return url;
+    // (The live figure's page may be open, or left only this moment.)
+    return besideLive(() => {
+      const s = pose(c),
+        yaw = s.yaw;
+      s.yaw = -0.35;
+      render(s);
+      s.yaw = yaw;
+      return keepPic(key, s.ren.domElement);
+    });
   } catch (e) {
     console.warn('A champion figure could not be drawn:', e);
     return '';
+  }
+}
+
+// ---------- a page full of pictures ----------
+// Drawing 40 figures at once held a phone up for seconds. A screen draws the first few; the others
+// have an empty picture at first, which is filled in where it stands, one a frame, so that no
+// button is made anew under a finger.
+const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==#fig-';
+/** The pictures still to be drawn, by the address that stands in for each. @type {Map<string, Champion>} */
+const later = new Map();
+/** Figures that could not be drawn: they get no empty picture again. @type {Set<string>} */
+const failed = new Set();
+let count = 0, // empty pictures given out
+  drew = 0, // pictures drawn at once, until none is left to fill in
+  filling = 0;
+/** figPic for a page with many: a picture, or an empty one that is filled in a moment later. */
+export function figLater(/** @type {Champion} */ c) {
+  if (!figReady()) return '';
+  const key = figKey(c),
+    had = hadPic(key);
+  if (had) return had;
+  if (failed.has(key) || document.querySelector('#atelier[open]')) return '';
+  filling ||= requestAnimationFrame(fill);
+  if (drew < FIG.first) {
+    drew++;
+    return figPic(c);
+  }
+  const at = EMPTY + ++count + '.'; // (closed off, or number 1 would be found in number 12 too)
+  later.set(at, c);
+  return at;
+}
+function fill() {
+  filling = 0;
+  for (const [at, c] of later) {
+    later.delete(at);
+    const spots = /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll(`[src="${at}"], [style*="${at}"]`)
+    );
+    if (!spots.length) continue; // (its page has been drawn anew, or left)
+    const url = figPic(c);
+    if (url)
+      for (const e of spots)
+        if (e instanceof HTMLImageElement) e.src = url;
+        else e.style.backgroundImage = `url(${url})`;
+    // (While the editor has the stage nothing is drawn: closing it draws the page again.)
+    else if (!document.querySelector('#atelier[open]')) {
+      failed.add(figKey(c));
+      emit('redraw');
+    }
+    break;
+  }
+  if (later.size) filling ||= requestAnimationFrame(fill);
+  else drew = 0;
+}
+// Runs draw with the stage at the size of a picture, then puts the live figure back as it was.
+function besideLive(/** @type {() => string} */ draw) {
+  const s = ST;
+  if (!s?.host || !s.fig) return draw();
+  const { fig, cam } = s,
+    { zoom, aspect } = cam,
+    at = cam.position.clone(),
+    turn = cam.quaternion.clone(),
+    dpr = s.ren.getPixelRatio(),
+    size = s.ren.getSize(new THREE.Vector2());
+  s.scene.remove(fig.g);
+  s.fig = null;
+  s.ren.setPixelRatio(1);
+  s.ren.setSize(FIG.w, FIG.h, false);
+  cam.zoom = 1;
+  cam.aspect = FIG.w / FIG.h;
+  cam.updateProjectionMatrix();
+  try {
+    return draw();
+  } finally {
+    clear(s);
+    s.fig = fig;
+    s.scene.add(fig.g);
+    s.ren.setPixelRatio(dpr);
+    s.ren.setSize(size.x, size.y, false);
+    Object.assign(cam, { zoom, aspect });
+    cam.position.copy(at);
+    cam.quaternion.copy(turn);
+    cam.updateProjectionMatrix();
+    render(s);
   }
 }
 // A close picture of a figure's face, as an <img> ('' without 3D); later: only one drawn before.
@@ -174,7 +287,7 @@ function close(
   /** @type {boolean} */ later,
   /** @type {() => { s: Stage, o: any, done?: () => void }} */ put,
 ) {
-  const had = pics.get(key),
+  const had = hadPic(key),
     img = (/** @type {string} */ url) => `<img src="${url}" alt="">`;
   if (had) return img(had);
   // (Never while the stage is in use elsewhere: it is one renderer for all.)
@@ -195,11 +308,9 @@ function close(
     s.ren.setPixelRatio(1);
     s.ren.setSize(FIG.face, FIG.face, false);
     s.ren.render(s.scene, cam);
-    const url = s.ren.domElement.toDataURL('image/png');
+    const url = keepPic(key, s.ren.domElement);
     s.ren.setSize(FIG.w, FIG.h, false);
     done?.();
-    if (pics.size >= FIG.cache) pics.delete(String(pics.keys().next().value));
-    pics.set(key, url);
     return img(url);
   } catch (e) {
     console.warn('A face could not be drawn:', e);
@@ -279,7 +390,7 @@ function tick(/** @type {number} */ now) {
     s.cam.updateProjectionMatrix();
     return;
   }
-  if (now - s.last >= 1000 / FIG.fps - 2) {
+  if (!turnShown() && now - s.last >= 1000 / FIG.fps - 2) {
     // Settings > Animations off: the figure stands still.
     if (SET.anim !== false) s.fig.mixer.update(Math.min(0.1, (now - s.last) / 1000));
     s.last = now;

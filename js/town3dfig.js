@@ -159,8 +159,10 @@ const t3ClassModel = c => {
 // once it has arrived (until then the champion keeps the usual body).
 const packed = k => typeof A3D !== 'undefined' && !!A3D.custom && !!A3D.custom[k];
 export const t3CustomOf = c => (rigCompatible(c) ? availableRig(c) : null);
+/** The model champion c is to have, whether or not it has arrived. */
+export const rigOf = c => c && (T3CUSTOM[c.name] || t3ClassModel(c) || T3ROLE[c.role]);
 export function availableRig(c) {
-  const k = c && (T3CUSTOM[c.name] || t3ClassModel(c) || T3ROLE[c.role]);
+  const k = rigOf(c);
   return k && (packed(k) || !!(T3 && T3.rigs && T3.rigs[k])) ? k : null;
 }
 // The model's shape, decoded once: about 1.15 units tall, feet at 0, facing +z.

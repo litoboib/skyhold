@@ -3,8 +3,8 @@
 
 import { SOLIDS } from './stonebridgesolids.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { SB, ROWS, CARTS } from './stonebridge.js';
-import { WHOLE, edgeLeft, heightAt, inWater } from './stonebridgeground.js';
+import { SB, ROWS, CARTS, QUAY } from './stonebridge.js';
+import { DRAWN, WHOLE, edgeLeft, heightAt, inWater } from './stonebridgeground.js';
 import { outline } from './stonebridgespots.js';
 
 /**
@@ -120,8 +120,10 @@ export const BUILT = [];
 export function builtAt(/** @type {number} */ x, /** @type {number} */ z) {
   for (const b of BUILT) {
     const dx = x - b.x,
-      dz = z - b.z,
-      c = Math.cos(b.turn),
+      dz = z - b.z;
+    // (Asked thousands of times for one way through town: further off than its corners is enough.)
+    if (dx * dx + dz * dz > b.hw * b.hw + b.hd * b.hd + 0.01) continue;
+    const c = Math.cos(b.turn),
       s = Math.sin(b.turn);
     if (Math.abs(dx * c - dz * s) < b.hw && Math.abs(dx * s + dz * c) < b.hd) return b;
   }
@@ -134,7 +136,9 @@ export const solidAt = (/** @type {number} */ x, /** @type {number} */ z) =>
   ];
 // Out of bounds or in something that never moves: the edge, the canal, the fixed grid.
 function fixed(/** @type {number} */ x, /** @type {number} */ z) {
-  if (edgeLeft(x, z) <= 0 || inWater(x, z)) return true;
+  if (edgeLeft(x, z) <= 0) return true;
+  // (The canal is far out: nearer the square its bearing need not be worked out.)
+  if (x * x + z * z > (QUAY.canal[0] - 1) ** 2 && inWater(x, z)) return true;
   const what = solidAt(x, z);
   return what === 1 || (what > 1 && STAKED[what - 2]);
 }
@@ -176,14 +180,61 @@ export function clear(
   every = 0.1,
 ) {
   const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / every));
-  let x = x0,
-    z = z0;
+  // canStep() for each short step, keeping what is known of the point it starts from.
+  let was = builtAt(x0, z0),
+    y = heightAt(x0, z0);
   for (let i = 1; i <= n; i++) {
-    const nx = x0 + ((x1 - x0) * i) / n,
-      nz = z0 + ((z1 - z0) * i) / n;
-    if (!canStep(x, z, nx, nz)) return false;
-    x = nx;
-    z = nz;
+    const x = x0 + ((x1 - x0) * i) / n,
+      z = z0 + ((z1 - z0) * i) / n,
+      b = builtAt(x, z);
+    if ((b && b !== was) || fixed(x, z)) return false;
+    const next = heightAt(x, z);
+    if (Math.abs(next - y) > SB.stride) return false;
+    was = b;
+    y = next;
   }
   return true;
+}
+
+// ---------- steps between the points of a way ----------
+// A way (js/stonebridgeroute.js) goes from point to point of one lattice laid over the town, a half
+// step apart. Whether one can step from a point to the eight round it is worked out when first
+// asked and kept until something is built or taken down.
+/** The points: point (i, j) is at (i * step + off, j * step + off); kept for i and j within reach. */
+export const LATTICE = { step: 0.5, off: 0.25 + SOLIDS.cell / 2, reach: 120 };
+const SIDE = LATTICE.reach * 2 + 1,
+  // For each point: a bit for each way known, and eight above for those that are open.
+  steps = new Uint16Array(SIDE * SIDE);
+let stood = '';
+/** Forgets the steps known if what stands in town has changed (asked once for each way). */
+export function stepsFresh() {
+  const now = JSON.stringify([WHOLE.on, DRAWN, STAKED, BUILT]);
+  if (now === stood) return;
+  stood = now;
+  steps.fill(0);
+}
+const spot = (/** @type {number} */ i) => i * LATTICE.step + LATTICE.off;
+/** Whether one can walk from (x, z) to (nx, nz); aslant: not cutting a corner past something solid. */
+export const stepOpen = (
+  /** @type {number} */ x,
+  /** @type {number} */ z,
+  /** @type {number} */ nx,
+  /** @type {number} */ nz,
+  /** @type {boolean} */ aslant,
+) => clear(x, z, nx, nz) && !(aslant && (blocked(nx, z) || blocked(x, nz)));
+/** The same from point (i, j) of the lattice to the one (di, dj) from it (each -1, 0 or 1). */
+export function latticeOpen(
+  /** @type {number} */ i,
+  /** @type {number} */ j,
+  /** @type {number} */ di,
+  /** @type {number} */ dj,
+) {
+  const { reach } = LATTICE,
+    look = () => stepOpen(spot(i), spot(j), spot(i + di), spot(j + dj), !!di && !!dj);
+  if (Math.abs(i) > reach || Math.abs(j) > reach) return look();
+  const k = (j + reach) * SIDE + i + reach,
+    d = (di + 1) * 3 + dj + 1,
+    bit = 1 << (d > 4 ? d - 1 : d);
+  if (!(steps[k] & bit)) steps[k] |= look() ? bit | (bit << 8) : bit;
+  return !!(steps[k] & (bit << 8));
 }

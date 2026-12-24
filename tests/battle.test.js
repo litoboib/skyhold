@@ -94,9 +94,14 @@ module.exports = {
       eq(faces.before, ['', '', ''], 'empty circles while the art loads');
       eq(faces.immediate.filter(Boolean).length, 0, 'the HUD never draws 3D faces synchronously');
       await page.waitForFunction(() => document.querySelectorAll('#rparty .pfc').length === 3);
+      // (The pictures themselves: each has an address of its own, whatever it shows.)
       const now = await page.evaluate(() =>
-        [...document.querySelectorAll('#rparty .por')].map(
-          p => p.querySelector('.pfc')?.style.backgroundImage || '',
+        Promise.all(
+          [...document.querySelectorAll('#rparty .pfc')].map(async p => {
+            const url = p.style.backgroundImage.slice(5, -2),
+              bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+            return bytes.join();
+          }),
         ),
       );
       eq(new Set(now.filter(Boolean)).size, 3, 'three different faces');
@@ -844,4 +849,63 @@ module.exports = {
           'defenders, and circles out of reach',
         );
       }),
+  // The browser works a page's looks out anew for whatever is written to it, the same or not.
+  'the battle bars write to the page only what has changed': () =>
+    withPage({ seed: 'bars' }, async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        SET.t3d = false;
+        UI.busy = false;
+        fight(1);
+        cancelAnimationFrame(R.raf);
+        raidHud();
+        const eye = new MutationObserver(() => {}),
+          writes = () => {
+            raidHud();
+            return eye
+              .takeRecords()
+              .filter(m => m.type !== 'attributes' || m.attributeName === 'hidden')
+              .map(m => m.type + ' ' + (m.target.id || m.target.className || m.target.nodeName));
+          };
+        eye.observe(byId('raid'), {
+          childList: true,
+          characterData: true,
+          attributes: true,
+          subtree: true,
+        });
+        const same = writes();
+        raidToast('Something new');
+        return { same, changed: writes(), says: byId('rmsg').textContent };
+      });
+      eq(r.same, [], 'written though nothing changed');
+      ok(r.changed.length > 0 && r.says === 'Something new', JSON.stringify(r));
+    }),
+  'a message fades away with its words, not as an empty box, and is gone in the next battle': () =>
+    withPage({ seed: 'fades' }, async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        SET.t3d = false;
+        const box = () => [byId('rmsg').textContent, byId('rmsg').classList.contains('on')],
+          begin = () => {
+            UI.busy = false;
+            fight(1);
+            cancelAnimationFrame(R.raf);
+          };
+        begin();
+        raidToast('Well struck');
+        raidHud();
+        const shown = box();
+        R.msgT = 0;
+        raidHud();
+        const over = box();
+        raidClose();
+        begin();
+        R.msgT = 0;
+        raidHud();
+        return { shown, over, next: box() };
+      });
+      eq(r.shown, ['Well struck', true], 'shown');
+      eq(r.over, ['Well struck', false], 'fading');
+      ok(!r.next[0].includes('Well struck') && !r.next[1], 'the next battle: ' + r.next);
+    }),
 };

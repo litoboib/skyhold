@@ -5,11 +5,10 @@
 import { t } from './text.js';
 import { BLD, ROOMS } from './buildings.js';
 import { S, save } from './core.js';
-import { UI, fillPanel, qs } from './dom.js';
+import { UI, behindSkip, fillPanel, qs, turnShown, windowOver } from './dom.js';
 import { relLab, relV } from './relationships.js';
 import { mood } from './lodge.js';
 import { act } from './map.js';
-import { emit } from './hooks.js';
 import { freeChamps } from './wander.js';
 import { gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { I3, i3Dispose, i3Want } from './inside3d.js';
@@ -256,10 +255,6 @@ function inStep(dt) {
         s = (m.mine ? 120 : 60) * dt;
       m.pose = null;
       m.mv = true;
-      if (m.mine && (m.step = (m.step || 0) - dt) <= 0) {
-        emit('sound', 'woodStep');
-        m.step = 0.27;
-      }
       if (Math.abs(dx) > 1) m.flip = dx < 0;
       if (d <= s) {
         m.x = n.x;
@@ -287,7 +282,7 @@ function inLoop(t) {
   if (!IN) return;
   // Asked for first, so one bad frame cannot freeze the room.
   IN.raf = requestAnimationFrame(inLoop);
-  if (gfxSkip(t, IN.last)) return;
+  if (turnShown() || (windowOver() ? behindSkip(t, IN.last) : gfxSkip(t, IN.last))) return;
   const dt = Math.min(0.05, IN.last ? (t - IN.last) / 1000 : 0);
   IN.last = t;
   inStep(dt);

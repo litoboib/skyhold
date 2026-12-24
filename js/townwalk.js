@@ -5,7 +5,7 @@
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
 import { S, allC, save } from './core.js';
-import { UI, byId, fillPanel } from './dom.js';
+import { UI, behindSkip, byId, fillPanel, turnShown, windowOver } from './dom.js';
 import { wxNow } from './weather.js';
 import { relLab, relV } from './relationships.js';
 import { mood } from './lodge.js';
@@ -382,12 +382,12 @@ function twLoop(now) {
   // The next frame is asked for first, so one bad frame can never stop the town for good
   // (that left whatever was last on screen, such as a flat blue picture, frozen there).
   TW.raf = requestAnimationFrame(twLoop);
-  if (gfxSkip(now, TW.last)) return;
+  if (windowOver() ? behindSkip(now, TW.last) : gfxSkip(now, TW.last)) return;
   const dt = Math.min(0.05, TW.last ? (now - TW.last) / 1000 : 0);
   TW.last = now;
   const ins = document.getElementById('inside');
   // If drawing fails, 3D is switched off and the Town shows its map (js/town3d.js).
-  if (!UI.busy && (!ins || ins.hidden) && !document.hidden) {
+  if (!UI.busy && (!ins || ins.hidden) && !document.hidden && !turnShown()) {
     t3Safe(() => sqFrame(dt));
     // (Its time starts once it can be read: not while the loading screen lies over it.)
     if (SQ.scene && SQ.loaded >= SQ.loading && TW.note && (TW.note.left -= dt) <= 0) {

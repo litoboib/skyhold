@@ -22,7 +22,8 @@ import { R, maybeDefend } from './raid.js';
 import { skipDays } from './portal.js';
 import { oneWindow } from './onewindow.js';
 import { trip, tripTick, watching } from './trip.js';
-import { t3Ensure } from './town3d.js';
+import { artIn, t3Ensure, t3Want } from './town3d.js';
+import { townAhead } from './square3dbuild.js';
 import { draw } from './ui.js';
 import { askReset } from './ask.js';
 import { clockHeld, clockPause, worldNow } from './clock.js';
@@ -81,8 +82,17 @@ applyAnimSetting();
 oneWindow();
 setS(load() || fresh());
 // The 3D art loads while the player is still in the lobby, so the town opens in 3D at once.
-if (S.started || S.champs.length)
-  (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => t3Ensure(), { timeout: 2000 });
+// So do the town's own models, also for a player who has no town yet.
+(window.requestIdleCallback || (f => setTimeout(f, 300)))(
+  () => {
+    if (S.started || S.champs.length) t3Ensure();
+    if (!t3Want()) return;
+    // The packed art first, on its own: nothing in 3D can start without it. (Should it not come, the
+    // town says so once it is opened.)
+    artIn().then(townAhead, () => {});
+  },
+  { timeout: 2000 },
+);
 // A word to the player in the lobby.
 function lobbyNote(line) {
   const n = byId('lnote');
@@ -217,7 +227,10 @@ setInterval(() => {
   if (!document.hidden && !RUN.closed && turnShown()) worldNow();
 }, 1000);
 // The town's hours: production, happiness and the dungeon's own clock.
-const hours = () => [checkBreak(), hapTick()].some(Boolean);
+const hours = () => [checkBreak(), hapTick()].some(Boolean),
+  weather = () => wxNow().k + wxNow().phase;
+// (Known from the start, or the page was drawn anew half a minute in, from under a finger.)
+let shown = weather();
 setInterval(() => {
   if (document.hidden || RUN.closed) return;
   worldNow();
@@ -232,10 +245,8 @@ setInterval(() => {
   }
   if (UI.busy) return;
   const news = hours();
-  const wq = wxNow(),
-    wkey = wq.k + wq.phase;
-  if (news || UI.tab === 'wild' || wkey !== window._wk) {
-    window._wk = wkey;
+  if (news || UI.tab === 'wild' || weather() !== shown) {
+    shown = weather();
     draw();
     maybeDefend();
   } else
@@ -246,10 +257,12 @@ setInterval(() => {
 // The trip into the Mist carries on while the player is in town (js/trip.js).
 setInterval(() => {
   if (document.hidden || RUN.closed) return;
-  const home = allC().length;
+  const home = allC().length,
+    out = !!trip();
   tripTick();
-  // Someone fell out there: no screen goes on showing them.
-  if (allC().length !== home) draw();
+  // Someone fell out there: no screen goes on showing them. And once the party is home, what they
+  // brought shows, and nobody is said to be out.
+  if (allC().length !== home || (out && !trip())) draw();
 }, 500);
 // With nobody left alive the days fly by, until the portal brings someone (js/portal.js).
 setInterval(() => {

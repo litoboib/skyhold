@@ -12,7 +12,8 @@
 //   'raid:hud', full      a battle's numbers changed: refresh its buttons and bars
 //   'raid:open'           a battle (or dungeon) begins: show its screen
 //   'raid:close'          it is over: take its screen and 3D view down
-//   'fx', kind, ...args   a flourish in a battle ('hit', 'lunge', 'burst', 'shake'; js/fx.js)
+//   'fx', kind, ...args   a flourish in a battle ('hit', 'lunge', 'burst', 'slam',
+//                         'shake'; js/fx.js, js/hitfx.js)
 //   'mist:step'           one step of a trip into the Mist is over (js/mistrecovery.js saves it)
 //   'trip:home'           a trip into the Mist has ended (its report is S.tripReport)
 /** @type {Record<string, Function[]>} */

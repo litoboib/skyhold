@@ -33,7 +33,7 @@ import { accOf, elInfo } from './combat.js';
 import { matsHtml } from './map.js';
 import { wishHtml } from './wishview.js';
 import { heroOf, heroTag } from './hero.js';
-import { figPic, figWhenReady } from './fig3d.js';
+import { figLater, figWhenReady } from './fig3d.js';
 import { flatFace } from './flatface.js';
 import { t3Want } from './town3d.js';
 import { taxLine, taxTag } from './taxview.js';
@@ -59,12 +59,14 @@ import {
 // A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
 // their 3D figure (fig3d.js), or without 3D a drawn one (flatface.js), else their role's sign
 // while the 3D art loads.
-const redrawCards = () => UI.tab === 'units' && draw();
+// (Only while a card still shows that sign: cards drawn since the art came have their pictures, and
+// drawing them anew would take them from under a finger.)
+const redrawCards = () => UI.tab === 'units' && document.querySelector('#units .csign') && draw();
 /** @param {Champion} c */
 export function cardPic(c) {
   const own =
       (c.legend && LEG[c.legend] && LEG[c.legend].img) || PORTRAIT[c.cls || ''] || PORTRAIT[c.role],
-    src = own || figPic(c) || flatFace(c, true);
+    src = own || figLater(c) || flatFace(c, true);
   if (!src) figWhenReady(redrawCards);
   return src
     ? `<img class="${own ? 'art' : t3Want() ? 'fig' : 'flat'}" src="${src}" alt="">`

@@ -2,7 +2,7 @@
 // buildings that fade while they stand between the camera and your champion.
 
 import { clearSigns } from './square3dnight.js';
-import { inSight, shadeSeen } from './shade3d.js';
+import { inSight, shadeOwn, shadeSeen } from './shade3d.js';
 import { SQ } from './square3d.js';
 
 // The small things that stand all over town. The graphics chip draws every one of a kind in one go
@@ -27,6 +27,7 @@ export function crowdAdd(scene, model, placed) {
       m.frustumCulled = false; // (crowdDraw picks which copies are in view)
       m.onBeforeShadow = () => (m.count = c.now.length);
       m.onBeforeRender = () => (m.count = c.seen);
+      shadeOwn(m);
       scene.add(m);
       return m;
     }),

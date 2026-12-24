@@ -44,12 +44,12 @@ export function raidDps(u, aggro, only) {
       const near = aggro.filter(g => rdist(g, u) < k.range);
       if (near.length < (force ? 1 : 2)) continue;
       near.forEach(g => hit(g, k.pow));
-      R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.3, col: '#ff6b5a' });
+      R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.3, col: '#ff6b5a', as: 'cleave' });
     } else if (k.type === 'volley') {
       const g = raidNearestGob(u, aggro, reach);
       if (!g || aggro.filter(o => rdist(o, g) < k.range).length < (force ? 1 : 3)) continue;
       aggro.filter(o => rdist(o, g) < k.range && raidShotLands(u, o)).forEach(o => hit(o, k.pow));
-      R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c' });
+      R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c', as: 'volley' });
     } else if (k.type === 'bleed') {
       const g = aggro
         .filter(
@@ -67,7 +67,7 @@ export function raidDps(u, aggro, only) {
         next: 1,
         from: u,
       });
-      R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.4, col: '#b3122a' });
+      R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.4, col: '#b3122a', as: 'rend' });
     } else if (k.type === 'vanish') {
       const hunters = aggro.filter(g => g.tgt === u);
       if (!force && hunters.length < 2 && u.hp / u.max > 0.5) continue;
@@ -127,6 +127,24 @@ export function raidDps(u, aggro, only) {
   }
   return false;
 }
+// Seconds from a spell's cast until it hurts: just before its bolt (0.25 seconds in the air) is there.
+const SPELL_LANDS = 0.2;
+// The spells whose bolts have now reached their monsters do their work (called every battle step).
+export function raidLand() {
+  const due = (R.landing || []).filter(l => l.at <= R.t);
+  if (!due.length) return;
+  R.landing = R.landing.filter(l => l.at > R.t);
+  for (const { u, g, dmg, dot, slow, mark } of due) {
+    // (The mark on the ground shows even where every monster dodged.)
+    if (mark) R.fx.push({ k: 'ring', x: g.x, y: g.y, t: 0.45, as: 'spell', ...mark });
+    else if (!g.dead) {
+      raidHurtGob(g, dmg, u, '');
+      if (g.dead) continue;
+      if (dot) g.dots = (g.dots || []).concat(dot);
+      if (slow) g.slow = Math.max(g.slow, slow);
+    }
+  }
+}
 // A mage casts the strongest ready spell from their elemental path that fits the fight.
 export function raidMage(u, aggro, only) {
   if (u.scd > 0) return false;
@@ -136,11 +154,17 @@ export function raidMage(u, aggro, only) {
   const ready = magePath(u.c)
     .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
     .reverse();
-  // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own.
-  const hit = (g, p) => {
-    if (!raidShotLands(u, g)) return false;
-    raidHurtGob(g, Math.max(1, u.atk * p * em(g) * RAID.heroDmg), u, 'crit');
-    return true;
+  // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own. One that
+  // does not is hurt as the bolt reaches it (raidLand); more: what else the spell leaves on it.
+  const hit = (g, p, more = {}) => {
+    if (raidShotLands(u, g))
+      (R.landing ||= []).push({
+        at: R.t + SPELL_LANDS,
+        u,
+        g,
+        dmg: Math.max(1, u.atk * p * em(g) * RAID.heroDmg),
+        ...more,
+      });
   };
   const col = RELEM[el] || '#fff';
   for (const sp of ready) {
@@ -152,18 +176,17 @@ export function raidMage(u, aggro, only) {
     if (sp.type === 'dot') {
       if (!force && (g.dots || []).some(d => d.id === sp.n)) continue;
       // A dodged spell leaves no burn behind.
-      if (hit(g, 1))
-        g.dots = (g.dots || []).concat({
+      hit(g, 1, {
+        dot: {
           id: sp.n,
           amt: u.atk * sp.pow * em(g) * RAID.heroDmg,
           left: sp.dur,
           next: 1,
           from: u,
-        });
-    } else if (sp.type === 'volley' || sp.type === 'slow') {
-      group.forEach(o => {
-        if (hit(o, sp.pow) && sp.type === 'slow') o.slow = Math.max(o.slow, sp.dur);
+        },
       });
+    } else if (sp.type === 'volley' || sp.type === 'slow') {
+      group.forEach(o => hit(o, sp.pow, sp.type === 'slow' ? { slow: sp.dur } : {}));
     } else if (sp.type === 'chain') {
       const hitList = [g];
       let cur = g;
@@ -181,7 +204,11 @@ export function raidMage(u, aggro, only) {
       hitList.forEach(o => hit(o, sp.pow));
     } else continue;
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col });
-    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: Math.max(20, sp.range || 20), t: 0.45, col });
+    (R.landing ||= []).push({
+      at: R.t + SPELL_LANDS,
+      g,
+      mark: { r: Math.max(20, sp.range || 20), col, el },
+    });
     u.mp -= sp.mp;
     u.hcd[sp.n] = sp.cd;
     u.scd = 1;
@@ -204,11 +231,11 @@ function raidSupport(u, aggro) {
         R.fx.push({ k: 'ring', x: o.x, y: o.y, r: 18, t: 0.6, col: '#9fc4ff' });
       });
     else R.buff[k] = SUPPORT.time;
-    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 120, t: 0.6, col: '#ffd34d' });
+    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 120, t: 0.6, col: '#ffd34d', as: k });
   } else {
     R.debuff[k] = SUPPORT.time;
     const g = raidNearestGob(u, aggro) || u;
-    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 140, t: 0.6, col: '#a77be0' });
+    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 140, t: 0.6, col: '#a77be0', as: k, foe: true });
   }
   u.tag = k;
   return true;
@@ -298,7 +325,7 @@ export function raidTaunt(u, aggro, force) {
     g.tgt = u;
     g.threat.set(u, (g.threat.get(u) || 0) + 50);
   });
-  R.fx.push({ k: 'ring', x: u.x, y: u.y, r: RAID.tauntR, t: 0.6, col: '#ffb347' });
+  R.fx.push({ k: 'ring', x: u.x, y: u.y, r: RAID.tauntR, t: 0.6, col: '#ffb347', as: 'taunt' });
   u.tag = t('raid.tag.taunt');
   u.tagT = 1.2;
   u.mp -= R2.mp;

@@ -2,11 +2,11 @@
 // the owner's models that take their places as they are downloaded (behind a loading screen).
 
 import { t } from './text.js';
-import { have } from './core.js';
+import { S, have } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { ROWS, CARTS, TERRACE } from './stonebridge.js';
 import { DRAWN, STAIRS, heightAt } from './stonebridgeground.js';
-import { GFX_VIEWS, T3, gfxLight, t3Free } from './town3d.js';
+import { GFX_VIEWS, T3, gfxLight, paceRest, t3Free } from './town3d.js';
 import { homeDetails, streetCargo } from './square3dworks.js';
 import { nightAdd, nightClear } from './square3dnight.js';
 import { placeMatrix, sbPlaces } from './square3dplaces.js';
@@ -22,7 +22,9 @@ import {
 } from './square3dground.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
+import { UI } from './dom.js';
 import { squeeze, SQUEEZE } from './squeeze3d.js';
+import { standsStill } from './shade3d.js';
 import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
@@ -35,6 +37,98 @@ function townUrl(/** @type {string} */ name) {
   if (w.SKYHOLD_PACKS) return w.SKYHOLD_PACKS['town-' + name] || null;
   if (typeof __BUILD__ !== 'undefined') return null;
   return 'assets/packs/town-' + name + '.glb';
+}
+
+// ---------- the models' files ----------
+// Six come at a time, the nearest to your champion first: on a slow connection the line is all one
+// has, and thirty at once kept the fountain waiting for a guild at the other end of town.
+const LINES = 6;
+/** @type {Record<string, Promise<ArrayBuffer>>} */
+const files = {}; // those here or on their way, until the town has them
+let lines = 0;
+/** @type {{ far: () => number, go: () => void }[]} */
+const waiting = [];
+function nextFile() {
+  while (lines < LINES && waiting.length) {
+    let k = 0;
+    waiting.forEach((w, i) => w.far() < waiting[k].far() && (k = i));
+    lines++;
+    waiting.splice(k, 1)[0].go();
+  }
+}
+/**
+ * One model's file, asked for once. far: how long it may wait for others, as units from your
+ * champion (the champions' own models, js/town3d.js, take their place in the same line).
+ * @param {string} name @param {string} url @param {() => number} far
+ */
+function artFile(name, url, far) {
+  return (files[name] ||= new Promise((ok, no) => {
+    waiting.push({
+      far,
+      go: async () => {
+        const free = () => {
+          free.done ||= (lines--, nextFile(), true);
+        };
+        free.done = false;
+        // (a file that hangs does not keep the others waiting)
+        setTimeout(free, SQV.wait);
+        try {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error('status ' + r.status);
+          ok(await r.arrayBuffer());
+        } catch (e) {
+          delete files[name]; // (asked for again the next time)
+          no(e);
+        }
+        free();
+      },
+    });
+    queueMicrotask(nextFile); // (once all that are wanted now are in line)
+  }));
+}
+/** The same, for whoever uses it now: it is not held any longer. */
+export async function takeFile(
+  /** @type {string} */ name,
+  /** @type {string} */ url,
+  /** @type {() => number} */ far,
+) {
+  const file = await artFile(name, url, far);
+  delete files[name];
+  return file;
+}
+// Which models stand where, by kind (js/stonebridgeplaces.js, and the houses in rows).
+function townKinds() {
+  const byKind = /** @type {Record<string, number[][]>} */ ({});
+  for (const [name, ...m] of PLACES.placed) (byKind[name] = byKind[name] || []).push(m);
+  for (const [x, z, yaw, k] of ROWS) {
+    const c = Math.cos(yaw) * k,
+      s = Math.sin(yaw) * k,
+      y = -PLACES.models['house-a'].box[1] * k;
+    byKind['house-a'].push([c, 0, -s, 0, k, 0, s, 0, c, x, y, z]);
+  }
+  return byKind;
+}
+const FIXTURES = ['portal', 'barracks'];
+// How far a model's nearest copy stands from your champion now.
+function farFrom(/** @type {string} */ name, /** @type {Record<string, number[][]>} */ byKind) {
+  if (name === 'portal') return 0;
+  if (name === 'barracks') return S.plots?.some(p => p && p.k === name) ? 0 : Infinity;
+  const at = KEEPERS.find(k => k.model === name)?.at || name;
+  return Math.min(...byKind[at].map(m => Math.hypot(m[9] - SQ.x, m[11] - SQ.z)));
+}
+/** Fetches the town's models while the player is still on the start screen. */
+export async function townAhead() {
+  const byKind = townKinds(),
+    names = [...Object.keys(byKind), ...FIXTURES, ...KEEPERS.map(k => k.model)].filter(townUrl);
+  // (A town that is open already has asked for them all.)
+  if (!SQ.scene)
+    await Promise.allSettled(
+      names.map(n =>
+        artFile('town-' + n, /** @type {string} */ (townUrl(n)), () => farFrom(n, byKind)),
+      ),
+    );
+  // The app's helper starts its own work now, no longer in the way (scripts/build.js).
+  window.dispatchEvent(new Event('skyhold:models'));
 }
 
 // Moves the square's water and light, once it is built (squareLife, js/square3dlife.js).
@@ -98,6 +192,9 @@ export function sqBuild() {
     stone,
   );
   front.position.y = T.height / 2;
+  // The ground last of all that is solid, the highest first: what stands on it hides much of it, and
+  // the chip then never paints the dots behind (before the line round whom you talk to, at 1).
+  [top, square, ground].forEach((o, i) => (o.renderOrder = 0.5 + i / 10));
   scene.add(ground, square, top, front);
   for (const b of [T.from, T.to]) {
     const len = R - T.edge,
@@ -136,28 +233,9 @@ export function sqBuild() {
   // Every building, stall, tree and lamp: a grey shape the size of its model until the model
   // arrives (one shape a kind, so each can go when its model comes).
   SQ.standIns = {};
-  const byKind = /** @type {Record<string, number[][]>} */ ({});
-  for (const [name, ...m] of PLACES.placed) (byKind[name] = byKind[name] || []).push(m);
+  const byKind = townKinds();
   streetCargo(scene, CARTS);
   homeDetails(scene, ROWS);
-  for (const [x, z, yaw, k] of ROWS) {
-    const c = Math.cos(yaw) * k,
-      s = Math.sin(yaw) * k;
-    byKind['house-a'].push([
-      c,
-      0,
-      -s,
-      0,
-      k,
-      0,
-      s,
-      0,
-      c,
-      x,
-      -PLACES.models['house-a'].box[1] * k,
-      z,
-    ]);
-  }
   for (const [name, list] of Object.entries(byKind)) {
     if (/^stair-/.test(name)) continue;
     const b = PLACES.models[name].box,
@@ -203,12 +281,11 @@ export function sqBuild() {
 // Downloads the owner's models (where there are any) and puts each in all its places.
 function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
   const names = Object.keys(byKind).filter(n => townUrl(n)),
-    fixtures = ['portal', 'barracks'].filter(n => townUrl(n)),
+    fixtures = FIXTURES.filter(n => townUrl(n)),
     keepers = KEEPERS.filter(k => townUrl(k.model) && byKind[k.at]);
   SQ.loading = names.length + keepers.length + fixtures.length;
-  SQ.loaded = 0;
-  sqLoadShow();
-  if (!SQ.loading) return;
+  SQ.loaded = SQ.near = SQ.nearLoaded = 0;
+  if (!SQ.loading) return sqLoadShow();
   const loader = new THREE.GLTFLoader();
   loader.setMeshoptDecoder(THREE.MeshoptDecoder);
   // Pictures through image elements, as for the champions' models (js/town3d.js).
@@ -218,8 +295,9 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
   });
   const scene = SQ.scene,
     stairs = { 'stair-grand': false, 'stair-small': false },
-    done = () => {
+    done = (/** @type {boolean} */ near) => {
       SQ.loaded++;
+      if (near) SQ.nearLoaded++;
       sqLoadShow();
     };
   // One model a frame: packing its pictures (js/squeeze3d.js) takes a moment, and many at once would
@@ -230,26 +308,37 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
     (queue = queue.then(
       () =>
         new Promise(ok => {
-          if (SQUEEZE.why) return ok();
-          requestAnimationFrame(() => ok());
-          setTimeout(ok, 100);
+          const go = () => {
+            if (SQUEEZE.why) return ok();
+            // (In a battle the phone has enough to do, and nobody sees the town: it waits.)
+            if (UI.busy) return void setTimeout(go, 250);
+            requestAnimationFrame(() => ok());
+            setTimeout(ok, 100);
+          };
+          go();
         }),
     ));
-  // The loading screen waits for each model, but not for ever: one that is late (a slow
-  // connection) takes its grey shape's place whenever it comes.
-  const fetchIn = (/** @type {string} */ name, /** @type {(g: any) => void} */ put) =>
-    Promise.race([
-      loader
-        .loadAsync(/** @type {string} */ (townUrl(name)))
+  // The loading screen waits for each model that can be seen from where your champion stands, but not
+  // for ever: one that is late (a slow connection) takes its grey shape's place whenever it comes, as
+  // do those further off.
+  const fetchIn = (/** @type {string} */ name, /** @type {(g: any) => void} */ put) => {
+    const far = () => farFrom(name, byKind),
+      near = far() < SQV.near;
+    if (near) SQ.near++;
+    return Promise.race([
+      takeFile('town-' + name, /** @type {string} */ (townUrl(name)), far)
+        .then(file => loader.parseAsync(file, ''))
         .then(async (/** @type {any} */ g) => {
           await turn();
           if (SQ.scene === scene) put(g);
+          paceRest(); // (the wait for it says nothing about the device)
         })
         .catch((/** @type {any} */ e) =>
           console.warn('Town model ' + name + ' failed to load:', e),
         ),
       new Promise(ok => setTimeout(ok, SQV.wait)),
-    ]).then(done);
+    ]).then(() => done(near));
+  };
   for (const name of [...names, ...fixtures])
     fetchIn(name, g => {
       const fixture = fixtures.includes(name);
@@ -282,6 +371,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         o.matrix.copy(placeMatrix(m));
         o.matrixWorldNeedsUpdate = true;
         scene.add(o);
+        standsStill(o);
         registerPlace(o, name);
         nightAdd(o, name);
         placed.push(o);
@@ -302,18 +392,19 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       }
     });
   for (const k of keepers) fetchIn(k.model, g => sqKeeper(k, g, byKind[k.at][0]));
+  sqLoadShow(); // (how many it waits for is known only now)
 }
-// The loading screen: shown until every model has come (or given up on).
+// The loading screen: shown until every model near your champion has come (or been given up on).
 export function sqLoadShow() {
   const box = SQ.host && SQ.host.querySelector('#sqload');
   if (!box) return;
-  const waiting = SQ.loaded < SQ.loading;
-  box.hidden = !waiting;
-  if (!waiting) return;
+  const wait = SQ.nearLoaded < SQ.near;
+  box.hidden = !wait;
+  if (!wait) return;
   /** @type {HTMLElement} */ (box.querySelector('#sqloadn')).textContent = t('sq.loaded', {
-    n: SQ.loaded,
-    all: SQ.loading,
+    n: SQ.nearLoaded,
+    all: SQ.near,
   });
   /** @type {HTMLElement} */ (box.querySelector('s')).style.width =
-    Math.round((SQ.loaded / SQ.loading) * 100) + '%';
+    Math.round((SQ.nearLoaded / SQ.near) * 100) + '%';
 }

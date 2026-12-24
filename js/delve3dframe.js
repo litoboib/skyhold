@@ -13,12 +13,24 @@ import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { raidUnitMarks } from './raiddraw.js';
 import { DCELL, delveSeen } from './delve.js';
-import { districtBanner, fxJolt, fxTick } from './fx.js';
+import { districtBanner, fxDraw, fxJolt, fxTick } from './fx.js';
+import {
+  boltMark,
+  buffMotes,
+  clawMark,
+  dustPuff,
+  fallMarks,
+  hitGlints,
+  hitNumbers,
+  ringMark,
+  slashMark,
+  woundMarks,
+} from './hitfx.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
 import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
-import { d3Figures } from './delve3dfig.js';
+import { d3Figures, d3Places } from './delve3dfig.js';
 import { d3Adorn } from './delve3dpaint.js';
 
 export function d3Draw() {
@@ -148,8 +160,15 @@ export function d3Draw() {
   d3Fires(view);
   d3Decal(look);
   // (three.js would work out everything's place while drawing: too late for what champions wear)
-  view.scene.updateMatrixWorld();
+  d3Places();
   d3Adorn(view.trinkets, view.figs.values(), view.cam);
+  // Every shader the battle needs is asked for at once, so that the phone builds them side by side
+  // and not one after another as each thing is first drawn (nor in the middle of the fight, for a
+  // heal's glow or a ring on the ground).
+  if (!view.warm) {
+    view.warm = true;
+    T3.ren.compile(view.scene, view.cam);
+  }
   T3.ren.render(view.scene, view.cam);
   t3Verify();
   d3Overlay(W, H);
@@ -311,18 +330,11 @@ function d3Marks(x) {
   R.units.forEach(u => !u.dead && raidUnitMarks(x, u, hv));
   R.fx.forEach(f => {
     if (f.k === 'sweep') return raidDrawSweep(x, f);
-    if (f.k !== 'ring') return;
-    x.strokeStyle = f.col;
-    x.globalAlpha = Math.min(1, f.t * 2);
-    x.lineWidth = 3;
-    x.beginPath();
-    x.arc(f.x, f.y, f.r * (1.2 - f.t), 0, 7);
-    x.stroke();
-    x.globalAlpha = 1;
+    if (f.k === 'ring') ringMark(x, f);
   });
 }
 // Over the screen: health bars, the leader's mark, damage numbers, spells in flight, sparks
-// and blood, the rally glow and a vignette.
+// and blood, and a vignette.
 function d3Overlay(W, H) {
   have(D3);
   const cv = /** @type {HTMLCanvasElement} */ (byId('rcv')),
@@ -382,6 +394,9 @@ function d3Overlay(W, H) {
       x.stroke();
     }
     bar(p, 30, u.hp / u.max, u.hp / u.max > 0.35 ? '#4fd17a' : '#e0402a');
+    const mid = scr(u.x, 0.7, u.y);
+    woundMarks(x, u, { x: p.x - 15, y: p.y }, mid);
+    buffMotes(x, u, mid);
     if (u.sh > 0) {
       x.fillStyle = '#9fc4ff';
       x.fillRect(p.x - 15, p.y - 4, 30 * Math.min(1, u.sh / u.max), 2);
@@ -407,7 +422,10 @@ function d3Overlay(W, H) {
       p = scr(g.x, h, g.y);
     shown.push({ o: g, p, foot: scr(g.x, 0, g.y), mid: scr(g.x, h / 2, g.y) });
     if (!p.ok) return;
-    if (g.aggro && g.hp < g.max) bar(p, g.boss ? 40 : 24, g.hp / g.max, '#d33');
+    const wide = g.boss ? 40 : 24;
+    const hurt = g.aggro && g.hp < g.max;
+    if (hurt) bar(p, wide, g.hp / g.max, '#d33');
+    woundMarks(x, g, hurt ? { x: p.x - wide / 2, y: p.y } : null, scr(g.x, h * 0.45, g.y));
     if (g.taunt > 0) {
       x.font = 'bold 14px sans-serif';
       x.fillStyle = '#ffb347';
@@ -430,76 +448,37 @@ function d3Overlay(W, H) {
             : hy - ((f.y2 - f.y) / (rdist({ x: f.x, y: f.y }, { x: f.x2, y: f.y2 }) || 1)) * 16,
         ),
         b = scr(f.k === 'beam' ? f.x2 : hx, 0.75, f.k === 'beam' ? f.y2 : hy);
-      x.strokeStyle =
-        f.k === 'beam' ? 'rgba(125,255,168,.75)' : f.k === 'arrow' ? '#efe4c8' : f.col;
-      x.lineWidth = f.k === 'bolt' ? 5 : 2.5;
+      if (f.k === 'bolt') return boltMark(x, a, b, f.col);
+      x.strokeStyle = f.k === 'beam' ? 'rgba(125,255,168,.75)' : '#efe4c8';
+      x.lineWidth = 2.5;
       x.lineCap = 'round';
-      if (f.k === 'bolt') {
-        x.shadowColor = f.col;
-        x.shadowBlur = 12;
-      }
       x.beginPath();
       x.moveTo(a.x, a.y);
       x.lineTo(b.x, b.y);
       x.stroke();
-      x.shadowBlur = 0;
     } else if (f.k === 'slash' || f.k === 'claw') {
-      const p = scr(f.x, 0.6, f.y);
-      x.strokeStyle = f.k === 'slash' ? 'rgba(255,255,255,.9)' : 'rgba(255,90,70,.85)';
-      x.lineWidth = f.k === 'slash' ? 3 : 2;
-      if (f.k === 'slash') {
-        x.beginPath();
-        x.ellipse(p.x, p.y, 20, 12, 0, f.a - 1, f.a + 1);
-        x.stroke();
-      } else
-        for (let i = -1; i <= 1; i++) {
-          x.beginPath();
-          x.moveTo(p.x - 9 + i * 5, p.y - 9);
-          x.lineTo(p.x + 5 + i * 5, p.y + 7);
-          x.stroke();
-        }
+      const p = scr(f.x, 0.7, f.y);
+      if (f.k === 'slash') slashMark(x, p.x, p.y, f.a, f.t / 0.2, 1.2);
+      else clawMark(x, p.x, p.y, f.t / 0.15, 1.1);
     } else if (f.k === 'heal') {
       const p = scr(f.x, 1.1, f.y);
       if (p.ok) drawHeal(x, p.x, p.y, f.t);
-    } else if (f.k === 'puff') {
-      const p = scr(f.x, 0.4, f.y);
-      x.fillStyle = `rgba(200,200,190,${f.t * 0.8})`;
-      x.beginPath();
-      x.arc(p.x, p.y, 24 * (1 - f.t), 0, 7);
-      x.fill();
+    } else if (f.k === 'ring') fallMarks(x, f, scr);
+    else if (f.k === 'puff') {
+      const p = scr(f.x, 0.2, f.y);
+      dustPuff(x, p.x, p.y, f.t, 1.3);
     }
   });
-  // Sparks and blood (js/fx.js).
-  (R.parts || []).forEach(q => {
-    const p = scr(q.x, 0.55, q.y);
-    x.globalAlpha = Math.max(0, 1 - q.t / q.life);
-    x.fillStyle = q.c;
-    x.fillRect(p.x - q.s * 0.7, p.y - q.s * 0.7, q.s * 1.4, q.s * 1.4);
-  });
-  x.globalAlpha = 1;
+  // Sparks and blood (js/fx.js), and the glint of each blow.
+  fxDraw(x, q => scr(q.x, 0.55, q.y), 1.4);
+  hitGlints(x, scr);
   const contract = contractTarget(R);
   if (contract) {
     const p = scr(contract.x, 0, contract.y);
     if (p.ok && p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H + 70)
       contractBeacon(x, contract, p.x, p.y, R.t, Math.min(72, Math.max(20, p.y - 24)));
   }
-  // Damage numbers; crits pop in large.
-  R.txt.forEach(t => {
-    const p = scr(t.x, 1.3, t.y);
-    x.font = t.big
-      ? `900 ${Math.round(17 + Math.max(0, t.t - 0.6) * 34)}px sans-serif`
-      : 'bold 13px sans-serif';
-    x.globalAlpha = Math.min(1, t.t * 2);
-    x.fillStyle = '#000';
-    x.fillText(t.s, p.x + 1, p.y + 1);
-    x.fillStyle = t.col;
-    x.fillText(t.s, p.x, p.y);
-  });
-  x.globalAlpha = 1;
-  if (Object.values(R.buff).some(b => b > 0)) {
-    x.fillStyle = 'rgba(255,211,77,.07)';
-    x.fillRect(0, 0, W, H);
-  }
+  hitNumbers(x, t => scr(t.x, 1.3, t.y), 13 * (SET.ts || 1));
   if (D3.sun) tfxVignette(x, 0, 0, W, H);
   else d3Mood(x, W, H, scr);
 }
@@ -530,20 +509,33 @@ function d3Mood(x, W, H, scr) {
     });
     x.globalCompositeOperation = 'source-over';
   }
-  // Cool, darker distance at the top of the screen; deep corners all round.
-  const top = x.createLinearGradient(0, 0, 0, H * 0.45);
+  const cv = x.canvas;
+  x.drawImage(edges(cv.width, cv.height), 0, 0, W, H);
+}
+// Cool, darker distance at the top of the screen; deep corners all round. Always the same, so it is
+// painted once, dot for dot, and only laid over the picture after that.
+/** @type {HTMLCanvasElement | undefined} */
+let edge;
+function edges(/** @type {number} */ w, /** @type {number} */ h) {
+  if (edge && edge.width === w && edge.height === h) return edge;
+  edge = document.createElement('canvas');
+  edge.width = w;
+  edge.height = h;
+  const x = ctx2d(edge),
+    top = x.createLinearGradient(0, 0, 0, h * 0.45);
   top.addColorStop(0, 'rgba(14,20,48,.45)');
   top.addColorStop(1, 'rgba(14,20,48,0)');
   x.fillStyle = top;
-  x.fillRect(0, 0, W, H * 0.45);
-  const cx = W / 2,
-    cy = H * 0.48,
-    r = Math.hypot(W, H) / 2,
+  x.fillRect(0, 0, w, h * 0.45);
+  const cx = w / 2,
+    cy = h * 0.48,
+    r = Math.hypot(w, h) / 2,
     v = x.createRadialGradient(cx, cy, r * 0.32, cx, cy, r);
   v.addColorStop(0, 'rgba(6,4,10,0)');
   v.addColorStop(1, 'rgba(6,4,10,.62)');
   x.fillStyle = v;
-  x.fillRect(0, 0, W, H);
+  x.fillRect(0, 0, w, h);
+  return edge;
 }
 // A tap on the screen as a level position: on a champion or monster when one is close to the
 // finger, else on the floor.

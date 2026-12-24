@@ -4,7 +4,7 @@
 import { t } from './text.js';
 import { PERS, WANDER } from './life.js';
 import { S, allC, rnd, vpick } from './core.js';
-import { UI } from './dom.js';
+import { UI, turnShown } from './dom.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
 import { SKINS } from './champions.js';
@@ -121,7 +121,7 @@ function walkLoop(t) {
   if (walkT && t - walkT < 1000 / 30 - 2) return;
   const dt = Math.min(0.1, walkT ? (t - walkT) / 1000 : 0);
   walkT = t;
-  if (!UI.busy && SET.anim !== false && !still.matches) {
+  if (!UI.busy && !turnShown() && SET.anim !== false && !still.matches) {
     walkStep(dt);
     isl.querySelectorAll('.wkr').forEach(b => {
       const w = WALK[(b.dataset.sel || '').slice(2)];

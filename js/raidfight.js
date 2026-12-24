@@ -17,7 +17,7 @@ import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
-import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
+import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -50,7 +50,7 @@ export function raidHurtGob(g, d, u, kind) {
       d *= 1.25;
       g.comboAt = R.t + 5;
       R.txt.push({ x: g.x, y: g.y - 34, s: t('raid.linked'), col: '#ffde78', big: true, t: 1 });
-      if (!R.auto) emit('sound', 'magic');
+      if (!R.auto) emit('sound', 'linked');
     }
     g.lastHit = { u, at: R.t };
   }
@@ -224,6 +224,7 @@ export function raidFall(u, say) {
   if (!u.clone || u.minion) raidToast(say);
   emit('fx', 'burst', u.x, u.y, '#9a948c', 14, 60);
   emit('fx', 'shake', 5);
+  if (!R.auto && (!u.clone || u.minion)) emit('sound', 'fallen');
   R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
 }
 // Monster w has noticed the party: it wakes with its own pack, and any sleeping monster standing
@@ -396,7 +397,7 @@ export function raidDodge() {
     u.order = null;
     u.cast = null;
     if (u === R.lead) R.dest = null;
-    emit('sound', 'magic');
+    emit('sound', 'dodge');
     return;
   }
   raidToast('No room to dodge');
@@ -499,6 +500,7 @@ export function raidStep(dt) {
     tickCamp(R, dt);
     tripMind(R, dt);
   }
+  raidLand();
   let aggro = raidAggro(),
     kills = R.killed;
   const fighting = aggro.length > 0,
@@ -805,7 +807,7 @@ export function raidStep(dt) {
       if (R.t >= zone.end) {
         g.windup = null;
         g.cd = g.mcd || R.mcd;
-        emit('fx', 'burst', zone.x, zone.y, '#f8b04c', 10, 90);
+        emit('fx', 'slam', zone.x, zone.y, zone.radius);
         const ail = g.boss && kindOf(g).inflict;
         for (const u of alive)
           if (!u.dead && rdist(u, zone) < zone.radius && dClear(g, u)) {
@@ -863,7 +865,7 @@ export function raidStep(dt) {
       g.warned = true;
       if (!R.auto) {
         raidToast('Leave the red circle or tap Dodge');
-        emit('sound', 'clash');
+        emit('sound', 'warn');
       }
     } else if (g.cd <= 0) {
       const K = kindOf(g);

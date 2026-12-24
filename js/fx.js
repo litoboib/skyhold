@@ -11,9 +11,14 @@ on('fx', (/** @type {string} */ k, /** @type {any[]} */ ...a) => {
   else if (k === 'lunge') fxLunge(a[0], a[1]);
   else if (k === 'burst') fxBurst(a[0], a[1], a[2], a[3], a[4], a[5]);
   else if (k === 'shake') fxShake(a[0]);
+  else if (k === 'slam') {
+    fxBurst(a[0], a[1], '#6d5a48', 14, 120);
+    fxShake(4);
+  }
 });
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
-const fxOn = () => !!R && !R.auto && SET.anim !== false && !STILL.matches;
+/** Whether a battle's flourishes play: watched, and with Animations on. */
+export const fxOn = () => !!R && !R.auto && SET.anim !== false && !STILL.matches;
 
 // A swing or shot: the attacker leans into it.
 export function fxLunge(o, t) {
@@ -21,13 +26,24 @@ export function fxLunge(o, t) {
   o.lgAt = R.t;
   o.lgA = Math.atan2(t.y - o.y, t.x - o.x);
 }
+// The last blow each one took: whether it was a big one, and when it killed. (Kept here and not on
+// them: a trip into the Mist is saved with everything on them.)
+/** @type {WeakMap<any, { big: boolean, fell: number | null }>} */
+const blows = new WeakMap();
+// The camera's nudge: which way, and for how long it has swung.
+const nudge = { a: 0, t: 0 };
 // A hit lands: the target is knocked back a touch, and sparks fly.
 export function fxHit(o, from, col, big) {
   if (!fxOn()) return;
   o.kbAt = R.t;
   o.kbA = from && from.x != null ? Math.atan2(o.y - from.y, o.x - from.x) : Math.random() * 7;
-  fxBurst(o.x, o.y - 6, col, big ? 10 : 5, big ? 110 : 70, o.kbA);
-  if (big) fxShake(3);
+  // The killing blow throws the body back (fxOffset).
+  blows.set(o, { big, fell: o.hp <= 0 ? R.t : null });
+  // Steel strikes a few hot sparks, and blood follows.
+  fxBurst(o.x, o.y - 6, '#ffd9a0', big ? 4 : 2, big ? 170 : 120, o.kbA);
+  fxBurst(o.x, o.y - 6, col, big ? 6 : 3, big ? 110 : 70, o.kbA);
+  // The camera feels only a heavy blow to one of the party, or a deep one to a boss.
+  if (big && (o.c || o.boss)) fxShake(2.5);
 }
 // A spray of particles, mostly away from the blow when a direction is given.
 export function fxBurst(x, y, col, n, spd, dir) {
@@ -42,7 +58,7 @@ export function fxBurst(x, y, col, n, spd, dir) {
       vx: Math.cos(a) * v,
       vy: Math.sin(a) * v - 20,
       t: 0,
-      life: 0.35 + Math.random() * 0.35,
+      life: 0.2 + Math.random() * 0.3,
       c: col,
       s: 2 + Math.random() * 2.5,
     });
@@ -50,13 +66,17 @@ export function fxBurst(x, y, col, n, spd, dir) {
   if (R.parts.length > 240) R.parts.splice(0, R.parts.length - 240);
 }
 export function fxShake(v) {
-  if (fxOn()) R.shake = Math.max(R.shake || 0, v);
+  if (!fxOn() || v <= (R.shake || 0)) return;
+  R.shake = v;
+  nudge.t = 0;
+  nudge.a = Math.random() * 7;
 }
-// The camera's shake this frame.
+// The camera's nudge this frame: one push that swings back and settles, never a rattle.
 export function fxJolt() {
   const s = R.shake || 0;
-  if (s < 0.2) return { x: 0, y: 0 };
-  return { x: (Math.random() - 0.5) * s * 2, y: (Math.random() - 0.5) * s * 2 };
+  if (s < 0.1 || !fxOn()) return { x: 0, y: 0 };
+  const k = s * Math.cos(nudge.t * 34);
+  return { x: Math.cos(nudge.a) * k, y: Math.sin(nudge.a) * k };
 }
 // Where to draw o this frame, relative to where it stands: lunge, knockback and a walking bob.
 export function fxOffset(o, walk) {
@@ -69,9 +89,17 @@ export function fxOffset(o, walk) {
     x += Math.cos(o.lgA) * k;
     y += Math.sin(o.lgA) * k;
   }
-  const q = (R.t - (o.kbAt ?? -9)) / 0.15;
+  if (o.dead) {
+    // Thrown back by the blow that killed it, and there it lies.
+    const at = blows.get(o)?.fell ?? null,
+      f = at === null ? 0 : Math.max(0, Math.min(1, (R.t - at) / 0.35)),
+      k = 11 * (1 - (1 - f) ** 3);
+    return { x: Math.cos(o.kbA || 0) * k, y: Math.sin(o.kbA || 0) * k };
+  }
+  const big = blows.get(o)?.big,
+    q = (R.t - (o.kbAt ?? -9)) / (big ? 0.2 : 0.15);
   if (q >= 0 && q < 1) {
-    const k = (1 - q) * 3.5;
+    const k = (1 - q) * (big ? 6 : 3.5);
     x += Math.cos(o.kbA) * k;
     y += Math.sin(o.kbA) * k;
   }
@@ -89,7 +117,8 @@ export function fxOffset(o, walk) {
 export function fxTick(dt) {
   if (R && R.speed) FALL.t += dt;
   if (!R) return;
-  R.shake = (R.shake || 0) * Math.pow(0.02, dt);
+  R.shake = (R.shake || 0) * Math.pow(0.0004, dt);
+  nudge.t += dt;
   (R.parts || []).forEach(p => {
     p.t += dt;
     p.x += p.vx * dt;
@@ -99,12 +128,38 @@ export function fxTick(dt) {
   });
   if (R.parts) R.parts = R.parts.filter(p => p.t < p.life);
 }
-export function fxDraw(x) {
-  (R.parts || []).forEach(p => {
-    x.globalAlpha = Math.max(0, 1 - p.t / p.life);
-    x.fillStyle = p.c;
-    x.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
-  });
+// Each is a streak along its flight, then a speck. at: where a spot of the level is on the
+// canvas (3D); size: its scale there.
+/** @param {CanvasRenderingContext2D} x @param {(q: any) => {x: number, y: number}} [at] */
+export function fxDraw(x, at = q => q, size = 1) {
+  if (!R.parts || !R.parts.length) return;
+  const base = x.getTransform();
+  let col = '',
+    turned = false;
+  for (const p of R.parts) {
+    const left = 1 - p.t / p.life;
+    if (left <= 0) continue;
+    const q = at(p);
+    x.globalAlpha = Math.min(1, left * 1.6);
+    if (col !== p.c) x.fillStyle = col = p.c;
+    if (left < 0.55) {
+      // Slowed down, it is only a speck.
+      if (turned) x.setTransform(base);
+      turned = false;
+      const s = p.s * 0.8 * size;
+      x.fillRect(q.x - s / 2, q.y - s / 2, s, s);
+      continue;
+    }
+    const v = Math.hypot(p.vx, p.vy) || 1,
+      long = p.s * (0.6 + v * 0.013) * size,
+      wide = p.s * 0.7 * size,
+      c = (base.a * p.vx) / v,
+      s = (base.a * p.vy) / v;
+    turned = true;
+    x.setTransform(c, s, -s, c, base.a * q.x + base.e, base.a * q.y + base.f);
+    x.fillRect(-long, -wide / 2, long, wide);
+  }
+  x.setTransform(base);
   x.globalAlpha = 1;
 }
 // Dust hanging in the air of the halls, seen only where light falls.

@@ -2,11 +2,13 @@
 // rooms, js/inside3d*.js): the one renderer, the art unpacked from js/assets3d.js and
 // assets/packs/, the camera's angle, the graphics quality and freeing graphics memory. Without
 // WebGL, or with "3D view" off in Settings, the town shows its map and battles are drawn flat.
-import { have } from './core.js';
+import { allC, have } from './core.js';
 import { UI, ctx2d } from './dom.js';
-import { t3RigClips } from './town3dfig.js';
+import { rigOf, t3RigClips } from './town3dfig.js';
 import { D3 } from './delve3d.js';
 import { I3 } from './inside3d.js';
+import { SQV } from './square3d.js';
+import { takeFile } from './square3dbuild.js';
 import { draw } from './ui.js';
 import { SET } from './settings.js';
 import { PACKS } from './packs.js';
@@ -16,7 +18,32 @@ import { squeeze } from './squeeze3d.js';
 export let T3 = null;
 export let t3Broken = false;
 export const t3Want = () =>
-  SET.t3d !== false && !t3Broken && !!window.THREE && typeof A3D !== 'undefined';
+  SET.t3d !== false && !t3Broken && !!window.THREE && (typeof A3D !== 'undefined' || !!artName());
+// In the installable app the packed art (js/assets3d.js) is a file of its own beside the page
+// (scripts/build.js names it), so the start screen need not wait for it.
+const artName = () =>
+  /** @type {{ SKYHOLD_ART?: string }} */ (/** @type {unknown} */ (window)).SKYHOLD_ART;
+/** @type {Promise<void> | null} */
+let art = null;
+/** Brings that file in, if it is not here. */
+export function artIn(tries = 3) {
+  return (art ||= new Promise((ok, no) => {
+    const get = () => {
+      const s = document.createElement('script');
+      s.src = artName() || '';
+      s.onload = () => ok();
+      // (a weak signal: twice more, a little later)
+      s.onerror = () => {
+        if (--tries > 0) return void setTimeout(get, 2000);
+        art = null; // (asked for again as the town opens: the signal may be back by then)
+        no(new Error('no 3D art'));
+      };
+      document.head.append(s);
+    };
+    if (typeof A3D !== 'undefined') ok();
+    else get();
+  }));
+}
 
 // ---------- freeing graphics memory ----------
 // The texture slots a material can use.
@@ -217,7 +244,8 @@ const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
 // hidden or the quality changed, and any behind the town's loading screen.
 export const GFX_PACE = { frames: 90, slow: 34, long: 250, rest: 20 };
 const pace = { n: 0, sum: 0, worst: 0, rest: GFX_PACE.rest, now: 0, last: 0 };
-const paceRest = () => Object.assign(pace, { n: 0, sum: 0, worst: 0, rest: GFX_PACE.rest });
+/** Starts counting afresh (also as each of the town's models comes in: js/square3dbuild.js). */
+export const paceRest = () => Object.assign(pace, { n: 0, sum: 0, worst: 0, rest: GFX_PACE.rest });
 document.addEventListener('visibilitychange', paceRest);
 export function gfxPace(gap) {
   if (!UI.gfxAdapt || SET.gfx || gfxAuto() === 'low' || gap <= 0) return;
@@ -404,7 +432,7 @@ function t3Create() {
     blank: 0,
     vNext: 0,
   };
-  t3LoadAll().then(
+  (typeof A3D !== 'undefined' ? t3LoadAll() : artIn().then(t3LoadAll)).then(
     () => {
       have(T3);
       T3.ready = true;
@@ -563,16 +591,18 @@ function t3LoadAll() {
       .map(([n, v]) => parse(v.glb).then(rig(n), failed(n))),
     // Models kept as separate files (js/packs.js): downloaded, and given up on after
     // PACK_WAIT ms so a slow connection never holds the view back (the champion keeps the usual
-    // body until it arrives).
+    // body until it arrives). The view waits only for those one of your champions has; the others
+    // come once what stands around your champion in town is here.
     // (The app's list also holds the town's models, town-*, which js/square3dbuild.js loads itself.)
     packs = Object.entries(packUrls())
       .filter(([n]) => !n.startsWith('town-'))
-      .map(([n, url]) =>
-        Promise.race([
-          loader.loadAsync(url).then(rig(n), failed(n)),
-          new Promise(ok => setTimeout(ok, PACK_WAIT)),
-        ]),
-      );
+      .map(([n, url]) => {
+        const has = !PACKS[n] || allC().some(c => rigOf(c) === n),
+          come = takeFile(n, url, () => (has ? -1 : SQV.near))
+            .then(file => loader.parseAsync(file, ''))
+            .then(rig(n), failed(n));
+        return has && Promise.race([come, new Promise(ok => setTimeout(ok, PACK_WAIT))]);
+      });
   view.mats = mats;
   // Clips are packed as 16-bit integers in base64 (scripts/pack3d.mjs): times in milliseconds,
   // rotations × 32767, positions in millimetres.

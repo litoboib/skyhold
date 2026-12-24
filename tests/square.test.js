@@ -3,7 +3,7 @@
 // assets/packs/town-*.glb, or grey shapes in the single file); every place of the old town stands
 // in it, the plots on their lots or in their own buildings, and your champion walks it by the
 // town's rules.
-const { withPage, newGame, ok, eq, noErrors } = require('./lib');
+const { withPage, newGame, started, ok, eq, noErrors } = require('./lib');
 
 // (A new game is made upright, as the other tests do, then the phone turns sideways.)
 const SIDEWAYS = { width: 844, height: 390 };
@@ -407,6 +407,9 @@ module.exports = {
         await late;
         await r.continue();
       });
+      // (The start screen fetches the models already: it opens anew, with the bench held back.)
+      await page.reload();
+      await started(page);
       await intoTown(page, () => (SQV.wait = 1500));
       eq(await page.evaluate(() => 'bench' in SQ.standIns), true, 'a grey bench for now');
       come();
@@ -853,4 +856,36 @@ module.exports = {
       );
       noErrors(page);
     }),
+  'the loading screen stays until what stands near your champion has come': () =>
+    withPage(
+      {
+        init: () => {
+          // The town's models are on their way until window.letIn is called.
+          const get = window.fetch,
+            wait = new Promise(ok => (window.letIn = ok));
+          window.fetch = async (...how) => {
+            if (/town-/.test(String(how[0]))) await wait;
+            return get(...how);
+          };
+        },
+      },
+      async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          UI.tab = 'town';
+          SET.town = 'walk';
+          draw();
+        });
+        await page.waitForFunction(() => SQ.scene, null, { timeout: 60000 });
+        const [all, near, hidden] = await page.evaluate(() => [
+          SQ.loading,
+          SQ.near,
+          byId('sqload').hidden,
+        ]);
+        // (The single file has no models to wait for.)
+        if (all) eq([near > 0, hidden], [true, false], 'models near by, and the loading screen');
+        await page.evaluate(() => window.letIn());
+        await page.waitForFunction(() => byId('sqload').hidden, null, { timeout: 60000 });
+      },
+    ),
 };
