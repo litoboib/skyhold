@@ -103,7 +103,7 @@ module.exports = {
           fountain: blocked(0, 0),
           // From the terrace's ring road to a spot inside the first house beyond it: stopped
           // at its wall.
-          house: go([20, 42], [20, 46.5]).r,
+          house: go([10, 42], [10, 46.5]).r,
           // Every street, down its middle from the square to past the inner rows.
           streets: SB.streets
             .filter(s => {
@@ -178,58 +178,65 @@ module.exports = {
       eq(stuck, [], 'a wall across a lane');
     }),
 
-  'no house, shop or stall stands inside another': () =>
-    withGame({}, async game => {
-      const hits = await game.evaluate(() => {
-        const box = ([x, z, turn], w, d) => {
-          const c = Math.cos(turn),
-            s = Math.sin(turn);
-          return [
-            [-w / 2, -d / 2],
-            [w / 2, -d / 2],
-            [w / 2, d / 2],
-            [-w / 2, d / 2],
-          ].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
-        };
-        const things = [
-          ...PLACES.placed
-            .filter(([n]) => !/^(lamp|bench|tree|terrace-wall|stair)/.test(n))
-            .map(([n, ...m]) => [n, outline(n, m).corners]),
-          ...ROWS.map(r => ['home', box(r, 0.642 * r[3], 0.802 * r[3])]),
-          ...CARTS.map(c => ['cart', box(c, 1.7, 3.1)]),
-          ...PLACES.lots.map(l => ['lot', box(l, l[3], l[4])]),
-        ];
-        // How deep two boxes stand in each other (0: clear), along each one's own sides.
-        const deep = (a, b) => {
-          let least = Infinity;
-          for (const q of [a, b])
-            for (const [m, n] of [
-              [0, 1],
-              [0, 3],
-            ]) {
-              const x = q[n][0] - q[m][0],
-                z = q[n][1] - q[m][1],
-                len = Math.hypot(x, z),
-                [pa, pb] = [a, b].map(o => o.map(p => (p[0] * x + p[1] * z) / len));
-              least = Math.min(
-                least,
-                Math.min(Math.max(...pa), Math.max(...pb)) -
-                  Math.max(Math.min(...pa), Math.min(...pb)),
-              );
-            }
-          return least;
-        };
-        const out = [];
-        things.forEach(([n, a], i) =>
-          things.slice(i + 1).forEach(([m, b]) => {
-            // (roofs may touch, and the Town Hall's wide eaves reach over the houses behind it)
-            const over = deep(a, b);
-            if (over > (n === 'town-hall' || m === 'town-hall' ? 0.9 : 0.25))
-              out.push([n, m, +over.toFixed(2), a[0].map(Math.round)]);
-          }),
-        );
-        return out;
-      });
-      eq(hits, [], 'standing in each other');
-    }),
+  'no house, shop, stall or cypress stands inside another, save the shared walls of a terrace':
+    () =>
+      withGame({}, async game => {
+        const hits = await game.evaluate(() => {
+          const box = ([x, z, turn], w, d) => {
+            const c = Math.cos(turn),
+              s = Math.sin(turn);
+            return [
+              [-w / 2, -d / 2],
+              [w / 2, -d / 2],
+              [w / 2, d / 2],
+              [-w / 2, d / 2],
+            ].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
+          };
+          const things = [
+            ...PLACES.placed
+              .filter(([n]) => !/^(lamp|bench|tree-square|terrace-wall|stair)/.test(n))
+              .map(([n, ...m]) => [n, outline(n, m).corners]),
+            ...ROWS.map(r => ['home', box(r, 0.642 * r[3], 0.802 * r[3])]),
+            ...CARTS.map(c => ['cart', box(c, 1.7, 3.1)]),
+            ...PLACES.lots.map(l => ['lot', box(l, l[3], l[4])]),
+          ];
+          // How deep two boxes stand in each other (0: clear), along each one's own sides.
+          const deep = (a, b) => {
+            let least = Infinity;
+            for (const q of [a, b])
+              for (const [m, n] of [
+                [0, 1],
+                [0, 3],
+              ]) {
+                const x = q[n][0] - q[m][0],
+                  z = q[n][1] - q[m][1],
+                  len = Math.hypot(x, z),
+                  [pa, pb] = [a, b].map(o => o.map(p => (p[0] * x + p[1] * z) / len));
+                least = Math.min(
+                  least,
+                  Math.min(Math.max(...pa), Math.max(...pb)) -
+                    Math.max(Math.min(...pa), Math.min(...pb)),
+                );
+              }
+            return least;
+          };
+          // Neighbours in a terrace share a wall: two houses square to each other, side by side.
+          const turn = q => Math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]),
+            home = n => /^ho(us|m)e/.test(n),
+            terrace = (n, a, m, b) =>
+              home(n) && home(m) && Math.abs(Math.sin(2 * (turn(a) - turn(b)))) < 0.01;
+          const out = [];
+          things.forEach(([n, a], i) =>
+            things.slice(i + 1).forEach(([m, b]) => {
+              // (roofs may touch, and the Town Hall's wide eaves reach over the houses behind it)
+              const over = deep(a, b);
+              const may =
+                n === 'town-hall' || m === 'town-hall' ? 0.9 : terrace(n, a, m, b) ? 0.65 : 0.25;
+              if (over > may) out.push([n, m, +over.toFixed(2), a[0].map(Math.round)]);
+            }),
+          );
+          return out;
+        });
+        eq(hits, [], 'standing in each other');
+      }),
 };

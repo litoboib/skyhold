@@ -254,10 +254,10 @@ export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
 // Two sides of the inn yard and a shorter row on the bank approach. Each
 // [x, z, turn, scale] is the same doorstep for walking, lighting and the map.
 export const ROWS = [
-  [4.15, 45.45, 0.12, 3.73],
-  [7.13, 45.1, 0.14, 3.52],
-  [3.95, 52.4, 3.25, 3.74],
-  [7.1, 52.8, 3.4, 3.58],
+  [4.78, 45.38, 0.13, 3.73],
+  [6.49, 45.17, 0.13, 3.52],
+  [4.64, 52.73, 3.32, 3.74],
+  [6.36, 52.42, 3.32, 3.58],
   [17.9, 42.55, -1.95, 3.75],
   [21.8, 46.35, 2.77, 3.7],
 ];
