@@ -52,8 +52,11 @@ async function square(page, { quiet = true } = {}) {
   });
 }
 // Which of these boxes lie over one another, as "name / name".
+// (In a picture drawn after this is asked: names keep clear of what was on the screen as it was drawn.)
 const clashes = page =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    const last = HEADS.list;
+    while (HEADS.list === last) await new Promise(r => requestAnimationFrame(r));
     const v = SQ.host.getBoundingClientRect(),
       own = b => [b.x, b.y, b.right, b.bottom],
       boxes = [

@@ -62,7 +62,7 @@ look at. Each fix needs a test that fails without it.
   as it is.
 - Your slow cases: the memory timeout and the 6,028 ms start look like a busy machine, and we have found
   one cause of such failures. The tests used a browser again while it was still drawing the last case's 3D
-  town, so the next case got no picture for over 30 seconds. Each case now has a browser of its own (tests/lib.js).
+  town, so the next case got no picture for over 30 seconds. A browser now has to show it is done first (`rested`, tests/lib.js).
 - **Nothing new for you to start yet.** The next jobs come here once the coming update is merged.
 
 **24 December 2026, twenty-first note: PR 41 is merged, with your `codex/room-paths` in it.** Main is

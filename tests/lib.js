@@ -24,30 +24,55 @@ function startServer() {
   }
 }
 
-// The browsers open now, one for each case under way.
-/** @type {Set<import('playwright').Browser>} */
-const browsers = new Set();
-// A browser context (a visitor with nothing saved) in a browser of its own, closed with it.
-// All pages of a browser draw their 3D in one process, one after the other: two battles side by
-// side in one browser each draw at two thirds of the pace they have in browsers of their own. Nor
-// is a browser used again: what a 3D town still had to draw when its case ended went on for over
-// 30 seconds, and the next case in that browser got no picture at all, so its first tap timed out.
+// The browsers open now; whether a case is using each; and, after one, whether it can take another.
+/** @type {{ app: Promise<import('playwright').Browser>, used: boolean, rested?: Promise<boolean> }[]} */
+let browsers = [];
+// A browser context (a visitor with nothing saved) in a browser no other case is using, so cases
+// that run at once have one each. All pages of a browser draw their 3D in one process, one after
+// the other: two battles side by side in one browser each draw at two thirds of the pace they have
+// in browsers of their own, and one that is opening holds the other up for half a second at a time.
 // Software WebGL so the 3D views render anywhere.
 async function newContext(opts) {
   startServer();
-  const app = await playwright.chromium.launch({
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  });
-  browsers.add(app);
-  const ctx = await app.newContext(opts);
+  let b;
+  while ((b = browsers.find(b => !b.used))) {
+    b.used = true;
+    if (await b.rested) break;
+    browsers.splice(browsers.indexOf(b), 1);
+    (await b.app).close();
+  }
+  if (!b) {
+    const app = playwright.chromium.launch({
+      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    });
+    browsers.push((b = { app, used: true }));
+  }
+  const app = await b.app,
+    ctx = await app.newContext(opts);
   ctx.on('close', () => {
-    browsers.delete(app);
-    app.close();
+    b.rested = rested(app);
+    b.used = false;
   });
   return ctx;
 }
+// Whether a browser is done with the page just closed. What a 3D town still had to draw could go on
+// for over 30 seconds, and the next case in that browser got no picture at all, so its first tap
+// timed out. So it must first show an empty page; one that cannot within 5 seconds is replaced. (A
+// new browser for every case is no answer: preparing the 3D afresh made them a third slower.)
+async function rested(app) {
+  try {
+    const page = await app.newPage();
+    await page.screenshot({ timeout: 5000 });
+    await page.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
 async function closeBrowser() {
-  await Promise.all([...browsers].map(app => app.close()));
+  const all = browsers;
+  browsers = [];
+  await Promise.all(all.map(async b => (await b.app).close()));
 }
 
 // A new phone-sized page with the game loaded and a clean save. `errors` collects page errors
