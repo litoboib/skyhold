@@ -1,7 +1,8 @@
 // What waits after the opening (js/opening.js), measured with nobody steering. It changes nothing.
 //   node scripts/openingjourney.js goblins [games]   the goblin town: each main character (4★) with
 //                                                    every two of the other four (1★)
-//   node scripts/openingjourney.js mist [trips]      their first trip into the Mist, the same way
+//   node scripts/openingjourney.js mist [trips] [from]   their first trip into the Mist, the same
+//                                                    way (from: go on with trip number `from`)
 //   node scripts/openingjourney.js days [towns]      the first 33 days with five champions, and three
 // "Nobody steering": the party fights by itself, as with Auto. A player who moves the leader out of
 // red circles and chooses the fights does better.
@@ -9,7 +10,7 @@
 const os = require('os'),
   { withGame } = require('../tests/rules/lib'),
   { clock } = require('../tests/rules/days');
-const [mode = 'goblins', many] = process.argv.slice(2),
+const [mode = 'goblins', many, from = '0'] = process.argv.slice(2),
   NAMES = ['tank', 'healer', 'Assassin', 'Archer', 'Mage'];
 
 // Main character and companions, by their place in NAMES: with a tank and a healer where they can
@@ -215,7 +216,7 @@ async function pool(jobs, run) {
   const mist = mode === 'mist',
     those = mist ? cases.filter(c => LIKELY.has(c.join(''))) : cases,
     jobs = mist
-      ? Array.from({ length: n }, (_, k) => those.map(c => [...c, k])).flat()
+      ? Array.from({ length: n }, (_, k) => those.map(c => [...c, +from + k])).flat()
       : those.map(c => [...c, 0]),
     found = new Map(those.map(c => [c.join(''), /** @type {any[]} */ ([])]));
   await pool(jobs, async ([i, a, b, k]) => {

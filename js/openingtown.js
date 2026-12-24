@@ -15,15 +15,17 @@ import { townView } from './townwalk.js';
 import { cheer, uncheer } from './openingstage.js';
 
 // Where they stand: how far to the side of the way out of the portal (radians) and how far off.
+// (On the screen the way out is down and to the right, and the words lie over what is further down:
+// so most of them stand to the right and behind.)
 const ROUND = [
-  [0.75, 2.1],
+  [0.8, 1.75],
   [-0.2, 1.9],
-  [-0.75, 2.3],
-  [0.35, 2.9],
-  [1.25, 2.6],
-  [-1.25, 2.4],
-  [-0.45, 3.3],
-  [0.95, 3.5],
+  [1.35, 1.9],
+  [0.35, 1.75],
+  [1.1, 2.6],
+  [-1.85, 1.6],
+  [0.62, 2.7],
+  [1.6, 2.75],
 ];
 const COLOURS = ['#a8743a', '#5d6b78', '#7a8c4a', '#a65a48', '#c2b490', '#6d5a8c', '#4f7f86'];
 /** @type {Champion[]} */
