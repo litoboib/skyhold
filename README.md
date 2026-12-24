@@ -236,6 +236,10 @@ day, and the same seed repeats it exactly. GitHub plays 300 days with a new seed
 (`.github/workflows/soak.yml`, once it is on the main branch) and can be started by hand from the
 Actions tab.
 
+`node scripts/townlife.js` plays seeded towns for 90 days, with and without a sensible player, and
+reports each month of town life: crystals in and out, moods, the tax, the jail and what was built when
+(`node scripts/townlife.js 6 S5` for 6 towns of one case). Its head says what it leaves out.
+
 `npm run balance` plays dungeon level 1 many times with a standard party at 1★, 2★ and 3★ and
 reports wins, deaths, time and how much was cleared (`npm run balance -- 40 1:1 1:3` for 40 runs each of
 level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
@@ -339,7 +343,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, hobgoblin,
   goblin knight, dire wolf, zombie, ghoul, ogre, banshee, trolls, gnolls, lizardfolk,
   golems, demons...): health, attack, armor, speed and attack rate next to its family's,
-  attack range for archers and casters, size, colour and 3D look
+  attack range for archers and casters, size, colour and 3D look (`beast`: how a wolf, hound or
+  hyena differs from a plain wolf, drawn by `js/beast3d.js`)
 - `FAMILY`: the monster families: elemental weakness and resistance, look, base speed,
   attack rate and toughness, boss, and the roster of kinds that turn up (with weights)
 - `DEPTHS`: which family holds which dungeon levels, and the relic its boss gives
@@ -433,15 +438,25 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
   or tap 🏁 Leave. Retreat gives up the level.
-- The party runs along the bottom of the screen: each champion's round portrait with their stars
-  underneath, then health and mana bars (hold or hover for their name and what they are doing).
-  A green ✚ on a portrait means a heal-over-time spell is working on them (✚2 for two; hold or
-  hover for which, and the seconds left).
+- The champion you play stands large at the top left: a round portrait in a frame, their stars on it,
+  and beside it their name and level, health and mana (with the numbers), badges, and a thin line
+  while they cast (in the Mist another shows how well fed they are). The others are small below them,
+  down the left edge; tap one and the two change places (`js/raidparty.js`). Hold or hover for a
+  champion's name and what they are doing. A green badge means something helpful works on them (a
+  number: how many things; hold or hover for which, and the seconds left), a red one something
+  harmful. The frame and the bars are pictures that can be replaced: `docs/looks/PORTRAIT_FRAME.md`.
   Tap a champion (on the map or their portrait) and they lead the party at once, with the camera on
   them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
   the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
   coming back; a black circle has no skill learned for it yet) and their first potion above. A fifth
   ability and other bag items go in a row beside the wheel (RAID.wheel).
+  - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
+    dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
+    they face), and walks on if the stick is still held. Blocked, they go as far as is free, or slip along the
+    wall. While it lasts no blow lands on them; a red circle hits only if they land in it. It breaks off
+    their own spell. The next comes after 4 seconds (`DASH` in `js/dash.js`): the ring round the button
+    fills up until then. One slide is one dash. The small arrow under the button glows while they stand
+    in a red circle; for whoever cannot slide it is a button too (screen readers and the Tab key find it).
   - **Tank: 🗡️ Sweeping Slash** (RAID.sweep): hold the bubble and a blue half circle shows in
     front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
     and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
@@ -498,8 +513,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 On a phone, the streets, building interiors and battles are walked with an on-screen stick
 (`js/stick.js`): put a thumb down on the left half of the view and slide it. A plain tap on open
 ground does nothing; taps on people, buildings, doors, chests and monsters still work. While no
-thumb is on it, a faint outline of the stick rests at the bottom left of each view (above the
-party bars in a battle), and it jumps to the thumb when one lands.
+thumb is on it, a faint outline of the stick rests at the bottom left of each view (right of
+the small portraits in a battle), and it jumps to the thumb when one lands.
 
 When your champion (or, exploring, the party's leader) comes near a person, a building, a piece
 of furniture, a chest or a door, it lights up with a blue ring and its name, and a round button
@@ -516,7 +531,8 @@ the conversation box once you press talk (`js/talkbox.js`).
 On a computer, the town streets and building interiors are walked with the arrow keys or WASD;
 Enter (or Space) goes to whoever or whatever is nearest and opens its panel, and Escape closes it.
 In battles and dungeons, keys 1 to 5 pick a champion, the arrow keys send them a step that way (with
-no one picked, they move the party's leader), and Escape lets go. Each canvas view carries a short
+no one picked, they move the party's leader), Shift dashes the way the arrow keys are held, and Escape
+lets go. Each canvas view carries a short
 description for screen readers (where you are, who is near, the state of a battle), kept up to
 date. All of it is in `js/keys.js`; the wording is in `js/text.js` under `say.*`.
 
@@ -814,7 +830,8 @@ groups (one folder each):
 - **Spells** (`spells/`, `ICONS.spells`): a spell's own picture, for its button. A spell names it
   as `icon` in `js/skills.js`. None yet; spells show an emoji until they have one.
 - **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
-  **right** of their portrait, outlined **green**. A spell names it as `buff`.
+  **right** of their portrait (for the champion you play: beside the mana bar), outlined **green**. A
+  spell names it as `buff`.
   - `heal-over-time`: a glowing leaf. Verdant Renewal and Spring Bloom.
   - The enhancers' party skills, on every champion while they last (`BUFF_ICON` in
     `js/skills.js`; stand-in pictures): `fury` a flame, `haste` a lightning bolt, `ward` a blue
@@ -964,10 +981,12 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
-  raidscreen.js     The battle screen: map controls (tap, hold), speed buttons, the
-                    party's portraits with bars and badges, and the HUD
+  raidscreen.js     The battle screen: map controls (tap, hold), speed buttons and the HUD
+  raidparty.js      The party on it: the champion you play large at the top left with their bars, the
+                    others small below, badges, changing places (css/raidparty.css)
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
+  dash.js           Rules: dashing out of harm's way, how far and where to
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
@@ -1033,7 +1052,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   town3dfig.js      Champion figures for every 3D view, animations, T3CUSTOM
   delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
-  delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, wolves, the party's rings
+  delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
+  beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
   inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
   inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture
@@ -1044,6 +1064,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
+  slidedash.js      Sliding down on the big attack button to dash, its ring and arrow
   nearby.js         What is near you: lit up with its name, and a button to talk, enter or open
   keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views
   main.js           Startup: save migration, buttons, the 30-second game tick

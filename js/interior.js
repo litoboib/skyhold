@@ -9,7 +9,6 @@ import { UI, behindSkip, fillPanel, qs, turnShown, windowOver } from './dom.js';
 import { relLab, relV } from './relationships.js';
 import { mood } from './lodge.js';
 import { act } from './map.js';
-import { emit } from './hooks.js';
 import { freeChamps } from './wander.js';
 import { gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { I3, i3Dispose, i3Want } from './inside3d.js';
@@ -230,7 +229,7 @@ export function inPanel() {
 }
 /**
  * What the panel leaves free of a W x H view: how much it takes below, and at the right (where
- * the furniture stands on a phone held sideways, css/last.css).
+ * the furniture stands on a phone held sideways, css/places.css).
  * @param {number} W @returns {{ bot: number, right: number }}
  */
 export function inFree(W) {
@@ -256,10 +255,6 @@ function inStep(dt) {
         s = (m.mine ? 120 : 60) * dt;
       m.pose = null;
       m.mv = true;
-      if (m.mine && (m.step = (m.step || 0) - dt) <= 0) {
-        emit('sound', 'woodStep');
-        m.step = 0.27;
-      }
       if (Math.abs(dx) > 1) m.flip = dx < 0;
       if (d <= s) {
         m.x = n.x;

@@ -45,6 +45,64 @@ module.exports = {
       });
       eq(issues, [], 'street frontage');
     }),
+  'a way found a little at a time is the way found at once, and heeds what is built since': () =>
+    withGame({}, async game => {
+      const got = await game.evaluate(() => {
+        const spots = [at(0, 30), at(40, 27), [0, 11], [15.4, 53.5], [-50.6, -4], at(120, 40)],
+          known = () => {
+            // What is remembered of the steps from point to point, held against the town itself.
+            let wrong = 0;
+            const p = i => i * LATTICE.step + LATTICE.off;
+            for (let i = -60; i < 60; i += 3)
+              for (let j = -60; j < 60; j += 3)
+                for (const [di, dj] of [
+                  [1, 0],
+                  [0, -1],
+                  [1, 1],
+                  [-1, 1],
+                ]) {
+                  const is = stepOpen(p(i), p(j), p(i + di), p(j + dj), !!di && !!dj);
+                  if (latticeOpen(i, j, di, dj) !== is) wrong++;
+                }
+            return wrong;
+          };
+        let off = 0,
+          most = 0,
+          rests = 0;
+        const ways = () => {
+          for (const a of spots)
+            for (const b of spots) {
+              const search = routeSearch(...a, ...b);
+              let r = search.next();
+              for (; !r.done; r = search.next()) {
+                most = Math.max(most, r.value);
+                rests++;
+              }
+              if (JSON.stringify(r.value) !== JSON.stringify(route(...a, ...b))) off++;
+            }
+        };
+        ways();
+        const before = known(),
+          was = route(0, 11, 0, 25);
+        BUILT.push({ x: 0, z: 18, turn: 0.4, hw: 3, hd: 2 });
+        ways();
+        const now = route(0, 11, 0, 25);
+        return {
+          off,
+          before,
+          after: known(),
+          round: JSON.stringify(was) !== JSON.stringify(now) && now.length > 1,
+          through: now.some((p, i) => !clear(...(now[i - 1] || [0, 11]), ...p)),
+          most,
+          rests: rests > 1000,
+        };
+      });
+      eq(
+        got,
+        { off: 0, before: 0, after: 0, round: true, through: false, most: 32, rests: true },
+        'ways',
+      );
+    }),
   'the stairs lead up to the terrace and the College and down to the quay': () =>
     withGame({}, async game => {
       const got = await game.evaluate(trek => {

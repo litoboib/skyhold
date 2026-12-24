@@ -113,6 +113,7 @@ module.exports = [
       'scripts/perf.js',
       'scripts/looks.js',
       'scripts/lookscreens.js',
+      'scripts/townlife.js',
     ],
     languageOptions: {
       globals: { ...globals.browser, ...shared, THREE: 'readonly', A3D: 'readonly' },
