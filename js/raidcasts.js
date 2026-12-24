@@ -34,15 +34,28 @@ export const castsAlone = u => !u.manual && (SET.lead === 'self' || !byHand(u));
 /** Tells the player something new, once ever on this phone: id: its line in text.js. */
 export function teach(id) {
   if (R.auto || R.mist?.auto || SET.taught?.[id]) return;
-  // (One lesson at a time: this one waits for its next chance.)
-  if (R.msgT > 0 && R.msg === R.lesson) return;
+  // (One lesson at a time, and none over a red circle's warning: this one waits for its next chance.)
+  if (R.msgT > 0 && (R.msg === R.lesson || R.msg === t('raid.circle'))) return;
   SET.taught = { ...SET.taught, [id]: 1 };
   saveSet();
   raidToast((R.lesson = t(id)));
   R.msgT = 6;
+  R.telling = { id, read: R.t + READ };
+}
+// A lesson another message wiped away before it could be read (game seconds) is told again.
+const READ = 3.5;
+function lessonStep() {
+  const l = R.telling;
+  if (!l) return;
+  if (R.t < l.read && R.msg === R.lesson) return;
+  R.telling = null;
+  if (R.t >= l.read) return;
+  SET.taught = { ...SET.taught, [l.id]: undefined };
+  saveSet();
 }
 /** Once in every step of a battle. */
 export function castsStep(fighting) {
+  lessonStep();
   if (fighting && SET.lead !== 'self' && R.units.some(u => !u.dead && byHand(u)))
     teach('raid.teach.lead');
 }
