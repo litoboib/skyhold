@@ -206,9 +206,16 @@ document.addEventListener('pointerup', e => {
   made = { at: e.timeStamp, on: b };
   // (How long this finger was down, not another: a long press on a skill only shows its reach.)
   if (R && b.closest('#rwheel')) R.press = { t: f.t, up: e.timeStamp, mouse: false };
-  b.dispatchEvent(
-    new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX, clientY }),
-  );
+  const click = new MouseEvent('click', {
+    bubbles: true,
+    cancelable: true,
+    detail: 1,
+    clientX,
+    clientY,
+  });
+  // (When the finger lifted, not when a slow phone got round to it: js/dom.js tells a double tap by it.)
+  Object.defineProperty(click, 'timeStamp', { value: e.timeStamp });
+  b.dispatchEvent(click);
 });
 document.addEventListener(
   'click',

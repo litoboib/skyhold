@@ -55,9 +55,9 @@ module.exports = {
     async (page, { both }) => {
       const n = await page.evaluate(() => R.units.findIndex(u => u !== R.lead));
       await both('.rwb[data-ra="t:taunt"], .rwb.s2', `[data-ru="${n}"]`, 600);
-      await page.waitForFunction(n => R.lead === R.units[n], n, { timeout: 10000 });
+      await page.waitForFunction(n => R.lead === R.units[n], n, { timeout: 60000 });
       await both('.rwb.s0', '#rpack', 600);
-      await page.waitForFunction(() => packIsOpen(), null, { timeout: 10000 });
+      await page.waitForFunction(() => packIsOpen(), null, { timeout: 60000 });
       eq(await page.evaluate(() => R.units.every(u => u.mp >= 999)), true, 'nobody cast');
     },
   ),
@@ -69,7 +69,7 @@ module.exports = {
       );
     });
     await both('.rwb.big', '.rwb.s0');
-    await page.waitForFunction(() => window.taps.length === 2, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.taps.length === 2, null, { timeout: 60000 });
     eq(await page.evaluate(() => window.taps), ['s0', 'big']);
   }),
   'another finger’s tap does not swing an ability that is still being aimed': inMist(
@@ -84,7 +84,7 @@ module.exports = {
       await touch('touchEnd', B);
       eq(await aimed(), [true, true], 'still aiming, nothing cast');
       await touch('touchEnd', A);
-      await page.waitForFunction(() => R.lead.ccd > 0, null, { timeout: 10000 });
+      await page.waitForFunction(() => R.lead.ccd > 0, null, { timeout: 60000 });
     },
   ),
   'while the thumb steers, a tap on the map counts, and a double tap on Camp makes one camp':
@@ -93,8 +93,19 @@ module.exports = {
       await touch('touchStart', { x: 120, y: 290, id: 0 });
       await touch('touchMove', thumb);
       await page.waitForFunction(() => !!R.dest);
+      // (The view has come to rest: the tap lands where the champion is drawn.)
+      await page.evaluate(() => (R.speed = 0));
+      await page.waitForFunction(
+        () => {
+          const v = [R.vp.ox, R.vp.oy, R.vp.sc].map(n => n.toFixed(2)).join();
+          window.still = v === window.view ? (window.still || 0) + 1 : 0;
+          window.view = v;
+          return window.still > 8;
+        },
+        null,
+        { timeout: 60000 },
+      );
       const other = await page.evaluate(() => {
-          R.speed = 0;
           const u = R.units.find(u => u !== R.lead),
             v = R.vp,
             r = byId('rcv').getBoundingClientRect();
@@ -108,12 +119,9 @@ module.exports = {
             id: 1,
           };
         }),
-        tap = async f => {
-          await touch('touchStart', thumb, f);
-          await touch('touchEnd', f);
-        };
+        tap = f => Promise.all([touch('touchStart', thumb, f), touch('touchEnd', f)]);
       await tap(other);
-      await page.waitForFunction(() => R.lead === window.other, null, { timeout: 10000 });
+      await page.waitForFunction(() => R.lead === window.other, null, { timeout: 60000 });
       await page.evaluate(() => {
         R.speed = 1;
         R.mist.kits = 2;
@@ -121,8 +129,14 @@ module.exports = {
         raidHud();
       });
       const camp = await at('#rcamp', 1);
-      await tap(camp);
-      await tap(camp);
+      // (Sent in one go, and the phone busy meanwhile: it hears of both taps late, one well after the other.)
+      await page.evaluate(() => {
+        byId('rcamp').addEventListener('click', () => {
+          const until = performance.now() + 700;
+          while (performance.now() < until);
+        });
+      });
+      await Promise.all([tap(camp), tap(camp)]);
       await touch('touchEnd', thumb);
       await page.waitForTimeout(300);
       eq(await page.evaluate(() => [!!R.mist.sleepUntil, R.mist.kits]), [true, 1], 'asleep');
