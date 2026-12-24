@@ -200,6 +200,37 @@ module.exports = {
       eq(r[2].slice(3), ['Not enough crystals.', 'Choose an item.'], 'the other lines');
       eq([r[3], r[4]], [10, 0], 'stone and wood');
     }),
+  'buying costs 1.6 times the day’s price, a tenth less from the trader whose good it is': () =>
+    withGame({ seed: 'buying' }, async game => {
+      const r = await game.evaluate(() => {
+        // Each good's price is 0.9, 1 and 1.1 times its own on three days, one after another.
+        const own = { food: 1.45, wood: 14, stone: 14, herbs: 21 },
+          seen = {};
+        for (let day = 0; day < 12; day++) {
+          setWorld(new Date(2026, 2, 3 + day, 12).getTime());
+          for (const g of goods) {
+            const guest = visitor()[2] === g,
+              times = buyCosts(g, 10000) / 10000 / own[g] / (guest ? 1.44 : 1.6);
+            (seen[g] ||= []).push(Math.round(times * 100) / 100);
+            // However much was sold today: the discount is only for whoever sells.
+            S.res[g] = 500;
+            const before = buyCosts(g, 10);
+            sell(g, 500);
+            if (buyCosts(g, 10) !== before) seen[g].push('cheaper after a sale');
+          }
+        }
+        return seen;
+      });
+      for (const g in r) {
+        const from = [0.9, 1, 1.1].indexOf(r[g][0]);
+        eq(
+          r[g],
+          r[g].map((_, i) => [0.9, 1, 1.1][(from + i) % 3]),
+          g,
+        );
+        eq(r[g].length, 12, g);
+      }
+    }),
   'the market is kept in the save, and broken prices are damage': () =>
     withGame(async game => {
       const r = await game.evaluate(() => {
