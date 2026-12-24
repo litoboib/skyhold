@@ -2,21 +2,24 @@
 // Mist), sent as text into the game: run `person` in it once, then `party` and `battle`.
 //   the computer: nobody steers. The party marches from pack to pack and never rests (window.skyAuto).
 //   a person:     leads the tank by the same taps and stick a player has. They rest between packs,
-//                 leave red circles, use the leader's skills when it makes sense and break casts,
-//                 a little late like anyone. `careless` ones rest and use skills just the same, but
-//                 do not look out for circles and casts: the two together show what looking out is worth.
+//                 leave red circles and lines, walk round snares, use the leader's skills when it
+//                 makes sense, break casts and bash shields aside, a little late like anyone.
+//                 `careless` ones rest and use skills just the same, but do not look out for any of
+//                 it: the two together show what looking out is worth.
 
 /* global balancePerson -- put into the game by person() */
 /**
  * A party of three at dungeon level L, all of the given star: a tank, second (a healer unless said)
- * and third, each a class or a role.
+ * and third, each a class or a role,
+ * or an enhancer's or a sabotager's skill: one who knows only that; 'enhancer-1': only one, by chance.
  */
 const party = ([L, star, third, second = 'healer']) => {
-  const mk = (role, cls, el) => {
+  const knows = who => Object.keys(SKILLS).find(r => SKILLS[r].includes(who));
+  const mk = (role, cls, el, sskills) => {
     const c = { name: newName(), role, star, tier: 1, v: 1 };
     if (cls) c.cls = cls;
     if (el) c.el = el;
-    if (SKILLS[role]) c.skill = pick(SKILLS[role]);
+    if (sskills) c.sskills = sskills;
     addCls(c);
     ensureInv(c);
     setFloor(c, L - 1);
@@ -24,7 +27,13 @@ const party = ([L, star, third, second = 'healer']) => {
     c.hap = 60;
     return c;
   };
-  const other = k => (CLASSES.includes(k) ? mk('damage', k, k === 'Mage' ? 'fire' : '') : mk(k));
+  const other = k => {
+    const [who, few] = k.split('-');
+    if (CLASSES.includes(who)) return mk('damage', who, who === 'Mage' ? 'fire' : '');
+    const role = knows(who);
+    if (!role && !few) return mk(who);
+    return mk(role || who, '', '', [role ? who : pick(SKILLS[who])]);
+  };
   S.champs = [mk('tank'), other(second), other(third)];
   S.bench = [];
   S.unlocked = L;
@@ -50,7 +59,7 @@ const person = () => {
     let leaving = 0,
       post = null; // where this fight began
     const circles = u => {
-      const zones = R.gobs.filter(g => !g.dead && g.windup).map(g => g.windup),
+      const zones = dangerZones().map(g => g.windup),
         into = p => zones.some(z => rdist(p, z) < z.radius + 4),
         z = zones.find(z => rdist(u, z) < z.radius && seen(z.from ?? z.end - 1.25));
       if (!z) return false;
@@ -92,9 +101,27 @@ const person = () => {
       );
       if (keg && u.order?.g !== keg) delveTap(keg.x, keg.y, true);
     };
+    // The other goblins' tricks: walk round a snare on the way to a foe, bash a knight's shield aside,
+    // and call everyone together when the healer is chased.
+    const tricks = (u, foes) => {
+      const g = u.order?.k === 'attack' && !u.order.bash && u.order.g;
+      if (g && R.snares?.length) {
+        const p = wayRound(u, g.x, g.y);
+        if (rdist(p, g) > 34) delveTap(p.x, p.y);
+      }
+      const knight = foes.find(g => shielded(g, u) && rdist(g, u) < RAID.bash.r);
+      if (knight && can(u, 'k:bash')) {
+        u.order = { k: 'attack', g: knight };
+        raidCast(u, 'k:bash');
+      }
+      const chased = foes.find(g => g.tgt?.beh === 'healer' && g.tgt !== u && rdist(g, g.tgt) < 50);
+      if (chased && rdist(chased, u) > 90 && !gathering()) raidGather();
+    };
     const skills = (u, foes) => {
       if (u.beh === 'tank') {
         if (share(u, 'hp') < 0.5 && can(u, 'w:wall')) raidCast(u, 'w:wall');
+        // Badly hurt with a real fight still on: a deep breath.
+        if (share(u, 'hp') < 0.55 && foes.length > 1 && can(u, 'r:wind')) raidCast(u, 'r:wind');
         const loose = foes.filter(g => g.tgt && g.tgt !== u && rdist(g, u) < RAID.tauntR);
         if (loose.length && can(u, 't:taunt')) raidCast(u, 't:taunt');
         const near = raidNearestGob(u, foes, RAID.sweep.r);
@@ -121,7 +148,10 @@ const person = () => {
       }
       post ??= { x: u.x, y: u.y };
       if (looks && (circles(u) || R.t < leaving)) return void skills(u, foes);
-      if (looks) casts(u, foes);
+      if (looks) {
+        casts(u, foes);
+        tricks(u, foes);
+      }
       skills(u, foes);
       if (!u.order && !R.dest) raidHitNearest(u);
     };
@@ -147,13 +177,16 @@ const battle = ([L, who]) => {
         );
     if (g && (!R.dest || rdist(R.dest, g) > 30)) delveTap(g.x, g.y);
   });
-  let steps = 0;
+  let steps = 0,
+    hurt = 0; // full health bars the party lost in all
   while (!R.over && steps < 36000) {
     if (who !== 'computer') {
       if (steps % 5 === 0) think();
       if (R.won) raidFinish(true);
     }
+    const was = R.units.map(u => u.hp);
     raidStep(STEP);
+    R.units.forEach((u, i) => (hurt += Math.max(0, was[i] - u.hp) / u.max));
     steps++;
   }
   const out = {
@@ -161,6 +194,7 @@ const battle = ([L, who]) => {
     deaths: R.units.filter(u => u.dead).length,
     secs: steps * STEP,
     cleared: R.killed / R.gobs.length,
+    hurt,
   };
   byId('raid').hidden = true;
   raidForget();

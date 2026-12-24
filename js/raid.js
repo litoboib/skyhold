@@ -395,6 +395,7 @@ function startBattle(cfg) {
     rally: 0,
     buff: {},
     debuff: {},
+    laid: [], // banners and snares on the ground (js/supportskills.js)
     used: {},
     sel: null,
     saves: [],

@@ -17,7 +17,7 @@ const scatter = (/** @type {number} */ n) => {
  * them (js/hitfx.js), so that a cast, a lit fuse and the boss are seen at once. */
 export const crowded = () => R.gobs.filter(g => !g.dead && g.aggro && R.t >= g.spawnAt).length > 5;
 /** Whether monster g has a sign to answer: its mark goes over everything else. @param {any} g */
-export const urgent = g => !!(g.cast || g.fuse);
+export const urgent = g => !!(g.cast || g.fuse || g.aim);
 /** The boss's health, wider than the others' and framed in gold.
  * @param {Ctx} x @param {any} g @param {{x: number, y: number}} p */
 export function bossBar(x, g, p, size = 1) {
@@ -160,5 +160,6 @@ export function trickGlow(/** @type {any} */ g) {
   const beat = 0.75 + 0.25 * Math.sin(clock() * 9);
   if (g.cast) return [0.3 * beat, 0.1 * beat, 0.5 * beat];
   if (g.fuse) return [0.45 * beat, 0.14 * beat, 0];
+  if (g.aim) return [0.34 * beat, 0.05 * beat, 0.02];
   return g.fury > 0 ? [0.2, 0.02, 0.01] : null;
 }

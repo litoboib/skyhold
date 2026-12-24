@@ -470,7 +470,8 @@ export function delveLead() {
   if (R.auto) return;
   // (One message for both: the second would hide that somebody died.)
   const now = t('raid.leadsNow', { name: R.lead.name });
-  raidToast(fell ? t('raid.fell', { name: fell.name }) + ' ' + now : now);
+  R.fellMsg = fell ? t('raid.fell', { name: fell.name }) + ' ' + now : now;
+  raidToast(R.fellMsg);
 }
 
 // ---------- each step ----------

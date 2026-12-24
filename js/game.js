@@ -8,6 +8,7 @@ import * as m_text from './text.js';
 import * as m_crash from './crash.js';
 import * as m_champions from './champions.js';
 import * as m_icons from './icons.js';
+import * as m_classtables from './classtables.js';
 import * as m_skills from './skills.js';
 import * as m_buildings from './buildings.js';
 import * as m_gear from './gear.js';
@@ -75,9 +76,18 @@ import * as m_tripmind from './tripmind.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
+import * as m_relearn from './relearn.js';
+import * as m_classskillart from './classskillart.js';
+import * as m_classskillsfx from './classskillsfx.js';
+import * as m_classskills from './classskills.js';
+import * as m_supportskills from './supportskills.js';
 import * as m_raidcasts from './raidcasts.js';
+import * as m_goblintricks from './goblintricks.js';
+import * as m_gather from './gather.js';
+import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
+import * as m_selfheal from './selfheal.js';
 import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
@@ -92,7 +102,11 @@ import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
 import * as m_castmarks from './castmarks.js';
+import * as m_supportmarks from './supportmarks.js';
 import * as m_restview from './restview.js';
+import * as m_trickmarks from './trickmarks.js';
+import * as m_aimview from './aimview.js';
+import * as m_gatherview from './gatherview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
@@ -168,6 +182,7 @@ for (const m of [
   m_crash,
   m_champions,
   m_icons,
+  m_classtables,
   m_skills,
   m_buildings,
   m_gear,
@@ -235,9 +250,18 @@ for (const m of [
   m_raidfight,
   m_dash,
   m_raidskills,
+  m_relearn,
+  m_classskillart,
+  m_classskillsfx,
+  m_classskills,
+  m_supportskills,
   m_raidcasts,
+  m_goblintricks,
+  m_gather,
+  m_aim,
   m_raidrest,
   m_raidorders,
+  m_selfheal,
   m_potionwheel,
   m_raidcontrol,
   m_raiddraw,
@@ -252,7 +276,11 @@ for (const m of [
   m_fx,
   m_hitfx,
   m_castmarks,
+  m_supportmarks,
   m_restview,
+  m_trickmarks,
+  m_aimview,
+  m_gatherview,
   m_newest,
   m_onewindow,
   m_store,

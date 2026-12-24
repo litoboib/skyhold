@@ -26,7 +26,10 @@ with no home and stay at an inn (details to design with the owner).
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
   without attacking, casting a spell, being hit, being a monster's target or standing within an
   awake monster's attack range. In combat, health
-  comes back only from a healer's spells (including heal-over-time spells) or potions, and mana
+  comes back only from a healer's spells (including heal-over-time spells), potions, and what a
+  champion's own class skill or worn gear gives (all in the data tables: `TANK_SKILLS` and type
+  `leech` in skills.js, `regen` in gear.js; js/selfheal.js), nothing else (24 December 2026: a party
+  can venture without a healer). A healer must stay worth more than all of these. Mana comes back
   only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.

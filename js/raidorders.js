@@ -4,7 +4,7 @@
 // range rings that show them are in js/raidcontrol.js.
 import { t } from './text.js';
 import { ELS } from './champions.js';
-import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
+import { BANNER, DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT_USE, TANK_SKILLS } from './skills.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { RAID } from './dungeons.js';
 import { magePath } from './units.js';
@@ -27,12 +27,16 @@ import {
   raidHealUnit,
   raidMage,
   raidSkill,
-  raidSupportCast,
   raidSweep,
   raidTaunt,
   raidWall,
 } from './raidskills.js';
+import { bannerSpot, raidSupportCast, supportOf } from './supportskills.js';
+import { raidWind, windOf } from './selfheal.js';
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
+import { roundShield } from './goblintricks.js';
+import { aimRing, castAt } from './aim.js';
+import { classRing, classWhy } from './classskills.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -69,6 +73,7 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
       u.order = null;
       return true;
     }
+    if (roundShield(u, [o.g], dt)) return true;
     if (rdist(u, o.g) > reachOf(o.g) * 0.9) raidMoveTo(u, o.g.x, o.g.y, u.spd, dt);
     else if (u.cd <= 0) {
       raidStrike(u, o.g);
@@ -159,7 +164,9 @@ export function raidDpsRing(u, k) {
   const reach = u.beh === 'melee' ? 34 : RAID.shootRange,
     col = '#ff8a5a';
   if (k.type === 'cleave') return { r: k.range, col };
-  if (k.type === 'volley') return { r: reach, area: k.range, col };
+  const own = classRing(u, k);
+  if (own) return { ...own, ...aimRing(k) };
+  if (k.type === 'volley' || k.aim) return { r: reach, area: k.range, col, ...aimRing(k) };
   if (k.type === 'bleed') return { r: reach, col };
   if (k.type === 'step') return { r: 320, col: '#b69cff' };
   if (k.type === 'clone') return { r: 150, col: '#b69cff' };
@@ -240,6 +247,7 @@ export function raidAbilities(u) {
             r: RAID.shootRange,
             area: sp.type === 'chain' ? 90 : sp.range,
             col: RELEM[c.el] || '#ffffff',
+            ...aimRing(sp),
           },
           wait: () => Math.max(u.hcd[sp.n] || 0, u.scd),
         }),
@@ -283,15 +291,6 @@ export function raidAbilities(u) {
         wait: () => u.ccd || 0,
       },
       {
-        id: 'w:wall',
-        e: '🛡️',
-        n: t('raid.tag.shieldWall'),
-        d: t('raid.ab.wallNote'),
-        mp: 0,
-        cd: RAID.wallCd,
-        wait: () => u.wcd || 0,
-      },
-      {
         id: 'k:bash',
         e: '💥',
         n: t('raid.ab.bash'),
@@ -303,15 +302,41 @@ export function raidAbilities(u) {
         wait: () => u.kcd || 0,
       },
     );
-  if ((c.role === 'enhancer' || c.role === 'sabotager') && c.skill)
+  const wind = windOf(c);
+  if (wind) {
+    const { n, d, mp, cd } = TANK_SKILLS[wind];
+    out.push({ id: 'r:' + wind, e: '💚', n, d, mp, cd, wait: () => u.rcd || 0 });
+  }
+  // (Last of the tank's: where they have five, it stands beside the wheel of four.)
+  if (c.role === 'tank')
     out.push({
-      id: 's:' + c.skill,
-      e: c.role === 'enhancer' ? '✨' : '🌀',
-      n: c.skill,
-      d: DESC[c.skill],
-      mp: RAID.skill.ranged.mp,
-      cd: SUPPORT.every,
-      wait: () => Math.max(0, u.scd),
+      id: 'w:wall',
+      e: '🛡️',
+      n: t('raid.tag.shieldWall'),
+      d: t('raid.ab.wallNote'),
+      mp: 0,
+      cd: RAID.wallCd,
+      wait: () => u.wcd || 0,
+    });
+  if (c.role === 'enhancer' || c.role === 'sabotager')
+    supportOf(c).forEach(k => {
+      const use = SUPPORT_USE[k];
+      out.push({
+        id: 's:' + k,
+        e: c.role === 'enhancer' ? '✨' : '🌀',
+        n: k,
+        d: DESC[k],
+        mp: use.mp,
+        cd: use.cd,
+        breaks: use.breaks,
+        ring:
+          k === 'Snare'
+            ? { r: RAID.shootRange, area: use.r, col: '#c79bff', ...aimRing(use) }
+            : k === BANNER
+              ? { r: use.r, at: bannerSpot(u), col: '#ffd34d' }
+              : null,
+        wait: () => Math.max(u.hcd[k] || 0, u.scd),
+      });
     });
   return out;
 }
@@ -319,7 +344,9 @@ export function raidAbilities(u) {
 // Casts an ability the player tapped. Returns '' or why it could not be cast.
 // dir: for an aimed ability (Sweeping Slash), the angle the player aimed it; left out, it aims
 // itself. to: for one cast on an ally (Shield Bubble), who; left out, the most hurt in reach.
-export function raidCast(u, id, dir, to) {
+// at: for an area skill (js/aim.js), the spot it was aimed at; left out, it aims itself.
+export function raidCast(u, id, dir, to, at) {
+  if (at) return castAt(u, id, at);
   const a = raidAbilities(u).find(x => x.id === id),
     no = a && raidCantCast(u, a);
   if (!a || no !== '') return no || '';
@@ -330,13 +357,14 @@ export function raidCast(u, id, dir, to) {
       m: () => raidMage(u, aggro, k),
       d: () => raidDps(u, aggro, k),
       w: () => raidWall(u, true),
+      r: () => raidWind(u, aggro, true),
       c: () => raidSweep(u, dir),
       b: () => raidBubble(u, to),
       t: () => raidTaunt(u, aggro, true),
       k: () => runToBash(u) || raidBash(u, true),
-      s: () => raidSupportCast(u, aggro),
+      s: () => raidSupportCast(u, aggro, k),
     }[id[0]]();
-  return ok ? '' : t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
+  return ok ? '' : classWhy(id) || t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
 }
 
 // Why champion u cannot cast ability a now ('' if they can; null if the battle is over).

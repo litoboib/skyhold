@@ -153,12 +153,19 @@ module.exports = {
       const r = await game.evaluate(() => {
         const keys = Object.keys(S.champs[0]).join();
         startDungeon(1);
-        return [
-          raidAbilities(R.units.find(u => u.beh === 'tank')).map(a => a.id),
-          Object.keys(S.champs[0]).join() === keys,
-        ];
+        const u = R.units.find(u => u.beh === 'tank'),
+          has = () => raidAbilities(u).map(a => a.id),
+          now = has();
+        u.c.tskills = []; // (one from before Second Wind)
+        return [now, has(), Object.keys(S.champs[0]).join() === keys];
       });
-      eq(r, [['t:taunt', 'c:sweep', 'w:wall', 'k:bash'], true], 'four circles');
+      eq(
+        r[0],
+        ['t:taunt', 'c:sweep', 'k:bash', 'r:wind', 'w:wall'],
+        'four on the circles, Shield Wall beside them',
+      );
+      eq(r[1], ['t:taunt', 'c:sweep', 'k:bash', 'w:wall'], 'without Second Wind: four circles');
+      eq(r[2], true, 'the save as it was');
     }),
 
   'Shadow Step and Spark break a cast; a plain blow does not': () =>
