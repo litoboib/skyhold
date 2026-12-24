@@ -65,10 +65,10 @@ function play({ team, far, answer }) {
       hp = Math.min(...r.units.filter(u => !u.dead).map(u => u.hp / u.max)),
       can = q => q && !q.off,
       wise = {
-        vein: () => (a.odds > 0.75 && (a.odds === 1 || hp > 0.7) ? a : b),
+        vein: () => (a.odds > 0.75 && (a.odds === 1 || hp > 0.9) ? a : b),
         box: () => (can(a) && (r.mist.boxes || []).length < 2 ? a : b),
-        camp: () => (can(a) && r.mist.fatigue >= 50 && hp > 0.7 ? a : b),
-        pack: () => (a.odds >= 0.7 ? a : b.odds > 0.7 && hp > 0.7 ? b : null),
+        camp: () => (can(a) && r.mist.fatigue >= 50 && hp > 0.9 ? a : b),
+        pack: () => (a.odds >= 0.7 ? a : b.odds > 0.75 && hp > 0.9 ? b : null),
       }[v.kind],
       q = how === 'first' ? a : how === 'second' ? b || a : wise ? wise() : a;
     globalThis.askChoose(r, can(q) ? q.k : 'leave');

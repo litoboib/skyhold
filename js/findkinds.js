@@ -9,7 +9,7 @@ export const ASK = {
   first: [4, 8], // minutes after setting out before the first question
   again: [13, 17], // minutes from one question to the next: about 3 a day...
   rest: 6, // ...and never sooner than this after the last one is closed
-  each: 3, // finds dealt over each quarter of the land for each day of the trip
+  each: 4, // finds dealt over each quarter of the land for each day of the trip
   see: 70, // they notice one from this near...
   leave: 260, // ...and the question is over once the player leads them this far from it
   clear: 230, // no find lies nearer than this to a monster's post
@@ -23,16 +23,16 @@ export const HOWFAR = { near: 0.28, half: 0.5, far: 1 };
 export const FINDS = {
   // A vein of crystals: `pays` for each blow. heard: the chance that each blow in turn draws
   // hunters; once the last is struck the vein is empty.
-  vein: { often: 3, pays: 30, heard: [0, 0.2, 0.35, 0.5, 0.65], hunters: 2 },
+  vein: { often: 2, pays: 30, heard: [0, 0.2, 0.35, 0.5, 0.65], hunters: 1 },
   // A strongbox: carried it weighs a lot and opens only at home, with one good piece of gear.
-  box: { often: 2, weighs: 12, breaks: 25 },
+  box: { often: 2, weighs: 12, breaks: 20 },
   // A cold camp: a night's sleep without a kit, or its wood. Only for those already this tired.
   // found: the chance that hunters come in the night.
-  camp: { often: 2, wood: 6, found: 0.5, tired: 30 },
+  camp: { often: 3, wood: 6, found: 0.5, tired: 30 },
   // A sleeping pack round a cache: one creeps in, or all strike first. blow: the share of its
   // health each monster loses to that first blow. creep: the chance by class, else by what they do.
   pack: {
-    often: 6, // (few are ready: the land is empty for days on end)
+    often: 7, // (few are ready: the land is empty for days on end)
     pays: 50,
     least: 3, // no smaller pack than this
     stand: 200, // they stop this far off

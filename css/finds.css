@@ -267,3 +267,8 @@
   min-width: 42%;
   margin: 0;
 }
+/* (Its words keep inside the narrow button of the town, however large the text is set.) */
+body:not(:has(#lobby:not([hidden]))) #tripchip.asks {
+  font-size: min(calc(12px * var(--ts, 1)), 13px);
+  line-height: 1.15;
+}

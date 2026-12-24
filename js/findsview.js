@@ -2,7 +2,7 @@
 // by itself, over the battle but not stopping it; in town it is behind the light on the Mist
 // button (js/tripview.js). And the three buttons that say how far out the party goes.
 import { t } from './text.js';
-import { on } from './hooks.js';
+import { emit, on } from './hooks.js';
 import { S } from './core.js';
 import { UI, qs, tapRepeats } from './dom.js';
 import { HOWFAR } from './findkinds.js';
@@ -121,6 +121,7 @@ dlg.addEventListener('click', e => {
   if (!r || tapRepeats()) return;
   const town = !watching();
   if (!askChoose(r, k)) return draw(r);
+  emit('trip:answered'); // (the light on the Mist button goes out at once)
   if (r.mist.ask) return draw(r, true);
   // In the field the battle's own message says what came of it; in town, the card.
   if (town && k !== 'leave') {
