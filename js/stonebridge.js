@@ -92,7 +92,7 @@ export const QUAY = {
  *   drawn?: boolean }} Level
  */
 // Every raised or lowered part of town. arc: between bearings from and to, edge to out from the
-// centre; rect: a square half each way; drawn: the game draws it (js/square3d.js), else only the
+// centre; rect: a square half each way; drawn: the game draws it (js/square3dbuild.js), else only the
 // grey box does, and in the game the ground is flat there. The first that holds a point gives its
 // height.
 /** @type {Level[]} */

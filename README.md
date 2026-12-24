@@ -749,7 +749,7 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     `assets/packs/town-<name>.glb`: `node scripts/townpacks.mjs` makes them from the grey box's
     models (`tools/greybox/`), lighter for a phone (buildings about 8,000 triangles, or up to
     14,000 where fewer would bend them, houses 3,600, stalls 3,200, props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
-    The town (`js/square3d.js`) shows a loading screen while they download; the single file
+    The town (`js/square3dbuild.js`) shows a loading screen while they download; the single file
     shows grey shapes of the same size in their places.
   - A building's file carries a second picture with only its lit windows, for the evening. Where
     they are is measured in `scripts/townwindows.mjs`: add a new building's windows there.
@@ -757,7 +757,7 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     usual way joins triangles across the cuts in its picture, which scrambles it into veins and
     stripes. Make the grey box's copy with `scripts/bake3d.py` instead: a new light shape with the
     picture painted on afresh. Which settings to download with: `docs/MODEL_SETTINGS.md`.
-  - The shopkeepers (`KEEPERS` in `js/square3d.js`, such as the Blacksmith at the smithy) are
+  - The shopkeepers (`KEEPERS` in `js/square3dkeepers.js`, such as the Blacksmith at the smithy) are
     rigged models of their own: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
 assets/packs/town-npc-<who>.glb` shrinks one. Each stands in its building's open front, as
     tall as your champion, plays its idle animation and greets you as you come up.
@@ -976,6 +976,12 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
+  square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come
+  square3dground.js Its paving, street wear, the square's inlay and the mist at the edge
+  square3dlife.js   The square's flower tubs, lamplight and fountain water
+  square3dkeepers.js The shopkeepers: who stands where, and their greeting
+  square3dsight.js  Many copies drawn as one, and buildings that fade out of your way
+  square3dview.js   Its camera: the turn and zoom buttons, the wheel, a pinch, and what counts as a tap
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
   square3dtalk.js   Over people's heads: names and posts, the "..." bubble and outline, short lines nearby

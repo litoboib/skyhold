@@ -8,7 +8,7 @@ import { SB, at, bearing, facing, inward, TERRACE, RISE, QUAY, LEVELS } from './
 export const WHOLE = { on: false };
 /**
  * The ground the game draws: circles (a middle and a radius). The first is the Great Square
- * district (js/square3d.js draws that ground from it). A part of town that opens later adds its
+ * district (js/square3dbuild.js draws that ground from it). A part of town that opens later adds its
  * own circle, once its ground and its models are drawn too; walking there opens with it.
  * @type {{ x: number, z: number, r: number }[]}
  */

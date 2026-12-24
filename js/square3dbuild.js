@@ -1,0 +1,291 @@
+// Building Stonebridge's scene once: the ground, the terrace and its stairs, the grey shapes, and
+// the owner's models that take their places as they are downloaded (behind a loading screen).
+
+import { t } from './text.js';
+import { have } from './core.js';
+import { PLACES } from './stonebridgeplaces.js';
+import { ROWS, CARTS, TERRACE } from './stonebridge.js';
+import { DRAWN, STAIRS, heightAt } from './stonebridgeground.js';
+import { GFX_VIEWS, T3, gfxLight, t3Free } from './town3d.js';
+import { homeDetails, streetCargo } from './square3dworks.js';
+import { nightAdd, nightClear } from './square3dnight.js';
+import { placeMatrix, sbPlaces } from './square3dplaces.js';
+import { SQV, SQ, sqFig } from './square3d.js';
+import { KEEPERS, sqKeeper } from './square3dkeepers.js';
+import { lambert, solid, cobbles, streetWash, squareInlay } from './square3dground.js';
+import { squareLife } from './square3dlife.js';
+import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
+
+// Where a town model is downloaded from: the installable app lists its copies (with the
+// champions' models), the game run from source reads them from assets/packs/, the single file
+// has none.
+function townUrl(/** @type {string} */ name) {
+  const w = /** @type {{ SKYHOLD_PACKS?: Record<string, string> }} */ (
+    /** @type {unknown} */ (window)
+  );
+  if (w.SKYHOLD_PACKS) return w.SKYHOLD_PACKS['town-' + name] || null;
+  if (typeof __BUILD__ !== 'undefined') return null;
+  return 'assets/packs/town-' + name + '.glb';
+}
+
+// Moves the square's water and light, once it is built (squareLife, js/square3dlife.js).
+export let animateSquare;
+export function sqBuild() {
+  have(T3);
+  const scene = new THREE.Scene(),
+    // How far out the ground reaches (the district's places are within 52 of the middle).
+    R = DRAWN[0].r,
+    sky = 0x798a98;
+  scene.background = new THREE.Color(sky);
+  scene.fog = new THREE.Fog(sky, 19, 49);
+  const hemi = new THREE.HemisphereLight(0xcbdfff, 0x665544, 1.65),
+    sun = new THREE.DirectionalLight(0xffe0b3, 2.15);
+  gfxLight(sun, 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -18,
+    right: 18,
+    top: 18,
+    bottom: -18,
+    near: 1,
+    far: 70,
+  });
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.02;
+  scene.add(hemi, sun, sun.target);
+  // The ground, the square's paving and the north terrace (its top, its front and its sides).
+  const ground = solid(new THREE.CircleGeometry(R, 64), cobbles(R * 2, 0xbdbbb6), false);
+  ground.rotation.x = -Math.PI / 2;
+  const square = solid(new THREE.CircleGeometry(20, 64), cobbles(40, 0xdad9d6), false);
+  square.rotation.x = -Math.PI / 2;
+  square.position.y = 0.01;
+  streetWash(scene, R);
+  squareInlay(scene);
+  animateSquare = squareLife(scene, hemi, sun);
+  const T = TERRACE,
+    span = (((T.to - T.from) % 360) + 360) % 360,
+    deg = Math.PI / 180,
+    top = solid(
+      new THREE.RingGeometry(T.edge, R, 64, 1, (90 - T.to) * deg, span * deg),
+      cobbles(R * 2, 0xbdbbb6),
+      false,
+    ),
+    // As dark as the stone wall that stands before it: paler, it showed through every gap.
+    stone = lambert(0x45433f);
+  top.rotation.x = -Math.PI / 2;
+  top.position.y = T.height + 0.01;
+  stone.side = THREE.DoubleSide;
+  const front = solid(
+    new THREE.CylinderGeometry(
+      T.edge,
+      T.edge,
+      T.height,
+      64,
+      1,
+      true,
+      (180 - T.to) * deg,
+      span * deg,
+    ),
+    stone,
+  );
+  front.position.y = T.height / 2;
+  scene.add(ground, square, top, front);
+  for (const b of [T.from, T.to]) {
+    const len = R - T.edge,
+      side = solid(new THREE.BoxGeometry(0.3, T.height, len), stone),
+      mid = T.edge + len / 2;
+    side.position.set(Math.sin(b * deg) * mid, T.height / 2, -Math.cos(b * deg) * mid);
+    side.rotation.y = -b * deg;
+    scene.add(side);
+  }
+  // The stairs, as plain steps (hidden once the stair models have come).
+  const steps = [];
+  for (const s of STAIRS) {
+    if (Math.hypot(s.x, s.z) > R) continue;
+    const h = s.top - s.bottom,
+      n = Math.round(Math.abs(h) / s.rise),
+      run = s.len / n;
+    for (let i = 0; i < n; i++) {
+      const d = (i + 0.5) * run,
+        tall = h - i * (h / n),
+        g = new THREE.BoxGeometry(s.width, tall, run);
+      g.applyMatrix4(
+        new THREE.Matrix4().compose(
+          new THREE.Vector3(s.x + s.dx * d, s.bottom + tall / 2, s.z + s.dz * d),
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            Math.atan2(-s.dx, -s.dz),
+          ),
+          new THREE.Vector3(1, 1, 1),
+        ),
+      );
+      steps.push(g);
+    }
+  }
+  SQ.steps = solid(THREE.mergeGeometries(steps), lambert(0xa29c90));
+  scene.add(SQ.steps);
+  // Every building, stall, tree and lamp: a grey shape the size of its model until the model
+  // arrives (one shape a kind, so each can go when its model comes).
+  SQ.standIns = {};
+  const byKind = /** @type {Record<string, number[][]>} */ ({});
+  for (const [name, ...m] of PLACES.placed) (byKind[name] = byKind[name] || []).push(m);
+  streetCargo(scene, CARTS);
+  homeDetails(scene, ROWS);
+  for (const [x, z, yaw, k] of ROWS) {
+    const c = Math.cos(yaw) * k,
+      s = Math.sin(yaw) * k;
+    byKind['house-a'].push([
+      c,
+      0,
+      -s,
+      0,
+      k,
+      0,
+      s,
+      0,
+      c,
+      x,
+      -PLACES.models['house-a'].box[1] * k,
+      z,
+    ]);
+  }
+  for (const [name, list] of Object.entries(byKind)) {
+    if (/^stair-/.test(name)) continue;
+    const b = PLACES.models[name].box,
+      geos = list.map(m => {
+        const g = new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
+        g.translate((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
+        return g.applyMatrix4(placeMatrix(m));
+      });
+    const o = solid(THREE.mergeGeometries(geos), lambert(0x9a9890));
+    SQ.standIns[name] = o;
+    scene.add(o);
+    // The grey shapes of a kind fade together when any of them stands between the camera and
+    // your champion (the single file has only these, so they must not hide you).
+    if (!/^(bench|lamp)$/.test(name))
+      obstacles.push({
+        boxes: geos.map(g => {
+          g.computeBoundingBox();
+          const b = g.boundingBox;
+          have(b);
+          return b.clone();
+        }),
+        mats: [o.material],
+        hidden: false,
+        root: o,
+      });
+  }
+  // A change of graphics quality reaches Stonebridge's sun and scene too (registered here, not
+  // as the file loads: js/town3d.js and this file load each other).
+  if (!GFX_VIEWS.some(v => v.id === 'sq'))
+    GFX_VIEWS.push({ id: 'sq', light: () => SQ.sun, scene: () => SQ.scene });
+  // The town's places, its building lots and the portal.
+  nightClear();
+  crowds.length = 0;
+  sbPlaces(scene);
+  SQ.scene = scene;
+  sqFig();
+  SQ.sun = sun;
+  SQ.cam = new THREE.PerspectiveCamera(34, 1, 0.5, 120);
+  SQ.look = new THREE.Vector3(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
+  sqModels(byKind);
+}
+// Downloads the owner's models (where there are any) and puts each in all its places.
+function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
+  const names = Object.keys(byKind).filter(n => townUrl(n)),
+    fixtures = ['portal', 'barracks'].filter(n => townUrl(n)),
+    keepers = KEEPERS.filter(k => townUrl(k.model) && byKind[k.at]);
+  SQ.loading = names.length + keepers.length + fixtures.length;
+  SQ.loaded = 0;
+  sqLoadShow();
+  if (!SQ.loading) return;
+  const loader = new THREE.GLTFLoader();
+  loader.setMeshoptDecoder(THREE.MeshoptDecoder);
+  // Pictures through image elements, as for the champions' models (js/town3d.js).
+  loader.register(p => {
+    p.textureLoader = new THREE.TextureLoader(p.options.manager);
+    return { name: 'skyhold_image_textures' };
+  });
+  const scene = SQ.scene,
+    stairs = { 'stair-grand': false, 'stair-small': false },
+    done = () => {
+      SQ.loaded++;
+      sqLoadShow();
+    };
+  // The loading screen waits for each model, but not for ever: one that is late (a slow
+  // connection) takes its grey shape's place whenever it comes.
+  const fetchIn = (/** @type {string} */ name, /** @type {(g: any) => void} */ put) =>
+    Promise.race([
+      loader
+        .loadAsync(/** @type {string} */ (townUrl(name)))
+        .then((/** @type {any} */ g) => {
+          if (SQ.scene === scene) put(g);
+        })
+        .catch((/** @type {any} */ e) =>
+          console.warn('Town model ' + name + ' failed to load:', e),
+        ),
+      new Promise(ok => setTimeout(ok, SQV.wait)),
+    ]).then(done);
+  for (const name of [...names, ...fixtures])
+    fetchIn(name, g => {
+      const fixture = fixtures.includes(name);
+      const tint = fixture ? 1 : PLACES.models[name].tint;
+      g.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const { map, emissiveMap } = o.material;
+        o.material = new THREE.MeshLambertMaterial({ map });
+        o.material.color.setScalar(tint);
+        // Its lit windows, dark until dusk (js/square3dnight.js).
+        if (emissiveMap) {
+          o.material.emissiveMap = emissiveMap;
+          o.material.emissive.set(0xffffff);
+          o.material.emissiveIntensity = 0;
+        }
+        o.castShadow = o.receiveShadow = true;
+      });
+      // The portal and building lots are rebuilt together when a plot changes.
+      if (fixture) {
+        scene.userData[name] = g.scene;
+        sbPlaces(scene);
+        return;
+      }
+      const placed = [];
+      for (const m of byKind[name]) {
+        const o = g.scene.clone();
+        o.matrixAutoUpdate = false;
+        o.matrix.copy(placeMatrix(m));
+        o.matrixWorldNeedsUpdate = true;
+        scene.add(o);
+        registerPlace(o, name);
+        nightAdd(o, name);
+        placed.push(o);
+      }
+      if (CROWD.test(name)) crowdAdd(scene, g.scene, placed);
+      const s = SQ.standIns[name];
+      if (s) {
+        const k = obstacles.findIndex(o => o.root === s);
+        if (k >= 0) obstacles.splice(k, 1);
+        scene.remove(s);
+        t3Free(s);
+        delete SQ.standIns[name];
+      }
+      if (name in stairs) {
+        stairs[name] = true;
+        if (stairs['stair-grand'] && stairs['stair-small']) SQ.steps.visible = false;
+      }
+    });
+  for (const k of keepers) fetchIn(k.model, g => sqKeeper(k, g, byKind[k.at][0]));
+}
+// The loading screen: shown until every model has come (or given up on).
+export function sqLoadShow() {
+  const box = SQ.host && SQ.host.querySelector('#sqload');
+  if (!box) return;
+  const waiting = SQ.loaded < SQ.loading;
+  box.hidden = !waiting;
+  if (!waiting) return;
+  /** @type {HTMLElement} */ (box.querySelector('#sqloadn')).textContent = t('sq.loaded', {
+    n: SQ.loaded,
+    all: SQ.loading,
+  });
+  /** @type {HTMLElement} */ (box.querySelector('s')).style.width =
+    Math.round((SQ.loaded / SQ.loading) * 100) + '%';
+}

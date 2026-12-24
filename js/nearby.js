@@ -9,7 +9,8 @@ import { delveLeadPick, delveSeen, delveTap } from './delve.js';
 import { IN, inTap } from './interior.js';
 import { TW } from './townwalk.js';
 import { keyScene } from './keys.js';
-import { SQ, keeperOf, sqGo, sqMeet } from './square3d.js';
+import { SQ, sqGo, sqMeet } from './square3d.js';
+import { keeperOf } from './square3dkeepers.js';
 import { SBP, sbDoorName } from './square3dplaces.js';
 import { tfxOn } from './townfx.js';
 
