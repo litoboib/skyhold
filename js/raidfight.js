@@ -22,9 +22,10 @@ import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { leechHit, selfHealStep } from './selfheal.js';
 import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
+import { monsterBlow, slowed } from './fightkit.js';
 import { classStep, gritted, openWound, pace, raiseByChance } from './classskills.js';
 import { bannerPace, inSnare, supportStep } from './supportskills.js';
-import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
+import { castsAlone, castsStep, stepOut, trickStep } from './raidcasts.js';
 import {
   heldFast,
   lineZones,
@@ -252,11 +253,10 @@ function raidWake(w) {
     );
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
-  if (o.snared > 0) return false; // (in a sabotager's snare)
+  if (o.snared > 0 || heldFast(o)) return false; // (in a snare: js/fightkit.js has all the ways)
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
   spd *= pace(o);
-  if (heldFast(o)) return false;
   if (R?.snares?.length && o.c && !o.clone) ({ x: tx, y: ty } = roundSnares(o, tx, ty));
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
   const dx = tx - o.x,
@@ -764,7 +764,6 @@ export function raidStep(dt) {
     g.hitT = Math.max(0, g.hitT - dt);
     g.cd -= dt;
     g.slow = Math.max(0, g.slow - dt);
-    g.weak = Math.max(0, g.weak - dt);
     g.wob += dt * 6;
     if (g.dots && g.dots.length) {
       g.dots.forEach(d => {
@@ -785,7 +784,7 @@ export function raidStep(dt) {
           tx = gt.x + ((g.wob * 7) % 80) - 40;
         if (g.y > gt.y + 28) g.gateT = (g.gateT || 0) + dt;
         if (
-          raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? 0.55 : 1), dt) ||
+          raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? SUPPORT.Slow : 1), dt) ||
           g.gateT > BREAK.atGate
         )
           raidBreach(g);
@@ -808,11 +807,11 @@ export function raidStep(dt) {
           if (!u.dead && rdist(at, zone) < zone.radius && dClear(g, at)) {
             raidHurtUnit(
               u,
-              g.atk *
+              monsterBlow(
+                g,
                 (u === zone.target ? RAID.circle.blow : RAID.circle.beside) *
-                (g.boss ? RAID.bossBlow : 1) *
-                chanted(g) *
-                (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
+                  (g.boss ? RAID.bossBlow : 1),
+              ),
               g,
               'slam',
             );
@@ -842,8 +841,7 @@ export function raidStep(dt) {
     const t = g.tgt;
     if (!t || t.dead) return;
     const d = rdist(g, t);
-    const DB = R.debuff,
-      slow = g.slow > 0 || DB.Slow > 0 ? SUPPORT.Slow : 1;
+    const slow = slowed(g);
     // Melee monsters close in; archers and casters attack from their range.
     if (R.ex && g.rng && d < 54 && !g.taunt) {
       const p = {
@@ -863,7 +861,7 @@ export function raidStep(dt) {
         target: t,
         x: t.x,
         y: t.y,
-        radius: g.boss ? 40 : 29,
+        radius: g.boss ? RAID.circle.boss : RAID.circle.r,
         from: R.t,
         end: R.t + RAID.circle.time,
       };
@@ -881,14 +879,7 @@ export function raidStep(dt) {
             : { k: 'arrow', x: g.x, y: g.y, x2: t.x, y2: t.y, t: 0.18, n: 1 },
         );
       else emit('fx', 'lunge', g, t);
-      raidHurtUnit(
-        t,
-        g.atk *
-          chanted(g) *
-          (g.weak > 0 || DB.Hex > 0 ? SUPPORT.Hex : 1) *
-          (!(DB.Silence > 0) && rand() < 0.2 ? 2 : 1),
-        g,
-      );
+      raidHurtUnit(t, monsterBlow(g, !(R.debuff.Silence > 0) && rand() < 0.2 ? 2 : 1), g);
       // Some monsters' hits leave an ailment (a dire wolf's bite may make them bleed).
       if (K.inflict && !t.dead && !t.dash && rand() < K.inflict[1]) raidAfflict(t, g, K.inflict[0]);
       g.cd = ((g.mcd || R.mcd) * (g.boss ? 1.3 : 1)) / slow;

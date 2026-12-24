@@ -37,13 +37,7 @@ export const RAID = {
   calm: 8,
   calmReach: 30,
   hpRest: 0.03,
-  // Mana skills: tank Taunt, melee Cleave, ranged Volley/Blast.
-  skill: {
-    tank: { mp: 30, cd: 8 },
-    melee: { mp: 30, cd: 6 },
-    ranged: { mp: 40, cd: 10 },
-    healer: { mp: 999, cd: 99 },
-  },
+  skill: { tank: { mp: 30, cd: 8 } }, // the tank's Taunt (the others' skills: js/skills.js)
   tauntR: 200, // taunt radius
   // Enhancers and sabotagers who act by themselves keep their mana for a fight with this many
   // monsters awake, or a captain or a boss.
@@ -68,8 +62,13 @@ export const RAID = {
   rangedBack: 120,
   kiteAt: 70, // healers and ranged step away from goblins closer than this
   shootRange: 230,
+  hand: 34, // how far a skill struck hand to hand reaches
+  leap: 90, // how far a spell jumps from one monster to the next (type `chain`)
+  // The necromancer's dead: `most` at once, with these shares of the monster's health and of the
+  // necromancer's attack. A kill gets up by itself this often. One further off than `stray` crumbles
+  // for the next.
+  risen: { most: 3, hp: 0.6, atk: 0.35, chance: 0.3, stray: 600 },
   healRange: 280, // reach of any heal without its own range
-  healMp: 18,
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
   // A healer's own spells wait until an ally is this hurt (share of health left), so mana goes
@@ -94,7 +93,8 @@ export const RAID = {
   // the one it was meant for with `blow` times the attack (about 2.5 ordinary blows: one of those in
   // five hits double) and anyone beside them with `beside`. Champions the player does not lead step
   // out by themselves, once they have seen it: after `late` seconds, [least, up to this much more].
-  circle: { time: 1.25, blow: 3, beside: 1, late: [0.4, 0.65] },
+  // It is `r` wide, a boss's `boss`.
+  circle: { time: 1.25, blow: 3, beside: 1, late: [0.4, 0.65], r: 29, boss: 40 },
   // Breaking a cast (js/raidcasts.js): a skill marked `breaks` that lands before the bar over a
   // monster's head is full ends it. Champions who act by themselves see it `breakLate` seconds late.
   breakLate: 1,

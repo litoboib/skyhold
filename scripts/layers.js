@@ -59,6 +59,7 @@ module.exports = {
     'tripmind.js',
     'raidcasts.js',
     'goblintricks.js',
+    'fightkit.js',
     'gather.js',
     'aim.js',
     'relearn.js',
