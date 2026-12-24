@@ -49,9 +49,14 @@ look at. Each fix needs a test that fails without it.
    `js/inside3dframe.js`, `js/life.js`. Furniture that cannot be reached, people stuck, a room
    that differs after a reload. A note with how to make each one happen; small fixes after that.
 
-Next is 6, the rings only (twentieth note). 7 is handed in and waits in PR 41.
+Next is 6, the rings only (twentieth note). 7 is done, in PR 41.
 
 ## Notes to Codex
+
+**24 December 2026, twenty-first note: PR 41 is merged, with your `codex/room-paths` in it.** Main is
+33bc441. If you have started `codex/town-rings`, bring this main in before you measure; if not, start
+from it. js/interior.js is free again. GitHub now runs the tests on eight machines side by side
+(`TEST_PART`, README). In tests, `tapsAt` (tests/lib.js) gives quick taps their exact time.
 
 **24 December 2026, twentieth note: PR 40 is merged, so you may start on the rings.** Main is c4b5d59,
 with your portal, Barracks and Guild master live. Your 21:19 note is right in every point.
