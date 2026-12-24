@@ -1,6 +1,7 @@
-// Work in the town (prodHour in js/town.js): what a farm, a smithy, an apothecary and a patrol bring
+// Work in the town (prodHour in js/town.js): what a farm, a smithy and a patrol bring
 // in each hour, and what makes it more or less. (The herb garden and the quarry are in
-// gather.test.js, the inn's cooks and enchanting in keeping.test.js, wages in money.test.js.)
+// gather.test.js, the inn's cooks in keeping.test.js, brewing in
+// potions.test.js, wages in money.test.js.)
 const { withGame, eq, ok } = require('./lib');
 
 /* global sky, plot */
@@ -73,47 +74,43 @@ module.exports = {
         eq(r.learnt, 1, 'an hour learnt');
       }),
 
-  'a smith makes a piece of gear in 3 hours, a brewer a potion in 2, each for its materials': () =>
+  'a smith makes a piece of gear in 3 hours, for 3 ore and 2 wood': () =>
     withGame({ seed: 'crafts' }, async game => {
       await game.found(4);
       await game.evaluate(setting);
       const r = await game.evaluate(() => {
         const a = S.bench[0],
-          // After each of these hours of work: how many are made; and what it took.
-          works = (k, hours, res) => {
-            sky('clear');
-            const p = plot(k, 1, [a]);
-            Object.assign(S.res, { wood: 0, ore: 0, herbs: 0, food: 0, potion: 0 }, res);
+          plenty = { wood: 100, ore: 100 },
+          // How many are made after each of these hours of work, and what is left then.
+          works = (hours, res) => {
+            const p = plot('smithy', 1, [a]);
+            Object.assign(S.res, res);
             S.stash = [];
             const made = [];
             for (let i = 0; i < hours; i++) {
               a.sk = {}; // (no faster for having learnt)
               sky('clear');
               prodHour();
-              made.push(k === 'smithy' ? S.stash.length : S.res.potion);
+              made.push(S.stash.length);
             }
-            const { wood, ore, herbs, food } = S.res;
-            return { made, left: { wood, ore, herbs, food }, told: p.made || 0, p };
+            return { made, left: [S.res.wood, S.res.ore], told: p.made || 0 };
           },
-          plenty = { wood: 100, ore: 100, herbs: 100, food: 100 };
-        const out = { smith: works('smithy', 7, plenty), brew: works('apoth', 5, plenty) };
+          out = { smith: works(7, plenty) };
         // Nothing to work with for days: 5 pieces' worth of work waits, and no more.
-        const idle = works('smithy', 60, { ore: 2, wood: 9 });
-        out.idle = [idle.made.at(-1), idle.left.ore, idle.left.wood];
+        const idle = works(60, { ore: 2, wood: 9 });
+        out.idle = [idle.made.at(-1), ...idle.left];
         Object.assign(S.res, plenty);
         prodHour();
         out.later = S.stash.length;
-        out.rates = [JOB.smithy.rate.x, JOB.apoth.rate.x];
+        out.shown = JOB.smithy.rate.x;
         return out;
       });
-      eq(r.smith.made, [0, 0, 1, 1, 1, 2, 2], 'the smith, hour by hour');
-      eq(r.smith.left, { wood: 96, ore: 94, herbs: 100, food: 100 }, '3 ore and 2 wood a piece');
-      eq(r.brew.made, [0, 1, 1, 2, 2], 'the brewer');
-      eq(r.brew.left, { wood: 100, ore: 100, herbs: 96, food: 98 }, '2 herbs and 1 food a potion');
-      eq([r.smith.told, r.brew.told], [2, 2], 'and their workplace tells how many');
-      eq(r.idle, [0, 2, 9], 'one ore short: nothing is made, and nothing is used up');
+      eq(r.smith.made, [0, 0, 1, 1, 1, 2, 2], 'hour by hour');
+      eq(r.smith.left, [96, 94], 'the wood and ore of two pieces');
+      eq(r.smith.told, 2, 'and the smithy tells how many');
+      eq(r.idle, [0, 9, 2], 'one ore short: nothing is made, and nothing is used up');
       eq(r.later, 5, 'the work done meanwhile was not all lost');
-      ok(Math.abs(r.rates[0] - 1 / 3) + Math.abs(r.rates[1] - 1 / 2) < 1e-9, 'as the screens say');
+      ok(Math.abs(r.shown - 1 / 3) < 1e-9, 'as the smithy’s own screen says');
     }),
 
   'a patrol finds 3 to 8 wood or stone about once in 15 hours, but nothing in a storm or fog': () =>
