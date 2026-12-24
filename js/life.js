@@ -111,7 +111,7 @@ export const WXS = {
 };
 export const WXL = ['12–4 AM', '4–8 AM', '8 AM–12 PM', '12–4 PM', '4–8 PM', '8 PM–12 AM'];
 export const PERS = {
-  Cheerful: 'Lifts the mood of everyone around them.',
+  Cheerful: 'Quick to smile, and quick to make friends.',
   Brave: 'Faces danger head-on.',
   Shy: 'Quiet, and slow to open up.',
   'Hot-headed': 'Quick to anger and quicker to act.',
