@@ -20,7 +20,7 @@ import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { SBP } from './square3dplaces.js';
 import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
-import { keeperOf } from './square3dkeepers.js';
+import { keeperOf, keeperWords } from './square3dkeepers.js';
 import { folkBack, folkPeople } from './townsfolk.js';
 import { about, hello, talkNext, talkShow } from './talkbox.js';
 import { openJournal } from './journal.js';
@@ -232,7 +232,7 @@ export function twReach() {
         TW.talk = {
           msg: TW.msg,
           keeper,
-          line: t(keeper.k.line),
+          line: keeperWords(keeper.k, 'line', q),
           note: name + (what && ' · ' + what),
           acts,
         };

@@ -51,6 +51,23 @@ let tune = 0;
 // Each blow is two short sweeps: [from, to, seconds, level, delay, wave].
 /** @type {Record<string, [number, number, number, number, number?, OscillatorType?][]>} */
 const BLOWS = {
+  // A shaman's chant begins, one is broken, a fuse is lit, a keg bursts.
+  chant: [
+    [147, 220, 1.2, 0.09, 0, 'triangle'],
+    [220, 330, 1.1, 0.06, 0.2],
+  ],
+  broken: [
+    [1180, 420, 0.22, 0.13, 0, 'triangle'],
+    [590, 180, 0.3, 0.1, 0.04, 'square'],
+  ],
+  fuse: [
+    [2400, 3100, 0.35, 0.03, 0, 'square'],
+    [2900, 2200, 0.4, 0.025, 0.2, 'square'],
+  ],
+  burst: [
+    [160, 38, 0.6, 0.24, 0, 'triangle'],
+    [420, 60, 0.32, 0.12, 0, 'square'],
+  ],
   clash: [
     [300, 90, 0.13, 0.095, 0, 'triangle'],
     [1620, 1260, 0.09, 0.04],
@@ -228,12 +245,13 @@ function setUI() {
   byId('serrn').textContent = String(errs.length);
   byId('serrcopy').textContent = t('set.errors.copy');
   sg.disabled = SET.t3d === false;
+  byId('slead').value = SET.lead === 'self' ? 'self' : 'tap';
   byId('sts').value = String(TEXT_SIZES.includes(SET.ts) ? SET.ts : 1);
   // Whether 3D is running on this device, and if not, why: handy when something looks wrong.
   byId('s3dwhy').textContent =
     SET.t3d === false
       ? ''
-      : t3Broken
+      : t3Broken || t3Why
         ? t('set.3d.off', { why: t3Why || 'no WebGL' })
         : !window.THREE
           ? t('set.3d.none')
@@ -293,6 +311,10 @@ byId('sgfx').onchange = e => {
   SET.gfx = e.target.value === 'auto' ? undefined : e.target.value;
   saveSet();
   gfxApply();
+};
+byId('slead').onchange = e => {
+  SET.lead = e.target.value === 'self' ? 'self' : undefined;
+  saveSet();
 };
 byId('sts').onchange = e => {
   SET.ts = Number(e.target.value);

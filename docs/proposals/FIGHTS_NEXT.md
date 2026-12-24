@@ -1,6 +1,8 @@
 # The next big step: fights
 
-Status: **a proposal, 24 December 2026. Nothing here is built.** The decisions for you are at the end.
+Status: **a proposal, 24 December 2026. The first step (section 5) is built**, with the picks of
+section 6; what was built and its numbers are at the end of section 5. The rest is not built. "Today"
+below means before that step.
 
 **How to read it.** "Today" facts were checked in the code, and the file and line are given (like
 `raidfight.js:862`, all in `js/` unless another folder is named). Numbers marked **(measured)** come
@@ -372,6 +374,44 @@ saves, and it shows quickly whether you enjoy fighting this way.
 
 **It is done when** the balance report wins about as often as today (65% at 1★, all at 2★ and 3★),
 and a player who dodges and breaks chants clearly does better than one who does not.
+
+**What was built (24 December 2026).** Parts 1 to 7, except "Dodge in the wheel": Dodge is becoming a
+slide on the attack button in separate work.
+
+**Joined with that slide (24 December 2026).** The old Dodge button is gone, and the person-like test
+player now dashes out of circles. Over 200 battles at 1★ that player wins more than when it dodged the
+old way: Brawler 161 (was 133), Archer 181 (173), Assassin 166 (144), Enhancer 114 (95), Sabotager 140
+(114). `scripts/balance.json` still holds the figures from before the join.
+
+Amounts chosen: a red circle is 3 times the monster's attack (2.5 ordinary blows, since one of those in five
+hits double), a boss's a quarter of that, 1.25 seconds. Companions leave it after 0.4 to 1.05 seconds.
+Shield Bash: 20 mana, 8 s, 1.2 times attack, dazes 1.5 s. Chant: 3 s, then 30% harder for 8 s, again
+14 s later. Powder goblin: 1.75 s of running and 1.25 s standing on its circle, 3 times its attack, and
+45% of a plain goblin's health to goblins.
+
+What pays for it: nobody's attack changed. The shaman is twice as common as before (weight 2) with a
+little more health (0.75, was 0.6). There is one powder goblin (0.7 health) for every six goblins.
+With both goblins as common as first tried the town had become too easy, since powder goblins blow up
+their own friends.
+
+Goblin town at 1★, wins in 200 fights (before → now). "Looks out" leaves circles and breaks chants;
+"does not" plays the same otherwise:
+
+| Third champion | Looks out | Does not  |
+| -------------- | --------- | --------- |
+| Archer         | 181 → 173 | 148 → 155 |
+| Assassin       | 140 → 144 | 106 → 117 |
+| Brawler        | 135 → 133 | 94 → 109  |
+| Mage           | 199 → 197 | 198 → 195 |
+| Necromancer    | 198 → 195 | 191 → 180 |
+| Enhancer       | 95 → 95   | 57 → 59   |
+| Sabotager      | 121 → 114 | 72 → 87   |
+| **All**        | 76% → 75% | 62% → 64% |
+
+The party that plays itself: 493 → 507 of 1,000 at 1★ (the 65% quoted above was luck in few
+fights), and all of 200 at 2★ and 3★. Looking out is worth 11 points of wins. It was worth 15 before,
+because companions now leave circles by themselves in both columns. Mages and Necromancers win
+almost always either way, before and now.
 
 **After that:** (2) Enhancers and Sabotagers with up to 4 skills, and the class skills in section 3.
 (3) Aiming, Gather, and the other goblins. (4) Stagger and the Warchief. (5) Skill pairs.

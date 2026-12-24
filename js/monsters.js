@@ -77,7 +77,8 @@ export const FAMILY = {
       ['goblin', 6],
       ['kobold', 2],
       ['goblin_archer', 2],
-      ['goblin_shaman', 1],
+      ['goblin_shaman', 2],
+      ['powder_goblin', 1],
       ['hobgoblin', 1],
       ['goblin_knight', 1],
     ],
@@ -343,7 +344,8 @@ export const AILMENTS = {
 // attacks, so lower attacks faster). agi: agility, replacing the family's. rng: attack range; leave it out for melee (they close in).
 // shot: what a ranged attack looks like ('arrow' or 'bolt', with col for the bolt colour).
 // size: how big it is drawn. col: body colour on the flat map. draw / look: override the
-// family's (look entries are merged: body, skin, s for scale, tint, bone, ghost, wolf).
+// family's (look entries are merged: body, skin, s for scale, tint, bone, ghost, wolf, and beast:
+// how a four-legged one differs from a plain wolf, BeastLook in types/data.d.ts).
 // d: one line about it. inflict: [ailment, chance]: a harmful effect (AILMENTS below) each of its
 // hits leaves on a champion with that chance.
 /** @type {Record<string, Monster>} */
@@ -353,7 +355,10 @@ export const MONSTER = {
     e: '🐺',
     d: 'Fast but fragile. Bites can cause bleeding.',
     draw: 'wolf',
-    look: { wolf: 1 },
+    look: {
+      wolf: 1,
+      beast: { bulk: 0.88, ruff: 0, brush: 0.55, snout: 1.1, thorns: '#5d6b2c', back: '#23260f' },
+    },
     col: '#ae784f',
     hp: 0.78,
     atk: 0.84,
@@ -391,7 +396,19 @@ export const MONSTER = {
     e: '🦌',
     d: 'Patrols the northern woods. Dodge its charge to avoid bleeding.',
     draw: 'wolf',
-    look: { wolf: 1 },
+    look: {
+      wolf: 1,
+      beast: {
+        size: 0.92,
+        ruff: 0.7,
+        neck: 0.16,
+        legs: 0.16,
+        tail: 0.35,
+        snout: 1.15,
+        socks: true,
+        antlers: '#e6cf98',
+      },
+    },
     col: '#cc9b4c',
     hp: 0.73,
     atk: 0.88,
@@ -403,7 +420,10 @@ export const MONSTER = {
     e: '🐺',
     d: 'White wolves chase down stragglers.',
     draw: 'wolf',
-    look: { wolf: 1 },
+    look: {
+      wolf: 1,
+      beast: { ruff: 1.15, coat: '#c3d8e4', back: '#1b2b3c', belly: '#f4fbff', eyes: '#6fe6ff' },
+    },
     col: '#d7edf9',
     hp: 0.84,
     atk: 0.94,
@@ -468,6 +488,18 @@ export const MONSTER = {
     look: { s: 0.58, tint: [1.5, 0.8, 0.6] },
     d: 'Quick little trap-setters that swarm in numbers.',
   },
+  powder_goblin: {
+    n: 'Powder goblin',
+    e: '🧨',
+    hp: 0.7,
+    atk: 1,
+    spd: 1.05,
+    size: 0.95,
+    col: '#b03a2a',
+    look: { s: 0.62, tint: [1.9, 0.6, 0.5] },
+    trick: 'fuse',
+    d: 'Lights the keg on its back and runs at you. Shoot it early, or lead it into its friends.',
+  },
   goblin_archer: {
     n: 'Goblin archer',
     e: '🏹',
@@ -481,7 +513,7 @@ export const MONSTER = {
   goblin_shaman: {
     n: 'Goblin shaman',
     e: '🔮',
-    hp: 0.6,
+    hp: 0.75,
     atk: 1,
     cd: 1.3,
     rng: 130,
@@ -490,7 +522,8 @@ export const MONSTER = {
     col: '#6f6a8f',
     look: { tint: [0.85, 0.8, 1.15] },
     inflict: ['chill', 0.1],
-    d: 'Hurls crackling, chilling hexes from a distance.',
+    trick: 'chant',
+    d: 'Its chant makes the goblins around it hit harder. Break the chant, or kill it first.',
   },
   hobgoblin: {
     agi: 5,
@@ -533,6 +566,7 @@ export const MONSTER = {
     spd: 1.15,
     size: 0.8,
     col: '#a89060',
+    look: { beast: { size: 0.88, bulk: 0.8, ruff: 0.5, ears: 1.45, brush: 0.8, snout: 1.15 } },
     d: 'Small and fast; nips at the weak.',
   },
   dire_wolf: {
@@ -544,6 +578,7 @@ export const MONSTER = {
     atk: 1.2,
     size: 1.2,
     col: '#6f6f78',
+    look: { beast: { size: 1.12, bulk: 1.2, ruff: 1.15, crest: 0.6, back: '#1d1d24' } },
     d: 'A wolf the size of a pony.',
   },
   worg: {
@@ -554,9 +589,15 @@ export const MONSTER = {
     atk: 1.1,
     size: 1.1,
     col: '#3f3a40',
+    look: { beast: { size: 1.06, bulk: 1.12, slope: 0.1, crest: 1, eyes: '#ff5a2a', socks: true } },
     d: 'A cunning, evil wolf that schemes with goblins.',
   },
-  alpha_wolf: { n: 'Alpha wolf', e: '👑', d: 'Leads the pack.' },
+  alpha_wolf: {
+    n: 'Alpha wolf',
+    e: '👑',
+    look: { beast: { bulk: 1.08, ruff: 1.45, crest: 0.5, brush: 1.15, belly: '#d9d3c6' } },
+    d: 'Leads the pack.',
+  },
   // Skeletons and the restless dead
   skeleton: { n: 'Skeleton', e: '💀', d: 'Bones that will not rest.' },
   skeleton_archer: {
@@ -742,7 +783,22 @@ export const MONSTER = {
     spd: 1.3,
     size: 0.85,
     draw: 'wolf',
-    look: { wolf: 1 },
+    look: {
+      wolf: 1,
+      beast: {
+        coat: '#a98a5c',
+        slope: 0.24,
+        bulk: 1.05,
+        ruff: 0,
+        crest: 0.9,
+        ears: 1.2,
+        snout: 0.75,
+        tail: 0.6,
+        brush: 0.7,
+        stripes: 0.35,
+        socks: true,
+      },
+    },
     d: 'Runs with the gnoll packs.',
   },
   gnoll_fang: {
@@ -844,7 +900,20 @@ export const MONSTER = {
     atk: 1.1,
     spd: 1.3,
     draw: 'wolf',
-    look: { wolf: 1 },
+    look: {
+      wolf: 1,
+      beast: {
+        coat: '#3d1410',
+        back: '#0e090a',
+        belly: '#8a2a14',
+        eyes: '#ffb03a',
+        ember: '#ff6a1c',
+        ruff: 0.4,
+        crest: 1.1,
+        brush: 0.45,
+        socks: true,
+      },
+    },
     col: '#7a2a22',
     d: 'Breathes smoke and hunts by scent.',
   },

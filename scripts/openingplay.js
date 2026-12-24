@@ -34,7 +34,7 @@ const play = ({ i, how, n, base }) => {
           for (const a of raidAbilities(you)) if (!a.ring?.pick) raidCast(you, a.id);
       }
       const z = how === 'good' && dangerZones().find(o => rdist(you, o.windup) < o.windup.radius);
-      if (z && s % 20 === 0) raidDodge();
+      if (z && s % 20 === 0) steerDash(you, null);
       raidStep(0.025);
       least = Math.min(least, you.hp / you.max);
     }

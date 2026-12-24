@@ -8,6 +8,7 @@ import { ROOMTALK } from './life.js';
 import { S, allC, save, vpick } from './core.js';
 import { recall, remember, clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
+import { isHome } from './homes.js';
 import { worldNow } from './clock.js';
 
 // One conversation follows the same rules in the streets and inside buildings.
@@ -81,7 +82,9 @@ export function conversation(scene, action, attr) {
   } else if (action === 'plans') {
     const weather = wxNow();
     if (m.r === 'wander') note = weather.w.e + ' ' + weather.w.n;
-    line = t('walk.plans.' + (m.r === 'wander' || !m.r ? weather.phase : m.r), {
+    // (Whoever has a home of their own does not turn in at the inn.)
+    const phase = isHome(c) && ['dusk', 'night'].includes(weather.phase) ? 'home' : weather.phase;
+    line = t('walk.plans.' + (m.r === 'wander' || !m.r ? phase : m.r), {
       weather: weather.w.n,
     });
   } else if (action === 'feel') {

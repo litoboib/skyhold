@@ -1,0 +1,211 @@
+// The first hour, as a newcomer meets it by touch on a sideways phone: the next step is always in
+// sight, and what the guide says to tap is what the buttons are called.
+const { withPage, newGame, inStreets, ok, eq } = require('./lib');
+
+const SMALL = { width: 640, height: 360 },
+  LARGE = { width: 844, height: 390 };
+// Crystals in a purse that one more day of work makes enough for the tax.
+const TAX_NEAR = 960;
+const phone = viewport => ({ viewport, touch: true, seed: 'first hour' });
+// Whether a finger in the middle of this button lands on it, without scrolling first.
+const inReach = (page, q) =>
+  page.evaluate(q => {
+    const b = [...document.querySelectorAll(q)].find(e => e.checkVisibility());
+    if (!b) return 'no ' + q;
+    const r = b.getBoundingClientRect(),
+      at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return b.contains(at) && r.bottom <= innerHeight ? true : 'out of sight: ' + q;
+  }, q);
+const textSize = (page, ts) =>
+  page.evaluate(ts => {
+    SET.ts = ts;
+    applyTextSize();
+  }, ts);
+
+module.exports = {
+  // (An old town's page: a new one chooses its hero in the opening, tests/opening.test.js.)
+  'the button that raises a hero is in sight on the hero page, and so is why it waits': () =>
+    withPage(phone(SMALL), async page => {
+      await page.evaluate(() => {
+        S.started = true;
+        summonOne();
+      });
+      await page.tap('#town');
+      await page.waitForSelector('#hero:not([hidden])');
+      for (const size of [SMALL, LARGE])
+        for (const ts of [1, 1.3]) {
+          await page.setViewportSize(size);
+          await textSize(page, ts);
+          eq(await inReach(page, '#hero [data-h=go]'), true, `${size.width}, text ${ts}`);
+        }
+      await textSize(page, 1);
+      await page.setViewportSize(SMALL);
+      await page.tap('#hero [data-h=role][data-v=damage]');
+      const why = await page.evaluate(() => {
+        const e = document.querySelector('#hero .herr'),
+          r = e.getBoundingClientRect();
+        return [e.textContent, e.contains(document.elementFromPoint(r.left + 5, r.top + 5))];
+      });
+      eq(why, [await page.evaluate(() => t('hero.why.class')), true], 'the reason, in sight');
+    }),
+  'the fight comes first on the portal’s page, and its button is in sight on a small phone': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 2);
+      await page.evaluate(() => {
+        SET.town = 'map';
+        UI.msel = 'portal';
+        draw();
+      });
+      for (const size of [SMALL, LARGE]) {
+        await page.setViewportSize(size);
+        const r = await page.evaluate(() => {
+          const top = q => document.querySelector('#island .ip ' + q).getBoundingClientRect().top;
+          return top('[data-act=enter]') < top('.mistOffer');
+        });
+        ok(r, 'the fight above the trips, ' + size.width);
+        eq(await inReach(page, '#island .ip [data-act=enter]'), true, 'at ' + size.width);
+      }
+    }),
+  'the guide’s first step names buttons that are there, all the way into the fight': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 2);
+      await inStreets(page);
+      const says = await page.textContent('#fsay');
+      const tapNamed = async (q, name) => {
+        ok(says.includes(name), `the guide says “${name}”: ${says}`);
+        await page.locator(q).filter({ hasText: name }).tap();
+      };
+      await tapNamed('#tbar button', 'Places');
+      await tapNamed('.sqDestination', 'Dungeon portal');
+      await page.locator('#tpan [data-ta=to][data-tv=portal]').tap({ timeout: 90000 });
+      await tapNamed('#island .ip button', 'Enter the goblin town');
+      await page.waitForFunction(() => !!R && R.mode === 'raid');
+    }),
+  'gear given to a champion says it is not worn yet, and Equip is right there': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 2);
+      for (const tab of ['inv', 'units']) {
+        await page.evaluate(tab => {
+          S.stash = [{ k: 'ring', p: 7, n: 'Ring of ' + tab }];
+          allUnits()[0].c.eq = {};
+          Object.assign(UI, {
+            tab,
+            usel: 0,
+            dbag: 'stash',
+            ugrid: false,
+            utab: 'gear',
+            isel: null,
+          });
+          draw();
+        }, tab);
+        const at = tab === 'inv' ? '#stashv ' : '#units ';
+        await page.tap(at + '[data-h="0"]');
+        await page.tap(at + '#gv');
+        ok((await page.textContent(at)).includes('not worn yet'), tab + ': it says so');
+        await page.waitForTimeout(600); // a second tap at once is taken for a double tap
+        await page.tap(at + '#eq');
+        eq(
+          await page.evaluate(() => Object.values(allUnits()[0].c.eq).map(x => x.n)),
+          ['Ring of ' + tab],
+          'worn, from ' + tab,
+        );
+      }
+    }),
+  'every tab on the rail holds its word, at every text size': () =>
+    withPage(phone(SMALL), async page => {
+      await page.tap('#town');
+      for (const ts of [1, 1.3]) {
+        await textSize(page, ts);
+        const out = await page.evaluate(() =>
+          [...document.querySelectorAll('.tabs button')]
+            .filter(b => {
+              const r = document.createRange();
+              r.selectNodeContents(b);
+              return r.getBoundingClientRect().width > b.clientWidth;
+            })
+            .map(b => b.textContent),
+        );
+        eq(out, [], 'too long at text ' + ts);
+      }
+    }),
+  'a screen opens at its top, wherever the one before it was scrolled to': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 2);
+      const top = () => page.evaluate(() => byId('game').scrollTop);
+      const open = tab =>
+        page.evaluate(tab => {
+          SET.town = 'map';
+          UI.tab = tab;
+          draw();
+          byId('game').scrollTop = 120;
+        }, tab);
+      await open('lodge');
+      ok((await top()) > 0, 'the inn’s page scrolls');
+      await page.evaluate(() => draw());
+      ok((await top()) > 0, 'and stays there when it is drawn again');
+      await page.tap('#lgb');
+      eq(await top(), 0, 'the town from its top');
+      await open('wild');
+      await page.tap('#tu');
+      eq(await top(), 0, 'the champions from their top');
+      await page.evaluate(() => (byId('game').scrollTop = 120));
+      await page.locator('.ccard').first().tap();
+      eq(await top(), 0, 'one champion’s page from its top');
+    }),
+  'planning a trip while the Guild Master talks opens the guild': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 2);
+      await inStreets(page);
+      await page.tap('#tbar [data-ta=places]');
+      await page.locator('.sqDestination').filter({ hasText: 'Explorers’ Guild' }).tap();
+      // (The Guild Master is one of the downloaded models: the single file has no such person, and
+      // shows the guild's own box.)
+      await page
+        .locator(`#tpan${process.env.TEST_DIST ? '' : '.tk'} [data-ta=ex]`)
+        .tap({ timeout: 90000 });
+      await page.waitForSelector('#wild:not([hidden]) .mistOffer');
+      // (What went wrong came a frame later: the box that was closed is told its size is gone.)
+      await page.evaluate(
+        () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+      eq(await page.locator('.crash').count(), 0, 'nothing broke');
+    }),
+  'planning a trip warns when the dungeon may break before they are home': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 2);
+      const warned = days =>
+        page.evaluate(days => {
+          S.clearedAt = worldNow() - LIMIT + days * DAY;
+          UI.tab = 'wild';
+          draw();
+          return byId('wild').textContent.includes('They may not be home by then');
+        }, days);
+      eq(await warned(2), true, 'it breaks on their second day');
+      eq(await warned(8), false, 'it breaks after they are back: a trip takes seven days at most');
+    }),
+  'the tax question only says “Find them work” while work can still be enough': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 2);
+      for (const [saved, says, tab] of [
+        [TAX_NEAR, 'tax.leave', 'def'],
+        [0, 'tax.unpaid', 'town'],
+      ]) {
+        await page.evaluate(saved => {
+          SET.town = 'map';
+          UI.tab = 'town';
+          draw();
+          for (const c of allC()) {
+            c.tax = { at: worldNow() + DAY / 2 };
+            resident(c).coin = TAX.due;
+          }
+          resident(allC()[0]).coin = saved;
+        }, saved);
+        const leave = page.locator('#taxdlg[open] [data-tax=leave]');
+        await leave.waitFor();
+        eq(await leave.textContent(), await page.evaluate(k => t(k), says), 'saved ' + saved);
+        await page.waitForTimeout(800); // (a tap as the question appears is not an answer)
+        await leave.tap();
+        eq(await page.evaluate(() => UI.tab), tab, 'where it leads, saved ' + saved);
+      }
+    }),
+};

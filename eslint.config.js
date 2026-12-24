@@ -108,11 +108,12 @@ module.exports = [
   {
     files: [
       'tests/**/*.js',
-      'scripts/balance.js',
+      'scripts/balance*.js',
       'scripts/oldsave.js',
       'scripts/openingplay.js',
       'scripts/openingjourney.js',
       'scripts/perf.js',
+      'scripts/townlife.js',
     ],
     languageOptions: {
       globals: { ...globals.browser, ...shared, THREE: 'readonly', A3D: 'readonly' },

@@ -197,7 +197,7 @@ function heroDraw() {
         ),
       )
       .join(''),
-  )}<p class="hnote">${t('hero.starts', { star: HERO.star })}</p><p class="herr" aria-live="polite"></p><button class="cta" data-h="go">${t('hero.raise')}</button><button class="hlater" data-h="later">${t('hero.later')}</button></div>`;
+  )}<p class="hnote">${t('hero.starts', { star: HERO.star })}</p><div class="hfoot"><p class="herr" aria-live="polite"></p><button class="cta" data-h="go">${t('hero.raise')}</button></div><button class="hlater" data-h="later">${t('hero.later')}</button></div>`;
   heroPrev();
 }
 function heroClick(e) {

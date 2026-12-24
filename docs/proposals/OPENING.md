@@ -159,6 +159,9 @@ won 898 of 900. The main character fell twice. The companions are the ones in da
 
 So the guard says: "I would take the healer" (to a healer: the archer).
 
+_The goblin town, the first month and the Mist below were measured before the goblins learned to fight
+back; they will be measured again._
+
 **The first trip into the Mist is the real danger.** 120 trips, 8 for each party, right after the
 opening, nobody steering, no kits or potions:
 

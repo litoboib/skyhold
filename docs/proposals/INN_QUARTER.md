@@ -32,7 +32,7 @@ An old save starts with the quarter closed, whatever its champions have done bef
 | Who can be given one | Any champion with no home, also someone out on a trip                         |
 | A married couple     | Moves in together, for one price                                              |
 | A night at home      | Free. At the inn it is 20                                                     |
-| Mood                 | Moves toward 90. At the level 1 inn it is 70, in the stable 40                |
+| Mood                 | Moves toward 100.At the level 1 inn it is 70, in the stable 40                |
 | The owner dies       | The husband or wife keeps the house                                           |
 | Nobody left in it    | The house stays the town's. You can give it to someone else, and that is free |
 | The main character   | Can live in one like anyone else. If they have died, you go on giving homes   |

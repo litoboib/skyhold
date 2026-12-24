@@ -411,7 +411,7 @@ body.op-town .fairy {
 }
 /* (the lesson says what the battle's own notices would) */
 #raid[data-lesson] .rmsg,
-#raid[data-lesson]:has(.rres:not([hidden])) :is(.rwheel, #rdodge) {
+#raid[data-lesson]:has(.rres:not([hidden])) .rwheel {
   display: none;
 }
 #raid[data-lesson] .rres h2 {
@@ -419,7 +419,7 @@ body.op-town .fairy {
 }
 #raid[data-lesson='walk'] .rwheel,
 #raid[data-lesson='strike'] .rwheel .rwb:not(.big),
-#raid:is([data-lesson='walk'], [data-lesson='strike'], [data-lesson='skill']) #rdodge {
+#raid:is([data-lesson='walk'], [data-lesson='strike'], [data-lesson='skill']) :is(.rdash, #rdash) {
   visibility: hidden;
 }
 #raid[data-lesson='walk'] .stick-home,

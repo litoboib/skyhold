@@ -14,6 +14,7 @@ import { openingGift, openingHeld } from './opening.js';
 import { R, rdist, startBattle } from './raid.js';
 import { raidHurtGob, raidMoveTo } from './raidfight.js';
 import { mon } from './combat.js';
+import { taught } from './raidcasts.js';
 import { griefFor } from './relationships.js';
 
 // ---------- the map ----------
@@ -168,6 +169,7 @@ export function streetStep(/** @type {number} */ dt) {
   L.next = 0;
   if (L.k === 'done') return void streetFinish(true);
   L.wave++;
+  if (L.k === 'skill') taught('raid.teach.lead');
   L.k = L.wave === 1 ? 'skill' : 'dash';
   R.gobs
     .filter((/** @type {any} */ g) => g.wave === L.wave)

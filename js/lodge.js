@@ -23,6 +23,9 @@ export const INN = {
   opens: 20, // the hour of the evening the night begins: every guest pays, and free beds are given
   closes: 6, // the hour after which whoever comes home waits for the next evening
   trips: 3, // trips brought home that each new level asks for
+  // What the mood of a guest who is fed moves toward: this, more for each level of the inn, and
+  // more while someone patrols the town.
+  mood: { fed: 60, level: 10, patrol: 5 },
 };
 /** @param {Champion} c */
 export function mood(c) {
@@ -184,9 +187,9 @@ function hapBase(c, time) {
   return k < chefCap() && L.fedOK !== false
     ? Math.min(
         100,
-        60 +
-          10 * L.lv +
-          (S.def && S.def.guards.some(g => g.pat) ? 5 : 0) +
+        INN.mood.fed +
+          INN.mood.level * L.lv +
+          (S.def && S.def.guards.some(g => g.pat) ? INN.mood.patrol : 0) +
           (wxNow().w.hap || 0) +
           (res.length >= 3 ? Math.round(((c.soc ?? 50) - 50) / 10) : 0),
       )

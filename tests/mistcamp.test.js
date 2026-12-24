@@ -13,7 +13,7 @@ module.exports = {
       });
       // One day's food less than the trip needs, two camp kits and a lantern.
       for (const action of ['pack-fed-', 'pack-kits2', 'pack-light'])
-        await page.click('[data-act="' + action + '"]', { timeout: 30000 });
+        await page.click('[data-act="' + action + '"]');
       const start = await page.evaluate(() => {
         // Set out and stop the clock at once, so the party has met nobody yet.
         /** @type {HTMLElement} */ (document.querySelector('[data-act="mist"]')).click();

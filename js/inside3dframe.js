@@ -7,7 +7,7 @@ import { T3S, byId, ctx2d, fitCanvas } from './dom.js';
 import { wxNow } from './weather.js';
 import { RCOL } from './raid.js';
 import { EMOJI_FONT } from './interiordraw.js';
-import { IH, IW } from './interiorroom.js';
+import { IH, IW, propUse } from './interiorroom.js';
 import { IN, inFree } from './interior.js';
 import { T3, t3Fit, t3Free, t3Verify } from './town3d.js';
 import { townMotion, t3Man } from './town3dfig.js';
@@ -227,7 +227,7 @@ function i3Overlay(W, H) {
   // A small icon over each piece, so what it is reads at a glance.
   IN.room.props.forEach(q => {
     const ic = q.e || q.icon;
-    if (!ic) return;
+    if (!ic || !propUse(q)) return;
     const p = scr((q.x + q.w / 2) * T3S, 0.95, (q.y + q.h / 2) * T3S),
       on = IN.sel && IN.sel.q === q;
     g.globalAlpha = on ? 1 : 0.7;
@@ -322,7 +322,7 @@ export function i3Pick(px, py) {
     let o = /** @type {import('three').Object3D | null} */ (h.object);
     while (o && !o.userData.q) o = o.parent;
     const q = o && o.userData.q;
-    if (!q || (IN.build && !q.decor) || (IN.build && IN.pick)) continue;
+    if (!q || (IN.build && !q.decor) || (IN.build && IN.pick) || !propUse(q)) continue;
     return { x: q.x + q.w / 2, y: q.y + q.h / 2 };
   }
   const p = new THREE.Vector3();
