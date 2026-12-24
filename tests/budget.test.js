@@ -4,7 +4,7 @@
 const { execFileSync } = require('child_process'),
   fs = require('fs'),
   path = require('path');
-const { open, newGame, wait3d, inStreets, drawn, ok, ROOT } = require('./lib'),
+const { open, newGame, wait3d, inStreets, drawn, ok, eq, ROOT } = require('./lib'),
   { SCENES } = require('./scenes');
 
 const KB = 1024,
@@ -38,6 +38,10 @@ const KB = 1024,
       'Mist trip in 3D': 50,
       'room in 3D': 45,
     },
+    // The graphics memory of all of Stonebridge's pictures and its shadows, in MB (the guide for a
+    // phone: 96 at Medium, 160 at High). Packed (js/squeeze3d.js) it takes 55 at Low, 63 at Medium
+    // and 87 at High; not packed it took over 200.
+    pictures: { low: 58, medium: 67, high: 91 },
   };
 const size = f => fs.statSync(path.join(ROOT, f)).size,
   kb = n => Math.round(n / KB) + ' KB';
@@ -173,6 +177,150 @@ module.exports = {
       await page.done();
     }
   },
+  'the town keeps its pictures small in the graphics memory': async () => {
+    const page = await open({ seed: 'perf', calm: true });
+    try {
+      await SCENES['town in 3D'](page);
+      await inStreets(page);
+      if (!process.env.TEST_DIST)
+        await page.waitForFunction(() => !Object.keys(SQ.standIns).length, null, {
+          timeout: 60000,
+        });
+      const r = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        // (who walks by, and in which clothes, is chance)
+        TW.men = [TW.you];
+        const out = {};
+        for (const q of ['high', 'medium', 'low', 'high']) {
+          SET.gfx = q;
+          gfxApply();
+          sqFrame(0.001);
+          const seen = new Map();
+          SQ.scene.traverse(o => {
+            for (const m of [].concat(o.material || []))
+              for (const t of [m.map, m.emissiveMap, m.alphaMap])
+                if (t && t.image)
+                  seen.set(
+                    t.source,
+                    t.image.width * t.image.height * (t.isCompressedTexture ? 1 : 4),
+                  );
+          });
+          // Each picture has its smaller copies too: a third more.
+          let bytes = [...seen.values()].reduce((a, b) => a + b, 0) * (4 / 3);
+          // A shadow picture is one of colours and one of depths.
+          const sh = SQ.sun.shadow.map;
+          if (sh) bytes += sh.width * sh.height * 8;
+          out[q] = Math.round(bytes / 1048576);
+        }
+        return { out, packed: SQUEEZE.done, why: SQUEEZE.why };
+      });
+      eq(r.why, '', 'the pictures are packed');
+      for (const [q, most] of Object.entries(LIMIT.pictures))
+        ok(r.out[q] <= most, `${q}: the pictures take ${r.out[q]} MB, over ${most}`);
+    } finally {
+      await page.done();
+    }
+  },
+  'a packed picture looks as it did, and a chip that cannot read one keeps the original':
+    async () => {
+      const page = await open();
+      try {
+        const r = await page.evaluate(() => {
+          const gl = document.createElement('canvas').getContext('webgl2'),
+            W = 128;
+          gl.getExtension('WEBGL_compressed_texture_astc');
+          const shader = (kind, src) => {
+              const s = gl.createShader(kind);
+              gl.shaderSource(s, '#version 300 es\n' + src);
+              gl.compileShader(s);
+              gl.attachShader(p, s);
+            },
+            p = gl.createProgram();
+          shader(
+            gl.VERTEX_SHADER,
+            'void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0, 1); }',
+          );
+          shader(
+            gl.FRAGMENT_SHADER,
+            `precision highp float; uniform sampler2D t; out vec4 o; void main() {
+              o = texelFetch(t, ivec2(gl_FragCoord.xy), 0); o.rgb = sqrt(o.rgb); }`,
+          );
+          gl.linkProgram(p);
+          gl.useProgram(p);
+          gl.canvas.width = gl.canvas.height = W;
+          const dots = send => {
+              const out = new Uint8Array(W * W * 4),
+                to = gl.createRenderbuffer();
+              gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+              gl.bindRenderbuffer(gl.RENDERBUFFER, to);
+              gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, W, W);
+              gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, to);
+              gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+              gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+              send(gl.TEXTURE_2D);
+              gl.viewport(0, 0, W, W);
+              gl.drawArrays(gl.TRIANGLES, 0, 3);
+              gl.readPixels(0, 0, W, W, gl.RGBA, gl.UNSIGNED_BYTE, out);
+              return out;
+            },
+            // Soft shades, hard edges and thin lines; the other way up, as canvases are.
+            picture = through =>
+              t3DrawnTex(W, W, g => {
+                const shade = g.createLinearGradient(0, 0, W, W);
+                shade.addColorStop(0, '#d8b070');
+                shade.addColorStop(1, through ? '#20304000' : '#203040');
+                g.fillStyle = shade;
+                g.fillRect(0, 0, W, W);
+                g.fillStyle = '#6a3018';
+                g.fillRect(20, 9, 50, 33);
+                g.fillStyle = '#e8e0d0';
+                for (let i = 0; i < W; i += 11) g.fillRect(i, 70, 2, 40);
+              }),
+            off = through => {
+              const now = picture(through),
+                was = now.image;
+              squeeze(now, { through });
+              if (!now.isCompressedTexture) return 'not packed: ' + SQUEEZE.why;
+              const a = dots(to => {
+                  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+                  gl.texImage2D(to, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, was);
+                }),
+                b = dots(to =>
+                  gl.compressedTexImage2D(to, 0, 0x93d0, W, W, 0, now.mipmaps[0].data),
+                );
+              let sum = 0;
+              for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+              return { off: sum / a.length, levels: now.mipmaps.length, blank: !a.some(Boolean) };
+            };
+          return [off(false), off(true)];
+        });
+        for (const [i, x] of r.entries()) {
+          ok(x.levels === 8 && !x.blank, 'packed: ' + JSON.stringify(x));
+          ok(x.off < (i ? 4 : 2), `${i ? 'see-through' : 'plain'}: ${x.off} of 255 off`);
+        }
+      } finally {
+        await page.done();
+      }
+      const old = await open({
+        init: () => {
+          const P = WebGL2RenderingContext.prototype,
+            { getExtension } = P;
+          P.getExtension = function (n) {
+            return /astc/.test(n) ? null : getExtension.call(this, n);
+          };
+        },
+      });
+      try {
+        const same = await old.evaluate(() => {
+          const t = t3DrawnTex(64, 64, g => g.fillRect(0, 0, 9, 9));
+          return !squeeze(t).isCompressedTexture && !!t.image.getContext && !!SQUEEZE.why;
+        });
+        ok(same, 'without ASTC a picture stays as it is');
+        ok(!old.errors.length, old.errors.join(' | '));
+      } finally {
+        await old.done();
+      }
+    },
   // One case a scene, "<scene> draws in few calls" (tests/run.js knows them by those last words).
   ...Object.fromEntries(
     Object.entries(LIMIT.calls).map(([name, limit]) => [

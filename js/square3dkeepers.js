@@ -6,6 +6,7 @@ import { heightAt } from './stonebridgeground.js';
 import { shadeBody } from './shade3d.js';
 import { placeMatrix } from './square3dplaces.js';
 import { SQ } from './square3d.js';
+import { squeeze } from './squeeze3d.js';
 
 // The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
 // stand in, where in it (across and along its open front, as parts of its half-width and
@@ -57,7 +58,9 @@ export function sqKeeper(
     o = g.scene;
   o.traverse((/** @type {any} */ p) => {
     if (!p.isMesh) return;
-    p.material = new THREE.MeshLambertMaterial({ map: p.material.map });
+    p.material = new THREE.MeshLambertMaterial({
+      map: squeeze(p.material.map, { once: true }),
+    });
     p.material.color.setScalar(k.brightness ?? 1);
     p.castShadow = p.receiveShadow = true;
     p.frustumCulled = false;
