@@ -73,6 +73,8 @@ async function again(page, visit, what) {
 }
 
 module.exports = {
+  // (On its own: it draws the town 78 times without a pause, and whatever comes next waits until
+  // the machine has drawn them all, over a minute on a slow one.)
   'people in the streets give back their graphics memory as they go': () =>
     withPage({ seed: 'memory' }, async page => {
       await town(page);
