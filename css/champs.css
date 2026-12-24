@@ -634,18 +634,18 @@
 .dtabs {
   display: flex;
   flex: none;
-  gap: 5px;
+  gap: 4px;
   margin-top: 5px;
 }
 .dtabs button {
   flex: 1;
-  min-width: 0;
+  min-width: min-content; /* a long word takes room from the others, not from the frame */
   min-height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 2px 4px;
+  gap: 4px;
+  padding: 2px 3px;
   border: 1px solid #3b2f22;
   border-radius: 2px;
   background: #17120e;

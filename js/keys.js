@@ -123,7 +123,8 @@ function keyRaid(key) {
 // raidSelect).
 /** @param {number} dx @param {number} dy */
 export function raidNudge(dx, dy) {
-  if (!R || R.over) return;
+  // (With the pack open the party stands still: js/tripgear.js.)
+  if (!R || R.over || R.packing) return;
   const s = R.sel && !R.sel.dead ? R.sel : null;
   if (s) raidOrderMove(s, s.x + dx * 48, s.y + dy * 48);
   else if (R.ex) {

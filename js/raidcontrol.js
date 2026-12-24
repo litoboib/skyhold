@@ -167,6 +167,8 @@ export function raidSelHud() {
   if (!wh || !R) return;
   if (R.sel && R.sel.dead) R.sel = null;
   const u = raidWheelUnit();
+  // Whoever was aiming fell, or someone else is picked: the next tap is not for their ability.
+  if (R.pv && R.pv.u !== u) R.pv = null;
   wh.hidden = !u;
   if (!u) return;
   const ab = raidAbilities(u),
