@@ -1,7 +1,9 @@
 // Where the guild's warning (js/tripodds.js) comes from: whole trips of all sorts of parties,
 // played by the rules alone, and whether anyone died. A weight for each thing the warning looks at
 // is fitted to them, and then tried on other trips it was not made from.
-// Usage: node scripts/tripodds.js play 100        plays trips 0 to 99 at each distance (long: about
+// Usage: npm run odds                            all of it anew: 80 parties, 40 more to try it on, and
+//                                                 the fit (over an hour on 4 cores)
+//        node scripts/tripodds.js play 100        plays trips 0 to 99 at each distance (long: about
 //                                                 8 minutes for 100 on 4 cores) into tripodds.json
 //        node scripts/tripodds.js play 60 1000    the trips to try it on: from 1000 on
 //        node scripts/tripodds.js fit             fits it to those below 1000, writes the weights
@@ -156,6 +158,13 @@ function fitAll() {
   );
   console.log('Weights written into js/tripodds.js');
 }
-if (what === 'play') collect(+rest[0] || 20, +rest[1] || 0);
+if (what === 'all')
+  (async () => {
+    fs.rmSync(FILE, { force: true }); // (trips of an older game say nothing about this one)
+    await collect(+rest[0] || 80, 0);
+    await collect(+rest[1] || 40, 1000);
+    fitAll();
+  })();
+else if (what === 'play') collect(+rest[0] || 20, +rest[1] || 0);
 else if (what === 'fit') fitAll();
-else console.log('play <trips> [from], or fit: see the top of scripts/tripodds.js');
+else console.log('all, play <trips> [from], or fit: see the top of scripts/tripodds.js');

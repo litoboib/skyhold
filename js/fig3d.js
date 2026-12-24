@@ -183,12 +183,15 @@ export function figPic(/** @type {Champion} */ c) {
   // background redraw must neither replace the draft nor steal its canvas.
   if (document.querySelector('#atelier[open]')) return '';
   try {
-    const s = pose(c),
-      yaw = s.yaw;
-    s.yaw = -0.35;
-    render(s);
-    s.yaw = yaw;
-    return keepPic(key, s.ren.domElement);
+    // (The live figure's page may be open, or left only this moment.)
+    return besideLive(() => {
+      const s = pose(c),
+        yaw = s.yaw;
+      s.yaw = -0.35;
+      render(s);
+      s.yaw = yaw;
+      return keepPic(key, s.ren.domElement);
+    });
   } catch (e) {
     console.warn('A champion figure could not be drawn:', e);
     return '';
@@ -219,7 +222,7 @@ export function figLater(/** @type {Champion} */ c) {
     drew++;
     return figPic(c);
   }
-  const at = EMPTY + ++count;
+  const at = EMPTY + ++count + '.'; // (closed off, or number 1 would be found in number 12 too)
   later.set(at, c);
   return at;
 }
@@ -231,7 +234,7 @@ function fill() {
       document.querySelectorAll(`[src="${at}"], [style*="${at}"]`)
     );
     if (!spots.length) continue; // (its page has been drawn anew, or left)
-    const url = hadPic(figKey(c)) || besideLive(() => figPic(c));
+    const url = figPic(c);
     if (url)
       for (const e of spots)
         if (e instanceof HTMLImageElement) e.src = url;
@@ -263,18 +266,20 @@ function besideLive(/** @type {() => string} */ draw) {
   cam.zoom = 1;
   cam.aspect = FIG.w / FIG.h;
   cam.updateProjectionMatrix();
-  const url = draw();
-  clear(s);
-  s.fig = fig;
-  s.scene.add(fig.g);
-  s.ren.setPixelRatio(dpr);
-  s.ren.setSize(size.x, size.y, false);
-  Object.assign(cam, { zoom, aspect });
-  cam.position.copy(at);
-  cam.quaternion.copy(turn);
-  cam.updateProjectionMatrix();
-  render(s);
-  return url;
+  try {
+    return draw();
+  } finally {
+    clear(s);
+    s.fig = fig;
+    s.scene.add(fig.g);
+    s.ren.setPixelRatio(dpr);
+    s.ren.setSize(size.x, size.y, false);
+    Object.assign(cam, { zoom, aspect });
+    cam.position.copy(at);
+    cam.quaternion.copy(turn);
+    cam.updateProjectionMatrix();
+    render(s);
+  }
 }
 // A close picture of a figure's face, as an <img> ('' without 3D); later: only one drawn before.
 function close(
@@ -342,6 +347,29 @@ export const figFaceOf = (/** @type {string} */ name, /** @type {any} */ who, la
       },
     };
   });
+// ---------- before a battle ----------
+// A picture drawn in the first seconds of a battle holds it up for that long. So the page it is
+// entered from has the party's drawn while the player reads it, one at a time, and the battle finds
+// them kept. (Any that are not done by then it draws itself: nextFace in js/raidparty.js.)
+const AHEAD = 120; // ms from one picture to the next, for the page to answer a tap
+let ahead = 0;
+/**
+ * Draws what a battle shows of these champions, while still() says that the page is there: a
+ * picture of each, and one of the first one's face close up. Without the 3D art at hand, nothing.
+ * @param {Champion[]} team @param {() => boolean} still
+ */
+export function figAhead(team, still) {
+  clearTimeout(ahead);
+  if (!T3?.ready || !team.length) return;
+  const todo = team.filter(c => !pics.has(figKey(c))).map(c => () => void figPic(c));
+  if (!pics.has('face|' + figKey(team[0]))) todo.push(() => void figFace(team[0]));
+  const next = () => {
+    if (!still()) return;
+    todo.shift()?.();
+    if (todo.length) ahead = window.setTimeout(next, AHEAD);
+  };
+  ahead = window.setTimeout(next, AHEAD);
+}
 // Shows champion c's live figure in host (an element sized by the page), idling; a finger
 // turns it. Gives false (and shows nothing) without 3D or before the art has loaded.
 export function figMount(/** @type {HTMLElement} */ host, /** @type {Champion} */ c) {

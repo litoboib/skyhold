@@ -12,6 +12,7 @@ import { T3 } from './town3d.js';
 import { draw } from './ui.js';
 import { worldNow } from './clock.js';
 import { townGain } from './money.js';
+import { gatherTrial, howlTrial } from './devhowl.js';
 
 function devPanel() {
   // Each shortcut: a label and what it does. Returns a line saying what happened.
@@ -44,6 +45,8 @@ function devPanel() {
       maybeDefend();
       return 'The dungeon breaks.';
     },
+    'Trial: wolves howl': howlTrial,
+    'Trial: gather': gatherTrial,
   };
   const box = document.createElement('div');
   box.id = 'devp';

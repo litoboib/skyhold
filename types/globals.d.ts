@@ -47,7 +47,6 @@ interface Window {
   THREE?: any;
   skyAuto?: any;
   webkitAudioContext?: typeof AudioContext;
-  _wk?: string;
 }
 // Pointer and mouse events on any element.
 interface ElementEventMap extends HTMLElementEventMap {}

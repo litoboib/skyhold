@@ -1,5 +1,5 @@
 // A hidden screen must not keep moving its models or updating walker positions.
-const { withPage, newGame, eq, ok, wait3d, inStreets, drawn } = require('./lib');
+const { withPage, newGame, eq, ok, wait3d, inStreets, drawn, frames } = require('./lib');
 
 module.exports = {
   'town and map animations pause in the lobby and resume on return': () =>
@@ -30,7 +30,7 @@ module.exports = {
         byId('tl').click();
         return WALK[S.bench[0].name].wait;
       });
-      await page.waitForTimeout(250);
+      await frames(page, 15);
       eq(await page.evaluate(() => WALK[S.bench[0].name].wait), paused, 'walkers stay still');
       await page.evaluate(() => byId('town').click());
       await page.waitForFunction(last => WALK[S.bench[0].name].wait < last, paused);
@@ -95,6 +95,19 @@ module.exports = {
       eq(r.over, [false, true, true, false], 'a window lies over the town');
       eq(r.skips, [false, true, false], 'ten pictures a second behind it');
     }),
+  'the page is not drawn anew by itself while nothing in the town has changed': () =>
+    withPage({ seed: 'many', clock: true }, async page => {
+      await newGame(page, 1);
+      await page.evaluate(() => {
+        UI.view = 'game';
+        UI.tab = 'units';
+        UI.ugrid = true;
+        draw();
+        window.card = document.querySelector('#units .ccard');
+      });
+      await page.clock.runFor(31000);
+      ok(await page.evaluate(() => window.card.isConnected), 'the card under a finger stays');
+    }),
   'a big town opens its champions at once, and their pictures fill in where they are': () =>
     withPage({ seed: 'many' }, async page => {
       await newGame(page, 1);
@@ -148,5 +161,57 @@ module.exports = {
         return document.querySelectorAll('[src*="#fig-"], [style*="#fig-"]').length;
       });
       eq(again, 0, 'pictures drawn before are kept');
+    }),
+  'in a long list every champion gets their own picture': () =>
+    withPage({ seed: 'many' }, async page => {
+      await newGame(page, 1);
+      await page.evaluate(() => {
+        SET.town = 'map';
+        t3Ensure();
+      });
+      await wait3d(page);
+      const wrong = await page.evaluate(async () => {
+        // (each looks different: a name of their own is enough)
+        const all = Array.from({ length: 24 }, (_, i) => ({
+            ...structuredClone(S.champs[0]),
+            hero: false,
+            name: 'Twin' + i,
+          })),
+          list = document.createElement('div');
+        list.innerHTML = all.map(c => portrait(c)).join('');
+        document.body.append(list);
+        while (list.querySelector('[style*="#fig-"]'))
+          await new Promise(r => requestAnimationFrame(r));
+        const shown = [...list.querySelectorAll('.pfc')].map(e => e.style.backgroundImage);
+        return all.filter((c, i) => shown[i] !== `url("${figPic(c)}")`).map(c => c.name);
+      });
+      eq(wrong, [], "champions with someone else's picture");
+    }),
+  'a picture drawn as the inventory closes is the size of all the others': () =>
+    withPage({ seed: 'sizes' }, async page => {
+      await newGame(page, 1);
+      await page.evaluate(() => {
+        SET.town = 'map';
+        t3Ensure();
+      });
+      await wait3d(page);
+      const sizes = await page.evaluate(async () => {
+        UI.view = 'game';
+        UI.tab = 'inv';
+        draw();
+        // The live figure stands there; its champion takes up something new, and the page is left.
+        const live = document.querySelector('#stashv canvas.fig3d'),
+          c = allC()[0];
+        c.eq.main = { ...c.eq.main, b: 'mace', k: 'weapon1h' };
+        draw();
+        UI.tab = 'units';
+        UI.ugrid = true;
+        draw();
+        const img = new Image();
+        img.src = figPic(c);
+        await img.decode();
+        return [!!live, img.naturalWidth, img.naturalHeight];
+      });
+      eq(sizes, [true, 180, 270], 'the picture on their card');
     }),
 };

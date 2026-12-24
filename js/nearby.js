@@ -6,6 +6,7 @@
 import { t } from './text.js';
 import { R, rdist } from './raid.js';
 import { delveLeadPick, delveSeen, delveTap } from './delve.js';
+import { propUse } from './interiorroom.js';
 import { IN, inTap } from './interior.js';
 import { TW } from './townwalk.js';
 import { keyScene } from './keys.js';
@@ -58,6 +59,7 @@ export function nearOf(sc, reach = NEAR.reach) {
     };
   });
   G.room.props.forEach((/** @type {any} */ q) => {
+    if (!propUse(q)) return;
     const nx = Math.max(q.x, Math.min(you.x, q.x + q.w)),
       ny = Math.max(q.y, Math.min(you.y, q.y + q.h)),
       d = Math.hypot(nx - you.x, ny - you.y);
@@ -219,12 +221,19 @@ export function nearHud(/** @type {string} */ sc) {
   const b = hud(sc);
   if (!b) return;
   ON.el = b;
-  b.hidden = false;
+  // (It looks several times a second: what has not changed is left alone, or the phone works out
+  // the town's screen anew each time for nothing.)
+  if (b.hidden) b.hidden = false;
   b.classList.toggle('talk', !!shown.person);
-  b.setAttribute('aria-label', shown.verb + ': ' + shown.name);
-  b.title = shown.verb + ': ' + shown.name;
-  /** @type {HTMLElement} */ (b.firstElementChild).textContent = shown.person ? '' : shown.icon;
-  /** @type {HTMLElement} */ (b.lastElementChild).textContent = shown.verb;
+  const says = shown.verb + ': ' + shown.name,
+    [icon, verb] = /** @type {HTMLElement[]} */ ([...b.children]);
+  if (b.title !== says) {
+    b.title = says;
+    b.setAttribute('aria-label', says);
+  }
+  const sign = shown.person ? '' : shown.icon;
+  if (icon.textContent !== sign) icon.textContent = sign;
+  if (verb.textContent !== shown.verb) verb.textContent = shown.verb;
 }
 /**
  * Draws the lit-up mark: a glowing ring where the thing stands and its name above it, on a view's

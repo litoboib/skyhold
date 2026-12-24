@@ -4,7 +4,7 @@
 // slot to take it off, a piece in the bag or stash to read about it and equip, give or store it.
 // The rules are inventory.js's; the figure is fig3d.js's; the pictures of gear are itemart.js's.
 import { t } from './text.js';
-import { ARMOR_WT, CONSUMABLE, GRADE, SLOTS } from './gear.js';
+import { ARMOR_WT, CONSUMABLE, GEAR_REGEN, GRADE, SLOTS } from './gear.js';
 import { RI, ROLE } from './champions.js';
 import { S } from './core.js';
 import { durability, repairCost, townRepair } from './wear.js';
@@ -17,26 +17,26 @@ import { have, save } from './core.js';
 import { byId } from './dom.js';
 import { emit } from './hooks.js';
 import {
-  bagCount,
   baseOf,
   ensureInv,
+  eqBonus,
   equip,
   fromStash,
+  gradeName,
   gearOf,
   gradeOf,
   isCon,
   itemIcon,
   itemName,
+  itemStats,
   itemSub,
-  packPotion,
-  potionsMost,
-  returnPotion,
   runeTxt,
   statTxt,
   toStash,
   two,
   unequip,
   useWhy,
+  wornFor,
 } from './inventory.js';
 import { figLater, figMount } from './fig3d.js';
 import { flatFace } from './flatface.js';
@@ -47,6 +47,18 @@ import { townMoney } from './money.js';
 import { inMist } from './trip.js';
 import { draw } from './ui.js';
 import { itemPic, slotPic } from './itemart.js';
+import { POTION } from './gear.js';
+import {
+  POTIONS,
+  isPotion,
+  packPotion,
+  potionStock,
+  potionsAll,
+  potionsHeld,
+  potionsMost,
+  returnPotion,
+} from './potions.js';
+import { bagCount } from './inventory.js';
 import { stats } from './units.js';
 
 // Which slots stand on each side of the figure.
@@ -152,8 +164,9 @@ export function dollPage(who, at, right) {
       })
       .join(''),
     col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');
-  const { hp, atk, def } = stats(c);
-  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
+  const { hp, atk, def } = stats(c),
+    regen = eqBonus(c).regen;
+  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || (c.sskills || []).join(', ') || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}${regen ? ' · ' + t('inv.regenStat', { n: '+' + regen, s: GEAR_REGEN.every }) : ''}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
 }
 /** Champion c's live figure on such a page, in place of the picture. */
 export function dollFigure(/** @type {HTMLElement} */ el, /** @type {Champion} */ c) {
@@ -204,7 +217,7 @@ export function itemLine(it, c) {
   if (isCon(it))
     return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
   const why = c ? useWhy(c, it) : '';
-  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? 'Legend of the hold · ' : ''}${it.saga.victories} victories · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · Heirloom of ' + it.saga.heir : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
+  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? t('inv.legend') + ' · ' : ''}${t('inv.victories', { n: it.saga.victories })} · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · ' + t('inv.heirloom', { name: it.saga.heir }) : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
 }
 // An equipment slot's button (tap to take the piece off).
 export function slotBtn(
@@ -235,10 +248,11 @@ export const invActs = (/** @type {Champion} */ c) =>
 // The picked piece, what can be done with it, and what the last tap did ('' when there is neither).
 function pickedActs(/** @type {Champion} */ c) {
   const it = UI.isel
-    ? UI.isel.src === 'inv'
-      ? (c.inv || [])[UI.isel.i]
-      : S.stash[UI.isel.i]
-    : null;
+      ? UI.isel.src === 'inv'
+        ? (c.inv || [])[UI.isel.i]
+        : S.stash[UI.isel.i]
+      : null,
+    worn = wornFor(c, it);
   return `${
     it
       ? itemLine(it, c) +
@@ -246,13 +260,15 @@ function pickedActs(/** @type {Champion} */ c) {
         repairButton([it], false) +
         (UI.isel?.src === 'inv'
           ? (isCon(it)
-              ? it.k === 'potion'
+              ? isPotion(it)
                 ? `<button class="cta" id="rt">${t('inv.return')}</button>`
                 : ''
               : `<button class="cta" id="eq">${t('inv.equip')}</button>`) +
-            `<button class="cta" id="st2">${t('inv.toStash')}</button>`
+            `<button class="cta" id="st2">${t(isPotion(it) ? 'inv.returnAll' : 'inv.toStash')}</button>`
           : `<button class="cta" id="gv">${t('inv.give', { name: c.name })}</button>`) +
-        '</div>'
+        '</div>' +
+        (!isCon(it) && itemStats(it).regen ? invHint(t('inv.regenOne')) : '') +
+        (worn ? invHint(t('inv.insteadOf', { name: gradeName(worn), stats: statTxt(worn) })) : '')
       : ''
   }${UI.imsg ? invHint(UI.imsg) : ''}`;
 }
@@ -271,13 +287,19 @@ export function manyHtml(/** @type {number} */ n, /** @type {number} */ most) {
   return `<div class="many">${b(n - 1, '−', t('inv.fewer'), n <= 1)}<b aria-live="polite">${n}</b>${b(n + 1, '+', t('inv.more'), n >= most)}${b(most, t('inv.most', { n: most }), '', n >= most)}</div>`;
 }
 export function potionBtn(/** @type {Champion} */ c) {
-  const had = bagCount(c, 'potion'),
-    stock = Math.floor(S.res.potion);
-  if (!(stock >= 1)) return invHint(t('inv.packNote', { name: c.name, n: had }));
-  const most = potionsMost(c),
+  if (!potionsAll()) return invHint(t('inv.packNote', { name: c.name, n: potionsHeld(c) }));
+  // The picked kind, or the first there is.
+  const k = potionStock(UI.potion) ? UI.potion : POTIONS.filter(potionStock)[0],
+    had = bagCount(c, k),
+    stock = potionStock(k),
+    pick = POTIONS.map(
+      x =>
+        `<button data-pk="${x}" class="${x === k ? 'on' : ''}" aria-pressed="${x === k}" aria-label="${POTION[x].n}, ${t('brew.have', { n: potionStock(x) })}" ${potionStock(x) ? '' : 'disabled'}>${itemPic({ k: x })}<span>${potionStock(x)}</span></button>`,
+    ).join('');
+  const most = potionsMost(c, k),
     n = manyOf(UI.potions, most),
     sum = { name: c.name, had, has: had + n, stock, left: stock - n };
-  return `<div class="manyRow">${manyHtml(n, most)}<button class="cta" id="pk" data-n="${n}">${t(n > 1 ? 'inv.packMany' : 'inv.pack', { n })}</button></div>${invHint(t(most ? 'inv.packSum' : 'inv.full', sum))}`;
+  return `<div class="ppick" role="group" aria-label="${t('inv.which')}">${pick}</div><p class="pwhat" aria-live="polite"><b>${POTION[k].n}</b> · ${t('inv.packHas', sum)}</p><div class="manyRow">${manyHtml(n, most)}<button class="cta" id="pk" data-n="${n}" data-kind="${k}">${t(n > 1 ? 'inv.packMany' : 'inv.pack', { n })}</button></div>${invHint(`${POTION[k].d}<br>${t(most ? 'inv.packSum' : 'inv.full', sum)}<br>${t(POTION[k].heal ? 'potion.alone' : 'potion.byHand')}`)}`;
 }
 /** @param {Champion} c */
 export function invHtml(c) {
@@ -379,7 +401,8 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     gb = g('gv');
   if (eb)
     eb.onclick = () => {
-      if (away()) return;
+      // (Not the second tap of a double tap on Give, which was in this place: here and below.)
+      if (tapRepeats() || away()) return;
       have(UI.isel);
       UI.imsg = equip(c, UI.isel.i);
       UI.isel = null;
@@ -387,7 +410,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     };
   if (sb)
     sb.onclick = () => {
-      if (away()) return;
+      if (tapRepeats() || away()) return;
       have(UI.isel);
       UI.imsg = toStash(c, UI.isel.i);
       UI.isel = null;
@@ -397,8 +420,12 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
     gb.onclick = () => {
       if (away()) return;
       have(UI.isel);
+      const it = S.stash[UI.isel.i];
       UI.imsg = fromStash(c, UI.isel.i);
-      UI.isel = null;
+      // Gear in the bag is not worn yet: it stays picked, with Equip at hand, and that is said.
+      const at = isCon(it) ? -1 : c.inv.indexOf(it);
+      UI.isel = at < 0 ? null : { src: 'inv', i: at };
+      if (at >= 0) UI.imsg = t('inv.inBag', { name: c.name });
       go();
     };
   U.querySelectorAll('[data-many]').forEach(b => {
@@ -408,13 +435,22 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
       emit('redraw');
     };
   });
+  U.querySelectorAll('[data-pk]').forEach(b => {
+    const to = /** @type {HTMLElement} */ (b);
+    to.onclick = () => {
+      UI.potion = to.dataset.pk || '';
+      UI.potions = 1;
+      UI.imsg = '';
+      emit('redraw');
+    };
+  });
   const pk = g('pk'),
     rt = g('rt');
   if (pk)
     pk.onclick = () => {
       // (The second tap of a double tap packs no more.)
       if (tapRepeats() || away()) return;
-      UI.imsg = packPotion(c, Number(pk.dataset.n));
+      UI.imsg = packPotion(c, Number(pk.dataset.n), pk.dataset.kind);
       UI.potions = 1;
       go();
     };

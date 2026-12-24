@@ -113,11 +113,17 @@ for (const f of OLD)
             )
             .map(c => c.name),
           party: S.champs.length,
+          known: allC()
+            .filter(c => SKILLS[c.role])
+            .map(c => [c.name, c.sskills, c.skill]),
         }),
         wore,
       );
       eq([r.v, r.problem], [true, null], f + ': upgraded to this version');
       eq(r.names, names(old), f + ': the same champions');
+      // (An enhancer or a sabotager keeps the one skill they had, and is given no other.)
+      const had = [...old.champs, ...(old.bench || [])].filter(c => c.skill);
+      eq(r.known.sort(), had.map(c => [c.name, [c.skill], undefined]).sort(), f + ': their skill');
       const { gold, ...goods } = old.res;
       for (const [k, n] of Object.entries(goods)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
       if (gold !== undefined) {
@@ -128,7 +134,7 @@ for (const f of OLD)
       eq(r.dressed, [], f + ': nobody is given starter clothes for free');
       ok(r.party <= PARTY_MAX_NOW, f + ": the party fits today's limit");
       // Every tab of the town draws from this save without an error.
-      await page.click('text=Town');
+      await page.click('#town');
       for (const tab of ['town', 'units', 'work', 'lodge', 'def', 'wild', 'store', 'synth'])
         await page.evaluate(tab => {
           UI.tab = tab;

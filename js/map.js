@@ -28,14 +28,16 @@ import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
 import { farHtml } from './findsview.js';
 import { tripOdds } from './tripodds.js';
-import { dmul, gSlots, left } from './defenses.js';
+import { DAY, LIMIT, dmul, gSlots, left } from './defenses.js';
+import { worldNow } from './clock.js';
 import { jailTab } from './jailview.js';
 import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
 import { atSpot } from './wander.js';
 import { WALK, walkersHtml, wanderPanel, wanderTalk } from './wanderview.js';
 import { askFound } from './ask.js';
 import { enterRoom } from './interior.js';
-import { heroOpen } from './hero.js';
+import { openingCheck } from './openingview.js';
+import { potionsAll } from './potions.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { placeSpots } from './stonebridgespots.js';
@@ -138,7 +140,8 @@ export function panelHtml(side) {
   let title = '',
     d = '',
     body = '',
-    btn = '';
+    btn = '',
+    after = '';
   if (UI.msel === 'chamber') {
     title = t('bld.chamber');
     ({ d, body, btn } = chamberParts());
@@ -227,16 +230,18 @@ export function panelHtml(side) {
               }) + (L.bn ? ' ' + t('portal.bottleneck') : '');
     d += short;
     if (full)
-      body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div><p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
+      body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div>`;
+    // (What the page is for, choosing a level and going in, must be in sight on a phone: the
+    // button comes right after the level, and the rest below it.)
+    if (full)
+      after = `<p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
     // Someone out in the Mist cannot fight here too: say who, and where to change the party.
     const gone = S.champs.filter(c => isOut(c.name));
     if (gone.length)
       body = `<p class="pn">${t('trip.partyAway', { names: gone.map(c => c.name).join(', ') })}</p>${body}`;
     btn = `<button class="pb" data-act="enter" ${!full || UI.busy || gone.length ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
     if (UI.sel === 1)
-      body =
-        `<div class="mistOffer"><b>${t('portal.mist')}</b>${tripNow() || `<p>${t('portal.mistPlan')}</p><button class="pb" data-act="openwild">${t('guild.plan')}</button>`}</div>` +
-        body;
+      after += `<div class="mistOffer"><b>${t('portal.mist')}</b>${tripNow() || `<p>${t('portal.mistPlan')}</p><button class="pb" data-act="openwild">${t('guild.plan')}</button>`}</div>`;
   } else {
     const p = S.plots[UI.msel];
     if (p) {
@@ -284,11 +289,13 @@ export function panelHtml(side) {
       btn = `<button class="pb" data-act="build" ${afford(c) && !UI.busy && !lk ? '' : 'disabled'}>${t('bld.build')}</button>`;
     } else return '';
   }
-  return `<div class="ip ${side}" role="region" aria-label="${t('panel.details')}"><button class="x" data-act="close" aria-label="${t('panel.close')}">✕</button><h3>${title}</h3><p class="pd">${d}</p>${body}${btn}</div>`;
+  return `<div class="ip ${side}" role="region" aria-label="${t('panel.details')}"><button class="x" data-act="close" aria-label="${t('panel.close')}">✕</button><h3>${title}</h3><p class="pd">${d}</p>${body}${btn}${after}</div>`;
 }
 export function barHtml() {
   if (typeof UI.msel === 'number' && !S.plots[UI.msel])
-    return `<div class="bb"><div class="bs">${Object.keys(BLD)
+    return `<div class="bb"><button class="bx" data-act="leave" aria-label="${t('bar.leave')}">✕</button><div class="bs">${Object.keys(
+      BLD,
+    )
       // Grouped by category, in BLD_CAT's order.
       .sort(
         (a, b) =>
@@ -299,10 +306,10 @@ export function barHtml() {
           `<button class="bc ${UI.bk === k ? 'on' : ''} ${afford(bcost(k, 0)) && !bldLocked(k) ? '' : 'dim'}" data-bk="${k}" aria-label="${BLD[k].n}">${art(k)}<span>${BLD[k].n}</span></button>`,
       )
       .join('')}</div></div>`;
-  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && allC().length && !UI.busy && t3Want() ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
+  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && freeChampions().length && !UI.busy && t3Want() ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
 }
 export const hudHtml = () =>
-  `<div class="hud">${['wood', 'stone', 'crystals', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(stock(r))}</b></span>`).join('')}</div>`;
+  `<div class="hud">${['wood', 'stone', 'crystals', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(r === 'potion' ? potionsAll() : stock(r))}</b></span>`).join('')}</div>`;
 export function mapHtml() {
   // A place's panel opens on the side of the screen away from it.
   const spots = placeSpots(S.plots),
@@ -352,6 +359,9 @@ export function mistOffer() {
   const pick = (key, label, active) =>
     `<button type="button" data-act="pack-${key}" aria-pressed="${active}">${label}</button>`;
   const frost = plan.region === 'frost';
+  // The dungeon does not wait for them. (A trip takes less than its 7 days of the town's time, as
+  // the party's own runs faster asleep: how much less nobody knows yet, so this says "may".)
+  const breakFirst = LIMIT - (worldNow() - S.clearedAt) < TRIP.days * DAY;
   // The first meal they would miss, and whether they last until they are pulled home.
   const hungry = 24 * (TRIP.days - plan.fed) - TRIP.mealAt,
     lasts = Math.ceil(100 / TRIP.hunger),
@@ -362,6 +372,7 @@ export function mistOffer() {
   return box(`<div class="mistChoices">
         <p><b>${t('far.label')}</b> · ${t('far.tip')}</p>${farHtml(plan.far)}
         <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
+        ${breakFirst ? `<p class="tired">${t('map.mist.break', { left: `<b class="cdv">${left()}</b>` })}</p>` : ''}
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
         <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
         <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
@@ -456,8 +467,12 @@ export function act(a) {
     });
     return;
   } else if (a === 'summon5') {
-    heroOpen('new');
+    openingCheck();
     return;
+  } else if (a === 'leave') {
+    // Nothing is built here after all.
+    UI.msel = null;
+    UI.bk = null;
   } else if (a === 'lvm') UI.sel = Math.max(1, UI.sel - 1);
   else if (a === 'lvp') UI.sel = Math.min(partyCap(), UI.sel + 1);
   else if (a === 'watchtower') {
@@ -503,7 +518,6 @@ export function act(a) {
     UI.esel = UI.erune = null;
     UI.emsg = '';
     UI.wmsg = '';
-    window.scrollTo(0, 0);
   } else if (a === 'walk') {
     UI.msel = null;
     UI.bk = null;
@@ -523,26 +537,21 @@ export function act(a) {
     UI.msel = null;
     UI.dsel = null;
     UI.dmsg = '';
-    window.scrollTo(0, 0);
   } else if (a === 'openwild' || a === 'contracts') {
     if (a === 'contracts') postingOpen = true;
     UI.tab = 'wild';
     UI.msel = null;
-    window.scrollTo(0, 0);
   } else if (a === 'openlg') {
     UI.tab = 'lodge';
     UI.msel = null;
     UI.lsel = null;
     UI.lmsg = '';
-    window.scrollTo(0, 0);
   } else if (a === 'openhm') {
     openHomes();
-    window.scrollTo(0, 0);
   } else if (a === 'opensy') {
     UI.tab = 'synth';
     UI.msel = null;
     UI.sym = '';
-    window.scrollTo(0, 0);
   } else if (a === 'build' || a === 'up') {
     const p = S.plots[/** @type {number} */ (UI.msel)],
       k = a === 'up' ? p && p.k : UI.bk;

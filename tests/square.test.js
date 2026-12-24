@@ -377,7 +377,12 @@ module.exports = {
         // From the usual camera the glow is seen, not the ring's edge.
         const [px, pz] = SBP.list.find(p => p.q?.key === 'portal').door;
         sqStand(px, pz);
-        for (let i = 0; i < 200; i++) sqFrame(0.05);
+        // (The camera comes along: 199 steps with no picture made, then one with.)
+        const { render } = T3.ren;
+        T3.ren.render = (sc, cam) => (sc.updateMatrixWorld(), cam.updateMatrixWorld());
+        for (let i = 0; i < 199; i++) sqFrame(0.05);
+        T3.ren.render = render;
+        sqFrame(0.05);
         const at = SBP.glow.getWorldPosition(new THREE.Vector3()),
           out = SBP.glow.getWorldDirection(new THREE.Vector3()),
           seen = Math.abs(out.dot(SQ.cam.position.clone().sub(at).normalize()));
@@ -431,37 +436,23 @@ module.exports = {
       await page.evaluate(() => {
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       });
-      await page.waitForFunction(() => TW.msg.includes('data-tv="portal"'), null, {
-        timeout: 10000,
-      });
+      await page.waitForFunction(() => TW.msg.includes('data-tv="portal"'));
       // The farm: Enter goes into its room, which takes the 3D view; back out, the town has it.
       const [fx, fy] = await onScreen(page, 7);
       await page.mouse.click(fx, fy);
-      await page.waitForSelector('#tpan [data-ta="in"]', { timeout: 10000 });
+      await page.waitForSelector('#tpan [data-ta="in"]');
       await page.click('#tpan [data-ta="in"]');
-      await page.waitForFunction(
-        () => !!document.querySelector('#inside .iwrap > canvas#t3c'),
-        null,
-        {
-          timeout: 30000,
-        },
-      );
+      await page.waitForFunction(() => !!document.querySelector('#inside .iwrap > canvas#t3c'));
       await page.evaluate(() => inClose());
-      await page.waitForFunction(() => !!document.querySelector('#townwalk > canvas#t3c'), null, {
-        timeout: 30000,
-      });
+      await page.waitForFunction(() => !!document.querySelector('#townwalk > canvas#t3c'));
       // Details: the map, with the farm's panel open; closing it comes back to Stonebridge.
       await page.mouse.click(fx, fy);
-      await page.waitForSelector('#tpan [data-ta="to"]', { timeout: 10000 });
+      await page.waitForSelector('#tpan [data-ta="to"]');
       await page.click('#tpan [data-ta="to"]');
       eq(await page.evaluate(() => [SET.town, UI.msel]), ['map', 7], 'the map, the farm open');
       await page.evaluate(() => act('close'));
       await page.waitForFunction(
         () => SQ.open && !!document.querySelector('#townwalk > canvas#t3c'),
-        null,
-        {
-          timeout: 30000,
-        },
       );
       noErrors(page);
     }),
@@ -492,7 +483,7 @@ module.exports = {
       // The arrow keys walk too.
       const before = await page.evaluate(() => SQ.z);
       await page.keyboard.down('ArrowDown');
-      await page.waitForFunction(z => SQ.z > z + 0.5, before, { timeout: 30000 });
+      await page.waitForFunction(z => SQ.z > z + 0.5, before);
       await page.keyboard.up('ArrowDown');
       ok(!(await page.evaluate(() => SQ.dir)), 'stopped when the key was let go');
       noErrors(page);
@@ -572,10 +563,8 @@ module.exports = {
         SQ.path = route(SQ.x, SQ.z, x, z + 3.2);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       }, at);
-      await page.waitForFunction(
-        () => SQ.keepers.find(p => p.k.at === 'blacksmith').act.hello.isRunning(),
-        null,
-        { timeout: 15000 },
+      await page.waitForFunction(() =>
+        SQ.keepers.find(p => p.k.at === 'blacksmith').act.hello.isRunning(),
       );
       const guild = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.at === 'explorers-guild'),
@@ -597,10 +586,8 @@ module.exports = {
         SQ.path = route(SQ.x, SQ.z, ...door);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       });
-      await page.waitForFunction(
-        () => SQ.keepers.find(p => p.k.at === 'explorers-guild').act.hello.isRunning(),
-        null,
-        { timeout: 15000 },
+      await page.waitForFunction(() =>
+        SQ.keepers.find(p => p.k.at === 'explorers-guild').act.hello.isRunning(),
       );
       noErrors(page);
     }),
@@ -856,4 +843,36 @@ module.exports = {
       );
       noErrors(page);
     }),
+  'the loading screen stays until what stands near your champion has come': () =>
+    withPage(
+      {
+        init: () => {
+          // The town's models are on their way until window.letIn is called.
+          const get = window.fetch,
+            wait = new Promise(ok => (window.letIn = ok));
+          window.fetch = async (...how) => {
+            if (/town-/.test(String(how[0]))) await wait;
+            return get(...how);
+          };
+        },
+      },
+      async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          UI.tab = 'town';
+          SET.town = 'walk';
+          draw();
+        });
+        await page.waitForFunction(() => SQ.scene, null, { timeout: 60000 });
+        const [all, near, hidden] = await page.evaluate(() => [
+          SQ.loading,
+          SQ.near,
+          byId('sqload').hidden,
+        ]);
+        // (The single file has no models to wait for.)
+        if (all) eq([near > 0, hidden], [true, false], 'models near by, and the loading screen');
+        await page.evaluate(() => window.letIn());
+        await page.waitForFunction(() => byId('sqload').hidden, null, { timeout: 60000 });
+      },
+    ),
 };

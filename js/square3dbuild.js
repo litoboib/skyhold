@@ -30,7 +30,7 @@ import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsig
 // Where a town model is downloaded from: the installable app lists its copies (with the
 // champions' models), the game run from source reads them from assets/packs/, the single file
 // has none.
-function townUrl(/** @type {string} */ name) {
+export function townUrl(/** @type {string} */ name) {
   const w = /** @type {{ SKYHOLD_PACKS?: Record<string, string> }} */ (
     /** @type {unknown} */ (window)
   );
@@ -285,8 +285,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
     keepers = KEEPERS.filter(k => townUrl(k.model) && byKind[k.at]);
   SQ.loading = names.length + keepers.length + fixtures.length;
   SQ.loaded = SQ.near = SQ.nearLoaded = 0;
-  sqLoadShow();
-  if (!SQ.loading) return;
+  if (!SQ.loading) return sqLoadShow();
   const loader = new THREE.GLTFLoader();
   loader.setMeshoptDecoder(THREE.MeshoptDecoder);
   // Pictures through image elements, as for the champions' models (js/town3d.js).
@@ -393,6 +392,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       }
     });
   for (const k of keepers) fetchIn(k.model, g => sqKeeper(k, g, byKind[k.at][0]));
+  sqLoadShow(); // (how many it waits for is known only now)
 }
 // The loading screen: shown until every model near your champion has come (or been given up on).
 export function sqLoadShow() {

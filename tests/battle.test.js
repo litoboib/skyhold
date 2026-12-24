@@ -173,6 +173,71 @@ module.exports = {
         'hidden, shown, lost health through armor, one at a time, gone',
       );
     }),
+  'Second Wind and Blood Thirst: a tap on the wheel, a sign by the portrait, a glow, green numbers':
+    () =>
+      withPage({ seed: 'ownhealth', viewport: { width: 640, height: 360 } }, async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          const mk = (role, cls) => {
+            const c = { name: newName(), role, cls, star: 2, tier: 1, v: 1 };
+            addCls(c);
+            ensureInv(c);
+            return c;
+          };
+          S.champs = [mk('tank'), mk('damage', 'Brawler')];
+          S.champs[1].dskills = ['thirst'];
+          startDungeon(1);
+          R.speed = 0;
+          const [a, b] = R.units,
+            g = R.gobs.find(g => !g.boss);
+          R.gobs = [g];
+          Object.assign(g, { x: a.x + 15, y: a.y - 20, hp: 1e5, max: 1e5, atk: 0, aggro: true });
+          Object.assign(b, { x: a.x + 35, y: a.y - 20 });
+          // (Nobody acts by themselves: only the taps count.)
+          for (const u of R.units)
+            Object.assign(u, { hp: u.max / 2, scd: 0, cd: 1e9, manual: true });
+        });
+        const glowing = i =>
+            page.evaluate(i => {
+              const u = R.units[i],
+                x = document.createElement('canvas').getContext('2d');
+              R.t = Math.floor(R.t);
+              selfHealGlow(x, u, { x: 50, y: 50 });
+              return x.getImageData(50, 50, 1, 1).data[3] > 0;
+            }, i),
+          sign = i =>
+            page.evaluate(i => {
+              const el = qs(byId('rparty').children[i], '.phot');
+              return el.hidden ? '' : [el.title, qs(el, 'img').getAttribute('src')];
+            }, i);
+        for (const [i, id, n, icon] of [
+          [0, 'r:wind', 'Second Wind', 'second-wind'],
+          [1, 'd:thirst', 'Blood Thirst', 'blood-thirst'],
+        ]) {
+          await page.evaluate(i => {
+            R.lead = R.units[i];
+            raidSelect(null);
+          }, i);
+          ok(!(await glowing(i)) && !(await sign(i)), n + ': nothing shows before');
+          await page.click(`#rwheel [data-ra="${id}"]`);
+          await page.waitForFunction(i => !!(R.units[i].wind || R.units[i].leech), i);
+          const wait = await page.evaluate(id => {
+            raidHud();
+            raidSelHud();
+            return qs(byId('rwheel'), `[data-ra="${id}"] em`).textContent;
+          }, id);
+          ok(/^\d+\.\ds$/.test(wait), n + ' waits: ' + wait);
+          const [title, src] = await sign(i);
+          ok(title.includes(n), 'the sign by the portrait: ' + title);
+          eq(src, await page.evaluate(k => ICONS.buffs[k], icon), 'its picture');
+          ok(await glowing(i), n + ' glows');
+        }
+        const green = await page.evaluate(() => {
+          for (let i = 0; i < 25; i++) raidStep(0.05);
+          return R.txt.filter(x => x.col === '#7dffa8' && /^\+\d+$/.test(x.s)).length;
+        });
+        ok(green >= 2, 'green numbers over both: ' + green);
+      }),
   'party skills, a Vigor shield and Shield Wall show on the green badge': () =>
     withPage(async page => {
       await newGame(page);
@@ -398,20 +463,19 @@ module.exports = {
           u.c.el = el;
           look();
         }
-        for (const role of ['enhancer', 'sabotager'])
-          for (const skill of SKILLS[role]) {
-            Object.assign(u.c, { role, skill });
-            look();
-          }
-        u.c.role = 'tank';
+        for (const role of ['enhancer', 'sabotager']) {
+          Object.assign(u.c, { role, sskills: SKILLS[role] });
+          look();
+        }
+        Object.assign(u.c, { role: 'tank', tskills: Object.keys(TANK_SKILLS) });
         look();
         // (a drawing with a slip in it does not load, and this stops with an error)
         for (const src of pics) await Object.assign(new Image(), { src }).decode();
-        // Those from the tables, the healer's Shield Bubble and the tank's three.
+        // Those from the tables, the healer's Shield Bubble and the tank's four.
         return [
-          4 +
+          5 +
             Object.values(SKILLS).flat().length +
-            Object.keys({ ...HEAL_SKILLS, ...DPS_SKILLS }).length +
+            Object.keys({ ...HEAL_SKILLS, ...DPS_SKILLS, ...TANK_SKILLS }).length +
             Object.values(MAGE_SPELLS).flat().length,
           new Set(pics).size,
         ];
@@ -505,7 +569,7 @@ module.exports = {
         'the big button orders an attack',
       );
       eq(
-        await page.locator('#rwheel [data-ra]').count(),
+        await page.locator('#rwheel > [data-ra]').count(),
         await page.evaluate(() => Math.min(4, raidAbilities(R.lead).length)),
         'up to four abilities on the wheel',
       );
@@ -552,9 +616,14 @@ module.exports = {
           }, busy);
           const b = await page.locator(`#rwheel [data-ra="${id}"]`).boundingBox(),
             at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
-            down = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at });
+            // (Each carries its own time: on a busy machine the finger is let go later than `held`.)
+            timestamp = Date.now() / 1000,
+            lifted = timestamp + held / 1000,
+            finger = (type, touchPoints, timestamp) =>
+              cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp }),
+            down = finger('touchStart', at, timestamp);
           await page.waitForTimeout(held);
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await finger('touchEnd', [], lifted);
           await down;
           await page.waitForTimeout(100);
           return page.evaluate(() => ({
@@ -778,23 +847,26 @@ module.exports = {
           ok(r.start >= 36, 'a button big enough to tap: ' + r.start);
           eq(r.under, 0, 'champions under the bar');
           await page.touchscreen.tap(r.at.x, r.at.y);
-          await page.waitForFunction(n => R.sel === R.units[n], r.n, { timeout: 5000 });
-          // Slide the thumb on the left half, twice.
-          const input = await page.context().newCDPSession(page),
-            touch = (type, y) =>
+          await page.waitForFunction(n => R.sel === R.units[n], r.n);
+          // Slide the thumb down from the stick's outline, twice.
+          await page.waitForSelector('#raid .stick-home', { state: 'visible' });
+          const home = await page.evaluate(() => {
+              const b = qs(byId('raid'), '.stick-home').getBoundingClientRect();
+              return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+            }),
+            input = await page.context().newCDPSession(page),
+            touch = (type, down = -1) =>
               input.send('Input.dispatchTouchEvent', {
                 type,
-                touchPoints: y ? [{ x: 90, y }] : [],
+                touchPoints: down < 0 ? [] : [{ x: home.x, y: home.y + down }],
               });
           for (let i = 0; i < 2; i++) {
-            await touch('touchStart', 180);
-            await touch('touchMove', 230);
-            await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i, {
-              timeout: 5000,
-            });
+            await touch('touchStart', 0);
+            await touch('touchMove', 50);
+            await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i);
             // (It rests before it lets go: the tap after a quick flick gives no click.)
             await page.waitForTimeout(300);
-            await touch('touchMove', 230);
+            await touch('touchMove', 50);
             await touch('touchEnd');
           }
           const name = await page.evaluate(() => R.sel.name);
@@ -811,7 +883,7 @@ module.exports = {
           const y = await page.evaluate(() => R.sel.y);
           await page.tap('#rgo');
           await page.waitForFunction(() => R.t > 0 && byId('rres').hidden && R.speed === 2);
-          await page.waitForFunction(y => R.sel.y > y + 60, y, { timeout: 15000 });
+          await page.waitForFunction(y => R.sel.y > y + 60, y);
         }),
     ]),
   ),
@@ -864,7 +936,6 @@ module.exports = {
             raidHud();
             return eye
               .takeRecords()
-              .filter(m => m.type !== 'attributes' || m.attributeName === 'hidden')
               .map(m => m.type + ' ' + (m.target.id || m.target.className || m.target.nodeName));
           };
         eye.observe(byId('raid'), {
@@ -879,5 +950,33 @@ module.exports = {
       });
       eq(r.same, [], 'written though nothing changed');
       ok(r.changed.length > 0 && r.says === 'Something new', JSON.stringify(r));
+    }),
+  'a message fades away with its words, not as an empty box, and is gone in the next battle': () =>
+    withPage({ seed: 'fades' }, async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        SET.t3d = false;
+        const box = () => [byId('rmsg').textContent, byId('rmsg').classList.contains('on')],
+          begin = () => {
+            UI.busy = false;
+            fight(1);
+            cancelAnimationFrame(R.raf);
+          };
+        begin();
+        raidToast('Well struck');
+        raidHud();
+        const shown = box();
+        R.msgT = 0;
+        raidHud();
+        const over = box();
+        raidClose();
+        begin();
+        R.msgT = 0;
+        raidHud();
+        return { shown, over, next: box() };
+      });
+      eq(r.shown, ['Well struck', true], 'shown');
+      eq(r.over, ['Well struck', false], 'fading');
+      ok(!r.next[0].includes('Well struck') && !r.next[1], 'the next battle: ' + r.next);
     }),
 };

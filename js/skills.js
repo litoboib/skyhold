@@ -1,21 +1,24 @@
+import { CLASS_SKILLS } from './classtables.js';
 // Skill data: role skills, support (enhancer and sabotager) skills, healer skills, damage dealer
 // skills and mage spells.
 export const SKILLS = {
-  enhancer: ['Vigor', 'Fury', 'Haste', 'Ward', 'Focus', 'Edge', 'Pierce'],
-  sabotager: ['Slow', 'Hex', 'Silence', 'Wither'],
+  enhancer: ['Vigor', 'Fury', 'Haste', 'Ward', 'Focus', 'Edge', 'Pierce', 'War Banner'],
+  sabotager: ['Slow', 'Hex', 'Silence', 'Wither', 'Snare'],
 };
 export const DESC = {
   Vigor: 'Shields the team with bonus health.',
   Fury: 'Raises team attack by 30%.',
   Haste: 'Makes the team attack faster.',
   Ward: 'Reduces damage taken by 30%.',
-  Focus: 'Team deals 15% more damage and misses less.',
+  Focus: 'Team deals 20% more damage and never misses.',
   Edge: 'Raises team crit chance and crit damage.',
-  Pierce: 'Team attacks ignore enemy armor.',
-  Slow: 'Enemies move and attack more slowly.',
+  Pierce: 'Team attacks ignore enemy armor and deal 10% more damage.',
+  'War Banner': 'Plants a banner. Allies beside it attack 30% faster.',
+  Slow: 'Enemies, bosses too, move and attack more slowly.',
   Hex: 'Enemies deal 40% less damage.',
-  Silence: 'Enemies cannot land critical hits.',
+  Silence: 'Breaks every cast. Enemies cannot cast for a while, nor land critical hits.',
   Wither: 'Enemies take 25% more damage.',
+  Snare: 'Lays a trap that holds the first 3 enemies in it.',
   Archer:
     'Fires quick shots and rarely misses. Bows, longbows and crossbows each shoot differently.',
   Mage: 'Ignores armor and splashes nearby enemies.',
@@ -24,25 +27,50 @@ export const DESC = {
   Necromancer:
     'A dark mage. Ignores armor and raises fallen enemies as skeleton minions that fight for the team and soak up hits.',
 };
-// What enhancer and sabotager skills do in a real-time fight.
+/** The one skill told apart by its name: it stands on the ground among the party. */
+export const BANNER = 'War Banner';
+// How many skills an enhancer or a sabotager knows, by star tier (index = stars). One who earns a
+// star learns the next (learnSupport in units.js).
+export const SUPPORT_LEARN = [0, 1, 2, 2, 3, 3, 4];
+// What enhancer and sabotager skills do in a real-time fight (js/supportskills.js).
 export const SUPPORT = {
-  every: 12, // seconds between uses
-  time: 6, // seconds each lasts
   Vigor: 0.2, // shield, as a share of max health
   Fury: 1.3, // damage
   Haste: 0.7, // time between attacks
   Ward: 0.7, // damage taken
-  Focus: 1.15, // damage
-  FocusAcc: 10, // and accuracy for ranged shots (RAID.acc)
+  Focus: 1.2, // damage (and ranged shots never miss)
   Edge: 0.2, // extra crit chance (crits also hit +50% harder)
-  Pierce: 1, // ignore monster armour
+  Pierce: 1.1, // damage (and monster armour is ignored)
+  'War Banner': 1.3, // attack speed of those beside it
   Slow: 0.55, // monster speed and attack rate
   Hex: 0.6, // monster damage
-  Silence: 0, // monsters cannot land critical hits
+  Silence: 3, // seconds in which no monster can cast (and none lands a critical hit while it lasts)
   Wither: 1.25, // monsters take this much more damage
+  Snare: 2.5, // seconds a monster in it is held
+};
+// Using them. mp: mana cost, of the RAID.mana they start with. cd: seconds before the same one can be
+// used again. time: seconds it lasts (Vigor's shield stays until it is used up). They work on the
+// whole party, or on every monster, except for the two laid on the ground: r is how far those reach,
+// most how many monsters the snare holds. breaks: ends monsters' casts (js/raidcasts.js).
+/** @type {Record<string, {mp: number, cd: number, time: number, r?: number, most?: number, breaks?: boolean, aim?: string}>} */
+export const SUPPORT_USE = {
+  Vigor: { mp: 20, cd: 12, time: 0 },
+  Fury: { mp: 20, cd: 12, time: 10 },
+  Haste: { mp: 20, cd: 12, time: 10 },
+  Ward: { mp: 20, cd: 12, time: 10 },
+  Focus: { mp: 20, cd: 12, time: 10 },
+  Edge: { mp: 20, cd: 12, time: 10 },
+  Pierce: { mp: 20, cd: 12, time: 10 },
+  'War Banner': { mp: 15, cd: 14, time: 10, r: 110 },
+  Slow: { mp: 20, cd: 12, time: 10 },
+  Hex: { mp: 20, cd: 12, time: 10 },
+  Silence: { mp: 20, cd: 12, time: 10, breaks: true },
+  Wither: { mp: 20, cd: 12, time: 10 },
+  Snare: { mp: 15, cd: 10, time: 8, r: 45, most: 3, aim: 'ground' },
 };
 // The picture (ICONS.buffs in icons.js) on every champion's portrait while an enhancer's skill
-// works on the party; wall: the tank's Shield Wall, on the tank.
+// works on the party; wall: the tank's Shield Wall, on the tank; wind and leech: health of their own
+// coming back (js/selfheal.js).
 export const BUFF_ICON = {
   Vigor: 'shield',
   Fury: 'fury',
@@ -52,6 +80,8 @@ export const BUFF_ICON = {
   Edge: 'edge',
   Pierce: 'pierce',
   wall: 'shield-wall',
+  wind: 'second-wind',
+  leech: 'blood-thirst',
 };
 // Healer spells. Each healer learns their own mix (HEAL_LEARN per star tier), so no two
 // healers are quite alike. To add a spell, add a row using one of the existing types:
@@ -59,6 +89,8 @@ export const BUFF_ICON = {
 //   hot:     heal over time; heals one ally every second for `dur` seconds
 //   cast:    stands still for `cast` seconds, then heals one ally for a large amount
 //   group:   heals every ally within `range` of the healer
+//   cleanse: takes one ailment (AILMENTS in js/monsters.js) off one ally
+// now: a heal over time that also heals this much at once.
 // pow scales the healer's base heal (RAID.healBase + attack x RAID.healAtk).
 // mp: mana cost. cd: seconds before the same spell can be used again.
 // range: how far the healer can reach an ally; for group heals, the radius around the healer.
@@ -102,10 +134,11 @@ export const HEAL_SKILLS = {
     buff: 'heal-over-time',
     mp: 32,
     cd: 8,
+    now: 0.4,
     pow: 0.22,
     dur: 12,
     range: 280,
-    d: 'A long-lasting bloom that heals every second for 12 seconds.',
+    d: 'Heals a little at once, then every second for 12 seconds.',
   },
   grace: {
     n: 'Sunlit Grace',
@@ -113,9 +146,9 @@ export const HEAL_SKILLS = {
     mp: 35,
     cd: 5,
     pow: 3,
-    cast: 2.5,
+    cast: 1.8,
     range: 340,
-    d: 'A 2.5-second prayer that heals one ally for a large amount.',
+    d: 'A 1.8-second prayer that heals one ally for a large amount.',
   },
   radiance: {
     n: 'Dawnbreak Radiance',
@@ -123,16 +156,16 @@ export const HEAL_SKILLS = {
     mp: 55,
     cd: 12,
     pow: 5.5,
-    cast: 4,
+    cast: 3,
     range: 380,
-    d: 'A 4-second invocation that can save an ally from the brink.',
+    d: 'A 3-second invocation that can save an ally from the brink.',
   },
   chorus: {
     n: 'Choir of Dawn',
     type: 'group',
     mp: 45,
     cd: 10,
-    pow: 0.8,
+    pow: 1,
     range: 220,
     d: 'Heals every ally nearby.',
   },
@@ -141,34 +174,45 @@ export const HEAL_SKILLS = {
     type: 'group',
     mp: 28,
     cd: 6,
-    pow: 0.45,
+    pow: 0.65,
     range: 160,
     d: 'A soft wave that heals allies close by.',
+  },
+  cleanse: {
+    n: 'Cleanse',
+    type: 'cleanse',
+    mp: 15,
+    cd: 8,
+    range: 260,
+    d: 'Takes one bleed, poison, chill or weakness off an ally.',
   },
 };
 // How many healer spells a healer knows, by star tier (index = stars).
 export const HEAL_LEARN = [0, 2, 3, 3, 4, 4, 5];
-// Damage dealer skills, randomized per champion (DPS_LEARN per star tier). `for` says who can
-// learn it: melee (Brawlers, Assassins) and/or ranged (Archers, Mages, Necromancers).
+// Damage dealer skills, randomized per champion (DPS_LEARN per star tier). `for`: the classes that
+// can learn it (also: melee for Brawlers and Assassins, ranged for the rest). More of them, one
+// class at a time: js/classtables.js.
 // To add a skill, add a row using one of the existing types:
 //   bleed:  hits one goblin and makes it bleed, taking pow x attack every second for `dur` seconds
 //   cleave: hits every goblin within `range` of the champion for pow x attack (melee)
 //   volley: hits every goblin within `range` of the target for pow x attack (ranged)
+//   leech:  strikes one goblin for hit x attack; for `dur` seconds, pow of the damage their blows do comes back to them as health; on
+//           their own they use it below `at` of their health (js/selfheal.js)
 export const DPS_SKILLS = {
   bleed: {
     n: 'Bleed',
     type: 'bleed',
-    for: ['melee', 'ranged'],
+    for: ['Assassin'],
     mp: 25,
     cd: 7,
     pow: 0.5,
     dur: 6,
-    d: 'Opens a wound that deals damage every second for 6 seconds.',
+    d: 'Opens a wound that bleeds for 6 seconds. Their next blow on it is a sure critical.',
   },
   cleave: {
     n: 'Cleave',
     type: 'cleave',
-    for: ['melee'],
+    for: ['Brawler'],
     mp: 30,
     cd: 6,
     pow: 1,
@@ -177,35 +221,54 @@ export const DPS_SKILLS = {
   },
   whirl: {
     n: 'Whirlwind',
-    type: 'cleave',
-    for: ['melee'],
+    type: 'spin',
+    for: ['Brawler'],
     mp: 45,
-    cd: 10,
-    pow: 1.3,
+    cd: 12,
+    pow: 0.6,
     range: 70,
-    d: 'Spins through a crowd, hitting everything around.',
+    dur: 3,
+    d: 'Spins for 3 seconds while walking, hitting everything around.',
   },
   volley: {
     n: 'Volley',
     type: 'volley',
-    for: ['ranged'],
+    for: ['Archer'],
     mp: 40,
     cd: 10,
     pow: 1.4,
     range: 60,
+    aim: true,
     d: 'Rains shots on a group of monsters.',
   },
   barrage: {
     n: 'Barrage',
-    type: 'volley',
-    for: ['ranged'],
+    type: 'rain',
+    for: ['Archer'],
     mp: 55,
     cd: 14,
-    pow: 2,
+    pow: 0.6,
     range: 80,
-    d: 'A heavy storm of shots on a wide area.',
+    aim: 'ground',
+    dur: 4,
+    d: 'Arrows rain on one spot for 4 seconds. Best on monsters that cannot run.',
+  },
+  thirst: {
+    n: 'Blood Thirst',
+    type: 'leech',
+    for: ['melee'],
+    mp: 35,
+    cd: 15,
+    hit: 1.5,
+    pow: 0.35,
+    dur: 8,
+    at: 0.8,
+    d: 'A vicious blow, then 8 seconds in which 35% of the damage they deal heals them. It keeps this fighter going; it does not protect the party.',
   },
 };
+// aim: true on any skill or spell that hits `range` round its target: its button can be held and slid
+// to put the area where the player wants it (js/aim.js).
+// breaks: true on any skill or spell: landing on a monster, it ends its cast (js/raidcasts.js).
 // Assassin-only skills (`for` can name a class as well as melee/ranged):
 //   vanish: hides for `dur` seconds; goblins lose track, and the next strike deals pow x damage
 //   step:   blinks behind a goblin hunting an ally and strikes it for pow x attack
@@ -228,7 +291,8 @@ Object.assign(DPS_SKILLS, {
     mp: 25,
     cd: 8,
     pow: 1.5,
-    d: 'Blinks behind a monster that is hunting an ally and strikes it.',
+    breaks: true,
+    d: 'Blinks behind a monster that is hunting an ally and strikes it. Breaks its cast.',
   },
   clone: {
     n: 'Shadow Clone',
@@ -241,8 +305,27 @@ Object.assign(DPS_SKILLS, {
     d: 'Splits off a shadow twin with half their strength. It fights for 10 seconds and draws monsters away.',
   },
 });
+Object.assign(DPS_SKILLS, CLASS_SKILLS);
 // How many damage skills a damage dealer knows, by star tier (index = stars).
 export const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
+// What a tank learns, beside the skills every tank has (RAID.skill, wallAt, sweep in
+// js/dungeons.js). star: from which star on (learnTank in js/units.js).
+//   regen: pow of their full health comes back every second for `dur` seconds; on their own they
+//          use it below `at` of their health, in a real fight (js/selfheal.js)
+/** @type {Record<string, { n: string, type: 'regen', star: number, mp: number, cd: number, pow: number, dur: number, at: number, d: string }>} */
+export const TANK_SKILLS = {
+  wind: {
+    n: 'Second Wind',
+    type: 'regen',
+    star: 1,
+    mp: 30,
+    cd: 40,
+    pow: 0.02,
+    dur: 8,
+    at: 0.55,
+    d: 'Brings back 2% of their full health every second for 8 seconds.',
+  },
+};
 // Mage spells, one path per element. A mage walks their own element's path: each spell
 // unlocks at level `lv`. Higher-star mages start further along (MAGE_HEADSTART levels per
 // star above 1). Monster families' element weaknesses (FAMILY in js/monsters.js) apply to every spell.
@@ -251,6 +334,11 @@ export const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
 //   volley: hits every goblin within `range` of the target for pow x attack
 //   slow:   like volley, and slows the goblins hit for `dur` seconds
 //   chain:  hits the target, then jumps to `jumps` more goblins nearby
+// And one thing only their element does (js/classskills.js):
+//   ground (fire):  the ground burns for `dur` seconds, taking pow x attack every second
+//   daze (earth):   seconds everyone hit stands dazed (never a boss)
+//   push, pull (wind): how far those hit are blown away, or drawn together
+//   (water slows, lightning jumps)
 export const MAGE_SPELLS = {
   fire: [
     {
@@ -271,7 +359,9 @@ export const MAGE_SPELLS = {
       cd: 9,
       pow: 1.6,
       range: 60,
-      d: 'Explodes on a group of monsters.',
+      aim: true,
+      ground: { pow: 0.3, dur: 3 },
+      d: 'Explodes on a group of monsters and leaves the ground burning for 3 seconds.',
     },
     {
       n: 'Inferno',
@@ -281,6 +371,7 @@ export const MAGE_SPELLS = {
       cd: 16,
       pow: 2.8,
       range: 95,
+      aim: true,
       d: 'A sea of flame over a wide area.',
     },
   ],
@@ -304,6 +395,7 @@ export const MAGE_SPELLS = {
       cd: 10,
       pow: 1.3,
       range: 70,
+      aim: true,
       dur: 5,
       d: 'A wave that hits and slows a group.',
     },
@@ -315,6 +407,7 @@ export const MAGE_SPELLS = {
       cd: 16,
       pow: 2.2,
       range: 100,
+      aim: true,
       dur: 6,
       d: 'A whirlpool that batters and slows a big group.',
     },
@@ -328,18 +421,20 @@ export const MAGE_SPELLS = {
       cd: 6,
       pow: 1.5,
       range: 25,
-      d: 'A spike of rock hits a monster and any beside it.',
+      daze: 0.5,
+      d: 'A spike of rock hits a monster and any beside it, and dazes them for a moment.',
     },
     {
       n: 'Quake',
-      type: 'slow',
+      type: 'volley',
       lv: 20,
       mp: 45,
       cd: 11,
       pow: 1.2,
       range: 75,
-      dur: 4,
-      d: 'Shakes the ground, hurting and slowing monsters.',
+      aim: true,
+      daze: 0.8,
+      d: 'Shakes the ground: monsters are hurt and stand dazed for a moment.',
     },
     {
       n: 'Landslide',
@@ -349,6 +444,7 @@ export const MAGE_SPELLS = {
       cd: 17,
       pow: 3,
       range: 90,
+      aim: true,
       d: 'Buries a crowd under falling rock.',
     },
   ],
@@ -361,18 +457,20 @@ export const MAGE_SPELLS = {
       cd: 5,
       pow: 0.9,
       jumps: 2,
-      d: 'A cutting gust that strikes up to 3 monsters.',
+      push: 40,
+      d: 'A cutting gust that strikes up to 3 monsters and blows them back.',
     },
     {
       n: 'Cyclone',
-      type: 'slow',
+      type: 'volley',
       lv: 20,
       mp: 40,
       cd: 10,
       pow: 1,
       range: 80,
-      dur: 5,
-      d: 'A whirlwind that buffets and slows a group.',
+      aim: true,
+      pull: 60,
+      d: 'A whirlwind that buffets a group and pulls it together.',
     },
     {
       n: 'Tempest',
@@ -394,7 +492,8 @@ export const MAGE_SPELLS = {
       cd: 5,
       pow: 1,
       jumps: 2,
-      d: 'A jolt that arcs between up to 3 monsters.',
+      breaks: true,
+      d: 'A jolt that arcs between up to 3 monsters and breaks their casts.',
     },
     {
       n: 'Chain Lightning',
@@ -414,6 +513,7 @@ export const MAGE_SPELLS = {
       cd: 17,
       pow: 3,
       range: 100,
+      aim: true,
       d: 'Calls bolts down on a wide area.',
     },
   ],

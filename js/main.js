@@ -2,6 +2,7 @@
 import { on } from './hooks.js';
 import { t } from './text.js';
 import { JSK } from './buildings.js';
+import { DPS_SKILLS } from './skills.js';
 import { RUN, S, allC, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
 import { UI, applyText, byId, turnShown } from './dom.js';
 import { applyAnimSetting } from './anim.js';
@@ -22,7 +23,7 @@ import { R, maybeDefend } from './raid.js';
 import { skipDays } from './portal.js';
 import { oneWindow } from './onewindow.js';
 import { trip, tripTick, watching } from './trip.js';
-import { artIn, t3Ensure, t3Want } from './town3d.js';
+import { artAgain, artIn, t3Ensure, t3Want } from './town3d.js';
 import { townAhead } from './square3dbuild.js';
 import { draw } from './ui.js';
 import { askReset } from './ask.js';
@@ -123,6 +124,15 @@ function tellFallen(names) {
   if (names.length) lobbyNote(t('save.fell', { names: names.join(', ') }));
 }
 tellFallen(buryLeft());
+// Skills that moved between the classes (js/relearn.js): told once.
+if (S.relearned) {
+  const of = (/** @type {string} */ id) => DPS_SKILLS[id]?.n || id;
+  const list = S.relearned.map(({ n, was, now }) =>
+    t('save.relearned.one', { name: n, was: of(was), now: of(now) }),
+  );
+  lobbyNote(t('save.relearned', { list: list.join('; ') }));
+  delete S.relearned;
+}
 S.report = S.report || '';
 S.clearedAt = S.clearedAt || (S.champs.length ? worldNow() : 0);
 byId('tt').onclick = () => {
@@ -227,7 +237,10 @@ setInterval(() => {
   if (!document.hidden && !RUN.closed && turnShown()) worldNow();
 }, 1000);
 // The town's hours: production, happiness and the dungeon's own clock.
-const hours = () => [checkBreak(), hapTick()].some(Boolean);
+const hours = () => [checkBreak(), hapTick()].some(Boolean),
+  weather = () => wxNow().k + wxNow().phase;
+// (Known from the start, or the page was drawn anew half a minute in, from under a finger.)
+let shown = weather();
 setInterval(() => {
   if (document.hidden || RUN.closed) return;
   worldNow();
@@ -242,10 +255,8 @@ setInterval(() => {
   }
   if (UI.busy) return;
   const news = hours();
-  const wq = wxNow(),
-    wkey = wq.k + wq.phase;
-  if (news || UI.tab === 'wild' || wkey !== window._wk) {
-    window._wk = wkey;
+  if (news || UI.tab === 'wild' || weather() !== shown) {
+    shown = weather();
     draw();
     maybeDefend();
   } else
@@ -256,11 +267,17 @@ setInterval(() => {
 // The trip into the Mist carries on while the player is in town (js/trip.js).
 setInterval(() => {
   if (document.hidden || RUN.closed) return;
-  const home = allC().length;
+  const home = allC().length,
+    out = !!trip();
   tripTick();
-  // Someone fell out there: no screen goes on showing them.
-  if (allC().length !== home) draw();
+  // Someone fell out there: no screen goes on showing them. And once the party is home, what they
+  // brought shows, and nobody is said to be out.
+  if (allC().length !== home || (out && !trip())) draw();
 }, 500);
+// 3D art that could not be had (js/town3d.js).
+setInterval(() => {
+  if (!document.hidden && !RUN.closed) artAgain();
+}, 1000);
 // With nobody left alive the days fly by, until the portal brings someone (js/portal.js).
 setInterval(() => {
   if (document.hidden || UI.busy || R || turnShown() || !skipDays()) return;

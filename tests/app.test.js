@@ -162,9 +162,7 @@ module.exports = {
       // The website has a newer page, but falls silent before the game opens it.
       answers = 1;
       await page.click('#newest');
-      await page.waitForFunction(() => document.body?.dataset.newest === '1', null, {
-        timeout: 30000,
-      });
+      await page.waitForFunction(() => document.body?.dataset.newest === '1');
       await started(page);
       eq(await page.evaluate(() => localStorage.getItem('skyhold')), raw, 'byte for byte');
       await ctx.setOffline(true);
@@ -321,6 +319,100 @@ module.exports = {
       eq(errors, [], 'page errors');
     } finally {
       await ctx.close();
+    }
+  },
+  '3D art that did not come on the start screen is asked for again as the town opens': async () => {
+    const site = website(),
+      ctx = await newContext({ viewport: { width: 844, height: 390 } });
+    try {
+      const page = await ctx.newPage();
+      let failed = 0;
+      page.on('requestfailed', q => (failed += Number(/art\.v1\.js/.test(q.url()))));
+      site.art = false;
+      await page.goto(site.url);
+      await started(page);
+      // Three tries, then it is given up.
+      while (failed < 3) await page.waitForEvent('requestfailed', { timeout: 60000 });
+      await page.evaluate(() => 0);
+      site.art = true;
+      await newGame(page, 0);
+      await page.waitForFunction(() => (T3 && T3.ready) || t3Broken, null, { timeout: 60000 });
+      eq(await page.evaluate(() => t3Why), '', 'the town in 3D');
+    } finally {
+      await ctx.close();
+      site.close();
+    }
+  },
+  '3D art a returning player could not get is asked for again, quietly': async () => {
+    const site = website(),
+      ctx = await newContext({ viewport: { width: 844, height: 390 } });
+    try {
+      const page = await ctx.newPage();
+      let failed = 0;
+      page.on('requestfailed', q => (failed += Number(/art\.v1\.js/.test(q.url()))));
+      const misses = async n => {
+        while (failed < n) await page.waitForEvent('requestfailed', { timeout: 60000 });
+      };
+      await page.goto(site.url);
+      await started(page);
+      await newGame(page, 0);
+      await page.evaluate(() => save());
+      // Back later with no signal for the art (nor a kept copy of it): three tries, given up.
+      site.art = false;
+      await page.evaluate(async () => {
+        for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+        for (const k of await caches.keys()) await caches.delete(k);
+      });
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Network.clearBrowserCache');
+      await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+      failed = 0;
+      await page.reload();
+      await started(page);
+      await misses(3);
+      // The town opens: it asks again, and shows its map when that fails too.
+      await page.evaluate(() => {
+        UI.view = 'game';
+        UI.tab = 'town';
+        draw();
+      });
+      await misses(6);
+      await page.waitForSelector('#island .sbmap', { timeout: 60000 });
+      eq(await page.evaluate(() => [t3Broken, t3Want()]), [false, false], 'only waiting');
+      // No try in a battle, nor before its time.
+      await page.evaluate(() => {
+        UI.busy = true;
+        ART_AGAIN.gap = 0;
+        artAgain();
+        UI.busy = false;
+        ART_AGAIN.gap = 60000;
+        artAgain();
+      });
+      // (A try that was asked for would have put its script on the page at once.)
+      eq(await page.evaluate(() => document.querySelectorAll('script[src*="art.v"]').length), 0);
+      eq(failed, 6, 'tries');
+      // The signal is back, but a panel is open: the map stays until it is closed.
+      site.art = true;
+      await page.evaluate(() => {
+        UI.msel = 'lodge';
+        draw();
+        ART_AGAIN.gap = 0;
+      });
+      await page.waitForFunction(() => T3.ready, null, { timeout: 60000 });
+      eq(
+        await page.evaluate(() => (artAgain(), !!document.querySelector('#island .sbmap'))),
+        true,
+        'the map stays under an open panel',
+      );
+      await page.evaluate(() => {
+        UI.msel = null;
+        draw();
+      });
+      await page.waitForFunction(() => t3Want() && !!document.querySelector('#townwalk #t3c'));
+      eq(await page.evaluate(() => t3Why), '', 'the town in 3D');
+    } finally {
+      await ctx.close();
+      site.close();
     }
   },
 };

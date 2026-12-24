@@ -108,6 +108,73 @@ module.exports = {
       ok(await page.evaluate(() => !!R && !R.over), 'still in the field');
     }),
 
+  'in the field the card covers no portrait, stick or skill, and takes a tap beside the stick':
+    () =>
+      withPage(phone('beside'), async page => {
+        await newGame(page, 0);
+        await setOut(page);
+        await page.evaluate(() => tripLook());
+        for (const [width, height, ts] of [
+          [640, 360, '1.3'],
+          [844, 390, '1.3'],
+          [840, 640, '1.3'],
+        ]) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate(ts => {
+            document.documentElement.style.setProperty('--ts', ts);
+            // The longest card there is: the job's.
+            Object.assign(R.mist, { ask: null, askIn: 0, last: null, finds: [] });
+            R.mist.contract = {
+              ...board(S, 'woods').find(q => q.kind === 'rescue'),
+              x: R.lead.x,
+              y: R.lead.y,
+            };
+            tickFinds(R, 0.05);
+            raidHud();
+          }, ts);
+          await page.waitForSelector('#finddlg.field[open]');
+          const bad = await page.evaluate(() => {
+            const card = byId('finddlg').getBoundingClientRect(),
+              over = b =>
+                b.width &&
+                b.left < card.right &&
+                b.right > card.left &&
+                b.top < card.bottom &&
+                b.bottom > card.top,
+              shown = [...document.querySelectorAll('#raid button, #raid .stick-home i')],
+              faces = [...document.querySelectorAll('#raid [data-ru] img, #raid [data-ru] canvas')],
+              hidden = [...document.querySelectorAll('#finddlg [data-ans]')].filter(b => {
+                const r = b.getBoundingClientRect(),
+                  at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                return !b.contains(at);
+              });
+            return [...shown, ...faces]
+              .filter(e => over(e.getBoundingClientRect()))
+              .map(e => 'covers ' + (e.id || e.className || e.tagName))
+              .concat(hidden.map(b => 'out of reach: ' + b.dataset.ans));
+          });
+          eq(bad, [], `${width}x${height}`);
+        }
+        // The left thumb pushes the stick; the other hand taps an answer.
+        const input = await page.context().newCDPSession(page),
+          touch = (type, ...touchPoints) =>
+            input.send('Input.dispatchTouchEvent', { type, touchPoints }),
+          mid = sel =>
+            page.evaluate(sel => {
+              const r = document.querySelector(sel).getBoundingClientRect();
+              return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+            }, sel);
+        const thumb = { ...(await mid('#raid .stick-home')), id: 0 },
+          pushed = { ...thumb, x: thumb.x + 30 },
+          other = { ...(await mid('[data-ans="salvage"]')), id: 1 };
+        await touch('touchStart', thumb);
+        await touch('touchMove', pushed);
+        await touch('touchStart', pushed, other);
+        await touch('touchEnd', other);
+        await page.waitForFunction(() => R.mist.contract.action === 'salvage');
+        await touch('touchEnd', pushed);
+      }),
+
   'how far out is told on the trip’s page and on the map, and they keep to it': () =>
     withPage(phone('far'), async page => {
       await newGame(page, 0);

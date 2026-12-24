@@ -23,7 +23,7 @@
 /* Over the battle, which goes on: in the middle, clear of the bars above and below. */
 #finddlg.field {
   position: fixed;
-  inset: 0;
+  inset: 90px 0 150px;
   z-index: 61;
   width: min(92vw, 540px);
 }
@@ -149,7 +149,8 @@
 #findagain {
   position: fixed;
   z-index: 60;
-  top: calc(56px + var(--st, 0px));
+  /* (under the bar across the top and the job's line) */
+  top: calc(104px + var(--st, 0px));
   left: 50%;
   transform: translateX(-50%);
   min-height: 42px;
@@ -163,6 +164,80 @@
 }
 #findagain[hidden] {
   display: none;
+}
+/* On a phone the card in the field stands between the portraits and the stick on the left, the skill
+   circles on the right and the buttons along the bottom, and covers none of them. Its words fit the
+   room there, whatever size is set. */
+@media (max-height: 480px) {
+  #finddlg.field {
+    --ts: 1;
+    --top: 62px;
+    --under: 60px;
+    --left: 210px;
+    top: calc(var(--top) + var(--st, 0px));
+    right: calc(212px + var(--sr, 0px));
+    bottom: auto;
+    left: calc(var(--left) + var(--sl, 0px));
+    width: auto;
+    max-height: calc(100dvh - var(--top) - var(--under) - var(--st, 0px) - var(--sb, 0px));
+    margin: 0;
+  }
+  #finddlg.field .findpic {
+    flex-basis: 26%;
+    width: 26%;
+  }
+  #finddlg.field .fbody {
+    padding: 5px 9px;
+  }
+  #finddlg.field p {
+    margin-bottom: 4px;
+  }
+  #finddlg.field .fans {
+    gap: 5px;
+  }
+  #finddlg.field .fans button {
+    min-height: 46px;
+    padding: 4px 9px;
+  }
+  #finddlg.field footer {
+    margin-top: 5px;
+  }
+  #finddlg.field footer button {
+    min-height: 40px;
+  }
+}
+/* (Little room between them: a small picture beside the name, and smaller words.) */
+@media (max-height: 480px) and (max-width: 760px) {
+  #finddlg.field {
+    --top: 56px;
+    --under: 53px;
+    --left: 182px;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  #finddlg.field .findpic {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    width: 40px;
+    height: 34px;
+    min-height: 0;
+    border: 1px solid #8fb0ad66;
+    border-radius: 6px;
+  }
+  #finddlg.field h2 {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    margin-left: 46px;
+    font-size: 16px;
+  }
+  #finddlg.field .fans b {
+    font-size: 14px;
+  }
+  #finddlg.field .fans small {
+    font-size: 11px;
+  }
 }
 /* The light on the Mist button. */
 #tripchip.asks {

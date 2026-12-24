@@ -2,7 +2,7 @@
 // and their words on parchment along the bottom of the screen, with what you can answer or do
 // above it at the right. js/townwalk.js decides what is said (TW.talk) and what each button does.
 import { t } from './text.js';
-import { byId, fillPanel, qs } from './dom.js';
+import { fillPanel, qs } from './dom.js';
 import { faceIn } from './callbox.js';
 import { championFace } from './hero.js';
 import { figFaceOf } from './fig3d.js';
@@ -73,9 +73,10 @@ function pages() {
 }
 function turned(/** @type {Talk} */ k) {
   talk = k;
-  const el = byId('tpan'),
-    w = /** @type {HTMLElement | null} */ (el.querySelector('.tk-words'));
-  if (!w) return;
+  // (Tapping a button here opens another screen: the panel is gone, and the watch still hears of it.)
+  const el = document.getElementById('tpan'),
+    w = /** @type {HTMLElement | null | undefined} */ (el?.querySelector('.tk-words'));
+  if (!el || !w) return;
   const n = pages(),
     p = (k.page = Math.min(k.page || 0, n - 1)),
     next = qs(el, '.tk-next'),

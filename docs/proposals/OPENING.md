@@ -1,7 +1,8 @@
 # The opening: Stonebridge calls for help
 
 The owner's plan for the start of the game (24 December 2026), what it changes, and what is
-decided. The owner said yes to all seven suggestions of section 5 (24 December 2026); it is being built. Where this disagrees with DESIGN_DIRECTION.md, this file holds.
+decided. The owner said yes to all seven suggestions of section 5 (24 December 2026). It is built: section 7 says
+how it came out, with every amount and what was measured. Where this disagrees with DESIGN_DIRECTION.md, this file holds.
 
 ## 1. The owner's plan, step by step
 
@@ -108,3 +109,113 @@ The owner took every suggestion below.
 
 The Grand Wizard and the paladin leader are only spoken of for now. They can show up later as people
 you know by name.
+
+## 7. As built
+
+![The opening, step by step](../looks/opening.jpg)
+
+What a new player sees: three lines in the dark with bells; five figures before the portal; light, and
+a cheering crowd on the Great Square; the smith with a weapon; the guard, who says where the paladins
+and the Grand Wizard are; the street; the guard again, who asks for crystals and says whom to take
+along; the goblin town; and a last word about the Explorers' Guild. Without 3D the same steps show
+drawn faces and a drawn street.
+
+**Different from the plan:** you learn to walk in the street, not on the way to the crowd. The crowd
+stands round you, and the first thing you do yourself is walk up the street to the guards.
+
+### The amounts (all in `js/openingdata.js`)
+
+| What                 | Amount                                                          |
+| -------------------- | --------------------------------------------------------------- |
+| The chosen one       | 4 stars, potential 2 of 4 (as a hero had before)                |
+| The other four       | 1 star, potential rolled                                        |
+| Who goes along       | 2                                                               |
+| Guards in the street | 2, each stands 90 goblin blows; they leave the last blow to you |
+| Goblins              | 5: one, then two, then two (one with red circles)               |
+| A goblin stands      | 7 plain blows of whoever was chosen                             |
+| A goblin's blow      | 0.6% of your full health (one in five hits double)              |
+| Red circles          | at most 3, until you have stepped out of one                    |
+| Loot, levels, pay    | none                                                            |
+
+The first weapon is the one everybody already started with.
+
+### Measured, the computer playing
+
+**The street: nobody fell in 6,000 fights,** 150 for each of the five in four ways of playing (well,
+plainly, slowly, doing nothing), once with today's rules and once with the Dodge slide and the harder
+red circles joined in. The closest call was a mage left with 19% of their health. It takes 30 to 60
+seconds played by the computer, longer for a person who reads.
+
+**The goblin town with a 4-star hero and two with 1 star**, with the goblins that fight back (20 fights
+for each of the 30 pairings): all 600 won, and the main character never fell. The companions are the
+ones in danger:
+
+| Main character | With the healer (a healer: with the tank) | Without                                                    |
+| -------------- | ----------------------------------------- | ---------------------------------------------------------- |
+| Tank           | 3 companions lost in 60 fights            | 17 in 60, all with the Assassin along                      |
+| Healer         | 3 in 60                                   | 3 in 60                                                    |
+| Assassin       | 0 in 60                                   | 6 in 60                                                    |
+| Archer         | 2 in 60                                   | 44 in 60; with Assassin and Mage someone fell every time   |
+| Mage           | 0 in 60                                   | 26 in 60; with Assassin and Archer someone fell every time |
+
+So the guard names the healer (to a healer: the archer).
+
+**The first trip into the Mist** (24 December). Measured by the helper on claude/assassin-mist: 6 trips
+for each party, nobody steering, no kits or potions, the party resting and turning back by its own
+judgement.
+
+| Main character (4 stars) | With (1 star each) | All home | Some fell | Nobody home |
+| ------------------------ | ------------------ | -------- | --------- | ----------- |
+| Tank                     | healer + Mage      | 6        | 0         | 0           |
+| Tank                     | healer + Assassin  | 6        | 0         | 0           |
+| Tank                     | Assassin + Archer  | 3        | 3         | 0           |
+| Healer                   | Archer + Mage      | 5        | 1         | 0           |
+| Healer                   | tank + Assassin    | 3        | 3         | 0           |
+| Healer                   | tank + Mage        | 4        | 2         | 0           |
+| Assassin                 | healer + Archer    | 5        | 1         | 0           |
+| Assassin                 | tank + healer      | 5        | 1         | 0           |
+| Assassin                 | tank + Archer      | 0        | 6         | 0           |
+| Archer                   | tank + healer      | 5        | 1         | 0           |
+| Archer                   | healer + Assassin  | 3        | 3         | 0           |
+| Archer                   | tank + Assassin    | 2        | 4         | 0           |
+| Mage                     | tank + healer      | 5        | 1         | 0           |
+| Mage                     | healer + Assassin  | 6        | 0         | 0           |
+| Mage                     | tank + Assassin    | 2        | 4         | 0           |
+
+- In these 90 trips the main character never fell, and somebody always came home.
+- With a healer everyone came home 53 times out of 66, without one 7 out of 24. So the guard says: take
+  the healer. A healer is told to take someone who shoots.
+- A trip brought about 3,900 crystals.
+- A cross-check of three rows by the opening's own script (6 trips each) agrees but for one trip. All
+  home: Assassin with tank and healer 5 of 6; Assassin with tank and Archer 2 of 6; tank with Assassin
+  and Archer 2 of 6, and there **one trip lost everybody**, the main character too. So it can happen,
+  without a healer: once in these 108 trips.
+- Six trips a row are few: a difference of one or two between rows means nothing.
+
+An earlier table here, with many deaths among Assassins and tanks, was wrong: a switch in the
+measuring script made the party march on without ever resting.
+
+**The first 33 days with five champions instead of three:** an ordinary player gets by. Played by
+script: the goblin town won once a day while the party is home, one trip, six buildings, work for
+whoever is home. All five pay their first 1,000 crystals of tax from their own purse, nobody is jailed,
+food lasts and the five beds are enough.
+
+| Start          | The trip brings | Town's crystals, day 33 | Next champion costs | Newcomers |
+| -------------- | --------------- | ----------------------- | ------------------- | --------- |
+| Five champions | 3,700           | 4,394                   | 3,750               | 0         |
+| Three          | 3,700           | 3,394                   | 3,000               | 1         |
+| Five champions | 1,800           | 3,760                   | 3,750               | 0         |
+| Three          | 1,800           | 2,760                   | 3,000               | 1         |
+
+The inn has no free bed with five, so the portal calls nobody new until it is raised. After a trip a
+champion rests 30 days, so five champions still make one party a month, not two. Fights and trips were
+not fought in this measurement; they were taken to end well.
+
+### To decide
+
+1. **The first trip.** Two versions are built, behind `OPENING.mistAfter` in js/openingdata.js. 0, as
+   planned and switched on now: the guard sends you to the Explorers' Guild right after the first
+   fight. Any other number: he asks for that many more wins in the goblin town and then speaks of the
+   Mist by himself. _Suggestion: as planned: with a healer along the first trip mostly goes well._
+2. **A free bed.** With five champions the inn is full, so the portal calls nobody until it is raised.
+   _Suggestion: leave it; it is a reason to raise the inn._

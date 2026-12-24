@@ -40,13 +40,9 @@ module.exports = {
       });
       for (const r of [out.east, out.south])
         ok(r < out.ground - 0.9 && r > out.ground - 1.5, 'at the edge: ' + JSON.stringify(out));
-      await page.waitForFunction(() => SQ.host.classList.contains('mistEdge'), null, {
-        timeout: 15000,
-      });
+      await page.waitForFunction(() => SQ.host.classList.contains('mistEdge'));
       // The camera follows your champion, so it looks no further out than they can stand.
-      await page.waitForFunction(() => Math.hypot(SQ.look.x - SQ.x, SQ.look.z - SQ.z) < 0.1, null, {
-        timeout: 15000,
-      });
+      await page.waitForFunction(() => Math.hypot(SQ.look.x - SQ.x, SQ.look.z - SQ.z) < 0.1);
       // A tap on The Inn from there: they walk to its front door, the furthest in town, and in.
       const inn = await page.evaluate(() => {
         const p = SBP.list.find(p => p.q && p.q.key === 'chamber');
@@ -58,9 +54,7 @@ module.exports = {
       eq(inn, [true, true, 'chamber'], 'the way inside the edge, there, and its panel');
       // Back in the square the mist is gone.
       await page.evaluate(() => sqStand(0, 11));
-      await page.waitForFunction(() => !SQ.host.classList.contains('mistEdge'), null, {
-        timeout: 15000,
-      });
+      await page.waitForFunction(() => !SQ.host.classList.contains('mistEdge'));
       noErrors(page);
     }),
 

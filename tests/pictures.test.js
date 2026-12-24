@@ -191,9 +191,9 @@ module.exports = {
       SET.anim = false; // the champion's figure stands still
       draw();
     });
-    await page.waitForSelector('.cfig canvas', { timeout: 30000 });
+    await page.waitForSelector('.cfig canvas');
     // The figure drawn (a busy page can take a while after its canvas is placed).
-    await page.waitForFunction(() => FIG_SHOWN.n >= 2, null, { timeout: 30000 });
+    await page.waitForFunction(() => FIG_SHOWN.n >= 2);
     await page.waitForTimeout(300);
   }),
   'dungeon in 3D': shoot('dungeon-3d', async page => {
@@ -203,7 +203,7 @@ module.exports = {
       startDungeon(1);
       R.speed = 0;
     });
-    await page.waitForFunction(() => D3 && D3.R === R && T3.ready, null, { timeout: 30000 });
+    await page.waitForFunction(() => D3 && D3.R === R && T3.ready);
     await camStill(page, () => (D3 && D3.look ? [D3.look.x, D3.look.z] : null));
     // The party fills in one portrait per frame after the map opens.
     await page.waitForFunction(() => document.querySelectorAll('#rparty .pfc').length === 3);
@@ -220,9 +220,9 @@ module.exports = {
       Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647;
       enterRoom(0);
     });
-    await page.waitForFunction(() => I3 && T3 && T3.ready, null, { timeout: 30000 });
+    await page.waitForFunction(() => I3 && T3 && T3.ready);
     // the picture waits until you have walked in and the camera has caught up with you
-    await page.waitForFunction(() => IN && IN.you && !IN.you.path.length, null, { timeout: 30000 });
+    await page.waitForFunction(() => IN && IN.you && !IN.you.path.length);
     // Less motion asked for: glows that pulse with time hold still, so the shot cannot catch them
     // at another moment.
     await page.emulateMedia({ reducedMotion: 'reduce' });
