@@ -1203,15 +1203,23 @@ module.exports = {
     eq(new Set(ends[0].map(x => !!x[1])).size, 2, 'some paid and some did not');
   },
   'whatever is played, nobody goes unwarned, pays twice, gets away or comes back': async () => {
-    const all = {};
-    for (let i = 1; i <= (MORE || 12); i++)
-      await withGame({ seed: 'any' + i }, async game => {
-        await game.found(3);
-        await game.evaluate(clock);
-        const { wrong, ...did } = await game.evaluate(play, 100);
-        eq(wrong, [], `game ${i} (seed any${i})`);
-        for (const k in did) all[k] = (all[k] || 0) + did[k];
-      });
+    const all = {},
+      // (What happens in a game is chance: a few more of them, until each thing was seen.)
+      enough = () => Object.values(all).every(n => n > 3);
+    let n = 0;
+    const playOn = async () => {
+      while (n < (MORE || 20) || (n < 40 && !enough())) {
+        const i = ++n;
+        await withGame({ seed: 'any' + i }, async game => {
+          await game.found(3);
+          await game.evaluate(clock);
+          const { wrong, ...did } = await game.evaluate(play, 100);
+          eq(wrong, [], `game ${i} (seed any${i})`);
+          for (const k in did) all[k] = (all[k] || 0) + did[k];
+        });
+      }
+    };
+    await Promise.all([playOn(), playOn(), playOn(), playOn()]);
     if (MORE) console.log('   ', JSON.stringify(all));
     for (const k in all) ok(all[k] > 3, `too few: ${k} ${all[k]}`);
   },

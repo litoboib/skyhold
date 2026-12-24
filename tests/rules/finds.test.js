@@ -1,10 +1,10 @@
 // "They found something" (js/finds.js): what the party asks on a trip, what the answers do, how far
 // out it goes, and the guild's warning. By the rules alone.
-/* global ready, state, ask, KINDS */ // (setOut puts them in the game)
+/* global ready, state, meet, KINDS */ // (setOut puts them in the game)
 const { withGame, eq, ok } = require('./lib');
 
 // A trip seen from the town, with the world standing still but for what a test adds, and helpers:
-// ask(kind, seed) has the party come upon a find of its own; state() is all an answer may change.
+// meet(kind, seed) has the party come upon a find of its own; state() is all an answer may change.
 const setOut = async (game, pack = {}) => {
   await game.found(2);
   await game.evaluate(pack => {
@@ -28,7 +28,7 @@ const setOut = async (game, pack = {}) => {
       });
       return r;
     });
-    on('ask', (kind, seed) => {
+    on('meet', (kind, seed) => {
       const r = ready(),
         m = r.mist;
       // (Tired, and with room in the pack: else they would not ask about a camp or a box.)
@@ -144,7 +144,7 @@ module.exports = {
           drawn = new Set();
         for (const kind of KINDS)
           for (let seed = 1; seed <= 12; seed++) {
-            const answers = askView(ask(kind, seed))
+            const answers = askView(meet(kind, seed))
               .answers.filter(a => !a.off)
               .map(a => a.k);
             save();
@@ -220,8 +220,8 @@ module.exports = {
           fought = new Set();
         for (const kind of KINDS)
           for (let seed = 1; seed <= 25; seed++)
-            for (const k of [...askView(ask(kind, seed)).answers.map(a => a.k), 'leave']) {
-              const run = ask(kind, seed);
+            for (const k of [...askView(meet(kind, seed)).answers.map(a => a.k), 'leave']) {
+              const run = meet(kind, seed);
               for (let i = 0; i < 9 && run.mist.ask; i++) {
                 const { danger } = askView(run).answers.find(a => a.k === k) || {};
                 askChoose(run, k);
@@ -260,7 +260,7 @@ module.exports = {
     withGame({ seed: 'box' }, async game => {
       await setOut(game);
       const r = await game.evaluate(() => {
-        const run = ask('box', 77),
+        const run = meet('box', 77),
           m = run.mist,
           out = {};
         // A full pack: stone stays behind for it, and the food does not.
@@ -275,7 +275,7 @@ module.exports = {
         out.good = !!it.g && it.p >= run.LS + QUALITY.length;
         out.same = JSON.stringify(openBoxes(run)) === JSON.stringify([it]);
         // With nothing left to put down, it cannot be carried.
-        ask('box', 78);
+        meet('box', 78);
         Object.assign(m, { stone: 0, wood: 0, herbs: 0, ore: 0 });
         m.rations += loadInfo(run).free;
         out.off = askView(run).answers[0].off;

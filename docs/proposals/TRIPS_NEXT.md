@@ -440,6 +440,10 @@ chances in 100 that someone dies, "They will likely die" is over 50.
 | Dangerous                                      | 6 of 32      |
 | They will likely die                           | 7 of 11      |
 
+**Fights have changed since on the main branch** (new class skills, goblins that fight back, dearer
+potions). Once this is joined to it, play the trips again (an hour and a quarter) and run
+`npm run trips`: both the warning and the crystals were measured on the fights of before.
+
 It judges the trip without kits, potions, lantern or your own steering. Do it again
 (`scripts/tripodds.js`) when fights, monsters or trips change.
 
