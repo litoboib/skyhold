@@ -403,7 +403,7 @@ module.exports = {
             Object.assign(u.c, { role, skill });
             look();
           }
-        u.c.role = 'tank';
+        Object.assign(u.c, { role: 'tank', tskills: Object.keys(TANK_SKILLS) });
         look();
         // (a drawing with a slip in it does not load, and this stops with an error)
         for (const src of pics) await Object.assign(new Image(), { src }).decode();
@@ -411,7 +411,7 @@ module.exports = {
         return [
           4 +
             Object.values(SKILLS).flat().length +
-            Object.keys({ ...HEAL_SKILLS, ...DPS_SKILLS }).length +
+            Object.keys({ ...HEAL_SKILLS, ...DPS_SKILLS, ...TANK_SKILLS }).length +
             Object.values(MAGE_SPELLS).flat().length,
           new Set(pics).size,
         ];

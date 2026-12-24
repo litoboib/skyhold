@@ -36,7 +36,7 @@ module.exports = {
         };
         for (const el of Object.keys(MAGE_SPELLS)) look({ role: 'damage', el });
         look({ role: 'healer' });
-        look({ role: 'tank' });
+        look({ role: 'tank', tskills: Object.keys(TANK_SKILLS) });
         for (const role of ['enhancer', 'sabotager'])
           for (const skill of SKILLS[role]) look({ role, skill });
         // (a drawing with a slip in it does not load, and this stops with an error)
@@ -47,6 +47,7 @@ module.exports = {
           4 +
             c.heals.length +
             c.dskills.length +
+            Object.keys(TANK_SKILLS).length +
             Object.values(MAGE_SPELLS).flat().length +
             Object.values(SKILLS).flat().length,
         ];

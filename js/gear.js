@@ -175,7 +175,9 @@ export const GEAR = {
   belt: { e: '➰', n: 'Belt', slots: ['belt'], stat: { hp: 4, def: 1 / 3 }, rd: 'ceil', drop: 1 },
 };
 
-// Every this many seconds each champion gets back the `regen` of all they wear (js/selfheal.js).
+// Every this many seconds each champion gets back the `regen` of the strongest such piece they wear
+// (js/selfheal.js). Several do not add up: four together kept a tank at full health against the
+// goblin warchief and two goblins.
 export const GEAR_REGEN = { every: 5 };
 
 // ---------- item types ----------
@@ -190,7 +192,7 @@ const LIGHT = { hp: 3, def: 0.25, atk: 0.25 },
   ROBE = { hp: 2, def: 0.2, atk: 0.5 },
   MEDIUM = { hp: 4, def: 1 / 3 },
   // Health that comes back, in place of attack and defense.
-  RENEW = { regen: 0.4, hp: 1 },
+  RENEW = { regen: 0.3, hp: 1 },
   HEAVY = { hp: 5, def: 0.45 };
 /** @type {Record<string, ItemBase>} */
 export const BASES = {

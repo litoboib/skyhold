@@ -216,10 +216,10 @@ export const DPS_SKILLS = {
     for: ['melee'],
     mp: 35,
     cd: 24,
-    pow: 0.3,
+    pow: 0.2,
     dur: 8,
     at: 0.65,
-    d: 'For 8 seconds, 30% of the damage they deal comes back to them as health.',
+    d: 'For 8 seconds, 20% of the damage they deal comes back to them as health.',
   },
 };
 // Assassin-only skills (`for` can name a class as well as melee/ranged):
@@ -271,10 +271,10 @@ export const TANK_SKILLS = {
     star: 1,
     mp: 30,
     cd: 40,
-    pow: 0.03,
+    pow: 0.02,
     dur: 8,
     at: 0.55,
-    d: 'Brings back 3% of their full health every second for 8 seconds.',
+    d: 'Brings back 2% of their full health every second for 8 seconds.',
   },
 };
 // Mage spells, one path per element. A mage walks their own element's path: each spell

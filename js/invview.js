@@ -4,7 +4,7 @@
 // slot to take it off, a piece in the bag or stash to read about it and equip, give or store it.
 // The rules are inventory.js's; the figure is fig3d.js's; the pictures of gear are itemart.js's.
 import { t } from './text.js';
-import { ARMOR_WT, CONSUMABLE, GRADE, SLOTS } from './gear.js';
+import { ARMOR_WT, CONSUMABLE, GEAR_REGEN, GRADE, SLOTS } from './gear.js';
 import { RI, ROLE } from './champions.js';
 import { S } from './core.js';
 import { durability, repairCost, townRepair } from './wear.js';
@@ -20,13 +20,16 @@ import {
   bagCount,
   baseOf,
   ensureInv,
+  eqBonus,
   equip,
   fromStash,
+  gradeName,
   gearOf,
   gradeOf,
   isCon,
   itemIcon,
   itemName,
+  itemStats,
   itemSub,
   packPotion,
   potionsMost,
@@ -37,6 +40,7 @@ import {
   two,
   unequip,
   useWhy,
+  wornFor,
 } from './inventory.js';
 import { figLater, figMount } from './fig3d.js';
 import { flatFace } from './flatface.js';
@@ -152,8 +156,9 @@ export function dollPage(who, at, right) {
       })
       .join(''),
     col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');
-  const { hp, atk, def } = stats(c);
-  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
+  const { hp, atk, def } = stats(c),
+    regen = eqBonus(c).regen;
+  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}${regen ? ' · ' + t('inv.regenStat', { n: '+' + regen, s: GEAR_REGEN.every }) : ''}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
 }
 /** Champion c's live figure on such a page, in place of the picture. */
 export function dollFigure(/** @type {HTMLElement} */ el, /** @type {Champion} */ c) {
@@ -204,7 +209,7 @@ export function itemLine(it, c) {
   if (isCon(it))
     return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
   const why = c ? useWhy(c, it) : '';
-  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? 'Legend of the hold · ' : ''}${it.saga.victories} victories · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · Heirloom of ' + it.saga.heir : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
+  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? 'Legend of the hold · ' : ''}${it.saga.victories} victories · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · Heirloom of ' + it.saga.heir : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)}${itemStats(it).regen ? ` (${t('inv.regenOne')})` : ''} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
 }
 // An equipment slot's button (tap to take the piece off).
 export function slotBtn(
@@ -235,13 +240,15 @@ export const invActs = (/** @type {Champion} */ c) =>
 // The picked piece, what can be done with it, and what the last tap did ('' when there is neither).
 function pickedActs(/** @type {Champion} */ c) {
   const it = UI.isel
-    ? UI.isel.src === 'inv'
-      ? (c.inv || [])[UI.isel.i]
-      : S.stash[UI.isel.i]
-    : null;
+      ? UI.isel.src === 'inv'
+        ? (c.inv || [])[UI.isel.i]
+        : S.stash[UI.isel.i]
+      : null,
+    worn = wornFor(c, it);
   return `${
     it
       ? itemLine(it, c) +
+        (worn ? invHint(t('inv.insteadOf', { name: gradeName(worn), stats: statTxt(worn) })) : '') +
         '<div class="pacts">' +
         repairButton([it], false) +
         (UI.isel?.src === 'inv'

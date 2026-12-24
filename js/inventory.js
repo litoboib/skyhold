@@ -257,7 +257,10 @@ export function eqBonus(c) {
     const it = eq[s];
     if (!it) continue;
     const add = itemStats(it);
-    for (const t in add) q[t] = (q[t] || 0) + add[t];
+    // (Regeneration does not add up: only the strongest piece works, GEAR_REGEN in js/gear.js.)
+    const { regen = 0, ...more } = add;
+    q.regen = Math.max(q.regen, regen);
+    for (const t in more) q[t] = (q[t] || 0) + more[t];
   }
   for (const s in eq) {
     const it = eq[s],
@@ -265,6 +268,16 @@ export function eqBonus(c) {
     if (R && R.per) q[R.stat] += Math.ceil(it.p * R.per);
   }
   return q;
+}
+// The piece that equipping `it` would send to the bag, or null (equip() puts it in the first free
+// slot, else the first).
+/** @param {Champion} c @param {any} it */
+export function wornFor(c, it) {
+  if (!it || isCon(it) || useWhy(c, it)) return null;
+  const eq = c.eq || {},
+    G = gearOf(it.k),
+    cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
+  return two(it) || cand.every(s => eq[s]) ? eq[two(it) ? 'main' : cand[0]] || null : null;
 }
 /** @param {Champion} c */
 export function equip(c, idx) {

@@ -16,6 +16,7 @@ import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
 import {
   boltMark,
   buffMotes,
+  selfHealGlow,
   clawMark,
   dustPuff,
   fallMarks,
@@ -910,6 +911,7 @@ export function raidDraw() {
     x.globalAlpha = 1;
     woundMarks(x, u, { x: u.x - 14, y: u.y - 22 }, u, 0.8);
     buffMotes(x, u, u, 0.8);
+    selfHealGlow(x, u, u);
     x.restore();
   });
   if (R.ex && !R.auto) delveMarks(x);

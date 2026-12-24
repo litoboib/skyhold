@@ -101,6 +101,18 @@ const BLOWS = {
     [523, 528, 0.38, 0.045],
     [784, 790, 0.46, 0.035, 0.09],
   ],
+  // A deep breath in, and the strength it brings (Second Wind).
+  wind: [
+    [240, 520, 0.4, 0.05],
+    [392, 588, 0.5, 0.045, 0.16, 'triangle'],
+    [784, 792, 0.45, 0.03, 0.34],
+  ],
+  // Two dull heartbeats under a low hiss (Blood Thirst).
+  leech: [
+    [92, 58, 0.16, 0.16, 0, 'triangle'],
+    [92, 54, 0.2, 0.18, 0.2, 'triangle'],
+    [330, 196, 0.42, 0.035, 0.04, 'sawtooth'],
+  ],
   linked: [
     [392, 396, 0.22, 0.07, 0, 'triangle'],
     [587, 592, 0.3, 0.06, 0.07, 'triangle'],
