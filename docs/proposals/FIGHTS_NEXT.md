@@ -340,17 +340,17 @@ with: knight health ×2 to ×1.5 and attack ×1.2 to ×1.15; kobold attack ×0.7
 ×0.8 to ×0.6. The knight's shield is a simple shape made in code.
 
 Wins in 100 fights a case, on the same seeds, before → now (all seven third champions at 1★; Assassin,
-Mage and Enhancer at 2★ and 3★):
+Mage and Enhancer at 2★ and 3★), with the dash and all else of `claude/goblins-fight-back` in both:
 
 | Party | Answers the tricks | Does not    | Plays itself (Assassin) |
 | ----- | ------------------ | ----------- | ----------------------- |
-| 1★    | 74% → 76%          | 65% → 66%   | 46% → 47%               |
-| 2★    | 99% → 100%         | 99% → 97%   | 100% → 100%             |
+| 1★    | 82% → 86%          | 65% → 66%   | 46% → 47%               |
+| 2★    | 100% → 100%        | 99% → 97%   | 100% → 100%             |
 | 3★    | 100% → 100%        | 100% → 100% | 100% → 100%             |
 
-At 1★, one who answers loses 6.5 full health bars a run and 0.8 champions; one who does not, 8.9 and
-1.2. The three new answers alone are worth about 6 points of wins and a tenth of the health lost. No
-test player found a use for Gather.
+At 1★, one who answers loses 5.5 full health bars a run and 0.5 champions; one who does not, 8.9 and
+1.2. Before the dash was joined, the three new answers alone were worth about 6 points of wins and a
+tenth of the health lost (four third champions). The test player never found a use for Gather.
 
 **Art:** all six use the goblin figure in the game (`q-puglin`), as goblins do now. The powder goblin
 is a red-tinted one with a sparking keg made in code. The knight would look better
