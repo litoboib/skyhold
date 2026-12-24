@@ -427,6 +427,9 @@ Object.assign(module.exports, {
         cancelAnimationFrame(TW.raf); // (stepped by hand)
         CALLS.next = 1e9;
         HEADS.next = 0;
+        // (What is asked is where the words stand. Five hundred pictures nobody looks at would keep a
+        // slow machine drawing for a minute after the page has closed.)
+        T3.ren.render = (sc, cam) => (sc.updateMatrixWorld(), cam.updateMatrixWorld());
         const out = { most: 0, far: 0, texts: new Set(), over: 0 };
         for (let i = 0; i < 500; i++) {
           if (i === 250) sqMeet(men[0]);
