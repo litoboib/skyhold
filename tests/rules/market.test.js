@@ -6,39 +6,53 @@ module.exports = {
   'every sale lowers the price of that good alone, and days bring it back': () =>
     withGame(async game => {
       await game.found(0);
-      const r = await game.evaluate(() => {
+      const days = await game.evaluate(() => {
         const all = () => townMoney() + portal().held;
-        Object.assign(S.res, { food: 500, wood: 500 });
-        const had = all(),
-          quoted = sellPays('food', 10),
-          got = [];
-        for (let i = 0; i < 8; i++) got.push(sell('food', 10));
-        const paid = all() - had,
-          low = priceLevel('food'),
-          others = priceLevel('wood'),
-          back = [];
-        for (let day = 0; day < 5; day++) {
-          setWorld(worldNow() + 864e5);
-          back.push(priceLevel('food'));
-        }
-        return { quoted, got, paid, low, others, back, left: S.res.food };
+        // On a cheap day, an ordinary one and a dear one, whatever today is (MARKET.days): each
+        // round ends five days after it began.
+        return MARKET.days.map(() => {
+          delete S.market;
+          Object.assign(S.res, { food: 500, wood: 500 });
+          const had = all(),
+            quoted = sellPays('food', 10),
+            got = [],
+            levels = [priceLevel('food')];
+          for (let i = 0; i < 8; i++) {
+            got.push(sell('food', 10));
+            levels.push(priceLevel('food'));
+          }
+          const paid = all() - had,
+            others = priceLevel('wood'),
+            back = [];
+          for (let day = 0; day < 5; day++) {
+            setWorld(worldNow() + 864e5);
+            back.push(priceLevel('food'));
+          }
+          return { quoted, got, levels, paid, others, back, left: S.res.food };
+        });
       });
-      eq(r.got[0], r.quoted, 'the price shown is the price paid');
-      ok(
-        r.got.every((n, i) => n > 0 && (!i || n < r.got[i - 1])),
-        'each ten bring less: ' + r.got,
-      );
-      eq(
-        [r.paid, r.left],
-        [r.got.reduce((a, b) => a + b), 420],
-        'the town has it, the food is gone',
-      );
-      ok(
-        Math.abs(r.low - 0.45) < 0.01 && r.others === 1,
-        'only what was sold got cheaper: ' + r.low,
-      );
-      ok(r.back[0] < 0.8 && r.back[2] < 0.95, 'it takes several days: ' + r.back);
-      ok(r.back[4] > 0.97, 'and then it is back: ' + r.back);
+      eq(new Set(days.map(r => r.quoted)).size, 3, 'three kinds of day');
+      for (const r of days) {
+        eq(r.got[0], r.quoted, 'the price shown is the price paid');
+        ok(
+          r.levels.every((n, i) => !i || n < r.levels[i - 1]),
+          'every sale lowers the price: ' + r.levels,
+        );
+        // (Pay is in whole crystals, so two sales in a row may bring the same; never three.)
+        ok(
+          r.got.every((n, i) => n > 0 && (!i || n <= r.got[i - 1]) && (i < 2 || n < r.got[i - 2])),
+          'each ten bring less: ' + r.got,
+        );
+        eq(
+          [r.paid, r.left],
+          [r.got.reduce((a, b) => a + b), 420],
+          'the town has it, the food is gone',
+        );
+        const low = r.levels[8];
+        ok(Math.abs(low - 0.45) < 0.01 && r.others === 1, 'only what was sold got cheaper: ' + low);
+        ok(r.back[0] < 0.8 && r.back[2] < 0.95, 'it takes several days: ' + r.back);
+        ok(r.back[4] > 0.97, 'and then it is back: ' + r.back);
+      }
     }),
   'one champion’s work sold day by day settles at about a day’s pay, for every good': () =>
     withGame({ seed: 'farmer' }, async game => {
