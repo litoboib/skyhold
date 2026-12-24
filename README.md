@@ -256,6 +256,17 @@ seed would not give the same numbers; and Node plays the battles no faster.) Aft
 npm run balance -- --save
 ```
 
+`npm run balance:mist` is the same report for the Mist: single fights as a party meets them on a trip,
+in the woods and on the ice, against a pack of each of the four zones, the boss, and the hunters an
+ambush sends by day and by night. A new town's own three go, a 1★ party with each class in turn as the
+third champion, one with no healer, and a 2★ party, led by the same person (and four of them by the
+careless one too). It says who won, deaths, health and mana left, how long it took, what killed whom and
+which third champion does best. `npm run balance:mist -- 60 own two` plays 60 of each row for two parties,
+`--rows` prints every row, and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
+browser: all of it with 20 fights a row (3,920 fights) takes about a minute and a half to two minutes on four processors.
+Every fight starts rested and stands alone, so it does not show a trip's tiredness, hunger or one fight
+after another.
+
 `tests/phone.test.js` plays on a small and a large sideways phone, by touch: no screen may
 run past the sides, and every button must take taps from a finger-sized area. `tests/budget.test.js`
 holds size and speed limits (the game file, three.js, the 3D art, startup, the 3D town); passing
@@ -1096,6 +1107,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+scripts/balancemist.js  The same for single fights in the Mist (npm run balance:mist)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
 tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,
