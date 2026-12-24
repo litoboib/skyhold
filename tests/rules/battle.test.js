@@ -335,35 +335,35 @@ module.exports = {
               boss.hp = boss.max = 1e6;
               const hits = R.units.map(() => 0),
                 cds = R.units.map(u => u.cd);
-              let hurt = 0,
-                hp = 3e5;
+              // (They may step out of its circles in time: it is its blows that count, not the hurt.)
+              let blows = 0,
+                circle = null;
               for (let t = 0; t < 30; t += dt) {
                 raidStep(dt);
+                if (circle && !boss.windup) blows++;
+                circle = boss.windup;
                 R.units.forEach((u, i) => {
                   if (u.cd > cds[i]) hits[i]++;
                   cds[i] = u.cd;
                 });
-                const now = R.units.reduce((n, u) => n + u.hp, 0);
-                if (now < hp) hurt++;
-                hp = now;
               }
               boss.hp = 200;
               for (let t = 0; t < 60 && !R.over; t += dt) raidStep(dt);
               const over = R.over;
               raidForget();
               RUN.busy = false;
-              return { hits, hurt, over };
+              return { hits, blows, over };
             },
             [dt, order],
           );
           const say = `${Math.round(1 / dt)} a second${order ? ', ordered' : ''}: ${JSON.stringify(r)}`;
           ok(Math.min(...r.hits) >= 20, 'everyone hits it about once a second, at ' + say);
-          ok(r.hurt >= 10, 'it hits back, at ' + say);
+          ok(r.blows >= 10, 'it hits back, at ' + say);
           ok(r.over, 'the battle ends, at ' + say);
         }
     }),
 
-  "a boss's heavy blow lands at a quarter of its strength; a captain's is as hard as ever": () =>
+  "a heavy blow lands like two and a half ordinary ones, a boss's in proportion": () =>
     withGame({ seed: 'heavy' }, async game => {
       await game.found(0);
       const r = await game.evaluate(party => {
@@ -381,9 +381,10 @@ module.exports = {
           raidStep(0.05);
           return 1e6 - u.hp;
         };
-        return [blow(true), blow(false)];
+        // (One ordinary blow in five hits double, so they average 1.2 times the attack.)
+        return [blow(false) / 1200, blow(true) / blow(false) === RAID.bossBlow];
       }, party.toString());
-      eq(r, [275, 1100], 'the blow of a boss, and of a captain');
+      eq(r, [2.5, true], 'the blow of a captain in ordinary ones, and of a boss');
     }),
 
   "a boss's heavy blow leaves its bleed or chill as often as its card says, and only on those it hits":
