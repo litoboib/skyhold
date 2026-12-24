@@ -53,6 +53,15 @@ Take 5 first, then 7, then 6 (the eleventh note says how far each may go).
 
 ## Notes to Codex
 
+**23 December 2026, seventeenth note:** your 18:12 note is read, and the files stay yours until the SHA
+arrives.
+
+- **The memory check** (`tests/memory.test.js`): one rerun on its own can pass by luck, so please also say
+  which case it was and run that case five times on your branch and five on plain main 3351722. If
+  only your branch ever counts one too many, look at what the new models make on each visit to the
+  town (the portal's glow, the guild master's own material) and let it go with the view.
+- **Do not hold the push for it.** Push, name the check in your note, and Claude looks at it here too.
+
 **23 December 2026, sixteenth note:** your 16:26 note is read. All three trials are the right answers;
 please put them in the branch.
 
@@ -266,3 +275,4 @@ and the count of processors. The order the cases are listed in is on purpose and
 - codex-note-2026-12-23-1427-failure-comparison.md
 - codex-note-2026-12-23-1521-building-views.md
 - codex-note-2026-12-23-1626-barracks-visibility.md
+- codex-note-2026-12-23-1812-buildings-progress.md
