@@ -172,9 +172,16 @@ both arrive at the same save.
 On a machine with four or more cores, four browser cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
 another having run first. `TEST_JOBS=1 npm test` runs them one at a time, and
 `TEST_PART=2/4 npm test` only the second of four parts (how GitHub shares them out). The few files that
-time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
+time things or rebuild `dist/` run alone at the end, the picture checks two at once (`ALONE` and `PAIRS` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours.
+
+Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
+test file has it: in full (files that judge the picture, its speed or memory), off (files that only
+check panels, rules and saves) or, for every other file, at Low. Put a new file that judges the
+picture in `FULL`. The longest cases start first, by the times `tests/times.js` keeps: each run
+notes this computer's own, and `npm run times` measures the ones in `tests/times.json`, which share
+the cases out fairly over GitHub's machines (worth doing after adding many or long cases).
 
 To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
 battle, a room, the town's map):

@@ -109,6 +109,8 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - New THREE.Name: run `scripts/vendor3d.js` (a test checks the bundle has every part used).
 - A test that only asks what the rules do goes in `tests/rules/` (`withGame`, no browser); one that
   needs a screen, 3D, sound or a reload goes in `tests/` (`withPage`).
+- Tests: a new file that judges the 3D picture goes in `FULL` in `tests/quality.js` (others draw at Low
+  or, in `FLAT`, not at all).
 - Tests: every case opens its own page or game; never rely on another case. Use `started(page)` and
   `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
 - Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.

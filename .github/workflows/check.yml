@@ -51,8 +51,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # (Only the windowless Chromium, the one the tests run in: about half the download.)
       - name: Install Playwright and Chromium
-        run: npm i --no-save playwright && npx playwright install --with-deps chromium
+        run: npm i --no-save playwright && npx playwright install --with-deps --only-shell chromium
       - run: npm run ${{ matrix.game == 'built' && 'test:dist' || 'test' }}
       # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
       # (On one machine only. It plays in the browser.)
