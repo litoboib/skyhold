@@ -4,7 +4,7 @@
 // neighbourhoods, then square by square over the next stretch only, which is as far as anyone
 // walks before asking again.
 import { on } from './hooks.js';
-import { DCELL, dSnap } from './delve.js';
+import { DCELL, dMoveTo, dSnap, dWalk } from './delve.js';
 import { R, TRIAL, startDungeon } from './raid.js';
 import { RUN, S, fresh, setS } from './core.js';
 import { second, store } from './platform.js';
@@ -274,8 +274,25 @@ export function landRest(r) {
     }
   }
 }
+/**
+ * Today's Mist has no walls, so its guards (js/mistfoes.js) keep watch without a look at any. Here,
+ * one whose step ended in a wall is put back where they were, and goes home by a way round it.
+ * @param {any} r
+ */
+export function landWalls(r) {
+  for (const g of r.gobs) {
+    if (g.dead || r.t < g.spawnAt) continue;
+    if (dWalk(g.x, g.y)) g.good = { x: g.x, y: g.y };
+    else if (g.good) {
+      Object.assign(g, g.good);
+      if (!g.aggro) dMoveTo(g, g.hx, g.hy, g.spd * 0.6, Math.min(0.05, r.t - (g.stepT ?? r.t)));
+    }
+    g.stepT = r.t;
+  }
+}
 let next = 0;
 on('mist:step', () => {
+  if (R?.map.land) landWalls(R);
   if (!R?.map.land || (R.t < next && R.t > next - 5)) return;
   next = R.t + REST.every;
   landRest(R);
@@ -315,6 +332,13 @@ export function startBigLand(seed = 1) {
       R.map.chests.push({ x: s.x, y: s.y, open: false, site: i });
   });
   R.map.camps.forEach((/** @type {any} */ k, /** @type {number} */ i) => (k.name = land.names[i]));
+  // (a pack is set round its camp without a look at what stands there)
+  for (const g of R.gobs) {
+    const at = dSnap(g.x, g.y, false),
+      home = dSnap(g.hx, g.hy, false);
+    if (at) Object.assign(g, at);
+    if (home) Object.assign(g, { hx: home.x, hy: home.y });
+  }
   byItself(R, false);
   R.lead = R.units[0];
   landRest(R);

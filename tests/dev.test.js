@@ -29,10 +29,10 @@ module.exports = {
     });
   },
   // Checked on the built game (npm run test:dist builds it first).
-  'the built game has no developer panel': async () => {
+  'the built game has no developer panel and no trial land': async () => {
     if (!process.env.TEST_DIST) return;
     const html = fs.readFileSync(path.join(ROOT, 'dist/skyhold.html'), 'utf8');
-    for (const s of ['skyhold-dev', 'Resources +500', 'devp'])
+    for (const s of ['skyhold-dev', 'Resources +500', 'devp', 'land=big', 'The Broken Keep'])
       ok(!html.includes(s), `the built file contains "${s}"`);
     await withPage({ init: asked }, async page => {
       await newGame(page);

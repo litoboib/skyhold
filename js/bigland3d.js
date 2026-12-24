@@ -530,7 +530,8 @@ function build() {
 
   // ---------- the far places ----------
   // The camera looks down so steeply that nothing further than six steps north is ever on the
-  // screen, however tall. So the places to be known from far off are shown at its edge.
+  // screen, however tall. So the places to be known from far off are told of by an arrow: the
+  // nearest not yet found.
   /** @param {CanvasRenderingContext2D} g2 @param {number} W @param {number} H */
   const marks = (g2, W, H) => {
     const L = R.lead || R.units[0];
@@ -538,13 +539,14 @@ function build() {
       .filter((/** @type {any} */ s) => s.far && !delveSeen(s))
       .map((/** @type {any} */ s) => ({ s, d: rdist(s, L) }))
       .sort((/** @type {any} */ a, /** @type {any} */ b) => a.d - b.d)
-      .slice(0, 2)
-      .forEach((/** @type {any} */ { s, d }, /** @type {number} */ i) => {
+      .slice(0, 1)
+      .forEach((/** @type {any} */ { s, d }) => {
         const a = Math.atan2(s.y - L.y, s.x - L.x),
-          px = W / 2 + Math.cos(a) * W * 0.3,
-          py = H * 0.47 + Math.sin(a) * H * 0.27;
+          // (clear of the stick, the buttons, the portraits and the words at the top)
+          px = W / 2 + Math.cos(a) * W * 0.22,
+          py = H * 0.43 + Math.sin(a) * H * 0.17;
         g2.save();
-        g2.globalAlpha = i ? 0.55 : 0.9;
+        g2.globalAlpha = 0.9;
         g2.translate(px, py);
         g2.font = '600 12px Nunito, system-ui, sans-serif';
         g2.textAlign = 'center';

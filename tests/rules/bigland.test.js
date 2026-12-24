@@ -96,21 +96,24 @@ module.exports = {
         const goal = r.map.camps.find(k => k.boss);
         let most = 0,
           i = 0,
-          lost = 0;
+          lost = 0,
+          walled = 0;
         for (; i < 12000 && rdist(r.lead, goal) > 90; i++) {
           if (!r.dest) delveTap(goal.x, goal.y + 40);
           for (const u of r.units) ((u.hunger = 100), (u.unfed = false));
           raidStep(0.05);
+          walled += r.gobs.filter(g => !g.dead && !dWalk(g.x, g.y)).length;
           most = Math.max(most, r.gobs.length);
           lost = Math.max(
             lost,
             Math.abs(all - r.gobs.length - [...r.map.land.asleep.values()].flat().length),
           );
         }
-        return { there: rdist(r.lead, goal), most, all, lost, secs: i * 0.05 };
+        return { there: rdist(r.lead, goal), most, all, lost, walled, secs: i * 0.05 };
       });
       ok(r.there <= 90, `still ${Math.round(r.there)} away after ${r.secs} s`);
       ok(r.most < r.all / 2, `${r.most} of ${r.all} monsters awake at once`);
+      eq(r.walled, 0, 'monsters seen standing in a wall');
       eq(r.lost, 0, 'monsters lost on the way');
     }),
   'no monster there is stronger than the strongest of the Mist today': () =>
