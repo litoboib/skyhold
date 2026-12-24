@@ -101,6 +101,10 @@
 .lb .le {
   font-size: calc(30px * var(--ts, 1));
 }
+/* (The Lobby tab has the same dot while the start screen offers a new version: js/newest.js.) */
+#tl {
+  position: relative;
+}
 /* A newer version is on the phone (js/newest.js): the offer to restart, beside the Town button,
    short of the gear, and no taller than the Town button, so the guide's tips never meet it. */
 .lnew {
@@ -130,7 +134,8 @@
 #lnew b {
   font-size: calc(15px * var(--ts, 1));
 }
-.lb i {
+.lb i,
+#tl i {
   position: absolute;
   top: -4px;
   right: -4px;
