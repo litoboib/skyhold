@@ -83,7 +83,12 @@ module.exports = {
             had: !!had,
             has: c.eq.main === gift && !!gift,
             again: openingGift(),
-            skills: (c.heals || c.dskills || c.tskills).length,
+            // (A tank's come with their stars and not by chance: js/skills.js, TANK_SKILLS.)
+            skills: c.tskills
+              ? Object.keys(TANK_SKILLS).every(
+                  id => c.tskills.includes(id) === TANK_SKILLS[id].star <= 4,
+                )
+              : (c.heals || c.dskills).length >= 2,
           };
         });
         eq(r.party, [[4, true]], i + ': the party');
@@ -92,7 +97,7 @@ module.exports = {
         ok(r.hero, i + ': they are the main character');
         ok(!r.had && r.has, i + ': their weapon is handed over');
         eq(r.again, null, i + ': once');
-        ok(r.skills >= 2, i + ': the skills of four stars');
+        ok(r.skills, i + ': the skills of four stars');
       }
     }),
   'a name and a look of the player’s own are kept': () =>

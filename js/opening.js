@@ -92,7 +92,6 @@ export function openingTake(i, own = {}) {
   // What comes with the stars is rolled for four of them, not for one.
   delete c.heals;
   delete c.dskills;
-  delete c.tskills;
   delete c.rs;
   five.forEach(o => {
     addCls(o);
