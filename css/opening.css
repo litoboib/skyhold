@@ -376,11 +376,12 @@ body.op-town .fairy {
   position: absolute;
   z-index: 4;
   top: calc(20px + 22px * var(--ts, 1));
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: min(100% - 250px, 480px);
-  margin: 0;
+  /* (clear of the portrait and its bars at the top left) */
+  left: 242px;
+  right: 8px;
+  width: fit-content;
+  max-width: 480px;
+  margin: 0 auto;
   padding: 8px 14px;
   background: rgba(18, 13, 20, 0.88);
   border: 1px solid #a07c43;

@@ -209,6 +209,8 @@ function drawStage(/** @type {number} */ dt) {
     calm = SET.anim === false;
   s.cam.aspect = W / H;
   s.cam.position.set(0, STAGE.eye, far);
+  // (The dark begins behind the figures, however far off the camera had to go.)
+  Object.assign(s.scene.fog, { near: far + 2.5, far: far + 14 });
   s.cam.lookAt(0, STAGE.eye, 0);
   // Their feet stand just over the words at the bottom.
   const feet = H / 2 + STAGE.eye * px,

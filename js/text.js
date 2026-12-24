@@ -626,13 +626,12 @@ export const TEXT = {
     'Goblins, one street over! The paladins guard the king, and the Grand Wizard holds the north gate. We have you.',
   'open.toStreet': 'To the street',
   'open.skipFight': 'Skip the fight',
-  'open.out':
-    'Without crystals the barrier stays down, {name}, and they keep coming. Go through the portal and bring some back.',
+  'open.out': 'Without crystals they keep coming. Go and bring some back, {name}.',
   // (Without a healer someone often falls on the first journey: scripts/openingjourney.js.)
   'open.duo.healer':
-    'Take two along. Whoever falls out there stays dead, so I would take {name}, the healer. Still to choose: {n}.',
+    'Take two along ({n} to choose), one of them {name}, the healer. The fallen stay dead.',
   'open.duo.Archer':
-    'Take two along. Whoever falls out there stays dead, so I would take {name}, the archer. Still to choose: {n}.',
+    'Take two along ({n} to choose), one of them {name}, the archer. The fallen stay dead.',
   'open.duoDone': 'The other two stay and help in town.',
   'open.portal': 'Through the portal',
   'open.streetName': 'The street',
@@ -649,9 +648,9 @@ export const TEXT = {
     'The guards held the street. The other four carry on without {name}, and nobody forgets it.',
   // (Who goes decides a trip: with the assassin along, or being one, few come home.)
   'open.after.healer':
-    'You are back! The big crystals are out in the Mist, with worse than goblins. Take people who fight from afar, and pack food.',
+    'The big crystals are out in the Mist, and so is worse than goblins. Take people who fight from afar.',
   'open.after.other':
-    'You are back! The big crystals are out in the Mist, with worse than goblins. Take a healer and a good shot, and pack food.',
+    'The big crystals are out in the Mist, and so is worse than goblins. Take a healer and a good shot.',
   'open.guild': 'To the Explorers’ Guild',
   'open.around': 'Look around town',
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
