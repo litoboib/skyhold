@@ -133,6 +133,28 @@ module.exports = {
       }));
       eq(r, { mode: 'defense', d3: true, on: true }, 'defense in 3D');
     }),
+  "a boss's crown goes when they fall": () =>
+    withPage(async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        startDungeon(1);
+        // Beside the party, in sight, the rest gone.
+        const b = R.gobs.find(g => g.boss);
+        R.gobs = [b];
+        [b.x, b.y] = [R.lead.x, R.lead.y - 60];
+        raidStep(0.02);
+        R.speed = 0;
+      });
+      const crown = (/** @type {boolean} */ on) =>
+        page.waitForFunction(
+          on => D3 && D3.R === R && D3.figs.get(R.gobs[0])?.crown?.visible === on,
+          on,
+          { timeout: 60000 },
+        );
+      await crown(true);
+      await page.evaluate(() => raidHurtGob(R.gobs[0], 1e9, R.units[0]));
+      await crown(false);
+    }),
   'a room shows in 3D and taps select': () =>
     withPage(async page => {
       await newGame(page);

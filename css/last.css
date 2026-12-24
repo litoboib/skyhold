@@ -349,6 +349,13 @@ body {
   max-height: calc(100% - 62px);
   overflow-y: auto;
 }
+/* On a phone held sideways, what the notice board, a stall or the fountain says stands to the right
+   of your champion, who is in the middle of the screen, and not over them. */
+@media (max-height: 460px) and (orientation: landscape) {
+  #townwalk #tpan:has([data-ta='journal']) {
+    left: calc(50% + 40px);
+  }
+}
 #inside .ipan:has(.cta) {
   left: 134px;
 }

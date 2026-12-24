@@ -517,6 +517,13 @@
   font-size: calc(22px * var(--ts, 1));
   line-height: 1;
 }
+/* (A healing spell's drawn picture, js/healart.js.) */
+.rwb .iart {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
+  margin: auto;
+}
 .rwb .rcd {
   position: absolute;
   inset: 0;

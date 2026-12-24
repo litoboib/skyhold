@@ -428,6 +428,31 @@ module.exports = Object.fromEntries([
         eq(await covered(page), [], 'covered controls');
       }),
   ]),
+  ...Object.entries(PHONES).map(([phone, viewport]) => [
+    `${phone}: what the notice board says stands beside your champion, not over them`,
+    () =>
+      withPage({ viewport, touch: true }, async page => {
+        await streets(page);
+        const [panel, middle] = await page.evaluate(() => {
+          TW.sel = SBP.list.find(b => b.pr?.n === 'Notice board');
+          twReach();
+          const view = byId('townwalk').getBoundingClientRect();
+          // (the camera keeps your champion in the middle)
+          return [byId('tpan').getBoundingClientRect().left, view.left + view.width / 2];
+        });
+        ok(panel >= middle + 30, `the panel starts at ${panel}, your champion is at ${middle}`);
+      }),
+  ]),
+  [
+    'the start screen on a nearly square screen shows the whole portal',
+    () =>
+      withPage({ viewport: { width: 840, height: 640 }, touch: true }, async page => {
+        const right = await page.evaluate(
+          () => qs(document, '.lart ellipse').getBoundingClientRect().right,
+        );
+        ok(right < 840, 'the portal ends at ' + right);
+      }),
+  ],
   [
     'the town: a camera button works by touch, and the opening line goes away by itself',
     () =>

@@ -598,9 +598,11 @@ function d3Field() {
   ground.rotation.x = -Math.PI / 2;
   ground.position.set((m.w * T3S) / 2, 0, (m.h * T3S) / 2);
   ground.receiveShadow = true;
+  // The same grass beyond the field's edge, under the same light: the view north of the portal
+  // reaches past it. (0x3b4430: the defense's ground in raidGround, js/raiddraw.js.)
   const heath = new THREE.Mesh(
     new THREE.PlaneGeometry(m.w * T3S * 4, m.h * T3S * 3),
-    new THREE.MeshBasicMaterial({ color: 0x1c2016 }),
+    new THREE.MeshLambertMaterial({ color: 0x3b4430 }),
   );
   heath.rotation.x = -Math.PI / 2;
   heath.position.set((m.w * T3S) / 2, -0.03, (m.h * T3S) / 2);
