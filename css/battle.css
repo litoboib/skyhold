@@ -343,12 +343,12 @@
   transform: none;
   max-width: min(100% - var(--rhead) - 60px, 540px);
   font:
-    500 min(14px * var(--ts, 1), 2.3vw) / 1.35 system-ui,
+    500 min(14px * var(--ts, 1), 0.023 * (100vw - var(--sl) - var(--sr))) / 1.3 system-ui,
     sans-serif;
   border: 1px solid #b89150;
   border-radius: 8px;
   background: rgba(22, 16, 15, 0.91);
-  padding: 7px 10px;
+  padding: 5px 10px;
 }
 /* (beside a monster's card while one is open; #raid: before a contract's line too) */
 #raid .rwrap:has(.rinfo:not([hidden])) .rmsg.town-notice {
