@@ -230,6 +230,31 @@ module.exports = {
       eq(result, [true, true, true, true, true, true, true, true], 'directions');
       noErrors(page);
     }),
+  'the stick takes a champion past the handcart by the start and a lamp': () =>
+    withPage(async page => {
+      await intoTown(page);
+      const past = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        // From three steps before each, pushed at its middle: how far past it they get.
+        const out = [];
+        for (const [x, z, dx, dz] of [
+          [2.45, 12.6, 1, 0],
+          [2.45, 12.6, -1, 0],
+          [18.9, 2.2, 0, 1],
+        ])
+          for (const fps of [20, 60]) {
+            sqStand(x - dx * 3, z - dz * 3);
+            SQ.dir = [dx, dz];
+            for (let f = 0; f < 2 * fps; f++) sqStep(1 / fps);
+            SQ.dir = null;
+            sqStep(1 / fps);
+            out.push((SQ.x - x) * dx + (SQ.z - z) * dz > 2 && !SQ.slip);
+          }
+        return out;
+      });
+      eq(past, [true, true, true, true, true, true], 'past each, at 20 and 60 frames a second');
+      noErrors(page);
+    }),
   'Stonebridge is the town, with every place, eight lots and the portal on the square': () =>
     withPage(async page => {
       await intoTown(page);

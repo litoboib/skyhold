@@ -24,6 +24,7 @@ import {
   edgeLeft,
   heightAt,
   route,
+  steer,
   walk,
 } from './stonebridge.js';
 import {
@@ -74,12 +75,13 @@ export const KEEPERS = [
 /**
  * Stonebridge's view. open: it is the town's view; host: the street view it draws in; dir: the
  * stick's or the arrow keys' direction (x, z), or null; path: corners to walk to after a tap;
- * arrive: a place was tapped, and its panel opens when your champion gets there.
+ * arrive: a place was tapped, and its panel opens when your champion gets there; slip: the way
+ * round something small they are on while steered (steer(), js/stonebridge.js).
  * @type {{ open: boolean, host: HTMLElement | null, arrive: boolean, dir: number[] | null,
  *   path: [number, number][], x: number, z: number,
  *   scene: any, cam: any, sun: any, fig: any, look: any, raf: number, last: number,
  *   loading: number, loaded: number, steps: any, standIns: Record<string, any>, yaw: number,
- *   mv: boolean, stuck: boolean, keepers: any[] }}
+ *   mv: boolean, stuck: boolean, slip: import('./stonebridge.js').Slip | null, keepers: any[] }}
  */
 export const SQ = {
   open: false,
@@ -103,6 +105,7 @@ export const SQ = {
   yaw: Math.PI,
   mv: false,
   stuck: false,
+  slip: null,
   keepers: [],
 };
 
@@ -1112,7 +1115,7 @@ export function sqFrame(/** @type {number} */ dt) {
 }
 /** Stands your champion at a spot at once (walking as someone else, who is already there). */
 export function sqStand(/** @type {number} */ x, /** @type {number} */ z) {
-  Object.assign(SQ, { x, z, path: [], arrive: false, stuck: false });
+  Object.assign(SQ, { x, z, path: [], arrive: false, stuck: false, slip: null });
 }
 /**
  * Goes to a place (a tap on it, its button when near, the Enter key): walks to its front, where
@@ -1197,6 +1200,7 @@ export function sqStep(/** @type {number} */ dt) {
   const x0 = SQ.x,
     z0 = SQ.z,
     sp = SQV.speed * dt;
+  if (!SQ.dir) SQ.slip = null;
   if (SQ.dir) {
     SQ.path = [];
     // Steering also dismisses Walk as when no destination is selected.
@@ -1211,7 +1215,8 @@ export function sqStep(/** @type {number} */ dt) {
     const [dx, dz] = SQ.dir,
       c = Math.cos(lens.angle),
       s = Math.sin(lens.angle);
-    const p = walk(SQ.x, SQ.z, (dx * c + dz * s) * sp, (dz * c - dx * s) * sp);
+    const p = steer(SQ.x, SQ.z, (dx * c + dz * s) * sp, (dz * c - dx * s) * sp, SQ.slip);
+    SQ.slip = p.slip;
     SQ.x = p.x;
     SQ.z = p.z;
   } else if (SQ.path.length) {
