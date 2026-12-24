@@ -39,8 +39,8 @@
   display: grid;
   place-items: center;
 }
-/* Its resting outline at the bottom left of the town streets, a room and a battle (above the
-   battle's party bars). */
+/* Its resting outline at the bottom left of the town streets, a room and a battle (right of the
+   battle's small portraits). */
 .stick-home {
   position: absolute;
   left: 24px;
@@ -62,7 +62,8 @@
   background: rgba(255, 255, 255, 0.3);
 }
 #raid .stick-home {
-  bottom: 150px;
+  left: 64px;
+  bottom: 60px;
 }
 #townwalk .stick-home,
 #inside .stick-home {
@@ -113,16 +114,16 @@
 }
 .rwrap > .nbub {
   top: auto;
-  bottom: calc(74px + var(--rpartyh, 58px));
+  bottom: 74px;
 }
 .rwrap > .rwheel:not([hidden]) ~ .nbub {
-  bottom: calc(236px + var(--rpartyh, 58px));
+  bottom: 230px;
 }
 /* On a phone held sideways there is no room above the wheel: beside it. */
 @media (max-height: 460px) {
   .rwrap > .rwheel:not([hidden]) ~ .nbub {
     right: 170px;
-    bottom: calc(74px + var(--rpartyh, 58px));
+    bottom: 74px;
   }
 }
 /* The button for what is near waits while a panel or the furniture row needs its spot. */
@@ -148,11 +149,10 @@
 body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
   position: fixed;
   top: calc(var(--st) + 6px);
-  left: 50%;
+  right: calc(var(--sr) + 8px);
   z-index: 60;
-  width: min(460px, 100% - 24px);
+  width: min(460px, 100% - var(--sl) - var(--sr) - var(--rhead) - 8px);
   margin: 0;
-  transform: translateX(-50%);
 }
 /* The game goes on in another window (js/onewindow.js). */
 #stopped:not([hidden]) {

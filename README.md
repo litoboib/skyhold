@@ -430,10 +430,13 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
   or tap 🏁 Leave. Retreat gives up the level.
-- The party runs along the bottom of the screen: each champion's round portrait with their stars
-  underneath, then health and mana bars (hold or hover for their name and what they are doing).
-  A green ✚ on a portrait means a heal-over-time spell is working on them (✚2 for two; hold or
-  hover for which, and the seconds left).
+- The champion you play stands large at the top left: a round portrait in a frame, their stars on it,
+  and beside it their name and level, health and mana (with the numbers), badges, and a thin line
+  while they cast (in the Mist another shows how well fed they are). The others are small below them,
+  down the left edge; tap one and the two change places (`js/raidparty.js`). Hold or hover for a
+  champion's name and what they are doing. A green badge means something helpful works on them (a
+  number: how many things; hold or hover for which, and the seconds left), a red one something
+  harmful. The frame and the bars are pictures that can be replaced: `docs/looks/PORTRAIT_FRAME.md`.
   Tap a champion (on the map or their portrait) and they lead the party at once, with the camera on
   them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
   the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
@@ -502,8 +505,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 On a phone, the streets, building interiors and battles are walked with an on-screen stick
 (`js/stick.js`): put a thumb down on the left half of the view and slide it. A plain tap on open
 ground does nothing; taps on people, buildings, doors, chests and monsters still work. While no
-thumb is on it, a faint outline of the stick rests at the bottom left of each view (above the
-party bars in a battle), and it jumps to the thumb when one lands.
+thumb is on it, a faint outline of the stick rests at the bottom left of each view (right of
+the small portraits in a battle), and it jumps to the thumb when one lands.
 
 When your champion (or, exploring, the party's leader) comes near a person, a building, a piece
 of furniture, a chest or a door, it lights up with a blue ring and its name, and a round button
@@ -819,7 +822,8 @@ groups (one folder each):
 - **Spells** (`spells/`, `ICONS.spells`): a spell's own picture, for its button. A spell names it
   as `icon` in `js/skills.js`. None yet; spells show an emoji until they have one.
 - **Buffs** (`buffs/`, `ICONS.buffs`): something helpful working on a champion, shown on the
-  **right** of their portrait, outlined **green**. A spell names it as `buff`.
+  **right** of their portrait (for the champion you play: beside the mana bar), outlined **green**. A
+  spell names it as `buff`.
   - `heal-over-time`: a glowing leaf. Verdant Renewal and Spring Bloom.
   - The enhancers' party skills, on every champion while they last (`BUFF_ICON` in
     `js/skills.js`; stand-in pictures): `fury` a flame, `haste` a lightning bolt, `ward` a blue
@@ -969,8 +973,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
-  raidscreen.js     The battle screen: map controls (tap, hold), speed buttons, the
-                    party's portraits with bars and badges, and the HUD
+  raidscreen.js     The battle screen: map controls (tap, hold), speed buttons and the HUD
+  raidparty.js      The party on it: the champion you play large at the top left with their bars, the
+                    others small below, badges, changing places (css/raidparty.css)
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   dash.js           Rules: dashing out of harm's way, how far and where to
