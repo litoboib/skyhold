@@ -32,17 +32,50 @@ const same = (now, was, what) =>
     `${what}: got ${JSON.stringify(now)}, wanted ${JSON.stringify(was)}`,
   );
 
+// A town of four champions with a smithy, seen in its streets.
+async function town(page) {
+  await newGame(page, 4);
+  await page.evaluate(() => {
+    S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
+    save();
+    SET.town = 'walk';
+    draw();
+  });
+  await inStreets(page);
+}
+// The streets stay empty while views open and close: someone new walking into view between two
+// counts is not a leak, but looks like one.
+const nobody = page =>
+  page.evaluate(() => {
+    cancelAnimationFrame(TW.raf);
+    const men = TW.men;
+    TW.men = [TW.you];
+    sqFrame(0.001);
+    TW.men = men;
+    SQF.far = 0;
+  });
+// How long a view stays open: a few frames, counted, not timed (in a fixed pause a slow machine
+// may draw one on the first visits and five on the later ones, whose late pieces then look
+// like a leak). The first two visits last until every late piece has come.
+const look = async (page, first) => {
+  await drawn(page, 3);
+  if (!first) return;
+  await page.evaluate(() => R && (R.speed = 0)); // (a battle goes on bringing new things)
+  await settled(page);
+};
+// Opens a view twice, then three times more, and compares.
+async function again(page, visit, what) {
+  await visit(true);
+  await visit(true);
+  const was = await counts(page);
+  for (let i = 0; i < 3; i++) await visit(false);
+  same(await counts(page), was, 'after three more ' + what);
+}
+
 module.exports = {
-  'rooms and dungeons give back their graphics memory when closed': () =>
+  'people in the streets give back their graphics memory as they go': () =>
     withPage({ seed: 'memory' }, async page => {
-      await newGame(page, 4);
-      await page.evaluate(() => {
-        S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
-        save();
-        SET.town = 'walk';
-        draw();
-      });
-      await inStreets(page);
+      await town(page);
       // The people in the streets give back everything as they go, however often they come.
       const people = await page.evaluate(() => {
         cancelAnimationFrame(TW.raf);
@@ -59,49 +92,38 @@ module.exports = {
           sqFrame(0.001);
           empty.push(count());
         }
-        TW.men = men;
-        // From here on the streets stay empty: someone new walking into view between two counts
-        // is not a leak, but looks like one.
-        SQF.far = 0;
         return { came: full[5] > empty[5], more: [full[5] - full[1], empty[5] - empty[1]] };
       });
       eq(people, { came: true, more: [0, 0] }, 'people come and go six times');
-      // How long a view stays open: a few frames, counted, not timed (in a fixed pause a slow machine
-      // may draw one on the first visits and five on the later ones, whose late pieces then look
-      // like a leak). The first two visits last until every late piece has come.
-      const look = async first => {
-        await drawn(page, 3);
-        if (!first) return;
-        await page.evaluate(() => R && (R.speed = 0)); // (a battle goes on bringing new things)
-        await settled(page);
-      };
+    }),
+  'rooms give back their graphics memory when closed': () =>
+    withPage({ seed: 'memory' }, async page => {
+      await town(page);
+      await nobody(page);
       const room = async first => {
         await page.evaluate(() => enterRoom(0));
         await shows(page, () => I3 && T3.ready, 'the room opens');
-        await look(first);
+        await look(page, first);
         await page.evaluate(() => inClose());
         await page.waitForTimeout(100);
       };
+      await again(page, room, 'rooms');
+    }),
+  'dungeons give back their graphics memory when closed': () =>
+    withPage({ seed: 'memory' }, async page => {
+      await town(page);
+      await nobody(page);
       const dungeon = async first => {
         await page.evaluate(() => {
           UI.busy = false;
           startDungeon(1);
         });
         await shows(page, () => D3 && D3.R === R, 'the dungeon opens');
-        await look(first);
+        await look(page, first);
         await page.evaluate(() => raidFinish(false, true));
         await page.click('#rdone');
         await page.waitForTimeout(100);
       };
-      await room(true);
-      await room(true);
-      const afterRoom = await counts(page);
-      for (let i = 0; i < 3; i++) await room();
-      same(await counts(page), afterRoom, 'after three more rooms');
-      await dungeon(true);
-      await dungeon(true);
-      const afterDungeon = await counts(page);
-      for (let i = 0; i < 3; i++) await dungeon();
-      same(await counts(page), afterDungeon, 'after three more dungeons');
+      await again(page, dungeon, 'dungeons');
     }),
 };

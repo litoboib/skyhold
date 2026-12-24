@@ -1,7 +1,6 @@
 // The people of Stonebridge in 3D (who they are and where they go is js/townsfolk.js): a figure
 // for everyone near your champion, and over the view the pictures they say, the mark on whatever
 // is near you (js/nearby.js) and their names and words (js/square3dtalk.js), drawn on the flat canvas laid over it (#tcv).
-import { RCOL } from './raid.js';
 import { byId, ctx2d, fitCanvas } from './dom.js';
 import { EMOJI_FONT, rrect } from './interiordraw.js';
 import { nearMark } from './nearby.js';
@@ -64,6 +63,7 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
       if (made) continue;
       made = true;
       f = t3Man({ c: m.c, x: m.x, y: m.z }, scene);
+      f.ring.visible = false; // (only your own champion stands in a ring: the owner's choice)
       shadeBody(f.g);
       SQF.figs.set(m, f);
     }
@@ -77,7 +77,6 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
     f.g.position.set(m.x, heightAt(m.x, m.z), m.z);
     t3Pace(f, m.mv ? 'walk' : 'idle');
     townMotion(f, m, TW.t, dt);
-    f.ring.material.color.set(TW.sel?.m === m ? '#ffffff' : m.c.hero ? m.c.col : RCOL[m.c.role]);
   }
 }
 /** Speech bubbles, names and the mark on what is near you, over a W x H view seen by cam. */

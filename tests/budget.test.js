@@ -173,47 +173,51 @@ module.exports = {
       await page.done();
     }
   },
-  'each 3D scene draws in few calls': async () => {
-    for (const [name, limit] of Object.entries(LIMIT.calls)) {
-      const page = await open({ seed: 'perf', calm: true });
-      try {
-        await SCENES[name](page).catch(async e => {
-          // What the 3D views were doing, to tell a slow machine from a broken view.
-          const state = await page.evaluate(() => ({
-            t3: !!T3,
-            ready: !!T3 && T3.ready,
-            want: t3Want(),
-            room: !!IN,
-            i3: !!I3,
-            d3: !!D3,
-            why: t3Why,
-          }));
-          throw new Error(
-            `${name}: ${e.message.split('\n')[0]} ${JSON.stringify(state)} ${page.errors.join(' | ')}`,
-          );
-        });
-        // The town's models take the places of their grey shapes one by one, and are drawn one
-        // kind at a time only once they have come. What counts is the town as it then stays.
-        if (name === 'town in 3D') await inStreets(page);
-        await page.waitForTimeout(1500);
-        await drawn(page, 10);
-        // The most calls any one of the next frames takes.
-        await page.evaluate(() => {
-          const ren = T3.ren,
-            render = ren.render.bind(ren);
-          window.callsMost = 0;
-          ren.render = (sc, cam) => {
-            render(sc, cam);
-            window.callsMost = Math.max(window.callsMost, ren.info.render.calls);
-          };
-        });
-        await drawn(page, 10);
-        const calls = await page.evaluate(() => window.callsMost);
-        ok(calls > 0, `${name}: nothing was drawn`);
-        ok(calls <= limit, `${name} draws in ${calls} calls, over its limit of ${limit}`);
-      } finally {
-        await page.done();
-      }
-    }
-  },
+  // One case a scene, "<scene> draws in few calls" (tests/run.js knows them by those last words).
+  ...Object.fromEntries(
+    Object.entries(LIMIT.calls).map(([name, limit]) => [
+      name + ' draws in few calls',
+      async () => {
+        const page = await open({ seed: 'perf', calm: true });
+        try {
+          await SCENES[name](page).catch(async e => {
+            // What the 3D views were doing, to tell a slow machine from a broken view.
+            const state = await page.evaluate(() => ({
+              t3: !!T3,
+              ready: !!T3 && T3.ready,
+              want: t3Want(),
+              room: !!IN,
+              i3: !!I3,
+              d3: !!D3,
+              why: t3Why,
+            }));
+            throw new Error(
+              `${name}: ${e.message.split('\n')[0]} ${JSON.stringify(state)} ${page.errors.join(' | ')}`,
+            );
+          });
+          // The town's models take the places of their grey shapes one by one, and are drawn one
+          // kind at a time only once they have come. What counts is the town as it then stays.
+          if (name === 'town in 3D') await inStreets(page);
+          await page.waitForTimeout(1500);
+          await drawn(page, 10);
+          // The most calls any one of the next frames takes.
+          await page.evaluate(() => {
+            const ren = T3.ren,
+              render = ren.render.bind(ren);
+            window.callsMost = 0;
+            ren.render = (sc, cam) => {
+              render(sc, cam);
+              window.callsMost = Math.max(window.callsMost, ren.info.render.calls);
+            };
+          });
+          await drawn(page, 10);
+          const calls = await page.evaluate(() => window.callsMost);
+          ok(calls > 0, `${name}: nothing was drawn`);
+          ok(calls <= limit, `${name} draws in ${calls} calls, over its limit of ${limit}`);
+        } finally {
+          await page.done();
+        }
+      },
+    ]),
+  ),
 };

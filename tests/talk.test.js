@@ -393,6 +393,17 @@ Object.assign(module.exports, {
       await page.waitForSelector('.callbox', { state: 'hidden', timeout: 10000 });
       ok(await page.evaluate(() => callTime('Hi.') < callTime('A much longer greeting.')), 'time');
     }),
+  'only your own champion stands in a ring, also when you tap someone': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
+      await square(page);
+      const rings = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        TW.sel = { m: [...SQF.figs.keys()][0] };
+        sqFrame(0.05);
+        return [SQ.fig.ring.visible, [...SQF.figs.values()].filter(f => f.ring.visible).length];
+      });
+      eq(rings, [true, 0], 'yours, and nobody else’s');
+    }),
   'people close by say short lines: two at most on a small phone, clear of everything': () =>
     withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
       await square(page);

@@ -1,6 +1,6 @@
 # Runs the code checks and the test suite once for each pull request (on what main would be
 # after merging) and once on main after a merge; can also be started by hand. The whole suite runs
-# twice, on the game from source and on the built single file, each shared out over four machines
+# twice, on the game from source and on the built single file, each shared out over seven machines
 # side by side (TEST_PART, tests/run.js: together they run every case). "check" and "built" at the
 # end pass only when every machine before them did.
 name: Check
@@ -38,12 +38,12 @@ jobs:
       fail-fast: false
       matrix:
         game: [source, built]
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7]
     name: ${{ matrix.game }} ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      TEST_PART: ${{ matrix.part }}/4
+      TEST_PART: ${{ matrix.part }}/7
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -338,125 +338,140 @@ module.exports = {
       });
       eq(r, [true, true, true], 'tall enough, on the screen, larger text');
     }),
-  'a battle waits while the phone is held upright, and then goes on as if nothing happened':
-    async () => {
-      // The same goblin town fight, or dungeon break, twice: once with a while upright in the middle.
-      // The test hands out the frames itself, so both fights are made of exactly the same steps.
-      const fought = async (mode, turn) => {
-        let seen;
-        await withPage(phone(SMALL), async page => {
-          await page.evaluate(mode => {
-            SET.gfx = 'high';
-            SET.t3d = false;
-            S.heroAsked = true;
-            summon();
-            let due = [],
-              now = performance.now();
-            window.requestAnimationFrame = f => due.push(f);
-            window.frames16 = n => {
-              while (n--) {
-                const run = due;
-                due = [];
-                now += 16;
-                run.forEach(f => f(now));
+  ...Object.fromEntries(
+    [
+      ['a battle', 'town'],
+      ["the town's defense", 'break'],
+    ].map(([what, mode]) => [
+      what + ' waits while the phone is held upright, and then goes on as if nothing happened',
+      async () => {
+        // The same goblin town fight, or dungeon break, twice: once with a while upright in the middle.
+        // The test hands out the frames itself, so both fights are made of exactly the same steps.
+        const fought = async (mode, turn) => {
+          let seen;
+          await withPage(phone(SMALL), async page => {
+            await page.evaluate(mode => {
+              SET.gfx = 'high';
+              SET.t3d = false;
+              S.heroAsked = true;
+              summon();
+              let due = [],
+                now = performance.now();
+              window.requestAnimationFrame = f => due.push(f);
+              window.frames16 = n => {
+                while (n--) {
+                  const run = due;
+                  due = [];
+                  now += 16;
+                  run.forEach(f => f(now));
+                }
+              };
+              if (mode === 'break') {
+                S.breakQ = 1;
+                startDefense();
+                byId('rgo').click();
+              } else {
+                fight(1);
+                const g = R.gobs[0];
+                // Beside the first goblin, so the fight is on at once.
+                R.units.forEach((u, i) => ((u.x = g.x + 20 + i * 4), (u.y = g.y)));
               }
-            };
-            if (mode === 'break') {
-              S.breakQ = 1;
-              startDefense();
-              byId('rgo').click();
-            } else {
-              fight(1);
-              const g = R.gobs[0];
-              // Beside the first goblin, so the fight is on at once.
-              R.units.forEach((u, i) => ((u.x = g.x + 20 + i * 4), (u.y = g.y)));
+              R.last = now;
+            }, mode);
+            const frames = n =>
+              page.evaluate(n => {
+                window.frames16(n);
+                return JSON.stringify([
+                  R.t,
+                  R.over,
+                  R.units.map(u => [u.name, u.x, u.y, u.hp, u.mp, u.cd, !!u.dead]),
+                  R.gobs.map(g => [g.x, g.y, g.hp, !!g.dead]),
+                ]);
+              }, n);
+            const before = await frames(250);
+            if (turn) {
+              await page.setViewportSize({ width: 360, height: 640 });
+              ok((await frames(600)) === before, mode + ': nothing moved, was hurt or healed');
+              await page.setViewportSize(SMALL);
             }
-            R.last = now;
-          }, mode);
-          const frames = n =>
-            page.evaluate(n => {
-              window.frames16(n);
-              return JSON.stringify([
-                R.t,
-                R.over,
-                R.units.map(u => [u.name, u.x, u.y, u.hp, u.mp, u.cd, !!u.dead]),
-                R.gobs.map(g => [g.x, g.y, g.hp, !!g.dead]),
-              ]);
-            }, n);
-          const before = await frames(250);
-          if (turn) {
-            await page.setViewportSize({ width: 360, height: 640 });
-            ok((await frames(600)) === before, mode + ': nothing moved, was hurt or healed');
-            await page.setViewportSize(SMALL);
-          }
-          seen = await frames(400);
-          ok(seen !== before, mode + ': it goes on');
-        });
-        return seen;
-      };
-      for (const mode of ['town', 'break'])
+            seen = await frames(400);
+            ok(seen !== before, mode + ': it goes on');
+          });
+          return seen;
+        };
         ok((await fought(mode, true)) === (await fought(mode, false)), mode + ': the same fight');
-    },
-  'a trip being watched waits while the phone is upright, and the whole world waits with it':
-    async () => {
-      // The same trip twice, once with a while upright. The test moves the phone's clock itself.
-      const out = async (turn, speed = 1) => {
-        let seen;
-        await withPage(phone(SMALL), async page => {
-          await page.evaluate(speed => {
-            SET.gfx = 'high';
-            SET.t3d = false;
-            S.heroAsked = true;
-            summon();
-            S.res.food = 60;
-            let due = [],
-              now = performance.now(),
-              date = Date.UTC(2026, 5, 1, 8);
-            Date.now = () => date;
-            setWorld(date);
-            window.requestAnimationFrame = f => due.push(f);
-            window.frames16 = n => {
-              while (n--) {
-                const run = due;
-                due = [];
-                now += 16;
-                date += 16;
-                run.forEach(f => f(now));
-              }
-            };
-            fight(1, {});
-            R.last = now;
-            R.speed = speed;
-          }, speed);
-          const frames = n =>
-            page.evaluate(n => {
-              window.frames16(n);
-              worldNow();
-              return JSON.stringify([
-                S.wt,
-                S.res,
-                S.manaCrystals,
-                S.portal,
-                R.speed,
-                R.t,
-                R.units.map(u => [u.name, u.x, u.y, u.hp, u.mp, u.hunger, !!u.dead]),
-                R.gobs.map(g => [g.x, g.y, g.hp, !!g.dead]),
-              ]);
-            }, n);
-          const before = await frames(200);
-          if (turn) {
-            await page.setViewportSize({ width: 360, height: 640 });
-            ok((await frames(600)) === before, 'nothing moved, and no time went by');
-            await page.setViewportSize(SMALL);
-          }
-          seen = await frames(400);
-          eq(seen !== before, speed > 0, 'it goes on, unless it was paused');
-        });
-        return seen;
-      };
-      ok((await out(true)) === (await out(false)), 'the same trip, at the same hour');
-      ok((await out(true, 0)) === (await out(false, 0)), 'a paused one stays paused');
-    },
+      },
+    ]),
+  ),
+  ...Object.fromEntries(
+    [
+      [
+        'a trip being watched waits while the phone is upright, and the whole world waits with it',
+        1,
+      ],
+      ['a paused trip stays paused while the phone is upright and after', 0],
+    ].map(([name, speed]) => [
+      name,
+      async () => {
+        // The same trip twice, once with a while upright. The test moves the phone's clock itself.
+        const out = async turn => {
+          let seen;
+          await withPage(phone(SMALL), async page => {
+            await page.evaluate(speed => {
+              SET.gfx = 'high';
+              SET.t3d = false;
+              S.heroAsked = true;
+              summon();
+              S.res.food = 60;
+              let due = [],
+                now = performance.now(),
+                date = Date.UTC(2026, 5, 1, 8);
+              Date.now = () => date;
+              setWorld(date);
+              window.requestAnimationFrame = f => due.push(f);
+              window.frames16 = n => {
+                while (n--) {
+                  const run = due;
+                  due = [];
+                  now += 16;
+                  date += 16;
+                  run.forEach(f => f(now));
+                }
+              };
+              fight(1, {});
+              R.last = now;
+              R.speed = speed;
+            }, speed);
+            const frames = n =>
+              page.evaluate(n => {
+                window.frames16(n);
+                worldNow();
+                return JSON.stringify([
+                  S.wt,
+                  S.res,
+                  S.manaCrystals,
+                  S.portal,
+                  R.speed,
+                  R.t,
+                  R.units.map(u => [u.name, u.x, u.y, u.hp, u.mp, u.hunger, !!u.dead]),
+                  R.gobs.map(g => [g.x, g.y, g.hp, !!g.dead]),
+                ]);
+              }, n);
+            const before = await frames(200);
+            if (turn) {
+              await page.setViewportSize({ width: 360, height: 640 });
+              ok((await frames(600)) === before, 'nothing moved, and no time went by');
+              await page.setViewportSize(SMALL);
+            }
+            seen = await frames(400);
+            eq(seen !== before, speed > 0, 'it goes on, unless it was paused');
+          });
+          return seen;
+        };
+        ok((await out(true)) === (await out(false)), 'the same trip, at the same hour');
+      },
+    ]),
+  ),
   'a town from a newer version does not open: only the newest version can be fetched': () =>
     withPage({ ...phone(SMALL), allowErrors: true }, async page => {
       await newGame(page, 2);
