@@ -16,6 +16,9 @@ async function townAt(page, hour) {
   // The models are downloads (the single file goes without them).
   if (!process.env.TEST_DIST)
     await page.waitForFunction(() => !Object.keys(SQ.standIns).length, null, { timeout: 60000 });
+  // What stands on the lots now, as the next frame would build it (a slow machine may not have drawn
+  // one since the test changed them).
+  await page.evaluate(() => sbPlaces(SQ.scene));
 }
 // The lights at an hour, all the way there at once (as with moving things turned off).
 async function clock(page, hour) {
