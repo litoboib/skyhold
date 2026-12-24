@@ -58,6 +58,7 @@ import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
 import { worldNow } from './clock.js';
 import { byItself } from './tripmind.js';
+import { streetHud, streetSkip, streetTop } from './openingstreetview.js';
 import { restHud } from './restview.js';
 import { reportHtml, reportRead } from './tripview.js';
 
@@ -114,7 +115,8 @@ export function raidOpen() {
     qs(o, '#rret').onclick = () => {
       if (!R || R.over) return;
       // There is no leaving the Mist early: the button goes back to the town, not the party.
-      if (R.mist) tripLeave();
+      if (R.mode === 'street') streetSkip();
+      else if (R.mist) tripLeave();
       else if (R.won) raidFinish(true);
       else raidFinish(false, true);
     };
@@ -359,9 +361,11 @@ export function raidHud(full) {
       ? mistHud(R)
       : R.mode === 'defense'
         ? `<b>${t('raid.hud.break')}</b><span title="${t('raid.hud.coming', { mon: R.mon })}">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="${t('raid.hud.broke')}">🏚️ ${R.breached}</span><span title="${t('raid.hud.waves')}">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
-        : R.mode === 'raid'
-          ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
-          : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`,
+        : R.mode === 'street'
+          ? streetTop()
+          : R.mode === 'raid'
+            ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
+            : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`,
   );
   packHud();
   contractHud();
@@ -407,6 +411,7 @@ export function raidHud(full) {
     auto.classList.toggle('on', !!m.auto);
     auto.setAttribute('aria-pressed', String(!!m.auto));
   }
+  g('rret').hidden = false;
   restHud();
   gatherHud();
   g('rret').disabled = R.over;
@@ -415,11 +420,13 @@ export function raidHud(full) {
     t(
       m
         ? 'trip.toTown'
-        : R.mode === 'defense'
-          ? 'raid.fallBack'
-          : R.won
-            ? 'raid.leave'
-            : 'raid.retreat',
+        : R.mode === 'street'
+          ? 'open.skipFight'
+          : R.mode === 'defense'
+            ? 'raid.fallBack'
+            : R.won
+              ? 'raid.leave'
+              : 'raid.retreat',
     ),
   );
   raidMark(g('rret'), 'title', m ? t('trip.toTownTip') : '');
@@ -461,12 +468,13 @@ export function raidHud(full) {
       reportRead();
       raidClose();
     };
-  } else if (R.over && full) {
+  } else if (R.over && full && R.mode !== 'street') {
     g('rres').hidden = false;
     g('rres').innerHTML =
       `<h2>${t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
     g('rdone').onclick = raidClose;
   }
+  streetHud(!!full);
 }
 function mistHud(r) {
   const m = mistStatus(r);

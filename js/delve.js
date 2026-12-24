@@ -497,7 +497,7 @@ export function delveStep(dt) {
   });
   // Monsters waking stop the march, so you choose what happens next.
   const fight = R.gobs.some(g => g.aggro && !g.dead);
-  if (fight && !R.fightWas && R.dest && !R.auto) {
+  if (fight && !R.fightWas && R.dest && !R.auto && R.mode !== 'street') {
     R.dest = null;
     R.lead.home = null;
     raidToast(t('raid.ambush'));
@@ -516,6 +516,7 @@ function delveSee() {
     m = R.map,
     rad = m.grid ? DELVE.sight : DELVE.sight * 1.3,
     n = Math.ceil(rad / DCELL);
+  if (m.lit) return void (F.vis.fill(1), F.seen.fill(1)); // (the street of js/openingstreet.js)
   F.vis.fill(0);
   raidAlive().forEach(u => {
     const c0 = Math.floor(u.x / DCELL),
