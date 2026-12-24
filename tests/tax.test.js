@@ -3,7 +3,7 @@
 // champion's own page. (Their rules are in
 // tests/rules/tax.test.js.)
 /* global jailIt */
-const { withPage, eq, ok, started, reloadWith } = require('./lib');
+const { withPage, eq, ok, started, reloadWith, stopClock } = require('./lib');
 
 const phone = { seed: 'tax', viewport: { width: 640, height: 360 }, touch: true, clock: true };
 
@@ -19,7 +19,7 @@ const phones = async run => {
 // A town of three plus two; their purses, and the hours until everyone's bill. From here on the
 // page's clock moves only when the test says so.
 const setup = async (page, purses, hours) => {
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await stopClock(page);
   return page.evaluate(
     ([purses, hours]) => {
       S.heroAsked = true;

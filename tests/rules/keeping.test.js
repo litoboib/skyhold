@@ -6,6 +6,7 @@ const { withGame, ok, eq } = require('./lib');
 // One hour of the town at noon, with six guests at the inn, so many cooks and so much food: who is
 // happier for it (1) and who is not (-1), and the food that is gone.
 const noon = ({ cooks, food, hp = 300 }) => {
+  WANDER.find = 0; // (someone strolling could find some food in the same hour)
   const names = allC().map(c => c.name),
     guests = names.slice(2, 8);
   S.plots = S.plots.map(() => null);

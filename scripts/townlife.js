@@ -252,7 +252,7 @@ function play(o) {
       const all = allC(),
         sum = f => all.reduce((a, c) => a + f(c), 0);
       Object.assign(row, { people: all.length, town: townMoney(), purses: sum(purse) });
-      Object.assign(row, { stash: S.stash.length, food: S.res.food, potions: S.res.potion });
+      Object.assign(row, { stash: S.stash.length, food: S.res.food, potions: potionsAll() });
       row.pantry = Object.values(S.ing || {}).reduce((a, b) => a + b, 0);
       rows.push(row);
       row = fresh();

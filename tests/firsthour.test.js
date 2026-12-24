@@ -21,6 +21,14 @@ const textSize = (page, ts) =>
     SET.ts = ts;
     applyTextSize();
   }, ts);
+// The long way to the place just chosen goes by at once, up to the last few steps. (They walk at most
+// a twentieth of a second for each picture: to the guild that is some 240 pictures, which took a slow
+// machine a minute and a half.)
+const nearlyThere = page =>
+  page.evaluate(() => {
+    const [x, z] = SQ.path[SQ.path.length - 1];
+    for (let i = 0; i < 4000 && Math.hypot(SQ.x - x, SQ.z - z) > 3; i++) sqStep(0.05);
+  });
 
 module.exports = {
   'the button that starts the town is in sight on the hero page, and so is why it waits': () =>
@@ -74,9 +82,10 @@ module.exports = {
       };
       await tapNamed('#tbar button', 'Places');
       await tapNamed('.sqDestination', 'Dungeon portal');
+      await nearlyThere(page);
       await page.locator('#tpan [data-ta=to][data-tv=portal]').tap({ timeout: 90000 });
       await tapNamed('#island .ip button', 'Enter the goblin town');
-      await page.waitForFunction(() => !!R && R.mode === 'raid', null, { timeout: 30000 });
+      await page.waitForFunction(() => !!R && R.mode === 'raid');
     }),
   'gear given to a champion says it is not worn yet, and Equip is right there': () =>
     withPage(phone(SMALL), async page => {
@@ -158,6 +167,7 @@ module.exports = {
       await inStreets(page);
       await page.tap('#tbar [data-ta=places]');
       await page.locator('.sqDestination').filter({ hasText: 'Explorers’ Guild' }).tap();
+      await nearlyThere(page);
       // (The Guild Master is one of the downloaded models: the single file has no such person, and
       // shows the guild's own box.)
       await page
@@ -203,7 +213,7 @@ module.exports = {
           resident(allC()[0]).coin = saved;
         }, saved);
         const leave = page.locator('#taxdlg[open] [data-tax=leave]');
-        await leave.waitFor({ timeout: 30000 });
+        await leave.waitFor();
         eq(await leave.textContent(), await page.evaluate(k => t(k), says), 'saved ' + saved);
         await page.waitForTimeout(800); // (a tap as the question appears is not an answer)
         await leave.tap();

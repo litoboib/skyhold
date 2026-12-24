@@ -8,10 +8,8 @@ import { wishes } from './lodge.js';
 
 const roomName = k =>
   typeof k === 'number'
-    ? 'the ' + BLD[S.plots[k]?.k || ''].n.toLowerCase()
-    : k === 'lodge'
-      ? 'the Budget Inn'
-      : 'the guardhouse';
+    ? t('in.the', { name: BLD[S.plots[k]?.k || ''].n.toLowerCase() })
+    : t('in.the', { name: t(k === 'lodge' ? 'map.lodge' : 'map.guard') });
 /** @param {Champion} c */
 export function wishHtml(c) {
   const ws = wishes(c);
