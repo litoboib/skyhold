@@ -86,6 +86,27 @@ export const RAID = {
   // those beside it really reach each other (wider(), js/raidfight.js) it strikes far more often:
   // at a quarter, a 1★ party wins and loses as many on level 1 as it did before (1,000 battles).
   bossBlow: 0.25,
+  // How the party walks behind its leader out of combat (js/follow.js). Distances are in level
+  // units, times in seconds. A pair [least, more] differs a little from champion to champion.
+  follow: {
+    react: [0.05, 0.2], // a champion sets off this long after the leader has...
+    ease: [0.24, 0.12], // ...slows down over this long as they reach their place...
+    near: [3, 4], // ...and stands still once this close to it
+    accel: 320, // speed gained or lost each second
+    least: 22, // nobody creeps along slower than this
+    loose: { walk: 20, rest: 34 }, // out of place by less than this, they do not bother to move
+    settle: 0.9, // this long after the leader stops, everyone finds their place in the formation
+    hurry: { from: 32, full: 100, more: 0.3 }, // left behind: up to this much faster than usual
+    file: 34, // in a narrow passage they walk one behind another, this far apart
+    space: 26, // walking, they lean away from anyone closer than this
+    pass: 28, // how far to the side they step to let the leader by...
+    wayAhead: 52, // ...when standing this close in front of a leader who is coming their way
+    sway: 5, // nobody keeps to a line exactly: how far they wander to each side of theirs
+    swing: 4, // how fast those walking in front come round when the leader turns (radians a second)
+    trail: 9, // the leader's steps are remembered this far apart...
+    steps: 24, // ...and this many of them
+    back: 35, // the formation looks the way the leader went over this last stretch
+  },
   aggroR: 130, // a monster notices the party this close (with a clear line to them)
   // Monsters stand in packs spread over their room: each pack a random size from packMin to
   // packMax, packs at least packGap apart (in the open town, within packSpread of the camp).
