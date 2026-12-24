@@ -690,7 +690,10 @@ export function raidStep(dt) {
       } else {
         const px = lead.x + away.x * want - away.y * side,
           py = lead.y + away.y * want + away.x * side;
-        if (rdist(u, { x: px, y: py }) > 12) raidMoveTo(u, px, py, u.spd, dt);
+        // (Without a tank the first of the party is the one the others gather round, and "so far
+        // behind the leader" is behind themselves: they would back away without end.)
+        const placed = RAID.firstStands && u === lead && nd >= want;
+        if (!placed && rdist(u, { x: px, y: py }) > 12) raidMoveTo(u, px, py, u.spd, dt);
         u.state = 'back';
       }
       if (u.beh === 'healer') {
