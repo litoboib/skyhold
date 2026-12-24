@@ -32,6 +32,7 @@ import {
   raidTaunt,
   raidWall,
 } from './raidskills.js';
+import { castsAlone } from './raidcasts.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -62,7 +63,7 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
       return false;
     }
     u.cast = null;
-    if (!u.manual && fighting) raidSkill(u, aggro);
+    if (castsAlone(u) && fighting) raidSkill(u, aggro);
     if (o.g.dead) {
       u.order = null;
       return true;
@@ -98,8 +99,8 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
   const near = raidNearestGob(u, aggro),
     nd = near ? rdist(u, near) : Infinity;
   if (raidCastTick(u, nd, dt)) return true;
-  if (!u.manual) raidSkill(u, aggro);
-  if (u.beh === 'healer' && !u.manual && raidHeal(u, alive, aggro)) return true;
+  if (castsAlone(u)) raidSkill(u, aggro);
+  if (u.beh === 'healer' && castsAlone(u) && raidHeal(u, alive, aggro)) return true;
   if (u.cd <= 0 && near && !near.dead && nd <= reachOf(near)) {
     raidStrike(u, near);
     u.cd = RAID.atkCd[u.beh];

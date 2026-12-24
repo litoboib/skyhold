@@ -87,6 +87,11 @@ export const RAID = {
   // those beside it really reach each other (wider(), js/raidfight.js) it strikes far more often:
   // at a quarter, a 1★ party wins and loses as many on level 1 as it did before (1,000 battles).
   bossBlow: 0.25,
+  // The red circle under a captain's or a boss's heavy blow: it fills for `time` seconds, then hits
+  // the one it was meant for with `blow` times the attack (about 2.5 ordinary blows: one of those in
+  // five hits double) and anyone beside them with `beside`. Champions the player does not lead step
+  // out by themselves, once they have seen it: after `late` seconds, [least, up to this much more].
+  circle: { time: 1.25, blow: 3, beside: 1, late: [0.4, 0.65] },
   // How the party walks behind its leader out of combat (js/follow.js). Distances are in level
   // units, times in seconds. A pair [least, more] differs a little from champion to champion.
   follow: {

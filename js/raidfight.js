@@ -18,6 +18,7 @@ import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
+import { castsAlone, stepOut } from './raidcasts.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -611,6 +612,7 @@ export function raidStep(dt) {
       return;
     }
     if (!u.order && u.evadeUntil > R.t) return;
+    if (stepOut(u, dt)) return;
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
     // A long heal begun with no monster awake goes on to its end like any other.
     if (R.ex && !R.auto && !fighting && raidCastTick(u, Infinity, dt)) return;
@@ -643,7 +645,7 @@ export function raidStep(dt) {
       return;
     }
     if (!aggro.length) return;
-    if (!u.manual) raidSkill(u, aggro);
+    if (castsAlone(u)) raidSkill(u, aggro);
     refreshEnemies();
     const near = raidNearestGob(u, aggro);
     if (!near) return;
@@ -711,7 +713,7 @@ export function raidStep(dt) {
         u.state = 'back';
       }
       if (u.beh === 'healer') {
-        if (!(!u.manual && raidHeal(u, alive, aggro)) && u.cd <= 0 && nd < RAID.shootRange) {
+        if (!(castsAlone(u) && raidHeal(u, alive, aggro)) && u.cd <= 0 && nd < RAID.shootRange) {
           raidStrike(u, near);
           u.cd = RAID.atkCd.ranged;
         }
@@ -813,7 +815,7 @@ export function raidStep(dt) {
             raidHurtUnit(
               u,
               g.atk *
-                (u === zone.target ? 1.1 : 0.38) *
+                (u === zone.target ? RAID.circle.blow : RAID.circle.beside) *
                 (g.boss ? RAID.bossBlow : 1) *
                 (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
               g,
@@ -860,7 +862,14 @@ export function raidStep(dt) {
       const aim = wing && dClear(g, p) ? p : t;
       raidMoveTo(g, aim.x, aim.y, g.spd * slow, dt);
     } else if (R.ex && g.cd <= 0 && !t.clone && (g.boss || (g.captain && !g.warned))) {
-      g.windup = { target: t, x: t.x, y: t.y, radius: g.boss ? 40 : 29, end: R.t + 1.25 };
+      g.windup = {
+        target: t,
+        x: t.x,
+        y: t.y,
+        radius: g.boss ? 40 : 29,
+        from: R.t,
+        end: R.t + RAID.circle.time,
+      };
       g.warned = true;
       if (!R.auto) {
         raidToast('Leave the red circle or tap Dodge');
