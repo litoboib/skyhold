@@ -19,7 +19,7 @@ export const LAND = {
   across: 7,
   down: 9,
   stray: 0.27,
-  camps: 36,
+  apart: 800, // two places this near each other are never of one kind
   loops: 0.4, // the chance that two neighbours not yet joined get a path of their own
 };
 // What a square is. Up to BLOCK one can walk on it.
@@ -37,6 +37,30 @@ export const K = {
   stone: 10,
 };
 export const BLOCK = K.wood;
+/**
+ * The kinds of place, chosen so that no two side by side are alike (settle). want: how common each is
+ * beside the others. r: how far round it the ground is clear. n: how many monsters it needs at most
+ * (js/biglandplaces.js says which, and what they do). calm: may lie near the gate. chest: where its
+ * chest stands. last: how such places are named.
+ * @type {Record<string, { want: number, r: number, n?: number, calm?: boolean,
+ *   chest?: [number, number], last: string }>}
+ */
+export const LANDPLACES = {
+  camp: { want: 6, r: 205, n: 7, chest: [0, 65], last: 'Post Camp Watch' },
+  store: { want: 4, r: 190, n: 6, chest: [40, 55], last: 'Kegs Store Stock' },
+  ambush: { want: 6, r: 110, n: 6, chest: [0, 40], last: 'Bend Copse Turn' },
+  gap: { want: 5, r: 240, n: 6, chest: [0, -100], last: 'Gate Gap Wall' },
+  chant: { want: 5, r: 205, n: 7, chest: [0, -95], last: 'Pen Drums Yard' },
+  sleeper: { want: 4, r: 170, n: 1, chest: [0, -100], last: 'Snore Rest Hollow' },
+  cart: { want: 5, r: 160, n: 5, chest: [0, 45], last: 'Crossing Halt Mile' },
+  den: { want: 5, r: 165, n: 6, chest: [0, -55], last: 'Den Lair Howl' },
+  shrine: { want: 4, r: 165, n: 4, calm: true, chest: [-75, 50], last: 'Stones Shrine Altar' },
+  stag: { want: 3, r: 160, n: 1, calm: true, last: 'Glade Meadow Lea' },
+  ruin: { want: 3, r: 200, chest: [0, 0], last: 'Hall Tower Rise' },
+  farm: { want: 3, r: 190, calm: true, last: 'Farm Acre Croft' },
+  glade: { want: 2, r: 165, calm: true, last: 'Rest Seat Clearing' },
+  nook: { want: 5, r: 120, calm: true, chest: [0, 0], last: 'End Corner Nook' },
+};
 // The four countries of the land: how readily woods (wood) and rocks (rock) grow there; less is more.
 export const COUNTRY = [
   { n: 'The Near Fields', wood: 0.63, rock: 0.76 },
@@ -44,14 +68,13 @@ export const COUNTRY = [
   { n: 'The Stone Barrens', wood: 0.7, rock: 0.55 },
   { n: 'The Ash Heath', wood: 0.66, rock: 0.64 },
 ];
-const FIRST = 'Briar Crow Ember Moss Wolf Thistle Split Grey Fallow Bramble Rook Cinder'.split(' '),
-  LAST = 'Post Hollow Watch Rise Stand Den Cross Bank'.split(' ');
+const FIRST = 'Briar Crow Ember Moss Wolf Thistle Split Grey Fallow Bramble Rook Cinder'.split(' ');
 
 /** @typedef {{ x: number, y: number }} Spot */
 /**
  * A place worth stopping for. r: how far round it the ground is clear.
  * @typedef {{ x: number, y: number, k: string, name: string, r: number, i: number, links: number[],
- *   far?: boolean }} Site
+ *   far?: boolean, across?: boolean, goal?: Spot }} Site
  */
 
 // ---------- noise ----------
@@ -167,11 +190,14 @@ export function makeLand(seed) {
 
   // 3. The ground at each place, the roads between them, and grass beside the roads.
   for (const s of sites) {
-    const ground =
-      s.k === 'camp' ? K.bare : s.k === 'keep' || s.k === 'village' ? K.paved : K.grass;
+    const ground = LIVED.has(s.k)
+      ? K.bare
+      : s.k === 'keep' || s.k === 'village'
+        ? K.paved
+        : K.grass;
     round(s.x, s.y, s.r + 40, (c, r, d) => {
       const rim = s.r - 45 + verge(c * DCELL * 3, r * DCELL * 3) * 90;
-      if (d < rim) set(c, r, d < rim * (s.k === 'camp' ? 0.62 : 0.8) ? ground : K.grass);
+      if (d < rim) set(c, r, d < rim * (LIVED.has(s.k) ? 0.62 : 0.8) ? ground : K.grass);
     });
   }
   for (const p of paths) {
@@ -206,16 +232,40 @@ export function makeLand(seed) {
       kind[i] = country[i] > 1 ? K.rock : K.wood;
     }
 
-  // 6. As a battle's map.
+  // 6. Where each stag leads: grass 18 to 30 squares' walk off, at no other place.
+  for (const s of sites) {
+    if (s.k !== 'stag') continue;
+    const at = Math.floor(s.y / DCELL) * cols + Math.floor(s.x / DCELL),
+      far = new Map([[at, 0]]),
+      list = /** @type {Spot[]} */ ([]);
+    for (const [i, d] of far) {
+      const p = { x: ((i % cols) + 0.5) * DCELL, y: (Math.floor(i / cols) + 0.5) * DCELL };
+      if (d >= 18 && kind[i] === K.grass)
+        if (sites.every(o => Math.hypot(o.x - p.x, o.y - p.y) > o.r + 40)) list.push(p);
+      if (d < 30)
+        for (const j of [i - 1, i + 1, i - cols, i + cols])
+          if (grid[j] && met[j] && !far.has(j)) far.set(j, d + 1);
+    }
+    // (the further of a few, so that it is a walk)
+    s.goal = [0, 1, 2]
+      .map(() => list[Math.floor(rnd() * list.length)])
+      .filter(Boolean)
+      .sort((p, q) => Math.hypot(q.x - s.x, q.y - s.y) - Math.hypot(p.x - s.x, p.y - s.y))[0];
+  }
+
+  // 7. As a battle's map.
   const camps = sites
-      .filter(s => s.k === 'camp' || s.far)
+      .filter(s => s.far || LANDPLACES[s.k]?.n)
       .map((s, i) => ({
         name: s.name,
         x: s.x,
         // (the chief walks a round of 600 to the south of his post: js/mistfoes.js)
         y: s.k === 'keep' ? s.y - 300 : s.y,
-        n: s.k === 'keep' ? 14 : s.far ? 16 : 8 + Math.floor(rnd() * 7),
+        // (twice what stays: a battle halves them for a party of three, and js/biglandplaces.js
+        // then takes those the place needs)
+        n: s.k === 'keep' ? 14 : s.far ? 16 : 2 * /** @type {number} */ (LANDPLACES[s.k].n) + 2,
         i,
+        site: s.i,
         freed: false,
         cheer: 0,
         ...(s.k === 'keep' ? { boss: 1 } : {}),
@@ -344,41 +394,61 @@ function walkAlong(pts, step, fn) {
   }
 }
 
-// What each place is. A dead end is a nook with something in it; where several ways meet there may
-// be a ruin, a farm or a quiet glade; the rest are camps, never right by the gate.
+// Where monsters live the ground is trodden bare.
+const LIVED = new Set(['camp', 'store', 'chant', 'gap']);
+/** Whether places a and b lie side by side: a path joins them, or it is not far.
+ * @param {Site} a @param {Site} b */
+export const sideBySide = (a, b) =>
+  a !== b && (a.links.includes(b.i) || Math.hypot(a.x - b.x, a.y - b.y) < LAND.apart);
+// What each place is. The kinds take turns, the one furthest behind its share first, and none may
+// lie beside another of its own. Dead ends are quiet; near the gate nothing waits for anyone.
 /** @param {Site[]} sites @param {() => number} rnd @param {Uint8Array} country @param {number} cols */
 function settle(sites, rnd, country, cols) {
-  const free = sites.filter(s => !s.k),
-    names = FIRST.flatMap(a => LAST.map(b => a + ' ' + b));
-  for (let i = names.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [names[i], names[j]] = [names[j], names[i]];
-  }
-  const be = (
-    /** @type {Site} */ s,
-    /** @type {string} */ k,
-    /** @type {number} */ r,
-    name = '',
-  ) => {
-    s.k = k;
-    s.r = r;
-    s.name = name || /** @type {string} */ (names.pop());
-  };
-  const calm = (/** @type {Site} */ s) => Math.hypot(s.x - sites[0].x, s.y - sites[0].y) < 800;
+  const free = sites.filter(s => !s.k).sort((a, b) => dice(a) - dice(b)),
+    had = /** @type {Record<string, number>} */ ({}),
+    named = new Set(),
+    home = (/** @type {Site} */ s) =>
+      country[Math.floor(s.y / DCELL) * cols + Math.floor(s.x / DCELL)],
+    calm = (/** @type {Site} */ s) => Math.hypot(s.x - sites[0].x, s.y - sites[0].y) < 800,
+    // Where a kind belongs: nooks at dead ends, farms in the fields, ambushes and gaps on a way
+    // through, stags and dens where there are trees or rocks.
+    fits = (/** @type {Site} */ s, /** @type {string} */ k) =>
+      calm(s) && !LANDPLACES[k].calm
+        ? false
+        : k === 'nook'
+          ? s.links.length === 1
+          : k === 'ambush' || k === 'gap'
+            ? s.links.length > 1
+            : k === 'farm'
+              ? home(s) === 0
+              : k === 'stag'
+                ? home(s) !== 3
+                : true;
   for (const s of free) {
-    const home = country[Math.floor(s.y / DCELL) * cols + Math.floor(s.x / DCELL)];
-    if (s.links.length === 1 && rnd() < 0.75) be(s, 'nook', 120);
-    else if (calm(s)) be(s, home ? 'glade' : 'farm', 190);
+    const near = sites.filter(o => o.k && sideBySide(s, o)).map(o => o.k),
+      list = Object.keys(LANDPLACES).filter(k => fits(s, k) && !near.includes(k)),
+      due = (/** @type {string} */ k) => ((had[k] || 0) + rnd() * 0.9) / LANDPLACES[k].want,
+      k = list.map(k => ({ k, d: due(k) })).sort((a, b) => a.d - b.d)[0]?.k || 'glade';
+    had[k] = (had[k] || 0) + 1;
+    s.k = k;
+    s.r = LANDPLACES[k].r;
+    const last = LANDPLACES[k].last.split(' ');
+    do s.name = FIRST[Math.floor(rnd() * FIRST.length)] + ' ' + last[Math.floor(rnd() * 3)];
+    while (named.has(s.name) && named.size < 400);
+    named.add(s.name);
+    // Whether its ways run more from side to side than up and down (a wall stands across them).
+    const run = (/** @type {'x' | 'y'} */ d) =>
+      s.links.reduce((n, i) => n + Math.abs(sites[i][d] - s[d]), 0);
+    s.across = run('x') > run('y');
   }
-  const rest = free.filter(s => !s.k).sort((a, b) => dice(a) - dice(b));
-  rest.forEach((s, i) => {
-    const home = country[Math.floor(s.y / DCELL) * cols + Math.floor(s.x / DCELL)];
-    if (i < LAND.camps - 3) be(s, 'camp', 205);
-    else if (i % 3 === 0) be(s, home ? 'ruin' : 'farm', 200);
-    else if (i % 3 === 1) be(s, 'ruin', 200);
-    else be(s, 'glade', 165);
-  });
 }
+/** Where the chest of place s stands. @param {Site} s @returns {Spot | null} */
+export const chestAt = s => {
+  if (s.k === 'stag') return s.goal || null;
+  const [x, y] = LANDPLACES[s.k]?.chest || (s.far ? [0, 65] : [NaN, 0]);
+  if (Number.isNaN(x)) return null;
+  return s.k === 'gap' && s.across ? { x: s.x + y, y: s.y } : { x: s.x + x, y: s.y + y };
+};
 const dice = (/** @type {Site} */ s) => (Math.sin(s.x * 12.9898 + s.y * 78.233) * 43758.5453) % 1;
 
 // ---------- what is built ----------
@@ -414,7 +484,88 @@ function build(s, { rnd, set, props }) {
           set(c + x, r + y, wall && !gap && (corner || rnd() > broken) ? K.ruin : K.paved, 1);
         }
     };
-  if (s.k === 'camp') {
+  // Rocks (or whatever k is) in a bow round the north of the place.
+  const bow = (/** @type {number} */ k, /** @type {number} */ far, /** @type {number} */ wide) => {
+    for (let a = -wide; a <= wide; a += 0.12)
+      set(
+        Math.floor((s.x + Math.sin(a) * far) / DCELL),
+        Math.floor((s.y - Math.cos(a) * far) / DCELL),
+        k,
+        1,
+      );
+  };
+  // A cart that will go no further: its boards, a wheel, and what was on it.
+  const cart = () => {
+    put('beam', 0, 0, 0.25, 0.9);
+    put('beam', 6, 16, 0.32, 0.9);
+    put('log', 46, 12, 1.4, 0.7);
+    put('crate', -34, -6, 0.5, 0.9);
+    put('crate', 26, -20, 1.1, 0.75);
+  };
+  if (s.k === 'ambush') {
+    cart();
+    // Young trees on both sides: what waits there is not seen until it jumps.
+    for (const side of [-1, 1])
+      for (let i = 0; i < 7; i++)
+        put(
+          'tree',
+          side * (72 + rnd() * 46),
+          -95 + i * 30 + rnd() * 14,
+          rnd() * 6,
+          0.5 + rnd() * 0.3,
+        );
+  } else if (s.k === 'cart') {
+    cart();
+    put('crate', -70, 30, 0.2, 0.7);
+    put('rubble', 60, 50, 1, 0.7);
+  } else if (s.k === 'gap') {
+    // A wall across the way, with one gap in it, thicker beside the gap and at its ends.
+    for (let i = -7; i <= 7; i++)
+      for (let j = -1; j <= 1; j++) {
+        const at = Math.abs(i);
+        if (at < 2 || (j && at !== 2 && at !== 7)) continue;
+        if (s.across) set(c0 + j, r0 + i, K.ruin, 1);
+        else set(c0 + i, r0 + j, K.ruin, 1);
+      }
+    const [x, y] = s.across ? [-150, 60] : [60, -150];
+    put('hut', x, y, rnd() * 6, 1);
+    put('crate', s.across ? -120 : -70, s.across ? -70 : -120);
+  } else if (s.k === 'chant') {
+    // A pen of stakes, open only at the back, with room to walk round it.
+    for (let y = -8; y <= -1; y++)
+      for (let x = -4; x <= 4; x++) {
+        const pen = y >= -6 && Math.abs(x) <= 3,
+          wall = pen && (Math.abs(x) === 3 || y === -1 || (y === -6 && Math.abs(x) > 1));
+        set(c0 + x, r0 + y, wall ? K.stake : K.bare, 1);
+      }
+    put('hut', -150, -40, 1, 1);
+    put('log', 60, 90, 0.4);
+  } else if (s.k === 'sleeper') {
+    bow(K.rock, 140, 1.5);
+    for (let i = 0; i < 6; i++)
+      put('rubble', (rnd() - 0.5) * 190, (rnd() - 0.3) * 150, rnd() * 6, 0.6 + rnd() * 0.5);
+    put('beam', 70, -20, 1, 0.8);
+  } else if (s.k === 'den') {
+    bow(K.rock, 120, 1.25);
+    for (let i = 0; i < 9; i++)
+      put('pebble', (rnd() - 0.5) * 150, (rnd() - 0.6) * 130, rnd() * 6, 0.5 + rnd() * 0.5);
+  } else if (s.k === 'shrine') {
+    for (const a of [-1, -0.35, 0.35, 1])
+      set(
+        Math.floor((s.x + Math.sin(a) * 120) / DCELL),
+        Math.floor((s.y - Math.cos(a) * 105) / DCELL),
+        K.stone,
+        1,
+      );
+    set(c0, r0 - 1, K.ruin, 1);
+    put('broken', -90, -10, 0, 1.2);
+    put('column', 95, -10, 0, 1.4);
+    for (const x of [-34, 34]) put('glow', x, -14, 0, 1);
+  } else if (s.k === 'stag') {
+    for (let i = 0; i < 6; i++)
+      put('tree', Math.cos(i * 1.1) * 125, Math.sin(i * 1.1) * 110, i, 0.4 + rnd() * 0.3);
+    for (let i = 0; i < 5; i++) put('pebble', (rnd() - 0.5) * 160, (rnd() - 0.5) * 130, i, 0.6);
+  } else if (s.k === 'camp' || s.k === 'store') {
     // A row of stakes behind them, a lean-to, and what they carried off.
     const turn = Math.PI * (1.15 + rnd() * 0.7);
     for (let a = -0.8; a <= 0.8; a += 0.13)
@@ -433,6 +584,16 @@ function build(s, { rnd, set, props }) {
     put('crate', Math.cos(turn) * 120 + 34, Math.sin(turn) * 120 + 10, rnd() * 6, 0.8);
     put('log', -34, 6, 0.3 + rnd());
     put('log', 44, -4, 1.9 + rnd());
+    // (kegs and boxes piled high: whatever bursts here bursts among them)
+    if (s.k === 'store')
+      for (const [x, y] of [
+        [-62, 44],
+        [-34, 60],
+        [70, 50],
+        [84, 22],
+        [-90, 18],
+      ])
+        put('crate', x, y, rnd() * 6, 0.65 + rnd() * 0.3);
   } else if (s.k === 'ruin') {
     house(c0 - 5, r0 - 5, 6 + Math.floor(rnd() * 3), 5, 0.35);
     if (rnd() < 0.7) house(c0 + 1, r0 + 2, 5, 4, 0.5);

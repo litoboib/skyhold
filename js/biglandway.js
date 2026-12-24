@@ -10,7 +10,8 @@ import { RUN, S, fresh, setS } from './core.js';
 import { second, store } from './platform.js';
 import { summonOne } from './units.js';
 import { byItself } from './tripmind.js';
-import { makeLand } from './bigland.js';
+import { chestAt, makeLand } from './bigland.js';
+import { castPlaces, placesStep } from './biglandplaces.js';
 
 const HOOD = 10, // squares along each side of a neighbourhood
   AHEAD = 3, // neighbourhoods looked at square by square
@@ -285,14 +286,19 @@ export function landWalls(r) {
     if (dWalk(g.x, g.y)) g.good = { x: g.x, y: g.y };
     else if (g.good) {
       Object.assign(g, g.good);
-      if (!g.aggro) dMoveTo(g, g.hx, g.hy, g.spd * 0.6, Math.min(0.05, r.t - (g.stepT ?? r.t)));
+      if (!g.aggro && g.spd)
+        dMoveTo(g, g.hx, g.hy, g.spd * 0.6, Math.min(0.05, r.t - (g.stepT ?? r.t)));
     }
     g.stepT = r.t;
   }
 }
 let next = 0;
 on('mist:step', () => {
-  if (R?.map.land) landWalls(R);
+  if (R?.map.land) {
+    landWalls(R);
+    placesStep(R, Math.min(0.05, Math.max(0, R.t - (R.map.land.t ?? R.t))));
+    R.map.land.t = R.t;
+  }
   if (!R?.map.land || (R.t < next && R.t > next - 5)) return;
   next = R.t + REST.every;
   landRest(R);
@@ -325,15 +331,20 @@ export function startBigLand(seed = 1) {
   } finally {
     TRIAL.land = null;
   }
-  // The caches: one in every camp (js/mist.js), and one wherever a way ends.
+  // The chests: a camp's own (js/mist.js) where that kind of place keeps it, and one more in every
+  // ruin and at every dead end.
   const { land } = R.map;
-  land.sites.forEach((/** @type {any} */ s, /** @type {number} */ i) => {
-    if (s.k === 'nook' || s.k === 'ruin')
-      R.map.chests.push({ x: s.x, y: s.y, open: false, site: i });
+  R.map.camps.forEach((/** @type {any} */ k, /** @type {number} */ i) => {
+    k.name = land.names[i];
+    const at = chestAt(land.sites[k.site]);
+    if (at) Object.assign(R.map.chests[i], dSnap(at.x, at.y) || at);
   });
-  R.map.camps.forEach((/** @type {any} */ k, /** @type {number} */ i) => (k.name = land.names[i]));
+  for (const s of land.sites)
+    if (s.k === 'nook' || s.k === 'ruin')
+      R.map.chests.push({ x: s.x, y: s.y, open: false, site: s.i });
+  castPlaces(R);
   // (a pack is set round its camp without a look at what stands there)
-  for (const g of R.gobs) {
+  for (const g of [...R.gobs, ...[...land.hidden.values()].flat()]) {
     const at = dSnap(g.x, g.y, false),
       home = dSnap(g.hx, g.hy, false);
     if (at) Object.assign(g, at);

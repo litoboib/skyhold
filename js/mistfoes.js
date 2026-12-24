@@ -83,7 +83,9 @@ export function dispatchHunt(r, alive, count) {
 
 // How far from its post a guard follows the party. It wakes for a champion a little further in
 // than where it gives up, or it would wake and give up over and over at the edge.
-const ground = g => (scout(g) ? 330 : 225);
+// (On the trial land, js/biglandplaces.js, g.ear is one of its own, and g.post keeps it from
+// strolling over to the chest.)
+const ground = g => g.ear ?? (scout(g) ? 330 : 225);
 const EDGE = 20;
 /** Whether champion u has come far enough into guard g's ground to wake it (outside the Mist, and
  * for bosses, always). */
@@ -105,7 +107,7 @@ function patrol(r, g, dt) {
   }
   if (dt <= 0) return;
   const site = r.map.chests?.[g.camp];
-  const guard = !roams && site && !site.open;
+  const guard = !roams && !g.post && site && !site.open;
   const angle = r.t * (roams ? 0.52 : 0.27) + g.hx * 0.1 + g.hy * 0.035;
   const x = g.hx + (guard ? (site.x - g.hx) * 0.52 : 0) + Math.cos(angle) * (roams ? 69 : 15);
   const y = g.hy + (guard ? (site.y - g.hy) * 0.52 : 0) + Math.sin(angle) * (roams ? 48 : 12);

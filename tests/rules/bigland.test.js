@@ -48,14 +48,32 @@ module.exports = {
             }
           for (const s of [...m.land.sites, ...m.camps])
             if (s.k !== 'ring' && !met[at(s)]) out.push(`${seed}: ${s.name}`);
-          // The cache of a camp lies 65 south of it (js/mist.js).
-          for (const k of m.camps)
-            if (!met[at({ x: k.x, y: k.y + 65 })]) out.push(`${seed}: the cache at ${k.name}`);
+          for (const s of m.land.sites) {
+            const c = chestAt(s);
+            if (c && !met[at(c)]) out.push(`${seed}: the chest at ${s.name}, a ${s.k}`);
+            if (s.k === 'stag' && !s.goal) out.push(`${seed}: ${s.name} leads nowhere`);
+          }
           if (m.camps.length < 30) out.push(`${seed}: only ${m.camps.length} camps`);
         }
         return out;
       });
       eq(bad, [], 'out of reach');
+    }),
+  'there are many kinds of place, and none lies beside another of its own': () =>
+    land('kinds', async game => {
+      const bad = await game.evaluate(() => {
+        const out = [];
+        for (let seed = 1; seed <= 12; seed++) {
+          const { sites } = makeLand(seed).land,
+            kinds = new Set(sites.map(s => s.k));
+          for (const k in LANDPLACES) if (!kinds.has(k)) out.push(`${seed}: no ${k}`);
+          for (const a of sites)
+            for (const b of sites)
+              if (a.i < b.i && a.k === b.k && sideBySide(a, b)) out.push(`${seed}: two of ${a.k}`);
+        }
+        return out;
+      });
+      eq(bad, [], 'kinds');
     }),
   'a way is found to every place, and no search looks at the whole land': () =>
     land('way', async game => {
@@ -130,11 +148,98 @@ module.exports = {
         startDungeon(1, { fed: 1 });
         const mist = top(R.gobs);
         startBigLand(1);
-        return [mist, top([...R.gobs, ...[...R.map.land.asleep.values()].flat()])];
+        const all = [R.map.land.asleep, R.map.land.hidden].flatMap(m => [...m.values()].flat());
+        // (a sleeper, one alone at its place, is held against the chiefs)
+        return [mist, top([...R.gobs, ...all].map(g => ({ ...g, boss: g.boss || g.elite })))];
       });
       big.forEach((kind, i) =>
         kind.forEach((n, j) => ok(n <= mist[i][j] * 1.0001, `${n} is over ${mist[i][j]}`)),
       );
+    }),
+  'each kind of place plays its own way': () =>
+    land('play', async game => {
+      const r = await game.evaluate(() => {
+        // A party nobody can hurt, set down near a place of one kind; then the time it is given.
+        const go = (kind, far, fn, night = false) => {
+            const r = startBigLand(1),
+              m = r.map,
+              i = m.camps.findIndex(k => m.land.sites[k.site].k === kind),
+              s = m.land.sites[m.camps[i].site];
+            if (night) r.t = r.mist.hour * 13;
+            r.mist.rollAt = 1e9; // (no hunters of the Mist's own)
+            const to = (p, d) =>
+              r.units.forEach((u, n) => {
+                const q = dSnap(p.x + n * 12, p.y + d);
+                Object.assign(u, { ...q, home: null, hp: 1e7, max: 1e7, hunger: 100 });
+              });
+            const run = secs => {
+              for (let t = 0; t < secs; t += 0.05) raidStep(0.05);
+            };
+            to(s, far);
+            landRest(r);
+            run(0.3);
+            return fn({
+              r,
+              m,
+              s,
+              to,
+              run,
+              all: () => r.gobs.filter(g => g.camp === i && !g.dead),
+              said: () => r.mist.log.map(l => l.text).join(' | '),
+            });
+          },
+          out = {};
+        go('ambush', 260, ({ s, to, run, all }) => {
+          out.unseen = all().length;
+          to(s, 60);
+          run(0.3);
+          out.sprung = all().filter(g => g.aggro).length;
+        });
+        go('sleeper', 150, ({ r, m, s, to, run, all }) => {
+          run(3);
+          out.asleep = !all()[0].aggro;
+          to(s, 20);
+          run(0.3);
+          out.woken = all()[0].aggro;
+        });
+        for (const night of [false, true])
+          go(
+            'den',
+            500,
+            ({ run, all }) => (run(0.3), (out[night ? 'dark' : 'day'] = all().length)),
+            night,
+          );
+        go('shrine', 40, ({ r }) => (out.shown = r.fog.seen.filter(Boolean).length));
+        go('chant', 100, ({ r, run }) => {
+          for (const g of r.gobs) g.hp = g.max = 1e7;
+          run(8);
+          out.sung = r.sung || 0;
+        });
+        go('cart', 120, ({ r, run, all }) => {
+          for (const g of r.gobs) g.hp = g.max = 1e7;
+          const thief = all().find(g => g.thief),
+            at = { x: thief.x, y: thief.y };
+          run(5);
+          out.ran = rdist(thief, at);
+        });
+        go('stag', 200, ({ r, s, to, run, all, said }) => {
+          const stag = all()[0];
+          for (let i = 0; i < 40 && all().length; i++) {
+            to(stag, 120);
+            run(1.5);
+          }
+          out.led = rdist(stag, s.goal);
+          out.words = said();
+        });
+        return out;
+      });
+      eq([r.unseen, r.sprung], [0, 6], 'an ambush: seen before, and sprung');
+      eq([r.asleep, r.woken], [true, true], 'the sleeper sleeps, and wakes');
+      eq([r.day, r.dark], [1, 6], 'wolves at the den by day, by night');
+      ok(r.shown > 2000, `the stones showed ${r.shown} squares`);
+      ok(r.sung > 0, 'a chant from the pen');
+      ok(r.ran > 200, `the thief ran ${Math.round(r.ran)}`);
+      ok(r.led < 45, `the stag stopped ${Math.round(r.led)} from the chest: ${r.words}`);
     }),
   'nothing done there is written to the phone': () =>
     land('unsaved', async game => {
