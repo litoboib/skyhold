@@ -34,7 +34,7 @@ const face = (/** @type {NonNullable<ReturnType<typeof askView>>} */ v) =>
     )
     .join(
       '',
-    )}</div><footer><span class="fwait"><i><i></i></i><small></small></span><button type="button" data-ans="leave">${t('find.leave')}</button></footer></div><button type="button" class="fx" data-ans="aside" aria-label="${t('find.later')}" title="${t('find.later')}">✕</button>`;
+    )}</div><footer><span class="fwait"><i><i></i></i><small></small></span>${v.kind === 'vein' ? '' : `<button type="button" data-ans="leave">${t('find.leave')}</button>`}</footer></div><button type="button" class="fx" data-ans="aside" aria-label="${t('find.later')}" title="${t('find.later')}">✕</button>`;
 const outcome = () =>
   `<div class="fbody ftold"><p>${told}</p><footer><button type="button" class="go" data-ans="done">${t('trip.done')}</button></footer></div>`;
 

@@ -294,7 +294,7 @@ const ANSWERS = {
   },
   job: r =>
     jobChoices(r).map((/** @type {any} */ c) =>
-      answer(c.k, c.label, c.why || t(c.danger ? 'find.job.hunters' : 'find.safe'), {
+      answer(c.k, c.label, c.why || c.sub, {
         danger: c.danger,
         off: !!c.why,
       }),
@@ -311,7 +311,7 @@ export function askView(/** @type {any} */ r) {
     kind: job ? 'job.' + c.kind : a.kind,
     title: job ? c.title : t('find.title.' + a.kind),
     text: job
-      ? t('job.here.' + c.kind)
+      ? t('job.ask.' + c.kind)
       : t(a.kind === 'vein' && a.step ? 'find.more.vein' : 'find.text.' + a.kind, { n }),
     /** @type {Answer[]} */
     answers: ANSWERS[a.kind](r, a),
@@ -426,6 +426,7 @@ export function askChoose(/** @type {any} */ r, /** @type {string} */ k) {
         )
       )
         return false;
+      note(r, t('find.job.chose', { title: v.title, what: q?.label || '' }));
       shut(r);
     } else DO[k](r, a, seededRng(a.seed + 7919 * (a.step + 1))());
   }

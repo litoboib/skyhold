@@ -83,7 +83,8 @@ export function jobChoices(r) {
   if (!c || r.over || c.done || c.hold || c.action) return [];
   return choices[c.kind].map(k => ({
     k,
-    label: t('job.act.' + k, { n: TRIP.part }),
+    label: t('job.act.' + k),
+    sub: t('job.act.' + k + '.why', { n: TRIP.part, pay: c.reward }),
     danger: calls.includes(k),
     why:
       k === 'barter' && r.mist.wood < 3
@@ -101,8 +102,6 @@ export function contractView(r) {
     (8 + Math.round((Math.atan2(c.y - r.lead.y, c.x - r.lead.x) * 4) / Math.PI)) % 8
   ];
   const nearby = c.hold ? holding(r, c) : d <= 80;
-  const actions =
-    r.speed && !c.done && !c.hold && nearby && !r.mist.sleepUntil ? choices[c.kind] : [];
   const hint = c.done
     ? t('job.return', { n: c.reward })
     : !nearby
@@ -115,7 +114,6 @@ export function contractView(r) {
     hint,
     x: c.x,
     y: c.y,
-    choices: actions.map(k => t('job.act.' + k, { n: TRIP.part })),
     done: c.done,
   };
 }

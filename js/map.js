@@ -360,8 +360,8 @@ export function mistOffer() {
         ? `<p class="tired">${t(hungry < lasts ? 'map.mist.foodThin' : 'map.mist.foodLow', { day: plan.fed + 1, hours: lasts })}</p>`
         : '';
   return box(`<div class="mistChoices">
-        <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
         <p><b>${t('far.label')}</b> · ${t('far.tip')}</p>${farHtml(plan.far)}
+        <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
         <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
         <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>

@@ -25,6 +25,7 @@
   position: fixed;
   inset: 0;
   z-index: 61;
+  width: min(92vw, 540px);
 }
 #finddlg .findpic {
   flex: 0 0 34%;

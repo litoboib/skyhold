@@ -576,20 +576,29 @@ module.exports = Object.fromEntries([
       }),
   ],
   [
-    'contract buttons hold their words between the notch and the skills, a champion picked',
+    'the card of a find or a job holds its words and its buttons, in the largest text',
     () =>
       withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
         await newGame(page, 4);
         await edges(page, NOTCH);
-        await page.evaluate(() => startDungeon(1, true));
-        for (const kind of ['rescue', 'relic', 'trade']) {
+        await page.evaluate(() => {
+          startDungeon(1, true);
+          R.gobs.length = 0; // (nothing to fight: the card stays)
+          document.documentElement.style.setProperty('--ts', '1.3');
+        });
+        for (const kind of ['vein', 'box', 'camp', 'rescue', 'relic', 'trade', 'defend']) {
           const bad = await page.evaluate(kind => {
+            const m = R.mist,
+              { x, y } = R.lead,
+              job = !(kind in FINDS);
             R.speed = 1;
-            R.mist.contract = { kind, title: 'The long road', x: R.lead.x, y: R.lead.y, reward: 3 };
-            raidSelect(R.units[0]);
+            m.wood = 3;
+            m.contract = job ? { kind, title: 'The long road', x, y, reward: 100 } : null;
+            const until = R.t + 300;
+            m.ask = { kind: job ? 'job' : kind, x, y, from: { x, y }, seed: 1, step: 1, until };
             raidHud();
-            const wheel = byId('rwheel').getBoundingClientRect(),
-              all = [...document.querySelectorAll('#rcontract button')];
+            const all = [...document.querySelectorAll('#finddlg button')],
+              box = byId('finddlg').getBoundingClientRect();
             const out = all
               .filter(b => {
                 const r = b.getBoundingClientRect();
@@ -598,14 +607,21 @@ module.exports = Object.fromEntries([
                   b.scrollHeight > b.clientHeight ||
                   r.height < 40 ||
                   r.left < 0 ||
-                  r.right > wheel.left
+                  r.right > innerWidth ||
+                  r.top < 0 ||
+                  r.bottom > innerHeight ||
+                  document
+                    .elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+                    ?.closest('button') !== b
                 );
               })
               .map(b => b.textContent);
+            m.ask = null;
+            raidHud();
             R.speed = 0;
-            return [all.length, out];
+            return [all.length >= 3, out, box.height <= innerHeight];
           }, kind);
-          eq(bad, [2, []], kind);
+          eq(bad, [true, [], true], kind);
         }
       }),
   ],
