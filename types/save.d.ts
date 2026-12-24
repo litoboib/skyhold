@@ -241,8 +241,10 @@ interface MistFinds {
     camp?: number;
     pack?: number;
   } | null;
-  /** seconds of play before they may ask again */
+  /** seconds of play before they may ask again; below nothing, how long they have looked */
   askIn?: number;
+  /** the kind they asked about last */
+  last?: string;
   /** questions so far, and those answered */
   met?: number;
   answered?: number;

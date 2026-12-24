@@ -18,13 +18,22 @@ const setOut = async (game, pack = {}) => {
     on('ready', () => {
       const r = trip();
       for (const g of r.gobs) Object.assign(g, { aggro: false, hunting: false, returning: false });
-      Object.assign(r.mist, { ask: null, askIn: 0, sleepUntil: 0, hunt: 1e9, rollAt: 1e9 });
+      Object.assign(r.mist, {
+        ask: null,
+        last: null,
+        askIn: 0,
+        sleepUntil: 0,
+        hunt: 1e9,
+        rollAt: 1e9,
+      });
       return r;
     });
     on('ask', (kind, seed) => {
       const r = ready(),
         m = r.mist;
-      m.fatigue = 60;
+      // (Tired, and with room in the pack: else they would not ask about a camp or a box.)
+      Object.assign(m, { fatigue: 60, wood: 0, stone: 0, herbs: 0, ore: 0 });
+      m.boxes = (m.boxes || []).slice(0, 1);
       m.camp = null;
       const f = { kind, x: r.lead.x, y: r.lead.y, day: 0, seed };
       if (kind === 'pack') {
@@ -164,6 +173,42 @@ module.exports = {
       ok(
         r.drawn.includes('packcreep0') && r.drawn.includes('packcreep4'),
         'both outcomes seen: ' + r.drawn,
+      );
+    }),
+
+  'they ask only where there is a choice, and not about the same thing twice running': () =>
+    withGame({ seed: 'choice' }, async game => {
+      await setOut(game);
+      const r = await game.evaluate(() => {
+        const run = ready(),
+          m = run.mist,
+          lie = kind => (m.finds = [{ kind, x: run.lead.x, y: run.lead.y, day: 0, seed: 5 }]),
+          near = () => findsNow(run).length,
+          out = {};
+        Object.assign(m, { fatigue: 60, wood: 0, stone: 0, herbs: 0, ore: 0, boxes: [] });
+        lie('box');
+        out.box = near();
+        m.boxes = Array(9).fill(1);
+        out.boxFull = near();
+        m.boxes = [];
+        m.herbs = 500;
+        lie('camp');
+        out.campFull = near();
+        m.herbs = 0;
+        out.camp = near();
+        m.fatigue = 10;
+        out.rested = near();
+        lie('vein');
+        m.last = 'vein';
+        out.again = near();
+        m.askIn = -ASK.same * 60;
+        out.later = near();
+        return out;
+      });
+      eq(
+        r,
+        { box: 1, boxFull: 0, campFull: 0, camp: 1, rested: 0, again: 0, later: 1 },
+        'finds they could ask about',
       );
     }),
 

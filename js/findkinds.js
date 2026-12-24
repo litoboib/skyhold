@@ -9,6 +9,7 @@ export const ASK = {
   first: [4, 8], // minutes after setting out before the first question
   again: [13, 17], // minutes from one question to the next: about 3 a day...
   rest: 6, // ...and never sooner than this after the last one is closed
+  same: 10, // minutes more before the same kind of find comes twice running
   each: 4, // finds dealt over each quarter of the land for each day of the trip
   see: 70, // they notice one from this near...
   leave: 260, // ...and the question is over once the player leads them this far from it

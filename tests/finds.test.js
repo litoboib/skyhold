@@ -20,7 +20,12 @@ const find = (page, kind) =>
   page.evaluate(kind => {
     const r = trip(),
       { x, y } = r.lead;
-    Object.assign(r.mist, { ask: null, askIn: 0, finds: [{ kind, x, y, day: 0, seed: 5 }] });
+    Object.assign(r.mist, {
+      ask: null,
+      last: null,
+      askIn: 0,
+      finds: [{ kind, x, y, day: 0, seed: 5 }],
+    });
     tickFinds(r, 0.05);
   }, kind);
 

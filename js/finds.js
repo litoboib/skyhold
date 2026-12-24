@@ -105,7 +105,11 @@ function standOff(/** @type {any} */ r, /** @type {any[]} */ p) {
 // Where the party goes to ask about find f now, or null while it cannot be found.
 function spot(/** @type {any} */ r, /** @type {Find} */ f) {
   if (f.day * 24 > hoursOut(r)) return null;
-  // (Only where both answers mean something: tired enough to sleep, and room for the wood.)
+  // (Not the same thing twice running, unless nothing else has come for a while.)
+  if (f.kind === r.mist.last && r.mist.askIn > -ASK.same * 60) return null;
+  // Only where both answers mean something: tired enough to sleep, and room for the wood; room for
+  // the strongbox.
+  if (f.kind === 'box' && room(r, FINDS.box.weighs) < FINDS.box.weighs) return null;
   const C = FINDS.camp;
   if (
     f.kind === 'camp' &&
@@ -139,6 +143,7 @@ function open(/** @type {any} */ r, /** @type {any} */ a) {
   m.ask = { step: 0, ...a, until: r.t + ASK.wait * m.hour };
   m.askIn = between(ASK.again, seededRng(a.seed + 1)());
   m.met = (m.met || 0) + 1;
+  m.last = a.kind;
   if (m.auto) r.dest = null;
   note(r, t('find.met.' + (a.kind === 'job' ? 'job' : a.kind), { title: m.contract?.title || '' }));
   save();
@@ -158,7 +163,8 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
   const m = r.mist,
     a = m.ask,
     L = r.lead;
-  if (m.askIn > 0) m.askIn -= m.sleepUntil ? dt / TRIP.sleepSpeed : dt;
+  // (Below nothing it goes on: how long they have looked for something.)
+  m.askIn = (m.askIn || 0) - (m.sleepUntil ? dt / TRIP.sleepSpeed : dt);
   const fight = r.gobs.some((/** @type {any} */ g) => g.aggro && !g.dead);
   if (a) {
     // (Woken by something else, or killed: there is nobody left to creep past.)
