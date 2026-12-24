@@ -184,9 +184,12 @@ module.exports = {
           UI.utab = 'skills';
           draw();
           const pics = document.querySelectorAll('#units td .iart').length;
-          return [names, pics, /4 of up to 4 skills/.test(text())];
+          const all = /of up to 4 skills/.test(text());
+          Object.assign(S.champs[0], { star: 2, sskills: ['Slow', 'Hex'] });
+          draw();
+          return [names, pics, all, /2 of up to 4 skills/.test(text())];
         });
-        eq(r, [true, 4, true], 'named, pictured, counted');
+        eq(r, [true, 4, false, true], 'named, pictured; more to learn only for one who knows 2');
         ok(await page.locator('#units').isVisible(), 'the page shows');
       }),
 };
