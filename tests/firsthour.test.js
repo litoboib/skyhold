@@ -158,7 +158,11 @@ module.exports = {
       await inStreets(page);
       await page.tap('#tbar [data-ta=places]');
       await page.locator('.sqDestination').filter({ hasText: 'Explorers’ Guild' }).tap();
-      await page.locator('#tpan.tk [data-ta=ex]').tap({ timeout: 90000 });
+      // (The Guild Master is one of the downloaded models: the single file has no such person, and
+      // shows the guild's own box.)
+      await page
+        .locator(`#tpan${process.env.TEST_DIST ? '' : '.tk'} [data-ta=ex]`)
+        .tap({ timeout: 90000 });
       await page.waitForSelector('#wild:not([hidden]) .mistOffer');
       // (What went wrong came a frame later: the box that was closed is told its size is gone.)
       await page.evaluate(
