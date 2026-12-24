@@ -33,6 +33,8 @@ let stickDir = null;
 
 // Which keyboard-driven view is on screen: 'raid', 'inside', 'square' or ''.
 export function keyScene() {
+  // (Asked several times a second: with no such view open, the page is not looked at.)
+  if (!R && !IN && !SQ.open) return '';
   const shown = id => {
     const e = document.getElementById(id);
     return !!(e && e.getClientRects().length);

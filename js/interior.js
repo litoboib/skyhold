@@ -5,7 +5,7 @@
 import { t } from './text.js';
 import { BLD, ROOMS } from './buildings.js';
 import { S, save } from './core.js';
-import { UI, fillPanel, qs } from './dom.js';
+import { UI, behindSkip, fillPanel, qs, turnShown, windowOver } from './dom.js';
 import { relLab, relV } from './relationships.js';
 import { mood } from './lodge.js';
 import { act } from './map.js';
@@ -287,7 +287,7 @@ function inLoop(t) {
   if (!IN) return;
   // Asked for first, so one bad frame cannot freeze the room.
   IN.raf = requestAnimationFrame(inLoop);
-  if (gfxSkip(t, IN.last)) return;
+  if (turnShown() || (windowOver() ? behindSkip(t, IN.last) : gfxSkip(t, IN.last))) return;
   const dt = Math.min(0.05, IN.last ? (t - IN.last) / 1000 : 0);
   IN.last = t;
   inStep(dt);
