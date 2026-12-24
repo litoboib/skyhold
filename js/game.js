@@ -99,6 +99,7 @@ import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
 import * as m_interiorroom from './interiorroom.js';
+import * as m_roomsay from './roomsay.js';
 import * as m_interiorwalk from './interiorwalk.js';
 import * as m_interiortalk from './interiortalk.js';
 import * as m_interiordraw from './interiordraw.js';
@@ -255,6 +256,7 @@ for (const m of [
   m_wander,
   m_wanderview,
   m_interiorroom,
+  m_roomsay,
   m_interiorwalk,
   m_interiortalk,
   m_interiordraw,

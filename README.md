@@ -369,7 +369,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
   costs. The build menu lists them by category
 - `BLD_IDEAS`: buildings planned for later (tavern, kitchen, market, library, chapel,
   stables, sky dock, ...), not buildable yet
-- `JOB`, `JSK`, `SKL`: town jobs and their skills; `AMEN`, `MEALS`: lodge amenities and meals
+- `JOB`, `JSK`, `SKL`: town jobs and their skills; `WORKS`: what buildings do, in numbers;
+  `MEALS`: the inn's menu
 - `ROOMS`, `FURNITURE`: building interiors (built-in furniture of each room, furniture the
   player can build)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
@@ -1035,6 +1036,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   wanderview.js     Wanderers walking the map's streets, and their panel (and talk) when tapped
   interior.js       Building interiors: walking in and out, taps, the panel, each frame
   interiorroom.js   A building's room in numbers: its size, its furniture and who is inside
+  roomsay.js        What each piece of furniture tells you, with the town's numbers of that moment
   interiorwalk.js   Ways round the furniture, and where the people inside head for next
   interiortalk.js   Talking with a champion, inside or in the streets
   interiorbuild.js  Build mode: placing, moving and storing furniture

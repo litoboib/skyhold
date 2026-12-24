@@ -368,7 +368,7 @@ function tip() {
   if (S.report && S.report !== heroLostText())
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
   if (S.trip) return t('trip.tip');
-  if (S.last === 'loss') return t('tip.lost');
+  if (S.last === 'loss') return t(S.unlocked > 1 ? 'tip.lost' : 'tip.lostFirst');
   if (S.unlocked === 1 && !S.gear)
     return t(townView() === 'walk' ? 'tip.firstFloor' : 'tip.firstMap');
   if (LIMIT - (worldNow() - S.clearedAt) < DAY)
