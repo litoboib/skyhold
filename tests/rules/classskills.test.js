@@ -234,7 +234,7 @@ module.exports = {
           const u = as('Mage'),
             [a] = R.gobs;
           u.c.el = el;
-          put(a, 100, 0, { pin: 9 });
+          put(a, 100, 0, { pin: 9, daze: 0, shove: null });
           raidMage(u, [a], name);
           const now = [!!a.daze, !!a.shove, (R.zones || []).length];
           run(0.25);
