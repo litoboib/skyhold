@@ -77,6 +77,7 @@ export function d3Draw() {
   view.lamp.position.set(lx, 1.7, lz);
   view.lamp.intensity = LIGHT.lamp * fl;
   if (R.mist) drawCamp(view);
+  view.snow?.fall(look);
   if (view.rim) {
     view.rim.position.set(lx + 1.5, 6, lz - 6);
     view.rim.target.position.set(lx, 0, lz);

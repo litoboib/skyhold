@@ -3,7 +3,10 @@
 // joined into one: what a champion wears, a wolf, and the rings, bands and stones of the party.
 import { have } from './core.js';
 import { lookIndex } from './atelier.js';
-import { T3, t3Merge } from './town3d.js';
+import { FALL } from './fx.js';
+import { SET } from './settings.js';
+import { T3, gfxAuto, t3Merge } from './town3d.js';
+import { tfxOn } from './townfx.js';
 
 // ---------- paint ----------
 // Pieces of many colours can only be drawn as one if they share a material, so each takes its
@@ -187,6 +190,74 @@ export function d3Wolf(boss, c, kind) {
   g.userData.legs = legs;
   g.userData.mats = [mat];
   return g;
+}
+
+// ---------- falling snow ----------
+// Snow over the Frozen Reach: one mesh of soft round points, moved by the graphics chip itself, so
+// a frame sends nothing but the time and where the camera looks. They fill a box round there, and
+// one that leaves it comes back in on the other side.
+const SNOWFALL = { n: 300, low: 140, box: [24, 5, 17] };
+/** @param {import('three').Scene} scene @param {number} left where the snow starts, in 3D units */
+export function d3Snow(scene, left) {
+  const { n, box } = SNOWFALL,
+    geo = new THREE.BufferGeometry(),
+    at = new Float32Array(n * 3),
+    own = new Float32Array(n * 3); // size, speed, sway
+  for (let i = 0; i < n; i++) {
+    at.set(
+      box.map(b => Math.random() * b),
+      i * 3,
+    );
+    own.set([0.45 + Math.random() ** 2, 0.4 + Math.random() * 0.55, Math.random() * 7], i * 3);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(at, 3));
+  geo.setAttribute('aOwn', new THREE.BufferAttribute(own, 3));
+  const mat = new THREE.PointsMaterial({
+      color: 0xf4fbff,
+      size: 0.15,
+      transparent: true,
+      opacity: 0.75,
+      depthWrite: false,
+    }),
+    time = { value: 0 },
+    look = { value: new THREE.Vector3() };
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uT: time, uLook: look, uLeft: { value: left } });
+    sh.vertexShader =
+      'attribute vec3 aOwn;\nuniform float uT;\nuniform vec3 uLook;\nuniform float uLeft;\nvarying float vShow;\n' +
+      sh.vertexShader
+        .replace(
+          '#include <begin_vertex>',
+          `vec3 box = vec3(${box.map(b => b.toFixed(1)).join(', ')});
+        vec3 from = vec3(uLook.x - box.x * 0.5, 0.0, uLook.z - box.z * 0.6);
+        vec3 transformed = position + uT * vec3(0.18, -aOwn.y, 0.05);
+        transformed.x += sin(uT * 0.8 + aOwn.z) * 0.25;
+        transformed = from + mod(transformed - from, box);
+        vShow = smoothstep(uLeft, uLeft + 2.0, transformed.x)
+          * smoothstep(0.0, 0.4, transformed.y) * (1.0 - smoothstep(box.y - 0.8, box.y, transformed.y));`,
+        )
+        .replace('gl_PointSize = size;', 'gl_PointSize = size * aOwn.x;');
+    sh.fragmentShader =
+      'varying float vShow;\n' +
+      sh.fragmentShader.replace(
+        '#include <map_particle_fragment>',
+        'diffuseColor.a *= vShow * (1.0 - smoothstep(0.2, 0.5, length(gl_PointCoord - 0.5)));',
+      );
+  };
+  mat.customProgramCacheKey = () => 'snowfall';
+  const mesh = new THREE.Points(geo, mat);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return {
+    /** Every frame. @param {import('three').Vector3} to where the camera looks */
+    fall(to) {
+      mesh.visible = tfxOn() && to.x + box[0] / 2 > left;
+      if (!mesh.visible) return;
+      time.value = FALL.t;
+      look.value.copy(to);
+      geo.setDrawRange(0, (SET.gfx || gfxAuto()) === 'low' ? SNOWFALL.low : n);
+    },
+  };
 }
 
 // ---------- the party's rings, bands and stones ----------
