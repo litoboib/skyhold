@@ -5,11 +5,12 @@
 //   node --no-warnings scripts/mistdanger.js 8 Assassin,tank,healer    only this party
 //   ... --stars=1             the main character has 1 star instead of 4
 //   ... --from=100            other dice: trips 100, 101...
-//   ... --try=deep            with one of the changes at the bottom of `play` tried out
+//   ... --goblins             the same parties in the goblin town instead, 1 fight a trip (seconds),
+//                             marching from camp to camp as in `npm run balance`
 //   ... --out=file.json       keeps every trip, with how each one fell
 // The party's name is main character first, then the two companions (always 1 star). The same number
-// has the same dice for every change, so two tables can be compared trip by trip, though a trip soon
-// goes its own way. A trip takes about half a minute; four are played at a time.
+// has the same dice, so two versions of the game can be compared on the same trips, though a trip
+// soon goes its own way once something differs. A trip takes about half a minute; four are played at a time.
 const fs = require('fs'),
   { openGame } = require('../tests/rules/lib');
 
@@ -33,7 +34,7 @@ const PARTIES = [
 
 // ---------- inside the game ----------
 // The trip begins: the main character and two of 1 star, as after the opening of a new town.
-const begin = ({ kinds, stars, change }) => {
+const begin = ({ kinds, stars, goblins }) => {
   const now = Date.now();
   Date.now = () => now;
   TRIP.save.calm = TRIP.save.fight = 1e9; // (nothing here is ever loaded again)
@@ -53,11 +54,19 @@ const begin = ({ kinds, stars, change }) => {
   S.bench = [];
   S.walker = S.heroName = S.champs[0].name;
   S.res.food = S.res.wood = 200;
+  if (goblins) {
+    window.skyAuto = true;
+    startDungeon(1);
+    const r = R;
+    for (let s = 0; s < 36000 && !r.over; s++) raidStep(0.05);
+    const up = r.units.filter(u => !u.dead).length;
+    return { home: r.won ? up : 0, main: !r.units[0].dead, crystals: 0, fell: [] };
+  }
   startDungeon(1, {});
   tripLeave();
   const r = trip();
   if (r.auto) throw new Error('the party would only march from camp to camp (window.skyAuto)');
-  globalThis.look = { r, change, fight: null, fights: [], fell: [] };
+  globalThis.look = { r, fight: null, fights: [], fell: [] };
 };
 // A stretch of the trip. Notes each fight as it begins and each champion as they fall.
 const further = () => {
@@ -140,7 +149,7 @@ const args = process.argv.slice(2),
   n = +(args.find(a => /^\d+$/.test(a)) || 8),
   from = +opt('from', 0),
   stars = +opt('stars', 4),
-  change = opt('try', ''),
+  goblins = args.includes('--goblins'),
   parties = args.filter(a => a.includes(',') && !a.startsWith('--')),
   list = parties.length ? parties : PARTIES,
   jobs = Array.from({ length: n }, (_, i) => list.map(p => ({ p, i: from + i }))).flat(),
@@ -151,7 +160,8 @@ async function one({ p, i }) {
   const game = await openGame({ seed: `danger ${p} ${i}` });
   try {
     await game.found(0);
-    await game.evaluate(begin, { kinds: p.split(','), stars, change });
+    const fought = await game.evaluate(begin, { kinds: p.split(','), stars, goblins });
+    if (fought) return { p, i, ...fought };
     for (;;) {
       const r = await game.evaluate(further);
       if (r) return { p, i, ...r };
@@ -195,6 +205,6 @@ function table() {
       }
     }),
   );
-  console.log(`${change || 'as it is'}, main character ${stars} stars`);
+  console.log(`${goblins ? 'The goblin town' : 'The Mist'}, main character ${stars} stars`);
   table();
 })();
