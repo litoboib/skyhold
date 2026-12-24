@@ -263,7 +263,7 @@ third champion, one with no healer, and a 2★ party, led by the same person (an
 careless one too). It says who won, deaths, health and mana left, how long it took, what killed whom and
 which third champion does best. `npm run balance:mist -- 60 own two` plays 60 of each row for two parties,
 `--rows` prints every row, and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
-browser: all of it with 20 fights a row (3,920 fights) takes about a minute and a half on four processors.
+browser: all of it with 20 fights a row (3,920 fights) takes about a minute and a half to two minutes on four processors.
 Every fight starts rested and stands alone, so it does not show a trip's tiredness, hunger or one fight
 after another.
 
