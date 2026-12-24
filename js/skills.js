@@ -9,10 +9,10 @@ export const DESC = {
   Fury: 'Raises team attack by 30%.',
   Haste: 'Makes the team attack faster.',
   Ward: 'Reduces damage taken by 30%.',
-  Focus: 'Improves team accuracy.',
+  Focus: 'Team deals 15% more damage and misses less.',
   Edge: 'Raises team crit chance and crit damage.',
   Pierce: 'Team attacks ignore enemy armor.',
-  Slow: 'Enemies attack less often.',
+  Slow: 'Enemies move and attack more slowly.',
   Hex: 'Enemies deal 40% less damage.',
   Silence: 'Enemies cannot land critical hits.',
   Wither: 'Enemies take 25% more damage.',
@@ -219,7 +219,7 @@ Object.assign(DPS_SKILLS, {
     cd: 14,
     pow: 2,
     dur: 3,
-    d: 'Melts into the shadows for 3 seconds. Goblins lose track, and the next strike deals double damage.',
+    d: 'Melts into the shadows for 3 seconds. Monsters lose track, and the next strike deals double damage.',
   },
   shadowstep: {
     n: 'Shadow Step',
@@ -294,7 +294,7 @@ export const MAGE_SPELLS = {
       pow: 1,
       range: 25,
       dur: 4,
-      d: 'Chills one monster, slowing it for 4 seconds.',
+      d: 'Chills a monster and any beside it for 4 seconds.',
     },
     {
       n: 'Tidal Crash',
@@ -316,7 +316,7 @@ export const MAGE_SPELLS = {
       pow: 2.2,
       range: 100,
       dur: 6,
-      d: 'A whirlpool that batters and holds a whole camp.',
+      d: 'A whirlpool that batters and slows a big group.',
     },
   ],
   earth: [
@@ -328,7 +328,7 @@ export const MAGE_SPELLS = {
       cd: 6,
       pow: 1.5,
       range: 25,
-      d: 'Drives a spike of rock into one monster.',
+      d: 'A spike of rock hits a monster and any beside it.',
     },
     {
       n: 'Quake',
@@ -382,7 +382,7 @@ export const MAGE_SPELLS = {
       cd: 14,
       pow: 1.6,
       jumps: 6,
-      d: 'A storm of blades that tears through 7 monsters.',
+      d: 'A storm of blades that hits up to 7 monsters.',
     },
   ],
   lightning: [

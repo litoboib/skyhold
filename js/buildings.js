@@ -721,7 +721,7 @@ export const TOWER = {
       e: '🌀',
       n: 'Elemental attunement',
       lv: 5,
-      d: 'Retrain a mage onto a different elemental path.',
+      d: 'For now, change a mage’s element in Units.',
     },
     {
       k: 'enchant',

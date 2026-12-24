@@ -199,7 +199,7 @@ export const BASES = {
   sickle: { k: 'weapon1h', n: 'Sickle', d: 'A curved hook for dirty work.', drop: 0.5 },
   // Two-handed weapons.
   greatsword: { k: 'weapon2h', n: 'Greatsword', d: 'A blade as tall as its wielder.' },
-  warhammer: { k: 'weapon2h', n: 'Warhammer', d: 'Crushes armor.' },
+  warhammer: { k: 'weapon2h', n: 'Warhammer', d: 'Lands with a mighty thud.' },
   greataxe: { k: 'weapon2h', n: 'Greataxe', d: 'Huge, heavy and brutal.' },
   halberd: { k: 'weapon2h', n: 'Halberd', d: 'Axe head on a long pole.' },
   staff: { k: 'weapon2h', n: 'Staff', d: 'A mage’s focus, carved from old wood.' },
@@ -315,7 +315,7 @@ export const BASES = {
     n: 'Ward charm',
     stat: { def: 0.4, hp: 1.5 },
     rd: 'ceil',
-    d: 'Turns aside a blow now and then.',
+    d: 'Softens every blow a little.',
   },
   // Rings.
   signet_ring: { k: 'ring', n: 'Signet ring', d: 'Bears a forgotten house’s crest.' },

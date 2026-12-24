@@ -344,7 +344,7 @@ export const TEXT = {
   'wild.matsAbout':
     'Brought back through the Wildgate before it closed. They’re saved for special crafting later.',
   'wild.pantryAbout':
-    'Ingredients kept for cooking and brewing. What the farms grow depends on the season.',
+    'Ingredients saved for later recipes. What the farms grow depends on the season.',
   'wild.pantry': 'Pantry',
   'wild.backToTown': '‹ Back to town',
 
@@ -1008,7 +1008,7 @@ export const TEXT = {
   'lodge.full':
     '<h3>Fully upgraded</h3><p class="pd">The inn has {n} beds, the most it can have.</p>',
   'lodge.upNote':
-    'Opens the Party {n} wing (5 rooms), adds a {amen} and another chef station, and chefs learn to cook {meal}.',
+    'Opens wing {n} (5 beds), adds a {amen} and another chef station, and chefs learn to cook {meal}.',
   'lodge.needs': 'Requirements',
   'lodge.trips': 'Trips brought home {have}/{need}',
   'lodge.upgrade': 'Upgrade the inn',
@@ -1021,7 +1021,7 @@ export const TEXT = {
   'lodge.pantry': 'Pantry: {food} 🌾. Each fed guest eats 1 food per hour. On the menu: {menu}.',
   'lodge.hungry': 'The pantry ran out, so the guests are going hungry. Build a farm.',
   'lodge.amen': 'Amenities: {list}',
-  'lodge.wing': 'Party {n} wing',
+  'lodge.wing': 'Wing {n}',
   'lodge.empty': 'Free bed',
   'lodge.noBed': 'Without a bed',
   'lodge.stableNote':
@@ -1037,7 +1037,7 @@ export const TEXT = {
   'lodge.chefMoves': 'A chef who has a room moves into the kitchen.',
   'lodge.moved': '{name} is now a chef.',
   'lodge.relieved': '{name} is no longer a chef.',
-  'lodge.upgraded': 'The inn is now level {n}. The Party {n} wing is open.',
+  'lodge.upgraded': 'The inn is now level {n}. Wing {n} is open.',
 
   // ---------- jobs and the work panel (js/town.js) ----------
   'work.towerLocked': 'Reach dungeon level {level} to build the Magic Tower.',
@@ -1469,7 +1469,7 @@ export const TEXT = {
   'homes.sale': 'For sale: ◆ {n}',
   'homes.free': 'Empty, paid for',
   'homes.about':
-    'Choose a house, then who moves in. The town pays ◆ {n} once. A night at home costs nothing, and people are happier there. A married couple moves in together.',
+    'Choose a house, then who moves in. The town pays ◆ {n} once. A night at home costs nothing, and people are happy there. A married couple moves in together.',
   'homes.full': 'Somebody lives in every house.',
   'homes.allHoused': 'Everyone in town has a home.',
   'homes.poor': 'This house costs ◆ {n}. The town has ◆ {have}.',
