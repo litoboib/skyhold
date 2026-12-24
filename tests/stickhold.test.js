@@ -396,4 +396,21 @@ module.exports = {
       await page.waitForFunction(n => R.lead === R.units[n], n);
       await touch('touchEnd', thumb);
     }),
+  "a slide that starts on a monster's card works the stick, and a tap on it closes it": () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      const { touch, middle } = await fingers(page);
+      await page.evaluate(() => infoShow(R.gobs[0]));
+      const [x, y] = await middle('#rinfo');
+      await touch('touchStart', [x, y, 0]);
+      await touch('touchMove', [x, y - 20, 0]);
+      await touch('touchMove', [x, y - 45, 0]);
+      await page.waitForFunction(() => !!R.dest, null, { timeout: 10000 });
+      await page.waitForTimeout(300);
+      await touch('touchEnd', [x, y - 45, 0]);
+      await page.waitForFunction(() => !R.dest);
+      ok(await page.evaluate(() => !byId('rinfo').hidden), 'the card stays after a slide');
+      await page.tap('#rinfo');
+      await page.waitForFunction(() => byId('rinfo').hidden);
+    }),
 };

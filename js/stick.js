@@ -18,7 +18,8 @@ let held = null,
 let el = null;
 
 // The views the stick works in: the canvas a thumb lands on must be in one of them.
-const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap > canvas, #sqv canvas';
+// (A monster's card lies where the left thumb goes: a tap closes it, a slide is still the stick.)
+const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap > canvas, #rinfo, #sqv canvas';
 function show(x, y, kx, ky) {
   if (!el) {
     el = document.createElement('div');
@@ -65,7 +66,7 @@ document.addEventListener(
     if (held || !tg.closest || !tg.closest(VIEWS)) return;
     const scene = keyScene();
     if (!scene) return;
-    const r = tg.getBoundingClientRect();
+    const r = (tg.closest('#raid .rwrap') || tg).getBoundingClientRect();
     if (e.clientX - r.left > r.width / 2) return;
     held = { id: e.pointerId, scene, x: e.clientX, y: e.clientY, on: false, last: 0, dir: null };
   },

@@ -463,9 +463,13 @@ export function delveLeadPick() {
 // Someone living always leads.
 export function delveLead() {
   if (R.lead && !R.lead.dead) return;
+  const fell = R.lead;
   R.lead = delveLeadPick();
   R.lead.home = null;
-  if (!R.auto) raidToast(t('raid.leadsNow', { name: R.lead.name }));
+  if (R.auto) return;
+  // (One message for both: the second would hide that somebody died.)
+  const now = t('raid.leadsNow', { name: R.lead.name });
+  raidToast(fell ? t('raid.fell', { name: fell.name }) + ' ' + now : now);
 }
 
 // ---------- each step ----------
