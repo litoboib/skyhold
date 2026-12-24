@@ -834,6 +834,17 @@ function placeNames(/** @type {any} */ cam, /** @type {any} */ eye) {
     occupied.push(box);
   }
 }
+// Whether a name w wide fits at (x, y) clear of the controls, the signs and the names before it.
+export function sbNameFits(
+  /** @type {number} */ x,
+  /** @type {number} */ y,
+  /** @type {number} */ w,
+) {
+  const box = new DOMRect(x - w / 2, y - 7, w, 14);
+  if (!fits(box)) return false;
+  occupied.push(box);
+  return true;
+}
 // Use the door first, then step beside it if the name would hide the champion or another sign.
 export function sbDoorName(x, y, w, W, H) {
   const clampX = a => Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, a)),
