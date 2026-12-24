@@ -880,4 +880,32 @@ module.exports = {
       eq(r.same, [], 'written though nothing changed');
       ok(r.changed.length > 0 && r.says === 'Something new', JSON.stringify(r));
     }),
+  'a message fades away with its words, not as an empty box, and is gone in the next battle': () =>
+    withPage({ seed: 'fades' }, async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        SET.t3d = false;
+        const box = () => [byId('rmsg').textContent, byId('rmsg').classList.contains('on')],
+          begin = () => {
+            UI.busy = false;
+            fight(1);
+            cancelAnimationFrame(R.raf);
+          };
+        begin();
+        raidToast('Well struck');
+        raidHud();
+        const shown = box();
+        R.msgT = 0;
+        raidHud();
+        const over = box();
+        raidClose();
+        begin();
+        R.msgT = 0;
+        raidHud();
+        return { shown, over, next: box() };
+      });
+      eq(r.shown, ['Well struck', true], 'shown');
+      eq(r.over, ['Well struck', false], 'fading');
+      ok(!r.next[0].includes('Well struck') && !r.next[1], 'the next battle: ' + r.next);
+    }),
 };
