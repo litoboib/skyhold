@@ -553,6 +553,7 @@ function delveChest(c) {
   const n = Math.floor(winPays(R.LS) * DELVE.chestShare),
     found = n ? [`◆${n}`] : [];
   R.haul += n;
+  emit('loot', c, n);
   if (rand() < DELVE.chestItem) {
     const it = newConsumable();
     stashAdd(it);

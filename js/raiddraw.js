@@ -1,3 +1,4 @@
+import { lootDraw } from './loot.js';
 import { contractTarget, contractBeacon } from './contractmarker.js';
 // Drawing a battle on the flat map: ground, scenery, monsters, champions, marks and effects.
 // ---------- drawing (all original, procedural art) ----------
@@ -799,6 +800,7 @@ export function raidDraw() {
       R.t,
       Math.min(52, Math.max(18, contract.y - oy - 20)),
     );
+  lootDraw(x, (px, h, py) => ({ x: px, y: py - h * 30 }), 11);
   x.textAlign = 'center';
   R.txt.forEach(t => {
     // Crits pop in large, then settle.

@@ -943,6 +943,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     Hold and Engage, what the party can see
   follow.js         How the party walks behind its leader between fights: their trail, making way, single file
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
+  loot.js           Crystals on the ground where a monster fell, until a champion walks by (looks only)
   minimap.js        The map in a battle: dragged and zoomed, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
   newest.js         Newer versions: the start screen offers to restart into one that came while playing, and

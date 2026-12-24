@@ -76,6 +76,7 @@ import * as m_delve from './delve.js';
 import * as m_follow from './follow.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
+import * as m_loot from './loot.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_newest from './newest.js';
@@ -195,6 +196,7 @@ for (const m of [
   m_follow,
   m_delvedraw,
   m_minimap,
+  m_loot,
   m_moninfo,
   m_fx,
   m_newest,
