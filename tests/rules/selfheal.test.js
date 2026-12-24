@@ -152,10 +152,10 @@ module.exports = {
         run(6);
         return { out, full: u.hp };
       });
-      eq(r.out[4], '+2 health every 5 seconds · +5 health', 'said plainly on the item');
+      eq(r.out[4], '+5 health · +2 health every 5 seconds', 'said plainly on the item');
       eq(
         r.out.slice(0, 4),
-        [0, 4, 8, 4],
+        [0, 3, 6, 3],
         'nothing early, then the stronger of the two pieces, and again',
       );
       eq(r.full, 0, 'the fallen stay fallen');

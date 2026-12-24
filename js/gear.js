@@ -192,7 +192,7 @@ const LIGHT = { hp: 3, def: 0.25, atk: 0.25 },
   ROBE = { hp: 2, def: 0.2, atk: 0.5 },
   MEDIUM = { hp: 4, def: 1 / 3 },
   // Health that comes back, in place of attack and defense.
-  RENEW = { regen: 0.3, hp: 1 },
+  RENEW = { hp: 1, regen: 0.3 },
   HEAVY = { hp: 5, def: 0.45 };
 /** @type {Record<string, ItemBase>} */
 export const BASES = {

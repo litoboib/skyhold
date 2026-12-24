@@ -215,11 +215,11 @@ export const DPS_SKILLS = {
     type: 'leech',
     for: ['melee'],
     mp: 35,
-    cd: 24,
-    pow: 0.2,
+    cd: 20,
+    pow: 0.35,
     dur: 8,
     at: 0.65,
-    d: 'For 8 seconds, 20% of the damage they deal comes back to them as health.',
+    d: 'For 8 seconds, 35% of the damage they deal comes back to them as health.',
   },
 };
 // Assassin-only skills (`for` can name a class as well as melee/ranged):
