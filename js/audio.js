@@ -212,7 +212,7 @@ function setUI() {
   byId('s3dwhy').textContent =
     SET.t3d === false
       ? ''
-      : t3Broken
+      : t3Broken || t3Why
         ? t('set.3d.off', { why: t3Why || 'no WebGL' })
         : !window.THREE
           ? t('set.3d.none')
