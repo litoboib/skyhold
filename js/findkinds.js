@@ -26,15 +26,16 @@ export const FINDS = {
   vein: { often: 2, pays: 20, heard: [0, 0.2, 0.35, 0.5, 0.65], hunters: 1 },
   // A strongbox: carried it weighs a lot and opens only at home, with one good piece of gear.
   box: { often: 2, weighs: 12, breaks: 20 },
-  // A cold camp: a night's sleep without a kit, or its wood. Only for those already this tired.
+  // A cold camp: a night's sleep without a kit, or its wood. Only for those already this tired, with
+  // room for this much of the wood (least).
   // found: the chance that hunters come in the night.
-  camp: { often: 3, wood: 6, found: 0.5, tired: 30 },
+  camp: { often: 3, wood: 6, found: 0.5, tired: 40, least: 3 },
   // A sleeping pack round a cache: one creeps in, or all strike first. blow: the share of its
   // health each monster loses to that first blow. creep: the chance by class, else by what they do.
   pack: {
     often: 7, // (few are ready: the land is empty for days on end)
     pays: 50,
-    least: 3, // no smaller pack than this
+    least: 2, // no smaller pack than this
     stand: 200, // they stop this far off
     blow: 0.3,
     creep: { Assassin: 0.9, Archer: 0.7, ranged: 0.6, melee: 0.5, healer: 0.5, tank: 0.3 },

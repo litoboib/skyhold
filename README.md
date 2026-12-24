@@ -246,6 +246,15 @@ seed would not give the same numbers; and Node plays the battles no faster.) Aft
 npm run balance -- --save
 ```
 
+`npm run trips` does the same for trips into the Mist: whole seven-day trips of a few set parties, played
+by the rules alone, telling who came home, with how much, where the time went and what they found
+(`npm run trips -- 12 own --answer=wise --far=near`; every option is at the top of `scripts/trips.js`).
+`-- --check` compares with `scripts/trips.json`, `-- --save` saves the new numbers. Few trips tell little:
+with 16 of a kind, a gap under about 30 in 100 can be luck.
+
+`node scripts/tripodds.js` plays trips of all sorts of parties and fits the guild's warning
+(`js/tripodds.js`) to whether anyone died. Do it again after a change to fights, monsters or trips.
+
 `tests/phone.test.js` plays on a small and a large sideways phone, by touch: no screen may
 run past the sides, and every button must take taps from a finger-sized area. `tests/budget.test.js`
 holds size and speed limits (the game file, three.js, the 3D art, startup, the 3D town); passing
@@ -484,6 +493,16 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   town defense waits for you to start it: a slim bar at the top has the button, and meanwhile you
   can tap a champion and slide the stick to mark where they go first (they walk once it starts, and stay
   there until told otherwise; a second tap lets them act on their own).
+- **They found something**: about three times a day a party in the Mist comes upon a crystal vein, a
+  strongbox, a cold camp or a sleeping pack, stops, and asks (`js/finds.js`). In the field the card
+  opens by itself; in town the Mist button lights up and opens it. They wait 2 hours of the trip (5
+  minutes of play), then walk on: not answering costs only the find. An answer that can bring a
+  fight says "Dangerous"; no other can. The job from the notice board asks on the same card.
+  What each find pays and how often they ask is a table in `js/findkinds.js`. A new kind of find
+  is a row there, its answers in `finds.js`, its words in `text.js` and its picture in `findart.js`.
+- **How far out**: near the wall, halfway or to the far edge, chosen at the guild and changed on the
+  trip's page or on the map in the field. The party keeps to it when it leads itself. The guild
+  says how such a trip looks for these champions: "Safe", "Dangerous" or "They will likely die".
 - **🎒 The pack**, on a trip into the Mist, is the town's Inventory screen for the champions on it.
   Between fights they change gear from their own bags and from the gear found on the way, which is
   on the second tab with the supplies and what can be made of them. It counts at once and never
@@ -944,6 +963,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
   lodgeview.js      The inn's screen: who sleeps where, chefs, upgrades and repairs
   homesview.js      The homes page: the six houses, and giving someone one
+  findkinds.js      Data: what a party finds in the Mist, what it pays, how often they ask, how far out
+  finds.js          Rules: "They found something": the finds, the question, what each answer does
+  findsview.js      The card with their question, in town and in the field; the how far out buttons
+  findart.js        The card's pictures, drawn as small SVGs
+  tripodds.js       Rules: the guild's warning, fitted to measured trips (scripts/tripodds.js)
   town.js           Buildings, workers, hourly production, building health and repairs
   townview.js       A workplace's page (workers, tower wings, enchanting), health bars
   wildgate.js       Who is out of the town, busy or free; the seasons, finding ingredients
@@ -1046,6 +1070,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+scripts/trips.js    Whole trips into the Mist, played by the rules alone (npm run trips)
+scripts/tripodds.js Plays many trips and fits the guild's warning to them
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
 tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,

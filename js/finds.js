@@ -105,7 +105,13 @@ function standOff(/** @type {any} */ r, /** @type {any[]} */ p) {
 // Where the party goes to ask about find f now, or null while it cannot be found.
 function spot(/** @type {any} */ r, /** @type {Find} */ f) {
   if (f.day * 24 > hoursOut(r)) return null;
-  if (f.kind === 'camp' && (r.mist.fatigue || 0) < FINDS.camp.tired) return null;
+  // (Only where both answers mean something: tired enough to sleep, and room for the wood.)
+  const C = FINDS.camp;
+  if (
+    f.kind === 'camp' &&
+    ((r.mist.fatigue || 0) < C.tired || room(r, C.wood, ['stone']) < C.least)
+  )
+    return null;
   if (f.kind !== 'pack') return f;
   const p = packOf(r, f.camp ?? -1);
   return p ? standOff(r, p) : null;
