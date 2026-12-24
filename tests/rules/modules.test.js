@@ -58,4 +58,33 @@ module.exports = {
     }
     eq(bad, [], 'uses while loading');
   },
+  // (npm run lint runs it over the tests: eslint.config.js.)
+  'the check that keeps short time limits out of the tests sees them, however they are written':
+    () => {
+      const { Linter } = require('eslint'),
+        { rule } = require('../../scripts/waitrule'),
+        caught = code =>
+          new Linter().verify(code, {
+            plugins: { own: { rules: { waits: rule } } },
+            rules: { 'own/waits': 'error' },
+          }).length;
+      const short = [
+          "page.tap('#go', { timeout: 15000 })",
+          'page.waitForFunction(f, null, { timeout: 59 * 1000 })',
+          'const SOON = 5000; page.waitForFunction(f, null, { timeout: SOON })',
+          'const S = 1000, L = 20 * S; function f() { page.reload({ timeout: L }) }',
+          "page.tap('#go', { 'timeout': 3e4 })",
+          'ctx.setDefaultTimeout(30000)',
+        ],
+        fine = [
+          "page.tap('#go')",
+          "page.tap('#go', { timeout: 60000 })",
+          'const LONG = 90000; page.waitForFunction(f, null, { timeout: LONG })',
+          'const LONG = 90000; function f(LONG) { page.reload({ timeout: LONG }) }',
+          'page.reload({ timeout: 0 })', // (no limit at all)
+          'ctx.setDefaultTimeout(60000)',
+          'page.waitForTimeout(300)', // (a pause, not a limit)
+        ];
+      eq([short.map(caught), fine.map(caught)], [short.map(() => 1), fine.map(() => 0)]);
+    },
 };
