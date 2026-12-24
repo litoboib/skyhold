@@ -7,11 +7,11 @@ game yet**: players see what they saw before until you choose.
 Each picture sheet shows pairs: today's screen, and beside it on the right the new look, at your phone's
 size: the town, Units, a champion's page, Inventory, Party, Store, Inn, Settings and a question.
 
-| Look                     | Sheet                                    |
-| ------------------------ | ---------------------------------------- |
-| 1. Iron and gold         | [iron.jpg](../looks/iron.jpg)            |
-| 2. Leather and parchment | [leather.jpg](../looks/leather.jpg)      |
-| 3. Stone and ember       | [ember.jpg](../looks/ember.jpg)          |
+| Look                     | Sheet                               |
+| ------------------------ | ----------------------------------- |
+| 1. Iron and gold         | [iron.jpg](../looks/iron.jpg)       |
+| 2. Leather and parchment | [leather.jpg](../looks/leather.jpg) |
+| 3. Stone and ember       | [ember.jpg](../looks/ember.jpg)     |
 
 ## 1. Iron and gold
 
@@ -81,14 +81,15 @@ players see no change until you say so.
   gold heart and a gold drop. A few emoji that are close to each other now share a picture (all
   breads, all dogs and hounds, garlic and onion); the word beside them tells which it is.
 
-**What is replaced:** @KINDS@ emoji, all that the game shows, by @PICS@ pictures, in the menus, on the town's
-map and signs, in the rooms and in the battle's bars. **What stays:** plain signs in the colour of
-the words (✕ to close, ✓, arrows, − and +), the painted icons of skills and gear, and a hero's own
-mark when it is chosen in the small lists that a phone draws itself.
+**What is replaced:** 208 kinds of emoji (627 places in the source) by 191 pictures, in the menus, on
+the town's map and signs, in the rooms and in the battle's bars. **What stays:** plain signs in the
+colour of the words (✕ to close, ✓, arrows, − and +), the painted icons of skills and gear, and a
+hero's own mark when it is chosen in the small lists that a phone draws itself.
 
 Nothing moves: the emoji keeps its place and the picture lies over it, so rows and buttons are as
 large as before and a screen reader says the same words. Opening Units with a hundred champions
-takes about a tenth longer (some thousandths of a second on a new phone).
+takes about a tenth longer: 0.27 instead of 0.245 seconds on our test computer, slowed down to be
+like a weak phone.
 
 **What you would decide:** (1) drawn pictures or emoji; (2) if drawn, all in the look's own colours
 as here, or with a red heart and a blue mana drop kept as the only colours.
@@ -97,8 +98,8 @@ as here, or with a red heart and a blue mana drop kept as the only colours.
 
 `npm start`, then add the look to the address: http://localhost:8080/?look=iron, `?look=leather` or
 `?look=ember`. For the drawn pictures add `icons=drawn`: http://localhost:8080/?look=iron&icons=drawn
-(or `?icons=drawn` alone, with today's menus). Players' copies of the game do not have them. That means they cannot be tried on the
-phone app yet; the sheets are the way to compare.
+(or `?icons=drawn` alone, with today's menus). Players' copies of the game do not have them. That
+means they cannot be tried on the phone app yet; the sheets are the way to compare.
 
 For whoever builds the chosen one: `css/looks/frame.css` says which part of a screen is a plate, a
 slab or a button, and each look is one small file of colours beside it. `node scripts/looks.js`
