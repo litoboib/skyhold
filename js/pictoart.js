@@ -168,6 +168,14 @@ export function pictoArt() {
       'b:M13 12H24.500A4 4 0 0 1 28.500 16V18.500H13z',
       'c:M5.500 12.500H12V18H5.500z',
     ],
+    houses: [
+      'b:M17.500 13H29V26H17.500z',
+      'b:M23.500 4L31 14.500H15.500z',
+      'a:M4 17.500H19.500V29H4z',
+      'a:M11.800 7L22.500 19H1z',
+      'K:M9.500 22h5v7h-5z',
+      'c:M23 17.500h3.500v4h-3.500z',
+    ],
     house: ['b:M6 14H26V29H6z', 'a:M16 2L31 16H1z', 'K:M13 20h6v9h-6z', 'c:M13.500 9.500h5v4h-5z'],
     hut: [
       'b:M6.500 16H25.500V29H6.500z',
@@ -1049,6 +1057,7 @@ export const PICTO_OF = {
   // the town
   '🛏': 'bed',
   '🏠': 'house',
+  '🏘': 'houses',
   '🏡': 'house',
   '⌂': 'house',
   '🛖': 'hut',

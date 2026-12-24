@@ -55,16 +55,53 @@ parchment of look 2 could be used in it for things that are read, such as the Jo
 - The battle screen's own buttons are not part of this. Only the box that tells how a battle ended
   follows the look.
 - The start screen stays as it is, apart from Settings, which opens over it. The colourful little
-  pictures (hearts, swords, beds) stay too; replacing them with drawn ones would be the next big
-  step, whichever look you choose.
+  pictures (hearts, swords, beds) stay too, unless you also want the drawn ones: see below.
+- The tax question, the jail, a trip's page and its report, the box after a battle and the Journal
+  now wear the looks too. The box in which people in town talk keeps its own parchment in all three.
 - All are drawn by the phone itself: no downloads, no moving glows or blurs.
+
+## Drawn pictures instead of emoji
+
+The little pictures in the menus today are emoji: every phone draws its own, all in bright colours.
+Here is one set of our own, drawn by one hand in three tones that come from the look: gold on iron,
+dark ink on parchment, ember on stone. **This is a separate choice, and it is switched off too**:
+players see no change until you say so.
+
+| What to look at                                               | Sheet                                               |
+| ------------------------------------------------------------- | --------------------------------------------------- |
+| Every picture, at its real size and large                     | [pictures.jpg](../looks/pictures.jpg)               |
+| Iron with drawn pictures beside today: the main screens       | [iron-drawn.jpg](../looks/iron-drawn.jpg)           |
+| The same: other pages, tax, jail, trip, talking, battle's end | [iron-drawn-more.jpg](../looks/iron-drawn-more.jpg) |
+| Leather and ember with drawn pictures, a few screens          | [others-drawn.jpg](../looks/others-drawn.jpg)       |
+
+- **Good:** the menus look like one game, the same on every phone, and the champions are the only
+  colourful thing on the screen. The pictures are told apart by their shape, so they also work for
+  people who do not see colours well.
+- **Weak:** colour helped to find things fast: a red heart and a blue drop are quicker to spot than a
+  gold heart and a gold drop. A few emoji that are close to each other now share a picture (all
+  breads, all dogs and hounds, garlic and onion); the word beside them tells which it is.
+
+**What is replaced:** @KINDS@ emoji, all that the game shows, by @PICS@ pictures, in the menus, on the town's
+map and signs, in the rooms and in the battle's bars. **What stays:** plain signs in the colour of
+the words (✕ to close, ✓, arrows, − and +), the painted icons of skills and gear, and a hero's own
+mark when it is chosen in the small lists that a phone draws itself.
+
+Nothing moves: the emoji keeps its place and the picture lies over it, so rows and buttons are as
+large as before and a screen reader says the same words. Opening Units with a hundred champions
+takes about a tenth longer (some thousandths of a second on a new phone).
+
+**What you would decide:** (1) drawn pictures or emoji; (2) if drawn, all in the look's own colours
+as here, or with a red heart and a blue mana drop kept as the only colours.
 
 ## Trying them (from the source)
 
 `npm start`, then add the look to the address: http://localhost:8080/?look=iron, `?look=leather` or
-`?look=ember`. Players' copies of the game do not have them. That means they cannot be tried on the
+`?look=ember`. For the drawn pictures add `icons=drawn`: http://localhost:8080/?look=iron&icons=drawn
+(or `?icons=drawn` alone, with today's menus). Players' copies of the game do not have them. That means they cannot be tried on the
 phone app yet; the sheets are the way to compare.
 
 For whoever builds the chosen one: `css/looks/frame.css` says which part of a screen is a plate, a
 slab or a button, and each look is one small file of colours beside it. `node scripts/looks.js`
-takes the sheets again.
+takes the sheets again. The drawn pictures: `js/pictoart.js` holds the drawings and says which stands
+for which emoji (the wording in `js/text.js` keeps its emoji), `js/pictos.js` puts them there, and
+`css/looks/pictos.css` says which places take the light ones and which the dark.

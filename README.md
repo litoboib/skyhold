@@ -23,7 +23,8 @@ break, and the 3D draw-call count. It exists only when running from source; the 
 it out completely (`js/dev.js`, `tests/dev.test.js`).
 
 **Looks for the menus, to choose from:** add `?look=iron`, `?look=leather` or `?look=ember` to the
-address (source only, like the panel). See `docs/proposals/MENU_LOOKS.md`.
+address (source only, like the panel), and `icons=drawn` for our own pictures in place of emoji
+(`?look=iron&icons=drawn`, or `?icons=drawn` alone). See `docs/proposals/MENU_LOOKS.md`.
 
 **Single-file version:** to get one self-contained HTML file (like the original `skyhold.html`) for sharing or hosting:
 
