@@ -37,13 +37,7 @@ export const RAID = {
   calm: 8,
   calmReach: 30,
   hpRest: 0.03,
-  // Mana skills: tank Taunt, melee Cleave, ranged Volley/Blast.
-  skill: {
-    tank: { mp: 30, cd: 8 },
-    melee: { mp: 30, cd: 6 },
-    ranged: { mp: 40, cd: 10 },
-    healer: { mp: 999, cd: 99 },
-  },
+  skill: { tank: { mp: 30, cd: 8 } }, // the tank's Taunt (the others' skills: js/skills.js)
   tauntR: 200, // taunt radius
   // Enhancers and sabotagers who act by themselves keep their mana for a fight with this many
   // monsters awake, or a captain or a boss.
@@ -51,7 +45,8 @@ export const RAID = {
   wheel: 4, // abilities on the battle's button wheel (the rest go in a row beside it)
   hitReach: 400, // the attack button goes for a monster this near
   wallAt: 0.4, // tanks raise Shield Wall below this share of health...
-  wallTime: 5, // ...taking half damage for this long
+  wallTakes: 0.5, // ...taking this share of the damage...
+  wallTime: 5, // ...for this long
   wallCd: 20,
   // Tank's Sweeping Slash, aimed by hand: a half circle in front of them, hitting and drawing
   // every monster inside (the tank's own fighting does not use it).
@@ -68,8 +63,22 @@ export const RAID = {
   rangedBack: 120,
   kiteAt: 70, // healers and ranged step away from goblins closer than this
   shootRange: 230,
+  // A critical blow: how often one lands (assassins this much more often), and how many times as hard
+  // (theirs; under an enhancer's Edge this much more on top). A monster's ordinary hits have their own.
+  crit: { chance: 0.1, assassin: 0.25, blow: 1.5, deep: 2.2, edge: 0.5, foe: 0.2, foeBlow: 2 },
+  // Two friends (or anyone and a tank) striking one monster `within` seconds: the second hits `blow`
+  // times as hard, once `every` so many seconds. friends: how close they must be.
+  combo: { within: 0.8, blow: 1.25, every: 5, friends: 30 },
+  // A good friend within r may step into a blow that would kill: this often, for this share of it.
+  save: { friends: 60, r: 150, chance: 0.35, takes: 0.6 },
+  splash: { r: 45, pow: 0.4 }, // what a mage's ordinary bolt does to those beside its mark
+  hand: 34, // how far a skill struck hand to hand reaches
+  leap: 90, // how far a spell jumps from one monster to the next (type `chain`)
+  // The necromancer's dead: `most` at once, with these shares of the monster's health and of the
+  // necromancer's attack. A kill gets up by itself this often. One further off than `stray` crumbles
+  // for the next.
+  risen: { most: 3, hp: 0.6, atk: 0.35, chance: 0.3, stray: 600 },
   healRange: 280, // reach of any heal without its own range
-  healMp: 18,
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
   // A healer's own spells wait until an ally is this hurt (share of health left), so mana goes
@@ -94,7 +103,8 @@ export const RAID = {
   // the one it was meant for with `blow` times the attack (about 2.5 ordinary blows: one of those in
   // five hits double) and anyone beside them with `beside`. Champions the player does not lead step
   // out by themselves, once they have seen it: after `late` seconds, [least, up to this much more].
-  circle: { time: 1.25, blow: 3, beside: 1, late: [0.4, 0.65] },
+  // It is `r` wide, a boss's `boss`.
+  circle: { time: 1.25, blow: 3, beside: 1, late: [0.4, 0.65], r: 29, boss: 40 },
   // Breaking a cast (js/raidcasts.js): a skill marked `breaks` that lands before the bar over a
   // monster's head is full ends it. Champions who act by themselves see it `breakLate` seconds late.
   breakLate: 1,

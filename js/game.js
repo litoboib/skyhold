@@ -86,6 +86,7 @@ import * as m_classskills from './classskills.js';
 import * as m_supportskills from './supportskills.js';
 import * as m_raidcasts from './raidcasts.js';
 import * as m_goblintricks from './goblintricks.js';
+import * as m_fightkit from './fightkit.js';
 import * as m_gather from './gather.js';
 import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
@@ -269,6 +270,7 @@ for (const m of [
   m_supportskills,
   m_raidcasts,
   m_goblintricks,
+  m_fightkit,
   m_gather,
   m_aim,
   m_raidrest,

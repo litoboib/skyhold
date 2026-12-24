@@ -763,6 +763,7 @@ export const TEXT = {
   'raid.gather.tag': 'To me!',
   'raid.state.gather': 'Gathering',
   'raid.aim.none': 'Nothing there to hit',
+  'raid.aim.self': '{skill} aims itself: just tap it',
   'raid.snared': 'Held',
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).

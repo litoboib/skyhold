@@ -1,8 +1,8 @@
-import { loadInfo, itemWeight } from './pack.js';
 // The battle simulation: each step of a fight (raidStep), hits and damage, monsters waking and
-// moving, champions' basic attacks. Their skills, spells, support and heals are in
-// js/raidskills.js. Started by js/raid.js.
-// ---------- simulation ----------
+// moving, champions' basic attacks. Started by js/raid.js. Beside it: skills, spells and heals
+// (js/raidskills.js, js/classskills.js, js/supportskills.js, js/selfheal.js), the monsters' casts and
+// tricks (js/raidcasts.js, js/goblintricks.js), and what all of them ask (js/fightkit.js).
+import { loadInfo, itemWeight } from './pack.js';
 import { tickContract } from './contracts.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -22,9 +22,10 @@ import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { leechHit, selfHealStep } from './selfheal.js';
 import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
+import { monsterBlow, slowed } from './fightkit.js';
 import { classStep, gritted, openWound, pace, raiseByChance } from './classskills.js';
 import { bannerPace, inSnare, supportStep } from './supportskills.js';
-import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
+import { castsAlone, castsStep, stepOut, trickStep } from './raidcasts.js';
 import {
   heldFast,
   lineZones,
@@ -59,12 +60,12 @@ export function raidHurtGob(g, d, u, kind) {
       last &&
       last.u !== u &&
       !last.u.dead &&
-      R.t - last.at < 0.8 &&
+      R.t - last.at < RAID.combo.within &&
       R.t >= (g.comboAt || 0) &&
-      (relV(last.u.name, u.name) >= 30 || last.u.beh === 'tank' || u.beh === 'tank')
+      (relV(last.u.name, u.name) >= RAID.combo.friends || last.u.beh === 'tank' || u.beh === 'tank')
     ) {
-      d *= 1.25;
-      g.comboAt = R.t + 5;
+      d *= RAID.combo.blow;
+      g.comboAt = R.t + RAID.combo.every;
       R.txt.push({ x: g.x, y: g.y - 34, s: t('raid.linked'), col: '#ffde78', big: true, t: 1 });
       if (!R.auto) emit('sound', 'linked');
     }
@@ -164,7 +165,7 @@ export function raidHurtUnit(u, d, from, kind) {
       1,
       Math.round(
         d *
-          (u.wall > 0 ? 0.5 : 1) *
+          (u.wall > 0 ? RAID.wallTakes : 1) *
           gritted(u) *
           (R.buff.Ward > 0 ? SUPPORT.Ward : 1) *
           (u.c && u.c.legend === 'emberlyn' && !u.clone ? 0.75 : 1) -
@@ -174,12 +175,16 @@ export function raidHurtUnit(u, d, from, kind) {
   // A close friend may throw themselves in front of a killing blow, once per battle.
   if (kind !== 'ail' && !u.clone && u.hp + (u.sh || 0) + (u.bub || 0) - d <= 0 && !u.saved) {
     const bf = raidAlive().find(
-      o => o !== u && relV(o.name, u.name) >= 60 && o.hp > d && rdist(o, u) < 150,
+      o =>
+        o !== u &&
+        relV(o.name, u.name) >= RAID.save.friends &&
+        o.hp > d &&
+        rdist(o, u) < RAID.save.r,
     );
-    if (bf && rand() < 0.35) {
+    if (bf && rand() < RAID.save.chance) {
       u.saved = 1;
       remember(u.c, { kind: 'rescue', who: bf.name });
-      bf.hp -= Math.round(d * 0.6);
+      bf.hp -= Math.round(d * RAID.save.takes);
       R.saves.push(t('raid.threw', { a: bf.name, b: u.name }));
       raidToast(t('raid.shields', { a: bf.name, b: u.name }));
       relAdd(bf.name, u.name, 10);
@@ -252,11 +257,10 @@ function raidWake(w) {
     );
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
-  if (o.snared > 0) return false; // (in a sabotager's snare)
+  if (o.snared > 0 || heldFast(o)) return false; // (in a snare: js/fightkit.js has all the ways)
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
   spd *= pace(o);
-  if (heldFast(o)) return false;
   if (R?.snares?.length && o.c && !o.clone) ({ x: tx, y: ty } = roundSnares(o, tx, ty));
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
   const dx = tx - o.x,
@@ -387,12 +391,15 @@ export function raidStrike(u, g) {
     crit =
       openWound(u, g) ||
       rand() <
-        0.1 +
-          (u.c.cls === 'Assassin' ? 0.25 : 0) +
+        RAID.crit.chance +
+          (u.c.cls === 'Assassin' ? RAID.crit.assassin : 0) +
           ((u.rw && u.rw.crit) || 0) +
           ((u.rune && u.rune.crit) || 0) +
           (B.Edge > 0 ? SUPPORT.Edge : 0);
-  const cm = crit ? (u.c.cls === 'Assassin' ? 2.2 : 1.5) + (B.Edge > 0 ? 0.5 : 0) : 1,
+  const cm = crit
+      ? (u.c.cls === 'Assassin' ? RAID.crit.deep : RAID.crit.blow) +
+        (B.Edge > 0 ? RAID.crit.edge : 0)
+      : 1,
     rm = raidBuffMul() * (u.c.el ? elMul(u.c.el, g.family || R.mon) : 1) * (u.ambush || 1),
     pierce =
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
@@ -409,8 +416,8 @@ export function raidStrike(u, g) {
     if (lands && u.c.cls === 'Mage')
       R.gobs.forEach(o => {
         // (Not one of a wave that has not come yet.)
-        if (o !== g && !o.dead && !(R.t < o.spawnAt) && rdist(o, g) < 45)
-          raidHurtGob(o, hit(0.4), u, '');
+        if (o !== g && !o.dead && !(R.t < o.spawnAt) && rdist(o, g) < RAID.splash.r)
+          raidHurtGob(o, hit(RAID.splash.pow), u, '');
       });
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.22, col: RCOL[u.c.role] });
   } else {
@@ -768,7 +775,6 @@ export function raidStep(dt) {
     g.hitT = Math.max(0, g.hitT - dt);
     g.cd -= dt;
     g.slow = Math.max(0, g.slow - dt);
-    g.weak = Math.max(0, g.weak - dt);
     g.wob += dt * 6;
     if (g.dots && g.dots.length) {
       g.dots.forEach(d => {
@@ -789,7 +795,7 @@ export function raidStep(dt) {
           tx = gt.x + ((g.wob * 7) % 80) - 40;
         if (g.y > gt.y + 28) g.gateT = (g.gateT || 0) + dt;
         if (
-          raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? 0.55 : 1), dt) ||
+          raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? SUPPORT.Slow : 1), dt) ||
           g.gateT > BREAK.atGate
         )
           raidBreach(g);
@@ -812,11 +818,11 @@ export function raidStep(dt) {
           if (!u.dead && rdist(at, zone) < zone.radius && dClear(g, at)) {
             raidHurtUnit(
               u,
-              g.atk *
+              monsterBlow(
+                g,
                 (u === zone.target ? RAID.circle.blow : RAID.circle.beside) *
-                (g.boss ? RAID.bossBlow : 1) *
-                chanted(g) *
-                (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
+                  (g.boss ? RAID.bossBlow : 1),
+              ),
               g,
               'slam',
             );
@@ -846,8 +852,7 @@ export function raidStep(dt) {
     const t = g.tgt;
     if (!t || t.dead) return;
     const d = rdist(g, t);
-    const DB = R.debuff,
-      slow = g.slow > 0 || DB.Slow > 0 ? SUPPORT.Slow : 1;
+    const slow = slowed(g);
     // Melee monsters close in; archers and casters attack from their range.
     if (R.ex && g.rng && d < 54 && !g.taunt) {
       const p = {
@@ -867,7 +872,7 @@ export function raidStep(dt) {
         target: t,
         x: t.x,
         y: t.y,
-        radius: g.boss ? 40 : 29,
+        radius: g.boss ? RAID.circle.boss : RAID.circle.r,
         from: R.t,
         end: R.t + RAID.circle.time,
       };
@@ -887,10 +892,7 @@ export function raidStep(dt) {
       else emit('fx', 'lunge', g, t);
       raidHurtUnit(
         t,
-        g.atk *
-          chanted(g) *
-          (g.weak > 0 || DB.Hex > 0 ? SUPPORT.Hex : 1) *
-          (!(DB.Silence > 0) && rand() < 0.2 ? 2 : 1),
+        monsterBlow(g, !(R.debuff.Silence > 0) && rand() < RAID.crit.foe ? RAID.crit.foeBlow : 1),
         g,
       );
       // Some monsters' hits leave an ailment (a dire wolf's bite may make them bleed).

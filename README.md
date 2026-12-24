@@ -587,6 +587,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   the area) or `aim: 'ground'` (open ground will do); its code asks `aimedAt(u)` for the spot. Today:
   Volley, Barrage, and the mages' Fireball, Inferno, Tidal Crash, Maelstrom, Quake, Landslide,
   Cyclone and Thunderstorm, and the Necromancer’s Grave Hands. Sliding on the big attack button aims nothing.
+  Spells for one monster and those right beside it (Frost Shard, Stone Spike, and those that jump, like
+  Spark) are only tapped; held, they say so.
 - **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
   awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
   `GATHER.time` (5) seconds; a second tap lets them go.
@@ -1122,7 +1124,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     left their class
   selfheal.js       Health of their own in a fight: Second Wind, Blood Thirst, regenerating gear
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
-  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
+  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: a hero for a town that has none, and what a name may be
@@ -1208,6 +1210,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
   goblintricks.js   Three goblins' tricks: the knight's shield, the kobold's snare, the archer's red line
   trickmarks.js     How those look, on the flat map and in 3D
+  fightkit.js       Rules: what every part of a fight asks: lines and angles, red marks, how hard a blow is
   gather.js         Gather: everyone to the leader for five seconds (its button: gatherview.js)
   aim.js            Area skills aimed by hand: which, how far, and who stands in the area
   aimview.js        The thumb that aims them, and the tank's Sweeping Slash

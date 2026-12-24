@@ -47,14 +47,14 @@ function start(flat) {
   raidHud();
 }
 const hit = () => R.gobs.map(g => g.hp < 1e6);
-async function touch(page) {
+async function touch(page, id = 'd:volley') {
   const input = await page.context().newCDPSession(page),
     send = (type, ...at) =>
       input.send('Input.dispatchTouchEvent', {
         type,
         touchPoints: at.map(([x, y, id = 0]) => ({ x, y, id })),
       }),
-    b = await page.locator('#rwheel [data-ra="d:volley"]').boundingBox(),
+    b = await page.locator(`#rwheel [data-ra="${id}"]`).boundingBox(),
     at = [b.x + b.width / 2, b.y + b.height / 2];
   return { send, at };
 }
@@ -122,6 +122,50 @@ module.exports = {
           'nobody there',
         );
       }),
+
+  'a spell for one monster and those beside it cannot be aimed, and says so when held': () =>
+    withPage(phone(), async page => {
+      await page.evaluate(start, true);
+      for (const [el, name] of [
+        ['water', 'Frost Shard'],
+        ['earth', 'Stone Spike'],
+      ]) {
+        await page.evaluate(el => {
+          Object.assign(R.lead.c, { cls: 'Mage', el, lv: 1, star: 1, dskills: [] });
+          Object.assign(R.lead, { mp: 150, scd: 0, hcd: {} });
+          R.msg = '';
+          R.msgT = 0;
+          raidHud();
+        }, el);
+        const { send, at } = await touch(page, 'm:' + name),
+          said = () =>
+            page.evaluate(n => R.msg === t('raid.aim.self', { skill: n }) && R.lead.mp, name);
+        // A quick tap casts it, and says nothing of the sort.
+        await page.touchscreen.tap(...at);
+        await page.waitForFunction(() => R.lead.mp < 150);
+        await page.waitForTimeout(500);
+        eq(await said(), false, name + ' tapped');
+        await page.evaluate(() => {
+          Object.assign(R.lead, { mp: 150, scd: 0, hcd: {} });
+          raidHud();
+        });
+        await send('touchStart', at);
+        await page.waitForFunction(
+          n => byId('rmsg').textContent === t('raid.aim.self', { skill: n }),
+          name,
+        );
+        eq(await said(), 150, name + ' held');
+        ok(
+          await page.evaluate(() => {
+            const b = byId('rmsg').getBoundingClientRect();
+            return b.width > 0 && b.left >= 0 && b.right <= innerWidth && b.top >= 0;
+          }),
+          'the line fits',
+        );
+        await send('touchEnd');
+        eq(await page.evaluate(() => R.lead.mp), 150, name + ': nothing spent');
+      }
+    }),
 
   'a slide on the big attack button, or a call the phone takes away, aims nothing': () =>
     withPage(phone(), async page => {
