@@ -74,11 +74,11 @@ export const span = hours => {
   return h >= 24 ? t('trip.dh', { d: Math.floor(h / 24), h: h % 24 }) : t('trip.h', { h });
 };
 /** Something worth telling: shown in the field, and kept for the trip's page. */
-export function note(r, text) {
+export function note(r, text, log = text) {
   const m = r.mist;
   r.msg = text;
   r.msgT = 3;
-  m.log = [{ h: Math.floor(hoursOut(r)), text }, ...(m.log || [])].slice(0, 12);
+  m.log = [{ h: Math.floor(hoursOut(r)), text: log }, ...(m.log || [])].slice(0, 12);
 }
 
 // ---------- food and hunger ----------

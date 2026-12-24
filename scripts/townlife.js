@@ -8,6 +8,10 @@
 // what a first trip brought on average (docs/proposals/TRIPS_NEXT.md) and nobody dies, a dungeon
 // break is counted and not fought, and nobody buys skins or furniture. So it shows a town that
 // goes well. It never enters a level deeper than the goblin town.
+//
+// The cases that begin with R are real for 40 days: every goblin town, trip and dungeon break is
+// fought by the party itself, and whoever dies is dead. They also tell what the town waited for each day.
+// Only the breaks are kinder than a player's: they come every five days, but from level 1.
 /* global tx */
 const { openGame } = require('../tests/rules/lib'),
   { clock } = require('../tests/rules/days');
@@ -23,11 +27,14 @@ const DAYS = 90,
     'L17 five, work from day 18': { n: 2, five: true, act: true, workFrom: 17 },
     'S3 everything, town of 3': { n: 0, act: true, trips: true, goblins: true },
     'S5 everything, five': { n: 2, five: true, act: true, trips: true, goblins: true },
+    'R1 real, everything, town of 3': { n: 0, act: true, trips: true, goblins: true, real: true },
+    'R2 real, no trips, town of 3': { n: 0, act: true, goblins: true, real: true },
+    'R3 real, no work given, town of 3': { n: 0, goblins: true, trips: true, real: true },
   };
 
 // Sent into the game: a simple, sensible player. Every morning they give everyone work, build
 // what is next, sell what is left over, buy homes, help with the tax, and go out if they can.
-function play(o) {
+async function play(o) {
   SUMMON.least = 1500; // (tests/rules/days.js had stopped newcomers)
   const { DAY } = tx,
     start = worldNow(),
@@ -39,8 +46,11 @@ function play(o) {
     rows = [],
     first = {},
     names = new Set(allC().map(c => c.name)),
-    inside = new Set();
+    inside = new Set(),
+    waits = {}, // days the town waited for something, by what
+    met = { wins: 0, losses: 0, held: 0, broken: 0, dead: [], trips: [], same: [] };
   let row = fresh(),
+    chosen = false, // whether today asked for more than selling and fighting as every day
     left = 0,
     lastNews = ledger().news[0];
   S.clearedAt = start;
@@ -68,6 +78,7 @@ function play(o) {
       change = money() - before;
     count(change > 0 ? 'in' : 'out', what, Math.abs(change));
     if (done) row.act++;
+    if (done && what !== 'market' && what !== 'food') chosen = true;
     return done;
   };
   // Buys what is missing of a price in wood and stone, if the town can pay for all of it.
@@ -91,6 +102,7 @@ function play(o) {
           row.act++;
         }
     for (const c of jobEligible()) {
+      chosen = true;
       const cooks = Math.ceil(allC().filter(x => !isHome(x)).length / 5),
         chefs = S.lodge.chefs,
         place = WORK.flatMap(k => S.plots.filter(p => p?.k === k)).find(
@@ -164,13 +176,72 @@ function play(o) {
       all = allC();
     S.champs = team;
     S.bench = all.filter(c => !team.includes(c));
-    startDungeon(1, { food: 0 });
+    // (The switch for battles that fight themselves would send the party straight at everything.)
+    window.skyAuto = false;
+    startDungeon(1, o.real ? { fed: 7, kits: wood > 20 ? 2 : 0 } : { food: 0 });
     tripLeave();
+    if (o.real) {
+      left = worldNow();
+      row.act++;
+      chosen = true;
+      once('the first trip');
+      return work();
+    }
     Object.assign(S.res, { food: food - 21, wood });
     left = worldNow();
     row.act++;
     once('the first trip');
     work();
+  };
+  // The battle on screen, fought to its end by the party itself. The town waits as long as it took.
+  const fought = async (what = 'breaks') => {
+    const before = money();
+    const { t: long } = await (async () => {
+      while (!R.over) {
+        raidStep(0.05);
+        if (RUN.hold) await new Promise(yes => setTimeout(yes)); // (a death is being written down)
+      }
+      return R;
+    })();
+    const won = R.mode === 'defense' ? !R.breached : R.won;
+    raidForget();
+    count('in', what, money() - before);
+    tx.battle((long * CLOCK.speed) / 3600);
+    return won;
+  };
+  const liberate = async () => {
+    const able = allC().filter(
+        c => !isOut(c.name) && !fearful(c) && !(c.recoveringUntil > worldNow()),
+      ),
+      lead = ['tank', 'healer'].map(r => able.find(c => c.role === r)).filter(Boolean),
+      team = [...new Set([...lead, ...able])].slice(0, 3),
+      all = allC();
+    if (team.length < 3) return wait('three who can fight');
+    S.champs = team;
+    S.bench = all.filter(c => !team.includes(c));
+    window.skyAuto = true;
+    const { clearedAt } = S,
+      first = !met.wins;
+    startDungeon(1);
+    const won = await fought('goblin town');
+    won ? met.wins++ : met.losses++;
+    S.unlocked = 1; // (never deeper; only the first win puts the next break off)
+    if (!first) S.clearedAt = clearedAt;
+    if (won) once('the first win');
+  };
+  const wait = what => void (waits[what] = (waits[what] || 0) + 1);
+  // What keeps the next building, trip and newcomer from coming.
+  const waiting = () => {
+    const next = WANTED.find(k => !has(k)),
+      cost = next && bcost(next, 0);
+    if (next && !bldLocked(next))
+      for (const k in cost)
+        if ((k === 'crystals' ? townMoney() : S.res[k]) < cost[k]) wait(k + ' for a building');
+    if (allC().filter(c => !isOut(c.name) && !restLeft(c)).length < 3 && !S.trip)
+      wait('rest before a trip');
+    const p = portalWaits();
+    if (p.crystals) wait('crystals for the portal');
+    else if (p.bed) wait('a bed for a newcomer');
   };
   const goblins = () => {
     if (allC().filter(c => !isOut(c.name)).length < 3) return;
@@ -187,10 +258,15 @@ function play(o) {
       return true;
     });
   };
-  const day = () => {
+  const day = async () => {
     if (o.act) for (const f of [work, build, trade, house]) f();
     if (o.trips) setOut();
-    if (o.goblins) goblins();
+    if (o.real) {
+      waiting();
+      if (!chosen) met.same.push(today() + 1);
+      chosen = false;
+    }
+    if (o.goblins) o.real ? await liberate() : goblins();
   };
   const home = () => {
     const r = trip();
@@ -221,6 +297,27 @@ function play(o) {
     row.news += n < 0 ? news.length : n;
     lastNews = news[0];
   };
+  // A real trip and a real break, each half minute.
+  const outside = async () => {
+    if (S.trip) {
+      const before = money();
+      tripTick();
+      if (RUN.hold) await new Promise(yes => setTimeout(yes));
+      const q = S.tripReport;
+      if (q) {
+        met.trips.push([today(), q.home.length, q.crystals]);
+        count('in', 'trips', money() - before);
+        delete S.tripReport;
+      }
+    }
+    while (S.breakQ > 0) {
+      window.skyAuto = true;
+      startDefense();
+      const held = R ? await fought() : false;
+      held ? met.held++ : met.broken++;
+      if (!held) once('a break that got through');
+    }
+  };
   for (let last = -1, hour = S.hapT; worldNow() - start < o.days * DAY;) {
     const before = money(),
       price = portalPrice();
@@ -235,9 +332,10 @@ function play(o) {
     count('in', 'tax', Math.max(0, money() + (came.length ? price : 0) - before));
     if (checkBreak()) {
       row.breaks += S.breakQ;
-      S.breakQ = 0;
+      if (!o.real) S.breakQ = 0;
     }
-    if (S.trip && worldNow() - left >= 7 * DAY) home();
+    if (o.real) await outside();
+    else if (S.trip && worldNow() - left >= 7 * DAY) home();
     if (S.hapT !== hour) watch((hour = S.hapT));
     const asked = taxAsk();
     if (asked.length) {
@@ -257,9 +355,18 @@ function play(o) {
       rows.push(row);
       row = fresh();
     }
-    if (last < o.days) day();
+    if (last < o.days) await day();
+    if (!allC().length) break;
   }
-  return { rows, first };
+  met.dead = (S.fallen || []).map(f => f.n);
+  return {
+    rows,
+    first,
+    met,
+    waits,
+    built: S.plots.filter(Boolean).map(p => p.k + p.l),
+    inn: S.lodge.lv,
+  };
 }
 
 // One month of a town in one row, its crystals by where they came from and went.
@@ -293,7 +400,7 @@ function average(list) {
       const game = await openGame({ seed: 'next' + seed });
       await game.found(o.n);
       await game.evaluate(clock);
-      const r = await game.evaluate(play, { days: DAYS, ...o }),
+      const r = await game.evaluate(play, { days: o.real ? 40 : DAYS, ...o }),
         errors = await game.close();
       if (errors.length) console.log('errors:', errors.slice(0, 3));
       return r;
@@ -305,12 +412,22 @@ function average(list) {
     for (let i = 1; i <= +towns; i += 2)
       all.push(...(await Promise.all([i, i + 1].filter(k => k <= +towns).map(k => town(o, k)))));
     console.log(`\n${name}: ${towns} towns, averages`);
-    for (const m of [0, 1, 2])
+    if (all[0].met && o.real)
+      for (const { met, waits, built, inn, rows } of all)
+        console.log('  ', JSON.stringify({ ...met, waits, built, inn, day: rows.length }));
+    for (const m of o.real ? [0, 1] : [0, 1, 2])
       console.log(
         `  month ${m + 1}`,
-        JSON.stringify(average(all.map(r => month(r.rows.slice(m * 30, m * 30 + 30))))),
+        JSON.stringify(
+          average(
+            all
+              .map(r => r.rows.slice(m * 30, m * 30 + 30))
+              .filter(x => x.length)
+              .map(month),
+          ),
+        ),
       );
-    for (const what of Object.keys(all[0].first))
+    for (const what of new Set(all.flatMap(r => Object.keys(r.first))))
       console.log(`  ${what}: day`, all.map(r => r.first[what] ?? '-').join(', '));
   }
 })();
