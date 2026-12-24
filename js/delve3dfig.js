@@ -281,7 +281,7 @@ function d3Rest(f) {
 // How dark a fallen monster is: 0 as in life, 1 at its darkest. (Beasts lie with their pale bellies
 // up: a little darker than the rest.)
 function d3Dim(f, to) {
-  const deep = f.wolf ? 0.8 : 0.55,
+  const deep = f.wolf ? 0.75 : 0.55,
     k = (1 - deep * to) / (1 - deep * (f.dim ?? 0));
   f.dim = to;
   f.mats.forEach(m => m.color?.multiplyScalar(k));
@@ -345,8 +345,10 @@ function d3Gaze(u, f, gdt) {
   if (u !== L && pick < 2) return Math.atan2(L.x - u.x, L.y - u.y);
   return ahead + [0, 0, 0, 0.6, -0.6][pick] * (u === L ? 0.6 : 1);
 }
-// Whether the last blow's push and flash (js/fx.js) are over for one that has fallen.
-const d3Settled = o => !(R.t - (o.kbAt ?? -9) < 0.5 || R.t - (o.lgAt ?? -9) < 0.5);
+// Whether one that has fallen is as dark as it gets, and the last blow's push and flash (js/fx.js)
+// are over.
+const d3Settled = (o, f) =>
+  f.dim >= 1 && !(R.t - (o.kbAt ?? -9) < 0.5 || R.t - (o.lgAt ?? -9) < 0.5);
 // Moves, turns and animates one figure to match unit or monster o.
 function d3Pose(o, f, dt, gdt) {
   if (f.still) {
@@ -386,7 +388,7 @@ function d3Pose(o, f, dt, gdt) {
     d3Dim(f, fxOn() ? Math.min(1, (f.dim ?? 0) + gdt / 1.2) : 1);
   if (f.wolf) {
     const down = d3BeastMove(o, f, moved * T3S, dt, gdt);
-    if (down && Math.abs(d) < 0.001 && d3Settled(o)) d3Rest(f);
+    if (down && Math.abs(d) < 0.001 && d3Settled(o, f)) d3Rest(f);
     return;
   }
   if (f.t && f.t.ghost) f.o.position.y = 0.2 + Math.sin(R.t * 2 + o.wob) * 0.06;
@@ -427,7 +429,7 @@ function d3Pose(o, f, dt, gdt) {
   d3Play(f, want);
   f.owed = (f.owed || 0) + gdt;
   if (!f.mon || d3OnScreen(f, o.boss ? 1.6 : 1)) d3Catch(f);
-  if (f.mon && o.dead && f.act.death.paused && Math.abs(d) < 0.001 && d3Settled(o)) d3Rest(f);
+  if (f.mon && o.dead && f.act.death.paused && Math.abs(d) < 0.001 && d3Settled(o, f)) d3Rest(f);
   if (!f.mon && f.swing && f.g) {
     const phase = o.dead || f.atkT <= 0 ? 0 : Math.sin((Math.PI * f.atkT) / f.swing);
     const power =

@@ -421,7 +421,7 @@ export const MONSTER = {
     draw: 'wolf',
     look: {
       wolf: 1,
-      beast: { ruff: 1.15, coat: '#a9c3d3', back: '#1b2b3c', belly: '#f4fbff', eyes: '#6fe6ff' },
+      beast: { ruff: 1.15, coat: '#c3d8e4', back: '#1b2b3c', belly: '#f4fbff', eyes: '#6fe6ff' },
     },
     col: '#d7edf9',
     hp: 0.84,

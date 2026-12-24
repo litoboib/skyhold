@@ -54,7 +54,7 @@ module.exports = {
         for (const k of ['wolf', 'rime_wolf', 'briar_hound', 'hyena', 'hellhound', 'alpha_wolf'])
           ok(kinds.includes(k), k + ' is a beast');
         const all = await page.evaluate(() => {
-          // The lowest and the highest point of each, and whether it sleeps.
+          // The lowest and the highest point of each, whether it is done with, and how dark it is.
           const look = () =>
               window.pack.map(g => {
                 const { g: root, wolf: m } = D3.figs.get(g),
@@ -63,7 +63,12 @@ module.exports = {
                 root.updateMatrixWorld(true);
                 for (let i = 0; i < m.geometry.attributes.position.count; i++)
                   ys.push(m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y / root.scale.y);
-                return [Math.min(...ys), Math.max(...ys), !!D3.figs.get(g).still];
+                return [
+                  Math.min(...ys),
+                  Math.max(...ys),
+                  !!D3.figs.get(g).still,
+                  m.material.color.r,
+                ];
               }),
             stands = look();
           window.pack.forEach((g, i) => Object.assign(g, { dead: true, kbAt: R.t - 9, kbA: i }));
@@ -94,12 +99,15 @@ module.exports = {
           ok(b.parts === 1 && b.whole, 'one whole shape: ' + says);
           ok(b.triangles > 300 && b.triangles <= TRIANGLES, 'its triangles: ' + says);
           ok(b.bones <= 16, 'its bones: ' + says);
-          for (const [low, high, rests] of [b.stands, b.again])
+          for (const [low, high, rests, light] of [b.stands, b.again]) {
             ok(Math.abs(low) < 0.05 && high > 0.7 && !rests, 'standing: ' + says);
-          const [low, high, rests] = b.lies;
+            ok(Math.abs(light - 1) < 1e-6, 'in its own colours: ' + says);
+          }
+          const [low, high, rests, light] = b.lies;
           // (thorns dig into the ground)
           ok(low > (b.thorny ? -0.12 : -0.05) && low < 0.05, 'on the ground: ' + says);
           ok(high > 0.2 && high < 0.6 && rests, 'lying: ' + says);
+          ok(light < 0.3, 'darker than the living: ' + says);
         }
       }),
   'a beast trots in diagonal pairs, lunges as it bites, and is not worked out again while it stands':

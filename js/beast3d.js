@@ -40,7 +40,7 @@ const BONES = [
   { at: [0, 0.55, -0.44], on: BODY },
   ...LEGS.map(l => ({
     at: /** @type {Spot3} */ ([l.side * 0.1, 0.47, l.hind ? -0.28 : 0.24]),
-    on: 0,
+    on: BODY,
   })),
   ...LEGS.map((l, i) => ({
     at: /** @type {Spot3} */ ([l.side * 0.11, 0.3, l.hind ? -0.21 : 0.2]),
@@ -470,7 +470,8 @@ export function d3BeastMove(o, f, moved, dt, gdt) {
   const g = f.wolf,
     b = g.userData.beast,
     runs = moved > 0.00125 && !o.dead;
-  b.trot += runs ? Math.min(moved * MOVE.stride, gdt * MOVE.swiftest) : 0;
+  // (a larger one takes longer strides)
+  b.trot += runs ? Math.min((moved * MOVE.stride) / f.g.scale.x, gdt * MOVE.swiftest) : 0;
   b.run = toward(b.run, runs ? 1 : 0, gdt * 7);
   b.low = toward(b.low, o.aggro && !o.dead ? 1 : 0, gdt * 4);
   if (o.dead && !b.fall && o.kbAt != null)
