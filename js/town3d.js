@@ -33,7 +33,11 @@ export function artIn(tries = 3) {
       s.src = artName() || '';
       s.onload = () => ok();
       // (a weak signal: twice more, a little later)
-      s.onerror = () => (--tries > 0 ? setTimeout(get, 2000) : no(new Error('no 3D art')));
+      s.onerror = () => {
+        if (--tries > 0) return void setTimeout(get, 2000);
+        art = null; // (asked for again as the town opens: the signal may be back by then)
+        no(new Error('no 3D art'));
+      };
       document.head.append(s);
     };
     if (typeof A3D !== 'undefined') ok();
