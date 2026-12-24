@@ -9,6 +9,8 @@
 // Several cases run at once, each in its own browser or its own Node thread (every case opens
 // a game of its own, so no case may rely on another having run). TEST_JOBS=1 runs one at a time.
 // Some files run alone at the end (see ALONE).
+// TEST_PART=2/4 runs the second of four parts, for GitHub's machines side by side (check.yml):
+// the cases are dealt out one by one, so the parts together are always every case, each once.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -55,6 +57,9 @@ const runAll = (queue, jobs, run) =>
       while (queue.length) await run(queue.shift());
     }),
   );
+const [PART, PARTS] = (process.env.TEST_PART || '1/1').split('/').map(Number);
+if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS && PART % 1 === 0 && PARTS % 1 === 0))
+  throw new Error('Expected TEST_PART like 2/4, not ' + process.env.TEST_PART);
 const secs = t0 => Math.round((Date.now() - t0) / 100) / 10;
 
 (async () => {
@@ -87,8 +92,16 @@ const secs = t0 => Math.round((Date.now() - t0) / 100) / 10;
   if (!files.length) throw new Error('No test file has ' + want.join(' or ') + ' in its name');
   const node = files.filter(inNode),
     paged = files.filter(f => !inNode(f)),
-    shared = paged.filter(f => !ALONE.includes(f)),
-    alone = paged.filter(f => ALONE.includes(f));
+    // Dealt over all three lists in one go, so no part gets the first of each.
+    dealt = [
+      ...node,
+      ...paged.filter(f => !ALONE.includes(f)),
+      ...paged.filter(f => ALONE.includes(f)),
+    ]
+      .flatMap(casesOf)
+      .filter((_, i) => i % PARTS === PART - 1),
+    alone = dealt.filter(c => ALONE.includes(c.f)),
+    shared = dealt.filter(c => !inNode(c.f) && !ALONE.includes(c.f));
   let pass = 0,
     fail = 0;
   const t0 = Date.now(),
@@ -99,12 +112,16 @@ const secs = t0 => Math.round((Date.now() - t0) / 100) / 10;
       else fail++;
     };
   if (node.length) {
-    await runAll(node.flatMap(casesOf), RULES_JOBS, run);
+    await runAll(
+      dealt.filter(c => inNode(c.f)),
+      RULES_JOBS,
+      run,
+    );
     if (paged.length) console.log(`  ${pass + fail} rules cases in ${secs(t0)}s; now the browser`);
   }
   if (paged.length) {
-    await runAll(shared.flatMap(casesOf), JOBS, run);
-    for (const c of alone.flatMap(casesOf)) await run(c);
+    await runAll(shared, JOBS, run);
+    for (const c of alone) await run(c);
     await require('./lib').closeBrowser();
   }
   require('./coverage').report();

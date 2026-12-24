@@ -170,7 +170,8 @@ The two read alike, and `npm run test:dist` runs both on the built file in the b
 both arrive at the same save.
 
 On a machine with four or more cores, four browser cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
-another having run first. `TEST_JOBS=1 npm test` runs them one at a time. The few files that
+another having run first. `TEST_JOBS=1 npm test` runs them one at a time, and
+`TEST_PART=2/4 npm test` only the second of four parts (how GitHub shares them out). The few files that
 time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours.

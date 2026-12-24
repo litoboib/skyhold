@@ -1,7 +1,8 @@
 # Runs the code checks and the test suite once for each pull request (on what main would be
-# after merging) and once on main after a merge; can also be started by hand. Two jobs side by
-# side: the game from source, and the built single file (each full test run takes about 11
-# minutes on GitHub's machines).
+# after merging) and once on main after a merge; can also be started by hand. The whole suite runs
+# twice, on the game from source and on the built single file, each shared out over four machines
+# side by side (TEST_PART, tests/run.js: together they run every case). "check" and "built" at the
+# end pass only when every machine before them did.
 name: Check
 on:
   push:
@@ -13,9 +14,9 @@ concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  check:
+  code:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -28,24 +29,23 @@ jobs:
       - run: npm run format:check
       # The data tables must stay plain data an engine can load (docs/PORTING.md).
       - run: npm run export-data
-      # The rules alone, before the browser is even installed: a mistake in them shows in seconds.
-      # (npm test runs them again with everything else, and the other job on the built file.)
+      # The rules alone, with no browser: a mistake in them shows within a minute.
+      # (The source machines run them again with everything else, the built ones on the built file.)
       - run: npm run test:rules
-      - name: Install Playwright and Chromium
-        run: npm i --no-save playwright && npx playwright install --with-deps chromium
-      - run: npm test
       # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
       - run: npm run balance -- --check
-      # When a picture check fails, the new pictures can be downloaded from the run's page.
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: new-pictures
-          path: tests/pictures/*.new.png
-          if-no-files-found: ignore
-  built:
+  tests:
+    strategy:
+      # One machine's failure does not stop the others: every failure shows in one run.
+      fail-fast: false
+      matrix:
+        game: [source, built]
+        part: [1, 2, 3, 4]
+    name: ${{ matrix.game }} ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    env:
+      TEST_PART: ${{ matrix.part }}/4
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -55,10 +55,24 @@ jobs:
       - run: npm ci
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright && npx playwright install --with-deps chromium
-      - run: npm run test:dist
+      - run: npm run ${{ matrix.game == 'built' && 'test:dist' || 'test' }}
+      # When a picture check fails, the new pictures can be downloaded from the run's page.
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: new-pictures-built
+          name: new-pictures-${{ matrix.game }}-${{ matrix.part }}
           path: tests/pictures/*.new.png
           if-no-files-found: ignore
+  # The two results to look for before a merge. They always run: a skipped one could pass for good.
+  check:
+    needs: [code, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.code.result }} ${{ needs.tests.result }}" = "success success"
+  built:
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.tests.result }}" = "success"
