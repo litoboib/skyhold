@@ -65,7 +65,11 @@ module.exports = {
           out = {};
         put(a, 150, 0, { pin: 9 });
         use(u, 'charge');
-        run(1);
+        run(0.1);
+        const hp = u.hp;
+        raidHurtUnit(u, 50, b);
+        out.open = u.hp < hp; // (a charge is no dash: blows land on them)
+        run(0.9);
         out.ran = u.x - 450 > 90;
         out.hit = a.hp < a.max;
         out.pushed = a.x > 450 + 150 + 30;
@@ -94,7 +98,7 @@ module.exports = {
       eq(
         r,
         {
-          ...{ ran: true, hit: true, pushed: true, others: true, spun: true },
+          ...{ open: true, ran: true, hit: true, pushed: true, others: true, spun: true },
           ...{ grit: 60, later: 100 },
         },
         'charge, whirlwind, grit',
@@ -221,6 +225,33 @@ module.exports = {
         return [dazed, gale, drawn, !(still.daze > 0), lost()[0] > before, R.zones.length];
       });
       eq(r, [true, true, true, true, true, 1], 'dazed, pushed, drawn, a boss is not, it burns');
+    }),
+
+  'a cast spell does its element’s own thing as it lands, not before': () =>
+    inBattle('landing', async game => {
+      const r = await game.evaluate(() => {
+        const cast = (el, name) => {
+          const u = as('Mage'),
+            [a] = R.gobs;
+          u.c.el = el;
+          put(a, 100, 0, { pin: 9 });
+          raidMage(u, [a], name);
+          const now = [!!a.daze, !!a.shove, (R.zones || []).length];
+          run(0.25);
+          return [now, [a.daze > 0, !!a.shove, (R.zones || []).length]];
+        };
+        return [cast('earth', 'Stone Spike'), cast('wind', 'Gale Blade'), cast('fire', 'Fireball')];
+      });
+      const none = [false, false, 0];
+      eq(
+        r,
+        [
+          [none, [true, false, 0]],
+          [none, [false, true, 0]],
+          [none, [false, false, 1]],
+        ],
+        'earth dazes, wind pushes, fire stays on the ground',
+      );
     }),
 
   'the Necromancer raises the dead, bursts them, slows a crowd and weakens the strongest': () =>

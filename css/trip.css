@@ -172,8 +172,7 @@ body:has(#lobby:not([hidden])) #tripchip {
 .tbar.mp > i > i {
   background: linear-gradient(90deg, #2f6fd1, #69a8ff);
 }
-.tbar.fed > i > i,
-.rfed > i {
+.tbar.fed > i > i {
   background: linear-gradient(90deg, #b9812f, #f0c569);
 }
 .tbar.fed.low > i > i {
@@ -201,21 +200,6 @@ body:has(#lobby:not([hidden])) #tripchip {
   background: linear-gradient(#f3cd84, #cf9d4c);
   border-color: #ffe2a6;
   color: #251c0c;
-}
-/* How well fed each champion is, under their health and mana in the field. */
-.rfed {
-  display: block;
-  width: 100%;
-  max-width: 52px;
-  height: 3px;
-  margin-top: 2px;
-  border-radius: 2px;
-  background: #3a2f28;
-  overflow: hidden;
-}
-.rfed > i {
-  display: block;
-  height: 100%;
 }
 /* Where a party is chosen: who is away in the Mist, and who still rests from it. */
 .ccw {
@@ -357,7 +341,8 @@ body:has(#lobby:not([hidden])) #tripchip {
 /* Optional field objectives. Keep the stick and the right-hand wheel accessible. */
 #rcontract {
   position: absolute;
-  inset: 52px auto auto 8px;
+  top: var(--runder);
+  left: var(--rhead);
   z-index: 2;
   pointer-events: none;
   font:
@@ -386,8 +371,8 @@ body:has(#lobby:not([hidden])) #tripchip {
 #rcontract .contractChoices {
   display: flex;
   flex-wrap: wrap; /* one under the other where the phone's edges leave little width */
-  margin: 4px 0 0 126px;
-  width: min(420px, calc(100vw - var(--sl) - var(--sr) - 310px));
+  margin: 4px 0 0;
+  width: min(420px, calc(100vw - var(--sl) - var(--sr) - var(--rhead) - 170px));
   gap: 5px;
 }
 #rcontract button {
@@ -408,10 +393,12 @@ body:has(#lobby:not([hidden])) #tripchip {
 #rcontract button:active {
   background: #695033;
 }
+/* (under the contract's line, whose height is --rjobh: js/raidparty.js) */
 #rcontract:not([hidden]) ~ .rmsg.town-notice {
-  left: calc(min(37vw, 280px) + 14px);
-  max-width: calc(100% - min(37vw, 280px) - 200px);
-  transform: none;
+  top: calc(var(--runder) + var(--rjobh, 54px) + 6px);
+  right: 170px;
+  max-width: calc(100% - var(--rhead) - 170px);
+  margin-inline: 0 auto;
   padding: 4px 6px;
   font-size: min(12px * var(--ts, 1), 1.95vw);
   line-height: 1.2;

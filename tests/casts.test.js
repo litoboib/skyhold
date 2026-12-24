@@ -75,6 +75,38 @@ module.exports = {
       await page.waitForSelector('#rwheel [data-ra="k:bash"].off:not(.now)', { timeout: LONG });
     }),
 
+  'the bar of a chant stands just over the shaman’s head in 3D': () =>
+    withPage(phone(), async page => {
+      await page.evaluate(start);
+      await page.evaluate(chant);
+      await page.waitForFunction(() => D3?.R === R && D3.figs.get(R.gobs[0]) && D3.scr, null, {
+        timeout: LONG,
+      });
+      await page.waitForFunction(() => D3.scr.some(s => s.o === R.gobs[0]), null, {
+        timeout: LONG,
+      });
+      const [over, tall] = await page.evaluate(() => {
+        // The highest point of the figure as it stands now, on the screen.
+        const f = D3.figs.get(R.gobs[0]),
+          v = new THREE.Vector3();
+        let top = 1e9;
+        f.g.updateMatrixWorld(true);
+        f.g.traverse(m => {
+          const at = m.geometry?.attributes.position;
+          for (let i = 0; at && i < at.count; i++) {
+            v.fromBufferAttribute(at, i);
+            if (m.isSkinnedMesh) m.applyBoneTransform(i, v);
+            v.applyMatrix4(m.matrixWorld).project(D3.cam);
+            top = Math.min(top, ((1 - v.y) / 2) * byId('rcv').clientHeight);
+          }
+        });
+        const s = D3.scr.find(s => s.o === R.gobs[0]);
+        return [top - s.p.y, s.foot.y - top];
+      });
+      ok(tall > 10, 'the shaman is drawn: ' + tall);
+      ok(over > -4 && over < tall * 0.7, `the mark is ${over} over a figure ${tall} tall`);
+    }),
+
   'the leader’s skills wait for a tap until Settings say otherwise': () =>
     withPage(phone(), async page => {
       const pick = async how => {

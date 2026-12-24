@@ -123,13 +123,45 @@ module.exports = {
       );
     }),
 
-  'a double tap on Equip, Send to stash or Give to never repairs what comes under it': () =>
+  'a double tap on Give to neither equips the piece nor sends it back, wherever the finger is':
+    () =>
+      withPage(phone, async page => {
+        await newGame(page, 1);
+        for (const tab of ['units', 'inv'])
+          for (const part of [0.25, 0.75]) {
+            await show(
+              page,
+              `const c = allUnits()[1].c;
+             ensureInv(c);
+             for (const it of Object.values(c.eq)) if (it) it.durability = 40;
+             c.inv = c.inv.map(() => null);
+             S.stash = [{ k: 'ring', p: 3, n: 'Given', durability: 40 }];
+             Object.assign(UI, { tab: '${tab}', dbag: 'stash', ugrid: false, usel: 1, utab: 'gear', isel: { src: 'st', i: 0 } });`,
+            );
+            const gv = page.locator((tab === 'inv' ? '#stashv' : '#units') + ' #gv');
+            await gv.scrollIntoViewIfNeeded();
+            const b = await gv.boundingBox();
+            await pause(page);
+            await tapsAt(page, b.x + b.width * part, b.y + b.height / 2, 3, 120);
+            eq(
+              await page.evaluate(() => [
+                allUnits()[1].c.inv[0]?.n,
+                allUnits()[1].c.inv[0]?.durability,
+                S.stash.length,
+                S.manaCrystals,
+              ]),
+              ['Given', 40, 0, 90000],
+              `${tab}, ${part} along the button`,
+            );
+          }
+      }),
+
+  'a double tap on Equip or Send to stash never repairs what comes under it': () =>
     withPage(phone, async page => {
       await newGame(page, 1);
       for (const [src, sel] of [
         ['inv', '#eq'],
         ['inv', '#st2'],
-        ['st', '#gv'],
       ]) {
         await show(
           page,
@@ -171,13 +203,13 @@ module.exports = {
         }, sel);
         ok(at, sel + ' can give way to the repair button');
         await pause(page);
-        await tapsAt(page, at[0], at[1], 1, 0);
+        const first = await tapsAt(page, at[0], at[1], 1, 0);
         const under = await page.evaluate(
           at => document.elementFromPoint(at[0], at[1]).closest('button')?.id,
           at,
         );
         eq(under, 'repairEquipped', 'under the finger after ' + sel);
-        await tapsAt(page, at[0], at[1], 2, 120);
+        await tapsAt(page, at[0], at[1], 2, 120, first + 120);
         eq(await page.evaluate(() => [S.manaCrystals, UI.isel]), [90000, null], sel);
       }
       await pause(page);

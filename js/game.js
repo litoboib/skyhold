@@ -73,6 +73,7 @@ import * as m_mistrecovery from './mistrecovery.js';
 import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
 import * as m_raidfight from './raidfight.js';
+import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
@@ -83,6 +84,7 @@ import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
+import * as m_raidparty from './raidparty.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
 import * as m_follow from './follow.js';
@@ -102,6 +104,7 @@ import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
 import * as m_interiorroom from './interiorroom.js';
+import * as m_roomsay from './roomsay.js';
 import * as m_interiorwalk from './interiorwalk.js';
 import * as m_interiortalk from './interiortalk.js';
 import * as m_interiordraw from './interiordraw.js';
@@ -133,6 +136,7 @@ import * as m_town3d from './town3d.js';
 import * as m_town3dfig from './town3dfig.js';
 import * as m_delve3d from './delve3d.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
+import * as m_beast3d from './beast3d.js';
 import * as m_delve3dfig from './delve3dfig.js';
 import * as m_delve3dframe from './delve3dframe.js';
 import * as m_inside3dparts from './inside3dparts.js';
@@ -149,6 +153,7 @@ import * as m_ui from './ui.js';
 import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
+import * as m_slidedash from './slidedash.js';
 import * as m_fig3d from './fig3d.js';
 import * as m_flatface from './flatface.js';
 import * as m_itemart from './itemart.js';
@@ -230,6 +235,7 @@ for (const m of [
   m_trip,
   m_tripmind,
   m_raidfight,
+  m_dash,
   m_raidskills,
   m_relearn,
   m_classskillart,
@@ -240,6 +246,7 @@ for (const m of [
   m_raidorders,
   m_raidcontrol,
   m_raiddraw,
+  m_raidparty,
   m_raidscreen,
   m_delve,
   m_follow,
@@ -259,6 +266,7 @@ for (const m of [
   m_wander,
   m_wanderview,
   m_interiorroom,
+  m_roomsay,
   m_interiorwalk,
   m_interiortalk,
   m_interiordraw,
@@ -290,6 +298,7 @@ for (const m of [
   m_town3dfig,
   m_delve3d,
   m_delve3dpaint,
+  m_beast3d,
   m_delve3dfig,
   m_delve3dframe,
   m_inside3dparts,
@@ -306,6 +315,7 @@ for (const m of [
   m_audio,
   m_keys,
   m_stick,
+  m_slidedash,
   m_fig3d,
   m_flatface,
   m_itemart,

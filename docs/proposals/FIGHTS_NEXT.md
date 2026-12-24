@@ -410,6 +410,11 @@ and a player who dodges and breaks chants clearly does better than one who does 
 **What was built (24 December 2026).** Parts 1 to 7, except "Dodge in the wheel": Dodge is becoming a
 slide on the attack button in separate work.
 
+**Joined with that slide (24 December 2026).** The old Dodge button is gone, and the person-like test
+player now dashes out of circles. Over 200 battles at 1★ that player wins more than when it dodged the
+old way: Brawler 161 (was 133), Archer 181 (173), Assassin 166 (144), Enhancer 114 (95), Sabotager 140
+(114). `scripts/balance.json` still holds the figures from before the join.
+
 Amounts chosen: a red circle is 3 times the monster's attack (2.5 ordinary blows, since one of those in five
 hits double), a boss's a quarter of that, 1.25 seconds. Companions leave it after 0.4 to 1.05 seconds.
 Shield Bash: 20 mana, 8 s, 1.2 times attack, dazes 1.5 s. Chant: 3 s, then 30% harder for 8 s, again
