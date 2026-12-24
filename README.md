@@ -235,9 +235,9 @@ Actions tab.
 `npm run balance` plays dungeon level 1 many times and reports wins, deaths, time and how much was
 cleared, for two kinds of player (`scripts/balanceplayer.js`). The computer lets a standard party
 march on by itself, at 1★, 2★ and 3★. A person leads a 1★ party as a player would, with each class in
-turn as the third champion: they rest between packs, leave red circles, use the leader's skills when
+turn as the third champion: they rest between packs, leave red circles and lines, go round shields and snares, use the leader's skills when
 it makes sense and break casts, all a little late. The `careless` rows are the same person not looking out for
-circles and casts, so the gap between the two shows what looking out is worth. `npm run balance -- 40 1:1 1:3`
+any of these, so the gap between the two shows what looking out is worth. `npm run balance -- 40 1:1 1:3`
 plays 40 battles each of level 1 at 1★ and at 3★, `npm run balance -- 200 1:1:Mage:person` 200 of one row.
 Run it after changing monsters or battle numbers; 20 battles leave about 10 points to luck, so judge
 a change by several hundred.
@@ -482,6 +482,30 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
   in `HEAL_SKILLS`.
+- **Aiming with the thumb** (`js/aimview.js`, rules in `js/aim.js`): hold an area skill's circle and
+  slide, and its area moves over the ground, further the further the thumb goes (never beyond the
+  skill's reach). Letting go casts it there; sliding back onto the button first (it shows a cross)
+  calls it off, and so does letting go over empty ground, at no cost. A quick tap aims itself, as
+  before. A skill can be aimed when its row in `js/skills.js` says `aim: true` (it needs a monster in
+  the area) or `aim: 'ground'` (open ground will do); its code asks `aimedAt(u)` for the spot. Today:
+  Volley, Barrage, and the mages' Fireball, Inferno, Tidal Crash, Maelstrom, Quake, Landslide,
+  Cyclone and Thunderstorm. Sliding on the big attack button aims nothing.
+- **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
+  awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
+  `GATHER.time` (5) seconds; a second tap lets them go.
+- **Goblins with a trick** (`js/goblintricks.js`, their numbers in `TRICK`; their marks in
+  `js/trickmarks.js`). Each has one answer, and pays for its trick with a little less health or attack:
+  - The **knight**'s shield stops 70% of a blow from the front. It turns slowly: go round behind.
+    Dazed, it lowers the shield.
+  - The **kobold** lays a snare, a ring of teeth on the ground, and waits behind it. The first
+    champion to step in is held for 2 seconds: walk round. A Dodge tears loose.
+  - The **archer** aims along a red line for a little over a second, then shoots hard down it: step
+    off the line. It hits whoever stands there, not only its target.
+
+  Champions nobody steers do all of this by themselves, a little late (`TRICK.late`). The first time
+  the player meets a trick (and the first time an area skill is tapped) one short line says what to
+  do, once per game and one at a time (`SET.taught`).
+
 - **Potions and other consumables** sit after the abilities: tap one to use it. Pack potions from the brewery in the Units screen (Gear);
   other consumables drop from wins into the stash.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
@@ -1045,6 +1069,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   text.js           The game's wording (tips, Settings, building panels, Units, trips): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
+  goblintricks.js   Three goblins' tricks: the knight's shield, the kobold's snare, the archer's red line
+  trickmarks.js     How those look, on the flat map and in 3D
+  gather.js         Gather: everyone to the leader for five seconds (its button: gatherview.js)
+  aim.js            Area skills aimed by hand: which, how far, and who stands in the area
+  aimview.js        The thumb that aims them, and the tank's Sweeping Slash
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
   nearby.js         What is near you: lit up with its name, and a button to talk, enter or open
   keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views

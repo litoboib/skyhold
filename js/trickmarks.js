@@ -149,9 +149,9 @@ export function shield3d(size) {
       m.castShadow = true;
       o.add(m);
     };
-  disc(0.47, 0.06, 0x8b98a6, 0);
-  disc(0.39, 0.05, 0x6b4a2a, 0.02);
-  disc(0.13, 0.1, 0xb9c4cf, 0.05);
+  disc(0.47, 0.06, 0x616c77, 0);
+  disc(0.39, 0.05, 0x5c4026, 0.02);
+  disc(0.13, 0.1, 0x8f9aa5, 0.05);
   o.position.set(0, 0.62 * size, 0.44 * size);
   o.scale.setScalar(size);
   return o;
