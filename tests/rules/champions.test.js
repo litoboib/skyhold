@@ -159,8 +159,8 @@ module.exports = {
         roles: [
           [70, 4, 1],
           [60, 14, 1],
-          [65, 4, 1],
-          [60, 7, 1],
+          [65, 7, 1],
+          [60, 9, 1],
         ],
         classes: [
           [54, 13, 1],
@@ -295,6 +295,8 @@ module.exports = {
       delete c.born;
       setFloor(c, 60);
       const seen = [];
+      // (Only what a success leaves is asked for: no rite kills or fails here.)
+      for (const s of [1, 2, 3]) PROMOTE[s].fail = PROMOTE[s].death = 0;
       for (let i = 0; i < 200 && c.star < 4 && allC().includes(c); i++) {
         S.res.essence = S.manaCrystals = 99999;
         tryPromote(c);

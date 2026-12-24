@@ -2,7 +2,7 @@
 // when they use one by themselves, what each does, and the two that are laid on the ground (the War
 // Banner and the Snare). None of them heals or gives mana back. Numbers: SUPPORT and SUPPORT_USE in
 // js/skills.js; what is seen of them: js/supportmarks.js.
-import { SUPPORT, SUPPORT_USE } from './skills.js';
+import { BANNER, SUPPORT, SUPPORT_USE } from './skills.js';
 import { RAID } from './dungeons.js';
 import { emit } from './hooks.js';
 import { t } from './text.js';
@@ -54,7 +54,7 @@ function hasUse(u, aggro, k) {
   if (!realFight(aggro)) return false;
   // (Someone under attack has no shield left.)
   if (k === 'Vigor') return aggro.some(g => g.tgt && !g.tgt.clone && !(g.tgt.sh > 0));
-  if (k === 'War Banner') return !R.laid.some(l => l.k === k);
+  if (k === BANNER) return !R.laid.some(l => l.k === k);
   if (k === 'Snare') {
     const at = snareSpot(u, aggro);
     return !!at && (at.n > 1 || !!at.g.captain || !!at.g.boss);
@@ -88,7 +88,7 @@ export const silenced = () => R.t < (R.mute || 0);
 
 // ---------- laid on the ground ----------
 /** Where each goes. @type {Record<string, (u: any, aggro: any[]) => any>} */
-const LAID = { 'War Banner': bannerSpot, Snare: snareSpot };
+const LAID = { [BANNER]: bannerSpot, Snare: snareSpot };
 function lay(u, aggro, k) {
   const at = LAID[k](u, aggro),
     { r = 0, time, most } = SUPPORT_USE[k];
@@ -154,7 +154,7 @@ export const inSnare = g => g.snared > 0 && !g.boss && !g.windup;
 /** Whether champion u stands beside a War Banner: the one that lasts longest. */
 export const bannerBy = u =>
   R.laid
-    .filter(l => l.k === 'War Banner' && rdist(l, u) <= l.r)
+    .filter(l => l.k === BANNER && rdist(l, u) <= l.r)
     .reduce((a, l) => (a && a.end > l.end ? a : l), /** @type {any} */ (null));
 /** How many times as fast u attacks for it. */
-export const bannerPace = u => (R.laid.length && bannerBy(u) ? SUPPORT['War Banner'] : 1);
+export const bannerPace = u => (R.laid.length && bannerBy(u) ? SUPPORT[BANNER] : 1);

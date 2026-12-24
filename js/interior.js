@@ -29,7 +29,7 @@ export function enterRoom(key) {
     room = ROOMS[k];
   if (!room || UI.busy) return;
   t3Ensure();
-  const name = p ? BLD[p.k].n : t(k === 'lodge' ? 'in.lodge' : 'in.guard');
+  const name = p ? BLD[p.k].n : t(k === 'lodge' ? 'in.lodge' : 'map.guard');
   IN = {
     key,
     k,

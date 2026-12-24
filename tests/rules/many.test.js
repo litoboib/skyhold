@@ -92,6 +92,6 @@ module.exports = {
       eq(r.room, 1, 'an empty place and the last of a stack');
       eq(r.tooMany, ['Inventory is full.', true], 'one too many: none');
       eq([r.full, r.said, r.same], ['Inventory is full.', '', true], 'the same bag and stock');
-      eq(r.short, [1, 'No whole potion available in town.', 1], 'more than the town has');
+      eq(r.short, [1, 'The town does not have that many.', 1], 'more than the town has');
     }),
 };

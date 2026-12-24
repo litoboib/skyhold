@@ -434,7 +434,7 @@ module.exports = {
         };
         // From before all of them, from before the last two and from before the last one.
         const out = {};
-        for (const v of [0, 6, 7]) {
+        for (const v of [0, 7, 8]) {
           const old = { ...fresh(), v, started: true, res: { ...fresh().res, gold: 10 } };
           const s = JSON.parse(JSON.stringify({ ...old, champs, bench }));
           const now = open(JSON.stringify(s)),
@@ -458,7 +458,7 @@ module.exports = {
         return { had, out };
       });
       for (const [v, o] of Object.entries(r.out)) {
-        const old = Number(v) < 7;
+        const old = Number(v) < 8;
         eq([o.v, o.same, o.twice, o.one, o.foreign], [true, true, false, false, !old], 'from ' + v);
         eq(o.count, r.had, 'as many skills as before, from ' + v);
         eq(o.support, [['Fury'], ['Hex']], 'the one they had, from ' + v);

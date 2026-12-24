@@ -146,7 +146,7 @@ export function raiseDead(/** @type {any} */ u, /** @type {any} */ g) {
     clone: true,
     minion: true,
     c: u.c,
-    name: 'Risen ' + (kindOf(g).n || 'monster').toLowerCase(),
+    name: t('raid.risen', { name: (kindOf(g).n || 'monster').toLowerCase() }),
     beh: 'melee',
     x: g.x,
     y: g.y,

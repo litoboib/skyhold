@@ -211,7 +211,7 @@ function startTown(L, mist = false) {
     L,
     map,
     mon: {
-      name: 'Goblins',
+      name: t('raid.goblins'),
       hp: M.hp * RAID.gobHp,
       atk: M.atk * RAID.gobAtk,
       def: Math.round(1.5 * Math.pow(1.1, L - 1) * DUNGEON.monDef),
@@ -453,7 +453,7 @@ function defenseMap(count) {
     const k = Math.round(left / (n - i));
     left -= k;
     camps.push({
-      name: `Wave ${i + 1}`,
+      name: t('raid.wave', { n: i + 1 }),
       x: portal.x + (rnd2() - 0.5) * 120,
       y: portal.y + 40,
       n: k,
@@ -632,10 +632,12 @@ export function raidFinish(win, retreat) {
 function raidUsedLine() {
   const k = Object.keys(R.used);
   return k.length
-    ? t('raid.used', { items: k.map(i => CONSUMABLE[i].e + '×' + R.used[i]).join(' ') })
+    ? t('raid.used', {
+        items: k.map(i => `${CONSUMABLE[i].e} ${CONSUMABLE[i].n} ×${R.used[i]}`).join(', '),
+      })
     : '';
 }
-// Consumables found on the way, into the stash.
+// Consumables found on the way, into the stash (potions: the town's store).
 function raidLoot(n) {
   const got = [];
   for (let i = 0; i < n; i++) {
@@ -693,9 +695,7 @@ function dungeonFinish(win, retreat) {
   for (const u of hurt) u.c.recoveringUntil = worldNow() + playMs(10 * 60000);
   const rm =
     runResult(win, team, L) +
-    (hurt.length
-      ? ' Recovering for 10 min (−8% movement): ' + hurt.map(u => u.name).join(', ')
-      : '');
+    (hurt.length ? ' ' + t('raid.recovering', { names: hurt.map(u => u.name).join(', ') }) : '');
   RUN.busy = false;
   // Back at work before the town lives the hours of the battle, so no pay is missed.
   backToWork();

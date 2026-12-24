@@ -242,13 +242,7 @@ function schedule(/** @type {Folk} */ m) {
   else if (m.errand) m.duty = off ? inn : phase === 'dawn' ? 'muster' : 'training';
   else if (m.stall) {
     const { box, pr } = m.stall;
-    m.duty = going
-      ? 'market'
-      : pr.n === 'Herb stall'
-        ? 'herbs'
-        : pr.n === 'Cloth stall'
-          ? 'cloth'
-          : 'fruit';
+    m.duty = going ? 'market' : pr.k === 'herbs' ? 'herbs' : pr.k === 'cloth' ? 'cloth' : 'fruit';
     if (!going) m.face = [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2];
   } else m.duty = 'strolling';
   m.pose = going

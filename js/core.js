@@ -125,16 +125,27 @@ const SAVE_STEPS = [
     delete s.market;
     return s;
   },
-  // 6 → 7: every class got skills of its own. A skill that left a champion's class becomes a new
+  // 6 → 7: potions come in three sizes and are all kept in the town's store. The healing potions
+  // and mana tonics of before are the Regular ones, as strong as they were; those in the stash go
+  // to the store. The Apothecary brews only what is ordered and paid for (js/potions.js), so work
+  // it had done ahead does not count.
+  s => {
+    const old = (/** @type {any} */ it) => it?.k === 'potion' || it?.k === 'tonic';
+    for (const it of (s.stash || []).filter(old)) s.res[it.k] = (s.res[it.k] || 0) + (it.q ?? 1);
+    if (s.stash) s.stash = s.stash.filter((/** @type {any} */ it) => !old(it));
+    for (const p of s.plots || []) if (p?.k === 'apoth') delete p.prog;
+    return s;
+  },
+  // 7 → 8: every class got skills of its own. A skill that left a champion's class becomes a new
   // one of theirs, by chance, once.
   s => relearn(s),
-  // 7 → 8: enhancers and sabotagers know up to 4 skills (c.sskills). Those of before keep the one
+  // 8 → 9: enhancers and sabotagers know up to 4 skills (c.sskills). Those of before keep the one
   // they had and are given none: they learn their next with the next star they earn (js/units.js).
   s => {
     (s.champs || []).concat(s.bench || []).forEach(oneSkill);
     return s;
   },
-  // 8 → 9: tanks can learn Second Wind (TANK_SKILLS). Those from before keep the skills they have,
+  // 9 → 10: tanks can learn Second Wind (TANK_SKILLS). Those from before keep the skills they have,
   // and learn it with their next star. (It needs no other step: it may stand anywhere from here on.)
   s => {
     for (const c of (s.champs || []).concat(s.bench || [])) if (c.role === 'tank') c.tskills ||= [];

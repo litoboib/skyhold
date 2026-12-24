@@ -3,7 +3,6 @@
 // The town's buildings. cat: its category (BLD_CAT). e: icon. n: name. d: what it does.
 // c: what level 1 costs (bcost() in js/town.js scales it for higher levels). top: its highest
 // level, if not 10.
-import { BAG } from './gear.js';
 export const BLD_CAT = {
   war: 'Military',
   make: 'Production',
@@ -20,7 +19,6 @@ export const WORKS = {
   posts: 3, // guard posts without a watchtower
   towerPosts: 2, // and those each watchtower adds
   gear: { ore: 3, wood: 2 }, // what a smithy uses for one piece of gear
-  potion: { herbs: 2, food: 1 }, // what an apothecary uses for one potion
 };
 const pct = (/** @type {number} */ share) => Math.round(100 * share) + '%';
 export const BLD = {
@@ -79,7 +77,7 @@ export const BLD = {
     cat: 'make',
     e: '⚗️',
     n: 'Apothecary',
-    d: 'Brewers make healing potions from herbs',
+    d: 'Brewers make the healing and mana potions you order',
     c: { wood: 25, stone: 10, crystals: 100 },
   },
   watch: {
@@ -154,7 +152,7 @@ export const JOB = {
   garden: {
     t: 'Gardener',
     e: '🧑‍🌾',
-    info: 'A gardener grows 6 herbs for each full day of work. Brewers turn herbs into healing potions.',
+    info: 'A gardener grows 6 herbs for each full day of work. Brewers need herbs for every potion.',
     res: 'herbs',
     steady: 6,
     max: 1,
@@ -181,8 +179,8 @@ export const JOB = {
   apoth: {
     t: 'Brewer',
     e: '🧑‍🔬',
-    info: `Brewers make healing potions from ${WORKS.potion.herbs} herbs and ${WORKS.potion.food} food. Pack potions into a champion’s bag in the Inventory. In battle, tap the champion to drink one, or let them drink it themselves below ${pct(BAG.autoAt)} health.`,
-    rate: { x: 1 / 2, dec: 2, unit: ' 🧪/h' },
+    info: 'Brewers make the potions you order below, and nothing else. Potions are costly: keep them for when a life depends on one. Pack them in the Inventory.',
+    rate: { x: 100, unit: '% speed' },
     made: { unit: ' 🧪' },
   },
   tower: {

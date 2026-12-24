@@ -6,7 +6,7 @@
 //
 // The marks on the floor use only lines and arcs (see js/hitfx.js).
 import { R } from './raid.js';
-import { SUPPORT } from './skills.js';
+import { BANNER, SUPPORT } from './skills.js';
 import { skillSrc } from './skillart.js';
 import { bannerBy } from './supportskills.js';
 import { fxOn } from './fx.js';
@@ -49,7 +49,7 @@ export function supportOn(/** @type {any} */ o) {
   if (o.c) {
     if (o.sh > 0) out.unshift(['Vigor', 9]);
     const by = bannerBy(o);
-    if (by) out.push(['War Banner', by.end - R.t]);
+    if (by) out.push([BANNER, by.end - R.t]);
   } else if (o.snared > 0) out.unshift(['Snare', o.snared]);
   return out;
 }
@@ -169,7 +169,7 @@ function ropes(/** @type {Ctx} */ x, /** @type {any} */ g) {
 /** The banners themselves, standing up from the floor. @param {Ctx} x @param {Scr} scr */
 export function bannersUp(x, scr) {
   for (const l of R.laid) {
-    if (l.k !== 'War Banner') continue;
+    if (l.k !== BANNER) continue;
     const foot = scr(l.x, 0, l.y),
       top = scr(l.x, 1.9, l.y),
       high = foot.y - top.y,

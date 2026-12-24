@@ -14,6 +14,50 @@ const inTown = (n, fn) => () =>
   });
 
 module.exports = {
+  'nobody joins a party with a rival in it, nor while too afraid, in jail or away; anyone else may':
+    () =>
+      withGame({ seed: 'join' }, async game => {
+        await game.found(3);
+        const r = await game.evaluate(() => {
+          const c = S.bench[0],
+            a = S.champs[0],
+            out = {},
+            // What the player is told, with this feeling between c and the first of the party.
+            asked = (feeling, more = {}) => {
+              S.rel = {};
+              relAdd(c.name, a.name, feeling);
+              Object.assign(c, { rs: 50, ...more });
+              return [noParty(c), noParty(c, a)];
+            };
+          delete c.legend;
+          out.fine = asked(0);
+          out.sour = asked(-29);
+          out.rivals = asked(-30);
+          out.brave = asked(0, { rs: 20 });
+          out.afraid = asked(0, { rs: 19 });
+          c.rs = 50;
+          S.trip = { team: [c.name] };
+          out.away = asked(0);
+          delete S.trip;
+          c.jail = { debt: 7, at: worldNow() + DAY };
+          out.jail = asked(0);
+          return {
+            out,
+            c: c.name,
+            a: a.name,
+            away: t('trip.isOut', { name: c.name }),
+            jail: t('jail.isIn', { name: c.name }),
+          };
+        });
+        const { fine, sour, rivals, brave, afraid, away, jail } = r.out;
+        eq([fine, sour, brave], Array(3).fill(['', '']), 'they may');
+        ok(rivals[0].includes('rival') && rivals[0].includes(r.a), 'a rival: ' + rivals[0]);
+        eq(rivals[1], '', 'in the place of that rival, they may');
+        ok(afraid[0].includes(r.c) && afraid[0].includes('afraid'), 'too afraid: ' + afraid[0]);
+        eq(away[0], r.away, 'away');
+        eq(jail[0], r.jail, 'in jail');
+      }),
+
   'best friends now and then share a meal, spar or swear an oath, and both remember it': inTown(
     3,
     async game => {
