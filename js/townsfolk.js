@@ -12,7 +12,7 @@ import { homeOf, isHome } from './homes.js';
 import { ROWS, SB, at } from './stonebridge.js';
 import { blocked } from './stonebridgeblock.js';
 import { placeDoor, placeSpots } from './stonebridgespots.js';
-import { route } from './stonebridgeroute.js';
+import { routeSearch } from './stonebridgeroute.js';
 import { SBP } from './square3dplaces.js';
 import { TW } from './townwalk.js';
 
@@ -20,6 +20,7 @@ export const FOLK = {
   speed: 1.65, // units a second (your champion runs at 4.5)
   wander: 12, // the most strollers out at once
   near: 2.5, // your champion hears voices this near someone
+  look: 120000, // points of the town looked at in a second to find someone's way
 };
 /**
  * Someone in town. r: why they are out; path: corners still to walk; duty: what they are doing
@@ -68,18 +69,42 @@ function randomSpot() {
   }
   return /** @type {[number, number]} */ ([0, 11]);
 }
-// At most one way is worked out per step: a new hour sends everyone somewhere at once, and all
-// their ways in one frame would be a stutter.
-let planned = false;
-// Sends m to a spot; false when they must ask again: next step, or after a while (retry) when there
-// is no way there from where they stand.
-function send(/** @type {Folk} */ m, /** @type {[number, number]} */ to) {
-  if (planned) return false;
-  planned = true;
-  m.path = route(m.x, m.z, to[0], to[1]);
-  if (m.path.length || Math.hypot(to[0] - m.x, to[1] - m.z) < 1) return true;
-  m.retry = TW.t + 5;
-  return false;
+// One way is worked out at a time, a little each step: a new hour sends everyone somewhere at once,
+// and even one long way in a single picture would be a stutter. A second's looking is the same
+// however many steps it takes, so they set off as soon at any pace.
+/** @type {{ m: Folk, to: [number, number], from: Folk['path'], then: (ok: boolean) => void,
+ *   search: ReturnType<typeof routeSearch> } | null} */
+let looking = null;
+let looks = 0; // points this step may still look at
+const busy = () => !!looking || looks <= 0;
+// Sends m to a spot (while someone else is looking, not yet: they ask again next step). They stand
+// until their way is found; then(ok) tells whether there is one from where they stand (if not, they
+// ask again after a while: retry).
+function send(
+  /** @type {Folk} */ m,
+  /** @type {[number, number]} */ to,
+  /** @type {(ok: boolean) => void} */ then = () => {},
+) {
+  if (busy()) return;
+  m.path = [];
+  looking = { m, to, from: m.path, then, search: routeSearch(m.x, m.z, to[0], to[1]) };
+  look();
+}
+// Looks on for as long as this step may.
+function look() {
+  while (looking && looks > 0) {
+    const { m, to, search, then } = looking,
+      r = search.next();
+    if (!r.done) {
+      looks -= r.value;
+      continue;
+    }
+    looking = null;
+    m.path = r.value;
+    const ok = m.path.length > 0 || Math.hypot(to[0] - m.x, to[1] - m.z) < 1;
+    if (!ok) m.retry = TW.t + 5;
+    then(ok);
+  }
 }
 
 // The i-th of several who keep to one spot: from units to its left or right, the next pair further
@@ -171,13 +196,15 @@ function homeward(/** @type {Folk} */ m) {
     m.pose = null;
     m.duty = 'toHome';
     // Stay close enough to the door to leave the lane clear.
-    if (planned || TW.t < (m.retry || 0)) return true;
+    if (busy() || TW.t < (m.retry || 0)) return true;
     const [x, z, turn, scale] = row,
       s = Math.sin(turn),
       c = Math.cos(turn),
       front = 0.401 * scale + 0.6;
-    if (!send(m, [x + s * front + c * side, z + c * front - s * side])) return true;
-    m.home = { i, side };
+    send(m, [x + s * front + c * side, z + c * front - s * side], ok => {
+      if (ok) m.home = { i, side };
+    });
+    if (!m.home) return true;
   }
   if (!m.path.length) {
     m.mv = false;
@@ -199,10 +226,12 @@ function schedule(/** @type {Folk} */ m) {
   if (m.work && m.shift !== phase && TW.t >= (m.retry || 0)) {
     const move = m.shift === undefined ? off : m.off !== off,
       lane = ((m.c.name.charCodeAt(0) % 7) - 3) * 0.6;
-    if (!move || send(m, off ? folkDoor('lodge', lane) : m.work)) {
+    const set = () => {
       m.off = off;
       m.shift = phase;
-    }
+    };
+    if (!move) set();
+    else send(m, off ? folkDoor('lodge', lane) : m.work, ok => ok && set());
   }
   // (Not there yet either while there is no way.)
   const going = m.path.length > 0 || (!!m.work && m.shift !== phase),
@@ -234,7 +263,7 @@ function schedule(/** @type {Folk} */ m) {
 }
 // Someone with nowhere to be picks where to go next.
 function next(/** @type {Folk} */ m) {
-  if (planned) return;
+  if (busy()) return;
   if (m.r === 'patrol') {
     // Guards loop from the Town Hall across the square to the Explorers' Guild and back.
     const beat = [folkDoor('guard'), at(200, 8), folkDoor('wild')],
@@ -273,10 +302,11 @@ function next(/** @type {Folk} */ m) {
       );
       if (stalls.length) {
         const stall = stalls[Math.floor(Math.random() * stalls.length)];
-        if (send(m, stall.door)) {
+        send(m, stall.door, ok => {
+          if (!ok) return;
           m.stall = stall;
           m.browsed = true;
-        }
+        });
         m.wait = 4;
         return;
       }
@@ -330,7 +360,11 @@ function sounds(/** @type {number} */ dt) {
 /** One step of everyone's day (your own champion is moved by js/square3d.js). */
 export function folkStep(/** @type {number} */ dt) {
   TW.t += dt;
-  planned = false;
+  looks = Math.min(looks, 0) + FOLK.look * dt;
+  // (Whoever was looking may have been called away, or left: then the next one looks.)
+  if (looking && (looking.m.mine || looking.m.path !== looking.from || !TW.men.includes(looking.m)))
+    looking = null;
+  look();
   // The hour is read once a second, also after coming back from a hidden tab.
   const second = Math.floor(Date.now() / 1000);
   if (second !== TW.second) {
@@ -346,6 +380,11 @@ export function folkStep(/** @type {number} */ dt) {
       m.mv = false;
       m.pose = null;
       m.face = [TW.you.x, TW.you.z];
+      continue;
+    }
+    // Looking for their way: they stand till they have it.
+    if (looking?.m === m) {
+      m.mv = false;
       continue;
     }
     if (homeward(m)) {
