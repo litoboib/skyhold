@@ -67,9 +67,46 @@ export function shadeFor(/** @type {any} */ light, /** @type {any} */ cam) {
 }
 /** Whether a ball is in the view of the frame being drawn. */
 export const inSight = (/** @type {any} */ b) => now.view.intersectsSphere(b);
+/** Whether figure g (shadeBody), or its shadow, may be seen in the frame being drawn. */
+export function bodySeen(/** @type {any} */ g) {
+  ball.center.copy(g.position).y += 0.65;
+  ball.radius = g.userData.reach;
+  return inSight(ball) || shadeSeen(ball);
+}
 /** Whether a ball's shadow may be seen in the frame being drawn. */
 export const shadeSeen = (/** @type {any} */ b) =>
   !!now.light && now.box.intersectsSphere(b) && falls(b.center, b.radius);
+
+// The shadow picture's paint, one for each kind of thing. three.js has a single one for all, and
+// picks its shader anew whenever a copied thing, a figure or a still one follows another kind: ten
+// times and more in every picture. The paint is the same, so the shadows are.
+/** @type {Record<string, any>} */
+const paints = {};
+/** Gives mesh o the shadow paint of its kind. (See-through pictures have their own already.) */
+export function shadeOwn(/** @type {any} */ o) {
+  const kind = o.isInstancedMesh ? 'copies' : 'body',
+    also = o.onBeforeShadow;
+  if ([].concat(o.material).some((/** @type {any} */ m) => m.alphaTest > 0)) return;
+  if (paints[kind]) return void (o.customDepthMaterial = paints[kind]);
+  // (three.js shows its paint only as it draws: the first of a kind copies it then)
+  o.onBeforeShadow = function (/** @type {any[]} */ ...a) {
+    this.customDepthMaterial = paints[kind] ||= a[5].clone();
+    this.onBeforeShadow = also;
+    also.apply(this, a);
+  };
+}
+/** Leaves o and what it holds out of each picture's moving about: it stays where it is for good. */
+export function standsStill(/** @type {any} */ o) {
+  o.updateMatrixWorld(true);
+  o.updateMatrixWorld = () => {};
+}
+/** Leaves o out of it only while asleep() says so. */
+export function sleeps(/** @type {any} */ o, /** @type {() => boolean} */ asleep) {
+  const move = o.updateMatrixWorld;
+  o.updateMatrixWorld = function (/** @type {boolean} */ force) {
+    if (!asleep()) move.call(this, force);
+  };
+}
 
 /**
  * Lets a figure g be skipped when it is out of view, like everything else. Its meshes move with its
@@ -78,10 +115,12 @@ export const shadeSeen = (/** @type {any} */ b) =>
  */
 export function shadeBody(/** @type {any} */ g, r = 2.5) {
   g.updateWorldMatrix(true, true);
+  g.userData.reach = r;
   g.traverse((/** @type {any} */ x) => {
     if (!x.isSkinnedMesh) return;
     const to = new THREE.Matrix4().copy(x.matrixWorld).invert().multiply(g.matrixWorld);
     x.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.65, 0), r).applyMatrix4(to);
     x.frustumCulled = true;
+    shadeOwn(x);
   });
 }

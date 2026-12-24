@@ -23,6 +23,7 @@ import {
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
 import { squeeze } from './squeeze3d.js';
+import { standsStill } from './shade3d.js';
 import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
@@ -283,6 +284,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         o.matrix.copy(placeMatrix(m));
         o.matrixWorldNeedsUpdate = true;
         scene.add(o);
+        standsStill(o);
         registerPlace(o, name);
         nightAdd(o, name);
         placed.push(o);

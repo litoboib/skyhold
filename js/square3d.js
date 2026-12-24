@@ -20,7 +20,7 @@ import { TW, twPanel, twReach, twStop } from './townwalk.js';
 import { sqWorks } from './square3dworks.js';
 import { sqNight } from './square3dnight.js';
 import { folkStep } from './townsfolk.js';
-import { sqFolk, sqFolkAt, sqOverlay } from './square3dfolk.js';
+import { sqFolk, sqFolkAt, sqFolkMove, sqOverlay } from './square3dfolk.js';
 import { talkView } from './square3dtalk.js';
 import { sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 import { animateSquare, sqBuild, sqLoadShow } from './square3dbuild.js';
@@ -269,7 +269,6 @@ function sqDraw(/** @type {number} */ dt) {
   f.o.rotation.y += turn * Math.min(1, dt * 12);
   t3Pace(f, SQ.mv ? 'run' : 'idle');
   if (SET.anim !== false) f.mixer.update(dt);
-  sqKeepers(dt);
   sqFolk(SQ.scene, dt);
   // The camera eases after your champion, up and down the stairs too.
   const look = SQ.look,
@@ -289,6 +288,8 @@ function sqDraw(/** @type {number} */ dt) {
   SQ.sun.position.set(look.x - 9, look.y + 22, look.z + 12);
   SQ.sun.target.position.copy(look);
   shadeFor(SQ.sun, SQ.cam);
+  sqFolkMove();
+  sqKeepers(dt);
   clearSight(SQ.cam, y);
   crowdDraw();
   sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
