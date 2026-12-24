@@ -235,14 +235,15 @@ module.exports = {
   'the tricks show in 3D: the shield before the knight, turned as it covers, and gone when it falls':
     () =>
       withPage(phone(), async page => {
-        await page.evaluate(start, false);
-        await page.evaluate(() => {
+        // (In one go: a figure is made once, for the kind of monster it finds.)
+        await page.evaluate(start => {
+          eval(`(${start})(false)`);
           const [k, , a] = R.gobs;
           Object.assign(k, { k: 'goblin_knight', guard: 0 });
           Object.assign(a, { k: 'goblin_archer', rng: 300, aimAt: 0, tgt: R.lead });
           R.snares = [{ x: k.x, y: k.y + 40, r: 24, from: 0, arm: 0, end: 1e9, see: 0 }];
           R.speed = 1;
-        });
+        }, start.toString());
         await page.waitForFunction(() => D3?.figs?.get?.(R.gobs[0])?.shield, null, {
           timeout: LONG,
         });
