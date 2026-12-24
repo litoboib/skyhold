@@ -73,6 +73,7 @@ import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
+import * as m_follow from './follow.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
 import * as m_moninfo from './moninfo.js';
@@ -191,6 +192,7 @@ for (const m of [
   m_raiddraw,
   m_raidscreen,
   m_delve,
+  m_follow,
   m_delvedraw,
   m_minimap,
   m_moninfo,

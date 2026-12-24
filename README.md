@@ -941,6 +941,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, what the party can see
+  follow.js         How the party walks behind its leader between fights: their trail, making way, single file
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers

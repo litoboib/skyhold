@@ -264,6 +264,44 @@ function d3Play(f, k) {
   if (f.act[f.cur]) f.act[f.cur].fadeOut(0.12);
   f.cur = k;
 }
+// Champions walking between fights: how fast their feet go and how they turn. Speeds are in level
+// units a second (RAID.speed), turning in radians a second for each radian left to turn.
+const GAIT = {
+  walk: 48,
+  run: 90,
+  brisk: 60,
+  smooth: 0.12,
+  turn: 8,
+  gaze: 2.5,
+  look: 4.5,
+  after: 1.4,
+};
+// Feet keep step with the ground: the walk when slow, the run when fast, each at the right pace.
+function d3Gait(f, moved, gdt) {
+  if (gdt > 0) {
+    const v = moved / gdt;
+    f.speed =
+      moved > 0.05 && f.speed ? f.speed + (v - f.speed) * Math.min(1, gdt / GAIT.smooth) : v;
+  }
+  if (moved <= 0.05) return 'idle';
+  const k =
+    f.speed < (f.cur === 'walk' ? GAIT.brisk + 8 : GAIT.brisk) && f.act.walk ? 'walk' : 'run';
+  f.act[k]?.setEffectiveTimeScale?.(Math.max(0.6, Math.min(1.35, f.speed / GAIT[k])));
+  return k;
+}
+// Where a champion looks once they have stood a while with nothing to do: at the leader, ahead, or
+// a little to either side, each in their own time.
+function d3Gaze(u, f, gdt) {
+  f.stood = u.state === 'idle' && !u.dead && !(f.atkT > 0) ? (f.stood || 0) + gdt : 0;
+  if (f.stood < GAIT.after || !R.ex || R.auto) return f.yaw;
+  const i = R.units.indexOf(u),
+    n = Math.floor(R.t / GAIT.look + i * 0.37),
+    pick = (n * 7 + i * 3 + ((n * n) % 5)) % 5,
+    L = R.lead,
+    ahead = Math.atan2(R.dir.x, R.dir.y);
+  if (u !== L && pick < 2) return Math.atan2(L.x - u.x, L.y - u.y);
+  return ahead + [0, 0, 0, 0.6, -0.6][pick] * (u === L ? 0.6 : 1);
+}
 // Moves, turns and animates one figure to match unit or monster o.
 function d3Pose(o, f, dt, gdt) {
   const dx = o.x - f.px,
@@ -277,10 +315,12 @@ function d3Pose(o, f, dt, gdt) {
   if (moved > 0.05 && !o.dead) f.yaw = Math.atan2(dx, dy);
   else if (o.lgAt != null && R.t - o.lgAt < 0.4)
     f.yaw = Math.atan2(Math.cos(o.lgA), Math.sin(o.lgA));
-  const body = f.o || f.wolf;
-  let d = f.yaw - body.rotation.y;
+  const body = f.o || f.wolf,
+    calm = !f.mon && ['idle', 'march', 'lead'].includes(o.state),
+    yaw = f.mon ? f.yaw : d3Gaze(o, f, gdt);
+  let d = yaw - body.rotation.y;
   d = Math.atan2(Math.sin(d), Math.cos(d));
-  body.rotation.y += d * Math.min(1, dt * 14);
+  body.rotation.y += d * Math.min(1, dt * (yaw !== f.yaw ? GAIT.gaze : calm ? GAIT.turn : 14));
   // A short warm flash when struck, not a white-out.
   const k = o.dead ? 0 : Math.max(0, Math.min(1, ((o.hitT || 0) - 0.04) * 6));
   f.mats.forEach(
@@ -321,7 +361,7 @@ function d3Pose(o, f, dt, gdt) {
     if (f.act[want]?.setEffectiveTimeScale) f.act[want].setEffectiveTimeScale(0.45 / f.swing);
     if (f.act[want] && f.cur === want) f.act[want].reset().play();
   } else if ((f.atkT -= gdt) > 0) want = f.cur;
-  else want = moved > 0.05 ? (f.mon ? 'walk' : 'run') : 'idle';
+  else want = !f.mon ? d3Gait(f, moved, gdt) : moved > 0.05 ? 'walk' : 'idle';
   const prayer = !f.mon && o.beh === 'healer' ? healPose(o) : null;
   if (prayer) {
     want = f.act.heal ? 'heal' : 'shoot';
