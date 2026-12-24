@@ -4,6 +4,10 @@ async function streets(page) {
   await page.evaluate(() => {
     SET.town = 'walk';
     SET.anim = false;
+    // (What is said counts here, not the picture. A press waits for some ten pictures, and without a
+    // graphics chip, on a busy machine, each in full takes over a second.)
+    SET.gfx = 'low';
+    gfxApply();
     S.heroAsked = true;
     summon();
     S.champs.forEach(c => (c.idle = { k: 'wander', h: 3 }));
@@ -40,7 +44,7 @@ module.exports = {
       });
       await page.mouse.click(x, y);
       eq(await page.evaluate(() => TW.sel?.m?.c.name), name, 'the tap picked them');
-      const click = k => page.locator('[data-ta="' + k + '"]').click({ timeout: 15000 });
+      const click = k => page.locator('[data-ta="' + k + '"]').click();
       await click('chat');
       ok(
         await page.evaluate(() => Math.hypot(SQ.x - TW.sel.m.x, SQ.z - TW.sel.m.z) < 1.4),
