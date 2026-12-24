@@ -859,7 +859,7 @@ export const TEXT = {
   'trip.tip': 'A party is out in the Mist. Tap the Mist button to see how they are.',
   'raid.linked': 'Linked strike +25%',
   'raid.exploreHint':
-    'Drag on the left to move. Tap a champion to follow and command them. Tap an enemy to attack. Pause to plan.',
+    'Drag on the left to move. Tap a champion to follow and command them. Tap an enemy to attack.',
   'raid.unit': '{name}: {state}',
   'raid.hot': '{spell} ({s}s left)',
   'raid.shieldLeft': 'Vigor shield: soaks {n} more damage',
