@@ -65,11 +65,11 @@ export const isWorker = n => S.plots.some(p => p && (p.w || []).includes(n));
 export function noParty(c, out) {
   const rv = S.champs.find(o => o !== c && o !== out && relV(c.name, o.name) <= -30);
   return fearful(c)
-    ? c.name + ' is too afraid to join a dungeon party.'
+    ? t('units.afraid', { name: c.name })
     : isOut(c.name)
       ? outTxt(c)
       : rv
-        ? c.name + ' refuses to fight alongside their rival ' + rv.name + '.'
+        ? t('units.rival', { name: c.name, rival: rv.name })
         : '';
 }
 /** Whether someone has a job: a guard, a worker or a cook. @param {string} n */

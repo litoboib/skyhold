@@ -292,7 +292,9 @@ npm run pictures
 ## Tuning the game
 
 **Wording.** The fairy's tips, the Settings dialog, the tabs, the save notices and the crash screen
-read their lines from `TEXT` in `js/text.js`: change a line there and it changes everywhere. Most
+read their lines from `TEXT` in `js/text.js`: change a line there and it changes everywhere.
+`npm run lint` stops at a sentence written in any other file (`scripts/wordrule.js`; the tables of data keep
+their names and descriptions). Most
 other wording sits with its data (building, gear, monster, skill and ingredient tables). A test
 checks that every line the code asks for exists and every line is used. A translation would be one
 more table like `TEXT`.
@@ -915,7 +917,7 @@ a cow in its stall, a glowing scrying orb and rune circle. The camera follows yo
 in, and pulls back to the whole room in Build mode, where the grid lies on the floor.
 
 Champions have **wishes** (Units > Social): one or two pieces of furniture, picked by
-personality, that they want in their own building (their workplace, the guardhouse for guards,
+personality, that they want in their own building (their workplace, the Town Hall for guards,
 the lodge for everyone else). Each wish placed there raises their happiness (`WISH`).
 
 Planned: furniture from crafting and the store.

@@ -45,6 +45,7 @@ const FLAT = [
   'stickhold.test.js',
   'tactics.test.js',
   'tax.test.js',
+  'townmonth.test.js',
   'trip.test.js',
   'units.test.js',
   'wheelpreview.test.js',

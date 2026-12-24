@@ -218,6 +218,9 @@
   padding-bottom: 2px;
   margin: 8px 0 6px;
 }
+.dt .mh {
+  color: var(--mute);
+}
 .mr {
   display: flex;
   align-items: center;
@@ -260,6 +263,7 @@
   font-size: calc(12px * var(--ts, 1));
   line-height: 18px;
   font-weight: 700;
+  color: var(--hudt); /* (the bar is dark on light pages too) */
 }
 .pb {
   display: block;
@@ -335,7 +339,31 @@
   color: var(--hudm);
   text-align: center;
 }
+.bb:not(.slim) {
+  display: flex;
+  align-items: center;
+}
+/* Leaves the list of buildings without building one. */
+.bx {
+  flex: 0 0 44px;
+  height: 44px;
+  margin-left: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--hudl);
+  background: var(--hud2);
+  color: var(--hudt);
+  font-size: calc(16px * var(--ts, 1));
+  cursor: pointer;
+}
+/* Where there is room, a building's panel ends above the cards it was picked from. */
+@media (min-height: 380px) {
+  #island:has(.bb:not(.slim)) .ip {
+    bottom: 118px;
+  }
+}
 .bs {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 8px;
   padding: 6px 8px;

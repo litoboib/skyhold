@@ -498,7 +498,7 @@ export function delveStep(dt) {
   if (fight && !R.fightWas && R.dest && !R.auto) {
     R.dest = null;
     R.lead.home = null;
-    raidToast('Ambush! The party halts.');
+    raidToast(t('raid.ambush'));
   }
   R.fightWas = fight;
   if (!R.auto) trailStep(dt);
@@ -665,9 +665,9 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
     dr = (R.map.doors || []).find(d => !d.open && rdist(d, p) < 36 && delveSeen(d)),
     to = dSnap((ch || dr || p).x, (ch || dr || p).y, true);
   if (things && !ch && !dr) return;
-  if (!to) return raidToast('There is no way there');
+  if (!to) return raidToast(t('raid.noWay'));
   const L = R.lead;
-  if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast('There is no way there');
+  if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast(t('raid.noWay'));
   // In the Mist the party acts by itself until the player steers it.
   if (R.mist) byItself(R, false);
   R.dest = to;
