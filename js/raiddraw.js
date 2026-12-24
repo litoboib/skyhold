@@ -26,6 +26,7 @@ import {
   slashMark,
   woundMarks,
 } from './hitfx.js';
+import { kegMark, trickMarks } from './castmarks.js';
 import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
@@ -832,6 +833,8 @@ export function raidDraw() {
       x.fillRect(g.x - 11, g.y - r - 6, (22 * g.hp) / g.max, 3);
     }
     woundMarks(x, g, hurt ? { x: g.x - 11, y: g.y - r - 6 } : null, g, 0.8);
+    kegMark(x, g, r);
+    trickMarks(x, g, { x: g.x, y: g.y - r - 6 }, { x: g.x, y: g.y - r }, 0.8);
     x.restore();
   });
   // Shadow clones.

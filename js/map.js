@@ -290,7 +290,9 @@ export function panelHtml(side) {
 }
 export function barHtml() {
   if (typeof UI.msel === 'number' && !S.plots[UI.msel])
-    return `<div class="bb"><div class="bs">${Object.keys(BLD)
+    return `<div class="bb"><button class="bx" data-act="leave" aria-label="${t('bar.leave')}">✕</button><div class="bs">${Object.keys(
+      BLD,
+    )
       // Grouped by category, in BLD_CAT's order.
       .sort(
         (a, b) =>
@@ -301,7 +303,7 @@ export function barHtml() {
           `<button class="bc ${UI.bk === k ? 'on' : ''} ${afford(bcost(k, 0)) && !bldLocked(k) ? '' : 'dim'}" data-bk="${k}" aria-label="${BLD[k].n}">${art(k)}<span>${BLD[k].n}</span></button>`,
       )
       .join('')}</div></div>`;
-  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && allC().length && !UI.busy && t3Want() ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
+  return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && freeChampions().length && !UI.busy && t3Want() ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
 }
 export const hudHtml = () =>
   `<div class="hud">${['wood', 'stone', 'crystals', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(stock(r))}</b></span>`).join('')}</div>`;
@@ -453,6 +455,10 @@ export function act(a) {
   } else if (a === 'summon5') {
     heroOpen('new');
     return;
+  } else if (a === 'leave') {
+    // Nothing is built here after all.
+    UI.msel = null;
+    UI.bk = null;
   } else if (a === 'lvm') UI.sel = Math.max(1, UI.sel - 1);
   else if (a === 'lvp') UI.sel = Math.min(partyCap(), UI.sel + 1);
   else if (a === 'watchtower') {

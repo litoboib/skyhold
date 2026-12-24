@@ -47,9 +47,7 @@ async function square(page, { quiet = true } = {}) {
     /** @type {any} */ (window).men = men;
   }, quiet);
   // Everyone has a figure (one is made a frame).
-  await page.waitForFunction(() => SQF.figs.size >= Math.min(SQF.most, men.length), null, {
-    timeout: 30000,
-  });
+  await page.waitForFunction(() => SQF.figs.size >= Math.min(SQF.most, men.length));
 }
 // Which of these boxes lie over one another, as "name / name".
 // (In a picture drawn after this is asked: names keep clear of what was on the screen as it was drawn.)
@@ -103,8 +101,7 @@ const unusable = page =>
       })
       .map(b => b.textContent || b.className),
   );
-const talking = page =>
-  page.waitForFunction(() => twTalking() && !SQ.path.length, null, { timeout: 20000 });
+const talking = page => page.waitForFunction(() => twTalking() && !SQ.path.length);
 
 module.exports = Object.fromEntries(
   SIZES.map(([width, height]) => [
@@ -113,7 +110,7 @@ module.exports = Object.fromEntries(
       withPage({ viewport: { width, height }, touch: true, seed: 'talk' }, async page => {
         await square(page);
         // Near someone: the bubble over them, and the gold button to talk.
-        await page.waitForFunction(() => HEADS.who === men[0], null, { timeout: 20000 });
+        await page.waitForFunction(() => HEADS.who === men[0]);
         const button = page.locator('#townwalk .nbub.talk');
         const b = await button.boundingBox();
         ok(b && b.width >= 48 && b.height >= 48, 'a button for a thumb');
@@ -152,7 +149,7 @@ module.exports = Object.fromEntries(
           },
           'the box',
         );
-        await page.waitForSelector('.tk-face img', { timeout: 20000 });
+        await page.waitForSelector('.tk-face img');
         // At the largest text too, with every answer there is.
         await page.evaluate(() => {
           const m = TW.sel.m;
@@ -182,33 +179,29 @@ module.exports = Object.fromEntries(
           'the words fit',
         );
         // The view has moved up: both of you stand clear of the box and the answers.
-        await page.waitForFunction(
-          () => {
-            const v = SQ.host.getBoundingClientRect(),
-              over = [...document.querySelectorAll('.tk-box, .tk-acts')].map(e =>
-                e.getBoundingClientRect(),
-              );
-            const you = SQF.shown.filter(s => s.m === TW.you || s.m === TW.sel?.m);
-            return (
-              you.length === 2 &&
-              you.every(s =>
-                [s, s.foot].every(
-                  p =>
-                    p.y > 0 &&
-                    over.every(
-                      r =>
-                        p.x + v.left < r.left ||
-                        p.x + v.left > r.right ||
-                        p.y + v.top < r.top ||
-                        p.y + v.top > r.bottom,
-                    ),
-                ),
-              )
+        await page.waitForFunction(() => {
+          const v = SQ.host.getBoundingClientRect(),
+            over = [...document.querySelectorAll('.tk-box, .tk-acts')].map(e =>
+              e.getBoundingClientRect(),
             );
-          },
-          null,
-          { timeout: 20000 },
-        );
+          const you = SQF.shown.filter(s => s.m === TW.you || s.m === TW.sel?.m);
+          return (
+            you.length === 2 &&
+            you.every(s =>
+              [s, s.foot].every(
+                p =>
+                  p.y > 0 &&
+                  over.every(
+                    r =>
+                      p.x + v.left < r.left ||
+                      p.x + v.left > r.right ||
+                      p.y + v.top < r.top ||
+                      p.y + v.top > r.bottom,
+                  ),
+              ),
+            )
+          );
+        });
         eq(await clashes(page), [], 'names clear of the box');
       }),
   ]),
@@ -350,7 +343,7 @@ Object.assign(module.exports, {
           return !said.includes(t('sq.call.smith'));
         });
         ok(quiet, 'nobody calls you into a shop that is not there');
-        await page.waitForFunction(() => calling(), null, { timeout: 30000 });
+        await page.waitForFunction(() => calling());
         const call = await page.evaluate(() => {
           const e = document.querySelector('.callbox');
           return {
@@ -402,7 +395,7 @@ Object.assign(module.exports, {
     withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
       await square(page);
       await page.evaluate(() => (CALLS.next = 0));
-      await page.waitForFunction(() => calling(), null, { timeout: 30000 });
+      await page.waitForFunction(() => calling());
       eq(await clashes(page), [], 'clear of the controls and names');
       const over = await page.evaluate(() => {
         const a = document.querySelector('.callbox').getBoundingClientRect(),
@@ -411,9 +404,9 @@ Object.assign(module.exports, {
       });
       eq(over, false, 'clear of the stick');
       await page.tap('[data-ta="pick"]');
-      await page.waitForFunction(() => !calling(), null, { timeout: 10000 });
+      await page.waitForFunction(() => !calling());
       // (It fades out.)
-      await page.waitForSelector('.callbox', { state: 'hidden', timeout: 10000 });
+      await page.waitForSelector('.callbox', { state: 'hidden' });
       ok(await page.evaluate(() => callTime('Hi.') < callTime('A much longer greeting.')), 'time');
     }),
   'only your own champion stands in a ring, also when you tap someone': () =>

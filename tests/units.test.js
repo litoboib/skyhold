@@ -43,8 +43,8 @@ module.exports = {
         for (const src of pics) await Object.assign(new Image(), { src }).decode();
         return [
           new Set(pics).size,
-          // (4: the healer's Shield Bubble and the tank's three)
-          4 +
+          // (5: the healer's Shield Bubble and the tank's four)
+          5 +
             c.heals.length +
             c.dskills.length +
             Object.values(MAGE_SPELLS).flat().length +
@@ -186,14 +186,10 @@ module.exports = {
   'the empty town shows after a trip nobody came home from, and after a battle the app was closed in':
     async () => {
       const empty = page =>
-        page.waitForFunction(
-          () => {
-            const o = document.getElementById('lost');
-            return !allC().length && o && !o.hidden && o.textContent.includes(t('lost.empty'));
-          },
-          null,
-          { timeout: 20000 },
-        );
+        page.waitForFunction(() => {
+          const o = document.getElementById('lost');
+          return !allC().length && o && !o.hidden && o.textContent.includes(t('lost.empty'));
+        });
       await withPage(PHONE, async page => {
         await newGame(page, 0);
         await page.evaluate(() => {
@@ -417,7 +413,7 @@ module.exports = {
         u.dead = true; // the trip's own clock buries them
         return S.bench[0].name;
       });
-      await page.waitForFunction(() => S.champs.length === 2, null, { timeout: 20000 });
+      await page.waitForFunction(() => S.champs.length === 2);
       const r = await page.evaluate(() => [
         allUnits()[UI.usel].c.name,
         document.querySelector('#units .cname b').textContent,

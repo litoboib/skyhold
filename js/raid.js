@@ -8,6 +8,7 @@ import { dayId } from './hold.js';
 // survivors gain resolve, happiness and bonds through runResult() (combat.js).
 import { raidBeh, partyPlan } from './tactics.js';
 import { t } from './text.js';
+import { WORKS } from './buildings.js';
 import { emit } from './hooks.js';
 import { PARTY_MAX } from './champions.js';
 import { BAG, CONSUMABLE } from './gear.js';
@@ -210,7 +211,7 @@ function startTown(L, mist = false) {
     L,
     map,
     mon: {
-      name: 'Goblins',
+      name: t('raid.goblins'),
       hp: M.hp * RAID.gobHp,
       atk: M.atk * RAID.gobAtk,
       def: Math.round(1.5 * Math.pow(1.1, L - 1) * DUNGEON.monDef),
@@ -316,7 +317,7 @@ function startBattle(cfg) {
       retreat: false,
       hcd: {},
       bagCd: 0,
-      manual: false, // true: the player casts this champion's abilities and items
+      manual: false, // true: does nothing by themselves but attack (see also castsAlone(), js/raidcasts.js)
       order: null, // the player's move / hold / attack order
     };
   });
@@ -451,7 +452,7 @@ function defenseMap(count) {
     const k = Math.round(left / (n - i));
     left -= k;
     camps.push({
-      name: `Wave ${i + 1}`,
+      name: t('raid.wave', { n: i + 1 }),
       x: portal.x + (rnd2() - 0.5) * 120,
       y: portal.y + 40,
       n: k,
@@ -659,7 +660,7 @@ function dungeonFinish(win, retreat) {
   const L = R.LS,
     town = R.mode === 'raid',
     f = (win ? 1 : 0.25) * (L % 5 === 0 ? 1.5 : 1) * (town ? RAID.lootWin : 1),
-    w = 1 + 0.1 * S.b.workshop;
+    w = 1 + WORKS.workshop * S.b.workshop;
   const g = {
     wood: Math.round((10 + 3 * L) * f * w),
     stone: Math.round((4 + 2 * L) * f * w),
@@ -691,9 +692,7 @@ function dungeonFinish(win, retreat) {
   for (const u of hurt) u.c.recoveringUntil = worldNow() + playMs(10 * 60000);
   const rm =
     runResult(win, team, L) +
-    (hurt.length
-      ? ' Recovering for 10 min (−8% movement): ' + hurt.map(u => u.name).join(', ')
-      : '');
+    (hurt.length ? ' ' + t('raid.recovering', { names: hurt.map(u => u.name).join(', ') }) : '');
   RUN.busy = false;
   // Back at work before the town lives the hours of the battle, so no pay is missed.
   backToWork();
