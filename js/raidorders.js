@@ -33,6 +33,8 @@ import {
   raidWall,
 } from './raidskills.js';
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
+import { roundShield } from './goblintricks.js';
+import { aimRing, castAt } from './aim.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -69,6 +71,7 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
       u.order = null;
       return true;
     }
+    if (roundShield(u, [o.g], dt)) return true;
     if (rdist(u, o.g) > reachOf(o.g) * 0.9) raidMoveTo(u, o.g.x, o.g.y, u.spd, dt);
     else if (u.cd <= 0) {
       raidStrike(u, o.g);
@@ -156,7 +159,7 @@ export function raidDpsRing(u, k) {
   const reach = u.beh === 'melee' ? 34 : RAID.shootRange,
     col = '#ff8a5a';
   if (k.type === 'cleave') return { r: k.range, col };
-  if (k.type === 'volley') return { r: reach, area: k.range, col };
+  if (k.type === 'volley' || k.aim) return { r: reach, area: k.range, col, ...aimRing(k) };
   if (k.type === 'bleed') return { r: reach, col };
   if (k.type === 'step') return { r: 320, col: '#b69cff' };
   if (k.type === 'clone') return { r: 150, col: '#b69cff' };
@@ -237,6 +240,7 @@ export function raidAbilities(u) {
             r: RAID.shootRange,
             area: sp.type === 'chain' ? 90 : sp.range,
             col: RELEM[c.el] || '#ffffff',
+            ...aimRing(sp),
           },
           wait: () => Math.max(u.hcd[sp.n] || 0, u.scd),
         }),
@@ -316,7 +320,9 @@ export function raidAbilities(u) {
 // Casts an ability the player tapped. Returns '' or why it could not be cast.
 // dir: for an aimed ability (Sweeping Slash), the angle the player aimed it; left out, it aims
 // itself. to: for one cast on an ally (Shield Bubble), who; left out, the most hurt in reach.
-export function raidCast(u, id, dir, to) {
+// at: for an area skill (js/aim.js), the spot it was aimed at; left out, it aims itself.
+export function raidCast(u, id, dir, to, at) {
+  if (at) return castAt(u, id, at);
   const a = raidAbilities(u).find(x => x.id === id),
     no = a && raidCantCast(u, a);
   if (!a || no !== '') return no || '';

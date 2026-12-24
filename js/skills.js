@@ -193,6 +193,7 @@ export const DPS_SKILLS = {
     cd: 10,
     pow: 1.4,
     range: 60,
+    aim: true,
     d: 'Rains shots on a group of monsters.',
   },
   barrage: {
@@ -203,9 +204,12 @@ export const DPS_SKILLS = {
     cd: 14,
     pow: 2,
     range: 80,
+    aim: true,
     d: 'A heavy storm of shots on a wide area.',
   },
 };
+// aim: true on any skill or spell that hits `range` round its target: its button can be held and slid
+// to put the area where the player wants it (js/aim.js).
 // breaks: true on any skill or spell: landing on a monster, it ends its cast (js/raidcasts.js).
 // Assassin-only skills (`for` can name a class as well as melee/ranged):
 //   vanish: hides for `dur` seconds; goblins lose track, and the next strike deals pow x damage
@@ -273,6 +277,7 @@ export const MAGE_SPELLS = {
       cd: 9,
       pow: 1.6,
       range: 60,
+      aim: true,
       d: 'Explodes on a group of monsters.',
     },
     {
@@ -283,6 +288,7 @@ export const MAGE_SPELLS = {
       cd: 16,
       pow: 2.8,
       range: 95,
+      aim: true,
       d: 'A sea of flame over a wide area.',
     },
   ],
@@ -306,6 +312,7 @@ export const MAGE_SPELLS = {
       cd: 10,
       pow: 1.3,
       range: 70,
+      aim: true,
       dur: 5,
       d: 'A wave that hits and slows a group.',
     },
@@ -317,6 +324,7 @@ export const MAGE_SPELLS = {
       cd: 16,
       pow: 2.2,
       range: 100,
+      aim: true,
       dur: 6,
       d: 'A whirlpool that batters and slows a big group.',
     },
@@ -340,6 +348,7 @@ export const MAGE_SPELLS = {
       cd: 11,
       pow: 1.2,
       range: 75,
+      aim: true,
       dur: 4,
       d: 'Shakes the ground, hurting and slowing monsters.',
     },
@@ -351,6 +360,7 @@ export const MAGE_SPELLS = {
       cd: 17,
       pow: 3,
       range: 90,
+      aim: true,
       d: 'Buries a crowd under falling rock.',
     },
   ],
@@ -373,6 +383,7 @@ export const MAGE_SPELLS = {
       cd: 10,
       pow: 1,
       range: 80,
+      aim: true,
       dur: 5,
       d: 'A whirlwind that buffets and slows a group.',
     },
@@ -417,6 +428,7 @@ export const MAGE_SPELLS = {
       cd: 17,
       pow: 3,
       range: 100,
+      aim: true,
       d: 'Calls bolts down on a wide area.',
     },
   ],

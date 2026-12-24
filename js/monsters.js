@@ -467,7 +467,8 @@ export const MONSTER = {
     size: 0.85,
     col: '#b5653a',
     look: { s: 0.58, tint: [1.5, 0.8, 0.6] },
-    d: 'Quick little trap-setters that swarm in numbers.',
+    trick: 'snare',
+    d: 'Lays a snare on the ground and waits behind it. Walk round the ring.',
   },
   powder_goblin: {
     n: 'Powder goblin',
@@ -489,7 +490,9 @@ export const MONSTER = {
     rng: 150,
     shot: 'arrow',
     col: '#7c8f3a',
-    d: 'Shoots from behind the others.',
+    look: { tint: [1.25, 1.2, 0.5] },
+    trick: 'aim',
+    d: 'Aims along a red line, then shoots hard down it. Step off the line.',
   },
   goblin_shaman: {
     n: 'Goblin shaman',
@@ -528,7 +531,8 @@ export const MONSTER = {
     size: 1.15,
     col: '#5d6b4a',
     look: { s: 0.76, tint: [0.75, 0.8, 0.7] },
-    d: 'Armored in scrap plate; hard to bring down.',
+    trick: 'shield',
+    d: 'Its shield stops most of a blow from the front. Go round behind it.',
   },
   goblin_warchief: {
     agi: 5,

@@ -1,9 +1,9 @@
 // The two players of the balance report (scripts/balance.js), sent as text into the game's page.
 //   the computer: nobody steers. The party marches from pack to pack and never rests (window.skyAuto).
 //   a person:     leads the tank by the same taps and stick a player has. They rest between packs,
-//                 leave red circles, use the leader's skills when it makes sense and break casts,
-//                 a little late like anyone. `careless` ones rest and use skills just the same, but
-//                 do not look out for circles and casts: the two together show what looking out is worth.
+//                 leave red circles and lines, walk round snares, use the leader's skills when it
+//                 makes sense, break casts and bash shields aside, a little late like anyone. `careless` ones rest and use skills just the same, but
+//                 do not look out for the goblins' tricks: the two together show what looking out is worth.
 
 /** A party of three at dungeon level L, all of the given star; third: the class (or role) of the last. */
 const party = ([L, star, third]) => {
@@ -47,7 +47,7 @@ const battle = ([L, who]) => {
     seen = at => R.t - at >= LATE;
   let leaving = 0;
   const circles = u => {
-    const zones = R.gobs.filter(g => !g.dead && g.windup).map(g => g.windup),
+    const zones = dangerZones().map(g => g.windup),
       into = p => zones.some(z => rdist(p, z) < z.radius + 4),
       z = zones.find(z => rdist(u, z) < z.radius && seen(z.from ?? z.end - 1.25));
     if (!z) return false;
@@ -83,6 +83,22 @@ const battle = ([L, who]) => {
       foes.filter(g => g.fuse && !g.windup && rdist(g, u) > 60),
     );
     if (keg && u.order?.g !== keg) delveTap(keg.x, keg.y, true);
+  };
+  // The other goblins' tricks: walk round a snare on the way to a foe, bash a knight's shield aside,
+  // and call everyone together when the healer is chased.
+  const tricks = (u, foes) => {
+    const g = u.order?.k === 'attack' && !u.order.bash && u.order.g;
+    if (g && R.snares?.length) {
+      const p = wayRound(u, g.x, g.y);
+      if (rdist(p, g) > 34) delveTap(p.x, p.y);
+    }
+    const knight = foes.find(g => shielded(g, u) && rdist(g, u) < RAID.bash.r);
+    if (knight && can(u, 'k:bash')) {
+      u.order = { k: 'attack', g: knight };
+      raidCast(u, 'k:bash');
+    }
+    const chased = foes.find(g => g.tgt?.beh === 'healer' && g.tgt !== u && rdist(g, g.tgt) < 50);
+    if (chased && rdist(chased, u) > 90 && !gathering()) raidGather();
   };
   const skills = (u, foes) => {
     if (u.beh === 'tank') {
@@ -121,17 +137,23 @@ const battle = ([L, who]) => {
       return;
     }
     if (looks && (circles(u) || R.t < leaving)) return void skills(u, foes);
-    if (looks) casts(u, foes);
+    if (looks) {
+      casts(u, foes);
+      tricks(u, foes);
+    }
     skills(u, foes);
     if (!u.order && !R.dest) raidHitNearest(u);
   };
-  let steps = 0;
+  let steps = 0,
+    hurt = 0; // full health bars the party lost in all
   while (!R.over && steps < 36000) {
     if (who !== 'computer') {
       if (steps % 5 === 0) think();
       if (R.won) raidFinish(true);
     }
+    const was = R.units.map(u => u.hp);
     raidStep(STEP);
+    R.units.forEach((u, i) => (hurt += Math.max(0, was[i] - u.hp) / u.max));
     steps++;
   }
   const out = {
@@ -139,6 +161,7 @@ const battle = ([L, who]) => {
     deaths: R.units.filter(u => u.dead).length,
     secs: steps * STEP,
     cleared: R.killed / R.gobs.length,
+    hurt,
   };
   byId('raid').hidden = true;
   raidForget();

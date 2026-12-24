@@ -20,6 +20,15 @@ import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
 import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
+import {
+  heldFast,
+  lineZones,
+  pastShield,
+  roundShield,
+  roundSnares,
+  snaresStep,
+} from './goblintricks.js';
+import { gatherStep, gatherUnit } from './gather.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -56,6 +65,7 @@ export function raidHurtGob(g, d, u, kind) {
     }
     g.lastHit = { u, at: R.t };
   }
+  if (kind === '' || kind === 'crit') d = pastShield(g, d, u);
   g.hp -= d;
   g.hitT = 0.15;
   if (kind !== 'bleed')
@@ -263,6 +273,8 @@ function raidWake(w) {
 export function raidMoveTo(o, tx, ty, spd, dt) {
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
+  if (heldFast(o)) return false;
+  if (R?.snares?.length && o.c && !o.clone) ({ x: tx, y: ty } = roundSnares(o, tx, ty));
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
   const dx = tx - o.x,
     dy = ty - o.y,
@@ -359,7 +371,7 @@ export function raidShotLands(u, g) {
 }
 // A warning locks onto a point. Moving out works even without the dodge button.
 export function dangerZones() {
-  return R.gobs.filter(g => !g.dead && g.windup);
+  return R.gobs.filter(g => !g.dead && g.windup).concat(lineZones());
 }
 export function dodgeTarget() {
   const threats = dangerZones();
@@ -510,6 +522,8 @@ export function raidStep(dt) {
     next = R.map.camps.find(k => !k.freed && !k.side);
   if (R.ex) delveStep(dt);
   castsStep(fighting);
+  snaresStep(fighting);
+  gatherStep();
   restStep();
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
@@ -616,7 +630,7 @@ export function raidStep(dt) {
       return;
     }
     if (!u.order && u.evadeUntil > R.t) return;
-    if (stepOut(u, dt)) return;
+    if (stepOut(u, dt) || gatherUnit(u, dt)) return;
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
     // A long heal begun with no monster awake goes on to its end like any other.
     if (R.ex && !R.auto && !fighting && raidCastTick(u, Infinity, dt)) return;
@@ -653,6 +667,7 @@ export function raidStep(dt) {
     refreshEnemies();
     const near = raidNearestGob(u, aggro);
     if (!near) return;
+    if (roundShield(u, aggro, dt)) return;
     const nd = rdist(u, near);
     if (u.beh === 'tank') {
       // Peel: go for goblins chasing anyone else first.

@@ -21,6 +21,7 @@ import {
   raidToast,
   wider,
 } from './raidfight.js';
+import { ownTrick } from './goblintricks.js';
 import { dClear, delveShown, dWalk } from './delve.js';
 
 // ---------- who the player leads ----------
@@ -158,7 +159,7 @@ export function trickStep(g, alive, dt) {
   const dazed = g.daze > 0;
   g.daze = Math.max(0, (g.daze || 0) - dt);
   if (g.fuse) return burn(g, alive, dt, dazed);
-  if (dazed) return true;
+  if (ownTrick(g, dt, dazed) || dazed) return true;
   if (g.cast) {
     if (R.t >= g.cast.end) sung(g);
     return true;

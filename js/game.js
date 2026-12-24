@@ -74,6 +74,9 @@ import * as m_tripmind from './tripmind.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidcasts from './raidcasts.js';
+import * as m_goblintricks from './goblintricks.js';
+import * as m_gather from './gather.js';
+import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
 import * as m_raidcontrol from './raidcontrol.js';
@@ -226,6 +229,9 @@ for (const m of [
   m_raidfight,
   m_raidskills,
   m_raidcasts,
+  m_goblintricks,
+  m_gather,
+  m_aim,
   m_raidrest,
   m_raidorders,
   m_raidcontrol,
