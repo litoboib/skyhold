@@ -54,16 +54,22 @@ module.exports = {
         const jailed = S.evts.length;
         delete b.jail;
         for (let i = 0; i < 6000; i++) bfEvents();
-        return [seen, times / HOURS, Math.max(...top), jailed, S.evts.length];
+        return [
+          [seen.feast, seen.spar, seen.swore],
+          times / HOURS,
+          Math.max(...top),
+          jailed,
+          S.evts.length,
+        ];
       });
       eq(
         r[0],
-        {
-          feast: [60, 60, 50, 50, 60, true],
-          spar: [50, 50, 50, 50, 70, true],
-          swore: [50, 50, 58, 58, 60, true],
-        },
-        'mood, mood, resolve, resolve, bond',
+        [
+          [60, 60, 50, 50, 60, true],
+          [50, 50, 50, 50, 70, true],
+          [50, 50, 58, 58, 60, true],
+        ],
+        'after a meal, a spar and an oath: mood, mood, resolve, resolve, bond',
       );
       ok(r[1] > 0.014 && r[1] < 0.026, 'about one hour in fifty: ' + r[1]);
       eq(r.slice(2), [100, 0, 30], 'the most; while one is in jail; how many are remembered');

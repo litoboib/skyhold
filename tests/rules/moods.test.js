@@ -1,6 +1,6 @@
 // Moods, grief, friendships and rivalries (js/lodge.js, js/relationships.js, js/combat.js): what
 // makes a champion happy or afraid, and what it does to them.
-const { withGame, eq } = require('./lib');
+const { withGame, eq, ok } = require('./lib');
 
 /* global quiet, toward */
 // A town in which nothing but the case itself touches a mood, and toward(c): what c's mood moves
@@ -127,18 +127,26 @@ module.exports = {
           a.eq = {};
           a.hap = 50;
           a.rs = 69;
-          const plain = stats(a).atk;
+          const plain = stats(a);
           a.rs = 70;
-          const brave = stats(a).atk;
+          const brave = stats(a);
           const moods = [100, 80, 79, 50, 49, 25, 24, 0].map(at);
           a.rs = 100;
           const low = S.champs[1];
           low.rs = 0;
           toward(a);
-          return { moods, more: brave > plain, rs: [a.rs, low.rs].map(x => Math.round(x * 10)) };
+          return {
+            moods,
+            // (Health shows a twentieth in whole numbers; a weak champion's attack may not.)
+            brave: [brave.hp / plain.hp, brave.atk - plain.atk],
+            rs: [a.rs, low.rs].map(x => Math.round(x * 10)),
+          };
         });
         eq(r.moods, [1.1, 1.1, 1, 1, 0.95, 0.95, 0.85, 0.85], 'health and attack');
-        eq(r.more, true, 'the determined hit harder');
+        ok(
+          Math.abs(r.brave[0] - 1.05) < 0.02 && r.brave[1] >= 0,
+          'a twentieth stronger from 70 resolve: ' + r.brave,
+        );
         eq(r.rs, [985, 15], 'three in 100 of the way back, up or down');
       }),
   'a friend’s death costs mood and resolve and is mourned a day, a best friend’s twice as long':

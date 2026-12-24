@@ -202,9 +202,9 @@ module.exports = {
     inTown(async game => {
       const r = await game.evaluate(() => {
         S.res.food = 90;
-        S.noticeRoll = 0;
         fight(1, { region: 'woods' });
         const before = new Map(R.gobs.map(g => [g, [g.max, g.atk]]));
+        S.noticeRoll = 0;
         startContract(S, R, 'hunt', 'woods');
         const c = R.mist.contract,
           g = c.target,
