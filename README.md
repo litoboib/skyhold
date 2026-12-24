@@ -1100,6 +1100,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidscreen.js     The battle screen: map controls (tap, hold), speed buttons and the HUD
   raidparty.js      The party on it: the champion you play large at the top left with their bars, the
                     others small below, badges, changing places (css/raidparty.css)
+  ahead.js          What a battle needs, made ready on the portal's or the Guild's page: the party's
+                    portraits and the battle's shaders, in small steps while no finger is down
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   dash.js           Rules: dashing out of harm's way, how far and where to
