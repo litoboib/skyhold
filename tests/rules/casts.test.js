@@ -551,4 +551,39 @@ module.exports = {
       eq(r.slow, [true, false], 'one who saw it too late');
       eq(r.led, [true, false], 'the leader is the player’s to move');
     }),
+
+  'the others fight on when the leader steps aside, and follow when they march away': () =>
+    withGame({ seed: 'aside' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        const lead = (R.lead = R.units.find(u => u.beh === 'tank')),
+          [a, b] = R.units.filter(u => u !== lead),
+          g = R.gobs[0];
+        R.gobs = [g];
+        // The leader walks dy from the fight: what the two others do in the next half second.
+        const walk = dy => {
+          Object.assign(g, { x: 450, y: 1770, aggro: true, hp: 1e6, atk: 0, cd: 99, tgt: lead });
+          Object.assign(lead, { x: 450, y: 1800, home: null, order: null });
+          Object.assign(a, { x: 430, y: 1770, order: { k: 'attack', g }, cast: null });
+          Object.assign(b, { x: 470, y: 1820, order: null });
+          R.dest = null;
+          R.dir = { x: 0, y: -1 };
+          raidStep(0.05);
+          b.cast = { t: 9 };
+          delveTap(450, 1800 + dy);
+          return [a.order?.g === g, !!b.cast, R.dir.y];
+        };
+        const near = walk(52),
+          far = walk(200);
+        // And with no order of their own: a friend in reach keeps hitting while the leader walks.
+        walk(52);
+        Object.assign(a, { beh: 'melee', order: null, cd: 0, home: null });
+        const hp = g.hp;
+        for (let i = 0; i < 6; i++) raidStep(0.05);
+        return { near, far, walking: !!R.dest, hit: g.hp < hp };
+      }, stage);
+      eq(r.near, [true, true, -1], 'a step aside: orders, casts and the formation stay');
+      eq(r.far, [false, false, 1], 'a march calls everyone along');
+      eq([r.walking, r.hit], [true, true], 'the others hit while the leader is on the way');
+    }),
 };

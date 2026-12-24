@@ -59,7 +59,7 @@ function off(a, b, p) {
 // Where a monster keeps to: a boss walks a long round in front of its lair (js/mistfoes.js).
 const near = (g, a, b, reach) =>
   g.boss
-    ? [0, 200, 400, 600].some(y => off(a, b, { x: g.hx, y: g.hy + y }) < reach + 140)
+    ? [0, 200, 400, 600].some(y => off(a, b, { x: g.hx, y: g.hy + y * TRIP.round }) < reach + 140)
     : Math.min(off(a, b, g), off(a, b, { x: g.hx, y: g.hy })) < reach;
 /** The monsters the party would meet on its way to p, with the rest of their packs. */
 export function onTheWay(r, p) {

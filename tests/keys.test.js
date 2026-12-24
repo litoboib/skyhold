@@ -124,7 +124,11 @@ module.exports = {
   'number keys pick a champion in battle, arrows move them': () =>
     withPage(async page => {
       await newGame(page);
-      await page.evaluate(() => startDungeon(1));
+      // (No monsters: a step onto one standing near means "attack it".)
+      await page.evaluate(() => {
+        startDungeon(1);
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+      });
       await page.waitForSelector('#rcv');
       await page.keyboard.press('2');
       eq(await page.evaluate(() => R.lead === R.units[1]), true, '2 picks the second');
