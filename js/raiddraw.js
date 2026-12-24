@@ -355,6 +355,20 @@ export function raidUnitMarks(x, u, hv) {
     x.stroke();
     x.setLineDash([]);
   }
+  // Before a town's defense starts: where they will go. (In the fight that is not marked.)
+  if (R.brief && u.order?.k === 'move') {
+    x.strokeStyle = '#ffd34d';
+    x.lineWidth = 2;
+    x.setLineDash([5, 4]);
+    x.beginPath();
+    x.moveTo(u.x, u.y);
+    x.lineTo(u.order.x, u.order.y);
+    x.stroke();
+    x.beginPath();
+    x.arc(u.order.x, u.order.y, 12, 0, 7);
+    x.stroke();
+    x.setLineDash([]);
+  }
   // An attack order: a dashed line to the monster. (Where they walk is not marked.)
   if (u.order && u.order.k === 'attack') {
     const g = u.order.g;
