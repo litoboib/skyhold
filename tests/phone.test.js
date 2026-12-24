@@ -311,6 +311,76 @@ module.exports = Object.fromEntries([
         eq(seen, {}, 'covered controls');
       }),
   ]),
+  ...[
+    { width: 1000, height: 660 },
+    { width: 900, height: 600 },
+    { width: 820, height: 640 },
+  ].map(viewport => [
+    `an unfolded phone, nearly square (${viewport.width}x${viewport.height}): the map fills its view, and no open panel covers a control`,
+    () =>
+      withPage({ viewport, touch: true }, async page => {
+        eq(
+          await page.evaluate(() => getComputedStyle(byId('turn')).display),
+          'none',
+          'not asked to turn the phone',
+        );
+        await newGame(page, 4);
+        const map = await page.evaluate(() => {
+          S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
+          SET.town = 'map';
+          UI.tab = 'town';
+          draw();
+          const view = qs(document, '.sbmv');
+          return qs(view, '.sbmap').offsetWidth >= view.clientWidth;
+        });
+        eq(map, true, 'no bare strip beside the map');
+        await page.evaluate(() => enterRoom(0));
+        await page.waitForSelector('#inside .stick-home', { state: 'visible' });
+        await page.tap('#ibuild');
+        await page.waitForSelector('#inside .stick-home', { state: 'hidden' });
+        // Which of these boxes lie over each other.
+        const meet = (/** @type {string} */ over, /** @type {string} */ under) =>
+          page.evaluate(
+            ([over, under]) => {
+              const a = qs(document, over).getBoundingClientRect(),
+                all = [...document.querySelectorAll(under)].filter(e => e.checkVisibility());
+              if (!a.width || !all.length) return 'not on the screen';
+              return all
+                .filter(e => {
+                  const b = e.getBoundingClientRect();
+                  return (
+                    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+                  );
+                })
+                .map(e => e.id || e.className);
+            },
+            [over, under],
+          );
+        await page.evaluate(() => {
+          byId('ileave').click();
+          startDungeon(1);
+          R.speed = 0;
+          R.map.chests = [{ x: R.lead.x, y: R.lead.y, r: 0 }];
+          raidSelect(R.units[0]);
+          raidHud();
+          nearHud('raid');
+          miniToggle(true);
+        });
+        eq(await meet('#rmcv', '.rwb, .rwrap > .nbub, #rmapb, #rsel'), [], 'under the mini-map');
+        await page.evaluate(() => {
+          raidFinish(false);
+          raidClose();
+          S.res.food = 60;
+          fight(1, {});
+          R.speed = 0;
+          raidSelect(R.units[0]);
+          raidHud();
+          byId('rpack').click();
+        });
+        eq(await meet('#rrecipes', '#rsel, .rwb, #rmapb'), [], 'under the pack');
+        eq(await covered(page), [], 'covered controls');
+      }),
+  ]),
   [
     'the town: a camera button works by touch, and the opening line goes away by itself',
     () =>
