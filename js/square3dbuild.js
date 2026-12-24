@@ -13,6 +13,7 @@ import { placeMatrix, sbPlaces } from './square3dplaces.js';
 import { SQV, SQ, sqFig } from './square3d.js';
 import { KEEPERS, sqKeeper } from './square3dkeepers.js';
 import { lambert, solid, cobbles, streetWash, squareInlay } from './square3dground.js';
+import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
 import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
@@ -174,6 +175,7 @@ export function sqBuild() {
         root: o,
       });
   }
+  bridgeShapes(scene);
   // A change of graphics quality reaches Stonebridge's sun and scene too (registered here, not
   // as the file loads: js/town3d.js and this file load each other).
   if (!GFX_VIEWS.some(v => v.id === 'sq'))
@@ -260,6 +262,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         placed.push(o);
       }
       if (CROWD.test(name)) crowdAdd(scene, g.scene, placed);
+      if (name === 'house-b') bridgesHang(scene, g.scene);
       const s = SQ.standIns[name];
       if (s) {
         const k = obstacles.findIndex(o => o.root === s);

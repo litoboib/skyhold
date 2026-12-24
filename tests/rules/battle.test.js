@@ -325,6 +325,57 @@ module.exports = {
       eq(r, [275, 1100], 'the blow of a boss, and of a captain');
     }),
 
+  "a boss's heavy blow leaves its bleed or chill as often as its card says, and only on those it hits":
+    () =>
+      withGame({ seed: 'ail' }, async game => {
+        await game.found(0);
+        const r = await game.evaluate(party => {
+          eval('(' + party + ')')(1, 3);
+          window.skyAuto = true;
+          startDungeon(1);
+          const boss = R.gobs.find(g => g.boss),
+            [u, , far] = R.units;
+          for (const g of R.gobs) if (g !== boss) Object.assign(g, { dead: true, hp: 0 });
+          raidHurtGob(boss, 1, u, '');
+          const K = kindOf(boss),
+            was = K.inflict;
+          const blows = (inflict, isBoss) => {
+            K.inflict = inflict;
+            let hit = 0,
+              missed = 0;
+            for (let i = 0; i < 400; i++) {
+              R.units.forEach(o =>
+                Object.assign(o, {
+                  hp: 1e6,
+                  max: 1e6,
+                  cd: 99,
+                  mp: 0,
+                  ails: [],
+                  x: boss.x - 400,
+                  y: boss.y,
+                }),
+              );
+              u.x = boss.x - 30;
+              boss.boss = isBoss;
+              boss.windup = { target: u, x: u.x, y: u.y, radius: 40, end: R.t };
+              raidStep(0.01);
+              if (u.ails.some(a => a.id === 'bleed')) hit++;
+              if (far.ails.length) missed++;
+            }
+            return [hit / 400, missed];
+          };
+          const out = { some: blows(['bleed', 0.35], true), none: blows(undefined, true) };
+          K.inflict = was;
+          return out;
+        }, party.toString());
+        ok(Math.abs(r.some[0] - 0.35) < 0.08, `${r.some[0]} of its blows make them bleed`);
+        eq(
+          [r.some[1], r.none[0]],
+          [0, 0],
+          'nobody outside the circle, and nobody from a boss without one',
+        );
+      }),
+
   'every invader that marches to the gate gets in, at any speed of the pictures': () =>
     // Each heads for a spot that slides along the gate. At 20 pictures a second the spot could move
     // on by more than a monster's reach each step: about 3 town defenses in 1000 never ended.

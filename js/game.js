@@ -113,6 +113,7 @@ import * as m_square3dground from './square3dground.js';
 import * as m_square3dlife from './square3dlife.js';
 import * as m_square3dkeepers from './square3dkeepers.js';
 import * as m_square3dsight from './square3dsight.js';
+import * as m_square3dbridge from './square3dbridge.js';
 import * as m_square3dbuild from './square3dbuild.js';
 import * as m_square3dview from './square3dview.js';
 import * as m_square3d from './square3d.js';
@@ -258,6 +259,7 @@ for (const m of [
   m_square3dlife,
   m_square3dkeepers,
   m_square3dsight,
+  m_square3dbridge,
   m_square3dbuild,
   m_square3dview,
   m_square3d,

@@ -992,6 +992,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
+  square3dbridge.js  Covered bridges between houses: House B's upper floor, cut off and hung over a lane
   square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come
   square3dground.js Its paving, street wear, the square's inlay and the mist at the edge
   square3dlife.js   The square's flower tubs, lamplight and fountain water

@@ -1,7 +1,7 @@
 # Covered bridges in Stonebridge
 
-A plan for the owner, 24 December 2026. Nothing is built: no model was made and no game file was
-changed. The art and speed check (ART_DIRECTION.md, section 16) was run first.
+A plan for the owner, 24 December 2026. **Spot A is built** (`js/square3dbridge.js`), as the owner
+agreed the same day; the others are not. No model was made. The art and speed check (ART_DIRECTION.md, section 16) was run first.
 
 ## 1. Recommendation
 

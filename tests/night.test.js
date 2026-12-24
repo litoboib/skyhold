@@ -43,6 +43,51 @@ const homes = w =>
     .reduce((n, [, [lit]]) => n + lit, 0);
 
 module.exports = {
+  // js/square3dbridge.js. (The single file has no town models: there it stays a grey shape.)
+  'the covered bridge hangs clear of the lane, fades over your champion and lights up at dusk':
+    () =>
+      withPage({ viewport: { width: 844, height: 390 }, calm: true }, async page => {
+        await newGame(page);
+        await townAt(page, 12);
+        const r = await page.evaluate(() => {
+          // The bridge: the one thing over the middle of the lane that starts above a champion's head.
+          const over = obstacles.filter(o =>
+              o.boxes?.some(
+                b =>
+                  b.min.y > 4.6 &&
+                  b.min.x < 15.1 &&
+                  b.max.x > 15.1 &&
+                  b.min.z < -16.5 &&
+                  b.max.z > -16.5,
+              ),
+            ),
+            o = over[0],
+            gone = (x, z) => {
+              sqStand(x, z);
+              for (let i = 0; i < 4; i++) sqFrame(0.2);
+              return [o.hidden, o.mats[0].opacity < 1, blocked(x, z)];
+            },
+            lit = SQN.list.find(b => b.mats[0] === o.mats[0]),
+            glow = hour => {
+              setWorld(new Date(2026, 5, 12, hour).getTime());
+              sqNight(SQ.scene, 0.02);
+              return o.mats[0].emissiveIntensity > 0;
+            };
+          return {
+            many: over.length,
+            free: Math.min(...o.boxes.map(b => b.min.y)) - heightAt(15.1, -16.5),
+            under: gone(15.1, -17.5),
+            below: gone(13.6, -14.6),
+            lights: lit && [glow(12), glow(19)],
+          };
+        });
+        eq(r.many, 1, 'one bridge, its grey shape gone once the model came');
+        ok(r.free > 2.3, `${r.free} of free height under it`);
+        eq(r.under, [true, true, false], 'under it: faded, and free to walk');
+        eq(r.below, [false, false, false], 'from the stair: there in full');
+        if (!process.env.TEST_DIST) eq(r.lights, [false, true], 'its windows at noon and at dusk');
+      }),
+
   'windows light up in the evening, and most homes go dark late at night': () =>
     withPage(async page => {
       await newGame(page);
