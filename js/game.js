@@ -138,6 +138,7 @@ import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_fig3d from './fig3d.js';
+import * as m_flatface from './flatface.js';
 import * as m_itemart from './itemart.js';
 import * as m_skillart from './skillart.js';
 import * as m_invview from './invview.js';
@@ -282,6 +283,7 @@ for (const m of [
   m_keys,
   m_stick,
   m_fig3d,
+  m_flatface,
   m_itemart,
   m_skillart,
   m_invview,

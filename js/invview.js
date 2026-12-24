@@ -38,6 +38,7 @@ import {
   useWhy,
 } from './inventory.js';
 import { figMount, figPic } from './fig3d.js';
+import { flatFace } from './flatface.js';
 import { heroTag } from './hero.js';
 import { isOut } from './wildgate.js';
 import { jailed } from './jail.js';
@@ -144,8 +145,9 @@ export function dollPage(who, at, right) {
   const c = who[at],
     pick = who
       .map((y, j) => {
-        const p = figPic(y);
-        return `<button class="dp ${j === at ? 'on' : ''}" data-dp="${j}" style="--rc:${RCOL[y.role] || '#8a7458'}" aria-label="${y.name}" aria-pressed="${j === at}">${p ? `<img src="${p}" alt="">` : RI[y.role] || ''}</button>`;
+        const fig = figPic(y),
+          p = fig || flatFace(y);
+        return `<button class="dp ${j === at ? 'on' : ''}" data-dp="${j}" style="--rc:${RCOL[y.role] || '#8a7458'}" aria-label="${y.name}" aria-pressed="${j === at}">${p ? `<img ${fig ? '' : 'class="flat" '}src="${p}" alt="">` : RI[y.role] || ''}</button>`;
       })
       .join(''),
     col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');

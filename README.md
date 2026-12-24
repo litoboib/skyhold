@@ -922,6 +922,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   skillart.js       Pictures of every skill (skill circles, Skills page), drawn the same way
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
+  flatface.js       A champion's drawn face, for phones without 3D: portraits, cards, the map
   inventory.js      Gear rules: drops, equipping, the bag and stash, potions
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
