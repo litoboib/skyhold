@@ -231,11 +231,14 @@ module.exports = {
         draw();
       });
       const before = await at();
-      // Taps all over, as fast as they come, where both answers appear.
+      // A second tap as fast as it comes, on the yes that has just appeared.
       await page.locator('#promo').scrollIntoViewIfNeeded();
-      await page.evaluate(() => byId('promo').click());
+      await page.evaluate(() => {
+        byId('promo').click();
+        // (Here, at once: a tap sent from outside may take a slow machine longer than the wait.)
+        document.querySelector('#ask [data-ask=yes]').click();
+      });
       const [no, yes] = await both();
-      await page.touchscreen.tap(yes.x, yes.y);
       eq(await at(), before, 'a second tap at once does nothing');
       ok(no.r + 20 < yes.l && yes.b <= 360 && yes.r <= 640, 'both answers fit, well apart');
       await answer(page, 'no');

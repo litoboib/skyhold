@@ -2,7 +2,7 @@
 // memory (on a phone, that ends in lag and then a crash). After two visits fill the shared caches
 // (some of their pictures load a moment later), the counts of textures and geometries must stay
 // where they are.
-const { withPage, newGame, inStreets, drawn, ok, eq } = require('./lib');
+const { withPage, newGame, inStreets, drawn, shows, ok, eq } = require('./lib');
 
 const counts = page =>
   page.evaluate(() => {
@@ -77,7 +77,7 @@ module.exports = {
       };
       const room = async first => {
         await page.evaluate(() => enterRoom(0));
-        await page.waitForFunction(() => I3 && T3.ready, null, { timeout: 60000 });
+        await shows(page, () => I3 && T3.ready, 'the room opens');
         await look(first);
         await page.evaluate(() => inClose());
         await page.waitForTimeout(100);
@@ -87,7 +87,7 @@ module.exports = {
           UI.busy = false;
           startDungeon(1);
         });
-        await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 60000 });
+        await shows(page, () => D3 && D3.R === R, 'the dungeon opens');
         await look(first);
         await page.evaluate(() => raidFinish(false, true));
         await page.click('#rdone');

@@ -269,8 +269,13 @@ export function dissolve(c) {
 }
 export function synth(names) {
   // (Someone may have been buried while the question waited.)
-  names = names.filter(nm => S.bench.some(c => c.name === nm));
-  if (RUN.busy || !names.length) return '';
+  // Nobody is dissolved out of jail: whoever was jailed while it waited stays, and so does their debt.
+  const held = S.bench
+    .filter(c => jailed(c) && names.includes(c.name))
+    .map(c => t('jail.isIn', { name: c.name }));
+  names = names.filter(nm => S.bench.some(c => c.name === nm && !jailed(c)));
+  if (RUN.busy) return '';
+  if (!names.length) return held.join(' ');
   let gain = 0;
   const n = names.length,
     gm = [];
@@ -284,7 +289,8 @@ export function synth(names) {
   save();
   return (
     t(n > 1 ? 'synth.dissolvedMany' : 'synth.dissolvedOne', { n, gain }) +
-    (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '')
+    (gm.length ? ' ' + gm.slice(0, 2).join(' ') : '') +
+    held.map(m => ' ' + m).join('')
   );
 }
 /** @param {Champion} c */

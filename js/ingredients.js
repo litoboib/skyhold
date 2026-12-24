@@ -272,7 +272,7 @@ export const INGREDIENTS = {
     season: ['Winter'],
     w: 0.6,
     use: ['cook'],
-    d: 'Feeds the whole lodge in winter.',
+    d: 'Feeds the whole inn in winter.',
   },
   bear_fat: {
     n: 'Bear fat',

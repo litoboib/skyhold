@@ -546,7 +546,7 @@ export function startDefense() {
   leaveJobs(team.filter(c => !isGuard(c.name)).map(c => c.name));
   R.breached = 0;
   R.speed = 0;
-  R.brief = `The dungeon has broken open! ${n} ${M.name.toLowerCase()} are climbing out and marching on the town in ${map.camps.length} wave${map.camps.length > 1 ? 's' : ''}. ${team.length} champion${team.length > 1 ? 's' : ''} in town will defend it. Every monster that reaches the gate kills residents and damages buildings. These monsters give no levels, loot or drops.`;
+  R.brief = `The dungeon has broken open! ${R.gobs.length} ${M.name.toLowerCase()} are climbing out and marching on the town in ${map.camps.length} wave${map.camps.length > 1 ? 's' : ''}. ${team.length} champion${team.length > 1 ? 's' : ''} in town will defend it. Every monster that reaches the gate kills residents and damages buildings. These monsters give no levels, loot or drops.`;
   emit('raid:hud', true);
 }
 // Opens the next waiting break battle, if any (called when nothing else is going on).

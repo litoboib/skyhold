@@ -9,7 +9,7 @@ import { RI, ROLE } from './champions.js';
 import { S } from './core.js';
 import { durability, repairCost, townRepair } from './wear.js';
 import { lowCondition } from './inventory.js';
-import { UI } from './dom.js';
+import { UI, tapRepeats } from './dom.js';
 import { allUnits } from './units.js';
 import { RCOL } from './raid.js';
 import { cardPic } from './unitsview.js';
@@ -280,6 +280,8 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
   );
   const fix = (items, carried = true) => {
     if (carried && away()) return;
+    // (Equip, Send or Give under the same finger has just made way for this button.)
+    if (tapRepeats()) return;
     if (!townRepair(items)) return;
     UI.imsg = t('wear.done');
     go();

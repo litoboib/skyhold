@@ -5,7 +5,7 @@ import { on } from './hooks.js';
 import { PARTY_MAX, RETRAIN } from './champions.js';
 import { BLD } from './buildings.js';
 import { S, afford, save, allC, saveProblem } from './core.js';
-import { UI, byId, fitNames } from './dom.js';
+import { UI, byId, fitNames, tapRepeats } from './dom.js';
 import { wxNow } from './weather.js';
 import { allUnits, promoInfo, shortHanded, tryPromote } from './units.js';
 import {
@@ -36,6 +36,7 @@ import { bindMap, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
 import { appearance, heroCheck, heroLostText, heroNews } from './hero.js';
 import { SET, saveSet } from './settings.js';
+import { offerNewest } from './newest.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 import { worldNow } from './clock.js';
 import { askPromote, closeAsk } from './ask.js';
@@ -73,7 +74,6 @@ function followUnit() {
 }
 function lobbyDraw() {
   byId('journal-open').hidden = !S.started;
-  byId('brand').hidden = !!S.started;
   byId('journal-open').onclick = () => openJournal();
   if (UI.busy) /** @type {HTMLDialogElement} */ (byId('journal')).close();
   const g = byId;
@@ -86,6 +86,7 @@ function lobbyDraw() {
     .map(([i, v]) => `<span>${i} <b>${v}</b></span>`)
     .join('');
   g('lsay').textContent = tip();
+  offerNewest();
   g('ldot').hidden = !(
     Object.keys(BLD).some(k => afford(bcost(k, 0)) && !bldLocked(k)) || S.report
   );
@@ -299,7 +300,7 @@ function tabs() {
         b =>
           (b.onclick = () => {
             const u = allUnits()[UI.usel];
-            if (!u || UI.busy || isOut(u.c.name) || !townPay(RETRAIN)) return;
+            if (!u || UI.busy || isOut(u.c.name) || tapRepeats() || !townPay(RETRAIN)) return;
             u.c.el = b.dataset.el;
             save();
             draw();

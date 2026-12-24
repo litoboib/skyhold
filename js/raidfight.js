@@ -782,7 +782,11 @@ export function raidStep(dt) {
       if (R.mode === 'defense') {
         const gt = R.map.gate,
           tx = gt.x + ((g.wob * 7) % 80) - 40;
-        if (raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? 0.55 : 1), dt))
+        if (g.y > gt.y + 28) g.gateT = (g.gateT || 0) + dt;
+        if (
+          raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? 0.55 : 1), dt) ||
+          g.gateT > BREAK.atGate
+        )
           raidBreach(g);
       }
       return;

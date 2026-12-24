@@ -21,6 +21,8 @@
 }
 .sbmap {
   position: relative;
+  /* Its own size (js/sbmap.js), or as wide as a wider screen: no bare strip beside it. */
+  width: max(var(--w), 100%);
 }
 .sbsvg {
   position: absolute;

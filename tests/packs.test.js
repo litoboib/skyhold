@@ -111,6 +111,11 @@ module.exports = {
       }, store);
       await page.goto(url);
       await page.evaluate(() => navigator.serviceWorker.ready);
+      // A game still open when the helper updates itself keeps its models (the website no longer
+      // has them); they go the next time the app opens.
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      const older = () => page.evaluate(async () => (await fetch('packs/old.0000.glb')).text());
+      eq(await older(), 'old', 'the open game keeps its models');
       await page.reload();
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
       const kept = await page.evaluate(

@@ -89,14 +89,18 @@ module.exports = {
   'a dungeon level shows in 3D with its monsters': () =>
     withPage(async page => {
       await newGame(page);
+      // The art first: until it has come the battle goes on in the flat view, and by then a single
+      // goblin may be in sight (a slow machine plays only seconds of it in the minute below). At the
+      // start of a battle several always are.
+      await page.evaluate(() => t3Ensure());
+      await page.waitForFunction(() => T3 && T3.ready, null, { timeout: 60000 });
       await page.evaluate(() => {
         UI.busy = false;
         startDungeon(1);
       });
       await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 30000 });
       // Monsters get a figure once the party can see them: wait for the first ones
-      // rather than a fixed pause, which a slow machine can outrun. On GitHub's busy machines
-      // sight spreads slowly (15 seconds once showed only one monster): allow a minute.
+      // rather than a fixed pause, which a slow machine can outrun.
       await page
         .waitForFunction(() => D3 && D3.figs.size >= 5, null, { timeout: 60000 })
         .catch(() => {});

@@ -8,6 +8,10 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* (What the canvas says, js/keys.js, comes last on the page: it must not make the page longer.) */
+#cvsay {
+  top: 0;
+}
 
 /* Small round buttons keep their look but take taps from a finger-sized area around them. */
 .x::before,
@@ -377,9 +381,10 @@ body {
   #inside:has(#ibuild.on) .ifur {
     width: 72px;
   }
-  #inside:has(#ibuild.on) .stick-home {
-    display: none;
-  }
+}
+/* The stick's outline makes room for the furniture, below or at the side. */
+#inside:has(#ibuild.on) .stick-home {
+  display: none;
 }
 .ipan.thru {
   pointer-events: none; /* js/dom.js, fillPanel */
@@ -405,16 +410,8 @@ body {
   inset: var(--st) var(--sr) var(--sb) var(--sl);
   box-shadow: 0 0 0 80px #15110e;
 }
-/* The lobby sideways: the island floats on the right, the guide and the Town button on the left,
-   the menu along the bottom. */
-#lobby .lart {
-  left: auto;
-  right: 3%;
-  top: 48px;
-  width: auto;
-  height: calc(100% - 128px);
-  max-width: 50%;
-}
+/* The lobby sideways: the name on the right over the town, the guide and the Town button on the
+   left, the menu along the bottom. */
 #lobby .lfairy {
   right: auto;
   width: min(48%, 420px);
@@ -423,6 +420,9 @@ body {
 }
 #lobby .lb {
   width: min(48%, 320px);
+}
+#lobby .lfairy .fi {
+  margin-top: 3px; /* clear of the line above with larger text */
 }
 /* Word about the saved town comes before the guide's tips, which have no room beside it. */
 #lobby .lnote:not([hidden]) ~ .lfairy {
@@ -456,12 +456,22 @@ body {
     font-size: calc(13px * var(--ts, 1));
     padding: 7px 10px;
   }
-  #lobby .lart {
-    max-width: 38%;
-  }
   #lobby .lb {
     bottom: 76px;
     padding: 10px 14px;
+  }
+  /* (Its words stay on one line each beside a notch, at the largest text too.) */
+  #lobby .lnew {
+    bottom: 76px;
+  }
+  #lobby #lnew {
+    padding: 4px 6px;
+    font-size: calc(12px * var(--ts, 1));
+  }
+  /* (Room to spare: the phone's own letters, seen until the game's have loaded, are wider.) */
+  #lobby #lnew b {
+    font-size: calc(12.5px * var(--ts, 1));
+    white-space: nowrap;
   }
   /* The end of the game: its button shows without scrolling, larger text or not. */
   #lost {
@@ -933,6 +943,22 @@ body {
   font-size: calc(11px * var(--ts, 1));
   color: #aff1e1;
   padding: 5px 8px;
+}
+/* A nearly square screen (an unfolded phone): taller than a sideways phone, but not tall enough for
+   the open mini-map above the skills. It opens beside them and the button for what is near. */
+@media (min-width: 600px) and (min-height: 461px) and (max-height: 820px) {
+  .rmini {
+    top: 52px;
+    right: 170px;
+    width: min(220px, 100% - 436px);
+  }
+}
+/* It is also wide enough for the pack to open beside the champion's panel, not over it. */
+@media (min-width: 800px) and (min-height: 461px) {
+  #raid .rwrap:has(.rsel:not([hidden])) #rrecipes {
+    left: max(var(--rside), 50% - 224px);
+    width: min(448px, 100% - var(--rside) - 170px); /* clear of the skills */
+  }
 }
 .rwrap:has(#rrecipes:not([hidden])) :is(#rcontract, #rmsg) {
   visibility: hidden;

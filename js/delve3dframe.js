@@ -15,7 +15,7 @@ import { DCELL, delveSeen } from './delve.js';
 import { districtBanner, fxJolt, fxTick } from './fx.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
-import { T3, camAim, camSouth, t3Fit, t3Verify } from './town3d.js';
+import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
 import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures } from './delve3dfig.js';
 import { d3Adorn } from './delve3dpaint.js';
@@ -37,7 +37,7 @@ export function d3Draw() {
   view.clock = now;
   fxTick(dt);
   // The camera stays on the selected champion, else the leader (or the party), high and
-  // tilted, with them in the middle (the champion's panel sits at the top, clear of them).
+  // tilted, with the middle of their body in the middle of the screen.
   const al =
       R.sel && !R.sel.dead
         ? [R.sel]
@@ -47,7 +47,7 @@ export function d3Draw() {
             ? raidAlive()
             : R.units,
     fx = (al.reduce((a, u) => a + u.x, 0) / al.length) * T3S,
-    fz = (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S + 1.4,
+    fz = (al.reduce((a, u) => a + u.y, 0) / al.length) * T3S - camBody(),
     mapW = (R.map.rooms ? R.map.cols * DCELL : R.map.w) * T3S,
     // Not so far south that the bottom of the screen shows the void past the map's edge.
     south = (R.map.rooms ? R.map.rows * DCELL : R.map.h) * T3S - camSouth(W, H) + 1,

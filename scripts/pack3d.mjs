@@ -93,7 +93,13 @@ function clips(file) {
         ok({
           d: Math.round(a.duration * 1000) / 1000,
           t: a.tracks
-            .filter(t => /quaternion$/.test(t.name) || /^(Hips|pelvis)\.position$/.test(t.name))
+            // (Kenney's figures fall by HipsCtrl: without its place the dead lie in the air)
+            .filter(
+              t =>
+                /quaternion$/.test(t.name) ||
+                /^(Hips|pelvis)\.position$/.test(t.name) ||
+                (t.name === 'HipsCtrl.position' && path.basename(file) === 'death.glb'),
+            )
             // (Quaternius' figures have no finger bones or bone tips: scripts/chars3d.mjs)
             .filter(t => !/^(index|middle|ring|pinky|thumb)_|_leaf_/.test(t.name))
             .map(t => [

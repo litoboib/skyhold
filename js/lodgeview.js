@@ -55,7 +55,7 @@ export function lodgeHtml() {
   if (noBed.length)
     h += `<h2>${t('lodge.noBed')}</h2><div class="party">${noBed.map(c => sleeper(c, homeTxt(c))).join('')}</div><p class="syp">${t('lodge.stableNote')}</p>`;
   if (away.length) h += `<p class="syp">${t('trip.away')}: ${away.map(c => c.name).join(', ')}</p>`;
-  h += `<p class="syp">${t('lodge.pantry', { food: Math.floor(S.res.food || 0), menu: MEALS[L.lv - 1] })}${L.fedOK === false ? ' <b>' + t('lodge.hungry') + '</b>' : ''}<br>${t('lodge.amen', { list: AMEN.slice(0, L.lv).join(', ') })}</p>`;
+  h += `<p class="syp">${t('lodge.pantry', { food: Math.floor(S.res.food || 0), menu: MEALS[L.lv - 1] })}${L.hp <= 0 ? ' ' + t('bld.lodge.wrecked') : L.fedOK === false ? ' <b>' + t('lodge.hungry') + '</b>' : ''}<br>${t('lodge.amen', { list: AMEN.slice(0, L.lv).join(', ') })}</p>`;
   h +=
     `<h2>${t('lodge.kitchen')}</h2><p class="syp">${t('lodge.kitchenNote')}</p><div class="party">` +
     Array.from({ length: L.lv }, (_, i) => {
@@ -150,7 +150,7 @@ export function lodgeArt(l) {
 export function lodgeUp() {
   have(S.lodge);
   const L = S.lodge;
-  if (L.lv >= 5) return `<div class="hcard">${t('lodge.full')}</div>`;
+  if (L.lv >= 5) return `<div class="hcard">${t('lodge.full', { n: L.rooms.length })}</div>`;
   const n = L.lv + 1,
     need = lodgeTrips(n),
     home = Math.min(S.tripsHome || 0, need);

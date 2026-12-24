@@ -88,6 +88,93 @@ module.exports = {
       });
       eq(r, [true, true, true], 'nothing pushed off, the guide not behind the Town button');
     }),
+  'the name on the start screen is clear of the stores, the notes and the buttons': () =>
+    withPage(phone(SMALL), async page => {
+      // What touches the name, buttons a tap does not reach, and a page longer than the screen.
+      const wrong = () =>
+        page.evaluate(() => {
+          const shown = q => [...document.querySelectorAll(q)].filter(e => e.checkVisibility()),
+            box = e => e.getBoundingClientRect(),
+            meet = (a, b) =>
+              a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+            // (with a little air above and below: letters right against a box read as one)
+            b0 = box(byId('brand')),
+            name = new DOMRect(b0.x, b0.y - 2, b0.width, b0.height + 4),
+            out = shown('#lobby :is(.lchip, .lbadge, .lnote, #lsay, button), #tripchip')
+              .filter(e => meet(name, box(e)))
+              .map(e => 'the name meets ' + (e.id || e.textContent.trim()));
+          for (const b of shown('#lobby button, #tripchip')) {
+            const r = box(b),
+              x = r.left + r.width / 2,
+              y = r.top + r.height / 2;
+            if (
+              [0, -14, 14].some(
+                d =>
+                  !b.contains(document.elementFromPoint(x + d, y)) ||
+                  !b.contains(document.elementFromPoint(x, y + d)),
+              )
+            )
+              out.push('no tap reaches ' + (b.id || b.textContent.trim()));
+          }
+          if (b0.top < 0 || name.right > innerWidth) out.push('the name is cut off');
+          if (document.documentElement.scrollHeight > innerHeight) out.push('the page scrolls');
+          return out;
+        });
+      const bad = {};
+      const look = async state => {
+        for (const ts of [1, 1.3]) {
+          await page.evaluate(ts => {
+            SET.ts = ts;
+            applyTextSize();
+          }, ts);
+          for (const size of [LARGE, { width: 1000, height: 660 }, SMALL]) {
+            await page.setViewportSize(size);
+            const w = await wrong();
+            if (w.length) bad[`${state}, ${size.width}, text ${ts}`] = w;
+          }
+        }
+      };
+      const note = line =>
+        page.evaluate(line => {
+          byId('lnote').textContent = line && t(line);
+          byId('lnote').hidden = !line;
+        }, line);
+      await look('a new town');
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        S.heroAsked = true;
+        Object.assign(S.res, { wood: 12345, stone: 23456 });
+        S.manaCrystals = 98765;
+        SET.town = 'map';
+        UI.view = 'lobby';
+        draw();
+      });
+      await look('a started town');
+      await note('save.broken');
+      await look('a note about the saved town');
+      await note('');
+      await page.evaluate(() => {
+        S.res.food = 60;
+        fight(1, true);
+      });
+      await page.waitForFunction(() => byId('rtop').textContent);
+      await page.click('#rret');
+      await page.waitForSelector('#tripchip:not([hidden])');
+      await page.evaluate(() => {
+        UI.view = 'lobby';
+        draw();
+      });
+      await look('a party in the Mist');
+      await note('save.newer');
+      await page.evaluate(() => {
+        delete S.trip;
+        byId('tripchip').hidden = true;
+        document.body.classList.add('newer');
+        byId('newest').hidden = false;
+      });
+      await look('a town from a newer version');
+      eq(bad, {}, 'problems');
+    }),
   'a phone turned upright shows only the page asking to turn it back': () =>
     withPage(phone(SMALL), async page => {
       await page.evaluate(() => askDissolve(['Doran'], () => {}));
@@ -446,6 +533,196 @@ module.exports = {
       await page.waitForFunction(() => !window.before);
       await started(page);
       eq(await kept(), all, 'and after the reload');
+    }),
+  'a new version is offered beside the Town button, clear of everything on the start screen': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        S.heroAsked = true;
+        Object.assign(S.res, { wood: 12345, stone: 23456 });
+        S.manaCrystals = 98765;
+        UI.view = 'lobby';
+        draw();
+      });
+      ok(!(await page.isVisible('#lnew')), 'nothing new, nothing said');
+      await page.evaluate(() => newestReady());
+      eq(
+        await page.evaluate(() => byId('lnew').innerText.split('\n').filter(Boolean)),
+        ['New version ready', 'Tap to restart'],
+        'the words',
+      );
+      const cdp = await page.context().newCDPSession(page),
+        bad = {};
+      // (The phone's own letters show until the game's have loaded, and are wider.)
+      for (const font of ['', 'sans-serif'])
+        for (const notch of [0, 44])
+          for (const ts of [1, 1.3])
+            for (const size of [LARGE, SMALL]) {
+              await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+                insets: { top: 0, right: notch, bottom: notch / 2, left: notch },
+              });
+              await page.setViewportSize(size);
+              const wrong = await page.evaluate(
+                ([ts, font]) => {
+                  byId('lnew').style.fontFamily = font;
+                  SET.ts = ts;
+                  applyTextSize();
+                  const box = id => byId(id).getBoundingClientRect(),
+                    b = box('lnew'),
+                    out = ['town', 'lset', 'lres', 'lbreak', 'journal-open'].filter(id => {
+                      const o = box(id);
+                      return (
+                        b.left < o.right && o.left < b.right && b.top < o.bottom && o.top < b.bottom
+                      );
+                    });
+                  // The guide's tips end above the Town button (the first case), so above this too.
+                  if (b.top < box('town').top) out.push('taller than the Town button');
+                  if (b.bottom > document.querySelector('.lnav').getBoundingClientRect().top)
+                    out.push('over the menu');
+                  return out;
+                },
+                [ts, font],
+              );
+              if (wrong.length)
+                bad[`${size.width}, text ${ts}, notch ${notch}, ${font || 'game font'}`] = wrong;
+            }
+      eq(bad, {}, 'what it lies over');
+    }),
+  'in the town, a dot on the Lobby tab leads to the new version on the start screen': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        S.heroAsked = true;
+        SET.town = 'map';
+        draw();
+      });
+      ok(!(await page.isVisible('#tldot')), 'nothing new, no dot');
+      await page.evaluate(() => newestReady());
+      for (const ts of [1, 1.3])
+        for (const size of [LARGE, SMALL]) {
+          await page.setViewportSize(size);
+          const seen = await page.evaluate(ts => {
+            SET.ts = ts;
+            applyTextSize();
+            const dot = byId('tldot').getBoundingClientRect(),
+              words = document.createRange();
+            words.selectNodeContents(document.querySelector('#tl span'));
+            return [
+              document.elementFromPoint(dot.left + dot.width / 2, dot.top + dot.height / 2)?.id,
+              dot.left >= 0 && dot.top >= 0,
+              [...words.getClientRects()].every(r => r.right <= dot.left || r.top >= dot.bottom),
+            ];
+          }, ts);
+          eq(seen, ['tldot', true, true], `drawn, clear of the word: ${size.width}, text ${ts}`);
+        }
+      await page.tap('#tl');
+      ok(await page.isVisible('#lnew'), 'the offer');
+    }),
+  'the installed app asks for a new version when you come back to it, and every half hour in view':
+    () =>
+      withPage(
+        {
+          ...phone(SMALL),
+          clock: true,
+          // As in the installed app: its manifest, and a helper that counts how often it is asked.
+          init: () => {
+            window.asked = 0;
+            const update = async () => void window.asked++;
+            Object.defineProperty(navigator, 'serviceWorker', {
+              value: { addEventListener() {}, getRegistration: async () => ({ update }) },
+            });
+            new MutationObserver((_, me) => {
+              if (!document.head) return;
+              me.disconnect();
+              const link = document.createElement('link');
+              link.rel = 'manifest';
+              document.head.append(link);
+            }).observe(document, { childList: true, subtree: true });
+          },
+        },
+        async page => {
+          const turns = hidden =>
+            page.evaluate(async hidden => {
+              Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+              document.dispatchEvent(new Event('visibilitychange'));
+              await new Promise(r => queueMicrotask(r));
+              return window.asked;
+            }, hidden);
+          eq(await page.evaluate(() => window.asked), 0, 'opening it asks by itself (the browser)');
+          eq(await turns(true), 0, 'put away');
+          await page.clock.fastForward('31:00');
+          eq(await turns(true), 0, 'nobody is looking');
+          eq(await turns(false), 1, 'back again');
+          await page.clock.fastForward('31:00');
+          await page.waitForFunction(() => window.asked === 2);
+        },
+      ),
+  'a new version waits for a battle or a trip to end, and never costs the town anything': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 3);
+      // Taps the offer, seen or not. Whether the game started again shows by the mark `same`.
+      const tap = () => page.evaluate(() => byId('lnew').click());
+      const start = () =>
+        page.evaluate(() => {
+          UI.view = 'lobby';
+          draw();
+          const shown = !byId('lnew').hidden;
+          return shown === !byId('tldot').hidden ? shown : 'the dot says otherwise';
+        });
+      await page.evaluate(() => {
+        window.same = true;
+        S.heroAsked = true;
+        SET.town = 'map';
+        fight(1);
+        R.speed = 0;
+        newestReady();
+      });
+      eq(await start(), false, 'in a battle');
+      await tap();
+      await page.evaluate(() => {
+        raidFinish(true);
+        raidClose();
+        S.res.food = 60;
+        fight(1, {});
+        tripLeave();
+      });
+      eq(await start(), false, 'with a party in the Mist');
+      await tap();
+      await page.evaluate(() => {
+        for (const u of trip().units) u.hp = u.max = 1e6;
+        trip().t = trip().mist.duration;
+        S.wt += 1e4;
+        tripTick();
+      });
+      await page.click('#tripdlg [data-trip=close]');
+      ok(await page.isVisible('#lnew'), 'they are home: it is offered');
+      // The phone cannot save: a restart would lose what was done since the last time it could.
+      await page.evaluate(() => {
+        S.res.wood = 71;
+        window.keep = Storage.prototype.setItem;
+        Storage.prototype.setItem = () => {
+          throw new Error('full');
+        };
+      });
+      await page.tap('#lnew');
+      ok(await page.isVisible('#save-warning'), 'it says why');
+      await page.waitForTimeout(300);
+      ok(await page.evaluate(() => window.same), 'the game never restarted by itself');
+      await page.evaluate(() => (Storage.prototype.setItem = window.keep));
+      // A weak signal: the game's page takes a moment to come.
+      await page.route(page.url(), async r => {
+        await new Promise(yes => setTimeout(yes, 500));
+        await r.continue();
+      });
+      const said = page.waitForFunction(
+        () => byId('lnew').disabled && byId('lnew').innerText.includes('Restarting…'),
+      );
+      await page.tap('#lnew', { noWaitAfter: true });
+      await said;
+      await page.waitForFunction(() => !window.same);
+      await started(page);
+      eq(await page.evaluate(() => S.res.wood), 71, 'the town as it was');
+      ok(!(await page.isVisible('#lnew')), 'and nothing more to offer');
     }),
   'abandoning the town asks first, and a double tap never does it': () =>
     withPage(phone(SMALL), async page => {
