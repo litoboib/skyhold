@@ -95,6 +95,7 @@ import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidparty from './raidparty.js';
+import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
 import * as m_follow from './follow.js';
@@ -277,6 +278,7 @@ for (const m of [
   m_raidcontrol,
   m_raiddraw,
   m_raidparty,
+  m_ahead,
   m_raidscreen,
   m_delve,
   m_follow,

@@ -374,3 +374,78 @@ Answer with the number and a few words. My pick is in bold.
 12. Which put-off thing first? **Kitchen recipes** / tavern / another / none yet
 13. Should the 1,000 tax grow for a rich town? **No, give the crystals a use first** / yes
 14. A town rank as the long goal (H)? **Yes, after the small things** / no
+
+---
+
+## 8. An ordinary player's first 40 days, in numbers
+
+Added on 24 December 2026. No amounts were changed. `node scripts/townlife.js 8 R1` (or R2, R3) gives
+these numbers again: eight towns of each kind, each founded with three champions and nothing set by hand.
+Every goblin town, trip and dungeon break was really fought by the party, and whoever died stayed dead.
+
+**What is simplified:**
+
+- The player wins the goblin town once a day and never goes deeper. A real player soon would, for more
+  crystals and more danger. So these towns are safer and poorer than most.
+- Breaks come every five days, at the strength of level 1. A real one is a level harder.
+- The player brews and cooks nothing by hand, never promotes anyone, and buys no furniture or skins.
+- A trip is the full seven days, and nobody steers it.
+
+### What is reached, and when
+
+| By day 40 | Works, builds, goes on trips | The same, without trips | Fights and trips, gives nobody work |
+|---|---|---|---|
+| First win | day 1 | day 1 | day 1 |
+| All eight lots built | day 12 | day 9 | never |
+| First building at level 5 | day 30 to 32 | never (my player raises them only after a trip) | never |
+| First trip | day 4 | none | day 4 |
+| Trips brought home | 1 | 0 | 1 |
+| Crystals from that trip | 2,550 to 4,950 | | 2,725 to 5,250 |
+| Fourth champion | day 15 to 23 | day 22 or 23 | day 31 |
+| Fifth champion | day 31 to 38, in 7 towns of 8 | day 33 or 34 | never |
+| First home bought | day 16 to 28 | never (a trip opens the quarter) | never |
+| Breaks held, of 7 | 6 | 7 | 4 |
+| Champions dead, of 24 | 0 (1 in an earlier eight towns) | 0 | 1 (4 in an earlier eight) |
+| Champions in jail | 0 | 0 | everybody, on day 31 |
+| Gear lying in the stash on day 40 | about 105 pieces | about 160 | about 80 |
+
+The break that gets through comes on day 6, while all three champions are out on the first trip.
+
+### What is never reached by day 40
+
+- **Level 2 of the inn.** It asks for three trips brought home. A party rests 30 days after a trip, so a
+  town with one party has brought home one.
+- **A second trip.** In every town the first party was still resting until about day 40.
+- **A sixth champion,** and with trips not even the fifth in one town of eight.
+- **The tax question,** in a town that works. Everyone has the 1,000 by day 30, and it is taken with one
+  line in the news. Without work the question comes on day 30, for everybody at once.
+
+### Where a player waits with nothing to do
+
+"Nothing new" means a day with no building, job, trip, home or bill to decide: only the daily fight, and
+selling what the farm made.
+
+| | Works, builds, goes on trips | Without trips | No work given |
+|---|---|---|---|
+| Days with nothing new, of 40 | 12 to 14 | 29 | 39 |
+| When | days 6 to 8 (all are out), then about every other day from day 20 | nearly every day from day 10 | all but the day of the trip |
+| Days without three champions to fight with | 7 | 0 | 15 |
+| Days waiting for the next trip | 30 | | 32 |
+| Days the portal waits for crystals | 38 to 40 | 38 or 39 | 27 to 39 |
+
+- **What stops a town is people, not wood or stone.** Those held a building up on one day of 40, crystals on
+  up to four. The portal is short of crystals almost every day.
+- **After the eighth lot (day 9 to 12) no new kind of thing opens** but homes and higher levels. The town
+  without trips ends with about 6,000 crystals on average and nothing it wants to buy but the next champion.
+- **One trip brings the fourth champion up to a week sooner, but not the fifth.** Its crystals went on two
+  or three homes as well.
+
+### How safe the first trip is
+
+Three new champions, seven days, sent on the first day with nobody steering, 32 trips each. (Here the food
+and the wood for kits were given to them, and it was measured before the newest potion rules joined.)
+
+| | Champions home, of 96 | Parties lost whole |
+|---|---|---|
+| No camp kits | 92 | 1 |
+| Two camp kits | 93 | 0 |

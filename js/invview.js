@@ -228,7 +228,7 @@ export function slotBtn(
   const eq = c.eq || {},
     e = eq[s],
     blk = s === 'off' && two(eq.main);
-  return `<button class="sl${e ? '' : blk ? ' held' : ' bare'}" data-q="${s}" aria-label="${l}"${e ? gradeCss(e) : ''}><b>${e ? itemPic(e) : blk ? itemPic(eq.main) : slotPic(s)}</b><small>${e && durability(e) < 100 ? `<span style="color:${lowCondition(e) ? '#ff917d' : '#f1ce82'}">${durability(e)}%</span>` : e ? itemSub(e) : l}</small></button>`;
+  return `<button class="sl${e ? '' : blk ? ' held' : ' bare'}" data-q="${s}" aria-label="${blk ? t('inv.twoHanded') : l}"${e ? gradeCss(e) : ''}><b>${e ? itemPic(e) : blk ? itemPic(eq.main) : slotPic(s)}</b><small>${e && durability(e) < 100 ? `<span style="color:${lowCondition(e) ? '#ff917d' : '#f1ce82'}">${durability(e)}%</span>` : e ? itemSub(e) : blk ? '' : l}</small></button>`;
 }
 // A bag cell (data-v) and a stash cell (data-h); tap to pick the piece.
 export const bagBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
@@ -321,9 +321,12 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
   if (!us.length) return;
   const c = us[UI.usel].c,
     g = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (U.querySelector('#' + id)),
+    // What can be done with the picked piece comes into view, on a short screen.
+    show = () => UI.isel && U.querySelector('.dact')?.scrollIntoView({ block: 'nearest' }),
     go = () => {
       save();
       emit('redraw');
+      show(); // (what was just given to them can now be put on)
     };
   ensureInv(c); // already done for the sheet just drawn
   // Shows the picked piece: its buttons come into view on a short screen (in the Inventory; on a
@@ -331,7 +334,7 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
   const picked = () => {
     UI.imsg = '';
     emit('redraw');
-    if (UI.isel) U.querySelector('.dact')?.scrollIntoView({ block: 'nearest' });
+    show();
   };
   // Nobody can hand gear to, or take it from, someone who is out of the town or in jail.
   const away = () => {
