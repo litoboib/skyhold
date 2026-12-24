@@ -131,6 +131,11 @@ export function camAim(cam, W, H, look, jx = 0, jz = 0) {
   cam.lookAt(look.x + jx, look.y, look.z + jz);
   cam.updateProjectionMatrix();
 }
+/**
+ * How far north of a champion's feet the camera looks at the ground for the middle of their body
+ * (half their 1.3) to be the middle of the picture, on a screen of any size.
+ */
+export const camBody = () => 0.65 / Math.tan(CAM3.pitch);
 /** How far the ground at the bottom edge of a W x H view lies south of where the camera looks. */
 export function camSouth(W, H) {
   const d = camDist(),

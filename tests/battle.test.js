@@ -273,6 +273,68 @@ module.exports = {
           'a walk order leaves no ring on the ground',
         );
       }),
+  // (a trip into the Mist: the same view as every battle; the sizes are phones held sideways and a
+  // folding phone's nearly square screen)
+  'the champion the camera follows stands in the middle of the screen, in 3D and on the flat map':
+    () =>
+      withPage({ viewport: { width: 640, height: 360 } }, async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          S.res.food = S.res.wood = 60;
+          S.manaCrystals = 1000;
+          fight(1, { kits: 2, lantern: true });
+          // Held still, away from the map's edges, with the others off to a side.
+          R.speed = 0;
+          R.units.forEach((u, i) => {
+            u.x = R.map.w / 2 + i * 60;
+            u.y = R.map.h / 2 + i * 30;
+          });
+        });
+        const check = async (/** @type {boolean} */ flat, /** @type {number} */ pick) => {
+          const sizes = [
+            [640, 360],
+            [844, 390],
+            [900, 600],
+          ];
+          for (const [width, height] of pick ? sizes.slice(2) : sizes) {
+            await page.setViewportSize({ width, height });
+            await page.evaluate(i => {
+              raidSelect(i ? R.units[i] : null);
+              // The camera starts over on them, as when a battle opens: no easing to wait for.
+              R.vp = null;
+              R.camSet = false;
+              if (D3) D3.look = D3.scr = null;
+            }, pick);
+            await page.waitForFunction(
+              flat => (flat ? R.vp : D3 && D3.R === R && D3.look && D3.scr),
+              flat,
+              { timeout: 60000 },
+            );
+            const at = await page.evaluate(flat => {
+              const u = R.sel || R.lead,
+                box = byId('rcv').getBoundingClientRect(),
+                s = flat ? null : D3.scr.find(s => s.o === u),
+                v = R.vp,
+                p = s
+                  ? { x: (s.foot.x + s.p.x) / 2, y: s.mid.y }
+                  : { x: ((u.x - v.ox) * v.sc) / v.dpr, y: ((u.y - v.oy) * v.sc) / v.dpr };
+              return [(box.left + p.x) / innerWidth, (box.top + p.y) / innerHeight];
+            }, flat);
+            ok(
+              at.every(v => Math.abs(v - 0.5) < 0.02),
+              `${flat ? 'flat map' : '3D'} at ${width}x${height}, ${pick ? 'picked' : 'leader'}: ` +
+                at.map(v => Math.round(v * 100) + '%').join(' across, ') +
+                ' down',
+            );
+          }
+        };
+        await page.waitForFunction(() => D3 && D3.R === R && D3.look, null, { timeout: 60000 });
+        await check(false, 0);
+        await check(false, 2);
+        await page.evaluate(() => (SET.t3d = false));
+        await check(true, 0);
+        await check(true, 2);
+      }),
   "exploring, the button wheel shows the leader's skills with no one picked": () =>
     withPage(async page => {
       await newGame(page);
