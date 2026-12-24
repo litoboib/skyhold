@@ -33,6 +33,7 @@ import {
   raidWall,
 } from './raidskills.js';
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
+import { classRing, classWhy } from './classskills.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -160,7 +161,7 @@ export function raidDpsRing(u, k) {
   if (k.type === 'bleed') return { r: reach, col };
   if (k.type === 'step') return { r: 320, col: '#b69cff' };
   if (k.type === 'clone') return { r: 150, col: '#b69cff' };
-  return null;
+  return classRing(u, k);
 }
 
 // The ring shown under a selected champion when no ability is being previewed.
@@ -333,7 +334,7 @@ export function raidCast(u, id, dir, to) {
       k: () => runToBash(u) || raidBash(u, true),
       s: () => raidSupportCast(u, aggro),
     }[id[0]]();
-  return ok ? '' : t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
+  return ok ? '' : classWhy(id) || t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
 }
 
 // Why champion u cannot cast ability a now ('' if they can; null if the battle is over).

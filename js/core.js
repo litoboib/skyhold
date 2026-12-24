@@ -1,6 +1,7 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
 import { keepDead, mendTrip, tripFits } from './mistpack.js';
+import { relearn } from './relearn.js';
 import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
@@ -124,6 +125,9 @@ const SAVE_STEPS = [
     delete s.market;
     return s;
   },
+  // 6 → 7: every class got skills of its own. A skill that left a champion's class becomes a new
+  // one of theirs, by chance, once.
+  s => relearn(s),
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

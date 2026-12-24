@@ -203,6 +203,9 @@ export const TEXT = {
   'save.broken':
     'Your saved town could not be read, so a new one was started. Damaged data has been kept for recovery.',
 
+  'save.relearned': 'Skills moved between the classes: {list}.',
+  'save.relearned.one': '{name} gave up {was} and learned {now}',
+  'save.relearned.gone': '{name} gave up {was}',
   'save.fell': '{names} fell before the game closed. The town remembers them.',
 
   // ---------- the crash screen (js/crash.js) ----------
@@ -681,6 +684,17 @@ export const TEXT = {
   'raid.noSkill': 'Empty skill slot',
   'raid.abilities': 'Abilities',
   'raid.hitNearest': 'Attack the nearest monster',
+  // What a class's own skill did, over whoever it happened to (js/classskills.js).
+  'skill.finished': 'Finished!',
+  'skill.pinned': 'Pinned',
+  'skill.raised': 'Rise!',
+  'skill.withered': 'Weakened',
+  'skill.cleansed': '{ail} gone',
+  'skill.no.fallen': 'No fallen monster near',
+  'skill.no.more': 'Three of the dead already fight for you',
+  'skill.no.risen': 'None of your dead stands by a monster',
+  'skill.no.ailing': 'Nobody in reach needs it',
+  'skill.no.room': 'No room to jump',
   'raid.noMonster': 'No monster in range',
   'raid.noAlly': 'No ally in range',
   'raid.busy': '{name} is already casting',

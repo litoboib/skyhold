@@ -19,6 +19,7 @@ import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
+import { classStep, gritted, openWound, pace, raiseByChance } from './classskills.js';
 import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
 
 export function raidAlive() {
@@ -88,34 +89,7 @@ export function raidHurtGob(g, d, u, kind) {
       }
       if (g.boss) note(R, t('trip.slew', { name: kindOf(g).n }));
     }
-    // Necromancers raise some of the fallen to fight for the party.
-    if (
-      u &&
-      u.c &&
-      u.c.cls === 'Necromancer' &&
-      !u.clone &&
-      R.clones.filter(k => k.minion && !k.dead).length < 3 &&
-      rand() < 0.3
-    ) {
-      R.clones.push({
-        clone: true,
-        minion: true,
-        c: u.c,
-        name: 'Risen ' + (kindOf(g).n || 'monster').toLowerCase(),
-        beh: 'melee',
-        x: g.x,
-        y: g.y,
-        hp: g.max * 0.6,
-        max: g.max * 0.6,
-        atk: Math.max(2, u.atk * 0.35),
-        def: 0,
-        life: 1e9,
-        cd: 0.5,
-        face: 0,
-        hitT: 0,
-        dead: false,
-      });
-    }
+    raiseByChance(u, g);
     R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });
     emit(
       'fx',
@@ -175,6 +149,7 @@ export function raidHurtUnit(u, d, from, kind) {
       Math.round(
         d *
           (u.wall > 0 ? 0.5 : 1) *
+          gritted(u) *
           (R.buff.Ward > 0 ? SUPPORT.Ward : 1) *
           (u.c && u.c.legend === 'emberlyn' && !u.clone ? 0.75 : 1) -
           u.def,
@@ -263,6 +238,7 @@ function raidWake(w) {
 export function raidMoveTo(o, tx, ty, spd, dt) {
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
+  spd *= pace(o);
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
   const dx = tx - o.x,
     dy = ty - o.y,
@@ -408,12 +384,13 @@ export function raidDodge() {
 export function raidStrike(u, g) {
   const B = R.buff,
     crit =
+      openWound(u, g) ||
       rand() <
-      0.1 +
-        (u.c.cls === 'Assassin' ? 0.25 : 0) +
-        ((u.rw && u.rw.crit) || 0) +
-        ((u.rune && u.rune.crit) || 0) +
-        (B.Edge > 0 ? SUPPORT.Edge : 0);
+        0.1 +
+          (u.c.cls === 'Assassin' ? 0.25 : 0) +
+          ((u.rw && u.rw.crit) || 0) +
+          ((u.rune && u.rune.crit) || 0) +
+          (B.Edge > 0 ? SUPPORT.Edge : 0);
   const cm = crit ? (u.c.cls === 'Assassin' ? 2.2 : 1.5) + (B.Edge > 0 ? 0.5 : 0) : 1,
     rm = raidBuffMul() * (u.c.el ? elMul(u.c.el, g.family || R.mon) : 1) * (u.ambush || 1),
     pierce =
@@ -510,6 +487,7 @@ export function raidStep(dt) {
     next = R.map.camps.find(k => !k.freed && !k.side);
   if (R.ex) delveStep(dt);
   castsStep(fighting);
+  classStep(dt);
   restStep();
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];

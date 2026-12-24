@@ -25,7 +25,6 @@ import {
 } from './champions.js';
 import {
   DPS_LEARN,
-  DPS_SKILLS,
   HEAL_LEARN,
   HEAL_SKILLS,
   MAGE_HEADSTART,
@@ -36,6 +35,7 @@ import { PERS } from './life.js';
 import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
 import { ensureInv, eqBonus } from './inventory.js';
 import { griefFor } from './relationships.js';
+import { skillsOf } from './relearn.js';
 import { mood } from './lodge.js';
 import { worldNow } from './clock.js';
 import { isOut } from './wildgate.js';
@@ -169,13 +169,10 @@ export function magePath(c) {
   const eff = (c.lv || 1) + (c.star - 1) * MAGE_HEADSTART;
   return path.map(sp => ({ ...sp, known: eff >= sp.lv }));
 }
-// Picks a damage dealer's own random skills, from those that suit melee or ranged fighters.
+// Picks a damage dealer's own random skills, from those of their class.
 /** @param {Champion} c */
 function pickDps(c) {
-  const style = c.cls === 'Brawler' || c.cls === 'Assassin' ? 'melee' : 'ranged',
-    ids = Object.keys(DPS_SKILLS)
-      .filter(id => DPS_SKILLS[id].for.includes(style) || DPS_SKILLS[id].for.includes(c.cls))
-      .sort(() => rand() - 0.5);
+  const ids = skillsOf(c.cls).sort(() => rand() - 0.5);
   return ids.slice(0, Math.min(ids.length, DPS_LEARN[c.star] || 1));
 }
 /** A champion comes through the portal and waits in the reserve; saved at once. Nobody pays here:

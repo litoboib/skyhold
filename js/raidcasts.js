@@ -21,6 +21,7 @@ import {
   raidToast,
   wider,
 } from './raidfight.js';
+import { feeble } from './classskills.js';
 import { dClear, delveShown, dWalk } from './delve.js';
 
 // ---------- who the player leads ----------
@@ -150,8 +151,8 @@ export function bashOnArrival(u, order) {
 }
 
 // ---------- monsters with a trick ----------
-/** How much harder monster g hits while a shaman's chant works on it. */
-export const chanted = g => (g.fury > 0 ? 1 + RAID.chant.more : 1);
+/** How much harder monster g hits while a shaman's chant works on it (or softer, withered). */
+export const chanted = g => (g.fury > 0 ? 1 + RAID.chant.more : 1) * feeble(g);
 /** Monster g's turn when it is dazed, casting or up to its trick; false: it fights as usual. */
 export function trickStep(g, alive, dt) {
   g.fury = Math.max(0, (g.fury || 0) - dt);

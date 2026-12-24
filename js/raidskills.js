@@ -11,6 +11,7 @@ import { arcMul } from './town.js';
 import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
 import { delveShown } from './delve.js';
+import { ailing, classSkill, cleanse, spellGround, spellTouch } from './classskills.js';
 import { breakCast, castingNear, raidBash } from './raidcasts.js';
 import {
   raidAggro,
@@ -68,6 +69,7 @@ export function raidDps(u, aggro, only) {
         next: 1,
         from: u,
       });
+      g.gash = u;
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.4, col: '#b3122a', as: 'rend' });
     } else if (k.type === 'vanish') {
       const hunters = aggro.filter(g => g.tgt === u);
@@ -119,7 +121,7 @@ export function raidDps(u, aggro, only) {
         if (rdist(g, u) < 150 && rand() < 0.5) g.threat.set(R.clones[R.clones.length - 1], 30);
       });
       R.fx.push({ k: 'puff', x: u.x + 16, y: u.y + 6, t: 0.5 });
-    } else continue;
+    } else if (!classSkill(u, k, aggro, force)) continue;
     u.mp -= k.mp;
     u.hcd[k.id] = k.cd;
     u.scd = 1;
@@ -168,8 +170,11 @@ export function raidMage(u, aggro, only) {
         });
     } else if (sp.type === 'volley' || sp.type === 'slow') {
       group.forEach(o => {
-        if (hit(o, sp.pow) && sp.type === 'slow') o.slow = Math.max(o.slow, sp.dur);
+        if (!hit(o, sp.pow)) return;
+        if (sp.type === 'slow') o.slow = Math.max(o.slow, sp.dur);
+        spellTouch(u, sp, o, g);
       });
+      spellGround(u, sp, g);
     } else if (sp.type === 'chain') {
       const hitList = [g];
       let cur = g;
@@ -184,7 +189,11 @@ export function raidMage(u, aggro, only) {
         R.fx.push({ k: 'bolt', x: cur.x, y: cur.y, x2: nx.x, y2: nx.y, t: 0.25, col });
         cur = nx;
       }
-      hitList.forEach(o => hit(o, sp.pow) && sp.breaks && breakCast(o));
+      hitList.forEach(o => {
+        if (!hit(o, sp.pow)) return;
+        if (sp.breaks) breakCast(o);
+        spellTouch(u, sp, o, g);
+      });
     } else continue;
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col });
     R.fx.push({
@@ -387,10 +396,13 @@ export function raidHeal(u, alive, aggro, only) {
   }
   if (!k && li && pct(li) < H.instant) [k, tgt] = [ins, li];
   if (!k && lc && pct(lc) < H.instant && safe) [k, tgt] = [cst, lc];
+  const cure = of('cleanse'),
+    sick = cure && inReach(cure).find(ailing);
+  if (!k && sick) [k, tgt] = [cure, sick];
   // The player picked the spell: it goes to whoever in its reach is most hurt.
   if (only) {
     k = ready.find(x => x.id === only);
-    tgt = lowIn(k);
+    tgt = k?.type === 'cleanse' ? sick : lowIn(k);
     if (!k || (!tgt && k.type !== 'group')) return false;
   }
   if (!k) return false;
@@ -403,11 +415,13 @@ export function raidHeal(u, alive, aggro, only) {
   R.casts = R.casts || {};
   R.casts[k.type] = (R.casts[k.type] || 0) + 1;
   if (k.type === 'instant') raidHealUnit(u, tgt, base * k.pow);
+  else if (k.type === 'cleanse') cleanse(tgt);
   else if (k.type === 'cast') {
     u.cast = { tgt, amt: base * k.pow, left: k.cast, n: k.n, full: k.cast };
     u.tag = t('raid.tag.casting', { skill: k.n });
     u.tagT = k.cast;
   } else if (k.type === 'hot') {
+    if (k.now) raidHealUnit(u, tgt, base * k.now, true);
     tgt.hots = (tgt.hots || []).concat({
       id: k.id,
       amt: base * k.pow,
