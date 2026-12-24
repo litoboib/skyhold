@@ -30,6 +30,7 @@ const FLAT = [
   'doubletap.test.js',
   'gear.test.js',
   'inn.test.js',
+  'many.test.js',
   'memories.test.js',
   'mistcamp.test.js',
   'mistreturn.test.js',
