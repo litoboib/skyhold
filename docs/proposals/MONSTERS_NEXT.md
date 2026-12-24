@@ -68,7 +68,7 @@ The hound comes fast, the wisp stays back. The guard is just slow. Chance decide
 
 ### Frostborn: The Mist, the ice
 
-The same three parts as the woods: fast wolf, slow guard, shooter. The rime wolf is the briar hound in white. Chill makes you attack 30% slower for 4 seconds.
+The same three parts as the woods: fast wolf, slow guard, shooter. The rime wolf is the briar hound's cousin: gray, with a mane, where the hound has thorns. Chill makes you attack 30% slower for 4 seconds.
 
 | Kind                      | How common | Health | Blows to fell | One hit on tank / healer | Speed | Agility | Also              |
 | ------------------------- | ---------- | ------ | ------------- | ------------------------ | ----- | ------- | ----------------- |
@@ -141,7 +141,7 @@ Troll, cave troll and shaman look exactly alike. The ettin has "two heads" in it
 
 ### Gnolls: Levels 61 to 70
 
-Gnoll, archer and fang look exactly alike. The hyena is the wolf again.
+Gnoll, archer and fang look exactly alike. The hyena has the wolves' body, but a high shoulder and spots of its own.
 
 | Kind                     | How common | Health | Blows to fell | One hit on tank / healer | Speed | Agility | Also   |
 | ------------------------ | ---------- | ------ | ------------- | ------------------------ | ----- | ------- | ------ |
@@ -177,7 +177,7 @@ All four look exactly alike. The slowest family, with the most health: a long wa
 
 ### Demons: Levels 91 and deeper
 
-The hardest hitters. The imp has a figure of its own, the hellhound is the wolf in dark red.
+The hardest hitters. The imp has a figure of its own, the hellhound has the wolves' body in dark red, with spikes.
 
 | Kind                  | How common | Health | Blows to fell | One hit on tank / healer | Speed | Agility | Also   |
 | --------------------- | ---------- | ------ | ------------- | ------------------------ | ----- | ------- | ------ |
@@ -203,6 +203,54 @@ In the 3D view these cannot be told apart, except by tapping them for their card
 That is 27 kinds in 8 looks. **It matters for this plan:** you cannot answer a trick if you cannot see who is about to do
 it. Giving each kind its own size and tint, as goblins have, is small work in the tables and comes first for
 each family. (Their tables even hold a color for some; only the flat map uses it.)
+
+### Where a new party dies in the Mist
+
+Measured with `npm run balance:mist`: single fights, 60 of each kind in each land, against the Mist's real packs. The party is
+rested and at full health, led by the test player who looks out. A real trip is harder: this leaves out tiredness, hunger and
+one fight after another. Small gaps (under about 15 points) can be luck.
+
+**Fights won, woods / ice:**
+
+| Who goes                                          | Zones 1, 2 | Zone 3    | Zone 4    | The boss |
+| ------------------------------------------------- | ---------- | --------- | --------- | -------- |
+| A new town's own three (hero 2★, others 1★ to 3★) | 100%       | 100%      | 100 / 97% | 98 / 92% |
+| Three 2★ with an Assassin                         | 100%       | 98 / 98%  | 90 / 80%  | 90 / 63% |
+| Three 1★ with a Mage                              | 100%       | 97 / 100% | 73 / 55%  | 63 / 15% |
+| Three 1★ with an Assassin                         | 100 / 98%  | 87 / 82%  | 23 / 20%  | 22 / 8%  |
+| 1★ tank, Assassin and Mage, no healer             | 100%       | 90 / 67%  | 48 / 30%  | 17 / 0%  |
+
+- **A new player's own party hardly dies in a fair fight.** It loses about one champion in every 5 fights in the deepest ice, and one in
+  every 3 against Skeld. Near the wall nothing is dangerous, not even an ambush, by day or by night.
+- **Three plain 1★ champions are safe for half the map.** They start to lose in zone 3, and in zone 4 a party
+  with an Assassin loses nearly four fights in five.
+- **The boss comes to you.** He walks a long round in front of his lair, right through zones 3 and 4. In zone 4 he joined 59 of
+  80 fights that a 1★ party had picked with an ordinary pack, and they won 6 of those. Without him they won 15 of 21. Noise also
+  wakes the neighbors: a pack is about 3 monsters, but around 10 were awake before the end.
+- **Wolves and hounds do half the killing**, as they are half of all monsters. The tank falls most often. That speaks for the
+  howl as the first trick.
+- **The best third champion** at 1★ is the Mage, then Necromancer and Archer. With an Enhancer or Saboteur they win
+  least often: when the tank falls, nobody is left who can finish the fight.
+- **The ice is harder than the woods**, most of all its boss.
+
+**What the goblin town's new tricks changed out there: very little.** Nobody chants or carries a keg in the Mist. What
+reached it are the harder red circles, companions who step out of them, Shield Bash, and since today the dash:
+
+| All fights of the party, won (deaths per fight) | Before     | With the tricks | With the dash too |
+| ----------------------------------------------- | ---------- | --------------- | ----------------- |
+| A new town's own three                          | 97% (0.12) | 98% (0.09)      | 99% (0.06)        |
+| Three 2★ with an Assassin                       | 94% (0.21) | 93% (0.24)      | 94% (0.20)        |
+| Three 1★ with an Assassin                       | 75% (0.82) | 72% (0.89)      | 74% (0.80)        |
+| 1★ with no healer                               | 76% (0.79) | 75% (0.81)      | 75% (0.81)        |
+
+- **Bosses now punish those who do not look.** Against them, your own three win 95% if the player looks out and 77% if not.
+  Before, it was 87% and 83%.
+- **With ordinary packs, looking out does not pay yet.** In zone 4 a 1★ party even wins less often when its leader leaves every
+  circle (22%) than when they ignore them (38%). It was so before the tricks too. Probably walking out leads everyone away from the
+  fight. I have not proved that; it is worth a look in step 1.
+
+**For the plan:** a trick in the Mist must be answered by standing together or striking, not by running about, and must not make zones 3
+and 4 harder for 1★ parties. If you find it unfair that the boss walks into other fights, a shorter round is a small change. I have not made it.
 
 ---
 
@@ -335,13 +383,13 @@ the powder goblin's keg.
 
 What new art would add, for later (by your rule, I will remind you of the art and speed check first):
 
-| Art                                                         | What it adds                                              |
-| ----------------------------------------------------------- | --------------------------------------------------------- |
-| A real wolf that can howl, crouch and leap                  | **The most.** Eight kinds and two bosses use the box wolf |
-| Weapons in hands: bow, axe, club, shield                    | You see who shoots and who swings                         |
-| Bodies of their own for orcs, trolls, golems and lizardfolk | Today they are human figures, tinted                      |
-| Movements: rage, big swing, falling to bones, sinking       | The sign is read from the body, not from a ring           |
-| Bosses of their own                                         | See section 3                                             |
+| Art                                                         | What it adds                                           |
+| ----------------------------------------------------------- | ------------------------------------------------------ |
+| A howl and a leap for the wolves                            | The new wolves look right, but cannot howl or leap yet |
+| Weapons in hands: bow, axe, club, shield                    | You see who shoots and who swings                      |
+| Bodies of their own for orcs, trolls, golems and lizardfolk | Today they are human figures, tinted                   |
+| Movements: rage, big swing, falling to bones, sinking       | The sign is read from the body, not from a ring        |
+| Bosses of their own                                         | See section 3                                          |
 
 ---
 
@@ -415,9 +463,8 @@ you have ruled out for now (decision 4).
 - **The same test players.** `npm run balance` has one who looks out and one who does not. Both learn Gather;
   only the first uses it for the howl, breaks the horn and leaves the charge.
 - **Goblin town:** the party that plays itself must win about as often as now (507 of 1,000 at 1★).
-- **The Mist has no such report yet, so that comes first.** Not whole trips, which take too long and depend on
-  luck, but single fights: each pack of the Mist against a rested party, some hundreds of times. It counts health lost and
-  deaths. Today's numbers are written down before anything changes.
+- **The Mist has its own report now:** `npm run balance:mist`, single fights as a party meets them. Today's numbers
+  are at the end of section 1, written down before anything changes.
 - **The aim:** the player who looks out loses clearly less health, and wins the goblin town at least
   10 points more often. Looking out is worth 11 points today.
 - **A trip left to itself** must come home as often as now.
@@ -444,7 +491,7 @@ Gather was tapped, and they stand confused:
 
 - **Two seconds is enough** to cross a third of the screen and be safe, if you tap early.
 - **A leap at 1.5 times a normal hit took 1 health.** Armor swallowed it. It needs about 4 times.
-- **The box wolf does not lift its head.** The lines and the glow carry the sign. A real howl needs the new wolf, or a neck made in code.
+- **The wolf does not lift its head yet.** The lines and the glow carry the sign. The new wolves are made in code, so a howl can be too.
 - **The signs crowd each other** when wolves stand among the party: three bars over three wolves are too many. One bar, on the wolf that howls first, will do.
 - Shield Bash also stops a howling wolf, as it is a cast like any other. That seems right for a tank who is close.
 
@@ -465,4 +512,4 @@ Answer with the number and a few words. My pick is in bold.
 9. May the Warchief's horn wake sleeping goblins? **Yes, the nearest pack** / no, only strengthen those awake
 10. Goblin town and Mist difficulty after step 1: **the same** / harder / easier
 11. Every kind its own size and tint before it gets a trick? **Yes** / wait for real models
-12. New art first for the wolf, when there is art again? **Yes** / the Warchief / other
+12. New art first for the Warchief, when there is art again, now that the wolves are done? **Yes** / other

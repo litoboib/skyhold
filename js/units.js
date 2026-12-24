@@ -3,6 +3,7 @@ import { partWays } from './hold.js';
 import { jailed } from './jail.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
+import { WORKS } from './buildings.js';
 import { emit } from './hooks.js';
 import {
   BASE,
@@ -119,8 +120,8 @@ export function stats(c) {
   const k = CLS[c.cls] || { hp: 1, atk: 1, def: 0 };
   const q = eqBonus(c);
   return {
-    hp: Math.round(b.hp * m * k.hp * (1 + 0.06 * S.b.barracks)) + q.hp,
-    atk: Math.round(b.atk * m * k.atk * (1 + 0.06 * S.b.forge)) + q.atk,
+    hp: Math.round(b.hp * m * k.hp * (1 + WORKS.barracks * S.b.barracks)) + q.hp,
+    atk: Math.round(b.atk * m * k.atk * (1 + WORKS.forge * S.b.forge)) + q.atk,
     def: Math.round(b.def * m) + k.def + q.def,
   };
 }

@@ -1,22 +1,25 @@
-// The two players of the balance report (scripts/balance.js), sent as text into the game's page.
+// The two players of the balance reports (scripts/balance.js, and scripts/balancemist.js for the
+// Mist), sent as text into the game: run `person` in it once, then `party` and `battle`.
 //   the computer: nobody steers. The party marches from pack to pack and never rests (window.skyAuto).
 //   a person:     leads the tank by the same taps and stick a player has. They rest between packs,
 //                 leave red circles and lines, walk round snares, use the leader's skills when it
-//                 makes sense, break casts and bash shields aside, a little late like anyone. `careless` ones rest and use skills just the same, but
-//                 do not look out for the goblins' tricks: the two together show what looking out is worth.
+//                 makes sense, break casts and bash shields aside, a little late like anyone.
+//                 `careless` ones rest and use skills just the same, but do not look out for any of
+//                 it: the two together show what looking out is worth.
 
+/* global balancePerson -- put into the game by person() */
 /**
- * A party of three at dungeon level L, all of the given star; third: the class (or role) of the last,
+ * A party of three at dungeon level L, all of the given star: a tank, second (a healer unless said)
+ * and third, each a class or a role,
  * or an enhancer's or a sabotager's skill: one who knows only that; 'enhancer-1': only one, by chance.
  */
-const party = ([L, star, third]) => {
-  const [who, few] = third.split('-'),
-    knows = Object.keys(SKILLS).find(r => SKILLS[r].includes(who));
-  const mk = (role, cls, el) => {
+const party = ([L, star, third, second = 'healer']) => {
+  const knows = who => Object.keys(SKILLS).find(r => SKILLS[r].includes(who));
+  const mk = (role, cls, el, sskills) => {
     const c = { name: newName(), role, star, tier: 1, v: 1 };
     if (cls) c.cls = cls;
     if (el) c.el = el;
-    if (knows || few) c.sskills = SKILLS[role] && [knows ? who : pick(SKILLS[role])];
+    if (sskills) c.sskills = sskills;
     addCls(c);
     ensureInv(c);
     setFloor(c, L - 1);
@@ -24,135 +27,148 @@ const party = ([L, star, third]) => {
     c.hap = 60;
     return c;
   };
-  S.champs = [
-    mk('tank'),
-    mk('healer'),
-    CLASSES.includes(third)
-      ? mk('damage', third, third === 'Mage' ? 'fire' : '')
-      : mk(knows || who),
-  ];
+  const other = k => {
+    const [who, few] = k.split('-');
+    if (CLASSES.includes(who)) return mk('damage', who, who === 'Mage' ? 'fire' : '');
+    const role = knows(who);
+    if (!role && !few) return mk(who);
+    return mk(role || who, '', '', [role ? who : pick(SKILLS[who])]);
+  };
+  S.champs = [mk('tank'), other(second), other(third)];
   S.bench = [];
   S.unlocked = L;
   S.started = true;
-  UI.busy = false;
+  RUN.busy = false;
+};
+
+/**
+ * Puts the person into the game: balancePerson(looks, calm) gives what they do each time they look
+ * at the battle in progress. looks: whether they look out; calm(leader): what they do when no
+ * monster is awake.
+ */
+const person = () => {
+  globalThis.balancePerson = (looks, calm) => {
+    const LATE = 0.45, // seconds before a person has seen a warning and moved their thumb
+      share = (u, k) => u[k] / (k === 'hp' ? u.max : u.mmax),
+      can = (u, id) => {
+        const a = raidAbilities(u).find(x => x.id === id);
+        return !!a && raidCantCast(u, a) === '';
+      },
+      // A warning seen: long enough ago for a person to act on it.
+      seen = at => R.t - at >= LATE;
+    let leaving = 0;
+    const circles = u => {
+      const zones = dangerZones().map(g => g.windup),
+        into = p => zones.some(z => rdist(p, z) < z.radius + 4),
+        z = zones.find(z => rdist(u, z) < z.radius && seen(z.from ?? z.end - 1.25));
+      if (!z) return false;
+      const a = rdist(u, z) > 1 ? Math.atan2(u.y - z.y, u.x - z.x) : Math.PI / 2;
+      for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+        const p = {
+          x: z.x + Math.cos(a + turn) * (z.radius + 12),
+          y: z.y + Math.sin(a + turn) * (z.radius + 12),
+        };
+        if (into(p) || p.x < 20 || p.y < 20 || p.x > R.map.w - 20 || p.y > R.map.h - 20) continue;
+        // They slide to dash out of it (js/dash.js) or, too soon after the last one, walk.
+        const far = Math.max(1, rdist(u, p));
+        if (steerDash(u, [(p.x - u.x) / far, (p.y - u.y) / far]) !== 'dash') delveTap(p.x, p.y);
+        leaving = z.end;
+        return true;
+      }
+      return false;
+    };
+    // A monster casting, seen: break it if this leader can, else send everyone at it. And everyone
+    // shoots a powder goblin that has lit its fuse, while it is still far off.
+    const casts = (u, foes) => {
+      const g = raidNearestGob(
+        u,
+        foes.filter(g => g.cast && seen(g.cast.from)),
+      );
+      if (g) {
+        const a = raidAbilities(u).find(a => a.breaks && can(u, a.id));
+        if (a && rdist(g, u) < RAID.bash.seek) {
+          if (!u.order?.bash) raidCast(u, a.id);
+        } else if (u.order?.g !== g) delveTap(g.x, g.y, true);
+        return;
+      }
+      const keg = raidNearestGob(
+        u,
+        foes.filter(g => g.fuse && !g.windup && rdist(g, u) > 60),
+      );
+      if (keg && u.order?.g !== keg) delveTap(keg.x, keg.y, true);
+    };
+    // The other goblins' tricks: walk round a snare on the way to a foe, bash a knight's shield aside,
+    // and call everyone together when the healer is chased.
+    const tricks = (u, foes) => {
+      const g = u.order?.k === 'attack' && !u.order.bash && u.order.g;
+      if (g && R.snares?.length) {
+        const p = wayRound(u, g.x, g.y);
+        if (rdist(p, g) > 34) delveTap(p.x, p.y);
+      }
+      const knight = foes.find(g => shielded(g, u) && rdist(g, u) < RAID.bash.r);
+      if (knight && can(u, 'k:bash')) {
+        u.order = { k: 'attack', g: knight };
+        raidCast(u, 'k:bash');
+      }
+      const chased = foes.find(g => g.tgt?.beh === 'healer' && g.tgt !== u && rdist(g, g.tgt) < 50);
+      if (chased && rdist(chased, u) > 90 && !gathering()) raidGather();
+    };
+    const skills = (u, foes) => {
+      if (u.beh === 'tank') {
+        if (share(u, 'hp') < 0.5 && can(u, 'w:wall')) raidCast(u, 'w:wall');
+        const loose = foes.filter(g => g.tgt && g.tgt !== u && rdist(g, u) < RAID.tauntR);
+        if (loose.length && can(u, 't:taunt')) raidCast(u, 't:taunt');
+        const near = raidNearestGob(u, foes, RAID.sweep.r);
+        if (near && can(u, 'c:sweep')) raidCast(u, 'c:sweep');
+        // With mana to spare, Shield Bash is a good blow too.
+        if (near && u.mp > 90 && can(u, 'k:bash')) raidCast(u, 'k:bash');
+        return;
+      }
+      // Whoever leads once the tank has fallen: heal the hurt, else the first skill that finds a use.
+      const low = raidAlive().sort((a, b) => share(a, 'hp') - share(b, 'hp'))[0];
+      for (const a of raidAbilities(u)) {
+        if (u.beh === 'healer' && share(low, 'hp') > 0.6) break;
+        if (can(u, a.id) && !raidCast(u, a.id)) break;
+      }
+    };
+    return () => {
+      const u = R.lead;
+      if (!u || u.dead) return;
+      const foes = raidAggro();
+      if (!foes.length) {
+        calm(u);
+        return;
+      }
+      if (looks && (circles(u) || R.t < leaving)) return void skills(u, foes);
+      if (looks) {
+        casts(u, foes);
+        tricks(u, foes);
+      }
+      skills(u, foes);
+      if (!u.order && !R.dest) raidHitNearest(u);
+    };
+  };
 };
 
 /** One battle from start to end. who: 'computer', 'person' or 'careless'. */
 const battle = ([L, who]) => {
-  const LATE = 0.45, // seconds before a person has seen a warning and moved their thumb
-    STEP = 0.05;
+  const STEP = 0.05;
   window.skyAuto = who === 'computer';
   startDungeon(L);
   if (R.raf) cancelAnimationFrame(R.raf);
-  const looks = who === 'person',
-    share = (u, k) => u[k] / (k === 'hp' ? u.max : u.mmax),
-    can = (u, id) => {
-      const a = raidAbilities(u).find(x => x.id === id);
-      return !!a && raidCantCast(u, a) === '';
-    },
-    // A warning seen: long enough ago for a person to act on it.
-    seen = at => R.t - at >= LATE;
-  let leaving = 0;
-  const circles = u => {
-    const zones = dangerZones().map(g => g.windup),
-      into = p => zones.some(z => rdist(p, z) < z.radius + 4),
-      z = zones.find(z => rdist(u, z) < z.radius && seen(z.from ?? z.end - 1.25));
-    if (!z) return false;
-    const a = rdist(u, z) > 1 ? Math.atan2(u.y - z.y, u.x - z.x) : Math.PI / 2;
-    for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
-      const p = {
-        x: z.x + Math.cos(a + turn) * (z.radius + 12),
-        y: z.y + Math.sin(a + turn) * (z.radius + 12),
-      };
-      if (into(p) || p.x < 20 || p.y < 20 || p.x > R.map.w - 20 || p.y > R.map.h - 20) continue;
-      // They slide to dash out of it (js/dash.js) or, too soon after the last one, walk.
-      const far = Math.max(1, rdist(u, p));
-      if (steerDash(u, [(p.x - u.x) / far, (p.y - u.y) / far]) !== 'dash') delveTap(p.x, p.y);
-      leaving = z.end;
-      return true;
-    }
-    return false;
-  };
-  // A monster casting, seen: break it if this leader can, else send everyone at it. And everyone
-  // shoots a powder goblin that has lit its fuse, while it is still far off.
-  const casts = (u, foes) => {
-    const g = raidNearestGob(
-      u,
-      foes.filter(g => g.cast && seen(g.cast.from)),
-    );
-    if (g) {
-      const a = raidAbilities(u).find(a => a.breaks && can(u, a.id));
-      if (a && rdist(g, u) < RAID.bash.seek) {
-        if (!u.order?.bash) raidCast(u, a.id);
-      } else if (u.order?.g !== g) delveTap(g.x, g.y, true);
-      return;
-    }
-    const keg = raidNearestGob(
-      u,
-      foes.filter(g => g.fuse && !g.windup && rdist(g, u) > 60),
-    );
-    if (keg && u.order?.g !== keg) delveTap(keg.x, keg.y, true);
-  };
-  // The other goblins' tricks: walk round a snare on the way to a foe, bash a knight's shield aside,
-  // and call everyone together when the healer is chased.
-  const tricks = (u, foes) => {
-    const g = u.order?.k === 'attack' && !u.order.bash && u.order.g;
-    if (g && R.snares?.length) {
-      const p = wayRound(u, g.x, g.y);
-      if (rdist(p, g) > 34) delveTap(p.x, p.y);
-    }
-    const knight = foes.find(g => shielded(g, u) && rdist(g, u) < RAID.bash.r);
-    if (knight && can(u, 'k:bash')) {
-      u.order = { k: 'attack', g: knight };
-      raidCast(u, 'k:bash');
-    }
-    const chased = foes.find(g => g.tgt?.beh === 'healer' && g.tgt !== u && rdist(g, g.tgt) < 50);
-    if (chased && rdist(chased, u) > 90 && !gathering()) raidGather();
-  };
-  const skills = (u, foes) => {
-    if (u.beh === 'tank') {
-      if (share(u, 'hp') < 0.5 && can(u, 'w:wall')) raidCast(u, 'w:wall');
-      const loose = foes.filter(g => g.tgt && g.tgt !== u && rdist(g, u) < RAID.tauntR);
-      if (loose.length && can(u, 't:taunt')) raidCast(u, 't:taunt');
-      const near = raidNearestGob(u, foes, RAID.sweep.r);
-      if (near && can(u, 'c:sweep')) raidCast(u, 'c:sweep');
-      // With mana to spare, Shield Bash is a good blow too.
-      if (near && u.mp > 90 && can(u, 'k:bash')) raidCast(u, 'k:bash');
-      return;
-    }
-    // Whoever leads once the tank has fallen: heal the hurt, else the first skill that finds a use.
-    const low = raidAlive().sort((a, b) => share(a, 'hp') - share(b, 'hp'))[0];
-    for (const a of raidAbilities(u)) {
-      if (u.beh === 'healer' && share(low, 'hp') > 0.6) break;
-      if (can(u, a.id) && !raidCast(u, a.id)) break;
-    }
-  };
-  const think = () => {
-    const u = R.lead;
-    if (!u || u.dead) return;
-    const foes = raidAggro();
-    if (!foes.length) {
-      // Rest until everyone is close to full, then walk to the nearest pack of the next camp.
-      const tired = raidAlive().some(o => share(o, 'hp') < 0.97 || share(o, 'mp') < 0.9);
-      if (tired) return void (R.dest = null);
-      const camp = R.map.camps.find(k => !k.freed && !k.side),
-        g =
-          camp &&
-          raidNearestGob(
-            u,
-            R.gobs.filter(o => o.camp === camp.i),
-          );
-      if (g && (!R.dest || rdist(R.dest, g) > 30)) delveTap(g.x, g.y);
-      return;
-    }
-    if (looks && (circles(u) || R.t < leaving)) return void skills(u, foes);
-    if (looks) {
-      casts(u, foes);
-      tricks(u, foes);
-    }
-    skills(u, foes);
-    if (!u.order && !R.dest) raidHitNearest(u);
-  };
+  const think = balancePerson(who === 'person', u => {
+    // Rest until everyone is close to full, then walk to the nearest pack of the next camp.
+    const tired = raidAlive().some(o => o.hp / o.max < 0.97 || o.mp / o.mmax < 0.9);
+    if (tired) return void (R.dest = null);
+    const camp = R.map.camps.find(k => !k.freed && !k.side),
+      g =
+        camp &&
+        raidNearestGob(
+          u,
+          R.gobs.filter(o => o.camp === camp.i),
+        );
+    if (g && (!R.dest || rdist(R.dest, g) > 30)) delveTap(g.x, g.y);
+  });
   let steps = 0,
     hurt = 0; // full health bars the party lost in all
   while (!R.over && steps < 36000) {
@@ -178,4 +194,4 @@ const battle = ([L, who]) => {
   return out;
 };
 
-module.exports = { party, battle };
+module.exports = { person, party, battle };

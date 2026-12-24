@@ -1,6 +1,7 @@
 // The defenses screen: walls, guards and patrols. Rules live in defenses.js.
 import { PAY } from './economy.js';
 import { t } from './text.js';
+import { WORKS } from './buildings.js';
 import { RESI } from './life.js';
 import { S, afford, allC, have, save } from './core.js';
 import { spend } from './money.js';
@@ -50,12 +51,12 @@ export function defHtml() {
     fk = Object.keys(f);
   if (fk.length)
     h += `<p class="syp">${t('def.found', { list: fk.map(r => `${RESI[r]} ${f[r]}`).join(' ') })}</p>`;
-  h += `<p class="syp">${t('def.posts', { n: sl })}</p>`;
+  h += `<p class="syp">${t('def.posts', { n: sl, more: WORKS.towerPosts })}</p>`;
   if (D.wall >= 5) h += `<div class="hcard">${t('def.wallsDone')}</div>`;
   else {
     const n = D.wall + 1,
       c = wallCost(n);
-    h += `<div class="hcard"><h3>${t('def.wallTo', { lv: n })}</h3><p class="pd">${t('def.wallNote')}</p>${matsHtml(c)}<button class="pb" data-da="wall" ${afford(c) && !UI.busy ? '' : 'disabled'}>${t('def.build')}</button></div>`;
+    h += `<div class="hcard"><h3>${t('def.wallTo', { lv: n })}</h3><p class="pd">${t('def.wallNote', { cut: Math.round(100 * WORKS.wall) })}</p>${matsHtml(c)}<button class="pb" data-da="wall" ${afford(c) && !UI.busy ? '' : 'disabled'}>${t('def.build')}</button></div>`;
   }
   return h;
 }
