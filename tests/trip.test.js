@@ -170,6 +170,63 @@ module.exports = {
       );
       ok(await page.locator('#rres').isVisible(), 'the report is shown');
     }),
+  'The trip’s page says how the job stands, and the report in the field can be read': () =>
+    withPage(phone('jobline'), async page => {
+      await newGame(page, 0);
+      await page.evaluate(() => (S.noticeRoll = 3));
+      await sendOut(page, { contract: 'defend' });
+      const line = () =>
+        page.evaluate(() => {
+          tripLeave();
+          openTrip();
+          const text = document.querySelector('#tripdlg main').textContent;
+          document.querySelector('#tripdlg [data-trip="look"]').click();
+          R.speed = 0;
+          byItself(R, false);
+          return ['trip.jobOpen', 'trip.jobChoice', 'trip.jobDone']
+            .filter(k => text.includes(t(k)))
+            .concat(text.includes(t('job.hold', { n: 9 })) ? ['job.hold'] : [])
+            .join();
+        });
+      await page.evaluate(() => {
+        tripLook();
+        for (const g of R.gobs) Object.assign(g, { dead: true, downAt: 1e9 });
+      });
+      const said = [await line()];
+      // The player leads them there, chooses, and holds the place.
+      await page.evaluate(() => Object.assign(R.mist.contract, { x: R.lead.x, y: R.lead.y }));
+      said.push(await line());
+      await page.evaluate(() => (R.mist.contract.hold = 8.5));
+      said.push(await line());
+      await page.evaluate(() => Object.assign(R.mist.contract, { hold: 0, done: true }));
+      said.push(await line());
+      eq(said, ['trip.jobOpen', 'trip.jobChoice', 'job.hold', 'trip.jobDone'], 'the job');
+      const weak = await page.evaluate(() => {
+        S.fallen = [];
+        raidFall(R.units[0], 'x');
+        raidFinish(R.units.length > 1);
+        const light = c => {
+            const [r, g, b] = c.match(/[\d.]+/g).map(n => {
+              const v = Number(n) / 255;
+              return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          },
+          box = document.querySelector('#rres'),
+          weak = [];
+        for (const theme of ['light', 'dark']) {
+          document.documentElement.dataset.theme = theme;
+          const back = light(getComputedStyle(box).backgroundColor);
+          for (const e of box.querySelectorAll('h2, p')) {
+            const ink = light(getComputedStyle(e).color),
+              ratio = (Math.max(ink, back) + 0.05) / (Math.min(ink, back) + 0.05);
+            if (ratio < 4.5) weak.push([theme, e.textContent.slice(0, 20), ratio.toFixed(1)]);
+          }
+        }
+        return [box.querySelectorAll('p.bad').length > 0, weak];
+      });
+      eq(weak, [true, []], 'lines too pale to read');
+    }),
   'Whoever starves takes no further part, not even in the step they die': () =>
     withPage(phone('starved'), async page => {
       await newGame(page, 0);

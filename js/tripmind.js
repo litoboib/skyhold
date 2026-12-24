@@ -16,6 +16,9 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Leaves the party to itself (on), or puts the player in charge. */
 export function byItself(r, on) {
   const m = r.mist;
+  // (Orders and Manual are the player's even while the party leads itself: nobody is there to
+  // cast for a champion once the player goes back to town, or opens the game again.)
+  if (on) for (const u of r.units) Object.assign(u, { order: null, manual: false });
   if (!!m.auto === on) return;
   m.auto = on;
   m.goal = null;
@@ -23,7 +26,7 @@ export function byItself(r, on) {
   r.dest = null;
   for (const u of r.units) {
     u.stance = on ? 'engage' : 'hold';
-    if (on) Object.assign(u, { order: null, manual: false, home: null });
+    if (on) u.home = null;
   }
 }
 
