@@ -76,4 +76,52 @@ module.exports = {
       await tapNamed('#island .ip button', 'Enter the goblin town');
       await page.waitForFunction(() => !!R && R.mode === 'raid', null, { timeout: 30000 });
     }),
+  'gear given to a champion says it is not worn yet, and Equip is right there': () =>
+    withPage(phone(SMALL), async page => {
+      await page.tap('#town');
+      await page.tap('#hero [data-h=go]');
+      for (const tab of ['inv', 'units']) {
+        await page.evaluate(tab => {
+          S.stash = [{ k: 'ring', p: 7, n: 'Ring of ' + tab }];
+          allUnits()[0].c.eq = {};
+          Object.assign(UI, {
+            tab,
+            usel: 0,
+            dbag: 'stash',
+            ugrid: false,
+            utab: 'gear',
+            isel: null,
+          });
+          draw();
+        }, tab);
+        const at = tab === 'inv' ? '#stashv ' : '#units ';
+        await page.tap(at + '[data-h="0"]');
+        await page.tap(at + '#gv');
+        ok((await page.textContent(at)).includes('not worn yet'), tab + ': it says so');
+        await page.waitForTimeout(600); // a second tap at once is taken for a double tap
+        await page.tap(at + '#eq');
+        eq(
+          await page.evaluate(() => Object.values(allUnits()[0].c.eq).map(x => x.n)),
+          ['Ring of ' + tab],
+          'worn, from ' + tab,
+        );
+      }
+    }),
+  'every tab on the rail holds its word, at every text size': () =>
+    withPage(phone(SMALL), async page => {
+      await page.tap('#town');
+      for (const ts of [1, 1.3]) {
+        await textSize(page, ts);
+        const out = await page.evaluate(() =>
+          [...document.querySelectorAll('.tabs button')]
+            .filter(b => {
+              const r = document.createRange();
+              r.selectNodeContents(b);
+              return r.getBoundingClientRect().width > b.clientWidth;
+            })
+            .map(b => b.textContent),
+        );
+        eq(out, [], 'too long at text ' + ts);
+      }
+    }),
 };

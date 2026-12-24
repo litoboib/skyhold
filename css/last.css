@@ -239,6 +239,11 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
   font-weight: 700;
   cursor: pointer;
 }
+/* The longest word on the rail, at every text size. */
+#tu {
+  padding-inline: 0;
+  font-size: 13px;
+}
 .tabs button.on {
   background: var(--acc);
   color: #fff;

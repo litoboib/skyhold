@@ -94,7 +94,7 @@ export const TEXT = {
   'tip.hungry':
     'The Budget Inn’s pantry is empty and its guests are hungry. Build a farm and hire a farmer.',
   'tip.poor':
-    '{name} could not pay for a bed and slept in the stable. Give them work, so they can earn it.',
+    '{name} could not pay for a bed and slept in the stable. Work pays: make them a chef at the Budget Inn or a guard at the Town Hall.',
   'tip.full':
     'The Budget Inn is full, and {name} slept in the stable. An upgrade adds five more beds.',
   'tip.chef': 'The guests at the Budget Inn need a chef. Give someone the job in its kitchen.',
@@ -613,7 +613,7 @@ export const TEXT = {
     'The party retreated after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
   'raid.beaten':
     'The party was beaten back after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
-  'raid.gear': 'Gear found: {items}.',
+  'raid.gear': 'Gear found, now in your stash (wear it from Inventory): {items}.',
   'raid.heroic': 'Heroic moments: {moments}',
   'raid.leads': '{name} leads the party',
   'raid.leadsNow': '{name} leads the party now',
@@ -622,7 +622,8 @@ export const TEXT = {
   'raid.chests': 'Chests opened: {list} (crystals to the town, items to the stash).',
   'raid.chestsLost':
     'Chests opened: {list} (items to the stash; crystals only come home with a win).',
-  'raid.next': 'At this level, the next win today would pay ◆{n}.',
+  'raid.next':
+    'Half of these crystals fill the portal, which calls new champions. At this level, the next win today would pay ◆{n}.',
   'raid.nextNone': 'Winning this level again today would pay no more crystals.',
   'raid.fallBack': 'Fall back',
   'raid.leave': '🏁 Leave',
@@ -1167,6 +1168,7 @@ export const TEXT = {
   'inv.fromBag': 'Used in battle from {name}’s bag.',
   'inv.return': 'Return a potion to town',
   'inv.equip': 'Equip',
+  'inv.inBag': 'In {name}’s bag, not worn yet. Tap Equip to wear it.',
   'inv.toStash': 'Send to stash',
   'inv.give': 'Give to {name}',
 
