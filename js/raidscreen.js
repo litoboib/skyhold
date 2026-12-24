@@ -293,6 +293,7 @@ export function raidOpen() {
     });
   }
   packToggle(false);
+  byId('rmsg').textContent = '';
   o.classList.toggle('mistRun', !!R.mist);
   o.hidden = false;
   byId('rres').hidden = true;
@@ -523,7 +524,8 @@ export function raidHud(full) {
   miniDraw();
   infoDraw();
   g('rmsg').classList.toggle('town-notice', R.mode === 'raid');
-  raidSay(g('rmsg'), R.msgT > 0 ? R.msg : '');
+  // (Over, it fades away with its words: emptied at once, a small empty box was left fading.)
+  if (R.msgT > 0) raidSay(g('rmsg'), R.msg);
   g('rmsg').classList.toggle('on', R.msgT > 0);
   document.querySelectorAll('[data-rs]').forEach(b => {
     const s = Number(b.dataset.rs);
