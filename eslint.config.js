@@ -77,12 +77,14 @@ module.exports = [
   },
   // What a player reads is in js/text.js (scripts/wordrule.js), or a name or a description in one of
   // the tables of data (in Stonebridge's files: what its places and models are called in the code).
-  // The crash report is for whoever mends the game; dev*.js never ships.
+  // The crash report is for whoever mends the game; dev*.js never ships, nor does the trial of the big land
+  // (its words move to js/text.js if it becomes part of the game).
   {
     files: ['js/**/*.js'],
     ignores: [
       ...layers.data.map(f => 'js/' + f),
       'js/crash.js',
+      'js/bigland*.js',
       'js/dev*.js',
       'js/gatehome.js',
       'js/stonebridge.js',
