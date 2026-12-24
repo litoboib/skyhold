@@ -317,6 +317,29 @@ const DRAW = {
     shine('M14 36c2-7 7-12 12-13', 1.8) +
     p('M20 14l6-8h12l6 8-12 13z', 'b') +
     gem(32, 14, 6),
+  // (Those of renewal: the leaf on them, c, is what tells them apart.)
+  sprig: () =>
+    `<ellipse cx="32" cy="41" rx="19" ry="18" fill="none" stroke="${INK}" stroke-width="10.500"/><ellipse cx="32" cy="41" rx="19" ry="18" fill="none" stroke="url(#a)" stroke-width="7.500"/>` +
+    shine('M16 38c2-6 6-10 10-11', 1.8) +
+    p('M32 28C14 27 9 16 10 5C25 5 33 13 32 28z', 'c') +
+    p('M32 28C50 27 55 16 54 5C39 5 31 13 32 28z', 'c') +
+    fold('M15 10c7 4 12 9 15 15M49 10c-7 4-12 9-15 15') +
+    p('M32 21a6 6 0 1 1 0 12a6 6 0 1 1 0-12z', 'b'),
+  locket: () =>
+    `<path d="M12 3C8 14 18 21 32 23C46 21 56 14 52 3" fill="none" stroke="${INK}" stroke-width="5"/><path d="M12 3C8 14 18 21 32 23C46 21 56 14 52 3" fill="none" stroke="url(#a)" stroke-width="3" stroke-dasharray="4 1.200"/>` +
+    p('M32 20a20 21 0 1 1 0 42a20 21 0 1 1 0-42z') +
+    p('M32 25a15 16 0 1 1 0 32a15 16 0 1 1 0-32z', '#12301f') +
+    p('M32 27C45 34 45 47 32 56C19 47 19 34 32 27z', 'b') +
+    fold('M32 31v24M32 41l6-4M32 41l-6-4M32 48l5-4M32 48l-5-4', 1.6) +
+    shine('M20 38c1-5 4-8 8-10'),
+  vine: () =>
+    p('M2 26c18-8 42-8 60 0v16c-18 8-42 8-60 0z') +
+    fold('M6 29c16-6 36-6 52 0M6 39c16 6 36 6 52 0') +
+    p('M32 48C12 46 10 30 14 16C30 18 36 30 32 48z', 'c') +
+    p('M32 48C52 46 54 30 50 16C34 18 28 30 32 48z', 'c') +
+    fold('M18 22c6 6 10 13 13 22M46 22c-6 6-10 13-13 22') +
+    p('M32 38a6 6 0 1 1 0 12a6 6 0 1 1 0-12z', 'b') +
+    shine('M4 28c4-2 6-2 9-3'),
   brace: () =>
     p('M10 14c14-8 30-8 44 0l-5 38c-10 7-24 7-34 0z') +
     p(
@@ -326,9 +349,13 @@ const DRAW = {
     fold('M22 22l3 24M42 22l-3 24') +
     gem(32, 32, 6, '#2f9a72') +
     shine('M15 26l2 16'),
-  potion: () => bottle('#d2323a', '#6d1016'),
-  tonic: () => bottle('#4a8cf0', '#142f78'),
-  stoneskin: () => bottle('#b2a58c', '#4c4334'),
+  potionS: () => vial(...RED),
+  potion: () => bottle(...RED),
+  potionL: () => jug(...RED),
+  tonicS: () => vial(...BLUE, STAR),
+  tonic: () => bottle(...BLUE, STAR),
+  tonicL: () => jug(...BLUE, STAR),
+  stoneskin: () => bottle('#b2a58c', '#4c4334', ''),
   firebomb: () =>
     `<circle cx="30" cy="40" r="20" fill="url(#a)" stroke="${INK}" stroke-width="1.600"/>` +
     p('M36 16l9 6-5 7-9-6z', 'b') +
@@ -336,7 +363,35 @@ const DRAW = {
     `<path d="M54 1l2 4 5 1-4 3 1 5-4-3-5 2 2-5-3-4h5z" fill="#ffb53a" stroke="${INK}"/>` +
     shine('M17 34c2-6 6-9 11-10', 2.2),
 };
-const bottle = (/** @type {string} */ light, /** @type {string} */ deep) =>
+/** @type {[string, string]} */
+const RED = ['#d2323a', '#6d1016'];
+/** @type {[string, string]} */
+const BLUE = ['#4a8cf0', '#142f78'];
+// Told apart without colour too: a healing potion has a cross on it, a mana potion a star; and
+// each size has a shape of its own (a slim vial, a round flask, a wide jug with two handles).
+const CROSS = 'M-3-9h6v6h6v6h-6v6h-6v-6h-6v-6h6z',
+  STAR = 'M0-11L3-3L11 0L3 3L0 11L-3 3L-11 0L-3-3z',
+  mark = (/** @type {string} */ d, /** @type {number} */ y, /** @type {number} */ big) =>
+    `<path d="${d}" transform="translate(32 ${y}) scale(${big})" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+const vial = (/** @type {string} */ light, /** @type {string} */ deep, sign = CROSS) =>
+  p('M21 20h22v29c0 8-4 12-11 12s-11-4-11-12z', '#cfe0e6', 'fill-opacity=".28"') +
+  `<path d="M23 29h18v20c0 7-3 10-9 10s-9-3-9-10z" fill="${light}"/><path d="M23 48c5 4 13 4 18 0v1c0 7-3 10-9 10s-9-3-9-10z" fill="${deep}" fill-opacity=".7"/>` +
+  p('M19 17h26v6H19z', 'b') +
+  p('M25 8h14v9H25z', '#8a5b32') +
+  mark(sign, 41, 0.8);
+const jug = (/** @type {string} */ light, /** @type {string} */ deep, sign = CROSS) =>
+  `<path d="M18 14C2 12 0 30 8 36M46 14C62 12 64 30 56 36" fill="none" stroke="${INK}" stroke-width="7"/><path d="M18 14C2 12 0 30 8 36M46 14C62 12 64 30 56 36" fill="none" stroke="url(#b)" stroke-width="4"/>` +
+  p(
+    'M18 10h28v8c10 4 14 12 14 22c0 14-8 22-28 22S4 54 4 40c0-10 4-18 14-22z',
+    '#cfe0e6',
+    'fill-opacity=".28"',
+  ) +
+  `<path d="M6 32c12-4 40 4 52 0c2 20-6 28-26 28S4 52 6 32z" fill="${light}"/><path d="M7 46c8 8 42 8 50 0c-3 10-11 14-25 14S10 56 7 46z" fill="${deep}" fill-opacity=".7"/>` +
+  p('M15 9h34v7H15z', 'b') +
+  p('M20 1h24v9H20z', '#8a5b32') +
+  mark(sign, 42, 1.25) +
+  shine('M10 32c1-6 4-9 9-11', 2.2);
+const bottle = (/** @type {string} */ light, /** @type {string} */ deep, sign = CROSS) =>
   p(
     'M25 10h14v12c10 4 15 12 15 21c0 12-9 18-22 18s-22-6-22-18c0-9 5-17 15-21z',
     '#cfe0e6',
@@ -346,8 +401,12 @@ const bottle = (/** @type {string} */ light, /** @type {string} */ deep) =>
   `<circle cx="26" cy="47" r="1.800" fill="#fff" fill-opacity=".5"/><circle cx="36" cy="44" r="1.300" fill="#fff" fill-opacity=".5"/>` +
   p('M23 9h18v5H23z', 'b') +
   p('M26 2h12v8H26z', '#8a5b32') +
+  (sign && mark(sign, 44, 0.9)) +
   shine('M17 40c1-7 5-11 10-14', 2.2);
-const SMALL = new Set('belt sash necklace ring brace potion tonic stoneskin firebomb'.split(' '));
+const SMALL = new Set([
+  ...'belt vine sash necklace locket ring sprig brace'.split(' '),
+  ...Object.keys(CONSUMABLE),
+]);
 
 // Which drawing and stuff each item type has: drawing, stuff, trim, third.
 /** @type {Record<string, [string, string, string, string?]>} */
@@ -372,6 +431,10 @@ const LOOK = {
   girdle_strength: ['belt', 'plate', 'gold'],
   band_strength: ['ring', 'steel', 'gold'],
   ring_protection: ['ring', 'silver', 'silver'],
+  // Gear that brings health back: living wood and a leaf.
+  ring_renewal: ['sprig', 'wood', 'gold', 'leaf'],
+  pendant_renewal: ['locket', 'gold', 'leaf', 'leaf'],
+  belt_renewal: ['vine', 'leather', 'gold', 'leaf'],
 };
 // By kind of gear, for the types not named above.
 /** @type {Record<string, string>} */
@@ -437,7 +500,8 @@ function picture(/** @type {string} */ kind, /** @type {string[]} */ stuff, ston
   return src;
 }
 // A drawing `high` tall as a picture's address; its fills a, b and c are shaded as the stuffs.
-function svgSrc(
+/** A drawing as an address for an <img>. */
+export function svgSrc(
   /** @type {string[]} */ stuff,
   /** @type {string} */ drawn,
   /** @type {number} */ high,

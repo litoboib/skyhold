@@ -89,9 +89,10 @@ async function play(row, chunk, count) {
       deaths: +mean('deaths').toFixed(2),
       secs: Math.round(mean('secs')),
       cleared: +mean('cleared').toFixed(2),
+      hurt: +mean('hurt').toFixed(1),
     };
     console.log(
-      `${named(row)}: wins ${all.filter(r => r.won).length}/${n}, deaths ${out[row].deaths} per run, ${out[row].secs}s, cleared ${Math.round(100 * out[row].cleared)}%`,
+      `${named(row)}: wins ${all.filter(r => r.won).length}/${n}, deaths ${out[row].deaths} per run, ${out[row].secs}s, cleared ${Math.round(100 * out[row].cleared)}%, lost ${out[row].hurt} full health bars`,
     );
   }
   if (args.includes('--save')) {

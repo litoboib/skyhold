@@ -86,7 +86,7 @@ export function gearFound(c) {
   if (!all.length || rand() >= 0.25) return [];
   const got = all.sort(() => rand() - 0.5).slice(0, 1 + rnd(all.length));
   for (const it of got) if (it.saga) it.saga.heir = c.name;
-  S.stash = (S.stash || []).concat(got);
+  got.forEach(stashAdd);
   return got;
 }
 

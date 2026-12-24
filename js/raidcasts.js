@@ -12,6 +12,7 @@ import { emit } from './hooks.js';
 import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
 import {
+  armorOf,
   dangerZones,
   raidBuffMul,
   raidHurtGob,
@@ -21,7 +22,10 @@ import {
   raidToast,
   wider,
 } from './raidfight.js';
+import { ownTrick } from './goblintricks.js';
+import { feeble } from './classskills.js';
 import { dClear, delveShown, dWalk } from './delve.js';
+import { silenced } from './supportskills.js';
 
 // ---------- who the player leads ----------
 /** Whether the player steers champion u: the one picked, else (exploring) the party's leader. Nobody,
@@ -34,15 +38,29 @@ export const castsAlone = u => !u.manual && (SET.lead === 'self' || !byHand(u));
 /** Tells the player something new, once ever on this phone: id: its line in text.js. */
 export function teach(id) {
   if (R.auto || R.mist?.auto || SET.taught?.[id]) return;
-  // (One lesson at a time: this one waits for its next chance.)
-  if (R.msgT > 0 && R.msg === R.lesson) return;
+  // (One lesson at a time, and none over a red circle's warning or the news that the leader fell:
+  // it waits for its next chance.)
+  if (R.msgT > 0 && [R.lesson, R.fellMsg, t('raid.circle')].includes(R.msg)) return;
   SET.taught = { ...SET.taught, [id]: 1 };
   saveSet();
   raidToast((R.lesson = t(id)));
   R.msgT = 6;
+  R.telling = { id, read: R.t + READ };
+}
+// A lesson another message wiped away before it could be read (game seconds) is told again.
+const READ = 3.5;
+function lessonStep() {
+  const l = R.telling;
+  if (!l) return;
+  if (R.t < l.read && R.msg === R.lesson) return;
+  R.telling = null;
+  if (R.t >= l.read) return;
+  SET.taught = { ...SET.taught, [l.id]: undefined };
+  saveSet();
 }
 /** Once in every step of a battle. */
 export function castsStep(fighting) {
+  lessonStep();
   if (fighting && SET.lead !== 'self' && R.units.some(u => !u.dead && byHand(u)))
     teach('raid.teach.lead');
 }
@@ -58,8 +76,10 @@ export function stepOut(u, dt) {
   }
   const z = zones.find(z => rdist(u, z) < z.radius);
   if (!z) return !!u.out && zones.includes(u.out);
-  const C = RAID.circle;
-  if (u.wary?.z !== z) u.wary = { z, at: R.t + C.late[0] + rand() * C.late[1] };
+  // (An archer's line is a row of circles, seen once: js/goblintricks.js.)
+  const C = RAID.circle,
+    seen = z.line || z;
+  if (u.wary?.z !== seen) u.wary = { z: seen, at: R.t + C.late[0] + rand() * C.late[1] };
   if (R.t < u.wary.at) return false;
   const p = wayOut(u, z, zones);
   if (!p) return false;
@@ -130,7 +150,7 @@ export function raidBash(u, force) {
     // (A captain loses the heavy blow it was winding up. A lit fuse burns on.)
     if (!g.fuse) g.windup = null;
   }
-  raidHurtGob(g, Math.max(1, u.atk * B.pow * raidBuffMul() * RAID.heroDmg - g.def), u, 'crit');
+  raidHurtGob(g, Math.max(1, u.atk * B.pow * raidBuffMul() * RAID.heroDmg - armorOf(g)), u, 'crit');
   R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 20, t: 0.4, col: '#ffe9a8' });
   u.tag = t('raid.ab.bash');
   u.tagT = 0.8;
@@ -150,15 +170,15 @@ export function bashOnArrival(u, order) {
 }
 
 // ---------- monsters with a trick ----------
-/** How much harder monster g hits while a shaman's chant works on it. */
-export const chanted = g => (g.fury > 0 ? 1 + RAID.chant.more : 1);
+/** How much harder monster g hits while a shaman's chant works on it (or softer, withered). */
+export const chanted = g => (g.fury > 0 ? 1 + RAID.chant.more : 1) * feeble(g);
 /** Monster g's turn when it is dazed, casting or up to its trick; false: it fights as usual. */
 export function trickStep(g, alive, dt) {
   g.fury = Math.max(0, (g.fury || 0) - dt);
   const dazed = g.daze > 0;
   g.daze = Math.max(0, (g.daze || 0) - dt);
   if (g.fuse) return burn(g, alive, dt, dazed);
-  if (dazed) return true;
+  if (ownTrick(g, dt, dazed) || dazed) return true;
   if (g.cast) {
     if (R.t >= g.cast.end) sung(g);
     return true;
@@ -174,7 +194,7 @@ export function trickStep(g, alive, dt) {
   }
   if (trick === 'chant') {
     g.chantAt ??= R.t + RAID.chant.first;
-    if (R.t < g.chantAt || !choir(g).length) return false;
+    if (R.t < g.chantAt || silenced() || !choir(g).length) return false;
     g.cast = { from: R.t, end: R.t + RAID.chant.time };
     if (!R.auto) emit('sound', 'chant');
     teach('raid.teach.chant');

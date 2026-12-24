@@ -319,6 +319,41 @@ module.exports = {
           'the dead stay dead',
         );
   },
+  'a traveller brought back from an old trip gains no skill by it': async () => {
+    const good = await away(),
+      old = changed(good.skyhold, s => {
+        // From before Second Wind: nobody has a list of a tank's skills, at home or on the trip.
+        s.v = 6;
+        s.champs.forEach(c => delete c.tskills);
+      });
+    await withGame({ storage: { skyhold: old } }, async game => {
+      const r = await game.evaluate(() => {
+        const lost = {
+          role: 'tank',
+          star: 3,
+          name: 'Old Tank',
+          tier: 1,
+          inv: [],
+          heals: undefined,
+        };
+        const s = JSON.parse(localStorage.getItem('skyhold')),
+          run = unpackTrip(s.mistRun);
+        run.units[0].name = lost.name;
+        run.units[0].c = lost;
+        s.mistRun = packTrip(run);
+        mendTrip(s);
+        const back = s.champs.concat(s.bench || []).find(c => c.name === lost.name);
+        addCls(back);
+        return [
+          allC()
+            .filter(c => c.role === 'tank')
+            .map(c => c.tskills.length),
+          back.tskills,
+        ];
+      });
+      eq([r[0].every(n => n === 0), r[1]], [true, []], 'no Second Wind for old tanks');
+    });
+  },
   'with the trip damaged in every copy, the town still opens and nobody dies': async () => {
     const good = await away(),
       whole = (await opens(good)).seen[0];

@@ -7,11 +7,17 @@ import { skillPic } from './skillart.js';
 import { RAID } from './dungeons.js';
 import { isCon, itemIcon, itemName } from './inventory.js';
 import { R, rdist } from './raid.js';
+import { potionHtml, potionSig } from './potionwheel.js';
+import { isPotion } from './potions.js';
 import { raidHud } from './raidscreen.js';
 import { raidAlive, raidNearestGob, raidToast } from './raidfight.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { dangerMark, slamMarks } from './hitfx.js';
 import { fuseRing } from './castmarks.js';
+import { drawTricks } from './trickmarks.js';
+import { aimMark } from './aimview.js';
+import { gatherMark } from './gatherview.js';
+import { laidMarks } from './supportmarks.js';
 import { castingNear } from './raidcasts.js';
 import { raidAbilities, raidAimDir, raidBaseRing, raidCantCast, raidCast } from './raidorders.js';
 
@@ -22,6 +28,9 @@ const rgba = (hex, a) => {
 // Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
 // ability shows its own reach brightly, plus the area it would hit around its target.
 export function raidDrawRings(x) {
+  drawTricks(x);
+  gatherMark(x);
+  laidMarks(x);
   for (const g of R.gobs) {
     if (g.dead || !delveShown(g)) continue;
     fuseRing(x, g);
@@ -48,11 +57,11 @@ export function raidDrawRings(x) {
     x.arc(u.x, u.y, g.r, a - pv.arc / 2, a + pv.arc / 2);
     x.closePath();
     x.fillStyle = rgba(g.col, 0.28);
-  } else x.arc(u.x, u.y, g.r, 0, 7);
+  } else x.arc((g.at || u).x, (g.at || u).y, g.r, 0, 7);
   x.fill();
   x.stroke();
   x.setLineDash([]);
-  if (pv && pv.area) {
+  if (pv && pv.area && !aimMark(x, u)) {
     const t = raidNearestGob(
       u,
       R.gobs.filter(o => !o.dead),
@@ -191,18 +200,21 @@ export function raidSelHud() {
       u.name,
       ab.map(a => a.id).join(),
       inv.map(it => (it ? it.k + (it.q || '') : '')).join(),
+      potionSig(u),
     ].join('|');
   if (wh.dataset.sig !== sig) {
     wh.dataset.sig = sig;
     // The wheel on the right (as in Diablo Immortal): a big attack button, four circles for
-    // abilities round it (black where the champion has not learned one) and the first thing in the
-    // bag usable in battle (a potion) above. What does not fit stands in a row beside it.
+    // abilities round it (black where the champion has not learned one) and the potion to drink
+    // above (js/potionwheel.js), or the first other thing in the bag usable in battle. What does
+    // not fit stands in a row beside it.
     const main = u.c.eq && u.c.eq.main,
-      pot = inv.findIndex(it => it && isCon(it)),
+      drinks = potionHtml(u),
+      pot = drinks ? -1 : inv.findIndex(it => it && isCon(it)),
       skill = (a, at) =>
         `<button class="rwb ${at}" data-ra="${a.id}" aria-label="${a.n}" title="${a.n}: ${a.d || ''}"><span>${skillPic(a.id) || a.e}</span><i class="rcd"></i><em></em></button>`,
       item = (it, i) =>
-        it && isCon(it)
+        it && isCon(it) && !isPotion(it)
           ? `<button class="rwb pot" data-rb="${i}" aria-label="${itemName(it)}" title="${itemName(it)}: ${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><em>${it.q}</em></button>`
           : '',
       circles = Array.from({ length: RAID.wheel }, (_, k) =>
@@ -215,7 +227,7 @@ export function raidSelHud() {
           .slice(RAID.wheel)
           .map(a => skill(a, ''))
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
-    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitTip')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${circles}${item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
+    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitTip')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
   // A monster is casting close by: what breaks it stands out, if it is ready.
   const caster = castingNear(u, R.gobs.filter(delveShown), RAID.bash.seek);

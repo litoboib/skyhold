@@ -47,7 +47,12 @@ on('raid:close', () => {
   d3Dispose();
 });
 import { dashHud } from './slidedash.js';
+import { aimPress } from './aimview.js';
+import { gatherHud } from './gatherview.js';
+import { teach } from './raidcasts.js';
 import { loadInfo } from './pack.js';
+import { POTION } from './gear.js';
+import { potionGone, potionTap } from './potionwheel.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
@@ -67,7 +72,7 @@ export function raidOpen() {
       .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -213,40 +218,21 @@ export function raidOpen() {
       // (the event's own time, when the finger moved: a slow phone may hear of it much later)
       R.press = { t: e.timeStamp, mouse: e.pointerType === 'mouse' };
       if (R.pv && R.pv.pick) return; // an ally is being picked: the click decides
+      if (R.pv?.aim) return; // another finger is aiming
       preview(b);
-      // An aimed ability (the tank's Sweeping Slash): hold, slide the thumb to turn the half
-      // circle, let go to swing.
-      if (R.pv && R.pv.ring.arc && b instanceof HTMLElement) {
-        R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra || '' };
-        b.setPointerCapture(e.pointerId);
-      }
-    });
-    wheel.addEventListener('pointermove', e => {
-      const a = R && R.pv && R.pv.aim;
-      if (!a) return;
-      const dx = e.clientX - a.x,
-        dy = e.clientY - a.y;
-      if (Math.hypot(dx, dy) > 12) R.pv.dir = Math.atan2(dy, dx);
+      // (Sliding on from here aims it: js/aimview.js.)
+      if (R.pv && b instanceof HTMLElement) aimPress(e, b);
     });
     wheel.addEventListener('pointerup', e => {
       if (R && R.press) R.press.up = e.timeStamp;
-      const pv = R && R.pv,
-        u = raidWheelUnit();
-      if (!pv || !pv.aim || !u || pv.u !== u) return;
-      const m = raidCast(u, pv.aim.id, pv.dir);
-      R.aimed = { id: pv.aim.id, t: e.timeStamp };
-      R.pv = null;
-      if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId))
-        e.target.releasePointerCapture(e.pointerId);
-      if (m) raidToast(m);
-      raidHud();
     });
     wheel.addEventListener('pointerover', e => {
       if (e.pointerType === 'mouse' && !(R && R.pv && (R.pv.aim || R.pv.pick)))
         preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
     });
     const endPress = e => {
-      if (R && R.pv && R.pv.aim && e.type === 'pointerout') return; // still aiming
+      // Still aiming, or another finger is.
+      if (R?.pv?.aim && (e.type === 'pointerout' || R.pv.aim.finger !== e.pointerId)) return;
       if (R && R.pv && R.pv.pick) return; // waiting for an ally to be picked
       if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
     };
@@ -268,6 +254,10 @@ export function raidOpen() {
       if (aimed || (peek && (d.ra || d.rb))) return;
       let m = '';
       if (R.pv && R.pv.pick && d.ra !== R.pv.pick) R.pv = null; // another button gives up
+      if (potionTap(u, d)) {
+        if (d.pot) raidToast(t('potion.chosen', { what: POTION[d.pot].n }));
+        return raidHud();
+      }
       if (d.rx === 'hit') m = raidHitNearest(u);
       else if (d.ra) {
         // Cast on an ally (Shield Bubble): the ring stays up until one is tapped; a second tap
@@ -281,8 +271,14 @@ export function raidOpen() {
             R.pv = { u, ring: a.ring, pick: d.ra };
             m = t('raid.pickAlly');
           }
-        } else m = raidCast(u, d.ra);
-      } else if (d.rb) m = raidUseItem(u, +d.rb);
+        } else {
+          m = raidCast(u, d.ra);
+          if (!m && a?.ring?.spot) teach('raid.teach.aim');
+        }
+      } else if (d.rb) {
+        const k = u.c.inv[+d.rb]?.k;
+        m = raidUseItem(u, +d.rb) || (POTION[k] ? potionGone(u, k) : '');
+      }
       if (m) raidToast(m);
       raidHud();
     });
@@ -372,7 +368,9 @@ export function raidHud(full) {
   partyHud();
   miniDraw();
   infoDraw();
-  g('rmsg').classList.toggle('town-notice', R.mode === 'raid');
+  // Along the top, where it hides neither the fight nor the circle it warns of. (Before a town's
+  // defense begins, its briefing is there.)
+  g('rmsg').classList.toggle('town-notice', !R.brief);
   // (Over, it fades away with its words: emptied at once, a small empty box was left fading.)
   if (R.msgT > 0) raidSay(g('rmsg'), R.msg);
   g('rmsg').classList.toggle('on', R.msgT > 0);
@@ -410,6 +408,7 @@ export function raidHud(full) {
     auto.setAttribute('aria-pressed', String(!!m.auto));
   }
   restHud();
+  gatherHud();
   g('rret').disabled = R.over;
   raidSay(
     g('rret'),

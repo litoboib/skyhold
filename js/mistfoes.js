@@ -1,5 +1,6 @@
 // The Mist starts from the level-one pack layout and depth multipliers. Replace
 // each borrowed goblin stat block exactly once, keeping the pack IDs and seats.
+import { TRIP } from './dungeons.js';
 import { FAMILY, MONSTER } from './monsters.js';
 import { t } from './text.js';
 
@@ -114,7 +115,7 @@ export function tickFoes(r, dt = 0) {
     }
     if (g.aggro) continue;
     if (dt > 0) g.face = Math.atan2(300 * Math.sin(phase), 140 * Math.cos(phase));
-    g.x = g.hx + 140 * Math.sin(phase);
-    g.y = g.hy + 300 * (1 - Math.cos(phase));
+    g.x = g.hx + 140 * TRIP.round * Math.sin(phase);
+    g.y = g.hy + 300 * TRIP.round * (1 - Math.cos(phase));
   }
 }

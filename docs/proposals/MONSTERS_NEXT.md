@@ -212,21 +212,21 @@ one fight after another. Small gaps (under about 15 points) can be luck.
 
 **Fights won, woods / ice:**
 
-| Who goes                                          | Zones 1, 2 | Zone 3    | Zone 4    | The boss |
-| ------------------------------------------------- | ---------- | --------- | --------- | -------- |
-| A new town's own three (hero 2★, others 1★ to 3★) | 100%       | 100%      | 100 / 97% | 98 / 92% |
-| Three 2★ with an Assassin                         | 100%       | 98 / 98%  | 90 / 80%  | 90 / 63% |
-| Three 1★ with a Mage                              | 100%       | 97 / 100% | 73 / 55%  | 63 / 15% |
-| Three 1★ with an Assassin                         | 100 / 98%  | 87 / 82%  | 23 / 20%  | 22 / 8%  |
-| 1★ tank, Assassin and Mage, no healer             | 100%       | 90 / 67%  | 48 / 30%  | 17 / 0%  |
+| Who goes                                          | Zones 1, 2 | Zone 3    | Zone 4   | The boss |
+| ------------------------------------------------- | ---------- | --------- | -------- | -------- |
+| A new town's own three (hero 2★, others 1★ to 3★) | 100%       | 100%      | 100%     | 95 / 90% |
+| Three 2★ with an Assassin                         | 100%       | 100 / 98% | 95 / 92% | 88 / 67% |
+| Three 1★ with a Mage                              | 100%       | 95 / 92%  | 92 / 57% | 62 / 15% |
+| Three 1★ with an Assassin                         | 100%       | 92 / 88%  | 48 / 30% | 20 / 8%  |
+| 1★ tank, Assassin and Mage, no healer             | 100%       | 95 / 83%  | 73 / 35% | 27 / 3%  |
 
-- **A new player's own party hardly dies in a fair fight.** It loses about one champion in every 5 fights in the deepest ice, and one in
-  every 3 against Skeld. Near the wall nothing is dangerous, not even an ambush, by day or by night.
+- **A new player's own party hardly dies in a fair fight.** It loses about one champion in every 8 fights in the deepest ice, and one in
+  every 2 against Skeld. Near the wall nothing is dangerous, not even an ambush, by day or by night.
 - **Three plain 1★ champions are safe for half the map.** They start to lose in zone 3, and in zone 4 a party
-  with an Assassin loses nearly four fights in five.
-- **The boss comes to you.** He walks a long round in front of his lair, right through zones 3 and 4. In zone 4 he joined 59 of
-  80 fights that a 1★ party had picked with an ordinary pack, and they won 6 of those. Without him they won 15 of 21. Noise also
-  wakes the neighbors: a pack is about 3 monsters, but around 10 were awake before the end.
+  with an Assassin loses six fights in ten.
+- **The boss comes to you.** He walks a long round in front of his lair, right through zones 3 and 4. He joins 7 of 10 fights picked with an ordinary
+  pack in zone 4, and a third of those in zone 3. Noise also wakes the neighbors: a pack is about 3 monsters, but far more are awake
+  before the end.
 - **Wolves and hounds do half the killing**, as they are half of all monsters. The tank falls most often. That speaks for the
   howl as the first trick.
 - **The best third champion** at 1★ is the Mage, then Necromancer and Archer. With an Enhancer or Saboteur they win
@@ -245,12 +245,39 @@ reached it are the harder red circles, companions who step out of them, Shield B
 
 - **Bosses now punish those who do not look.** Against them, your own three win 95% if the player looks out and 77% if not.
   Before, it was 87% and 83%.
-- **With ordinary packs, looking out does not pay yet.** In zone 4 a 1★ party even wins less often when its leader leaves every
-  circle (22%) than when they ignore them (38%). It was so before the tricks too. Probably walking out leads everyone away from the
-  fight. I have not proved that; it is worth a look in step 1.
+- **Why looking out cost 1★ parties fights in zone 4 (22% won, against 38% standing still): two faults, both fixed.** The same
+  400 fights were played both ways. In the game: when the leader stepped out of a circle, everyone else dropped their target and
+  marched off to new places. Now a step to the side (up to `DELVE.aside`, about one and a half times a captain's circle) is the leader's alone, and the others
+  fight on. In the test player: it always walked straight out, circle after circle, drifting among sleeping packs and waking about
+  three monsters more. It now steps to the side nearest where the fight began, as a person would. Together, looking out now costs
+  nothing there: 39% against 38%. (The table just above was measured before this.)
+- **The goblin town stays as hard as it was:** 625 of 800 battles won, 622 before.
+
+**The boss's round, for you to decide.** Every 40 seconds he walks out as far as zone 3 and back. `TRIP.round` in `js/dungeons.js`
+can shorten that. It is not switched on: today's round is 1. Each figure is 120 fights, woods and ice together, player looking out:
+
+| Fights won (deaths per fight)          | Today (1)   | Half the round (0.5) | He stays at his lair (0) |
+| -------------------------------------- | ----------- | -------------------- | ------------------------ |
+| **Pack fights he walked into:** zone 3 | 33%         | 9%                   | 2%                       |
+| zone 4                                 | 70%         | 65%                  | 53%                      |
+| **Zone 4 pack:** 1★ with an Assassin   | 39% (1.90)  | 44% (1.76)           | 47% (1.67)               |
+| 1★ with a Mage                         | 74% (0.97)  | 74% (0.90)           | 79% (0.83)               |
+| 2★ with an Assassin                    | 94% (0.31)  | 96% (0.20)           | 98% (0.10)               |
+| A new town's own three                 | 100% (0.08) | 98% (0.09)           | 99% (0.07)               |
+| **The boss himself:** 1★, Assassin     | 14% (2.68)  | 22% (2.49)           | 25% (2.40)               |
+| 1★ with a Mage                         | 38% (2.03)  | 45% (1.94)           | 52% (1.79)               |
+| 2★ with an Assassin                    | 78% (0.89)  | 90% (0.50)           | 94% (0.42)               |
+| A new town's own three                 | 92% (0.42)  | 95% (0.27)           | 98% (0.32)               |
+
+- **Half the round** gives zone 3 back to its own packs. Zone 4 hardly changes: its packs live so near his lair that he often comes
+  even without a round.
+- **It makes the Mist easier**, above all the boss himself. It also takes away much of what looking out is worth against him: a careless new town's
+  three wins 76% today, and 98% with either shorter round.
+- **My advice:** keep today's round, or take half if you want zone 3 to be safe from him. Staying at his lair makes him too easy. To
+  measure it yourself: `npm run balance:mist -- 60 own two --round=0.5`.
 
 **For the plan:** a trick in the Mist must be answered by standing together or striking, not by running about, and must not make zones 3
-and 4 harder for 1★ parties. If you find it unfair that the boss walks into other fights, a shorter round is a small change. I have not made it.
+and 4 harder for 1★ parties.
 
 ---
 

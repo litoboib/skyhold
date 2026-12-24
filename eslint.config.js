@@ -126,8 +126,11 @@ module.exports = [
     files: [
       'tests/**/*.js',
       'scripts/balance*.js',
+      'scripts/mistdanger.js',
       'scripts/oldsave.js',
+      'scripts/parties.js',
       'scripts/perf.js',
+      'scripts/trips.js',
       'scripts/townlife.js',
     ],
     languageOptions: {
