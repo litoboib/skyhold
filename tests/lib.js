@@ -24,32 +24,30 @@ function startServer() {
   }
 }
 
-// The browsers open now, and whether a case is using each.
-/** @type {{ app: Promise<import('playwright').Browser>, used: boolean }[]} */
-let browsers = [];
-// A browser context (a visitor with nothing saved) in a browser no other case is using, so cases
-// that run at once have one each. All pages of a browser draw their 3D in one process, one after
-// the other: two battles side by side in one browser each draw at two thirds of the pace they have
-// in browsers of their own, and one that is opening holds the other up for half a second at a time.
+// The browsers open now, one for each case under way.
+/** @type {Set<import('playwright').Browser>} */
+const browsers = new Set();
+// A browser context (a visitor with nothing saved) in a browser of its own, closed with it.
+// All pages of a browser draw their 3D in one process, one after the other: two battles side by
+// side in one browser each draw at two thirds of the pace they have in browsers of their own. Nor
+// is a browser used again: what a 3D town still had to draw when its case ended went on for over
+// 30 seconds, and the next case in that browser got no picture at all, so its first tap timed out.
 // Software WebGL so the 3D views render anywhere.
 async function newContext(opts) {
   startServer();
-  let b = browsers.find(b => !b.used);
-  if (!b) {
-    const app = playwright.chromium.launch({
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-    });
-    browsers.push((b = { app, used: true }));
-  }
-  b.used = true;
-  const ctx = await (await b.app).newContext(opts);
-  ctx.on('close', () => (b.used = false));
+  const app = await playwright.chromium.launch({
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  browsers.add(app);
+  const ctx = await app.newContext(opts);
+  ctx.on('close', () => {
+    browsers.delete(app);
+    app.close();
+  });
   return ctx;
 }
 async function closeBrowser() {
-  const all = browsers;
-  browsers = [];
-  await Promise.all(all.map(async b => (await b.app).close()));
+  await Promise.all([...browsers].map(app => app.close()));
 }
 
 // A new phone-sized page with the game loaded and a clean save. `errors` collects page errors
