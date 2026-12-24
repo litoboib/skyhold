@@ -38,8 +38,8 @@ const STOCKS = {
   'many: 15 Large': { potionL: 15 },
 };
 
-// Inside the game: one fight or trip.
-function play({ party, stock, mist, days, star, cd }) {
+// Inside the game: one fight or trip sets out...
+function setOut({ party, stock, mist, days, star, cd }) {
   Date.now = () => 1.8e12; // (only the steps below make time go by)
   if (cd) BAG.cd = cd;
   Object.assign(TRIP.save, { calm: 1e9, fight: 1e9 }); // (nothing is lost here: this is a fifth faster)
@@ -68,13 +68,19 @@ function play({ party, stock, mist, days, star, cd }) {
   const pays = winPays(1);
   fight(1, mist ? {} : false);
   if (mist) tripLeave();
-  const r = mist ? trip() : R,
+  window.playing = { r: mist ? trip() : R, mist, days, stock, pays, worth };
+}
+// ...and the next day of it (a fight: all of it). What came of it, or null while it goes on.
+function go() {
+  const { r, mist, days, stock, pays, worth } = window.playing,
     end = mist ? Math.min(r.mist.duration, days * 24 * r.mist.hour) : 1800,
+    till = mist ? Math.min(end, r.t + 24 * r.mist.hour) : end,
     steps = () => {
-      while (!r.over && r.t < end) raidStep(0.05);
+      while (!r.over && r.t < till) raidStep(0.05);
     };
   if (mist) withBattle(r, steps);
   else steps();
+  if (!r.over && r.t < end) return null;
   const dead = r.units.filter(u => u.dead).length,
     used = Object.entries(r.used).filter(([k]) => stock[k]);
   return {
@@ -105,7 +111,11 @@ function play({ party, stock, mist, days, star, cd }) {
     while (next > 0) {
       const { key, seed, arg } = jobs[--next],
         game = await openGame({ seed });
-      out[key].push(await game.evaluate(play, arg));
+      await game.evaluate(setOut, arg);
+      let end = null;
+      while (!end) end = await game.evaluate(go);
+      out[key].push(end);
+      if (arg.mist) console.error(`${key} ${seed}: ${JSON.stringify(end)}`); // (they take long)
       const errors = await game.close();
       if (errors.length) console.log(key, seed, errors[0]);
     }
