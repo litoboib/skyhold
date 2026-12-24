@@ -160,6 +160,18 @@ async function settle(page) {
   clearTimeout(late);
 }
 
+// Stops the page's clock (opts.clock): from here on it moves only when the test says so. It can only be
+// stopped at a moment still to come, and a slow machine may take longer than the second it is given to
+// get there: then it is given more.
+async function stopClock(page) {
+  for (let ahead = 1000; ; ahead *= 4)
+    try {
+      return await page.clock.pauseAt(await page.evaluate(ms => Date.now() + ms, ahead));
+    } catch (e) {
+      if (ahead > 60000 || !/to the past/.test(e.message)) throw e;
+    }
+}
+
 // Waits until the game has started (its save is loaded), then a moment for the first frames.
 // A fixed wait alone is not enough on a busy machine.
 async function started(page) {
@@ -291,6 +303,7 @@ module.exports = {
   camStill,
   drawn,
   frames,
+  stopClock,
   shows,
   tapsAt,
   ok,
