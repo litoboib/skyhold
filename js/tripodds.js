@@ -1,0 +1,52 @@
+// The guild's warning: how dangerous a trip looks for these champions, this far out. It comes from
+// measured trips (scripts/tripodds.js), not from the party's own guess before each fight, which
+// is poor. The numbers in ODDS are what that script fitted; run it again after a change to fights,
+// monsters or trips.
+import { RAID } from './dungeons.js';
+import { bondMul } from './relationships.js';
+import { stats } from './units.js';
+import { raidBeh } from './tactics.js';
+
+export const ODDS = {
+  safe: 0.15, // someone dies on fewer trips than this: "Safe"
+  doomed: 0.6, // on more than this: "They will likely die"
+  /** @type {Record<string, number[]>} */
+  fit: { near: [0, 0], half: [0, 0], far: [0, 0] },
+};
+/** What the warning looks at. @param {Champion[]} team */
+export function tripSigns(team) {
+  const us = team.map(c => {
+      const s = stats(c),
+        beh = raidBeh(c),
+        bond = bondMul(c, team);
+      return {
+        beh,
+        hp: s.hp * bond,
+        def: s.def,
+        hit: (s.atk * bond * RAID.heroDmg) / (RAID.atkCd[beh] || 1.2),
+      };
+    }),
+    sum = (/** @type {(u: any) => number} */ of) => us.reduce((n, u) => n + of(u), 0),
+    has = (/** @type {string} */ beh) => Number(us.some(u => u.beh === beh));
+  return [
+    1,
+    Math.log(sum(u => u.hp)),
+    Math.log(sum(u => u.hit)),
+    sum(u => u.def) / us.length,
+    has('healer'),
+    has('tank'),
+    has('melee'),
+    Number(us.length < 3),
+  ];
+}
+/** How likely someone of this team dies on a trip this far out, 0 to 1. */
+export function tripRisk(/** @type {Champion[]} */ team, /** @type {string} */ far) {
+  const fit = ODDS.fit[far] || ODDS.fit.far,
+    n = tripSigns(team).reduce((sum, x, i) => sum + x * (fit[i] || 0), 0);
+  return 1 / (1 + Math.exp(-n));
+}
+/** The warning in one word: 'safe', 'risky' or 'doomed' (js/text.js: 'odds.'). */
+export function tripOdds(/** @type {Champion[]} */ team, /** @type {string} */ far) {
+  const p = tripRisk(team, far);
+  return { k: p < ODDS.safe ? 'safe' : p > ODDS.doomed ? 'doomed' : 'risky', p };
+}

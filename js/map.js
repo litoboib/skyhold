@@ -26,6 +26,8 @@ import { portalPrice, portalWaits } from './portal.js';
 import { trip, tripWhy } from './trip.js';
 import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
+import { farHtml } from './findsview.js';
+import { tripOdds } from './tripodds.js';
 import { dmul, gSlots, left } from './defenses.js';
 import { jailTab } from './jailview.js';
 import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
@@ -335,8 +337,7 @@ function tripNow() {
   return `<p>${t('trip.day', { day: m.day, days: TRIP.days })} · ${t('trip.left', { left: m.left })}</p><button class="pb" data-act="trip">${t('trip.title')}</button>`;
 }
 // At the Explorers' Guild (js/guildview.js): the trip under way, or what to pack for the next one.
-/** @param {boolean} full whether there is a party at all */
-export function mistOffer(full) {
+export function mistOffer() {
   const out = tripNow();
   const tower = S.watchtower
     ? `<p>${t('map.mist.towerOn')}</p>`
@@ -346,7 +347,6 @@ export function mistOffer(full) {
   if (out) return box(out);
   const plan = expeditionPlan(S.champs.length, packing);
   const load = previewLoad(S, plan);
-  const missing = tripWhy() || shortage(S, plan);
   const burden = load.weight > load.capacity ? 'over' : load.heavy ? 'heavy' : 'light';
   const pct = Math.min(100, (100 * load.weight) / Math.max(1, load.capacity));
   const pick = (key, label, active) =>
@@ -361,6 +361,7 @@ export function mistOffer(full) {
         : '';
   return box(`<div class="mistChoices">
         <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
+        <p><b>${t('far.label')}</b> · ${t('far.tip')}</p>${farHtml(plan.far)}
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
         <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
         <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>
@@ -379,10 +380,21 @@ export function mistOffer(full) {
         <details class="packTips"><summary>${t('packtown.tips')}</summary>
           <p>${t('packtown.weight')}</p><p>${t('packtown.craft')}</p>
           <ul>${['kit', 'lantern', 'repair'].map(k => `<li>${t('packtown.tip.' + k, { n: COST.torch })}</li>`).join('')}</ul>
-        </details></div><button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button>`);
+        </details></div>`);
+}
+/** The way out, always in sight at the foot of the guild's page: how dangerous it looks for these
+ * champions this far out, and the button (or what is missing). '' while a party is out. */
+export function mistGo() {
+  if (trip()) return '';
+  const plan = expeditionPlan(S.champs.length, packing),
+    full = S.champs.length > 0,
+    missing = tripWhy() || shortage(S, plan),
+    odds = full ? tripOdds(S.champs, plan.far) : null;
+  return `<div class="guildgo">${odds ? `<p class="odds ${odds.k}"><b>${t('odds.' + odds.k)}</b> ${t('odds.' + odds.k + '.why', { far: t('far.' + plan.far).toLowerCase() })}</p>` : ''}<button class="pb" data-act="mist" ${!full || UI.busy || missing ? 'disabled' : ''}>${missing || t('map.mist.enter', { n: TRIP.days })}</button></div>`;
 }
 const packing = {
   region: 'woods',
+  far: 'far',
   fed: TRIP.days,
   kits: 0,
   lantern: false,
@@ -416,6 +428,7 @@ export function act(a) {
   if (typeof a === 'string' && a.startsWith('pack-')) {
     const key = a.slice(5);
     if (key === 'frame') packing.frame = !packing.frame;
+    if (key.startsWith('far-')) packing.far = key.slice(4);
     if (key === 'light') packing.lantern = !packing.lantern;
     if (key === 'postings') postingOpen = !postingOpen;
     if (key.startsWith('contract-')) {

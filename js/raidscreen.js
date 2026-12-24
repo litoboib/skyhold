@@ -2,7 +2,7 @@
 // order, drag to look around, hold for a monster's card), the speed buttons, the party's
 // portraits with their bars and badges along the bottom, and the HUD across the top.
 import { t } from './text.js';
-import { contractView, chooseEvent } from './contracts.js';
+import { contractView } from './contracts.js';
 import { AILMENTS } from './monsters.js';
 import { RAID, TRIP } from './dungeons.js';
 import { byId, qs, tapRepeats, turnShown } from './dom.js';
@@ -52,6 +52,7 @@ on('raid:close', () => {
 });
 import { loadInfo } from './pack.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
+import { findsDraw } from './findsview.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
 import { worldNow } from './clock.js';
@@ -63,7 +64,7 @@ export function raidOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div id="rcontract" hidden><div class="contractNote"><b></b><span></span></div><div class="contractChoices"></div></div>${miniHtml()}${infoHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div id="rcontract" hidden><div class="contractNote"><b></b><span></span></div></div>${miniHtml()}${infoHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
       1, 2, 4,
     ]
       .map(s => `<button data-rs="${s}">${s}×</button>`)
@@ -519,6 +520,7 @@ export function raidHud(full) {
   );
   packHud();
   contractHud();
+  findsDraw();
   partyHud();
   miniDraw();
   infoDraw();
@@ -657,8 +659,7 @@ function mistHud(r) {
   return `<b>${clock}</b><span>${time} · ${where}${sky}</span><span style="color:#87e8ff">◆ ${m.crystals}</span><span>🪵 ${m.wood} 🪨 ${m.stone} ⚔ ${m.gear.length}</span><span class="${m.short || m.foodDays ? '' : 'tired'}">🍞 ${m.rations}${food}</span><span class="${exhausted(m) ? 'tired' : ''}">${t(exhausted(m) ? 'raid.mist.tired' : 'raid.mist.fatigue', { n: Math.floor(m.fatigue || 0) })}</span>${warning}`;
 }
 
-// The clock keeps running. A moving target can change the hint between pointer down
-// and pointer up, so only replace buttons if the actual choices change.
+// The job's place and how it stands. Its choice is on the card (js/findsview.js).
 function contractHud() {
   const box = byId('rcontract');
   const view = R.mist && !R.over ? contractView(R) : null;
@@ -669,23 +670,6 @@ function contractHud() {
     hint = qs(box, 'span');
   if (title.textContent !== view.title) title.textContent = view.title;
   if (hint.textContent !== view.hint) hint.textContent = view.hint;
-  const actions = qs(box, '.contractChoices');
-  const key = JSON.stringify([view.title, ...view.choices]);
-  if (actions.dataset.options === key) return;
-  actions.dataset.options = key;
-  actions.replaceChildren();
-  view.choices.forEach((label, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.choice = String(index);
-    button.textContent = label;
-    button.onclick = () => {
-      if (!R?.mist || R.over || !box.contains(button)) return;
-      chooseEvent(R, index);
-      raidHud();
-    };
-    actions.appendChild(button);
-  });
 }
 
 function packHud() {

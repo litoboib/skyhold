@@ -80,6 +80,7 @@ import * as m_raiddraw from './raiddraw.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
 import * as m_finds from './finds.js';
+import * as m_tripodds from './tripodds.js';
 import * as m_follow from './follow.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
@@ -135,6 +136,8 @@ import * as m_inside3dframe from './inside3dframe.js';
 import * as m_hero from './hero.js';
 import * as m_lobbymenu from './lobbymenu.js';
 import * as m_tripview from './tripview.js';
+import * as m_findart from './findart.js';
+import * as m_findsview from './findsview.js';
 import * as m_taxview from './taxview.js';
 import * as m_jailview from './jailview.js';
 import * as m_ask from './ask.js';
@@ -230,6 +233,7 @@ for (const m of [
   m_raidscreen,
   m_delve,
   m_finds,
+  m_tripodds,
   m_follow,
   m_delvedraw,
   m_minimap,
@@ -285,6 +289,8 @@ for (const m of [
   m_hero,
   m_lobbymenu,
   m_tripview,
+  m_findart,
+  m_findsview,
   m_taxview,
   m_jailview,
   m_ask,
