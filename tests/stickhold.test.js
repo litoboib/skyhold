@@ -1,4 +1,7 @@
 const { withPage, eq, ok } = require('./lib');
+// A battle moves at most 0.05 s for each picture drawn, and a very slow machine draws only one or two a
+// second: whatever waits for a cast or a walk gets this long.
+const LONG = 90000;
 const phone = { seed: 'steady-thumb', viewport: { width: 640, height: 360 }, touch: true };
 
 function start() {
@@ -63,7 +66,7 @@ module.exports = {
       await page.waitForFunction(
         orig => R.lead.beh === 'healer' && R.units.every((u, i) => u.y < orig[i] - 90),
         y,
-        { timeout: 30000 },
+        { timeout: LONG },
       );
       await page.mouse.up();
       const stop = await page.evaluate(() => [R.lead.y, R.t]);
@@ -135,7 +138,7 @@ module.exports = {
       await touch('touchEnd', face);
       await page.waitForFunction(n => R.lead === R.units[n], n);
       const y = await page.evaluate(() => R.lead.y);
-      await page.waitForFunction(y => R.dest && R.lead.y < y - 90, y, { timeout: 30000 });
+      await page.waitForFunction(y => R.dest && R.lead.y < y - 90, y, { timeout: LONG });
       await touch('touchEnd', thumb);
       await page.waitForFunction(() => !R.dest);
     }),
@@ -165,9 +168,9 @@ module.exports = {
       await page.waitForFunction(() => R.lead.cast);
       // A thumb is never quite still.
       for (let i = 0; i < 6; i++) await touch('touchMove', [90 + (i % 2), 150, 0]);
-      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: 30000 });
+      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: LONG });
       const y = await page.evaluate(() => R.lead.y);
-      await page.waitForFunction(y => R.lead.y < y - 90, y, { timeout: 30000 });
+      await page.waitForFunction(y => R.lead.y < y - 90, y, { timeout: LONG });
       await touch('touchEnd', thumb);
       const r = await page.evaluate(() => {
         const c = window.seen.filter(s => s.cast),
@@ -202,12 +205,12 @@ module.exports = {
       await touch('touchMove', thumb);
       await page.waitForFunction(() => !!R.dest && !R.mist.auto);
       eq(await page.evaluate(() => raidCast(R.lead, 'h:grace')), '', 'cast');
-      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: 30000 });
+      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: LONG });
       const at = await page.evaluate(() => [R.lead.x, R.lead.y]);
       await page.waitForFunction(
         ([x, y]) => R.dest && Math.hypot(R.lead.x - x, R.lead.y - y) > 60,
         at,
-        { timeout: 30000 },
+        { timeout: LONG },
       );
       await touch('touchEnd', thumb);
       await page.waitForFunction(() => !R.dest);
@@ -232,7 +235,7 @@ module.exports = {
       await touch('touchEnd', b);
       await page.waitForFunction(() => R.lead.evadeUntil > 0);
       const y = await page.evaluate(() => R.lead.y);
-      await page.waitForFunction(y => R.dest && R.lead.y < y - 90, y, { timeout: 30000 });
+      await page.waitForFunction(y => R.dest && R.lead.y < y - 90, y, { timeout: LONG });
       await touch('touchEnd', thumb);
       const r = await page.evaluate(() => {
         const until = R.lead.evadeUntil,
@@ -269,7 +272,7 @@ module.exports = {
         await page.waitForFunction(
           ([x, y]) => R.dest && Math.hypot(R.lead.x - x, R.lead.y - y) > 60,
           at,
-          { timeout: 30000 },
+          { timeout: LONG },
         );
       }
       await touch('touchEnd', thumb);
@@ -288,7 +291,7 @@ module.exports = {
       await page.waitForFunction(() => !!R.dest);
       eq(await page.evaluate(() => raidCast(R.lead, 'h:grace')), '', 'cast');
       await page.keyboard.down('ArrowUp'); // (the key repeats while it is held)
-      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: 30000 });
+      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: LONG });
       ok(
         await page.evaluate(() => {
           const c = window.seen.filter(s => s.cast);
@@ -299,7 +302,7 @@ module.exports = {
       const walks = async why => {
         const y = await page.evaluate(() => R.lead.y);
         await page
-          .waitForFunction(y => R.lead.y < y - 90, y, { timeout: 30000 })
+          .waitForFunction(y => R.lead.y < y - 90, y, { timeout: LONG })
           .catch(() => ok(false, why));
       };
       await walks('after the cast');

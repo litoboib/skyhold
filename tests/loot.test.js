@@ -5,7 +5,7 @@ module.exports = Object.fromEntries(
   [true, false].map(flat => [
     `${flat ? 'the flat view' : '3D'}: a monster's crystals lie where it fell until a champion comes near`,
     () =>
-      withPage({ viewport: { width: 844, height: 390 } }, async page => {
+      withPage({ viewport: { width: 844, height: 390 }, seed: 'loot' }, async page => {
         await newGame(page, 4);
         await page.evaluate(flat => {
           if (flat) SET.t3d = false;
@@ -24,6 +24,8 @@ module.exports = Object.fromEntries(
             L = R.lead;
           R.gobs.forEach(g => g !== m && (g.spawnAt = Infinity));
           Object.assign(m, { x: L.x - 90, y: L.y - 60, crystals: 75, hp: 1 });
+          // (The others stand with the leader: whoever is nearest would gather them.)
+          R.units.forEach(u => Object.assign(u, { x: L.x, y: L.y }));
           raidStep(0.01);
           const had = R.mist.crystals;
           raidHurtGob(m, 50, L, '');
