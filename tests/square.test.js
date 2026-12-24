@@ -47,6 +47,64 @@ async function onScreen(page, key) {
 }
 
 module.exports = {
+  'street rings follow the selected person when the crowd changes': () =>
+    withPage(async page => {
+      await intoTown(page);
+      const got = await page.evaluate(() => {
+        const people = allC()
+          .filter(c => c !== TW.you.c)
+          .slice(0, 2)
+          .map((c, i) => ({ c, x: TW.you.x + i + 1, z: TW.you.z }));
+        TW.men = [TW.you, ...people];
+        const step = () => sqFolk(SQ.scene, 0);
+        step();
+        step();
+        const check = () => {
+          const batch = SQF.rings;
+          const m = new THREE.Matrix4(),
+            color = new THREE.Color();
+          return people.every(person => {
+            const f = SQF.figs.get(person);
+            if (!f.g.visible) return true;
+            f.g.updateMatrixWorld(true);
+            for (let i = 0; i < batch.count; i++) {
+              batch.getMatrixAt(i, m);
+              if (Math.abs(m.elements[12] - person.x) > 0.001) continue;
+              batch.getColorAt(i, color);
+              const expected =
+                TW.sel?.m === person
+                  ? '#ffffff'
+                  : person.c.hero
+                    ? person.c.col
+                    : RCOL[person.c.role];
+              return (
+                !f.ring.visible &&
+                batch.material.opacity === 0.8 &&
+                color.getHex() === new THREE.Color(expected).getHex() &&
+                m.elements.every((v, j) => Math.abs(v - f.ring.matrixWorld.elements[j]) < 0.0001)
+              );
+            }
+            return false;
+          });
+        };
+        TW.sel = { m: people[0] };
+        step();
+        const first = check() && SQF.rings.count === 2;
+        people[0].x += 3;
+        TW.sel = { m: people[1] };
+        step();
+        const second = check();
+        people[0].x += SQF.far;
+        step();
+        const far = check() && SQF.rings.count === 1;
+        TW.men = [TW.you];
+        step();
+        return [first, second, far, !SQF.rings || !SQF.rings.visible];
+      });
+      eq(got, [true, true, true, true], 'ring position, colour, selection and visibility');
+      noErrors(page);
+    }),
+
   'diagonal buildings stay visible from the entrance and fade behind the champion': () =>
     withPage(async page => {
       await intoTown(page, () => {

@@ -43,6 +43,49 @@ const size = f => fs.statSync(path.join(ROOT, f)).size,
   kb = n => Math.round(n / KB) + ' KB';
 
 module.exports = {
+  'six townspeople draw their rings in one call': async () => {
+    const page = await open({
+      seed: 'folkbench',
+      calm: true,
+      viewport: { width: 844, height: 390 },
+    });
+    try {
+      await newGame(page, 6);
+      await page.evaluate(() => {
+        SET.town = 'walk';
+        draw();
+      });
+      await inStreets(page);
+      const result = await page.evaluate(() => {
+        const scene = new THREE.Scene(),
+          cam = new THREE.PerspectiveCamera(45, 2, 0.1, 50),
+          ren = T3.ren;
+        cam.position.set(0, 9, 14);
+        cam.lookAt(0, 0, 11);
+        TW.men = [TW.you];
+        sqFolk(SQ.scene, 0);
+        TW.men.push(
+          ...allC()
+            .filter(c => c !== TW.you.c)
+            .slice(0, 6)
+            .map((c, i) => ({ c, x: i - 2.5, z: 11 })),
+        );
+        for (let i = 0; i < 6; i++) sqFolk(scene, 0);
+        const calls = () => {
+          ren.render(scene, cam);
+          return ren.info.render.calls;
+        };
+        const full = calls();
+        for (const f of SQF.figs.values()) f.ring.visible = false;
+        if (SQF.rings) SQF.rings.visible = false;
+        return { people: SQF.figs.size, rings: full - calls() };
+      });
+      ok(result.people === 6 && result.rings === 1, JSON.stringify(result));
+    } finally {
+      await page.done();
+    }
+  },
+
   'the game files stay within their sizes': () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
     for (const [k, f] of [

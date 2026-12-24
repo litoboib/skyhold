@@ -19,6 +19,8 @@ export const SQF = {
   tap: 26, // how near a tap must be to someone, in screen pixels
   /** @type {Map<Folk, any>} */
   figs: new Map(),
+  /** @type {any} Shared by the nearby townspeople only. */
+  rings: null,
   /** Who is drawn now, and where on the view (their head and feet, in pixels).
    * @type {{ m: Folk, x: number, y: number, foot: { x: number, y: number } }[]} */
   shown: [],
@@ -56,7 +58,14 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
     if (m === you || !men.includes(m) || t3Stale(f, m.c)) drop(m);
     else f.g.visible = near.has(m);
   // New figures come one a frame, so walking into a crowd does not stutter.
-  let made = false;
+  let made = false,
+    count = 0;
+  if (SQF.rings && (SQF.rings.parent !== scene || SQF.rings.instanceMatrix.count < SQF.most)) {
+    SQF.rings.removeFromParent();
+    SQF.rings.dispose();
+    t3Free(SQF.rings);
+    SQF.rings = null;
+  }
   for (const m of near) {
     let f = SQF.figs.get(m);
     if (!f) {
@@ -64,6 +73,7 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
       made = true;
       f = t3Man({ c: m.c, x: m.x, y: m.z }, scene);
       SQF.figs.set(m, f);
+      f.ring.visible = false;
     }
     const dx = m.face ? m.face[0] - m.x : m.x - f.px,
       dz = m.face ? m.face[1] - m.z : m.z - f.py;
@@ -75,7 +85,27 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
     f.g.position.set(m.x, heightAt(m.x, m.z), m.z);
     t3Pace(f, m.mv ? 'walk' : 'idle');
     townMotion(f, m, TW.t, dt);
+    // The batch owns its copies so dropping its first figure cannot dispose them.
+    if (!SQF.rings) {
+      const material = f.ring.material.clone();
+      material.color.set(0xffffff);
+      SQF.rings = new THREE.InstancedMesh(f.ring.geometry.clone(), material, SQF.most);
+      scene.add(SQF.rings);
+    }
+    f.ring.updateWorldMatrix(true, false);
+    SQF.rings.setMatrixAt(count, f.ring.matrixWorld);
     f.ring.material.color.set(TW.sel?.m === m ? '#ffffff' : m.c.hero ? m.c.col : RCOL[m.c.role]);
+    SQF.rings.setColorAt(count++, f.ring.material.color);
+  }
+  const rings = SQF.rings;
+  if (rings) {
+    rings.visible = count > 0;
+    rings.count = count;
+    if (count) {
+      rings.instanceMatrix.needsUpdate = true;
+      rings.instanceColor.needsUpdate = true;
+      rings.computeBoundingSphere();
+    }
   }
 }
 /** Names, speech bubbles and the mark on what is near you, over a W x H view seen by cam. */
