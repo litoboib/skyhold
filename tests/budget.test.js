@@ -180,6 +180,7 @@ module.exports = {
   'the town keeps its pictures small in the graphics memory': async () => {
     const page = await open({ seed: 'perf', calm: true });
     try {
+      await page.evaluate(() => Object.assign(SQUEEZE, { why: '', soft: true }));
       await SCENES['town in 3D'](page);
       await inStreets(page);
       if (!process.env.TEST_DIST)
@@ -225,6 +226,15 @@ module.exports = {
     async () => {
       const page = await open();
       try {
+        // Without a graphics chip, as here, nothing is packed unless a test asks for it.
+        const plain = await page.evaluate(() => {
+          const kept = !squeeze(t3DrawnTex(64, 64, g => g.fillRect(0, 0, 9, 9)))
+              .isCompressedTexture,
+            { why } = SQUEEZE;
+          Object.assign(SQUEEZE, { why: '', soft: true });
+          return [kept, why];
+        });
+        eq(plain, [true, 'this device has no graphics chip'], 'no chip');
         const r = await page.evaluate(() => {
           const gl = document.createElement('canvas').getContext('webgl2'),
             W = 128;
@@ -312,8 +322,11 @@ module.exports = {
       });
       try {
         const same = await old.evaluate(() => {
+          Object.assign(SQUEEZE, { why: '', soft: true });
           const t = t3DrawnTex(64, 64, g => g.fillRect(0, 0, 9, 9));
-          return !squeeze(t).isCompressedTexture && !!t.image.getContext && !!SQUEEZE.why;
+          return (
+            !squeeze(t).isCompressedTexture && !!t.image.getContext && /ASTC/.test(SQUEEZE.why)
+          );
         });
         ok(same, 'without ASTC a picture stays as it is');
         ok(!old.errors.length, old.errors.join(' | '));

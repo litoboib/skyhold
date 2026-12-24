@@ -4,7 +4,8 @@
 // graphics chip itself packs each picture as it comes, in a few thousandths of a second.
 //
 // A chip that cannot read ASTC (most computers', a very old phone's), or one that packs a picture
-// wrongly (the first one is looked at again), keeps the pictures as they are.
+// wrongly (the first one is looked at again), keeps the pictures as they are. So does a device that
+// draws without a graphics chip: it has no such memory to spare, and packing would hold it up.
 //
 // How ASTC works: each square of 4 x 4 dots is 16 bytes: two colours, and for each dot how far it
 // lies from one to the other: 8 steps, or 6 in pictures that are see-through (their colours take more
@@ -197,10 +198,10 @@ void main() {
 // go when no picture has come for a while.
 /** @type {{ gl: WebGL2RenderingContext, ext: any, pack: any, look: any, checked: boolean } | null} */
 let tools = null,
-  off = false, // this device keeps its pictures as they are
   closing = 0;
-/** Pictures packed, and why packing was given up (for the tests and the console). */
-export const SQUEEZE = { done: 0, why: '' };
+/** Pictures packed, and why this device keeps its pictures as they are ('' while it does not); soft:
+ * pack without a graphics chip too (for the tests, whose machines have none). */
+export const SQUEEZE = { done: 0, why: '', soft: false };
 
 function program(/** @type {WebGL2RenderingContext} */ gl, /** @type {string} */ code) {
   const p = gl.createProgram();
@@ -233,6 +234,10 @@ function open() {
       alpha: false,
     }),
     ext = gl && gl.getExtension('WEBGL_compressed_texture_astc');
+  const named = gl && gl.getExtension('WEBGL_debug_renderer_info'),
+    chip = gl && String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  if (!SQUEEZE.soft && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip || ''))
+    throw new Error('this device has no graphics chip');
   if (!gl || !ext) throw new Error('this device has no ASTC');
   gl.bindVertexArray(gl.createVertexArray());
   gl.disable(gl.DITHER);
@@ -370,15 +375,14 @@ const ASTC = 0x93b0;
  */
 export function squeeze(tex, o = {}) {
   const image = tex && tex.image;
-  if (off || !image || !image.width || tex.isCompressedTexture) return tex;
+  if (SQUEEZE.why || !image || !image.width || tex.isCompressedTexture) return tex;
   if (tex.colorSpace !== THREE.SRGBColorSpace || !tex.generateMipmaps) return tex;
   let levels;
   try {
     tools = tools || open();
     levels = squeezed(tools, image, tex.flipY, !!o.through);
   } catch (e) {
-    off = true;
-    SQUEEZE.why = e.message;
+    SQUEEZE.why = e.message || 'unknown';
     close();
     return tex;
   }
