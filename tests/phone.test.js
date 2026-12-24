@@ -249,25 +249,21 @@ module.exports = Object.fromEntries([
         await page.touchscreen.tap(at.x, at.y);
         // (the browser tells the game of a tap a moment after the finger is up)
         await page
-          .waitForFunction(() => R.sel === R.units[0], null, { timeout: 10000 })
+          .waitForFunction(() => R.lead === R.units[0], null, { timeout: 10000 })
           .catch(() => {});
-        eq(await page.evaluate(() => R.sel === R.units[0]), true, 'tapped a champion');
-        // Their skills show, one button each: on the wheel above the party bars (the rest in
-        // their panel at the top), the two not overlapping.
+        eq(await page.evaluate(() => R.lead === R.units[0]), true, 'tapped a champion');
+        // Their skills show, one button each, on the wheel above the party bars.
         eq(
           await page.evaluate(() => {
-            const p = byId('rsel').getBoundingClientRect(),
-              w = byId('rwheel').getBoundingClientRect(),
+            const w = byId('rwheel').getBoundingClientRect(),
               bars = byId('rparty').getBoundingClientRect();
             return [
-              document.querySelectorAll('#rsel [data-ra], #rwheel [data-ra]').length ===
-                raidAbilities(R.sel).length,
+              document.querySelectorAll('#rwheel [data-ra]').length ===
+                raidAbilities(R.lead).length,
               w.bottom <= bars.top,
-              // the panel and the wheel do not overlap
-              p.bottom <= w.top || p.right <= w.left,
             ];
           }),
-          [true, true, true],
+          [true, true],
           'skills shown above the party bars',
         );
         await look('battle, champion picked');
@@ -348,8 +344,8 @@ module.exports = Object.fromEntries([
         eq(open, [true, true], 'the button for a chest is on the screen');
         await look('battle, a chest beside the party');
         await page.click('#rmapb');
-        eq(await page.isVisible('#rmini'), true, 'the mini-map is open');
-        await look('battle, the mini-map open');
+        eq(await page.isVisible('#rmini'), true, 'the map is open');
+        await look('battle, the map open');
         eq(seen, {}, 'covered controls');
       }),
   ]),
@@ -406,9 +402,8 @@ module.exports = Object.fromEntries([
           raidSelect(R.units[0]);
           raidHud();
           nearHud('raid');
-          miniToggle(true);
         });
-        eq(await meet('#rmcv', '.rwb, .rwrap > .nbub, #rmapb, #rsel'), [], 'under the mini-map');
+        eq(await meet('#rmapb', '.rwb, .rwrap > .nbub'), [], 'under the map button');
         await page.evaluate(() => {
           raidFinish(false);
           raidClose();
@@ -419,7 +414,17 @@ module.exports = Object.fromEntries([
           raidHud();
           byId('rpack').click();
         });
-        eq(await meet('#rrecipes', '#rsel, .rwb, #rmapb'), [], 'under the pack');
+        // The pack is a page of its own over the battle, as the inventory is in town.
+        eq(
+          await page.evaluate(() => {
+            const p = byId('rrecipes'),
+              r = p.getBoundingClientRect();
+            return [r.left, r.top, r.width, r.height, p.scrollWidth > p.clientWidth];
+          }),
+          await page.evaluate(() => [0, 0, innerWidth, innerHeight, false]),
+          'the pack fills the screen',
+        );
+        await page.click('#rpackx');
         eq(await covered(page), [], 'covered controls');
       }),
   ]),
@@ -544,7 +549,6 @@ module.exports = Object.fromEntries([
             raidSelect(R.units[0]);
             raidHud();
             const wheel = byId('rwheel').getBoundingClientRect(),
-              panel = byId('rsel').getBoundingClientRect(),
               all = [...document.querySelectorAll('#rcontract button')];
             const out = all
               .filter(b => {
@@ -553,7 +557,7 @@ module.exports = Object.fromEntries([
                   b.scrollWidth > b.clientWidth ||
                   b.scrollHeight > b.clientHeight ||
                   r.height < 40 ||
-                  r.left < panel.right ||
+                  r.left < 0 ||
                   r.right > wheel.left
                 );
               })

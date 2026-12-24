@@ -58,6 +58,7 @@ import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
 import * as m_pack from './pack.js';
 import * as m_wear from './wear.js';
+import * as m_tripgear from './tripgear.js';
 import * as m_mist from './mist.js';
 import * as m_camping from './camping.js';
 import * as m_mistfoes from './mistfoes.js';
@@ -72,8 +73,10 @@ import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
+import * as m_follow from './follow.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
+import * as m_loot from './loot.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_newest from './newest.js';
@@ -89,6 +92,9 @@ import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dplaces from './square3dplaces.js';
 import * as m_townsfolk from './townsfolk.js';
 import * as m_square3dfolk from './square3dfolk.js';
+import * as m_square3dtalk from './square3dtalk.js';
+import * as m_callbox from './callbox.js';
+import * as m_talkbox from './talkbox.js';
 import * as m_square3dworks from './square3dworks.js';
 import * as m_square3dnight from './square3dnight.js';
 import * as m_square3d from './square3d.js';
@@ -112,7 +118,9 @@ import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_fig3d from './fig3d.js';
+import * as m_itemart from './itemart.js';
 import * as m_invview from './invview.js';
+import * as m_packview from './packview.js';
 import * as m_nearby from './nearby.js';
 import * as m_main from './main.js';
 // The developer panel (source only: scripts/build.js leaves it out of the built game).
@@ -173,6 +181,7 @@ for (const m of [
   m_raid,
   m_pack,
   m_wear,
+  m_tripgear,
   m_mist,
   m_camping,
   m_mistfoes,
@@ -187,8 +196,10 @@ for (const m of [
   m_raiddraw,
   m_raidscreen,
   m_delve,
+  m_follow,
   m_delvedraw,
   m_minimap,
+  m_loot,
   m_moninfo,
   m_fx,
   m_newest,
@@ -204,6 +215,9 @@ for (const m of [
   m_square3dplaces,
   m_townsfolk,
   m_square3dfolk,
+  m_square3dtalk,
+  m_callbox,
+  m_talkbox,
   m_square3dworks,
   m_square3dnight,
   m_square3d,
@@ -227,7 +241,9 @@ for (const m of [
   m_keys,
   m_stick,
   m_fig3d,
+  m_itemart,
   m_invview,
+  m_packview,
   m_nearby,
   m_main,
 ])

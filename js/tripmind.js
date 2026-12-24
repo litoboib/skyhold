@@ -177,6 +177,11 @@ export function tripMind(r, dt) {
     if (gap(r.lead, job) > 60) goTo(r, job);
     return doing('job');
   }
+  // The player has the pack open: they wait where they stand (js/tripgear.js).
+  if (r.packing) {
+    r.dest = null;
+    return doing('wait');
+  }
   if (m.fatigue >= (nightAt(r) ? M.bed : M.tired) && bedtime(r)) return doing('camp');
   if (stale(r, m.goal)) {
     m.goal = nextGoal(r);

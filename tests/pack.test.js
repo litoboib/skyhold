@@ -17,6 +17,7 @@ module.exports = {
           const hp = (u.hp -= 10);
           raidHud(true);
           document.querySelector('#rpack').click();
+          document.querySelector('[data-ptab=made]').click();
           for (const id of ['kits', 'torch', 'mend'])
             document.querySelector('[data-craft="' + id + '"]').click();
           R.speed = 0;
@@ -102,4 +103,42 @@ module.exports = {
         'load limits',
       );
     }),
+  'the pack on a trip is the inventory: gear found is put on by tapping, and an ambush shuts it':
+    () =>
+      withPage(options, async page => {
+        await newGame(page, 0);
+        await page.evaluate(() => {
+          S.res.food = 50;
+          fight(1, {});
+          R.gobs.forEach(g => Object.assign(g, { aggro: false, x: 5, y: 5 }));
+          R.mist.gear = [{ k: 'ring', p: 9, n: 'Test Ring', g: 'rare' }];
+          raidHud();
+        });
+        await page.click('#rpack');
+        const slots = () =>
+          page.evaluate(() => [
+            document.querySelectorAll('#rrecipes [data-q]').length,
+            document.querySelectorAll('#rrecipes [data-dp]').length === R.units.length,
+            document.querySelectorAll('#rrecipes [data-pi]').length,
+          ]);
+        eq(await slots(), [14, true, 10], 'gear slots, champions and bag, as in town');
+        await page.click('[data-ptab="found"]');
+        await page.click('[data-pi="0"]');
+        await page.click('[data-pdo="wear"]');
+        const worn = () => page.evaluate(() => R.units[0].c.eq.ring1?.n || '');
+        eq([await worn(), await page.evaluate(() => R.mist.gear.length)], ['Test Ring', 0], 'worn');
+        await page.click('[data-ptab="bag"]');
+        await page.click('[data-q="ring1"]');
+        eq(await worn(), '', 'taken off by tapping its slot');
+        eq(
+          await page.evaluate(() => {
+            const open = packIsOpen();
+            R.gobs[0].aggro = true;
+            raidHud();
+            return [open, packIsOpen(), !!R.packing, R.msg];
+          }),
+          [true, false, false, 'Monsters! The pack is shut.'],
+          'an ambush',
+        );
+      }),
 };

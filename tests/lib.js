@@ -24,8 +24,8 @@ function startServer() {
   }
 }
 
-// The browsers open now, and whether a case is using each.
-/** @type {{ app: Promise<import('playwright').Browser>, used: boolean }[]} */
+// The browsers open now; whether a case is using each; and, after one, whether it can take another.
+/** @type {{ app: Promise<import('playwright').Browser>, used: boolean, rested?: Promise<boolean> }[]} */
 let browsers = [];
 // A browser context (a visitor with nothing saved) in a browser no other case is using, so cases
 // that run at once have one each. All pages of a browser draw their 3D in one process, one after
@@ -34,17 +34,44 @@ let browsers = [];
 // Software WebGL so the 3D views render anywhere.
 async function newContext(opts) {
   startServer();
-  let b = browsers.find(b => !b.used);
+  let b;
+  while ((b = browsers.find(b => !b.used))) {
+    b.used = true;
+    if (await b.rested) break;
+    browsers.splice(browsers.indexOf(b), 1);
+    b.app.then(app => app.close()).catch(() => {}); // (which may take a stuck one long)
+  }
   if (!b) {
     const app = playwright.chromium.launch({
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
     browsers.push((b = { app, used: true }));
   }
-  b.used = true;
-  const ctx = await (await b.app).newContext(opts);
-  ctx.on('close', () => (b.used = false));
+  const app = await b.app,
+    ctx = await app.newContext(opts);
+  ctx.on('close', () => {
+    b.rested = rested(app);
+    b.used = false;
+  });
   return ctx;
+}
+// Whether a browser is done with the page just closed. What a 3D town still had to draw could go on
+// for over 30 seconds, and the next case in that browser got no picture at all, so its first tap
+// timed out. So it must first show an empty page; one that cannot within 5 seconds is replaced. (A
+// new browser for every case is no answer: preparing the 3D afresh made them a third slower.)
+async function rested(app) {
+  const page = app.newPage(),
+    drawn = page
+      .then(p => p.screenshot({ timeout: 5000 }))
+      .then(
+        () => true,
+        () => false,
+      ),
+    // (A stuck browser may not even open the page.)
+    late = new Promise(r => setTimeout(r, 6000, false));
+  const ok = await Promise.race([drawn, late]);
+  page.then(p => p.close()).catch(() => {});
+  return ok;
 }
 async function closeBrowser() {
   const all = browsers;

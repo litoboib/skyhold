@@ -74,6 +74,7 @@ export function raidHurtGob(g, d, u, kind) {
     R.killed++;
     if (R.mist) {
       R.mist.crystals += g.crystals;
+      emit('loot', g, g.crystals);
       if (rand() < 0.08) {
         const gear = newItem(R.LS);
         if (loadInfo(R).free < itemWeight(gear))

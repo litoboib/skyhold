@@ -9,12 +9,31 @@ export { durability };
 const gear = items => items.filter(it => it && !isCon(it));
 const equipped = u => gear(Object.values(u.c.eq || {}));
 
+// A piece wears for the time it was worn on a trip, since the last mending if that is later: at
+// most 20 points, however often it goes on and off. A piece put on out there notes when (on), one
+// taken off what it has lost (lost), until the party is home.
+function wearItem(r, it) {
+  const from = Math.max(r.mist.lastRepairAt || 0, it.on || 0),
+    elapsed = Math.max(0, Math.min(r.t, r.mist.duration || r.t) - from),
+    loss = Math.min(20 - (it.lost || 0), Math.ceil(elapsed / 10));
+  if (loss <= 0) return;
+  it.durability = Math.max(0, durability(it) - loss);
+  it.lost = (it.lost || 0) + loss;
+}
+export const wearOn = (r, it) => void (it.on = r.t);
+export function wearOff(r, it) {
+  wearItem(r, it);
+  delete it.on;
+}
+/** The trip is over: what the party wears is worn, and the notes about it go. */
 export function wearParty(r) {
-  const elapsed = Math.max(0, Math.min(r.t, r.mist.duration || r.t) - (r.mist.lastRepairAt || 0));
-  const loss = Math.min(20, Math.ceil(elapsed / 10));
-  if (!loss) return;
-  for (const u of r.units)
-    for (const it of equipped(u)) it.durability = Math.max(0, durability(it) - loss);
+  for (const u of r.units) for (const it of equipped(u)) wearItem(r, it);
+  const all = r.units.flatMap(u => [...Object.values(u.c.eq || {}), ...(u.c.inv || [])]);
+  for (const it of all.concat(r.mist.gear || []))
+    if (it) {
+      delete it.on;
+      delete it.lost;
+    }
 }
 
 export function hasWear(r) {
@@ -27,7 +46,10 @@ export function repairField(r) {
   for (const u of r.units) {
     if (u.dead) continue;
     const old = eqBonus(u.c);
-    for (const it of equipped(u)) it.durability = 100;
+    for (const it of equipped(u)) {
+      it.durability = 100;
+      delete it.lost;
+    }
     const next = eqBonus(u.c);
     const bond = bondMul(u.c, party);
     // Repairing armour can raise the health ceiling, never heal a wound.

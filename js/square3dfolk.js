@@ -1,16 +1,15 @@
 // The people of Stonebridge in 3D (who they are and where they go is js/townsfolk.js): a figure
-// for everyone near your champion, and over the view their names, speech bubbles and the mark on
-// whatever is near you (js/nearby.js), drawn on the flat canvas laid over it (#tcv).
+// for everyone near your champion, and over the view the pictures they say, the mark on whatever
+// is near you (js/nearby.js) and their names and words (js/square3dtalk.js), drawn on the flat canvas laid over it (#tcv).
 import { RCOL } from './raid.js';
 import { byId, ctx2d, fitCanvas } from './dom.js';
 import { EMOJI_FONT, rrect } from './interior.js';
-import { nearMark, nearNow } from './nearby.js';
-import { sbNameFits } from './square3dplaces.js';
+import { nearMark } from './nearby.js';
+import { headsDraw } from './square3dtalk.js';
 import { heightAt } from './stonebridge.js';
 import { t3Free } from './town3d.js';
 import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
 import { tfxOn, tfxRain } from './townfx.js';
-import { folkName } from './townsfolk.js';
 import { TW } from './townwalk.js';
 
 /** @typedef {import('./townsfolk.js').Folk} Folk */
@@ -79,7 +78,7 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
     f.ring.material.color.set(TW.sel?.m === m ? '#ffffff' : m.c.hero ? m.c.col : RCOL[m.c.role]);
   }
 }
-/** Names, speech bubbles and the mark on what is near you, over a W x H view seen by cam. */
+/** Speech bubbles, names and the mark on what is near you, over a W x H view seen by cam. */
 export function sqOverlay(
   /** @type {any} */ cam,
   /** @type {number} */ W,
@@ -107,20 +106,10 @@ export function sqOverlay(
     const p = scr(m.x, 1.5, m.z);
     if (p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) continue;
     SQF.shown.push({ m, ...p, foot: scr(m.x, 0, m.z) });
-    if (m.say) bubble(g, p.x + 18, p.y - 30, m.say);
-    // (whoever is lit up already has their name on the mark)
-    if (nearNow('square')?.key === m) continue;
-    const label = folkName(m);
-    g.font = '600 10px system-ui, sans-serif';
-    // No name under the hint or over a sign (yours always shows).
-    if (m !== TW.you && !sbNameFits(p.x, p.y - 8, g.measureText(label).width)) continue;
-    g.strokeStyle = 'rgba(0,0,0,.65)';
-    g.lineWidth = 3;
-    g.strokeText(label, p.x, p.y - 8);
-    g.fillStyle = m.mine ? '#ffe9a8' : '#fff';
-    g.fillText(label, p.x, p.y - 8);
+    if (m.say) bubble(g, p.x + (m === TW.you ? 18 : 0), p.y - (m === TW.you ? 30 : 16), m.say);
   }
   nearMark('square', g, scr, performance.now());
+  headsDraw(g, W, H);
   tfxRain(g, W, H, TW.t);
 }
 // A speech bubble with a picture in it, popping up over the first moments.

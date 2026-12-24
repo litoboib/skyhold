@@ -798,8 +798,9 @@ module.exports = {
         R.speed = 0;
         raidHud(true);
         byId('rpack').click();
+        document.querySelector('[data-ptab=made]').click();
       });
-      await grown(['#rcontract b', '#rrecipes b', '#rrecipes span', '#rpack']);
+      await grown(['#rcontract b', '#rrecipes .recipeList span', '#rrecipes .psup', '#rpack']);
       for (const size of [LARGE, SMALL]) {
         await page.setViewportSize(size);
         const at = size.width + ' wide';
@@ -808,7 +809,8 @@ module.exports = {
             clipped = [...document.querySelectorAll('#rrecipes .recipeList button')].filter(
               b => b.scrollHeight > b.clientHeight + 1,
             ).length;
-          const pack = box('#rtop').bottom <= box('#rrecipes').top;
+          const p = byId('rrecipes'),
+            pack = p.scrollWidth <= p.clientWidth && box('#rpackx').right <= innerWidth;
           byId('rpack').click();
           raidHud();
           const job = box('#rtop').bottom <= box('#rcontract').top,
@@ -816,6 +818,7 @@ module.exports = {
               b => !b.offsetWidth || b.getBoundingClientRect().right <= innerWidth,
             );
           byId('rpack').click();
+          document.querySelector('[data-ptab=made]').click();
           return { clipped, pack, job, bar };
         });
         eq(r, { clipped: 0, pack: true, job: true, bar: true }, at);

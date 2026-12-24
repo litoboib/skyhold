@@ -43,26 +43,30 @@ module.exports = {
       );
       eq(r, ['defense', true, true], 'defense');
     }),
-  'a dungeon has no speed buttons: only pause, which also resumes at normal speed': () =>
+  'nothing pauses or speeds up a dungeon; a town defense has its speeds, and no pause': () =>
     withPage(async page => {
       await newGame(page);
+      const shown = () =>
+        page.evaluate(() => [
+          R.speed,
+          ...[...document.querySelectorAll('[data-rs]')]
+            .filter(b => !b.hidden)
+            .map(b => b.dataset.rs),
+        ]);
       await page.evaluate(() => {
         SET.bspeed = 4; // chosen in a town defense: never carried into a dungeon
         startDungeon(1);
       });
-      const shown = () =>
-        page.evaluate(() => ({
-          speed: R.speed,
-          buttons: [...document.querySelectorAll('[data-rs]')]
-            .filter(b => !b.hidden)
-            .map(b => b.dataset.rs),
-          label: qs(document, '[data-rs="0"]').getAttribute('aria-label'),
-        }));
-      eq(await shown(), { speed: 1, buttons: ['0'], label: 'Pause' }, 'normal speed');
-      await page.click('[data-rs="0"]');
-      eq(await shown(), { speed: 0, buttons: ['0'], label: 'Resume' }, 'paused');
-      await page.click('[data-rs="0"]');
-      eq(await shown(), { speed: 1, buttons: ['0'], label: 'Pause' }, 'resumed');
+      eq(await shown(), [1], 'a dungeon');
+      await page.evaluate(() => {
+        raidFinish(false);
+        raidClose();
+        S.breakQ = 1;
+        startDefense();
+      });
+      eq((await shown()).includes('0'), false, 'no pause in a town defense');
+      await page.click('#rgo');
+      eq((await shown())[0], 4, 'it starts at the chosen speed');
     }),
   'the party shows its faces in battle, each their own, also when the 3D art comes late': () =>
     withPage(async page => {
@@ -255,6 +259,7 @@ module.exports = {
           u.x = p.x;
           u.y = p.y;
           raidSelect(u);
+          if (R.lead !== u || R.sel) throw new Error('the champion picked did not take the lead');
           return { u: { x: u.x, y: u.y }, L: { x: L.x, y: L.y } };
         });
         await lookStill(page);
@@ -267,7 +272,7 @@ module.exports = {
         ok(
           await page.evaluate(() => {
             R.fx = [];
-            raidOrderMove(R.sel, R.lead.x, R.lead.y);
+            raidOrderMove(R.lead, R.units[1].x, R.units[1].y);
             return !R.fx.some(f => f.k === 'ring');
           }),
           'a walk order leaves no ring on the ground',
@@ -299,7 +304,7 @@ module.exports = {
           for (const [width, height] of pick ? sizes.slice(2) : sizes) {
             await page.setViewportSize({ width, height });
             await page.evaluate(i => {
-              raidSelect(i ? R.units[i] : null);
+              raidSelect(R.units[i]);
               // The camera starts over on them, as when a battle opens: no easing to wait for.
               R.vp = null;
               R.camSet = false;
@@ -311,7 +316,7 @@ module.exports = {
               { timeout: 60000 },
             );
             const at = await page.evaluate(flat => {
-              const u = R.sel || R.lead,
+              const u = R.lead,
                 box = byId('rcv').getBoundingClientRect(),
                 s = flat ? null : D3.scr.find(s => s.o === u),
                 v = R.vp,
@@ -340,16 +345,29 @@ module.exports = {
       await newGame(page);
       const r = await page.evaluate(() => {
         startDungeon(1);
-        R.sel = null;
-        raidHud();
         const wheel = !byId('rwheel').hidden,
-          panel = !byId('rsel').hidden,
           hit = !!byId('rwheel').querySelector('[data-rx="hit"]');
-        R.sel = R.units[1];
-        raidHud();
-        return [wheel, panel, hit, !byId('rsel').hidden];
+        // A tap on another champion's portrait: they lead, and the wheel is theirs. No box opens.
+        const next = R.units.find(u => u !== R.lead);
+        qs(document, `#rparty [data-ru="${R.units.indexOf(next)}"]`).click();
+        const first = byId('rwheel').querySelector('[data-ra]')?.getAttribute('data-ra');
+        return [wheel, hit, R.lead === next, first === raidAbilities(next)[0]?.id, !!byId('rsel')];
       });
-      eq(r, [true, false, true, true], 'wheel without a pick, no panel; the panel once picked');
+      eq(r, [true, true, true, true, false], 'the leader, then the one tapped');
+      // Always four circles: black ones where no skill has been learned.
+      const circles = await page.evaluate(() =>
+        R.units.map(u => {
+          raidSelect(u);
+          const n = raidAbilities(u).length,
+            all = [0, 1, 2, 3].map(k => qs(document, `#rwheel > .rwb.s${k}`)),
+            more = document.querySelectorAll('#rwheel .rmore [data-ra]').length;
+          return (
+            all.every((b, k) => b.classList.contains('none') === k >= n) &&
+            more === Math.max(0, n - 4)
+          );
+        }),
+      );
+      ok(circles.length > 1 && circles.every(Boolean), 'four circles for everyone: ' + circles);
     }),
   'holding or tapping a monster shows its card': () =>
     withPage(async page => {
@@ -433,17 +451,17 @@ module.exports = {
       await page.waitForSelector('#rwheel:not([hidden]) .rwb.big');
       await page.click('#rwheel .rwb.big');
       ok(
-        await page.evaluate(() => R.sel.order && R.sel.order.k === 'attack' && !!R.sel.order.g),
+        await page.evaluate(() => R.lead.order && R.lead.order.k === 'attack' && !!R.lead.order.g),
         'the big button orders an attack',
       );
       eq(
         await page.locator('#rwheel [data-ra]').count(),
-        await page.evaluate(() => Math.min(4, raidAbilities(R.sel).length)),
+        await page.evaluate(() => Math.min(4, raidAbilities(R.lead).length)),
         'up to four abilities on the wheel',
       );
-      const wcd = await page.evaluate(() => R.sel.wcd || 0);
+      const wcd = await page.evaluate(() => R.lead.wcd || 0);
       await page.click('#rwheel [data-ra="w:wall"]');
-      ok((await page.evaluate(() => R.sel.wcd || 0)) > wcd, 'a bubble casts (Shield Wall)');
+      ok((await page.evaluate(() => R.lead.wcd || 0)) > wcd, 'a bubble casts (Shield Wall)');
     }),
   // How long a finger was down is not how long the game took to notice: on a slow phone one frame
   // can take half a second, and a tap waits for it.
@@ -478,7 +496,7 @@ module.exports = {
         const touch = async (id, held, busy) => {
           await page.evaluate(b => {
             Object.assign(window.busy, { pointerdown: 0, pointerup: 0 }, b);
-            Object.assign(R.sel, { wcd: 0, ccd: 0 });
+            Object.assign(R.lead, { wcd: 0, ccd: 0 });
             R.msg = '';
             window.clicks = 0;
           }, busy);
@@ -490,8 +508,8 @@ module.exports = {
           await down;
           await page.waitForTimeout(100);
           return page.evaluate(() => ({
-            wall: R.sel.wcd > 0,
-            sweep: R.sel.ccd > 0,
+            wall: R.lead.wcd > 0,
+            sweep: R.lead.ccd > 0,
             msg: R.msg || '',
             clicks: window.clicks,
           }));
@@ -555,9 +573,9 @@ module.exports = {
       await page.evaluate(() => (R.msg = ''));
       await page.mouse.up();
       const r = await page.evaluate(() => ({
-        cd: R.sel.ccd,
+        cd: R.lead.ccd,
         front: window.front.hp < window.front.max,
-        frontOnTank: window.front.tgt === R.sel,
+        frontOnTank: window.front.tgt === R.lead,
         back: window.back.hp < window.back.max,
         msg: R.msg || '',
         pv: !!R.pv,
@@ -570,21 +588,21 @@ module.exports = {
       eq(r.msg, '', 'the swing is not cast twice (no "not ready")');
       // A cast with no aim (keyboard, or a quick tap) goes for the nearest monster.
       const k = await page.evaluate(() => {
-        R.sel.ccd = 0;
-        R.sel.x = window.spots.u.x;
-        R.sel.y = window.spots.u.y;
+        R.lead.ccd = 0;
+        R.lead.x = window.spots.u.x;
+        R.lead.y = window.spots.u.y;
         window.back.x = window.spots.a.x;
         window.back.y = window.spots.a.y;
         // Every other monster out of reach, so the back one is the nearest.
         R.gobs.forEach(g => {
-          if (g !== window.back) g.x = R.sel.x - 600;
+          if (g !== window.back) g.x = R.lead.x - 600;
         });
         const hp = window.back.hp;
-        return raidCast(R.sel, 'c:sweep') === '' && window.back.hp < hp;
+        return raidCast(R.lead, 'c:sweep') === '' && window.back.hp < hp;
       });
       ok(k, 'without aiming it swings at the nearest monster');
       ok(
-        await page.evaluate(() => raidCast(R.sel, 'c:sweep') !== ''),
+        await page.evaluate(() => raidCast(R.lead, 'c:sweep') !== ''),
         'it cannot swing again during its cooldown',
       );
     }),
@@ -622,7 +640,7 @@ module.exports = {
         await page.click(`#rparty [data-ru="${ids.near}"]`);
         const r = await page.evaluate(i => {
           const o = R.units[i],
-            h = R.sel,
+            h = R.lead,
             hp = o.hp;
           const got = { t: o.bubT, bub: o.bub, cd: h.bcd, mpUsed: h.mmax - h.mp, pv: !!R.pv };
           raidHurtUnit(o, Math.floor(o.bub / 2) + o.def, null, 'ail');

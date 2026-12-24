@@ -1,12 +1,11 @@
-// The player's control of a battle, on screen: the selected champion's panel and button wheel,
+// The player's control of a battle, on screen: picking a champion, the button wheel,
 // range rings and aiming, and tapping champions and monsters. What the orders do is in
 // js/raidorders.js (the rules).
 import { t } from './text.js';
-import { RI } from './champions.js';
 import { CONSUMABLE } from './gear.js';
 import { RAID } from './dungeons.js';
 import { isCon, itemIcon, itemName } from './inventory.js';
-import { R, RCOL, rdist } from './raid.js';
+import { R, rdist } from './raid.js';
 import { raidHud } from './raidscreen.js';
 import { raidAlive, raidNearestGob, raidToast } from './raidfight.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
@@ -108,7 +107,15 @@ export function raidPickAlly(o) {
   if (!m) R.msgT = 0; // done: the "tap an ally" hint goes
   return m;
 }
+// Picks champion u (null: nobody). Exploring, whoever is picked leads the party at once; in other
+// battles they wait for orders, and picking them again lets them go back to acting on their own.
 export function raidSelect(u) {
+  if (u && R.ex && !R.auto) {
+    if (R.lead !== u) raidToast(t('raid.leads', { name: u.name }));
+    R.lead = u;
+    u.order = u.home = null;
+    u = null;
+  } else if (u && u === R.sel) u = u.order = null;
   R.sel = u;
   raidHud();
 }
@@ -127,7 +134,7 @@ export function raidTap(x, y) {
     if (m) raidToast(m);
     return raidHud();
   }
-  if (u && rdist(u, p) < 26) return raidSelect(R.sel === u ? null : u);
+  if (u && rdist(u, p) < 26) return raidSelect(u);
   const s = R.sel;
   if (R.ex && (!s || s.dead)) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
@@ -154,86 +161,48 @@ export function raidWheelUnit() {
   if (R.sel && !R.sel.dead) return R.sel;
   return R.ex && !R.auto && R.lead && !R.lead.dead ? R.lead : null;
 }
-// The selected champion's panel, small so the battle stays in view: name and health, then one
-// row of abilities and usable bag items, then their orders. The wheel can show on its own, for
-// the leader (raidWheelUnit).
+// The button wheel of that champion (raidWheelUnit).
 export function raidSelHud() {
-  const box = document.getElementById('rsel'),
-    wh = document.getElementById('rwheel');
-  if (!box || !wh || !R) return;
+  const wh = document.getElementById('rwheel');
+  if (!wh || !R) return;
   if (R.sel && R.sel.dead) R.sel = null;
   const u = raidWheelUnit();
-  if (!u) {
-    box.hidden = wh.hidden = true;
-    box.dataset.sig = '';
-    return;
-  }
-  box.hidden = R.sel !== u;
-  wh.hidden = false;
+  wh.hidden = !u;
+  if (!u) return;
   const ab = raidAbilities(u),
     inv = u.c.inv,
     sig = [
       u.name,
-      u.manual,
-      !!u.order,
-      u.stance,
-      R.lead === u,
       ab.map(a => a.id).join(),
       inv.map(it => (it ? it.k + (it.q || '') : '')).join(),
     ].join('|');
-  if (box.dataset.sig !== sig) {
-    box.dataset.sig = sig;
-    // The wheel on the right (as in Diablo Immortal): a big attack button, the first four
-    // abilities around it and the first thing in the bag usable in battle (a potion) above.
-    const pot = inv.findIndex(it => it && isCon(it)),
-      pit = pot >= 0 ? inv[pot] : null,
-      main = u.c.eq && u.c.eq.main;
-    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitNearest')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${ab
-      .slice(0, RAID.wheel)
-      .map(
-        (a, k) =>
-          `<button class="rwb s${k}" data-ra="${a.id}" aria-label="${a.n}" title="${a.n}: ${a.d || ''}"><span>${a.e}</span><i class="rcd"></i><em></em></button>`,
-      )
-      .join(
-        '',
-      )}${pit ? `<button class="rwb pot" data-rb="${pot}" aria-label="${itemName(pit)}" title="${CONSUMABLE[pit.k].d}"><span>${itemIcon(pit)}</span><em>${pit.q}</em></button>` : ''}`;
-    // The panel's row: any further abilities, then the other things in the bag usable in battle.
-    const items = inv
-        .map((it, i) =>
-          it && isCon(it) && i !== pot
-            ? `<button class="rab" data-rb="${i}" title="${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><b>${itemName(it)}</b><em>×${it.q}</em></button>`
-            : '',
-        )
-        .join(''),
-      list =
+  if (wh.dataset.sig !== sig) {
+    wh.dataset.sig = sig;
+    // The wheel on the right (as in Diablo Immortal): a big attack button, four circles for
+    // abilities round it (black where the champion has not learned one) and the first thing in the
+    // bag usable in battle (a potion) above. What does not fit stands in a row beside it.
+    const main = u.c.eq && u.c.eq.main,
+      pot = inv.findIndex(it => it && isCon(it)),
+      skill = (a, at) =>
+        `<button class="rwb ${at}" data-ra="${a.id}" aria-label="${a.n}" title="${a.n}: ${a.d || ''}"><span>${a.e}</span><i class="rcd"></i><em></em></button>`,
+      item = (it, i) =>
+        it && isCon(it)
+          ? `<button class="rwb pot" data-rb="${i}" aria-label="${itemName(it)}" title="${itemName(it)}: ${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><em>${it.q}</em></button>`
+          : '',
+      circles = Array.from({ length: RAID.wheel }, (_, k) =>
+        ab[k]
+          ? skill(ab[k], 's' + k)
+          : `<button class="rwb none s${k}" disabled aria-label="${t('raid.noSkill')}"></button>`,
+      ).join(''),
+      more =
         ab
           .slice(RAID.wheel)
-          .map(
-            a =>
-              `<button class="rab" data-ra="${a.id}" title="${a.d || ''}"><span>${a.e}</span><b>${a.n}</b><em></em><i class="rcd"></i></button>`,
-          )
-          .join('') + items;
-    box.title = t('raid.moveHint', { name: u.name });
-    box.innerHTML = `<div class="rsh"><span class="rpi" style="background:${RCOL[u.c.role]}">${RI[u.c.role]}</span><div class="rsn"><b>${u.name}</b><small></small></div><button class="rtg ${u.manual ? '' : 'on'}" data-rx="auto" title="${t('raid.autoNote', { name: u.name })}">${t(u.manual ? 'raid.manual' : 'raid.auto')}</button><button data-rx="close" aria-label="${t('raid.deselect')}">✕</button></div>${
-      list
-        ? `<div class="rlist">${list}</div>`
-        : ab.length
-          ? ''
-          : `<p class="rhint">${t('raid.noAbilities', { name: u.name })}</p>`
-    }${
-      (R.ex && !R.auto) || u.order
-        ? `<div class="rst">${
-            R.ex && !R.auto
-              ? `<button class="rtg ${u.stance === 'engage' ? 'on' : ''}" data-rx="stance" title="${t('raid.stanceNote')}">${t(u.stance === 'engage' ? 'raid.engage' : 'raid.hold')}</button>${R.lead === u ? `<span class="rld">${t('raid.leading')}</span>` : `<button class="rtg" data-rx="lead" title="${t('raid.leadNote')}">${t('raid.lead')}</button>`}`
-              : ''
-          }${u.order ? `<button class="rtg" data-rx="free">${t(R.ex && !R.auto ? 'raid.backToParty' : 'raid.stopHolding')}</button>` : ''}</div>`
-        : ''
-    }`;
+          .map(a => skill(a, ''))
+          .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
+    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitNearest')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${circles}${item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
-  /** @type {HTMLElement} */ (box.querySelector('.rsn small')).textContent =
-    `❤️ ${Math.ceil(u.hp)}/${u.max} · 🔷 ${Math.floor(u.mp)}/${u.mmax}`;
   ab.forEach(a => {
-    const b = box.querySelector(`[data-ra="${a.id}"]`) || wh.querySelector(`[data-ra="${a.id}"]`);
+    const b = wh.querySelector(`[data-ra="${a.id}"]`);
     if (!b) return;
     const w = a.wait();
     b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
@@ -243,12 +212,6 @@ export function raidSelHud() {
       (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%',
     );
     /** @type {HTMLElement} */ (b.querySelector('em')).textContent =
-      w > 0.05
-        ? w.toFixed(1) + 's'
-        : b.classList.contains('rwb')
-          ? ''
-          : a.mp
-            ? t('raid.mana', { n: a.mp })
-            : t('raid.free');
+      w > 0.05 ? w.toFixed(1) + 's' : '';
   });
 }

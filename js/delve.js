@@ -13,6 +13,7 @@ import { S, rand, save } from './core.js';
 import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { R, raidRng, rclamp, rdist, winPays } from './raid.js';
+import { follow, trailStep } from './follow.js';
 import { raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
 
 export const DCELL = 30; // walkable grid cell, in level units
@@ -496,6 +497,7 @@ export function delveStep(dt) {
     raidToast('Ambush! The party halts.');
   }
   R.fightWas = fight;
+  if (!R.auto) trailStep(dt);
   R.fog.t -= dt;
   if (R.fog.t <= 0) {
     R.fog.t = 0.2;
@@ -551,6 +553,7 @@ function delveChest(c) {
   const n = Math.floor(winPays(R.LS) * DELVE.chestShare),
     found = n ? [`◆${n}`] : [];
   R.haul += n;
+  emit('loot', c, n);
   if (rand() < DELVE.chestItem) {
     const it = newConsumable();
     stashAdd(it);
@@ -583,11 +586,11 @@ function formParty(alive) {
 }
 
 // Rotate both axes around the current leader, even when a healer is leading.
-function delveSlot(u, alive) {
+// flip: -1 with left and right changed over; d: which way the formation looks (js/follow.js).
+export function delveSlot(u, alive, flip = 1, d = R.dir) {
   const L = R.lead,
-    d = R.dir,
     f = L.slot.depth - u.slot.depth,
-    s = u.slot.side - L.slot.side;
+    s = (u.slot.side - L.slot.side) * flip;
   // Anchored where the leader stopped, so the formation stays put while the leader fights.
   const o = (!R.dest && L.home) || L,
     at = (ff, ss) => ({ x: o.x + d.x * ff - d.y * ss, y: o.y + d.y * ff + d.x * ss });
@@ -602,6 +605,7 @@ function delveSlot(u, alive) {
 // over: engaged champions anywhere, holding ones within their leash.
 export function delveUnit(u, aggro, alive, fighting, dt) {
   const L = R.lead;
+  if (fighting) u.go = 0; // (js/follow.js: they set off afresh once it is over)
   if (fighting && u.stance === 'engage' && !(u === L && R.dest)) return false;
   let home;
   if (u === L) {
@@ -612,6 +616,9 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
       return true;
     }
     home = u.home || (u.home = { x: u.x, y: u.y });
+  } else if (!fighting) {
+    u.state = follow(u, alive, dt) ? 'march' : 'idle';
+    return true;
   } else home = delveSlot(u, alive);
   const far = rdist(u, home);
   // On the move, keep up. Holding, a champion fights with their usual sense (the tank

@@ -408,7 +408,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   ⚔️ Engage and they go after monsters on their own.
 - Monsters sleep until the party comes into sight of them, and closed doors keep a room's
   monsters from noticing you. When a fight breaks out on the march, the party halts.
-- Tap a monster with no champion selected and the whole party turns on it.
+- Tap a monster and the whole party turns on it.
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
@@ -417,11 +417,11 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   underneath, then health and mana bars (hold or hover for their name and what they are doing).
   A green ✚ on a portrait means a heal-over-time spell is working on them (✚2 for two; hold or
   hover for which, and the seconds left).
-  Tap a champion (on the map or their portrait) to select them: their panel opens at the top left
-  (name, health and mana, Auto, Hold or Engage, Lead), and a button wheel at the bottom right, as
-  in Diablo Immortal: a big button attacks the nearest monster the party can see, up to four
-  ability bubbles sit round it (a dark sweep shows one coming back) and their first potion above.
-  More abilities and bag items go in a row in the panel (RAID.wheel).
+  Tap a champion (on the map or their portrait) and they lead the party at once, with the camera on
+  them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
+  the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
+  coming back; a black circle has no skill learned for it yet) and their first potion above. A fifth
+  ability and other bag items go in a row beside the wheel (RAID.wheel).
   - **Tank: 🗡️ Sweeping Slash** (RAID.sweep): hold the bubble and a blue half circle shows in
     front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
     and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
@@ -430,12 +430,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     tap an ally inside it (on the map or their portrait) to wrap them in a faint bubble that
     soaks damage (30% of their max health) for 5 seconds. 25 mana, 10 second cooldown. Tap the
     button again, or open ground, to give up. Only by hand as well.
-    The stick then moves just them: they hold that spot until the party moves on. A tap on open
-    ground does nothing. Tap a monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+  - In a town defense nobody leads: the champion tapped waits for orders (the stick moves them, a tap
+    on a monster sends them at it), and a second tap lets them act on their own again.
 - **Monster card**: tap a monster (the party attacks it) or hold a finger on it (no order) to
   see its card: health, attack, armour, agility, its elemental weakness and resistance, and how
   often your shots hit it. Tap the card to close it.
-- **Camera**: it stays on the selected champion, else the leader (or the whole party). There is
+- **Camera**: it stays on the leader (or the champion selected in a town defense, else the whole party). There is
   no dragging to look around. Where champions walk is not marked on the ground (no flags or
   rings); a dashed line still shows who is attacking which monster.
 - **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
@@ -464,7 +464,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   other consumables drop from wins into the stash.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
   you tap them. On a trip into the Mist, everyone is back on Auto once you return to the town.
-- ❚❚ pauses the battle, so you can plan: every order can be given while paused.
+- Nothing pauses a battle (a phone held upright does: it shows only the page asking to turn it). A
+  town defense waits for you to start it.
+- **🎒 The pack**, on a trip into the Mist, is the town's Inventory screen for the champions on it.
+  Between fights they change gear from their own bags and from the gear found on the way, which is
+  on the second tab with the supplies and what can be made of them. It counts at once and never
+  heals. The party stands still while it is open, and when monsters come it shuts.
 
 ### The stick
 
@@ -479,6 +484,11 @@ of furniture, a chest or a door, it lights up with a blue ring and its name, and
 shows on the right to talk, enter, look or open (`js/nearby.js`; the keyboard's Enter uses the
 same search).
 
+In the 3D town, names stand over people's heads, with their post under them (`js/square3dtalk.js`).
+People speak in three ways: short lines over the heads of those close by; a small box low in the
+middle when someone calls to you (`callOut()` in `js/callbox.js`, which any 3D screen can use); and
+the conversation box once you press talk (`js/talkbox.js`).
+
 ### Playing with a keyboard
 
 On a computer, the town streets and building interiors are walked with the arrow keys or WASD;
@@ -492,7 +502,7 @@ date. All of it is in `js/keys.js`; the wording is in `js/text.js` under `say.*`
 
 If the next level isn't cleared in time, the dungeon breaks: 25% of that level's monsters (never
 its boss) march on the town in waves. Every champion in town defends it (not chefs, workers or
-explorers), and guards fight harder. The battle opens paused, so you can place champions first.
+explorers), and guards fight harder. The battle waits for you to start it, so you can place champions first.
 Monsters that reach the gate kill residents and damage buildings. These fights give no levels,
 loot or drops, and champions who fall are gone, though their gear is saved to the stash. Breaks
 that happened while the game was closed are fought one after another when you return. In a break,
@@ -680,7 +690,7 @@ Monsters are the same animated bodies in monster skins, tinted and sized by kind
 `js/monsters.js`; wraiths are see-through), and wolves, hyenas and hellhounds are built from
 shapes in their kind's colour. Archers and casters among them shoot arrows and bolts from range. Everyone runs, attacks, shoots and falls with real
 animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
-tapping works as in 2D: tap a champion for orders, a monster to focus the party on it, or the
+tapping works as in 2D: tap a champion to lead with them, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
 
 Town defenses (dungeon breaks) are in 3D as well, in daylight: the broken portal, a ring of
@@ -895,9 +905,12 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
                     status right, tabs below), skins, synthesizer, fallen, codex
-  invview.js        The Inventory screen, a paper doll: the figure with jewellery to its left,
-                    armour and weapons to its right, the bag or stash below; the gear buttons and
-                    what tapping them does
+  packview.js       The pack on a trip into the Mist: the same page as the Inventory screen
+  tripgear.js       Its rules: changing gear between fights, taking what was found
+  invview.js        The Inventory screen, over the whole screen: the figure with jewellery to its
+                    left, armour and weapons to its right, then the bag or stash in a framed panel
+                    with its tabs; the gear buttons and what tapping them does
+  itemart.js        Pictures of every kind of gear, drawn as small SVGs (stand-ins for painted ones)
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
   inventory.js      Gear rules: drops, equipping, the bag and stash, potions
@@ -933,8 +946,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, what the party can see
+  follow.js         How the party walks behind its leader between fights: their trail, making way, single file
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
-  minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
+  loot.js           Crystals on the ground where a monster fell, until a champion walks by (looks only)
+  minimap.js        The map in a battle: dragged and zoomed, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
   newest.js         Newer versions: the start screen offers to restart into one that came while playing, and
                     a town saved by one waits until it is here
@@ -958,6 +973,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
+  square3dtalk.js   Over people's heads: names and posts, the "..." bubble and outline, short lines nearby
+  callbox.js        The small box for someone who speaks to you unasked; any view can use it
+  talkbox.js        The conversation box in the streets: a face, a name and words on parchment, in pages
   square3dworks.js  What the town has built (garden, lane, fountain, pennants), bunting and candles
   square3dnight.js  Stonebridge after dark: lit windows and pools of light under lamps and doors
   town3d.js         What every 3D view shares: quality levels (GFX), the renderer, the kit, materials
