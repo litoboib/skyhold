@@ -1,0 +1,275 @@
+// The opening on screen (js/openingview.js, js/openingstreetview.js, js/openingstage.js): every step
+// fits the smallest phone, waits where the player left it, and leads into the first dungeon. Its
+// rules are in tests/rules/opening.test.js.
+const { withPage, reloadWith, started, wait3d, ok, eq } = require('./lib');
+
+const SMALL = { width: 640, height: 360 },
+  LARGE = { width: 844, height: 390 },
+  WIDE = { width: 840, height: 640 };
+const flat = (viewport = SMALL, seed = 'opening') => ({ viewport, seed, touch: true });
+/** Without 3D, as on a phone that has none. */
+const no3d = page => page.evaluate(() => ((SET.t3d = false), t3Ensure()));
+const text = (page, ts) => page.evaluate(ts => ((SET.ts = ts), applyTextSize()), ts);
+const step = page => page.evaluate(() => document.getElementById('opening')?.dataset.step);
+// (A finger that taps the same spot twice in a row chooses only once: tapRepeats in js/dom.js.)
+const tap = async (page, op) => {
+  await page.waitForTimeout(500);
+  await page.tap(`#opening [data-op=${op}]`);
+};
+/**
+ * What does not fit: words cut off, or a button that no tap reaches. Asked again until all is well
+ * or five seconds are over: what is on the screen may still be sliding in.
+ */
+async function wrong(page, root = '#opening') {
+  let bad = [];
+  for (let i = 0; i < 25; i++) {
+    bad = await page.evaluate(root => {
+      const out = [];
+      for (const e of document.querySelectorAll(
+        `${root} :is(button, p, h2, b, small, input, #rlesson)`,
+      )) {
+        if (!e.checkVisibility({ visibilityProperty: true })) continue;
+        const r = e.getBoundingClientRect(),
+          name = e.dataset.op || e.id || e.textContent.slice(0, 30);
+        if (!r.width) continue;
+        if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5)
+          out.push('off the screen: ' + name);
+        if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) out.push('cut off: ' + name);
+        if (e.matches('button')) {
+          const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!e.contains(at)) out.push('no tap reaches: ' + name);
+          if (r.height < 36) out.push('too small to tap: ' + name);
+        }
+      }
+      return out;
+    }, root);
+    if (!bad.length) return bad;
+    await page.waitForTimeout(200);
+  }
+  return bad;
+}
+/** Plays the street to its end as a plain player would; until: the lesson to stop at. */
+const play = (page, until = '') =>
+  page.evaluate(until => {
+    R.speed = 0; // (the rules step here, not on the clock)
+    const you = R.units[0];
+    for (let i = 0; i < 40 * 60 * 5 && !R.over && R.lesson.k !== until; i++) {
+      if (i % 8 === 0)
+        if (R.lesson.k === 'walk') delveTap(R.gobs[0].x, R.gobs[0].y + 20);
+        else raidHitNearest(you);
+      raidStep(0.025);
+    }
+    raidHud(true);
+    return R.lesson.k;
+  }, until);
+const leave = page => page.waitForFunction(() => !R);
+
+module.exports = {
+  'a new game leads from the bells to the goblin town, fitting the smallest phone at the largest text':
+    () =>
+      withPage(flat(), async page => {
+        await no3d(page);
+        await text(page, 1.3);
+        const bad = {},
+          look = async name => {
+            const w = await wrong(page);
+            if (w.length) bad[name] = w;
+          };
+        await page.tap('#town');
+        eq(await step(page), 'bells', 'the first screen');
+        ok(!(await page.$('[data-op=skipLines]')), 'nothing to skip for a newcomer');
+        for (const i of [1, 2, 3]) {
+          await look('bells ' + i);
+          await tap(page, 'line');
+        }
+        await look('the five');
+        eq((await page.$$('.op-cast button')).length, 5, 'five to choose from');
+        for (const i of [1, 2, 3, 4, 5]) {
+          await page.tap(`.op-cast button:nth-child(${i})`);
+          await look('champion ' + i);
+        }
+        eq(await page.evaluate(() => !!S.started), false, 'looking at them chooses nobody');
+        await tap(page, 'naming');
+        await look('naming');
+        await tap(page, 'named');
+        await tap(page, 'take');
+        await look('the cheering');
+        await tap(page, 'line');
+        await look('the gift');
+        eq(await page.evaluate(() => !!S.champs[0].eq.main), false, 'empty hands');
+        await tap(page, 'gift');
+        ok(await page.evaluate(() => !!S.champs[0].eq.main), 'the weapon');
+        await look('the guard');
+        await tap(page, 'fight');
+        await page.waitForFunction(() => R?.mode === 'street' && R.lesson);
+        const seen = [];
+        for (const k of ['strike', 'skill', 'dash', 'done']) {
+          const w = await wrong(page, '#raid');
+          if (w.length) bad['street before ' + k] = w;
+          seen.push(await play(page, k));
+        }
+        eq(seen, ['strike', 'skill', 'dash', 'done'], 'the lessons');
+        await play(page);
+        ok(await page.evaluate(() => R.won && !R.units[0].dead), 'the street holds');
+        const w = await wrong(page, '#rres');
+        if (w.length) bad['the end'] = w;
+        await page.tap('#rdone');
+        await leave(page);
+        await look('who comes along');
+        ok(await page.isDisabled('[data-op=go]'), 'not alone');
+        await page.tap('.op-cast button:nth-child(1)');
+        await page.tap('.op-cast button:nth-child(3)');
+        await look('two chosen');
+        await tap(page, 'go');
+        await page.waitForFunction(() => R?.mode === 'raid');
+        eq(
+          await page.evaluate(() => [R.LS, R.units.length, S.bench.length]),
+          [1, 3, 2],
+          'the party',
+        );
+        await page.evaluate(() => raidFinish(false, true));
+        await page.tap('#rdone');
+        await leave(page);
+        await look('the last word');
+        await tap(page, 'guild');
+        eq(await page.evaluate(() => [UI.tab, !!S.opening]), ['wild', false], 'at the Guild');
+        eq(bad, {}, 'what does not fit');
+      }),
+
+  'closing the game at any step brings it back there, with the same five and the same people': () =>
+    withPage(flat(), async page => {
+      await no3d(page);
+      const again = async () => {
+        const raw = await page.evaluate(() => localStorage.getItem('skyhold'));
+        await reloadWith(page, raw);
+        await no3d(page);
+        await page.tap('#town');
+        await page.waitForSelector('#opening:not([hidden])');
+        return step(page);
+      };
+      await page.tap('#town');
+      const five = await page.evaluate(() => S.opening.five.map(c => c.name).join());
+      eq(await again(), 'bells', 'at the bells');
+      await page.evaluate(() => (openingChoose(), draw()));
+      eq(await again(), 'choose', 'at the choice');
+      eq(await page.evaluate(() => S.opening.five.map(c => c.name).join()), five, 'the same five');
+      await page.tap('.op-cast button:nth-child(5)');
+      await tap(page, 'take');
+      eq(await again(), 'arrive', 'at the arrival');
+      await tap(page, 'line');
+      await tap(page, 'gift');
+      await tap(page, 'fight');
+      await page.waitForFunction(() => R?.lesson);
+      eq(await again(), 'street', 'in the street: back to the guard, before the fight');
+      eq(
+        await page.evaluate(() => [S.champs.length, S.bench.length, !!S.champs[0].eq.main]),
+        [1, 4, true],
+        'everyone is there, and the weapon with them',
+      );
+      await page.evaluate(() => (openingOn(true), draw()));
+      eq(await again(), 'out', 'at setting out');
+      await page.tap('.op-cast button:nth-child(1)');
+      await page.tap('.op-cast button:nth-child(2)');
+      await tap(page, 'go');
+      await page.waitForFunction(() => R?.mode === 'raid');
+      const raw = await page.evaluate(() => localStorage.getItem('skyhold'));
+      await reloadWith(page, raw);
+      await no3d(page);
+      await page.tap('#town');
+      await page.waitForSelector('#opening:not([hidden])');
+      eq(
+        await step(page),
+        'out',
+        'the first fight cut short: it never happened, they set out again',
+      );
+    }),
+
+  'whoever has played before on this phone may skip the lines and the fight, never the choice':
+    () =>
+      withPage(flat(LARGE), async page => {
+        await no3d(page);
+        await page.evaluate(() => (foundPlain('Aria'), (UI.view = 'game'), draw()));
+        await page.evaluate(() => ((UI.view = 'lobby'), foundTown(), draw()));
+        await page.reload();
+        await started(page);
+        await no3d(page);
+        await page.evaluate(() => (setS(fresh()), draw()));
+        await page.tap('#town');
+        await tap(page, 'skipLines');
+        eq(await step(page), 'choose', 'the choice stays');
+        await page.tap('.op-cast button:nth-child(3)');
+        await tap(page, 'take');
+        await tap(page, 'line');
+        await tap(page, 'gift');
+        eq(await wrong(page), [], 'both buttons fit');
+        await tap(page, 'fight');
+        await page.waitForFunction(() => R?.lesson);
+        await page.tap('#rret');
+        await leave(page);
+        eq(await step(page), 'out', 'past the fight');
+        eq(await page.evaluate(() => S.champs[0].lv), 1, 'nothing gained by it');
+      }),
+
+  'a main character who falls in the street stays dead, and the other four carry on': () =>
+    withPage(flat(), async page => {
+      await no3d(page);
+      await page.evaluate(() => {
+        openingStep();
+        openingChoose();
+        openingTake(4);
+        openingOn();
+        draw();
+      });
+      await page.tap('#town');
+      await tap(page, 'fight');
+      await page.waitForFunction(() => R?.lesson);
+      const name = await page.evaluate(() => R.units[0].name);
+      await page.evaluate(() => {
+        const g = R.gobs[0];
+        g.atk = 1e6;
+        Object.assign(g, { x: R.units[0].x + 20, y: R.units[0].y, tgt: null });
+        g.threat = new Map([[R.units[0], 1e9]]);
+        g.aggro = true;
+        for (let i = 0; i < 4000 && !R.over; i++) raidStep(0.025);
+        raidHud(true);
+      });
+      ok((await page.textContent('#rres')).includes(name), 'their name is said');
+      eq(await wrong(page, '#rres'), [], 'and fits');
+      eq(await page.evaluate(() => allC().map(c => c.star)), [1, 1, 1, 1], 'four are left');
+      await page.tap('#rdone');
+      await leave(page);
+      await page.evaluate(() => draw());
+      eq(await page.evaluate(() => allC().some(c => c.hero)), false, 'the fallen stay dead');
+    }),
+
+  'in 3D the five stand before the portal, the crowd cheers, and the guards hold the street': () =>
+    withPage({ viewport: WIDE, seed: 'opening3d', touch: true }, async page => {
+      await page.evaluate(() => {
+        SET.t3d = true;
+        t3Ensure();
+        openingStep();
+        openingChoose();
+      });
+      await wait3d(page);
+      await page.tap('#town');
+      await page.waitForFunction(() => stageNow()?.figs.length === 5, null, { timeout: 60000 });
+      ok(!(await page.$('.op-cast.flat')), 'figures, not drawn faces');
+      eq(await wrong(page), [], 'the choice fits');
+      await page.tap('.op-cast button:nth-child(1)');
+      await tap(page, 'take');
+      await page.waitForSelector('#opening [data-op=line]', { timeout: 60000 });
+      ok(await page.evaluate(() => crowdSize() > 4), 'a crowd');
+      await tap(page, 'line');
+      await tap(page, 'gift');
+      await tap(page, 'fight');
+      await page.waitForFunction(() => D3 && R?.lesson && D3.figs.has(R.units[0]), null, {
+        timeout: 60000,
+      });
+      const r = await page.evaluate(() => ({
+        guards: R.clones.filter(k => k.guard && D3.figs.has(k)).length,
+        beyond: R.beyond.filter(o => D3.figs.has(o)).length,
+        why: t3Why,
+      }));
+      eq(r, { guards: 2, beyond: 4, why: '' }, 'everyone in the street is drawn');
+    }),
+};

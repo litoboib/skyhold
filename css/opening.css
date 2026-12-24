@@ -54,7 +54,8 @@
 /* Over and under the figures. */
 .op-top {
   position: absolute;
-  z-index: 2;
+  z-index: 5;
+  pointer-events: none;
   top: 0;
   left: 0;
   right: 0;
@@ -72,6 +73,7 @@
   text-shadow: 0 1px 6px #000;
 }
 #opening .op-lobby {
+  pointer-events: auto;
   position: absolute;
   top: calc(var(--st) + 4px);
   right: calc(var(--sr) + 6px);
@@ -393,6 +395,26 @@ body.op-town .fairy {
 }
 #rlesson.in {
   animation: callin 0.4s;
+}
+#raid[data-lesson] .rres {
+  top: auto;
+  bottom: 12px;
+  transform: none;
+  max-width: 620px;
+  margin: 0 auto;
+  background: rgba(18, 13, 20, 0.94);
+  border: 1px solid #a07c43;
+  border-radius: 4px;
+  box-shadow: none;
+  color: #f3e6cf;
+}
+/* (the lesson says what the battle's own notices would) */
+#raid[data-lesson] .rmsg,
+#raid[data-lesson]:has(.rres:not([hidden])) :is(.rwheel, #rdodge) {
+  display: none;
+}
+#raid[data-lesson] .rres h2 {
+  color: #ffd98a;
 }
 #raid[data-lesson='walk'] .rwheel,
 #raid[data-lesson='strike'] .rwheel .rwb:not(.big),

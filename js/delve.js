@@ -491,7 +491,7 @@ export function delveStep(dt) {
   });
   // Monsters waking stop the march, so you choose what happens next.
   const fight = R.gobs.some(g => g.aggro && !g.dead);
-  if (fight && !R.fightWas && R.dest && !R.auto) {
+  if (fight && !R.fightWas && R.dest && !R.auto && R.mode !== 'street') {
     R.dest = null;
     R.lead.home = null;
     raidToast('Ambush! The party halts.');

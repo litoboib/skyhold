@@ -622,7 +622,8 @@ export const TEXT = {
   'open.gift.Mage': 'You came with empty hands. It hums at night. We hoped you would know why.',
   'open.take2': 'Take it',
   'open.guard': 'Guard',
-  'open.street': 'Goblins, one street over! Two of us are holding it. Three would be better.',
+  'open.street':
+    'Goblins, one street over! The paladins guard the king, and the Grand Wizard holds the north gate. We have you.',
   'open.toStreet': 'To the street',
   'open.skipFight': 'Skip the fight',
   'open.out':

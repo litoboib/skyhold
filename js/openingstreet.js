@@ -4,7 +4,7 @@
 // battle like any other (js/raid.js, mode 'street'), but nobody is paid for it and nothing is
 // found. The main character can fall here, as anywhere. Amounts: STREET in js/openingdata.js;
 // how it looks: js/openingview.js.
-import { S, rand, save } from './core.js';
+import { RUN, S, rand, save } from './core.js';
 import { emit } from './hooks.js';
 import { agiOf } from './combat.js';
 import { bury, fellHow, gearHome } from './burial.js';
@@ -181,6 +181,7 @@ export function streetStep(/** @type {number} */ dt) {
 export function streetFinish(/** @type {boolean} */ win) {
   if (!R || R.over) return;
   R.over = true;
+  RUN.busy = false;
   R.won = win;
   R.msgT = 0;
   const dead = bury(

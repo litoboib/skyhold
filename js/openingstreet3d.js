@@ -56,9 +56,9 @@ export function streetBuild(view) {
   if (view.hemi) {
     view.hemi.color.set(0xa9b2ea);
     view.hemi.groundColor.set(0x4a3528);
-    view.hemi.intensity = 1.25;
+    view.hemi.intensity = 1.6;
   }
-  const sun = new THREE.DirectionalLight(0xffb98a, 1.7);
+  const sun = new THREE.DirectionalLight(0xffc094, 2.1);
   gfxLight(sun, 1024);
   Object.assign(sun.shadow.camera, {
     left: -12,
@@ -111,7 +111,7 @@ export function streetBuild(view) {
   view.step = look => {
     const from = view.cam.position,
       to = new THREE.Vector3(look.x, 0.8, look.z),
-      ray = new THREE.Ray(to, from.clone().sub(to).normalize()),
+      ray = new THREE.Raycaster(to, from.clone().sub(to).normalize()).ray,
       hit = new THREE.Vector3();
     for (const w of walls) {
       const hide = !!ray.intersectBox(w.box, hit);

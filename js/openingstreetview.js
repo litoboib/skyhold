@@ -4,7 +4,7 @@
 // these where they show any other battle.
 import { t } from './text.js';
 import { byId, qs } from './dom.js';
-import { S } from './core.js';
+import { RUN, S } from './core.js';
 import { openingOn, playedBefore } from './opening.js';
 import { STREET } from './openingdata.js';
 import { fxOffset } from './fx.js';
@@ -26,7 +26,7 @@ export const streetTop = () =>
 /** Shows the lesson, or puts it away when another battle is on (from raidHud, js/raidscreen.js). */
 export function streetHud(/** @type {boolean} */ full) {
   const raid = byId('raid'),
-    here = R.mode === 'street';
+    here = R.mode === 'street' && !!R.lesson; // (not yet while the battle opens)
   if (!here) {
     delete raid.dataset.lesson;
     return;
@@ -49,7 +49,7 @@ export function streetHud(/** @type {boolean} */ full) {
   }
   el.hidden = !say;
   // Leaving is for those who know the way; the first time there is nowhere to go but on.
-  byId('rret').hidden = !playedBefore();
+  byId('rret').hidden = R.over || !playedBefore();
   if (!R.over || !full) return;
   const name = R.units[0].name,
     box = byId('rres');
@@ -61,6 +61,7 @@ export function streetHud(/** @type {boolean} */ full) {
 export function streetSkip() {
   if (R?.mode !== 'street' || R.over || !S.opening) return;
   openingOn(true);
+  RUN.busy = false;
   raidClose();
 }
 
