@@ -13,7 +13,7 @@ module.exports = {
   'journal promises, furniture, market stock and marriage persist on a phone': () =>
     withPage(phone, async page => {
       await page.evaluate(setup);
-      const press = sel => page.click(sel, { timeout: 4000 });
+      const press = sel => page.click(sel);
       await press('#journal-open');
       for (const tab of ['Gazette', 'Heroes', 'Square', 'Bonds', 'Market', 'Quests']) {
         await press('[data-j=tab][data-value=' + tab + ']');

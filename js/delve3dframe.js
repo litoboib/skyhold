@@ -26,7 +26,7 @@ import {
   slashMark,
   woundMarks,
 } from './hitfx.js';
-import { trickMarks } from './castmarks.js';
+import { bossBar, crowded, trickMarks, urgent } from './castmarks.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
@@ -334,6 +334,22 @@ function d3Marks(x) {
     if (f.k === 'ring') ringMark(x, f);
   });
 }
+// The boss's bar, casts and lit fuses, over everything else. The message at the top would hide those
+// behind it: they show just under it.
+/** @typedef {{ x: number, y: number }} Pt */
+/** @param {CanvasRenderingContext2D} x @param {[any, Pt, Pt][]} last monster, over its head, its keg */
+function urgentMarks(x, last) {
+  const at = byId('rcv').getBoundingClientRect(),
+    said = R.msgT > 0 ? byId('rmsg').getBoundingClientRect() : null,
+    clear = (/** @type {Pt} */ p, /** @type {number} */ up) =>
+      said && p.x + 30 > said.left - at.left && p.x - 30 < said.right - at.left && p.y > 0
+        ? { x: p.x, y: Math.max(p.y, said.bottom - at.top + up) }
+        : p;
+  for (const [g, p, keg] of last.sort((a, b) => a[1].y - b[1].y)) {
+    if (g.boss && g.aggro) bossBar(x, g, clear(p, 6));
+    trickMarks(x, g, clear(p, 26), keg);
+  }
+}
 // Over the screen: health bars, the leader's mark, damage numbers, spells in flight, sparks
 // and blood, and a vignette.
 function d3Overlay(W, H) {
@@ -416,6 +432,9 @@ function d3Overlay(W, H) {
       x.fillText(u.tag, p.x, p.y - 20);
     }
   });
+  const crowd = crowded(),
+    /** @type {[any, {x: number, y: number}, {x: number, y: number}][]} */
+    last = [];
   R.gobs.forEach(g => {
     if (g.dead || g.breach || R.t < g.spawnAt || !d3Vis(g)) return;
     // How tall it stands: Quaternius' monsters ('q-' bodies: goblins, imps) are made half the
@@ -426,10 +445,14 @@ function d3Overlay(W, H) {
       p = scr(g.x, h, g.y);
     shown.push({ o: g, p, foot: scr(g.x, 0, g.y), mid: scr(g.x, h / 2, g.y) });
     if (!p.ok) return;
-    const wide = g.boss ? 40 : 24;
+    const wide = g.boss ? 58 : 24;
     const hurt = g.aggro && g.hp < g.max;
-    if (hurt) bar(p, wide, g.hp / g.max, '#d33');
-    trickMarks(x, g, p, scr(g.x, 1.2, g.y - 6));
+    // What must be seen at once comes last, over the numbers.
+    if (urgent(g) || g.boss) last.push([g, p, scr(g.x, 1.2, g.y - 6)]);
+    else trickMarks(x, g, p, scr(g.x, 1.2, g.y - 6));
+    x.globalAlpha = crowd && !urgent(g) && g !== R.lead?.order?.g ? 0.5 : 1;
+    if (hurt && !g.boss) bar(p, wide, g.hp / g.max, '#d33');
+    x.globalAlpha = 1;
     woundMarks(x, g, hurt ? { x: p.x - wide / 2, y: p.y } : null, scr(g.x, h * 0.45, g.y));
     if (g.taunt > 0) {
       x.font = 'bold 14px sans-serif';
@@ -484,6 +507,7 @@ function d3Overlay(W, H) {
       contractBeacon(x, contract, p.x, p.y, R.t, Math.min(72, Math.max(20, p.y - 24)));
   }
   hitNumbers(x, t => scr(t.x, 1.3, t.y), 13 * (SET.ts || 1));
+  if (last.length) urgentMarks(x, last);
   if (D3.sun) tfxVignette(x, 0, 0, W, H);
   else d3Mood(x, W, H, scr);
 }

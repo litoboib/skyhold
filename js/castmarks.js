@@ -13,6 +13,24 @@ const scatter = (/** @type {number} */ n) => {
   const v = Math.sin(n * 91.7 + 3.1) * 24634.63;
   return v - Math.floor(v);
 };
+/** So many monsters awake that what matters less steps back: their health bars and the numbers on
+ * them (js/hitfx.js), so that a cast, a lit fuse and the boss are seen at once. */
+export const crowded = () => R.gobs.filter(g => !g.dead && g.aggro && R.t >= g.spawnAt).length > 5;
+/** Whether monster g has a sign to answer: its mark goes over everything else. @param {any} g */
+export const urgent = g => !!(g.cast || g.fuse || g.aim);
+/** The boss's health, wider than the others' and framed in gold.
+ * @param {Ctx} x @param {any} g @param {{x: number, y: number}} p */
+export function bossBar(x, g, p, size = 1) {
+  const w = 58 * size,
+    h = 7 * size;
+  x.fillStyle = '#0b0605';
+  x.fillRect(p.x - w / 2 - 2, p.y - 2, w + 4, h + 4);
+  x.fillStyle = '#e2392f';
+  x.fillRect(p.x - w / 2, p.y, w * Math.max(0, g.hp / g.max), h);
+  x.strokeStyle = '#ffcf5a';
+  x.lineWidth = 1.6;
+  x.strokeRect(p.x - w / 2 - 2, p.y - 2, w + 4, h + 4);
+}
 /**
  * Over monster g: p is just above its head, keg where the powder goblin's keg stands on the screen.
  * @param {Ctx} x @param {any} g @param {{x: number, y: number}} p @param {{x: number, y: number}} keg
@@ -33,6 +51,23 @@ export function trickMarks(x, g, p, keg, size = 1) {
     x.strokeStyle = '#f0dcff';
     x.lineWidth = 1.5;
     x.strokeRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
+  }
+  if (g.fuse) {
+    // A dark ball with a rim that burns away: at nothing, it bursts.
+    const all = RAID.fuse.run + RAID.circle.time,
+      q = Math.max(0, Math.min(1, (g.fuse.stop + RAID.circle.time - R.t) / all)),
+      y = p.y - 10 * size;
+    x.fillStyle = '#1a0d08';
+    x.beginPath();
+    x.arc(p.x, y, 9 * size, 0, Math.PI * 2);
+    x.fill();
+    x.strokeStyle = '#ff9a2e';
+    x.lineWidth = 3.5 * size;
+    x.beginPath();
+    x.arc(p.x, y, 9 * size, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2);
+    x.stroke();
+    x.fillStyle = '#fff2b0';
+    star(x, p.x, y, 5 * size);
   }
   if (g.daze > 0) {
     x.fillStyle = '#ffe27a';
