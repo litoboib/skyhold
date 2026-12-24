@@ -153,7 +153,7 @@ export const raidAilMul = (u, eff) =>
 // and no friend can step in front of. Kind 'slam': a red circle, which alone reaches a dashing one.
 export function raidHurtUnit(u, d, from, kind) {
   // (Not a Shoulder Charge, js/classskills.js: whoever runs at a monster can be hit.)
-  if (u.dead || (u.dash && !u.rush && !kind)) return;
+  if (u.dead || (u.dash && !kind)) return;
   u.calm = 0; // in combat (see raidStep)
   if (kind === 'ail') d = Math.max(1, Math.round(d));
   else
@@ -596,6 +596,7 @@ export function raidStep(dt) {
       }
       return;
     }
+    if (u.rush) return; // (js/classskills.js runs them at their monster)
     if (!u.order && u.evadeUntil > R.t) return;
     if (stepOut(u, dt) || gatherUnit(u, dt)) return;
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
