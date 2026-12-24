@@ -510,7 +510,7 @@ function drawnRing(/** @type {any} */ frame) {
   frame.position.y = 1.53;
 }
 
-function portal(/** @type {any} */ model) {
+export function portal(/** @type {any} */ model) {
   const gate = new THREE.Group(),
     frame = new THREE.Group();
   if (model) {

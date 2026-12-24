@@ -75,6 +75,7 @@ export function d3Draw() {
   look.z += (tz - look.z) * k;
   camAim(view.cam, W, H, look, j.x * T3S, j.y * T3S);
   view.cam.updateMatrixWorld();
+  view.step?.(look);
   // Light: the party's lantern, and the nearest torches the party has found.
   const L = al[0],
     lx = L.x * T3S,
@@ -432,6 +433,11 @@ function d3Overlay(W, H) {
       x.fillText('!', p.x, p.y - 10);
     }
   });
+  // The guards of the opening's street.
+  for (const k of R.clones) {
+    const p = scr(k.x, 1.45, k.y);
+    if (k.guard && p.ok) bar(p, 26, k.hp / k.max, '#6fa8e8');
+  }
   // Spells in flight, slashes and claws, heals and puffs.
   R.fx.forEach(f => {
     if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {

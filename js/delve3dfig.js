@@ -463,6 +463,12 @@ function d3OnScreen(f, big = 1) {
   sight.ball.radius = (1.6 + 0.35 * far) * big;
   return sight.eye.intersectsSphere(sight.ball);
 }
+// One of the town's guards: a figure like a champion's, without a champion's ring.
+function d3Guard(k) {
+  const f = d3MakeFig(k, false);
+  f.ring.visible = false;
+  return f;
+}
 export function d3Figures(dt, gdt) {
   have(D3);
   const view = D3;
@@ -516,6 +522,7 @@ export function d3Figures(dt, gdt) {
   R.clones.forEach(k => {
     seen.add(k);
     let f = view.figs.get(k);
+    if (!f && k.guard) view.figs.set(k, (f = d3Guard(k)));
     if (!f) {
       const src = R.units.find(u => u.c) || R.units[0];
       f = d3MakeFig({ ...src, x: k.x, y: k.y }, false);
@@ -530,6 +537,13 @@ export function d3Figures(dt, gdt) {
     d3Pose(k, f, dt, gdt);
     f.g.visible = d3OnScreen(f);
   });
+  // Beyond the opening's barricade: guards and goblins who are only seen (js/openingstreet.js).
+  for (const o of R.beyond || []) {
+    seen.add(o);
+    const f = view.figs.get(o) || (o.guard ? d3Guard(o) : d3MakeFig(o, true));
+    view.figs.set(o, f);
+    d3Pose(o, f, dt, gdt);
+  }
   for (const [o, f] of view.figs)
     if (!seen.has(o)) {
       view.scene.remove(f.g);

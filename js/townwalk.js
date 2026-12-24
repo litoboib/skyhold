@@ -25,6 +25,7 @@ import { folkBack, folkPeople } from './townsfolk.js';
 import { about, hello, talkNext, talkShow } from './talkbox.js';
 import { openJournal } from './journal.js';
 import { strollers, wanderers } from './wander.js';
+import { stageNow } from './openingstage.js';
 
 /**
  * The town walk, or null before it is first shown. you: who you walk as; men: everyone out in
@@ -387,7 +388,7 @@ function twLoop(now) {
   TW.last = now;
   const ins = document.getElementById('inside');
   // If drawing fails, 3D is switched off and the Town shows its map (js/town3d.js).
-  if (!UI.busy && (!ins || ins.hidden) && !document.hidden && !turnShown()) {
+  if (!UI.busy && !stageNow() && (!ins || ins.hidden) && !document.hidden && !turnShown()) {
     t3Safe(() => sqFrame(dt));
     // (Its time starts once it can be read: not while the loading screen lies over it.)
     if (SQ.scene && SQ.loaded >= SQ.loading && TW.note && (TW.note.left -= dt) <= 0) {

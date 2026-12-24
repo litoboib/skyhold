@@ -34,7 +34,7 @@ const fingers = new Map();
 
 // Whether the button shows: only while exploring (the party goes where you send it), and not once
 // it is over (the map would lie on the report).
-export const miniOn = () => !!(R && R.ex && !R.auto && R.fog && !R.over);
+export const miniOn = () => !!(R && R.ex && !R.auto && R.fog && !R.map.lit && !R.over);
 export const miniIsOpen = () => !byId('rmini').hidden;
 
 /** @param {boolean} [open] */

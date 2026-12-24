@@ -26,6 +26,7 @@ import {
   slashMark,
   woundMarks,
 } from './hitfx.js';
+import { beyondDots, guardDot, streetFloor } from './openingstreetview.js';
 import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
@@ -625,7 +626,8 @@ export function raidDraw() {
     dfn = R.map.theme === 'defense',
     town = R.map.theme === 'town';
   // Stone halls (js/delve.js), or the open ground of the town and the old dungeon.
-  if (R.map.rooms) delveFloor(x, ox, oy, V, vh);
+  if (R.map.theme === 'street') streetFloor(x, ox, oy, V, vh);
+  else if (R.map.rooms) delveFloor(x, ox, oy, V, vh);
   else raidGround(x, ox, oy, V, vh, vis);
   // Broken town wall and gate at the south edge.
   if (dun && !R.map.rooms && vis(R.map.w / 2, R.map.h - 20, 300)) {
@@ -834,9 +836,11 @@ export function raidDraw() {
     woundMarks(x, g, hurt ? { x: g.x - 11, y: g.y - r - 6 } : null, g, 0.8);
     x.restore();
   });
+  beyondDots(x);
   // Shadow clones.
   R.clones.forEach(k => {
     if (!vis(k.x, k.y, 30)) return;
+    if (k.guard) return guardDot(x, k);
     x.globalAlpha = k.minion ? 0.85 : 0.55;
     x.fillStyle = hitFlash(k) ? '#fff' : k.minion ? '#4a5a48' : '#3b2d52';
     x.beginPath();

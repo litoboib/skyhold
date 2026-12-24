@@ -18,6 +18,9 @@ export const OPENING = {
   // The tank and the mage have one, which any of these would take away.
   looks: { cut: 7, face: 4, hair: 8, skin: 5 },
   plain: ['Mage', 'tank'],
+  // A man or a woman, rolled too: else it would go by the name, and a new name would change it.
+  // (The healer's own robe and hair go with the usual figure.)
+  frames: ['Assassin', 'Archer'],
 };
 // The fight in the street: guards hold it against goblins, and five of them are the player's.
 export const STREET = {

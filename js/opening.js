@@ -39,6 +39,7 @@ function called({ role, cls }) {
   if (cls) c.cls = cls;
   if (!OPENING.plain.includes(cls || role))
     c.look = Object.fromEntries(Object.entries(OPENING.looks).map(([k, n]) => [k, rnd(n)]));
+  if (cls && OPENING.frames.includes(cls)) c.look = { ...c.look, frame: 1 + rnd(2) };
   addCls(c);
   return c;
 }
