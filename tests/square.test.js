@@ -131,7 +131,10 @@ module.exports = {
         const picker = TW.pickWho && close();
         if (!TW.pickWho) button('pick').click();
         const box = SQ.host.getBoundingClientRect();
+        // No one strolling past to tap instead. (A tap meets whoever the last picture showed, and
+        // now and then someone stands right beside your champion: so a picture without them first.)
         TW.men = [TW.you];
+        sqFrame(0.05);
         sqTap(box.left + box.width / 2, box.top + box.height / 2);
         const ground = !TW.pickWho && byId('tpan').hidden;
         sqGo(
