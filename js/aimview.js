@@ -20,6 +20,7 @@ const AIM = {
 /** The wheel's button b was pressed, and its ring shows (R.pv). @param {PointerEvent} e @param {HTMLElement} b */
 export function aimPress(e, b) {
   const ring = R.pv?.ring;
+  R.aimed = null; // (a new press: its click counts, however soon after a slide)
   if (!b.dataset.ra || !(ring?.arc || ring?.spot)) return;
   R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra, finger: e.pointerId, b };
   // (So that the button goes on hearing a thumb that has left it.)
