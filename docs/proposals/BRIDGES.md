@@ -38,6 +38,8 @@ and 50,000 triangles.
   picture without them, so that cost is easy to miss. Low has no shadows.
 - **Picture memory: about 212 MB.** The guide suggests 96 for Medium and 160 for High. 27 pictures
   of 1024 dots take about 144 of it. One more costs about 5; one of 512 dots costs about 1.3.
+  **Since then (24 December 2026):** packed on the phone as they load (`js/squeeze3d.js`), they take
+  about 76 MB on High, 64 on Medium and 56 on Low, counted the same way.
 - **Our own tests:** all 8 speed and size tests pass. The town perf script gives 79 calls, on the
   upright screen it still uses. The heaviest town model file is under the 400 KB limit.
 - **Frame time:** 50 to 115 thousandths of a second on Low and 110 to 240 on Medium and High

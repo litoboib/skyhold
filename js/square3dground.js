@@ -7,6 +7,7 @@ import { edgeLeft } from './stonebridgeground.js';
 import { outline } from './stonebridgespots.js';
 import { t3DrawnTex } from './town3d.js';
 import { SQ } from './square3d.js';
+import { squeeze } from './squeeze3d.js';
 
 export const lambert = (/** @type {number} */ c, /** @type {any} */ map = null) =>
   new THREE.MeshLambertMaterial({ color: c, map });
@@ -16,8 +17,18 @@ export function solid(geo, mat, shadow = true) {
   m.receiveShadow = true;
   return m;
 }
+// The paving of one ground, `across` wide: the same stones for all of them (one picture in the
+// graphics chip's memory), laid at each ground's own size.
+export function cobbles(across, tint, stones) {
+  const tex = stones.used ? stones.map.clone() : stones.map;
+  stones.used = true;
+  // (a copy does not say it is packed: js/squeeze3d.js)
+  if (stones.map.isCompressedTexture) tex.isCompressedTexture = true;
+  tex.repeat.set(across / 6, across / 6);
+  return lambert(tint, tex);
+}
 // Weathered slate courses. Build once, independently of gameplay randomness.
-export function cobbles(across, tint) {
+export function cobbleStones() {
   const tex = t3DrawnTex(
     512,
     512,
@@ -76,8 +87,7 @@ export function cobbles(across, tint) {
     { sharp: true },
   );
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(across / 6, across / 6);
-  return lambert(tint, tex);
+  return { map: squeeze(tex), used: false };
 }
 
 // The same patch of paving is used all over town. The wash above it follows the
@@ -232,6 +242,7 @@ export function streetWash(scene, radius) {
       .translate(0, T.height + 0.025, 0);
   const wash = solid(
     THREE.mergeGeometries([lower, upper]),
+    // (Not packed, js/squeeze3d.js: a dot of it is as wide as a hand, and packing smears its moss.)
     new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false }),
     false,
   );
@@ -415,7 +426,7 @@ export function squareInlay(scene) {
     },
     { sharp: true },
   );
-  const mat = lambert(0xffffff, tex);
+  const mat = lambert(0xffffff, squeeze(tex, { through: true, once: true }));
   mat.transparent = true;
   mat.depthWrite = false;
   const mosaic = solid(new THREE.CircleGeometry(20, 96), mat, false);

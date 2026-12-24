@@ -12,9 +12,17 @@ import { nightAdd, nightClear } from './square3dnight.js';
 import { placeMatrix, sbPlaces } from './square3dplaces.js';
 import { SQV, SQ, sqFig } from './square3d.js';
 import { KEEPERS, sqKeeper } from './square3dkeepers.js';
-import { lambert, solid, cobbles, streetWash, squareInlay } from './square3dground.js';
+import {
+  lambert,
+  solid,
+  cobbles,
+  cobbleStones,
+  streetWash,
+  squareInlay,
+} from './square3dground.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
+import { squeeze } from './squeeze3d.js';
 import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
@@ -54,9 +62,10 @@ export function sqBuild() {
   sun.shadow.normalBias = 0.02;
   scene.add(hemi, sun, sun.target);
   // The ground, the square's paving and the north terrace (its top, its front and its sides).
-  const ground = solid(new THREE.CircleGeometry(R, 64), cobbles(R * 2, 0xbdbbb6), false);
+  const stones = cobbleStones();
+  const ground = solid(new THREE.CircleGeometry(R, 64), cobbles(R * 2, 0xbdbbb6, stones), false);
   ground.rotation.x = -Math.PI / 2;
-  const square = solid(new THREE.CircleGeometry(20, 64), cobbles(40, 0xdad9d6), false);
+  const square = solid(new THREE.CircleGeometry(20, 64), cobbles(40, 0xdad9d6, stones), false);
   square.rotation.x = -Math.PI / 2;
   square.position.y = 0.01;
   streetWash(scene, R);
@@ -67,7 +76,7 @@ export function sqBuild() {
     deg = Math.PI / 180,
     top = solid(
       new THREE.RingGeometry(T.edge, R, 64, 1, (90 - T.to) * deg, span * deg),
-      cobbles(R * 2, 0xbdbbb6),
+      cobbles(R * 2, 0xbdbbb6, stones),
       false,
     ),
     // As dark as the stone wall that stands before it: paler, it showed through every gap.
@@ -213,13 +222,25 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       SQ.loaded++;
       sqLoadShow();
     };
+  // One model a frame: packing its pictures (js/squeeze3d.js) takes a moment, and many at once would
+  // hold the town's own picture up. (Out of sight a page has no frames: then a tenth of a second.)
+  let queue = Promise.resolve();
+  const turn = () =>
+    (queue = queue.then(
+      () =>
+        new Promise(ok => {
+          requestAnimationFrame(() => ok());
+          setTimeout(ok, 100);
+        }),
+    ));
   // The loading screen waits for each model, but not for ever: one that is late (a slow
   // connection) takes its grey shape's place whenever it comes.
   const fetchIn = (/** @type {string} */ name, /** @type {(g: any) => void} */ put) =>
     Promise.race([
       loader
         .loadAsync(/** @type {string} */ (townUrl(name)))
-        .then((/** @type {any} */ g) => {
+        .then(async (/** @type {any} */ g) => {
+          await turn();
           if (SQ.scene === scene) put(g);
         })
         .catch((/** @type {any} */ e) =>
@@ -233,12 +254,14 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       const tint = fixture ? 1 : PLACES.models[name].tint;
       g.scene.traverse(o => {
         if (!o.isMesh) return;
-        const { map, emissiveMap } = o.material;
-        o.material = new THREE.MeshLambertMaterial({ map });
+        // (The portal and the Barracks are freed and used again, so they keep their pictures' bytes.)
+        const { map, emissiveMap } = o.material,
+          once = !fixture;
+        o.material = new THREE.MeshLambertMaterial({ map: squeeze(map, { once }) });
         o.material.color.setScalar(tint);
         // Its lit windows, dark until dusk (js/square3dnight.js).
         if (emissiveMap) {
-          o.material.emissiveMap = emissiveMap;
+          o.material.emissiveMap = squeeze(emissiveMap, { once });
           o.material.emissive.set(0xffffff);
           o.material.emissiveIntensity = 0;
         }

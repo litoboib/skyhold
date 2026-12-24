@@ -766,6 +766,12 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     14,000 where fewer would bend them, houses 3,600, stalls 3,200, props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
     The town (`js/square3dbuild.js`) shows a loading screen while they download; the single file
     shows grey shapes of the same size in their places.
+  - Each picture is packed for the graphics chip as it comes (`js/squeeze3d.js`), to a quarter of
+    the memory: into ASTC, which nearly every phone made since about 2015 reads. The chip does the
+    packing itself, so there is no decoder and nothing more to download (KTX2 files would be larger
+    than these WebP ones, and need a decoder of some 500 KB). A device without ASTC, as most
+    computers are, uses the pictures unpacked. `tests/budget.test.js` limits the town's total. Do not
+    pack a see-through picture that is stretched wide (the street wear): it smears.
   - A building's file carries a second picture with only its lit windows, for the evening. Where
     they are is measured in `scripts/townwindows.mjs`: add a new building's windows there.
   - Tripo's full downloads have about a million triangles. Shrinking one hundreds of times the
@@ -995,6 +1001,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dbridge.js  Covered bridges between houses: House B's upper floor, cut off and hung over a lane
   square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come
+  squeeze3d.js      Packs pictures to a quarter of the graphics memory, on phones that can read them so
   square3dground.js Its paving, street wear, the square's inlay and the mist at the edge
   square3dlife.js   The square's flower tubs, lamplight and fountain water
   square3dkeepers.js The shopkeepers: who stands where, and their greeting

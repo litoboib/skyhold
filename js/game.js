@@ -109,6 +109,7 @@ import * as m_talkbox from './talkbox.js';
 import * as m_square3dworks from './square3dworks.js';
 import * as m_square3dnight from './square3dnight.js';
 import * as m_shade3d from './shade3d.js';
+import * as m_squeeze3d from './squeeze3d.js';
 import * as m_square3dground from './square3dground.js';
 import * as m_square3dlife from './square3dlife.js';
 import * as m_square3dkeepers from './square3dkeepers.js';
@@ -255,6 +256,7 @@ for (const m of [
   m_square3dworks,
   m_square3dnight,
   m_shade3d,
+  m_squeeze3d,
   m_square3dground,
   m_square3dlife,
   m_square3dkeepers,
