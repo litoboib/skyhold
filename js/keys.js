@@ -150,7 +150,8 @@ function marchTaken(m) {
     (m.walked && m.leader?.dead) ||
     (!!R.mist?.auto && !m.auto) ||
     (R.dest && R.dest !== m.dest && !m.auto) ||
-    R.units.some((u, i) => !u.dead && u.order && u.order !== m.orders[i])
+    // (Those who gather round the leader come along: js/gather.js.)
+    R.units.some((u, i) => !u.dead && u.order && !u.order.gather && u.order !== m.orders[i])
   );
 }
 function marchStep() {
