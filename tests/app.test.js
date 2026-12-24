@@ -199,9 +199,20 @@ module.exports = {
         ok(['1', '2'].includes(await opens()), 'the update breaks off: the kept copy opens');
         site.cut = false;
         eq(await opens(), '3', 'the connection is back');
+        // (once the helper has all of version 3, and nothing else)
+        const idle = await ctx.newPage();
+        await idle.goto(site.url + 'manifest.webmanifest');
+        await idle.evaluate(async () => {
+          await (await navigator.serviceWorker.getRegistration())?.update();
+          for (;;) {
+            const own = (await caches.keys()).filter(k => k.startsWith('skyhold:'));
+            if (own.length === 1 && /:3-\w+$/.test(own[0])) return;
+            await new Promise(ok => setTimeout(ok, 50));
+          }
+        });
         site.version = 4;
         site.art = false;
-        ok(['2', '3'].includes(await opens()), 'its page comes, not its art: the kept copy opens');
+        eq(await opens(), '3', 'its page comes but not its 3D art: the kept copy opens');
         site.art = true;
         eq(await opens(), '4', 'all of it can be had');
       } finally {

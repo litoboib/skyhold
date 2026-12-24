@@ -6,7 +6,7 @@ import { S, have } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { ROWS, CARTS, TERRACE } from './stonebridge.js';
 import { DRAWN, STAIRS, heightAt } from './stonebridgeground.js';
-import { GFX_VIEWS, T3, gfxLight, t3Free } from './town3d.js';
+import { GFX_VIEWS, T3, gfxLight, paceRest, t3Free } from './town3d.js';
 import { homeDetails, streetCargo } from './square3dworks.js';
 import { nightAdd, nightClear } from './square3dnight.js';
 import { placeMatrix, sbPlaces } from './square3dplaces.js';
@@ -320,6 +320,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         .then(async (/** @type {any} */ g) => {
           await turn();
           if (SQ.scene === scene) put(g);
+          paceRest(); // (the wait for it says nothing about the device)
         })
         .catch((/** @type {any} */ e) =>
           console.warn('Town model ' + name + ' failed to load:', e),

@@ -7,7 +7,7 @@ import { UI, ctx2d } from './dom.js';
 import { rigOf, t3RigClips } from './town3dfig.js';
 import { D3 } from './delve3d.js';
 import { I3 } from './inside3d.js';
-import { SQ, SQV } from './square3d.js';
+import { SQV } from './square3d.js';
 import { takeFile } from './square3dbuild.js';
 import { draw } from './ui.js';
 import { SET } from './settings.js';
@@ -240,7 +240,8 @@ const gfx = () => GFX[SET.gfx] || GFX[gfxAuto()];
 // hidden or the quality changed, and any behind the town's loading screen.
 export const GFX_PACE = { frames: 90, slow: 34, long: 250, rest: 20 };
 const pace = { n: 0, sum: 0, worst: 0, rest: GFX_PACE.rest, now: 0, last: 0 };
-const paceRest = () => Object.assign(pace, { n: 0, sum: 0, worst: 0, rest: GFX_PACE.rest });
+/** Starts counting afresh (also as each of the town's models comes in: js/square3dbuild.js). */
+export const paceRest = () => Object.assign(pace, { n: 0, sum: 0, worst: 0, rest: GFX_PACE.rest });
 document.addEventListener('visibilitychange', paceRest);
 export function gfxPace(gap) {
   if (!UI.gfxAdapt || SET.gfx || gfxAuto() === 'low' || gap <= 0) return;
@@ -265,9 +266,7 @@ function pacePass(/** @type {number} */ now, /** @type {number} */ last) {
   if (!again) Object.assign(pace, { now, last });
   // (left for a battle or a room, the town's loading screen stands still, out of sight)
   const up = (/** @type {string} */ id) => document.getElementById(id)?.hidden === false;
-  // (nor do its frames count while more of the town's models come in)
-  const coming = up('sqload') || (!!SQ.scene && SQ.loaded < SQ.loading);
-  if (coming && !UI.busy && !up('inside')) paceRest();
+  if (up('sqload') && !UI.busy && !up('inside')) paceRest();
   if (!again && last) gfxPace(now - last);
 }
 // Battery saver: whether a view's loop should skip this frame. Low quality draws at most 30
