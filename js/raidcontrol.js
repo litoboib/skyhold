@@ -162,6 +162,21 @@ export function raidWheelUnit() {
   if (R.sel && !R.sel.dead) return R.sel;
   return R.ex && !R.auto && R.lead && !R.lead.dead ? R.lead : null;
 }
+// The battle's words and buttons are gone over ten times a second. Writing to the page makes the
+// browser work its looks out anew even when what is written was there already, and a piece of text
+// put in a new one's place makes it look through the whole page: so only what changed is written,
+// into the text that is there.
+/** @param {HTMLElement} el @param {string} words */
+export function raidSay(el, words) {
+  if (el.textContent === words) return;
+  const was = el.firstChild;
+  if (words && was instanceof Text && !was.nextSibling) was.data = words;
+  else el.textContent = words;
+}
+/** @param {HTMLElement} el @param {boolean} hidden */
+export function raidHide(el, hidden) {
+  if (el.hidden !== hidden) el.hidden = hidden;
+}
 // The button wheel of that champion (raidWheelUnit).
 export function raidSelHud() {
   const wh = document.getElementById('rwheel');
@@ -170,7 +185,7 @@ export function raidSelHud() {
   const u = raidWheelUnit();
   // Whoever was aiming fell, or someone else is picked: the next tap is not for their ability.
   if (R.pv && R.pv.u !== u) R.pv = null;
-  wh.hidden = !u;
+  raidHide(wh, !u);
   if (!u) return;
   const ab = raidAbilities(u),
     inv = u.c.inv,
@@ -214,7 +229,6 @@ export function raidSelHud() {
       '--cd',
       (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%',
     );
-    /** @type {HTMLElement} */ (b.querySelector('em')).textContent =
-      w > 0.05 ? w.toFixed(1) + 's' : '';
+    raidSay(/** @type {HTMLElement} */ (b.querySelector('em')), w > 0.05 ? w.toFixed(1) + 's' : '');
   });
 }

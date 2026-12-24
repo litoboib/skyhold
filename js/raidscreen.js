@@ -9,7 +9,15 @@ import { byId, qs, tapRepeats, turnShown } from './dom.js';
 import { famOf } from './combat.js';
 import { bed, exhausted } from './camping.js';
 import { raidCamp, raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
-import { raidPickAlly, raidSelHud, raidSelect, raidTap, raidWheelUnit } from './raidcontrol.js';
+import {
+  raidHide,
+  raidPickAlly,
+  raidSay,
+  raidSelHud,
+  raidSelect,
+  raidTap,
+  raidWheelUnit,
+} from './raidcontrol.js';
 import {
   raidAbilities,
   raidHitNearest,
@@ -456,7 +464,7 @@ function partyHud() {
     }
     raidBadge(qs(el, '.phot'), good);
     raidBadge(qs(el, '.pail'), bad);
-    cast.hidden = !u.cast;
+    raidHide(cast, !u.cast);
     if (u.cast) qs(cast, 'i').style.width = 100 * (1 - u.cast.left / u.cast.full) + '%';
   });
 }
@@ -466,7 +474,7 @@ function partyHud() {
 /** @typedef {{ left: number, title: string, icon: string }} Badge */
 /** @param {HTMLElement} b @param {Badge[]} list */
 function raidBadge(b, list) {
-  b.hidden = !list.length;
+  raidHide(b, !list.length);
   b.classList.toggle('ending', !!list.length && list.every(x => x.left < 3));
   const tl = list.map(x => x.title).join(', ');
   if (b.title === tl) return;
@@ -481,6 +489,15 @@ function raidBadge(b, list) {
   if (src && img.getAttribute('src') !== src) img.src = src;
   qs(b, 'b').textContent = list.length > 1 ? String(list.length) : '';
 }
+// HTML put in an element only when it changed, as raidSay does with words.
+/** @type {WeakMap<HTMLElement, string>} */
+const wrote = new WeakMap();
+/** @param {HTMLElement} el @param {string} html */
+function show(el, html) {
+  if (wrote.get(el) === html) return;
+  wrote.set(el, html);
+  el.innerHTML = html;
+}
 export function raidHud(full) {
   if (!R) return;
   const g = byId;
@@ -490,70 +507,79 @@ export function raidHud(full) {
     .filter(k => R.buff[k] > 0)
     .concat(Object.keys(R.debuff).filter(k => R.debuff[k] > 0));
   const mi = famOf(R.mon).e;
-  g('rtop').innerHTML = R.mist
-    ? mistHud(R)
-    : R.mode === 'defense'
-      ? `<b>${t('raid.hud.break')}</b><span title="${t('raid.hud.coming', { mon: R.mon })}">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="${t('raid.hud.broke')}">🏚️ ${R.breached}</span><span title="${t('raid.hud.waves')}">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
-      : R.mode === 'raid'
-        ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
-        : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`;
+  show(
+    g('rtop'),
+    R.mist
+      ? mistHud(R)
+      : R.mode === 'defense'
+        ? `<b>${t('raid.hud.break')}</b><span title="${t('raid.hud.coming', { mon: R.mon })}">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="${t('raid.hud.broke')}">🏚️ ${R.breached}</span><span title="${t('raid.hud.waves')}">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
+        : R.mode === 'raid'
+          ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
+          : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`,
+  );
   packHud();
   contractHud();
   partyHud();
   miniDraw();
   infoDraw();
   g('rmsg').classList.toggle('town-notice', R.mode === 'raid');
-  g('rmsg').textContent = R.msgT > 0 ? R.msg : '';
+  raidSay(g('rmsg'), R.msgT > 0 ? R.msg : '');
   g('rmsg').classList.toggle('on', R.msgT > 0);
   document.querySelectorAll('[data-rs]').forEach(b => {
     const s = Number(b.dataset.rs);
     b.classList.toggle('on', s === (R.brief ? R0speed() : R.speed));
     // (Only a town defense has them: a dungeon goes at normal speed, and nothing pauses it.)
-    b.hidden = !!R.ex;
+    raidHide(/** @type {HTMLElement} */ (b), !!R.ex);
   });
   const camp = g('rcamp'),
     m = R.mist;
-  camp.hidden = !m;
+  raidHide(camp, !m);
   g('raid').dataset.weather = m?.weather || 'Clear';
   g('raid').classList.toggle('weatherPaused', !R.speed || R.over);
   g('raid').classList.toggle('mistNight', !!m && nightAt(R));
   g('raid').classList.toggle('litCamp', !!m && !!(m.lantern || m.sleepUntil));
   if (m) {
-    camp.textContent = m.sleepUntil
-      ? t('raid.mist.wake', { left: span((m.sleepUntil - R.t) / m.hour) })
-      : t('raid.mist.camp', { n: m.kits || 0 });
+    raidSay(
+      camp,
+      m.sleepUntil
+        ? t('raid.mist.wake', { left: span((m.sleepUntil - R.t) / m.hour) })
+        : t('raid.mist.camp', { n: m.kits || 0 }),
+    );
     camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits && !bed(R));
     camp.title = t('raid.mist.campTip', { n: TRIP.sleep });
     camp.classList.toggle('on', !!m.sleepUntil);
   }
   const auto = g('rauto');
-  auto.hidden = !m;
+  raidHide(auto, !m);
   if (m) {
-    auto.textContent = t(m.auto ? 'trip.auto' : 'trip.byHand');
+    raidSay(auto, t(m.auto ? 'trip.auto' : 'trip.byHand'));
     auto.title = t('trip.autoTip');
     auto.disabled = R.over;
     auto.classList.toggle('on', !!m.auto);
     auto.setAttribute('aria-pressed', String(!!m.auto));
   }
   const dodge = g('rdodge');
-  dodge.hidden = !R.ex || R.auto;
+  raidHide(dodge, !R.ex || R.auto);
   if (!dodge.hidden) {
     const target = dodgeTarget(),
       wait = Math.ceil((target?.readyStep || 0) - R.t);
     dodge.disabled = R.over || !R.speed || wait > 0 || !target;
-    dodge.textContent = wait > 0 ? '↝ ' + wait + 's' : 'Dodge';
+    raidSay(dodge, wait > 0 ? '↝ ' + wait + 's' : 'Dodge');
     dodge.classList.toggle('urgent', dangerZones().length > 0);
     dodge.title = 'Dodge · ' + (target?.name || '');
   }
   g('rret').disabled = R.over;
-  g('rret').textContent = t(
-    m
-      ? 'trip.toTown'
-      : R.mode === 'defense'
-        ? 'raid.fallBack'
-        : R.won
-          ? 'raid.leave'
-          : 'raid.retreat',
+  raidSay(
+    g('rret'),
+    t(
+      m
+        ? 'trip.toTown'
+        : R.mode === 'defense'
+          ? 'raid.fallBack'
+          : R.won
+            ? 'raid.leave'
+            : 'raid.retreat',
+    ),
   );
   g('rret').title = m ? t('trip.toTownTip') : '';
   g('rret').classList.toggle('on', !!R.won);
@@ -636,7 +662,7 @@ function mistHud(r) {
 function contractHud() {
   const box = byId('rcontract');
   const view = R.mist && !R.over ? contractView(R) : null;
-  box.hidden = !view;
+  raidHide(box, !view);
   if (!view) return;
   box.classList.toggle('complete', view.done);
   const title = qs(box, 'b'),
@@ -664,10 +690,10 @@ function contractHud() {
 
 function packHud() {
   const button = byId('rpack');
-  button.hidden = !R.mist || R.over;
+  raidHide(button, !R.mist || R.over);
   if (!button.hidden) {
     const { weight, capacity, heavy } = loadInfo(R);
-    button.textContent = `🎒 ${weight}/${capacity}`;
+    raidSay(button, `🎒 ${weight}/${capacity}`);
     button.title = t(heavy ? 'packui.heavy' : 'packui.title');
     button.classList.toggle('heavy', heavy);
   }
