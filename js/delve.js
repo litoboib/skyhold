@@ -428,8 +428,9 @@ export function delveInit() {
   R.ex = R.mode !== 'defense';
   // Dungeons play at normal speed (no 2× or 4×); only pausing is allowed.
   if (R.ex) R.speed = Math.min(R.speed, 1);
-  // The balance sweeps play by themselves: the old march from room to room, every door open.
-  R.auto = !!flag('skyAuto');
+  // The balance sweeps play by themselves: the old march from room to room, every door open. Never
+  // a trip: that party has a mind of its own (js/tripmind.js), which the march would not listen to.
+  R.auto = !!flag('skyAuto') && !R.mist;
   if (!R.ex) return;
   const m = R.map,
     cols = Math.ceil(m.w / DCELL),
@@ -498,7 +499,7 @@ export function delveStep(dt) {
   if (fight && !R.fightWas && R.dest && !R.auto && R.mode !== 'street') {
     R.dest = null;
     R.lead.home = null;
-    raidToast('Ambush! The party halts.');
+    raidToast(t('raid.ambush'));
   }
   R.fightWas = fight;
   if (!R.auto) trailStep(dt);
@@ -666,9 +667,9 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
     dr = (R.map.doors || []).find(d => !d.open && rdist(d, p) < 36 && delveSeen(d)),
     to = dSnap((ch || dr || p).x, (ch || dr || p).y, true);
   if (things && !ch && !dr) return;
-  if (!to) return raidToast('There is no way there');
+  if (!to) return raidToast(t('raid.noWay'));
   const L = R.lead;
-  if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast('There is no way there');
+  if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast(t('raid.noWay'));
   // In the Mist the party acts by itself until the player steers it.
   if (R.mist) byItself(R, false);
   R.dest = to;

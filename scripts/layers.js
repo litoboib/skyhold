@@ -46,6 +46,7 @@ module.exports = {
     'opening.js',
     'openingstreet.js',
     'pack.js',
+    'potions.js',
     'portal.js',
     'posts.js',
     'wear.js',

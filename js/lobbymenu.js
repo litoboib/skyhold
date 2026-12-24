@@ -50,7 +50,7 @@ export function partyHtml() {
   const row = j =>
     t(slots[j].depth === 0 ? 'lobby.front' : slots[j].depth === last ? 'lobby.rear' : 'lobby.mid');
   const slot = (/** @type {{ c: Champion, loc: string }} */ y, /** @type {number} */ j) =>
-    `<div class="pslot">${(y.c.recoveringUntil || 0) > worldNow() ? `<small>🩹 −8% speed · ${playMinLeft(y.c.recoveringUntil || 0)}m</small>` : ''}${champCard(y, `class="ccard" data-pu="${j}"`, row(j))}<div class="pbar"><button data-pu="${j}" aria-label="${t('lobby.info', { name: y.c.name })}">ⓘ</button><button data-psw="${j}" aria-label="${t('lobby.swap', { name: y.c.name })}" ${UI.busy || !(S.bench || []).length ? 'disabled' : ''}>⇄</button></div></div>`;
+    `<div class="pslot">${(y.c.recoveringUntil || 0) > worldNow() ? `<small>🩹 ${t('lobby.hurt', { n: playMinLeft(y.c.recoveringUntil || 0) })}</small>` : ''}${champCard(y, `class="ccard" data-pu="${j}"`, row(j))}<div class="pbar"><button data-pu="${j}" aria-label="${t('lobby.info', { name: y.c.name })}">ⓘ</button><button data-psw="${j}" aria-label="${t('lobby.swap', { name: y.c.name })}" ${UI.busy || !(S.bench || []).length ? 'disabled' : ''}>⇄</button></div></div>`;
   const party = u.map((y, j) => (y.loc === 'Party' ? slot(y, j) : '')).join(''),
     empty =
       `<div class="pslot"><button class="ccard pempty" data-padd="1" aria-label="${t('units.empty')}">＋</button></div>`.repeat(

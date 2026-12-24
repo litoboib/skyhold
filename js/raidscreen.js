@@ -47,6 +47,8 @@ on('raid:close', () => {
 });
 import { dashHud } from './slidedash.js';
 import { loadInfo } from './pack.js';
+import { POTION } from './gear.js';
+import { potionGone, potionTap } from './potionwheel.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
@@ -269,6 +271,10 @@ export function raidOpen() {
       if (aimed || (peek && (d.ra || d.rb))) return;
       let m = '';
       if (R.pv && R.pv.pick && d.ra !== R.pv.pick) R.pv = null; // another button gives up
+      if (potionTap(u, d)) {
+        if (d.pot) raidToast(t('potion.chosen', { what: POTION[d.pot].n }));
+        return raidHud();
+      }
       if (d.rx === 'hit') m = raidHitNearest(u);
       else if (d.ra) {
         // Cast on an ally (Shield Bubble): the ring stays up until one is tapped; a second tap
@@ -283,7 +289,10 @@ export function raidOpen() {
             m = t('raid.pickAlly');
           }
         } else m = raidCast(u, d.ra);
-      } else if (d.rb) m = raidUseItem(u, +d.rb);
+      } else if (d.rb) {
+        const k = u.c.inv[+d.rb]?.k;
+        m = raidUseItem(u, +d.rb) || (POTION[k] ? potionGone(u, k) : '');
+      }
       if (m) raidToast(m);
       raidHud();
     });
