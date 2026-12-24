@@ -239,10 +239,36 @@ export function skillsHtml(c) {
   const dps = ds.length
     ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${ds.map(id => `<tr><td>${skillPic('d:' + id)} ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: DPS_SKILLS[id].mp })}</span></td></tr>`).join('')}</table>`
     : '';
-  const heal = hs.length
-    ? `<h2 style="margin:4px 0 6px">${t('skills.healing')}</h2><table>${hs.map(id => `<tr><td>${skillPic('h:' + id)} ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: HEAL_SKILLS[id].mp })} · ${t(HEAL_SKILLS[id].type === 'group' ? 'skills.radius' : 'skills.reach', { n: HEAL_SKILLS[id].range || RAID.healRange })}</span></td></tr>`).join('')}</table>`
+  // What their role alone gives them: a tank's three, the healer's Shield Bubble, and the one skill
+  // of an enhancer or a sabotager (as on the wheel in battle: raidAbilities, js/raidorders.js).
+  const own = (
+    /** @type {string} */ id,
+    /** @type {string} */ n,
+    /** @type {string} */ d,
+    mp = 0,
+  ) =>
+    `<tr><td>${skillPic(id)} ${n}</td><td>${d}${mp ? ` <span style="color:var(--mute)">${t('skills.mana', { n: mp })}</span>` : ''}</td></tr>`;
+  const bubble =
+    c.role === 'healer'
+      ? own('b:bubble', t('raid.ab.bubble'), t('raid.ab.bubbleNote'), RAID.bubble.mp)
+      : '';
+  const role =
+    c.role === 'tank'
+      ? own('t:taunt', t('raid.ab.taunt'), t('raid.ab.tauntNote'), RAID.skill.tank.mp) +
+        own('c:sweep', t('raid.ab.sweep'), t('raid.ab.sweepNote')) +
+        own('w:wall', t('raid.tag.shieldWall'), t('raid.ab.wallNote'))
+      : (c.role === 'enhancer' || c.role === 'sabotager') && c.skill
+        ? own('s:' + c.skill, c.skill, DESC[c.skill], RAID.skill.ranged.mp)
+        : '';
+  const roles = role
+    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${role}</table>`
     : '';
+  const heal =
+    hs.length || bubble
+      ? `<h2 style="margin:4px 0 6px">${t('skills.healing')}</h2><table>${bubble}${hs.map(id => `<tr><td>${skillPic('h:' + id)} ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: HEAL_SKILLS[id].mp })} · ${t(HEAL_SKILLS[id].type === 'group' ? 'skills.radius' : 'skills.reach', { n: HEAL_SKILLS[id].range || RAID.healRange })}</span></td></tr>`).join('')}</table>`
+      : '';
   return (
+    roles +
     heal +
     mage +
     dps +

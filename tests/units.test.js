@@ -27,18 +27,28 @@ module.exports = {
         c.dskills = Object.keys(DPS_SKILLS);
         Object.assign(c, { cls: 'Mage', lv: 100 });
         Object.assign(UI, { tab: 'units', ugrid: false, usel: 0, utab: 'skills' });
-        for (const el of Object.keys(MAGE_SPELLS)) {
-          c.el = el;
+        const look = set => {
+          Object.assign(c, set);
           draw();
           document
             .querySelectorAll('#units td .iart')
             .forEach(i => pics.push(i.getAttribute('src')));
-        }
+        };
+        for (const el of Object.keys(MAGE_SPELLS)) look({ role: 'damage', el });
+        look({ role: 'healer' });
+        look({ role: 'tank' });
+        for (const role of ['enhancer', 'sabotager'])
+          for (const skill of SKILLS[role]) look({ role, skill });
         // (a drawing with a slip in it does not load, and this stops with an error)
         for (const src of pics) await Object.assign(new Image(), { src }).decode();
         return [
           new Set(pics).size,
-          c.heals.length + c.dskills.length + Object.values(MAGE_SPELLS).flat().length,
+          // (4: the healer's Shield Bubble and the tank's three)
+          4 +
+            c.heals.length +
+            c.dskills.length +
+            Object.values(MAGE_SPELLS).flat().length +
+            Object.values(SKILLS).flat().length,
         ];
       });
       eq(n[0], n[1], 'different pictures');
