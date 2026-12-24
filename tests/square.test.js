@@ -131,7 +131,10 @@ module.exports = {
         const picker = TW.pickWho && close();
         if (!TW.pickWho) button('pick').click();
         const box = SQ.host.getBoundingClientRect();
+        // No one strolling past to tap instead. (A tap meets whoever the last picture showed, and
+        // now and then someone stands right beside your champion: so a picture without them first.)
         TW.men = [TW.you];
+        sqFrame(0.05);
         sqTap(box.left + box.width / 2, box.top + box.height / 2);
         const ground = !TW.pickWho && byId('tpan').hidden;
         sqGo(
@@ -281,9 +284,64 @@ module.exports = {
       else
         eq(
           [got.loading, got.loaded, got.standIns],
-          [28, 28, 0],
-          'models (and the blacksmith) loaded',
+          [31, 31, 0],
+          'town models, portal, Barracks and both keepers loaded',
         );
+      ok(
+        await page.evaluate(() => !SBP.group.getObjectByName('town-barracks')),
+        'the Barracks is absent until built',
+      );
+      await page.evaluate(() => {
+        S.plots[7] = { k: 'barracks', l: 1, hp: 100, w: [] };
+        draw();
+      });
+      await page.waitForFunction(() => SBP.list.some(p => p.q?.key === 7 && !p.q.empty));
+      if (!process.env.TEST_DIST)
+        await page.waitForFunction(
+          () => ['town-portal', 'town-barracks'].every(name => SBP.group.getObjectByName(name)),
+          null,
+          { timeout: 60000 },
+        );
+      const built = await page.evaluate(() => {
+        const models = ['town-portal', 'town-barracks'].map(name => {
+          const root = SBP.group.getObjectByName(name);
+          if (!root) return 'absent';
+          let textured = false;
+          root.traverse(o => {
+            if (o.isMesh && o.material.map && (name === 'town-portal' || o.material.emissiveMap))
+              textured = true;
+          });
+          return textured ? 'ready' : 'missing texture';
+        });
+        const doors = ['portal', 7, 'wild'].map(key => {
+          const [x, z] = SBP.list.find(p => p.q?.key === key).door;
+          const [endX, endZ] = route(0, 11, x, z).at(-1) || [NaN, NaN];
+          return !blocked(x, z) && Math.hypot(endX - x, endZ - z) < 0.01;
+        });
+        SET.anim = true;
+        const turn = SBP.glow.rotation.z;
+        sbPlacesStep(0.05, SQ.x, 0, SQ.z, SQ.cam);
+        // From the usual camera the glow is seen, not the ring's edge.
+        const [px, pz] = SBP.list.find(p => p.q?.key === 'portal').door;
+        sqStand(px, pz);
+        for (let i = 0; i < 200; i++) sqFrame(0.05);
+        const at = SBP.glow.getWorldPosition(new THREE.Vector3()),
+          out = SBP.glow.getWorldDirection(new THREE.Vector3()),
+          seen = Math.abs(out.dot(SQ.cam.position.clone().sub(at).normalize()));
+        return {
+          seen,
+          models,
+          doors,
+          glow: SBP.glow.rotation.z !== turn && !!SBP.group.getObjectById(SBP.glow.id),
+          solid: blocked(...PLACES.lots[7].slice(0, 2)),
+          house: SBP.fade.length === 1 && SBP.fade[0].mats.length > 0,
+        };
+      });
+      eq(built.models, process.env.TEST_DIST ? ['absent', 'absent'] : ['ready', 'ready'], 'packs');
+      eq(built.doors, [true, true, true], 'paths to the portal, Barracks and guild');
+      ok(built.seen > 0.5, 'the portal is seen from its front: ' + built.seen);
+      ok(built.glow, 'the glow turns in the portal in both editions');
+      ok(built.solid && built.house, 'the Barracks stands on a solid lot in both editions');
       noErrors(page);
     }),
 
@@ -432,8 +490,10 @@ module.exports = {
         eq(await page.evaluate(() => SQ.keepers.length), 0, 'no keepers in the single file');
         return noErrors(page);
       }
+      // Downloads can finish in either order, including after the loading screen closes.
+      await page.waitForFunction(() => SQ.keepers.length === 2, null, { timeout: 60000 });
       const at = await page.evaluate(() => {
-        const p = SQ.keepers[0];
+        const p = SQ.keepers.find(p => p.k.at === 'blacksmith');
         return {
           n: SQ.keepers.length,
           model: p.k.model,
@@ -444,7 +504,7 @@ module.exports = {
           you: new THREE.Box3().setFromObject(SQ.fig.g).getSize(new THREE.Vector3()).y,
         };
       });
-      eq([at.n, at.model, at.idle], [1, 'npc-blacksmith', true], 'the blacksmith stands');
+      eq([at.n, at.model, at.idle], [2, 'npc-blacksmith', true], 'the blacksmith stands');
       ok(
         Math.abs(at.tall - at.you) < 0.15 * at.you,
         'as tall as your champion: ' + JSON.stringify(at),
@@ -456,9 +516,36 @@ module.exports = {
         SQ.path = route(SQ.x, SQ.z, x, z + 3.2);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       }, at);
-      await page.waitForFunction(() => SQ.keepers[0].act.hello.isRunning(), null, {
-        timeout: 15000,
+      await page.waitForFunction(
+        () => SQ.keepers.find(p => p.k.at === 'blacksmith').act.hello.isRunning(),
+        null,
+        { timeout: 15000 },
+      );
+      const guild = await page.evaluate(() => {
+        const p = SQ.keepers.find(p => p.k.at === 'explorers-guild'),
+          [x, z] = SBP.list.find(p => p.q?.key === 'wild').door,
+          height = o => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y;
+        return {
+          clips: [p.act.idle.getClip().name, p.act.hello.getClip().name],
+          idle: p.act.idle.isRunning(),
+          scale: height(p.holder) / height(SQ.fig.g),
+          distance: Math.hypot(p.holder.position.x - x, p.holder.position.z - z),
+          greet: p.k.greet,
+        };
       });
+      eq(guild.clips, ['idle', 'agree'], 'guild master clips');
+      ok(guild.idle && Math.abs(guild.scale - 1) < 0.15, 'guild master stands at champion scale');
+      ok(guild.distance < guild.greet + 0.5, 'guild master can greet at the door');
+      await page.evaluate(() => {
+        const { door } = SBP.list.find(p => p.q?.key === 'wild');
+        SQ.path = route(SQ.x, SQ.z, ...door);
+        for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
+      });
+      await page.waitForFunction(
+        () => SQ.keepers.find(p => p.k.at === 'explorers-guild').act.hello.isRunning(),
+        null,
+        { timeout: 15000 },
+      );
       noErrors(page);
     }),
 
