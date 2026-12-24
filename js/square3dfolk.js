@@ -3,7 +3,7 @@
 // whatever is near you (js/nearby.js), drawn on the flat canvas laid over it (#tcv).
 import { RCOL } from './raid.js';
 import { byId, ctx2d, fitCanvas } from './dom.js';
-import { EMOJI_FONT, rrect } from './interior.js';
+import { EMOJI_FONT, rrect } from './interiordraw.js';
 import { nearMark, nearNow } from './nearby.js';
 import { sbNameFits } from './square3dplaces.js';
 import { heightAt } from './stonebridgeground.js';

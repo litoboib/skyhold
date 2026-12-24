@@ -91,7 +91,13 @@ import * as m_sbmap from './sbmap.js';
 import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
+import * as m_interiorroom from './interiorroom.js';
+import * as m_interiorwalk from './interiorwalk.js';
+import * as m_interiortalk from './interiortalk.js';
+import * as m_interiordraw from './interiordraw.js';
+import * as m_interiorbuild from './interiorbuild.js';
 import * as m_interior from './interior.js';
+import * as m_wishview from './wishview.js';
 import * as m_townwalk from './townwalk.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dplaces from './square3dplaces.js';
@@ -216,7 +222,13 @@ for (const m of [
   m_map,
   m_wander,
   m_wanderview,
+  m_interiorroom,
+  m_interiorwalk,
+  m_interiortalk,
+  m_interiordraw,
+  m_interiorbuild,
   m_interior,
+  m_wishview,
   m_townwalk,
   m_stonebridgeplaces,
   m_square3dplaces,

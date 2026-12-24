@@ -30,7 +30,7 @@ import { inMist, restLeft, trip } from './trip.js';
 import { mistStatus } from './mist.js';
 import { accOf, elInfo } from './combat.js';
 import { matsHtml } from './map.js';
-import { wishHtml } from './interior.js';
+import { wishHtml } from './wishview.js';
 import { heroOf, heroTag } from './hero.js';
 import { figPic, figWhenReady } from './fig3d.js';
 import { taxLine, taxTag } from './taxview.js';

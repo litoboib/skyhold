@@ -954,7 +954,13 @@ js/                 Game code, loaded in this order. Data and rules files never 
   sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
   wander.js         Town wandering (rules): who has free time, hourly finds and meetings
   wanderview.js     Wanderers walking the map's streets, and their panel (and talk) when tapped
-  interior.js       Building interiors: walking inside, chatting, Build mode for furniture
+  interior.js       Building interiors: walking in and out, taps, the panel, each frame
+  interiorroom.js   A building's room in numbers: its size, its furniture and who is inside
+  interiorwalk.js   Ways round the furniture, and where the people inside head for next
+  interiortalk.js   Talking with a champion, inside or in the streets
+  interiorbuild.js  Build mode: placing, moving and storing furniture
+  interiordraw.js   The room drawn flat, without 3D, and small drawing helpers
+  wishview.js       Champion wishes for furniture, shown in Units > Social
   townwalk.js       The town you walk: its places, their panels and what they do, each frame
   townsfolk.js      Who is out in Stonebridge and where they go: errands, shifts, patrols
   townfx.js         Small visual helpers the views share: motion on or off, dark edges, rain and snow
