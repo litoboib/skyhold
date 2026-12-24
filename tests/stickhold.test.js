@@ -472,4 +472,41 @@ module.exports = {
       ok(kept, 'an order to attack stays');
       await touch('touchEnd', thumb);
     }),
+  'every button takes a tap while the other thumb is on the stick, and a disabled one none': () =>
+    withPage(phone, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        summon();
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        R.mist.hunt = R.mist.rollAt = 1e9;
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        byItself(R, false);
+        const c = R.lead;
+        R.mist.contract = { kind: 'rescue', title: 'x', reward: 1, x: c.x, y: c.y, done: false };
+        R.mist.kits = 0;
+        raidHud();
+        window.camps = 0;
+        byId('rcamp').addEventListener('click', () => window.camps++);
+      });
+      const { touch, middle, thumb } = await fingers(page),
+        tap = async q => {
+          const at = [...(await middle(q)), 1];
+          await touch('touchStart', thumb, at);
+          await touch('touchEnd', at);
+        };
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      await tap('#rcamp');
+      await tap('.contractChoices button');
+      await page.waitForFunction(() => R.mist.contract.done, null, { timeout: 10000 });
+      eq(await page.evaluate(() => window.camps), 0, 'camping with no kit');
+      await tap('#rauto');
+      await page.waitForFunction(() => R.mist.auto, null, { timeout: 10000 });
+      await tap('#rret');
+      await page.waitForFunction(() => !R, null, { timeout: 10000 });
+      await touch('touchEnd', thumb);
+    }),
 };

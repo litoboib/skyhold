@@ -143,9 +143,9 @@ function end(/** @type {PointerEvent} */ e) {
   resetStick();
 }
 // A browser makes a click only of a tap by the one finger on the screen. While a thumb is on the
-// battle's stick, another finger's tap on these buttons counts as one too. (Where the browser does
+// battle's stick, another finger's tap on what can be tapped there counts as one too. (Where the browser does
 // send a click as well, it is dropped.)
-const BESIDE = '#raid :is(.rwb, [data-ru], #rdash, #rmapb, #rpack)';
+const BESIDE = '#raid :is(button:not(:disabled), [data-ru], #rinfo)';
 /** @type {{ id: number, on: Element } | null} */
 let second = null;
 let made = { at: -1e9, on: /** @type {Element | null} */ (null) };
