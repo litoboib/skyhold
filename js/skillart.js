@@ -27,7 +27,7 @@ const BOOT = 'M24 6h18v28c4 5 16 6 17 14v8H24z';
 const HOOD = 'M32 4C16 6 10 20 11 34L6 60h52l-5-26C54 20 48 6 32 4z';
 
 // By the ability's id on the wheel (raidAbilities, js/raidorders.js): h: a healing spell, d: a
-// damage dealer's skill, m: a mage's spell, s: an enhancer's or a sabotager's; t:, c: and w: are the
+// damage dealer's skill, m: a mage's spell, s: an enhancer's or a sabotager's; t:, c:, w: and r: are the
 // tank's, b: the healer's Shield Bubble. Each in a box 64 by 64, with the two or three stuffs it is made of (STUFF in itemart.js).
 /** @type {Record<string, [string[], () => string]>} */
 const DRAW = {
@@ -343,6 +343,16 @@ const DRAW = {
       p('M54 24a9 9 0 1 1 0 18a9 9 0 1 1 0-18z', 'b') +
       shine('M4 49c1-3 3-4 5-4M29 12c1-2 3-3 5-3M48 32c1-3 3-4 5-4', 2),
   ],
+  // Blood Thirst: two fangs and the drop they drew.
+  'd:thirst': [
+    ['blood', 'bone', 'shadow'],
+    () =>
+      p('M3 13C18 1 46 1 61 13L57 23C42 14 22 14 7 23z', 'c') +
+      p('M10 16C15 13 20 12 25 13C25 26 22 36 16 43C11 35 9 26 10 16z', 'b') +
+      p('M54 16C49 13 44 12 39 13C39 26 42 36 48 43C53 35 55 26 54 16z', 'b') +
+      p('M32 20C36 32 46 38 46 48a14 14 0 0 1-28 0C18 38 28 32 32 20z') +
+      shine('M24 49c0-5 3-8 5-12', 3),
+  ],
   // Thunderstorm: a black cloud, throwing bolts.
   'm:Thunderstorm': [
     ['light', 'storm'],
@@ -392,6 +402,14 @@ const DRAW = {
         at(32, 34, 0, 1.12)(one + p('M-3 -14h6v8h5v6h-5v9h-6v-9h-5v-6h5z', 'c'))
       );
     },
+  ],
+  // Second Wind: a heart, green again, with a deep breath blowing round it.
+  'r:wind': [
+    ['leaf', 'wind'],
+    () =>
+      at(7, 1, 0, 0.78)(p(HEART) + shine('M14 26c0-6 4-9 8-9', 3)) +
+      band('M3 45C16 52 34 52 49 45C58 40 61 30 54 27C49 25 45 30 49 34', 5, 'b') +
+      band('M12 57C24 61 38 60 48 56', 4, 'b'),
   ],
   // Shield Bash: a round shield driven home, with the blow's star before it.
   'k:bash': [

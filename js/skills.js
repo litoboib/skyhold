@@ -67,7 +67,8 @@ export const SUPPORT_USE = {
   Snare: { mp: 15, cd: 10, time: 8, r: 45, most: 3, aim: 'ground' },
 };
 // The picture (ICONS.buffs in icons.js) on every champion's portrait while an enhancer's skill
-// works on the party; wall: the tank's Shield Wall, on the tank.
+// works on the party; wall: the tank's Shield Wall, on the tank; wind and leech: health of their own
+// coming back (js/selfheal.js).
 export const BUFF_ICON = {
   Vigor: 'shield',
   Fury: 'fury',
@@ -77,6 +78,8 @@ export const BUFF_ICON = {
   Edge: 'edge',
   Pierce: 'pierce',
   wall: 'shield-wall',
+  wind: 'second-wind',
+  leech: 'blood-thirst',
 };
 // Healer spells. Each healer learns their own mix (HEAL_LEARN per star tier), so no two
 // healers are quite alike. To add a spell, add a row using one of the existing types:
@@ -191,6 +194,8 @@ export const HEAL_LEARN = [0, 2, 3, 3, 4, 4, 5];
 //   bleed:  hits one goblin and makes it bleed, taking pow x attack every second for `dur` seconds
 //   cleave: hits every goblin within `range` of the champion for pow x attack (melee)
 //   volley: hits every goblin within `range` of the target for pow x attack (ranged)
+//   leech:  strikes one goblin for hit x attack; for `dur` seconds, pow of the damage their blows do comes back to them as health; on
+//           their own they use it below `at` of their health (js/selfheal.js)
 export const DPS_SKILLS = {
   bleed: {
     n: 'Bleed',
@@ -246,6 +251,18 @@ export const DPS_SKILLS = {
     dur: 4,
     d: 'Arrows rain on one spot for 4 seconds. Best on monsters that cannot run.',
   },
+  thirst: {
+    n: 'Blood Thirst',
+    type: 'leech',
+    for: ['melee'],
+    mp: 35,
+    cd: 15,
+    hit: 1.5,
+    pow: 0.35,
+    dur: 8,
+    at: 0.8,
+    d: 'A vicious blow, then 8 seconds in which 35% of the damage they deal heals them. It keeps this fighter going; it does not protect the party.',
+  },
 };
 // aim: true on any skill or spell that hits `range` round its target: its button can be held and slid
 // to put the area where the player wants it (js/aim.js).
@@ -289,6 +306,24 @@ Object.assign(DPS_SKILLS, {
 Object.assign(DPS_SKILLS, CLASS_SKILLS);
 // How many damage skills a damage dealer knows, by star tier (index = stars).
 export const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
+// What a tank learns, beside the skills every tank has (RAID.skill, wallAt, sweep in
+// js/dungeons.js). star: from which star on (learnTank in js/units.js).
+//   regen: pow of their full health comes back every second for `dur` seconds; on their own they
+//          use it below `at` of their health, in a real fight (js/selfheal.js)
+/** @type {Record<string, { n: string, type: 'regen', star: number, mp: number, cd: number, pow: number, dur: number, at: number, d: string }>} */
+export const TANK_SKILLS = {
+  wind: {
+    n: 'Second Wind',
+    type: 'regen',
+    star: 1,
+    mp: 30,
+    cd: 40,
+    pow: 0.02,
+    dur: 8,
+    at: 0.55,
+    d: 'Brings back 2% of their full health every second for 8 seconds.',
+  },
+};
 // Mage spells, one path per element. A mage walks their own element's path: each spell
 // unlocks at level `lv`. Higher-star mages start further along (MAGE_HEADSTART levels per
 // star above 1). Monster families' element weaknesses (FAMILY in js/monsters.js) apply to every spell.

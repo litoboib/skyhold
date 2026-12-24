@@ -132,7 +132,7 @@ module.exports = {
           const u = help(role, SKILLS[role]);
           R.units.forEach(o => Object.assign(o, { hp: o.max * 0.5, mp: 1000, mmax: 2000 }));
           R.lead = u; // (so that nothing is used but what is tapped)
-          R.units[0].wcd = R.units[0].kcd = 999;
+          R.units[0].wcd = R.units[0].kcd = R.units[0].rcd = 999;
           R.units[1].c.heals = [];
           for (const k of SKILLS[role]) {
             const hp = R.units.map(o => o.hp),
@@ -416,7 +416,7 @@ module.exports = {
             mk('Necro', 'damage', 2, { cls: 'Necromancer', dskills: ['volley', 'barrage'] }),
             mk('Hex', 'sabotager', 4, { skill: 'Hex' }),
           ],
-          skills = c => c.dskills || c.sskills || c.heals || [],
+          skills = c => c.dskills || c.sskills || c.heals || c.tskills || [],
           count = c => (c.skill ? 1 : skills(c).length),
           had = [...champs, ...bench].map(count);
         const open = text => {

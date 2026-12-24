@@ -311,6 +311,38 @@ export function buffMotes(x, u, mid, size = 1) {
   x.globalAlpha = 1;
 }
 
+// While a skill of their own brings health back (js/selfheal.js): a soft glow, green, or red for
+// stolen life, with small crosses rising through it. A gear's few points show only as a number.
+/** @param {Ctx} x @param {any} u @param {{x: number, y: number}} mid */
+export function selfHealGlow(x, u, mid, size = 1) {
+  if (u.dead || !(u.wind || u.leech)) return;
+  const [glow, mote] = u.wind ? ['90,240,150', '#a8ffc4'] : ['255,70,90', '#ff9aa4'],
+    still = !fxOn(),
+    r = (still ? 24 : 24 + 3 * Math.sin(R.t * 5)) * size,
+    left = (u.wind || u.leech).left,
+    soft = x.createRadialGradient(mid.x, mid.y, 0, mid.x, mid.y, r);
+  x.globalAlpha = Math.min(1, left / 0.5);
+  soft.addColorStop(0, `rgba(${glow},.34)`);
+  soft.addColorStop(0.6, `rgba(${glow},.16)`);
+  soft.addColorStop(1, `rgba(${glow},0)`);
+  x.fillStyle = soft;
+  x.fillRect(mid.x - r, mid.y - r, r * 2, r * 2);
+  if (!still) {
+    x.fillStyle = mote;
+    for (let i = 0; i < 3; i++) {
+      const at = R.t * 0.9 + i / 3,
+        age = at % 1,
+        px = mid.x + (scatter(Math.floor(at) * 3 + i) - 0.5) * 32 * size,
+        py = mid.y + (16 - age * 34) * size,
+        w = 1.6 * size;
+      x.globalAlpha = Math.sin(age * Math.PI) * 0.85;
+      x.fillRect(px - w * 1.5, py - w / 2, w * 3, w);
+      x.fillRect(px - w / 2, py - w * 1.5, w, w * 3);
+    }
+  }
+  x.globalAlpha = 1;
+}
+
 // ---------- on the ground ----------
 // Cracks running out from the middle: n of them, as far as r, each narrowing to a point.
 function cracks(

@@ -326,6 +326,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills. Each class learns its own (`for`); the Shoulder
   Charge, Grit, Finish, Pinning Arrow, Long Shot, Blink, Repel, Raise, Bone Burst, Grave Hands and
   Wither Touch are in `js/classtables.js` (`CLASS_SKILLS`), what they do in `js/classskills.js`
+- `TANK_SKILLS`: what a tank learns beside Taunt, Sweeping Slash, Shield Bash and Shield Wall, and from which
+  star: Second Wind. Tanks from older saves learn it with their next star
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path. One thing only each does:
   fire leaves the ground burning (`ground`), water slows, earth dazes (`daze`), wind moves monsters
   (`push`, `pull`), lightning jumps
@@ -337,7 +339,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `BASES`: the named item types each kind drops as: swords, maces, staves, greataxes;
   bucklers and tower shields; robes, leather, chain and plate for every armor slot; talismans,
   rings, bracers and belts. A type can change its kind's stats; armor types have a weight
-  (light, medium or heavy)
+  (light, medium or heavy). The Ring, Pendant and Belt of renewal have `regen`: health that comes
+  back every 5 seconds (`GEAR_REGEN`), fights included. Only the strongest piece worn works
 - `WIELD`: the weapon groups and armor weights each class or role can use, who dual wields,
   and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
   Champions from older saves who had no weapon get theirs once
@@ -461,7 +464,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
   others step out by themselves, a little late, so a slow one is sometimes caught.
 - **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
-  tank's fourth skill), Shadow Step and Spark break it if they land in time; their buttons pulse
+  tank has it), Shadow Step and Spark break it if they land in time; their buttons pulse
   while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
 - **The goblin shaman** chants, and then the goblins round it hit 30% harder for 8 seconds: break
   the chant or kill it first. **The powder goblin** lights its keg, runs at you and bursts after 3
@@ -495,7 +498,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
   the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
   coming back; a black circle has no skill learned for it yet) and their first potion above. A fifth
-  ability and other bag items go in a row beside the wheel (RAID.wheel).
+  ability and other bag items go in a row beside the wheel (RAID.wheel): for a tank with Second Wind
+  that is Shield Wall.
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
     they face), and walks on if the stick is still held. Blocked, they go as far as is free, or slip along the
@@ -507,6 +511,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
     and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
     nearest monster. Only by hand: the tank's own fighting does not use it.
+  - **Tank: 💚 Second Wind** (`TANK_SKILLS`): 2% of their full health comes back every second for 8
+    seconds. 30 mana, 40 second cooldown. On their own, tanks use it below 55% of their health and
+    only in a real fight.
+  - **Brawler or Assassin: 🩸 Blood Thirst**, one of the skills they may know (`DPS_SKILLS`): a
+    blow of 1.5 times their attack, and for 8 seconds 35% of the damage their blows do comes back to them as health. 35 mana, 15 second
+    cooldown. It keeps the fighter going; measured, it does not make the party safer. While either works, the champion glows (green, or red) and their portrait shows it.
   - **Healer: 💠 Shield Bubble** (RAID.bubble): tap the bubble and a ring shows round the healer;
     tap an ally inside it (on the map or their portrait) to wrap them in a faint bubble that
     soaks damage (30% of their max health) for 5 seconds. 25 mana, 10 second cooldown. Tap the
@@ -531,7 +541,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   at half health, heal over time at three quarters; `RAID.healAt`), rather than topping up a
   scratch.
 - **Health and mana** never come back by themselves in combat: health only from a healer's
-  spells and potions, mana only from a mana tonic. A champion is out of combat once they have
+  spells, potions and what a champion's own class skill or worn gear gives (`js/selfheal.js`),
+  mana only from a mana tonic. A champion is out of combat once they have
   gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit, being a monster's
   target or standing within an awake monster's attack range; then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
 - **Packs**: a room's monsters stand in packs of random size (1 to 6) spread across it. A monster that notices the
@@ -907,7 +918,7 @@ groups (one folder each):
     `js/skills.js`; stand-in pictures): `fury` a flame, `haste` a lightning bolt, `ward` a blue
     shield, `focus` an eye, `edge` a gleaming blade, `pierce` an arrow through armor, `shield` a
     glowing bubble (Vigor's shield, until it is used up; also a Shield Bubble while it lasts). `shield-wall`: a tower shield, on a
-    tank while their Shield Wall lasts.
+    tank while their Shield Wall lasts. `second-wind` and `blood-thirst`: while that skill works.
 - **Debuffs** (`debuffs/`, `ICONS.debuffs`): something harmful on a champion, shown on the
   **left** of their portrait, outlined **red**. An ailment names it as `icon` (`AILMENTS` in
   `js/monsters.js`).
@@ -1071,6 +1082,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   classskillart.js  Their pictures
   relearn.js        Rules: which skills a class can learn; an old save's champions trade, once, a skill that
                     left their class
+  selfheal.js       Health of their own in a fight: Second Wind, Blood Thirst, regenerating gear
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects

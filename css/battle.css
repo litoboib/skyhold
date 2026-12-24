@@ -586,7 +586,7 @@
 .rmore {
   position: absolute;
   right: 100%;
-  bottom: 62px;
+  bottom: 50px; /* (higher, it touches the message of a town's defense) */
   display: flex;
   gap: 5px;
   max-width: 140px;

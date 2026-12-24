@@ -4,7 +4,7 @@
 // slot to take it off, a piece in the bag or stash to read about it and equip, give or store it.
 // The rules are inventory.js's; the figure is fig3d.js's; the pictures of gear are itemart.js's.
 import { t } from './text.js';
-import { ARMOR_WT, CONSUMABLE, GRADE, SLOTS } from './gear.js';
+import { ARMOR_WT, CONSUMABLE, GEAR_REGEN, GRADE, SLOTS } from './gear.js';
 import { RI, ROLE } from './champions.js';
 import { S } from './core.js';
 import { durability, repairCost, townRepair } from './wear.js';
@@ -20,13 +20,16 @@ import {
   bagCount,
   baseOf,
   ensureInv,
+  eqBonus,
   equip,
   fromStash,
+  gradeName,
   gearOf,
   gradeOf,
   isCon,
   itemIcon,
   itemName,
+  itemStats,
   itemSub,
   packPotion,
   potionsMost,
@@ -37,6 +40,7 @@ import {
   two,
   unequip,
   useWhy,
+  wornFor,
 } from './inventory.js';
 import { figLater, figMount } from './fig3d.js';
 import { flatFace } from './flatface.js';
@@ -152,8 +156,9 @@ export function dollPage(who, at, right) {
       })
       .join(''),
     col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');
-  const { hp, atk, def } = stats(c);
-  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || (c.sskills || []).join(', ') || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
+  const { hp, atk, def } = stats(c),
+    regen = eqBonus(c).regen;
+  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || (c.sskills || []).join(', ') || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}${regen ? ' · ' + t('inv.regenStat', { n: '+' + regen, s: GEAR_REGEN.every }) : ''}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
 }
 /** Champion c's live figure on such a page, in place of the picture. */
 export function dollFigure(/** @type {HTMLElement} */ el, /** @type {Champion} */ c) {
@@ -235,10 +240,11 @@ export const invActs = (/** @type {Champion} */ c) =>
 // The picked piece, what can be done with it, and what the last tap did ('' when there is neither).
 function pickedActs(/** @type {Champion} */ c) {
   const it = UI.isel
-    ? UI.isel.src === 'inv'
-      ? (c.inv || [])[UI.isel.i]
-      : S.stash[UI.isel.i]
-    : null;
+      ? UI.isel.src === 'inv'
+        ? (c.inv || [])[UI.isel.i]
+        : S.stash[UI.isel.i]
+      : null,
+    worn = wornFor(c, it);
   return `${
     it
       ? itemLine(it, c) +
@@ -252,7 +258,9 @@ function pickedActs(/** @type {Champion} */ c) {
               : `<button class="cta" id="eq">${t('inv.equip')}</button>`) +
             `<button class="cta" id="st2">${t('inv.toStash')}</button>`
           : `<button class="cta" id="gv">${t('inv.give', { name: c.name })}</button>`) +
-        '</div>'
+        '</div>' +
+        (!isCon(it) && itemStats(it).regen ? invHint(t('inv.regenOne')) : '') +
+        (worn ? invHint(t('inv.insteadOf', { name: gradeName(worn), stats: statTxt(worn) })) : '')
       : ''
   }${UI.imsg ? invHint(UI.imsg) : ''}`;
 }

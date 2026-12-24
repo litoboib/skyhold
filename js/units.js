@@ -26,6 +26,7 @@ import {
 } from './champions.js';
 import {
   DPS_LEARN,
+  TANK_SKILLS,
   HEAL_LEARN,
   HEAL_SKILLS,
   MAGE_HEADSTART,
@@ -160,6 +161,7 @@ export function addCls(c) {
   if (c.rs == null) c.rs = 35 + rnd(31) + c.star * 3;
   if (c.role === 'damage' && !c.dskills) c.dskills = pickDps(c);
   if (SKILLS[c.role] && !c.sskills) learnSupport(c);
+  if (c.role === 'tank' && !c.tskills) learnTank(c);
   // Their 3D model, kept for good (also given to champions from before it existed).
   const models = MODELS[c.cls || ''] || MODELS[c.role];
   if (!c.model && models) c.model = byName(c.name, models);
@@ -181,6 +183,14 @@ export function magePath(c) {
   if (!path) return [];
   const eff = (c.lv || 1) + (c.star - 1) * MAGE_HEADSTART;
   return path.map(sp => ({ ...sp, known: eff >= sp.lv }));
+}
+// A tank learns what their stars allow (TANK_SKILLS): on being summoned and on gaining a star.
+/** @param {Champion} c */
+function learnTank(c) {
+  const has = c.tskills || [];
+  c.tskills = Object.keys(TANK_SKILLS).filter(
+    id => has.includes(id) || c.star >= TANK_SKILLS[id].star,
+  );
 }
 // Picks a damage dealer's own random skills, from those of their class.
 /** @param {Champion} c */
@@ -363,6 +373,7 @@ export function tryPromote(c) {
   } else {
     c.born = c.born ?? c.star;
     c.star++;
+    if (c.role === 'tank') learnTank(c);
     c.rs = Math.min(100, (c.rs ?? 50) + 10);
     msg = t('promo.success', { name: c.name, star: c.star });
     if (SKILLS[c.role]) {
