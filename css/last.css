@@ -197,18 +197,8 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
 :root {
   --rail: 84px;
   /* The screen's height, less what the phone keeps at its edges (base.css). */
+  /* (--warn is the room the save warning takes above the screen: js/main.js.) */
   --full: calc(100dvh - var(--st) - var(--sb) - var(--warn, 0px));
-}
-body {
-  max-width: none;
-  padding: 0;
-}
-/* (--warn is the room the save warning takes above the screen: js/main.js.) */
-#lobby {
-  height: var(--full);
-  min-height: 0;
-  border-radius: 0;
-  border: 0;
 }
 #game:not([hidden]) {
   display: block;
@@ -359,69 +349,11 @@ body {
   inset: var(--st) var(--sr) var(--sb) var(--sl);
   box-shadow: 0 0 0 80px #15110e;
 }
-/* The lobby sideways: the name on the right over the town, the guide and the Town button on the
-   left, the menu along the bottom. */
-#lobby .lfairy {
-  right: auto;
-  width: min(48%, 420px);
-  top: 100px;
-  bottom: auto;
-}
-#lobby .lb {
-  width: min(48%, 320px);
-}
-#lobby .lfairy .fi {
-  margin-top: 3px; /* clear of the line above with larger text */
-}
-/* Word about the saved town comes before the guide's tips, which have no room beside it. */
-#lobby .lnote:not([hidden]) ~ .lfairy {
-  display: none;
-}
-@media (max-height: 460px) {
-  body:has(#save-warning:not([hidden])) #lobby .lfairy {
-    display: none;
-  }
-  /* Larger text: the guide's longest tips still end above the Town button. */
-  #lobby #lsay {
-    line-height: calc(1.4 - (var(--ts, 1) - 1) / 3);
-  }
-  #lobby .lb {
-    padding: calc(16px - 20px * (var(--ts, 1) - 1)) 14px;
-  }
-  #lobby .lb .le {
-    font-size: 30px;
-  }
-}
 /* Rooms use the whole width too. */
 #inside .iwrap {
   max-width: none;
 }
 @media (max-height: 380px) {
-  #lobby .lfairy {
-    width: 58%;
-    top: 92px;
-  }
-  #lobby #lsay {
-    font-size: calc(13px * var(--ts, 1));
-    padding: 7px 10px;
-  }
-  #lobby .lb {
-    bottom: 76px;
-    padding: 10px 14px;
-  }
-  /* (Its words stay on one line each beside a notch, at the largest text too.) */
-  #lobby .lnew {
-    bottom: 76px;
-  }
-  #lobby #lnew {
-    padding: 4px 6px;
-    font-size: calc(12px * var(--ts, 1));
-  }
-  /* (Room to spare: the phone's own letters, seen until the game's have loaded, are wider.) */
-  #lobby #lnew b {
-    font-size: calc(12.5px * var(--ts, 1));
-    white-space: nowrap;
-  }
   /* The end of the game: its button shows without scrolling, larger text or not. */
   #lost {
     padding: 8px 20px;
@@ -435,12 +367,6 @@ body {
   }
   #lost h2 {
     margin: 0 0 6px;
-  }
-  #lobby .lb .le {
-    line-height: 1.3;
-  }
-  #lobby #lsay {
-    line-height: 1.3;
   }
 }
 /* Battle messages stay between the stick and the skills, and beside a monster's card
@@ -471,33 +397,6 @@ body {
   padding: 4px 6px;
   font-size: calc(12px * var(--ts, 1));
   line-height: 1.2;
-}
-/* The journal sideways: its title and tabs in a column on the left, the page on the right. */
-@media (min-width: 600px) {
-  #journal {
-    width: min(100vw - 2 * max(12px, var(--sl), var(--sr)), 860px);
-    height: min(94dvh, 600px);
-  }
-  #journal[open] {
-    flex-direction: row;
-  }
-  #journal header {
-    flex: 0 0 min(34%, 240px);
-    overflow-y: auto;
-    border-bottom: 0;
-    border-right: 1px solid #be965966;
-    padding: 10px;
-  }
-  #journal h2 {
-    font-size: 1.4em;
-  }
-  #journal nav {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  #journal main {
-    flex: 1;
-    min-width: 0;
-  }
 }
 /* Skyhold is played sideways: a touch phone held upright is asked to turn. (The installed app
    opens sideways by itself: its manifest asks for landscape.) */

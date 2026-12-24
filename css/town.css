@@ -573,17 +573,3 @@ button.skc {
 [hidden] {
   display: none !important;
 }
-.lsb {
-  position: absolute;
-  right: 12px;
-  bottom: 84px;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: 2px solid var(--hudl);
-  background: var(--hud);
-  color: var(--hudt);
-  font-size: calc(28px * var(--ts, 1));
-  line-height: 1;
-  cursor: pointer;
-}

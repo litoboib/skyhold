@@ -1,12 +1,10 @@
 /* The lobby (first screen), save slots, grade letters and the dialogue boxes. (The files in css/ load in the order index.html lists them.) */
+/* The title screen: dark stone, bronze and gold (the settings box keeps the game's own look). */
 #lobby {
   position: relative;
-  height: min(78vh, 640px);
-  min-height: 520px;
-  border-radius: 18px;
+  height: var(--full);
   overflow: hidden;
-  background: linear-gradient(var(--sky1), var(--sky2));
-  border: 1px solid var(--line);
+  background: #0d0f1a;
 }
 .ltop {
   position: absolute;
@@ -19,8 +17,9 @@
   z-index: 2;
 }
 .lchip {
-  background: var(--panel);
-  border: 1px solid var(--line);
+  background: #15111aeb;
+  border: 1px solid #86683a;
+  color: #f3e4c3;
   border-radius: 12px;
   padding: 6px 10px;
   font-size: calc(14px * var(--ts, 1));
@@ -28,16 +27,19 @@
   gap: 10px;
   align-items: center;
 }
+#lres {
+  margin-left: auto;
+}
 .lbadge {
   position: absolute;
   top: 56px;
   left: 10px;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  background: #15111aeb;
+  border: 1px solid #86683a;
   border-radius: 10px;
   padding: 5px 10px;
   font-size: calc(12.5px * var(--ts, 1));
-  color: var(--mute);
+  color: #f3e4c3;
   z-index: 2;
 }
 .lnote {
@@ -45,12 +47,12 @@
   top: 92px;
   left: 10px;
   right: 10px;
-  background: #fff4e0;
+  background: #2e1d0f;
   border: 1px solid #e0a040;
   border-radius: 10px;
   padding: 8px 12px;
   font-size: calc(13.5px * var(--ts, 1));
-  color: #5a3a10;
+  color: #ffe3b3;
   z-index: 3;
 }
 /* The backdrop: Stonebridge at dusk (the picture is in index.html), with mist drifting over it. */
@@ -143,25 +145,36 @@ body.newer #lobby .lnote ~ #brand {
   top: 8px;
   font-size: clamp(38px, 7vw, 68px);
 }
+/* The guide and the Town button on the left, the menu along the bottom. */
 .lfairy {
   position: absolute;
   left: 12px;
-  right: 12px;
-  bottom: 168px;
+  top: 100px;
+  width: min(48%, 420px);
   display: flex;
   gap: 10px;
   align-items: flex-start;
+}
+.lfairy .fi {
+  margin-top: 3px; /* clear of the line above with larger text */
+}
+/* Word about the saved town comes before the guide's tips, which have no room beside it. */
+#lobby .lnote:not([hidden]) ~ .lfairy {
+  display: none;
 }
 .lb {
   position: absolute;
   left: 12px;
   bottom: 84px;
-  width: 46%;
+  width: min(48%, 320px);
   min-width: 150px;
-  background: var(--acc);
-  color: #fff;
-  border: 0;
-  border-radius: 16px;
+  background: linear-gradient(#93391f, #571a12 60%, #3d100d);
+  color: #ffedc6;
+  border: 2px solid #d8a850;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 2px #2a0c08,
+    0 4px 18px #000a;
   padding: 16px 14px;
   font: inherit;
   font-weight: 700;
@@ -171,8 +184,18 @@ body.newer #lobby .lnote ~ #brand {
   gap: 10px;
   cursor: pointer;
 }
+.lb span:not(.le) {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-size: 1.2em;
+  line-height: 1.1;
+}
+/* (The Mist button sits right above, with larger text too: js/tripview.js.) */
 .lb .le {
   font-size: calc(30px * var(--ts, 1));
+  line-height: 1.1;
+}
+.lb:disabled {
+  opacity: 0.6;
 }
 /* (The Lobby tab has the same dot while the start screen offers a new version: js/newest.js.) */
 #tl {
@@ -193,14 +216,14 @@ body.newer #lobby .lnote ~ #brand {
   justify-content: center;
   gap: 2px;
   min-height: 56px;
-  background: var(--panel);
-  color: var(--ink);
-  border: 2px solid var(--acc);
-  border-radius: 16px;
+  background: linear-gradient(#4a3826, #1d1614);
+  color: #ffe3b3;
+  border: 2px solid #c79a4e;
+  border-radius: 8px;
   padding: 4px 14px;
   font: inherit;
   font-size: calc(13px * var(--ts, 1));
-  line-height: 1.25;
+  line-height: 1.1; /* as the Town button's: no taller than it, with larger text too */
   text-align: left;
   cursor: pointer;
 }
@@ -217,6 +240,10 @@ body.newer #lobby .lnote ~ #brand {
   border-radius: 50%;
   background: var(--bad);
   border: 2px solid var(--panel);
+}
+.lb i {
+  background: #ffd257;
+  border-color: #2a0c08;
 }
 .slots {
   display: grid;
@@ -300,6 +327,11 @@ body.newer #lobby .lnote ~ #brand {
   line-height: 1.4;
   flex: 1;
 }
+#lsay {
+  background: #15111aeb;
+  border-color: #86683a;
+  color: #f3e4c3;
+}
 /* The lobby's menu bar along the bottom (js/lobbymenu.js): Champions, Party, Inventory, Recruit. */
 .lnav {
   position: absolute;
@@ -308,15 +340,15 @@ body.newer #lobby .lnote ~ #brand {
   bottom: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--hud);
-  border-top: 2px solid var(--hudl);
+  background: linear-gradient(#2d2322, #120d10);
+  border-top: 2px solid #b48743;
   z-index: 2;
 }
 .lnav button {
   min-height: 64px;
   border: 0;
   background: none;
-  color: var(--hudt);
+  color: #f6e3b8;
   font: inherit;
   font-weight: 700;
   font-size: calc(12.5px * var(--ts, 1));
@@ -328,6 +360,9 @@ body.newer #lobby .lnote ~ #brand {
   cursor: pointer;
   min-width: 0;
 }
+.lnav button + button {
+  border-left: 1px solid #6b51304d;
+}
 .lnav button:active {
   background: rgba(255, 255, 255, 0.1);
 }
@@ -338,6 +373,69 @@ body.newer #lobby .lnote ~ #brand {
 .lnav .le {
   font-size: calc(24px * var(--ts, 1));
   line-height: 1;
+}
+/* The gear: Settings. */
+.lsb {
+  position: absolute;
+  right: 12px;
+  bottom: 84px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid #c79a4e;
+  background: linear-gradient(#4a3826, #1d1614);
+  color: var(--hudt);
+  font-size: calc(28px * var(--ts, 1));
+  line-height: 1;
+  cursor: pointer;
+}
+@media (max-height: 460px) {
+  body:has(#save-warning:not([hidden])) #lobby .lfairy {
+    display: none;
+  }
+  /* Larger text: the guide's longest tips still end above the Town button. */
+  #lobby #lsay {
+    line-height: calc(1.4 - (var(--ts, 1) - 1) / 3);
+  }
+  #lobby .lb {
+    padding: calc(16px - 20px * (var(--ts, 1) - 1)) 14px;
+  }
+  #lobby .lb .le {
+    font-size: 30px;
+  }
+}
+@media (max-height: 380px) {
+  #lobby .lfairy {
+    width: 58%;
+    top: 92px;
+  }
+  #lobby #lsay {
+    font-size: calc(13px * var(--ts, 1));
+    padding: 7px 10px;
+  }
+  #lobby .lb {
+    bottom: 76px;
+    padding: 10px 14px;
+  }
+  /* (Its words stay on one line each beside a notch, at the largest text too.) */
+  #lobby .lnew {
+    bottom: 76px;
+  }
+  #lobby #lnew {
+    padding: 4px 6px;
+    font-size: calc(12px * var(--ts, 1));
+  }
+  /* (Room to spare: the phone's own letters, seen until the game's have loaded, are wider.) */
+  #lobby #lnew b {
+    font-size: calc(12.5px * var(--ts, 1));
+    white-space: nowrap;
+  }
+  #lobby .lb .le {
+    line-height: 1.3;
+  }
+  #lobby #lsay {
+    line-height: 1.3;
+  }
 }
 /* Notes on the menu's screens, and the Recruit screen's dark panel (like the town's). */
 .mnote {
@@ -353,9 +451,6 @@ body.newer #lobby .lnote ~ #brand {
   padding: 12px;
 }
 #journal-open {
-  background: linear-gradient(#624830, #33261e);
-  color: #ffdfa2;
-  border-color: #d6ad68;
   min-height: 40px;
   font-weight: 700;
   cursor: pointer;
@@ -486,6 +581,33 @@ body.newer #lobby .lnote ~ #brand {
   padding: 8px 0;
   border-top: 1px solid #ffffff22;
 }
+/* The journal sideways: its title and tabs in a column on the left, the page on the right. */
+@media (min-width: 600px) {
+  #journal {
+    width: min(100vw - 2 * max(12px, var(--sl), var(--sr)), 860px);
+    height: min(94dvh, 600px);
+  }
+  #journal[open] {
+    flex-direction: row;
+  }
+  #journal header {
+    flex: 0 0 min(34%, 240px);
+    overflow-y: auto;
+    border-bottom: 0;
+    border-right: 1px solid #be965966;
+    padding: 10px;
+  }
+  #journal h2 {
+    font-size: 1.4em;
+  }
+  #journal nav {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #journal main {
+    flex: 1;
+    min-width: 0;
+  }
+}
 @media (max-width: 400px) {
   #lobby .lchip {
     font-size: 12px;
@@ -497,67 +619,4 @@ body.newer #lobby .lnote ~ #brand {
 /* A town saved by a newer version (js/newest.js): the start screen only says so and gets it. */
 body.newer :is(#town, #lres, #lbreak, .lfairy, .lnav, #reset) {
   display: none;
-}
-.lb:disabled {
-  opacity: 0.6;
-}
-
-/* The title screen's own look: dark stone, bronze and gold (the settings box keeps the game's). */
-#lobby {
-  background: #0d0f1a;
-}
-#lobby #lres {
-  margin-left: auto;
-}
-#lobby :is(.lchip, .lbadge, #lsay) {
-  background: #15111aeb;
-  border-color: #86683a;
-  color: #f3e4c3;
-}
-#lobby .lnote {
-  background: #2e1d0f;
-  color: #ffe3b3;
-}
-#lobby .lb {
-  background: linear-gradient(#93391f, #571a12 60%, #3d100d);
-  border: 2px solid #d8a850;
-  border-radius: 8px;
-  color: #ffedc6;
-  box-shadow:
-    inset 0 0 0 2px #2a0c08,
-    0 4px 18px #000a;
-}
-#lobby .lb span:not(.le) {
-  font-family: 'MedievalSharp', Georgia, serif;
-  font-size: 1.2em;
-  line-height: 1.1;
-}
-/* (The Mist button sits right above, with larger text too: js/tripview.js.) */
-#lobby .lb .le {
-  line-height: 1.1;
-}
-#lobby .lb i {
-  background: #ffd257;
-  border-color: #2a0c08;
-}
-#lobby #lnew {
-  background: linear-gradient(#4a3826, #1d1614);
-  line-height: 1.1; /* as the Town button's: no taller than it, with larger text too */
-  border-color: #c79a4e;
-  border-radius: 8px;
-  color: #ffe3b3;
-}
-#lobby > .lsb {
-  background: linear-gradient(#4a3826, #1d1614);
-  border-color: #c79a4e;
-}
-#lobby .lnav {
-  background: linear-gradient(#2d2322, #120d10);
-  border-top-color: #b48743;
-}
-#lobby .lnav button {
-  color: #f6e3b8;
-}
-#lobby .lnav button + button {
-  border-left: 1px solid #6b51304d;
 }

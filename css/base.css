@@ -107,9 +107,6 @@ body {
 }
 body {
   font-size: calc(16px * var(--ts, 1));
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 12px 12px 28px;
 }
 h1 {
   font-family: 'MedievalSharp', Georgia, serif;
