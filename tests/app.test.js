@@ -177,6 +177,117 @@ module.exports = {
         server.close();
       }
     },
+  'an open app offers the new version on the start screen, never in a battle or on a trip':
+    async () => {
+      execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+      const server = require('../scripts/serve.js')(0, true);
+      const [usual] = /** @type {any[]} */ (server.listeners('request')),
+        built = f => fs.readFileSync(path.join(ROOT, 'dist/app', f), 'utf8'),
+        html = built('index.html'),
+        helper = built('sw.js'),
+        commit = /** @type {RegExpExecArray} */ (/commit:"([0-9a-f]+)"/.exec(html))[1];
+      // The website's page and helper, each as the version it has now.
+      let page = 1,
+        sw = 1;
+      server.removeAllListeners('request');
+      server.on('request', (q, a) => {
+        const file = /\/dist\/app\/(index\.html|sw\.js)?(\?|$)/.exec(q.url || '');
+        if (!file) return usual(q, a);
+        const js = file[1] === 'sw.js',
+          body = js
+            ? helper.replace(/VERSION = '/, `VERSION = '${sw}-`)
+            : html.replaceAll(commit, 'build-' + page);
+        a.writeHead(200, { 'Content-Type': js ? 'text/javascript' : 'text/html; charset=utf-8' });
+        a.end(body);
+      });
+      const ctx = await newContext({ viewport: { width: 640, height: 360 }, hasTouch: true });
+      try {
+        const app = await ctx.newPage(),
+          button = app.locator('#update'),
+          // The player comes back to the app, a while after it last looked.
+          back = () =>
+            app.evaluate(() => {
+              const now = performance.now.bind(performance);
+              performance.now = () => now() + 12e4;
+              document.dispatchEvent(new Event('visibilitychange'));
+            }),
+          looked = () => app.evaluate(() => updateLook(0));
+        await app.goto(`http://localhost:${server.address().port}/dist/app/`);
+        await started(app);
+        await app.waitForFunction(() => !!navigator.serviceWorker.controller);
+        await newGame(app, 2);
+        await app.evaluate(() => {
+          UI.view = 'lobby';
+          draw();
+        });
+        await looked();
+        ok(await button.isHidden(), 'nothing newer: no message');
+        page = sw = 2;
+        await back();
+        await button.waitFor();
+        const apart = await app.evaluate(() => {
+          const box = q => document.querySelector(q).getBoundingClientRect(),
+            u = box('#update');
+          return ['#town', '#lset', '.lnav', '#lsay', '#lres'].filter(q => {
+            const b = box(q);
+            return u.left < b.right && b.left < u.right && u.top < b.bottom && b.top < u.bottom;
+          });
+        });
+        eq(apart, [], 'the message lies over nothing');
+        ok((await button.innerText()).includes('New version ready'), 'it says so');
+        const hid = await app.evaluate(() => {
+          const shown = () => (draw(), !document.getElementById('update').hidden),
+            out = [shown()];
+          UI.busy = true;
+          out.push(shown());
+          UI.busy = false;
+          out.push(shown());
+          return out;
+        });
+        eq(hid, [true, false, true], 'not in a battle');
+        await app.evaluate(() => {
+          S.res.wood = 73;
+        });
+        await Promise.all([app.waitForNavigation(), button.tap()]);
+        await started(app);
+        eq(
+          await app.evaluate(() => [BUILD.commit, S.res.wood]),
+          ['build-2', 73],
+          'the new version plays, and the town was saved',
+        );
+        await looked();
+        ok(await button.isHidden(), 'the newest plays: no message');
+        // A release half out: the website gives the new page, and still the old helper.
+        page = 3;
+        await app.reload();
+        await started(app);
+        await looked();
+        ok(await button.isHidden(), 'this page is the newer one: no message');
+        // One more while the app is open, and this time a party sets out.
+        page = sw = 4;
+        await back();
+        await button.waitFor();
+        if (process.env.UPDATE_SHOT) await app.screenshot({ path: process.env.UPDATE_SHOT });
+        await app.evaluate(() => {
+          UI.view = 'game';
+          SET.town = 'map';
+          act('openwild');
+        });
+        await app.click('[data-act="mist"]');
+        const out = await app.evaluate(() => {
+          tripLeave();
+          UI.view = 'lobby';
+          draw();
+          return [!!trip(), document.getElementById('lobby').hidden];
+        });
+        eq(out, [true, false], 'the party is out, the start screen shows');
+        ok(await button.isHidden(), 'not on a trip');
+      } finally {
+        await ctx.close();
+        server.closeAllConnections();
+        server.close();
+      }
+    },
   'the single file says it cannot update itself when its town is from a newer version':
     async () => {
       execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });

@@ -185,6 +185,9 @@ export const TEXT = {
   'save.newerFile':
     'This town was saved by a newer version of Skyhold, and this file cannot update itself. Open the newest Skyhold file to keep playing. Your town is safe.',
   'save.newest': 'Get the newest version',
+  'update.ready': 'New version ready',
+  'update.tap': 'Tap to restart',
+  'update.going': 'Restarting…',
   'save.newestLooking': 'Getting the newest version…',
   'save.newestOffline':
     'No connection to Skyhold’s website. Check your internet and try again. Your town is safe.',

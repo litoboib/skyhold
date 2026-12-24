@@ -1,3 +1,4 @@
+import { updateDraw } from './update.js';
 import { openJournal } from './journal.js';
 // Screen switching, lobby, banner, fairy tips, and the main draw().
 import { t } from './text.js';
@@ -86,6 +87,7 @@ function lobbyDraw() {
     .map(([i, v]) => `<span>${i} <b>${v}</b></span>`)
     .join('');
   g('lsay').textContent = tip();
+  updateDraw();
   g('ldot').hidden = !(
     Object.keys(BLD).some(k => afford(bcost(k, 0)) && !bldLocked(k)) || S.report
   );
