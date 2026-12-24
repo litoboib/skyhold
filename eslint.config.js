@@ -109,6 +109,7 @@ module.exports = [
     files: [
       'tests/**/*.js',
       'scripts/balance*.js',
+      'scripts/mistdanger.js',
       'scripts/oldsave.js',
       'scripts/perf.js',
       'scripts/townlife.js',
