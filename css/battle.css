@@ -351,8 +351,13 @@
   background: rgba(22, 16, 15, 0.91);
   padding: 5px 10px;
 }
+.rparty.crowd ~ .rmsg.town-notice {
+  --rmain: max(var(--rhead), var(--rcrowd));
+  left: var(--rmain);
+  max-width: min(100% - var(--rmain) - 60px, 540px);
+}
 /* (beside a monster's card while one is open; #raid: before a contract's line too) */
-#raid .rwrap:has(.rinfo:not([hidden])) .rmsg.town-notice {
+#raid .rwrap:has(.rinfo:not([hidden])):not(:has(.crowd)) .rmsg.town-notice {
   top: var(--runder);
   left: var(--rside);
   max-width: calc(100% - var(--rside) - 60px);
