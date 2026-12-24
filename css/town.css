@@ -279,6 +279,18 @@
   padding: 9px 6px;
   cursor: pointer;
 }
+/* On a low screen buttons stand two in a row, so none is left unseen below the panel's edge. */
+@media (max-height: 400px) {
+  .ip .pb:has(+ .pb),
+  .ip .pb + .pb {
+    display: inline-block;
+    width: 48.5%;
+    margin-right: 1.5%;
+    padding: 9px 1px;
+    font-size: calc(12.5px * var(--ts, 1));
+    vertical-align: top;
+  }
+}
 .pb:disabled {
   opacity: 0.45;
   cursor: default;

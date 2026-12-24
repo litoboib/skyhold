@@ -89,6 +89,11 @@ export const UI = {
   gfxAdapt: !navigator.webdriver,
 };
 
+/** After a tap on a post: what it opened (who could take it, or what to do with who has it) comes
+ * up from below the edge of a low screen. @param {Element} el the page */
+export const showPick = el =>
+  [...el.querySelectorAll('.dt')].at(-1)?.scrollIntoView({ block: 'nearest' });
+
 // An element the page always has (index.html, or one a screen has just drawn), by its id.
 /** @param {string} id */
 export const byId = id => /** @type {HTMLElement} */ (document.getElementById(id));

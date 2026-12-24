@@ -255,6 +255,7 @@ export const TEXT = {
   'bar.leave': 'Build nothing here',
   'mats.repair': 'Repair cost',
   'mats.need': 'Required materials',
+  'mats.up': 'Materials for level {lv}',
   'mats.attempt': 'Cost per attempt',
   'bld.chamber': 'The Inn · summoning',
   'bld.chamber.first':
@@ -875,6 +876,8 @@ export const TEXT = {
   'map.mist.needCrystals': 'Need more crystals',
   'raid.mist.arriveWoods': 'Whispering Woods · They know what to do. Steer to take over.',
   'raid.mist.arriveFrost': 'Frozen Reach · They know what to do. Steer to take over.',
+  'trip.cameWoods': 'They came out in the Whispering Woods.',
+  'trip.cameFrost': 'They came out in the Frozen Reach.',
   'raid.mist.recall': 'Recall {left}',
   'raid.mist.left': 'Day {day} · {left} left',
   'raid.mist.day': '☀ Day',

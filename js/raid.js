@@ -421,7 +421,13 @@ export function startBattle(cfg) {
     R.mist.auto = false;
     byItself(R, true);
     tripStart(R);
-    note(R, t(R.mist.region === 'frost' ? 'raid.mist.arriveFrost' : 'raid.mist.arriveWoods'));
+    // (What to do there is only told in the field, not on the trip's page.)
+    const ice = R.mist.region === 'frost';
+    note(
+      R,
+      t(ice ? 'raid.mist.arriveFrost' : 'raid.mist.arriveWoods'),
+      t(ice ? 'trip.cameFrost' : 'trip.cameWoods'),
+    );
     R.msgT = 6;
   }
   emit('raid:open');

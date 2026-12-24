@@ -7,7 +7,7 @@ import { ENCHANT } from './gear.js';
 import { brewBind, brewHtml } from './brewview.js';
 import { RESI } from './life.js';
 import { S, afford, allC, save } from './core.js';
-import { UI, tapRepeats } from './dom.js';
+import { UI, showPick, tapRepeats } from './dom.js';
 import { wxMul } from './weather.js';
 import { fearful, resolve } from './units.js';
 import { ico } from './unitsview.js';
@@ -140,6 +140,7 @@ export function bindWork(el) {
         UI.wsel = UI.wsel === i ? null : i;
         UI.wmsg = '';
         draw();
+        if (UI.wsel != null) showPick(el);
       }),
   );
   el.querySelectorAll('[data-wh]').forEach(

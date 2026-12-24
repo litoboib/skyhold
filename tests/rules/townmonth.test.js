@@ -1,6 +1,8 @@
 // What two towns played for a month and more by touch turned up in the rules' own words and turns
 // (the pages are in tests/townmonth.test.js).
 const { withGame, eq } = require('./lib');
+const { clock } = require('./days');
+/* global tx */
 const town = seed => ({ seed });
 
 module.exports = {
@@ -61,4 +63,40 @@ module.exports = {
       });
       eq(said, [true, true, 'No residents were killed'], 'the words');
     }),
+
+  'a party goes to its job first, however far a fight has led it away and whatever lies near': () =>
+    withGame(town('month-job'), async game => {
+      await game.found(0);
+      const r = await game.evaluate(() => {
+        Object.assign(S.res, { food: 60, wood: 40 });
+        startDungeon(1, { fed: 7, contract: 'rescue', region: 'woods' });
+        const log = R.mist.log.map(x => x.text).join(' '),
+          job = R.mist.contract;
+        // Deep in the ice, with nothing alive to fear and wood at their feet.
+        R.gobs.length = 0;
+        R.lead.x = R.map.w - 100;
+        R.lead.y = job.y > R.map.h / 2 ? 100 : R.map.h - 100;
+        R.map.chests.push({ x: R.lead.x, y: R.lead.y, open: false, blocked: false });
+        return [nextGoal(R).k, /came out in/.test(log), /Steer/.test(log)];
+      });
+      eq(r, ['job', true, false], 'the goal, and the first line of the trip’s page');
+    }),
+
+  'a town whose champions all have the tax is asked nothing, and the news says what was taken':
+    () =>
+      withGame(town('month-tax'), async game => {
+        await game.found(0);
+        await game.evaluate(clock);
+        const r = await game.evaluate(() => {
+          tx.purses(1700); // (thirty nights at the inn are 600 of it)
+          let asked = 0;
+          for (let h = 0; h < 31 * 24; h++) {
+            tx.live(1);
+            asked += taxAsk().length;
+          }
+          const news = ledger().news.filter(n => /tax/.test(n.line)).length;
+          return [asked, news, allC().filter(c => c.jail).length, townMoney() + portal().held];
+        });
+        eq(r, [0, 1, 0, 3000], 'asked, told once, in jail, taken');
+      }),
 };
