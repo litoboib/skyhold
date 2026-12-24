@@ -163,8 +163,9 @@ function marchStep() {
     m.dest = R.dest;
     m.leader = R.lead;
     m.last = -Infinity;
-  } else if (m.own && !R.dest) return endMarch(true);
-  else if (R.t - m.last >= MARCH_EVERY || R.lead !== m.leader) {
+  } else if (m.own && !R.dest && R.came !== m.dest) return endMarch(true);
+  // (A step already done: this phone draws few pictures, or hung for a moment.)
+  else if (R.t - m.last >= MARCH_EVERY || R.lead !== m.leader || !R.dest) {
     const before = R.dest;
     raidNudge(dir[0], dir[1]);
     // Reaching a monster can issue a focus order instead of a new destination.

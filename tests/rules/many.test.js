@@ -7,14 +7,19 @@ const onTrip = async (code, arg) => {
   let r;
   await withGame({ seed: 'many' }, async game => {
     await game.found(1);
-    await game.evaluate(() => {
+    // (All in one go: a trip keeps real time, so between two calls it would move on.)
+    const go = (code, arg) => {
       S.res.food = 50;
       fight(1, {});
       R.gobs.forEach(g => (g.aggro = false));
       R.speed = 1;
       Object.assign(R.mist, { wood: 20, stone: 6, crystals: 30, kits: 1 });
-    });
-    r = await game.evaluate(code, arg);
+      return eval('(' + code + ')')(arg);
+    };
+    r = await game.evaluate(
+      ([go, code, arg]) => eval('(' + go + ')')(code, arg),
+      [String(go), String(code), arg],
+    );
   });
   return r;
 };

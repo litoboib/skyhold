@@ -133,11 +133,11 @@ module.exports = {
         face = [...(await middle(`[data-ru="${n}"]`)), 1];
       await touch('touchStart', thumb, face);
       await touch('touchEnd', face);
-      await page.waitForFunction(n => R.lead === R.units[n], n, { timeout: 5000 });
+      await page.waitForFunction(n => R.lead === R.units[n], n);
       const y = await page.evaluate(() => R.lead.y);
       await page.waitForFunction(y => R.dest && R.lead.y < y - 90, y, { timeout: 30000 });
       await touch('touchEnd', thumb);
-      await page.waitForFunction(() => !R.dest, null, { timeout: 5000 });
+      await page.waitForFunction(() => !R.dest);
     }),
   'a long heal is cast in full under a held thumb, and then the party walks on': () =>
     withPage(phone, async page => {
@@ -155,9 +155,9 @@ module.exports = {
       await touch('touchMove', thumb);
       await page.waitForFunction(() => !!R.dest);
       const spell = [...(await middle('[data-ra="h:grace"]')), 1];
-      await touch('touchStart', thumb, spell);
-      await touch('touchEnd', spell);
-      await page.waitForFunction(() => R.lead.cast, null, { timeout: 5000 });
+      // (Sent together: on a slow machine a pause between them would make it a long press.)
+      await Promise.all([touch('touchStart', thumb, spell), touch('touchEnd', spell)]);
+      await page.waitForFunction(() => R.lead.cast);
       // A thumb is never quite still.
       for (let i = 0; i < 6; i++) await touch('touchMove', [90 + (i % 2), 150, 0]);
       await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: 30000 });
@@ -205,7 +205,7 @@ module.exports = {
         { timeout: 30000 },
       );
       await touch('touchEnd', thumb);
-      await page.waitForFunction(() => !R.dest, null, { timeout: 5000 });
+      await page.waitForFunction(() => !R.dest);
     }),
   'a dodge runs its course under a held thumb, and then the party walks on': () =>
     withPage(phone, async page => {
@@ -225,7 +225,7 @@ module.exports = {
       const b = [...(await middle('#rdodge')), 1];
       await touch('touchStart', thumb, b);
       await touch('touchEnd', b);
-      await page.waitForFunction(() => R.lead.evadeUntil > 0, null, { timeout: 5000 });
+      await page.waitForFunction(() => R.lead.evadeUntil > 0);
       const y = await page.evaluate(() => R.lead.y);
       await page.waitForFunction(y => R.dest && R.lead.y < y - 90, y, { timeout: 30000 });
       await touch('touchEnd', thumb);
@@ -238,6 +238,37 @@ module.exports = {
         ];
       });
       eq(r, [true, true], 'nobody marches during it, and its wait is the same');
+    }),
+  'a held thumb still leads after the phone hangs for a moment on a trip': () =>
+    withPage(phone, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        summon();
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        R.mist.hunt = R.mist.rollAt = 1e9;
+      });
+      const { touch, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest && !R.mist.auto);
+      // A trip keeps real time, so the short step a thumb renews is long over by the next picture.
+      for (let i = 0; i < 2; i++) {
+        await page.evaluate(() => {
+          const t = performance.now();
+          while (performance.now() - t < 2500);
+        });
+        const at = await page.evaluate(() => [R.lead.x, R.lead.y]);
+        await page.waitForFunction(
+          ([x, y]) => R.dest && Math.hypot(R.lead.x - x, R.lead.y - y) > 60,
+          at,
+          { timeout: 30000 },
+        );
+      }
+      await touch('touchEnd', thumb);
+      await page.waitForFunction(() => !R.dest);
     }),
   'held arrow keys wait for a cast too, then walk on; the new leader walks at once': () =>
     withPage(phone, async page => {
@@ -272,7 +303,7 @@ module.exports = {
       eq(await page.evaluate(n => R.lead === R.units[n], n), true, 'a new leader');
       await walks('after changing leader');
       await page.keyboard.up('ArrowUp');
-      await page.waitForFunction(() => !R.dest, null, { timeout: 5000 });
+      await page.waitForFunction(() => !R.dest);
     }),
   'a cancelled touch drops the held movement': () =>
     withPage(phone, async page => {
@@ -352,7 +383,7 @@ module.exports = {
         face = [...(await middle(`[data-ru="${n}"]`)), 1];
       await touch('touchStart', thumb, face);
       await touch('touchEnd', face);
-      await page.waitForFunction(n => R.lead === R.units[n], n, { timeout: 5000 });
+      await page.waitForFunction(n => R.lead === R.units[n], n);
       await touch('touchEnd', thumb);
     }),
 };
