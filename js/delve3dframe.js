@@ -17,6 +17,7 @@ import { districtBanner, fxDraw, fxJolt, fxTick } from './fx.js';
 import {
   boltMark,
   buffMotes,
+  selfHealGlow,
   clawMark,
   dustPuff,
   fallMarks,
@@ -26,6 +27,8 @@ import {
   slashMark,
   woundMarks,
 } from './hitfx.js';
+import { bossBar, crowded, trickMarks, urgent } from './castmarks.js';
+import { bannersUp, supportMarks } from './supportmarks.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
@@ -75,6 +78,7 @@ export function d3Draw() {
   look.z += (tz - look.z) * k;
   camAim(view.cam, W, H, look, j.x * T3S, j.y * T3S);
   view.cam.updateMatrixWorld();
+  view.step?.(look);
   // Light: the party's lantern, and the nearest torches the party has found.
   const L = al[0],
     lx = L.x * T3S,
@@ -169,9 +173,40 @@ export function d3Draw() {
     view.warm = true;
     T3.ren.compile(view.scene, view.cam);
   }
+  const spare = view.shaded || !T3.ren.shadowMap.enabled ? null : shadowKinds(view.scene);
+  view.shaded = true;
   T3.ren.render(view.scene, view.cam);
+  if (spare) {
+    // (Again, now that the lamps are counted: a shadow's shader is built for their number too.)
+    view.scene.add(spare);
+    T3.ren.render(view.scene, view.cam);
+    view.scene.remove(spare);
+  }
   t3Verify();
   d3Overlay(W, H);
+}
+// compile() leaves out the shaders of shadows, and three.js picks each by what cast a shadow just
+// before it: one could still be missing when the next monster came into sight, and was then built in
+// the middle of the fight. So one of each kind of thing that casts a shadow stands once more where
+// it is, for a single picture, with and without bones by turns.
+/** @param {import('three').Scene} scene */
+function shadowKinds(scene) {
+  const kinds = /** @type {Map<string, any>[]} */ ([new Map(), new Map()]);
+  scene.traverse((/** @type {any} */ o) => {
+    if (o.isMesh && !o.isInstancedMesh && o.castShadow && o.material.isMaterial)
+      kinds[o.isSkinnedMesh ? 0 : 1].set(!!o.material.map + '/' + o.material.side, o);
+  });
+  const [boned, stiff] = kinds.map(k => [...k.values()]),
+    all = new THREE.Group();
+  if (!boned.length || !stiff.length) return null;
+  for (let i = 0; i <= Math.max(boned.length, stiff.length); i++)
+    for (const from of [boned[i % boned.length], stiff[i % stiff.length]]) {
+      const o = from.clone(false);
+      o.matrix.copy(from.matrixWorld);
+      o.matrixAutoUpdate = o.frustumCulled = false;
+      all.add(o);
+    }
+  return all;
 }
 // The burning fires the party has found: which sticks are drawn (when that changes), and every
 // flame, flickering and facing the camera.
@@ -333,6 +368,22 @@ function d3Marks(x) {
     if (f.k === 'ring') ringMark(x, f);
   });
 }
+// The boss's bar, casts and lit fuses, over everything else. The message at the top would hide those
+// behind it: they show just under it.
+/** @typedef {{ x: number, y: number }} Pt */
+/** @param {CanvasRenderingContext2D} x @param {[any, Pt, Pt][]} last monster, over its head, its keg */
+function urgentMarks(x, last) {
+  const at = byId('rcv').getBoundingClientRect(),
+    said = R.msgT > 0 ? byId('rmsg').getBoundingClientRect() : null,
+    clear = (/** @type {Pt} */ p, /** @type {number} */ up) =>
+      said && p.x + 30 > said.left - at.left && p.x - 30 < said.right - at.left && p.y > 0
+        ? { x: p.x, y: Math.max(p.y, said.bottom - at.top + up) }
+        : p;
+  for (const [g, p, keg] of last.sort((a, b) => a[1].y - b[1].y)) {
+    if (g.boss && g.aggro) bossBar(x, g, clear(p, 6));
+    trickMarks(x, g, clear(p, 26), keg);
+  }
+}
 // Over the screen: health bars, the leader's mark, damage numbers, spells in flight, sparks
 // and blood, and a vignette.
 function d3Overlay(W, H) {
@@ -371,6 +422,7 @@ function d3Overlay(W, H) {
   }
   lootDraw(x, scr, 12 * (SET.ts || 1));
   nearMark('raid', x, scr, performance.now());
+  bannersUp(x, scr);
   R.units.forEach(u => {
     const p = scr(u.x, 1.45, u.y);
     shown.push({ o: u, unit: 1, p, foot: scr(u.x, 0, u.y), mid: scr(u.x, 0.7, u.y) });
@@ -397,6 +449,8 @@ function d3Overlay(W, H) {
     const mid = scr(u.x, 0.7, u.y);
     woundMarks(x, u, { x: p.x - 15, y: p.y }, mid);
     buffMotes(x, u, mid);
+    supportMarks(x, u, { x: p.x + 15, y: p.y });
+    selfHealGlow(x, u, mid, 1.4);
     if (u.sh > 0) {
       x.fillStyle = '#9fc4ff';
       x.fillRect(p.x - 15, p.y - 4, 30 * Math.min(1, u.sh / u.max), 2);
@@ -415,16 +469,28 @@ function d3Overlay(W, H) {
       x.fillText(u.tag, p.x, p.y - 20);
     }
   });
+  const crowd = crowded(),
+    /** @type {[any, {x: number, y: number}, {x: number, y: number}][]} */
+    last = [];
   R.gobs.forEach(g => {
     if (g.dead || g.breach || R.t < g.spawnAt || !d3Vis(g)) return;
+    // How tall it stands: Quaternius' monsters ('q-' bodies: goblins, imps) are made half the
+    // height of Kenney's.
     const t = monLook(g),
-      h = (t.wolf ? 0.9 : (t.s ?? 1) * 3.4) * (g.boss ? 1.5 : 1) + 0.2,
+      tall = t.body?.startsWith('q-') ? 1.7 : 3.4,
+      h = (t.wolf ? 0.9 : (t.s ?? 1) * tall) * (g.boss ? 1.5 : 1) + 0.2,
       p = scr(g.x, h, g.y);
     shown.push({ o: g, p, foot: scr(g.x, 0, g.y), mid: scr(g.x, h / 2, g.y) });
     if (!p.ok) return;
-    const wide = g.boss ? 40 : 24;
+    const wide = g.boss ? 58 : 24;
     const hurt = g.aggro && g.hp < g.max;
-    if (hurt) bar(p, wide, g.hp / g.max, '#d33');
+    // What must be seen at once comes last, over the numbers.
+    if (urgent(g) || g.boss) last.push([g, p, scr(g.x, 1.2, g.y - 6)]);
+    else trickMarks(x, g, p, scr(g.x, 1.2, g.y - 6));
+    x.globalAlpha = crowd && !urgent(g) && g !== R.lead?.order?.g ? 0.5 : 1;
+    if (hurt && !g.boss) bar(p, wide, g.hp / g.max, '#d33');
+    supportMarks(x, g, { x: p.x + wide / 2, y: p.y });
+    x.globalAlpha = 1;
     woundMarks(x, g, hurt ? { x: p.x - wide / 2, y: p.y } : null, scr(g.x, h * 0.45, g.y));
     if (g.taunt > 0) {
       x.font = 'bold 14px sans-serif';
@@ -432,6 +498,11 @@ function d3Overlay(W, H) {
       x.fillText('!', p.x, p.y - 10);
     }
   });
+  // The guards of the opening's street.
+  for (const k of R.clones) {
+    const p = scr(k.x, 1.45, k.y);
+    if (k.guard && p.ok) bar(p, 26, k.hp / k.max, '#6fa8e8');
+  }
   // Spells in flight, slashes and claws, heals and puffs.
   R.fx.forEach(f => {
     if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {
@@ -479,6 +550,7 @@ function d3Overlay(W, H) {
       contractBeacon(x, contract, p.x, p.y, R.t, Math.min(72, Math.max(20, p.y - 24)));
   }
   hitNumbers(x, t => scr(t.x, 1.3, t.y), 13 * (SET.ts || 1));
+  if (last.length) urgentMarks(x, last);
   if (D3.sun) tfxVignette(x, 0, 0, W, H);
   else d3Mood(x, W, H, scr);
 }

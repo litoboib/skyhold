@@ -12,6 +12,7 @@ import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
 import { d3Snow, d3Trinkets } from './delve3dpaint.js';
+import { streetBuild } from './openingstreet3d.js';
 import { T3, gfxLight, t3Batch, t3DrawnTex, t3Free, t3Merge, t3Want } from './town3d.js';
 
 /** @type {Delve3D | null} */
@@ -202,7 +203,8 @@ export function d3Build() {
     D3.spot.visible = false;
     scene.add(D3.sun, D3.sun.target);
     d3Field();
-  } else if (town) d3Town();
+  } else if (m.theme === 'street') streetBuild(D3);
+  else if (town) d3Town();
   else d3Halls();
   d3Props();
   // The floor canvas for rings, orders and range previews (d3Decal picks its size).
@@ -248,6 +250,7 @@ export function d3Dispose() {
   if (T3 && T3.ren.domElement.closest('#raid')) T3.ren.domElement.remove();
   if (!D3) return;
   d3KeepPrograms();
+  D3.scene.userData.gone = true; // (for a model still on its way)
   // Meshes, points, lines and sprites all carry a geometry and material(s) to free.
   t3Free(D3.scene);
   Object.values(D3.decals).forEach(tex => tex.dispose());

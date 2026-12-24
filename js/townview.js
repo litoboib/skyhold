@@ -4,9 +4,10 @@ import { t } from './text.js';
 import { ELS } from './champions.js';
 import { BLD, JOB, JSK, SKL, TOWER } from './buildings.js';
 import { ENCHANT } from './gear.js';
+import { brewBind, brewHtml } from './brewview.js';
 import { RESI } from './life.js';
 import { S, afford, allC, save } from './core.js';
-import { UI, tapRepeats } from './dom.js';
+import { UI, showPick, tapRepeats } from './dom.js';
 import { wxMul } from './weather.js';
 import { fearful, resolve } from './units.js';
 import { ico } from './unitsview.js';
@@ -80,6 +81,7 @@ export function workHtml() {
         .join('') +
       `</div><p class="syp">${t('work.blueprint')}</p>` +
       enchHtml(p, ws);
+  if (p.k === 'apoth') h += brewHtml(p, rate);
   return (
     h +
     `<p class="syp">${t('work.anyone', { wage: PAY.day })} ${t(J.steady ? 'work.steady' : 'work.note')}${sl < 3 && !J.max ? ' ' + t('work.moreSlots') : ''}</p>`
@@ -130,6 +132,7 @@ export function bindWork(el) {
     draw();
   };
   if (!p) return;
+  brewBind(el, p, go);
   el.querySelectorAll('[data-ws]').forEach(
     b =>
       (b.onclick = () => {
@@ -137,6 +140,7 @@ export function bindWork(el) {
         UI.wsel = UI.wsel === i ? null : i;
         UI.wmsg = '';
         draw();
+        if (UI.wsel != null) showPick(el);
       }),
   );
   el.querySelectorAll('[data-wh]').forEach(
@@ -193,7 +197,7 @@ export function bindWork(el) {
 export const hpCol = f => (f > 0.6 ? '#3f9a62' : f > 0.3 ? '#d9a43a' : '#c4553c');
 export function hpBarHtml(h, m) {
   const f = Math.max(0, h) / m;
-  return `<div class="mr"><span class="mi" aria-hidden="true">❤️</span><span class="mb"><i style="width:${100 * f}%;background:${hpCol(f)}"></i><em>Health ${Math.round(h)}/${m}</em></span></div>`;
+  return `<div class="mr"><span class="mi" aria-hidden="true">❤️</span><span class="mb"><i style="width:${100 * f}%;background:${hpCol(f)}"></i><em>${t('bld.health', { n: Math.round(h), max: m })}</em></span></div>`;
 }
 export const hpMini = (h, m) =>
   `<i class="hpb" aria-hidden="true"><i style="width:${(100 * Math.max(0, h)) / m}%;background:${hpCol(h / m)}"></i></i>`;

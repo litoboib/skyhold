@@ -5,7 +5,7 @@ module.exports = {
     withPage(phone, async page => {
       // Generous: the editor's 3D preview can take a while to open when it is the first test run
       // on a cold machine (as on GitHub, where a 6 s limit once ran out).
-      const click = s => page.click(s, { timeout: 30000 });
+      const click = s => page.click(s);
       await page.evaluate(() => {
         SET.town = 'map';
         S.heroAsked = true;
@@ -129,7 +129,7 @@ module.exports = {
         heroOpen('new');
       });
       await wait3d(page);
-      const click = s => page.click(s, { timeout: 30000 });
+      const click = s => page.click(s);
       await click('#hero .tailor');
       await click('[data-key=cut][data-n="4"]');
       await click('[data-tab=Face]');
@@ -156,7 +156,7 @@ module.exports = {
         ['q-female-peasant', 0.84, 4],
         'in game',
       );
-      await page.waitForFunction(() => D3 && D3.figs?.has(R.units[0]), null, { timeout: 30000 });
+      await page.waitForFunction(() => D3 && D3.figs?.has(R.units[0]));
       ok(
         await page.evaluate(() => {
           const hero = R.units[0],

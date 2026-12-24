@@ -137,6 +137,12 @@ module.exports = {
       );
       eq(done, 'not installed', String(art));
     }
+    // Nor is the page itself, or a small file, when the website answers it with an error.
+    for (const part of [SITE, SITE + 'manifest.webmanifest']) {
+      const bad = helper(async url => (url === part ? down() : good('art.v1.js')(url)));
+      eq(await bad.install().catch(e => e.message), 'status 503', 'an error for ' + part);
+      ok(!Object.values(bad.all()).includes('down'), 'the error is not kept');
+    }
   },
   'the app opens its kept copy when offline, on a weak signal or when the website is down':
     async () => {
@@ -162,6 +168,8 @@ module.exports = {
       // The same when the page is here and its art is not.
       h.net = async url => (/art/.test(url) ? cut() : good('art.v2.js')(url));
       eq(await h.open(), page('art.v1.js'), 'the connection dropped in the art');
+      h.net = async url => (/art/.test(url) ? down() : good('art.v2.js')(url));
+      eq(await h.open(), page('art.v1.js'), 'the website has the page and not its art');
     },
   'with no copy kept, a slow start waits for the website': async () => {
     let answer;

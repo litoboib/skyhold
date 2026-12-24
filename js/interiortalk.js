@@ -8,6 +8,7 @@ import { ROOMTALK } from './life.js';
 import { S, allC, save, vpick } from './core.js';
 import { recall, remember, clash, relAdd, relLab, relV, rk } from './relationships.js';
 import { mood } from './lodge.js';
+import { isHome } from './homes.js';
 import { worldNow } from './clock.js';
 
 // One conversation follows the same rules in the streets and inside buildings.
@@ -39,19 +40,15 @@ export function conversation(scene, action, attr) {
     String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   if (action === 'askquest') {
     const q = ambition(c);
-    line = esc(q.past + ' ' + q.goal + '.');
+    line = esc(t('soc.quest', { past: q.past, goal: q.goal }));
     note = life.quest
-      ? life.quest.done
-        ? 'Ready in the Town Journal'
-        : 'In progress'
-      : 'Will you help?';
+      ? t(life.quest.done ? 'soc.quest.ready' : 'soc.quest.underway')
+      : t('soc.quest.help');
   } else if (action === 'promise') {
     line = esc(townAction('accept', c));
     save();
   } else if (action === 'rumor') {
-    line = esc(
-      life.rumor || ledger().news[0]?.line || 'The old well is where I go to hear the news.',
-    );
+    line = esc(life.rumor || ledger().news[0]?.line || t('soc.noRumor'));
   } else if (action === 'recall') {
     if (!history.length) return true;
     const index = (scene.sel.cursor || 0) % history.length;
@@ -74,14 +71,15 @@ export function conversation(scene, action, attr) {
       relAdd(hero.name, c.name, bad ? -1 : 1.5);
       c.hap = Math.max(0, Math.min(100, (c.hap ?? 50) + (bad ? -1 : 1)));
       note = t(bad ? 'walk.clash' : 'walk.closer');
-      if (!bad && !life.quest && ledger().rep >= 3)
-        note += ' I trust you. Ask me about my personal quest.';
+      if (!bad && !life.quest && ledger().rep >= 3) note += ' ' + t('soc.quest.trust');
       save();
     }
   } else if (action === 'plans') {
     const weather = wxNow();
     if (m.r === 'wander') note = weather.w.e + ' ' + weather.w.n;
-    line = t('walk.plans.' + (m.r === 'wander' || !m.r ? weather.phase : m.r), {
+    // (Whoever has a home of their own does not turn in at the inn.)
+    const phase = isHome(c) && ['dusk', 'night'].includes(weather.phase) ? 'home' : weather.phase;
+    line = t('walk.plans.' + (m.r === 'wander' || !m.r ? phase : m.r), {
       weather: weather.w.n,
     });
   } else if (action === 'feel') {

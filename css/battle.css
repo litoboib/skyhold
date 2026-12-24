@@ -134,6 +134,7 @@
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
   font-size: calc(12px * var(--ts, 1));
   cursor: pointer;
+  touch-action: none; /* (a slide on it is the stick's: js/stick.js) */
 }
 .rinfo,
 .rinfo td {
@@ -350,8 +351,13 @@
   background: rgba(22, 16, 15, 0.91);
   padding: 5px 10px;
 }
+.rparty.crowd ~ .rmsg.town-notice {
+  --rmain: max(var(--rhead), var(--rcrowd));
+  left: var(--rmain);
+  max-width: min(100% - var(--rmain) - 60px, 540px);
+}
 /* (beside a monster's card while one is open; #raid: before a contract's line too) */
-#raid .rwrap:has(.rinfo:not([hidden])) .rmsg.town-notice {
+#raid .rwrap:has(.rinfo:not([hidden])):not(:has(.crowd)) .rmsg.town-notice {
   top: var(--runder);
   left: var(--rside);
   max-width: calc(100% - var(--rside) - 60px);
@@ -562,6 +568,19 @@
   display: block;
   font-size: calc(11px * var(--ts, 1));
 }
+/* A monster is casting, and this breaks it. */
+.rwb.now {
+  border-color: #e6b8ff;
+  box-shadow:
+    0 0 0 3px #b06bff,
+    0 0 16px 4px rgba(190, 110, 255, 0.85);
+  animation: rwnow 0.5s ease-in-out infinite alternate;
+}
+@keyframes rwnow {
+  to {
+    transform: scale(1.08); /* (more would take the top one past the screen's edge) */
+  }
+}
 /* No skill learned for this circle yet. */
 .rwb.none {
   border-color: #3a332c;
@@ -573,7 +592,7 @@
 .rmore {
   position: absolute;
   right: 100%;
-  bottom: 62px;
+  bottom: 50px; /* (higher, it touches the message of a town's defense) */
   display: flex;
   gap: 5px;
   max-width: 140px;

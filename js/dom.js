@@ -30,6 +30,11 @@ export const UI = {
   stashPage: 0,
   /** how many potions to pack at once (js/invview.js) */
   potions: 1,
+  /** ...and which (a POTION key) */
+  potion: 'potion',
+  /** the potion picked at the Apothecary ('' for none) and how many (js/brewview.js) */
+  brew: '',
+  brewN: 1,
   imsg: '',
   /** why the last swap into the party was refused */
   swmsg: '',
@@ -83,6 +88,11 @@ export const UI = {
   gfxDown: 0,
   gfxAdapt: !navigator.webdriver,
 };
+
+/** After a tap on a post: what it opened (who could take it, or what to do with who has it) comes
+ * up from below the edge of a low screen. @param {Element} el the page */
+export const showPick = el =>
+  [...el.querySelectorAll('.dt')].at(-1)?.scrollIntoView({ block: 'nearest' });
 
 // An element the page always has (index.html, or one a screen has just drawn), by its id.
 /** @param {string} id */
@@ -190,8 +200,9 @@ let tapped = { at: -SOON, x: 0, y: 0 },
 document.addEventListener(
   'click',
   e => {
-    // (The event's own time: a slow phone may hear of both taps late. Only real taps count.)
-    if (!e.isTrusted) return void (repeat = false);
+    // (The event's own time: a slow phone may hear of both taps late. Only real taps count,
+    // and those js/stick.js makes of a finger's: they have a detail.)
+    if (!e.isTrusted && !e.detail) return void (repeat = false);
     repeat =
       e.timeStamp - tapped.at < SOON &&
       Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < SPOT;

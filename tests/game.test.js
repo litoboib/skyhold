@@ -24,7 +24,7 @@ module.exports = {
         'a card for every champion',
       );
       // Once the 3D art has loaded, each card shows the champion's figure.
-      await page.waitForSelector('#units .ccard img.fig', { timeout: 30000 });
+      await page.waitForSelector('#units .ccard img.fig');
       const who = await page.evaluate(() => allUnits()[1].c.name);
       await page.click('#units .ccard[data-u="1"]');
       ok(
@@ -32,7 +32,7 @@ module.exports = {
           (await page.textContent('#units .cname')).includes(who),
         'a card opens that champion: figure on the left, name and status on the right',
       );
-      await page.waitForSelector('#units .cfig canvas', { timeout: 10000 });
+      await page.waitForSelector('#units .cfig canvas');
       await page.click('#units [data-ugrid]');
       ok(await page.isVisible('#units .cgrid'), 'back goes to the cards');
       await open('party');

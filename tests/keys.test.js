@@ -1,14 +1,12 @@
 // Keyboard play (js/keys.js): walking and talking in town, commanding in battle, and the spoken
 // descriptions of the canvas views.
-const { withPage, newGame, inStreets, ok, eq } = require('./lib');
+const { withPage, newGame, inStreets, frames, ok, eq } = require('./lib');
 
 // What the line for screen readers says, once it starts as it should. The game looks at it once a
 // second, or whenever a slow machine gets round to it.
 const said = async (page, start) => {
   await page
-    .waitForFunction(s => document.getElementById('cvsay')?.textContent.startsWith(s), start, {
-      timeout: 10000,
-    })
+    .waitForFunction(s => document.getElementById('cvsay')?.textContent.startsWith(s), start)
     .catch(() => {});
   return page.evaluate(() => document.getElementById('cvsay')?.textContent || '');
 };
@@ -44,7 +42,6 @@ module.exports = {
           .waitForFunction(
             ([x, z, dx, dz]) => (SQ.x - x) * dx + (SQ.z - z) * dz > 1.5,
             [a[0], a[1], dx, dz],
-            { timeout: 25000 },
           )
           .catch(() => {});
         await page.keyboard.up(key);
@@ -60,9 +57,9 @@ module.exports = {
       };
       await hold('ArrowRight', 1, 0, [-8, 8]);
       await hold('W', 0, -1, [-4, 8]);
-      await page.waitForTimeout(300);
+      await frames(page, 3);
       const still = await at();
-      await page.waitForTimeout(300);
+      await frames(page, 15);
       eq(await at(), still, 'stops when the key is let go');
       // In front of the Blacksmith (where the smithy now stands), Enter goes to it and opens its
       // panel.
@@ -74,7 +71,7 @@ module.exports = {
         document.activeElement.blur();
       });
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => TW.msg, null, { timeout: 10000 }).catch(() => {});
+      await page.waitForFunction(() => TW.msg).catch(() => {});
       eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'Enter picked');
       ok(await page.evaluate(() => TW.msg.includes('Smithy')), 'its panel opened');
       await page.keyboard.press('Escape');
@@ -92,7 +89,7 @@ module.exports = {
       await page.evaluate(() => openSet(true));
       const d = await at();
       await page.keyboard.down('ArrowLeft');
-      await page.waitForTimeout(300);
+      await frames(page, 15);
       await page.keyboard.up('ArrowLeft');
       eq(await at(), d, 'no walking behind the Settings dialog');
     }),
@@ -127,7 +124,11 @@ module.exports = {
   'number keys pick a champion in battle, arrows move them': () =>
     withPage(async page => {
       await newGame(page);
-      await page.evaluate(() => startDungeon(1));
+      // (No monsters: a step onto one standing near means "attack it".)
+      await page.evaluate(() => {
+        startDungeon(1);
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+      });
       await page.waitForSelector('#rcv');
       await page.keyboard.press('2');
       eq(await page.evaluate(() => R.lead === R.units[1]), true, '2 picks the second');
@@ -162,7 +163,7 @@ module.exports = {
       const at = () => page.evaluate(() => [IN.you.x, IN.you.y]);
       const a = await at();
       await page.keyboard.down('ArrowRight');
-      await page.waitForFunction(x => IN.you.x > x + 30, a[0], { timeout: 30000 }).catch(() => {});
+      await page.waitForFunction(x => IN.you.x > x + 30, a[0]).catch(() => {});
       await page.keyboard.up('ArrowRight');
       const b = await at();
       ok(b[0] > a[0] + 30, `walked right: ${a.map(Math.round)} → ${b.map(Math.round)}`);
@@ -191,7 +192,7 @@ module.exports = {
       // A tap on open ground: nobody walks.
       await page.evaluate(() => SBP.list.splice(0));
       await page.mouse.click(x, y);
-      await page.waitForTimeout(300);
+      await frames(page, 5);
       eq(await page.evaluate(() => SQ.path.length), 0, 'a ground tap gives no path');
       // Put a thumb down on the left half and slide it: the stick shows and the champion walks.
       const a = await at();
@@ -200,9 +201,7 @@ module.exports = {
       for (let i = 1; i <= 5; i++) await page.mouse.move(x + i * 8, y);
       ok(await page.locator('.stick:not([hidden])').count(), 'the stick shows under the thumb');
       await page
-        .waitForFunction(([x0, z0]) => Math.hypot(SQ.x - x0, SQ.z - z0) > 1.5, a, {
-          timeout: 25000,
-        })
+        .waitForFunction(([x0, z0]) => Math.hypot(SQ.x - x0, SQ.z - z0) > 1.5, a)
         .catch(() => {});
       await page.mouse.up();
       const b = await at();
@@ -222,7 +221,7 @@ module.exports = {
       await page.mouse.move(rx, ry);
       await page.mouse.down();
       for (let i = 1; i <= 5; i++) await page.mouse.move(rx, ry - i * 8);
-      await page.waitForFunction(() => !!R.dest, null, { timeout: 5000 }).catch(() => {});
+      await page.waitForFunction(() => !!R.dest).catch(() => {});
       ok(await page.evaluate(() => !!R.dest), 'the stick leads the party');
       await page.mouse.up();
     }),
@@ -244,9 +243,7 @@ module.exports = {
           SQ.path = [];
         });
         // (Until the game looks again, the button may still be for someone you stood beside.)
-        await page
-          .waitForFunction(() => nearNow('square')?.key.pr === TPROPS[0], null, { timeout: 15000 })
-          .catch(() => {});
+        await page.waitForFunction(() => nearNow('square')?.key.pr === TPROPS[0]).catch(() => {});
         eq(
           await page.evaluate(() => nearNow('square')?.key.pr === TPROPS[0]),
           true,
@@ -316,13 +313,13 @@ module.exports = {
       await page.waitForFunction(() => !!SQ.dir);
       await page.evaluate(() => document.getElementById('tu').click());
       await page.evaluate(() => stickWalk(null));
-      await page.waitForFunction(() => !SQ.dir, null, { timeout: 5000 });
+      await page.waitForFunction(() => !SQ.dir);
       // An arrow held while the Journal opens over the town, and let go there.
       await page.evaluate(() => document.getElementById('tt').click());
       await page.keyboard.down('ArrowRight');
       await page.waitForFunction(() => !!SQ.dir);
       await page.evaluate(() => document.getElementById('journal-open').onclick());
       await page.keyboard.up('ArrowRight');
-      await page.waitForFunction(() => !SQ.dir, null, { timeout: 5000 });
+      await page.waitForFunction(() => !SQ.dir);
     }),
 };

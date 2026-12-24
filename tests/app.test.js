@@ -162,9 +162,7 @@ module.exports = {
       // The website has a newer page, but falls silent before the game opens it.
       answers = 1;
       await page.click('#newest');
-      await page.waitForFunction(() => document.body?.dataset.newest === '1', null, {
-        timeout: 30000,
-      });
+      await page.waitForFunction(() => document.body?.dataset.newest === '1');
       await started(page);
       eq(await page.evaluate(() => localStorage.getItem('skyhold')), raw, 'byte for byte');
       await ctx.setOffline(true);

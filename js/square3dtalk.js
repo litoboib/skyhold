@@ -16,7 +16,7 @@ import { clash, relV } from './relationships.js';
 import { heightAt } from './stonebridgeground.js';
 import { SBP, claim, fits } from './square3dplaces.js';
 import { SQ } from './square3d.js';
-import { keeperOf } from './square3dkeepers.js';
+import { keeperOf, keeperWords } from './square3dkeepers.js';
 import { SQF } from './square3dfolk.js';
 import { TW, twTalking } from './townwalk.js';
 import { nearNow } from './nearby.js';
@@ -366,7 +366,7 @@ function callsYou() {
   if (!h) return;
   const { c, k, holder } = h.key,
     you = TW.you.c;
-  let words = k && t(k.says);
+  let words = k && keeperWords(k, 'says', SBP.list.find(p => p.q && keeperOf(p.q) === h.key)?.q);
   if (c) {
     const bond = relV(you.name, c.name);
     words =

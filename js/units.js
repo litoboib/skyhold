@@ -3,6 +3,7 @@ import { partWays } from './hold.js';
 import { jailed } from './jail.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
+import { WORKS } from './buildings.js';
 import { emit } from './hooks.js';
 import {
   BASE,
@@ -25,17 +26,19 @@ import {
 } from './champions.js';
 import {
   DPS_LEARN,
-  DPS_SKILLS,
+  TANK_SKILLS,
   HEAL_LEARN,
   HEAL_SKILLS,
   MAGE_HEADSTART,
   MAGE_SPELLS,
   SKILLS,
+  SUPPORT_LEARN,
 } from './skills.js';
 import { PERS } from './life.js';
 import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
-import { ensureInv, eqBonus } from './inventory.js';
+import { ensureInv, eqBonus, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
+import { skillsOf } from './relearn.js';
 import { mood } from './lodge.js';
 import { worldNow } from './clock.js';
 import { isOut } from './wildgate.js';
@@ -118,8 +121,8 @@ export function stats(c) {
   const k = CLS[c.cls] || { hp: 1, atk: 1, def: 0 };
   const q = eqBonus(c);
   return {
-    hp: Math.round(b.hp * m * k.hp * (1 + 0.06 * S.b.barracks)) + q.hp,
-    atk: Math.round(b.atk * m * k.atk * (1 + 0.06 * S.b.forge)) + q.atk,
+    hp: Math.round(b.hp * m * k.hp * (1 + WORKS.barracks * S.b.barracks)) + q.hp,
+    atk: Math.round(b.atk * m * k.atk * (1 + WORKS.forge * S.b.forge)) + q.atk,
     def: Math.round(b.def * m) + k.def + q.def,
   };
 }
@@ -157,9 +160,21 @@ export function addCls(c) {
   if (c.cls === 'Mage' && !c.el) c.el = pick(Object.keys(ELS));
   if (c.rs == null) c.rs = 35 + rnd(31) + c.star * 3;
   if (c.role === 'damage' && !c.dskills) c.dskills = pickDps(c);
+  if (SKILLS[c.role] && !c.sskills) learnSupport(c);
+  if (c.role === 'tank' && !c.tskills) learnTank(c);
   // Their 3D model, kept for good (also given to champions from before it existed).
   const models = MODELS[c.cls || ''] || MODELS[c.role];
   if (!c.model && models) c.model = byName(c.name, models);
+}
+// Enhancers and sabotagers know as many skills as their stars allow (SUPPORT_LEARN), chosen by
+// chance; `most` more at a time. Whoever is given one from the start (c.skill: the hero's own choice)
+// begins with that.
+/** @param {Champion} c */
+function learnSupport(c, most = Infinity) {
+  const has = (c.sskills = c.sskills || (c.skill ? [c.skill] : [])),
+    more = SKILLS[c.role].filter(k => !has.includes(k)).sort(() => rand() - 0.5);
+  delete c.skill;
+  has.push(...more.slice(0, Math.max(0, Math.min(most, SUPPORT_LEARN[c.star] - has.length))));
 }
 // A mage's elemental path, with which spells they know right now.
 /** @param {Champion} c */
@@ -169,13 +184,18 @@ export function magePath(c) {
   const eff = (c.lv || 1) + (c.star - 1) * MAGE_HEADSTART;
   return path.map(sp => ({ ...sp, known: eff >= sp.lv }));
 }
-// Picks a damage dealer's own random skills, from those that suit melee or ranged fighters.
+// A tank learns what their stars allow (TANK_SKILLS): on being summoned and on gaining a star.
+/** @param {Champion} c */
+function learnTank(c) {
+  const has = c.tskills || [];
+  c.tskills = Object.keys(TANK_SKILLS).filter(
+    id => has.includes(id) || c.star >= TANK_SKILLS[id].star,
+  );
+}
+// Picks a damage dealer's own random skills, from those of their class.
 /** @param {Champion} c */
 function pickDps(c) {
-  const style = c.cls === 'Brawler' || c.cls === 'Assassin' ? 'melee' : 'ranged',
-    ids = Object.keys(DPS_SKILLS)
-      .filter(id => DPS_SKILLS[id].for.includes(style) || DPS_SKILLS[id].for.includes(c.cls))
-      .sort(() => rand() - 0.5);
+  const ids = skillsOf(c.cls).sort(() => rand() - 0.5);
   return ids.slice(0, Math.min(ids.length, DPS_LEARN[c.star] || 1));
 }
 /** A champion comes through the portal and waits in the reserve; saved at once. Nobody pays here:
@@ -191,7 +211,6 @@ export function newcomer() {
   }
   const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']);
   const c = { name: newName(), role, star: rollStar(), tier: tierRoll(), v: vr(), fl: 0, lv: 1 };
-  if (SKILLS[role]) c.skill = pick(SKILLS[role]);
   addCls(c);
   ensureInv(c);
   S.bench.push(c);
@@ -257,11 +276,7 @@ export function dissolve(c) {
   const gain = essOf(c),
     grief = griefFor(c.name, 0.5);
   partWays(c);
-  S.stash = (S.stash || []).concat(
-    Object.values(c.eq || {})
-      .concat(c.inv || [])
-      .filter(it => !!it),
-  );
+  for (const it of Object.values(c.eq || {}).concat(c.inv || [])) if (it) stashAdd(it);
   S.champs = S.champs.filter(x => x !== c);
   S.bench = (S.bench || []).filter(x => x !== c);
   S.res.essence = (S.res.essence || 0) + gain;
@@ -297,12 +312,12 @@ export function synth(names) {
 export function resolve(c) {
   const r = Math.max(c.legend === 'emberlyn' ? 40 : 0, c.rs ?? 50);
   return r >= 70
-    ? { e: '🔥', n: 'Determined' }
+    ? { e: '🔥', n: t('mood.determined') }
     : r >= 40
-      ? { e: '🛡️', n: 'Steady' }
+      ? { e: '🛡️', n: t('mood.steady') }
       : r >= 20
-        ? { e: '😟', n: 'Shaken' }
-        : { e: '😨', n: 'Fearful' };
+        ? { e: '😟', n: t('mood.shaken') }
+        : { e: '😨', n: t('mood.fearful') };
 }
 /** @param {Champion} c */
 export const fearful = c => c.legend !== 'emberlyn' && (c.rs ?? 50) < 20;
@@ -354,8 +369,15 @@ export function tryPromote(c) {
   } else {
     c.born = c.born ?? c.star;
     c.star++;
+    if (c.role === 'tank') learnTank(c);
     c.rs = Math.min(100, (c.rs ?? 50) + 10);
     msg = t('promo.success', { name: c.name, star: c.star });
+    if (SKILLS[c.role]) {
+      const had = (c.sskills || []).length;
+      learnSupport(c, 1);
+      const now = (c.sskills || []).slice(had)[0];
+      if (now) msg += ' ' + t('promo.learned', { name: c.name, skill: now });
+    }
   }
   save();
   return { msg, died };
