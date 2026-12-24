@@ -800,14 +800,22 @@ function buildTap(x, y) {
     else spend(F.cost);
     if (!furnOwned(f) && !afford(F.cost)) IN.pick = null;
   }
-  // Anyone now standing inside furniture steps out of it.
+  // A chair can land under someone or across a walk already in progress.
+  // Replan from the current position so diagonal steps respect the new corners.
   IN.men.forEach(m => {
     if (iBlocked(m.x, m.y)) {
       const p = iPath({ x: m.x, y: m.y }, { x: IW / 2, y: IH - 40 });
       m.x = p.length ? p[0].x : IW / 2;
       m.y = p.length ? p[0].y : IH - 40;
       m.path = [];
+    } else if (F.solid !== false && m.path.length) {
+      const crosses = m.path.some((point, i) => {
+        const from = i ? m.path[i - 1] : m;
+        return iBlocked(point.x, point.y) || iBlocked(from.x, point.y) || iBlocked(point.x, from.y);
+      });
+      if (crosses) m.path = iPath(m, m.path[m.path.length - 1]);
     }
+    if (m.mine && !m.path.length) IN.arrive = false;
   });
   save();
   inPanel();

@@ -155,6 +155,46 @@ const NOTCH = { top: 0, right: 44, bottom: 21, left: 44 };
 
 module.exports = Object.fromEntries([
   [
+    'a new chair redirects the champion and a visitor walking to the dining table',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        await newGame(page, 3);
+        const result = await page.evaluate(() => {
+          S.res.wood = 500;
+          enterRoom('lodge');
+          const you = IN.you;
+          IN.men = [you];
+          Object.assign(you, { x: 180, y: 450 });
+          inTap(180, 280);
+          const visitor = { ...you, mine: false, path: you.path.slice() };
+          IN.men.push(visitor);
+          const old = you.path.slice();
+          IN.build = true;
+          IN.pick = 'chair';
+          inTap(180, 360);
+          return {
+            placed: IN.room.props.some(q => q.decor?.f === 'chair'),
+            crossed: old.some(p => iBlocked(p.x, p.y)),
+            routes: IN.men.map(m => {
+              let a = m;
+              for (const b of m.path) {
+                for (let i = 0; i <= 40; i++)
+                  if (iBlocked(a.x + ((b.x - a.x) * i) / 40, a.y + ((b.y - a.y) * i) / 40))
+                    return 'blocked';
+                a = b;
+              }
+              return a.x === old.at(-1).x && a.y === old.at(-1).y ? 'table' : 'stopped';
+            }),
+          };
+        });
+        eq(
+          result,
+          { placed: true, crossed: true, routes: ['table', 'table'] },
+          'both walks stay clear',
+        );
+      }),
+  ],
+  [
     'a phone held upright is asked to turn sideways; sideways, a computer or a mouse is not',
     async () => {
       eq(await upright({ width: 360, height: 640 }, true), true, 'upright phone');
