@@ -157,6 +157,13 @@ export function fitNames(root) {
 const TURNED = matchMedia('(orientation: portrait) and (max-width: 600px) and (pointer: coarse)');
 /** Whether the page asking to turn the phone sideways (#turn, css/last.css) covers the game. */
 export const turnShown = () => TURNED.matches;
+const BEHIND = 10; // the most frames a second of a view that shows only dimly behind a window
+/** Whether a window (the journal, the settings, a question) lies over the view. */
+export const windowOver = () =>
+  !!document.querySelector('dialog[open]') || !byId('settings').hidden;
+/** Whether a view behind such a window, last drawn at time last, leaves this frame out.
+ * @param {number} now @param {number} last */
+export const behindSkip = (now, last) => !!last && now - last < 1000 / BEHIND - 2;
 // A canvas's 2D drawing surface (a canvas always has one unless it already draws in 3D).
 /** @param {HTMLElement} cv a canvas */
 export function ctx2d(cv) {
