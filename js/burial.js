@@ -100,11 +100,13 @@ export function die(c, how) {
   return griefFor(c.name, 1);
 }
 
+// Fights in Stonebridge itself.
+const atHome = (/** @type {any} */ r) => r.mode === 'defense' || r.mode === 'street';
 /** How champion u of battle or trip r fell. @param {any} r @param {any} [u] @returns {Death} */
 export const fellHow = (r, u) => ({
   L: r.mist ? 1 : r.LS,
-  ...(r.mode === 'defense' ? { town: 1 } : {}),
-  by: r.mode === 'defense' ? 'defence' : !r.mist ? 'fight' : u?.hunger <= 0 ? 'hunger' : 'trip',
+  ...(atHome(r) ? { town: 1 } : {}),
+  by: atHome(r) ? 'defence' : !r.mist ? 'fight' : u?.hunger <= 0 ? 'hunger' : 'trip',
   foe: u?.foe,
   zone: r.mist?.region,
   with: r.units.filter((/** @type {any} */ o) => o !== u).map((/** @type {any} */ o) => o.name),

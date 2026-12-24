@@ -510,6 +510,7 @@ function delveSee() {
     m = R.map,
     rad = m.grid ? DELVE.sight : DELVE.sight * 1.3,
     n = Math.ceil(rad / DCELL);
+  if (m.lit) return void (F.vis.fill(1), F.seen.fill(1)); // (the street of js/openingstreet.js)
   F.vis.fill(0);
   raidAlive().forEach(u => {
     const c0 = Math.floor(u.x / DCELL),

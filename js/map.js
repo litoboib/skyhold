@@ -33,7 +33,7 @@ import { atSpot } from './wander.js';
 import { WALK, walkersHtml, wanderPanel, wanderTalk } from './wanderview.js';
 import { askFound } from './ask.js';
 import { enterRoom } from './interior.js';
-import { heroOpen } from './hero.js';
+import { openingCheck } from './openingview.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { placeSpots } from './stonebridgespots.js';
@@ -443,7 +443,7 @@ export function act(a) {
     });
     return;
   } else if (a === 'summon5') {
-    heroOpen('new');
+    openingCheck();
     return;
   } else if (a === 'lvm') UI.sel = Math.max(1, UI.sel - 1);
   else if (a === 'lvp') UI.sel = Math.min(partyCap(), UI.sel + 1);

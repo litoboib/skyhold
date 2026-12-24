@@ -191,6 +191,8 @@ import { prepareMist, expeditionPlan, landing, note, shortage } from './mist.js'
 import { tripFinish, tripStart, tripWhy } from './trip.js';
 import { byItself } from './tripmind.js';
 import { townGain, townPay } from './money.js';
+import { openingHome } from './opening.js';
+import { streetFinish } from './openingstreet.js';
 /**
  * What the player packs for the Mist (js/map.js): days of food each, camp kits, a lantern, a pack
  * frame, and a job from the notice board of one region.
@@ -250,7 +252,7 @@ export function startDungeon(L, mist = false) {
     boss: { hp: DUNGEON.bossHp, atk: DUNGEON.bossAtk },
   });
 }
-function startBattle(cfg) {
+export function startBattle(cfg) {
   const team = cfg.team || S.champs;
   if (RUN.busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
   if (cfg.mist) {
@@ -622,6 +624,7 @@ function defenseFinish(retreat) {
 export function raidFinish(win, retreat) {
   if (!R || R.over) return;
   if (R.mist) return tripFinish(!!win);
+  if (R.mode === 'street') return streetFinish(!!win);
   R.over = true;
   R.retreated = !!retreat;
   if (R.mode === 'defense') return defenseFinish(retreat);
@@ -698,6 +701,7 @@ function dungeonFinish(win, retreat) {
   // Back at work before the town lives the hours of the battle, so no pay is missed.
   backToWork();
   S.last = win ? 'win' : 'loss';
+  openingHome();
   save();
   emit('sound', win ? 'win' : 'lose');
   R.result = [

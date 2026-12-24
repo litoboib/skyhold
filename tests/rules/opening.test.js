@@ -1,0 +1,249 @@
+// The opening of a new town (js/opening.js, js/openingstreet.js): who the five are, what each step
+// leaves in the save, and the fight in the street, played for each of them.
+const { withGame, ok, eq } = require('./lib');
+
+// Runs inside the game: a new town, with number i of the five chosen.
+const TAKE = `i => { openingStep(); openingChoose(); openingTake(i); return S; }`;
+/**
+ * Runs inside the game: plays the street to its end. how: 'plain' walks to the first goblin and then
+ * strikes whatever is nearest, never uses a skill and never steps out of a red circle; 'idle'
+ * walks there and does nothing at all.
+ */
+const PLAY = `how => {
+  S.opening.step = 'street';
+  startStreet();
+  const you = R.units[0], seen = [], floor = [1];
+  let least = 1;
+  for (let i = 0; i < 40 * 60 * 10 && !R.over; i++) {
+    if (seen.at(-1) !== R.lesson.k) seen.push(R.lesson.k);
+    const near = raidNearestGob(you, R.gobs.filter(g => R.t >= g.spawnAt));
+    if (i % 8 === 0) {
+      if (R.lesson.k === 'walk') delveTap(R.gobs[0].x, R.gobs[0].y + 20);
+      else if (how === 'plain' && near) raidHitNearest(you);
+    }
+    raidStep(0.025);
+    least = Math.min(least, you.hp / you.max);
+  }
+  return { over: R.over, won: R.won, seen, least, t: R.t, killed: R.killed, dead: you.dead };
+}`;
+
+module.exports = {
+  'a new town calls five: a tank, a healer, an assassin, an archer and a mage, each with one star':
+    () =>
+      withGame({ seed: 'five' }, async game => {
+        const r = await game.evaluate(() => {
+          const step = openingStep(),
+            five = S.opening.five;
+          return {
+            step,
+            kinds: five.map(c => c.cls || c.role),
+            stars: five.map(c => c.star),
+            names: new Set(five.map(c => c.name)).size,
+            started: !!S.started,
+            kept: JSON.parse(localStorage.getItem('skyhold'))
+              .opening.five.map(c => c.name)
+              .join(),
+            now: five.map(c => c.name).join(),
+          };
+        });
+        eq(r.step, 'bells', 'the first step');
+        eq(r.kinds, ['tank', 'healer', 'Assassin', 'Archer', 'Mage'], 'the five');
+        eq(r.stars, [1, 1, 1, 1, 1], 'their stars');
+        eq(r.names, 5, 'five names');
+        ok(!r.started, 'the town is not founded before one is chosen');
+        eq(r.kept, r.now, 'they are saved, so opening the game again brings the same five');
+      }),
+  'two new games call different people': async () => {
+    const faces = [];
+    for (const seed of ['a', 'b'])
+      await withGame({ seed }, async game => {
+        faces.push(
+          await game.evaluate(() => {
+            openingStep();
+            return S.opening.five.map(c => [c.name, c.look]);
+          }),
+        );
+      });
+    ok(JSON.stringify(faces[0]) !== JSON.stringify(faces[1]), 'the same five twice');
+  },
+  'the chosen one has four stars and leads; the other four have one and wait': () =>
+    withGame({ seed: 'choice' }, async game => {
+      for (let i = 0; i < 5; i++) {
+        await game.evaluate(() => setS(fresh()));
+        await game.evaluate(TAKE, i);
+        const r = await game.evaluate(() => {
+          const c = S.champs[0],
+            had = c.eq.main,
+            gift = openingGift();
+          return {
+            party: S.champs.map(o => [o.star, !!o.hero]),
+            bench: S.bench.map(o => [o.star, !!o.hero, !!o.eq.main]),
+            tier: c.tier,
+            hero: S.heroName === c.name && S.walker === c.name,
+            had: !!had,
+            has: c.eq.main === gift && !!gift,
+            again: openingGift(),
+            skills: (c.heals || c.dskills || [1, 1, 1]).length,
+          };
+        });
+        eq(r.party, [[4, true]], i + ': the party');
+        eq(r.bench, Array(4).fill([1, false, true]), i + ': the others, each with a weapon');
+        eq(r.tier, 2, i + ': their potential');
+        ok(r.hero, i + ': they are the main character');
+        ok(!r.had && r.has, i + ': their weapon is handed over');
+        eq(r.again, null, i + ': once');
+        ok(r.skills >= 2, i + ': the skills of four stars');
+      }
+    }),
+  'a name and a look of the player’s own are kept': () =>
+    withGame({ seed: 'own' }, async game => {
+      const r = await game.evaluate(() => {
+        openingStep();
+        openingChoose();
+        openingTake(3, { name: 'Łucja', look: { hair: 3 } });
+        return [S.heroName, S.champs[0].look, S.used.includes('Łucja')];
+      });
+      eq(r, ['Łucja', { hair: 3 }, true], 'the main character');
+    }),
+  'two are taken along, the goblin town opens, and a word after it ends the opening': () =>
+    withGame({ seed: 'out' }, async game => {
+      await game.evaluate(TAKE, 0);
+      const r = await game.evaluate(() => {
+        openingOn(true);
+        const [a, b, c] = S.bench.map(x => x.name),
+          few = openingSetOut([a]),
+          went = openingSetOut([b, c]);
+        const out = {
+          few,
+          went,
+          party: S.champs.map(x => x.name).join() === [S.heroName, b, c].join(),
+          bench: S.bench.length,
+          level: R.LS,
+          mode: R.mode,
+          step: S.opening.step,
+        };
+        raidFinish(false, true);
+        raidForget();
+        out.after = openingStep();
+        openingEnd();
+        return { ...out, over: openingStep(), gone: !('opening' in S), played: playedBefore() };
+      });
+      ok(!r.few && r.went, 'two, not one');
+      ok(r.party, 'the party');
+      eq([r.bench, r.level, r.mode, r.step], [2, 1, 'raid', 'fight'], 'the first journey');
+      eq([r.after, r.over, r.gone], ['after', '', true], 'what comes after it');
+      ok(r.played, 'this phone has played before');
+    }),
+  'closed at any step, the game goes on from there': () =>
+    withGame({ seed: 'closed' }, async game => {
+      const steps = await game.evaluate(async () => {
+        const seen = [],
+          back = async () => {
+            await window.reopen();
+            seen.push(openingStep());
+          };
+        openingStep();
+        await back();
+        openingChoose();
+        await back();
+        openingTake(4);
+        await back();
+        openingOn();
+        await back();
+        startStreet();
+        for (let i = 0; i < 100; i++) raidStep(0.05);
+        await back(); // (in the middle of the fight: it starts over)
+        startStreet();
+        raidFinish(true);
+        await back();
+        openingSetOut(S.bench.slice(0, 2).map(c => c.name));
+        await back(); // (in the goblin town: that battle never happened)
+        openingSetOut(
+          openingFriends()
+            .slice(0, 2)
+            .map(c => c.name),
+        );
+        raidFinish(false, true);
+        await back();
+        openingEnd();
+        await back();
+        return [...seen, allC().length, !!S.champs[0].eq.main];
+      });
+      const want = ['bells', 'choose', 'arrive', 'street', 'street', 'out', 'out', 'after', ''];
+      eq(steps, [...want, 5, true], 'the steps, everyone alive and armed');
+    }),
+  'the main character can fall in the street: buried for good, and the other four carry on': () =>
+    withGame({ seed: 'falls' }, async game => {
+      await game.evaluate(TAKE, 2);
+      const r = await game.evaluate(async () => {
+        openingOn();
+        startStreet();
+        const name = S.heroName;
+        raidStep(0.05);
+        raidHurtUnit(R.units[0], 1e6, R.gobs[0]);
+        raidStep(0.05);
+        const over = [R.over, R.won];
+        await window.reopen();
+        return {
+          over,
+          name,
+          step: openingStep(),
+          alive: allC()
+            .map(c => c.name)
+            .includes(name),
+          party: S.champs.length,
+          bench: S.bench.length,
+          fallen: S.fallen.map(f => [f.n === name, f.by, f.town]),
+        };
+      });
+      eq(r.over, [true, false], 'the fight is lost');
+      eq([r.step, r.alive, r.party, r.bench], ['', false, 3, 1], 'the town goes on');
+      eq(r.fallen, [[true, 'defence', 1]], 'the memorial');
+    }),
+  'a fall in the street is written down at once: closing the game does not undo it': () =>
+    withGame({ seed: 'cut' }, async game => {
+      await game.evaluate(TAKE, 1);
+      const r = await game.evaluate(async () => {
+        openingOn();
+        startStreet();
+        // The step in which they fall, cut short before the end is told.
+        raidHurtUnit(R.units[0], 1e6, R.gobs[0]);
+        fellInBattle(R);
+        await window.reopen();
+        return [allC().length, S.fallen.length, openingStep()];
+      });
+      eq(r, [4, 1, ''], 'four left, one buried, no second try');
+    }),
+  'the street teaches one thing at a time, and pays nothing': () =>
+    withGame({ seed: 'street' }, async game => {
+      for (let i = 0; i < 5; i++) {
+        await game.evaluate(() => (setS(fresh()), (RUN.busy = false), raidForget()));
+        await game.evaluate(TAKE, i);
+        const before = await game.evaluate(() => {
+          openingGift();
+          return JSON.stringify([S.res, S.manaCrystals, S.stash, S.unlocked, S.champs[0].lv]);
+        });
+        const r = await game.evaluate(PLAY, 'plain');
+        eq(r.seen, ['walk', 'strike', 'skill', 'dash', 'done'], i + ': the lessons');
+        eq([r.over, r.won, r.killed], [true, true, 5], i + ': five goblins, and held');
+        ok(r.least > 0.4, `${i}: down to ${r.least} of their health, playing plainly`);
+        const after = await game.evaluate(() =>
+          JSON.stringify([S.res, S.manaCrystals, S.stash, S.unlocked, S.champs[0].lv]),
+        );
+        eq(after, before, i + ': nothing gained');
+        eq(await game.evaluate(() => S.opening.step), 'out', i + ': then the way out');
+      }
+    }),
+  'a town that exists already has no opening, and starting over does not hide the way past it':
+    () =>
+      withGame({ seed: 'old' }, async game => {
+        await game.found(0);
+        const r = await game.evaluate(() => {
+          const was = [openingStep(), 'opening' in S, S.champs[0].star];
+          markPlayed();
+          foundTown();
+          return [...was, openingStep(), playedBefore()];
+        });
+        eq(r, ['', false, 2, 'bells', true], 'the old town, then the new one');
+      }),
+};

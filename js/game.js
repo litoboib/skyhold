@@ -13,6 +13,7 @@ import * as m_buildings from './buildings.js';
 import * as m_gear from './gear.js';
 import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
+import * as m_openingdata from './openingdata.js';
 import * as m_economy from './economy.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
@@ -61,6 +62,8 @@ import * as m_deathnote from './deathnote.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
+import * as m_opening from './opening.js';
+import * as m_openingstreet from './openingstreet.js';
 import * as m_pack from './pack.js';
 import * as m_wear from './wear.js';
 import * as m_tripgear from './tripgear.js';
@@ -161,6 +164,7 @@ for (const m of [
   m_gear,
   m_monsters,
   m_dungeons,
+  m_openingdata,
   m_economy,
   m_life,
   m_ingredients,
@@ -209,6 +213,8 @@ for (const m of [
   m_combat,
   m_tactics,
   m_raid,
+  m_opening,
+  m_openingstreet,
   m_pack,
   m_wear,
   m_tripgear,

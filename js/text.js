@@ -239,7 +239,7 @@ export const TEXT = {
   'bld.chamber': 'The Inn · summoning',
   'bld.chamber.first':
     'Create your hero, and two champions answer their call. The party always includes a tank and a healer.',
-  'bld.chamber.hero': '👑 Create your hero',
+  'bld.chamber.hero': '👑 Call for help',
   'bld.chamber.summon':
     'Half of all the crystals the town receives fill the portal. When it holds enough and the Budget Inn has a free bed, a champion comes through by itself and waits in your reserve. Any role can appear. Price: {each} for each champion living in town, never less than {least}.',
   'bld.chamber.legend': 'Featured legend: Emberlyn, the Cinder Bastion (6★, very rare).',
@@ -472,9 +472,6 @@ export const TEXT = {
 
   // ---------- making a hero (js/hero.js) ----------
   'hero.yours': 'Your hero',
-  'hero.create': 'Create your hero',
-  'hero.introNew':
-    'Every town is founded by someone. Your hero is the champion you walk as in town and the one who leads the party underground. Two champions will answer their call.',
   'hero.introJoin':
     'Your town has no hero yet. Your hero is the champion you walk as in town and the one who leads the party underground.',
   // The appearance editor (js/atelier.js)
@@ -576,7 +573,6 @@ export const TEXT = {
   'hero.crest': 'Crest',
   'hero.colour': 'Colour',
   'hero.starts': 'Your hero starts at {star}★ with above-average potential.',
-  'hero.found': 'Found the town',
   'hero.raise': 'Raise this hero',
   'hero.later': 'Not now',
   'hero.why.name': 'Give your hero a name.',
