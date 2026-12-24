@@ -19,14 +19,16 @@ import { gfxSkip, t3Safe, t3Want } from './town3d.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { SBP } from './square3dplaces.js';
-import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
+import { SQ, keeperOf, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
 import { folkBack, folkPeople } from './townsfolk.js';
+import { about, hello, talkNext, talkShow } from './talkbox.js';
 import { openJournal } from './journal.js';
 import { strollers, wanderers } from './wander.js';
 
 /**
  * The town walk, or null before it is first shown. you: who you walk as; men: everyone out in
- * town, you too (js/townsfolk.js); sel: the person (m), place (q) or prop (pr) picked.
+ * town, you too (js/townsfolk.js); sel: the person (m), place (q) or prop (pr) picked; msg: what
+ * the panel says; talk: the same as someone's words, if it is (js/talkbox.js).
  * @type {any}
  */
 export let TW = null;
@@ -193,8 +195,11 @@ export function twReach() {
   else if (s.m) {
     const c = s.m.c,
       why = s.m.duty ? t('duty.' + s.m.duty) + '. ' : s.m.r ? t('walk.why.' + s.m.r) : '',
-      rel = relLab(relV(TW.you.c.name, c.name));
-    TW.msg = `<b>${c.name} ${'★'.repeat(c.star)}</b> · ${mood(c).e} ${mood(c).n}<br>${why} ${t('walk.with', { rel: rel.e + ' ' + rel.n, name: TW.you.c.name })}<div class="irow">${b('chat', t('walk.chat'))}${b('as', t('walk.as', { name: c.name }), c.name)}</div>`;
+      rel = relLab(relV(TW.you.c.name, c.name)),
+      acts = `${b('chat', t('walk.chat'))}${b('as', t('walk.as', { name: c.name }), c.name)}`,
+      rest = `${why} ${t('walk.with', { rel: rel.e + ' ' + rel.n, name: TW.you.c.name })}`;
+    TW.msg = `<b>${c.name} ${'★'.repeat(c.star)}</b> · ${mood(c).e} ${mood(c).n}<br>${rest}<div class="irow">${acts}</div>`;
+    TW.talk = { msg: TW.msg, c, line: hello(c, TW.you.c), note: about(c, rest), acts };
   } else {
     const q = s.q,
       p = q.p;
@@ -215,8 +220,20 @@ export function twReach() {
                 ? b('df', t('walk.defenses'))
                 : q.key === 'wild'
                   ? b('ex', t('guild.plan'))
-                  : '';
-      TW.msg = `<b>${p ? BLD[p.k].e + ' ' + q.n + ' · ' + t('walk.lv', { l: p.l }) : q.n}</b><br>${p ? BLD[p.k].d + '.' : ''}<div class="irow">${room ? b('in', t('walk.enter'), q.key) : ''}${extra}${b('to', t('walk.details'), q.key)}</div>`;
+                  : '',
+        name = p ? BLD[p.k].e + ' ' + q.n + ' · ' + t('walk.lv', { l: p.l }) : q.n,
+        what = p ? BLD[p.k].d + '.' : '',
+        acts = `${room ? b('in', t('walk.enter'), q.key) : ''}${extra}${b('to', t('walk.details'), q.key)}`,
+        keeper = keeperOf(q);
+      TW.msg = `<b>${name}</b><br>${what}<div class="irow">${acts}</div>`;
+      if (keeper)
+        TW.talk = {
+          msg: TW.msg,
+          keeper,
+          line: t(keeper.k.line),
+          note: name + (what && ' · ' + what),
+          acts,
+        };
     }
   }
   twPanel();
@@ -275,7 +292,15 @@ export function twStop(guide = false) {
   Object.assign(TW, { guide, sel: null, pickWho: false, msg: '' });
   twPanel();
 }
+/** Whether someone is talking to you: the conversation box is what the panel shows. */
+export const twTalking = () =>
+  !!TW && !!TW.msg && TW.talk?.msg === TW.msg && !TW.guide && !TW.pickWho;
+/** The conversation's arrow: the next page of what they say, or goodbye after the last. */
+export function twNext() {
+  if (twTalking() && !talkNext(TW.talk)) twStop();
+}
 function twAct(a, v) {
+  if (a === 'next') return twNext();
   if (a === 'nearest') {
     TW.nearest = !TW.nearest;
     twPanel();
@@ -331,6 +356,8 @@ function twAct(a, v) {
 export function twPanel() {
   const el = document.getElementById('tpan');
   if (!el || !TW) return;
+  if (twTalking()) return talkShow(el, TW.talk);
+  el.classList.remove('tk');
   let h = TW.msg;
   if (TW.guide) h = guidePanel();
   else if (TW.pickWho)

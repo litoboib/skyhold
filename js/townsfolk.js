@@ -3,7 +3,6 @@
 // patrol or stand by the portal, and residents head home or to the inn for the night. Looks only:
 // real work and meals are counted elsewhere (js/town.js, js/lodge.js). Drawing them is in
 // js/square3dfolk.js, talking to them in js/townwalk.js. Positions are Stonebridge's (x, z).
-import { t } from './text.js';
 import { S, allC, have } from './core.js';
 import { emit } from './hooks.js';
 import { wxNow } from './weather.js';
@@ -151,12 +150,6 @@ export function folkPeople() {
     TW.men.push(m);
   }
 }
-/** Someone's name, and what they are doing. */
-export const folkName = (/** @type {Folk} */ m) =>
-  (m.c.hero ? m.c.crest + ' ' : '') +
-  m.c.name +
-  (!m.mine && m.duty ? ' · ' + t('duty.' + m.duty) : '');
-
 // A home's two supper spots sit just outside the doorway, facing one another.
 // This is a visual destination only. The quarter itself accounts for meals.
 function homeward(/** @type {Folk} */ m) {

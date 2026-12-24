@@ -103,6 +103,9 @@ import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dplaces from './square3dplaces.js';
 import * as m_townsfolk from './townsfolk.js';
 import * as m_square3dfolk from './square3dfolk.js';
+import * as m_square3dtalk from './square3dtalk.js';
+import * as m_callbox from './callbox.js';
+import * as m_talkbox from './talkbox.js';
 import * as m_square3dworks from './square3dworks.js';
 import * as m_square3dnight from './square3dnight.js';
 import * as m_square3d from './square3d.js';
@@ -236,6 +239,9 @@ for (const m of [
   m_square3dplaces,
   m_townsfolk,
   m_square3dfolk,
+  m_square3dtalk,
+  m_callbox,
+  m_talkbox,
   m_square3dworks,
   m_square3dnight,
   m_square3d,

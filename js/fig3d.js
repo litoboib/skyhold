@@ -10,10 +10,12 @@ import { SET } from './settings.js';
 import { T3, t3Ensure, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { RCOL } from './raid.js';
+import { isOutline } from './square3dtalk.js';
 
 const FIG = {
   w: 180, // the stage picture, in pixels (cards show it smaller)
   h: 270,
+  face: 256, // a close picture of a face, square
   cache: 48, // bound the card images retained across equipment changes and fallen towns
   fps: 30, // the most frames a second for a live figure
   turn: 0.012, // radians turned per pixel a finger drags
@@ -166,6 +168,74 @@ export function figPic(/** @type {Champion} */ c) {
     return '';
   }
 }
+// A close picture of a figure's face, as an <img> ('' without 3D); later: only one drawn before.
+function close(
+  /** @type {string} */ key,
+  /** @type {boolean} */ later,
+  /** @type {() => { s: Stage, o: any, done?: () => void }} */ put,
+) {
+  const had = pics.get(key),
+    img = (/** @type {string} */ url) => `<img src="${url}" alt="">`;
+  if (had) return img(had);
+  // (Never while the stage is in use elsewhere: it is one renderer for all.)
+  if (later || !figReady() || ST?.host || document.querySelector('#atelier[open]')) return '';
+  try {
+    const { s, o, done } = put(),
+      cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30);
+    o.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(o),
+      h = box.max.y - box.min.y,
+      at = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y - h * 0.12, 0);
+    o.traverse((/** @type {any} */ x) => {
+      if (x.isBone && /head$/i.test(x.name))
+        x.getWorldPosition(at).add({ x: 0, y: h * 0.015, z: 0 });
+    });
+    cam.position.set(at.x - 0.08 * h, at.y, at.z + (h * 0.13) / Math.tan(Math.PI / 15));
+    cam.lookAt(at.x, at.y, at.z);
+    s.ren.setPixelRatio(1);
+    s.ren.setSize(FIG.face, FIG.face, false);
+    s.ren.render(s.scene, cam);
+    const url = s.ren.domElement.toDataURL('image/png');
+    s.ren.setSize(FIG.w, FIG.h, false);
+    done?.();
+    if (pics.size >= FIG.cache) pics.delete(String(pics.keys().next().value));
+    pics.set(key, url);
+    return img(url);
+  } catch (e) {
+    console.warn('A face could not be drawn:', e);
+    return '';
+  }
+}
+/** Champion c's face, close up. */
+export const figFace = (/** @type {Champion} */ c, later = false) =>
+  close('face|' + figKey(c), later, () => {
+    const s = pose(c),
+      o = /** @type {Fig} */ (s.fig).g;
+    o.rotation.y = 0.25;
+    return { s, o };
+  });
+/** The face of a figure standing in town (a shopkeeper), told apart by name. */
+export const figFaceOf = (/** @type {string} */ name, /** @type {any} */ who, later = false) =>
+  close('face|' + name, later, () => {
+    const s = stage(),
+      o = THREE.cloneSkinned(who);
+    // (without the blue line they stand in)
+    const line = /** @type {any[]} */ ([]);
+    o.traverse((/** @type {any} */ x) => isOutline(x) && line.push(x));
+    line.forEach(x => x.removeFromParent());
+    o.position.set(0, 0, 0);
+    o.rotation.set(0, 0.25, 0);
+    if (s.fig) s.fig.g.visible = false;
+    s.scene.add(o);
+    return {
+      s,
+      o,
+      done: () => {
+        s.scene.remove(o);
+        if (s.fig) s.fig.g.visible = true;
+      },
+    };
+  });
 // Shows champion c's live figure in host (an element sized by the page), idling; a finger
 // turns it. Gives false (and shows nothing) without 3D or before the art has loaded.
 export function figMount(/** @type {HTMLElement} */ host, /** @type {Champion} */ c) {

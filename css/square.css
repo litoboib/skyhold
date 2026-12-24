@@ -129,3 +129,336 @@
   opacity: 0.85;
   margin-top: 3px;
 }
+
+/* ---------- talking to someone in the streets (js/talkbox.js) ---------- */
+/* The panel becomes the whole width of the view: the parchment along its bottom, the answers above
+   it at the right. The town between them still takes taps. */
+#townwalk #tpan.tk {
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  margin: 0 auto;
+  max-width: 780px;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+#townwalk #tpan.tk[hidden] {
+  display: none;
+}
+#tpan.tk > * {
+  pointer-events: auto;
+}
+.tk-box {
+  --line: calc(21px * var(--ts, 1));
+  --face: calc(var(--line) * 3 + 45px);
+  box-sizing: border-box;
+  align-self: stretch;
+  display: flex;
+  position: relative;
+  border: 2px solid #17130f;
+  border-radius: 3px;
+  background: #17130f;
+  box-shadow:
+    0 0 0 1px #6f5d42,
+    0 5px 18px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+}
+/* A small riveted plate on each corner of the frame. */
+.tk-box::before,
+.tk-box::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  bottom: -4px;
+  width: 9px;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, #8b7655, #3b3022) top / 9px 9px no-repeat,
+    linear-gradient(135deg, #8b7655, #3b3022) bottom / 9px 9px no-repeat;
+}
+.tk-box::before {
+  left: -4px;
+}
+.tk-box::after {
+  right: -4px;
+}
+.tk-face {
+  flex: none;
+  width: var(--face);
+  min-height: var(--face);
+  position: relative;
+  overflow: hidden;
+  border-right: 3px solid #17130f;
+  background: radial-gradient(circle at 50% 32%, #67533d, #2b2119 62%, #120e0b);
+  box-shadow: 1px 0 0 #6f5d42;
+}
+.tk-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+/* A dark inner edge and a thin gilt line over the picture. */
+.tk-face::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(190, 158, 104, 0.55);
+  box-shadow:
+    0 0 0 3px rgba(18, 14, 11, 0.75),
+    inset 0 0 16px rgba(10, 7, 5, 0.75);
+}
+/* Worn parchment: lighter in the middle, burnt at the edges, a little grain. */
+.tk-page {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 7px 18px 8px;
+  color: #3d2516;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='140' preserveAspectRatio='none' viewBox='0 0 700 140'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='5' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .24 0 0 0 0 .12 0 0 0 .8 -.3'/%3E%3C/filter%3E%3Crect width='700' height='140' filter='url(%23n)'/%3E%3C/svg%3E")
+      center / 100% 100%,
+    radial-gradient(ellipse at 45% 45%, #ddd0ae 35%, #c3b088 78%, #a08a62);
+  box-shadow:
+    inset 0 0 5px 1px rgba(45, 27, 12, 0.85),
+    inset 0 0 26px rgba(84, 54, 24, 0.55);
+}
+.tk-page h3 {
+  margin: 0 46px 4px 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid;
+  border-image: linear-gradient(90deg, rgba(93, 60, 30, 0.6), rgba(93, 60, 30, 0)) 1;
+  font:
+    small-caps 400 calc(18px * var(--ts, 1)) / 1.15 MedievalSharp,
+    serif;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tk-page h3 small {
+  color: #8a5a1c;
+  font-size: 0.62em;
+  letter-spacing: 0;
+}
+/* Three lines of words show at a time; the arrow turns to the next three. */
+.tk-words {
+  height: calc(var(--line) * 3);
+  overflow: hidden;
+}
+.tk-roll p {
+  margin: 0;
+  font-size: calc(15.5px * var(--ts, 1));
+  font-weight: 600;
+  line-height: var(--line);
+}
+.tk-roll .tk-note {
+  font-size: calc(12.5px * var(--ts, 1));
+  font-weight: 700;
+  color: #6f4a26;
+}
+.tk-next {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 4px;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tk-next svg {
+  width: 24px;
+  height: 24px;
+  fill: #5a3819;
+}
+.tk-next:not(.end) svg {
+  animation: tkbob 1.1s ease-in-out infinite alternate;
+}
+.tk-next:not(.end) .tk-last {
+  display: none;
+}
+@keyframes tkbob {
+  to {
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tk-next:not(.end) svg {
+    animation: none;
+  }
+}
+/* What you can answer or do: dark plates in two columns. */
+.tk-acts {
+  order: -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  width: calc(252px + 60px * (var(--ts, 1) - 1));
+}
+.tk-acts .cta,
+.tk-acts small {
+  box-sizing: border-box;
+  margin: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 3px 8px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border: 1px solid #8b7350;
+  border-radius: 4px;
+  background: linear-gradient(rgba(58, 47, 35, 0.94), rgba(24, 19, 15, 0.94));
+  color: #f3dcb2;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: calc(13px * var(--ts, 1));
+  line-height: 1.1;
+}
+.tk-acts small {
+  color: #a9977b;
+  border-color: #4e4232;
+}
+.tk-acts .cta:active {
+  background: #794736;
+}
+.tk-acts > :last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+@media (min-height: 380px) {
+  .tk-acts .cta,
+  .tk-acts small {
+    min-height: 44px;
+  }
+}
+/* What would lie under it steps aside. */
+#townwalk:has(#tpan.tk:not([hidden])) :is(#tbar, .stick-home, .nbub) {
+  visibility: hidden;
+}
+@media (max-height: 460px), (max-width: 720px) {
+  #townwalk:has(#tpan.tk:not([hidden])) .sqLens {
+    visibility: hidden;
+  }
+}
+@media (max-height: 460px) {
+  .tk-box {
+    --line: calc(19px * var(--ts, 1));
+    --face: calc(var(--line) * 2 + 41px);
+  }
+  .tk-words {
+    height: calc(var(--line) * 2);
+  }
+  .tk-roll p {
+    font-size: calc(14.5px * var(--ts, 1));
+  }
+}
+
+/* The button beside someone to talk to: a gold bubble on a dark disc. */
+.nbub.talk {
+  border-color: #4d3c22;
+  background: radial-gradient(circle at 50% 40%, #33210f, #0d0906 70%);
+  box-shadow:
+    0 0 0 1px #15100a,
+    0 0 0 2px #a98644,
+    0 3px 9px rgba(0, 0, 0, 0.7);
+}
+.nbub.talk b {
+  display: none;
+}
+.nbub.talk span {
+  width: 44px;
+  height: 40px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3CradialGradient id='g' cx='.45' cy='.3' r='.8'%3E%3Cstop stop-color='%23ffe75e'/%3E%3Cstop offset='.6' stop-color='%23e3b51d'/%3E%3Cstop offset='1' stop-color='%23946512'/%3E%3C/radialGradient%3E%3Cpath d='M22 3c12 0 20 6 20 14 0 6-5 11-12 13-1 4-4 7-9 8 2-2 3-4 3-7C10 31 2 25 2 17 2 9 10 3 22 3z' fill='url(%23g)'/%3E%3Cg fill='%2333210f'%3E%3Ccircle cx='13' cy='17' r='3'/%3E%3Ccircle cx='22' cy='17' r='3'/%3E%3Ccircle cx='31' cy='17' r='3'/%3E%3C/g%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* Someone speaks to you unasked (js/callbox.js): a dark band fading out to the right, low in the
+   middle, clear of the stick, the bar and the round button. Taps go through it. */
+.callbox {
+  position: absolute;
+  z-index: 2;
+  left: 136px;
+  right: 88px;
+  bottom: 58px;
+  max-width: 430px;
+  margin: 0 auto;
+  display: flex;
+  align-items: stretch;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(14, 12, 13, 0.88) 55%, rgba(14, 12, 13, 0));
+  border: solid;
+  border-width: 1px 0;
+  border-image: linear-gradient(90deg, rgba(150, 118, 72, 0.75) 40%, rgba(150, 118, 72, 0)) 1;
+  animation: callin 0.25s ease-out;
+}
+.callbox.off {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+.callbox.still {
+  animation: none;
+  transition: none;
+}
+@keyframes callin {
+  from {
+    opacity: 0;
+  }
+}
+.cb-face {
+  --face: calc(58px + 14px * (var(--ts, 1) - 1));
+  flex: none;
+  width: var(--face);
+  min-height: var(--face);
+  position: relative;
+  margin: -2px 0;
+  border: 2px solid #7d6340;
+  outline: 1px solid #1a1410;
+  background: radial-gradient(circle at 50% 32%, #6b5335, #2b2119 65%, #120e0b);
+}
+.cb-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.callbox p {
+  margin: 0;
+  padding: 6px 30px 6px 10px;
+  color: #cdaa80;
+  font-size: calc(14px * var(--ts, 1));
+  font-weight: 600;
+  line-height: 1.25;
+}
+.callbox b {
+  display: block;
+  color: #f7e9c4;
+}
+@media (min-height: 461px) {
+  .callbox {
+    bottom: 74px;
+  }
+  .cb-face {
+    --face: calc(74px + 14px * (var(--ts, 1) - 1));
+  }
+  .callbox p {
+    padding-top: 9px;
+    font-size: calc(16px * var(--ts, 1));
+  }
+}

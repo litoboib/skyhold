@@ -1,0 +1,408 @@
+// Talking to people in Stonebridge: names and posts over heads, the "..." bubble and the round
+// button as you come near, greetings in the small box, short lines from people close by, and the
+// conversation box with its pages and buttons.
+/* global men -- everyone but you, set by square() below */
+const { withPage, newGame, inStreets, eq, ok } = require('./lib');
+
+const SIZES = [
+  [640, 360],
+  [844, 390],
+  [840, 640],
+];
+// A town with a smithy (a champion works there) and a guard at the portal. Everyone stands still
+// round your champion on the open square: the first right beside, and the rest a few steps off.
+async function square(page, { quiet = true } = {}) {
+  await newGame(page, 6);
+  await page.evaluate(() => {
+    SET.town = 'walk';
+    S.heroAsked = true;
+    S.res.food = 20;
+    const [, , smith, ...rest] = allC();
+    S.plots[0] = { k: 'smithy', l: 1, hp: 100, w: [smith.name] };
+    S.def.guards.push({ n: rest[0].name, pat: false });
+    draw();
+  });
+  await inStreets(page);
+  await page.evaluate(quiet => {
+    twStop();
+    if (quiet) CALLS.next = HEADS.next = 1e9;
+    sqStand(0, 11);
+    SQ.look.set(0, 0, 11);
+    const at = [
+      [-1.6, -0.9],
+      [-4, -3],
+      [3.6, -3],
+      [5.5, 1.2],
+      [-6.5, 0.5],
+      [1, -5.5],
+      [-2.5, 4.5],
+    ];
+    // (Those out for a stroll first: the one beside you has no post.)
+    const men = TW.men.filter(m => m !== TW.you).sort((a, b) => !!a.work - !!b.work);
+    men.forEach((m, i) => {
+      const [dx, dz] = at[i % at.length];
+      Object.assign(m, { x: dx, z: 11 + dz, path: [], wait: 1e9, phase: TW.phase, browsed: true });
+      if (m.work) Object.assign(m, { work: [m.x, m.z], shift: TW.phase, off: false });
+    });
+    /** @type {any} */ (window).men = men;
+  }, quiet);
+  // Everyone has a figure (one is made a frame).
+  await page.waitForFunction(() => SQF.figs.size >= Math.min(SQF.most, men.length), null, {
+    timeout: 30000,
+  });
+}
+// Which of these boxes lie over one another, as "name / name".
+const clashes = page =>
+  page.evaluate(() => {
+    const v = SQ.host.getBoundingClientRect(),
+      own = b => [b.x, b.y, b.right, b.bottom],
+      boxes = [
+        ...HEADS.named.filter(n => n.h.key !== TW.you).map(n => [n.h.name + n.h.title, own(n.box)]),
+        ...HEADS.said.map(s => [s.text, own(s.box)]),
+      ],
+      drawn = boxes.length;
+    for (const e of document.querySelectorAll(
+      '.tk-box, .tk-acts, .callbox:not(.off), #tpan:not(.tk), .sqLens, .nbub, #tbar, #thud .hc',
+    )) {
+      if (!e.checkVisibility({ visibilityProperty: true })) continue;
+      const r = e.getBoundingClientRect();
+      boxes.push([
+        e.id || e.className,
+        [r.left - v.left, r.top - v.top, r.right - v.left, r.bottom - v.top],
+      ]);
+    }
+    const out = [];
+    boxes.forEach(([a, p], i) =>
+      boxes.slice(i + 1).forEach(([b, q]) => {
+        if (i < drawn && p[0] < q[2] && p[2] > q[0] && p[1] < q[3] && p[3] > q[1])
+          out.push(a + ' / ' + b);
+      }),
+    );
+    return out;
+  });
+// The panel's buttons that a finger cannot use: off the screen, under something, or too small.
+const unusable = page =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('#tpan button')]
+      .filter(b => {
+        const r = b.getBoundingClientRect(),
+          hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return (
+          r.left < 0 ||
+          r.top < 0 ||
+          r.right > innerWidth ||
+          r.bottom > innerHeight ||
+          r.height < 39.5 ||
+          r.width < 40 ||
+          b.scrollWidth > b.clientWidth + 1 ||
+          !b.contains(hit)
+        );
+      })
+      .map(b => b.textContent || b.className),
+  );
+const talking = page =>
+  page.waitForFunction(() => twTalking() && !SQ.path.length, null, { timeout: 20000 });
+
+module.exports = Object.fromEntries(
+  SIZES.map(([width, height]) => [
+    `talking opens a framed face, a name and words that cover nobody (${width}x${height})`,
+    () =>
+      withPage({ viewport: { width, height }, touch: true, seed: 'talk' }, async page => {
+        await square(page);
+        // Near someone: the bubble over them, and the gold button to talk.
+        await page.waitForFunction(() => HEADS.who === men[0], null, { timeout: 20000 });
+        const button = page.locator('#townwalk .nbub.talk');
+        const b = await button.boundingBox();
+        ok(b && b.width >= 48 && b.height >= 48, 'a button for a thumb');
+        eq(
+          await button.getAttribute('aria-label'),
+          await page.evaluate(() => 'Talk: ' + men[0].c.name),
+          'the button says who',
+        );
+        eq(await clashes(page), [], 'names clear of each other and the controls');
+        await button.tap();
+        await talking(page);
+        const said = await page.evaluate(() => {
+          const el = byId('tpan');
+          return {
+            name: qs(el, '#tkname').textContent.startsWith(men[0].c.name),
+            words: qs(el, '.tk-roll').textContent.includes(hello(men[0].c, TW.you.c)),
+            label: qs(el, '.tk-box').getAttribute('aria-labelledby'),
+            live: el.getAttribute('aria-live'),
+            acts: [...el.querySelectorAll('.tk-acts button')].map(b => b.dataset.ta),
+            under: ['#tbar', '.stick-home', '.nbub'].filter(q =>
+              document
+                .querySelector('#townwalk ' + q)
+                ?.checkVisibility({ visibilityProperty: true }),
+            ),
+          };
+        });
+        eq(
+          said,
+          {
+            name: true,
+            words: true,
+            label: 'tkname',
+            live: 'polite',
+            acts: ['chat', 'as'],
+            under: [],
+          },
+          'the box',
+        );
+        await page.waitForSelector('.tk-face img', { timeout: 20000 });
+        // At the largest text too, with every answer there is.
+        await page.evaluate(() => {
+          const m = TW.sel.m;
+          remember(m.c, { kind: 'meal', who: TW.you.c.name });
+          SET.ts = 1.3;
+          applyTextSize();
+          document.querySelector('[data-ta="chat"]').click();
+        });
+        eq(await unusable(page), [], 'buttons at the largest text');
+        eq(
+          await page.evaluate(() => {
+            const n = document.querySelector('#tkname'),
+              w = document.querySelector('.tk-words');
+            return [n.scrollWidth <= n.clientWidth + 1, w.scrollWidth <= w.clientWidth];
+          }),
+          [true, true],
+          'the words fit',
+        );
+        // The view has moved up: both of you stand clear of the box and the answers.
+        await page.waitForFunction(
+          () => {
+            const v = SQ.host.getBoundingClientRect(),
+              over = [...document.querySelectorAll('.tk-box, .tk-acts')].map(e =>
+                e.getBoundingClientRect(),
+              );
+            const you = SQF.shown.filter(s => s.m === TW.you || s.m === TW.sel?.m);
+            return (
+              you.length === 2 &&
+              you.every(s =>
+                [s, s.foot].every(
+                  p =>
+                    p.y > 0 &&
+                    over.every(
+                      r =>
+                        p.x + v.left < r.left ||
+                        p.x + v.left > r.right ||
+                        p.y + v.top < r.top ||
+                        p.y + v.top > r.bottom,
+                    ),
+                ),
+              )
+            );
+          },
+          null,
+          { timeout: 20000 },
+        );
+        eq(await clashes(page), [], 'names clear of the box');
+      }),
+  ]),
+);
+Object.assign(module.exports, {
+  'long words turn page by page by tap and by Enter, and the last arrow ends the talk': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
+      await square(page);
+      await page.evaluate(() => sqMeet(men[0]));
+      await talking(page);
+      const long = () =>
+        page.evaluate(() => {
+          TW.msg = 'long';
+          TW.talk = {
+            ...TW.talk,
+            msg: 'long',
+            page: 0,
+            note: '',
+            line: 'The bread was warm and the night was long. '.repeat(7),
+          };
+          twPanel();
+        });
+      const at = () =>
+        page.evaluate(() => [
+          TW.talk.page,
+          document.querySelector('.tk-next')?.getAttribute('aria-label'),
+        ]);
+      await long();
+      eq(await at(), [0, 'Continue'], 'more to come');
+      await page.tap('.tk-next');
+      eq((await at())[0], 1, 'the arrow turns the page');
+      await page.tap('.tk-roll');
+      eq((await at())[0], 2, 'so does a tap on the words');
+      // The same words drawn again (the town redraws now and then) stay on their page.
+      await page.evaluate(() => draw());
+      eq((await at())[0], 2, 'still on that page');
+      for (let i = 0; i < 9 && (await at())[1] === 'Continue'; i++)
+        await page.keyboard.press('Enter');
+      eq((await at())[1], 'End the talk', 'the last page');
+      await page.tap('.tk-next');
+      eq(await page.evaluate(() => [byId('tpan').hidden, TW.sel]), [true, null], 'closed');
+      await page.evaluate(() => sqMeet(men[0]));
+      await talking(page);
+      await page.keyboard.press('Escape');
+      eq(await page.evaluate(() => [byId('tpan').hidden, TW.sel]), [true, null], 'Escape too');
+      ok(await page.isVisible('#tbar'), 'the bar is back');
+    }),
+  'every answer still works from the conversation box, and a tap on the town ends it': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
+      await square(page);
+      await page.evaluate(() => sqMeet(men[0]));
+      await talking(page);
+      const says = () => page.evaluate(() => document.querySelector('.tk-roll').textContent);
+      await page.tap('[data-ta="chat"]');
+      const heard = [await says()];
+      for (const a of ['plans', 'feel', 'rumor', 'askquest']) {
+        await page.tap(`#tpan [data-ta="${a}"]`);
+        heard.push(await says());
+      }
+      eq(new Set(heard).size, 5, 'five different answers');
+      const food = await page.evaluate(() => S.res.food);
+      await page.tap('#tpan [data-ta="meal"]');
+      eq(await page.evaluate(() => S.res.food), food - 2, 'a shared meal');
+      await page.tap('#tpan [data-ta="recall"]');
+      ok((await says()).includes('Memory 1 of 1'), 'a memory');
+      // (with nobody else about whom the tap could be on)
+      await page.evaluate(() => (TW.men = [TW.you, men[0]]));
+      await page.waitForFunction(() => SQF.shown.length === 2);
+      await page.touchscreen.tap(130, 200);
+      eq(await page.evaluate(() => TW.sel), null, 'a tap beside it ends the talk');
+      const name = await page.evaluate(() => (sqMeet(men[0]), men[0].c.name));
+      await talking(page);
+      await page.tap('#tpan [data-ta="as"]');
+      eq(await page.evaluate(() => TW.you.c.name), name, 'walking as them');
+    }),
+  'names stand over everyone with the post they really have, yours alone': () =>
+    withPage({ viewport: { width: 840, height: 640 }, seed: 'talk' }, async page => {
+      await square(page);
+      const got = await page.evaluate(() => {
+        const smith = S.plots[0].w[0],
+          guard = S.def.guards[0].n,
+          man = n => TW.men.find(m => m.c.name === n);
+        return {
+          smith: titleOf(man(smith)),
+          guard: titleOf(man(guard)),
+          stroller: titleOf(men[0]),
+          you: HEADS.named.find(n => n.h.key === TW.you)?.h.title,
+          few: HEADS.named.length <= HEADS.labels + 1,
+        };
+      });
+      eq(
+        got,
+        { smith: 'Blacksmith', guard: 'Portal Guard', stroller: '', you: '', few: true },
+        'posts',
+      );
+      eq(await clashes(page), [], 'none over another');
+    }),
+  'the shopkeepers show their post, greet you once as you come up, and talk for their shop': () =>
+    withPage({ viewport: { width: 844, height: 390 }, touch: true, seed: 'talk' }, async page => {
+      if (process.env.TEST_DIST) return; // (the single file has no shopkeepers)
+      await square(page);
+      await page.evaluate(() => {
+        men.forEach((m, i) => Object.assign(m, { x: i - 3, z: 11, work: null, r: 'wander' }));
+        const p = SBP.list.find(p => p.q?.key === 0);
+        sqStand(...p.door);
+        SQ.look.set(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
+        CALLS.next = 0;
+      });
+      await page.waitForFunction(() => calling(), null, { timeout: 30000 });
+      const call = await page.evaluate(() => {
+        const e = document.querySelector('.callbox');
+        return {
+          text: e.textContent,
+          role: e.getAttribute('role'),
+          taps: getComputedStyle(e).pointerEvents,
+          post: HEADS.list.some(h => h.key.k && h.title === 'Blacksmith' && !h.name),
+        };
+      });
+      eq(
+        call,
+        {
+          text: 'Blacksmith: ' + (await page.evaluate(() => t('sq.call.smith'))),
+          role: 'status',
+          taps: 'none',
+          post: true,
+        },
+        'the greeting',
+      );
+      eq(await clashes(page), [], 'clear of the controls');
+      // Not again while you stay.
+      eq(
+        await page.evaluate(async () => {
+          callEnd();
+          CALLS.next = 0;
+          await new Promise(ok => setTimeout(ok, 1500));
+          return calling();
+        }),
+        false,
+        'once',
+      );
+      await page.tap('#townwalk .nbub.talk');
+      await talking(page);
+      eq(
+        await page.evaluate(() => [
+          document.querySelector('#tkname').textContent,
+          [...document.querySelectorAll('.tk-acts button')].map(b => b.dataset.ta),
+          document.querySelector('.tk-roll').textContent.includes('Smithy'),
+        ]),
+        ['Blacksmith', ['in', 'wk', 'to'], true],
+        'the blacksmith speaks for the smithy',
+      );
+      await page.tap('#tpan [data-ta="in"]');
+      ok(await page.evaluate(() => !!IN && !byId('inside').hidden), 'and lets you in');
+    }),
+  'a greeting never shows with a panel open, and goes when one opens': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
+      await square(page);
+      await page.evaluate(() => (CALLS.next = 0));
+      await page.waitForFunction(() => calling(), null, { timeout: 30000 });
+      eq(await clashes(page), [], 'clear of the controls and names');
+      const over = await page.evaluate(() => {
+        const a = document.querySelector('.callbox').getBoundingClientRect(),
+          b = document.querySelector('.stick-home').getBoundingClientRect();
+        return a.left < b.right && a.bottom > b.top;
+      });
+      eq(over, false, 'clear of the stick');
+      await page.tap('[data-ta="pick"]');
+      await page.waitForFunction(() => !calling(), null, { timeout: 10000 });
+      ok(!(await page.isVisible('.callbox')), 'gone');
+      ok(await page.evaluate(() => callTime('Hi.') < callTime('A much longer greeting.')), 'time');
+    }),
+  'people close by say short lines: two at most on a small phone, clear of everything': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
+      await square(page);
+      const seen = await page.evaluate(async () => {
+        cancelAnimationFrame(TW.raf); // (stepped by hand)
+        CALLS.next = 1e9;
+        HEADS.next = 0;
+        const out = { most: 0, far: 0, texts: new Set(), over: 0 };
+        for (let i = 0; i < 500; i++) {
+          if (i === 250) sqMeet(men[0]);
+          sqFrame(0.05);
+          out.most = Math.max(out.most, HEADS.said.length);
+          const panel = [...document.querySelectorAll('.tk-box, .tk-acts')].map(e =>
+              e.getBoundingClientRect(),
+            ),
+            v = SQ.host.getBoundingClientRect();
+          HEADS.said.forEach((s, k) => {
+            out.texts.add(s.text);
+            const h = HEADS.list.find(h => h.key === s.key);
+            if (h.d > HEADS.close + 2) out.far++;
+            const hits = r =>
+              s.box.x < r.right && s.box.right > r.x && s.box.y < r.bottom && s.box.bottom > r.y;
+            if (
+              HEADS.said.some((o, j) => j !== k && hits(o.box)) ||
+              panel.some(r => hits(new DOMRect(r.x - v.x, r.y - v.y, r.width, r.height)))
+            )
+              out.over++;
+          });
+        }
+        return { ...out, texts: [...out.texts] };
+      });
+      ok(seen.most >= 1 && seen.most <= 2, 'at most two: ' + seen.most);
+      eq([seen.far, seen.over], [0, 0], 'near, and over nothing');
+      ok(
+        seen.texts.every(s => s.length <= 40 && !s.includes('sq.say')),
+        seen.texts.join(' | '),
+      );
+    }),
+});

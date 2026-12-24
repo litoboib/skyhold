@@ -978,6 +978,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
+  square3dtalk.js   Over people's heads: names and posts, the "..." bubble and outline, short lines nearby
+  callbox.js        The small box for someone who speaks to you unasked; any view can use it
+  talkbox.js        The conversation box in the streets: a face, a name and words on parchment, in pages
   square3dworks.js  What the town has built (garden, lane, fountain, pennants), bunting and candles
   square3dnight.js  Stonebridge after dark: lit windows and pools of light under lamps and doors
   town3d.js         What every 3D view shares: quality levels (GFX), the renderer, the kit, materials

@@ -12,6 +12,7 @@ import { BUILT, STAKED } from './stonebridgeblock.js';
 import { PORTAL, placeDoor, placeSpots } from './stonebridgespots.js';
 import { heightAt } from './stonebridgeground.js';
 import { t3DrawnTex, t3Free } from './town3d.js';
+import { headsPlace } from './square3dtalk.js';
 import { TPROPS, twPlaces } from './townwalk.js';
 import { nightAdd, nightDrop, paneMat } from './square3dnight.js';
 
@@ -645,6 +646,7 @@ export function sbPlaces(/** @type {any} */ scene) {
     // A fixed place, in the building it moved into.
     if (typeof q.key === 'string' && spot.model && spot.m) {
       const s = modelSpot(spot.model, spot.m);
+      q.model = spot.model;
       add({ q, ...s, tag: buildingTag(q) }, s.box.max.y + 0.9);
       continue;
     }
@@ -679,6 +681,7 @@ export function sbPlaces(/** @type {any} */ scene) {
       const s = modelSpot(spot.model, spot.m);
       add({ q, ...s, tag: buildingTag(q) }, s.box.max.y + 0.9);
       q.inLot = false;
+      q.model = spot.model;
     }
     const lot = spot.lot;
     if (!lot) continue;
@@ -778,7 +781,9 @@ export function sbPlacesStep(
 
 // Share the space left by the controls, the champion and the roof signs with the door label.
 const occupied = /** @type {DOMRect[]} */ ([]);
-function fits(/** @type {DOMRect} */ box) {
+/** Keeps a spot on the view for something drawn this frame. */
+export const claim = (/** @type {DOMRect} */ box) => occupied.push(box);
+export function fits(/** @type {DOMRect} */ box) {
   return !occupied.some(
     r =>
       box.right + 4 > r.left &&
@@ -793,12 +798,25 @@ function placeNames(/** @type {any} */ cam, /** @type {any} */ eye) {
   const { width: W, height: H } = view;
   occupied.length = 0;
   for (const el of document.querySelectorAll(
-    '#fsay, #townwalk .sqLens, #tpan, #townwalk .nbub, #townwalk .stick-home',
+    '#fsay, #townwalk .sqLens, #tpan:not(.tk), .tk-box, .tk-acts, .callbox:not(.off), #townwalk .nbub, #townwalk .stick-home',
   )) {
     const r = el.getBoundingClientRect();
     if (r.width && r.height)
       occupied.push(new DOMRect(r.left - view.left, r.top - view.top, r.width, r.height));
   }
+  // (The stores: one row of small chips.)
+  const chips = document.querySelector('#thud .hud'),
+    first = chips?.firstElementChild?.getBoundingClientRect(),
+    last = chips?.lastElementChild?.getBoundingClientRect();
+  if (first && last)
+    occupied.push(
+      new DOMRect(
+        first.left - view.left,
+        first.top - view.top,
+        last.right - first.left,
+        last.height,
+      ),
+    );
   cam.updateMatrixWorld();
   const head = new THREE.Vector3(eye.x, eye.y + 0.5, eye.z).project(cam),
     foot = new THREE.Vector3(eye.x, eye.y - 1, eye.z).project(cam);
@@ -810,6 +828,7 @@ function placeNames(/** @type {any} */ cam, /** @type {any} */ eye) {
       ((head.y - foot.y) * H) / 2 + 30,
     ),
   );
+  headsPlace(cam, W, H);
   // Let the closest door win when two signs would overlap.
   const distance = p => Math.hypot(p.door[0] - eye.x, p.door[1] - eye.z);
   const near = SBP.list.filter(({ tag }) => {
@@ -835,17 +854,6 @@ function placeNames(/** @type {any} */ cam, /** @type {any} */ eye) {
     tag.visible = true;
     occupied.push(box);
   }
-}
-// Whether a name w wide fits at (x, y) clear of the controls, the signs and the names before it.
-export function sbNameFits(
-  /** @type {number} */ x,
-  /** @type {number} */ y,
-  /** @type {number} */ w,
-) {
-  const box = new DOMRect(x - w / 2, y - 7, w, 14);
-  if (!fits(box)) return false;
-  occupied.push(box);
-  return true;
 }
 // Use the door first, then step beside it if the name would hide the champion or another sign.
 export function sbDoorName(x, y, w, W, H) {

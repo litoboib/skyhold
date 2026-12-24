@@ -32,6 +32,7 @@ import { homeDetails, sqWorks, streetCargo } from './square3dworks.js';
 import { clearSigns, nightAdd, nightClear, sqNight } from './square3dnight.js';
 import { folkStep } from './townsfolk.js';
 import { sqFolk, sqFolkAt, sqOverlay } from './square3dfolk.js';
+import { talkView } from './square3dtalk.js';
 import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 
 // How fast your champion runs (units a second), where they start: just south of the fountain; and
@@ -40,10 +41,17 @@ export const SQV = { speed: 4.5, start: [0, 11], wait: 20000, shade: 28 };
 // The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
 // stand in, where in it (across and along its open front, as parts of its half-width and
 // half-depth: 0, 0 is its middle, 0, 1 its front edge), the animation they stand with and the one
-// they greet with when your champion comes within greet units.
+// they greet with when your champion comes within greet units; their post (title), what they say
+// when you talk to them (line) and what they call out as you pass (says), by their keys in
+// js/text.js. name: a personal name's key, once the owner has chosen one.
+/** @type {{ model: string, brightness?: number, at: string, spot: number[], idle: string,
+ *   hello: string, greet: number, name?: string, title: string, line: string, says: string }[]} */
 export const KEEPERS = [
   {
     model: 'npc-guild-master',
+    title: 'sq.title.guild',
+    line: 'sq.keeper.guild',
+    says: 'sq.call.guild',
     brightness: 2.25,
     at: 'explorers-guild',
     spot: [-0.44, 1.13],
@@ -53,6 +61,9 @@ export const KEEPERS = [
   },
   {
     model: 'npc-blacksmith',
+    title: 'sq.title.smith',
+    line: 'sq.keeper.smith',
+    says: 'sq.call.smith',
     at: 'blacksmith',
     spot: [-0.3, 0.72],
     idle: 'idle',
@@ -1046,6 +1057,9 @@ function sqKeeper(
   }
   SQ.keepers.push({ k, holder, mixer, act, near: false });
 }
+/** The shopkeeper who speaks for place q (js/townwalk.js): one standing in its building, if it is whole. */
+export const keeperOf = (/** @type {any} */ q) =>
+  (q?.model && !(q.p && q.p.hp <= 0) && SQ.keepers.find(p => p.k.at === q.model)) || null;
 // Each shopkeeper stands; one greets your champion as they come up to the shop.
 function sqKeepers(/** @type {number} */ dt) {
   for (const p of SQ.keepers) {
@@ -1277,6 +1291,7 @@ function sqDraw(/** @type {number} */ dt) {
   offset.z *= Math.cos(lens.angle);
   offset.add(look);
   SQ.cam.lookAt(look);
+  talkView(SQ.cam, W, H, dt);
   clearSight(SQ.cam, y);
   crowdDraw(SQ.cam);
   sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
