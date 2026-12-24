@@ -100,6 +100,9 @@ const button = (/** @type {string} */ op, /** @type {string} */ words, main = tr
 /** The hero, once there is one. */
 const you = () => /** @type {Champion} */ (arrived());
 const GUARD = guardLook(0);
+/** Which advice the guard has for c's first trip into the Mist. */
+const mistWord = (/** @type {Champion} */ c) =>
+  c.role === 'healer' ? 'healer' : ['Archer', 'Mage'].includes(c.cls || '') ? 'afar' : 'other';
 /** What kind of champion c is, in a word. */
 const kind = (/** @type {Champion} */ c) => t('open.kind.' + (c.cls || c.role));
 
@@ -158,7 +161,7 @@ const STEPS = {
       town: true,
       who: GUARD,
       name: t('open.guard'),
-      words: t('open.after.' + (you().role === 'healer' ? 'healer' : 'other')),
+      words: t('open.after.' + mistWord(you())),
     },
     acts: button('guild', t('open.guild')) + button('done', t('open.around'), false),
   }),

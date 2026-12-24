@@ -646,9 +646,11 @@ export const TEXT = {
   'open.fell': '{name} has fallen',
   'open.fellSay':
     'The guards held the street. The other four carry on without {name}, and nobody forgets it.',
-  // (Who goes decides a trip: with the assassin along, or being one, few come home.)
+  // (Who goes decides a trip, as measured: docs/proposals/OPENING.md, section 7.)
   'open.after.healer':
     'The big crystals are out in the Mist, and so is worse than goblins. Take people who fight from afar.',
+  'open.after.afar':
+    'The big crystals are out in the Mist, and so is worse than goblins. Take the tank and the healer.',
   'open.after.other':
     'The big crystals are out in the Mist, and so is worse than goblins. Take a healer and a good shot.',
   'open.guild': 'To the Explorers’ Guild',

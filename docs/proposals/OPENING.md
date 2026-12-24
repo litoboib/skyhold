@@ -125,17 +125,17 @@ stands round you, and the first thing you do yourself is walk up the street to t
 
 ### The amounts (all in `js/openingdata.js`)
 
-| What                             | Amount                                                       |
-| -------------------------------- | ------------------------------------------------------------ |
-| The chosen one                   | 4 stars, potential 2 of 4 (as a hero had before)             |
-| The other four                   | 1 star, potential rolled                                     |
-| Who goes along                   | 2                                                            |
-| Guards in the street             | 2, each stands 90 goblin blows; they leave the last blow to you |
-| Goblins                          | 5: one, then two, then two (one with red circles)            |
-| A goblin stands                  | 7 plain blows of whoever was chosen                          |
-| A goblin's blow                  | 0.6% of your full health (one in five hits double)           |
-| Red circles                      | at most 3, until you have stepped out of one                 |
-| Loot, levels, pay                | none                                                         |
+| What                 | Amount                                                          |
+| -------------------- | --------------------------------------------------------------- |
+| The chosen one       | 4 stars, potential 2 of 4 (as a hero had before)                |
+| The other four       | 1 star, potential rolled                                        |
+| Who goes along       | 2                                                               |
+| Guards in the street | 2, each stands 90 goblin blows; they leave the last blow to you |
+| Goblins              | 5: one, then two, then two (one with red circles)               |
+| A goblin stands      | 7 plain blows of whoever was chosen                             |
+| A goblin's blow      | 0.6% of your full health (one in five hits double)              |
+| Red circles          | at most 3, until you have stepped out of one                    |
+| Loot, levels, pay    | none                                                            |
 
 The first weapon is the one everybody already started with.
 
@@ -149,17 +149,57 @@ seconds played by the computer, longer for a person who reads.
 **The goblin town with a 4-star hero and two with 1 star** (30 fights for each of the 30 pairings):
 won 898 of 900. The main character fell twice. The companions are the ones in danger:
 
-| Main character | With the healer (a healer: with the tank)     | Without                                    |
-| -------------- | -------------------------------------------- | ------------------------------------------ |
-| Tank           | 2 companions lost in 90 fights               | 19 in 90, nearly all with the Assassin     |
-| Healer         | 9 in 90                                      | 2 in 90                                    |
-| Assassin       | 2 in 90                                      | 18 in 90                                   |
-| Archer         | 1 in 90                                      | 59 in 90; with Assassin and Mage, someone fell every time |
-| Mage           | 4 in 90                                      | 36 in 90; with Assassin and Archer, someone fell every time |
+| Main character | With the healer (a healer: with the tank) | Without                                                     |
+| -------------- | ----------------------------------------- | ----------------------------------------------------------- |
+| Tank           | 2 companions lost in 90 fights            | 19 in 90, nearly all with the Assassin                      |
+| Healer         | 9 in 90                                   | 2 in 90                                                     |
+| Assassin       | 2 in 90                                   | 18 in 90                                                    |
+| Archer         | 1 in 90                                   | 59 in 90; with Assassin and Mage, someone fell every time   |
+| Mage           | 4 in 90                                   | 36 in 90; with Assassin and Archer, someone fell every time |
 
 So the guard says: "I would take the healer" (to a healer: the archer).
 
-MISTHERE
+**The first trip into the Mist is the real danger.** 120 trips, 8 for each party, right after the
+opening, nobody steering, no kits or potions:
+
+| Main character (4 stars) | With (1 star each) | All home | Some fell | Nobody home |
+| ------------------------ | ------------------ | -------- | --------- | ----------- |
+| Tank                     | healer + Mage      | 3        | 3         | 2           |
+| Tank                     | healer + Assassin  | 1        | 2         | 5           |
+| Tank                     | Assassin + Archer  | 0        | 0         | 8           |
+| Healer                   | Archer + Mage      | 1        | 5         | 2           |
+| Healer                   | tank + Assassin    | 0        | 7         | 1           |
+| Healer                   | tank + Mage        | 0        | 7         | 1           |
+| Assassin                 | healer + Archer    | 2        | 3         | 3           |
+| Assassin                 | tank + healer      | 2        | 2         | 4           |
+| Assassin                 | tank + Archer      | 0        | 0         | 8           |
+| Archer                   | tank + healer      | 7        | 1         | 0           |
+| Archer                   | healer + Assassin  | 0        | 8         | 0           |
+| Archer                   | tank + Assassin    | 0        | 8         | 0           |
+| Mage                     | tank + healer      | 5        | 3         | 0           |
+| Mage                     | healer + Assassin  | 0        | 8         | 0           |
+| Mage                     | tank + Assassin    | 0        | 8         | 0           |
+
+- **It depends on whom you chose.** An Archer or a Mage never fell (48 trips). An Assassin fell in 15 of
+  24, a tank in 15 of 24, a healer in 4 of 24.
+- **The Assassin as a companion is a trap:** in 56 such trips everyone came home once.
+- Before, a new town's three (one with 3 stars) all came home 16 times out of 16 (TRIPS_NEXT.md).
+- Those who come home bring about 4,200 crystals.
+
+No rule or amount was changed for this. The guard gives the best advice there is for the one you chose:
+an Archer or a Mage should take the tank and the healer, a healer those who fight from afar, the others
+a healer and a good shot. For an Assassin or a tank even the best party is close to a coin toss.
+
+### To decide
+
+1. **The first trip.** Should the guard send everyone into the Mist right after the first fight, when
+   it kills an Assassin or a tank more often than not? _Suggestion: no. Let him ask for a few more
+   wins in the goblin town first, or make the first trip a short one near the wall ("how far out" in
+   TRIPS_NEXT.md)._
+2. **The Assassin.** Weak out there both as main character and as companion. _Suggestion: look at why
+   before the opening goes live._
+3. **A free bed.** With five champions the inn is full, so the portal calls nobody until it is raised.
+   _Suggestion: leave it; it is a reason to raise the inn._
 
 **The first 33 days with five champions instead of three:** an ordinary player gets by. Played by
 script: the goblin town won once a day while the party is home, one trip, six buildings, work for
