@@ -1,6 +1,26 @@
 // What the game must keep: a town that is damaged in one of its smaller parts, a traveller the
-// town has lost, and in the Mist the food and the nights that were packed.
+// town has lost, food and who gets it, the nights packed for the Mist, and the worth of gear,
+// buildings and money.
 const { withGame, ok, eq } = require('./lib');
+
+// One hour of the town at noon, with six guests at the inn, so many cooks and so much food: who is
+// happier for it (1) and who is not (-1), and the food that is gone.
+const noon = ({ cooks, food, hp = 300 }) => {
+  const names = allC().map(c => c.name),
+    guests = names.slice(2, 8);
+  S.plots = S.plots.map(() => null);
+  S.lodge.lv = 2; // (ten beds, two cooks)
+  lodgeFix();
+  S.lodge.hp = hp;
+  setWorld(new Date(2026, 0, 2, 12).getTime()); // (their beds are paid for till evening)
+  S.hapT = worldNow() - 36e5;
+  S.lodge.rooms = [...guests, null, null, null, null];
+  S.lodge.chefs = [0, 1].map(i => (i < cooks ? names[i] : null));
+  S.res.food = food;
+  for (const c of allC()) Object.assign(c, { hap: 50, soc: 50, sk: {} });
+  hapTick();
+  return [guests.map(n => Math.sign(allC().find(c => c.name === n).hap - 50)), food - S.res.food];
+};
 
 module.exports = {
   'damage in a debt, a tax date, a promise, a post or a report is noticed too': () =>
@@ -188,4 +208,100 @@ module.exports = {
       );
       eq(none, [0, false], 'with no kit left nobody sleeps');
     }),
+  'a trip wears the gear of those who went, by 20 in 100 at most, and never below nothing': () =>
+    withGame({ seed: 'wear' }, async game => {
+      await game.found(3);
+      const r = await game.evaluate(() => {
+        const [a, b] = S.champs,
+          [home] = S.bench,
+          left = () => [a, b, home].map(c => durability(c.eq.main));
+        S.res.food = 60;
+        b.eq.main.durability = 5; // nearly broken
+        const before = left();
+        fight(1, true);
+        for (const u of R.units) u.hp = u.max = 1e6;
+        R.t = R.mist.duration; // the seven days are over
+        raidStep(0.05);
+        // Home, and out for half a minute only, as a new trip would be.
+        const after = left(),
+          short = { c: { eq: { main: { k: 'main' } } } };
+        wearParty({ t: 30, mist: {}, units: [short] });
+        return { before, over: !S.trip, after, short: durability(short.c.eq.main) };
+      });
+      eq([r.before, r.over], [[100, 5, 100], true], 'a week in the Mist');
+      eq(r.after, [80, 0, 100], 'worn for those who went, not for who stayed');
+      eq(r.short, 97, 'a short time out wears little');
+    }),
+  'a repair costs half of the price at most, less for less damage, and nothing for none': () =>
+    withGame(async game => {
+      const r = await game.evaluate(() =>
+        [100, 99, 50, 0].map(hp => repCost({ wood: 100, stone: 70, crystals: 35 }, hp, 100)),
+      );
+      eq(
+        r,
+        [
+          {},
+          { wood: 1, stone: 1, crystals: 1 },
+          { wood: 25, stone: 18, crystals: 9 },
+          { wood: 50, stone: 35, crystals: 18 },
+        ],
+        'whole, scratched, half and wrecked',
+      );
+    }),
+  'a rune is paid for whether it takes or not, and never when it cannot be tried': () =>
+    withGame({ seed: 'rune' }, async game => {
+      await game.found(3);
+      const r = await game.evaluate(() => {
+        const tower = { k: 'tower', l: 1, w: [S.bench[0].name], hp: 100 },
+          it = newItem(4),
+          cost = enchCost(it),
+          has = () => [S.manaCrystals, S.res.ore],
+          tries = [];
+        S.manaCrystals = cost.crystals * 40;
+        S.res.ore = cost.ore * 40;
+        for (let i = 0; i < 40; i++) {
+          delete it.r;
+          tries.push([enchant(tower, it, 'fire'), it.r || '']);
+        }
+        const spent = has();
+        it.r = 'fire';
+        const poor = [enchant(tower, it, 'earth'), it.r, ...has()];
+        S.manaCrystals = S.res.ore = 9999;
+        tower.w = [];
+        return { tries, spent, poor, alone: [enchant(tower, it, 'earth'), it.r, ...has()] };
+      });
+      const took = r.tries.filter(([yes]) => yes).length;
+      ok(took > 10 && took < 40, 'it is a chance: ' + took + ' of 40');
+      ok(
+        r.tries.every(([yes, rune]) => rune === (yes ? 'fire' : '')),
+        'the rune is there only when it took',
+      );
+      eq(r.spent, [0, 0], 'each try costs the same');
+      eq(r.poor, [null, 'fire', 0, 0], 'without the price nothing happens');
+      eq(r.alone, [null, 'fire', 9999, 9999], 'nor without an apprentice, and nothing is paid');
+    }),
+  'a cook at the inn feeds five guests; with more, the last go hungry until there is a second':
+    () =>
+      withGame({ seed: 'cooks' }, async game => {
+        await game.found(5);
+        const one = await game.evaluate(noon, { cooks: 1, food: 100 });
+        eq(one, [[1, 1, 1, 1, 1, -1], 5], 'five eat, and the sixth is unhappy');
+        const two = await game.evaluate(noon, { cooks: 2, food: 100 });
+        eq(two, [[1, 1, 1, 1, 1, 1], 6], 'with a second cook all six eat');
+      }),
+  'too little in the pantry, no cook or a wrecked inn: nobody is fed there, and no food is gone':
+    () =>
+      withGame({ seed: 'pantry' }, async game => {
+        await game.found(5);
+        const hungry = [[-1, -1, -1, -1, -1, -1], 0];
+        for (const [what, inn] of Object.entries({
+          'food for five of six': { cooks: 2, food: 5 },
+          'an empty pantry': { cooks: 2, food: 0 },
+          'no cook': { cooks: 0, food: 100 },
+          'a wrecked inn': { cooks: 2, food: 100, hp: 0 },
+        }))
+          eq(await game.evaluate(noon, inn), hungry, what);
+        const fed = await game.evaluate(noon, { cooks: 2, food: 6 });
+        eq(fed, [[1, 1, 1, 1, 1, 1], 6], 'just enough for all');
+      }),
 };

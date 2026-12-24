@@ -72,15 +72,22 @@ module.exports = {
           // Whether they live in each of the two copies; null when there is none.
           living = () =>
             ['skyhold', 'skyhold-good'].map(k => {
-              const s = JSON.parse(store.get(k) || 'null');
+              const s = JSON.parse(localStorage.getItem(k) || 'null');
               return s && [...s.champs, ...s.bench].some(c => c.name === name);
             }),
           before = living(),
-          set = store.set;
-        store.set = (k, v) => k !== 'skyhold-good' && set(k, v);
+          // (A page's storage has its functions one step up.)
+          box = Object.hasOwn(localStorage, 'setItem')
+            ? localStorage
+            : Object.getPrototypeOf(localStorage),
+          set = box.setItem;
+        box.setItem = function (k, v) {
+          if (k === 'skyhold-good') throw Error('full');
+          set.call(this, k, v);
+        };
         die(S.champs[1], { L: 0 });
         const saved = save();
-        store.set = set;
+        box.setItem = set;
         return { before, saved, after: living() };
       });
       eq(r.before, [true, true], 'both copies had them');
@@ -133,5 +140,35 @@ module.exports = {
       eq(r.after[0], ['honor', true], 'to honour them instead');
       eq(r.after[1], ['meal', true], 'a promise already kept stays as it was');
       eq([r.asked, r.kept], ['honor', true], 'kept at the memorial');
+    }),
+  'one time in four some of what the fallen wore far away is found, each piece once': () =>
+    withGame({ seed: 'found' }, async game => {
+      await game.found(1);
+      const r = await game.evaluate(() => {
+        const out = { times: 0, wrong: 0, pieces: new Set() };
+        for (let i = 0; i < 400; i++) {
+          S.stash = [];
+          const c = {
+              name: 'Lost',
+              eq: { main: newItem(1), chest: newItem(1) },
+              inv: [newItem(1)],
+            },
+            all = worn(c),
+            got = gearFound(c);
+          if (got.length) out.times++;
+          out.pieces.add(got.length);
+          // Only what they had, no piece twice, and all of it in the stash.
+          if (
+            got.some(it => !all.includes(it)) ||
+            new Set(got).size !== got.length ||
+            S.stash.length !== got.length ||
+            got.some(it => !S.stash.includes(it))
+          )
+            out.wrong++;
+        }
+        return { ...out, pieces: [...out.pieces].sort() };
+      });
+      ok(r.times > 65 && r.times < 135, 'about 100 of 400 leave something: ' + r.times);
+      eq([r.pieces, r.wrong], [[0, 1, 2, 3], 0], 'from nothing to everything');
     }),
 };
