@@ -76,7 +76,7 @@ module.exports = {
       await tapNamed('.sqDestination', 'Dungeon portal');
       await page.locator('#tpan [data-ta=to][data-tv=portal]').tap({ timeout: 90000 });
       await tapNamed('#island .ip button', 'Enter the goblin town');
-      await page.waitForFunction(() => !!R && R.mode === 'raid', null, { timeout: 30000 });
+      await page.waitForFunction(() => !!R && R.mode === 'raid');
     }),
   'gear given to a champion says it is not worn yet, and Equip is right there': () =>
     withPage(phone(SMALL), async page => {
@@ -203,7 +203,7 @@ module.exports = {
           resident(allC()[0]).coin = saved;
         }, saved);
         const leave = page.locator('#taxdlg[open] [data-tax=leave]');
-        await leave.waitFor({ timeout: 30000 });
+        await leave.waitFor();
         eq(await leave.textContent(), await page.evaluate(k => t(k), says), 'saved ' + saved);
         await page.waitForTimeout(800); // (a tap as the question appears is not an answer)
         await leave.tap();
