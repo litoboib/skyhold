@@ -1,5 +1,5 @@
 // Crystals on the ground: to be seen where a monster fell, gathered by whoever walks by.
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, frames, eq, ok } = require('./lib');
 
 module.exports = Object.fromEntries(
   [true, false].map(flat => [
@@ -36,9 +36,7 @@ module.exports = Object.fromEntries(
           [75, 1],
           'counted, and on view',
         );
-        await page.waitForFunction(() => window.words.includes('75 crystals'), null, {
-          timeout: 30000,
-        });
+        await page.waitForFunction(() => window.words.includes('75 crystals'));
         // Not part of the save.
         ok(
           !(await page.evaluate(() => JSON.stringify(packTrip(R)).includes('"loot"'))),
@@ -46,12 +44,12 @@ module.exports = Object.fromEntries(
         );
         // Nobody near: they lie there. Someone comes: they gather them, and nothing is paid twice.
         await page.evaluate(() => (R.t += 3));
-        await page.waitForTimeout(200);
+        await frames(page, 5);
         eq(await page.evaluate(() => R.loot.length), 1, 'still there');
         await page.evaluate(() => Object.assign(R.lead, { x: R.loot[0].x + 20, y: R.loot[0].y }));
-        await page.waitForFunction(() => R.loot[0]?.by === R.lead, null, { timeout: 30000 });
+        await page.waitForFunction(() => R.loot[0]?.by === R.lead);
         await page.evaluate(() => (R.t += 1));
-        await page.waitForFunction(() => !R.loot.length, null, { timeout: 30000 });
+        await page.waitForFunction(() => !R.loot.length);
         eq(
           await page.evaluate(() => [R.mist.crystals, R.txt.some(t => t.s === '+75 ◆')]),
           [75, true],

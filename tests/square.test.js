@@ -431,37 +431,23 @@ module.exports = {
       await page.evaluate(() => {
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       });
-      await page.waitForFunction(() => TW.msg.includes('data-tv="portal"'), null, {
-        timeout: 10000,
-      });
+      await page.waitForFunction(() => TW.msg.includes('data-tv="portal"'));
       // The farm: Enter goes into its room, which takes the 3D view; back out, the town has it.
       const [fx, fy] = await onScreen(page, 7);
       await page.mouse.click(fx, fy);
-      await page.waitForSelector('#tpan [data-ta="in"]', { timeout: 10000 });
+      await page.waitForSelector('#tpan [data-ta="in"]');
       await page.click('#tpan [data-ta="in"]');
-      await page.waitForFunction(
-        () => !!document.querySelector('#inside .iwrap > canvas#t3c'),
-        null,
-        {
-          timeout: 30000,
-        },
-      );
+      await page.waitForFunction(() => !!document.querySelector('#inside .iwrap > canvas#t3c'));
       await page.evaluate(() => inClose());
-      await page.waitForFunction(() => !!document.querySelector('#townwalk > canvas#t3c'), null, {
-        timeout: 30000,
-      });
+      await page.waitForFunction(() => !!document.querySelector('#townwalk > canvas#t3c'));
       // Details: the map, with the farm's panel open; closing it comes back to Stonebridge.
       await page.mouse.click(fx, fy);
-      await page.waitForSelector('#tpan [data-ta="to"]', { timeout: 10000 });
+      await page.waitForSelector('#tpan [data-ta="to"]');
       await page.click('#tpan [data-ta="to"]');
       eq(await page.evaluate(() => [SET.town, UI.msel]), ['map', 7], 'the map, the farm open');
       await page.evaluate(() => act('close'));
       await page.waitForFunction(
         () => SQ.open && !!document.querySelector('#townwalk > canvas#t3c'),
-        null,
-        {
-          timeout: 30000,
-        },
       );
       noErrors(page);
     }),
@@ -492,7 +478,7 @@ module.exports = {
       // The arrow keys walk too.
       const before = await page.evaluate(() => SQ.z);
       await page.keyboard.down('ArrowDown');
-      await page.waitForFunction(z => SQ.z > z + 0.5, before, { timeout: 30000 });
+      await page.waitForFunction(z => SQ.z > z + 0.5, before);
       await page.keyboard.up('ArrowDown');
       ok(!(await page.evaluate(() => SQ.dir)), 'stopped when the key was let go');
       noErrors(page);
@@ -572,10 +558,8 @@ module.exports = {
         SQ.path = route(SQ.x, SQ.z, x, z + 3.2);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       }, at);
-      await page.waitForFunction(
-        () => SQ.keepers.find(p => p.k.at === 'blacksmith').act.hello.isRunning(),
-        null,
-        { timeout: 15000 },
+      await page.waitForFunction(() =>
+        SQ.keepers.find(p => p.k.at === 'blacksmith').act.hello.isRunning(),
       );
       const guild = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.at === 'explorers-guild'),
@@ -597,10 +581,8 @@ module.exports = {
         SQ.path = route(SQ.x, SQ.z, ...door);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       });
-      await page.waitForFunction(
-        () => SQ.keepers.find(p => p.k.at === 'explorers-guild').act.hello.isRunning(),
-        null,
-        { timeout: 15000 },
+      await page.waitForFunction(() =>
+        SQ.keepers.find(p => p.k.at === 'explorers-guild').act.hello.isRunning(),
       );
       noErrors(page);
     }),
