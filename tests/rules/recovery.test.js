@@ -324,7 +324,7 @@ module.exports = {
       old = changed(good.skyhold, s => {
         // From before Second Wind: nobody has a list of a tank's skills, at home or on the trip.
         s.v = 6;
-        s.champs.forEach(c => delete c.tskills);
+        s.champs.concat(s.bench || []).forEach(c => delete c.tskills);
       });
     await withGame({ storage: { skyhold: old } }, async game => {
       const r = await game.evaluate(() => {

@@ -34,8 +34,8 @@ import { atSpot } from './wander.js';
 import { WALK, walkersHtml, wanderPanel, wanderTalk } from './wanderview.js';
 import { askFound } from './ask.js';
 import { enterRoom } from './interior.js';
+import { openingCheck } from './openingview.js';
 import { potionsAll } from './potions.js';
-import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { placeSpots } from './stonebridgespots.js';
@@ -248,7 +248,7 @@ export function panelHtml(side) {
       if (p.l >= topLevel(p.k)) body = `<p class="pn">${t('bld.max')}</p>`;
       else {
         const c = bcost(p.k, p.l);
-        body = matsHtml(c);
+        body = matsHtml(c).replace(t('mats.need'), t('mats.up', { lv: p.l + 1 }));
         btn = `<button class="pb" data-act="up" ${afford(c) && !UI.busy ? '' : 'disabled'}>${t('bld.upgrade', { lv: p.l + 1 })}</button>`;
       }
       if (JOB[p.k]) {
@@ -454,7 +454,7 @@ export function act(a) {
     });
     return;
   } else if (a === 'summon5') {
-    heroOpen('new');
+    openingCheck();
     return;
   } else if (a === 'leave') {
     // Nothing is built here after all.

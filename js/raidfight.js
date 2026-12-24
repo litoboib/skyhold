@@ -448,6 +448,7 @@ import { tickCamp, toggleCamp, huntersAt, exhausted } from './camping.js';
 import { buryFallen, tripAmbush } from './trip.js';
 import { fellInBattle } from './burial.js';
 import { byItself, tripMind } from './tripmind.js';
+import { guardStep, streetStep } from './openingstreet.js';
 // The player's Camp button. Waking the party puts the player in charge: left to itself it would
 // go straight back to bed.
 export function raidCamp() {
@@ -746,6 +747,7 @@ export function raidStep(dt) {
     k.life -= dt;
     k.cd -= dt;
     k.hitT = Math.max(0, k.hitT - dt);
+    if (k.guard) return guardStep(k, dt);
     if (k.life <= 0) {
       k.dead = true;
       R.fx.push({ k: 'puff', x: k.x, y: k.y, t: 0.5 });
@@ -944,6 +946,7 @@ export function raidStep(dt) {
   // End conditions.
   const dead = R.units.filter(u => u.dead).length;
   if (dead && !R.mist) fellInBattle(R);
+  if (R.mode === 'street') return streetStep(dt);
   if (R.mode === 'defense') {
     if (R.gobs.every(g => g.dead)) {
       R.endT += dt;

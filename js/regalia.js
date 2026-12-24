@@ -122,7 +122,7 @@ export function regalia(o, c, hands) {
     }
     attach(bone, true);
   }
-  if (rig) return;
+  if (rig || c.plain) return; // (plain: one of the townspeople, js/openingtown.js)
 
   if (role === 'healer' && !lookIndex(c, 'frame')) {
     for (const side of ['l', 'r']) {

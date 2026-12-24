@@ -428,17 +428,30 @@ Champions level up by climbing: each victory on a dungeon level a champion hasn'
 
 ## Your hero
 
-Every town is founded by a hero, the main character, made in the character creator when the
-game starts (and again when you found a new town). You choose their name, role, class or skills
-(and a Mage's element), personality, crest and colour. Two summoned champions answer their
-call, and the party always holds a tank and a healer. The hero starts at
-`HERO.star` stars with above-average potential.
+A new town begins with the opening (docs/proposals/OPENING.md): the barrier has failed, goblins are
+in the streets, and the Council's last crystals call five champions, a tank, a healer, an assassin, an
+archer and a mage with other names and faces every time. You choose one. They are the main character,
+the hero, with 4 stars; the other four have 1. Name and looks can be changed there. Then come the
+cheering at the portal, the weapon handed over, a fight in one street where guards help and five goblins
+teach walking, attacking, a skill and leaving a red circle, and the first journey into the goblin town
+with two of the other four. After it a guard sends you to the Explorers' Guild.
+
+- Every amount is in `js/openingdata.js`; the steps and rules are in `js/opening.js` and
+  `js/openingstreet.js`, the screens in `js/openingview.js`.
+- `S.opening` says where the player is, so closing the game at any point comes back to it. It is gone
+  once the opening is over. Older towns never see it.
+- Who has played before on the same device (a mark outside the save, `playedBefore()`) can skip the
+  lines and the street, never the choice.
+- The main character can die in the street, as anywhere. `node scripts/openingplay.js` measures how
+  often, and `node scripts/openingjourney.js goblins | mist | days` what comes after.
+- Tests start past it with `foundPlain('Aria')` (`newGame(page)` in `tests/lib.js` does).
 
 The hero is who you walk as in town, and they lead the party in dungeons. They level and wear
 gear like any champion, and can fall like one. A fallen hero is gone for good: the town carries on
 without a main character, and the other champions keep climbing the dungeon, with another
 champion leading. Only a newly founded town gets a new hero. The hero can't be dissolved in the
-synthesizer. Towns founded before heroes existed are offered one once.
+synthesizer. Towns founded before heroes existed are offered one once,
+made in the character creator (`js/hero.js`).
 
 ## Battle controls
 
@@ -653,8 +666,8 @@ enter the dungeon, though every empty spot makes it harder.
 
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
 often costs one. Every death is written down the moment it happens, so closing the game never
-brings anyone back (`js/burial.js`, `docs/proposals/DEATH_RECORD.md`). Only a new town's first party is free; everyone after that comes through the
-portal. With too few champions to fill a party, the Units screen offers to found a new town.
+brings anyone back (`js/burial.js`, `docs/proposals/DEATH_RECORD.md`). Only the five who answer a new town's call are free; everyone after that
+comes through the portal. With too few champions to fill a party, the Units screen offers to found a new town.
 With nobody left the town does not fall: the days fly by (about a minute until the portal calls
 someone), the pantry spoils and every building needs repair. The dead stay dead. A town that had
 already fallen before this rule stays fallen (`S.fell`), and the player must found a new one.
@@ -1111,7 +1124,15 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
-  hero.js           The character creator: making your hero, the main character
+  hero.js           The character creator: a hero for a town that has none, and what a name may be
+  openingdata.js    The opening of a new town: every amount in it (who the five are, the street, its goblins)
+  opening.js        Rules: the opening's steps, the five, choosing one, the weapon, who comes along
+  openingstreet.js  Rules: the street fight, its guards, waves and lessons
+  openingview.js    The opening on screen: bells, the choice, the arrival, setting out, the last word
+  openingstage.js   The five in 3D before the portal
+  openingtown.js    The crowd that cheers at the portal in the town, and the smith with the weapon
+  openingstreetview.js  The street's lessons and last words over the battle, and the street on the flat map
+  openingstreet3d.js    The street in 3D: the town's own houses, evening light, the barricade
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   hitfx.js          How a blow reads: glints, blood and frost, warnings and cracks on the ground, each skill's
                     own mark, damage numbers that keep clear of each other (visual only)
@@ -1198,6 +1219,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+scripts/openingplay.js     Plays the opening's street many times with each of the five
+scripts/openingjourney.js  Plays what follows it: the goblin town, the first trip, the first month
 scripts/trips.js    What potions are worth, with and without a healer (npm run trips)
 scripts/balancemist.js  The same for single fights in the Mist (npm run balance:mist)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser

@@ -360,9 +360,14 @@ function banner() {
 // The fairy's tip for right now (its wording is in js/text.js, under tip.).
 function tip() {
   if (UI.busy) return t('tip.fighting');
+  const opens = S.opening?.step;
+  if (opens && opens !== 'bells' && opens !== 'wait')
+    return t(opens === 'after' || opens === 'more' ? 'tip.openingAfter' : 'tip.opening');
   if (!S.started) return t('tip.welcome');
   if (S.legendNew) return t('tip.legend');
-  if (S.portal?.came) return t('tip.came', { name: S.portal.came });
+  // (Until the player has met them; not of someone who has died or gone to jail meanwhile.)
+  const came = S.bench?.find(c => c.name === S.portal?.came && !c.jail);
+  if (came) return t('tip.came', { name: came.name });
   if (S.evNew) return '💞 ' + S.evNew;
   // (A wrecked inn has no beds: until it is repaired the portal brings nobody.)
   if (S.lodge && S.lodge.hp <= 0) return t('tip.wrecked');
@@ -384,6 +389,7 @@ function tip() {
   if (S.report && S.report !== heroLostText())
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
   if (S.trip) return t('trip.tip');
+  if (opens === 'wait') return t('tip.openingWait', { n: S.opening?.wins || 1 });
   if (S.last === 'loss') return t(S.unlocked > 1 ? 'tip.lost' : 'tip.lostFirst');
   if (S.unlocked === 1 && !S.gear)
     return t(townView() === 'walk' ? 'tip.firstFloor' : 'tip.firstMap');

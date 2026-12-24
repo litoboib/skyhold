@@ -204,13 +204,12 @@ async function reloadWith(page, raw) {
   await started(page);
 }
 
-// Founds a town with a hero named Aria, then summons n more champions.
+// Founds a town past the opening (foundPlain in js/opening.js; the opening itself is played in
+// tests/opening.test.js) with a hero named Aria, then summons n more champions.
 async function newGame(page, n = 4) {
+  await page.evaluate(() => foundPlain('Aria'));
   // A slow, busy machine can take a while to show the lobby: allow it a full minute.
   await page.click('#town', { timeout: 60000 });
-  await page.waitForTimeout(200);
-  await page.fill('#hname', 'Aria');
-  await page.click('[data-h="go"]', { timeout: 60000 });
   await page.waitForTimeout(200);
   await page.evaluate(n => {
     for (let i = 0; i < n; i++) summonOne();
@@ -327,7 +326,7 @@ module.exports = {
 // Taps the same spot n times, `every` ms apart. Each tap carries the time it is meant for: a busy
 // machine delivers them further apart than a finger would, and the game goes by the tap's own time.
 // from: the time of the first; it is given back, for more taps that belong to the same double tap.
-async function tapsAt(page, x, y, n, every, from = Date.now()) {
+async function tapsAt(page, x, y, n, every = 0, from = Date.now()) {
   const cdp = await page.context().newCDPSession(page);
   for (let i = 0; i < n; i++) {
     if (i) await page.waitForTimeout(every);
