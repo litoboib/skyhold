@@ -796,7 +796,7 @@ function placeNames(/** @type {any} */ cam, /** @type {any} */ eye) {
   const { width: W, height: H } = view;
   occupied.length = 0;
   for (const el of document.querySelectorAll(
-    '#fsay, #townwalk .sqLens, #tpan:not(.tk), .tk-box, .tk-acts, .callbox:not(.off), #townwalk .nbub, #townwalk .stick-home',
+    '#fsay, #tbar, #townwalk .sqLens, #tpan:not(.tk), .tk-box, .tk-acts, .callbox:not(.off), #townwalk .nbub, #townwalk .stick-home',
   )) {
     const r = el.getBoundingClientRect();
     if (r.width && r.height)

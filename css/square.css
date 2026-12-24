@@ -337,6 +337,16 @@
 .tk-acts > :last-child:nth-child(odd) {
   grid-column: 1/-1;
 }
+/* (The smallest phone: the answers keep below the stores at the largest text too.) */
+@media (max-height: 379px) {
+  .tk-acts {
+    gap: 4px;
+  }
+  .tk-acts .cta {
+    padding: 1px 8px;
+    line-height: 1;
+  }
+}
 @media (min-height: 380px) {
   .tk-acts .cta,
   .tk-acts small {
@@ -365,6 +375,12 @@
   }
 }
 
+/* On a short screen the guide's tip would lie over whoever you came up to: she steps aside. */
+@media (max-height: 460px) {
+  #game:has(#townwalk > .nbub.talk:not([hidden])) > .fairy {
+    display: none;
+  }
+}
 /* The button beside someone to talk to: a gold bubble on a dark disc. */
 .nbub.talk {
   border-color: #4d3c22;
