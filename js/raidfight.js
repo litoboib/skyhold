@@ -460,6 +460,7 @@ import { tickCamp, toggleCamp, huntersAt, exhausted } from './camping.js';
 import { buryFallen, tripAmbush } from './trip.js';
 import { fellInBattle } from './burial.js';
 import { byItself, tripMind } from './tripmind.js';
+import { tickFinds } from './finds.js';
 // The player's Camp button. Waking the party puts the player in charge: left to itself it would
 // go straight back to bed.
 export function raidCamp() {
@@ -498,6 +499,7 @@ export function raidStep(dt) {
     }
     tripAmbush(R, alive);
     tickCamp(R, dt);
+    tickFinds(R, dt);
     tripMind(R, dt);
   }
   raidLand();

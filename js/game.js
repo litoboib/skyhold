@@ -14,6 +14,7 @@ import * as m_gear from './gear.js';
 import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
 import * as m_economy from './economy.js';
+import * as m_findkinds from './findkinds.js';
 import * as m_life from './life.js';
 import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
@@ -78,6 +79,7 @@ import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
+import * as m_finds from './finds.js';
 import * as m_follow from './follow.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
@@ -162,6 +164,7 @@ for (const m of [
   m_monsters,
   m_dungeons,
   m_economy,
+  m_findkinds,
   m_life,
   m_ingredients,
   m_packs,
@@ -226,6 +229,7 @@ for (const m of [
   m_raiddraw,
   m_raidscreen,
   m_delve,
+  m_finds,
   m_follow,
   m_delvedraw,
   m_minimap,

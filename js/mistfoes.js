@@ -103,7 +103,7 @@ function patrol(r, g, dt) {
     g.tgt = null;
     g.threat.clear();
   }
-  if (dt <= 0) return;
+  if (dt <= 0 || g.asleep) return;
   const site = r.map.chests?.[g.camp];
   const guard = !roams && site && !site.open;
   const angle = r.t * (roams ? 0.52 : 0.27) + g.hx * 0.1 + g.hy * 0.035;
