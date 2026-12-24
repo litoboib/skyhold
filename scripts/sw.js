@@ -8,6 +8,9 @@ const VERSION = '@@VERSION@@',
   ASSETS = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(
     f => new URL(f, SCOPE).href,
   ),
+  // The packed 3D art. The game cannot do without it, so it is kept with the page of its version. Its
+  // name carries a fingerprint of its content: one that an older version kept is as good as new.
+  ART = new URL('@@ART@@', SCOPE).href,
   // Models kept as files of their own (scripts/packs.mjs). Their names carry a fingerprint of
   // their content, so a kept copy never goes stale: they live in a store of their own that
   // outlasts game updates (an unchanged model is not downloaded again), and models the current
@@ -37,6 +40,17 @@ async function prunePacks() {
   const c = await caches.open(PACK_CACHE);
   await Promise.all((await c.keys()).filter(r => !PACKS.includes(r.url)).map(r => c.delete(r)));
 }
+// The 3D art, kept by any version or else from the website.
+const art = async (/** @type {string} */ url) => (await caches.match(url)) || fetch(url);
+// Whether all of a page is here: its own text, and the 3D art it names in its first line.
+async function whole(/** @type {Response} */ r) {
+  const page = await r.clone().blob(),
+    name = /SKYHOLD_ART = '([\w.]+)'/.exec(await page.slice(0, 500).text());
+  if (!name) return;
+  const file = await art(new URL(name[1], SCOPE).href);
+  if (!file.ok) throw new Error('status ' + file.status);
+  await file.blob();
+}
 async function pack(req, url) {
   const c = await caches.open(PACK_CACHE),
     kept = await c.match(url);
@@ -50,9 +64,24 @@ self.addEventListener('install', e => {
   e.waitUntil(
     caches
       .open(CACHE)
-      // Straight from the website: the browser may still hold the version before this one, and it
-      // would be kept as the offline copy until the next update.
-      .then(c => c.addAll([PAGE, ...ASSETS].map(u => new Request(u, { cache: 'reload' }))))
+      // Always asked of the website: the browser may still hold the version before this one, and it
+      // would be kept as the offline copy until the next update. ('no-cache': what the browser
+      // holds is used only if the website says it is still the one, so the page the player has just
+      // opened is not downloaded a second time.)
+      .then(c =>
+        Promise.all([
+          c.addAll(ASSETS.map(u => new Request(u, { cache: 'no-cache' }))),
+          // By the address the app opens at, which is the one the browser holds it under.
+          fetch(SCOPE, { cache: 'no-cache' }).then(r => {
+            if (!r.ok) throw new Error('status ' + r.status);
+            return c.put(PAGE, r);
+          }),
+          art(ART).then(r => {
+            if (!r.ok) throw new Error('status ' + r.status);
+            return c.put(ART, r);
+          }),
+        ]),
+      )
       .then(keepPacks)
       .then(() => self.skipWaiting()),
   );
@@ -88,7 +117,7 @@ async function navigate(req) {
   // lets the browser keep every file for 10 minutes, and an update stayed hidden behind that copy.
   // The page counts only once all of it is here: one that breaks off on the way is not a game.
   const online = fetch(req.url, { cache: 'no-cache', redirect: 'manual' })
-      .then(async r => (r.ok && (await r.clone().blob()), r))
+      .then(async r => (r.ok && (await whole(r)), r))
       .catch(() => null), // (offline)
     response = await Promise.race([online, new Promise(late => setTimeout(late, PATIENCE))]);
   if (response && response.status < 500) return response;
@@ -104,6 +133,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(navigate(req));
   } else if (url.href.startsWith(new URL('packs/', SCOPE).href)) {
     e.respondWith(pack(req, url.href));
+  } else if (/^art\.\w+\.js$/.test(url.href.slice(SCOPE.length))) {
+    e.respondWith(art(url.href));
   } else if (ASSETS.includes(url.href)) {
     e.respondWith(caches.match(url.href, { cacheName: CACHE }).then(r => r || fetch(req)));
   }

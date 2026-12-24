@@ -15,9 +15,11 @@ function website() {
     built = f => fs.readFileSync(path.join(ROOT, 'dist/app', f), 'utf8'),
     html = built('index.html'),
     helper = built('sw.js'),
+    artName = /art\.\w+\.js/.exec(html)?.[0] || '',
     site = {
       version: 1,
       cut: false,
+      art: true, // the newest version's 3D art can be had (a file of its own, new with each version)
       url: `http://localhost:${/** @type {any} */ (server.address()).port}/dist/app/`,
       close() {
         server.closeAllConnections();
@@ -26,12 +28,21 @@ function website() {
     };
   server.removeAllListeners('request');
   server.on('request', (q, a) => {
-    const file = /\/dist\/app\/(index\.html|sw\.js)?(\?|$)/.exec(q.url || '');
+    const file = /\/dist\/app\/(index\.html|sw\.js)?(\?|$)/.exec(q.url || ''),
+      art = /art\.v(\d+)\.js$/.exec(q.url || '');
+    if (art) {
+      if (+art[1] === site.version && !site.art) return q.socket.destroy();
+      a.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'max-age=600' });
+      return a.end(built(artName));
+    }
     if (!file) return usual(q, a);
     const js = file[1] === 'sw.js',
       body = js
-        ? helper.replace(/VERSION = '/, `VERSION = '${site.version}-`)
+        ? helper
+            .replace(/VERSION = '/, `VERSION = '${site.version}-`)
+            .replace(artName, `art.v${site.version}.js`)
         : html
+            .replace(artName, `art.v${site.version}.js`)
             .replace('<body', `<body data-version="${site.version}"`)
             .replace(/commit:(["'`])\w*\1/g, `commit:"cafe00${site.version}"`);
     a.writeHead(200, {
@@ -102,6 +113,11 @@ module.exports = {
       await page.goto(url + 'index.html?launch=offline');
       await started(page);
       eq(await page.evaluate(() => S.res.wood), 71, 'saved island opens offline');
+      const art = await page.evaluate(async () => {
+        await artIn();
+        return [Object.keys(A3D.kit).length > 0, t3Want()];
+      });
+      eq(art, [true, true], 'the 3D art, a file of its own, is there offline too');
     } finally {
       await ctx.close();
       server.close();
@@ -183,6 +199,11 @@ module.exports = {
         ok(['1', '2'].includes(await opens()), 'the update breaks off: the kept copy opens');
         site.cut = false;
         eq(await opens(), '3', 'the connection is back');
+        site.version = 4;
+        site.art = false;
+        ok(['2', '3'].includes(await opens()), 'its page comes, not its art: the kept copy opens');
+        site.art = true;
+        eq(await opens(), '4', 'all of it can be had');
       } finally {
         await ctx.close();
         site.close();

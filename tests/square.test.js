@@ -3,7 +3,7 @@
 // assets/packs/town-*.glb, or grey shapes in the single file); every place of the old town stands
 // in it, the plots on their lots or in their own buildings, and your champion walks it by the
 // town's rules.
-const { withPage, newGame, ok, eq, noErrors } = require('./lib');
+const { withPage, newGame, started, ok, eq, noErrors } = require('./lib');
 
 // (A new game is made upright, as the other tests do, then the phone turns sideways.)
 const SIDEWAYS = { width: 844, height: 390 };
@@ -407,6 +407,9 @@ module.exports = {
         await late;
         await r.continue();
       });
+      // (The start screen fetches the models already: it opens anew, with the bench held back.)
+      await page.reload();
+      await started(page);
       await intoTown(page, () => (SQV.wait = 1500));
       eq(await page.evaluate(() => 'bench' in SQ.standIns), true, 'a grey bench for now');
       come();

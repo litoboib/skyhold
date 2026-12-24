@@ -29,8 +29,9 @@ import { lens, controls } from './square3dview.js';
 import { crowdDraw, clearSight } from './square3dsight.js';
 
 // How fast your champion runs (units a second), where they start: just south of the fountain; and
-// how long the loading screen waits for the models at most (ms).
-export const SQV = { speed: 4.5, start: [0, 11], wait: 20000 };
+// how long the loading screen waits for the models at most (ms), and how near they must stand for it
+// to wait for them (units): further than the camera sees as the town opens.
+export const SQV = { speed: 4.5, start: [0, 11], wait: 20000, near: 22 };
 /**
  * Stonebridge's view. open: it is the town's view; host: the street view it draws in; dir: the
  * stick's or the arrow keys' direction (x, z), or null; path: corners to walk to after a tap;
@@ -39,7 +40,7 @@ export const SQV = { speed: 4.5, start: [0, 11], wait: 20000 };
  * @type {{ open: boolean, host: HTMLElement | null, arrive: boolean, dir: number[] | null,
  *   path: [number, number][], x: number, z: number,
  *   scene: any, cam: any, sun: any, fig: any, look: any, raf: number, last: number,
- *   loading: number, loaded: number, steps: any, standIns: Record<string, any>, yaw: number,
+ *   loading: number, loaded: number, near: number, nearLoaded: number, steps: any, standIns: Record<string, any>, yaw: number,
  *   mv: boolean, stuck: boolean, slip: import('./stonebridgewalk.js').Slip | null, keepers: any[] }}
  */
 export const SQ = {
@@ -59,6 +60,8 @@ export const SQ = {
   last: 0,
   loading: 0,
   loaded: 0,
+  near: 0,
+  nearLoaded: 0,
   steps: null,
   standIns: {},
   yaw: Math.PI,
@@ -95,8 +98,8 @@ export function sqMount(/** @type {HTMLElement} */ host) {
   if (cv.parentNode !== host) host.prepend(cv);
   if (controls.parentNode !== host) host.append(controls);
   if (!SQ.scene && !T3.ready) {
-    SQ.loading = 1;
-    SQ.loaded = 0;
+    SQ.loading = SQ.near = 1;
+    SQ.loaded = SQ.nearLoaded = 0;
   }
   sqLoadShow();
   return true;

@@ -2,7 +2,7 @@
 // large one, with touch. Nothing may stick
 // out past the screen's sides, and every button must take taps from a finger-sized area
 // (28 × 28 pixels around its middle; small buttons may reach past their drawn edge).
-const { withPage, newGame, inStreets, camStill, drawn, eq, ok } = require('./lib');
+const { withPage, newGame, started, inStreets, camStill, drawn, eq, ok } = require('./lib');
 
 const PHONES = {
   'small sideways phone': { width: 640, height: 360 },
@@ -491,6 +491,9 @@ module.exports = Object.fromEntries([
           await late;
           await r.continue();
         });
+        // (The start screen fetches the models already: it opens anew, with the bench held back.)
+        await page.reload();
+        await started(page);
         await page.evaluate(() => (SQV.wait = 1e6)); // the loading screen waits for the bench
         await newGame(page, 4);
         await page.waitForFunction(() => SQ.scene && SQ.loaded === SQ.loading - 1, null, {
