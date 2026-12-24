@@ -5,7 +5,7 @@ import { t } from './text.js';
 import { contractView, chooseEvent } from './contracts.js';
 import { AILMENTS } from './monsters.js';
 import { RAID, TRIP } from './dungeons.js';
-import { byId, qs, turnShown } from './dom.js';
+import { byId, qs, tapRepeats, turnShown } from './dom.js';
 import { famOf } from './combat.js';
 import { bed, exhausted } from './camping.js';
 import { raidCamp, raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
@@ -97,6 +97,8 @@ export function raidOpen() {
       if (e.key === 'Escape') togglePack();
     };
     qs(o, '#rcamp').onclick = () => {
+      // (A double tap would make camp and break it again, and the kit is gone.)
+      if (tapRepeats()) return;
       raidCamp();
       raidHud();
     };

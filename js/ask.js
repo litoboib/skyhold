@@ -2,6 +2,7 @@
 // promotion, dissolving champions, erasing the town. Two separate buttons, so a double tap never answers it.
 import { t } from './text.js';
 import { on } from './hooks.js';
+import { tapRepeats } from './dom.js';
 
 /** @type {HTMLDialogElement | null} */
 let el = null;
@@ -25,7 +26,8 @@ function build() {
   });
   d.addEventListener('click', e => {
     const b = /** @type {HTMLElement} */ (e.target).closest('[data-ask]');
-    if (!b || performance.now() - since < SOON) return;
+    // (Nor does the third of three taps answer, however late it comes.)
+    if (!b || performance.now() - since < SOON || tapRepeats()) return;
     const yes = b.getAttribute('data-ask') === 'yes' ? then : null;
     closeAsk();
     yes?.();

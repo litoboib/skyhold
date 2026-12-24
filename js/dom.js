@@ -170,3 +170,28 @@ export function applyText(root = document) {
     .querySelectorAll('[data-t-label]')
     .forEach(e => e.setAttribute('aria-label', t(e.dataset.tLabel)));
 }
+
+// ---------- double taps ----------
+// A tap this soon (ms) after one on the same spot (px) was the second, or the third, of a double
+// tap: the finger meant what was there before, not what the first tap has put under it.
+const SOON = 500,
+  SPOT = 30;
+let tapped = { at: -SOON, x: 0, y: 0 },
+  repeat = false;
+document.addEventListener(
+  'click',
+  e => {
+    // (The event's own time: a slow phone may hear of both taps late. Only real taps count.)
+    if (!e.isTrusted) return void (repeat = false);
+    repeat =
+      e.timeStamp - tapped.at < SOON &&
+      Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < SPOT;
+    tapped = { at: e.timeStamp, x: e.clientX, y: e.clientY };
+  },
+  true,
+);
+/**
+ * Whether the tap being answered only repeats the one before it. Ask before anything that pays or
+ * cannot be undone, on a button that is new under the finger or has a new price since that tap.
+ */
+export const tapRepeats = () => repeat;

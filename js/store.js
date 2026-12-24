@@ -2,7 +2,7 @@
 import { t } from './text.js';
 import { ROLE, SKINS } from './champions.js';
 import { S, save } from './core.js';
-import { UI } from './dom.js';
+import { UI, tapRepeats } from './dom.js';
 import { townMoney, townPay } from './money.js';
 import { draw } from './ui.js';
 
@@ -39,7 +39,7 @@ export function bindStore(el) {
     b =>
       (b.onclick = () => {
         const k = SKINS.find(x => x.id === b.dataset.buy);
-        if (!k) return;
+        if (!k || (UI.scf === k.id && tapRepeats())) return; // (a double tap confirms nothing)
         if (UI.scf !== k.id) {
           UI.scf = k.id;
           UI.smsg = '';

@@ -56,6 +56,8 @@ module.exports = {
       });
       await page.click(`[data-buy="${k}"]`);
       eq(await page.evaluate(() => S.manaCrystals), 2000, 'the first tap only asks to confirm');
+      // (A tap at once would be the second of a double tap: tests/doubletap.test.js.)
+      await page.waitForTimeout(700);
       await page.click(`[data-buy="${k}"]`);
       const r = await page.evaluate(
         k => [S.manaCrystals, S.skins.filter(s => s === k).length, SKINS.find(s => s.id === k).p],
