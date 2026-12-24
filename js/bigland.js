@@ -266,6 +266,7 @@ export function makeLand(seed) {
         n: s.k === 'keep' ? 14 : s.far ? 16 : 2 * /** @type {number} */ (LANDPLACES[s.k].n) + 2,
         i,
         site: s.i,
+        bare: !s.far && !FIRE[s.k], // no flag there
         freed: false,
         cheer: 0,
         ...(s.k === 'keep' ? { boss: 1 } : {}),
@@ -283,7 +284,14 @@ export function makeLand(seed) {
     patches: [],
     trees: [],
     // A fire burns in every camp.
-    fires: camps.map(k => ({ x: k.x + 8, y: k.y - 26, camp: k.i, p: rnd() * 6 })),
+    // A fire only where someone keeps one: it would give an ambush away.
+    fires: camps.flatMap(k => {
+      const s = sites[k.site],
+        at = s.far ? [8, -26] : FIRE[s.k];
+      if (!at) return [];
+      const [x, y] = s.k === 'gap' && s.across ? [at[1], at[0]] : at;
+      return [{ x: k.x + x, y: k.y + y, camp: k.i, p: rnd() * 6 }];
+    }),
     chests: /** @type {any[]} */ ([]),
     grid,
     dcell: new Int16Array(cols * rows).fill(-1),
@@ -394,6 +402,13 @@ function walkAlong(pts, step, fn) {
   }
 }
 
+// Where the fire burns at the places that keep one (from the middle).
+const FIRE = /** @type {Record<string, [number, number]>} */ ({
+  camp: [8, -26],
+  store: [8, -26],
+  gap: [-75, -70],
+  chant: [70, 30],
+});
 // Where monsters live the ground is trodden bare.
 const LIVED = new Set(['camp', 'store', 'chant', 'gap']);
 /** Whether places a and b lie side by side: a path joins them, or it is not far.

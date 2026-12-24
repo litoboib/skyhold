@@ -364,7 +364,7 @@ function d3Overlay(W, H) {
   };
   if (R.mode === 'raid') {
     for (const camp of R.map.camps) {
-      if (!d3Seen(camp)) continue;
+      if (camp.bare || !d3Seen(camp)) continue;
       const foot = scr(camp.x + 52, 0, camp.y - 10);
       if (!foot.ok || foot.y < 0 || foot.y > H + 120 || foot.x < -80 || foot.x > W) continue;
       const tip = scr(camp.x + 52, 2.5, camp.y - 10);

@@ -1,8 +1,9 @@
 // The developer panel (js/dev.js): it works when asked for from source, and the built game
 // never has it, so players cannot use it to undo a loss.
 const fs = require('fs'),
-  path = require('path');
-const { withPage, newGame, ok, eq, ROOT } = require('./lib');
+  path = require('path'),
+  { execFileSync } = require('child_process');
+const { withPage, newGame, shows, ok, eq, ROOT } = require('./lib');
 
 const asked = () => localStorage.setItem('skyhold-dev', '1');
 
@@ -38,5 +39,35 @@ module.exports = {
       await newGame(page);
       ok(!(await page.$('#devp')), 'no panel in the built game');
     });
+  },
+  // The owner's trial of the big land is a build of its own (npm run build:bigland).
+  'the trial file opens in the big land, and a saved town beside it is never touched': async () => {
+    if (!process.env.TEST_DIST) return;
+    const own = fs.mkdtempSync(path.join(ROOT, 'dist/try-'));
+    try {
+      execFileSync('node', ['scripts/build.js'], {
+        cwd: ROOT,
+        env: { ...process.env, BIGLAND: '1', SKYHOLD_DIST: path.relative(ROOT, own) },
+      });
+      eq(fs.readdirSync(own), ['skyhold-bigland.html'], 'what that build makes');
+      const html = fs.readFileSync(path.join(own, 'skyhold-bigland.html'), 'utf8');
+      ok(!/localStorage|indexedDB/.test(html), 'nothing in it reaches a store');
+      await withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+        await newGame(page);
+        await page.evaluate(() => save());
+        const was = await page.evaluate(() => localStorage.getItem('skyhold'));
+        await page.route('**/*', r => r.fulfill({ contentType: 'text/html', body: html }));
+        // (the town saves itself once more as its page closes)
+        await page.goto(page.url());
+        const kept = await page.evaluate(() => localStorage.getItem('skyhold'));
+        eq(JSON.parse(kept).champs, JSON.parse(was).champs, 'the saved town');
+        await shows(page, () => R && R.map.land && D3 && D3.land, 'the land');
+        eq(await page.evaluate(() => (save(), R.units.length)), 3, 'the party');
+        const now = await page.evaluate(() => localStorage.getItem('skyhold'));
+        ok(now === kept, 'the saved town after the trial saved');
+      });
+    } finally {
+      fs.rmSync(own, { recursive: true, force: true });
+    }
   },
 };

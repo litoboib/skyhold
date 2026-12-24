@@ -15,6 +15,8 @@ declare const A3D: any;
 declare const __BUILD__: { v: string; commit: string; date: string };
 // False in the built game (scripts/build.js); not defined when running from source.
 declare const __DEV__: boolean;
+/** Only the owner's trial of the big land (npm run build:bigland). */
+declare const __BIGLAND__: boolean;
 
 // The game reads page elements found with querySelector and getElementById as the HTML elements
 // they are (buttons, inputs, canvases), so they are described loosely here.

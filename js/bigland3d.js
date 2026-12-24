@@ -266,6 +266,49 @@ function paintPiece(g, on, pc, pr) {
   }, 5);
 }
 
+// ---------- the camera ----------
+/** Draws back while nobody fights, so that more of the land is seen, and comes in again as a fight
+ * begins. Off unless switched on (&far=1 in the address, or the button), to compare the two.
+ * by: how much further. out, in: seconds each way takes. calm: seconds without a fight first. */
+export const FAR = { on: false, by: 0.28, out: 2.4, in: 0.7, calm: 2.5 };
+let part = 0, // how far out it is, 0 to 1
+  quiet = 0,
+  last = 0;
+function drawBack() {
+  const now = performance.now() / 1000,
+    dt = Math.min(0.05, now - last),
+    L = R.lead || R.units[0],
+    fight = R.gobs.some(
+      (/** @type {any} */ g) => g.aggro && !g.dead && !g.thief && rdist(g, L) < 420,
+    );
+  last = now;
+  quiet = fight ? 0 : quiet + dt;
+  if (!FAR.on || fight) part = Math.max(0, part - dt / FAR.in);
+  else if (quiet > FAR.calm) part = Math.min(1, part + dt / FAR.out);
+  CAM3.back = 1 + FAR.by * part * part * (3 - 2 * part);
+}
+/** The button that switches it, beside the map's. */
+function farButton() {
+  byId('landfar')?.remove();
+  const b = document.createElement('button'),
+    say = () => {
+      b.textContent = FAR.on ? 'View: far' : 'View: near';
+      b.setAttribute('aria-pressed', String(FAR.on));
+    };
+  b.id = 'landfar';
+  b.className = 'rmapb';
+  b.style.cssText =
+    'width:auto;right:calc(66px + env(safe-area-inset-right));padding:0 10px;border-radius:18px;' +
+    'color:#f3e6c4;font:700 12px Nunito,system-ui,sans-serif;white-space:nowrap';
+  b.onclick = () => {
+    FAR.on = !FAR.on;
+    quiet = FAR.calm;
+    say();
+  };
+  say();
+  byId('rmapb').after(b);
+}
+
 // ---------- what is round the party ----------
 /** How far the ground on the screen reaches from where the camera looks, in level units.
  * @param {number} W @param {number} H */
@@ -414,6 +457,7 @@ function build() {
   /** Each picture: what is coming up is made ready, and what is near the screen is drawn.
    * @param {Vec3} look @param {number} W @param {number} H */
   const step = (look, W, H) => {
+    drawBack();
     const t0 = performance.now(),
       x = look.x / T3S,
       y = look.z / T3S,
@@ -572,6 +616,7 @@ function build() {
   const free = () => {
     drawn.forEach(o => o.list.forEach(mesh => mesh.dispose()));
     brush.dispose();
+    CAM3.back = 1; // (every other view keeps the game's own)
   };
   view.land = { step, fog, marks, free, stats };
 }
@@ -639,6 +684,8 @@ export function openBigLand(seed = 1) {
     map = charter(r.map);
   r.map.land.chart = map.chart;
   byId('rmapb').addEventListener('click', map.again, true);
+  FAR.on = /[?&]far=1\b/.test(location.search);
+  farButton();
   // A tap on the map (not a drag) sends the party there, along the way js/biglandway.js finds.
   const cv = byId('rmcv');
   let from = /** @type {Spot | null} */ (null);

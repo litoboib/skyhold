@@ -47,6 +47,7 @@ module.exports = [
         A3D: 'readonly',
         __BUILD__: 'readonly',
         __DEV__: 'readonly',
+        __BIGLAND__: 'readonly',
       },
     },
     rules: {
@@ -131,6 +132,7 @@ module.exports = [
         A3D: 'off',
         __BUILD__: 'readonly',
         __DEV__: 'readonly',
+        __BIGLAND__: 'readonly',
       },
     },
     rules: {

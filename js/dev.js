@@ -3,6 +3,7 @@
 // localStorage['skyhold-dev'] = '1'. The built game (npm run build) sets __DEV__ to false, so
 // all of this is dropped from it: players never see it, and it cannot undo a loss.
 // Its wording is for developers, so it stays here rather than in js/text.js.
+import { on } from './hooks.js';
 import { store } from './platform.js';
 import { S, save } from './core.js';
 import { UI } from './dom.js';
@@ -95,9 +96,13 @@ if (
 
 // ?land=big: the trial of a much bigger land (js/bigland3d.js), once the game has started. &seed=2
 // is another land.
-if ((typeof __DEV__ === 'undefined' || __DEV__) && /[?&]land=big\b/.test(location.search))
+// (The owner's trial file, npm run build:bigland, is that and nothing else; __BIGLAND__ is false in
+// every other build.)
+if (typeof __BIGLAND__ === 'undefined' ? /[?&]land=big\b/.test(location.search) : __BIGLAND__)
   addEventListener('load', () =>
-    import('./bigland3d.js').then(m =>
-      m.openBigLand(+(/[?&]seed=(\d+)/.exec(location.search)?.[1] || 1)),
-    ),
+    import('./bigland3d.js').then(m => {
+      m.openBigLand(+(/[?&]seed=(\d+)/.exec(location.search)?.[1] || 1));
+      // The trial file has no town to go back to: when a trip is over, another begins.
+      if (typeof __BIGLAND__ !== 'undefined') on('raid:close', () => location.reload());
+    }),
   );

@@ -275,11 +275,6 @@ export function miniDraw() {
     if (d.vert) g.fillRect(X(d.x) - th / 2, Y(d.y) - len / 2, th, len);
     else g.fillRect(X(d.x) - len / 2, Y(d.y) - th / 2, len, th);
   }
-  // Names of places the party has found.
-  // (Of a big land's many, only the great ones while the map is small: js/bigland.js.)
-  for (const k of m.camps || [])
-    if (k.name && (m.land && V.sc < 0.2 ? k.far : seen(k) || k.far))
-      word(k.name, k.x, k.y - 34, 14, '#f3dfae');
   for (const c of m.chests || []) {
     if (c.open || !seen(c) || out(c)) continue;
     g.fillStyle = MAP.chest;
@@ -291,6 +286,55 @@ export function miniDraw() {
     g.lineTo(X(c.x) + 7, Y(c.y) - 1);
     g.fill();
     g.stroke();
+  }
+  // Names of places the party has found.
+  // (Of a big land's many, only the great ones while the map is small: js/bigland.js.)
+  // There a name that would run over another, the title or the buttons goes under its place instead, or
+  // waits until the map is larger or has been moved. The great ones choose first.
+  /** @type {number[][]} */
+  const taken = [];
+  if (m.land)
+    for (const el of box.querySelectorAll('h3, button')) {
+      const [a, b] = [el.getBoundingClientRect(), cv.getBoundingClientRect()];
+      taken.push([a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top]);
+    }
+  const frame = taken.length;
+  if (m.land)
+    for (const c of m.chests)
+      if (!c.open && seen(c) && !out(c))
+        taken.push([X(c.x) - 7, Y(c.y) - 5, X(c.x) + 7, Y(c.y) + 5]);
+  const chests = taken.length,
+    named = [...(m.camps || [])];
+  if (m.land) named.sort((a, b) => +!!b.far - +!!a.far);
+  for (const k of named) {
+    if (!k.name || !(m.land && V.sc < 0.2 ? k.far : seen(k) || k.far)) continue;
+    let [x, y] = [k.x, k.y - 34];
+    if (m.land) {
+      if (out(k)) continue;
+      g.font = `${Math.round(14 * ts)}px MedievalSharp, Georgia, serif`;
+      const half = g.measureText(k.name).width / 2 + 5,
+        // (clear of the buttons on the right)
+        px = Math.max(half + 4, Math.min(w - half - 58, X(k.x))),
+        at = [Y(y), Y(k.y) + 24 * ts, Y(k.y) + 42 * ts].find(py => {
+          const me = [px - half, py - 14 * ts, px + half, py + 6];
+          if (me[1] < 0 || me[3] > h) return false;
+          if (
+            taken.some(
+              (o, i) =>
+                !(k.far && i >= frame && i < chests) &&
+                me[0] < o[2] &&
+                me[2] > o[0] &&
+                me[1] < o[3] &&
+                me[3] > o[1],
+            )
+          )
+            return false;
+          return taken.push(me);
+        });
+      if (at == null) continue;
+      [x, y] = [(px - X(0)) / sc, (at - Y(0)) / sc];
+    }
+    word(k.name, x, y, 14, '#f3dfae');
   }
   for (const o of R.gobs) if (!o.dead && delveVis(o)) dot(o, o.boss ? 7 : 4.5, MAP.mon, '#3d0d06');
   const contract = contractTarget(R, true);

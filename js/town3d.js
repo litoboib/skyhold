@@ -152,9 +152,10 @@ export function t3Merge(g) {
 // across where the camera looks, so a champion (1.3 tall) is about a sixth of that side. On an
 // upright phone or a folding phone's square inner screen the same rule holds for the short side,
 // so a champion is the same share of the screen everywhere and taller or wider screens see more.
-export const CAM3 = { pitch: (52 * Math.PI) / 180, fov: 38, span: 6.5 };
-/** How far back the camera stands for CAM3's view. */
-export const camDist = () => CAM3.span / (2 * Math.tan((CAM3.fov * Math.PI) / 360));
+export const CAM3 = { pitch: (52 * Math.PI) / 180, fov: 38, span: 6.5, back: 1 };
+/** How far back the camera stands for CAM3's view. (back: a little further on the trial land while
+ * nobody fights, js/bigland3d.js; 1 everywhere else.) */
+export const camDist = () => (CAM3.back * CAM3.span) / (2 * Math.tan((CAM3.fov * Math.PI) / 360));
 /**
  * Points a camera at look the CAM3 way, for a W x H view, offset by (jx, jz) for a jolt.
  * @param {import('three').PerspectiveCamera} cam @param {number} W @param {number} H

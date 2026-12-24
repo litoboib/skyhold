@@ -6,6 +6,11 @@ const esbuild = require('esbuild'),
   path = require('path');
 // SKYHOLD_DIST and SKYHOLD_PACKS (folders, from the project's root) let a test build elsewhere
 // with its own models; normally dist/ and assets/packs/.
+// BIGLAND=1 (npm run build:bigland) makes ONE other file and nothing else, dist/skyhold-bigland.html:
+// the trial of a much bigger land (docs/proposals/BIG_LAND.md), for the owner's own phone. It keeps
+// nothing: wherever the game would reach the browser's storage it finds a store that is empty at
+// every start and gone at the end, so it can neither read nor change a saved town.
+const BIGLAND = process.env.BIGLAND === '1';
 const root = path.resolve(__dirname, '..'),
   dist = path.join(root, process.env.SKYHOLD_DIST || 'dist'),
   read = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -112,7 +117,12 @@ async function build() {
         minify: true,
         charset: 'utf8',
         // __DEV__ false: the developer panel (js/dev.js) is dropped from the built game.
-        define: { __BUILD__: JSON.stringify(info), __DEV__: 'false' },
+        define: {
+          __BUILD__: JSON.stringify(info),
+          __DEV__: 'false',
+          __BIGLAND__: String(BIGLAND),
+          ...(BIGLAND && { localStorage: 'SKYHOLD_NO_STORE', indexedDB: 'undefined' }),
+        },
         // Pictures go in as each module is read, before bundling, so the source map counts them
         // and crash reports still point at the right line and column.
         plugins: [
@@ -133,6 +143,11 @@ async function build() {
       .find(f => f.path.endsWith('.js'))
       .text.replace(/\n\/\/# sourceMappingURL=.*\s*$/, '')
       .trimEnd();
+  if (BIGLAND)
+    scripts.push(
+      'const SKYHOLD_NO_STORE = (m => ({ getItem: k => m.get(k) ?? null, ' +
+        'setItem: (k, v) => void m.set(k, String(v)), removeItem: k => void m.delete(k) }))(new Map());',
+    );
   scripts.push(game);
   let js = scripts.join('\n');
   // The plain scripts' pictures (the modules' went in as esbuild read them).
@@ -144,6 +159,12 @@ async function build() {
   const left = html.match(/(?:href|src)="(?!https?:|data:)[^"]+\.(?:css|js)"/g);
   if (left) throw new Error('Not inlined: ' + left.join(', '));
   fs.mkdirSync(dist, { recursive: true });
+  if (BIGLAND) {
+    html = html.replace(/<title>[^<]*/, '<title>Skyhold: the big land (a trial)');
+    fs.writeFileSync(path.join(dist, 'skyhold-bigland.html'), html);
+    const mb = (Buffer.byteLength(html) / 1e6).toFixed(1);
+    return console.log(`Built dist/skyhold-bigland.html (${mb} MB), and nothing else`);
+  }
   fs.writeFileSync(path.join(dist, 'skyhold.html'), html);
   // The map from the built file back to js/*.js, for npm run trace (crash reports from testers).
   // It stays beside the build and is not part of the game. The game's code starts at line
