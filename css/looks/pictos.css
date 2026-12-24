@@ -17,6 +17,21 @@ pic-t.slim {
   padding-inline: 0.12em;
   margin-inline: -0.12em;
 }
+/* A champion's card: its marks and its row of stars have no element of their own for the picture.
+   (A mark's size is its own and its emoji is not seen, so nothing in it need be placed: that makes
+   up for what the pictures cost.) */
+.ccs.pc-on,
+.ccb i.pc-on {
+  -webkit-text-fill-color: transparent;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+.ccb i.pc-on {
+  display: block;
+  contain: strict;
+  background-size: 15px;
+}
 /* A portrait's little round mark is too small for one: the picture fills it. */
 .pob pic-t {
   padding: 0.3em;
@@ -93,10 +108,4 @@ pic-t.slim {
 }
 .wkr.found::after {
   background-image: var(--pic-sparkle);
-}
-
-/* A champion's card is laid out by itself (its size does not come from what is in it): a big town's
-   list opens in about the time it takes without the pictures. */
-.ccard {
-  contain: layout paint style;
 }

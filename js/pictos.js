@@ -151,12 +151,55 @@ function make(words) {
 function cover(text) {
   const words = text.data;
   if (!MAYBE.test(words) || !text.parentElement || PLAIN.has(text.parentElement.tagName)) return;
+  if (text.parentElement.classList.contains('pc-on')) return;
   let one = made.get(words);
   if (one === undefined) {
     if (made.size > 500) made.clear(); // (numbers change all day)
     made.set(words, (one = make(words)));
   }
   if (one) text.replaceWith(one.cloneNode(true));
+}
+// The same for a screen still being written, gone through once: words lie between a > and the next <
+// (a > or an emoji inside a tag, as in what a picture is called, is never followed by a < alone).
+// And a town has a hundred champions' cards: their marks and stars wear the picture themselves, as
+// most of what the pictures cost was one more element for each.
+const PIECES =
+    /<span class="ccs">(★+)<\/span>|(<span class="ccb">.*?<\/span>)|(?:^|>)([^<>]*[\u2300-\u2bff\ud83c-\ud83e][^<>]*)(?=<|$)/g,
+  MARK = /<i([^>]*)>([^<]+)<\/i>/g,
+  // (With one of the elements in PLAIN in it, a screen is left to the eye.)
+  HARD = /<(?:option|textarea|title|script|style|!--)/,
+  /** @type {Map<string, string>} */
+  asHtml = new Map();
+/** @param {string} emoji */
+const wears = emoji => {
+  const pic = pictoOf(emoji);
+  if (pic) dress(pic);
+  return pic && `pc-on on-${pic}`;
+};
+/** @param {string} words */
+function wordsHtml(words) {
+  let out = asHtml.get(words);
+  if (out === undefined) {
+    if (asHtml.size > 500) asHtml.clear();
+    // (Read as the browser would, for what is written like &amp;.)
+    const box = document.createElement('template');
+    box.innerHTML = words;
+    asHtml.set(words, (out = make(box.content.textContent || '')?.outerHTML || words));
+  }
+  return out;
+}
+/** Null when it has to be done on the page instead. @param {string} html */
+function coverHtml(html) {
+  if (HARD.test(html)) return null;
+  return html.replace(PIECES, (all, stars, marks, words) => {
+    if (stars) return `<span class="ccs ${wears(stars)}">${stars}</span>`;
+    if (marks)
+      return marks.replace(MARK, (/** @type {string} */ i, more = '', emoji = '') => {
+        const worn = wears(emoji);
+        return worn ? `<i class="${worn}"${more}>${emoji}</i>` : i;
+      });
+    return (all[0] === '>' ? '>' : '') + wordsHtml(words);
+  });
 }
 /** @param {Node} node */
 function look(node) {
@@ -177,8 +220,8 @@ function watchPage() {
     },
     eye = new MutationObserver(read);
   look(document.body);
-  // Whole screens are written with innerHTML, and measured by the game right after: covered as they
-  // are written, so that the page is laid out once, not twice (Units with a hundred champions took
+  // Whole screens are written with innerHTML, and measured by the game right after: covered before
+  // the browser reads them, so that the page is read and laid out once (a hundred champions took
   // half as long again). The eye sees to everything else, a moment later but before it is painted.
   const own = /** @type {PropertyDescriptor} */ (
       Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')
@@ -190,8 +233,10 @@ function watchPage() {
     set(html) {
       if (!this.isConnected) return write.call(this, html);
       read(eye.takeRecords()); // (what else has changed so far, so that only this is let go below)
-      write.call(this, html);
-      look(this);
+      html = String(html);
+      const done = !MAYBE.test(html) || PLAIN.has(this.tagName) ? html : coverHtml(html);
+      write.call(this, done ?? html);
+      if (done === null) look(this);
       eye.takeRecords();
     },
   });
@@ -221,11 +266,14 @@ function dress(name) {
       cv.width = SIDE * n;
       cv.height = SIDE;
       for (let i = 0; i < n; i++) drawPicto(ctx2d(cv), one, tone, SIDE * (i + 0.5), SIDE / 2, SIDE);
-      return `url("${cv.toDataURL()}")`;
+      // (A short address: the browser goes through the whole of it for every element that wears it.)
+      const bytes = Uint8Array.from(atob(cv.toDataURL().split(',')[1]), c => c.charCodeAt(0));
+      return `url("${URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))}")`;
     });
   const rules = sheet.sheet;
   have(rules);
   rules.insertRule(`.pc-${name}{background-image:${lit},${ink}}`);
+  rules.insertRule(`.pc-on.on-${name}{background-image:${lit}}`); // (a card: always dark)
   // (Two are written by the game's own style sheets: css/looks/pictos.css.)
   if (name === 'steps' || name === 'sparkle') rules.insertRule(`:root{--pic-${name}:${lit}}`);
 }
