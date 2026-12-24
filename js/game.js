@@ -232,4 +232,6 @@ for (const m of [
   m_main,
 ])
   for (const k of Object.keys(m))
-    if (!(k in window)) Object.defineProperty(window, k, { get: () => m[k], configurable: true });
+    // (A part of the page with that id, #synth, would take the name otherwise.)
+    if (!(k in window) || window[k] instanceof Element)
+      Object.defineProperty(window, k, { get: () => m[k], configurable: true });
