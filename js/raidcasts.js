@@ -69,7 +69,8 @@ export function taught(id) {
 /** Once in every step of a battle. */
 export function castsStep(fighting) {
   lessonStep();
-  if (fighting && SET.lead !== 'self' && R.units.some(u => !u.dead && byHand(u)))
+  // (Not over other news, such as who fell: it can wait.)
+  if (fighting && !(R.msgT > 0) && SET.lead !== 'self' && R.units.some(u => !u.dead && byHand(u)))
     teach('raid.teach.lead');
 }
 
