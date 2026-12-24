@@ -1,0 +1,160 @@
+// Changing gear on a trip into the Mist (js/tripgear.js), and what it does to its condition.
+/* global piece */ // (setOut puts it in the game)
+const { withGame, eq, ok } = require('./lib');
+// A trip with nobody after the party, and a strong and a weak sword to try on the first champion.
+const setOut = async game => {
+  await game.found(3);
+  await game.evaluate(() => {
+    S.res.food = 200;
+    fight(1, {});
+    R.gobs.forEach(g => (g.aggro = false));
+    const u = R.units[0],
+      k = u.c.eq.main;
+    globalThis.piece = p => ({ k: k.k, b: k.b, p, n: 'Test ' + p });
+  });
+};
+module.exports = {
+  'gear changed on a trip counts at once, never heals, and coming back to it changes nothing': () =>
+    withGame({ seed: 'tripgear' }, async game => {
+      await setOut(game);
+      const r = await game.evaluate(() => {
+        const u = R.units[0],
+          all = () => [u.max, u.hp, u.atk, u.def, u.spd].map(x => Math.round(x * 1000) / 1000),
+          start = all(),
+          said = [];
+        for (let i = 0; i < 20; i++)
+          for (const s of Object.keys(u.c.eq)) {
+            const it = u.c.eq[s];
+            said.push(tripUnequip(R, u, s));
+            u.low = Math.min(u.low ?? u.hp, u.hp);
+            said.push(tripEquip(R, u, u.c.inv.indexOf(it)));
+          }
+        const back = all();
+        u.c.inv[0] = piece(50);
+        said.push(tripEquip(R, u, 0));
+        return {
+          start,
+          back,
+          said: said.filter(Boolean),
+          low: u.low,
+          stronger: u.atk > back[2],
+          worn: u.c.eq.main.p,
+          hp: u.hp <= back[1],
+        };
+      });
+      eq(r.said, [], 'every change was allowed');
+      eq([r.back[0], ...r.back.slice(2)], [r.start[0], ...r.start.slice(2)], 'the same as before');
+      eq(r.back[1], r.low, 'health does not come back with the gear');
+      eq([r.stronger, r.worn, r.hp], [true, 50, true], 'a better weapon');
+    }),
+  'nobody changes gear while monsters are after the party, and the fallen keep theirs': () =>
+    withGame({ seed: 'tripgear' }, async game => {
+      await setOut(game);
+      const r = await game.evaluate(() => {
+        const u = R.units[0],
+          v = R.units[1];
+        u.c.inv[0] = piece(9);
+        R.mist.gear = [piece(8)];
+        const was = JSON.stringify([u.c.eq, u.c.inv, R.mist.gear]);
+        R.gobs[0].aggro = true;
+        const said = [
+          tripEquip(R, u, 0),
+          tripUnequip(R, u, 'main'),
+          takeFound(R, u, 0, true),
+          leaveFound(R, u, 0),
+        ];
+        const same = JSON.stringify([u.c.eq, u.c.inv, R.mist.gear]) === was;
+        R.gobs[0].aggro = false;
+        v.dead = true;
+        return { said, same, fallen: takeFound(R, v, 0), left: R.mist.gear.length };
+      });
+      eq(r.said, Array(4).fill('Not while monsters are after you.'), 'in a fight');
+      ok(r.same, 'nothing moved');
+      ok(r.fallen.includes('has fallen'), 'the fallen: ' + r.fallen);
+      eq(r.left, 1, 'what was found is still there');
+    }),
+  'a party walking by itself stands still while its pack is open, and goes on after': () =>
+    withGame({ seed: 'tripgear' }, async game => {
+      await setOut(game);
+      const r = await game.evaluate(() => {
+        R.gobs = [];
+        byItself(R, true);
+        const walk = () => {
+            const { x, y } = R.lead;
+            for (let i = 0; i < 100; i++) raidStep(0.05);
+            return Math.round(Math.hypot(R.lead.x - x, R.lead.y - y));
+          },
+          free = walk();
+        packWait(R, true);
+        const open = walk();
+        packWait(R, false);
+        return [free > 60, open < 5, walk() > 60];
+      });
+      eq(r, [true, true, true], 'walks, waits, walks on');
+    }),
+  'found gear is worn at once or passed on, weighs the same, and is never copied': () =>
+    withGame({ seed: 'tripgear' }, async game => {
+      await setOut(game);
+      const r = await game.evaluate(() => {
+        const [u, v] = R.units,
+          pieces = () =>
+            R.units.flatMap(x => [...Object.values(x.c.eq), ...x.c.inv]).filter(Boolean).length +
+            R.mist.gear.length;
+        R.mist.gear = [piece(8), piece(7)];
+        const n = pieces(),
+          w = loadInfo(R).weight,
+          said = [
+            takeFound(R, u, 0, true),
+            takeFound(R, u, 0),
+            leaveFound(
+              R,
+              u,
+              u.c.inv.findIndex(it => it?.p === 7),
+            ),
+          ],
+          same = n === pieces() && w === loadInfo(R).weight;
+        const potion = v.c.inv.indexOf(null);
+        v.c.inv[potion] = { k: 'potion', q: 1 };
+        leaveFound(R, v, potion);
+        const kept = v.c.inv[potion]?.k;
+        v.c.inv[potion] = null;
+        v.c.inv = v.c.inv.map(() => piece(1));
+        const m = pieces(),
+          full = takeFound(R, v, 0);
+        return [said.join(''), u.c.eq.main.p, kept, same, m, full, pieces()];
+      });
+      eq(r.slice(0, 4), ['', 8, 'potion', true], 'worn, potions stay, as heavy as before');
+      ok(r[5], 'a full bag says so');
+      eq(r[6], r[4], 'nothing copied or lost');
+    }),
+  'gear wears for the time it was worn: taking it off before coming home saves nothing': () =>
+    withGame({ seed: 'tripgear' }, async game => {
+      await setOut(game);
+      const r = await game.evaluate(() => {
+        const [u, v] = R.units,
+          own = u.c.eq.main;
+        R.t = 100;
+        tripUnequip(R, u, 'main'); // worn for 100 seconds: 10 points
+        const off = durability(own);
+        for (let i = 0; i < 40; i++) {
+          tripEquip(R, u, u.c.inv.indexOf(own));
+          R.t += 10;
+          tripUnequip(R, u, 'main');
+        }
+        const most = durability(own);
+        u.c.inv[9] = piece(9);
+        tripEquip(R, u, 9);
+        const late = u.c.eq.main;
+        R.t += 50;
+        wearParty(R);
+        return [
+          off,
+          most,
+          durability(late),
+          durability(v.c.eq.main),
+          JSON.stringify([u.c, v.c]).match(/"(on|lost)":/g),
+        ];
+      });
+      eq(r, [90, 80, 95, 80, null], 'condition: off, at most, put on late, never touched; notes');
+    }),
+};

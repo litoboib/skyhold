@@ -58,6 +58,7 @@ import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
 import * as m_pack from './pack.js';
 import * as m_wear from './wear.js';
+import * as m_tripgear from './tripgear.js';
 import * as m_mist from './mist.js';
 import * as m_camping from './camping.js';
 import * as m_mistfoes from './mistfoes.js';
@@ -113,6 +114,7 @@ import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_fig3d from './fig3d.js';
 import * as m_invview from './invview.js';
+import * as m_packview from './packview.js';
 import * as m_nearby from './nearby.js';
 import * as m_main from './main.js';
 // The developer panel (source only: scripts/build.js leaves it out of the built game).
@@ -173,6 +175,7 @@ for (const m of [
   m_raid,
   m_pack,
   m_wear,
+  m_tripgear,
   m_mist,
   m_camping,
   m_mistfoes,
@@ -228,6 +231,7 @@ for (const m of [
   m_stick,
   m_fig3d,
   m_invview,
+  m_packview,
   m_nearby,
   m_main,
 ])

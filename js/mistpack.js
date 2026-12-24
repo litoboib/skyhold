@@ -6,7 +6,9 @@
 import { PARTY_MAX } from './champions.js';
 import { champion } from './savecheck.js';
 
-const transient = new Set('raf last dk vp fxLast info pv fx txt press aimed sel'.split(' '));
+const transient = new Set(
+  'raf last dk vp fxLast info pv fx txt press aimed sel packing'.split(' '),
+);
 /** The trip r as plain data for the save. @param {any} r */
 export function packTrip(r) {
   const ids = new Map();

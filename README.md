@@ -464,7 +464,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   other consumables drop from wins into the stash.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
   you tap them. On a trip into the Mist, everyone is back on Auto once you return to the town.
-- ❚❚ pauses the battle, so you can plan: every order can be given while paused.
+- Nothing pauses a battle (a phone held upright does: it shows only the page asking to turn it). A
+  town defense waits for you to start it.
+- **🎒 The pack**, on a trip into the Mist, is the town's Inventory screen for the champions on it.
+  Between fights they change gear from their own bags and from the gear found on the way, which is
+  on the second tab with the supplies and what can be made of them. It counts at once and never
+  heals. The party stands still while it is open, and when monsters come it shuts.
 
 ### The stick
 
@@ -492,7 +497,7 @@ date. All of it is in `js/keys.js`; the wording is in `js/text.js` under `say.*`
 
 If the next level isn't cleared in time, the dungeon breaks: 25% of that level's monsters (never
 its boss) march on the town in waves. Every champion in town defends it (not chefs, workers or
-explorers), and guards fight harder. The battle opens paused, so you can place champions first.
+explorers), and guards fight harder. The battle waits for you to start it, so you can place champions first.
 Monsters that reach the gate kill residents and damage buildings. These fights give no levels,
 loot or drops, and champions who fall are gone, though their gear is saved to the stash. Breaks
 that happened while the game was closed are fought one after another when you return. In a break,
@@ -895,6 +900,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     synthesizer (star essence), legends
   unitsview.js      The Units screen: a tall card per champion, a champion's page (figure left,
                     status right, tabs below), skins, synthesizer, fallen, codex
+  packview.js       The pack on a trip into the Mist: the same page as the Inventory screen
+  tripgear.js       Its rules: changing gear between fights, taking what was found
   invview.js        The Inventory screen, a paper doll: the figure with jewellery to its left,
                     armour and weapons to its right, the bag or stash below; the gear buttons and
                     what tapping them does

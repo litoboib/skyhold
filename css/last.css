@@ -539,42 +539,43 @@ body {
 /* The inventory sideways: the champion and their gear on the left, the bag or stash on the right,
    both fitting the screen's height. */
 @media (min-width: 600px) {
-  #stashv .dwrap {
+  .dollv .dwrap {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     align-items: start;
   }
-  #stashv .doll .sl {
+  .dollv .doll .sl {
     height: 40px;
     padding: 1px;
   }
   /* A sign and its name fit the slot, whatever the text size. */
-  #stashv .doll .sl b {
+  .dollv .doll .sl b {
     font-size: 17px;
     line-height: 1;
   }
-  #stashv .doll .sl small {
+  .dollv .doll .sl small {
     font-size: min(calc(9.5px * var(--ts, 1)), 11px);
   }
-  #stashv .dfig {
+  .dollv .dfig {
     min-height: 0;
   }
-  #stashv .dgrid {
+  .dollv .dgrid {
+    padding: 2px; /* room for the ring around the picked piece */
     max-height: calc(100dvh - 150px);
   }
-  #stashv .dp {
+  .dollv .dp {
     width: 40px;
     height: 40px;
   }
 }
 @media (min-width: 600px) and (max-height: 380px) {
-  #stashv .doll,
-  #stashv .dcol {
+  .dollv .doll,
+  .dollv .dcol {
     gap: 3px;
   }
-  #stashv .dpick {
+  .dollv .dpick {
     padding-bottom: 2px;
   }
-  #stashv .doll .sl small {
+  .dollv .doll .sl small {
     font-size: calc(8.5px * var(--ts, 1));
   }
 }
@@ -867,56 +868,46 @@ body {
   border-color: #e79c65;
   color: #ffbd86;
 }
-#rrecipes:not([hidden]) {
-  display: flex;
-  flex-direction: column;
+/* The party's pack on a trip (js/packview.js): the town's inventory over the whole battle. */
+#rrecipes {
+  --mute: #c9b89c;
   position: absolute;
-  top: 52px;
-  bottom: calc(68px + var(--rpartyh, 58px));
-  left: max(134px, 50% - 224px);
-  width: min(448px, calc(100% - 304px));
-  max-height: 260px;
-  z-index: 5;
-  border: 1px solid #b79159;
-  border-radius: 9px;
-  background: linear-gradient(145deg, #2e2923fa, #111519fa);
-  color: #ffe2a0;
-  box-shadow: 0 6px 20px #0008;
-  overflow: hidden;
-  font:
-    calc(12px * var(--ts, 1)) / 1.2 system-ui,
-    sans-serif;
+  inset: 0;
+  z-index: 8; /* over the map, the skills and the messages */
+  padding: 8px calc(8px + var(--sr)) 8px calc(8px + var(--sl));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: linear-gradient(#211a15, #110d0a);
+  color: #f3e7d3;
 }
-#rrecipes header {
+#rrecipes .dtabs #rpackx {
+  flex: 0 0 44px;
+}
+#rrecipes .dp.gone {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+.psup {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-left: 10px;
-  font-size: calc(14px * var(--ts, 1));
-}
-#rrecipes button {
-  color: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-  font: inherit;
-}
-#rrecipes header button {
-  width: 44px;
-  min-height: 40px;
-  background: transparent;
-  border: 0;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0 0 6px;
+  font-size: calc(13px * var(--ts, 1));
 }
 #rrecipes .recipeList {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: max-content; /* a tile is as tall as its words: the list scrolls */
   gap: 4px;
-  padding: 0 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
+  margin-bottom: 6px;
 }
 #rrecipes .recipeList button {
+  font: inherit;
+  font-size: calc(12px * var(--ts, 1));
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
   min-height: 42px;
   padding: 4px;
   border-radius: 5px;
@@ -937,12 +928,11 @@ body {
 #rrecipes button:enabled:active {
   background: #715231;
 }
-#rrecipes small {
+#rrecipes small[role] {
   display: block;
-  font: inherit;
-  font-size: calc(11px * var(--ts, 1));
+  font-size: calc(12px * var(--ts, 1));
   color: #aff1e1;
-  padding: 5px 8px;
+  padding-top: 6px;
 }
 /* A nearly square screen (an unfolded phone): taller than a sideways phone, but not tall enough for
    the open mini-map above the skills. It opens beside them and the button for what is near. */
@@ -952,16 +942,6 @@ body {
     right: 170px;
     width: min(220px, 100% - 436px);
   }
-}
-/* It is also wide enough for the pack to open beside the champion's panel, not over it. */
-@media (min-width: 800px) and (min-height: 461px) {
-  #raid .rwrap:has(.rsel:not([hidden])) #rrecipes {
-    left: max(var(--rside), 50% - 224px);
-    width: min(448px, 100% - var(--rside) - 170px); /* clear of the skills */
-  }
-}
-.rwrap:has(#rrecipes:not([hidden])) :is(#rcontract, #rmsg) {
-  visibility: hidden;
 }
 /* Three tools above two wider discard actions on sideways phones. */
 #rrecipes .recipeList:has(button:nth-child(5):last-child) {

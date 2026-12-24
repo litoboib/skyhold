@@ -9,6 +9,9 @@ type Res = Record<string, number>;
 /** A piece of gear or a consumable, in a bag, a slot or the stash. */
 interface Item {
   durability?: number;
+  /** on a trip: when it was put on, and the condition it has lost (js/wear.js) */
+  on?: number;
+  lost?: number;
   saga?: { victories: number; bearers: string[]; title?: string; heir?: string };
 
   /** kind: a GEAR key (weapon1h, helm, ...) or a CONSUMABLE key (potion, tonic, ...) */

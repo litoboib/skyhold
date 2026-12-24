@@ -43,26 +43,30 @@ module.exports = {
       );
       eq(r, ['defense', true, true], 'defense');
     }),
-  'a dungeon has no speed buttons: only pause, which also resumes at normal speed': () =>
+  'nothing pauses or speeds up a dungeon; a town defense has its speeds, and no pause': () =>
     withPage(async page => {
       await newGame(page);
+      const shown = () =>
+        page.evaluate(() => [
+          R.speed,
+          ...[...document.querySelectorAll('[data-rs]')]
+            .filter(b => !b.hidden)
+            .map(b => b.dataset.rs),
+        ]);
       await page.evaluate(() => {
         SET.bspeed = 4; // chosen in a town defense: never carried into a dungeon
         startDungeon(1);
       });
-      const shown = () =>
-        page.evaluate(() => ({
-          speed: R.speed,
-          buttons: [...document.querySelectorAll('[data-rs]')]
-            .filter(b => !b.hidden)
-            .map(b => b.dataset.rs),
-          label: qs(document, '[data-rs="0"]').getAttribute('aria-label'),
-        }));
-      eq(await shown(), { speed: 1, buttons: ['0'], label: 'Pause' }, 'normal speed');
-      await page.click('[data-rs="0"]');
-      eq(await shown(), { speed: 0, buttons: ['0'], label: 'Resume' }, 'paused');
-      await page.click('[data-rs="0"]');
-      eq(await shown(), { speed: 1, buttons: ['0'], label: 'Pause' }, 'resumed');
+      eq(await shown(), [1], 'a dungeon');
+      await page.evaluate(() => {
+        raidFinish(false);
+        raidClose();
+        S.breakQ = 1;
+        startDefense();
+      });
+      eq((await shown()).includes('0'), false, 'no pause in a town defense');
+      await page.click('#rgo');
+      eq((await shown())[0], 4, 'it starts at the chosen speed');
     }),
   'the party shows its faces in battle, each their own, also when the 3D art comes late': () =>
     withPage(async page => {

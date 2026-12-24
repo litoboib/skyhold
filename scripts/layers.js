@@ -45,6 +45,7 @@ module.exports = {
     'portal.js',
     'posts.js',
     'wear.js',
+    'tripgear.js',
     'contracts.js',
     'camping.js',
     'mistfoes.js',

@@ -91,6 +91,7 @@ export function tripLeave() {
   if (!watching() || run.over) return;
   run.speed = 1;
   run.sel = run.pv = null;
+  run.packing = false;
   byItself(run, true);
   RUN.busy = false;
   save();

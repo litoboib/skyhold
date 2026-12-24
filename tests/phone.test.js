@@ -419,7 +419,17 @@ module.exports = Object.fromEntries([
           raidHud();
           byId('rpack').click();
         });
-        eq(await meet('#rrecipes', '#rsel, .rwb, #rmapb'), [], 'under the pack');
+        // The pack is a page of its own over the battle, as the inventory is in town.
+        eq(
+          await page.evaluate(() => {
+            const p = byId('rrecipes'),
+              r = p.getBoundingClientRect();
+            return [r.left, r.top, r.width, r.height, p.scrollWidth > p.clientWidth];
+          }),
+          await page.evaluate(() => [0, 0, innerWidth, innerHeight, false]),
+          'the pack fills the screen',
+        );
+        await page.click('#rpackx');
         eq(await covered(page), [], 'covered controls');
       }),
   ]),

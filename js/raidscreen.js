@@ -41,7 +41,8 @@ on('raid:close', () => {
   if (R && R.raf) cancelAnimationFrame(R.raf);
   d3Dispose();
 });
-import { loadInfo, fieldRecipes, craft } from './pack.js';
+import { loadInfo } from './pack.js';
+import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
 import { worldNow } from './clock.js';
@@ -54,15 +55,12 @@ export function raidOpen() {
     o = document.createElement('div');
     o.id = 'raid';
     o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div id="rcontract" hidden><div class="contractNote"><b></b><span></span></div><div class="contractChoices"></div></div>${miniHtml()}${infoHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
-      0, 1, 2, 4,
+      1, 2, 4,
     ]
-      .map(
-        s =>
-          `<button data-rs="${s}" ${s ? '' : `aria-label="${t('raid.pause')}"`}>${s ? s + '×' : '❚❚'}</button>`,
-      )
+      .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div><section id="rrecipes" hidden aria-labelledby="rpacktitle"><header><b id="rpacktitle">${t('packui.title')}</b><button type="button" aria-label="${t('packui.close')}">✕</button></header><div class="recipeList"></div><small role="status"></small></section><div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -71,30 +69,20 @@ export function raidOpen() {
         (b.onclick = () => {
           if (!R) return;
           R.speed = Number(b.dataset.rs);
-          // In a dungeon the pause button also resumes (there is no 1× button there).
-          if (R.ex)
-            R.speed = R.speed || b.classList.contains('on') ? 1 : 0; // (paused: resume)
-          else if (R.speed) {
-            SET.bspeed = R.speed;
-            saveSet();
-          }
+          SET.bspeed = R.speed;
+          saveSet();
           raidHud();
         }),
     );
-    const panel = qs(o, '#rrecipes');
-    const togglePack = () => {
+    packBind(() => raidHud());
+    qs(o, '#rpack').onclick = () => {
       if (!R?.mist || R.over) return;
-      panel.hidden = !panel.hidden;
-      if (!panel.hidden) {
+      packToggle(!packIsOpen());
+      if (packIsOpen()) {
         miniToggle(false);
         infoShow(null);
       }
-      packHud();
-    };
-    qs(o, '#rpack').onclick = togglePack;
-    qs(panel, 'header button').onclick = togglePack;
-    panel.onkeydown = e => {
-      if (e.key === 'Escape') togglePack();
+      raidHud();
     };
     qs(o, '#rcamp').onclick = () => {
       // (A double tap would make camp and break it again, and the kit is gone.)
@@ -302,7 +290,7 @@ export function raidOpen() {
       });
     });
   }
-  byId('rrecipes').hidden = true;
+  packToggle(false);
   o.classList.toggle('mistRun', !!R.mist);
   o.hidden = false;
   byId('rres').hidden = true;
@@ -337,8 +325,9 @@ export function raidOpen() {
     // the opening frames free for the map and controls, even if art loads late.
     if (openingFrames > 0) openingFrames--;
     else nextFace(partyBox);
-    // In 3D when it can be (js/delve3d.js), else the flat map.
-    if (!(d3Want() && t3Safe(d3Draw))) {
+    // In 3D when it can be (js/delve3d.js), else the flat map. (Nothing of it shows under the open
+    // pack: the phone draws one figure then, not a battle too.)
+    if (!packIsOpen() && !(d3Want() && t3Safe(d3Draw))) {
       if (D3 && T3 && T3.ren.domElement.parentNode === o.querySelector('.rwrap'))
         T3.ren.domElement.remove();
       raidDraw();
@@ -523,13 +512,8 @@ export function raidHud(full) {
   document.querySelectorAll('[data-rs]').forEach(b => {
     const s = Number(b.dataset.rs);
     b.classList.toggle('on', s === R.speed);
-    // Dungeons keep only the pause button, which resumes too (normal speed, never 2× or 4×).
-    b.hidden = !!R.ex && s > 0;
-    if (!s) {
-      const play = !!R.ex && !R.speed;
-      b.textContent = play ? '▶' : '❚❚';
-      b.setAttribute('aria-label', t(play ? 'raid.resume' : 'raid.pause'));
-    }
+    // (Only a town defense has them: a dungeon goes at normal speed, and nothing pauses it.)
+    b.hidden = !!R.ex;
   });
   const camp = g('rcamp'),
     m = R.mist;
@@ -666,54 +650,15 @@ function contractHud() {
   });
 }
 
-const recipeIcons = { kits: '⛺', mend: '🔨', torch: '🏮', dropWood: '🪵', dropStone: '🪨' };
 function packHud() {
-  const button = byId('rpack'),
-    panel = byId('rrecipes');
+  const button = byId('rpack');
   button.hidden = !R.mist || R.over;
-  if (button.hidden) {
-    panel.hidden = true;
-    return;
+  if (!button.hidden) {
+    const { weight, capacity, heavy } = loadInfo(R);
+    button.textContent = `🎒 ${weight}/${capacity}`;
+    button.title = t(heavy ? 'packui.heavy' : 'packui.title');
+    button.classList.toggle('heavy', heavy);
   }
-  const { weight, capacity, heavy } = loadInfo(R);
-  button.textContent = `🎒 ${weight}/${capacity}`;
-  button.title = t(heavy ? 'packui.heavy' : 'packui.title');
-  button.classList.toggle('heavy', heavy);
-  button.classList.toggle('on', !panel.hidden);
-  button.setAttribute('aria-expanded', String(!panel.hidden));
-  if (panel.hidden) return;
-  const hint = qs(panel, 'small');
-  const message = !R.speed
-    ? t('packui.paused')
-    : R.msgT > 0
-      ? R.msg
-      : t(heavy ? 'packui.heavy' : 'packui.live');
-  if (hint.textContent !== message) hint.textContent = message;
-  // Retain the same touch targets and scroll position while weight and availability change.
-  const list = qs(panel, '.recipeList');
-  const recipes = fieldRecipes(R);
-  recipes.forEach(({ id, label, cost, enabled }, i) => {
-    let row = /** @type {HTMLButtonElement} */ (list.children[i]);
-    if (!row || row.dataset.craft !== id) {
-      const next = document.createElement('button');
-      next.type = 'button';
-      next.dataset.craft = id;
-      next.innerHTML = '<b></b><span></span>';
-      next.onclick = () => {
-        if (!R?.mist || R.over || !R.speed || panel.hidden) return;
-        raidToast(craft(R, id));
-        raidHud();
-      };
-      if (row) row.replaceWith(next);
-      else list.appendChild(next);
-      row = next;
-    }
-    const name = qs(row, 'b'),
-      price = qs(row, 'span');
-    const title = (recipeIcons[id] || '⚒') + ' ' + label;
-    if (name.textContent !== title) name.textContent = title;
-    if (price.textContent !== cost) price.textContent = cost;
-    row.disabled = !enabled || !R.speed;
-  });
-  while (list.children.length > recipes.length) list.lastElementChild?.remove();
+  packDraw();
+  button.setAttribute('aria-expanded', String(packIsOpen()));
 }

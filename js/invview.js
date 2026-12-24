@@ -79,22 +79,42 @@ export function dollHtml() {
   const c = us[UI.usel].c;
   ensureInv(c);
   S.stash = S.stash || [];
-  const pick = us
-    .map((y, j) => {
-      const p = figPic(y.c);
-      return `<button class="dp ${j === UI.usel ? 'on' : ''}" data-dp="${j}" style="--rc:${RCOL[y.c.role] || '#8a7458'}" aria-label="${y.c.name}" aria-pressed="${j === UI.usel}">${p ? `<img src="${p}" alt="">` : RI[y.c.role] || ''}</button>`;
-    })
-    .join('');
-  const col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');
   const stash = UI.dbag === 'stash',
     bag = c.inv || [],
     { cells, pager, count } = stash
       ? stashView()
-      : { cells: bag.map(bagBtn).join(''), pager: '', count: bag.length },
-    pad = '<span class="sl dz"></span>'.repeat(
-      count ? (DOLL.cells - (count % DOLL.cells)) % DOLL.cells : DOLL.cells,
-    );
-  return `<div class="dwrap"><div class="dleft"><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright"><div class="dtabs" role="tablist"><button role="tab" data-db="bag" aria-selected="${!stash}" class="${stash ? '' : 'on'}">${t('inv.bagTab', { n: (c.inv || []).filter(Boolean).length, max: (c.inv || []).length })}</button><button role="tab" data-db="stash" aria-selected="${stash}" class="${stash ? 'on' : ''}">${t('inv.stashTab', { n: S.stash.length })}</button></div>${pager}<div class="dgrid">${cells}${pad}</div>${stash ? (S.stash.length ? '' : `<p class="mnote">${t('inv.stashEmpty')}</p>`) : potionBtn(c)}<div class="dact">${invActs(c)}</div></div></div>`;
+      : { cells: bag.map(bagBtn).join(''), pager: '', count: bag.length };
+  return dollPage(
+    us.map(y => y.c),
+    UI.usel,
+    `<div class="dtabs" role="tablist"><button role="tab" data-db="bag" aria-selected="${!stash}" class="${stash ? '' : 'on'}">${t('inv.bagTab', { n: (c.inv || []).filter(Boolean).length, max: (c.inv || []).length })}</button><button role="tab" data-db="stash" aria-selected="${stash}" class="${stash ? 'on' : ''}">${t('inv.stashTab', { n: S.stash.length })}</button></div>${pager}${gridHtml(cells, count)}${stash ? (S.stash.length ? '' : `<p class="mnote">${t('inv.stashEmpty')}</p>`) : potionBtn(c)}<div class="dact">${invActs(c)}</div>`,
+  );
+}
+/** The bag's or the stash's cells, filled out to whole rows with empty ones. */
+export const gridHtml = (/** @type {string} */ cells, /** @type {number} */ count) =>
+  `<div class="dgrid">${cells}${'<span class="sl dz"></span>'.repeat(
+    count ? (DOLL.cells - (count % DOLL.cells)) % DOLL.cells : DOLL.cells,
+  )}</div>`;
+/**
+ * The page itself, the same in town and on a trip (js/packview.js): who to pick along the top,
+ * number at of them in the middle with their gear around them, and what they carry on the right.
+ * @param {Champion[]} who @param {number} at @param {string} right
+ */
+export function dollPage(who, at, right) {
+  const c = who[at],
+    pick = who
+      .map((y, j) => {
+        const p = figPic(y);
+        return `<button class="dp ${j === at ? 'on' : ''}" data-dp="${j}" style="--rc:${RCOL[y.role] || '#8a7458'}" aria-label="${y.name}" aria-pressed="${j === at}">${p ? `<img src="${p}" alt="">` : RI[y.role] || ''}</button>`;
+      })
+      .join(''),
+    col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');
+  return `<div class="dwrap"><div class="dleft"><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
+}
+/** Champion c's live figure on such a page, in place of the picture. */
+export function dollFigure(/** @type {HTMLElement} */ el, /** @type {Champion} */ c) {
+  const fig = /** @type {HTMLElement | null} */ (el.querySelector('.dfig'));
+  if (fig && figMount(fig, c)) fig.querySelector('.cfb')?.remove();
 }
 /** @param {HTMLElement} el */
 export function bindDoll(el) {
@@ -117,12 +137,8 @@ export function bindDoll(el) {
     };
   });
   bindInv(el);
-  const fig = /** @type {HTMLElement | null} */ (el.querySelector('.dfig')),
-    u = allUnits()[UI.usel];
-  if (fig && u && figMount(fig, u.c)) {
-    const fb = fig.querySelector('.cfb');
-    if (fb) fb.remove();
-  }
+  const u = allUnits()[UI.usel];
+  if (u) dollFigure(el, u.c);
 }
 
 // ---------- Gear buttons and actions (rules in inventory.js) ----------
@@ -138,7 +154,7 @@ export const gradeCss = it => {
 // One line about item it: name, grade, power, stats and notes; with champion c, also why they
 // cannot use it (if so) and, for a consumable, that it is drunk from their bag.
 /** @param {any} it @param {Champion} [c] */
-function itemLine(it, c) {
+export function itemLine(it, c) {
   const st = 'margin-top:8px;font-size:calc(14px*var(--ts,1))';
   if (isCon(it))
     return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
@@ -161,7 +177,7 @@ export const bagBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
   `<button class="sl ${UI.isel && UI.isel.src === 'inv' && UI.isel.i === i ? 'on' : ''}" data-v="${i}"${gradeCss(e)}><b>${e ? itemIcon(e) : '·'}</b><small>${e ? itemSub(e) : ''}</small></button>`;
 export const stashBtn = (/** @type {any} */ e, /** @type {number} */ i) =>
   `<button class="sl ${UI.isel && UI.isel.src === 'st' && UI.isel.i === i ? 'on' : ''}" data-h="${i}"${gradeCss(e)}><b>${itemIcon(e)}</b><small>${itemSub(e)}</small></button>`;
-const invHint = (/** @type {string} */ txt) =>
+export const invHint = (/** @type {string} */ txt) =>
   `<p style="font-size:calc(13px*var(--ts,1));color:var(--mute);margin:6px 0 0">${txt}</p>`;
 // The potion button (or a note), then the picked piece and what can be done with it.
 function repairButton(items, all) {
