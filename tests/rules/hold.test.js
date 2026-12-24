@@ -31,9 +31,9 @@ module.exports = {
         const zone = g.windup,
           hp = a.hp;
         if (!zone) return ['no warning'];
-        raidDodge();
+        steerDash(a, null);
         const dest = a.dash;
-        raidDodge();
+        steerDash(a, null);
         const locked = !!dest && dest === a.dash;
         for (let i = 0; i < 26; i++) raidStep(0.05);
         const dodged = rdist(a, zone) > zone.radius && hp === a.hp && !g.windup;

@@ -45,7 +45,7 @@ const onField = fn => () =>
   });
 
 module.exports = {
-  'a dash goes the way the stick is pushed, as far as a dodge': onField(async game => {
+  'a dash goes the way the stick is pushed, 65 far': onField(async game => {
     const r = await game.evaluate(() =>
       [
         [0, -1],
@@ -123,8 +123,8 @@ module.exports = {
       ok(r.door[1] >= -15, `not through the door: ${r.door}`);
       ok(r.x >= 18, `on the map: ${r.x}`);
     }),
-  'one dash in four seconds, shared with the Dodge button; it breaks off their own spell alone':
-    onField(async game => {
+  'one dash in four seconds, steered or not; it breaks off their own spell alone': onField(
+    async game => {
       const r = await game.evaluate(() => {
         const cast = () => ({ id: 'grace', left: 9, full: 9 }),
           other = R.units[1];
@@ -138,15 +138,12 @@ module.exports = {
           lasts = +(U.dash.end - t).toFixed(3);
         const second = steerDash(U, [1, 0]);
         U.dash = null;
-        R.sel = U;
-        raidDodge();
-        const dodge = !!U.dash;
+        const away = steerDash(U, null);
         R.t = t + 3.99;
         const early = steerDash(U, [1, 0]);
         R.t = t + 4;
-        raidDodge();
-        const shared = [!!U.dash, steerDash(U, [1, 0])];
-        return { first, spells, waits, lasts, second, dodge, early, shared };
+        const next = [steerDash(U, null), steerDash(U, [1, 0])];
+        return { first, spells, waits, lasts, second, away, early, next };
       });
       eq(
         r,
@@ -156,13 +153,14 @@ module.exports = {
           waits: 4,
           lasts: 0.23,
           second: 'wait',
-          dodge: false,
+          away: 'wait',
           early: 'wait',
-          shared: [true, 'wait'],
+          next: ['dash', 'wait'],
         },
         'the wait',
       );
-    }),
+    },
+  ),
   'nobody dashes asleep, with the pack open, in a paused or a finished battle': onField(
     async game => {
       const r = await game.evaluate(() => {

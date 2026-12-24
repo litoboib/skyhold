@@ -434,8 +434,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
     they face), and walks on if the stick is still held. Blocked, they go as far as is free, or slip along the
     wall. While it lasts no blow lands on them; a red circle hits only if they land in it. It breaks off
-    their own spell. It shares its distance and its 4 second wait with the Dodge button (`DASH` in
-    `js/dash.js`): the ring round the button fills up until the next one. One slide is one dash.
+    their own spell. The next comes after 4 seconds (`DASH` in `js/dash.js`): the ring round the button
+    fills up until then. One slide is one dash. The small arrow under the button glows while they stand
+    in a red circle; for whoever cannot slide it is a button too (screen readers and the Tab key find it).
   - **Tank: 🗡️ Sweeping Slash** (RAID.sweep): hold the bubble and a blue half circle shows in
     front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
     and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
@@ -963,7 +964,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     party's portraits with bars and badges, and the HUD
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
-  dash.js           Rules: dashing out of harm's way, how far and where to (Dodge, or steered by the stick)
+  dash.js           Rules: dashing out of harm's way, how far and where to
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps

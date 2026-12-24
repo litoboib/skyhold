@@ -700,14 +700,6 @@
   font-size: calc(12px * var(--ts, 1));
   opacity: 0.75;
 }
-#rdodge.urgent {
-  background: #9a3125;
-  border-color: #ffdb88;
-  color: white;
-}
-#rdodge:disabled {
-  opacity: 0.65;
-}
 @media (max-width: 480px) {
   .rbar {
     gap: 4px;

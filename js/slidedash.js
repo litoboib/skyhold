@@ -1,9 +1,12 @@
 // Sliding down on the big attack button: the champion you play dashes the way your other thumb pushes
 // the stick (the rules are in js/dash.js; Shift does the same on a keyboard). The dash starts while the
 // thumb is still down, once for each press, and that press is then neither a tap nor an attack. Also
-// the button's looks: a ring round it fills up until the next dash, and a small arrow under it.
+// the button's looks: a ring round it fills up until the next dash, and a small arrow under it, which
+// glows while they stand in a red circle. The arrow is a button too, for whoever cannot slide: a screen
+// reader or the Tab key finds it.
 import { t } from './text.js';
-import { DASH, canDash, dashWait, steerDash } from './dash.js';
+import { byId } from './dom.js';
+import { DASH, canDash, dashWait, inDanger, steerDash } from './dash.js';
 import { R } from './raid.js';
 import { raidToast } from './raidfight.js';
 import { raidWheelUnit } from './raidcontrol.js';
@@ -92,13 +95,21 @@ export function dashHud() {
   if (!ring) {
     wh.insertAdjacentHTML(
       'beforeend',
-      '<i class="rdash" aria-hidden="true"></i><i class="rdashv" aria-hidden="true"></i>',
+      `<i class="rdash" aria-hidden="true"></i><button id="rdash" aria-label="${t('raid.dash')}" aria-keyshortcuts="Shift"></button>`,
     );
+    byId('rdash').onclick = dashNow;
+    wh.dataset.dash = '';
     ring = /** @type {HTMLElement} */ (wh.querySelector('.rdash'));
   }
-  const wait = dashWait(raidWheelUnit()),
+  const u = raidWheelUnit(),
+    wait = dashWait(u),
     full = Math.round(100 * (1 - wait / DASH.wait)) + '%',
     look = !R.ex || R.auto ? 'none' : wait > 0 ? 'wait' : 'ready';
-  if (wh.dataset.dash !== look) wh.dataset.dash = look;
+  if (wh.dataset.dash !== look) {
+    wh.dataset.dash = look;
+    byId('rdash').setAttribute('aria-disabled', String(look !== 'ready'));
+  }
+  const danger = String(!!u && inDanger(u));
+  if (wh.dataset.danger !== danger) wh.dataset.danger = danger;
   if (ring.style.getPropertyValue('--full') !== full) ring.style.setProperty('--full', full);
 }

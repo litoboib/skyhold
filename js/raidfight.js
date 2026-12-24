@@ -16,7 +16,7 @@ import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
-import { DASH, awayFrom, canDash, dashFree, dodgeSpots } from './dash.js';
+import { DASH, dashFree } from './dash.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
 
@@ -355,30 +355,10 @@ export function raidShotLands(u, g) {
   R.txt.push({ x: g.x, y: g.y - 14, s: t('raid.miss'), col: '#b8c0cc', t: 0.8 });
   return false;
 }
-// A warning locks onto a point. Moving out works even without the dodge button.
+// A warning locks onto a point. Moving out works even without a dash (js/dash.js).
+const warnCircle = () => raidToast(t('raid.circle'));
 export function dangerZones() {
   return R.gobs.filter(g => !g.dead && g.windup);
-}
-export function dodgeTarget() {
-  const threats = dangerZones();
-  const atRisk = u => threats.some(g => rdist(u, g.windup) < g.windup.radius);
-  const alive = raidAlive();
-  return (
-    (R.sel && !R.sel.dead && R.sel) ||
-    alive.find(atRisk) ||
-    alive.find(u => u === R.lead) ||
-    alive[0]
-  );
-}
-// The Dodge button: away from what threatens them.
-export function raidDodge() {
-  if (!canDash()) return;
-  const u = dodgeTarget();
-  if (!u || R.t < u.readyStep) return;
-  const a = awayFrom(u);
-  if (a === null) return raidToast(t('raid.noThreat'));
-  raidDash(u, dodgeSpots(u, a));
-  if (!u.dash) raidToast(t('raid.noRoom'));
 }
 /** Champion u dashes to the first of these spots they can reach (none: nothing happens). Unless the
  * player steers them, they then stay out of the red circles there are until those have gone off.
@@ -861,7 +841,7 @@ export function raidStep(dt) {
       g.windup = { target: t, x: t.x, y: t.y, radius: g.boss ? 40 : 29, end: R.t + 1.25 };
       g.warned = true;
       if (!R.auto) {
-        raidToast('Leave the red circle or tap Dodge');
+        warnCircle();
         emit('sound', 'clash');
       }
     } else if (g.cd <= 0) {

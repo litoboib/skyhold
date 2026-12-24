@@ -32,6 +32,7 @@ function start({ mist = false, flat = true } = {}) {
   const u = R.lead;
   Object.assign(R.gobs[0], { x: u.x + 75, y: u.y + 75, spd: 0, atk: 0, hp: 1e6, max: 1e6 });
   Object.assign(R.gobs[0], { spawnAt: 0, aggro: true, cd: 1e9 });
+  R.fightWas = true; // (already fighting: a fight that begins halts the march)
   window.dashes = [];
   window.attacks = 0;
   let dash = null,
@@ -216,6 +217,27 @@ module.exports = {
         }
         ok(await again(), 'the tap after a slide');
       }),
+  'the arrow glows while the champion you play stands in a red circle, and works without a slide':
+    () =>
+      withPage({ ...phone, touch: false }, async page => {
+        await page.evaluate(start);
+        // A circle that never goes off, under someone else and then under the leader.
+        const glows = at =>
+          page.evaluate(at => {
+            const u = R.units[at];
+            R.gobs[0].windup = { target: u, x: u.x, y: u.y, radius: at ? 12 : 29, end: R.t + 1e6 };
+            raidHud();
+            return byId('rwheel').dataset.danger;
+          }, at);
+        eq([await glows(1), await glows(0)], ['false', 'true'], 'under another, under the leader');
+        eq(await page.locator('#rdodge').count(), 0, 'the old button is gone');
+        const dash = page.getByRole('button', { name: 'Dash', exact: true });
+        await dash.focus();
+        await page.keyboard.press('Enter');
+        await dashedOnce(page);
+        eq((await noted(page))[1], 0, 'attacks');
+        eq(await dash.getAttribute('aria-disabled'), 'true', 'until the next');
+      }),
   'on a keyboard Shift dashes the way the arrow keys are held': () =>
     withPage({ ...phone, touch: false }, async page => {
       await page.evaluate(start);
@@ -246,7 +268,7 @@ module.exports = {
               const box = q => document.querySelector(q).getBoundingClientRect(),
                 hits = (a, b) =>
                   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-              return ['.rdash', '.rdashv'].filter(q => {
+              return ['.rdash', '#rdash'].filter(q => {
                 const a = box(q);
                 return (
                   a.right > innerWidth ||
@@ -259,6 +281,6 @@ module.exports = {
             }, ts);
             eq(over, [], `${width}x${height}, text ${ts}`);
           }
-        ok(await page.isVisible('.rdashv'), 'the arrow shows');
+        ok(await page.isVisible('#rdash'), 'the arrow shows');
       }),
 };

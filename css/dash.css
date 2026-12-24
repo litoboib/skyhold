@@ -3,13 +3,10 @@
   touch-action: none; /* the slide is the game's, not the page's */
 }
 /* The ring just outside the button fills up until the next dash, then goes. */
-.rdash,
-.rdashv {
+.rdash {
   position: absolute;
   left: 112px;
   pointer-events: none;
-}
-.rdash {
   top: 112px;
   width: 84px;
   height: 84px;
@@ -23,22 +20,53 @@
 .rwheel[data-dash='ready'] .rdash {
   opacity: 0;
 }
-/* The hint: a small arrow under the button. */
-.rdashv {
+/* The hint: a small arrow under the button (itself a button, for whoever cannot slide). It glows while
+   the champion stands in a red circle. */
+#rdash {
+  position: absolute;
+  left: 98px;
   top: 153px;
+  width: 28px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #8fe3ff;
+  opacity: 0.9;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+#rdash::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 0;
   width: 9px;
   height: 9px;
-  margin-left: -6px;
-  border: solid #8fe3ff;
+  border: solid;
   border-width: 0 3px 3px 0;
   transform: rotate(45deg);
   filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);
-  opacity: 0.9;
 }
-.rwheel[data-dash='wait'] .rdashv {
+.rwheel[data-dash='wait'] #rdash {
   opacity: 0.3;
 }
-.rwheel[data-dash='none'] :is(.rdash, .rdashv) {
+.rwheel[data-danger='true'] #rdash {
+  color: #ffdb88;
+  opacity: 1;
+  animation: rdash-glow 0.5s ease-in-out infinite alternate;
+}
+.rwheel[data-danger='true'] #rdash::before {
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #ff5a3c) drop-shadow(0 0 5px #ff5a3c);
+}
+@keyframes rdash-glow {
+  to {
+    transform: translateY(3px) scale(1.25);
+  }
+}
+.rwheel[data-dash='none'] :is(.rdash, #rdash) {
   display: none;
 }
 /* Too soon, or no room. */
@@ -57,7 +85,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rwb.big.nodash {
+  .rwb.big.nodash,
+  .rwheel[data-danger='true'] #rdash {
     animation: none;
   }
 }
