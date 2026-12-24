@@ -15,6 +15,7 @@ import { isGuard } from './defenses.js';
 import { leisureTxt, wanderHour } from './wander.js';
 import { worldNow } from './clock.js';
 import { price, spend } from './money.js';
+import { brewHour } from './potions.js';
 import { portalHour } from './portal.js';
 import { jailed } from './jail.js';
 import { restLeft } from './trip.js';
@@ -143,15 +144,16 @@ export function prodHour(time = worldNow()) {
       ingFind('farm', null, seasonNow(), 3 * r * ING_RATE.farm);
       return;
     }
-    const per = p.k === 'smithy' ? 3 : 2,
-      cost = p.k === 'smithy' ? WORKS.gear : WORKS.potion;
+    // The Apothecary makes only what the player has ordered, and paid for (js/potions.js).
+    if (p.k === 'apoth') return brewHour(p, r);
+    const per = 3,
+      cost = WORKS.gear;
     p.prog = Math.min(5, (p.prog || 0) + r / per);
     while (p.prog >= 1 && afford(cost)) {
       for (const k in cost) S.res[k] -= cost[k];
       p.prog -= 1;
       p.made = (p.made || 0) + 1;
-      if (p.k === 'smithy') S.stash.push(newItem(p.l * 2 + Math.floor((S.unlocked || 1) / 2)));
-      else S.res.potion = (S.res.potion || 0) + 1;
+      S.stash.push(newItem(p.l * 2 + Math.floor((S.unlocked || 1) / 2)));
     }
   });
   const L = S.lodge;

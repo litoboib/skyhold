@@ -125,7 +125,9 @@ module.exports = Object.fromEntries(
               draw();
             });
             const words = await page.locator(`${box} .dact`).innerText();
-            ok(/Pack 5 potions[^]*0 → 5 · Town 12 → 7/.test(words), 'told: ' + words);
+            ok(/Pack 5 from town[^]*0 → 5 · Town 12 → 7/.test(words), 'told: ' + words);
+            // (A tap elsewhere first: right after + the same spot would count as a double tap.)
+            await page.locator(`${box} [data-dp="0"]`).tap();
             await twice(page, '#pk');
             eq([await packed(), await shown()], [[7, 5], '1'], 'five, once');
           }),

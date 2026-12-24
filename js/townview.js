@@ -4,6 +4,7 @@ import { t } from './text.js';
 import { ELS } from './champions.js';
 import { BLD, JOB, JSK, SKL, TOWER } from './buildings.js';
 import { ENCHANT } from './gear.js';
+import { brewBind, brewHtml } from './brewview.js';
 import { RESI } from './life.js';
 import { S, afford, allC, save } from './core.js';
 import { UI, tapRepeats } from './dom.js';
@@ -80,6 +81,7 @@ export function workHtml() {
         .join('') +
       `</div><p class="syp">${t('work.blueprint')}</p>` +
       enchHtml(p, ws);
+  if (p.k === 'apoth') h += brewHtml(p, rate);
   return (
     h +
     `<p class="syp">${t('work.anyone', { wage: PAY.day })} ${t(J.steady ? 'work.steady' : 'work.note')}${sl < 3 && !J.max ? ' ' + t('work.moreSlots') : ''}</p>`
@@ -130,6 +132,7 @@ export function bindWork(el) {
     draw();
   };
   if (!p) return;
+  brewBind(el, p, go);
   el.querySelectorAll('[data-ws]').forEach(
     b =>
       (b.onclick = () => {

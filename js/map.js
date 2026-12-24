@@ -34,6 +34,7 @@ import { atSpot } from './wander.js';
 import { WALK, walkersHtml, wanderPanel, wanderTalk } from './wanderview.js';
 import { askFound } from './ask.js';
 import { enterRoom } from './interior.js';
+import { potionsAll } from './potions.js';
 import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
@@ -306,7 +307,7 @@ export function barHtml() {
   return `<div class="bb slim"><button class="wx" data-sel="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button>${S.started && S.clearedAt ? '⏳ ' + t('bar.break', { left: `<b class="cdv">${left()}</b>` }) : t('bar.tapPlot')}${S.started && freeChampions().length && !UI.busy && t3Want() ? `<button class="wx walk" data-act="walk">${t('bar.walk')}</button>` : ''}</div>`;
 }
 export const hudHtml = () =>
-  `<div class="hud">${['wood', 'stone', 'crystals', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(stock(r))}</b></span>`).join('')}</div>`;
+  `<div class="hud">${['wood', 'stone', 'crystals', 'food', 'herbs', 'ore', 'potion'].map(r => `<span class="hc" title="${RESN[r]}">${RESI[r]}<b>${Math.floor(r === 'potion' ? potionsAll() : stock(r))}</b></span>`).join('')}</div>`;
 export function mapHtml() {
   // A place's panel opens on the side of the screen away from it.
   const spots = placeSpots(S.plots),

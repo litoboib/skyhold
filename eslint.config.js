@@ -128,6 +128,7 @@ module.exports = [
       'scripts/balance*.js',
       'scripts/oldsave.js',
       'scripts/perf.js',
+      'scripts/trips.js',
       'scripts/townlife.js',
     ],
     languageOptions: {
