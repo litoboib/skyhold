@@ -139,7 +139,11 @@ module.exports = {
       const steps = await game.evaluate(async () => {
         const seen = [],
           back = async () => {
-            await window.reopen();
+            raidForget();
+            RUN.busy = false;
+            setS(load() || fresh()); // the app closed and opened again
+            buryLeft();
+            finishLoad();
             seen.push(openingStep());
           };
         openingStep();
@@ -183,7 +187,11 @@ module.exports = {
         raidHurtUnit(R.units[0], 1e6, R.gobs[0]);
         raidStep(0.05);
         const over = [R.over, R.won];
-        await window.reopen();
+        raidForget();
+        RUN.busy = false;
+        setS(load() || fresh()); // the app closed and opened again
+        buryLeft();
+        finishLoad();
         return {
           over,
           name,
@@ -209,7 +217,11 @@ module.exports = {
         // The step in which they fall, cut short before the end is told.
         raidHurtUnit(R.units[0], 1e6, R.gobs[0]);
         fellInBattle(R);
-        await window.reopen();
+        raidForget();
+        RUN.busy = false;
+        setS(load() || fresh()); // the app closed and opened again
+        buryLeft();
+        finishLoad();
         return [allC().length, S.fallen.length, openingStep()];
       });
       eq(r, [4, 1, ''], 'four left, one buried, no second try');
