@@ -218,8 +218,11 @@ export function panelHtml(side) {
           ? t('portal.raid', { level: UI.sel, n: RAID.camps.length })
           : !seenL(UI.sel)
             ? t('portal.unknown', { level: UI.sel })
-            : t('portal.level', { level: UI.sel, n: L.count, foes: L.name.toLowerCase() }) +
-              (L.bn ? ' ' + t('portal.bottleneck') : '');
+            : t('portal.level', {
+                level: UI.sel,
+                n: Math.round(L.count * RAID.share),
+                foes: L.name.toLowerCase(),
+              }) + (L.bn ? ' ' + t('portal.bottleneck') : '');
     d += short;
     if (full)
       body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div><p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;

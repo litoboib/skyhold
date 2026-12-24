@@ -22,7 +22,7 @@ export const BLD = {
     cat: 'make',
     e: '🧰',
     n: 'Workshop',
-    d: '+10% loot per level',
+    d: '+10% wood and stone from the dungeon per level',
     c: { wood: 20, stone: 10, crystals: 75 },
   },
   farm: {
@@ -66,7 +66,7 @@ export const BLD = {
     cat: 'war',
     e: '🗼',
     n: 'Watchtower',
-    d: 'Adds 2 guard posts and 4% break defense per level',
+    d: 'Adds 2 guard posts, and 4% break defense per level',
     c: { wood: 30, stone: 30 },
   },
   memorial: {
@@ -275,7 +275,7 @@ export const ROOMS = {
         h: 44,
         c: '#7a5a3a',
         job: 1,
-        say: 'Sorting loot here brings back more from every run: +10% per level.',
+        say: 'Sorting loot here brings home more wood and stone from the dungeon: +10% per level.',
       },
       { e: '⚙️', n: 'Tinker bench', x: 230, y: 100, w: 100, h: 44, c: '#7a5a3a', job: 1 },
       {
@@ -632,7 +632,7 @@ export const ROOMS = {
         h: 50,
         c: '#7a5a3a',
         rest: 1,
-        say: 'The kitchen feeds every guest of the inn each hour.',
+        say: 'Guests eat here while there is a chef and food in the pantry.',
       },
       {
         e: '🛏️',
@@ -643,7 +643,7 @@ export const ROOMS = {
         h: 150,
         c: '#6d5844',
         act: 'openlg',
-        say: 'Champions earn a room by winning in the dungeon.',
+        say: 'Champions pay for their own bed each evening.',
       },
     ],
   },
