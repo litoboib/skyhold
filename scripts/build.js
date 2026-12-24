@@ -262,7 +262,6 @@ async function build() {
     path.join(app, 'sw.js'),
     read('scripts/sw.js')
       .replace('@@VERSION@@', ver)
-      .replace('@@ART@@', artFile)
       .replace('@@PACKS@@', () => JSON.stringify(Object.values(packs))),
   );
   console.log(

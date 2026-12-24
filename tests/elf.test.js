@@ -75,8 +75,8 @@ module.exports = {
       },
       async page => {
         await loadFigures(page);
-        // (A model none of the town's champions has comes a little after the rest.)
-        await page.waitForFunction(() => T3?.rigs?.['tank-meshy'], null, { timeout: 60000 });
+        // (No champion here has this model, so the 3D view does not wait for it: it comes after.)
+        await page.waitForFunction(() => T3.rigs?.['tank-meshy'], null, { timeout: 60000 });
         const result = await page.evaluate(() => {
           const c = { name: 'Dawn', role: 'tank', look: { build: 2 } };
           const rig = t3CustomOf(c);

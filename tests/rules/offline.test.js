@@ -1,33 +1,68 @@
-// The installed app's offline helper (scripts/sw.js), run here with a make-believe browser around
-// it: what it keeps when it installs, and what it opens when the signal is good, bad or gone.
+// The installed app's offline helper (scripts/sw.js), run here with a make-believe browser and
+// website around it: what it keeps when it installs, and what it opens when the signal is good, bad
+// or gone.
 const fs = require('fs'),
   path = require('path'),
   vm = require('vm');
-const { eq, ROOT } = require('./lib');
+const { eq, ok, ROOT } = require('./lib');
 
 const SITE = 'https://example.test/skyhold/';
-// The helper with fetch answering as `net(request)` says, and waits that end at once.
+const page = (/** @type {string} */ art) => `<head><script>window.SKYHOLD_ART = '${art}';</script>`;
+// The website with version `art` of the game on it, whole.
+const good = art => async url =>
+  url === SITE
+    ? new Response(page(art))
+    : new Response(url.endsWith('.js') ? 'the art ' + url.slice(SITE.length) : 'a small file');
+const down = async () => new Response('down', { status: 503 }),
+  offline = () => Promise.reject(new Error('offline')),
+  never = () => new Promise(() => {});
+// The first part of a file comes, then the connection drops.
+const cut = () =>
+  new Response(
+    new ReadableStream({
+      start: c => c.enqueue(new Uint8Array(9)),
+      pull: c => c.error(new Error('connection lost')),
+    }),
+  );
+
+// The helper on the website `net` (an address in, an answer out: change it with h.net), whose waits
+// end when the test says.
 function helper(net) {
-  const kept = new Map(),
+  /** Every store, by name: what is kept under each address. @type {Map<string, Map<string, any>>} */
+  const stores = new Map(),
     on = {},
+    /** @type {[string, string | undefined][]} */
     asked = [],
-    waits = [];
-  const cache = {
-    addAll: async rs => {
-      for (const r of rs) {
-        asked.push(r.cache || 'default');
-        kept.set(String(r.url || r), 'kept');
-      }
-    },
-    match: async u => kept.get(String(u)),
-    put: async (u, r) => void kept.set(String(u), /art\./.test(u) ? r : 'kept'),
-    keys: async () => [],
+    waits = [],
+    h = { net, asked, waits, stores };
+  const address = r => String(r.url || r);
+  const get = async (r, opts = {}) => {
+    asked.push([address(r), opts.cache || r.cache]);
+    return h.net(address(r));
+  };
+  // As in a browser: a file that breaks off on the way is not kept, nor one that is an error.
+  const store = kept => ({
+    addAll: rs =>
+      Promise.all(
+        rs.map(async r => {
+          const a = await get(r);
+          if (!a.ok) throw new Error('status ' + a.status);
+          kept.set(address(r), await a.text());
+        }),
+      ),
+    match: async u => (kept.has(address(u)) ? new Response(kept.get(address(u))) : undefined),
+    put: async (u, r) => void kept.set(address(u), await r.text()),
+    keys: async () => [...kept.keys()].map(url => ({ url })),
+    delete: async u => kept.delete(address(u)),
+  });
+  const open = async name => {
+    if (!stores.has(name)) stores.set(name, new Map());
+    return store(stores.get(name));
   };
   vm.runInNewContext(
     fs
       .readFileSync(path.join(ROOT, 'scripts/sw.js'), 'utf8')
       .replace('@@VERSION@@', 'v1')
-      .replace('@@ART@@', 'art.v1.js')
       .replace('@@PACKS@@', '[]'),
     {
       self: {
@@ -37,90 +72,104 @@ function helper(net) {
         clients: { claim: () => {} },
       },
       caches: {
-        open: async () => cache,
-        match: async u => kept.get(String(u)),
-        keys: async () => [],
+        open,
+        match: async (u, { cacheName } = {}) => {
+          for (const [name, kept] of stores)
+            if (!cacheName || name === cacheName) {
+              const r = await store(kept).match(u);
+              if (r) return r;
+            }
+        },
+        keys: async () => [...stores.keys()],
       },
-      fetch: net,
+      fetch: get,
       setTimeout: (f, ms) => waits.push([f, ms]),
       URL,
       Request,
-      Response: { error: () => 'error page' },
+      Response,
     },
   );
-  const wait = e => new Promise(yes => on[e]({ waitUntil: p => yes(p) }));
-  return {
-    asked,
-    waits,
-    install: () => wait('install'),
+  return Object.assign(h, {
+    install: () => new Promise((yes, no) => on.install({ waitUntil: p => p.then(yes, no) })),
+    // What opening the app shows: the page's text, or 'nothing'.
     open: () =>
-      new Promise(yes =>
+      new Promise((yes, no) =>
         on.fetch({
           request: { method: 'GET', mode: 'navigate', url: SITE },
-          respondWith: p => yes(p),
+          respondWith: p => p.then(r => (r.type === 'error' ? 'nothing' : r.text())).then(yes, no),
         }),
       ),
-  };
+    all: () => Object.assign({}, ...[...stores.values()].map(m => Object.fromEntries(m))),
+  });
 }
-// The page as the website sends it, naming its 3D art in its first line; and the website down.
-const PAGE = "<head><script>window.SKYHOLD_ART = 'art.v1.js';</script>",
-  GOOD = new Response(PAGE),
-  DOWN = new Response('', { status: 503 }),
-  never = new Promise(() => {});
+// Installed from version 1 of the game, with the website as `net` from then on.
+async function installed(net) {
+  const h = helper(good('art.v1.js'));
+  await h.install();
+  h.net = net;
+  return h;
+}
 
 module.exports = {
   'the offline copy comes from the website, never from what the browser still holds': async () => {
-    /** @type {any[][]} */
-    const got = [];
-    const h = helper(async (...how) => (got.push(how), GOOD.clone()));
+    const h = helper(good('art.v1.js'));
     await h.install();
-    // ('no-cache': what the browser holds counts only if the website says it is still the one)
-    eq([...new Set(h.asked)], ['no-cache'], 'how each file is asked for');
-    eq(got.find(([u]) => u === SITE)?.[1]?.cache, 'no-cache', 'how the page is asked for');
+    // ('no-cache': the browser asks the website whether what it holds is still the one. The art's
+    // name changes with its content, so what is held under that name is always right.)
+    for (const [url, how] of h.asked)
+      if (!/art\.\w+\.js$/.test(url))
+        ok(['no-cache', 'reload'].includes(how || ''), url + ' ' + how);
+    ok(h.asked.length >= 5, 'the page, its art and the small files: ' + h.asked.length);
+  },
+  'the offline copy is a page with the art that very page names, or none at all': async () => {
+    // The website already has version 2, though the helper is still version 1's.
+    const h = helper(good('art.v2.js'));
+    await h.install();
+    const kept = h.all();
+    eq(kept[SITE + 'index.html'], page('art.v2.js'), 'the page');
+    eq(kept[SITE + 'art.v2.js'], 'the art art.v2.js', 'its art');
+    // Without its art, or half of it, a page is no game: nothing is installed.
+    for (const art of [async () => new Response('', { status: 404 }), offline, async () => cut()]) {
+      const bad = helper(async url => (/art/.test(url) ? art() : good('art.v1.js')(url)));
+      const done = await bad.install().then(
+        () => 'installed',
+        () => 'not installed',
+      );
+      eq(done, 'not installed', String(art));
+    }
   },
   'the app opens its kept copy when offline, on a weak signal or when the website is down':
     async () => {
       const opens = async (net, late) => {
-        // (It was installed on a good day.)
-        let site = async () => GOOD.clone();
-        const h = helper(() => site());
-        await h.install();
-        site = net;
-        const page = h.open();
+        const h = await installed(net);
+        const shown = h.open();
         if (late) h.waits.forEach(([f]) => f());
         // A page still waiting after everything has had its turn would be a blank screen.
-        return Promise.race([page, new Promise(r => setTimeout(r, 50, 'blank screen'))]);
+        return Promise.race([shown, new Promise(r => setTimeout(r, 500, 'blank screen'))]);
       };
-      const newest = GOOD.clone();
-      eq((await opens(async () => newest)) === newest, true, 'a good signal: the newest version');
-      eq(await opens(() => Promise.reject(new Error('offline'))), 'kept', 'offline');
-      eq(await opens(async () => DOWN), 'kept', 'the website is down');
-      eq(await opens(() => never, true), 'kept', 'a signal too weak to answer');
+      const kept = page('art.v1.js');
+      eq(await opens(good('art.v2.js')), page('art.v2.js'), 'a good signal: the newest version');
+      eq(await opens(offline), kept, 'offline');
+      eq(await opens(down), kept, 'the website is down');
+      eq(await opens(never, true), kept, 'a signal too weak to answer');
     },
   'opening the app asks the website itself, and a page that breaks off on the way is not shown':
     async () => {
-      /** @type {any[]} */
-      const asked = [];
-      // The first part of the page comes, then the connection drops.
-      const cut = () =>
-        new Response(
-          new ReadableStream({
-            start: c => c.enqueue(new Uint8Array(9)),
-            pull: c => c.error(new Error('connection lost')),
-          }),
-        );
-      const h = helper(async (...how) => (asked.push(how), cut()));
-      await h.install();
-      eq(await h.open(), 'kept', 'the connection dropped partway');
-      eq(asked[0][1]?.cache, 'no-cache', 'never the copy the browser may keep for 10 minutes');
+      const h = await installed(async () => cut());
+      h.asked.length = 0;
+      eq(await h.open(), page('art.v1.js'), 'the connection dropped partway');
+      eq(h.asked[0], [SITE, 'no-cache'], 'never the copy the browser may keep for 10 minutes');
+      // The same when the page is here and its art is not.
+      h.net = async url => (/art/.test(url) ? cut() : good('art.v2.js')(url));
+      eq(await h.open(), page('art.v1.js'), 'the connection dropped in the art');
     },
   'with no copy kept, a slow start waits for the website': async () => {
     let answer;
     const h = helper(() => new Promise(r => (answer = r)));
-    const page = h.open();
+    const shown = h.open();
     h.waits.forEach(([f]) => f());
     await new Promise(r => setTimeout(r, 10));
-    answer(DOWN);
-    eq(await page, DOWN, 'what the website said');
+    answer(new Response('down', { status: 503 }));
+    eq(await shown, 'down', 'what the website said');
   },
 };
