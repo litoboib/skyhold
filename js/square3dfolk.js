@@ -5,7 +5,7 @@ import { byId, ctx2d, fitCanvas } from './dom.js';
 import { EMOJI_FONT, rrect } from './interiordraw.js';
 import { nearMark } from './nearby.js';
 import { headsDraw } from './square3dtalk.js';
-import { shadeBody } from './shade3d.js';
+import { bodySeen, shadeBody, sleeps } from './shade3d.js';
 import { heightAt } from './stonebridgeground.js';
 import { t3Free } from './town3d.js';
 import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
@@ -41,7 +41,7 @@ function glance(/** @type {Folk} */ m) {
   const u = Math.min(1, Math.max(0, (Math.abs(look) - 0.5) / 0.4));
   return Math.sign(look) * (guard ? 0.24 : 0.15) * u * u * (3 - 2 * u);
 }
-/** Moves the figures: everyone near you walks, stands, works or sits where js/townsfolk.js says. */
+/** Puts the figures of everyone near you where js/townsfolk.js says they are. */
 export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
   const you = TW.you,
     men = /** @type {Folk[]} */ (TW.men),
@@ -65,6 +65,8 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
       f = t3Man({ c: m.c, x: m.x, y: m.z }, scene);
       f.ring.visible = false; // (only your own champion stands in a ring: the owner's choice)
       shadeBody(f.g);
+      sleeps(f.g, () => !f.g.visible);
+      sleeps(f.o, () => !f.o.visible);
       SQF.figs.set(m, f);
     }
     const dx = m.face ? m.face[0] - m.x : m.x - f.px,
@@ -76,7 +78,20 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
     f.o.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 12);
     f.g.position.set(m.x, heightAt(m.x, m.z), m.z);
     t3Pace(f, m.mv ? 'walk' : 'idle');
-    townMotion(f, m, TW.t, dt);
+    f.late = (f.late || 0) + dt;
+  }
+}
+/**
+ * Moves the bodies of those who can be seen: they walk, stand, work or sit. Anyone out of view (as
+ * the camera now stands, shadeFor) keeps still, and catches up on coming into it.
+ */
+export function sqFolkMove() {
+  for (const [m, f] of SQF.figs) {
+    if (!f.g.visible) continue;
+    f.o.visible = bodySeen(f.g);
+    if (!f.o.visible) continue;
+    townMotion(f, m, TW.t, f.late);
+    f.late = 0;
   }
 }
 /** Speech bubbles, names and the mark on what is near you, over a W x H view seen by cam. */

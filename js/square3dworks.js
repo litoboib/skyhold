@@ -154,11 +154,9 @@ function paintAt(
     parts.push(g.translate(px, py, pz).rotateY(yaw).translate(x, 0, z));
   };
 }
-function addBatch(scene, parts, name) {
-  const batch = new THREE.Mesh(
-    THREE.mergeGeometries(parts),
-    new THREE.MeshLambertMaterial({ vertexColors: true }),
-  );
+const wood = () => new THREE.MeshLambertMaterial({ vertexColors: true });
+function addBatch(scene, parts, name, material = wood()) {
+  const batch = new THREE.Mesh(THREE.mergeGeometries(parts), material);
   batch.name = name;
   batch.receiveShadow = batch.castShadow = true;
   scene.add(batch);
@@ -170,13 +168,14 @@ function addBatch(scene, parts, name) {
 // cases, inside the same footprint that keeps walkers clear of the shafts.
 export function streetCargo(/** @type {any} */ scene, /** @type {number[][]} */ spots) {
   if (!spots.length) return;
-  const parts = /** @type {any[]} */ ([]),
+  const paint = wood(),
     oak = 0x845031,
     edge = 0xba8451,
     iron = 0x453d39,
     brass = 0xc4944d;
   spots.forEach(([x, z, yaw], index) => {
-    const add = paintAt(parts, x, z, yaw);
+    const parts = /** @type {any[]} */ ([]),
+      add = paintAt(parts, x, z, yaw);
     const box = (w, h, d, c, a, b, f) => add(new THREE.BoxGeometry(w, h, d), c, a, b, f);
     const axle = (r, len, c, a, b, f) =>
       add(new THREE.CylinderGeometry(r, r, len, 6).rotateZ(Math.PI / 2), c, a, b, f);
@@ -262,8 +261,9 @@ export function streetCargo(/** @type {any} */ scene, /** @type {number[][]} */ 
     }
     add(new THREE.BoxGeometry(0.71, 0.062, 0.035).rotateZ(0.67), edge, -bx, 0.27, bz - 0.3);
     add(new THREE.BoxGeometry(0.71, 0.032, 0.065).rotateY(-0.72), edge, -bx, 0.555, bz);
+    // (One mesh a cart: they stand all round the square, and at most two are ever in view.)
+    addBatch(scene, parts, 'Market handcart', paint);
   });
-  addBatch(scene, parts, 'Market handcarts');
 }
 
 // The six frontages mirror the Inn Quarter in house order. Each household has

@@ -1,10 +1,9 @@
 // Finding a way through Stonebridge from one point to another, round whatever stands between
 // (js/stonebridgeblock.js says what does).
 
-import { SOLIDS } from './stonebridgesolids.js';
 import { SB } from './stonebridge.js';
 import { heightAt } from './stonebridgeground.js';
-import { blocked, clear } from './stonebridgeblock.js';
+import { LATTICE, blocked, clear, latticeOpen, stepOpen, stepsFresh } from './stonebridgeblock.js';
 
 /**
  * A way from one point to another that walks round whatever is in the way: corners to head for
@@ -19,16 +18,56 @@ export function route(
   /** @type {number} */ x1,
   /** @type {number} */ z1,
 ) {
-  const C = 0.5,
+  const search = routeSearch(x0, z0, x1, z1);
+  for (;;) {
+    const r = search.next();
+    if (r.done) return r.value;
+  }
+}
+// The lists a search writes in, kept for the next one (the longest ways need megabytes of them).
+/** @typedef {{ n: number, cost: Float64Array, pri: Float64Array, done: Uint8Array, from: Int32Array }} Lists */
+/** @type {Lists[]} */
+const spare = [];
+function lists(/** @type {number} */ n) {
+  const own = spare.pop(),
+    l =
+      own && own.n >= n
+        ? own
+        : {
+            n,
+            cost: new Float64Array(n),
+            pri: new Float64Array(n),
+            done: new Uint8Array(n),
+            from: new Int32Array(n),
+          };
+  l.cost.fill(Infinity, 0, n);
+  l.done.fill(0, 0, n);
+  l.from.fill(-1, 0, n);
+  return l;
+}
+/**
+ * route(), a little at a time: it pauses now and then and says how many points it has looked at
+ * since, so that a long search can be spread over several pictures (js/townsfolk.js). It answers
+ * for the town as it stands while it looks.
+ * @returns {Generator<number, [number, number][], void>}
+ */
+export function* routeSearch(
+  /** @type {number} */ x0,
+  /** @type {number} */ z0,
+  /** @type {number} */ x1,
+  /** @type {number} */ z1,
+) {
+  const C = LATTICE.step,
     pad = 24,
     gx = Math.floor((Math.min(x0, x1) - pad) / C),
     gz = Math.floor((Math.min(z0, z1) - pad) / C),
     W = Math.ceil((Math.max(x0, x1) + pad) / C) - gx,
     H = Math.ceil((Math.max(z0, z1) + pad) / C) - gz;
   if (W * H > 200000) return [];
+  stepsFresh();
   // Points a quarter of a solid square in from the grid's lines, so a way never runs along the
   // very edge of something solid (stonebridgesolids.js's squares are a quarter step across).
-  const o = SOLIDS.cell / 2,
+  const o = LATTICE.off - C / 2,
     X = (/** @type {number} */ i) => (gx + i + 0.5) * C + o,
     Z = (/** @type {number} */ j) => (gz + j + 0.5) * C + o,
     cell = (/** @type {number} */ x, /** @type {number} */ z) => [
@@ -51,16 +90,15 @@ export function route(
   const n = W * H,
     // (64-bit: rounded to 32 bits, a square's cost could look beaten by the very way that set it,
     // and it was looked at again and again; seconds for some ways)
-    cost = new Float64Array(n).fill(Infinity),
-    done = new Uint8Array(n),
-    from = new Int32Array(n).fill(-1),
+    own = lists(n),
+    { cost, pri, done, from } = own,
     /** @type {number[]} */ heap = [],
     est = (/** @type {number} */ k) => {
-      const di = Math.abs((k % W) - ti),
-        dj = Math.abs(Math.floor(k / W) - tj);
-      return Math.max(di, dj) + 0.414 * Math.min(di, dj);
+      const i = k % W,
+        di = Math.abs(i - ti),
+        dj = Math.abs((k - i) / W - tj);
+      return di > dj ? di + 0.414 * dj : dj + 0.414 * di;
     },
-    pri = new Float64Array(n),
     push = (/** @type {number} */ k) => {
       heap.push(k);
       for (let i = heap.length - 1; i > 0;) {
@@ -78,10 +116,10 @@ export function route(
         for (;;) {
           const l = 2 * i + 1,
             r = l + 1;
-          let m = i;
-          const pm = () => (m === i ? pri[last] : pri[heap[m]]);
-          if (l < heap.length && pri[heap[l]] < pm()) m = l;
-          if (r < heap.length && pri[heap[r]] < pm()) m = r;
+          let m = i,
+            pm = pri[last];
+          if (l < heap.length && pri[heap[l]] < pm) pm = pri[heap[(m = l)]];
+          if (r < heap.length && pri[heap[r]] < pm) m = r;
           if (m === i) break;
           heap[i] = heap[m];
           i = m;
@@ -96,15 +134,14 @@ export function route(
   cost[start] = 0;
   pri[start] = est(start);
   push(start);
+  let seen = 0;
   while (heap.length) {
     const k = pop();
     if (k === goal) break;
     if (done[k]) continue;
     done[k] = 1;
     const i = k % W,
-      j = Math.floor(k / W),
-      x = i === si && j === sj ? x0 : X(i),
-      z = i === si && j === sj ? z0 : Z(j);
+      j = Math.floor(k / W);
     for (let di = -1; di <= 1; di++)
       for (let dj = -1; dj <= 1; dj++) {
         const ni = i + di,
@@ -112,15 +149,21 @@ export function route(
         if ((!di && !dj) || ni < 0 || nj < 0 || ni >= W || nj >= H) continue;
         const nk = nj * W + ni,
           c = cost[k] + (di && dj ? 1.414 : 1);
-        if (done[nk] || c >= cost[nk] || !clear(x, z, X(ni), Z(nj))) continue;
-        // No cutting a corner past something solid.
-        if (di && dj && (blocked(X(ni), z) || blocked(x, Z(nj)))) continue;
+        if (done[nk] || c >= cost[nk]) continue;
+        // (From where they stand, which is hardly ever a point of the lattice, it is worked out.)
+        const open =
+          k === start
+            ? stepOpen(x0, z0, X(ni), Z(nj), !!di && !!dj)
+            : latticeOpen(gx + i, gz + j, di, dj);
+        if (!open) continue;
         cost[nk] = c;
         from[nk] = k;
         pri[nk] = c + est(nk);
         push(nk);
       }
+    if (++seen % 32 === 0) yield 32;
   }
+  spare.push(own);
   if (from[goal] < 0 && goal !== start) return [];
   /** @type {[number, number][]} */
   const pts = [];
@@ -137,6 +180,7 @@ export function route(
   let [ax, az] = [x0, z0];
   for (let i = 0; i < pts.length; i++) {
     const next = pts[i + 1];
+    yield 20; // (a look along a whole street)
     if (next && clear(ax, az, next[0], next[1])) continue;
     out.push(pts[i]);
     [ax, az] = pts[i];
