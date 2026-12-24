@@ -1108,7 +1108,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     left their class
   selfheal.js       Health of their own in a fight: Second Wind, Blood Thirst, regenerating gear
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
-  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
+  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: making your hero, the main character
