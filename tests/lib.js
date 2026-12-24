@@ -39,7 +39,7 @@ async function newContext(opts) {
     b.used = true;
     if (await b.rested) break;
     browsers.splice(browsers.indexOf(b), 1);
-    (await b.app).close();
+    b.app.then(app => app.close()).catch(() => {}); // (which may take a stuck one long)
   }
   if (!b) {
     const app = playwright.chromium.launch({
@@ -60,14 +60,18 @@ async function newContext(opts) {
 // timed out. So it must first show an empty page; one that cannot within 5 seconds is replaced. (A
 // new browser for every case is no answer: preparing the 3D afresh made them a third slower.)
 async function rested(app) {
-  try {
-    const page = await app.newPage();
-    await page.screenshot({ timeout: 5000 });
-    await page.close();
-    return true;
-  } catch {
-    return false;
-  }
+  const page = app.newPage(),
+    drawn = page
+      .then(p => p.screenshot({ timeout: 5000 }))
+      .then(
+        () => true,
+        () => false,
+      ),
+    // (A stuck browser may not even open the page.)
+    late = new Promise(r => setTimeout(r, 6000, false));
+  const ok = await Promise.race([drawn, late]);
+  page.then(p => p.close()).catch(() => {});
+  return ok;
 }
 async function closeBrowser() {
   const all = browsers;
