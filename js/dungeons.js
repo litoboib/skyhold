@@ -37,7 +37,7 @@ export const RAID = {
   calm: 8,
   calmReach: 30,
   hpRest: 0.03,
-  // Mana skills: tank Taunt, melee Cleave, ranged Volley/Blast, enhancer Rally, sabotager Hex.
+  // Mana skills: tank Taunt, melee Cleave, ranged Volley/Blast.
   skill: {
     tank: { mp: 30, cd: 8 },
     melee: { mp: 30, cd: 6 },
@@ -45,6 +45,9 @@ export const RAID = {
     healer: { mp: 999, cd: 99 },
   },
   tauntR: 200, // taunt radius
+  // Enhancers and sabotagers who act by themselves keep their mana for a fight with this many
+  // monsters awake, or a captain or a boss.
+  real: 3,
   wheel: 4, // abilities on the battle's button wheel (the rest go in a row beside it)
   hitReach: 400, // the attack button goes for a monster this near
   wallAt: 0.4, // tanks raise Shield Wall below this share of health...
@@ -78,7 +81,7 @@ export const RAID = {
   dragMin: 10, // a finger moving this many pixels is not a tap
   holdMs: 450, // holding a finger this long on a monster shows its card (js/moninfo.js)
   // Ranged shots and spells can miss: one hits with the champion's accuracy (acc, archers + accArcher,
-  // Focus + SUPPORT.FocusAcc) minus the monster's agility (agi in js/monsters.js), in percent,
+  // an enhancer's Focus makes every one hit) minus the monster's agility (agi in js/monsters.js), in percent,
   // never below hitMin. Melee blows always land.
   acc: 90,
   accArcher: 10,

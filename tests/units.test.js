@@ -37,8 +37,7 @@ module.exports = {
         for (const el of Object.keys(MAGE_SPELLS)) look({ role: 'damage', el });
         look({ role: 'healer' });
         look({ role: 'tank' });
-        for (const role of ['enhancer', 'sabotager'])
-          for (const skill of SKILLS[role]) look({ role, skill });
+        for (const role of ['enhancer', 'sabotager']) look({ role, sskills: SKILLS[role] });
         // (a drawing with a slip in it does not load, and this stops with an error)
         for (const src of pics) await Object.assign(new Image(), { src }).decode();
         return [

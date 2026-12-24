@@ -30,6 +30,7 @@ import {
   MAGE_HEADSTART,
   MAGE_SPELLS,
   SKILLS,
+  SUPPORT_LEARN,
 } from './skills.js';
 import { PERS } from './life.js';
 import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
@@ -157,9 +158,20 @@ export function addCls(c) {
   if (c.cls === 'Mage' && !c.el) c.el = pick(Object.keys(ELS));
   if (c.rs == null) c.rs = 35 + rnd(31) + c.star * 3;
   if (c.role === 'damage' && !c.dskills) c.dskills = pickDps(c);
+  if (SKILLS[c.role] && !c.sskills) learnSupport(c);
   // Their 3D model, kept for good (also given to champions from before it existed).
   const models = MODELS[c.cls || ''] || MODELS[c.role];
   if (!c.model && models) c.model = byName(c.name, models);
+}
+// Enhancers and sabotagers know as many skills as their stars allow (SUPPORT_LEARN), chosen by
+// chance; `most` more at a time. Whoever is given one from the start (c.skill: the hero's own choice)
+// begins with that.
+/** @param {Champion} c */
+function learnSupport(c, most = Infinity) {
+  const has = (c.sskills = c.sskills || (c.skill ? [c.skill] : [])),
+    more = SKILLS[c.role].filter(k => !has.includes(k)).sort(() => rand() - 0.5);
+  delete c.skill;
+  has.push(...more.slice(0, Math.max(0, Math.min(most, SUPPORT_LEARN[c.star] - has.length))));
 }
 // A mage's elemental path, with which spells they know right now.
 /** @param {Champion} c */
@@ -188,7 +200,6 @@ export function newcomer() {
   }
   const role = pick(['tank', 'healer', 'damage', 'enhancer', 'sabotager']);
   const c = { name: newName(), role, star: rollStar(), tier: tierRoll(), v: vr(), fl: 0, lv: 1 };
-  if (SKILLS[role]) c.skill = pick(SKILLS[role]);
   addCls(c);
   ensureInv(c);
   S.bench.push(c);
@@ -353,6 +364,12 @@ export function tryPromote(c) {
     c.star++;
     c.rs = Math.min(100, (c.rs ?? 50) + 10);
     msg = t('promo.success', { name: c.name, star: c.star });
+    if (SKILLS[c.role]) {
+      const had = (c.sskills || []).length;
+      learnSupport(c, 1);
+      const now = (c.sskills || []).slice(had)[0];
+      if (now) msg += ' ' + t('promo.learned', { name: c.name, skill: now });
+    }
   }
   save();
   return { msg, died };

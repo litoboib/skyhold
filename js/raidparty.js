@@ -13,6 +13,7 @@ import { R } from './raid.js';
 import { raidHide, raidSay, raidWheelUnit } from './raidcontrol.js';
 import { skillSrc } from './skillart.js';
 import { BUFF_ICON, DPS_SKILLS, HEAL_SKILLS } from './skills.js';
+import { bannerBy } from './supportskills.js';
 import { t3Want } from './town3d.js';
 
 const PARTY = {
@@ -225,6 +226,8 @@ function unitHud(/** @type {HTMLElement} */ el, /** @type {any} */ u, /** @type 
     );
     for (const k in R.buff)
       if (R.buff[k] > 0 && BUFF_ICON[k]) timed(k, R.buff[k], ICONS.buffs[BUFF_ICON[k]]);
+    const by = bannerBy(u);
+    if (by) timed(by.k, by.end - R.t, skillSrc('s:' + by.k));
     if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
     if (u.grit > 0) timed(DPS_SKILLS.grit.n, u.grit, skillSrc('d:grit'));
     if (u.bubT > 0)

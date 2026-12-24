@@ -79,6 +79,7 @@ import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillsfx from './classskillsfx.js';
 import * as m_classskills from './classskills.js';
+import * as m_supportskills from './supportskills.js';
 import * as m_raidcasts from './raidcasts.js';
 import * as m_goblintricks from './goblintricks.js';
 import * as m_gather from './gather.js';
@@ -98,6 +99,7 @@ import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
 import * as m_castmarks from './castmarks.js';
+import * as m_supportmarks from './supportmarks.js';
 import * as m_restview from './restview.js';
 import * as m_trickmarks from './trickmarks.js';
 import * as m_aimview from './aimview.js';
@@ -246,6 +248,7 @@ for (const m of [
   m_classskillart,
   m_classskillsfx,
   m_classskills,
+  m_supportskills,
   m_raidcasts,
   m_goblintricks,
   m_gather,
@@ -265,6 +268,7 @@ for (const m of [
   m_fx,
   m_hitfx,
   m_castmarks,
+  m_supportmarks,
   m_restview,
   m_trickmarks,
   m_aimview,

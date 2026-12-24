@@ -21,6 +21,7 @@ import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
 import { classStep, gritted, openWound, pace, raiseByChance } from './classskills.js';
+import { bannerPace, inSnare, supportStep } from './supportskills.js';
 import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
 import {
   heldFast,
@@ -248,6 +249,7 @@ function raidWake(w) {
     );
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
+  if (o.snared > 0) return false; // (in a sabotager's snare)
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
   spd *= pace(o);
@@ -332,13 +334,20 @@ function intercept(u, enemies) {
 }
 // Damage bonus from the enhancers' active skills.
 export function raidBuffMul() {
-  return (R.buff.Fury > 0 ? SUPPORT.Fury : 1) * (R.buff.Focus > 0 ? SUPPORT.Focus : 1);
+  const B = R.buff;
+  return (
+    (B.Fury > 0 ? SUPPORT.Fury : 1) *
+    (B.Focus > 0 ? SUPPORT.Focus : 1) *
+    (B.Pierce > 0 ? SUPPORT.Pierce : 1)
+  );
 }
+/** What monster g's armor takes off a blow now. */
+export const armorOf = g => (R.buff.Pierce > 0 ? 0 : g.def);
 // Whether champion u's ranged shot lands on monster g: accuracy against the monster's agility
 // (RAID.acc). A dodged shot still puts both in the fight and shows "Miss".
 export function raidShotLands(u, g) {
-  const acc = accOf(u.c) + (R.buff.Focus > 0 ? SUPPORT.FocusAcc : 0),
-    p = hitChance(acc, g.agi || 0) / 100;
+  if (R.buff.Focus > 0) return true;
+  const p = hitChance(accOf(u.c), g.agi || 0) / 100;
   if (rand() < p) return true;
   u.calm = 0;
   if (!g.aggro) raidWake(g);
@@ -480,6 +489,7 @@ export function raidStep(dt) {
   snaresStep(fighting);
   gatherStep();
   classStep(dt);
+  supportStep(dt);
   restStep();
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
@@ -522,6 +532,7 @@ export function raidStep(dt) {
     u.cd -=
       (exhausted(R.mist) ? 0.8 : 1) *
       (dt / (R.buff.Haste > 0 ? SUPPORT.Haste : 1)) *
+      bannerPace(u) *
       raidAilMul(u, 'slow');
     u.scd -= dt;
     u.hitT = Math.max(0, u.hitT - dt);
@@ -778,12 +789,12 @@ export function raidStep(dt) {
     }
     if (R.mode === 'defense' && g.y > R.map.gate.y + 20) return raidBreach(g);
     g.taunt = Math.max(0, g.taunt - dt);
-    if (trickStep(g, alive, dt)) return;
+    if (trickStep(g, alive, dt) || inSnare(g)) return;
     if (g.windup) {
       const zone = g.windup;
       if (R.t >= zone.end) {
         g.windup = null;
-        g.cd = g.mcd || R.mcd;
+        g.cd = (g.mcd || R.mcd) / (R.debuff.Slow > 0 ? SUPPORT.Slow : 1);
         emit('fx', 'slam', zone.x, zone.y, zone.radius);
         const ail = g.boss && kindOf(g).inflict;
         for (const u of alive) {

@@ -10,6 +10,7 @@ import { emit } from './hooks.js';
 import { t } from './text.js';
 import { R, RELEM, rdist } from './raid.js';
 import {
+  armorOf,
   dangerZones,
   raidAggro,
   raidBuffMul,
@@ -35,12 +36,7 @@ const mark = (/** @type {any} */ at, /** @type {string} */ as, r = 20, secs = 0.
 /** One blow of a skill: p times champion u's attack on monster g. */
 function blow(/** @type {any} */ u, /** @type {any} */ g, /** @type {number} */ p, kind = 'crit') {
   const el = u.c.el ? elMul(u.c.el, g.family || R.mon) : 1;
-  raidHurtGob(
-    g,
-    Math.max(1, u.atk * p * el * raidBuffMul() * RAID.heroDmg - (R.buff.Pierce > 0 ? 0 : g.def)),
-    u,
-    kind,
-  );
+  raidHurtGob(g, Math.max(1, u.atk * p * el * raidBuffMul() * RAID.heroDmg - armorOf(g)), u, kind);
 }
 
 // ---------- what skills do to a monster ----------

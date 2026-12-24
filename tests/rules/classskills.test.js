@@ -435,6 +435,7 @@ module.exports = {
           bench: [{ name: 'Ed', role: 'damage', cls: 'Necromancer', dskills: ['volley'] }],
         });
         const s = relearn(old()),
+          left = s.champs[2].dskills.filter(id => !skillsOf('Mage').includes(id)),
           again = relearn(old()),
           all = [...s.champs, ...s.bench],
           [ann, bo, cy] = s.champs,
@@ -443,8 +444,9 @@ module.exports = {
         const kept = JSON.stringify(s);
         relearn(s);
         return {
+          left,
           own: all
-            .filter(c => c.dskills)
+            .filter(c => c.dskills && c !== cy)
             .every(c => c.dskills.every(id => skillsOf(c.cls).includes(id))),
           twice: all.some(c => c.dskills && new Set(c.dskills).size < c.dskills.length),
           kept: [ann.dskills.includes('whirl'), bo.dskills.includes('bleed')],
@@ -459,7 +461,15 @@ module.exports = {
         [true, false, [true, true], true, true],
         'only their class’s own, none twice, what stays stays, the same dice, never again',
       );
-      eq(r.many, [2, 2, 2], 'a mage has only two of their own to learn');
-      ok(r.told.length >= 5 && r.told.some(x => !x[2]), 'everyone told: ' + JSON.stringify(r.told));
+      eq(r.many, [2, 2, 3], 'nobody ends with fewer');
+      eq(
+        r.left,
+        ['barrage'],
+        'a mage has two of their own to learn: with those, they keep the third',
+      );
+      ok(
+        r.told.length === 5 && r.told.every(x => x[2]),
+        'every trade told: ' + JSON.stringify(r.told),
+      );
     }),
 };

@@ -12,6 +12,7 @@ import { emit } from './hooks.js';
 import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
 import {
+  armorOf,
   dangerZones,
   raidBuffMul,
   raidHurtGob,
@@ -24,6 +25,7 @@ import {
 import { ownTrick } from './goblintricks.js';
 import { feeble } from './classskills.js';
 import { dClear, delveShown, dWalk } from './delve.js';
+import { silenced } from './supportskills.js';
 
 // ---------- who the player leads ----------
 /** Whether the player steers champion u: the one picked, else (exploring) the party's leader. Nobody,
@@ -134,7 +136,7 @@ export function raidBash(u, force) {
     // (A captain loses the heavy blow it was winding up. A lit fuse burns on.)
     if (!g.fuse) g.windup = null;
   }
-  raidHurtGob(g, Math.max(1, u.atk * B.pow * raidBuffMul() * RAID.heroDmg - g.def), u, 'crit');
+  raidHurtGob(g, Math.max(1, u.atk * B.pow * raidBuffMul() * RAID.heroDmg - armorOf(g)), u, 'crit');
   R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 20, t: 0.4, col: '#ffe9a8' });
   u.tag = t('raid.ab.bash');
   u.tagT = 0.8;
@@ -178,7 +180,7 @@ export function trickStep(g, alive, dt) {
   }
   if (trick === 'chant') {
     g.chantAt ??= R.t + RAID.chant.first;
-    if (R.t < g.chantAt || !choir(g).length) return false;
+    if (R.t < g.chantAt || silenced() || !choir(g).length) return false;
     g.cast = { from: R.t, end: R.t + RAID.chant.time };
     if (!R.auto) emit('sound', 'chant');
     teach('raid.teach.chant');

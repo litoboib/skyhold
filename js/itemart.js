@@ -437,7 +437,8 @@ function picture(/** @type {string} */ kind, /** @type {string[]} */ stuff, ston
   return src;
 }
 // A drawing `high` tall as a picture's address; its fills a, b and c are shaded as the stuffs.
-function svgSrc(
+/** A drawing as an address for an <img>. */
+export function svgSrc(
   /** @type {string[]} */ stuff,
   /** @type {string} */ drawn,
   /** @type {number} */ high,

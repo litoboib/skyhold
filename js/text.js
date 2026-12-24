@@ -208,7 +208,6 @@ export const TEXT = {
 
   'save.relearned': 'Skills moved between the classes: {list}.',
   'save.relearned.one': '{name} gave up {was} and learned {now}',
-  'save.relearned.gone': '{name} gave up {was}',
   'save.fell': '{names} fell before the game closed. The town remembers them.',
 
   // ---------- the crash screen (js/crash.js) ----------
@@ -408,6 +407,7 @@ export const TEXT = {
   'skills.unlocks': 'Unlocks at Lv {lv}',
   'skills.combat': 'Combat skills',
   'skills.healing': 'Healing spells',
+  'skills.moreStars': 'Knows {n} of up to {most} skills. More stars, more skills.',
   'skills.radius': 'radius {n}',
   'skills.reach': 'reach {n}',
   'skills.crafts': 'Crafts and duties',
@@ -432,6 +432,7 @@ export const TEXT = {
   'promo.died':
     '💀 The promotion rite overwhelmed {name}. They did not survive. Their gear was moved to your stash.',
   'promo.success': '✨ Success! {name} rose to {star}★.',
+  'promo.learned': '{name} learned {skill}.',
   'promo.failed': 'The rite failed. {name} stays {star}★, and the materials are spent.',
   // The questions before something that cannot be undone (js/ask.js).
   'ask.promo': 'Risk {name}’s life for {star}★?',
@@ -572,14 +573,14 @@ export const TEXT = {
   'hero.role.tank': 'Stands in front and draws the monsters onto themselves.',
   'hero.role.healer': 'Keeps the party alive with heals.',
   'hero.role.damage': 'Brings the monsters down. Choose how they fight below.',
-  'hero.role.enhancer': 'Strengthens the whole party with a support skill.',
-  'hero.role.sabotager': 'Weakens the monsters with a curse.',
+  'hero.role.enhancer': 'Strengthens the whole party with support skills.',
+  'hero.role.sabotager': 'Weakens the monsters with curses.',
   'hero.class': 'Class',
   'hero.classNote': 'How your hero fights.',
   'hero.element': 'Element',
   'hero.elementNote': 'Their spells follow this element as they grow.',
-  'hero.skill': 'Skill',
-  'hero.skillNote': 'Their gift to the party.',
+  'hero.skills': 'Skills',
+  'hero.skillNote': 'Their gifts to the party: choose {n}.',
   'hero.pers': 'Personality',
   'hero.persNote': 'It shapes how they get along with others.',
   'hero.crest': 'Crest',
@@ -594,7 +595,7 @@ export const TEXT = {
   'hero.why.taken': 'There is already a champion called {name}.',
   'hero.why.class': 'Choose a fighting class.',
   'hero.why.element': 'Choose an element.',
-  'hero.why.skill': 'Choose a skill.',
+  'hero.why.skill': 'Choose {n} skills.',
   'hero.why.full': 'Your party and reserve are full. Make room first.',
   'hero.lost': '{name}, your hero, has fallen. Your champions carry on without them.',
 
@@ -682,6 +683,7 @@ export const TEXT = {
   'raid.gather.tag': 'To me!',
   'raid.state.gather': 'Gathering',
   'raid.aim.none': 'Nothing there to hit',
+  'raid.snared': 'Held',
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',

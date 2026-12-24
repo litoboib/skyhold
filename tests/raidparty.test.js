@@ -158,6 +158,20 @@ module.exports = {
                 raidToast('A champion leads the party');
                 raidHud();
               });
+              // The most skills anyone has: four in circles, the rest in the row beside them.
+              await page.evaluate(() => {
+                const u = R.lead;
+                window.was = { ...u.c };
+                Object.assign(u.c, { role: 'damage', cls: 'Mage', el: 'fire', star: 6, lv: 100 });
+                u.c.dskills = ['blink', 'repel'];
+                raidHud(true);
+              });
+              eq(await page.locator('#rwheel .rmore .rwb').count(), 1, 'one in the row');
+              eq(await tangles(page), [], 'a mage’s five skills');
+              await page.evaluate(() => {
+                Object.assign(R.lead.c, { cls: undefined, dskills: undefined }, window.was);
+                raidHud(true);
+              });
               // Every portrait takes a finger.
               const small = await page.evaluate(() =>
                 [...document.querySelectorAll('#rparty .rpm, #rmapb')]

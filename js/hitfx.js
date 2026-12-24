@@ -410,6 +410,8 @@ const CAST = {
   Focus: '#ffd34d',
   Edge: '#f2efe6',
   Pierce: '#e39a4a',
+  'War Banner': '#ffb03a',
+  Snare: '#c79bff',
   Slow: '#8fd0f0',
   Hex: '#b06be0',
   Silence: '#8b93b8',

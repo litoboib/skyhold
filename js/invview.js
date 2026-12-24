@@ -153,7 +153,7 @@ export function dollPage(who, at, right) {
       .join(''),
     col = (/** @type {string[]} */ ks) => ks.map(s => slotBtn(c, s, label[s] || s)).join('');
   const { hp, atk, def } = stats(c);
-  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || c.skill || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
+  return `<div class="dwrap"><div class="dleft"><div class="dhead"><div class="dname"><b>${heroTag(c)}${c.name}</b><small>${t('inv.lvRole', { lv: c.lv || 1, role: c.cls || (c.sskills || []).join(', ') || ROLE[c.role] })}</small></div><div class="dpick" role="group" aria-label="${t('inv.who')}">${pick}</div></div><div class="doll"><div class="dcol">${col(DOLL.left)}</div><div class="dfig cfig" style="--rc:${RCOL[c.role] || '#8a7458'}"><span class="cfb">${cardPic(c)}</span><div class="dstat">${t('inv.stats', { hp, atk, def })}</div></div><div class="dcol two">${col(DOLL.right)}</div></div></div><div class="dright">${right}</div></div>`;
 }
 /** Champion c's live figure on such a page, in place of the picture. */
 export function dollFigure(/** @type {HTMLElement} */ el, /** @type {Champion} */ c) {

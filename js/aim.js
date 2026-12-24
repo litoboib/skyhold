@@ -1,6 +1,6 @@
 // Aiming an area skill at a spot, part of the game's rules (docs/PORTING.md). A skill's button can
-// be held and slid when the skill's own row says so (DPS_SKILLS and MAGE_SPELLS in js/skills.js):
-//   aim: true       the area (`range`) goes on monsters: with none in it, nothing is spent
+// be held and slid when the skill's own row says so (DPS_SKILLS, MAGE_SPELLS and SUPPORT_USE in js/skills.js):
+//   aim: true       the area (`range`, or `r`) goes on monsters: with none in it, nothing is spent
 //   aim: 'ground'   it may be put on empty ground too (a trap, a banner)
 // Nothing else is needed for its button, its rings and its key. The code that carries the skill out
 // asks aimedAt(u) for the spot. It is null for a quick tap, and for one who casts by themselves:
@@ -12,7 +12,7 @@ import { delveShown } from './delve.js';
 import { raidAbilities, raidCantCast, raidCast } from './raidorders.js';
 
 /** What a skill's row adds to the ring its button shows: `spot`, that it can be aimed. */
-export const aimRing = row => (row.aim && row.range ? { spot: row.aim } : {});
+export const aimRing = row => (row.aim && (row.range || row.r) ? { spot: row.aim } : {});
 /** The spot off (x, y) from champion u, never further away than r. */
 export function aimSpot(u, off, r) {
   const d = Math.hypot(off.x, off.y),

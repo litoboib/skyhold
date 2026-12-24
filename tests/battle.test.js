@@ -398,11 +398,10 @@ module.exports = {
           u.c.el = el;
           look();
         }
-        for (const role of ['enhancer', 'sabotager'])
-          for (const skill of SKILLS[role]) {
-            Object.assign(u.c, { role, skill });
-            look();
-          }
+        for (const role of ['enhancer', 'sabotager']) {
+          Object.assign(u.c, { role, sskills: SKILLS[role] });
+          look();
+        }
         u.c.role = 'tank';
         look();
         // (a drawing with a slip in it does not load, and this stops with an error)

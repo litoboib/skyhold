@@ -43,6 +43,8 @@ export function recoverMist() {
   // One that set out before trips found herbs and ore.
   run.mist.herbs ??= 0;
   run.mist.ore ??= 0;
+  // One from before banners and snares.
+  run.laid ??= [];
   // A trip from before crystals were the only money: what it had gathered does not carry over, as
   // the town's own did not (SAVE_STEPS in js/core.js), and the monsters left carry today's.
   if (!run.mist.carry) {

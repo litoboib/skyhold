@@ -5,13 +5,18 @@
 //                 makes sense, break casts and bash shields aside, a little late like anyone. `careless` ones rest and use skills just the same, but
 //                 do not look out for the goblins' tricks: the two together show what looking out is worth.
 
-/** A party of three at dungeon level L, all of the given star; third: the class (or role) of the last. */
+/**
+ * A party of three at dungeon level L, all of the given star; third: the class (or role) of the last,
+ * or an enhancer's or a sabotager's skill: one who knows only that; 'enhancer-1': only one, by chance.
+ */
 const party = ([L, star, third]) => {
+  const [who, few] = third.split('-'),
+    knows = Object.keys(SKILLS).find(r => SKILLS[r].includes(who));
   const mk = (role, cls, el) => {
     const c = { name: newName(), role, star, tier: 1, v: 1 };
     if (cls) c.cls = cls;
     if (el) c.el = el;
-    if (SKILLS[role]) c.skill = pick(SKILLS[role]);
+    if (knows || few) c.sskills = SKILLS[role] && [knows ? who : pick(SKILLS[role])];
     addCls(c);
     ensureInv(c);
     setFloor(c, L - 1);
@@ -22,7 +27,9 @@ const party = ([L, star, third]) => {
   S.champs = [
     mk('tank'),
     mk('healer'),
-    CLASSES.includes(third) ? mk('damage', third, third === 'Mage' ? 'fire' : '') : mk(third),
+    CLASSES.includes(third)
+      ? mk('damage', third, third === 'Mage' ? 'fire' : '')
+      : mk(knows || who),
   ];
   S.bench = [];
   S.unlocked = L;

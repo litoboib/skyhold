@@ -1,6 +1,6 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
-import { keepDead, mendTrip, tripFits } from './mistpack.js';
+import { keepDead, mendTrip, oneSkill, tripFits } from './mistpack.js';
 import { relearn } from './relearn.js';
 import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
@@ -128,6 +128,12 @@ const SAVE_STEPS = [
   // 6 → 7: every class got skills of its own. A skill that left a champion's class becomes a new
   // one of theirs, by chance, once.
   s => relearn(s),
+  // 7 → 8: enhancers and sabotagers know up to 4 skills (c.sskills). Those of before keep the one
+  // they had and are given none: they learn their next with the next star they earn (js/units.js).
+  s => {
+    (s.champs || []).concat(s.bench || []).forEach(oneSkill);
+    return s;
+  },
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
