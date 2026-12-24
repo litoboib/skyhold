@@ -24,6 +24,8 @@ module.exports = {
   ],
   // What happens: the save, battles, the town, champions, items.
   rules: [
+    'bigland.js',
+    'biglandway.js',
     'burial.js',
     'clock.js',
     'combat.js',

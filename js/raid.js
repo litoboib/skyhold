@@ -197,6 +197,8 @@ import { townGain, townPay } from './money.js';
  * @typedef {{ region?: string, fed?: number, kits?: number, lantern?: boolean, frame?: boolean,
  *   contract?: string }} MistPack
  */
+// The trial of a much bigger land (js/bigland.js, from source only) puts its own here.
+export const TRIAL = { land: /** @type {(() => any) | null} */ (null) };
 /** @param {number} L @param {boolean | MistPack} [mist] */
 function startTown(L, mist = false) {
   const M = mon(L),
@@ -277,6 +279,7 @@ function startBattle(cfg) {
     field.start = landing(field);
     field.gates = [field.start];
     plan.region = field.start.x < width ? 'woods' : 'frost';
+    if (TRIAL.land) [cfg.map, plan.region] = [TRIAL.land(), 'woods'];
   }
   RUN.busy = true;
   S.report = '';

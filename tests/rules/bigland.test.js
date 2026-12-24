@@ -1,0 +1,152 @@
+// The trial of a much bigger land (js/bigland.js, js/biglandway.js): the same seed makes the same
+// land, every place in it can be walked to, the way across is found without looking everywhere, and
+// what is far away sleeps. (The built game has no such land.)
+const { withGame, ok, eq } = require('./lib');
+const land = (seed, fn, arg) =>
+  process.env.TEST_DIST
+    ? undefined
+    : withGame({ seed }, async game => {
+        await game.evaluate(() => {
+          /** What the land looks like, in one number. */
+          globalThis.sumOf = m => {
+            let h = 7;
+            const add = v => (h = (Math.imul(h, 31) + Math.round(v * 100)) | 0);
+            m.land.kind.forEach(add);
+            m.camps.forEach(k => (add(k.x), add(k.y), add(k.n)));
+            for (let r = 0; r < m.land.pieces.rows; r++)
+              for (let c = 0; c < m.land.pieces.cols; c++)
+                for (const p of landPiece(m, c, r)) (add(p.x), add(p.y), add(p.a), add(p.s));
+            return h;
+          };
+        });
+        await fn(game, arg);
+      });
+
+module.exports = {
+  'the same seed makes the same land, and another seed another': () =>
+    land('same', async game => {
+      const [a, b, c] = await game.evaluate(() => {
+        const one = globalThis.sumOf(makeLand(5));
+        for (let i = 0; i < 9; i++) rand(); // (the game's own dice have no part in it)
+        return [one, globalThis.sumOf(makeLand(5)), globalThis.sumOf(makeLand(6))];
+      });
+      eq(b, a, 'seed 5 again');
+      ok(c !== a, 'seed 6 is another land');
+    }),
+  'every place can be walked to from the gate, whatever the seed': () =>
+    land('reach', async game => {
+      const bad = await game.evaluate(() => {
+        const out = [];
+        for (let seed = 1; seed <= 12; seed++) {
+          const m = makeLand(seed),
+            at = p => Math.floor(p.y / DCELL) * m.cols + Math.floor(p.x / DCELL),
+            met = flood(m.grid, m.cols, at(m.start));
+          for (let i = 0; i < m.grid.length; i++)
+            if (m.grid[i] && !met[i]) {
+              out.push(`${seed}: open ground nobody can reach`);
+              break;
+            }
+          for (const s of [...m.land.sites, ...m.camps])
+            if (s.k !== 'ring' && !met[at(s)]) out.push(`${seed}: ${s.name}`);
+          // The cache of a camp lies 65 south of it (js/mist.js).
+          for (const k of m.camps)
+            if (!met[at({ x: k.x, y: k.y + 65 })]) out.push(`${seed}: the cache at ${k.name}`);
+          if (m.camps.length < 30) out.push(`${seed}: only ${m.camps.length} camps`);
+        }
+        return out;
+      });
+      eq(bad, [], 'out of reach');
+    }),
+  'a way is found to every place, and no search looks at the whole land': () =>
+    land('way', async game => {
+      const r = await game.evaluate(() => {
+        const r = startBigLand(1),
+          m = r.map,
+          bad = [];
+        let most = 0;
+        for (const s of [...m.land.sites.filter(s => s.k !== 'ring'), ...m.camps]) {
+          // Asked again and again, as whoever walks it does.
+          let at = { ...m.start },
+            n = 0;
+          while (rdist(at, s) > 1 && n++ < 200) {
+            const pts = m.land.way(at, s);
+            if (!pts?.length) break;
+            let was = at;
+            for (const p of pts) {
+              if (!dWalk(p.x, p.y, true)) bad.push(`${s.name}: through a wall`);
+              if (rdist(p, was) > 65) bad.push(`${s.name}: a leap of ${Math.round(rdist(p, was))}`);
+              was = p;
+            }
+            at = was;
+          }
+          if (rdist(at, s) > 1) bad.push(`${s.name}: not reached`);
+          most = Math.max(most, m.land.look.most);
+        }
+        return { bad: bad.slice(0, 5), most, all: m.grid.length };
+      });
+      eq(r.bad, [], 'ways');
+      ok(r.most < r.all / 6, `one search looked at ${r.most} of ${r.all} squares`);
+    }),
+  'a party walks from the gate to the far end, and only what is near is awake': () =>
+    land('walk', async game => {
+      const r = await game.evaluate(() => {
+        const r = startBigLand(1),
+          all = r.gobs.length + [...r.map.land.asleep.values()].flat().length;
+        for (const u of r.units) Object.assign(u, { hp: 1e7, max: 1e7, atk: 1e5 });
+        const goal = r.map.camps.find(k => k.boss);
+        let most = 0,
+          i = 0,
+          lost = 0;
+        for (; i < 12000 && rdist(r.lead, goal) > 90; i++) {
+          if (!r.dest) delveTap(goal.x, goal.y + 40);
+          for (const u of r.units) ((u.hunger = 100), (u.unfed = false));
+          raidStep(0.05);
+          most = Math.max(most, r.gobs.length);
+          lost = Math.max(
+            lost,
+            Math.abs(all - r.gobs.length - [...r.map.land.asleep.values()].flat().length),
+          );
+        }
+        return { there: rdist(r.lead, goal), most, all, lost, secs: i * 0.05 };
+      });
+      ok(r.there <= 90, `still ${Math.round(r.there)} away after ${r.secs} s`);
+      ok(r.most < r.all / 2, `${r.most} of ${r.all} monsters awake at once`);
+      eq(r.lost, 0, 'monsters lost on the way');
+    }),
+  'no monster there is stronger than the strongest of the Mist today': () =>
+    land('strong', async game => {
+      await game.found(2);
+      const [mist, big] = await game.evaluate(() => {
+        // The strongest there may be: the most health and attack of any kind, by boss or not.
+        const top = gobs =>
+          [true, false].map(b => {
+            const list = gobs.filter(g => !!g.boss === b);
+            return [Math.max(...list.map(g => g.max)), Math.max(...list.map(g => g.atk))];
+          });
+        S.res.food = S.res.wood = 60;
+        startDungeon(1, { fed: 1 });
+        const mist = top(R.gobs);
+        startBigLand(1);
+        return [mist, top([...R.gobs, ...[...R.map.land.asleep.values()].flat()])];
+      });
+      big.forEach((kind, i) =>
+        kind.forEach((n, j) => ok(n <= mist[i][j] * 1.0001, `${n} is over ${mist[i][j]}`)),
+      );
+    }),
+  'nothing done there is written to the phone': () =>
+    land('unsaved', async game => {
+      await game.found(2);
+      const [was, now] = await game.evaluate(() => {
+        save();
+        const kept = () => ['skyhold', 'skyhold-good', 'skyhold-deaths'].map(k => store.get(k)),
+          was = kept();
+        const r = startBigLand(1);
+        raidFall(r.units[0]);
+        for (let i = 0; i < 40; i++) raidStep(0.05);
+        save();
+        return [was, kept()];
+      });
+      ok(was[0], 'the town was saved');
+      eq(now, was, 'what the phone keeps');
+    }),
+};

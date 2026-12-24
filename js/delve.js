@@ -316,6 +316,7 @@ function dPath(o, tx, ty) {
     end = dSnap(tx, ty, hero),
     e = end ? dCell(end.x, end.y) : -1;
   if (s < 0 || !end || e < 0) return null;
+  if (m.land) return m.land.way(o, end); // (js/biglandway.js: not over the whole land at once)
   const prev = new Int32Array(m.grid.length).fill(-1),
     q = [s];
   prev[s] = s;
@@ -399,7 +400,7 @@ function delveDeco(rooms, rnd) {
   return out;
 }
 export function delveInit() {
-  if (R.mist) {
+  if (R.mist && !R.map.land) {
     // Reuse the route alone. Keep the trees off the gathering sites and the trail.
     const map = R.map,
       rnd = raidRng(713);

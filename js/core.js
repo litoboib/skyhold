@@ -40,8 +40,9 @@ export const pick = a => a[rnd(a.length)];
 export const vpick = a => a[Math.floor(Math.random() * a.length)];
 // What is going on right now that is not saved: busy while a battle (or dungeon) runs. Screens
 // see it as UI.busy (js/dom.js). hold: the fight waits until a death is written down
-// (js/deathnote.js). closed: the game goes on in another window (js/onewindow.js).
-export const RUN = { busy: false, hold: false, closed: false };
+// (js/deathnote.js). closed: the game goes on in another window (js/onewindow.js). trial: a trial
+// from source is on, and nothing is saved until the page is opened again (js/biglandway.js).
+export const RUN = { busy: false, hold: false, closed: false, trial: false };
 /** The save: everything the player has (its shape: types/save.d.ts). @type {Save} */
 export let S;
 // Replaces the whole save (a new game, or a loaded one).
@@ -299,6 +300,7 @@ export const halfStarted = () => loading && !warn('start');
 
 export function save() {
   if (saveProblem === 'newer') return false;
+  if (RUN.trial) return true; // (nothing done there is kept: js/biglandway.js)
   if (RUN.closed) return warn('changed');
   if (loading) {
     dirty = true;
