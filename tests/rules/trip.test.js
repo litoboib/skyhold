@@ -114,6 +114,36 @@ module.exports = {
       ok(new Set(land.map(l => l.x)).size > 12, 'a different spot each time');
     }),
 
+  'A party left to itself goes after a monster together: nobody runs off alone': () =>
+    withGame({ seed: 'together' }, async game => {
+      await game.found(2);
+      const r = await game.evaluate(() => {
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        const r = R,
+          tank = r.units.find(u => u.beh === 'tank'),
+          mid = { x: 450, y: 1200 };
+        // Nobody else about. One that shoots and backs away comes at the tank, who stands nearest.
+        const g = r.gobs.find(g => MONSTER[g.k].rng && !g.boss);
+        r.gobs = [g];
+        r.mist.rollAt = 1e9;
+        r.units.forEach((u, i) => Object.assign(u, { x: mid.x + i * 50, y: mid.y + 170 }));
+        R.lead = r.units.find(u => u !== tank);
+        Object.assign(tank, { x: mid.x, y: mid.y, hp: 9999, max: 9999, atk: 1 });
+        Object.assign(g, { x: mid.x, y: mid.y - 200, hx: mid.x, hy: mid.y - 200 });
+        Object.assign(g, { hp: 1e5, max: 1e5, aggro: true, hunting: true });
+        g.threat.set(tank, 1e6);
+        let apart = 0;
+        for (let i = 0; i < 400; i++) {
+          raidStep(0.05);
+          for (const u of r.units) apart = Math.max(apart, rdist(u, tank));
+        }
+        return { n: r.units.length, awake: g.aggro, apart };
+      });
+      ok(r.n > 1 && r.awake, 'a party and a monster awake');
+      ok(r.apart < 300, 'the furthest anybody was from the tank: ' + Math.round(r.apart));
+    }),
+
   'Whoever starves takes no further part, not even in the step they die': () =>
     withGame({ seed: 'starved' }, async game => {
       await game.found(0);
