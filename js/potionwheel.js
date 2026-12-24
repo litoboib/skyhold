@@ -38,6 +38,18 @@ export function potionHtml(u) {
       : ''
   }`;
 }
+/**
+ * What to say once champion u has drunk a potion of kind k: '' while more of them are left, else
+ * what the button drinks now, as it has changed under the player's thumb.
+ * @param {any} u @param {string} k
+ */
+export function potionGone(u, k) {
+  if (bagCount(u.c, k)) return '';
+  const next = potionReady(u.c, u.pot);
+  return next
+    ? t('potion.lastNext', { what: POTION[next].n })
+    : t('potion.last', { name: u.c.name });
+}
 /** A tap on the wheel: true if it was about choosing a potion. @param {any} u @param {DOMStringMap} d */
 export function potionTap(u, d) {
   if (d.pots) openFor = openFor === u ? null : u;

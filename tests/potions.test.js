@@ -116,6 +116,89 @@ module.exports = Object.fromEntries(
             );
           }),
       ],
+      [
+        `${name}: each step from the order to the last drop says what comes next`,
+        () =>
+          withPage(options(size), async page => {
+            await newGame(page, 3);
+            await text(page, size[2]);
+            await page.evaluate(() => {
+              S.manaCrystals = 700;
+              Object.assign(S.res, { herbs: 40, food: 90, potionS: 0, potion: 0, tonicS: 0 });
+              S.plots[0] = { k: 'apoth', l: 1, hp: 100, w: [S.bench[0].name] };
+              Object.assign(UI, { view: 'game', tab: 'work', wk: 0 });
+              draw();
+            });
+            const says = async (q, re) => {
+              const was = await page.locator(q).innerText();
+              ok(re.test(was), `${q} says: ${was}`);
+            };
+            // The wait is told in time the player plays, not in the town's hours (24 to one).
+            eq(await page.evaluate(() => [playTxt(8), playTxt(28)]), ['20 min', '1 h 10 min'], '');
+            await page.locator('[data-brew=potionS]').tap();
+            await says('#brewSum', /Ready after about \d+ min of play/);
+            eq(await page.locator('#brewPack').count(), 0, 'nothing to pack yet');
+            await page.locator('#brewGo').tap();
+            await says('.brewing', /All done after about \d+ min more of play/);
+            // Done: the Gazette tells it, and the page leads on to packing it.
+            const news = await page.evaluate(() => {
+              while (S.plots[0].brew) brewHour(S.plots[0], 1);
+              draw();
+              return S.journal.news[0].line;
+            });
+            ok(/finished its order: Minor healing potion/.test(news), news);
+            await page.locator('#brewPack').scrollIntoViewIfNeeded();
+            eq(await wrong(page, '#brewPack', 40), [], 'the way to the Inventory');
+            await page.locator('#brewPack').tap();
+            await page.locator('#stashv #pk').scrollIntoViewIfNeeded();
+            await says('#stashv .dact', /Below 30% health they drink one by themselves/);
+            eq(await wrong(page, '#stashv #pk', 40), [], 'the button that packs');
+            await page.locator('#stashv [data-pk=potionS]').scrollIntoViewIfNeeded();
+            await says('#stashv .pwhat', /Minor healing potion · .+ has 0/);
+            const seen = await page.evaluate(() => {
+              const box = document.querySelector('#stashv .dbody');
+              box.scrollTop = 1e4; // (its foot: what is packed is named even there or just above)
+              document.querySelector('#stashv #pk').scrollIntoView({ block: 'end' });
+              return ['.pwhat', '#pk'].every(q => {
+                const r = box.querySelector(q).getBoundingClientRect(),
+                  b = box.getBoundingClientRect();
+                return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+              });
+            });
+            ok(seen, 'what is packed is on screen together with the button that packs it');
+            await page.locator('#stashv #pk').tap();
+            await says('#stashv .dact', /The town has no potions/);
+            // In a fight: what is chosen is said, and so is the last one of a kind.
+            await page.evaluate(() => {
+              for (const c of S.champs) {
+                c.inv = Array(10).fill(null);
+                c.inv[0] = { k: 'potionS', q: 1 };
+                c.inv[1] = { k: 'tonicS', q: 1 };
+              }
+              UI.tab = 'town';
+              draw();
+              startDungeon(1);
+              R.speed = 0;
+              raidHud(true);
+            });
+            const pot = page.locator('.rwb.pot[data-rb]').first(),
+              hurt = () =>
+                page.evaluate(() => {
+                  const u = raidWheelUnit();
+                  Object.assign(u, { hp: 1, mp: 0, bagCd: 0 });
+                });
+            await page.locator('.potx').tap();
+            await page.locator('[data-pot=potionS]').tap();
+            await says('#rmsg', /Minor healing potion is ready: tap it to drink/);
+            await hurt();
+            await pot.tap();
+            await says('#rmsg', /That was the last of those. Next: Minor mana potion/);
+            await hurt();
+            await pot.tap();
+            await says('#rmsg', /That was .+’s last potion/);
+            eq(await pot.count(), 0, 'no potion, no button');
+          }),
+      ],
     ];
   }),
 );
