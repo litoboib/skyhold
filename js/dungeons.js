@@ -61,6 +61,9 @@ export const RAID = {
   returnAt: 0.7, // ...and rejoin the fight above this
   healerBack: 150, // how far behind the tank healers and ranged stay
   rangedBack: 120,
+  // In a party without a tank, a healer or shooter who comes first stops backing away once they are
+  // that far from the nearest monster. Off until the owner decides: docs/proposals/MIST_DANGER.md.
+  firstStands: false,
   kiteAt: 70, // healers and ranged step away from goblins closer than this
   shootRange: 230,
   // A critical blow: how often one lands (assassins this much more often), and how many times as hard
