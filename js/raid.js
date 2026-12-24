@@ -511,6 +511,7 @@ export function startDefense() {
   if (!team.length) {
     // Nobody home: every invader gets through.
     S.breakQ--;
+    delete S.brokeIn;
     S.report = t('raid.unguarded', { n, mon: M.name.toLowerCase(), dmg: breakDamage(1) });
     save();
     emit('redraw');
@@ -544,20 +545,30 @@ export function startDefense() {
   });
   // Guards keep their post, for this is their work; a cook's or worker's waits for them.
   leaveJobs(team.filter(c => !isGuard(c.name)).map(c => c.name));
-  R.breached = 0;
+  // Whoever broke in before the game was closed is in: they are not fought again.
+  const inside = R.gobs.slice(0, S.brokeIn || 0);
+  inside.forEach(g => (g.dead = g.breach = true));
+  R.map.camps.forEach(k => (k.freed = !R.gobs.some(g => !g.dead && g.camp === k.i)));
+  R.breached = inside.length;
   R.speed = 0;
-  R.brief = t('raid.brief', { n: R.gobs.length, mon: M.name.toLowerCase() });
+  if (inside.length === R.gobs.length) return raidFinish(true); // (nobody left to stop)
+  R.brief = t('raid.brief', { n: R.gobs.length - inside.length, mon: M.name.toLowerCase() });
   emit('raid:hud', true);
 }
 // Opens the next waiting break battle, if any (called when nothing else is going on).
 export function maybeDefend() {
   if ((S.breakQ ?? 0) > 0 && !RUN.busy && !R && S.started) startDefense();
 }
-// A monster that reached the gate.
+// A monster that reached the gate. It is written down at once (S.brokeIn), so that closing the game
+// does not put it back outside; what they do to the town follows when the battle ends.
 export function raidBreach(g) {
   g.dead = true;
   g.breach = true;
   R.breached++;
+  if (!R.over) {
+    S.brokeIn = R.breached;
+    save();
+  }
   if (!R.gobs.some(o => !o.dead && o.camp === g.camp)) R.map.camps[g.camp].freed = true;
   R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.6 });
   raidToast(t(R.breached > 1 ? 'raid.breachedMany' : 'raid.breachedOne', { n: R.breached }));
@@ -581,6 +592,7 @@ function defenseFinish(retreat) {
   lodgeFix();
   defFix();
   S.breakQ = Math.max(0, (S.breakQ || 0) - 1);
+  delete S.brokeIn;
   const head = !B
     ? t('raid.held', { n: N, mon: R.mon.toLowerCase() })
     : t(retreat ? 'raid.brokeInBack' : 'raid.brokeIn', {

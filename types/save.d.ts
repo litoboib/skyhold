@@ -431,6 +431,8 @@ interface Save {
   furn?: Record<string, number>;
   /** dungeon breaks waiting */
   breakQ?: number;
+  /** how many monsters of the first of them are already in town */
+  brokeIn?: number;
   /** towns before this one (after a fall) */
   towns?: { lv: number; fallen: number; hero: string; at: number }[];
 }

@@ -436,4 +436,64 @@ module.exports = {
         eq(r, { n: 240, in: 240, killed: 0, over: true }, `${Math.round(1 / dt)} a second`);
       }
     }),
+
+  "a monster that broke into town is still in when the game is closed in the middle of the town's defense":
+    async () => {
+      const KEYS = ['skyhold', 'skyhold-good'],
+        closed = game =>
+          game.evaluate(
+            keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])),
+            KEYS,
+          ),
+        // The town's defense, begun again if need be; then `more` monsters break in.
+        fought = more => {
+          if (!R) maybeDefend();
+          const out = R.gobs.filter(g => !g.dead),
+            now = [out.length, R.breached];
+          for (let i = 0; i < more; i++) raidBreach(out[i]);
+          return now;
+        };
+      let storage, all, pop;
+      await withGame({ seed: 'inside' }, async game => {
+        await game.found(3);
+        await game.evaluate(() => {
+          S.breakQ = 1;
+          S.pop = 200;
+        });
+        [all] = await game.evaluate(fought, 1);
+        ok(all > 2, 'several come: ' + all);
+        storage = await closed(game);
+        // What they do to the town in the end is counted from all who came.
+        pop = await game.evaluate(() => {
+          raidFinish(true);
+          return S.pop;
+        });
+        eq(await game.evaluate(() => [S.breakQ, S.brokeIn]), [0, undefined], 'over and done with');
+      });
+      ok(pop < 200, 'they did harm');
+      await withGame({ storage }, async game => {
+        eq(await game.evaluate(fought, 1), [all - 1, 1], 'the second time');
+        storage = await closed(game);
+        eq(
+          await game.evaluate(() => {
+            raidFinish(true);
+            return S.pop;
+          }),
+          pop,
+          'the same harm as in one go',
+        );
+      });
+      await withGame({ storage }, async game => {
+        eq(await game.evaluate(fought, all - 2), [all - 2, 2], 'the third time');
+        storage = await closed(game);
+      });
+      // The last one is in, and the game was closed before the battle ended: nobody is left to stop.
+      await withGame({ storage }, async game => {
+        const r = await game.evaluate(() => {
+          if (!R) maybeDefend();
+          return [R.over, S.breakQ, S.brokeIn, S.pop];
+        });
+        eq(r, [true, 0, undefined, pop], 'all in: over at once, with the same harm');
+      });
+    },
 };
