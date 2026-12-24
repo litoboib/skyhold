@@ -336,8 +336,21 @@ with a color, a ring on the ground or a simple shape made in code.
 
 **Built** (24 December 2026, `js/goblintricks.js`): 3, 4 and 5, with 1 and 2 before them. The archers'
 line lasts 1.2 seconds, not 1, so that those nobody steers can step off it a little late. They paid
-with: knight health ×2 to ×1.5 and attack ×1.2 to ×1.05; kobold attack ×0.75 to ×0.7; archer health
-×0.7 to ×0.65 and attack ×0.8 to ×0.6. The knight's shield is a simple shape made in code.
+with: knight health ×2 to ×1.5 and attack ×1.2 to ×1.15; kobold attack ×0.75 to ×0.7; archer attack
+×0.8 to ×0.6. The knight's shield is a simple shape made in code.
+
+Wins in 100 fights a case, on the same seeds, before → now (all seven third champions at 1★; Assassin,
+Mage and Enhancer at 2★ and 3★):
+
+| Party | Answers the tricks | Does not    | Plays itself (Assassin) |
+| ----- | ------------------ | ----------- | ----------------------- |
+| 1★    | 74% → 76%          | 65% → 66%   | 46% → 47%               |
+| 2★    | 99% → 100%         | 99% → 97%   | 100% → 100%             |
+| 3★    | 100% → 100%        | 100% → 100% | 100% → 100%             |
+
+At 1★, one who answers loses 6.5 full health bars a run and 0.8 champions; one who does not, 8.9 and
+1.2. The three new answers alone are worth about 6 points of wins and a tenth of the health lost. No
+test player found a use for Gather.
 
 **Art:** all six use the goblin figure in the game (`q-puglin`), as goblins do now. The powder goblin
 is a red-tinted one with a sparking keg made in code. The knight would look better
