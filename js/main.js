@@ -22,7 +22,7 @@ import { R, maybeDefend } from './raid.js';
 import { skipDays } from './portal.js';
 import { oneWindow } from './onewindow.js';
 import { trip, tripTick, watching } from './trip.js';
-import { artIn, t3Ensure, t3Want } from './town3d.js';
+import { artAgain, artIn, t3Ensure, t3Want } from './town3d.js';
 import { townAhead } from './square3dbuild.js';
 import { draw } from './ui.js';
 import { askReset } from './ask.js';
@@ -263,6 +263,10 @@ setInterval(() => {
   // brought shows, and nobody is said to be out.
   if (allC().length !== home || (out && !trip())) draw();
 }, 500);
+// 3D art that could not be had (js/town3d.js).
+setInterval(() => {
+  if (!document.hidden && !RUN.closed) artAgain();
+}, 1000);
 // With nobody left alive the days fly by, until the portal brings someone (js/portal.js).
 setInterval(() => {
   if (document.hidden || UI.busy || R || turnShown() || !skipDays()) return;
