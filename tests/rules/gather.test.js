@@ -11,6 +11,13 @@ const out = game =>
     for (const g of trip().gobs) Object.assign(g, { dead: true, downAt: 1e9 });
   });
 
+// Real time stands still from before the first dice are thrown: only the days a case plays go by, so
+// a busy machine does not change its dice.
+const stopClock = () => {
+  const start = Date.now();
+  Date.now = () => start;
+};
+
 module.exports = {
   'a gathering site gives herbs and ore beside its wood and stone, more the deeper it lies': () =>
     withGame({ seed: 'finds' }, async game => {
@@ -166,11 +173,9 @@ module.exports = {
   // from the first day, in a building or on guard, so everyone pays the tax three times by
   // themselves (docs/proposals/ECONOMY.md: nobody may be lost with steady work).
   'a town that never uses the Wildgate brews, forges and pays every tax for 90 days': () =>
-    withGame({ seed: 'town' }, async game => {
+    withGame({ seed: 'town', init: stopClock }, async game => {
       await game.found(2);
       const r = await game.evaluate(() => {
-        const start = Date.now();
-        Date.now = () => start; // (only the days played below go by)
         window.skyAuto = true;
         const want = ['garden', 'quarry', 'farm', 'apoth', 'smithy'],
           at = k => S.plots.find(p => p?.k === k),

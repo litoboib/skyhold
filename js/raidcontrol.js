@@ -14,6 +14,10 @@ import { raidAlive, raidNearestGob, raidToast } from './raidfight.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { dangerMark, slamMarks } from './hitfx.js';
 import { fuseRing } from './castmarks.js';
+import { drawTricks } from './trickmarks.js';
+import { aimMark } from './aimview.js';
+import { gatherMark } from './gatherview.js';
+import { laidMarks } from './supportmarks.js';
 import { castingNear } from './raidcasts.js';
 import { raidAbilities, raidAimDir, raidBaseRing, raidCantCast, raidCast } from './raidorders.js';
 
@@ -24,6 +28,9 @@ const rgba = (hex, a) => {
 // Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
 // ability shows its own reach brightly, plus the area it would hit around its target.
 export function raidDrawRings(x) {
+  drawTricks(x);
+  gatherMark(x);
+  laidMarks(x);
   for (const g of R.gobs) {
     if (g.dead || !delveShown(g)) continue;
     fuseRing(x, g);
@@ -50,11 +57,11 @@ export function raidDrawRings(x) {
     x.arc(u.x, u.y, g.r, a - pv.arc / 2, a + pv.arc / 2);
     x.closePath();
     x.fillStyle = rgba(g.col, 0.28);
-  } else x.arc(u.x, u.y, g.r, 0, 7);
+  } else x.arc((g.at || u).x, (g.at || u).y, g.r, 0, 7);
   x.fill();
   x.stroke();
   x.setLineDash([]);
-  if (pv && pv.area) {
+  if (pv && pv.area && !aimMark(x, u)) {
     const t = raidNearestGob(
       u,
       R.gobs.filter(o => !o.dead),

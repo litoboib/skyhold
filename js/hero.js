@@ -20,7 +20,7 @@ export function appearance(c, creating = false) {
 // founded. Settings live in HERO.
 import { t } from './text.js';
 import { CLASSES, ELS, HERO, LEG, PARTY_MAX, PORTRAIT, RI, ROLE, SYL1, SYL2 } from './champions.js';
-import { DESC, SKILLS } from './skills.js';
+import { DESC, SKILLS, SUPPORT_LEARN } from './skills.js';
 import { PERS } from './life.js';
 import { S, allC, pick, save } from './core.js';
 import { UI, byId } from './dom.js';
@@ -29,7 +29,9 @@ import { ensureInv } from './inventory.js';
 import { R, RCOL } from './raid.js';
 import { draw } from './ui.js';
 
-/** @type {any} */ // the hero being made: { name, role, cls, el, skill, pers, crest, col }
+/** How many skills an enhancer or a sabotager hero chooses. */
+const KNOWS = SUPPORT_LEARN[HERO.star];
+/** @type {any} */ // the hero being made: { name, role, cls, el, skills, pers, crest, col }
 let HD = null;
 /** The town the player said "Not now" in, for as long as the game stays open. @type {Save | null} */
 let heroSkip = null;
@@ -85,7 +87,7 @@ function heroWhy() {
   if (nameTaken(n)) return t('hero.why.taken', { name: n });
   if (HD.role === 'damage' && !HD.cls) return t('hero.why.class');
   if (HD.cls === 'Mage' && !HD.el) return t('hero.why.element');
-  if (SKILLS[HD.role] && !HD.skill) return t('hero.why.skill');
+  if (SKILLS[HD.role] && HD.skills.length < KNOWS) return t('hero.why.skill', { n: KNOWS });
   if (heroMode === 'join' && S.champs.length >= PARTY_MAX && (S.bench || []).length >= 10)
     return t('hero.why.full');
   return '';
@@ -97,7 +99,7 @@ export function heroOpen(mode) {
     role: 'tank',
     cls: '',
     el: '',
-    skill: '',
+    skills: [],
     pers: 'Brave',
     crest: pick(HERO.crests),
     col: pick(HERO.colors),
@@ -132,7 +134,7 @@ function heroPrev() {
   const p = document.querySelector('#hero .hprev'),
     e = document.querySelector('#hero .herr');
   if (!p || !e) return;
-  const sub = HD.role === 'damage' ? HD.cls : SKILLS[HD.role] ? HD.skill : '';
+  const sub = HD.role === 'damage' ? HD.cls : SKILLS[HD.role] ? HD.skills.join(', ') : '';
   p.innerHTML = `<span class="hav" style="border-color:${HD.col}"><span>${RI[HD.role]}</span><i style="background:${HD.col}">${HD.crest}</i></span><div><b>${escName((HD.name || '').trim()) || t('hero.yours')}</b><small>${'★'.repeat(HERO.star)} ${ROLE[HD.role]}${sub ? ' · ' + (HD.el ? ELS[HD.el].e + ' ' : '') + sub : ''} · ${HD.pers}</small></div>`;
   e.textContent = heroWhy();
   /** @type {HTMLButtonElement} */ (document.querySelector('#hero [data-h="go"]')).disabled =
@@ -165,9 +167,12 @@ function heroDraw() {
             : '')
         : SKILLS[HD.role]
           ? sec(
-              t('hero.skill'),
-              SKILLS[HD.role].map(k => opt('skill', k, HD.skill === k, `<b>${k}</b>`)).join(''),
-              HD.skill ? DESC[HD.skill] : t('hero.skillNote'),
+              t('hero.skills'),
+              SKILLS[HD.role]
+                .map(k => opt('skill', k, HD.skills.includes(k), `<b>${k}</b>`))
+                .join(''),
+              HD.skills.map(k => `<b>${k}:</b> ${DESC[k]}`).join('<br>') ||
+                t('hero.skillNote', { n: KNOWS }),
             )
           : '';
   o.innerHTML = `<div class="hcard" role="dialog" aria-modal="true" aria-labelledby="hh"><h2 id="hh">${t(heroMode === 'new' ? 'hero.create' : 'hero.yours')}</h2><p class="hsub">${t(
@@ -215,10 +220,16 @@ function heroClick(e) {
   if (k === 'dice') HD.name = heroName();
   else if (k === 'role') {
     HD.role = v;
-    HD.cls = HD.el = HD.skill = '';
+    HD.cls = HD.el = '';
+    HD.skills = [];
   } else if (k === 'cls') {
     HD.cls = v;
     if (v !== 'Mage') HD.el = '';
+  } else if (k === 'skill') {
+    // (One too many: the first chosen makes way.)
+    HD.skills = HD.skills.includes(v)
+      ? HD.skills.filter(x => x !== v)
+      : HD.skills.concat(v).slice(-KNOWS);
   } else HD[k] = v;
   const card = () => /** @type {HTMLElement} */ (document.querySelector('#hero .hcard')),
     sc = card().scrollTop;
@@ -243,7 +254,7 @@ function heroMake() {
   };
   if (HD.cls) c.cls = HD.cls;
   if (HD.el) c.el = HD.el;
-  if (HD.skill) c.skill = HD.skill;
+  if (HD.skills.length) c.sskills = HD.skills;
   addCls(c);
   S.used = S.used || [];
   S.used.push(c.name);

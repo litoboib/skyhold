@@ -115,6 +115,7 @@ export const CLASS_SKILLS = {
     cd: 12,
     pace: 0.5,
     range: 75,
+    aim: 'ground',
     dur: 4,
     d: 'Hands reach out of the ground: monsters there walk at half speed for 4 seconds.',
   },

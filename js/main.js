@@ -128,11 +128,7 @@ tellFallen(buryLeft());
 if (S.relearned) {
   const of = (/** @type {string} */ id) => DPS_SKILLS[id]?.n || id;
   const list = S.relearned.map(({ n, was, now }) =>
-    t(now ? 'save.relearned.one' : 'save.relearned.gone', {
-      name: n,
-      was: of(was),
-      now: now ? of(now) : '',
-    }),
+    t('save.relearned.one', { name: n, was: of(was), now: of(now) }),
   );
   lobbyNote(t('save.relearned', { list: list.join('; ') }));
   delete S.relearned;

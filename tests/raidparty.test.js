@@ -140,10 +140,51 @@ module.exports = {
                 eq(await tangles(page), [], id);
               }
               ok(await page.locator('#rwheel [data-ra="k:bash"].now').count(), 'Shield Bash calls');
+              // Something awake: Gather stands there instead, before and while they gather.
+              for (const on of [false, true]) {
+                const shown = await page.evaluate(on => {
+                  R.gobs[0].aggro = true;
+                  R.gather = on ? R.t + 5 : 0;
+                  raidToast(t('raid.teach.gather'));
+                  raidHud();
+                  return [byId('rgather').hidden, byId('rrest').hidden];
+                }, on);
+                eq(shown, [false, true], 'Gather, and no Rest');
+                eq(await tangles(page), [], on ? 'gathering' : 'Gather');
+              }
+              // A tank's fifth skill stands beside the four circles, on none of them.
+              const fifth = await page.evaluate(() => {
+                const wall = qs(
+                    byId('rwheel'),
+                    '.rmore [data-ra="w:wall"]',
+                  ).getBoundingClientRect(),
+                  mid = b => [b.left + b.width / 2, b.top + b.height / 2, b.width / 2],
+                  [x, y, r] = mid(wall);
+                return [...document.querySelectorAll('#rwheel > .rwb')].filter(e => {
+                  const [ex, ey, er] = mid(e.getBoundingClientRect());
+                  return Math.hypot(ex - x, ey - y) < er + r;
+                }).length;
+              });
+              eq(fifth, 0, 'Shield Wall lies on another circle');
               await page.evaluate(() => {
-                R.gobs[0].cast = null;
+                Object.assign(R.gobs[0], { cast: null, aggro: false });
+                R.gather = 0;
                 raidToast('A champion leads the party');
                 raidHud();
+              });
+              // The most skills anyone has: four in circles, the rest in the row beside them.
+              await page.evaluate(() => {
+                const u = R.lead;
+                window.was = { ...u.c };
+                Object.assign(u.c, { role: 'damage', cls: 'Mage', el: 'fire', star: 6, lv: 100 });
+                u.c.dskills = ['blink', 'repel'];
+                raidHud(true);
+              });
+              eq(await page.locator('#rwheel .rmore .rwb').count(), 1, 'one in the row');
+              eq(await tangles(page), [], 'a mage’s five skills');
+              await page.evaluate(() => {
+                Object.assign(R.lead.c, { cls: undefined, dskills: undefined }, window.was);
+                raidHud(true);
               });
               // Every portrait takes a finger.
               const small = await page.evaluate(() =>

@@ -13,6 +13,7 @@ import { fxOffset, fxOn } from './fx.js';
 import { chillOf, hitFlash } from './hitfx.js';
 import { sitDown } from './restview.js';
 import { trickGlow } from './castmarks.js';
+import { carryShield, shield3d } from './trickmarks.js';
 import { T3, t3DrawnTex, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
@@ -135,6 +136,7 @@ function d3MakeFig(o, mon) {
     f.mixer.setTime(Math.random() * 2);
     g.add(m);
     if (mon && kindOf(o).trick === 'fuse') m.add(d3Keg(1 / m.scale.x));
+    if (mon && kindOf(o).trick === 'shield') m.add((f.shield = shield3d(1 / m.scale.x)));
     if (o.boss) {
       // A crown of gold over the boss.
       const crown = new THREE.Mesh(
@@ -389,6 +391,7 @@ function d3Pose(o, f, dt, gdt) {
   if (moved > 0.05 && !o.dead) f.yaw = Math.atan2(dx, dy);
   else if (o.lgAt != null && R.t - o.lgAt < 0.4)
     f.yaw = Math.atan2(Math.cos(o.lgA), Math.sin(o.lgA));
+  carryShield(f, o);
   const body = f.o || f.wolf,
     calm = !f.mon && ['idle', 'march', 'lead'].includes(o.state),
     yaw = f.mon ? f.yaw : d3Gaze(o, f, gdt);

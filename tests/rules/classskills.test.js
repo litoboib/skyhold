@@ -336,6 +336,78 @@ module.exports = {
       eq(r, [false, true, [true], true], 'nothing to do; then the longest one goes, no healing');
     }),
 
+  'a charge can be hit and gives way to a dash; a Blink leaves a snare behind': () =>
+    inBattle('meets', async game => {
+      const r = await game.evaluate(() => {
+        const out = {};
+        let u = as('Brawler');
+        const foe = R.gobs[0];
+        put(foe, 200, 0, { pin: 9 });
+        u.hp = u.max = 1e6;
+        use(u, 'charge');
+        run(0.1);
+        raidHurtUnit(u, 1000, foe);
+        out.hit = u.hp < 1e6;
+        raidDash(u, [{ x: u.x, y: u.y + 60 }], true);
+        const hp = u.hp;
+        raidHurtUnit(u, 1000, foe);
+        out.missed = u.hp === hp;
+        run(0.2);
+        out.dashed = !u.rush && Math.abs(u.y - 1860) < 12 && foe.hp === foe.max;
+        u = as('Mage');
+        put(R.gobs[0], 20, 0, { pin: 9 });
+        u.held = R.t + 2;
+        const x = u.x;
+        use(u, 'blink');
+        out.free = !heldFast(u) && Math.hypot(u.x - x, u.y - 1800) > 60;
+        return out;
+      });
+      eq(r, { hit: true, missed: true, dashed: true, free: true }, 'charge, dash and snare');
+    }),
+
+  'arrows and grave hands can be put on any ground, empty or not': () =>
+    inBattle('placed', async game => {
+      const r = await game.evaluate(() =>
+        [
+          ['Archer', 'barrage'],
+          ['Necromancer', 'gravehands'],
+        ].map(([cls, id]) => {
+          const u = as(cls);
+          R.zones = [];
+          const a = raidAbilities(u).find(a => a.id === 'd:' + id),
+            why = raidCast(u, 'd:' + id, undefined, undefined, { x: 510, y: 1830 }),
+            [z] = R.zones || [];
+          return [a.ring.spot, a.ring.area > 0, why, z?.x, z?.y, R.zones?.length, u.hcd[id] > 0];
+        }),
+      );
+      eq(
+        r,
+        [
+          ['ground', true, '', 510, 1830, 1, true],
+          ['ground', true, '', 510, 1830, 1, true],
+        ],
+        'where they lie',
+      );
+    }),
+
+  'no two skills share a name': () =>
+    withGame({ seed: 'names' }, async game => {
+      const twice = await game.evaluate(() => {
+        const all = [
+          ...Object.values(DPS_SKILLS).map(k => k.n),
+          ...Object.values(HEAL_SKILLS).map(k => k.n),
+          ...Object.values(MAGE_SPELLS)
+            .flat()
+            .map(k => k.n),
+          ...Object.values(SKILLS)
+            .flat()
+            .map(k => (typeof k === 'string' ? k : k.n || k[0])),
+        ];
+        return [all.length > 40, all.filter((n, i) => all.indexOf(n) !== i)];
+      });
+      eq(twice, [true, []], 'names used twice');
+    }),
+
   'champions playing by themselves use every skill of their class': () =>
     withGame({ seed: 'selfcast' }, async game => {
       const r = await game.evaluate(party => {
@@ -394,6 +466,7 @@ module.exports = {
           bench: [{ name: 'Ed', role: 'damage', cls: 'Necromancer', dskills: ['volley'] }],
         });
         const s = relearn(old()),
+          left = s.champs[2].dskills.filter(id => !skillsOf('Mage').includes(id)),
           again = relearn(old()),
           all = [...s.champs, ...s.bench],
           [ann, bo, cy] = s.champs,
@@ -402,8 +475,9 @@ module.exports = {
         const kept = JSON.stringify(s);
         relearn(s);
         return {
+          left,
           own: all
-            .filter(c => c.dskills)
+            .filter(c => c.dskills && c !== cy)
             .every(c => c.dskills.every(id => skillsOf(c.cls).includes(id))),
           twice: all.some(c => c.dskills && new Set(c.dskills).size < c.dskills.length),
           kept: [ann.dskills.includes('whirl'), bo.dskills.includes('bleed')],
@@ -418,7 +492,15 @@ module.exports = {
         [true, false, [true, true], true, true],
         'only their class’s own, none twice, what stays stays, the same dice, never again',
       );
-      eq(r.many, [2, 2, 2], 'a mage has only two of their own to learn');
-      ok(r.told.length >= 5 && r.told.some(x => !x[2]), 'everyone told: ' + JSON.stringify(r.told));
+      eq(r.many, [2, 2, 3], 'nobody ends with fewer');
+      eq(
+        r.left,
+        ['barrage'],
+        'a mage has two of their own to learn: with those, they keep the third',
+      );
+      ok(
+        r.told.length === 5 && r.told.every(x => x[2]),
+        'every trade told: ' + JSON.stringify(r.told),
+      );
     }),
 };

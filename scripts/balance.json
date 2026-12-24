@@ -1,104 +1,104 @@
 {
   "1:1": {
-    "wins": 0.8,
-    "deaths": 0.75,
-    "secs": 270,
-    "cleared": 0.95
+    "wins": 0.55,
+    "deaths": 1.45,
+    "secs": 250,
+    "cleared": 0.88
   },
   "1:2": {
     "wins": 1,
     "deaths": 0,
-    "secs": 171,
+    "secs": 165,
     "cleared": 1
   },
   "1:3": {
     "wins": 1,
     "deaths": 0,
-    "secs": 119,
+    "secs": 123,
     "cleared": 1
   },
   "1:1:Archer:person": {
     "wins": 0.9,
-    "deaths": 0.45,
-    "secs": 454,
-    "cleared": 0.98
+    "deaths": 0.35,
+    "secs": 455,
+    "cleared": 0.99
   },
   "1:1:Archer:careless": {
-    "wins": 0.65,
-    "deaths": 1.35,
-    "secs": 475,
-    "cleared": 0.95
+    "wins": 0.8,
+    "deaths": 1,
+    "secs": 486,
+    "cleared": 0.98
   },
   "1:1:Assassin:person": {
     "wins": 0.9,
-    "deaths": 0.35,
-    "secs": 449,
-    "cleared": 0.96
+    "deaths": 0.65,
+    "secs": 463,
+    "cleared": 0.98
   },
   "1:1:Assassin:careless": {
-    "wins": 0.55,
-    "deaths": 1.5,
-    "secs": 485,
-    "cleared": 0.89
+    "wins": 0.6,
+    "deaths": 1.55,
+    "secs": 469,
+    "cleared": 0.86
   },
   "1:1:Brawler:person": {
-    "wins": 0.8,
-    "deaths": 0.75,
-    "secs": 494,
-    "cleared": 0.97
+    "wins": 0.65,
+    "deaths": 1.4,
+    "secs": 519,
+    "cleared": 0.95
   },
   "1:1:Brawler:careless": {
-    "wins": 0.7,
-    "deaths": 1.5,
-    "secs": 572,
-    "cleared": 0.93
+    "wins": 0.6,
+    "deaths": 1.8,
+    "secs": 576,
+    "cleared": 0.95
   },
   "1:1:Mage:person": {
     "wins": 1,
-    "deaths": 0.15,
-    "secs": 402,
+    "deaths": 0,
+    "secs": 401,
     "cleared": 1
   },
   "1:1:Mage:careless": {
-    "wins": 0.9,
-    "deaths": 0.5,
-    "secs": 379,
-    "cleared": 0.99
-  },
-  "1:1:Necromancer:person": {
     "wins": 1,
-    "deaths": 0.05,
-    "secs": 424,
+    "deaths": 0.45,
+    "secs": 401,
     "cleared": 1
   },
-  "1:1:Necromancer:careless": {
-    "wins": 0.9,
-    "deaths": 0.7,
-    "secs": 430,
+  "1:1:Necromancer:person": {
+    "wins": 0.95,
+    "deaths": 0.35,
+    "secs": 423,
     "cleared": 0.99
   },
+  "1:1:Necromancer:careless": {
+    "wins": 1,
+    "deaths": 0.3,
+    "secs": 419,
+    "cleared": 1
+  },
   "1:1:enhancer:person": {
-    "wins": 0.4,
-    "deaths": 1.85,
-    "secs": 490,
-    "cleared": 0.77
+    "wins": 0.55,
+    "deaths": 1.45,
+    "secs": 528,
+    "cleared": 0.8
   },
   "1:1:enhancer:careless": {
-    "wins": 0.45,
-    "deaths": 1.65,
-    "secs": 529,
-    "cleared": 0.78
+    "wins": 0.35,
+    "deaths": 1.95,
+    "secs": 499,
+    "cleared": 0.81
   },
   "1:1:sabotager:person": {
-    "wins": 0.6,
-    "deaths": 1.25,
-    "secs": 553,
+    "wins": 0.7,
+    "deaths": 1.15,
+    "secs": 578,
     "cleared": 0.89
   },
   "1:1:sabotager:careless": {
-    "wins": 0.35,
-    "deaths": 1.95,
-    "secs": 540,
-    "cleared": 0.83
+    "wins": 0.25,
+    "deaths": 2.35,
+    "secs": 542,
+    "cleared": 0.79
   }
 }

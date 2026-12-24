@@ -117,12 +117,16 @@ interface Champion {
   model?: string;
   /** a mage's element */
   el?: string;
-  /** enhancer or sabotager skill */
+  /** the first of an enhancer's or a sabotager's skills, until addCls (js/units.js) makes sskills of it */
   skill?: string;
+  /** an enhancer's or a sabotager's skills */
+  sskills?: string[];
   /** healer spells */
   heals?: string[];
   /** damage dealer skills */
   dskills?: string[];
+  /** what a tank has learned (TANK_SKILLS) */
+  tskills?: string[];
   /** skill levels by skill */
   sk?: Record<string, number>;
   /** the player's hero */
@@ -421,7 +425,7 @@ interface Save {
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
   slain?: ({ n: string } & Death)[];
   /** skills an upgrade swapped, until the player is told (js/relearn.js) */
-  relearned?: { n: string; was: string; now?: string }[];
+  relearned?: { n: string; was: string; now: string }[];
   legendNew?: boolean;
   /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;

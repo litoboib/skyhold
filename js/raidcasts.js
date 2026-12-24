@@ -12,6 +12,7 @@ import { emit } from './hooks.js';
 import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
 import {
+  armorOf,
   dangerZones,
   raidBuffMul,
   raidHurtGob,
@@ -21,8 +22,10 @@ import {
   raidToast,
   wider,
 } from './raidfight.js';
+import { ownTrick } from './goblintricks.js';
 import { feeble } from './classskills.js';
 import { dClear, delveShown, dWalk } from './delve.js';
+import { silenced } from './supportskills.js';
 
 // ---------- who the player leads ----------
 /** Whether the player steers champion u: the one picked, else (exploring) the party's leader. Nobody,
@@ -35,8 +38,8 @@ export const castsAlone = u => !u.manual && (SET.lead === 'self' || !byHand(u));
 /** Tells the player something new, once ever on this phone: id: its line in text.js. */
 export function teach(id) {
   if (R.auto || R.mist?.auto || SET.taught?.[id]) return;
-  // (One lesson at a time: this one waits for its next chance.)
-  if (R.msgT > 0 && R.msg === R.lesson) return;
+  // (One lesson at a time, and none over the news that the leader fell: it waits for its next chance.)
+  if (R.msgT > 0 && (R.msg === R.lesson || R.msg === R.fellMsg)) return;
   SET.taught = { ...SET.taught, [id]: 1 };
   saveSet();
   raidToast((R.lesson = t(id)));
@@ -60,8 +63,10 @@ export function stepOut(u, dt) {
   }
   const z = zones.find(z => rdist(u, z) < z.radius);
   if (!z) return !!u.out && zones.includes(u.out);
-  const C = RAID.circle;
-  if (u.wary?.z !== z) u.wary = { z, at: R.t + C.late[0] + rand() * C.late[1] };
+  // (An archer's line is a row of circles, seen once: js/goblintricks.js.)
+  const C = RAID.circle,
+    seen = z.line || z;
+  if (u.wary?.z !== seen) u.wary = { z: seen, at: R.t + C.late[0] + rand() * C.late[1] };
   if (R.t < u.wary.at) return false;
   const p = wayOut(u, z, zones);
   if (!p) return false;
@@ -132,7 +137,7 @@ export function raidBash(u, force) {
     // (A captain loses the heavy blow it was winding up. A lit fuse burns on.)
     if (!g.fuse) g.windup = null;
   }
-  raidHurtGob(g, Math.max(1, u.atk * B.pow * raidBuffMul() * RAID.heroDmg - g.def), u, 'crit');
+  raidHurtGob(g, Math.max(1, u.atk * B.pow * raidBuffMul() * RAID.heroDmg - armorOf(g)), u, 'crit');
   R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 20, t: 0.4, col: '#ffe9a8' });
   u.tag = t('raid.ab.bash');
   u.tagT = 0.8;
@@ -160,7 +165,7 @@ export function trickStep(g, alive, dt) {
   const dazed = g.daze > 0;
   g.daze = Math.max(0, (g.daze || 0) - dt);
   if (g.fuse) return burn(g, alive, dt, dazed);
-  if (dazed) return true;
+  if (ownTrick(g, dt, dazed) || dazed) return true;
   if (g.cast) {
     if (R.t >= g.cast.end) sung(g);
     return true;
@@ -176,7 +181,7 @@ export function trickStep(g, alive, dt) {
   }
   if (trick === 'chant') {
     g.chantAt ??= R.t + RAID.chant.first;
-    if (R.t < g.chantAt || !choir(g).length) return false;
+    if (R.t < g.chantAt || silenced() || !choir(g).length) return false;
     g.cast = { from: R.t, end: R.t + RAID.chant.time };
     if (!R.auto) emit('sound', 'chant');
     teach('raid.teach.chant');
