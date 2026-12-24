@@ -369,10 +369,10 @@ module.exports = {
       );
       ok(circles.length > 1 && circles.every(Boolean), 'four circles for everyone: ' + circles);
     }),
-  "each healer's, fighter's and mage's skill has a picture of its own on its skill circle": () =>
+  'every skill has a picture of its own on its skill circle': () =>
     withPage(async page => {
       await newGame(page);
-      const [spells, pictures] = await page.evaluate(() => {
+      const [spells, pictures] = await page.evaluate(async () => {
         startDungeon(1);
         R.speed = 0;
         const u = R.units[0],
@@ -393,8 +393,20 @@ module.exports = {
           u.c.el = el;
           look();
         }
+        for (const role of ['enhancer', 'sabotager'])
+          for (const skill of SKILLS[role]) {
+            Object.assign(u.c, { role, skill });
+            look();
+          }
+        u.c.role = 'tank';
+        look();
+        // (a drawing with a slip in it does not load, and this stops with an error)
+        for (const src of pics) await Object.assign(new Image(), { src }).decode();
+        // Those from the tables, the healer's Shield Bubble and the tank's three.
         return [
-          Object.keys({ ...HEAL_SKILLS, ...DPS_SKILLS }).length +
+          4 +
+            Object.values(SKILLS).flat().length +
+            Object.keys({ ...HEAL_SKILLS, ...DPS_SKILLS }).length +
             Object.values(MAGE_SPELLS).flat().length,
           new Set(pics).size,
         ];

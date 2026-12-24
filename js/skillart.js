@@ -1,6 +1,6 @@
 // Pictures of the skills for the skill circles and the Skills page, drawn as small SVGs in the style
-// of the gear's (js/itemart.js): the healing spells, the damage dealers' skills and the mages'
-// spells (js/skills.js), told apart by shape as much as by colour. Stand-ins until painted icons
+// of the gear's (js/itemart.js): the healing spells, the damage dealers' skills, the mages' spells
+// and the enhancers' and sabotagers' skills (js/skills.js) and the tank's own, told apart by shape as much as by colour. Stand-ins until painted icons
 // come: skillPic() is the one place to swap them.
 import { fold, gem, p, shine, svgPic } from './itemart.js';
 
@@ -26,7 +26,8 @@ const BOOT = 'M24 6h18v28c4 5 16 6 17 14v8H24z';
 const HOOD = 'M32 4C16 6 10 20 11 34L6 60h52l-5-26C54 20 48 6 32 4z';
 
 // By the ability's id on the wheel (raidAbilities, js/raidorders.js): h: a healing spell, d: a
-// damage dealer's skill, m: a mage's spell. Each in a box 64 by 64, with the two or three stuffs it is made of (STUFF in itemart.js).
+// damage dealer's skill, m: a mage's spell, s: an enhancer's or a sabotager's; t:, c: and w: are the
+// tank's, b: the healer's Shield Bubble. Each in a box 64 by 64, with the two or three stuffs it is made of (STUFF in itemart.js).
 /** @type {Record<string, [string[], () => string]>} */
 const DRAW = {
   // Mending Light: a heart with a cross of light on it.
@@ -350,6 +351,175 @@ const DRAW = {
       at(15, 24, 0, 0.62)(p(BOLT)) +
       p('M14 36a12 12 0 0 1-1-24C17 0 36-2 42 9C54 6 63 14 62 24C61 32 56 36 50 36z', 'b') +
       shine('M10 20c1-3 3-5 6-5M20 9c4-4 9-5 13-3', 2.4),
+  ],
+  // The tank. Taunt: a war horn, blown.
+  't:taunt': [
+    ['bone', 'gold', 'leather'],
+    () =>
+      p('M4 50C22 54 34 42 36 10L58 22C54 50 28 66 4 58z') +
+      p('M34 8L60 22l-3 7L33 16z', 'b') +
+      p('M17 49l8-4 4 11-9 3z', 'b') +
+      p('M2 47h6v14H2z', 'b') +
+      shine('M27 42c7-6 11-13 12-20', 2.4) +
+      band('M6 14l12 7M20 3l5 10M4 30l10 1', 3, 'b'),
+  ],
+  // Sweeping Slash: the bright half circle the blade leaves.
+  'c:sweep': [
+    ['steel', 'gold', 'leather'],
+    () =>
+      p('M2 44A30 32 0 0 1 62 44L46 40A15 16 0 0 0 18 40z', '#d2ec62') +
+      `<path d="M7 36A26 28 0 0 1 52 26" fill="none" stroke="#fbffd8" stroke-width="3" stroke-linecap="round"/>` +
+      at(
+        30,
+        58,
+        38,
+      )(
+        p('M-5 -12V-46l5-9 5 9v34z') +
+          fold('M0 -48v34') +
+          p('M-11 -12h22v5h-22z', 'b') +
+          p('M-3 -7h6v10h-6z', 'c'),
+      ),
+  ],
+  // Shield Wall: three tower shields side by side.
+  'w:wall': [
+    ['steel', 'water', 'gold'],
+    () => {
+      const one = p('M-13 -24h26v34L0 24l-13-14z') + p('M-8 -19h16V7L0 16l-8-9z', 'b');
+      return (
+        at(15, 28, 0, 0.9)(one) +
+        at(49, 28, 0, 0.9)(one) +
+        at(32, 34, 0, 1.12)(one + p('M-3 -14h6v8h5v6h-5v9h-6v-9h-5v-6h5z', 'c'))
+      );
+    },
+  ],
+  // The healer's Shield Bubble: someone safe inside it.
+  'b:bubble': [
+    ['water', 'ice'],
+    () =>
+      p('M32 3a29 29 0 1 1 0 58a29 29 0 1 1 0-58z') +
+      p(
+        'M32 14a8 8 0 1 1 0 16a8 8 0 1 1 0-16zM18 50c0-12 6-18 14-18s14 6 14 18c-8 5-20 5-28 0z',
+        'b',
+      ) +
+      shine('M9 28C11 18 17 12 25 9', 3.6),
+  ],
+  // The enhancers. Vigor: a heart with a shield round it.
+  's:Vigor': [
+    ['blood', 'water'],
+    () =>
+      p('M32 2C42 8 52 9 60 9C60 34 52 52 32 62C12 52 4 34 4 9C12 9 22 8 32 2z', 'b') +
+      at(11, 12, 0, 0.66)(p(HEART) + shine('M14 26c0-6 4-9 8-9', 3.4)),
+  ],
+  // Fury: a blade on fire.
+  's:Fury': [
+    ['fire', 'steel', 'gold'],
+    () =>
+      at(-3, -1, 0, 1.08)(p(FLAME)) +
+      p('M27 46V20l5-10 5 10v26z', 'b') +
+      fold('M32 14v30') +
+      p('M20 46h24v5H20z', 'c') +
+      p('M29 51h6v11h-6z', '#5a351c'),
+  ],
+  // Haste: a bolt with wings.
+  's:Haste': [
+    ['light', 'silver'],
+    () => {
+      const wing = p(
+        'M28 40C14 42 4 32 2 12C8 18 14 20 18 20C12 14 12 10 12 6C18 14 26 18 30 26z',
+        'b',
+      );
+      return wing + `<g transform="matrix(-1 0 0 1 64 0)">${wing}</g>` + at(7, 6, 0, 0.82)(p(BOLT));
+    },
+  ],
+  // Ward: a shield with a cross.
+  's:Ward': [
+    ['water', 'silver'],
+    () =>
+      p('M32 2C42 8 52 9 60 9C60 34 52 52 32 62C12 52 4 34 4 9C12 9 22 8 32 2z', 'b') +
+      p('M32 9C40 13 47 15 53 15C52 34 46 47 32 55C18 47 12 34 11 15C17 15 24 13 32 9z') +
+      p('M28 16h8v10h10v8H36v13h-8V34H18v-8h10z', 'b'),
+  ],
+  // Focus: an eye that misses nothing.
+  's:Focus': [
+    ['light', 'bone', 'gold'],
+    () =>
+      p('M2 32C14 12 50 12 62 32C50 52 14 52 2 32z', 'b') +
+      p('M32 18a14 14 0 1 1 0 28a14 14 0 1 1 0-28z') +
+      p('M32 25a7 7 0 1 1 0 14a7 7 0 1 1 0-14z', '#1c1208') +
+      band('M32 3v9M32 52v9M10 8l5 7M54 8l-5 7M10 56l5-7M54 56l-5-7', 3, 'c'),
+  ],
+  // Edge: a gleaming blade.
+  's:Edge': [
+    ['steel', 'light', 'leather'],
+    () =>
+      at(
+        14,
+        52,
+        45,
+      )(
+        p('M-6 -12V-44l6-12 6 12v32z') +
+          fold('M0 -48v34') +
+          shine('M-3 -42v28', 2) +
+          p('M-12 -12h24v5h-24z', 'b') +
+          p('M-3 -7h6v12h-6z', 'c'),
+      ) +
+      [
+        [17, 15, 1],
+        [50, 45, 0.7],
+      ]
+        .map(([x, y, z]) => at(x, y, 0, z)(p('M0 -14L3 -3 14 0 3 3 0 14 -3 3 -14 0 -3 -3z', 'b')))
+        .join(''),
+  ],
+  // Pierce: an arrow right through a breastplate's steel.
+  's:Pierce': [
+    ['stone', 'light', 'wood'],
+    () =>
+      p('M36 6C44 11 52 12 58 12C58 34 52 48 36 57C20 48 14 34 14 12C20 12 28 11 36 6z') +
+      shine('M20 17c1 14 4 22 9 28', 2.4) +
+      p('M34 22l5 6 8-2-3 8 5 6-8 0-4 8-5-6-9 1 4-8-4-7 8 1z', '#120c08') +
+      p('M2 57l32-26 4 4L6 62z', 'c') +
+      p('M62 6L56 28 41 13z', 'b') +
+      p('M34 31l14-13 4 4-14 13z', 'c'),
+  ],
+  // The sabotagers. Slow: sand running down.
+  's:Slow': [
+    ['ice', 'light', 'wood'],
+    () =>
+      p('M14 8h36c0 14-6 18-14 24c8 6 14 10 14 24H14c0-14 6-18 14-24C20 26 14 22 14 8z') +
+      p('M20 18h24c-2 5-7 8-12 12c-5-4-10-7-12-12zM18 54c1-7 8-9 14-13c6 4 13 6 14 13z', 'b') +
+      p('M9 2h46v8H9zM9 54h46v8H9z', 'c'),
+  ],
+  // Hex: a sword broken by dark magic.
+  's:Hex': [
+    ['steel', 'shadow', 'gold'],
+    () =>
+      p('M32 4a28 28 0 1 1 0 56a28 28 0 1 1 0-56z', 'b') +
+      at(
+        17,
+        49,
+        45,
+      )(
+        p('M-6 -10V-24l5 5 3-6 4 4v11z') + p('M-11 -10h22v5h-22z', 'c') + p('M-3 -5h6v10h-6z', 'c'),
+      ) +
+      at(26, 40, 52)(p('M-6 -14l5 4 3-6 4 4V-32l-6-12-6 12z')),
+  ],
+  // Silence: words struck out.
+  's:Silence': [
+    ['bone', 'blood'],
+    () =>
+      p('M10 6h44a7 7 0 0 1 7 7v24a7 7 0 0 1-7 7H32L16 58V44h-6a7 7 0 0 1-7-7V13a7 7 0 0 1 7-7z') +
+      fold('M14 18h34M14 26h36M14 34h22', 3) +
+      p('M54 1l7 7L10 59l-7-7z', 'b'),
+  ],
+  // Wither: a flower gone over.
+  's:Wither': [
+    ['shadow', 'wood', 'leather'],
+    () =>
+      band('M28 60C30 40 22 24 34 14C40 9 47 12 49 20', 4.5, 'b') +
+      p('M28 46C16 48 8 42 6 32C18 32 26 36 28 46z', 'c') +
+      p('M49 17c8 1 12 6 11 14l-5 12-4-8-5 11-4-11-6 6c-2-12 3-23 13-24z') +
+      p('M42 18c4-5 11-5 15 0l-3 6H45z', 'b') +
+      p('M8 58c2-6 10-7 13-1c-3 5-10 6-13 1zM42 57c3-6 11-6 14 0c-4 5-11 5-14 0z'),
   ],
 };
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
