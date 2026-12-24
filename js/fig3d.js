@@ -347,6 +347,29 @@ export const figFaceOf = (/** @type {string} */ name, /** @type {any} */ who, la
       },
     };
   });
+// ---------- before a battle ----------
+// A picture drawn in the first seconds of a battle holds it up for that long. So the page it is
+// entered from has the party's drawn while the player reads it, one at a time, and the battle finds
+// them kept. (Any that are not done by then it draws itself: nextFace in js/raidparty.js.)
+const AHEAD = 120; // ms from one picture to the next, for the page to answer a tap
+let ahead = 0;
+/**
+ * Draws what a battle shows of these champions, while still() says that the page is there: a
+ * picture of each, and one of the first one's face close up. Without the 3D art at hand, nothing.
+ * @param {Champion[]} team @param {() => boolean} still
+ */
+export function figAhead(team, still) {
+  clearTimeout(ahead);
+  if (!T3?.ready || !team.length) return;
+  const todo = team.filter(c => !pics.has(figKey(c))).map(c => () => void figPic(c));
+  if (!pics.has('face|' + figKey(team[0]))) todo.push(() => void figFace(team[0]));
+  const next = () => {
+    if (!still()) return;
+    todo.shift()?.();
+    if (todo.length) ahead = window.setTimeout(next, AHEAD);
+  };
+  ahead = window.setTimeout(next, AHEAD);
+}
 // Shows champion c's live figure in host (an element sized by the page), idling; a finger
 // turns it. Gives false (and shows nothing) without 3D or before the art has loaded.
 export function figMount(/** @type {HTMLElement} */ host, /** @type {Champion} */ c) {

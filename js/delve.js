@@ -454,11 +454,11 @@ export function delveInit() {
     R.msgT = 6;
   }
 }
-// The champion you walk as in town leads the party, if they came along; else the tank.
-export function delveLeadPick() {
-  const al = raidAlive();
-  return al.find(u => u.name === S.walker) || al.find(u => u.beh === 'tank') || al[0] || R.units[0];
-}
+// The champion you walk as in town leads the party, if they came along; else the tank. (list: of
+// champions, or of those in a battle.)
+export const leaderOf = list =>
+  list.find(u => u.name === S.walker) || list.find(u => (u.beh || u.role) === 'tank') || list[0];
+export const delveLeadPick = () => leaderOf(raidAlive()) || R.units[0];
 
 // Someone living always leads.
 export function delveLead() {
