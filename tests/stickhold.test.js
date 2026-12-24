@@ -505,4 +505,39 @@ module.exports = {
       await page.waitForFunction(() => !R);
       await touch('touchEnd', thumb);
     }),
+  'a potion is chosen and drunk while the other thumb walks': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      await page.evaluate(() => {
+        const c = R.lead.c;
+        c.inv = Array(10).fill(null);
+        c.inv[0] = { k: 'potionS', q: 2 };
+        c.inv[1] = { k: 'potion', q: 2 };
+        R.lead.hp = 5;
+        raidHud(true);
+      });
+      const { touch, middle, thumb } = await fingers(page),
+        tap = async q => {
+          const at = [...(await middle(q)), 1];
+          await touch('touchStart', thumb, at);
+          await touch('touchEnd', at);
+        },
+        left = () => page.evaluate(() => R.lead.c.inv.slice(0, 2).map(it => it?.q || 0));
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      await tap('.rwb.pot[data-rb]');
+      await page.waitForFunction(() => R.lead.c.inv[0].q === 1, null, { timeout: LONG });
+      await tap('.potx');
+      await tap('[data-pot=potion]');
+      eq(await left(), [1, 2], 'choosing drinks nothing');
+      await page.evaluate(() => {
+        R.lead.hp = 5;
+        R.lead.bagCd = 0;
+      });
+      await tap('.rwb.pot[data-rb]');
+      await page.waitForFunction(() => R.lead.c.inv[1].q === 1, null, { timeout: LONG });
+      ok(await page.evaluate(() => !!R.dest), 'the walk was never broken off');
+      await touch('touchEnd', thumb);
+    }),
 };

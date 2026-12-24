@@ -30,6 +30,11 @@ export const UI = {
   stashPage: 0,
   /** how many potions to pack at once (js/invview.js) */
   potions: 1,
+  /** ...and which (a POTION key) */
+  potion: 'potion',
+  /** the potion picked at the Apothecary ('' for none) and how many (js/brewview.js) */
+  brew: '',
+  brewN: 1,
   imsg: '',
   /** why the last swap into the party was refused */
   swmsg: '',
