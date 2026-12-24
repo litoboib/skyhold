@@ -154,6 +154,9 @@ function sheet(art, colours) {
         `.pc-${name}{background-image:${url(l, colours.light)},${url(l, colours.dark)}}`,
     )
     .join('\n');
+  // (Two that the game's own style sheets write: css/looks/pictos.css.)
+  for (const name of ['steps', 'sparkle'])
+    style.textContent += `:root{--pic-${name}:${url(art[name], colours.light)}}`;
   document.head.append(style);
 }
 

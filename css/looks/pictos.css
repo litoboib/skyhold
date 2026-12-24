@@ -1,8 +1,105 @@
 /* The drawn pictures over the menus' emoji (js/pictos.js). The emoji stays where it was, see-through,
-   so nothing moves; its picture lies behind it. Each picture comes in two tones: --lit is the size of
-   the one for dark ground, --ink of the one for pale ground; one of them is always 0 0 (not drawn).
+   so nothing moves; its picture lies behind it. Each picture comes in two tones, one for dark ground
+   and one for pale; --pc-lit and --pc-ink are their sizes, and one of the two is always 0 0 (not drawn).
    A place that is pale on a dark screen (or the other way round) says so here. Source only. */
-:root {
-  --lit: 0 0;
-  --ink: contain;
+pic-t {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  background: 50% 50% no-repeat;
+  background-size: var(--pc-lit), var(--pc-ink);
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+/* A sign narrower than an emoji: its picture may reach over the sides (nothing moves for it). */
+pic-t.slim {
+  padding-inline: 0.2em;
+  margin-inline: -0.2em;
+}
+/* Stars in a row are one element with as many pictures. */
+pic-t.row {
+  background-repeat: repeat-x;
+  background-position: 0 50%;
+  background-size: var(--pc-row-lit, calc(100% / var(--n)) auto), var(--pc-row-ink, 0 0);
+}
+/* Today's look: pages are pale; what lies over the town, the battles and the dialogs are dark. */
+:root,
+#rres,
+#rmapb,
+#ibuild.on {
+  --pc-lit: 0 0;
+  --pc-ink: contain;
+}
+[data-look],
+[data-look] :is(#rres, #rmapb),
+#lobby,
+#raid,
+#inside,
+#journal,
+#taxdlg,
+#tripdlg,
+#tripchip,
+#stashv,
+.bb,
+.cback,
+.ccard,
+.chero .cstat,
+.cta,
+.hc,
+.hcard,
+.ip,
+.jail,
+.manyRow button,
+.mistOffer,
+.mpanel,
+.pb,
+.pwrap,
+#units.grid,
+.sbuy {
+  --pc-lit: contain;
+  --pc-ink: 0 0;
+}
+.rwrap > #rres:not(#_),
+.rwrap > #rmapb:not(#_) {
+  --pc-lit: var(--pc-over-lit, 0 0);
+  --pc-ink: var(--pc-over-ink, contain);
+}
+[data-look] {
+  --pc-over-lit: contain;
+  --pc-over-ink: 0 0;
+}
+/* Iron: the gold buttons are pale. */
+[data-look='iron'] :is(.cta, .pb, .sbuy, .many button, .itop button:not(#ibuild), footer .go) {
+  --pc-lit: 0 0;
+  --pc-ink: contain;
+}
+[data-look='iron'] :is(.cta, .pb, .sbuy, .many button):disabled {
+  --pc-lit: contain;
+  --pc-ink: 0 0;
+}
+/* Leather: pages of paper are pale, and the brass of what is chosen; the hide of buttons is not. */
+[data-look='leather']
+  :is(#fsay, .dt, .ch, .skc, .lgs div, .lgc, .hc2, .tw, .wish, .hm, .slots .sl, .gact, #rres > *),
+[data-look='leather'] :is(.chip, .stb button, .hop, .dtabs button, #ibuild).on,
+[data-look='leather'] :is(.plan-options, .mistChoices, #journal) button[aria-pressed='true'] {
+  --pc-lit: 0 0;
+  --pc-ink: contain;
+}
+[data-look='leather'] :is(.cta, .pb, .sbuy, .pwrap, .manyRow button, .chip:not(.on)) {
+  --pc-lit: contain;
+  --pc-ink: 0 0;
+}
+[data-look='leather'] .ch.empty:not(.on, #_),
+[data-look]:not([data-look='leather']) #ibuild.on {
+  --pc-lit: contain;
+  --pc-ink: 0 0;
+}
+/* The signs that the game's own style sheets write (footsteps under who leads, a find). */
+.rpm.lead .por::before,
+.wkr.found::after {
+  color: transparent;
+  background: var(--pic-steps) 50% 50% / contain no-repeat;
+}
+.wkr.found::after {
+  background-image: var(--pic-sparkle);
 }

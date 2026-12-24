@@ -18,39 +18,7 @@ const ROOT = path.resolve(__dirname, '..'),
   TEXT = +(process.env.TEXT || 1),
   WHOLE = !process.env.SIZE && !process.env.TEXT;
 
-// What is on each picture: the page is told to show it, in the game's own names.
-const go = (/** @type {string} */ tab, /** @type {object} */ more = {}) => [
-  ([tab, more]) => {
-    UI.view = 'game';
-    Object.assign(UI, { tab, msel: null, ugrid: true, utab: 'combat', ...more });
-    draw();
-  },
-  [tab, more],
-];
-const SCREENS = {
-  town: go('town'),
-  units: go('units'),
-  champion: go('units', { ugrid: false, usel: 0 }),
-  inventory: go('inv'),
-  party: go('party'),
-  store: go('store'),
-  inn: go('lodge'),
-  settings: [
-    () => {
-      UI.view = 'lobby'; // (where the gear is)
-      draw();
-      openSet(true);
-    },
-  ],
-  question: [
-    () => {
-      openSet(false);
-      Object.assign(UI, { view: 'game', tab: 'units', ugrid: true });
-      draw();
-      askDissolve([S.champs[1].name], () => {});
-    },
-  ],
-};
+const { setup, MAIN, MORE } = require('./lookscreens.js');
 
 async function shoot(browser, port, look) {
   const ctx = await browser.newContext({
