@@ -13,6 +13,23 @@ const WARM = [255, 172, 82],
 // small lights. A model whose glass has a colour nothing else on it has needs no
 // places, only `glass`.
 export const WINDOWS = {
+  barracks: {
+    f: [
+      [19, 47, 24.5, 55.5],
+      [60.5, 47, 66, 55.5],
+      [13.5, 18, 17, 27],
+      [60.5, 18, 63.5, 27],
+    ],
+    r: [
+      [39.5, 47, 48.5, 55.5],
+      [67, 47, 75.5, 55.5],
+    ],
+    b: [[33.5, 47, 39.5, 55.5]],
+    l: [
+      [26, 47, 34, 55.5],
+      [52.5, 47, 61.5, 55.5],
+    ],
+  },
   inn: {
     f: [
       [44.5, 64, 51, 71],

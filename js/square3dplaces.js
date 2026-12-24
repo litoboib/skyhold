@@ -8,7 +8,7 @@ import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { BUILT, STAKED, heightAt, placeDoor, placeSpots } from './stonebridge.js';
+import { BUILT, PORTAL, STAKED, heightAt, placeDoor, placeSpots } from './stonebridge.js';
 import { t3DrawnTex, t3Free } from './town3d.js';
 import { TPROPS, twPlaces } from './townwalk.js';
 import { nightAdd, nightDrop, paneMat } from './square3dnight.js';
@@ -198,6 +198,31 @@ function tradeFront(
       );
   }
 }
+function barracks(/** @type {any} */ model, /** @type {number} */ w, /** @type {number} */ d) {
+  const holder = new THREE.Group(),
+    house = model.clone(),
+    bounds = new THREE.Box3().setFromObject(house),
+    size = bounds.getSize(new THREE.Vector3()),
+    scale = Math.min(4.45 / size.x, (w + 0.7) / size.x, (d + 0.7) / size.z);
+  holder.name = 'town-barracks';
+  // Centre the whole building, including the lean-to, inside the existing solid.
+  house.scale.setScalar(scale);
+  house.position.set(
+    -(bounds.min.x + size.x / 2) * scale,
+    -bounds.min.y * scale,
+    -(bounds.min.z + size.z / 2) * scale,
+  );
+  holder.userData.panes = [];
+  house.traverse((/** @type {any} */ mesh) => {
+    if (!mesh.isMesh) return;
+    // Each lot fades independently and keeps its own window lights.
+    mesh.material = mesh.material.clone();
+    if (mesh.material.emissiveMap) holder.userData.panes.push(mesh.material);
+  });
+  holder.add(house);
+  return holder;
+}
+
 // A building on a lot until it has a model of its own: walls, a pitched roof in its colour, a
 // door and windows that light up at dusk (js/square3dnight.js). A wrecked one stands low and dark.
 function lotHouse(/** @type {string} */ k, /** @type {number} */ w, d, wrecked = false) {
@@ -415,10 +440,8 @@ function lotGround(
 }
 // The ring leans back so travellers can see through it from the high street camera.
 // Its stone, bronze and luminous inlays share geometry by material.
-function portal() {
-  const gate = new THREE.Group(),
-    frame = new THREE.Group(),
-    stone = [],
+function drawnRing(/** @type {any} */ frame) {
+  const stone = [],
     sigils = [];
   const bronze = 0xb5874a,
     basalt = 0x393642;
@@ -482,6 +505,21 @@ function portal() {
   );
   frame.rotation.x = -0.5;
   frame.position.y = 1.53;
+}
+
+function portal(/** @type {any} */ model) {
+  const gate = new THREE.Group(),
+    frame = new THREE.Group();
+  if (model) {
+    // The baked ring opens along +X. The gate itself is turned (PORTAL.turn).
+    const ring = model.clone();
+    ring.name = 'town-portal';
+    ring.rotation.y = -Math.PI / 2;
+    ring.scale.setScalar(3.2);
+    ring.position.y = 0.44575 * 3.2;
+    gate.add(ring);
+    frame.position.set(0, (0.44575 + 0.035) * 3.2, -0.014 * 3.2);
+  } else drawnRing(frame);
   gate.add(frame);
   // Bake spiral filaments once per gate, keeping their motion independent of play.
   const vortex = t3DrawnTex(256, 256, g => {
@@ -511,7 +549,7 @@ function portal() {
     }
   });
   const glow = new THREE.Mesh(
-    new THREE.CircleGeometry(1.04, 48),
+    new THREE.CircleGeometry(model ? 0.267 * 3.2 : 1.04, 48),
     new THREE.MeshBasicMaterial({ map: vortex, side: THREE.DoubleSide, transparent: true }),
   );
   frame.add(glow);
@@ -578,7 +616,7 @@ const sigNow = () =>
  * frame). Fills BUILT (js/stonebridge.js) with what stands on the lots, for walking.
  */
 export function sbPlaces(/** @type {any} */ scene) {
-  const sig = sigNow();
+  const sig = sigNow() + Number(!!scene.userData.portal) + Number(!!scene.userData.barracks);
   if (SBP.group && SBP.sig === sig && SBP.group.parent === scene) return;
   if (SBP.group) {
     SBP.group.parent?.remove(SBP.group);
@@ -610,8 +648,8 @@ export function sbPlaces(/** @type {any} */ scene) {
     }
     if (q.key === 'portal') {
       const [x, z] = spot.at,
-        turn = Math.atan2(-x, -z),
-        o = portal(),
+        turn = Math.atan2(-x, -z) + PORTAL.turn,
+        o = portal(scene.userData.portal),
         y = heightAt(x, z);
       o.position.set(x, y, z);
       o.rotation.y = turn;
@@ -657,7 +695,8 @@ export function sbPlaces(/** @type {any} */ scene) {
       const wrecked = q.p.hp <= 0,
         hw = w - 1.4,
         hd = d - 1.4,
-        o = lotHouse(q.p.k, hw, hd, wrecked);
+        model = !wrecked && q.p.k === 'barracks' && scene.userData.barracks,
+        o = model ? barracks(model, hw, hd) : lotHouse(q.p.k, hw, hd, wrecked);
       o.position.set(x, y, z);
       o.rotation.y = turn;
       g.add(o);

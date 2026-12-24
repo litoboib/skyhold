@@ -54,6 +54,15 @@ export const SQV = { speed: 4.5, start: [0, 11], wait: 20000, shade: 28 };
 // they greet with when your champion comes within greet units.
 export const KEEPERS = [
   {
+    model: 'npc-guild-master',
+    brightness: 2.25,
+    at: 'explorers-guild',
+    spot: [-0.44, 1.13],
+    idle: 'idle',
+    hello: 'agree',
+    greet: 4,
+  },
+  {
     model: 'npc-blacksmith',
     at: 'blacksmith',
     spot: [-0.3, 0.72],
@@ -905,11 +914,12 @@ function sqFig() {
 // Downloads the owner's models (where there are any) and puts each in all its places.
 function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
   const names = Object.keys(byKind).filter(n => townUrl(n)),
+    fixtures = ['portal', 'barracks'].filter(n => townUrl(n)),
     keepers = KEEPERS.filter(k => townUrl(k.model) && byKind[k.at]);
-  SQ.loading = names.length + keepers.length;
+  SQ.loading = names.length + keepers.length + fixtures.length;
   SQ.loaded = 0;
   sqLoadShow();
-  if (!names.length) return;
+  if (!SQ.loading) return;
   const loader = new THREE.GLTFLoader();
   loader.setMeshoptDecoder(THREE.MeshoptDecoder);
   // Pictures through image elements, as for the champions' models (js/town3d.js).
@@ -937,9 +947,10 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         ),
       new Promise(ok => setTimeout(ok, SQV.wait)),
     ]).then(done);
-  for (const name of names)
+  for (const name of [...names, ...fixtures])
     fetchIn(name, g => {
-      const tint = PLACES.models[name].tint;
+      const fixture = fixtures.includes(name);
+      const tint = fixture ? 1 : PLACES.models[name].tint;
       g.scene.traverse(o => {
         if (!o.isMesh) return;
         const { map, emissiveMap } = o.material;
@@ -953,6 +964,12 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         }
         o.castShadow = o.receiveShadow = true;
       });
+      // The portal and building lots are rebuilt together when a plot changes.
+      if (fixture) {
+        scene.userData[name] = g.scene;
+        sbPlaces(scene);
+        return;
+      }
       const placed = [];
       for (const m of byKind[name]) {
         const o = g.scene.clone();
@@ -998,6 +1015,7 @@ function sqKeeper(
   o.traverse((/** @type {any} */ p) => {
     if (!p.isMesh) return;
     p.material = new THREE.MeshLambertMaterial({ map: p.material.map });
+    p.material.color.setScalar(k.brightness ?? 1);
     p.castShadow = p.receiveShadow = true;
     p.frustumCulled = false;
   });
