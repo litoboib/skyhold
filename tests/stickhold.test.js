@@ -413,4 +413,34 @@ module.exports = {
       await page.tap('#rinfo');
       await page.waitForFunction(() => byId('rinfo').hidden);
     }),
+  'opening the pack puts the stick away, though the thumb stays down': () =>
+    withPage(phone, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        summon();
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        R.mist.hunt = R.mist.rollAt = 1e9;
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        byItself(R, false);
+      });
+      const { touch, middle, thumb } = await fingers(page),
+        stick = () =>
+          page.evaluate(() => !!document.querySelector('.stick')?.getClientRects().length);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      ok(await stick(), 'the stick shows');
+      const pack = [...(await middle('#rpack')), 1];
+      await touch('touchStart', thumb, pack);
+      await touch('touchEnd', pack);
+      await page.waitForFunction(() => packIsOpen());
+      await page.waitForFunction(() => document.querySelector('.stick').hidden, null, {
+        timeout: 10000,
+      });
+      await touch('touchEnd', thumb);
+      await page.tap('#rpackx');
+      await page.waitForFunction(() => !packIsOpen());
+    }),
 };
