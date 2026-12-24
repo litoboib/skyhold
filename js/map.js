@@ -546,6 +546,17 @@ export function act(a) {
   }
   draw();
 }
+// A tap this soon (ms) after paying for a building was the second of a double tap: under it is by
+// then a new button, with the next level and its price.
+const SOON = 500;
+let paid = -SOON;
+function tap(/** @type {string | undefined} */ a) {
+  if (a === 'build' || a === 'up' || a === 'repair') {
+    if (performance.now() - paid < SOON) return;
+    paid = performance.now();
+  }
+  act(a);
+}
 export function bindMap(el) {
   sbMapBind(el);
   el.querySelectorAll('[data-sel]').forEach(
@@ -565,7 +576,7 @@ export function bindMap(el) {
         draw();
       }),
   );
-  el.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => act(b.dataset.act)));
+  el.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => tap(b.dataset.act)));
   // Talking to a champion strolling on the map (js/wanderview.js).
   el.querySelectorAll('[data-mt]').forEach(
     b =>
