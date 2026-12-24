@@ -609,8 +609,11 @@ export function landPiece(
             s: 0.85 + ((a * 7 + i) % 1) * 0.3,
           });
       else if (k === K.stone) out.push({ k: 'menhir', x, y, a: b * 0.6, s: 0.9 + d * 0.35 });
-      else if (k === K.grass && a < 0.018)
+      else if (k === K.grass && a < 0.022)
         out.push({ k: 'pebble', x: x + b * 10, y: y + d * 10, a: e * 6, s: 0.5 + b * 0.9 });
+      // Young trees out in the open: low enough to step through.
+      else if (k === K.grass && a > 0.965)
+        out.push({ k: 'tree', x: x + b * 10, y: y + d * 10, a: e * 6, s: 0.22 + b * 0.24 });
     }
   return out;
 }

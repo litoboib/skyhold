@@ -276,8 +276,10 @@ export function miniDraw() {
     else g.fillRect(X(d.x) - len / 2, Y(d.y) - th / 2, len, th);
   }
   // Names of places the party has found.
+  // (Of a big land's many, only the great ones while the map is small: js/bigland.js.)
   for (const k of m.camps || [])
-    if (k.name && (seen(k) || k.far)) word(k.name, k.x, k.y - 34, 14, '#f3dfae');
+    if (k.name && (m.land && V.sc < 0.2 ? k.far : seen(k) || k.far))
+      word(k.name, k.x, k.y - 34, 14, '#f3dfae');
   for (const c of m.chests || []) {
     if (c.open || !seen(c) || out(c)) continue;
     g.fillStyle = MAP.chest;
