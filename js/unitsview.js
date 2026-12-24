@@ -166,7 +166,7 @@ export function synthHtml() {
     byN = n => u.find(y => y.c.name === n);
   UI.syF = UI.syF.filter(n => byN(n)?.loc === 'Reserve' && !isOut(n));
   const card = (y, a, on) =>
-    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1} · ✨${essOf(y.c)}</small></button>`;
+    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${t('walk.lv', { l: y.c.lv || 1 })} · ✨${essOf(y.c)}</small></button>`;
   let h = `<div class="sth"><h2 style="margin:0">${t('bld.synth')}</h2><button class="chip" id="syb">${t('wild.backToTown')}</button></div><p class="syp">${t('synth.about')}</p>${UI.sym ? `<div class="dt" style="margin:0 0 8px">${UI.sym}</div>` : ''}<p class="syp">${t('synth.have', { n: `<b>✨ ${Math.floor(S.res.essence || 0)}</b>` })}</p>`;
   // Never the hero: they are your main character.
   const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name) && !y.c.hero);
@@ -232,7 +232,7 @@ export function skillsHtml(c) {
     .map(k => {
       const h = (c.sk || {})[k] || 0,
         l = jLv(c, k);
-      return `<tr><td>${SKL[k].e} ${SKL[k].n}${bar(h, 24, l)}</td><td>Lv ${l}</td></tr>`;
+      return `<tr><td>${SKL[k].e} ${SKL[k].n}${bar(h, 24, l)}</td><td>${t('walk.lv', { l })}</td></tr>`;
     })
     .join('');
   const hs = (c.heals || []).filter(id => HEAL_SKILLS[id]);
@@ -261,7 +261,8 @@ export function skillsHtml(c) {
     c.role === 'tank'
       ? own('t:taunt', t('raid.ab.taunt'), t('raid.ab.tauntNote'), RAID.skill.tank.mp) +
         own('c:sweep', t('raid.ab.sweep'), t('raid.ab.sweepNote')) +
-        own('w:wall', t('raid.tag.shieldWall'), t('raid.ab.wallNote'))
+        own('w:wall', t('raid.tag.shieldWall'), t('raid.ab.wallNote')) +
+        own('k:bash', t('raid.ab.bash'), t('raid.ab.bashNote'), RAID.bash.mp)
       : (c.role === 'enhancer' || c.role === 'sabotager') && c.skill
         ? own('s:' + c.skill, c.skill, DESC[c.skill], RAID.skill.ranged.mp)
         : '';

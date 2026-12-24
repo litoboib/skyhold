@@ -32,6 +32,7 @@ import {
   raidTaunt,
   raidWall,
 } from './raidskills.js';
+import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -62,7 +63,8 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
       return false;
     }
     u.cast = null;
-    if (!u.manual && fighting) raidSkill(u, aggro);
+    if (o.bash) bashOnArrival(u, o);
+    if (castsAlone(u) && fighting) raidSkill(u, aggro);
     if (o.g.dead) {
       u.order = null;
       return true;
@@ -98,8 +100,8 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
   const near = raidNearestGob(u, aggro),
     nd = near ? rdist(u, near) : Infinity;
   if (raidCastTick(u, nd, dt)) return true;
-  if (!u.manual) raidSkill(u, aggro);
-  if (u.beh === 'healer' && !u.manual && raidHeal(u, alive, aggro)) return true;
+  if (castsAlone(u)) raidSkill(u, aggro);
+  if (u.beh === 'healer' && castsAlone(u) && raidHeal(u, alive, aggro)) return true;
   if (u.cd <= 0 && near && !near.dead && nd <= reachOf(near)) {
     raidStrike(u, near);
     u.cd = RAID.atkCd[u.beh];
@@ -230,6 +232,7 @@ export function raidAbilities(u) {
           d: sp.d,
           mp: sp.mp,
           cd: sp.cd,
+          breaks: sp.breaks,
           ring: {
             r: RAID.shootRange,
             area: sp.type === 'chain' ? 90 : sp.range,
@@ -249,6 +252,7 @@ export function raidAbilities(u) {
           d: k.d,
           mp: k.mp,
           cd: k.cd,
+          breaks: k.breaks,
           ring: raidDpsRing(u, k),
           wait: () => Math.max(u.hcd[id] || 0, u.scd),
         });
@@ -284,6 +288,17 @@ export function raidAbilities(u) {
         cd: RAID.wallCd,
         wait: () => u.wcd || 0,
       },
+      {
+        id: 'k:bash',
+        e: '💥',
+        n: t('raid.ab.bash'),
+        d: t('raid.ab.bashNote'),
+        ring: { r: RAID.bash.r, col: '#ffe9a8' },
+        mp: RAID.bash.mp,
+        cd: RAID.bash.cd,
+        breaks: true,
+        wait: () => u.kcd || 0,
+      },
     );
   if ((c.role === 'enhancer' || c.role === 'sabotager') && c.skill)
     out.push({
@@ -315,6 +330,7 @@ export function raidCast(u, id, dir, to) {
       c: () => raidSweep(u, dir),
       b: () => raidBubble(u, to),
       t: () => raidTaunt(u, aggro, true),
+      k: () => runToBash(u) || raidBash(u, true),
       s: () => raidSupportCast(u, aggro),
     }[id[0]]();
   return ok ? '' : t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
@@ -348,7 +364,7 @@ export function raidHitNearest(u) {
 // Orders a champion to walk to a spot (the stick, or the arrow keys).
 export function raidOrderMove(s, x, y) {
   const to = dSnap(x, y, true);
-  if (!to) return raidToast('There is no way there');
+  if (!to) return raidToast(t('raid.noWay'));
   s.retreat = false;
   s.cast = null;
   s.order = { k: 'move', x: to.x, y: to.y, placed: !!R.brief };

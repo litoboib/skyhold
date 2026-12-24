@@ -40,6 +40,7 @@ const tangles = page =>
         '#rcontract',
         '#rres',
         '#rwheel .rwb',
+        '#rdash',
         '.stick-home',
         '.rbar button',
       ].flatMap(q =>
@@ -119,6 +120,31 @@ module.exports = {
                 u.wall = 3;
               });
               eq(await tangles(page), [], 'a message');
+              // Hurt, with nothing awake: the Rest button stands in the bar. Each line that teaches
+              // something, and Shield Bash at its largest as it calls for a tap.
+              await page.addStyleTag({
+                content: '.rwb.now { animation: rwnow 1s -9s linear forwards !important; }', // (its last picture)
+              });
+              const lines = await page.evaluate(() => {
+                const g = R.gobs[0];
+                raidHud();
+                if (byId('rrest').hidden) throw new Error('no Rest button');
+                // (Asleep, or there would be no resting.)
+                Object.assign(g, { x: R.lead.x + 50, y: R.lead.y });
+                g.cast = { from: R.t, end: Infinity };
+                return Object.keys(TEXT).filter(k => /^raid\.(teach\.|circle$|rest\.)/.test(k));
+              });
+              ok(lines.length >= 7, 'the lines: ' + lines);
+              for (const id of lines) {
+                await page.evaluate(id => raidToast(t(id, { n: 88 })), id);
+                eq(await tangles(page), [], id);
+              }
+              ok(await page.locator('#rwheel [data-ra="k:bash"].now').count(), 'Shield Bash calls');
+              await page.evaluate(() => {
+                R.gobs[0].cast = null;
+                raidToast('A champion leads the party');
+                raidHud();
+              });
               // Every portrait takes a finger.
               const small = await page.evaluate(() =>
                 [...document.querySelectorAll('#rparty .rpm, #rmapb')]

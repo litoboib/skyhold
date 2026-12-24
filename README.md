@@ -236,9 +236,15 @@ Actions tab.
 reports each month of town life: crystals in and out, moods, the tax, the jail and what was built when
 (`node scripts/townlife.js 6 S5` for 6 towns of one case). Its head says what it leaves out.
 
-`npm run balance` plays dungeon level 1 many times with a standard party at 1★, 2★ and 3★ and
-reports wins, deaths, time and how much was cleared (`npm run balance -- 40 1:1 1:3` for 40 runs each of
-level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
+`npm run balance` plays dungeon level 1 many times and reports wins, deaths, time and how much was
+cleared, for two kinds of player (`scripts/balanceplayer.js`). The computer lets a standard party
+march on by itself, at 1★, 2★ and 3★. A person leads a 1★ party as a player would, with each class in
+turn as the third champion: they rest between packs, leave red circles, use the leader's skills when
+it makes sense and break casts, all a little late. The `careless` rows are the same person not looking out for
+circles and casts, so the gap between the two shows what looking out is worth. `npm run balance -- 40 1:1 1:3`
+plays 40 battles each of level 1 at 1★ and at 3★, `npm run balance -- 200 1:1:Mage:person` 200 of one row.
+Run it after changing monsters or battle numbers; 20 battles leave about 10 points to luck, so judge
+a change by several hundred.
 Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
 `npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
 the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
@@ -249,6 +255,17 @@ seed would not give the same numbers; and Node plays the battles no faster.) Aft
 ```bash
 npm run balance -- --save
 ```
+
+`npm run balance:mist` is the same report for the Mist: single fights as a party meets them on a trip,
+in the woods and on the ice, against a pack of each of the four zones, the boss, and the hunters an
+ambush sends by day and by night. A new town's own three go, a 1★ party with each class in turn as the
+third champion, one with no healer, and a 2★ party, led by the same person (and four of them by the
+careless one too). It says who won, deaths, health and mana left, how long it took, what killed whom and
+which third champion does best. `npm run balance:mist -- 60 own two` plays 60 of each row for two parties,
+`--rows` prints every row, and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
+browser: all of it with 20 fights a row (3,920 fights) takes about a minute and a half to two minutes on four processors.
+Every fight starts rested and stands alone, so it does not show a trip's tiredness, hunger or one fight
+after another.
 
 `tests/phone.test.js` plays on a small and a large sideways phone, by touch: no screen may
 run past the sides, and every button must take taps from a finger-sized area. `tests/budget.test.js`
@@ -275,7 +292,9 @@ npm run pictures
 ## Tuning the game
 
 **Wording.** The fairy's tips, the Settings dialog, the tabs, the save notices and the crash screen
-read their lines from `TEXT` in `js/text.js`: change a line there and it changes everywhere. Most
+read their lines from `TEXT` in `js/text.js`: change a line there and it changes everywhere.
+`npm run lint` stops at a sentence written in any other file (`scripts/wordrule.js`; the tables of data keep
+their names and descriptions). Most
 other wording sits with its data (building, gear, monster, skill and ingredient tables). A test
 checks that every line the code asks for exists and every line is used. A translation would be one
 more table like `TEXT`.
@@ -336,7 +355,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
 **`js/monsters.js`**: what lives in the dungeon (the rules are in `js/raid.js`, `js/raidfight.js` and
 `js/combat.js`)
 
-- `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, hobgoblin,
+- `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, powder goblin, hobgoblin,
   goblin knight, dire wolf, zombie, ghoul, ogre, banshee, trolls, gnolls, lizardfolk,
   golems, demons...): health, attack, armor, speed and attack rate next to its family's,
   attack range for archers and casters, size, colour and 3D look (`beast`: how a wolf, hound or
@@ -363,7 +382,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
   costs. The build menu lists them by category
 - `BLD_IDEAS`: buildings planned for later (tavern, kitchen, market, library, chapel,
   stables, sky dock, ...), not buildable yet
-- `JOB`, `JSK`, `SKL`: town jobs and their skills; `AMEN`, `MEALS`: lodge amenities and meals
+- `JOB`, `JSK`, `SKL`: town jobs and their skills; `WORKS`: what buildings do, in numbers;
+  `MEALS`: the inn's menu
 - `ROOMS`, `FURNITURE`: building interiors (built-in furniture of each room, furniture the
   player can build)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
@@ -430,6 +450,22 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - Monsters sleep until the party comes into sight of them, and closed doors keep a room's
   monsters from noticing you. When a fight breaks out on the march, the party halts.
 - Tap a monster and the whole party turns on it.
+- **The leader's skills are yours**: the champion you lead attacks by themselves and drinks their own
+  potion, but casts nothing until you tap a skill. The others go on alone, and a new leader waits in
+  turn. Settings turn it back ("Leader uses skills: By themselves"). In a battle on auto, a defense
+  where nobody is picked and a trip left to itself, everyone casts.
+- **Red circles** (captains and bosses): 1.25 seconds, then a blow worth about two and a half
+  ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
+  others step out by themselves, a little late, so a slow one is sometimes caught.
+- **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
+  tank's fourth skill), Shadow Step and Spark break it if they land in time; their buttons pulse
+  while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
+- **The goblin shaman** chants, and then the goblins round it hit 30% harder for 8 seconds: break
+  the chant or kill it first. **The powder goblin** lights its keg, runs at you and bursts after 3
+  seconds, on goblins too: shoot it early or lead it into its friends. No monster heals another.
+- **Rest**: after a fight a button shows the seconds until everyone is full. Tap it and the party sits
+  down; a monster waking, a step or a second tap has them up. It changes nothing about how fast they mend.
+- Each of these is taught in one line, once, when it first happens.
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
@@ -881,7 +917,7 @@ a cow in its stall, a glowing scrying orb and rune circle. The camera follows yo
 in, and pulls back to the whole room in Build mode, where the grid lies on the floor.
 
 Champions have **wishes** (Units > Social): one or two pieces of furniture, picked by
-personality, that they want in their own building (their workplace, the guardhouse for guards,
+personality, that they want in their own building (their workplace, the Town Hall for guards,
 the lodge for everyone else). Each wish placed there raises their happiness (`WISH`).
 
 Planned: furniture from crafting and the store.
@@ -983,6 +1019,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   dash.js           Rules: dashing out of harm's way, how far and where to
+  raidcasts.js      Rules: whose skills wait for the player, stepping out of red circles, casts and breaking
+                    them, Shield Bash, and the goblins with a trick (shaman, powder goblin)
+  raidrest.js       Rules: resting after a fight, how long it takes and what ends it
+  castmarks.js      How casts, dazes, a chant's fury and the powder goblin's keg look
+  restview.js       The Rest button, and champions sitting down
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
@@ -1008,6 +1049,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   wanderview.js     Wanderers walking the map's streets, and their panel (and talk) when tapped
   interior.js       Building interiors: walking in and out, taps, the panel, each frame
   interiorroom.js   A building's room in numbers: its size, its furniture and who is inside
+  roomsay.js        What each piece of furniture tells you, with the town's numbers of that moment
   interiorwalk.js   Ways round the furniture, and where the people inside head for next
   interiortalk.js   Talking with a champion, inside or in the streets
   interiorbuild.js  Build mode: placing, moving and storing furniture
@@ -1067,6 +1109,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+scripts/balancemist.js  The same for single fights in the Mist (npm run balance:mist)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
 tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js
 art/                3D art (CC0): Kenney's Retro Fantasy Kit and Animated Characters Retro,

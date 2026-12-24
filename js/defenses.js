@@ -1,6 +1,6 @@
 // Town defenses: walls, guards, patrols, and the dungeon breaking open.
 import { t } from './text.js';
-import { BLD } from './buildings.js';
+import { BLD, WORKS } from './buildings.js';
 import { BREAK } from './dungeons.js';
 import { COST } from './economy.js';
 import { RUN, S, allC, have, pick, rand, save } from './core.js';
@@ -9,14 +9,14 @@ import { calcB, hpFix, jLv } from './town.js';
 import { isOut, isWorker, jobEligible } from './wildgate.js';
 import { worldNow } from './clock.js';
 export const watchN = () => S.plots.filter(p => p && p.k === 'watch' && p.hp > 0).length,
-  gSlots = () => 3 + 2 * watchN();
+  gSlots = () => WORKS.posts + WORKS.towerPosts * watchN();
 export const isGuard = n => !!S.def && S.def.guards.some(g => g.n === n);
 // Guards fight harder in dungeon break battles: a share added to their health and attack.
 /** @param {Champion} c */
 export const gBonus = (c, g) => (BREAK.guard + 0.01 * (jLv(c, 'guard') - 1)) * (g.pat ? 0.5 : 1);
 export function dmul() {
   have(S.def);
-  return Math.max(0.4, (1 - 0.08 * S.def.wall) * (1 - 0.04 * (S.b.watch || 0)));
+  return Math.max(0.4, (1 - WORKS.wall * S.def.wall) * (1 - WORKS.watch * (S.b.watch || 0)));
 }
 export const wallCost = n => ({ wood: 40 * n, stone: 80 * n, crystals: COST.wall * n });
 export function defFix() {
@@ -103,7 +103,7 @@ export function breakDamage(f) {
   const parts = Object.keys(hit).map(k => t('def.took', { name: k, n: hit[k] }));
   if (ruin) parts.push(t(ruin > 1 ? 'def.wreckedMany' : 'def.wreckedOne', { n: ruin }));
   return (
-    t(lost === 1 ? 'def.killedOne' : 'def.killedMany', { n: lost }) +
+    t(lost ? (lost === 1 ? 'def.killedOne' : 'def.killedMany') : 'def.killedNone', { n: lost }) +
     (parts.length ? '. ' + parts.join(', ') : '') +
     '.'
   );

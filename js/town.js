@@ -2,7 +2,7 @@ import { socialHour } from './hold.js';
 import { homesHour } from './homes.js';
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
 import { t } from './text.js';
-import { BLD, JOB, JSK, TOWER } from './buildings.js';
+import { BLD, JOB, JSK, TOWER, WORKS } from './buildings.js';
 import { ENCHANT } from './gear.js';
 import { ING_RATE } from './ingredients.js';
 import { S, afford, allC, have, pick, rand, rnd } from './core.js';
@@ -144,7 +144,7 @@ export function prodHour(time = worldNow()) {
       return;
     }
     const per = p.k === 'smithy' ? 3 : 2,
-      cost = p.k === 'smithy' ? { ore: 3, wood: 2 } : { herbs: 2, food: 1 };
+      cost = p.k === 'smithy' ? WORKS.gear : WORKS.potion;
     p.prog = Math.min(5, (p.prog || 0) + r / per);
     while (p.prog >= 1 && afford(cost)) {
       for (const k in cost) S.res[k] -= cost[k];

@@ -2,7 +2,7 @@
 // an isolated context, so neither the planted damage nor the mocks reach other tests.
 const fs = require('fs'),
   path = require('path');
-const { withPage, newGame, reloadWith, started, eq, ok } = require('./lib');
+const { withPage, newGame, reloadWith, started, frames, eq, ok } = require('./lib');
 const PHONE = { width: 640, height: 360 };
 
 // The game starts with an error while localStorage has 'fail': 'early' (before the death notes are
@@ -574,7 +574,7 @@ module.exports = {
       );
       const still = async () => {
         const t = await page.evaluate(() => R.t);
-        await page.waitForTimeout(400);
+        await frames(page, 20);
         return (await page.evaluate(() => R.t)) === t;
       };
       ok(await still(), 'the fight waits');

@@ -54,6 +54,8 @@ module.exports = {
     'mistrecovery.js',
     'trip.js',
     'tripmind.js',
+    'raidcasts.js',
+    'raidrest.js',
     'raidfight.js',
     'dash.js',
     'raidorders.js',

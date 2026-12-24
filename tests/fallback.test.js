@@ -19,7 +19,7 @@ module.exports = {
         T3.ren.getContext().getExtension('WEBGL_lose_context').loseContext(),
       );
       // The browser says so a moment later.
-      await page.waitForFunction(() => t3Broken, null, { timeout: 10000 }).catch(() => {});
+      await page.waitForFunction(() => t3Broken).catch(() => {});
       eq(
         await page.evaluate(() => [t3Broken, !!document.getElementById('t3c')]),
         [true, false],
@@ -40,7 +40,7 @@ module.exports = {
       },
       async page => {
         await toTown(page);
-        await page.waitForFunction(() => t3Broken, null, { timeout: 10000 }).catch(() => {});
+        await page.waitForFunction(() => t3Broken).catch(() => {});
         eq(
           await page.evaluate(() => [!!T3, t3Broken, !!document.getElementById('t3c')]),
           [false, true, false],
@@ -71,7 +71,7 @@ module.exports = {
       );
       eq(await first.jsonValue(), { gaveUp: false }, 'gave up on the first blank look');
       // ...but a picture that stays blank turns 3D off.
-      await page.waitForFunction(() => t3Broken, null, { timeout: 30000 });
+      await page.waitForFunction(() => t3Broken);
     }),
   'a hidden town view does not stop the town or switch off 3D': () =>
     // The "all blue screen": a view with no size made the 2D draw throw and stopped the loop.
@@ -83,16 +83,12 @@ module.exports = {
       await page.evaluate(() => (document.getElementById('townwalk').style.display = ''));
       // The view looks at its picture again once it is back (every T3_BLANK.gap ms): wait for
       // that look, which either finds the town drawn or switches 3D off.
-      await page
-        .waitForFunction(() => t3Broken || (T3 && T3.ok), null, { timeout: 15000 })
-        .catch(() => {});
+      await page.waitForFunction(() => t3Broken || (T3 && T3.ok)).catch(() => {});
       const r = await page.evaluate(() => [t3Broken, T3.ok, !!TW.raf]);
       eq(r, [false, true, true], '3D still on and the town loop alive');
       await page.reload();
       // (The lobby gets 3D ready again by itself, for a player with a town.)
-      await page
-        .waitForFunction(() => t3Broken || (T3 && T3.ready), null, { timeout: 30000 })
-        .catch(() => {});
+      await page.waitForFunction(() => t3Broken || (T3 && T3.ready)).catch(() => {});
       eq(await page.evaluate(() => [t3Broken, !!T3?.ready]), [false, true], 'reload kept 3D on');
     }),
 };

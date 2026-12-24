@@ -11,6 +11,8 @@ import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset, fxOn } from './fx.js';
 import { chillOf, hitFlash } from './hitfx.js';
+import { sitDown } from './restview.js';
+import { trickGlow } from './castmarks.js';
 import { T3, t3DrawnTex, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
@@ -132,6 +134,7 @@ function d3MakeFig(o, mon) {
     f.cur = 'idle';
     f.mixer.setTime(Math.random() * 2);
     g.add(m);
+    if (mon && kindOf(o).trick === 'fuse') m.add(d3Keg(1 / m.scale.x));
     if (o.boss) {
       // A crown of gold over the boss.
       const crown = new THREE.Mesh(
@@ -173,6 +176,25 @@ function d3MakeFig(o, mon) {
   }
   D3.scene.add(g);
   return f;
+}
+// The powder goblin's keg, on its back: staves, two iron hoops and a fuse. (size: undoes the
+// figure's own scale.)
+function d3Keg(size) {
+  const keg = new THREE.Group(),
+    mat = (/** @type {number} */ color) => new THREE.MeshLambertMaterial({ color }),
+    part = (geo, color, y) => {
+      const m = new THREE.Mesh(geo, mat(color));
+      m.position.y = y;
+      m.castShadow = true;
+      keg.add(m);
+    };
+  part(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 10), 0x8a5528, 0);
+  for (const y of [-0.12, 0.12])
+    part(new THREE.CylinderGeometry(0.185, 0.185, 0.05, 10), 0x2c2a2a, y);
+  part(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 5), 0xe8d8a0, 0.28);
+  keg.position.set(0, 0.85 * size, -0.26 * size);
+  keg.scale.setScalar(size);
+  return keg;
 }
 // ---------- the green flow of a heal over time ----------
 // A faint green swirl turning on the ground under a champion and soft streaks rising around them,
@@ -351,6 +373,7 @@ const d3Settled = (o, f) =>
   f.dim >= 1 && !(R.t - (o.kbAt ?? -9) < 0.5 || R.t - (o.lgAt ?? -9) < 0.5);
 // Moves, turns and animates one figure to match unit or monster o.
 function d3Pose(o, f, dt, gdt) {
+  f.unsit?.();
   if (f.still) {
     if (o.dead) return;
     d3Rise(f);
@@ -374,12 +397,13 @@ function d3Pose(o, f, dt, gdt) {
   body.rotation.y += d * Math.min(1, dt * (yaw !== f.yaw ? GAIT.gaze : calm ? GAIT.turn : 14));
   // A short warm flash when struck, not a white-out; a cold blue cast while chilled.
   const k = hitFlash(o),
-    c = chillOf(o);
+    c = chillOf(o),
+    [gr, gg, gb] = (f.mon && trickGlow(o)) || [0, 0, 0];
   f.mats.forEach(
     m =>
       m.emissive &&
       !(f.t && f.t.ghost) &&
-      m.emissive.setRGB(k * 0.42, k * 0.16 + c * 0.022, k * 0.1 + c * 0.06),
+      m.emissive.setRGB(k * 0.42 + gr, k * 0.16 + c * 0.022 + gg, k * 0.1 + c * 0.06 + gb),
   );
   // A fallen monster darkens where it lies, so that the living stand out.
   // (In the Mist one may stand again, in its own colours.)
@@ -493,6 +517,7 @@ export function d3Figures(dt, gdt) {
     f.rest.rotation.z = tilt * 0.17;
     f.rest.position.set(0, tilt * (0.17 + 0.016 * Math.sin(R.t * 3 + u.x)), tilt * 0.66);
     if (tilt) f.o.rotation.y *= 1 - tilt;
+    sitDown(f, !!R.rest && !u.dead && u.state !== 'march', gdt);
     f.held.forEach(h => (h.visible = tilt < 0.45));
     f.ring.visible = !u.dead && !sleeping;
     if (f.flow) d3FlowStep(u, f.flow, dt);
