@@ -13,6 +13,10 @@ export const OPENING = {
   star: 4, // the chosen one's stars...
   tier: 2, // ...and potential, 0-4, whoever it is (HERO.tier in js/champions.js: above average)
   others: 1, // the stars of the other four (their potential is rolled, as for any newcomer)
+  // When the guard sends the player into the Mist: 0, right after the first fight in the goblin town
+  // (as OPENING.md plans it); else he asks for this many more wins there first, and then comes and
+  // speaks of the Mist by himself.
+  mistAfter: 0,
   along: 2, // how many of them go along on the first journey
   // Looks rolled for those with no figure of their own (js/atelier.js: how many there are of each).
   // The tank and the mage have one, which any of these would take away.

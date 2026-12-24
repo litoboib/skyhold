@@ -72,6 +72,8 @@ export const TEXT = {
   'tip.fighting': 'Your champions are fighting. Watch their health bars.',
   'tip.welcome': 'Welcome to Skyhold! Tap Town to begin.',
   'tip.opening': 'Stonebridge is under attack. Tap Town and go on from where you were.',
+  'tip.openingWait':
+    'The guard waits for {n} more wins in the goblin town. Go in by the Dungeon portal.',
   'tip.openingAfter': 'The guard has a word for you. Tap Town to hear it.',
   'tip.legend':
     '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her under Champions.',
@@ -122,7 +124,7 @@ export const TEXT = {
   'lobby.update': 'New version ready',
   'lobby.updateTap': 'Tap to restart',
   'lobby.updateGoing': 'Restarting…',
-  'lobby.noChampions': 'No champions yet. Tap Town to create your hero first.',
+  'lobby.noChampions': 'No champions yet. Tap Town to begin.',
   'lobby.formation': 'Marching formation',
   'lobby.frontLine': 'Front line · {names}',
   'lobby.front': 'Front',
@@ -247,7 +249,7 @@ export const TEXT = {
   'mats.attempt': 'Cost per attempt',
   'bld.chamber': 'The Inn · summoning',
   'bld.chamber.first':
-    'Create your hero, and two champions answer their call. The party always includes a tank and a healer.',
+    'A new town calls five champions. Choose one as your own, and take two of the others along.',
   'bld.chamber.hero': '👑 Call for help',
   'bld.chamber.summon':
     'Half of all the crystals the town receives fill the portal. When it holds enough and the Budget Inn has a free bed, a champion comes through by itself and waits in your reserve. Any role can appear. Price: {each} for each champion living in town, never less than {least}.',
@@ -655,13 +657,11 @@ export const TEXT = {
   'open.fell': '{name} has fallen',
   'open.fellSay':
     'The guards held the street. The other four carry on without {name}, and nobody forgets it.',
-  // (Who goes decides a trip, as measured: docs/proposals/OPENING.md, section 7.)
-  'open.after.healer':
-    'The big crystals are out in the Mist, and so is worse than goblins. Take people who fight from afar.',
-  'open.after.afar':
-    'The big crystals are out in the Mist, and so is worse than goblins. Take the tank and the healer.',
-  'open.after.other':
-    'The big crystals are out in the Mist, and so is worse than goblins. Take a healer and a good shot.',
+  'open.after':
+    'The big crystals are out in the Mist, and so is worse than goblins. Plan the trip well.',
+  // (Only with OPENING.mistAfter, js/openingdata.js: he asks for more wins before the Mist.)
+  'open.more':
+    'Good to see you back. Win there {n} more times, then we talk about where the big crystals are.',
   'open.guild': 'To the Explorers’ Guild',
   'open.around': 'Look around town',
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
@@ -1434,7 +1434,7 @@ export const TEXT = {
   'set.3d.starting': '3D is starting…',
   'set.3d.later': '3D starts when you walk the town.',
   'lobby.breakIn': 'Dungeon break in {left}',
-  'lobby.begin': 'Create your hero to begin',
+  'lobby.begin': 'A new town',
   'wander.aria': '{name}, wandering',
   'wander.nothing': 'Nothing found yet. Wanderers sometimes turn up loot or make friends.',
   'wander.who': 'Wandering',

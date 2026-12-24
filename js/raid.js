@@ -702,7 +702,7 @@ function dungeonFinish(win, retreat) {
   // Back at work before the town lives the hours of the battle, so no pay is missed.
   backToWork();
   S.last = win ? 'win' : 'loss';
-  openingHome();
+  openingHome(win && town);
   save();
   emit('sound', win ? 'win' : 'lose');
   R.result = [

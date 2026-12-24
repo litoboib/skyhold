@@ -4,7 +4,7 @@
 //   node scripts/openingjourney.js mist [trips] [from]   their first trip into the Mist, the same
 //                                                    way (from: go on with trip number `from`)
 //   node scripts/openingjourney.js days [towns]      the first 33 days with five champions, and three
-// "Nobody steering": the party fights by itself, as with Auto. A player who moves the leader out of
+// "Nobody steering": the party fights by itself; in the Mist it goes by its own mind (js/tripmind.js). A player who moves the leader out of
 // red circles and chooses the fights does better.
 /* global tx */
 const os = require('os'),
@@ -24,7 +24,9 @@ const LIKELY = new Set(
 // weapon is in hand, and it is the first morning.
 const JOURNEY = `([mode, i, a, b, n]) => {
   const out = [];
-  window.skyAuto = true;
+  // (For the goblin town only: with this flag a party marches from camp to camp, and out in the Mist
+  // it would never rest or turn back as a party left to itself does, js/tripmind.js.)
+  window.skyAuto = mode === 'goblins';
   for (let k = 0; k < n; k++) {
     setS(fresh());
     RUN.busy = false;

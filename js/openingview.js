@@ -22,6 +22,7 @@ import {
   openingSetOut,
   openingStep,
   openingTake,
+  openingWait,
   playedBefore,
 } from './opening.js';
 import {
@@ -100,9 +101,6 @@ const button = (/** @type {string} */ op, /** @type {string} */ words, main = tr
 /** The hero, once there is one. */
 const you = () => /** @type {Champion} */ (arrived());
 const GUARD = guardLook(0);
-/** Which advice the guard has for c's first trip into the Mist. */
-const mistWord = (/** @type {Champion} */ c) =>
-  c.role === 'healer' ? 'healer' : ['Archer', 'Mage'].includes(c.cls || '') ? 'afar' : 'other';
 /** What kind of champion c is, in a word. */
 const kind = (/** @type {Champion} */ c) => t('open.kind.' + (c.cls || c.role));
 
@@ -156,12 +154,21 @@ const STEPS = {
       acts: button('go', t('open.portal'), true, left > 0),
     };
   },
+  more: () => ({
+    ...{
+      town: true,
+      who: GUARD,
+      name: t('open.guard'),
+      words: t('open.more', { n: S.opening?.wins || 1 }),
+    },
+    acts: button('wait', t('open.around')),
+  }),
   after: () => ({
     ...{
       town: true,
       who: GUARD,
       name: t('open.guard'),
-      words: t('open.after.' + mistWord(you())),
+      words: t('open.after'),
     },
     acts: button('guild', t('open.guild')) + button('done', t('open.around'), false),
   }),
@@ -209,8 +216,9 @@ function paint(/** @type {string} */ step) {
   document.body.classList.toggle('op-town', !!v.town);
   if (v.town) {
     stageEnd();
-    if (step !== 'after') streetAhead();
-    crowdShow(step === 'after' ? 'none' : at.line === 0 ? 'cheer' : 'gift');
+    const late = step === 'after' || step === 'more';
+    if (!late) streetAhead();
+    crowdShow(late ? 'none' : at.line === 0 ? 'cheer' : 'gift');
   } else crowdEnd();
   // (The speaker's face is drawn from the 3D art, which may still be on its way.)
   const portrait = v.who ? championFace(v.who) || '' : '';
@@ -361,6 +369,9 @@ function tapped(/** @type {Event} */ e) {
     if (tapRepeats()) return;
     if (openingSetOut(at.duo)) hide();
     return;
+  } else if (op === 'wait') {
+    openingWait();
+    return draw();
   } else if (op === 'guild' || op === 'done') {
     openingEnd();
     if (op === 'guild') UI.tab = 'wild';

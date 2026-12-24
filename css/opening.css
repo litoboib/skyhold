@@ -65,7 +65,12 @@
   pointer-events: none;
 }
 .op-top h2 {
+  display: inline-block;
   margin: 0;
+  padding: 3px 18px 4px;
+  border: 1px solid #a07c4366;
+  border-radius: 4px;
+  background: rgba(14, 10, 20, 0.86);
   font:
     400 calc(21px * var(--ts, 1)) / 1.2 'MedievalSharp',
     serif;

@@ -176,6 +176,50 @@ module.exports = {
       const want = ['bells', 'choose', 'arrive', 'street', 'street', 'out', 'out', 'after', ''];
       eq(steps, [...want, 5, true], 'the steps, everyone alive and armed');
     }),
+  'the guard can ask for more wins first, and then speaks of the Mist by himself': () =>
+    withGame({ seed: 'later' }, async game => {
+      const r = await game.evaluate(() => {
+        OPENING.mistAfter = 2; // (0 in js/openingdata.js: he speaks of it at once)
+        openingStep();
+        openingChoose();
+        openingTake(0);
+        openingOn(true);
+        const seen = [],
+          fight = won => {
+            if (!R) startDungeon(1);
+            raidFinish(won, !won);
+            raidForget();
+            RUN.busy = false;
+            seen.push(openingStep());
+          };
+        openingSetOut(
+          openingFriends()
+            .slice(0, 2)
+            .map(c => c.name),
+        );
+        fight(true);
+        openingWait();
+        seen.push(openingStep());
+        fight(true);
+        fight(false);
+        fight(true);
+        return seen;
+      });
+      eq(r, ['more', '', '', '', 'after'], 'two more wins, and a loss does not count');
+    }),
+  'the street uses up none of the hints that are given once': () =>
+    withGame({ seed: 'hints' }, async game => {
+      await game.evaluate(TAKE, 0);
+      const r = await game.evaluate(() => {
+        openingOn();
+        startStreet();
+        R.units[0].hp = R.units[0].max * 0.3;
+        for (const id of ['fuse', 'chant', 'rest']) teach('raid.teach.' + id);
+        for (let i = 0; i < 40; i++) raidStep(0.05);
+        return [Object.keys(SET.taught || {}), canRest()];
+      });
+      eq(r, [[], false], 'none told, and no Rest button');
+    }),
   'the main character can fall in the street: buried for good, and the other four carry on': () =>
     withGame({ seed: 'falls' }, async game => {
       await game.evaluate(TAKE, 2);

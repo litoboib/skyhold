@@ -259,7 +259,9 @@ interface Home {
 }
 /** The opening of a new town (js/opening.js). */
 interface Opening {
-  step: 'bells' | 'choose' | 'arrive' | 'street' | 'out' | 'fight' | 'after';
+  step: 'bells' | 'choose' | 'arrive' | 'street' | 'out' | 'fight' | 'more' | 'wait' | 'after';
+  /** wins in the goblin town the guard still waits for, before he speaks of the Mist */
+  wins?: number;
   /** the five who answered the call, until the player has chosen one */
   five?: Champion[];
   /** the main character's weapon, until the townspeople have handed it over */

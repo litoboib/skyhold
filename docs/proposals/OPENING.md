@@ -159,48 +159,21 @@ won 898 of 900. The main character fell twice. The companions are the ones in da
 
 So the guard says: "I would take the healer" (to a healer: the archer).
 
-_The goblin town, the first month and the Mist below were measured before the goblins learned to fight
-back; they will be measured again._
+_The goblin town and the first month above were measured before the goblins learned to fight back; they
+will be measured again._
 
-**The first trip into the Mist is the real danger.** 120 trips, 8 for each party, right after the
-opening, nobody steering, no kits or potions:
-
-| Main character (4 stars) | With (1 star each) | All home | Some fell | Nobody home |
-| ------------------------ | ------------------ | -------- | --------- | ----------- |
-| Tank                     | healer + Mage      | 3        | 3         | 2           |
-| Tank                     | healer + Assassin  | 1        | 2         | 5           |
-| Tank                     | Assassin + Archer  | 0        | 0         | 8           |
-| Healer                   | Archer + Mage      | 1        | 5         | 2           |
-| Healer                   | tank + Assassin    | 0        | 7         | 1           |
-| Healer                   | tank + Mage        | 0        | 7         | 1           |
-| Assassin                 | healer + Archer    | 2        | 3         | 3           |
-| Assassin                 | tank + healer      | 2        | 2         | 4           |
-| Assassin                 | tank + Archer      | 0        | 0         | 8           |
-| Archer                   | tank + healer      | 7        | 1         | 0           |
-| Archer                   | healer + Assassin  | 0        | 8         | 0           |
-| Archer                   | tank + Assassin    | 0        | 8         | 0           |
-| Mage                     | tank + healer      | 5        | 3         | 0           |
-| Mage                     | healer + Assassin  | 0        | 8         | 0           |
-| Mage                     | tank + Assassin    | 0        | 8         | 0           |
-
-- **It depends on whom you chose.** An Archer or a Mage never fell (48 trips). An Assassin fell in 15 of
-  24, a tank in 15 of 24, a healer in 4 of 24.
-- **The Assassin as a companion is a trap:** in 56 such trips everyone came home once.
-- Before, a new town's three (one with 3 stars) all came home 16 times out of 16 (TRIPS_NEXT.md).
-- Those who come home bring about 4,200 crystals.
-
-No rule or amount was changed for this. The guard gives the best advice there is for the one you chose:
-an Archer or a Mage should take the tank and the healer, a healer those who fight from afar, the others
-a healer and a good shot. For an Assassin or a tank even the best party is close to a coin toss.
+**The first trip into the Mist: numbers withdrawn (24 December).** The table that stood here was
+wrong. The measuring script had a switch on that made the party march on without ever resting, which a
+party left to itself does not do. So the deaths it counted say nothing about a real trip. New
+numbers are being measured; until then the guard names nobody in particular for the Mist.
 
 ### To decide
 
-1. **The first trip.** Should the guard send everyone into the Mist right after the first fight, when
-   it kills an Assassin or a tank more often than not? _Suggestion: no. Let him ask for a few more
-   wins in the goblin town first, or make the first trip a short one near the wall ("how far out" in
-   TRIPS_NEXT.md)._
-2. **The Assassin.** Weak out there both as main character and as companion. _Suggestion: look at why
-   before the opening goes live._
+1. **The first trip.** Two versions are built, behind `OPENING.mistAfter` in js/openingdata.js. 0, as
+   planned and switched on now: the guard sends you to the Explorers' Guild right after the first
+   fight. Any other number: he asks for that many more wins in the goblin town and then speaks of the
+   Mist by himself. _Suggestion: wait for the new numbers, then choose._
+2. **The Assassin in the Mist.** Being looked into again, for the same reason.
 3. **A free bed.** With five champions the inn is full, so the portal calls nobody until it is raised.
    _Suggestion: leave it; it is a reason to raise the inn._
 

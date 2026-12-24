@@ -6,6 +6,8 @@
 //
 // The steps, in order: bells (three lines), choose, arrive (the square, the weapon), street, out
 // (who comes along), fight (the goblin town), after (a last word). Then S.opening is gone.
+// With OPENING.mistAfter two more come before the last word: more (win there again), and wait, while
+// the town goes on as every other until those wins are in.
 import { HERO, PARTY_MAX, SYL1, SYL2 } from './champions.js';
 import { S, allC, pick, rnd, save } from './core.js';
 import { emit } from './hooks.js';
@@ -64,7 +66,7 @@ export function openingStep() {
   }
   // (The app was closed in the goblin town: that battle never happened, as with any other.)
   if (o.step === 'fight' && !R) o.step = 'out';
-  return o.step;
+  return o.step === 'wait' ? '' : o.step;
 }
 const hero = () => allC().find(c => c.hero);
 /** From the first lines to the choice. */
@@ -145,8 +147,18 @@ export function openingSetOut(/** @type {string[]} */ names) {
   return true;
 }
 /** The first journey is over, won or not (dungeonFinish in js/raid.js, which saves). */
-export function openingHome() {
-  if (S.opening?.step === 'fight') S.opening.step = 'after';
+export function openingHome(won = false) {
+  const o = S.opening;
+  if (o?.step === 'fight') {
+    o.step = OPENING.mistAfter ? 'more' : 'after';
+    if (OPENING.mistAfter) o.wins = OPENING.mistAfter;
+  } else if (o?.step === 'wait' && won && (o.wins = (o.wins || 1) - 1) < 1) o.step = 'after';
+}
+/** The guard has asked for more wins first: the town goes on, and he waits for them. */
+export function openingWait() {
+  if (S.opening?.step !== 'more') return;
+  S.opening.step = 'wait';
+  save();
 }
 /** The opening is over: the town goes on as every other. */
 export function openingEnd() {
