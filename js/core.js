@@ -125,7 +125,18 @@ const SAVE_STEPS = [
     delete s.market;
     return s;
   },
-  // 6 → 7: every class got skills of its own. A skill that left a champion's class becomes a new
+  // 6 → 7: potions come in three sizes and are all kept in the town's store. The healing potions
+  // and mana tonics of before are the Regular ones, as strong as they were; those in the stash go
+  // to the store. The Apothecary brews only what is ordered and paid for (js/potions.js), so work
+  // it had done ahead does not count.
+  s => {
+    const old = (/** @type {any} */ it) => it?.k === 'potion' || it?.k === 'tonic';
+    for (const it of (s.stash || []).filter(old)) s.res[it.k] = (s.res[it.k] || 0) + (it.q ?? 1);
+    if (s.stash) s.stash = s.stash.filter((/** @type {any} */ it) => !old(it));
+    for (const p of s.plots || []) if (p?.k === 'apoth') delete p.prog;
+    return s;
+  },
+  // 7 → 8: every class got skills of its own. A skill that left a champion's class becomes a new
   // one of theirs, by chance, once.
   s => relearn(s),
 ];

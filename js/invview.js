@@ -17,7 +17,6 @@ import { have, save } from './core.js';
 import { byId } from './dom.js';
 import { emit } from './hooks.js';
 import {
-  bagCount,
   baseOf,
   ensureInv,
   equip,
@@ -28,9 +27,6 @@ import {
   itemIcon,
   itemName,
   itemSub,
-  packPotion,
-  potionsMost,
-  returnPotion,
   runeTxt,
   statTxt,
   toStash,
@@ -47,6 +43,18 @@ import { townMoney } from './money.js';
 import { inMist } from './trip.js';
 import { draw } from './ui.js';
 import { itemPic, slotPic } from './itemart.js';
+import { POTION } from './gear.js';
+import {
+  POTIONS,
+  isPotion,
+  packPotion,
+  potionStock,
+  potionsAll,
+  potionsHeld,
+  potionsMost,
+  returnPotion,
+} from './potions.js';
+import { bagCount } from './inventory.js';
 import { stats } from './units.js';
 
 // Which slots stand on each side of the figure.
@@ -204,7 +212,7 @@ export function itemLine(it, c) {
   if (isCon(it))
     return `<div style="${st}"><b>${itemIcon(it)} ${itemName(it)}</b> ×${it.q} · ${CONSUMABLE[it.k].d}${c ? ' ' + t('inv.fromBag', { name: c.name }) : ''}</div>`;
   const why = c ? useWhy(c, it) : '';
-  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? 'Legend of the hold · ' : ''}${it.saga.victories} victories · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · Heirloom of ' + it.saga.heir : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
+  return `<div style="${st}"><b>${itemIcon(it)} <span style="color:${gradeOf(it).col}">${it.n}</span></b>${it.saga ? ` · ${it.saga.title ? t('inv.legend') + ' · ' : ''}${t('inv.victories', { n: it.saga.victories })} · ${it.saga.bearers.join(' → ')}${it.saga.heir ? ' · ' + t('inv.heirloom', { name: it.saga.heir }) : ''}` : ''} · ${gradeOf(it).n} · ${t('ench.power', { p: it.p })} · ${statTxt(it)} · ${t('wear.condition', { n: durability(it) })}${lowCondition(it) ? ' · ' + t('wear.low') : ''}${baseOf(it).wt ? ' · ' + ARMOR_WT[baseOf(it).wt] : ''}${gearOf(it.k).d ? ' · ' + gearOf(it.k).d : ''}${baseOf(it).d ? ' · ' + baseOf(it).d : ''}${it.r ? ' · ' + runeTxt(it) : ''}${why ? ' · <b>' + why + '</b>' : ''}</div>`;
 }
 // An equipment slot's button (tap to take the piece off).
 export function slotBtn(
@@ -246,11 +254,11 @@ function pickedActs(/** @type {Champion} */ c) {
         repairButton([it], false) +
         (UI.isel?.src === 'inv'
           ? (isCon(it)
-              ? it.k === 'potion'
+              ? isPotion(it)
                 ? `<button class="cta" id="rt">${t('inv.return')}</button>`
                 : ''
               : `<button class="cta" id="eq">${t('inv.equip')}</button>`) +
-            `<button class="cta" id="st2">${t('inv.toStash')}</button>`
+            `<button class="cta" id="st2">${t(isPotion(it) ? 'inv.returnAll' : 'inv.toStash')}</button>`
           : `<button class="cta" id="gv">${t('inv.give', { name: c.name })}</button>`) +
         '</div>'
       : ''
@@ -271,13 +279,19 @@ export function manyHtml(/** @type {number} */ n, /** @type {number} */ most) {
   return `<div class="many">${b(n - 1, '−', t('inv.fewer'), n <= 1)}<b aria-live="polite">${n}</b>${b(n + 1, '+', t('inv.more'), n >= most)}${b(most, t('inv.most', { n: most }), '', n >= most)}</div>`;
 }
 export function potionBtn(/** @type {Champion} */ c) {
-  const had = bagCount(c, 'potion'),
-    stock = Math.floor(S.res.potion);
-  if (!(stock >= 1)) return invHint(t('inv.packNote', { name: c.name, n: had }));
-  const most = potionsMost(c),
+  if (!potionsAll()) return invHint(t('inv.packNote', { name: c.name, n: potionsHeld(c) }));
+  // The picked kind, or the first there is.
+  const k = potionStock(UI.potion) ? UI.potion : POTIONS.filter(potionStock)[0],
+    had = bagCount(c, k),
+    stock = potionStock(k),
+    pick = POTIONS.map(
+      x =>
+        `<button data-pk="${x}" class="${x === k ? 'on' : ''}" aria-pressed="${x === k}" aria-label="${POTION[x].n}, ${t('brew.have', { n: potionStock(x) })}" ${potionStock(x) ? '' : 'disabled'}>${itemPic({ k: x })}<span>${potionStock(x)}</span></button>`,
+    ).join('');
+  const most = potionsMost(c, k),
     n = manyOf(UI.potions, most),
     sum = { name: c.name, had, has: had + n, stock, left: stock - n };
-  return `<div class="manyRow">${manyHtml(n, most)}<button class="cta" id="pk" data-n="${n}">${t(n > 1 ? 'inv.packMany' : 'inv.pack', { n })}</button></div>${invHint(t(most ? 'inv.packSum' : 'inv.full', sum))}`;
+  return `<div class="ppick" role="group" aria-label="${t('inv.which')}">${pick}</div><p class="pwhat" aria-live="polite"><b>${POTION[k].n}</b> · ${t('inv.packHas', sum)}</p><div class="manyRow">${manyHtml(n, most)}<button class="cta" id="pk" data-n="${n}" data-kind="${k}">${t(n > 1 ? 'inv.packMany' : 'inv.pack', { n })}</button></div>${invHint(`${POTION[k].d}<br>${t(most ? 'inv.packSum' : 'inv.full', sum)}<br>${t(POTION[k].heal ? 'potion.alone' : 'potion.byHand')}`)}`;
 }
 /** @param {Champion} c */
 export function invHtml(c) {
@@ -413,13 +427,22 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
       emit('redraw');
     };
   });
+  U.querySelectorAll('[data-pk]').forEach(b => {
+    const to = /** @type {HTMLElement} */ (b);
+    to.onclick = () => {
+      UI.potion = to.dataset.pk || '';
+      UI.potions = 1;
+      UI.imsg = '';
+      emit('redraw');
+    };
+  });
   const pk = g('pk'),
     rt = g('rt');
   if (pk)
     pk.onclick = () => {
       // (The second tap of a double tap packs no more.)
       if (tapRepeats() || away()) return;
-      UI.imsg = packPotion(c, Number(pk.dataset.n));
+      UI.imsg = packPotion(c, Number(pk.dataset.n), pk.dataset.kind);
       UI.potions = 1;
       go();
     };

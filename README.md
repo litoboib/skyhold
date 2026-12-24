@@ -256,13 +256,18 @@ seed would not give the same numbers; and Node plays the battles no faster.) Aft
 npm run balance -- --save
 ```
 
+`npm run trips` measures what potions are worth: parties of three with and without a healer, each with
+no potions, a few and many, in the goblin town and on whole trips into the Mist that the game plays by
+itself. It prints how many came home, who died, what they drank, what that cost and what they brought
+(options at the top of `scripts/trips.js`). It is a report, not a test.
+
 `npm run balance:mist` is the same report for the Mist: single fights as a party meets them on a trip,
 in the woods and on the ice, against a pack of each of the four zones, the boss, and the hunters an
 ambush sends by day and by night. A new town's own three go, a 1★ party with each class in turn as the
 third champion, one with no healer, and a 2★ party, led by the same person (and four of them by the
 careless one too). It says who won, deaths, health and mana left, how long it took, what killed whom and
 which third champion does best. `npm run balance:mist -- 60 own two` plays 60 of each row for two parties,
-`--rows` prints every row, and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
+`--rows` prints every row, `--round=0.5` tries bosses with half their walk (`TRIP.round`), and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
 browser: all of it with 20 fights a row (3,920 fights) takes about a minute and a half to two minutes on four processors.
 Every fight starts rested and stands alone, so it does not show a trip's tiredness, hunger or one fight
 after another.
@@ -292,7 +297,9 @@ npm run pictures
 ## Tuning the game
 
 **Wording.** The fairy's tips, the Settings dialog, the tabs, the save notices and the crash screen
-read their lines from `TEXT` in `js/text.js`: change a line there and it changes everywhere. Most
+read their lines from `TEXT` in `js/text.js`: change a line there and it changes everywhere.
+`npm run lint` stops at a sentence written in any other file (`scripts/wordrule.js`; the tables of data keep
+their names and descriptions). Most
 other wording sits with its data (building, gear, monster, skill and ingredient tables). A test
 checks that every line the code asks for exists and every line is used. A translation would be one
 more table like `TEXT`.
@@ -351,8 +358,12 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `SLOTS`: the equipment slots and their order on screen
 - `ENCHANT`: runes from the tower's Enchanting wing (cost by item power, success chance,
   what each element's rune adds, bonus damage for weapon runes)
-- `CONSUMABLE`, `BAG`: items champions carry into battle (potions, mana tonics, stoneskin
-  draughts, fire flasks), stack size and how often they drop
+- `POTION`: healing and mana potions, each Minor, Regular and Large, with every amount about them:
+  what they restore, what the Apothecary takes for one (at the market's prices about 150, 400 and
+  1,000 crystals' worth), how long it brews, the Apothecary level it needs, how often it is found, and
+  under what share of health a champion drinks one that large by themselves
+- `CONSUMABLE`, `BAG`: all items champions carry into battle (the potions, stoneskin draughts,
+  fire flasks), stack size and how often they drop
 
 **`js/monsters.js`**: what lives in the dungeon (the rules are in `js/raid.js`, `js/raidfight.js` and
 `js/combat.js`)
@@ -458,7 +469,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   where nobody is picked and a trip left to itself, everyone casts.
 - **Red circles** (captains and bosses): 1.25 seconds, then a blow worth about two and a half
   ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
-  others step out by themselves, a little late, so a slow one is sometimes caught.
+  others step out by themselves, a little late, so a slow one is sometimes caught. A leader's short
+  step in a fight (`DELVE.aside`) is theirs alone: the others fight on. A longer walk takes everyone.
 - **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
   tank's fourth skill), Shadow Step and Spark break it if they land in time; their buttons pulse
   while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
@@ -482,7 +494,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Tap a champion (on the map or their portrait) and they lead the party at once, with the camera on
   them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
   the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
-  coming back; a black circle has no skill learned for it yet) and their first potion above. A fifth
+  coming back; a black circle has no skill learned for it yet) and the potion to drink above, with its size and how many are
+  left; ⇄ beside it opens the other potions to choose from. A fifth
   ability and other bag items go in a row beside the wheel (RAID.wheel).
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
@@ -519,7 +532,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   at half health, heal over time at three quarters; `RAID.healAt`), rather than topping up a
   scratch.
 - **Health and mana** never come back by themselves in combat: health only from a healer's
-  spells and potions, mana only from a mana tonic. A champion is out of combat once they have
+  spells and potions, mana only from a mana potion. A champion is out of combat once they have
   gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit, being a monster's
   target or standing within an awake monster's attack range; then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
 - **Packs**: a room's monsters stand in packs of random size (1 to 6) spread across it. A monster that notices the
@@ -529,8 +542,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
   in `HEAL_SKILLS`.
-- **Potions and other consumables** sit after the abilities: tap one to use it. Pack potions from the brewery in the Units screen (Gear);
-  other consumables drop from wins into the stash.
+- **Potions** are a costly second lifeline (`POTION` in gear.js, rules in potions.js). Order them at the
+  Apothecary (up to 5 at a time, paid whole when ordered; stopping gives back what the unfinished ones
+  cost; nothing is ever brewed that was not ordered), then pack them from the town's store in the
+  Inventory. In a fight one button drinks the potion it shows; one that would do nothing is refused.
+  Champions left to themselves drink below 30% health, the larger sizes only below 20% and 10% unless
+  they have nothing smaller. Other consumables drop from wins into the stash and sit after the abilities.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
   you tap them. On a trip into the Mist, everyone is back on Auto once you return to the town.
 - Nothing pauses a battle (a phone held upright does: it shows only the page asking to turn it). A
@@ -761,7 +778,10 @@ north end, and the broken town wall behind you.
 Monsters are the same animated bodies in monster skins, tinted and sized by kind (`look` in
 `js/monsters.js`; wraiths are see-through), and wolves, hyenas and hellhounds are built from
 shapes in their kind's colour. Archers and casters among them shoot arrows and bolts from range. Everyone runs, attacks, shoots and falls with real
-animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
+animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view. In a crowd
+(more than five monsters awake) plain blows and ordinary monsters' bars fade, and a cast, a lit fuse and
+the boss's gold-framed health are drawn last, over the rest (`js/castmarks.js`; pictures before and after
+in `docs/looks/crowd-*.jpg`). In both views,
 tapping works as in 2D: tap a champion to lead with them, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
 
@@ -919,7 +939,7 @@ a cow in its stall, a glowing scrying orb and rune circle. The camera follows yo
 in, and pulls back to the whole room in Build mode, where the grid lies on the floor.
 
 Champions have **wishes** (Units > Social): one or two pieces of furniture, picked by
-personality, that they want in their own building (their workplace, the guardhouse for guards,
+personality, that they want in their own building (their workplace, the Town Hall for guards,
 the lodge for everyone else). Each wish placed there raises their happiness (`WISH`).
 
 Planned: furniture from crafting and the store.
@@ -994,13 +1014,15 @@ js/                 Game code, loaded in this order. Data and rules files never 
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
   flatface.js       A champion's drawn face, for phones without 3D: portraits, cards, the map
-  inventory.js      Gear rules: drops, equipping, the bag and stash, potions
+  inventory.js      Gear rules: drops, equipping, the bag and stash
+  potions.js        Potions: ordering, packing, which one is drunk
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
   lodgeview.js      The inn's screen: who sleeps where, chefs, upgrades and repairs
   homesview.js      The homes page: the six houses, and giving someone one
   town.js           Buildings, workers, hourly production, building health and repairs
   townview.js       A workplace's page (workers, tower wings, enchanting), health bars
+  brewview.js       The Apothecary's order on that page
   wildgate.js       Who is out of the town, busy or free; the seasons, finding ingredients
   gatehome.js       The closed Wildgate: a team still out in an old save comes home, once
   guildview.js      The Explorers' Guild: planning trips into the Mist, the pantry
@@ -1035,6 +1057,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     left their class
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
+  potionwheel.js    The potion button in a fight, and choosing another
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: making your hero, the main character
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
@@ -1117,6 +1140,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+scripts/trips.js    What potions are worth, with and without a healer (npm run trips)
 scripts/balancemist.js  The same for single fights in the Mist (npm run balance:mist)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
 tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js

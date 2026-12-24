@@ -45,6 +45,7 @@ module.exports = {
     'mist.js',
     'money.js',
     'pack.js',
+    'potions.js',
     'portal.js',
     'posts.js',
     'wear.js',

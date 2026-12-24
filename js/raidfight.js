@@ -7,7 +7,7 @@ import { tickContract } from './contracts.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
 import { SUPPORT } from './skills.js';
-import { BAG, CONSUMABLE, ENCHANT } from './gear.js';
+import { BAG, ENCHANT } from './gear.js';
 import { BREAK, RAID } from './dungeons.js';
 import { AILMENTS, FXCOL } from './monsters.js';
 import { RUN, rand, S } from './core.js';
@@ -15,6 +15,7 @@ import { newItem, gradeName } from './inventory.js';
 import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
+import { sipAlone } from './potions.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { DASH, dashFree } from './dash.js';
 import { restStep } from './raidrest.js';
@@ -514,7 +515,7 @@ export function raidStep(dt) {
     // Out of combat: a champion who for RAID.calm seconds has not attacked, cast a spell (spent
     // mana), been hit or been a monster's target. Only then do their health and mana slowly
     // refill; in combat, health comes back only from a healer's spells and potions, and mana
-    // only from a mana tonic.
+    // only from a mana potion.
     if (u.mp < (u.mpWas ?? u.mp) || aggro.some(g => g.tgt === u || inReachOf(g, u))) u.calm = 0;
     u.calm = (u.calm || 0) + dt;
     if (u.calm >= RAID.calm) {
@@ -559,7 +560,7 @@ export function raidStep(dt) {
     }
     // On auto, champions drink a potion from their own bag when close to falling.
     if (fighting && !u.manual && u.hp / u.max < BAG.autoAt && u.bagCd <= 0) {
-      const i = u.c.inv.findIndex(it => it && CONSUMABLE[it.k] && CONSUMABLE[it.k].heal);
+      const i = sipAlone(u.c, u.hp / u.max);
       if (i >= 0) raidUseItem(u, i);
     }
     if (u.dash) {
@@ -927,8 +928,7 @@ export function raidStep(dt) {
   // Won once every room on the way is cleared; side rooms are up to you.
   if (!R.won && R.map.camps.every(k => k.freed || k.side)) {
     R.won = true;
-    if (R.ex && !R.auto && !delveDone())
-      raidToast('Level cleared! Explore what is left, or tap Leave.');
+    if (R.ex && !R.auto && !delveDone()) raidToast(t('raid.levelCleared'));
   }
   if (R.won && (!R.ex || R.auto || delveDone())) {
     R.endT += dt;

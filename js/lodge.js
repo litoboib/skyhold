@@ -31,12 +31,12 @@ export const INN = {
 export function mood(c) {
   const h = c.hap ?? 50;
   return h >= 80
-    ? { e: '😄', n: 'Inspired', m: 1.1 }
+    ? { e: '😄', n: t('mood.inspired'), m: 1.1 }
     : h >= 50
-      ? { e: '🙂', n: 'Content', m: 1 }
+      ? { e: '🙂', n: t('mood.content'), m: 1 }
       : h >= 25
-        ? { e: '😕', n: 'Unhappy', m: 0.95 }
-        : { e: '😞', n: 'Miserable', m: 0.85 };
+        ? { e: '😕', n: t('mood.unhappy'), m: 0.95 }
+        : { e: '😞', n: t('mood.miserable'), m: 0.85 };
 }
 export function lodgeFix() {
   S.lodge = S.lodge || { lv: 1, rooms: [], chefs: [], hp: lodgeMax({ lv: 1 }) };
@@ -259,7 +259,7 @@ export const chefCap = () =>
     const c = allC().find(x => x.name === n);
     return a + 5 + (c ? Math.floor((jLv(c, 'cook') - 1) / 2) : 0);
   }, 0);
-// The room a champion thinks of as theirs: their workplace, the guardhouse, or the lodge.
+// The room a champion thinks of as theirs: their workplace, the Town Hall, or the lodge.
 /** @param {Champion} c */
 function homeRoom(c) {
   const i = S.plots.findIndex(p => p && (p.w || []).includes(c.name));
