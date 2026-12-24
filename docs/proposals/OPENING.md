@@ -1,6 +1,6 @@
 # The opening: Stonebridge calls for help
 
-The owner's plan for the start of the game (24 December 2026), what it changes, and what is what is
+The owner's plan for the start of the game (24 December 2026), what it changes, and what is
 decided. The owner said yes to all seven suggestions of section 5 (24 December 2026); it is being built. Where this disagrees with DESIGN_DIRECTION.md, this file holds.
 
 ## 1. The owner's plan, step by step
