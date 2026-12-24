@@ -248,7 +248,6 @@ function pickedActs(/** @type {Champion} */ c) {
   return `${
     it
       ? itemLine(it, c) +
-        (worn ? invHint(t('inv.insteadOf', { name: gradeName(worn), stats: statTxt(worn) })) : '') +
         '<div class="pacts">' +
         repairButton([it], false) +
         (UI.isel?.src === 'inv'
@@ -259,7 +258,8 @@ function pickedActs(/** @type {Champion} */ c) {
               : `<button class="cta" id="eq">${t('inv.equip')}</button>`) +
             `<button class="cta" id="st2">${t('inv.toStash')}</button>`
           : `<button class="cta" id="gv">${t('inv.give', { name: c.name })}</button>`) +
-        '</div>'
+        '</div>' +
+        (worn ? invHint(t('inv.insteadOf', { name: gradeName(worn), stats: statTxt(worn) })) : '')
       : ''
   }${UI.imsg ? invHint(UI.imsg) : ''}`;
 }

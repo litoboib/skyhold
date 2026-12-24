@@ -173,6 +173,71 @@ module.exports = {
         'hidden, shown, lost health through armor, one at a time, gone',
       );
     }),
+  'Second Wind and Blood Thirst: a tap on the wheel, a sign by the portrait, a glow, green numbers':
+    () =>
+      withPage({ seed: 'ownhealth', viewport: { width: 640, height: 360 } }, async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          const mk = (role, cls) => {
+            const c = { name: newName(), role, cls, star: 2, tier: 1, v: 1 };
+            addCls(c);
+            ensureInv(c);
+            return c;
+          };
+          S.champs = [mk('tank'), mk('damage', 'Brawler')];
+          S.champs[1].dskills = ['thirst'];
+          startDungeon(1);
+          R.speed = 0;
+          const [a, b] = R.units,
+            g = R.gobs.find(g => !g.boss);
+          R.gobs = [g];
+          Object.assign(g, { x: a.x + 15, y: a.y - 20, hp: 1e5, max: 1e5, atk: 0, aggro: true });
+          Object.assign(b, { x: a.x + 35, y: a.y - 20 });
+          // (Nobody acts by themselves: only the taps count.)
+          for (const u of R.units)
+            Object.assign(u, { hp: u.max / 2, scd: 0, cd: 1e9, manual: true });
+        });
+        const glowing = i =>
+            page.evaluate(i => {
+              const u = R.units[i],
+                x = document.createElement('canvas').getContext('2d');
+              R.t = Math.floor(R.t);
+              selfHealGlow(x, u, { x: 50, y: 50 });
+              return x.getImageData(50, 50, 1, 1).data[3] > 0;
+            }, i),
+          sign = i =>
+            page.evaluate(i => {
+              const el = qs(byId('rparty').children[i], '.phot');
+              return el.hidden ? '' : [el.title, qs(el, 'img').getAttribute('src')];
+            }, i);
+        for (const [i, id, n, icon] of [
+          [0, 'r:wind', 'Second Wind', 'second-wind'],
+          [1, 'd:thirst', 'Blood Thirst', 'blood-thirst'],
+        ]) {
+          await page.evaluate(i => {
+            R.lead = R.units[i];
+            raidSelect(null);
+          }, i);
+          ok(!(await glowing(i)) && !(await sign(i)), n + ': nothing shows before');
+          await page.click(`#rwheel [data-ra="${id}"]`);
+          await page.waitForFunction(i => !!(R.units[i].wind || R.units[i].leech), i);
+          const wait = await page.evaluate(id => {
+            raidHud();
+            raidSelHud();
+            return qs(byId('rwheel'), `[data-ra="${id}"] em`).textContent;
+          }, id);
+          ok(/^\d+\.\ds$/.test(wait), n + ' waits: ' + wait);
+          const [title, src] = await sign(i);
+          ok(title.includes(n), 'the sign by the portrait: ' + title);
+          eq(src, await page.evaluate(k => ICONS.buffs[k], icon), 'its picture');
+          ok(await glowing(i), n + ' glows');
+        }
+        const green = await page.evaluate(() => {
+          for (let i = 0; i < 25; i++) raidStep(0.05);
+          return R.txt.filter(x => x.col === '#7dffa8' && /^\+\d+$/.test(x.s)).length;
+        });
+        ok(green >= 2, 'green numbers over both: ' + green);
+      }),
   'party skills, a Vigor shield and Shield Wall show on the green badge': () =>
     withPage(async page => {
       await newGame(page);
