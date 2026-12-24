@@ -1,0 +1,8 @@
+/* The drawn pictures over the menus' emoji (js/pictos.js). The emoji stays where it was, see-through,
+   so nothing moves; its picture lies behind it. Each picture comes in two tones: --lit is the size of
+   the one for dark ground, --ink of the one for pale ground; one of them is always 0 0 (not drawn).
+   A place that is pale on a dark screen (or the other way round) says so here. Source only. */
+:root {
+  --lit: 0 0;
+  --ink: contain;
+}

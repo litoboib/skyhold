@@ -152,6 +152,8 @@ import * as m_main from './main.js';
 import './dev.js';
 // Looks for the menus to choose from (?look=iron; source only too).
 import './looks.js';
+// Drawn pictures where the menus have emoji (?icons=drawn; source only too).
+import './pictos.js';
 
 for (const m of [
   m_text,
