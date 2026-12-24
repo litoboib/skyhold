@@ -118,6 +118,65 @@ module.exports = {
       server.close();
     }
   },
+  'an update shows the next time the app opens, and one that breaks off does not stop it':
+    async () => {
+      execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+      const server = require('../scripts/serve.js')(0, true);
+      // The website as GitHub Pages serves it: the browser may keep every file for 10 minutes.
+      // `version` is the one it has now; `cut` breaks the page off partway.
+      const [usual] = /** @type {any[]} */ (server.listeners('request')),
+        built = f => fs.readFileSync(path.join(ROOT, 'dist/app', f), 'utf8'),
+        html = built('index.html'),
+        helper = built('sw.js');
+      let version = 1,
+        cut = false;
+      server.removeAllListeners('request');
+      server.on('request', (q, a) => {
+        const file = /\/dist\/app\/(index\.html|sw\.js)?(\?|$)/.exec(q.url || '');
+        if (!file) return usual(q, a);
+        const js = file[1] === 'sw.js',
+          body = js
+            ? helper.replace(/VERSION = '/, `VERSION = '${version}-`)
+            : html.replace('<body', `<body data-version="${version}"`);
+        a.writeHead(200, {
+          'Content-Type': js ? 'text/javascript' : 'text/html; charset=utf-8',
+          'Content-Length': Buffer.byteLength(body),
+          'Cache-Control': 'max-age=600',
+        });
+        if (js || !cut) return a.end(body);
+        a.write(body.slice(0, 300000), () => setTimeout(() => q.socket.destroy(), 100));
+      });
+      const ctx = await newContext({ viewport: { width: 844, height: 390 } });
+      // Opens the app as a tap on its icon does, and gives the version that plays.
+      const opens = async () => {
+        const page = await ctx.newPage();
+        await page.goto(`http://localhost:${server.address().port}/dist/app/`, {
+          waitUntil: 'commit',
+        });
+        await started(page);
+        await page.evaluate(() => navigator.serviceWorker.ready);
+        const plays = await page.evaluate(() => document.body.dataset.version);
+        await page.close();
+        return plays;
+      };
+      try {
+        eq([await opens(), await opens()], ['1', '1'], 'installed');
+        version = 2;
+        eq(await opens(), '2', 'the update, minutes after the last time it was opened');
+        version = 3;
+        cut = true;
+        ok(
+          ['1', '2'].includes((await opens()) || ''),
+          'the update breaks off: the kept copy opens',
+        );
+        cut = false;
+        eq(await opens(), '3', 'the connection is back');
+      } finally {
+        await ctx.close();
+        server.closeAllConnections();
+        server.close();
+      }
+    },
   'the single file says it cannot update itself when its town is from a newer version':
     async () => {
       execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });

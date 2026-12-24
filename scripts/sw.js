@@ -69,15 +69,23 @@ self.addEventListener('activate', e => {
           keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)),
         ),
       )
-      .then(prunePacks)
       .then(() => self.clients.claim()),
   );
 });
 
 async function navigate(req) {
+  // The models of the version before go now, not when this helper takes over: that version may
+  // still be open then, and the website no longer has them. The page opened here is this version
+  // or a later one, and an older window stops (js/onewindow.js).
+  prunePacks().catch(() => {});
   // The new worker refreshes the offline copy at install time. An unsuccessful
   // fetch must not replace it with an error document or a sign-in redirect.
-  const online = fetch(req).catch(() => null), // (offline)
+  // Always asked of the website ('no-cache': an unchanged page costs one short answer): GitHub Pages
+  // lets the browser keep every file for 10 minutes, and an update stayed hidden behind that copy.
+  // The page counts only once all of it is here: one that breaks off on the way is not a game.
+  const online = fetch(req.url, { cache: 'no-cache', redirect: 'manual' })
+      .then(async r => (r.ok && (await r.clone().blob()), r))
+      .catch(() => null), // (offline)
     response = await Promise.race([online, new Promise(late => setTimeout(late, PATIENCE))]);
   if (response && response.status < 500) return response;
   return (await caches.match(PAGE, { cacheName: CACHE })) || (await online) || Response.error();
@@ -90,7 +98,7 @@ self.addEventListener('fetch', e => {
   url.search = url.hash = '';
   if (req.mode === 'navigate' && (url.href === SCOPE || url.href === PAGE)) {
     e.respondWith(navigate(req));
-  } else if (PACKS.includes(url.href)) {
+  } else if (url.href.startsWith(new URL('packs/', SCOPE).href)) {
     e.respondWith(pack(req, url.href));
   } else if (ASSETS.includes(url.href)) {
     e.respondWith(caches.match(url.href, { cacheName: CACHE }).then(r => r || fetch(req)));
