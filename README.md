@@ -474,7 +474,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   you tap them. On a trip into the Mist, everyone is back on Auto once you return to the town.
 - Nothing pauses a battle (a phone held upright does: it shows only the page asking to turn it). A
   town defense waits for you to start it: a slim bar at the top has the button, and meanwhile you
-  can tap a champion and slide the stick to mark where they go first (they walk once it starts).
+  can tap a champion and slide the stick to mark where they go first (they walk once it starts, and stay
+  there until told otherwise; a second tap lets them act on their own).
 - **🎒 The pack**, on a trip into the Mist, is the town's Inventory screen for the champions on it.
   Between fights they change gear from their own bags and from the gear found on the way, which is
   on the second tab with the supplies and what can be made of them. It counts at once and never
