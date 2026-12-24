@@ -67,7 +67,9 @@ module.exports = {
         eval('(' + noHealers + ')')();
         startDungeon(1);
         if (R.raf) cancelAnimationFrame(R.raf);
-        // At the entrance, before any monster has woken.
+        // At the entrance, before any monster has woken: all are far away, or a camp close by on
+        // some maps would wake while the party waits.
+        for (const g of R.gobs) g.x = g.hx = g.y = g.hy = 1e5;
         const u = R.units[0],
           run = s => {
             for (let i = 0; i < s / 0.05; i++) raidStep(0.05);
@@ -109,7 +111,7 @@ module.exports = {
     withGame({ seed: 'rules' }, async game => {
       await game.found(4);
       const r = await game.evaluate(() => {
-        WANDER.find = 0; // (someone strolling could find some of what is counted here)
+        WANDER.find = WANDER.item = 0; // (someone strolling could find some of what is counted here)
         // Two reserve champions: one farms, one works the smithy.
         while (S.bench.length < 2) summonOne();
         const [a, b] = S.bench;
