@@ -9,7 +9,7 @@ import { have } from './core.js';
 import { turnShown } from './dom.js';
 import { emit } from './hooks.js';
 import { SET } from './settings.js';
-import { T3, t3Ensure, t3Free } from './town3d.js';
+import { T3, t3Ensure, t3Free, t3KeepPrograms } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { RCOL } from './raid.js';
 import { isOutline } from './square3dtalk.js';
@@ -26,7 +26,8 @@ const FIG = {
 /**
  * @typedef {{ key: string, g: any, mixer: any }} Fig
  * @typedef {{ ren: any, scene: any, cam: any, fig: Fig | null, yaw: number, raf: number,
- *   host: HTMLElement | null, c: Champion | null, last: number, broken: boolean }} Stage
+ *   host: HTMLElement | null, c: Champion | null, last: number, broken: boolean,
+ *   soon: { drawn: WebGLSync | null, looks: number } | null }} Stage
  */
 /** @type {Stage | null} */
 let ST = null;
@@ -105,7 +106,19 @@ function stage() {
   key.position.set(1.6, 3, 3.2);
   rim.position.set(-2.2, 2, -2.5);
   scene.add(new THREE.HemisphereLight(0xfff3e0, 0x3a3028, 1.4), key, rim);
-  ST = { ren, scene, cam, fig: null, yaw: 0, raf: 0, host: null, c: null, last: 0, broken: false };
+  ST = {
+    ren,
+    scene,
+    cam,
+    fig: null,
+    yaw: 0,
+    raf: 0,
+    host: null,
+    c: null,
+    last: 0,
+    broken: false,
+    soon: null,
+  };
   ren.domElement.addEventListener('webglcontextlost', (/** @type {Event} */ e) => {
     e.preventDefault();
     if (ST) ST.broken = true;
@@ -130,7 +143,10 @@ const figKey = (/** @type {Champion} */ c) => {
 // Takes the figure off the stage for good.
 function clear(/** @type {Stage} */ s) {
   if (!s.fig) return;
+  t3KeepPrograms(s.ren);
   s.scene.remove(s.fig.g);
+  if (s.soon?.drawn) s.ren.getContext().deleteSync(s.soon.drawn);
+  s.soon = null;
   s.fig.mixer.stopAllAction();
   t3Free(s.fig.g);
   s.fig = null;
@@ -347,28 +363,56 @@ export const figFaceOf = (/** @type {string} */ name, /** @type {any} */ who, la
       },
     };
   });
-// ---------- before a battle ----------
-// A picture drawn in the first seconds of a battle holds it up for that long. So the page it is
-// entered from has the party's drawn while the player reads it, one at a time, and the battle finds
-// them kept. (Any that are not done by then it draws itself: nextFace in js/raidparty.js.)
-const AHEAD = 120; // ms from one picture to the next, for the page to answer a tap
-let ahead = 0;
+// ---------- without holding anything up ----------
+const PATIENCE = 60; // how often figSoon looks whether a step is done before it goes on regardless
 /**
- * Draws what a battle shows of these champions, while still() says that the page is there: a
- * picture of each, and one of the first one's face close up. Without the 3D art at hand, nothing.
- * @param {Champion[]} team @param {() => boolean} still
+ * figPic in small steps, for a battle and for the page before it: call it again (a frame or more
+ * later) while it gives null. The graphics chip builds the figure's shaders, then draws it, beside
+ * the page; each step begins only once the last is done, so that nothing waits for it.
+ * @param {Champion} c @returns {string | null}
  */
-export function figAhead(team, still) {
-  clearTimeout(ahead);
-  if (!T3?.ready || !team.length) return;
-  const todo = team.filter(c => !pics.has(figKey(c))).map(c => () => void figPic(c));
-  if (!pics.has('face|' + figKey(team[0]))) todo.push(() => void figFace(team[0]));
-  const next = () => {
-    if (!still()) return;
-    todo.shift()?.();
-    if (todo.length) ahead = window.setTimeout(next, AHEAD);
-  };
-  ahead = window.setTimeout(next, AHEAD);
+export function figSoon(c) {
+  const key = figKey(c);
+  if (!figReady() || pics.has(key) || ST?.host || document.querySelector('#atelier[open]'))
+    return figPic(c);
+  try {
+    const s = pose(c),
+      gl = s.ren.getContext();
+    if (!s.soon) {
+      s.soon = { drawn: null, looks: 0 };
+      s.ren.compile(s.scene, s.cam);
+      return null;
+    }
+    const now = s.soon,
+      done = now.drawn
+        ? gl.getSyncParameter(now.drawn, gl.SYNC_STATUS) === gl.SIGNALED
+        : s.ren.info.programs.every((/** @type {any} */ p) => p.isReady());
+    if (!done && ++now.looks < PATIENCE) return null;
+    if (!now.drawn) {
+      render(s);
+      now.drawn = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      if (now.drawn) return null;
+    }
+  } catch (e) {
+    console.warn('A champion figure could not be drawn ahead:', e);
+  }
+  return figPic(c);
+}
+/**
+ * What draws the pictures a battle shows of these champions, for js/ahead.js: one of each, and one
+ * of the first one's face close up. Those kept already are left out. (true: not done yet)
+ * @param {Champion[]} team @returns {(() => boolean)[]}
+ */
+export function figJobs(team) {
+  if (!team.length || !figReady()) return [];
+  const jobs = team.filter(c => !pics.has(figKey(c))).map(c => () => figSoon(c) === null);
+  if (!pics.has('face|' + figKey(team[0])))
+    jobs.push(() => {
+      figFace(team[0]);
+      return false;
+    });
+  return jobs;
 }
 // Shows champion c's live figure in host (an element sized by the page), idling; a finger
 // turns it. Gives false (and shows nothing) without 3D or before the art has loaded.
