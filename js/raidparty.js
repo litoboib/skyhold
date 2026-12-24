@@ -132,9 +132,7 @@ function swap(/** @type {HTMLElement} */ box, /** @type {number} */ n) {
 // A bar's filling slides out of its casing to the left; written only when it moved.
 function fill(/** @type {HTMLElement} */ bar, /** @type {number} */ part) {
   const pct = Math.max(0, Math.min(100, 100 * part)) || 0,
-    to = `translateX(${Math.round(pct * 10) / 10 - 100}%)`;
-  // (Rounded once more: 33.3 - 100 is not quite -66.7.)
-  const now = to.replace(/-?[\d.]+/, n => String(Math.round(Number(n) * 10) / 10));
+    now = `translateX(${Math.round(10 * pct - 1000) / 10}%)`;
   if (bar.dataset.at === now) return;
   bar.dataset.at = now;
   for (const i of bar.querySelectorAll('i')) i.style.transform = now;
