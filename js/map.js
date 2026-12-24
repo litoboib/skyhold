@@ -546,14 +546,16 @@ export function act(a) {
   }
   draw();
 }
-// A tap this soon (ms) after paying for a building was the second of a double tap: under it is by
-// then a new button, with the next level and its price.
+// A tap this soon (ms) after paying for the same building was the second of a double tap: under it
+// is by then a new button, with the next level and its price.
 const SOON = 500;
-let paid = -SOON;
+let paid = -SOON,
+  paidFor = /** @type {number | string | null} */ (null);
 function tap(/** @type {string | undefined} */ a) {
   if (a === 'build' || a === 'up' || a === 'repair') {
-    if (performance.now() - paid < SOON) return;
+    if (paidFor === UI.msel && performance.now() - paid < SOON) return;
     paid = performance.now();
+    paidFor = UI.msel;
   }
   act(a);
 }
