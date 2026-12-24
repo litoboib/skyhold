@@ -439,6 +439,13 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
   coming back; a black circle has no skill learned for it yet) and their first potion above. A fifth
   ability and other bag items go in a row beside the wheel (RAID.wheel).
+  - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
+    dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
+    they face), and walks on if the stick is still held. Blocked, they go as far as is free, or slip along the
+    wall. While it lasts no blow lands on them; a red circle hits only if they land in it. It breaks off
+    their own spell. The next comes after 4 seconds (`DASH` in `js/dash.js`): the ring round the button
+    fills up until then. One slide is one dash. The small arrow under the button glows while they stand
+    in a red circle; for whoever cannot slide it is a button too (screen readers and the Tab key find it).
   - **Tank: 🗡️ Sweeping Slash** (RAID.sweep): hold the bubble and a blue half circle shows in
     front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
     and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
@@ -513,7 +520,8 @@ the conversation box once you press talk (`js/talkbox.js`).
 On a computer, the town streets and building interiors are walked with the arrow keys or WASD;
 Enter (or Space) goes to whoever or whatever is nearest and opens its panel, and Escape closes it.
 In battles and dungeons, keys 1 to 5 pick a champion, the arrow keys send them a step that way (with
-no one picked, they move the party's leader), and Escape lets go. Each canvas view carries a short
+no one picked, they move the party's leader), Shift dashes the way the arrow keys are held, and Escape
+lets go. Each canvas view carries a short
 description for screen readers (where you are, who is near, the state of a battle), kept up to
 date. All of it is in `js/keys.js`; the wording is in `js/text.js` under `say.*`.
 
@@ -965,6 +973,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     party's portraits with bars and badges, and the HUD
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
+  dash.js           Rules: dashing out of harm's way, how far and where to
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
@@ -1042,6 +1051,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
+  slidedash.js      Sliding down on the big attack button to dash, its ring and arrow
   nearby.js         What is near you: lit up with its name, and a button to talk, enter or open
   keys.js           Keyboard play (walk, talk, command in battle) and spoken descriptions of the 3D views
   main.js           Startup: save migration, buttons, the 30-second game tick

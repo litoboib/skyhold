@@ -8,7 +8,7 @@ import { RAID, TRIP } from './dungeons.js';
 import { byId, qs, tapRepeats, turnShown } from './dom.js';
 import { famOf } from './combat.js';
 import { bed, exhausted } from './camping.js';
-import { raidCamp, raidDodge, dodgeTarget, dangerZones, raidStep, raidToast } from './raidfight.js';
+import { raidCamp, raidStep, raidToast } from './raidfight.js';
 import {
   raidHide,
   raidPickAlly,
@@ -50,6 +50,7 @@ on('raid:close', () => {
   if (R && R.raf) cancelAnimationFrame(R.raf);
   d3Dispose();
 });
+import { dashHud } from './slidedash.js';
 import { loadInfo } from './pack.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
 import { mistStatus, nightAt, span } from './mist.js';
@@ -69,7 +70,7 @@ export function raidOpen() {
       .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -105,10 +106,6 @@ export function raidOpen() {
       if (!R?.mist || R.over) return;
       byItself(R, !R.mist.auto);
       raidToast(t(R.mist.auto ? 'trip.autoOn' : 'trip.autoOff'));
-      raidHud();
-    };
-    qs(o, '#rdodge').onclick = () => {
-      raidDodge();
       raidHud();
     };
     qs(o, '#rret').onclick = () => {
@@ -560,16 +557,6 @@ export function raidHud(full) {
     auto.classList.toggle('on', !!m.auto);
     auto.setAttribute('aria-pressed', String(!!m.auto));
   }
-  const dodge = g('rdodge');
-  raidHide(dodge, !R.ex || R.auto);
-  if (!dodge.hidden) {
-    const target = dodgeTarget(),
-      wait = Math.ceil((target?.readyStep || 0) - R.t);
-    dodge.disabled = R.over || !R.speed || wait > 0 || !target;
-    raidSay(dodge, wait > 0 ? '↝ ' + wait + 's' : 'Dodge');
-    dodge.classList.toggle('urgent', dangerZones().length > 0);
-    dodge.title = 'Dodge · ' + (target?.name || '');
-  }
   g('rret').disabled = R.over;
   raidSay(
     g('rret'),
@@ -586,6 +573,7 @@ export function raidHud(full) {
   g('rret').title = m ? t('trip.toTownTip') : '';
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
+  dashHud();
   // Before a town's defense: a slim bar, so that the champions can be seen and placed.
   const waiting = !!R.brief && !R.over;
   g('rres').classList.toggle('brief', waiting);

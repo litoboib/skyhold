@@ -690,14 +690,6 @@
   background: linear-gradient(180deg, #3a8f52, #256a3a);
   border-color: #5fc27c;
 }
-#rdodge.urgent {
-  background: #9a3125;
-  border-color: #ffdb88;
-  color: white;
-}
-#rdodge:disabled {
-  opacity: 0.65;
-}
 @media (max-width: 480px) {
   .rbar {
     gap: 4px;

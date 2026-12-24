@@ -1,0 +1,92 @@
+/* Sliding down on the big attack button to dash (js/slidedash.js). */
+.rwb.big {
+  touch-action: none; /* the slide is the game's, not the page's */
+}
+/* The ring just outside the button fills up until the next dash, then goes. */
+.rdash {
+  position: absolute;
+  left: 112px;
+  pointer-events: none;
+  top: 112px;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 50%;
+  background: conic-gradient(#8fe3ff var(--full, 100%), rgba(10, 16, 22, 0.75) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  transition: opacity 0.25s;
+}
+.rwheel[data-dash='ready'] .rdash {
+  opacity: 0;
+}
+/* The hint: a small arrow under the button (itself a button, for whoever cannot slide). It glows while
+   the champion stands in a red circle. */
+#rdash {
+  position: absolute;
+  left: 98px;
+  top: 153px;
+  width: 28px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #8fe3ff;
+  opacity: 0.9;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+#rdash::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  border: solid;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);
+}
+.rwheel[data-dash='wait'] #rdash {
+  opacity: 0.3;
+}
+.rwheel[data-danger='true'] #rdash {
+  color: #ffdb88;
+  opacity: 1;
+  animation: rdash-glow 0.5s ease-in-out infinite alternate;
+}
+.rwheel[data-danger='true'] #rdash::before {
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 5px #ff5a3c) drop-shadow(0 0 5px #ff5a3c);
+}
+@keyframes rdash-glow {
+  to {
+    transform: translateY(3px) scale(1.25);
+  }
+}
+.rwheel[data-dash='none'] :is(.rdash, #rdash) {
+  display: none;
+}
+/* Too soon, or no room. */
+.rwb.big.nodash {
+  animation: nodash 0.28s ease-out;
+}
+@keyframes nodash {
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rwb.big.nodash,
+  .rwheel[data-danger='true'] #rdash {
+    animation: none;
+  }
+}
