@@ -189,20 +189,31 @@ const camStill = (page, at) =>
 // not draw one.
 async function drawn(page, n) {
   const from = await page.evaluate(() => T3.ren.info.render.frame);
-  await page
-    .waitForFunction(to => T3.ren.info.render.frame >= to, from + n, { timeout: 60000 })
-    .catch(async e => {
-      // What the 3D view was doing, to tell a slow machine from a view that stopped.
-      const now = await page.evaluate(() => ({
-        frames: T3.ren.info.render.frame,
-        broken: t3Broken && t3Why,
-        town: SQ.open && [SQ.loaded, SQ.loading, !!TW.raf],
-        room: !!I3,
-        battle: !!D3 && { t: R?.t, over: R?.over },
-        view: UI.view,
-      }));
-      throw new Fail(`${n} more frames after ${from}: ${e.message} ${JSON.stringify(now)}`);
-    });
+  await shows(
+    page,
+    to => T3.ren.info.render.frame >= to,
+    `${n} more frames after ${from}`,
+    from + n,
+  );
+}
+// Waits up to a minute for the 3D view to be as fn says. If it never is, the failure tells what the
+// game was doing, to tell a slow machine from a view that stopped or never opened.
+async function shows(page, fn, what, arg = null) {
+  await page.waitForFunction(fn, arg, { timeout: 60000 }).catch(async e => {
+    const now = await page.evaluate(() => ({
+      frames: T3?.ren.info.render.frame,
+      ready: T3?.ready,
+      broken: t3Broken && t3Why,
+      town: SQ.open && [SQ.loaded, SQ.loading, !!TW.raf],
+      room: [!!IN, !!I3],
+      battle: !!R && { mode: R.mode, t: R.t, over: R.over, drawn: D3?.R === R },
+      busy: [RUN.busy, UI.busy],
+      party: S.champs.length,
+      asked: [...document.querySelectorAll('dialog[open]')].map(d => d.id),
+      view: UI.view,
+    }));
+    throw new Fail(`${what}: ${e.message} ${JSON.stringify(now)}`);
+  });
 }
 
 // Fails if the page logged any errors.
@@ -219,6 +230,7 @@ module.exports = {
   inStreets,
   camStill,
   drawn,
+  shows,
   tapsAt,
   ok,
   eq,
