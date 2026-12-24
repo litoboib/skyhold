@@ -28,6 +28,8 @@ export const UI = {
   /** @type {'bag' | 'stash'} */
   dbag: 'bag',
   stashPage: 0,
+  /** how many potions to pack at once (js/invview.js) */
+  potions: 1,
   imsg: '',
   /** why the last swap into the party was refused */
   swmsg: '',

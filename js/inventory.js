@@ -320,12 +320,22 @@ export function fromStash(c, i) {
   c.inv[f] = S.stash.splice(i, 1)[0];
   return '';
 }
-// Packs one town potion into c's bag.
+// The most town potions c's bag has room for now.
 /** @param {Champion} c */
-export function packPotion(c) {
-  if (!(S.res.potion >= 1)) return t('inv.noPotion');
-  if (!bagAdd(c, 'potion', 1)) return t('inv.full');
-  S.res.potion--;
+export function potionsMost(c) {
+  ensureInv(c);
+  const room = (c.inv || []).reduce(
+    (a, it) => a + (!it ? BAG.stack : it.k === 'potion' ? Math.max(0, BAG.stack - (it.q ?? 0)) : 0),
+    0,
+  );
+  return Math.min(Math.floor(S.res.potion || 0), room);
+}
+// Packs n town potions into c's bag: all of them, or none.
+/** @param {Champion} c */
+export function packPotion(c, n = 1) {
+  if (!(n >= 1 && S.res.potion >= n)) return t('inv.noPotion');
+  if (potionsMost(c) < n) return t('inv.full');
+  S.res.potion -= bagAdd(c, 'potion', n);
   return '';
 }
 // Returns one potion from bag slot i to the town; true while some are left in that slot.

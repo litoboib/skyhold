@@ -708,6 +708,60 @@
   scroll-margin: 8px;
   font-size: calc(14px * var(--ts, 1));
 }
+/* How many at once (invview.js manyHtml), then the button that does it: beside it where there is
+   room. The widths do not follow the numbers, so + stays under a tapping thumb. */
+.manyRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.manyRow > button {
+  flex: 1 1 calc(150px * var(--ts, 1));
+  margin: 0;
+  touch-action: manipulation;
+}
+.many {
+  flex: 1 1 calc(190px * var(--ts, 1));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.many b {
+  flex: 1 0 calc(32px * var(--ts, 1));
+  text-align: center;
+  font-size: calc(18px * var(--ts, 1));
+  font-variant-numeric: tabular-nums;
+}
+.many button,
+#rrecipes .many button {
+  flex: 0 0 46px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--acc);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: calc(18px * var(--ts, 1));
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dollv .many button {
+  border-color: #a37b45;
+  background: #483825;
+  color: #ffeccb;
+}
+.many button:last-child,
+#rrecipes .many button:last-child {
+  flex-basis: calc(76px * var(--ts, 1));
+  font-size: calc(13px * var(--ts, 1));
+}
+.many button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 /* What can be done with the picked piece: side by side where there is room. */
 .pacts {
   display: flex;

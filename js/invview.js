@@ -29,6 +29,7 @@ import {
   itemName,
   itemSub,
   packPotion,
+  potionsMost,
   returnPotion,
   runeTxt,
   statTxt,
@@ -253,10 +254,29 @@ function pickedActs(/** @type {Champion} */ c) {
       : ''
   }${UI.imsg ? invHint(UI.imsg) : ''}`;
 }
-export const potionBtn = (/** @type {Champion} */ c) =>
-  S.res.potion >= 1
-    ? `<button class="cta" id="pk" style="margin-top:6px">${t('inv.pack', { n: Math.floor(S.res.potion) })}</button>`
-    : invHint(t('inv.packNote', { name: c.name, n: bagCount(c, 'potion') }));
+// ---------- how many at once: − number + and "most" (also the pack's on a trip) ----------
+/** The number to show for the one asked for: at least 1, at most what can be had. */
+export const manyOf = (/** @type {number} */ n, /** @type {number} */ most) =>
+  Math.max(1, Math.min(n, most));
+export function manyHtml(/** @type {number} */ n, /** @type {number} */ most) {
+  const b = (
+    /** @type {number} */ to,
+    /** @type {string} */ words,
+    /** @type {string} */ label,
+    /** @type {boolean} */ off,
+  ) =>
+    `<button type="button" data-many="${to}" ${label && `aria-label="${label}"`} ${off ? 'disabled' : ''}>${words}</button>`;
+  return `<div class="many">${b(n - 1, '−', t('inv.fewer'), n <= 1)}<b aria-live="polite">${n}</b>${b(n + 1, '+', t('inv.more'), n >= most)}${b(most, t('inv.most', { n: most }), '', n >= most)}</div>`;
+}
+export function potionBtn(/** @type {Champion} */ c) {
+  const had = bagCount(c, 'potion'),
+    stock = Math.floor(S.res.potion);
+  if (!(stock >= 1)) return invHint(t('inv.packNote', { name: c.name, n: had }));
+  const most = potionsMost(c),
+    n = manyOf(UI.potions, most),
+    sum = { name: c.name, had, has: had + n, stock, left: stock - n };
+  return `<div class="manyRow">${manyHtml(n, most)}<button class="cta" id="pk" data-n="${n}">${t(n > 1 ? 'inv.packMany' : 'inv.pack', { n })}</button></div>${invHint(t(most ? 'inv.packSum' : 'inv.full', sum))}`;
+}
 /** @param {Champion} c */
 export function invHtml(c) {
   ensureInv(c);
@@ -379,12 +399,21 @@ export function bindInv(/** @type {HTMLElement} */ U = byId('units')) {
       UI.isel = null;
       go();
     };
+  U.querySelectorAll('[data-many]').forEach(b => {
+    const to = /** @type {HTMLElement} */ (b);
+    to.onclick = () => {
+      UI.potions = Number(to.dataset.many);
+      emit('redraw');
+    };
+  });
   const pk = g('pk'),
     rt = g('rt');
   if (pk)
     pk.onclick = () => {
-      if (away()) return;
-      UI.imsg = packPotion(c);
+      // (The second tap of a double tap packs no more.)
+      if (tapRepeats() || away()) return;
+      UI.imsg = packPotion(c, Number(pk.dataset.n));
+      UI.potions = 1;
       go();
     };
   if (rt)

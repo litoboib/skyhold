@@ -57,25 +57,38 @@ function available(r, id, w, s, c) {
   if (id === 'mend') return hasWear(r);
   return id !== 'torch' || !m.lantern;
 }
-export function fieldRecipes(r) {
-  return recipes.map(([id, w, s, c]) => ({
-    id,
-    label: t('field.make.' + id),
-    cost: t('field.cost.' + id, { n: c }),
-    enabled: available(r, id, w, s, c),
-  }));
+/** The most camp kits the wood and stone in the pack make (a kit weighs less than they do). */
+export function kitsMost(r) {
+  const [, w, s] = recipes[0];
+  return Math.max(0, Math.floor(Math.min(r.mist.wood / w, r.mist.stone / s)));
 }
-export function craft(r, id) {
-  const row = recipes.find(a => a[0] === id);
-  if (!r?.mist || !row || !available(r, ...row)) return t('field.unavailable');
-  const [, w, s, c] = row,
+/** What can be made; kits: how many camp kits at once, for their price together. */
+export function fieldRecipes(r, kits = 1) {
+  return recipes.map(([id, w, s, c]) => {
+    const n = id === 'kits' ? kits : 1;
+    return {
+      id,
+      n,
+      label: t(n > 1 ? 'field.make.kitsMany' : 'field.make.' + id, { n }),
+      cost: t('field.cost.' + id, { n: c, wood: w * n, stone: s * n }),
+      enabled: available(r, id, w * n, s * n, c * n),
+    };
+  });
+}
+/** Makes n at once (only camp kits come in more than one): all of them, or none. */
+export function craft(r, id, n = 1) {
+  const row = recipes.find(a => a[0] === id),
+    many = Number.isInteger(n) && (n === 1 || (n > 1 && id === 'kits'));
+  if (!r?.mist || !row || !many) return t('field.unavailable');
+  const [w, s, c] = row.slice(1).map(x => Number(x) * n),
     m = r.mist;
+  if (!available(r, id, w, s, c)) return t('field.unavailable');
   if (id === 'mend' && !repairField(r)) return t('field.unavailable');
-  m.wood -= Number(w);
-  m.stone -= Number(s);
-  m.crystals -= Number(c);
-  if (id === 'kits') m.kits++;
+  m.wood -= w;
+  m.stone -= s;
+  m.crystals -= c;
+  if (id === 'kits') m.kits += n;
   if (id === 'torch') m.lantern = true;
   save();
-  return t('field.done.' + id);
+  return t(n > 1 ? 'field.done.kitsMany' : 'field.done.' + id, { n });
 }
