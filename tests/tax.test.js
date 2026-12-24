@@ -117,6 +117,8 @@ module.exports = {
       eq(await shown(), [true, false, 'hidden'], 'upright: only the page asking to turn');
       await turn(false);
       eq((await shown()).slice(0, 2), [false, true], 'the question again');
+      // (Sideways again, only the open question holds the time.)
+      await page.clock.runFor(1500);
       eq(await now(), then, 'the time in the question');
       await page.locator('#taxdlg [data-tax=leave]').click();
       ok(!(await isOpen(page)), 'it can be answered');
