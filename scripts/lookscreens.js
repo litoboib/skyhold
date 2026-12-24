@@ -141,6 +141,7 @@ const MORE = {
   ],
   result: [
     () => {
+      R.won = true;
       raidFinish(true);
       raidHud(true);
     },

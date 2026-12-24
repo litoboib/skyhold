@@ -29,8 +29,8 @@ export const PALETTES = {
     dark: { a: '#5a3216', b: '#94653a', c: '#2e1809', k: '#efe0bd', w: '#c69a66' },
   },
   ember: {
-    light: { a: '#f0813a', b: '#ad4a22', c: '#f2dcc4', k: '#120c0a', w: '#ffe0b0' },
-    dark: { a: '#ffe2c2', b: '#f0aa78', c: '#ffffff', k: '#5c1c06', w: '#ffffff' }, // (on ember buttons)
+    light: { a: '#ff984e', b: '#bf5526', c: '#f7e3cd', k: '#120c0a', w: '#ffe6c4' },
+    dark: { a: '#7a3010', b: '#a8683c', c: '#3a1808', k: '#f0dcb8', w: '#d99a66' },
   },
 };
 
@@ -206,7 +206,7 @@ function watchCanvas(art, colours) {
     const ink = String(this.fillStyle), // '#rrggbb' or 'rgba(r, g, b, a)'
       rgb = ink[0] === '#' ? ink.match(/\w\w/g)?.map(h => parseInt(h, 16)) : ink.match(/[\d.]+/g),
       bright = !rgb || +rgb[0] + +rgb[1] + +rgb[2] > 300,
-      tone = bright ? colours.light : PALETTES.today.dark,
+      tone = bright ? colours.light : colours.dark,
       mid = { middle: 0, top: 0.5, hanging: 0.4 }[this.textBaseline + ''] ?? -0.36;
     let at = x;
     if (this.textAlign === 'center') at -= wide / 2;

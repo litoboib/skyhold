@@ -26,14 +26,14 @@ const wrong = page =>
           .join(' > ');
     // A picture for pale ground where the words are pale, or the other way round.
     for (const p of pics) {
-      if (!p.checkVisibility() || p.closest('.hcr, .sr, .pob, .st, .fi')) continue; // (words of no colour)
+      if (!p.checkVisibility() || p.closest('.hcr, .sr, .pob, .st, .fi, .sbi')) continue; // (words of no colour)
       const e = p.closest('pic-w')?.parentElement || p.parentElement,
         [r, g, b] = getComputedStyle(e)
           .color.match(/[\d.]+/g)
           .map(Number),
         pale = 0.3 * r + 0.59 * g + 0.11 * b > 128,
-        lit = getComputedStyle(p).backgroundSize.startsWith('contain');
-      if (!p.matches('.row') && pale !== lit) out.add(`${lit ? 'lit' : 'dark'}: ${name(e)}`);
+        lit = getComputedStyle(p).getPropertyValue('--pc-l') === '1';
+      if (pale !== lit) out.add(`${lit ? 'lit' : 'dark'}: ${name(e)}`);
     }
     // The same page with the emoji alone, before the game's own eye on it can wake.
     const all = [...document.querySelectorAll('body *:not(pic-t, pic-w)')],

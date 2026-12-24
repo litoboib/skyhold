@@ -1,14 +1,23 @@
 // Photographs the menus as they are and in each look tried out (js/looks.js), at the size of the
-// owner's phone, and puts them together: docs/looks/<look>.jpg, today's pictures beside each one's.
-//   node scripts/looks.js [folder] [look ...]   (needs ImageMagick for the sheets)
-// With a folder, the single pictures are kept there. SIZE=640x360 and TEXT=1.3 try another screen
-// or larger text (single pictures only: the sheets are for 840x640).
+// owner's phone, and puts them together in docs/looks/.
+//   node scripts/looks.js [folder] [version ...]   (needs ImageMagick for the sheets)
+// A version is a look (iron, leather, ember), with "-drawn" after it for the drawn pictures in
+// place of emoji (js/pictos.js), or today or today-drawn. The sheets:
+//   <look>.jpg             today beside the look, emoji and all
+//   iron-drawn.jpg         today beside iron with the drawn pictures: the main screens
+//   iron-drawn-more.jpg    the same for the pages opened now and then, and the end of a battle
+//   others-drawn.jpg       leather and ember with the drawn pictures, a few screens
+//   pictures.jpg           every drawn picture, at its real size and four times as large
+// With a folder, the single pictures are kept there (and sheets are made of all that are in it).
+// SIZE=640x360 and TEXT=1.3 try another screen or larger text (single pictures only: the sheets
+// are for 840x640). SHOOT=0 only puts the sheets together from the folder. ONLY=tax,trip takes just those screens (and what they need before them).
 const fs = require('fs'),
   os = require('os'),
   path = require('path'),
   { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const serve = require('./serve.js');
+const { setup, MAIN, MORE } = require('./lookscreens.js');
 
 const ROOT = path.resolve(__dirname, '..'),
   LOOKS = { iron: 'Iron and gold', leather: 'Leather and parchment', ember: 'Stone and ember' },
@@ -16,12 +25,29 @@ const ROOT = path.resolve(__dirname, '..'),
   OUT = dir ? path.resolve(dir) : fs.mkdtempSync(path.join(os.tmpdir(), 'looks-')),
   [width, height] = (process.env.SIZE || '840x640').split('x').map(Number),
   TEXT = +(process.env.TEXT || 1),
+  ONLY = process.env.ONLY?.split(','),
   WHOLE = !process.env.SIZE && !process.env.TEXT;
 
-const { setup, MAIN, MORE } = require('./lookscreens.js');
+// Talking to someone in the streets (in 3D only, so not among the screens a test can measure).
+const TALK = [
+  () => {
+    const [m] = window.OTHERS;
+    TW.men = [TW.you, m];
+    Object.assign(m, { x: TW.you.x - 1.6, z: TW.you.z - 0.9, path: [], wait: 1e9 });
+    Object.assign(UI, { view: 'game', tab: 'town', msel: null });
+    draw();
+    sqMeet(m);
+  },
+];
+const { town, ...rest } = MAIN,
+  SCREENS = { town, talk: TALK, ...rest, ...MORE },
+  fileOf = (/** @type {string} */ version, /** @type {string} */ screen) =>
+    path.join(OUT, `${version}-${screen.replace(/\W+/g, '-')}.png`);
 
-async function shoot(browser, port, look) {
-  const ctx = await browser.newContext({
+async function shoot(browser, port, version) {
+  const [look, drawn] = version.split('-'),
+    asked = [look !== 'today' && 'look=' + look, drawn && 'icons=drawn'].filter(Boolean).join('&'),
+    ctx = await browser.newContext({
       viewport: { width, height },
       hasTouch: true,
       timezoneId: 'UTC',
@@ -34,25 +60,29 @@ async function shoot(browser, port, look) {
     let a = 7; // (what only looks different repeats too)
     Math.random = () => (a = (a * 16807) % 2147483647) / 2147483647;
   });
-  await page.goto(`http://localhost:${port}/index.html${look === 'today' ? '' : '?look=' + look}`);
+  await page.goto(`http://localhost:${port}/index.html${asked && '?' + asked}`);
   await page.waitForFunction(() => document.readyState === 'complete' && typeof S === 'object');
   await page.click('text=Town');
   await page.fill('#hname', 'Aria');
   await page.click('[data-h="go"]');
-  await page.evaluate(text => {
-    for (let i = 0; i < 7; i++) summonOne();
-    townGain(4000); // half of it fills the portal: enough left for some of the store
-    SET.anim = false;
-    document.documentElement.style.setProperty('--ts', String(text));
-    save();
-    draw();
-  }, TEXT);
+  await page.evaluate(setup);
+  await page.evaluate(
+    text => document.documentElement.style.setProperty('--ts', String(text)),
+    TEXT,
+  );
   await page.waitForFunction(() => SQ.open && SQ.scene && SQ.loaded >= SQ.loading, null, {
     timeout: 120000,
   });
-  await page.evaluate(() => (TW.men = [TW.you])); // nobody else about: they stroll off in some
+  await page.evaluate(() => {
+    window.OTHERS = TW.men.filter(m => m !== TW.you && m.c);
+    TW.men = [TW.you]; // nobody else about: they stroll off in some
+  });
   for (const [name, [show, arg]] of Object.entries(SCREENS)) {
     await page.evaluate(show, arg);
+    if (name === 'tax') await page.waitForSelector('#taxdlg[open]');
+    if (name === 'talk')
+      await page.waitForFunction(() => twTalking() && !SQ.path.length, null, { timeout: 60000 });
+    if (ONLY && !ONLY.includes(name)) continue;
     await page.evaluate(() => document.fonts.ready);
     // (The champions' figures come one a frame.)
     await page.waitForFunction(
@@ -64,29 +94,76 @@ async function shoot(browser, port, look) {
       null,
       { timeout: 30000 },
     );
-    await page.waitForTimeout(name === 'town' ? 4000 : 1500);
-    await page.screenshot({ path: path.join(OUT, `${look}-${name}.png`) });
+    // (The town and the rooms bring their models in; a page only has to be drawn.)
+    const slow = { town: 4000, talk: 3000, champion: 1500, inventory: 1500, inn: 1000 };
+    await page.waitForTimeout(slow[name] || (/room|battle|mist/.test(name) ? 1500 : 500));
+    await page.screenshot({ path: fileOf(version, name) });
   }
   await ctx.close();
 }
 
-// One sheet: each screen as a pair, today's picture on the left and the look's on the right; two
-// pairs to a row.
-function sheet(look) {
-  const label = (/** @type {string} */ s) => s[0].toUpperCase() + s.slice(1),
-    tiles = Object.keys(SCREENS).flatMap(s => [
-      ['-label', `${label(s)}: today`, path.join(OUT, `today-${s}.png`)],
-      ['-label', `${label(s)}: ${LOOKS[look]}`, path.join(OUT, `${look}-${s}.png`)],
-    ]);
-  const file = path.join(ROOT, 'docs/looks', look + '.jpg');
+// ---------- The sheets ----------
+const title = (/** @type {string} */ s) => s[0].toUpperCase() + s.slice(1),
+  has = (/** @type {string} */ version) => fs.existsSync(fileOf(version, 'town')),
+  nameOf = (/** @type {string} */ version) => {
+    const [look, drawn] = version.split('-');
+    return (LOOKS[look] || 'today') + (drawn ? ', drawn pictures' : '');
+  };
+/** Pictures side by side, a line under each. @param {string} name @param {string[][]} shown
+ * version and screen of each @param {number} across @param {number} kb */
+function sheet(name, shown, across, kb) {
+  const file = path.join(ROOT, 'docs/looks', name + '.jpg');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   execFileSync('montage', [
     ...['-background', '#161412', '-fill', '#eadfc8', '-pointsize', '17'],
-    ...tiles.flat(),
-    ...['-resize', '560x', '-tile', '4x', '-geometry', '+6+5'],
-    ...['-strip', '-define', 'jpeg:extent=390kb', file],
+    ...shown.flatMap(([v, s]) => ['-label', `${title(s)}: ${nameOf(v)}`, fileOf(v, s)]),
+    ...['-resize', '560x', '-tile', across + 'x', '-geometry', '+6+5'],
+    ...['-strip', '-define', `jpeg:extent=${kb}kb`, file],
   ]);
   console.log(file, Math.round(fs.statSync(file).size / 1024) + ' KB');
+}
+/** Pairs, today's on the left. @param {string} version @param {string[]} screens */
+const pairs = (version, screens) =>
+  screens.flatMap(s => [
+    ['today', s],
+    [version, s],
+  ]);
+
+// Every drawn picture on its look's own ground: real size (14 and 20 pixels) and 80 beside it.
+async function pictures(browser, port) {
+  const page = await browser.newPage({ viewport: { width: 1640, height: 900 } });
+  await page.goto(`http://localhost:${port}/package.json`);
+  // (Read in the browser: js/pictos.js looks at the page's address as it loads.)
+  const sections = await page.evaluate(async LOOKS => {
+    const { pictoArt } = await import('/js/pictoart.js'),
+      { pictoSvg, PALETTES } = await import('/js/pictos.js'),
+      art = Object.values(pictoArt()),
+      cell = (/** @type {string} */ src) =>
+        `<div><img src="${src}" width="80"><span><img src="${src}" width="20"><img src="${src}" width="14"></span></div>`;
+    return [
+      ['iron', 'light', '#1b1d21', art.length],
+      ['leather', 'dark', '#dfcfa9', 48],
+      ['ember', 'light', '#262122', 48],
+    ].map(
+      ([look, tone, ground, n]) =>
+        `<section style="background:${ground}"><h2>${LOOKS[look]}${n < art.length ? ' (the ones seen most)' : ''}</h2>${art
+          .slice(0, n)
+          .map(l =>
+            cell('data:image/svg+xml,' + encodeURIComponent(pictoSvg(l, PALETTES[look][tone]))),
+          )
+          .join('')}</section>`,
+    );
+  }, LOOKS);
+  await page.setContent(
+    `<style>body{margin:0;font:18px sans-serif}section{padding:10px 14px;display:flow-root}h2{font-size:18px;margin:4px 0 8px;color:#a8844a}div{float:left;width:115px;height:92px;display:flex;align-items:center}span{display:grid;gap:8px;justify-items:center;margin-left:5px}</style>${sections.join('')}`,
+  );
+  await page.screenshot({
+    path: path.join(ROOT, 'docs/looks/pictures.jpg'),
+    type: 'jpeg',
+    quality: 82,
+    fullPage: true,
+  });
+  await page.close();
 }
 
 (async () => {
@@ -96,11 +173,32 @@ function sheet(look) {
     browser = await chromium.launch({
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     }),
-    looks = only.length ? only : ['today', ...Object.keys(LOOKS)];
-  await Promise.all(looks.map(look => shoot(browser, port, look)));
+    versions = only.length
+      ? only
+      : ['today', ...Object.keys(LOOKS).flatMap(l => [l, l + '-drawn'])];
+  // (Three at a time: each draws the town in 3D.)
+  for (let i = 0; process.env.SHOOT !== '0' && i < versions.length; i += 3)
+    await Promise.all(versions.slice(i, i + 3).map(v => shoot(browser, port, v)));
+  if (WHOLE && !ONLY) {
+    if (versions.some(v => v.endsWith('-drawn'))) await pictures(browser, port);
+    const main = Object.keys(MAIN),
+      few = ['units', 'champion', 'store', 'inn', 'tax', 'trip', 'talk', 'result'];
+    if (has('today')) {
+      for (const look of Object.keys(LOOKS))
+        if (versions.includes(look)) sheet(look, pairs(look, main), 4, 390);
+      if (versions.includes('iron-drawn')) {
+        sheet('iron-drawn', pairs('iron-drawn', main), 4, 480);
+        sheet('iron-drawn-more', pairs('iron-drawn', ['talk', ...Object.keys(MORE)]), 4, 900);
+      }
+    }
+    if (has('leather-drawn') && has('ember-drawn'))
+      sheet(
+        'others-drawn',
+        few.flatMap(s => ['leather-drawn', 'ember-drawn'].map(v => [v, s])),
+        4,
+        420,
+      );
+  }
   await browser.close();
   server.close();
-  if (WHOLE)
-    for (const look of looks)
-      if (look !== 'today' && fs.existsSync(path.join(OUT, 'today-town.png'))) sheet(look);
 })();

@@ -163,7 +163,8 @@
   color: var(--btn-ink);
 }
 /* (The box's own arrow again, in the look's colour.) */
-[data-look] .srow select:not(#_) {
+[data-look] :is(.srow, #journal) select:not(#_) {
+  appearance: none;
   background:
     var(--arrow) no-repeat right 10px center / 12px 8px,
     var(--btn-flat);
@@ -475,4 +476,104 @@
   background: var(--off);
   box-shadow: none;
   color: var(--off-ink);
+}
+
+/* ---------- The tax, the jail and what a champion owes ---------- */
+[data-look] #taxdlg header {
+  border-bottom: 1px solid var(--slab-line);
+  background: var(--head);
+  color: var(--slab-mute);
+}
+[data-look] #taxdlg h2,
+[data-look] .jtown:is(h3) {
+  color: var(--title);
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+}
+[data-look] #taxdlg footer {
+  border-color: var(--slab-line);
+}
+[data-look] ul.jail {
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--r);
+  background: var(--slab);
+  color: var(--slab-ink);
+}
+[data-look] :is(#taxdlg, .jail) li {
+  border-color: var(--slab-line);
+}
+[data-look] :is(#taxdlg, .jail) li b {
+  color: var(--num);
+}
+[data-look] :is(#taxdlg, .jail) li div > span:last-of-type {
+  color: var(--bad);
+}
+[data-look] :is(#taxdlg, .jail) li small {
+  color: var(--slab-mute);
+}
+[data-look] :is(#taxdlg button, [data-taxpay]):disabled {
+  opacity: 1;
+  border-color: var(--off-edge);
+  background: var(--off);
+  box-shadow: none;
+  color: var(--off-ink);
+}
+[data-look] :is(.ctax, .ctaxl) {
+  border-radius: var(--r);
+}
+
+/* ---------- A trip: its page, its report, and who rests from it ---------- */
+[data-look] #tripdlg :is(header b, h2) {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+}
+[data-look] #tripdlg main b {
+  color: var(--num);
+}
+[data-look] #tripdlg :is(.bad, .twho em) {
+  color: var(--bad);
+}
+[data-look] #tripdlg footer,
+[data-look] #tripdlg ol li {
+  border-color: var(--slab-line);
+}
+[data-look] .tbar > i {
+  background: #0009;
+}
+[data-look] .ccw {
+  border-color: var(--slab-edge);
+  border-radius: var(--r);
+  background: var(--glass);
+  color: var(--slab-ink);
+}
+[data-look] #rrecipes small[role] {
+  color: var(--slab-mute);
+}
+[data-look] #rrecipes .recipeList button {
+  border-color: var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  box-shadow: var(--btn-in);
+}
+[data-look] #rrecipes .recipeList button:disabled {
+  border-color: var(--off-edge);
+  background: var(--off);
+  box-shadow: none;
+}
+[data-look] #rrecipes .recipeList button:disabled :is(b, span) {
+  color: var(--off-ink);
+}
+
+/* ---------- How a battle ended ---------- */
+[data-look] #rres:not(.brief) {
+  border: 1px solid var(--slab-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--corners), var(--plate);
+  box-shadow:
+    0 0 0 3px #000a,
+    0 12px 40px #000c;
+}
+[data-look] #rres h2 {
+  color: var(--plate-title);
+  font-weight: 400;
 }

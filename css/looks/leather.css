@@ -86,7 +86,7 @@
   --hudm: #d8c19b;
 }
 /* A warning on the dark hide needs a lighter red than one on paper. */
-[data-look='leather'] :is(#ask, .sbox, .ip, .mpanel, .pwall, .dollv) {
+[data-look='leather'] :is(#ask, .sbox, .ip, .mpanel, .pwall, .dollv, #taxdlg, #tripdlg, .jail) {
   --bad: #ffab93;
 }
 /* (The picture on the chosen tab stays dark on the pale brass.) */
