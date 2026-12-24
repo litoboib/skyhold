@@ -183,12 +183,15 @@ export function figPic(/** @type {Champion} */ c) {
   // background redraw must neither replace the draft nor steal its canvas.
   if (document.querySelector('#atelier[open]')) return '';
   try {
-    const s = pose(c),
-      yaw = s.yaw;
-    s.yaw = -0.35;
-    render(s);
-    s.yaw = yaw;
-    return keepPic(key, s.ren.domElement);
+    // (The live figure's page may be open, or left only this moment.)
+    return besideLive(() => {
+      const s = pose(c),
+        yaw = s.yaw;
+      s.yaw = -0.35;
+      render(s);
+      s.yaw = yaw;
+      return keepPic(key, s.ren.domElement);
+    });
   } catch (e) {
     console.warn('A champion figure could not be drawn:', e);
     return '';
@@ -231,7 +234,7 @@ function fill() {
       document.querySelectorAll(`[src="${at}"], [style*="${at}"]`)
     );
     if (!spots.length) continue; // (its page has been drawn anew, or left)
-    const url = hadPic(figKey(c)) || besideLive(() => figPic(c));
+    const url = figPic(c);
     if (url)
       for (const e of spots)
         if (e instanceof HTMLImageElement) e.src = url;
@@ -263,18 +266,20 @@ function besideLive(/** @type {() => string} */ draw) {
   cam.zoom = 1;
   cam.aspect = FIG.w / FIG.h;
   cam.updateProjectionMatrix();
-  const url = draw();
-  clear(s);
-  s.fig = fig;
-  s.scene.add(fig.g);
-  s.ren.setPixelRatio(dpr);
-  s.ren.setSize(size.x, size.y, false);
-  Object.assign(cam, { zoom, aspect });
-  cam.position.copy(at);
-  cam.quaternion.copy(turn);
-  cam.updateProjectionMatrix();
-  render(s);
-  return url;
+  try {
+    return draw();
+  } finally {
+    clear(s);
+    s.fig = fig;
+    s.scene.add(fig.g);
+    s.ren.setPixelRatio(dpr);
+    s.ren.setSize(size.x, size.y, false);
+    Object.assign(cam, { zoom, aspect });
+    cam.position.copy(at);
+    cam.quaternion.copy(turn);
+    cam.updateProjectionMatrix();
+    render(s);
+  }
 }
 // A close picture of a figure's face, as an <img> ('' without 3D); later: only one drawn before.
 function close(

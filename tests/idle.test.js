@@ -163,4 +163,31 @@ module.exports = {
       });
       eq(wrong, [], "champions with someone else's picture");
     }),
+  'a picture drawn as the inventory closes is the size of all the others': () =>
+    withPage({ seed: 'sizes' }, async page => {
+      await newGame(page, 1);
+      await page.evaluate(() => {
+        SET.town = 'map';
+        t3Ensure();
+      });
+      await wait3d(page);
+      const sizes = await page.evaluate(async () => {
+        UI.view = 'game';
+        UI.tab = 'inv';
+        draw();
+        // The live figure stands there; its champion takes up something new, and the page is left.
+        const live = document.querySelector('#stashv canvas.fig3d'),
+          c = allC()[0];
+        c.eq.main = { ...c.eq.main, b: 'mace', k: 'weapon1h' };
+        draw();
+        UI.tab = 'units';
+        UI.ugrid = true;
+        draw();
+        const img = new Image();
+        img.src = figPic(c);
+        await img.decode();
+        return [!!live, img.naturalWidth, img.naturalHeight];
+      });
+      eq(sizes, [true, 180, 270], 'the picture on their card');
+    }),
 };
