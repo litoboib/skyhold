@@ -586,6 +586,11 @@
   text-shadow: 0 1px 3px #000;
   font-size: min(12px * var(--ts, 1), 15px);
 }
+/* Over a drawn champion's shirt, which may be white (js/flatface.js). */
+.dfig:has(img.flat) .dstat {
+  padding: 3px 0 2px;
+  background: #0b0907c9;
+}
 .dright {
   display: flex;
   flex-direction: column;
