@@ -32,7 +32,7 @@ const wrong = page =>
           .color.match(/[\d.]+/g)
           .map(Number),
         pale = 0.3 * r + 0.59 * g + 0.11 * b > 128,
-        lit = getComputedStyle(p).getPropertyValue('--pc-l') === '1';
+        lit = getComputedStyle(p).backgroundSize.startsWith('contain');
       if (pale !== lit) out.add(`${lit ? 'lit' : 'dark'}: ${name(e)}`);
     }
     // The same page with the emoji alone, before the game's own eye on it can wake.

@@ -1,7 +1,7 @@
 /* The drawn pictures over the menus' emoji (js/pictos.js). The emoji stays where it was, see-through,
    so nothing moves; its picture lies behind it. Each picture comes in two tones, one for dark ground
    and one for pale; --pc-lit and --pc-ink are their sizes, and one of the two is always 0 0 (not
-   drawn). --pc-l says the same as a number (1: dark ground). A place that is pale on a dark screen,
+   drawn). A place that is pale on a dark screen,
    or the other way round, says so here. Source only. */
 pic-t {
   color: transparent;
@@ -17,14 +17,6 @@ pic-t.slim {
   padding-inline: 0.12em;
   margin-inline: -0.12em;
 }
-/* Stars in a row are one element with as many pictures. */
-pic-t.row {
-  background-repeat: repeat-x;
-  background-position: 0 50%;
-  background-size:
-    calc(100% / var(--n) * var(--pc-l)) auto,
-    calc(100% / var(--n) * (1 - var(--pc-l))) auto;
-}
 /* A portrait's little round mark is too small for one: the picture fills it. */
 .pob pic-t {
   padding: 0.3em;
@@ -35,7 +27,6 @@ pic-t.row {
 :root {
   --pc-lit: 0 0;
   --pc-ink: contain;
-  --pc-l: 0;
 }
 [data-look],
 #lobby,
@@ -50,7 +41,7 @@ pic-t.row {
 .bb,
 .cback,
 .ccard,
-.chero .cstat,
+.chero,
 .cta,
 .hc,
 .hcard,
@@ -65,14 +56,12 @@ pic-t.row {
 .sbuy {
   --pc-lit: contain;
   --pc-ink: 0 0;
-  --pc-l: 1;
 }
 :root:not([data-look]) :is(#rres, #rmapb, #ibuild.on),
 .sbp:not(.fx) .sbi,
 .tk-page {
   --pc-lit: 0 0;
   --pc-ink: contain;
-  --pc-l: 0;
 }
 
 /* ---------- Iron: the gold buttons are pale ---------- */
@@ -80,7 +69,6 @@ pic-t.row {
   :is(.cta, .pb, .sbuy, .many button, .itop button:not(#ibuild), footer .go):not(:disabled) {
   --pc-lit: 0 0;
   --pc-ink: contain;
-  --pc-l: 0;
 }
 
 /* ---------- Leather: pages of paper are pale, and the brass of what is chosen; hide is not ---------- */
@@ -90,12 +78,10 @@ pic-t.row {
 [data-look='leather'] :is(.plan-options, .mistChoices, #journal) button[aria-pressed='true'] {
   --pc-lit: 0 0;
   --pc-ink: contain;
-  --pc-l: 0;
 }
 [data-look='leather'] :is(.ch.empty, .cta, .pb, .sbuy, .pwrap, .manyRow button, .chip:not(.on)) {
   --pc-lit: contain;
   --pc-ink: 0 0;
-  --pc-l: 1;
 }
 
 /* ---------- The signs that the game's own style sheets write (who leads; a find) ---------- */
@@ -107,4 +93,10 @@ pic-t.row {
 }
 .wkr.found::after {
   background-image: var(--pic-sparkle);
+}
+
+/* A champion's card is laid out by itself (its size does not come from what is in it): a big town's
+   list opens in about the time it takes without the pictures. */
+.ccard {
+  contain: layout paint style;
 }

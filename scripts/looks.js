@@ -136,8 +136,14 @@ async function pictures(browser, port) {
   // (Read in the browser: js/pictos.js looks at the page's address as it loads.)
   const sections = await page.evaluate(async LOOKS => {
     const { pictoArt } = await import('/js/pictoart.js'),
-      { pictoSvg, PALETTES } = await import('/js/pictos.js'),
-      art = Object.values(pictoArt()),
+      { drawPicto, PALETTES } = await import('/js/pictos.js'),
+      art = Object.keys(pictoArt()),
+      pic = (/** @type {string} */ name, /** @type {object} */ tone) => {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 160;
+        drawPicto(cv.getContext('2d'), name, tone, 80, 80, 160);
+        return cv.toDataURL();
+      },
       cell = (/** @type {string} */ src) =>
         `<div><img src="${src}" width="80"><span><img src="${src}" width="20"><img src="${src}" width="14"></span></div>`;
     return [
@@ -148,9 +154,8 @@ async function pictures(browser, port) {
       ([look, tone, ground, n]) =>
         `<section style="background:${ground}"><h2>${LOOKS[look]}${n < art.length ? ' (the ones seen most)' : ''}</h2>${art
           .slice(0, n)
-          .map(l =>
-            cell('data:image/svg+xml,' + encodeURIComponent(pictoSvg(l, PALETTES[look][tone]))),
-          )
+
+          .map(name => cell(pic(name, PALETTES[look][tone])))
           .join('')}</section>`,
     );
   }, LOOKS);

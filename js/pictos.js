@@ -9,6 +9,8 @@
 // (the emoji still takes the room it took), screen readers read what they read, and code that
 // compares words finds the same words. The canvases (rooms, the town's signs) get theirs as they
 // write. Which places take the light pictures and which the dark ones: css/looks/pictos.css.
+import { have } from './core.js';
+import { ctx2d } from './dom.js';
 import { PICTO_OF, pictoArt } from './pictoart.js';
 
 /** @typedef {{ a: string, b: string, c: string, k: string, w: string }} Tone */
@@ -45,32 +47,56 @@ function parts(layer) {
 /** @param {string} how @returns {keyof Tone} */
 const toneOf = how => /** @type {keyof Tone} */ (how.toLowerCase());
 
+/** @type {Record<string, { how: string, wide: number, path: Path2D }[]>} */
+const ready = {};
+/** @type {Record<string, string[]>} */
+let art = {};
 /**
- * One picture as an SVG, in a tone's colours.
- * @param {string[]} layers @param {Tone} tone
+ * One picture, drawn in a tone's colours: its middle at x, y.
+ * @param {CanvasRenderingContext2D} g @param {string} name @param {Tone} tone
+ * @param {number} x @param {number} y @param {number} size
  */
-export function pictoSvg(layers, tone) {
-  let s = '';
-  for (const layer of layers) {
-    const { how, wide, d } = parts(layer),
+export function drawPicto(g, name, tone, x, y, size) {
+  if (!art.heart) art = pictoArt();
+  ready[name] ??= art[name].map(l => {
+    const { how, wide, d } = parts(l);
+    return { how, wide, path: new Path2D(d) };
+  });
+  g.save();
+  g.translate(x - size / 2, y - size / 2);
+  g.scale(size / 32, size / 32);
+  g.lineCap = g.lineJoin = 'round';
+  for (const { how, wide, path } of ready[name]) {
+    const line = (/** @type {string} */ col, /** @type {number} */ w) => {
+        g.strokeStyle = col;
+        g.lineWidth = w;
+        g.stroke(path);
+      },
       col = tone[toneOf(how)];
-    if (how === 'k' || how === 'w')
-      s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${wide || 1.5}"/>`;
-    else if (how === 'K') s += `<path d="${d}" fill="${col}"/>`;
-    else if ('ABC'.includes(how))
-      s += `<g fill="none"><path d="${d}" stroke="${tone.k}" stroke-width="${wide + 2}"/><path d="${d}" stroke="${col}" stroke-width="${wide}"/></g>`;
-    else s += `<path d="${d}" fill="${col}" stroke="${tone.k}" stroke-width="1.3"/>`;
+    if (how === 'k' || how === 'w') line(col, wide || 1.5);
+    else if ('ABC'.includes(how)) {
+      line(tone.k, wide + 2);
+      line(col, wide);
+    } else {
+      g.fillStyle = col;
+      g.fill(path);
+      if (how !== 'K') line(tone.k, 1.3);
+    }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
+  g.restore();
 }
 
 // ---------- Finding the emoji ----------
-// Any sign that starts one we have, with those joined to it; stars in a row count as one.
+// Any sign that starts one we have, with those joined to it. Stars in a row are one picture
+// (star3), as a list of champions has a lot of them.
 const FIRST = [...new Set(Object.keys(PICTO_OF).map(k => [...k][0]))].join(''),
-  MARK = '\uFE0F?',
-  FIND = `★+|[${FIRST}]${MARK}(?:\u200D[\\p{Extended_Pictographic}]${MARK})*`;
+  FIND = new RegExp(`★+|[${FIRST}]\uFE0F?(?:\u200D\\p{Extended_Pictographic}\uFE0F?)*`, 'gu'),
+  // The same, only asked whether there may be one: cheaper, and most words have none.
+  MAYBE = /[\u2300-\u2bff\ud83c-\ud83e]/,
+  COLOURED = /\uFE0F|\p{Emoji_Presentation}/u;
 /** @param {string} found */
-const pictoOf = found => PICTO_OF[found[0] === '★' ? '★' : found.replaceAll('\uFE0F', '')];
+const pictoOf = found =>
+  found[0] === '★' && found[1] ? 'star' + found.length : PICTO_OF[found.replaceAll('\uFE0F', '')];
 
 /**
  * Words cut at their emoji: [words, ''] and [emoji, the picture's name], in order; null when there
@@ -78,10 +104,11 @@ const pictoOf = found => PICTO_OF[found[0] === '★' ? '★' : found.replaceAll(
  * @param {string} s @returns {[string, string][] | null}
  */
 export function pictoCut(s) {
+  if (!MAYBE.test(s)) return null;
   /** @type {[string, string][]} */
   const out = [];
   let from = 0;
-  for (const m of s.matchAll(new RegExp(FIND, 'gu'))) {
+  for (const m of s.matchAll(FIND)) {
     const pic = pictoOf(m[0]);
     if (!pic) continue;
     if (m.index > from) out.push([s.slice(from, m.index), '']);
@@ -97,35 +124,44 @@ export function pictoCut(s) {
 // Not in these: they can hold only words, or are never seen.
 const PLAIN = new Set(['PIC-T', 'SCRIPT', 'STYLE', 'TEXTAREA', 'OPTION', 'TITLE']);
 
-/** @param {Text} text */
-function cover(text) {
-  if (!text.parentElement || PLAIN.has(text.parentElement.tagName)) return;
-  const cut = pictoCut(text.data);
-  if (!cut) return;
+// A piece of text once covered, to copy: the same few come again and again (a list of champions).
+/** @type {Map<string, HTMLElement | null>} */
+const made = new Map();
+/** @param {string} words @returns {HTMLElement | null} */
+function make(words) {
+  const cut = pictoCut(words);
+  if (!cut) return null;
   const all = cut.map(([s, pic]) => {
     if (!pic) return document.createTextNode(s);
     const el = document.createElement('pic-t');
+    dress(pic);
     // (A sign that is a plain letter unless asked: narrower than an emoji, so the picture may
     // reach over its sides.)
-    el.className =
-      'pc-' + pic + (s.includes('\uFE0F') || /\p{Emoji_Presentation}/u.test(s) ? '' : ' slim');
-    if (s.length > 1 && s[0] === '★') {
-      el.className = 'pc-star row';
-      el.style.setProperty('--n', String(s.length));
-    }
+    el.className = 'pc-' + pic + (COLOURED.test(s) ? '' : ' slim');
     el.textContent = s;
     return el;
   });
-  if (all.length === 1) return text.replaceWith(all[0]);
+  if (all.length === 1) return /** @type {HTMLElement} */ (all[0]);
   // Kept in one piece: in a row of boxes (flex, grid) each piece would become a box of its own.
   const whole = document.createElement('pic-w');
   whole.append(...all);
-  text.replaceWith(whole);
+  return whole;
+}
+/** @param {Text} text */
+function cover(text) {
+  const words = text.data;
+  if (!MAYBE.test(words) || !text.parentElement || PLAIN.has(text.parentElement.tagName)) return;
+  let one = made.get(words);
+  if (one === undefined) {
+    if (made.size > 500) made.clear(); // (numbers change all day)
+    made.set(words, (one = make(words)));
+  }
+  if (one) text.replaceWith(one.cloneNode(true));
 }
 /** @param {Node} node */
 function look(node) {
   if (node instanceof Text) return cover(node);
-  if (!(node instanceof Element) || !new RegExp(FIND, 'u').test(node.textContent || '')) return;
+  if (!(node instanceof Element) || !MAYBE.test(node.textContent || '')) return;
   const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT),
     /** @type {Text[]} */
     texts = [];
@@ -133,69 +169,71 @@ function look(node) {
   texts.forEach(cover);
 }
 function watchPage() {
-  const eye = new MutationObserver(seen => {
-    for (const { type, target, addedNodes } of seen)
-      if (type === 'characterData') look(target);
-      else for (const n of addedNodes) if (n.isConnected) look(n);
-    eye.takeRecords(); // (what was just done here)
-  });
+  const read = (/** @type {MutationRecord[]} */ seen) => {
+      for (const { type, target, addedNodes } of seen)
+        if (type === 'characterData') look(target);
+        else for (const n of addedNodes) if (n.isConnected) look(n);
+      eye.takeRecords(); // (what was just done here)
+    },
+    eye = new MutationObserver(read);
   look(document.body);
+  // Whole screens are written with innerHTML, and measured by the game right after: covered as they
+  // are written, so that the page is laid out once, not twice (Units with a hundred champions took
+  // half as long again). The eye sees to everything else, a moment later but before it is painted.
+  const own = /** @type {PropertyDescriptor} */ (
+      Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')
+    ),
+    write = /** @type {(html: string) => void} */ (own.set);
+  Object.defineProperty(Element.prototype, 'innerHTML', {
+    ...own,
+    /** @this {Element} @param {string} html */
+    set(html) {
+      if (!this.isConnected) return write.call(this, html);
+      read(eye.takeRecords()); // (what else has changed so far, so that only this is let go below)
+      write.call(this, html);
+      look(this);
+      eye.takeRecords();
+    },
+  });
   eye.observe(document.body, { childList: true, characterData: true, subtree: true });
 }
-// The pictures as backgrounds: each holds both tones, and the place it is in says which shows.
-/** @param {Record<string, string[]>} art @param {{ light: Tone, dark: Tone }} colours */
-function sheet(art, colours) {
-  const url = (/** @type {string[]} */ layers, /** @type {Tone} */ tone) =>
-      `url("data:image/svg+xml,${encodeURIComponent(pictoSvg(layers, tone))}")`,
-    style = document.createElement('style');
-  style.textContent = Object.entries(art)
-    .map(
-      ([name, l]) =>
-        `.pc-${name}{background-image:${url(l, colours.light)},${url(l, colours.dark)}}`,
-    )
-    .join('\n');
-  // (Two that the game's own style sheets write: css/looks/pictos.css.)
-  for (const name of ['steps', 'sparkle'])
-    style.textContent += `:root{--pic-${name}:${url(art[name], colours.light)}}`;
-  document.head.append(style);
+// The pictures as backgrounds, each made when it is first wanted: small bitmaps, because a hundred
+// champions' cards took a third longer to paint with drawings (SVG). Each holds both tones, and the
+// place it is in says which shows.
+/** 'star3': three times 'star'. @param {string} name @returns {[string, number]} */
+const inRow = name => {
+  const n = +(/\d+$/.exec(name)?.[0] || 1);
+  return [name.replace(/\d+$/, ''), n];
+};
+/** @type {Set<string>} */
+const dressed = new Set(),
+  sheet = document.createElement('style'),
+  SIDE = 96; // (31 pixels, the largest in the menus, on a sharp phone)
+/** @type {{ light: Tone, dark: Tone }} */
+let colours = PALETTES.today;
+/** @param {string} name */
+function dress(name) {
+  if (dressed.has(name)) return;
+  dressed.add(name);
+  const [one, n] = inRow(name),
+    [lit, ink] = [colours.light, colours.dark].map(tone => {
+      const cv = document.createElement('canvas');
+      cv.width = SIDE * n;
+      cv.height = SIDE;
+      for (let i = 0; i < n; i++) drawPicto(ctx2d(cv), one, tone, SIDE * (i + 0.5), SIDE / 2, SIDE);
+      return `url("${cv.toDataURL()}")`;
+    });
+  const rules = sheet.sheet;
+  have(rules);
+  rules.insertRule(`.pc-${name}{background-image:${lit},${ink}}`);
+  // (Two are written by the game's own style sheets: css/looks/pictos.css.)
+  if (name === 'steps' || name === 'sparkle') rules.insertRule(`:root{--pic-${name}:${lit}}`);
 }
 
 // ---------- On the canvases ----------
-/** @param {Record<string, string[]>} art @param {{ light: Tone, dark: Tone }} colours */
-function watchCanvas(art, colours) {
-  /** @type {Record<string, { how: string, wide: number, path: Path2D }[]>} */
-  const ready = {},
-    proto = CanvasRenderingContext2D.prototype,
+function watchCanvas() {
+  const proto = CanvasRenderingContext2D.prototype,
     write = proto.fillText;
-  /** @param {CanvasRenderingContext2D} g @param {string} name @param {Tone} tone */
-  const draw = (g, name, tone, /** @type {number} */ x, /** @type {number} */ y, size = 16) => {
-    ready[name] ??= art[name].map(l => {
-      const { how, wide, d } = parts(l);
-      return { how, wide, path: new Path2D(d) };
-    });
-    g.save();
-    g.translate(x - size / 2, y - size / 2);
-    g.scale(size / 32, size / 32);
-    g.lineCap = g.lineJoin = 'round';
-    for (const { how, wide, path } of ready[name]) {
-      const line = (/** @type {string} */ col, /** @type {number} */ w) => {
-          g.strokeStyle = col;
-          g.lineWidth = w;
-          g.stroke(path);
-        },
-        col = tone[toneOf(how)];
-      if (how === 'k' || how === 'w') line(col, wide || 1.5);
-      else if ('ABC'.includes(how)) {
-        line(tone.k, wide + 2);
-        line(col, wide);
-      } else {
-        g.fillStyle = col;
-        g.fill(path);
-        if (how !== 'K') line(tone.k, 1.3);
-      }
-    }
-    g.restore();
-  };
   proto.fillText = function (s, x, y, max) {
     const cut = pictoCut(String(s)),
       wide = cut ? this.measureText(s).width : 0,
@@ -217,9 +255,16 @@ function watchCanvas(art, colours) {
       const w = this.measureText(words).width;
       if (!pic) write.call(this, words, at, y);
       else {
-        const n = pic === 'star' ? words.length : 1;
+        const [one, n] = inRow(pic);
         for (let i = 0; i < n; i++)
-          draw(this, pic, tone, at + (w * (i + 0.5)) / n, y + mid * px, px * (n > 1 ? 0.95 : 1.2));
+          drawPicto(
+            this,
+            one,
+            tone,
+            at + (w * (i + 0.5)) / n,
+            y + mid * px,
+            px * (n > 1 ? 1 : 1.2),
+          );
       }
       at += w;
     }
@@ -229,15 +274,16 @@ function watchCanvas(art, colours) {
 
 function wearPictos() {
   const root = document.documentElement,
-    art = pictoArt(),
-    colours = PALETTES[root.dataset.look || 'today'],
     link = document.createElement('link');
+  colours = PALETTES[root.dataset.look || 'today'];
   root.dataset.icons = 'drawn';
   link.rel = 'stylesheet';
   link.href = 'css/looks/pictos.css';
   document.head.append(link);
-  sheet(art, colours);
-  watchCanvas(art, colours);
+  document.head.append(sheet);
+  dress('steps');
+  dress('sparkle');
+  watchCanvas();
   watchPage();
 }
 // Written out in full here (as in js/dev.js) so the build can see it is never true.
