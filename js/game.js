@@ -150,6 +150,8 @@ import * as m_nearby from './nearby.js';
 import * as m_main from './main.js';
 // The developer panel (source only: scripts/build.js leaves it out of the built game).
 import './dev.js';
+// Looks for the menus to choose from (?look=iron; source only too).
+import './looks.js';
 
 for (const m of [
   m_text,

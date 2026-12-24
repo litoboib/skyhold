@@ -1,0 +1,398 @@
+/* What the looks being tried share (js/looks.js, docs/proposals/MENU_LOOKS.md): which parts of the
+   menus are a plate, a dark slab, a button, a chosen button or the main button. The colours and
+   drawn details come from the look's own small file (iron.css, leather.css, ember.css). Sizes stay
+   as they are, so every screen fits as it did. Source only: never in the built game. */
+:root[data-look] {
+  color-scheme: dark;
+  /* The page lies on the ground, so its own words are the ground's. */
+  --ink: var(--ground-ink);
+  --mute: var(--ground-mute);
+  --line: var(--ground-line);
+  --panel: var(--plate-flat);
+}
+[data-look],
+[data-look] body {
+  background: var(--ground);
+}
+
+/* ---------- The rail of tabs and the guide ---------- */
+[data-look] .tabs {
+  background: var(--rail-ground);
+  border-right: 1px solid var(--rail-edge);
+  box-shadow: 1px 0 0 #000;
+}
+[data-look] .tabs button {
+  border: 1px solid var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  box-shadow: var(--btn-in);
+  color: var(--btn-ink);
+  text-shadow: 0 1px 1px #000a;
+}
+[data-look] .tabs button.on {
+  border-color: var(--on-edge);
+  background: var(--on);
+  box-shadow: var(--on-in);
+  color: var(--on-ink);
+  text-shadow: none;
+}
+[data-look] #tl i {
+  border-color: #000;
+}
+
+/* ---------- Plates: the cards and boxes a page is made of ---------- */
+[data-look]
+  :is(
+    #fsay,
+    .dt,
+    .ch,
+    .skc,
+    .lgs div,
+    .lgc,
+    .hc2,
+    .tw,
+    .wish,
+    .hm,
+    .slots .sl,
+    .gact,
+    #hero .hcard,
+    #rres > *
+  ) {
+  --ink: var(--plate-ink);
+  --mute: var(--plate-mute);
+  --line: var(--plate-line);
+  color: var(--ink);
+}
+[data-look]
+  :is(#fsay, .dt, .ch, .skc, .lgs div, .lgc, .hc2, .tw, .wish, .hm, .slots .sl, #hero .hcard) {
+  border-color: var(--plate-edge);
+  border-radius: var(--r);
+  background: var(--plate);
+  box-shadow: var(--plate-in);
+}
+[data-look] :is(.dt, #hero .hcard) {
+  background: var(--corners), var(--plate);
+}
+[data-look] .dt .dt:not(#_) {
+  background: var(--plate);
+}
+[data-look] #fsay {
+  border-radius: 2px var(--r) var(--r) var(--r);
+}
+[data-look] #game:has(#island:not([hidden])) > .fairy p {
+  opacity: 0.96;
+}
+/* (:not(#_) only makes a rule count for more than the long lists above it, which name ids.) */
+[data-look] .ch.empty:not(#_) {
+  background: none;
+  box-shadow: none;
+  --mute: var(--ground-mute);
+  color: var(--ground-mute);
+  border-color: var(--ground-line);
+}
+[data-look] .hprev {
+  background: var(--plate-flat);
+}
+[data-look] :is(.ch, .hm, .sl, .skc).on {
+  outline-color: var(--ring);
+}
+[data-look] .ch .st,
+[data-look] [style*='#c58a14'] {
+  color: var(--star) !important;
+}
+[data-look] .hb {
+  background: var(--groove);
+}
+[data-look] :is(h2, .sth h2, .codex summary) {
+  color: var(--title);
+  letter-spacing: 0.02em;
+}
+[data-look] :is(.dt, .lgc, #hero .hcard) :is(h2, h3) {
+  color: var(--plate-title);
+}
+[data-look] :is(#units, #store, #lodge, #homes, #work, #wild, #def, #synth, .pwall, .mpanel) h2 {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+  font-size: calc(18px * var(--ts, 1));
+}
+[data-look] #ask h2 {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+  font-size: calc(20px * var(--ts, 1));
+}
+[data-look] .herr {
+  color: var(--bad);
+}
+
+/* ---------- Buttons ---------- */
+[data-look]
+  :is(
+    .chip,
+    .stb button,
+    .cback,
+    .tailor,
+    .lvr button,
+    .plan-options button,
+    .wx,
+    .x,
+    .bc,
+    .hname button,
+    .hop,
+    .dtabs button,
+    #ask button,
+    #journal button,
+    #journal select,
+    #taxdlg button,
+    [data-taxpay],
+    #tripdlg footer button,
+    .mistChoices button,
+    .srow select,
+    .itop #ibuild,
+    #townwalk .sqLens button,
+    .sqHeading button,
+    .sqDestination
+  ) {
+  border: 1px solid var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  box-shadow: var(--btn-in);
+  color: var(--btn-ink);
+}
+/* (The box's own arrow again, in the look's colour.) */
+[data-look] .srow select {
+  background:
+    var(--arrow) no-repeat right 10px center / 12px 8px,
+    var(--btn-flat);
+}
+[data-look] .srow select option {
+  background: var(--btn-flat);
+  color: var(--btn-ink);
+}
+[data-look]
+  :is(
+    .chip.on,
+    .stb button.on,
+    .hop.on,
+    .dtabs button.on,
+    .plan-options button[aria-pressed='true'],
+    .mistChoices button[aria-pressed='true'],
+    #journal button[aria-pressed='true'],
+    .itop #ibuild.on,
+    .sqHeading .sqNearest[aria-pressed='true']
+  ) {
+  border-color: var(--on-edge);
+  background: var(--on);
+  box-shadow: var(--on-in);
+  color: var(--on-ink);
+}
+[data-look] #journal button:not(:disabled, [aria-pressed='true']):hover {
+  background: var(--btn);
+  color: var(--btn-ink);
+  border-color: var(--on-edge);
+}
+/* The one thing a screen is there to do. */
+[data-look]
+  :is(
+    .cta,
+    .pb,
+    .sbuy,
+    .itop button:not(#ibuild),
+    .many button,
+    #taxdlg footer button.go,
+    #tripdlg footer button.go,
+    #save-retry,
+    #stopped button
+  ) {
+  border: 1px solid var(--go-edge);
+  border-radius: var(--r);
+  background: var(--go);
+  box-shadow: var(--go-in);
+  color: var(--go-ink);
+}
+/* Not now: a dull plate whose words can still be read (it was the whole button faded). */
+[data-look] :is(.cta, .pb, .sbuy, .many button, #hero .hcard .cta):disabled {
+  opacity: 1;
+  border-color: var(--off-edge);
+  background: var(--off);
+  box-shadow: none;
+  color: var(--off-ink);
+}
+[data-look] #ask button[data-ask='yes']:not(#_) {
+  border-color: var(--stop-edge);
+  background: var(--stop);
+  color: #fff3e6;
+}
+[data-look] :is(button, select, input, summary):focus-visible {
+  outline: 3px solid var(--ring);
+}
+
+/* ---------- Dark slabs: what lies over the town, and the dialogs ---------- */
+[data-look] :is(.sbox, #ask, .ip, .mpanel, .pwall, #units.grid, #taxdlg, #tripdlg, #journal) {
+  --ink: var(--slab-ink);
+  --mute: var(--slab-mute);
+  --line: var(--slab-line);
+  border: 1px solid var(--slab-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--corners), var(--slab);
+  color: var(--slab-ink);
+}
+[data-look] :is(.sbox, #ask, .ip, .mpanel, .pwall, #units.grid) {
+  box-shadow: var(--slab-in);
+}
+[data-look] .hcard:not(#hero *) {
+  border: 1px solid var(--slab-edge);
+  border-radius: var(--r);
+  background: var(--slab);
+}
+[data-look] :is(.sbox, #ask, .ip, .mpanel, .pwall, #units.grid, #journal, #tripdlg) :is(h2, h3) {
+  color: var(--title);
+}
+[data-look] :is(#journal, #tripdlg) header {
+  background: var(--head);
+  border-color: var(--slab-line);
+}
+[data-look] #journal article {
+  border-color: var(--slab-line);
+  border-radius: var(--r);
+  background: #0003;
+}
+[data-look] #journal small,
+[data-look] #tripdlg :is(ol small, .tnow small),
+[data-look] .tbar small {
+  color: var(--slab-mute);
+}
+[data-look] #tripdlg header b {
+  color: var(--title);
+}
+[data-look] #journal [role='status']:not(:empty) {
+  border-radius: var(--r);
+  background: var(--on);
+  color: var(--on-ink);
+}
+[data-look] :is(.ghead, .csh) {
+  border-color: var(--slab-line);
+}
+[data-look] :is(.ghead span, .pd, .mh, .pn, .crole, .cloc, .clv small, .plan-label, .tactics p),
+[data-look] :is(#units.grid, .pwall, .dollv) :is(.mnote, .syp) {
+  color: var(--slab-mute);
+}
+[data-look] .plan-label {
+  color: var(--title);
+}
+[data-look] .chero {
+  border: 1px solid var(--slab-edge);
+  border-radius: calc(var(--r) + 1px);
+  padding: 7px;
+  background: var(--corners), var(--slab);
+  box-shadow: var(--slab-in);
+  color: var(--slab-ink);
+}
+[data-look] :is(.cname, .csh) {
+  background: #0000007a;
+  border-radius: 1px;
+}
+[data-look] .csh {
+  color: var(--title);
+}
+[data-look] :is(.cstat, .cfig) {
+  border-radius: 1px;
+}
+[data-look] :is(.ccard, .pslot .ccard) {
+  border-radius: 2px;
+}
+[data-look] .pbar {
+  border-radius: 0 0 2px 2px;
+}
+[data-look] .cname b {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+}
+[data-look] :is(.cst b, .cstars, .ccl, .ccs, .clv, .cloc.in, .hyou) {
+  color: var(--num);
+}
+[data-look] .ccf {
+  border-bottom-color: var(--trim);
+}
+[data-look] .ccp {
+  background: var(--trim);
+  color: #160d04;
+}
+[data-look] :is(.srow, .stog) input {
+  accent-color: var(--trim);
+}
+
+/* ---------- The town's own bars, chips and round buttons ---------- */
+[data-look] #island {
+  border: 1px solid var(--slab-edge);
+  border-radius: calc(var(--r) + 1px);
+}
+[data-look] .hc {
+  border-color: var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--hud);
+}
+[data-look] .bb {
+  border-top: 1px solid var(--trim);
+}
+[data-look] .bc.on {
+  border-color: var(--ring);
+}
+[data-look] :is(.mb, .mb i) {
+  border-radius: var(--r);
+}
+[data-look] :is(.ipan, .itop):not(.tk) {
+  border: 1px solid var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--glass);
+  color: var(--slab-ink);
+}
+[data-look] #tpan:has(.sqDestinations) {
+  border-color: var(--slab-edge);
+  background: var(--slab);
+}
+[data-look] #tripchip {
+  border-color: var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  color: var(--btn-ink);
+}
+[data-look] #tripchip small {
+  color: var(--title);
+}
+[data-look] #tripchip.alarm {
+  border-color: var(--stop-edge);
+  background: var(--stop);
+  color: #fff3e6;
+}
+[data-look] .mistOffer {
+  border-color: var(--btn-edge);
+  background: #0000004d;
+  color: var(--title);
+}
+
+/* ---------- The inventory: its hall and frame ---------- */
+[data-look] .dollv {
+  --edge: var(--slot-edge);
+  background:
+    radial-gradient(46% 60% at 28% 46%, var(--hall) 0, transparent 100%),
+    linear-gradient(#0b0908, var(--hall2) 55%, #0a0807);
+}
+[data-look] .dname b {
+  color: var(--title);
+}
+[data-look] .dname small {
+  color: var(--slab-mute);
+}
+[data-look] .dright {
+  background: var(--corners), var(--slab);
+  box-shadow: var(--slab-in);
+}
+[data-look] .dp.on {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+[data-look] .dtabs button.on {
+  border-bottom-width: 1px;
+}
+[data-look] .dtabs .on .iart {
+  filter: none;
+}

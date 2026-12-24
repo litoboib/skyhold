@@ -106,7 +106,7 @@ module.exports = [
   },
   // In tests, code inside page.evaluate() runs in the game page and uses the game's names.
   {
-    files: ['tests/**/*.js', 'scripts/balance.js', 'scripts/oldsave.js', 'scripts/perf.js'],
+    files: ['tests/**/*.js', 'scripts/balance.js', 'scripts/oldsave.js', 'scripts/perf.js', 'scripts/looks.js'],
     languageOptions: {
       globals: { ...globals.browser, ...shared, THREE: 'readonly', A3D: 'readonly' },
     },
