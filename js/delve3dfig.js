@@ -11,6 +11,7 @@ import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
 import { fxOffset, fxOn } from './fx.js';
 import { chillOf, hitFlash } from './hitfx.js';
+import { sitDown } from './restview.js';
 import { trickGlow } from './castmarks.js';
 import { T3, t3DrawnTex, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
@@ -360,6 +361,7 @@ function d3Gaze(u, f, gdt) {
 const d3Settled = o => !(R.t - (o.kbAt ?? -9) < 0.5 || R.t - (o.lgAt ?? -9) < 0.5);
 // Moves, turns and animates one figure to match unit or monster o.
 function d3Pose(o, f, dt, gdt) {
+  f.unsit?.();
   if (f.still) {
     if (o.dead) return;
     d3Rise(f);
@@ -514,6 +516,7 @@ export function d3Figures(dt, gdt) {
     f.rest.rotation.z = tilt * 0.17;
     f.rest.position.set(0, tilt * (0.17 + 0.016 * Math.sin(R.t * 3 + u.x)), tilt * 0.66);
     if (tilt) f.o.rotation.y *= 1 - tilt;
+    sitDown(f, !!R.rest && !u.dead && u.state !== 'march', gdt);
     f.held.forEach(h => (h.visible = tilt < 0.45));
     f.ring.visible = !u.dead && !sleeping;
     if (f.flow) d3FlowStep(u, f.flow, dt);

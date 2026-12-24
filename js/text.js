@@ -672,6 +672,11 @@ export const TEXT = {
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
   'raid.teach.fuse': 'A powder goblin! Shoot it early, or lead it into its friends',
+  'raid.teach.rest': 'Hurt after a fight? Tap Rest, and the party sits down until all are well',
+  'raid.rest': 'Rest {n}s',
+  'raid.rest.up': 'Get up · {n}s',
+  'raid.rest.noise': 'A noise! Everyone is up',
+  'raid.rest.done': 'All rested',
   'raid.teach.lead': 'Your leader’s skills wait for you: tap one on the right',
   'raid.noSkill': 'Empty skill slot',
   'raid.abilities': 'Abilities',

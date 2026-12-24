@@ -369,6 +369,70 @@ module.exports = {
       eq([r.shot, r.killed], [true, 3], 'shot in time; each counts as killed');
     }),
 
+  'resting tells how long, heals no faster, and ends when all are full, at a noise or on the march':
+    () =>
+      withGame({ seed: 'rest' }, async game => {
+        const r = await game.evaluate(stage => {
+          eval(stage);
+          // (One monster, far off and asleep.)
+          R.gobs = R.gobs.slice(0, 1);
+          Object.assign(R.gobs[0], { x: 60, y: 60, home: { x: 60, y: 60 } });
+          const g = R.gobs[0],
+            u = R.lead,
+            hurt = () =>
+              R.units.forEach(o => {
+                Object.assign(o, { hp: o.max * 0.4, mp: o.mmax * 0.5, calm: 0, order: null });
+                o.mpWas = o.mp;
+              });
+          const run = resting => {
+            hurt();
+            R.rest = false;
+            if (resting) raidRest();
+            const from = R.t,
+              left = restSecs(),
+              sat = !!R.rest;
+            while (restSecs() > 0 && R.t < from + 120) raidStep(0.05);
+            raidStep(0.05);
+            return {
+              sat,
+              left,
+              took: R.t - from,
+              after: !!R.rest,
+              full: R.units.every(o => o.hp >= o.max),
+            };
+          };
+          const out = { rest: run(true), stand: run(false), whole: canRest() };
+          hurt();
+          raidRest();
+          raidRest();
+          out.up = !!R.rest;
+          raidRest();
+          delveTap(u.x + 60, u.y);
+          raidStep(0.05);
+          out.walked = !!R.rest;
+          R.dest = null;
+          hurt();
+          raidRest();
+          out.again = !!R.rest;
+          Object.assign(g, { x: u.x + 60, y: u.y });
+          g.aggro = true;
+          raidStep(0.05);
+          out.noise = [!!R.rest, canRest()];
+          raidRest();
+          out.fight = !!R.rest;
+          return out;
+        }, stage);
+        ok(Math.abs(r.rest.left - r.rest.took) < 0.5, `told ${r.rest.left}, took ${r.rest.took}`);
+        ok(Math.abs(r.rest.took - r.stand.took) < 0.1, 'no faster than standing about');
+        eq([r.rest.sat, r.rest.after, r.rest.full], [true, false, true], 'up again once full');
+        eq(
+          [r.whole, r.up, r.walked, r.again],
+          [false, false, false, true],
+          'whole, tapped, walking',
+        );
+        eq([r.noise, r.fight], [[false, false], false], 'a monster awake');
+      }),
+
   'in the Mist and in a town’s defense, only one the player steers waits': () =>
     withGame({ seed: 'steer' }, async game => {
       await game.found(3);
