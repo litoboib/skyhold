@@ -221,7 +221,8 @@ function burn(g, alive, dt, dazed) {
 function burst(g, alive) {
   const F = RAID.fuse,
     z = g.windup,
-    hit = o => !o.dead && rdist(o, z) < z.radius && dClear(z, o);
+    // (Whoever is dashing: where they are going to, as in js/raidfight.js.)
+    hit = o => !o.dead && rdist(o.dash || o, z) < z.radius && dClear(z, o.dash || o);
   g.windup = g.fuse = null;
   emit('fx', 'slam', z.x, z.y, z.radius);
   emit('fx', 'burst', z.x, z.y, '#ff9a3c', 22, 150);

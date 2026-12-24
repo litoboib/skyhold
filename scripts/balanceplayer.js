@@ -60,7 +60,9 @@ const person = () => {
           y: z.y + Math.sin(a + turn) * (z.radius + 12),
         };
         if (into(p) || p.x < 20 || p.y < 20 || p.x > R.map.w - 20 || p.y > R.map.h - 20) continue;
-        delveTap(p.x, p.y);
+        // They slide to dash out of it (js/dash.js) or, too soon after the last one, walk.
+        const far = Math.max(1, rdist(u, p));
+        if (steerDash(u, [(p.x - u.x) / far, (p.y - u.y) / far]) !== 'dash') delveTap(p.x, p.y);
         leaving = z.end;
         return true;
       }

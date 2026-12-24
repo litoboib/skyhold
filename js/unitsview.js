@@ -59,7 +59,9 @@ import {
 // A champion's picture for their card: their own art (a legend's, or PORTRAIT by class), else
 // their 3D figure (fig3d.js), or without 3D a drawn one (flatface.js), else their role's sign
 // while the 3D art loads.
-const redrawCards = () => UI.tab === 'units' && draw();
+// (Only while a card still shows that sign: cards drawn since the art came have their pictures, and
+// drawing them anew would take them from under a finger.)
+const redrawCards = () => UI.tab === 'units' && document.querySelector('#units .csign') && draw();
 /** @param {Champion} c */
 export function cardPic(c) {
   const own =

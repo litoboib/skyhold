@@ -66,7 +66,40 @@ interface MonsterLook {
   tint?: number[];
   bone?: number;
   ghost?: number;
+  /** a four-legged beast (js/beast3d.js), and how it differs from a plain wolf */
   wolf?: number;
+  beast?: BeastLook;
+}
+/** The shape and colours of a four-legged beast. Leave out what is as on a plain wolf. */
+interface BeastLook {
+  /** drawn this much larger or smaller (the rules know nothing of it) */
+  size?: number;
+  /** how heavy the body and legs, how thick the ruff, how large the ears, how long the snout and the tail, how bushy the tail: 1 on a wolf */
+  bulk?: number;
+  ruff?: number;
+  ears?: number;
+  snout?: number;
+  tail?: number;
+  brush?: number;
+  /** hair standing up along the back: 0 on a wolf */
+  crest?: number;
+  /** how much lower the hips are than the shoulders, how much longer the legs, how much higher the head (3D units): 0 on a wolf */
+  slope?: number;
+  legs?: number;
+  neck?: number;
+  /** darker bands over the flanks */
+  stripes?: number;
+  /** dark legs, not pale ones */
+  socks?: boolean;
+  /** colours: the coat (else the kind's col), along the back, the belly and muzzle, the eyes */
+  coat?: string;
+  back?: string;
+  belly?: string;
+  eyes?: string;
+  /** colours of what only some have: thorns, antlers, embers in the crest and a glow over all of it */
+  thorns?: string;
+  antlers?: string;
+  ember?: string;
 }
 type MonsterDraw = 'ears' | 'tusks' | 'wolf' | 'bones' | 'ghost';
 /** A monster family (FAMILY in js/monsters.js). */

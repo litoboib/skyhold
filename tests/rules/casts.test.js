@@ -177,6 +177,9 @@ module.exports = {
           g.cast = { from: R.t, end: R.t + 3 };
           if (id) raidCast(u, id);
           else raidStrike(u, g);
+          // (A spell does its work as its bolt gets there: 0.2 seconds.)
+          R.t += 0.25;
+          raidLand();
           return !!g.cast;
         };
         return [
@@ -352,6 +355,17 @@ module.exports = {
           burst: run({}),
           left: run({}, () => (u.order = { k: 'move', x: 450, y: 1900 })),
         };
+        // Dashing as it bursts: where they are going counts, not where they are.
+        const dash = dir =>
+          run({}, () => {
+            u.dash = { x: g.windup.x + dir * (RAID.fuse.r + 8), y: g.windup.y, end: 1e9 };
+            u.dash.x -= dir < 0 ? 0 : 20;
+            g.windup.end = R.t;
+          });
+        out.out = dash(-1).hurt;
+        u.dash = null;
+        out.into = dash(1).hurt;
+        u.dash = null;
         // Killed before that, it does no harm.
         g.dead = false;
         Object.assign(g, { fuse: { stop: R.t + 1 }, windup: null, hp: 5 });
@@ -366,7 +380,8 @@ module.exports = {
       ok(Math.abs(r.burst.warned - 1.25) < 0.1, 'the red circle shows for the last of them');
       eq([r.burst.hurt, r.burst.friend, r.burst.far, r.burst.dead], [300, 955, 1000, true], 'harm');
       eq([r.left.hurt, r.left.dead], [0, true], 'one who left the circle');
-      eq([r.shot, r.killed], [true, 3], 'shot in time; each counts as killed');
+      eq([r.out, r.into], [0, 300], 'one dashing out of it, one dashing to a spot in it');
+      eq([r.shot, r.killed], [true, 5], 'shot in time; each counts as killed');
     }),
 
   'resting tells how long, heals no faster, and ends when all are full, at a noise or on the march':
@@ -413,6 +428,12 @@ module.exports = {
           R.dest = null;
           hurt();
           raidRest();
+          out.dash = [!!R.rest, steerDash(u, [1, 0])];
+          raidStep(0.05);
+          out.dash.push(!!R.rest);
+          while (u.dash) raidStep(0.05);
+          hurt();
+          raidRest();
           out.again = !!R.rest;
           Object.assign(g, { x: u.x + 60, y: u.y });
           g.aggro = true;
@@ -430,6 +451,7 @@ module.exports = {
           [false, false, false, true],
           'whole, tapped, walking',
         );
+        eq(r.dash, [true, 'dash', false], 'a dash gets them up');
         eq([r.noise, r.fight], [[false, false], false], 'a monster awake');
       }),
 

@@ -1,4 +1,5 @@
 // Town screens: a workplace's page (workers, tower wings, enchanting) and health bars. Rules live in town.js.
+import { PAY } from './economy.js';
 import { t } from './text.js';
 import { ELS } from './champions.js';
 import { BLD, JOB, JSK, SKL, TOWER } from './buildings.js';
@@ -81,7 +82,7 @@ export function workHtml() {
       enchHtml(p, ws);
   return (
     h +
-    `<p class="syp">${t('work.anyone')} ${t(J.steady ? 'work.steady' : 'work.note')}${sl < 3 && !J.max ? ' ' + t('work.moreSlots') : ''}</p>`
+    `<p class="syp">${t('work.anyone', { wage: PAY.day })} ${t(J.steady ? 'work.steady' : 'work.note')}${sl < 3 && !J.max ? ' ' + t('work.moreSlots') : ''}</p>`
   );
 }
 export function enchHtml(p, ws) {

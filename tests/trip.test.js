@@ -18,6 +18,27 @@ const sendOut = (page, pack = {}) =>
   }, pack);
 
 module.exports = {
+  'as the party comes home, the screen shows what they brought': () =>
+    withPage(phone('home'), async page => {
+      await newGame(page, 3);
+      await sendOut(page);
+      const before = await page.evaluate(() => {
+        UI.view = 'lobby';
+        draw();
+        const r = trip();
+        for (const g of r.gobs) g.dead = true;
+        r.mist.crystals = 900;
+        // The last moment of the week: the game itself does the rest.
+        r.t = r.mist.duration - 0.01;
+        r.speed = 1;
+        S.wt += 6e4;
+        return S.manaCrystals;
+      });
+      await page.waitForFunction(() => !trip() && byId('tripdlg').open, null, { timeout: 60000 });
+      const [now, shown] = await page.evaluate(() => [S.manaCrystals, byId('lres').textContent]);
+      ok(now > before, 'they brought crystals home');
+      ok(shown.includes(String(now)), `the lobby shows ${shown}, the town has ${now}`);
+    }),
   'The town stays open while a party is out, and the trip carries on by itself': () =>
     withPage(phone('away'), async page => {
       await newGame(page, 3);
