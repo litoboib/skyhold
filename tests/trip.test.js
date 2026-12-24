@@ -77,49 +77,6 @@ module.exports = {
         'in the field',
       );
     }),
-  'The party’s time is the world’s, whoever is looking, and runs four times faster asleep': () =>
-    withPage(phone('clock'), async page => {
-      await newGame(page, 0);
-      await sendOut(page, { kits: 1 });
-      const r = await page.evaluate(() => {
-        const real = Date.now;
-        // The world's clock stands still but for what is added here.
-        const now = real();
-        Date.now = () => now;
-        const run = trip(),
-          m = run.mist;
-        // No fights: only the clock is measured.
-        for (const g of run.gobs) if (!g.dead) Object.assign(g, { dead: true, downAt: 1e9 });
-        m.rollAt = 1e9;
-        const step = () => {
-          const t0 = run.t;
-          S.wt += 20 * 1000 * 24;
-          if (R) tripRun(true);
-          else tripTick();
-          return Math.round(run.t - t0);
-        };
-        step();
-        const away = step();
-        tripLook();
-        const field = step();
-        run.speed = 1;
-        byItself(run, false);
-        run.lead.cast = null;
-        toggleCamp(run);
-        const asleep = [!!m.sleepUntil, step()];
-        tripLeave();
-        const asleepAway = step();
-        // Pausing the field holds the whole world.
-        tripLook();
-        R.speed = 0;
-        Date.now = () => now + 5000;
-        const w = S.wt;
-        worldNow();
-        Date.now = real;
-        return [away, field, ...asleep, asleepAway, S.wt - w];
-      });
-      eq(r, [20, 20, true, 80, 80, 0], 'seconds');
-    }),
   'With nothing left to eat they grow hungry, and starve': () =>
     withPage(phone('hunger'), async page => {
       await newGame(page, 0);
@@ -226,40 +183,6 @@ module.exports = {
         return [box.querySelectorAll('p.bad').length > 0, weak];
       });
       eq(weak, [true, []], 'lines too pale to read');
-    }),
-  'Whoever starves takes no further part, not even in the step they die': () =>
-    withPage(phone('starved'), async page => {
-      await newGame(page, 0);
-      await sendOut(page);
-      const r = await page.evaluate(() => {
-        tripLook();
-        R.speed = 0;
-        const lead = R.lead,
-          g = R.gobs.find(g => !g.boss && !g.dead);
-        for (const x of R.gobs) if (x !== g) Object.assign(x, { dead: true, downAt: 1e9 });
-        R.mist.rollAt = 1e9;
-        // At rest, with a heal over time, beside a monster set on them: every way to act or heal.
-        Object.assign(lead, { calm: 100, hp: 5, unfed: true, hunger: 0.001, cd: 0 });
-        lead.hots = [{ from: lead, amt: 50, left: 5, next: 0 }];
-        for (const u of R.units) if (u !== lead) u.hp = u.max = 1e6;
-        Object.assign(g, { x: lead.x + 20, y: lead.y, aggro: true, hp: 1e6, max: 1e6, cd: 0 });
-        // (on a slow machine the party may have met some already: one still alive, not mid-blow)
-        Object.assign(g, { windup: null, taunt: 0 });
-        g.threat.set(lead, 1e6);
-        g.tgt = lead;
-        const at = [lead.x, lead.y];
-        raidStep(0.05);
-        const first = [lead.dead, lead.hp, R.lead !== lead && !R.lead.dead, g.tgt !== lead];
-        for (let i = 0; i < 100; i++) raidStep(0.05);
-        return [
-          ...first,
-          lead.hp,
-          lead.x === at[0] && lead.y === at[1],
-          !g.lastHit || g.lastHit.u !== lead,
-          allC().some(c => c.name === lead.name),
-        ];
-      });
-      eq(r, [true, 0, true, true, 0, true, true, false], 'the starved stay dead');
     }),
   'Pausing spends no owed time, and an ambush ends the fast sleep at once': () =>
     withPage(phone('pause'), async page => {

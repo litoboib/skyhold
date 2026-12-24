@@ -96,7 +96,9 @@ module.exports = {
       // Upright before the question is due: no time goes by, however long it takes.
       await turn(true);
       const at = await now();
-      await page.clock.runFor(20 * 60000);
+      // (Half a minute at a time, as often as the game counts the town's hours: js/main.js. Every
+      // timer goes off each time, without the thousands of pictures in between.)
+      for (let i = 0; i < 40; i++) await page.clock.fastForward(30000);
       eq([await now(), await isOpen(page)], [at, false], 'the time, and no question');
       // Due, but nothing is asked behind that page.
       await page.evaluate(() => {
@@ -111,7 +113,7 @@ module.exports = {
       // Turned with the question open: it waits behind the page, as it was.
       const then = await now();
       await turn(true);
-      await page.clock.runFor(60000);
+      for (let i = 0; i < 2; i++) await page.clock.fastForward(30000);
       eq(await shown(), [true, false, 'hidden'], 'upright: only the page asking to turn');
       await turn(false);
       eq((await shown()).slice(0, 2), [false, true], 'the question again');
@@ -180,7 +182,7 @@ module.exports = {
         eq(await state(), [1850, [1, 0, 0, 0, 0]], 'one paid: 100 out, half of 900 in');
         // Escape is no answer, and all the while the world stands still.
         await page.keyboard.press('Escape');
-        await page.clock.runFor(60000);
+        for (let i = 0; i < 2; i++) await page.clock.fastForward(30000);
         ok(await isOpen(page), 'closed without an answer');
         eq(await page.evaluate(() => worldNow()), at, 'the time in the question');
         await page.evaluate(() => (window.hits = 0));
