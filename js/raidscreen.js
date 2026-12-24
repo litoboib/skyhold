@@ -212,17 +212,18 @@ export function raidOpen() {
       // (the event's own time, when the finger moved: a slow phone may hear of it much later)
       R.press = { t: e.timeStamp, mouse: e.pointerType === 'mouse' };
       if (R.pv && R.pv.pick) return; // an ally is being picked: the click decides
+      if (R.pv?.aim) return; // another finger is aiming
       preview(b);
       // An aimed ability (the tank's Sweeping Slash): hold, slide the thumb to turn the half
       // circle, let go to swing.
       if (R.pv && R.pv.ring.arc && b instanceof HTMLElement) {
-        R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra || '' };
+        R.pv.aim = { by: e.pointerId, x: e.clientX, y: e.clientY, id: b.dataset.ra || '' };
         b.setPointerCapture(e.pointerId);
       }
     });
     wheel.addEventListener('pointermove', e => {
       const a = R && R.pv && R.pv.aim;
-      if (!a) return;
+      if (!a || a.by !== e.pointerId) return;
       const dx = e.clientX - a.x,
         dy = e.clientY - a.y;
       if (Math.hypot(dx, dy) > 12) R.pv.dir = Math.atan2(dy, dx);
@@ -231,7 +232,7 @@ export function raidOpen() {
       if (R && R.press) R.press.up = e.timeStamp;
       const pv = R && R.pv,
         u = raidWheelUnit();
-      if (!pv || !pv.aim || !u || pv.u !== u) return;
+      if (!pv || pv.aim?.by !== e.pointerId || !u || pv.u !== u) return;
       const m = raidCast(u, pv.aim.id, pv.dir);
       R.aimed = { id: pv.aim.id, t: e.timeStamp };
       R.pv = null;
@@ -245,7 +246,8 @@ export function raidOpen() {
         preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
     });
     const endPress = e => {
-      if (R && R.pv && R.pv.aim && e.type === 'pointerout') return; // still aiming
+      // Still aiming, or another finger is.
+      if (R?.pv?.aim && (e.type === 'pointerout' || R.pv.aim.by !== e.pointerId)) return;
       if (R && R.pv && R.pv.pick) return; // waiting for an ally to be picked
       if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
     };
