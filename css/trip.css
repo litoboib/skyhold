@@ -247,3 +247,254 @@ body:has(#lobby:not([hidden])) #tripchip {
   text-align: center;
   color: #ffe8b6;
 }
+/* ---------- The Mist in the field: its haze, night, weather and jobs ---------- */
+#townwalk.mistEdge::before,
+#raid.mistRun .rwrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse at center, transparent 42%, #84a6b141 77%, #9cb7bd94),
+    linear-gradient(165deg, #b3d6dc42, transparent 38%);
+  animation: mistDrift 8s ease-in-out infinite alternate;
+}
+@keyframes mistDrift {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #townwalk.mistEdge::before,
+  #raid.mistRun .rwrap::before {
+    animation: none;
+  }
+}
+#raid.mistRun .rtop {
+  padding: 4px 7px;
+  /* Never so large that a second line covers what stands under the bar. */
+  font-size: min(12px * var(--ts, 1), 1.95vw);
+  gap: 2px 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+#raid.mistRun .rtop .tired {
+  color: #ffb098;
+  font-weight: bold;
+}
+#raid.mistRun #rcamp:disabled {
+  opacity: 0.68;
+}
+#raid.mistRun.mistNight .rwrap::before {
+  background:
+    radial-gradient(ellipse at center, #24315130 18%, #17295470 64%, #070e26ca),
+    linear-gradient(170deg, #8bb4f540, transparent 46%);
+  animation: none;
+}
+#raid.mistRun.mistNight.litCamp .rwrap::before {
+  background: radial-gradient(
+    ellipse at center,
+    #f9b05326 8%,
+    transparent 38%,
+    #1e2b5280 73%,
+    #08132dbb
+  );
+}
+#raid.mistNight .rtop {
+  background: linear-gradient(#1d293c, #101522);
+  border-color: #758eaf;
+}
+#raid[data-weather='Blizzard'] .rwrap::after,
+#raid[data-weather='Rain'] .rwrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    radial-gradient(ellipse 1.6px 1.5px at 22% 30%, #e4f5ffd9, transparent),
+    radial-gradient(ellipse 2px 2px at 54% 86%, #f3ffffa0, transparent),
+    linear-gradient(160deg, #c8dafa42, transparent 60%);
+  background-size:
+    53px 67px,
+    88px 99px,
+    100% 100%;
+  animation: flurry 3s linear infinite;
+}
+#raid[data-weather='Rain'] .rwrap::after {
+  background-image:
+    linear-gradient(111deg, transparent 48%, #c6e4ff52 50%, transparent 52%),
+    linear-gradient(111deg, transparent 48%, #ceeaff3d 50%, transparent 52%);
+  background-size:
+    53px 17px,
+    88px 23px;
+  background-repeat: repeat;
+  animation: showers 0.6s linear infinite;
+}
+@keyframes flurry {
+  to {
+    background-position:
+      -53px 134px,
+      -88px 99px,
+      0 0;
+  }
+}
+@keyframes showers {
+  to {
+    background-position:
+      -53px 153px,
+      -88px 230px;
+  }
+}
+#raid.weatherPaused .rwrap::after {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  #raid[data-weather] .rwrap::after {
+    animation: none;
+  }
+}
+/* Optional field objectives. Keep the stick and the right-hand wheel accessible. */
+#rcontract {
+  position: absolute;
+  inset: 52px auto auto 8px;
+  z-index: 2;
+  pointer-events: none;
+  font:
+    calc(12px * var(--ts, 1)) / 1.22 system-ui,
+    sans-serif;
+  color: #f1ead9;
+}
+#rcontract .contractNote {
+  width: min(37vw, 280px);
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border-left: 3px solid #e6b96c;
+  border-radius: 2px 6px 6px 2px;
+  background: linear-gradient(90deg, #15151bf5, #17171fd9);
+  text-shadow: 0 1px 2px #000;
+}
+#rcontract b {
+  display: block;
+  color: #ffda95;
+}
+#rcontract.complete .contractNote {
+  border-color: #86d6b4;
+}
+#rcontract.complete b {
+  color: #a0eac6;
+}
+#rcontract .contractChoices {
+  display: flex;
+  flex-wrap: wrap; /* one under the other where the phone's edges leave little width */
+  margin: 4px 0 0 126px;
+  width: min(420px, calc(100vw - var(--sl) - var(--sr) - 310px));
+  gap: 5px;
+}
+#rcontract button {
+  pointer-events: auto;
+  touch-action: manipulation;
+  min-height: 40px;
+  flex: 1 0 86px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: linear-gradient(#423524, #211b17);
+  border: 1px solid #be9a62;
+  color: #fff1d4;
+  font:
+    600 calc(12px * var(--ts, 1)) / 1.15 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#rcontract button:active {
+  background: #695033;
+}
+#rcontract:not([hidden]) ~ .rmsg.town-notice {
+  left: calc(min(37vw, 280px) + 14px);
+  max-width: calc(100% - min(37vw, 280px) - 200px);
+  box-sizing: border-box;
+  transform: none;
+  padding: 4px 6px;
+  font-size: min(12px * var(--ts, 1), 1.95vw);
+  line-height: 1.2;
+}
+.rwrap:has(.rinfo:not([hidden])) #rcontract {
+  visibility: hidden;
+}
+#rcontract:has(.contractChoices button) .contractNote {
+  min-height: 54px;
+}
+/* The bar's buttons between the two touch controls. */
+#raid.mistRun .rbar button {
+  min-width: 40px;
+  padding-inline: clamp(6px, 1.45vw, 14px);
+  font-size: calc(clamp(12px, 2.1vw, 16px) * var(--ts, 1));
+}
+#raid #rpack.heavy {
+  border-color: #e79c65;
+  color: #ffbd86;
+}
+/* The party's pack on a trip (js/packview.js): the inventory's page, over the whole battle. */
+#rrecipes {
+  position: absolute;
+  z-index: 8; /* over the map, the skills and the messages */
+}
+#rrecipes .dp.gone {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+.psup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0 0 6px;
+  font-size: calc(13px * var(--ts, 1));
+}
+#rrecipes .recipeList {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); /* (the lantern's price is the longest) */
+  grid-auto-rows: max-content; /* a tile is as tall as its words: the list scrolls */
+  gap: 4px;
+  margin-bottom: 6px;
+}
+#rrecipes .recipeList button {
+  font: inherit;
+  font-size: calc(12px * var(--ts, 1));
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  min-height: 42px;
+  padding: 4px;
+  border-radius: 5px;
+  border: 1px solid #9e8155;
+  background: #483825;
+}
+#rrecipes .recipeList span {
+  display: block;
+  color: #f5efda;
+  font-size: calc(11px * var(--ts, 1));
+}
+#rrecipes .recipeList button:disabled {
+  background: #252526;
+  border-color: #565044;
+  color: #baaea0;
+  cursor: default;
+}
+#rrecipes button:enabled:active {
+  background: #715231;
+}
+#rrecipes small[role] {
+  display: block;
+  font-size: calc(12px * var(--ts, 1));
+  color: #aff1e1;
+  padding-top: 6px;
+}
+#rrecipes .manyRow {
+  grid-column: 1 / -1;
+  gap: 4px;
+  margin: 0;
+}

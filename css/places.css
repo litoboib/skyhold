@@ -403,6 +403,19 @@
   line-height: 1.4;
   background: rgba(180, 140, 65, 0.12);
 }
+.mistOffer {
+  background: linear-gradient(110deg, #112b32, #12151a);
+  border: 1px solid #658488;
+  padding: 8px;
+  color: #abede9;
+  margin: 6px 0;
+}
+.mistOffer p {
+  color: #e3dbce;
+  font-size: calc(13px * var(--ts, 1));
+  line-height: 1.3;
+  margin: 5px 0;
+}
 .mistChoices > div {
   display: flex;
   align-items: center;
