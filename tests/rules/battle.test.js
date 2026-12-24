@@ -4,6 +4,29 @@ const { withGame, ok, eq } = require('./lib'),
   { party, runOut } = require('../party');
 
 module.exports = {
+  "a champion placed before a town's defense stays there; one sent later goes back by themselves":
+    () =>
+      withGame({ seed: 'placed' }, async game => {
+        await game.found(3);
+        const r = await game.evaluate(() => {
+          S.breakQ = 1;
+          startDefense();
+          R.gobs.forEach(g => (g.spawnAt = 1e6));
+          R.map.camps.forEach(k => (k.at = 1e6));
+          const [a, b] = R.units,
+            spot = { x: a.x - 150, y: a.y };
+          raidOrderMove(a, spot.x, spot.y);
+          R.brief = '';
+          R.speed = 1;
+          raidOrderMove(b, b.x + 100, b.y);
+          for (let i = 0; i < 500; i++) {
+            R.gobs.forEach(g => (g.spawnAt = 1e6)); // (nobody comes)
+            raidStep(0.02);
+          }
+          return [rdist(a, spot) < 15, a.order?.k, b.order];
+        });
+        eq(r, [true, 'hold', null], 'placed, and sent later');
+      }),
   'a long heal begun with no monster awake takes its full time, then heals': () =>
     withGame({ seed: 'calm-heal' }, async game => {
       const r = await game.evaluate(() => {
