@@ -227,7 +227,10 @@ setInterval(() => {
   if (!document.hidden && !RUN.closed && turnShown()) worldNow();
 }, 1000);
 // The town's hours: production, happiness and the dungeon's own clock.
-const hours = () => [checkBreak(), hapTick()].some(Boolean);
+const hours = () => [checkBreak(), hapTick()].some(Boolean),
+  weather = () => wxNow().k + wxNow().phase;
+// (Known from the start, or the page was drawn anew half a minute in, from under a finger.)
+let shown = weather();
 setInterval(() => {
   if (document.hidden || RUN.closed) return;
   worldNow();
@@ -242,10 +245,8 @@ setInterval(() => {
   }
   if (UI.busy) return;
   const news = hours();
-  const wq = wxNow(),
-    wkey = wq.k + wq.phase;
-  if (news || UI.tab === 'wild' || wkey !== window._wk) {
-    window._wk = wkey;
+  if (news || UI.tab === 'wild' || weather() !== shown) {
+    shown = weather();
     draw();
     maybeDefend();
   } else

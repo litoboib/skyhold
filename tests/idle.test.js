@@ -95,6 +95,19 @@ module.exports = {
       eq(r.over, [false, true, true, false], 'a window lies over the town');
       eq(r.skips, [false, true, false], 'ten pictures a second behind it');
     }),
+  'the page is not drawn anew by itself while nothing in the town has changed': () =>
+    withPage({ seed: 'many', clock: true }, async page => {
+      await newGame(page, 1);
+      await page.evaluate(() => {
+        UI.view = 'game';
+        UI.tab = 'units';
+        UI.ugrid = true;
+        draw();
+        window.card = document.querySelector('#units .ccard');
+      });
+      await page.clock.runFor(31000);
+      ok(await page.evaluate(() => window.card.isConnected), 'the card under a finger stays');
+    }),
   'a big town opens its champions at once, and their pictures fill in where they are': () =>
     withPage({ seed: 'many' }, async page => {
       await newGame(page, 1);
