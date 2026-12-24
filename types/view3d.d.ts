@@ -118,6 +118,14 @@ interface Delve3D {
   extraFires?: { x: number; y: number; p: number; camp: number }[];
   /** figures' places on the screen this frame, for names and taps */
   scr?: any[];
+  /** the trial of a much bigger land (js/bigland3d.js) */
+  land?: {
+    step(look: Vec3, W: number, H: number): void;
+    fog(force?: boolean): void;
+    marks(x: CanvasRenderingContext2D, W: number, H: number): void;
+    free(): void;
+    stats: { painted: number; stood: number; late: number; worst: number };
+  };
 }
 
 /** A building's interior in 3D (js/inside3d.js and its second part). */

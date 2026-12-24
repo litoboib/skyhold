@@ -16,6 +16,8 @@ import { T3, gfxLight, t3Batch, t3DrawnTex, t3Free, t3Merge, t3Want } from './to
 
 /** @type {Delve3D | null} */
 export let D3 = null;
+// How the trial of a much bigger land is drawn (js/bigland3d.js, from source only).
+export const LAND3D = { build: /** @type {(() => void) | null} */ (null) };
 const D3WALL = 1.2; // wall height, in 3D units (48 level units)
 export const d3Want = () =>
   !!R && (R.ex || R.mode === 'defense') && !R.auto && t3Want() && !!T3 && T3.ready;
@@ -51,7 +53,7 @@ export function d3Tex(name, rep = 1) {
 // A material that reads the fog of war: black where the party has never been, dim where it has
 // been, full where it can see. Walls also open a hole around the leader on the camera's side,
 // so a wall in front never hides the party.
-function d3Fogged(base, cut) {
+export function d3Fogged(base, cut) {
   have(D3);
   const m = base.clone(),
     fog = D3.fog;
@@ -63,7 +65,12 @@ function d3Fogged(base, cut) {
       'varying vec3 vFogW;\n' +
       sh.vertexShader.replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvFogW = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        `#include <project_vertex>
+        vec4 fogAt = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          fogAt = instanceMatrix * fogAt;
+        #endif
+        vFogW = (modelMatrix * fogAt).xyz;`,
       );
     sh.fragmentShader =
       'uniform sampler2D uFog;\nuniform vec4 uFogInfo;\nuniform vec3 uLead;\nvarying vec3 vFogW;\n' +
@@ -108,13 +115,15 @@ export function d3Build() {
   d3Dispose();
   const m = R.map,
     field = R.mode === 'defense',
-    F = R.fog || { cols: 1, rows: 1 },
-    town = !m.grid,
+    // (of a much bigger land, only the squares round the party)
+    F = m.land ? { cols: 64, rows: 64 } : R.fog || { cols: 1, rows: 1 },
+    town = !m.grid || !!m.land,
     scene = new THREE.Scene(),
     data = new Uint8Array(F.cols * F.rows * 4),
     tex = new THREE.DataTexture(data, F.cols, F.rows, THREE.RGBAFormat),
     [un, mem] = town ? DELVE.townDark : DELVE.dark;
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  if (m.land) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   D3 = {
     R,
     town,
@@ -202,7 +211,8 @@ export function d3Build() {
     D3.spot.visible = false;
     scene.add(D3.sun, D3.sun.target);
     d3Field();
-  } else if (town) d3Town();
+  } else if (m.land) LAND3D.build?.();
+  else if (town) d3Town();
   else d3Halls();
   d3Props();
   // The floor canvas for rings, orders and range previews (d3Decal picks its size).
@@ -248,6 +258,7 @@ export function d3Dispose() {
   if (T3 && T3.ren.domElement.closest('#raid')) T3.ren.domElement.remove();
   if (!D3) return;
   d3KeepPrograms();
+  D3.land?.free();
   // Meshes, points, lines and sprites all carry a geometry and material(s) to free.
   t3Free(D3.scene);
   Object.values(D3.decals).forEach(tex => tex.dispose());
@@ -737,7 +748,7 @@ function d3Props() {
     view.scene.add(g);
     view.doors.push({ d, hinge, a: d.open ? 1 : 0 });
   });
-  (m.chests || []).forEach(c => {
+  (m.land ? [] : m.chests || []).forEach(c => {
     if (R.mist) {
       // The existing hinge animation folds the supplies below the ground on collection.
       const pile = new THREE.Group(),
@@ -848,6 +859,7 @@ export function d3Flame() {
 // The fog texture from R.fog: red channel for seen, green for in sight now.
 export function d3FogUpdate(force) {
   have(D3);
+  if (D3.land) return D3.land.fog(force);
   const F = R.fog,
     f = D3.fog;
   if (!F) {

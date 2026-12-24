@@ -89,3 +89,12 @@ if (
   (/[?&]dev\b/.test(location.search) || store.get('skyhold-dev') === '1')
 )
   devPanel();
+
+// ?land=big: the trial of a much bigger land (js/bigland3d.js), once the game has started. &seed=2
+// is another land.
+if ((typeof __DEV__ === 'undefined' || __DEV__) && /[?&]land=big\b/.test(location.search))
+  addEventListener('load', () =>
+    import('./bigland3d.js').then(m =>
+      m.openBigLand(+(/[?&]seed=(\d+)/.exec(location.search)?.[1] || 1)),
+    ),
+  );

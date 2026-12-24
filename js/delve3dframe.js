@@ -90,6 +90,7 @@ export function d3Draw() {
   view.lamp.intensity = LIGHT.lamp * fl;
   if (R.mist) drawCamp(view);
   view.snow?.fall(look);
+  view.land?.step(look, W, H);
   if (view.rim) {
     view.rim.position.set(lx + 1.5, 6, lz - 6);
     view.rim.target.position.set(lx, 0, lz);
@@ -478,6 +479,7 @@ function d3Overlay(W, H) {
     if (p.ok && p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H + 70)
       contractBeacon(x, contract, p.x, p.y, R.t, Math.min(72, Math.max(20, p.y - 24)));
   }
+  D3.land?.marks(x, W, H);
   hitNumbers(x, t => scr(t.x, 1.3, t.y), 13 * (SET.ts || 1));
   if (D3.sun) tfxVignette(x, 0, 0, W, H);
   else d3Mood(x, W, H, scr);

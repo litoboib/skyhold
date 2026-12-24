@@ -210,10 +210,14 @@ export function miniDraw() {
   const lay = (/** @type {HTMLCanvasElement} */ c) =>
     s.drawImage(c, X(-cellW), Y(-cellH), c.width * cellW * sc, c.height * cellH * sc);
   s.imageSmoothingEnabled = true;
-  if (m.grid) lay(cellsOf('wall', i => (F.seen[i] && !m.grid[i] ? [0x5a, 0x4a, 0x35, 255] : null)));
-  lay(cellsOf('now', i => (F.vis[i] && !(m.grid && !m.grid[i]) ? [255, 248, 222, 90] : null)));
-  s.globalCompositeOperation = 'destination-in';
-  lay(cellsOf('seen', i => (F.seen[i] ? [0, 0, 0, 255] : null)));
+  if (m.land) m.land.chart?.(s, ox, oy, sc);
+  else {
+    if (m.grid)
+      lay(cellsOf('wall', i => (F.seen[i] && !m.grid[i] ? [0x5a, 0x4a, 0x35, 255] : null)));
+    lay(cellsOf('now', i => (F.vis[i] && !(m.grid && !m.grid[i]) ? [255, 248, 222, 90] : null)));
+    s.globalCompositeOperation = 'destination-in';
+    lay(cellsOf('seen', i => (F.seen[i] ? [0, 0, 0, 255] : null)));
+  }
 
   const g = ctx2d(cv);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -272,7 +276,8 @@ export function miniDraw() {
     else g.fillRect(X(d.x) - len / 2, Y(d.y) - th / 2, len, th);
   }
   // Names of places the party has found.
-  for (const k of m.camps || []) if (k.name && seen(k)) word(k.name, k.x, k.y - 34, 14, '#f3dfae');
+  for (const k of m.camps || [])
+    if (k.name && (seen(k) || k.far)) word(k.name, k.x, k.y - 34, 14, '#f3dfae');
   for (const c of m.chests || []) {
     if (c.open || !seen(c) || out(c)) continue;
     g.fillStyle = MAP.chest;

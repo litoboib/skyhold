@@ -219,6 +219,7 @@ export function makeLand(seed) {
         freed: false,
         cheer: 0,
         ...(s.k === 'keep' ? { boss: 1 } : {}),
+        ...(s.far ? { far: true } : {}),
       })),
     pieces = { cols: Math.ceil(cols / LAND.piece), rows: Math.ceil(rows / LAND.piece) };
   return {
