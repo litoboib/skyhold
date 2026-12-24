@@ -51,6 +51,7 @@ on('raid:close', () => {
   d3Dispose();
 });
 import { loadInfo } from './pack.js';
+import { potionTap } from './potionwheel.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
@@ -273,6 +274,7 @@ export function raidOpen() {
       if (aimed || (peek && (d.ra || d.rb))) return;
       let m = '';
       if (R.pv && R.pv.pick && d.ra !== R.pv.pick) R.pv = null; // another button gives up
+      if (potionTap(u, d)) return raidHud();
       if (d.rx === 'hit') m = raidHitNearest(u);
       else if (d.ra) {
         // Cast on an ally (Shield Bubble): the ring stays up until one is tapped; a second tap

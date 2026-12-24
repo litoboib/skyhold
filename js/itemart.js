@@ -326,9 +326,13 @@ const DRAW = {
     fold('M22 22l3 24M42 22l-3 24') +
     gem(32, 32, 6, '#2f9a72') +
     shine('M15 26l2 16'),
-  potion: () => bottle('#d2323a', '#6d1016'),
-  tonic: () => bottle('#4a8cf0', '#142f78'),
-  stoneskin: () => bottle('#b2a58c', '#4c4334'),
+  potionS: () => vial(...RED),
+  potion: () => bottle(...RED),
+  potionL: () => jug(...RED),
+  tonicS: () => vial(...BLUE, STAR),
+  tonic: () => bottle(...BLUE, STAR),
+  tonicL: () => jug(...BLUE, STAR),
+  stoneskin: () => bottle('#b2a58c', '#4c4334', ''),
   firebomb: () =>
     `<circle cx="30" cy="40" r="20" fill="url(#a)" stroke="${INK}" stroke-width="1.600"/>` +
     p('M36 16l9 6-5 7-9-6z', 'b') +
@@ -336,7 +340,35 @@ const DRAW = {
     `<path d="M54 1l2 4 5 1-4 3 1 5-4-3-5 2 2-5-3-4h5z" fill="#ffb53a" stroke="${INK}"/>` +
     shine('M17 34c2-6 6-9 11-10', 2.2),
 };
-const bottle = (/** @type {string} */ light, /** @type {string} */ deep) =>
+/** @type {[string, string]} */
+const RED = ['#d2323a', '#6d1016'];
+/** @type {[string, string]} */
+const BLUE = ['#4a8cf0', '#142f78'];
+// Told apart without colour too: a healing potion has a cross on it, a mana potion a star; and
+// each size has a shape of its own (a slim vial, a round flask, a wide jug with two handles).
+const CROSS = 'M-3-9h6v6h6v6h-6v6h-6v-6h-6v-6h6z',
+  STAR = 'M0-11L3-3L11 0L3 3L0 11L-3 3L-11 0L-3-3z',
+  mark = (/** @type {string} */ d, /** @type {number} */ y, /** @type {number} */ big) =>
+    `<path d="${d}" transform="translate(32 ${y}) scale(${big})" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+const vial = (/** @type {string} */ light, /** @type {string} */ deep, sign = CROSS) =>
+  p('M25 22h14v30c0 5-3 8-7 8s-7-3-7-8z', '#cfe0e6', 'fill-opacity=".28"') +
+  `<path d="M26 32h12v20c0 4-2 7-6 7s-6-3-6-7z" fill="${light}"/><path d="M26 49c3 3 9 3 12 0v3c0 4-2 7-6 7s-6-3-6-7z" fill="${deep}" fill-opacity=".7"/>` +
+  p('M23 20h18v5H23z', 'b') +
+  p('M27 13h10v7H27z', '#8a5b32') +
+  mark(sign, 42, 0.6);
+const jug = (/** @type {string} */ light, /** @type {string} */ deep, sign = CROSS) =>
+  `<path d="M18 14C2 12 0 30 8 36M46 14C62 12 64 30 56 36" fill="none" stroke="${INK}" stroke-width="7"/><path d="M18 14C2 12 0 30 8 36M46 14C62 12 64 30 56 36" fill="none" stroke="url(#b)" stroke-width="4"/>` +
+  p(
+    'M18 10h28v8c10 4 14 12 14 22c0 14-8 22-28 22S4 54 4 40c0-10 4-18 14-22z',
+    '#cfe0e6',
+    'fill-opacity=".28"',
+  ) +
+  `<path d="M6 32c12-4 40 4 52 0c2 20-6 28-26 28S4 52 6 32z" fill="${light}"/><path d="M7 46c8 8 42 8 50 0c-3 10-11 14-25 14S10 56 7 46z" fill="${deep}" fill-opacity=".7"/>` +
+  p('M15 9h34v7H15z', 'b') +
+  p('M20 1h24v9H20z', '#8a5b32') +
+  mark(sign, 42, 1.25) +
+  shine('M10 32c1-6 4-9 9-11', 2.2);
+const bottle = (/** @type {string} */ light, /** @type {string} */ deep, sign = CROSS) =>
   p(
     'M25 10h14v12c10 4 15 12 15 21c0 12-9 18-22 18s-22-6-22-18c0-9 5-17 15-21z',
     '#cfe0e6',
@@ -346,8 +378,9 @@ const bottle = (/** @type {string} */ light, /** @type {string} */ deep) =>
   `<circle cx="26" cy="47" r="1.800" fill="#fff" fill-opacity=".5"/><circle cx="36" cy="44" r="1.300" fill="#fff" fill-opacity=".5"/>` +
   p('M23 9h18v5H23z', 'b') +
   p('M26 2h12v8H26z', '#8a5b32') +
+  (sign && mark(sign, 44, 0.9)) +
   shine('M17 40c1-7 5-11 10-14', 2.2);
-const SMALL = new Set('belt sash necklace ring brace potion tonic stoneskin firebomb'.split(' '));
+const SMALL = new Set([...'belt sash necklace ring brace'.split(' '), ...Object.keys(CONSUMABLE)]);
 
 // Which drawing and stuff each item type has: drawing, stuff, trim, third.
 /** @type {Record<string, [string, string, string, string?]>} */

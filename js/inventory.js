@@ -11,12 +11,13 @@ import {
   ENCHANT,
   GEAR,
   GRADE,
+  POTION,
   QUALITY,
   STARTER_P,
   WIELD,
   WIELD_DEFAULT,
 } from './gear.js';
-import { S, have, pick, rand, rnd } from './core.js';
+import { S, have, rand, rnd } from './core.js';
 
 function pickW(tab, f, ok = _ => true) {
   const ks = Object.keys(tab).filter(k => tab[k][f] > 0 && ok(tab[k])),
@@ -44,7 +45,7 @@ export function newItem(L) {
   if (g !== 'common') it.g = g;
   return it;
 }
-// Consumables (CONSUMABLE in data.js) sit in bag slots as stacks: { k, q }.
+// Consumables (CONSUMABLE in gear.js) sit in bag slots as stacks: { k, q }.
 export const isCon = it => !!(it && CONSUMABLE[it.k]);
 export const gearOf = k => GEAR[k] || GEAR.chest;
 export const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
@@ -118,11 +119,11 @@ export function runeFx(c) {
 }
 export const itemName = it => (isCon(it) ? CONSUMABLE[it.k].n : it.n);
 export function newConsumable() {
-  return { k: pick(Object.keys(CONSUMABLE)), q: 1 };
+  return { k: pickW(CONSUMABLE, 'find'), q: 1 };
 }
 // Adds up to n of consumable k to c's bag, filling stacks first. Returns how many fit.
 /** @param {Champion} c */
-function bagAdd(c, k, n) {
+export function bagAdd(c, k, n) {
   ensureInv(c);
   let left = n;
   c.inv.forEach(it => {
@@ -143,8 +144,13 @@ function bagAdd(c, k, n) {
 }
 export const bagCount = (c, k) =>
   (c.inv || []).reduce((a, it) => a + (it && it.k === k ? it.q : 0), 0);
-// Puts an item in the stash; consumables join a stack of the same kind.
+// Puts an item in the stash; consumables join a stack of the same kind. Potions go to the town's
+// own store instead, with those the Apothecary brews (S.res, by kind).
 export function stashAdd(it) {
+  if (POTION[it.k]) {
+    S.res[it.k] = (S.res[it.k] || 0) + (it.q ?? 1);
+    return;
+  }
   S.stash = S.stash || [];
   const same = isCon(it) && S.stash.find(x => x.k === it.k);
   if (same) same.q += it.q;
@@ -295,7 +301,7 @@ export function unequip(c, s) {
   delete c.eq[s];
   return '';
 }
-// ---------- Moving gear and potions (each returns what to tell the player, or '') ----------
+// ---------- Moving gear (each returns what to tell the player, or '') ----------
 // Puts bag slot i's item in the stash.
 /** @param {Champion} c @param {number} i */
 export function toStash(c, i) {
@@ -319,34 +325,4 @@ export function fromStash(c, i) {
   if (f < 0) return t('inv.full');
   c.inv[f] = S.stash.splice(i, 1)[0];
   return '';
-}
-// The most town potions c's bag has room for now.
-/** @param {Champion} c */
-export function potionsMost(c) {
-  ensureInv(c);
-  const room = (c.inv || []).reduce(
-    (a, it) => a + (!it ? BAG.stack : it.k === 'potion' ? Math.max(0, BAG.stack - (it.q ?? 0)) : 0),
-    0,
-  );
-  return Math.min(Math.floor(S.res.potion || 0), room);
-}
-// Packs n town potions into c's bag: all of them, or none.
-/** @param {Champion} c */
-export function packPotion(c, n = 1) {
-  if (!(n >= 1 && S.res.potion >= n)) return t('inv.noPotion');
-  if (potionsMost(c) < n) return t('inv.full');
-  S.res.potion -= bagAdd(c, 'potion', n);
-  return '';
-}
-// Returns one potion from bag slot i to the town; true while some are left in that slot.
-/** @param {Champion} c @param {number} i */
-export function returnPotion(c, i) {
-  have(c.inv);
-  const it = c.inv[i];
-  have(it);
-  it.q = (it.q ?? 0) - 1;
-  S.res.potion = (S.res.potion || 0) + 1;
-  if (it.q > 0) return true;
-  c.inv[i] = null;
-  return false;
 }

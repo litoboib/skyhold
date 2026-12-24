@@ -135,7 +135,7 @@ export const RESI = {
     food: '🌾',
     herbs: '🌿',
     ore: '⛏️',
-    potion: '🧪',
+    potion: '🧪', // (all kinds and sizes together)
     essence: '✨',
   },
   RESN = {

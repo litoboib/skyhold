@@ -59,7 +59,7 @@ export const BLD = {
     cat: 'make',
     e: '⚗️',
     n: 'Apothecary',
-    d: 'Brewers make healing potions from herbs',
+    d: 'Brewers make the healing and mana potions you order',
     c: { wood: 25, stone: 10, crystals: 100 },
   },
   watch: {
@@ -128,7 +128,7 @@ export const JOB = {
   garden: {
     t: 'Gardener',
     e: '🧑‍🌾',
-    info: 'A gardener grows 6 herbs for each full day of work. Brewers turn herbs into healing potions.',
+    info: 'A gardener grows 6 herbs for each full day of work. Brewers need herbs for every potion.',
     res: 'herbs',
     steady: 6,
     max: 1,
@@ -155,8 +155,8 @@ export const JOB = {
   apoth: {
     t: 'Brewer',
     e: '🧑‍🔬',
-    info: 'Brewers make healing potions from 2 herbs and 1 food. Pack potions into a champion’s bag in the Units screen. In battle, tap the champion to drink one, or let them drink it themselves below 30% health.',
-    rate: { x: 1 / 2, dec: 2, unit: ' 🧪/h' },
+    info: 'Brewers make the potions you order below, and nothing else. Potions are costly: keep them for when a life depends on one. Pack them in the Inventory.',
+    rate: { x: 100, unit: '% speed' },
     made: { unit: ' 🧪' },
   },
   tower: {
@@ -342,7 +342,7 @@ export const ROOMS = {
         w: 110,
         h: 46,
         c: '#6b4f36',
-        say: 'Bundles hang here until a brewer comes for them. Two herbs make one potion.',
+        say: 'Bundles hang here until a brewer comes for them. The larger the potion, the more it takes.',
       },
       { e: '🪴', n: 'Potted plants', x: 290, y: 90, w: 44, h: 44, c: '#5a7a4a' },
       {
@@ -453,7 +453,7 @@ export const ROOMS = {
         w: 120,
         h: 50,
         c: '#6b4f36',
-        say: 'Rows of potions. Pack them into champion bags from the Units screen.',
+        say: 'Rows of potions. Pack them into a champion’s bag in the Inventory.',
       },
       {
         e: '🌿',
@@ -474,7 +474,7 @@ export const ROOMS = {
         w: 80,
         h: 44,
         c: '#7a5a3a',
-        say: 'Two herbs and one food make one potion.',
+        say: 'Herbs, a little food and many crystals: no potion is cheap.',
       },
     ],
   },

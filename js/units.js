@@ -34,7 +34,7 @@ import {
 } from './skills.js';
 import { PERS } from './life.js';
 import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
-import { ensureInv, eqBonus } from './inventory.js';
+import { ensureInv, eqBonus, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { mood } from './lodge.js';
 import { worldNow } from './clock.js';
@@ -257,11 +257,7 @@ export function dissolve(c) {
   const gain = essOf(c),
     grief = griefFor(c.name, 0.5);
   partWays(c);
-  S.stash = (S.stash || []).concat(
-    Object.values(c.eq || {})
-      .concat(c.inv || [])
-      .filter(it => !!it),
-  );
+  for (const it of Object.values(c.eq || {}).concat(c.inv || [])) if (it) stashAdd(it);
   S.champs = S.champs.filter(x => x !== c);
   S.bench = (S.bench || []).filter(x => x !== c);
   S.res.essence = (S.res.essence || 0) + gain;
