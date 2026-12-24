@@ -236,7 +236,7 @@ module.exports = {
         );
       }),
 
-  'the War Banner speeds up only those beside it, and falls after 8 seconds': () =>
+  'the War Banner speeds up only those beside it, and falls after 10 seconds': () =>
     withGame({ seed: 'banner' }, async game => {
       const r = await game.evaluate(stage => {
         eval(stage);
@@ -252,12 +252,12 @@ module.exports = {
         });
         raidStep(0.05);
         const speeds = pace.map(o => +((99 - o.cd) / 0.05).toFixed(2));
-        for (let i = 0; i < 158; i++) raidStep(0.05);
+        for (let i = 0; i < 198; i++) raidStep(0.05);
         const still = R.laid.length;
         for (let i = 0; i < 4; i++) raidStep(0.05);
         return { why, mid, speeds, still, gone: !R.laid.length };
       }, stage);
-      eq(r, { why: '', mid: true, speeds: [1.2, 1], still: 1, gone: true }, 'the banner');
+      eq(r, { why: '', mid: true, speeds: [1.3, 1], still: 1, gone: true }, 'the banner');
     }),
 
   'the Snare holds the first three; a boss in one still strikes but cannot walk': () =>

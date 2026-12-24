@@ -113,11 +113,17 @@ for (const f of OLD)
             )
             .map(c => c.name),
           party: S.champs.length,
+          known: allC()
+            .filter(c => SKILLS[c.role])
+            .map(c => [c.name, c.sskills, c.skill]),
         }),
         wore,
       );
       eq([r.v, r.problem], [true, null], f + ': upgraded to this version');
       eq(r.names, names(old), f + ': the same champions');
+      // (An enhancer or a sabotager keeps the one skill they had, and is given no other.)
+      const had = [...old.champs, ...(old.bench || [])].filter(c => c.skill);
+      eq(r.known.sort(), had.map(c => [c.name, [c.skill], undefined]).sort(), f + ': their skill');
       const { gold, ...goods } = old.res;
       for (const [k, n] of Object.entries(goods)) eq(r.res[k], n, f + ': ' + k + ' unchanged');
       if (gold !== undefined) {

@@ -45,6 +45,14 @@ export function unpackTrip(data) {
   return unpack(data);
 }
 
+/** An enhancer or a sabotager from before they could know several skills: they keep their one.
+ * @param {Champion} c */
+export function oneSkill(c) {
+  if (!c.skill) return;
+  c.sskills = [c.skill];
+  delete c.skill;
+}
+
 // ---------- does the trip fit the town? ----------
 const record = (/** @type {any} */ x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 /** The trip in a save, or null when it cannot carry on: missing or damaged. @param {Save} s */
@@ -102,6 +110,7 @@ export function mendTrip(/** @type {Save} */ s) {
   }
   for (const u of lost(s, r)) {
     const c = JSON.parse(JSON.stringify(u.c));
+    oneSkill(c);
     if (s.champs.length < PARTY_MAX) s.champs.push(c);
     else s.bench = (s.bench || []).concat(c);
   }

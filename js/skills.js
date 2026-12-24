@@ -12,7 +12,7 @@ export const DESC = {
   Focus: 'Team deals 20% more damage and never misses.',
   Edge: 'Raises team crit chance and crit damage.',
   Pierce: 'Team attacks ignore enemy armor and deal 10% more damage.',
-  'War Banner': 'Plants a banner. Allies beside it attack 20% faster.',
+  'War Banner': 'Plants a banner. Allies beside it attack 30% faster.',
   Slow: 'Enemies, bosses too, move and attack more slowly.',
   Hex: 'Enemies deal 40% less damage.',
   Silence: 'Breaks every cast. Enemies cannot cast for a while, nor land critical hits.',
@@ -38,31 +38,32 @@ export const SUPPORT = {
   Focus: 1.2, // damage (and ranged shots never miss)
   Edge: 0.2, // extra crit chance (crits also hit +50% harder)
   Pierce: 1.1, // damage (and monster armour is ignored)
-  'War Banner': 1.2, // attack speed of those beside it
+  'War Banner': 1.3, // attack speed of those beside it
   Slow: 0.55, // monster speed and attack rate
   Hex: 0.6, // monster damage
   Silence: 3, // seconds in which no monster can cast (and none lands a critical hit while it lasts)
   Wither: 1.25, // monsters take this much more damage
   Snare: 2.5, // seconds a monster in it is held
 };
-// Using them. mp: mana cost. cd: seconds before the same one can be used again. time: seconds it
-// lasts (the whole party, or every monster, except for the two laid on the ground: r is how far those
-// reach, most how many the snare holds). breaks: ends monsters' casts (js/raidcasts.js).
+// Using them. mp: mana cost, of the RAID.mana they start with. cd: seconds before the same one can be
+// used again. time: seconds it lasts (Vigor's shield stays until it is used up). They work on the
+// whole party, or on every monster, except for the two laid on the ground: r is how far those reach,
+// most how many monsters the snare holds. breaks: ends monsters' casts (js/raidcasts.js).
 /** @type {Record<string, {mp: number, cd: number, time: number, r?: number, most?: number, breaks?: boolean}>} */
 export const SUPPORT_USE = {
-  Vigor: { mp: 40, cd: 12, time: 6 },
-  Fury: { mp: 40, cd: 12, time: 6 },
-  Haste: { mp: 40, cd: 12, time: 6 },
-  Ward: { mp: 40, cd: 12, time: 6 },
-  Focus: { mp: 40, cd: 12, time: 6 },
-  Edge: { mp: 40, cd: 12, time: 6 },
-  Pierce: { mp: 40, cd: 12, time: 6 },
-  'War Banner': { mp: 30, cd: 14, time: 8, r: 110 },
-  Slow: { mp: 40, cd: 12, time: 6 },
-  Hex: { mp: 40, cd: 12, time: 6 },
-  Silence: { mp: 40, cd: 12, time: 6, breaks: true },
-  Wither: { mp: 40, cd: 12, time: 6 },
-  Snare: { mp: 25, cd: 10, time: 8, r: 45, most: 3 },
+  Vigor: { mp: 20, cd: 12, time: 0 },
+  Fury: { mp: 20, cd: 12, time: 10 },
+  Haste: { mp: 20, cd: 12, time: 10 },
+  Ward: { mp: 20, cd: 12, time: 10 },
+  Focus: { mp: 20, cd: 12, time: 10 },
+  Edge: { mp: 20, cd: 12, time: 10 },
+  Pierce: { mp: 20, cd: 12, time: 10 },
+  'War Banner': { mp: 15, cd: 14, time: 10, r: 110 },
+  Slow: { mp: 20, cd: 12, time: 10 },
+  Hex: { mp: 20, cd: 12, time: 10 },
+  Silence: { mp: 20, cd: 12, time: 10, breaks: true },
+  Wither: { mp: 20, cd: 12, time: 10 },
+  Snare: { mp: 15, cd: 10, time: 8, r: 45, most: 3 },
 };
 // The picture (ICONS.buffs in icons.js) on every champion's portrait while an enhancer's skill
 // works on the party; wall: the tank's Shield Wall, on the tank.

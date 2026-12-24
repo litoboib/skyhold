@@ -41,7 +41,7 @@ function dotPic(/** @type {string} */ k, /** @type {boolean} */ foe) {
   return cv;
 }
 /** The skills that work on o now, with the seconds each has left. @returns {[string, number][]} */
-export function worksOn(/** @type {any} */ o) {
+export function supportOn(/** @type {any} */ o) {
   /** @type {[string, number][]} */
   const out = [];
   const all = o.c ? R.buff : R.debuff;
@@ -57,7 +57,7 @@ export function worksOn(/** @type {any} */ o) {
 export function supportMarks(x, o, right, size = 1) {
   if (o.dead || (!o.c && !o.aggro)) return;
   const d = 15 * size;
-  worksOn(o).forEach(([k, left], i) => {
+  supportOn(o).forEach(([k, left], i) => {
     // (flickers in its last second)
     x.globalAlpha = left < 1 && fxOn() ? 0.55 + 0.45 * Math.sin(R.t * 18) : 1;
     x.drawImage(
@@ -171,7 +171,7 @@ export function bannersUp(x, scr) {
   for (const l of R.laid) {
     if (l.k !== 'War Banner') continue;
     const foot = scr(l.x, 0, l.y),
-      top = scr(l.x, 2.6, l.y),
+      top = scr(l.x, 1.9, l.y),
       high = foot.y - top.y,
       up = fxOn() ? Math.min(1, (R.t - l.from) / 0.2) : 1,
       y = foot.y - high * up,
@@ -182,7 +182,7 @@ export function bannersUp(x, scr) {
     x.lineCap = 'round';
     for (const [col, w] of /** @type {[string, number][]} */ ([
       ['#1a0f06', 0.075],
-      ['#a9753f', 0.04],
+      ['#d9a55c', 0.045],
     ])) {
       x.strokeStyle = col;
       x.lineWidth = Math.max(1.5, high * w);

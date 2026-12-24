@@ -51,7 +51,8 @@ function hasUse(u, aggro, k) {
     if (aggro.some(g => kindOf(g).trick === 'chant')) return false;
   }
   if (!realFight(aggro)) return false;
-  if (k === 'Vigor') return raidAlive().filter(o => !(o.sh > 0)).length > 1;
+  // (Someone under attack has no shield left.)
+  if (k === 'Vigor') return aggro.some(g => g.tgt && !g.tgt.clone && !(g.tgt.sh > 0));
   if (k === 'War Banner') return !R.laid.some(l => l.k === k);
   if (k === 'Snare') {
     const at = snareSpot(u, aggro);

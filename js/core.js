@@ -1,6 +1,6 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
-import { keepDead, mendTrip, tripFits } from './mistpack.js';
+import { keepDead, mendTrip, oneSkill, tripFits } from './mistpack.js';
 import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
@@ -127,11 +127,7 @@ const SAVE_STEPS = [
   // 6 → 7: enhancers and sabotagers know up to 4 skills (c.sskills). Those of before keep the one
   // they had and are given none: they learn their next with the next star they earn (js/units.js).
   s => {
-    for (const c of (s.champs || []).concat(s.bench || []))
-      if (c.skill) {
-        c.sskills = [c.skill];
-        delete c.skill;
-      }
+    (s.champs || []).concat(s.bench || []).forEach(oneSkill);
     return s;
   },
 ];

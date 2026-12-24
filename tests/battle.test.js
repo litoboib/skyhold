@@ -406,9 +406,9 @@ module.exports = {
         look();
         // (a drawing with a slip in it does not load, and this stops with an error)
         for (const src of pics) await Object.assign(new Image(), { src }).decode();
-        // Those from the tables, the healer's Shield Bubble and the tank's three.
+        // Those from the tables, the healer's Shield Bubble and the tank's four.
         return [
-          4 +
+          5 +
             Object.values(SKILLS).flat().length +
             Object.keys({ ...HEAL_SKILLS, ...DPS_SKILLS }).length +
             Object.values(MAGE_SPELLS).flat().length,
