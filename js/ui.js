@@ -5,7 +5,7 @@ import { on } from './hooks.js';
 import { PARTY_MAX, RETRAIN } from './champions.js';
 import { BLD } from './buildings.js';
 import { S, afford, save, allC, saveProblem } from './core.js';
-import { UI, byId, fitNames } from './dom.js';
+import { UI, byId, fitNames, tapRepeats } from './dom.js';
 import { wxNow } from './weather.js';
 import { allUnits, promoInfo, shortHanded, tryPromote } from './units.js';
 import {
@@ -299,7 +299,7 @@ function tabs() {
         b =>
           (b.onclick = () => {
             const u = allUnits()[UI.usel];
-            if (!u || UI.busy || isOut(u.c.name) || !townPay(RETRAIN)) return;
+            if (!u || UI.busy || isOut(u.c.name) || tapRepeats() || !townPay(RETRAIN)) return;
             u.c.el = b.dataset.el;
             save();
             draw();

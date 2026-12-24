@@ -3,7 +3,7 @@ import { t } from './text.js';
 import { RESI } from './life.js';
 import { S, afford, allC, have, save } from './core.js';
 import { spend } from './money.js';
-import { UI } from './dom.js';
+import { UI, tapRepeats } from './dom.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
 import { matsHtml } from './map.js';
@@ -108,7 +108,7 @@ export function bindDef(el) {
         } else if (a === 'wall') {
           const n = D.wall + 1,
             c = wallCost(n);
-          if (UI.busy || n > 5 || !spend(c)) return;
+          if (UI.busy || n > 5 || tapRepeats() || !spend(c)) return;
           D.wall = n;
           UI.dmsg = t('def.raised', { n });
         }

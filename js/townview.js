@@ -5,7 +5,7 @@ import { BLD, JOB, JSK, SKL, TOWER } from './buildings.js';
 import { ENCHANT } from './gear.js';
 import { RESI } from './life.js';
 import { S, afford, allC, save } from './core.js';
-import { UI } from './dom.js';
+import { UI, tapRepeats } from './dom.js';
 import { wxMul } from './weather.js';
 import { fearful, resolve } from './units.js';
 import { ico } from './unitsview.js';
@@ -170,7 +170,7 @@ export function bindWork(el) {
       (b.onclick = () => {
         const it = UI.esel == null ? null : S.stash[UI.esel],
           r = UI.erune,
-          got = it && r ? enchant(p, it, r) : null;
+          got = it && r && !tapRepeats() ? enchant(p, it, r) : null;
         if (got == null || !it || !r) return;
         UI.emsg = got
           ? t('ench.took', { el: ELS[r].n.toLowerCase(), item: it.n })
