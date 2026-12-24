@@ -1,0 +1,126 @@
+// The two players of the balance report (scripts/balance.js), sent as text into the game's page.
+//   the computer: nobody steers. The party marches from pack to pack and never rests (window.skyAuto).
+//   a person:     leads the tank by the same taps and stick a player has. They rest between packs,
+//                 leave red circles, use the leader's skills when it makes sense and break casts,
+//                 a little late like anyone. `careless` ones rest and use skills just the same, but
+//                 do not look out for circles and casts: the two together show what looking out is worth.
+
+/** A party of three at dungeon level L, all of the given star; third: the class (or role) of the last. */
+const party = ([L, star, third]) => {
+  const mk = (role, cls, el) => {
+    const c = { name: newName(), role, star, tier: 1, v: 1 };
+    if (cls) c.cls = cls;
+    if (el) c.el = el;
+    if (SKILLS[role]) c.skill = pick(SKILLS[role]);
+    addCls(c);
+    ensureInv(c);
+    setFloor(c, L - 1);
+    c.rs = 60;
+    c.hap = 60;
+    return c;
+  };
+  S.champs = [
+    mk('tank'),
+    mk('healer'),
+    CLASSES.includes(third) ? mk('damage', third, third === 'Mage' ? 'fire' : '') : mk(third),
+  ];
+  S.bench = [];
+  S.unlocked = L;
+  S.started = true;
+  UI.busy = false;
+};
+
+/** One battle from start to end. who: 'computer', 'person' or 'careless'. */
+const battle = ([L, who]) => {
+  const LATE = 0.45, // seconds before a person has seen a warning and moved their thumb
+    STEP = 0.05;
+  window.skyAuto = who === 'computer';
+  startDungeon(L);
+  if (R.raf) cancelAnimationFrame(R.raf);
+  const looks = who === 'person',
+    share = (u, k) => u[k] / (k === 'hp' ? u.max : u.mmax),
+    can = (u, id) => {
+      const a = raidAbilities(u).find(x => x.id === id);
+      return !!a && raidCantCast(u, a) === '';
+    },
+    // A warning seen: long enough ago for a person to act on it.
+    seen = at => R.t - at >= LATE;
+  let leaving = 0;
+  const circles = u => {
+    const zones = R.gobs.filter(g => !g.dead && g.windup).map(g => g.windup),
+      into = p => zones.some(z => rdist(p, z) < z.radius + 4),
+      z = zones.find(z => rdist(u, z) < z.radius && seen(z.from ?? z.end - 1.25));
+    if (!z) return false;
+    const a = rdist(u, z) > 1 ? Math.atan2(u.y - z.y, u.x - z.x) : Math.PI / 2;
+    for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+      const p = {
+        x: z.x + Math.cos(a + turn) * (z.radius + 12),
+        y: z.y + Math.sin(a + turn) * (z.radius + 12),
+      };
+      if (into(p) || p.x < 20 || p.y < 20 || p.x > R.map.w - 20 || p.y > R.map.h - 20) continue;
+      delveTap(p.x, p.y);
+      leaving = z.end;
+      return true;
+    }
+    return false;
+  };
+  const skills = (u, foes) => {
+    if (u.beh === 'tank') {
+      if (share(u, 'hp') < 0.5 && can(u, 'w:wall')) raidCast(u, 'w:wall');
+      const loose = foes.filter(g => g.tgt && g.tgt !== u && rdist(g, u) < RAID.tauntR);
+      if (loose.length && can(u, 't:taunt')) raidCast(u, 't:taunt');
+      const near = raidNearestGob(u, foes, RAID.sweep.r);
+      if (near && can(u, 'c:sweep')) raidCast(u, 'c:sweep');
+      return;
+    }
+    // Whoever leads once the tank has fallen: heal the hurt, else the first skill that finds a use.
+    const low = raidAlive().sort((a, b) => share(a, 'hp') - share(b, 'hp'))[0];
+    for (const a of raidAbilities(u)) {
+      if (u.beh === 'healer' && share(low, 'hp') > 0.6) break;
+      if (can(u, a.id) && !raidCast(u, a.id)) break;
+    }
+  };
+  const think = () => {
+    const u = R.lead;
+    if (!u || u.dead) return;
+    const foes = raidAggro();
+    if (!foes.length) {
+      // Rest until everyone is close to full, then walk to the nearest pack of the next camp.
+      const tired = raidAlive().some(o => share(o, 'hp') < 0.97 || share(o, 'mp') < 0.9);
+      if (tired) return void (R.dest = null);
+      const camp = R.map.camps.find(k => !k.freed && !k.side),
+        g =
+          camp &&
+          raidNearestGob(
+            u,
+            R.gobs.filter(o => o.camp === camp.i),
+          );
+      if (g && (!R.dest || rdist(R.dest, g) > 30)) delveTap(g.x, g.y);
+      return;
+    }
+    if (looks && (circles(u) || R.t < leaving)) return void skills(u, foes);
+    skills(u, foes);
+    if (!u.order && !R.dest) raidHitNearest(u);
+  };
+  let steps = 0;
+  while (!R.over && steps < 36000) {
+    if (who !== 'computer') {
+      if (steps % 5 === 0) think();
+      if (R.won) raidFinish(true);
+    }
+    raidStep(STEP);
+    steps++;
+  }
+  const out = {
+    won: !!R.won,
+    deaths: R.units.filter(u => u.dead).length,
+    secs: steps * STEP,
+    cleared: R.killed / R.gobs.length,
+  };
+  byId('raid').hidden = true;
+  raidForget();
+  UI.busy = false;
+  return out;
+};
+
+module.exports = { party, battle };

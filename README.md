@@ -232,9 +232,15 @@ day, and the same seed repeats it exactly. GitHub plays 300 days with a new seed
 (`.github/workflows/soak.yml`, once it is on the main branch) and can be started by hand from the
 Actions tab.
 
-`npm run balance` plays dungeon level 1 many times with a standard party at 1★, 2★ and 3★ and
-reports wins, deaths, time and how much was cleared (`npm run balance -- 40 1:1 1:3` for 40 runs each of
-level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
+`npm run balance` plays dungeon level 1 many times and reports wins, deaths, time and how much was
+cleared, for two kinds of player (`scripts/balanceplayer.js`). The computer lets a standard party
+march on by itself, at 1★, 2★ and 3★. A person leads a 1★ party as a player would, with each class in
+turn as the third champion: they rest between packs, leave red circles, use the leader's skills when
+it makes sense and break casts, all a little late. The `careless` rows are the same person not looking out for
+circles and casts, so the gap between the two shows what looking out is worth. `npm run balance -- 40 1:1 1:3`
+plays 40 battles each of level 1 at 1★ and at 3★, `npm run balance -- 200 1:1:Mage:person` 200 of one row.
+Run it after changing monsters or battle numbers; 20 battles leave about 10 points to luck, so judge
+a change by several hundred.
 Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
 `npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
 the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
