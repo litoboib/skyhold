@@ -18,10 +18,10 @@
     "cleared": 1
   },
   "1:1:Archer:person": {
-    "wins": 0.9,
-    "deaths": 0.45,
-    "secs": 455,
-    "cleared": 0.97
+    "wins": 0.85,
+    "deaths": 0.7,
+    "secs": 465,
+    "cleared": 0.99
   },
   "1:1:Archer:careless": {
     "wins": 0.65,
@@ -30,10 +30,10 @@
     "cleared": 0.95
   },
   "1:1:Assassin:person": {
-    "wins": 0.75,
+    "wins": 0.7,
     "deaths": 1,
-    "secs": 446,
-    "cleared": 0.94
+    "secs": 411,
+    "cleared": 0.93
   },
   "1:1:Assassin:careless": {
     "wins": 0.55,
@@ -43,33 +43,33 @@
   },
   "1:1:Brawler:person": {
     "wins": 0.75,
-    "deaths": 1.1,
-    "secs": 528,
-    "cleared": 0.95
+    "deaths": 0.75,
+    "secs": 502,
+    "cleared": 0.99
   },
   "1:1:Brawler:careless": {
-    "wins": 0.6,
-    "deaths": 1.65,
-    "secs": 560,
-    "cleared": 0.94
+    "wins": 0.7,
+    "deaths": 1.5,
+    "secs": 572,
+    "cleared": 0.93
   },
   "1:1:Mage:person": {
     "wins": 1,
-    "deaths": 0.1,
+    "deaths": 0.05,
     "secs": 383,
     "cleared": 1
   },
   "1:1:Mage:careless": {
-    "wins": 0.95,
-    "deaths": 0.6,
-    "secs": 369,
-    "cleared": 0.96
+    "wins": 0.9,
+    "deaths": 0.5,
+    "secs": 379,
+    "cleared": 0.99
   },
   "1:1:Necromancer:person": {
-    "wins": 1,
-    "deaths": 0.25,
-    "secs": 424,
-    "cleared": 1
+    "wins": 0.95,
+    "deaths": 0.35,
+    "secs": 420,
+    "cleared": 0.96
   },
   "1:1:Necromancer:careless": {
     "wins": 0.9,
@@ -78,10 +78,10 @@
     "cleared": 0.99
   },
   "1:1:enhancer:person": {
-    "wins": 0.45,
-    "deaths": 1.65,
-    "secs": 498,
-    "cleared": 0.79
+    "wins": 0.65,
+    "deaths": 1.1,
+    "secs": 571,
+    "cleared": 0.86
   },
   "1:1:enhancer:careless": {
     "wins": 0.45,
@@ -90,10 +90,10 @@
     "cleared": 0.78
   },
   "1:1:sabotager:person": {
-    "wins": 0.85,
-    "deaths": 0.55,
-    "secs": 577,
-    "cleared": 0.97
+    "wins": 0.55,
+    "deaths": 1.35,
+    "secs": 555,
+    "cleared": 0.86
   },
   "1:1:sabotager:careless": {
     "wins": 0.35,

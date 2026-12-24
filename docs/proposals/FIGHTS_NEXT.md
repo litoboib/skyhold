@@ -318,12 +318,12 @@ who does not. Differences under about 9 are chance. "-" was not measured.
 
 | Third champion | Plays itself | Looks out | Does not |
 | -------------- | ------------ | --------- | -------- |
-| Brawler        | 66 → 62      | 72 → 68   | 55 → 54  |
-| Assassin       | 45 → 59      | 76 → 76   | 59 → 62  |
-| Archer         | 80 → 75      | 87 → 87   | 75 → 72  |
-| Earth Mage     | 71 → 72      | 90 → 86   | 73 → 70  |
-| Wind Mage      | 88 → 87      | -         | -        |
-| Necromancer    | 90 → 90      | 99 → 93   | 95 → 83  |
+| Brawler        | 66 → 59      | 76 → 78   | 55 → 54  |
+| Assassin       | 45 → 59      | 81 → 82   | 59 → 62  |
+| Archer         | 80 → 75      | 93 → 91   | 75 → 72  |
+| Earth Mage     | 70 → 74      | 93 → 93   | -        |
+| Wind Mage      | 91 → 89      | -         | -        |
+| Necromancer    | 90 → 90      | 100 → 95  | 95 → 83  |
 
 At 2★ and 3★ every class won every fight.
 
