@@ -128,20 +128,7 @@ function battleSound(ac, key, volume) {
     oscillator.start(at);
     oscillator.stop(at + duration + 0.01);
   };
-  if (
-    key === 'stoneStep' ||
-    key === 'grassStep' ||
-    key === 'wetStep' ||
-    key === 'woodStep' ||
-    key === 'snowStep'
-  ) {
-    const pitch = { stoneStep: 470, grassStep: 135, wetStep: 710, woodStep: 255, snowStep: 340 }[
-      key
-    ];
-    note(pitch, 58, 0.086, 0.045, 0, 'triangle');
-    if (key === 'wetStep') note(380, 810, 0.065, 0.013, 0.037);
-    if (key === 'snowStep') note(810, 145, 0.092, 0.012, 0.022, 'triangle');
-  } else if (key === 'birds' || key === 'crickets') {
+  if (key === 'birds' || key === 'crickets') {
     const f = key === 'birds' ? 1850 : 3600;
     note(f, f * 1.35, 0.116, 0.016);
     note(f * 1.18, f, 0.16, 0.012, 0.155);
