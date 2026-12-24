@@ -1,4 +1,4 @@
-/* Loaded last so they win: screen-reader text, finger-sized taps, short screens, saved error reports and the open-from-disk notice. (The files in css/ load in the order index.html lists them.) */
+/* What stands round and over every screen: the sideways frame with its tabs and the guide, the on-screen stick, the button for what is near, the save warning, and the pages that ask to turn the phone or say the game goes on elsewhere. (The files in css/ load in the order index.html lists them.) */
 /* Read by screen readers, not shown. */
 .sr {
   position: absolute;
@@ -11,62 +11,6 @@
 /* (What the canvas says, js/keys.js, comes last on the page: it must not make the page longer.) */
 #cvsay {
   top: 0;
-}
-
-/* Small round buttons keep their look but take taps from a finger-sized area around them. */
-.x::before,
-.wx::before,
-.wkr::before,
-.lvr button::before,
-.sbp::before {
-  content: '';
-  position: absolute;
-  inset: -10px;
-}
-.wx::before {
-  inset: -8px;
-}
-.lvr button::before {
-  inset: -6px;
-}
-.sbp::before {
-  inset: -4px;
-}
-.wx,
-.lvr button {
-  position: relative;
-}
-#sclose {
-  width: 32px;
-  height: 32px;
-  top: 4px;
-  right: 4px;
-}
-.srow {
-  margin-bottom: 4px;
-}
-.srow input[type='range'] {
-  height: 28px;
-  margin: 0;
-}
-.stog {
-  min-height: 40px;
-  margin: 0;
-}
-/* On a short screen the Settings dialog scrolls rather than running off the top. */
-.sbox {
-  box-sizing: border-box;
-  max-height: 100%;
-  overflow-y: auto;
-}
-
-/* Saved error reports in Settings (js/crash.js). */
-.serr {
-  margin: 8px 0;
-  font-size: calc(14px * var(--ts, 1));
-}
-.serr .crow {
-  margin-top: 6px;
 }
 
 /* Shown when index.html is opened from disk (it needs a server; see the README). */
@@ -94,10 +38,6 @@
   z-index: 50;
   display: grid;
   place-items: center;
-}
-.stick[hidden],
-.stick-home[hidden] {
-  display: none;
 }
 /* Its resting outline at the bottom left of the town streets, a room and a battle (above the
    battle's party bars). */
@@ -127,6 +67,10 @@
 #townwalk .stick-home,
 #inside .stick-home {
   bottom: 60px;
+}
+/* The stick's outline makes room for the furniture, below or at the side. */
+#inside:has(#ibuild.on) .stick-home {
+  display: none;
 }
 .stick i {
   width: 44px;
@@ -159,9 +103,6 @@
   justify-content: center;
   cursor: pointer;
 }
-.nbub[hidden] {
-  display: none;
-}
 .nbub span {
   font-size: calc(24px * var(--ts, 1));
   line-height: 1;
@@ -183,10 +124,11 @@
     right: 170px;
     bottom: calc(74px + var(--rpartyh, 58px));
   }
-  /* The four skill circles reach up to the top bar: the map button stands beside them. */
-  .rmapb {
-    right: 172px;
-  }
+}
+/* The button for what is near waits while a panel or the furniture row needs its spot. */
+#townwalk:has(#tpan:not([hidden]) button) > .nbub,
+#inside:has(#ibuild.on) > .nbub {
+  display: none;
 }
 #save-warning:not([hidden]) {
   position: relative;
@@ -252,19 +194,9 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
    rail, and on the town the guide floats over the view instead of pushing it down. */
 :root {
   --rail: 84px;
-  /* The screen's height, less what the phone keeps at its edges (base.css). */
+  /* The screen's height, less what the phone keeps at its edges (base.css) and the room the save
+     warning takes above the screen (--warn, js/main.js). */
   --full: calc(100dvh - var(--st) - var(--sb) - var(--warn, 0px));
-}
-body {
-  max-width: none;
-  padding: 0;
-}
-/* (--warn is the room the save warning takes above the screen: js/main.js.) */
-#lobby {
-  height: var(--full);
-  min-height: 0;
-  border-radius: 0;
-  border: 0;
 }
 #game:not([hidden]) {
   display: block;
@@ -279,8 +211,9 @@ body {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
-#game > .tabs {
+.tabs {
   position: fixed;
+  display: flex;
   left: var(--sl);
   top: calc(var(--st) + var(--warn, 0px));
   bottom: var(--sb);
@@ -293,14 +226,62 @@ body {
   z-index: 20;
   background: linear-gradient(90deg, var(--sky1), transparent);
 }
-#game > .tabs button {
-  flex: 0 0 auto;
+.tabs button {
+  flex: none;
+  min-width: 0;
   min-height: 56px;
-  white-space: normal;
+  padding: 10px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
-#game #island {
-  aspect-ratio: auto;
-  height: calc(var(--full) - 20px);
+.tabs button.on {
+  background: var(--acc);
+  color: #fff;
+  border-color: var(--acc);
+}
+/* Small round buttons keep their look but take taps from a finger-sized area around them. */
+.x::before,
+.wx::before,
+.wkr::before,
+.lvr button::before,
+.sbp::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+.wx::before {
+  inset: -8px;
+}
+.lvr button::before {
+  inset: -6px;
+}
+.sbp::before {
+  inset: -4px;
+}
+/* The guide, compact: a short screen has little height to spare. */
+.fairy {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+.fairy .fi {
+  font-size: calc(22px * var(--ts, 1));
+}
+#fsay {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px 14px 14px 14px;
+  padding: 6px 10px;
+  font-size: calc(13px * var(--ts, 1));
+  line-height: 1.4;
+  flex: 1;
 }
 /* On the town the guide floats at the top left of the view, under the stores and clear of the
    camera buttons, and lets taps through. She steps aside while a panel is open. */
@@ -318,272 +299,6 @@ body {
 }
 #game:has(#island:not([hidden]) .ip, #tpan:not([hidden]) button) > .fairy {
   display: none;
-}
-/* The guide is compact on every screen: a short screen has little height to spare. */
-#game > .fairy {
-  gap: 6px;
-  margin-bottom: 6px;
-}
-#game > .fairy p {
-  font-size: calc(13px * var(--ts, 1));
-  padding: 6px 10px;
-}
-#game > .fairy .fi {
-  font-size: calc(22px * var(--ts, 1));
-}
-/* Battles use the whole width: the stick and skills sit at the screen's sides. */
-#raid .rwrap {
-  max-width: none;
-}
-/* Building panels on the map: from under the top chips to above the bottom bar, at the side. */
-#game #island .ip {
-  top: 48px;
-  bottom: 52px;
-  max-height: none;
-  width: min(49%, 380px);
-}
-/* In the streets and in a room, what a place or a person says opens beside the stick, so a thumb
-   can still walk away. A line with nothing to tap lets the thumb through. */
-#townwalk #tpan {
-  left: 134px;
-  max-height: calc(100% - 62px);
-  overflow-y: auto;
-}
-/* On a phone held sideways, what the notice board, a stall or the fountain says stands to the right
-   of your champion, who is in the middle of the screen, and not over them. */
-@media (max-height: 460px) and (orientation: landscape) {
-  #townwalk #tpan:has([data-ta='journal']) {
-    left: calc(50% + 40px);
-  }
-}
-#inside .ipan:has(.cta) {
-  left: 134px;
-}
-#inside .ipan {
-  max-height: calc(100% - 66px);
-  overflow-y: auto;
-}
-/* Furnishing a room on a phone held sideways: the furniture stands at the right, so the room keeps
-   the height of the screen and its squares are big enough to tap (js/interior.js, inFree). */
-@media (max-height: 460px) and (orientation: landscape) {
-  #inside:has(#ibuild.on) #ipan {
-    left: auto;
-    top: 62px;
-    bottom: 8px;
-    width: 256px;
-    max-height: none;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-  #inside:has(#ibuild.on) .ifurs {
-    flex: 1;
-    min-height: 0;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    overflow: hidden auto;
-  }
-  #inside:has(#ibuild.on) .ifur {
-    width: 72px;
-  }
-}
-/* The stick's outline makes room for the furniture, below or at the side. */
-#inside:has(#ibuild.on) .stick-home {
-  display: none;
-}
-.ipan.thru {
-  pointer-events: none; /* js/dom.js, fillPanel */
-}
-/* The button for what is near waits while a panel or the furniture row needs its spot. */
-#townwalk:has(#tpan:not([hidden]) button) > .nbub,
-#inside:has(#ibuild.on) > .nbub {
-  display: none;
-}
-/* A narrow phone has no room for the camera buttons beside the stores: they sit under them. */
-@media (max-width: 720px) {
-  #townwalk .sqLens {
-    top: 36px;
-  }
-  /* (a long talk needs their spot too) */
-  #townwalk:has(.talk-options) .sqLens {
-    visibility: hidden;
-  }
-}
-/* A room and a battle: clear of the phone's edges, which show their dark ground. */
-#inside,
-#raid {
-  inset: var(--st) var(--sr) var(--sb) var(--sl);
-  box-shadow: 0 0 0 80px #15110e;
-}
-/* The lobby sideways: the name on the right over the town, the guide and the Town button on the
-   left, the menu along the bottom. */
-#lobby .lfairy {
-  right: auto;
-  width: min(48%, 420px);
-  top: 100px;
-  bottom: auto;
-}
-#lobby .lb {
-  width: min(48%, 320px);
-}
-#lobby .lfairy .fi {
-  margin-top: 3px; /* clear of the line above with larger text */
-}
-/* Word about the saved town comes before the guide's tips, which have no room beside it. */
-#lobby .lnote:not([hidden]) ~ .lfairy {
-  display: none;
-}
-@media (max-height: 460px) {
-  body:has(#save-warning:not([hidden])) #lobby .lfairy {
-    display: none;
-  }
-  /* Larger text: the guide's longest tips still end above the Town button. */
-  #lobby #lsay {
-    line-height: calc(1.4 - (var(--ts, 1) - 1) / 3);
-  }
-  #lobby .lb {
-    padding: calc(16px - 20px * (var(--ts, 1) - 1)) 14px;
-  }
-  #lobby .lb .le {
-    font-size: 30px;
-  }
-}
-/* Rooms use the whole width too. */
-#inside .iwrap {
-  max-width: none;
-}
-@media (max-height: 380px) {
-  #lobby .lfairy {
-    width: 58%;
-    top: 92px;
-  }
-  #lobby #lsay {
-    font-size: calc(13px * var(--ts, 1));
-    padding: 7px 10px;
-  }
-  #lobby .lb {
-    bottom: 76px;
-    padding: 10px 14px;
-  }
-  /* (Its words stay on one line each beside a notch, at the largest text too.) */
-  #lobby .lnew {
-    bottom: 76px;
-  }
-  #lobby #lnew {
-    padding: 4px 6px;
-    font-size: calc(12px * var(--ts, 1));
-  }
-  /* (Room to spare: the phone's own letters, seen until the game's have loaded, are wider.) */
-  #lobby #lnew b {
-    font-size: calc(12.5px * var(--ts, 1));
-    white-space: nowrap;
-  }
-  /* The end of the game: its button shows without scrolling, larger text or not. */
-  #lost {
-    padding: 8px 20px;
-  }
-  #lost .lostc {
-    max-width: 480px;
-  }
-  #lost .lostp {
-    font-size: 40px;
-    line-height: 1.2;
-  }
-  #lost h2 {
-    margin: 0 0 6px;
-  }
-  #lobby .lb .le {
-    line-height: 1.3;
-  }
-  #lobby #lsay {
-    line-height: 1.3;
-  }
-}
-/* Battle messages stay between the stick and the skills, and beside a monster's card
-   while one is open. */
-#raid .rwrap {
-  --rside: calc(128px + 140px * var(--ts, 1));
-}
-#raid .rmsg.town-notice {
-  left: 50%;
-  max-width: min(100% - 220px, 540px);
-}
-@media (max-width: 720px) {
-  #raid .rmsg.town-notice {
-    left: calc(50% - 30px);
-  }
-}
-/* (beside the map button, where that stands left of the skills) */
-@media (max-height: 460px) {
-  #raid .rmsg.town-notice {
-    left: calc(50% - 60px);
-    max-width: min(100% - 316px, 540px);
-  }
-}
-#raid .rwrap:has(.rinfo:not([hidden])) .rmsg.town-notice {
-  left: var(--rside);
-  max-width: calc(100% - var(--rside) - 10px - 100px * var(--ts, 1));
-  transform: none;
-  padding: 4px 6px;
-  font-size: calc(12px * var(--ts, 1));
-  line-height: 1.2;
-}
-/* Settings sideways: two columns of controls, scrolling if the screen is shorter still. */
-@media (min-width: 600px) {
-  .sdlg {
-    padding: 8px;
-  }
-  .sbox {
-    max-width: 600px;
-    max-height: 100%;
-    overflow-y: auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 20px;
-    align-items: center;
-  }
-  .sbox > h3,
-  .sbox > .pd,
-  .sbox > .serr,
-  .sbox > #sdone {
-    grid-column: 1 / -1;
-  }
-  .sbox > .s3dwhy {
-    grid-column: 2;
-  }
-  #hero .hcard {
-    max-width: 600px;
-  }
-  .sbox > h3 {
-    margin-bottom: 4px;
-  }
-}
-/* The journal sideways: its title and tabs in a column on the left, the page on the right. */
-@media (min-width: 600px) {
-  #journal {
-    width: min(100vw - 2 * max(12px, var(--sl), var(--sr)), 860px);
-    height: min(94dvh, 600px);
-  }
-  #journal[open] {
-    flex-direction: row;
-  }
-  #journal header {
-    flex: 0 0 min(34%, 240px);
-    overflow-y: auto;
-    border-bottom: 0;
-    border-right: 1px solid #be965966;
-    padding: 10px;
-  }
-  #journal h2 {
-    font-size: 1.4em;
-  }
-  #journal nav {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  #journal main {
-    flex: 1;
-    min-width: 0;
-  }
 }
 /* Skyhold is played sideways: a touch phone held upright is asked to turn. (The installed app
    opens sideways by itself: its manifest asks for landscape.) */
@@ -613,267 +328,4 @@ body {
   dialog {
     visibility: hidden;
   }
-}
-.mistOffer {
-  background: linear-gradient(110deg, #112b32, #12151a);
-  border: 1px solid #658488;
-  padding: 8px;
-  color: #abede9;
-  margin: 6px 0;
-}
-.mistOffer p {
-  color: #e3dbce;
-  font-size: calc(13px * var(--ts, 1));
-  line-height: 1.3;
-  margin: 5px 0;
-}
-#townwalk.mistEdge::before,
-#raid.mistRun .rwrap::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  background:
-    radial-gradient(ellipse at center, transparent 42%, #84a6b141 77%, #9cb7bd94),
-    linear-gradient(165deg, #b3d6dc42, transparent 38%);
-  animation: mistDrift 8s ease-in-out infinite alternate;
-}
-@keyframes mistDrift {
-  from {
-    opacity: 0.55;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #townwalk.mistEdge::before,
-  #raid.mistRun .rwrap::before {
-    animation: none;
-  }
-}
-#raid.mistRun .rtop {
-  padding: 4px 7px;
-  /* Never so large that a second line covers what stands under the bar. */
-  font-size: min(12px * var(--ts, 1), 1.95vw);
-  gap: 2px 8px;
-  z-index: 2;
-  pointer-events: none;
-}
-#raid.mistRun .rtop .tired {
-  color: #ffb098;
-  font-weight: bold;
-}
-#raid.mistRun #rcamp:disabled {
-  opacity: 0.68;
-}
-#raid.mistRun.mistNight .rwrap::before {
-  background:
-    radial-gradient(ellipse at center, #24315130 18%, #17295470 64%, #070e26ca),
-    linear-gradient(170deg, #8bb4f540, transparent 46%);
-  animation: none;
-}
-#raid.mistRun.mistNight.litCamp .rwrap::before {
-  background: radial-gradient(
-    ellipse at center,
-    #f9b05326 8%,
-    transparent 38%,
-    #1e2b5280 73%,
-    #08132dbb
-  );
-}
-#raid.mistNight .rtop {
-  background: linear-gradient(#1d293c, #101522);
-  border-color: #758eaf;
-}
-#raid[data-weather='Blizzard'] .rwrap::after,
-#raid[data-weather='Rain'] .rwrap::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  background-image:
-    radial-gradient(ellipse 1.6px 1.5px at 22% 30%, #e4f5ffd9, transparent),
-    radial-gradient(ellipse 2px 2px at 54% 86%, #f3ffffa0, transparent),
-    linear-gradient(160deg, #c8dafa42, transparent 60%);
-  background-size:
-    53px 67px,
-    88px 99px,
-    100% 100%;
-  animation: flurry 3s linear infinite;
-}
-#raid[data-weather='Rain'] .rwrap::after {
-  background-image:
-    linear-gradient(111deg, transparent 48%, #c6e4ff52 50%, transparent 52%),
-    linear-gradient(111deg, transparent 48%, #ceeaff3d 50%, transparent 52%);
-  background-size:
-    53px 17px,
-    88px 23px;
-  background-repeat: repeat;
-  animation: showers 0.6s linear infinite;
-}
-@keyframes flurry {
-  to {
-    background-position:
-      -53px 134px,
-      -88px 99px,
-      0 0;
-  }
-}
-@keyframes showers {
-  to {
-    background-position:
-      -53px 153px,
-      -88px 230px;
-  }
-}
-#raid.weatherPaused .rwrap::after {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  #raid[data-weather] .rwrap::after {
-    animation: none;
-  }
-}
-/* Optional field objectives. Keep the stick and the right-hand wheel accessible. */
-#rcontract {
-  position: absolute;
-  inset: 52px auto auto 8px;
-  z-index: 2;
-  pointer-events: none;
-  font:
-    calc(12px * var(--ts, 1)) / 1.22 system-ui,
-    sans-serif;
-  color: #f1ead9;
-}
-#rcontract .contractNote {
-  width: min(37vw, 280px);
-  box-sizing: border-box;
-  padding: 4px 8px;
-  border-left: 3px solid #e6b96c;
-  border-radius: 2px 6px 6px 2px;
-  background: linear-gradient(90deg, #15151bf5, #17171fd9);
-  text-shadow: 0 1px 2px #000;
-}
-#rcontract b {
-  display: block;
-  color: #ffda95;
-}
-#rcontract.complete .contractNote {
-  border-color: #86d6b4;
-}
-#rcontract.complete b {
-  color: #a0eac6;
-}
-#rcontract .contractChoices {
-  display: flex;
-  flex-wrap: wrap; /* one under the other where the phone's edges leave little width */
-  margin: 4px 0 0 126px;
-  width: min(420px, calc(100vw - var(--sl) - var(--sr) - 310px));
-  gap: 5px;
-}
-#rcontract button {
-  pointer-events: auto;
-  touch-action: manipulation;
-  min-height: 40px;
-  flex: 1 0 86px;
-  padding: 4px 7px;
-  border-radius: 7px;
-  background: linear-gradient(#423524, #211b17);
-  border: 1px solid #be9a62;
-  color: #fff1d4;
-  font:
-    600 calc(12px * var(--ts, 1)) / 1.15 system-ui,
-    sans-serif;
-  cursor: pointer;
-}
-#rcontract button:active {
-  background: #695033;
-}
-#rcontract:not([hidden]) ~ .rmsg.town-notice {
-  left: calc(min(37vw, 280px) + 14px);
-  max-width: calc(100% - min(37vw, 280px) - 200px);
-  box-sizing: border-box;
-  transform: none;
-  padding: 4px 6px;
-  font-size: min(12px * var(--ts, 1), 1.95vw);
-  line-height: 1.2;
-}
-.rwrap:has(.rinfo:not([hidden])) #rcontract {
-  visibility: hidden;
-}
-#rcontract:has(.contractChoices button) .contractNote {
-  min-height: 54px;
-}
-/* A non-modal pack between the two touch controls. */
-#raid.mistRun .rbar button {
-  min-width: 40px;
-  padding-inline: clamp(6px, 1.45vw, 14px);
-  font-size: calc(clamp(12px, 2.1vw, 16px) * var(--ts, 1));
-}
-#raid #rpack.heavy {
-  border-color: #e79c65;
-  color: #ffbd86;
-}
-/* The party's pack on a trip (js/packview.js): the inventory's page, over the whole battle. */
-#rrecipes {
-  position: absolute;
-  z-index: 8; /* over the map, the skills and the messages */
-}
-#rrecipes .dp.gone {
-  filter: grayscale(1);
-  opacity: 0.4;
-}
-.psup {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  margin: 0 0 6px;
-  font-size: calc(13px * var(--ts, 1));
-}
-#rrecipes .recipeList {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); /* (the lantern's price is the longest) */
-  grid-auto-rows: max-content; /* a tile is as tall as its words: the list scrolls */
-  gap: 4px;
-  margin-bottom: 6px;
-}
-#rrecipes .recipeList button {
-  font: inherit;
-  font-size: calc(12px * var(--ts, 1));
-  color: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-  min-height: 42px;
-  padding: 4px;
-  border-radius: 5px;
-  border: 1px solid #9e8155;
-  background: #483825;
-}
-#rrecipes .recipeList span {
-  display: block;
-  color: #f5efda;
-  font-size: calc(11px * var(--ts, 1));
-}
-#rrecipes .recipeList button:disabled {
-  background: #252526;
-  border-color: #565044;
-  color: #baaea0;
-  cursor: default;
-}
-#rrecipes button:enabled:active {
-  background: #715231;
-}
-#rrecipes small[role] {
-  display: block;
-  font-size: calc(12px * var(--ts, 1));
-  color: #aff1e1;
-  padding-top: 6px;
-}
-#rrecipes .manyRow {
-  grid-column: 1 / -1;
-  gap: 4px;
-  margin: 0;
 }

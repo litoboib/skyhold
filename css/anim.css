@@ -4,42 +4,28 @@
   display: inline-block;
   transform-origin: 50% 90%;
 }
-/* Idle motion only in champion cards and headings, not inside text rows. */
-.ic .av,
-h2 > .av,
-.dt > b > .av {
+/* Idle motion only in champion cards, not inside text rows. */
+.ic .av {
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
-.ic .av-calm,
-h2 > .av-calm,
-.dt > b > .av-calm {
+.ic .av-calm {
   animation-name: av-calm;
 }
-.ic .av-happy,
-h2 > .av-happy,
-.dt > b > .av-happy {
+.ic .av-happy {
   animation-name: av-happy;
 }
-.ic .av-low,
-h2 > .av-low,
-.dt > b > .av-low {
+.ic .av-low {
   animation-name: av-low;
 }
-.ic .av-sad,
-h2 > .av-sad,
-.dt > b > .av-sad {
+.ic .av-sad {
   animation-name: av-sad;
 }
-.ic .av-fear,
-h2 > .av-fear,
-.dt > b > .av-fear {
+.ic .av-fear {
   animation-name: av-fear;
   animation-timing-function: linear;
 }
-.ic .av-legend,
-h2 > .av-legend,
-.dt > b > .av-legend {
+.ic .av-legend {
   animation-name: av-legend;
 }
 @keyframes av-calm {
