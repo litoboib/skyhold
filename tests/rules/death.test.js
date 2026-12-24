@@ -722,6 +722,7 @@ module.exports = {
         await game.found(4);
         const r = await game.evaluate(() => {
           const rite = S.bench[0];
+          delete rite.legend; // (chance could send a legend, who never takes the rite)
           rite.star = 3;
           setFloor(rite, 60);
           for (const k in S.res) S.res[k] = 1e6;
