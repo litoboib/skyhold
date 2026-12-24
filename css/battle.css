@@ -693,13 +693,6 @@
 .rres h2 {
   font-family: 'MedievalSharp', Georgia, serif;
 }
-#s3dwhy {
-  display: block;
-  margin: -10px 0 4px 30px;
-  pointer-events: none; /* taps reach the switch it sits under */
-  font-size: calc(12px * var(--ts, 1));
-  opacity: 0.75;
-}
 #rdodge.urgent {
   background: #9a3125;
   border-color: #ffdb88;

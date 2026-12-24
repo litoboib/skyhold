@@ -199,3 +199,22 @@ button.ch {
   color: #fff;
   border-color: var(--acc);
 }
+/* Small round buttons keep their look but take taps from a finger-sized area around them. */
+.x::before,
+.wx::before,
+.wkr::before,
+.lvr button::before,
+.sbp::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+.wx::before {
+  inset: -8px;
+}
+.lvr button::before {
+  inset: -6px;
+}
+.sbp::before {
+  inset: -4px;
+}

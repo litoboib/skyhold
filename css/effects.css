@@ -110,6 +110,7 @@
   }
 }
 .wx {
+  position: relative;
   border: 1px solid var(--hudl);
   background: var(--hud2);
   color: var(--hudt);

@@ -34,6 +34,11 @@
   letter-spacing: 0.04em;
   color: var(--mute);
 }
+@media (min-width: 600px) {
+  #hero .hcard {
+    max-width: 600px;
+  }
+}
 .hsub,
 .hnote {
   margin: 0;
