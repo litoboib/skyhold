@@ -1,4 +1,4 @@
-/* Loaded last so they win: screen-reader text, finger-sized taps, short screens, saved error reports and the open-from-disk notice. (The files in css/ load in the order index.html lists them.) */
+/* What stands round and over every screen: the sideways frame with its tabs and the guide, the on-screen stick, the button for what is near, the save warning, and the pages that ask to turn the phone or say the game goes on elsewhere. (The files in css/ load in the order index.html lists them.) */
 /* Read by screen readers, not shown. */
 .sr {
   position: absolute;
@@ -68,6 +68,10 @@
 #inside .stick-home {
   bottom: 60px;
 }
+/* The stick's outline makes room for the furniture, below or at the side. */
+#inside:has(#ibuild.on) .stick-home {
+  display: none;
+}
 .stick i {
   width: 44px;
   height: 44px;
@@ -120,6 +124,11 @@
     right: 170px;
     bottom: calc(74px + var(--rpartyh, 58px));
   }
+}
+/* The button for what is near waits while a panel or the furniture row needs its spot. */
+#townwalk:has(#tpan:not([hidden]) button) > .nbub,
+#inside:has(#ibuild.on) > .nbub {
+  display: none;
 }
 #save-warning:not([hidden]) {
   position: relative;
@@ -185,8 +194,8 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
    rail, and on the town the guide floats over the view instead of pushing it down. */
 :root {
   --rail: 84px;
-  /* The screen's height, less what the phone keeps at its edges (base.css). */
-  /* (--warn is the room the save warning takes above the screen: js/main.js.) */
+  /* The screen's height, less what the phone keeps at its edges (base.css) and the room the save
+     warning takes above the screen (--warn, js/main.js). */
   --full: calc(100dvh - var(--st) - var(--sb) - var(--warn, 0px));
 }
 #game:not([hidden]) {
@@ -202,8 +211,9 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
-#game > .tabs {
+.tabs {
   position: fixed;
+  display: flex;
   left: var(--sl);
   top: calc(var(--st) + var(--warn, 0px));
   bottom: var(--sb);
@@ -216,10 +226,62 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
   z-index: 20;
   background: linear-gradient(90deg, var(--sky1), transparent);
 }
-#game > .tabs button {
-  flex: 0 0 auto;
+.tabs button {
+  flex: none;
+  min-width: 0;
   min-height: 56px;
-  white-space: normal;
+  padding: 10px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tabs button.on {
+  background: var(--acc);
+  color: #fff;
+  border-color: var(--acc);
+}
+/* Small round buttons keep their look but take taps from a finger-sized area around them. */
+.x::before,
+.wx::before,
+.wkr::before,
+.lvr button::before,
+.sbp::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+.wx::before {
+  inset: -8px;
+}
+.lvr button::before {
+  inset: -6px;
+}
+.sbp::before {
+  inset: -4px;
+}
+/* The guide, compact: a short screen has little height to spare. */
+.fairy {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+.fairy .fi {
+  font-size: calc(22px * var(--ts, 1));
+}
+#fsay {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px 14px 14px 14px;
+  padding: 6px 10px;
+  font-size: calc(13px * var(--ts, 1));
+  line-height: 1.4;
+  flex: 1;
 }
 /* On the town the guide floats at the top left of the view, under the stores and clear of the
    camera buttons, and lets taps through. She steps aside while a panel is open. */
@@ -236,27 +298,6 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
   opacity: 0.92;
 }
 #game:has(#island:not([hidden]) .ip, #tpan:not([hidden]) button) > .fairy {
-  display: none;
-}
-/* The guide is compact on every screen: a short screen has little height to spare. */
-#game > .fairy {
-  gap: 6px;
-  margin-bottom: 6px;
-}
-#game > .fairy p {
-  font-size: calc(13px * var(--ts, 1));
-  padding: 6px 10px;
-}
-#game > .fairy .fi {
-  font-size: calc(22px * var(--ts, 1));
-}
-/* The stick's outline makes room for the furniture, below or at the side. */
-#inside:has(#ibuild.on) .stick-home {
-  display: none;
-}
-/* The button for what is near waits while a panel or the furniture row needs its spot. */
-#townwalk:has(#tpan:not([hidden]) button) > .nbub,
-#inside:has(#ibuild.on) > .nbub {
   display: none;
 }
 /* Skyhold is played sideways: a touch phone held upright is asked to turn. (The installed app

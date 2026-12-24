@@ -110,9 +110,3 @@ body {
 body {
   font-size: calc(16px * var(--ts, 1));
 }
-h1 {
-  font-family: 'MedievalSharp', Georgia, serif;
-  font-weight: 400;
-  font-size: calc(30px * var(--ts, 1));
-  margin: 2px 0 8px;
-}

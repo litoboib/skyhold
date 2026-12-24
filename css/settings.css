@@ -1,4 +1,4 @@
-/* The Settings dialog and the crash screen. (The files in css/ load in the order index.html lists them.) */
+/* The Settings dialog (two columns sideways), its saved error reports, and the crash screen. (The files in css/ load in the order index.html lists them.) */
 .sdlg {
   position: absolute;
   inset: 0;

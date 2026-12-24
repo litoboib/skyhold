@@ -1,4 +1,4 @@
-/* The lobby (first screen), save slots, grade letters and the dialogue boxes. (The files in css/ load in the order index.html lists them.) */
+/* The start screen, gear slots with their grade letters, notes and panels, and the Town Journal. (The files in css/ load in the order index.html lists them.) */
 /* The title screen: dark stone, bronze and gold (the settings box keeps the game's own look). */
 #lobby {
   position: relative;
@@ -316,21 +316,16 @@ body.newer #lobby .lnote ~ #brand {
   text-align: right;
   font-weight: 700;
 }
-#fsay,
 #lsay {
   margin: 0;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  background: #15111aeb;
+  border: 1px solid #86683a;
+  color: #f3e4c3;
   border-radius: 4px 14px 14px 14px;
   padding: 9px 12px;
   font-size: calc(14px * var(--ts, 1));
   line-height: 1.4;
   flex: 1;
-}
-#lsay {
-  background: #15111aeb;
-  border-color: #86683a;
-  color: #f3e4c3;
 }
 /* The lobby's menu bar along the bottom (js/lobbymenu.js): Champions, Party, Inventory, Recruit. */
 .lnav {

@@ -363,7 +363,7 @@
   --slotw: clamp(38px, 11.6dvh, 74px);
   position: fixed;
   inset: 0;
-  z-index: 40; /* over the tabs; the pack sits higher (css/last.css) */
+  z-index: 40; /* over the tabs; the pack sits higher (css/trip.css) */
   padding: max(6px, var(--st)) calc(8px + var(--sr)) max(6px, var(--sb)) calc(8px + var(--sl));
   background:
     radial-gradient(46% 60% at 28% 46%, #3a2417 0, transparent 100%),
