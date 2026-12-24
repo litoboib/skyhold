@@ -94,6 +94,10 @@ module.exports = {
         await send('touchMove', [x - 4, y]);
         await area(false);
         ok(await page.locator('#rwheel .calloff').isVisible(), 'which shows a cross');
+        // (The thumb rests before it lets go: the browser takes a quick flick for a throw, and the
+        // next tap, a few hundredths of a second later, for the finger that stops it, with no click.)
+        await page.waitForTimeout(300);
+        await send('touchMove', [x - 4, y]);
         await send('touchEnd');
         eq(
           await page.evaluate(() => [R.lead.mp, !R.pv, !document.querySelector('.calloff')]),
