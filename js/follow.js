@@ -33,9 +33,10 @@ function inFile(u, alive) {
 }
 
 // ---------- the leader's trail ----------
-// R.trail: who leads, their last steps (oldest first), how long they have stood still, the way
-// they are heading (way) and the same turning smoothly (turn), and which side everyone's lane is
-// on (flip: after an about-turn those on the left stay there, instead of changing places).
+// R.trail: who leads, their last steps (oldest first), how long since they last led the way, the
+// way they went (way), the same turning smoothly (turn) and over a longer stretch, so that one step
+// to the side does not send everyone round them (face), and which side everyone's lane is on
+// (flip: after an about-turn those on the left stay there, instead of changing places).
 /** Notes the leader's steps. Once in every step of the battle. */
 export function trailStep(dt) {
   const L = R.lead,
@@ -47,24 +48,30 @@ export function trailStep(dt) {
       // As if they had come straight here.
       from = { x: L.x - Math.cos(way) * 80, y: L.y - Math.sin(way) * 80 },
       pts = free(at, from) ? [from, at] : [at];
-    R.trail = { who: L.name, at, pts, still: 99, way, turn: way, flip: 1 };
+    R.trail = { who: L.name, at, pts, still: 99, way, turn: way, face: R.dir, flip: 1 };
     return;
   }
-  const gone = rdist(L, last);
-  const settling = T.still < F.settle;
+  const gone = rdist(L, last),
+    settling = T.still < F.settle;
   T.still += dt;
   if (gone > 0.01) {
-    T.still = 0;
-    T.way = Math.atan2(L.y - last.y, L.x - last.x);
     T.at = { x: L.x, y: L.y };
-    if (rdist(L, T.pts[T.pts.length - 1]) >= F.trail) {
-      T.pts.push(T.at);
-      if (T.pts.length > F.steps) T.pts.shift();
-      sides(lane);
+    const step = rdist(L, T.pts[T.pts.length - 1]) >= F.trail;
+    if (step) T.pts.push(T.at);
+    if (T.pts.length > F.steps) T.pts.shift();
+    // Where the formation looks: only the way they lead, not their steps in a fight or back from it.
+    if (R.dest) {
+      T.still = 0;
+      T.way = Math.atan2(L.y - last.y, L.x - last.x);
+      const from = back(F.back),
+        d = rdist(L, from);
+      if (d > 5) T.face = { x: (L.x - from.x) / d, y: (L.y - from.y) / d };
+      if (step) sides(lane);
     }
-  } else if (settling && T.still >= F.settle) {
+  }
+  if (settling && T.still >= F.settle) {
     const alive = R.units.filter(u => !u.dead);
-    sides((u, flip) => delveSlot(u, alive, flip, heading()));
+    sides((u, flip) => delveSlot(u, alive, flip, R.trail.face));
   }
   const off = Math.atan2(Math.sin(T.way - T.turn), Math.cos(T.way - T.turn));
   T.turn += rclamp(off, -F.swing * dt, F.swing * dt);
@@ -98,16 +105,6 @@ function sides(spot) {
 }
 
 // ---------- where to walk ----------
-// The way the leader has come over their last few steps, so that one step to the side does not
-// send everyone round to the other side of them.
-function heading() {
-  const from = back(F.back),
-    d = rdist(R.lead, from),
-    way = R.trail.way;
-  return d > 5
-    ? { x: (R.lead.x - from.x) / d, y: (R.lead.y - from.y) / d }
-    : { x: Math.cos(way), y: Math.sin(way) };
-}
 // Champion u's own line along the trail (or in front of the leader), not looking at walls.
 function lane(u, flip) {
   const T = R.trail,
@@ -139,7 +136,7 @@ function walkSpot(u, alive) {
 }
 // Settled: the formation the player chose, or in a passage, one behind another.
 function restSpot(u, alive) {
-  const p = delveSlot(u, alive, R.trail.flip, heading());
+  const p = delveSlot(u, alive, R.trail.flip, R.trail.face);
   return rdist(p, R.lead) > 1 ? p : back(F.file * inFile(u, alive));
 }
 // Standing where the leader is about to walk: a step to the side, or null.

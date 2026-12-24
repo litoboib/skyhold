@@ -64,13 +64,14 @@ function walkOut({ walk, dt = 1 / 60, lead = 'tank', walls = false, foes = [] })
   for (const [way, secs] of walk) {
     let next = 0;
     for (let i = 0; i < Math.round(secs / dt); i++) {
-      if (!way) R.dest = null;
+      if (!way || way.chase) R.dest = null;
       else if (i * dt >= next - 1e-9) {
         next += 0.2;
         // (to: a place to walk to by itself, as a tap on the map does)
         if (way.to) !i && delveTap(...way.to);
         else delveTap(L.x + way[0] * 48, L.y + way[1] * 48);
       }
+      if (way?.chase) L.y += way.chase * dt;
       raidStep(dt);
       if (R.units.some(u => !dWalk(u.x, u.y, true))) stuck++;
       note();
@@ -140,6 +141,13 @@ module.exports = {
         const [L, H] = seen[seen.length - 1];
         ok(L[1] - H[1] > 25, `the healer is behind again (${(L[1] - H[1]).toFixed(0)})`);
       }
+    }),
+
+  'the steps a leader takes in a fight do not turn the formation round': () =>
+    run(async walk => {
+      const { seen } = await walk({ walk: [[UP, 3], [STAND, 2], [{ chase: 200 }, 0.6], [STAND, 6]] }), // prettier-ignore
+        [L, H, A] = seen[seen.length - 1];
+      ok(H[1] - L[1] > 20 && A[1] - L[1] > 20, `still behind the tank: ${[L, H, A].join(' ')}`);
     }),
 
   'they all come through a narrow, winding passage, never into a wall, at any frame rate': () =>

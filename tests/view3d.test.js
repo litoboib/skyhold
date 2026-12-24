@@ -335,6 +335,56 @@ module.exports = {
         'which frames are drawn',
       );
     }),
+  'between fights champions turn their bodies smoothly, their feet keep step, and at rest they look about':
+    () =>
+      withPage({ seed: 'gait' }, async page => {
+        await newGame(page, 2);
+        await page.evaluate(() => {
+          UI.busy = false;
+          fight(1);
+          R.gobs = [];
+        });
+        await page.waitForFunction(() => D3 && D3.R === R && D3.figs.size >= 3, null, {
+          timeout: 60000,
+        });
+        const r = await page.evaluate(async () => {
+          const u = R.units.find(o => o !== R.lead),
+            out = { gaits: [], most: 0 };
+          // Drawn by hand at 60 pictures a second: walks, runs, turns about, then stands.
+          cancelAnimationFrame(R.raf);
+          R.units = [R.lead, u];
+          const f = D3.figs.get(u),
+            step = (vx, vy, state, n) => {
+              for (let i = 0; i < n; i++) {
+                R.t += 1 / 60;
+                u.x += vx / 60;
+                u.y += vy / 60;
+                u.state = state;
+                const was = f.o.rotation.y;
+                d3Figures(1 / 60, 1 / 60);
+                out.most = Math.max(out.most, Math.abs(f.o.rotation.y - was));
+              }
+            };
+          const at = () =>
+            out.gaits.push([f.cur, +(f.act[f.cur].getEffectiveTimeScale() || 1).toFixed(1)]);
+          step(0, -30, 'march', 40);
+          at();
+          step(0, -90, 'march', 40);
+          at();
+          out.most = 0;
+          step(0, 90, 'march', 40);
+          at();
+          const ahead = f.o.rotation.y;
+          step(0, 0, 'idle', 30);
+          out.gaits.push([f.cur, Math.abs(f.o.rotation.y - ahead) < 0.1]);
+          step(0, 0, 'idle', 900);
+          out.looked = Math.abs(f.o.rotation.y - ahead) > 0.2;
+          return out;
+        });
+        eq(r.gaits, [['walk', 0.6], ['run', 1], ['run', 1], ['idle', true]], 'gaits'); // prettier-ignore
+        ok(r.most < 0.45, `no sudden turn (${r.most.toFixed(2)} in one picture)`);
+        ok(r.looked, 'looks about after a while');
+      }),
   "a returning player's 3D art loads while they are in the lobby": () =>
     withPage(async page => {
       await newGame(page);
