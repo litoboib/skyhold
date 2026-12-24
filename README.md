@@ -970,6 +970,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: making your hero, the main character
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
+  hitfx.js          How a blow reads: glints, blood and frost, warnings and cracks on the ground, each skill's
+                    own mark, damage numbers that keep clear of each other (visual only)
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, what the party can see
   follow.js         How the party walks behind its leader between fights: their trail, making way, single file

@@ -13,6 +13,19 @@ import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { delveSeen, delveShown } from './delve.js';
 import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
+import {
+  boltMark,
+  buffMotes,
+  clawMark,
+  dustPuff,
+  fallMarks,
+  hitFlash,
+  hitGlints,
+  hitNumbers,
+  ringMark,
+  slashMark,
+  woundMarks,
+} from './hitfx.js';
 import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
@@ -529,53 +542,36 @@ function raidDrawFx(x) {
     if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {
       const p = f.k === 'beam' ? 1 : 1 - f.t / (f.k === 'arrow' ? 0.18 : 0.22);
       const hx = f.x + (f.x2 - f.x) * p,
-        hy = f.y + (f.y2 - f.y) * p;
-      x.strokeStyle = f.k === 'beam' ? 'rgba(125,255,168,.7)' : f.k === 'arrow' ? '#e8dcc0' : f.col;
-      x.lineWidth = f.k === 'bolt' ? 4 : 2;
+        hy = f.y + (f.y2 - f.y) * p,
+        a = Math.atan2(f.y2 - f.y, f.x2 - f.x),
+        tail = { x: hx - Math.cos(a) * 12, y: hy - Math.sin(a) * 12 };
+      if (f.k === 'bolt') return boltMark(x, tail, { x: hx, y: hy }, f.col, 0.8);
+      x.strokeStyle = f.k === 'beam' ? 'rgba(125,255,168,.7)' : '#e8dcc0';
+      x.lineWidth = 2;
       x.beginPath();
       if (f.k === 'beam') {
         x.moveTo(f.x, f.y);
         x.lineTo(f.x2, f.y2);
       } else {
-        const a = Math.atan2(f.y2 - f.y, f.x2 - f.x);
-        x.moveTo(hx - Math.cos(a) * 12, hy - Math.sin(a) * 12);
+        x.moveTo(tail.x, tail.y);
         x.lineTo(hx, hy);
       }
       x.stroke();
     } else if (f.k === 'sweep') raidDrawSweep(x, f);
-    else if (f.k === 'slash') {
-      x.strokeStyle = 'rgba(255,255,255,.85)';
-      x.lineWidth = 3;
-      x.beginPath();
-      x.arc(f.x, f.y, 14, f.a - 1, f.a + 1);
-      x.stroke();
-    } else if (f.k === 'claw') {
-      x.strokeStyle = 'rgba(255,90,70,.8)';
-      x.lineWidth = 2;
-      for (let i = -1; i <= 1; i++) {
-        x.beginPath();
-        x.moveTo(f.x - 8 + i * 4, f.y - 8);
-        x.lineTo(f.x + 4 + i * 4, f.y + 6);
-        x.stroke();
-      }
-    } else if (f.k === 'ring') {
-      x.strokeStyle = f.col;
-      x.globalAlpha = Math.min(1, f.t * 2);
-      x.lineWidth = 3;
-      x.beginPath();
-      x.arc(f.x, f.y, f.r * (1.2 - f.t), 0, 7);
-      x.stroke();
-      x.globalAlpha = 1;
-    } else if (f.k === 'heal') {
-      drawHeal(x, f.x, f.y, f.t);
-    } else if (f.k === 'puff') {
-      x.fillStyle = `rgba(200,200,190,${f.t})`;
-      x.beginPath();
-      x.arc(f.x, f.y, 18 * (1 - f.t), 0, 7);
-      x.fill();
-    }
+    else if (f.k === 'slash') slashMark(x, f.x, f.y, f.a, f.t / 0.2, 0.85);
+    else if (f.k === 'claw') clawMark(x, f.x, f.y, f.t / 0.15, 0.8);
+    else if (f.k === 'ring') {
+      ringMark(x, f);
+      fallMarks(x, f, flat);
+    } else if (f.k === 'heal') drawHeal(x, f.x, f.y, f.t);
+    else if (f.k === 'puff') dustPuff(x, f.x, f.y, f.t, 0.8);
   });
 }
+// Where something h high over a spot is drawn on the flat map.
+const flat = (/** @type {number} */ px, /** @type {number} */ h, /** @type {number} */ py) => ({
+  x: px,
+  y: py - h * 12,
+});
 export function raidDraw() {
   const cv = document.getElementById('rcv');
   if (!cv || !R) return;
@@ -809,7 +805,7 @@ export function raidDraw() {
     x.beginPath();
     x.ellipse(g.x, g.y + r * 0.8, r, r * 0.4, 0, 0, 7);
     x.fill();
-    raidMonster(x, g, r, bob, g.hitT > 0.07 ? '#f2f2d8' : g.boss ? raidShade(kc) : kc);
+    raidMonster(x, g, r, bob, hitFlash(g) > 0.18 ? '#f2f2d8' : g.boss ? raidShade(kc) : kc);
     if (g.boss) {
       x.fillStyle = '#c9a227';
       x.beginPath();
@@ -828,19 +824,21 @@ export function raidDraw() {
       x.textAlign = 'center';
       x.fillText('!', g.x, g.y - r - 6);
     }
-    if (g.aggro && g.hp < g.max) {
+    const hurt = g.aggro && g.hp < g.max;
+    if (hurt) {
       x.fillStyle = '#300';
       x.fillRect(g.x - 11, g.y - r - 6, 22, 3);
       x.fillStyle = '#d33';
       x.fillRect(g.x - 11, g.y - r - 6, (22 * g.hp) / g.max, 3);
     }
+    woundMarks(x, g, hurt ? { x: g.x - 11, y: g.y - r - 6 } : null, g, 0.8);
     x.restore();
   });
   // Shadow clones.
   R.clones.forEach(k => {
     if (!vis(k.x, k.y, 30)) return;
     x.globalAlpha = k.minion ? 0.85 : 0.55;
-    x.fillStyle = k.hitT > 0 ? '#fff' : k.minion ? '#4a5a48' : '#3b2d52';
+    x.fillStyle = hitFlash(k) ? '#fff' : k.minion ? '#4a5a48' : '#3b2d52';
     x.beginPath();
     x.arc(k.x, k.y, k.minion ? 10 : 13, 0, 7);
     x.fill();
@@ -872,7 +870,7 @@ export function raidDraw() {
     x.fill();
     const reach = raidUnitMarks(x, u, hv);
     x.globalAlpha = u.hid > 0 ? 0.3 : hv && !reach ? 0.4 : 1;
-    x.fillStyle = u.hitT > 0 ? '#fff' : RCOL[u.c.role];
+    x.fillStyle = hitFlash(u) ? '#fff' : RCOL[u.c.role];
     x.beginPath();
     x.arc(u.x, u.y, 13, 0, 7);
     x.fill();
@@ -910,11 +908,14 @@ export function raidDraw() {
     x.fillStyle = u.hp / u.max > 0.35 ? '#4fd17a' : '#e0402a';
     x.fillRect(u.x - 14, u.y - 22, (28 * u.hp) / u.max, 4);
     x.globalAlpha = 1;
+    woundMarks(x, u, { x: u.x - 14, y: u.y - 22 }, u, 0.8);
+    buffMotes(x, u, u, 0.8);
     x.restore();
   });
   if (R.ex && !R.auto) delveMarks(x);
   raidDrawFx(x);
   fxDraw(x);
+  hitGlints(x, flat);
   fxMotes(x, ox, oy, V, vh);
   if (R.mist) fxSnow(x, ox, oy, V, vh);
   if (R.ex && !R.auto) delveDark(x, cv, ox, oy, sc, V, vh);
@@ -929,25 +930,7 @@ export function raidDraw() {
       Math.min(52, Math.max(18, contract.y - oy - 20)),
     );
   lootDraw(x, (px, h, py) => ({ x: px, y: py - h * 30 }), 11);
-  x.textAlign = 'center';
-  R.txt.forEach(t => {
-    // Crits pop in large, then settle.
-    x.font = t.big
-      ? `900 ${Math.round(15 + Math.max(0, t.t - 0.6) * 30)}px sans-serif`
-      : 'bold 11px sans-serif';
-    x.globalAlpha = Math.min(1, t.t * 2);
-    x.fillStyle = '#000';
-    x.fillText(t.s, t.x + 1, t.y + 1);
-    x.fillStyle = t.col;
-    x.fillText(t.s, t.x, t.y);
-  });
-  x.globalAlpha = 1;
-  // Rally glow over the whole party.
-  if (Object.values(R.buff).some(v => v > 0)) {
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.fillStyle = 'rgba(255,211,77,.07)';
-    x.fillRect(0, 0, cv.width, cv.height);
-  }
+  hitNumbers(x, t => t, 11);
 }
 
 function drawBivouac(x, lead) {

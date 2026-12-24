@@ -9,7 +9,8 @@ import { have } from './core.js';
 import { T3S, ctx2d } from './dom.js';
 import { kindOf, monLook } from './combat.js';
 import { R, RCOL, rdist } from './raid.js';
-import { fxOffset } from './fx.js';
+import { fxOffset, fxOn } from './fx.js';
+import { chillOf, hitFlash } from './hitfx.js';
 import { T3, t3DrawnTex, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
@@ -359,11 +360,21 @@ function d3Pose(o, f, dt, gdt) {
   let d = yaw - body.rotation.y;
   d = Math.atan2(Math.sin(d), Math.cos(d));
   body.rotation.y += d * Math.min(1, dt * (yaw !== f.yaw ? GAIT.gaze : calm ? GAIT.turn : 14));
-  // A short warm flash when struck, not a white-out.
-  const k = o.dead ? 0 : Math.max(0, Math.min(1, ((o.hitT || 0) - 0.04) * 6));
+  // A short warm flash when struck, not a white-out; a cold blue cast while chilled.
+  const k = hitFlash(o),
+    c = chillOf(o);
   f.mats.forEach(
-    m => m.emissive && !(f.t && f.t.ghost) && m.emissive.setRGB(k * 0.42, k * 0.16, k * 0.1),
+    m =>
+      m.emissive &&
+      !(f.t && f.t.ghost) &&
+      m.emissive.setRGB(k * 0.42, k * 0.16 + c * 0.022, k * 0.1 + c * 0.06),
   );
+  // A fallen monster darkens where it lies, so that the living stand out.
+  if (f.mon && o.dead && (f.dim ?? 0) < 1) {
+    const was = f.dim ?? 0;
+    f.dim = fxOn() ? Math.min(1, was + gdt / 1.2) : 1;
+    f.mats.forEach(m => m.color?.multiplyScalar((1 - 0.55 * f.dim) / (1 - 0.55 * was)));
+  }
   if (f.wolf) {
     // Trotting legs; on its side when dead.
     f.trot = (f.trot || 0) + (moved > 0.05 ? gdt * 14 : 0);
