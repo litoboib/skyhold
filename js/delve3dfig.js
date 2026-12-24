@@ -370,9 +370,10 @@ function d3Pose(o, f, dt, gdt) {
       m.emissive.setRGB(k * 0.42, k * 0.16 + c * 0.022, k * 0.1 + c * 0.06),
   );
   // A fallen monster darkens where it lies, so that the living stand out.
-  if (f.mon && o.dead && (f.dim ?? 0) < 1) {
-    const was = f.dim ?? 0;
-    f.dim = fxOn() ? Math.min(1, was + gdt / 1.2) : 1;
+  // (One that returns in the Mist has its own colours again.)
+  const was = f.dim ?? 0;
+  if (f.mon && (o.dead ? was < 1 : was > 0)) {
+    f.dim = !o.dead ? 0 : fxOn() ? Math.min(1, was + gdt / 1.2) : 1;
     f.mats.forEach(m => m.color?.multiplyScalar((1 - 0.55 * f.dim) / (1 - 0.55 * was)));
   }
   if (f.wolf) {

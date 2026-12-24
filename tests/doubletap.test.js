@@ -171,13 +171,13 @@ module.exports = {
         }, sel);
         ok(at, sel + ' can give way to the repair button');
         await pause(page);
-        await tapsAt(page, at[0], at[1], 1, 0);
+        const first = await tapsAt(page, at[0], at[1], 1, 0);
         const under = await page.evaluate(
           at => document.elementFromPoint(at[0], at[1]).closest('button')?.id,
           at,
         );
         eq(under, 'repairEquipped', 'under the finger after ' + sel);
-        await tapsAt(page, at[0], at[1], 2, 120);
+        await tapsAt(page, at[0], at[1], 2, 120, first + 120);
         eq(await page.evaluate(() => [S.manaCrystals, UI.isel]), [90000, null], sel);
       }
       await pause(page);

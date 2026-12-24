@@ -227,7 +227,10 @@ setInterval(() => {
   if (!document.hidden && !RUN.closed && turnShown()) worldNow();
 }, 1000);
 // The town's hours: production, happiness and the dungeon's own clock.
-const hours = () => [checkBreak(), hapTick()].some(Boolean);
+const hours = () => [checkBreak(), hapTick()].some(Boolean),
+  weather = () => wxNow().k + wxNow().phase;
+// (Known from the start, or the page was drawn anew half a minute in, from under a finger.)
+let shown = weather();
 setInterval(() => {
   if (document.hidden || RUN.closed) return;
   worldNow();
@@ -242,10 +245,8 @@ setInterval(() => {
   }
   if (UI.busy) return;
   const news = hours();
-  const wq = wxNow(),
-    wkey = wq.k + wq.phase;
-  if (news || UI.tab === 'wild' || wkey !== window._wk) {
-    window._wk = wkey;
+  if (news || UI.tab === 'wild' || weather() !== shown) {
+    shown = weather();
     draw();
     maybeDefend();
   } else
@@ -256,10 +257,12 @@ setInterval(() => {
 // The trip into the Mist carries on while the player is in town (js/trip.js).
 setInterval(() => {
   if (document.hidden || RUN.closed) return;
-  const home = allC().length;
+  const home = allC().length,
+    out = !!trip();
   tripTick();
-  // Someone fell out there: no screen goes on showing them.
-  if (allC().length !== home) draw();
+  // Someone fell out there: no screen goes on showing them. And once the party is home, what they
+  // brought shows, and nobody is said to be out.
+  if (allC().length !== home || (out && !trip())) draw();
 }, 500);
 // With nobody left alive the days fly by, until the portal brings someone (js/portal.js).
 setInterval(() => {

@@ -272,9 +272,9 @@ module.exports = {
 
 // Taps the same spot n times, `every` ms apart. Each tap carries the time it is meant for: a busy
 // machine delivers them further apart than a finger would, and the game goes by the tap's own time.
-async function tapsAt(page, x, y, n, every) {
-  const cdp = await page.context().newCDPSession(page),
-    from = Date.now();
+// from: the time of the first; it is given back, for more taps that belong to the same double tap.
+async function tapsAt(page, x, y, n, every, from = Date.now()) {
+  const cdp = await page.context().newCDPSession(page);
   for (let i = 0; i < n; i++) {
     if (i) await page.waitForTimeout(every);
     const timestamp = (from + i * every) / 1000;
@@ -292,6 +292,7 @@ async function tapsAt(page, x, y, n, every) {
     ]);
   }
   await cdp.detach();
+  return from;
 }
 
 // Opens a page, runs fn(page), checks it logged no errors, and closes it.
