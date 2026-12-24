@@ -1,6 +1,6 @@
 // What a tap pays for, on the screen (the rules of money: tests/rules/money.test.js): nothing is
 // had that the town cannot pay for, and the second of a double tap buys nothing more.
-const { withPage, eq } = require('./lib');
+const { withPage, tapsAt, eq } = require('./lib');
 
 const phone = { seed: 'money', viewport: { width: 640, height: 360 }, touch: true };
 
@@ -20,15 +20,12 @@ const town = page =>
     UI.msel = 0;
     draw();
   });
-// Two taps on the same spot, as fast as they come.
+// Two quick taps on the same spot.
 async function twice(page, sel) {
   const b = page.locator(sel);
   await b.scrollIntoViewIfNeeded();
-  const r = await b.boundingBox(),
-    x = r.x + r.width / 2,
-    y = r.y + r.height / 2;
-  await page.touchscreen.tap(x, y);
-  await page.touchscreen.tap(x, y);
+  const r = await b.boundingBox();
+  await tapsAt(page, r.x + r.width / 2, r.y + r.height / 2, 2, 100);
 }
 const forge = page =>
   page.evaluate(() => [S.plots[0].l, S.plots[0].hp, 9000 - S.res.wood, 9000 - S.res.stone]);
@@ -37,6 +34,13 @@ module.exports = {
   'a double tap on a building buys one level, and a repair is not followed by an upgrade': () =>
     withPage(phone, async page => {
       await town(page);
+      // A slow phone: each tap keeps it busy for longer than the gap between two taps.
+      await page.evaluate(() =>
+        document.addEventListener('click', () => {
+          const end = performance.now() + 600;
+          while (performance.now() < end);
+        }),
+      );
       const [up, fix] = await page.evaluate(() => [
         bcost('forge', 1),
         repCost(bcost('forge', 1), 70, 140),

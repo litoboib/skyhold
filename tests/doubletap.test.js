@@ -1,6 +1,6 @@
 // A double (or triple) tap does what one tap does: whatever the first has put under the finger is
 // neither bought, paid for nor answered by the next (tapRepeats in js/dom.js).
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, tapsAt, eq, ok } = require('./lib');
 
 const phone = { seed: 'taps', viewport: { width: 640, height: 360 }, touch: true };
 // A town that can pay for anything, with this on screen; code is the page's.
@@ -21,12 +21,6 @@ async function taps(page, sel, n, every) {
   await b.scrollIntoViewIfNeeded();
   const r = await b.boundingBox();
   await tapsAt(page, r.x + r.width / 2, r.y + r.height / 2, n, every);
-}
-async function tapsAt(page, x, y, n, every) {
-  for (let i = 0; i < n; i++) {
-    if (i) await page.waitForTimeout(every);
-    await page.touchscreen.tap(x, y);
-  }
 }
 const pause = page => page.waitForTimeout(700);
 

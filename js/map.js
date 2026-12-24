@@ -10,7 +10,7 @@ import { RAID, TRIP } from './dungeons.js';
 import { COST } from './economy.js';
 import { RESI, RESN, WX, WXL } from './life.js';
 import { S, afford, allC, have, save } from './core.js';
-import { UI } from './dom.js';
+import { UI, tapRepeats } from './dom.js';
 import { wxNow } from './weather.js';
 import { floorOf, freeChampions, legendFree, shortHanded, starOdds } from './units.js';
 import { newTown } from './unitsview.js';
@@ -556,7 +556,8 @@ let paid = -SOON,
   paidFor = /** @type {number | string | null} */ (null);
 function tap(/** @type {string | undefined} */ a) {
   if (a === 'build' || a === 'up' || a === 'repair') {
-    if (paidFor === UI.msel && performance.now() - paid < SOON) return;
+    // (By the tap's own time too: a slow phone may still be busy with the first when it hears of the next.)
+    if (paidFor === UI.msel && (performance.now() - paid < SOON || tapRepeats())) return;
     paid = performance.now();
     paidFor = UI.msel;
   }
