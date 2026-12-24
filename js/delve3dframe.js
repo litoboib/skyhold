@@ -171,9 +171,40 @@ export function d3Draw() {
     view.warm = true;
     T3.ren.compile(view.scene, view.cam);
   }
+  const spare = view.shaded || !T3.ren.shadowMap.enabled ? null : shadowKinds(view.scene);
+  view.shaded = true;
   T3.ren.render(view.scene, view.cam);
+  if (spare) {
+    // (Again, now that the lamps are counted: a shadow's shader is built for their number too.)
+    view.scene.add(spare);
+    T3.ren.render(view.scene, view.cam);
+    view.scene.remove(spare);
+  }
   t3Verify();
   d3Overlay(W, H);
+}
+// compile() leaves out the shaders of shadows, and three.js picks each by what cast a shadow just
+// before it: one could still be missing when the next monster came into sight, and was then built in
+// the middle of the fight. So one of each kind of thing that casts a shadow stands once more where
+// it is, for a single picture, with and without bones by turns.
+/** @param {import('three').Scene} scene */
+function shadowKinds(scene) {
+  const kinds = /** @type {Map<string, any>[]} */ ([new Map(), new Map()]);
+  scene.traverse((/** @type {any} */ o) => {
+    if (o.isMesh && !o.isInstancedMesh && o.castShadow && o.material.isMaterial)
+      kinds[o.isSkinnedMesh ? 0 : 1].set(!!o.material.map + '/' + o.material.side, o);
+  });
+  const [boned, stiff] = kinds.map(k => [...k.values()]),
+    all = new THREE.Group();
+  if (!boned.length || !stiff.length) return null;
+  for (let i = 0; i <= Math.max(boned.length, stiff.length); i++)
+    for (const from of [boned[i % boned.length], stiff[i % stiff.length]]) {
+      const o = from.clone(false);
+      o.matrix.copy(from.matrixWorld);
+      o.matrixAutoUpdate = o.frustumCulled = false;
+      all.add(o);
+    }
+  return all;
 }
 // The burning fires the party has found: which sticks are drawn (when that changes), and every
 // flame, flickering and facing the camera.

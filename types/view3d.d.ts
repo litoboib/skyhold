@@ -65,6 +65,7 @@ interface Delve3D {
   clock: number;
   /** whether its shaders have been asked for (js/delve3dframe.js) */
   warm?: boolean;
+  shaded?: boolean;
   /** fog of war: one texel per map cell, read by the floor and wall shaders */
   fog: {
     data: Uint8Array;
