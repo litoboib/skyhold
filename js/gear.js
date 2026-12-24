@@ -433,20 +433,52 @@ export const ENCHANT = {
     lightning: { stat: 'crit', flat: 0.03, d: 'critical chance' },
   },
 };
-// Consumables champions carry in their bags (10 slots, shared with gear) and use in battle:
-// tap a champion, then Bag. Potions come from the brewery: pack them in the Units screen.
-// The others drop from dungeon wins. heal: share of max health. mana: mana restored.
-// ward: seconds of half damage. bomb: times the user's attack, to monsters within range.
+// Potions: a costly second lifeline (the owner, 24 December 2026), and every amount about them.
+// Healing and mana, each in three sizes, the smallest first; how they are brewed, packed and
+// chosen is in js/potions.js. ('potion' and 'tonic' are the names from before there were sizes.)
+// heal: share of max health. mana: mana restored.
+// below: champions drink one this large by themselves only under this share of health.
+// cost: what the Apothecary takes for one, all of it when the brewing is ordered. At the market's
+//   prices (herbs 21, food 1.45) a Minor one comes to about 150 crystals, a Regular 400, a Large 1,000.
+// hours: one brewer's work on it, at first. lv: the Apothecary's level it needs.
+// find: how often a consumable found (won below the town, in its chests, on a walk) is this one.
+const SIP = [
+  { size: 'minor', cost: { herbs: 2, food: 1, crystals: 105 }, hours: 8, lv: 1, find: 20 },
+  { size: 'regular', cost: { herbs: 5, food: 3, crystals: 290 }, hours: 24, lv: 2, find: 4.5 },
+  { size: 'large', cost: { herbs: 12, food: 8, crystals: 735 }, hours: 60, lv: 4, find: 0.5 },
+];
+/** @type {Record<string, Potion>} */
+export const POTION = {
+  potionS: { e: '🧪', n: 'Minor healing potion', heal: 0.2, below: 0.3, ...SIP[0] },
+  potion: { e: '🧪', n: 'Regular healing potion', heal: 0.4, below: 0.2, ...SIP[1] },
+  potionL: { e: '🧪', n: 'Large healing potion', heal: 0.7, below: 0.1, ...SIP[2] },
+  tonicS: { e: '🔮', n: 'Minor mana potion', mana: 30, ...SIP[0] },
+  tonic: { e: '🔮', n: 'Regular mana potion', mana: 60, ...SIP[1] },
+  tonicL: { e: '🔮', n: 'Large mana potion', mana: 120, ...SIP[2] },
+};
+export const BREW = { most: 5 }; // potions in one order
+for (const P of Object.values(POTION))
+  P.d = P.heal ? `Restores ${Math.round(P.heal * 100)}% of health.` : `Restores ${P.mana} mana.`;
+// Consumables champions carry in their bags (10 slots, shared with gear) and use in battle: the
+// potions, and others that are only found. ward: seconds of half damage. bomb: times the user's
+// attack, to monsters within range.
+/** @type {Record<string, Consumable>} */
 export const CONSUMABLE = {
-  potion: { e: '🧪', n: 'Healing potion', d: 'Restores 40% of health.', heal: 0.4 },
-  tonic: { e: '🔮', n: 'Mana tonic', d: 'Restores 60 mana.', mana: 60 },
-  stoneskin: { e: '🪨', n: 'Stoneskin draught', d: 'Halves damage taken for 8 seconds.', ward: 8 },
+  ...POTION,
+  stoneskin: {
+    e: '🪨',
+    n: 'Stoneskin draught',
+    d: 'Halves damage taken for 8 seconds.',
+    ward: 8,
+    find: 25,
+  },
   firebomb: {
     e: '💣',
     n: 'Fire flask',
     d: 'Thrown at the nearest monster: 3× attack damage to every monster close to it.',
     bomb: 3,
     range: 70,
+    find: 25,
   },
 };
 export const BAG = {

@@ -33,7 +33,7 @@ module.exports = {
       });
       await inStreets(page);
       // The first drawn frames are checked (T3.ok) a moment after the view starts: wait for that.
-      await page.waitForFunction(() => T3.ok || t3Broken, null, { timeout: 30000 });
+      await page.waitForFunction(() => T3.ok || t3Broken);
       const state = await page.evaluate(() => [SQ.open, T3.ok, t3Broken]);
       eq(state, [true, true, false], 'Stonebridge on, picture checked, not broken');
       // Your champion stands in front of the Blacksmith (where the smithy now is); the camera
@@ -70,9 +70,7 @@ module.exports = {
         return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
       });
       await page.mouse.click(pt.x, pt.y);
-      await page
-        .waitForFunction(() => TW.sel && TW.sel.q, null, { timeout: 30000 })
-        .catch(() => {});
+      await page.waitForFunction(() => TW.sel && TW.sel.q).catch(() => {});
       eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'tapped building');
       ok(await page.evaluate(() => SQ.arrive && SQ.path.length > 0), 'on the way to it');
       // The Settings switch shows the town's map instead.
@@ -102,7 +100,7 @@ module.exports = {
         UI.busy = false;
         startDungeon(1);
       });
-      await page.waitForFunction(() => D3 && D3.R === R, null, { timeout: 30000 });
+      await page.waitForFunction(() => D3 && D3.R === R);
       // Monsters get a figure once the party can see them: wait for the first ones
       // rather than a fixed pause, which a slow machine can outrun.
       await page
@@ -125,16 +123,12 @@ module.exports = {
         S.breakQ = 1;
         t3Ensure();
       });
-      await page.waitForFunction(() => T3 && T3.ready, null, { timeout: 30000 });
+      await page.waitForFunction(() => T3 && T3.ready);
       await page.evaluate(() => startDefense());
       await page.click('text=Defend the town');
       // The fight has begun in 3D once its first monsters are on the field.
       await page
-        .waitForFunction(
-          () => D3 && D3.R === R && R.gobs.some(g => R.t >= g.spawnAt && !g.dead),
-          null,
-          { timeout: 30000 },
-        )
+        .waitForFunction(() => D3 && D3.R === R && R.gobs.some(g => R.t >= g.spawnAt && !g.dead))
         .catch(() => {});
       await drawn(page, 5); // (and they can be drawn)
       const r = await page.evaluate(() => ({
@@ -174,7 +168,7 @@ module.exports = {
         save();
         enterRoom(0);
       });
-      await page.waitForFunction(() => I3 && T3 && T3.ready, null, { timeout: 30000 });
+      await page.waitForFunction(() => I3 && T3 && T3.ready);
       // The furniture is tapped where it is on the screen: once the camera has come to rest.
       await camStill(page, () => (I3?.look ? [I3.look.x, I3.look.z, I3.look.d] : null));
       const q = await page.evaluate(() => {
@@ -185,10 +179,10 @@ module.exports = {
       });
       await page.mouse.click(q[0], q[1]);
       // The tap is handled on the next frame: wait for it (a slow machine can outrun a pause).
-      await page.waitForFunction(() => IN?.sel?.q, null, { timeout: 15000 }).catch(() => {});
+      await page.waitForFunction(() => IN?.sel?.q).catch(() => {});
       eq(await page.evaluate(() => IN.sel && IN.sel.q && IN.sel.q.n), q[2], 'tapped furniture');
       await page.evaluate(() => inClose());
-      await page.waitForFunction(() => !I3 && !IN, null, { timeout: 15000 }).catch(() => {});
+      await page.waitForFunction(() => !I3 && !IN).catch(() => {});
       eq(await page.evaluate(() => [!!I3, !!IN]), [false, false], 'room closed');
     }),
   'graphics quality changes resolution and shadows': () =>
@@ -423,7 +417,7 @@ module.exports = {
       await newGame(page);
       await page.evaluate(() => save());
       await page.reload();
-      await page.waitForFunction(() => T3 && T3.ready, null, { timeout: 15000 });
+      await page.waitForFunction(() => T3 && T3.ready);
       ok(await page.evaluate(() => UI.view === 'lobby'), 'still in the lobby, 3D ready');
     }),
   'a fallen monster that returns has its own colours again': () =>

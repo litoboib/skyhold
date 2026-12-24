@@ -328,9 +328,7 @@ module.exports = {
       // A slow machine may handle the cancel a frame later: wait for it rather than look once.
       ok(
         await page
-          .waitForFunction(() => !R.dest && !document.querySelector('.stick:not([hidden])'), null, {
-            timeout: 5000,
-          })
+          .waitForFunction(() => !R.dest && !document.querySelector('.stick:not([hidden])'))
           .then(() => true)
           .catch(() => false),
         'touch cancelled',
@@ -371,7 +369,7 @@ module.exports = {
       // (A tap's click comes a moment after the finger is up: wait for it.)
       const opens = why =>
         page
-          .waitForFunction(() => !byId('rmini').hidden, null, { timeout: 5000 })
+          .waitForFunction(() => !byId('rmini').hidden)
           .catch(() => {
             throw new Error('the map did not open: ' + why);
           });
@@ -405,7 +403,7 @@ module.exports = {
       await touch('touchStart', [x, y, 0]);
       await touch('touchMove', [x, y - 20, 0]);
       await touch('touchMove', [x, y - 45, 0]);
-      await page.waitForFunction(() => !!R.dest, null, { timeout: 10000 });
+      await page.waitForFunction(() => !!R.dest);
       await page.waitForTimeout(300);
       await touch('touchEnd', [x, y - 45, 0]);
       await page.waitForFunction(() => !R.dest);
@@ -436,9 +434,7 @@ module.exports = {
       await touch('touchStart', thumb, pack);
       await touch('touchEnd', pack);
       await page.waitForFunction(() => packIsOpen());
-      await page.waitForFunction(() => document.querySelector('.stick').hidden, null, {
-        timeout: 10000,
-      });
+      await page.waitForFunction(() => document.querySelector('.stick').hidden);
       await touch('touchEnd', thumb);
       await page.tap('#rpackx');
       await page.waitForFunction(() => !packIsOpen());
@@ -462,7 +458,7 @@ module.exports = {
       await touch('touchStart', [90, 200, 0]);
       await touch('touchMove', thumb);
       // (One step is 48.)
-      await page.waitForFunction(y => window.one.y < y - 120, y, { timeout: 15000 });
+      await page.waitForFunction(y => window.one.y < y - 120, y);
       const kept = await page.evaluate(async () => {
         const order = (window.one.order = { k: 'attack', g: R.gobs[0] });
         cancelAnimationFrame(R.raf);
@@ -501,12 +497,47 @@ module.exports = {
       await page.waitForFunction(() => !!R.dest);
       await tap('#rcamp');
       await tap('.contractChoices button');
-      await page.waitForFunction(() => R.mist.contract.done, null, { timeout: 10000 });
+      await page.waitForFunction(() => R.mist.contract.done);
       eq(await page.evaluate(() => window.camps), 0, 'camping with no kit');
       await tap('#rauto');
-      await page.waitForFunction(() => R.mist.auto, null, { timeout: 10000 });
+      await page.waitForFunction(() => R.mist.auto);
       await tap('#rret');
-      await page.waitForFunction(() => !R, null, { timeout: 10000 });
+      await page.waitForFunction(() => !R);
+      await touch('touchEnd', thumb);
+    }),
+  'a potion is chosen and drunk while the other thumb walks': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      await page.evaluate(() => {
+        const c = R.lead.c;
+        c.inv = Array(10).fill(null);
+        c.inv[0] = { k: 'potionS', q: 2 };
+        c.inv[1] = { k: 'potion', q: 2 };
+        R.lead.hp = 5;
+        raidHud(true);
+      });
+      const { touch, middle, thumb } = await fingers(page),
+        tap = async q => {
+          const at = [...(await middle(q)), 1];
+          await touch('touchStart', thumb, at);
+          await touch('touchEnd', at);
+        },
+        left = () => page.evaluate(() => R.lead.c.inv.slice(0, 2).map(it => it?.q || 0));
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      await tap('.rwb.pot[data-rb]');
+      await page.waitForFunction(() => R.lead.c.inv[0].q === 1, null, { timeout: LONG });
+      await tap('.potx');
+      await tap('[data-pot=potion]');
+      eq(await left(), [1, 2], 'choosing drinks nothing');
+      await page.evaluate(() => {
+        R.lead.hp = 5;
+        R.lead.bagCd = 0;
+      });
+      await tap('.rwb.pot[data-rb]');
+      await page.waitForFunction(() => R.lead.c.inv[1].q === 1, null, { timeout: LONG });
+      ok(await page.evaluate(() => !!R.dest), 'the walk was never broken off');
       await touch('touchEnd', thumb);
     }),
 };

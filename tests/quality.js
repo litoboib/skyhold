@@ -26,6 +26,7 @@ const FULL = [
 const FLAT = [
   'clock.test.js',
   'contracts.test.js',
+  'dev.test.js',
   'district.test.js',
   'doubletap.test.js',
   'faces.test.js',
@@ -44,6 +45,7 @@ const FLAT = [
   'stickhold.test.js',
   'tactics.test.js',
   'tax.test.js',
+  'townmonth.test.js',
   'trip.test.js',
   'units.test.js',
   'wheelpreview.test.js',
