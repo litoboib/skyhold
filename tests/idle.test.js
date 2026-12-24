@@ -107,6 +107,11 @@ module.exports = {
       });
       await wait3d(page);
       const first = await page.evaluate(() => {
+        // A card drawn before the 3D art is here asks for the page to be drawn again once it is.
+        T3.ready = false;
+        cardPic(S.champs[0]);
+        T3.ready = true;
+        window.began = performance.now();
         UI.view = 'game';
         UI.tab = 'units';
         UI.ugrid = true;
@@ -116,9 +121,15 @@ module.exports = {
         return { all: src.length, now: src.filter(s => s.startsWith('blob:')).length };
       });
       ok(first.all > 9 && first.now === 4, 'four are drawn at once: ' + JSON.stringify(first));
-      await page.waitForFunction(() =>
-        window.cards.every(b => b.isConnected && b.querySelector('img').src.startsWith('blob:')),
+      // (It looks once a second. By then these cards have their pictures or are getting them, and stay.)
+      await page.waitForFunction(
+        () =>
+          performance.now() - window.began > 1500 &&
+          window.cards.every(b => b.querySelector('img').src.startsWith('blob:')),
+        null,
+        { timeout: 60000 },
       );
+      ok(await page.evaluate(() => window.cards.every(b => b.isConnected)), 'the same cards');
       // The same on a page with a live figure, which stays as it was.
       const cv = await page.evaluate(async () => {
         for (const c of S.bench) c.eq.main = { ...c.eq.main, b: 'mace', k: 'weapon1h' };

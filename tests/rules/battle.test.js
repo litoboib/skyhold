@@ -228,6 +228,8 @@ module.exports = {
           mage.scd = 0;
           const hp0 = g.hp;
           raidMage(mage, [g], sp.n);
+          R.t += 0.3;
+          raidLand(); // (it hurts as its bolt gets there)
           if (g.hp < hp0) spellHurt++;
         }
         const spellMissed = (R.missed || 0) - before;
@@ -256,6 +258,42 @@ module.exports = {
       ok(
         r.spellMissed > 100 && r.spellHurt > 30,
         `spells: ${r.spellHurt} hit, ${r.spellMissed} missed`,
+      );
+    }),
+
+  'a mage’s spell hurts as its bolt arrives, not as it is cast, and is no critical hit': () =>
+    withGame({ seed: 'landing' }, async game => {
+      const r = await game.evaluate(party => {
+        eval('(' + party + ')')(1, 2);
+        startDungeon(1);
+        const u = R.units[0],
+          g = R.gobs[0];
+        Object.assign(u.c, { role: 'damage', cls: 'Mage', el: 'fire' });
+        Object.assign(u, { mp: 999, scd: 0, hcd: {} });
+        Object.assign(g, { x: u.x + 60, y: u.y, hp: 1e6, max: 1e6, agi: -1000 });
+        R.txt = [];
+        const sp = magePath(u.c).find(x => x.known),
+          cast = raidMage(u, [g], sp.n),
+          atOnce = [g.hp, (g.dots || []).length],
+          from = R.t;
+        R.t = from + 0.15;
+        raidLand();
+        const flying = g.hp;
+        R.t = from + 0.25; // the bolt is there
+        raidLand();
+        const hurt = g.hp,
+          said = R.txt.map(x => !!x.big);
+        raidLand();
+        return { cast, atOnce, flying, hurt, said, burns: g.dots.length, again: g.hp };
+      }, party.toString());
+      ok(r.cast, 'cast');
+      eq(r.atOnce, [1e6, 0], 'nothing as it is cast');
+      eq(r.flying, 1e6, 'nor on its way');
+      ok(r.hurt < 1e6, 'hurt as it lands');
+      eq(
+        [r.said, r.burns, r.again],
+        [[false], 1, r.hurt],
+        'once, as an ordinary hit, and it burns',
       );
     }),
 

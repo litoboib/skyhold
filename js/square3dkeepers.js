@@ -3,7 +3,7 @@
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { heightAt } from './stonebridgeground.js';
-import { shadeBody } from './shade3d.js';
+import { bodySeen, shadeBody, sleeps } from './shade3d.js';
 import { placeMatrix } from './square3dplaces.js';
 import { SQ } from './square3d.js';
 import { squeeze } from './squeeze3d.js';
@@ -96,7 +96,9 @@ export function sqKeeper(
       if (act.hello) act.hello.fadeOut(0.3);
     });
   }
-  SQ.keepers.push({ k, holder, mixer, act, near: false });
+  const p = { k, holder, mixer, act, near: false, seen: true, late: 0 };
+  sleeps(holder, () => !p.seen);
+  SQ.keepers.push(p);
 }
 /** The shopkeeper who speaks for place q (js/townwalk.js): one standing in its building, if it is whole. */
 export const keeperOf = (/** @type {any} */ q) =>
@@ -111,6 +113,11 @@ export function sqKeepers(/** @type {number} */ dt) {
       p.act.idle.fadeOut(0.3);
     }
     p.near = near;
-    if (SET.anim !== false) p.mixer.update(dt);
+    // (Out of view they keep still, and catch up on coming into it; a greeting always plays.)
+    p.seen = near || bodySeen(p.holder);
+    p.late += dt;
+    if (!p.seen) continue;
+    if (SET.anim !== false) p.mixer.update(p.late);
+    p.late = 0;
   }
 }
