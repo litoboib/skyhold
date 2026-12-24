@@ -400,6 +400,7 @@ const SCROLLS = {
   '#island .ip': () => [UI.msel, UI.sel, document.querySelector('#island .ip h3')?.textContent],
   '#island .bs': () => [UI.msel],
   '#stashv .dpick': () => [],
+  '#stashv .dbody': () => [UI.usel, UI.dbag, UI.stashPage, UI.isel],
   '#stashv .dgrid': () => [UI.usel, UI.dbag, UI.stashPage],
   '#store .chips': () => [],
 };

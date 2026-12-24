@@ -351,11 +351,11 @@ const CROSS = 'M-3-9h6v6h6v6h-6v6h-6v-6h-6v-6h6z',
   mark = (/** @type {string} */ d, /** @type {number} */ y, /** @type {number} */ big) =>
     `<path d="${d}" transform="translate(32 ${y}) scale(${big})" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
 const vial = (/** @type {string} */ light, /** @type {string} */ deep, sign = CROSS) =>
-  p('M25 22h14v30c0 5-3 8-7 8s-7-3-7-8z', '#cfe0e6', 'fill-opacity=".28"') +
-  `<path d="M26 32h12v20c0 4-2 7-6 7s-6-3-6-7z" fill="${light}"/><path d="M26 49c3 3 9 3 12 0v3c0 4-2 7-6 7s-6-3-6-7z" fill="${deep}" fill-opacity=".7"/>` +
-  p('M23 20h18v5H23z', 'b') +
-  p('M27 13h10v7H27z', '#8a5b32') +
-  mark(sign, 42, 0.6);
+  p('M21 20h22v29c0 8-4 12-11 12s-11-4-11-12z', '#cfe0e6', 'fill-opacity=".28"') +
+  `<path d="M23 29h18v20c0 7-3 10-9 10s-9-3-9-10z" fill="${light}"/><path d="M23 48c5 4 13 4 18 0v1c0 7-3 10-9 10s-9-3-9-10z" fill="${deep}" fill-opacity=".7"/>` +
+  p('M19 17h26v6H19z', 'b') +
+  p('M25 8h14v9H25z', '#8a5b32') +
+  mark(sign, 41, 0.8);
 const jug = (/** @type {string} */ light, /** @type {string} */ deep, sign = CROSS) =>
   `<path d="M18 14C2 12 0 30 8 36M46 14C62 12 64 30 56 36" fill="none" stroke="${INK}" stroke-width="7"/><path d="M18 14C2 12 0 30 8 36M46 14C62 12 64 30 56 36" fill="none" stroke="url(#b)" stroke-width="4"/>` +
   p(

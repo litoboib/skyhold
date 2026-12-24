@@ -291,7 +291,7 @@ export function potionBtn(/** @type {Champion} */ c) {
   const most = potionsMost(c, k),
     n = manyOf(UI.potions, most),
     sum = { name: c.name, had, has: had + n, stock, left: stock - n };
-  return `<div class="ppick" role="group" aria-label="${t('inv.which')}">${pick}</div>${invHint(`<b>${POTION[k].n}</b>: ${POTION[k].d}`)}<div class="manyRow">${manyHtml(n, most)}<button class="cta" id="pk" data-n="${n}" data-kind="${k}">${t(n > 1 ? 'inv.packMany' : 'inv.pack', { n })}</button></div>${invHint(t(most ? 'inv.packSum' : 'inv.full', sum))}`;
+  return `<div class="ppick" role="group" aria-label="${t('inv.which')}">${pick}</div><div class="manyRow">${manyHtml(n, most)}<button class="cta" id="pk" data-n="${n}" data-kind="${k}">${t(n > 1 ? 'inv.packMany' : 'inv.pack', { n })}</button></div>${invHint(`<b>${POTION[k].n}</b>: ${POTION[k].d}<br>${t(most ? 'inv.packSum' : 'inv.full', sum)}`)}`;
 }
 /** @param {Champion} c */
 export function invHtml(c) {

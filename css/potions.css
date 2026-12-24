@@ -116,7 +116,7 @@
   cursor: default;
 }
 /* In a fight. */
-.rwb.pot,
+.rwheel > .rwb.pot,
 .rwb.potx {
   width: 44px;
   height: 44px;
@@ -134,8 +134,14 @@
   font-size: calc(13px * var(--ts, 1));
 }
 .rwb.potx {
-  left: -22px;
-  top: 22px;
+  left: -4px;
+  top: 67px;
+}
+.rwb.potx ~ .rmore {
+  right: calc(100% + 28px);
+}
+.rpots ~ .rmore {
+  display: none; /* (the potions laid out take its place) */
 }
 .rwb.potx span {
   font-size: 18px;

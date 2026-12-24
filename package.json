@@ -16,6 +16,7 @@
     "balance:level1": "node scripts/balance.js 20 1:1 1:2",
     "test:dist": "npm run build && TEST_DIST=1 node tests/run.js",
     "balance": "node scripts/balance.js",
+    "trips": "node scripts/trips.js",
     "lint": "eslint .",
     "types": "tsc -p .",
     "pictures": "UPDATE_PICTURES=1 node tests/run.js pictures",
