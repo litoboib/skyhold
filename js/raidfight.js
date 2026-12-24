@@ -18,8 +18,10 @@ import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { sipAlone } from './potions.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { DASH, dashFree } from './dash.js';
+import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
+import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -61,8 +63,8 @@ export function raidHurtGob(g, d, u, kind) {
   if (kind !== 'bleed')
     emit('fx', 'hit', g, u, FXCOL[g.family || R.mon] || '#d0453a', kind === 'crit');
   if (!g.aggro) raidWake(g);
-  g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
-  if (d >= 1)
+  if (u) g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
+  if (d >= 1 && kind !== 'burst')
     R.txt.push({
       x: g.x,
       y: g.y - 14,
@@ -484,6 +486,8 @@ export function raidStep(dt) {
     healers = alive.filter(u => u.beh === 'healer'),
     next = R.map.camps.find(k => !k.freed && !k.side);
   if (R.ex) delveStep(dt);
+  castsStep(fighting);
+  restStep();
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
   const camp = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1],
@@ -546,6 +550,7 @@ export function raidStep(dt) {
     u.wcd = Math.max(0, (u.wcd || 0) - dt);
     u.ccd = Math.max(0, (u.ccd || 0) - dt);
     u.bcd = Math.max(0, (u.bcd || 0) - dt);
+    u.kcd = Math.max(0, (u.kcd || 0) - dt);
     u.bubT = Math.max(0, (u.bubT || 0) - dt);
     if (!u.bubT) u.bub = 0;
     for (const id in u.hcd) u.hcd[id] -= dt;
@@ -588,6 +593,7 @@ export function raidStep(dt) {
       return;
     }
     if (!u.order && u.evadeUntil > R.t) return;
+    if (stepOut(u, dt)) return;
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
     // A long heal begun with no monster awake goes on to its end like any other.
     if (R.ex && !R.auto && !fighting && raidCastTick(u, Infinity, dt)) return;
@@ -620,7 +626,7 @@ export function raidStep(dt) {
       return;
     }
     if (!aggro.length) return;
-    if (!u.manual) raidSkill(u, aggro);
+    if (castsAlone(u)) raidSkill(u, aggro);
     refreshEnemies();
     const near = raidNearestGob(u, aggro);
     if (!near) return;
@@ -688,7 +694,7 @@ export function raidStep(dt) {
         u.state = 'back';
       }
       if (u.beh === 'healer') {
-        if (!(!u.manual && raidHeal(u, alive, aggro)) && u.cd <= 0 && nd < RAID.shootRange) {
+        if (!(castsAlone(u) && raidHeal(u, alive, aggro)) && u.cd <= 0 && nd < RAID.shootRange) {
           raidStrike(u, near);
           u.cd = RAID.atkCd.ranged;
         }
@@ -778,6 +784,7 @@ export function raidStep(dt) {
     }
     if (R.mode === 'defense' && g.y > R.map.gate.y + 20) return raidBreach(g);
     g.taunt = Math.max(0, g.taunt - dt);
+    if (trickStep(g, alive, dt)) return;
     if (g.windup) {
       const zone = g.windup;
       if (R.t >= zone.end) {
@@ -792,8 +799,9 @@ export function raidStep(dt) {
             raidHurtUnit(
               u,
               g.atk *
-                (u === zone.target ? 1.1 : 0.38) *
+                (u === zone.target ? RAID.circle.blow : RAID.circle.beside) *
                 (g.boss ? RAID.bossBlow : 1) *
+                chanted(g) *
                 (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
               g,
               'slam',
@@ -841,7 +849,14 @@ export function raidStep(dt) {
       const aim = wing && dClear(g, p) ? p : t;
       raidMoveTo(g, aim.x, aim.y, g.spd * slow, dt);
     } else if (R.ex && g.cd <= 0 && !t.clone && (g.boss || (g.captain && !g.warned))) {
-      g.windup = { target: t, x: t.x, y: t.y, radius: g.boss ? 40 : 29, end: R.t + 1.25 };
+      g.windup = {
+        target: t,
+        x: t.x,
+        y: t.y,
+        radius: g.boss ? 40 : 29,
+        from: R.t,
+        end: R.t + RAID.circle.time,
+      };
       g.warned = true;
       if (!R.auto) {
         warnCircle();
@@ -859,6 +874,7 @@ export function raidStep(dt) {
       raidHurtUnit(
         t,
         g.atk *
+          chanted(g) *
           (g.weak > 0 || DB.Hex > 0 ? SUPPORT.Hex : 1) *
           (!(DB.Silence > 0) && rand() < 0.2 ? 2 : 1),
         g,

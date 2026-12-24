@@ -164,6 +164,8 @@ interface Monster {
   look?: MonsterLook;
   /** A harmful effect its hits may leave (AILMENTS) and the chance per hit. */
   inflict?: [string, number];
+  /** What only this kind does (js/raidcasts.js). */
+  trick?: 'chant' | 'fuse';
 }
 /** A harmful effect a monster leaves on a champion (AILMENTS in js/monsters.js). */
 interface Ailment {

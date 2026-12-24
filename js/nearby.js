@@ -6,6 +6,7 @@
 import { t } from './text.js';
 import { R, rdist } from './raid.js';
 import { delveLeadPick, delveSeen, delveTap } from './delve.js';
+import { propUse } from './interiorroom.js';
 import { IN, inTap } from './interior.js';
 import { TW } from './townwalk.js';
 import { keyScene } from './keys.js';
@@ -58,6 +59,7 @@ export function nearOf(sc, reach = NEAR.reach) {
     };
   });
   G.room.props.forEach((/** @type {any} */ q) => {
+    if (!propUse(q)) return;
     const nx = Math.max(q.x, Math.min(you.x, q.x + q.w)),
       ny = Math.max(q.y, Math.min(you.y, q.y + q.h)),
       d = Math.hypot(nx - you.x, ny - you.y);

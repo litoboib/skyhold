@@ -8,7 +8,7 @@ module.exports = {
           SET.town = 'map';
           act('openwild');
         });
-        await page.click('[data-act="mist"]', { timeout: 30000 });
+        await page.click('[data-act="mist"]');
         const result = await page.evaluate(() => {
           R.speed = 0;
           const old = S.res.wood,

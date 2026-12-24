@@ -26,6 +26,7 @@ import {
   slashMark,
   woundMarks,
 } from './hitfx.js';
+import { trickMarks } from './castmarks.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
@@ -417,14 +418,18 @@ function d3Overlay(W, H) {
   });
   R.gobs.forEach(g => {
     if (g.dead || g.breach || R.t < g.spawnAt || !d3Vis(g)) return;
+    // How tall it stands: Quaternius' monsters ('q-' bodies: goblins, imps) are made half the
+    // height of Kenney's.
     const t = monLook(g),
-      h = (t.wolf ? 0.9 : (t.s ?? 1) * 3.4) * (g.boss ? 1.5 : 1) + 0.2,
+      tall = t.body?.startsWith('q-') ? 1.7 : 3.4,
+      h = (t.wolf ? 0.9 : (t.s ?? 1) * tall) * (g.boss ? 1.5 : 1) + 0.2,
       p = scr(g.x, h, g.y);
     shown.push({ o: g, p, foot: scr(g.x, 0, g.y), mid: scr(g.x, h / 2, g.y) });
     if (!p.ok) return;
     const wide = g.boss ? 40 : 24;
     const hurt = g.aggro && g.hp < g.max;
     if (hurt) bar(p, wide, g.hp / g.max, '#d33');
+    trickMarks(x, g, p, scr(g.x, 1.2, g.y - 6));
     woundMarks(x, g, hurt ? { x: p.x - wide / 2, y: p.y } : null, scr(g.x, h * 0.45, g.y));
     if (g.taunt > 0) {
       x.font = 'bold 14px sans-serif';

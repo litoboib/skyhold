@@ -75,6 +75,8 @@ import * as m_tripmind from './tripmind.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
+import * as m_raidcasts from './raidcasts.js';
+import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
 import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
@@ -89,6 +91,8 @@ import * as m_loot from './loot.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
+import * as m_castmarks from './castmarks.js';
+import * as m_restview from './restview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
@@ -97,6 +101,7 @@ import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
 import * as m_interiorroom from './interiorroom.js';
+import * as m_roomsay from './roomsay.js';
 import * as m_interiorwalk from './interiorwalk.js';
 import * as m_interiortalk from './interiortalk.js';
 import * as m_interiordraw from './interiordraw.js';
@@ -230,6 +235,8 @@ for (const m of [
   m_raidfight,
   m_dash,
   m_raidskills,
+  m_raidcasts,
+  m_raidrest,
   m_raidorders,
   m_potionwheel,
   m_raidcontrol,
@@ -244,6 +251,8 @@ for (const m of [
   m_moninfo,
   m_fx,
   m_hitfx,
+  m_castmarks,
+  m_restview,
   m_newest,
   m_onewindow,
   m_store,
@@ -252,6 +261,7 @@ for (const m of [
   m_wander,
   m_wanderview,
   m_interiorroom,
+  m_roomsay,
   m_interiorwalk,
   m_interiortalk,
   m_interiordraw,

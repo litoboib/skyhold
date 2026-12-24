@@ -50,7 +50,12 @@
       </div>
       <div class="lbadge" id="lbreak"></div>
       <div class="lnote" id="lnote" role="alert" hidden></div>
-      <svg class="lart" viewBox="0 -8 1000 568" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <svg
+        class="lart"
+        viewBox="0 -8 1000 568"
+        preserveAspectRatio="xMaxYMax slice"
+        aria-hidden="true"
+      >
         <defs>
           <linearGradient id="la-sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#090d1a" />
@@ -84,7 +89,15 @@
         />
         <path d="M672 284H792" stroke="#1d1930" stroke-width="12" stroke-dasharray="11 8" />
         <circle cx="858" cy="350" r="120" fill="url(#la-rift)" />
-        <ellipse cx="858" cy="346" rx="17" ry="32" fill="#c9a2ff" stroke="#efe0ff" stroke-width="3" />
+        <ellipse
+          cx="858"
+          cy="346"
+          rx="17"
+          ry="32"
+          fill="#c9a2ff"
+          stroke="#efe0ff"
+          stroke-width="3"
+        />
         <path
           d="M640 480V372L668 340 696 372V384H706V350L738 312 770 350V388H782V366L806 338 830 366V392H888V360L916 326 944 360V382H954V352L984 318 1000 336V480ZM752 322V300H762V334Z"
           fill="#15121f"
@@ -102,7 +115,12 @@
           d="M586 480V330H616V480ZM650 480V330H680V480ZM616 480V362H650V480ZM580 332 601 288 622 332ZM644 332 665 288 686 332ZM680 480V398H1000V560H680Z"
           fill="#0d0b14"
         />
-        <path d="M680 394H1000M616 358H650" stroke="#0d0b14" stroke-width="12" stroke-dasharray="12 9" />
+        <path
+          d="M680 394H1000M616 358H650"
+          stroke="#0d0b14"
+          stroke-width="12"
+          stroke-dasharray="12 9"
+        />
         <path d="M621 440V404A12 14 0 0 1 645 404V440Z" fill="#ffac4a" />
         <path
           d="M728 340h7v11h-7zM742 340h7v11h-7zM735 364h7v10h-7zM802 358h7v10h-7zM910 350h7v11h-7zM924 364h6v10h-6zM976 346h7v11h-7zM598 350h5v11h-5zM662 350h5v11h-5zM721 238h5v10h-5zM721 260h5v10h-5zM654 276h4v9h-4zM806 262h4v9h-4zM806 286h4v9h-4zM700 312h5v9h-5zM760 312h5v9h-5zM893 306h4v8h-4z"
@@ -194,6 +212,13 @@
             </select></label
           >
           <label class="srow"
+            ><span data-t="set.lead">Leader uses skills</span
+            ><select id="slead">
+              <option value="tap" data-t="set.lead.tap">I tap</option>
+              <option value="self" data-t="set.lead.self">By themselves</option>
+            </select></label
+          >
+          <label class="srow"
             ><span data-t="set.text">Text size</span
             ><select id="sts">
               <option value="1" data-t="set.text.normal">Normal</option>
@@ -224,7 +249,13 @@
       <div class="tabs">
         <button id="tl">
           <span data-t="tab.lobby">‹ Lobby</span
-          ><i id="tldot" role="img" aria-label="New version ready" data-t-label="lobby.update" hidden></i></button
+          ><i
+            id="tldot"
+            role="img"
+            aria-label="New version ready"
+            data-t-label="lobby.update"
+            hidden
+          ></i></button
         ><button id="tt" class="on" data-t="tab.town">Town</button
         ><button id="tu" data-t="tab.units">Units</button
         ><button id="ts" data-t="tab.store">Store</button>
