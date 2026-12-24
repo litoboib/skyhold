@@ -172,7 +172,7 @@ async function newGame(page, n = 4) {
   await page.click('text=Town', { timeout: 60000 });
   await page.waitForTimeout(200);
   await page.fill('#hname', 'Aria');
-  await page.click('[data-h="go"]');
+  await page.click('[data-h="go"]', { timeout: 60000 });
   await page.waitForTimeout(200);
   await page.evaluate(n => {
     for (let i = 0; i < n; i++) summonOne();

@@ -32,6 +32,7 @@ export function portalWaits() {
 function abandoned() {
   const p = portal();
   S.breakQ = 0;
+  delete S.brokeIn;
   S.clearedAt = worldNow();
   if (p.empty) return;
   p.empty = true;

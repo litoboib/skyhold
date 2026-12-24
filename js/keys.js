@@ -99,7 +99,92 @@ function keyWalk() {
   }
   keyRaf = requestAnimationFrame(keyWalk);
 }
-function keyRaid(key) {
+// Leading the party (exploring a dungeon, or the Mist) with a held stick or held arrow keys. A
+// steady thumb sends no events, so the short step is renewed here, in battle time. While anyone
+// casts or dodges the march waits, touching nothing, and then goes on by itself; whoever leads
+// now is the one who walks. A new order, an ambush or a leader's death ends it: then it takes a
+// new touch or key press.
+const MARCH_EVERY = 0.2; // seconds between a march's steps
+/** @type {{ raid: any, leader: any, orders: any[], dest: any, own: boolean, walked: boolean,
+ *   auto: boolean, fought: boolean, last: number, gone?: () => void } | null} */
+let march = null;
+let marchFrame = 0;
+// own: R.dest is this march's. (An order from elsewhere may have set another: that one stays.)
+/** @param {boolean} halt stop at once, rather than finish the last short step */
+function endMarch(halt) {
+  cancelAnimationFrame(marchFrame);
+  if (halt && march?.own && R === march.raid && R.dest === march.dest) R.dest = null;
+  march = null;
+}
+/** @param {() => void} [gone] called if the battle's screen goes away meanwhile */
+function startMarch(gone) {
+  endMarch(false);
+  march = {
+    raid: R,
+    leader: R.lead,
+    orders: R.units.map(u => u.order),
+    dest: R.dest,
+    own: false,
+    walked: false,
+    auto: !!R.mist?.auto,
+    fought: !!R.fightWas,
+    last: -Infinity,
+    gone,
+  };
+  marchStep();
+}
+// Whether something else has taken the party over since the last look.
+function marchTaken(m) {
+  const ambush = !!R.fightWas && !m.fought;
+  m.fought = !!R.fightWas;
+  return (
+    ambush ||
+    (m.walked && m.leader?.dead) ||
+    (!!R.mist?.auto && !m.auto) ||
+    (R.dest && R.dest !== m.dest && !m.auto) ||
+    R.units.some((u, i) => !u.dead && u.order && u.order !== m.orders[i])
+  );
+}
+function marchStep() {
+  const m = march;
+  if (!m) return;
+  if (R !== m.raid || R.over || keyScene() !== 'raid') {
+    endMarch(true);
+    return m.gone?.();
+  }
+  const dir = keyDir();
+  if (!dir) return endMarch(false);
+  const shut = !stickDir && !byId('settings').hidden;
+  if (shut || !R.ex || R.auto || !R.speed || R.packing || marchTaken(m)) return endMarch(true);
+  if (R.units.some(u => !u.dead && (u.cast || u.dash || u.evadeUntil > R.t))) {
+    // They stand while it lasts.
+    if (m.own) R.dest = null;
+    m.own = false;
+    m.dest = R.dest;
+    m.leader = R.lead;
+    m.last = -Infinity;
+  } else if (m.own && !R.dest && R.came !== m.dest) return endMarch(true);
+  // (A step already done: this phone draws few pictures, or hung for a moment.)
+  else if (R.t - m.last >= MARCH_EVERY || R.lead !== m.leader || !R.dest) {
+    const before = R.dest;
+    raidNudge(dir[0], dir[1]);
+    // Reaching a monster can issue a focus order instead of a new destination.
+    if (!R.dest || before === R.dest) return endMarch(true);
+    Object.assign(m, { dest: R.dest, own: true, walked: true, auto: false, orders: [] });
+    m.leader = R.lead;
+    m.last = R.t;
+  }
+  marchFrame = requestAnimationFrame(marchStep);
+}
+// The stick leads the party that way (d: a direction one long), or is let go (null).
+/** @param {number[] | null} d @param {() => void} [gone] */
+export function stickMarch(d, gone) {
+  const starting = d && !stickDir;
+  stickDir = d;
+  if (!d) endMarch(true);
+  else if (starting) startMarch(gone);
+}
+function keyRaid(key, repeat) {
   const n = +key;
   if (n >= 1 && n <= 5) {
     const u = R.units[n - 1];
@@ -116,7 +201,9 @@ function keyRaid(key) {
   }
   const d = KEY_DIR[key];
   if (!d || R.over) return false;
-  raidNudge(d[0], d[1]);
+  keysHeld.add(key);
+  if (!R.ex || R.auto) raidNudge(d[0], d[1]);
+  else if (!repeat && !stickDir) startMarch();
   return true;
 }
 // A battle step that way (dx, dy, about one long): the selected champion is ordered there; with
@@ -127,8 +214,13 @@ export function raidNudge(dx, dy) {
   // (With the pack open the party stands still: js/tripgear.js.)
   if (!R || R.over || R.packing) return;
   const s = R.sel && !R.sel.dead ? R.sel : null;
-  if (s) raidOrderMove(s, s.x + dx * 48, s.y + dy * 48);
-  else if (R.ex) {
+  if (s) {
+    // (A held stick or key never breaks off a cast.)
+    if (s.cast) return;
+    // Before a town's defense starts nobody moves yet: each step goes on from the last.
+    const from = R.brief && s.order?.k === 'move' ? s.order : s;
+    raidOrderMove(s, from.x + dx * 48, from.y + dy * 48);
+  } else if (R.ex) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
     if (R.lead) delveTap(R.lead.x + dx * 48, R.lead.y + dy * 48);
   }
@@ -151,7 +243,7 @@ document.addEventListener('keydown', e => {
   const sc = keyScene();
   if (!sc) return;
   if (sc === 'raid') {
-    if (keyRaid(key)) e.preventDefault();
+    if (keyRaid(key, e.repeat)) e.preventDefault();
     return;
   }
   if (KEY_DIR[key]) {

@@ -425,7 +425,8 @@ module.exports = {
       });
       // A monster in sight just ahead of the party, kept still.
       await page.evaluate(() => {
-        const g = R.gobs.find(g => !g.boss);
+        // (One still standing: in that second the party may have felled the first.)
+        const g = R.gobs.find(g => !g.boss && !g.dead);
         g.x = g.hx = R.lead.x + 20;
         g.y = g.hy = R.lead.y - 90;
         window.testMon = g;
@@ -725,6 +726,90 @@ module.exports = {
       await page.tap(`[data-ru="${n}"]`);
       eq(await page.evaluate(n => R.lead === R.units[n], n), true, 'the one tapped leads');
     }),
+  ...Object.fromEntries(
+    [
+      [640, 360],
+      [844, 390],
+      [840, 640],
+      [640, 360, 1.3], // the largest text
+    ].map(([width, height, text = 1]) => [
+      `before a town's defense the champions can be seen and placed by touch (${width}x${height}${text > 1 ? ', large text' : ''})`,
+      () =>
+        withPage({ viewport: { width, height }, touch: true }, async page => {
+          await newGame(page, 7);
+          await page.selectOption('#sts', String(text), { force: true });
+          await page.evaluate(() => {
+            SET.t3d = false;
+            SET.bspeed = 1;
+            S.breakQ = 1;
+            startDefense();
+          });
+          await page.waitForFunction(() => R.vp);
+          const r = await page.evaluate(() => {
+            const bar = byId('rres').getBoundingClientRect(),
+              dpr = R.vp.dpr,
+              at = R.units.map(u => ({
+                x: ((u.x - R.vp.ox) * R.vp.sc) / dpr,
+                y: ((u.y - R.vp.oy) * R.vp.sc) / dpr,
+              }));
+            // The one whose feet are clearest of everyone else's.
+            const gap = i =>
+                Math.min(
+                  ...at.map((p, j) => (j === i ? 1e9 : Math.hypot(p.x - at[i].x, p.y - at[i].y))),
+                ),
+              free = at
+                .map((p, i) => i)
+                .filter(i => document.elementFromPoint(at[i].x, at[i].y)?.closest('#raid canvas')),
+              n = free.sort((a, b) => gap(b) - gap(a))[0];
+            return {
+              height: bar.height,
+              under: at.filter(p => p.y < bar.bottom).length,
+              n,
+              at: at[n],
+              start: byId('rgo').getBoundingClientRect().height,
+            };
+          });
+          ok(r.height < 70, 'a slim bar: ' + r.height);
+          ok(r.start >= 36, 'a button big enough to tap: ' + r.start);
+          eq(r.under, 0, 'champions under the bar');
+          await page.touchscreen.tap(r.at.x, r.at.y);
+          await page.waitForFunction(n => R.sel === R.units[n], r.n, { timeout: 5000 });
+          // Slide the thumb on the left half, twice.
+          const input = await page.context().newCDPSession(page),
+            touch = (type, y) =>
+              input.send('Input.dispatchTouchEvent', {
+                type,
+                touchPoints: y ? [{ x: 90, y }] : [],
+              });
+          for (let i = 0; i < 2; i++) {
+            await touch('touchStart', 180);
+            await touch('touchMove', 230);
+            await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i, {
+              timeout: 5000,
+            });
+            // (It rests before it lets go: the tap after a quick flick gives no click.)
+            await page.waitForTimeout(300);
+            await touch('touchMove', 230);
+            await touch('touchEnd');
+          }
+          const name = await page.evaluate(() => R.sel.name);
+          await page.waitForFunction(n => byId('rhint').textContent.includes(n), name);
+          // No skills, no speed button and no time starts it: only its own button does.
+          eq(await page.locator('#rwheel').isVisible(), false, 'no skills yet');
+          await page.tap('[data-rs="2"]');
+          await page.waitForTimeout(300);
+          eq(
+            await page.evaluate(() => [R.speed, R.t, byId('rres').hidden, SET.bspeed]),
+            [0, 0, false, 2],
+            'still waiting',
+          );
+          const y = await page.evaluate(() => R.sel.y);
+          await page.tap('#rgo');
+          await page.waitForFunction(() => R.t > 0 && byId('rres').hidden && R.speed === 2);
+          await page.waitForFunction(y => R.sel.y > y + 60, y, { timeout: 15000 });
+        }),
+    ]),
+  ),
   'ten defenders on a small phone: every skill circle stays on the screen, clear of the party':
     () =>
       withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {

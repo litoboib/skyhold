@@ -8,12 +8,12 @@ import { gradeOf, itemIcon } from './inventory.js';
 import { RI } from './champions.js';
 import { DELVE, RAID } from './dungeons.js';
 import { famOf, kindOf } from './combat.js';
-import { R, RCOL, rclamp, rdist } from './raid.js';
+import { R, RCOL, raidRng, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { delveSeen, delveShown } from './delve.js';
 import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
-import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
+import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
   const m = R.map,
@@ -193,6 +193,7 @@ export function raidGround(x, ox, oy, V, vh, vis) {
   const m = R.map;
   if (!m.divide) return paintRegion(x, ox, oy, V, vh, vis, R.mist?.region === 'frost', m.road);
   for (const frost of [false, true]) {
+    if (frost ? ox + V <= m.divide : ox >= m.divide) continue; // (that half is off the screen)
     x.save();
     x.beginPath();
     x.rect(frost ? m.divide : 0, 0, m.divide, m.h);
@@ -223,6 +224,127 @@ export function raidGround(x, ox, oy, V, vh, vis) {
   x.stroke();
   x.restore();
 }
+// The snow lying in the Frozen Reach: soft uneven drifts (and blue hollows between them) where the
+// map has patches, and flecks of every size strewn about, thicker on the drifts. Shaped once for
+// each map, by dice of its own, so it stays put from frame to frame and changes nothing else.
+/** @typedef {{ x: number, y: number, r: number, col: string, path: Path2D }} Snow */
+/** @type {WeakMap<object, { drifts: Snow[], flecks: Snow[] }>} */
+const SNOW = new WeakMap();
+/** @param {NonNullable<typeof R>['map']} m */
+function snowOf(m) {
+  const made = SNOW.get(m);
+  if (made) return made;
+  const rnd = raidRng(4099),
+    left = m.divide || 0,
+    here = m.patches.filter(p => p.x + p.r * 1.4 > left),
+    /** @type {Snow[]} */
+    drifts = [],
+    /** @type {Map<string, Snow>} */
+    flecks = new Map();
+  for (const p of here) {
+    // An uneven outline, drawn twice, the second smaller: the edge fades instead of ending.
+    const n = 9,
+      turn = rnd() * 7,
+      rim = Array.from({ length: n }, (_, i) => {
+        const a = turn + ((i + rnd() * 0.6) / n) * Math.PI * 2,
+          far = p.r * (0.7 + rnd() * 0.55);
+        return [Math.cos(a) * far, Math.sin(a) * far * 0.6];
+      });
+    for (const k of [1.08, 0.72]) {
+      const path = new Path2D(),
+        mid = (/** @type {number} */ i) => {
+          const a = rim[i % n],
+            b = rim[(i + 1) % n];
+          return [p.x + ((a[0] + b[0]) / 2) * k, p.y + ((a[1] + b[1]) / 2) * k];
+        };
+      path.moveTo(mid(0)[0], mid(0)[1]);
+      for (let i = 1; i <= n; i++) {
+        const at = rim[i % n],
+          to = mid(i);
+        path.quadraticCurveTo(p.x + at[0] * k, p.y + at[1] * k, to[0], to[1]);
+      }
+      drifts.push({
+        x: p.x,
+        y: p.y,
+        r: p.r * 1.3,
+        col: p.d < 0.5 ? '#d8f4ff30' : '#41678c24',
+        path,
+      });
+    }
+  }
+  // Flecks close together and equally bright are one shape, so a frame draws only a few.
+  const cell = 120,
+    banks = here.filter(p => p.d < 0.5);
+  for (let i = 0; i < 1800; i++) {
+    const bank = i % 5 < 2 ? banks[Math.floor(rnd() * banks.length)] : null,
+      a = rnd() * 7,
+      far = bank ? (rnd() + rnd()) * bank.r * 0.8 : 0,
+      x = bank ? bank.x + Math.cos(a) * far : left + rnd() * (m.w - left),
+      y = bank ? bank.y + Math.sin(a) * far * 0.6 : rnd() * m.h,
+      size = 0.6 + rnd() ** 4 * 3.4,
+      col = rnd() < 0.6 ? '#eefaff58' : '#f6fcffa8',
+      cx = Math.floor(x / cell),
+      cy = Math.floor(y / cell),
+      key = cx + ',' + cy + col;
+    let f = flecks.get(key);
+    if (!f) {
+      f = { x: (cx + 0.5) * cell, y: (cy + 0.5) * cell, r: cell * 0.6, col, path: new Path2D() };
+      flecks.set(key, f);
+    }
+    // A big one is a small clump, not an oval.
+    for (let j = size > 1.8 ? 3 : 1; j > 0; j--) {
+      const px = x + (rnd() - 0.5) * size * 1.6,
+        py = y + (rnd() - 0.5) * size,
+        s = size * (0.6 + rnd() * 0.4);
+      f.path.moveTo(px + s, py);
+      f.path.ellipse(px, py, s, s * (0.55 + rnd() * 0.3), 0, 0, 7);
+    }
+  }
+  const all = { drifts, flecks: [...flecks.values()] };
+  SNOW.set(m, all);
+  return all;
+}
+// The woods' leaf litter, strewn round each patch in the same way: green leaves and some tan ones.
+/** @type {WeakMap<object, Snow[]>} */
+const LITTER = new WeakMap();
+/** @param {NonNullable<typeof R>['map']} m */
+function litterOf(m) {
+  const made = LITTER.get(m);
+  if (made) return made;
+  const rnd = raidRng(6073),
+    /** @type {Snow[]} */
+    all = [];
+  for (const p of m.patches) {
+    if (m.divide && p.x - p.r * 1.2 > m.divide) continue;
+    for (const [col, n] of /** @type {[string, number][]} */ ([
+      ['#81935169', 10],
+      ['#d4a65275', 5],
+    ])) {
+      const path = new Path2D();
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * 7,
+          far = Math.sqrt(rnd()) * p.r * 1.15,
+          lx = p.x + Math.cos(a) * far,
+          ly = p.y + Math.sin(a) * far,
+          long = 2.2 + rnd() * 2.6,
+          turn = rnd() * 7;
+        path.moveTo(lx + Math.cos(turn) * long, ly + Math.sin(turn) * long);
+        path.ellipse(lx, ly, long, long * (0.3 + rnd() * 0.2), turn, 0, 7);
+      }
+      all.push({ x: p.x, y: p.y, r: p.r * 1.2 + 5, col, path });
+    }
+  }
+  LITTER.set(m, all);
+  return all;
+}
+/** @param {CanvasRenderingContext2D} x @param {Snow[]} list */
+function paintSnow(x, list, vis) {
+  for (const s of list) {
+    if (!vis(s.x, s.y, s.r)) continue;
+    x.fillStyle = s.col;
+    x.fill(s.path);
+  }
+}
 function paintRegion(x, ox, oy, V, vh, vis, frost, road) {
   const dun = R.map.theme === 'dungeon',
     dfn = R.map.theme === 'defense';
@@ -236,23 +358,22 @@ function paintRegion(x, ox, oy, V, vh, vis, frost, road) {
           ? '#3b4430'
           : '#4a3d31';
   x.fillRect(ox, oy, V, vh);
-  R.map.patches.forEach(p => {
-    if (!vis(p.x, p.y, p.r)) return;
-    x.fillStyle = frost
-      ? p.d < 0.5
-        ? '#d8f4ff55'
-        : '#41678c40'
-      : dun
+  const snow = frost ? snowOf(R.map) : null;
+  if (snow) paintSnow(x, snow.drifts, vis);
+  else
+    R.map.patches.forEach(p => {
+      if (!vis(p.x, p.y, p.r)) return;
+      x.fillStyle = dun
         ? p.d < 0.5
           ? 'rgba(0,0,0,.35)'
           : 'rgba(70,64,58,.25)'
         : p.d < 0.5
           ? 'rgba(30,24,20,.35)'
           : 'rgba(110,96,70,.25)';
-    x.beginPath();
-    x.ellipse(p.x, p.y, p.r, p.r * 0.6, 0, 0, 7);
-    x.fill();
-  });
+      x.beginPath();
+      x.ellipse(p.x, p.y, p.r, p.r * 0.6, 0, 0, 7);
+      x.fill();
+    });
   // Cobbled road through the districts.
   x.lineCap = 'round';
   x.lineJoin = 'round';
@@ -284,18 +405,10 @@ function paintRegion(x, ox, oy, V, vh, vis, frost, road) {
     road.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)));
     x.stroke();
   });
+  if (snow) return paintSnow(x, snow.flecks, vis);
   if (R.mist) {
     // Moss banks with damp leaf litter along the trail.
-    for (const p of R.map.patches) {
-      if (!vis(p.x, p.y, 120)) continue;
-      for (let i = 0; i < 15; i++) {
-        x.fillStyle = frost ? '#e4f9ff99' : i % 3 ? '#81935169' : '#d4a65275';
-        x.beginPath();
-        x.ellipse(p.x + Math.sin(i * 31) * p.r, p.y + Math.cos(i * 11) * p.r, 4, 1.6, i, 0, 7);
-        x.fill();
-      }
-    }
-    return;
+    return paintSnow(x, litterOf(R.map), vis);
   }
   x.setLineDash([3, 9]);
   x.strokeStyle = 'rgba(40,32,26,.5)';
@@ -352,6 +465,20 @@ export function raidUnitMarks(x, u, hv) {
     x.setLineDash([5, 4]);
     x.beginPath();
     x.arc(u.x, u.y, 20, R.t * 2, R.t * 2 + 7);
+    x.stroke();
+    x.setLineDash([]);
+  }
+  // Before a town's defense starts: where they will go. (In the fight that is not marked.)
+  if (R.brief && u.order?.k === 'move') {
+    x.strokeStyle = '#ffd34d';
+    x.lineWidth = 2;
+    x.setLineDash([5, 4]);
+    x.beginPath();
+    x.moveTo(u.x, u.y);
+    x.lineTo(u.order.x, u.order.y);
+    x.stroke();
+    x.beginPath();
+    x.arc(u.order.x, u.order.y, 12, 0, 7);
     x.stroke();
     x.setLineDash([]);
   }
@@ -789,6 +916,7 @@ export function raidDraw() {
   raidDrawFx(x);
   fxDraw(x);
   fxMotes(x, ox, oy, V, vh);
+  if (R.mist) fxSnow(x, ox, oy, V, vh);
   if (R.ex && !R.auto) delveDark(x, cv, ox, oy, sc, V, vh);
   const contract = contractTarget(R);
   if (contract && vis(contract.x, contract.y, 50))

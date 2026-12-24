@@ -109,10 +109,12 @@ import * as m_talkbox from './talkbox.js';
 import * as m_square3dworks from './square3dworks.js';
 import * as m_square3dnight from './square3dnight.js';
 import * as m_shade3d from './shade3d.js';
+import * as m_squeeze3d from './squeeze3d.js';
 import * as m_square3dground from './square3dground.js';
 import * as m_square3dlife from './square3dlife.js';
 import * as m_square3dkeepers from './square3dkeepers.js';
 import * as m_square3dsight from './square3dsight.js';
+import * as m_square3dbridge from './square3dbridge.js';
 import * as m_square3dbuild from './square3dbuild.js';
 import * as m_square3dview from './square3dview.js';
 import * as m_square3d from './square3d.js';
@@ -138,6 +140,7 @@ import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_fig3d from './fig3d.js';
+import * as m_flatface from './flatface.js';
 import * as m_itemart from './itemart.js';
 import * as m_skillart from './skillart.js';
 import * as m_invview from './invview.js';
@@ -253,10 +256,12 @@ for (const m of [
   m_square3dworks,
   m_square3dnight,
   m_shade3d,
+  m_squeeze3d,
   m_square3dground,
   m_square3dlife,
   m_square3dkeepers,
   m_square3dsight,
+  m_square3dbridge,
   m_square3dbuild,
   m_square3dview,
   m_square3d,
@@ -282,6 +287,7 @@ for (const m of [
   m_keys,
   m_stick,
   m_fig3d,
+  m_flatface,
   m_itemart,
   m_skillart,
   m_invview,

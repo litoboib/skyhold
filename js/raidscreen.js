@@ -25,6 +25,7 @@ import { on } from './hooks.js';
 import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
 import { figPic, figReady } from './fig3d.js';
+import { t3Want } from './town3d.js';
 import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
 import { ICONS } from './icons.js';
 import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
@@ -68,8 +69,9 @@ export function raidOpen() {
       b =>
         (b.onclick = () => {
           if (!R) return;
-          R.speed = Number(b.dataset.rs);
-          SET.bspeed = R.speed;
+          SET.bspeed = Number(b.dataset.rs);
+          // (A town's defense starts only with its own button.)
+          if (!R.brief) R.speed = SET.bspeed;
           saveSet();
           raidHud();
         }),
@@ -224,6 +226,7 @@ export function raidOpen() {
       if (Math.hypot(dx, dy) > 12) R.pv.dir = Math.atan2(dy, dx);
     });
     wheel.addEventListener('pointerup', e => {
+      if (R && R.press) R.press.up = e.timeStamp;
       const pv = R && R.pv,
         u = raidWheelUnit();
       if (!pv || !pv.aim || !u || pv.u !== u) return;
@@ -252,10 +255,12 @@ export function raidOpen() {
       if (!b || !u) return;
       const d = b.dataset;
       // A long press on a touch screen only shows the range; a quick tap casts.
-      const peek = R.press && !R.press.mouse && e.timeStamp - R.press.t > 400;
+      // (Timed by when the finger lifted: a second finger's click is made here, maybe much later.)
+      const lifted = R.press?.up ?? e.timeStamp,
+        peek = R.press && !R.press.mouse && lifted - R.press.t > 400;
       R.press = null;
       // An aimed ability already swung when the thumb let go.
-      const aimed = R.aimed && R.aimed.id === d.ra && e.timeStamp - R.aimed.t < 800;
+      const aimed = R.aimed && R.aimed.id === d.ra && lifted - R.aimed.t < 800;
       R.aimed = null;
       if (aimed || (peek && (d.ra || d.rb))) return;
       let m = '';
@@ -321,6 +326,8 @@ export function raidOpen() {
         T3.ren.domElement.remove();
       raidDraw();
     }
+    // (Before a town's defense starts no time passes, but a message still goes.)
+    if (R.brief) R.msgT = Math.max(0, R.msgT - dt);
     R.hudT -= dt;
     if (R.hudT <= 0) {
       raidHud();
@@ -368,7 +375,7 @@ function partyHud() {
     sig =
       R.units.map(u => u.name).join('|') +
       (R.mist && !R.mist.short ? '|fed' : '') +
-      (ready ? '|faces' : '');
+      (ready ? '|faces' : t3Want() ? '' : '|drawn');
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
     box.dataset.nextFace = ready ? '0' : '-1';
@@ -500,7 +507,7 @@ export function raidHud(full) {
   g('rmsg').classList.toggle('on', R.msgT > 0);
   document.querySelectorAll('[data-rs]').forEach(b => {
     const s = Number(b.dataset.rs);
-    b.classList.toggle('on', s === R.speed);
+    b.classList.toggle('on', s === (R.brief ? R0speed() : R.speed));
     // (Only a town defense has them: a dungeon goes at normal speed, and nothing pauses it.)
     b.hidden = !!R.ex;
   });
@@ -551,16 +558,32 @@ export function raidHud(full) {
   g('rret').title = m ? t('trip.toTownTip') : '';
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
-  if (R.brief && full && !R.over) {
+  // Before a town's defense: a slim bar, so that the champions can be seen and placed.
+  const waiting = !!R.brief && !R.over;
+  g('rres').classList.toggle('brief', waiting);
+  if (waiting && full) {
     g('rres').hidden = false;
     g('rres').innerHTML =
-      `<h2>${t('raid.broke')}</h2><p>${R.brief}</p><p class="syp">${t('raid.paused')}</p><button class="pb" id="rgo">${t('raid.defend')}</button>`;
+      `<div><p><b>${t('raid.broke')}</b> ${R.brief}</p><p id="rhint" aria-live="polite"></p></div><button class="pb" id="rgo">${t('raid.defend')}</button>`;
     g('rgo').onclick = () => {
       R.brief = '';
       g('rres').hidden = true;
       R.speed = R0speed();
       raidHud();
     };
+  }
+  if (waiting) {
+    const u = R.sel,
+      k = u?.order?.k,
+      hint = !u
+        ? 'raid.place'
+        : k === 'attack'
+          ? 'raid.placedAttack'
+          : k
+            ? 'raid.placed'
+            : 'raid.placing',
+      say = t(hint, { name: u?.name || '' });
+    if (g('rhint').textContent !== say) g('rhint').textContent = say;
   }
   if (R.over && full && m) {
     g('rres').hidden = false;

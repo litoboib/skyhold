@@ -9,7 +9,7 @@
 // Several cases run at once, each in its own browser or its own Node thread (every case opens
 // a game of its own, so no case may rely on another having run). TEST_JOBS=1 runs one at a time.
 // Some files run alone at the end (see ALONE).
-// TEST_PART=2/4 runs the second of four parts, for GitHub's machines side by side (check.yml):
+// TEST_PART=2/7 runs the second of seven parts, for GitHub's machines side by side (check.yml):
 // the cases are shared out by how long each takes (tests/times.js), and the parts together are
 // always every case, each once.
 const fs = require('fs');
@@ -25,8 +25,10 @@ const times = require('./times'),
 const ALONE = ['app.test.js', 'budget.test.js', 'pictures.test.js'];
 // Of those, the cases that time nothing and rebuild nothing: they only draw a lot, so they run last,
 // two at once, each in a browser of its own. (A case not listed, or renamed, runs alone.)
-const PAIRS = { 'pictures.test.js': () => true, 'budget.test.js': n => n === DRAW_CALLS },
-  DRAW_CALLS = 'each 3D scene draws in few calls',
+const PAIRS = {
+    'pictures.test.js': () => true,
+    'budget.test.js': n => n.endsWith(' draws in few calls'),
+  },
   paired = c => !!PAIRS[c.f]?.(c.name);
 // Four at once on a machine with four or more cores (GitHub's have four since the repository is
 // public), each in a browser of its own (tests/lib.js). With fewer, the software 3D drawing leaves
@@ -68,7 +70,7 @@ const runAll = (queue, jobs, run) =>
   );
 const [PART, PARTS] = (process.env.TEST_PART || '1/1').split('/').map(Number);
 if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS && PART % 1 === 0 && PARTS % 1 === 0))
-  throw new Error('Expected TEST_PART like 2/4, not ' + process.env.TEST_PART);
+  throw new Error('Expected TEST_PART like 2/7, not ' + process.env.TEST_PART);
 const since = t0 => Math.round((Date.now() - t0) / 100) / 10;
 
 (async () => {

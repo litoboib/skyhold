@@ -17,8 +17,10 @@ import {
   gridHtml,
   invHint,
   itemLine,
+  manyHtml,
+  manyOf,
 } from './invview.js';
-import { craft, fieldRecipes, loadInfo } from './pack.js';
+import { craft, fieldRecipes, kitsMost, loadInfo } from './pack.js';
 import { R } from './raid.js';
 import { raidToast } from './raidfight.js';
 import {
@@ -36,6 +38,8 @@ const P = {
   who: 0,
   tab: /** @type {'bag' | 'found' | 'made'} */ ('bag'),
   pick: -1,
+  /** how many camp kits to make at once */
+  kits: 1,
   msg: '',
   /** a fight was on as it opened, or as last drawn */
   fight: false,
@@ -54,6 +58,7 @@ export function packToggle(/** @type {boolean} */ open) {
   panel.hidden = !open;
   packWait(R, open);
   P.pick = -1;
+  P.kits = 1;
   P.msg = '';
   P.drawn = '';
   if (!open) return void panel.replaceChildren(); // (the figure in it stops)
@@ -101,17 +106,17 @@ export function packDraw() {
   const { weight, capacity, heavy } = loadInfo(R),
     list = found() ? R.mist.gear : u.c.inv,
     why = changeWhy(R, u),
-    recipes = P.tab === 'made' ? fieldRecipes(R) : [],
+    most = kitsMost(R),
+    kits = manyOf(P.kits, most),
+    recipes = P.tab === 'made' ? fieldRecipes(R, kits) : [],
     note =
       P.msg ||
       (why && !u.dead ? why : '') ||
       (u.dead ? why : t(heavy ? 'packui.heavy' : 'packui.live'));
-  const crafts = recipes
-      .map(
-        ({ id, label, cost, enabled }) =>
-          `<button type="button" data-craft="${id}" ${enabled ? '' : 'disabled'}><b>${ICONS[id] || '⚒'} ${label}</b><span>${cost}</span></button>`,
-      )
-      .join(''),
+  const crafts = recipes.map(
+      ({ id, n, label, cost, enabled }) =>
+        `<button type="button" data-craft="${id}" data-n="${n}" ${enabled ? '' : 'disabled'}><b>${ICONS[id] || '⚒'} ${label}</b><span>${cost}${id === 'kits' && enabled ? ` · ⛺ ${R.mist.kits} → ${R.mist.kits + n}` : ''}</span></button>`,
+    ),
     tab = (/** @type {string} */ id, /** @type {string} */ pic, /** @type {string} */ name) => ({
       at: `data-ptab="${id}"`,
       on: P.tab === id,
@@ -120,7 +125,7 @@ export function packDraw() {
     }),
     body =
       P.tab === 'made'
-        ? `<p class="psup">${supplies()}</p><div class="recipeList">${crafts}</div>`
+        ? `<p class="psup">${supplies()}</p><div class="recipeList"><div class="manyRow">${manyHtml(kits, most)}${crafts[0]}</div>${crafts.slice(1).join('')}</div>`
         : (found() && !list.length
             ? invHint(t('packui.noneFound'))
             : gridHtml(list.map(cell).join(''), list.length)) +
@@ -184,7 +189,13 @@ export function packBind(/** @type {() => void} */ hud) {
       u = R.units[P.who];
     if (b.id === 'rpackx') packToggle(false);
     else if (d.craft) {
-      if (R.speed) P.msg = craft(R, d.craft);
+      // (The second tap of a double tap makes no more.)
+      if (!R.speed || tapRepeats()) return;
+      P.msg = craft(R, d.craft, Number(d.n));
+      P.kits = 1;
+    } else if (d.many) {
+      P.kits = Number(d.many);
+      P.msg = '';
     } else if (d.dp || d.ptab) {
       if (d.dp) P.who = Number(d.dp);
       else P.tab = d.ptab === 'found' || d.ptab === 'made' ? d.ptab : 'bag';

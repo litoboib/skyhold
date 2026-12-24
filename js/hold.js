@@ -48,12 +48,12 @@ export const origins = {
     'meal',
   ],
   Loner: [
-    'I kept the last lighthouse on the rim. I still like a quiet corner.',
+    'I kept the last lighthouse on the coast. I still like a quiet corner.',
     'Furnish a private nook',
     'room',
   ],
   Curious: [
-    'I copied maps for a trader who swore the islands move at night.',
+    'I copied maps for a trader who swore the hills move at night.',
     'Meet a visiting traveler',
     'visit',
   ],

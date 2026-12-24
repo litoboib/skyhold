@@ -77,6 +77,34 @@ module.exports = {
         'in the field',
       );
     }),
+  'a report that a dungeon break interrupts comes back after the battle, until it is closed': () =>
+    withPage(phone('interrupted'), async page => {
+      await newGame(page, 3);
+      await sendOut(page);
+      const reads = () =>
+        page.waitForSelector('#tripdlg[open][data-kind="report"] [data-trip="close"]');
+      await page.evaluate(() => {
+        tripLook();
+        raidFinish(true);
+        raidClose();
+      });
+      await reads();
+      await page.evaluate(() => {
+        S.breakQ = 1;
+        maybeDefend();
+      });
+      await page.waitForSelector('#rgo');
+      // (The browser tells of the closed page a moment later.)
+      await page.waitForFunction(() => !byId('tripdlg').innerHTML);
+      ok(await page.evaluate(() => !!S.tripReport), 'the report was lost unread');
+      await page.evaluate(() => {
+        raidFinish(true);
+        raidClose();
+      });
+      await reads();
+      await page.tap('#tripdlg [data-trip="close"]');
+      eq(await page.evaluate(() => !!S.tripReport), false, 'read');
+    }),
   'With nothing left to eat they grow hungry, and starve': () =>
     withPage(phone('hunger'), async page => {
       await newGame(page, 0);
@@ -326,12 +354,20 @@ module.exports = {
     withPage(phone('older'), async page => {
       const raw = fs.readFileSync(path.join(__dirname, 'saves', '2026-12-22-a8d28f7-trip.json'));
       const old = JSON.parse(String(raw));
+      // What they carry the moment the save is read: they walk on, and may find more at once.
+      await page.addInitScript(() => {
+        const look = setInterval(() => {
+          if (!window.trip?.()) return;
+          window.carried = window.trip().mist.crystals;
+          clearInterval(look);
+        }, 0);
+      });
       await reloadWith(page, String(raw));
-      await page.waitForFunction(() => window.trip?.(), {}, { timeout: 60000 });
+      await page.waitForFunction(() => window.carried !== undefined, {}, { timeout: 60000 });
       const r = await page.evaluate(() => {
         const run = trip(),
           m = run.mist,
-          before = [m.duration, run.t >= 39.9 && run.t < 80, S.trip.team.length, m.crystals];
+          before = [m.duration, run.t >= 39.9 && run.t < 80, S.trip.team.length, window.carried];
         tripLook();
         raidHud(true);
         const clock = document.getElementById('rtop').textContent;

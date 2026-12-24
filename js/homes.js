@@ -19,7 +19,7 @@ import { jailed } from './jail.js';
 export const HOMES = {
   count: 6,
   price: 1500, // crystals for a house, once, from the town (nobody in town gets them)
-  mood: 90, // what the mood of those who live in one moves toward...
+  mood: 100, // what the mood of those who live in one moves toward (never worse than the best bed)...
   hungry: 40, // ...and while the pantry cannot feed them: as in the stable
 };
 

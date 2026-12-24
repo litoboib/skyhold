@@ -87,7 +87,8 @@ export function raidOrder(u, aggro, alive, fighting, dt) {
   // Hold: fight from this spot without chasing; let go once the area is quiet for a while.
   o.idle = fighting ? 0 : (o.idle || 0) + dt;
   // While exploring, a champion holds where you put them until the party moves on.
-  if (o.idle > 3 && !(R.ex && !R.auto)) {
+  // So does one placed before a town's defense began, until told otherwise.
+  if (o.idle > 3 && !o.placed && !(R.ex && !R.auto)) {
     u.order = null;
     return false;
   }
@@ -350,7 +351,7 @@ export function raidOrderMove(s, x, y) {
   if (!to) return raidToast('There is no way there');
   s.retreat = false;
   s.cast = null;
-  s.order = { k: 'move', x: to.x, y: to.y };
+  s.order = { k: 'move', x: to.x, y: to.y, placed: !!R.brief };
   s.tag = t('raid.state.move');
   s.tagT = 0.8;
 }

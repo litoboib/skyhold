@@ -306,75 +306,78 @@ Object.assign(module.exports, {
       );
       eq(await clashes(page), [], 'none over another');
     }),
-  'the shopkeepers show their post, greet you once as you come up, and talk for their shop': () =>
-    withPage({ viewport: { width: 844, height: 390 }, touch: true, seed: 'talk' }, async page => {
-      if (process.env.TEST_DIST) return; // (the single file has no shopkeepers)
-      await square(page);
-      await page.evaluate(() => {
-        men.forEach((m, i) => Object.assign(m, { x: i - 3, z: 11, work: null, r: 'wander' }));
-        const p = SBP.list.find(p => p.q?.key === 0);
-        sqStand(...p.door);
-        SQ.look.set(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
-        // (No shop yet, no call.)
-        /** @type {any} */ (window).shops = SBP.list;
-        SBP.list = SBP.list.filter(p => p.q?.key !== 0);
-        CALLS.next = 0;
-      });
-      const quiet = await page.evaluate(async () => {
-        await new Promise(ok => setTimeout(ok, 1500));
-        const said = document.querySelector('.callbox')?.textContent || '';
-        callEnd();
-        SBP.list = /** @type {any} */ (window).shops;
-        CALLS.next = 0;
-        return !said.includes(t('sq.call.smith'));
-      });
-      ok(quiet, 'nobody calls you into a shop that is not there');
-      await page.waitForFunction(() => calling(), null, { timeout: 30000 });
-      const call = await page.evaluate(() => {
-        const e = document.querySelector('.callbox');
-        return {
-          text: e.textContent,
-          role: e.getAttribute('role'),
-          taps: getComputedStyle(e).pointerEvents,
-          post: HEADS.list.some(h => h.key.k && h.title === 'Blacksmith' && !h.name),
-        };
-      });
-      eq(
-        call,
-        {
-          text: 'Blacksmith: ' + (await page.evaluate(() => t('sq.call.smith'))),
-          role: 'status',
-          taps: 'none',
-          post: true,
-        },
-        'the greeting',
-      );
-      eq(await clashes(page), [], 'clear of the controls');
-      // Not again while you stay.
-      eq(
-        await page.evaluate(async () => {
-          callEnd();
+  'the shopkeepers show their name and post, greet you once as you come up, and talk for their shop':
+    () =>
+      withPage({ viewport: { width: 844, height: 390 }, touch: true, seed: 'talk' }, async page => {
+        if (process.env.TEST_DIST) return; // (the single file has no shopkeepers)
+        await square(page);
+        await page.evaluate(() => {
+          men.forEach((m, i) => Object.assign(m, { x: i - 3, z: 11, work: null, r: 'wander' }));
+          const p = SBP.list.find(p => p.q?.key === 0);
+          sqStand(...p.door);
+          SQ.look.set(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
+          // (No shop yet, no call.)
+          /** @type {any} */ (window).shops = SBP.list;
+          SBP.list = SBP.list.filter(p => p.q?.key !== 0);
           CALLS.next = 0;
+        });
+        const quiet = await page.evaluate(async () => {
           await new Promise(ok => setTimeout(ok, 1500));
-          return calling();
-        }),
-        false,
-        'once',
-      );
-      await page.tap('#townwalk .nbub.talk');
-      await talking(page);
-      eq(
-        await page.evaluate(() => [
-          document.querySelector('#tkname').textContent,
-          [...document.querySelectorAll('.tk-acts button')].map(b => b.dataset.ta),
-          document.querySelector('.tk-roll').textContent.includes('Smithy'),
-        ]),
-        ['Blacksmith', ['in', 'wk', 'to'], true],
-        'the blacksmith speaks for the smithy',
-      );
-      await page.tap('#tpan [data-ta="in"]');
-      ok(await page.evaluate(() => !!IN && !byId('inside').hidden), 'and lets you in');
-    }),
+          const said = document.querySelector('.callbox')?.textContent || '';
+          callEnd();
+          SBP.list = /** @type {any} */ (window).shops;
+          CALLS.next = 0;
+          return !said.includes(t('sq.call.smith'));
+        });
+        ok(quiet, 'nobody calls you into a shop that is not there');
+        await page.waitForFunction(() => calling(), null, { timeout: 30000 });
+        const call = await page.evaluate(() => {
+          const e = document.querySelector('.callbox');
+          return {
+            text: e.textContent,
+            role: e.getAttribute('role'),
+            taps: getComputedStyle(e).pointerEvents,
+            post: HEADS.list.some(
+              h => h.key.k && h.title === 'Blacksmith' && h.name === t('sq.name.smith'),
+            ),
+          };
+        });
+        eq(
+          call,
+          {
+            text: await page.evaluate(() => t('sq.name.smith') + ': ' + t('sq.call.smith')),
+            role: 'status',
+            taps: 'none',
+            post: true,
+          },
+          'the greeting',
+        );
+        eq(await clashes(page), [], 'clear of the controls');
+        // Not again while you stay.
+        eq(
+          await page.evaluate(async () => {
+            callEnd();
+            CALLS.next = 0;
+            await new Promise(ok => setTimeout(ok, 1500));
+            return calling();
+          }),
+          false,
+          'once',
+        );
+        await page.tap('#townwalk .nbub.talk');
+        await talking(page);
+        eq(
+          await page.evaluate(() => [
+            document.querySelector('#tkname').textContent,
+            [...document.querySelectorAll('.tk-acts button')].map(b => b.dataset.ta),
+            document.querySelector('.tk-roll').textContent.includes('Smithy'),
+          ]),
+          ['Blacksmith', ['in', 'wk', 'to'], true],
+          'the blacksmith speaks for the smithy',
+        );
+        await page.tap('#tpan [data-ta="in"]');
+        ok(await page.evaluate(() => !!IN && !byId('inside').hidden), 'and lets you in');
+      }),
   'a greeting never shows with a panel open, and goes when one opens': () =>
     withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
       await square(page);
@@ -392,6 +395,17 @@ Object.assign(module.exports, {
       // (It fades out.)
       await page.waitForSelector('.callbox', { state: 'hidden', timeout: 10000 });
       ok(await page.evaluate(() => callTime('Hi.') < callTime('A much longer greeting.')), 'time');
+    }),
+  'only your own champion stands in a ring, also when you tap someone': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {
+      await square(page);
+      const rings = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        TW.sel = { m: [...SQF.figs.keys()][0] };
+        sqFrame(0.05);
+        return [SQ.fig.ring.visible, [...SQF.figs.values()].filter(f => f.ring.visible).length];
+      });
+      eq(rings, [true, 0], 'yours, and nobody else’s');
     }),
   'people close by say short lines: two at most on a small phone, clear of everything': () =>
     withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'talk' }, async page => {

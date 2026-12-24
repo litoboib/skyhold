@@ -171,7 +171,7 @@ both arrive at the same save.
 
 On a machine with four or more cores, four browser cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
 another having run first. `TEST_JOBS=1 npm test` runs them one at a time, and
-`TEST_PART=2/4 npm test` only the second of four parts (how GitHub shares them out). The few files that
+`TEST_PART=2/7 npm test` only the second of seven parts (how GitHub shares them out). The few files that
 time things or rebuild `dist/` run alone at the end, the picture checks two at once (`ALONE` and `PAIRS` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours.
@@ -473,7 +473,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
   you tap them. On a trip into the Mist, everyone is back on Auto once you return to the town.
 - Nothing pauses a battle (a phone held upright does: it shows only the page asking to turn it). A
-  town defense waits for you to start it.
+  town defense waits for you to start it: a slim bar at the top has the button, and meanwhile you
+  can tap a champion and slide the stick to mark where they go first (they walk once it starts, and stay
+  there until told otherwise; a second tap lets them act on their own).
 - **🎒 The pack**, on a trip into the Mist, is the town's Inventory screen for the champions on it.
   Between fights they change gear from their own bags and from the gear found on the way, which is
   on the second tab with the supplies and what can be made of them. It counts at once and never
@@ -587,7 +589,7 @@ houses. The player chooses a house and who moves in, answers a clear question, a
 a night; those who live in one still eat from the pantry. It is theirs for life: after a death the
 husband or wife keeps it, and with nobody left it stays the town's, to give to someone else for
 nothing. Whoever has a home pays no night at the inn (`elsewhere()`), leaves their bed there to
-someone else, and their mood moves toward 90.
+someone else, and their mood moves toward 100, as good as the best bed at the inn.
 
 ## The tax and the jail
 
@@ -764,6 +766,12 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     14,000 where fewer would bend them, houses 3,600, stalls 3,200, props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
     The town (`js/square3dbuild.js`) shows a loading screen while they download; the single file
     shows grey shapes of the same size in their places.
+  - Each picture is packed for the graphics chip as it comes (`js/squeeze3d.js`), to a quarter of
+    the memory: into ASTC, which nearly every phone made since about 2015 reads. The chip does the
+    packing itself, so there is no decoder and nothing more to download (KTX2 files would be larger
+    than these WebP ones, and need a decoder of some 500 KB). A device without ASTC, as most
+    computers are, uses the pictures unpacked. `tests/budget.test.js` limits the town's total. Do not
+    pack a see-through picture that is stretched wide (the street wear): it smears.
   - A building's file carries a second picture with only its lit windows, for the evening. Where
     they are is measured in `scripts/townwindows.mjs`: add a new building's windows there.
   - Tripo's full downloads have about a million triangles. Shrinking one hundreds of times the
@@ -922,6 +930,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   skillart.js       Pictures of every skill (skill circles, Skills page), drawn the same way
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
+  flatface.js       A champion's drawn face, for phones without 3D: portraits, cards, the map
   inventory.js      Gear rules: drops, equipping, the bag and stash, potions
   relationships.js  Bonds, rivalries, grief, friendship events
   lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
@@ -990,7 +999,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
+  square3dbridge.js  Covered bridges between houses: House B's upper floor, cut off and hung over a lane
   square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come
+  squeeze3d.js      Packs pictures to a quarter of the graphics memory, on phones that can read them so
   square3dground.js Its paving, street wear, the square's inlay and the mist at the edge
   square3dlife.js   The square's flower tubs, lamplight and fountain water
   square3dkeepers.js The shopkeepers: who stands where, and their greeting

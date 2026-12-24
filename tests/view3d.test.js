@@ -43,6 +43,7 @@ module.exports = {
         SQ.x = p.door[0];
         SQ.z = p.door[1] + 3;
         SQ.path = [];
+        TW.men = [TW.you]; // (nobody strolls in front of it: a tap would pick them)
       });
       await page.evaluate(
         () =>
@@ -69,7 +70,9 @@ module.exports = {
         return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
       });
       await page.mouse.click(pt.x, pt.y);
-      await page.waitForFunction(() => TW.sel && TW.sel.q, null, { timeout: 5000 }).catch(() => {});
+      await page
+        .waitForFunction(() => TW.sel && TW.sel.q, null, { timeout: 30000 })
+        .catch(() => {});
       eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'tapped building');
       ok(await page.evaluate(() => SQ.arrive && SQ.path.length > 0), 'on the way to it');
       // The Settings switch shows the town's map instead.
@@ -87,7 +90,8 @@ module.exports = {
       );
     }),
   'a dungeon level shows in 3D with its monsters': () =>
-    withPage(async page => {
+    // (A seed: on a few maps only one monster is in sight at first.)
+    withPage({ seed: 'z1' }, async page => {
       await newGame(page);
       // The art first: until it has come the battle goes on in the flat view, and by then a single
       // goblin may be in sight (a slow machine plays only seconds of it in the minute below). At the

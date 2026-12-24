@@ -11,7 +11,7 @@ import { T3S } from './dom.js';
 import { R, raidRng } from './raid.js';
 import { raidGround } from './raiddraw.js';
 import { DCELL, delveSeen, delveVis } from './delve.js';
-import { d3Trinkets } from './delve3dpaint.js';
+import { d3Snow, d3Trinkets } from './delve3dpaint.js';
 import { T3, gfxLight, t3Batch, t3DrawnTex, t3Free, t3Merge, t3Want } from './town3d.js';
 
 /** @type {Delve3D | null} */
@@ -503,6 +503,7 @@ function d3Town() {
       });
       t3Merge(ice);
       D3.scene.add(d3FogAll(ice, true));
+      D3.snow = d3Snow(D3.scene, (m.divide || 0) * T3S);
     }
     D3.hemi?.color.set(frost ? 0x94bbef : 0x83ada3);
     D3.rim?.color.set(frost ? 0xd6faff : 0x87ddc7);

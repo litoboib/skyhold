@@ -10,6 +10,7 @@ import { I3 } from './inside3d.js';
 import { draw } from './ui.js';
 import { SET } from './settings.js';
 import { PACKS } from './packs.js';
+import { squeeze } from './squeeze3d.js';
 
 /** @type {Town3D | null} */
 export let T3 = null;
@@ -266,8 +267,9 @@ export function gfxLight(l, size) {
   if (!l) return;
   const s = Math.min(size, gfx().shadow);
   l.castShadow = s > 0;
-  if (s && l.shadow.mapSize.x !== s) {
-    l.shadow.mapSize.set(s, s);
+  // (with shadows off, the last shadow picture is let go too: 32 MB of it at High)
+  if (l.shadow.mapSize.x !== s) {
+    if (s) l.shadow.mapSize.set(s, s);
     if (l.shadow.map) {
       l.shadow.map.dispose();
       l.shadow.map = null;
@@ -539,6 +541,9 @@ function t3LoadAll() {
         g.scene.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(g.scene),
           h = box.max.y - box.min.y || 1;
+        g.scene.traverse(o => {
+          if (o.isMesh) squeeze(o.material.map);
+        });
         view.rigs = view.rigs || {};
         view.rigs[n] = {
           scene: g.scene,

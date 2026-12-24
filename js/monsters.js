@@ -651,7 +651,7 @@ export const MONSTER = {
   },
   orc_chieftain: { n: 'Orc chieftain', e: '👑', d: 'The strongest orc, by right of combat.' },
   // Wraiths and spirits
-  wraith: { n: 'Wraith', e: '👻', d: 'A hateful spirit that drains the living.' },
+  wraith: { n: 'Wraith', e: '👻', d: 'A hateful spirit that hunts the living.' },
   shadow: {
     agi: 35,
     n: 'Shadow',
@@ -671,7 +671,7 @@ export const MONSTER = {
     spd: 1.2,
     col: '#c0d0f0',
     inflict: ['chill', 0.3],
-    d: 'A cold ghost that passes through armor. Its touch chills.',
+    d: 'A fast, cold ghost. Its touch can chill.',
   },
   banshee: {
     n: 'Banshee',

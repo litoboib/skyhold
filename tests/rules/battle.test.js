@@ -4,6 +4,53 @@ const { withGame, ok, eq } = require('./lib'),
   { party, runOut } = require('../party');
 
 module.exports = {
+  "a champion placed before a town's defense stays there; one sent later goes back by themselves":
+    () =>
+      withGame({ seed: 'placed' }, async game => {
+        await game.found(3);
+        const r = await game.evaluate(() => {
+          S.breakQ = 1;
+          startDefense();
+          R.gobs.forEach(g => (g.spawnAt = 1e6));
+          R.map.camps.forEach(k => (k.at = 1e6));
+          const [a, b] = R.units,
+            spot = { x: a.x - 150, y: a.y };
+          raidOrderMove(a, spot.x, spot.y);
+          R.brief = '';
+          R.speed = 1;
+          raidOrderMove(b, b.x + 100, b.y);
+          for (let i = 0; i < 500; i++) {
+            R.gobs.forEach(g => (g.spawnAt = 1e6)); // (nobody comes)
+            raidStep(0.02);
+          }
+          return [rdist(a, spot) < 15, a.order?.k, b.order];
+        });
+        eq(r, [true, 'hold', null], 'placed, and sent later');
+      }),
+  'a long heal begun with no monster awake takes its full time, then heals': () =>
+    withGame({ seed: 'calm-heal' }, async game => {
+      const r = await game.evaluate(() => {
+        S.heroAsked = true;
+        summon();
+        fight(1);
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        const u = R.units.find(u => u.beh === 'healer'),
+          hurt = R.units.find(o => o !== u),
+          k = HEAL_SKILLS.grace;
+        u.c.heals = ['grace'];
+        u.mp = u.mmax = 200;
+        hurt.hp = 1;
+        const no = raidCast(u, 'h:grace'),
+          paid = 200 - u.mp;
+        let n = 0;
+        while (u.cast && n < 1000) {
+          raidStep(0.02);
+          n++;
+        }
+        return [no, paid === k.mp, Math.abs(n * 0.02 - k.cast) < 0.05, R.healed > 0];
+      });
+      eq(r, ['', true, true, true], 'the heal');
+    }),
   'the goblin town (level 1) can be won': () =>
     // Seeded: the same fight every run (unseeded, a rare unlucky one can be lost).
     withGame({ seed: 'goblin-town' }, async game => {
@@ -301,6 +348,57 @@ module.exports = {
       eq(r, [275, 1100], 'the blow of a boss, and of a captain');
     }),
 
+  "a boss's heavy blow leaves its bleed or chill as often as its card says, and only on those it hits":
+    () =>
+      withGame({ seed: 'ail' }, async game => {
+        await game.found(0);
+        const r = await game.evaluate(party => {
+          eval('(' + party + ')')(1, 3);
+          window.skyAuto = true;
+          startDungeon(1);
+          const boss = R.gobs.find(g => g.boss),
+            [u, , far] = R.units;
+          for (const g of R.gobs) if (g !== boss) Object.assign(g, { dead: true, hp: 0 });
+          raidHurtGob(boss, 1, u, '');
+          const K = kindOf(boss),
+            was = K.inflict;
+          const blows = (inflict, isBoss) => {
+            K.inflict = inflict;
+            let hit = 0,
+              missed = 0;
+            for (let i = 0; i < 400; i++) {
+              R.units.forEach(o =>
+                Object.assign(o, {
+                  hp: 1e6,
+                  max: 1e6,
+                  cd: 99,
+                  mp: 0,
+                  ails: [],
+                  x: boss.x - 400,
+                  y: boss.y,
+                }),
+              );
+              u.x = boss.x - 30;
+              boss.boss = isBoss;
+              boss.windup = { target: u, x: u.x, y: u.y, radius: 40, end: R.t };
+              raidStep(0.01);
+              if (u.ails.some(a => a.id === 'bleed')) hit++;
+              if (far.ails.length) missed++;
+            }
+            return [hit / 400, missed];
+          };
+          const out = { some: blows(['bleed', 0.35], true), none: blows(undefined, true) };
+          K.inflict = was;
+          return out;
+        }, party.toString());
+        ok(Math.abs(r.some[0] - 0.35) < 0.08, `${r.some[0]} of its blows make them bleed`);
+        eq(
+          [r.some[1], r.none[0]],
+          [0, 0],
+          'nobody outside the circle, and nobody from a boss without one',
+        );
+      }),
+
   'every invader that marches to the gate gets in, at any speed of the pictures': () =>
     // Each heads for a spot that slides along the gate. At 20 pictures a second the spot could move
     // on by more than a monster's reach each step: about 3 town defenses in 1000 never ended.
@@ -338,4 +436,64 @@ module.exports = {
         eq(r, { n: 240, in: 240, killed: 0, over: true }, `${Math.round(1 / dt)} a second`);
       }
     }),
+
+  "a monster that broke into town is still in when the game is closed in the middle of the town's defense":
+    async () => {
+      const KEYS = ['skyhold', 'skyhold-good'],
+        closed = game =>
+          game.evaluate(
+            keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])),
+            KEYS,
+          ),
+        // The town's defense, begun again if need be; then `more` monsters break in.
+        fought = more => {
+          if (!R) maybeDefend();
+          const out = R.gobs.filter(g => !g.dead),
+            now = [out.length, R.breached];
+          for (let i = 0; i < more; i++) raidBreach(out[i]);
+          return now;
+        };
+      let storage, all, pop;
+      await withGame({ seed: 'inside' }, async game => {
+        await game.found(3);
+        await game.evaluate(() => {
+          S.breakQ = 1;
+          S.pop = 200;
+        });
+        [all] = await game.evaluate(fought, 1);
+        ok(all > 2, 'several come: ' + all);
+        storage = await closed(game);
+        // What they do to the town in the end is counted from all who came.
+        pop = await game.evaluate(() => {
+          raidFinish(true);
+          return S.pop;
+        });
+        eq(await game.evaluate(() => [S.breakQ, S.brokeIn]), [0, undefined], 'over and done with');
+      });
+      ok(pop < 200, 'they did harm');
+      await withGame({ storage }, async game => {
+        eq(await game.evaluate(fought, 1), [all - 1, 1], 'the second time');
+        storage = await closed(game);
+        eq(
+          await game.evaluate(() => {
+            raidFinish(true);
+            return S.pop;
+          }),
+          pop,
+          'the same harm as in one go',
+        );
+      });
+      await withGame({ storage }, async game => {
+        eq(await game.evaluate(fought, all - 2), [all - 2, 2], 'the third time');
+        storage = await closed(game);
+      });
+      // The last one is in, and the game was closed before the battle ended: nobody is left to stop.
+      await withGame({ storage }, async game => {
+        const r = await game.evaluate(() => {
+          if (!R) maybeDefend();
+          return [R.over, S.breakQ, S.brokeIn, S.pop];
+        });
+        eq(r, [true, 0, undefined, pop], 'all in: over at once, with the same harm');
+      });
+    },
 };

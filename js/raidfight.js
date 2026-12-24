@@ -611,6 +611,8 @@ export function raidStep(dt) {
     }
     if (!u.order && u.evadeUntil > R.t) return;
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
+    // A long heal begun with no monster awake goes on to its end like any other.
+    if (R.ex && !R.auto && !fighting && raidCastTick(u, Infinity, dt)) return;
     // Exploring: the party goes only where you send it (js/delve.js).
     if (R.ex && !R.auto && delveUnit(u, aggro, alive, fighting, dt)) return;
     const side = ((idx % 3) - 1) * 34;
@@ -804,8 +806,9 @@ export function raidStep(dt) {
         g.windup = null;
         g.cd = g.mcd || R.mcd;
         emit('fx', 'burst', zone.x, zone.y, '#f8b04c', 10, 90);
+        const ail = g.boss && kindOf(g).inflict;
         for (const u of alive)
-          if (!u.dead && rdist(u, zone) < zone.radius && dClear(g, u))
+          if (!u.dead && rdist(u, zone) < zone.radius && dClear(g, u)) {
             raidHurtUnit(
               u,
               g.atk *
@@ -814,6 +817,9 @@ export function raidStep(dt) {
                 (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
               g,
             );
+            // A boss strikes only this way, so its bleed or chill comes with it.
+            if (ail && !u.dead && rand() < ail[1]) raidAfflict(u, g, ail[0]);
+          }
       }
       return;
     }

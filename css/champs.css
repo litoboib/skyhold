@@ -219,6 +219,9 @@
   height: 100%;
   object-fit: contain;
 }
+.cfb img.flat {
+  object-position: 50% 100%;
+}
 .cfb .csign {
   inset: 0;
 }
@@ -444,6 +447,9 @@
   object-fit: cover;
   object-position: 50% 0;
 }
+.dp img.flat {
+  height: 100%; /* (a face, not a whole figure) */
+}
 .dp.on {
   opacity: 1;
   box-shadow: 0 0 0 2px #ffd34d;
@@ -580,6 +586,11 @@
   text-shadow: 0 1px 3px #000;
   font-size: min(12px * var(--ts, 1), 15px);
 }
+/* Over a drawn champion's shirt, which may be white (js/flatface.js). */
+.dfig:has(img.flat) .dstat {
+  padding: 3px 0 2px;
+  background: #0b0907c9;
+}
 .dright {
   display: flex;
   flex-direction: column;
@@ -707,6 +718,60 @@
 .dact {
   scroll-margin: 8px;
   font-size: calc(14px * var(--ts, 1));
+}
+/* How many at once (invview.js manyHtml), then the button that does it: beside it where there is
+   room. The widths do not follow the numbers, so + stays under a tapping thumb. */
+.manyRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.manyRow > button {
+  flex: 1 1 calc(150px * var(--ts, 1));
+  margin: 0;
+  touch-action: manipulation;
+}
+.many {
+  flex: 1 1 calc(190px * var(--ts, 1));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.many b {
+  flex: 1 0 calc(32px * var(--ts, 1));
+  text-align: center;
+  font-size: calc(18px * var(--ts, 1));
+  font-variant-numeric: tabular-nums;
+}
+.many button,
+#rrecipes .many button {
+  flex: 0 0 46px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--acc);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: calc(18px * var(--ts, 1));
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dollv .many button {
+  border-color: #a37b45;
+  background: #483825;
+  color: #ffeccb;
+}
+.many button:last-child,
+#rrecipes .many button:last-child {
+  flex-basis: calc(76px * var(--ts, 1));
+  font-size: calc(13px * var(--ts, 1));
+}
+.many button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 /* What can be done with the picked piece: side by side where there is room. */
 .pacts {

@@ -81,6 +81,11 @@ module.exports = {
         draw();
       });
       await inStreets(page);
+      // Every model in, however slow the machine (the loading screen does not wait for a late one).
+      if (!process.env.TEST_DIST)
+        await page.waitForFunction(() => !Object.keys(SQ.standIns).length, null, {
+          timeout: 60000,
+        });
       await page.evaluate(compare);
       const views = await page.evaluate(() => {
         cancelAnimationFrame(TW.raf);

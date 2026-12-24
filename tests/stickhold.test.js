@@ -1,4 +1,7 @@
 const { withPage, eq, ok } = require('./lib');
+// A battle moves at most 0.05 s for each picture drawn, and a very slow machine draws only one or two a
+// second: whatever waits for a cast or a walk gets this long.
+const LONG = 90000;
 const phone = { seed: 'steady-thumb', viewport: { width: 640, height: 360 }, touch: true };
 
 function start() {
@@ -9,6 +12,22 @@ function start() {
   R.gobs.forEach(g => (g.spawnAt = Infinity));
   R.speed = 1;
   raidSelect(R.units.find(u => u.beh === 'healer'));
+  // Notes the leader on every drawn frame, in window.seen.
+  window.watchLead = () => {
+    window.seen = [];
+    const look = () => {
+      const u = R.lead;
+      window.seen.push({
+        t: R.t,
+        y: u.y,
+        cast: !!u.cast,
+        evade: u.evadeUntil || 0,
+        dest: !!R.dest,
+      });
+      requestAnimationFrame(look);
+    };
+    look();
+  };
 }
 
 async function hold(page) {
@@ -16,6 +35,24 @@ async function hold(page) {
   await page.mouse.down();
   await page.mouse.move(90, 150);
   ok(await page.evaluate(() => !!R.dest), 'first step');
+}
+
+// Two fingers on the screen: the thumb, and another that taps.
+async function fingers(page) {
+  const input = await page.context().newCDPSession(page);
+  return {
+    thumb: [90, 150, 0],
+    touch: (type, ...at) =>
+      input.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: at.map(([x, y, id]) => ({ x, y, id })),
+      }),
+    middle: q =>
+      page.evaluate(q => {
+        const r = document.querySelector(q).getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      }, q),
+  };
 }
 
 module.exports = {
@@ -29,7 +66,7 @@ module.exports = {
       await page.waitForFunction(
         orig => R.lead.beh === 'healer' && R.units.every((u, i) => u.y < orig[i] - 90),
         y,
-        { timeout: 30000 },
+        { timeout: LONG },
       );
       await page.mouse.up();
       const stop = await page.evaluate(() => [R.lead.y, R.t]);
@@ -40,7 +77,7 @@ module.exports = {
         'release stops the march',
       );
     }),
-  'held movement yields to another command, a cast, a dodge or an ambush': () =>
+  'held movement yields to another command or an ambush, and waits for a cast or a dodge': () =>
     withPage(phone, async page => {
       await page.evaluate(start);
       // Advance just the battle clock so normal AI cannot complete an order during the check.
@@ -63,23 +100,218 @@ module.exports = {
           if (action === 'scene') byId('raid').hidden = true;
           R.t += 0.3;
           await new Promise(requestAnimationFrame);
-          const kept =
-            action === 'order'
-              ? u.order === token
-              : action === 'cast'
-                ? u.cast === token
-                : action === 'dodge'
-                  ? u.dash === token
-                  : true;
-          const stopped = action === 'destination' ? R.dest === token : !R.dest;
+          const waits = action === 'cast' || action === 'dodge',
+            order = u.order,
+            stopped = action === 'destination' ? R.dest === token : !R.dest,
+            kept =
+              action === 'order'
+                ? order === token
+                : action === 'cast'
+                  ? u.cast === token
+                  : action === 'dodge'
+                    ? u.dash === token
+                    : true;
           byId('raid').hidden = false;
           u.cast = u.order = u.dash = null;
           R.dest = null;
-          return kept && stopped;
+          // Once it is over the thumb, still down, walks again after a cast or a dodge only.
+          R.t += 0.3;
+          await new Promise(requestAnimationFrame);
+          const again = !!R.dest === waits;
+          R.dest = null;
+          return kept && stopped && again;
         }, action);
         await page.mouse.up();
         ok(result, action);
       }
+    }),
+  'a new leader walks at once under a thumb that stays down': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      const { touch, middle, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      const n = await page.evaluate(() => R.units.findIndex(u => u !== R.lead)),
+        face = [...(await middle(`[data-ru="${n}"]`)), 1];
+      await touch('touchStart', thumb, face);
+      await touch('touchEnd', face);
+      await page.waitForFunction(n => R.lead === R.units[n], n);
+      const y = await page.evaluate(() => R.lead.y);
+      await page.waitForFunction(y => R.dest && R.lead.y < y - 90, y, { timeout: LONG });
+      await touch('touchEnd', thumb);
+      await page.waitForFunction(() => !R.dest);
+    }),
+  'a long heal is cast in full under a held thumb, and then the party walks on': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      await page.evaluate(() => {
+        const u = R.lead;
+        u.c.heals = ['grace'];
+        u.mp = u.mmax = 200;
+        R.units.find(o => o !== u).hp = 1;
+        raidHud();
+        window.watchLead();
+        // (A slow phone, that gets round to the lifted finger late: still a quick tap.)
+        byId('rwheel').addEventListener('pointerup', () => {
+          const end = performance.now() + 700;
+          while (performance.now() < end);
+        });
+      });
+      const { touch, middle, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      const spell = [...(await middle('[data-ra="h:grace"]')), 1];
+      // (Sent together: on a slow machine a pause between them would make it a long press.)
+      await Promise.all([touch('touchStart', thumb, spell), touch('touchEnd', spell)]);
+      await page.waitForFunction(() => R.lead.cast);
+      // A thumb is never quite still.
+      for (let i = 0; i < 6; i++) await touch('touchMove', [90 + (i % 2), 150, 0]);
+      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: LONG });
+      const y = await page.evaluate(() => R.lead.y);
+      await page.waitForFunction(y => R.lead.y < y - 90, y, { timeout: LONG });
+      await touch('touchEnd', thumb);
+      const r = await page.evaluate(() => {
+        const c = window.seen.filter(s => s.cast),
+          k = HEAL_SKILLS.grace;
+        return {
+          full: c[c.length - 1].t - c[0].t > k.cast - 0.3,
+          stood: c.slice(1).every(s => s.y === c[1].y && !s.dest),
+          mana: Math.round(200 - R.lead.mp) === k.mp,
+          once: R.casts.cast,
+        };
+      });
+      eq(r, { full: true, stood: true, mana: true, once: 1 }, 'the cast');
+    }),
+  'on a trip into the Mist too, a held thumb waits for a cast and then leads on': () =>
+    withPage(phone, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        summon();
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        R.mist.hunt = R.mist.rollAt = 1e9;
+        const u = R.units.find(u => u.beh === 'healer');
+        raidSelect(u);
+        u.c.heals = ['grace'];
+        u.mp = u.mmax = 200;
+        R.units.find(o => o !== u).hp = 1;
+      });
+      const { touch, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest && !R.mist.auto);
+      eq(await page.evaluate(() => raidCast(R.lead, 'h:grace')), '', 'cast');
+      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: LONG });
+      const at = await page.evaluate(() => [R.lead.x, R.lead.y]);
+      await page.waitForFunction(
+        ([x, y]) => R.dest && Math.hypot(R.lead.x - x, R.lead.y - y) > 60,
+        at,
+        { timeout: LONG },
+      );
+      await touch('touchEnd', thumb);
+      await page.waitForFunction(() => !R.dest);
+    }),
+  'a dodge runs its course under a held thumb, and then the party walks on': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      await page.evaluate(() => {
+        // A monster awake close by, that never reaches anyone.
+        const g = R.gobs[0];
+        R.fightWas = true;
+        Object.assign(g, { x: R.lead.x, y: R.lead.y + 60, spd: 0, spawnAt: 0, aggro: true });
+        g.atk = 0;
+        window.watchLead();
+      });
+      const { touch, middle, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      const b = [...(await middle('#rdodge')), 1];
+      await touch('touchStart', thumb, b);
+      await touch('touchEnd', b);
+      await page.waitForFunction(() => R.lead.evadeUntil > 0);
+      const y = await page.evaluate(() => R.lead.y);
+      await page.waitForFunction(y => R.dest && R.lead.y < y - 90, y, { timeout: LONG });
+      await touch('touchEnd', thumb);
+      const r = await page.evaluate(() => {
+        const until = R.lead.evadeUntil,
+          during = window.seen.filter(s => s.evade > s.t);
+        return [
+          during.length > 0 && during.slice(1).every(s => !s.dest),
+          R.lead.readyStep - until > 3.7, // (4 seconds from its start, as ever)
+        ];
+      });
+      eq(r, [true, true], 'nobody marches during it, and its wait is the same');
+    }),
+  'a held thumb still leads after the phone hangs for a moment on a trip': () =>
+    withPage(phone, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        summon();
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        R.mist.hunt = R.mist.rollAt = 1e9;
+      });
+      const { touch, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest && !R.mist.auto);
+      // A trip keeps real time, so the short step a thumb renews is long over by the next picture.
+      for (let i = 0; i < 2; i++) {
+        await page.evaluate(() => {
+          const t = performance.now();
+          while (performance.now() - t < 2500);
+        });
+        const at = await page.evaluate(() => [R.lead.x, R.lead.y]);
+        await page.waitForFunction(
+          ([x, y]) => R.dest && Math.hypot(R.lead.x - x, R.lead.y - y) > 60,
+          at,
+          { timeout: LONG },
+        );
+      }
+      await touch('touchEnd', thumb);
+      await page.waitForFunction(() => !R.dest);
+    }),
+  'held arrow keys wait for a cast too, then walk on; the new leader walks at once': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      await page.evaluate(() => {
+        R.lead.c.heals = ['grace'];
+        R.lead.mp = R.lead.mmax = 200;
+        R.units.find(o => o !== R.lead).hp = 1;
+        window.watchLead();
+      });
+      await page.keyboard.down('ArrowUp');
+      await page.waitForFunction(() => !!R.dest);
+      eq(await page.evaluate(() => raidCast(R.lead, 'h:grace')), '', 'cast');
+      await page.keyboard.down('ArrowUp'); // (the key repeats while it is held)
+      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: LONG });
+      ok(
+        await page.evaluate(() => {
+          const c = window.seen.filter(s => s.cast);
+          return c[c.length - 1].t - c[0].t > HEAL_SKILLS.grace.cast - 0.3;
+        }),
+        'the whole cast',
+      );
+      const walks = async why => {
+        const y = await page.evaluate(() => R.lead.y);
+        await page
+          .waitForFunction(y => R.lead.y < y - 90, y, { timeout: LONG })
+          .catch(() => ok(false, why));
+      };
+      await walks('after the cast');
+      const n = await page.evaluate(() => R.units.findIndex(u => u !== R.lead));
+      await page.keyboard.press(String(n + 1));
+      eq(await page.evaluate(n => R.lead === R.units[n], n), true, 'a new leader');
+      await walks('after changing leader');
+      await page.keyboard.up('ArrowUp');
+      await page.waitForFunction(() => !R.dest);
     }),
   'a cancelled touch drops the held movement': () =>
     withPage(phone, async page => {
@@ -159,7 +391,7 @@ module.exports = {
         face = [...(await middle(`[data-ru="${n}"]`)), 1];
       await touch('touchStart', thumb, face);
       await touch('touchEnd', face);
-      await page.waitForFunction(n => R.lead === R.units[n], n, { timeout: 5000 });
+      await page.waitForFunction(n => R.lead === R.units[n], n);
       await touch('touchEnd', thumb);
     }),
 };

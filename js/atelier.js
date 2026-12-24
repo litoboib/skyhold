@@ -189,7 +189,7 @@ export function applyBuild(o, c) {
 export function editLook(
   champion,
   creating,
-  { figMount, figWhenReady, save, draw, allC, hasRig = _c => false },
+  { figMount, figWhenReady, save, draw, allC, hasRig = _c => false, flatFace },
 ) {
   if (!champion || document.getElementById('atelier')) return;
   const draft = { ...champion, hero: creating || champion.hero, look: { ...champion.look } };
@@ -221,7 +221,9 @@ export function editLook(
       ? t(rigCompatible(draft) ? 'look.rigOriginal' : 'look.rigStandard')
       : '';
     if (!figMount(stage, draft)) {
-      stage.textContent = t('look.no3d');
+      const face = flatFace(draft, true);
+      if (face) stage.innerHTML = `<img src="${face}" alt="">`;
+      else stage.textContent = t('look.no3d');
       if (!stage.dataset.wait) {
         stage.dataset.wait = '1';
         figWhenReady(preview);

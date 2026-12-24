@@ -610,7 +610,10 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
   let home;
   if (u === L) {
     if (R.dest) {
-      if (raidMoveTo(u, R.dest.x, R.dest.y, R.pace, dt)) R.dest = null;
+      if (raidMoveTo(u, R.dest.x, R.dest.y, R.pace, dt)) {
+        R.came = R.dest; // (there, not called off: a held thumb goes on, js/keys.js)
+        R.dest = null;
+      }
       u.home = null;
       u.state = 'lead';
       return true;

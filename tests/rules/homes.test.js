@@ -286,7 +286,7 @@ module.exports = {
       });
       eq(r, [['', 0, true, true], '', 0], 'the houses');
     }),
-  'a home costs nothing a night, its people eat from the pantry, and mood there moves to 90': () =>
+  'a home costs nothing a night, its people eat from the pantry, and mood there moves to 100': () =>
     town(2, async game => {
       const r = await game.evaluate(() => {
         const [a, b, c] = allC();
@@ -310,7 +310,7 @@ module.exports = {
         homesHour(evening(5, 10));
         return [mood, full, one, none, homeMood(a)];
       });
-      eq(r, [[90, null], [9, 9, 30, 90], [0, 90], [0, 40], 90], 'purses, food and mood');
+      eq(r, [[100, null], [9, 9, 30, 100], [0, 100], [0, 40], 100], 'purses, food and mood');
     }),
   'homes are there after closing the game, and a damaged quarter is noticed': () =>
     town(2, async game => {

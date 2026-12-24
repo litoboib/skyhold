@@ -346,7 +346,7 @@ export const INGREDIENTS = {
     by: 'farm',
     w: 0.1,
     use: ['cook', 'brew'],
-    d: 'Grows only on floating islands. Rare and wonderful.',
+    d: 'Rare and wonderful. Few farms ever grow one.',
   },
 };
 // How many ingredients turn up at the farms, for each point of food grown.
