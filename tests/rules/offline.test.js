@@ -20,13 +20,14 @@ function helper(net) {
       }
     },
     match: async u => kept.get(String(u)),
-    put: async () => {},
+    put: async (u, r) => void kept.set(String(u), /art\./.test(u) ? r : 'kept'),
     keys: async () => [],
   };
   vm.runInNewContext(
     fs
       .readFileSync(path.join(ROOT, 'scripts/sw.js'), 'utf8')
       .replace('@@VERSION@@', 'v1')
+      .replace('@@ART@@', 'art.v1.js')
       .replace('@@PACKS@@', '[]'),
     {
       self: {
@@ -61,27 +62,37 @@ function helper(net) {
       ),
   };
 }
-const GOOD = { status: 200 },
-  DOWN = { status: 503 },
+// The page as the website sends it, naming its 3D art in its first line; and the website down.
+const PAGE = "<head><script>window.SKYHOLD_ART = 'art.v1.js';</script>",
+  GOOD = new Response(PAGE),
+  DOWN = new Response('', { status: 503 }),
   never = new Promise(() => {});
 
 module.exports = {
   'the offline copy comes from the website, never from what the browser still holds': async () => {
-    const h = helper(async () => GOOD);
+    /** @type {any[][]} */
+    const got = [];
+    const h = helper(async (...how) => (got.push(how), GOOD.clone()));
     await h.install();
-    eq([...new Set(h.asked)], ['reload'], 'how each file is asked for');
+    // ('no-cache': what the browser holds counts only if the website says it is still the one)
+    eq([...new Set(h.asked)], ['no-cache'], 'how each file is asked for');
+    eq(got.find(([u]) => u === SITE)?.[1]?.cache, 'no-cache', 'how the page is asked for');
   },
   'the app opens its kept copy when offline, on a weak signal or when the website is down':
     async () => {
       const opens = async (net, late) => {
-        const h = helper(net);
+        // (It was installed on a good day.)
+        let site = async () => GOOD.clone();
+        const h = helper(() => site());
         await h.install();
+        site = net;
         const page = h.open();
         if (late) h.waits.forEach(([f]) => f());
         // A page still waiting after everything has had its turn would be a blank screen.
         return Promise.race([page, new Promise(r => setTimeout(r, 50, 'blank screen'))]);
       };
-      eq(await opens(async () => GOOD), GOOD, 'a good signal: the newest version');
+      const newest = GOOD.clone();
+      eq((await opens(async () => newest)) === newest, true, 'a good signal: the newest version');
       eq(await opens(() => Promise.reject(new Error('offline'))), 'kept', 'offline');
       eq(await opens(async () => DOWN), 'kept', 'the website is down');
       eq(await opens(() => never, true), 'kept', 'a signal too weak to answer');
