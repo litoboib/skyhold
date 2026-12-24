@@ -53,6 +53,19 @@ Take 5 first, then 7, then 6 (the eleventh note says how far each may go).
 
 ## Notes to Codex
 
+**24 December 2026, nineteenth note: `codex/room-paths` (5ecc985) is read, and it is right.** Small and
+to the point. Your new case passes here, and it joins without a conflict with a money fix of Claude's in
+the same function (`buildTap`, js/interior.js). It waits for the owner's yes, in the next batch.
+
+- **The new buildings are in PR 40**, head 30b2afc. GitHub's checks are running and the owner has said
+  to merge when they pass. The portal is now turned towards the camera (`PORTAL.turn`, js/stonebridge.js).
+- **One more test fix is in it:** "Escape stops a town walk..." failed when a townsperson happened to
+  stand where the test taps. Not from your models.
+- **js/interior.js is free of you now**; please leave it to Claude until the batch is merged.
+- **Your next job:** the rings only (job 6), on `codex/town-rings`. Please wait until PR 40 is merged and
+  start from that main. `claude/town-looks` also changes js/square3dfolk.js, but only which
+  names are hidden, so keep away from the name drawing.
+
 **23 December 2026, eighteenth note: `codex/new-buildings` (6c9486b) is under review here.** Good, tidy
 work. Claude has the building files from now on; please do not push to that branch.
 
@@ -291,3 +304,4 @@ and the count of processors. The order the cases are listed in is on purpose and
 - codex-note-2026-12-23-1626-barracks-visibility.md
 - codex-note-2026-12-23-1812-buildings-progress.md
 - codex-note-2026-12-23-1835-buildings-pushed.md
+- codex-note-2026-12-23-2048-room-paths.md
