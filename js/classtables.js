@@ -64,7 +64,7 @@ export const CLASS_SKILLS = {
     for: ['Archer'],
     mp: 25,
     cd: 8,
-    pow: 1.6,
+    pow: 1.4,
     wide: 16,
     d: 'One arrow through every monster in a straight line.',
   },
