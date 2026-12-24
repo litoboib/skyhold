@@ -2,7 +2,7 @@
 // of the gear's (js/itemart.js): the healing spells, the damage dealers' skills, the mages' spells
 // and the enhancers' and sabotagers' skills (js/skills.js) and the tank's own, told apart by shape as much as by colour. Stand-ins until painted icons
 // come: skillPic() is the one place to swap them.
-import { fold, gem, p, shine, svgPic } from './itemart.js';
+import { fold, gem, p, shine, svgPic, svgSrc } from './itemart.js';
 
 const ray = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ turn) =>
   `<g transform="rotate(${turn} ${x} ${y})">${p(`M${x - 5} ${y - 19}L${x} ${y - 30}l5 11z`, 'b')}</g>`;
@@ -490,6 +490,17 @@ const DRAW = {
       p('M62 6L56 28 41 13z', 'b') +
       p('M34 31l14-13 4 4-14 13z', 'c'),
   ],
+  // War Banner: a standard planted in the ground, its cloth cut to two points.
+  's:War Banner': [
+    ['blood', 'gold', 'wood'],
+    () =>
+      p('M10 4h5v56h-5z', 'c') +
+      p('M15 8C28 2 40 14 60 7L51 23 60 39C40 46 28 34 15 40z') +
+      shine('M19 12c10-3 18 3 28 2', 2.4) +
+      p('M33 13l3 7 7 1-5 5 1 7-6-4-7 4 2-7-5-5 7-1z', 'b') +
+      p('M12 1a5 5 0 1 1 0 9a5 5 0 1 1 0-9z', 'b') +
+      p('M2 62c3-7 18-7 22 0z', 'c'),
+  ],
   // The sabotagers. Slow: sand running down.
   's:Slow': [
     ['ice', 'light', 'wood'],
@@ -530,7 +541,39 @@ const DRAW = {
       p('M42 18c4-5 11-5 15 0l-3 6H45z', 'b') +
       p('M8 58c2-6 10-7 13-1c-3 5-10 6-13 1zM42 57c3-6 11-6 14 0c-4 5-11 5-14 0z'),
   ],
+  // Snare: iron jaws lying open, their teeth up, on a peg and a chain.
+  's:Snare': [
+    ['steel', 'shadow', 'wood'],
+    () =>
+      p('M32 14a30 20 0 1 1 0 40a30 20 0 1 1 0-40z', 'b') +
+      [
+        [8, 28],
+        [17, 18],
+        [28, 13],
+        [40, 14],
+        [50, 20],
+      ]
+        .map(([x, y]) => p(`M${x} ${y + 8}l2-16 7 14z`))
+        .join('') +
+      p('M2 34C4 12 60 12 62 34L55 36C50 20 14 20 9 36z') +
+      [
+        [10, 44],
+        [21, 51],
+        [33, 52],
+        [45, 47],
+      ]
+        .map(([x, y]) => p(`M${x} ${y + 5}l3-17 7 15z`))
+        .join('') +
+      p('M2 34C4 60 60 60 62 34L55 34C50 50 14 50 9 34z') +
+      p('M32 30a7 5 0 1 1 0 10a7 5 0 1 1 0-10z', 'c') +
+      shine('M7 42c4 8 12 12 21 13', 2.4),
+  ],
 };
+/** A skill's picture alone, as an address for an <img>. */
+export function skillSrc(/** @type {string} */ id) {
+  const [stuff, draw] = DRAW[id];
+  return svgSrc(stuff, draw(), 64);
+}
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
 export function skillPic(/** @type {string} */ id) {
   if (!DRAW[id]) return '';

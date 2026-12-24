@@ -27,6 +27,7 @@ import {
   woundMarks,
 } from './hitfx.js';
 import { trickMarks } from './castmarks.js';
+import { bannersUp, supportMarks } from './supportmarks.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
@@ -372,6 +373,7 @@ function d3Overlay(W, H) {
   }
   lootDraw(x, scr, 12 * (SET.ts || 1));
   nearMark('raid', x, scr, performance.now());
+  bannersUp(x, scr);
   R.units.forEach(u => {
     const p = scr(u.x, 1.45, u.y);
     shown.push({ o: u, unit: 1, p, foot: scr(u.x, 0, u.y), mid: scr(u.x, 0.7, u.y) });
@@ -398,6 +400,7 @@ function d3Overlay(W, H) {
     const mid = scr(u.x, 0.7, u.y);
     woundMarks(x, u, { x: p.x - 15, y: p.y }, mid);
     buffMotes(x, u, mid);
+    supportMarks(x, u, { x: p.x + 15, y: p.y });
     if (u.sh > 0) {
       x.fillStyle = '#9fc4ff';
       x.fillRect(p.x - 15, p.y - 4, 30 * Math.min(1, u.sh / u.max), 2);
@@ -425,6 +428,7 @@ function d3Overlay(W, H) {
     if (!p.ok) return;
     const wide = g.boss ? 40 : 24;
     const hurt = g.aggro && g.hp < g.max;
+    supportMarks(x, g, { x: p.x + wide / 2, y: p.y });
     if (hurt) bar(p, wide, g.hp / g.max, '#d33');
     trickMarks(x, g, p, scr(g.x, h * 0.72, g.y - 6));
     woundMarks(x, g, hurt ? { x: p.x - wide / 2, y: p.y } : null, scr(g.x, h * 0.45, g.y));

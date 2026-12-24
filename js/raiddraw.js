@@ -27,6 +27,7 @@ import {
   woundMarks,
 } from './hitfx.js';
 import { kegMark, trickMarks } from './castmarks.js';
+import { bannersUp, supportMarks } from './supportmarks.js';
 import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
@@ -834,6 +835,7 @@ export function raidDraw() {
     }
     woundMarks(x, g, hurt ? { x: g.x - 11, y: g.y - r - 6 } : null, g, 0.8);
     kegMark(x, g, r);
+    supportMarks(x, g, { x: g.x + 11, y: g.y - r - 6 }, 0.8);
     trickMarks(x, g, { x: g.x, y: g.y - r - 6 }, { x: g.x, y: g.y - r }, 0.8);
     x.restore();
   });
@@ -913,9 +915,11 @@ export function raidDraw() {
     x.globalAlpha = 1;
     woundMarks(x, u, { x: u.x - 14, y: u.y - 22 }, u, 0.8);
     buffMotes(x, u, u, 0.8);
+    supportMarks(x, u, { x: u.x + 14, y: u.y - 22 }, 0.8);
     x.restore();
   });
   if (R.ex && !R.auto) delveMarks(x);
+  bannersUp(x, flat);
   raidDrawFx(x);
   fxDraw(x);
   hitGlints(x, flat);

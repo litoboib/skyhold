@@ -36,6 +36,8 @@ import { figPic, figReady } from './fig3d.js';
 import { t3Want } from './town3d.js';
 import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
 import { ICONS } from './icons.js';
+import { skillSrc } from './skillart.js';
+import { bannerBy } from './supportskills.js';
 import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
 import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
 import { SET, saveSet } from './settings.js';
@@ -441,6 +443,8 @@ function partyHud() {
       );
       for (const k in R.buff)
         if (R.buff[k] > 0 && BUFF_ICON[k]) timed(k, R.buff[k], ICONS.buffs[BUFF_ICON[k]]);
+      const by = bannerBy(u);
+      if (by) timed(by.k, by.end - R.t, skillSrc('s:' + by.k));
       if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
       if (u.bubT > 0)
         good.push({

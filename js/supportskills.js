@@ -92,7 +92,16 @@ function lay(u, aggro, k) {
     { r = 0, time, most } = SUPPORT_USE[k];
   if (!at) return false;
   R.laid.push({ k, x: at.x, y: at.y, r, left: most, from: R.t, end: R.t + time });
-  R.fx.push({ k: 'ring', x: at.x, y: at.y, r, t: 0.6, col: k === 'Snare' ? VIOLET : GOLD, as: k });
+  R.fx.push({
+    k: 'ring',
+    x: at.x,
+    y: at.y,
+    r,
+    t: 0.6,
+    col: k === 'Snare' ? VIOLET : GOLD,
+    as: k,
+    foe: k === 'Snare',
+  });
   return true;
 }
 /** In the middle of the friends close by, so that as many as can be stand beside it. */
