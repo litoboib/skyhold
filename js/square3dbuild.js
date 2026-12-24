@@ -22,6 +22,7 @@ import {
 } from './square3dground.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
+import { UI } from './dom.js';
 import { squeeze, SQUEEZE } from './squeeze3d.js';
 import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
@@ -230,9 +231,14 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
     (queue = queue.then(
       () =>
         new Promise(ok => {
-          if (SQUEEZE.why) return ok();
-          requestAnimationFrame(() => ok());
-          setTimeout(ok, 100);
+          const go = () => {
+            if (SQUEEZE.why) return ok();
+            // (In a battle the phone has enough to do, and nobody sees the town: it waits.)
+            if (UI.busy) return void setTimeout(go, 250);
+            requestAnimationFrame(() => ok());
+            setTimeout(ok, 100);
+          };
+          go();
         }),
     ));
   // The loading screen waits for each model, but not for ever: one that is late (a slow

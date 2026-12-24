@@ -187,6 +187,43 @@ module.exports = {
       await page.done();
     }
   },
+  'the town does not pack its pictures while a battle is on, and goes on after it': async () => {
+    // (The built file has no town models to pack.)
+    if (process.env.TEST_DIST) return;
+    const page = await open({ seed: 'perf' });
+    try {
+      const packed = () => page.evaluate(() => SQUEEZE.done),
+        more = n => page.waitForFunction(n => SQUEEZE.done > n, n, { timeout: 60000 });
+      await page.evaluate(() => Object.assign(SQUEEZE, { why: '', soft: true }));
+      await newGame(page, 4);
+      await page.evaluate(() => {
+        SET.town = 'walk';
+        draw();
+      });
+      await page.waitForFunction(() => SQ.scene && SQ.loading > 0, null, { timeout: 60000 });
+      await more(0);
+      await page.evaluate(() => {
+        SET.t3d = false; // (the battle flat: only the town is of interest)
+        fight(1);
+      });
+      ok(await page.evaluate(() => UI.busy), 'the battle is on');
+      // The one whose turn had come may still finish.
+      await page.waitForTimeout(1500);
+      const at = await packed(),
+        left = await page.evaluate(() => Object.keys(SQ.standIns).length);
+      ok(left > 0, 'the battle opened before the town was done');
+      await page.waitForTimeout(2000);
+      ok((await packed()) === at, `packed ${(await packed()) - at} pictures in the battle`);
+      await page.evaluate(() => {
+        SET.t3d = true;
+        raidFinish(false, true);
+        byId('rdone').click();
+      });
+      await more(at);
+    } finally {
+      await page.done();
+    }
+  },
   // An unfolded phone's page can be any size, odd ones too, and Medium draws 1.5 pixels to each.
   'a 3D view of any size is sized once, not for every picture': async () => {
     const page = await open({ scale: 2.6 });
