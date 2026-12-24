@@ -89,9 +89,10 @@ async function shoot(browser, port, look) {
     // (The champions' figures come one a frame.)
     await page.waitForFunction(
       () =>
-        [...document.querySelectorAll('.ccard')].every(
-          c => !c.checkVisibility() || c.querySelector('img')?.src.length > 200,
-        ),
+        [...document.querySelectorAll('.ccard')].every(c => {
+          const pic = c.querySelector('img');
+          return !c.checkVisibility() || (pic && !pic.src.includes('#fig-'));
+        }),
       null,
       { timeout: 30000 },
     );
@@ -101,8 +102,8 @@ async function shoot(browser, port, look) {
   await ctx.close();
 }
 
-// One sheet: a row per screen, today's picture on the left and the look's on the right, two rows
-// of pairs side by side so it is not a long strip.
+// One sheet: each screen as a pair, today's picture on the left and the look's on the right; two
+// pairs to a row.
 function sheet(look) {
   const label = (/** @type {string} */ s) => s[0].toUpperCase() + s.slice(1),
     tiles = Object.keys(SCREENS).flatMap(s => [
@@ -114,7 +115,7 @@ function sheet(look) {
   execFileSync('montage', [
     ...['-background', '#161412', '-fill', '#eadfc8', '-pointsize', '17'],
     ...tiles.flat(),
-    ...['-resize', '560x', '-tile', '2x', '-geometry', '+6+5'],
+    ...['-resize', '560x', '-tile', '4x', '-geometry', '+6+5'],
     ...['-strip', '-define', 'jpeg:extent=390kb', file],
   ]);
   console.log(file, Math.round(fs.statSync(file).size / 1024) + ' KB');

@@ -89,3 +89,7 @@
 [data-look='leather'] :is(#ask, .sbox, .ip, .mpanel, .pwall, .dollv) {
   --bad: #ffab93;
 }
+/* (The picture on the chosen tab stays dark on the pale brass.) */
+[data-look='leather'] .dtabs .on .iart {
+  filter: none;
+}

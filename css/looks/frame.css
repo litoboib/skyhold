@@ -163,7 +163,7 @@
   color: var(--btn-ink);
 }
 /* (The box's own arrow again, in the look's colour.) */
-[data-look] .srow select {
+[data-look] .srow select:not(#_) {
   background:
     var(--arrow) no-repeat right 10px center / 12px 8px,
     var(--btn-flat);
@@ -396,9 +396,6 @@
 }
 [data-look] .dtabs button.on {
   border-bottom-width: 1px;
-}
-[data-look] .dtabs .on .iart {
-  filter: none;
 }
 
 /* ---------- Bars of amounts: their words read on the full and the empty part ---------- */

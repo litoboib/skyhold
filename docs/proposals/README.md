@@ -11,5 +11,6 @@ owner's rules in CLAUDE.md always win over them.
 | TOWN_ECONOMY.md | Resources, buildings, workers, trade | A read-only economy check (its section 21) |
 | TOWN_IN_GAME.md | Moving the Stonebridge grey box into the game (written by Claude, December 2026) | The owner's answers to its section 6 |
 | NEXT_DECISIONS.md | What the owner needs to decide next: the inn, tax, crystals, losing everyone, the Wildgate, the second district, the story | The owner's letters for the list at its end |
+| MENU_LOOKS.md | Three looks for the menus to choose from, with pictures (written by Claude, December 2026) | The owner picks one |
 | INN_QUARTER.md | The Inn Quarter and the first six homes: what the player sees, prices, lots, models, the order of building | **Decided:** the player buys. Nothing is needed until the quarter is drawn |
 | ECONOMY.md | **Decided** 23 December 2026: open trade, a tax of 1,000 crystals a month, the jail, who buys homes, and the numbers for it | Nothing: it is being built |
