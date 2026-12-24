@@ -15,6 +15,7 @@ import {
   raidAggro,
   raidBuffMul,
   raidHurtGob,
+  raidMoveTo,
   raidNearestGob,
   raidShotLands,
   wider,
@@ -24,6 +25,7 @@ import { aimedAt } from './aim.js';
 
 const MINIONS = 3, // of the necromancer's dead at once
   SHOVE = 0.22, // seconds a push takes
+  RUN_SPEED = 390, // Shoulder Charge, in level units a second
   HAND = 34; // how far a champion reaches hand to hand
 const sound = (/** @type {string} */ s) => !R.auto && emit('sound', s);
 const say = (/** @type {any} */ o, /** @type {string} */ id, col = '#ffe9a8') =>
@@ -196,8 +198,7 @@ const CAST = {
         far.find(g => g.tgt && !g.tgt.dead && !g.tgt.clone && !'tank melee'.includes(g.tgt.beh)) ||
         raidNearestGob(u, force ? open : far);
     if (!g) return false;
-    u.rush = { g, pow: k.pow, push: k.push, from: { x: u.x, y: u.y } };
-    u.dash = { x: g.x, y: g.y, end: R.t + 0.8 };
+    u.rush = { g, pow: k.pow, push: k.push, from: { x: u.x, y: u.y }, end: R.t + 0.8 };
     sound('rush');
     return true;
   },
@@ -417,7 +418,7 @@ export function classStep(/** @type {number} */ dt) {
     if (u.dead) u.spin = u.rush = null;
     less(u, 'grit', dt);
     if (u.spin) whirl(u, dt);
-    if (u.rush) run(u);
+    if (u.rush) run(u, dt);
   }
   for (const z of R.zones || []) zoneStep(z, dt);
   if (R.zones?.length) R.zones = R.zones.filter((/** @type {any} */ z) => z.left > 0.001);
@@ -432,14 +433,14 @@ function whirl(/** @type {any} */ u, /** @type {number} */ dt) {
   }
   if (s.left <= 0.001) u.spin = null;
 }
-// Shoulder Charge: after the monster (js/raidfight.js moves whoever has a `dash`) until it is met.
-function run(/** @type {any} */ u) {
-  const { g, pow, push, from } = u.rush,
-    met = rdist(u, g) < HAND + wider(g);
-  if (!g.dead && !met && u.dash) return void Object.assign(u.dash, { x: g.x, y: g.y });
+// Shoulder Charge: after the monster until it is met. It is no dash (js/dash.js): blows land on
+// them all the way, and a dash the player steers calls it off.
+function run(/** @type {any} */ u, /** @type {number} */ dt) {
+  const { g, pow, push, from, end } = u.rush;
+  if (g.dead || u.dash || R.t >= end) return void (u.rush = null);
+  raidMoveTo(u, g.x, g.y, RUN_SPEED, dt);
+  if (rdist(u, g) >= HAND + wider(g)) return;
   u.rush = null;
-  if (g.dead || !met) return;
-  u.dash = null;
   u.home = { x: u.x, y: u.y };
   emit('fx', 'lunge', u, g);
   mark(g, 'rush', 26, 0.5, { x2: from.x, y2: from.y });

@@ -140,17 +140,18 @@ export function raidLand() {
   const due = (R.landing || []).filter(l => l.at <= R.t);
   if (!due.length) return;
   R.landing = R.landing.filter(l => l.at > R.t);
-  for (const { u, g, dmg, dot, slow, breaks, touch, mark, ground } of due) {
-    if (ground) spellGround(u, ground, g);
+  for (const { u, g, dmg, dot, slow, breaks, touch, from, mark, ground } of due) {
     // (The mark on the ground shows even where every monster dodged.)
-    if (mark) R.fx.push({ k: 'ring', x: g.x, y: g.y, t: 0.45, as: 'spell', ...mark });
-    else if (!g.dead) {
+    if (mark) {
+      R.fx.push({ k: 'ring', x: g.x, y: g.y, t: 0.45, as: 'spell', ...mark });
+      spellGround(u, ground, g);
+    } else if (!g.dead) {
       raidHurtGob(g, dmg, u, '');
       if (g.dead) continue;
       if (dot) g.dots = (g.dots || []).concat(dot);
       if (slow) g.slow = Math.max(g.slow, slow);
       if (breaks) breakCast(g);
-      if (touch) spellTouch(u, touch[0], g, touch[1]);
+      if (touch) spellTouch(u, touch, g, from);
     }
   }
 }
@@ -208,7 +209,7 @@ export function raidMage(u, aggro, only) {
       });
     } else if (sp.type === 'volley' || sp.type === 'slow') {
       group.forEach(o =>
-        hit(o, sp.pow, { touch: [sp, g], ...(sp.type === 'slow' ? { slow: sp.dur } : {}) }),
+        hit(o, sp.pow, { touch: sp, from: g, slow: sp.type === 'slow' ? sp.dur : 0 }),
       );
     } else if (sp.type === 'chain') {
       const hitList = [g];
@@ -224,7 +225,7 @@ export function raidMage(u, aggro, only) {
         R.fx.push({ k: 'bolt', x: cur.x, y: cur.y, x2: nx.x, y2: nx.y, t: 0.25, col });
         cur = nx;
       }
-      hitList.forEach(o => hit(o, sp.pow, { breaks: sp.breaks, touch: [sp, g] }));
+      hitList.forEach(o => hit(o, sp.pow, { touch: sp, from: g, breaks: sp.breaks }));
     } else continue;
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col });
     (R.landing ||= []).push({
