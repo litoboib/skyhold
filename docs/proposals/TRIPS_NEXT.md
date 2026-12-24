@@ -323,7 +323,42 @@ It goes well with the step being built for fights.
 
 ---
 
-## 6. Decisions for you
+## 6. A much bigger land, like Diablo Immortal's
+
+You asked (24 December) whether the land outside the town can be as large as theirs, with many places
+to go. **Yes, but size alone would make trips worse**, because 60% of a trip is already spent walking
+over empty land.
+
+**Today.** The Mist is one map with 16 camps. A tank walks from the wall to the far edge in about 27
+seconds. The map is loaded and kept whole.
+
+**What it would take, in this order:**
+
+1. **The land in pieces.** Only the pieces round the party are kept and drawn, and the next ones are
+   fetched as they walk. The town already loads what is near you first, so part of the way is known.
+   Medium to large, and nothing new to see yet. It must be tried on a real phone.
+2. **One region as a trial**, about nine times today's Mist: the Goblin Outskirts, right outside the
+   gate, one of the seven regions you decided on. About a minute and a half from side to side, with
+   roads, a few landmarks seen from far off, side caves, and camps that fill up again.
+3. **Enough to find in it.** About three times as many kinds of finds as section 3 lists, and small
+   tasks at the landmarks. This is most of the work, and it never ends.
+4. **Ways to get about:** a map to tap, resting places the party can come back to, perhaps horses.
+5. **The other regions, one at a time**, each with its own ground, monsters and boss.
+
+**What it costs.** Steps 1 and 4 are code. Steps 2, 3 and 5 need models: about 10 to 15 for each region
+(rocks, trees, ruins, a gate, two or three landmarks), from you or from a free pack. A larger download
+follows, fetched only when somebody first goes there. Before any new models I would remind you of the
+art and speed check.
+
+**One thing that stays different.** In Diablo Immortal many players share a land. Here you would be
+alone in it with your party, so it has to feel alive through monsters, travelers and events.
+
+**My advice:** the first step of section 5 first, as its finds are what would fill the larger land.
+Then the land in pieces, then the one region, and look at it on your phone before making a second.
+
+---
+
+## 7. Decisions for you
 
 Answer with the number and a few words. My pick is in bold.
 
@@ -342,3 +377,4 @@ Answer with the number and a few words. My pick is in bold.
 13. The 30 days of rest: **keep them for now** / shorter for small towns
 14. Should town buildings need things only trips bring? **No, only make them cheaper** / yes
 15. New art for finds, like the bridge? **Later** / now
+16. A much bigger land? **One region as a trial, after the first step** / start on it now / later
