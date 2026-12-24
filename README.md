@@ -335,7 +335,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, hobgoblin,
   goblin knight, dire wolf, zombie, ghoul, ogre, banshee, trolls, gnolls, lizardfolk,
   golems, demons...): health, attack, armor, speed and attack rate next to its family's,
-  attack range for archers and casters, size, colour and 3D look
+  attack range for archers and casters, size, colour and 3D look (`beast`: how a wolf, hound or
+  hyena differs from a plain wolf, drawn by `js/beast3d.js`)
 - `FAMILY`: the monster families: elemental weakness and resistance, look, base speed,
   attack rate and toughness, boss, and the roster of kinds that turn up (with weights)
 - `DEPTHS`: which family holds which dungeon levels, and the relic its boss gives
@@ -1029,7 +1030,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   town3dfig.js      Champion figures for every 3D view, animations, T3CUSTOM
   delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
-  delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, wolves, the party's rings
+  delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
+  beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
   inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
   inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture
