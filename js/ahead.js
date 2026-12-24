@@ -46,7 +46,7 @@ export function battleAhead() {
     faces = [lead, ...S.champs.filter(c => c !== lead)].filter(
       c => !portrait(c, true).includes('<img'),
     ),
-    jobs = [...figJobs(faces), ...shaderJobs(UI.tab === 'wild' ? 1 : UI.sel || 1)],
+    jobs = [...figJobs(faces), ...shaderJobs(UI.sel || 1, UI.tab === 'wild')],
     next = () => {
       if (!atDoor()) return;
       if (!down.size && performance.now() - touched >= AHEAD.still && !jobs[0]()) jobs.shift();
@@ -55,25 +55,45 @@ export function battleAhead() {
   if (jobs.length) timer = window.setTimeout(next, AHEAD.gap);
 }
 
-/** The levels whose shaders have been asked for. @type {Set<string>} */
+/** The scenes whose shaders have been asked for. @type {Set<string>} */
 const asked = new Set();
-// Asks for the shaders of a battle on level L. Which these are goes by all that stands in the scene
-// and by its lights, so the scene itself is built, with the party and a monster of every kind in
-// it, and thrown away again: nothing of it is drawn, or kept but the shaders.
-/** @param {number} L @returns {(() => boolean)[]} */
-function shaderJobs(L) {
-  const key = L === RAID.level ? 'town' : 'halls';
+/**
+ * A stand-in for a battle on level L, or in the Mist: the map, and whose monsters are there.
+ * @param {number} L @param {boolean} mist
+ */
+function standIn(L, mist) {
+  const map = /** @type {any} */ (levelMap(L));
+  if (!mist) return { battle: { mode: 'raid', map }, families: [mon(L).name] };
+  // The field of js/raid.js and js/mist.js, half woods and half ice, with a tree or two in each and
+  // one cache.
+  map.divide = map.w;
+  map.w *= 2;
+  map.trees = [0.25, 0.5, 0.75].map(at => ({ x: map.w * at, y: map.h / 2, s: 1 }));
+  map.chests = map.chests.slice(0, 1);
+  return {
+    battle: { mode: 'raid', map, mist: { region: 'woods' } },
+    families: ['Thornbound', 'Frostborn'],
+  };
+}
+// Asks for the shaders of that battle. Which these are goes by all that stands in the scene and by
+// its lights, so the scene itself is built, with the party and a monster of every kind in it, and
+// thrown away again: nothing of it is drawn, or kept but the shaders.
+/** @param {number} L @param {boolean} mist @returns {(() => boolean)[]} */
+function shaderJobs(L, mist) {
+  const key = mist ? 'mist' : L === RAID.level ? 'town' : 'halls';
   if (asked.has(key)) return [];
   return [
     () => {
       asked.add(key);
-      const family = mon(L).name,
-        F = famOf(family),
-        monsters = [...F.roster.map(([k]) => ({ k })), { k: F.boss, boss: true }];
+      const { battle, families } = standIn(L, mist),
+        monsters = families.flatMap(family => {
+          const F = famOf(family);
+          return [...F.roster.map(([k]) => ({ k, family })), { k: F.boss, family, boss: true }];
+        });
       try {
-        d3Build({ mode: 'raid', map: levelMap(L) });
+        d3Build(battle);
         S.champs.forEach(c => d3MakeFig({ c, x: 0, y: 0 }, false));
-        monsters.forEach(g => d3MakeFig({ ...g, family, x: 0, y: 0 }, true));
+        monsters.forEach(g => d3MakeFig({ ...g, x: 0, y: 0 }, true));
         have(T3);
         have(D3);
         T3.ren.compile(D3.scene, D3.cam);
