@@ -6,6 +6,8 @@
 //          here that needs 3D fails, waiting for it: then its file does not belong in this list.
 //   any other file (a new one too) draws at Low: the same 3D, places, figures and taps, with no
 //          shadows and one pixel for each of the page's.
+// On the built file (TEST_DIST, half of GitHub's machines) every case draws in full, so before a
+// merge each has also run as players see it.
 const { AsyncLocalStorage } = require('async_hooks');
 const FULL = [
   'app.test.js', // the built app, as players get it
@@ -30,7 +32,6 @@ const FLAT = [
   'inn.test.js',
   'memories.test.js',
   'mistcamp.test.js',
-  'mistcross.test.js',
   'mistreturn.test.js',
   'money.test.js',
   'node.test.js',
@@ -55,7 +56,9 @@ module.exports = {
   level() {
     const f = file.getStore();
     if (!f || FULL.includes(f)) return 'full';
-    return f.startsWith('rules/') || FLAT.includes(f) ? 'flat' : 'low';
+    if (f.startsWith('rules/')) return 'flat';
+    if (process.env.TEST_DIST) return 'full';
+    return FLAT.includes(f) ? 'flat' : 'low';
   },
   // Runs in the page, before the game: once the game's files have run, and before any 3D starts.
   // Low is the game's own step down for slow phones. Neither replaces what a case has set itself.
