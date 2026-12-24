@@ -13,7 +13,7 @@ import { SET } from './settings.js';
 import { worldNow } from './clock.js';
 import { SB, at } from './stonebridge.js';
 import { mapPct } from './sbmap.js';
-import { conversation } from './interior.js';
+import { conversation } from './interiortalk.js';
 
 // Where wanderers walk, in map percentages (js/sbmap.js): round the Great Square's edge (eight
 // points) and out along its streets to the ring of houses beyond.
@@ -125,7 +125,7 @@ function walkLoop(t) {
 /** @type {{ you: { c: Champion }, sel: { m: { c: Champion, r: string } } | null, msg: string, chats: object } | null} */
 let talk = null;
 const chats = {}; // who has already had a first chat this visit
-/** Says something (a: 'chat', 'plans', ...; js/interior.js) to the champion whose panel is open. */
+/** Says something (a: 'chat', 'plans', ...; js/interiortalk.js) to the champion whose panel is open. */
 export function wanderTalk(/** @type {string} */ a) {
   const c = allC().find(x => 'w:' + x.name === UI.msel),
     you = allC().find(x => x.name === S.walker) || S.champs[0];

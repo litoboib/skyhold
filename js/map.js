@@ -36,7 +36,7 @@ import { enterRoom } from './interior.js';
 import { heroOpen } from './hero.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
-import { placeSpots } from './stonebridge.js';
+import { placeSpots } from './stonebridgespots.js';
 import { mapPct, sbMapBind, sbMapHtml } from './sbmap.js';
 import { t3Want } from './town3d.js';
 

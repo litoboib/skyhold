@@ -1,4 +1,4 @@
-// Stonebridge's layout and walking it (js/stonebridge.js): the stairs are the only way between
+// Stonebridge's layout and walking it (js/stonebridge*.js): the stairs are the only way between
 // heights, a level's edge stops a walker, buildings and the canal are in the way, and nothing
 // leaves through the town wall. All of it on the whole town, as in the grey box (WHOLE); the game
 // draws and walks only a part: tests/rules/townedge.test.js.

@@ -1,4 +1,4 @@
-// The edge of the town as it is drawn today (DRAWN in js/stonebridge.js): nobody walks off the
+// The edge of the town as it is drawn today (DRAWN in js/stonebridgeground.js): nobody walks off the
 // drawn ground, nobody bumps into something that is not drawn, and every place stays in reach.
 const { withGame, eq, ok } = require('./lib');
 

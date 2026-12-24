@@ -1,0 +1,113 @@
+// Shadows nobody could see are left out of the picture's work (js/shade3d.js). The picture must
+// stay the same to the last dot: each view here is drawn both ways and compared.
+const { withPage, newGame, inStreets, ok } = require('./lib');
+
+// Draws scene sc by camera cam with every shadow, then as the game does, and counts the dots that
+// differ; and how many triangles each way took.
+const compare = () => {
+  window.bothWays = (light, sc, cam) => {
+    const { ren } = T3,
+      gl = ren.getContext(),
+      P = WebGL2RenderingContext.prototype,
+      box = light.shadow.getFrustum(),
+      { drawElements, drawElementsInstanced } = P;
+    let work = 0;
+    P.drawElements = function (mode, n, ...rest) {
+      work += n / 3;
+      return drawElements.call(this, mode, n, ...rest);
+    };
+    P.drawElementsInstanced = function (mode, n, type, from, many) {
+      work += (n / 3) * many;
+      return drawElementsInstanced.call(this, mode, n, type, from, many);
+    };
+    const shot = () => {
+      work = 0;
+      ren.render(sc, cam);
+      const W = gl.drawingBufferWidth,
+        H = gl.drawingBufferHeight,
+        px = new Uint8Array(W * H * 4);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return { px, work: Math.round(work) };
+    };
+    const now = shot(),
+      { intersectsObject } = box;
+    delete box.intersectsObject; // three.js's own again: everything near throws its shadow
+    // Every tree, lamp and stall in town, and no figure skipped.
+    let copies = 0;
+    const undo = [];
+    const put = (o, k, v) => {
+      const was = o[k];
+      undo.push(() => (o[k] = was));
+      o[k] = v;
+    };
+    sc.traverse(o => {
+      if (o.isSkinnedMesh) put(o, 'frustumCulled', false);
+      if (!o.isInstancedMesh || !o.userData.part) return;
+      const own = o.instanceMatrix.array.slice();
+      undo.push(() => {
+        o.instanceMatrix.array.set(own);
+        o.instanceMatrix.needsUpdate = true;
+      });
+      let n = 0;
+      // (each copy's own model waits, hidden, for when it must fade; one fading is drawn itself)
+      for (const c of sc.children)
+        c.traverse(p => {
+          if (p.geometry !== o.geometry || p === o || c.visible) return;
+          o.setMatrixAt(n++, new THREE.Matrix4().multiplyMatrices(c.matrix, o.userData.part));
+        });
+      o.instanceMatrix.needsUpdate = true;
+      copies += n;
+      put(o, 'visible', true);
+      put(o, 'onBeforeShadow', () => (o.count = n));
+      put(o, 'onBeforeRender', () => (o.count = n));
+    });
+    const all = shot();
+    undo.forEach(f => f());
+    box.intersectsObject = intersectsObject;
+    Object.assign(P, { drawElements, drawElementsInstanced });
+    let off = 0;
+    for (let i = 0; i < all.px.length; i++) if (all.px[i] !== now.px[i]) off++;
+    return { off, now: now.work, all: all.work, copies, seen: new Set(all.px).size };
+  };
+};
+
+module.exports = {
+  'the town looks the same without the shadows that fall out of view': () =>
+    withPage({ seed: 'shade', calm: true, viewport: { width: 844, height: 390 } }, async page => {
+      await newGame(page, 4);
+      await page.evaluate(() => {
+        SET.gfx = 'medium';
+        SET.town = 'walk';
+        draw();
+      });
+      await inStreets(page);
+      await page.evaluate(compare);
+      const views = await page.evaluate(() => {
+        cancelAnimationFrame(TW.raf);
+        const turn = document.querySelector('.sqLens button'),
+          out = [];
+        for (const [x, z] of [
+          [0, 11],
+          [-14, 8],
+          [15, -6],
+          [0, -30],
+          [30, 20],
+        ])
+          for (let k = 0; k < 3; k++) {
+            /** @type {HTMLButtonElement} */ (turn).click();
+            sqStand(x, z);
+            for (let i = 0; i < 3; i++) sqFrame(0.2); // (the camera comes along)
+            sqFrame(1);
+            out.push({ at: [x, z, k], ...window.bothWays(SQ.sun, SQ.scene, SQ.cam) });
+          }
+        return out;
+      });
+      for (const v of views) {
+        ok(v.seen > 20, 'a picture was drawn at ' + v.at);
+        ok(v.copies > 20, `${v.copies} trees, lamps and stalls compared`);
+        ok(v.off === 0, `${v.off} dots differ at ${v.at}`);
+      }
+      const sum = k => views.reduce((n, v) => n + v[k], 0);
+      ok(sum('now') < sum('all') * 0.6, `${sum('now')} triangles of ${sum('all')}: little saved`);
+    }),
+};

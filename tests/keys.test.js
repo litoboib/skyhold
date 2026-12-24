@@ -24,7 +24,7 @@ module.exports = {
         draw();
       });
       await inStreets(page);
-      // Open ground to the east and the north (js/stonebridge.js).
+      // Open ground to the east and the north (js/stonebridgeblock.js).
       await page.evaluate(() => {
         SQ.x = -8;
         SQ.z = 8;

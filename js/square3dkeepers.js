@@ -1,0 +1,111 @@
+// The shopkeepers of Stonebridge: who stands in which building, and how they greet your champion.
+
+import { SET } from './settings.js';
+import { PLACES } from './stonebridgeplaces.js';
+import { heightAt } from './stonebridgeground.js';
+import { shadeBody } from './shade3d.js';
+import { placeMatrix } from './square3dplaces.js';
+import { SQ } from './square3d.js';
+
+// The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
+// stand in, where in it (across and along its open front, as parts of its half-width and
+// half-depth: 0, 0 is its middle, 0, 1 its front edge), the animation they stand with and the one
+// they greet with when your champion comes within greet units; their post (title), what they say
+// when you talk to them (line) and what they call out as you pass (says), by their keys in
+// js/text.js. name: a personal name's key, once the owner has chosen one.
+/** @type {{ model: string, brightness?: number, at: string, spot: number[], idle: string,
+ *   hello: string, greet: number, name?: string, title: string, line: string, says: string }[]} */
+export const KEEPERS = [
+  {
+    model: 'npc-guild-master',
+    title: 'sq.title.guild',
+    line: 'sq.keeper.guild',
+    says: 'sq.call.guild',
+    brightness: 2.25,
+    at: 'explorers-guild',
+    spot: [-0.44, 1.13],
+    idle: 'idle',
+    hello: 'agree',
+    greet: 4,
+  },
+  {
+    model: 'npc-blacksmith',
+    title: 'sq.title.smith',
+    line: 'sq.keeper.smith',
+    says: 'sq.call.smith',
+    at: 'blacksmith',
+    spot: [-0.3, 0.72],
+    idle: 'idle',
+    hello: 'agree',
+    greet: 4,
+  },
+];
+// A shopkeeper in their building, facing out of its front, as tall as your champion.
+export function sqKeeper(
+  /** @type {typeof KEEPERS[number]} */ k,
+  /** @type {any} */ g,
+  /** @type {number[]} */ place,
+) {
+  const m = placeMatrix(place),
+    box = PLACES.models[k.at].box,
+    local = new THREE.Vector3(
+      (box[0] + box[3]) / 2 + ((box[3] - box[0]) / 2) * k.spot[0],
+      0,
+      (box[2] + box[5]) / 2 + ((box[5] - box[2]) / 2) * k.spot[1],
+    ).applyMatrix4(m),
+    front = new THREE.Vector3(0, 0, 1).transformDirection(m),
+    o = g.scene;
+  o.traverse((/** @type {any} */ p) => {
+    if (!p.isMesh) return;
+    p.material = new THREE.MeshLambertMaterial({ map: p.material.map });
+    p.material.color.setScalar(k.brightness ?? 1);
+    p.castShadow = p.receiveShadow = true;
+    p.frustumCulled = false;
+  });
+  o.updateMatrixWorld(true);
+  const own = new THREE.Box3().setFromObject(o),
+    tall = new THREE.Box3().setFromObject(SQ.fig ? SQ.fig.g : o),
+    h = tall.isEmpty() ? 1.75 : tall.max.y - tall.min.y,
+    holder = new THREE.Group();
+  o.scale.setScalar(h / (own.max.y - own.min.y || 1));
+  o.position.y = -own.min.y * o.scale.y;
+  holder.add(o);
+  holder.position.set(local.x, heightAt(local.x, local.z), local.z);
+  holder.rotation.y = Math.atan2(front.x, front.z);
+  SQ.scene.add(holder);
+  shadeBody(holder);
+  const mixer = new THREE.AnimationMixer(o),
+    clip = (/** @type {string} */ n) =>
+      g.animations.find((/** @type {any} */ a) => a.name === n) || g.animations[0],
+    act = {
+      idle: g.animations.length ? mixer.clipAction(clip(k.idle)) : null,
+      hello: g.animations.length ? mixer.clipAction(clip(k.hello)) : null,
+    };
+  if (act.idle) act.idle.play();
+  if (act.hello) {
+    act.hello.setLoop(THREE.LoopOnce, 1);
+    act.hello.clampWhenFinished = false;
+    // Back to standing once the greeting is done.
+    mixer.addEventListener('finished', () => {
+      if (act.idle) act.idle.reset().fadeIn(0.3).play();
+      if (act.hello) act.hello.fadeOut(0.3);
+    });
+  }
+  SQ.keepers.push({ k, holder, mixer, act, near: false });
+}
+/** The shopkeeper who speaks for place q (js/townwalk.js): one standing in its building, if it is whole. */
+export const keeperOf = (/** @type {any} */ q) =>
+  (q?.model && !(q.p && q.p.hp <= 0) && SQ.keepers.find(p => p.k.at === q.model)) || null;
+// Each shopkeeper stands; one greets your champion as they come up to the shop.
+export function sqKeepers(/** @type {number} */ dt) {
+  for (const p of SQ.keepers) {
+    const near =
+      Math.hypot(p.holder.position.x - SQ.x, p.holder.position.z - SQ.z) < p.k.greet + 0.5;
+    if (near && !p.near && p.act.hello && p.act.idle) {
+      p.act.hello.reset().fadeIn(0.3).play();
+      p.act.idle.fadeOut(0.3);
+    }
+    p.near = near;
+    if (SET.anim !== false) p.mixer.update(dt);
+  }
+}
