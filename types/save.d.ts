@@ -416,6 +416,8 @@ interface Save {
   fallen?: ({ n: string; r: string; who?: Remembered } & Death)[];
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
   slain?: ({ n: string } & Death)[];
+  /** skills an upgrade swapped, until the player is told (js/relearn.js) */
+  relearned?: { n: string; was: string; now?: string }[];
   legendNew?: boolean;
   /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;

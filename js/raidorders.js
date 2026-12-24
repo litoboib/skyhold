@@ -35,6 +35,7 @@ import {
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { roundShield } from './goblintricks.js';
 import { aimRing, castAt } from './aim.js';
+import { classRing, classWhy } from './classskills.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -159,6 +160,8 @@ export function raidDpsRing(u, k) {
   const reach = u.beh === 'melee' ? 34 : RAID.shootRange,
     col = '#ff8a5a';
   if (k.type === 'cleave') return { r: k.range, col };
+  const own = classRing(u, k);
+  if (own) return { ...own, ...aimRing(k) };
   if (k.type === 'volley' || k.aim) return { r: reach, area: k.range, col, ...aimRing(k) };
   if (k.type === 'bleed') return { r: reach, col };
   if (k.type === 'step') return { r: 320, col: '#b69cff' };
@@ -339,7 +342,7 @@ export function raidCast(u, id, dir, to, at) {
       k: () => runToBash(u) || raidBash(u, true),
       s: () => raidSupportCast(u, aggro),
     }[id[0]]();
-  return ok ? '' : t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
+  return ok ? '' : classWhy(id) || t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
 }
 
 // Why champion u cannot cast ability a now ('' if they can; null if the battle is over).

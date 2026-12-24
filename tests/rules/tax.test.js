@@ -1204,14 +1204,19 @@ module.exports = {
   },
   'whatever is played, nobody goes unwarned, pays twice, gets away or comes back': async () => {
     const all = {};
-    for (let i = 1; i <= (MORE || 8); i++)
-      await withGame({ seed: 'any' + i }, async game => {
-        await game.found(3);
-        await game.evaluate(clock);
-        const { wrong, ...did } = await game.evaluate(play, 100);
-        eq(wrong, [], `game ${i} (seed any${i})`);
-        for (const k in did) all[k] = (all[k] || 0) + did[k];
-      });
+    // (Twenty games, for the rarer things too: how often each comes up is up to the dice.)
+    const games = Array.from({ length: MORE || 20 }, (_, i) => i + 1);
+    const playOn = async () => {
+      for (let i; (i = games.shift());)
+        await withGame({ seed: 'any' + i }, async game => {
+          await game.found(3);
+          await game.evaluate(clock);
+          const { wrong, ...did } = await game.evaluate(play, 100);
+          eq(wrong, [], `game ${i} (seed any${i})`);
+          for (const k in did) all[k] = (all[k] || 0) + did[k];
+        });
+    };
+    await Promise.all([playOn(), playOn(), playOn(), playOn()]);
     if (MORE) console.log('   ', JSON.stringify(all));
     for (const k in all) ok(all[k] > 3, `too few: ${k} ${all[k]}`);
   },

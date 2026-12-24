@@ -1,3 +1,4 @@
+import { CLASS_SKILLS } from './classtables.js';
 // Skill data: role skills, support (enhancer and sabotager) skills, healer skills, damage dealer
 // skills and mage spells.
 export const SKILLS = {
@@ -59,6 +60,8 @@ export const BUFF_ICON = {
 //   hot:     heal over time; heals one ally every second for `dur` seconds
 //   cast:    stands still for `cast` seconds, then heals one ally for a large amount
 //   group:   heals every ally within `range` of the healer
+//   cleanse: takes one ailment (AILMENTS in js/monsters.js) off one ally
+// now: a heal over time that also heals this much at once.
 // pow scales the healer's base heal (RAID.healBase + attack x RAID.healAtk).
 // mp: mana cost. cd: seconds before the same spell can be used again.
 // range: how far the healer can reach an ally; for group heals, the radius around the healer.
@@ -102,10 +105,11 @@ export const HEAL_SKILLS = {
     buff: 'heal-over-time',
     mp: 32,
     cd: 8,
+    now: 0.4,
     pow: 0.22,
     dur: 12,
     range: 280,
-    d: 'A long-lasting bloom that heals every second for 12 seconds.',
+    d: 'Heals a little at once, then every second for 12 seconds.',
   },
   grace: {
     n: 'Sunlit Grace',
@@ -113,9 +117,9 @@ export const HEAL_SKILLS = {
     mp: 35,
     cd: 5,
     pow: 3,
-    cast: 2.5,
+    cast: 1.8,
     range: 340,
-    d: 'A 2.5-second prayer that heals one ally for a large amount.',
+    d: 'A 1.8-second prayer that heals one ally for a large amount.',
   },
   radiance: {
     n: 'Dawnbreak Radiance',
@@ -123,16 +127,16 @@ export const HEAL_SKILLS = {
     mp: 55,
     cd: 12,
     pow: 5.5,
-    cast: 4,
+    cast: 3,
     range: 380,
-    d: 'A 4-second invocation that can save an ally from the brink.',
+    d: 'A 3-second invocation that can save an ally from the brink.',
   },
   chorus: {
     n: 'Choir of Dawn',
     type: 'group',
     mp: 45,
     cd: 10,
-    pow: 0.8,
+    pow: 1,
     range: 220,
     d: 'Heals every ally nearby.',
   },
@@ -141,15 +145,24 @@ export const HEAL_SKILLS = {
     type: 'group',
     mp: 28,
     cd: 6,
-    pow: 0.45,
+    pow: 0.65,
     range: 160,
     d: 'A soft wave that heals allies close by.',
+  },
+  cleanse: {
+    n: 'Cleanse',
+    type: 'cleanse',
+    mp: 15,
+    cd: 8,
+    range: 260,
+    d: 'Takes one bleed, poison, chill or weakness off an ally.',
   },
 };
 // How many healer spells a healer knows, by star tier (index = stars).
 export const HEAL_LEARN = [0, 2, 3, 3, 4, 4, 5];
-// Damage dealer skills, randomized per champion (DPS_LEARN per star tier). `for` says who can
-// learn it: melee (Brawlers, Assassins) and/or ranged (Archers, Mages, Necromancers).
+// Damage dealer skills, randomized per champion (DPS_LEARN per star tier). `for`: the classes that
+// can learn it (also: melee for Brawlers and Assassins, ranged for the rest). More of them, one
+// class at a time: js/classtables.js.
 // To add a skill, add a row using one of the existing types:
 //   bleed:  hits one goblin and makes it bleed, taking pow x attack every second for `dur` seconds
 //   cleave: hits every goblin within `range` of the champion for pow x attack (melee)
@@ -158,17 +171,17 @@ export const DPS_SKILLS = {
   bleed: {
     n: 'Bleed',
     type: 'bleed',
-    for: ['melee', 'ranged'],
+    for: ['Assassin'],
     mp: 25,
     cd: 7,
     pow: 0.5,
     dur: 6,
-    d: 'Opens a wound that deals damage every second for 6 seconds.',
+    d: 'Opens a wound that bleeds for 6 seconds. Their next blow on it is a sure critical.',
   },
   cleave: {
     n: 'Cleave',
     type: 'cleave',
-    for: ['melee'],
+    for: ['Brawler'],
     mp: 30,
     cd: 6,
     pow: 1,
@@ -177,18 +190,19 @@ export const DPS_SKILLS = {
   },
   whirl: {
     n: 'Whirlwind',
-    type: 'cleave',
-    for: ['melee'],
+    type: 'spin',
+    for: ['Brawler'],
     mp: 45,
-    cd: 10,
-    pow: 1.3,
+    cd: 12,
+    pow: 0.6,
     range: 70,
-    d: 'Spins through a crowd, hitting everything around.',
+    dur: 3,
+    d: 'Spins for 3 seconds while walking, hitting everything around.',
   },
   volley: {
     n: 'Volley',
     type: 'volley',
-    for: ['ranged'],
+    for: ['Archer'],
     mp: 40,
     cd: 10,
     pow: 1.4,
@@ -198,14 +212,15 @@ export const DPS_SKILLS = {
   },
   barrage: {
     n: 'Barrage',
-    type: 'volley',
-    for: ['ranged'],
+    type: 'rain',
+    for: ['Archer'],
     mp: 55,
     cd: 14,
-    pow: 2,
+    pow: 0.6,
     range: 80,
-    aim: true,
-    d: 'A heavy storm of shots on a wide area.',
+    aim: 'ground',
+    dur: 4,
+    d: 'Arrows rain on one spot for 4 seconds. Best on monsters that cannot run.',
   },
 };
 // aim: true on any skill or spell that hits `range` round its target: its button can be held and slid
@@ -247,6 +262,7 @@ Object.assign(DPS_SKILLS, {
     d: 'Splits off a shadow twin with half their strength. It fights for 10 seconds and draws monsters away.',
   },
 });
+Object.assign(DPS_SKILLS, CLASS_SKILLS);
 // How many damage skills a damage dealer knows, by star tier (index = stars).
 export const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
 // Mage spells, one path per element. A mage walks their own element's path: each spell
@@ -257,6 +273,11 @@ export const DPS_LEARN = [0, 1, 2, 2, 3, 3, 4];
 //   volley: hits every goblin within `range` of the target for pow x attack
 //   slow:   like volley, and slows the goblins hit for `dur` seconds
 //   chain:  hits the target, then jumps to `jumps` more goblins nearby
+// And one thing only their element does (js/classskills.js):
+//   ground (fire):  the ground burns for `dur` seconds, taking pow x attack every second
+//   daze (earth):   seconds everyone hit stands dazed (never a boss)
+//   push, pull (wind): how far those hit are blown away, or drawn together
+//   (water slows, lightning jumps)
 export const MAGE_SPELLS = {
   fire: [
     {
@@ -278,7 +299,8 @@ export const MAGE_SPELLS = {
       pow: 1.6,
       range: 60,
       aim: true,
-      d: 'Explodes on a group of monsters.',
+      ground: { pow: 0.3, dur: 3 },
+      d: 'Explodes on a group of monsters and leaves the ground burning for 3 seconds.',
     },
     {
       n: 'Inferno',
@@ -338,19 +360,20 @@ export const MAGE_SPELLS = {
       cd: 6,
       pow: 1.5,
       range: 25,
-      d: 'A spike of rock hits a monster and any beside it.',
+      daze: 0.5,
+      d: 'A spike of rock hits a monster and any beside it, and dazes them for a moment.',
     },
     {
       n: 'Quake',
-      type: 'slow',
+      type: 'volley',
       lv: 20,
       mp: 45,
       cd: 11,
       pow: 1.2,
       range: 75,
       aim: true,
-      dur: 4,
-      d: 'Shakes the ground, hurting and slowing monsters.',
+      daze: 0.8,
+      d: 'Shakes the ground: monsters are hurt and stand dazed for a moment.',
     },
     {
       n: 'Landslide',
@@ -373,19 +396,20 @@ export const MAGE_SPELLS = {
       cd: 5,
       pow: 0.9,
       jumps: 2,
-      d: 'A cutting gust that strikes up to 3 monsters.',
+      push: 40,
+      d: 'A cutting gust that strikes up to 3 monsters and blows them back.',
     },
     {
       n: 'Cyclone',
-      type: 'slow',
+      type: 'volley',
       lv: 20,
       mp: 40,
       cd: 10,
       pow: 1,
       range: 80,
       aim: true,
-      dur: 5,
-      d: 'A whirlwind that buffets and slows a group.',
+      pull: 60,
+      d: 'A whirlwind that buffets a group and pulls it together.',
     },
     {
       n: 'Tempest',

@@ -11,6 +11,7 @@ import { arcMul } from './town.js';
 import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
 import { delveShown } from './delve.js';
+import { ailing, classSkill, cleanse, spellGround, spellTouch } from './classskills.js';
 import { breakCast, castingNear, raidBash } from './raidcasts.js';
 import { aimedAt, inArea } from './aim.js';
 import {
@@ -72,6 +73,7 @@ export function raidDps(u, aggro, only) {
         next: 1,
         from: u,
       });
+      g.gash = u;
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.4, col: '#b3122a', as: 'rend' });
     } else if (k.type === 'vanish') {
       const hunters = aggro.filter(g => g.tgt === u);
@@ -123,7 +125,7 @@ export function raidDps(u, aggro, only) {
         if (rdist(g, u) < 150 && rand() < 0.5) g.threat.set(R.clones[R.clones.length - 1], 30);
       });
       R.fx.push({ k: 'puff', x: u.x + 16, y: u.y + 6, t: 0.5 });
-    } else continue;
+    } else if (!classSkill(u, k, aggro, force)) continue;
     u.mp -= k.mp;
     u.hcd[k.id] = k.cd;
     u.scd = 1;
@@ -142,7 +144,8 @@ export function raidLand() {
   const due = (R.landing || []).filter(l => l.at <= R.t);
   if (!due.length) return;
   R.landing = R.landing.filter(l => l.at > R.t);
-  for (const { u, g, dmg, dot, slow, breaks, mark } of due) {
+  for (const { u, g, dmg, dot, slow, breaks, touch, mark, ground } of due) {
+    if (ground) spellGround(u, ground, g);
     // (The mark on the ground shows even where every monster dodged.)
     if (mark) R.fx.push({ k: 'ring', x: g.x, y: g.y, t: 0.45, as: 'spell', ...mark });
     else if (!g.dead) {
@@ -151,6 +154,7 @@ export function raidLand() {
       if (dot) g.dots = (g.dots || []).concat(dot);
       if (slow) g.slow = Math.max(g.slow, slow);
       if (breaks) breakCast(g);
+      if (touch) spellTouch(u, touch[0], g, touch[1]);
     }
   }
 }
@@ -160,8 +164,12 @@ export function raidMage(u, aggro, only) {
   const force = !!only;
   const el = u.c.el,
     em = g => (el ? elMul(el, g.family || R.mon) : 1) * raidBuffMul() * arcMul(u.c);
+  // By themselves they keep back the mana to Blink out of trouble.
+  const kept = !force && u.c.dskills?.includes('blink') ? DPS_SKILLS.blink.mp : 0;
   const ready = magePath(u.c)
-    .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
+    .filter(
+      sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp + kept,
+    )
     .reverse();
   // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own. One that
   // does not is hurt as the bolt reaches it (raidLand); more: what else the spell leaves on it.
@@ -203,7 +211,9 @@ export function raidMage(u, aggro, only) {
         },
       });
     } else if (sp.type === 'volley' || sp.type === 'slow') {
-      group.forEach(o => hit(o, sp.pow, sp.type === 'slow' ? { slow: sp.dur } : {}));
+      group.forEach(o =>
+        hit(o, sp.pow, { touch: [sp, g], ...(sp.type === 'slow' ? { slow: sp.dur } : {}) }),
+      );
     } else if (sp.type === 'chain') {
       const hitList = [g];
       let cur = g;
@@ -218,12 +228,14 @@ export function raidMage(u, aggro, only) {
         R.fx.push({ k: 'bolt', x: cur.x, y: cur.y, x2: nx.x, y2: nx.y, t: 0.25, col });
         cur = nx;
       }
-      hitList.forEach(o => hit(o, sp.pow, { breaks: sp.breaks }));
+      hitList.forEach(o => hit(o, sp.pow, { breaks: sp.breaks, touch: [sp, g] }));
     } else continue;
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col });
     (R.landing ||= []).push({
       at: R.t + SPELL_LANDS,
+      u,
       g,
+      ground: sp,
       mark: { r: Math.max(20, sp.range || 20), col, el },
     });
     u.mp -= sp.mp;
@@ -258,7 +270,8 @@ function raidSupport(u, aggro) {
   return true;
 }
 export function raidSkill(u, aggro) {
-  if (u.c.role === 'damage') return (u.c.cls === 'Mage' && raidMage(u, aggro)) || raidDps(u, aggro);
+  // (A mage's own two skills are a way out of trouble: they come before the spells.)
+  if (u.c.role === 'damage') return raidDps(u, aggro) || (u.c.cls === 'Mage' && raidMage(u, aggro));
   // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
   if (u.beh === 'tank') return raidWall(u) || raidBash(u) || raidTaunt(u, aggro);
   if (u.c.role === 'enhancer' || u.c.role === 'sabotager') return raidSupportCast(u, aggro);
@@ -416,10 +429,13 @@ export function raidHeal(u, alive, aggro, only) {
   }
   if (!k && li && pct(li) < H.instant) [k, tgt] = [ins, li];
   if (!k && lc && pct(lc) < H.instant && safe) [k, tgt] = [cst, lc];
+  const cure = of('cleanse'),
+    sick = cure && inReach(cure).find(ailing);
+  if (!k && sick) [k, tgt] = [cure, sick];
   // The player picked the spell: it goes to whoever in its reach is most hurt.
   if (only) {
     k = ready.find(x => x.id === only);
-    tgt = lowIn(k);
+    tgt = k?.type === 'cleanse' ? sick : lowIn(k);
     if (!k || (!tgt && k.type !== 'group')) return false;
   }
   if (!k) return false;
@@ -432,11 +448,13 @@ export function raidHeal(u, alive, aggro, only) {
   R.casts = R.casts || {};
   R.casts[k.type] = (R.casts[k.type] || 0) + 1;
   if (k.type === 'instant') raidHealUnit(u, tgt, base * k.pow);
+  else if (k.type === 'cleanse') cleanse(tgt);
   else if (k.type === 'cast') {
     u.cast = { tgt, amt: base * k.pow, left: k.cast, n: k.n, full: k.cast };
     u.tag = t('raid.tag.casting', { skill: k.n });
     u.tagT = k.cast;
   } else if (k.type === 'hot') {
+    if (k.now) raidHealUnit(u, tgt, base * k.now, true);
     tgt.hots = (tgt.hots || []).concat({
       id: k.id,
       amt: base * k.pow,

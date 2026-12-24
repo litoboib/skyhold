@@ -311,8 +311,12 @@ cost nothing in speed; they are there so everything has one place to find and ba
 
 - `SKILLS`, `DESC`: role skills; `SUPPORT`: what enhancer and sabotager skills do in battle
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
-- `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
-- `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
+- `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills. Each class learns its own (`for`); the Shoulder
+  Charge, Grit, Finish, Pinning Arrow, Long Shot, Blink, Repel, Raise, Bone Burst, Grave Hands and
+  Wither Touch are in `js/classtables.js` (`CLASS_SKILLS`), what they do in `js/classskills.js`
+- `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path. One thing only each does:
+  fire leaves the ground burning (`ground`), water slows, earth dazes (`daze`), wind moves monsters
+  (`push`, `pull`), lightning jumps
 
 **`js/gear.js`**: equipment and items (the rules are in `js/inventory.js`)
 
@@ -520,7 +524,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   before. A skill can be aimed when its row in `js/skills.js` says `aim: true` (it needs a monster in
   the area) or `aim: 'ground'` (open ground will do); its code asks `aimedAt(u)` for the spot. Today:
   Volley, Barrage, and the mages' Fireball, Inferno, Tidal Crash, Maelstrom, Quake, Landslide,
-  Cyclone and Thunderstorm. Sliding on the big attack button aims nothing.
+  Cyclone and Thunderstorm, and the Necromancer’s Grave Hands. Sliding on the big attack button aims nothing.
 - **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
   awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
   `GATHER.time` (5) seconds; a second tap lets them go.
@@ -1035,6 +1039,12 @@ js/                 Game code, loaded in this order. Data and rules files never 
   castmarks.js      How casts, dazes, a chant's fury and the powder goblin's keg look
   restview.js       The Rest button, and champions sitting down
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
+  classskills.js    Rules: each class's own skills, what one element alone does, the necromancer's dead, Cleanse
+  classtables.js    Data: the numbers of those skills
+  classskillsfx.js  How they look (marks on the ground, what flies over it) and sound, in both views
+  classskillart.js  Their pictures
+  relearn.js        Rules: which skills a class can learn; an old save's champions trade, once, a skill that
+                    left their class
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects

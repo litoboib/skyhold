@@ -2,6 +2,7 @@
 import { on } from './hooks.js';
 import { t } from './text.js';
 import { JSK } from './buildings.js';
+import { DPS_SKILLS } from './skills.js';
 import { RUN, S, allC, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
 import { UI, applyText, byId, turnShown } from './dom.js';
 import { applyAnimSetting } from './anim.js';
@@ -123,6 +124,19 @@ function tellFallen(names) {
   if (names.length) lobbyNote(t('save.fell', { names: names.join(', ') }));
 }
 tellFallen(buryLeft());
+// Skills that moved between the classes (js/relearn.js): told once.
+if (S.relearned) {
+  const of = (/** @type {string} */ id) => DPS_SKILLS[id]?.n || id;
+  const list = S.relearned.map(({ n, was, now }) =>
+    t(now ? 'save.relearned.one' : 'save.relearned.gone', {
+      name: n,
+      was: of(was),
+      now: now ? of(now) : '',
+    }),
+  );
+  lobbyNote(t('save.relearned', { list: list.join('; ') }));
+  delete S.relearned;
+}
 S.report = S.report || '';
 S.clearedAt = S.clearedAt || (S.champs.length ? worldNow() : 0);
 byId('tt').onclick = () => {
