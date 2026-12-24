@@ -685,16 +685,27 @@
       // centre, each as wide as its model, in the order the pattern gives (a little bigger or
       // smaller each time). Grey boxes of the same size stand in until the models arrive. far: use
       // the lighter copies (A and B only).
-      function modelRow(r, depth, pattern, skip = () => false, far = false) {
+      // An old street was built house by house: each stands a little off the line (LOOSE, in turn:
+      // degrees it is turned, how far it is set back, the gap after it). Some share a wall, some
+      // leave a yard. back: which way there is room to stand back (1 out from the square, -1 in).
+      const LOOSE = [
+        [3, 0.1, 0.12], [-5, 0.65, 1.1], [2, 0.35, 0.15], [6, 0, 0.7], [-2, 0.85, 0.2],
+        [-6, 0.2, 1.3], [4, 0.55, 0.1], [-3, 0, 0.35], [5, 0.75, 0.9], [-4, 0.3, 0.15],
+        [1, 0.5, 0.6],
+      ];
+      function modelRow(r, depth, pattern, skip = () => false, far = false, back = 1) {
         const front = r - depth / 2;
         const fit = (kind, deg, i) => {
           const K = HOUSE_KINDS[kind],
+            [lean, off, gap] = LOOSE[(i * 4 + Math.round(r)) % LOOSE.length],
             k = (K.height / K.size[2]) * (0.95 + ((i * 37) % 10) / 100),
             w = K.size[0] * k,
             d = K.size[1] * k,
-            span = ((w + 0.5) / (Math.PI * 2 * front)) * 360,
+            // (a wide house turns less: its corners reach further)
+            tilt = ((kind === 'B' ? lean / 2 : lean) * Math.PI) / 180,
+            span = ((w + gap + d * Math.abs(Math.sin(tilt))) / (Math.PI * 2 * front)) * 360,
             mid = deg + span / 2,
-            rc = front + d / 2;
+            rc = front + d / 2 + off * back;
           if (
             deg + span > 360 ||
             streetNear(mid, rc, w) ||
@@ -702,7 +713,7 @@
             skip(mid)
           )
             return null;
-          return { kind, k, w, d, span, mid, rc };
+          return { kind, k, w, d, span, mid, rc, tilt };
         };
         for (let deg = 0, i = 0; deg < 360;) {
           // The planned kind, or a narrower one if that will not fit before the next street.
@@ -714,9 +725,9 @@
             deg += 1;
             continue;
           }
-          const { kind, k, w, d, span, mid, rc } = h;
+          const { kind, k, w, d, span, mid, rc, tilt } = h;
           const [x, z] = at(mid, rc),
-            turn = inward(mid);
+            turn = inward(mid) + tilt;
           houseStandIns.push(house(w, d, 2, x, z, turn, GREY.stone, false));
           (far ? farSpots : houseSpots)[kind].push([x, z, turn + (HOUSE_KINDS[kind].turn || 0), k]);
           deg += span;
@@ -814,7 +825,9 @@
         L.ring - L.street / 2 - 2.6,
         4.2,
         'BAECABEA',
-        deg => nearLandmark(deg, 133, 153) || nearLandmark(deg, 213, 223) || nearLandmark(deg, 243, 273),
+        deg => nearLandmark(deg, 127, 154) || nearLandmark(deg, 206, 223) || nearLandmark(deg, 243, 273),
+        false,
+        -0.4, // (their backs are to the ring road, with little room behind the inner yards)
       );
       // The Inn Quarter (7 on the map) lies south-south-east, between the ring road and the wall:
       // a small yard with the inn behind it (built further down), so the rows leave room.
@@ -1164,8 +1177,8 @@
         PROPS[kind].spots.push([x, z, turn, size, y]);
 
       // Trees in round planters, and benches facing the fountain, on the quiet west side.
-      for (const deg of [200, 245, 300, 335]) {
-        const [x, z] = at(deg, L.square - 5.5);
+      for (const [deg, r] of [[204, 14.9], [241, 14.9], [298, 15.3], [332, 14.1]]) {
+        const [x, z] = at(deg, r);
         cyl(1.3, 0.55, x, z, 0x8b867c, 0, 16);
         PROPS.treeSquare.standIns.push(cyl(0.25, 2.6, x, z, 0x5e5246, 0.55, 8));
         const crown = new THREE.Mesh(new THREE.SphereGeometry(2, 12, 9), mat(0x6f7a62));
@@ -1175,18 +1188,27 @@
         PROPS.treeSquare.standIns.push(crown);
         prop('treeSquare', x, z, deg, undefined, 0.45);
       }
-      for (const deg of [222, 268, 318, 0, 180]) {
-        const [x, z] = at(deg, 8.5);
-        PROPS.bench.standIns.push(box(1.8, 0.45, 0.55, x, z, 0x7a7266, 0, facing(deg)));
-        prop('bench', x, z, inward(deg));
+      // (two share the shade of the western tree, one is by the Tavern's; two are by the water)
+      for (const [deg, r, lean] of [[234, 11.4, 0.2], [250, 11.2, -0.25], [305, 12.4, 0.3], [9, 8.6, -0.1], [187, 8.2, 0.12]]) {
+        const [x, z] = at(deg, r);
+        PROPS.bench.standIns.push(box(1.8, 0.45, 0.55, x, z, 0x7a7266, 0, facing(deg) + lean));
+        prop('bench', x, z, inward(deg) + lean);
       }
-      // Tall narrow cypresses in pairs where each street leaves the square, on the ring-road
-      // side, and dead trees outside the three town gates.
-      for (const st of L.streets)
-        for (const side of [-1, 1]) {
-          const r = L.ring - L.street / 2 - 1.2;
-          prop('cypress', ...at(st.deg + side * ((L.street / 2 + 1.1) / r) * (180 / Math.PI), r));
-        }
+      // Tall narrow cypresses where the houses leave a yard, in twos and threes or one alone, and
+      // dead trees outside the three town gates. Each [x, z, turn, height].
+      for (const [x, z, turn, tall] of [
+        [41.4, -20.5, 0.9, 7.3], [43, -18, 1.8, 6.7], // by the Church Stair
+        [49.4, 3.5, 0.8, 7.3], // on the way to the River Gate
+        [-39, 29.5, 4.6, 7.2], // behind the houses south of the West Gate street
+        [-33.9, 11.5, 0.6, 6.6], // the forge yard
+        [13.4, -21, 4.7, 7], [-2.5, -34, 4.1, 7.1], // the terrace
+        [-27, -8, 3, 6.8], [-26.4, -10, 0.9, 7.2], // behind the Tavern
+        [-33, 21.5, 5.4, 6.6], // off the lane south of the smithy
+        [33.5, 34.8, 0.3, 6.7], [32, 34.4, 4.5, 6.8], // below the bank
+        [-18.6, 33.4, 2.2, 6.9], // the gap on Mill Lane
+        [-43.5, -10.5, 1.8, 6.6], // by the Explorers' Guild
+      ])
+        prop('cypress', x, z, turn, tall);
       // Crates, hay and a cart waiting on the river quay by the bridge.
       prop('crates', ...at(83, QUAY.quay + 3.5), 0.4);
       prop('crates', ...at(84.3, QUAY.quay + 4.8), 1.3, 1.1);
