@@ -570,7 +570,7 @@ module.exports = {
         'the big button orders an attack',
       );
       eq(
-        await page.locator('#rwheel [data-ra]').count(),
+        await page.locator('#rwheel > [data-ra]').count(),
         await page.evaluate(() => Math.min(4, raidAbilities(R.lead).length)),
         'up to four abilities on the wheel',
       );
