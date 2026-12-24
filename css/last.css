@@ -8,6 +8,10 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* (What the canvas says, js/keys.js, comes last on the page: it must not make the page longer.) */
+#cvsay {
+  top: 0;
+}
 
 /* Small round buttons keep their look but take taps from a finger-sized area around them. */
 .x::before,
@@ -405,16 +409,8 @@ body {
   inset: var(--st) var(--sr) var(--sb) var(--sl);
   box-shadow: 0 0 0 80px #15110e;
 }
-/* The lobby sideways: the island floats on the right, the guide and the Town button on the left,
-   the menu along the bottom. */
-#lobby .lart {
-  left: auto;
-  right: 3%;
-  top: 48px;
-  width: auto;
-  height: calc(100% - 128px);
-  max-width: 50%;
-}
+/* The lobby sideways: the name on the right over the town, the guide and the Town button on the
+   left, the menu along the bottom. */
 #lobby .lfairy {
   right: auto;
   width: min(48%, 420px);
@@ -423,6 +419,9 @@ body {
 }
 #lobby .lb {
   width: min(48%, 320px);
+}
+#lobby .lfairy .fi {
+  margin-top: 3px; /* clear of the line above with larger text */
 }
 /* Word about the saved town comes before the guide's tips, which have no room beside it. */
 #lobby .lnote:not([hidden]) ~ .lfairy {
@@ -455,9 +454,6 @@ body {
   #lobby #lsay {
     font-size: calc(13px * var(--ts, 1));
     padding: 7px 10px;
-  }
-  #lobby .lart {
-    max-width: 38%;
   }
   #lobby .lb {
     bottom: 76px;

@@ -53,22 +53,95 @@
   color: #5a3a10;
   z-index: 3;
 }
+/* The backdrop: Stonebridge at dusk (the picture is in index.html), with mist drifting over it. */
 .lart {
   position: absolute;
-  left: 4%;
-  top: 14%;
-  width: 92%;
-  animation: isle 5s ease-in-out infinite;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-@keyframes isle {
-  50% {
-    transform: translateY(-8px);
+.lmist {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 40px;
+  height: 34%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lmist::before {
+  content: '';
+  position: absolute;
+  inset: 0 -30%;
+  background:
+    radial-gradient(closest-side, #a9c3d055, #a9c3d000) 0 60% / 46% 80% no-repeat,
+    radial-gradient(closest-side, #8fb0c24d, #8fb0c200) 52% 90% / 60% 70% no-repeat,
+    radial-gradient(closest-side, #a9c3d040, #a9c3d000) 100% 40% / 40% 70% no-repeat;
+  animation: lmist 46s ease-in-out infinite alternate;
+}
+.lmist.two {
+  bottom: 20px;
+}
+.lmist.two::before {
+  animation-duration: 71s;
+  animation-direction: alternate-reverse;
+}
+@keyframes lmist {
+  from {
+    transform: translateX(-9%);
+  }
+  to {
+    transform: translateX(9%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lart {
+  .lmist::before {
     animation: none;
   }
+}
+/* The game's name in gilded letters, over a thin gold rule, under the stores. */
+#brand {
+  position: absolute;
+  top: 62px;
+  right: 2%;
+  width: 38%;
+  text-align: center;
+  font:
+    400 clamp(38px, 7vw, 84px) / 1.1 'MedievalSharp',
+    Georgia,
+    serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#brand b {
+  font-weight: 400;
+  color: transparent;
+  background: linear-gradient(#fff4cf 12%, #eec36a 42%, #a5672a 56%, #f3d08a 70%, #8a5520 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 2px 0 #24120a) drop-shadow(0 4px 8px #000c);
+}
+#brand::after {
+  content: '';
+  display: block;
+  height: 2px;
+  margin: 4px 8% 0;
+  background: linear-gradient(90deg, #d9a85000, #f0cd86 50%, #d9a85000);
+}
+/* Word about the saved town goes right across the screen: the name fits between it and the stores,
+   or, where only that word shows (body.newer), takes their place. */
+#lobby .lnote:not([hidden]) ~ #brand {
+  top: 53px;
+  font-size: 32px;
+}
+#lobby .lnote:not([hidden]) ~ #brand::after {
+  display: none;
+}
+body.newer #lobby .lnote ~ #brand {
+  top: 8px;
+  font-size: clamp(38px, 7vw, 68px);
 }
 .lfairy {
   position: absolute;
@@ -422,4 +495,57 @@ body.newer :is(#town, #lres, #lbreak, .lfairy, .lnav, #reset) {
 }
 .lb:disabled {
   opacity: 0.6;
+}
+
+/* The title screen's own look: dark stone, bronze and gold (the settings box keeps the game's). */
+#lobby {
+  background: #0d0f1a;
+}
+#lobby #lres {
+  margin-left: auto;
+}
+#lobby :is(.lchip, .lbadge, #lsay) {
+  background: #15111aeb;
+  border-color: #86683a;
+  color: #f3e4c3;
+}
+#lobby .lnote {
+  background: #2e1d0f;
+  color: #ffe3b3;
+}
+#lobby .lb {
+  background: linear-gradient(#93391f, #571a12 60%, #3d100d);
+  border: 2px solid #d8a850;
+  border-radius: 8px;
+  color: #ffedc6;
+  box-shadow:
+    inset 0 0 0 2px #2a0c08,
+    0 4px 18px #000a;
+}
+#lobby .lb span:not(.le) {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-size: 1.2em;
+  line-height: 1.1;
+}
+/* (The Mist button sits right above, with larger text too: js/tripview.js.) */
+#lobby .lb .le {
+  line-height: 1.1;
+}
+#lobby .lb i {
+  background: #ffd257;
+  border-color: #2a0c08;
+}
+#lobby > .lsb {
+  background: linear-gradient(#4a3826, #1d1614);
+  border-color: #c79a4e;
+}
+#lobby .lnav {
+  background: linear-gradient(#2d2322, #120d10);
+  border-top-color: #b48743;
+}
+#lobby .lnav button {
+  color: #f6e3b8;
+}
+#lobby .lnav button + button {
+  border-left: 1px solid #6b51304d;
 }

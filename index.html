@@ -43,30 +43,81 @@
     <div id="lobby">
       <div class="ltop">
         <button id="journal-open" class="lchip" hidden>📖 Journal</button>
-        <div id="brand" class="lchip">🏝️ <b>Skyhold</b></div>
         <div class="lchip" id="lres"></div>
       </div>
       <div class="lbadge" id="lbreak"></div>
       <div class="lnote" id="lnote" role="alert" hidden></div>
-      <svg class="lart" viewBox="0 0 300 250" aria-hidden="true">
-        <ellipse cx="60" cy="40" rx="36" ry="10" fill="#fff" opacity=".7" />
-        <ellipse cx="245" cy="72" rx="42" ry="11" fill="#fff" opacity=".6" />
-        <ellipse cx="215" cy="222" rx="40" ry="9" fill="#fff" opacity=".5" />
-        <path d="M46 134 Q150 124 254 134 L208 218 Q150 248 92 218 Z" fill="#8a6648" />
-        <path d="M112 190 L150 238 L186 192 Z" fill="#6f4f37" />
-        <ellipse cx="150" cy="132" rx="108" ry="26" fill="#79a35f" />
-        <path d="M52 128 a17 17 0 0 1 34 0 z" fill="#5a4bb5" />
-        <circle cx="69" cy="114" r="4" fill="#f3efff" />
-        <rect x="136" y="74" width="28" height="58" fill="#cfc9e0" />
-        <polygon points="132,76 168,76 150,46" fill="#5a4bb5" />
-        <rect x="146" y="96" width="8" height="12" fill="#5a4bb5" />
-        <rect x="96" y="112" width="28" height="20" fill="#e8d9b8" />
-        <polygon points="92,113 128,113 110,98" fill="#b3452f" />
-        <rect x="178" y="114" width="26" height="18" fill="#e8d9b8" />
-        <polygon points="174,115 208,115 191,101" fill="#b3452f" />
-        <ellipse cx="240" cy="112" rx="10" ry="18" fill="#9d90f0" />
-        <ellipse cx="240" cy="112" rx="5" ry="12" fill="#f3efff" opacity=".85" />
+      <svg class="lart" viewBox="0 -8 1000 568" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="la-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#090d1a" />
+            <stop offset=".28" stop-color="#1e2238" />
+            <stop offset=".44" stop-color="#5a3a48" />
+            <stop offset=".6" stop-color="#b5673f" />
+          </linearGradient>
+          <radialGradient id="la-lamp">
+            <stop offset="0" stop-color="#ffd48a" />
+            <stop offset=".18" stop-color="#ff9f3e" stop-opacity=".6" />
+            <stop offset="1" stop-color="#ff8a2a" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="la-rift">
+            <stop offset="0" stop-color="#d9b8ff" stop-opacity=".95" />
+            <stop offset=".25" stop-color="#8f52f0" stop-opacity=".6" />
+            <stop offset="1" stop-color="#5a26c0" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="la-far" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#17142a" />
+            <stop offset="1" stop-color="#33283a" />
+          </linearGradient>
+        </defs>
+        <rect y="-8" width="1000" height="568" fill="url(#la-sky)" />
+        <path
+          d="M0 340 90 282 170 318 280 246 380 312 470 266 560 316 650 262 760 306 880 240 1000 312V560H0Z"
+          fill="#3a3046"
+        />
+        <path
+          d="M640 430V258H672V430ZM633 260 656 200 679 260ZM672 430V286H792V430ZM702 290V222H746V290ZM695 224 724 146 753 224ZM790 430V244H826V430ZM782 246 808 180 834 246ZM884 430V292H908V430ZM878 294 896 246 914 294Z"
+          fill="url(#la-far)"
+        />
+        <path d="M672 284H792" stroke="#1d1930" stroke-width="12" stroke-dasharray="11 8" />
+        <circle cx="858" cy="350" r="120" fill="url(#la-rift)" />
+        <ellipse cx="858" cy="346" rx="17" ry="32" fill="#c9a2ff" stroke="#efe0ff" stroke-width="3" />
+        <path
+          d="M640 480V372L668 340 696 372V384H706V350L738 312 770 350V388H782V366L806 338 830 366V392H888V360L916 326 944 360V382H954V352L984 318 1000 336V480ZM752 322V300H762V334Z"
+          fill="#15121f"
+        />
+        <path d="M240 470H1000V560H240Z" fill="#141522" />
+        <path
+          d="M0 400 60 388 150 398 240 392 300 404V560H0ZM18 396 38 318 58 396ZM52 398 78 296 104 398ZM112 398 130 334 148 398ZM196 398 216 316 236 398ZM238 402 252 350 266 402Z"
+          fill="#11121d"
+        />
+        <path
+          d="M270 396H600V480H584A27 46 0 0 0 530 480H512A27 46 0 0 0 458 480H440A27 46 0 0 0 386 480H368A27 46 0 0 0 314 480H270Z"
+          fill="#0f0d17"
+        />
+        <path
+          d="M586 480V330H616V480ZM650 480V330H680V480ZM616 480V362H650V480ZM580 332 601 288 622 332ZM644 332 665 288 686 332ZM680 480V398H1000V560H680Z"
+          fill="#0d0b14"
+        />
+        <path d="M680 394H1000M616 358H650" stroke="#0d0b14" stroke-width="12" stroke-dasharray="12 9" />
+        <path d="M621 440V404A12 14 0 0 1 645 404V440Z" fill="#ffac4a" />
+        <path
+          d="M728 340h7v11h-7zM742 340h7v11h-7zM735 364h7v10h-7zM802 358h7v10h-7zM910 350h7v11h-7zM924 364h6v10h-6zM976 346h7v11h-7zM598 350h5v11h-5zM662 350h5v11h-5zM721 238h5v10h-5zM721 260h5v10h-5zM654 276h4v9h-4zM806 262h4v9h-4zM806 286h4v9h-4zM700 312h5v9h-5zM760 312h5v9h-5zM893 306h4v8h-4z"
+          fill="#ffc064"
+        />
+        <path d="M330 396V372M458 396V372M560 396V372" stroke="#0f0d17" stroke-width="4" />
+        <g fill="url(#la-lamp)">
+          <circle cx="330" cy="370" r="34" />
+          <circle cx="458" cy="370" r="34" />
+          <circle cx="560" cy="370" r="34" />
+          <circle cx="633" cy="412" r="62" />
+          <circle cx="738" cy="346" r="46" />
+          <circle cx="916" cy="356" r="40" />
+        </g>
       </svg>
+      <div class="lmist" aria-hidden="true"></div>
+      <div class="lmist two" aria-hidden="true"></div>
+      <div id="brand"><b>Skyhold</b></div>
       <div class="lfairy">
         <span class="fi" aria-hidden="true">🧚</span>
         <p id="lsay" aria-live="polite"></p>

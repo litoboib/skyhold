@@ -30,7 +30,7 @@
   border-color: #ff9d78;
   background: linear-gradient(160deg, #5a2c22, #1a1210);
 }
-#tripchip.inLobby {
+body:has(#lobby:not([hidden])) #tripchip {
   left: calc(12px + env(safe-area-inset-left, 0px));
   bottom: calc(166px + env(safe-area-inset-bottom, 0px));
   width: auto;
@@ -39,7 +39,7 @@
   font-size: calc(13px * var(--ts, 1));
 }
 @media (max-height: 380px) {
-  #tripchip.inLobby {
+  body:has(#lobby:not([hidden])) #tripchip {
     bottom: calc(146px + env(safe-area-inset-bottom, 0px));
   }
 }
