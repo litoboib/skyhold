@@ -9,6 +9,7 @@
 import { on } from './hooks.js';
 import { RAID } from './dungeons.js';
 import { R } from './raid.js';
+import { classBody, classFall, classMark } from './classskillsfx.js';
 import { DPS_SKILLS } from './skills.js';
 import { fxOn } from './fx.js';
 import { ctx2d } from './dom.js';
@@ -231,6 +232,7 @@ function flake(
  * @param {Ctx} x @param {any} o @param {{x: number, y: number} | null} bar @param {{x: number, y: number}} mid
  */
 export function woundMarks(x, o, bar, mid, size = 1) {
+  classBody(x, o, bar, mid, size);
   const w = wearing(o),
     cold = chillOf(o);
   if (!w && !cold) return;
@@ -415,6 +417,7 @@ const CAST = {
 };
 /** @param {Ctx} x @param {any} f */
 export function ringMark(x, f) {
+  if (classMark(x, f)) return;
   const moves = fxOn(),
     q = moves ? 1 - clamp(f.t / (LAST[f.as] || 0.6)) : 0.4,
     grow = 1 - (1 - q) ** 3,
@@ -558,6 +561,7 @@ function spellMark(x, f, q, grow, circle) {
 // What stands or falls over a skill's mark: a volley's arrows, flames, the gashes of a deep wound.
 /** @param {Ctx} x @param {any} f @param {Scr} scr */
 export function fallMarks(x, f, scr) {
+  if (classFall(x, f, scr)) return;
   const moves = fxOn(),
     q = moves ? 1 - clamp(f.t / (LAST[f.as] || 0.6)) : 0.5;
   if (f.as === 'rend') {

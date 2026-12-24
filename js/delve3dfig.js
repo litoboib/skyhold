@@ -471,6 +471,10 @@ function d3Pose(o, f, dt, gdt) {
     f.g.rotation.y = (f.style === 'slash' ? 0.42 : f.style === 'draw' ? -0.28 : 0) * phase;
     f.g.position.y += f.style === 'cast' ? 0.11 * phase : 0;
   }
+  // Whirlwind (js/classskills.js): round and round, and still again after.
+  if (o.spin && !o.dead && fxOn()) f.g.rotation.y = -R.t * 11;
+  else if (f.whirled) f.g.rotation.y = 0;
+  f.whirled = !!o.spin;
 }
 // Whether figure f, or its shadow, may be on the screen. Monsters are figures as soon as the party
 // can see them, which is further than the screen reaches.
@@ -535,7 +539,9 @@ export function d3Figures(dt, gdt) {
     if (!f) view.figs.set(g, (f = d3MakeFig(g, true)));
     seen.add(g);
     if (show) d3Pose(g, f, dt, gdt);
-    f.g.visible = show && !(g.dead && f.t && f.t.ghost) && d3OnScreen(f, g.boss ? 1.6 : 1);
+    // (One the necromancer raised is up again: its body lies there no more.)
+    f.g.visible =
+      show && !g.risen && !(g.dead && f.t && f.t.ghost) && d3OnScreen(f, g.boss ? 1.6 : 1);
   });
   // Shadow clones and summoned minions: a dark ghost of a champion.
   R.clones.forEach(k => {

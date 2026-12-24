@@ -34,7 +34,8 @@ import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
 import { figPic, figReady } from './fig3d.js';
 import { t3Want } from './town3d.js';
-import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
+import { BUFF_ICON, DPS_SKILLS, HEAL_SKILLS } from './skills.js';
+import { skillSrc } from './skillart.js';
 import { ICONS } from './icons.js';
 import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
 import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
@@ -442,6 +443,7 @@ function partyHud() {
       for (const k in R.buff)
         if (R.buff[k] > 0 && BUFF_ICON[k]) timed(k, R.buff[k], ICONS.buffs[BUFF_ICON[k]]);
       if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
+      if (u.grit > 0) timed(DPS_SKILLS.grit.n, u.grit, skillSrc('d:grit'));
       if (u.bubT > 0)
         good.push({
           left: u.bubT,

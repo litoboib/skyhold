@@ -2,6 +2,7 @@
 // of the gear's (js/itemart.js): the healing spells, the damage dealers' skills, the mages' spells
 // and the enhancers' and sabotagers' skills (js/skills.js) and the tank's own, told apart by shape as much as by colour. Stand-ins until painted icons
 // come: skillPic() is the one place to swap them.
+import { CLASS_DRAW } from './classskillart.js';
 import { fold, gem, p, shine, svgPic } from './itemart.js';
 
 const ray = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ turn) =>
@@ -9,16 +10,16 @@ const ray = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number
 const HEART = 'M32 56C12 42 6 32 8 22C10 10 26 8 32 20C38 8 54 10 56 22C58 32 52 42 32 56z';
 
 // A line as thick as `w`, inked round its edge: gusts, swirls and bolts.
-const band = (/** @type {string} */ d, w = 5, of = 'a') =>
+export const band = (/** @type {string} */ d, w = 5, of = 'a') =>
   `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#0c0907" stroke-width="${w + 3}"/><path d="${d}" stroke="url(#${of})" stroke-width="${w}"/></g>`;
-const at =
+export const at =
   (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ turn, size = 1) =>
   (/** @type {string} */ s) =>
     `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})">${s}</g>`;
-const round = (/** @type {number[]} */ turns, /** @type {string} */ s) =>
+export const round = (/** @type {number[]} */ turns, /** @type {string} */ s) =>
   turns.map(turn => `<g transform="rotate(${turn} 32 32)">${s}</g>`).join('');
 // Pointing down, its tip at 0 0: an arrow (c: the shaft, b: the feathers).
-const ARROW =
+export const ARROW =
   p('M-2 -38h4v30h-4z', 'c') + p('M-2 -42l-5 5v9l5-4h4l5 4v-9l-5-5z', 'b') + p('M0 0l-7-13h14z');
 const BOLT = 'M36 2L12 36h15l-7 26 32-38H35l11-22z';
 const FLAME = 'M32 2c4 12 20 20 20 38a20 21 0 0 1-40 0c0-9 5-14 8-22c3 3 5 6 6 10c5-7 7-16 6-26z';
@@ -533,7 +534,16 @@ const DRAW = {
 };
 /** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
 export function skillPic(/** @type {string} */ id) {
-  if (!DRAW[id]) return '';
-  const [stuff, draw] = DRAW[id];
+  const drawn = DRAW[id] || CLASS_DRAW[id];
+  if (!drawn) return '';
+  const [stuff, draw] = drawn;
   return svgPic(stuff, draw(), 64);
+}
+/** @type {Map<string, string>} */
+const srcs = new Map();
+/** The same picture's address alone (for a badge on a portrait). */
+export function skillSrc(/** @type {string} */ id) {
+  let src = srcs.get(id);
+  if (src === undefined) srcs.set(id, (src = /src="([^"]+)"/.exec(skillPic(id))?.[1] || ''));
+  return src;
 }

@@ -1,5 +1,6 @@
 // Settings dialog and sound effects.
 import { R } from './raid.js';
+import { CLASS_SOUNDS } from './classskillsfx.js';
 import { t } from './text.js';
 import { on } from './hooks.js';
 import { copyText, errClear, errLog } from './crash.js';
@@ -171,9 +172,10 @@ function battleSound(ac, key, volume) {
       note(f, f, 0.8, 0.12, i * 0.115);
       note(f * 2.01, f * 2, 0.38, 0.036, i * 0.115);
     });
-  } else if (BLOWS[key]) {
+  } else if (BLOWS[key] || CLASS_SOUNDS[key]) {
     const k = TUNE[tune++ % TUNE.length];
-    for (const [from, to, ...rest] of BLOWS[key]) note(from * k, to * k, ...rest);
+    for (const [from, to, ...rest] of BLOWS[key] || CLASS_SOUNDS[key])
+      note(from * k, to * k, ...rest);
   } else return false;
   return true;
 }

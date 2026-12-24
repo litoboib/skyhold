@@ -786,7 +786,7 @@ export function raidDraw() {
   const mcol = famOf(R.mon).col;
   R.gobs.forEach(g => {
     const dw = kindOf(g).draw || famOf(g.family || R.mon).draw;
-    if (!g.dead || g.breach || !vis(g.x, g.y, 20) || dw === 'ghost') return;
+    if (!g.dead || g.breach || g.risen || !vis(g.x, g.y, 20) || dw === 'ghost') return;
     x.fillStyle = dw === 'bones' ? 'rgba(220,214,196,.45)' : 'rgba(40,30,25,.55)';
     x.beginPath();
     x.ellipse(g.x, g.y + 4, 9, 4, 0, 0, 7);
