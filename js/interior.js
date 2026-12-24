@@ -229,7 +229,7 @@ export function inPanel() {
 }
 /**
  * What the panel leaves free of a W x H view: how much it takes below, and at the right (where
- * the furniture stands on a phone held sideways, css/last.css).
+ * the furniture stands on a phone held sideways, css/places.css).
  * @param {number} W @returns {{ bot: number, right: number }}
  */
 export function inFree(W) {
