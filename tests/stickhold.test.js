@@ -1,4 +1,4 @@
-const { withPage, eq, ok } = require('./lib');
+const { withPage, newGame, eq, ok } = require('./lib');
 // A battle moves at most 0.05 s for each picture drawn, and a very slow machine draws only one or two a
 // second: whatever waits for a cast or a walk gets this long.
 const LONG = 90000;
@@ -442,5 +442,34 @@ module.exports = {
       await touch('touchEnd', thumb);
       await page.tap('#rpackx');
       await page.waitForFunction(() => !packIsOpen());
+    }),
+  "in a town's defense a steady thumb keeps the picked champion walking, until another order": () =>
+    withPage(phone, async page => {
+      await newGame(page, 1);
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.breakQ = 1;
+        startDefense();
+        byId('rgo').click();
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        R.speed = 1;
+        window.one = R.units[0];
+        Object.assign(window.one, { x: R.map.w / 2, y: R.map.h / 2 });
+        raidSelect(window.one);
+      });
+      const y = await page.evaluate(() => window.one.y),
+        { touch, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      // (One step is 48.)
+      await page.waitForFunction(y => window.one.y < y - 120, y, { timeout: 15000 });
+      const kept = await page.evaluate(async () => {
+        const order = (window.one.order = { k: 'attack', g: R.gobs[0] });
+        cancelAnimationFrame(R.raf);
+        await new Promise(ok => setTimeout(ok, 600));
+        return window.one.order === order;
+      });
+      ok(kept, 'an order to attack stays');
+      await touch('touchEnd', thumb);
     }),
 };

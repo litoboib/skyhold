@@ -96,15 +96,29 @@ document.addEventListener(
         stickMarch(d < STICK.start ? null : held.dir, resetStick);
         return;
       }
-      const now = performance.now() / 1000;
-      if (held.dir && now - held.last >= STICK.every) {
-        held.last = now;
-        raidNudge(held.dir[0], held.dir[1]);
-      }
+      if (d < STICK.start) held.dir = null;
+      nudge();
     } else stickWalk(held.dir);
   },
   true,
 );
+// A town's defense: the picked champion is sent a short step that way, again and again.
+/** @type {any} */
+let sent = null; // the last step's order
+function nudge() {
+  const now = performance.now() / 1000;
+  if (!held?.dir || now - held.last < STICK.every) return;
+  held.last = now;
+  raidNudge(held.dir[0], held.dir[1]);
+  sent = R.sel?.order;
+}
+// (A steady thumb sends no events, so the step is renewed here, until another order comes. Before the
+// defense starts only a moving thumb moves the mark: each step there goes on from the last.)
+setInterval(() => {
+  if (!held?.on || held.scene !== 'raid' || !R || R.over || R.brief || (R.ex && !R.auto)) return;
+  const order = R.sel?.order;
+  if (!order || order === sent) nudge();
+}, 50);
 // The view's own handlers hear that the touch was taken over.
 function tgCancel(/** @type {PointerEvent} */ e) {
   const tg = document.elementFromPoint(e.clientX, e.clientY);
