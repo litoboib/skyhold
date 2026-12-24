@@ -157,7 +157,7 @@ export const HEAL_LEARN = [0, 2, 3, 3, 4, 4, 5];
 //   bleed:  hits one goblin and makes it bleed, taking pow x attack every second for `dur` seconds
 //   cleave: hits every goblin within `range` of the champion for pow x attack (melee)
 //   volley: hits every goblin within `range` of the target for pow x attack (ranged)
-//   leech:  for `dur` seconds, pow of the damage their blows do comes back to them as health; on
+//   leech:  strikes one goblin for hit x attack; for `dur` seconds, pow of the damage their blows do comes back to them as health; on
 //           their own they use it below `at` of their health (js/selfheal.js)
 export const DPS_SKILLS = {
   bleed: {
@@ -215,11 +215,12 @@ export const DPS_SKILLS = {
     type: 'leech',
     for: ['melee'],
     mp: 35,
-    cd: 20,
+    cd: 15,
+    hit: 1.5,
     pow: 0.35,
     dur: 8,
-    at: 0.65,
-    d: 'For 8 seconds, 35% of the damage they deal comes back to them as health.',
+    at: 0.8,
+    d: 'A vicious blow, and for 8 seconds 35% of the damage they deal comes back to them as health.',
   },
 };
 // Assassin-only skills (`for` can name a class as well as melee/ranged):

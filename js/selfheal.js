@@ -7,7 +7,7 @@ import { GEAR_REGEN } from './gear.js';
 import { eqBonus } from './inventory.js';
 import { emit } from './hooks.js';
 import { R, rdist } from './raid.js';
-import { wider } from './raidfight.js';
+import { raidNearestGob, wider } from './raidfight.js';
 
 // Never above full, and nothing for the fallen. It draws no monster's attention, as a healer's
 // spells do. Returns what really came back.
@@ -80,14 +80,18 @@ const worthIt = (u, aggro) => {
 };
 
 // ---------- lifesteal ----------
-/** Champion u begins to steal life (skill k of DPS_SKILLS), if there is a use for it. */
+/** Champion u begins to steal life (skill k of DPS_SKILLS), if there is a use for it. Returns the
+ * monster the first blow is for, or null. */
 export function startLeech(u, k, aggro, force) {
-  const near = aggro.some(g => rdist(g, u) < 50 + wider(g));
-  if (!near || (!force && (u.hp / u.max >= k.at || !worthIt(u, aggro)))) return false;
+  const g = raidNearestGob(
+    u,
+    aggro.filter(g => rdist(g, u) < 40 + wider(g)),
+  );
+  if (!g || (!force && (u.hp / u.max >= k.at || !worthIt(u, aggro)))) return null;
   u.leech = { id: k.id, left: k.dur, next: 1, pow: k.pow, got: 0 };
   R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#ff5a6a' });
   if (!R.auto) emit('sound', 'leech');
-  return true;
+  return g;
 }
 /** Champion u has struck monster g for d, before it is taken off: what it had left is all that
  * counts. (Blows only: wounds that go on bleeding, shadows and the risen bring nothing back.) */

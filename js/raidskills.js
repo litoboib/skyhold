@@ -117,7 +117,9 @@ export function raidDps(u, aggro, only) {
       });
       R.fx.push({ k: 'puff', x: u.x + 16, y: u.y + 6, t: 0.5 });
     } else if (k.type === 'leech') {
-      if (!startLeech(u, k, aggro, force)) continue;
+      const g = startLeech(u, k, aggro, force);
+      if (!g) continue;
+      hit(g, k.hit);
     } else continue;
     u.mp -= k.mp;
     u.hcd[k.id] = k.cd;

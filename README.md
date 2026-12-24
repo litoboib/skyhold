@@ -448,8 +448,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   - **Tank: 💚 Second Wind** (`TANK_SKILLS`): 2% of their full health comes back every second for 8
     seconds. 30 mana, 40 second cooldown. On their own, tanks use it below 55% of their health and
     only in a real fight.
-  - **Brawler or Assassin: 🩸 Blood Thirst**, one of the skills they may know (`DPS_SKILLS`): for 8
-    seconds, 35% of the damage their blows do comes back to them as health. 35 mana, 20 second
+  - **Brawler or Assassin: 🩸 Blood Thirst**, one of the skills they may know (`DPS_SKILLS`): a
+    blow of 1.5 times their attack, and for 8 seconds 35% of the damage their blows do comes back to them as health. 35 mana, 15 second
     cooldown. While either works, the champion glows (green, or red) and their portrait shows it.
   - **Healer: 💠 Shield Bubble** (RAID.bubble): tap the bubble and a ring shows round the healer;
     tap an ally inside it (on the map or their portrait) to wrap them in a faint bubble that
