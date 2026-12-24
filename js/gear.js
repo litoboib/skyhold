@@ -306,7 +306,7 @@ export const BASES = {
     k: 'belt',
     n: 'Belt of renewal',
     stat: RENEW,
-    d: 'Its wearer’s wounds close by themselves.',
+    d: 'Woven with living vine.',
     drop: 0.6,
   },
   // Necklaces.
@@ -362,7 +362,7 @@ export const BASES = {
     k: 'ring',
     n: 'Ring of renewal',
     stat: RENEW,
-    d: 'Warm to the touch, like new skin.',
+    d: 'Warm to the touch.',
   },
   // Bracelets.
   bangle: { k: 'bracelet', n: 'Bangle', d: 'Simple and well made.' },
