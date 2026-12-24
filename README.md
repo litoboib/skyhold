@@ -232,6 +232,10 @@ day, and the same seed repeats it exactly. GitHub plays 300 days with a new seed
 (`.github/workflows/soak.yml`, once it is on the main branch) and can be started by hand from the
 Actions tab.
 
+`node scripts/townlife.js` plays seeded towns for 90 days, with and without a sensible player, and
+reports each month of town life: crystals in and out, moods, the tax, the jail and what was built when
+(`node scripts/townlife.js 6 S5` for 6 towns of one case). Its head says what it leaves out.
+
 `npm run balance` plays dungeon level 1 many times with a standard party at 1★, 2★ and 3★ and
 reports wins, deaths, time and how much was cleared (`npm run balance -- 40 1:1 1:3` for 40 runs each of
 level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
