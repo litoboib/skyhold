@@ -81,7 +81,21 @@ module.exports = {
           R.gobs.forEach(g => (g.aggro = false));
           const first = R.units.map(u => u.spd);
           if (out) for (const u of R.units) said.push(...all(u.c, i => tripEquip(R, u, i)));
+          // At full health, what gave some of it comes off again: it is gone with the gear.
+          const over = () => {
+            const u = R.units[0],
+              with_ = (u.hp = u.max);
+            tripUnequip(R, u, 'chest');
+            const got = [u.max < with_, u.hp === u.max];
+            tripEquip(
+              R,
+              u,
+              u.c.inv.indexOf(u.c.inv.find(it => it?.b === 'cloth_shirt' && it.p === 40)),
+            );
+            return got;
+          };
           return {
+            off: over(),
             said: said.filter(Boolean),
             first,
             now: R.units.map(u => ({
@@ -99,6 +113,7 @@ module.exports = {
     };
     const [home, out] = [await wear(false), await wear(true)];
     eq([home.said, out.said], [[], []], 'everything could be put on');
+    eq([home.off, out.off], Array(2).fill([true, true]), 'health never stands above its most');
     ok(out.now[0].spd > out.first[0], 'the wind rune makes them faster');
     eq([out.now[1].rw.pierce, out.now[1].rune.els], [1, ['lightning']], 'the crossbow shoots');
     home.now.forEach((h, i) => {
