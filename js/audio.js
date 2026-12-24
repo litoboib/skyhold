@@ -68,6 +68,24 @@ const BLOWS = {
     [160, 38, 0.6, 0.24, 0, 'triangle'],
     [420, 60, 0.32, 0.12, 0, 'square'],
   ],
+  // A blow stopped by a shield, an archer drawing, a hard shot, a snare snapping shut, and Gather.
+  blocked: [
+    [900, 760, 0.16, 0.08, 0, 'triangle'],
+    [1900, 1700, 0.12, 0.03],
+  ],
+  draw: [[240, 410, 0.7, 0.05, 0, 'triangle']],
+  loosed: [
+    [1500, 300, 0.16, 0.1, 0, 'triangle'],
+    [210, 90, 0.18, 0.1, 0.02],
+  ],
+  snap: [
+    [1400, 500, 0.08, 0.1, 0, 'square'],
+    [260, 120, 0.2, 0.12, 0.03, 'triangle'],
+  ],
+  gather: [
+    [392, 392, 0.18, 0.09, 0, 'triangle'],
+    [587, 587, 0.34, 0.1, 0.16, 'triangle'],
+  ],
   clash: [
     [300, 90, 0.13, 0.095, 0, 'triangle'],
     [1620, 1260, 0.09, 0.04],

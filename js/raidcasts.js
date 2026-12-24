@@ -59,8 +59,10 @@ export function stepOut(u, dt) {
   }
   const z = zones.find(z => rdist(u, z) < z.radius);
   if (!z) return !!u.out && zones.includes(u.out);
-  const C = RAID.circle;
-  if (u.wary?.z !== z) u.wary = { z, at: R.t + C.late[0] + rand() * C.late[1] };
+  // (An archer's line is a row of circles, seen once: js/goblintricks.js.)
+  const C = RAID.circle,
+    seen = z.line || z;
+  if (u.wary?.z !== seen) u.wary = { z: seen, at: R.t + C.late[0] + rand() * C.late[1] };
   if (R.t < u.wary.at) return false;
   const p = wayOut(u, z, zones);
   if (!p) return false;

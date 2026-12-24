@@ -92,6 +92,9 @@ import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
 import * as m_castmarks from './castmarks.js';
 import * as m_restview from './restview.js';
+import * as m_trickmarks from './trickmarks.js';
+import * as m_aimview from './aimview.js';
+import * as m_gatherview from './gatherview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
@@ -247,6 +250,9 @@ for (const m of [
   m_hitfx,
   m_castmarks,
   m_restview,
+  m_trickmarks,
+  m_aimview,
+  m_gatherview,
   m_newest,
   m_onewindow,
   m_store,

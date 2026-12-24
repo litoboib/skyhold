@@ -54,11 +54,16 @@ export function gatherStep() {
         u.home = null;
       }
   } else if (canGather()) {
-    // Taught when it would first help: someone who should not be fighting is chased, away from all.
+    // Taught when it would first help: someone who fights from afar is chased, away from all others.
     const far = u => raidAlive().every(o => o === u || rdist(o, u) > GATHER.far * 1.5);
     if (
       raidAggro().some(
-        g => g.tgt?.beh === 'healer' && g.tgt !== R.lead && rdist(g, g.tgt) < 60 && far(g.tgt),
+        g =>
+          /healer|ranged/.test(g.tgt?.beh) &&
+          !g.tgt.clone &&
+          g.tgt !== R.lead &&
+          rdist(g, g.tgt) < 60 &&
+          far(g.tgt),
       )
     )
       teach('raid.teach.gather');

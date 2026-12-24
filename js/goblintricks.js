@@ -45,7 +45,7 @@ export const TRICK = {
   },
   // The line shows for `time`, then the shot hits everyone within `wide` of it, as far as `far`, with
   // `blow` times the archer's attack. The first comes `first` after waking; two aim at once at most.
-  aim: { time: 1.1, first: 1.2, every: 6, far: 270, wide: 12, blow: 3, most: 2 },
+  aim: { time: 1.2, first: 1.2, every: 6, far: 270, wide: 12, blow: 3, most: 2 },
 };
 const late = () => R.t + TRICK.late[0] + rand() * TRICK.late[1];
 // The smaller way round from angle a to angle b.
@@ -248,10 +248,11 @@ function archer(g, dazed) {
   // Those who keep clear of red circles (stepOut, Dodge) see the line as a row of small ones.
   const from = R.t,
     end = R.t + A.time,
+    line = {},
     zones = [];
   for (let d = 0; d < far + A.wide; d += A.wide * 0.8) {
     const at = { x: g.x + Math.cos(a) * d, y: g.y + Math.sin(a) * d };
-    zones.push({ ...at, windup: { ...at, radius: A.wide, from, end, line: true } });
+    zones.push({ ...at, windup: { ...at, radius: A.wide, from, end, line } });
   }
   g.aim = { a, far, x: g.x, y: g.y, from, end, zones };
   g.face = a;

@@ -50,6 +50,9 @@ on('raid:close', () => {
   if (R && R.raf) cancelAnimationFrame(R.raf);
   d3Dispose();
 });
+import { aimPress } from './aimview.js';
+import { gatherHud } from './gatherview.js';
+import { teach } from './raidcasts.js';
 import { loadInfo } from './pack.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
 import { mistStatus, nightAt, span } from './mist.js';
@@ -70,7 +73,7 @@ export function raidOpen() {
       .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rdodge">Dodge</button><button id="rgather" hidden></button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -220,32 +223,11 @@ export function raidOpen() {
       R.press = { t: e.timeStamp, mouse: e.pointerType === 'mouse' };
       if (R.pv && R.pv.pick) return; // an ally is being picked: the click decides
       preview(b);
-      // An aimed ability (the tank's Sweeping Slash): hold, slide the thumb to turn the half
-      // circle, let go to swing.
-      if (R.pv && R.pv.ring.arc && b instanceof HTMLElement) {
-        R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra || '' };
-        b.setPointerCapture(e.pointerId);
-      }
-    });
-    wheel.addEventListener('pointermove', e => {
-      const a = R && R.pv && R.pv.aim;
-      if (!a) return;
-      const dx = e.clientX - a.x,
-        dy = e.clientY - a.y;
-      if (Math.hypot(dx, dy) > 12) R.pv.dir = Math.atan2(dy, dx);
+      // (Sliding on from here aims it: js/aimview.js.)
+      if (R.pv && b instanceof HTMLElement) aimPress(e, b);
     });
     wheel.addEventListener('pointerup', e => {
       if (R && R.press) R.press.up = e.timeStamp;
-      const pv = R && R.pv,
-        u = raidWheelUnit();
-      if (!pv || !pv.aim || !u || pv.u !== u) return;
-      const m = raidCast(u, pv.aim.id, pv.dir);
-      R.aimed = { id: pv.aim.id, t: e.timeStamp };
-      R.pv = null;
-      if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId))
-        e.target.releasePointerCapture(e.pointerId);
-      if (m) raidToast(m);
-      raidHud();
     });
     wheel.addEventListener('pointerover', e => {
       if (e.pointerType === 'mouse' && !(R && R.pv && (R.pv.aim || R.pv.pick)))
@@ -287,7 +269,10 @@ export function raidOpen() {
             R.pv = { u, ring: a.ring, pick: d.ra };
             m = t('raid.pickAlly');
           }
-        } else m = raidCast(u, d.ra);
+        } else {
+          m = raidCast(u, d.ra);
+          if (!m && a?.ring?.spot) teach('raid.teach.aim');
+        }
       } else if (d.rb) m = raidUseItem(u, +d.rb);
       if (m) raidToast(m);
       raidHud();
@@ -560,6 +545,7 @@ export function raidHud(full) {
     auto.setAttribute('aria-pressed', String(!!m.auto));
   }
   restHud();
+  gatherHud();
   const dodge = g('rdodge');
   raidHide(dodge, !R.ex || R.auto);
   if (!dodge.hidden) {

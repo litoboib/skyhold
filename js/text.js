@@ -681,7 +681,7 @@ export const TEXT = {
   'raid.teach.shield': 'Its shield stops blows from the front! Go round behind it',
   'raid.teach.snare': 'A kobold laid a snare! Walk round the ring',
   'raid.teach.aimed': 'An archer takes aim! Step off the red line',
-  'raid.teach.gather': 'Your healer is being chased! Tap Gather, and everyone runs to you',
+  'raid.teach.gather': 'A friend is being chased! Tap Gather, and everyone runs to you',
   'raid.teach.aim': 'Hold that skill and slide to choose where it lands',
   'raid.teach.fuse': 'A powder goblin! Shoot it early, or lead it into its friends',
   'raid.teach.rest': 'Hurt after a fight? Tap Rest, and the party sits down until all are well',
