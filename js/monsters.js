@@ -74,11 +74,11 @@ export const FAMILY = {
     agi: 10,
     boss: 'goblin_warchief',
     roster: [
-      ['goblin', 5],
+      ['goblin', 6],
       ['kobold', 2],
       ['goblin_archer', 2],
       ['goblin_shaman', 2],
-      ['powder_goblin', 2],
+      ['powder_goblin', 1],
       ['hobgoblin', 1],
       ['goblin_knight', 1],
     ],
@@ -494,7 +494,7 @@ export const MONSTER = {
   goblin_shaman: {
     n: 'Goblin shaman',
     e: '🔮',
-    hp: 0.6,
+    hp: 0.75,
     atk: 1,
     cd: 1.3,
     rng: 130,
