@@ -17,12 +17,19 @@ const STUFF = {
   wood: ['#a9753f', '#6d4523', '#2f1c0c'],
   bone: ['#efe6cc', '#b9aa82', '#5d5136'],
   engraved: ['#6a5537', '#4a3a25', '#241b11'],
-  // (what the healing spells are made of, js/healart.js)
+  // (what the skills' pictures are made of, js/skillart.js)
   leaf: ['#b9f29a', '#4fa84c', '#1c5a2c'],
   light: ['#fffbe0', '#ffdf7a', '#c98a26'],
   dawn: ['#ffd9a0', '#f58a3c', '#a03a1c'],
   petal: ['#ffd9ea', '#ee7fae', '#93305f'],
   water: ['#c8f4fa', '#46a9c8', '#17507a'],
+  fire: ['#ffe680', '#ff8a2a', '#b8280f'],
+  blood: ['#ff8a78', '#c9242a', '#5c0c16'],
+  ice: ['#ffffff', '#b4e6f7', '#5b9fcb'],
+  stone: ['#d3c6b0', '#8f8271', '#483d33'],
+  wind: ['#f2fff4', '#9fdcc0', '#3d8a78'],
+  storm: ['#a7b0cc', '#5d6688', '#292d48'],
+  shadow: ['#b79af0', '#6a4ab0', '#2a1850'],
 };
 const INK = '#0c0907';
 /** One shape: its outline, its fill (a: the item's stuff, b: its trim, c: a third) and the rest. */

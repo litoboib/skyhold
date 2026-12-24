@@ -369,23 +369,46 @@ module.exports = {
       );
       ok(circles.length > 1 && circles.every(Boolean), 'four circles for everyone: ' + circles);
     }),
-  'each healing spell has a picture of its own on its skill circle': () =>
+  'every skill has a picture of its own on its skill circle': () =>
     withPage(async page => {
       await newGame(page);
-      const [spells, pictures] = await page.evaluate(() => {
+      const [spells, pictures] = await page.evaluate(async () => {
         startDungeon(1);
         R.speed = 0;
-        const u = R.units.find(u => u.c.role === 'healer') || R.units[0];
-        u.c.role = 'healer';
-        u.c.heals = Object.keys(HEAL_SKILLS);
-        raidSelect(u);
+        const u = R.units[0],
+          pics = [];
+        const look = () => {
+          R.sel = u;
+          raidSelHud();
+          document
+            .querySelectorAll('#rwheel [data-ra] img.iart')
+            .forEach(i => pics.push(i.getAttribute('src')));
+        };
+        Object.assign(u.c, { role: 'healer', heals: Object.keys(HEAL_SKILLS) });
+        look();
+        Object.assign(u.c, { role: 'damage', cls: 'Assassin', dskills: Object.keys(DPS_SKILLS) });
+        look();
+        Object.assign(u.c, { cls: 'Mage', dskills: [], lv: 100 });
+        for (const el of Object.keys(MAGE_SPELLS)) {
+          u.c.el = el;
+          look();
+        }
+        for (const role of ['enhancer', 'sabotager'])
+          for (const skill of SKILLS[role]) {
+            Object.assign(u.c, { role, skill });
+            look();
+          }
+        u.c.role = 'tank';
+        look();
+        // (a drawing with a slip in it does not load, and this stops with an error)
+        for (const src of pics) await Object.assign(new Image(), { src }).decode();
+        // Those from the tables, the healer's Shield Bubble and the tank's three.
         return [
-          u.c.heals.length,
-          new Set(
-            [...document.querySelectorAll('#rwheel [data-ra^="h:"] img')].map(i =>
-              i.getAttribute('src'),
-            ),
-          ).size,
+          4 +
+            Object.values(SKILLS).flat().length +
+            Object.keys({ ...HEAL_SKILLS, ...DPS_SKILLS }).length +
+            Object.values(MAGE_SPELLS).flat().length,
+          new Set(pics).size,
         ];
       });
       eq(pictures, spells, 'different pictures');
