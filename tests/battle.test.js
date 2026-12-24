@@ -780,6 +780,7 @@ module.exports = {
           await page.touchscreen.tap(r.at.x, r.at.y);
           await page.waitForFunction(n => R.sel === R.units[n], r.n, { timeout: 5000 });
           // Slide the thumb down from the stick's outline, twice.
+          await page.waitForSelector('#raid .stick-home', { state: 'visible' });
           const home = await page.evaluate(() => {
               const b = qs(byId('raid'), '.stick-home').getBoundingClientRect();
               return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
