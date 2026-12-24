@@ -66,6 +66,16 @@
 #townwalk .sqLens button:active {
   background: #794736;
 }
+/* A narrow phone has no room for the camera buttons beside the stores: they sit under them. */
+@media (max-width: 720px) {
+  #townwalk .sqLens {
+    top: 36px;
+  }
+  /* (a long talk needs their spot too) */
+  #townwalk:has(.talk-options) .sqLens {
+    visibility: hidden;
+  }
+}
 #tpan:has(.sqDestinations) {
   background: #181b1df5;
   border: 1px solid #a58b59;

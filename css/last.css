@@ -127,10 +127,6 @@
     right: 170px;
     bottom: calc(74px + var(--rpartyh, 58px));
   }
-  /* The four skill circles reach up to the top bar: the map button stands beside them. */
-  .rmapb {
-    right: 172px;
-  }
 }
 #save-warning:not([hidden]) {
   position: relative;
@@ -232,10 +228,6 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
   min-height: 56px;
   white-space: normal;
 }
-#game #island {
-  aspect-ratio: auto;
-  height: calc(var(--full) - 20px);
-}
 /* On the town the guide floats at the top left of the view, under the stores and clear of the
    camera buttons, and lets taps through. She steps aside while a panel is open. */
 #game:has(#island:not([hidden])) > .fairy {
@@ -265,138 +257,14 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
 #game > .fairy .fi {
   font-size: calc(22px * var(--ts, 1));
 }
-/* Battles use the whole width: the stick and skills sit at the screen's sides. */
-#raid .rwrap {
-  max-width: none;
-}
-/* Building panels on the map: from under the top chips to above the bottom bar, at the side. */
-#game #island .ip {
-  top: 48px;
-  bottom: 52px;
-  max-height: none;
-  width: min(49%, 380px);
-}
-/* In the streets and in a room, what a place or a person says opens beside the stick, so a thumb
-   can still walk away. A line with nothing to tap lets the thumb through. */
-#townwalk #tpan {
-  left: 134px;
-  max-height: calc(100% - 62px);
-  overflow-y: auto;
-}
-/* On a phone held sideways, what the notice board, a stall or the fountain says stands to the right
-   of your champion, who is in the middle of the screen, and not over them. */
-@media (max-height: 460px) and (orientation: landscape) {
-  #townwalk #tpan:has([data-ta='journal']) {
-    left: calc(50% + 40px);
-  }
-}
-#inside .ipan:has(.cta) {
-  left: 134px;
-}
-#inside .ipan {
-  max-height: calc(100% - 66px);
-  overflow-y: auto;
-}
-/* Furnishing a room on a phone held sideways: the furniture stands at the right, so the room keeps
-   the height of the screen and its squares are big enough to tap (js/interior.js, inFree). */
-@media (max-height: 460px) and (orientation: landscape) {
-  #inside:has(#ibuild.on) #ipan {
-    left: auto;
-    top: 62px;
-    bottom: 8px;
-    width: 256px;
-    max-height: none;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-  #inside:has(#ibuild.on) .ifurs {
-    flex: 1;
-    min-height: 0;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    overflow: hidden auto;
-  }
-  #inside:has(#ibuild.on) .ifur {
-    width: 72px;
-  }
-}
 /* The stick's outline makes room for the furniture, below or at the side. */
 #inside:has(#ibuild.on) .stick-home {
   display: none;
-}
-.ipan.thru {
-  pointer-events: none; /* js/dom.js, fillPanel */
 }
 /* The button for what is near waits while a panel or the furniture row needs its spot. */
 #townwalk:has(#tpan:not([hidden]) button) > .nbub,
 #inside:has(#ibuild.on) > .nbub {
   display: none;
-}
-/* A narrow phone has no room for the camera buttons beside the stores: they sit under them. */
-@media (max-width: 720px) {
-  #townwalk .sqLens {
-    top: 36px;
-  }
-  /* (a long talk needs their spot too) */
-  #townwalk:has(.talk-options) .sqLens {
-    visibility: hidden;
-  }
-}
-/* A room and a battle: clear of the phone's edges, which show their dark ground. */
-#inside,
-#raid {
-  inset: var(--st) var(--sr) var(--sb) var(--sl);
-  box-shadow: 0 0 0 80px #15110e;
-}
-/* Rooms use the whole width too. */
-#inside .iwrap {
-  max-width: none;
-}
-@media (max-height: 380px) {
-  /* The end of the game: its button shows without scrolling, larger text or not. */
-  #lost {
-    padding: 8px 20px;
-  }
-  #lost .lostc {
-    max-width: 480px;
-  }
-  #lost .lostp {
-    font-size: 40px;
-    line-height: 1.2;
-  }
-  #lost h2 {
-    margin: 0 0 6px;
-  }
-}
-/* Battle messages stay between the stick and the skills, and beside a monster's card
-   while one is open. */
-#raid .rwrap {
-  --rside: calc(128px + 140px * var(--ts, 1));
-}
-#raid .rmsg.town-notice {
-  left: 50%;
-  max-width: min(100% - 220px, 540px);
-}
-@media (max-width: 720px) {
-  #raid .rmsg.town-notice {
-    left: calc(50% - 30px);
-  }
-}
-/* (beside the map button, where that stands left of the skills) */
-@media (max-height: 460px) {
-  #raid .rmsg.town-notice {
-    left: calc(50% - 60px);
-    max-width: min(100% - 316px, 540px);
-  }
-}
-#raid .rwrap:has(.rinfo:not([hidden])) .rmsg.town-notice {
-  left: var(--rside);
-  max-width: calc(100% - var(--rside) - 10px - 100px * var(--ts, 1));
-  transform: none;
-  padding: 4px 6px;
-  font-size: calc(12px * var(--ts, 1));
-  line-height: 1.2;
 }
 /* Skyhold is played sideways: a touch phone held upright is asked to turn. (The installed app
    opens sideways by itself: its manifest asks for landscape.) */

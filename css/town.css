@@ -1,7 +1,7 @@
 /* The town screen: the Stonebridge map and its places, the top bar, panels, the bottom bar, skills, chips and the shop. (The files in css/ load in the order index.html lists them.) */
 #island {
   position: relative;
-  aspect-ratio: 2/3;
+  height: calc(var(--full) - 20px);
   border-radius: 16px;
   overflow: hidden;
   border: 2px solid var(--hudl);
@@ -180,11 +180,12 @@
 .hc.cd {
   margin-left: auto;
 }
+/* A building's panel: from under the top chips to above the bottom bar, at the side. */
 .ip {
   position: absolute;
-  top: 24%;
-  width: 49%;
-  max-height: 60%;
+  top: 48px;
+  bottom: 52px;
+  width: min(49%, 380px);
   overflow: auto;
   background: rgba(24, 66, 77, 0.97);
   border: 2px solid var(--hudl);
