@@ -333,6 +333,32 @@ module.exports = {
       eq([r.off, r.none], [0, 0], 'called off; nobody to fight');
     }),
 
+  'called off by a second tap, Gather leaves nobody standing where it put them': () =>
+    withGame({ seed: 'called-off' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        foe('goblin', 450, 1890, { spd: 0 });
+        put(tank, 450, 1960);
+        put(healer, 470, 1990);
+        put(third, 430, 1990);
+        const orders = () => [healer, third].map(u => u.order?.k || '');
+        raidGather();
+        run(1);
+        const on = orders();
+        raidGather();
+        run(0.1);
+        return [on, orders()];
+      }, stage);
+      eq(
+        r,
+        [
+          ['hold', 'hold'],
+          ['', ''],
+        ],
+        'told where to stand, then free again',
+      );
+    }),
+
   'an area skill lands where it is aimed, no further than it reaches, and costs nothing on nobody':
     () =>
       withGame({ seed: 'aimed' }, async game => {
