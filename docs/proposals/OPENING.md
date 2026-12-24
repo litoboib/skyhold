@@ -1,7 +1,8 @@
 # The opening: Stonebridge calls for help
 
 The owner's plan for the start of the game (24 December 2026), what it changes, and what is
-decided. The owner said yes to all seven suggestions of section 5 (24 December 2026); it is being built. Where this disagrees with DESIGN_DIRECTION.md, this file holds.
+decided. The owner said yes to all seven suggestions of section 5 (24 December 2026). It is built: section 7 says
+how it came out, with every amount and what was measured. Where this disagrees with DESIGN_DIRECTION.md, this file holds.
 
 ## 1. The owner's plan, step by step
 
@@ -108,3 +109,70 @@ The owner took every suggestion below.
 
 The Grand Wizard and the paladin leader are only spoken of for now. They can show up later as people
 you know by name.
+
+## 7. As built
+
+![The opening, step by step](../looks/opening.jpg)
+
+What a new player sees: three lines in the dark with bells; five figures before the portal; light, and
+a cheering crowd on the Great Square; the smith with a weapon; the guard, who says where the paladins
+and the Grand Wizard are; the street; the guard again, who asks for crystals and says whom to take
+along; the goblin town; and a last word about the Explorers' Guild. Without 3D the same steps show
+drawn faces and a drawn street.
+
+**Different from the plan:** you learn to walk in the street, not on the way to the crowd. The crowd
+stands round you, and the first thing you do yourself is walk up the street to the guards.
+
+### The amounts (all in `js/openingdata.js`)
+
+| What                             | Amount                                                       |
+| -------------------------------- | ------------------------------------------------------------ |
+| The chosen one                   | 4 stars, potential 2 of 4 (as a hero had before)             |
+| The other four                   | 1 star, potential rolled                                     |
+| Who goes along                   | 2                                                            |
+| Guards in the street             | 2, each stands 90 goblin blows; they leave the last blow to you |
+| Goblins                          | 5: one, then two, then two (one with red circles)            |
+| A goblin stands                  | 7 plain blows of whoever was chosen                          |
+| A goblin's blow                  | 0.6% of your full health (one in five hits double)           |
+| Red circles                      | at most 3, until you have stepped out of one                 |
+| Loot, levels, pay                | none                                                         |
+
+The first weapon is the one everybody already started with.
+
+### Measured, the computer playing
+
+**The street: nobody fell in 6,000 fights,** 150 for each of the five in four ways of playing (well,
+plainly, slowly, doing nothing), once with today's rules and once with the Dodge slide and the harder
+red circles joined in. The closest call was a mage left with 19% of their health. It takes 30 to 60
+seconds played by the computer, longer for a person who reads.
+
+**The goblin town with a 4-star hero and two with 1 star** (30 fights for each of the 30 pairings):
+won 898 of 900. The main character fell twice. The companions are the ones in danger:
+
+| Main character | With the healer (a healer: with the tank)     | Without                                    |
+| -------------- | -------------------------------------------- | ------------------------------------------ |
+| Tank           | 2 companions lost in 90 fights               | 19 in 90, nearly all with the Assassin     |
+| Healer         | 9 in 90                                      | 2 in 90                                    |
+| Assassin       | 2 in 90                                      | 18 in 90                                   |
+| Archer         | 1 in 90                                      | 59 in 90; with Assassin and Mage, someone fell every time |
+| Mage           | 4 in 90                                      | 36 in 90; with Assassin and Archer, someone fell every time |
+
+So the guard says: "I would take the healer" (to a healer: the archer).
+
+MISTHERE
+
+**The first 33 days with five champions instead of three:** an ordinary player gets by. Played by
+script: the goblin town won once a day while the party is home, one trip, six buildings, work for
+whoever is home. All five pay their first 1,000 crystals of tax from their own purse, nobody is jailed,
+food lasts and the five beds are enough.
+
+| Start          | The trip brings | Town's crystals, day 33 | Next champion costs | Newcomers |
+| -------------- | --------------- | ----------------------- | ------------------- | --------- |
+| Five champions | 3,700           | 4,394                   | 3,750               | 0         |
+| Three          | 3,700           | 3,394                   | 3,000               | 1         |
+| Five champions | 1,800           | 3,760                   | 3,750               | 0         |
+| Three          | 1,800           | 2,760                   | 3,000               | 1         |
+
+The inn has no free bed with five, so the portal calls nobody new until it is raised. After a trip a
+champion rests 30 days, so five champions still make one party a month, not two. Fights and trips were
+not fought in this measurement; they were taken to end well.

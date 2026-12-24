@@ -35,7 +35,7 @@ const JOURNEY = `([mode, i, a, b, n]) => {
     const kind = c => c.cls || c.role, want = [a, b],
       two = S.bench.filter(c => want.includes(kind(c))).map(c => c.name),
       hero = S.heroName;
-    let won, days = 0, crystals = 0, r;
+    let won, r;
     if (mode === 'goblins') {
       openingSetOut(two);
       r = R;
@@ -52,15 +52,11 @@ const JOURNEY = `([mode, i, a, b, n]) => {
       if (!r) throw new Error('the trip did not start');
       // As tripRun (js/trip.js) does it: asleep, several steps go by in the time of one.
       tripLeave();
-      withBattle(trip(), () => {
-        for (let s = 0; s < 2e6 && !r.over; s++) raidStep(TRIP.step);
-      });
-      won = r.won;
-      crystals = won ? r.mist.crystals : 0;
-      days = r.t / r.mist.hour / 24;
+      window.out = { r, hero };
+      return null;
     }
     out.push({
-      won: !!won, crystals, days, secs: r.t,
+      won: !!won, secs: r.t,
       hero: r.units.some(u => u.name === hero && u.dead),
       mates: r.units.filter(u => u.name !== hero && u.dead).length,
     });
@@ -68,6 +64,20 @@ const JOURNEY = `([mode, i, a, b, n]) => {
     RUN.busy = false;
   }
   return out;
+}`;
+
+// A stretch of the trip begun above; gives what became of it once it is over. (In stretches: the
+// tests' own limit on how long one may take is meant for a rule that never ends.)
+const FURTHER = `() => {
+  const { r, hero } = window.out;
+  withBattle(trip(), () => {
+    for (let s = 0; s < 30000 && !r.over; s++) raidStep(TRIP.step);
+  });
+  return r.over && {
+    won: !!r.won, crystals: r.won ? r.mist.crystals : 0, days: r.t / r.mist.hour / 24, secs: r.t,
+    hero: r.units.some(u => u.name === hero && u.dead),
+    mates: r.units.filter(u => u.name !== hero && u.dead).length,
+  };
 }`;
 
 // The town's first 33 days, as an ordinary player might: the goblin town won once a day while the
@@ -221,7 +231,8 @@ async function pool(jobs, run) {
     found = new Map(those.map(c => [c.join(''), /** @type {any[]} */ ([])]));
   await pool(jobs, async ([i, a, b, k]) => {
     await withGame({ seed: [mode, i, a, b, k].join('-') }, async game => {
-      const r = await game.evaluate(JOURNEY, [mode, i, NAMES[a], NAMES[b], mist ? 1 : n]);
+      let r = await game.evaluate(JOURNEY, [mode, i, NAMES[a], NAMES[b], mist ? 1 : n]);
+      if (mist) for (r = [null]; !r[0];) r = [await game.evaluate(FURTHER)];
       found.get([i, a, b].join('')).push(...r);
       if (mist) console.log(NAMES[i], '+', NAMES[a], NAMES[b], JSON.stringify(r[0]));
     });

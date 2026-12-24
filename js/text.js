@@ -631,8 +631,8 @@ export const TEXT = {
   // (Without a healer someone often falls on the first journey: scripts/openingjourney.js.)
   'open.duo.healer':
     'Take two along. Whoever falls out there stays dead, so I would take {name}, the healer. Still to choose: {n}.',
-  'open.duo.tank':
-    'Take two along. Whoever falls out there stays dead, so I would take {name}, the tank. Still to choose: {n}.',
+  'open.duo.Archer':
+    'Take two along. Whoever falls out there stays dead, so I would take {name}, the archer. Still to choose: {n}.',
   'open.duoDone': 'The other two stay and help in town.',
   'open.portal': 'Through the portal',
   'open.streetName': 'The street',
@@ -647,8 +647,11 @@ export const TEXT = {
   'open.fell': '{name} has fallen',
   'open.fellSay':
     'The guards held the street. The other four carry on without {name}, and nobody forgets it.',
-  'open.after':
-    'You are back! The big crystals are out in the Mist. The Explorers’ Guild plans the trips. Rest first, and pack food.',
+  // (Who goes decides a trip: with the assassin along, or being one, few come home.)
+  'open.after.healer':
+    'You are back! The big crystals are out in the Mist, with worse than goblins. Take people who fight from afar, and pack food.',
+  'open.after.other':
+    'You are back! The big crystals are out in the Mist, with worse than goblins. Take a healer and a good shot, and pack food.',
   'open.guild': 'To the Explorers’ Guild',
   'open.around': 'Look around town',
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
