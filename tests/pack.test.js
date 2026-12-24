@@ -111,6 +111,7 @@ module.exports = {
           S.res.food = 50;
           fight(1, {});
           R.gobs.forEach(g => Object.assign(g, { aggro: false, x: 5, y: 5 }));
+          byItself(R, false); // (going on by themselves they meet monsters within a minute)
           R.mist.gear = [{ k: 'ring', p: 9, n: 'Test Ring', g: 'rare' }];
           raidHud();
         });
