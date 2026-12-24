@@ -27,7 +27,7 @@ const play = ({ i, how, n, base }) => {
         you,
         R.gobs.filter(o => R.t >= o.spawnAt),
       );
-      if (R.lesson.k === 'walk') s % 8 || delveTap(R.gobs[0].x, R.gobs[0].y + 20);
+      if (R.street.k === 'walk') s % 8 || delveTap(R.gobs[0].x, R.gobs[0].y + 20);
       else if (near && how !== 'idle' && s % (how === 'slow' ? 80 : 16) === 0) {
         raidHitNearest(you);
         if (how === 'good')

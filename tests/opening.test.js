@@ -53,14 +53,14 @@ const play = (page, until = '') =>
   page.evaluate(until => {
     R.speed = 0; // (the rules step here, not on the clock)
     const you = R.units[0];
-    for (let i = 0; i < 40 * 60 * 5 && !R.over && R.lesson.k !== until; i++) {
+    for (let i = 0; i < 40 * 60 * 5 && !R.over && R.street.k !== until; i++) {
       if (i % 8 === 0)
-        if (R.lesson.k === 'walk') delveTap(R.gobs[0].x, R.gobs[0].y + 20);
+        if (R.street.k === 'walk') delveTap(R.gobs[0].x, R.gobs[0].y + 20);
         else raidHitNearest(you);
       raidStep(0.025);
     }
     raidHud(true);
-    return R.lesson.k;
+    return R.street.k;
   }, until);
 const leave = page => page.waitForFunction(() => !R);
 
@@ -101,7 +101,7 @@ module.exports = {
         ok(await page.evaluate(() => !!S.champs[0].eq.main), 'the weapon');
         await look('the guard');
         await tap(page, 'fight');
-        await page.waitForFunction(() => R?.mode === 'street' && R.lesson);
+        await page.waitForFunction(() => R?.mode === 'street' && R.street);
         const seen = [];
         for (const k of ['strike', 'skill', 'dash', 'done']) {
           const w = await wrong(page, '#raid');
@@ -159,7 +159,7 @@ module.exports = {
       await tap(page, 'line');
       await tap(page, 'gift');
       await tap(page, 'fight');
-      await page.waitForFunction(() => R?.lesson);
+      await page.waitForFunction(() => R?.street);
       eq(await again(), 'street', 'in the street: back to the guard, before the fight');
       eq(
         await page.evaluate(() => [S.champs.length, S.bench.length, !!S.champs[0].eq.main]),
@@ -203,7 +203,7 @@ module.exports = {
         await tap(page, 'gift');
         eq(await wrong(page), [], 'both buttons fit');
         await tap(page, 'fight');
-        await page.waitForFunction(() => R?.lesson);
+        await page.waitForFunction(() => R?.street);
         await page.tap('#rret');
         await leave(page);
         eq(await step(page), 'out', 'past the fight');
@@ -222,7 +222,7 @@ module.exports = {
       });
       await page.tap('#town');
       await tap(page, 'fight');
-      await page.waitForFunction(() => R?.lesson);
+      await page.waitForFunction(() => R?.street);
       const name = await page.evaluate(() => R.units[0].name);
       await page.evaluate(() => {
         const g = R.gobs[0];
@@ -262,7 +262,7 @@ module.exports = {
       await tap(page, 'line');
       await tap(page, 'gift');
       await tap(page, 'fight');
-      await page.waitForFunction(() => D3 && R?.lesson && D3.figs.has(R.units[0]), null, {
+      await page.waitForFunction(() => D3 && R?.street && D3.figs.has(R.units[0]), null, {
         timeout: 60000,
       });
       const r = await page.evaluate(() => ({

@@ -15,10 +15,10 @@ const PLAY = `how => {
   const you = R.units[0], seen = [], floor = [1];
   let least = 1;
   for (let i = 0; i < 40 * 60 * 10 && !R.over; i++) {
-    if (seen.at(-1) !== R.lesson.k) seen.push(R.lesson.k);
+    if (seen.at(-1) !== R.street.k) seen.push(R.street.k);
     const near = raidNearestGob(you, R.gobs.filter(g => R.t >= g.spawnAt));
     if (i % 8 === 0) {
-      if (R.lesson.k === 'walk') delveTap(R.gobs[0].x, R.gobs[0].y + 20);
+      if (R.street.k === 'walk') delveTap(R.gobs[0].x, R.gobs[0].y + 20);
       else if (how === 'plain' && near) raidHitNearest(you);
     }
     raidStep(0.025);

@@ -628,7 +628,11 @@ export const TEXT = {
   'open.skipFight': 'Skip the fight',
   'open.out':
     'Without crystals the barrier stays down, {name}, and they keep coming. Go through the portal and bring some back.',
-  'open.duo': 'Take two along. Whoever falls out there stays dead. Still to choose: {n}.',
+  // (Without a healer someone often falls on the first journey: scripts/openingjourney.js.)
+  'open.duo.healer':
+    'Take two along. Whoever falls out there stays dead, so I would take {name}, the healer. Still to choose: {n}.',
+  'open.duo.tank':
+    'Take two along. Whoever falls out there stays dead, so I would take {name}, the tank. Still to choose: {n}.',
   'open.duoDone': 'The other two stay and help in town.',
   'open.portal': 'Through the portal',
   'open.streetName': 'The street',

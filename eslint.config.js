@@ -106,7 +106,14 @@ module.exports = [
   },
   // In tests, code inside page.evaluate() runs in the game page and uses the game's names.
   {
-    files: ['tests/**/*.js', 'scripts/balance.js', 'scripts/oldsave.js', 'scripts/openingplay.js', 'scripts/perf.js'],
+    files: [
+      'tests/**/*.js',
+      'scripts/balance.js',
+      'scripts/oldsave.js',
+      'scripts/openingplay.js',
+      'scripts/openingjourney.js',
+      'scripts/perf.js',
+    ],
     languageOptions: {
       globals: { ...globals.browser, ...shared, THREE: 'readonly', A3D: 'readonly' },
     },
@@ -154,5 +161,15 @@ module.exports = [
     },
   },
   // (.claude/worktrees/: copies of the project the coding assistant's helpers work in.)
-  { ignores: ['.claude/', 'dist/', 'vendor/', 'node_modules/', 'js/assets3d.js', 'art/', 'scripts/vendor/'] },
+  {
+    ignores: [
+      '.claude/',
+      'dist/',
+      'vendor/',
+      'node_modules/',
+      'js/assets3d.js',
+      'art/',
+      'scripts/vendor/',
+    ],
+  },
 ];

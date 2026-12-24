@@ -136,12 +136,20 @@ const STEPS = {
   out() {
     const four = openingFriends(),
       n = openingAlong(),
-      left = n - at.duo.length;
+      left = n - at.duo.length,
+      // Whom the guard would take: the healer, or for a healer the tank.
+      need = you().role === 'healer' ? 'tank' : 'healer',
+      best = four.find(c => c.role === need);
     return {
       ...{ cast: four, pick: four.flatMap((c, i) => (at.duo.includes(c.name) ? [i] : [])) },
       ...{ who: GUARD, name: t('open.guard') },
       words: t('open.out', { name: you().name }),
-      more: n < 2 ? '' : t(left > 0 ? 'open.duo' : 'open.duoDone', { n: left }),
+      more:
+        n < 2
+          ? ''
+          : left > 0 && best
+            ? t('open.duo.' + need, { name: best.name, n: left })
+            : t('open.duoDone'),
       acts: button('go', t('open.portal'), true, left > 0),
     };
   },

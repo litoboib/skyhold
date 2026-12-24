@@ -15,7 +15,7 @@ import { R, raidClose, raidRng } from './raid.js';
 const thumb = () => matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 /** The line of the lesson now. */
 function lesson() {
-  const k = R.lesson.k;
+  const k = R.street.k;
   if (k === 'walk') return t(thumb() ? 'open.lesson.walk' : 'open.lesson.keys');
   return t('open.lesson.' + k, { name: R.units[0].name });
 }
@@ -26,13 +26,13 @@ export const streetTop = () =>
 /** Shows the lesson, or puts it away when another battle is on (from raidHud, js/raidscreen.js). */
 export function streetHud(/** @type {boolean} */ full) {
   const raid = byId('raid'),
-    here = R.mode === 'street' && !!R.lesson; // (not yet while the battle opens)
+    here = R.mode === 'street' && !!R.street; // (not yet while the battle opens)
   if (!here) {
     delete raid.dataset.lesson;
     return;
   }
   // (Whoever has played before has every button from the start.)
-  raid.dataset.lesson = playedBefore() ? 'all' : R.lesson.k;
+  raid.dataset.lesson = playedBefore() ? 'all' : R.street.k;
   let el = document.getElementById('rlesson');
   if (!el) {
     el = document.createElement('p');

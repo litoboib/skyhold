@@ -1,6 +1,6 @@
 // The fight in the street that opens a new town (docs/proposals/OPENING.md), part of the rules: a
 // small map between Stonebridge's houses, guards who hold it, and five weak goblins who come one or
-// two at a time, each wave teaching one thing (R.lesson: walk, strike, skill, dash, done). It is a
+// two at a time, each wave teaching one thing (R.street: walk, strike, skill, dash, done). It is a
 // battle like any other (js/raid.js, mode 'street'), but nobody is paid for it and nothing is
 // found. The main character can fall here, as anywhere. Amounts: STREET in js/openingdata.js;
 // how it looks: js/openingview.js.
@@ -95,7 +95,7 @@ export function startStreet() {
   R.gobs = STREET.waves.flatMap((list, w) => list.map(at => goblin(at, w, you)));
   R.clones = STREET.guards.map((at, i) => guard(at, i, you));
   R.msgT = 0;
-  R.lesson = { k: 'walk', wave: 0, next: 0, circles: 0, dodged: false, circleAt: 0 };
+  R.street = { k: 'walk', wave: 0, next: 0, circles: 0, dodged: false, circleAt: 0 };
   // Beyond the barricade: two guards and two goblins, only seen (js/openingview.js).
   R.beyond = STREET.beyond.flatMap(({ x, y }, i) => {
     const a = guard({ x: x - 13, y }, i + 2, you),
@@ -136,7 +136,7 @@ export function guardStep(/** @type {any} */ k, /** @type {number} */ dt) {
 }
 /** Once in every step, after everyone has moved. Gives whether the fight is over. */
 export function streetStep(/** @type {number} */ dt) {
-  const L = R.lesson,
+  const L = R.street,
     you = R.units[0],
     now = R.gobs.filter((/** @type {any} */ g) => g.wave === L.wave),
     left = now.filter((/** @type {any} */ g) => !g.dead);
