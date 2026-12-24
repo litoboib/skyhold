@@ -76,6 +76,7 @@ import * as m_raidskills from './raidskills.js';
 import * as m_raidorders from './raidorders.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
+import * as m_raidparty from './raidparty.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
 import * as m_follow from './follow.js';
@@ -224,6 +225,7 @@ for (const m of [
   m_raidorders,
   m_raidcontrol,
   m_raiddraw,
+  m_raidparty,
   m_raidscreen,
   m_delve,
   m_follow,

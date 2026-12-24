@@ -960,8 +960,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
-  raidscreen.js     The battle screen: map controls (tap, hold), speed buttons, the
-                    party's portraits with bars and badges, and the HUD
+  raidscreen.js     The battle screen: map controls (tap, hold), speed buttons and the HUD
+  raidparty.js      The party on it: the champion you play large at the top left with their bars, the
+                    others small below, badges, changing places (css/raidparty.css)
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals

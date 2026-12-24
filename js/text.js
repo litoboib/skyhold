@@ -868,6 +868,8 @@ export const TEXT = {
   'raid.exploreHint':
     'Drag on the left to move. Tap a champion to lead with them. Tap an enemy to attack.',
   'raid.unit': '{name}: {state}',
+  'raid.unitBars': '{who}. Health {hp} of {hpMax}, mana {mp} of {mpMax}',
+  'raid.bar': '{n} / {max}',
   'raid.hot': '{spell} ({s}s left)',
   'raid.shieldLeft': 'Vigor shield: soaks {n} more damage',
   'raid.map': 'Battle map',

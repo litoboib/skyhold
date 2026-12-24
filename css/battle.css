@@ -1,4 +1,4 @@
-/* Real-time battles (js/raid.js): the battlefield, portraits and badges, the mini-map, the monster card, champion details, exploring and the framed battle panels. (The files in css/ load in the order index.html lists them.) */
+/* Real-time battles (js/raid.js): the battlefield, the mini-map, the monster card, champion details, exploring and the framed battle panels. (The files in css/ load in the order index.html lists them.) */
 /* ---------- Real-time battles: dungeon levels and the town raid (js/raid.js) ---------- */
 #raid {
   position: fixed;
@@ -10,7 +10,7 @@
 }
 #raid .rwrap {
   position: relative;
-  --rside: calc(128px + 140px * var(--ts, 1)); /* right of an open monster card */
+  --rside: calc(66px + min(58%, 230px * var(--ts, 1))); /* right of an open monster card */
   width: 100%;
   height: 100%;
 }
@@ -23,11 +23,13 @@
   /* A finger dragged over the map looks around (js/raid.js), not scroll the page. */
   touch-action: none;
 }
+/* The strip along the top: right of the played champion's bars (css/raidparty.css), as short as
+   what it says. What stands under it goes by its height, --rtoph (js/raidparty.js). */
 .rtop {
   position: absolute;
   top: 8px;
-  left: 8px;
   right: 8px;
+  max-width: calc(100% - var(--rhead) - 8px);
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
@@ -40,7 +42,7 @@
     inset 0 1px 0 rgba(255, 236, 200, 0.1),
     0 2px 8px rgba(0, 0, 0, 0.4);
   color: #f3ead9;
-  font-size: calc(13px * var(--ts, 1));
+  font-size: min(13px * var(--ts, 1), 2.2vw); /* (one line on a small phone too) */
 }
 .rtop b {
   font-family: 'MedievalSharp', Georgia, serif;
@@ -50,44 +52,6 @@
 .rtop .rlv {
   color: #c9bda8;
   font-size: calc(12px * var(--ts, 1));
-}
-.rparty {
-  /* The party bars sit in a row along the bottom, above the speed buttons; tap one for that
-     champion's skills (the panel opens just above the row). */
-  position: absolute;
-  bottom: 60px;
-  left: 8px;
-  right: 8px;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-}
-/* A town's defenders can be more than five: as many to a row as fit, so that the wheel above them
-   stays on a phone's screen. */
-.rparty:has(> :nth-child(6)) {
-  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
-}
-.rpm {
-  /* One champion: round portrait, stars, then health and mana bars. No box around it. A tap: they
-     lead the party, and the wheel shows their abilities. */
-  cursor: pointer;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2px 0;
-  border-radius: 10px;
-}
-.rpm.dead {
-  opacity: 0.45;
-  filter: grayscale(1);
-}
-.rpm .rhp,
-.rpm .rmp,
-.rpm .rcast {
-  width: 100%;
-  max-width: 52px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 /* A small round character portrait with the stars underneath (hero.js portrait()). */
 .pwrap {
@@ -131,77 +95,6 @@
   font-size: calc(8px * var(--ts, 1));
   border: 1px solid #f5efe6;
 }
-/* Badges on a portrait: on the right, heal-over-time spells at work (outlined green, their icon
-   from ICONS.buffs); on the left, ailments such as a bleed (outlined red, ICONS.debuffs or
-   ICONS.curses). A count shows when there are several. */
-.phot,
-.pail {
-  position: absolute;
-  top: -6px;
-  right: -7px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-style: normal;
-  background: radial-gradient(circle, #1e5a32 0%, #0d2a17 75%);
-  border: 1px solid #c8ffd9;
-  box-shadow: 0 0 6px rgba(125, 255, 168, 0.8);
-  animation: phot 1s ease-in-out infinite alternate;
-}
-.pail {
-  right: auto;
-  left: -7px;
-  background: radial-gradient(circle, #5a1e1e 0%, #2a0d0d 75%);
-  border-color: #ff8a8a;
-  box-shadow: 0 0 6px rgba(255, 70, 70, 0.85);
-  animation-name: pail;
-}
-.phot img,
-.pail img {
-  width: 18px;
-  height: 20px;
-  pointer-events: none;
-}
-.phot b,
-.pail b {
-  position: absolute;
-  right: -3px;
-  bottom: -4px;
-  font-size: calc(11px * var(--ts, 1));
-  line-height: 1;
-  color: #fff;
-  text-shadow:
-    0 0 2px #000,
-    0 0 2px #000;
-}
-.phot b:empty,
-.pail b:empty {
-  display: none;
-}
-.phot.ending,
-.pail.ending {
-  animation: phot-end 0.35s steps(2, jump-none) infinite;
-}
-@keyframes phot-end {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.15;
-  }
-}
-@keyframes phot {
-  to {
-    box-shadow: 0 0 1px rgba(125, 255, 168, 0.3);
-  }
-}
-@keyframes pail {
-  to {
-    box-shadow: 0 0 1px rgba(255, 70, 70, 0.3);
-  }
-}
 .pst {
   margin-top: 1px;
   color: #ffd34d;
@@ -211,50 +104,13 @@
   text-shadow: 0 1px 2px #000;
   white-space: nowrap;
 }
-.rpm.sel .por {
-  border-color: #ffd34d !important;
-  box-shadow:
-    0 0 0 2px #ffd34d,
-    0 0 12px rgba(255, 211, 77, 0.7);
-}
-.rpm.lead .por::before {
-  content: '👣';
-  position: absolute;
-  left: -5px;
-  bottom: -4px; /* the top-left corner shows ailments */
-  font-size: calc(11px * var(--ts, 1));
-}
-.rhp,
-.rmp {
-  display: block;
-  height: 6px;
-  margin-top: 2px;
-  border-radius: 3px;
-  background: #3a2f28;
-  overflow: hidden;
-}
-.rmp {
-  height: 4px;
-}
-.rhp > i,
-.rmp > i {
-  display: block;
-  height: 100%;
-  transition: width 0.12s linear;
-}
-.rhp > i {
-  background: linear-gradient(90deg, #3f9a62, #6fd08c);
-}
-.rmp > i {
-  background: linear-gradient(90deg, #2f6fd1, #69a8ff);
-}
 /* The map (js/minimap.js): a small button under the top bar; the map opens over the whole screen. */
 .rmapb {
   position: absolute;
-  top: 52px;
+  top: var(--runder);
   right: 8px;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid #6b5a48;
   background: linear-gradient(180deg, rgba(42, 34, 27, 0.92), rgba(20, 16, 13, 0.92));
@@ -262,18 +118,12 @@
   font-size: calc(18px * var(--ts, 1));
   cursor: pointer;
 }
-/* On a phone held sideways the four skill circles reach up to the top bar: it stands beside them. */
-@media (max-height: 460px) {
-  .rmapb {
-    right: 172px;
-  }
-}
-/* The monster card (js/moninfo.js), under the top bar on the left. */
+/* The monster card (js/moninfo.js), under the big portrait, beside the small ones. */
 .rinfo {
   position: absolute;
   z-index: 3; /* above battle messages and the champion's panel */
-  top: 52px;
-  left: 8px;
+  top: calc(var(--rheadh) + 4px);
+  left: 56px;
   width: min(58%, 230px * var(--ts, 1));
   padding: 8px 10px;
   border: 1px solid #6b5a48;
@@ -307,6 +157,51 @@
 }
 .rinfo td + td {
   text-align: right;
+}
+/* On a low screen its lines stand two by two, so that it ends above the buttons. */
+@media (max-height: 460px) {
+  .rinfo {
+    width: min(58%, 256px * var(--ts, 1));
+  }
+  #raid .rwrap {
+    --rside: calc(66px + min(58%, 256px * var(--ts, 1)));
+  }
+  .rinfo tbody {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+  }
+  .rinfo tr {
+    display: flex;
+    justify-content: space-between;
+    white-space: nowrap;
+  }
+  .rinfo tr:nth-child(n + 7) {
+    grid-column: 1 / -1;
+  }
+}
+/* With many defenders it stands clear of all their portraits. */
+.rinfo:has(~ .rparty.crowd) {
+  top: var(--runder);
+  left: var(--rhead);
+}
+/* (low and wide there on a low screen, so that it ends above the skills too) */
+@media (max-height: 460px) {
+  .rinfo:has(~ .rparty.crowd) {
+    width: calc(100% - var(--rhead) - 8px);
+    padding: 5px 10px;
+    font-size: min(12px * var(--ts, 1), 2vw);
+  }
+  .rinfo:has(~ .rparty.crowd) small {
+    display: none;
+  }
+  .rinfo:has(~ .rparty.crowd) .rihp {
+    margin: 3px 0;
+  }
+  .rinfo:has(~ .rparty.crowd) tbody {
+    grid-template-columns: repeat(3, auto);
+    column-gap: 10px;
+  }
 }
 .rihp {
   display: block;
@@ -396,57 +291,70 @@
   line-height: 1;
   cursor: pointer;
 }
+/* Between the small portraits and the skills. */
 .rmsg {
   position: absolute;
-  top: 40%;
+  top: max(34%, 134px);
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   padding: 8px 16px;
   border-radius: 12px;
   background: rgba(20, 16, 13, 0.8);
   color: #ffe2a0;
   font-family: 'MedievalSharp', Georgia, serif;
-  font-size: calc(22px * var(--ts, 1));
+  font-size: min(22px * var(--ts, 1), 3.4vw);
   width: max-content;
-  max-width: 86%;
+  max-width: calc(100% - 332px);
   text-align: center;
   opacity: 0;
   transition: opacity 0.3s;
   pointer-events: none;
 }
-/* Between the stick and the skills. */
+/* (right of the small portraits, when there are many; and beside or below a monster's open card) */
+.rparty.crowd ~ .rmsg {
+  left: 194px;
+  right: 166px;
+  margin-inline: auto;
+  transform: none;
+  max-width: calc(100% - 360px);
+}
+.rwrap:has(.rinfo:not([hidden])) .rmsg:not(.town-notice) {
+  left: var(--rside);
+  right: 166px;
+  margin-inline: auto;
+  transform: none;
+  max-width: calc(100% - var(--rside) - 166px);
+  font-size: calc(14px * var(--ts, 1));
+}
+#raid .rinfo:not([hidden]) ~ .rparty.crowd ~ .rmsg {
+  top: auto;
+  bottom: 62px;
+  left: 166px;
+  max-width: calc(100% - 332px);
+}
+/* Under the strip along the top, between the champion's bars and the map button. */
 .rmsg.town-notice {
-  top: 51px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(100% - 220px, 540px);
+  top: var(--runder);
+  left: var(--rhead);
+  right: 60px;
+  margin-inline: auto;
+  transform: none;
+  max-width: min(100% - var(--rhead) - 60px, 540px);
   font:
-    500 calc(14px * var(--ts, 1)) / 1.35 system-ui,
+    500 min(14px * var(--ts, 1), 2.3vw) / 1.35 system-ui,
     sans-serif;
   border: 1px solid #b89150;
   border-radius: 8px;
   background: rgba(22, 16, 15, 0.91);
   padding: 7px 10px;
 }
-@media (max-width: 720px) {
-  .rmsg.town-notice {
-    left: calc(50% - 30px);
-  }
-}
-/* (beside the map button, where that stands left of the skills) */
-@media (max-height: 460px) {
-  .rmsg.town-notice {
-    left: calc(50% - 60px);
-    max-width: min(100% - 316px, 540px);
-  }
-}
 /* (beside a monster's card while one is open; #raid: before a contract's line too) */
 #raid .rwrap:has(.rinfo:not([hidden])) .rmsg.town-notice {
+  top: var(--runder);
   left: var(--rside);
-  max-width: calc(100% - var(--rside) - 10px - 100px * var(--ts, 1));
-  transform: none;
+  max-width: calc(100% - var(--rside) - 60px);
   padding: 4px 6px;
-  font-size: calc(12px * var(--ts, 1));
+  font-size: min(12px * var(--ts, 1), 2vw);
   line-height: 1.2;
 }
 .rmsg.on {
@@ -508,56 +416,50 @@
   margin: 0 0 6px;
   font-family: 'MedievalSharp', Georgia, serif;
 }
-/* Before a town's defense: a slim bar under the top bar, so that the champions stay in sight. */
+/* Before a town's defense: a slim bar under the top bar, so that the champions stay in sight. Its
+   button waits where the skills will be, by the thumb. */
 .rres.brief:not([hidden]) {
-  top: calc(26px + 20px * var(--ts, 1));
-  left: 8px;
+  top: var(--runder);
+  left: var(--rhead);
   right: 8px;
   transform: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px 6px 12px;
+  padding: 6px 12px;
   border-radius: 10px;
   font-size: min(
     13px * var(--ts, 1),
     15px
   ); /* (two lines: a third would cover the front defender) */
-  line-height: 1.3;
+  line-height: 1.25;
 }
-.rres.brief > div {
-  flex: 1;
+/* (on a low screen it takes the strip's place, which says the same until the fight starts) */
+@media (max-height: 460px) {
+  .rres.brief:not([hidden]) {
+    top: 8px;
+  }
+  .rwrap:has(> .rres.brief:not([hidden])) .rtop {
+    visibility: hidden;
+  }
 }
 .rres.brief p {
   margin: 0;
 }
 .rres.brief #rgo {
-  flex: none;
+  position: fixed;
+  right: calc(var(--sr) + 8px);
+  bottom: calc(var(--sb) + 64px);
   width: auto;
+  min-height: 52px;
   margin: 0;
 }
 .rwrap:has(> .rres.brief:not([hidden])) .rwheel {
   display: none; /* no skills before it starts */
 }
-.rcast {
-  display: block;
-  height: 3px;
-  margin-top: 2px;
-  border-radius: 2px;
-  background: #3a2f28;
-  overflow: hidden;
-}
-.rcast > i {
-  display: block;
-  height: 100%;
-  background: #ffd34d;
-}
-/* The button wheel, bottom right above the party: a big attack button with four ability
+/* The button wheel, bottom right: a big attack button with four ability
    circles in an arc round it (black while empty) and a potion above. A dark sweep shows an ability coming back. */
 .rwheel {
   position: absolute;
   right: 6px;
-  bottom: min(calc(70px + var(--rpartyh, 58px)), calc(100% - 204px)); /* never under the top bar */
+  bottom: 56px;
   width: 156px;
   height: 156px;
   pointer-events: none;

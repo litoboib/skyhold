@@ -1,9 +1,8 @@
 // The battle screen (js/raid.js starts and ends battles): the map and its controls (tap to
-// order, drag to look around, hold for a monster's card), the speed buttons, the party's
-// portraits with their bars and badges along the bottom, and the HUD across the top.
+// order, drag to look around, hold for a monster's card), the speed buttons and the HUD across the
+// top. The party's portraits are in js/raidparty.js.
 import { t } from './text.js';
 import { contractView, chooseEvent } from './contracts.js';
-import { AILMENTS } from './monsters.js';
 import { RAID, TRIP } from './dungeons.js';
 import { byId, qs, tapRepeats, turnShown } from './dom.js';
 import { famOf } from './combat.js';
@@ -31,11 +30,7 @@ import { T3, gfxSkip, t3Ensure, t3Safe } from './town3d.js';
 import { D3, d3Dispose, d3Want } from './delve3d.js';
 import { on } from './hooks.js';
 import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
-import { portrait } from './hero.js';
-import { figPic, figReady } from './fig3d.js';
-import { t3Want } from './town3d.js';
-import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
-import { ICONS } from './icons.js';
+import { nextFace, partyBind, partyFresh, partyHud } from './raidparty.js';
 import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
 import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
 import { SET, saveSet } from './settings.js';
@@ -73,6 +68,7 @@ export function raidOpen() {
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
+    partyBind(o);
     o.querySelectorAll('[data-rs]').forEach(
       b =>
         (b.onclick = () => {
@@ -300,8 +296,7 @@ export function raidOpen() {
   // Each battle starts with the mini-map closed.
   miniToggle(false);
   infoShow(null);
-  const partyBox = byId('rparty');
-  partyBox.dataset.sig = '';
+  partyFresh();
   let openingFrames = 12; // About 200 ms at 60 fps for the first map interaction.
   raidHud(true);
   R.last = performance.now();
@@ -326,7 +321,7 @@ export function raidOpen() {
     // Read back at most one portrait before submitting more 3D work. Leave
     // the opening frames free for the map and controls, even if art loads late.
     if (openingFrames > 0) openingFrames--;
-    else nextFace(partyBox);
+    else nextFace();
     // In 3D when it can be (js/delve3d.js), else the flat map. (Nothing of it shows under the open
     // pack: the phone draws one figure then, not a battle too.)
     if (!packIsOpen() && !(d3Want() && t3Safe(d3Draw))) {
@@ -343,151 +338,6 @@ export function raidOpen() {
     }
   };
   R.raf = requestAnimationFrame(loop);
-}
-// Keep the original buttons, badges and any custom pictures in place.
-function nextFace(/** @type {HTMLElement} */ box) {
-  const i = Number(box.dataset.nextFace);
-  if (!R || !R.units[i] || !figReady()) return;
-  box.dataset.nextFace = String(i + 1);
-  const por = box.children[i]?.querySelector('.por');
-  if (!por || por.querySelector(':scope > img')) return;
-  const url = figPic(R.units[i].c);
-  if (!url) return;
-  const face = document.createElement('i');
-  face.className = 'pfc';
-  face.style.backgroundImage = 'url(' + url + ')';
-  por.prepend(face);
-}
-// Battle states shown under a champion's name (others show nothing).
-const STATES = [
-  'hold',
-  'peel',
-  'fight',
-  'retreat',
-  'kite',
-  'back',
-  'cast',
-  'move',
-  'holdpos',
-  'attack',
-  'lead',
-  'shoot',
-];
-// The party along the bottom: each champion's round portrait with their stars underneath, then
-// health and mana bars. Built once per battle and then only updated, so a tap is never lost to
-// a redraw halfway through it (and once more when the 3D art arrives, for their faces).
-function partyHud() {
-  if (!R) return;
-  const box = byId('rparty'),
-    ready = figReady(),
-    sig =
-      R.units.map(u => u.name).join('|') +
-      (R.mist && !R.mist.short ? '|fed' : '') +
-      (ready ? '|faces' : t3Want() ? '' : '|drawn');
-  if (box.dataset.sig !== sig) {
-    box.dataset.sig = sig;
-    box.dataset.nextFace = ready ? '0' : '-1';
-    box.innerHTML = R.units
-      .map(
-        (u, i) =>
-          `<div class="rpm" data-ru="${i}" role="button">${portrait(u.c, true).replace('<i class="pob"', '<i class="phot" hidden><img alt=""><b></b></i><i class="pail" hidden><img alt=""><b></b></i><i class="pob"')}<i class="rhp"><i></i></i><i class="rmp"><i></i></i>${R.mist && !R.mist.short ? '<i class="rfed"><i></i></i>' : ''}<i class="rcast"><i></i></i></div>`,
-      )
-      .join('');
-    // The skills panel opens just above the row, however many rows it takes.
-    qs(byId('raid'), '.rwrap').style.setProperty('--rpartyh', box.offsetHeight + 'px');
-  }
-  R.units.forEach((u, i) => {
-    const el = /** @type {HTMLElement} */ (box.children[i]),
-      state = u.dead
-        ? t('raid.state.fallen')
-        : u.tag
-          ? u.tag
-          : !STATES.includes(u.state)
-            ? ''
-            : t(
-                'raid.state.' +
-                  ((u.state === 'back' || u.state === 'shoot') && u.beh === 'healer'
-                    ? 'heal'
-                    : u.state),
-              ),
-      title = state ? t('raid.unit', { name: u.name, state }) : u.name,
-      cast = qs(el, '.rcast');
-    el.classList.toggle('dead', !!u.dead);
-    el.classList.toggle('sel', raidWheelUnit() === u);
-    // The one leading the party shows footprints on their portrait.
-    el.classList.toggle('lead', R.lead === u && R.ex && !R.auto && !u.dead);
-    if (el.title !== title) {
-      el.title = title;
-      el.setAttribute('aria-label', title);
-    }
-    qs(el, '.rhp > i').style.width = (100 * u.hp) / u.max + '%';
-    qs(el, '.rmp > i').style.width = (100 * u.mp) / u.mmax + '%';
-    // In the Mist, how well fed they are: it only falls once meals are missed.
-    const fed = /** @type {HTMLElement | null} */ (el.querySelector('.rfed > i'));
-    if (fed) fed.style.width = (u.hunger ?? 100) + '%';
-    // Badges on the portrait: on the right, what helps them (green): heals over time, the
-    // enhancers' party skills, a Vigor shield, Shield Wall; on the left, ailments hurting them
-    // (red). Each shows a count when there are several.
-    /** @type {Badge[]} */
-    const good = [],
-      /** @type {Badge[]} */
-      bad = [],
-      timed = (/** @type {string} */ n, /** @type {number} */ left, /** @type {string} */ icon) =>
-        good.push({ left, title: t('raid.hot', { spell: n, s: Math.ceil(left) }), icon });
-    if (!u.dead) {
-      (u.hots || []).forEach(h =>
-        timed(HEAL_SKILLS[h.id].n, h.left, ICONS.buffs[HEAL_SKILLS[h.id].buff || 'heal-over-time']),
-      );
-      for (const k in R.buff)
-        if (R.buff[k] > 0 && BUFF_ICON[k]) timed(k, R.buff[k], ICONS.buffs[BUFF_ICON[k]]);
-      if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
-      if (u.bubT > 0)
-        good.push({
-          left: u.bubT,
-          title: t('raid.bubbleLeft', { n: Math.ceil(u.bub || 0), s: Math.ceil(u.bubT) }),
-          icon: ICONS.buffs[BUFF_ICON.Vigor],
-        });
-      if (u.sh > 0)
-        good.push({
-          left: Infinity,
-          title: t('raid.shieldLeft', { n: Math.ceil(u.sh) }),
-          icon: ICONS.buffs[BUFF_ICON.Vigor],
-        });
-      (u.ails || []).forEach(a => {
-        const A = AILMENTS[a.id];
-        bad.push({
-          left: a.left,
-          title: t('raid.hot', { spell: A.n, s: Math.ceil(a.left) }),
-          icon: (A.kind === 'curse' ? ICONS.curses : ICONS.debuffs)[A.icon],
-        });
-      });
-    }
-    raidBadge(qs(el, '.phot'), good);
-    raidBadge(qs(el, '.pail'), bad);
-    raidHide(cast, !u.cast);
-    if (u.cast) qs(cast, 'i').style.width = 100 * (1 - u.cast.left / u.cast.full) + '%';
-  });
-}
-// One badge on a portrait: hidden with nothing in list; otherwise the icon of the timed one with
-// the longest left to run (else an untimed one, such as a shield), a count for more than one, and
-// a flash once all have under 3 seconds left.
-/** @typedef {{ left: number, title: string, icon: string }} Badge */
-/** @param {HTMLElement} b @param {Badge[]} list */
-function raidBadge(b, list) {
-  raidHide(b, !list.length);
-  b.classList.toggle('ending', !!list.length && list.every(x => x.left < 3));
-  const tl = list.map(x => x.title).join(', ');
-  if (b.title === tl) return;
-  b.title = tl;
-  const timed = list.filter(x => x.left < Infinity),
-    last = (timed.length ? timed : list).reduce(
-      (/** @type {Badge | null} */ a, x) => (a && a.left >= x.left ? a : x),
-      null,
-    ),
-    img = /** @type {HTMLImageElement} */ (qs(b, 'img')),
-    src = last ? last.icon : '';
-  if (src && img.getAttribute('src') !== src) img.src = src;
-  qs(b, 'b').textContent = list.length > 1 ? String(list.length) : '';
 }
 // HTML put in an element only when it changed, as raidSay does with words.
 /** @type {WeakMap<HTMLElement, string>} */

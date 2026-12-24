@@ -357,7 +357,8 @@ body:has(#lobby:not([hidden])) #tripchip {
 /* Optional field objectives. Keep the stick and the right-hand wheel accessible. */
 #rcontract {
   position: absolute;
-  inset: 52px auto auto 8px;
+  top: var(--runder);
+  left: var(--rhead);
   z-index: 2;
   pointer-events: none;
   font:
@@ -386,8 +387,8 @@ body:has(#lobby:not([hidden])) #tripchip {
 #rcontract .contractChoices {
   display: flex;
   flex-wrap: wrap; /* one under the other where the phone's edges leave little width */
-  margin: 4px 0 0 126px;
-  width: min(420px, calc(100vw - var(--sl) - var(--sr) - 310px));
+  margin: 4px 0 0;
+  width: min(420px, calc(100vw - var(--sl) - var(--sr) - var(--rhead) - 170px));
   gap: 5px;
 }
 #rcontract button {
@@ -408,10 +409,12 @@ body:has(#lobby:not([hidden])) #tripchip {
 #rcontract button:active {
   background: #695033;
 }
+/* (under the contract's line, whose height is --rjobh: js/raidparty.js) */
 #rcontract:not([hidden]) ~ .rmsg.town-notice {
-  left: calc(min(37vw, 280px) + 14px);
-  max-width: calc(100% - min(37vw, 280px) - 200px);
-  transform: none;
+  top: calc(var(--runder) + var(--rjobh, 54px) + 6px);
+  right: 170px;
+  max-width: calc(100% - var(--rhead) - 170px);
+  margin-inline: 0 auto;
   padding: 4px 6px;
   font-size: min(12px * var(--ts, 1), 1.95vw);
   line-height: 1.2;
