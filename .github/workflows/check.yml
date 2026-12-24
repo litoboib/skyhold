@@ -32,8 +32,6 @@ jobs:
       # The rules alone, with no browser: a mistake in them shows within a minute.
       # (The source machines run them again with everything else, the built ones on the built file.)
       - run: npm run test:rules
-      # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
-      - run: npm run balance -- --check
   tests:
     strategy:
       # One machine's failure does not stop the others: every failure shows in one run.
@@ -56,6 +54,10 @@ jobs:
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - run: npm run ${{ matrix.game == 'built' && 'test:dist' || 'test' }}
+      # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
+      # (On one machine only. It plays in the browser.)
+      - run: npm run balance -- --check
+        if: matrix.game == 'source' && matrix.part == 1
       # When a picture check fails, the new pictures can be downloaded from the run's page.
       - uses: actions/upload-artifact@v7
         if: failure()
