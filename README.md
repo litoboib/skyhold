@@ -459,7 +459,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **Potions and other consumables** sit after the abilities: tap one to use it. Pack potions from the brewery in the Units screen (Gear);
   other consumables drop from wins into the stash.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
-  you tap them.
+  you tap them. On a trip into the Mist, everyone is back on Auto once you return to the town.
 - ❚❚ pauses the battle, so you can plan: every order can be given while paused.
 
 ### The stick

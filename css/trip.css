@@ -97,8 +97,7 @@
 #tripdlg p {
   margin: 0 0 7px;
 }
-#tripdlg main b,
-#rres h2 {
+#tripdlg main b {
   color: #ffdf9f;
 }
 #tripdlg h2 {
@@ -106,9 +105,12 @@
   color: #abede9;
   font-size: 1.4em;
 }
-#tripdlg .bad,
-#rres .bad {
+#tripdlg .bad {
   color: #ffb098;
+}
+/* (In the field the report is on a panel of the page's own colours, light or dark.) */
+#rres .bad {
+  color: var(--bad);
 }
 #tripdlg .tnow small {
   display: block;
