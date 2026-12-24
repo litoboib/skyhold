@@ -569,7 +569,7 @@ export const TEXT = {
   'hero.role.healer': 'Keeps the party alive with heals.',
   'hero.role.damage': 'Brings the monsters down. Choose how they fight below.',
   'hero.role.enhancer': 'Strengthens the whole party with support skills.',
-  'hero.role.sabotager': 'Weakens the monsters with a curse.',
+  'hero.role.sabotager': 'Weakens the monsters with curses.',
   'hero.class': 'Class',
   'hero.classNote': 'How your hero fights.',
   'hero.element': 'Element',

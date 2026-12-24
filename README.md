@@ -305,7 +305,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
 
 **`js/skills.js`**: what champions can do
 
-- `SKILLS`, `DESC`: role skills; `SUPPORT`: what enhancer and sabotager skills do in battle
+- `SKILLS`, `DESC`: role skills. An enhancer or sabotager knows 1 to 4 (`SUPPORT_LEARN`, by stars; kept
+  in `sskills`). `SUPPORT`: how strong each is; `SUPPORT_USE`: its mana, how often, how long, how wide
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
 - `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
 - `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
@@ -393,7 +394,7 @@ Champions level up by climbing: each victory on a dungeon level a champion hasn'
 ## Your hero
 
 Every town is founded by a hero, the main character, made in the character creator when the
-game starts (and again when you found a new town). You choose their name, role, class or skill
+game starts (and again when you found a new town). You choose their name, role, class or skills
 (and a Mage's element), personality, crest and colour. Two summoned champions answer their
 call, and the party always holds a tank and a healer. The hero starts at
 `HERO.star` stars with above-average potential.
@@ -444,6 +445,17 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **The goblin shaman** chants, and then the goblins round it hit 30% harder for 8 seconds: break
   the chant or kill it first. **The powder goblin** lights its keg, runs at you and bursts after 3
   seconds, on goblins too: shoot it early or lead it into its friends. No monster heals another.
+- **Enhancers and Sabotagers** learn a skill at 1★, another at 2★, 4★ and 6★ (`js/supportskills.js`). By
+  themselves they wait for a real fight before spending mana: 3 monsters, a captain or a boss
+  (`RAID.real`). Led by you, each skill is one tap. No skill of theirs heals or gives mana back.
+  - Most work on the whole party, or on every monster in the fight, for 10 seconds. Vigor shields everyone. Focus
+    never misses. Pierce goes through armor. Slow makes a boss strike slower too.
+  - **War Banner** is planted on the ground: whoever stands in its ring attacks 30% faster.
+  - **Snare** is a trap on the ground: the first 3 monsters in it are held for 2.5 seconds (a boss
+    only cannot walk).
+  - **Silence** breaks every cast and blocks new ones for 3 seconds.
+  - Small pictures beside a health bar show what works on whom: gold helps, violet hinders
+    (`js/supportmarks.js`). A picture flickers in its last second.
 - **Rest**: after a fight a button shows the seconds until everyone is full. Tap it and the party sits
   down; a monster waking, a step or a second tap has them up. It changes nothing about how fast they mend.
 - Each of these is taught in one line, once, when it first happens.
@@ -989,9 +1001,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidcasts.js      Rules: whose skills wait for the player, stepping out of red circles, casts and breaking
                     them, Shield Bash, and the goblins with a trick (shaman, powder goblin)
   raidrest.js       Rules: resting after a fight, how long it takes and what ends it
+  supportskills.js  Rules: enhancers' and sabotagers' skills, when they use them, banners and snares
+  supportmarks.js   How those look: the pictures beside health bars, the banner, the snare
   castmarks.js      How casts, dazes, a chant's fury and the powder goblin's keg look
   restview.js       The Rest button, and champions sitting down
-  raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
+  raidskills.js     What champions do in a fight: skills, spells, wall and taunt, heals
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
