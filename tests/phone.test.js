@@ -28,6 +28,18 @@ const problems = page =>
         continue;
       if (r.right > W + 1 || r.left < -1) out.push('past the side: ' + name(e));
     }
+    // Words and numbers are at least 11 pixels high (a badge's picture or the drawn map may be less).
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const e = texts.currentNode.parentElement;
+      if (
+        /[\p{L}\p{N}]/u.test(texts.currentNode.textContent || '') &&
+        e instanceof HTMLElement &&
+        e.checkVisibility({ visibilityProperty: true }) &&
+        parseFloat(getComputedStyle(e).fontSize) < 10.99
+      )
+        out.push('small letters: ' + name(e));
+    }
     // Map walkers (.wkr) are left out: one near the map's edge loses a sliver of its tap area
     // to the edge, and they are also reached in the streets.
     for (const e of document.querySelectorAll('button:not(.wkr), select, input')) {

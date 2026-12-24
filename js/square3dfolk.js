@@ -111,7 +111,7 @@ export function sqOverlay(
     // (whoever is lit up already has their name on the mark)
     if (nearNow('square')?.key === m) continue;
     const label = folkName(m);
-    g.font = '600 10px system-ui, sans-serif';
+    g.font = '600 11px system-ui, sans-serif';
     // No name under the hint or over a sign (yours always shows).
     if (m !== TW.you && !sbNameFits(p.x, p.y - 8, g.measureText(label).width)) continue;
     g.strokeStyle = 'rgba(0,0,0,.65)';

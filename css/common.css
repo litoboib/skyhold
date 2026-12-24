@@ -174,7 +174,7 @@ button.ch {
 .ch small {
   display: block;
   color: var(--mute);
-  font-size: calc(10.5px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
 }
 .tabs {
   display: flex;

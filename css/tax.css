@@ -11,7 +11,7 @@
   border-radius: 6px;
   background: #5a2c22f0;
   color: #ffe3d6;
-  font: 700 calc(10.5px * var(--ts, 1)) / 1.2 system-ui;
+  font: 700 calc(11px * var(--ts, 1)) / 1.2 system-ui;
   text-align: center;
 }
 .ctaxl {
