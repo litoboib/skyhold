@@ -52,6 +52,11 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
 }
+/* A town's defenders can be more than five: as many to a row as fit, so that the wheel above them
+   stays on a phone's screen. */
+.rparty:has(> :nth-child(6)) {
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+}
 .rpm {
   /* One champion: round portrait, stars, then health and mana bars. No box around it. */
   min-width: 0;
@@ -487,7 +492,7 @@
 .rwheel {
   position: absolute;
   right: 6px;
-  bottom: calc(70px + var(--rpartyh, 58px));
+  bottom: min(calc(70px + var(--rpartyh, 58px)), calc(100% - 204px)); /* never under the top bar */
   width: 156px;
   height: 156px;
   pointer-events: none;

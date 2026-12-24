@@ -101,6 +101,8 @@ document.addEventListener(
   'pointerdown',
   e => {
     const tg = /** @type {Element} */ (e.target);
+    // (A finger's slide ends without a click: the next touch is a new tap, not to be swallowed.)
+    swallow = false;
     if (tg.closest?.('#sqv canvas') && !e.isPrimary) return resetStick();
     if (held || !tg.closest || !tg.closest(VIEWS)) return;
     const scene = keyScene();
@@ -171,6 +173,41 @@ function end(/** @type {PointerEvent} */ e) {
   }
   resetStick();
 }
+// A browser makes a click only of a tap by the one finger on the screen. While a thumb is on the
+// battle's stick, another finger's tap on these buttons counts as one too. (Where the browser does
+// send a click as well, it is dropped.)
+const BESIDE = '#raid :is(.rwb, [data-ru], #rdodge, #rmapb, #rpack)';
+/** @type {{ id: number, on: Element } | null} */
+let second = null;
+let made = { at: -1e9, on: /** @type {Element | null} */ (null) };
+document.addEventListener(
+  'pointerdown',
+  e => {
+    const on = held?.scene === 'raid' && e.pointerId !== held.id && e.target;
+    second = on instanceof Element && on.closest(BESIDE) ? { id: e.pointerId, on } : null;
+  },
+  true,
+);
+// (After the wheel's own handlers, which may already have cast an aimed ability.)
+document.addEventListener('pointerup', e => {
+  if (second?.id !== e.pointerId) return;
+  const b = second.on.closest(BESIDE);
+  second = null;
+  if (!b || document.elementFromPoint(e.clientX, e.clientY)?.closest(BESIDE) !== b) return;
+  made = { at: e.timeStamp, on: b };
+  b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+});
+document.addEventListener(
+  'click',
+  e => {
+    if (!e.isTrusted || e.timeStamp - made.at > 500) return;
+    if (!(e.target instanceof Element) || e.target.closest(BESIDE) !== made.on) return;
+    made.at = -1e9;
+    e.stopPropagation();
+    e.preventDefault();
+  },
+  true,
+);
 window.addEventListener('blur', resetStick);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) resetStick();
