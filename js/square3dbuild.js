@@ -98,6 +98,9 @@ export function sqBuild() {
     stone,
   );
   front.position.y = T.height / 2;
+  // The ground last of all that is solid, the highest first: what stands on it hides much of it, and
+  // the chip then never paints the dots behind (before the line round whom you talk to, at 1).
+  [top, square, ground].forEach((o, i) => (o.renderOrder = 0.5 + i / 10));
   scene.add(ground, square, top, front);
   for (const b of [T.from, T.to]) {
     const len = R - T.edge,
