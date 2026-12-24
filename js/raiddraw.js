@@ -378,9 +378,25 @@ function paintRegion(x, ox, oy, V, vh, vis, frost, road) {
     for (const p of R.map.patches) {
       if (!vis(p.x, p.y, 120)) continue;
       for (let i = 0; i < 15; i++) {
+        // (Strewn differently on every bank, by where it is: the same each frame.)
+        const at = (/** @type {number} */ k) => {
+            const v = Math.sin(p.x * 12.9898 + p.y * 78.233 + i * 37.719 + k * 11.131) * 43758.5453;
+            return v - Math.floor(v);
+          },
+          a = at(0) * 7,
+          far = Math.sqrt(at(1)) * p.r * 1.1,
+          size = 2.4 + at(2) * 2.6;
         x.fillStyle = i % 3 ? '#81935169' : '#d4a65275';
         x.beginPath();
-        x.ellipse(p.x + Math.sin(i * 31) * p.r, p.y + Math.cos(i * 11) * p.r, 4, 1.6, i, 0, 7);
+        x.ellipse(
+          p.x + Math.cos(a) * far,
+          p.y + Math.sin(a) * far * 0.75,
+          size,
+          size * 0.4,
+          at(3) * 7,
+          0,
+          7,
+        );
         x.fill();
       }
     }
