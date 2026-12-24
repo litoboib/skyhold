@@ -63,7 +63,6 @@
 }
 /* A 3D figure: from the knees up, as a portrait. */
 .ccard > img.fig {
-  object-fit: cover;
   object-position: 50% 0;
   height: 135%;
   top: 2%;
@@ -883,7 +882,6 @@
 }
 /* The question before something that cannot be undone (js/ask.js). */
 #ask {
-  box-sizing: border-box;
   width: min(92vw, 440px);
   max-height: 94dvh;
   margin: auto;

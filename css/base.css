@@ -43,7 +43,6 @@
   --road: #e6cfa8;
   --roadl: #b88f64;
   color-scheme: light;
-  box-sizing: border-box;
   /* The strips at the screen's edges a phone keeps for its notch, round corners and home bar:
      nothing to read or tap goes there. */
   --st: env(safe-area-inset-top, 0px);
@@ -96,6 +95,9 @@
 }
 * {
   box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
 }
 html,
 body {

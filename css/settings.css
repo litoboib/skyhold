@@ -19,7 +19,6 @@
 }
 .crash textarea {
   width: 100%;
-  box-sizing: border-box;
   font:
     11px/1.35 ui-monospace,
     monospace;

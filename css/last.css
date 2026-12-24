@@ -39,10 +39,6 @@
   display: grid;
   place-items: center;
 }
-.stick[hidden],
-.stick-home[hidden] {
-  display: none;
-}
 /* Its resting outline at the bottom left of the town streets, a room and a battle (above the
    battle's party bars). */
 .stick-home {
@@ -102,9 +98,6 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-}
-.nbub[hidden] {
-  display: none;
 }
 .nbub span {
   font-size: calc(24px * var(--ts, 1));

@@ -10,9 +10,6 @@
   background: rgba(12, 10, 18, 0.78);
   padding: 12px max(12px, var(--sr)) max(12px, var(--sb)) max(12px, var(--sl));
 }
-#hero[hidden] {
-  display: none;
-}
 #hero .hcard {
   color: var(--ink);
   width: 100%;

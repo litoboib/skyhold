@@ -19,9 +19,6 @@
   font: 700 calc(11px * var(--ts, 1)) / 1.2 system-ui;
   cursor: pointer;
 }
-#tripchip[hidden] {
-  display: none;
-}
 #tripchip small {
   font-size: calc(11px * var(--ts, 1));
   font-weight: 500;
@@ -45,7 +42,6 @@ body:has(#lobby:not([hidden])) #tripchip {
   }
 }
 #tripdlg {
-  box-sizing: border-box;
   width: min(96vw, 760px);
   max-width: none;
   height: min(94dvh, 440px);
@@ -371,7 +367,6 @@ body:has(#lobby:not([hidden])) #tripchip {
 }
 #rcontract .contractNote {
   width: min(37vw, 280px);
-  box-sizing: border-box;
   padding: 4px 8px;
   border-left: 3px solid #e6b96c;
   border-radius: 2px 6px 6px 2px;
@@ -416,7 +411,6 @@ body:has(#lobby:not([hidden])) #tripchip {
 #rcontract:not([hidden]) ~ .rmsg.town-notice {
   left: calc(min(37vw, 280px) + 14px);
   max-width: calc(100% - min(37vw, 280px) - 200px);
-  box-sizing: border-box;
   transform: none;
   padding: 4px 6px;
   font-size: min(12px * var(--ts, 1), 1.95vw);

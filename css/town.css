@@ -177,9 +177,6 @@
   gap: 4px;
   align-items: center;
 }
-.hc.cd {
-  margin-left: auto;
-}
 /* A building's panel: from under the top chips to above the bottom bar, at the side. */
 .ip {
   position: absolute;
@@ -570,7 +567,4 @@ button.skc {
   border-radius: 12px;
   padding: 12px;
   margin-top: 14px;
-}
-[hidden] {
-  display: none !important;
 }

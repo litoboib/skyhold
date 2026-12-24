@@ -97,7 +97,6 @@
 }
 .por {
   position: relative;
-  box-sizing: border-box;
   width: 42px;
   height: 42px;
   border-radius: 50%;
@@ -142,7 +141,6 @@
   right: -7px;
   width: 22px;
   height: 22px;
-  box-sizing: border-box;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -180,10 +178,6 @@
 }
 .phot b:empty,
 .pail b:empty {
-  display: none;
-}
-.phot[hidden],
-.pail[hidden] {
   display: none;
 }
 .phot.ending,
@@ -282,7 +276,6 @@
   left: 8px;
   width: min(58%, 230px * var(--ts, 1));
   padding: 8px 10px;
-  box-sizing: border-box;
   border: 1px solid #6b5a48;
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(42, 34, 27, 0.94), rgba(20, 16, 13, 0.94));
@@ -337,15 +330,11 @@
     calc(12px + var(--sl, 0px));
   background: radial-gradient(#2a2018, #0b0806);
 }
-.rmini[hidden] {
-  display: none;
-}
 #raid:has(.rmini:not([hidden])) :is(.rwrap > :not(canvas, .rmini), .rbar) {
   visibility: hidden;
 }
 .rmini canvas {
   display: block;
-  box-sizing: border-box;
   width: 100%;
   height: 100%;
   border: 2px solid #1d130b;
@@ -572,9 +561,6 @@
   width: 156px;
   height: 156px;
   pointer-events: none;
-}
-.rwheel[hidden] {
-  display: none;
 }
 .rwb {
   position: absolute;
