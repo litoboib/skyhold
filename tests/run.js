@@ -23,6 +23,11 @@ const times = require('./times'),
 // side on a machine drawing 3D without a graphics chip (GitHub's) they starved each other and
 // the tests beside them for over 30 seconds (when all cases still shared one browser).
 const ALONE = ['app.test.js', 'budget.test.js', 'pictures.test.js'];
+// Of those, the cases that time nothing and rebuild nothing: they only draw a lot, so they run last,
+// two at once, each in a browser of its own. (A case not listed, or renamed, runs alone.)
+const PAIRS = { 'pictures.test.js': () => true, 'budget.test.js': n => n === DRAW_CALLS },
+  DRAW_CALLS = 'each 3D scene draws in few calls',
+  paired = c => !!PAIRS[c.f]?.(c.name);
 // Four at once on a machine with four or more cores (GitHub's have four since the repository is
 // public), each in a browser of its own (tests/lib.js). With fewer, the software 3D drawing leaves
 // no room, timing checks fail at random, and little time is saved: one at a time there.
@@ -98,8 +103,8 @@ const since = t0 => Math.round((Date.now() - t0) / 100) / 10;
     paged = files.filter(f => !inNode(f)),
     all = files.flatMap(casesOf),
     secs = times.expected(PARTS > 1),
-    // A case that runs alone keeps the whole machine busy, the time of JOBS cases.
-    cost = c => secs(c) * (ALONE.includes(c.f) ? JOBS : 1),
+    // A case that runs alone keeps the whole machine busy, the time of JOBS cases (a pair, half).
+    cost = c => secs(c) * (!ALONE.includes(c.f) ? 1 : paired(c) ? JOBS / 2 : JOBS),
     mine = PARTS > 1 ? times.share(all, PARTS, cost)[PART - 1] : all,
     // The longest first, so that none is left running by itself at the end.
     dealt = times.longestFirst(mine, secs),
@@ -126,7 +131,8 @@ const since = t0 => Math.round((Date.now() - t0) / 100) / 10;
   }
   if (paged.length) {
     await runAll(shared, JOBS, run);
-    for (const c of alone) await run(c);
+    for (const c of alone.filter(c => !paired(c))) await run(c);
+    await runAll(alone.filter(paired), Math.min(2, JOBS), run);
     await require('./lib').closeBrowser();
   }
   require('./coverage').report();
