@@ -143,9 +143,21 @@ async function open(opts = {}) {
   page.errors = errors;
   page.done = async () => {
     await coverage.stop(page);
+    await settle(page);
     await ctx.close();
   };
   return page;
+}
+
+// Lets the machine draw what the page has asked for before the page closes. A case that steps the town
+// or a battle by hand asks for hundreds of pictures without a pause; closing the page does not take
+// them back, and the next page of that browser stood still behind them (a reload for over 30 seconds).
+async function settle(page) {
+  const done = page.evaluate(() => void (typeof T3 === 'object' && T3?.ren.getContext().finish()));
+  // (A page that crashed, or was left stuck, has nothing to wait for: rested() looks at its browser.)
+  let late;
+  await Promise.race([done.catch(() => {}), new Promise(r => (late = setTimeout(r, 60000)))]);
+  clearTimeout(late);
 }
 
 // Waits until the game has started (its save is loaded), then a moment for the first frames.
