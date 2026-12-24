@@ -408,7 +408,9 @@ export function raidStrike(u, g) {
     if (lands) raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
     if (lands && u.c.cls === 'Mage')
       R.gobs.forEach(o => {
-        if (o !== g && !o.dead && rdist(o, g) < 45) raidHurtGob(o, hit(0.4), u, '');
+        // (Not one of a wave that has not come yet.)
+        if (o !== g && !o.dead && !(R.t < o.spawnAt) && rdist(o, g) < 45)
+          raidHurtGob(o, hit(0.4), u, '');
       });
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.22, col: RCOL[u.c.role] });
   } else {

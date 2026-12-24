@@ -767,6 +767,7 @@ export const TEXT = {
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
+  'raid.teach.chantKill': 'A shaman chants! Kill it before it is done',
   'raid.teach.shield': 'Its shield stops blows from the front! Go round behind it',
   'raid.teach.snare': 'A kobold laid a snare! Walk round the ring',
   'raid.teach.aimed': 'An archer takes aim! Step off the red line',

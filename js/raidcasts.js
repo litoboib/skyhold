@@ -206,7 +206,9 @@ export function trickStep(g, alive, dt) {
     if (R.t < g.chantAt || silenced() || !choir(g).length) return false;
     g.cast = { from: R.t, end: R.t + RAID.chant.time };
     if (!R.auto) emit('sound', 'chant');
-    teach('raid.teach.chant');
+    // (A party without a tank has no Shield Bash to break it with.)
+    const tank = R.units.some(u => !u.dead && u.beh === 'tank');
+    teach(tank ? 'raid.teach.chant' : 'raid.teach.chantKill');
     return true;
   }
   return false;
