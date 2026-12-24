@@ -17,17 +17,30 @@ const STUFF = {
   wood: ['#a9753f', '#6d4523', '#2f1c0c'],
   bone: ['#efe6cc', '#b9aa82', '#5d5136'],
   engraved: ['#6a5537', '#4a3a25', '#241b11'],
+  // (what the skills' pictures are made of, js/skillart.js)
+  leaf: ['#b9f29a', '#4fa84c', '#1c5a2c'],
+  light: ['#fffbe0', '#ffdf7a', '#c98a26'],
+  dawn: ['#ffd9a0', '#f58a3c', '#a03a1c'],
+  petal: ['#ffd9ea', '#ee7fae', '#93305f'],
+  water: ['#c8f4fa', '#46a9c8', '#17507a'],
+  fire: ['#ffe680', '#ff8a2a', '#b8280f'],
+  blood: ['#ff8a78', '#c9242a', '#5c0c16'],
+  ice: ['#ffffff', '#b4e6f7', '#5b9fcb'],
+  stone: ['#d3c6b0', '#8f8271', '#483d33'],
+  wind: ['#f2fff4', '#9fdcc0', '#3d8a78'],
+  storm: ['#a7b0cc', '#5d6688', '#292d48'],
+  shadow: ['#b79af0', '#6a4ab0', '#2a1850'],
 };
 const INK = '#0c0907';
 /** One shape: its outline, its fill (a: the item's stuff, b: its trim, c: a third) and the rest. */
-const p = (/** @type {string} */ d, fill = 'a', more = '') =>
+export const p = (/** @type {string} */ d, fill = 'a', more = '') =>
   `<path d="${d}" fill="${fill.length === 1 ? `url(#${fill})` : fill}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" ${more}/>`;
 // Lines on top: seams and folds (dark), or edges that catch the light.
-const fold = (/** @type {string} */ d, w = 1.4) =>
+export const fold = (/** @type {string} */ d, w = 1.4) =>
   `<path d="${d}" fill="none" stroke="${INK}" stroke-opacity=".55" stroke-width="${w}" stroke-linecap="round"/>`;
-const shine = (/** @type {string} */ d, w = 1.4) =>
+export const shine = (/** @type {string} */ d, w = 1.4) =>
   `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="${w}" stroke-linecap="round"/>`;
-const gem = (
+export const gem = (
   /** @type {number} */ x,
   /** @type {number} */ y,
   /** @type {number} */ r,
@@ -417,20 +430,34 @@ function picture(/** @type {string} */ kind, /** @type {string[]} */ stuff, ston
   const key = [kind, stone, ...stuff].join(),
     had = made.get(key);
   if (had) return had;
+  const plain = (DRAW[kind] || DRAW.brace)(),
+    drawn = stone ? plain.replace(/#b3262e|#2f9a72/g, stone) : plain,
+    src = svgSrc(stuff, drawn, SMALL.has(kind) ? 64 : 96);
+  made.set(key, src);
+  return src;
+}
+// A drawing `high` tall as a picture's address; its fills a, b and c are shaded as the stuffs.
+function svgSrc(
+  /** @type {string[]} */ stuff,
+  /** @type {string} */ drawn,
+  /** @type {number} */ high,
+) {
   const shade = (/** @type {string} */ id, /** @type {string} */ of) => {
       const [light, mid, dark] = STUFF[of];
       return `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".45" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient>`;
     },
-    plain = (DRAW[kind] || DRAW.brace)(),
-    drawn = stone ? plain.replace(/#b3262e|#2f9a72/g, stone) : plain,
-    high = SMALL.has(kind) ? 64 : 96,
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 ${high + 4}">${shade('a', stuff[0])}${shade('b', stuff[1])}${shade('c', stuff[2])}${drawn}</svg>`,
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 ${high + 4}">${stuff.map((of, i) => shade('abc'[i], of)).join('')}${drawn}</svg>`,
     src = 'data:image/svg+xml,' + encodeURIComponent(svg);
-  made.set(key, src);
   return src;
 }
 const img = (/** @type {string} */ src, cls = 'iart') =>
   `<img class="${cls}" src="${src}" alt="" draggable="false">`;
+/** Any drawing in this style, as HTML. */
+export const svgPic = (
+  /** @type {string[]} */ stuff,
+  /** @type {string} */ drawn,
+  /** @type {number} */ high,
+) => img(svgSrc(stuff, drawn, high));
 /** An item's picture, as HTML. */
 export function itemPic(/** @type {any} */ it) {
   const [kind, a, b, c = 'wood'] = lookOf(it);

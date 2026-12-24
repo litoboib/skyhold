@@ -3,10 +3,11 @@
 // is near you (js/nearby.js) and their names and words (js/square3dtalk.js), drawn on the flat canvas laid over it (#tcv).
 import { RCOL } from './raid.js';
 import { byId, ctx2d, fitCanvas } from './dom.js';
-import { EMOJI_FONT, rrect } from './interior.js';
+import { EMOJI_FONT, rrect } from './interiordraw.js';
 import { nearMark } from './nearby.js';
 import { headsDraw } from './square3dtalk.js';
-import { heightAt } from './stonebridge.js';
+import { shadeBody } from './shade3d.js';
+import { heightAt } from './stonebridgeground.js';
 import { t3Free } from './town3d.js';
 import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
 import { tfxOn, tfxRain } from './townfx.js';
@@ -63,6 +64,7 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
       if (made) continue;
       made = true;
       f = t3Man({ c: m.c, x: m.x, y: m.z }, scene);
+      shadeBody(f.g);
       SQF.figs.set(m, f);
     }
     const dx = m.face ? m.face[0] - m.x : m.x - f.px,

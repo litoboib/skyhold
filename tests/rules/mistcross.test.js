@@ -1,9 +1,10 @@
-const { withPage, newGame, eq, ok } = require('./lib');
+// The Mist's one map, from the woods in the west to the frozen east (js/mist.js), by the rules alone.
+const { withGame, eq, ok } = require('./lib');
 module.exports = {
   'Connected map keeps time, regional gathering, bosses and weather': () =>
-    withPage({ viewport: { width: 844, height: 390 }, seed: 'pass' }, async page => {
-      await newGame(page, 0);
-      const a = await page.evaluate(() => {
+    withGame({ seed: 'pass' }, async game => {
+      await game.found(0);
+      const a = await game.evaluate(() => {
         fight(1, true);
         R.speed = 0;
         const m = R.mist;

@@ -141,4 +141,52 @@ module.exports = {
           'an ambush',
         );
       }),
+  'with the pack open the party stands still, whatever keys are pressed': () =>
+    withPage(options, async page => {
+      await newGame(page, 0);
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.res.food = 50;
+        fight(1, {});
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        byItself(R, false);
+        raidHud();
+      });
+      await page.click('#rpack');
+      await page.keyboard.press('ArrowRight');
+      eq(await page.evaluate(() => [packIsOpen(), !!R.dest]), [true, false], 'no march');
+      await page.click('#rpackx');
+      await page.keyboard.press('ArrowRight');
+      eq(await page.evaluate(() => !!R.dest), true, 'shut: they walk again');
+    }),
+  'the names of the pack tabs stay inside them with the largest text': () =>
+    withPage(options, async page => {
+      await newGame(page, 0);
+      await page.evaluate(() => {
+        SET.t3d = false;
+        SET.ts = 1.3;
+        document.documentElement.style.setProperty('--ts', '1.3');
+        S.res.food = 50;
+        fight(1, {});
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        raidHud();
+      });
+      await page.click('#rpack');
+      eq(
+        await page.evaluate(() => {
+          const row = document.querySelector('#rrecipes .dtabs'),
+            edge = row.getBoundingClientRect().right;
+          return [...row.querySelectorAll('button')]
+            .filter(b => {
+              const box = b.getBoundingClientRect(),
+                word = document.createRange();
+              word.selectNodeContents(b.querySelector('span'));
+              return word.getBoundingClientRect().right > box.right || box.right > edge + 1;
+            })
+            .map(b => b.textContent);
+        }),
+        [],
+        'names past the edge of their tab',
+      );
+    }),
 };

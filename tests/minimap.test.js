@@ -109,4 +109,21 @@ module.exports = {
         });
         ok(await page.isHidden('#rmini'), 'put away when a fight begins');
       }),
+  'a battle that ends with the map open shows its report': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        raidHud();
+      });
+      await page.tap('#rmapb');
+      await page.waitForFunction(() => !byId('rmini').hidden);
+      await page.evaluate(() => raidFinish(false));
+      ok(await page.isHidden('#rmini'), 'the map is put away');
+      await page.tap('#rdone', { timeout: 5000 });
+      // The report can be answered.
+      await page.waitForFunction(() => !R, null, { timeout: 5000 });
+    }),
 };

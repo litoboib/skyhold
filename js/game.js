@@ -19,6 +19,11 @@ import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
 import * as m_stonebridgesolids from './stonebridgesolids.js';
 import * as m_stonebridge from './stonebridge.js';
+import * as m_stonebridgeground from './stonebridgeground.js';
+import * as m_stonebridgespots from './stonebridgespots.js';
+import * as m_stonebridgeblock from './stonebridgeblock.js';
+import * as m_stonebridgewalk from './stonebridgewalk.js';
+import * as m_stonebridgeroute from './stonebridgeroute.js';
 import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
@@ -86,7 +91,13 @@ import * as m_sbmap from './sbmap.js';
 import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
+import * as m_interiorroom from './interiorroom.js';
+import * as m_interiorwalk from './interiorwalk.js';
+import * as m_interiortalk from './interiortalk.js';
+import * as m_interiordraw from './interiordraw.js';
+import * as m_interiorbuild from './interiorbuild.js';
 import * as m_interior from './interior.js';
+import * as m_wishview from './wishview.js';
 import * as m_townwalk from './townwalk.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dplaces from './square3dplaces.js';
@@ -97,6 +108,13 @@ import * as m_callbox from './callbox.js';
 import * as m_talkbox from './talkbox.js';
 import * as m_square3dworks from './square3dworks.js';
 import * as m_square3dnight from './square3dnight.js';
+import * as m_shade3d from './shade3d.js';
+import * as m_square3dground from './square3dground.js';
+import * as m_square3dlife from './square3dlife.js';
+import * as m_square3dkeepers from './square3dkeepers.js';
+import * as m_square3dsight from './square3dsight.js';
+import * as m_square3dbuild from './square3dbuild.js';
+import * as m_square3dview from './square3dview.js';
 import * as m_square3d from './square3d.js';
 import * as m_townfx from './townfx.js';
 import * as m_town3d from './town3d.js';
@@ -105,6 +123,8 @@ import * as m_delve3d from './delve3d.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_delve3dfig from './delve3dfig.js';
 import * as m_delve3dframe from './delve3dframe.js';
+import * as m_inside3dparts from './inside3dparts.js';
+import * as m_inside3dpieces from './inside3dpieces.js';
 import * as m_inside3d from './inside3d.js';
 import * as m_inside3dframe from './inside3dframe.js';
 import * as m_hero from './hero.js';
@@ -119,6 +139,7 @@ import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_fig3d from './fig3d.js';
 import * as m_itemart from './itemart.js';
+import * as m_skillart from './skillart.js';
 import * as m_invview from './invview.js';
 import * as m_packview from './packview.js';
 import * as m_nearby from './nearby.js';
@@ -142,6 +163,11 @@ for (const m of [
   m_packs,
   m_stonebridgesolids,
   m_stonebridge,
+  m_stonebridgeground,
+  m_stonebridgespots,
+  m_stonebridgeblock,
+  m_stonebridgewalk,
+  m_stonebridgeroute,
   m_platform,
   m_hooks,
   m_hold,
@@ -209,7 +235,13 @@ for (const m of [
   m_map,
   m_wander,
   m_wanderview,
+  m_interiorroom,
+  m_interiorwalk,
+  m_interiortalk,
+  m_interiordraw,
+  m_interiorbuild,
   m_interior,
+  m_wishview,
   m_townwalk,
   m_stonebridgeplaces,
   m_square3dplaces,
@@ -220,6 +252,13 @@ for (const m of [
   m_talkbox,
   m_square3dworks,
   m_square3dnight,
+  m_shade3d,
+  m_square3dground,
+  m_square3dlife,
+  m_square3dkeepers,
+  m_square3dsight,
+  m_square3dbuild,
+  m_square3dview,
   m_square3d,
   m_townfx,
   m_town3d,
@@ -228,6 +267,8 @@ for (const m of [
   m_delve3dpaint,
   m_delve3dfig,
   m_delve3dframe,
+  m_inside3dparts,
+  m_inside3dpieces,
   m_inside3d,
   m_inside3dframe,
   m_hero,
@@ -242,6 +283,7 @@ for (const m of [
   m_stick,
   m_fig3d,
   m_itemart,
+  m_skillart,
   m_invview,
   m_packview,
   m_nearby,

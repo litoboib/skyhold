@@ -369,6 +369,50 @@ module.exports = {
       );
       ok(circles.length > 1 && circles.every(Boolean), 'four circles for everyone: ' + circles);
     }),
+  'every skill has a picture of its own on its skill circle': () =>
+    withPage(async page => {
+      await newGame(page);
+      const [spells, pictures] = await page.evaluate(async () => {
+        startDungeon(1);
+        R.speed = 0;
+        const u = R.units[0],
+          pics = [];
+        const look = () => {
+          R.sel = u;
+          raidSelHud();
+          document
+            .querySelectorAll('#rwheel [data-ra] img.iart')
+            .forEach(i => pics.push(i.getAttribute('src')));
+        };
+        Object.assign(u.c, { role: 'healer', heals: Object.keys(HEAL_SKILLS) });
+        look();
+        Object.assign(u.c, { role: 'damage', cls: 'Assassin', dskills: Object.keys(DPS_SKILLS) });
+        look();
+        Object.assign(u.c, { cls: 'Mage', dskills: [], lv: 100 });
+        for (const el of Object.keys(MAGE_SPELLS)) {
+          u.c.el = el;
+          look();
+        }
+        for (const role of ['enhancer', 'sabotager'])
+          for (const skill of SKILLS[role]) {
+            Object.assign(u.c, { role, skill });
+            look();
+          }
+        u.c.role = 'tank';
+        look();
+        // (a drawing with a slip in it does not load, and this stops with an error)
+        for (const src of pics) await Object.assign(new Image(), { src }).decode();
+        // Those from the tables, the healer's Shield Bubble and the tank's three.
+        return [
+          4 +
+            Object.values(SKILLS).flat().length +
+            Object.keys({ ...HEAL_SKILLS, ...DPS_SKILLS }).length +
+            Object.values(MAGE_SPELLS).flat().length,
+          new Set(pics).size,
+        ];
+      });
+      eq(pictures, spells, 'different pictures');
+    }),
   'holding or tapping a monster shows its card': () =>
     withPage(async page => {
       await newGame(page);
@@ -660,6 +704,59 @@ module.exports = {
             return !o.bub && !o.bubT;
           }),
           'the bubble wears off after 5 seconds',
+        );
+      }),
+  'a leader who falls while choosing an ally leaves no tap waiting: the next portrait leads': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        const u = R.lead;
+        R.pv = { u, ring: { r: 5, col: '#ffffff', pick: true }, pick: 'b:bubble' };
+        u.hp = 0;
+        u.dead = true;
+      });
+      await page.waitForFunction(() => !R.lead.dead);
+      await page.evaluate(() => raidHud());
+      const n = await page.evaluate(() => R.units.findIndex(u => !u.dead && u !== R.lead));
+      await page.tap(`[data-ru="${n}"]`);
+      eq(await page.evaluate(n => R.lead === R.units[n], n), true, 'the one tapped leads');
+    }),
+  'ten defenders on a small phone: every skill circle stays on the screen, clear of the party':
+    () =>
+      withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+        await newGame(page, 7);
+        await page.evaluate(() => {
+          SET.t3d = false;
+          S.breakQ = 1;
+          startDefense();
+          byId('rgo').click();
+        });
+        await page.tap('[data-ru="1"]');
+        await page.waitForFunction(() => !byId('rwheel').hidden);
+        eq(
+          await page.evaluate(() => {
+            const box = q => [...document.querySelectorAll(q)].map(e => e.getBoundingClientRect()),
+              top = box('#rtop')[0].bottom,
+              faces = box('#rparty .rpm');
+            return [
+              R.units.length,
+              box('#rwheel .rwb').filter(
+                b =>
+                  b.top < top ||
+                  b.right > innerWidth ||
+                  faces.some(
+                    f =>
+                      f.left < b.right && b.left < f.right && f.top < b.bottom && b.top < f.bottom,
+                  ),
+              ).length,
+            ];
+          }),
+          [10, 0],
+          'defenders, and circles out of reach',
         );
       }),
 };

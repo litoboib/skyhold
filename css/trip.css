@@ -23,6 +23,7 @@
   display: none;
 }
 #tripchip small {
+  font-size: calc(11px * var(--ts, 1));
   font-weight: 500;
   color: #abede9;
 }
@@ -113,6 +114,7 @@ body:has(#lobby:not([hidden])) #tripchip {
   color: var(--bad);
 }
 #tripdlg .tnow small {
+  font-size: calc(11px * var(--ts, 1));
   display: block;
   color: #abc7c4;
 }
@@ -127,6 +129,7 @@ body:has(#lobby:not([hidden])) #tripchip {
   border-top: 1px solid #ffffff1c;
 }
 #tripdlg ol small {
+  font-size: calc(11px * var(--ts, 1));
   color: #9cc0c6;
 }
 #tripdlg .twho li {
@@ -154,6 +157,7 @@ body:has(#lobby:not([hidden])) #tripchip {
   line-height: 1.15;
 }
 .tbar small {
+  font-size: calc(11px * var(--ts, 1));
   flex: 0 0 52px;
   color: #b9c9c5;
 }

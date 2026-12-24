@@ -102,4 +102,64 @@ module.exports = {
         'touch cancelled',
       );
     }),
+  'the first tap after walking counts, and so does a second finger while the thumb walks': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      const input = await page.context().newCDPSession(page),
+        touch = (type, ...at) =>
+          input.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: at.map(([x, y, id]) => ({ x, y, id })),
+          }),
+        middle = q =>
+          page.evaluate(q => {
+            const r = document.querySelector(q).getBoundingClientRect();
+            return [r.x + r.width / 2, r.y + r.height / 2];
+          }, q),
+        thumb = [90, 150, 0],
+        walk = async () => {
+          await touch('touchStart', [90, 200, 0]);
+          await touch('touchMove', thumb);
+          await page.waitForFunction(() => !!R.dest);
+          // The thumb rests before it lets go: the browser takes a quick flick for a throw, and
+          // the next tap for the finger that stops it, with no click.
+          await page.waitForTimeout(300);
+          await touch('touchMove', thumb);
+        };
+      await page.evaluate(() => {
+        raidHud();
+        window.clicks = 0;
+        byId('rmapb').addEventListener('click', () => window.clicks++);
+      });
+      await walk();
+      await touch('touchEnd', thumb);
+      await page.tap('#rmapb');
+      // (A tap's click comes a moment after the finger is up: wait for it.)
+      const opens = why =>
+        page
+          .waitForFunction(() => !byId('rmini').hidden, null, { timeout: 5000 })
+          .catch(() => {
+            throw new Error('the map did not open: ' + why);
+          });
+      await opens('the first tap after walking');
+      await page.tap('#rmapx');
+      await page.waitForFunction(() => byId('rmini').hidden);
+      // The thumb stays down; another finger taps.
+      await walk();
+      const map = [...(await middle('#rmapb')), 1];
+      await touch('touchStart', thumb, map);
+      await touch('touchEnd', map);
+      await opens('a second finger');
+      eq(await page.evaluate(() => window.clicks), 2, 'one tap, one click');
+      await touch('touchEnd', thumb);
+      await page.tap('#rmapx');
+      await page.waitForFunction(() => byId('rmini').hidden);
+      await walk();
+      const n = await page.evaluate(() => R.units.findIndex(u => u !== R.lead)),
+        face = [...(await middle(`[data-ru="${n}"]`)), 1];
+      await touch('touchStart', thumb, face);
+      await touch('touchEnd', face);
+      await page.waitForFunction(n => R.lead === R.units[n], n, { timeout: 5000 });
+      await touch('touchEnd', thumb);
+    }),
 };
