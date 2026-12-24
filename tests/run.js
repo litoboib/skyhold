@@ -15,7 +15,8 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const times = require('./times');
+const times = require('./times'),
+  quality = require('./quality');
 
 // app.test.js rebuilds dist/, which other tests may be loading; budget.test.js times things;
 // pictures.test.js draws several full 3D scenes (Stonebridge, a dungeon, a room), and side by
@@ -36,7 +37,7 @@ async function runCase(f, name, fn) {
   const t = Date.now(),
     short = f.replace('.test.js', '');
   try {
-    await fn();
+    await quality.during(f, fn);
     const ms = Date.now() - t;
     return { ok: true, ms, line: `  ✓ ${short}: ${name} (${(ms / 1000).toFixed(1)}s)` };
   } catch (e) {

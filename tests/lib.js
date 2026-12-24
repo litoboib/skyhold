@@ -11,6 +11,7 @@ try {
 }
 const ROOT = path.resolve(__dirname, '..');
 const coverage = require('./coverage'),
+  quality = require('./quality'),
   { Fail, ok, eq } = require('./assert');
 // The game runs from a local server (browsers load modules only over http). TEST_DIST=1 runs the
 // tests against the built dist/skyhold.html instead. That file also opens straight from disk
@@ -100,6 +101,8 @@ async function open(opts = {}) {
   // opts.seed makes the game's randomness repeat (see the top of js/core.js).
   if (opts.seed !== undefined)
     await page.addInitScript(seed => (window.SKYHOLD_SEED = seed), String(opts.seed));
+  const level = quality.level();
+  if (level !== 'full') await page.addInitScript(quality.set, level);
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(
     `http://localhost:${server.address().port}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}`,

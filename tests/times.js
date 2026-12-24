@@ -11,7 +11,7 @@ const KEPT = path.join(__dirname, 'times.json'),
 // A case never timed: taken for a long one, so it starts early.
 const NEW = 10;
 // What a rules case takes longer on the built file, where it opens a page (TEST_DIST).
-const PAGE = 3;
+const PAGE = 2;
 
 function read(file) {
   try {
