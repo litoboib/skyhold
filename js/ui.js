@@ -73,7 +73,6 @@ function followUnit() {
 }
 function lobbyDraw() {
   byId('journal-open').hidden = !S.started;
-  byId('brand').hidden = !!S.started;
   byId('journal-open').onclick = () => openJournal();
   if (UI.busy) /** @type {HTMLDialogElement} */ (byId('journal')).close();
   const g = byId;
