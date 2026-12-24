@@ -24,6 +24,7 @@ import { aimedAt } from './aim.js';
 
 const MINIONS = 3, // of the necromancer's dead at once
   SHOVE = 0.22, // seconds a push takes
+  STRAY = 600, // further off than this, one of them is of no use to the necromancer
   HAND = 34; // how far a champion reaches hand to hand
 const sound = (/** @type {string} */ s) => !R.auto && emit('sound', s);
 const say = (/** @type {any} */ o, /** @type {string} */ id, col = '#ffe9a8') =>
@@ -127,9 +128,17 @@ function zoneStep(/** @type {any} */ z, /** @type {number} */ dt) {
 // ---------- the necromancer's dead ----------
 const risen = () => R.clones.filter((/** @type {any} */ k) => k.minion && !k.dead);
 const corpse = (/** @type {any} */ g) => g.dead && !g.breach && !g.risen && !g.boss;
-/** Fallen monster g gets up to fight for necromancer u, unless there are enough. */
+// One of the dead who was left far behind: they cross a whole level to the next fight.
+const strayed = (/** @type {any} */ u) =>
+  risen().find((/** @type {any} */ k) => rdist(k, u) > STRAY);
+/** Fallen monster g gets up to fight for necromancer u, unless there are enough near them (one
+ * left far behind crumbles for it). */
 export function raiseDead(/** @type {any} */ u, /** @type {any} */ g) {
-  if (risen().length >= MINIONS) return false;
+  if (risen().length >= MINIONS) {
+    const k = strayed(u);
+    if (!k) return false;
+    k.dead = true;
+  }
   g.risen = true;
   R.clones.push({
     clone: true,
@@ -310,7 +319,7 @@ const CAST = {
   },
   raise(u, k) {
     const g =
-      risen().length < MINIONS &&
+      (risen().length < MINIONS || strayed(u)) &&
       R.gobs
         .filter((/** @type {any} */ g) => corpse(g) && rdist(g, u) < k.reach)
         .sort((/** @type {any} */ a, /** @type {any} */ b) => rdist(a, u) - rdist(b, u))[0];

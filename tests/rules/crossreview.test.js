@@ -97,4 +97,18 @@ module.exports = {
       });
       eq(r, [true, true], 'jumped; did not walk back to the monster');
     }),
+  'Raise works when the three who fight for the necromancer were left far behind': () =>
+    inBattle('raise', async game => {
+      const r = await game.evaluate(() => {
+        const u = as('Necromancer'),
+          fallen = R.gobs;
+        for (const g of fallen) put(g, 20, 0, { dead: true });
+        const three = fallen.slice(0, 3).map(g => raiseDead(u, g)),
+          full = use(u, 'raise');
+        R.clones[1].y -= 1500;
+        const now = use(u, 'raise');
+        return [three, full, now, R.clones.filter(k => !k.dead).length];
+      });
+      eq(r, [[true, true, true], false, true, 3], 'three near: no; one far off makes room: yes');
+    }),
 };
