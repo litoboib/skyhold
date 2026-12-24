@@ -22,7 +22,7 @@ import {
 } from './square3dground.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
-import { squeeze } from './squeeze3d.js';
+import { squeeze, SQUEEZE } from './squeeze3d.js';
 import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
@@ -223,12 +223,14 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       sqLoadShow();
     };
   // One model a frame: packing its pictures (js/squeeze3d.js) takes a moment, and many at once would
-  // hold the town's own picture up. (Out of sight a page has no frames: then a tenth of a second.)
+  // hold the town's own picture up. (Out of sight a page has no frames: then a tenth of a second. A
+  // device that does not pack them need not wait.)
   let queue = Promise.resolve();
   const turn = () =>
     (queue = queue.then(
       () =>
         new Promise(ok => {
+          if (SQUEEZE.why) return ok();
           requestAnimationFrame(() => ok());
           setTimeout(ok, 100);
         }),
