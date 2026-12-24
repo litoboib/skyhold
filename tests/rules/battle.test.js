@@ -4,6 +4,30 @@ const { withGame, ok, eq } = require('./lib'),
   { party, runOut } = require('../party');
 
 module.exports = {
+  'a long heal begun with no monster awake takes its full time, then heals': () =>
+    withGame({ seed: 'calm-heal' }, async game => {
+      const r = await game.evaluate(() => {
+        S.heroAsked = true;
+        summon();
+        fight(1);
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        const u = R.units.find(u => u.beh === 'healer'),
+          hurt = R.units.find(o => o !== u),
+          k = HEAL_SKILLS.grace;
+        u.c.heals = ['grace'];
+        u.mp = u.mmax = 200;
+        hurt.hp = 1;
+        const no = raidCast(u, 'h:grace'),
+          paid = 200 - u.mp;
+        let n = 0;
+        while (u.cast && n < 1000) {
+          raidStep(0.02);
+          n++;
+        }
+        return [no, paid === k.mp, Math.abs(n * 0.02 - k.cast) < 0.05, R.healed > 0];
+      });
+      eq(r, ['', true, true, true], 'the heal');
+    }),
   'the goblin town (level 1) can be won': () =>
     // Seeded: the same fight every run (unseeded, a rare unlucky one can be lost).
     withGame({ seed: 'goblin-town' }, async game => {
