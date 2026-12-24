@@ -136,7 +136,7 @@ async function pictures(browser, port) {
   // (Read in the browser: js/pictos.js looks at the page's address as it loads.)
   const sections = await page.evaluate(async LOOKS => {
     const { pictoArt } = await import('/js/pictoart.js'),
-      { drawPicto, PALETTES } = await import('/js/pictos.js'),
+      { drawPicto, pictoTone } = await import('/js/pictos.js'),
       art = Object.keys(pictoArt()),
       pic = (/** @type {string} */ name, /** @type {object} */ tone) => {
         const cv = document.createElement('canvas');
@@ -155,7 +155,7 @@ async function pictures(browser, port) {
         `<section style="background:${ground}"><h2>${LOOKS[look]}${n < art.length ? ' (the ones seen most)' : ''}</h2>${art
           .slice(0, n)
 
-          .map(name => cell(pic(name, PALETTES[look][tone])))
+          .map(name => cell(pic(name, pictoTone(name, look, tone))))
           .join('')}</section>`,
     );
   }, LOOKS);

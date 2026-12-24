@@ -8,7 +8,7 @@ const LOOKS = ['iron', 'leather', 'ember'];
 function wear(name) {
   document.documentElement.dataset.look = name;
   // The shared shapes, then the look's own colours and frames, after the game's own sheets.
-  for (const file of ['frame', name]) {
+  for (const file of ['frame', 'fight', name]) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = `css/looks/${file}.css`;

@@ -1,7 +1,7 @@
 // Drawn pictures where the menus have emoji (js/pictoart.js), tried out before the owner decides
 // (docs/proposals/MENU_LOOKS.md): only when the game runs from source (npm start) with
-// ?icons=drawn in the address, with or without a look (?look=iron&icons=drawn). The built game
-// (__DEV__ is false) has none of this.
+// ?icons=drawn in the address, with or without a look (?look=iron&icons=drawn); ?icons=plain has the
+// health and mana in the look's colours too. The built game (__DEV__ is false) has none of this.
 //
 // The wording keeps its emoji: this is the one place that covers them. Whatever a screen writes to
 // the page is looked through before it is painted, and each emoji in it gets an element of its own,
@@ -35,6 +35,29 @@ export const PALETTES = {
     dark: { a: '#7a3010', b: '#a8683c', c: '#3a1808', k: '#f0dcb8', w: '#d99a66' },
   },
 };
+
+// Two keep a colour of their own in every look, as they are looked for in a hurry: the red heart of
+// health and the blue drop of mana. (The lines between are the look's.)
+/** @type {Record<string, { light: Partial<Tone>, dark: Partial<Tone> }>} */
+const KEPT = {
+  heart: {
+    light: { a: '#e2402f', b: '#8f1b14', c: '#ffd9cc', w: '#ffc9b8' },
+    dark: { a: '#a8211a', b: '#6e120e', c: '#5a0c0a', w: '#e79b88' },
+  },
+  drop: {
+    light: { a: '#4b93ee', b: '#2558a8', c: '#dcecff', w: '#d2e7ff' },
+    dark: { a: '#265bb0', b: '#173a78', c: '#122c5c', w: '#9dc0ee' },
+  },
+};
+/**
+ * The colours a picture is drawn in, in a look, on dark ground (light) or pale (dark).
+ * @param {string} name @param {string} look @param {'light' | 'dark'} side @param {boolean} [plain]
+ * @returns {Tone}
+ */
+export const pictoTone = (name, look, side, plain = false) => ({
+  ...PALETTES[look][side],
+  ...(plain ? null : KEPT[name]?.[side]),
+});
 
 /**
  * A layer of a picture (js/pictoart.js says how they are written), taken apart.
@@ -250,19 +273,22 @@ const inRow = name => {
   const n = +(/\d+$/.exec(name)?.[0] || 1);
   return [name.replace(/\d+$/, ''), n];
 };
+// (These are written by the game's own style sheets: css/looks/pictos.css.)
+const WRITTEN = ['steps', 'sparkle', 'bread'];
 /** @type {Set<string>} */
 const dressed = new Set(),
   sheet = document.createElement('style'),
   SIDE = 96; // (31 pixels, the largest in the menus, on a sharp phone)
-/** @type {{ light: Tone, dark: Tone }} */
-let colours = PALETTES.today;
+let worn = 'today', // the look
+  plain = false;
 /** @param {string} name */
 function dress(name) {
   if (dressed.has(name)) return;
   dressed.add(name);
   const [one, n] = inRow(name),
-    [lit, ink] = [colours.light, colours.dark].map(tone => {
-      const cv = document.createElement('canvas');
+    [lit, ink] = /** @type {const} */ (['light', 'dark']).map(side => {
+      const tone = pictoTone(one, worn, side, plain),
+        cv = document.createElement('canvas');
       cv.width = SIDE * n;
       cv.height = SIDE;
       for (let i = 0; i < n; i++) drawPicto(ctx2d(cv), one, tone, SIDE * (i + 0.5), SIDE / 2, SIDE);
@@ -274,8 +300,7 @@ function dress(name) {
   have(rules);
   rules.insertRule(`.pc-${name}{background-image:${lit},${ink}}`);
   rules.insertRule(`.pc-on.on-${name}{background-image:${lit}}`); // (a card: always dark)
-  // (Two are written by the game's own style sheets: css/looks/pictos.css.)
-  if (name === 'steps' || name === 'sparkle') rules.insertRule(`:root{--pic-${name}:${lit}}`);
+  if (WRITTEN.includes(name)) rules.insertRule(`:root{--pic-${name}:${lit}}`);
 }
 
 // ---------- On the canvases ----------
@@ -292,7 +317,7 @@ function watchCanvas() {
     const ink = String(this.fillStyle), // '#rrggbb' or 'rgba(r, g, b, a)'
       rgb = ink[0] === '#' ? ink.match(/\w\w/g)?.map(h => parseInt(h, 16)) : ink.match(/[\d.]+/g),
       bright = !rgb || +rgb[0] + +rgb[1] + +rgb[2] > 300,
-      tone = bright ? colours.light : colours.dark,
+      side = bright ? 'light' : 'dark',
       mid = { middle: 0, top: 0.5, hanging: 0.4 }[this.textBaseline + ''] ?? -0.36;
     let at = x;
     if (this.textAlign === 'center') at -= wide / 2;
@@ -308,7 +333,7 @@ function watchCanvas() {
           drawPicto(
             this,
             one,
-            tone,
+            pictoTone(one, worn, side, plain),
             at + (w * (i + 0.5)) / n,
             y + mid * px,
             px * (n > 1 ? 1 : 1.2),
@@ -320,21 +345,23 @@ function watchCanvas() {
   };
 }
 
-function wearPictos() {
+/** @param {string} icons */
+function wearPictos(icons) {
   const root = document.documentElement,
     link = document.createElement('link');
-  colours = PALETTES[root.dataset.look || 'today'];
-  root.dataset.icons = 'drawn';
+  worn = root.dataset.look || 'today';
+  plain = icons === 'plain';
+  root.dataset.icons = icons;
   link.rel = 'stylesheet';
   link.href = 'css/looks/pictos.css';
   document.head.append(link);
   document.head.append(sheet);
-  dress('steps');
-  dress('sparkle');
+  WRITTEN.forEach(dress);
   watchCanvas();
   watchPage();
 }
 // Written out in full here (as in js/dev.js) so the build can see it is never true.
 if (typeof __DEV__ === 'undefined' || __DEV__) {
-  if (new URLSearchParams(location.search).get('icons') === 'drawn') wearPictos();
+  const icons = new URLSearchParams(location.search).get('icons');
+  if (icons === 'drawn' || icons === 'plain') wearPictos(icons);
 }

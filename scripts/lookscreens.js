@@ -139,20 +139,41 @@ const MORE = {
       raidHud();
     },
   ],
+  'battle, a monster': [
+    () => {
+      infoShow(R.gobs.find(g => !g.dead));
+      Object.assign(R.units[0], { hp: R.units[0].max * 0.6, mp: R.units[0].mmax * 0.45 });
+      R.units[1].hp *= 0.35;
+      raidHud();
+    },
+  ],
+  'battle, the map': [
+    () => {
+      infoShow(null);
+      byId('rmapb').click();
+      raidHud();
+    },
+  ],
   result: [
     () => {
+      miniToggle(false);
       R.won = true;
       raidFinish(true);
       raidHud(true);
     },
   ],
-  'mist, the pack': [
+  mist: [
     () => {
       raidClose();
       S.res.food = 60;
       fight(1, {});
       R.speed = 0;
+      raidSelect(R.units[0]);
       raidHud(true);
+    },
+  ],
+  'mist, the pack': [
+    () => {
       byId('rpack').click();
     },
   ],

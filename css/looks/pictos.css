@@ -81,7 +81,8 @@ pic-t.slim {
 
 /* ---------- Iron: the gold buttons are pale ---------- */
 [data-look='iron']
-  :is(.cta, .pb, .sbuy, .many button, .itop button:not(#ibuild), footer .go):not(:disabled) {
+  :is(.cta, .pb, .sbuy, .many button, .itop button:not(#ibuild), footer .go):not(:disabled),
+[data-look='iron'] #rret.on {
   --pc-lit: 0 0;
   --pc-ink: contain;
 }
@@ -101,6 +102,7 @@ pic-t.slim {
 
 /* ---------- The signs that the game's own style sheets write (who leads; a find) ---------- */
 .rpm.lead .por::before,
+.rpm.main .rfed::before,
 .wkr.found::after {
   color: transparent;
   text-shadow: none;
@@ -108,4 +110,7 @@ pic-t.slim {
 }
 .wkr.found::after {
   background-image: var(--pic-sparkle);
+}
+.rpm.main .rfed::before {
+  background-image: var(--pic-bread);
 }
