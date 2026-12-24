@@ -535,6 +535,12 @@ body.newer :is(#town, #lres, #lbreak, .lfairy, .lnav, #reset) {
   background: #ffd257;
   border-color: #2a0c08;
 }
+#lobby #lnew {
+  background: linear-gradient(#4a3826, #1d1614);
+  border-color: #c79a4e;
+  border-radius: 8px;
+  color: #ffe3b3;
+}
 #lobby > .lsb {
   background: linear-gradient(#4a3826, #1d1614);
   border-color: #c79a4e;
