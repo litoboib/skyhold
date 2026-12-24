@@ -9,7 +9,7 @@ import { delveLeadPick, delveSeen, delveTap } from './delve.js';
 import { IN, inTap } from './interior.js';
 import { TW } from './townwalk.js';
 import { keyScene } from './keys.js';
-import { SQ, sqGo, sqMeet } from './square3d.js';
+import { SQ, keeperOf, sqGo, sqMeet } from './square3d.js';
 import { SBP, sbDoorName } from './square3dplaces.js';
 import { tfxOn } from './townfx.js';
 
@@ -23,9 +23,10 @@ export const NEAR = {
 };
 /**
  * Something near: where to tap it (x, y), where it stands (fx, fy) and how big its mark is (r),
- * its name and icon, what the button says, and the key that tells it apart.
+ * its name and icon, what the button says, the key that tells it apart, and whether it is someone
+ * to talk to (person).
  * @typedef {{ x: number, y: number, fx: number, fy: number, r: number, name: string,
- *   icon: string, verb: string, key: any }} Near
+ *   icon: string, verb: string, key: any, person?: boolean }} Near
  */
 /** @param {string} sc @param {number} [reach] @returns {Near | null} */
 export function nearOf(sc, reach = NEAR.reach) {
@@ -52,6 +53,7 @@ export function nearOf(sc, reach = NEAR.reach) {
       icon: '💬',
       verb: t('near.talk'),
       key: m,
+      person: true,
     };
   });
   G.room.props.forEach((/** @type {any} */ q) => {
@@ -85,7 +87,9 @@ function nearSquare(/** @type {number} */ reach) {
     if (d >= bd) continue;
     bd = d;
     const q = p.q,
-      pr = p.pr;
+      pr = p.pr,
+      // (a shopkeeper answers for their shop)
+      person = !!keeperOf(q);
     best = {
       x,
       y,
@@ -93,9 +97,10 @@ function nearSquare(/** @type {number} */ reach) {
       fy: y,
       r: 1,
       name: q ? q.n : pr.n,
-      icon: q ? (q.empty ? '🔨' : q.portal ? '🌀' : '🚪') : pr.e,
-      verb: t(q ? (q.empty ? 'near.build' : 'near.enter') : 'near.look'),
+      icon: person ? '💬' : q ? (q.empty ? '🔨' : q.portal ? '🌀' : '🚪') : pr.e,
+      verb: t(person ? 'near.talk' : q ? (q.empty ? 'near.build' : 'near.enter') : 'near.look'),
       key: p,
+      person,
     };
   }
   for (const m of TW.men) {
@@ -112,6 +117,7 @@ function nearSquare(/** @type {number} */ reach) {
       icon: '💬',
       verb: t('near.talk'),
       key: m,
+      person: true,
     };
   }
   return best;
@@ -213,9 +219,10 @@ export function nearHud(/** @type {string} */ sc) {
   if (!b) return;
   ON.el = b;
   b.hidden = false;
+  b.classList.toggle('talk', !!shown.person);
   b.setAttribute('aria-label', shown.verb + ': ' + shown.name);
   b.title = shown.verb + ': ' + shown.name;
-  /** @type {HTMLElement} */ (b.firstElementChild).textContent = shown.icon;
+  /** @type {HTMLElement} */ (b.firstElementChild).textContent = shown.person ? '' : shown.icon;
   /** @type {HTMLElement} */ (b.lastElementChild).textContent = shown.verb;
 }
 /**
@@ -242,6 +249,8 @@ export function nearMark(sc, g, scr, now) {
   g.ellipse(c.x, c.y, rx, rx * 0.55, 0, 0, 7);
   g.stroke();
   g.restore();
+  // (People in Stonebridge have their name over them all the time: js/square3dtalk.js.)
+  if (sc === 'square' && n.key.c) return;
   // A visible roof sign already fits. Keep the ring and only add a name if the sign is hidden.
   if (sc === 'square' && n.key.tag?.visible && n.key.tag.parent) return;
   g.font = '600 12px system-ui, sans-serif';

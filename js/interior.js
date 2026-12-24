@@ -448,7 +448,9 @@ export function conversation(scene, action, attr) {
   m.say = { s: icon, t: 2.5 };
   scene.you.say = { s: '💬', t: 2.5 };
   const button = (k, label) => `<button class="cta" data-${attr}="${k}">${t(label)}</button>`;
-  scene.msg = `<b>${c.name}</b> “${line}”${note ? '<br><small>' + note + '</small>' : ''}<div class="talk-options">${button('plans', 'walk.ask')}${button('feel', 'walk.check')}${c.mealDay >= day ? '<small>' + t('walk.fed') + '</small>' : button('meal', 'walk.meal')}${c.memories?.length ? button('recall', 'soc.memories') : ''}${action === 'askquest' && !life.quest ? button('promise', 'walk.promise') : button('askquest', 'walk.quest')}${button('rumor', 'walk.rumor')}${button('bye', 'walk.bye')}</div>`;
+  const acts = `${button('plans', 'walk.ask')}${button('feel', 'walk.check')}${c.mealDay >= day ? '<small>' + t('walk.fed') + '</small>' : button('meal', 'walk.meal')}${c.memories?.length ? button('recall', 'soc.memories') : ''}${action === 'askquest' && !life.quest ? button('promise', 'walk.promise') : button('askquest', 'walk.quest')}${button('rumor', 'walk.rumor')}${button('bye', 'walk.bye')}`;
+  scene.msg = `<b>${c.name}</b> “${line}”${note ? '<br><small>' + note + '</small>' : ''}<div class="talk-options">${acts}</div>`;
+  scene.talk = { msg: scene.msg, c, line, note, acts }; // (the streets' own look: js/talkbox.js)
   return true;
 }
 function inAct(a) {
