@@ -7,8 +7,7 @@
 // "Nobody steering": the party fights by itself; in the Mist it goes by its own mind (js/tripmind.js). A player who moves the leader out of
 // red circles and chooses the fights does better.
 /* global tx */
-const os = require('os'),
-  { withGame } = require('../tests/rules/lib'),
+const { withGame } = require('../tests/rules/lib'),
   { clock } = require('../tests/rules/days');
 const [mode = 'goblins', many, from = '0'] = process.argv.slice(2),
   NAMES = ['tank', 'healer', 'Assassin', 'Archer', 'Mage'];
