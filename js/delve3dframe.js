@@ -18,7 +18,7 @@ import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
 import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
-import { d3Figures } from './delve3dfig.js';
+import { d3Figures, d3Places } from './delve3dfig.js';
 import { d3Adorn } from './delve3dpaint.js';
 
 export function d3Draw() {
@@ -148,8 +148,15 @@ export function d3Draw() {
   d3Fires(view);
   d3Decal(look);
   // (three.js would work out everything's place while drawing: too late for what champions wear)
-  view.scene.updateMatrixWorld();
+  d3Places();
   d3Adorn(view.trinkets, view.figs.values(), view.cam);
+  // Every shader the battle needs is asked for at once, so that the phone builds them side by side
+  // and not one after another as each thing is first drawn (nor in the middle of the fight, for a
+  // heal's glow or a ring on the ground).
+  if (!view.warm) {
+    view.warm = true;
+    T3.ren.compile(view.scene, view.cam);
+  }
   T3.ren.render(view.scene, view.cam);
   t3Verify();
   d3Overlay(W, H);

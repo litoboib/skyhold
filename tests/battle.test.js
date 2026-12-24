@@ -849,4 +849,35 @@ module.exports = {
           'defenders, and circles out of reach',
         );
       }),
+  // The browser works a page's looks out anew for whatever is written to it, the same or not.
+  'the battle bars write to the page only what has changed': () =>
+    withPage({ seed: 'bars' }, async page => {
+      await newGame(page);
+      const r = await page.evaluate(() => {
+        SET.t3d = false;
+        UI.busy = false;
+        fight(1);
+        cancelAnimationFrame(R.raf);
+        raidHud();
+        const eye = new MutationObserver(() => {}),
+          writes = () => {
+            raidHud();
+            return eye
+              .takeRecords()
+              .filter(m => m.type !== 'attributes' || m.attributeName === 'hidden')
+              .map(m => m.type + ' ' + (m.target.id || m.target.className || m.target.nodeName));
+          };
+        eye.observe(byId('raid'), {
+          childList: true,
+          characterData: true,
+          attributes: true,
+          subtree: true,
+        });
+        const same = writes();
+        raidToast('Something new');
+        return { same, changed: writes(), says: byId('rmsg').textContent };
+      });
+      eq(r.same, [], 'written though nothing changed');
+      ok(r.changed.length > 0 && r.says === 'Something new', JSON.stringify(r));
+    }),
 };
