@@ -64,6 +64,26 @@ const battle = ([L, who]) => {
     }
     return false;
   };
+  // A monster casting, seen: break it if this leader can, else send everyone at it. And everyone
+  // shoots a powder goblin that has lit its fuse, while it is still far off.
+  const casts = (u, foes) => {
+    const g = raidNearestGob(
+      u,
+      foes.filter(g => g.cast && seen(g.cast.from)),
+    );
+    if (g) {
+      const a = raidAbilities(u).find(a => a.breaks && can(u, a.id));
+      if (a && rdist(g, u) < RAID.bash.seek) {
+        if (!u.order?.bash) raidCast(u, a.id);
+      } else if (u.order?.g !== g) delveTap(g.x, g.y, true);
+      return;
+    }
+    const keg = raidNearestGob(
+      u,
+      foes.filter(g => g.fuse && !g.windup && rdist(g, u) > 60),
+    );
+    if (keg && u.order?.g !== keg) delveTap(keg.x, keg.y, true);
+  };
   const skills = (u, foes) => {
     if (u.beh === 'tank') {
       if (share(u, 'hp') < 0.5 && can(u, 'w:wall')) raidCast(u, 'w:wall');
@@ -71,6 +91,8 @@ const battle = ([L, who]) => {
       if (loose.length && can(u, 't:taunt')) raidCast(u, 't:taunt');
       const near = raidNearestGob(u, foes, RAID.sweep.r);
       if (near && can(u, 'c:sweep')) raidCast(u, 'c:sweep');
+      // With mana to spare, Shield Bash is a good blow too.
+      if (near && u.mp > 90 && can(u, 'k:bash')) raidCast(u, 'k:bash');
       return;
     }
     // Whoever leads once the tank has fallen: heal the hurt, else the first skill that finds a use.
@@ -99,6 +121,7 @@ const battle = ([L, who]) => {
       return;
     }
     if (looks && (circles(u) || R.t < leaving)) return void skills(u, foes);
+    if (looks) casts(u, foes);
     skills(u, foes);
     if (!u.order && !R.dest) raidHitNearest(u);
   };

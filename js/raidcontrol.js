@@ -11,7 +11,9 @@ import { raidHud } from './raidscreen.js';
 import { raidAlive, raidNearestGob, raidToast } from './raidfight.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { dangerMark, slamMarks } from './hitfx.js';
-import { raidAbilities, raidAimDir, raidBaseRing, raidCast } from './raidorders.js';
+import { fuseRing } from './castmarks.js';
+import { castingNear } from './raidcasts.js';
+import { raidAbilities, raidAimDir, raidBaseRing, raidCantCast, raidCast } from './raidorders.js';
 
 const rgba = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
@@ -21,8 +23,10 @@ const rgba = (hex, a) => {
 // ability shows its own reach brightly, plus the area it would hit around its target.
 export function raidDrawRings(x) {
   for (const g of R.gobs) {
+    if (g.dead || !delveShown(g)) continue;
+    fuseRing(x, g);
     const z = g.windup;
-    if (!z || g.dead || !delveShown(g)) continue;
+    if (!z) continue;
     dangerMark(x, z);
   }
   slamMarks(x);
@@ -209,10 +213,13 @@ export function raidSelHud() {
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
     wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitNearest')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${circles}${item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
+  // A monster is casting close by: what breaks it stands out, if it is ready.
+  const caster = castingNear(u, R.gobs.filter(delveShown), RAID.bash.seek);
   ab.forEach(a => {
     const b = wh.querySelector(`[data-ra="${a.id}"]`);
     if (!b) return;
     const w = a.wait();
+    b.classList.toggle('now', !!caster && !!a.breaks && raidCantCast(u, a) === '');
     b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
     // The dark part shrinks as the ability comes back (a sweep round a bubble).
     /** @type {HTMLElement} */ (b.querySelector('.rcd')).style.setProperty(

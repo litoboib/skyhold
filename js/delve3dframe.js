@@ -26,6 +26,7 @@ import {
   slashMark,
   woundMarks,
 } from './hitfx.js';
+import { trickMarks } from './castmarks.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
 import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
@@ -425,6 +426,7 @@ function d3Overlay(W, H) {
     const wide = g.boss ? 40 : 24;
     const hurt = g.aggro && g.hp < g.max;
     if (hurt) bar(p, wide, g.hp / g.max, '#d33');
+    trickMarks(x, g, p, scr(g.x, h * 0.72, g.y - 6));
     woundMarks(x, g, hurt ? { x: p.x - wide / 2, y: p.y } : null, scr(g.x, h * 0.45, g.y));
     if (g.taunt > 0) {
       x.font = 'bold 14px sans-serif';

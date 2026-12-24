@@ -1,13 +1,27 @@
 // Fights where watching pays, part of the game's rules (docs/PORTING.md): who the player leads
 // and whose skills wait for them, and how the others step out of the red circles. Called by the
-// battle step (js/raidfight.js). Numbers: RAID.circle in js/dungeons.js.
+// battle step (js/raidfight.js). Then the monsters' casts and what breaks them, the tank's Shield
+// Bash, and the goblins with a trick of their own (`trick` in js/monsters.js). Numbers: RAID.circle,
+// bash, chant and fuse in js/dungeons.js.
 import { RAID } from './dungeons.js';
+import { SUPPORT } from './skills.js';
 import { rand } from './core.js';
 import { SET, saveSet } from './settings.js';
 import { t } from './text.js';
+import { emit } from './hooks.js';
+import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
-import { dangerZones, raidMoveTo, raidToast } from './raidfight.js';
-import { dClear, dWalk } from './delve.js';
+import {
+  dangerZones,
+  raidBuffMul,
+  raidHurtGob,
+  raidHurtUnit,
+  raidMoveTo,
+  raidNearestGob,
+  raidToast,
+  wider,
+} from './raidfight.js';
+import { dClear, delveShown, dWalk } from './delve.js';
 
 // ---------- who the player leads ----------
 /** Whether the player steers champion u: the one picked, else (exploring) the party's leader. Nobody,
@@ -20,9 +34,11 @@ export const castsAlone = u => !u.manual && (SET.lead === 'self' || !byHand(u));
 /** Tells the player something new, once ever on this phone: id: its line in text.js. */
 export function teach(id) {
   if (R.auto || R.mist?.auto || SET.taught?.[id]) return;
+  // (One lesson at a time: this one waits for its next chance.)
+  if (R.msgT > 0 && R.msg === R.lesson) return;
   SET.taught = { ...SET.taught, [id]: 1 };
   saveSet();
-  raidToast(t(id));
+  raidToast((R.lesson = t(id)));
   R.msgT = 6;
 }
 /** Once in every step of a battle. */
@@ -71,4 +87,150 @@ function wayOut(u, z, zones) {
       return p;
   }
   return null;
+}
+
+// ---------- casts, and breaking them ----------
+/** The nearest of these monsters within r of u that is casting. late: seen by one who acts by
+ * themselves, so only once it has gone on for a while. */
+export const castingNear = (u, list, r, late = false) =>
+  raidNearestGob(
+    u,
+    list.filter(g => g.cast && (!late || R.t - g.cast.from >= RAID.breakLate)),
+    r,
+  );
+/** A skill that breaks casts has landed on monster g. */
+export function breakCast(g) {
+  if (!g.cast || g.dead) return;
+  g.cast = null;
+  g.chantAt = R.t + RAID.chant.every;
+  R.broken = (R.broken || 0) + 1;
+  R.txt.push({ x: g.x, y: g.y - 34, s: t('raid.broken'), col: '#d9b3ff', big: true, t: 1 });
+  if (!R.auto) emit('sound', 'broken');
+}
+/**
+ * Tank: Shield Bash. It goes for a casting monster in reach first, then the one they are told to
+ * attack, then the nearest. force: the player asked for it; by themselves they keep it for casts.
+ * Returns true if it landed.
+ */
+export function raidBash(u, force) {
+  const B = RAID.bash;
+  if ((u.kcd || 0) > 0.05 || u.mp < B.mp) return false;
+  const near = R.gobs.filter(g => !g.dead && R.t >= g.spawnAt && delveShown(g) && inBash(u, g)),
+    told = u.order?.k === 'attack' && near.includes(u.order.g) ? u.order.g : null,
+    g = castingNear(u, near, Infinity, !force) || (force && (told || raidNearestGob(u, near)));
+  if (!g) return false;
+  u.mp -= B.mp;
+  u.kcd = B.cd;
+  u.calm = 0;
+  u.face = Math.atan2(g.y - u.y, g.x - u.x);
+  emit('fx', 'lunge', u, g);
+  breakCast(g);
+  if (!g.boss) {
+    g.daze = B.daze;
+    // (A captain loses the heavy blow it was winding up. A lit fuse burns on.)
+    if (!g.fuse) g.windup = null;
+  }
+  raidHurtGob(g, Math.max(1, u.atk * B.pow * raidBuffMul() * RAID.heroDmg - g.def), u, 'crit');
+  R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 20, t: 0.4, col: '#ffe9a8' });
+  u.tag = t('raid.ab.bash');
+  u.tagT = 0.8;
+  return true;
+}
+const inBash = (u, g) => rdist(g, u) <= RAID.bash.r + wider(g);
+/** The player tapped Shield Bash and the monster casting is out of reach: the tank runs up to it. */
+export function runToBash(u) {
+  const g = castingNear(u, R.gobs.filter(delveShown), RAID.bash.seek);
+  if (!g || inBash(u, g) || u.kcd > 0.05) return false;
+  u.order = { k: 'attack', g, bash: true };
+  return true;
+}
+/** Under such an order: bashes once there. */
+export function bashOnArrival(u, order) {
+  if (inBash(u, order.g) && raidBash(u, true)) order.bash = false;
+}
+
+// ---------- monsters with a trick ----------
+/** How much harder monster g hits while a shaman's chant works on it. */
+export const chanted = g => (g.fury > 0 ? 1 + RAID.chant.more : 1);
+/** Monster g's turn when it is dazed, casting or up to its trick; false: it fights as usual. */
+export function trickStep(g, alive, dt) {
+  g.fury = Math.max(0, (g.fury || 0) - dt);
+  const dazed = g.daze > 0;
+  g.daze = Math.max(0, (g.daze || 0) - dt);
+  if (g.fuse) return burn(g, alive, dt, dazed);
+  if (dazed) return true;
+  if (g.cast) {
+    if (R.t >= g.cast.end) sung(g);
+    return true;
+  }
+  const trick = !g.windup && kindOf(g).trick,
+    foe = g.tgt;
+  if (!trick || !foe || foe.dead) return false;
+  if (trick === 'fuse' && rdist(g, foe) < RAID.fuse.from && dClear(g, foe)) {
+    g.fuse = { stop: R.t + RAID.fuse.run };
+    if (!R.auto) emit('sound', 'fuse');
+    teach('raid.teach.fuse');
+    return true;
+  }
+  if (trick === 'chant') {
+    g.chantAt ??= R.t + RAID.chant.first;
+    if (R.t < g.chantAt || !choir(g).length) return false;
+    g.cast = { from: R.t, end: R.t + RAID.chant.time };
+    if (!R.auto) emit('sound', 'chant');
+    teach('raid.teach.chant');
+    return true;
+  }
+  return false;
+}
+// The other awake goblins a shaman's chant reaches.
+const choir = g =>
+  R.gobs.filter(o => o !== g && !o.dead && !o.boss && o.aggro && rdist(o, g) < RAID.chant.r);
+function sung(g) {
+  g.cast = null;
+  g.chantAt = R.t + RAID.chant.every;
+  R.sung = (R.sung || 0) + 1;
+  for (const o of choir(g).concat(g)) o.fury = RAID.chant.lasts;
+  R.fx.push({ k: 'ring', x: g.x, y: g.y, r: RAID.chant.r, t: 0.6, col: '#ff5a4a' });
+  if (!R.auto) emit('sound', 'warn');
+}
+// A lit powder goblin: runs, then stands on its circle, then bursts.
+function burn(g, alive, dt, dazed) {
+  const F = RAID.fuse;
+  if (g.windup) {
+    if (R.t >= g.windup.end) burst(g, alive);
+  } else if (R.t >= g.fuse.stop)
+    g.windup = {
+      target: null,
+      x: g.x,
+      y: g.y,
+      radius: F.r,
+      from: R.t,
+      end: R.t + RAID.circle.time,
+    };
+  else if (!dazed) {
+    if (!g.tgt || g.tgt.dead || g.tgt.hid > 0)
+      g.tgt = raidNearestGob(
+        g,
+        alive.filter(u => !(u.hid > 0)),
+      );
+    const slow = g.slow > 0 || R.debuff.Slow > 0 ? SUPPORT.Slow : 1;
+    if (g.tgt && rdist(g, g.tgt) > 16) raidMoveTo(g, g.tgt.x, g.tgt.y, g.spd * F.haste * slow, dt);
+  }
+  return true;
+}
+function burst(g, alive) {
+  const F = RAID.fuse,
+    z = g.windup,
+    hit = o => !o.dead && rdist(o, z) < z.radius && dClear(z, o);
+  g.windup = g.fuse = null;
+  emit('fx', 'slam', z.x, z.y, z.radius);
+  emit('fx', 'burst', z.x, z.y, '#ff9a3c', 22, 150);
+  if (!R.auto) emit('sound', 'burst');
+  const weak = g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1;
+  for (const u of [...alive, ...R.clones].filter(hit))
+    raidHurtUnit(u, g.atk * F.blow * weak * chanted(g), g);
+  const own = (g.max / (kindOf(g).hp || 1)) * F.own;
+  for (const o of R.gobs.filter(o => o !== g && R.t >= o.spawnAt && hit(o)))
+    raidHurtGob(o, own, null, 'crit');
+  raidHurtGob(g, g.hp, null, 'burst');
 }

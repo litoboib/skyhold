@@ -51,6 +51,23 @@ let tune = 0;
 // Each blow is two short sweeps: [from, to, seconds, level, delay, wave].
 /** @type {Record<string, [number, number, number, number, number?, OscillatorType?][]>} */
 const BLOWS = {
+  // A shaman's chant begins, one is broken, a fuse is lit, a keg bursts.
+  chant: [
+    [147, 220, 1.2, 0.09, 0, 'triangle'],
+    [220, 330, 1.1, 0.06, 0.2],
+  ],
+  broken: [
+    [1180, 420, 0.22, 0.13, 0, 'triangle'],
+    [590, 180, 0.3, 0.1, 0.04, 'square'],
+  ],
+  fuse: [
+    [2400, 3100, 0.35, 0.03, 0, 'square'],
+    [2900, 2200, 0.4, 0.025, 0.2, 'square'],
+  ],
+  burst: [
+    [160, 38, 0.6, 0.24, 0, 'triangle'],
+    [420, 60, 0.32, 0.12, 0, 'square'],
+  ],
   clash: [
     [300, 90, 0.13, 0.095, 0, 'triangle'],
     [1620, 1260, 0.09, 0.04],

@@ -658,6 +658,19 @@
   display: block;
   font-size: calc(11px * var(--ts, 1));
 }
+/* A monster is casting, and this breaks it. */
+.rwb.now {
+  border-color: #e6b8ff;
+  box-shadow:
+    0 0 0 3px #b06bff,
+    0 0 16px 4px rgba(190, 110, 255, 0.85);
+  animation: rwnow 0.5s ease-in-out infinite alternate;
+}
+@keyframes rwnow {
+  to {
+    transform: scale(1.12);
+  }
+}
 /* No skill learned for this circle yet. */
 .rwb.none {
   border-color: #3a332c;

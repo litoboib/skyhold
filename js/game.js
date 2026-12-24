@@ -86,6 +86,7 @@ import * as m_loot from './loot.js';
 import * as m_moninfo from './moninfo.js';
 import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
+import * as m_castmarks from './castmarks.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
@@ -235,6 +236,7 @@ for (const m of [
   m_moninfo,
   m_fx,
   m_hitfx,
+  m_castmarks,
   m_newest,
   m_onewindow,
   m_store,

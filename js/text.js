@@ -664,8 +664,14 @@ export const TEXT = {
   'raid.ab.sweep': 'Sweeping Slash',
   'raid.ab.sweepNote':
     'Hold to aim, let go to slash every monster in front. They turn on the tank.',
+  'raid.ab.bash': 'Shield Bash',
+  'raid.ab.bashNote':
+    'Strikes one monster, breaks its cast and dazes it for a moment. Bosses are not dazed.',
+  'raid.broken': 'Broken!',
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
+  'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
+  'raid.teach.fuse': 'A powder goblin! Shoot it early, or lead it into its friends',
   'raid.teach.lead': 'Your leader’s skills wait for you: tap one on the right',
   'raid.noSkill': 'Empty skill slot',
   'raid.abilities': 'Abilities',

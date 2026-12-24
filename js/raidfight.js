@@ -18,7 +18,7 @@ import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
-import { castsAlone, castsStep, stepOut } from './raidcasts.js';
+import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -60,8 +60,8 @@ export function raidHurtGob(g, d, u, kind) {
   if (kind !== 'bleed')
     emit('fx', 'hit', g, u, FXCOL[g.family || R.mon] || '#d0453a', kind === 'crit');
   if (!g.aggro) raidWake(g);
-  g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
-  if (d >= 1)
+  if (u) g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
+  if (d >= 1 && kind !== 'burst')
     R.txt.push({
       x: g.x,
       y: g.y - 14,
@@ -571,6 +571,7 @@ export function raidStep(dt) {
     u.wcd = Math.max(0, (u.wcd || 0) - dt);
     u.ccd = Math.max(0, (u.ccd || 0) - dt);
     u.bcd = Math.max(0, (u.bcd || 0) - dt);
+    u.kcd = Math.max(0, (u.kcd || 0) - dt);
     u.bubT = Math.max(0, (u.bubT || 0) - dt);
     if (!u.bubT) u.bub = 0;
     for (const id in u.hcd) u.hcd[id] -= dt;
@@ -804,6 +805,7 @@ export function raidStep(dt) {
     }
     if (R.mode === 'defense' && g.y > R.map.gate.y + 20) return raidBreach(g);
     g.taunt = Math.max(0, g.taunt - dt);
+    if (trickStep(g, alive, dt)) return;
     if (g.windup) {
       const zone = g.windup;
       if (R.t >= zone.end) {
@@ -818,6 +820,7 @@ export function raidStep(dt) {
               g.atk *
                 (u === zone.target ? RAID.circle.blow : RAID.circle.beside) *
                 (g.boss ? RAID.bossBlow : 1) *
+                chanted(g) *
                 (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
               g,
             );
@@ -888,6 +891,7 @@ export function raidStep(dt) {
       raidHurtUnit(
         t,
         g.atk *
+          chanted(g) *
           (g.weak > 0 || DB.Hex > 0 ? SUPPORT.Hex : 1) *
           (!(DB.Silence > 0) && rand() < 0.2 ? 2 : 1),
         g,

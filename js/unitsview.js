@@ -259,7 +259,8 @@ export function skillsHtml(c) {
     c.role === 'tank'
       ? own('t:taunt', t('raid.ab.taunt'), t('raid.ab.tauntNote'), RAID.skill.tank.mp) +
         own('c:sweep', t('raid.ab.sweep'), t('raid.ab.sweepNote')) +
-        own('w:wall', t('raid.tag.shieldWall'), t('raid.ab.wallNote'))
+        own('w:wall', t('raid.tag.shieldWall'), t('raid.ab.wallNote')) +
+        own('k:bash', t('raid.ab.bash'), t('raid.ab.bashNote'), RAID.bash.mp)
       : (c.role === 'enhancer' || c.role === 'sabotager') && c.skill
         ? own('s:' + c.skill, c.skill, DESC[c.skill], RAID.skill.ranged.mp)
         : '';

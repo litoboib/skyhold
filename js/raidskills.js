@@ -11,6 +11,7 @@ import { arcMul } from './town.js';
 import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
 import { delveShown } from './delve.js';
+import { breakCast, castingNear, raidBash } from './raidcasts.js';
 import {
   raidAggro,
   raidAlive,
@@ -79,10 +80,12 @@ export function raidDps(u, aggro, only) {
       });
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.6 });
     } else if (k.type === 'step') {
+      const chanter = k.breaks && castingNear(u, aggro, 320, !force);
       const g =
+        chanter ||
         aggro.find(o => o.tgt && o.tgt !== u && o.tgt.beh !== 'tank' && rdist(o, u) < 320) ||
         aggro.filter(o => rdist(o, u) < 260).sort((a, b) => rdist(b, u) - rdist(a, u))[0];
-      if (!g || (!force && rdist(g, u) < 60)) continue;
+      if (!g || (!force && !chanter && rdist(g, u) < 60)) continue;
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.4 });
       const tg = g.tgt || u,
         dx = g.x - tg.x,
@@ -91,6 +94,7 @@ export function raidDps(u, aggro, only) {
       u.x = g.x + (dx / dd) * 18;
       u.y = g.y + (dy / dd) * 18;
       R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.4 });
+      if (k.breaks) breakCast(g);
       hit(g, k.pow);
     } else if (k.type === 'clone') {
       if (aggro.filter(g => rdist(g, u) < 150).length < (force ? 1 : 2)) continue;
@@ -144,7 +148,9 @@ export function raidMage(u, aggro, only) {
   };
   const col = RELEM[el] || '#fff';
   for (const sp of ready) {
-    const g = raidNearestGob(u, aggro, RAID.shootRange);
+    const g =
+      (sp.breaks && castingNear(u, aggro, RAID.shootRange, !force)) ||
+      raidNearestGob(u, aggro, RAID.shootRange);
     if (!g) return false;
     const group = sp.range ? aggro.filter(o => rdist(o, g) < sp.range) : [g];
     if (!force && (sp.type === 'volley' || sp.type === 'slow') && sp.range > 40 && group.length < 2)
@@ -178,7 +184,7 @@ export function raidMage(u, aggro, only) {
         R.fx.push({ k: 'bolt', x: cur.x, y: cur.y, x2: nx.x, y2: nx.y, t: 0.25, col });
         cur = nx;
       }
-      hitList.forEach(o => hit(o, sp.pow));
+      hitList.forEach(o => hit(o, sp.pow) && sp.breaks && breakCast(o));
     } else continue;
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col });
     R.fx.push({
@@ -225,7 +231,7 @@ function raidSupport(u, aggro) {
 export function raidSkill(u, aggro) {
   if (u.c.role === 'damage') return (u.c.cls === 'Mage' && raidMage(u, aggro)) || raidDps(u, aggro);
   // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
-  if (u.beh === 'tank') return raidWall(u) || raidTaunt(u, aggro);
+  if (u.beh === 'tank') return raidWall(u) || raidBash(u) || raidTaunt(u, aggro);
   if (u.c.role === 'enhancer' || u.c.role === 'sabotager') return raidSupportCast(u, aggro);
   return false;
 }

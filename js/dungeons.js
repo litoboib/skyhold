@@ -92,6 +92,19 @@ export const RAID = {
   // five hits double) and anyone beside them with `beside`. Champions the player does not lead step
   // out by themselves, once they have seen it: after `late` seconds, [least, up to this much more].
   circle: { time: 1.25, blow: 3, beside: 1, late: [0.4, 0.65] },
+  // Breaking a cast (js/raidcasts.js): a skill marked `breaks` that lands before the bar over a
+  // monster's head is full ends it. Champions who act by themselves see it `breakLate` seconds late.
+  breakLate: 1,
+  // Every tank's Shield Bash: pow x attack to one monster within r, which is dazed for `daze`
+  // seconds (never a boss). With only a casting monster further off, up to `seek`, they run to it.
+  bash: { mp: 20, cd: 8, pow: 1.2, daze: 1.5, r: 70, seek: 220 },
+  // The goblin shaman's chant: `time` seconds, then all awake goblins within r of it hit `more`
+  // harder for `lasts` seconds. The first comes `first` seconds after waking, the next `every` later.
+  chant: { time: 3, first: 1, every: 14, r: 200, more: 0.3, lasts: 8 },
+  // The powder goblin: with a champion within `from`, it lights its fuse and runs at them, `haste`
+  // times as fast, for `run` seconds; then it stands on a red circle (r) until it bursts, `circle.time`
+  // later. blow: times its attack; own: what goblins in it lose, as a share of a plain one's health.
+  fuse: { from: 220, run: 1.75, haste: 1.5, r: 42, blow: 3, own: 0.45 },
   // How the party walks behind its leader out of combat (js/follow.js). Distances are in level
   // units, times in seconds. A pair [least, more] differs a little from champion to champion.
   follow: {

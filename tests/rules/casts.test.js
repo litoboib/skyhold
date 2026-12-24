@@ -1,6 +1,6 @@
 // Fights where watching pays (docs/proposals/FIGHTS_NEXT.md, section 5): the tank's wall and the
 // group heals when they are needed. What the screen shows of it is in tests/casts.test.js.
-const { withGame, eq } = require('./lib'),
+const { withGame, ok, eq } = require('./lib'),
   { party } = require('../party');
 
 // A battle on level 1 with everyone where a case wants them: only the monsters it asks for.
@@ -84,6 +84,289 @@ module.exports = {
       eq(r.ordered, [true, false], 'the healer leads, told to attack');
       eq(r.attacks, true, 'a leader still attacks');
       eq(r.auto, [true, true], 'a battle on auto');
+    }),
+
+  'Shield Bash strikes, breaks a cast and dazes; a boss is broken but not dazed': () =>
+    withGame({ seed: 'bash' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        const u = R.lead,
+          [g, near] = R.gobs;
+        R.gobs = [g, near];
+        // (One step, so that the fog lifts round them.)
+        raidStep(0.01);
+        const bash = (how = {}, who = {}) => {
+          Object.assign(u, { x: 450, y: 1800, mp: 150, kcd: 0, order: null }, who);
+          Object.assign(near, {
+            x: 460,
+            y: 1800,
+            aggro: true,
+            hp: 1e6,
+            daze: 0,
+            cast: null,
+            cd: 99,
+          });
+          Object.assign(g, { x: 505, y: 1800, aggro: true, hp: 1e6, daze: 0, def: 0, boss: false });
+          g.cast = { from: R.t, end: R.t + 3 };
+          Object.assign(g, how);
+          const why = raidCast(u, 'k:bash');
+          return [
+            why,
+            !!g.cast,
+            g.daze,
+            150 - u.mp,
+            Math.round(1e6 - g.hp) === Math.round(u.atk * 1.2),
+          ];
+        };
+        const out = {
+          goblin: bash(),
+          boss: bash({ boss: true }),
+          poor: bash({}, { mp: 10 }),
+          soon: bash({}, { kcd: 5 }),
+          far: bash({ x: 640 }).slice(1, 3),
+          runs: [u.order?.bash, u.order?.g === g],
+        };
+        for (let i = 0; i < 40 && g.cast; i++) raidStep(0.05);
+        out.there = [!!g.cast, rdist(u, g) < 80, u.order?.bash];
+        // Dazed, it neither walks nor strikes; the daze wears off.
+        const at = g.x;
+        let still = 0;
+        while (g.daze > 0) {
+          raidStep(0.05);
+          if (g.x === at) still++;
+        }
+        out.still = still >= 25;
+        return out;
+      }, stage);
+      eq(r.goblin, ['', false, 1.5, 20, true], 'the casting goblin, though another stood nearer');
+      eq(r.boss, ['', false, 0, 20, true], 'a boss');
+      eq([!!r.poor[0], r.poor[1]], [true, true], 'with no mana');
+      eq([!!r.soon[0], r.soon[1]], [true, true], 'before it is back');
+      eq(r.runs, [true, true], 'one out of reach: the tank sets off');
+      eq(r.there, [false, true, false], 'and bashes it on arriving');
+      eq(r.still, true, 'it stands still while dazed');
+    }),
+
+  'every tank has Shield Bash, one from before it too, and nothing is added to the save': () =>
+    withGame({ seed: 'tanks' }, async game => {
+      await game.found(3);
+      const r = await game.evaluate(() => {
+        const keys = Object.keys(S.champs[0]).join();
+        startDungeon(1);
+        return [
+          raidAbilities(R.units.find(u => u.beh === 'tank')).map(a => a.id),
+          Object.keys(S.champs[0]).join() === keys,
+        ];
+      });
+      eq(r, [['t:taunt', 'c:sweep', 'w:wall', 'k:bash'], true], 'four circles');
+    }),
+
+  'Shadow Step and Spark break a cast; a plain blow does not': () =>
+    withGame({ seed: 'spark' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        const u = R.units.find(u => u.c.role === 'damage'),
+          [g, near] = R.gobs;
+        R.gobs = [g, near];
+        R.lead = u;
+        const how = (id, c) => {
+          Object.assign(u.c, c);
+          Object.assign(u, { x: 450, y: 1800, mp: 150, scd: 0, hcd: {}, beh: raidBeh(u.c) });
+          Object.assign(near, { x: 480, y: 1800, aggro: true, hp: 1e6, agi: -100, cast: null });
+          Object.assign(g, { x: 560, y: 1800, aggro: true, hp: 1e6, agi: -100 });
+          g.cast = { from: R.t, end: R.t + 3 };
+          if (id) raidCast(u, id);
+          else raidStrike(u, g);
+          return !!g.cast;
+        };
+        return [
+          how('d:shadowstep', { cls: 'Assassin', dskills: ['shadowstep'] }),
+          how('m:Spark', { cls: 'Mage', el: 'lightning', dskills: [] }),
+          how(null, { cls: 'Mage' }),
+        ];
+      }, stage);
+      eq(r, [false, false, true], 'still casting after a Step, a Spark and a blow');
+    }),
+
+  'a shaman’s chant makes the goblins round it hit harder, unless it is broken or killed': () =>
+    withGame({ seed: 'chant' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        const u = R.lead,
+          g =
+            R.gobs.find(g => g.k === 'goblin_shaman') ||
+            Object.assign(R.gobs[0], { k: 'goblin_shaman' }),
+          mates = R.gobs.filter(o => o !== g && !o.boss).slice(0, 3);
+        R.gobs = [g, ...mates];
+        const chant = during => {
+          R.units.forEach(o =>
+            Object.assign(o, { hp: 1e6, max: 1e6, cd: 99, mp: 0, x: 450, y: 1800 }),
+          );
+          Object.assign(g, {
+            x: 450,
+            y: 1700,
+            aggro: true,
+            dead: false,
+            hp: 1e6,
+            cd: 99,
+            cast: null,
+          });
+          Object.assign(g, { tgt: u, chantAt: R.t, fury: 0, daze: 0 });
+          g.threat.set(u, 1);
+          // Two beside it, one far from it.
+          mates.forEach((o, i) =>
+            Object.assign(o, {
+              x: 400 + i * 40,
+              y: i === 2 ? 1100 : 1690,
+              aggro: true,
+              hp: 1e6,
+              cd: 99,
+              fury: 0,
+              spd: 0,
+            }),
+          );
+          const from = R.t;
+          raidStep(0.05);
+          const began = !!g.cast;
+          if (during) during();
+          while (g.cast && R.t < from + 5) raidStep(0.05);
+          return { began, took: R.t - from, fury: [g, ...mates].map(o => o.fury > 0) };
+        };
+        const done = chant(),
+          blow = fury => {
+            const o = mates[0];
+            Object.assign(o, {
+              x: u.x + 10,
+              y: u.y,
+              fury,
+              k: 'goblin',
+              tgt: u,
+              atk: 1000,
+              cd: 0,
+              warned: true,
+            });
+            o.threat.clear();
+            o.threat.set(u, 9);
+            const hp = u.hp;
+            u.def = 0;
+            raidStep(0.01);
+            return hp - u.hp;
+          };
+        const blows = [];
+        for (let i = 0; i < 12; i++) blows.push(blow(8) / 1000);
+        for (const o of mates) o.cd = 99;
+        return {
+          done,
+          blows: blows.every(b => Math.abs(b - 1.3) < 0.01 || Math.abs(b - 2.6) < 0.01),
+          broken: chant(() => breakCast(g)),
+          killed: chant(() => raidHurtGob(g, 1e9, u, '')).fury.slice(1),
+        };
+      }, stage);
+      eq(
+        [r.done.began, Math.abs(r.done.took - 3) < 0.2],
+        [true, true],
+        'three seconds of chanting',
+      );
+      eq(r.done.fury, [true, true, true, false], 'itself and those near it, not the far one');
+      ok(r.blows, 'they hit 30% harder');
+      eq(r.broken.fury, [false, false, false, false], 'broken');
+      eq(r.killed, [false, false, false], 'killed');
+    }),
+
+  'a powder goblin lights its fuse, runs, and bursts after three seconds on friend and foe': () =>
+    withGame({ seed: 'powder' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        const u = R.lead,
+          [g, friend, far] = R.gobs.filter(o => !o.boss);
+        R.gobs = [g, friend, far];
+        const run = (how, during = () => {}) => {
+          R.units.forEach((o, i) =>
+            Object.assign(o, {
+              hp: 1e6,
+              max: 1e6,
+              def: 0,
+              cd: 99,
+              mp: 0,
+              x: 450,
+              y: 1800 + i * 200,
+              order: null,
+            }),
+          );
+          u.order = { k: 'hold', x: 450, y: 1800 };
+          Object.assign(g, {
+            k: 'powder_goblin',
+            x: 450,
+            y: 1650,
+            spd: 70,
+            atk: 100,
+            max: 70,
+            hp: 70,
+            dead: false,
+          });
+          Object.assign(g, { aggro: true, fuse: null, windup: null, tgt: u, daze: 0, boss: false });
+          g.threat.clear();
+          g.threat.set(u, 1e6);
+          Object.assign(friend, {
+            k: 'goblin',
+            x: 430,
+            y: 1790,
+            aggro: true,
+            dead: false,
+            hp: 1000,
+            max: 1000,
+            cd: 99,
+            spd: 0,
+            tgt: u,
+          });
+          Object.assign(far, {
+            x: 100,
+            y: 1200,
+            aggro: true,
+            dead: false,
+            hp: 1000,
+            cd: 99,
+            spd: 0,
+          });
+          Object.assign(g, how);
+          let lit = 0,
+            circle = 0;
+          for (let i = 0; i < 200 && !g.dead; i++) {
+            raidStep(0.05);
+            if (g.fuse && !lit) lit = R.t;
+            if (g.windup && !circle) {
+              circle = R.t;
+              during();
+            }
+          }
+          return {
+            fuse: R.t - lit,
+            warned: R.t - circle,
+            hurt: 1e6 - u.hp,
+            friend: friend.hp,
+            far: far.hp,
+            dead: g.dead,
+          };
+        };
+        const out = {
+          burst: run({}),
+          left: run({}, () => (u.order = { k: 'move', x: 450, y: 1900 })),
+        };
+        // Killed before that, it does no harm.
+        g.dead = false;
+        Object.assign(g, { fuse: { stop: R.t + 1 }, windup: null, hp: 5 });
+        const hp = u.hp;
+        raidHurtGob(g, 10, u, '');
+        for (let i = 0; i < 100; i++) raidStep(0.05);
+        out.shot = u.hp === hp;
+        out.killed = R.killed;
+        return out;
+      }, stage);
+      ok(Math.abs(r.burst.fuse - 3) < 0.2, 'three seconds: ' + r.burst.fuse);
+      ok(Math.abs(r.burst.warned - 1.25) < 0.1, 'the red circle shows for the last of them');
+      eq([r.burst.hurt, r.burst.friend, r.burst.far, r.burst.dead], [300, 955, 1000, true], 'harm');
+      eq([r.left.hurt, r.left.dead], [0, true], 'one who left the circle');
+      eq([r.shot, r.killed], [true, 3], 'shot in time; each counts as killed');
     }),
 
   'in the Mist and in a town’s defense, only one the player steers waits': () =>
