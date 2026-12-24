@@ -130,10 +130,12 @@ function raidMap() {
   return { camps, road, houses, fires, rubble, patches, chests };
 }
 
-// Dungeon layout: rooms, corridors, doors and side rooms (delveMap in js/delve.js).
-function dungeonMap(L, count) {
-  return delveMap(L, count);
-}
+// The map of dungeon level L, the same every time: the open town, or rooms, corridors, doors and
+// side rooms (delveMap in js/delve.js).
+export const levelMap = (/** @type {number} */ L) =>
+  L === RAID.level
+    ? { ...raidMap(), w: RAID.w, h: RAID.h, theme: 'town' }
+    : delveMap(L, mon(L).count);
 
 // How camp k's monsters split into packs: random sizes from RAID.packMin to RAID.packMax
 // (the boss stands alone), so a room may hold a lone monster, a pair and a big group.
@@ -201,10 +203,7 @@ import { townGain, townPay } from './money.js';
 /** @param {number} L @param {boolean | MistPack} [mist] */
 function startTown(L, mist = false) {
   const M = mon(L),
-    map = raidMap();
-  map.w = RAID.w;
-  map.h = RAID.h;
-  map.theme = 'town';
+    map = levelMap(L);
   startBattle({
     mode: 'raid',
     mist,
@@ -227,7 +226,7 @@ export function startDungeon(L, mist = false) {
   if (L === RAID.level) return startTown(L, mist);
   const M = mon(L),
     T = famOf(M.name),
-    map = dungeonMap(L, M.count);
+    map = levelMap(L);
   if (M.bn) {
     // Rooms and side rooms share the list; side rooms carry `side`.
     const k = /** @type {any[]} */ (map.camps).filter(c => !c.side).pop();
