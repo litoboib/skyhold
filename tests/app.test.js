@@ -5,6 +5,48 @@ const { execFileSync } = require('child_process'),
   path = require('path');
 const { newContext, newGame, ok, eq, ROOT, started, reloadWith } = require('./lib');
 
+// The app's website as GitHub Pages serves it: the browser may keep every file for 10 minutes.
+// `version` is the one it has now (each is a build of its own), and `cut` breaks the page off
+// partway.
+function website() {
+  execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
+  const server = require('../scripts/serve.js')(0, true),
+    [usual] = /** @type {any[]} */ (server.listeners('request')),
+    built = f => fs.readFileSync(path.join(ROOT, 'dist/app', f), 'utf8'),
+    html = built('index.html'),
+    helper = built('sw.js'),
+    site = {
+      version: 1,
+      cut: false,
+      url: `http://localhost:${/** @type {any} */ (server.address()).port}/dist/app/`,
+      close() {
+        server.closeAllConnections();
+        server.close();
+      },
+    };
+  server.removeAllListeners('request');
+  server.on('request', (q, a) => {
+    const file = /\/dist\/app\/(index\.html|sw\.js)?(\?|$)/.exec(q.url || '');
+    if (!file) return usual(q, a);
+    const js = file[1] === 'sw.js',
+      body = js
+        ? helper.replace(/VERSION = '/, `VERSION = '${site.version}-`)
+        : html
+            .replace('<body', `<body data-version="${site.version}"`)
+            .replace(/commit:(["'`])\w*\1/g, `commit:"cafe00${site.version}"`);
+    a.writeHead(200, {
+      'Content-Type': js ? 'text/javascript' : 'text/html; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Cache-Control': 'max-age=600',
+    });
+    if (js || !site.cut) return a.end(body);
+    a.write(body.slice(0, 300000), () => setTimeout(() => q.socket.destroy(), 100));
+  });
+  return site;
+}
+// Which of them plays on the page.
+const version = page => page.evaluate(() => document.body.dataset.version || '');
+
 module.exports = {
   'the app installs and opens offline': async () => {
     execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
@@ -120,61 +162,81 @@ module.exports = {
   },
   'an update shows the next time the app opens, and one that breaks off does not stop it':
     async () => {
-      execFileSync('node', [path.join(ROOT, 'scripts/build.js')], { stdio: 'ignore' });
-      const server = require('../scripts/serve.js')(0, true);
-      // The website as GitHub Pages serves it: the browser may keep every file for 10 minutes.
-      // `version` is the one it has now; `cut` breaks the page off partway.
-      const [usual] = /** @type {any[]} */ (server.listeners('request')),
-        built = f => fs.readFileSync(path.join(ROOT, 'dist/app', f), 'utf8'),
-        html = built('index.html'),
-        helper = built('sw.js');
-      let version = 1,
-        cut = false;
-      server.removeAllListeners('request');
-      server.on('request', (q, a) => {
-        const file = /\/dist\/app\/(index\.html|sw\.js)?(\?|$)/.exec(q.url || '');
-        if (!file) return usual(q, a);
-        const js = file[1] === 'sw.js',
-          body = js
-            ? helper.replace(/VERSION = '/, `VERSION = '${version}-`)
-            : html.replace('<body', `<body data-version="${version}"`);
-        a.writeHead(200, {
-          'Content-Type': js ? 'text/javascript' : 'text/html; charset=utf-8',
-          'Content-Length': Buffer.byteLength(body),
-          'Cache-Control': 'max-age=600',
-        });
-        if (js || !cut) return a.end(body);
-        a.write(body.slice(0, 300000), () => setTimeout(() => q.socket.destroy(), 100));
-      });
-      const ctx = await newContext({ viewport: { width: 844, height: 390 } });
+      const site = website(),
+        ctx = await newContext({ viewport: { width: 844, height: 390 } });
       // Opens the app as a tap on its icon does, and gives the version that plays.
       const opens = async () => {
         const page = await ctx.newPage();
-        await page.goto(`http://localhost:${server.address().port}/dist/app/`, {
-          waitUntil: 'commit',
-        });
+        await page.goto(site.url, { waitUntil: 'commit' });
         await started(page);
         await page.evaluate(() => navigator.serviceWorker.ready);
-        const plays = await page.evaluate(() => document.body.dataset.version);
+        const plays = await version(page);
         await page.close();
         return plays;
       };
       try {
         eq([await opens(), await opens()], ['1', '1'], 'installed');
-        version = 2;
+        site.version = 2;
         eq(await opens(), '2', 'the update, minutes after the last time it was opened');
-        version = 3;
-        cut = true;
-        ok(
-          ['1', '2'].includes((await opens()) || ''),
-          'the update breaks off: the kept copy opens',
-        );
-        cut = false;
+        site.version = 3;
+        site.cut = true;
+        ok(['1', '2'].includes(await opens()), 'the update breaks off: the kept copy opens');
+        site.cut = false;
         eq(await opens(), '3', 'the connection is back');
       } finally {
         await ctx.close();
-        server.closeAllConnections();
-        server.close();
+        site.close();
+      }
+    },
+  'a game left open offers a newer version once the phone has it, and restarts only when asked':
+    async () => {
+      const site = website(),
+        ctx = await newContext({ viewport: { width: 844, height: 390 } });
+      try {
+        const page = await ctx.newPage(),
+          // The helper's word that it has a version whole, and the game's time to look into it.
+          told = async () => {
+            await page.waitForFunction(() => window.told);
+            await page.waitForTimeout(500);
+          };
+        await page.addInitScript(() =>
+          navigator.serviceWorker?.addEventListener('message', () => (window.told = true)),
+        );
+        await page.goto(site.url);
+        await started(page);
+        await told();
+        ok(!(await page.isVisible('#lnew')), 'just installed: nothing newer');
+        await page.evaluate(() => {
+          S.res.wood = 71;
+          save();
+        });
+        // The player goes to another app and comes back.
+        site.version = 2;
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        await page.waitForSelector('#lnew', { state: 'visible' });
+        eq(await version(page), '1', 'the game goes on as it was');
+        // No connection any more: the new version is on the phone already.
+        await ctx.setOffline(true);
+        await page.click('#lnew');
+        await page.waitForFunction(() => document.body?.dataset.version === '2');
+        await started(page);
+        eq(await page.evaluate(() => S.res.wood), 71, 'the same town');
+        ok(!(await page.isVisible('#lnew')), 'nothing newer now');
+        await ctx.setOffline(false);
+        // Opened afresh, the app is the newest at once; its helper catches up after it.
+        site.version = 3;
+        await page.goto('about:blank');
+        await page.goto(site.url);
+        await started(page);
+        await told();
+        eq(
+          [await version(page), await page.isVisible('#lnew')],
+          ['3', false],
+          'the newest version is not offered to itself',
+        );
+      } finally {
+        await ctx.close();
+        site.close();
       }
     },
   'the single file says it cannot update itself when its town is from a newer version':

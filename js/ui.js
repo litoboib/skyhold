@@ -36,6 +36,7 @@ import { bindMap, mapHtml } from './map.js';
 import { townView, twMount } from './townwalk.js';
 import { appearance, heroCheck, heroLostText, heroNews } from './hero.js';
 import { SET, saveSet } from './settings.js';
+import { offerNewest } from './newest.js';
 import { bindParty, bindRecruit, partyHtml, recruitHtml } from './lobbymenu.js';
 import { worldNow } from './clock.js';
 import { askPromote, closeAsk } from './ask.js';
@@ -86,6 +87,7 @@ function lobbyDraw() {
     .map(([i, v]) => `<span>${i} <b>${v}</b></span>`)
     .join('');
   g('lsay').textContent = tip();
+  offerNewest();
   g('ldot').hidden = !(
     Object.keys(BLD).some(k => afford(bcost(k, 0)) && !bldLocked(k)) || S.report
   );

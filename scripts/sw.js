@@ -69,7 +69,11 @@ self.addEventListener('activate', e => {
           keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)),
         ),
       )
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      // This version is here whole. A game open now may still be the one before it, and its start
+      // screen then offers to restart (js/newest.js).
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then(open => open.forEach(c => c.postMessage('ready'))),
   );
 });
 
