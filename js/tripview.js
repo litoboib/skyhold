@@ -196,6 +196,8 @@ const refresh = () => {
 on('trip:home', refresh);
 on('redraw', refresh);
 on('raid:open', () => {
+  // (A report the town's defense interrupts has not been read: it comes back after the battle.)
+  dlg.dataset.kind = '';
   if (dlg.open) dlg.close();
   chip.hidden = true;
 });

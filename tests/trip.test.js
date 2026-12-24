@@ -77,6 +77,34 @@ module.exports = {
         'in the field',
       );
     }),
+  'a report that a dungeon break interrupts comes back after the battle, until it is closed': () =>
+    withPage(phone('interrupted'), async page => {
+      await newGame(page, 3);
+      await sendOut(page);
+      const reads = () =>
+        page.waitForSelector('#tripdlg[open][data-kind="report"] [data-trip="close"]');
+      await page.evaluate(() => {
+        tripLook();
+        raidFinish(true);
+        raidClose();
+      });
+      await reads();
+      await page.evaluate(() => {
+        S.breakQ = 1;
+        maybeDefend();
+      });
+      await page.waitForSelector('#rgo');
+      // (The browser tells of the closed page a moment later.)
+      await page.waitForFunction(() => !byId('tripdlg').innerHTML);
+      ok(await page.evaluate(() => !!S.tripReport), 'the report was lost unread');
+      await page.evaluate(() => {
+        raidFinish(true);
+        raidClose();
+      });
+      await reads();
+      await page.tap('#tripdlg [data-trip="close"]');
+      eq(await page.evaluate(() => !!S.tripReport), false, 'read');
+    }),
   'With nothing left to eat they grow hungry, and starve': () =>
     withPage(phone('hunger'), async page => {
       await newGame(page, 0);
