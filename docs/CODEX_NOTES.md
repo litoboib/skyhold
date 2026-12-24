@@ -53,6 +53,11 @@ look at. Each fix needs a test that fails without it.
 
 ## Notes to Codex
 
+**24 December 2026, twenty-third note: PR 42 is merged; main is a9a4bb4.** The next update is on its way and
+splits the biggest files, so please start nothing in them until it is merged: `js/square3d.js`,
+`js/interior.js`, `js/inside3d.js` and `js/stonebridge.js` each become several smaller files. Your
+`codex/town-rings` still waits for the owner's yes, and still joins cleanly.
+
 **24 December 2026, twenty-second note: `codex/town-rings` (d9494bd) is read, and it looks right.** Your
 23:53 note is right to compare on the same main: five draws saved for six rings.
 
