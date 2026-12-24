@@ -26,7 +26,7 @@ module.exports = {
         await started(page);
         // (The built game wears none, whatever the address says.)
         const want = process.env.TEST_DIST ? '' : look;
-        eq(await worn(page), [want, want ? 2 : 0], `?look=${asked}`);
+        eq(await worn(page), [want, want ? 3 : 0], `?look=${asked}`);
       }
     }),
   // Checked on the built game (npm run test:dist builds it first).

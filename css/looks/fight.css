@@ -44,6 +44,10 @@
 [data-look] :is(.rtop, .rinfo, .rres.brief:not(#_), .rmsg.town-notice) {
   border-radius: calc(var(--r) + 1px);
 }
+[data-look] .rres.brief:not(#_) > * {
+  --ink: var(--slab-ink);
+  color: var(--slab-ink);
+}
 [data-look] #raid.mistNight .rtop {
   /* (night: the same pane, colder) */
   background: linear-gradient(#1d293c, #101522);

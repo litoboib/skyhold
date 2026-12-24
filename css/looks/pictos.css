@@ -17,6 +17,11 @@ pic-t.slim {
   padding-inline: 0.12em;
   margin-inline: -0.12em;
 }
+/* (Not in a fight's strip: a number stands right beside it.) */
+.rtop pic-t.slim {
+  padding-inline: 0;
+  margin-inline: 0;
+}
 /* A champion's card: its marks and its row of stars have no element of their own for the picture.
    (A mark's size is its own and its emoji is not seen, so nothing in it need be placed: that makes
    up for what the pictures cost.) */
@@ -95,7 +100,8 @@ pic-t.slim {
   --pc-lit: 0 0;
   --pc-ink: contain;
 }
-[data-look='leather'] :is(.ch.empty, .cta, .pb, .sbuy, .pwrap, .manyRow button, .chip:not(.on)) {
+[data-look='leather']
+  :is(#rres.brief, .ch.empty, .cta, .pb, .sbuy, .pwrap, .manyRow button, .chip:not(.on)) {
   --pc-lit: contain;
   --pc-ink: 0 0;
 }

@@ -162,6 +162,13 @@ const MORE = {
       raidHud(true);
     },
   ],
+  'defense, before it': [
+    () => {
+      raidClose();
+      startDefense();
+      raidHud(true);
+    },
+  ],
   mist: [
     () => {
       raidClose();

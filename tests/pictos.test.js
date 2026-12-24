@@ -75,6 +75,35 @@ module.exports = {
       for (const s of ['pic-t', 'pic-w', 'dataset.icons', heart])
         ok(!html.includes(s), `the built file contains "${s}"`);
     }),
+  'health keeps a red heart and mana a blue drop, unless asked for plain ones': async () => {
+    if (process.env.TEST_DIST) return; // (never in the built game)
+    for (const [icons, want] of [
+      ['drawn', 'red red, blue blue, gold gold'],
+      ['plain', 'gold gold, gold gold, gold gold'],
+    ])
+      await withPage({ query: `?look=iron&icons=${icons}` }, async page => {
+        // What colour the middle of each picture is, on dark ground and on pale.
+        const seen = await page.evaluate(() => {
+          const cv = document.createElement('canvas'),
+            g = cv.getContext('2d', { willReadFrequently: true });
+          cv.width = cv.height = 40;
+          g.font = '30px sans-serif';
+          g.textAlign = 'center';
+          return ['❤️', '💧', '⭐'].map(emoji =>
+            ['#ffffff', '#000000']
+              .map(ink => {
+                g.clearRect(0, 0, 40, 40);
+                g.fillStyle = ink;
+                g.fillText(emoji, 20, 31);
+                const [red, green, blue] = g.getImageData(20, 22, 1, 1).data;
+                return blue > red ? 'blue' : red > 2.5 * green ? 'red' : 'gold';
+              })
+              .join(' '),
+          );
+        });
+        eq(seen.join(', '), want, icons);
+      });
+  },
   ...Object.fromEntries(
     LOOKS.map(look => [
       `with the pictures drawn, ${look || "today's look"}: nothing moves, words stay, and each has its tone`,
