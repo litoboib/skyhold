@@ -87,6 +87,7 @@ export function fxOffset(o, walk) {
 }
 // Once a frame, in real time (so particles settle even while paused).
 export function fxTick(dt) {
+  if (R && R.speed) FALL.t += dt;
   if (!R) return;
   R.shake = (R.shake || 0) * Math.pow(0.02, dt);
   (R.parts || []).forEach(p => {
@@ -124,6 +125,34 @@ export function fxMotes(x, ox, oy, vw, vh) {
     x.fillRect(mx, my, m.s, m.s);
   });
   x.globalAlpha = 1;
+}
+// Snow falling in the Frozen Reach, drawn flat (in 3D: d3Snow in js/delve3dpaint.js). Every flake
+// has a size, speed and sway of its own, and keeps its place as the camera moves over the ground.
+/** Seconds the snow has fallen: it stops while the battle is paused, and no speed hurries it. */
+export const FALL = { t: 0 };
+const flakes = Array.from({ length: 80 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  p: Math.random() * 7,
+  r: 0.5 + Math.random() ** 2 * 1.1,
+  v: 16 + Math.random() * 20,
+}));
+export function fxSnow(x, ox, oy, vw, vh) {
+  const left = R.map.divide || 0;
+  if (!fxOn() || ox + vw < left || (!R.map.divide && R.mist.region !== 'frost')) return;
+  const w = vw + 20,
+    h = vh + 20,
+    wrap = (/** @type {number} */ v, /** @type {number} */ n) => ((v % n) + n) % n;
+  x.fillStyle = 'rgba(244,251,255,.6)';
+  x.beginPath();
+  for (const f of flakes) {
+    const mx = ox - 10 + wrap(f.x * w + FALL.t * 7 + Math.sin(FALL.t * 0.8 + f.p) * 9 - ox, w),
+      my = oy - 10 + wrap(f.y * h + FALL.t * f.v - oy, h);
+    if (mx < left) continue;
+    x.moveTo(mx + f.r, my);
+    x.arc(mx, my, f.r, 0, 7);
+  }
+  x.fill();
 }
 export function fxDrawDeco(x, deco, ox, oy, vw, vh) {
   (deco || []).forEach(d => {

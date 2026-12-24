@@ -13,7 +13,7 @@ import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { delveSeen, delveShown } from './delve.js';
 import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
-import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxTick } from './fx.js';
+import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
   const m = R.map,
@@ -304,6 +304,39 @@ function snowOf(m) {
   SNOW.set(m, all);
   return all;
 }
+// The woods' leaf litter, strewn round each patch in the same way: green leaves and some tan ones.
+/** @type {WeakMap<object, Snow[]>} */
+const LITTER = new WeakMap();
+/** @param {NonNullable<typeof R>['map']} m */
+function litterOf(m) {
+  const made = LITTER.get(m);
+  if (made) return made;
+  const rnd = raidRng(6073),
+    /** @type {Snow[]} */
+    all = [];
+  for (const p of m.patches) {
+    if (m.divide && p.x - p.r * 1.2 > m.divide) continue;
+    for (const [col, n] of /** @type {[string, number][]} */ ([
+      ['#81935169', 10],
+      ['#d4a65275', 5],
+    ])) {
+      const path = new Path2D();
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * 7,
+          far = Math.sqrt(rnd()) * p.r * 1.15,
+          lx = p.x + Math.cos(a) * far,
+          ly = p.y + Math.sin(a) * far,
+          long = 2.2 + rnd() * 2.6,
+          turn = rnd() * 7;
+        path.moveTo(lx + Math.cos(turn) * long, ly + Math.sin(turn) * long);
+        path.ellipse(lx, ly, long, long * (0.3 + rnd() * 0.2), turn, 0, 7);
+      }
+      all.push({ x: p.x, y: p.y, r: p.r * 1.2 + 5, col, path });
+    }
+  }
+  LITTER.set(m, all);
+  return all;
+}
 /** @param {CanvasRenderingContext2D} x @param {Snow[]} list */
 function paintSnow(x, list, vis) {
   for (const s of list) {
@@ -375,32 +408,7 @@ function paintRegion(x, ox, oy, V, vh, vis, frost, road) {
   if (snow) return paintSnow(x, snow.flecks, vis);
   if (R.mist) {
     // Moss banks with damp leaf litter along the trail.
-    for (const p of R.map.patches) {
-      if (!vis(p.x, p.y, 120)) continue;
-      for (let i = 0; i < 15; i++) {
-        // (Strewn differently on every bank, by where it is: the same each frame.)
-        const at = (/** @type {number} */ k) => {
-            const v = Math.sin(p.x * 12.9898 + p.y * 78.233 + i * 37.719 + k * 11.131) * 43758.5453;
-            return v - Math.floor(v);
-          },
-          a = at(0) * 7,
-          far = Math.sqrt(at(1)) * p.r * 1.1,
-          size = 2.4 + at(2) * 2.6;
-        x.fillStyle = i % 3 ? '#81935169' : '#d4a65275';
-        x.beginPath();
-        x.ellipse(
-          p.x + Math.cos(a) * far,
-          p.y + Math.sin(a) * far * 0.75,
-          size,
-          size * 0.4,
-          at(3) * 7,
-          0,
-          7,
-        );
-        x.fill();
-      }
-    }
-    return;
+    return paintSnow(x, litterOf(R.map), vis);
   }
   x.setLineDash([3, 9]);
   x.strokeStyle = 'rgba(40,32,26,.5)';
@@ -908,6 +916,7 @@ export function raidDraw() {
   raidDrawFx(x);
   fxDraw(x);
   fxMotes(x, ox, oy, V, vh);
+  if (R.mist) fxSnow(x, ox, oy, V, vh);
   if (R.ex && !R.auto) delveDark(x, cv, ox, oy, sc, V, vh);
   const contract = contractTarget(R);
   if (contract && vis(contract.x, contract.y, 50))

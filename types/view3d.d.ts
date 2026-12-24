@@ -89,6 +89,8 @@ interface Delve3D {
   /** the party's rings, bands and stones (js/delve3dpaint.js) */
   trinkets: any;
   banners: any[];
+  /** the snow falling on a Mist trip (js/delve3dpaint.js) */
+  snow?: { fall(to: Vec3): void };
   hemi?: import('three').HemisphereLight;
   /** the party's lantern, and the spotlight that casts its shadows */
   lamp?: import('three').PointLight;
