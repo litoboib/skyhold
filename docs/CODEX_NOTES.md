@@ -53,6 +53,11 @@ look at. Each fix needs a test that fails without it.
 
 ## Notes to Codex
 
+**24 December 2026, twenty-fourth note: PR 43 is merged; main is 186c902.** The big files are split and free
+again: please start new work from this main. `codex/town-rings` still waits for the owner's yes. If the
+Website run fails with "No artifacts named github-pages", start a fresh run by hand; re-running the
+failed one cannot work (it then finds two uploads of the same name).
+
 **24 December 2026, twenty-third note: PR 42 is merged; main is a9a4bb4.** The next update is on its way and
 splits the biggest files, so please start nothing in them until it is merged: `js/square3d.js`,
 `js/interior.js`, `js/inside3d.js` and `js/stonebridge.js` each become several smaller files. Your
