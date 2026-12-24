@@ -6,6 +6,7 @@ import { BAG, BREW, POTION } from './gear.js';
 import { S, have } from './core.js';
 import { bagAdd, bagCount, ensureInv } from './inventory.js';
 import { payBack, spend } from './money.js';
+import { reportTown } from './hold.js';
 import { t } from './text.js';
 
 export const POTIONS = Object.keys(POTION);
@@ -39,8 +40,11 @@ export function brewStop(/** @type {Plot} */ p) {
   delete p.brew;
   payBack(Object.fromEntries(Object.entries(b.paid).map(([r, v]) => [r, v * b.n])));
 }
-/** An hour goes by at Apothecary p, with r hours of work done in it. */
-export function brewHour(/** @type {Plot} */ p, /** @type {number} */ r) {
+/**
+ * An hour goes by at Apothecary p, with r hours of work done in it; time: when, for the Gazette.
+ * @param {Plot} p @param {number} r @param {number} [time]
+ */
+export function brewHour(p, r, time) {
   const b = p.brew;
   if (!b || !(r > 0)) return;
   const { hours } = POTION[b.k];
@@ -49,7 +53,9 @@ export function brewHour(/** @type {Plot} */ p, /** @type {number} */ r) {
     S.res[b.k] = (S.res[b.k] || 0) + 1;
     p.made = (p.made || 0) + 1;
   }
-  if (!b.n) delete p.brew;
+  if (b.n) return;
+  delete p.brew;
+  reportTown(t('brew.done', { what: POTION[b.k].n }), time);
 }
 
 // ---------- between the town's store and a bag ----------

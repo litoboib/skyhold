@@ -136,7 +136,10 @@ export function raidUseItem(u, i) {
     R.txt.push({ x: u.x, y: u.y - 18, s: '+' + a, col: '#7dffa8', t: 0.9 });
     R.fx.push({ k: 'heal', x: u.x, y: u.y, t: 0.6 });
   }
-  if (k.mana) u.mp = Math.min(u.mmax, u.mp + k.mana);
+  if (k.mana) {
+    u.mp = Math.min(u.mmax, u.mp + k.mana);
+    R.txt.push({ x: u.x, y: u.y - 18, s: '+' + k.mana, col: '#8ab8ff', t: 0.9 });
+  }
   if (k.ward) {
     u.wall = Math.max(u.wall || 0, k.ward);
     R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 24, t: 0.6, col: '#c9b48a' });

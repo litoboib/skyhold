@@ -20,6 +20,7 @@ import {
   manyHtml,
   manyOf,
 } from './invview.js';
+import { isPotion } from './potions.js';
 import { craft, fieldRecipes, kitsMost, loadInfo } from './pack.js';
 import { R } from './raid.js';
 import { raidToast } from './raidfight.js';
@@ -84,7 +85,8 @@ function pickedHtml(/** @type {any} */ u, /** @type {any} */ it, /** @type {stri
       (found()
         ? button('take', t('inv.give', { name: u.name }), !!why)
         : button('leave', t('packui.leave'), !!why));
-  return `${itemLine(it, u.c)}${acts && `<div class="pacts">${acts}</div>`}`;
+  const how = isPotion(it) ? invHint(t('packui.potion', { name: u.name })) : '';
+  return `${itemLine(it, u.c)}${how}${acts && `<div class="pacts">${acts}</div>`}`;
 }
 const supplies = () =>
   ['wood', 'stone', 'herbs', 'ore'].map(k => `<span>${RESI[k]} ${R.mist[k] || 0}</span>`).join('') +
