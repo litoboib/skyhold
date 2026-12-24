@@ -196,8 +196,8 @@ const CAST = {
         far.find(g => g.tgt && !g.tgt.dead && !g.tgt.clone && !'tank melee'.includes(g.tgt.beh)) ||
         raidNearestGob(u, force ? open : far);
     if (!g) return false;
-    u.rush = { g, pow: k.pow, push: k.push, from: { x: u.x, y: u.y } };
     u.dash = { x: g.x, y: g.y, end: R.t + 0.8 };
+    u.rush = { g, pow: k.pow, push: k.push, from: { x: u.x, y: u.y }, dash: u.dash };
     sound('rush');
     return true;
   },
@@ -434,6 +434,8 @@ function whirl(/** @type {any} */ u, /** @type {number} */ dt) {
 }
 // Shoulder Charge: after the monster (js/raidfight.js moves whoever has a `dash`) until it is met.
 function run(/** @type {any} */ u) {
+  // (The player has them dash out of it: that is the end of the charge.)
+  if (u.dash && u.dash !== u.rush.dash) return void (u.rush = null);
   const { g, pow, push, from } = u.rush,
     met = rdist(u, g) < HAND + wider(g);
   if (!g.dead && !met && u.dash) return void Object.assign(u.dash, { x: g.x, y: g.y });

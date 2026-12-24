@@ -68,4 +68,19 @@ module.exports = {
       });
       ok(new Set(r).size > 4, 'by chance: ' + r.join(' '));
     }),
+  'a dash during Shoulder Charge goes where the player dashes, not on into the monster': () =>
+    inBattle('charge', async game => {
+      const r = await game.evaluate(() => {
+        const u = as('Brawler'),
+          [a] = R.gobs;
+        put(a, 180, 0, { pin: 9 });
+        use(u, 'charge');
+        run(0.1);
+        const from = u.x;
+        u.dash = { x: from - 60, y: 1800, end: R.t + 0.23 };
+        run(0.4);
+        return [from > 460, u.x < from - 30, a.hp === a.max, !u.rush];
+      });
+      eq(r, [true, true, true, true], 'under way; back out of it; no blow; the charge is over');
+    }),
 };
