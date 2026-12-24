@@ -168,7 +168,7 @@ const STEPS = {
       town: true,
       who: GUARD,
       name: t('open.guard'),
-      words: t('open.after'),
+      words: t('open.after.' + (you().role === 'healer' ? 'healer' : 'other')),
     },
     acts: button('guild', t('open.guild')) + button('done', t('open.around'), false),
   }),

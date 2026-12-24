@@ -162,20 +162,36 @@ So the guard says: "I would take the healer" (to a healer: the archer).
 _The goblin town and the first month above were measured before the goblins learned to fight back; they
 will be measured again._
 
-**The first trip into the Mist: numbers withdrawn (24 December).** The table that stood here was
-wrong. The measuring script had a switch on that made the party march on without ever resting, which a
-party left to itself does not do. So the deaths it counted say nothing about a real trip. New
-numbers are being measured; until then the guard names nobody in particular for the Mist.
+**The first trip into the Mist** (24 December). Measured by the helper on claude/assassin-mist: 6 trips
+for each party, nobody steering, no kits or potions, the party resting and turning back by its own
+judgement.
 
-### To decide
+| Main character (4 stars) | With (1 star each) | All home | Some fell | Nobody home |
+| ------------------------ | ------------------ | -------- | --------- | ----------- |
+| Tank                     | healer + Mage      | 6        | 0         | 0           |
+| Tank                     | healer + Assassin  | 6        | 0         | 0           |
+| Tank                     | Assassin + Archer  | 3        | 3         | 0           |
+| Healer                   | Archer + Mage      | 5        | 1         | 0           |
+| Healer                   | tank + Assassin    | 3        | 3         | 0           |
+| Healer                   | tank + Mage        | 4        | 2         | 0           |
+| Assassin                 | healer + Archer    | 5        | 1         | 0           |
+| Assassin                 | tank + healer      | 5        | 1         | 0           |
+| Assassin                 | tank + Archer      | 0        | 6         | 0           |
+| Archer                   | tank + healer      | 5        | 1         | 0           |
+| Archer                   | healer + Assassin  | 3        | 3         | 0           |
+| Archer                   | tank + Assassin    | 2        | 4         | 0           |
+| Mage                     | tank + healer      | 5        | 1         | 0           |
+| Mage                     | healer + Assassin  | 6        | 0         | 0           |
+| Mage                     | tank + Assassin    | 2        | 4         | 0           |
 
-1. **The first trip.** Two versions are built, behind `OPENING.mistAfter` in js/openingdata.js. 0, as
-   planned and switched on now: the guard sends you to the Explorers' Guild right after the first
-   fight. Any other number: he asks for that many more wins in the goblin town and then speaks of the
-   Mist by himself. _Suggestion: wait for the new numbers, then choose._
-2. **The Assassin in the Mist.** Being looked into again, for the same reason.
-3. **A free bed.** With five champions the inn is full, so the portal calls nobody until it is raised.
-   _Suggestion: leave it; it is a reason to raise the inn._
+- The main character never fell in 90 trips, and somebody always came home.
+- With a healer everyone came home 53 times out of 66, without one 7 out of 24. So the guard says: take
+  the healer. A healer is told to take someone who shoots.
+- A trip brought about 3,900 crystals.
+- Six trips a row are few: a difference of one or two between rows means nothing.
+
+An earlier table here, with many deaths among Assassins and tanks, was wrong: a switch in the
+measuring script made the party march on without ever resting.
 
 **The first 33 days with five champions instead of three:** an ordinary player gets by. Played by
 script: the goblin town won once a day while the party is home, one trip, six buildings, work for
@@ -192,3 +208,12 @@ food lasts and the five beds are enough.
 The inn has no free bed with five, so the portal calls nobody new until it is raised. After a trip a
 champion rests 30 days, so five champions still make one party a month, not two. Fights and trips were
 not fought in this measurement; they were taken to end well.
+
+### To decide
+
+1. **The first trip.** Two versions are built, behind `OPENING.mistAfter` in js/openingdata.js. 0, as
+   planned and switched on now: the guard sends you to the Explorers' Guild right after the first
+   fight. Any other number: he asks for that many more wins in the goblin town and then speaks of the
+   Mist by himself. _Suggestion: as planned: with a healer along the first trip mostly goes well._
+2. **A free bed.** With five champions the inn is full, so the portal calls nobody until it is raised.
+   _Suggestion: leave it; it is a reason to raise the inn._

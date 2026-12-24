@@ -16,9 +16,10 @@ const [mode = 'goblins', many, from = '0'] = process.argv.slice(2),
 // Main character and companions, by their place in NAMES: with a tank and a healer where they can
 // be had, then without the one or the other.
 const LIKELY = new Set(
-  ['012', '014', '023', '102', '104', '134', '201', '213', '203', '301', '312', '302'].concat([
-    ...['401', '412', '402'],
-  ]),
+  process.env.ROWS?.split(',') ||
+    ['012', '014', '023', '102', '104', '134', '201', '213', '203', '301', '312', '302'].concat([
+      ...['401', '412', '402'],
+    ]),
 );
 // Inside the game: a new town after the street, main character i with companions a and b. Their
 // weapon is in hand, and it is the first morning.
@@ -179,12 +180,12 @@ function month([five, DAYS, crystals]) {
   };
 }
 
-// Runs jobs, as many at a time as the machine has cores but one.
+// Runs jobs, two at a time.
 async function pool(jobs, run) {
   const out = [];
   let next = 0;
   await Promise.all(
-    Array.from({ length: Math.max(1, os.cpus().length - (mode === 'mist' ? 2 : 1)) }, async () => {
+    Array.from({ length: 2 }, async () => {
       while (next < jobs.length) {
         const i = next++;
         out[i] = await run(jobs[i]);

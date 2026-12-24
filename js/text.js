@@ -657,8 +657,11 @@ export const TEXT = {
   'open.fell': '{name} has fallen',
   'open.fellSay':
     'The guards held the street. The other four carry on without {name}, and nobody forgets it.',
-  'open.after':
-    'The big crystals are out in the Mist, and so is worse than goblins. Plan the trip well.',
+  // (Measured: docs/proposals/OPENING.md, section 7. A party with a healer comes home whole far more often.)
+  'open.after.healer':
+    'The big crystals are out in the Mist, and so is worse than goblins. Take someone who shoots.',
+  'open.after.other':
+    'The big crystals are out in the Mist, and so is worse than goblins. Take the healer.',
   // (Only with OPENING.mistAfter, js/openingdata.js: he asks for more wins before the Mist.)
   'open.more':
     'Good to see you back. Win there {n} more times, then we talk about where the big crystals are.',
