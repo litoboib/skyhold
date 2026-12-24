@@ -389,7 +389,8 @@ Object.assign(module.exports, {
       eq(over, false, 'clear of the stick');
       await page.tap('[data-ta="pick"]');
       await page.waitForFunction(() => !calling(), null, { timeout: 10000 });
-      ok(!(await page.isVisible('.callbox')), 'gone');
+      // (It fades out.)
+      await page.waitForSelector('.callbox', { state: 'hidden', timeout: 10000 });
       ok(await page.evaluate(() => callTime('Hi.') < callTime('A much longer greeting.')), 'time');
     }),
   'people close by say short lines: two at most on a small phone, clear of everything': () =>
