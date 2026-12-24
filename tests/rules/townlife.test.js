@@ -5,6 +5,9 @@ const { withGame, eq } = require('./lib');
 /* global A, B, C, onDay, alone, kept */
 // A town of four at noon, everyone calm and in equal spirits: A, B and C, and one more.
 function calm() {
+  // (Time stands still but for what a case adds: a wait is then exactly as long as it says.)
+  const now = Date.now();
+  Date.now = () => now;
   Object.assign(globalThis, {
     onDay: (day, hour) => new Date(2026, 2, day, hour).getTime(),
     // Nobody but these in town.

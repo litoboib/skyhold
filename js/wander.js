@@ -94,14 +94,19 @@ export function wanderHour() {
       const r = pick(WANDER.res),
         v = WANDER.amt[0] + rnd(WANDER.amt[1] - WANDER.amt[0] + 1);
       S.res[r] = (S.res[r] || 0) + v;
-      log(c, RESI[r], `found ${v} ${RESN[r].toLowerCase()} behind the ${pick(WANDER.spots)}`, 1);
+      log(
+        c,
+        RESI[r],
+        t('wander.found', { n: v, what: RESN[r].toLowerCase(), spot: pick(WANDER.spots) }),
+        1,
+      );
     } else if (rand() < WANDER.item * cu) {
       const it = newConsumable();
       stashAdd(it);
       log(
         c,
         CONSUMABLE[it.k].e,
-        `found a ${CONSUMABLE[it.k].n.toLowerCase()} near the ${pick(WANDER.spots)}`,
+        t('wander.foundItem', { what: CONSUMABLE[it.k].n.toLowerCase(), spot: pick(WANDER.spots) }),
         1,
       );
     }
