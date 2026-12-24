@@ -153,6 +153,9 @@ export const TEXT = {
   'set.gfx.low': 'Low: fastest, no shadows',
   'set.gfx.medium': 'Medium',
   'set.gfx.high': 'High: sharpest',
+  'set.lead': 'Leader uses skills',
+  'set.lead.tap': 'I tap',
+  'set.lead.self': 'By themselves',
   'set.text': 'Text size',
   'set.text.normal': 'Normal',
   'set.text.large': 'Large',
@@ -662,6 +665,8 @@ export const TEXT = {
   'raid.ab.sweepNote':
     'Hold to aim, let go to slash every monster in front. They turn on the tank.',
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
+  // Told once ever, when it first happens (teach() in js/raidcasts.js).
+  'raid.teach.lead': 'Your leader’s skills wait for you: tap one on the right',
   'raid.noSkill': 'Empty skill slot',
   'raid.abilities': 'Abilities',
   'raid.hitNearest': 'Attack the nearest monster',

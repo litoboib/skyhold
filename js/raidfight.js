@@ -18,7 +18,7 @@ import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
-import { castsAlone, stepOut } from './raidcasts.js';
+import { castsAlone, castsStep, stepOut } from './raidcasts.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -508,6 +508,7 @@ export function raidStep(dt) {
     healers = alive.filter(u => u.beh === 'healer'),
     next = R.map.camps.find(k => !k.freed && !k.side);
   if (R.ex) delveStep(dt);
+  castsStep(fighting);
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
   const camp = R.mode === 'defense' ? R.map.hold : next || R.map.camps[R.map.camps.length - 1],

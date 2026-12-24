@@ -1,10 +1,12 @@
-// Fights where watching pays, part of the game's rules (docs/PORTING.md): who the player leads,
-// and how the others step out of the red circles. Called by the battle
-// step (js/raidfight.js). Numbers: RAID.circle in js/dungeons.js.
+// Fights where watching pays, part of the game's rules (docs/PORTING.md): who the player leads
+// and whose skills wait for them, and how the others step out of the red circles. Called by the
+// battle step (js/raidfight.js). Numbers: RAID.circle in js/dungeons.js.
 import { RAID } from './dungeons.js';
 import { rand } from './core.js';
+import { SET, saveSet } from './settings.js';
+import { t } from './text.js';
 import { R, rdist } from './raid.js';
-import { dangerZones, raidMoveTo } from './raidfight.js';
+import { dangerZones, raidMoveTo, raidToast } from './raidfight.js';
 import { dClear, dWalk } from './delve.js';
 
 // ---------- who the player leads ----------
@@ -12,8 +14,22 @@ import { dClear, dWalk } from './delve.js';
  * in a battle on auto and on a trip whose party is left to itself. */
 export const byHand = u =>
   !R.auto && !R.mist?.auto && (R.sel && !R.sel.dead ? u === R.sel : !!R.ex && u === R.lead);
-/** Whether u casts by themselves. */
-export const castsAlone = u => !u.manual;
+/** Whether u casts by themselves. The one the player leads waits for a tap, unless Settings say
+ * otherwise (SET.lead). */
+export const castsAlone = u => !u.manual && (SET.lead === 'self' || !byHand(u));
+/** Tells the player something new, once ever on this phone: id: its line in text.js. */
+export function teach(id) {
+  if (R.auto || R.mist?.auto || SET.taught?.[id]) return;
+  SET.taught = { ...SET.taught, [id]: 1 };
+  saveSet();
+  raidToast(t(id));
+  R.msgT = 6;
+}
+/** Once in every step of a battle. */
+export function castsStep(fighting) {
+  if (fighting && SET.lead !== 'self' && R.units.some(u => !u.dead && byHand(u)))
+    teach('raid.teach.lead');
+}
 
 // ---------- stepping out of a red circle ----------
 // Whoever the player does not lead sees a circle a little late, differently late each time, then

@@ -220,6 +220,7 @@ function setUI() {
   byId('serrn').textContent = String(errs.length);
   byId('serrcopy').textContent = t('set.errors.copy');
   sg.disabled = SET.t3d === false;
+  byId('slead').value = SET.lead === 'self' ? 'self' : 'tap';
   byId('sts').value = String(TEXT_SIZES.includes(SET.ts) ? SET.ts : 1);
   // Whether 3D is running on this device, and if not, why: handy when something looks wrong.
   byId('s3dwhy').textContent =
@@ -285,6 +286,10 @@ byId('sgfx').onchange = e => {
   SET.gfx = e.target.value === 'auto' ? undefined : e.target.value;
   saveSet();
   gfxApply();
+};
+byId('slead').onchange = e => {
+  SET.lead = e.target.value === 'self' ? 'self' : undefined;
+  saveSet();
 };
 byId('sts').onchange = e => {
   SET.ts = Number(e.target.value);
