@@ -176,6 +176,37 @@ module.exports = {
       });
       eq(r, { full: true, stood: true, mana: true, once: 1 }, 'the cast');
     }),
+  'on a trip into the Mist too, a held thumb waits for a cast and then leads on': () =>
+    withPage(phone, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        summon();
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        R.mist.hunt = R.mist.rollAt = 1e9;
+        const u = R.units.find(u => u.beh === 'healer');
+        raidSelect(u);
+        u.c.heals = ['grace'];
+        u.mp = u.mmax = 200;
+        R.units.find(o => o !== u).hp = 1;
+      });
+      const { touch, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest && !R.mist.auto);
+      eq(await page.evaluate(() => raidCast(R.lead, 'h:grace')), '', 'cast');
+      await page.waitForFunction(() => R.healed > 0 && !R.lead.cast, null, { timeout: 30000 });
+      const at = await page.evaluate(() => [R.lead.x, R.lead.y]);
+      await page.waitForFunction(
+        ([x, y]) => R.dest && Math.hypot(R.lead.x - x, R.lead.y - y) > 60,
+        at,
+        { timeout: 30000 },
+      );
+      await touch('touchEnd', thumb);
+      await page.waitForFunction(() => !R.dest, null, { timeout: 5000 });
+    }),
   'a dodge runs its course under a held thumb, and then the party walks on': () =>
     withPage(phone, async page => {
       await page.evaluate(start);
