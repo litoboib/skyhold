@@ -10,14 +10,16 @@
 /* global balancePerson -- put into the game by person() */
 /**
  * A party of three at dungeon level L, all of the given star: a tank, second (a healer unless said)
- * and third, each a class or a role.
+ * and third, each a class or a role,
+ * or an enhancer's or a sabotager's skill: one who knows only that; 'enhancer-1': only one, by chance.
  */
 const party = ([L, star, third, second = 'healer']) => {
-  const mk = (role, cls, el) => {
+  const knows = who => Object.keys(SKILLS).find(r => SKILLS[r].includes(who));
+  const mk = (role, cls, el, sskills) => {
     const c = { name: newName(), role, star, tier: 1, v: 1 };
     if (cls) c.cls = cls;
     if (el) c.el = el;
-    if (SKILLS[role]) c.skill = pick(SKILLS[role]);
+    if (sskills) c.sskills = sskills;
     addCls(c);
     ensureInv(c);
     setFloor(c, L - 1);
@@ -25,7 +27,13 @@ const party = ([L, star, third, second = 'healer']) => {
     c.hap = 60;
     return c;
   };
-  const other = k => (CLASSES.includes(k) ? mk('damage', k, k === 'Mage' ? 'fire' : '') : mk(k));
+  const other = k => {
+    const [who, few] = k.split('-');
+    if (CLASSES.includes(who)) return mk('damage', who, who === 'Mage' ? 'fire' : '');
+    const role = knows(who);
+    if (!role && !few) return mk(who);
+    return mk(role || who, '', '', [role ? who : pick(SKILLS[who])]);
+  };
   S.champs = [mk('tank'), other(second), other(third)];
   S.bench = [];
   S.unlocked = L;
@@ -112,6 +120,8 @@ const person = () => {
     const skills = (u, foes) => {
       if (u.beh === 'tank') {
         if (share(u, 'hp') < 0.5 && can(u, 'w:wall')) raidCast(u, 'w:wall');
+        // Badly hurt with a real fight still on: a deep breath.
+        if (share(u, 'hp') < 0.55 && foes.length > 1 && can(u, 'r:wind')) raidCast(u, 'r:wind');
         const loose = foes.filter(g => g.tgt && g.tgt !== u && rdist(g, u) < RAID.tauntR);
         if (loose.length && can(u, 't:taunt')) raidCast(u, 't:taunt');
         const near = raidNearestGob(u, foes, RAID.sweep.r);

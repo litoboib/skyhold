@@ -29,7 +29,8 @@ export const canGather = () =>
   R.gobs.some(g => g.aggro && !g.dead);
 /** The Gather button: to me; or, tapped again, back to your own places. */
 export function raidGather() {
-  if (gathering()) R.gather = 0;
+  // (Not 0: the next step still has to let them go.)
+  if (gathering()) R.gather = R.t;
   else if (canGather()) {
     R.gather = R.t + GATHER.time;
     for (const u of raidAlive())

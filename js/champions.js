@@ -5,8 +5,8 @@ export const BASE = {
   tank: { hp: 120, atk: 6, def: 3 },
   healer: { hp: 70, atk: 4, def: 1 },
   damage: { hp: 60, atk: 14, def: 1 },
-  enhancer: { hp: 65, atk: 4, def: 1 },
-  sabotager: { hp: 60, atk: 7, def: 1 },
+  enhancer: { hp: 65, atk: 7, def: 1 },
+  sabotager: { hp: 60, atk: 9, def: 1 },
 };
 // Base stat multiplier for each star tier (index = stars). Summoned high stars are far stronger.
 export const STAR = [0, 1, 1.6, 2.6, 4.2, 7, 11],

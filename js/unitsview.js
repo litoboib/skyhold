@@ -12,14 +12,25 @@ import {
   ROLED,
   SKINS,
 } from './champions.js';
-import { DESC, DPS_SKILLS, HEAL_SKILLS, MAGE_HEADSTART } from './skills.js';
+import {
+  DESC,
+  DPS_SKILLS,
+  HEAL_SKILLS,
+  MAGE_HEADSTART,
+  SKILLS,
+  SUPPORT_LEARN,
+  SUPPORT_USE,
+  TANK_SKILLS,
+} from './skills.js';
+import { supportOf } from './supportskills.js';
 import { SKL, TOWER } from './buildings.js';
 import { RAID } from './dungeons.js';
 import { PERS } from './life.js';
 import { RUN, S, allC } from './core.js';
 import { UI } from './dom.js';
 import { avatar } from './anim.js';
-import { rangedOf } from './inventory.js';
+import { eqBonus, rangedOf } from './inventory.js';
+import { GEAR_REGEN } from './gear.js';
 import { invHtml } from './invview.js';
 import { skillPic } from './skillart.js';
 import { recall, bondMul, relLab, relV } from './relationships.js';
@@ -118,10 +129,15 @@ export function unitsHtml() {
     c = x.c,
     s = stats(c),
     k = c.cls,
-    sub = c.cls || c.skill;
+    known = SKILLS[c.role] ? supportOf(c) : [],
+    sub = c.cls || known.join(', ');
   const crit = 10 + (k === 'Assassin' ? 25 : 0) + Math.round(100 * ((rangedOf(c) || {}).crit || 0)),
     acc = accOf(c),
-    d = DESC[sub] || ROLED[c.role] || '';
+    d =
+      known.map(id => `${known.length > 1 ? `<b>${id}:</b> ` : ''}${DESC[id]}`).join('<br>') ||
+      DESC[sub] ||
+      ROLED[c.role] ||
+      '';
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const st = (
     /** @type {string} */ ic,
@@ -166,7 +182,7 @@ export function synthHtml() {
     byN = n => u.find(y => y.c.name === n);
   UI.syF = UI.syF.filter(n => byN(n)?.loc === 'Reserve' && !isOut(n));
   const card = (y, a, on) =>
-    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>Lv ${y.c.lv || 1} · ✨${essOf(y.c)}</small></button>`;
+    `<button class="ch ${on ? 'on' : ''}" ${a} aria-pressed="${on}"><div class="ic">${ico(y.c)}</div><b>${y.c.name}</b><div class="st">${'★'.repeat(y.c.star)}</div><small>${t('walk.lv', { l: y.c.lv || 1 })} · ✨${essOf(y.c)}</small></button>`;
   let h = `<div class="sth"><h2 style="margin:0">${t('bld.synth')}</h2><button class="chip" id="syb">${t('wild.backToTown')}</button></div><p class="syp">${t('synth.about')}</p>${UI.sym ? `<div class="dt" style="margin:0 0 8px">${UI.sym}</div>` : ''}<p class="syp">${t('synth.have', { n: `<b>✨ ${Math.floor(S.res.essence || 0)}</b>` })}</p>`;
   // Never the hero: they are your main character.
   const rs = u.filter(y => y.loc === 'Reserve' && !isOut(y.c.name) && !y.c.hero);
@@ -232,7 +248,7 @@ export function skillsHtml(c) {
     .map(k => {
       const h = (c.sk || {})[k] || 0,
         l = jLv(c, k);
-      return `<tr><td>${SKL[k].e} ${SKL[k].n}${bar(h, 24, l)}</td><td>Lv ${l}</td></tr>`;
+      return `<tr><td>${SKL[k].e} ${SKL[k].n}${bar(h, 24, l)}</td><td>${t('walk.lv', { l })}</td></tr>`;
     })
     .join('');
   const hs = (c.heals || []).filter(id => HEAL_SKILLS[id]);
@@ -244,7 +260,7 @@ export function skillsHtml(c) {
   const dps = ds.length
     ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${ds.map(id => `<tr><td>${skillPic('d:' + id)} ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: DPS_SKILLS[id].mp })}</span></td></tr>`).join('')}</table>`
     : '';
-  // What their role alone gives them: a tank's three, the healer's Shield Bubble, and the one skill
+  // What their role alone gives them: a tank's own, the healer's Shield Bubble, and the skills
   // of an enhancer or a sabotager (as on the wheel in battle: raidAbilities, js/raidorders.js).
   const own = (
     /** @type {string} */ id,
@@ -252,7 +268,7 @@ export function skillsHtml(c) {
     /** @type {string} */ d,
     mp = 0,
   ) =>
-    `<tr><td>${skillPic(id)} ${n}</td><td>${d}${mp ? ` <span style="color:var(--mute)">${t('skills.mana', { n: mp })}</span>` : ''}</td></tr>`;
+    `<tr><td style="white-space:nowrap">${skillPic(id)} ${n}</td><td>${d}${mp ? ` <span style="color:var(--mute)">${t('skills.mana', { n: mp })}</span>` : ''}</td></tr>`;
   const bubble =
     c.role === 'healer'
       ? own('b:bubble', t('raid.ab.bubble'), t('raid.ab.bubbleNote'), RAID.bubble.mp)
@@ -262,12 +278,18 @@ export function skillsHtml(c) {
       ? own('t:taunt', t('raid.ab.taunt'), t('raid.ab.tauntNote'), RAID.skill.tank.mp) +
         own('c:sweep', t('raid.ab.sweep'), t('raid.ab.sweepNote')) +
         own('w:wall', t('raid.tag.shieldWall'), t('raid.ab.wallNote')) +
-        own('k:bash', t('raid.ab.bash'), t('raid.ab.bashNote'), RAID.bash.mp)
-      : (c.role === 'enhancer' || c.role === 'sabotager') && c.skill
-        ? own('s:' + c.skill, c.skill, DESC[c.skill], RAID.skill.ranged.mp)
+        own('k:bash', t('raid.ab.bash'), t('raid.ab.bashNote'), RAID.bash.mp) +
+        (c.tskills || [])
+          .map(id => TANK_SKILLS[id])
+          .map((k, i) => (k ? own('r:' + c.tskills?.[i], k.n, k.d, k.mp) : ''))
+          .join('')
+      : SKILLS[c.role]
+        ? supportOf(c)
+            .map(k => own('s:' + k, k, DESC[k], SUPPORT_USE[k].mp))
+            .join('')
         : '';
   const roles = role
-    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${role}</table>`
+    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${role}</table>${SKILLS[c.role] && supportOf(c).length < SUPPORT_LEARN[SUPPORT_LEARN.length - 1] ? `<p class="syp">${t('skills.moreStars', { n: supportOf(c).length, most: SUPPORT_LEARN[SUPPORT_LEARN.length - 1] })}</p>` : ''}`
     : '';
   const heal =
     hs.length || bubble
@@ -294,6 +316,12 @@ export function codexHtml() {
     })
     .join('')}</details>`;
 }
+// The health their gear gives back, fights included (js/selfheal.js).
+/** @param {Champion} c */
+const regenTxt = c => {
+  const n = eqBonus(c).regen;
+  return n ? t('row.regenNote', { n: '+' + n, s: GEAR_REGEN.every }) : t('row.none');
+};
 /** @param {Champion} c */
 export function combatHtml(c, s, row, crit, acc, d) {
   const k = c.cls,
@@ -301,7 +329,7 @@ export function combatHtml(c, s, row, crit, acc, d) {
     cd = k === 'Assassin' ? 220 : 150,
     mx = (c.lv || 1) >= MAX_LV,
     rg = rangedOf(c);
-  return `<table>${c.born ? row(t('row.stars'), t('row.promoted', { star: c.star, born: c.born })) : ''}${row(t('row.level'), (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' ' + t('row.max') : ''))}${row(t('row.climb'), (floorOf(c) ? t('row.cleared', { n: floorOf(c) }) : t('row.notStarted')) + (mx ? '' : ' · ' + t('row.next', { n: floorOf(c) + 1 })))}${row(t('row.health'), s.hp)}${row(t('row.damage'), s.atk)}${row(t('row.defense'), s.def)}${row(t('row.accuracy'), acc + '%')}${row(t('row.critChance'), crit + '%')}${row(t('row.critDamage'), cd + '%')}${row(t('row.attacks'), rg ? t((rg.shots ?? 1) > 1 ? 'row.shots' : 'row.shot', { n: rg.shots ?? 1 }) : '1')}${row(t('row.pierce'), t(k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'row.yes' : 'row.no'))}${k === 'Necromancer' ? row(t('row.special'), t('row.minions')) : ''}${c.el ? row(t('hero.element'), ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row(t('row.mood'), m.m === 1 ? t('row.none') : t('row.stats', { p: (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) }))}${row(t('row.resolveFx'), (c.rs ?? 50) >= 70 ? t('row.stats', { p: '+5' }) : t('row.none'))}${
+  return `<table>${c.born ? row(t('row.stars'), t('row.promoted', { star: c.star, born: c.born })) : ''}${row(t('row.level'), (c.lv || 1) + ' / ' + MAX_LV + (mx ? ' ' + t('row.max') : ''))}${row(t('row.climb'), (floorOf(c) ? t('row.cleared', { n: floorOf(c) }) : t('row.notStarted')) + (mx ? '' : ' · ' + t('row.next', { n: floorOf(c) + 1 })))}${row(t('row.health'), s.hp)}${row(t('row.damage'), s.atk)}${row(t('row.defense'), s.def)}${row(t('row.regen'), regenTxt(c))}${row(t('row.accuracy'), acc + '%')}${row(t('row.critChance'), crit + '%')}${row(t('row.critDamage'), cd + '%')}${row(t('row.attacks'), rg ? t((rg.shots ?? 1) > 1 ? 'row.shots' : 'row.shot', { n: rg.shots ?? 1 }) : '1')}${row(t('row.pierce'), t(k === 'Mage' || k === 'Necromancer' || (rangedOf(c) || {}).pierce ? 'row.yes' : 'row.no'))}${k === 'Necromancer' ? row(t('row.special'), t('row.minions')) : ''}${c.el ? row(t('hero.element'), ELS[c.el].e + ' ' + ELS[c.el].n) : ''}${row(t('row.mood'), m.m === 1 ? t('row.none') : t('row.stats', { p: (m.m > 1 ? '+' : '') + Math.round((m.m - 1) * 100) }))}${row(t('row.resolveFx'), (c.rs ?? 50) >= 70 ? t('row.stats', { p: '+5' }) : t('row.none'))}${
     S.champs.includes(c)
       ? row(
           t('row.bonds'),

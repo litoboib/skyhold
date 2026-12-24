@@ -504,7 +504,7 @@ export const MONSTER = {
   goblin_archer: {
     n: 'Goblin archer',
     e: '🏹',
-    hp: 0.7,
+    hp: 0.65,
     atk: 0.6,
     rng: 150,
     shot: 'arrow',
@@ -544,7 +544,7 @@ export const MONSTER = {
     n: 'Goblin knight',
     e: '🛡️',
     hp: 1.5,
-    atk: 1.15,
+    atk: 1.05,
     def: 2,
     spd: 0.85,
     size: 1.15,

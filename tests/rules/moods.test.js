@@ -198,7 +198,7 @@ module.exports = {
         const [gone, friend] = S.bench;
         Object.assign(gone, { star: 3, tier: 2, fl: 4 });
         relAdd(gone.name, friend.name, 70);
-        gone.inv[0] = { k: 'tonic', q: 2 };
+        gone.inv[0] = { k: 'firebomb', q: 2 };
         const gear = Object.values(gone.eq).length,
           stash = S.stash.length,
           text = synth([gone.name, 'Nobody']);

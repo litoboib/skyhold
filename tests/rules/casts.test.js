@@ -153,12 +153,19 @@ module.exports = {
       const r = await game.evaluate(() => {
         const keys = Object.keys(S.champs[0]).join();
         startDungeon(1);
-        return [
-          raidAbilities(R.units.find(u => u.beh === 'tank')).map(a => a.id),
-          Object.keys(S.champs[0]).join() === keys,
-        ];
+        const u = R.units.find(u => u.beh === 'tank'),
+          has = () => raidAbilities(u).map(a => a.id),
+          now = has();
+        u.c.tskills = []; // (one from before Second Wind)
+        return [now, has(), Object.keys(S.champs[0]).join() === keys];
       });
-      eq(r, [['t:taunt', 'c:sweep', 'w:wall', 'k:bash'], true], 'four circles');
+      eq(
+        r[0],
+        ['t:taunt', 'c:sweep', 'k:bash', 'r:wind', 'w:wall'],
+        'four on the circles, Shield Wall beside them',
+      );
+      eq(r[1], ['t:taunt', 'c:sweep', 'k:bash', 'w:wall'], 'without Second Wind: four circles');
+      eq(r[2], true, 'the save as it was');
     }),
 
   'Shadow Step and Spark break a cast; a plain blow does not': () =>
@@ -454,6 +461,40 @@ module.exports = {
         eq(r.dash, [true, 'dash', false], 'a dash gets them up');
         eq([r.noise, r.fight], [[false, false], false], 'a monster awake');
       }),
+
+  'a lesson told once is told again if another message wiped it away before it was read': () =>
+    withGame({ seed: 'lesson' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        R.gobs = [];
+        const id = 'raid.teach.chant',
+          run = s => {
+            for (let i = 0; i < s * 20; i++) raidStep(0.05);
+          },
+          told = () => R.msg === t(id) && R.msgT > 0;
+        SET.taught = {};
+        const out = [];
+        teach(id);
+        run(1);
+        out.push(told());
+        raidToast('South gate liberated!');
+        run(1);
+        teach(id);
+        out.push(told());
+        run(4);
+        raidToast('South gate liberated!');
+        run(1);
+        teach(id);
+        out.push(told());
+        // Never over a red circle's warning.
+        SET.taught = {};
+        raidToast(t('raid.circle'));
+        teach(id);
+        out.push(told(), !!SET.taught[id]);
+        return out;
+      }, stage);
+      eq(r, [true, true, false, false, false], 'told, wiped so told again, read, over a warning');
+    }),
 
   'in the Mist and in a town’s defense, only one the player steers waits': () =>
     withGame({ seed: 'steer' }, async game => {

@@ -4,6 +4,7 @@
 // The town and the trip in one save must belong together: js/core.js asks here before it takes a
 // copy or writes over the other one.
 import { PARTY_MAX } from './champions.js';
+import { relearnOne } from './relearn.js';
 import { champion } from './savecheck.js';
 
 const transient = new Set(
@@ -43,6 +44,14 @@ export function unpackTrip(data) {
     return obj;
   }
   return unpack(data);
+}
+
+/** An enhancer or a sabotager from before they could know several skills: they keep their one.
+ * @param {Champion} c */
+export function oneSkill(c) {
+  if (!c.skill) return;
+  c.sskills = [c.skill];
+  delete c.skill;
 }
 
 // ---------- does the trip fit the town? ----------
@@ -102,6 +111,11 @@ export function mendTrip(/** @type {Save} */ s) {
   }
   for (const u of lost(s, r)) {
     const c = JSON.parse(JSON.stringify(u.c));
+    // (As on the trip: with the skills of when it set out, SAVE_STEPS in js/core.js.)
+    const told = relearnOne(c);
+    if (told.length) s.relearned = (s.relearned || []).concat(told);
+    oneSkill(c);
+    if (c.role === 'tank') c.tskills ||= [];
     if (s.champs.length < PARTY_MAX) s.champs.push(c);
     else s.bench = (s.bench || []).concat(c);
   }

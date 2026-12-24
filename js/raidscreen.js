@@ -10,6 +10,7 @@ import { bed, exhausted } from './camping.js';
 import { raidCamp, raidStep, raidToast } from './raidfight.js';
 import {
   raidHide,
+  raidMark,
   raidPickAlly,
   raidSay,
   raidSelHud,
@@ -45,11 +46,13 @@ on('raid:close', () => {
   if (R && R.raf) cancelAnimationFrame(R.raf);
   d3Dispose();
 });
+import { dashHud } from './slidedash.js';
 import { aimPress } from './aimview.js';
 import { gatherHud } from './gatherview.js';
 import { teach } from './raidcasts.js';
-import { dashHud } from './slidedash.js';
 import { loadInfo } from './pack.js';
+import { POTION } from './gear.js';
+import { potionGone, potionTap } from './potionwheel.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
 import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
@@ -215,6 +218,7 @@ export function raidOpen() {
       // (the event's own time, when the finger moved: a slow phone may hear of it much later)
       R.press = { t: e.timeStamp, mouse: e.pointerType === 'mouse' };
       if (R.pv && R.pv.pick) return; // an ally is being picked: the click decides
+      if (R.pv?.aim) return; // another finger is aiming
       preview(b);
       // (Sliding on from here aims it: js/aimview.js.)
       if (R.pv && b instanceof HTMLElement) aimPress(e, b);
@@ -227,7 +231,8 @@ export function raidOpen() {
         preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
     });
     const endPress = e => {
-      if (R && R.pv && R.pv.aim && e.type === 'pointerout') return; // still aiming
+      // Still aiming, or another finger is.
+      if (R?.pv?.aim && (e.type === 'pointerout' || R.pv.aim.finger !== e.pointerId)) return;
       if (R && R.pv && R.pv.pick) return; // waiting for an ally to be picked
       if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
     };
@@ -249,6 +254,10 @@ export function raidOpen() {
       if (aimed || (peek && (d.ra || d.rb))) return;
       let m = '';
       if (R.pv && R.pv.pick && d.ra !== R.pv.pick) R.pv = null; // another button gives up
+      if (potionTap(u, d)) {
+        if (d.pot) raidToast(t('potion.chosen', { what: POTION[d.pot].n }));
+        return raidHud();
+      }
       if (d.rx === 'hit') m = raidHitNearest(u);
       else if (d.ra) {
         // Cast on an ally (Shield Bubble): the ring stays up until one is tapped; a second tap
@@ -266,7 +275,10 @@ export function raidOpen() {
           m = raidCast(u, d.ra);
           if (!m && a?.ring?.spot) teach('raid.teach.aim');
         }
-      } else if (d.rb) m = raidUseItem(u, +d.rb);
+      } else if (d.rb) {
+        const k = u.c.inv[+d.rb]?.k;
+        m = raidUseItem(u, +d.rb) || (POTION[k] ? potionGone(u, k) : '');
+      }
       if (m) raidToast(m);
       raidHud();
     });
@@ -356,7 +368,9 @@ export function raidHud(full) {
   partyHud();
   miniDraw();
   infoDraw();
-  g('rmsg').classList.toggle('town-notice', R.mode === 'raid');
+  // Along the top, where it hides neither the fight nor the circle it warns of. (Before a town's
+  // defense begins, its briefing is there.)
+  g('rmsg').classList.toggle('town-notice', !R.brief);
   // (Over, it fades away with its words: emptied at once, a small empty box was left fading.)
   if (R.msgT > 0) raidSay(g('rmsg'), R.msg);
   g('rmsg').classList.toggle('on', R.msgT > 0);
@@ -369,7 +383,7 @@ export function raidHud(full) {
   const camp = g('rcamp'),
     m = R.mist;
   raidHide(camp, !m);
-  g('raid').dataset.weather = m?.weather || 'Clear';
+  raidMark(g('raid'), 'data-weather', m?.weather || 'Clear');
   g('raid').classList.toggle('weatherPaused', !R.speed || R.over);
   g('raid').classList.toggle('mistNight', !!m && nightAt(R));
   g('raid').classList.toggle('litCamp', !!m && !!(m.lantern || m.sleepUntil));
@@ -381,14 +395,14 @@ export function raidHud(full) {
         : t('raid.mist.camp', { n: m.kits || 0 }),
     );
     camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits && !bed(R));
-    camp.title = t('raid.mist.campTip', { n: TRIP.sleep });
+    raidMark(camp, 'title', t('raid.mist.campTip', { n: TRIP.sleep }));
     camp.classList.toggle('on', !!m.sleepUntil);
   }
   const auto = g('rauto');
   raidHide(auto, !m);
   if (m) {
     raidSay(auto, t(m.auto ? 'trip.auto' : 'trip.byHand'));
-    auto.title = t('trip.autoTip');
+    raidMark(auto, 'title', t('trip.autoTip'));
     auto.disabled = R.over;
     auto.classList.toggle('on', !!m.auto);
     auto.setAttribute('aria-pressed', String(!!m.auto));
@@ -408,7 +422,7 @@ export function raidHud(full) {
             : 'raid.retreat',
     ),
   );
-  g('rret').title = m ? t('trip.toTownTip') : '';
+  raidMark(g('rret'), 'title', m ? t('trip.toTownTip') : '');
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
   dashHud();
@@ -522,9 +536,9 @@ function packHud() {
   if (!button.hidden) {
     const { weight, capacity, heavy } = loadInfo(R);
     raidSay(button, `🎒 ${weight}/${capacity}`);
-    button.title = t(heavy ? 'packui.heavy' : 'packui.title');
+    raidMark(button, 'title', t(heavy ? 'packui.heavy' : 'packui.title'));
     button.classList.toggle('heavy', heavy);
   }
   packDraw();
-  button.setAttribute('aria-expanded', String(packIsOpen()));
+  raidMark(button, 'aria-expanded', String(packIsOpen()));
 }

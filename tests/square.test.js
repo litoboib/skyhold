@@ -377,7 +377,12 @@ module.exports = {
         // From the usual camera the glow is seen, not the ring's edge.
         const [px, pz] = SBP.list.find(p => p.q?.key === 'portal').door;
         sqStand(px, pz);
-        for (let i = 0; i < 200; i++) sqFrame(0.05);
+        // (The camera comes along: 199 steps with no picture made, then one with.)
+        const { render } = T3.ren;
+        T3.ren.render = (sc, cam) => (sc.updateMatrixWorld(), cam.updateMatrixWorld());
+        for (let i = 0; i < 199; i++) sqFrame(0.05);
+        T3.ren.render = render;
+        sqFrame(0.05);
         const at = SBP.glow.getWorldPosition(new THREE.Vector3()),
           out = SBP.glow.getWorldDirection(new THREE.Vector3()),
           seen = Math.abs(out.dot(SQ.cam.position.clone().sub(at).normalize()));

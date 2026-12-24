@@ -9,6 +9,7 @@ module.exports = {
   data: [
     'buildings.js',
     'champions.js',
+    'classtables.js',
     'dungeons.js',
     'economy.js',
     'gear.js',
@@ -25,6 +26,7 @@ module.exports = {
   // What happens: the save, battles, the town, champions, items.
   rules: [
     'burial.js',
+    'classskills.js',
     'clock.js',
     'combat.js',
     'core.js',
@@ -43,6 +45,7 @@ module.exports = {
     'mist.js',
     'money.js',
     'pack.js',
+    'potions.js',
     'portal.js',
     'posts.js',
     'wear.js',
@@ -58,11 +61,14 @@ module.exports = {
     'goblintricks.js',
     'gather.js',
     'aim.js',
+    'relearn.js',
     'raidrest.js',
     'raidfight.js',
     'dash.js',
     'raidorders.js',
     'raidskills.js',
+    'supportskills.js',
+    'selfheal.js',
     'relationships.js',
     'savecheck.js',
     'settings.js',

@@ -3,8 +3,10 @@
 Status: **a proposal, 24 December 2026, partly built.** The first step (section 5) is built, with the
 picks of section 6; what was built and its numbers are at the end of section 5. So are **D** (aim with
 your thumb), **F** (Gather) and goblins **3** (knight), **4** (kobold) and **5** (archers) of section 4,
-with pictures in `docs/looks/more-goblins.jpg`. Not built: G (Stagger), H (skill pairs), the
-Warchief's charge and monsters 7 and 8. "Today" below means before all of that.
+with pictures in `docs/looks/more-goblins.jpg`, and all the new skills of section 3 (the fighting
+classes, the healers, the Enhancers and Sabotagers). Not built: G (Stagger), H (skill pairs), the
+Warchief's charge and monsters 7 and 8. "Today" below means before all of that. The numbers in each
+section were measured with that part alone, before they were put together.
 
 **How to read it.** "Today" facts were checked in the code, and the file and line are given (like
 `raidfight.js:862`, all in `js/` unless another folder is named). Numbers marked **(measured)** come
@@ -221,6 +223,12 @@ grows with stars, so a 1★ still shows black circles.
 Numbers read like this: **mana / seconds before it can be used again**. "1.5x" means one and a half
 times the champion's attack. No new skill heals.
 
+**Built, 24 December 2026** (branch `claude/class-skills`): the Brawler, Assassin, Archer, Mage,
+Necromancer and Healer below, with their pictures, looks and sounds
+(`docs/looks/class-skills.jpg`), and the trade for champions of older saves. The amounts that differ
+from this plan are listed after the Healer. The Tank's Shield Bash and Shadow Step's and Spark's
+breaking came with the first step (casting); the Enhancer and Sabotager are built separately.
+
 ### Tank: 3 today, 4 after
 
 | Skill                 | Change                                                                                                 |
@@ -297,6 +305,31 @@ Each element gets one thing only it does:
 
 These make healers stronger, so the goblin town would get easier unless something is set back.
 
+#### What was built otherwise, and why
+
+| What            | Built as                                                                             |
+| --------------- | ------------------------------------------------------------------------------------ |
+| Earth's daze    | 0.5 and 0.8 seconds, not 0.8 and 1.2: earth mages won the goblin town far more often |
+| Shoulder Charge | 1.6x, not 1.3x: the Brawler, still the weakest class, had lost a little              |
+| Blink           | 15 mana, not 25; a mage alone keeps that much back, or they never had it when needed |
+| Bosses          | Not pinned, pushed or dazed; big monsters are pushed half as far                     |
+
+**The healers' gain** is paid for by the earth mages' shorter daze and by skills that cost mana and do no
+damage (Grit, Raise, Grave Hands, Wither Touch), so no healing was set back. Goblin town at 1★, wins
+in 100 (200 fights each, before → now), for a party that plays itself, a player who looks out and one
+who does not. Differences under about 9 are chance. "-" was not measured.
+
+| Third champion | Plays itself | Looks out | Does not |
+| -------------- | ------------ | --------- | -------- |
+| Brawler        | 66 → 59      | 76 → 78   | 55 → 54  |
+| Assassin       | 45 → 59      | 81 → 82   | 59 → 62  |
+| Archer         | 80 → 75      | 93 → 91   | 75 → 72  |
+| Earth Mage     | 70 → 74      | 93 → 93   | -        |
+| Wind Mage      | 91 → 89      | -         | -        |
+| Necromancer    | 90 → 90      | 100 → 95  | 95 → 83  |
+
+At 2★ and 3★ every class won every fight.
+
 ### Enhancer and Sabotager: 1 today, up to 4 after
 
 **The most useful change of all here:** let them learn 1 to 4 skills by stars, like damage dealers.
@@ -312,6 +345,36 @@ They also wait for a real fight (3 monsters, or a captain or boss) before spendi
 | Slow                           | Bosses strike slower too                                                         |
 | Silence                        | Keeps its effect, and **breaks and blocks all casts** for 3 seconds              |
 | **Snare** (new, Sabotager)     | 25 / 10. A trap on the ground: the first 3 monsters are held for 2.5 seconds     |
+
+**Built (24 December 2026)**, all of the table, with these amounts changed after measuring:
+
+- One skill at 1★, two at 2★, three at 4★, four at 6★ (`SUPPORT_LEARN`), as damage dealers learn.
+- Skills cost 20 mana (30 before) and last 10 seconds (6 before), still every 12. War Banner: 15 mana,
+  every 14 seconds, 10 seconds long, 30% faster. Snare: 15 mana, every 10 seconds.
+- Their own blows are stronger: Enhancer 7 (was 4), Sabotager 9 (was 7). With the plan's amounts alone
+  an Enhancer won 2 of 40 fights at 1★ when the party played itself: they ran out of mana and hit too softly.
+- A boss in a Snare cannot walk, but still strikes.
+
+Goblin town at 1★, wins in 200 fights (before → now):
+
+| Third champion | Looks out | Does not |
+| -------------- | --------- | -------- |
+| Enhancer       | 95 → 142  | 59 → 84  |
+| Sabotager      | 114 → 142 | 87 → 94  |
+
+An Assassin wins 144 and a Brawler 133 of 200, looking out. When the party plays itself (60 fights,
+before → now; an Assassin there: 33, 60 and 60):
+
+| Third champion | 1★     | 2★      | 3★      | Seconds a fight at 3★ |
+| -------------- | ------ | ------- | ------- | --------------------- |
+| Enhancer       | 2 → 19 | 53 → 57 | 60 → 60 | 250 → 200             |
+| Sabotager      | 6 → 22 | 58 → 56 | 60 → 60 | 213 → 189             |
+
+So led by a person they are worth a damage dealer; left alone at 1★ they still are not. They
+win more slowly. Parties without them play exactly as before.
+
+**Enhancers and Sabotagers you already have** keep their one skill and learn the next with their next
+star; the save upgrade gives them nothing more at once. Pictures: `docs/looks/support-skills.jpg`.
 
 **Champions you already have** keep their skills. Any that leaves their class is swapped once for
 a new one of that class, chosen by chance.
@@ -336,8 +399,10 @@ with a color, a ring on the ground or a simple shape made in code.
 
 **Built** (24 December 2026, `js/goblintricks.js`): 3, 4 and 5, with 1 and 2 before them. The archers'
 line lasts 1.2 seconds, not 1, so that those nobody steers can step off it a little late. They paid
-with: knight health ×2 to ×1.5 and attack ×1.2 to ×1.15; kobold attack ×0.75 to ×0.7; archer attack
-×0.8 to ×0.6. The knight's shield is a simple shape made in code.
+with: knight health ×2 to ×1.5 and attack ×1.2 to ×1.05; kobold attack ×0.75 to ×0.7; archer health
+×0.7 to ×0.65 and attack ×0.8 to ×0.6. (The table below was measured with knight attack ×1.15 and archer
+health ×0.7. With the new skills of section 3 joined in, that cost a new town people it had not lost
+before, so the two went back.) The knight's shield is a simple shape made in code.
 
 Wins in 100 fights a case, on the same seeds, before → now (all seven third champions at 1★; Assassin,
 Mage and Enhancer at 2★ and 3★), with the dash and all else of `claude/goblins-fight-back` in both:
@@ -433,7 +498,7 @@ fights), and all of 200 at 2★ and 3★. Looking out is worth 11 points of wins
 because companions now leave circles by themselves in both columns. Mages and Necromancers win
 almost always either way, before and now.
 
-**After that:** (2) Enhancers and Sabotagers with up to 4 skills, and the class skills in section 3.
+**After that:** (2) Enhancers and Sabotagers with up to 4 skills (built), and the class skills in section 3.
 (3) Aiming, Gather, and the other goblins. (4) Stagger and the Warchief. (5) Skill pairs.
 
 ---

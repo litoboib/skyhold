@@ -221,7 +221,7 @@ module.exports = {
             put(tank, 450, 1960, { k: 'hold', x: 450, y: 1960, placed: true });
             put(healer, ...stand, { k: 'move', x: stand[0], y: stand[1] });
             put(third, 600, 2060, { k: 'hold', x: 600, y: 2060, placed: true });
-            R.units.forEach(u => (u.hp = 1e6));
+            R.units.forEach(u => Object.assign(u, { hp: 1e6, dash: null, evadeUntil: 0 }));
             Object.assign(g, { aim: null, aimAt: 0, daze: 0 });
             run(1, () => g.aim);
             const from = R.t,
@@ -240,6 +240,15 @@ module.exports = {
             both: shot([450, 2040]),
             beside: shot([480, 2040]),
             left: shot([480, 2040], off),
+            // (In the air as the arrow comes: the end of the dash counts.)
+            dashedOff: shot([480, 2040], () => {
+              run(3, () => R.t > g.aim.end - 0.12);
+              raidDash(tank, [{ x: 510, y: 1960 }], true);
+            }),
+            dashedAlong: shot([480, 2040], () => {
+              run(3, () => R.t > g.aim.end - 0.12);
+              raidDash(tank, [{ x: 450, y: 2020 }], true);
+            }),
             dazed: shot([480, 2040], () => (g.daze = 1)),
             fallen: shot([480, 2040], () => raidHurtGob(g, 1e9, null, 'burst')),
             taught: !!SET.taught['raid.teach.aimed'],
@@ -249,6 +258,8 @@ module.exports = {
         eq(r.both.hurt, [300, 300, 0], 'both on the line');
         eq(r.beside.hurt, [300, 0, 0], 'one a step beside it');
         eq(r.left.hurt, [0, 0, 0], 'the tank stepped off');
+        eq(r.dashedOff.hurt, [0, 0, 0], 'a dash off the line');
+        eq(r.dashedAlong.hurt, [300, 0, 0], 'a dash along it');
         eq(
           [r.dazed.hurt, r.fallen.hurt],
           [
@@ -322,6 +333,32 @@ module.exports = {
       eq([r.off, r.none], [0, 0], 'called off; nobody to fight');
     }),
 
+  'called off by a second tap, Gather leaves nobody standing where it put them': () =>
+    withGame({ seed: 'called-off' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        foe('goblin', 450, 1890, { spd: 0 });
+        put(tank, 450, 1960);
+        put(healer, 470, 1990);
+        put(third, 430, 1990);
+        const orders = () => [healer, third].map(u => u.order?.k || '');
+        raidGather();
+        run(1);
+        const on = orders();
+        raidGather();
+        run(0.1);
+        return [on, orders()];
+      }, stage);
+      eq(
+        r,
+        [
+          ['hold', 'hold'],
+          ['', ''],
+        ],
+        'told where to stand, then free again',
+      );
+    }),
+
   'an area skill lands where it is aimed, no further than it reaches, and costs nothing on nobody':
     () =>
       withGame({ seed: 'aimed' }, async game => {
@@ -340,8 +377,8 @@ module.exports = {
             Object.assign(third, { mp: 150, scd: 0, hcd: {}, cast: null });
             put(third, 450, 1960);
             const why = raidCast(third, id, undefined, undefined, at);
-            // (A spell hurts as its bolt lands.)
-            R.t += 0.3;
+            // (A spell does its work as its bolt arrives.)
+            for (const l of R.landing || []) l.at = R.t;
             raidLand();
             return [why === '', 150 - third.mp, ...[near, a, b, far].map(g => g.hp < 1e6)];
           };

@@ -28,6 +28,10 @@ export const ICONS = {
     pierce: 'assets/icons/buffs/pierce.webp',
     shield: 'assets/icons/buffs/shield.webp',
     'shield-wall': 'assets/icons/buffs/shield-wall.webp',
+    // Health of their own coming back (js/selfheal.js), drawn by Claude: a green heart in a gust
+    // of air, and a drop of blood under two fangs.
+    'second-wind': 'assets/icons/buffs/second-wind.webp',
+    'blood-thirst': 'assets/icons/buffs/blood-thirst.webp',
   },
   /** @type {Record<string, string>} */
   debuffs: {

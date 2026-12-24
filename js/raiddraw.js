@@ -16,6 +16,7 @@ import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
 import {
   boltMark,
   buffMotes,
+  selfHealGlow,
   clawMark,
   dustPuff,
   fallMarks,
@@ -28,6 +29,7 @@ import {
 } from './hitfx.js';
 import { bossBar, crowded, kegMark, trickMarks, urgent } from './castmarks.js';
 import { shieldMark } from './trickmarks.js';
+import { bannersUp, supportMarks } from './supportmarks.js';
 import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
@@ -787,7 +789,7 @@ export function raidDraw() {
   const mcol = famOf(R.mon).col;
   R.gobs.forEach(g => {
     const dw = kindOf(g).draw || famOf(g.family || R.mon).draw;
-    if (!g.dead || g.breach || !vis(g.x, g.y, 20) || dw === 'ghost') return;
+    if (!g.dead || g.breach || g.risen || !vis(g.x, g.y, 20) || dw === 'ghost') return;
     x.fillStyle = dw === 'bones' ? 'rgba(220,214,196,.45)' : 'rgba(40,30,25,.55)';
     x.beginPath();
     x.ellipse(g.x, g.y + 4, 9, 4, 0, 0, 7);
@@ -841,6 +843,7 @@ export function raidDraw() {
     woundMarks(x, g, hurt ? { x: g.x - 11, y: g.y - r - 6 } : null, g, 0.8);
     kegMark(x, g, r);
     shieldMark(x, g, r);
+    supportMarks(x, g, { x: g.x + 11, y: g.y - r - 6 }, 0.8);
     if (urgent(g) || g.boss) last.push([g, r]);
     else trickMarks(x, g, { x: g.x, y: g.y - r - 6 }, { x: g.x, y: g.y - r }, 0.8);
     x.restore();
@@ -921,9 +924,12 @@ export function raidDraw() {
     x.globalAlpha = 1;
     woundMarks(x, u, { x: u.x - 14, y: u.y - 22 }, u, 0.8);
     buffMotes(x, u, u, 0.8);
+    supportMarks(x, u, { x: u.x + 14, y: u.y - 22 }, 0.8);
+    selfHealGlow(x, u, u);
     x.restore();
   });
   if (R.ex && !R.auto) delveMarks(x);
+  bannersUp(x, flat);
   raidDrawFx(x);
   fxDraw(x);
   hitGlints(x, flat);

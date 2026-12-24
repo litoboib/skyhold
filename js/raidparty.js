@@ -4,15 +4,21 @@
 // frame and the bars are made of, are in css/raidparty.css (docs/looks/PORTRAIT_FRAME.md).
 import { t } from './text.js';
 import { AILMENTS } from './monsters.js';
-import { byId, qs } from './dom.js';
-import { figFace, figPic, figReady } from './fig3d.js';
+import { S } from './core.js';
+import { leaderOf } from './delve.js';
+import { UI, byId, qs } from './dom.js';
+import { figAhead, figFace, figPic, figReady } from './fig3d.js';
 import { fxOn } from './fx.js';
 import { portrait } from './hero.js';
 import { ICONS } from './icons.js';
 import { R } from './raid.js';
 import { raidHide, raidSay, raidWheelUnit } from './raidcontrol.js';
-import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
+import { skillSrc } from './skillart.js';
+import { BUFF_ICON, DPS_SKILLS, HEAL_SKILLS } from './skills.js';
+import { bannerBy } from './supportskills.js';
+import { selfHeals } from './selfheal.js';
 import { t3Want } from './town3d.js';
+import { trip } from './trip.js';
 
 const PARTY = {
   column: 4, // small portraits down the left edge; more stand to the right of these
@@ -34,6 +40,7 @@ const STATES = [
   'attack',
   'lead',
   'shoot',
+  'gather',
 ];
 // Which champion (their place in R.units) stands where: the large place first, then the small ones.
 /** @type {number[]} */
@@ -55,6 +62,18 @@ export function partyBind(/** @type {HTMLElement} */ root) {
 /** A new battle: the portraits are built afresh. */
 export function partyFresh() {
   byId('rparty').dataset.sig = '';
+}
+// Whether champion c shows their 3D figure's face, not a picture of their own (js/hero.js).
+const drawnAs = (/** @type {Champion | undefined} */ c) =>
+  !!c && !portrait(c, true).includes('<img');
+/** The page a battle (or a trip into the Mist) is entered from is open: the party's faces are drawn already. */
+export function facesAhead() {
+  const page = () =>
+      !R &&
+      UI.view !== 'lobby' &&
+      ((UI.tab === 'town' && UI.msel === 'portal') || (UI.tab === 'wild' && !trip())),
+    lead = leaderOf(S.champs);
+  if (page()) figAhead([lead, ...S.champs.filter(c => c !== lead)].filter(drawnAs), page);
 }
 // Draws at most one champion's face, so that a frame is never held up by more. The one in the large
 // place gets a close picture too, once everyone has a face.
@@ -223,7 +242,11 @@ function unitHud(/** @type {HTMLElement} */ el, /** @type {any} */ u, /** @type 
     );
     for (const k in R.buff)
       if (R.buff[k] > 0 && BUFF_ICON[k]) timed(k, R.buff[k], ICONS.buffs[BUFF_ICON[k]]);
+    const by = bannerBy(u);
+    if (by) timed(by.k, by.end - R.t, skillSrc('s:' + by.k));
     if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
+    if (u.grit > 0) timed(DPS_SKILLS.grit.n, u.grit, skillSrc('d:grit'));
+    for (const [n, left, k] of selfHeals(u)) timed(n, left, ICONS.buffs[BUFF_ICON[k]]);
     if (u.bubT > 0)
       good.push({
         left: u.bubT,

@@ -26,7 +26,10 @@ with no home and stay at an inn (details to design with the owner).
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
   without attacking, casting a spell, being hit, being a monster's target or standing within an
   awake monster's attack range. In combat, health
-  comes back only from a healer's spells (including heal-over-time spells) or potions, and mana
+  comes back only from a healer's spells (including heal-over-time spells), potions, and what a
+  champion's own class skill or worn gear gives (all in the data tables: `TANK_SKILLS` and type
+  `leech` in skills.js, `regen` in gear.js; js/selfheal.js), nothing else (24 December 2026: a party
+  can venture without a healer). A healer must stay worth more than all of these. Mana comes back
   only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.
@@ -50,7 +53,7 @@ with no home and stay at an inn (details to design with the owner).
 - `vendor/three.min.js` (only the parts of three.js used; rebuild with `scripts/vendor3d.js`)
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
 - Game data tables: `monsters.js`, `gear.js`, `buildings.js`, `ingredients.js`, `skills.js`.
-- All player-facing wording belongs in `js/text.js` (`t('key', {parts})`).
+- All player-facing wording belongs in `js/text.js` (`t('key', {parts})`); lint stops at a sentence elsewhere.
 - **Layers (docs/PORTING.md, for a future move to Godot or Unity):** data and rules files
   (`scripts/layers.js`) never touch the page, sound or 3D. They tell screens what happened with
   signals (`emit()` in `js/hooks.js`), reach the device only through `js/platform.js`, and do not

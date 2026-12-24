@@ -3,7 +3,8 @@
 // value fails the check. Add a field here when you add one to the save.
 // Fields marked ? are missing from older saves, or only there once something has happened.
 
-/** What a resource is: wood, stone, food, herbs, ore, potion. (Money: manaCrystals.) */
+/** What a resource is: wood, stone, food, herbs, ore, or a kind of potion (a POTION key: potionS,
+ * potion, potionL, tonicS, tonic, tonicL). (Money: manaCrystals.) */
 type Res = Record<string, number>;
 
 /** A piece of gear or a consumable, in a bag, a slot or the stash. */
@@ -14,7 +15,7 @@ interface Item {
   lost?: number;
   saga?: { victories: number; bearers: string[]; title?: string; heir?: string };
 
-  /** kind: a GEAR key (weapon1h, helm, ...) or a CONSUMABLE key (potion, tonic, ...) */
+  /** kind: a GEAR key (weapon1h, helm, ...) or a CONSUMABLE key (potion, firebomb, ...) */
   k: string;
   /** power (gear) */
   p?: number;
@@ -116,12 +117,16 @@ interface Champion {
   model?: string;
   /** a mage's element */
   el?: string;
-  /** enhancer or sabotager skill */
+  /** the first of an enhancer's or a sabotager's skills, until addCls (js/units.js) makes sskills of it */
   skill?: string;
+  /** an enhancer's or a sabotager's skills */
+  sskills?: string[];
   /** healer spells */
   heals?: string[];
   /** damage dealer skills */
   dskills?: string[];
+  /** what a tank has learned (TANK_SKILLS) */
+  tskills?: string[];
   /** skill levels by skill */
   sk?: Record<string, number>;
   /** the player's hero */
@@ -174,6 +179,9 @@ interface Plot {
   w?: string[];
   /** what the workers made so far */
   made?: number;
+  /** the Apothecary's order (js/potions.js): potions of kind k, n still to make, h hours of work
+   * done on the one in hand, and what each was paid */
+  brew?: { k: string; n: number; h: number; paid: Record<string, number> };
   /** progress toward the next thing made (crafting buildings) */
   prog?: number;
 }
@@ -416,6 +424,8 @@ interface Save {
   fallen?: ({ n: string; r: string; who?: Remembered } & Death)[];
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
   slain?: ({ n: string } & Death)[];
+  /** skills an upgrade swapped, until the player is told (js/relearn.js) */
+  relearned?: { n: string; was: string; now: string }[];
   legendNew?: boolean;
   /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;
