@@ -408,7 +408,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   ⚔️ Engage and they go after monsters on their own.
 - Monsters sleep until the party comes into sight of them, and closed doors keep a room's
   monsters from noticing you. When a fight breaks out on the march, the party halts.
-- Tap a monster with no champion selected and the whole party turns on it.
+- Tap a monster and the whole party turns on it.
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
@@ -417,11 +417,11 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   underneath, then health and mana bars (hold or hover for their name and what they are doing).
   A green ✚ on a portrait means a heal-over-time spell is working on them (✚2 for two; hold or
   hover for which, and the seconds left).
-  Tap a champion (on the map or their portrait) to select them: their panel opens at the top left
-  (name, health and mana, Auto, Hold or Engage, Lead), and a button wheel at the bottom right, as
-  in Diablo Immortal: a big button attacks the nearest monster the party can see, up to four
-  ability bubbles sit round it (a dark sweep shows one coming back) and their first potion above.
-  More abilities and bag items go in a row in the panel (RAID.wheel).
+  Tap a champion (on the map or their portrait) and they lead the party at once, with the camera on
+  them. The button wheel at the bottom right is theirs, as in Diablo Immortal: a big button attacks
+  the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
+  coming back; a black circle has no skill learned for it yet) and their first potion above. A fifth
+  ability and other bag items go in a row beside the wheel (RAID.wheel).
   - **Tank: 🗡️ Sweeping Slash** (RAID.sweep): hold the bubble and a blue half circle shows in
     front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
     and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
@@ -430,12 +430,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     tap an ally inside it (on the map or their portrait) to wrap them in a faint bubble that
     soaks damage (30% of their max health) for 5 seconds. 25 mana, 10 second cooldown. Tap the
     button again, or open ground, to give up. Only by hand as well.
-    The stick then moves just them: they hold that spot until the party moves on. A tap on open
-    ground does nothing. Tap a monster to make them attack it. **👣 Lead the party** makes them the leader; ✕ goes back to leading everyone.
+  - In a town defense nobody leads: the champion tapped waits for orders (the stick moves them, a tap
+    on a monster sends them at it), and a second tap lets them act on their own again.
 - **Monster card**: tap a monster (the party attacks it) or hold a finger on it (no order) to
   see its card: health, attack, armour, agility, its elemental weakness and resistance, and how
   often your shots hit it. Tap the card to close it.
-- **Camera**: it stays on the selected champion, else the leader (or the whole party). There is
+- **Camera**: it stays on the leader (or the champion selected in a town defense, else the whole party). There is
   no dragging to look around. Where champions walk is not marked on the ground (no flags or
   rings); a dashed line still shows who is attacking which monster.
 - **🗺️ Map** (under the top bar) opens a small map of the whole level, but only the parts the
@@ -685,7 +685,7 @@ Monsters are the same animated bodies in monster skins, tinted and sized by kind
 `js/monsters.js`; wraiths are see-through), and wolves, hyenas and hellhounds are built from
 shapes in their kind's colour. Archers and casters among them shoot arrows and bolts from range. Everyone runs, attacks, shoots and falls with real
 animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
-tapping works as in 2D: tap a champion for orders, a monster to focus the party on it, or the
+tapping works as in 2D: tap a champion to lead with them, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
 
 Town defenses (dungeon breaks) are in 3D as well, in daylight: the broken portal, a ring of
@@ -943,7 +943,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     Hold and Engage, what the party can see
   follow.js         How the party walks behind its leader between fights: their trail, making way, single file
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
-  minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
+  minimap.js        The map in a battle: dragged and zoomed, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
   newest.js         Newer versions: the start screen offers to restart into one that came while playing, and
                     a town saved by one waits until it is here

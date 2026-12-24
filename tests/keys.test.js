@@ -130,15 +130,13 @@ module.exports = {
       await page.evaluate(() => startDungeon(1));
       await page.waitForSelector('#rcv');
       await page.keyboard.press('2');
-      eq(await page.evaluate(() => R.sel === R.units[1]), true, '2 picks the second');
+      eq(await page.evaluate(() => R.lead === R.units[1]), true, '2 picks the second');
       // Exploring, the champion you steer leads and the party follows: no order of their own.
       await page.keyboard.press('ArrowRight');
-      const o = await page.evaluate(() => [R.lead === R.sel, !!R.sel.order]);
-      eq(o, [true, false], 'the arrow made them the leader, with no order of their own');
+      const o = await page.evaluate(() => [R.lead === R.units[1], !!R.lead.order]);
+      eq(o, [true, false], 'they still lead, with no order of their own');
       const say = await said(page, 'Battle.');
       ok(/^Battle\. \d of \d champions standing/.test(say) && say.includes('is selected'), say);
-      await page.keyboard.press('Escape');
-      eq(await page.evaluate(() => R.sel), null, 'Escape lets go');
     }),
   'arrow keys walk inside a building too': () =>
     withPage(async page => {

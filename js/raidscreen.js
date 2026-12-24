@@ -27,7 +27,7 @@ import { portrait } from './hero.js';
 import { figPic, figReady } from './fig3d.js';
 import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
 import { ICONS } from './icons.js';
-import { miniBind, miniDraw, miniHtml, miniToggle } from './minimap.js';
+import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
 import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
 import { SET, saveSet } from './settings.js';
 import { R, R0speed, raidClose, raidFinish } from './raid.js';
@@ -54,13 +54,13 @@ export function raidOpen() {
   if (!o) {
     o = document.createElement('div');
     o.id = 'raid';
-    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div id="rcontract" hidden><div class="contractNote"><b></b><span></span></div><div class="contractChoices"></div></div>${miniHtml()}${infoHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rsel" id="rsel" hidden></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
+    o.innerHTML = `<div class="rwrap"><canvas id="rcv" aria-label="${t('raid.map')}"></canvas><div class="rtop" id="rtop"></div><div id="rcontract" hidden><div class="contractNote"><b></b><span></span></div><div class="contractChoices"></div></div>${miniHtml()}${infoHtml()}<div class="rparty" id="rparty"></div><div class="rmsg" id="rmsg" aria-live="polite"></div><div class="rwheel" id="rwheel" hidden></div><div class="rbar"><div class="rspd" role="group" aria-label="${t('raid.speed')}">${[
       1, 2, 4,
     ]
       .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}<div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rdodge">Dodge</button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -183,9 +183,9 @@ export function raidOpen() {
         if (m) raidToast(m);
         return raidHud();
       }
-      raidSelect(R.sel === u ? null : u);
+      raidSelect(u);
     });
-    const rsel = qs(o, '#rsel'),
+    const wheel = qs(o, '#rwheel'),
       ringFor = b => {
         const u = raidWheelUnit();
         if (!u || !b) return null;
@@ -200,94 +200,83 @@ export function raidOpen() {
         const ring = ringFor(b);
         R.pv = ring ? { u: raidWheelUnit(), ring } : null;
       };
-    // The champion's panel and the button wheel. Press and hold (or hover with a mouse) an
+    // The button wheel. Press and hold (or hover with a mouse) an
     // ability to see its range on the ground.
-    [rsel, qs(o, '#rwheel')].forEach(box => {
-      box.addEventListener('pointerdown', e => {
-        const b = /** @type {Element} */ (e.target).closest('[data-ra],[data-rb]');
-        if (!R || !b) return;
-        // (the event's own time, when the finger moved: a slow phone may hear of it much later)
-        R.press = { t: e.timeStamp, mouse: e.pointerType === 'mouse' };
-        if (R.pv && R.pv.pick) return; // an ally is being picked: the click decides
-        preview(b);
-        // An aimed ability (the tank's Sweeping Slash): hold, slide the thumb to turn the half
-        // circle, let go to swing.
-        if (R.pv && R.pv.ring.arc && b instanceof HTMLElement) {
-          R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra || '' };
-          b.setPointerCapture(e.pointerId);
-        }
-      });
-      box.addEventListener('pointermove', e => {
-        const a = R && R.pv && R.pv.aim;
-        if (!a) return;
-        const dx = e.clientX - a.x,
-          dy = e.clientY - a.y;
-        if (Math.hypot(dx, dy) > 12) R.pv.dir = Math.atan2(dy, dx);
-      });
-      box.addEventListener('pointerup', e => {
-        const pv = R && R.pv,
-          u = raidWheelUnit();
-        if (!pv || !pv.aim || !u || pv.u !== u) return;
-        const m = raidCast(u, pv.aim.id, pv.dir);
-        R.aimed = { id: pv.aim.id, t: e.timeStamp };
-        R.pv = null;
-        if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId))
-          e.target.releasePointerCapture(e.pointerId);
-        if (m) raidToast(m);
-        raidHud();
-      });
-      box.addEventListener('pointerover', e => {
-        if (e.pointerType === 'mouse' && !(R && R.pv && (R.pv.aim || R.pv.pick)))
-          preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
-      });
-      const endPress = e => {
-        if (R && R.pv && R.pv.aim && e.type === 'pointerout') return; // still aiming
-        if (R && R.pv && R.pv.pick) return; // waiting for an ally to be picked
-        if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
-      };
-      ['pointerup', 'pointercancel', 'pointerout'].forEach(t => box.addEventListener(t, endPress));
-      box.addEventListener('contextmenu', e => e.preventDefault());
-      box.addEventListener('click', e => {
-        const b = /** @type {Element} */ (e.target).closest('button'),
-          u = raidWheelUnit();
-        if (!b || !u) return;
-        const d = b.dataset;
-        // A long press on a touch screen only shows the range; a quick tap casts.
-        const peek = R.press && !R.press.mouse && e.timeStamp - R.press.t > 400;
-        R.press = null;
-        // An aimed ability already swung when the thumb let go.
-        const aimed = R.aimed && R.aimed.id === d.ra && e.timeStamp - R.aimed.t < 800;
-        R.aimed = null;
-        if (aimed || (peek && (d.ra || d.rb))) return;
-        let m = '';
-        if (R.pv && R.pv.pick && d.ra !== R.pv.pick) R.pv = null; // another button gives up
-        if (d.rx === 'close') R.sel = null;
-        else if (d.rx === 'auto') u.manual = !u.manual;
-        else if (d.rx === 'free') u.order = null;
-        else if (d.rx === 'stance') u.stance = u.stance === 'engage' ? 'hold' : 'engage';
-        else if (d.rx === 'lead') {
-          R.lead = u;
-          u.home = null;
-          R.sel = null;
-          raidToast(t('raid.leads', { name: u.name }));
-        } else if (d.rx === 'hit') m = raidHitNearest(u);
-        else if (d.ra) {
-          // Cast on an ally (Shield Bubble): the ring stays up until one is tapped; a second tap
-          // on the button gives up.
-          const a = raidAbilities(u).find(x => x.id === d.ra);
-          if (a && a.ring && a.ring.pick) {
-            const was = R.pv && R.pv.pick === d.ra;
-            R.pv = null;
-            m = was ? '' : raidCantCast(u, a) || '';
-            if (!was && !m) {
-              R.pv = { u, ring: a.ring, pick: d.ra };
-              m = t('raid.pickAlly');
-            }
-          } else m = raidCast(u, d.ra);
-        } else if (d.rb) m = raidUseItem(u, +d.rb);
-        if (m) raidToast(m);
-        raidHud();
-      });
+    wheel.addEventListener('pointerdown', e => {
+      const b = /** @type {Element} */ (e.target).closest('[data-ra],[data-rb]');
+      if (!R || !b) return;
+      // (the event's own time, when the finger moved: a slow phone may hear of it much later)
+      R.press = { t: e.timeStamp, mouse: e.pointerType === 'mouse' };
+      if (R.pv && R.pv.pick) return; // an ally is being picked: the click decides
+      preview(b);
+      // An aimed ability (the tank's Sweeping Slash): hold, slide the thumb to turn the half
+      // circle, let go to swing.
+      if (R.pv && R.pv.ring.arc && b instanceof HTMLElement) {
+        R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra || '' };
+        b.setPointerCapture(e.pointerId);
+      }
+    });
+    wheel.addEventListener('pointermove', e => {
+      const a = R && R.pv && R.pv.aim;
+      if (!a) return;
+      const dx = e.clientX - a.x,
+        dy = e.clientY - a.y;
+      if (Math.hypot(dx, dy) > 12) R.pv.dir = Math.atan2(dy, dx);
+    });
+    wheel.addEventListener('pointerup', e => {
+      const pv = R && R.pv,
+        u = raidWheelUnit();
+      if (!pv || !pv.aim || !u || pv.u !== u) return;
+      const m = raidCast(u, pv.aim.id, pv.dir);
+      R.aimed = { id: pv.aim.id, t: e.timeStamp };
+      R.pv = null;
+      if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId))
+        e.target.releasePointerCapture(e.pointerId);
+      if (m) raidToast(m);
+      raidHud();
+    });
+    wheel.addEventListener('pointerover', e => {
+      if (e.pointerType === 'mouse' && !(R && R.pv && (R.pv.aim || R.pv.pick)))
+        preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
+    });
+    const endPress = e => {
+      if (R && R.pv && R.pv.aim && e.type === 'pointerout') return; // still aiming
+      if (R && R.pv && R.pv.pick) return; // waiting for an ally to be picked
+      if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
+    };
+    ['pointerup', 'pointercancel', 'pointerout'].forEach(t => wheel.addEventListener(t, endPress));
+    wheel.addEventListener('contextmenu', e => e.preventDefault());
+    wheel.addEventListener('click', e => {
+      const b = /** @type {Element} */ (e.target).closest('button'),
+        u = raidWheelUnit();
+      if (!b || !u) return;
+      const d = b.dataset;
+      // A long press on a touch screen only shows the range; a quick tap casts.
+      const peek = R.press && !R.press.mouse && e.timeStamp - R.press.t > 400;
+      R.press = null;
+      // An aimed ability already swung when the thumb let go.
+      const aimed = R.aimed && R.aimed.id === d.ra && e.timeStamp - R.aimed.t < 800;
+      R.aimed = null;
+      if (aimed || (peek && (d.ra || d.rb))) return;
+      let m = '';
+      if (R.pv && R.pv.pick && d.ra !== R.pv.pick) R.pv = null; // another button gives up
+      if (d.rx === 'hit') m = raidHitNearest(u);
+      else if (d.ra) {
+        // Cast on an ally (Shield Bubble): the ring stays up until one is tapped; a second tap
+        // on the button gives up.
+        const a = raidAbilities(u).find(x => x.id === d.ra);
+        if (a && a.ring && a.ring.pick) {
+          const was = R.pv && R.pv.pick === d.ra;
+          R.pv = null;
+          m = was ? '' : raidCantCast(u, a) || '';
+          if (!was && !m) {
+            R.pv = { u, ring: a.ring, pick: d.ra };
+            m = t('raid.pickAlly');
+          }
+        } else m = raidCast(u, d.ra);
+      } else if (d.rb) m = raidUseItem(u, +d.rb);
+      if (m) raidToast(m);
+      raidHud();
     });
   }
   packToggle(false);
@@ -409,7 +398,7 @@ function partyHud() {
       title = state ? t('raid.unit', { name: u.name, state }) : u.name,
       cast = qs(el, '.rcast');
     el.classList.toggle('dead', !!u.dead);
-    el.classList.toggle('sel', R.sel === u);
+    el.classList.toggle('sel', raidWheelUnit() === u);
     // The one leading the party shows footprints on their portrait.
     el.classList.toggle('lead', R.lead === u && R.ex && !R.auto && !u.dead);
     if (el.title !== title) {

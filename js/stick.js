@@ -31,8 +31,7 @@ function stopMarch() {
 // A steady thumb sends no pointermove events. Renew the short step in battle time
 // so even at 4x speed the party keeps moving until the player or the game stops it.
 function startMarch() {
-  const raid = R,
-    selected = R.sel;
+  const raid = R;
   let last = -Infinity;
   function step() {
     if (R !== raid || R.over || keyScene() !== 'raid') return resetStick();
@@ -41,7 +40,6 @@ function startMarch() {
       !R.ex ||
       R.auto ||
       !R.speed ||
-      R.sel !== selected ||
       (march && (R.dest !== march.dest || R.lead !== march.leader || R.lead.dead)) ||
       R.units.some(u => !u.dead && (u.cast || u.dash || u.evadeUntil > R.t || (march && u.order)))
     ) {
@@ -62,7 +60,7 @@ function startMarch() {
 }
 
 // The views the stick works in: the canvas a thumb lands on must be in one of them.
-const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap canvas, #sqv canvas';
+const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap > canvas, #sqv canvas';
 function show(x, y, kx, ky) {
   if (!el) {
     el = document.createElement('div');

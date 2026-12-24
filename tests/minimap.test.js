@@ -1,6 +1,6 @@
-// The mini-map in a battle: a small button opens the level's layout, showing only what the party
-// has explored, and more of it as they go.
-const { withPage, newGame, ok } = require('./lib');
+// The map of a battle: a small button opens it over the whole screen, showing only what the party
+// has explored, and more of it as they go. It is dragged and pinched like a sheet of paper.
+const { withPage, newGame, eq, ok } = require('./lib');
 
 module.exports = {
   'the mini-map shows only what the party has explored, and grows': () =>
@@ -15,15 +15,17 @@ module.exports = {
         page.evaluate(() => {
           const all = R.fog.seen.length,
             s = R.fog.seen.reduce((a, v) => a + (v ? 1 : 0), 0);
-          // The canvas has something drawn on it.
+          // Where the party stands the ground is drawn: lighter than the blank parchment.
           const cv = byId('rmcv'),
-            px = ctx2d(cv).getImageData(0, 0, cv.width, cv.height).data,
-            drawn = px.some((v, i) => i % 4 === 3 && v > 0);
+            px = ctx2d(cv).getImageData(cv.width / 2 + 30, cv.height / 2 + 20, 1, 1).data,
+            drawn = px[0] > 170;
           return { s, all, drawn };
         });
       const a = await seen();
       ok(a.drawn, 'the map is drawn');
       ok(a.s > 0 && a.s < a.all / 2, `only the start is known (${a.s} of ${a.all})`);
+      await page.click('#rmapx');
+      ok(await page.isHidden('#rmini'), 'the ✕ closes it');
       // The party reaches the far end of the goblin town: what they see there is added.
       await page.evaluate(() => {
         const k = R.map.camps[R.map.camps.length - 1];
@@ -35,7 +37,76 @@ module.exports = {
       await page.waitForFunction(n => R.fog.seen.reduce((a, v) => a + (v ? 1 : 0), 0) > n, a.s);
       const b = await seen();
       ok(b.s > a.s, `more is known after exploring (${a.s} → ${b.s})`);
-      await page.click('#rmcv');
-      ok(await page.isHidden('#rmini'), 'a tap on the map closes it');
     }),
+  'a finger drags the map, two fingers and the buttons change its size, and the party stays put':
+    () =>
+      withPage({ viewport: { width: 640, height: 360 }, touch: true }, async page => {
+        await newGame(page);
+        await page.evaluate(() => {
+          S.res.food = 60;
+          startDungeon(1, { fed: 7 });
+          R.speed = 0;
+          // (away from the level's edges, where the map stops)
+          R.units.forEach((u, i) => Object.assign(u, { x: R.map.w / 2 + i * 60, y: R.map.h / 2 }));
+          byId('rmapb').click();
+        });
+        eq(
+          await page.evaluate(() => {
+            const r = byId('rmini').getBoundingClientRect();
+            return [r.left, r.top, r.width, r.height];
+          }),
+          [0, 0, 640, 360],
+          'it fills the screen',
+        );
+        // Where the leader's gold ring is drawn on the sheet, and how far apart two spots are.
+        await page.evaluate(() => {
+          const cv = byId('rmcv'),
+            g = ctx2d(cv),
+            arc = g.arc;
+          g.arc = function (x, y, r, ...rest) {
+            if (r === 7) window.leadAt = [x, y];
+            if (r === 5.5) window.mateAt = [x, y];
+            return arc.call(this, x, y, r, ...rest);
+          };
+        });
+        const look = () =>
+            page.evaluate(() => {
+              miniDraw();
+              const [a, b] = [window.leadAt, window.mateAt];
+              return { x: a[0], y: a[1], gap: Math.hypot(a[0] - b[0], a[1] - b[1]) };
+            }),
+          near = (a, b, why) => ok(Math.abs(a - b) < 2.5, `${why}: ${a} for ${b}`),
+          input = await page.context().newCDPSession(page),
+          touch = (type, ...touchPoints) =>
+            input.send('Input.dispatchTouchEvent', {
+              type,
+              touchPoints: touchPoints.map(([x, y], id) => ({ x, y, id })),
+            });
+        await page.tap('[data-mz="in"]');
+        const start = await look();
+        near(start.x, 306, 'it opens with the leader in the middle');
+        await touch('touchStart', [200, 200]);
+        await touch('touchMove', [150, 180]);
+        await touch('touchMove', [120, 160]);
+        await touch('touchEnd');
+        const moved = await look();
+        near(moved.x - start.x, -80, 'dragged to the left');
+        near(moved.y - start.y, -40, 'and up');
+        eq(await page.evaluate(() => [!!R.dest, byId('rmini').hidden]), [false, false], 'no march');
+        await touch('touchStart', [200, 200], [300, 200]);
+        await touch('touchMove', [150, 200], [350, 200]);
+        await touch('touchEnd');
+        const large = await look();
+        ok(large.gap > moved.gap * 1.6, `two fingers apart: larger (${moved.gap} → ${large.gap})`);
+        await page.tap('[data-mz="out"]');
+        ok((await look()).gap < large.gap * 0.8, 'the − button: smaller');
+        await page.tap('[data-mz="me"]');
+        near((await look()).x, 306, 'back to the party');
+        // A fight puts it away.
+        await page.evaluate(() => {
+          R.gobs[0].aggro = true;
+          miniDraw();
+        });
+        ok(await page.isHidden('#rmini'), 'put away when a fight begins');
+      }),
 };

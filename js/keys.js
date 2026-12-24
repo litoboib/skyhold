@@ -5,7 +5,8 @@
 import { t } from './text.js';
 import { byId } from './dom.js';
 import { R } from './raid.js';
-import { raidSelect } from './raidcontrol.js';
+import { raidSelect, raidWheelUnit } from './raidcontrol.js';
+import { miniIsOpen, miniToggle } from './minimap.js';
 import { raidOrderMove } from './raidorders.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, iBlocked, inPanel } from './interior.js';
@@ -101,7 +102,11 @@ function keyRaid(key) {
   const n = +key;
   if (n >= 1 && n <= 5) {
     const u = R.units[n - 1];
-    if (u && !u.dead && !R.over) raidSelect(R.sel === u ? null : u);
+    if (u && !u.dead && !R.over) raidSelect(u);
+    return true;
+  }
+  if (key === 'Escape' && miniIsOpen()) {
+    miniToggle(false);
     return true;
   }
   if (key === 'Escape' && R.sel) {
@@ -114,19 +119,13 @@ function keyRaid(key) {
   return true;
 }
 // A battle step that way (dx, dy, about one long): the selected champion is ordered there; with
-// no one selected, while exploring, the party's leader leads there.
+// no one selected, while exploring, the party's leader leads there (whoever the player picked:
+// raidSelect).
 /** @param {number} dx @param {number} dy */
 export function raidNudge(dx, dy) {
   if (!R || R.over) return;
   const s = R.sel && !R.sel.dead ? R.sel : null;
-  // Exploring: the picked champion takes the lead and the party follows (as in Diablo Immortal,
-  // the one you steer is the one the others walk behind). In other battles they move alone.
-  if (s && R.ex && !R.auto) {
-    s.order = null;
-    s.home = null;
-    R.lead = s;
-  }
-  if (s && !(R.ex && !R.auto)) raidOrderMove(s, s.x + dx * 48, s.y + dy * 48);
+  if (s) raidOrderMove(s, s.x + dx * 48, s.y + dy * 48);
   else if (R.ex) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
     if (R.lead) delveTap(R.lead.x + dx * 48, R.lead.y + dy * 48);
@@ -191,12 +190,13 @@ window.addEventListener('blur', () => keysHeld.clear());
 function sayScene(sc) {
   if (sc === 'raid') {
     const up = R.units.filter(u => !u.dead),
+      who = raidWheelUnit(),
       foes = R.gobs.filter(g => !g.dead && delveShown(g)).length;
     return t('say.battle', {
       up: up.length,
       n: R.units.length,
       foes,
-      sel: R.sel && !R.sel.dead ? t('say.selected', { name: R.sel.name }) : t('say.noneSelected'),
+      sel: who ? t('say.selected', { name: who.name }) : t('say.noneSelected'),
     });
   }
   // In Stonebridge: who you walk as, and the place nearest you.

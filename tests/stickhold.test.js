@@ -27,7 +27,7 @@ module.exports = {
       // The battle moves at most 0.05 s per drawn frame, so a slow machine that draws few frames
       // walks the party slower in real time: give it room.
       await page.waitForFunction(
-        orig => R.lead === R.sel && R.units.every((u, i) => u.y < orig[i] - 90),
+        orig => R.lead.beh === 'healer' && R.units.every((u, i) => u.y < orig[i] - 90),
         y,
         { timeout: 30000 },
       );
