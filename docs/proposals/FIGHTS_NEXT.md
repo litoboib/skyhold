@@ -1,6 +1,6 @@
 # The next big step: fights
 
-Status: **a proposal, 24 December 2026. Nothing here is built.** The decisions for you are at the end.
+Status: **a proposal, 24 December 2026, being built step by step.** What is built says so. The decisions for you are at the end.
 
 **How to read it.** "Today" facts were checked in the code, and the file and line are given (like
 `raidfight.js:862`, all in `js/` unless another folder is named). Numbers marked **(measured)** come
@@ -217,6 +217,12 @@ grows with stars, so a 1★ still shows black circles.
 Numbers read like this: **mana / seconds before it can be used again**. "1.5x" means one and a half
 times the champion's attack. No new skill heals.
 
+**Built, 24 December 2026** (branch `claude/class-skills`): the Brawler, Assassin, Archer, Mage,
+Necromancer and Healer below, with their pictures, looks and sounds
+(`docs/looks/class-skills.jpg`), and the trade for champions of older saves. The amounts that differ
+from this plan are listed after the Healer. The Tank's Shield Bash and Shadow Step's and Spark's
+breaking came with the first step (casting); the Enhancer and Sabotager are built separately.
+
 ### Tank: 3 today, 4 after
 
 | Skill                 | Change                                                                                                 |
@@ -292,6 +298,14 @@ Each element gets one thing only it does:
 | **Cleanse** (new)              | 15 / 8. Takes one bleed, poison, chill or weakness off an ally. Nothing does today |
 
 These make healers stronger, so the goblin town would get easier unless something is set back.
+
+#### What was built otherwise, and why
+
+| What         | Built as                                                                             |
+| ------------ | ------------------------------------------------------------------------------------ |
+| Earth's daze | 0.5 and 0.8 seconds, not 0.8 and 1.2: earth mages won the goblin town far more often |
+| Blink        | 15 mana, not 25; a mage alone keeps that much back, or they never had it when needed |
+| Bosses       | Not pinned, pushed or dazed; big monsters are pushed half as far                     |
 
 ### Enhancer and Sabotager: 1 today, up to 4 after
 
