@@ -28,6 +28,18 @@ const problems = page =>
         continue;
       if (r.right > W + 1 || r.left < -1) out.push('past the side: ' + name(e));
     }
+    // Words and numbers are at least 11 pixels high (a badge's picture or the drawn map may be less).
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const e = texts.currentNode.parentElement;
+      if (
+        /[\p{L}\p{N}]/u.test(texts.currentNode.textContent || '') &&
+        e instanceof HTMLElement &&
+        e.checkVisibility({ visibilityProperty: true }) &&
+        parseFloat(getComputedStyle(e).fontSize) < 10.99
+      )
+        out.push('small letters: ' + name(e));
+    }
     // Map walkers (.wkr) are left out: one near the map's edge loses a sliver of its tap area
     // to the edge, and they are also reached in the streets.
     for (const e of document.querySelectorAll('button:not(.wkr), select, input')) {
@@ -428,6 +440,31 @@ module.exports = Object.fromEntries([
         eq(await covered(page), [], 'covered controls');
       }),
   ]),
+  ...Object.entries(PHONES).map(([phone, viewport]) => [
+    `${phone}: what the notice board says stands beside your champion, not over them`,
+    () =>
+      withPage({ viewport, touch: true }, async page => {
+        await streets(page);
+        const [panel, middle] = await page.evaluate(() => {
+          TW.sel = SBP.list.find(b => b.pr?.n === 'Notice board');
+          twReach();
+          const view = byId('townwalk').getBoundingClientRect();
+          // (the camera keeps your champion in the middle)
+          return [byId('tpan').getBoundingClientRect().left, view.left + view.width / 2];
+        });
+        ok(panel >= middle + 30, `the panel starts at ${panel}, your champion is at ${middle}`);
+      }),
+  ]),
+  [
+    'the start screen on a nearly square screen shows the whole portal',
+    () =>
+      withPage({ viewport: { width: 840, height: 640 }, touch: true }, async page => {
+        const right = await page.evaluate(
+          () => qs(document, '.lart ellipse').getBoundingClientRect().right,
+        );
+        ok(right < 840, 'the portal ends at ' + right);
+      }),
+  ],
   [
     'the town: a camera button works by touch, and the opening line goes away by itself',
     () =>

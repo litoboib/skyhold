@@ -439,7 +439,10 @@ export function raidStrike(u, g) {
 // reached, and reaches, from that much further off: with one reach for all, a boss and those who
 // fight it hand to hand were pushed out of each other's reach, and stood there for ever.
 const APART = 18,
-  BOSS_APART = 26;
+  BOSS_APART = 26,
+  // Seconds in which bodies standing in each other are pushed clear. By battle time, not by
+  // picture: a phone that draws more often must not push a champion out of reach more often.
+  PUSH = 0.05;
 /** How much further off monster g is reached, and reaches, hand to hand. */
 export const wider = g => (g.boss ? BOSS_APART - APART : 0);
 /** How far monster g's attacks reach: its shooting range, or hand to hand. */
@@ -451,6 +454,7 @@ const inReachOf = (g, u) =>
 // Who the party marches behind: the tank, else the first still standing.
 const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 import { mistMeals, note } from './mist.js';
+import { guards } from './mistfoes.js';
 import { tickCamp, toggleCamp, huntersAt, exhausted } from './camping.js';
 import { buryFallen, tripAmbush } from './trip.js';
 import { fellInBattle } from './burial.js';
@@ -728,7 +732,7 @@ export function raidStep(dt) {
       !g.aggro &&
       (!R.mist || !g.returning) &&
       R.t >= g.spawnAt &&
-      alive.some(u => rdist(u, g) < RAID.aggroR && dClear(u, g))
+      alive.some(u => rdist(u, g) < RAID.aggroR && dClear(u, g) && guards(R, g, u))
     )
       raidWake(g);
   });
@@ -879,6 +883,7 @@ export function raidStep(dt) {
   });
   // Keep bodies from stacking.
   const marching = R.ex && !R.auto && (R.dest || !fighting);
+  const push = Math.min(1, dt / PUSH) / 2; // (each of the two gives way by half)
   const bodies = alive.concat(
     R.clones,
     R.gobs.filter(g => !g.dead && g.aggro),
@@ -894,8 +899,8 @@ export function raidStep(dt) {
       // On the march, champions slip past each other in narrow corridors.
       if (marching && a.c && b.c) continue;
       if (m > 0 && d > 0.01) {
-        const px = (dx / d) * m * 0.5,
-          py = (dy / d) * m * 0.5;
+        const px = (dx / d) * m * push,
+          py = (dy / d) * m * push;
         // Never into a wall.
         if (dWalk(a.x - px, a.y - py, !!a.c)) {
           a.x -= px;

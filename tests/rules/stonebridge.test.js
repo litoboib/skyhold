@@ -1,4 +1,4 @@
-// Stonebridge's layout and walking it (js/stonebridge.js): the stairs are the only way between
+// Stonebridge's layout and walking it (js/stonebridge*.js): the stairs are the only way between
 // heights, a level's edge stops a walker, buildings and the canal are in the way, and nothing
 // leaves through the town wall. All of it on the whole town, as in the grey box (WHOLE); the game
 // draws and walks only a part: tests/rules/townedge.test.js.
@@ -103,7 +103,7 @@ module.exports = {
           fountain: blocked(0, 0),
           // From the terrace's ring road to a spot inside the first house beyond it: stopped
           // at its wall.
-          house: go([20, 42], [20, 46.5]).r,
+          house: go([10, 42], [10, 46.5]).r,
           // Every street, down its middle from the square to past the inner rows.
           streets: SB.streets
             .filter(s => {
@@ -178,58 +178,121 @@ module.exports = {
       eq(stuck, [], 'a wall across a lane');
     }),
 
-  'no house, shop or stall stands inside another': () =>
+  'no house, shop, stall or cypress stands inside another, save the shared walls of a terrace':
+    () =>
+      withGame({}, async game => {
+        const hits = await game.evaluate(() => {
+          const box = ([x, z, turn], w, d) => {
+            const c = Math.cos(turn),
+              s = Math.sin(turn);
+            return [
+              [-w / 2, -d / 2],
+              [w / 2, -d / 2],
+              [w / 2, d / 2],
+              [-w / 2, d / 2],
+            ].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
+          };
+          const things = [
+            ...PLACES.placed
+              .filter(([n]) => !/^(lamp|bench|tree-square|terrace-wall|stair)/.test(n))
+              .map(([n, ...m]) => [n, outline(n, m).corners]),
+            ...ROWS.map(r => ['home', box(r, 0.642 * r[3], 0.802 * r[3])]),
+            ...CARTS.map(c => ['cart', box(c, 1.7, 3.1)]),
+            ...PLACES.lots.map(l => ['lot', box(l, l[3], l[4])]),
+          ];
+          // How deep two boxes stand in each other (0: clear), along each one's own sides.
+          const deep = (a, b) => {
+            let least = Infinity;
+            for (const q of [a, b])
+              for (const [m, n] of [
+                [0, 1],
+                [0, 3],
+              ]) {
+                const x = q[n][0] - q[m][0],
+                  z = q[n][1] - q[m][1],
+                  len = Math.hypot(x, z),
+                  [pa, pb] = [a, b].map(o => o.map(p => (p[0] * x + p[1] * z) / len));
+                least = Math.min(
+                  least,
+                  Math.min(Math.max(...pa), Math.max(...pb)) -
+                    Math.max(Math.min(...pa), Math.min(...pb)),
+                );
+              }
+            return least;
+          };
+          // Neighbours in a terrace share a wall: two houses square to each other, side by side.
+          const turn = q => Math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]),
+            home = n => /^ho(us|m)e/.test(n),
+            terrace = (n, a, m, b) =>
+              home(n) && home(m) && Math.abs(Math.sin(2 * (turn(a) - turn(b)))) < 0.01;
+          const out = [];
+          things.forEach(([n, a], i) =>
+            things.slice(i + 1).forEach(([m, b]) => {
+              // (roofs may touch, and the Town Hall's wide eaves reach over the houses behind it)
+              const over = deep(a, b);
+              const may =
+                n === 'town-hall' || m === 'town-hall' ? 0.9 : terrace(n, a, m, b) ? 0.65 : 0.25;
+              if (over > may) out.push([n, m, +over.toFixed(2), a[0].map(Math.round)]);
+            }),
+          );
+          return out;
+        });
+        eq(hits, [], 'standing in each other');
+      }),
+
+  'a building put up where your champion stands lets them out, and no one in': () =>
     withGame({}, async game => {
-      const hits = await game.evaluate(() => {
-        const box = ([x, z, turn], w, d) => {
-          const c = Math.cos(turn),
-            s = Math.sin(turn);
-          return [
-            [-w / 2, -d / 2],
-            [w / 2, -d / 2],
-            [w / 2, d / 2],
-            [-w / 2, d / 2],
-          ].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]);
+      const got = await game.evaluate(() => {
+        const [x, z, turn, w, d] = PLACES.lots[0],
+          b = { x, z, turn, hw: (w - 1.4) / 2 + 0.35, hd: (d - 1.4) / 2 + 0.35 };
+        BUILT.push(b);
+        const steps = (x, z, dx, dz) => {
+          for (let i = 0; i < 80; i++) ({ x, z } = walk(x, z, dx * 0.2, dz * 0.2));
+          return [x, z];
         };
-        const things = [
-          ...PLACES.placed
-            .filter(([n]) => !/^(lamp|bench|tree|terrace-wall|stair)/.test(n))
-            .map(([n, ...m]) => [n, outline(n, m).corners]),
-          ...ROWS.map(r => ['home', box(r, 0.642 * r[3], 0.802 * r[3])]),
-          ...CARTS.map(c => ['cart', box(c, 1.7, 3.1)]),
-          ...PLACES.lots.map(l => ['lot', box(l, l[3], l[4])]),
-        ];
-        // How deep two boxes stand in each other (0: clear), along each one's own sides.
-        const deep = (a, b) => {
-          let least = Infinity;
-          for (const q of [a, b])
-            for (const [m, n] of [
-              [0, 1],
-              [0, 3],
-            ]) {
-              const x = q[n][0] - q[m][0],
-                z = q[n][1] - q[m][1],
-                len = Math.hypot(x, z),
-                [pa, pb] = [a, b].map(o => o.map(p => (p[0] * x + p[1] * z) / len));
-              least = Math.min(
-                least,
-                Math.min(Math.max(...pa), Math.max(...pb)) -
-                  Math.max(Math.min(...pa), Math.min(...pb)),
-              );
-            }
-          return least;
+        // Out by its front, by the stick and by a way worked out to the square.
+        const fx = Math.sin(turn),
+          fz = Math.cos(turn),
+          front = [x + fx * (b.hd + 1), z + fz * (b.hd + 1)];
+        return {
+          inside: blocked(x, z),
+          out: blocked(...steps(x, z, fx, fz)),
+          way: route(x, z, 0, 11).length > 0,
+          // And from its front, back at it: stopped at the wall.
+          in: blocked(...steps(...front, -fx, -fz)),
         };
-        const out = [];
-        things.forEach(([n, a], i) =>
-          things.slice(i + 1).forEach(([m, b]) => {
-            // (roofs may touch, and the Town Hall's wide eaves reach over the houses behind it)
-            const over = deep(a, b);
-            if (over > (n === 'town-hall' || m === 'town-hall' ? 0.9 : 0.25))
-              out.push([n, m, +over.toFixed(2), a[0].map(Math.round)]);
-          }),
-        );
-        return out;
       });
-      eq(hits, [], 'standing in each other');
+      eq(got, { inside: true, out: false, way: true, in: false }, 'in the new building');
+    }),
+
+  'a way round the buildings can be walked to its end, past the tips of their corners': () =>
+    withGame({}, async game => {
+      const got = await game.evaluate(() => {
+        for (const [x, z, turn, w, d] of PLACES.lots)
+          BUILT.push({ x, z, turn, hw: (w - 1.4) / 2 + 0.35, hd: (d - 1.4) / 2 + 0.35 });
+        // From behind the north-west lots to a door across the square, as js/square3d.js follows
+        // a way: from three yards there, each at two frame rates.
+        const door = placeDoor(placeSpots(S.plots)[1]);
+        const from = [
+          [-19.6, -20.5],
+          [-26, -21],
+          [-22, -14.5],
+        ];
+        const walks = from.flatMap(f => [0.075, 0.225].map(sp => [...f, sp]));
+        return walks.filter(([x0, z0, sp]) => {
+          let x = x0,
+            z = z0;
+          const path = route(x, z, door.x, door.z);
+          for (let i = 0; i < 5000 && path.length; i++) {
+            const [tx, tz] = path[0],
+              d = Math.hypot(tx - x, tz - z),
+              k = Math.min(d, sp) / d;
+            if (d < 0.12) path.shift();
+            else ({ x, z } = walk(x, z, (tx - x) * k, (tz - z) * k));
+          }
+          return Math.hypot(door.x - x, door.z - z) >= 0.2;
+        });
+      });
+      eq(got, [], 'stuck on the way');
     }),
 };

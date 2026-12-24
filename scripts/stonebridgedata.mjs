@@ -12,9 +12,9 @@
 // is laid flat onto a grid of 25 cm squares. Squares a champion cannot reach from the square
 // (inside a building) are filled in, and each solid square is widened by one, so a champion's
 // body (about 30 cm round its middle) keeps clear. A lane up the middle of every stair is kept
-// open (its sides stay solid); water (the canal) is a rule in js/stonebridge.js, not part of this grid.
+// open (its sides stay solid); water (the canal) is a rule in js/stonebridgeground.js, not part of this grid.
 // The grid holds everything in the grey box; the game leaves out what it does not draw (drawnSolids
-// in js/stonebridge.js, from the places file), so nobody bumps into something they cannot see.
+// in js/stonebridgeblock.js, from the places file), so nobody bumps into something they cannot see.
 import { createRequire } from 'module';
 import { writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -37,7 +37,8 @@ await page.waitForFunction(() => window.GREYBOX && GREYBOX.loading === 0, null, 
   timeout: 240000,
 });
 const grid = await page.evaluate(async () => {
-  const { SB, STAIRS, heightAt, inTown } = await import('/js/stonebridge.js'),
+  const { SB } = await import('/js/stonebridge.js'),
+    { STAIRS, heightAt, inTown } = await import('/js/stonebridgeground.js'),
     CELL = 0.25,
     N = Math.ceil((SB.wall * 2) / CELL),
     LOW = 0.35, // knee height: anything lower (a step, a kerb) is walked over

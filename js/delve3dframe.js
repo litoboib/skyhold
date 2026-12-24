@@ -394,7 +394,7 @@ function d3Overlay(W, H) {
       x.fill();
     }
     if (u.tag && u.tagT > 0) {
-      x.font = `600 ${10 * (SET.ts || 1)}px system-ui, sans-serif`;
+      x.font = `600 ${11 * (SET.ts || 1)}px system-ui, sans-serif`;
       x.fillStyle = '#ffe9a8';
       x.fillText(u.tag, p.x, p.y - 20);
     }

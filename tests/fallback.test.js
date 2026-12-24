@@ -89,7 +89,10 @@ module.exports = {
       const r = await page.evaluate(() => [t3Broken, T3.ok, !!TW.raf]);
       eq(r, [false, true, true], '3D still on and the town loop alive');
       await page.reload();
-      await page.waitForTimeout(1500);
-      eq(await page.evaluate(() => t3Broken), false, 'reload kept 3D on');
+      // (The lobby gets 3D ready again by itself, for a player with a town.)
+      await page
+        .waitForFunction(() => t3Broken || (T3 && T3.ready), null, { timeout: 30000 })
+        .catch(() => {});
+      eq(await page.evaluate(() => [t3Broken, !!T3?.ready]), [false, true], 'reload kept 3D on');
     }),
 };

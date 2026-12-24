@@ -172,9 +172,17 @@ both arrive at the same save.
 On a machine with four or more cores, four browser cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
 another having run first. `TEST_JOBS=1 npm test` runs them one at a time, and
 `TEST_PART=2/4 npm test` only the second of four parts (how GitHub shares them out). The few files that
-time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
+time things or rebuild `dist/` run alone at the end, the picture checks two at once (`ALONE` and `PAIRS` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours.
+
+Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
+test file has it: in full (files that judge the picture, its speed or memory), off (files that only
+check panels, rules and saves) or, for every other file, at Low. On the built file every case
+draws in full, as players see it. Put a new file that judges the
+picture in `FULL`. The longest cases start first, by the times `tests/times.js` keeps: each run
+notes this computer's own, and `npm run times` measures the ones in `tests/times.json`, which share
+the cases out fairly over GitHub's machines (worth doing after adding many or long cases).
 
 To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
 battle, a room, the town's map):
@@ -643,7 +651,7 @@ Choose a level) open it with their panel, and closing the panel brings you back.
 wanderer to talk to them there. Planned: bounties on the notice board.
 
 You can walk as far as the ground is drawn, where the mist closes in (`DRAWN` in
-`js/stonebridge.js`: a circle of 58 round the fountain, less one step), and only what is drawn is in
+`js/stonebridgeground.js`: a circle of 58 round the fountain, less one step), and only what is drawn is in
 the way: the rest of the town's layout, out to its wall at 88, is so far only in the grey box
 (`WHOLE`). A part of town that opens later adds its own circle to `DRAWN`, and its models to
 `js/stonebridgeplaces.js`.
@@ -722,7 +730,7 @@ and outfits joined on one skeleton (only the base body's head and hands are kept
 triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
 `art/quaternius-props` holds the room furniture (beds, tables, benches, anvils, barrels, crates,
 bookcases...), made by `scripts/props3d.mjs` from the props pack, about 400 triangles each; in the
-game they are `p:<piece>`, placed by `i3Kit` in `js/inside3d.js`, which fits each piece to the
+game they are `p:<piece>`, placed by `i3Kit` in `js/inside3dparts.js`, which fits each piece to the
 space the furniture takes up. Furniture with no fitting piece is still drawn from simple shapes.
 
 New art has folders waiting, each with a README on what belongs there and how many triangles a
@@ -754,7 +762,7 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     `assets/packs/town-<name>.glb`: `node scripts/townpacks.mjs` makes them from the grey box's
     models (`tools/greybox/`), lighter for a phone (buildings about 8,000 triangles, or up to
     14,000 where fewer would bend them, houses 3,600, stalls 3,200, props 2,000), for the models `js/stonebridgeplaces.js` places in the Great Square district.
-    The town (`js/square3d.js`) shows a loading screen while they download; the single file
+    The town (`js/square3dbuild.js`) shows a loading screen while they download; the single file
     shows grey shapes of the same size in their places.
   - A building's file carries a second picture with only its lit windows, for the evening. Where
     they are is measured in `scripts/townwindows.mjs`: add a new building's windows there.
@@ -762,7 +770,7 @@ A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a
     usual way joins triangles across the cuts in its picture, which scrambles it into veins and
     stripes. Make the grey box's copy with `scripts/bake3d.py` instead: a new light shape with the
     picture painted on afresh. Which settings to download with: `docs/MODEL_SETTINGS.md`.
-  - The shopkeepers (`KEEPERS` in `js/square3d.js`, such as the Blacksmith at the smithy) are
+  - The shopkeepers (`KEEPERS` in `js/square3dkeepers.js`, such as the Blacksmith at the smithy) are
     rigged models of their own: `node scripts/packs.mjs --one art/custom/npc-<who>-source.glb
 assets/packs/town-npc-<who>.glb` shrinks one. Each stands in its building's open front, as
     tall as your champion, plays its idle animation and greets you as you come up.
@@ -911,6 +919,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     left, armour and weapons to its right, then the bag or stash in a framed panel
                     with its tabs; the gear buttons and what tapping them does
   itemart.js        Pictures of every kind of gear, drawn as small SVGs (stand-ins for painted ones)
+  skillart.js       Pictures of every skill (skill circles, Skills page), drawn the same way
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
   inventory.js      Gear rules: drops, equipping, the bag and stash, potions
@@ -959,18 +968,35 @@ js/                 Game code, loaded in this order. Data and rules files never 
   sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
   wander.js         Town wandering (rules): who has free time, hourly finds and meetings
   wanderview.js     Wanderers walking the map's streets, and their panel (and talk) when tapped
-  interior.js       Building interiors: walking inside, chatting, Build mode for furniture
+  interior.js       Building interiors: walking in and out, taps, the panel, each frame
+  interiorroom.js   A building's room in numbers: its size, its furniture and who is inside
+  interiorwalk.js   Ways round the furniture, and where the people inside head for next
+  interiortalk.js   Talking with a champion, inside or in the streets
+  interiorbuild.js  Build mode: placing, moving and storing furniture
+  interiordraw.js   The room drawn flat, without 3D, and small drawing helpers
+  wishview.js       Champion wishes for furniture, shown in Units > Social
   townwalk.js       The town you walk: its places, their panels and what they do, each frame
   townsfolk.js      Who is out in Stonebridge and where they go: errands, shifts, patrols
   townfx.js         Small visual helpers the views share: motion on or off, dark edges, rain and snow
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
-  stonebridge.js    Stonebridge, the new town: its layout, levels, stairs, walking rules (route finding too) and
-                    how far the game draws it
+  stonebridge.js    Stonebridge, the new town: its layout as numbers (streets, levels, rows of houses, lanes)
+  stonebridgeground.js  Its ground: how far the game draws it, heights, stairs and the canal
+  stonebridgespots.js   Where each building, lot and the portal stands, and the spot before its door
+  stonebridgeblock.js   What blocks walking there: buildings, stakes and what the player has built
+  stonebridgewalk.js    Walking step by step, and slipping round small things by the stick
+  stonebridgeroute.js   Finding a way from one point to another
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view
+  square3dbuild.js  Building its scene once: terrace, stairs, grey shapes, and the models as they come
+  square3dground.js Its paving, street wear, the square's inlay and the mist at the edge
+  square3dlife.js   The square's flower tubs, lamplight and fountain water
+  square3dkeepers.js The shopkeepers: who stands where, and their greeting
+  square3dsight.js  Many copies drawn as one, and buildings that fade out of your way
+  shade3d.js        Shadows and people out of view are left out, with the same picture
+  square3dview.js   Its camera: the turn and zoom buttons, the wheel, a pinch, and what counts as a tap
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
   square3dtalk.js   Over people's heads: names and posts, the "..." bubble and outline, short lines nearby
@@ -984,7 +1010,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, wolves, the party's rings
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
-  inside3d.js       Building interiors in 3D, part 1: the room, furniture from shapes
+  inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
+  inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture
+  inside3dpieces.js Building interiors in 3D, what each piece of furniture looks like
   inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
   text.js           The game's wording (tips, Settings, building panels, Units, trips): t('key') looks a line up

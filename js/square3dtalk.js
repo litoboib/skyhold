@@ -13,13 +13,14 @@ import { JOB } from './buildings.js';
 import { ROOMTALK } from './life.js';
 import { SET } from './settings.js';
 import { clash, relV } from './relationships.js';
-import { heightAt } from './stonebridge.js';
+import { heightAt } from './stonebridgeground.js';
 import { SBP, claim, fits } from './square3dplaces.js';
-import { SQ, keeperOf } from './square3d.js';
+import { SQ } from './square3d.js';
+import { keeperOf } from './square3dkeepers.js';
 import { SQF } from './square3dfolk.js';
 import { TW, twTalking } from './townwalk.js';
 import { nearNow } from './nearby.js';
-import { rrect } from './interior.js';
+import { rrect } from './interiordraw.js';
 import { tfxOn } from './townfx.js';
 import { wxNow } from './weather.js';
 

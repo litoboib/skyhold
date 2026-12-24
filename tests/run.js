@@ -10,16 +10,24 @@
 // a game of its own, so no case may rely on another having run). TEST_JOBS=1 runs one at a time.
 // Some files run alone at the end (see ALONE).
 // TEST_PART=2/4 runs the second of four parts, for GitHub's machines side by side (check.yml):
-// the cases are dealt out one by one, so the parts together are always every case, each once.
+// the cases are shared out by how long each takes (tests/times.js), and the parts together are
+// always every case, each once.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const times = require('./times'),
+  quality = require('./quality');
 
 // app.test.js rebuilds dist/, which other tests may be loading; budget.test.js times things;
 // pictures.test.js draws several full 3D scenes (Stonebridge, a dungeon, a room), and side by
 // side on a machine drawing 3D without a graphics chip (GitHub's) they starved each other and
 // the tests beside them for over 30 seconds (when all cases still shared one browser).
 const ALONE = ['app.test.js', 'budget.test.js', 'pictures.test.js'];
+// Of those, the cases that time nothing and rebuild nothing: they only draw a lot, so they run last,
+// two at once, each in a browser of its own. (A case not listed, or renamed, runs alone.)
+const PAIRS = { 'pictures.test.js': () => true, 'budget.test.js': n => n === DRAW_CALLS },
+  DRAW_CALLS = 'each 3D scene draws in few calls',
+  paired = c => !!PAIRS[c.f]?.(c.name);
 // Four at once on a machine with four or more cores (GitHub's have four since the repository is
 // public), each in a browser of its own (tests/lib.js). With fewer, the software 3D drawing leaves
 // no room, timing checks fail at random, and little time is saved: one at a time there.
@@ -34,8 +42,9 @@ async function runCase(f, name, fn) {
   const t = Date.now(),
     short = f.replace('.test.js', '');
   try {
-    await fn();
-    return { ok: true, line: `  ✓ ${short}: ${name} (${((Date.now() - t) / 1000).toFixed(1)}s)` };
+    await quality.during(f, fn);
+    const ms = Date.now() - t;
+    return { ok: true, ms, line: `  ✓ ${short}: ${name} (${(ms / 1000).toFixed(1)}s)` };
   } catch (e) {
     // The first line, or all of it for picture checks (their map of what changed).
     const msg = f === 'pictures.test.js' ? e.message : String(e.message).split('\n')[0];
@@ -60,7 +69,7 @@ const runAll = (queue, jobs, run) =>
 const [PART, PARTS] = (process.env.TEST_PART || '1/1').split('/').map(Number);
 if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS && PART % 1 === 0 && PARTS % 1 === 0))
   throw new Error('Expected TEST_PART like 2/4, not ' + process.env.TEST_PART);
-const secs = t0 => Math.round((Date.now() - t0) / 100) / 10;
+const since = t0 => Math.round((Date.now() - t0) / 100) / 10;
 
 (async () => {
   let want = process.argv.slice(2);
@@ -92,24 +101,25 @@ const secs = t0 => Math.round((Date.now() - t0) / 100) / 10;
   if (!files.length) throw new Error('No test file has ' + want.join(' or ') + ' in its name');
   const node = files.filter(inNode),
     paged = files.filter(f => !inNode(f)),
-    // Dealt over all three lists in one go, so no part gets the first of each.
-    dealt = [
-      ...node,
-      ...paged.filter(f => !ALONE.includes(f)),
-      ...paged.filter(f => ALONE.includes(f)),
-    ]
-      .flatMap(casesOf)
-      .filter((_, i) => i % PARTS === PART - 1),
+    all = files.flatMap(casesOf),
+    secs = times.expected(PARTS > 1),
+    // A case that runs alone keeps the whole machine busy, the time of JOBS cases (a pair, half).
+    cost = c => secs(c) * (!ALONE.includes(c.f) ? 1 : paired(c) ? JOBS / 2 : JOBS),
+    mine = PARTS > 1 ? times.share(all, PARTS, cost)[PART - 1] : all,
+    // The longest first, so that none is left running by itself at the end.
+    dealt = times.longestFirst(mine, secs),
     alone = dealt.filter(c => ALONE.includes(c.f)),
     shared = dealt.filter(c => !inNode(c.f) && !ALONE.includes(c.f));
   let pass = 0,
     fail = 0;
-  const t0 = Date.now(),
+  const took = [],
+    t0 = Date.now(),
     run = async c => {
       const r = await runCase(c.f, c.name, c.fn);
       console.log(r.line);
-      if (r.ok) pass++;
-      else fail++;
+      if (!r.ok) return void fail++;
+      pass++;
+      took.push([c, r.ms]);
     };
   if (node.length) {
     await runAll(
@@ -117,14 +127,16 @@ const secs = t0 => Math.round((Date.now() - t0) / 100) / 10;
       RULES_JOBS,
       run,
     );
-    if (paged.length) console.log(`  ${pass + fail} rules cases in ${secs(t0)}s; now the browser`);
+    if (paged.length) console.log(`  ${pass + fail} rules cases in ${since(t0)}s; now the browser`);
   }
   if (paged.length) {
     await runAll(shared, JOBS, run);
-    for (const c of alone) await run(c);
+    for (const c of alone.filter(c => !paired(c))) await run(c);
+    await runAll(alone.filter(paired), Math.min(2, JOBS), run);
     await require('./lib').closeBrowser();
   }
   require('./coverage').report();
+  times.keep(took, !fail && pass === all.length && !want.length && !rulesOnly);
   console.log(`\n${pass} passed, ${fail} failed in ${Math.round((Date.now() - t0) / 1000)}s`);
   process.exit(fail ? 1 : 0);
 })();

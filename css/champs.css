@@ -101,7 +101,7 @@
   right: -1px;
   background: #e0a526;
   color: #1c1208;
-  font-size: calc(10px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   font-weight: 800;
   padding: 1px 5px 1px 7px;
   clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%);
@@ -117,7 +117,7 @@
   border-bottom: 3px solid #e0a526;
   container-type: inline-size;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: end;
   text-align: right;
   line-height: 1.05;
@@ -132,12 +132,14 @@
 }
 .ccl small {
   display: block;
-  font-size: calc(9px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
 }
 .ccs {
   color: #ffd34d;
-  font-size: calc(10px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   letter-spacing: -1px;
+  /* (Six stars beside a level of three digits: over the digits, never past the card's edge.) */
+  place-self: start end;
 }
 /* A long name is never cut short, nor broken inside a word: --w (js/dom.js, fitNames) is how wide
    its longest word is, and it takes the whole width when there is no room beside the level. */
@@ -257,7 +259,7 @@
   white-space: nowrap;
 }
 .clv small {
-  font-size: calc(10px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   color: #c9b89c;
 }
 .crole,
@@ -519,6 +521,12 @@
   filter: grayscale(0.75);
   opacity: 0.55;
 }
+/* (A skill's picture in the list of skills, js/skillart.js.) */
+.dt td .iart {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
 /* (The other hand of a two-handed weapon.) */
 .sl.held .iart {
   opacity: 0.3;
@@ -532,7 +540,7 @@
   border-radius: 2px;
   background: #0a0807b8;
   color: #eadbbd;
-  font-size: min(calc(10px * var(--ts, 1)), 13px);
+  font-size: min(calc(11px * var(--ts, 1)), 13px);
   line-height: 1.25;
 }
 .dollv .sl.bare small,
@@ -634,18 +642,18 @@
 .dtabs {
   display: flex;
   flex: none;
-  gap: 5px;
+  gap: 4px;
   margin-top: 5px;
 }
 .dtabs button {
   flex: 1;
-  min-width: 0;
+  min-width: min-content; /* a long word takes room from the others, not from the frame */
   min-height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 2px 4px;
+  gap: 4px;
+  padding: 2px 3px;
   border: 1px solid #3b2f22;
   border-radius: 2px;
   background: #17120e;

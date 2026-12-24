@@ -9,7 +9,8 @@ import { raidSelect, raidWheelUnit } from './raidcontrol.js';
 import { miniIsOpen, miniToggle } from './minimap.js';
 import { raidOrderMove } from './raidorders.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
-import { IN, iBlocked, inPanel } from './interior.js';
+import { IN, inPanel } from './interior.js';
+import { iBlocked } from './interiorwalk.js';
 import { TW, twNext, twStop, twTalking } from './townwalk.js';
 import { NEAR, nearOf, nearUse } from './nearby.js';
 import { SQ } from './square3d.js';
@@ -123,7 +124,8 @@ function keyRaid(key) {
 // raidSelect).
 /** @param {number} dx @param {number} dy */
 export function raidNudge(dx, dy) {
-  if (!R || R.over) return;
+  // (With the pack open the party stands still: js/tripgear.js.)
+  if (!R || R.over || R.packing) return;
   const s = R.sel && !R.sel.dead ? R.sel : null;
   if (s) raidOrderMove(s, s.x + dx * 48, s.y + dy * 48);
   else if (R.ex) {

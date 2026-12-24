@@ -65,7 +65,7 @@ with no home and stay at an inn (details to design with the owner).
 - **Two builds for art:** new models (`art/custom/*.glb`) are never packed into the game file.
   `node scripts/packs.mjs` shrinks them into `assets/packs/`; the phone app (`dist/app`) downloads
   them, the single file goes without (those champions keep the usual body). README: "3D art".
-- **Stonebridge (the new town):** its layout and walking rules are `js/stonebridge.js`; the grey
+- **Stonebridge (the new town):** its layout is `js/stonebridge.js`, its walking rules the `js/stonebridge*.js` beside it; the grey
   box (`tools/greybox/`) is where buildings are placed. After moving a building or changing a
   model there, run `node scripts/stonebridgedata.mjs` (what blocks walking and where each model
   stands) then `node scripts/townpacks.mjs` (the game's lighter copies, `assets/packs/town-*`).
@@ -109,6 +109,8 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - New THREE.Name: run `scripts/vendor3d.js` (a test checks the bundle has every part used).
 - A test that only asks what the rules do goes in `tests/rules/` (`withGame`, no browser); one that
   needs a screen, 3D, sound or a reload goes in `tests/` (`withPage`).
+- Tests: a new file that judges the 3D picture goes in `FULL` in `tests/quality.js` (others draw at Low
+  or, in `FLAT`, not at all).
 - Tests: every case opens its own page or game; never rely on another case. Use `started(page)` and
   `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
 - Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.

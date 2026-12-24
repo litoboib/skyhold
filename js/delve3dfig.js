@@ -140,6 +140,7 @@ function d3MakeFig(o, mon) {
         }),
       );
       crown.position.y = (t?.s ?? 1) * 1.5 * (q ? 1.9 : 3.9);
+      f.crown = crown;
       g.add(crown);
     }
   }
@@ -341,6 +342,8 @@ function d3Pose(o, f, dt, gdt) {
   }
   if (f.t && f.t.ghost) f.o.position.y = 0.2 + Math.sin(R.t * 2 + o.wob) * 0.06;
   let want;
+  // (The crown is not on the figure's head but over it: it goes when its wearer falls.)
+  if (f.crown) f.crown.visible = !o.dead;
   if (o.dead) want = 'death';
   else if (o.lgAt != null && o.lgAt !== f.lg) {
     f.lg = o.lgAt;

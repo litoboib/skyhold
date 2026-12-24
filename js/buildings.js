@@ -659,7 +659,7 @@ export const ROOMS = {
     ],
   },
 };
-// Furniture the player can place inside buildings (Build mode in js/interior.js). Sizes are in
+// Furniture the player can place inside buildings (Build mode in js/interiorbuild.js). Sizes are in
 // grid tiles of FURN_TILE. Placed pieces you remove go to storage (S.furn) to reuse. `rest`:
 // relaxing champions use it; solid:false: walk over it. Later: crafted pieces, store pieces,
 // and champions who want particular furniture.

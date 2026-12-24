@@ -81,7 +81,7 @@ module.exports = [
       'js/anim.js',
       'js/fx.js',
       'js/*3d*.js',
-      'js/interior.js',
+      'js/interior*.js',
       'js/townsfolk.js',
       'js/wanderview.js',
     ],

@@ -9,7 +9,10 @@ import { wxNow } from './weather.js';
 import { freeChamps, strollers } from './wander.js';
 import { isOut } from './wildgate.js';
 import { homeOf, isHome } from './homes.js';
-import { ROWS, SB, at, blocked, placeDoor, placeSpots, route } from './stonebridge.js';
+import { ROWS, SB, at } from './stonebridge.js';
+import { blocked } from './stonebridgeblock.js';
+import { placeDoor, placeSpots } from './stonebridgespots.js';
+import { route } from './stonebridgeroute.js';
 import { SBP } from './square3dplaces.js';
 import { TW } from './townwalk.js';
 

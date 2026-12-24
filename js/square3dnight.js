@@ -5,7 +5,9 @@ import { S } from './core.js';
 import { wxNow } from './weather.js';
 import { t3DrawnTex } from './town3d.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { heightAt, placeDoor, placeSpots, ROWS } from './stonebridge.js';
+import { heightAt } from './stonebridgeground.js';
+import { placeDoor, placeSpots } from './stonebridgespots.js';
+import { ROWS } from './stonebridge.js';
 import { boarded, homeFronts } from './square3dworks.js';
 import { tfxOn } from './townfx.js';
 

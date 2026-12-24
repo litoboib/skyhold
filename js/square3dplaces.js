@@ -8,7 +8,9 @@ import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { BUILT, PORTAL, STAKED, heightAt, placeDoor, placeSpots } from './stonebridge.js';
+import { BUILT, STAKED } from './stonebridgeblock.js';
+import { PORTAL, placeDoor, placeSpots } from './stonebridgespots.js';
+import { heightAt } from './stonebridgeground.js';
 import { t3DrawnTex, t3Free } from './town3d.js';
 import { headsPlace } from './square3dtalk.js';
 import { TPROPS, twPlaces } from './townwalk.js';
@@ -614,7 +616,7 @@ const sigNow = () =>
   ]);
 /**
  * Builds the places in the scene, or again when what is built has changed (cheap to ask each
- * frame). Fills BUILT (js/stonebridge.js) with what stands on the lots, for walking.
+ * frame). Fills BUILT (js/stonebridgeblock.js) with what stands on the lots, for walking.
  */
 export function sbPlaces(/** @type {any} */ scene) {
   const sig = sigNow() + Number(!!scene.userData.portal) + Number(!!scene.userData.barracks);

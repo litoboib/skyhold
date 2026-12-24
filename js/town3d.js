@@ -559,7 +559,7 @@ function t3LoadAll() {
     // Models kept as separate files (js/packs.js): downloaded, and given up on after
     // PACK_WAIT ms so a slow connection never holds the view back (the champion keeps the usual
     // body until it arrives).
-    // (The app's list also holds the town's models, town-*, which js/square3d.js loads itself.)
+    // (The app's list also holds the town's models, town-*, which js/square3dbuild.js loads itself.)
     packs = Object.entries(packUrls())
       .filter(([n]) => !n.startsWith('town-'))
       .map(([n, url]) =>
