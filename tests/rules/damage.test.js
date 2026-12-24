@@ -15,7 +15,7 @@ const rich = () => {
     { kind: 'win', floor: 1 },
     { kind: 'grief', who },
   ];
-  a.inv[0] = { k: 'mana', q: 1 };
+  a.inv[0] = { k: 'tonic', q: 1 };
   a.eq.main.saga = { victories: 1, bearers: [who] };
   Object.assign(b, { jail: { at: 5, debt: 40 }, heals: ['x'], dskills: ['x'], wish: ['lamp'] });
   delete b.tax;
