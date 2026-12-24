@@ -180,6 +180,10 @@ export const TRIP = {
   part: 25,
   // Landing just outside the town's wall: how far from it, and how far from the nearest camp.
   land: { wall: 60, side: 70, camp: 250 },
+  // How much of a boss's walk in front of its lair it does: 1 the whole round, 600 long and right
+  // through the camps of zones 3 and 4; 0.5 half as far; 0 it waits at its lair. The owner's choice
+  // (docs/proposals/MONSTERS_NEXT.md has what each would change).
+  round: 1,
   step: 0.05, // seconds of battle in one step while the player is elsewhere
   burst: 1500, // the most steps in one go, so catching up never freezes the game
   save: { calm: 30, fight: 2 }, // seconds between the trip's own saves
@@ -257,6 +261,9 @@ export const DELVE = {
   dark: [1, 0.62], // dungeon darkness: never seen, seen before
   townDark: [0.72, 0.22], // the goblin-held town (level 1) is only hazy where unexplored
   leash: 110, // a holding champion fights no further than this from their spot
+  // In a fight, a leader's step to a spot no further than this (out of a red circle, say) is theirs
+  // alone: the others fight on. Further, and everyone marches along.
+  aside: 95,
   door: 40, // a champion this close opens a door
   reach: 32, // a champion this close opens a chest
 };

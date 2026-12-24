@@ -36,7 +36,7 @@ import {
 } from './skills.js';
 import { PERS } from './life.js';
 import { RUN, S, afford, allC, fresh, pick, rand, rnd, save, setS } from './core.js';
-import { ensureInv, eqBonus } from './inventory.js';
+import { ensureInv, eqBonus, stashAdd } from './inventory.js';
 import { griefFor } from './relationships.js';
 import { skillsOf } from './relearn.js';
 import { mood } from './lodge.js';
@@ -276,11 +276,7 @@ export function dissolve(c) {
   const gain = essOf(c),
     grief = griefFor(c.name, 0.5);
   partWays(c);
-  S.stash = (S.stash || []).concat(
-    Object.values(c.eq || {})
-      .concat(c.inv || [])
-      .filter(it => !!it),
-  );
+  for (const it of Object.values(c.eq || {}).concat(c.inv || [])) if (it) stashAdd(it);
   S.champs = S.champs.filter(x => x !== c);
   S.bench = (S.bench || []).filter(x => x !== c);
   S.res.essence = (S.res.essence || 0) + gain;
@@ -316,12 +312,12 @@ export function synth(names) {
 export function resolve(c) {
   const r = Math.max(c.legend === 'emberlyn' ? 40 : 0, c.rs ?? 50);
   return r >= 70
-    ? { e: '🔥', n: 'Determined' }
+    ? { e: '🔥', n: t('mood.determined') }
     : r >= 40
-      ? { e: '🛡️', n: 'Steady' }
+      ? { e: '🛡️', n: t('mood.steady') }
       : r >= 20
-        ? { e: '😟', n: 'Shaken' }
-        : { e: '😨', n: 'Fearful' };
+        ? { e: '😟', n: t('mood.shaken') }
+        : { e: '😨', n: t('mood.fearful') };
 }
 /** @param {Champion} c */
 export const fearful = c => c.legend !== 'emberlyn' && (c.rs ?? 50) < 20;

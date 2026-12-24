@@ -5,6 +5,8 @@ import { JOB, TOWER, WORKS } from './buildings.js';
 import { BREAK } from './dungeons.js';
 import { S, allC } from './core.js';
 import { dmul, gSlots, left } from './defenses.js';
+import { POTION } from './gear.js';
+import { potionsAll } from './potions.js';
 import { INN, wishes } from './lodge.js';
 import { atSpot } from './wander.js';
 import { isOut } from './wildgate.js';
@@ -36,15 +38,18 @@ const FACTS = {
   'room.workshop.tinker': () => ({ wood: whole(S.res.wood), stone: whole(S.res.stone) }),
   'room.farm.hay': () => ({ n: whole(S.res.food) }),
   'room.farm.stall': p => ({ n: whole(p?.made) }),
-  'room.garden.shelf': () => WORKS.potion,
+  'room.garden.shelf': () => ({
+    minor: POTION.potionS.cost.herbs,
+    large: POTION.potionL.cost.herbs,
+  }),
   'room.garden.bench': () => ({ n: whole(S.res.herbs) }),
   'room.quarry.bin': () => ({ n: whole(S.res.ore), ore: WORKS.gear.ore }),
   'room.quarry.crates': p => ({ n: whole(p?.made) }),
   'room.quarry.bench': () => ({ n: JOB.quarry.steady }),
   'room.smithy.fire': p => ({ n: whole(p?.made) }),
   'room.smithy.bin': () => WORKS.gear,
-  'room.apoth.shelf': () => ({ n: whole(S.res.potion) }),
-  'room.apoth.desk': () => WORKS.potion,
+  'room.apoth.shelf': () => ({ n: potionsAll() }),
+  'room.apoth.desk': () => POTION.potionS.cost,
   'room.watch.bows': () => ({ each: WORKS.towerPosts, n: gSlots() }),
   'room.watch.brazier': () => ({ n: pct(1 - dmul()) }),
   'room.memorial.bench': () =>

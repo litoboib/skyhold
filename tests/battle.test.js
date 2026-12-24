@@ -616,9 +616,14 @@ module.exports = {
           }, busy);
           const b = await page.locator(`#rwheel [data-ra="${id}"]`).boundingBox(),
             at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
-            down = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at });
+            // (Each carries its own time: on a busy machine the finger is let go later than `held`.)
+            timestamp = Date.now() / 1000,
+            lifted = timestamp + held / 1000,
+            finger = (type, touchPoints, timestamp) =>
+              cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp }),
+            down = finger('touchStart', at, timestamp);
           await page.waitForTimeout(held);
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await finger('touchEnd', [], lifted);
           await down;
           await page.waitForTimeout(100);
           return page.evaluate(() => ({
@@ -842,7 +847,7 @@ module.exports = {
           ok(r.start >= 36, 'a button big enough to tap: ' + r.start);
           eq(r.under, 0, 'champions under the bar');
           await page.touchscreen.tap(r.at.x, r.at.y);
-          await page.waitForFunction(n => R.sel === R.units[n], r.n, { timeout: 5000 });
+          await page.waitForFunction(n => R.sel === R.units[n], r.n);
           // Slide the thumb down from the stick's outline, twice.
           await page.waitForSelector('#raid .stick-home', { state: 'visible' });
           const home = await page.evaluate(() => {
@@ -858,9 +863,7 @@ module.exports = {
           for (let i = 0; i < 2; i++) {
             await touch('touchStart', 0);
             await touch('touchMove', 50);
-            await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i, {
-              timeout: 5000,
-            });
+            await page.waitForFunction(i => R.sel.order?.y > R.sel.y + 40 + 48 * i, i);
             // (It rests before it lets go: the tap after a quick flick gives no click.)
             await page.waitForTimeout(300);
             await touch('touchMove', 50);
@@ -880,7 +883,7 @@ module.exports = {
           const y = await page.evaluate(() => R.sel.y);
           await page.tap('#rgo');
           await page.waitForFunction(() => R.t > 0 && byId('rres').hidden && R.speed === 2);
-          await page.waitForFunction(y => R.sel.y > y + 60, y, { timeout: 15000 });
+          await page.waitForFunction(y => R.sel.y > y + 60, y);
         }),
     ]),
   ),

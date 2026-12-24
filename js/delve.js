@@ -14,7 +14,7 @@ import { flag } from './platform.js';
 import { newConsumable, stashAdd } from './inventory.js';
 import { R, raidRng, rclamp, rdist, winPays } from './raid.js';
 import { follow, trailStep } from './follow.js';
-import { raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
+import { raidAggro, raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
 
 export const DCELL = 30; // walkable grid cell, in level units
 const DIRS8 = [
@@ -428,8 +428,9 @@ export function delveInit() {
   R.ex = R.mode !== 'defense';
   // Dungeons play at normal speed (no 2× or 4×); only pausing is allowed.
   if (R.ex) R.speed = Math.min(R.speed, 1);
-  // The balance sweeps play by themselves: the old march from room to room, every door open.
-  R.auto = !!flag('skyAuto');
+  // The balance sweeps play by themselves: the old march from room to room, every door open. Never
+  // a trip: that party has a mind of its own (js/tripmind.js), which the march would not listen to.
+  R.auto = !!flag('skyAuto') && !R.mist;
   if (!R.ex) return;
   const m = R.map,
     cols = Math.ceil(m.w / DCELL),
@@ -463,9 +464,14 @@ export function delveLeadPick() {
 // Someone living always leads.
 export function delveLead() {
   if (R.lead && !R.lead.dead) return;
+  const fell = R.lead;
   R.lead = delveLeadPick();
   R.lead.home = null;
-  if (!R.auto) raidToast(t('raid.leadsNow', { name: R.lead.name }));
+  if (R.auto) return;
+  // (One message for both: the second would hide that somebody died.)
+  const now = t('raid.leadsNow', { name: R.lead.name });
+  R.fellMsg = fell ? t('raid.fell', { name: fell.name }) + ' ' + now : now;
+  raidToast(R.fellMsg);
 }
 
 // ---------- each step ----------
@@ -494,7 +500,7 @@ export function delveStep(dt) {
   if (fight && !R.fightWas && R.dest && !R.auto) {
     R.dest = null;
     R.lead.home = null;
-    raidToast('Ambush! The party halts.');
+    raidToast(t('raid.ambush'));
   }
   R.fightWas = fight;
   if (!R.auto) trailStep(dt);
@@ -626,13 +632,17 @@ export function delveUnit(u, aggro, alive, fighting, dt) {
   const far = rdist(u, home);
   // On the move, keep up. Holding, a champion fights with their usual sense (the tank
   // protects, the wounded fall back, archers step away), but never strays past the leash.
-  if (!fighting || R.dest || far > DELVE.leash) {
+  if (!fighting || (R.dest && !besides(R.dest)) || far > DELVE.leash) {
     if (far > 8) raidMoveTo(u, home.x, home.y, u.spd * (far > 80 ? 1.15 : 1), dt);
     u.state = far > 8 ? 'march' : fighting ? 'hold' : 'idle';
     return true;
   }
   return false;
 }
+// Whether the leader's walk to p is only a step to the side in a fight, counted from where the walk
+// began: the others then keep fighting, and the formation stays as it stands.
+const besides = p =>
+  raidAggro().length > 0 && !!R.lead.from && rdist(p, R.lead.from) <= DELVE.aside;
 // A tap on the ground with no champion selected: the whole party acts.
 // things: only monsters, chests and doors answer (a tap on the map); else open ground leads the
 // party there too (the stick and the arrow keys). 'use': the nearby button's chest or door,
@@ -661,12 +671,16 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
     dr = (R.map.doors || []).find(d => !d.open && rdist(d, p) < 36 && delveSeen(d)),
     to = dSnap((ch || dr || p).x, (ch || dr || p).y, true);
   if (things && !ch && !dr) return;
-  if (!to) return raidToast('There is no way there');
+  if (!to) return raidToast(t('raid.noWay'));
   const L = R.lead;
-  if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast('There is no way there');
+  if (R.map.grid && !dPath(L, to.x, to.y)) return raidToast(t('raid.noWay'));
   // In the Mist the party acts by itself until the player steers it.
   if (R.mist) byItself(R, false);
+  if (!R.dest) L.from = { x: L.x, y: L.y };
   R.dest = to;
+  L.order = L.cast = null;
+  R.pace = Math.min(...al.map(u => u.spd)) * 0.95;
+  if (besides(to)) return;
   const dx = to.x - L.x,
     dy = to.y - L.y,
     d = Math.hypot(dx, dy);
@@ -676,7 +690,6 @@ export function delveTap(x, y, things = /** @type {boolean | 'use'} */ (false)) 
     u.order = null;
     u.cast = null;
   });
-  R.pace = Math.min(...al.map(u => u.spd)) * 0.95;
 }
 
 // Nothing left to find: every monster down and every chest open.

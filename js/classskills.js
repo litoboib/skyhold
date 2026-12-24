@@ -146,7 +146,7 @@ export function raiseDead(/** @type {any} */ u, /** @type {any} */ g) {
     clone: true,
     minion: true,
     c: u.c,
-    name: 'Risen ' + (kindOf(g).n || 'monster').toLowerCase(),
+    name: t('raid.risen', { name: (kindOf(g).n || 'monster').toLowerCase() }),
     beh: 'melee',
     x: g.x,
     y: g.y,
@@ -200,7 +200,12 @@ const CAST = {
     return true;
   },
   rush(u, k, foes, force) {
-    const open = near(u, foes, k.reach).filter(g => dClear(u, g)),
+    // By themselves: only while healthy, and not into a crowd or a red circle.
+    if (!force && u.hp / u.max < 0.5) return false;
+    const wise = (/** @type {any} */ g) =>
+        near(g, foes, 60).length <= 3 &&
+        !dangerZones().some((/** @type {any} */ z) => rdist(g, z.windup) < z.windup.radius + 20),
+      open = near(u, foes, k.reach).filter(g => dClear(u, g) && (force || wise(g))),
       far = open.filter(g => rdist(g, u) > 60),
       // First whoever is after a friend who should not be hit.
       g =

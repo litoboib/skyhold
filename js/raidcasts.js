@@ -38,8 +38,8 @@ export const castsAlone = u => !u.manual && (SET.lead === 'self' || !byHand(u));
 /** Tells the player something new, once ever on this phone: id: its line in text.js. */
 export function teach(id) {
   if (R.auto || R.mist?.auto || SET.taught?.[id]) return;
-  // (One lesson at a time: this one waits for its next chance.)
-  if (R.msgT > 0 && R.msg === R.lesson) return;
+  // (One lesson at a time, and none over the news that the leader fell: it waits for its next chance.)
+  if (R.msgT > 0 && (R.msg === R.lesson || R.msg === R.fellMsg)) return;
   SET.taught = { ...SET.taught, [id]: 1 };
   saveSet();
   raidToast((R.lesson = t(id)));

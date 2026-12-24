@@ -20,6 +20,29 @@ module.exports = {
       eq(r, { missing: [], unused: [] }, 'wording table');
     }),
 
+  // (npm run lint runs it over the game's files: eslint.config.js.)
+  'the check that keeps words in js/text.js sees them, and lets code be': () => {
+    const { words } = require('../../scripts/wordrule');
+    const read = [
+        'Choose an item.',
+        ' caught a chill and will rest for four hours.',
+        '<p>No names carved yet.</p>',
+        '<b>‹</b> Workers earn ‹ crystals',
+        '<button aria-label="Close journal">✕</button>',
+        '<h2>Quests</h2>',
+      ],
+      code = [
+        'Resting',
+        'journal.title',
+        '<button class="cta" data-ia="‹">‹</button>',
+        ' style="--tone:‹"',
+        '[data-key="‹"]',
+        '600 11px system-ui, sans-serif',
+        '#include <common>',
+      ];
+    eq([read.filter(s => !words(s)), code.filter(words)], [[], []], 'missed, and wrongly caught');
+  },
+
   'a new town starts as its first lines say: two champions join the hero, with a tank and a healer':
     () =>
       withGame(async game => {

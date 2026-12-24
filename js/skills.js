@@ -27,6 +27,8 @@ export const DESC = {
   Necromancer:
     'A dark mage. Ignores armor and raises fallen enemies as skeleton minions that fight for the team and soak up hits.',
 };
+/** The one skill told apart by its name: it stands on the ground among the party. */
+export const BANNER = 'War Banner';
 // How many skills an enhancer or a sabotager knows, by star tier (index = stars). One who earns a
 // star learns the next (learnSupport in units.js).
 export const SUPPORT_LEARN = [0, 1, 2, 2, 3, 3, 4];

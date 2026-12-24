@@ -18,7 +18,8 @@ let held = null,
 let el = null;
 
 // The views the stick works in: the canvas a thumb lands on must be in one of them.
-const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap > canvas, #sqv canvas';
+// (A monster's card lies where the left thumb goes: a tap closes it, a slide is still the stick.)
+const VIEWS = '#townwalk canvas, #inside canvas, #raid .rwrap > canvas, #rinfo, #sqv canvas';
 function show(x, y, kx, ky) {
   if (!el) {
     el = document.createElement('div');
@@ -65,7 +66,7 @@ document.addEventListener(
     if (held || !tg.closest || !tg.closest(VIEWS)) return;
     const scene = keyScene();
     if (!scene) return;
-    const r = tg.getBoundingClientRect();
+    const r = (tg.closest('#raid .rwrap') || tg).getBoundingClientRect();
     if (e.clientX - r.left > r.width / 2) return;
     held = { id: e.pointerId, scene, x: e.clientX, y: e.clientY, on: false, last: 0, dir: null };
   },
@@ -95,15 +96,29 @@ document.addEventListener(
         stickMarch(d < STICK.start ? null : held.dir, resetStick);
         return;
       }
-      const now = performance.now() / 1000;
-      if (held.dir && now - held.last >= STICK.every) {
-        held.last = now;
-        raidNudge(held.dir[0], held.dir[1]);
-      }
+      if (d < STICK.start) held.dir = null;
+      nudge();
     } else stickWalk(held.dir);
   },
   true,
 );
+// A town's defense: the picked champion is sent a short step that way, again and again.
+/** @type {any} */
+let sent = null; // the last step's order
+function nudge() {
+  const now = performance.now() / 1000;
+  if (!held?.dir || now - held.last < STICK.every) return;
+  held.last = now;
+  raidNudge(held.dir[0], held.dir[1]);
+  sent = R.sel?.order;
+}
+// (A steady thumb sends no events, so the step is renewed here, until another order comes. Before the
+// defense starts only a moving thumb moves the mark: each step there goes on from the last.)
+setInterval(() => {
+  if (!held?.on || held.scene !== 'raid' || !R || R.over || R.brief || (R.ex && !R.auto)) return;
+  const order = R.sel?.order;
+  if (!order || order === sent) nudge();
+}, 50);
 // The view's own handlers hear that the touch was taken over.
 function tgCancel(/** @type {PointerEvent} */ e) {
   const tg = document.elementFromPoint(e.clientX, e.clientY);
@@ -128,9 +143,9 @@ function end(/** @type {PointerEvent} */ e) {
   resetStick();
 }
 // A browser makes a click only of a tap by the one finger on the screen. While a thumb is on the
-// battle's stick, another finger's tap on these buttons counts as one too. (Where the browser does
+// battle's stick, another finger's tap on what can be tapped there counts as one too. (Where the browser does
 // send a click as well, it is dropped.)
-const BESIDE = '#raid :is(.rwb, [data-ru], #rdash, #rgather, #rmapb, #rpack)';
+const BESIDE = '#raid :is(button:not(:disabled), [data-ru], #rinfo)';
 /** @type {{ id: number, on: Element } | null} */
 let second = null;
 let made = { at: -1e9, on: /** @type {Element | null} */ (null) };

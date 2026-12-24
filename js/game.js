@@ -44,6 +44,7 @@ import * as m_weather from './weather.js';
 import * as m_units from './units.js';
 import * as m_unitsview from './unitsview.js';
 import * as m_inventory from './inventory.js';
+import * as m_potions from './potions.js';
 import * as m_relationships from './relationships.js';
 import * as m_lodge from './lodge.js';
 import * as m_lodgeview from './lodgeview.js';
@@ -87,6 +88,7 @@ import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
 import * as m_selfheal from './selfheal.js';
+import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidparty from './raidparty.js';
@@ -168,6 +170,7 @@ import * as m_flatface from './flatface.js';
 import * as m_itemart from './itemart.js';
 import * as m_skillart from './skillart.js';
 import * as m_invview from './invview.js';
+import * as m_brewview from './brewview.js';
 import * as m_packview from './packview.js';
 import * as m_nearby from './nearby.js';
 import * as m_main from './main.js';
@@ -215,6 +218,7 @@ for (const m of [
   m_units,
   m_unitsview,
   m_inventory,
+  m_potions,
   m_relationships,
   m_lodge,
   m_lodgeview,
@@ -258,6 +262,7 @@ for (const m of [
   m_raidrest,
   m_raidorders,
   m_selfheal,
+  m_potionwheel,
   m_raidcontrol,
   m_raiddraw,
   m_raidparty,
@@ -339,6 +344,7 @@ for (const m of [
   m_itemart,
   m_skillart,
   m_invview,
+  m_brewview,
   m_packview,
   m_nearby,
   m_main,

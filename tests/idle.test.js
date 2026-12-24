@@ -1,5 +1,5 @@
 // A hidden screen must not keep moving its models or updating walker positions.
-const { withPage, newGame, eq, ok, wait3d, inStreets, drawn } = require('./lib');
+const { withPage, newGame, eq, ok, wait3d, inStreets, drawn, frames } = require('./lib');
 
 module.exports = {
   'town and map animations pause in the lobby and resume on return': () =>
@@ -30,7 +30,7 @@ module.exports = {
         byId('tl').click();
         return WALK[S.bench[0].name].wait;
       });
-      await page.waitForTimeout(250);
+      await frames(page, 15);
       eq(await page.evaluate(() => WALK[S.bench[0].name].wait), paused, 'walkers stay still');
       await page.evaluate(() => byId('town').click());
       await page.waitForFunction(last => WALK[S.bench[0].name].wait < last, paused);

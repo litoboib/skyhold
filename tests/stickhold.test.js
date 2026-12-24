@@ -1,4 +1,4 @@
-const { withPage, eq, ok } = require('./lib');
+const { withPage, newGame, eq, ok } = require('./lib');
 // A battle moves at most 0.05 s for each picture drawn, and a very slow machine draws only one or two a
 // second: whatever waits for a cast or a walk gets this long.
 const LONG = 90000;
@@ -328,9 +328,7 @@ module.exports = {
       // A slow machine may handle the cancel a frame later: wait for it rather than look once.
       ok(
         await page
-          .waitForFunction(() => !R.dest && !document.querySelector('.stick:not([hidden])'), null, {
-            timeout: 5000,
-          })
+          .waitForFunction(() => !R.dest && !document.querySelector('.stick:not([hidden])'))
           .then(() => true)
           .catch(() => false),
         'touch cancelled',
@@ -371,7 +369,7 @@ module.exports = {
       // (A tap's click comes a moment after the finger is up: wait for it.)
       const opens = why =>
         page
-          .waitForFunction(() => !byId('rmini').hidden, null, { timeout: 5000 })
+          .waitForFunction(() => !byId('rmini').hidden)
           .catch(() => {
             throw new Error('the map did not open: ' + why);
           });
@@ -394,6 +392,152 @@ module.exports = {
       await touch('touchStart', thumb, face);
       await touch('touchEnd', face);
       await page.waitForFunction(n => R.lead === R.units[n], n);
+      await touch('touchEnd', thumb);
+    }),
+  "a slide that starts on a monster's card works the stick, and a tap on it closes it": () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      const { touch, middle } = await fingers(page);
+      await page.evaluate(() => infoShow(R.gobs[0]));
+      const [x, y] = await middle('#rinfo');
+      await touch('touchStart', [x, y, 0]);
+      await touch('touchMove', [x, y - 20, 0]);
+      await touch('touchMove', [x, y - 45, 0]);
+      await page.waitForFunction(() => !!R.dest);
+      await page.waitForTimeout(300);
+      await touch('touchEnd', [x, y - 45, 0]);
+      await page.waitForFunction(() => !R.dest);
+      ok(await page.evaluate(() => !byId('rinfo').hidden), 'the card stays after a slide');
+      await page.tap('#rinfo');
+      await page.waitForFunction(() => byId('rinfo').hidden);
+    }),
+  'opening the pack puts the stick away, though the thumb stays down': () =>
+    withPage(phone, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        summon();
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        R.mist.hunt = R.mist.rollAt = 1e9;
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        byItself(R, false);
+      });
+      const { touch, middle, thumb } = await fingers(page),
+        stick = () =>
+          page.evaluate(() => !!document.querySelector('.stick')?.getClientRects().length);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      ok(await stick(), 'the stick shows');
+      const pack = [...(await middle('#rpack')), 1];
+      await touch('touchStart', thumb, pack);
+      await touch('touchEnd', pack);
+      await page.waitForFunction(() => packIsOpen());
+      await page.waitForFunction(() => document.querySelector('.stick').hidden);
+      await touch('touchEnd', thumb);
+      await page.tap('#rpackx');
+      await page.waitForFunction(() => !packIsOpen());
+    }),
+  "in a town's defense a steady thumb keeps the picked champion walking, until another order": () =>
+    withPage(phone, async page => {
+      await newGame(page, 1);
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.breakQ = 1;
+        startDefense();
+        byId('rgo').click();
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        R.speed = 1;
+        window.one = R.units[0];
+        Object.assign(window.one, { x: R.map.w / 2, y: R.map.h / 2 });
+        raidSelect(window.one);
+      });
+      const y = await page.evaluate(() => window.one.y),
+        { touch, thumb } = await fingers(page);
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      // (One step is 48.)
+      await page.waitForFunction(y => window.one.y < y - 120, y);
+      const kept = await page.evaluate(async () => {
+        const order = (window.one.order = { k: 'attack', g: R.gobs[0] });
+        cancelAnimationFrame(R.raf);
+        await new Promise(ok => setTimeout(ok, 600));
+        return window.one.order === order;
+      });
+      ok(kept, 'an order to attack stays');
+      await touch('touchEnd', thumb);
+    }),
+  'every button takes a tap while the other thumb is on the stick, and a disabled one none': () =>
+    withPage(phone, async page => {
+      await page.evaluate(() => {
+        SET.t3d = false;
+        S.heroAsked = true;
+        summon();
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        R.mist.hunt = R.mist.rollAt = 1e9;
+        R.gobs.forEach(g => (g.spawnAt = Infinity));
+        byItself(R, false);
+        const c = R.lead;
+        R.mist.contract = { kind: 'rescue', title: 'x', reward: 1, x: c.x, y: c.y, done: false };
+        R.mist.kits = 0;
+        raidHud();
+        window.camps = 0;
+        byId('rcamp').addEventListener('click', () => window.camps++);
+      });
+      const { touch, middle, thumb } = await fingers(page),
+        tap = async q => {
+          const at = [...(await middle(q)), 1];
+          await touch('touchStart', thumb, at);
+          await touch('touchEnd', at);
+        };
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      await tap('#rcamp');
+      await tap('.contractChoices button');
+      await page.waitForFunction(() => R.mist.contract.done);
+      eq(await page.evaluate(() => window.camps), 0, 'camping with no kit');
+      await tap('#rauto');
+      await page.waitForFunction(() => R.mist.auto);
+      await tap('#rret');
+      await page.waitForFunction(() => !R);
+      await touch('touchEnd', thumb);
+    }),
+  'a potion is chosen and drunk while the other thumb walks': () =>
+    withPage(phone, async page => {
+      await page.evaluate(start);
+      await page.evaluate(() => {
+        const c = R.lead.c;
+        c.inv = Array(10).fill(null);
+        c.inv[0] = { k: 'potionS', q: 2 };
+        c.inv[1] = { k: 'potion', q: 2 };
+        R.lead.hp = 5;
+        raidHud(true);
+      });
+      const { touch, middle, thumb } = await fingers(page),
+        tap = async q => {
+          const at = [...(await middle(q)), 1];
+          await touch('touchStart', thumb, at);
+          await touch('touchEnd', at);
+        },
+        left = () => page.evaluate(() => R.lead.c.inv.slice(0, 2).map(it => it?.q || 0));
+      await touch('touchStart', [90, 200, 0]);
+      await touch('touchMove', thumb);
+      await page.waitForFunction(() => !!R.dest);
+      await tap('.rwb.pot[data-rb]');
+      await page.waitForFunction(() => R.lead.c.inv[0].q === 1, null, { timeout: LONG });
+      await tap('.potx');
+      await tap('[data-pot=potion]');
+      eq(await left(), [1, 2], 'choosing drinks nothing');
+      await page.evaluate(() => {
+        R.lead.hp = 5;
+        R.lead.bagCd = 0;
+      });
+      await tap('.rwb.pot[data-rb]');
+      await page.waitForFunction(() => R.lead.c.inv[1].q === 1, null, { timeout: LONG });
+      ok(await page.evaluate(() => !!R.dest), 'the walk was never broken off');
       await touch('touchEnd', thumb);
     }),
 };

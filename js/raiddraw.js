@@ -27,7 +27,7 @@ import {
   slashMark,
   woundMarks,
 } from './hitfx.js';
-import { kegMark, trickMarks } from './castmarks.js';
+import { bossBar, crowded, kegMark, trickMarks, urgent } from './castmarks.js';
 import { shieldMark } from './trickmarks.js';
 import { bannersUp, supportMarks } from './supportmarks.js';
 import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
@@ -796,6 +796,9 @@ export function raidDraw() {
     x.fill();
   });
   // Monsters.
+  const crowd = crowded(),
+    /** @type {[any, number][]} */
+    last = [];
   R.gobs.forEach(g => {
     if (g.dead || R.t < g.spawnAt || !vis(g.x, g.y, 30) || !delveShown(g)) return;
     const fo = fxOffset(g);
@@ -829,17 +832,20 @@ export function raidDraw() {
       x.fillText('!', g.x, g.y - r - 6);
     }
     const hurt = g.aggro && g.hp < g.max;
-    if (hurt) {
+    if (hurt && !g.boss) {
+      x.globalAlpha = crowd && !urgent(g) && g !== R.lead?.order?.g ? 0.5 : 1;
       x.fillStyle = '#300';
       x.fillRect(g.x - 11, g.y - r - 6, 22, 3);
       x.fillStyle = '#d33';
       x.fillRect(g.x - 11, g.y - r - 6, (22 * g.hp) / g.max, 3);
+      x.globalAlpha = 1;
     }
     woundMarks(x, g, hurt ? { x: g.x - 11, y: g.y - r - 6 } : null, g, 0.8);
     kegMark(x, g, r);
     shieldMark(x, g, r);
     supportMarks(x, g, { x: g.x + 11, y: g.y - r - 6 }, 0.8);
-    trickMarks(x, g, { x: g.x, y: g.y - r - 6 }, { x: g.x, y: g.y - r }, 0.8);
+    if (urgent(g) || g.boss) last.push([g, r]);
+    else trickMarks(x, g, { x: g.x, y: g.y - r - 6 }, { x: g.x, y: g.y - r }, 0.8);
     x.restore();
   });
   // Shadow clones.
@@ -942,6 +948,12 @@ export function raidDraw() {
     );
   lootDraw(x, (px, h, py) => ({ x: px, y: py - h * 30 }), 11);
   hitNumbers(x, t => t, 11);
+  // What must be seen at once: the boss's health, casts and lit fuses.
+  for (const [g, r] of last) {
+    const over = { x: g.x, y: g.y - r - 6 };
+    if (g.boss && g.aggro) bossBar(x, g, { x: g.x, y: g.y - r - 24 }, 0.8);
+    trickMarks(x, g, over, { x: g.x, y: g.y - r }, 0.8);
+  }
 }
 
 function drawBivouac(x, lead) {

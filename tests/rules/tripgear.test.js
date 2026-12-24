@@ -47,6 +47,82 @@ module.exports = {
       eq(r.back[1], r.low, 'health does not come back with the gear');
       eq([r.stronger, r.worn, r.hp], [true, 50, true], 'a better weapon');
     }),
+  'gear put on out there counts exactly like the same gear worn from home': async () => {
+    // Everyone in the party puts on runed gear, and the archer a crossbow: at home, or out there.
+    const wear = async out => {
+      let units;
+      await withGame({ seed: 'like home' }, async game => {
+        await game.found(3);
+        units = await game.evaluate(out => {
+          S.res.food = 200;
+          const archer = S.champs[1];
+          Object.assign(archer, { cls: 'Archer', role: 'damage' });
+          archer.eq = { ...archer.eq, main: { k: 'bow', b: 'bow', p: 4, n: 'Test bow' } };
+          const put = c => {
+              const g = (b, p, r) => ({ k: STARTER_CLOTHES.find(x => x[1] === b)[0], b, p, r });
+              return [
+                ...(c === archer ? [{ k: 'hcrossbow', p: 30, r: 'lightning' }] : []),
+                g('cloth_shirt', 40, 'water'),
+                g('cloth_pants', 20, 'earth'),
+                g('basic_shoes', 30, 'wind'),
+                g('basic_belt', 30, 'fire'),
+              ].map(it => ({ ...it, n: 'Test ' + it.k }));
+            },
+            all = (c, on) =>
+              put(c).map(it => {
+                ensureInv(c);
+                const i = c.inv.indexOf(null);
+                c.inv[i] = it;
+                return on(i);
+              });
+          const said = [];
+          if (!out) for (const c of S.champs) said.push(...all(c, i => equip(c, i)));
+          fight(1, {});
+          R.gobs.forEach(g => (g.aggro = false));
+          const first = R.units.map(u => u.spd);
+          if (out) for (const u of R.units) said.push(...all(u.c, i => tripEquip(R, u, i)));
+          // At full health, what gave some of it comes off again: it is gone with the gear.
+          const over = () => {
+            const u = R.units[0],
+              with_ = (u.hp = u.max);
+            tripUnequip(R, u, 'chest');
+            const got = [u.max < with_, u.hp === u.max];
+            tripEquip(
+              R,
+              u,
+              u.c.inv.indexOf(u.c.inv.find(it => it?.b === 'cloth_shirt' && it.p === 40)),
+            );
+            return got;
+          };
+          return {
+            off: over(),
+            said: said.filter(Boolean),
+            first,
+            now: R.units.map(u => ({
+              max: u.max,
+              atk: +u.atk.toFixed(3),
+              def: u.def,
+              spd: +u.spd.toFixed(3),
+              rune: u.rune,
+              rw: u.rw,
+            })),
+          };
+        }, out);
+      });
+      return units;
+    };
+    const [home, out] = [await wear(false), await wear(true)];
+    eq([home.said, out.said], [[], []], 'everything could be put on');
+    eq([home.off, out.off], Array(2).fill([true, true]), 'health never stands above its most');
+    ok(out.now[0].spd > out.first[0], 'the wind rune makes them faster');
+    eq([out.now[1].rw.pierce, out.now[1].rune.els], [1, ['lightning']], 'the crossbow shoots');
+    home.now.forEach((h, i) => {
+      const o = out.now[i];
+      // (Health is a whole number, rounded once at home and piece by piece out there.)
+      ok(Math.abs(h.max - o.max) <= 5, `health ${o.max}, ${h.max} from home`);
+      eq({ ...o, max: 0 }, { ...h, max: 0 }, 'champion ' + i);
+    });
+  },
   'nobody changes gear while monsters are after the party, and the fallen keep theirs': () =>
     withGame({ seed: 'tripgear' }, async game => {
       await setOut(game);

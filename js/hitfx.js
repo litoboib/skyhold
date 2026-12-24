@@ -12,6 +12,7 @@ import { R } from './raid.js';
 import { classBody, classFall, classMark } from './classskillsfx.js';
 import { DPS_SKILLS } from './skills.js';
 import { fxOn } from './fx.js';
+import { crowded } from './castmarks.js';
 import { ctx2d } from './dom.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
@@ -697,9 +698,13 @@ export function hitNumbers(x, place, size) {
     sharp = x.getTransform().a, // the screen's own dots to one of the canvas's units
     /** @type {{x: number, y: number, w: number, h: number}[]} */
     taken = [];
+  // In a crowd the plain blows and the wounds are small and faint: what your champions lose and
+  // gain, and the heavy blows, are what to look at.
+  const crowd = crowded();
   for (const t of R.txt) {
     const wounds = t.col === '#ff4d5e', // (health lost every second: small, it comes often)
-      px = size * (t.big ? 1.35 : wounds ? 0.88 : 1),
+      minor = crowd && (wounds || t.col === '#fff'),
+      px = size * (minor ? 0.8 : t.big ? (crowd ? 1.15 : 1.35) : wounds ? 0.88 : 1),
       // Crits pop in large, then settle.
       pop = t.big && moves ? 1 + Math.max(0, t.t - 0.62) * 2.2 : 1,
       pic = numberPic(t.s, t.col, Math.round(px * sharp * (t.big ? 1.2 : 1)), !!t.big),
@@ -723,7 +728,7 @@ export function hitNumbers(x, place, size) {
     const X = p.x + own.dx,
       Y = p.y + own.dy;
     taken.push({ x: X, y: Y, w, h });
-    x.globalAlpha = Math.min(1, t.t * 2.5);
+    x.globalAlpha = Math.min(1, t.t * 2.5) * (minor ? 0.5 : 1);
     x.drawImage(pic, X - w / 2, Y - h / 2, w, h);
   }
   x.globalAlpha = 1;

@@ -1,5 +1,5 @@
 // Which skills a class of damage dealer can learn, part of the game's rules (docs/PORTING.md), and
-// the one time skills moved between the classes (SAVE_STEPS 6 → 7 in js/core.js).
+// the one time skills moved between the classes (SAVE_STEPS 7 → 8 in js/core.js).
 import { DPS_SKILLS } from './skills.js';
 import { seededRng } from './core.js';
 

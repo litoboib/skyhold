@@ -59,7 +59,7 @@ function off(a, b, p) {
 // Where a monster keeps to: a boss walks a long round in front of its lair (js/mistfoes.js).
 const near = (g, a, b, reach) =>
   g.boss
-    ? [0, 200, 400, 600].some(y => off(a, b, { x: g.hx, y: g.hy + y }) < reach + 140)
+    ? [0, 200, 400, 600].some(y => off(a, b, { x: g.hx, y: g.hy + y * TRIP.round }) < reach + 140)
     : Math.min(off(a, b, g), off(a, b, { x: g.hx, y: g.hy })) < reach;
 /** The monsters the party would meet on its way to p, with the rest of their packs. */
 export function onTheWay(r, p) {
@@ -157,8 +157,10 @@ export function tripMind(r, dt) {
   if (!alive.length || !r.lead) return;
   const doing = k => (m.doing = k);
   if (foes.length) {
-    // Close in on what has arrived; wait together for what is still on its way.
-    for (const u of alive) u.stance = foes.some(g => gap(g, u) < 240) ? 'engage' : 'hold';
+    // Close in together once one of them has something in reach; wait together for what is still on
+    // its way. (Not each for themselves: one would run after a monster while the others stood by.)
+    const here = foes.some(g => alive.some(u => gap(g, u) < 240));
+    for (const u of alive) u.stance = here ? 'engage' : 'hold';
     return doing('fight');
   }
   if (m.sleepUntil) return doing('sleep');
