@@ -197,9 +197,15 @@ export function delveDark(x, cv, ox, oy, sc, vw, vh) {
     dun = !!m.grid,
     [un, mem] = dun ? DELVE.dark : DELVE.townDark,
     dk = R.dk || (R.dk = document.createElement('canvas'));
-  if (dk.width !== cv.width || dk.height !== cv.height) {
-    dk.width = cv.width;
-    dk.height = cv.height;
+  // Drawn at one dot to a page's pixel and laid over larger: the dark is soft, so a phone's two or
+  // three dots to a pixel would hardly show, and cost four or nine times the work.
+  const fine = Math.max(1, window.devicePixelRatio || 1),
+    dw = Math.ceil(cv.width / fine),
+    dh = Math.ceil(cv.height / fine),
+    ds = sc / fine;
+  if (dk.width !== dw || dk.height !== dh) {
+    dk.width = dw;
+    dk.height = dh;
   }
   const d = dk.getContext('2d'),
     c0 = Math.max(0, Math.floor(ox / DCELL)),
@@ -219,7 +225,7 @@ export function delveDark(x, cv, ox, oy, sc, vw, vh) {
   d.clearRect(0, 0, dk.width, dk.height);
   d.fillStyle = `rgba(${shade},${mem})`;
   d.fillRect(0, 0, dk.width, dk.height);
-  d.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
+  d.setTransform(ds, 0, 0, ds, -ox * ds, -oy * ds);
   d.globalCompositeOperation = 'destination-out';
   const light = (lx, ly, r) => {
     if (lx < ox - r || lx > ox + vw + r || ly < oy - r || ly > oy + vh + r) return;
@@ -249,7 +255,7 @@ export function delveDark(x, cv, ox, oy, sc, vw, vh) {
   d.fill();
   x.save();
   x.setTransform(1, 0, 0, 1, 0, 0);
-  x.drawImage(dk, 0, 0);
+  x.drawImage(dk, 0, 0, dw * fine, dh * fine);
   // Warm torchlight on top of the dark.
   x.globalCompositeOperation = 'lighter';
   x.setTransform(sc, 0, 0, sc, -ox * sc, -oy * sc);
