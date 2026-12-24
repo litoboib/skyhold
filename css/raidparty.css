@@ -21,6 +21,14 @@
 }
 #raid .rwrap {
   --runder: calc(14px + var(--rtoph, 34px)); /* under the strip along the top */
+  --rcol: 58px; /* right of the small portraits down the left edge */
+  --rcrowd: 194px; /* right of the rows beside them, when there are many */
+}
+@media (min-height: 461px) {
+  #raid .rwrap {
+    --rcol: 64px;
+    --rcrowd: 240px;
+  }
 }
 .rparty {
   position: absolute;

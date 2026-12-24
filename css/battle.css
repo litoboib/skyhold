@@ -10,7 +10,9 @@
 }
 #raid .rwrap {
   position: relative;
-  --rside: calc(66px + min(58%, 230px * var(--ts, 1))); /* right of an open monster card */
+  --rside: calc(
+    var(--rcol) + 10px + min(58%, 230px * var(--ts, 1))
+  ); /* right of an open monster card */
   width: 100%;
   height: 100%;
 }
@@ -123,7 +125,7 @@
   position: absolute;
   z-index: 3; /* above battle messages and the champion's panel */
   top: calc(var(--rheadh) + 4px);
-  left: 56px;
+  left: var(--rcol);
   width: min(58%, 230px * var(--ts, 1));
   padding: 8px 10px;
   border: 1px solid #6b5a48;
@@ -164,7 +166,7 @@
     width: min(58%, 256px * var(--ts, 1));
   }
   #raid .rwrap {
-    --rside: calc(66px + min(58%, 256px * var(--ts, 1)));
+    --rside: calc(var(--rcol) + 10px + min(58%, 256px * var(--ts, 1)));
   }
   .rinfo tbody {
     display: grid;
@@ -190,7 +192,7 @@
   .rinfo:has(~ .rparty.crowd) {
     width: calc(100% - var(--rhead) - 8px);
     padding: 5px 10px;
-    font-size: min(12px * var(--ts, 1), 2vw);
+    font-size: min(12px * var(--ts, 1), 0.02 * (100vw - var(--sl) - var(--sr)));
   }
   .rinfo:has(~ .rparty.crowd) small {
     display: none;
@@ -312,11 +314,11 @@
 }
 /* (right of the small portraits, when there are many; and beside or below a monster's open card) */
 .rparty.crowd ~ .rmsg {
-  left: 194px;
+  left: var(--rcrowd);
   right: 166px;
   margin-inline: auto;
   transform: none;
-  max-width: calc(100% - 360px);
+  max-width: calc(100% - var(--rcrowd) - 166px);
 }
 .rwrap:has(.rinfo:not([hidden])) .rmsg:not(.town-notice) {
   left: var(--rside);

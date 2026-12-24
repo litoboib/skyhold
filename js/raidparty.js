@@ -125,7 +125,7 @@ function swap(/** @type {HTMLElement} */ box, /** @type {number} */ n) {
       },
       time,
     );
-    for (const bit of two[i].children)
+    for (const bit of [...two[i].children, qs(two[i], '.pst')])
       if (!bit.contains(por)) bit.animate({ opacity: [0, 1] }, time);
   });
 }
