@@ -1,0 +1,63 @@
+/* Sliding down on the big attack button to dash (js/slidedash.js). */
+.rwb.big {
+  touch-action: none; /* the slide is the game's, not the page's */
+}
+/* The ring just outside the button fills up until the next dash, then goes. */
+.rdash,
+.rdashv {
+  position: absolute;
+  left: 112px;
+  pointer-events: none;
+}
+.rdash {
+  top: 112px;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 50%;
+  background: conic-gradient(#8fe3ff var(--full, 100%), rgba(10, 16, 22, 0.75) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  transition: opacity 0.25s;
+}
+.rwheel[data-dash='ready'] .rdash {
+  opacity: 0;
+}
+/* The hint: a small arrow under the button. */
+.rdashv {
+  top: 153px;
+  width: 9px;
+  height: 9px;
+  margin-left: -6px;
+  border: solid #8fe3ff;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);
+  opacity: 0.9;
+}
+.rwheel[data-dash='wait'] .rdashv {
+  opacity: 0.3;
+}
+.rwheel[data-dash='none'] :is(.rdash, .rdashv) {
+  display: none;
+}
+/* Too soon, or no room. */
+.rwb.big.nodash {
+  animation: nodash 0.28s ease-out;
+}
+@keyframes nodash {
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rwb.big.nodash {
+    animation: none;
+  }
+}

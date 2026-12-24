@@ -42,6 +42,7 @@ on('raid:close', () => {
   if (R && R.raf) cancelAnimationFrame(R.raf);
   d3Dispose();
 });
+import { dashHud } from './slidedash.js';
 import { loadInfo } from './pack.js';
 import { packBind, packDraw, packHtml, packIsOpen, packToggle } from './packview.js';
 import { mistStatus, nightAt, span } from './mist.js';
@@ -558,6 +559,7 @@ export function raidHud(full) {
   g('rret').title = m ? t('trip.toTownTip') : '';
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
+  dashHud();
   // Before a town's defense: a slim bar, so that the champions can be seen and placed.
   const waiting = !!R.brief && !R.over;
   g('rres').classList.toggle('brief', waiting);

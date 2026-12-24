@@ -72,6 +72,7 @@ import * as m_mistrecovery from './mistrecovery.js';
 import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
 import * as m_raidfight from './raidfight.js';
+import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidorders from './raidorders.js';
 import * as m_raidcontrol from './raidcontrol.js';
@@ -139,6 +140,7 @@ import * as m_ui from './ui.js';
 import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
+import * as m_slidedash from './slidedash.js';
 import * as m_fig3d from './fig3d.js';
 import * as m_flatface from './flatface.js';
 import * as m_itemart from './itemart.js';
@@ -219,6 +221,7 @@ for (const m of [
   m_trip,
   m_tripmind,
   m_raidfight,
+  m_dash,
   m_raidskills,
   m_raidorders,
   m_raidcontrol,
@@ -286,6 +289,7 @@ for (const m of [
   m_audio,
   m_keys,
   m_stick,
+  m_slidedash,
   m_fig3d,
   m_flatface,
   m_itemart,

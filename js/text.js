@@ -466,7 +466,7 @@ export const TEXT = {
   'say.keys':
     'Arrow keys or WASD walk, Enter goes to who or what is nearest, Escape closes its panel.',
   'say.battle':
-    'Battle. {up} of {n} champions standing, {foes} monsters in sight. {sel} The number keys pick a champion, the arrow keys move them, Escape lets go.',
+    'Battle. {up} of {n} champions standing, {foes} monsters in sight. {sel} The number keys pick a champion, the arrow keys move them, Shift dashes the way they are held, Escape lets go.',
   'say.selected': '{name} is selected.',
   'say.noneSelected': 'No champion is selected.',
 
@@ -665,6 +665,9 @@ export const TEXT = {
   'raid.noSkill': 'Empty skill slot',
   'raid.abilities': 'Abilities',
   'raid.hitNearest': 'Attack the nearest monster',
+  'raid.hitTip': 'Attack the nearest monster. Slide down to dash the way you push the stick.',
+  'raid.noThreat': 'No threat nearby',
+  'raid.noRoom': 'No room to dodge',
   'raid.noMonster': 'No monster in range',
   'raid.noAlly': 'No ally in range',
   'raid.busy': '{name} is already casting',
