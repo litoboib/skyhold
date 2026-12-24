@@ -103,7 +103,7 @@ export function raidHurtGob(g, d, u, kind) {
         clone: true,
         minion: true,
         c: u.c,
-        name: 'Risen ' + (kindOf(g).n || 'monster').toLowerCase(),
+        name: t('raid.risen', { name: (kindOf(g).n || 'monster').toLowerCase() }),
         beh: 'melee',
         x: g.x,
         y: g.y,
@@ -949,8 +949,7 @@ export function raidStep(dt) {
   // Won once every room on the way is cleared; side rooms are up to you.
   if (!R.won && R.map.camps.every(k => k.freed || k.side)) {
     R.won = true;
-    if (R.ex && !R.auto && !delveDone())
-      raidToast('Level cleared! Explore what is left, or tap Leave.');
+    if (R.ex && !R.auto && !delveDone()) raidToast(t('raid.levelCleared'));
   }
   if (R.won && (!R.ex || R.auto || delveDone())) {
     R.endT += dt;

@@ -137,7 +137,7 @@ export function raidTap(x, y) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
     return delveTap(x, y, true);
   }
-  if (!s || s.dead) return raidToast('Tap a champion to command them');
+  if (!s || s.dead) return raidToast(t('raid.pickFirst'));
   const g = raidNearestGob(
     p,
     R.gobs.filter(o => !o.dead && delveShown(o)),

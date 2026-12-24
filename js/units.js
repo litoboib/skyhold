@@ -294,12 +294,12 @@ export function synth(names) {
 export function resolve(c) {
   const r = Math.max(c.legend === 'emberlyn' ? 40 : 0, c.rs ?? 50);
   return r >= 70
-    ? { e: '🔥', n: 'Determined' }
+    ? { e: '🔥', n: t('mood.determined') }
     : r >= 40
-      ? { e: '🛡️', n: 'Steady' }
+      ? { e: '🛡️', n: t('mood.steady') }
       : r >= 20
-        ? { e: '😟', n: 'Shaken' }
-        : { e: '😨', n: 'Fearful' };
+        ? { e: '😟', n: t('mood.shaken') }
+        : { e: '😨', n: t('mood.fearful') };
 }
 /** @param {Champion} c */
 export const fearful = c => c.legend !== 'emberlyn' && (c.rs ?? 50) < 20;

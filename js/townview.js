@@ -196,7 +196,7 @@ export function bindWork(el) {
 export const hpCol = f => (f > 0.6 ? '#3f9a62' : f > 0.3 ? '#d9a43a' : '#c4553c');
 export function hpBarHtml(h, m) {
   const f = Math.max(0, h) / m;
-  return `<div class="mr"><span class="mi" aria-hidden="true">❤️</span><span class="mb"><i style="width:${100 * f}%;background:${hpCol(f)}"></i><em>Health ${Math.round(h)}/${m}</em></span></div>`;
+  return `<div class="mr"><span class="mi" aria-hidden="true">❤️</span><span class="mb"><i style="width:${100 * f}%;background:${hpCol(f)}"></i><em>${t('bld.health', { n: Math.round(h), max: m })}</em></span></div>`;
 }
 export const hpMini = (h, m) =>
   `<i class="hpb" aria-hidden="true"><i style="width:${(100 * Math.max(0, h)) / m}%;background:${hpCol(h / m)}"></i></i>`;

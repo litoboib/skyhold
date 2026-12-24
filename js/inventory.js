@@ -91,15 +91,9 @@ export function runeTxt(it) {
   return (
     ELS[it.r].e +
     ' ' +
-    ELS[it.r].n +
-    ' rune: ' +
-    v +
-    R.d +
+    t('inv.rune', { el: ELS[it.r].n, does: v + R.d }) +
     (isWeapon(it.k)
-      ? ', +' +
-        Math.round(ENCHANT.weak * 100) +
-        '% damage to monsters weak to ' +
-        ELS[it.r].n.toLowerCase()
+      ? t('inv.runeWeak', { n: Math.round(ENCHANT.weak * 100), el: ELS[it.r].n.toLowerCase() })
       : '')
   );
 }
@@ -205,7 +199,7 @@ function starterWeapon(c) {
     B = BASES[w],
     k = B ? B.k : w;
   if (GEAR[k] && canUse(c, k)) {
-    c.eq.main = { k, p: STARTER_P, n: 'Worn ' + (B ? B.n : GEAR[k].n) };
+    c.eq.main = { k, p: STARTER_P, n: t('inv.starter', { item: B ? B.n : GEAR[k].n }) };
     if (B) c.eq.main.b = w;
   }
 }

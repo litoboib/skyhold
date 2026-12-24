@@ -367,7 +367,7 @@ export function raidHitNearest(u) {
 // Orders a champion to walk to a spot (the stick, or the arrow keys).
 export function raidOrderMove(s, x, y) {
   const to = dSnap(x, y, true);
-  if (!to) return raidToast('There is no way there');
+  if (!to) return raidToast(t('raid.noWay'));
   s.retreat = false;
   s.cast = null;
   s.order = { k: 'move', x: to.x, y: to.y, placed: !!R.brief };
