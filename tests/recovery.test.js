@@ -626,19 +626,23 @@ module.exports = {
       ok(await page.evaluate(() => save()), 'this one plays');
     }),
 
-  'a window that stops lets go of the journal and of a question': async () => {
-    const journal = () => {
-        UI.view = 'lobby';
-        draw();
-        document.getElementById('journal-open').click();
-      },
-      question = () => ask({ q: 'a', d: 'b', yes: 'c', no: 'd' }, () => {});
-    for (const open of [journal, question])
-      await withPage({ viewport: PHONE }, async page => {
-        await newGame(page, 1);
+  'a window that stops lets go of the journal and of a question': () =>
+    withPage({ viewport: PHONE }, async page => {
+      await newGame(page, 1);
+      const other = await page.context().newPage(),
+        journal = () => {
+          UI.view = 'lobby';
+          draw();
+          document.getElementById('journal-open').click();
+        },
+        question = () => {
+          document.getElementById('town').click();
+          ask({ q: 'a', d: 'b', yes: 'c', no: 'd' }, () => {});
+        };
+      for (const open of [journal, question]) {
         await page.evaluate(open);
         ok(await page.locator('dialog[open]').count(), 'something lies over the page');
-        const other = await page.context().newPage();
+        // The other window opens the game (the second time, again: this one has taken it back).
         await other.goto(page.url());
         await started(other);
         // (A slow machine takes a while to hear of the other window; then nothing may cover the button.)
@@ -653,8 +657,9 @@ module.exports = {
         );
         await page.click('#stopped-go');
         await page.waitForFunction(() => document.getElementById('stopped')?.hidden);
-      });
-  },
+        await started(page);
+      }
+    }),
 
   'word of its own last save, after a reload, does not stop the only window': () =>
     withPage(async page => {

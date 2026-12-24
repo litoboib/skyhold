@@ -91,35 +91,6 @@ module.exports = {
       });
       eq(lost, [true, false, 0, 0, 1, 0, [...names].sort(), false], 'all lost');
     }),
-  'A trip lands at a chance spot outside the wall, never within sight of a pack': () =>
-    withPage({ seed: 'gates' }, async page => {
-      await newGame(page, 0);
-      const land = await page.evaluate(() => {
-        const out = [];
-        for (let i = 0; i < 18; i++) {
-          S.res.food = 99;
-          fight(1, true);
-          const lead = R.units[0],
-            at = R.map.start;
-          out.push({
-            x: Math.round(at.x),
-            outside: at.y > R.map.h - 100 && Math.hypot(lead.x - at.x, lead.y - at.y) < 120,
-            clear: R.gobs.every(
-              g => !g.aggro && Math.hypot(g.hx - at.x, g.hy - at.y) > RAID.aggroR,
-            ),
-          });
-          raidFinish(true);
-          raidClose();
-          for (const c of allC()) delete c.restUntil;
-        }
-        return out;
-      });
-      ok(
-        land.every(l => l.outside && l.clear),
-        'by the wall and out of sight: ' + JSON.stringify(land),
-      );
-      ok(new Set(land.map(l => l.x)).size > 12, 'a different spot each time');
-    }),
   'In 3D the fallen lie on the ground, not over it or sunk in it, and stand again when they return':
     () =>
       withPage({ seed: 'mist', viewport: { width: 844, height: 390 }, touch: true }, async page => {

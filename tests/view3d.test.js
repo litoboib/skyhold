@@ -123,9 +123,16 @@ module.exports = {
       });
       await page.waitForFunction(() => T3 && T3.ready, null, { timeout: 30000 });
       await page.evaluate(() => startDefense());
-      await page.waitForTimeout(500);
       await page.click('text=Defend the town');
-      await page.waitForTimeout(3000);
+      // The fight has begun in 3D once its first monsters are on the field.
+      await page
+        .waitForFunction(
+          () => D3 && D3.R === R && R.gobs.some(g => R.t >= g.spawnAt && !g.dead),
+          null,
+          { timeout: 30000 },
+        )
+        .catch(() => {});
+      await drawn(page, 5); // (and they can be drawn)
       const r = await page.evaluate(() => ({
         mode: R && R.mode,
         d3: !!(D3 && D3.R === R),
