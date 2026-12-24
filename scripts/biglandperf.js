@@ -1,17 +1,18 @@
 // Can a phone carry the trial of a big land (js/bigland.js, docs/proposals/BIG_LAND.md)? Walks a
-// party across it and back, twice, a picture for every 1/30 second of the game's time, and does the
-// same number of pictures walking up and down today's Mist. For each it reports:
+// party across it, a picture for every 1/30 second of the game's time, and across today's Mist
+// three times, which takes about as long. For each it reports:
 //   open ms    from the call to the first picture finished (the town's 3D already loaded)
 //   work ms    the processor's work for a picture: rules, screen and handing it to the chip
 //              (the middle one, the 95th of a hundred, and the longest: the worst freeze)
 //   soft ms    the software picture-maker used here in place of a graphics chip (far slower than a
 //              phone's chip: only for comparing the two lands)
 //   calls/tris the most things and triangles asked for in one picture
-//   heap       the script's memory in MB after a clean-up, at the start and at the end
-//   geos/tex   shapes and pictures in graphics memory after one crossing and back, and at the end
+//   heap       the script's memory in MB after a clean-up, at the start and after each round
+//              (the lists of times kept here add about 0.2 MB a round)
+//   geos/tex   shapes and pictures in graphics memory after each round
 // Usage: node scripts/biglandperf.js                    the processor 4 times slower, all cases
 //        node scripts/biglandperf.js land medium 844x390   only the cases with these words
-//        MEMORY=1 node scripts/biglandperf.js land ...  there and back twice, at full speed
+//        MEMORY=1 node scripts/biglandperf.js land ...  there and back four times, at full speed
 //        TEST_SLOW=6 SEED=2 node scripts/biglandperf.js    slower still, another land
 if (!process.env.MEMORY) process.env.TEST_SLOW ||= '4';
 process.env.TEST_QUALITY ||= 'full';
@@ -145,39 +146,39 @@ async function walk(page, land, gfx, seed) {
       [legs, most],
     );
   // (Slowed down, one crossing gives thousands of pictures to judge the time by. Memory is what
-  // MEMORY=1 is for: there and back twice, at the machine's own speed.)
+  // MEMORY=1 is for: there and back four times, at the machine's own speed.)
   const twice = !!process.env.MEMORY,
-    legs = twice ? (land ? [2, 4] : [6, 12]) : land ? [1] : [3];
+    legs = twice ? (land ? [2, 4, 6, 8] : [6, 12]) : land ? [1] : [3];
   for (let i = 0; i < legs.length; i++) {
     let r;
     const end = Date.now() + 240000;
     do {
       r = await run(legs[i], 8000);
     } while (r.leg < legs[i] && Date.now() < end && !r.over);
+    r.heap = await heap();
     after = after ? [...after, r] : [r];
   }
   if (process.env.SHOW)
     for (const x of await page.evaluate(() => P.slow)) console.log(JSON.stringify(x));
-  const end = await heap(),
-    out = await page.evaluate(() => {
-      const of = (l, p) => +[...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * p)].toFixed(1);
-      return {
-        'open ms': Math.round(P.open),
-        pictures: P.work.length,
-        'work ms': of(P.work, 0.5),
-        '95%': of(P.work, 0.95),
-        // (the first second is opening, counted there)
-        worst: of(P.work.slice(30), 1),
-        'over 33': P.work.slice(30).filter(x => x > 33.4).length,
-        'soft ms': of(P.soft, 0.5),
-        calls: P.calls,
-        tris: P.tris,
-        'legs s': P.legs.join(' '),
-      };
-    });
+  const out = await page.evaluate(() => {
+    const of = (l, p) => +[...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * p)].toFixed(1);
+    return {
+      'open ms': Math.round(P.open),
+      pictures: P.work.length,
+      'work ms': of(P.work, 0.5),
+      '95%': of(P.work, 0.95),
+      // (the first second is opening, counted there)
+      worst: of(P.work.slice(30), 1),
+      'over 33': P.work.slice(30).filter(x => x > 33.4).length,
+      'soft ms': of(P.soft, 0.5),
+      calls: P.calls,
+      tris: P.tris,
+      'legs s': P.legs.join(' '),
+    };
+  });
   return {
     ...out,
-    heap: `${start} > ${end}`,
+    heap: [start, ...after.map(r => r.heap)].join(' > '),
     'geos/tex': after.map(r => `${r.geometries}/${r.textures}`).join(' > '),
   };
 }

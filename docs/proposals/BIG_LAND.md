@@ -1,0 +1,141 @@
+# A much bigger land: the trial
+
+You asked (24 December 2026) whether the land outside the town can be as large as Diablo Immortal's.
+`TRIPS_NEXT.md` (section 6) said yes, and that the first thing to find out was whether a phone can
+carry it. So it was built, as a trial. **Nothing in the game has changed for players**, and no new
+models or pictures were made.
+
+## The short version
+
+- **By every measure we can take here, a phone can carry it.** The new land is nine times the Mist,
+  and asks no more of the processor, the memory or the graphics chip than the Mist does. A real
+  phone still has to confirm it.
+- **It feels large on the map and small on foot.** Corner to corner is about a minute and a half.
+- **The walk is not empty, but it is samey.** Something comes into view every few seconds. After ten
+  minutes, though, you have seen every kind of thing there is.
+- **So size is no longer the problem. What there is to find is.**
+
+![The trial land](../looks/big-land.jpg)
+
+## What was built
+
+**The land.** 5400 by 6900 steps of the level; the Mist is 1800 by 2300. It is made by rules from a
+number: the same number always gives the same land, and another number gives another.
+
+- Four stretches of country, each with its own colours: the Near Fields by the gate, the Deepwood,
+  the Stone Barrens and the Ash Heath.
+- About 60 places joined by roads and trails: some 36 camps (about 210 monsters; the Mist has 16
+  and 100), and farms, ruins, clearings, and dead ends with a chest at the end.
+- Three great places: **the Broken Keep** (the only boss), **the Giants' Ring** and **Ashford, the
+  burnt village**.
+- Trees, rocks and walls stand in the way. In today's Mist you can walk through them.
+- No monster is stronger than the Mist's strongest.
+
+**Only what is near is there.** The land is cut into pieces, and only those round the party are kept.
+While you walk, the pieces ahead are made ready one bit at a time, and those behind are let go.
+Monsters far away sleep, and wake well before you could see them.
+
+**What works on it:** the stick, fights, health bars, shadows, crystals and chests, and the map. A tap
+on the map sends the party there. A party that leads itself finds its way too.
+
+**To see it:** only from the source, at the address `?land=big` (and `&seed=2` for another land). It
+never touches a saved town, and the built game does not contain it.
+
+## Can a phone carry it?
+
+Measured on a processor slowed down four times, over a walk across the whole land (88 seconds), next
+to three walks across the Mist (107 seconds).
+
+| Screen, quality | Work for one picture (ms) | Longest freeze (ms) | Things drawn, at most | Time to open (s) |
+| --------------- | ------------------------- | ------------------- | --------------------- | ---------------- |
+|                 | Mist / **new land**       | Mist / **new land** | Mist / **new land**   | Mist / **new**   |
+| 844x390, Low    | 10.3 / **7.2**            | 45 / **53**         | 50 / **42**           | 1.9 / **2.1**    |
+| 844x390, Medium | 19.5 / **13.8**           | 62 / **73**         | 50 / **42**           | 2.9 / **3.3**    |
+| 840x640, Low    | 11.3 / **8.6**            | 46 / **60**         | 48 / **37**           | 2.5 / **2.4**    |
+| 840x640, Medium | 13.8 / **10.2**           | 60 / **59**         | 48 / **37**           | 3.0 / **3.0**    |
+
+A smooth 30 pictures a second leaves 33 ms for each.
+
+**Memory does not grow.** After one round trip across the land the graphics chip held 90 shapes and 67
+pictures, and after four round trips still 90 and 67 (the Mist: 97 and 106). The game's own memory went
+from 15 to 18 MB on the first round and then stayed at 18 (the Mist: from 15 to 21).
+
+- **Freezes: a tie at best, not a win.** In three of the four rows the new land's longest one is 8 to
+  14 ms longer. The same walk measured again gave 39 instead of 53, and 59 instead of 73, so most of that
+  is chance. They are rare: 3 to 15 pictures of 2,646 took over 33 ms (the Mist: 3 to 76 of 3,196).
+- **The numbers move from run to run.** The second row was measured twice: 19.5 and 12.1 for the Mist,
+  13.8 and 10.4 for the new land. The new land was the lighter one every time.
+- **No piece ever came late**, even at twice walking pace.
+- **What was not measured:** a real phone. This machine has no graphics chip, so how fast one fills the
+  screen, how warm the phone gets and what the battery does are unknown. The number of things drawn
+  says it should be no worse than the Mist.
+
+## What walking there is like
+
+This comes from sending parties across it by the clock, steering it a little by touch, and looking at
+the pictures. Nobody has yet played it
+on a phone for an evening.
+
+| Measured on three lands               |                                            |
+| ------------------------------------- | ------------------------------------------ |
+| Corner to corner                      | 88 to 114 seconds, a few fights on the way |
+| Gate to Ashford / the Ring / the Keep | about 43 / 54 / 78 seconds                 |
+| From one place to the nearest three   | about 8 seconds, never over 13             |
+| Longest stretch with nothing in view  | 4 to 7 seconds                             |
+| Walking to every place once           | 11 minutes, without the fights             |
+
+**What is good:** the roads. They bend round woods and ruins, they fork, and a trail leaving the road
+makes you wonder. The four kinds of country are easy to tell apart.
+
+**What is dull, honestly:**
+
+- **Camps are all alike.** Thirty-six times a flag, a fire, some goblins and a chest.
+- **You cannot see far.** With the camera you chose, the screen ends about three seconds' walk ahead.
+  Nothing further can be seen, however tall it is. So there are no towers on the horizon, and an arrow
+  points to the nearest great place instead. It helps, but it is not the same.
+- **Walking back is the same walk again.**
+
+**What would help, most useful first:** more kinds of finds (section 3 of `TRIPS_NEXT.md`), the camera
+drawing back a little while nobody fights, resting places you can return to, then horses. Horses alone
+would make the land small again: at twice the pace it is 45 seconds across.
+
+## What it does to trips
+
+- **Food and time: almost nothing.** Crossing the land takes about 36 minutes of the game's clock, of a
+  trip of seven days.
+- **Crystals: far more.** Leading itself for half a day, a party killed 116 monsters and carried 825
+  crystals; in the Mist it was 57 and 450 (one run each). Left so, the larger land would upset prices and
+  the tax.
+- **The empty days would not go away by themselves.** After half a day about half of the monsters were
+  down, here as in the Mist. There are twice as many, but the party also meets them twice as fast.
+- **Danger: the way home is longer.** From the Mist's far edge it is half a minute; from here a minute
+  and a half, past camps that may have filled again. A wounded party far out is in real trouble, and the
+  dead stay dead.
+
+## What it would take to make it the real thing
+
+| Part                 | What it means                                                                                                               | Size                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Saving               | Today the whole land is written down at each save: 1.4 MB, ten times the Mist's. Only the number and what changed should be | Medium               |
+| Trips' rules         | Contracts, camps filling again, the walk home and the trip's page, on the new land; trips under way finish on the old one   | Medium               |
+| Phones without 3D    | They would need a flat picture of the land                                                                                  | Small                |
+| Things to find       | See above. The most work, and what makes it worth walking                                                                   | Large, no end        |
+| Models, per region   | 10 to 15 new ones to give each region its own face. The first can do with what we have                                      | Yours or a free pack |
+| Download, per region | Nothing for this one. With new models about 2 to 4 MB, going by the town's, fetched when somebody first goes there          | -                    |
+
+Before any new models, a reminder: the art and speed check in `ART_DIRECTION.md` (section 16) should
+be run first.
+
+## Decisions for you
+
+1. **Go on with it?** My suggestion: **yes, first on your own phone.** I would put it in a preview only
+   you open, and you walk it for ten minutes. If it stutters or gets hot, we stop there.
+2. **Even larger?** My suggestion: **no, keep this size.** Fill it before adding to it.
+3. **The camera while nobody fights:** as it is, or drawing back by about a quarter, so you see further
+   on the road? My suggestion: **try drawing back**, and judge it in the same preview.
+4. **Crystals:** as many as the monsters carry, or about as many a day as the Mist gives, spread over
+   the larger land? My suggestion: **as many as the Mist**, so prices and the tax still hold.
+5. **Getting about:** the map to tap is there. Next, resting places you have found and can go back to,
+   or horses? My suggestion: **resting places**; horses only if the land grows.
+6. **What comes first,** the finds or this land? My suggestion: **the finds**, on today's Mist, as they
+   carry over to this land.
