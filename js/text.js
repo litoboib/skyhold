@@ -71,20 +71,23 @@ export const TEXT = {
   // ---------- the fairy's tips (tip() in js/ui.js) ----------
   'tip.fighting': 'Your champions are fighting. Watch their health bars.',
   'tip.welcome':
-    'Welcome to Skyhold! Create your hero at The Inn, and two champions answer their call. Up to {max} champions enter the portal together.',
+    'Welcome to Skyhold! Tap Town to create your hero. Two champions join them, and the three of you fight as a party.',
   'tip.legend':
-    '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her in the Units tab.',
+    '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her under Champions.',
   'tip.shortHanded':
-    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or found a new town from The Inn.',
+    'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or start a new town at The Inn.',
   'tip.smallParty':
-    "Party 1 has {n} of {max} champions. You can still enter the portal, but it's harder short-handed. Add reserve champions from the Units tab.",
+    'Your party has {n} of {max} champions. You can still fight, but it is harder. Tap Champions to add someone from the reserve.',
   'tip.breakHeld':
     'Your champions held off the dungeon break. Clear the next level before the dungeon breaks again.',
   'tip.breakLost':
     'Oh no, monsters broke into town! Repair your damaged buildings and clear the next level before another break.',
   'tip.lost':
     'That was a tough fight. Upgrade the Forge or Barracks, or replay an easier level, then try again.',
-  'tip.firstFloor': 'Enter the dungeon portal, or plan a trip at the Explorers’ Guild.',
+  'tip.firstFloor':
+    'Time for your first fight. In town, tap Places, choose Dungeon portal, then “Enter the goblin town”.',
+  'tip.firstMap':
+    'Time for your first fight. In town, tap the Dungeon portal on the map, then “Enter the goblin town”.',
   'tip.hurry': 'Hurry! The dungeon breaks in {left}. Clear level {level} now.',
   'tip.wrecked':
     'Some buildings were wrecked and stopped working. Tap them on the map to repair them.',
@@ -98,7 +101,7 @@ export const TEXT = {
   'tip.build':
     'You have enough loot to build or upgrade a {building}. Tap an empty lot or a building in town.',
   'tip.came':
-    '{name} came through the portal and waits in your reserve. Meet them in the Units tab.',
+    '{name} came through the portal and waits in your reserve. Meet them under Champions.',
   'tip.portalBed':
     'The portal is ready to call another champion, but nobody would have a bed. Repair or improve the Budget Inn.',
   'tip.firstBuild': 'Win battles for wood, stone and crystals, then tap an empty plot to build.',
@@ -116,7 +119,7 @@ export const TEXT = {
   'lobby.update': 'New version ready',
   'lobby.updateTap': 'Tap to restart',
   'lobby.updateGoing': 'Restarting…',
-  'lobby.noChampions': 'No champions yet. Create your hero at The Inn first.',
+  'lobby.noChampions': 'No champions yet. Tap Town to create your hero first.',
   'lobby.formation': 'Marching formation',
   'lobby.frontLine': 'Front line · {names}',
   'lobby.front': 'Front',
@@ -135,7 +138,7 @@ export const TEXT = {
   'lobby.partyHow': 'Tap a card (or ⓘ) to see a champion; ⇄ swaps them for someone in reserve.',
   'tab.lobby': '‹ Lobby',
   'tab.town': 'Town',
-  'tab.units': 'Units',
+  'tab.units': 'Champions',
   'tab.store': 'Store',
 
   // ---------- settings (index.html, js/audio.js) ----------
@@ -254,7 +257,7 @@ export const TEXT = {
   'bld.chamber.reserve': 'In reserve: {n}',
   'bld.chamber.short':
     '⚠️ Too few champions to fill a party. You can still fight short-handed and wait for the portal, or let this town go.',
-  'bld.chamber.found': '🏚️ Found a new town',
+  'bld.chamber.found': '🏚️ Start a new town',
   'bld.guard': 'Town Hall · guard',
   'bld.guard.about': 'Post guards and build walls to protect the town from dungeon breaks.',
   'bld.guard.state':
@@ -290,11 +293,11 @@ export const TEXT = {
   'portal.mistPlan':
     'A party can also go through here into the Mist for days. Plan it at the Explorers’ Guild.',
   'portal.short':
-    '<b>Party 1 has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
+    '<b>Your party has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
   'portal.noHero': 'Create your hero and call your champions before you enter.',
-  'portal.empty': 'Party 1 is empty. Add champions from the Units tab.',
+  'portal.empty': 'Your party is empty. Add someone under Champions.',
   'portal.raid':
-    'Level {level} of 100: 🏚️ The goblin-held town. A goblin warband holds the ruined town beyond the portal, {n} districts deep with their warchief at the town hall. Free it district by district. Fallen champions never return.',
+    'Goblins hold the ruined town beyond the portal: {n} districts, and their warchief at the town hall. Whoever falls there never returns.',
   'portal.unknown':
     'Level {level} of 100: ❔ Unknown. No scout has returned from this floor. Its monsters, their numbers and any bosses are a mystery until your first attempt.',
   'portal.level':
@@ -316,7 +319,7 @@ export const TEXT = {
   'portal.growth': 'Champions gain a level each time they win on their next uncleared level.',
   'portal.breaks': 'Dungeon breaks in {left}',
   'portal.busy': 'Champions are fighting',
-  'portal.liberate': '🏚️ Liberate the town',
+  'portal.liberate': '🏚️ Enter the goblin town',
   'portal.enterUnknown': 'Enter the unknown',
   'portal.breakthrough': 'Attempt breakthrough',
   'portal.enter': 'Enter portal',
@@ -354,15 +357,15 @@ export const TEXT = {
   'units.tab.skills': 'Skills',
   'units.tab.gear': 'Gear',
   'units.tab.skins': 'Skins',
-  'units.party': 'Party 1 · main party',
+  'units.party': 'Your party',
   'units.empty': 'Empty',
   'units.reserve': 'Reserve',
   'units.noReserve': 'No reserve champions yet. Newcomers arrive at The Inn.',
   'units.yourHero': 'Your hero',
   'units.cancelSwap': 'Cancel swap',
-  'units.add': 'Add to Party 1',
-  'units.swapIn': 'Swap into Party 1',
-  'units.swapOut': 'Swap out of Party 1',
+  'units.add': 'Add to the party',
+  'units.swapIn': 'Swap into the party',
+  'units.swapOut': 'Swap out of the party',
   'units.back': '‹ Champions',
   'units.status': 'Status',
   'units.inParty': 'In the party',
@@ -450,7 +453,7 @@ export const TEXT = {
   'lost.many':
     'Your last champion is gone, and there was nothing left to call another. {n} champions died for this town, which reached dungeon level {level}.',
   'lost.past': 'Towns before this one: {n}. Deepest level ever reached: {deepest}.',
-  'lost.found': 'Found a new town',
+  'lost.found': 'Start a new town',
   'lost.empty': 'Nobody is left',
   'lost.empty.text':
     'The dead will not come back. The portal draws crystals out of the mist, and the days fly by until someone new comes through.',
@@ -474,7 +477,7 @@ export const TEXT = {
   'hero.yours': 'Your hero',
   'hero.create': 'Create your hero',
   'hero.introNew':
-    'Every town is founded by someone. Your hero is the champion you walk as in town and the one who leads the party underground. Two champions will answer their call.',
+    'Every town starts with a hero. Your hero is the champion you walk as in town and the one who leads the party underground. Two champions will answer their call.',
   'hero.introJoin':
     'Your town has no hero yet. Your hero is the champion you walk as in town and the one who leads the party underground.',
   // The appearance editor (js/atelier.js)
@@ -576,7 +579,7 @@ export const TEXT = {
   'hero.crest': 'Crest',
   'hero.colour': 'Colour',
   'hero.starts': 'Your hero starts at {star}★ with above-average potential.',
-  'hero.found': 'Found the town',
+  'hero.found': 'Start the town',
   'hero.raise': 'Raise this hero',
   'hero.later': 'Not now',
   'hero.why.name': 'Give your hero a name.',
@@ -1260,8 +1263,8 @@ export const TEXT = {
   'store.trade.none': 'There is nothing to sell, or nobody pays for more {goods} today.',
   'store.trade.bought': 'Bought {n} {goods}.',
   'store.trade.sold': 'Sold {n} {goods} for {pay} crystals.',
-  'store.note': 'Each skin works on every champion of its role. Equip skins from the Units tab.',
-  'store.bought': '{name} bought. Equip it from the Units tab.',
+  'store.note': 'Each skin works on every champion of its role. Equip skins under Champions.',
+  'store.bought': '{name} bought. Equip it under Champions.',
   'set.reset': 'Start over',
   'set.3d.off': '3D is off on this device: {why}. The town shows its map.',
   'set.3d.none': '3D is not available. The town shows its map.',

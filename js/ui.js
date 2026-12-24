@@ -357,7 +357,7 @@ function banner() {
 // The fairy's tip for right now (its wording is in js/text.js, under tip.).
 function tip() {
   if (UI.busy) return t('tip.fighting');
-  if (!S.started) return t('tip.welcome', { max: PARTY_MAX });
+  if (!S.started) return t('tip.welcome');
   if (S.legendNew) return t('tip.legend');
   if (S.portal?.came) return t('tip.came', { name: S.portal.came });
   if (S.evNew) return '💞 ' + S.evNew;
@@ -369,7 +369,8 @@ function tip() {
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
   if (S.trip) return t('trip.tip');
   if (S.last === 'loss') return t('tip.lost');
-  if (S.unlocked === 1 && !S.gear) return t('tip.firstFloor');
+  if (S.unlocked === 1 && !S.gear)
+    return t(townView() === 'walk' ? 'tip.firstFloor' : 'tip.firstMap');
   if (LIMIT - (worldNow() - S.clearedAt) < DAY)
     return t('tip.hurry', { left: left(), level: S.unlocked });
   if (S.plots.some(p => p && p.hp <= 0) || (S.lodge && S.lodge.hp <= 0)) return t('tip.wrecked');
