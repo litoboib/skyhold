@@ -222,13 +222,25 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       SQ.loaded++;
       sqLoadShow();
     };
+  // One model a frame: packing its pictures (js/squeeze3d.js) takes a moment, and many at once would
+  // hold the town's own picture up. (Out of sight a page has no frames: then a tenth of a second.)
+  let queue = Promise.resolve();
+  const turn = () =>
+    (queue = queue.then(
+      () =>
+        new Promise(ok => {
+          requestAnimationFrame(() => ok());
+          setTimeout(ok, 100);
+        }),
+    ));
   // The loading screen waits for each model, but not for ever: one that is late (a slow
   // connection) takes its grey shape's place whenever it comes.
   const fetchIn = (/** @type {string} */ name, /** @type {(g: any) => void} */ put) =>
     Promise.race([
       loader
         .loadAsync(/** @type {string} */ (townUrl(name)))
-        .then((/** @type {any} */ g) => {
+        .then(async (/** @type {any} */ g) => {
+          await turn();
           if (SQ.scene === scene) put(g);
         })
         .catch((/** @type {any} */ e) =>

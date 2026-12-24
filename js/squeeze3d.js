@@ -114,7 +114,7 @@ void main() {
   int most = 0;
   for (int k = 1; k < 4; k++) if (m[k][k] > m[most][most]) most = k;
   vec4 line = m[most];
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 3; i++) {
     line = m * line;
     line /= max(1e-6, max(max(abs(line.x), abs(line.y)), max(abs(line.z), abs(line.w))));
   }
@@ -129,8 +129,8 @@ void main() {
   int steps[16], best[16];
   float least = 1e12;
   int last = through ? 5 : 7;
-  // The nearest step for each dot, then the two colours that suit those steps best, and again.
-  for (int go = 0; go < 4; go++) {
+  // The nearest step for each dot, then the two colours that suit those steps best, and once again.
+  for (int go = 0; go < 2; go++) {
     a = floor(clamp(a, 0.0, 255.0) + 0.5);
     b = floor(clamp(b, 0.0, 255.0) + 0.5);
     vec4 d = b - a, X = vec4(0.0), Y = vec4(0.0);
