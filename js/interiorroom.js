@@ -23,6 +23,10 @@ const decorProp = d => {
   return { ...F, x: d.x, y: d.y, w: F.w * FURN_TILE, h: F.h * FURN_TILE, decor: d };
 };
 
+/** Whether walking up to a piece of furniture does or says anything: all else is only for looks. */
+export const propUse = (/** @type {any} */ q) =>
+  !!(q.say || q.act || q.rest || q.job || q.cook || q.decor);
+
 // Who is inside building `key` right now, and what they are there for.
 export function roomPeople(key) {
   const by = n => allC().find(c => c.name === n),

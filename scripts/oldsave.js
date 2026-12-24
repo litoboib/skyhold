@@ -29,7 +29,7 @@ async function saveFrom(browser, commit) {
     await page.goto(`http://127.0.0.1:${port}/index.html`);
     await page.waitForTimeout(800);
     // Older versions had no hero step: whatever this version asks for, answer it.
-    await page.click('text=Town', { timeout: 3000 }).catch(() => {});
+    await page.click('#town', { timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(300);
     if (await page.locator('#hname').count()) {
       await page.fill('#hname', 'Aria');
