@@ -14,7 +14,7 @@ import { ROOMTALK } from './life.js';
 import { SET } from './settings.js';
 import { clash, relV } from './relationships.js';
 import { heightAt } from './stonebridgeground.js';
-import { claim, fits } from './square3dplaces.js';
+import { SBP, claim, fits } from './square3dplaces.js';
 import { SQ } from './square3d.js';
 import { keeperOf } from './square3dkeepers.js';
 import { SQF } from './square3dfolk.js';
@@ -358,6 +358,8 @@ function callsYou() {
     h =>
       h.key !== TW.you &&
       h.d < CALLS.near &&
+      // (A shopkeeper only calls you in when there is a shop: built, and whole.)
+      (h.key.c || SBP.list.some(p => keeperOf(p.q) === h.key)) &&
       TW.t >= (called.get(h.key) || 0) &&
       !HEADS.said.some(s => s.key === h.key),
   );

@@ -484,6 +484,11 @@ of furniture, a chest or a door, it lights up with a blue ring and its name, and
 shows on the right to talk, enter, look or open (`js/nearby.js`; the keyboard's Enter uses the
 same search).
 
+In the 3D town, names stand over people's heads, with their post under them (`js/square3dtalk.js`).
+People speak in three ways: short lines over the heads of those close by; a small box low in the
+middle when someone calls to you (`callOut()` in `js/callbox.js`, which any 3D screen can use); and
+the conversation box once you press talk (`js/talkbox.js`).
+
 ### Playing with a keyboard
 
 On a computer, the town streets and building interiors are walked with the arrow keys or WASD;

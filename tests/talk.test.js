@@ -62,7 +62,7 @@ const clashes = page =>
       ],
       drawn = boxes.length;
     for (const e of document.querySelectorAll(
-      '.tk-box, .tk-acts, .callbox:not(.off), #tpan:not(.tk), .sqLens, .nbub, #tbar, #thud .hc',
+      '.tk-box, .tk-acts, .callbox:not(.off), #tpan:not(.tk), .sqLens, .nbub, #tbar, #thud .hud > *',
     )) {
       if (!e.checkVisibility({ visibilityProperty: true })) continue;
       const r = e.getBoundingClientRect();
@@ -159,6 +159,16 @@ module.exports = Object.fromEntries(
           document.querySelector('[data-ta="chat"]').click();
         });
         eq(await unusable(page), [], 'buttons at the largest text');
+        ok(
+          await page.evaluate(() => {
+            const a = document.querySelector('.tk-acts').getBoundingClientRect();
+            return [...document.querySelectorAll('#thud .hud > *')].every(e => {
+              const r = e.getBoundingClientRect();
+              return r.bottom <= a.top + 0.5 || r.right <= a.left;
+            });
+          }),
+          'the answers keep clear of the stores',
+        );
         eq(
           await page.evaluate(() => {
             const n = document.querySelector('#tkname'),
@@ -302,8 +312,20 @@ Object.assign(module.exports, {
         const p = SBP.list.find(p => p.q?.key === 0);
         sqStand(...p.door);
         SQ.look.set(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
+        // (No shop yet, no call.)
+        /** @type {any} */ (window).shops = SBP.list;
+        SBP.list = SBP.list.filter(p => p.q?.key !== 0);
         CALLS.next = 0;
       });
+      const quiet = await page.evaluate(async () => {
+        await new Promise(ok => setTimeout(ok, 1500));
+        const said = document.querySelector('.callbox')?.textContent || '';
+        callEnd();
+        SBP.list = /** @type {any} */ (window).shops;
+        CALLS.next = 0;
+        return !said.includes(t('sq.call.smith'));
+      });
+      ok(quiet, 'nobody calls you into a shop that is not there');
       await page.waitForFunction(() => calling(), null, { timeout: 30000 });
       const call = await page.evaluate(() => {
         const e = document.querySelector('.callbox');
