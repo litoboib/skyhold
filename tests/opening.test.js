@@ -258,7 +258,7 @@ module.exports = {
       await page.tap('.op-cast button:nth-child(1)');
       await tap(page, 'take');
       await page.waitForSelector('#opening [data-op=line]', { timeout: 60000 });
-      ok(await page.evaluate(() => crowdSize() > 4), 'a crowd');
+      await page.waitForFunction(() => crowdSize() > 4, null, { timeout: 60000 }); // a crowd
       await tap(page, 'line');
       await tap(page, 'gift');
       await tap(page, 'fight');

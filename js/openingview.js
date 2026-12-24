@@ -209,7 +209,9 @@ function paint(/** @type {string} */ step) {
     if (step !== 'after') streetAhead();
     crowdShow(step === 'after' ? 'none' : at.line === 0 ? 'cheer' : 'gift');
   } else crowdEnd();
-  const sig = JSON.stringify([step, at, v, stageReady()]);
+  // (The speaker's face is drawn from the 3D art, which may still be on its way.)
+  const portrait = v.who ? championFace(v.who) || '' : '';
+  const sig = JSON.stringify([step, at, v, stageReady(), !!portrait]);
   if (sig !== shown) {
     shown = sig;
     o.classList.toggle('town', !!v.town && crowdOver());
@@ -228,9 +230,7 @@ function paint(/** @type {string} */ step) {
             .map(c => `<img src="${flatFace(c, true)}" alt="">`)
             .join('')}</span></div>`
         : '';
-    const face = v.who
-      ? `<div class="op-face" aria-hidden="true">${championFace(v.who) || ''}</div>`
-      : '';
+    const face = v.who ? `<div class="op-face" aria-hidden="true">${portrait}</div>` : '';
     const say = qs(o, '.op-say');
     say.hidden = !!v.light;
     say.innerHTML = `${face}<div class="op-words">${v.name ? `<b>${v.name}</b>` : ''}<p>${v.words || ''}</p>${v.more ? `<small>${v.more}</small>` : ''}</div>${v.acts ? `<div class="op-acts">${v.acts}</div>` : ''}`;
@@ -248,7 +248,8 @@ function paint(/** @type {string} */ step) {
   place();
   // While the 3D art or the town is on its way, look again.
   clearTimeout(waiting);
-  if ((v.cast && t3Want() && !stageReady()) || v.light) waiting = window.setTimeout(look, 250);
+  if ((t3Want() && ((v.cast && !stageReady()) || (v.who && !portrait))) || v.light)
+    waiting = window.setTimeout(look, 250);
 }
 const look = () => void openingCheck();
 /** The figures' names and the taps on them; their drawn faces too where there is no 3D. */
