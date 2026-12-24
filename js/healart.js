@@ -1,4 +1,4 @@
-// Pictures of the healing spells for the skill circles, drawn as small SVGs in the style of the
+// Pictures of the healing spells for the skill circles and the Skills page, drawn as small SVGs in the style of the
 // gear's (js/itemart.js): one for each spell in HEAL_SKILLS (js/skills.js), told apart by shape as
 // much as by colour. Stand-ins until painted icons come: healPic() is the one place to swap them.
 import { fold, gem, p, shine, svgPic } from './itemart.js';

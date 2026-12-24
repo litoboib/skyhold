@@ -906,7 +906,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     left, armour and weapons to its right, then the bag or stash in a framed panel
                     with its tabs; the gear buttons and what tapping them does
   itemart.js        Pictures of every kind of gear, drawn as small SVGs (stand-ins for painted ones)
-  healart.js        Pictures of the healing spells for the skill circles, drawn the same way
+  healart.js        Pictures of the healing spells (skill circles, Skills page), drawn the same way
   fig3d.js          A champion's 3D figure on its own little stage: still pictures for the cards,
                     a live figure (turned with a finger) on their page
   inventory.js      Gear rules: drops, equipping, the bag and stash, potions
