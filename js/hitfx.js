@@ -28,6 +28,8 @@ const GLINT = { time: 0.13, most: 16 },
   SLAM = 0.9;
 /** @type {{ r: any, glints: any[], slams: any[] }} */
 const marks = { r: null, glints: [], slams: [] };
+// (A battle that is over is let go, with its map and all its monsters.)
+on('raid:close', () => Object.assign(marks, { r: null, glints: [], slams: [] }));
 // (A new battle starts with none of the last one's.)
 function mine() {
   if (marks.r !== R) Object.assign(marks, { r: R, glints: [], slams: [] });

@@ -44,6 +44,7 @@ import { townMoney, townPay } from './money.js';
 import { portalWaits } from './portal.js';
 import { jailLeft, prisoners } from './jail.js';
 import { days } from './taxview.js';
+import { facesAhead } from './raidparty.js';
 
 // What was on screen at the last draw: which screen, and which champion's page.
 let screen = '';
@@ -488,6 +489,7 @@ export function draw() {
   freshTop();
   scrollBack();
   heroCheck();
+  facesAhead();
 }
 
 export function relicLine() {

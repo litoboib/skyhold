@@ -872,7 +872,6 @@ module.exports = {
             raidHud();
             return eye
               .takeRecords()
-              .filter(m => m.type !== 'attributes' || m.attributeName === 'hidden')
               .map(m => m.type + ' ' + (m.target.id || m.target.className || m.target.nodeName));
           };
         eye.observe(byId('raid'), {
