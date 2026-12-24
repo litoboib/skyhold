@@ -24,6 +24,7 @@ import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
 import { UI } from './dom.js';
 import { squeeze, SQUEEZE } from './squeeze3d.js';
+import { standsStill } from './shade3d.js';
 import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsight.js';
 
 // Where a town model is downloaded from: the installable app lists its copies (with the
@@ -191,6 +192,9 @@ export function sqBuild() {
     stone,
   );
   front.position.y = T.height / 2;
+  // The ground last of all that is solid, the highest first: what stands on it hides much of it, and
+  // the chip then never paints the dots behind (before the line round whom you talk to, at 1).
+  [top, square, ground].forEach((o, i) => (o.renderOrder = 0.5 + i / 10));
   scene.add(ground, square, top, front);
   for (const b of [T.from, T.to]) {
     const len = R - T.edge,
@@ -281,8 +285,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
     keepers = KEEPERS.filter(k => townUrl(k.model) && byKind[k.at]);
   SQ.loading = names.length + keepers.length + fixtures.length;
   SQ.loaded = SQ.near = SQ.nearLoaded = 0;
-  sqLoadShow();
-  if (!SQ.loading) return;
+  if (!SQ.loading) return sqLoadShow();
   const loader = new THREE.GLTFLoader();
   loader.setMeshoptDecoder(THREE.MeshoptDecoder);
   // Pictures through image elements, as for the champions' models (js/town3d.js).
@@ -368,6 +371,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         o.matrix.copy(placeMatrix(m));
         o.matrixWorldNeedsUpdate = true;
         scene.add(o);
+        standsStill(o);
         registerPlace(o, name);
         nightAdd(o, name);
         placed.push(o);
@@ -388,6 +392,7 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
       }
     });
   for (const k of keepers) fetchIn(k.model, g => sqKeeper(k, g, byKind[k.at][0]));
+  sqLoadShow(); // (how many it waits for is known only now)
 }
 // The loading screen: shown until every model near your champion has come (or been given up on).
 export function sqLoadShow() {

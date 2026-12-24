@@ -245,7 +245,7 @@ function archer(g, dazed) {
   let far = rdist(g, foe);
   while (far < A.far && dWalk(g.x + Math.cos(a) * (far + 10), g.y + Math.sin(a) * (far + 10)))
     far += 10;
-  // Those who keep clear of red circles (stepOut, Dodge) see the line as a row of small ones.
+  // Those who keep clear of red circles (stepOut, a dash) see the line as a row of small ones.
   const from = R.t,
     end = R.t + A.time,
     line = {},
@@ -282,8 +282,9 @@ function loose(g) {
   R.fx.push({ k: 'arrow', x: l.x, y: l.y, ...to, t: 0.18, n: 3 });
   if (!R.auto) emit('sound', 'loosed');
   for (const u of [...raidAlive(), ...R.clones])
-    if (!u.dead && onLine(l, u)) {
+    // (Whoever is dashing: where they are going to, as in js/raidfight.js.)
+    if (!u.dead && onLine(l, u.dash || u)) {
       R.shotDown = (R.shotDown || 0) + 1;
-      raidHurtUnit(u, g.atk * A.blow * weak * chanted(g), g);
+      raidHurtUnit(u, g.atk * A.blow * weak * chanted(g), g, 'slam');
     }
 }

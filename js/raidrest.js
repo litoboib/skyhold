@@ -52,6 +52,6 @@ export function restStep() {
   }
   if (awake()) raidToast(t('raid.rest.noise'));
   else if (!restSecs()) raidToast(t('raid.rest.done'));
-  else if (canRest() && !R.dest && !R.units.some(u => u.order)) return;
+  else if (canRest() && !R.dest && !R.units.some(u => u.order || u.dash)) return;
   R.rest = false;
 }

@@ -1,0 +1,412 @@
+/* The party in a battle (js/raidparty.js): the champion you play large at the top left, their bars on the right of their portrait, the others small below. (The files in css/ load in the order index.html lists them.) */
+:root {
+  /* The pictures the frame and the bars are made of. Another picture is put in here and nowhere
+     else: docs/looks/PORTRAIT_FRAME.md has the sizes. */
+  --pic-frame: url('../assets/hud/portrait-frame.svg');
+  --pic-casing: url('../assets/hud/bar-casing.svg');
+  --pic-health: url('../assets/hud/fill-health.svg');
+  --pic-mana: url('../assets/hud/fill-mana.svg');
+
+  /* The large place: the frame, the health bar's length, and where both end (--rhead across,
+     --rheadh down). The strip along the top and what is under it start there (css/battle.css). */
+  --pframe: 80px;
+  --pbar: clamp(136px, 23vw, 190px);
+  --rhead: calc(var(--pframe) + var(--pbar) + 14px);
+  --rheadh: calc(var(--pframe) + 5px + 3px * var(--ts, 1));
+}
+@media (min-height: 461px) {
+  :root {
+    --pframe: 100px;
+  }
+}
+#raid .rwrap {
+  --runder: calc(14px + var(--rtoph, 34px)); /* under the strip along the top */
+  --rcol: 58px; /* right of the small portraits down the left edge */
+  --rcrowd: 194px; /* right of the rows beside them, when there are many */
+}
+@media (min-height: 461px) {
+  #raid .rwrap {
+    --rcol: 64px;
+    --rcrowd: 240px;
+  }
+}
+.rparty {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--rhead);
+  height: var(--rheadh);
+  z-index: 2; /* over the Mist's fog */
+  pointer-events: none; /* (only the champions themselves take taps) */
+  /* A small one's place, a finger wide. */
+  --tw: 44px;
+  --th: 45px;
+  --face: 32px;
+}
+.rparty.few {
+  --tw: 50px;
+  --th: 56px;
+  --face: 40px;
+}
+@media (min-height: 461px) {
+  .rparty,
+  .rparty.few {
+    --tw: 54px;
+    --th: 62px;
+    --face: 46px;
+  }
+}
+.rpm {
+  position: absolute;
+  left: calc(5px + var(--col, 0) * (var(--tw) + 3px));
+  top: calc(var(--rheadh) + var(--row, 0) * var(--th));
+  width: var(--tw);
+  height: calc(var(--th) - 1px);
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rpm .por {
+  width: var(--face);
+  height: var(--face);
+  margin: auto;
+  transform-origin: 0 0; /* (it glides from corner to corner: js/raidparty.js) */
+  box-shadow:
+    0 0 0 1px #0a0705,
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.rpm .pfc[data-close='yes'] {
+  background: 50% 50% / 112% auto no-repeat;
+}
+.rpm .pob {
+  right: -5px;
+  bottom: -1px;
+  width: 15px;
+  height: 15px;
+}
+.rpm .pst,
+.rpm .rnm,
+.rpm b,
+.rpm .rcast > b,
+.rpm .rfed > b {
+  display: none;
+}
+.rpm .phot b,
+.rpm .pail b {
+  display: block;
+}
+.rpm .phot b:empty,
+.rpm .pail b:empty {
+  display: none;
+}
+.rpm.dead {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+.rpm.lead .por::before {
+  content: '👣';
+  position: absolute;
+  z-index: 2;
+  left: -5px;
+  bottom: -4px;
+  font-size: calc(11px * var(--ts, 1));
+}
+/* The bars: a dark trough (.rbo), the filling in it, which slides out to the left as it empties,
+   and behind the health a pale strip that follows a moment later: what was just lost. */
+.rhp,
+.rmp,
+.rcast,
+.rfed {
+  position: relative;
+  display: block;
+  width: calc(100% - 4px);
+  height: 5px;
+  margin: 1px auto 0;
+}
+.rmp {
+  height: 4px;
+}
+.rcast,
+.rfed {
+  height: 3px;
+}
+.rbo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #160d0a;
+  box-shadow: 0 0 0 1px #050302;
+}
+.rbo > i {
+  position: absolute;
+  inset: 0;
+}
+.rbf {
+  background: 0 0 / 100% 100% no-repeat;
+  transition: transform 0.12s linear;
+}
+.rbt {
+  background: #f3cfa6;
+  transition: transform 0.45s ease-out 0.35s;
+}
+.rhp .rbf {
+  background-image: var(--pic-health);
+}
+.rmp .rbf {
+  background-image: var(--pic-mana);
+}
+.rcast .rbf {
+  background: linear-gradient(#ffe9a0, #d99a2b);
+}
+.rfed .rbf {
+  background: linear-gradient(#e9b56a, #8d5a23);
+}
+.noanim .rbo > i {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rbo > i {
+    transition: none;
+  }
+}
+/* ---------- The large place ---------- */
+.rpm.main {
+  --hbar: calc(18px + 7px * var(--ts, 1)); /* the casings' heights */
+  --mbar: calc(8px + 12px * var(--ts, 1));
+  left: 4px;
+  top: 4px;
+  width: calc(var(--rhead) - 10px);
+  height: calc(var(--rheadh) - 6px);
+}
+/* The frame's picture is a square with a round hole three quarters as wide: the face fills it and
+   reaches a little under the rim. */
+.rpm.main .por {
+  position: absolute;
+  left: calc(var(--pframe) * 0.115);
+  top: calc(var(--pframe) * 0.115);
+  width: calc(var(--pframe) * 0.77);
+  height: calc(var(--pframe) * 0.77);
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+.rpm.main .por::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--pframe) * -0.115);
+  background: var(--pic-frame) 50% / 100% 100% no-repeat;
+  pointer-events: none;
+}
+/* Whom you play: a warm glow behind the frame. */
+.rpm.main.sel .por {
+  box-shadow:
+    0 0 0 calc(var(--pframe) * 0.08) rgba(255, 190, 80, 0.5),
+    0 0 calc(var(--pframe) * 0.22) calc(var(--pframe) * 0.08) rgba(255, 176, 66, 0.55);
+}
+.rpm.main .pob {
+  z-index: 1;
+  right: calc(var(--pframe) * -0.08);
+  bottom: calc(var(--pframe) * -0.04);
+  width: 21px;
+  height: 21px;
+  font-size: calc(11px * var(--ts, 1));
+}
+.rpm.main.lead .por::before {
+  left: calc(var(--pframe) * -0.08);
+  bottom: calc(var(--pframe) * -0.06);
+  font-size: calc(13px * var(--ts, 1));
+}
+/* Their stars lie on the frame's lower rim. */
+.rpm.main .pst {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  width: var(--pframe);
+  top: calc(var(--pframe) - 13px * var(--ts, 1));
+  margin: 0;
+  text-align: center;
+  text-shadow:
+    0 0 3px #000,
+    0 0 2px #000,
+    0 1px 2px #000;
+}
+.rpm.main .rnm,
+.rpm.main .rhp,
+.rpm.main .rmp,
+.rpm.main .rcast,
+.rpm.main .rfed {
+  margin: 0 0 0 calc(var(--pframe) + 2px);
+}
+.rpm.main .rnm {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 4px 1px;
+  white-space: nowrap;
+  line-height: 1.15;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 2px #000;
+}
+.rpm.main .rnm b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffe2a0;
+  font:
+    400 calc(14px * var(--ts, 1)) / 1.15 'MedievalSharp',
+    Georgia,
+    serif;
+}
+.rpm.main .rnm em {
+  flex: none;
+  color: #d8c8ab;
+  font-style: normal;
+  font-size: calc(11px * var(--ts, 1));
+}
+.rpm.main .rhp {
+  width: var(--pbar);
+  height: var(--hbar);
+}
+.rpm.main .rmp {
+  width: calc(var(--pbar) - 50px);
+  height: var(--mbar);
+}
+/* The casing round a bar is one picture, cut in nine: its ends keep their shape and only the
+   middle stretches. The trough is its opening: a sixth of the height in from above and below, a
+   third of the height from the ends. */
+.rpm.main :is(.rhp, .rmp)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0 solid transparent;
+  border-width: calc(var(--case) / 4) calc(var(--case) * 2 / 3);
+  border-image: var(--pic-casing) 24 64 fill stretch;
+  pointer-events: none;
+}
+.rpm.main .rhp {
+  --case: var(--hbar);
+}
+.rpm.main .rmp {
+  --case: var(--mbar);
+}
+.rpm.main :is(.rhp, .rmp) .rbo {
+  inset: calc(var(--case) / 6) calc(var(--case) / 3);
+  box-shadow: none;
+}
+.rpm.main :is(.rhp, .rmp) > b {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: #fff4e2;
+  font-size: calc(12px * var(--ts, 1));
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px #000,
+    0 0 3px #000,
+    0 1px 1px #000;
+}
+.rpm.main .rmp > b {
+  font-size: calc(11px * var(--ts, 1));
+}
+/* Casting and hunger: two thin lines under the mana. */
+.rpm.main .rcast,
+.rpm.main .rfed {
+  width: calc(var(--pbar) - 62px);
+  height: 4px;
+  margin-top: 2px;
+  margin-left: calc(var(--pframe) + 8px);
+}
+.rpm.main .rfed::before {
+  content: '🍞';
+  position: absolute;
+  left: -12px;
+  top: -5px;
+  font-size: 10px;
+  line-height: 14px;
+}
+/* Badges on a portrait: on the right, heal-over-time spells at work (outlined green, their icon
+   from ICONS.buffs); on the left, ailments such as a bleed (outlined red, ICONS.debuffs or
+   ICONS.curses). A count shows when there are several. */
+.phot,
+.pail {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  background: radial-gradient(circle, #1e5a32 0%, #0d2a17 75%);
+  border: 1px solid #c8ffd9;
+  box-shadow: 0 0 6px rgba(125, 255, 168, 0.8);
+  animation: phot 1s ease-in-out infinite alternate;
+}
+.pail {
+  right: auto;
+  left: 0;
+  background: radial-gradient(circle, #5a1e1e 0%, #2a0d0d 75%);
+  border-color: #ff8a8a;
+  box-shadow: 0 0 6px rgba(255, 70, 70, 0.85);
+  animation-name: pail;
+}
+.phot img,
+.pail img {
+  width: 18px;
+  height: 20px;
+  pointer-events: none;
+}
+.phot b,
+.pail b {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  font-size: calc(11px * var(--ts, 1));
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    0 0 2px #000,
+    0 0 2px #000;
+}
+.phot b:empty,
+.pail b:empty {
+  display: none;
+}
+.phot.ending,
+.pail.ending {
+  animation: phot-end 0.35s steps(2, jump-none) infinite;
+}
+@keyframes phot-end {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.15;
+  }
+}
+@keyframes phot {
+  to {
+    box-shadow: 0 0 1px rgba(125, 255, 168, 0.3);
+  }
+}
+@keyframes pail {
+  to {
+    box-shadow: 0 0 1px rgba(255, 70, 70, 0.3);
+  }
+}
+/* On the large one they stand at the end of the mana bar, under the health. */
+.rpm.main :is(.phot, .pail) {
+  top: calc(16px * var(--ts, 1) + var(--hbar) + 2px);
+  right: 2px;
+}
+.rpm.main .pail {
+  left: auto;
+  right: 27px;
+}

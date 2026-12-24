@@ -60,6 +60,7 @@ module.exports = {
     'aim.js',
     'raidrest.js',
     'raidfight.js',
+    'dash.js',
     'raidorders.js',
     'raidskills.js',
     'relationships.js',

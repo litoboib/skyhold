@@ -8,9 +8,6 @@ const VERSION = '@@VERSION@@',
   ASSETS = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png'].map(
     f => new URL(f, SCOPE).href,
   ),
-  // The packed 3D art. The game cannot do without it, so it is kept with the page of its version. Its
-  // name carries a fingerprint of its content: one that an older version kept is as good as new.
-  ART = new URL('@@ART@@', SCOPE).href,
   // Models kept as files of their own (scripts/packs.mjs). Their names carry a fingerprint of
   // their content, so a kept copy never goes stale: they live in a store of their own that
   // outlasts game updates (an unchanged model is not downloaded again), and models the current
@@ -40,16 +37,21 @@ async function prunePacks() {
   const c = await caches.open(PACK_CACHE);
   await Promise.all((await c.keys()).filter(r => !PACKS.includes(r.url)).map(r => c.delete(r)));
 }
-// The 3D art, kept by any version or else from the website.
+// The packed 3D art, kept by any version or else from the website. The game cannot do without it, so
+// it is kept with the page of its version. Its name carries a fingerprint of its content: one that an
+// older version kept is as good as new.
 const art = async (/** @type {string} */ url) => (await caches.match(url)) || fetch(url);
-// Whether all of a page is here: its own text, and the 3D art it names in its first line.
-async function whole(/** @type {Response} */ r) {
+// Checks that all of a page is here: its own text, and the 3D art it names in its first line. The
+// art goes into the store given.
+async function whole(/** @type {Response} */ r, /** @type {Cache | undefined} */ c) {
   const page = await r.clone().blob(),
     name = /SKYHOLD_ART = '([\w.]+)'/.exec(await page.slice(0, 500).text());
   if (!name) return;
-  const file = await art(new URL(name[1], SCOPE).href);
+  const url = new URL(name[1], SCOPE).href,
+    file = await art(url);
   if (!file.ok) throw new Error('status ' + file.status);
-  await file.blob();
+  if (c) await c.put(url, file);
+  else await file.blob();
 }
 async function pack(req, url) {
   const c = await caches.open(PACK_CACHE),
@@ -72,13 +74,12 @@ self.addEventListener('install', e => {
         Promise.all([
           c.addAll(ASSETS.map(u => new Request(u, { cache: 'no-cache' }))),
           // By the address the app opens at, which is the one the browser holds it under.
-          fetch(SCOPE, { cache: 'no-cache' }).then(r => {
+          // (The art is the one this page names, not the one this helper was built with: just after
+          // an update the website may still hand out the old helper with the new page.)
+          fetch(SCOPE, { cache: 'no-cache' }).then(async r => {
             if (!r.ok) throw new Error('status ' + r.status);
+            await whole(r, c);
             return c.put(PAGE, r);
-          }),
-          art(ART).then(r => {
-            if (!r.ok) throw new Error('status ' + r.status);
-            return c.put(ART, r);
           }),
         ]),
       )

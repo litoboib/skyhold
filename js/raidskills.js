@@ -135,6 +135,25 @@ export function raidDps(u, aggro, only) {
   }
   return false;
 }
+// Seconds from a spell's cast until it hurts: just before its bolt (0.25 seconds in the air) is there.
+const SPELL_LANDS = 0.2;
+// The spells whose bolts have now reached their monsters do their work (called every battle step).
+export function raidLand() {
+  const due = (R.landing || []).filter(l => l.at <= R.t);
+  if (!due.length) return;
+  R.landing = R.landing.filter(l => l.at > R.t);
+  for (const { u, g, dmg, dot, slow, breaks, mark } of due) {
+    // (The mark on the ground shows even where every monster dodged.)
+    if (mark) R.fx.push({ k: 'ring', x: g.x, y: g.y, t: 0.45, as: 'spell', ...mark });
+    else if (!g.dead) {
+      raidHurtGob(g, dmg, u, '');
+      if (g.dead) continue;
+      if (dot) g.dots = (g.dots || []).concat(dot);
+      if (slow) g.slow = Math.max(g.slow, slow);
+      if (breaks) breakCast(g);
+    }
+  }
+}
 // A mage casts the strongest ready spell from their elemental path that fits the fight.
 export function raidMage(u, aggro, only) {
   if (u.scd > 0) return false;
@@ -144,11 +163,17 @@ export function raidMage(u, aggro, only) {
   const ready = magePath(u.c)
     .filter(sp => sp.known && (!only || sp.n === only) && (u.hcd[sp.n] || 0) <= 0 && u.mp >= sp.mp)
     .reverse();
-  // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own.
-  const hit = (g, p) => {
-    if (!raidShotLands(u, g)) return false;
-    raidHurtGob(g, Math.max(1, u.atk * p * em(g) * RAID.heroDmg), u, 'crit');
-    return true;
+  // Spells can miss like any ranged shot (raidShotLands): each monster dodges on its own. One that
+  // does not is hurt as the bolt reaches it (raidLand); more: what else the spell leaves on it.
+  const hit = (g, p, more = {}) => {
+    if (raidShotLands(u, g))
+      (R.landing ||= []).push({
+        at: R.t + SPELL_LANDS,
+        u,
+        g,
+        dmg: Math.max(1, u.atk * p * em(g) * RAID.heroDmg),
+        ...more,
+      });
   };
   const col = RELEM[el] || '#fff';
   for (const sp of ready) {
@@ -168,18 +193,17 @@ export function raidMage(u, aggro, only) {
     if (sp.type === 'dot') {
       if (!force && (g.dots || []).some(d => d.id === sp.n)) continue;
       // A dodged spell leaves no burn behind.
-      if (hit(g, 1))
-        g.dots = (g.dots || []).concat({
+      hit(g, 1, {
+        dot: {
           id: sp.n,
           amt: u.atk * sp.pow * em(g) * RAID.heroDmg,
           left: sp.dur,
           next: 1,
           from: u,
-        });
-    } else if (sp.type === 'volley' || sp.type === 'slow') {
-      group.forEach(o => {
-        if (hit(o, sp.pow) && sp.type === 'slow') o.slow = Math.max(o.slow, sp.dur);
+        },
       });
+    } else if (sp.type === 'volley' || sp.type === 'slow') {
+      group.forEach(o => hit(o, sp.pow, sp.type === 'slow' ? { slow: sp.dur } : {}));
     } else if (sp.type === 'chain') {
       const hitList = [g];
       let cur = g;
@@ -194,18 +218,13 @@ export function raidMage(u, aggro, only) {
         R.fx.push({ k: 'bolt', x: cur.x, y: cur.y, x2: nx.x, y2: nx.y, t: 0.25, col });
         cur = nx;
       }
-      hitList.forEach(o => hit(o, sp.pow) && sp.breaks && breakCast(o));
+      hitList.forEach(o => hit(o, sp.pow, { breaks: sp.breaks }));
     } else continue;
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col });
-    R.fx.push({
-      k: 'ring',
-      x: g.x,
-      y: g.y,
-      r: Math.max(20, sp.range || 20),
-      t: 0.45,
-      col,
-      as: 'spell',
-      el,
+    (R.landing ||= []).push({
+      at: R.t + SPELL_LANDS,
+      g,
+      mark: { r: Math.max(20, sp.range || 20), col, el },
     });
     u.mp -= sp.mp;
     u.hcd[sp.n] = sp.cd;

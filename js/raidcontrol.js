@@ -216,7 +216,7 @@ export function raidSelHud() {
           .slice(RAID.wheel)
           .map(a => skill(a, ''))
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
-    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitNearest')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${circles}${item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
+    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitTip')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${circles}${item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
   // A monster is casting close by: what breaks it stands out, if it is ready.
   const caster = castingNear(u, R.gobs.filter(delveShown), RAID.bash.seek);

@@ -16,9 +16,10 @@ import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
+import { DASH, dashFree } from './dash.js';
 import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
-import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
+import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
 import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
 import {
   heldFast,
@@ -174,9 +175,9 @@ export const raidAilMul = (u, eff) =>
     1,
   );
 // kind 'ail': health lost to an ailment (a bleed...), which armor, walls and wards do not lessen
-// and no friend can step in front of.
+// and no friend can step in front of. Kind 'slam': a red circle, which alone reaches a dashing one.
 export function raidHurtUnit(u, d, from, kind) {
-  if (u.dead) return;
+  if (u.dead || (u.dash && !kind)) return;
   u.calm = 0; // in combat (see raidStep)
   if (kind === 'ail') d = Math.max(1, Math.round(d));
   else
@@ -369,52 +370,26 @@ export function raidShotLands(u, g) {
   R.txt.push({ x: g.x, y: g.y - 14, s: t('raid.miss'), col: '#b8c0cc', t: 0.8 });
   return false;
 }
-// A warning locks onto a point. Moving out works even without the dodge button.
+// A warning locks onto a point. Moving out works even without a dash (js/dash.js).
+const warnCircle = () => raidToast(t('raid.circle'));
 export function dangerZones() {
   return R.gobs.filter(g => !g.dead && g.windup).concat(lineZones());
 }
-export function dodgeTarget() {
-  const threats = dangerZones();
-  const atRisk = u => threats.some(g => rdist(u, g.windup) < g.windup.radius);
-  const alive = raidAlive();
-  return (
-    (R.sel && !R.sel.dead && R.sel) ||
-    alive.find(atRisk) ||
-    alive.find(u => u === R.lead) ||
-    alive[0]
-  );
-}
-export function raidDodge() {
-  if (!R || R.over || !R.ex || R.auto || !R.speed) return;
-  const u = dodgeTarget();
-  if (!u || R.t < u.readyStep) return;
-  const zones = dangerZones();
-  const source =
-    zones.find(g => rdist(u, g.windup) < g.windup.radius) || raidNearestGob(u, raidAggro());
-  if (!source) return raidToast('No threat nearby');
-  const a = Math.atan2(u.y - source.y, u.x - source.x);
-  for (const offset of [0, 1, -1, 1.57, -1.57, 2, -2, Math.PI]) {
-    const p = { x: u.x + 65 * Math.cos(a + offset), y: u.y + 65 * Math.sin(a + offset) };
-    if (
-      p.x < 18 ||
-      p.x > R.map.w - 18 ||
-      p.y < 18 ||
-      p.y > R.map.h - 18 ||
-      !dWalk(p.x, p.y, true) ||
-      !dClear(u, p) ||
-      zones.some(g => rdist(p, g.windup) < g.windup.radius)
-    )
-      continue;
-    u.dash = { ...p, end: R.t + 0.23 };
-    u.evadeUntil = Math.max(R.t + 0.23, ...zones.map(g => g.windup.end));
-    u.readyStep = R.t + 4;
+/** Champion u dashes to the first of these spots they can reach (none: nothing happens). Unless the
+ * player steers them, they then stay out of the red circles there are until those have gone off.
+ * @param {any} u @param {{ x: number, y: number }[]} spots */
+export function raidDash(u, spots, steered = false) {
+  for (const p of spots) {
+    if (!dashFree(u, p)) continue;
+    u.dash = { ...p, end: R.t + DASH.time };
+    u.evadeUntil = Math.max(u.dash.end, ...(steered ? [] : dangerZones().map(g => g.windup.end)));
+    u.readyStep = R.t + DASH.wait;
     u.order = null;
     u.cast = null;
     if (u === R.lead) R.dest = null;
     emit('sound', 'dodge');
     return;
   }
-  raidToast('No room to dodge');
 }
 // One attack from champion u against monster g.
 export function raidStrike(u, g) {
@@ -514,6 +489,7 @@ export function raidStep(dt) {
     tickCamp(R, dt);
     tripMind(R, dt);
   }
+  raidLand();
   let aggro = raidAggro(),
     kills = R.killed;
   const fighting = aggro.length > 0,
@@ -623,7 +599,7 @@ export function raidStep(dt) {
       if (i >= 0) raidUseItem(u, i);
     }
     if (u.dash) {
-      if (raidMoveTo(u, u.dash.x, u.dash.y, 390, dt) || R.t >= u.dash.end) {
+      if (raidMoveTo(u, u.dash.x, u.dash.y, DASH.speed, dt) || R.t >= u.dash.end) {
         u.dash = null;
         u.home = { x: u.x, y: u.y };
       }
@@ -830,8 +806,10 @@ export function raidStep(dt) {
         g.cd = g.mcd || R.mcd;
         emit('fx', 'slam', zone.x, zone.y, zone.radius);
         const ail = g.boss && kindOf(g).inflict;
-        for (const u of alive)
-          if (!u.dead && rdist(u, zone) < zone.radius && dClear(g, u)) {
+        for (const u of alive) {
+          // (Whoever is dashing: where they are going to.)
+          const at = u.dash || u;
+          if (!u.dead && rdist(at, zone) < zone.radius && dClear(g, at)) {
             raidHurtUnit(
               u,
               g.atk *
@@ -840,10 +818,12 @@ export function raidStep(dt) {
                 chanted(g) *
                 (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
               g,
+              'slam',
             );
             // A boss strikes only this way, so its bleed or chill comes with it.
             if (ail && !u.dead && rand() < ail[1]) raidAfflict(u, g, ail[0]);
           }
+        }
       }
       return;
     }
@@ -893,7 +873,7 @@ export function raidStep(dt) {
       };
       g.warned = true;
       if (!R.auto) {
-        raidToast('Leave the red circle or tap Dodge');
+        warnCircle();
         emit('sound', 'warn');
       }
     } else if (g.cd <= 0) {
@@ -914,7 +894,7 @@ export function raidStep(dt) {
         g,
       );
       // Some monsters' hits leave an ailment (a dire wolf's bite may make them bleed).
-      if (K.inflict && !t.dead && rand() < K.inflict[1]) raidAfflict(t, g, K.inflict[0]);
+      if (K.inflict && !t.dead && !t.dash && rand() < K.inflict[1]) raidAfflict(t, g, K.inflict[0]);
       g.cd = ((g.mcd || R.mcd) * (g.boss ? 1.3 : 1)) / slow;
       if (!g.rng) R.fx.push({ k: 'claw', x: t.x, y: t.y, t: 0.15 });
     }

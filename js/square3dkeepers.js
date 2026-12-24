@@ -1,9 +1,12 @@
 // The shopkeepers of Stonebridge: who stands in which building, and how they greet your champion.
 
+import { t } from './text.js';
+import { WORKS } from './buildings.js';
+import { S } from './core.js';
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { heightAt } from './stonebridgeground.js';
-import { shadeBody } from './shade3d.js';
+import { bodySeen, shadeBody, sleeps } from './shade3d.js';
 import { placeMatrix } from './square3dplaces.js';
 import { SQ } from './square3d.js';
 import { squeeze } from './squeeze3d.js';
@@ -13,9 +16,10 @@ import { squeeze } from './squeeze3d.js';
 // half-depth: 0, 0 is its middle, 0, 1 its front edge), the animation they stand with and the one
 // they greet with when your champion comes within greet units; their post (title), what they say
 // when you talk to them (line) and what they call out as you pass (says), by their keys in
-// js/text.js. name: a personal name's key, once the owner has chosen one.
+// js/text.js; busy: line when their building has workers, forge: both when it is the Forge. name: a personal name's key, once the owner has chosen one.
 /** @type {{ model: string, brightness?: number, at: string, spot: number[], idle: string,
- *   hello: string, greet: number, name?: string, title: string, line: string, says: string }[]} */
+ *   hello: string, greet: number, name?: string, title: string, line: string, says: string, busy?: string,
+ *   forge?: { line: string, says: string } }[]} */
 export const KEEPERS = [
   {
     model: 'npc-guild-master',
@@ -36,6 +40,8 @@ export const KEEPERS = [
     title: 'sq.title.smith',
     line: 'sq.keeper.smith',
     says: 'sq.call.smith',
+    busy: 'sq.keeper.smith.busy',
+    forge: { line: 'sq.keeper.smith.forge', says: 'sq.call.smith.forge' },
     at: 'blacksmith',
     spot: [-0.3, 0.72],
     idle: 'idle',
@@ -96,7 +102,20 @@ export function sqKeeper(
       if (act.hello) act.hello.fadeOut(0.3);
     });
   }
-  SQ.keepers.push({ k, holder, mixer, act, near: false });
+  const p = { k, holder, mixer, act, near: false, seen: true, late: 0 };
+  sleeps(holder, () => !p.seen);
+  SQ.keepers.push(p);
+}
+/**
+ * A shopkeeper's words (line or says) in place q. The smith stands in whichever of the smithy and
+ * the Forge has the building (OWN in js/stonebridgespots.js), and only a smithy makes gear.
+ * @param {typeof KEEPERS[number]} k @param {'line' | 'says'} what @param {any} q
+ */
+export function keeperWords(k, what, q) {
+  const p = q?.p,
+    busy = what === 'line' && p?.w?.length ? k.busy : '',
+    key = (p?.k === 'forge' && k.forge?.[what]) || busy || k[what];
+  return t(key, { ...WORKS.gear, now: Math.round(100 * WORKS.forge * (S.b?.forge || 0)) });
 }
 /** The shopkeeper who speaks for place q (js/townwalk.js): one standing in its building, if it is whole. */
 export const keeperOf = (/** @type {any} */ q) =>
@@ -111,6 +130,11 @@ export function sqKeepers(/** @type {number} */ dt) {
       p.act.idle.fadeOut(0.3);
     }
     p.near = near;
-    if (SET.anim !== false) p.mixer.update(dt);
+    // (Out of view they keep still, and catch up on coming into it; a greeting always plays.)
+    p.seen = near || bodySeen(p.holder);
+    p.late += dt;
+    if (!p.seen) continue;
+    if (SET.anim !== false) p.mixer.update(p.late);
+    p.late = 0;
   }
 }

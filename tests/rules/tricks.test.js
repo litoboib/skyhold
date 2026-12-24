@@ -340,6 +340,9 @@ module.exports = {
             Object.assign(third, { mp: 150, scd: 0, hcd: {}, cast: null });
             put(third, 450, 1960);
             const why = raidCast(third, id, undefined, undefined, at);
+            // (A spell hurts as its bolt lands.)
+            R.t += 0.3;
+            raidLand();
             return [why === '', 150 - third.mp, ...[near, a, b, far].map(g => g.hp < 1e6)];
           };
           const spot = { x: 575, y: 1805 };
