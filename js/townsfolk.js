@@ -309,15 +309,10 @@ function stride(/** @type {Folk} */ m, /** @type {number} */ dt) {
   m.path.shift();
   return !m.path.length;
 }
-// Footsteps, voices nearby, birds by day and crickets by night.
+// Voices nearby, birds by day and crickets by night.
 function sounds(/** @type {number} */ dt) {
   const you = TW.you,
     w = wxNow();
-  if (you.mv && (you.step = (you.step || 0) - dt) <= 0) {
-    const wet = ['rain', 'storm'].includes(w.k);
-    emit('sound', (wet ? 'wet' : w.k === 'snow' ? 'snow' : 'stone') + 'Step');
-    you.step = 0.26;
-  }
   if ((TW.ambient = (TW.ambient ?? 3) - dt) > 0) return;
   const near = TW.men.some(
     (/** @type {Folk} */ m) => m !== you && Math.hypot(m.x - you.x, m.z - you.z) < FOLK.near,
