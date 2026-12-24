@@ -116,7 +116,18 @@ function fitAll() {
   const rows = load(),
     src = fs.readFileSync(RULE, 'utf8'),
     limit = k => +src.match(new RegExp(`${k}: ([\\d.]+),`))[1],
-    fits = Object.fromEntries(FARS.map(f => [f, fit(rows.filter(r => r.far === f && r.i < 1000))]));
+    // One set of weights for all three distances, each with its own start: every trip counts.
+    near = far => FARS.slice(0, 2).map(f => Number(f === far)),
+    all = fit(
+      rows.filter(r => r.i < 1000).map(r => ({ ...r, signs: [...r.signs, ...near(r.far)] })),
+    ),
+    fits = Object.fromEntries(
+      FARS.map((f, i) => {
+        const w = all.slice(0, -2);
+        w[0] = Math.round((w[0] + (all[w.length + i] || 0)) * 1000) / 1000;
+        return [f, w];
+      }),
+    );
   const word = r => {
     const n = r.signs.reduce((s, x, j) => s + x * fits[r.far][j], 0),
       p = 1 / (1 + Math.exp(-n));
