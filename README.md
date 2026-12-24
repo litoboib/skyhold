@@ -717,7 +717,7 @@ and outfits joined on one skeleton (only the base body's head and hands are kept
 triangles; in the game they are `q-<name>` (figures) and `q-<clip>` (animations).
 `art/quaternius-props` holds the room furniture (beds, tables, benches, anvils, barrels, crates,
 bookcases...), made by `scripts/props3d.mjs` from the props pack, about 400 triangles each; in the
-game they are `p:<piece>`, placed by `i3Kit` in `js/inside3d.js`, which fits each piece to the
+game they are `p:<piece>`, placed by `i3Kit` in `js/inside3dparts.js`, which fits each piece to the
 space the furniture takes up. Furniture with no fitting piece is still drawn from simple shapes.
 
 New art has folders waiting, each with a README on what belongs there and how many triangles a
@@ -986,7 +986,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, wolves, the party's rings
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
-  inside3d.js       Building interiors in 3D, part 1: the room, furniture from shapes
+  inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
+  inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture
+  inside3dpieces.js Building interiors in 3D, what each piece of furniture looks like
   inside3dframe.js  Building interiors in 3D, part 2: camera, each frame, taps
   ui.js             Screen switching, lobby, fairy tips, draw()
   text.js           The game's wording (tips, Settings, building panels, Units, trips): t('key') looks a line up

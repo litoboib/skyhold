@@ -113,6 +113,8 @@ import * as m_delve3d from './delve3d.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_delve3dfig from './delve3dfig.js';
 import * as m_delve3dframe from './delve3dframe.js';
+import * as m_inside3dparts from './inside3dparts.js';
+import * as m_inside3dpieces from './inside3dpieces.js';
 import * as m_inside3d from './inside3d.js';
 import * as m_inside3dframe from './inside3dframe.js';
 import * as m_hero from './hero.js';
@@ -244,6 +246,8 @@ for (const m of [
   m_delve3dpaint,
   m_delve3dfig,
   m_delve3dframe,
+  m_inside3dparts,
+  m_inside3dpieces,
   m_inside3d,
   m_inside3dframe,
   m_hero,
