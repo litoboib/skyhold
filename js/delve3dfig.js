@@ -278,6 +278,14 @@ function d3Rest(f) {
   });
   f.still = f.g.userData.still = true;
 }
+// How dark a fallen monster is: 0 as in life, 1 at its darkest. (Beasts lie with their pale bellies
+// up: a little darker than the rest.)
+function d3Dim(f, to) {
+  const deep = f.wolf ? 0.8 : 0.55,
+    k = (1 - deep * to) / (1 - deep * (f.dim ?? 0));
+  f.dim = to;
+  f.mats.forEach(m => m.color?.multiplyScalar(k));
+}
 // In the Mist the fallen may return: they move again.
 function d3Rise(f) {
   f.g.traverse(x => {
@@ -372,11 +380,10 @@ function d3Pose(o, f, dt, gdt) {
       m.emissive.setRGB(k * 0.42, k * 0.16 + c * 0.022, k * 0.1 + c * 0.06),
   );
   // A fallen monster darkens where it lies, so that the living stand out.
-  if (f.mon && o.dead && (f.dim ?? 0) < 1) {
-    const was = f.dim ?? 0;
-    f.dim = fxOn() ? Math.min(1, was + gdt / 1.2) : 1;
-    f.mats.forEach(m => m.color?.multiplyScalar((1 - 0.55 * f.dim) / (1 - 0.55 * was)));
-  }
+  // (In the Mist one may stand again, in its own colours.)
+  if (f.dim && !o.dead) d3Dim(f, 0);
+  if (f.mon && o.dead && (f.dim ?? 0) < 1)
+    d3Dim(f, fxOn() ? Math.min(1, (f.dim ?? 0) + gdt / 1.2) : 1);
   if (f.wolf) {
     const down = d3BeastMove(o, f, moved * T3S, dt, gdt);
     if (down && Math.abs(d) < 0.001 && d3Settled(o)) d3Rest(f);

@@ -356,7 +356,7 @@ export const MONSTER = {
     draw: 'wolf',
     look: {
       wolf: 1,
-      beast: { bulk: 0.88, ruff: 0, brush: 0.55, snout: 1.1, thorns: '#5d6b2c', back: '#3d3a1e' },
+      beast: { bulk: 0.88, ruff: 0, brush: 0.55, snout: 1.1, thorns: '#5d6b2c', back: '#23260f' },
     },
     col: '#ae784f',
     hp: 0.78,

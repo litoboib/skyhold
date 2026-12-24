@@ -433,7 +433,16 @@ export function d3Beast(look, c, boss) {
   g.castShadow = true;
   g.userData.mats = [mat];
   // (was: how it was last drawn; the rest moves on from one frame to the next)
-  g.userData.beast = { was: [], trot: 0, run: 0, low: 0, fall: 0, side: 1, glow: null };
+  g.userData.beast = {
+    was: [],
+    trot: 0,
+    run: 0,
+    low: 0,
+    fall: 0,
+    side: 1,
+    glow: null,
+    horned: !!look.antlers,
+  };
   // Embers glow in its coat for as long as it lives.
   if (look.ember) g.userData.beast.glow = new THREE.Color(look.ember).multiplyScalar(0.012);
   return g;
@@ -530,14 +539,20 @@ function pose(g, b, bite, hurt) {
   turn(
     NECK,
     0.24 * b.low * up - 0.4 * open + 0.4 * snap - 0.25 * hurt - 0.05 * run * Math.sin(b.trot * 2),
-    -0.3 * b.side * b.fall + 0.25 * hurt,
+    -0.16 * b.side * b.fall + 0.25 * hurt,
   );
-  turn(HEAD, -0.12 * b.low * up - 0.15 * open + 0.1 * snap, -0.1 * b.side * b.fall, 0.2 * hurt);
+  turn(
+    HEAD,
+    -0.12 * b.low * up - 0.15 * open + 0.1 * snap,
+    -0.05 * b.side * b.fall,
+    // (antlers lie on the ground, not in it)
+    0.2 * hurt - (b.horned ? 0.7 : 0) * b.side * b.fall,
+  );
   turn(JAW, 0.75 * open + 0.25 * b.fall + 0.08 * run);
   turn(
     TAIL,
     -0.45 * run + 0.3 * b.low * up - 0.3 * leap,
-    0.12 * step * run + 0.45 * b.side * b.fall,
+    0.12 * step * run + 0.2 * b.side * b.fall,
   );
   LEGS.forEach((l, i) => {
     // Diagonal pairs: the left fore leg goes with the right hind leg.
