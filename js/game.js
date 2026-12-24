@@ -79,6 +79,7 @@ import * as m_raidskills from './raidskills.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillsfx from './classskillsfx.js';
+import * as m_classpick from './classpick.js';
 import * as m_classskills from './classskills.js';
 import * as m_supportskills from './supportskills.js';
 import * as m_raidcasts from './raidcasts.js';
@@ -253,6 +254,7 @@ for (const m of [
   m_relearn,
   m_classskillart,
   m_classskillsfx,
+  m_classpick,
   m_classskills,
   m_supportskills,
   m_raidcasts,

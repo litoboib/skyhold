@@ -47,6 +47,84 @@ const phone = {
 };
 /** @type {Record<string, any>} */
 module.exports = {};
+for (const [width, height] of [
+  [640, 360],
+  [840, 640],
+])
+  module.exports[`hold and slide sends Blink where the thumb says, at ${width}x${height}`] = () =>
+    withPage({ ...phone, viewport: { width, height } }, async page => {
+      await lead(page, 'Mage', ['blink']);
+      await page.evaluate(() => (R.speed = 0));
+      const b = page.locator('#rwheel [data-ra="d:blink"]');
+      await b.scrollIntoViewIfNeeded();
+      const box = /** @type {any} */ (await b.boundingBox()),
+        cdp = await page.context().newCDPSession(page),
+        x = box.x + box.width / 2,
+        y = box.y + box.height / 2,
+        send = (/** @type {any} */ type, /** @type {number[][]} */ ...at) =>
+          cdp.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: at.map(([x, y]) => ({ x, y })),
+          }),
+        from = await page.evaluate(() => [R.lead.x, R.lead.y]);
+      await send('touchStart', [x, y]);
+      await page.waitForFunction(() => R.pv?.ring.look?.(null));
+      await send('touchMove', [x - 20, y]);
+      await send('touchMove', [x - 60, y]);
+      await page.waitForFunction(() => R.pv?.off?.x < -40);
+      // (What the ground shows as the thumb lifts is where they land.)
+      const shown = await page.evaluate(() => {
+        const { off, ring } = R.pv,
+          p = ring.look({ x: R.lead.x + off.x, y: R.lead.y + off.y }).at;
+        return [p.x, p.y];
+      });
+      await send('touchEnd');
+      const at = await page.evaluate(() => [R.lead.x, R.lead.y]);
+      ok(at[0] < from[0] - 20, `to the left: ${from} to ${at}`);
+      ok(Math.hypot(at[0] - shown[0], at[1] - shown[1]) < 1, `as shown: ${shown}, not ${at}`);
+    });
+module.exports[
+  'a button without the mana for it says how much it takes; Raise rests with nobody fallen'
+] = () =>
+  withPage(phone, async page => {
+    await lead(page, 'Necromancer', ['raise', 'withertouch']);
+    const look = (/** @type {number} */ mp, /** @type {boolean} */ dead) =>
+      page.evaluate(
+        ([mp, dead]) => {
+          R.speed = 0;
+          Object.assign(R.lead, { mp, scd: 0, hcd: {} });
+          R.gobs[2].dead = dead;
+          raidHud(true);
+          return ['raise', 'withertouch'].map(id => {
+            const b = /** @type {any} */ (document.querySelector(`[data-ra="d:${id}"]`)),
+              em = b.querySelector('em');
+            return [
+              b.classList.contains('off'),
+              b.classList.contains('dry'),
+              em.textContent,
+              em.scrollWidth <= em.clientWidth + 1,
+            ];
+          });
+        },
+        [mp, dead],
+      );
+    const need = await page.evaluate(() => [35, 25].map(n => t('raid.needs', { n })));
+    eq(
+      await look(0, true),
+      need.map(s => [true, true, s, true]),
+      'no mana',
+    );
+    eq(
+      await look(100, true),
+      need.map(() => [false, false, '', true]),
+      'ready',
+    );
+    eq(
+      (await look(100, false)).map(b => b[0]),
+      [true, false],
+      'nobody to raise',
+    );
+  });
 for (const [cls, skills] of Object.entries({
   Brawler: ['charge', 'grit', 'whirl'],
   Assassin: ['finish', 'bleed'],

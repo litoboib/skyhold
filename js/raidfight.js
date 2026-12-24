@@ -223,7 +223,7 @@ export function raidFall(u, say) {
 // Monster w has noticed the party: it wakes with its own pack, and any sleeping monster standing
 // within RAID.packCall of one of them joins in. The rest of the room sleeps on, so a careful
 // party can pull one pack at a time. (Bosses and dungeon-break waves wake their whole camp.)
-function raidWake(w) {
+export function raidWake(w) {
   const woke = [],
     wake = g => {
       if (g.dead || g.aggro || R.t < g.spawnAt) return;
