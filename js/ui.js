@@ -360,6 +360,9 @@ function banner() {
 // The fairy's tip for right now (its wording is in js/text.js, under tip.).
 function tip() {
   if (UI.busy) return t('tip.fighting');
+  const opens = S.opening?.step;
+  if (opens && opens !== 'bells' && opens !== 'wait')
+    return t(opens === 'after' || opens === 'more' ? 'tip.openingAfter' : 'tip.opening');
   if (!S.started) return t('tip.welcome');
   if (S.legendNew) return t('tip.legend');
   if (S.portal?.came) return t('tip.came', { name: S.portal.came });
@@ -384,6 +387,7 @@ function tip() {
   if (S.report && S.report !== heroLostText())
     return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
   if (S.trip) return t('trip.tip');
+  if (opens === 'wait') return t('tip.openingWait', { n: S.opening?.wins || 1 });
   if (S.last === 'loss') return t(S.unlocked > 1 ? 'tip.lost' : 'tip.lostFirst');
   if (S.unlocked === 1 && !S.gear)
     return t(townView() === 'walk' ? 'tip.firstFloor' : 'tip.firstMap');

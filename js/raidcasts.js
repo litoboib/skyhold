@@ -37,6 +37,8 @@ export const byHand = u =>
 export const castsAlone = u => !u.manual && (SET.lead === 'self' || !byHand(u));
 /** Tells the player something new, once ever on this phone: id: its line in text.js. */
 export function teach(id) {
+  // (The opening's street has its own lessons, one at a time: js/openingstreet.js.)
+  if (R.mode === 'street') return;
   if (R.auto || R.mist?.auto || SET.taught?.[id]) return;
   // (One lesson at a time, and none over a red circle's warning or the news that the leader fell:
   // it waits for its next chance.)
@@ -56,6 +58,12 @@ function lessonStep() {
   R.telling = null;
   if (R.t >= l.read) return;
   SET.taught = { ...SET.taught, [l.id]: undefined };
+  saveSet();
+}
+/** The player has just learned this another way: teach() need not say it. */
+export function taught(id) {
+  if (SET.taught?.[id]) return;
+  SET.taught = { ...SET.taught, [id]: 1 };
   saveSet();
 }
 /** Once in every step of a battle. */
