@@ -366,6 +366,10 @@
     linear-gradient(#0b0908, #15100c 55%, #0a0807);
   color: #f3e7d3;
 }
+/* What lies under the page cannot be reached, by finger or keyboard. */
+#game:has(> #stashv:not([hidden])) :is(.tabs, #reset) {
+  visibility: hidden;
+}
 .dollv .mnote {
   color: #c9b89c;
 }
@@ -404,9 +408,8 @@
   overflow-wrap: anywhere;
   font-family: 'MedievalSharp', Georgia, serif;
   font-weight: 400;
-  letter-spacing: 0.03em;
   color: #eadbbd;
-  font-size: min(19px * var(--ts, 1), 98cqi / var(--w, 1));
+  font-size: min(19px * var(--ts, 1), 84cqi / var(--w, 1)); /* (wider letters than --w is for) */
 }
 .dname small {
   color: #d9a657;
