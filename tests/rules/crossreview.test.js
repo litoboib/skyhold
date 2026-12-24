@@ -54,4 +54,18 @@ module.exports = {
       });
       eq(r, [true, false, false], 'raised; standing again; not hidden as one who got up');
     }),
+  'champions of the same class do not all trade a skill for the same one': () =>
+    withGame({ seed: 'dice' }, async game => {
+      const r = await game.evaluate(() => {
+        const names = 'Aldric Berwyn Cassia Dorian Elowen Fenris Garine Hadrian Isolde Jorah';
+        const s = {
+          champs: names
+            .split(' ')
+            .map(name => ({ name, role: 'damage', cls: 'Archer', dskills: ['bleed', 'whirl'] })),
+        };
+        relearn(s);
+        return s.champs.map(c => c.dskills.join());
+      });
+      ok(new Set(r).size > 4, 'by chance: ' + r.join(' '));
+    }),
 };

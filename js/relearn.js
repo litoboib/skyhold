@@ -20,7 +20,9 @@ export function relearnOne(c) {
   if (c.role !== 'damage' || !c.cls || !Array.isArray(c.dskills)) return [];
   const own = skillsOf(c.cls),
     known = c.dskills.filter((/** @type {string} */ id) => own.includes(id)),
-    dice = seededRng([...(c.name + c.dskills)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7)),
+    dice = seededRng(
+      [...(c.name + c.dskills)].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) | 0, 7),
+    ),
     /** @type {{ n: string, was: string, now: string }[]} */
     told = [];
   c.dskills = c.dskills.flatMap((/** @type {string} */ id) => {
