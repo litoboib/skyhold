@@ -470,6 +470,34 @@
 .rres h2 {
   margin: 0 0 6px;
 }
+/* Before a town's defense: a slim bar under the top bar, so that the champions stay in sight. */
+.rres.brief:not([hidden]) {
+  top: calc(26px + 20px * var(--ts, 1));
+  left: 8px;
+  right: 8px;
+  transform: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 10px;
+  font-size: calc(13px * var(--ts, 1));
+  line-height: 1.3;
+}
+.rres.brief > div {
+  flex: 1;
+}
+.rres.brief p {
+  margin: 0;
+}
+.rres.brief #rgo {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+.rwrap:has(> .rres.brief:not([hidden])) .rwheel {
+  display: none; /* no skills before it starts */
+}
 .rcast {
   display: block;
   height: 3px;

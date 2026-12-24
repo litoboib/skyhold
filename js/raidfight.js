@@ -611,6 +611,8 @@ export function raidStep(dt) {
     }
     if (!u.order && u.evadeUntil > R.t) return;
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
+    // A long heal begun with no monster awake goes on to its end like any other.
+    if (R.ex && !R.auto && !fighting && raidCastTick(u, Infinity, dt)) return;
     // Exploring: the party goes only where you send it (js/delve.js).
     if (R.ex && !R.auto && delveUnit(u, aggro, alive, fighting, dt)) return;
     const side = ((idx % 3) - 1) * 34;
