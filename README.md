@@ -38,8 +38,8 @@ files on any website with https (free hosts such as Netlify or Cloudflare Pages 
 the phone, and choose **Add to Home Screen** (Safari's Share menu, or Chrome's menu). Updates reach
 players by themselves the next time they open it online. A game left open asks the website as well,
 each time the player comes back to it and every half hour, and downloads a new version in the
-background. The start screen then says **New version ready** and restarts with a tap: never by
-itself, and never during a battle or a trip into the Mist (`js/newest.js`).
+background. The start screen then says **New version ready** (a dot on the **‹ Lobby** tab leads
+there) and restarts with a tap: never by itself, and never during a battle or a trip into the Mist (`js/newest.js`).
 
 The repository does this itself: `.github/workflows/site.yml` builds the game and puts `dist/app`
 on GitHub Pages each time main changes, at https://litoboib.github.io/skyhold/. It needs the

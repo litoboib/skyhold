@@ -94,9 +94,11 @@ export function onlyNewest() {
 // start screen offers to restart into it. The game never restarts by itself.
 const AGAIN = 30 * 60000; // between two questions while the game stays in view (ms)
 let ready = false;
-/** Shows the offer, or hides it: never in a battle, nor while a party is out on a trip. */
+/** Shows the offer, or hides it: never in a battle, nor while a party is out on a trip. The dot
+ * on the Lobby tab leads a player in the town to it. */
 export function offerNewest() {
-  byId('lnew').hidden = !ready || UI.busy || !!trip() || saveProblem === 'newer';
+  byId('lnew').hidden = byId('tldot').hidden =
+    !ready || UI.busy || !!trip() || saveProblem === 'newer';
 }
 /** A newer version is on the phone, ready to open. */
 export function newestReady() {

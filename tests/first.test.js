@@ -581,6 +581,36 @@ module.exports = {
           }
       eq(bad, {}, 'what it lies over');
     }),
+  'in the town, a dot on the Lobby tab leads to the new version on the start screen': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        S.heroAsked = true;
+        SET.town = 'map';
+        draw();
+      });
+      ok(!(await page.isVisible('#tldot')), 'nothing new, no dot');
+      await page.evaluate(() => newestReady());
+      for (const ts of [1, 1.3])
+        for (const size of [LARGE, SMALL]) {
+          await page.setViewportSize(size);
+          const seen = await page.evaluate(ts => {
+            SET.ts = ts;
+            applyTextSize();
+            const dot = byId('tldot').getBoundingClientRect(),
+              words = document.createRange();
+            words.selectNodeContents(document.querySelector('#tl span'));
+            return [
+              document.elementFromPoint(dot.left + dot.width / 2, dot.top + dot.height / 2)?.id,
+              dot.left >= 0 && dot.top >= 0,
+              [...words.getClientRects()].every(r => r.right <= dot.left || r.top >= dot.bottom),
+            ];
+          }, ts);
+          eq(seen, ['tldot', true, true], `drawn, clear of the word: ${size.width}, text ${ts}`);
+        }
+      await page.tap('#tl');
+      ok(await page.isVisible('#lnew'), 'the offer');
+    }),
   'the installed app asks for a new version when you come back to it, and every half hour in view':
     () =>
       withPage(
@@ -629,7 +659,8 @@ module.exports = {
         page.evaluate(() => {
           UI.view = 'lobby';
           draw();
-          return !byId('lnew').hidden;
+          const shown = !byId('lnew').hidden;
+          return shown === !byId('tldot').hidden ? shown : 'the dot says otherwise';
         });
       await page.evaluate(() => {
         window.same = true;
