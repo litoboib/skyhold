@@ -236,9 +236,15 @@ Actions tab.
 reports each month of town life: crystals in and out, moods, the tax, the jail and what was built when
 (`node scripts/townlife.js 6 S5` for 6 towns of one case). Its head says what it leaves out.
 
-`npm run balance` plays dungeon level 1 many times with a standard party at 1★, 2★ and 3★ and
-reports wins, deaths, time and how much was cleared (`npm run balance -- 40 1:1 1:3` for 40 runs each of
-level 1 at 1★ and at 3★). Run it after changing monsters or battle numbers.
+`npm run balance` plays dungeon level 1 many times and reports wins, deaths, time and how much was
+cleared, for two kinds of player (`scripts/balanceplayer.js`). The computer lets a standard party
+march on by itself, at 1★, 2★ and 3★. A person leads a 1★ party as a player would, with each class in
+turn as the third champion: they rest between packs, leave red circles, use the leader's skills when
+it makes sense and break casts, all a little late. The `careless` rows are the same person not looking out for
+circles and casts, so the gap between the two shows what looking out is worth. `npm run balance -- 40 1:1 1:3`
+plays 40 battles each of level 1 at 1★ and at 3★, `npm run balance -- 200 1:1:Mage:person` 200 of one row.
+Run it after changing monsters or battle numbers; 20 battles leave about 10 points to luck, so judge
+a change by several hundred.
 Its dice are seeded, so a change in the numbers comes from a change in the game. GitHub runs
 `npm run balance -- --check` with the other checks: it puts a table of wins, deaths and battle length in
 the run's summary, comparing with `scripts/balance.json`, and warns (without failing) when a level
@@ -336,7 +342,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
 **`js/monsters.js`**: what lives in the dungeon (the rules are in `js/raid.js`, `js/raidfight.js` and
 `js/combat.js`)
 
-- `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, hobgoblin,
+- `MONSTER`: every monster kind (goblin, kobold, goblin archer, goblin shaman, powder goblin, hobgoblin,
   goblin knight, dire wolf, zombie, ghoul, ogre, banshee, trolls, gnolls, lizardfolk,
   golems, demons...): health, attack, armor, speed and attack rate next to its family's,
   attack range for archers and casters, size, colour and 3D look (`beast`: how a wolf, hound or
@@ -430,6 +436,22 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - Monsters sleep until the party comes into sight of them, and closed doors keep a room's
   monsters from noticing you. When a fight breaks out on the march, the party halts.
 - Tap a monster and the whole party turns on it.
+- **The leader's skills are yours**: the champion you lead attacks by themselves and drinks their own
+  potion, but casts nothing until you tap a skill. The others go on alone, and a new leader waits in
+  turn. Settings turn it back ("Leader uses skills: By themselves"). In a battle on auto, a defense
+  where nobody is picked and a trip left to itself, everyone casts.
+- **Red circles** (captains and bosses): 1.25 seconds, then a blow worth about two and a half
+  ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
+  others step out by themselves, a little late, so a slow one is sometimes caught.
+- **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
+  tank's fourth skill), Shadow Step and Spark break it if they land in time; their buttons pulse
+  while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
+- **The goblin shaman** chants, and then the goblins round it hit 30% harder for 8 seconds: break
+  the chant or kill it first. **The powder goblin** lights its keg, runs at you and bursts after 3
+  seconds, on goblins too: shoot it early or lead it into its friends. No monster heals another.
+- **Rest**: after a fight a button shows the seconds until everyone is full. Tap it and the party sits
+  down; a monster waking, a step or a second tap has them up. It changes nothing about how fast they mend.
+- Each of these is taught in one line, once, when it first happens.
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
@@ -983,6 +1005,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   dash.js           Rules: dashing out of harm's way, how far and where to
+  raidcasts.js      Rules: whose skills wait for the player, stepping out of red circles, casts and breaking
+                    them, Shield Bash, and the goblins with a trick (shaman, powder goblin)
+  raidrest.js       Rules: resting after a fight, how long it takes and what ends it
+  castmarks.js      How casts, dazes, a chant's fury and the powder goblin's keg look
+  restview.js       The Rest button, and champions sitting down
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps

@@ -145,7 +145,16 @@ function refill(r) {
     if (!g.dead || g.boss || g.elite) continue;
     g.downAt ??= r.t;
     if (r.t - g.downAt < wait || !lonely(g.hx, g.hy)) continue;
-    Object.assign(g, { dead: false, hp: g.max, x: g.hx, y: g.hy, tgt: null, windup: null });
+    Object.assign(g, {
+      dead: false,
+      hp: g.max,
+      x: g.hx,
+      y: g.hy,
+      tgt: null,
+      windup: null,
+      cast: null,
+      daze: 0,
+    });
     Object.assign(g, { aggro: false, hunting: false, returning: false, taunt: 0, slow: 0 });
     Object.assign(g, { weak: 0, dots: [], hitT: 0 });
     g.crystals = carried(r, g);
