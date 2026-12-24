@@ -315,6 +315,14 @@ function streetWash(scene, radius) {
       g.restore();
     }
     for (const [x, z] of ROWS) stain(x, z, 2.9, 2.9, '#1d1a1890');
+    // The wear starts softly at the square's paving: cut off there, it drew a hard dark edge.
+    const soft = SB.square + 3.5,
+      fade = g.createRadialGradient(0, 0, SB.square, 0, 0, soft);
+    fade.addColorStop(0, '#000');
+    fade.addColorStop(1, 'transparent');
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = fade;
+    g.fillRect(-soft, -soft, 2 * soft, 2 * soft);
   });
   const T = TERRACE,
     rad = Math.PI / 180,
@@ -608,9 +616,6 @@ function squareLife(scene, hemi, sun) {
         plant(px, pz, 0.53, 0.31);
       }
     }
-    if (name === 'tree-square')
-      for (let i = 0; i < 8; i++)
-        plant(x + Math.cos((i * tau) / 8) * 0.96, z + Math.sin((i * tau) / 8) * 0.96, 0.18, 0.48);
   }
   for (const list of [pots, bands]) {
     const mesh = solid(THREE.mergeGeometries(list), lambert(list === pots ? 0x79442a : 0xc2995b));
@@ -780,7 +785,8 @@ function sqBuild() {
       cobbles(R * 2, 0xbdbbb6),
       false,
     ),
-    stone = lambert(0x8b867c);
+    // As dark as the stone wall that stands before it: paler, it showed through every gap.
+    stone = lambert(0x45433f);
   top.rotation.x = -Math.PI / 2;
   top.position.y = T.height + 0.01;
   stone.side = THREE.DoubleSide;
