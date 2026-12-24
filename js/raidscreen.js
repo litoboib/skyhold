@@ -10,6 +10,7 @@ import { bed, exhausted } from './camping.js';
 import { raidCamp, raidStep, raidToast } from './raidfight.js';
 import {
   raidHide,
+  raidMark,
   raidPickAlly,
   raidSay,
   raidSelHud,
@@ -384,7 +385,7 @@ export function raidHud(full) {
   const camp = g('rcamp'),
     m = R.mist;
   raidHide(camp, !m);
-  g('raid').dataset.weather = m?.weather || 'Clear';
+  raidMark(g('raid'), 'data-weather', m?.weather || 'Clear');
   g('raid').classList.toggle('weatherPaused', !R.speed || R.over);
   g('raid').classList.toggle('mistNight', !!m && nightAt(R));
   g('raid').classList.toggle('litCamp', !!m && !!(m.lantern || m.sleepUntil));
@@ -396,14 +397,14 @@ export function raidHud(full) {
         : t('raid.mist.camp', { n: m.kits || 0 }),
     );
     camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits && !bed(R));
-    camp.title = t('raid.mist.campTip', { n: TRIP.sleep });
+    raidMark(camp, 'title', t('raid.mist.campTip', { n: TRIP.sleep }));
     camp.classList.toggle('on', !!m.sleepUntil);
   }
   const auto = g('rauto');
   raidHide(auto, !m);
   if (m) {
     raidSay(auto, t(m.auto ? 'trip.auto' : 'trip.byHand'));
-    auto.title = t('trip.autoTip');
+    raidMark(auto, 'title', t('trip.autoTip'));
     auto.disabled = R.over;
     auto.classList.toggle('on', !!m.auto);
     auto.setAttribute('aria-pressed', String(!!m.auto));
@@ -422,7 +423,7 @@ export function raidHud(full) {
             : 'raid.retreat',
     ),
   );
-  g('rret').title = m ? t('trip.toTownTip') : '';
+  raidMark(g('rret'), 'title', m ? t('trip.toTownTip') : '');
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
   dashHud();
@@ -536,9 +537,9 @@ function packHud() {
   if (!button.hidden) {
     const { weight, capacity, heavy } = loadInfo(R);
     raidSay(button, `🎒 ${weight}/${capacity}`);
-    button.title = t(heavy ? 'packui.heavy' : 'packui.title');
+    raidMark(button, 'title', t(heavy ? 'packui.heavy' : 'packui.title'));
     button.classList.toggle('heavy', heavy);
   }
   packDraw();
-  button.setAttribute('aria-expanded', String(packIsOpen()));
+  raidMark(button, 'aria-expanded', String(packIsOpen()));
 }

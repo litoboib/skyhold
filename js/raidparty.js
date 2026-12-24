@@ -15,6 +15,7 @@ import { R } from './raid.js';
 import { raidHide, raidSay, raidWheelUnit } from './raidcontrol.js';
 import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
 import { t3Want } from './town3d.js';
+import { trip } from './trip.js';
 
 const PARTY = {
   column: 4, // small portraits down the left edge; more stand to the right of these
@@ -61,9 +62,12 @@ export function partyFresh() {
 // Whether champion c shows their 3D figure's face, not a picture of their own (js/hero.js).
 const drawnAs = (/** @type {Champion | undefined} */ c) =>
   !!c && !portrait(c, true).includes('<img');
-/** The page a battle is entered from is open: the party's faces are drawn already. */
+/** The page a battle (or a trip into the Mist) is entered from is open: the party's faces are drawn already. */
 export function facesAhead() {
-  const page = () => !R && UI.view !== 'lobby' && UI.tab === 'town' && UI.msel === 'portal',
+  const page = () =>
+      !R &&
+      UI.view !== 'lobby' &&
+      ((UI.tab === 'town' && UI.msel === 'portal') || (UI.tab === 'wild' && !trip())),
     lead = leaderOf(S.champs);
   if (page()) figAhead([lead, ...S.champs.filter(c => c !== lead)].filter(drawnAs), page);
 }

@@ -916,4 +916,28 @@ module.exports = {
       eq(r.over, ['Well struck', false], 'fading');
       ok(!r.next[0].includes('Well struck') && !r.next[1], 'the next battle: ' + r.next);
     }),
+  'the battle’s buttons and bars are left alone while nothing changes': () =>
+    withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'still' }, async page => {
+      await newGame(page);
+      const wrote = await page.evaluate(() => {
+        SET.t3d = false;
+        UI.busy = false;
+        startDungeon(1);
+        R.speed = 0; // (nothing happens in the fight meanwhile)
+        raidHud();
+        raidHud();
+        const eye = new MutationObserver(() => {});
+        eye.observe(byId('raid'), {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true,
+        });
+        raidHud();
+        return eye
+          .takeRecords()
+          .map(r => /** @type {Element} */ (r.target).id + ' ' + (r.attributeName || r.type));
+      });
+      eq(wrote, [], 'written again');
+    }),
 };

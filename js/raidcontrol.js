@@ -171,6 +171,10 @@ export function raidSay(el, words) {
 export function raidHide(el, hidden) {
   if (el.hidden !== hidden) el.hidden = hidden;
 }
+/** The same for an attribute. @param {HTMLElement} el @param {string} name @param {string} value */
+export function raidMark(el, name, value) {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
 // The button wheel of that champion (raidWheelUnit).
 export function raidSelHud() {
   const wh = document.getElementById('rwheel');
