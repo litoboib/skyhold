@@ -662,7 +662,7 @@ function inDraw() {
       g.font = '15px ' + EMOJI_FONT;
       g.fillText(c ? iEmoji(c) : '🧑', 0, 1);
       g.restore();
-      g.font = '600 10px system-ui, sans-serif';
+      g.font = '600 11px system-ui, sans-serif';
       g.fillStyle = '#fff';
       g.strokeStyle = 'rgba(0,0,0,.6)';
       g.lineWidth = 3;

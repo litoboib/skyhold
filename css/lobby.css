@@ -249,7 +249,7 @@ body.newer #lobby .lnote ~ #brand {
   position: absolute;
   top: 1px;
   right: 3px;
-  font-size: calc(10px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   font-weight: 800;
   color: var(--grc);
 }
@@ -263,7 +263,7 @@ body.newer #lobby .lnote ~ #brand {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: calc(9.5px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   color: var(--mute);
 }
 .sl.on {

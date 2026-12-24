@@ -154,7 +154,7 @@
   position: absolute;
   right: -3px;
   bottom: -4px;
-  font-size: calc(9px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   line-height: 1;
   color: #fff;
   text-shadow:
@@ -194,7 +194,7 @@
 .pst {
   margin-top: 1px;
   color: #ffd34d;
-  font-size: calc(9px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   line-height: 1.1;
   letter-spacing: -0.5px;
   text-shadow: 0 1px 2px #000;
@@ -278,6 +278,7 @@
 }
 .rinfo small {
   display: block;
+  font-size: calc(11px * var(--ts, 1));
   color: #c9b9a1;
   margin: 2px 0 4px;
 }
@@ -516,6 +517,13 @@
 .rwb span {
   font-size: calc(22px * var(--ts, 1));
   line-height: 1;
+}
+/* (A healing spell's drawn picture, js/healart.js.) */
+.rwb .iart {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
+  margin: auto;
 }
 .rwb .rcd {
   position: absolute;

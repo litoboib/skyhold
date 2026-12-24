@@ -101,7 +101,7 @@
   right: -1px;
   background: #e0a526;
   color: #1c1208;
-  font-size: calc(10px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   font-weight: 800;
   padding: 1px 5px 1px 7px;
   clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%);
@@ -117,7 +117,7 @@
   border-bottom: 3px solid #e0a526;
   container-type: inline-size;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: end;
   text-align: right;
   line-height: 1.05;
@@ -132,12 +132,14 @@
 }
 .ccl small {
   display: block;
-  font-size: calc(9px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
 }
 .ccs {
   color: #ffd34d;
-  font-size: calc(10px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   letter-spacing: -1px;
+  /* (Six stars beside a level of three digits: over the digits, never past the card's edge.) */
+  place-self: start end;
 }
 /* A long name is never cut short, nor broken inside a word: --w (js/dom.js, fitNames) is how wide
    its longest word is, and it takes the whole width when there is no room beside the level. */
@@ -257,7 +259,7 @@
   white-space: nowrap;
 }
 .clv small {
-  font-size: calc(10px * var(--ts, 1));
+  font-size: calc(11px * var(--ts, 1));
   color: #c9b89c;
 }
 .crole,
@@ -532,7 +534,7 @@
   border-radius: 2px;
   background: #0a0807b8;
   color: #eadbbd;
-  font-size: min(calc(10px * var(--ts, 1)), 13px);
+  font-size: min(calc(11px * var(--ts, 1)), 13px);
   line-height: 1.25;
 }
 .dollv .sl.bare small,

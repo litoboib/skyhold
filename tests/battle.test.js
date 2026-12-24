@@ -369,6 +369,27 @@ module.exports = {
       );
       ok(circles.length > 1 && circles.every(Boolean), 'four circles for everyone: ' + circles);
     }),
+  'each healing spell has a picture of its own on its skill circle': () =>
+    withPage(async page => {
+      await newGame(page);
+      const [spells, pictures] = await page.evaluate(() => {
+        startDungeon(1);
+        R.speed = 0;
+        const u = R.units.find(u => u.c.role === 'healer') || R.units[0];
+        u.c.role = 'healer';
+        u.c.heals = Object.keys(HEAL_SKILLS);
+        raidSelect(u);
+        return [
+          u.c.heals.length,
+          new Set(
+            [...document.querySelectorAll('#rwheel [data-ra^="h:"] img')].map(i =>
+              i.getAttribute('src'),
+            ),
+          ).size,
+        ];
+      });
+      eq(pictures, spells, 'different pictures');
+    }),
   'holding or tapping a monster shows its card': () =>
     withPage(async page => {
       await newGame(page);
