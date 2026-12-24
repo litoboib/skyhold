@@ -295,7 +295,7 @@ export function townAction(action, c, b, key = '', n = 0) {
     r.stone -= s;
     j.decor.push(key);
     for (const member of people) progress(member, key);
-    return reportTown(name + ' completed in the market square.');
+    return reportTown(name + ' completed in the Great Square.');
   }
   if (action === 'honor') {
     const f = S.fallen?.find(f => f.n === key);

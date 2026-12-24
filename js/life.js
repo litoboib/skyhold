@@ -88,7 +88,7 @@ export const WX = {
   storm: {
     e: '⛈️',
     n: 'Storm',
-    d: 'All production is 25% slower, and patrols find nothing.',
+    d: 'Most work is 25% slower, and patrols find nothing.',
     all: 0.75,
     nopat: 1,
   },

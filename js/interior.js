@@ -393,7 +393,8 @@ export function conversation(scene, action, attr) {
       relAdd(hero.name, c.name, bad ? -1 : 1.5);
       c.hap = Math.max(0, Math.min(100, (c.hap ?? 50) + (bad ? -1 : 1)));
       note = t(bad ? 'walk.clash' : 'walk.closer');
-      if (!bad && !life.quest && ledger().rep >= 3) note += ' I trust you. Ask me about my plans.';
+      if (!bad && !life.quest && ledger().rep >= 3)
+        note += ' I trust you. Ask me about my personal quest.';
       save();
     }
   } else if (action === 'plans') {

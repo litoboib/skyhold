@@ -81,7 +81,7 @@ export const ELS = {
 };
 export const ROLED = {
   tank: 'Draws enemy attacks and protects the team.',
-  healer: 'Heals the weakest ally each round.',
+  healer: 'Heals whoever is hurt the most.',
 };
 export const ROLE = {
   tank: 'Tank',

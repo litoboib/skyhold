@@ -7,20 +7,20 @@ export const SKILLS = {
 export const DESC = {
   Vigor: 'Shields the team with bonus health.',
   Fury: 'Raises team attack by 30%.',
-  Haste: 'Gives the team a chance to attack twice.',
+  Haste: 'Makes the team attack faster.',
   Ward: 'Reduces damage taken by 30%.',
   Focus: 'Improves team accuracy.',
   Edge: 'Raises team crit chance and crit damage.',
   Pierce: 'Team attacks ignore enemy armor.',
   Slow: 'Enemies attack less often.',
-  Hex: 'Enemies miss more often.',
-  Silence: 'Enemies cannot use heavy strikes.',
-  Wither: 'Enemies cannot regenerate health.',
+  Hex: 'Enemies deal 40% less damage.',
+  Silence: 'Enemies cannot land critical hits.',
+  Wither: 'Enemies take 25% more damage.',
   Archer:
     'Fires quick shots and rarely misses. Bows, longbows and crossbows each shoot differently.',
   Mage: 'Ignores armor and splashes nearby enemies.',
   Brawler: 'Very sturdy, with extra health and armor.',
-  Assassin: 'High crit chance, strikes the weakest enemy first.',
+  Assassin: 'High crit chance, and critical hits that strike harder.',
   Necromancer:
     'A dark mage. Ignores armor and raises fallen enemies as skeleton minions that fight for the team and soak up hits.',
 };
@@ -173,7 +173,7 @@ export const DPS_SKILLS = {
     cd: 6,
     pow: 1,
     range: 45,
-    d: 'Hits every goblin within reach.',
+    d: 'Hits every monster within reach.',
   },
   whirl: {
     n: 'Whirlwind',
@@ -193,7 +193,7 @@ export const DPS_SKILLS = {
     cd: 10,
     pow: 1.4,
     range: 60,
-    d: 'Rains shots on a group of goblins.',
+    d: 'Rains shots on a group of monsters.',
   },
   barrage: {
     n: 'Barrage',
@@ -228,7 +228,7 @@ Object.assign(DPS_SKILLS, {
     mp: 25,
     cd: 8,
     pow: 1.5,
-    d: 'Blinks behind a goblin that is hunting an ally and strikes it.',
+    d: 'Blinks behind a monster that is hunting an ally and strikes it.',
   },
   clone: {
     n: 'Shadow Clone',
@@ -238,7 +238,7 @@ Object.assign(DPS_SKILLS, {
     cd: 18,
     pow: 0.5,
     dur: 10,
-    d: 'Splits off a shadow twin with half their strength. It fights for 10 seconds and draws goblins away.',
+    d: 'Splits off a shadow twin with half their strength. It fights for 10 seconds and draws monsters away.',
   },
 });
 // How many damage skills a damage dealer knows, by star tier (index = stars).
@@ -261,7 +261,7 @@ export const MAGE_SPELLS = {
       cd: 5,
       pow: 0.4,
       dur: 5,
-      d: 'Sets a goblin ablaze, burning every second for 5 seconds.',
+      d: 'Sets a monster ablaze, burning every second for 5 seconds.',
     },
     {
       n: 'Fireball',
@@ -271,7 +271,7 @@ export const MAGE_SPELLS = {
       cd: 9,
       pow: 1.6,
       range: 60,
-      d: 'Explodes on a group of goblins.',
+      d: 'Explodes on a group of monsters.',
     },
     {
       n: 'Inferno',
@@ -294,7 +294,7 @@ export const MAGE_SPELLS = {
       pow: 1,
       range: 25,
       dur: 4,
-      d: 'Chills one goblin, slowing it for 4 seconds.',
+      d: 'Chills one monster, slowing it for 4 seconds.',
     },
     {
       n: 'Tidal Crash',
@@ -328,7 +328,7 @@ export const MAGE_SPELLS = {
       cd: 6,
       pow: 1.5,
       range: 25,
-      d: 'Drives a spike of rock into one goblin.',
+      d: 'Drives a spike of rock into one monster.',
     },
     {
       n: 'Quake',
@@ -339,7 +339,7 @@ export const MAGE_SPELLS = {
       pow: 1.2,
       range: 75,
       dur: 4,
-      d: 'Shakes the ground, hurting and slowing goblins.',
+      d: 'Shakes the ground, hurting and slowing monsters.',
     },
     {
       n: 'Landslide',
@@ -361,7 +361,7 @@ export const MAGE_SPELLS = {
       cd: 5,
       pow: 0.9,
       jumps: 2,
-      d: 'A cutting gust that strikes up to 3 goblins.',
+      d: 'A cutting gust that strikes up to 3 monsters.',
     },
     {
       n: 'Cyclone',
@@ -382,7 +382,7 @@ export const MAGE_SPELLS = {
       cd: 14,
       pow: 1.6,
       jumps: 6,
-      d: 'A storm of blades that tears through 7 goblins.',
+      d: 'A storm of blades that tears through 7 monsters.',
     },
   ],
   lightning: [
@@ -394,7 +394,7 @@ export const MAGE_SPELLS = {
       cd: 5,
       pow: 1,
       jumps: 2,
-      d: 'A jolt that arcs between up to 3 goblins.',
+      d: 'A jolt that arcs between up to 3 monsters.',
     },
     {
       n: 'Chain Lightning',
@@ -404,7 +404,7 @@ export const MAGE_SPELLS = {
       cd: 10,
       pow: 1.4,
       jumps: 4,
-      d: 'Lightning that leaps through up to 5 goblins.',
+      d: 'Lightning that leaps through up to 5 monsters.',
     },
     {
       n: 'Thunderstorm',
