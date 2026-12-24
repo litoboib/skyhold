@@ -356,7 +356,8 @@ export function mistOffer(full) {
   const pick = (key, label, active) =>
     `<button type="button" data-act="pack-${key}" aria-pressed="${active}">${label}</button>`;
   const frost = plan.region === 'frost';
-  // The dungeon does not wait for them: it breaks open before they are back.
+  // The dungeon does not wait for them. (A trip takes less than its 7 days of the town's time, as
+  // the party's own runs faster asleep: how much less nobody knows yet, so this says "may".)
   const breakFirst = LIMIT - (worldNow() - S.clearedAt) < TRIP.days * DAY;
   // The first meal they would miss, and whether they last until they are pulled home.
   const hungry = 24 * (TRIP.days - plan.fed) - TRIP.mealAt,

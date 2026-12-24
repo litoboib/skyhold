@@ -166,7 +166,7 @@ module.exports = {
       );
       eq(await page.locator('.crash').count(), 0, 'nothing broke');
     }),
-  'planning a trip warns when the dungeon breaks before they are home': () =>
+  'planning a trip warns when the dungeon may break before they are home': () =>
     withPage(phone(SMALL), async page => {
       await page.tap('#town');
       await page.tap('#hero [data-h=go]');
@@ -175,10 +175,10 @@ module.exports = {
           S.clearedAt = worldNow() - LIMIT + days * DAY;
           UI.tab = 'wild';
           draw();
-          return byId('wild').textContent.includes('before they are home');
+          return byId('wild').textContent.includes('They may not be home by then');
         }, days);
       eq(await warned(2), true, 'it breaks on their second day');
-      eq(await warned(8), false, 'it breaks after they are back: a trip takes seven days');
+      eq(await warned(8), false, 'it breaks after they are back: a trip takes seven days at most');
     }),
   'the tax question only says “Find them work” while work can still be enough': () =>
     withPage(phone(SMALL), async page => {

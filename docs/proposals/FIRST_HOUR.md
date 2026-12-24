@@ -3,9 +3,9 @@
 Written by Claude, 24 December 2026. I played the game by touch as if I had never seen it, on a
 sideways screen (840x640, and 640x360 for a small phone), only on dungeon level 1.
 
-**A new opening is being planned** (the town under attack, five champions to choose from). So this
-says little about polishing today's start. It is about what the opening must teach, and what goes
-wrong after it.
+**A new opening is decided and being built** (OPENING.md: the town under attack, five champions to
+choose from). So this says little about polishing today's start. It is about what the opening must
+teach, and what goes wrong after it.
 
 ## In short
 
@@ -20,7 +20,8 @@ One day in the game is one hour of play. So "the first hour" is only the first d
 
 - The first tax comes after about **30 hours** of play.
 - The dungeon breaks open after **5 hours** if you do not clear the next level.
-- A trip into the Mist lasts about **7 hours**.
+- A trip into the Mist is 7 days, but takes about **5 hours**: the party's time runs faster while they
+  sleep (measured in TRIPS_NEXT.md; I did not time mine).
 
 The game says "days" everywhere. A newcomer reads "5 days" and thinks of next week.
 
@@ -70,8 +71,8 @@ the first win you have 35, and each further win that day pays half as much. By t
 or third day.
 
 **20 to 60: the first trip into the Mist.** This is where the hour really ends. The page is long and
-suggests no camp kit and no lantern. All three went, for seven hours of play. There was then nobody
-left to fight, work or defend the town.
+suggests no camp kit and no lantern. All three went, for about five hours of play. There was then
+nobody left to fight, work or defend the town.
 
 ![Packing for the trip](../looks/first-hour-7-mist-plan.jpg)
 
@@ -84,7 +85,7 @@ wrecked. The planning page had not warned me. *Now it does.*
 
 ![The town was hit while everyone was away](../looks/first-hour-8-break.jpg)
 
-**About hour 8: home again,** all alive, with 4,100 crystals. The first fight paid 70. The
+**Soon after: home again,** all alive, with 4,100 crystals. The first fight paid 70. The
 portal now had enough to call a new champion, but could not: the inn was wrecked, so there was no bed.
 
 ![Home from the Mist](../looks/first-hour-9-home.jpg)
@@ -104,9 +105,10 @@ nobody is left is clear and strong.
 
 ## The five biggest stumbling blocks
 
-**1. The first trip takes the whole party away for seven hours.** You cannot call them back, and the
-dungeon always breaks open before they are home (five days against seven). I would make the very first
-trip short, one day, and keep the full trip for later.
+**1. The first trip takes the whole party away for about five hours.** You cannot call them back, and
+the dungeon can break open before they are home, as it did for me: it waits five days after your last
+win there, and some of those are gone when they leave. I would make the very first trip short, one day,
+and keep the full trip for later. With the new opening two champions stay behind, but they have 1 star.
 
 **2. After the first win, nothing leads you on.** The guide jumps between building a forge, beds and
 the portal. I would give one small step at a time: wear the ring, give someone work, build the first
@@ -132,7 +134,8 @@ In this order, one thing at a time, each by doing it once:
 2. **Taking the weapon.** This also shows that gear is something you wear.
 3. **Attacking.** The first goblin, alone and slow. Only the attack button shows.
 4. **One skill.** The second goblin. One skill button appears.
-5. **Leaving a red circle.** A bigger goblin swings slowly. It should not be able to kill here.
+5. **Leaving a red circle.** A bigger goblin swings slowly. Your plan protects nobody, so
+   a guard should stand close by.
 6. **Crystals.** The goblins drop some, and they fly to the number at the top. A guard says why the
    town needs them: they keep the monsters out.
 7. **Choosing two companions.** Three cards with one line each: "keeps you alive", "hits from far".
@@ -148,7 +151,8 @@ small text at the hero page and at the portal.
 tax, building, the Mist, star promotions, personality and friendships.
 
 **What the opening makes harder.** One champion with 4 stars beside two with 1 star: the strong one
-does everything, and losing them hurts far more. The opening should not end in a fight they can lose.
+does everything, and losing them hurts far more. And five champions owe 5,000 crystals of tax instead
+of 3,000, so stumbling block 3 grows.
 
 ## Fixed already
 
@@ -169,7 +173,8 @@ A few words each are enough.
 
 1. **The first trip:** one day long, or seven as now?
 2. **Someone must stay home:** may the whole party leave, or must one champion stay?
-3. **The dungeon's five days:** should they stand still during the first trip?
+3. **The dungeon's five days:** should they stand still during the first trip? (OPENING.md says dungeon
+   breaks are switched off for now. In the game they are on.)
 4. **The first tax:** 1,000 each as now, or a smaller first one?
 5. **Who explains the tax,** and on which day? I suggest the Town Hall, on day one.
 6. **A few coins at the start,** so nobody sleeps in the stable on the first night: yes or no?
