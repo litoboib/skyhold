@@ -39,7 +39,6 @@ function chipDraw() {
     alarm = hungry(r) ? t('trip.chipHungry') : hurt(r) ? t('trip.chipHurt') : '',
     html = `<b>🌀 ${t('trip.chip', { day: m.day })}</b><small>${m.left}${alarm ? ' ⚠️' : ''}</small>`;
   chip.classList.toggle('alarm', !!alarm);
-  chip.classList.toggle('inLobby', UI.view === 'lobby');
   if (chip.dataset.html === html) return;
   chip.dataset.html = html;
   chip.innerHTML = html;

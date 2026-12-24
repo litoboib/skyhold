@@ -8,6 +8,10 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* (What the canvas says, js/keys.js, comes last on the page: it must not make the page longer.) */
+#cvsay {
+  top: 0;
+}
 
 /* Small round buttons keep their look but take taps from a finger-sized area around them. */
 .x::before,
@@ -415,6 +419,9 @@ body {
 }
 #lobby .lb {
   width: min(48%, 320px);
+}
+#lobby .lfairy .fi {
+  margin-top: 3px; /* clear of the line above with larger text */
 }
 /* Word about the saved town comes before the guide's tips, which have no room beside it. */
 #lobby .lnote:not([hidden]) ~ .lfairy {

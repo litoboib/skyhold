@@ -62,11 +62,17 @@
 }
 .lmist {
   position: absolute;
-  left: -30%;
+  left: 0;
+  right: 0;
   bottom: 40px;
-  width: 160%;
   height: 34%;
+  overflow: hidden;
   pointer-events: none;
+}
+.lmist::before {
+  content: '';
+  position: absolute;
+  inset: 0 -30%;
   background:
     radial-gradient(closest-side, #a9c3d055, #a9c3d000) 0 60% / 46% 80% no-repeat,
     radial-gradient(closest-side, #8fb0c24d, #8fb0c200) 52% 90% / 60% 70% no-repeat,
@@ -75,6 +81,8 @@
 }
 .lmist.two {
   bottom: 20px;
+}
+.lmist.two::before {
   animation-duration: 71s;
   animation-direction: alternate-reverse;
 }
@@ -87,14 +95,14 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lmist {
+  .lmist::before {
     animation: none;
   }
 }
-/* The game's name in gilded letters, over a thin gold rule. */
+/* The game's name in gilded letters, over a thin gold rule, under the stores. */
 #brand {
   position: absolute;
-  top: 50px;
+  top: 62px;
   right: 2%;
   width: 38%;
   text-align: center;
@@ -121,6 +129,19 @@
   height: 2px;
   margin: 4px 8% 0;
   background: linear-gradient(90deg, #d9a85000, #f0cd86 50%, #d9a85000);
+}
+/* Word about the saved town goes right across the screen: the name fits between it and the stores,
+   or, where only that word shows (body.newer), takes their place. */
+#lobby .lnote:not([hidden]) ~ #brand {
+  top: 53px;
+  font-size: 32px;
+}
+#lobby .lnote:not([hidden]) ~ #brand::after {
+  display: none;
+}
+body.newer #lobby .lnote ~ #brand {
+  top: 8px;
+  font-size: clamp(38px, 7vw, 68px);
 }
 .lfairy {
   position: absolute;
@@ -475,6 +496,11 @@ body.newer :is(#town, #lres, #lbreak, .lfairy, .lnav, #reset) {
 #lobby .lb span:not(.le) {
   font-family: 'MedievalSharp', Georgia, serif;
   font-size: 1.2em;
+  line-height: 1.1;
+}
+/* (The Mist button sits right above, with larger text too: js/tripview.js.) */
+#lobby .lb .le {
+  line-height: 1.1;
 }
 #lobby .lb i {
   background: #ffd257;

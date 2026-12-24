@@ -88,6 +88,93 @@ module.exports = {
       });
       eq(r, [true, true, true], 'nothing pushed off, the guide not behind the Town button');
     }),
+  'the name on the start screen is clear of the stores, the notes and the buttons': () =>
+    withPage(phone(SMALL), async page => {
+      // What touches the name, buttons a tap does not reach, and a page longer than the screen.
+      const wrong = () =>
+        page.evaluate(() => {
+          const shown = q => [...document.querySelectorAll(q)].filter(e => e.checkVisibility()),
+            box = e => e.getBoundingClientRect(),
+            meet = (a, b) =>
+              a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+            // (with a little air above and below: letters right against a box read as one)
+            b0 = box(byId('brand')),
+            name = new DOMRect(b0.x, b0.y - 2, b0.width, b0.height + 4),
+            out = shown('#lobby :is(.lchip, .lbadge, .lnote, #lsay, button), #tripchip')
+              .filter(e => meet(name, box(e)))
+              .map(e => 'the name meets ' + (e.id || e.textContent.trim()));
+          for (const b of shown('#lobby button, #tripchip')) {
+            const r = box(b),
+              x = r.left + r.width / 2,
+              y = r.top + r.height / 2;
+            if (
+              [0, -14, 14].some(
+                d =>
+                  !b.contains(document.elementFromPoint(x + d, y)) ||
+                  !b.contains(document.elementFromPoint(x, y + d)),
+              )
+            )
+              out.push('no tap reaches ' + (b.id || b.textContent.trim()));
+          }
+          if (b0.top < 0 || name.right > innerWidth) out.push('the name is cut off');
+          if (document.documentElement.scrollHeight > innerHeight) out.push('the page scrolls');
+          return out;
+        });
+      const bad = {};
+      const look = async state => {
+        for (const ts of [1, 1.3]) {
+          await page.evaluate(ts => {
+            SET.ts = ts;
+            applyTextSize();
+          }, ts);
+          for (const size of [LARGE, { width: 1000, height: 660 }, SMALL]) {
+            await page.setViewportSize(size);
+            const w = await wrong();
+            if (w.length) bad[`${state}, ${size.width}, text ${ts}`] = w;
+          }
+        }
+      };
+      const note = line =>
+        page.evaluate(line => {
+          byId('lnote').textContent = line && t(line);
+          byId('lnote').hidden = !line;
+        }, line);
+      await look('a new town');
+      await newGame(page, 3);
+      await page.evaluate(() => {
+        S.heroAsked = true;
+        Object.assign(S.res, { wood: 12345, stone: 23456 });
+        S.manaCrystals = 98765;
+        SET.town = 'map';
+        UI.view = 'lobby';
+        draw();
+      });
+      await look('a started town');
+      await note('save.broken');
+      await look('a note about the saved town');
+      await note('');
+      await page.evaluate(() => {
+        S.res.food = 60;
+        fight(1, true);
+      });
+      await page.waitForFunction(() => byId('rtop').textContent);
+      await page.click('#rret');
+      await page.waitForSelector('#tripchip:not([hidden])');
+      await page.evaluate(() => {
+        UI.view = 'lobby';
+        draw();
+      });
+      await look('a party in the Mist');
+      await note('save.newer');
+      await page.evaluate(() => {
+        delete S.trip;
+        byId('tripchip').hidden = true;
+        document.body.classList.add('newer');
+        byId('newest').hidden = false;
+      });
+      await look('a town from a newer version');
+      eq(bad, {}, 'problems');
+    }),
   'a phone turned upright shows only the page asking to turn it back': () =>
     withPage(phone(SMALL), async page => {
       await page.evaluate(() => askDissolve(['Doran'], () => {}));
