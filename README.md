@@ -807,7 +807,7 @@ Walk up to a building in town, or tap it on the map, and press **🚪 Enter** to
 Budget Inn and the Town Hall). You walk in as a champion who is there, or one with free time.
 
 - Tap the floor to walk; champions path around furniture.
-- Tap furniture to use it: some open the building's screen (Manage workers, Open lodge, Open
+- Tap furniture to use it: some open the building's screen (Manage workers, Open the inn, Open
   defenses), others tell you about the place. The memorial lists the fallen.
 - Tap a champion to chat (once a visit it nudges your bond, or sours it for clashing
   personalities) or to take control of them.

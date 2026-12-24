@@ -856,7 +856,7 @@ const roomName = k =>
   typeof k === 'number'
     ? 'the ' + BLD[S.plots[k]?.k || ''].n.toLowerCase()
     : k === 'lodge'
-      ? 'the lodge'
+      ? 'the Budget Inn'
       : 'the guardhouse';
 /** @param {Champion} c */
 export function wishHtml(c) {
