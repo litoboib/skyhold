@@ -5,7 +5,7 @@ white. Here are three ways to make the menus belong to the same world. **Nothing
 game yet**: players see what they saw before until you choose.
 
 Each picture sheet shows pairs: today's screen, and beside it on the right the new look, at your phone's
-size: the town, Units, a champion's page, Inventory, Party, Store, Inn, Settings and a question.
+size: the town, Champions, a champion's page, Inventory, Party, Store, Inn, Settings and a question.
 
 | Look                     | Sheet                               |
 | ------------------------ | ----------------------------------- |
@@ -52,8 +52,11 @@ parchment of look 2 could be used in it for things that are read, such as the Jo
 
 - Sizes and places are the same in all three; only colours, frames and the letters of some headings
   change. The letters are the game's own.
-- The battle screen's own buttons are not part of this. Only the box that tells how a battle ended
-  follows the look.
+- **Fights and trips wear the look too** (new, 24 December 2026): the frame round your champion, the
+  cases of the bars, the strip along the top, the skill circles, the buttons, the messages, a
+  monster's card, the map's frame and the bar before a town's defense. Health stays red and mana
+  blue in every look. Iron keeps the frame the game has; leather is stitched, stone glows in its
+  cracks. The sheets of the three looks above show the menus only.
 - The start screen stays as it is, apart from Settings, which opens over it. The colourful little
   pictures (hearts, swords, beds) stay too, unless you also want the drawn ones: see below.
 - The tax question, the jail, a trip's page and its report, the box after a battle and the Journal
@@ -67,42 +70,81 @@ Here is one set of our own, drawn by one hand in three tones that come from the 
 dark ink on parchment, ember on stone. **This is a separate choice, and it is switched off too**:
 players see no change until you say so.
 
-| What to look at                                               | Sheet                                               |
-| ------------------------------------------------------------- | --------------------------------------------------- |
-| Every picture, at its real size and large                     | [pictures.jpg](../looks/pictures.jpg)               |
-| Iron with drawn pictures beside today: the main screens       | [iron-drawn.jpg](../looks/iron-drawn.jpg)           |
-| The same: other pages, tax, jail, trip, talking, battle's end | [iron-drawn-more.jpg](../looks/iron-drawn-more.jpg) |
-| Leather and ember with drawn pictures, a few screens          | [others-drawn.jpg](../looks/others-drawn.jpg)       |
+| What to look at                                         | Sheet                                                 |
+| ------------------------------------------------------- | ----------------------------------------------------- |
+| Every picture, at its real size and large               | [pictures.jpg](../looks/pictures.jpg)                 |
+| Iron with drawn pictures beside today: the main screens | [iron-drawn.jpg](../looks/iron-drawn.jpg)             |
+| A fight and a trip into the Mist, beside today          | [iron-drawn-fight.jpg](../looks/iron-drawn-fight.jpg) |
+| The other pages: tax, jail, talking, Journal, rooms     | [iron-drawn-more.jpg](../looks/iron-drawn-more.jpg)   |
+| Leather and ember with drawn pictures, a few screens    | [others-drawn.jpg](../looks/others-drawn.jpg)         |
 
 - **Good:** the menus look like one game, the same on every phone, and the champions are the only
   colourful thing on the screen. The pictures are told apart by their shape, so they also work for
   people who do not see colours well.
-- **Weak:** colour helped to find things fast: a red heart and a blue drop are quicker to spot than a
-  gold heart and a gold drop. A few emoji that are close to each other now share a picture (all
-  breads, all dogs and hounds, garlic and onion); the word beside them tells which it is.
+- **Weak:** colour helped to find things fast. So the two that are looked for in a hurry **keep their
+  colour in every look: health is a red heart, mana a blue drop**. A few emoji that are close to each
+  other now share a picture (all breads, all dogs and hounds, garlic and onion); the word beside them
+  tells which it is.
 
-**What is replaced:** 208 kinds of emoji (627 places in the source) by 191 pictures, in the menus, on
+**What is replaced:** 208 kinds of emoji (630 places in the source) by 191 pictures, in the menus, on
 the town's map and signs, in the rooms and in the battle's bars. **What stays:** plain signs in the
 colour of the words (✕ to close, ✓, arrows, − and +), the painted icons of skills and gear, and a
 hero's own mark when it is chosen in the small lists that a phone draws itself.
 
 Nothing moves: the emoji keeps its place and the picture lies over it, so rows and buttons are as
-large as before and a screen reader says the same words. Opening Units with a hundred champions
-takes about a tenth longer: 0.27 instead of 0.245 seconds on our test computer, slowed down to be
-like a weak phone.
+large as before and a screen reader says the same words. Champions, with a hundred of them, opens as
+fast as today (measured three times on a slowed computer: 1 in a hundred slower, equal, 1 in a hundred
+faster). For that, the stars on the cards stay the plain gold signs they are.
 
-**What you would decide:** (1) drawn pictures or emoji; (2) if drawn, all in the look's own colours
-as here, or with a red heart and a blue mana drop kept as the only colours.
+**What you would decide:** (1) drawn pictures or emoji; (2) if drawn, with the red heart and blue
+drop, as here, or all in the look's own colours (`?icons=plain` shows that).
 
 ## Trying them (from the source)
 
 `npm start`, then add the look to the address: http://localhost:8080/?look=iron, `?look=leather` or
 `?look=ember`. For the drawn pictures add `icons=drawn`: http://localhost:8080/?look=iron&icons=drawn
-(or `?icons=drawn` alone, with today's menus). Players' copies of the game do not have them. That
+(or `?icons=drawn` alone, with today's menus; `icons=plain` for no red and blue). Players' copies of the game do not have them. That
 means they cannot be tried on the phone app yet; the sheets are the way to compare.
 
 For whoever builds the chosen one: `css/looks/frame.css` says which part of a screen is a plate, a
-slab or a button, and each look is one small file of colours beside it. `node scripts/looks.js`
+slab or a button, `css/looks/fight.css` does the same for a fight, and each look is one small file of
+colours beside them. `node scripts/looks.js`
 takes the sheets again. The drawn pictures: `js/pictoart.js` holds the drawings and says which stands
 for which emoji (the wording in `js/text.js` keeps its emoji), `js/pictos.js` puts them there, and
 `css/looks/pictos.css` says which places take the light ones and which the dark.
+
+## Turning a chosen look on for players
+
+Tried once, for iron with the drawn pictures, in a copy that was thrown away (24 December 2026). It is
+about an hour's work, most of it waiting for tests. The steps, for iron (for another look, put its name
+in iron's place):
+
+1. **`index.html`:** `<html lang="en" data-look="iron" data-icons="drawn">`, and after `css/last.css`
+   four more style sheets, in this order: `css/looks/frame.css`, `fight.css`, `iron.css`, `pictos.css`.
+2. **`js/looks.js` goes**, and its line in `js/game.js`.
+3. **`js/pictos.js` stays.** Its last lines (the ones that ask for `__DEV__` and the address) become
+   `wearPictos('drawn');`, and the lines in `wearPictos` that add `pictos.css` go, as the page has it now.
+4. **The two other looks go:** `leather.css`, `ember.css`, the four `leather-*.svg` and `ember-*.svg`, and
+   what `fight.css`, `pictos.css` and `PALETTES` (js/pictos.js) say about them. (For leather or ember, its own
+   two svg files stay and `iron.css` goes.)
+5. **Tests that say "players see none of this" turn round:** `tests/looks.test.js` goes (or checks that the
+   look is there), and in `tests/pictos.test.js` the first case and the `plain` half of the second go; the
+   others, on what moves and what can be read, stay, without `?icons=drawn`.
+6. `scripts/looks.js` and its sheets have done their work: they can go. `scripts/lookscreens.js` stays for the test.
+7. `npm run pictures`, and look at the eight saved pictures before keeping them.
+8. Lint, types, format, `npm test`, `npm run test:dist`, then the preview on the phone.
+
+Without the drawn pictures: leave out `data-icons`, `pictos.css`, step 3 and the two picture files
+(`js/pictos.js`, `js/pictoart.js`).
+
+**What the trial showed.** Every test was run, on the source and on the built game (648 each):
+
+- **What changes on purpose:** the eight saved pictures (`dungeon-3d`, `town-3d`, `town-buildings`,
+  `room-3d`, `gear`, `town-map`, `start`, `settings`), and the tests of step 5: one case in
+  `tests/looks.test.js` (two on the built game), and in `tests/pictos.test.js` the first, and on the
+  source also the second.
+- **Nothing else broke because of the look.** Two cases once ran out of time on the busy machine and
+  passed when run again alone (`packs`, and one of `raidparty`). One fails on the built game without any
+  look too: `firsthour`, "planning a trip while the Guild Master talks opens the guild".
+- The game's file grows by about 90 KB, to 2,840 KB.
+- The start screen gets the drawn pictures as well, and they suit it.

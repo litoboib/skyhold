@@ -44,7 +44,7 @@
 [data-look] :is(.rtop, .rinfo, .rres.brief:not(#_), .rmsg.town-notice) {
   border-radius: calc(var(--r) + 1px);
 }
-[data-look] .rres.brief:not(#_) > * {
+[data-look] .rres.brief:not(#_) > :not(button) {
   --ink: var(--slab-ink);
   color: var(--slab-ink);
 }

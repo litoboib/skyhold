@@ -165,13 +165,16 @@ const MORE = {
   'defense, before it': [
     () => {
       raidClose();
+      S.breakQ = 1;
       startDefense();
       raidHud(true);
     },
   ],
   mist: [
     () => {
+      S.breakQ = 0; // (the defense is dropped, not fought)
       raidClose();
+      RUN.busy = false;
       S.res.food = 60;
       fight(1, {});
       R.speed = 0;

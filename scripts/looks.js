@@ -5,12 +5,14 @@
 // place of emoji (js/pictos.js), or today or today-drawn. The sheets:
 //   <look>.jpg             today beside the look, emoji and all
 //   iron-drawn.jpg         today beside iron with the drawn pictures: the main screens
-//   iron-drawn-more.jpg    the same for the pages opened now and then, and the end of a battle
+//   iron-drawn-more.jpg    the same for the pages opened now and then
+//   iron-drawn-fight.jpg   the same for a fight and a trip into the Mist
 //   others-drawn.jpg       leather and ember with the drawn pictures, a few screens
 //   pictures.jpg           every drawn picture, at its real size and four times as large
 // With a folder, the single pictures are kept there (and sheets are made of all that are in it).
 // SIZE=640x360 and TEXT=1.3 try another screen or larger text (single pictures only: the sheets
-// are for 840x640). SHOOT=0 only puts the sheets together from the folder. ONLY=tax,trip takes just those screens (and what they need before them).
+// are for 840x640). SHOOT=0 only puts the sheets together from the folder. ONLY='tax;trip' takes
+// just those screens.
 const fs = require('fs'),
   os = require('os'),
   path = require('path'),
@@ -25,7 +27,7 @@ const ROOT = path.resolve(__dirname, '..'),
   OUT = dir ? path.resolve(dir) : fs.mkdtempSync(path.join(os.tmpdir(), 'looks-')),
   [width, height] = (process.env.SIZE || '840x640').split('x').map(Number),
   TEXT = +(process.env.TEXT || 1),
-  ONLY = process.env.ONLY?.split(','),
+  ONLY = process.env.ONLY?.split(';'),
   WHOLE = !process.env.SIZE && !process.env.TEXT;
 
 // Talking to someone in the streets (in 3D only, so not among the screens a test can measure).
@@ -41,6 +43,7 @@ const TALK = [
 ];
 const { town, ...rest } = MAIN,
   SCREENS = { town, talk: TALK, ...rest, ...MORE },
+  FIGHT = /^(battle|defense,|result|mist|trip)/,
   fileOf = (/** @type {string} */ version, /** @type {string} */ screen) =>
     path.join(OUT, `${version}-${screen.replace(/\W+/g, '-')}.png`);
 
@@ -62,7 +65,7 @@ async function shoot(browser, port, version) {
   });
   await page.goto(`http://localhost:${port}/index.html${asked && '?' + asked}`);
   await page.waitForFunction(() => document.readyState === 'complete' && typeof S === 'object');
-  await page.click('text=Town');
+  await page.click('#town');
   await page.fill('#hname', 'Aria');
   await page.click('[data-h="go"]');
   await page.evaluate(setup);
@@ -94,16 +97,34 @@ async function shoot(browser, port, version) {
       null,
       { timeout: 30000 },
     );
+    // (And the faces in a fight.)
+    await page.waitForFunction(
+      () => {
+        const party = document.getElementById('rparty');
+        return !party?.checkVisibility() || [...party.children].every(m => m.querySelector('.pfc'));
+      },
+      null,
+      { timeout: 60000 },
+    );
     // (The town and the rooms bring their models in; a page only has to be drawn.)
-    const slow = { town: 4000, talk: 3000, champion: 1500, inventory: 1500, inn: 1000 };
-    await page.waitForTimeout(slow[name] || (/room|battle|mist/.test(name) ? 1500 : 500));
+    const slow = {
+      town: 4000,
+      talk: 3000,
+      champion: 1500,
+      inventory: 1500,
+      inn: 1000,
+      battle: 5000,
+      mist: 5000,
+    };
+    await page.waitForTimeout(slow[name] || (/room|defense,/.test(name) ? 1500 : 500));
     await page.screenshot({ path: fileOf(version, name) });
   }
   await ctx.close();
 }
 
 // ---------- The sheets ----------
-const title = (/** @type {string} */ s) => s[0].toUpperCase() + s.slice(1),
+const title = (/** @type {string} */ s) =>
+    s === 'units' ? 'Champions' : s[0].toUpperCase() + s.slice(1),
   has = (/** @type {string} */ version) => fs.existsSync(fileOf(version, 'town')),
   nameOf = (/** @type {string} */ version) => {
     const [look, drawn] = version.split('-');
@@ -187,13 +208,31 @@ async function pictures(browser, port) {
   if (WHOLE && !ONLY) {
     if (versions.some(v => v.endsWith('-drawn'))) await pictures(browser, port);
     const main = Object.keys(MAIN),
-      few = ['units', 'champion', 'store', 'inn', 'tax', 'trip', 'talk', 'result'];
+      few = ['units', 'champion', 'store', 'inn', 'tax', 'talk', 'battle, a monster', 'mist'];
     if (has('today')) {
       for (const look of Object.keys(LOOKS))
         if (versions.includes(look)) sheet(look, pairs(look, main), 4, 390);
       if (versions.includes('iron-drawn')) {
         sheet('iron-drawn', pairs('iron-drawn', main), 4, 480);
-        sheet('iron-drawn-more', pairs('iron-drawn', ['talk', ...Object.keys(MORE)]), 4, 900);
+        const more = ['talk', ...Object.keys(MORE)];
+        sheet(
+          'iron-drawn-more',
+          pairs(
+            'iron-drawn',
+            more.filter(s => !FIGHT.test(s)),
+          ),
+          4,
+          750,
+        );
+        sheet(
+          'iron-drawn-fight',
+          pairs(
+            'iron-drawn',
+            more.filter(s => FIGHT.test(s)),
+          ),
+          4,
+          550,
+        );
       }
     }
     if (has('leather-drawn') && has('ember-drawn'))

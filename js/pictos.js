@@ -174,7 +174,7 @@ function make(words) {
 function cover(text) {
   const words = text.data;
   if (!MAYBE.test(words) || !text.parentElement || PLAIN.has(text.parentElement.tagName)) return;
-  if (text.parentElement.classList.contains('pc-on')) return;
+  if (text.parentElement.matches('.pc-on, .ccs')) return;
   let one = made.get(words);
   if (one === undefined) {
     if (made.size > 500) made.clear(); // (numbers change all day)
@@ -184,8 +184,8 @@ function cover(text) {
 }
 // The same for a screen still being written, gone through once: words lie between a > and the next <
 // (a > or an emoji inside a tag, as in what a picture is called, is never followed by a < alone).
-// And a town has a hundred champions' cards: their marks and stars wear the picture themselves, as
-// most of what the pictures cost was one more element for each.
+// And a town has a hundred champions' cards: their marks wear the picture themselves, and their
+// stars stay the plain gold signs they are, as an element and a picture more for each took time.
 const PIECES =
     /<span class="ccs">(★+)<\/span>|(<span class="ccb">.*?<\/span>)|(?:^|>)([^<>]*[\u2300-\u2bff\ud83c-\ud83e][^<>]*)(?=<|$)/g,
   MARK = /<i([^>]*)>([^<]+)<\/i>/g,
@@ -215,7 +215,7 @@ function wordsHtml(words) {
 function coverHtml(html) {
   if (HARD.test(html)) return null;
   return html.replace(PIECES, (all, stars, marks, words) => {
-    if (stars) return `<span class="ccs ${wears(stars)}">${stars}</span>`;
+    if (stars) return all;
     if (marks)
       return marks.replace(MARK, (/** @type {string} */ i, more = '', emoji = '') => {
         const worn = wears(emoji);

@@ -22,17 +22,13 @@ pic-t.slim {
   padding-inline: 0;
   margin-inline: 0;
 }
-/* A champion's card: its marks and its row of stars have no element of their own for the picture.
+/* A champion's card: its marks have no element of their own for the picture.
    (A mark's size is its own and its emoji is not seen, so nothing in it need be placed: that makes
    up for what the pictures cost.) */
-.ccs.pc-on,
 .ccb i.pc-on {
   -webkit-text-fill-color: transparent;
   background-position: 50% 50%;
   background-repeat: no-repeat;
-  background-size: contain;
-}
-.ccb i.pc-on {
   display: block;
   contain: strict;
   background-size: 15px;
