@@ -115,6 +115,11 @@
   opacity: 0.4;
   cursor: default;
 }
+.pwhat {
+  margin: 4px 0;
+  font-size: calc(13px * var(--ts, 1));
+  line-height: 1.15;
+}
 /* In a fight. */
 .rwheel > .rwb.pot,
 .rwb.potx {

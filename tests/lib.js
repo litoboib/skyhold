@@ -63,12 +63,21 @@ async function newContext(opts) {
 }
 // Whether a browser is done with the page just closed. What a 3D town still had to draw could go on
 // for over 30 seconds, and the next case in that browser got no picture at all, so its first tap
-// timed out. So it must first show an empty page; one that cannot within 5 seconds is replaced. (A
+// timed out. So it must first draw a dot in 3D and show an empty page; one that cannot within 6
+// seconds is replaced. (The page alone is no proof: it is shown at once, and the browser stops a
+// moment later, when it clears the old 3D away. The dot has to wait its turn behind all that. A
 // new browser for every case is no answer: preparing the 3D afresh made them a third slower.)
 async function rested(app) {
   const page = app.newPage(),
     drawn = page
-      .then(p => p.screenshot({ timeout: 5000 }))
+      .then(async p => {
+        await p.evaluate(() => {
+          const g = document.createElement('canvas').getContext('webgl');
+          g.clear(g.COLOR_BUFFER_BIT);
+          g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4));
+        });
+        await p.screenshot({ timeout: 5000 });
+      })
       .then(
         () => true,
         () => false,
@@ -158,6 +167,18 @@ async function settle(page) {
   let late;
   await Promise.race([done.catch(() => {}), new Promise(r => (late = setTimeout(r, 60000)))]);
   clearTimeout(late);
+}
+
+// Stops the page's clock (opts.clock): from here on it moves only when the test says so. It can only be
+// stopped at a moment still to come, and a slow machine may take longer than the second it is given to
+// get there: then it is given more.
+async function stopClock(page) {
+  for (let ahead = 1000; ; ahead *= 4)
+    try {
+      return await page.clock.pauseAt(await page.evaluate(ms => Date.now() + ms, ahead));
+    } catch (e) {
+      if (ahead > 60000 || !/to the past/.test(e.message)) throw e;
+    }
 }
 
 // Waits until the game has started (its save is loaded), then a moment for the first frames.
@@ -291,6 +312,7 @@ module.exports = {
   camStill,
   drawn,
   frames,
+  stopClock,
   shows,
   tapsAt,
   ok,

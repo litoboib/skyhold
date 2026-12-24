@@ -145,7 +145,7 @@ export function prodHour(time = worldNow()) {
       return;
     }
     // The Apothecary makes only what the player has ordered, and paid for (js/potions.js).
-    if (p.k === 'apoth') return brewHour(p, r);
+    if (p.k === 'apoth') return brewHour(p, r, time);
     const per = 3,
       cost = WORKS.gear;
     p.prog = Math.min(5, (p.prog || 0) + r / per);

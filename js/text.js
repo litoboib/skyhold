@@ -801,6 +801,8 @@ export const TEXT = {
   'packui.made': 'Supplies',
   'packui.noneFound': 'No gear found yet. What monsters drop lies here, for anyone to wear.',
   'packui.leave': 'Put with found gear',
+  'packui.potion':
+    'To drink it, close the pack and tap the round potion button beside the skills. Only {name} can drink it.',
   'packui.fight': 'Not while monsters are after you.',
   'packui.fell': '{name} has fallen.',
   'packui.shut': 'Monsters! The pack is shut.',
@@ -1260,6 +1262,7 @@ export const TEXT = {
   'inv.which': 'Which potion to pack',
   'inv.pack': '🧪 Pack 1 from town',
   'inv.packMany': '🧪 Pack {n} from town',
+  'inv.packHas': '{name} has {had}',
   'inv.packSum': '{name} carries {had} → {has} · Town {stock} → {left}',
   'inv.fewer': 'One fewer',
   'inv.more': 'One more',
@@ -1279,15 +1282,19 @@ export const TEXT = {
   // ---------- potions (js/brewview.js at the Apothecary, js/potionwheel.js in a fight) ----------
   'brew.title': 'Order potions',
   'brew.none':
-    'Nothing is brewing. Tap a potion to order it: you pay when you order, and nothing is made that you did not order.',
+    'Nothing is brewing. Tap a potion to order it: you pay when you order, and nothing is made that you did not order. Potions cannot be sold again.',
   'brew.needs': '🔒 {place} Lv {lv}',
   'brew.have': 'In town: {n}',
   'brew.sum': '<b>{n} × {what}</b>: {cost}, paid now.',
-  'brew.time': 'About {h} hours of work.',
+  'brew.time': 'Ready after about {play} of play.',
+  'brew.play': '{h} h {m} min',
+  'brew.playMin': '{m} min',
   'brew.noBrewer': 'Waits for a brewer: choose one above.',
   'brew.go': 'Pay and brew',
   'brew.poor': 'The town cannot pay this',
-  'brew.left': 'All done in about {h} hours',
+  'brew.left': 'All done after about {play} more of play',
+  'brew.done': 'The Apothecary has finished its order: {what}. Pack it from the Inventory.',
+  'brew.pack': '🧪 Pack potions ({n} in town)',
   'brew.stop': 'Stop',
   'brew.stopNote': 'Stopping gives back what you paid for the potions not finished yet.',
   'potion.minor': 'Minor',
@@ -1295,6 +1302,12 @@ export const TEXT = {
   'potion.large': 'Large',
   'potion.left': '{n} left',
   'potion.choose': 'Choose another potion',
+  'potion.chosen': '{what} is ready: tap it to drink.',
+  'potion.last': 'That was {name}’s last potion.',
+  'potion.lastNext': 'That was the last of those. Next: {what}.',
+  'potion.alone':
+    'Below 30% health they drink one by themselves: the smallest first, a large one only near death.',
+  'potion.byHand': 'Nobody drinks mana by themselves: tap it in the fight.',
 
   // ---------- a champion's sheet (js/units.js, js/relationships.js) ----------
   'units.codexSplash': '{name}, {title}, splash art',
