@@ -94,6 +94,7 @@ import * as m_townsfolk from './townsfolk.js';
 import * as m_square3dfolk from './square3dfolk.js';
 import * as m_square3dworks from './square3dworks.js';
 import * as m_square3dnight from './square3dnight.js';
+import * as m_shade3d from './shade3d.js';
 import * as m_square3d from './square3d.js';
 import * as m_townfx from './townfx.js';
 import * as m_town3d from './town3d.js';
@@ -214,6 +215,7 @@ for (const m of [
   m_square3dfolk,
   m_square3dworks,
   m_square3dnight,
+  m_shade3d,
   m_square3d,
   m_townfx,
   m_town3d,

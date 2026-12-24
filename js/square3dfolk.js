@@ -6,6 +6,7 @@ import { byId, ctx2d, fitCanvas } from './dom.js';
 import { EMOJI_FONT, rrect } from './interior.js';
 import { nearMark, nearNow } from './nearby.js';
 import { sbNameFits } from './square3dplaces.js';
+import { shadeBody } from './shade3d.js';
 import { heightAt } from './stonebridge.js';
 import { t3Free } from './town3d.js';
 import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
@@ -64,6 +65,7 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
       if (made) continue;
       made = true;
       f = t3Man({ c: m.c, x: m.x, y: m.z }, scene);
+      shadeBody(f.g);
       SQF.figs.set(m, f);
     }
     const dx = m.face ? m.face[0] - m.x : m.x - f.px,

@@ -39,6 +39,7 @@ import {
   t3Verify,
 } from './town3d.js';
 import { t3Man, t3Pace, t3Stale } from './town3dfig.js';
+import { inSight, shadeBody, shadeFor, shadeSeen } from './shade3d.js';
 import { TW, twPanel, twReach, twStop } from './townwalk.js';
 import { homeDetails, sqWorks, streetCargo } from './square3dworks.js';
 import { clearSigns, nightAdd, nightClear, sqNight } from './square3dnight.js';
@@ -48,7 +49,7 @@ import { placeMatrix, sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js
 
 // How fast your champion runs (units a second), where they start: just south of the fountain; and
 // how long the loading screen waits for the models at most (ms).
-export const SQV = { speed: 4.5, start: [0, 11], wait: 20000, shade: 28 };
+export const SQV = { speed: 4.5, start: [0, 11], wait: 20000 };
 // The people who keep the shops: their model (assets/packs/town-<model>.glb), the building they
 // stand in, where in it (across and along its open front, as parts of its half-width and
 // half-depth: 0, 0 is its middle, 0, 1 its front edge), the animation they stand with and the one
@@ -679,6 +680,7 @@ function squareLife(scene, hemi, sun) {
   waves.position.y = 2.19;
   waves.frustumCulled = false;
   scene.add(waves);
+  const basin = new THREE.Sphere(new THREE.Vector3(0, 4, 0), 4);
   // Leaves, flowers and water take no light of their own accord: they darken with the hour here.
   const unlit = scene.children
     .filter(o => (o.isPoints && o !== halos) || o === water || o === waves)
@@ -722,6 +724,9 @@ function squareLife(scene, hemi, sun) {
         (1 + 0.05 * Math.sin(time * 6 + i)) *
         Math.max(0, 1 - distance(p) / 144);
     });
+    // The water moves by the clock alone, so out of view it can wait.
+    drops.visible = waves.visible = inSight(basin);
+    if (!drops.visible) return;
     const attr = drops.geometry.attributes.position;
     for (let i = 0; i < 8; i++) {
       const a = (i * tau) / 8,
@@ -917,6 +922,7 @@ function sqFig() {
     t3Free(SQ.fig.g);
   }
   const f = t3Man({ c, x: 0, y: 0 }, SQ.scene);
+  shadeBody(f.g);
   f.ring.material.color.set('#ffd34d');
   SQ.fig = f;
 }
@@ -1039,6 +1045,7 @@ function sqKeeper(
   holder.position.set(local.x, heightAt(local.x, local.z), local.z);
   holder.rotation.y = Math.atan2(front.x, front.z);
   SQ.scene.add(holder);
+  shadeBody(holder);
   const mixer = new THREE.AnimationMixer(o),
     clip = (/** @type {string} */ n) =>
       g.animations.find((/** @type {any} */ a) => a.name === n) || g.animations[0],
@@ -1289,12 +1296,13 @@ function sqDraw(/** @type {number} */ dt) {
   offset.z *= Math.cos(lens.angle);
   offset.add(look);
   SQ.cam.lookAt(look);
-  clearSight(SQ.cam, y);
-  crowdDraw(SQ.cam);
-  sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
   SQ.cam.updateMatrixWorld();
   SQ.sun.position.set(look.x - 9, look.y + 22, look.z + 12);
   SQ.sun.target.position.copy(look);
+  shadeFor(SQ.sun, SQ.cam);
+  clearSight(SQ.cam, y);
+  crowdDraw();
+  sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
   animateSquare?.(dt);
   T3.ren.render(SQ.scene, SQ.cam);
   sqOverlay(SQ.cam, W, H, SQ.arrive && TW?.sel?.door ? SQ.path : []);
@@ -1408,20 +1416,24 @@ window.addEventListener('blur', () => fingers.clear());
 // (the number of separate things to draw is the main cost on phones); a copy that must fade is
 // drawn on its own meanwhile.
 const CROWD = /^(bench|lamp|tree-|market-stall|terrace-wall)/;
-/** @type {{ meshes: any[], copies: { o: any, at: any, ball: any }[], shown: string }[]} */
+/** seen: how many of the copies drawn (now, by number) are in view; the rest only cast shadows.
+ * @type {{ meshes: any[], copies: { o: any, at: any, ball: any }[], now: number[], seen: number }[]} */
 const crowds = [];
+let crowdAt = /** @type {any} */ (null);
 function crowdAdd(scene, model, placed) {
   model.updateMatrixWorld(true);
   const parts = [];
   model.traverse(p => {
     if (p.isMesh) parts.push(p);
   });
-  crowds.push({
+  const c = /** @type {typeof crowds[number]} */ ({
     meshes: parts.map(p => {
       const m = new THREE.InstancedMesh(p.geometry, p.material, placed.length);
       m.userData.part = p.matrixWorld.clone();
       m.castShadow = m.receiveShadow = true;
       m.frustumCulled = false; // (crowdDraw picks which copies are in view)
+      m.onBeforeShadow = () => (m.count = c.now.length);
+      m.onBeforeRender = () => (m.count = c.seen);
       scene.add(m);
       return m;
     }),
@@ -1430,33 +1442,33 @@ function crowdAdd(scene, model, placed) {
       at: o.matrix.clone(),
       ball: new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()),
     })),
-    shown: '',
+    now: [],
+    seen: -1,
   });
+  crowds.push(c);
 }
-// Which copies are drawn now: those in view, and those whose shadow may fall into it.
-function crowdDraw(cam) {
-  cam.updateMatrixWorld();
-  const view = new THREE.Frustum().setFromProjectionMatrix(
-      new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
-    ),
-    alone = new Set(obstacles.filter(o => o.hidden).map(o => o.root)),
-    at = new THREE.Matrix4();
+// Which copies are drawn now: those in view, then those whose shadow alone may fall into it.
+function crowdDraw() {
+  crowdAt ||= new THREE.Matrix4();
+  const alone = new Set(obstacles.filter(o => o.hidden).map(o => o.root));
   for (const c of crowds) {
-    const now = c.copies.filter(p => {
+    const now = /** @type {number[]} */ ([]),
+      shade = /** @type {number[]} */ ([]);
+    c.copies.forEach((p, i) => {
       p.o.visible = alone.has(p.o);
-      return (
-        !p.o.visible &&
-        (Math.hypot(p.ball.center.x - SQ.look.x, p.ball.center.z - SQ.look.z) <
-          SQV.shade + p.ball.radius ||
-          view.intersectsSphere(p.ball))
-      );
+      if (p.o.visible) return;
+      if (inSight(p.ball)) now.push(i);
+      else if (shadeSeen(p.ball)) shade.push(i);
     });
-    const shown = now.map(p => c.copies.indexOf(p)).join();
-    if (shown === c.shown) continue;
-    c.shown = shown;
+    const seen = now.length;
+    now.push(...shade);
+    if (seen === c.seen && now.length === c.now.length && now.every((k, i) => k === c.now[i]))
+      continue;
+    Object.assign(c, { now, seen });
     for (const m of c.meshes) {
-      now.forEach((p, i) => m.setMatrixAt(i, at.multiplyMatrices(p.at, m.userData.part)));
-      m.count = now.length;
+      now.forEach((k, i) =>
+        m.setMatrixAt(i, crowdAt.multiplyMatrices(c.copies[k].at, m.userData.part)),
+      );
       m.visible = !!now.length;
       m.instanceMatrix.needsUpdate = true;
     }
