@@ -83,4 +83,18 @@ module.exports = {
       });
       eq(r, [true, true, true, true], 'under way; back out of it; no blow; the charge is over');
     }),
+  'a mage told to stand somewhere stays where Blink took them': () =>
+    inBattle('blink', async game => {
+      const r = await game.evaluate(() => {
+        const u = as('Mage'),
+          far = () => Math.hypot(u.x - 450, u.y - 1800) > 60;
+        put(R.gobs[0], 30, 0, { pin: 9 });
+        u.order = { k: 'hold', x: 450, y: 1800 };
+        use(u, 'blink');
+        const jumped = far();
+        run(1.5);
+        return [jumped, far()];
+      });
+      eq(r, [true, true], 'jumped; did not walk back to the monster');
+    }),
 };

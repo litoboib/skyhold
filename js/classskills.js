@@ -290,6 +290,8 @@ const CAST = {
     R.fx.push({ k: 'puff', ...from, t: 0.5 });
     // (Out of a snare too, js/goblintricks.js.)
     Object.assign(u, to, { home: to, cast: null, dash: null, rush: null, held: 0 });
+    // (Told to stand where the trouble is, they would walk right back.)
+    if (u.order && u.order.k !== 'attack') u.order = null;
     mark(from, 'blink', 24, 0.5, { x2: to.x, y2: to.y });
     sound('blink');
     return true;
