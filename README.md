@@ -589,7 +589,7 @@ houses. The player chooses a house and who moves in, answers a clear question, a
 a night; those who live in one still eat from the pantry. It is theirs for life: after a death the
 husband or wife keeps it, and with nobody left it stays the town's, to give to someone else for
 nothing. Whoever has a home pays no night at the inn (`elsewhere()`), leaves their bed there to
-someone else, and their mood moves toward 90.
+someone else, and their mood moves toward 100, as good as the best bed at the inn.
 
 ## The tax and the jail
 

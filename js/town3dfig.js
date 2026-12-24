@@ -21,7 +21,7 @@ export const t3Body = c =>
 // Hair colours (the pack's hair is grey, to be coloured): a champion's comes from their name.
 const T3HAIR = ['#3b2a1e', '#5e3d22', '#1f1a17', '#a87d43', '#7a3318', '#8a8478'];
 export const t3Hair = c =>
-  c.role === 'healer' && !lookBody(c) ? '#ffdf8c' : T3HAIR[(t3Hash(c) >> 1) % T3HAIR.length];
+  c.role === 'healer' && !lookBody(c) ? '#ffdf8c' : T3HAIR[(t3Hash(c) >>> 1) % T3HAIR.length];
 // How big a champion stands, by role: tanks a head taller, saboteurs slight.
 export const t3Size = c => (c.role === 'tank' ? 1.12 : c.role === 'sabotager' ? 0.9 : 1);
 // Quaternius' figures ('q-' bodies, scripts/chars3d.mjs) are about 1.8 m tall: this makes one

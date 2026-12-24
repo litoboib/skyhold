@@ -1301,6 +1301,8 @@ export const TEXT = {
   'walk.fountain': 'Fountain',
   'sq.lot': 'Empty lot',
   // Posts, under a name over someone's head.
+  'sq.name.smith': 'Brannoc Thorne',
+  'sq.name.guild': 'Oriel Vance',
   'sq.title.smith': 'Blacksmith',
   'sq.title.guild': 'Guild Master',
   'sq.title.patrol': 'Town Guard',

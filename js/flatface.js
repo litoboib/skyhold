@@ -13,7 +13,6 @@ const drawn = new Map();
 
 const SKIN = ['#e6b18c', '#d79c76', '#f0c6a6', '#c48a66'],
   EYES = ['#5b3a22', '#3f6f8f', '#4c7a45', '#6b5a8a', '#2c2622'],
-  HAIR = ['#2e2119', '#6b4526', '#b08a4e', '#8b3f1c', '#9a948a'], // (names t3Hair has no colour for)
   STEEL = '#93a5b5';
 // Another number from the same name for each thing it decides (n), so they do not go together.
 function from(/** @type {string} */ name, /** @type {number} */ n, /** @type {any[]} */ list) {
@@ -88,7 +87,7 @@ function bust(/** @type {Champion} */ c) {
     elf = c.role === 'healer',
     skin = lookColor(c, 'skin') || from(c.name, 1, SKIN),
     dark = tone(skin, -0.28),
-    hair = lookColor(c, 'hair') || t3Hair(c) || from(c.name, 5, HAIR),
+    hair = lookColor(c, 'hair') || t3Hair(c),
     shine = tone(hair, 0.22),
     role = RCOL[c.role] || '#8a7458',
     cloth = lookColor(c, 'dye') || (c.hero && c.col) || role,

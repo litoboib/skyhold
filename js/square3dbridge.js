@@ -8,12 +8,17 @@ import { nightAdd } from './square3dnight.js';
 import { obstacles } from './square3dsight.js';
 
 /**
- * x, z: its middle. floor: the ground's height under it. turn: which way its length lies.
+ * x, z: its middle. floor: the ground's height under it. turn: which way its length lies. long: how
+ * long it is, so that each end is buried in its house.
  * Each is measured between two houses: move one of them and measure again.
  */
 const BRIDGES = [
   // At the top of the Church Stair.
-  { x: 15.1115, z: -16.5496, floor: 2.4, turn: -0.733 },
+  { x: 15.1115, z: -16.5496, floor: 2.4, turn: -0.733, long: 5.36 },
+  // Over the South Gate street, just inside the ring road.
+  { x: -0.15, z: 37.5, floor: 0, turn: 0, long: 5.6 },
+  // Over the forge lane, behind the tavern.
+  { x: -32.9, z: -9.6, floor: 0, turn: 0, long: 5.1 },
 ];
 const SIZE = { long: 5.36, tall: 3.3, deep: 2.6, under: 2.4 }, // under: the free height below
   CUT = 0.33, // how much of the house is cut away, from the ground up
@@ -24,6 +29,7 @@ const SIZE = { long: 5.36, tall: 3.3, deep: 2.6, under: 2.4 }, // under: the fre
 const hung = (/** @type {any} */ mesh, /** @type {typeof BRIDGES[number]} */ b) => {
   mesh.position.set(b.x, b.floor + SIZE.under, b.z);
   mesh.rotation.y = b.turn;
+  mesh.scale.x = b.long / SIZE.long;
   mesh.updateMatrix();
   mesh.updateMatrixWorld(true);
   return mesh;

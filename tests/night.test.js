@@ -44,49 +44,74 @@ const homes = w =>
 
 module.exports = {
   // js/square3dbridge.js. (The single file has no town models: there it stays a grey shape.)
-  'the covered bridge hangs clear of the lane, fades over your champion and lights up at dusk':
-    () =>
-      withPage({ viewport: { width: 844, height: 390 }, calm: true }, async page => {
-        await newGame(page);
-        await townAt(page, 12);
-        const r = await page.evaluate(() => {
-          // The bridge: the one thing over the middle of the lane that starts above a champion's head.
-          const over = obstacles.filter(o =>
-              o.boxes?.some(
-                b =>
-                  b.min.y > 4.6 &&
-                  b.min.x < 15.1 &&
-                  b.max.x > 15.1 &&
-                  b.min.z < -16.5 &&
-                  b.max.z > -16.5,
+  'the covered bridges hang clear of the lanes, fade over your champion and light up at dusk': () =>
+    withPage({ viewport: { width: 844, height: 390 }, calm: true }, async page => {
+      await newGame(page);
+      await page.evaluate(() => (SET.anim = false)); // (the lights change at once)
+      await townAt(page, 12);
+      // Each bridge: the middle of the lane below it, a spot where it would hide your champion, and
+      // one before it where it is seen in full.
+      for (const [mid, under, before] of [
+        [
+          [15.1, -16.5],
+          [15.1, -17.5],
+          [13.6, -14.6],
+        ], // the Church Stair
+        [
+          [0.1, 37.5],
+          [0, 36.5],
+          [0, 42.5],
+        ], // the South Gate street
+        [
+          [-32.7, -9.6],
+          [-33.1, -11],
+          [-33.1, -5],
+        ], // the forge lane
+      ]) {
+        const r = await page.evaluate(
+          ([mid, under, before]) => {
+            const [mx, mz] = mid,
+              ground = heightAt(mx, mz);
+            // The bridge: the one thing over the middle of the lane that starts above a champion's head.
+            const over = obstacles.filter(o =>
+                o.boxes?.some(
+                  b =>
+                    b.min.y > ground + 2.2 &&
+                    b.min.x < mx &&
+                    b.max.x > mx &&
+                    b.min.z < mz &&
+                    b.max.z > mz,
+                ),
               ),
-            ),
-            o = over[0],
-            gone = (x, z) => {
-              sqStand(x, z);
-              for (let i = 0; i < 4; i++) sqFrame(0.2);
-              return [o.hidden, o.mats[0].opacity < 1, blocked(x, z)];
-            },
-            lit = SQN.list.find(b => b.mats[0] === o.mats[0]),
-            glow = hour => {
-              setWorld(new Date(2026, 5, 12, hour).getTime());
-              sqNight(SQ.scene, 0.02);
-              return o.mats[0].emissiveIntensity > 0;
+              o = over[0],
+              gone = (x, z) => {
+                sqStand(x, z);
+                for (let i = 0; i < 4; i++) sqFrame(0.2);
+                return [o.hidden, o.mats[0].opacity < 1, blocked(x, z)];
+              },
+              lit = SQN.list.find(b => b.mats[0] === o.mats[0]),
+              glow = hour => {
+                setWorld(new Date(2026, 5, 12, hour).getTime());
+                sqNight(SQ.scene, 0.02);
+                return o.mats[0].emissiveIntensity > 0;
+              };
+            return {
+              many: over.length,
+              free: Math.min(...o.boxes.map(b => b.min.y)) - ground,
+              under: gone(...under),
+              below: gone(...before),
+              lights: lit && [glow(12), glow(19)],
             };
-          return {
-            many: over.length,
-            free: Math.min(...o.boxes.map(b => b.min.y)) - heightAt(15.1, -16.5),
-            under: gone(15.1, -17.5),
-            below: gone(13.6, -14.6),
-            lights: lit && [glow(12), glow(19)],
-          };
-        });
+          },
+          [mid, under, before],
+        );
         eq(r.many, 1, 'one bridge, its grey shape gone once the model came');
         ok(r.free > 2.3, `${r.free} of free height under it`);
         eq(r.under, [true, true, false], 'under it: faded, and free to walk');
-        eq(r.below, [false, false, false], 'from the stair: there in full');
+        eq(r.below, [false, false, false], 'from before it: there in full');
         if (!process.env.TEST_DIST) eq(r.lights, [false, true], 'its windows at noon and at dusk');
-      }),
+      }
+    }),
 
   'windows light up in the evening, and most homes go dark late at night': () =>
     withPage(async page => {

@@ -18,6 +18,7 @@ import { SQ } from './square3d.js';
 export const KEEPERS = [
   {
     model: 'npc-guild-master',
+    name: 'sq.name.guild',
     title: 'sq.title.guild',
     line: 'sq.keeper.guild',
     says: 'sq.call.guild',
@@ -30,6 +31,7 @@ export const KEEPERS = [
   },
   {
     model: 'npc-blacksmith',
+    name: 'sq.name.smith',
     title: 'sq.title.smith',
     line: 'sq.keeper.smith',
     says: 'sq.call.smith',
