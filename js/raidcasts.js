@@ -21,6 +21,7 @@ import {
   raidToast,
   wider,
 } from './raidfight.js';
+import { ownTrick } from './goblintricks.js';
 import { dClear, delveShown, dWalk } from './delve.js';
 
 // ---------- who the player leads ----------
@@ -58,8 +59,10 @@ export function stepOut(u, dt) {
   }
   const z = zones.find(z => rdist(u, z) < z.radius);
   if (!z) return !!u.out && zones.includes(u.out);
-  const C = RAID.circle;
-  if (u.wary?.z !== z) u.wary = { z, at: R.t + C.late[0] + rand() * C.late[1] };
+  // (An archer's line is a row of circles, seen once: js/goblintricks.js.)
+  const C = RAID.circle,
+    seen = z.line || z;
+  if (u.wary?.z !== seen) u.wary = { z: seen, at: R.t + C.late[0] + rand() * C.late[1] };
   if (R.t < u.wary.at) return false;
   const p = wayOut(u, z, zones);
   if (!p) return false;
@@ -158,7 +161,7 @@ export function trickStep(g, alive, dt) {
   const dazed = g.daze > 0;
   g.daze = Math.max(0, (g.daze || 0) - dt);
   if (g.fuse) return burn(g, alive, dt, dazed);
-  if (dazed) return true;
+  if (ownTrick(g, dt, dazed) || dazed) return true;
   if (g.cast) {
     if (R.t >= g.cast.end) sung(g);
     return true;

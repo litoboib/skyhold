@@ -75,6 +75,9 @@ import * as m_raidfight from './raidfight.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidcasts from './raidcasts.js';
+import * as m_goblintricks from './goblintricks.js';
+import * as m_gather from './gather.js';
+import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
 import * as m_raidcontrol from './raidcontrol.js';
@@ -91,6 +94,9 @@ import * as m_fx from './fx.js';
 import * as m_hitfx from './hitfx.js';
 import * as m_castmarks from './castmarks.js';
 import * as m_restview from './restview.js';
+import * as m_trickmarks from './trickmarks.js';
+import * as m_aimview from './aimview.js';
+import * as m_gatherview from './gatherview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
@@ -231,6 +237,9 @@ for (const m of [
   m_dash,
   m_raidskills,
   m_raidcasts,
+  m_goblintricks,
+  m_gather,
+  m_aim,
   m_raidrest,
   m_raidorders,
   m_raidcontrol,
@@ -247,6 +256,9 @@ for (const m of [
   m_hitfx,
   m_castmarks,
   m_restview,
+  m_trickmarks,
+  m_aimview,
+  m_gatherview,
   m_newest,
   m_onewindow,
   m_store,

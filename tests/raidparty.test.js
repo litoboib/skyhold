@@ -140,8 +140,21 @@ module.exports = {
                 eq(await tangles(page), [], id);
               }
               ok(await page.locator('#rwheel [data-ra="k:bash"].now').count(), 'Shield Bash calls');
+              // Something awake: Gather stands there instead, before and while they gather.
+              for (const on of [false, true]) {
+                const shown = await page.evaluate(on => {
+                  R.gobs[0].aggro = true;
+                  R.gather = on ? R.t + 5 : 0;
+                  raidToast(t('raid.teach.gather'));
+                  raidHud();
+                  return [byId('rgather').hidden, byId('rrest').hidden];
+                }, on);
+                eq(shown, [false, true], 'Gather, and no Rest');
+                eq(await tangles(page), [], on ? 'gathering' : 'Gather');
+              }
               await page.evaluate(() => {
-                R.gobs[0].cast = null;
+                Object.assign(R.gobs[0], { cast: null, aggro: false });
+                R.gather = 0;
                 raidToast('A champion leads the party');
                 raidHud();
               });

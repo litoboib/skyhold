@@ -1,8 +1,10 @@
 # The next big step: fights
 
-Status: **a proposal, 24 December 2026. The first step (section 5) is built**, with the picks of
-section 6; what was built and its numbers are at the end of section 5. The rest is not built. "Today"
-below means before that step.
+Status: **a proposal, 24 December 2026, partly built.** The first step (section 5) is built, with the
+picks of section 6; what was built and its numbers are at the end of section 5. So are **D** (aim with
+your thumb), **F** (Gather) and goblins **3** (knight), **4** (kobold) and **5** (archers) of section 4,
+with pictures in `docs/looks/more-goblins.jpg`. Not built: G (Stagger), H (skill pairs), the
+Warchief's charge and monsters 7 and 8. "Today" below means before all of that.
 
 **How to read it.** "Today" facts were checked in the code, and the file and line are given (like
 `raidfight.js:862`, all in `js/` unless another folder is named). Numbers marked **(measured)** come
@@ -169,7 +171,7 @@ back until the balance report shows what it does today, unless you decide otherw
 - **In the code:** like today's red circle with a bar; a "breaks" mark in the skill tables.
 - **Size:** medium. **Risk: medium**, but nothing changes until a monster uses it.
 
-### D. Aim with your thumb
+### D. Aim with your thumb (built)
 
 - **You see and do:** hold a skill and slide: the area moves on the ground; let go to cast. A quick tap
   still aims itself. Sweeping Slash works like this today.
@@ -186,7 +188,7 @@ back until the balance report shows what it does today, unless you decide otherw
 - **In the code:** the numbers exist (`RAID.calm`, `hpRest`, `manaRest`). Nothing about them changes.
 - **Size:** small. **Risk: none to the rules**; more players will win, because more will rest.
 
-### F. Gather to me
+### F. Gather to me (built)
 
 - **You see and do:** one button. Everyone runs to the leader and fights close to them for 5 seconds.
 - **Why it is fun:** it saves a healer who is being chased, and brings foes together for a big spell.
@@ -331,6 +333,11 @@ with a color, a ring on the ground or a simple shape made in code.
 | **4. Kobold**              | Drops a snare on the ground that holds you for 2 seconds                                    | See the ring, walk round it                 |
 | **5. Goblin archers**      | Aim along a red line for a second, then a hard shot down it                                 | Step off the line                           |
 | **6. Warchief**            | At half health he charges in a straight line. If he hits a house, he is dazed for 3 seconds | Stand before a house, step aside            |
+
+**Built** (24 December 2026, `js/goblintricks.js`): 3, 4 and 5, with 1 and 2 before them. The archers'
+line lasts 1.2 seconds, not 1, so that those nobody steers can step off it a little late. They paid
+with: knight health ×2 to ×1.5 and attack ×1.2 to ×1.05; kobold attack ×0.75 to ×0.7; archer health
+×0.7 to ×0.65 and attack ×0.8 to ×0.6. The knight's shield is a simple shape made in code.
 
 **Art:** all six use the goblin figure in the game (`q-puglin`), as goblins do now. The powder goblin
 is a red-tinted one with a sparking keg made in code. The knight would look better

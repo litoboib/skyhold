@@ -154,6 +154,8 @@ function refill(r) {
       windup: null,
       cast: null,
       daze: 0,
+      aim: null,
+      lay: null,
     });
     Object.assign(g, { aggro: false, hunting: false, returning: false, taunt: 0, slow: 0 });
     Object.assign(g, { weak: 0, dots: [], hitT: 0 });

@@ -12,6 +12,7 @@ import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
 import { delveShown } from './delve.js';
 import { breakCast, castingNear, raidBash } from './raidcasts.js';
+import { aimedAt, inArea } from './aim.js';
 import {
   raidAggro,
   raidAlive,
@@ -47,9 +48,12 @@ export function raidDps(u, aggro, only) {
       near.forEach(g => hit(g, k.pow));
       R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.3, col: '#ff6b5a', as: 'cleave' });
     } else if (k.type === 'volley') {
-      const g = raidNearestGob(u, aggro, reach);
-      if (!g || aggro.filter(o => rdist(o, g) < k.range).length < (force ? 1 : 3)) continue;
-      aggro.filter(o => rdist(o, g) < k.range && raidShotLands(u, o)).forEach(o => hit(o, k.pow));
+      const spot = aimedAt(u),
+        g = spot || raidNearestGob(u, aggro, reach);
+      if (!g) continue;
+      const group = spot ? inArea(spot, k.range) : aggro.filter(o => rdist(o, g) < k.range);
+      if (group.length < (force ? 1 : 3)) continue;
+      group.filter(o => raidShotLands(u, o)).forEach(o => hit(o, k.pow));
       R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c', as: 'volley' });
     } else if (k.type === 'bleed') {
       const g = aggro
@@ -173,11 +177,17 @@ export function raidMage(u, aggro, only) {
   };
   const col = RELEM[el] || '#fff';
   for (const sp of ready) {
-    const g =
-      (sp.breaks && castingNear(u, aggro, RAID.shootRange, !force)) ||
-      raidNearestGob(u, aggro, RAID.shootRange);
+    const spot = aimedAt(u),
+      g =
+        spot ||
+        (sp.breaks && castingNear(u, aggro, RAID.shootRange, !force)) ||
+        raidNearestGob(u, aggro, RAID.shootRange);
     if (!g) return false;
-    const group = sp.range ? aggro.filter(o => rdist(o, g) < sp.range) : [g];
+    const group = spot
+      ? inArea(spot, sp.range)
+      : sp.range
+        ? aggro.filter(o => rdist(o, g) < sp.range)
+        : [g];
     if (!force && (sp.type === 'volley' || sp.type === 'slow') && sp.range > 40 && group.length < 2)
       continue;
     if (sp.type === 'dot') {
