@@ -1,4 +1,4 @@
-// Steering by the stick in Stonebridge (steer(), js/stonebridge.js): a champion slips round lamps,
+// Steering by the stick in Stonebridge (steer(), js/stonebridgewalk.js): a champion slips round lamps,
 // benches and carts instead of catching on them, without shaking; buildings stop them as before.
 const { withGame, eq, ok } = require('./lib');
 

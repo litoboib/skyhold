@@ -19,6 +19,11 @@ import * as m_ingredients from './ingredients.js';
 import * as m_packs from './packs.js';
 import * as m_stonebridgesolids from './stonebridgesolids.js';
 import * as m_stonebridge from './stonebridge.js';
+import * as m_stonebridgeground from './stonebridgeground.js';
+import * as m_stonebridgespots from './stonebridgespots.js';
+import * as m_stonebridgeblock from './stonebridgeblock.js';
+import * as m_stonebridgewalk from './stonebridgewalk.js';
+import * as m_stonebridgeroute from './stonebridgeroute.js';
 import * as m_platform from './platform.js';
 import * as m_hooks from './hooks.js';
 import * as m_hold from './hold.js';
@@ -139,6 +144,11 @@ for (const m of [
   m_packs,
   m_stonebridgesolids,
   m_stonebridge,
+  m_stonebridgeground,
+  m_stonebridgespots,
+  m_stonebridgeblock,
+  m_stonebridgewalk,
+  m_stonebridgeroute,
   m_platform,
   m_hooks,
   m_hold,

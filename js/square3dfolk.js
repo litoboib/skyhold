@@ -6,7 +6,7 @@ import { byId, ctx2d, fitCanvas } from './dom.js';
 import { EMOJI_FONT, rrect } from './interior.js';
 import { nearMark, nearNow } from './nearby.js';
 import { sbNameFits } from './square3dplaces.js';
-import { heightAt } from './stonebridge.js';
+import { heightAt } from './stonebridgeground.js';
 import { t3Free } from './town3d.js';
 import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
 import { tfxOn, tfxRain } from './townfx.js';

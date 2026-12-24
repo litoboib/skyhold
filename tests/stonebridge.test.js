@@ -1,4 +1,4 @@
-// Finding the way in Stonebridge (js/stonebridge.js) to every place and favourite corner
+// Finding the way in Stonebridge (js/stonebridgeroute.js) to every place and favourite corner
 // (js/townsfolk.js), quickly enough for the page not to freeze. Walking itself is checked in
 // tests/rules/stonebridge.test.js.
 const { withPage, eq } = require('./lib');

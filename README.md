@@ -638,7 +638,7 @@ Choose a level) open it with their panel, and closing the panel brings you back.
 wanderer to talk to them there. Planned: bounties on the notice board.
 
 You can walk as far as the ground is drawn, where the mist closes in (`DRAWN` in
-`js/stonebridge.js`: a circle of 58 round the fountain, less one step), and only what is drawn is in
+`js/stonebridgeground.js`: a circle of 58 round the fountain, less one step), and only what is drawn is in
 the way: the rest of the town's layout, out to its wall at 88, is so far only in the grey box
 (`WHOLE`). A part of town that opens later adds its own circle to `DRAWN`, and its models to
 `js/stonebridgeplaces.js`.
@@ -961,8 +961,12 @@ js/                 Game code, loaded in this order. Data and rules files never 
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
-  stonebridge.js    Stonebridge, the new town: its layout, levels, stairs, walking rules (route finding too) and
-                    how far the game draws it
+  stonebridge.js    Stonebridge, the new town: its layout as numbers (streets, levels, rows of houses, lanes)
+  stonebridgeground.js  Its ground: how far the game draws it, heights, stairs and the canal
+  stonebridgespots.js   Where each building, lot and the portal stands, and the spot before its door
+  stonebridgeblock.js   What blocks walking there: buildings, stakes and what the player has built
+  stonebridgewalk.js    Walking step by step, and slipping round small things by the stick
+  stonebridgeroute.js   Finding a way from one point to another
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
   stonebridgeplaces.js  Which model stands where in the Great Square district (made by scripts/stonebridgedata.mjs)
   square3d.js       Stonebridge, the town in 3D: the Great Square, walked in the Town's street view

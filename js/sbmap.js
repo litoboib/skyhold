@@ -2,24 +2,15 @@
 // 3D. It is drawn from the same numbers as the 3D town (js/stonebridge.js and the grey box's
 // js/stonebridgeplaces.js): the Great Square, its streets and the ring road, the raised north
 // terrace, every building's outline, the trees, the stalls and the eight building lots. Each of
-// the town's places is a button on it (where js/stonebridge.js's placeSpots puts it). The map is
+// the town's places is a button on it (where js/stonebridgespots.js's placeSpots puts it). The map is
 // larger than the screen: a finger drags it, and it opens on the Great Square.
 import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { UI } from './dom.js';
 import { PLACES } from './stonebridgeplaces.js';
-import {
-  CARTS,
-  LANES,
-  ROWS,
-  SB,
-  TERRACE,
-  at,
-  laneLine,
-  outline,
-  placeSpots,
-} from './stonebridge.js';
+import { CARTS, LANES, ROWS, SB, TERRACE, at, laneLine } from './stonebridge.js';
+import { outline, placeSpots } from './stonebridgespots.js';
 
 // The part of town the map shows (x, z its north-west corner, w and h its size in the town's
 // units), and how many pixels each unit takes.

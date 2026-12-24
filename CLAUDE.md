@@ -65,7 +65,7 @@ with no home and stay at an inn (details to design with the owner).
 - **Two builds for art:** new models (`art/custom/*.glb`) are never packed into the game file.
   `node scripts/packs.mjs` shrinks them into `assets/packs/`; the phone app (`dist/app`) downloads
   them, the single file goes without (those champions keep the usual body). README: "3D art".
-- **Stonebridge (the new town):** its layout and walking rules are `js/stonebridge.js`; the grey
+- **Stonebridge (the new town):** its layout is `js/stonebridge.js`, its walking rules the `js/stonebridge*.js` beside it; the grey
   box (`tools/greybox/`) is where buildings are placed. After moving a building or changing a
   model there, run `node scripts/stonebridgedata.mjs` (what blocks walking and where each model
   stands) then `node scripts/townpacks.mjs` (the game's lighter copies, `assets/packs/town-*`).

@@ -1,6 +1,6 @@
 // Stonebridge, the town (docs/proposals/TOWN_IN_GAME.md, section 7): the Great Square district in
 // 3D, shown in the Town's street view (js/townwalk.js) whenever the 3D view can run, and walked by
-// your champion with the town's own rules (js/stonebridge.js). Its places, lots and portal are in
+// your champion with the town's own rules (js/stonebridgewalk.js). Its places, lots and portal are in
 // js/square3dplaces.js; a tap on one walks there and opens its panel. The owner's models
 // (scripts/townpacks.mjs) are downloaded by the installable app behind a loading screen; the
 // single-file game has none of them and shows grey shapes in their places.
@@ -10,23 +10,11 @@ import { t } from './text.js';
 import { allC, have } from './core.js';
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';
-import {
-  LANES,
-  laneLine,
-  DRAWN,
-  at,
-  outline,
-  SB,
-  ROWS,
-  CARTS,
-  STAIRS,
-  TERRACE,
-  edgeLeft,
-  heightAt,
-  route,
-  steer,
-  walk,
-} from './stonebridge.js';
+import { LANES, laneLine, at, SB, ROWS, CARTS, TERRACE } from './stonebridge.js';
+import { DRAWN, STAIRS, edgeLeft, heightAt } from './stonebridgeground.js';
+import { outline } from './stonebridgespots.js';
+import { route } from './stonebridgeroute.js';
+import { steer, walk } from './stonebridgewalk.js';
 import {
   GFX_VIEWS,
   T3,
@@ -76,12 +64,12 @@ export const KEEPERS = [
  * Stonebridge's view. open: it is the town's view; host: the street view it draws in; dir: the
  * stick's or the arrow keys' direction (x, z), or null; path: corners to walk to after a tap;
  * arrive: a place was tapped, and its panel opens when your champion gets there; slip: the way
- * round something small they are on while steered (steer(), js/stonebridge.js).
+ * round something small they are on while steered (steer(), js/stonebridgewalk.js).
  * @type {{ open: boolean, host: HTMLElement | null, arrive: boolean, dir: number[] | null,
  *   path: [number, number][], x: number, z: number,
  *   scene: any, cam: any, sun: any, fig: any, look: any, raf: number, last: number,
  *   loading: number, loaded: number, steps: any, standIns: Record<string, any>, yaw: number,
- *   mv: boolean, stuck: boolean, slip: import('./stonebridge.js').Slip | null, keepers: any[] }}
+ *   mv: boolean, stuck: boolean, slip: import('./stonebridgewalk.js').Slip | null, keepers: any[] }}
  */
 export const SQ = {
   open: false,

@@ -80,7 +80,7 @@
     <script src="../../vendor/three.min.js"></script>
     <script type="module">
       // ---------- the layout (units: the game's 3D units; north is -z) ----------
-      // Stonebridge's layout and its levels and stairs are shared with the game (js/stonebridge.js).
+      // Stonebridge's layout and its levels and stairs are shared with the game (js/stonebridge.js, js/stonebridgeground.js).
       import {
         SB as L,
         at,
@@ -93,13 +93,9 @@
         RISE,
         QUAY,
         LEVELS,
-        STAIRS,
-        inArc,
-        groundY,
-        heightAt,
-        walk,
-        WHOLE,
       } from '../../js/stonebridge.js';
+      import { STAIRS, inArc, groundY, heightAt, WHOLE } from '../../js/stonebridgeground.js';
+      import { walk } from '../../js/stonebridgewalk.js';
       // The whole town stands here, out to its wall; the game draws and walks only a part of it.
       WHOLE.on = true;
       const GREY = { ground: 0x6f7066, stone: 0x9a9890, plaza: 0xb3ada0, road: 0x8f8a7e };
@@ -346,7 +342,7 @@
         }
       }
       const fixed = o => ((o.userData.lifted = true), o);
-      // A stair (js/stonebridge.js STAIRS) drawn as grey blocks, one a step, with a spot for its
+      // A stair (js/stonebridgeground.js STAIRS) drawn as grey blocks, one a step, with a spot for its
       // stone model (stretched to `wide` across and `high` tall), which comes down toward its own
       // +z, so it is turned half round. Returns its length.
       const byName = name => STAIRS.find(s => s.name === name);
@@ -2342,7 +2338,7 @@
         e.currentTarget.setAttribute('aria-pressed', mistOn);
         frame();
       };
-      // ---------- walking (the game's walking rules, js/stonebridge.js) ----------
+      // ---------- walking (the game's walking rules, js/stonebridgewalk.js) ----------
       // With Walk on, a champion stands in the square: tap or hold where they should go and they
       // walk there, up and down the stairs, stopped by the levels' edges; the camera follows.
       const walker = {
