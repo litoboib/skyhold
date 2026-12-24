@@ -10,6 +10,7 @@ import { R, rdist } from './raid.js';
 import { raidHud } from './raidscreen.js';
 import { raidAlive, raidNearestGob, raidToast } from './raidfight.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
+import { dangerMark, slamMarks } from './hitfx.js';
 import { raidAbilities, raidAimDir, raidBaseRing, raidCast } from './raidorders.js';
 
 const rgba = (hex, a) => {
@@ -22,20 +23,9 @@ export function raidDrawRings(x) {
   for (const g of R.gobs) {
     const z = g.windup;
     if (!z || g.dead || !delveShown(g)) continue;
-    x.save();
-    x.beginPath();
-    x.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
-    x.fillStyle = '#ef301c66';
-    x.fill();
-    x.strokeStyle = '#ff6049';
-    x.lineWidth = 3;
-    x.stroke();
-    x.beginPath();
-    x.arc(z.x, z.y, z.radius - 4, -Math.PI / 2, Math.PI * (1.5 - 1.6 * (z.end - R.t)));
-    x.strokeStyle = '#fff1ba';
-    x.stroke();
-    x.restore();
+    dangerMark(x, z);
   }
+  slamMarks(x);
   // A leader can aim from the wheel without opening the selection panel.
   const u = raidWheelUnit();
   if (!u) return;

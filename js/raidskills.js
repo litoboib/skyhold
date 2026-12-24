@@ -44,12 +44,12 @@ export function raidDps(u, aggro, only) {
       const near = aggro.filter(g => rdist(g, u) < k.range);
       if (near.length < (force ? 1 : 2)) continue;
       near.forEach(g => hit(g, k.pow));
-      R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.3, col: '#ff6b5a' });
+      R.fx.push({ k: 'ring', x: u.x, y: u.y, r: k.range, t: 0.3, col: '#ff6b5a', as: 'cleave' });
     } else if (k.type === 'volley') {
       const g = raidNearestGob(u, aggro, reach);
       if (!g || aggro.filter(o => rdist(o, g) < k.range).length < (force ? 1 : 3)) continue;
       aggro.filter(o => rdist(o, g) < k.range && raidShotLands(u, o)).forEach(o => hit(o, k.pow));
-      R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c' });
+      R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.4, col: '#ff9a3c', as: 'volley' });
     } else if (k.type === 'bleed') {
       const g = aggro
         .filter(
@@ -67,7 +67,7 @@ export function raidDps(u, aggro, only) {
         next: 1,
         from: u,
       });
-      R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.4, col: '#b3122a' });
+      R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 16, t: 0.4, col: '#b3122a', as: 'rend' });
     } else if (k.type === 'vanish') {
       const hunters = aggro.filter(g => g.tgt === u);
       if (!force && hunters.length < 2 && u.hp / u.max > 0.5) continue;
@@ -181,7 +181,16 @@ export function raidMage(u, aggro, only) {
       hitList.forEach(o => hit(o, sp.pow));
     } else continue;
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col });
-    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: Math.max(20, sp.range || 20), t: 0.45, col });
+    R.fx.push({
+      k: 'ring',
+      x: g.x,
+      y: g.y,
+      r: Math.max(20, sp.range || 20),
+      t: 0.45,
+      col,
+      as: 'spell',
+      el,
+    });
     u.mp -= sp.mp;
     u.hcd[sp.n] = sp.cd;
     u.scd = 1;
@@ -204,11 +213,11 @@ function raidSupport(u, aggro) {
         R.fx.push({ k: 'ring', x: o.x, y: o.y, r: 18, t: 0.6, col: '#9fc4ff' });
       });
     else R.buff[k] = SUPPORT.time;
-    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 120, t: 0.6, col: '#ffd34d' });
+    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 120, t: 0.6, col: '#ffd34d', as: k });
   } else {
     R.debuff[k] = SUPPORT.time;
     const g = raidNearestGob(u, aggro) || u;
-    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 140, t: 0.6, col: '#a77be0' });
+    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 140, t: 0.6, col: '#a77be0', as: k, foe: true });
   }
   u.tag = k;
   return true;
@@ -298,7 +307,7 @@ export function raidTaunt(u, aggro, force) {
     g.tgt = u;
     g.threat.set(u, (g.threat.get(u) || 0) + 50);
   });
-  R.fx.push({ k: 'ring', x: u.x, y: u.y, r: RAID.tauntR, t: 0.6, col: '#ffb347' });
+  R.fx.push({ k: 'ring', x: u.x, y: u.y, r: RAID.tauntR, t: 0.6, col: '#ffb347', as: 'taunt' });
   u.tag = t('raid.tag.taunt');
   u.tagT = 1.2;
   u.mp -= R2.mp;
