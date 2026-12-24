@@ -8,7 +8,7 @@ import { t } from './text.js';
 import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { BUILT, STAKED, heightAt, placeDoor, placeSpots } from './stonebridge.js';
+import { BUILT, PORTAL, STAKED, heightAt, placeDoor, placeSpots } from './stonebridge.js';
 import { t3DrawnTex, t3Free } from './town3d.js';
 import { TPROPS, twPlaces } from './townwalk.js';
 import { nightAdd, nightDrop, paneMat } from './square3dnight.js';
@@ -511,7 +511,7 @@ function portal(/** @type {any} */ model) {
   const gate = new THREE.Group(),
     frame = new THREE.Group();
   if (model) {
-    // The baked ring opens along +X. The gate itself faces the fountain.
+    // The baked ring opens along +X. The gate itself is turned (PORTAL.turn).
     const ring = model.clone();
     ring.name = 'town-portal';
     ring.rotation.y = -Math.PI / 2;
@@ -648,7 +648,7 @@ export function sbPlaces(/** @type {any} */ scene) {
     }
     if (q.key === 'portal') {
       const [x, z] = spot.at,
-        turn = Math.atan2(-x, -z),
+        turn = Math.atan2(-x, -z) + PORTAL.turn,
         o = portal(scene.userData.portal),
         y = heightAt(x, z);
       o.position.set(x, y, z);

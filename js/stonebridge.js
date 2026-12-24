@@ -762,8 +762,9 @@ export const MOVED = {
 // Buildings the player builds that have a building of their own in Stonebridge: the first of each
 // such kind stands there (at its level); a second stays on its lot.
 export const OWN = { smithy: 'blacksmith', forge: 'blacksmith', apoth: 'apothecary' };
-// The dungeon portal: on the Great Square's west side, facing the fountain.
-export const PORTAL = { deg: 272, r: 13.5 };
+// The dungeon portal: on the Great Square's west side, turned from facing the fountain towards the
+// usual camera (south of it), which would see the ring edge on and its glow hardly at all.
+export const PORTAL = { deg: 272, r: 13.5, turn: -0.8 };
 
 /** The first placement of a model in the town (its 12 matrix numbers), or null. */
 export function placedAt(/** @type {string} */ name) {
@@ -838,10 +839,10 @@ export function placeDoor(spot) {
       out = d / 2 + 1.1;
     return { x: x + fx * out, z: z + fz * out, fx, fz };
   }
-  // The portal faces the middle of the square.
+  // The portal: in front of its steps.
   const [x, z] = spot.at,
-    r = Math.hypot(x, z) || 1,
-    fx = -x / r,
-    fz = -z / r;
+    turn = Math.atan2(-x, -z) + PORTAL.turn,
+    fx = Math.sin(turn),
+    fz = Math.cos(turn);
   return { x: x + fx * 2.2, z: z + fz * 2.2, fx, fz };
 }

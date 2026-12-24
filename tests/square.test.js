@@ -318,7 +318,15 @@ module.exports = {
         SET.anim = true;
         const turn = SBP.glow.rotation.z;
         sbPlacesStep(0.05, SQ.x, 0, SQ.z, SQ.cam);
+        // From the usual camera the glow is seen, not the ring's edge.
+        const [px, pz] = SBP.list.find(p => p.q?.key === 'portal').door;
+        sqStand(px, pz);
+        for (let i = 0; i < 200; i++) sqFrame(0.05);
+        const at = SBP.glow.getWorldPosition(new THREE.Vector3()),
+          out = SBP.glow.getWorldDirection(new THREE.Vector3()),
+          seen = Math.abs(out.dot(SQ.cam.position.clone().sub(at).normalize()));
         return {
+          seen,
           models,
           doors,
           glow: SBP.glow.rotation.z !== turn && !!SBP.group.getObjectById(SBP.glow.id),
@@ -328,6 +336,7 @@ module.exports = {
       });
       eq(built.models, process.env.TEST_DIST ? ['absent', 'absent'] : ['ready', 'ready'], 'packs');
       eq(built.doors, [true, true, true], 'paths to the portal, Barracks and guild');
+      ok(built.seen > 0.5, 'the portal is seen from its front: ' + built.seen);
       ok(built.glow, 'the glow turns in the portal in both editions');
       ok(built.solid && built.house, 'the Barracks stands on a solid lot in both editions');
       noErrors(page);
