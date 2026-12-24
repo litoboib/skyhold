@@ -4,7 +4,7 @@ import { healPose } from './healcast.js';
 // figures, by family and kind (monLook in js/combat.js).
 // ---------- figures ----------
 // Monsters: goblins and orcs in the green of the pack's zombie skin, skeletons in bone,
-// wraiths from its shadow creature, and wolves made of simple shapes (the pack has no animals).
+// wraiths from its shadow creature, and beasts made in js/beast3d.js (the pack has no animals).
 import { have } from './core.js';
 import { T3S, ctx2d } from './dom.js';
 import { kindOf, monLook } from './combat.js';
@@ -14,7 +14,8 @@ import { chillOf, hitFlash } from './hitfx.js';
 import { T3, t3DrawnTex, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
-import { d3Suit, d3Wolf } from './delve3dpaint.js';
+import { d3Suit } from './delve3dpaint.js';
+import { d3Beast, d3BeastMove } from './beast3d.js';
 
 function d3MonSkin(t) {
   have(T3);
@@ -55,10 +56,11 @@ function d3MakeFig(o, mon) {
     g = new THREE.Group(),
     f = { g, mon, t, px: o.x, py: o.y, yaw: 0, cur: '', lg: o.lgAt, dead: false };
   if (t && t.wolf) {
-    f.wolf = d3Wolf(o.boss, kindOf(o).col, o.k);
+    const look = t.beast || {};
+    f.wolf = d3Beast(look, kindOf(o).col, o.boss);
     f.mats = f.wolf.userData.mats;
     g.add(f.wolf);
-    g.scale.setScalar(o.boss ? 1.5 : 1);
+    g.scale.setScalar((look.size ?? 1) * (o.boss ? 1.5 : 1));
   } else if (custom) {
     // A champion with a model of their own.
     const pp = custom;
@@ -376,18 +378,8 @@ function d3Pose(o, f, dt, gdt) {
     f.mats.forEach(m => m.color?.multiplyScalar((1 - 0.55 * f.dim) / (1 - 0.55 * was)));
   }
   if (f.wolf) {
-    // Trotting legs; on its side when dead.
-    f.trot = (f.trot || 0) + (moved > 0.05 ? gdt * 14 : 0);
-    f.wolf.userData.legs.forEach(
-      (l, i) => (l.rotation.x = Math.sin(f.trot + (i % 2 ? Math.PI : 0)) * 0.6),
-    );
-    const lunge = o.lgAt != null && R.t - o.lgAt < 0.25;
-    f.wolf.rotation.x = lunge ? -0.25 : 0;
-    // (0.15: half its width, so that it lies on the ground and not in it)
-    f.wolf.rotation.z = o.dead ? Math.min(Math.PI / 2, f.wolf.rotation.z + dt * 6) : 0;
-    f.wolf.position.y = 0.15 * Math.sin(f.wolf.rotation.z);
-    if (o.dead && f.wolf.rotation.z >= Math.PI / 2 && Math.abs(d) < 0.001 && d3Settled(o))
-      d3Rest(f);
+    const down = d3BeastMove(o, f, moved * T3S, dt, gdt);
+    if (down && Math.abs(d) < 0.001 && d3Settled(o)) d3Rest(f);
     return;
   }
   if (f.t && f.t.ghost) f.o.position.y = 0.2 + Math.sin(R.t * 2 + o.wob) * 0.06;
