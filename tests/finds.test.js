@@ -43,7 +43,7 @@ module.exports = {
       await page.waitForTimeout(700); // (two taps so close would be one: tapRepeats)
       await page.tap('[data-ans="stop"]');
       await page.waitForSelector('.ftold');
-      ok((await page.textContent('.ftold')).includes('30'), 'what it gave');
+      ok((await page.textContent('.ftold')).includes('20'), 'what it gave');
       await page.tap('[data-ans="done"]');
       eq(
         await page.evaluate(() => [
@@ -52,7 +52,7 @@ module.exports = {
           byId('finddlg').open,
           byId('tripchip').classList.contains('asks'),
         ]),
-        [30, null, false, false],
+        [20, null, false, false],
         'answered',
       );
     }),

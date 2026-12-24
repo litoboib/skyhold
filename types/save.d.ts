@@ -224,6 +224,34 @@ interface Decor {
   y: number;
 }
 
+/** What a trip's own state (mist, inside the packed `mistRun`) keeps of the finds (js/finds.js).
+ * All of it may be missing: trips from before the finds have none. */
+interface MistFinds {
+  /** what still lies out there, dealt as they set out: from which day, and the seed that settles it */
+  finds?: { kind: string; x: number; y: number; day: number; seed: number; camp?: number }[];
+  /** the open question; until: the trip's second at which they walk on; from: where they stood */
+  ask?: {
+    kind: string;
+    step: number;
+    seed: number;
+    x: number;
+    y: number;
+    from: { x: number; y: number };
+    until: number;
+    camp?: number;
+    pack?: number;
+  } | null;
+  /** seconds of play before they may ask again */
+  askIn?: number;
+  /** questions so far, and those answered */
+  met?: number;
+  answered?: number;
+  /** the seeds of the strongboxes they carry */
+  boxes?: number[];
+  /** how far out they were told to go: 'near', 'half' or 'far' (missing: far) */
+  far?: string;
+}
+
 /** What a trip into the Mist came to. */
 interface TripReport {
   win: boolean;
@@ -318,7 +346,7 @@ interface Save {
   mistRelics?: number;
   noticeRoll?: number;
   watchtower?: boolean;
-  /** The trip into the Mist, whole (js/mistrecovery.js packs it). */
+  /** The trip into the Mist, whole (js/mistrecovery.js packs it); its finds: MistFinds. */
   mistRun?: unknown;
   /** Who is out on it, by name (the living). */
   trip?: { team: string[] };

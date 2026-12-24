@@ -23,7 +23,7 @@ export const HOWFAR = { near: 0.28, half: 0.5, far: 1 };
 export const FINDS = {
   // A vein of crystals: `pays` for each blow. heard: the chance that each blow in turn draws
   // hunters; once the last is struck the vein is empty.
-  vein: { often: 2, pays: 30, heard: [0, 0.2, 0.35, 0.5, 0.65], hunters: 1 },
+  vein: { often: 2, pays: 20, heard: [0, 0.2, 0.35, 0.5, 0.65], hunters: 1 },
   // A strongbox: carried it weighs a lot and opens only at home, with one good piece of gear.
   box: { often: 2, weighs: 12, breaks: 20 },
   // A cold camp: a night's sleep without a kit, or its wood. Only for those already this tired.
