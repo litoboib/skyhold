@@ -146,21 +146,19 @@ plainly, slowly, doing nothing), once with today's rules and once with the Dodge
 red circles joined in. The closest call was a mage left with 19% of their health. It takes 30 to 60
 seconds played by the computer, longer for a person who reads.
 
-**The goblin town with a 4-star hero and two with 1 star** (30 fights for each of the 30 pairings):
-won 898 of 900. The main character fell twice. The companions are the ones in danger:
+**The goblin town with a 4-star hero and two with 1 star**, with the goblins that fight back (20 fights
+for each of the 30 pairings): all 600 won, and the main character never fell. The companions are the
+ones in danger:
 
-| Main character | With the healer (a healer: with the tank) | Without                                                     |
-| -------------- | ----------------------------------------- | ----------------------------------------------------------- |
-| Tank           | 2 companions lost in 90 fights            | 19 in 90, nearly all with the Assassin                      |
-| Healer         | 9 in 90                                   | 2 in 90                                                     |
-| Assassin       | 2 in 90                                   | 18 in 90                                                    |
-| Archer         | 1 in 90                                   | 59 in 90; with Assassin and Mage, someone fell every time   |
-| Mage           | 4 in 90                                   | 36 in 90; with Assassin and Archer, someone fell every time |
+| Main character | With the healer (a healer: with the tank) | Without                                                    |
+| -------------- | ----------------------------------------- | ---------------------------------------------------------- |
+| Tank           | 3 companions lost in 60 fights            | 17 in 60, all with the Assassin along                      |
+| Healer         | 3 in 60                                   | 3 in 60                                                    |
+| Assassin       | 0 in 60                                   | 6 in 60                                                    |
+| Archer         | 2 in 60                                   | 44 in 60; with Assassin and Mage someone fell every time   |
+| Mage           | 0 in 60                                   | 26 in 60; with Assassin and Archer someone fell every time |
 
-So the guard says: "I would take the healer" (to a healer: the archer).
-
-_The goblin town and the first month above were measured before the goblins learned to fight back; they
-will be measured again._
+So the guard names the healer (to a healer: the archer).
 
 **The first trip into the Mist** (24 December). Measured by the helper on claude/assassin-mist: 6 trips
 for each party, nobody steering, no kits or potions, the party resting and turning back by its own
@@ -184,10 +182,14 @@ judgement.
 | Mage                     | healer + Assassin  | 6        | 0         | 0           |
 | Mage                     | tank + Assassin    | 2        | 4         | 0           |
 
-- The main character never fell in 90 trips, and somebody always came home.
+- In these 90 trips the main character never fell, and somebody always came home.
 - With a healer everyone came home 53 times out of 66, without one 7 out of 24. So the guard says: take
   the healer. A healer is told to take someone who shoots.
 - A trip brought about 3,900 crystals.
+- A cross-check of three rows by the opening's own script (6 trips each) agrees but for one trip. All
+  home: Assassin with tank and healer 5 of 6; Assassin with tank and Archer 2 of 6; tank with Assassin
+  and Archer 2 of 6, and there **one trip lost everybody**, the main character too. So it can happen,
+  without a healer: once in these 108 trips.
 - Six trips a row are few: a difference of one or two between rows means nothing.
 
 An earlier table here, with many deaths among Assassins and tanks, was wrong: a switch in the
