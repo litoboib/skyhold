@@ -14,11 +14,11 @@ let html = read('index.html').replace(
   `data:image/svg+xml;base64,${Buffer.from(read('assets/icon.svg')).toString('base64')}`,
 );
 html = html.replace(/<link rel="stylesheet" href="(?!https?:)([^"]+)"\s*\/?>/g, (_, f) => {
-  // Fonts the CSS points at (url('../assets/fonts/...')) go inside it.
+  // Fonts and pictures the CSS points at (url('../assets/fonts/...'), assets/hud) go inside it.
   const css = read(f).replace(
-    /url\('\.\.\/(assets\/fonts\/[^']+\.woff2)'\)/g,
-    (_, p) =>
-      `url('data:font/woff2;base64,${fs.readFileSync(path.join(root, p)).toString('base64')}')`,
+    /url\('\.\.\/(assets\/(?:fonts|hud)\/[^']+\.(woff2|svg|webp|png))'\)/g,
+    (_, p, kind) =>
+      `url('data:${kind === 'woff2' ? 'font/woff2' : kind === 'svg' ? 'image/svg+xml' : 'image/' + kind};base64,${fs.readFileSync(path.join(root, p)).toString('base64')}')`,
   );
   // Preserve rule order and browser fallbacks. Only compact the built stylesheets.
   const compact = esbuild.transformSync(css, {

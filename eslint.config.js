@@ -112,6 +112,7 @@ module.exports = [
       'scripts/oldsave.js',
       'scripts/perf.js',
       'scripts/trips.js',
+      'scripts/townlife.js',
     ],
     languageOptions: {
       globals: { ...globals.browser, ...shared, THREE: 'readonly', A3D: 'readonly' },

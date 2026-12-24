@@ -4,7 +4,7 @@ import { healPose } from './healcast.js';
 // figures, by family and kind (monLook in js/combat.js).
 // ---------- figures ----------
 // Monsters: goblins and orcs in the green of the pack's zombie skin, skeletons in bone,
-// wraiths from its shadow creature, and wolves made of simple shapes (the pack has no animals).
+// wraiths from its shadow creature, and beasts made in js/beast3d.js (the pack has no animals).
 import { have } from './core.js';
 import { T3S, ctx2d } from './dom.js';
 import { kindOf, monLook } from './combat.js';
@@ -14,7 +14,8 @@ import { chillOf, hitFlash } from './hitfx.js';
 import { T3, t3DrawnTex, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
-import { d3Suit, d3Wolf } from './delve3dpaint.js';
+import { d3Suit } from './delve3dpaint.js';
+import { d3Beast, d3BeastMove } from './beast3d.js';
 
 function d3MonSkin(t) {
   have(T3);
@@ -55,10 +56,11 @@ function d3MakeFig(o, mon) {
     g = new THREE.Group(),
     f = { g, mon, t, px: o.x, py: o.y, yaw: 0, cur: '', lg: o.lgAt, dead: false };
   if (t && t.wolf) {
-    f.wolf = d3Wolf(o.boss, kindOf(o).col, o.k);
+    const look = t.beast || {};
+    f.wolf = d3Beast(look, kindOf(o).col, o.boss);
     f.mats = f.wolf.userData.mats;
     g.add(f.wolf);
-    g.scale.setScalar(o.boss ? 1.5 : 1);
+    g.scale.setScalar((look.size ?? 1) * (o.boss ? 1.5 : 1));
   } else if (custom) {
     // A champion with a model of their own.
     const pp = custom;
@@ -276,6 +278,14 @@ function d3Rest(f) {
   });
   f.still = f.g.userData.still = true;
 }
+// How dark a fallen monster is: 0 as in life, 1 at its darkest. (Beasts lie with their pale bellies
+// up: a little darker than the rest.)
+function d3Dim(f, to) {
+  const deep = f.wolf ? 0.75 : 0.55,
+    k = (1 - deep * to) / (1 - deep * (f.dim ?? 0));
+  f.dim = to;
+  f.mats.forEach(m => m.color?.multiplyScalar(k));
+}
 // In the Mist the fallen may return: they move again.
 function d3Rise(f) {
   f.g.traverse(x => {
@@ -335,8 +345,10 @@ function d3Gaze(u, f, gdt) {
   if (u !== L && pick < 2) return Math.atan2(L.x - u.x, L.y - u.y);
   return ahead + [0, 0, 0, 0.6, -0.6][pick] * (u === L ? 0.6 : 1);
 }
-// Whether the last blow's push and flash (js/fx.js) are over for one that has fallen.
-const d3Settled = o => !(R.t - (o.kbAt ?? -9) < 0.5 || R.t - (o.lgAt ?? -9) < 0.5);
+// Whether one that has fallen is as dark as it gets, and the last blow's push and flash (js/fx.js)
+// are over.
+const d3Settled = (o, f) =>
+  f.dim >= 1 && !(R.t - (o.kbAt ?? -9) < 0.5 || R.t - (o.lgAt ?? -9) < 0.5);
 // Moves, turns and animates one figure to match unit or monster o.
 function d3Pose(o, f, dt, gdt) {
   if (f.still) {
@@ -370,24 +382,13 @@ function d3Pose(o, f, dt, gdt) {
       m.emissive.setRGB(k * 0.42, k * 0.16 + c * 0.022, k * 0.1 + c * 0.06),
   );
   // A fallen monster darkens where it lies, so that the living stand out.
-  if (f.mon && o.dead && (f.dim ?? 0) < 1) {
-    const was = f.dim ?? 0;
-    f.dim = fxOn() ? Math.min(1, was + gdt / 1.2) : 1;
-    f.mats.forEach(m => m.color?.multiplyScalar((1 - 0.55 * f.dim) / (1 - 0.55 * was)));
-  }
+  // (In the Mist one may stand again, in its own colours.)
+  if (f.dim && !o.dead) d3Dim(f, 0);
+  if (f.mon && o.dead && (f.dim ?? 0) < 1)
+    d3Dim(f, fxOn() ? Math.min(1, (f.dim ?? 0) + gdt / 1.2) : 1);
   if (f.wolf) {
-    // Trotting legs; on its side when dead.
-    f.trot = (f.trot || 0) + (moved > 0.05 ? gdt * 14 : 0);
-    f.wolf.userData.legs.forEach(
-      (l, i) => (l.rotation.x = Math.sin(f.trot + (i % 2 ? Math.PI : 0)) * 0.6),
-    );
-    const lunge = o.lgAt != null && R.t - o.lgAt < 0.25;
-    f.wolf.rotation.x = lunge ? -0.25 : 0;
-    // (0.15: half its width, so that it lies on the ground and not in it)
-    f.wolf.rotation.z = o.dead ? Math.min(Math.PI / 2, f.wolf.rotation.z + dt * 6) : 0;
-    f.wolf.position.y = 0.15 * Math.sin(f.wolf.rotation.z);
-    if (o.dead && f.wolf.rotation.z >= Math.PI / 2 && Math.abs(d) < 0.001 && d3Settled(o))
-      d3Rest(f);
+    const down = d3BeastMove(o, f, moved * T3S, dt, gdt);
+    if (down && Math.abs(d) < 0.001 && d3Settled(o, f)) d3Rest(f);
     return;
   }
   if (f.t && f.t.ghost) f.o.position.y = 0.2 + Math.sin(R.t * 2 + o.wob) * 0.06;
@@ -428,7 +429,7 @@ function d3Pose(o, f, dt, gdt) {
   d3Play(f, want);
   f.owed = (f.owed || 0) + gdt;
   if (!f.mon || d3OnScreen(f, o.boss ? 1.6 : 1)) d3Catch(f);
-  if (f.mon && o.dead && f.act.death.paused && Math.abs(d) < 0.001 && d3Settled(o)) d3Rest(f);
+  if (f.mon && o.dead && f.act.death.paused && Math.abs(d) < 0.001 && d3Settled(o, f)) d3Rest(f);
   if (!f.mon && f.swing && f.g) {
     const phase = o.dead || f.atkT <= 0 ? 0 : Math.sin((Math.PI * f.atkT) / f.swing);
     const power =

@@ -56,6 +56,7 @@ module.exports = {
     'trip.js',
     'tripmind.js',
     'raidfight.js',
+    'dash.js',
     'raidorders.js',
     'raidskills.js',
     'relationships.js',

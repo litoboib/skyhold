@@ -1,4 +1,5 @@
 // The defenses screen: walls, guards and patrols. Rules live in defenses.js.
+import { PAY } from './economy.js';
 import { t } from './text.js';
 import { RESI } from './life.js';
 import { S, afford, allC, have, save } from './core.js';
@@ -42,7 +43,7 @@ export function defHtml() {
       h += `<div class="dt">${t(g.pat ? 'def.isPatrol' : 'def.isWatch', { name: c.name })}<button class="cta" data-da="mode">${t(g.pat ? 'def.toWatch' : 'def.toPatrol')}</button><button class="cta" data-da="fire">${t('def.relieve')}</button></div>`;
     else {
       const el = guardEligible();
-      h += `<div class="dt"><b>${t('def.choose')}</b>${waitNote(aw[UI.dsel - gs.length])}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('def.goodGuards')} ${t('work.anyone')}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
+      h += `<div class="dt"><b>${t('def.choose')}</b>${waitNote(aw[UI.dsel - gs.length])}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-dh="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div><small>${resolve(c).e} ${resolve(c).n}</small>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('def.goodGuards')} ${t('work.anyone', { wage: PAY.day })}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
     }
   }
   const f = D.found || {},

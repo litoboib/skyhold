@@ -89,13 +89,16 @@ function whoHtml(c) {
     hint = `${hasJob(c.name) ? jobTxt(c) : t('tax.noWork')}${n > TAX.wage ? ' · ' + t('tax.tooMuch') : ''}`;
   return `<li>${portrait(c)}<div><b>${heroTag(c)}${esc(c.name)}</b><span>${t('tax.short', { n, left })}</span><small>${hint}</small></div>${payButton(c)}</li>`;
 }
+/** Work is only the answer while a day of it can still be enough for someone. @param {Champion[]} list */
+const canEarn = list => list.some(c => taxNeed(c) <= TAX.wage);
 /** @param {Champion[]} list */
 function show(list) {
   const all = list.reduce((n, c) => n + taxNeed(c), 0);
+  const work = canEarn(list);
   dlg.setAttribute('aria-label', t('tax.title'));
   dlg.innerHTML = `<header><h2 tabindex="-1" autofocus>${t('tax.title')}</h2><span>${t('tax.town', { n: townMoney() })}</span></header>
   <main><p>${t('tax.about', { n: TAX.due, wage: TAX.wage })}</p><ul>${list.map(whoHtml).join('')}</ul></main>
-  <footer>${list.length > 1 ? `<button type="button" data-tax="all" ${townMoney() < all ? 'disabled' : ''}>${t('tax.helpAll', { n: all })}</button>` : ''}<button type="button" class="go" data-tax="leave">${t('tax.leave')}</button></footer>`;
+  <footer>${list.length > 1 ? `<button type="button" data-tax="all" ${townMoney() < all ? 'disabled' : ''}>${t('tax.helpAll', { n: all })}</button>` : ''}<button type="button" ${work ? 'class="go" ' : ''}data-tax="leave">${t(work ? 'tax.leave' : 'tax.unpaid')}</button></footer>`;
   since = performance.now();
   if (!dlg.open) dlg.showModal();
 }
@@ -141,9 +144,10 @@ function answer(act) {
     list.forEach(pay);
     goOn();
   } else {
+    const work = canEarn(list);
     taxTold(list);
     shut();
-    toWork(list);
+    if (work) toWork(list);
   }
   draw();
 }
