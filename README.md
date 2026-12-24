@@ -262,7 +262,7 @@ ambush sends by day and by night. A new town's own three go, a 1★ party with e
 third champion, one with no healer, and a 2★ party, led by the same person (and four of them by the
 careless one too). It says who won, deaths, health and mana left, how long it took, what killed whom and
 which third champion does best. `npm run balance:mist -- 60 own two` plays 60 of each row for two parties,
-`--rows` prints every row, and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
+`--rows` prints every row, `--round=0.5` tries bosses with half their walk (`TRIP.round`), and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
 browser: all of it with 20 fights a row (3,920 fights) takes about a minute and a half to two minutes on four processors.
 Every fight starts rested and stands alone, so it does not show a trip's tiredness, hunger or one fight
 after another.
@@ -454,7 +454,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   where nobody is picked and a trip left to itself, everyone casts.
 - **Red circles** (captains and bosses): 1.25 seconds, then a blow worth about two and a half
   ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
-  others step out by themselves, a little late, so a slow one is sometimes caught.
+  others step out by themselves, a little late, so a slow one is sometimes caught. A leader's short
+  step in a fight (`DELVE.aside`) is theirs alone: the others fight on. A longer walk takes everyone.
 - **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
   tank's fourth skill), Shadow Step and Spark break it if they land in time; their buttons pulse
   while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
@@ -757,7 +758,10 @@ north end, and the broken town wall behind you.
 Monsters are the same animated bodies in monster skins, tinted and sized by kind (`look` in
 `js/monsters.js`; wraiths are see-through), and wolves, hyenas and hellhounds are built from
 shapes in their kind's colour. Archers and casters among them shoot arrows and bolts from range. Everyone runs, attacks, shoots and falls with real
-animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
+animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view. In a crowd
+(more than five monsters awake) plain blows and ordinary monsters' bars fade, and a cast, a lit fuse and
+the boss's gold-framed health are drawn last, over the rest (`js/castmarks.js`; pictures before and after
+in `docs/looks/crowd-*.jpg`). In both views,
 tapping works as in 2D: tap a champion to lead with them, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
 
