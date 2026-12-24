@@ -20,7 +20,7 @@ export const WANDER = {
   bond: 2,
   log: 30,
   fresh: 3,
-  spots: ['well', 'old barrels', 'smithy', 'lodge', 'market stalls', 'hedges', 'gate'],
+  spots: ['well', 'old barrels', 'smithy', 'Budget Inn', 'market stalls', 'hedges', 'gate'],
 };
 // Free time (js/wander.js). Champions with no job pick a spot to spend it, by weight `w` and
 // their personality (`likes`), and stay `stay` hours (min, max) before choosing again. Only
@@ -32,7 +32,7 @@ export const LEISURE = {
   stay: [2, 6],
   spots: {
     wander: { e: '🚶', n: 'Wandering the town', w: 1, live: true },
-    lodge: { e: '🛋️', n: 'Relaxing at the lodge', w: 1, cheer: 0.6, bond: 0.3, live: true },
+    lodge: { e: '🛋️', n: 'Relaxing at the inn', w: 1, cheer: 0.6, bond: 0.3, live: true },
     tavern: { e: '🍺', n: 'Drinking at the tavern', w: 1, bld: 'tavern', cheer: 0.8, bond: 0.6 },
     restaurant: { e: '🍲', n: 'Dining at the restaurant', w: 1, bld: 'restaurant', cheer: 1 },
   },
@@ -88,7 +88,7 @@ export const WX = {
   storm: {
     e: '⛈️',
     n: 'Storm',
-    d: 'All production is 25% slower, and patrols find nothing.',
+    d: 'Most work is 25% slower, and patrols find nothing.',
     all: 0.75,
     nopat: 1,
   },
@@ -97,7 +97,7 @@ export const WX = {
   heat: {
     e: '🥵',
     n: 'Heatwave',
-    d: 'Farms grow 15% less food, and lodge residents are a little less happy.',
+    d: 'Farms grow 15% less food, and guests at the inn are a little less happy.',
     farm: 0.85,
     hap: -5,
   },

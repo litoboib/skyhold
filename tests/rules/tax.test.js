@@ -899,6 +899,39 @@ module.exports = {
       return out;
     },
   ),
+  'whoever was jailed while “Dissolve?” was open stays, and so does their debt': town(
+    3,
+    {
+      alone: { said: '{a} is in jail.', here: true, owes: 1000, essence: 0 },
+      both: { said: true, a: true, b: false, owes: 1000, essence: true },
+    },
+    () => {
+      const [a, b] = S.bench,
+        names = [a.name, b.name],
+        here = n => allC().some(c => c.name === n),
+        had = S.res.essence || 0;
+      sendToJail([a], S.wt);
+      const alone = {
+        said: synth([a.name]).replace(names[0], '{a}'),
+        here: here(names[0]),
+        owes: debt(a),
+        essence: (S.res.essence || 0) - had,
+      };
+      // Asked about together, the one who is free goes and the one in jail stays.
+      const gain = essOf(b),
+        said = synth(names);
+      return {
+        alone,
+        both: {
+          said: said.includes(t('synth.dissolvedOne', { n: 1, gain })) && said.includes(names[0]),
+          a: here(names[0]),
+          b: here(names[1]),
+          owes: debt(a),
+          essence: S.res.essence - had === gain,
+        },
+      };
+    },
+  ),
   'nobody goes to jail for a question that was not answered, however long it stands': town(
     1,
     { twoMonths: [0, 4], battle: 0, answered: 0, over: 3, paid: [0, 30] },

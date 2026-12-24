@@ -10,7 +10,7 @@ import { RAID, TRIP } from './dungeons.js';
 import { COST } from './economy.js';
 import { RESI, RESN, WX, WXL } from './life.js';
 import { S, afford, allC, have, save } from './core.js';
-import { UI } from './dom.js';
+import { UI, tapRepeats } from './dom.js';
 import { wxNow } from './weather.js';
 import { floorOf, freeChampions, legendFree, shortHanded, starOdds } from './units.js';
 import { newTown } from './unitsview.js';
@@ -218,8 +218,11 @@ export function panelHtml(side) {
           ? t('portal.raid', { level: UI.sel, n: RAID.camps.length })
           : !seenL(UI.sel)
             ? t('portal.unknown', { level: UI.sel })
-            : t('portal.level', { level: UI.sel, n: L.count, foes: L.name.toLowerCase() }) +
-              (L.bn ? ' ' + t('portal.bottleneck') : '');
+            : t('portal.level', {
+                level: UI.sel,
+                n: Math.round(L.count * RAID.share),
+                foes: L.name.toLowerCase(),
+              }) + (L.bn ? ' ' + t('portal.bottleneck') : '');
     d += short;
     if (full)
       body = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div><p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
@@ -546,6 +549,20 @@ export function act(a) {
   }
   draw();
 }
+// A tap this soon (ms) after paying for the same building was the second of a double tap: under it
+// is by then a new button, with the next level and its price.
+const SOON = 500;
+let paid = -SOON,
+  paidFor = /** @type {number | string | null} */ (null);
+function tap(/** @type {string | undefined} */ a) {
+  if (a === 'build' || a === 'up' || a === 'repair') {
+    // (By the tap's own time too: a slow phone may still be busy with the first when it hears of the next.)
+    if (paidFor === UI.msel && (performance.now() - paid < SOON || tapRepeats())) return;
+    paid = performance.now();
+    paidFor = UI.msel;
+  }
+  act(a);
+}
 export function bindMap(el) {
   sbMapBind(el);
   el.querySelectorAll('[data-sel]').forEach(
@@ -565,7 +582,7 @@ export function bindMap(el) {
         draw();
       }),
   );
-  el.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => act(b.dataset.act)));
+  el.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => tap(b.dataset.act)));
   // Talking to a champion strolling on the map (js/wanderview.js).
   el.querySelectorAll('[data-mt]').forEach(
     b =>

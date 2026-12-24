@@ -131,6 +131,11 @@ export function camAim(cam, W, H, look, jx = 0, jz = 0) {
   cam.lookAt(look.x + jx, look.y, look.z + jz);
   cam.updateProjectionMatrix();
 }
+/**
+ * How far north of a champion's feet the camera looks at the ground for the middle of their body
+ * (half their 1.3) to be the middle of the picture, on a screen of any size.
+ */
+export const camBody = () => 0.65 / Math.tan(CAM3.pitch);
 /** How far the ground at the bottom edge of a W x H view lies south of where the camera looks. */
 export function camSouth(W, H) {
   const d = camDist(),
@@ -145,7 +150,9 @@ export function t3Fit(W, H) {
   have(T3);
   const cv = T3.ren.domElement,
     dpr = gfxDpr();
-  if (cv.width === Math.round(W * dpr) && cv.height === Math.round(H * dpr)) return;
+  // (rounded down, as three.js does: rounded up, a view an odd number of pixels wide or high would
+  // never match at 1.5 pixels each, and be sized anew for every picture)
+  if (cv.width === Math.floor(W * dpr) && cv.height === Math.floor(H * dpr)) return;
   T3.ren.setPixelRatio(dpr);
   T3.ren.setSize(W, H, false);
 }

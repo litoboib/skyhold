@@ -87,7 +87,7 @@ export const TEXT = {
   'tip.wrecked':
     'Some buildings were wrecked and stopped working. Tap them on the map to repair them.',
   'tip.hungry':
-    'The lodge pantry is empty and residents are hungry. Build a farm and hire a farmer.',
+    'The Budget Inn’s pantry is empty and its guests are hungry. Build a farm and hire a farmer.',
   'tip.poor':
     '{name} could not pay for a bed and slept in the stable. Give them work, so they can earn it.',
   'tip.full':
@@ -111,7 +111,10 @@ export const TEXT = {
   'lobby.party': 'Party',
   'lobby.inventory': 'Inventory',
   'lobby.recruit': 'Recruit',
-  'lobby.noChampions': 'No champions yet. Recruit them at The Inn.',
+  'lobby.update': 'New version ready',
+  'lobby.updateTap': 'Tap to restart',
+  'lobby.updateGoing': 'Restarting…',
+  'lobby.noChampions': 'No champions yet. Create your hero at The Inn first.',
   'lobby.formation': 'Marching formation',
   'lobby.frontLine': 'Front line · {names}',
   'lobby.front': 'Front',
@@ -236,7 +239,7 @@ export const TEXT = {
     'Create your hero, and two champions answer their call. The party always includes a tank and a healer.',
   'bld.chamber.hero': '👑 Create your hero',
   'bld.chamber.summon':
-    'Half of all the crystals the town receives fill the portal. When it holds enough and the inn has a free bed, a champion comes through by itself and waits in your reserve. Any role can appear. Price: {each} for each champion living in town, never less than {least}.',
+    'Half of all the crystals the town receives fill the portal. When it holds enough and the Budget Inn has a free bed, a champion comes through by itself and waits in your reserve. Any role can appear. Price: {each} for each champion living in town, never less than {least}.',
   'bld.chamber.legend': 'Featured legend: Emberlyn, the Cinder Bastion (6★, very rare).',
   'bld.chamber.odds': 'Odds:',
   'bld.chamber.held': '{n} of {price} crystals',
@@ -244,8 +247,8 @@ export const TEXT = {
   'bld.chamber.fills':
     'Waiting for {n} more crystals. With so few champions left, the portal also draws {day} a day out of the mist.',
   'bld.chamber.soon': 'The portal is full. Someone is on their way.',
-  'bld.chamber.bed.full': 'The inn has no free bed. Improve it to make room.',
-  'bld.chamber.bed.wrecked': 'The inn is wrecked. Repair it, so that a newcomer has a bed.',
+  'bld.chamber.bed.full': 'The Budget Inn has no free bed. Improve it to make room.',
+  'bld.chamber.bed.wrecked': 'The Budget Inn is wrecked. Repair it, so that a newcomer has a bed.',
   'bld.chamber.reserve': 'In reserve: {n}',
   'bld.chamber.short':
     '⚠️ Too few champions to fill a party. You can still fight short-handed and wait for the portal, or let this town go.',
@@ -263,7 +266,7 @@ export const TEXT = {
     'Beds taken: {rooms}/{max}<br>In the stable: {stable}<br>Chefs: {chefs}/{lv}<br>Menu: {menu}',
   'bld.lodge.relax': '🛋️ Relaxing here: {who}',
   'bld.lodge.nobody': 'nobody right now',
-  'bld.lodge.open': 'Open lodge',
+  'bld.lodge.open': 'Open the inn',
   'bld.lodge.wrecked': '<b>Wrecked:</b> residents have no beds and the kitchen is closed.',
   'bld.repair': 'Repair',
   'bld.synth': 'Enchanter · synthesizer',
@@ -292,8 +295,10 @@ export const TEXT = {
     'Level {level} of 100: 🏚️ The goblin-held town. A goblin warband holds the ruined town beyond the portal, {n} districts deep with their warchief at the town hall. Free it district by district. Fallen champions never return.',
   'portal.unknown':
     'Level {level} of 100: ❔ Unknown. No scout has returned from this floor. Its monsters, their numbers and any bosses are a mystery until your first attempt.',
-  'portal.level': 'Level {level} of 100: {n} {foes} block the way. Fallen champions never return.',
-  'portal.bottleneck': '<b>⚠️ Bottleneck:</b> stronger, armored foes. +50% loot.',
+  'portal.level':
+    'Level {level} of 100: About {n} {foes} block the way. Fallen champions never return.',
+  'portal.bottleneck':
+    '<b>⚠️ Bottleneck:</b> more monsters, and a boss at the end. +50% wood and stone.',
   'portal.prev': 'Previous level',
   'portal.next': 'Next level',
   'portal.levelN': 'Level {level}',
@@ -401,7 +406,7 @@ export const TEXT = {
     'Dissolve spare champions into ✨ star essence. Higher stars, better tiers and deeper climbs give more. Star essence pays for star promotions.',
   'synth.have': 'You have {n} star essence.',
   'synth.pick': 'Champions to dissolve',
-  'synth.only': 'Only reserve champions can be dissolved. Summon more at The Inn.',
+  'synth.only': 'Only reserve champions can be dissolved, and there is nobody to pick now.',
   'synth.gain': 'Essence gained: ✨ {n}',
   'synth.go': 'Synthesize',
   'synth.gone': 'Dissolved champions are gone for good. Their gear moves to your stash.',
@@ -459,7 +464,7 @@ export const TEXT = {
   'say.keys':
     'Arrow keys or WASD walk, Enter goes to who or what is nearest, Escape closes its panel.',
   'say.battle':
-    'Battle. {up} of {n} champions standing, {foes} monsters in sight. {sel} Keys 1 to 5 pick a champion, the arrow keys move them, Escape lets go.',
+    'Battle. {up} of {n} champions standing, {foes} monsters in sight. {sel} The number keys pick a champion, the arrow keys move them, Escape lets go.',
   'say.selected': '{name} is selected.',
   'say.noneSelected': 'No champion is selected.',
 
@@ -612,8 +617,8 @@ export const TEXT = {
   'raid.chests': 'Chests opened: {list} (crystals to the town, items to the stash).',
   'raid.chestsLost':
     'Chests opened: {list} (items to the stash; crystals only come home with a win).',
-  'raid.next': 'The next win today would pay ◆{n}.',
-  'raid.nextNone': 'Winning again today would pay no more crystals.',
+  'raid.next': 'At this level, the next win today would pay ◆{n}.',
+  'raid.nextNone': 'Winning this level again today would pay no more crystals.',
   'raid.fallBack': 'Fall back',
   'raid.leave': '🏁 Leave',
   'raid.retreat': 'Retreat',
@@ -701,7 +706,7 @@ export const TEXT = {
   'packtown.burden.over': 'Over capacity. Leave gear in town or reduce supplies.',
   'packtown.tips': 'Weight and field crafting',
   'packtown.weight':
-    'Equipped gear, bags, provisions, wood, stone and loot add weight. Crystals weigh nothing. Above 75% load, movement drops 15% and fatigue rises 25%.',
+    'Equipped gear, bags, provisions, wood, stone, herbs, ore and loot add weight. Crystals weigh nothing. Above 75% load, movement drops 15% and fatigue rises 25%.',
   'packtown.craft':
     'Open Pack to craft outside combat. Excess materials stay behind, excess gear is lost. Bring all food from town.',
   'packtown.tip.kit': 'Camp kit · 3 wood + 1 stone',
@@ -758,7 +763,7 @@ export const TEXT = {
   'raid.mist.wake': 'Wake · {left}',
   'raid.mist.campTip': 'Spend a kit on a night’s sleep ({n} hours). Hunters can interrupt.',
   'raid.mist.campBroken': 'Camp broken early · kit spent',
-  'raid.mist.noKits': 'No camp kits: pack them at the portal or make one from the pack',
+  'raid.mist.noKits': 'No camp kits: pack them at the Explorers’ Guild or make one from the pack',
   'raid.mist.unsafe': 'Find safety before sleeping',
   'raid.mist.tooLate': 'No time left for a night’s sleep',
   'raid.mist.sleeping': 'Sleeping · hunters can interrupt',
@@ -955,7 +960,7 @@ export const TEXT = {
   'debt.news.paid': '{name} has worked off the whole debt. Their next tax comes in {days} days.',
 
   // ---------- inside buildings (js/interior.js) ----------
-  'in.lodge': 'Champion lodge',
+  'in.lodge': 'Budget Inn',
   'in.guard': 'Guardhouse',
   'in.start':
     'You walk in as <b>{name}</b>. Drag the left side to walk; tap furniture to use it, or someone to talk.',
@@ -967,7 +972,7 @@ export const TEXT = {
   'in.noNames': 'No names yet. May it stay that way.',
   'in.use': 'Use',
   'in.why.job': 'At work here.',
-  'in.why.cook': 'Cooking for the lodge.',
+  'in.why.cook': 'Cooking for the inn.',
   'in.why.rest': 'Taking it easy.',
   'in.why.visit': 'Visiting.',
   'in.control': '🎮 Control {name}',
@@ -982,6 +987,7 @@ export const TEXT = {
   'in.out': 'Out of the room.',
   'in.door': 'Keep the door clear.',
   'in.taken': 'Something is already there.',
+  'in.short': 'The town cannot pay for that any more.',
   'in.block': 'That would block the way.',
   'in.wishes': 'Wishes',
   'in.wishOk': '✓ In {room}',
@@ -989,10 +995,10 @@ export const TEXT = {
   'in.wishNote': '{name} is happier for each wish placed in {room}: enter it and use 🔨 Build.',
   'in.allWishes': 'Every wish is granted.',
 
-  // ---------- the champion lodge (js/lodge.js) ----------
+  // ---------- the Budget Inn (js/lodge.js) ----------
   // Where a champion sleeps (sleeps() in js/lodge.js), and why it is the stable.
-  'lodge.at.bed': 'Lodge room {n}',
-  'lodge.at.kitchen': 'Lodge kitchen (chef)',
+  'lodge.at.bed': 'Inn room {n}',
+  'lodge.at.kitchen': 'Inn kitchen (chef)',
   'lodge.at.stable': 'Stable: {why}',
   'lodge.at.evening': 'Waits for {hour} PM',
   'lodge.at.mist': 'Out in the Mist',
@@ -1001,13 +1007,14 @@ export const TEXT = {
   'lodge.why.tax': 'saving for the tax',
   'lodge.why.full': 'no bed was free',
   'lodge.why.wrecked': 'the inn is wrecked',
-  'lodge.full': '<h3>Fully upgraded</h3><p class="pd">The lodge has room for 5 parties.</p>',
+  'lodge.full':
+    '<h3>Fully upgraded</h3><p class="pd">The inn has {n} beds, the most it can have.</p>',
   'lodge.upNote':
     'Opens the Party {n} wing (5 rooms), adds a {amen} and another chef station, and chefs learn to cook {meal}.',
   'lodge.needs': 'Requirements',
   'lodge.trips': 'Trips brought home {have}/{need}',
-  'lodge.upgrade': 'Upgrade lodge',
-  'lodge.title': 'Champion lodge · Lv {lv}',
+  'lodge.upgrade': 'Upgrade the inn',
+  'lodge.title': 'Budget Inn · Lv {lv}',
   'lodge.intro':
     'Champions pay for their own bed each evening at {hour} PM. Guests keep theirs while they pay; a free one goes to whoever has slept in the stable longest. Nobody pays while out in the Mist.',
   'lodge.night': 'A night, with meals',
@@ -1023,7 +1030,7 @@ export const TEXT = {
     'The stable is free, but nobody eats there and spirits sink. Work pays for a bed.',
   'lodge.kitchen': 'Kitchen',
   'lodge.kitchenNote':
-    'Each chef cooks for 5 guests and sleeps here for free, and chefs cook better meals as the lodge levels up. Champions too afraid to fight often find their calling here.',
+    'Each chef cooks for 5 guests, more with practice, and sleeps here for free, and chefs cook better meals as the inn levels up. Champions too afraid to fight often find their calling here.',
   'lodge.chef': 'Chef · Cooking {lv}',
   'lodge.hire': 'Hire a chef',
   'lodge.cooking': '<b>{name}</b> is cooking {meal}.',
@@ -1032,13 +1039,13 @@ export const TEXT = {
   'lodge.chefMoves': 'A chef who has a room moves into the kitchen.',
   'lodge.moved': '{name} is now a chef.',
   'lodge.relieved': '{name} is no longer a chef.',
-  'lodge.upgraded': 'The lodge is now level {n}. The Party {n} wing is open.',
+  'lodge.upgraded': 'The inn is now level {n}. The Party {n} wing is open.',
 
   // ---------- jobs and the work panel (js/town.js) ----------
   'work.towerLocked': 'Reach dungeon level {level} to build the Magic Tower.',
   'work.guardPatrol': 'Town guard (on patrol)',
   'work.guardWatch': 'Town guard (on watch)',
-  'work.chef': 'Lodge chef',
+  'work.chef': 'Inn chef',
   'work.noChange': '{name} is out in the Mist. Their gear stays as it is until they are home.',
   'work.at': '{job} at the {place}',
   'work.free': 'None · free time: {what}',
@@ -1050,8 +1057,8 @@ export const TEXT = {
   'work.exp': '<b>{name}</b> has {h} hours of {skill} experience (level {lv} of 10).',
   'work.relieve': 'Relieve worker',
   'work.choose': 'Choose {who}',
-  'work.noMages': 'No mage is free. Summon one, or relieve one from another job.',
-  'work.noneFree': 'Nobody in town is free. Summon more, or relieve a chef, worker or guard.',
+  'work.noMages': 'No mage is free. Relieve one from another job first.',
+  'work.noneFree': 'Nobody in town is free. Relieve a chef, worker or guard first.',
   'work.inParty': 'In the party',
   'work.anyone':
     'Anyone in town can work, also while resting after a trip. When the party goes out on a trip or into a battle, their work waits for them.',
@@ -1087,7 +1094,7 @@ export const TEXT = {
   // ---------- town defenses (js/defenses.js) ----------
   'def.title': '🛡️ Town defenses',
   'def.intro':
-    'When the dungeon breaks, every champion in town fights the invaders, and guards fight harder than the rest. Walls and watchtowers soften the damage from monsters that reach the gate.',
+    'When the dungeon breaks, your party, your guards and everyone without a job fight the invaders, and guards fight harder than the rest. Walls and watchtowers soften the damage from monsters that reach the gate.',
   'def.walls': 'Walls',
   'def.breakDmg': 'Break damage',
   'def.guards': 'Guards',
@@ -1126,7 +1133,7 @@ export const TEXT = {
   'inv.someone': 'This champion',
   'inv.cannotUse': '{name} cannot use that.',
   'inv.cannotWear': '{who}s cannot wear {wt}.',
-  'inv.conUse': 'Consumables are used in battle: tap the champion, then Bag.',
+  'inv.conUse': 'Consumables are used in battle: tap the champion, then the item.',
   'inv.freeOff': 'Free the off hand first.',
   'inv.twoHanded': 'A two-handed weapon is equipped.',
   'inv.full': 'Inventory is full.',
@@ -1141,7 +1148,7 @@ export const TEXT = {
   'inv.equipment': 'Equipment',
   'inv.title': 'Inventory ({n}/10)',
   'inv.pack': '🧪 Pack a potion from town ({n} in stock)',
-  'inv.packNote': 'Potions from the brewery can be packed here for battle. {name} carries {n}.',
+  'inv.packNote': 'Potions from the Apothecary can be packed here for battle. {name} carries {n}.',
   'inv.stash': 'Stash ({n})',
   'inv.stashEmpty': 'Empty. Dungeon wins drop gear and consumables here.',
   'inv.fromBag': 'Used in battle from {name}’s bag.',
@@ -1155,7 +1162,7 @@ export const TEXT = {
   'units.inRoster': 'In your roster',
   'units.notYet': 'Not yet summoned',
   'units.voice': 'Voice lines',
-  'units.legendChance': 'Has a small chance to answer any single summon at The Inn.',
+  'units.legendChance': 'Has a small chance to come each time the portal calls a champion.',
   'units.elNote':
     '{el} spells deal 50% more damage to {good} and 40% less to {bad}. Retrain to plan for the floors ahead (◆ {cost}):',
   'row.stars': 'Stars',
@@ -1173,7 +1180,7 @@ export const TEXT = {
   'row.accuracy': 'Accuracy',
   'row.critChance': 'Crit chance',
   'row.critDamage': 'Crit damage',
-  'row.attacks': 'Attacks per turn',
+  'row.attacks': 'Hits per attack',
   'row.shot': '{n} shot',
   'row.shots': '{n} shots',
   'row.pierce': 'Armor piercing',
@@ -1199,8 +1206,8 @@ export const TEXT = {
   'soc.friendly': 'Friendly',
   'soc.reserved': 'Reserved',
   'soc.loner': 'Loner',
-  'soc.busy': 'Enjoys a busy lodge and gets happier with company around.',
-  'soc.crowded': 'A crowded lodge wears on them a little.',
+  'soc.busy': 'Enjoys a busy inn and gets happier with company around.',
+  'soc.crowded': 'A crowded inn wears on them a little.',
   'promo.title': 'Star promotion',
   'rel.best': 'Best friends',
   'rel.friends': 'Friends',
@@ -1336,7 +1343,7 @@ export const TEXT = {
   'soc.voice.Calm': 'Listen. You can hear the wind change before the flags turn.',
   'soc.voice.Proud': 'I’ve been working on my footwork. Watch closely.',
   'soc.voice.Kind': 'Have you eaten? I can always find another bowl.',
-  'soc.voice.Loner': 'I know a quiet spot behind the lodge. Just us, all right?',
+  'soc.voice.Loner': 'I know a quiet spot behind the inn. Just us, all right?',
   'soc.voice.Curious': 'How far do you think the river runs, past the bridge?',
   'soc.voice.Stubborn': 'That knot beat me yesterday. Today I brought more rope.',
   'walk.promise': 'I’ll help',
@@ -1377,7 +1384,7 @@ export const TEXT = {
   'walk.wrecked': '<b>{name}</b> · wrecked<br>No one can go in until it is repaired.',
   'walk.repair': 'Repair',
   'walk.workers': 'Manage workers',
-  'walk.lodge': 'Open lodge',
+  'walk.lodge': 'Open the inn',
   'walk.defenses': 'Open defenses',
   'walk.lv': 'Lv {l}',
   'walk.enter': '🚪 Enter',

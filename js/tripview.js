@@ -8,6 +8,7 @@ import { S, save } from './core.js';
 import { UI, byId, qs } from './dom.js';
 import { TRIP } from './dungeons.js';
 import { RESI } from './life.js';
+import { contractView } from './contracts.js';
 import { loadInfo } from './pack.js';
 import { exhausted } from './camping.js';
 import { mistStatus } from './mist.js';
@@ -39,7 +40,6 @@ function chipDraw() {
     alarm = hungry(r) ? t('trip.chipHungry') : hurt(r) ? t('trip.chipHurt') : '',
     html = `<b>🌀 ${t('trip.chip', { day: m.day })}</b><small>${m.left}${alarm ? ' ⚠️' : ''}</small>`;
   chip.classList.toggle('alarm', !!alarm);
-  chip.classList.toggle('inLobby', UI.view === 'lobby');
   if (chip.dataset.html === html) return;
   chip.dataset.html = html;
   chip.innerHTML = html;
@@ -69,8 +69,14 @@ const haul = x =>
 function jobHtml(r) {
   const c = r.mist.contract;
   if (!c) return '';
-  const how = c.done ? 'trip.jobDone' : c.seen && !c.hold ? 'trip.jobChoice' : 'trip.jobOpen';
-  return `<p><b>${t('trip.job')} · ${c.title}</b> ${t(how)}</p>`;
+  // (Found by the party, or by the player leading it there.)
+  const found = c.seen || !!contractView(r)?.choices.length,
+    how = c.done
+      ? t('trip.jobDone')
+      : c.hold
+        ? t('job.hold', { n: Math.ceil(c.hold) })
+        : t(found ? 'trip.jobChoice' : 'trip.jobOpen');
+  return `<p><b>${t('trip.job')} · ${c.title}</b> ${how}</p>`;
 }
 function pageHtml(r) {
   const m = mistStatus(r),

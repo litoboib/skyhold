@@ -155,6 +155,46 @@ const NOTCH = { top: 0, right: 44, bottom: 21, left: 44 };
 
 module.exports = Object.fromEntries([
   [
+    'a new chair redirects the champion and a visitor walking to the dining table',
+    () =>
+      withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
+        await newGame(page, 3);
+        const result = await page.evaluate(() => {
+          S.res.wood = 500;
+          enterRoom('lodge');
+          const you = IN.you;
+          IN.men = [you];
+          Object.assign(you, { x: 180, y: 450 });
+          inTap(180, 280);
+          const visitor = { ...you, mine: false, path: you.path.slice() };
+          IN.men.push(visitor);
+          const old = you.path.slice();
+          IN.build = true;
+          IN.pick = 'chair';
+          inTap(180, 360);
+          return {
+            placed: IN.room.props.some(q => q.decor?.f === 'chair'),
+            crossed: old.some(p => iBlocked(p.x, p.y)),
+            routes: IN.men.map(m => {
+              let a = m;
+              for (const b of m.path) {
+                for (let i = 0; i <= 40; i++)
+                  if (iBlocked(a.x + ((b.x - a.x) * i) / 40, a.y + ((b.y - a.y) * i) / 40))
+                    return 'blocked';
+                a = b;
+              }
+              return a.x === old.at(-1).x && a.y === old.at(-1).y ? 'table' : 'stopped';
+            }),
+          };
+        });
+        eq(
+          result,
+          { placed: true, crossed: true, routes: ['table', 'table'] },
+          'both walks stay clear',
+        );
+      }),
+  ],
+  [
     'a phone held upright is asked to turn sideways; sideways, a computer or a mouse is not',
     async () => {
       eq(await upright({ width: 360, height: 640 }, true), true, 'upright phone');
@@ -171,6 +211,7 @@ module.exports = Object.fromEntries([
           const p = await problems(page);
           if (p.length) seen[where] = p;
         };
+        await page.evaluate(() => newestReady());
         await look('start');
         await page.evaluate(() => openSet(true));
         await look('settings');
@@ -248,6 +289,7 @@ module.exports = Object.fromEntries([
           const as = notch ? ', notch' : '';
           await page.evaluate(() => {
             UI.view = 'lobby';
+            newestReady();
             draw();
           });
           await look('lobby' + as);
@@ -309,6 +351,76 @@ module.exports = Object.fromEntries([
         eq(await page.isVisible('#rmini'), true, 'the mini-map is open');
         await look('battle, the mini-map open');
         eq(seen, {}, 'covered controls');
+      }),
+  ]),
+  ...[
+    { width: 1000, height: 660 },
+    { width: 900, height: 600 },
+    { width: 820, height: 640 },
+  ].map(viewport => [
+    `an unfolded phone, nearly square (${viewport.width}x${viewport.height}): the map fills its view, and no open panel covers a control`,
+    () =>
+      withPage({ viewport, touch: true }, async page => {
+        eq(
+          await page.evaluate(() => getComputedStyle(byId('turn')).display),
+          'none',
+          'not asked to turn the phone',
+        );
+        await newGame(page, 4);
+        const map = await page.evaluate(() => {
+          S.plots[0] = { k: 'smithy', l: 2, hp: 140, w: [] };
+          SET.town = 'map';
+          UI.tab = 'town';
+          draw();
+          const view = qs(document, '.sbmv');
+          return qs(view, '.sbmap').offsetWidth >= view.clientWidth;
+        });
+        eq(map, true, 'no bare strip beside the map');
+        await page.evaluate(() => enterRoom(0));
+        await page.waitForSelector('#inside .stick-home', { state: 'visible' });
+        await page.tap('#ibuild');
+        await page.waitForSelector('#inside .stick-home', { state: 'hidden' });
+        // Which of these boxes lie over each other.
+        const meet = (/** @type {string} */ over, /** @type {string} */ under) =>
+          page.evaluate(
+            ([over, under]) => {
+              const a = qs(document, over).getBoundingClientRect(),
+                all = [...document.querySelectorAll(under)].filter(e => e.checkVisibility());
+              if (!a.width || !all.length) return 'not on the screen';
+              return all
+                .filter(e => {
+                  const b = e.getBoundingClientRect();
+                  return (
+                    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+                  );
+                })
+                .map(e => e.id || e.className);
+            },
+            [over, under],
+          );
+        await page.evaluate(() => {
+          byId('ileave').click();
+          startDungeon(1);
+          R.speed = 0;
+          R.map.chests = [{ x: R.lead.x, y: R.lead.y, r: 0 }];
+          raidSelect(R.units[0]);
+          raidHud();
+          nearHud('raid');
+          miniToggle(true);
+        });
+        eq(await meet('#rmcv', '.rwb, .rwrap > .nbub, #rmapb, #rsel'), [], 'under the mini-map');
+        await page.evaluate(() => {
+          raidFinish(false);
+          raidClose();
+          S.res.food = 60;
+          fight(1, {});
+          R.speed = 0;
+          raidSelect(R.units[0]);
+          raidHud();
+          byId('rpack').click();
+        });
+        eq(await meet('#rrecipes', '#rsel, .rwb, #rmapb'), [], 'under the pack');
+        eq(await covered(page), [], 'covered controls');
       }),
   ]),
   [

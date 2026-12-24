@@ -300,4 +300,42 @@ module.exports = {
       }, party.toString());
       eq(r, [275, 1100], 'the blow of a boss, and of a captain');
     }),
+
+  'every invader that marches to the gate gets in, at any speed of the pictures': () =>
+    // Each heads for a spot that slides along the gate. At 20 pictures a second the spot could move
+    // on by more than a monster's reach each step: about 3 town defenses in 1000 never ended.
+    withGame({ seed: 'gate' }, async game => {
+      await game.found(0);
+      for (const dt of [1 / 60, 1 / 30, 0.05]) {
+        const r = await game.evaluate(
+          ([party, dt]) => {
+            eval('(' + party + ')')(1, 1, [0]);
+            window.skyAuto = true;
+            S.breakQ = 1;
+            maybeDefend();
+            // Goblins of many speeds, walking from many places; the tank holds too far up the road to see them.
+            const one = R.gobs[0];
+            R.gobs = [];
+            for (let i = 0; i < 20; i++)
+              for (let j = 0; j < 12; j++)
+                R.gobs.push({
+                  ...one,
+                  threat: new Map(),
+                  spawnAt: 0,
+                  y: R.map.gate.y + 10,
+                  spd: 60 + i * 2,
+                  wob: j * 0.95,
+                });
+            const n = R.gobs.length;
+            while (!R.over && R.t < 30) raidStep(dt);
+            const r = { n, in: R.breached, killed: R.killed, over: R.over };
+            raidForget();
+            RUN.busy = false;
+            return r;
+          },
+          [party.toString(), dt],
+        );
+        eq(r, { n: 240, in: 240, killed: 0, over: true }, `${Math.round(1 / dt)} a second`);
+      }
+    }),
 };

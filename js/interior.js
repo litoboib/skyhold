@@ -393,7 +393,8 @@ export function conversation(scene, action, attr) {
       relAdd(hero.name, c.name, bad ? -1 : 1.5);
       c.hap = Math.max(0, Math.min(100, (c.hap ?? 50) + (bad ? -1 : 1)));
       note = t(bad ? 'walk.clash' : 'walk.closer');
-      if (!bad && !life.quest && ledger().rep >= 3) note += ' I trust you. Ask me about my plans.';
+      if (!bad && !life.quest && ledger().rep >= 3)
+        note += ' I trust you. Ask me about my personal quest.';
       save();
     }
   } else if (action === 'plans') {
@@ -772,6 +773,12 @@ function buildTap(x, y) {
     IN.bmsg = why;
     return inPanel();
   }
+  // (What the town had when it was picked may have gone since: on someone's tax, or to the smithy.)
+  if (IN.pick && !furnOwned(f) && !afford(F.cost)) {
+    IN.pick = null;
+    IN.bmsg = t('in.short');
+    return inPanel();
+  }
   S.decor = S.decor || {};
   const list = (S.decor[IN.key] = S.decor[IN.key] || []),
     moving = !IN.pick && IN.bsel,
@@ -794,14 +801,22 @@ function buildTap(x, y) {
     else spend(F.cost);
     if (!furnOwned(f) && !afford(F.cost)) IN.pick = null;
   }
-  // Anyone now standing inside furniture steps out of it.
+  // A chair can land under someone or across a walk already in progress.
+  // Replan from the current position so diagonal steps respect the new corners.
   IN.men.forEach(m => {
     if (iBlocked(m.x, m.y)) {
       const p = iPath({ x: m.x, y: m.y }, { x: IW / 2, y: IH - 40 });
       m.x = p.length ? p[0].x : IW / 2;
       m.y = p.length ? p[0].y : IH - 40;
       m.path = [];
+    } else if (F.solid !== false && m.path.length) {
+      const crosses = m.path.some((point, i) => {
+        const from = i ? m.path[i - 1] : m;
+        return iBlocked(point.x, point.y) || iBlocked(from.x, point.y) || iBlocked(point.x, from.y);
+      });
+      if (crosses) m.path = iPath(m, m.path[m.path.length - 1]);
     }
+    if (m.mine && !m.path.length) IN.arrive = false;
   });
   save();
   inPanel();
@@ -856,7 +871,7 @@ const roomName = k =>
   typeof k === 'number'
     ? 'the ' + BLD[S.plots[k]?.k || ''].n.toLowerCase()
     : k === 'lodge'
-      ? 'the lodge'
+      ? 'the Budget Inn'
       : 'the guardhouse';
 /** @param {Champion} c */
 export function wishHtml(c) {

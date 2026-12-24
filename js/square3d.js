@@ -24,6 +24,7 @@ import {
   edgeLeft,
   heightAt,
   route,
+  steer,
   walk,
 } from './stonebridge.js';
 import {
@@ -74,12 +75,13 @@ export const KEEPERS = [
 /**
  * Stonebridge's view. open: it is the town's view; host: the street view it draws in; dir: the
  * stick's or the arrow keys' direction (x, z), or null; path: corners to walk to after a tap;
- * arrive: a place was tapped, and its panel opens when your champion gets there.
+ * arrive: a place was tapped, and its panel opens when your champion gets there; slip: the way
+ * round something small they are on while steered (steer(), js/stonebridge.js).
  * @type {{ open: boolean, host: HTMLElement | null, arrive: boolean, dir: number[] | null,
  *   path: [number, number][], x: number, z: number,
  *   scene: any, cam: any, sun: any, fig: any, look: any, raf: number, last: number,
  *   loading: number, loaded: number, steps: any, standIns: Record<string, any>, yaw: number,
- *   mv: boolean, stuck: boolean, keepers: any[] }}
+ *   mv: boolean, stuck: boolean, slip: import('./stonebridge.js').Slip | null, keepers: any[] }}
  */
 export const SQ = {
   open: false,
@@ -103,6 +105,7 @@ export const SQ = {
   yaw: Math.PI,
   mv: false,
   stuck: false,
+  slip: null,
   keepers: [],
 };
 
@@ -315,6 +318,14 @@ function streetWash(scene, radius) {
       g.restore();
     }
     for (const [x, z] of ROWS) stain(x, z, 2.9, 2.9, '#1d1a1890');
+    // The wear starts softly at the square's paving: cut off there, it drew a hard dark edge.
+    const soft = SB.square + 3.5,
+      fade = g.createRadialGradient(0, 0, SB.square, 0, 0, soft);
+    fade.addColorStop(0, '#000');
+    fade.addColorStop(1, 'transparent');
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = fade;
+    g.fillRect(-soft, -soft, 2 * soft, 2 * soft);
   });
   const T = TERRACE,
     rad = Math.PI / 180,
@@ -608,9 +619,6 @@ function squareLife(scene, hemi, sun) {
         plant(px, pz, 0.53, 0.31);
       }
     }
-    if (name === 'tree-square')
-      for (let i = 0; i < 8; i++)
-        plant(x + Math.cos((i * tau) / 8) * 0.96, z + Math.sin((i * tau) / 8) * 0.96, 0.18, 0.48);
   }
   for (const list of [pots, bands]) {
     const mesh = solid(THREE.mergeGeometries(list), lambert(list === pots ? 0x79442a : 0xc2995b));
@@ -780,7 +788,8 @@ function sqBuild() {
       cobbles(R * 2, 0xbdbbb6),
       false,
     ),
-    stone = lambert(0x8b867c);
+    // As dark as the stone wall that stands before it: paler, it showed through every gap.
+    stone = lambert(0x45433f);
   top.rotation.x = -Math.PI / 2;
   top.position.y = T.height + 0.01;
   stone.side = THREE.DoubleSide;
@@ -1112,7 +1121,7 @@ export function sqFrame(/** @type {number} */ dt) {
 }
 /** Stands your champion at a spot at once (walking as someone else, who is already there). */
 export function sqStand(/** @type {number} */ x, /** @type {number} */ z) {
-  Object.assign(SQ, { x, z, path: [], arrive: false, stuck: false });
+  Object.assign(SQ, { x, z, path: [], arrive: false, stuck: false, slip: null });
 }
 /**
  * Goes to a place (a tap on it, its button when near, the Enter key): walks to its front, where
@@ -1123,6 +1132,8 @@ export function sqGo(place, guided = false) {
   if (TW) {
     TW.sel = place.q ? { q: place.q } : { pr: place.pr };
     TW.sel.door = place.door;
+    const { min, max } = place.box;
+    TW.sel.mid = [(min.x + max.x) / 2, (min.z + max.z) / 2];
     TW.guide = false;
     TW.pickWho = false;
     const name = place.q?.n || place.pr?.n;
@@ -1184,9 +1195,10 @@ function sqArrive() {
     TW.msg = t('walk.noPath');
     return twPanel();
   }
-  // Turned to whoever you came to talk to.
-  const m = TW?.sel?.m;
-  if (m) SQ.yaw = Math.atan2(m.x - SQ.x, m.z - SQ.z);
+  // Turned to whoever you came to talk to, or to the place you came to.
+  const m = TW?.sel?.m,
+    [mx, mz] = m ? [m.x, m.z] : TW?.sel?.mid || [];
+  if (mx !== undefined) SQ.yaw = Math.atan2(mx - SQ.x, mz - SQ.z);
   twReach();
 }
 // Your champion walks: the stick or the keys steer, else they follow the corners of a tap's way.
@@ -1194,6 +1206,7 @@ export function sqStep(/** @type {number} */ dt) {
   const x0 = SQ.x,
     z0 = SQ.z,
     sp = SQV.speed * dt;
+  if (!SQ.dir) SQ.slip = null;
   if (SQ.dir) {
     SQ.path = [];
     // Steering also dismisses Walk as when no destination is selected.
@@ -1208,16 +1221,18 @@ export function sqStep(/** @type {number} */ dt) {
     const [dx, dz] = SQ.dir,
       c = Math.cos(lens.angle),
       s = Math.sin(lens.angle);
-    const p = walk(SQ.x, SQ.z, (dx * c + dz * s) * sp, (dz * c - dx * s) * sp);
+    const p = steer(SQ.x, SQ.z, (dx * c + dz * s) * sp, (dz * c - dx * s) * sp, SQ.slip);
+    SQ.slip = p.slip;
     SQ.x = p.x;
     SQ.z = p.z;
   } else if (SQ.path.length) {
-    const [tx, tz] = SQ.path[0],
-      d = Math.hypot(tx - SQ.x, tz - SQ.z);
-    if (d < 0.12) {
-      SQ.path.shift();
-      if (!SQ.path.length) sqArrive();
-    } else {
+    const left = () => Math.hypot(SQ.path[0][0] - SQ.x, SQ.path[0][1] - SQ.z);
+    // At a corner: on towards the next one in this same step, never standing still for it.
+    while (SQ.path.length && left() < 0.12) SQ.path.shift();
+    if (!SQ.path.length) sqArrive();
+    else {
+      const [tx, tz] = SQ.path[0],
+        d = left();
       const k = Math.min(d, sp) / d,
         p = walk(SQ.x, SQ.z, (tx - SQ.x) * k, (tz - SQ.z) * k);
       // Stopped short (nudged off the way): look for a way again from here, once.

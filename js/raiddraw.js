@@ -463,7 +463,8 @@ export function raidDraw() {
     x = cv.getContext('2d'),
     sc = (cw / V) * dpr,
     vh = (ch * dpr) / sc;
-  // The camera stays on the selected champion, else (exploring) the leader, else the party.
+  // The camera stays on the selected champion, else (exploring) the leader, else the party,
+  // in the middle of the screen.
   const al =
     R.sel && !R.sel.dead
       ? [R.sel]
@@ -473,8 +474,7 @@ export function raidDraw() {
           ? raidAlive()
           : R.units;
   const fx = al.reduce((a, u) => a + u.x, 0) / al.length,
-    // (with them in the middle: a champion's panel sits at the top, clear of them)
-    fy = al.reduce((a, u) => a + u.y, 0) / al.length + vh * 0.02,
+    fy = al.reduce((a, u) => a + u.y, 0) / al.length,
     // Up to the map's edges; the camera may look a little past the bottom edge, so the party
     // never sits under the buttons.
     cx = (/** @type {number} */ v) => rclamp(v, V / 2, R.map.w - V / 2),

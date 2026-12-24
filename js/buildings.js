@@ -22,14 +22,14 @@ export const BLD = {
     cat: 'make',
     e: '🧰',
     n: 'Workshop',
-    d: '+10% loot per level',
+    d: '+10% wood and stone from the dungeon per level',
     c: { wood: 20, stone: 10, crystals: 75 },
   },
   farm: {
     cat: 'make',
     e: '🌾',
     n: 'Farm',
-    d: 'Farmers grow food for the lodge kitchen',
+    d: 'Farmers grow food for the Budget Inn',
     c: { wood: 15, stone: 5 },
   },
   garden: {
@@ -66,7 +66,7 @@ export const BLD = {
     cat: 'war',
     e: '🗼',
     n: 'Watchtower',
-    d: 'Adds 2 guard posts and 4% break defense per level',
+    d: 'Adds 2 guard posts, and 4% break defense per level',
     c: { wood: 30, stone: 30 },
   },
   memorial: {
@@ -99,7 +99,7 @@ export const BLD_IDEAS = {
   stables: { cat: 'make', n: 'Stables', d: 'Trips into the Mist bring more home.' },
   dock: { cat: 'make', n: 'Sky dock', d: 'Fishers catch sky-fish for the pantry.' },
   mill: { cat: 'make', n: 'Lumber mill', d: 'Turns wood into planks for better buildings.' },
-  granary: { cat: 'make', n: 'Granary', d: 'Stores more food so the lodge never goes hungry.' },
+  granary: { cat: 'make', n: 'Granary', d: 'Stores more food so the inn never goes hungry.' },
   alchemist: {
     cat: 'arcane',
     n: 'Alchemist lab',
@@ -121,7 +121,7 @@ export const JOB = {
   farm: {
     t: 'Farmer',
     e: '🧑‍🌾',
-    info: 'Farmers grow food. Each fed lodge resident eats 1 food per hour, so keep the pantry stocked.',
+    info: 'Farmers grow food. Each guest fed at the inn eats 1 food per hour, so keep the pantry stocked.',
     rate: { x: 3, dec: 1, unit: ' 🌾/h' },
     made: { floor: true, unit: ' 🌾' },
   },
@@ -170,7 +170,7 @@ export const JOB = {
 // Building interiors (js/interior.js). Each room is 360×480 with the wall along the top and
 // the door at the bottom middle. `wall`, `floor`: colors. Props: e emoji, n name, x y w h box,
 // c fill color, solid:false to walk over it. `job`, `rest`, `cook`: where workers, relaxing
-// champions and chefs stand. `act`: a town screen it opens (Manage workers, Open lodge...).
+// champions and chefs stand. `act`: a town screen it opens (Manage workers, Open the inn...).
 // `say`: a line shown when a champion walks up to it.
 export const ROOMS = {
   forge: {
@@ -275,7 +275,7 @@ export const ROOMS = {
         h: 44,
         c: '#7a5a3a',
         job: 1,
-        say: 'Sorting loot here brings back more from every run: +10% per level.',
+        say: 'Sorting loot here brings home more wood and stone from the dungeon: +10% per level.',
       },
       { e: '⚙️', n: 'Tinker bench', x: 230, y: 100, w: 100, h: 44, c: '#7a5a3a', job: 1 },
       {
@@ -632,7 +632,7 @@ export const ROOMS = {
         h: 50,
         c: '#7a5a3a',
         rest: 1,
-        say: 'The kitchen feeds every lodge resident each hour.',
+        say: 'Guests eat here while there is a chef and food in the pantry.',
       },
       {
         e: '🛏️',
@@ -643,7 +643,7 @@ export const ROOMS = {
         h: 150,
         c: '#6d5844',
         act: 'openlg',
-        say: 'Champions earn a room by winning in the dungeon.',
+        say: 'Champions pay for their own bed each evening.',
       },
     ],
   },
@@ -758,7 +758,7 @@ export const JSK = {
 };
 export const SKL = {
   farm: { e: '🌾', n: 'Farming', fx: 'Each level makes farm work 10% faster.' },
-  cook: { e: '🍳', n: 'Cooking', fx: 'Every 2 levels, a chef can feed 1 more lodge resident.' },
+  cook: { e: '🍳', n: 'Cooking', fx: 'Every 2 levels, a chef can feed 1 more guest at the inn.' },
   herb: {
     e: '🌿',
     n: 'Herb growing',

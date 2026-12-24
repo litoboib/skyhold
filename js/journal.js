@@ -140,7 +140,7 @@ function journalPage(message = '') {
           );
         })
         .join('');
-  } else if (!p || !c) body = '<p>Recruit a champion first.</p>';
+  } else if (!p || !c) body = '<p>Nobody lives in town yet.</p>';
   else if (tab === 'Quests') {
     body =
       card(
@@ -158,7 +158,7 @@ function journalPage(message = '') {
         `<p>Recovering · ${playMinLeft(until)} minutes left</p>${button('treat', 'Treat · 2 herbs', '', S.res.herbs < 2)}`,
       );
   } else if (tab === 'Bonds') {
-    if (!b) body = 'Recruit another champion to form bonds.';
+    if (!b) body = 'Bonds form once another champion lives in town.';
     else {
       const v = relV(first, second),
         mate = resident(b);

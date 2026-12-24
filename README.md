@@ -36,7 +36,10 @@ This writes `dist/skyhold.html` with all CSS, JavaScript and images inlined.
 home screen, which then opens full screen and plays with no connection. Put the folder's five
 files on any website with https (free hosts such as Netlify or Cloudflare Pages work), open it on
 the phone, and choose **Add to Home Screen** (Safari's Share menu, or Chrome's menu). Updates reach
-players by themselves the next time they open it online.
+players by themselves the next time they open it online. A game left open asks the website as well,
+each time the player comes back to it and every half hour, and downloads a new version in the
+background. The start screen then says **New version ready** (a dot on the **‹ Lobby** tab leads
+there) and restarts with a tap: never by itself, and never during a battle or a trip into the Mist (`js/newest.js`).
 
 The repository does this itself: `.github/workflows/site.yml` builds the game and puts `dist/app`
 on GitHub Pages each time main changes, at https://litoboib.github.io/skyhold/. It needs the
@@ -167,7 +170,8 @@ The two read alike, and `npm run test:dist` runs both on the built file in the b
 both arrive at the same save.
 
 On a machine with four or more cores, four browser cases run at once (one at a time on fewer), each on a fresh page of its own, so a case must never rely on
-another having run first. `TEST_JOBS=1 npm test` runs them one at a time. The few files that
+another having run first. `TEST_JOBS=1 npm test` runs them one at a time, and
+`TEST_PART=2/4 npm test` only the second of four parts (how GitHub shares them out). The few files that
 time things or rebuild `dist/` run alone at the end (`ALONE` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
 machine is slower than yours.
@@ -459,7 +463,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **Potions and other consumables** sit after the abilities: tap one to use it. Pack potions from the brewery in the Units screen (Gear);
   other consumables drop from wins into the stash.
 - **🤖 Auto / 🎮 Manual**: on Manual, that champion only casts abilities and drinks potions when
-  you tap them.
+  you tap them. On a trip into the Mist, everyone is back on Auto once you return to the town.
 - ❚❚ pauses the battle, so you can plan: every order can be given while paused.
 
 ### The stick
@@ -807,7 +811,7 @@ Walk up to a building in town, or tap it on the map, and press **🚪 Enter** to
 Budget Inn and the Town Hall). You walk in as a champion who is there, or one with free time.
 
 - Tap the floor to walk; champions path around furniture.
-- Tap furniture to use it: some open the building's screen (Manage workers, Open lodge, Open
+- Tap furniture to use it: some open the building's screen (Manage workers, Open the inn, Open
   defenses), others tell you about the place. The memorial lists the fallen.
 - Tap a champion to chat (once a visit it nudges your bond, or sours it for clashing
   personalities) or to take control of them.
@@ -932,7 +936,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
   minimap.js        The mini-map in a battle: the level's layout, only as far as the party has explored
   moninfo.js        The monster card in a battle: tap or hold a monster to see its numbers
-  newest.js         A town from a newer version: the start screen gets that version, and play waits
+  newest.js         Newer versions: the start screen offers to restart into one that came while playing, and
+                    a town saved by one waits until it is here
   onewindow.js      One window plays at a time: an older one stops when the game is opened again
   store.js          Skin store
   map.js            The Map screen: building panels, build bar, actions

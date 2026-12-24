@@ -294,7 +294,7 @@ function guardsHtml(/** @type {number} */ n) {
 export function sbMapHtml(how, guards, walkers) {
   const w = Math.round(VIEW.w * VIEW.px),
     h = Math.round(VIEW.h * VIEW.px);
-  return `<div class="sbmv" role="region" aria-label="${t('sbm.aria')}"><div class="sbmap" style="width:${w}px;height:${h}px">${groundSvg()}${pinsHtml(how)}${guardsHtml(guards)}${walkers}</div></div>`;
+  return `<div class="sbmv" role="region" aria-label="${t('sbm.aria')}"><div class="sbmap" style="--w:${w}px;aspect-ratio:${w}/${h}">${groundSvg()}${pinsHtml(how)}${guardsHtml(guards)}${walkers}</div></div>`;
 }
 
 let shownSel = /** @type {string | number | null} */ (null);
