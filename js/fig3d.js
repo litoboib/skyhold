@@ -219,7 +219,7 @@ export function figLater(/** @type {Champion} */ c) {
     drew++;
     return figPic(c);
   }
-  const at = EMPTY + ++count;
+  const at = EMPTY + ++count + '.'; // (closed off, or number 1 would be found in number 12 too)
   later.set(at, c);
   return at;
 }

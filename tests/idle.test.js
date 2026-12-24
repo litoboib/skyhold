@@ -138,4 +138,29 @@ module.exports = {
       });
       eq(again, 0, 'pictures drawn before are kept');
     }),
+  'in a long list every champion gets their own picture': () =>
+    withPage({ seed: 'many' }, async page => {
+      await newGame(page, 1);
+      await page.evaluate(() => {
+        SET.town = 'map';
+        t3Ensure();
+      });
+      await wait3d(page);
+      const wrong = await page.evaluate(async () => {
+        // (each looks different: a name of their own is enough)
+        const all = Array.from({ length: 24 }, (_, i) => ({
+            ...structuredClone(S.champs[0]),
+            hero: false,
+            name: 'Twin' + i,
+          })),
+          list = document.createElement('div');
+        list.innerHTML = all.map(c => portrait(c)).join('');
+        document.body.append(list);
+        while (list.querySelector('[style*="#fig-"]'))
+          await new Promise(r => requestAnimationFrame(r));
+        const shown = [...list.querySelectorAll('.pfc')].map(e => e.style.backgroundImage);
+        return all.filter((c, i) => shown[i] !== `url("${figPic(c)}")`).map(c => c.name);
+      });
+      eq(wrong, [], "champions with someone else's picture");
+    }),
 };
