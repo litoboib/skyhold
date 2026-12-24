@@ -521,7 +521,7 @@
   filter: grayscale(0.75);
   opacity: 0.55;
 }
-/* (A healing spell in the list of skills, js/healart.js.) */
+/* (A skill's picture in the list of skills, js/skillart.js.) */
 .dt td .iart {
   width: 24px;
   height: 24px;

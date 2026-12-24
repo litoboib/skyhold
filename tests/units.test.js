@@ -17,18 +17,29 @@ async function answer(page, what) {
   await page.click(`#ask [data-ask=${what}]`);
 }
 module.exports = {
-  'the Skills page shows each healing spell with its own picture': () =>
+  'the Skills page shows each skill with its own picture': () =>
     withPage(async page => {
       await newGame(page);
-      const n = await page.evaluate(() => {
-        const c = S.champs[0];
+      const n = await page.evaluate(async () => {
+        const c = S.champs[0],
+          pics = [];
         c.heals = Object.keys(HEAL_SKILLS);
+        c.dskills = Object.keys(DPS_SKILLS);
+        Object.assign(c, { cls: 'Mage', lv: 100 });
         Object.assign(UI, { tab: 'units', ugrid: false, usel: 0, utab: 'skills' });
-        draw();
-        const pics = [...document.querySelectorAll('#units td .iart')].map(i =>
-          i.getAttribute('src'),
-        );
-        return [new Set(pics).size, c.heals.length];
+        for (const el of Object.keys(MAGE_SPELLS)) {
+          c.el = el;
+          draw();
+          document
+            .querySelectorAll('#units td .iart')
+            .forEach(i => pics.push(i.getAttribute('src')));
+        }
+        // (a drawing with a slip in it does not load, and this stops with an error)
+        for (const src of pics) await Object.assign(new Image(), { src }).decode();
+        return [
+          new Set(pics).size,
+          c.heals.length + c.dskills.length + Object.values(MAGE_SPELLS).flat().length,
+        ];
       });
       eq(n[0], n[1], 'different pictures');
     }),

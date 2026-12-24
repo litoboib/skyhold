@@ -21,7 +21,7 @@ import { UI } from './dom.js';
 import { avatar } from './anim.js';
 import { rangedOf } from './inventory.js';
 import { invHtml } from './invview.js';
-import { healPic } from './healart.js';
+import { skillPic } from './skillart.js';
 import { recall, bondMul, relLab, relV } from './relationships.js';
 import { homeTxt, mood } from './lodge.js';
 import { jLv, jobTxt } from './town.js';
@@ -233,14 +233,14 @@ export function skillsHtml(c) {
   const hs = (c.heals || []).filter(id => HEAL_SKILLS[id]);
   const mp = magePath(c);
   const mage = mp.length
-    ? `<h2 style="margin:4px 0 6px">${t('skills.path', { el: ELS[c.el].e + ' ' + ELS[c.el].n })}</h2><table>${mp.map(sp => `<tr style="${sp.known ? '' : 'opacity:.55'}"><td>${sp.known ? '🔮' : '🔒'} ${sp.n}</td><td>${sp.d} <span style="color:var(--mute)">${sp.known ? t('skills.mana', { n: sp.mp }) : t('skills.unlocks', { lv: Math.max(1, sp.lv - (c.star - 1) * MAGE_HEADSTART) })}</span></td></tr>`).join('')}</table>`
+    ? `<h2 style="margin:4px 0 6px">${t('skills.path', { el: ELS[c.el].e + ' ' + ELS[c.el].n })}</h2><table>${mp.map(sp => `<tr style="${sp.known ? '' : 'opacity:.55'}"><td>${sp.known ? skillPic('m:' + sp.n) : '🔒'} ${sp.n}</td><td>${sp.d} <span style="color:var(--mute)">${sp.known ? t('skills.mana', { n: sp.mp }) : t('skills.unlocks', { lv: Math.max(1, sp.lv - (c.star - 1) * MAGE_HEADSTART) })}</span></td></tr>`).join('')}</table>`
     : '';
   const ds = (c.dskills || []).filter(id => DPS_SKILLS[id]);
   const dps = ds.length
-    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${ds.map(id => `<tr><td>⚔️ ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: DPS_SKILLS[id].mp })}</span></td></tr>`).join('')}</table>`
+    ? `<h2 style="margin:4px 0 6px">${t('skills.combat')}</h2><table>${ds.map(id => `<tr><td>${skillPic('d:' + id)} ${DPS_SKILLS[id].n}</td><td>${DPS_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: DPS_SKILLS[id].mp })}</span></td></tr>`).join('')}</table>`
     : '';
   const heal = hs.length
-    ? `<h2 style="margin:4px 0 6px">${t('skills.healing')}</h2><table>${hs.map(id => `<tr><td>${healPic(id)} ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: HEAL_SKILLS[id].mp })} · ${t(HEAL_SKILLS[id].type === 'group' ? 'skills.radius' : 'skills.reach', { n: HEAL_SKILLS[id].range || RAID.healRange })}</span></td></tr>`).join('')}</table>`
+    ? `<h2 style="margin:4px 0 6px">${t('skills.healing')}</h2><table>${hs.map(id => `<tr><td>${skillPic('h:' + id)} ${HEAL_SKILLS[id].n}</td><td>${HEAL_SKILLS[id].d} <span style="color:var(--mute)">${t('skills.mana', { n: HEAL_SKILLS[id].mp })} · ${t(HEAL_SKILLS[id].type === 'group' ? 'skills.radius' : 'skills.reach', { n: HEAL_SKILLS[id].range || RAID.healRange })}</span></td></tr>`).join('')}</table>`
     : '';
   return (
     heal +

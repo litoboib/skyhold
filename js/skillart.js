@@ -1,0 +1,360 @@
+// Pictures of the skills for the skill circles and the Skills page, drawn as small SVGs in the style
+// of the gear's (js/itemart.js): the healing spells, the damage dealers' skills and the mages'
+// spells (js/skills.js), told apart by shape as much as by colour. Stand-ins until painted icons
+// come: skillPic() is the one place to swap them.
+import { fold, gem, p, shine, svgPic } from './itemart.js';
+
+const ray = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ turn) =>
+  `<g transform="rotate(${turn} ${x} ${y})">${p(`M${x - 5} ${y - 19}L${x} ${y - 30}l5 11z`, 'b')}</g>`;
+const HEART = 'M32 56C12 42 6 32 8 22C10 10 26 8 32 20C38 8 54 10 56 22C58 32 52 42 32 56z';
+
+// A line as thick as `w`, inked round its edge: gusts, swirls and bolts.
+const band = (/** @type {string} */ d, w = 5, of = 'a') =>
+  `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#0c0907" stroke-width="${w + 3}"/><path d="${d}" stroke="url(#${of})" stroke-width="${w}"/></g>`;
+const at =
+  (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ turn, size = 1) =>
+  (/** @type {string} */ s) =>
+    `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})">${s}</g>`;
+const round = (/** @type {number[]} */ turns, /** @type {string} */ s) =>
+  turns.map(turn => `<g transform="rotate(${turn} 32 32)">${s}</g>`).join('');
+// Pointing down, its tip at 0 0: an arrow (c: the shaft, b: the feathers).
+const ARROW =
+  p('M-2 -38h4v30h-4z', 'c') + p('M-2 -42l-5 5v9l5-4h4l5 4v-9l-5-5z', 'b') + p('M0 0l-7-13h14z');
+const BOLT = 'M36 2L12 36h15l-7 26 32-38H35l11-22z';
+const FLAME = 'M32 2c4 12 20 20 20 38a20 21 0 0 1-40 0c0-9 5-14 8-22c3 3 5 6 6 10c5-7 7-16 6-26z';
+const BOOT = 'M24 6h18v28c4 5 16 6 17 14v8H24z';
+const HOOD = 'M32 4C16 6 10 20 11 34L6 60h52l-5-26C54 20 48 6 32 4z';
+
+// By the ability's id on the wheel (raidAbilities, js/raidorders.js): h: a healing spell, d: a
+// damage dealer's skill, m: a mage's spell. Each in a box 64 by 64, with the two or three stuffs it is made of (STUFF in itemart.js).
+/** @type {Record<string, [string[], () => string]>} */
+const DRAW = {
+  // Mending Light: a heart with a cross of light on it.
+  'h:mend': [
+    ['leaf', 'light'],
+    () =>
+      p(HEART) + shine('M14 26c0-6 4-9 8-9', 2.4) + p('M28 20h8v8h8v8h-8v8h-8v-8h-8v-8h8z', 'b'),
+  ],
+  // Quick Balm: a little pot of salve, its cloth lid tied down.
+  'h:balm': [
+    ['water', 'cloth', 'leaf'],
+    () =>
+      p('M14 28h36c6 8 6 22-4 30H18C8 50 8 36 14 28z') +
+      shine('M15 36c-2 6-1 11 2 15', 2.4) +
+      p('M12 14c10-8 30-8 40 0l2 10-4 6H14l-4-6z', 'b') +
+      fold('M12 24h40M22 12l-2 12M32 10v14M42 12l2 12', 1.8) +
+      p('M32 54c-9-4-9-12 0-18c9 6 9 14 0 18z', 'c'),
+  ],
+  // Verdant Renewal: a young shoot with two leaves.
+  'h:renew': [
+    ['leaf', 'leaf', 'wood'],
+    () =>
+      p('M29 58c1-12 0-18-1-26h7c-1 9-1 15 1 26z', 'c') +
+      p('M31 36C12 38 4 26 4 10c18 0 28 8 27 26z') +
+      p('M33 30C32 14 42 6 60 6c0 16-8 26-27 24z', 'b') +
+      fold('M10 16c8 4 14 10 19 18M54 11c-8 4-14 9-19 17', 1.8) +
+      shine('M9 14c8 0 14 3 18 9M56 10c-7 0-12 2-16 6', 2),
+  ],
+  // Spring Bloom: an open flower.
+  'h:bloom': [
+    ['petal', 'light'],
+    () =>
+      [0, 72, 144, 216, 288]
+        .map(
+          turn =>
+            `<g transform="rotate(${turn} 32 33)">${p('M32 33C18 24 20 4 32 4s14 20 0 29z')}${shine('M27 10c-2 4-2 8 0 12', 2)}</g>`,
+        )
+        .join('') + p('M32 24a9 9 0 1 1 0 18a9 9 0 1 1 0-18z', 'b'),
+  ],
+  // Sunlit Grace: the sun high, with all its rays.
+  'h:grace': [
+    ['light', 'gold'],
+    () =>
+      [0, 45, 90, 135, 180, 225, 270, 315].map(turn => ray(32, 32, turn)).join('') +
+      p('M32 17a15 15 0 1 1 0 30a15 15 0 1 1 0-30z') +
+      shine('M22 30c1-5 4-8 9-8', 2.6),
+  ],
+  // Dawnbreak Radiance: the sun coming up over the hills.
+  'h:radiance': [
+    ['dawn', 'light', 'robe'],
+    () =>
+      [-68, -34, 0, 34, 68].map(turn => ray(32, 44, turn)).join('') +
+      p('M14 44a18 18 0 0 1 36 0z') +
+      shine('M20 38c2-5 6-8 11-8', 2.6) +
+      p('M2 58V46c10-6 18-4 30 0s20 4 30-2v14z', 'c'),
+  ],
+  // Choir of Dawn: two notes sung together.
+  'h:chorus': [
+    ['gold', 'light'],
+    () =>
+      p('M22 12l32-7v36h-6V18l-20 5v26h-6z') +
+      shine('M26 14l24-5', 2.2) +
+      p('M18 42a10 8 0 1 1 0 16a10 8 0 1 1 0-16z', 'b') +
+      p('M44 34a10 8 0 1 1 0 16a10 8 0 1 1 0-16z', 'b'),
+  ],
+  // Gentle Tide: a wave curling over.
+  'h:tide': [
+    ['water', 'silver'],
+    () =>
+      p('M2 58C4 26 18 8 38 8c14 0 22 9 20 20c-2 8-12 10-16 3c5 0 6-6 0-8c-10-2-14 16 20 21v14z') +
+      shine('M10 44c4-16 13-28 27-29', 2.6) +
+      fold('M20 52c2-8 5-14 9-18M34 54c-1-4-1-8 0-11', 1.8) +
+      gem(50, 12, 3, '#bff0ff'),
+  ],
+  // Bleed: drops of blood.
+  'd:bleed': [
+    ['blood'],
+    () =>
+      p('M26 4C36 20 44 28 44 40a18 18 0 0 1-36 0C8 28 16 20 26 4z') +
+      shine('M15 40c0 6 3 10 8 12', 3) +
+      p('M52 6c4 6 7 9 7 14a7 7 0 0 1-14 0c0-5 3-8 7-14z') +
+      p('M53 40c3 5 5 7 5 11a5 5 0 0 1-10 0c0-4 2-6 5-11z'),
+  ],
+  // Cleave: a sword at the end of its wide swing.
+  'd:cleave': [
+    ['steel', 'gold', 'leather'],
+    () =>
+      p('M6 44C2 20 22 2 48 6C28 12 16 24 18 46z', '#ff9a4a') +
+      fold('M10 40C10 24 20 12 36 8', 1.6) +
+      at(
+        20,
+        58,
+        45,
+      )(
+        p('M-5 -14V-50l5-9 5 9v36z') +
+          fold('M0 -52v36') +
+          p('M-12 -14h24v5h-24z', 'b') +
+          p('M-3 -9h6v10h-6z', 'c'),
+      ),
+  ],
+  // Whirlwind: three blades spinning round.
+  'd:whirl': [
+    ['steel', 'gold'],
+    () =>
+      round([0, 120, 240], band('M41 8A26 26 0 0 1 57 26', 3, 'b')) +
+      round([0, 120, 240], p('M27 32V12l5-11 5 11v20z') + fold('M32 6v20')) +
+      p('M32 24a8 8 0 1 1 0 16a8 8 0 1 1 0-16z', 'b'),
+  ],
+  // Volley: three arrows coming down together.
+  'd:volley': [
+    ['steel', 'cloth', 'wood'],
+    () =>
+      [
+        [5, 46],
+        [21, 53],
+        [37, 60],
+      ]
+        .map(([x, y]) => at(x, y, 25, 1.05)(ARROW))
+        .join(''),
+  ],
+  // Barrage: arrows from all sides into one mark.
+  'd:barrage': [
+    ['steel', 'blood', 'wood'],
+    () =>
+      p('M32 32a30 15 0 1 1 0 30a30 15 0 1 1 0-30z', 'b') +
+      p('M32 38a18 9 0 1 1 0 18a18 9 0 1 1 0-18z', '#f1e4c8') +
+      at(18, 46, -20)(ARROW) +
+      at(46, 46, 20)(ARROW) +
+      at(32, 52, 0, 1.15)(ARROW),
+  ],
+  // Vanish: an eye that no longer sees.
+  'd:vanish': [
+    ['shadow', 'bone', 'steel'],
+    () =>
+      p('M2 32C14 12 50 12 62 32C50 52 14 52 2 32z', 'b') +
+      p('M32 19a13 13 0 1 1 0 26a13 13 0 1 1 0-26z') +
+      p('M32 26a6 6 0 1 1 0 12a6 6 0 1 1 0-12z', '#120c1e') +
+      p('M52 4l7 6L12 60l-7-6z', 'c'),
+  ],
+  // Shadow Step: a boot, gone before its shadow.
+  'd:shadowstep': [
+    ['leather', 'shadow', 'gold'],
+    () =>
+      `<g opacity=".8">${at(-15, -3, 0, 0.78)(p(BOOT, 'b'))}</g>` +
+      at(
+        13,
+        12,
+        0,
+        0.82,
+      )(
+        p(BOOT) +
+          p('M22 4h22v8H22z', 'c') +
+          p('M22 54h38v7H22z', '#2a1a10') +
+          shine('M28 16v30', 2),
+      ),
+  ],
+  // Shadow Clone: a hooded figure and their dark twin.
+  'd:clone': [
+    ['shadow', 'steel'],
+    () =>
+      at(20, 0, 0, 0.8)(p(HOOD) + p('M32 18c-8 0-11 8-10 18h20c1-10-2-18-10-18z', '#120c1e')) +
+      at(
+        -4,
+        9,
+        0,
+        0.88,
+      )(
+        p(HOOD, 'b') +
+          p('M32 18c-8 0-11 8-10 18h20c1-10-2-18-10-18z', '#120c1e') +
+          '<path d="M23 26l7 4-6 1zM41 26l-7 4 6 1z" fill="#ffdf7a"/>',
+      ),
+  ],
+  // Fire. Ember Bolt: one small flame, flying.
+  'm:Ember Bolt': [
+    ['fire', 'light'],
+    () =>
+      at(
+        32,
+        32,
+        50,
+        0.95,
+      )(at(-32, -32, 0)(p(FLAME) + p('M32 32c3 6 9 9 9 16a9 10 0 0 1-18 0c0-6 6-9 9-16z', 'b'))),
+  ],
+  // Fireball: a burning ball and its tail.
+  'm:Fireball': [
+    ['fire', 'light', 'blood'],
+    () =>
+      p(
+        'M62 2C52 6 44 6 34 12C40 4 40 4 42 1C26 6 8 18 5 36L30 60C48 56 58 40 63 22C60 25 58 25 54 28C60 18 60 12 62 2z',
+        'c',
+      ) +
+      p('M24 20a20 20 0 1 1 0 40a20 20 0 1 1 0-40z') +
+      p('M22 32a10 10 0 1 1 0 20a10 10 0 1 1 0-20z', 'b') +
+      shine('M9 38c2-6 5-10 10-12', 2.4),
+  ],
+  // Inferno: a wall of flames.
+  'm:Inferno': [
+    ['fire', 'light', 'blood'],
+    () =>
+      at(-6, 12, -8, 0.75)(p(FLAME, 'c')) +
+      at(22, 6, 8, 0.75)(p(FLAME, 'c')) +
+      at(3, -1, 0, 0.92)(p(FLAME)) +
+      at(17, 28, 0, 0.48)(p(FLAME, 'b')) +
+      p('M2 62c4-8 10-8 14-3c5-6 11-6 16 0c5-6 11-6 16 0c4-5 10-5 14 3z', 'c'),
+  ],
+  // Water. Frost Shard: a splinter of ice.
+  'm:Frost Shard': [
+    ['ice', 'water'],
+    () =>
+      at(
+        32,
+        32,
+        35,
+      )(
+        p('M0 -34L12 -14 8 20 0 34 -8 20 -12 -14z') +
+          fold('M0 -34V34M-12 -14L0 -6 12 -14', 1.8) +
+          shine('M-7 -13l4 28', 2.4),
+      ) + p('M10 6l5 8-5 8-5-8zM54 42l5 8-5 8-5-8z', 'b'),
+  ],
+  // Tidal Crash: water thrown up where the wave breaks.
+  'm:Tidal Crash': [
+    ['water', 'ice'],
+    () =>
+      p(
+        'M2 60C8 50 8 34 4 20c8 4 13 10 16 18C22 24 26 12 32 2c6 10 10 22 12 36c3-8 8-14 16-18c-4 14-4 30 2 40z',
+      ) +
+      p('M14 60c4-6 6-10 7-14c4 4 7 4 11-6c4 10 7 10 11 6c1 4 3 8 7 14z', 'b') +
+      shine('M30 14c-3 8-5 16-5 24', 2.4) +
+      gem(16, 10, 3.5, '#8fdcf0') +
+      gem(48, 10, 3.5, '#8fdcf0'),
+  ],
+  // Maelstrom: a whirlpool.
+  'm:Maelstrom': [
+    ['water', 'ice'],
+    () =>
+      p('M32 6a30 26 0 1 1 0 52a30 26 0 1 1 0-52z') +
+      band('M56 26C48 8 14 8 10 30C8 50 40 56 47 38C50 24 28 18 23 31C22 40 34 42 36 34', 4.5, 'b'),
+  ],
+  // Earth. Stone Spike: rock driven up out of the ground.
+  'm:Stone Spike': [
+    ['stone', 'leather'],
+    () =>
+      p('M6 56L14 30l10 26zM40 56l10-32 9 32z') +
+      p('M18 58L33 2l14 56z') +
+      fold('M33 6l-3 24 5 26M14 34l1 18M50 28l-1 24', 1.8) +
+      shine('M31 14L23 50', 2.4) +
+      p('M2 60c6-8 14-5 18-3c8-5 16-4 24 0c6-4 14-3 18 3z', 'b'),
+  ],
+  // Quake: the ground split open.
+  'm:Quake': [
+    ['stone', 'fire', 'leather'],
+    () =>
+      p('M4 22L60 16 62 46 34 60 2 50z', 'b') +
+      p('M2 18L27 12 22 26 31 34 22 44 28 58 2 50z') +
+      p('M36 10L62 14V46L37 57 32 45 41 34 32 25z') +
+      fold('M8 26l8 4-3 10M54 22l-6 6 5 9', 1.8) +
+      shine('M6 21l16-4M41 14l16 3', 2.2) +
+      band('M12 5l4 4M32 1v5M52 4l-4 4', 2, 'c'),
+  ],
+  // Landslide: boulders rolling down a slope.
+  'm:Landslide': [
+    ['stone', 'leather'],
+    () =>
+      p('M2 12C16 20 34 42 62 52V62H2z', 'b') +
+      fold('M8 28c8 6 14 14 22 22', 1.8) +
+      p('M20 4l11 1 5 9-6 9-12-1-5-9z') +
+      p('M44 16l13 3 5 12-8 11-14-2-6-12z') +
+      fold('M20 9l6 4-2 6M46 22l7 5-3 9', 1.8) +
+      shine('M17 12l4-5M39 27l6-8', 2.2) +
+      p('M42 4l6 1 1 6-6 1-3-4z'),
+  ],
+  // Wind. Gale Blade: one cutting crescent of air.
+  'm:Gale Blade': [
+    ['wind', 'silver'],
+    () =>
+      p('M22 2C50 4 66 26 56 58C52 36 42 20 22 2z') +
+      shine('M32 9c14 9 21 22 23 36', 2.4) +
+      band('M4 22h18M8 36h24M2 50h32', 3.5, 'b'),
+  ],
+  // Cyclone: a funnel of wind.
+  'm:Cyclone': [
+    ['wind', 'silver'],
+    () =>
+      p('M4 10C10 2 54 2 60 10C58 28 44 38 38 60C36 63 32 63 30 60C28 40 8 30 4 10z') +
+      band(
+        'M9 15c12 6 34 6 46 0M15 27c10 5 24 4 34-1M23 39c6 3 14 2 20-1M29 50c3 1 7 1 10-1',
+        3,
+        'b',
+      ),
+  ],
+  // Tempest: many blades of wind, wheeling.
+  'm:Tempest': [
+    ['wind', 'silver'],
+    () =>
+      round(
+        [0, 72, 144, 216, 288],
+        p('M30 27C24 14 32 2 48 2C40 8 38 16 38 26z') + shine('M33 18c0-6 3-10 7-12', 2),
+      ) + p('M32 25a7 7 0 1 1 0 14a7 7 0 1 1 0-14z', 'b'),
+  ],
+  // Lightning. Spark: a single jolt.
+  'm:Spark': [
+    ['light'],
+    () => at(8, 8, 0, 0.75)(p(BOLT)) + band('M8 12l5 5M4 32h6M56 50l-5-5M60 30h-6', 2.6),
+  ],
+  // Chain Lightning: a bolt leaping from one to the next.
+  'm:Chain Lightning': [
+    ['light', 'storm'],
+    () =>
+      band('M10 50L20 30 26 38 36 14 42 28 54 14', 4.5) +
+      p('M10 41a9 9 0 1 1 0 18a9 9 0 1 1 0-18z', 'b') +
+      p('M34 5a8 8 0 1 1 0 16a8 8 0 1 1 0-16z', 'b') +
+      p('M54 24a9 9 0 1 1 0 18a9 9 0 1 1 0-18z', 'b') +
+      shine('M4 49c1-3 3-4 5-4M29 12c1-2 3-3 5-3M48 32c1-3 3-4 5-4', 2),
+  ],
+  // Thunderstorm: a black cloud, throwing bolts.
+  'm:Thunderstorm': [
+    ['light', 'storm'],
+    () =>
+      at(2, 30, 0, 0.46)(p(BOLT)) +
+      at(34, 30, 0, 0.46)(p(BOLT)) +
+      at(15, 24, 0, 0.62)(p(BOLT)) +
+      p('M14 36a12 12 0 0 1-1-24C17 0 36-2 42 9C54 6 63 14 62 24C61 32 56 36 50 36z', 'b') +
+      shine('M10 20c1-3 3-5 6-5M20 9c4-4 9-5 13-3', 2.4),
+  ],
+};
+/** A skill's picture as HTML, by its id on the wheel ('' for one that has none drawn). */
+export function skillPic(/** @type {string} */ id) {
+  if (!DRAW[id]) return '';
+  const [stuff, draw] = DRAW[id];
+  return svgPic(stuff, draw(), 64);
+}

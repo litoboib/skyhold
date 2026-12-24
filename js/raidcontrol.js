@@ -3,7 +3,7 @@
 // js/raidorders.js (the rules).
 import { t } from './text.js';
 import { CONSUMABLE } from './gear.js';
-import { healPic } from './healart.js';
+import { skillPic } from './skillart.js';
 import { RAID } from './dungeons.js';
 import { isCon, itemIcon, itemName } from './inventory.js';
 import { R, rdist } from './raid.js';
@@ -185,7 +185,7 @@ export function raidSelHud() {
     const main = u.c.eq && u.c.eq.main,
       pot = inv.findIndex(it => it && isCon(it)),
       skill = (a, at) =>
-        `<button class="rwb ${at}" data-ra="${a.id}" aria-label="${a.n}" title="${a.n}: ${a.d || ''}"><span>${a.id.startsWith('h:') ? healPic(a.id.slice(2)) : a.e}</span><i class="rcd"></i><em></em></button>`,
+        `<button class="rwb ${at}" data-ra="${a.id}" aria-label="${a.n}" title="${a.n}: ${a.d || ''}"><span>${skillPic(a.id) || a.e}</span><i class="rcd"></i><em></em></button>`,
       item = (it, i) =>
         it && isCon(it)
           ? `<button class="rwb pot" data-rb="${i}" aria-label="${itemName(it)}" title="${itemName(it)}: ${CONSUMABLE[it.k].d}"><span>${itemIcon(it)}</span><em>${it.q}</em></button>`
