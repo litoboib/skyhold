@@ -323,4 +323,26 @@ module.exports = {
       await ctx.close();
     }
   },
+  '3D art that did not come on the start screen is asked for again as the town opens': async () => {
+    const site = website(),
+      ctx = await newContext({ viewport: { width: 844, height: 390 } });
+    try {
+      const page = await ctx.newPage();
+      let failed = 0;
+      page.on('requestfailed', q => (failed += Number(/art\.v1\.js/.test(q.url()))));
+      site.art = false;
+      await page.goto(site.url);
+      await started(page);
+      // Three tries, then it is given up.
+      while (failed < 3) await page.waitForEvent('requestfailed', { timeout: 60000 });
+      await page.evaluate(() => 0);
+      site.art = true;
+      await newGame(page, 0);
+      await page.waitForFunction(() => (T3 && T3.ready) || t3Broken, null, { timeout: 60000 });
+      eq(await page.evaluate(() => t3Why), '', 'the town in 3D');
+    } finally {
+      await ctx.close();
+      site.close();
+    }
+  },
 };
