@@ -553,32 +553,39 @@ module.exports = {
       );
       const cdp = await page.context().newCDPSession(page),
         bad = {};
-      for (const notch of [0, 44])
-        for (const ts of [1, 1.3])
-          for (const size of [LARGE, SMALL]) {
-            await cdp.send('Emulation.setSafeAreaInsetsOverride', {
-              insets: { top: 0, right: notch, bottom: notch / 2, left: notch },
-            });
-            await page.setViewportSize(size);
-            const wrong = await page.evaluate(ts => {
-              SET.ts = ts;
-              applyTextSize();
-              const box = id => byId(id).getBoundingClientRect(),
-                b = box('lnew'),
-                out = ['town', 'lset', 'lres', 'lbreak', 'journal-open'].filter(id => {
-                  const o = box(id);
-                  return (
-                    b.left < o.right && o.left < b.right && b.top < o.bottom && o.top < b.bottom
-                  );
-                });
-              // The guide's tips end above the Town button (the first case), so above this too.
-              if (b.top < box('town').top) out.push('taller than the Town button');
-              if (b.bottom > document.querySelector('.lnav').getBoundingClientRect().top)
-                out.push('over the menu');
-              return out;
-            }, ts);
-            if (wrong.length) bad[`${size.width}, text ${ts}, notch ${notch}`] = wrong;
-          }
+      // (The phone's own letters show until the game's have loaded, and are wider.)
+      for (const font of ['', 'sans-serif'])
+        for (const notch of [0, 44])
+          for (const ts of [1, 1.3])
+            for (const size of [LARGE, SMALL]) {
+              await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+                insets: { top: 0, right: notch, bottom: notch / 2, left: notch },
+              });
+              await page.setViewportSize(size);
+              const wrong = await page.evaluate(
+                ([ts, font]) => {
+                  byId('lnew').style.fontFamily = font;
+                  SET.ts = ts;
+                  applyTextSize();
+                  const box = id => byId(id).getBoundingClientRect(),
+                    b = box('lnew'),
+                    out = ['town', 'lset', 'lres', 'lbreak', 'journal-open'].filter(id => {
+                      const o = box(id);
+                      return (
+                        b.left < o.right && o.left < b.right && b.top < o.bottom && o.top < b.bottom
+                      );
+                    });
+                  // The guide's tips end above the Town button (the first case), so above this too.
+                  if (b.top < box('town').top) out.push('taller than the Town button');
+                  if (b.bottom > document.querySelector('.lnav').getBoundingClientRect().top)
+                    out.push('over the menu');
+                  return out;
+                },
+                [ts, font],
+              );
+              if (wrong.length)
+                bad[`${size.width}, text ${ts}, notch ${notch}, ${font || 'game font'}`] = wrong;
+            }
       eq(bad, {}, 'what it lies over');
     }),
   'in the town, a dot on the Lobby tab leads to the new version on the start screen': () =>
