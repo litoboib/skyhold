@@ -419,6 +419,19 @@ function keepScrolls() {
       if (e && drawn[sel] === key) e.scrollTo(left, top);
     });
 }
+// Another screen starts at its top (they all scroll in #game); the same one stays where it was.
+let atTopOf = '';
+function freshTop() {
+  const now = JSON.stringify([
+    UI.view,
+    UI.tab,
+    UI.tab === 'work' && UI.wk,
+    UI.tab === 'def' && UI.jail,
+    UI.tab === 'units' && !UI.ugrid && !UI.usw && shown?.c.name,
+  ]);
+  if (now !== atTopOf) byId('game').scrollTop = 0;
+  atTopOf = now;
+}
 // The rules ask for a redraw with a signal (js/hooks.js).
 on('redraw', () => draw());
 export function draw() {
@@ -456,6 +469,7 @@ export function draw() {
       : '';
     byId('main').innerHTML = banner();
   }
+  freshTop();
   scrollBack();
   heroCheck();
 }

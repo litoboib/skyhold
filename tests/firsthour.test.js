@@ -124,4 +124,44 @@ module.exports = {
         eq(out, [], 'too long at text ' + ts);
       }
     }),
+  'a screen opens at its top, wherever the one before it was scrolled to': () =>
+    withPage(phone(SMALL), async page => {
+      await page.tap('#town');
+      await page.tap('#hero [data-h=go]');
+      const top = () => page.evaluate(() => byId('game').scrollTop);
+      const open = tab =>
+        page.evaluate(tab => {
+          SET.town = 'map';
+          UI.tab = tab;
+          draw();
+          byId('game').scrollTop = 120;
+        }, tab);
+      await open('lodge');
+      ok((await top()) > 0, 'the inn’s page scrolls');
+      await page.evaluate(() => draw());
+      ok((await top()) > 0, 'and stays there when it is drawn again');
+      await page.tap('#lgb');
+      eq(await top(), 0, 'the town from its top');
+      await open('wild');
+      await page.tap('#tu');
+      eq(await top(), 0, 'the champions from their top');
+      await page.evaluate(() => (byId('game').scrollTop = 120));
+      await page.locator('.ccard').first().tap();
+      eq(await top(), 0, 'one champion’s page from its top');
+    }),
+  'planning a trip while the Guild Master talks opens the guild': () =>
+    withPage(phone(SMALL), async page => {
+      await page.tap('#town');
+      await page.tap('#hero [data-h=go]');
+      await inStreets(page);
+      await page.tap('#tbar [data-ta=places]');
+      await page.locator('.sqDestination').filter({ hasText: 'Explorers’ Guild' }).tap();
+      await page.locator('#tpan.tk [data-ta=ex]').tap({ timeout: 90000 });
+      await page.waitForSelector('#wild:not([hidden]) .mistOffer');
+      // (What went wrong came a frame later: the box that was closed is told its size is gone.)
+      await page.evaluate(
+        () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+      eq(await page.locator('.crash').count(), 0, 'nothing broke');
+    }),
 };

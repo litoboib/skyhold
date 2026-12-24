@@ -493,7 +493,6 @@ export function act(a) {
     UI.esel = UI.erune = null;
     UI.emsg = '';
     UI.wmsg = '';
-    window.scrollTo(0, 0);
   } else if (a === 'walk') {
     UI.msel = null;
     UI.bk = null;
@@ -513,26 +512,21 @@ export function act(a) {
     UI.msel = null;
     UI.dsel = null;
     UI.dmsg = '';
-    window.scrollTo(0, 0);
   } else if (a === 'openwild' || a === 'contracts') {
     if (a === 'contracts') postingOpen = true;
     UI.tab = 'wild';
     UI.msel = null;
-    window.scrollTo(0, 0);
   } else if (a === 'openlg') {
     UI.tab = 'lodge';
     UI.msel = null;
     UI.lsel = null;
     UI.lmsg = '';
-    window.scrollTo(0, 0);
   } else if (a === 'openhm') {
     openHomes();
-    window.scrollTo(0, 0);
   } else if (a === 'opensy') {
     UI.tab = 'synth';
     UI.msel = null;
     UI.sym = '';
-    window.scrollTo(0, 0);
   } else if (a === 'build' || a === 'up') {
     const p = S.plots[/** @type {number} */ (UI.msel)],
       k = a === 'up' ? p && p.k : UI.bk;

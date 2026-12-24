@@ -936,7 +936,7 @@ export const TEXT = {
   'tax.hours': '{n} h',
   'tax.card': 'Tax −{n}',
   'tax.saved': 'Tax: ◆ {n} of {due} saved, due in {left}.',
-  'tax.purse': '◆ {n} of {due} · {left}',
+  'tax.purse': 'Tax: ◆ {n} of {due} · {left}',
   'tax.news.paid': 'The town took in {n} crystals in tax.',
   'tax.news.helped': 'The town paid {n} crystals of tax for {name}.',
 
@@ -1033,7 +1033,7 @@ export const TEXT = {
   'lodge.empty': 'Free bed',
   'lodge.noBed': 'Without a bed',
   'lodge.stableNote':
-    'The stable is free, but nobody eats there and spirits sink. Work pays for a bed.',
+    'The stable is free, but nobody eats there and spirits sink. Give them work: a day of it pays ◆ {wage}.',
   'lodge.kitchen': 'Kitchen',
   'lodge.kitchenNote':
     'Each chef cooks for 5 guests, more with practice, and sleeps here for free, and chefs cook better meals as the inn levels up. Champions too afraid to fight often find their calling here.',
@@ -1067,7 +1067,7 @@ export const TEXT = {
   'work.noneFree': 'Nobody in town is free. Relieve a chef, worker or guard first.',
   'work.inParty': 'In the party',
   'work.anyone':
-    'Anyone in town can work, also while resting after a trip. When the party goes out on a trip or into a battle, their work waits for them.',
+    'A day of any work pays them ◆ {wage}. Anyone in town can work, also while resting after a trip. When the party goes out on a trip or into a battle, their work waits for them.',
   'work.waits': 'Waits for {name}',
   'work.waitsNote':
     '{name} is away and comes back to this work by themselves. Choose someone else, and it is theirs instead.',
