@@ -43,7 +43,8 @@ export function keyScene() {
     const e = document.getElementById(id);
     return !!(e && e.getClientRects().length);
   };
-  if (shown('journal') || shown('taxdlg')) return '';
+  // (Nor under a window that covers it: the stick would be drawn over the open pack.)
+  if (shown('journal') || shown('taxdlg') || shown('rrecipes')) return '';
   if (R && shown('rcv')) return 'raid';
   if (IN && shown('icv')) return 'inside';
   // The town, Stonebridge (js/square3d.js).
