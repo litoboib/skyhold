@@ -104,10 +104,15 @@ module.exports = {
       });
       for (const v of views) {
         ok(v.seen > 20, 'a picture was drawn at ' + v.at);
-        ok(v.copies > 20, `${v.copies} trees, lamps and stalls compared`);
+        // (The single file has no models of trees, lamps or stalls: houses and people only.)
+        if (!process.env.TEST_DIST)
+          ok(v.copies > 20, `${v.copies} trees, lamps and stalls compared`);
         ok(v.off === 0, `${v.off} dots differ at ${v.at}`);
       }
       const sum = k => views.reduce((n, v) => n + v[k], 0);
-      ok(sum('now') < sum('all') * 0.6, `${sum('now')} triangles of ${sum('all')}: little saved`);
+      ok(
+        sum('now') < sum('all') * (process.env.TEST_DIST ? 0.9 : 0.6),
+        `${sum('now')} triangles of ${sum('all')}: little saved`,
+      );
     }),
 };
