@@ -287,7 +287,7 @@ function drawBack() {
   else if (quiet > FAR.calm) part = Math.min(1, part + dt / FAR.out);
   CAM3.back = 1 + FAR.by * part * part * (3 - 2 * part);
 }
-/** The button that switches it, beside the map's. */
+/** The button that switches it, under the map's (beside it, messages would cover it). */
 function farButton() {
   byId('landfar')?.remove();
   const b = document.createElement('button'),
@@ -298,7 +298,7 @@ function farButton() {
   b.id = 'landfar';
   b.className = 'rmapb';
   b.style.cssText =
-    'width:auto;right:calc(66px + env(safe-area-inset-right));padding:0 10px;border-radius:18px;' +
+    'top:calc(var(--runder) + 48px);width:auto;height:34px;padding:0 10px;border-radius:17px;' +
     'color:#f3e6c4;font:700 12px Nunito,system-ui,sans-serif;white-space:nowrap';
   b.onclick = () => {
     FAR.on = !FAR.on;

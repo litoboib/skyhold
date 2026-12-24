@@ -15,9 +15,9 @@ export const PLAY = {
   again: 7, // seconds between the sleeper's heavy blows
   thief: 84, // how fast the thief runs, and how far off is away
   gone: 620,
-  stag: 135, // how fast the stag runs, from how near, and how far on it waits
-  shy: 165,
-  ahead: 300,
+  stag: 135, // how fast the stag runs, from how near, and how far on it waits (still in view)
+  shy: 95,
+  ahead: 170,
   see: 1000, // how far round a shrine shows the land
   quiet: 700, // nobody hides or comes out with the party nearer than this
 };
@@ -329,7 +329,7 @@ const PLAYS = {
       note(r, words);
     };
     if (g.aggro || g.hp < g.max) return leave('The stag is gone. It will not trust you again.');
-    if (!live.told && near < 260) {
+    if (!live.told && near < 230) {
       live.told = true;
       note(r, 'A white stag. It looks back, as if you should follow.');
     }

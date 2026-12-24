@@ -121,8 +121,7 @@ export const foodDays = r =>
 const carried = (r, g) =>
   g.boss
     ? TRIP.crystals.boss
-    : // (purse: on the trial land, which has more monsters, fewer of them carry any)
-      rand() < TRIP.crystals.chance * (r.map.land?.purse ?? 1)
+    : rand() < TRIP.crystals.chance
       ? TRIP.crystals.each * (1 + band(r.map, r.map.camps[g.camp]))
       : 0;
 /** Gives every monster out there what it carries. A trip that set out before the monsters carried

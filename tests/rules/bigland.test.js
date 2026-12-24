@@ -225,7 +225,7 @@ module.exports = {
         go('stag', 200, ({ r, s, to, run, all, said }) => {
           const stag = all()[0];
           for (let i = 0; i < 40 && all().length; i++) {
-            to(stag, 120);
+            to(stag, 80);
             run(1.5);
           }
           out.led = rdist(stag, s.goal);

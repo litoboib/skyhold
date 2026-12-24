@@ -13,6 +13,7 @@
 // Usage: node scripts/biglandperf.js                    the processor 4 times slower, all cases
 //        node scripts/biglandperf.js land medium 844x390   only the cases with these words
 //        MEMORY=1 node scripts/biglandperf.js land ...  there and back four times, at full speed
+//        FAR=1 node scripts/biglandperf.js land ...     with the camera that draws back
 //        TEST_SLOW=6 SEED=2 node scripts/biglandperf.js    slower still, another land
 if (!process.env.MEMORY) process.env.TEST_SLOW ||= '4';
 process.env.TEST_QUALITY ||= 'full';
@@ -35,7 +36,7 @@ async function walk(page, land, gfx, seed) {
       return +((await cdp.send('Runtime.getHeapUsage')).usedSize / 1e6).toFixed(1);
     };
   await page.evaluate(
-    async ([land, seed]) => {
+    async ([land, seed, back]) => {
       const mod = land ? await import('/js/bigland3d.js') : null,
         px = new Uint8Array(4),
         finish = () => {
@@ -43,8 +44,10 @@ async function walk(page, land, gfx, seed) {
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
         },
         a = performance.now();
-      if (mod) mod.openBigLand(seed);
-      else {
+      if (mod) {
+        mod.openBigLand(seed);
+        mod.FAR.on = back;
+      } else {
         S.res.food = S.res.wood = 60;
         S.manaCrystals = 1000;
         fight(1, { kits: 2, lantern: true });
@@ -76,7 +79,7 @@ async function walk(page, land, gfx, seed) {
       P.legs = [];
       P.t0 = R.t;
     },
-    [land, seed],
+    [land, seed, !!process.env.FAR],
   );
   const start = await heap();
   let after = null;
