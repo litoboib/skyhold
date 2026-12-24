@@ -641,7 +641,17 @@ module.exports = {
         const other = await page.context().newPage();
         await other.goto(page.url());
         await started(other);
-        await page.click('#stopped-go', { timeout: 5000 });
+        // (A slow machine takes a while to hear of the other window; then nothing may cover the button.)
+        await page.waitForSelector('#stopped-go', { state: 'visible' });
+        ok(
+          await page.evaluate(() => {
+            const b = document.getElementById('stopped-go').getBoundingClientRect(),
+              at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+            return !!at?.closest('#stopped-go');
+          }),
+          'the button can be tapped: nothing lies over it',
+        );
+        await page.click('#stopped-go');
         await page.waitForFunction(() => document.getElementById('stopped')?.hidden);
       });
   },
