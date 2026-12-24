@@ -187,6 +187,25 @@ module.exports = {
                 raidToast('Out of reach');
               });
               eq(await tangles(page), [], 'the fight');
+              // The lines of a fight stand above it, not over the red circle they warn of.
+              const lines = await page.evaluate(() =>
+                Object.keys(TEXT).filter(k => /^raid\.(teach\.|circle$)/.test(k)),
+              );
+              for (const id of lines) {
+                await page.evaluate(id => raidToast(t(id)), id);
+                eq(await tangles(page), [], id);
+                const low = await page.evaluate(
+                  () => byId('rmsg').getBoundingClientRect().bottom / innerHeight,
+                );
+                ok(low < 0.36, `${id} reaches down to ${low}`);
+              }
+              await page.evaluate(() => {
+                infoShow(R.gobs[0]);
+                raidToast(t('raid.circle'));
+              });
+              const over = (await tangles(page)).filter(s => s.includes('#rmsg'));
+              eq(over, [], "a message with a monster's card open");
+              await page.evaluate(() => infoShow(null));
               const small = await page.evaluate(() =>
                 [...document.querySelectorAll('#rparty .rpm')]
                   .map(e => e.getBoundingClientRect())

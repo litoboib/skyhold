@@ -373,7 +373,9 @@ export function raidHud(full) {
   partyHud();
   miniDraw();
   infoDraw();
-  g('rmsg').classList.toggle('town-notice', R.mode === 'raid');
+  // Along the top, where it hides neither the fight nor the circle it warns of. (Before a town's
+  // defense begins, its briefing is there.)
+  g('rmsg').classList.toggle('town-notice', !R.brief);
   // (Over, it fades away with its words: emptied at once, a small empty box was left fading.)
   if (R.msgT > 0) raidSay(g('rmsg'), R.msg);
   g('rmsg').classList.toggle('on', R.msgT > 0);
