@@ -87,7 +87,8 @@ module.exports = {
       );
     }),
   'a dungeon level shows in 3D with its monsters': () =>
-    withPage(async page => {
+    // (A seed: on a few maps only one monster is in sight at first.)
+    withPage({ seed: 'z1' }, async page => {
       await newGame(page);
       // The art first: until it has come the battle goes on in the flat view, and by then a single
       // goblin may be in sight (a slow machine plays only seconds of it in the minute below). At the

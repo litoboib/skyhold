@@ -2,7 +2,7 @@
 // memory (on a phone, that ends in lag and then a crash). After two visits fill the shared caches
 // (some of their pictures load a moment later), the counts of textures and geometries must stay
 // where they are.
-const { withPage, newGame, inStreets, drawn, shows, ok, eq } = require('./lib');
+const { withPage, newGame, inStreets, drawn, shows, ok } = require('./lib');
 
 const counts = page =>
   page.evaluate(() => {
@@ -78,6 +78,7 @@ module.exports = {
   'people in the streets give back their graphics memory as they go': () =>
     withPage({ seed: 'memory' }, async page => {
       await town(page);
+      await settled(page);
       // The people in the streets give back everything as they go, however often they come.
       const people = await page.evaluate(() => {
         cancelAnimationFrame(TW.raf);
@@ -96,7 +97,12 @@ module.exports = {
         }
         return { came: full[5] > empty[5], more: [full[5] - full[1], empty[5] - empty[1]] };
       });
-      eq(people, { came: true, more: [0, 0] }, 'people come and go six times');
+      // (One late piece of the town may still come, as in same() above; a leak adds one for each of
+      // the four times.)
+      ok(
+        people.came && people.more.every(n => n <= 1),
+        'people come and go six times: ' + JSON.stringify(people),
+      );
     }),
   'rooms give back their graphics memory when closed': () =>
     withPage({ seed: 'memory' }, async page => {
