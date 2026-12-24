@@ -985,6 +985,7 @@ export const TEXT = {
   'in.out': 'Out of the room.',
   'in.door': 'Keep the door clear.',
   'in.taken': 'Something is already there.',
+  'in.short': 'The town cannot pay for that any more.',
   'in.block': 'That would block the way.',
   'in.wishes': 'Wishes',
   'in.wishOk': '✓ In {room}',

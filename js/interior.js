@@ -772,6 +772,12 @@ function buildTap(x, y) {
     IN.bmsg = why;
     return inPanel();
   }
+  // (What the town had when it was picked may have gone since: on someone's tax, or to the smithy.)
+  if (IN.pick && !furnOwned(f) && !afford(F.cost)) {
+    IN.pick = null;
+    IN.bmsg = t('in.short');
+    return inPanel();
+  }
   S.decor = S.decor || {};
   const list = (S.decor[IN.key] = S.decor[IN.key] || []),
     moving = !IN.pick && IN.bsel,
