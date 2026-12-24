@@ -17,7 +17,7 @@ import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
-import { raidHeal, raidHealUnit, raidSkill } from './raidskills.js';
+import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -501,6 +501,7 @@ export function raidStep(dt) {
     tickCamp(R, dt);
     tripMind(R, dt);
   }
+  raidLand();
   let aggro = raidAggro(),
     kills = R.killed;
   const fighting = aggro.length > 0,

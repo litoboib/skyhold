@@ -1,7 +1,7 @@
 # The opening: Stonebridge calls for help
 
-The owner's plan for the start of the game (24 December 2026), what it changes, and what is still to
-decide. Nothing here is built yet. Where this disagrees with DESIGN_DIRECTION.md, this file holds.
+The owner's plan for the start of the game (24 December 2026), what it changes, and what is
+decided. The owner said yes to all seven suggestions of section 5 (24 December 2026); it is being built. Where this disagrees with DESIGN_DIRECTION.md, this file holds.
 
 ## 1. The owner's plan, step by step
 
@@ -75,9 +75,9 @@ Who has played before can skip to step 2, and from there to step 6.
 Nobody is protected: the main character can die, here too. So the first goblins are weak and come one
 or two at a time, and guards fight beside you.
 
-## 5. To decide
+## 5. Decided
 
-Each with a suggestion.
+The owner took every suggestion below.
 
 1. **Changing your hero.** Can you change the name and looks of the one you choose?
    _Suggestion: yes. The long form goes away._
