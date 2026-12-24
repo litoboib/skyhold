@@ -4,7 +4,7 @@
 // range rings that show them are in js/raidcontrol.js.
 import { t } from './text.js';
 import { ELS } from './champions.js';
-import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
+import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT_USE } from './skills.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { RAID } from './dungeons.js';
 import { magePath } from './units.js';
@@ -27,11 +27,11 @@ import {
   raidHealUnit,
   raidMage,
   raidSkill,
-  raidSupportCast,
   raidSweep,
   raidTaunt,
   raidWall,
 } from './raidskills.js';
+import { bannerSpot, raidSupportCast, supportOf } from './supportskills.js';
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
@@ -300,15 +300,25 @@ export function raidAbilities(u) {
         wait: () => u.kcd || 0,
       },
     );
-  if ((c.role === 'enhancer' || c.role === 'sabotager') && c.skill)
-    out.push({
-      id: 's:' + c.skill,
-      e: c.role === 'enhancer' ? '✨' : '🌀',
-      n: c.skill,
-      d: DESC[c.skill],
-      mp: RAID.skill.ranged.mp,
-      cd: SUPPORT.every,
-      wait: () => Math.max(0, u.scd),
+  if (c.role === 'enhancer' || c.role === 'sabotager')
+    supportOf(c).forEach(k => {
+      const use = SUPPORT_USE[k];
+      out.push({
+        id: 's:' + k,
+        e: c.role === 'enhancer' ? '✨' : '🌀',
+        n: k,
+        d: DESC[k],
+        mp: use.mp,
+        cd: use.cd,
+        breaks: use.breaks,
+        ring:
+          k === 'Snare'
+            ? { r: RAID.shootRange, area: use.r, col: '#c79bff' }
+            : k === 'War Banner'
+              ? { r: use.r, at: bannerSpot(u), col: '#ffd34d' }
+              : null,
+        wait: () => Math.max(u.hcd[k] || 0, u.scd),
+      });
     });
   return out;
 }
@@ -331,7 +341,7 @@ export function raidCast(u, id, dir, to) {
       b: () => raidBubble(u, to),
       t: () => raidTaunt(u, aggro, true),
       k: () => runToBash(u) || raidBash(u, true),
-      s: () => raidSupportCast(u, aggro),
+      s: () => raidSupportCast(u, aggro, k),
     }[id[0]]();
   return ok ? '' : t('hb'.includes(id[0]) ? 'raid.noAlly' : 'raid.noMonster');
 }

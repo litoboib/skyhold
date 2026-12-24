@@ -116,8 +116,10 @@ interface Champion {
   model?: string;
   /** a mage's element */
   el?: string;
-  /** enhancer or sabotager skill */
+  /** the first of an enhancer's or a sabotager's skills, until addCls (js/units.js) makes sskills of it */
   skill?: string;
+  /** an enhancer's or a sabotager's skills */
+  sskills?: string[];
   /** healer spells */
   heals?: string[];
   /** damage dealer skills */

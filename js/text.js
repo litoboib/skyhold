@@ -426,6 +426,7 @@ export const TEXT = {
   'promo.died':
     '💀 The promotion rite overwhelmed {name}. They did not survive. Their gear was moved to your stash.',
   'promo.success': '✨ Success! {name} rose to {star}★.',
+  'promo.learned': '{name} learned {skill}.',
   'promo.failed': 'The rite failed. {name} stays {star}★, and the materials are spent.',
   // The questions before something that cannot be undone (js/ask.js).
   'ask.promo': 'Risk {name}’s life for {star}★?',
@@ -668,6 +669,7 @@ export const TEXT = {
   'raid.ab.bashNote':
     'Strikes one monster, breaks its cast and dazes it for a moment. Bosses are not dazed.',
   'raid.broken': 'Broken!',
+  'raid.snared': 'Held',
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',

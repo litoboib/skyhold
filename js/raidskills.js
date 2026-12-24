@@ -1,8 +1,8 @@
 // What champions do with their turn in a fight: damage dealers' and mages' skills, the tank's
-// wall and taunt, support spells, and healers' heals. Called by the battle step (js/raidfight.js)
+// wall and taunt, and healers' heals (enhancers and sabotagers: js/supportskills.js). Called by the battle step (js/raidfight.js)
 // and the player's controls (js/raidcontrol.js).
 import { t } from './text.js';
-import { DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
+import { DPS_SKILLS, HEAL_SKILLS } from './skills.js';
 import { RAID } from './dungeons.js';
 import { rand } from './core.js';
 import { emit } from './hooks.js';
@@ -12,9 +12,10 @@ import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
 import { delveShown } from './delve.js';
 import { breakCast, castingNear, raidBash } from './raidcasts.js';
+import { raidSupportCast } from './supportskills.js';
 import {
+  armorOf,
   raidAggro,
-  raidAlive,
   raidBuffMul,
   raidHurtGob,
   raidNearestGob,
@@ -34,12 +35,7 @@ export function raidDps(u, aggro, only) {
     .filter(k => k && (!only || k.id === only) && (u.hcd[k.id] || 0) <= 0 && u.mp >= k.mp);
   const em = g => (u.c.el ? elMul(u.c.el, g.family || R.mon) : 1) * raidBuffMul(),
     hit = (g, p) =>
-      raidHurtGob(
-        g,
-        Math.max(1, u.atk * p * em(g) * RAID.heroDmg - (R.buff.Pierce > 0 ? 0 : g.def)),
-        u,
-        'crit',
-      );
+      raidHurtGob(g, Math.max(1, u.atk * p * em(g) * RAID.heroDmg - armorOf(g)), u, 'crit');
   for (const k of ready) {
     if (k.type === 'cleave') {
       const near = aggro.filter(g => rdist(g, u) < k.range);
@@ -208,26 +204,6 @@ export function raidMage(u, aggro, only) {
   }
   return false;
 }
-// Enhancers and sabotagers use their own skill (SUPPORT in data.js) on the whole fight.
-function raidSupport(u, aggro) {
-  const k = u.c.skill;
-  if (!k || !aggro.length) return false;
-  if (u.c.role === 'enhancer') {
-    if (k === 'Vigor')
-      raidAlive().forEach(o => {
-        o.sh = Math.max(o.sh || 0, Math.ceil(o.max * SUPPORT.Vigor));
-        R.fx.push({ k: 'ring', x: o.x, y: o.y, r: 18, t: 0.6, col: '#9fc4ff' });
-      });
-    else R.buff[k] = SUPPORT.time;
-    R.fx.push({ k: 'ring', x: u.x, y: u.y, r: 120, t: 0.6, col: '#ffd34d', as: k });
-  } else {
-    R.debuff[k] = SUPPORT.time;
-    const g = raidNearestGob(u, aggro) || u;
-    R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 140, t: 0.6, col: '#a77be0', as: k, foe: true });
-  }
-  u.tag = k;
-  return true;
-}
 export function raidSkill(u, aggro) {
   if (u.c.role === 'damage') return (u.c.cls === 'Mage' && raidMage(u, aggro)) || raidDps(u, aggro);
   // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
@@ -281,7 +257,7 @@ export function raidSweep(u, dir) {
   u.calm = 0;
   const hit = sweepHits(u, dir, live);
   hit.forEach(g => {
-    raidHurtGob(g, Math.max(1, u.atk * W.pow * raidBuffMul() * RAID.heroDmg - g.def), u, '');
+    raidHurtGob(g, Math.max(1, u.atk * W.pow * raidBuffMul() * RAID.heroDmg - armorOf(g)), u, '');
     g.threat.set(u, (g.threat.get(u) || 0) + W.threat);
     g.tgt = u;
   });
@@ -316,14 +292,6 @@ export function raidTaunt(u, aggro, force) {
   u.tagT = 1.2;
   u.mp -= R2.mp;
   u.scd = R2.cd;
-  return true;
-}
-export function raidSupportCast(u, aggro) {
-  const R2 = RAID.skill.ranged;
-  if (u.scd > 0 || u.mp < R2.mp || !raidSupport(u, aggro)) return false;
-  u.tagT = 1;
-  u.mp -= R2.mp;
-  u.scd = SUPPORT.every;
   return true;
 }
 export function raidHealUnit(u, t, amt, quiet) {

@@ -124,6 +124,16 @@ const SAVE_STEPS = [
     delete s.market;
     return s;
   },
+  // 6 → 7: enhancers and sabotagers know up to 4 skills (c.sskills). Those of before keep the one
+  // they had and are given none: they learn their next with the next star they earn (js/units.js).
+  s => {
+    for (const c of (s.champs || []).concat(s.bench || []))
+      if (c.skill) {
+        c.sskills = [c.skill];
+        delete c.skill;
+      }
+    return s;
+  },
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so
