@@ -4,6 +4,8 @@ const { withPage, inStreets, ok, eq } = require('./lib');
 
 const SMALL = { width: 640, height: 360 },
   LARGE = { width: 844, height: 390 };
+// Crystals in a purse that one more day of work makes enough for the tax.
+const TAX_NEAR = 960;
 const phone = viewport => ({ viewport, touch: true, seed: 'first hour' });
 // Whether a finger in the middle of this button lands on it, without scrolling first.
 const inReach = (page, q) =>
@@ -163,5 +165,45 @@ module.exports = {
         () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))),
       );
       eq(await page.locator('.crash').count(), 0, 'nothing broke');
+    }),
+  'planning a trip warns when the dungeon breaks before they are home': () =>
+    withPage(phone(SMALL), async page => {
+      await page.tap('#town');
+      await page.tap('#hero [data-h=go]');
+      const warned = days =>
+        page.evaluate(days => {
+          S.clearedAt = worldNow() - LIMIT + days * DAY;
+          UI.tab = 'wild';
+          draw();
+          return byId('wild').textContent.includes('before they are home');
+        }, days);
+      eq(await warned(2), true, 'it breaks on their second day');
+      eq(await warned(8), false, 'it breaks after they are back: a trip takes seven days');
+    }),
+  'the tax question only says “Find them work” while work can still be enough': () =>
+    withPage(phone(SMALL), async page => {
+      await page.tap('#town');
+      await page.tap('#hero [data-h=go]');
+      for (const [saved, says, tab] of [
+        [TAX_NEAR, 'tax.leave', 'def'],
+        [0, 'tax.unpaid', 'town'],
+      ]) {
+        await page.evaluate(saved => {
+          SET.town = 'map';
+          UI.tab = 'town';
+          draw();
+          for (const c of allC()) {
+            c.tax = { at: worldNow() + DAY / 2 };
+            resident(c).coin = TAX.due;
+          }
+          resident(allC()[0]).coin = saved;
+        }, saved);
+        const leave = page.locator('#taxdlg[open] [data-tax=leave]');
+        await leave.waitFor({ timeout: 30000 });
+        eq(await leave.textContent(), await page.evaluate(k => t(k), says), 'saved ' + saved);
+        await page.waitForTimeout(800); // (a tap as the question appears is not an answer)
+        await leave.tap();
+        eq(await page.evaluate(() => UI.tab), tab, 'where it leads, saved ' + saved);
+      }
     }),
 };

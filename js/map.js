@@ -26,7 +26,8 @@ import { portalPrice, portalWaits } from './portal.js';
 import { trip, tripWhy } from './trip.js';
 import { mistStatus } from './mist.js';
 import { openTrip } from './tripview.js';
-import { dmul, gSlots, left } from './defenses.js';
+import { DAY, LIMIT, dmul, gSlots, left } from './defenses.js';
+import { worldNow } from './clock.js';
 import { jailTab } from './jailview.js';
 import { elMul, famOf, fight, mon, partyCap, relicAmt, relicOf, seenL } from './combat.js';
 import { atSpot } from './wander.js';
@@ -355,6 +356,8 @@ export function mistOffer(full) {
   const pick = (key, label, active) =>
     `<button type="button" data-act="pack-${key}" aria-pressed="${active}">${label}</button>`;
   const frost = plan.region === 'frost';
+  // The dungeon does not wait for them: it breaks open before they are back.
+  const breakFirst = LIMIT - (worldNow() - S.clearedAt) < TRIP.days * DAY;
   // The first meal they would miss, and whether they last until they are pulled home.
   const hungry = 24 * (TRIP.days - plan.fed) - TRIP.mealAt,
     lasts = Math.ceil(100 / TRIP.hunger),
@@ -364,6 +367,7 @@ export function mistOffer(full) {
         : '';
   return box(`<div class="mistChoices">
         <p>${t('map.mist.rules', { days: TRIP.days, hours: TRIP.days, rest: TRIP.rest })}</p>
+        ${breakFirst ? `<p class="tired">${t('map.mist.break', { left: `<b class="cdv">${left()}</b>` })}</p>` : ''}
         <div class="fedRow"><button type="button" data-act="pack-fed-" aria-label="${t('map.mist.less')}" ${plan.fed <= 1 ? 'disabled' : ''}>−</button><b>${t('map.mist.fed')} · ${plan.fed}</b><button type="button" data-act="pack-fed+" aria-label="${t('map.mist.more')}" ${plan.fed >= TRIP.days ? 'disabled' : ''}>+</button></div>
         <p>${t('map.mist.food', { n: plan.food, have: Math.floor(S.res.food) })}</p>${low}
         <div><span>${t('map.mist.kits')}</span>${[0, 1, 2, 3].map(i => pick('kits' + i, i, plan.kits === i)).join('')}</div>

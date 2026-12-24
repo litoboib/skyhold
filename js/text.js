@@ -740,7 +740,9 @@ export const TEXT = {
   'map.mist.towerTip': 'Gives 4 seconds of warning before a hunt.',
   'map.mist.enter': 'Enter the Mist · {n} days',
   'map.mist.rules':
-    'They land somewhere outside the wall and are pulled home after {days} days ({hours} hours of play, less for time asleep). There is no leaving early. They act by themselves, and you can look in at any time. Whoever comes home rests {rest} days. Death is permanent, and the haul is lost if nobody returns.',
+    'A trip lasts {days} days: about {hours} hours with the game open, less for time asleep. Nobody can come home early, and until then those who go cannot fight in the dungeon or work. They act by themselves, and you can look in at any time. Afterwards they rest {rest} days before another trip. Whoever dies stays dead, and if nobody returns, what they found is lost.',
+  'map.mist.break':
+    '⚠️ The dungeon breaks open in {left}, before they are home. Only those who stay in town can defend it.',
   'map.mist.needFood': 'Need more food',
   'map.mist.needWood': 'Need more wood',
   'map.mist.needCrystals': 'Need more crystals',
@@ -932,6 +934,7 @@ export const TEXT = {
   'tax.helpFor': 'The town pays {n} crystals for {name}',
   'tax.helpAll': 'Pay for all: ◆ {n}',
   'tax.leave': 'Find them work',
+  'tax.unpaid': 'Do not pay',
   'tax.days': '{n} days',
   'tax.hours': '{n} h',
   'tax.card': 'Tax −{n}',
