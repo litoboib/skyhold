@@ -81,11 +81,20 @@ export function dispatchHunt(r, alive, count) {
   return hunters;
 }
 
+// How far from its post a guard follows the party. It wakes for a champion a little further in
+// than where it gives up, or it would wake and give up over and over at the edge.
+const ground = g => (scout(g) ? 330 : 225);
+const EDGE = 20;
+/** Whether champion u has come far enough into guard g's ground to wake it (outside the Mist, and
+ * for bosses, always). */
+export const guards = (r, g, u) =>
+  !r.mist?.region || g.boss || Math.hypot(g.hx - u.x, g.hy - u.y) < ground(g) - EDGE;
+
 // A guard gives up a long chase once the whole party leaves its territory.
 // Taunts, incoming damage and announced attacks resolve before it disengages.
 function patrol(r, g, dt) {
   const roams = scout(g),
-    radius = roams ? 330 : 225;
+    radius = ground(g);
   if (g.aggro) {
     if (g.hunting || g.taunt > 0 || g.windup || g.hitT > 0 || g.dots?.length) return;
     if (r.units.some(u => !u.dead && Math.hypot(g.hx - u.x, g.hy - u.y) < radius)) return;
