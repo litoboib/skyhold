@@ -576,7 +576,10 @@ module.exports = {
             // (The app may close here, before the town is saved again: the note alone has the death.)
             const notes = localStorage.getItem('skyhold-deaths'),
               kept = localStorage.getItem('skyhold') === before;
+            const held = R.t;
             out.after = [RUN.hold, told.at(-1), kept, goes()];
+            // A trip then catches up with the world: of the three times 5 seconds, none is lost.
+            out.behind = kind === 'a trip' && R.t - held < 14;
             second.set = put2;
             // Once the save has it, the note has done its work.
             save();
@@ -590,6 +593,7 @@ module.exports = {
           eq(r.out.held, [false, true, r.name], kind + ' waits, and the player hears of whom');
           eq(r.out.still, [false, true], kind + ' waits on');
           eq(r.out.after, [false, '', true, true], kind + ' goes on once the note is written');
+          eq(r.out.behind, false, 'the time the trip waited is not lost');
           eq(r.out.saved, 1, 'the saved town has the death once');
           ok(
             !(await livingWith({ skyhold: r.before }, r.notes)).includes(r.name),

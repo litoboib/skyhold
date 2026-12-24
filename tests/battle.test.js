@@ -552,9 +552,14 @@ module.exports = {
           }, busy);
           const b = await page.locator(`#rwheel [data-ra="${id}"]`).boundingBox(),
             at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
-            down = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at });
+            // (Each carries its own time: on a busy machine the finger is let go later than `held`.)
+            timestamp = Date.now() / 1000,
+            lifted = timestamp + held / 1000,
+            finger = (type, touchPoints, timestamp) =>
+              cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp }),
+            down = finger('touchStart', at, timestamp);
           await page.waitForTimeout(held);
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await finger('touchEnd', [], lifted);
           await down;
           await page.waitForTimeout(100);
           return page.evaluate(() => ({
