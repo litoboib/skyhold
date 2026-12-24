@@ -37,7 +37,8 @@ function d3MonSkin(t) {
         a[i] = Math.min(255, l * 0.9 + 70);
         a[i + 1] = Math.min(255, l * 0.85 + 62);
         a[i + 2] = Math.min(255, l * 0.7 + 48);
-      } else if (t.tint) for (let k = 0; k < 3; k++) a[i + k] = Math.min(255, a[i + k] * t.tint[k]);
+      }
+      if (t.tint) for (let k = 0; k < 3; k++) a[i + k] = Math.min(255, a[i + k] * t.tint[k]);
     }
     g.putImageData(d, 0, 0);
     tex.needsUpdate = true;
@@ -293,10 +294,9 @@ function d3Pose(o, f, dt, gdt) {
     );
     const lunge = o.lgAt != null && R.t - o.lgAt < 0.25;
     f.wolf.rotation.x = lunge ? -0.25 : 0;
-    if (o.dead) {
-      f.wolf.rotation.z = Math.min(Math.PI / 2, (f.wolf.rotation.z || 0) + dt * 6);
-      f.wolf.position.y = -0.15;
-    }
+    // (0.15: half its width, so that it lies on the ground and not in it)
+    f.wolf.rotation.z = o.dead ? Math.min(Math.PI / 2, f.wolf.rotation.z + dt * 6) : 0;
+    f.wolf.position.y = 0.15 * Math.sin(f.wolf.rotation.z);
     return;
   }
   if (f.t && f.t.ghost) f.o.position.y = 0.2 + Math.sin(R.t * 2 + o.wob) * 0.06;
