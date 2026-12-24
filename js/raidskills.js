@@ -224,10 +224,8 @@ function raidSupport(u, aggro) {
 }
 export function raidSkill(u, aggro) {
   if (u.c.role === 'damage') return (u.c.cls === 'Mage' && raidMage(u, aggro)) || raidDps(u, aggro);
-  if (u.beh === 'tank') {
-    if (u.scd > 0 || u.mp < RAID.skill.tank.mp) return false;
-    return raidWall(u) || raidTaunt(u, aggro);
-  }
+  // (Shield Wall is free: neither an empty mana bar nor a Taunt just now holds it back.)
+  if (u.beh === 'tank') return raidWall(u) || raidTaunt(u, aggro);
   if (u.c.role === 'enhancer' || u.c.role === 'sabotager') return raidSupportCast(u, aggro);
   return false;
 }
@@ -364,7 +362,8 @@ export function raidHeal(u, alive, aggro, only) {
   let k = null,
     /** @type {any} */
     tgt = null;
-  if (grp && inReach(grp).filter(o => pct(o) < H.group).length >= 3) k = grp;
+  if (grp && inReach(grp).filter(o => pct(o) < H.group).length >= (R.units.length > 3 ? 3 : 2))
+    k = grp;
   else if (li && pct(li) < H.urgent) [k, tgt] = [ins, li];
   else if (lc && pct(lc) < H.cast && safe) [k, tgt] = [cst, lc];
   else if (hot) {

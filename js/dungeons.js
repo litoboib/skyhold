@@ -70,7 +70,8 @@ export const RAID = {
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
   // A healer's own spells wait until an ally is this hurt (share of health left), so mana goes
-  // where it matters: group when 3 allies are under `group`, a quick heal at once under
+  // where it matters: group when 2 allies are under `group` (3 with more than 3 champions there,
+  // as in a town's defense), a quick heal at once under
   // `urgent`, a long cast under `cast`, heal over time under `hot`, otherwise a quick heal
   // under `instant`.
   healAt: { group: 0.75, urgent: 0.35, cast: 0.6, hot: 0.75, instant: 0.5 },
