@@ -94,9 +94,14 @@ module.exports = {
       eq(faces.before, ['', '', ''], 'empty circles while the art loads');
       eq(faces.immediate.filter(Boolean).length, 0, 'the HUD never draws 3D faces synchronously');
       await page.waitForFunction(() => document.querySelectorAll('#rparty .pfc').length === 3);
+      // (The pictures themselves: each has an address of its own, whatever it shows.)
       const now = await page.evaluate(() =>
-        [...document.querySelectorAll('#rparty .por')].map(
-          p => p.querySelector('.pfc')?.style.backgroundImage || '',
+        Promise.all(
+          [...document.querySelectorAll('#rparty .pfc')].map(async p => {
+            const url = p.style.backgroundImage.slice(5, -2),
+              bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+            return bytes.join();
+          }),
         ),
       );
       eq(new Set(now.filter(Boolean)).size, 3, 'three different faces');

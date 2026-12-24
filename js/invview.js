@@ -38,7 +38,7 @@ import {
   unequip,
   useWhy,
 } from './inventory.js';
-import { figMount, figPic } from './fig3d.js';
+import { figLater, figMount } from './fig3d.js';
 import { flatFace } from './flatface.js';
 import { heroTag } from './hero.js';
 import { isOut } from './wildgate.js';
@@ -146,7 +146,7 @@ export function dollPage(who, at, right) {
   const c = who[at],
     pick = who
       .map((y, j) => {
-        const fig = figPic(y),
+        const fig = figLater(y),
           p = fig || flatFace(y);
         return `<button class="dp ${j === at ? 'on' : ''}" data-dp="${j}" style="--rc:${RCOL[y.role] || '#8a7458'}" aria-label="${y.name}" aria-pressed="${j === at}">${p ? `<img ${fig ? '' : 'class="flat" '}src="${p}" alt="">` : RI[y.role] || ''}</button>`;
       })
