@@ -381,9 +381,10 @@ body {
   #inside:has(#ibuild.on) .ifur {
     width: 72px;
   }
-  #inside:has(#ibuild.on) .stick-home {
-    display: none;
-  }
+}
+/* The stick's outline makes room for the furniture, below or at the side. */
+#inside:has(#ibuild.on) .stick-home {
+  display: none;
 }
 .ipan.thru {
   pointer-events: none; /* js/dom.js, fillPanel */
@@ -939,6 +940,22 @@ body {
   font-size: calc(11px * var(--ts, 1));
   color: #aff1e1;
   padding: 5px 8px;
+}
+/* A nearly square screen (an unfolded phone): taller than a sideways phone, but not tall enough for
+   the open mini-map above the skills. It opens beside them and the button for what is near. */
+@media (min-width: 600px) and (min-height: 461px) and (max-height: 820px) {
+  .rmini {
+    top: 52px;
+    right: 170px;
+    width: min(220px, 100% - 436px);
+  }
+}
+/* It is also wide enough for the pack to open beside the champion's panel, not over it. */
+@media (min-width: 800px) and (min-height: 461px) {
+  #raid .rwrap:has(.rsel:not([hidden])) #rrecipes {
+    left: max(var(--rside), 50% - 224px);
+    width: min(448px, 100% - var(--rside) - 170px); /* clear of the skills */
+  }
 }
 .rwrap:has(#rrecipes:not([hidden])) :is(#rcontract, #rmsg) {
   visibility: hidden;
