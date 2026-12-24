@@ -149,6 +149,11 @@ module.exports = {
         R.units.find(o => o !== u).hp = 1;
         raidHud();
         window.watchLead();
+        // (A slow phone, that gets round to the lifted finger late: still a quick tap.)
+        byId('rwheel').addEventListener('pointerup', () => {
+          const end = performance.now() + 700;
+          while (performance.now() < end);
+        });
       });
       const { touch, middle, thumb } = await fingers(page);
       await touch('touchStart', [90, 200, 0]);

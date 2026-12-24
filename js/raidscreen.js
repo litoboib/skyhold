@@ -226,6 +226,7 @@ export function raidOpen() {
       if (Math.hypot(dx, dy) > 12) R.pv.dir = Math.atan2(dy, dx);
     });
     wheel.addEventListener('pointerup', e => {
+      if (R && R.press) R.press.up = e.timeStamp;
       const pv = R && R.pv,
         u = raidWheelUnit();
       if (!pv || !pv.aim || !u || pv.u !== u) return;
@@ -254,10 +255,12 @@ export function raidOpen() {
       if (!b || !u) return;
       const d = b.dataset;
       // A long press on a touch screen only shows the range; a quick tap casts.
-      const peek = R.press && !R.press.mouse && e.timeStamp - R.press.t > 400;
+      // (Timed by when the finger lifted: a second finger's click is made here, maybe much later.)
+      const lifted = R.press?.up ?? e.timeStamp,
+        peek = R.press && !R.press.mouse && lifted - R.press.t > 400;
       R.press = null;
       // An aimed ability already swung when the thumb let go.
-      const aimed = R.aimed && R.aimed.id === d.ra && e.timeStamp - R.aimed.t < 800;
+      const aimed = R.aimed && R.aimed.id === d.ra && lifted - R.aimed.t < 800;
       R.aimed = null;
       if (aimed || (peek && (d.ra || d.rb))) return;
       let m = '';
