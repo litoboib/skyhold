@@ -17,6 +17,7 @@ import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, raidBreach, raidFinish, rclamp, rdist } from './raid.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
+import { leechHit, selfHealStep } from './selfheal.js';
 import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
 
 export function raidAlive() {
@@ -54,6 +55,7 @@ export function raidHurtGob(g, d, u, kind) {
     }
     g.lastHit = { u, at: R.t };
   }
+  leechHit(u, g, d, kind);
   g.hp -= d;
   g.hitT = 0.15;
   if (kind !== 'bleed')
@@ -556,8 +558,8 @@ export function raidStep(dt) {
     if (!u.tagT) u.tag = '';
     // Out of combat: a champion who for RAID.calm seconds has not attacked, cast a spell (spent
     // mana), been hit or been a monster's target. Only then do their health and mana slowly
-    // refill; in combat, health comes back only from a healer's spells and potions, and mana
-    // only from a mana tonic.
+    // refill; in combat, health comes back only from a healer's spells, potions and what their own
+    // skill or gear gives (js/selfheal.js), and mana only from a mana tonic.
     if (u.mp < (u.mpWas ?? u.mp) || aggro.some(g => g.tgt === u || inReachOf(g, u))) u.calm = 0;
     u.calm = (u.calm || 0) + dt;
     if (u.calm >= RAID.calm) {
@@ -593,6 +595,7 @@ export function raidStep(dt) {
     });
     u.ails = (u.ails || []).filter(a => a.left > 0);
     if (u.dead) return;
+    selfHealStep(u, dt);
     u.bagCd = Math.max(0, u.bagCd - dt);
     u.hgcd = Math.max(0, (u.hgcd || 0) - dt);
     if (R.mist?.sleepUntil) {

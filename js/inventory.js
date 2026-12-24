@@ -10,6 +10,7 @@ import {
   CONSUMABLE,
   ENCHANT,
   GEAR,
+  GEAR_REGEN,
   GRADE,
   QUALITY,
   STARTER_P,
@@ -76,7 +77,12 @@ export function itemStats(it) {
   return q;
 }
 // An item's stats as text: "+12 health · +2 defense".
-const STATN = { atk: 'attack', hp: 'health', def: 'defense' };
+const STATN = {
+  atk: 'attack',
+  hp: 'health',
+  def: 'defense',
+  regen: t('inv.regen', { s: GEAR_REGEN.every }),
+};
 export const statTxt = it =>
   Object.entries(itemStats(it))
     .filter(([, v]) => v)
@@ -245,7 +251,7 @@ const dual = c => !!wieldOf(c).dual;
 export const two = it => !!it && gearOf(it.k).hands === 2;
 /** @param {Champion} c */
 export function eqBonus(c) {
-  const q = { hp: 0, atk: 0, def: 0 },
+  const q = { hp: 0, atk: 0, def: 0, regen: 0 },
     eq = c.eq || {};
   for (const s in eq) {
     const it = eq[s];

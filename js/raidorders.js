@@ -4,7 +4,7 @@
 // range rings that show them are in js/raidcontrol.js.
 import { t } from './text.js';
 import { ELS } from './champions.js';
-import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT } from './skills.js';
+import { DESC, DPS_SKILLS, HEAL_SKILLS, SUPPORT, TANK_SKILLS } from './skills.js';
 import { BAG, CONSUMABLE } from './gear.js';
 import { RAID } from './dungeons.js';
 import { magePath } from './units.js';
@@ -32,6 +32,7 @@ import {
   raidTaunt,
   raidWall,
 } from './raidskills.js';
+import { raidWind, windOf } from './selfheal.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
 export function raidCastTick(u, nd, dt) {
@@ -285,6 +286,11 @@ export function raidAbilities(u) {
         wait: () => u.wcd || 0,
       },
     );
+  const wind = windOf(c);
+  if (wind) {
+    const { n, d, mp, cd } = TANK_SKILLS[wind];
+    out.push({ id: 'r:' + wind, e: '💚', n, d, mp, cd, wait: () => u.rcd || 0 });
+  }
   if ((c.role === 'enhancer' || c.role === 'sabotager') && c.skill)
     out.push({
       id: 's:' + c.skill,
@@ -312,6 +318,7 @@ export function raidCast(u, id, dir, to) {
       m: () => raidMage(u, aggro, k),
       d: () => raidDps(u, aggro, k),
       w: () => raidWall(u, true),
+      r: () => raidWind(u, aggro, true),
       c: () => raidSweep(u, dir),
       b: () => raidBubble(u, to),
       t: () => raidTaunt(u, aggro, true),

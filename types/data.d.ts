@@ -3,7 +3,8 @@
 // table, or in code that reads one, is reported.
 
 type Element3 = 'fire' | 'water' | 'earth' | 'wind' | 'lightning';
-type Stats = { atk?: number; hp?: number; def?: number };
+/** regen: health back every GEAR_REGEN.every seconds. */
+type Stats = { atk?: number; hp?: number; def?: number; regen?: number };
 type ArmorWeight = 'light' | 'medium' | 'heavy';
 
 /** A gear kind (GEAR in js/gear.js). */

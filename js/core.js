@@ -124,6 +124,12 @@ const SAVE_STEPS = [
     delete s.market;
     return s;
   },
+  // 6 → 7: tanks can learn Second Wind (TANK_SKILLS). Those from before keep the skills they have,
+  // and learn it with their next star.
+  s => {
+    for (const c of (s.champs || []).concat(s.bench || [])) if (c.role === 'tank') c.tskills = [];
+    return s;
+  },
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

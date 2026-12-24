@@ -29,6 +29,7 @@ export const SLOTS = [
 // armor and jewelry, anyone can wear). hands: 2 takes the off hand too. slots: where it can go,
 // first free one used. off: a one-handed weapon dual wielders may also put in the off hand.
 // stat: what each point of power gives, rounded with rd ('round' by default, or 'ceil').
+// (atk, hp, def, and regen: health that comes back every GEAR_REGEN.every seconds, fights included.)
 // shot: for ranged weapons, the attack profile: shots per attack, hit (share of attack per
 // shot), crit (extra critical chance), pierce (ignores monster armor). d: shown on the item.
 // drop: how often it drops, relative to the other kinds (0 = never from loot).
@@ -174,6 +175,9 @@ export const GEAR = {
   belt: { e: '➰', n: 'Belt', slots: ['belt'], stat: { hp: 4, def: 1 / 3 }, rd: 'ceil', drop: 1 },
 };
 
+// Every this many seconds each champion gets back the `regen` of all they wear (js/selfheal.js).
+export const GEAR_REGEN = { every: 5 };
+
 // ---------- item types ----------
 // The named items each gear kind comes as (a drop is "<quality> <n>", e.g. "Sturdy Chain shirt").
 // k: its gear kind. stat / rd: replace the kind's (leave out to use the kind's). wt: armor
@@ -185,6 +189,8 @@ export const GEAR = {
 const LIGHT = { hp: 3, def: 0.25, atk: 0.25 },
   ROBE = { hp: 2, def: 0.2, atk: 0.5 },
   MEDIUM = { hp: 4, def: 1 / 3 },
+  // Health that comes back, in place of attack and defense.
+  RENEW = { regen: 0.4, hp: 1 },
   HEAVY = { hp: 5, def: 0.45 };
 /** @type {Record<string, ItemBase>} */
 export const BASES = {
@@ -294,6 +300,13 @@ export const BASES = {
     d: 'Its wearer shrugs off blows.',
     drop: 0.6,
   },
+  belt_renewal: {
+    k: 'belt',
+    n: 'Belt of renewal',
+    stat: RENEW,
+    d: 'Its wearer’s wounds close by themselves.',
+    drop: 0.6,
+  },
   // Necklaces.
   talisman: { k: 'necklace', n: 'Talisman', d: 'A lucky charm on a cord.' },
   pendant_might: {
@@ -317,6 +330,12 @@ export const BASES = {
     rd: 'ceil',
     d: 'Softens every blow a little.',
   },
+  pendant_renewal: {
+    k: 'necklace',
+    n: 'Pendant of renewal',
+    stat: RENEW,
+    d: 'A living leaf under glass.',
+  },
   // Rings.
   signet_ring: { k: 'ring', n: 'Signet ring', d: 'Bears a forgotten house’s crest.' },
   band_strength: {
@@ -336,6 +355,12 @@ export const BASES = {
     n: 'Ring of protection',
     stat: { def: 0.4, hp: 1.5 },
     rd: 'ceil',
+  },
+  ring_renewal: {
+    k: 'ring',
+    n: 'Ring of renewal',
+    stat: RENEW,
+    d: 'Warm to the touch, like new skin.',
   },
   // Bracelets.
   bangle: { k: 'bracelet', n: 'Bangle', d: 'Simple and well made.' },

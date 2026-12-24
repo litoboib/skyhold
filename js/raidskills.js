@@ -11,6 +11,7 @@ import { arcMul } from './town.js';
 import { elMul } from './combat.js';
 import { R, RELEM, rdist } from './raid.js';
 import { delveShown } from './delve.js';
+import { raidWind, startLeech } from './selfheal.js';
 import {
   raidAggro,
   raidAlive,
@@ -115,6 +116,8 @@ export function raidDps(u, aggro, only) {
         if (rdist(g, u) < 150 && rand() < 0.5) g.threat.set(R.clones[R.clones.length - 1], 30);
       });
       R.fx.push({ k: 'puff', x: u.x + 16, y: u.y + 6, t: 0.5 });
+    } else if (k.type === 'leech') {
+      if (!startLeech(u, k, aggro, force)) continue;
     } else continue;
     u.mp -= k.mp;
     u.hcd[k.id] = k.cd;
@@ -243,6 +246,7 @@ function raidSupport(u, aggro) {
 export function raidSkill(u, aggro) {
   if (u.c.role === 'damage') return (u.c.cls === 'Mage' && raidMage(u, aggro)) || raidDps(u, aggro);
   if (u.beh === 'tank') {
+    if (raidWind(u, aggro)) return true;
     if (u.scd > 0 || u.mp < RAID.skill.tank.mp) return false;
     return raidWall(u) || raidTaunt(u, aggro);
   }

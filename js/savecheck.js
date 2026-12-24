@@ -56,7 +56,7 @@ export function champion(c) {
     c.tier < MULT.length &&
     (c.inv == null || list(c.inv, slot)) &&
     (c.eq == null || (record(c.eq) && Object.values(c.eq).every(slot))) &&
-    ['heals', 'dskills', 'wish'].every(k => c[k] == null || list(c[k], name))
+    ['heals', 'dskills', 'tskills', 'wish'].every(k => c[k] == null || list(c[k], name))
   );
 }
 

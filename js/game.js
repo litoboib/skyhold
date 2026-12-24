@@ -74,6 +74,7 @@ import * as m_tripmind from './tripmind.js';
 import * as m_raidfight from './raidfight.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_raidorders from './raidorders.js';
+import * as m_selfheal from './selfheal.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidscreen from './raidscreen.js';
@@ -222,6 +223,7 @@ for (const m of [
   m_raidfight,
   m_raidskills,
   m_raidorders,
+  m_selfheal,
   m_raidcontrol,
   m_raiddraw,
   m_raidscreen,

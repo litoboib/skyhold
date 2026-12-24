@@ -122,6 +122,8 @@ interface Champion {
   heals?: string[];
   /** damage dealer skills */
   dskills?: string[];
+  /** what a tank has learned (TANK_SKILLS) */
+  tskills?: string[];
   /** skill levels by skill */
   sk?: Record<string, number>;
   /** the player's hero */
