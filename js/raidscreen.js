@@ -25,6 +25,7 @@ import { on } from './hooks.js';
 import { d3Draw, d3Ground, d3Pick } from './delve3dframe.js';
 import { portrait } from './hero.js';
 import { figPic, figReady } from './fig3d.js';
+import { t3Want } from './town3d.js';
 import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
 import { ICONS } from './icons.js';
 import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
@@ -368,7 +369,7 @@ function partyHud() {
     sig =
       R.units.map(u => u.name).join('|') +
       (R.mist && !R.mist.short ? '|fed' : '') +
-      (ready ? '|faces' : '');
+      (ready ? '|faces' : t3Want() ? '' : '|drawn');
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
     box.dataset.nextFace = ready ? '0' : '-1';

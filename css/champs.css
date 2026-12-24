@@ -219,6 +219,9 @@
   height: 100%;
   object-fit: contain;
 }
+.cfb img.flat {
+  object-position: 50% 100%;
+}
 .cfb .csign {
   inset: 0;
 }
@@ -443,6 +446,9 @@
   height: 160%;
   object-fit: cover;
   object-position: 50% 0;
+}
+.dp img.flat {
+  height: 100%; /* (a face, not a whole figure) */
 }
 .dp.on {
   opacity: 1;

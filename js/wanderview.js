@@ -7,6 +7,10 @@ import { S, allC, rnd, vpick } from './core.js';
 import { UI } from './dom.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
+import { SKINS } from './champions.js';
+import { avatar } from './anim.js';
+import { flatFace } from './flatface.js';
+import { RCOL } from './raid.js';
 import { mood } from './lodge.js';
 import { wanderers } from './wander.js';
 import { SET } from './settings.js';
@@ -80,6 +84,14 @@ function walkStep(dt) {
 /** @type {Champion[]} */
 let visibleWalkers = [];
 let walkFrame = 0;
+// Their sign on the map (a skin's, a legend's picture); without 3D, their face ringed in their role's colour.
+/** @param {Champion} c */
+function walkerPic(c) {
+  const face = c.legend || SKINS.some(k => k.id === c.skin) ? '' : flatFace(c);
+  return face
+    ? avatar(c, `<img class="pic" src="${face}" alt="" style="border-color:${RCOL[c.role]}">`)
+    : ico(c);
+}
 export function walkersHtml() {
   const living = new Set(allC().map(c => c.name));
   for (const n in WALK) if (!living.has(n)) delete WALK[n];
@@ -91,7 +103,7 @@ export function walkersHtml() {
         nw = (S.wlog || []).some(
           x => x.n === c.name && x.f && worldNow() - x.t < WANDER.fresh * 36e5,
         );
-      return `<button class="wkr ${nw ? 'found' : ''} ${UI.msel === 'w:' + c.name ? 'on' : ''}" data-sel="w:${c.name}" style="left:${w.x}%;top:${w.y}%" aria-label="${t('wander.aria', { name: c.name })}">${ico(c)}</button>`;
+      return `<button class="wkr ${nw ? 'found' : ''} ${UI.msel === 'w:' + c.name ? 'on' : ''}" data-sel="w:${c.name}" style="left:${w.x}%;top:${w.y}%" aria-label="${t('wander.aria', { name: c.name })}">${walkerPic(c)}</button>`;
     })
     .join('');
 }

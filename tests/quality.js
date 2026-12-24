@@ -28,6 +28,7 @@ const FLAT = [
   'contracts.test.js',
   'district.test.js',
   'doubletap.test.js',
+  'faces.test.js',
   'gear.test.js',
   'inn.test.js',
   'many.test.js',
