@@ -1123,6 +1123,8 @@ export function sqGo(place, guided = false) {
   if (TW) {
     TW.sel = place.q ? { q: place.q } : { pr: place.pr };
     TW.sel.door = place.door;
+    const { min, max } = place.box;
+    TW.sel.mid = [(min.x + max.x) / 2, (min.z + max.z) / 2];
     TW.guide = false;
     TW.pickWho = false;
     const name = place.q?.n || place.pr?.n;
@@ -1184,9 +1186,10 @@ function sqArrive() {
     TW.msg = t('walk.noPath');
     return twPanel();
   }
-  // Turned to whoever you came to talk to.
-  const m = TW?.sel?.m;
-  if (m) SQ.yaw = Math.atan2(m.x - SQ.x, m.z - SQ.z);
+  // Turned to whoever you came to talk to, or to the place you came to.
+  const m = TW?.sel?.m,
+    [mx, mz] = m ? [m.x, m.z] : TW?.sel?.mid || [];
+  if (mx !== undefined) SQ.yaw = Math.atan2(mx - SQ.x, mz - SQ.z);
   twReach();
 }
 // Your champion walks: the stick or the keys steer, else they follow the corners of a tap's way.
@@ -1212,12 +1215,13 @@ export function sqStep(/** @type {number} */ dt) {
     SQ.x = p.x;
     SQ.z = p.z;
   } else if (SQ.path.length) {
-    const [tx, tz] = SQ.path[0],
-      d = Math.hypot(tx - SQ.x, tz - SQ.z);
-    if (d < 0.12) {
-      SQ.path.shift();
-      if (!SQ.path.length) sqArrive();
-    } else {
+    const left = () => Math.hypot(SQ.path[0][0] - SQ.x, SQ.path[0][1] - SQ.z);
+    // At a corner: on towards the next one in this same step, never standing still for it.
+    while (SQ.path.length && left() < 0.12) SQ.path.shift();
+    if (!SQ.path.length) sqArrive();
+    else {
+      const [tx, tz] = SQ.path[0],
+        d = left();
       const k = Math.min(d, sp) / d,
         p = walk(SQ.x, SQ.z, (tx - SQ.x) * k, (tz - SQ.z) * k);
       // Stopped short (nudged off the way): look for a way again from here, once.
