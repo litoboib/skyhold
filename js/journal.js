@@ -27,6 +27,7 @@ const esc = x =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
+const won = (/** @type {any} */ n) => t(n === 1 ? 'journal.win' : 'journal.wins', { n });
 const button = (key, text, value = '', disabled = false) =>
   `<button data-j="${key}" data-value="${esc(value)}" ${disabled ? 'disabled' : ''}>${esc(text)}</button>`;
 const tabs = ['Gazette', 'Quests', 'Bonds', 'Market', 'Square', 'Heroes'];
@@ -87,7 +88,7 @@ function journalPage(message = '') {
           const h = j.honors.find(x => x.name === f.n);
           return card(
             '✦ ' + f.n,
-            `<p>${esc(f.r)} · ${f.town ? t('journal.defense') : t('journal.level', { n: f.L })} · ${t('journal.wins', { n: h?.wins ?? '—' })}</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? t('journal.held') : button('honor', t('journal.funeral'), f.n)}`,
+            `<p>${esc(f.r)} · ${f.town ? t('journal.defense') : t('journal.level', { n: f.L })} · ${won(h?.wins ?? '—')}</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? t('journal.held') : button('honor', t('journal.funeral'), f.n)}`,
           );
         })
         .join('');
@@ -101,7 +102,7 @@ function journalPage(message = '') {
       relics
         .map(
           it =>
-            `<p>${esc(it?.n)} · ${t('journal.wins', { n: it?.saga?.victories })}<br>${esc(it?.saga?.bearers.join(' → '))}</p>`,
+            `<p>${esc(it?.n)} · ${won(it?.saga?.victories)}<br>${esc(it?.saga?.bearers.join(' → '))}</p>`,
         )
         .join('') || t('journal.heirloomsHow'),
     );

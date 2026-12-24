@@ -2,6 +2,7 @@
 // choose. Here are its places and what each one's panel says and does; js/square3d.js draws it,
 // walks your champion (js/stick.js, or a tap on a building or a person) and calls twReach when
 // they get there; js/townsfolk.js moves everyone else.
+import { freeChampions } from './units.js';
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
 import { S, allC, save } from './core.js';
@@ -91,14 +92,15 @@ export function twPlaces() {
 
 // ---------- open / close ----------
 // The Town shows Stonebridge in 3D, or its map: chosen, before a game starts, or where 3D cannot
-// run (phones without it, or with it switched off in Settings).
+// run (phones without it, or with it switched off in Settings), or with everyone in jail: then
+// nobody is left to walk as.
 export const townView = () =>
-  S.started && allC().length && SET.town !== 'map' && t3Want() ? 'walk' : 'map';
+  S.started && freeChampions().length && SET.town !== 'map' && t3Want() ? 'walk' : 'map';
 function twInit() {
   if (TW?.raf) cancelAnimationFrame(TW.raf);
   // Someone who is in town, if anyone is: the party may be out in the Mist.
   const home = allC().filter(c => !isOut(c.name)),
-    all = home.length ? home : allC(),
+    all = home.length ? home : freeChampions(),
     hero = all.find(c => c.name === S.walker) || all[0];
   TW = { t: 0, last: 0, men: [], sel: null, msg: '', chats: {}, you: null };
   TW.you = { c: hero, x: SQ.x, z: SQ.z, path: [], wait: 0, mine: true };
@@ -141,7 +143,7 @@ function twPeople() {
 export function twMount(isl) {
   if (
     !TW ||
-    !allC().includes(TW.you.c) ||
+    !freeChampions().includes(TW.you.c) ||
     (isOut(TW.you.c.name) && allC().some(c => !isOut(c.name)))
   )
     twInit();

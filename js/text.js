@@ -74,8 +74,14 @@ export const TEXT = {
     'Welcome to Skyhold! Tap Town to create your hero. Two champions join them, and the three of you fight as a party.',
   'tip.legend':
     '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her under Champions.',
+  'tip.jailed':
+    '{n} champions are in jail over the tax. Pay what they owe at the Town Hall, or wait: the first is free in {left}.',
+  'tip.jailedOne':
+    '{name} is in jail over the tax. Pay what they owe at the Town Hall, or wait: they are free in {left}.',
   'tip.shortHanded':
     'Your champions are too few to fill a party. The portal is gathering crystals to call the next one. Fight on short-handed, or start a new town at The Inn.',
+  'tip.noParty':
+    'Nobody is in your party, so nobody can fight. Tap Champions to add someone from the reserve.',
   'tip.smallParty':
     'Your party has {n} of {max} champions. You can still fight, but it is harder. Tap Champions to add someone from the reserve.',
   'tip.breakHeld':
@@ -241,6 +247,7 @@ export const TEXT = {
   'bar.walk': '🚶 Back to the streets',
   'panel.details': 'Details',
   'panel.close': 'Close',
+  'bar.leave': 'Build nothing here',
   'mats.repair': 'Repair cost',
   'mats.need': 'Required materials',
   'mats.attempt': 'Cost per attempt',
@@ -1225,6 +1232,7 @@ export const TEXT = {
   'def.wreckedOne': '{n} building was wrecked',
   'def.wreckedMany': '{n} buildings were wrecked',
   'def.killedOne': '{n} resident was killed',
+  'def.killedNone': 'No residents were killed',
   'def.killedMany': '{n} residents were killed',
 
   // ---------- equipment, bag and stash (js/inventory.js) ----------
@@ -1325,6 +1333,7 @@ export const TEXT = {
   'rel.spar': '{a} and {b} sparred together and their bond grew stronger.',
   'rel.swore': '{a} and {b} swore to watch each other’s backs in the dungeon.',
   'rel.grief': '{name} is grieving for their friend {dead}.',
+  'rel.griefWed': '{name} is grieving for their spouse {dead}.',
   'rel.griefBest': '{name} is grieving for their best friend {dead}.',
   'rel.none': 'No close bonds yet.',
   'rel.recent': 'Recent moments',
@@ -1539,7 +1548,7 @@ export const TEXT = {
   'walk.hello.friend': '{name}! I was hoping to run into you.',
   'walk.hello.cold': 'What is it?',
   'walk.as': '🚶 Walk as {name}',
-  'walk.empty': '<b>Empty plot</b><br>Room for a new building.',
+  'walk.empty': '<b>Empty lot</b><br>Room for a new building.',
   'walk.buildHere': '🔨 Build here',
   'walk.portal':
     '<b>🌀 Dungeon portal</b><br>Level {level} is the deepest you can reach. Monsters break out unless you clear it in time: <b>{left}</b>. Clearing an easier level does not hold them back.',
@@ -1687,7 +1696,8 @@ export const TEXT = {
   'journal.defense': 'Town defense',
   'journal.level': 'Level {n}',
   'journal.wins': '{n} wins',
-  'journal.held': '🕯 Remembered',
+  'journal.win': '{n} win',
+  'journal.held': '🕯️ Remembered',
   'journal.funeral': 'Gather for a funeral',
   'journal.noNames': 'No names carved yet.',
   'journal.heirlooms': 'Heirlooms & legends',
@@ -1700,7 +1710,7 @@ export const TEXT = {
   'journal.how.meal': 'Town → Chat → Share 2 food',
   'journal.how.room': 'Furnish a nook below',
   'journal.how.honor': 'Heroes → Gather for a funeral',
-  'journal.how.victory': 'Party → Enter the dungeon and win',
+  'journal.how.victory': 'Town → Dungeon portal → win a battle',
   'journal.how.visit': 'Gazette → Introduce your champion',
   'journal.promise': 'Make a promise',
   'journal.decline': 'Decline · −1 trust',

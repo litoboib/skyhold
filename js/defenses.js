@@ -103,7 +103,7 @@ export function breakDamage(f) {
   const parts = Object.keys(hit).map(k => t('def.took', { name: k, n: hit[k] }));
   if (ruin) parts.push(t(ruin > 1 ? 'def.wreckedMany' : 'def.wreckedOne', { n: ruin }));
   return (
-    t(lost === 1 ? 'def.killedOne' : 'def.killedMany', { n: lost }) +
+    t(lost ? (lost === 1 ? 'def.killedOne' : 'def.killedMany') : 'def.killedNone', { n: lost }) +
     (parts.length ? '. ' + parts.join(', ') : '') +
     '.'
   );

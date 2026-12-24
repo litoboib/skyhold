@@ -62,6 +62,17 @@ export const elInfo = el => ({
   good: Object.keys(FAMILY).filter(m => FAMILY[m].weak === el),
   bad: Object.keys(FAMILY).filter(m => FAMILY[m].resist === el),
 });
+// A name for champion c's weapon that no other weapon in town has, while there are any left.
+function sagaTitle(/** @type {Champion} */ c) {
+  const taken = new Set(
+      allC()
+        .flatMap(worn)
+        .concat(S.stash || [])
+        .map(it => it?.saga?.title),
+    ),
+    names = [0, 1, 2, 3].map(i => t('inv.saga.' + ((c.name.length + i) % 4)));
+  return names.find(n => !taken.has(n)) || names[0];
+}
 // What a battle leaves behind for those who went (team: copies, hp 0 for the dead), wherever they
 // are now: a trip's party may have been moved to the reserve meanwhile. buried: the dead have
 // already left the town's books (buryFallen in js/trip.js).
@@ -105,7 +116,7 @@ export function runResult(w, team, L, buried = false) {
       saga.victories++;
       if (!saga.bearers.includes(c.name)) saga.bearers = [...saga.bearers, c.name].slice(-8);
       if (!saga.title && (saga.victories >= 5 || weapon.g === 'legendary')) {
-        saga.title = t('inv.saga.' + (c.name.length % 4));
+        saga.title = sagaTitle(c);
         weapon.n = saga.title + ' · ' + weapon.n;
       }
     }

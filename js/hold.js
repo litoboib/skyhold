@@ -142,6 +142,7 @@ function furnish(p, key) {
   const stock = (S.furn ||= {});
   stock[key] = (stock[key] || 0) + 1;
 }
+const ILL_EVERY = 6; // days from one chill in town to the next
 export function socialHour(time) {
   const list = allC().filter(c => !isOut(c.name));
   if (!list.length || RUN.busy) return;
@@ -194,10 +195,15 @@ export function socialHour(time) {
   const i = (day + hr) % list.length,
     a = list[i],
     b = list[(i + 1) % list.length];
-  if (hr === 8 && day % 6 === 0 && (resident(a).illUntil || 0) < time) {
-    resident(a).illUntil = time + 4 * 3600000;
-    resident(a).activity = 'Resting';
-    reportTown(t('hold.news.ill', { name: a.name }), time);
+  if (hr === 8 && day % ILL_EVERY === 0) {
+    // Each in turn. (By the day alone it was the same champion every time in a town of 2, 3 or 6.)
+    const ill = list[(day / ILL_EVERY) % list.length],
+      p = resident(ill);
+    if ((p.illUntil || 0) < time) {
+      p.illUntil = time + 4 * 3600000;
+      p.activity = 'Resting';
+      reportTown(t('hold.news.ill', { name: ill.name }), time);
+    }
   }
   if (a === b || hr < 7 || hr > 21) return;
   const pa = resident(a),
