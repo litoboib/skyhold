@@ -1,6 +1,7 @@
 // What champions do with their turn in a fight: damage dealers' and mages' skills, the tank's
-// wall and taunt, and healers' heals (enhancers and sabotagers: js/supportskills.js). Called by the battle step (js/raidfight.js)
-// and the player's controls (js/raidcontrol.js).
+// wall and taunt, and healers' heals. Called by the battle step (js/raidfight.js) and the player's
+// orders (js/raidorders.js). Each class's own skills are in js/classskills.js, enhancers' and
+// sabotagers' in js/supportskills.js, Second Wind and Blood Thirst in js/selfheal.js.
 import { t } from './text.js';
 import { DPS_SKILLS, HEAL_SKILLS } from './skills.js';
 import { RAID } from './dungeons.js';
