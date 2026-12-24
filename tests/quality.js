@@ -30,7 +30,6 @@ const FLAT = [
   'inn.test.js',
   'memories.test.js',
   'mistcamp.test.js',
-  'mistcross.test.js',
   'mistreturn.test.js',
   'money.test.js',
   'node.test.js',

@@ -105,7 +105,7 @@ module.exports = {
           ];
         });
       // In a battle: the empty town shows once the player has read how it ended.
-      await withPage(PHONE, async page => {
+      await withPage({ ...PHONE, clock: true }, async page => {
         await newGame(page, 0);
         await page.evaluate(() => {
           // (The last ten seconds of the minute are enough.)
@@ -123,7 +123,10 @@ module.exports = {
         await page.click('#rdone');
         eq(await shown(page), [true, false, false], 'after a battle');
         // The hero was among them: their death is not told as if others carried on.
-        await page.waitForFunction(() => allC().length === 1, null, { timeout: 40000 });
+        // (The page's clock is moved on second by second, so that each brings its own hours.)
+        for (let i = 0; i < 40 && !(await page.evaluate(() => allC().length)); i++)
+          await page.clock.fastForward(1000);
+        eq(await page.evaluate(() => allC().length), 1, 'someone comes');
         await page.waitForFunction(() => document.getElementById('lost').hidden);
         eq((await shown(page))[2], false, 'nor once someone new is here');
       });
