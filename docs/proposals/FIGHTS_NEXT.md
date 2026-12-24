@@ -1,7 +1,8 @@
 # The next big step: fights
 
 Status: **a proposal, 24 December 2026. The first step (section 5) is built**, with the picks of
-section 6; what was built and its numbers are at the end of section 5. The rest is not built. "Today"
+section 6; what was built and its numbers are at the end of section 5. **Enhancers and Sabotagers
+(section 3) are built too**, with their numbers there. The rest is not built. "Today"
 below means before that step.
 
 **How to read it.** "Today" facts were checked in the code, and the file and line are given (like
@@ -311,6 +312,36 @@ They also wait for a real fight (3 monsters, or a captain or boss) before spendi
 | Silence                        | Keeps its effect, and **breaks and blocks all casts** for 3 seconds              |
 | **Snare** (new, Sabotager)     | 25 / 10. A trap on the ground: the first 3 monsters are held for 2.5 seconds     |
 
+**Built (24 December 2026)**, all of the table, with these amounts changed after measuring:
+
+- One skill at 1★, two at 2★, three at 4★, four at 6★ (`SUPPORT_LEARN`), as damage dealers learn.
+- Skills cost 20 mana (30 before) and last 10 seconds (6 before), still every 12. War Banner: 15 mana,
+  every 14 seconds, 10 seconds long, 30% faster. Snare: 15 mana, every 10 seconds.
+- Their own blows are stronger: Enhancer 7 (was 4), Sabotager 9 (was 7). With the plan's amounts alone
+  an Enhancer won 2 of 40 fights at 1★ when the party played itself: they ran out of mana and hit too softly.
+- A boss in a Snare cannot walk, but still strikes.
+
+Goblin town at 1★, wins in 200 fights (before → now):
+
+| Third champion | Looks out | Does not |
+| -------------- | --------- | -------- |
+| Enhancer       | 95 → 142  | 59 → 84  |
+| Sabotager      | 114 → 142 | 87 → 94  |
+
+An Assassin wins 144 and a Brawler 133 of 200, looking out. When the party plays itself (60 fights,
+before → now; an Assassin there: 33, 60 and 60):
+
+| Third champion | 1★     | 2★      | 3★      | Seconds a fight at 3★ |
+| -------------- | ------ | ------- | ------- | --------------------- |
+| Enhancer       | 2 → 19 | 53 → 57 | 60 → 60 | 250 → 200             |
+| Sabotager      | 6 → 22 | 58 → 56 | 60 → 60 | 213 → 189             |
+
+So led by a person they are worth a damage dealer; left alone at 1★ they still are not. They
+win more slowly. Parties without them play exactly as before.
+
+**Enhancers and Sabotagers you already have** keep their one skill and learn the next with their next
+star; the save upgrade gives them nothing more at once. Pictures: `docs/looks/support-skills.jpg`.
+
 **Champions you already have** keep their skills. Any that leaves their class is swapped once for
 a new one of that class, chosen by chance.
 
@@ -408,7 +439,7 @@ fights), and all of 200 at 2★ and 3★. Looking out is worth 11 points of wins
 because companions now leave circles by themselves in both columns. Mages and Necromancers win
 almost always either way, before and now.
 
-**After that:** (2) Enhancers and Sabotagers with up to 4 skills, and the class skills in section 3.
+**After that:** (2) Enhancers and Sabotagers with up to 4 skills (built), and the class skills in section 3.
 (3) Aiming, Gather, and the other goblins. (4) Stagger and the Warchief. (5) Skill pairs.
 
 ---
