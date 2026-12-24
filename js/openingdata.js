@@ -43,7 +43,7 @@ export const STREET = {
   // The goblins, measured by whoever was chosen, so that the fight is as long and as gentle for a
   // healer as for an assassin: one takes about `blows` plain blows of theirs, and its own blow takes
   // `bite` of their full health (one blow in five hits double, as everywhere).
-  foe: { blows: 7, bite: 0.008, spd: 78, cd: 1.6 },
+  foe: { blows: 7, bite: 0.006, spd: 78, cd: 1.6 },
   // They come in waves: where each comes from.
   waves: [
     [{ x: 398, y: 480 }],
