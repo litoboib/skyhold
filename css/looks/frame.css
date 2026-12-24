@@ -115,6 +115,10 @@
   font-weight: 400;
   font-size: calc(18px * var(--ts, 1));
 }
+[data-look] #journal :is(h2, h3) {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+}
 [data-look] #ask h2 {
   font-family: 'MedievalSharp', Georgia, serif;
   font-weight: 400;
@@ -395,4 +399,83 @@
 }
 [data-look] .dtabs .on .iart {
   filter: none;
+}
+
+/* ---------- Bars of amounts: their words read on the full and the empty part ---------- */
+[data-look] .mb {
+  color: #fff;
+}
+[data-look] .mb i {
+  background: var(--fill);
+}
+[data-look] .mb.ok i {
+  background: var(--fill-ok);
+}
+[data-look] :is(.dt, .lgc) :is(.mh, .pn, .pd) {
+  color: var(--mute);
+  border-color: var(--line);
+}
+/* Something not had yet: dashed, but not faded (its words were hard to read). */
+[data-look] .skc.lk {
+  opacity: 1;
+}
+[data-look] .skc.lk .ski {
+  opacity: 0.6;
+}
+[data-look] .sver {
+  opacity: 1;
+}
+
+/* ---------- The mirror where a champion's looks are chosen ---------- */
+[data-look] #atelier {
+  border-color: var(--slab-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--slab);
+  color: var(--slab-ink);
+}
+[data-look] #atelier :is(header, footer) {
+  background: var(--head);
+}
+[data-look] #atelier header strong {
+  font-family: 'MedievalSharp', Georgia, serif;
+  font-weight: 400;
+}
+[data-look] #atelier :is(small, .rig-note, .dye-label span, .options small) {
+  color: var(--slab-mute);
+}
+[data-look] #atelier :is(header strong, .head-option, .dye-label) {
+  color: var(--title);
+}
+[data-look] #atelier .mirror {
+  background: radial-gradient(ellipse at 50% 60%, var(--hall), var(--hall2) 75%);
+}
+[data-look] #atelier button:not(.sw) {
+  border-color: var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  box-shadow: var(--btn-in);
+  color: var(--btn-ink);
+}
+[data-look] #atelier button[aria-pressed='true']:not(.sw) {
+  border-color: var(--on-edge);
+  background: var(--on);
+  box-shadow: var(--on-in);
+  color: var(--on-ink);
+}
+[data-look] #atelier button.apply:not(.sw) {
+  border-color: var(--go-edge);
+  background: var(--go);
+  box-shadow: var(--go-in);
+  color: var(--go-ink);
+}
+/* (A building's health brings its own green, yellow or red, too bright under white words.) */
+[data-look] .mb i[style*='background'] {
+  filter: brightness(0.7);
+}
+[data-look] #journal button:disabled:not(#_) {
+  opacity: 1;
+  border-color: var(--off-edge);
+  background: var(--off);
+  box-shadow: none;
+  color: var(--off-ink);
 }
