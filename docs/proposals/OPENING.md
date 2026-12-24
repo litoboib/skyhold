@@ -83,9 +83,10 @@ Each with a suggestion.
    _Suggestion: yes. The long form goes away._
 2. **Who the five are.** _Suggestion: a tank, a healer, an assassin, an archer and a mage, with other
    names and faces in every new game._
-3. **Where you go first.** The goblin town (a fight of a few minutes) or a trip into the Mist (seven
-   days in the game)? _Suggestion: the goblin town. It is short, teaches fighting, and pays crystals.
-   Trips come next._
+3. **Where you go first.** The goblin town (a fight of a few minutes, 60 crystals for the day's first
+   win) or a trip into the Mist (seven days in the game, about 3,750 crystals)? _Suggestion: the
+   goblin town first, because it is short, and then the guard sends you on your first trip, where
+   the real crystals are._
 4. **Where the first fight is.** In the town you walk in, or on a street built from the same houses
    just for this fight? _Suggestion: the street built for it. It looks the same, and is far less work
    and lighter for the phone._
