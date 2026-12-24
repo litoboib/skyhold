@@ -421,7 +421,7 @@ export const MONSTER = {
     draw: 'wolf',
     look: {
       wolf: 1,
-      beast: { ruff: 1.15, coat: '#a9c3d3', back: '#3f566b', belly: '#f4fbff', eyes: '#6fe6ff' },
+      beast: { ruff: 1.15, coat: '#a9c3d3', back: '#1b2b3c', belly: '#f4fbff', eyes: '#6fe6ff' },
     },
     col: '#d7edf9',
     hp: 0.84,
@@ -889,8 +889,8 @@ export const MONSTER = {
     look: {
       wolf: 1,
       beast: {
-        coat: '#4a1712',
-        back: '#120b0c',
+        coat: '#3d1410',
+        back: '#0e090a',
         belly: '#8a2a14',
         eyes: '#ffb03a',
         ember: '#ff6a1c',

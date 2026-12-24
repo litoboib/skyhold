@@ -59,7 +59,7 @@ export function d3Dot(col) {
  * @param {import('three').Color[]} cols
  * @returns {(shade: number) => [number, number]}
  */
-export function d3Shades(cols, n = 16) {
+export function d3Shades(cols, n = DOTS) {
   const tex = d3Paint();
   // (side by side: on to the next line if this one has no room for all)
   if ((used % DOTS) + n > DOTS) used += DOTS - (used % DOTS);
