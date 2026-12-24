@@ -110,6 +110,7 @@ module.exports = [
       'tests/**/*.js',
       'scripts/balance*.js',
       'scripts/oldsave.js',
+      'scripts/parties.js',
       'scripts/perf.js',
       'scripts/townlife.js',
     ],
