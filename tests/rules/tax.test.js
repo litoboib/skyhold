@@ -1204,7 +1204,7 @@ module.exports = {
   },
   'whatever is played, nobody goes unwarned, pays twice, gets away or comes back': async () => {
     const all = {};
-    for (let i = 1; i <= (MORE || 8); i++)
+    for (let i = 1; i <= (MORE || 12); i++)
       await withGame({ seed: 'any' + i }, async game => {
         await game.found(3);
         await game.evaluate(clock);
