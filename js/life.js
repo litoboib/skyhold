@@ -46,7 +46,7 @@ export const LEISURE = {
   },
 };
 // Champion wishes: furniture each personality tends to want in their own building (their
-// workplace, the guardhouse for guards, the lodge for everyone else). Each champion wants
+// workplace, the Town Hall for guards, the lodge for everyone else). Each champion wants
 // `count` pieces; every wish that is placed there raises their happiness target by `hap`.
 export const WISH = {
   count: 2,

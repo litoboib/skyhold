@@ -70,9 +70,7 @@ export function runResult(w, team, L, buried = false) {
     k = dead.length,
     cl = v => Math.max(0, Math.min(100, v));
   if (team.length)
-    reportTown(
-      (w ? 'Victory' : 'Return') + ' on level ' + L + ' · ' + (team.length - k) + ' survivors.',
-    );
+    reportTown(t(w ? 'raid.news.won' : 'raid.news.back', { level: L, n: team.length - k }));
   const fell = buried ? dead : bury(dead, { L, by: 'fight' }),
     names = new Set(team.map(t => t.name)),
     went = allC().filter(c => names.has(c.name));
@@ -107,7 +105,7 @@ export function runResult(w, team, L, buried = false) {
       saga.victories++;
       if (!saga.bearers.includes(c.name)) saga.bearers = [...saga.bearers, c.name].slice(-8);
       if (!saga.title && (saga.victories >= 5 || weapon.g === 'legendary')) {
-        saga.title = ['Dawnkeeper', 'Starfall', 'Thornsong', 'Emberwake'][c.name.length % 4];
+        saga.title = t('inv.saga.' + (c.name.length % 4));
         weapon.n = saga.title + ' · ' + weapon.n;
       }
     }

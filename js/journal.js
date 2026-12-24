@@ -38,7 +38,7 @@ function card(title, body) {
   return `<article><h3>${esc(title)}</h3>${body}</article>`;
 }
 function pick(people, who, key) {
-  return `<select aria-label="${key === 'one' ? 'Champion' : 'Companion'}" data-person="${key}">${people.map(c => `<option ${c === who ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+  return `<select aria-label="${key === 'one' ? t('journal.champion') : t('journal.companion')}" data-person="${key}">${people.map(c => `<option ${c === who ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
 }
 function journalPage(message = '') {
   const el = dlg(),
@@ -56,7 +56,7 @@ function journalPage(message = '') {
   const visitorCard = () =>
     card(
       visitor()[0],
-      `<p>“${esc(visitor()[1])}”</p>${button('visit', p?.visited === day ? 'Met today' : 'Introduce ' + first, '', !p || p.visited === day)}${j.cache === day && j.found !== day ? button('cache', 'Search the well') : ''}`,
+      `<p>“${esc(visitor()[1])}”</p>${button('visit', p?.visited === day ? t('journal.met') : t('journal.introduce', { name: first }), '', !p || p.visited === day)}${j.cache === day && j.found !== day ? button('cache', t('journal.well')) : ''}`,
     );
   const loose = people.filter(x => x.life?.quest?.done && !x.life.quest.claimed);
   if (tab === 'Gazette') {
@@ -64,27 +64,22 @@ function journalPage(message = '') {
       .slice(0, 24)
       .map(
         n =>
-          `<li><small>${n.day === day ? 'Today' : new Date(n.day * 86400000).toISOString().slice(0, 10)}</small>${esc(n.line)}</li>`,
+          `<li><small>${n.day === day ? t('journal.today') : new Date(n.day * 86400000).toISOString().slice(0, 10)}</small>${esc(n.line)}</li>`,
       )
       .join('');
     body =
       card(
-        'Town dispatch',
-        `<p>${loose.length ? esc(loose.map(x => x.name).join(', ')) + ' · rewards ready' : people.length + ' champions in the hold'} · ${j.rep >= 8 ? 'Trusted' : j.rep < 0 ? 'Distrusted' : 'New leadership'}</p>${button('tab', 'Review requests', 'Quests')}`,
+        t('journal.dispatch'),
+        `<p>${loose.length ? t('journal.ready', { names: esc(loose.map(x => x.name).join(', ')) }) : t('journal.count', { n: people.length })} · ${j.rep >= 8 ? t('journal.trusted') : j.rep < 0 ? t('journal.distrusted') : t('journal.new')}</p>${button('tab', t('journal.review'), 'Quests')}`,
       ) +
       visitorCard() +
       card(
-        'The latest',
-        headlines
-          ? `<ol>${headlines}</ol>`
-          : '<p>Meet your first visitor or take a request to start the chronicle.</p>',
+        t('journal.latest'),
+        headlines ? `<ol>${headlines}</ol>` : `<p>${t('journal.empty')}</p>`,
       );
   } else if (tab === 'Heroes') {
     body =
-      card(
-        'Hall of Heroes',
-        '<p>Remember fallen champions. A service restores up to 3 resolve to friends still grieving.</p>',
-      ) +
+      card(t('journal.hall'), `<p>${t('journal.hallNote')}</p>`) +
       (S.fallen || [])
         .slice()
         .reverse()
@@ -92,28 +87,28 @@ function journalPage(message = '') {
           const h = j.honors.find(x => x.name === f.n);
           return card(
             '✦ ' + f.n,
-            `<p>${esc(f.r)} · ${f.town ? 'Town defense' : 'Level ' + f.L} · ${h?.wins ?? '—'} wins</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? '🕯 Remembered' : button('honor', 'Gather for a funeral', f.n)}`,
+            `<p>${esc(f.r)} · ${f.town ? t('journal.defense') : t('journal.level', { n: f.L })} · ${t('journal.wins', { n: h?.wins ?? '—' })}</p><p>${esc(h?.weapon)} ${esc(h?.deed)}</p>${h?.held ? t('journal.held') : button('honor', t('journal.funeral'), f.n)}`,
           );
         })
         .join('');
-    if (!S.fallen?.length) body += '<p>No names carved yet.</p>';
+    if (!S.fallen?.length) body += `<p>${t('journal.noNames')}</p>`;
     const relics = [
       ...(S.stash || []),
       ...people.flatMap(x => [...Object.values(x.eq || {}), ...(x.inv || [])]),
     ].filter(it => it?.saga?.heir || it?.saga?.title);
     body += card(
-      'Heirlooms & legends',
+      t('journal.heirlooms'),
       relics
         .map(
           it =>
-            `<p>${esc(it?.n)} · ${it?.saga?.victories} wins<br>${esc(it?.saga?.bearers.join(' → '))}</p>`,
+            `<p>${esc(it?.n)} · ${t('journal.wins', { n: it?.saga?.victories })}<br>${esc(it?.saga?.bearers.join(' → '))}</p>`,
         )
-        .join('') || 'Win five battles with the same weapon to earn a name.',
+        .join('') || t('journal.heirloomsHow'),
     );
   } else if (tab === 'Market') {
     body =
       card(
-        'Trading post',
+        t('journal.post'),
         `<p>${esc(t('store.trade.about', { n: townMoney(), goods: visitor()[2] }))}</p>`,
       ) +
       goods
@@ -140,25 +135,25 @@ function journalPage(message = '') {
           );
         })
         .join('');
-  } else if (!p || !c) body = '<p>Nobody lives in town yet.</p>';
+  } else if (!p || !c) body = `<p>${t('journal.nobody')}</p>`;
   else if (tab === 'Quests') {
     body =
       card(
         c.name + ' · ' + (c.pers || c.role),
-        `<p>“${esc(q.past)}”</p><strong>${esc(q.goal)}</strong><p>${esc({ train: t(TOURNAMENT.on ? 'soc.train.both' : 'soc.train'), garden: 'Square → Flower beds', banner: 'Square → Festival pennant', festival: 'Square → Host feast', meal: 'Town → Chat → Share 2 food', room: 'Furnish a nook below', honor: 'Heroes → Gather for a funeral', victory: 'Party → Enter the dungeon and win', visit: 'Gazette → Introduce your champion' }[q.kind])}</p>${!p.quest ? button('accept', 'Make a promise') + button('decline', 'Decline · −1 trust', '', p.declined === day) : p.quest.claimed ? '✓ Fulfilled' : p.quest.done ? button('claim', 'Collect reward') : 'Promise in progress'}`,
+        `<p>“${esc(q.past)}”</p><strong>${esc(q.goal)}</strong><p>${esc({ train: t(TOURNAMENT.on ? 'soc.train.both' : 'soc.train'), garden: t('journal.how.garden'), banner: t('journal.how.banner'), festival: t('journal.how.festival'), meal: t('journal.how.meal'), room: t('journal.how.room'), honor: t('journal.how.honor'), victory: t('journal.how.victory'), visit: t('journal.how.visit') }[q.kind])}</p>${!p.quest ? button('accept', t('journal.promise')) + button('decline', t('journal.decline'), '', p.declined === day) : p.quest.claimed ? t('journal.fulfilled') : p.quest.done ? button('claim', t('journal.collect')) : t('journal.underway')}`,
       ) +
       card(
-        'Daily life',
-        `<p>${jailed(c) ? t('lodge.at.jail') : esc(p.activity || 'At home')} · ◆ ${p.coin} · Trust ${p.trust} · Training ${p.training}</p><p>${taxTxt(c)}</p><p>${esc(p.room || 'No personal furniture')}</p>${button('train', 'Practice', '', p.trained === day)}${p.room ? '' : button('room', 'Furnish nook · 3 wood', '', S.res.wood < 3)}<p>Place personal furniture from storage using Build inside a room. Workers earn ${PAY.day / 2} crystals at noon and 5 pm. Residents spend their own savings on a bed at the inn (${INN.night} a night, meals included) and on furniture.</p>`,
+        t('journal.daily'),
+        `<p>${t('journal.purse', { doing: jailed(c) ? t('lodge.at.jail') : t('journal.doing.' + (p.activity || 'none')), coin: p.coin, trust: p.trust, training: p.training })}</p><p>${taxTxt(c)}</p><p>${esc(p.room || t('journal.noNook'))}</p>${button('train', t('journal.practice'), '', p.trained === day)}${p.room ? '' : button('room', t('journal.nook'), '', S.res.wood < 3)}<p>${t('journal.money', { wage: PAY.day / 2, night: INN.night })}</p>`,
       );
     const until = Math.max(c.recoveringUntil || 0, p.illUntil || 0);
     if (until > worldNow())
       body += card(
-        'Infirmary',
-        `<p>Recovering · ${playMinLeft(until)} minutes left</p>${button('treat', 'Treat · 2 herbs', '', S.res.herbs < 2)}`,
+        t('journal.infirmary'),
+        `<p>${t('journal.recovering', { n: playMinLeft(until) })}</p>${button('treat', t('journal.treat'), '', S.res.herbs < 2)}`,
       );
   } else if (tab === 'Bonds') {
-    if (!b) body = 'Bonds form once another champion lives in town.';
+    if (!b) body = t('journal.noBonds');
     else {
       const v = relV(first, second),
         mate = resident(b);
@@ -166,26 +161,26 @@ function journalPage(message = '') {
         pick(others, b, 'two') +
         card(
           relLab(v).n + ' · ' + Math.round(v),
-          `<p>${esc(first)} · ${p.partner ? esc((p.married ? 'Married to ' : 'Courting ') + p.partner) : 'Single'}<br>${esc(second)} · ${mate.partner ? esc((mate.married ? 'Married to ' : 'Courting ') + mate.partner) : 'Single'}</p><p>Courting takes 60 bond. Vows take 75 and two days together.${TOURNAMENT.on ? ' ' + t('soc.tournament', { n: PAY.tournament }) : ''}</p>${button('court', 'Invite on a date', '', v < 60 || !!p.partner || !!mate.partner)}${button('vows', 'Exchange vows', '', v < 75 || p.partner !== second || p.married || day - (p.since ?? day) < 2)}${button('peace', 'Make peace · 2 food', '', v >= 0 || S.res.food < 2 || p.peace === day || mate.peace === day)}${TOURNAMENT.on ? button('duel', 'Tournament', '', p.duel === day || mate.duel === day) : ''}`,
+          `<p>${esc(first)} · ${esc(p.partner ? t(p.married ? 'journal.married' : 'journal.courting', { name: p.partner }) : t('journal.single'))}<br>${esc(second)} · ${esc(mate.partner ? t(mate.married ? 'journal.married' : 'journal.courting', { name: mate.partner }) : t('journal.single'))}</p><p>${t('journal.vowsHow')}${TOURNAMENT.on ? ' ' + t('soc.tournament', { n: PAY.tournament }) : ''}</p>${button('court', t('journal.date'), '', v < 60 || !!p.partner || !!mate.partner)}${button('vows', t('journal.vows'), '', v < 75 || p.partner !== second || p.married || day - (p.since ?? day) < 2)}${button('peace', t('journal.peace'), '', v >= 0 || S.res.food < 2 || p.peace === day || mate.peace === day)}${TOURNAMENT.on ? button('duel', t('journal.tournament'), '', p.duel === day || mate.duel === day) : ''}`,
         );
     }
   } else {
     body =
       card(
-        daySeason() + ' festival',
-        `<p>${Math.floor(S.res.food)} food · ${Math.floor(S.res.wood)} wood · ${Math.floor(S.res.stone)} stone</p>${button('festival', 'Host feast · 6 food', '', j.festival === day || S.res.food < 6)}`,
+        t('journal.festival', { season: daySeason() }),
+        `<p>${t('journal.stores', { food: Math.floor(S.res.food), wood: Math.floor(S.res.wood), stone: Math.floor(S.res.stone) })}</p>${button('festival', t('journal.feast'), '', j.festival === day || S.res.food < 6)}`,
       ) +
       Object.entries(improvements)
         .map(([key, [name, w, s]]) =>
           card(
             name,
-            `<small>${w} wood · ${s} stone</small> ${button('build', j.decor.includes(key) ? 'Built' : 'Build', key, j.decor.includes(key) || S.res.wood < Number(w) || S.res.stone < Number(s))}`,
+            `<small>${t('journal.cost', { wood: w, stone: s })}</small> ${button('build', j.decor.includes(key) ? t('journal.built') : t('journal.build'), key, j.decor.includes(key) || S.res.wood < Number(w) || S.res.stone < Number(s))}`,
           ),
         )
         .join('');
   }
   const scroll = el.querySelector('main')?.scrollTop || 0;
-  el.innerHTML = `<header><small>SKYHOLD · ${daySeason().toUpperCase()} · REP ${j.rep}</small><button data-j="close" aria-label="Close journal">✕</button><h2>Town Journal</h2><nav>${tabs.map(k => `<button data-j="tab" data-value="${k}" aria-pressed="${k === tab}">${k}</button>`).join('')}</nav></header><main>${people.length && !['Market', 'Heroes'].includes(tab) ? pick(people, c, 'one') : ''}<div role="status">${esc(message)}</div>${body}</main>`;
+  el.innerHTML = `<header><small>${t('journal.head', { season: daySeason().toUpperCase(), n: j.rep })}</small><button data-j="close" aria-label="${t('journal.close')}">✕</button><h2>${t('journal.title')}</h2><nav>${tabs.map(k => `<button data-j="tab" data-value="${k}" aria-pressed="${k === tab}">${t('journal.tab.' + k)}</button>`).join('')}</nav></header><main>${people.length && !['Market', 'Heroes'].includes(tab) ? pick(people, c, 'one') : ''}<div role="status">${esc(message)}</div>${body}</main>`;
   const main = el.querySelector('main');
   if (message && main) main.scrollTop = scroll;
 }
@@ -219,7 +214,7 @@ export function openJournal(page = 'Gazette') {
       what,
       Number(lot),
     );
-    journalPage(save() ? message : message + ' Check the save warning before leaving.');
+    journalPage(save() ? message : t('journal.unsaved', { message }));
   };
   el.onclose = () => draw();
 }
