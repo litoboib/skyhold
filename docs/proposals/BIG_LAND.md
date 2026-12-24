@@ -8,8 +8,8 @@ models or pictures were made.
 ## The short version
 
 - **By every measure we can take here, a phone can carry it.** The new land is nine times the Mist,
-  and asks no more of the processor, the memory or the graphics chip than the Mist does. A real
-  phone still has to confirm it.
+  and in most things asks less of the phone than the Mist does. Only the longest freeze, just after
+  opening, is about the same or slightly longer. A real phone still has to confirm it.
 - **It feels large on the map and small on foot.** Corner to corner is about a minute and a half.
 - **The walk is not empty, but it is samey.** Something comes into view every few seconds. After ten
   minutes, though, you have seen every kind of thing there is.
@@ -50,7 +50,7 @@ to three walks across the Mist (107 seconds).
 | --------------- | ------------------------- | ------------------- | --------------------- | ---------------- |
 |                 | Mist / **new land**       | Mist / **new land** | Mist / **new land**   | Mist / **new**   |
 | 844x390, Low    | 10.3 / **7.2**            | 45 / **53**         | 50 / **42**           | 1.9 / **2.1**    |
-| 844x390, Medium | 19.5 / **13.8**           | 62 / **73**         | 50 / **42**           | 2.9 / **3.3**    |
+| 844x390, Medium | 12.9 / **8.2**            | 49 / **53**         | 50 / **42**           | 2.4 / **2.6**    |
 | 840x640, Low    | 11.3 / **8.6**            | 46 / **60**         | 48 / **37**           | 2.5 / **2.4**    |
 | 840x640, Medium | 13.8 / **10.2**           | 60 / **59**         | 48 / **37**           | 3.0 / **3.0**    |
 
@@ -60,11 +60,14 @@ A smooth 30 pictures a second leaves 33 ms for each.
 pictures, and after four round trips still 90 and 67 (the Mist: 97 and 106). The game's own memory went
 from 15 to 18 MB on the first round and then stayed at 18 (the Mist: from 15 to 21).
 
-- **Freezes: a tie at best, not a win.** In three of the four rows the new land's longest one is 8 to
-  14 ms longer. The same walk measured again gave 39 instead of 53, and 59 instead of 73, so most of that
-  is chance. They are rare: 3 to 15 pictures of 2,646 took over 33 ms (the Mist: 3 to 76 of 3,196).
-- **The numbers move from run to run.** The second row was measured twice: 19.5 and 12.1 for the Mist,
-  13.8 and 10.4 for the new land. The new land was the lighter one every time.
+- **Freezes: a tie, and here the new land does not win.** Its longest one was a little longer in three
+  of the four rows, and rare: 3 to 5 pictures of 2,646 took over 33 ms (the Mist: 3 to 19 of 3,196). Where
+  I looked closer (the second row, twice), they came in the first second and a half after opening, while
+  the surroundings were still being painted. The rest of the walk had none.
+- **The numbers move from run to run,** and with whatever else this machine is doing. The second row was
+  measured five times. The longest freeze went from 43 to 62 ms on the Mist and from 50 to 115 ms on the
+  new land (the 115 with another measurement running beside it). The work for one picture was lower on
+  the new land each time.
 - **No piece ever came late**, even at twice walking pace.
 - **What was not measured:** a real phone. This machine has no graphics chip, so how fast one fills the
   screen, how warm the phone gets and what the battery does are unknown. The number of things drawn
