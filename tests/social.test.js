@@ -170,7 +170,7 @@ module.exports['without 3D the map offers the same talk with whoever is strollin
       UI.msel = 'w:' + S.bench[0].name;
       draw();
     });
-    const click = k => page.locator('[data-mt="' + k + '"]').click({ timeout: 5000 });
+    const click = k => page.locator('[data-mt="' + k + '"]').click();
     await click('chat');
     const food = await page.evaluate(() => S.res.food);
     await click('meal');

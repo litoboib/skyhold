@@ -47,18 +47,22 @@ const person = () => {
       },
       // A warning seen: long enough ago for a person to act on it.
       seen = at => R.t - at >= LATE;
-    let leaving = 0;
+    let leaving = 0,
+      post = null; // where this fight began
     const circles = u => {
       const zones = R.gobs.filter(g => !g.dead && g.windup).map(g => g.windup),
         into = p => zones.some(z => rdist(p, z) < z.radius + 4),
         z = zones.find(z => rdist(u, z) < z.radius && seen(z.from ?? z.end - 1.25));
       if (!z) return false;
       const a = rdist(u, z) > 1 ? Math.atan2(u.y - z.y, u.x - z.x) : Math.PI / 2;
-      for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
-        const p = {
-          x: z.x + Math.cos(a + turn) * (z.radius + 12),
-          y: z.y + Math.sin(a + turn) * (z.radius + 12),
-        };
+      // To the side nearest where the fight began. (Always straight out, step after step, the leader
+      // drifted among sleeping packs and woke them: a 1★ party then won fewer fights deep in the Mist
+      // than one that stood still.)
+      const ways = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI].map(turn => ({
+        x: z.x + Math.cos(a + turn) * (z.radius + 12),
+        y: z.y + Math.sin(a + turn) * (z.radius + 12),
+      }));
+      for (const p of ways.sort((p, q) => rdist(p, post) - rdist(q, post))) {
         if (into(p) || p.x < 20 || p.y < 20 || p.x > R.map.w - 20 || p.y > R.map.h - 20) continue;
         // They slide to dash out of it (js/dash.js) or, too soon after the last one, walk.
         const far = Math.max(1, rdist(u, p));
@@ -111,9 +115,11 @@ const person = () => {
       if (!u || u.dead) return;
       const foes = raidAggro();
       if (!foes.length) {
+        post = null;
         calm(u);
         return;
       }
+      post ??= { x: u.x, y: u.y };
       if (looks && (circles(u) || R.t < leaving)) return void skills(u, foes);
       if (looks) casts(u, foes);
       skills(u, foes);
