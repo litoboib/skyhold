@@ -144,6 +144,25 @@ module.exports = {
       ok(r.apart < 300, 'the furthest anybody was from the tank: ' + Math.round(r.apart));
     }),
 
+  'The tests’ switch for battles that fight themselves leaves a trip as players have it': () =>
+    withGame({ seed: 'march' }, async game => {
+      await game.found(2);
+      const r = await game.evaluate(() => {
+        window.skyAuto = true;
+        S.res.food = 60;
+        startDungeon(1, { fed: 7 });
+        const r = R;
+        r.mist.rollAt = 1e9;
+        r.units[1].hp = r.units[1].max / 2;
+        for (let i = 0; i < 40; i++) raidStep(0.05);
+        const from = { x: r.lead.x, y: r.lead.y };
+        for (let i = 0; i < 100; i++) raidStep(0.05);
+        return { doing: r.mist.doing, walked: rdist(r.lead, from) };
+      });
+      eq(r.doing, 'rest', 'one of them is badly hurt');
+      ok(r.walked < 5, 'and so they stay where they are, not ' + Math.round(r.walked) + ' further');
+    }),
+
   'Whoever starves takes no further part, not even in the step they die': () =>
     withGame({ seed: 'starved' }, async game => {
       await game.found(0);
