@@ -537,6 +537,7 @@ body.newer :is(#town, #lres, #lbreak, .lfairy, .lnav, #reset) {
 }
 #lobby #lnew {
   background: linear-gradient(#4a3826, #1d1614);
+  line-height: 1.1; /* as the Town button's: no taller than it, with larger text too */
   border-color: #c79a4e;
   border-radius: 8px;
   color: #ffe3b3;
