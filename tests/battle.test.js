@@ -425,7 +425,8 @@ module.exports = {
       });
       // A monster in sight just ahead of the party, kept still.
       await page.evaluate(() => {
-        const g = R.gobs.find(g => !g.boss);
+        // (One still standing: in that second the party may have felled the first.)
+        const g = R.gobs.find(g => !g.boss && !g.dead);
         g.x = g.hx = R.lead.x + 20;
         g.y = g.hy = R.lead.y - 90;
         window.testMon = g;

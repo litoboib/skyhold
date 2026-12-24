@@ -105,6 +105,8 @@ async function inTown(page, key) {
     const p = key === null ? null : SBP.list.find(p => p.q && p.q.key === key);
     [SQ.x, SQ.z] = p ? p.door : [0, 11];
     SQ.path = [];
+    // Nobody else about: how far they have strolled depends on the machine's speed.
+    TW.men = [TW.you];
     SQ.yaw = Math.PI;
     // The camera straight there (it would glide after them over many frames).
     SQ.look.set(SQ.x, heightAt(SQ.x, SQ.z), SQ.z);
