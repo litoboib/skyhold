@@ -19,7 +19,9 @@ const phones = async run => {
 // A town of three plus two; their purses, and the hours until everyone's bill. From here on the
 // page's clock moves only when the test says so.
 const setup = async (page, purses, hours) => {
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  // (Five minutes on, not one second: the clock runs until it is stopped, a busy machine can take
+  // longer than a second to get there, and a moment already past cannot be stopped at.)
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5 * 6e4));
   return page.evaluate(
     ([purses, hours]) => {
       S.heroAsked = true;

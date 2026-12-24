@@ -561,7 +561,9 @@ module.exports = {
           await page.waitForTimeout(held);
           await finger('touchEnd', [], lifted);
           await down;
-          await page.waitForTimeout(100);
+          // (A tap's click comes a moment after the finger is up; a long press gives none.)
+          if (held < 500) await page.waitForFunction(() => window.clicks > 0);
+          else await page.waitForTimeout(100);
           return page.evaluate(() => ({
             wall: R.lead.wcd > 0,
             sweep: R.lead.ccd > 0,
