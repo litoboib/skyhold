@@ -569,7 +569,7 @@ are the owner's (docs/proposals/ECONOMY.md); those with no table of their own ar
 a day's work pays 60 (`PAY.day`), half at noon and half at 5 pm.
 
 - **Trips into the mist** are the main income: monsters there carry crystals (`TRIP.crystals` in
-  `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three). A third goes to the
+  `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three, and a fifth more if you answer what they ask). A third goes to the
   survivors' purses in equal parts, the rest to the town. A lost party brings nothing.
 - **Dungeon wins** pay 60 crystals for the first of a day and half as much for each further one
   (`winPays()` in `js/raid.js`, `DUNGEON.crystals`); chests hold a share of that, paid with the win.

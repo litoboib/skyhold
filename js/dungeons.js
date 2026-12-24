@@ -150,7 +150,7 @@ export const TRIP = {
   finds: { herbs: 1, ore: 0.5 },
   // Crystals: the chance that a monster carries any, and then 1 to 4 times `each`, by how deep its
   // camp lies. A zone's boss always carries `boss`. A first trip of three brings about 3,750 home,
-  // a little less if nobody answers when they find something (js/findkinds.js).
+  // and a fifth more if the player answers when they find something (js/findkinds.js).
   crystals: { chance: 0.135, each: 25, boss: 300 },
   // The notice board (js/contracts.js): what each kind of job pays when it is done, `scout` more
   // for each rescued scout (the first two), and `part` when the party took the easy way out.

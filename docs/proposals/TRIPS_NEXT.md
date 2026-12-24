@@ -389,20 +389,68 @@ Answer with the number and a few words. My pick is in bold.
 
 ### Every amount (all in `js/findkinds.js`)
 
-| What                    | Amount                                                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| How often they ask      | First after 4 to 8 minutes of play, then 13 to 17 minutes apart, never within 6 of the last one closing |
-| How long they wait      | 2 hours of the trip: 5 minutes of play                                                                 |
-| The same find twice     | Only when 10 more minutes brought nothing else                                                         |
-| **Crystal vein**        | 20 crystals a blow, 5 blows at most. A hunter hears it: 0, 2, 3 or 4, 5, 6 or 7 times in 10            |
-| **Strongbox**           | Weighs 12, one good piece of gear at home; or 20 crystals now                                          |
-| **Cold camp**           | A night's sleep with no kit, hunters come 5 times in 10; or up to 6 wood. Only from 40% fatigue        |
-| **Sleeping pack**       | 50 crystals. Creep in: Assassin 9 in 10, Archer 7, casters 6, others 5, tank 3. Or strike first: 30% off each one's health, then the fight |
-| **The job**             | Pays what it did                                                                                       |
-| Taken off the monsters  | 1 crystal carrier in 28 fewer: the chance that one carries crystals is 0.135, and was 0.14              |
-| How far out             | Near the wall: the first 28% of the land. Halfway: 50%. To the far edge: all of it                     |
+| What                   | Amount                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| How often they ask     | First after 4 to 8 minutes of play, then 13 to 17 minutes apart, never within 6 of the last one closing                                    |
+| How long they wait     | 2 hours of the trip: 5 minutes of play                                                                                                     |
+| The same find twice    | Only when 10 more minutes brought nothing else                                                                                             |
+| **Crystal vein**       | 20 crystals a blow, 5 blows at most. A hunter hears it: 0, 2, 3 or 4, 5, 6 or 7 times in 10                                                |
+| **Strongbox**          | Weighs 12, one good piece of gear at home; or 20 crystals now                                                                              |
+| **Cold camp**          | A night's sleep with no kit, hunters come 5 times in 10; or up to 6 wood. Only from 40% fatigue                                            |
+| **Sleeping pack**      | 50 crystals. Creep in: Assassin 9 in 10, Archer 7, casters 6, others 5, tank 3. Or strike first: 30% off each one's health, then the fight |
+| **The job**            | Pays what it did                                                                                                                           |
+| Taken off the monsters | 1 crystal carrier in 28 fewer: the chance that one carries crystals is 0.135, and was 0.14                                                 |
+| How far out            | Near the wall: the first 28% of the land. Halfway: 50%. To the far edge: all of it                                                         |
 
 They ask only where there is a choice: no strongbox they could not carry, no camp when they are fresh
 or the pack is full.
 
-@@TABLES@@
+### Trips before and after (measured with `npm run trips -- 16`, the same 16 trips each)
+
+| Party, to the far edge    | Before: all / some / nobody home, crystals | After, nobody answers | After, answered sensibly |
+| ------------------------- | ------------------------------------------ | --------------------- | ------------------------ |
+| A new town's own three    | 16 / 0 / 0, 3,808                          | 15 / 1 / 0, 3,738     | 15 / 1 / 0, 4,516        |
+| Three 2★ with an Assassin | 16 / 0 / 0, 3,925                          | 15 / 1 / 0, 3,811     | not measured             |
+| Three 1★ with a fire Mage | 11 / 2 / 3, 2,919                          | 9 / 3 / 4, 2,667      | 11 / 2 / 3, 3,568        |
+| Three 1★ with an Assassin | 2 / 1 / 13, 2,433                          | 4 / 0 / 12, 3,119     | 4 / 0 / 12, 4,093        |
+| Two 1★                    | 0 / 0 / 16                                 | 0 / 1 / 15            | not measured             |
+
+(Crystals: on the trips that came home. A gap under about 30 in 100 can be luck.)
+
+| Three 1★ with an Assassin, told to go | All home | Nobody home | Crystals |
+| ------------------------------------- | -------- | ----------- | -------- |
+| Near the wall                         | 15 of 16 | 0           | 805      |
+| Halfway                               | 12 of 16 | 4           | 1,917    |
+| To the far edge                       | 4 of 16  | 12          | 3,119    |
+
+- **They ask** 18 to 21 times a trip, 16 minutes apart, and never less than 13.
+- **Answering brings about a fifth more.** Part of that is not what the finds pay: a party that is
+  answered does not stand waiting. One that never is stands for 30% of the trip.
+
+### The guild's warning, and how often it is right
+
+240 whole trips by 80 parties of all sorts (one, two or three champions, 1★ to 3★), each at the three
+distances, with nobody answering. What it looks at: their health, how hard they hit, their armor, whether
+there is a tank, a healer or a fighter up close, and whether they are fewer than three. "Safe" is under 15
+chances in 100 that someone dies, "They will likely die" is over 50.
+
+| It said (120 other trips, not used to make it) | Someone died |
+| ---------------------------------------------- | ------------ |
+| Safe                                           | 5 of 77      |
+| Dangerous                                      | 6 of 32      |
+| They will likely die                           | 7 of 11      |
+
+It judges the trip without kits, potions, lantern or your own steering. Do it again
+(`scripts/tripodds.js`) when fights, monsters or trips change.
+
+### Fun, or a nag?
+
+Two whole trips were played through the screens, one from town and one partly in the field. Two things
+nagged and were put right: camps and strongboxes that could not be used with a full pack, and the same
+find twice running. What is left:
+
+- **The sleeping pack and the job are the good ones:** what to do depends on who is there.
+- **The vein and the strongbox get samey** by the second half: with a sensible player it is "one blow, then
+  stop" and "carry it" nearly every time, and they are 16 of the 20 questions. More kinds of finds
+  (section 3) would help more than any change of numbers.
+- **From town it is light:** one tap to open and one to answer, about every quarter of an hour.
