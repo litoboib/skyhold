@@ -34,6 +34,7 @@ import {
   lineZones,
   pastShield,
   roundShield,
+  shielded,
   roundSnares,
   snaresStep,
 } from './goblintricks.js';
@@ -276,6 +277,9 @@ export function raidMoveTo(o, tx, ty, spd, dt) {
   o.face = Math.atan2(dy, dx);
   return false;
 }
+// The monster champion u is on already, for choosing their next: they keep to it (but not to one
+// whose shield is up to them: js/goblintricks.js).
+const kept = u => (u.fights && !u.fights.dead && !shielded(u.fights, u) ? u.fights : null);
 export function raidNearestGob(p, list, maxD = Infinity) {
   let b = /** @type {any} */ (null), // the nearest monster (monsters are not typed yet)
     bd = maxD;
@@ -291,8 +295,9 @@ export function raidNearestGob(p, list, maxD = Infinity) {
 }
 // Only automatic basic attacks use this policy. Orders, aimed spells and the
 // nearest-enemy button have their own targets. A melee attacker won't cross
-// the whole battlefield to finish a distant enemy.
-export function raidPriorityTarget(u, enemies, tank, priority, limit) {
+// the whole battlefield to finish a distant enemy. held: the one they fight now, which they keep
+// to unless another counts for more.
+export function raidPriorityTarget(u, enemies, tank, priority, limit, held = null) {
   let best = /** @type {any} */ (null),
     score = Infinity,
     distance = Infinity;
@@ -312,7 +317,8 @@ export function raidPriorityTarget(u, enemies, tank, priority, limit) {
           : tank && target === tank
             ? 2
             : 3;
-    if (value < score || (value === score && d < distance)) {
+    // (Of two that count the same: the one they are on already, else the nearer.)
+    if (value < score || (value === score && best !== held && (g === held || d < distance))) {
       best = g;
       score = value;
       distance = d;
@@ -321,27 +327,6 @@ export function raidPriorityTarget(u, enemies, tank, priority, limit) {
   return best;
 }
 
-// Prefer an imminent hit on a healer or a wounded ally to chasing a distant
-// monster. Real party members take precedence over summoned decoys.
-function intercept(u, enemies) {
-  let best = /** @type {any} */ (null),
-    score = Infinity;
-  for (const g of enemies) {
-    const ally = g.tgt;
-    if (g.dead || !ally || ally.dead || ally === u || ally.clone || ally.beh === 'tank') continue;
-    const gap = Math.max(0, rdist(g, ally) - reachOf(g));
-    const cost =
-      gap +
-      rdist(u, g) * 0.35 -
-      (ally.beh === 'healer' ? 30 : 0) -
-      (ally.hp / ally.max < RAID.retreatAt ? 40 : 0);
-    if (cost < score) {
-      best = g;
-      score = cost;
-    }
-  }
-  return best;
-}
 // Damage bonus from the enhancers' active skills.
 export function raidBuffMul() {
   const B = R.buff;
@@ -447,6 +432,8 @@ const inReachOf = (g, u) =>
 // Who the party marches behind: the tank, else the first still standing.
 const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 import { mistMeals, note } from './mist.js';
+import { tankFoe } from './aggro.js';
+import { closeIn, standBack } from './fightstand.js';
 import { guards } from './mistfoes.js';
 import { toggleCamp, huntersAt, exhausted } from './camping.js';
 import { buryFallen, tripAmbush } from './trip.js';
@@ -656,15 +643,16 @@ export function raidStep(dt) {
     const nd = rdist(u, near);
     if (u.beh === 'tank') {
       // Peel: go for goblins chasing anyone else first.
+      // (With a plan: by the aggro bars, js/aggro.js.)
+      const lost = R.plan ? tankFoe(u, aggro, R.ex && !R.auto ? R.lead : null) : null;
       const peel = R.plan
-        ? intercept(u, aggro)
+        ? lost?.g
         : aggro
             .filter(g => g.tgt && g.tgt !== u && !g.tgt.dead)
             .sort((a, b) => rdist(a, a.tgt) - rdist(b, b.tgt))[0];
       const foe = peel || near;
-      u.state = peel ? 'peel' : 'hold';
-      if (rdist(u, foe) > 26 + wider(foe)) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
-      else if (u.cd <= 0) {
+      u.state = peel && lost?.lost !== false ? 'peel' : 'hold';
+      if (closeIn(u, foe, 26 + wider(foe), alive, dt) && u.cd <= 0) {
         raidStrike(u, foe);
         u.cd = RAID.atkCd.tank;
       }
@@ -683,13 +671,12 @@ export function raidStep(dt) {
         return;
       }
       const foe = R.plan
-        ? raidPriorityTarget(u, aggro, tank, R.plan.priority, nd + 45) || near
+        ? raidPriorityTarget(u, aggro, tank, R.plan.priority, nd + 45, kept(u)) || near
         : (tank &&
             aggro.filter(g => g.tgt === tank).sort((a, b) => rdist(a, u) - rdist(b, u))[0]) ||
           near;
       u.state = 'fight';
-      if (rdist(u, foe) > 24 + wider(foe)) raidMoveTo(u, foe.x, foe.y, u.spd, dt);
-      else if (u.cd <= 0) {
+      if (closeIn(u, foe, 24 + wider(foe), alive, dt) && u.cd <= 0) {
         raidStrike(u, foe);
         u.cd = RAID.atkCd.melee;
       }
@@ -697,28 +684,15 @@ export function raidStep(dt) {
       // Ranged and healers stay back and kite anything that gets into melee range.
       if (raidCastTick(u, nd, dt)) return;
       const want = u.beh === 'healer' ? RAID.healerBack : RAID.rangedBack;
-      if (nd < RAID.kiteAt) {
-        const dx = u.x - near.x,
-          dy = u.y - near.y,
-          d = Math.hypot(dx, dy) || 1;
-        raidMoveTo(
-          u,
-          u.x + (dx / d) * 60 + away.x * 30,
-          u.y + (dy / d) * 60 + away.y * 30,
-          u.spd * 1.15,
-          dt,
-        );
-        u.state = 'kite';
-        u.kites = (u.kites || 0) + dt;
-      } else {
-        const px = lead.x + away.x * want - away.y * side,
-          py = lead.y + away.y * want + away.x * side;
-        // (Without a tank the first of the party is the one the others gather round, and "so far
-        // behind the leader" is behind themselves: they would back away without end.)
-        const placed = RAID.firstStands && u === lead && nd >= want;
-        if (!placed && rdist(u, { x: px, y: py }) > 12) raidMoveTo(u, px, py, u.spd, dt);
-        u.state = 'back';
-      }
+      // (Without a tank the first of the party is the one the others gather round, and "so far
+      // behind the leader" is behind themselves: they would back away without end.)
+      const spot = {
+          x: lead.x + away.x * want - away.y * side,
+          y: lead.y + away.y * want + away.x * side,
+        },
+        placed = RAID.firstStands && u === lead && nd >= want;
+      u.state = standBack(u, spot, near, nd, aggro, away, placed, dt);
+      if (u.state === 'kite') u.kites = (u.kites || 0) + dt;
       if (u.beh === 'healer') {
         if (!(castsAlone(u) && raidHeal(u, alive, aggro)) && u.cd <= 0 && nd < RAID.shootRange) {
           raidStrike(u, near);
@@ -726,10 +700,11 @@ export function raidStep(dt) {
         }
       } else if (u.cd <= 0) {
         const foe = R.plan
-          ? raidPriorityTarget(u, aggro, tank, R.plan.priority, RAID.shootRange)
+          ? raidPriorityTarget(u, aggro, tank, R.plan.priority, RAID.shootRange, kept(u))
           : (tank && aggro.filter(g => g.tgt === tank && rdist(g, u) < RAID.shootRange)[0]) ||
             raidNearestGob(u, aggro, RAID.shootRange);
         if (foe) {
+          u.fights = foe;
           raidStrike(u, foe);
           u.cd = RAID.atkCd.ranged;
         } else if (near) raidMoveTo(u, near.x, near.y, u.spd, dt);

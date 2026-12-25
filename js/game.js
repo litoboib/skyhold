@@ -122,6 +122,9 @@ import * as m_delvewalk from './delvewalk.js';
 import * as m_finds from './finds.js';
 import * as m_tripodds from './tripodds.js';
 import * as m_follow from './follow.js';
+import * as m_manner from './manner.js';
+import * as m_aggro from './aggro.js';
+import * as m_fightstand from './fightstand.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
 import * as m_loot from './loot.js';
@@ -355,6 +358,9 @@ for (const m of [
   m_finds,
   m_tripodds,
   m_follow,
+  m_manner,
+  m_aggro,
+  m_fightstand,
   m_delvedraw,
   m_minimap,
   m_loot,
