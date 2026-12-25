@@ -66,29 +66,37 @@ a question about that pack (how many, how strong), not about how the party think
 `npm run balance`, 60 battles a row instead of the usual 20. "Person" is a careful player, and
 "careless" one who walks into everything.
 
-| Who plays         | Battles | Won before the party work | after | now |
-| ----------------- | ------- | ------------------------- | ----- | --- |
-| The computer      | 180     | 154                       | 157   | 169 |
-| A person          | 420     | 385                       | 386   | 394 |
-| A careless person | 420     | 297                       | 296   | 317 |
+| Who plays         | Battles | Before the party work | After it | With solid houses | Now |
+| ----------------- | ------- | --------------------- | -------- | ----------------- | --- |
+| The computer      | 180     | 154                   | 157      | 161               | 169 |
+| A person          | 420     | 385                   | 386      | 386               | 394 |
+| A careless person | 420     | 297                   | 296      | 321               | 317 |
 
-Champions lost in a battle, on average: computer 0.48, 0.41, 0.20; person 0.34, 0.32, 0.26;
-careless 1.10, 1.08, 0.94.
+(Battles won. "With solid houses": the goblin town's houses made solid, before the mend for
+shooters beside a house; "now" has the mend.)
 
-Before and after the party work the three lines are level. (My first report, from 20 battles a
-row, read "2 to 3 points lower with a person leading"; at 60 battles a row that gap is gone.) The
-rows that moved most between those two, each out of 60: the Assassin with a person 51 to 56, the
-enhancer with a person 51 to 47, the sabotager with a careless person 43 to 37, the Archer with a
-careless person 39 to 44. They go both ways.
+Champions lost in a battle, on average: computer 0.48, 0.41, 0.31, 0.20; person 0.34, 0.32, 0.31,
+0.26; careless 1.10, 1.08, 0.86, 0.94.
 
-**"Now" is higher**, most of all three 1★ with an Assassin played by the computer: 34, 37, then
-50 of 60. That step comes with the goblin town's solid houses: monsters now walk round a house
-to reach the party, and arrive fewer at a time. (Whether the mend
-for shooters beside a house adds to it is being measured; this line is replaced when it is.)
+**The party work itself moved nothing**: before and after it the three lines are level. (My first
+report, from 20 battles a row, read "2 to 3 points lower with a person leading"; at 60 battles a
+row that gap is gone.) The rows that moved most between those two, each out of 60: the Assassin
+with a person 51 to 56, the enhancer with a person 51 to 47, the sabotager with a careless person
+43 to 37, the Archer with a careless person 39 to 44. They go both ways.
 
-**What I would recommend:** nothing for the party's minds. The solid houses make level 1 a little
-kinder; if that is not wanted, the place to look is how many goblins come at once, with the
-houses in mind.
+**Solid houses help a careless player**: 296 to 321 of 420. Monsters now walk round a house to
+reach the party instead of straight through it.
+
+**The mend for shooters beside a house** (now against the column before it): about 2 points up
+with a person (386 to 394 of 420), 4 with the computer (161 to 169 of 180, nearly all of it one
+row), 1 point down for a careless person. Single rows swing both ways by more than that (the Brawler with a careless
+person 46 to 36, the sabotager with a careless person 34 to 45, three 1★ with an Assassin played
+by the computer 43 to 50), so most of it is luck; what is real is that a shooter no longer stands
+against a wall being struck.
+
+**What I would recommend:** nothing for the party's minds. Level 1 is a little kinder than before
+the houses were solid, most of all for a careless player; if that is not wanted, the place to look
+is how many goblins come at once, with the houses in mind.
 
 ## 3. A lone shooter and one monster
 
