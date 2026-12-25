@@ -1,7 +1,7 @@
 // When and where the party asks about what it finds (js/finds.js): the first question, the time
 // between two, the place they stop at, and the job's place. What the answers bring:
 // findanswers.test.js; what else a find needs: finds.test.js.
-/* global ready, meet -- put in the game by findstage.js */
+/* global ready, meet, KINDS -- put in the game by findstage.js */
 const { withGame, eq, ok } = require('./lib'),
   { setOut } = require('./findstage');
 
@@ -194,4 +194,89 @@ module.exports = {
       );
     },
   ),
+
+  'a find of a later day is not met before that day has come': out(async game => {
+    const r = await game.evaluate(() => {
+      const run = ready(),
+        m = run.mist,
+        was = run.t,
+        at = hours => {
+          run.t = hours * m.hour;
+          return findsNow(run).length;
+        };
+      m.finds = [{ kind: 'vein', x: run.lead.x, y: run.lead.y, day: 2, seed: 5 }];
+      const n = [at(0), at(47.9), at(48.1)];
+      run.t = was;
+      return n;
+    });
+    eq(r, [0, 0, 1], 'at once, just before the third day, and on it');
+  }),
+
+  'the card says what they met, how long they wait, and the true chance of being heard': out(
+    async game => {
+      const r = await game.evaluate(() => {
+        const seen = KINDS.map(kind => {
+          const run = meet(kind, 5),
+            v = askView(run);
+          return {
+            kind: v.kind === kind,
+            line: run.mist.log[0].text === t('find.met.' + kind, { title: run.mist.contract?.title || '' }), // prettier-ignore
+            title: v.title === t('find.title.' + kind),
+            wait: v.left > 0 && Math.abs(v.left - v.wait) < 0.2,
+          };
+        });
+        // The vein, blow after blow: the chance in words is the chance they are not heard by.
+        const run = meet('vein', 5),
+          said = [];
+        for (let step = 1; step < FINDS.vein.heard.length; step++) {
+          run.mist.ask.step = step;
+          const a = askView(run).answers[0];
+          said.push([a.sub.includes(t('find.odds', { n: Math.round(FINDS.vein.heard[step] * 10) })), +(1 - a.odds).toFixed(6) === FINDS.vein.heard[step], a.danger]); // prettier-ignore
+        }
+        run.mist.ask.step = 0;
+        const first = askView(run).answers[0];
+        return { seen, said, first: [first.odds, first.danger], hours: ASK.wait };
+      });
+      for (const x of r.seen)
+        eq(x, { kind: true, line: true, title: true, wait: true }, 'the card and the trip’s page');
+      ok(r.said.length > 2 && r.said.flat().every(Boolean), 'chances: ' + JSON.stringify(r.said));
+      eq(r.first, [1, false], 'the first blow is never heard');
+    },
+  ),
+
+  'the job’s question passed by says whether they will ask again': out(async game => {
+    const r = await game.evaluate(() => {
+      const run = ready(),
+        m = run.mist,
+        L = run.lead,
+        was = run.t,
+        pass = left => {
+          Object.assign(m, { finds: [], ask: null, auto: false, met: 0, askIn: 0 });
+          m.contract = { ...board(S, 'woods')[0], x: L.x, y: L.y };
+          run.t = m.duration - left * m.hour;
+          tickFinds(run, 0.05);
+          if (m.ask?.kind !== 'job') return 'not asked';
+          run.t = m.ask.until;
+          tickFinds(run, 0.05);
+          const line = m.log[0].text,
+            title = m.contract.title;
+          return ['last', 'job'].find(k => line === t('find.passed.' + k, { title })) || line;
+        },
+        // (Asked again after a while, they need the time to wait for an answer once more.)
+        need = ASK.jobAgain + 2 * ASK.wait,
+        out = [pass(need + 0.5), pass(need - 0.5)];
+      run.t = was;
+      return out;
+    });
+    eq(r, ['job', 'last'], 'with time for another question, and without');
+  }),
+
+  'they can carry more than one strongbox home': out(async game => {
+    const r = await game.evaluate(() => {
+      trip().mist.boxes = [];
+      for (const seed of [5, 6]) askChoose(meet('box', seed), 'carry');
+      return { boxes: trip().mist.boxes, pieces: openBoxes(trip()).length };
+    });
+    eq(r, { boxes: [5, 6], pieces: 2 }, 'strongboxes');
+  }),
 };

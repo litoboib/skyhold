@@ -35,6 +35,31 @@ module.exports = {
     },
   ),
 
+  'who stands in a friend’s face on one monster moves round it, striking on; on another monster, not':
+    fight('face', 2, async game => {
+      const r = await game.evaluate(() => {
+        const both = other => {
+          R.gobs = [];
+          R.lead = null;
+          Object.assign(H, { x: 450, y: 1900 });
+          Object.assign(T, { x: 450, y: 1722, cd: 0, fights: null });
+          Object.assign(A, { x: 456, y: 1721, cd: 0, fights: null });
+          const one = foe(450, 1700, { tgt: T }),
+            two = other ? foe(480, 1721, { tgt: A, threat: new Map([[A, 1e6]]) }) : one;
+          run(0.6); // (by now both have noticed)
+          const hp = two.hp;
+          run(3);
+          return { apart: rdist(T, A), strikes: two.hp < hp, one: A.fights === T.fights };
+        };
+        return { same: both(false), other: both(true) };
+      });
+      eq([r.same.one, r.same.strikes], [true, true], 'both on it, and striking');
+      eq([r.other.one, r.other.strikes], [false, true], 'each on their own, and striking');
+      // (The two bodies alone make room of 18.)
+      ok(r.same.apart > 19.5, `round it: ${r.same.apart.toFixed(1)} apart`);
+      ok(r.other.apart < 18.5, `where they are: ${r.other.apart.toFixed(1)} apart`);
+    }),
+
   'a shooter with a monster beside them gives ground until well clear, then stands and shoots':
     fight('kite', 3, async game => {
       const r = await game.evaluate(() => {
@@ -74,6 +99,31 @@ module.exports = {
       ok(r.stays < 1, `then they stand (${r.stays.toFixed(1)})`);
       ok(r.turns <= 2, `without turning to and fro (${r.turns})`);
       eq(r.hurt, true, 'and shoot');
+    }),
+
+  'they run from a monster right beside them, and only walk back from one a little further off':
+    fight('runs', 3, async game => {
+      const r = await game.evaluate(() => {
+        R.lead = T;
+        Object.assign(T, { x: 450, y: 1500, cd: 1e6 });
+        Object.assign(H, { x: 472, y: 1556 });
+        Object.assign(A, { x: 450, y: 1700, cd: 1e6 });
+        const g = foe(450, 1660, { tgt: A, threat: new Map([[A, 1e6]]) }),
+          near = [],
+          clear = [];
+        let last = { x: A.x, y: A.y },
+          was = rdist(A, g);
+        run(4, () => {
+          const v = rdist(A, last) / 0.05 / A.spd;
+          // (Before they notice the fight they still walk after the leader.)
+          if (A.state === 'kite') (was < RAID.kiteAt ? near : clear).push(+v.toFixed(3));
+          last = { x: A.x, y: A.y };
+          was = rdist(A, g);
+        });
+        return { near: [...new Set(near)], clear: [...new Set(clear)], most: RAID.stand.run };
+      });
+      eq([r.near, r.clear], [[r.most], [1]], 'of their usual speed');
+      ok(r.most > 1, 'running is faster');
     }),
 
   'pressed from two sides, a shooter goes out between them, not into either': fight(

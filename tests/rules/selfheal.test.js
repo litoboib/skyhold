@@ -156,6 +156,8 @@ module.exports = {
                 worth: [tries(0.3, few + 1), tries(0.3, few - 1)],
                 boss: tries(0.3, 1, { boss: true }),
                 near: [tries(0.3, 1e6, { x: u.x + far }), tries(0.3, 1e6, { x: u.x + far + 2 })],
+                // (A boss is wide: a blow reaches it from a little further off.)
+                wide: [47, 49].map(d => tries(0.3, 1e6, { x: u.x + d, boss: true })),
                 told: [tries(1, 1, {}, true), tries(0.3, 1, {}, true)],
               };
             },
@@ -165,6 +167,7 @@ module.exports = {
           eq(r.worth, [true, false], use + ': more than a few blows of work, or less');
           eq(r.boss, true, use + ': a boss always is');
           eq(r.near, [true, false], use + ': close enough, or too far off');
+          eq(r.wide, [true, use === 'wind'], use + ': a boss 47 and 49 away');
           eq(r.told, [true, true], use + ': when the player asks for it');
         }
       }),

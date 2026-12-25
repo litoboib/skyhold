@@ -1,12 +1,14 @@
 // How the party stands round its leader when nobody walks (js/follow.js): who stays, who strolls to
-// their place and when, and who makes room. How they walk: follow.test.js.
-/* global stand, secs, moved, L, H, A -- made in the game by `resting` below */
+// their place and when, who makes room; and, as the leader sets off, who makes way and who hurries.
+// How they walk: follow.test.js.
+/* global stand, secs, moved, goUp, L, H, A -- made in the game by `resting` below */
 const { withGame, ok, eq } = require('./lib'),
   { party } = require('../party');
 
 // A tank (L) who leads, a healer (H) and an archer (A) on level 1, facing up, with nothing awake.
 // stand([x, y], [x, y]): the healer and the archer stand there, seen from the leader, as if they had
-// come to rest. secs(n) lets time go by; moved(u): how far they are from where they stood.
+// come to rest. secs(n) lets time go by; in goUp(n, each) the leader walks on upwards all the while.
+// moved(u): how far they are from where they stood.
 const stage = `(${party})(1, 1, [0, 1, 3]);
   S.formation = 'ranks';
   startDungeon(1);
@@ -28,7 +30,14 @@ const stage = `(${party})(1, 1, [0, 1, 3]);
   globalThis.secs = n => {
     for (let i = 0; i < Math.round(n * 60); i++) raidStep(1 / 60);
   };
-  globalThis.moved = u => rdist(u, u.from);`;
+  globalThis.moved = u => rdist(u, u.from);
+  globalThis.goUp = (n, each) => {
+    for (let i = 0; i < Math.round(n * 60); i++) {
+      delveTap(L.x, L.y - 300);
+      raidStep(1 / 60);
+      each?.();
+    }
+  };`;
 const resting = fn => () =>
   withGame({ seed: 'rest' }, async game => {
     await game.found(2);
@@ -170,5 +179,90 @@ module.exports = {
       eq(r.file.walls, 0, 'steps inside a wall');
       const [h, a] = r.file.back;
       ok(h > 15 && a > h + 15 && a < 130, `one behind another: ${h.toFixed(0)}, ${a.toFixed(0)}`);
+    }),
+
+  'in the way of a leader who sets off they step aside, to the side they are nearer, and fall in behind':
+    resting(async game => {
+      const r = await game.evaluate(() =>
+        [8, -8].map(side => {
+          stand([side, -45], [-24, 56]);
+          let close = Infinity,
+            by = 0,
+            out = 0;
+          goUp(5, () => {
+            close = Math.min(close, rdist(H, L));
+            // (As the leader goes by them.)
+            if (H.y - L.y < 0) [by, out] = [H.x - L.x, moved(H)];
+          });
+          return { by: by * Math.sign(side), out, close, back: H.y - L.y, led: 1200 - L.y };
+        }),
+      );
+      for (const x of r) {
+        ok(x.by > 10, `to their own side: ${x.by.toFixed(0)}`);
+        ok(x.out > 0 && x.out < 30, `a step and no more: ${x.out.toFixed(0)}`);
+        ok(x.close > 14, `not walked into (${x.close.toFixed(1)})`);
+        ok(x.back > 30, `behind the leader in the end (${x.back.toFixed(0)})`);
+      }
+      eq(r[0].led, r[1].led, 'the leader is not held up by either');
+    }),
+
+  'in front of the leader but not in the way they stand until the leader has gone by, then follow':
+    resting(async game => {
+      const r = await game.evaluate(() => {
+        stand([60, -80], [-24, 56]);
+        let before = 0;
+        goUp(5, () => H.y - L.y < 0 && (before = moved(H)));
+        return { before, back: H.y - L.y, side: H.x - L.x };
+      });
+      eq(r.before, 0, 'steps taken in front');
+      ok(r.back > 30 && r.side > 5, `then behind, on their side: ${r.side.toFixed(0)}, ${r.back.toFixed(0)}`); // prettier-ignore
+    }),
+
+  'left behind they hurry, up to 3 in 10 faster than they walk, and catch up; in their place they do not':
+    resting(async game => {
+      const r = await game.evaluate(() => {
+        const go = depth => {
+          stand([22, depth], [-22, 56]);
+          let top = 0,
+            late = 0,
+            t = 0,
+            last = { x: H.x, y: H.y };
+          goUp(5, () => {
+            const v = rdist(H, last) * 60;
+            top = Math.max(top, v);
+            if ((t += 1 / 60) > 4) late = Math.max(late, v);
+            last = { x: H.x, y: H.y };
+          });
+          return { top: top / H.spd, late: late / R.pace, gap: rdist(H, L) };
+        };
+        return { far: go(300), near: go(56), more: RAID.follow.hurry.more };
+      });
+      eq(r.more, 0.3, 'how much faster');
+      ok(r.far.top > 1.28 && r.far.top <= 1.3 + 1e-6, `far behind: ${r.far.top.toFixed(3)}`);
+      ok(r.far.gap < 200, `and closer after five seconds: ${r.far.gap.toFixed(0)}`);
+      ok(r.far.late > 1.1, `still at it then: ${r.far.late.toFixed(3)} of the leader’s speed`);
+      // (Everyone sets off a moment after the leader, and makes that up first.)
+      ok(Math.abs(r.near.late - 1) < 0.12, `in their place: ${r.near.late.toFixed(3)} of it`);
+    }),
+
+  'of two on one side the one who stands nearer the leader walks ahead, the other behind them, till each has their own side':
+    resting(async game => {
+      const r = await game.evaluate(() =>
+        [true, false].map(first => {
+          const [near, far] = [[20, 50], [24, 80]]; // prettier-ignore
+          stand(...(first ? [near, far] : [far, near]));
+          const [a, b] = first ? [H, A] : [A, H];
+          let least = Infinity;
+          goUp(2.4, () => (least = Math.min(least, b.y - a.y)));
+          const soon = [a.x - L.x > 0, b.x - L.x > 0];
+          goUp(5);
+          return { least, soon, own: [Math.sign(H.x - L.x), Math.sign(A.x - L.x)] };
+        }),
+      );
+      for (const x of r) {
+        ok(x.least > 12, `the nearer one stays ahead, by ${x.least.toFixed(0)} at the least`);
+        eq(x.soon, [true, true], 'at first both on the side they stood on');
+        eq(x.own, [1, -1], 'after a while straight ahead each on their own');
+      }
     }),
 };
