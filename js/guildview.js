@@ -2,14 +2,12 @@
 // they take: mistOffer() in js/map.js), and what the farms and the old Wildgate left in the stores.
 import { t } from './text.js';
 import { ING_BY, INGREDIENTS } from './ingredients.js';
-import { S, allC } from './core.js';
+import { S } from './core.js';
 import { UI, qs } from './dom.js';
 import { RARES } from './gatehome.js';
 import { act, mistOffer } from './map.js';
 import { inMist, restLeft } from './trip.js';
-import { thirtyLines, thirtyTold } from './opening.js';
-import { townUrl } from './square3dbuild.js';
-import { townView } from './townwalk.js';
+import { thirtyBind, thirtyHtml } from './thirtyview.js';
 import { ico } from './unitsview.js';
 import { draw } from './ui.js';
 
@@ -19,17 +17,6 @@ function readiness(c) {
   if (inMist(c.name)) return t('trip.away');
   const rest = restLeft(c);
   return rest ? t('trip.resting', { left: rest }) : t('guild.ready');
-}
-/** Whether the Guild Master stands in the town, to be talked to: in 3D, where the models are. */
-export const masterOut = () => townView() === 'walk' && !!townUrl('npc-guild-master');
-// Where the Guild Master does not stand in the town (its map, the single file), the page with the
-// thirty names (js/opening.js) is told here.
-function thirtyHtml() {
-  const who = allC().find(c => c.name === S.walker) || allC()[0],
-    lines = !masterOut() && who && thirtyLines(who.name);
-  return lines
-    ? `<section class="hcard" id="wdthirty"><h3>${t('sq.name.guild')} · ${t('sq.title.guild')}</h3>${lines.map(l => `<p class="pd">“${l}”</p>`).join('')}<button class="chip" id="wdt">${t('open.next')}</button></section>`
-    : '';
 }
 export function guildHtml() {
   const party = S.champs
@@ -51,12 +38,7 @@ export function bindGuild(/** @type {HTMLElement} */ el) {
   };
   qs(el, '#wdb').onclick = go('town');
   qs(el, '#wdp').onclick = go('party');
-  const heard = /** @type {HTMLElement | null} */ (el.querySelector('#wdt'));
-  if (heard)
-    heard.onclick = () => {
-      thirtyTold();
-      draw();
-    };
+  thirtyBind(el, draw);
   el.querySelectorAll('[data-act]').forEach(b => {
     const e = /** @type {HTMLElement} */ (b);
     e.onclick = () => act(e.dataset.act);

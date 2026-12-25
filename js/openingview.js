@@ -25,7 +25,7 @@ import {
   openingWait,
   playedBefore,
 } from './opening.js';
-import { masterOut } from './guildview.js';
+import { masterOut } from './thirtyview.js';
 import { twSee } from './townwalk.js';
 import {
   arrived,

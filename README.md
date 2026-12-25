@@ -440,7 +440,7 @@ with two of the other four. After it a guard sends you to the Explorers' Guild.
 
 - The last word's button to the Explorers' Guild puts you in front of the Guild Master (`twSee()` in
   `js/townwalk.js`). The first time you talk to them, they show the page with the names of the thirty
-  who left, and yours under them (`thirtyLines()` in `js/opening.js`; `S.thirty` until it is heard to
+  who left, and yours under them (`js/thirty.js`, on its own; `S.thirty` until it is heard to
   the end). Only in towns that began with the opening. Without 3D the Explorers' Guild's page tells it.
 - Every amount is in `js/openingdata.js`; the steps and rules are in `js/opening.js` and
   `js/openingstreet.js`, the screens in `js/openingview.js`.
@@ -1081,6 +1081,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
   posts.js          Work that waits for whoever goes out on a trip or into a battle
+  thirty.js         Rules: the page with thirty names, the Guild Master's small moment, told once
   homes.js          The Inn Quarter: how it opens, giving someone one of its six homes, who keeps it
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
@@ -1107,6 +1108,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   brewview.js       The Apothecary's order on that page
   wildgate.js       Who is out of the town, busy or free; the seasons, finding ingredients
   gatehome.js       The closed Wildgate: a team still out in an old save comes home, once
+  thirtyview.js     The page with thirty names on the guild's page, where nobody stands to tell it
   guildview.js      The Explorers' Guild: planning trips into the Mist, the pantry
   defenses.js       Walls, guards, patrols, the dungeon breaking open
   defensesview.js   The defenses screen: walls, guards, patrols

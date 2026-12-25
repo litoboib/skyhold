@@ -56,6 +56,7 @@ import * as m_posts from './posts.js';
 import * as m_townview from './townview.js';
 import * as m_wildgate from './wildgate.js';
 import * as m_gatehome from './gatehome.js';
+import * as m_thirtyview from './thirtyview.js';
 import * as m_guildview from './guildview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
@@ -64,6 +65,7 @@ import * as m_deathnote from './deathnote.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
+import * as m_thirty from './thirty.js';
 import * as m_opening from './opening.js';
 import * as m_openingstreet from './openingstreet.js';
 import * as m_pack from './pack.js';
@@ -241,6 +243,7 @@ for (const m of [
   m_townview,
   m_wildgate,
   m_gatehome,
+  m_thirtyview,
   m_guildview,
   m_defenses,
   m_defensesview,
@@ -249,6 +252,7 @@ for (const m of [
   m_combat,
   m_tactics,
   m_raid,
+  m_thirty,
   m_opening,
   m_openingstreet,
   m_pack,
