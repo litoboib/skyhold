@@ -193,6 +193,12 @@ export const RAID = {
     flee: 60,
     clear: 20,
     run: 1.15,
+    // Where their leash or a wall ends the straight way they look at `ways` ways all round, past no
+    // monster closer than `pass`, and keep to the one they took unless another leaves the monsters
+    // `same` further off.
+    ways: 12,
+    pass: 14,
+    same: 15,
     // They keep their spot until it is `slack` from where the party's shape would have them, and
     // then walk until within `near` of that.
     slack: 45,
