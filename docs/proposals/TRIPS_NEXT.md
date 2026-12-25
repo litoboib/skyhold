@@ -407,25 +407,40 @@ or the pack is full.
 
 ### Trips before and after (measured with `npm run trips -- 16`, the same 16 trips each)
 
-| Party, to the far edge    | Before: all / some / nobody home, crystals | After, nobody answers | After, answered sensibly |
-| ------------------------- | ------------------------------------------ | --------------------- | ------------------------ |
-| A new town's own three    | 16 / 0 / 0, 3,808                          | 15 / 1 / 0, 3,738     | 15 / 1 / 0, 4,516        |
-| Three 2★ with an Assassin | 16 / 0 / 0, 3,925                          | 15 / 1 / 0, 3,811     | not measured             |
-| Three 1★ with a fire Mage | 11 / 2 / 3, 2,919                          | 9 / 3 / 4, 2,667      | 11 / 2 / 3, 3,568        |
-| Three 1★ with an Assassin | 2 / 1 / 13, 2,433                          | 4 / 0 / 12, 3,119     | 4 / 0 / 12, 4,093        |
-| Two 1★                    | 0 / 0 / 16                                 | 0 / 1 / 15            | not measured             |
+Measured again on 25 December 2026, on the fights as they are after that night's joins (class skills,
+goblins that fight back, dearer potions). Each cell: trips where all / some / nobody came home, and the
+crystals of those that did.
 
-(Crystals: on the trips that came home. A gap under about 30 in 100 can be luck.)
+| Party, to the far edge    | Without the finds | With them, nobody answers | With them, answered sensibly |
+| ------------------------- | ----------------- | ------------------------- | ---------------------------- |
+| A new town's own three    | 16 / 0 / 0, 3,872 | 15 / 0 / 1, 3,803         | 15 / 0 / 1, 4,470            |
+| Three 2★ with an Assassin | 14 / 0 / 2, 4,005 | 13 / 1 / 2, 3,366         | 13 / 2 / 1, 3,869            |
+| Three 1★ with a fire Mage | 11 / 0 / 5, 2,902 | 12 / 1 / 3, 2,787         | 12 / 0 / 4, 3,551            |
+| Three 1★ with an Assassin | 5 / 0 / 11, 4,130 | 5 / 1 / 10, 2,883         | 7 / 0 / 9, 3,879             |
+| Two 1★                    | 0 / 0 / 16        | 0 / 0 / 16                | 0 / 0 / 16                   |
 
-| Three 1★ with an Assassin, told to go | All home | Nobody home | Crystals |
-| ------------------------------------- | -------- | ----------- | -------- |
-| Near the wall                         | 15 of 16 | 0           | 805      |
-| Halfway                               | 12 of 16 | 4           | 1,917    |
-| To the far edge                       | 4 of 16  | 12          | 3,119    |
+The same on the fights of before (24 December):
 
-- **They ask** 18 to 21 times a trip, 16 minutes apart, and never less than 13.
-- **Answering brings about a fifth more.** Part of that is not what the finds pay: a party that is
-  answered does not stand waiting. One that never is stands for 30% of the trip.
+| Party, to the far edge    | Without the finds | With them, nobody answers | With them, answered sensibly |
+| ------------------------- | ----------------- | ------------------------- | ---------------------------- |
+| A new town's own three    | 16 / 0 / 0, 3,808 | 15 / 1 / 0, 3,738         | 15 / 1 / 0, 4,516            |
+| Three 2★ with an Assassin | 16 / 0 / 0, 3,925 | 15 / 1 / 0, 3,811         | not measured                 |
+| Three 1★ with a fire Mage | 11 / 2 / 3, 2,919 | 9 / 3 / 4, 2,667          | 11 / 2 / 3, 3,568            |
+| Three 1★ with an Assassin | 2 / 1 / 13, 2,433 | 4 / 0 / 12, 3,119         | 4 / 0 / 12, 4,093            |
+| Two 1★                    | 0 / 0 / 16        | 0 / 1 / 15                | not measured                 |
+
+A gap under about 30 in 100 can be luck. So: **nobody is shown to die more, or less, because of the finds.**
+
+| Three 1★ with an Assassin, told to go | All home, now (before) | Nobody home | Crystals      |
+| ------------------------------------- | ---------------------- | ----------- | ------------- |
+| Near the wall                         | 16 of 16 (15)          | 0 (0)       | 902 (805)     |
+| Halfway                               | 15 of 16 (12)          | 1 (4)       | 1,877 (1,917) |
+| To the far edge                       | 5 of 16 (4)            | 10 (12)     | 2,883 (3,119) |
+
+- **They ask** 18 to 20 times a trip to the far edge, 16 minutes apart, and never less than 13.
+- **Answering brings 15 to 35% more** than leaving them unanswered. Part of that is not what the finds pay:
+  a party that is answered does not stand waiting. One that never is stands for 30% of the trip.
+- **Two 1★ alone have no chance**, with the finds or without.
 
 ### The guild's warning, and how often it is right
 
@@ -434,21 +449,21 @@ distances, with nobody answering. What it looks at: their health, how hard they 
 there is a tank, a healer or a fighter up close, and whether they are fewer than three. "Safe" is under 15
 chances in 100 that someone dies, "They will likely die" is over 50.
 
-| It said (120 other trips, not used to make it) | Someone died |
-| ---------------------------------------------- | ------------ |
-| Safe                                           | 5 of 77      |
-| Dangerous                                      | 6 of 32      |
-| They will likely die                           | 7 of 11      |
+| It said (120 other trips, not used to make it) | Someone died, fights of 24 December | Someone died, fights of 25 December |
+| ---------------------------------------------- | ----------------------------------- | ----------------------------------- |
+| Safe                                           | 5 of 77                             | 5 of 82                             |
+| Dangerous                                      | 6 of 32                             | 6 of 27                             |
+| They will likely die                           | 7 of 11                             | 8 of 11                             |
 
-**Fights have changed since on the main branch** (new class skills, goblins that fight back, dearer
-potions). Once this is joined to it, play the trips again (an hour and a quarter) and run
-`npm run trips`: both the warning and the crystals were measured on the fights of before.
+The warning was made on the fights of 24 December. It was tried again on 120 trips of the joined game of
+25 December (new class skills, goblins that fight back, dearer potions), and is as often right as it was: so
+its numbers stay. `npm run odds` makes it anew, should a later change to the fights need it.
 
 With less food than the 7 days need it never says "Safe", and with too little to live on it says they will
 likely die.
 
-It judges the trip without kits, potions, lantern or your own steering. Do it again
-(`scripts/tripodds.js`) when fights, monsters or trips change.
+It judges the trip without kits, potions, lantern or your own steering. Try it
+again (`scripts/tripodds.js`) when fights, monsters or trips change.
 
 ### Fun, or a nag?
 
