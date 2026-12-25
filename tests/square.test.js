@@ -578,14 +578,21 @@ module.exports = {
       );
       // In the smithy: its building, not the street, is where he stands.
       ok(await page.evaluate(({ x, z }) => blocked(x, z), at), 'inside the smithy');
-      // Walk up to the smithy's front (on the West Gate street, to its north): he nods.
+      // Walk up to the smithy's front (on the West Gate street, to its north): he nods. (Nodding now, or done with it already: the nod
+      // is short, and a slow machine may draw its whole length in one picture.)
       await page.evaluate(({ x, z }) => {
+        window.nods = {};
+        for (const p of SQ.keepers)
+          p.mixer.addEventListener('finished', () => (window.nods[p.k.at] = true));
         SQ.path = route(SQ.x, SQ.z, x, z - 3.2);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       }, at);
-      await page.waitForFunction(() =>
-        SQ.keepers.find(p => p.k.at === 'blacksmith').act.hello.isRunning(),
-      );
+      const nods = at =>
+        page.waitForFunction(
+          at => SQ.keepers.find(p => p.k.at === at).act.hello.isRunning() || window.nods[at],
+          at,
+        );
+      await nods('blacksmith');
       const guild = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.at === 'explorers-guild'),
           [x, z] = SBP.list.find(p => p.q?.key === 'wild').door,
@@ -606,9 +613,7 @@ module.exports = {
         SQ.path = route(SQ.x, SQ.z, ...door);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       });
-      await page.waitForFunction(() =>
-        SQ.keepers.find(p => p.k.at === 'explorers-guild').act.hello.isRunning(),
-      );
+      await nods('explorers-guild');
       noErrors(page);
     }),
 

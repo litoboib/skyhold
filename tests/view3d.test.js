@@ -70,9 +70,16 @@ module.exports = {
         return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
       });
       await page.mouse.click(pt.x, pt.y);
-      await page.waitForFunction(() => TW.sel && TW.sel.q).catch(() => {});
-      eq(await page.evaluate(() => TW.sel && TW.sel.q && TW.sel.q.n), 'Smithy', 'tapped building');
-      ok(await page.evaluate(() => SQ.arrive && SQ.path.length > 0), 'on the way to it');
+      // (Both read in the moment it is chosen: the hero stands three steps from its door, and
+      // on a slow machine has arrived before a second look.)
+      const went = await page
+        .waitForFunction(
+          () => TW.sel && TW.sel.q && [TW.sel.q.n, !!SQ.arrive && SQ.path.length > 0],
+        )
+        .then(h => h.jsonValue())
+        .catch(() => null);
+      eq(went && went[0], 'Smithy', 'tapped building');
+      ok(went && went[1], 'on the way to it');
       // The Settings switch shows the town's map instead.
       await page.evaluate(() => {
         SET.t3d = false;
