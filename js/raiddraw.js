@@ -13,17 +13,8 @@ import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { delveSeen, delveShown } from './delve.js';
 import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
-import {
-  boltMark,
-  buffMotes,
-  selfHealGlow,
-  clawMark,
-  dustPuff,
-  hitFlash,
-  hitGlints,
-  slashMark,
-  woundMarks,
-} from './hitfx.js';
+import { boltMark, clawMark, dustPuff, hitFlash, hitGlints, slashMark } from './hitfx.js';
+import { buffMotes, selfHealGlow, woundMarks } from './woundmarks.js';
 import { fallMarks, ringMark } from './groundmarks.js';
 import { hitNumbers } from './hitnumbers.js';
 import { bossBar, crowded, kegMark, trickMarks, urgent } from './castmarks.js';

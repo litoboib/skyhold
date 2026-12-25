@@ -14,16 +14,8 @@ import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
 import { raidUnitMarks } from './raiddraw.js';
 import { DCELL, delveSeen } from './delve.js';
 import { districtBanner, fxDraw, fxJolt, fxTick } from './fx.js';
-import {
-  boltMark,
-  buffMotes,
-  selfHealGlow,
-  clawMark,
-  dustPuff,
-  hitGlints,
-  slashMark,
-  woundMarks,
-} from './hitfx.js';
+import { boltMark, clawMark, dustPuff, hitGlints, slashMark } from './hitfx.js';
+import { buffMotes, selfHealGlow, woundMarks } from './woundmarks.js';
 import { fallMarks, ringMark } from './groundmarks.js';
 import { hitNumbers } from './hitnumbers.js';
 import { bossBar, crowded, trickMarks, urgent } from './castmarks.js';
