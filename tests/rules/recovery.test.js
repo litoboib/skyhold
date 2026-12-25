@@ -24,6 +24,9 @@ async function away() {
       // (On the built file the party goes on by itself between one opening and the next, and on
       // a slow machine it has time to slay something: nothing out there carries crystals.)
       for (const g of R.gobs) g.crystals = 0;
+      // (And it stands still until what is kept has been read: once a monster is after someone,
+      // the save names that traveller there first, and the cases below would damage another part.)
+      R.speed = 0;
       if (S.trip.team.length !== 3 || !save()) throw Error('nobody set out');
       return null;
     });
