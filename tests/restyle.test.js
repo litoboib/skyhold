@@ -1,0 +1,117 @@
+// A small change on a battle's page (a badge on a portrait, new words along the top) is restyled by
+// the browser where it is, not over the whole page. One rule of css/battle.css, for what the open
+// map hides, had the whole page styled anew for each such change, several times a picture: the
+// costliest thing in a crowded fight on a phone.
+const { withPage, newGame, eq, ok } = require('./lib');
+
+// A battle in the goblin town, standing still, its page up to date.
+async function battle(page) {
+  await newGame(page);
+  await page.evaluate(() => startDungeon(1));
+  await page.waitForFunction(() => window.R && R.fog && !byId('rmapb').hidden);
+  await page.evaluate(() => {
+    cancelAnimationFrame(R.raf);
+    raidHud();
+    byId('rcv').getBoundingClientRect(); // (the page is styled up to here)
+  });
+}
+// How many elements the browser styles anew for what `change` does to the page (as its own
+// developer tools count them: "Recalculate style").
+async function restyled(page, change) {
+  const tools = await page.context().newCDPSession(page),
+    seen = [];
+  tools.on('Tracing.dataCollected', e => seen.push(...e.value));
+  await tools.send('Tracing.start', {
+    transferMode: 'ReportEvents',
+    traceConfig: { includedCategories: ['devtools.timeline'] },
+  });
+  await page.evaluate(change);
+  const done = new Promise(ok => tools.once('Tracing.tracingComplete', ok));
+  await tools.send('Tracing.end');
+  await done;
+  await tools.detach();
+  return seen
+    .filter(e => e.name === 'UpdateLayoutTree')
+    .reduce((n, e) => n + (e.args.elementCount || 0), 0);
+}
+
+module.exports = {
+  'a badge that shows on a portrait, or new words along the top, restyle a few elements': () =>
+    withPage(
+      { viewport: { width: 640, height: 360 }, touch: true, seed: 'restyle' },
+      async page => {
+        await battle(page);
+        const all = await page.evaluate(() => document.querySelectorAll('*').length);
+        // Someone starts a cast: their bar shows.
+        const bar = await restyled(page, () => {
+          R.units[0].cast = { left: 1, full: 2 };
+          partyHud();
+          byId('rcv').getBoundingClientRect();
+        });
+        eq(await page.isVisible('#rparty .rpm .rcast'), true, 'the bar shows');
+        // The strip along the top is written anew.
+        const top = await restyled(page, () => {
+          R.killed++;
+          raidHud();
+          byId('rcv').getBoundingClientRect();
+        });
+        ok(bar > 0 && top > 0, `the browser counts what it styles: ${bar}, ${top}`);
+        ok(all > 300, `the page has ${all} elements`);
+        ok(bar < 60, `a cast bar showing restyled ${bar} of the page's ${all} elements`);
+        ok(top < 60, `new words along the top restyled ${top} of the page's ${all} elements`);
+      },
+    ),
+  'under the open map nothing else of the battle shows or takes a tap; closed, all of it does':
+    () =>
+      withPage(
+        { viewport: { width: 640, height: 360 }, touch: true, seed: 'restyle' },
+        async page => {
+          await battle(page);
+          await page.evaluate(() => {
+            R.lead = R.units[0];
+            raidHud();
+          });
+          const shown = () =>
+            page.evaluate(() => {
+              const sees = sel => {
+                const e = document.querySelector(sel);
+                return (
+                  !!e &&
+                  e.getClientRects().length > 0 &&
+                  getComputedStyle(e).visibility === 'visible'
+                );
+              };
+              return {
+                map: sees('#rmini'),
+                picture: [...document.querySelectorAll('.rwrap > canvas')].every(
+                  c => getComputedStyle(c).visibility === 'visible',
+                ),
+                rest: [
+                  '#rtop',
+                  '#rparty',
+                  '#rparty .rpm',
+                  '#rwheel',
+                  '#rwheel .rwb',
+                  '.rbar',
+                  '#rmapb',
+                ]
+                  .filter(sees)
+                  .join(' '),
+              };
+            });
+          const all = '#rtop #rparty #rparty .rpm #rwheel #rwheel .rwb .rbar #rmapb';
+          eq(await shown(), { map: false, picture: true, rest: all }, 'before the map opens');
+          await page.click('#rmapb');
+          eq(await shown(), { map: true, picture: true, rest: '' }, 'under the open map');
+          // A tap where the big attack button lies goes to the map, not to the button.
+          const hit = await page.evaluate(() => {
+            const r = document.querySelector('#rwheel .rwb.big').getBoundingClientRect(),
+              at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !!at && !!at.closest('#rmini');
+          });
+          eq(hit, true, 'the map takes the tap');
+          await page.click('#rmapx');
+          eq(await shown(), { map: false, picture: true, rest: all }, 'once it is closed');
+        },
+      ),
+};
