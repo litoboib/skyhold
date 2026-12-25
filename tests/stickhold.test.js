@@ -519,6 +519,9 @@ module.exports = {
         byItself(R, false);
         const c = R.lead;
         R.mist.contract = { kind: 'rescue', title: 'x', reward: 1, x: c.x, y: c.y, done: false };
+        // (They walk at a crawl under the held thumb: whoever walks away from the party's
+        // question passes it by, and on a slow machine the taps below come seconds apart.)
+        for (const u of R.units) u.spd = 1;
         R.mist.kits = 0;
         raidHud();
         window.camps = 0;
