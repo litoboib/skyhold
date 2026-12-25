@@ -1166,7 +1166,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     a town saved by one waits until it is here
   onewindow.js      One window plays at a time: an older one stops when the game is opened again
   store.js          Skin store
-  map.js            The Map screen: building panels, build bar, actions
+  map.js            The Map screen: the town from above, its stores, build bar and what its buttons do
+  mappanel.js       The panel of a place on the map: what it is, what it costs, its buttons
+  mapmist.js        The Guild's trip offer: the trip under way, or what to pack and which posting to take
+  mapart.js         The pictures of the town's buildings on the map and in the build bar
   sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
   wander.js         Town wandering (rules): who has free time, hourly finds and meetings
   wanderview.js     Wanderers walking the map's streets, and their panel (and talk) when tapped

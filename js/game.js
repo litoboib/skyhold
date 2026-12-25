@@ -117,6 +117,9 @@ import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
+import * as m_mapart from './mapart.js';
+import * as m_mapmist from './mapmist.js';
+import * as m_mappanel from './mappanel.js';
 import * as m_map from './map.js';
 import * as m_wander from './wander.js';
 import * as m_wanderview from './wanderview.js';
@@ -306,6 +309,9 @@ for (const m of [
   m_onewindow,
   m_store,
   m_sbmap,
+  m_mapart,
+  m_mapmist,
+  m_mappanel,
   m_map,
   m_wander,
   m_wanderview,
