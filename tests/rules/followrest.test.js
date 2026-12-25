@@ -1,7 +1,7 @@
 // How the party stands round its leader when nobody walks (js/follow.js): who stays, who strolls to
 // their place and when, who makes room; and, as the leader sets off, who makes way and who hurries.
 // How they walk: follow.test.js.
-/* global stand, secs, moved, goUp, L, H, A -- made in the game by `resting` below */
+/* global stand, secs, moved, goUp, L, H, A, FOE -- made in the game by `resting` below */
 const { withGame, ok, eq } = require('./lib'),
   { party } = require('../party');
 
@@ -13,6 +13,7 @@ const stage = `(${party})(1, 1, [0, 1, 3]);
   S.formation = 'ranks';
   startDungeon(1);
   if (R.raf) cancelAnimationFrame(R.raf);
+  globalThis.FOE = R.gobs.find(g => !g.boss && !g.rng);
   R.gobs = [];
   R.map.chests = [{ x: 20, y: 20 }];
   [globalThis.L, globalThis.H, globalThis.A] = R.units;
@@ -272,6 +273,35 @@ module.exports = {
         ok(x.least > 12, `the nearer one stays ahead, by ${x.least.toFixed(0)} at the least`);
         eq(x.soon, [true, true], 'at first both on the side they stood on');
         eq(x.own, [1, -1], 'after a while straight ahead each on their own');
+      }
+    }),
+
+  'a stroll that a fight broke off is taken up again after it, however far they are by then':
+    resting(async game => {
+      const r = await game.evaluate(() =>
+        [H, A].map(u => {
+          const place = [
+            [22, 56],
+            [-22, 56],
+          ];
+          const at = place.map(p => [...p]);
+          at[u === H ? 0 : 1][1] += 110;
+          stand(...at);
+          // Nearly there; then a goblin wakes, and the fight takes them far off.
+          for (let i = 0; i < 600 && !(u.go && rdist(u, L) < 100); i++) raidStep(1 / 60);
+          const going = u.go > 0;
+          const g = { ...FOE, x: u.x, y: u.y + 30, aggro: true, hp: 1e6, max: 1e6, atk: 0, spd: 0, cd: 1e6 }; // prettier-ignore
+          R.gobs.push({ ...g, hx: g.x, hy: g.y, spawnAt: 0, tgt: u, threat: new Map([[u, 5]]) });
+          secs(1);
+          R.gobs.length = 0;
+          Object.assign(u, { x: L.x + 20, y: L.y + 260 });
+          secs(12);
+          return { going, back: rdist(u, L), stands: u.state };
+        }),
+      );
+      for (const x of r) {
+        eq([x.going, x.stands], [true, 'idle'], 'on their way before the fight, still in the end');
+        ok(x.back < 90, `back with the party: ${x.back.toFixed(0)} from the leader`);
       }
     }),
 

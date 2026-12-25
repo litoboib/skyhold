@@ -254,9 +254,12 @@ function stroll(u, why) {
   u.vain = 0;
 }
 // Whether champion u, `out` away from where they want to be, gets no nearer to it: a wall, the edge
-// of the land or someone who stands is in the way.
+// of the land or someone who stands is in the way. (After a break, a fight or an order, they may be
+// anywhere: it counts afresh.)
 function inVain(u, out, dt) {
-  if (out < u.best - 1) {
+  const goesOn = R.t - (u.strolled ?? -9) < 0.5;
+  u.strolled = R.t;
+  if (!goesOn || out < u.best - 1) {
     u.best = out;
     u.vain = 0;
   } else u.vain += dt;
