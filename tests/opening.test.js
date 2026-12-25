@@ -140,6 +140,15 @@ module.exports = {
         ok(await page.evaluate(() => R.won && !R.units[0].dead), 'the street holds');
         const w = await wrong(page, '#rres');
         if (w.length) bad['the end'] = w;
+        // (What lies behind the button that stays in sight is the panel's own color.)
+        eq(
+          await page.evaluate(() => {
+            const paper = getComputedStyle(byId('rres')).backgroundColor;
+            return getComputedStyle(byId('rdone')).boxShadow.startsWith(paper + ' ');
+          }),
+          true,
+          'no band of another color behind the button',
+        );
         await page.tap('#rdone');
         await leave(page);
         await look('who comes along');
