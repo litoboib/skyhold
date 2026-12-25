@@ -448,8 +448,11 @@ module.exports = {
         out.same = look();
         out.fits = [packPotion(c, 7, 'tonic'), ...look()];
         out.stacks = c.inv.filter(it => it?.k === 'tonic').map(it => it.q);
+        // Back into the store one at a time: whether more are left in that place.
+        c.inv[2] = { k: 'potionS', q: 2 };
+        out.held = potionsHeld(c);
+        out.back = [returnPotion(c, 2), returnPotion(c, 2), c.inv[2]];
         S.res.tonic = 1;
-        returnPotion(c, 0);
         out.few = [potionsMost(c, 'tonic'), packPotion(c, 3, 'tonic') === t('inv.noPotion')];
         out.is = [isPotion({ k: 'tonicL', q: 1 }), isPotion({ k: 'ring', p: 1 }), isPotion(null)];
         return out;
@@ -458,6 +461,7 @@ module.exports = {
       eq(r.tooMany, [true, 9, 3], 'one more than fits: nothing moves');
       eq([r.none, r.other, r.same], [[true, true, true], true, [9, 3]], 'none asked for, or none there'); // prettier-ignore
       eq([r.fits, r.stacks], [['', 2, 10], [5, 5]], 'five to a place'); // prettier-ignore
+      eq([r.held, r.back], [12, [true, false, null]], 'carried in all, and given back');
       eq(r.few, [1, true], 'more than the store has');
       eq(r.is, [true, false, false], 'what is a potion');
     }),

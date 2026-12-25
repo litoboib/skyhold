@@ -231,7 +231,16 @@ module.exports = {
           // (Whichever stands first in the list: both ways round.)
           return [[one, two], [two, one]].map(l => (tankFoe(T, l, null).g === one ? 'A' : 'B')).join(''); // prettier-ignore
         };
+        // Of two that are only slipping, also the nearer.
+        const slip = far => {
+          R.gobs = [];
+          const more = { threat: new Map([[T, 100], [A, 95]]) }, // prettier-ignore
+            one = foe(450, 1700 + far, more),
+            two = foe(450, 1700 - 80, more);
+          return [[one, two], [two, one]].map(l => tankFoe(T, l, null).g === one).join(); // prettier-ignore
+        };
         return {
+          slips: [slip(40), slip(120)],
           sooner: [pick({ a: 40 }), pick({ b: 40 })],
           hurt: pick({ a: 70, hurt: true }),
           nearer: [pick({ left: 40 }), pick({ right: 40 })],
@@ -241,6 +250,7 @@ module.exports = {
       eq(r.sooner, ['AA', 'BB'], 'the one that is there first');
       eq(r.hurt, 'AA', 'one after a friend below 45% health, though it is further from them');
       eq(r.nearer, ['AA', 'BB'], 'all else alike, the nearer to the tank');
+      eq(r.slips, ['true,true', 'false,false'], 'the nearer of two that are slipping');
       eq(r.shoots, 'BB', 'one that shoots needs no steps to hit');
     }),
 

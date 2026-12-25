@@ -197,32 +197,47 @@ module.exports = {
     3,
     async game => {
       const r = await game.evaluate(() => {
-        // The player leads the tank, who stands. A goblin follows the archer wherever they go.
-        const home = { x: 450, y: 1800 };
-        Object.assign(T, { ...home, home, cd: 1e6 });
-        R.lead = T;
-        R.dir = { x: 0, y: -1 };
-        Object.assign(H, { x: 472, y: 1856 });
-        Object.assign(A, { x: 428, y: 1856, cd: 0 });
-        const g = foe(428, 1800, { tgt: A, threat: new Map([[A, 1e6]]), spd: 40 });
-        let out = 0,
-          near = Infinity,
-          turns = 0,
-          was = null;
-        run(1);
-        run(14, () => {
-          out = Math.max(out, rdist(A, A.tether));
-          near = Math.min(near, rdist(A, g));
-          const by = was === null ? 0 : A.face - was;
-          if (Math.abs(Math.atan2(Math.sin(by), Math.cos(by))) > 1.5) turns++;
-          was = A.face;
-        });
-        return { out, near, turns, most: DELVE.leash, hurt: g.hp < g.max };
+        // The player leads the tank, who stands. A goblin follows the archer wherever they go:
+        // straight at them, or coming round from a side as some do (wing).
+        const pressed = wing => {
+          const home = { x: 450, y: 1800 };
+          R.gobs = [];
+          Object.assign(T, { ...home, home, cd: 1e6 });
+          R.lead = T;
+          R.dir = { x: 0, y: -1 };
+          Object.assign(H, { x: 472, y: 1856 });
+          Object.assign(A, { x: 428, y: 1856, cd: 0, pressed: false, moving: false });
+          const g = foe(428, 1800, { tgt: A, threat: new Map([[A, 1e6]]), spd: 40, wing });
+          let out = 0,
+            near = Infinity,
+            turns = 0,
+            was = null;
+          run(1);
+          run(14, () => {
+            out = Math.max(out, rdist(A, A.tether));
+            near = Math.min(near, rdist(A, g));
+            const by = was === null ? 0 : A.face - was;
+            if (Math.abs(Math.atan2(Math.sin(by), Math.cos(by))) > 1.5) turns++;
+            was = A.face;
+          });
+          const hp = g.hp;
+          run(3);
+          return { out, near, turns, shoots: g.hp < hp };
+        };
+        return { straight: pressed(0), left: pressed(-1), right: pressed(1), most: DELVE.leash };
       });
-      ok(r.out > r.most - 12 && r.out <= r.most, `as far as ${r.out.toFixed(1)} of ${r.most}`);
-      // (At the end of it they go round, along the edge, instead of back into the goblin.)
-      ok(r.near > 55, `and still it never gets near them (${r.near.toFixed(0)})`);
-      eq([r.turns, r.hurt], [0, true], 'without turning right about; and they shoot');
+      for (const from of ['straight', 'left', 'right']) {
+        const x = r[from];
+        ok(x.out > r.most - 12 && x.out <= r.most, `${from}: ${x.out.toFixed(1)} of ${r.most}`);
+        eq(
+          [x.turns, x.shoots],
+          [0, true],
+          from + ': without turning right about; and they shoot on',
+        );
+      }
+      // (At the end of it they go round, along the edge, away from one that comes from a side.)
+      for (const x of [r.left, r.right])
+        ok(x.near > 55, `and it never gets near them (${x.near.toFixed(0)})`);
     },
   ),
 

@@ -17,8 +17,10 @@ const stage = `(${party})(1, 1, [0, 1, 3]);
   const one = R.gobs.find(g => !g.boss && !g.rng);
   R.gobs = [{ ...one, x: 1e5, y: 1e5, hx: 1e5, hy: 1e5, aggro: false }];
   globalThis.foe = (x, y, more) => {
-    const g = { ...one, x, y, hx: x, hy: y, spawnAt: 0, aggro: true, hp: 1e6, max: 1e6 };
-    Object.assign(g, { atk: 0, def: 0, spd: 0, cd: 1e6, agi: 0, tgt: null, threat: new Map() }, more);
+    const g = { ...one, k: 'goblin', x, y, hx: x, hy: y, spawnAt: 0, aggro: true, hp: 1e6, max: 1e6 };
+    // (An ordinary goblin, whatever kind the dice put there: some have tricks of their own.)
+    Object.assign(g, { atk: 0, def: 0, spd: 0, cd: 1e6, agi: 0, captain: false });
+    Object.assign(g, { tgt: null, threat: new Map() }, more);
     R.gobs.push(g);
     return g;
   };
