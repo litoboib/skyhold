@@ -6,6 +6,8 @@
 //               a wrecked Apothecary with work done ahead, work that waits for someone
 //   ...-mist    the party on its last day in the Mist, the hero dead there
 //   ...-day120  played by itself for 120 days
+//   ...-mage    a small town whose mage knew three skills, all gone from the class, which has only two
+//               of its own to learn instead
 const fs = require('fs'),
   path = require('path');
 const { withGame, eq, ok } = require('./lib');
@@ -41,6 +43,8 @@ function meant(s, now, classSkills) {
       c.dskills = c.dskills.map((id, i) => {
         if (own.includes(id)) return id;
         const got = c2?.dskills[i];
+        // (Whose class has nothing left for them to learn keeps the old one, and nothing is said.)
+        if (got === id && own.every(x => c2?.dskills.includes(x))) return id;
         ok(own.includes(got), `${c.name}, ${c.cls}: ${id} became ${got}`);
         told.push([c.name, id, got].join());
         return got;
@@ -127,7 +131,9 @@ for (const town of TOWNS) {
               if (!(Number.isSafeInteger(purse(c)) && purse(c) >= 0)) wrong.push(c.name + ' purse');
               if (c.jail && (hasJob(c.name) || c.tax || S.champs.includes(c)))
                 wrong.push(c.name + ' is in jail and out of it');
-              if (c.skill || (c.dskills || []).some(id => !skillsOf(c.cls).includes(id)))
+              const own = skillsOf(c.cls),
+                all = own.every(id => c.dskills?.includes(id)); // (nothing left to learn)
+              if (c.skill || (c.dskills || []).some(id => !own.includes(id) && !all))
                 wrong.push(c.name + ' knows ' + (c.skill || c.dskills));
               if (SKILLS[c.role] && !c.sskills?.length) wrong.push(c.name + ' knows nothing');
             }
@@ -137,13 +143,15 @@ for (const town of TOWNS) {
             if (S.stash.some(it => !it || isPotion(it))) wrong.push('a potion in the stash');
             for (const p of S.plots) if (p && !(p.hp >= 0 && p.hp <= maxHp(p))) wrong.push(p.k);
             return {
+              homes: (S.quarter?.homes || []).map(h => h && h.who.filter(n => isHome({ name: n }))),
               alive: all.map(c => c.name).sort(),
               dead: (S.fallen || []).map(d => d.n).sort(),
               wrong,
             };
           });
-        const first = await see();
-        eq(first, { alive, dead, wrong: [] }, 'as it opens');
+        const first = await see(),
+          homes = (old.quarter?.homes || []).map(h => h && h.who.filter(n => alive.includes(n)));
+        eq(first, { homes, alive, dead, wrong: [] }, 'as it opens');
         let was = first;
         for (let day = 1; day <= 10; day++) {
           await game.evaluate(() => {
