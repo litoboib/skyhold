@@ -24,6 +24,9 @@ module.exports = {
         R.speed = 1;
         const u = R.lead;
         u.sh = u.bub = u.wall = 0;
+        // (No monster begins a blow in these four steps: a red circle's warning would take the
+        // message's place.)
+        for (const g of R.gobs) g.cd = 99;
         raidHurtUnit(u, 1e9, R.gobs[0], '');
         for (let i = 0; i < 4; i++) raidStep(0.05);
         return [R.msg, u.name, R.lead.name];

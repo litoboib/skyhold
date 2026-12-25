@@ -49,7 +49,8 @@ module.exports = {
           }
           return got;
         };
-        const first = call(800),
+        // (She may have come already, with the town's first two: then nobody calls her twice.)
+        const first = [...allC().filter(c => c.legend), ...call(800)],
           [her] = first;
         if (!her) return null;
         die(her, { L: 0 });
