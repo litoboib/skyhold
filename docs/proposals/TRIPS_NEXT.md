@@ -449,21 +449,21 @@ distances, with nobody answering. What it looks at: their health, how hard they 
 there is a tank, a healer or a fighter up close, and whether they are fewer than three. "Safe" is under 15
 chances in 100 that someone dies, "They will likely die" is over 50.
 
-| It said (120 other trips, not used to make it) | Someone died |
-| ---------------------------------------------- | ------------ |
-| Safe                                           | 5 of 77      |
-| Dangerous                                      | 6 of 32      |
-| They will likely die                           | 7 of 11      |
+| It said (120 other trips, not used to make it) | Someone died, fights of 24 December | Someone died, fights of 25 December |
+| ---------------------------------------------- | ----------------------------------- | ----------------------------------- |
+| Safe                                           | 5 of 77                             | 5 of 82                             |
+| Dangerous                                      | 6 of 32                             | 6 of 27                             |
+| They will likely die                           | 7 of 11                             | 8 of 11                             |
 
-**Fights have changed since on the main branch** (new class skills, goblins that fight back, dearer
-potions). Once this is joined to it, play the trips again (an hour and a quarter) and run
-`npm run trips`: both the warning and the crystals were measured on the fights of before.
+The warning was made on the fights of 24 December. It was tried again on 120 trips of the joined game of
+25 December (new class skills, goblins that fight back, dearer potions), and is as often right as it was: so
+its numbers stay. `npm run odds` makes it anew, should a later change to the fights need it.
 
 With less food than the 7 days need it never says "Safe", and with too little to live on it says they will
 likely die.
 
-It judges the trip without kits, potions, lantern or your own steering. Do it again
-(`scripts/tripodds.js`) when fights, monsters or trips change.
+It judges the trip without kits, potions, lantern or your own steering. Try it
+again (`scripts/tripodds.js`) when fights, monsters or trips change.
 
 ### Fun, or a nag?
 
