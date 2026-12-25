@@ -137,6 +137,8 @@ in iron's place):
 5. **Tests that say "players see none of this" turn round:** `tests/looks.test.js` goes (or checks that the
    look is there), and in `tests/pictos.test.js` the first case and the `plain` half of the second go; the
    others, on what moves and what can be read, stay, without `?icons=drawn`.
+   One case in `tests/raidparty.test.js` ("the portal's page has the party's faces drawn") counts every
+   picture the game makes, so it must leave the drawn ones out: it finds 32 where it wants 4.
 6. `scripts/looks.js` and its sheets have done their work: they can go. `scripts/lookscreens.js` stays for the test.
 7. `npm run pictures`, and look at the eight saved pictures before keeping them.
 8. Lint, types, format, `npm test`, `npm run test:dist`, then the preview on the phone.
