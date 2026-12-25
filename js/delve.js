@@ -455,11 +455,11 @@ export function delveInit() {
     R.msgT = 6;
   }
 }
-// The champion you walk as in town leads the party, if they came along; else the tank.
-export function delveLeadPick() {
-  const al = raidAlive();
-  return al.find(u => u.name === S.walker) || al.find(u => u.beh === 'tank') || al[0] || R.units[0];
-}
+// The champion you walk as in town leads the party, if they came along; else the tank. (list: of
+// champions, or of those in a battle.)
+export const leaderOf = list =>
+  list.find(u => u.name === S.walker) || list.find(u => (u.beh || u.role) === 'tank') || list[0];
+export const delveLeadPick = () => leaderOf(raidAlive()) || R.units[0];
 
 // Someone living always leads.
 export function delveLead() {
@@ -497,7 +497,7 @@ export function delveStep(dt) {
   });
   // Monsters waking stop the march, so you choose what happens next.
   const fight = R.gobs.some(g => g.aggro && !g.dead);
-  if (fight && !R.fightWas && R.dest && !R.auto) {
+  if (fight && !R.fightWas && R.dest && !R.auto && R.mode !== 'street') {
     R.dest = null;
     R.lead.home = null;
     raidToast(t('raid.ambush'));
@@ -516,6 +516,7 @@ function delveSee() {
     m = R.map,
     rad = m.grid ? DELVE.sight : DELVE.sight * 1.3,
     n = Math.ceil(rad / DCELL);
+  if (m.lit) return void (F.vis.fill(1), F.seen.fill(1)); // (the street of js/openingstreet.js)
   F.vis.fill(0);
   raidAlive().forEach(u => {
     const c0 = Math.floor(u.x / DCELL),
@@ -542,8 +543,9 @@ export const delveSeen = o => {
     r = Math.floor(o.y / DCELL);
   return c >= 0 && r >= 0 && c < F.cols && r < F.rows && !!F.seen[r * F.cols + c];
 };
-// Whether monster g is drawn: only where the party can see right now.
-export const delveShown = g => !R.ex || R.auto || delveVis(g);
+// Whether monster g is drawn: only where the party can see right now, and not before it has come (the
+// next wave of a dungeon break). What is not drawn cannot be aimed at or hit.
+export const delveShown = g => !(R.t < g.spawnAt) && (!R.ex || R.auto || delveVis(g));
 import { gatherMist } from './mist.js';
 import { byItself } from './tripmind.js';
 function delveChest(c) {

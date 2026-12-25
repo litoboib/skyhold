@@ -212,6 +212,7 @@ module.exports = {
           await t.land(1, t.big);
           await t.lift(1);
           await page
+            // eslint-disable-next-line skyhold/waits -- if nothing comes, it is tapped again
             .waitForFunction(() => window.attacks > 2, null, { timeout: 1500 })
             .catch(() => {});
         }

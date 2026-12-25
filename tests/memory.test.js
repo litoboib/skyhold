@@ -73,6 +73,31 @@ async function again(page, visit, what) {
 }
 
 module.exports = {
+  // (What still points at it keeps its whole map and every monster: js/hitfx.js did.)
+  'a battle that is over is let go': () =>
+    withPage({ seed: 'memory' }, async page => {
+      await newGame(page);
+      await page.evaluate(() => {
+        UI.busy = false;
+        startDungeon(1);
+        /** @type {any} */ (window).was = new WeakRef(R);
+      });
+      await page.waitForFunction(() => D3 && D3.R === R);
+      await drawn(page, 3);
+      await page.evaluate(() => {
+        raidFinish(false, true);
+        byId('rdone').click();
+      });
+      const tools = await page.context().newCDPSession(page);
+      // (Cleared until it is gone: what was on its way in the last frame lets go a moment later.)
+      let kept = true;
+      for (let i = 0; i < 60 && kept; i++) {
+        await page.waitForTimeout(250);
+        await tools.send('HeapProfiler.collectGarbage');
+        kept = await page.evaluate(() => !!(/** @type {any} */ (window).was.deref()));
+      }
+      ok(!kept, 'the battle is still in memory');
+    }),
   // (On its own: it draws the town 78 times without a pause, and whatever comes next waits until
   // the machine has drawn them all, over a minute on a slow one.)
   'people in the streets give back their graphics memory as they go': () =>

@@ -30,7 +30,7 @@ import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsig
 // Where a town model is downloaded from: the installable app lists its copies (with the
 // champions' models), the game run from source reads them from assets/packs/, the single file
 // has none.
-function townUrl(/** @type {string} */ name) {
+export function townUrl(/** @type {string} */ name) {
   const w = /** @type {{ SKYHOLD_PACKS?: Record<string, string> }} */ (
     /** @type {unknown} */ (window)
   );

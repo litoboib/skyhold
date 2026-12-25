@@ -247,6 +247,27 @@ function battleSound(ac, key, volume) {
       note(f, f, 0.8, 0.12, i * 0.115);
       note(f * 2.01, f * 2, 0.38, 0.036, i * 0.115);
     });
+  } else if (key === 'bells') {
+    // The town's bells, all at once and none in time with another.
+    for (const [f, gap, from] of [
+      [196, 1.5, 0],
+      [261.6, 1.15, 0.35],
+      [329.6, 0.9, 0.7],
+    ])
+      for (let at = from; at < 7; at += gap) {
+        const l = 0.09 * (1 - at / 8);
+        note(f, f * 0.998, 1.6, l, at);
+        note(f * 2.4, f * 2.39, 0.9, l * 0.4, at);
+        note(f * 5.4, f * 5.38, 0.25, l * 0.16, at);
+      }
+  } else if (key === 'cheer') {
+    // Many voices: each slides up and holds, a little apart from the others.
+    for (let i = 0; i < 16; i++) {
+      const f = 210 + ((i * 47) % 260),
+        at = ((i * 0.37) % 1) * 0.9;
+      note(f, f * 1.45, 0.45 + (i % 4) * 0.2, 0.016, at, 'sawtooth');
+      note(f * 2.6, f * 3.1, 0.4, 0.008, at + 0.05, 'triangle');
+    }
   } else if (BLOWS[key] || CLASS_SOUNDS[key]) {
     const k = TUNE[tune++ % TUNE.length];
     for (const [from, to, ...rest] of BLOWS[key] || CLASS_SOUNDS[key])

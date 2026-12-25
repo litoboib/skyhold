@@ -2,6 +2,7 @@
 // player's, and one's who ignores the tax (the rules' part: tests/rules/townmonth.test.js).
 const { withPage, newGame, ok, eq } = require('./lib');
 const phone = seed => ({ seed, viewport: { width: 840, height: 640 }, touch: true });
+const low = seed => ({ seed, viewport: { width: 640, height: 360 }, touch: true });
 const jail = () => {
   for (const c of allC()) c.jail = { at: worldNow() + 20 * 864e5, debt: 1000 };
   S.bench = allC();
@@ -128,5 +129,82 @@ module.exports = {
         return [room.includes(t('map.guard')), /guardhouse/i.test(room)];
       });
       eq(names, [true, false], 'the Town Hall, not a guardhouse');
+    }),
+
+  'on a low screen every button of a building is in sight': () =>
+    withPage(low('month-low'), async page => {
+      await newGame(page, 0);
+      await page.evaluate(() => {
+        SET.town = 'map';
+        S.plots[0] = { k: 'farm', l: 1, hp: 100, w: [] };
+        UI.msel = 0;
+        draw();
+      });
+      const cut = await page.evaluate(() => {
+        const edge = document.querySelector('.ip').getBoundingClientRect().bottom;
+        return ['openwk', 'up'].map(a => {
+          const b = document.querySelector(`.ip [data-act="${a}"]`).getBoundingClientRect();
+          return (Math.min(edge, b.bottom) - b.top) / b.height > 0.7;
+        });
+      });
+      eq(cut, [true, true], 'Manage workers and Upgrade show');
+    }),
+
+  'who can take a post comes into sight when the post is tapped': () =>
+    withPage(low('month-post'), async page => {
+      await newGame(page, 0);
+      for (const [tab, post, who] of [
+        ['def', '[data-ds="0"]', '[data-dh]'],
+        ['lodge', '[data-cf="0"]', '[data-hc]'],
+        ['work', '[data-ws="0"]', '[data-wh]'],
+      ]) {
+        await page.evaluate(tab => {
+          S.plots[0] = { k: 'farm', l: 1, hp: 100, w: [] };
+          Object.assign(UI, { view: 'game', tab, wk: 0 });
+          draw();
+          scrollTo(0, 0);
+        }, tab);
+        await page.locator(post).tap();
+        const top = await page.evaluate(
+          who => innerHeight - document.querySelector(who).getBoundingClientRect().top,
+          who,
+        );
+        ok(top > 60, `${tab}: the first of them shows (${Math.round(top)} px)`);
+      }
+    }),
+
+  'what was given to a champion can be put on at once, on a low screen too': () =>
+    withPage(low('month-give'), async page => {
+      await newGame(page, 0);
+      await page.evaluate(() => {
+        for (let i = 0; i < 12; i++) S.stash.push(newItem(1));
+        Object.assign(UI, { view: 'game', tab: 'inv', usel: 0, dbag: 'stash' });
+        draw();
+      });
+      await page.locator('[data-h="6"]').tap();
+      await page.locator('#gv').tap();
+      ok(
+        await page.evaluate(() => {
+          const b = document.getElementById('eq').getBoundingClientRect(),
+            body = document.querySelector('.dbody').getBoundingClientRect();
+          return b.bottom <= body.bottom + 1;
+        }),
+        'Equip is in sight',
+      );
+    }),
+
+  'a newcomer who has gone to jail is no longer said to wait in the reserve': () =>
+    withPage(phone('month-came'), async page => {
+      await newGame(page, 1);
+      const tips = await page.evaluate(() => {
+        const c = S.bench[0],
+          say = () => (draw(), document.getElementById('fsay').textContent);
+        Object.assign(UI, { view: 'game', tab: 'town' });
+        portal().came = c.name;
+        const before = say();
+        c.jail = { at: worldNow() + 864e5, debt: 1000 };
+        return [before, say()].map(x => /waits in your reserve/.test(x));
+      });
+      eq(tips, [true, false], 'the tip before and after');
     }),
 };

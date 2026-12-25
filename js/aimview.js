@@ -3,6 +3,7 @@
 // the further the thumb slides. Letting go casts it there. Sliding back onto the button first calls
 // it off, and a quick tap aims itself. (Sliding down on the big attack button is the dash's, and not
 // heard here.) The wheel's own handlers are in js/raidscreen.js.
+import { t } from './text.js';
 import { R } from './raid.js';
 import { raidToast } from './raidfight.js';
 import { raidWheelUnit } from './raidcontrol.js';
@@ -16,12 +17,19 @@ const AIM = {
   off: 22, // an area comes out from here on; back inside, it is called off
   full: 84, // as far as the skill reaches
   edge: 6, // nearer than this to the screen's edge a thumb is not asked to go
+  tell: 400, // milliseconds a spell that cannot be aimed is held before it says so
 };
 /** The wheel's button b was pressed, and its ring shows (R.pv). @param {PointerEvent} e @param {HTMLElement} b */
 export function aimPress(e, b) {
   const ring = R.pv?.ring;
   R.aimed = null; // (a new press: its click counts, however soon after a slide)
-  if (!b.dataset.ra || !(ring?.arc || ring?.spot)) return;
+  if (!b.dataset.ra) return;
+  // A spell on one monster and those right beside it (Frost Shard, Spark): nothing to slide.
+  if (ring?.area && !ring.spot)
+    setTimeout(() => {
+      if (R?.pv?.ring === ring) raidToast(t('raid.aim.self', { skill: b.ariaLabel || '' }));
+    }, AIM.tell);
+  if (!(ring?.arc || ring?.spot)) return;
   R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra, finger: e.pointerId, b };
   // (So that the button goes on hearing a thumb that has left it.)
   if (e.isTrusted) b.setPointerCapture(e.pointerId);

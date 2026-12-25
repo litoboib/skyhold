@@ -182,7 +182,8 @@ another having run first. `TEST_JOBS=1 npm test` runs them one at a time, and
 `TEST_PART=2/7 npm test` only the second of seven parts (how GitHub shares them out). The few files that
 time things or rebuild `dist/` run alone at the end, the picture checks two at once (`ALONE` and `PAIRS` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
-machine is slower than yours.
+machine is slower than yours. A tap or a wait may take a minute before it counts as failed; `npm run lint`
+stops at a test that gives one less (`scripts/waitrule.js`).
 
 Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
 test file has it: in full (files that judge the picture, its speed or memory), off (files that only
@@ -267,7 +268,7 @@ ambush sends by day and by night. A new town's own three go, a 1★ party with e
 third champion, one with no healer, and a 2★ party, led by the same person (and four of them by the
 careless one too). It says who won, deaths, health and mana left, how long it took, what killed whom and
 which third champion does best. `npm run balance:mist -- 60 own two` plays 60 of each row for two parties,
-`--rows` prints every row, and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
+`--rows` prints every row, `--round=0.5` tries bosses with half their walk (`TRIP.round`), and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
 browser: all of it with 20 fights a row (3,920 fights) takes about a minute and a half to two minutes on four processors.
 Every fight starts rested and stands alone, so it does not show a trip's tiredness, hunger or one fight
 after another.
@@ -428,17 +429,30 @@ Champions level up by climbing: each victory on a dungeon level a champion hasn'
 
 ## Your hero
 
-Every town is founded by a hero, the main character, made in the character creator when the
-game starts (and again when you found a new town). You choose their name, role, class or skills
-(and a Mage's element), personality, crest and colour. Two summoned champions answer their
-call, and the party always holds a tank and a healer. The hero starts at
-`HERO.star` stars with above-average potential.
+A new town begins with the opening (docs/proposals/OPENING.md): the barrier has failed, goblins are
+in the streets, and the Council's last crystals call five champions, a tank, a healer, an assassin, an
+archer and a mage with other names and faces every time. You choose one. They are the main character,
+the hero, with 4 stars; the other four have 1. Name and looks can be changed there. Then come the
+cheering at the portal, the weapon handed over, a fight in one street where guards help and five goblins
+teach walking, attacking, a skill and leaving a red circle, and the first journey into the goblin town
+with two of the other four. After it a guard sends you to the Explorers' Guild.
+
+- Every amount is in `js/openingdata.js`; the steps and rules are in `js/opening.js` and
+  `js/openingstreet.js`, the screens in `js/openingview.js`.
+- `S.opening` says where the player is, so closing the game at any point comes back to it. It is gone
+  once the opening is over. Older towns never see it.
+- Who has played before on the same device (a mark outside the save, `playedBefore()`) can skip the
+  lines and the street, never the choice.
+- The main character can die in the street, as anywhere. `node scripts/openingplay.js` measures how
+  often, and `node scripts/openingjourney.js goblins | mist | days` what comes after.
+- Tests start past it with `foundPlain('Aria')` (`newGame(page)` in `tests/lib.js` does).
 
 The hero is who you walk as in town, and they lead the party in dungeons. They level and wear
 gear like any champion, and can fall like one. A fallen hero is gone for good: the town carries on
 without a main character, and the other champions keep climbing the dungeon, with another
 champion leading. Only a newly founded town gets a new hero. The hero can't be dissolved in the
-synthesizer. Towns founded before heroes existed are offered one once.
+synthesizer. Towns founded before heroes existed are offered one once,
+made in the character creator (`js/hero.js`).
 
 ## Battle controls
 
@@ -473,7 +487,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   where nobody is picked and a trip left to itself, everyone casts.
 - **Red circles** (captains and bosses): 1.25 seconds, then a blow worth about two and a half
   ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
-  others step out by themselves, a little late, so a slow one is sometimes caught.
+  others step out by themselves, a little late, so a slow one is sometimes caught. A leader's short
+  step in a fight (`DELVE.aside`) is theirs alone: the others fight on. A longer walk takes everyone.
 - **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
   tank has it), Shadow Step and Spark break it if they land in time; their buttons pulse
   while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
@@ -572,6 +587,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   the area) or `aim: 'ground'` (open ground will do); its code asks `aimedAt(u)` for the spot. Today:
   Volley, Barrage, and the mages' Fireball, Inferno, Tidal Crash, Maelstrom, Quake, Landslide,
   Cyclone and Thunderstorm, and the Necromancer’s Grave Hands. Sliding on the big attack button aims nothing.
+  Spells for one monster and those right beside it (Frost Shard, Stone Spike, and those that jump, like
+  Spark) are only tapped; held, they say so.
 - **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
   awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
   `GATHER.time` (5) seconds; a second tap lets them go.
@@ -650,8 +667,8 @@ enter the dungeon, though every empty spot makes it harder.
 
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
 often costs one. Every death is written down the moment it happens, so closing the game never
-brings anyone back (`js/burial.js`, `docs/proposals/DEATH_RECORD.md`). Only a new town's first party is free; everyone after that comes through the
-portal. With too few champions to fill a party, the Units screen offers to found a new town.
+brings anyone back (`js/burial.js`, `docs/proposals/DEATH_RECORD.md`). Only the five who answer a new town's call are free; everyone after that
+comes through the portal. With too few champions to fill a party, the Units screen offers to found a new town.
 With nobody left the town does not fall: the days fly by (about a minute until the portal calls
 someone), the pantry spoils and every building needs repair. The dead stay dead. A town that had
 already fallen before this rule stays fallen (`S.fell`), and the player must found a new one.
@@ -824,7 +841,10 @@ north end, and the broken town wall behind you.
 Monsters are the same animated bodies in monster skins, tinted and sized by kind (`look` in
 `js/monsters.js`; wraiths are see-through), and wolves, hyenas and hellhounds are built from
 shapes in their kind's colour. Archers and casters among them shoot arrows and bolts from range. Everyone runs, attacks, shoots and falls with real
-animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
+animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view. In a crowd
+(more than five monsters awake) plain blows and ordinary monsters' bars fade, and a cast, a lit fuse and
+the boss's gold-framed health are drawn last, over the rest (`js/castmarks.js`; pictures before and after
+in `docs/looks/crowd-*.jpg`). In both views,
 tapping works as in 2D: tap a champion to lead with them, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
 
@@ -1083,6 +1103,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidscreen.js     The battle screen: map controls (tap, hold), speed buttons and the HUD
   raidparty.js      The party on it: the champion you play large at the top left with their bars, the
                     others small below, badges, changing places (css/raidparty.css)
+  ahead.js          What a battle needs, made ready on the portal's or the Guild's page: the party's
+                    portraits and the battle's shaders, in small steps while no finger is down
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   dash.js           Rules: dashing out of harm's way, how far and where to
@@ -1102,10 +1124,18 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     left their class
   selfheal.js       Health of their own in a fight: Second Wind, Blood Thirst, regenerating gear
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
-  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
+  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
-  hero.js           The character creator: making your hero, the main character
+  hero.js           The character creator: a hero for a town that has none, and what a name may be
+  openingdata.js    The opening of a new town: every amount in it (who the five are, the street, its goblins)
+  opening.js        Rules: the opening's steps, the five, choosing one, the weapon, who comes along
+  openingstreet.js  Rules: the street fight, its guards, waves and lessons
+  openingview.js    The opening on screen: bells, the choice, the arrival, setting out, the last word
+  openingstage.js   The five in 3D before the portal
+  openingtown.js    The crowd that cheers at the portal in the town, and the smith with the weapon
+  openingstreetview.js  The street's lessons and last words over the battle, and the street on the flat map
+  openingstreet3d.js    The street in 3D: the town's own houses, evening light, the barricade
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   hitfx.js          How a blow reads: glints, blood and frost, warnings and cracks on the ground, each skill's
                     own mark, damage numbers that keep clear of each other (visual only)
@@ -1180,6 +1210,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
   goblintricks.js   Three goblins' tricks: the knight's shield, the kobold's snare, the archer's red line
   trickmarks.js     How those look, on the flat map and in 3D
+  fightkit.js       Rules: what every part of a fight asks: lines and angles, red marks, how hard a blow is
   gather.js         Gather: everyone to the leader for five seconds (its button: gatherview.js)
   aim.js            Area skills aimed by hand: which, how far, and who stands in the area
   aimview.js        The thumb that aims them, and the tank's Sweeping Slash
@@ -1191,6 +1222,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+scripts/openingplay.js     Plays the opening's street many times with each of the five
+scripts/openingjourney.js  Plays what follows it: the goblin town, the first trip, the first month
 scripts/trips.js    What potions are worth, with and without a healer (npm run trips)
 scripts/balancemist.js  The same for single fights in the Mist (npm run balance:mist)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser

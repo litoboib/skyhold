@@ -1,7 +1,7 @@
 // The enhancers' and sabotagers' skills on the screen: four circles on the wheel used with one tap,
 // the signs on those who are helped or hindered, and the hero creator. The rules themselves are in
 // tests/rules/support.test.js.
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, tapsAt, eq, ok } = require('./lib');
 // (A battle moves at most 0.05 s for each picture drawn: a slow machine gets this long.)
 const LONG = 90000;
 const SIZES = [
@@ -65,7 +65,7 @@ module.exports = {
             await page.evaluate(() => Object.assign(R.lead, { mp: 150, scd: 0 }));
             await page.waitForSelector(`#rwheel [data-ra="s:${k}"]:not(.off)`, { timeout: LONG });
             const box = await page.locator(`#rwheel [data-ra="s:${k}"]`).boundingBox();
-            await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+            await tapsAt(page, box.x + box.width / 2, box.y + box.height / 2, 1);
             await page.waitForFunction(k => R.lead.hcd[k] > 0, k, { timeout: LONG });
           }
           // Now stopped, so that what is on each can be read.
@@ -122,7 +122,7 @@ module.exports = {
       });
       await page.waitForSelector('#rwheel [data-ra="s:Silence"].now', { timeout: LONG });
       const box = await page.locator('#rwheel [data-ra="s:Silence"]').boundingBox();
-      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await tapsAt(page, box.x + box.width / 2, box.y + box.height / 2, 1);
       await page.waitForFunction(() => !R.gobs[0].cast, null, { timeout: LONG });
       eq(await page.evaluate(() => R.broken), 1, 'broken');
     }),
