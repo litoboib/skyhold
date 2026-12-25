@@ -7,7 +7,8 @@
 // js/raidfight.js, js/fightstand.js. The touch is in js/fireview.js.)
 import { RAID } from './dungeons.js';
 import { R, RCOL } from './raid.js';
-import { raidStrike, wider } from './raidfight.js';
+import { wider } from './raidfight.js';
+import { raidStrike } from './raidhits.js';
 import { delveShown, delveUnit } from './delve.js';
 import { dClear } from './delvewalk.js';
 
