@@ -359,6 +359,125 @@ module.exports = {
       );
     }),
 
+  'called together, those who shoot or heal stand behind the leader, each in a place of their own':
+    () =>
+      withGame({ seed: 'places' }, async game => {
+        const r = await game.evaluate(stage => {
+          eval(stage);
+          const g = foe('goblin', 450, 1800, { spd: 0 }),
+            stand = (x, y) => {
+              R.gather = 0;
+              Object.assign(g, { x, y });
+              put(tank, 450, 1960);
+              put(healer, 450, 2200);
+              put(third, 640, 2120);
+              raidGather();
+              run(4);
+              // Each further from the goblin than the leader, close by; and not on the same spot.
+              return [
+                ...[healer, third].map(u => rdist(u, g) > rdist(tank, g) && rdist(u, tank) < 45),
+                rdist(healer.order, third.order) > 25 && rdist(healer, third) > 15,
+              ];
+            };
+          // The goblin above, to the right, and to the left of the leader.
+          return [stand(450, 1800), stand(620, 1960), stand(280, 1960)];
+        }, stage);
+        eq(
+          r,
+          Array(3).fill([true, true, true]),
+          'behind the leader, wherever the goblin is; apart',
+        );
+      }),
+
+  'nobody goes round a shield while they fall back or are steered; one who shoots does it from afar':
+    () =>
+      withGame({ seed: 'roundabout' }, async game => {
+        const r = await game.evaluate(stage => {
+          eval(stage);
+          const g = foe('goblin_knight', 450, 1900, { guard: Math.PI / 2, spd: 0 });
+          const goes = (beh, how, more = {}) => {
+            put(third, 460, beh === 'melee' ? 1930 : 2030);
+            Object.assign(third, { beh, rw: null, stance: 'engage', cd: 9, hp: 1e6 });
+            Object.assign(third, { retreat: false, manual: false, flank: { g, from: R.t - 0.1 } });
+            Object.assign(third, more);
+            R.lead = how === 'led' ? third : tank;
+            Object.assign(g, { guard: Math.PI / 2, tgt: tank });
+            return roundShield(third, [g], 0.01);
+          };
+          const out = {
+            melee: [
+              goes('melee'),
+              goes('melee', '', { retreat: true }),
+              goes('melee', 'led'),
+              goes('melee', '', { hp: 1e6 * (RAID.retreatAt - 0.05) }),
+            ],
+            ranged: [goes('ranged'), goes('ranged', '', { retreat: true })],
+            tank: goes('tank'),
+          };
+          // The one it is after stays before it: that one the shield follows.
+          g.tgt = third;
+          Object.assign(third, { beh: 'melee', retreat: false });
+          R.lead = tank;
+          out.after = roundShield(third, [g], 0.01);
+          // Behind it, one who shoots keeps their distance and shoots as often as ever.
+          put(tank, 450, 1924, { k: 'hold', x: 450, y: 1924, placed: true });
+          put(healer, 450, 2050, { k: 'hold', x: 450, y: 2050, placed: true });
+          Object.assign(third, { beh: 'ranged', flank: null, cd: 0, hp: 1e6, scd: 1e9 });
+          put(third, 460, 2030);
+          Object.assign(g, { tgt: tank, agi: -1e3, hp: 1e6 });
+          run(8, () => !shielded(g, third));
+          g.hp = 1e6;
+          let least = 1e9;
+          run(5, () => void (least = Math.min(least, rdist(third, g))));
+          out.shoots = [g.hp < 1e6 - 2 * third.atk, least >= RAID.kiteAt - 5];
+          return out;
+        }, stage);
+        eq(r.melee, [true, false, false, false], 'melee: goes; falling back; led; hurt');
+        eq([r.ranged, r.tank], [[true, false], false], 'one who shoots; falling back; the tank');
+        eq(r.after, false, 'nor the one it is after');
+        eq(r.shoots, [true, true], 'behind it: shoots, and from afar');
+      }),
+
+  'a dazed kobold drops its work; the next snare comes 10 seconds later, and never beside another':
+    () =>
+      withGame({ seed: 'work' }, async game => {
+        const r = await game.evaluate(stage => {
+          eval(stage);
+          R.units.forEach((u, i) => {
+            const at = { x: 450 + i * 40, y: 1960 + (i ? 100 : 0) };
+            put(u, at.x, at.y, { k: 'hold', ...at, placed: true });
+          });
+          const g = foe('kobold', 450, 1860, { spd: 0 }),
+            snares = () => R.snares?.length || 0,
+            out = {};
+          run(2, () => g.lay);
+          out.starts = !!g.lay;
+          g.daze = 1;
+          run(1);
+          out.dropped = [g.lay, snares()];
+          // By itself it begins anew once it has come to.
+          run(3, () => snares());
+          out.anew = snares();
+          const from = R.t;
+          // (Moved away from its first one, else it would wait for that to be gone.)
+          Object.assign(g, { x: 510, y: 1870 });
+          run(11, () => snares() > 1);
+          out.next = [snares(), Math.round(R.t - from)];
+          // Free to lay again, but standing right beside one.
+          Object.assign(g, { layAt: 0, lurk: 0, lay: null, x: 510 + TRICK.snare.r, y: 1870 });
+          run(0.5);
+          out.beside = !!g.lay;
+          return out;
+        }, stage);
+        eq([r.starts, r.dropped], [true, [null, 0]], 'at work, then dazed: no snare');
+        eq(
+          [r.anew, r.next],
+          [1, [2, 11]],
+          'one, and one more after 10 seconds and a moment’s work',
+        );
+        eq(r.beside, false, 'not beside another');
+      }),
+
   'an area skill lands where it is aimed, no further than it reaches, and costs nothing on nobody':
     () =>
       withGame({ seed: 'aimed' }, async game => {
