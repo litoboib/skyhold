@@ -112,6 +112,7 @@ import * as m_supportmarks from './supportmarks.js';
 import * as m_restview from './restview.js';
 import * as m_trickmarks from './trickmarks.js';
 import * as m_aimview from './aimview.js';
+import * as m_heldbutton from './heldbutton.js';
 import * as m_gatherview from './gatherview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
@@ -298,6 +299,7 @@ for (const m of [
   m_restview,
   m_trickmarks,
   m_aimview,
+  m_heldbutton,
   m_gatherview,
   m_newest,
   m_onewindow,

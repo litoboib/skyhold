@@ -435,5 +435,7 @@ export const classWhy = (/** @type {string} */ id) =>
     'h:cleanse': t('skill.no.ailing'),
     'd:blink': t('skill.no.room'),
     'd:charge': t('skill.no.way'),
+    'd:pin': t('skill.no.sight'),
+    'd:longshot': t('skill.no.sight'),
     'd:withertouch': t('skill.no.strong'),
   })[id] || '';

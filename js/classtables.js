@@ -69,7 +69,7 @@ export const CLASS_SKILLS = {
     cd: 8,
     pow: 1.6,
     wide: 16,
-    d: 'One arrow through every monster in a straight line.',
+    d: 'One arrow through every monster in a straight line, as far as the first wall.',
   },
   blink: {
     n: 'Blink',
