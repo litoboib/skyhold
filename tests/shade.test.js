@@ -89,56 +89,63 @@ const compare = () => {
   };
 };
 
-module.exports = {
-  'the town looks the same without the shadows that fall out of view': () =>
-    withPage({ seed: 'shade', calm: true, viewport: { width: 844, height: 390 } }, async page => {
-      await newGame(page, 4);
-      await page.evaluate(() => {
-        SET.gfx = 'medium';
-        SET.town = 'walk';
-        draw();
-      });
-      await inStreets(page);
-      // Every model in, however slow the machine (the loading screen does not wait for a late one).
-      if (!process.env.TEST_DIST)
-        await page.waitForFunction(() => !Object.keys(SQ.standIns).length, null, {
-          timeout: 60000,
-        });
-      await page.evaluate(compare);
-      const views = await page.evaluate(() => {
-        cancelAnimationFrame(TW.raf);
-        const turn = document.querySelector('.sqLens button'),
-          out = [];
-        for (const [x, z] of [
-          [0, 11],
-          [-14, 8],
-          [15, -6],
-          [0, -30],
-          [30, 20],
-        ])
-          for (let k = 0; k < 3; k++) {
-            /** @type {HTMLButtonElement} */ (turn).click();
-            sqStand(x, z);
-            for (let i = 0; i < 3; i++) sqFrame(0.2); // (the camera comes along)
-            sqFrame(1);
-            out.push({ at: [x, z, k], ...window.bothWays(SQ.sun, SQ.scene, SQ.cam) });
-          }
-        return out;
-      });
-      for (const v of views) {
-        ok(v.seen > 20, 'a picture was drawn at ' + v.at);
-        // (The single file has no models of trees, lamps or stalls: houses and people only.)
-        if (!process.env.TEST_DIST)
-          ok(v.copies > 20, `${v.copies} trees, lamps and stalls compared`);
-        ok(v.off === 0, `${v.off} differ at ${v.at}: ${v.why}`);
+// low: as a slow phone draws it, with no shadows at all (only what is out of view is left out).
+const same = low => () =>
+  withPage({ seed: 'shade', calm: true, viewport: { width: 844, height: 390 } }, async page => {
+    await newGame(page, 4);
+    await page.evaluate(low => {
+      if (low) {
+        UI.gfxDown = 2;
+        gfxApply();
       }
-      // Never more work than before in any view, and much less in all. (In the single file only
-      // people out of view are left to save on, a tenth or less: how much hangs on where they walk.)
-      for (const v of views) ok(v.now <= v.all, `${v.now} triangles, not ${v.all}, at ${v.at}`);
-      const sum = k => views.reduce((n, v) => n + v[k], 0);
-      ok(
-        sum('now') < sum('all') * (process.env.TEST_DIST ? 1 : 0.6),
-        `${sum('now')} triangles of ${sum('all')}: little saved`,
-      );
-    }),
+      SET.gfx = 'medium';
+      SET.town = 'walk';
+      draw();
+    }, low);
+    await inStreets(page);
+    // Every model in, however slow the machine (the loading screen does not wait for a late one).
+    if (!process.env.TEST_DIST)
+      await page.waitForFunction(() => !Object.keys(SQ.standIns).length, null, {
+        timeout: 60000,
+      });
+    await page.evaluate(compare);
+    const views = await page.evaluate(() => {
+      cancelAnimationFrame(TW.raf);
+      const turn = document.querySelector('.sqLens button'),
+        out = [];
+      for (const [x, z] of [
+        [0, 11],
+        [-14, 8],
+        [15, -6],
+        [0, -30],
+        [30, 20],
+      ])
+        for (let k = 0; k < 3; k++) {
+          /** @type {HTMLButtonElement} */ (turn).click();
+          sqStand(x, z);
+          for (let i = 0; i < 3; i++) sqFrame(0.2); // (the camera comes along)
+          sqFrame(1);
+          out.push({ at: [x, z, k], ...window.bothWays(SQ.sun, SQ.scene, SQ.cam) });
+        }
+      return out;
+    });
+    for (const v of views) {
+      ok(v.seen > 20, 'a picture was drawn at ' + v.at);
+      // (The single file has no models of trees, lamps or stalls: houses and people only.)
+      if (!process.env.TEST_DIST) ok(v.copies > 20, `${v.copies} trees, lamps and stalls compared`);
+      ok(v.off === 0, `${v.off} differ at ${v.at}: ${v.why}`);
+    }
+    // Never more work than before in any view, and much less in all. (In the single file only
+    // people out of view are left to save on, a tenth or less: how much hangs on where they walk.)
+    for (const v of views) ok(v.now <= v.all, `${v.now} triangles, not ${v.all}, at ${v.at}`);
+    const sum = k => views.reduce((n, v) => n + v[k], 0);
+    ok(
+      sum('now') < sum('all') * (process.env.TEST_DIST ? 1 : 0.6),
+      `${sum('now')} triangles of ${sum('all')}: little saved`,
+    );
+  });
+
+module.exports = {
+  'the town looks the same without the shadows that fall out of view': same(false),
+  'the town looks the same on a slow phone without what is out of view': same(true),
 };
