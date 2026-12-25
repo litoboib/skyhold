@@ -476,3 +476,40 @@ find twice running. What is left:
   stop" and "carry it" nearly every time, and they are 16 of the 20 questions. More kinds of finds
   (section 3) would help more than any change of numbers.
 - **From town it is light:** one tap to open and one to answer, about every quarter of an hour.
+
+## 9. Three more finds to choose from (drawn, not built)
+
+![Three more finds, in town and in the field](../looks/morefinds.jpg)
+
+Today two of every three questions of a new town's party are a crystal vein or a strongbox, and the
+answer is nearly always the same. These three are from section 3, fitted to the game as it is now. The best
+answer to each **changes with the state of the party**. All three use the card that is there, and none
+needs new 3D art. The amounts are first guesses, to be measured before you see them in the game.
+
+**1. The hungry traveler.** _Share a day's food, or keep it?_ Sharing pays 75 crystals. The first time costs
+little: with 7 days of food they go hungry for the last half day, and live. A second time, or for a
+party that packed less, someone may starve. The card must then say "Dangerous", and to which day the food
+lasts. Size: small.
+
+**2. The standing stone.** _Leave 50 crystals, or keep them?_ Everyone hits 10% harder until dawn. It never
+heals. A strong party has no need of it. A weak one far out, with the night ahead, does. It is the only
+find where you spend something to be safer. Size: small.
+
+**3. The bank of thick mist.** _Straight through, or round it?_ 60 crystals lie behind it. Through is quick, but
+they see little and hunters come twice as often. Round is safe and takes 2 hours of the trip. Hurt or tired,
+go round. Fresh, go through. Size: medium, as what the party sees must shrink while they are in it.
+
+**What stays the same:** they ask as often as today. The new kinds take the place of some veins and
+strongboxes. What they pay is taken off what monsters carry, so a trip brings about what it does now.
+
+**My advice:** all three, the traveler and the stone first. The broken bridge of section 3 is left out, as it
+needs a ravine and a bridge modelled: before that comes the art and speed check you asked to be reminded of.
+
+### Decisions for you
+
+1. Which ones? **All three** / 1 and 2 only / other
+2. May a party starve because you shared its food? **Yes, with "Dangerous" on the card** / no: they only
+   ask while there is enough
+3. The stone's gift: **hits harder until dawn** / takes less damage until dawn
+
+The pictures are in `docs/looks/morefinds/`, ready to go into `js/findart.js`.
