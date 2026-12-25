@@ -22,7 +22,8 @@ const args = process.argv.slice(2),
 // potions: plain, with five Regular healing potions between them.
 const KITS = ['plain', 'new', 'potions'];
 const { openGame } = require(path.join(GAME, 'tests/rules/lib')),
-  { battle } = require(path.join(GAME, 'scripts/balanceplayer'));
+  /** @type {{ battle: Function, person?: Function }} */
+  { battle, person } = require(path.join(GAME, 'scripts/balanceplayer'));
 // The battle without a page round it, saying too how much health was left and who fell.
 const fight = `(arg => {
   const byId = () => ({}), UI = {};
@@ -86,6 +87,7 @@ const only = opt('only', ''),
       const { row, i, n } = job,
         game = await openGame({ seed: 'party' + i }),
         out = [];
+      if (person) await game.evaluate(person);
       for (let k = 0; k < n; k++) {
         await game.evaluate(setOut, [row.who, row.star, row.kit, k ? '' : opt('set', '')]);
         out.push(await game.evaluate(`arg => (${fight})(arg)`, [1, 'person']));

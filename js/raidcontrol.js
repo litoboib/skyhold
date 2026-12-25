@@ -11,12 +11,13 @@ import { potionHtml, potionSig } from './potionwheel.js';
 import { itemPic } from './itemart.js';
 import { isPotion } from './potions.js';
 import { raidHud } from './raidscreen.js';
-import { raidAlive, raidNearestGob, raidToast } from './raidfight.js';
+import { raidAggro, raidAlive, raidNearestGob, raidToast } from './raidfight.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { dangerMark, slamMarks } from './hitfx.js';
 import { fuseRing } from './castmarks.js';
 import { drawTricks } from './trickmarks.js';
-import { aimMark } from './aimview.js';
+import { inArea } from './aim.js';
+import { aimMark, taken } from './aimview.js';
 import { gatherMark } from './gatherview.js';
 import { laidMarks } from './supportmarks.js';
 import { castingNear } from './raidcasts.js';
@@ -45,7 +46,7 @@ export function raidDrawRings(x) {
   if (!u) return;
   const pv = R.pv && R.pv.u === u ? R.pv.ring : null,
     g = pv || (u === R.sel ? raidBaseRing(u) : null);
-  if (!g || !g.r) return;
+  if (!g || (!g.r && !g.look)) return;
   x.fillStyle = rgba(g.col, pv ? 0.12 : 0.05);
   x.strokeStyle = rgba(g.col, pv ? 0.9 : 0.35);
   x.lineWidth = pv ? 2.5 : 1.5;
@@ -62,12 +63,8 @@ export function raidDrawRings(x) {
   x.fill();
   x.stroke();
   x.setLineDash([]);
-  if (pv && pv.area && !aimMark(x, u)) {
-    const t = raidNearestGob(
-      u,
-      R.gobs.filter(o => !o.dead),
-      g.r,
-    );
+  if (pv && !aimMark(x, u) && pv.area) {
+    const t = raidNearestGob(u, raidAggro(), g.r);
     if (t) {
       x.strokeStyle = rgba(g.col, 0.9);
       x.fillStyle = rgba(g.col, 0.18);
@@ -77,6 +74,7 @@ export function raidDrawRings(x) {
       x.fill();
       x.stroke();
       x.setLineDash([]);
+      if (pv.spot) taken(x, inArea(t, pv.area));
     }
   }
 }
@@ -238,12 +236,19 @@ export function raidSelHud() {
     if (!b) return;
     const w = a.wait();
     b.classList.toggle('now', !!caster && !!a.breaks && raidCantCast(u, a) === '');
-    b.classList.toggle('off', w > 0.05 || u.mp < a.mp || !!u.cast);
+    const dry = w <= 0.05 && u.mp < a.mp;
+    // (Idle: nothing for it to do, as with no fallen monster to raise. Ripe: a weak one to finish.)
+    b.classList.toggle('off', w > 0.05 || dry || !!u.cast || !!a.ring?.idle?.());
+    b.classList.toggle('dry', dry);
+    b.classList.toggle('ripe', !!a.ring?.ripe?.() && raidCantCast(u, a) === '');
     // The dark part shrinks as the ability comes back (a sweep round a bubble).
     /** @type {HTMLElement} */ (b.querySelector('.rcd')).style.setProperty(
       '--cd',
       (w > 0.05 ? Math.min(100, (100 * w) / a.cd) : 0) + '%',
     );
-    raidSay(/** @type {HTMLElement} */ (b.querySelector('em')), w > 0.05 ? w.toFixed(1) + 's' : '');
+    raidSay(
+      /** @type {HTMLElement} */ (b.querySelector('em')),
+      w > 0.05 ? w.toFixed(1) + 's' : dry ? t('raid.needs', { n: a.mp }) : '',
+    );
   });
 }
