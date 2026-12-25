@@ -112,6 +112,10 @@ module.exports = {
     withPage({ seed: 'many' }, async page => {
       await newGame(page, 1);
       await page.evaluate(() => {
+        // (The town's clock stands still. An hour of the game lasts 150 seconds, and when one has
+        // passed the page is drawn anew, as it should be: a slow machine takes long enough over
+        // these pictures to meet one, and the cards the test holds would be gone.)
+        clockHeld(() => true);
         SET.town = 'map';
         const c = S.bench[0] || S.champs[1];
         for (let i = 0; i < 9; i++)
