@@ -90,6 +90,7 @@ npm test             # all tests: the rules, then the browser (minutes); npm tes
 npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
 npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
+npm run trips        # whole trips into the Mist by the rules alone: who comes home, with what
 npm run balance:mist # seeded report of single fights in the Mist; --save to update scripts/balancemist.json
 npm run soak         # the game plays itself for 120 days (fighting level 1), checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)

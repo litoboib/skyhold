@@ -8,13 +8,14 @@ import { S, save } from './core.js';
 import { UI, byId, qs } from './dom.js';
 import { TRIP } from './dungeons.js';
 import { RESI } from './life.js';
-import { contractView } from './contracts.js';
 import { loadInfo } from './pack.js';
 import { exhausted } from './camping.js';
 import { mistStatus } from './mist.js';
 import { trip, tripLook, watching } from './trip.js';
 import { portrait } from './hero.js';
 import { R } from './raid.js';
+import { within } from './finds.js';
+import { farNow, farTap, findsDraw, openFind } from './findsview.js';
 
 const esc = x =>
   String(x ?? '')
@@ -27,7 +28,8 @@ const chip = document.createElement('button');
 chip.id = 'tripchip';
 chip.type = 'button';
 chip.hidden = true;
-chip.onclick = () => openTrip();
+// (Lit while the party asks something: then it opens their question.)
+chip.onclick = () => openFind() || openTrip();
 document.body.appendChild(chip);
 
 const hurt = r => r.units.some(u => !u.dead && u.hp / u.max < 0.4),
@@ -38,8 +40,11 @@ function chipDraw() {
   if (!r || chip.hidden) return;
   const m = mistStatus(r),
     alarm = hungry(r) ? t('trip.chipHungry') : hurt(r) ? t('trip.chipHurt') : '',
-    html = `<b>🌀 ${t('trip.chip', { day: m.day })}</b><small>${m.left}${alarm ? ' ⚠️' : ''}</small>`;
+    html = r.mist.ask
+      ? `<b>${t('trip.chipAsk')}</b>`
+      : `<b>🌀 ${t('trip.chip', { day: m.day })}</b><small>${m.left}${alarm ? ' ⚠️' : ''}</small>`;
   chip.classList.toggle('alarm', !!alarm);
+  chip.classList.toggle('asks', !!r.mist.ask);
   if (chip.dataset.html === html) return;
   chip.dataset.html = html;
   chip.innerHTML = html;
@@ -69,13 +74,11 @@ const haul = x =>
 function jobHtml(r) {
   const c = r.mist.contract;
   if (!c) return '';
-  // (Found by the party, or by the player leading it there.)
-  const found = c.seen || !!contractView(r)?.choices.length,
-    how = c.done
-      ? t('trip.jobDone')
-      : c.hold
-        ? t('job.hold', { n: Math.ceil(c.hold) })
-        : t(found ? 'trip.jobChoice' : 'trip.jobOpen');
+  const how = c.done
+    ? t('trip.jobDone')
+    : c.hold
+      ? t('job.hold', { n: Math.ceil(c.hold) })
+      : t(!within(r, c) ? 'trip.jobFar' : c.seen ? 'trip.jobChoice' : 'trip.jobOpen');
   return `<p><b>${t('trip.job')} · ${c.title}</b> ${how}</p>`;
 }
 function pageHtml(r) {
@@ -89,12 +92,12 @@ function pageHtml(r) {
           days: m.foodDays,
         })
       : t('trip.foodLeftNone');
-  return `<div class="tcol"><p class="tnow"><b>${doing}</b> · ${t(m.night ? 'trip.nightTime' : 'trip.dayTime')}${m.sleepUntil ? `<small>${t('trip.asleep', { n: TRIP.sleepSpeed })}</small>` : ''}</p>
+  return `<div class="tcol"><p class="tnow"><b>${doing}</b> · ${t(m.night ? 'trip.nightTime' : 'trip.dayTime')}${m.sleepUntil ? `<small>${t('trip.asleep', { n: TRIP.sleepSpeed })}</small>` : ''}</p>${m.ask ? `<button type="button" class="asknow" data-trip="ask">${t('trip.chipAsk')} · ${t('find.answer')}</button>` : ''}
     <ul class="twho">${r.units.map(whoHtml).join('')}</ul></div>
   <div class="tcol"><p class="${m.foodDays ? '' : 'bad'}"><b>${t('trip.food')}</b> 🍞 ${food}</p>
     <p class="${exhausted(m) ? 'bad' : ''}"><b>${t('trip.fatigue')}</b> ${Math.floor(m.fatigue || 0)}% · <b>${t('trip.kits')}</b> ${m.kits || 0}${m.lantern ? ' ' + t('trip.lit') : ''}</p>
     <p><b>${t('trip.carry')}</b> ◆&nbsp;${m.crystals} · ${haul(m)} · ⚔&nbsp;${m.gear.length}<br><b>${t('trip.load')}</b> ${load.weight} / ${load.capacity}</p>
-    ${jobHtml(r)}
+    ${jobHtml(r)}${m.short ? '' : `<p><b>${t('far.label')}</b></p>${farNow(r)}`}
     <p><b>${t('trip.log')}</b></p><ol>${
       (m.log || [])
         .map(
@@ -167,11 +170,13 @@ function closed() {
   chipDraw();
 }
 dlg.addEventListener('click', e => {
+  if (farTap(e)) return pageDraw();
   const b = /** @type {Element} */ (e.target).closest('[data-trip]');
   if (!(b instanceof HTMLElement)) return;
   closed();
   dlg.close();
   if (b.dataset.trip === 'look') tripLook();
+  if (b.dataset.trip === 'ask') openFind();
 });
 // (The browser tells of a closed dialog a moment later: it may be open again by then.)
 dlg.addEventListener('close', () => {
@@ -191,9 +196,11 @@ function pageDraw() {
 const refresh = () => {
   chipDraw();
   pageDraw();
+  findsDraw();
   openReport();
 };
 on('trip:home', refresh);
+on('trip:answered', chipDraw);
 on('redraw', refresh);
 on('raid:open', () => {
   // (A report the town's defense interrupts has not been read: it comes back after the battle.)
