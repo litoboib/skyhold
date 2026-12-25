@@ -3,7 +3,6 @@ import { lootDraw } from './loot.js';
 import { contractTarget, contractBeacon } from './contractmarker.js';
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
-// ---------- every frame ----------
 import { nearMark } from './nearby.js';
 import { have } from './core.js';
 import { T3S, byId, ctx2d, fitCanvas } from './dom.js';
@@ -11,31 +10,24 @@ import { monLook } from './combat.js';
 import { R, rclamp, rdist } from './raid.js';
 import { raidAlive } from './raidfight.js';
 import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
-import { raidUnitMarks } from './raiddraw.js';
+import { raidUnitMarks } from './raidunitmarks.js';
 import { DCELL, delveSeen } from './delve.js';
 import { districtBanner, fxDraw, fxJolt, fxTick } from './fx.js';
-import {
-  boltMark,
-  buffMotes,
-  selfHealGlow,
-  clawMark,
-  dustPuff,
-  fallMarks,
-  hitGlints,
-  hitNumbers,
-  ringMark,
-  slashMark,
-  woundMarks,
-} from './hitfx.js';
+import { boltMark, clawMark, dustPuff, hitGlints, slashMark } from './hitfx.js';
+import { buffMotes, selfHealGlow, woundMarks } from './woundmarks.js';
+import { fallMarks, ringMark } from './groundmarks.js';
+import { hitNumbers } from './hitnumbers.js';
 import { bossBar, crowded, trickMarks, urgent } from './castmarks.js';
 import { underfoot } from './classskillsfx.js';
 import { bannersUp, supportMarks } from './supportmarks.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
-import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
+import { T3, t3Verify } from './town3d.js';
+import { camAim, camBody, camSouth, t3Fit } from './town3dcam.js';
 import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures, d3Places } from './delve3dfig.js';
 import { d3Adorn } from './delve3dpaint.js';
+import { battleShaders } from './battleshaders.js';
 
 export function d3Draw() {
   have(T3);
@@ -172,13 +164,7 @@ export function d3Draw() {
   // heal's glow or a ring on the ground).
   if (!view.warm) {
     view.warm = true;
-    // (See-through, as one hidden, a clone or one of the risen is, a champion takes another.)
-    const mats = R.units.flatMap(u => view.figs.get(u)?.mats || []),
-      clear = mats.map(m => m.transparent);
-    mats.forEach(m => (m.transparent = true));
-    T3.ren.compile(view.scene, view.cam);
-    mats.forEach((m, i) => (m.transparent = clear[i]));
-    T3.ren.compile(view.scene, view.cam);
+    battleShaders(view);
   }
   const spare = view.shaded || !T3.ren.shadowMap.enabled ? null : shadowKinds(view.scene);
   view.shaded = true;

@@ -5,6 +5,7 @@
 // of each view, so players know it is there.
 import { keyScene, raidNudge, stickMarch, stickWalk } from './keys.js';
 import { R } from './raid.js';
+import { raidWheelUnit } from './raidcontrol.js';
 
 const STICK = {
   start: 12, // pixels a thumb slides before the stick takes over (less is a tap)
@@ -147,13 +148,21 @@ function end(/** @type {PointerEvent} */ e) {
 // what can be tapped in these views counts as one too. (Where the browser does send a click as well, it
 // is dropped.)
 const BESIDE =
-  ':is(#raid, #townwalk, #inside) button:not(:disabled), #raid [data-ru], #rinfo, #raid .rwrap > canvas';
-/** @typedef {{ on: Element | null, x: number, y: number, t: number, moved: boolean, many: boolean }} Finger */
+  ':is(#raid, #townwalk, #inside, #finddlg.field) button:not(:disabled), #findagain, #raid [data-ru], #rinfo, #raid .rwrap > canvas';
+/** @typedef {{ on: Element | null, by: any, x: number, y: number, t: number, moved: boolean, many: boolean }} Finger */
 /** @type {Map<number, Finger>} */
 const fingers = new Map();
 let made = { at: -1e9, on: /** @type {Element | null} */ (null) };
 const tapped = (/** @type {EventTarget | null} */ on) =>
   on instanceof Element ? on.closest(BESIDE) : null;
+// The same button drawn anew under the finger (a potion drunk with the other hand draws the whole wheel
+// again), still of the champion it was pressed for.
+const anew = (/** @type {Element} */ b, /** @type {Element | null} */ now, /** @type {any} */ by) =>
+  !b.isConnected &&
+  !!now?.closest('#rwheel') &&
+  raidWheelUnit() === by &&
+  JSON.stringify({ .../** @type {HTMLElement} */ (now).dataset }) ===
+    JSON.stringify({ .../** @type {HTMLElement} */ (b).dataset });
 const onMap = (/** @type {Element | null} */ on) => on instanceof HTMLCanvasElement;
 document.addEventListener(
   'pointerdown',
@@ -170,7 +179,7 @@ document.addEventListener(
       f.many = true;
       if (onMap(on) && onMap(f.on) && !held?.on) f.moved = moved = true;
     }
-    fingers.set(e.pointerId, { on, x, y, t, moved, many });
+    fingers.set(e.pointerId, { on, by: raidWheelUnit(), x, y, t, moved, many });
     if (made.on === tapped(e.target)) made.on = null;
   },
   true,
@@ -197,12 +206,14 @@ document.addEventListener(
   true,
 );
 document.addEventListener('pointerup', e => {
-  const f = lifted,
-    b = f?.on;
+  const f = lifted;
+  let b = f?.on;
   // (A thumb rolls as it presses a button; on the map, a finger that moved was dragging it.)
   if (!f || !b || !f.many || (f.moved && onMap(b))) return;
   const { clientX, clientY } = e;
-  if (tapped(document.elementFromPoint(clientX, clientY)) !== b) return;
+  const now = tapped(document.elementFromPoint(clientX, clientY));
+  if (now && anew(b, now, f.by)) b = now;
+  if (now !== b) return;
   made = { at: e.timeStamp, on: b };
   // (How long this finger was down, not another: a long press on a skill only shows its reach.)
   if (R && b.closest('#rwheel')) R.press = { t: f.t, up: e.timeStamp, mouse: false };

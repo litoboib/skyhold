@@ -7,7 +7,7 @@ import { worldNow } from './clock.js';
 import { dayId } from './hold.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { at, ROWS } from './stonebridge.js';
-import { t3Free } from './town3d.js';
+import { t3Free } from './town3dfree.js';
 
 const WORKS = { sig: '', mesh: /** @type {any} */ (null) };
 const sigNow = () => {

@@ -55,10 +55,6 @@ jobs:
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright && npx playwright install --with-deps --only-shell chromium
       - run: npm run ${{ matrix.game == 'built' && 'test:dist' || 'test' }}
-      # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
-      # (On one machine only. It plays in the browser.)
-      - run: npm run balance -- --check
-        if: matrix.game == 'source' && matrix.part == 1
       # When a picture check fails, the new pictures can be downloaded from the run's page.
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -66,13 +62,29 @@ jobs:
           name: new-pictures-${{ matrix.game }}-${{ matrix.part }}
           path: tests/pictures/*.new.png
           if-no-files-found: ignore
+  # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
+  # (It plays in the browser for some minutes: on a machine of its own, so no share of the tests
+  # waits for it.)
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and Chromium
+        run: npm i --no-save playwright && npx playwright install --with-deps --only-shell chromium
+      - run: npm run balance -- --check
   # The two results to look for before a merge. They always run: a skipped one could pass for good.
   check:
-    needs: [code, tests]
+    needs: [code, tests, balance]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.code.result }} ${{ needs.tests.result }}" = "success success"
+      - run: test "${{ needs.code.result }} ${{ needs.tests.result }} ${{ needs.balance.result }}" = "success success success"
   built:
     needs: tests
     if: always()
