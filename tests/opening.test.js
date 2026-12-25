@@ -1,7 +1,7 @@
 // The opening on screen (js/openingview.js, js/openingstreetview.js, js/openingstage.js): every step
 // fits the smallest phone, waits where the player left it, and leads into the first dungeon. Its
 // rules are in tests/rules/opening.test.js.
-const { withPage, reloadWith, started, wait3d, ok, eq } = require('./lib');
+const { withPage, newGame, reloadWith, started, wait3d, ok, eq } = require('./lib');
 
 const SMALL = { width: 640, height: 360 },
   LARGE = { width: 844, height: 390 },
@@ -66,6 +66,32 @@ const play = (page, until = '') =>
 const leave = page => page.waitForFunction(() => !R);
 
 module.exports = {
+  'the way home from the goblin town is in sight on the smallest phone, at the largest text': () =>
+    withPage(
+      { viewport: { width: 640, height: 360 }, touch: true, seed: 'way home' },
+      async page => {
+        await newGame(page, 2);
+        await page.evaluate(() => {
+          SET.ts = 1.3;
+          applyTextSize();
+          startDungeon(1);
+          R.won = true;
+          raidFinish(true);
+        });
+        await page.waitForSelector('#rdone');
+        const r = await page.evaluate(() => {
+          const b = byId('rdone'),
+            r = b.getBoundingClientRect();
+          byId('rres').querySelector('p').textContent += ' And more.'.repeat(60);
+          const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2),
+            now = b.getBoundingClientRect();
+          return [b.contains(at), now.bottom <= innerHeight, now.top >= 0];
+        });
+        eq(r, [true, true, true], 'the button, without scrolling');
+        await page.tap('#rdone');
+        await page.waitForFunction(() => !R);
+      },
+    ),
   'a new game leads from the bells to the goblin town, fitting the smallest phone at the largest text':
     () =>
       withPage(flat(), async page => {

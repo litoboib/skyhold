@@ -238,4 +238,59 @@ module.exports = {
         ok(forge[0][1] > bare[1] && forge[0][0] === bare[0], 'a forge gives attack');
         eq([barracks[1], forge[1]], [bare, bare], 'wrecked, they give nothing');
       }),
+
+  'what is said of a champion’s day: guard, chef, jail, the Mist, a job or free time; and who may work':
+    () =>
+      withGame({ seed: 'whatjob' }, async game => {
+        await game.found(7);
+        const r = await game.evaluate(() => {
+          const [chef, guard, held, hand, free] = S.bench,
+            says = c => jobTxt(c);
+          S.lodge.chefs = [chef.name];
+          S.plots[0] = { k: 'farm', l: 1, hp: 100, w: [hand.name] };
+          S.def = { ...S.def, guards: [{ n: guard.name, pat: 1 }] };
+          held.jail = { at: worldNow() + 36e5, debt: 5 };
+          const at = {
+              chef: says(chef),
+              patrol: says(guard),
+              hand: says(hand),
+              free: says(free),
+              held: says(held),
+            },
+            watch = ((S.def.guards[0].pat = 0), says(guard)),
+            spare = [jobNote(free), jobNote(S.champs[0])];
+          free.restUntil = worldNow() + 36e5;
+          spare.push(jobNote(free) === t('trip.resting', { left: restLeft(free) }));
+          delete free.restUntil;
+          fight(1, {});
+          return {
+            at,
+            watch,
+            spare,
+            out: says(S.champs[0]),
+            want: {
+              chef: t('work.chef'),
+              patrol: t('work.guardPatrol'),
+              hand: t('work.at', { job: JOB.farm.t, place: BLD.farm.n.toLowerCase() }),
+              free: t('work.free', { what: leisureTxt(free) }),
+              held: t('lodge.at.jail'),
+            },
+            words: [t('work.guardWatch'), t('work.inParty'), t('trip.away')],
+          };
+        });
+        eq(r.at, r.want, 'at home');
+        eq([r.watch, r.spare, r.out], [r.words[0], ['', r.words[1], true], r.words[2]], 'the rest');
+      }),
+
+  'the Magic Tower waits for its dungeon level, and nothing else does': () =>
+    withGame({ seed: 'tower' }, async game => {
+      const r = await game.evaluate(() => {
+        const shut = n => {
+          S.unlocked = n;
+          return Object.keys(BLD).filter(bldLocked);
+        };
+        return [shut(TOWER.unlock - 1), shut(TOWER.unlock), bldLocked('farm')];
+      });
+      eq(r, [['tower'], [], ''], 'what cannot be built yet: before, and at that level');
+    }),
 };

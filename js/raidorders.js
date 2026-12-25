@@ -36,7 +36,7 @@ import { raidWind, windOf } from './selfheal.js';
 import { bashOnArrival, castsAlone, raidBash, runToBash } from './raidcasts.js';
 import { roundShield } from './goblintricks.js';
 import { angle } from './fightkit.js';
-import { aimRing, castAt } from './aim.js';
+import { aimRing, castAt, inArea } from './aim.js';
 import { classRing, classWhy } from './classskills.js';
 import { dSnap, delveShown } from './delve.js';
 // A healer's long heal: keeps casting, or is interrupted by a monster in reach.
@@ -124,15 +124,9 @@ export function raidUseItem(u, i) {
   if (k.heal && u.hp >= u.max) return t('raid.fullHp', { name: u.name });
   if (k.mana && u.mp >= u.mmax) return t('raid.fullMp', { name: u.name });
   if (k.bomb) {
-    const g = raidNearestGob(
-      u,
-      R.gobs.filter(o => !o.dead),
-      RAID.shootRange,
-    );
+    const g = raidNearestGob(u, inArea(u, RAID.shootRange));
     if (!g) return t('raid.noMonster');
-    R.gobs
-      .filter(o => !o.dead && rdist(o, g) < k.range)
-      .forEach(o => raidHurtGob(o, u.atk * k.bomb * RAID.heroDmg, u, 'crit'));
+    inArea(g, k.range).forEach(o => raidHurtGob(o, u.atk * k.bomb * RAID.heroDmg, u, 'crit'));
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.25, col: '#ff7b22' });
     R.fx.push({ k: 'ring', x: g.x, y: g.y, r: k.range, t: 0.5, col: '#ff7b22' });
   }

@@ -415,7 +415,8 @@ export function raidStrike(u, g) {
     if (lands) raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
     if (lands && u.c.cls === 'Mage')
       R.gobs.forEach(o => {
-        if (o !== g && !o.dead && rdist(o, g) < RAID.splash.r)
+        // (Not one of a wave that has not come yet.)
+        if (o !== g && !o.dead && !(R.t < o.spawnAt) && rdist(o, g) < RAID.splash.r)
           raidHurtGob(o, hit(RAID.splash.pow), u, '');
       });
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.22, col: RCOL[u.c.role] });
@@ -709,7 +710,10 @@ export function raidStep(dt) {
       } else {
         const px = lead.x + away.x * want - away.y * side,
           py = lead.y + away.y * want + away.x * side;
-        if (rdist(u, { x: px, y: py }) > 12) raidMoveTo(u, px, py, u.spd, dt);
+        // (Without a tank the first of the party is the one the others gather round, and "so far
+        // behind the leader" is behind themselves: they would back away without end.)
+        const placed = RAID.firstStands && u === lead && nd >= want;
+        if (!placed && rdist(u, { x: px, y: py }) > 12) raidMoveTo(u, px, py, u.spd, dt);
         u.state = 'back';
       }
       if (u.beh === 'healer') {
