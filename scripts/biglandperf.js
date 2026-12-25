@@ -110,8 +110,11 @@ async function walk(page, land, gfx, seed) {
             real = n % 20 === 0;
           if (!real) gl.enable(gl.RASTERIZER_DISCARD);
           const a = performance.now();
+          // (as the battle's own loop does: a save has a turn of its own, after the picture)
+          picture.on = true;
           raidStep(1 / 30);
-          const mid = performance.now();
+          const owed = saveOwed(),
+            mid = performance.now();
           if (n++ % 3 === 0) raidHud();
           d3Draw();
           const b = performance.now();
@@ -129,6 +132,7 @@ async function walk(page, land, gfx, seed) {
           }
           if (real) P.finish();
           P.work.push(b - a);
+          if (owed) save();
           if (real) P.soft.push(performance.now() - b);
           gl.disable(gl.RASTERIZER_DISCARD);
           P.calls = Math.max(P.calls, T3.ren.info.render.calls);

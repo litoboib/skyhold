@@ -109,7 +109,13 @@ module.exports = {
     land('walk', async game => {
       const r = await game.evaluate(() => {
         const r = startBigLand(1),
-          all = r.gobs.length + [...r.map.land.asleep.values()].flat().length;
+          { asleep, hidden } = r.map.land,
+          // (a thief may get away, and a stag that is hurt)
+          here = () =>
+            [...r.gobs, ...[asleep, hidden].flatMap(m => [...m.values()].flat())].filter(
+              g => !g.thief && !g.elite,
+            ).length,
+          all = here();
         for (const u of r.units) Object.assign(u, { hp: 1e7, max: 1e7, atk: 1e5 });
         const goal = r.map.camps.find(k => k.boss);
         let most = 0,
@@ -122,10 +128,7 @@ module.exports = {
           raidStep(0.05);
           walled += r.gobs.filter(g => !g.dead && !dWalk(g.x, g.y)).length;
           most = Math.max(most, r.gobs.length);
-          lost = Math.max(
-            lost,
-            Math.abs(all - r.gobs.length - [...r.map.land.asleep.values()].flat().length),
-          );
+          lost = Math.max(lost, Math.abs(all - here()));
         }
         return { there: rdist(r.lead, goal), most, all, lost, walled, secs: i * 0.05 };
       });
@@ -210,10 +213,17 @@ module.exports = {
             night,
           );
         go('shrine', 40, ({ r }) => (out.shown = r.fog.seen.filter(Boolean).length));
-        go('chant', 100, ({ r, run }) => {
+        go('chant', 40, ({ r, run, all }) => {
           for (const g of r.gobs) g.hp = g.max = 1e7;
-          run(8);
-          out.sung = r.sung || 0;
+          // Within reach of others, whom it makes hit harder.
+          out.sung = 0;
+          for (let i = 0; i < 80; i++) {
+            run(0.1);
+            out.sung = Math.max(
+              out.sung,
+              all().filter(g => g.k !== 'goblin_shaman' && g.fury > 0).length,
+            );
+          }
         });
         go('cart', 120, ({ r, run, all }) => {
           for (const g of r.gobs) g.hp = g.max = 1e7;

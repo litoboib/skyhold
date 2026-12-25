@@ -12,6 +12,7 @@ import { R, raidRng, rdist } from './raid.js';
 import { DCELL, delveSeen, delveTap } from './delve.js';
 import { T3, camDist, camSouth, CAM3 } from './town3d.js';
 import { D3, LAND3D, d3Fogged, d3Tex } from './delve3d.js';
+import { d3MakeFig } from './delve3dfig.js';
 import { K, LAND, landPiece } from './bigland.js';
 import { startBigLand } from './biglandway.js';
 
@@ -619,6 +620,15 @@ function build() {
     CAM3.back = 1; // (every other view keeps the game's own)
   };
   view.land = { step, fog, marks, free, stats };
+  // Most of the land's monsters sleep or hide, unknown to js/delve3dfig.js, which has one of each kind
+  // ready before the first picture. So one of each kind of these stands by here, never shown.
+  const kindOf = (/** @type {any} */ g) => [g.family, g.k, !!g.boss].join(),
+    known = new Set(R.gobs.map(kindOf));
+  for (const g of [...m.land.asleep.values(), ...m.land.hidden.values()].flat()) {
+    if (known.has(kindOf(g))) continue;
+    known.add(kindOf(g));
+    d3MakeFig(g, true).g.visible = false;
+  }
 }
 
 // ---------- the map ----------

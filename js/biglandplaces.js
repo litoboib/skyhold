@@ -58,8 +58,8 @@ const CAST = {
     ['goblin_archer', 0, -80],
   ],
   chant: [
-    ['goblin_shaman', -32, -110],
-    ['goblin_shaman', 32, -110],
+    ['goblin_shaman', -32, -75],
+    ['goblin_shaman', 32, -75],
     ['goblin_knight', 0, 55],
     ['goblin', -50, 62],
     ['goblin', 50, 62],
