@@ -926,7 +926,7 @@ export const TEXT = {
     'Hold to aim, let go to slash every monster in front. They turn on the tank.',
   'raid.ab.bash': 'Shield Bash',
   'raid.ab.bashNote':
-    'Strikes one monster, breaks its cast and dazes it for a moment. Bosses are not dazed.',
+    'Strikes one monster, breaks its cast, dazes it for a moment and angers it. Bosses are not dazed.',
   'raid.broken': 'Broken!',
   'raid.blocked': 'Blocked',
   'raid.held.tag': 'Snared!',
@@ -937,7 +937,8 @@ export const TEXT = {
   'raid.aim.none': 'Nothing there to hit',
   'raid.aim.self': '{skill} aims itself: just tap it',
   'raid.snared': 'Held',
-  'raid.ab.wallNote': 'Halves damage taken for 5 seconds.',
+  'raid.ab.wallNote':
+    'Halves damage taken for 5 seconds. Monsters nearby grow angrier at the tank.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
   'raid.teach.chantKill': 'A shaman chants! Kill it before it is done',
