@@ -6,7 +6,8 @@ import { have } from './core.js';
 import { lookIndex } from './atelier.js';
 import { FALL } from './fx.js';
 import { SET } from './settings.js';
-import { T3, gfxAuto } from './town3d.js';
+import { T3 } from './town3d.js';
+import { gfxAuto } from './town3dgfx.js';
 import { tfxOn } from './townfx.js';
 
 // ---------- paint ----------

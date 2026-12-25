@@ -81,9 +81,9 @@ export const UI = {
   twBack: false,
   // A promotion waiting for a second tap, and the last promotion's message.
   promoMsg: '',
-  // When the player last touched the screen (the battery saver in js/town3d.js).
+  // When the player last touched the screen (the battery saver in js/town3dgfx.js).
   gfxTouched: performance.now(),
-  // Auto graphics: steps down taken this visit because frames came too slowly (js/town3d.js),
+  // Auto graphics: steps down taken this visit because frames came too slowly (js/town3dgfx.js),
   // and whether that watching is on (off under test automation, whose drawing is slow anyway).
   gfxDown: 0,
   gfxAdapt: !navigator.webdriver,

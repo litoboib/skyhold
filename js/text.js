@@ -782,6 +782,10 @@ export const TEXT = {
   // (Only with OPENING.mistAfter, js/openingdata.js: he asks for more wins before the Mist.)
   'open.more':
     'Good to see you back. Win there {n} more times, then we talk about where the big crystals are.',
+  // The Guild Master's page, the first time you talk to them (docs/proposals/STORY_LINES.md, 4 A).
+  'open.thirty.1': 'Thirty names. They went to find a way out, and I wrote down every one.',
+  'open.thirty.2': 'I kept the next line empty. I did not like how that looked.',
+  'open.thirty.3': 'So I have put you there, {name}. Do me a favor and spoil the page: come home.',
   'open.guild': 'To the Explorers’ Guild',
   'open.around': 'Look around town',
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------

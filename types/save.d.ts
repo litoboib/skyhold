@@ -448,6 +448,8 @@ interface Save {
   heroAsked?: boolean;
   /** where a new town's opening has got to, until it is over (js/opening.js) */
   opening?: Opening;
+  /** the Guild Master has yet to show the page with the thirty names (js/thirty.js) */
+  thirty?: boolean;
   /** the hero who left, by name */
   heroGone?: string;
   /** bonds between two champions ("A|B") */

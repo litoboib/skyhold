@@ -46,6 +46,7 @@ module.exports = {
     'lodge.js',
     'market.js',
     'raid.js',
+    'thirty.js',
     'mist.js',
     'money.js',
     'opening.js',

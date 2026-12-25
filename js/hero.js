@@ -1,4 +1,4 @@
-import { availableRig } from './town3dfig.js';
+import { availableRig } from './town3drig.js';
 import { editLook } from './atelier.js';
 import { figFace, figLater, figMount, figWhenReady } from './fig3d.js';
 import { flatFace } from './flatface.js';
