@@ -96,6 +96,7 @@
       } from '../../js/stonebridge.js';
       import { STAIRS, inArc, groundY, heightAt, WHOLE } from '../../js/stonebridgeground.js';
       import { walk } from '../../js/stonebridgewalk.js';
+      import { DRESS } from '../../js/stonebridgedress.js';
       // The whole town stands here, out to its wall; the game draws and walks only a part of it.
       WHOLE.on = true;
       const GREY = { ground: 0x6f7066, stone: 0x9a9890, plaza: 0xb3ada0, road: 0x8f8a7e };
@@ -623,7 +624,7 @@
           [9.15, 3.2, 100], [9.7, 6.28, 105], [10.5, 9.12, 105],
           [15.65, 2.95, -84], [15.1, 6.12, -76], [14.25, 8.95, -69],
           [7.95, 13.35, -153], [5.11, 14.15, -175],
-        ];
+        ].concat(DRESS.stalls); // (and those along River Gate street)
       for (const [kind, [x, z, angle]] of market.entries()) {
         const turn = (angle * Math.PI) / 180,
           g = new THREE.Group();
@@ -1177,6 +1178,8 @@
           const [x, z] = at(st.deg + side * (st.deg ? 7 : 13), L.square - 1.2);
           lamp(x, z);
         }
+      // The street lamps (js/stonebridgedress.js).
+      for (const [x, z] of DRESS.lamps) lamp(x, z);
       // ---------- trees and street props (the owner's Tripo models) ----------
       // Each kind is one model, sized by its height (tall) or its longest side across (wide),
       // placed at every spot and joined into one shape per kind. Its grey stand-ins hide once it
@@ -1228,6 +1231,10 @@
         [-43.5, -10.5, 1.8, 6.6], // by the Explorers' Guild
       ])
         prop('cypress', x, z, turn, tall);
+      // The streets' own trees and benches (js/stonebridgedress.js).
+      for (const c of DRESS.cypress) prop('cypress', ...c);
+      for (const b of DRESS.benches) prop('bench', ...b);
+      for (const [x, z, turn] of DRESS.trees) prop('treeSquare', x, z, turn, undefined, 0.45);
       // Crates, hay and a cart waiting on the river quay by the bridge.
       prop('crates', ...at(83, QUAY.quay + 3.5), 0.4);
       prop('crates', ...at(84.3, QUAY.quay + 4.8), 1.3, 1.1);

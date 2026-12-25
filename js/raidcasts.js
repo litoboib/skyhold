@@ -21,7 +21,8 @@ import {
 import { ownTrick } from './goblintricks.js';
 import { daze } from './classskills.js';
 import { angle, dangerSpots, monsterBlow, onMap, skillBlow, slowed, spotOn } from './fightkit.js';
-import { dClear, delveShown, dWalk } from './delve.js';
+import { delveShown } from './delve.js';
+import { dClear, dWalk } from './delvewalk.js';
 import { silenced } from './supportskills.js';
 
 // ---------- who the player leads ----------

@@ -5,6 +5,7 @@
 import { t } from './text.js';
 import { farPlan } from './findsview.js';
 import { foodLasts, tripOdds } from './tripodds.js';
+import { farStart } from './farstart.js';
 import { previewLoad } from './pack.js';
 import { board } from './contracts.js';
 import { expeditionPlan, shortage, TOWER_COST, canBuildTower } from './mist.js';
@@ -97,10 +98,22 @@ function contractChoices() {
     }
     </section>`;
 }
+// How far out the player said, and in which town: a new town, or another save, has not been told.
+let told = { town: /** @type {any} */ (null), far: '' };
 /** What the player has chosen for the next trip; kept while the game is open. */
 export const packing = {
   region: 'woods',
-  far: 'far',
+  /** How far out: what the player said, or where such a party starts (js/farstart.js). */
+  get far() {
+    return told.town === S ? told.far : farStart(S).far;
+  },
+  set far(far) {
+    told = { town: S, far };
+  },
+  /** Why they start nearer than the far edge; '' once the player has said how far. */
+  get farWhy() {
+    return told.town === S ? '' : farStart(S).why;
+  },
   fed: TRIP.days,
   kits: 0,
   lantern: false,

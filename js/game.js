@@ -59,6 +59,8 @@ import * as m_townview from './townview.js';
 import * as m_wildgate from './wildgate.js';
 import * as m_gatehome from './gatehome.js';
 import * as m_thirtyview from './thirtyview.js';
+import * as m_bowlview from './bowlview.js';
+import * as m_doorstopview from './doorstopview.js';
 import * as m_guildview from './guildview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
@@ -67,7 +69,12 @@ import * as m_deathnote from './deathnote.js';
 import * as m_combat from './combat.js';
 import * as m_tactics from './tactics.js';
 import * as m_raid from './raid.js';
+import * as m_raiddefense from './raiddefense.js';
+import * as m_raidresults from './raidresults.js';
+import * as m_raidmap from './raidmap.js';
 import * as m_thirty from './thirty.js';
+import * as m_bowl from './bowl.js';
+import * as m_doorstop from './doorstop.js';
 import * as m_opening from './opening.js';
 import * as m_openingstreet from './openingstreet.js';
 import * as m_pack from './pack.js';
@@ -88,6 +95,7 @@ import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillsfx from './classskillsfx.js';
 import * as m_classpick from './classpick.js';
+import * as m_supportpick from './supportpick.js';
 import * as m_classskills from './classskills.js';
 import * as m_supportskills from './supportskills.js';
 import * as m_raidcasts from './raidcasts.js';
@@ -102,16 +110,23 @@ import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidmonsterdraw from './raidmonsterdraw.js';
+import * as m_raidfigures from './raidfigures.js';
 import * as m_raidground from './raidground.js';
+import * as m_raidscenery from './raidscenery.js';
 import * as m_raidfxdraw from './raidfxdraw.js';
 import * as m_raidunitmarks from './raidunitmarks.js';
 import * as m_raidparty from './raidparty.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
+import * as m_delvemap from './delvemap.js';
+import * as m_delvewalk from './delvewalk.js';
 import * as m_finds from './finds.js';
 import * as m_tripodds from './tripodds.js';
 import * as m_follow from './follow.js';
+import * as m_manner from './manner.js';
+import * as m_aggro from './aggro.js';
+import * as m_fightstand from './fightstand.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
 import * as m_loot from './loot.js';
@@ -127,11 +142,13 @@ import * as m_restview from './restview.js';
 import * as m_trickmarks from './trickmarks.js';
 import * as m_aimview from './aimview.js';
 import * as m_heldbutton from './heldbutton.js';
+import * as m_seethrough from './seethrough.js';
 import * as m_gatherview from './gatherview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
+import * as m_farstart from './farstart.js';
 import * as m_mapart from './mapart.js';
 import * as m_mapmist from './mapmist.js';
 import * as m_mappanel from './mappanel.js';
@@ -220,6 +237,8 @@ import * as m_nearby from './nearby.js';
 import * as m_main from './main.js';
 // The developer panel (source only: scripts/build.js leaves it out of the built game).
 import './dev.js';
+// Drawn pictures where the wording has emoji.
+import './pictos.js';
 
 for (const m of [
   m_text,
@@ -277,6 +296,8 @@ for (const m of [
   m_wildgate,
   m_gatehome,
   m_thirtyview,
+  m_bowlview,
+  m_doorstopview,
   m_guildview,
   m_defenses,
   m_defensesview,
@@ -285,7 +306,12 @@ for (const m of [
   m_combat,
   m_tactics,
   m_raid,
+  m_raiddefense,
+  m_raidresults,
+  m_raidmap,
   m_thirty,
+  m_bowl,
+  m_doorstop,
   m_opening,
   m_openingstreet,
   m_pack,
@@ -306,6 +332,7 @@ for (const m of [
   m_classskillart,
   m_classskillsfx,
   m_classpick,
+  m_supportpick,
   m_classskills,
   m_supportskills,
   m_raidcasts,
@@ -320,16 +347,23 @@ for (const m of [
   m_raidcontrol,
   m_raiddraw,
   m_raidmonsterdraw,
+  m_raidfigures,
   m_raidground,
+  m_raidscenery,
   m_raidfxdraw,
   m_raidunitmarks,
   m_raidparty,
   m_ahead,
   m_raidscreen,
   m_delve,
+  m_delvemap,
+  m_delvewalk,
   m_finds,
   m_tripodds,
   m_follow,
+  m_manner,
+  m_aggro,
+  m_fightstand,
   m_delvedraw,
   m_minimap,
   m_loot,
@@ -345,11 +379,13 @@ for (const m of [
   m_trickmarks,
   m_aimview,
   m_heldbutton,
+  m_seethrough,
   m_gatherview,
   m_newest,
   m_onewindow,
   m_store,
   m_sbmap,
+  m_farstart,
   m_mapart,
   m_mapmist,
   m_mappanel,

@@ -1,7 +1,8 @@
 # What kills a party in the Mist
 
-Status: **measured, 24 December 2026.** Two faults are put right. Everything else waits for your
-answers to the three questions at the end.
+Status: **measured, 24 December 2026, and again on 25 December** with the new class skills and the real
+"how far out" ("Measured again", below). Two faults are put right, and
+new and weak parties now start "Halfway". The rest waits for your answers to the last two questions.
 
 "4★ + two 1★" is a party right after the new opening: the main character you chose and two companions.
 Nobody steers, and they carry no camp kits and no potions.
@@ -10,18 +11,20 @@ Nobody steers, and they carry no camp kits and no potions.
 
 1. **The first numbers were wrong.** The Assassin and the tank do not fall in 15 trips of 24. The tool
    that said so made the party march on while it meant to rest. No player's party ever does that.
-2. **The companions die, not the main character.** In 240 new trips the main character fell once, and
-   that was the only trip nobody came home from. In about one trip in three a 1★ companion fell.
+2. **Mostly the companions die.** In about one trip in three a 1★ companion fell. The main character
+   fell in 4 trips of 330, and those were the only ones nobody came home from: rare, but it happens (3
+   of the 4 with the new class skills).
 3. **They die by waking several packs at once,** far out: 95 of the 102 dead fell in a fight with two or
    more packs, 91 in the two far zones, 45 with a boss in the fight.
 4. **Most fights that killed began in good health:** 88 of the 102. Resting more does not help. Not
    going so far does.
-5. **The healer decides, not the Assassin.** With a healer along, 18 of 64 Assassin companions fell and
+5. **The healer matters most, not the Assassin.** With a healer along, 18 of 64 Assassin companions fell and
    10 of 48 Mages: close enough to be luck. Without a healer, about half of the Assassins and tanks fell.
+   (Lines 3 to 5: the 240 trips of 24 December.)
 
 ## Who should go along
 
-4★ + two 1★, 16 trips each:
+4★ + two 1★, 16 trips each, before the new class skills:
 
 | Main character | With             | Everybody home | Somebody fell |
 | -------------- | ---------------- | -------------- | ------------- |
@@ -43,7 +46,8 @@ Nobody steers, and they carry no camp kits and no potions.
 
 Rows a few trips apart are the same. What is clear: **take the healer.** With one, 140 of 176 trips
 brought everybody home; without, 24 of 64. (6 of each row's trips are from before the first fault below
-was put right.)
+was put right.) With the new class skills, in 90 trips: 49 of 66 with a healer, 15 of 24 without. The
+healer still helps, but perhaps less than it did; 24 trips are too few to say.
 
 ## What was a fault
 
@@ -63,7 +67,8 @@ behind the friends they should heal. Every fight shares this, so it waits for yo
 
 ## What small changes would do
 
-None of these is in the game. Rows with the same number of trips used the same dice.
+None of these was in the game measured here (24 December, before the new class skills). Rows with the
+same number of trips used the same dice.
 
 | Party       | Change                                         | Trips | Everybody home | Some fell | Nobody home | Crystals a trip |
 | ----------- | ---------------------------------------------- | ----- | -------------- | --------- | ----------- | --------------- |
@@ -92,12 +97,43 @@ None of these is in the game. Rows with the same number of trips used the same d
 160 without a tank, everybody came home 196 times before and 199 after with a 4★ main character, and
 161 and 158 times with three 1★.
 
+## Measured again: the new class skills and the real "how far out"
+
+25 December, same parties, same dice. "Careful" is a player who never picks an answer the card marks as
+dangerous and walks on instead; "greedy" always goes for the prize.
+
+| Party       | How far out | When they ask | Trips | Everybody home | Some fell | Nobody home | Crystals a trip |
+| ----------- | ----------- | ------------- | ----- | -------------- | --------- | ----------- | --------------- |
+| 4★ + two 1★ | Far         | No finds yet  | 90    | 64             | 23        | 3           | 3,700           |
+|             | **Halfway** | Careful       | 90    | 83             | 7         | 0           | 1,990           |
+|             | Halfway     | Greedy        |       | still to come  |           |             |                 |
+|             | Near        | Careful       |       | still to come  |           |             |                 |
+|             | Near        | Greedy        |       | still to come  |           |             |                 |
+|             | Far         | Careful       |       | still to come  |           |             |                 |
+| Three 1★    | Far         | No finds yet  | 40    | 15             | 1         | 24          | 1,360           |
+|             | **Halfway** | Careful       | 40    | 28             | 3         | 9           | 1,530           |
+|             | Halfway     | Greedy        |       | still to come  |           |             |                 |
+|             | Near        | Careful       |       | still to come  |           |             |                 |
+|             | Near        | Greedy        |       | still to come  |           |             |                 |
+|             | Far         | Careful       |       | still to come  |           |             |                 |
+
+- **The first numbers hold.** With the new class skills "Far" gives nearly the same as before (62 of 90
+  and 16 of 40 brought everybody home then). What kills them is the same too: 34 of 37 dead fell in a
+  fight with two or more packs.
+- **The real "Halfway" does what the copy promised** (85 of 90 and 29 of 40 there). The careful player
+  also carried home about four strongboxes a trip, each with a piece of gear.
+- **Three 1★ without a healer** are in danger even at "Halfway": 2 trips of 10 brought everybody home.
+- The two "Halfway" rows were played just before the last mend of the finds, which changed when a party
+  asks about a sleeping pack. The careful player always walks past one, so it should matter little. The
+  rows to come are played with it.
+
 ## Questions for you
 
-1. **Shall a party stay in the two zones by the wall until you send it further?** _My suggestion: yes._
-   "How far out", from TRIPS_NEXT.md, is already built on a branch of its own, where this is its middle
-   choice, "Halfway". New would be only that it starts there for a first trip and for a party of 1★,
-   and says why. The player can still choose "To the far edge": the danger stays, but it is chosen.
+1. **Shall a party stay in the two zones by the wall until you send it further?** **Answered on 25
+   December: yes** ("we can always readjust later"), and built (`js/farstart.js`). A first trip, until
+   the town has brought one home, and any party of only 1★ start at "Halfway". The guild's page says
+   why. The player can still choose "To the far edge": the danger stays, but it is chosen. Every job
+   from the notice board lies within "Halfway".
 2. **Switch on "stops backing away"?** _My suggestion: yes, once the new class skills are in and the
    fights are measured again._ It is a fault, but every fight shares it.
 3. **Shall a party judge a fight by its weakest?** _My suggestion: not now._ It helps little, and costs
@@ -107,6 +143,6 @@ None of these is in the game. Rows with the same number of trips used the same d
 
 - A gap of fewer than about 12 trips in 90 can be luck.
 - Only parties that lead themselves were measured. Not a player who steers, nor potions or camp kits.
-- The new class skills and the slide were not in the game measured here.
-- "The two zones by the wall" was tried in a copy of the game, not with that branch's own "Halfway".
+- "Resting sooner", "stops backing away" and "judge by the weakest" were not measured again with the new
+  class skills.
 - To play these trips again: `node --no-warnings scripts/mistdanger.js` (options at its top).

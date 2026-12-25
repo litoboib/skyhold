@@ -55,6 +55,10 @@ module.exports = {
       const r = await game.evaluate(() => {
         // What a champion makes in a day of work: on a farm (they get better at it: the average of
         // their first 37 days), in a herb garden, and on patrol (measured).
+        // (A plain worker in fair weather: every star of theirs makes more, and so does rain, and
+        // heat, snow and storms make less. The dice and the day are not this test's to choose.)
+        S.bench[0].star = 1;
+        while (wxMul('farm') !== 1) setWorld(worldNow() + 4 * 36e5);
         const farm = { k: 'farm', l: 1, hp: 100, w: [S.bench[0].name] };
         S.plots[0] = farm;
         for (let h = 0; h < 37 * 24; h++) prodHour();

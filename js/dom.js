@@ -153,11 +153,14 @@ export function fitNames(root) {
     names = [...root.querySelectorAll('.ccf b, .cname b, .dname b')].filter(b => b.clientWidth);
   // Read them all first, then change them, so the page is laid out once.
   const wide = names.map(b => {
-    const { fontFamily, fontSize } = getComputedStyle(b);
+    const { fontFamily, fontSize } = getComputedStyle(b),
+      px = parseFloat(fontSize);
     g.font = '700 100px ' + fontFamily;
+    // (Some devices round every letter to whole pixels, which the measure at 100 px does not
+    // show: a word may come out up to half a pixel a letter wider, and gets that much room.)
     const words = (b.textContent || '').split(/\s+|(?<=-)/),
-      w = Math.max(...words.map(x => g.measureText(x).width)) / 100;
-    return { w, long: w * parseFloat(fontSize) > b.clientWidth };
+      w = Math.max(...words.map(x => g.measureText(x).width / 100 + (x.length * 0.5) / px));
+    return { w, long: w * px > b.clientWidth };
   });
   names.forEach((b, i) => {
     b.style.setProperty('--w', wide[i].w.toFixed(3));

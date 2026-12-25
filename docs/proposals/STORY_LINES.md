@@ -6,8 +6,8 @@ like:** every line has a number, so "not 1c, not 3b" is answer enough.
 Every line here was put into the talk box at 640x360: none takes more than two rows, even with letters
 1.3 times as large.
 
-Section 1 is already changed in the game (words only). **Of the rest only the first small moment
-(section 4, A) is in the game.**
+Section 1 is already changed in the game (words only). **Of the rest the three small moments
+(section 4) are in the game.**
 
 It builds on OPENING.md, and on your design direction of 23 December: the thirty fighters who left and
 never came back, and a portal that nobody understands.
@@ -65,7 +65,7 @@ no name yet; the names here are suggestions.
 - 2b “Half the town brought me their kitchen knives to sharpen. I did not ask.”
 - 2c “When the portal hums, I stop hammering and listen for boots. Tell nobody.”
 
-**3. The innkeeper (Pell?)**
+**3. The innkeeper (Pell: decided)**
 
 - 3a “Five beds, and five of you. I counted twice. It never works out like that.”
 - 3b “Twenty crystals a night, soup included. The goblins paid nothing and broke a stool.”
@@ -135,7 +135,9 @@ and none of them stops you from playing on.
 - **What it needs:** the words, and a note in the save that it was told. Oriel is there already. The
   smallest of the three.
 
-### B. The bowl nobody eats
+### B. The bowl nobody eats (chosen and built; the innkeeper stands before the inn, drawn as a townsperson)
+
+![Pell speaks of the bowl, on a small phone](story-bowl.jpg)
 
 - **Who and where:** the innkeeper, at the Budget Inn, the first evening after a champion has died.
 - **What is said:**
@@ -146,7 +148,9 @@ and none of them stops you from playing on.
 - **What it needs:** an innkeeper: a new figure, or one of the townspeople's figures used again; the
   words, the note in the save, and a place in the evening for it. Medium.
 
-### C. The doorstop
+### C. The doorstop (chosen and built; on any morning once the opening is over, until it is heard)
+
+![Orrin tells of the loaf, on a small phone](story-doorstop.jpg)
 
 - **Who and where:** Orrin the baker, on the Great Square, the first morning after the attack.
 - **What is said:**

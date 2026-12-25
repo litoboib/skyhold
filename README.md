@@ -22,6 +22,13 @@ shortcuts: add resources, summon, win the current battle, unlock the next level,
 break, and the 3D draw-call count. It exists only when running from source; the built game leaves
 it out completely (`js/dev.js`, `tests/dev.test.js`).
 
+**How the menus look:** iron and gold, in `css/looks/` (`frame.css` says which parts are a plate, a
+slab or a button, `fight.css` does the same for a fight, `iron.css` holds the colours). The wording in
+`js/text.js` has emoji; `js/pictos.js` covers each with our own drawing from `js/pictoart.js` and
+`js/pictothings.js` (`js/pictomap.js` says which stands for which), and
+`css/looks/pictos.css` says where the ground is pale. An emoji new to the game needs a drawing:
+`tests/pictos.test.js` names those without one. See `docs/proposals/MENU_LOOKS.md`.
+
 **Single-file version:** to get one self-contained HTML file (like the original `skyhold.html`) for sharing or hosting:
 
 ```bash
@@ -189,6 +196,7 @@ Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `s
 The game's systems, which files own each, and how the ten files that were already longer are to be
 cut: `docs/MODULES.md`. `node --no-warnings scripts/balanceprint.js` proves a change to the fight's
 code changed no fight (99 seeded battles compared at every step).
+`node scripts/movecode.js` moves whole functions into a new file and mends every import.
 
 Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
 test file has it: in full (files that judge the picture, its speed or memory), off (files that only
@@ -459,6 +467,13 @@ with two of the other four. After it a guard sends you to the Explorers' Guild.
   `js/townwalk.js`). The first time you talk to them, they show the page with the names of the thirty
   who left, and yours under them (`js/thirty.js`, on its own; `S.thirty` until it is heard to
   the end). Only in towns that began with the opening. Without 3D the Explorers' Guild's page tells it.
+- On an evening after the first champion of such a town has died, the innkeeper has set a bowl for
+  them: three lines from the innkeeper, once (`js/bowl.js`, on its own; `S.bowl` until then). The innkeeper
+  stands before the Budget Inn, drawn as a townsperson (`KEEPERS` in `js/square3dkeepers.js`); on the
+  town's map the inn's page shows the lines.
+- On a morning once the opening is over, Orrin the baker stands on the Great Square and tells of the
+  loaf that was in the oven that night, as you come up to him: three lines, once (`js/doorstop.js`,
+  `S.loaf` until then; his figure and the card on the town's map: `js/doorstopview.js`).
 - Every amount is in `js/openingdata.js`; the steps and rules are in `js/opening.js` and
   `js/openingstreet.js`, the screens in `js/openingview.js`.
 - `S.opening` says where the player is, so closing the game at any point comes back to it. It is gone
@@ -535,8 +550,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
-  or tap 🏁 Leave. There is no retreat from a dungeon: the party wins or falls (a town's defense can
-  still fall back, after a question).
+  or tap 🏁 Leave. There is no retreat from a dungeon, nor falling back from a
+  town's defense: the party wins or falls.
 - The champion you play stands large at the top left: a round portrait in a frame, their stars on it,
   and beside it their name and level, health and mana (with the numbers), badges, and a thin line
   while they cast (in the Mist another shows how well fed they are). The others are small below them,
@@ -619,6 +634,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Pinning Arrow, Shoulder Charge, Shadow Step and Wither Touch take the monster nearest the thumb's
   spot (`aim: 'one'`), Long Shot flies that way (`'line'`), Blink goes there, or as far as there is
   open ground (`'way'`). Of equal choices a tap takes the boss, then the nearest
+- **How the buttons look**: held by a thumb (or waiting for an ally to be tapped) a skill's button is
+  pressed in with a bright ring (`js/heldbutton.js`); one that covers an awake monster turns half
+  see-through and works as ever (`js/seethrough.js`)
 - **What the buttons say**: seconds until a skill is ready; how much mana it takes, in blue, when the
   mana is not there; grey while it has nothing to do (Raise with nobody fallen, Bone Burst with none of
   the dead beside a monster, Cleanse with nobody ailing); a red glow on Finish when a monster below 30%
@@ -1113,6 +1131,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
   posts.js          Work that waits for whoever goes out on a trip or into a battle
+  doorstop.js       Rules: the baker's loaf, a small moment on a morning, told once
+  bowl.js           Rules: the innkeeper's bowl for the first to fall, a small moment, told once
   thirty.js         Rules: the page with thirty names, the Guild Master's small moment, told once
   homes.js          The Inn Quarter: how it opens, giving someone one of its six homes, who keeps it
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
@@ -1135,6 +1155,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
   lodgeview.js      The inn's screen: who sleeps where, chefs, upgrades and repairs
   homesview.js      The homes page: the six houses, and giving someone one
+  farstart.js       How far out a party starts when the player has not said: halfway for a first trip and for 1★
   findkinds.js      Data: what a party finds in the Mist, what it pays, how often they ask, how far out
   finds.js          Rules: "They found something": the finds, the question, what each answer does
   findsview.js      The card with their question, in town and in the field; the how far out buttons
@@ -1146,6 +1167,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   brewview.js       The Apothecary's order on that page
   wildgate.js       Who is out of the town, busy or free; the seasons, finding ingredients
   gatehome.js       The closed Wildgate: a team still out in an old save comes home, once
+  doorstopview.js   The baker on the Great Square, and what he says on the town's map
+  bowlview.js       The innkeeper's bowl on the Budget Inn's page
   thirtyview.js     The page with thirty names on the guild's page, where nobody stands to tell it
   guildview.js      The Explorers' Guild: planning trips into the Mist, the pantry
   defenses.js       Walls, guards, patrols, the dungeon breaking open
@@ -1156,7 +1179,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     rite); a death in a battle is saved at once, and buried even if the app is closed
   deathnote.js      Rules: a line written down at each death, in two places, and read as the game opens,
                     so the fallen stay dead even when the save was refused or came too late
-  raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
+  raid.js           Real-time battles: the battle in progress, and starting one (party, monsters)
+  raidmap.js        Rules: the ground a battle is fought on, and where the packs stand
+  raiddefense.js    Rules: a dungeon break: the town's ground, the waves, how the defense ends
+  raidresults.js    Rules: how a battle ends: what a win pays, loot, what was used up
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
   raidscreen.js     The battle screen: map controls (tap, hold), speed buttons and the HUD
@@ -1186,8 +1212,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
-  raiddraw.js       Drawing battles on the flat map: one picture, from the ground up
+  raiddraw.js       Drawing battles on the flat map: the camera and the order of the layers
   raidground.js     The ground of a battle on the flat map (the 3D floor is painted from it too) and a defense's scenery
+  raidscenery.js    What stands on that ground: wall and gate, trees, ruins, pillars, fires, freed plazas
+  raidfigures.js    Everyone on the flat map: the fallen, monsters with their bars and signs, clones, champions
   raidmonsterdraw.js  One monster on the flat map, by its kind or family
   raidunitmarks.js  The marks on the ground round a champion (both views) and the Mist's camp
   raidfxdraw.js     What flies and flashes on the flat map: arrows, bolts, slashes, rings, heals, puffs
@@ -1205,8 +1233,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   groundmarks.js    What a blow leaves on the ground: warnings, cracks, each skill's own mark and what falls on it
   woundmarks.js     What shows on someone: blood, fire, poison and frost, an enhancer's sparks, a self-heal's glow
   hitnumbers.js     Damage numbers that keep clear of each other
-  delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
+  delve.js          Exploring a level: doors, chests, sight, leading the party,
                     Hold and Engage, what the party can see
+  delvemap.js       Rules: building a level of stone halls: rooms, corridors, doors, what stands in them
+  delvewalk.js      Rules: the halls' walkable grid, a clear way between two spots, walking round corners
   follow.js         How the party walks behind its leader between fights: their trail, making way, single file
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
   loot.js           Crystals on the ground where a monster fell, until a champion walks by (looks only)
@@ -1238,6 +1268,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   assets3d.js       The 3D models, textures and animations, packed from art/ by scripts/pack3d.mjs
   packs.js          The models kept as files of their own (assets/packs), listed by scripts/packs.mjs
   stonebridge.js    Stonebridge, the new town: its layout as numbers (streets, levels, rows of houses, lanes)
+  stonebridgedress.js  The streets' dressing as numbers: lamps, trees and benches along the streets and at the doors
   stonebridgeground.js  Its ground: how far the game draws it, heights, stairs and the canal
   stonebridgespots.js   Where each building, lot and the portal stands, and the spot before its door
   stonebridgeblock.js   What blocks walking there: buildings, stakes and what the player has built
