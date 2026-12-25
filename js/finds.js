@@ -271,7 +271,6 @@ const oneIn = (/** @type {number} */ p) => t('find.odds', { n: Math.round(p * 10
  * a fight says so (danger); no other may. */
 /** @type {Record<string, (r: any, a: any) => Answer[]>} */
 const ANSWERS = {
-  ...MORE_ANSWERS,
   vein(r, a) {
     const V = FINDS.vein,
       heard = V.heard[a.step];
@@ -367,7 +366,7 @@ export function askView(/** @type {any} */ r) {
       ? t('job.ask.' + c.kind)
       : t(a.kind === 'vein' && a.step ? 'find.more.vein' : 'find.text.' + a.kind, { n }),
     /** @type {Answer[]} */
-    answers: ANSWERS[a.kind](r, a),
+    answers: (ANSWERS[a.kind] || MORE_ANSWERS[a.kind])(r, a),
     left: Math.max(0, a.until - r.t), // seconds of play they still wait
     wait: ASK.wait * r.mist.hour,
     step: a.step,
