@@ -966,7 +966,7 @@ export const TOWER = {
       live: true,
       d: 'Apprentices inscribe elemental runes on gear from the stash.',
     },
-    { k: 'well', e: '💧', n: 'Mana well', lv: 7, d: 'Distil mana tonics for champion bags.' },
+    { k: 'well', e: '💧', n: 'Mana well', lv: 7, d: 'Distil mana potions for champion bags.' },
     {
       k: 'scry',
       e: '🔭',

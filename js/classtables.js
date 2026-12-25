@@ -95,7 +95,7 @@ export const CLASS_SKILLS = {
     mp: 35,
     cd: 12,
     reach: 260,
-    d: 'The nearest fallen monster gets up and fights for you. 3 at most.',
+    d: 'The nearest fallen monster gets up and fights for the party, 3 at most.',
   },
   boneburst: {
     n: 'Bone Burst',

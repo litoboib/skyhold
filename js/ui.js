@@ -3,7 +3,7 @@ import { openJournal } from './journal.js';
 import { t } from './text.js';
 import { on } from './hooks.js';
 import { PARTY_MAX, RETRAIN } from './champions.js';
-import { BLD } from './buildings.js';
+import { BLD, JOB } from './buildings.js';
 import { S, afford, save, allC, saveProblem } from './core.js';
 import { UI, byId, fitNames, tapRepeats } from './dom.js';
 import { wxNow } from './weather.js';
@@ -24,11 +24,11 @@ import { lodgeFix, sleeps } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
 import { quarterOpen } from './homes.js';
 import { bindHomes, homesHtml } from './homesview.js';
-import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
+import { bcost, bldLocked, calcB, hpFix, jobFix, slots } from './town.js';
 import { bindWork, workHtml } from './townview.js';
 import { hasJob, isOut, noParty } from './wildgate.js';
 import { bindGuild, guildHtml } from './guildview.js';
-import { DAY, LIMIT, defFix, left } from './defenses.js';
+import { DAY, LIMIT, defFix, gSlots, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
 import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
@@ -357,6 +357,13 @@ function banner() {
     relicLine()
   );
 }
+// A job somebody can have now, in the words of tip.poor.
+function opening() {
+  if (S.lodge?.chefs.includes(null)) return t('tip.work.chef');
+  const p = S.plots.find(p => p && JOB[p.k] && p.hp > 0 && (p.w || []).length < slots(p));
+  if (p) return t('tip.work.building', { building: BLD[p.k].n });
+  return t((S.def?.guards.length || 0) < gSlots() ? 'tip.work.guard' : 'tip.work.none');
+}
 // The fairy's tip for right now (its wording is in js/text.js, under tip.).
 function tip() {
   if (UI.busy) return t('tip.fighting');
@@ -403,7 +410,7 @@ function tip() {
   const cold = allC().filter(c => sleeps(c) === 'stable'),
     poor = cold.find(c => c.life?.stable?.why === 'poor' && !hasJob(c.name)),
     late = cold.find(c => c.life?.stable?.why === 'full');
-  if (poor) return t('tip.poor', { name: poor.name });
+  if (poor) return t('tip.poor', { name: poor.name, work: opening() });
   if (late && S.lodge && S.lodge.lv < 5) return t('tip.full', { name: late.name });
   if (S.lodge && S.lodge.rooms.some(Boolean) && !S.lodge.chefs.some(Boolean)) return t('tip.chef');
   for (const k in BLD) {

@@ -13,8 +13,9 @@ const out = game =>
 
 // Real time stands still from before the first dice are thrown: only the days a case plays go by, so
 // a busy machine does not change its dice.
+// (On one day of the year, whatever today is: the weather and the season change how a battle goes.)
 const stopClock = () => {
-  const start = Date.now();
+  const start = new Date(2026, 0, 5, 8).getTime();
   Date.now = () => start;
 };
 

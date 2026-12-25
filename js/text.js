@@ -104,8 +104,11 @@ export const TEXT = {
     'Some buildings were wrecked and stopped working. Tap them on the map to repair them.',
   'tip.hungry':
     'The Budget Inn’s pantry is empty and its guests are hungry. Build a farm and hire a farmer.',
-  'tip.poor':
-    '{name} could not pay for a bed and slept in the stable. Work pays: make them a chef at the Budget Inn or a guard at the Town Hall.',
+  'tip.poor': '{name} could not pay for a bed and slept in the stable. Work pays: {work}.',
+  'tip.work.chef': 'make them a chef at the Budget Inn',
+  'tip.work.building': 'the {building} in town needs a worker',
+  'tip.work.guard': 'make them a guard at the Town Hall',
+  'tip.work.none': 'build something they can work in',
   'tip.full':
     'The Budget Inn is full, and {name} slept in the stable. An upgrade adds five more beds.',
   'tip.chef': 'The guests at the Budget Inn need a chef. Give someone the job in its kitchen.',
@@ -143,8 +146,8 @@ export const TEXT = {
   'lobby.tactic.assist': 'Assist',
   'lobby.tactic.finish': 'Finish',
   'lobby.tactic.guard': 'Guard',
-  'lobby.aim.assist': 'Fighters focus on enemies attacking your tank.',
-  'lobby.aim.finish': 'Fighters pick nearby enemies with the least health.',
+  'lobby.aim.assist': 'Fighters focus on monsters attacking your tank.',
+  'lobby.aim.finish': 'Fighters pick nearby monsters with the least health.',
   'lobby.aim.guard': 'Fighters protect healers first, then ranged allies.',
   'lobby.partyHow': 'Tap a card (or ⓘ) to see a champion; ⇄ swaps them for someone in reserve.',
   'tab.lobby': '‹ Lobby',
@@ -655,7 +658,11 @@ export const TEXT = {
     'Take two along ({n} to choose), one of them {name}, the healer. The fallen stay dead.',
   'open.duo.Archer':
     'Take two along ({n} to choose), one of them {name}, the archer. The fallen stay dead.',
+  // (The game was closed on a journey that somebody fell on: there are fewer to choose from.)
+  'open.duo.any': 'Take two along ({n} to choose). The fallen stay dead.',
+  'open.duo.one': 'Tap the one who comes along. The fallen stay dead.',
   'open.duoDone': 'The other two stay and help in town.',
+  'open.duoDoneOne': '{name} stays and helps in town.',
   'open.portal': 'Through the portal',
   'open.streetName': 'The street',
   'open.lesson.walk': 'Put your left thumb on the screen and slide it. That is how you walk.',
@@ -674,6 +681,10 @@ export const TEXT = {
     'The big crystals are out in the Mist, and so is worse than goblins. Take someone who shoots.',
   'open.after.other':
     'The big crystals are out in the Mist, and so is worse than goblins. Take the healer.',
+  'open.after.none':
+    'The big crystals are out in the Mist, and so is worse than goblins. Go only when you are ready.',
+  'open.after.lost':
+    'You came back, and that counts. Try the goblins again. The big crystals are out in the Mist, and so is worse than goblins.',
   // (Only with OPENING.mistAfter, js/openingdata.js: he asks for more wins before the Mist.)
   'open.more':
     'Good to see you back. Win there {n} more times, then we talk about where the big crystals are.',
@@ -691,7 +702,7 @@ export const TEXT = {
   'raid.anotherWave': 'The dungeon is still breaking: another wave of invaders is coming.',
   'raid.brokeOpen': 'The dungeon broke open. {head}',
   'raid.used': 'Items used: {items}.',
-  'raid.found': 'Found: {items} (now in town).',
+  'raid.found': 'Found: {items} (potions to the town, other items to your stash).',
   'raid.freed':
     'Level {level} cleared: the town is free! All {n} goblins were driven out. The champions return with {loot} and {drops} pieces of gear.',
   'raid.cleared':
@@ -706,9 +717,10 @@ export const TEXT = {
   'raid.leadsNow': '{name} leads the party now',
   'raid.chest': 'Chest: {got}',
   'raid.chestEmpty': 'empty',
-  'raid.chests': 'Chests opened: {list} (crystals to the town, items to the stash).',
+  'raid.chests':
+    'Chests opened: {list} (crystals and potions to the town, other items to your stash).',
   'raid.chestsLost':
-    'Chests opened: {list} (items to the stash; crystals only come home with a win).',
+    'Chests opened: {list} (potions to the town, other items to your stash; crystals only come home with a win).',
   'raid.next':
     'Half of these crystals fill the portal, which calls new champions. At this level, the next win today would pay ◆{n}.',
   'raid.nextNone': 'Winning this level again today would pay no more crystals.',
@@ -742,7 +754,7 @@ export const TEXT = {
   'raid.tag.taunt': 'Taunt!',
   'raid.tag.casting': 'Casting {skill}',
   'raid.ab.taunt': 'Taunt',
-  'raid.ab.tauntNote': 'Pulls every monster nearby onto this tank.',
+  'raid.ab.tauntNote': 'Pulls every monster nearby onto this tank for 6 seconds.',
   'raid.ab.bubble': 'Shield Bubble',
   'raid.ab.bubbleNote':
     'Tap, then tap an ally inside the ring: a bubble soaks damage for 5 seconds.',
@@ -764,7 +776,7 @@ export const TEXT = {
   'raid.state.gather': 'Gathering',
   'raid.aim.none': 'Nothing there to hit',
   'raid.snared': 'Held',
-  'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
+  'raid.ab.wallNote': 'Halves damage taken for 5 seconds.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
   'raid.teach.shield': 'Its shield stops blows from the front! Go round behind it',
@@ -862,7 +874,7 @@ export const TEXT = {
   'map.mist.wood': '{n} wood of {have} · One kit is one night’s sleep',
   'map.mist.lantern': 'Lantern · ◆ {cost}',
   'map.mist.night':
-    'Half of every day is night. Monsters hunt sleepers more. A lantern limits each night hunt to one enemy.',
+    'Half of every day is night. Monsters hunt sleepers more. A lantern limits each night hunt to one monster.',
   'map.mist.towerOn': 'Watchtower active · 4s hunter warning',
   'map.mist.tower': 'Watchtower · ◆ {crystals} + {wood} wood',
   'map.mist.towerTip': 'Gives 4 seconds of warning before a hunt.',
@@ -1004,7 +1016,7 @@ export const TEXT = {
   'trip.tip': 'A party is out in the Mist. Tap the Mist button to see how they are.',
   'raid.linked': 'Linked strike +25%',
   'raid.exploreHint':
-    'Drag on the left to move. Tap a champion to lead with them. Tap an enemy to attack.',
+    'Drag on the left to move. Tap a champion to lead with them. Tap a monster to attack.',
   'raid.unit': '{name}: {state}',
   'raid.unitBars': '{who}. Health {hp} of {hpMax}, mana {mp} of {mpMax}',
   'raid.bar': '{n} / {max}',
@@ -1446,7 +1458,7 @@ export const TEXT = {
   'row.yes': 'Yes',
   'row.no': 'No',
   'row.special': 'Special',
-  'row.minions': 'Raises up to 3 skeleton minions',
+  'row.minions': 'Raises up to 3 fallen monsters',
   'row.mood': 'Mood effect',
   'row.resolveFx': 'Resolve effect',
   'row.none': 'None',
