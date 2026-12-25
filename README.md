@@ -195,8 +195,10 @@ test file has it: in full (files that judge the picture, its speed or memory), o
 check panels, rules and saves) or, for every other file, at Low. On the built file every case
 draws in full, as players see it. Put a new file that judges the
 picture in `FULL`. The longest cases start first, by the times `tests/times.js` keeps: each run
-notes this computer's own, and `npm run times` measures the ones in `tests/times.json`, which share
-the cases out fairly over GitHub's machines (worth doing after adding many or long cases).
+notes this computer's own, and `npm run times` measures the ones in `tests/times.json`. GitHub's
+machines share the cases out by what each took there (`tests/timesci.json`, written by
+`node scripts/citimes.js owner/repo <run id>` from a finished Check run: worth doing after adding
+many or long cases); a case not yet timed there goes by `tests/times.json`.
 
 To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
 battle, a room, the town's map):
@@ -597,7 +599,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Spells for one monster and those right beside it (Frost Shard, Stone Spike, and those that jump, like
   Spark) are only tapped; held, they say so.
 - **What a held skill shows** (`js/classpick.js`): held still, a class's own skill marks whom a quick
-  tap would take: a ring round each monster, the way Long Shot flies, the spot Blink jumps to. The
+  tap would take: a ring round each monster, the way Long Shot flies (to the first wall: neither it nor Pinning Arrow goes through one), the spot Blink jumps to. The
   screen and the skill ask the same function, so what is shown is what is struck. Slide to choose:
   Pinning Arrow, Shoulder Charge, Shadow Step and Wither Touch take the monster nearest the thumb's
   spot (`aim: 'one'`), Long Shot flies that way (`'line'`), Blink goes there, or as far as there is

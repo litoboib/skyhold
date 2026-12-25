@@ -1,7 +1,7 @@
 // What the player does about three goblins’ tricks (docs/proposals/FIGHTS_NEXT.md, section 4): the
 // thumb that aims an area skill (js/aimview.js), the Stay close button (js/gatherview.js), and the marks
 // on the ground. The rules themselves are in tests/rules/tricks.test.js.
-const { withPage, eq, ok } = require('./lib');
+const { withPage, restThumb, eq, ok } = require('./lib');
 // (A battle moves at most 0.05 s for each picture drawn: a slow machine gets this long.)
 const LONG = 90000;
 const SIZES = [
@@ -96,8 +96,7 @@ module.exports = {
         ok(await page.locator('#rwheel .calloff').isVisible(), 'which shows a cross');
         // (The thumb rests before it lets go: the browser takes a quick flick for a throw, and the
         // next tap, a few hundredths of a second later, for the finger that stops it, with no click.)
-        await page.waitForTimeout(300);
-        await send('touchMove', [x - 4, y]);
+        await restThumb(page, () => send('touchMove', [x - 4, y]));
         await send('touchEnd');
         eq(
           await page.evaluate(() => [R.lead.mp, !R.pv, !document.querySelector('.calloff')]),

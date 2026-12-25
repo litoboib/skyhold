@@ -1,4 +1,4 @@
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, restThumb, eq, ok } = require('./lib');
 // A battle moves at most 0.05 s for each picture drawn, and a very slow machine draws only one or two a
 // second: whatever waits for a cast or a walk gets this long.
 const LONG = 90000;
@@ -391,8 +391,7 @@ module.exports = {
           await page.waitForFunction(() => !!R.dest);
           // The thumb rests before it lets go: the browser takes a quick flick for a throw, and
           // the next tap for the finger that stops it, with no click.
-          await page.waitForTimeout(300);
-          await touch('touchMove', thumb);
+          await restThumb(page, () => touch('touchMove', thumb));
         };
       await page.evaluate(() => {
         raidHud();
