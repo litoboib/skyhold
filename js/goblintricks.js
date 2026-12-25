@@ -6,7 +6,6 @@
 // Champions nobody steers find the answer by themselves, a little late. The powder goblin and the
 // shaman are in js/raidcasts.js, which asks here first (ownTrick). Looks: js/trickmarks.js.
 import { RAID } from './dungeons.js';
-import { SUPPORT } from './skills.js';
 import { rand } from './core.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -20,7 +19,8 @@ import {
   raidStrike,
   wider,
 } from './raidfight.js';
-import { byHand, chanted, teach } from './raidcasts.js';
+import { angle, monsterBlow, onStrip, turn } from './fightkit.js';
+import { byHand, teach } from './raidcasts.js';
 import { dClear, dWalk } from './delve.js';
 
 // Distances are in level units, times in seconds, angles in radians.
@@ -48,9 +48,6 @@ export const TRICK = {
   aim: { time: 1.2, first: 1.2, every: 6, far: 270, wide: 12, blow: 3, most: 2 },
 };
 const late = () => R.t + TRICK.late[0] + rand() * TRICK.late[1];
-// The smaller way round from angle a to angle b.
-const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const angle = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 
 /** Monster g's turn when it is up to one of these tricks; false: it fights as usual. */
 export function ownTrick(g, dt, dazed) {
@@ -189,7 +186,6 @@ function snap(s) {
   u.calm = 0;
   u.tag = t('raid.held.tag');
   u.tagT = TRICK.snare.hold;
-  R.snared = (R.snared || 0) + 1;
   R.fx.push({ k: 'ring', x: s.x, y: s.y, r: s.r, t: 0.4, col: '#ffb060' });
   if (!R.auto) emit('sound', 'snap');
   return true;
@@ -264,17 +260,11 @@ function archer(g, dazed) {
 export const lineZones = () => R.gobs.flatMap(g => (g.aim && !g.dead ? g.aim.zones : []));
 /** Whether o stands on the line that is being aimed along (l: monster.aim). */
 export function onLine(l, o) {
-  const dx = o.x - l.x,
-    dy = o.y - l.y,
-    on = dx * Math.cos(l.a) + dy * Math.sin(l.a);
-  return (
-    on > 0 && on < l.far + 6 && Math.abs(dy * Math.cos(l.a) - dx * Math.sin(l.a)) < TRICK.aim.wide
-  );
+  return onStrip(o, l, l.a, TRICK.aim.wide, l.far + 6);
 }
 function loose(g) {
   const l = g.aim,
-    A = TRICK.aim,
-    weak = g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1;
+    A = TRICK.aim;
   g.aim = null;
   g.aimAt = R.t + A.every;
   g.cd = g.mcd || R.mcd;
@@ -283,8 +273,5 @@ function loose(g) {
   if (!R.auto) emit('sound', 'loosed');
   // (Whoever is dashing: where they are going to, as with a circle in js/raidfight.js.)
   for (const u of [...raidAlive(), ...R.clones])
-    if (!u.dead && onLine(l, u.dash || u)) {
-      R.shotDown = (R.shotDown || 0) + 1;
-      raidHurtUnit(u, g.atk * A.blow * weak * chanted(g), g, 'slam');
-    }
+    if (!u.dead && onLine(l, u.dash || u)) raidHurtUnit(u, monsterBlow(g, A.blow), g, 'slam');
 }
