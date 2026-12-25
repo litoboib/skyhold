@@ -133,6 +133,108 @@ module.exports = {
       ok(r.open > 0, 'in the open the same archer hits: ' + r.open);
     }),
 
+  'followers come round a house behind their leader, and a shooter giving ground gets round it too':
+    () =>
+      inTown('behind', async game => {
+        const r = await game.evaluate(() => {
+          S.formation = 'ranks';
+          // A house with open ground all round it.
+          const clear = (o, s, d, dy) => dWalk(o.x + s * (o.w / 2 + 40 + d), o.y + dy),
+            h = R.map.houses.find(
+              o =>
+                o.x > 250 &&
+                o.x < 650 &&
+                [-1, 1].every(s =>
+                  [0, 30, 60, 90].every(d => [-60, 0, 60].every(dy => clear(o, s, d, dy))),
+                ),
+            ),
+            west = { x: h.x - h.w / 2 - 70, y: h.y },
+            east = { x: h.x + h.w / 2 + 90, y: h.y },
+            one = R.gobs.find(o => !o.boss),
+            L = R.lead;
+          R.gobs = [];
+          R.map.chests = [{ x: 20, y: 20 }]; // (something left to find: the battle goes on)
+          for (const u of R.units)
+            Object.assign(u, {
+              x: west.x - 40 + u.slot.side - L.slot.side,
+              y: west.y + u.slot.depth - L.slot.depth,
+            });
+          // The leader is sent to the far side of the house, as a tap on the map does.
+          let inside = 0,
+            far = 0;
+          delveTap(east.x, east.y);
+          for (let i = 0; i < 60 * 12; i++) {
+            raidStep(1 / 60);
+            if (R.units.some(u => !dWalk(u.x, u.y, true))) inside++;
+            far = Math.max(far, ...R.units.map(u => rdist(u, L)));
+          }
+          const follow = {
+            inside,
+            far,
+            lead: rdist(L, east),
+            gaps: R.units.map(u => Math.round(rdist(u, L))),
+          };
+
+          // The archer with the house at their back, and a slow goblin that comes at them and can
+          // neither hurt nor be hurt.
+          const A = R.units.find(u => u.c.cls === 'Archer');
+          R.dest = null;
+          // (Free to go where they like: one told to hold stops at the end of their leash, houses
+          // or none, which is js/fightstand.js's own rule and has its own tests.)
+          for (const u of R.units) u.stance = 'engage';
+          for (const u of R.units)
+            if (u !== A) Object.assign(u, { x: west.x - 200, y: west.y + 200, cd: 1e6 });
+          Object.assign(A, { x: h.x - h.w / 2 - 22, y: h.y, cd: 1e6, scd: 1e6 });
+          const g = {
+            ...one,
+            x: A.x - 60,
+            y: A.y,
+            hx: A.x - 60,
+            hy: A.y,
+            hp: 1e6,
+            max: 1e6,
+            atk: 0,
+            spd: 45,
+          };
+          Object.assign(g, {
+            spawnAt: 0,
+            aggro: true,
+            tgt: A,
+            rng: 0,
+            cd: 1e6,
+            pack: 0,
+            threat: new Map(),
+          });
+          R.gobs = [g];
+          const from = { x: A.x, y: A.y };
+          let caught = 0;
+          inside = 0;
+          for (let i = 0; i < 60 * 30; i++) {
+            g.tgt = A;
+            raidStep(1 / 60);
+            if (!dWalk(A.x, A.y, true)) inside++;
+            if (rdist(A, g) < 30) caught++;
+          }
+          return {
+            follow,
+            kite: { inside, caught: caught / 60, moved: rdist(A, from), gap: rdist(A, g) },
+          };
+        });
+        const { follow: f, kite: k } = r;
+        eq(f.inside, 0, 'followers: nobody steps into the house');
+        ok(f.lead < 5, 'the leader is on the far side: ' + f.lead.toFixed(0));
+        ok(
+          f.gaps.every(d => d < 110) && f.far < 170,
+          `all with them (${f.gaps}), never far (${f.far.toFixed(0)})`,
+        );
+        eq(k.inside, 0, 'the shooter never steps into the house');
+        ok(k.moved > 150, 'they are not held against it: moved ' + k.moved.toFixed(0));
+        ok(
+          k.caught < 1 && k.gap > 40,
+          `the goblin does not have them: ${k.caught.toFixed(2)}s close, ${k.gap.toFixed(0)} away at the end`,
+        );
+      }),
+
   'the Mist keeps the land without the houses: nothing there to walk round': () =>
     withGame({ seed: 'mistwalls' }, async game => {
       const r = await game.evaluate(`() => {
