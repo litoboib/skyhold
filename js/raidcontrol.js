@@ -13,7 +13,7 @@ import { isPotion } from './potions.js';
 import { raidHud } from './raidscreen.js';
 import { raidAggro, raidAlive, raidNearestGob, raidToast } from './raidfight.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
-import { dangerMark, slamMarks } from './hitfx.js';
+import { dangerMark, slamMarks } from './groundmarks.js';
 import { fuseRing } from './castmarks.js';
 import { drawTricks } from './trickmarks.js';
 import { inArea } from './aim.js';

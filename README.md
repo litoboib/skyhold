@@ -213,7 +213,7 @@ cost on a phone: how many separate things its graphics chip is asked to draw), t
 geometries and textures held in graphics memory. The test browser draws 3D in software, so compare
 drawing times only between runs of the script. `tests/memory.test.js` opens and closes rooms and
 dungeons again and again and fails if graphics memory keeps growing: when a view closes,
-`t3Free` (js/town3d.js) frees what it made for itself and keeps what the town shares.
+`t3Free` (js/town3dfree.js) frees what it made for itself and keeps what the town shares.
 
 To see which lines of the game no test ever runs:
 
@@ -535,7 +535,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
-  or tap 🏁 Leave. Retreat gives up the level.
+  or tap 🏁 Leave. There is no retreat from a dungeon: the party wins or falls (a town's defense can
+  still fall back, after a question).
 - The champion you play stands large at the top left: a round portrait in a frame, their stars on it,
   and beside it their name and level, health and mana (with the numbers), badges, and a thin line
   while they cast (in the Mist another shows how well fed they are). The others are small below them,
@@ -622,9 +623,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   mana is not there; grey while it has nothing to do (Raise with nobody fallen, Bone Burst with none of
   the dead beside a monster, Cleanse with nobody ailing); a red glow on Finish when a monster below 30%
   health is in reach
-- **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
-  awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
-  `GATHER.time` (5) seconds; a second tap lets them go.
+- **Stay close** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): a switch, shown
+  while something is awake, where Rest stands otherwise. On (gold, with a tick), everyone runs to the
+  leader and fights beside them, in this fight and every later one, until it is tapped again or the level
+  or trip ends. Orders the player gives come first, and everyone still steps out of red circles. Every
+  5 seconds they are let go for a quarter of a second (`GATHER.every`, `breath`), to step away or fall
+  back as they would alone: held without a break they did worse than left alone.
 - **Goblins with a trick** (`js/goblintricks.js`, their numbers in `TRICK`; their marks in
   `js/trickmarks.js`). Each has one answer, and pays for its trick with a little less health or attack:
   - The **knight**'s shield stops 70% of a blow from the front. It turns slowly: go round behind.
@@ -862,7 +866,7 @@ and flat dungeons and rooms. Phones without WebGL get those automatically.
 
 **Graphics quality** in Settings trades sharpness for speed: Low draws at normal resolution with no
 shadows, Medium at 1.5× with soft shadows, High at full screen sharpness with sharper shadows. Auto
-picks Medium on touch screens and High elsewhere. The levels are `GFX` in `js/town3d.js`.
+picks Medium on touch screens and High elsewhere. The levels are `GFX` in `js/town3dgfx.js`.
 
 To save battery, Low draws at most 30 frames a second, and the town and rooms (never battles)
 drop to 20 after a minute without a touch; the next touch brings them back (`GFX_IDLE`). The
@@ -932,7 +936,7 @@ rubble), `art/props` (crates, barrels, carts, furniture), `art/monsters` and `ar
 (champions). Only `art/custom` is packed so far; a folder's packing and the code that places its
 models are added when its first models arrive.
 
-A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
+A champion can have a model of their own: `T3CUSTOM` in `js/town3drig.js` maps a name to a model in
 `art/custom/` (none are set up right now).
 
 - **Rigged models** (`art/custom/<name>.glb`, with a skeleton, a texture and animations) play
@@ -1182,7 +1186,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
-  raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
+  raiddraw.js       Drawing battles on the flat map: one picture, from the ground up
+  raidground.js     The ground of a battle on the flat map (the 3D floor is painted from it too) and a defense's scenery
+  raidmonsterdraw.js  One monster on the flat map, by its kind or family
+  raidunitmarks.js  The marks on the ground round a champion (both views) and the Mist's camp
+  raidfxdraw.js     What flies and flashes on the flat map: arrows, bolts, slashes, rings, heals, puffs
   hero.js           The character creator: a hero for a town that has none, and what a name may be
   openingdata.js    The opening of a new town: every amount in it (who the five are, the street, its goblins)
   opening.js        Rules: the opening's steps, the five, choosing one, the weapon, who comes along
@@ -1193,8 +1201,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   openingstreetview.js  The street's lessons and last words over the battle, and the street on the flat map
   openingstreet3d.js    The street in 3D: the town's own houses, evening light, the barricade
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
-  hitfx.js          How a blow reads: glints, blood and frost, warnings and cracks on the ground, each skill's
-                    own mark, damage numbers that keep clear of each other (visual only)
+  hitfx.js          How a blow reads: glints, slashes, claws, bolts and dust (visual only)
+  groundmarks.js    What a blow leaves on the ground: warnings, cracks, each skill's own mark and what falls on it
+  woundmarks.js     What shows on someone: blood, fire, poison and frost, an enhancer's sparks, a self-heal's glow
+  hitnumbers.js     Damage numbers that keep clear of each other
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, what the party can see
   follow.js         How the party walks behind its leader between fights: their trail, making way, single file
@@ -1245,13 +1255,20 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3dview.js   Its camera: the turn and zoom buttons, the wheel, a pinch, and what counts as a tap
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
-  square3dtalk.js   Over people's heads: names and posts, the "..." bubble and outline, short lines nearby
+  square3dtalk.js   Over people's heads: names and posts, the "..." bubble, short lines nearby
+  square3doutline.js The outline round whoever you can talk to, and the view moved up while you talk
   callbox.js        The small box for someone who speaks to you unasked; any view can use it
   talkbox.js        The conversation box in the streets: a face, a name and words on parchment, in pages
   square3dworks.js  What the town has built (garden, lane, fountain, pennants), bunting and candles
   square3dnight.js  Stonebridge after dark: lit windows and pools of light under lamps and doors
-  town3d.js         What every 3D view shares: quality levels (GFX), the renderer, the kit, materials
-  town3dfig.js      Champion figures for every 3D view, animations, T3CUSTOM
+  town3d.js         What every 3D view shares: the one renderer, made once, and the checks that turn 3D off
+  town3dart.js      Unpacking the 3D art: the kit, materials, figures, their moves, champions' own models
+  town3dcam.js      The camera every 3D view looks through (CAM3), and the size of the picture
+  town3dgfx.js      Graphics quality: the levels (GFX), stepping Auto down, the battery saver, shadows
+  town3dkit.js      Building blocks: kit pieces merged into few meshes, roofs that take a colour, drawn textures
+  town3dfree.js     Freeing graphics memory when a view closes, and keeping the shaders built so far
+  town3dfig.js      Champion figures for every 3D view, what they hold, how they move
+  town3drig.js      Champions with a model of their own (T3CUSTOM): which is theirs, rigged or a puppet
   delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
@@ -1270,7 +1287,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   goblintricks.js   Three goblins' tricks: the knight's shield, the kobold's snare, the archer's red line
   trickmarks.js     How those look, on the flat map and in 3D
   fightkit.js       Rules: what every part of a fight asks: lines and angles, red marks, how hard a blow is
-  gather.js         Gather: everyone to the leader for five seconds (its button: gatherview.js)
+  gather.js         Stay close: the switch that keeps everyone by the leader (its button: gatherview.js)
   aim.js            Area skills aimed by hand: which, how far, and who stands in the area
   aimview.js        The thumb that aims them, and the tank's Sweeping Slash
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
