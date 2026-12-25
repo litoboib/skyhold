@@ -237,6 +237,23 @@ export const LANDMARKS = [
   ...COURTS.map(c => ({ key: 'sbm.court.' + c.name, door: STOPS[c.name] })),
   ...SB.streets.map(s => ({ key: 'sbm.gate.' + s.deg, door: at(s.deg, 56) })),
 ];
+/** Where the people working in the streets walk to and fro (js/square3dresidents.js): who,
+ * from x, z and how far. Clear of every house, also with a building on every lot
+ * (tests/rules/townedge.test.js). */
+export const ROUTES = /** @type {const} */ ({
+  inn: ['basket', 0, 49.3, 6.3, -0.65],
+  east: ['basket', 42, 12.6, 5.75, -0.2],
+  wood: ['wood', -33.3, -1.2, 0, -8.4],
+  // Along the tavern's front, one behind the other.
+  ale: ['ale', -21.5, -14.5, 3.3, 1.6],
+  ale2: ['ale', -23.7, -16.2, 2.4, 1.1],
+});
+/** The middle of each ball game; the two stand 1.89 to either side. */
+export const GAMES = [
+  [-18.65, 46.26],
+  [-42.24, -21.94],
+];
+
 // The old road bends round yards and buildings. Keep it on the landings
 // at the two steps up to the terrace. A full circuit ends where it began.
 export const RING_ROAD = laneLine([

@@ -297,6 +297,33 @@ module.exports = {
       eq(r, [0, 3.6, true, 0, 2.4], 'foot, top, at its top step, beyond it, the terrace');
     }),
 
+  'the people working and playing in the streets keep clear of every house, on empty and built lots':
+    () =>
+      town(async game => {
+        const bad = await game.evaluate(() => {
+          const out = [],
+            lots = PLACES.lots;
+          for (const [how, plots] of [
+            ['empty', lots.map(() => null)],
+            ['built', lots.map(() => ({ k: 'farm', l: 1, hp: 100 }))],
+          ]) {
+            standing(plots);
+            for (const [name, [, x, z, dx, dz]] of Object.entries(ROUTES)) {
+              // (Someone who has been at the ale sways up to 0.18 to either side.)
+              const r = Math.hypot(dx, dz);
+              for (let i = 0; i <= 40; i++)
+                for (const s of [-0.2, 0, 0.2])
+                  if (blocked(x + (dx * i) / 40 - (dz * s) / r, z + (dz * i) / 40 + (dx * s) / r))
+                    out.push([how, name, i]);
+            }
+            for (const [x, z] of GAMES)
+              for (const s of [-1.89, 1.89]) if (blocked(x + s, z)) out.push([how, 'game', x]);
+          }
+          return out;
+        });
+        eq(bad, [], 'someone walks into a house');
+      }),
+
   'an empty lot has a stake to walk round at each corner, a built one has not': () =>
     town(async game => {
       const r = await game.evaluate(() => {

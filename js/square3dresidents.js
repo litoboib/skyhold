@@ -4,6 +4,7 @@ import { heightAt } from './stonebridgeground.js';
 import { blocked } from './stonebridgeblock.js';
 import { wxNow } from './weather.js';
 import { tfxOn } from './townfx.js';
+import { GAMES, ROUTES } from './stonebridge.js';
 
 export function streetResidents(/** @type {any} */ scene) {
   const mesh = new THREE.InstancedMesh(
@@ -127,7 +128,8 @@ export function streetResidents(/** @type {any} */ scene) {
     piece(linen, 0, 0, 0, 0.207, 0.021, 0.207);
   }
   // Ease into the turn at each end. Keep the stagger perpendicular to the lane.
-  function lane(kind, coat, x, z, dx, dz, offset) {
+  function lane(/** @type {keyof typeof ROUTES} */ which, coat, offset) {
+    const [kind, x, z, dx, dz] = ROUTES[which];
     const length = Math.hypot(dx, dz);
     if (!visible(x + dx / 2, z + dz / 2, length / 2 + 2)) return;
     const ale = kind === 'ale',
@@ -152,18 +154,15 @@ export function streetResidents(/** @type {any} */ scene) {
     if (tfxOn()) time += dt;
     mesh.count = 0;
     const phase = wxNow().phase;
-    if (phase === 'day') {
-      play(-18.65, 46.26);
-      play(-42.24, -21.94);
-    }
+    if (phase === 'day') for (const [x, z] of GAMES) play(x, z);
     if (phase !== 'night') {
-      lane('basket', 0x617248, 0, 49.3, 6.3, -0.65, 1.6);
-      lane('basket', 0x943e28, 42, 12.6, 5.75, -0.2, 1.3);
-      lane('wood', 0x406066, -33.3, -1.2, 0, -8.4, 2);
+      lane('inn', 0x617248, 1.6);
+      lane('east', 0x943e28, 1.3);
+      lane('wood', 0x406066, 2);
     }
     if (phase === 'dusk' || phase === 'night') {
-      lane('ale', 0x953c29, -19.56, -13.77, 3.85, -1.92, 1);
-      lane('ale', 0x6b713c, -19.9, -13.82, 0.35, -2.95, 2.5);
+      lane('ale', 0x953c29, 1);
+      lane('ale2', 0x6b713c, 2.5);
     }
     mesh.visible = mesh.count > 0;
     if (mesh.visible) {
