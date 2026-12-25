@@ -104,6 +104,9 @@ export function roundShield(u, foes, dt) {
   const F = u.flank,
     gone = R.t - F.from;
   if (gone < 0 || gone > TRICK.shield.give) return false;
+  // (Not past the monsters, as a way round a house may lead: from one that is close they give
+  // ground first, until they are clear of it: js/fightstand.js.)
+  if (!melee && (u.pressed || foes.some(o => rdist(u, o) < RAID.kiteAt))) return false;
   const near = melee ? 24 + wider(g) : 130;
   if (!shielded(g, u)) {
     if (melee) return false;

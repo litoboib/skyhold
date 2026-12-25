@@ -233,7 +233,9 @@ export function raidStep(dt) {
       // March in formation toward the next camp.
       if (u === lead) {
         const d = rdist(u, goal);
-        if (d > 40) raidMoveTo(u, goal.x, goal.y, u.spd * 0.9, dt);
+        // (Round the corner of a house from a sleeper they see nothing yet, and it does not wake.)
+        if (d > 40 || (sleeper && !dClear(u, sleeper)))
+          raidMoveTo(u, goal.x, goal.y, u.spd * 0.9, dt);
       } else {
         const back = R.plan
           ? u.slot.depth - lead.slot.depth

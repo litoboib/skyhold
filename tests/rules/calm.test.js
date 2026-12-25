@@ -12,6 +12,7 @@ const { withGame, ok, eq } = require('./lib'),
 // awake goblin that stands still, strikes nobody and is after nobody. run(secs) steps the battle.
 const stage = `(${party})(1, 1, [0, 1, 3]);
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   if (R.raf) cancelAnimationFrame(R.raf);
   [globalThis.T, globalThis.H, globalThis.A] = R.units;
   const one = R.gobs.find(g => !g.boss && !g.rng);
@@ -62,7 +63,7 @@ module.exports = {
     },
   ),
 
-  'each of the five things that make a fight begins the eight seconds anew, for that champion alone':
+  'each of the five things that make a fight begins the eight seconds anew: a monster’s target for all, the others for that champion':
     quiet(async game => {
       const r = await game.evaluate(() => {
         // What each thing does to those whose eight calm seconds are nearly over.
@@ -97,7 +98,7 @@ module.exports = {
         once('a bleed', () => {
           A.ails = [{ id: 'bleed', amt: 1, left: 5, next: 0.01, from: foe(far.x, far.y) }];
         });
-        // Being a monster's target, however far away it is.
+        // Being a monster's target, however far away it is: then the whole party has a fight on.
         once('a target', () => foe(far.x, far.y, { tgt: H }));
         return out;
       });
@@ -119,7 +120,7 @@ module.exports = {
           hit: archer,
           'hit in a bubble': archer,
           'a bleed': archer,
-          'a target': healer,
+          'a target': [true, true, true],
         },
         'who is back in the fight',
       );
@@ -131,7 +132,7 @@ module.exports = {
         const calm = (off, more = {}, wall = false) => {
           R.gobs = R.gobs.slice(0, 1);
           A.calm = 100;
-          foe(A.x, A.y - off, { tgt: T, ...more });
+          foe(A.x, A.y - off, more); // (after nobody: else the whole party has a fight on)
           if (wall) {
             // (Open ground with a wall straight across it, between the archer and the monster.)
             const cols = Math.ceil(R.map.w / DCELL),
@@ -253,10 +254,10 @@ module.exports = {
       Object.entries(found).sort(([a], [b]) => (a < b ? -1 : 1)),
       [
         ['lodge.js L.hp', 1], // (a better house: a building's health)
-        ['raidfight.js u.hp', 1], // eight calm seconds
-        ['raidfight.js u.mp', 1],
         ['raidorders.js u.hp', 1], // a potion
         ['raidorders.js u.mp', 1],
+        ['raidrest.js u.hp', 1], // eight calm seconds
+        ['raidrest.js u.mp', 1],
         ['raidskills.js t.hp', 1], // a healer's spell, also one that goes on (raidHealUnit)
         ['selfheal.js u.hp', 1], // a skill or gear of their own
       ],

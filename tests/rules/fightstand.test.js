@@ -319,6 +319,7 @@ module.exports = {
           const g = foe(428, 1800, { tgt: A, threat: new Map([[A, 1e6]]), spd: 40, wing });
           let out = 0,
             near = Infinity,
+            aside = 0,
             turns = 0,
             was = null;
           run(1);
@@ -326,12 +327,14 @@ module.exports = {
             out = Math.max(out, rdist(A, A.tether));
             near = Math.min(near, rdist(A, g));
             const by = was === null ? 0 : A.face - was;
-            if (Math.abs(Math.atan2(Math.sin(by), Math.cos(by))) > 1.5) turns++;
+            const turn = Math.abs(Math.atan2(Math.sin(by), Math.cos(by)));
+            if (turn > 2) turns++;
+            else if (turn > 1.5) aside++;
             was = A.face;
           });
           const hp = g.hp;
           run(3);
-          return { out, near, turns, shoots: g.hp < hp };
+          return { out, near, aside, turns, shoots: g.hp < hp };
         };
         return { straight: pressed(0), left: pressed(-1), right: pressed(1), most: DELVE.leash };
       });
@@ -343,6 +346,8 @@ module.exports = {
           [0, true],
           from + ': without turning right about; and they shoot on',
         );
+        // (Where the leash ends they turn aside, once, to go round; not to and fro.)
+        ok(x.aside <= 1, `${from}: turned aside ${x.aside} times`);
       }
       // (At the end of it they go round, along the edge, away from one that comes from a side.)
       for (const x of [r.left, r.right])

@@ -15,6 +15,7 @@ const stage = third => `(${party})(1, 1, [0, 1, ${third}]);
   S.champs.forEach(c => Object.assign(c, { tskills: [], dskills: [], inv: [] }));
   S.formation = 'ranks';
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   if (R.raf) cancelAnimationFrame(R.raf);
   [globalThis.T, globalThis.H, globalThis.A] = R.units;
   R.units.forEach(u =>
@@ -190,6 +191,7 @@ module.exports = {
         const g = foe(A.x, A.y - 215, { tgt: A, threat: new Map([[A, 500]]) });
         Object.assign(A, { cd: 0 });
         Object.assign(H, { cd: 1e6 });
+        raidFire(true, -Math.PI / 2); // (the led archer shoots while the button is held)
         run(RAID.calm + 12);
         return {
           far: [T, H].map(u => rdist(u, g) > 22 + RAID.calmReach),

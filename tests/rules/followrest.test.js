@@ -12,6 +12,7 @@ const { withGame, ok, eq } = require('./lib'),
 const stage = `(${party})(1, 1, [0, 1, 3]);
   S.formation = 'ranks';
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   if (R.raf) cancelAnimationFrame(R.raf);
   globalThis.FOE = R.gobs.find(g => !g.boss && !g.rng);
   R.gobs = [];
