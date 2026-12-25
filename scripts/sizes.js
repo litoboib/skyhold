@@ -9,14 +9,12 @@ const LIMIT = 600;
 const CEILINGS = {
   'raiddraw.js': 1023,
   'raidfight.js': 978,
-  'square3dplaces.js': 887,
   'delve3d.js': 885,
   'town3d.js': 793,
   'delve3dframe.js': 765,
   'raid.js': 757,
   'hitfx.js': 738,
   'delve.js': 720,
-  'map.js': 614,
 };
 // Tables may be as long as what they list: the data files of scripts/layers.js, and the tables of
 // small drawings, one per skill or item.

@@ -116,24 +116,28 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
 - **`delve3dlight.js`** (about 210): `shadowKinds`, `d3Fires`, `floorSeen` and its helpers, `d3Mood`.
 - **Stays** (about 300): `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
 
-### 7. `square3dplaces.js` (887) → 4 files, all showing
+### 7. `square3dplaces.js` (887): done, now 277
 
-It is code, not a table (it builds the lots and their names), so it has a ceiling too.
+Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its ceiling is gone.
 
-- **`square3dlots.js`** (about 230): what stands on a lot: `ROOF`, `tradeFront`, `barracks`, `lotHouse`.
-- **`square3dlotground.js`** (about 160): `pavingTexture`, `lotGround`, `drawnRing`.
-- **`square3dnames.js`** (about 130): the names over places: `tag`, `nameOf`, `buildingTag`,
-  `placeNames`, `sbDoorName`.
-- **Stays** (about 370): `placeMatrix`, `modelSpot`, the portal, `SBP`, `sbPlaces`, `sbPlacesStep`,
-  `claim`, `fits`, `sbPick`. (I know this file by its outline only: check what `shade`, `painted` and
-  `joined` are shared by before moving.)
+- **`square3dlots.js`** (330): what stands on a lot: `ROOF`, `tradeFront`, `barracks`, `lotHouse`,
+  `pavingTexture`, `lotGround`.
+- **`square3dportal.js`** (142): `drawnRing`, `portal`.
+- **`square3dnames.js`** (151): the names over places: `tag`, `nameOf`, `buildingTag`, `placeNames`,
+  `claim`, `fits`, `sbDoorName`.
+- **`square3dparts.js`** (22): `shade`, `painted`, `joined`, which the lots and the portal share.
+- **Stays**: `placeMatrix`, `modelSpot`, `SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`.
 
-### 8. `map.js` (614) → 3 files, all showing
+### 8. `map.js` (614): done, now 264
 
-- **`mappanel.js`** (about 200): a building's panel: `chamberParts`, `panelHtml`.
-- **`mapacts.js`** (about 170): what a tap does: `act` with `packing`, `postingOpen`, `contractChoices`.
-- **Stays** (about 240): `matsHtml`, `barHtml`, `hudHtml`, `mapHtml`, the Mist's offer, `bindMap`,
-  `matchupHtml`.
+Cut on 25 December 2026. Its ceiling is gone.
+
+- **`mappanel.js`** (250): a place's panel: `matsHtml`, `chamberParts`, `panelHtml`, `matchupHtml`.
+- **`mapmist.js`** (106): the Guild's trip offer: `mistOffer`, `packing`, `posting`, `contractChoices`.
+- **`mapart.js`** (35): the buildings' pictures.
+- **Stays**: `barHtml`, `hudHtml`, `mapHtml`, `act`, `bindMap`.
+
+Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`.
 
 ### 9. `raiddraw.js` (1023) → 4 files, all showing
 
