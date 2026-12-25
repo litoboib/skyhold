@@ -291,6 +291,7 @@ module.exports = {
   'someone promoted twice keeps the star they were summoned at': inTown(1, async game => {
     const r = await game.evaluate(() => {
       const c = S.bench[0];
+      for (const k in PROMOTE) PROMOTE[k].death = 0; // (the rite's danger is another case)
       Object.assign(c, { star: 1 });
       delete c.born;
       setFloor(c, 60);

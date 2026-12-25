@@ -521,6 +521,25 @@ module.exports = {
       });
       eq(r, [true, false], 'told in the first picture; the guide speaks of no break');
     }),
+  'after a dungeon break the guide knows whether the line was held': () =>
+    withPage(PHONE, async page => {
+      await newGame(page, 4);
+      const r = await page.evaluate(() => {
+        UI.view = 'game';
+        UI.tab = 'town';
+        const tip = report => {
+          S.report = report;
+          draw();
+          const said = byId('fsay').textContent;
+          return ['tip.breakHeld', 'tip.breakLost'].filter(k => said === t(k)).join();
+        };
+        return [
+          tip(t('raid.held', { n: 8, mon: 'goblins' }) + ' Two of them are hurt.'),
+          tip(t('raid.unguarded', { n: 8, mon: 'goblins', dmg: 30 })),
+        ];
+      });
+      eq(r, ['tip.breakHeld', 'tip.breakLost'], 'held, and not');
+    }),
   'the hero creator keeps what was typed, and no hero takes the name of the dead or a legend': () =>
     withPage(PHONE, async page => {
       await newGame(page, 0);

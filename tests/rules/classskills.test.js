@@ -503,4 +503,160 @@ module.exports = {
         'every trade told: ' + JSON.stringify(r.told),
       );
     }),
+
+  'what the held button shows is what a tap takes, and a slide chooses for yourself': () =>
+    inBattle('look', async game => {
+      const r = await game.evaluate(() => {
+        const out = { same: [], aimed: {} },
+          cast = (u, id, at) => {
+            Object.assign(u, { scd: 0, hcd: {}, rush: null });
+            return raidCast(u, 'd:' + id, undefined, undefined, at);
+          },
+          look = (u, id, at = null) => raidDpsRing(u, DPS_SKILLS[id]).look(at),
+          who = list =>
+            list
+              .map(g => R.gobs.indexOf(g))
+              .sort()
+              .join();
+        // One close by, two far off in a row, one alone the other way.
+        const scene = cls => {
+          const u = as(cls);
+          run(0.05); // (what lies in the dark cannot be aimed at)
+          [
+            [30, 20],
+            [150, 0],
+            [190, 0],
+            [-150, 0],
+          ].forEach(([x, y], i) => put(R.gobs[i], x, y, { dots: [], feeble: 0 }));
+          return u;
+        };
+        for (const [cls, id] of [
+          ['Archer', 'longshot'],
+          ['Archer', 'pin'],
+          ['Mage', 'repel'],
+          ['Assassin', 'finish'],
+          ['Assassin', 'bleed'],
+          ['Assassin', 'shadowstep'],
+        ]) {
+          const u = scene(cls),
+            shown = who(look(u, id).hit);
+          cast(u, id);
+          out.same.push([id, shown === who(R.gobs.filter(g => g.hp < g.max)), !!shown]);
+        }
+        // Slid to the one on the left, whom none of these would pick.
+        const left = { x: 310, y: 1810 };
+        for (const [cls, id] of [
+          ['Archer', 'pin'],
+          ['Archer', 'longshot'],
+          ['Brawler', 'charge'],
+          ['Assassin', 'shadowstep'],
+          ['Necromancer', 'withertouch'],
+        ]) {
+          const u = scene(cls),
+            g = R.gobs[3];
+          g.aggro = false;
+          const shown = who(look(u, id, left).hit),
+            why = cast(u, id, left);
+          run(0.8);
+          out.aimed[id] = [shown, why, g.hp < g.max || g.feeble > 0, !!g.aggro];
+          if (R.gobs.slice(0, 3).some(o => o.hp < o.max || o.feeble > 0))
+            (out.others ||= []).push([id, lost(), u.tag]);
+        }
+        // At nobody: nothing spent.
+        const u = scene('Archer'),
+          mp = u.mp;
+        out.none = ['pin', 'longshot'].map(id => cast(u, id, { x: 450, y: 1600 }));
+        out.kept = u.mp === mp;
+        // Blink goes where the thumb says, and never into a wall.
+        const m = scene('Mage');
+        cast(m, 'blink', { x: 450, y: 1740 });
+        out.blink = [Math.round(m.x), Math.round(m.y)];
+        for (let i = 0; i < 12; i++) cast(m, 'blink', { x: m.x - 200, y: m.y });
+        out.open = [m.x < 450, dWalk(m.x, m.y, true)];
+        return out;
+      });
+      eq(
+        r.same,
+        [
+          ['longshot', true, true],
+          ['pin', true, true],
+          ['repel', true, true],
+          ['finish', true, true],
+          ['bleed', true, true],
+          ['shadowstep', true, true],
+        ],
+        'shown is struck',
+      );
+      const mine = ['3', '', true, true];
+      eq(
+        r.aimed,
+        { pin: mine, longshot: mine, charge: mine, shadowstep: mine, withertouch: mine },
+        'the one on the left',
+      );
+      eq(r.others, undefined, 'and nobody else');
+      const nobody = await game.evaluate(() => t('raid.aim.none'));
+      eq(r.none, [nobody, nobody], 'at nobody it says so');
+      ok(r.kept, 'and nothing is spent');
+      eq(r.blink, [450, 1740], 'the spot chosen');
+      eq(r.open, [true, true], 'on open ground still');
+    }),
+
+  'with one monster to an arrow, a tap takes the boss, then the nearest': () =>
+    inBattle('boss-first', async game => {
+      const r = await game.evaluate(() => {
+        const u = as('Archer'),
+          [a, b, c] = R.gobs,
+          at = id => R.gobs.indexOf(raidDpsRing(u, DPS_SKILLS[id]).look(null).hit[0]);
+        put(a, 0, 180);
+        put(b, 0, -80);
+        put(c, 170, -20);
+        const near = ['longshot', 'barrage'].map(at);
+        c.boss = true;
+        return [near, ['longshot', 'barrage'].map(at)];
+      });
+      eq(
+        r,
+        [
+          [1, 1],
+          [2, 2],
+        ],
+        'the nearest, and the boss once there is one',
+      );
+    }),
+
+  'a button rests while its skill has nothing to do, and Finish shines for the weak': () =>
+    inBattle('idle', async game => {
+      const r = await game.evaluate(() => {
+        const u = as('Necromancer'),
+          [a, b] = R.gobs,
+          ring = id => raidDpsRing(u, DPS_SKILLS[id]),
+          idle = () => ['raise', 'boneburst', 'gravehands'].map(id => ring(id).idle()),
+          out = [];
+        put(a, 60, 0, { dead: true });
+        a.dead = false;
+        out.push(idle());
+        a.dead = true;
+        out.push(idle());
+        put(b, 70, 0);
+        raiseDead(u, a);
+        out.push(idle());
+        const k = as('Assassin'),
+          f = () => raidDpsRing(k, DPS_SKILLS.finish).ripe();
+        put(R.gobs[0], 20, 0);
+        const ripe = [f()];
+        R.gobs[0].hp = 1e5;
+        ripe.push(f());
+        return [out, ripe];
+      });
+      eq(
+        r[0],
+        [
+          [true, true, false],
+          [false, true, false],
+          [true, false, false],
+        ],
+        'Raise wants a fallen monster, Bone Burst one of the dead beside a monster',
+      );
+      eq(r[1], [false, true], 'Finish');
+    }),
 };
