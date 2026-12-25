@@ -28,6 +28,7 @@ function walkOut({ walk, dt = 1 / 60, lead = 'tank', walls = false, foes = [], f
   S.formation = form;
   S.walker = S.champs.find(c => c.role === lead).name;
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   const one = R.gobs[0];
   R.gobs = foes.map(([x, y], i) => ({ ...one, x, y, hx: x, hy: y, pack: i, threat: new Map() }));
   R.map.chests = [{ x: 20, y: 20 }]; // (something left to find: the battle goes on)

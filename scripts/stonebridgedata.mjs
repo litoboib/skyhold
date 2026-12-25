@@ -200,7 +200,15 @@ const grid = await page.evaluate(async () => {
 });
 // Every model standing in the Great Square district: its name and where (the matrix from the
 // model's own space to the town's, its last row left out).
-const places = await page.evaluate(R => {
+const places = await page.evaluate(async R => {
+  // The grey box also draws the future College rise. The playable streets beneath
+  // that rise are still level. Keep the building's local foot offset in either view.
+  const { LEVELS } = await import('/js/stonebridge.js');
+  const { inLevel } = await import('/js/stonebridgeground.js');
+  function lift(x, z) {
+    const levels = LEVELS.filter(l => inLevel(l, x, z));
+    return (levels.find(l => l.drawn)?.height ?? 0) - (levels[0]?.height ?? 0);
+  }
   // Houses, lamps and trees stand a little further out than the named buildings: the last row of
   // houses closes the edge of the drawn ground (58), so the town does not end in bare cobbles.
   const EDGE = /^(house-|lamp|tree-)/;
@@ -208,7 +216,10 @@ const places = await page.evaluate(R => {
     r4 = v => Math.round(v * 1e4) / 1e4,
     placed = GREYBOX.placed()
       .filter(([n, m]) => Math.hypot(m[12], m[14]) < (EDGE.test(n) ? R + 5 : R))
-      .map(([n, m]) => [n, ...keep.map(i => r4(m[i]))])
+      .map(([n, m]) => {
+        const dy = EDGE.test(n) || n === 'bench' ? lift(m[12], m[14]) : 0;
+        return [n, ...keep.map(i => r4(m[i] + (i === 13 ? dy : 0)))];
+      })
       .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[10] - b[10] || a[12] - b[12])),
     used = [...new Set(placed.map(p => p[0]))].sort(),
     models = Object.fromEntries(

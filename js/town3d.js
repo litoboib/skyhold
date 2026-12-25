@@ -12,6 +12,7 @@ import { R } from './raid.js';
 import { SET } from './settings.js';
 import { gfx } from './town3dgfx.js';
 import { t3LoadAll } from './town3dart.js';
+import { refill } from './squeeze3d.js';
 
 /** @type {Town3D | null} */
 export let T3 = null;
@@ -19,9 +20,17 @@ export let t3Broken = false;
 export const t3Want = () =>
   SET.t3d !== false &&
   !t3Broken &&
+  !t3Away &&
   !artGone &&
   !!window.THREE &&
   (typeof A3D !== 'undefined' || !!artName());
+// The device has taken the graphics memory back (often while the player was in another app): the
+// flat pictures stand in until it gives a fresh one, which phones do by themselves.
+export let t3Away = false;
+// Taken this often within so many ms, the phone cannot hold the 3D: it stays off for this visit.
+export const T3_AWAY = { most: 5, within: 600000 };
+/** @type {number[]} */
+let taken = [];
 // The packed art could not be had (no signal) when a screen needed it: until it comes the game goes
 // without 3D, and asks for it again now and then (artAgain).
 let artGone = false,
@@ -100,10 +109,12 @@ function artLoad(tries = 3) {
 }
 // 3D takes over from the map once the art is here, but never in the middle of something.
 function artBack() {
-  if (!artGone || t3Broken || UI.busy || R || IN || UI.msel !== null) return;
+  if (!artGone || t3Broken || UI.busy || IN || UI.msel !== null) return;
+  // (A trip into the Mist goes on for days: its picture changes over by itself, js/raidscreen.js.)
+  if (R && !R.mist) return;
   artGone = false;
   t3Why = '';
-  draw();
+  if (!R) draw();
 }
 /** Asks quietly for art that did not come (js/main.js calls this every second). */
 export function artAgain() {
@@ -132,11 +143,45 @@ function t3Check(ren) {
 // Gives up on 3D for this visit: the town's map and the flat dungeons and rooms take over at once.
 function t3Fail(why) {
   if (t3Broken) return;
+  // (Whatever goes wrong once the graphics memory is gone goes wrong because of that.)
+  if (T3?.ren.getContext().isContextLost()) return t3Taken();
   console.warn('3D off:', why);
   t3Why = why;
   t3Broken = true;
   if (T3 && T3.ren) T3.ren.domElement.remove();
   if (typeof draw === 'function') draw();
+}
+// The graphics memory is gone: the flat pictures take over, and the 3D comes back in t3Given.
+function t3Taken() {
+  if (t3Away || t3Broken) return;
+  const now = performance.now();
+  t3Away = true;
+  t3Why = 'lost its 3D context';
+  taken = [...taken.filter(at => now - at < T3_AWAY.within), now];
+  console.warn('3D waits:', t3Why);
+  if (taken.length >= T3_AWAY.most) t3Broken = true;
+  T3?.ren.domElement.remove();
+  draw();
+}
+// There is graphics memory again. three.js sends everything it still has; pictures whose bytes were
+// let go are read back first (js/squeeze3d.js).
+async function t3Given() {
+  try {
+    await refill();
+  } catch (e) {
+    t3Away = false;
+    return t3Fail('its pictures did not come back: ' + /** @type {Error} */ (e).message);
+  }
+  have(T3);
+  const t = T3;
+  // (Taken again meanwhile: the next one brings it back.)
+  if (t3Broken || t.ren.getContext().isContextLost()) return;
+  t.ren.shadowMap.needsUpdate = true;
+  Object.assign(t, { ok: false, vf: 0, blank: 0, vNext: 0 }); // (looked at again: t3Verify)
+  t3Away = false;
+  t3Why = '';
+  // (A battle or a room changes over by itself in its next picture.)
+  if (!UI.busy && !R && !IN) draw();
 }
 // A few frames in: sample a grid of the drawn picture. A real view has many colours; one flat
 // colour (or nothing, for a canvas of no size) means 3D shows nothing here, so use 2D. On a slow
@@ -192,12 +237,13 @@ function t3Create() {
   t3Check(ren);
   // A shader this GPU cannot build would draw nothing: treat it as no 3D.
   ren.debug.onShaderError = () => t3Fail('a shader failed to build');
-  // If the device takes the 3D context away (low memory, a blocked GPU), drop back to 2D for
-  // good rather than leave a black screen.
+  // If the device takes the 3D context away (low memory, another app in front), the flat pictures
+  // stand in rather than a black screen. (preventDefault: only then is a fresh one given.)
   ren.domElement.addEventListener('webglcontextlost', e => {
     e.preventDefault();
-    t3Fail('lost its 3D context');
+    t3Taken();
   });
+  ren.domElement.addEventListener('webglcontextrestored', t3Given);
   ren.shadowMap.enabled = gfx().shadow > 0;
   ren.shadowMap.type = THREE.PCFSoftShadowMap;
   ren.toneMapping = THREE.ACESFilmicToneMapping;

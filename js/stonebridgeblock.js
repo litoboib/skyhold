@@ -161,6 +161,7 @@ export function canStep(
   /** @type {number} */ x1,
   /** @type {number} */ z1,
 ) {
+  if (edgeLeft(x0, z0) <= 0) return false;
   const b = builtAt(x1, z1);
   return (
     (!b || b === builtAt(x0, z0)) &&
@@ -179,6 +180,7 @@ export function clear(
   /** @type {number} */ z1,
   every = 0.1,
 ) {
+  if (edgeLeft(x0, z0) <= 0) return false;
   const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / every));
   // canStep() for each short step, keeping what is known of the point it starts from.
   let was = builtAt(x0, z0),
