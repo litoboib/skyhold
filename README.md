@@ -623,9 +623,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   mana is not there; grey while it has nothing to do (Raise with nobody fallen, Bone Burst with none of
   the dead beside a monster, Cleanse with nobody ailing); a red glow on Finish when a monster below 30%
   health is in reach
-- **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
-  awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
-  `GATHER.time` (5) seconds; a second tap lets them go.
+- **Stay close** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): a switch, shown
+  while something is awake, where Rest stands otherwise. On (gold, with a tick), everyone runs to the
+  leader and fights beside them, in this fight and every later one, until it is tapped again or the level
+  or trip ends. Orders the player gives come first, and everyone still steps out of red circles. Every
+  5 seconds they are let go for a quarter of a second (`GATHER.every`, `breath`), to step away or fall
+  back as they would alone: held without a break they did worse than left alone.
 - **Goblins with a trick** (`js/goblintricks.js`, their numbers in `TRICK`; their marks in
   `js/trickmarks.js`). Each has one answer, and pays for its trick with a little less health or attack:
   - The **knight**'s shield stops 70% of a blow from the front. It turns slowly: go round behind.
@@ -1283,7 +1286,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   goblintricks.js   Three goblins' tricks: the knight's shield, the kobold's snare, the archer's red line
   trickmarks.js     How those look, on the flat map and in 3D
   fightkit.js       Rules: what every part of a fight asks: lines and angles, red marks, how hard a blow is
-  gather.js         Gather: everyone to the leader for five seconds (its button: gatherview.js)
+  gather.js         Stay close: the switch that keeps everyone by the leader (its button: gatherview.js)
   aim.js            Area skills aimed by hand: which, how far, and who stands in the area
   aimview.js        The thumb that aims them, and the tank's Sweeping Slash
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
