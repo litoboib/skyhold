@@ -75,6 +75,39 @@ const setOut = async (game, pack = {}) => {
 };
 
 module.exports = {
+  'a sleeping pack is asked about only from out of its sight, and never from off the land': () =>
+    withGame({ seed: 'edge' }, async game => {
+      await setOut(game);
+      const r = await game.evaluate(() => {
+        const r = meet('pack', 5),
+          m = r.mist,
+          four = r.gobs.filter(g => g.asleep),
+          // The question again, with the party below the pack, the pack this far from the land's edge.
+          ask = (edge, off, ahead = 0) => {
+            Object.assign(m, { ask: null, last: null, askIn: 0 });
+            const y = r.map.h - edge;
+            for (const g of four) Object.assign(g, { y, hy: y, aggro: false });
+            const c = { x: four[0].x + 30, y };
+            m.finds = [{ kind: 'pack', camp: 1, ...c, day: 0, seed: 5 }];
+            for (const u of r.units) Object.assign(u, { x: c.x, y: y + off });
+            const there = findsNow(r).length;
+            r.units.find(u => u !== r.lead).y -= ahead;
+            tickFinds(r, 0.05);
+            return [there, !!m.ask];
+          };
+        return {
+          clear: ask(700, 230),
+          near: ask(700, 165),
+          ahead: ask(700, 230, 110),
+          edge: ask(180, 170),
+        };
+      });
+      eq(r.clear, [1, true], 'from where they should stand');
+      eq(r.near, [1, true], 'a little nearer, still out of sight');
+      eq(r.ahead, [1, false], 'one of them has run ahead into its sight');
+      eq(r.edge, [0, false], 'the place to ask from lies off the land');
+    }),
+
   'the finds are dealt as they set out: some for every day and every part of the land': () =>
     withGame({ seed: 'dealt' }, async game => {
       await setOut(game);

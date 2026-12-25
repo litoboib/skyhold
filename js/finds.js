@@ -7,7 +7,7 @@
 // the save: closing the game over an open card brings back the same card with the same outcome.
 import { t } from './text.js';
 import { emit } from './hooks.js';
-import { TRIP } from './dungeons.js';
+import { RAID, TRIP } from './dungeons.js';
 import { ASK, FINDS, HOWFAR } from './findkinds.js';
 import { QUALITY } from './gear.js';
 import { rnd, save, seededRng, withDice } from './core.js';
@@ -118,7 +118,11 @@ function spot(/** @type {any} */ r, /** @type {Find} */ f) {
     return null;
   if (f.kind !== 'pack') return f;
   const p = packOf(r, f.camp ?? -1);
-  return p ? standOff(r, p) : null;
+  if (!p) return null;
+  // (Not from a place off the land: they would stop too near, and wake the pack.)
+  const at = standOff(r, p),
+    on = (/** @type {number} */ v, /** @type {number} */ size) => v > 40 && v < size - 40;
+  return on(at.x, r.map.w) && on(at.y, r.map.h) ? at : null;
 }
 const free = (/** @type {any} */ r) => !r.mist.ask && !(r.mist.askIn > 0);
 /** The finds the party could go to now: { f, x, y }. None until it is time for a question. */
@@ -203,6 +207,9 @@ export function tickFinds(/** @type {any} */ r, /** @type {number} */ dt) {
     const p = spot(r, f);
     if (!p || gap(L, p) > ASK.see) continue;
     const foes = f.kind === 'pack' ? packOf(r, f.camp ?? -1) || [] : [];
+    // (Never with anyone so near that the pack wakes as they ask.)
+    if (living(r).some((/** @type {any} */ u) => foes.some(g => gap(u, g) <= RAID.aggroR)))
+      continue;
     for (const g of foes) g.asleep = true;
     m.finds.splice(m.finds.indexOf(f), 1);
     const at = foes.length ? { ...middle(foes), camp: foes[0].camp, pack: foes[0].pack } : f;
