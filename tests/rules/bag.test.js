@@ -94,6 +94,8 @@ module.exports = {
         S.stash = [{ k: 'stoneskin', q: 9 }];
         out.take = [fromStash(c, 0), bag(), stash()];
         out.back = [toStash(c, 0), toStash(c, 1), toStash(c, 2), bag(), stash()];
+        // A place with nothing in it puts nothing there.
+        out.empty = [toStash(c, 1), bag(), stash()];
         // Room for only some of it: the rest stays.
         c.inv = Array(10).fill({ k: 'ring', p: 1, n: 'r' });
         c.inv[4] = { k: 'stoneskin', q: 4 };
@@ -113,6 +115,7 @@ module.exports = {
       eq(r, {
         take: ['', 's5s5f1s2......', ''],
         back: ['', '', '', '...s2......', 's10 f1'],
+        empty: ['', '...s2......', 's10 f1'],
         some: ['', 'rrrrs5rrrrr', 's9 f1'],
         none: [true, 'rrrrs5rrrrr', 's9 f1'],
         gear: [true, 2],
