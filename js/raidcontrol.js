@@ -16,6 +16,7 @@ import { dangerMark, slamMarks } from './hitfx.js';
 import { fuseRing } from './castmarks.js';
 import { drawTricks } from './trickmarks.js';
 import { aimMark } from './aimview.js';
+import { classMark, underfoot } from './classskillsfx.js';
 import { gatherMark } from './gatherview.js';
 import { laidMarks } from './supportmarks.js';
 import { castingNear } from './raidcasts.js';
@@ -28,9 +29,11 @@ const rgba = (hex, a) => {
 // Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
 // ability shows its own reach brightly, plus the area it would hit around its target.
 export function raidDrawRings(x) {
-  drawTricks(x);
+  // First what is the party's own, then over it whatever can hurt them.
+  for (const f of R.fx) if (underfoot(f)) classMark(x, f);
   gatherMark(x);
   laidMarks(x);
+  drawTricks(x);
   for (const g of R.gobs) {
     if (g.dead || !delveShown(g)) continue;
     fuseRing(x, g);
@@ -117,7 +120,7 @@ export function raidSelect(u) {
   if (u && R.ex && !R.auto) {
     if (R.lead !== u) raidToast(t('raid.leads', { name: u.name }));
     R.lead = u;
-    u.order = u.home = null;
+    u.order = u.home = u.post = null;
     u = null;
   } else if (u && u === R.sel) u = u.order = null;
   R.sel = u;

@@ -593,4 +593,63 @@ module.exports = {
       eq(r.far, [false, false, 1], 'a march calls everyone along');
       eq([r.walking, r.hit], [true, true], 'the others hit while the leader is on the way');
     }),
+
+  'a leader’s Blink, charge, whirl and Gather do what they say, and leave the others their fight':
+    () =>
+      withGame({ seed: 'leader-skills' }, async game => {
+        const r = await game.evaluate(party => {
+          eval(`(${party})`)(1, 1, [0, 2, 4]);
+          const out = {};
+          // The third champion leads, with one goblin at the tank and the Assassin: the leader walks
+          // (dest: from where they stand), uses the skill, and two seconds go by.
+          const go = (cls, id, dest, act) => {
+            startDungeon(1);
+            if (R.raf) cancelAnimationFrame(R.raf);
+            const [a, b, L] = R.units,
+              g = R.gobs[0];
+            R.gobs = [g];
+            Object.assign(L.c, { cls, dskills: Object.keys(DPS_SKILLS) });
+            Object.assign(g, { k: 'goblin', spawnAt: 0, aggro: true, hp: 1e6, max: 1e6, atk: 0 });
+            Object.assign(g, { def: 0, agi: -1e3, cd: 99, tgt: L, boss: false, captain: false });
+            Object.assign(L, { x: 450, y: 1800, home: { x: 450, y: 1800 }, cd: 99, scd: 99 });
+            Object.assign(a, { x: 450, y: 1750, scd: 99, ccd: 99, kcd: 99 });
+            Object.assign(b, { x: 472, y: 1770, scd: 99 });
+            R.dir = { x: 0, y: -1 };
+            const hold = () => Object.assign(g, { x: 450, y: 1772 });
+            hold();
+            R.lead = L;
+            if (dest) delveTap(450 + dest[0], 1800 + dest[1]);
+            if (id) classSkill(L, DPS_SKILLS[id], [g], true);
+            act?.(a, b);
+            let left = 0,
+              spun = 0;
+            const from = { x: L.x, y: L.y };
+            for (let i = 0; i < 40; i++) {
+              hold();
+              raidStep(0.05);
+              if (a.state === 'march' || b.state === 'march') left++;
+              if (L.spin) spun++;
+            }
+            return { left, spun, far: rdist(L, from), near: rdist(L, g), dest: !!R.dest, L, a, b };
+          };
+          const plain = o => ({ ...o, L: 0, a: 0, b: 0 });
+          out.blink = plain(go('Mage', 'blink'));
+          out.walked = plain(go('Mage', 'blink', [0, 90]));
+          out.charge = plain(go('Brawler', 'charge', [0, 90]));
+          out.whirl = plain(go('Brawler', 'whirl', [0, 60]));
+          const all = go('Mage', null, [0, 60], (a, b) => {
+            raidGather();
+            a.x = 250;
+            b.x = 650;
+          });
+          out.gather = [all.a, all.b].map(u => rdist(u, all.L) < 110);
+          return out;
+        }, String(party));
+        eq(r.blink.left, 0, 'a Blink takes only the leader away');
+        eq([r.walked.left, r.walked.dest], [0, false], 'a Blink ends the walk they were on');
+        eq(r.charge.dest, false, 'a charge too');
+        ok(r.charge.near < 80, 'they stay with the one they ran into: ' + r.charge.near);
+        ok(r.whirl.spun > 30 && r.whirl.left === 0, 'a whirl goes on through a step aside');
+        eq(r.gather, [true, true], 'Gather still calls everyone to where the leader steps');
+      }),
 };

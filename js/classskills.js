@@ -20,7 +20,7 @@ import {
   raidShotLands,
   wider,
 } from './raidfight.js';
-import { dClear, dWalk } from './delve.js';
+import { dClear, dWalk, leapt, walkOver } from './delve.js';
 import { aimedAt } from './aim.js';
 
 const MINIONS = 3, // of the necromancer's dead at once
@@ -213,6 +213,7 @@ const CAST = {
         raidNearestGob(u, force ? open : far);
     if (!g) return false;
     u.rush = { g, pow: k.pow, push: k.push, from: { x: u.x, y: u.y }, end: R.t + 0.8 };
+    if (u === R.lead) walkOver();
     sound('rush');
     return true;
   },
@@ -303,6 +304,7 @@ const CAST = {
     if (!to) return false;
     const from = { x: u.x, y: u.y };
     R.fx.push({ k: 'puff', ...from, t: 0.5 });
+    if (u === R.lead) leapt(u, from);
     // (Out of a snare too, js/goblintricks.js.)
     Object.assign(u, to, { home: to, cast: null, dash: null, rush: null, held: 0 });
     // (Told to stand where the trouble is, they would walk right back.)
