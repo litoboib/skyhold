@@ -19,6 +19,7 @@ export const PLAY = {
   shy: 95,
   ahead: 170,
   see: 1000, // how far round a shrine shows the land
+  lurk: 440, // from here on an ambush is there, though not to be seen: its figures are made ready
   quiet: 700, // nobody hides or comes out with the party nearer than this
 };
 /** Who is at each kind of place, and where they stand (from its middle).
@@ -195,11 +196,13 @@ const show = (/** @type {Here} */ on) => {
   on.gobs.push(...list);
   return true;
 };
+const LURKS = 1e9; // (there, but not yet: g.spawnAt)
 // They go out of sight again, all but the first `stay`: only when the party is far and all is calm.
 const hide = (/** @type {Here} */ on, stay = 0) => {
   if (on.near < PLAY.quiet || on.m.land.hidden.has(on.camp.i)) return;
   if (on.gobs.length <= stay || on.gobs.some(g => g.aggro || g.returning)) return;
   const list = on.gobs.slice(stay);
+  for (const g of list) g.spawnAt = 0;
   on.m.land.hidden.set(on.camp.i, list);
   on.r.gobs = on.r.gobs.filter((/** @type {any} */ g) => !list.includes(g));
 };
@@ -228,8 +231,11 @@ const night = (/** @type {Here} */ on, /** @type {string} */ words, stay = 0) =>
 const PLAYS = {
   // They wait among the young trees until someone comes to look at the cart.
   ambush(on) {
-    if (on.near < PLAY.spring && show(on)) {
-      for (const g of on.gobs) {
+    if (on.near < PLAY.lurk && show(on)) for (const g of on.gobs) g.spawnAt = LURKS;
+    const lurks = on.gobs.filter(g => g.spawnAt === LURKS);
+    if (on.near < PLAY.spring && lurks.length) {
+      for (const g of lurks) {
+        g.spawnAt = 0;
         g.aggro = true;
         g.threat.set(nearest(on, g), 5);
         on.r.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });

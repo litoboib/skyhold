@@ -192,8 +192,8 @@ module.exports = {
             });
           },
           out = {};
-        go('ambush', 260, ({ s, to, run, all }) => {
-          out.unseen = all().length;
+        go('ambush', 260, ({ r, s, to, run, all }) => {
+          out.unseen = all().filter(g => r.t >= g.spawnAt).length;
           to(s, 60);
           run(0.3);
           out.sprung = all().filter(g => g.aggro).length;
