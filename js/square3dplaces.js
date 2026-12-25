@@ -10,7 +10,7 @@ import { LOT_MARGIN, standing } from './stonebridgebuilt.js';
 import { PORTAL, placeDoor, placeSpots } from './stonebridgespots.js';
 import { heightAt } from './stonebridgeground.js';
 import { t3Free } from './town3dfree.js';
-import { TPROPS, twPlaces } from './townwalk.js';
+import { TPROPS, twPlaces } from './townplaces.js';
 import { nightAdd, nightDrop } from './square3dnight.js';
 import { barracks, lotGround, lotHouse, pavingTexture } from './square3dlots.js';
 import { portal } from './square3dportal.js';
