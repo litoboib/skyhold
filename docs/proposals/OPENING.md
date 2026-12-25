@@ -211,6 +211,11 @@ The inn has no free bed with five, so the portal calls nobody new until it is ra
 champion rests 30 days, so five champions still make one party a month, not two. Fights and trips were
 not fought in this measurement; they were taken to end well.
 
+**How long it takes.** Played by touch at three screen sizes by a script that reads every line at 200
+words a minute and looks at all five before choosing (loading not counted): about 2 minutes 35 seconds
+until the goblin town, of which 50 seconds are the street, and 3 minutes 10 with the win page and the
+last word. The fight in the goblin town comes on top: 1½ to 5 minutes when the computer plays it.
+
 ### To decide
 
 1. **The first trip.** Two versions are built, behind `OPENING.mistAfter` in js/openingdata.js. 0, as

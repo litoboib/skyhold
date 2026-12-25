@@ -12,7 +12,17 @@ const ON = !!process.env.COVERAGE;
 const ran = new Map();
 
 async function start(page) {
-  if (ON) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+  if (!ON) return;
+  await page.coverage.startJSCoverage({ resetOnNavigation: false });
+  // The browser forgets what a page ran once it is left, so it is noted before a test reloads it.
+  for (const leave of ['reload', 'goto']) {
+    const go = page[leave].bind(page);
+    page[leave] = async (...how) => {
+      await stop(page);
+      await page.coverage.startJSCoverage({ resetOnNavigation: false });
+      return go(...how);
+    };
+  }
 }
 async function stop(page) {
   if (!ON) return;

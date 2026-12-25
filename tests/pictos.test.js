@@ -135,7 +135,7 @@ module.exports = {
               });
               if (name === 'the crowd') await page.waitForSelector('#opening [data-op=line]');
               if (name === 'the street') await page.waitForFunction(() => R?.street);
-              if (name === 'tax') await page.waitForSelector('#taxdlg[open]', { timeout: 20000 });
+              if (name === 'tax') await page.waitForSelector('#taxdlg[open]');
               for (const [width, height, ts] of look === 'iron' ? SIZES : SIZES.slice(1, 2)) {
                 await page.setViewportSize({ width, height });
                 await page.evaluate(

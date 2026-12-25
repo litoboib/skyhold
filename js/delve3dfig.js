@@ -51,7 +51,7 @@ function d3MonSkin(t) {
   img.src = A3D.skins[t.skin];
   return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
 }
-function d3MakeFig(o, mon) {
+export function d3MakeFig(o, mon) {
   have(D3);
   have(T3);
   const custom = !mon && t3CustomOf(o.c) ? t3Own(o.c) : null,
@@ -537,7 +537,10 @@ export function d3Figures(dt, gdt) {
     f.g.visible = d3OnScreen(f);
     const fade = u.hid > 0 ? 0.35 : hv && R.pv && !(rdist(u, R.pv.u) < hv.r) ? 0.45 : 1;
     f.mats.forEach(m => {
+      // (Solid and see-through are drawn by different programs: told of the change, it takes the other.)
+      if (m.transparent !== fade < 1) m.needsUpdate = true;
       m.transparent = fade < 1;
+      m.forceSinglePass = true; // (else a two-sided one is set up anew twice in every picture)
       m.opacity = fade;
     });
   });

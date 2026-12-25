@@ -408,7 +408,7 @@ body.op-town .fairy {
   transform: none;
   max-width: 620px;
   margin: 0 auto;
-  background: rgba(18, 13, 20, 0.94);
+  --paper: rgb(18, 13, 20); /* (not see-through: it also lies behind the button) */
   border: 1px solid #a07c43;
   border-radius: 4px;
   box-shadow: none;
