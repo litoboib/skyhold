@@ -2,7 +2,7 @@
 // and their words on parchment along the bottom of the screen, with what you can answer or do
 // above it at the right. js/townwalk.js decides what is said (TW.talk) and what each button does.
 import { t } from './text.js';
-import { fillPanel, qs } from './dom.js';
+import { byId, fillPanel, qs } from './dom.js';
 import { faceIn } from './callbox.js';
 import { championFace } from './hero.js';
 import { figFaceOf } from './fig3d.js';
@@ -14,9 +14,10 @@ import { wxNow } from './weather.js';
  * Something said in the streets. msg: the panel's plain wording (TW.msg) this goes with: once the
  * panel says something else, this talk is over. c: the champion who speaks, or keeper: the
  * shopkeeper; note: what the game adds (mood, what changed); acts: the buttons; page: the page
- * of the words showing.
+ * of the words showing; more: what they go on to say after line, one at a time; told: called once
+ * the last of it shows.
  * @typedef {{ msg: string, c?: Champion, keeper?: any, line: string, note: string, acts: string,
- *   page?: number }} Talk
+ *   page?: number, more?: string[], told?: () => void }} Talk
  */
 let shown = '';
 
@@ -80,16 +81,24 @@ function turned(/** @type {Talk} */ k) {
   const n = pages(),
     p = (k.page = Math.min(k.page || 0, n - 1)),
     next = qs(el, '.tk-next'),
-    label = t(p < n - 1 ? 'walk.more' : 'walk.endTalk');
+    last = p === n - 1 && !k.more?.length,
+    label = t(last ? 'walk.endTalk' : 'walk.more');
   /** @type {HTMLElement} */ (w.firstElementChild).style.transform =
     `translateY(${-p * w.clientHeight}px)`;
-  next.classList.toggle('end', p === n - 1);
+  next.classList.toggle('end', last);
   next.setAttribute('aria-label', label);
   next.title = label;
 }
-/** Turns to the next page; false when the last one was showing (then the talk is over). */
+/** Turns to the next page, or to the next thing they say; false when the last one was showing (then the talk is over). */
 export function talkNext(/** @type {Talk} */ k) {
-  if ((k.page || 0) >= pages() - 1) return false;
+  if ((k.page || 0) >= pages() - 1) {
+    const line = k.more?.shift();
+    if (!line) return false;
+    Object.assign(k, { line, page: 0 });
+    talkShow(byId('tpan'), k);
+    if (!k.more?.length) k.told?.();
+    return true;
+  }
   k.page = (k.page || 0) + 1;
   turned(k);
   return true;

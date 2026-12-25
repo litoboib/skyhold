@@ -8,6 +8,8 @@ const hues = {
 };
 
 export function contractTarget(r, mini = false) {
+  // What they stand before and ask about (js/finds.js) comes first.
+  if (r.mist?.ask) return r.mist.ask;
   const c = r.mist?.contract;
   if (!c || c.done || !Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
   return mini || r.units.some(u => !u.dead && Math.hypot(u.x - c.x, u.y - c.y) < 370) ? c : null;

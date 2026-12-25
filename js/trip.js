@@ -26,6 +26,7 @@ import { hoursOut, nightAt, note, span } from './mist.js';
 import { R, raidClose, showBattle, withBattle } from './raid.js';
 import { raidStep, raidToast } from './raidfight.js';
 import { byItself } from './tripmind.js';
+import { openBoxes } from './finds.js';
 
 const DAY = 864e5; // a game day, in world time
 /** @type {any} */
@@ -187,6 +188,7 @@ export function tripFinish(/** @type {boolean} */ win) {
   const contract = settleContract(S, r, win);
   let share = 0;
   if (win) {
+    m.gear.push(...openBoxes(r));
     share = tripPay(
       m.crystals,
       r.units

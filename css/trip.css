@@ -371,31 +371,6 @@ body:has(#lobby:not([hidden])) #tripchip {
 #rcontract.complete b {
   color: #a0eac6;
 }
-#rcontract .contractChoices {
-  display: flex;
-  flex-wrap: wrap; /* one under the other where the phone's edges leave little width */
-  margin: 4px 0 0;
-  width: min(420px, calc(100vw - var(--sl) - var(--sr) - var(--rhead) - 170px));
-  gap: 5px;
-}
-#rcontract button {
-  pointer-events: auto;
-  touch-action: manipulation;
-  min-height: 40px;
-  flex: 1 0 86px;
-  padding: 4px 7px;
-  border-radius: 7px;
-  background: linear-gradient(#423524, #211b17);
-  border: 1px solid #be9a62;
-  color: #fff1d4;
-  font:
-    600 calc(12px * var(--ts, 1)) / 1.15 system-ui,
-    sans-serif;
-  cursor: pointer;
-}
-#rcontract button:active {
-  background: #695033;
-}
 /* (under the contract's line, whose height is --rjobh: js/raidparty.js) */
 #rcontract:not([hidden]) ~ .rmsg.town-notice {
   top: calc(var(--runder) + var(--rjobh, 54px) + 6px);
@@ -408,9 +383,6 @@ body:has(#lobby:not([hidden])) #tripchip {
 }
 .rwrap:has(.rinfo:not([hidden])) #rcontract {
   visibility: hidden;
-}
-#rcontract:has(.contractChoices button) .contractNote {
-  min-height: 54px;
 }
 /* The bar's buttons between the two touch controls. */
 #raid.mistRun .rbar button {

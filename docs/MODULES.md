@@ -109,7 +109,7 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `d3Build` (which calls the four), the decal, `d3Dispose`.
 - Order: props, field, town, halls. Each is one function `d3Build` calls.
 
-### 6. `delve3dframe.js` (765) → 3 files, all showing
+### 6. `delve3dframe.js` (760) → 3 files, all showing
 
 - **`delve3doverlay.js`** (about 240): what is drawn flat over the 3D picture: `d3Decal`, `d3Marks`,
   `urgentMarks`, `d3Overlay`.
@@ -128,7 +128,7 @@ It is code, not a table (it builds the lots and their names), so it has a ceilin
   `claim`, `fits`, `sbPick`. (I know this file by its outline only: check what `shade`, `painted` and
   `joined` are shared by before moving.)
 
-### 8. `map.js` (614) → 3 files, all showing
+### 8. `map.js` (608) → 3 files, all showing
 
 - **`mappanel.js`** (about 200): a building's panel: `chamberParts`, `panelHtml`.
 - **`mapacts.js`** (about 170): what a tap does: `act` with `packing`, `postingOpen`, `contractChoices`.
