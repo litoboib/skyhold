@@ -192,7 +192,7 @@ export const RAID = {
     home: 0.5,
     flee: 60,
     clear: 20,
-    run: 1.15,
+    run: 1.15, // (the owner's choice, 25 December 2026: docs/proposals/PARTY_AI_MEASURED.md)
     // Where their leash or a wall ends the straight way they look at `ways` ways all round, past no
     // monster closer than `pass`, and keep to the one they took unless another leaves the monsters
     // `same` further off.
