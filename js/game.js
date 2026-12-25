@@ -96,6 +96,7 @@ import * as m_selfheal from './selfheal.js';
 import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
+import * as m_raidmonsterdraw from './raidmonsterdraw.js';
 import * as m_raidground from './raidground.js';
 import * as m_raidfxdraw from './raidfxdraw.js';
 import * as m_raidunitmarks from './raidunitmarks.js';
@@ -287,6 +288,7 @@ for (const m of [
   m_potionwheel,
   m_raidcontrol,
   m_raiddraw,
+  m_raidmonsterdraw,
   m_raidground,
   m_raidfxdraw,
   m_raidunitmarks,
