@@ -6,9 +6,11 @@ the three questions at the end.
 How it was measured: the game played level 1 (the goblin town) by itself, 200 battles for each
 number, led by a simulated careful player who steps out of red circles and breaks casts
 (`node scripts/parties.js`). Every party has a tank. Luck moves a number by about 3 to 5 points.
-Measured on the joined game of 24 December, 23:11 UTC (`a71dd08`: class skills, support skills,
-more goblins, self-recovery, costly potions). **Not measured:** trips into the Mist, parties with an
-enhancer or sabotager, parties without a tank, and the newest join after that.
+Measured on the whole joined game of 25 December, 01:00 UTC (`1340f36`: class skills, support skills,
+more goblins, self-recovery, costly potions). Second stars: four of the parties on that game, all
+fifteen on the join two hours before. **Not measured:** parties with an enhancer or sabotager,
+parties without a tank, a whole trip from start to end, and the trials of single numbers on the
+newest game (they are from the join before, where the table differed by a point or two).
 
 ## The table: first-star champions
 
@@ -27,27 +29,48 @@ Each cell: **battles won / won with nobody lost**.
 | Healer + Brawler       | 92% / 80%   | 96% / 86%       | 99% / 93% (0.8)  |
 | Healer + Mage          | 100% / 93%  | 100% / 97%      | 100% / 99% (0.3) |
 | Healer + Necromancer   | 97% / 89%   | 100% / 94%      | 100% / 99% (0.4) |
-| Archer + Assassin      | 81% / 69%   | 97% / 89%       | 96% / 92% (1.2)  |
-| Archer + Brawler       | 84% / 61%   | 98% / 81%       | 99% / 92% (1.1)  |
+| Archer + Assassin      | 78% / 65%   | 96% / 87%       | 96% / 92% (1.2)  |
+| Archer + Brawler       | 87% / 62%   | 97% / 78%       | 99% / 92% (1.1)  |
 | Archer + Mage          | 97% / 89%   | 99% / 97%       | 100% / 99% (0.4) |
-| Archer + Necromancer   | 94% / 79%   | 99% / 96%       | 100% / 99% (0.6) |
-| Assassin + Brawler     | 48% / 31%   | 71% / 42%       | 77% / 58% (2.8)  |
+| Archer + Necromancer   | 94% / 82%   | 99% / 96%       | 100% / 99% (0.6) |
+| Assassin + Brawler     | 47% / 32%   | 71% / 42%       | 77% / 58% (2.8)  |
 | Assassin + Mage        | 88% / 77%   | 100% / 94%      | 99% / 98% (0.8)  |
-| Assassin + Necromancer | 86% / 68%   | 96% / 87%       | 99% / 94% (1.2)  |
+| Assassin + Necromancer | 88% / 69%   | 96% / 87%       | 99% / 94% (1.2)  |
 | Brawler + Mage         | 95% / 76%   | 99% / 92%       | 100% / 98% (0.6) |
-| Brawler + Necromancer  | 92% / 66%   | 97% / 82%       | 99% / 95% (1.0)  |
-| Mage + Necromancer     | 96% / 92%   | 100% / 99%      | 100% / 99% (0.4) |
+| Brawler + Necromancer  | 90% / 64%   | 97% / 82%       | 99% / 95% (1.0)  |
+| Mage + Necromancer     | 97% / 92%   | 100% / 99%      | 100% / 99% (0.4) |
 
 **Second-star champions:** every one of these parties won all 200 battles and lost nobody (one
 death in 200 for Assassin + Brawler), with or without a healer, with or without anything new.
+
+## Out in the Mist
+
+Single fights as a trip meets them, rested, 60 of each kind in the woods and on the ice
+(`npm run balance:mist`, with four parties added for this). Champions as the game summons them: the
+tank has Second Wind, nobody has gear of renewal or potions. Each cell: **fights won**.
+
+| With the tank      | Zones 1 and 2, ambushes | Zone 3 | Zone 4 | The boss |
+| ------------------ | ----------------------- | ------ | ------ | -------- |
+| Healer + Mage      | 100%                    | 96%    | 71%    | 48%      |
+| Healer + Assassin  | 100%                    | 90%    | 54%    | 22%      |
+| Healer + Brawler   | 99%                     | 83%    | 36%    | 13%      |
+| Archer + Mage      | 100%                    | 87%    | 66%    | 21%      |
+| Assassin + Mage    | 100%                    | 91%    | 48%    | 10%      |
+| Assassin + Brawler | 99%                     | 79%    | 27%    | 3%       |
+| Archer + Brawler   | 99%                     | 77%    | 29%    | 3%       |
+
+Near the wall a party without a healer is as safe as one with. Deep in (zone 4) and against a boss
+the healer shows: the same fighter does clearly better with a healer beside them than with a second
+fighter (Mage: 48% against 10 to 21% at the boss). This says nothing yet about a whole trip, with
+hunger and one fight after another.
 
 ## What it means
 
 1. **No party is hopeless.** The weakest is tank + Assassin + Brawler: it wins half its battles with
    nothing new, and about three in four with skills and gear or with potions.
 2. **A party can venture without a healer.** With skills and gear, nine of the ten pairs win at least
-   96 battles in 100 and lose nobody in 81 to 99 of them. With nothing new it is 61 to 92.
-3. **A healer is not clearly worth more on this level.** With the same kit a healer party is a few
+   96 battles in 100 and lose nobody in 78 to 99 of them. With nothing new it is 62 to 92.
+3. **A healer is not clearly worth more in the goblin town; deep in the Mist it is.** With the same kit a healer party is a few
    points safer than most pairs, but a pair with a Mage, or Archer + Necromancer, is as safe as any
    healer party: fighters who kill quickly protect the party as well as healing does. This was already
    so before the new skills (Mage + Necromancer 92%, the best healer party 93%).
