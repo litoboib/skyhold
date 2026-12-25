@@ -150,20 +150,20 @@ module.exports = {
   'a shaman chants on under a led shooter’s shots; shot down before the end, nobody is fired up':
     walks('shaman', async game => {
       const r = await game.evaluate(() =>
-        [1e6, 30].map(hp => {
+        [1e6, 5].map(hp => {
           R.gobs = [];
           Object.assign(A, { x: 450, y: 1400, cd: 0 });
           const g = foe(450, 1220, { k: 'goblin_shaman', rng: 1, hp, max: hp, chantAt: 0 }),
             mate = foe(520, 1200);
           R.buff.Focus = 1e9;
-          // They walk up to it with the button held.
-          run(0.05);
+          // It chants already as they walk up to it with the button held.
+          Object.assign(R, { dest: null, fire: null });
+          run(0.2);
+          const chants = !!g.cast;
           lead({ x: 450, y: 1290 }, g);
-          let chants = false,
-            fired = 0;
+          let fired = 0;
           for (let i = 0; i < 80; i++) {
             run(0.05);
-            chants ||= !!g.cast;
             fired = Math.max(fired, mate.fury || 0);
           }
           return {
