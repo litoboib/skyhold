@@ -8,6 +8,7 @@ const { withGame, ok, eq } = require('./lib'),
 // case asks for (`foe`), which neither fall nor strike. `run(s, during)`: that many seconds.
 const stage = `(${party})(1, 1);
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   if (R.raf) cancelAnimationFrame(R.raf);
   var [tank, healer, third] = R.units,
     spare = R.gobs.filter(g => !g.boss);

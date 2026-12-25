@@ -14,6 +14,7 @@ const stage = `(${party})(1, 1, [4]);
     Object.assign(c, { cls, dskills: Object.keys(DPS_SKILLS), lv: 100 });
     if (cls !== 'Mage') delete c.el;
     startDungeon(1);
+    R.map.grid.fill(1); // (open ground: no house stands in these scenes)
     if (R.raf) cancelAnimationFrame(R.raf);
     const u = R.units[0];
     Object.assign(u, { x: 450, y: 1800, home: { x: 450, y: 1800 }, cd: 99, scd: 0, mp: 1e4 });

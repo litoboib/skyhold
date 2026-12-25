@@ -29,6 +29,7 @@ module.exports = {
   rules: [
     'burial.js',
     'classpick.js',
+    'townwalls.js',
     'classskills.js',
     'clock.js',
     'combat.js',

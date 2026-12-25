@@ -11,7 +11,7 @@ const CEILINGS = {
   'square3dplaces.js': 887,
   'delve3d.js': 879,
   'delve3dframe.js': 751,
-  'raid.js': 757,
+  'raid.js': 754,
   'delve.js': 720,
   'map.js': 608,
 };

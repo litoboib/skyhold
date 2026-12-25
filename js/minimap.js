@@ -217,7 +217,8 @@ export function miniDraw() {
   const lay = (/** @type {HTMLCanvasElement} */ c) =>
     s.drawImage(c, X(-cellW), Y(-cellH), c.width * cellW * sc, c.height * cellH * sc);
   s.imageSmoothingEnabled = true;
-  if (m.grid) lay(cellsOf('wall', i => (F.seen[i] && !m.grid[i] ? [0x5a, 0x4a, 0x35, 255] : null)));
+  if (m.rooms)
+    lay(cellsOf('wall', i => (F.seen[i] && !m.grid[i] ? [0x5a, 0x4a, 0x35, 255] : null)));
   lay(cellsOf('now', i => (F.vis[i] && !(m.grid && !m.grid[i]) ? [255, 248, 222, 90] : null)));
   s.globalCompositeOperation = 'destination-in';
   lay(cellsOf('seen', i => (F.seen[i] ? [0, 0, 0, 255] : null)));

@@ -114,7 +114,7 @@ export function d3Build(battle = R) {
   const m = battle.map,
     field = battle.mode === 'defense',
     F = battle.fog || { cols: 1, rows: 1 },
-    town = !m.grid,
+    town = !m.rooms,
     scene = new THREE.Scene(),
     data = new Uint8Array(F.cols * F.rows * 4),
     tex = new THREE.DataTexture(data, F.cols, F.rows, THREE.RGBAFormat),
