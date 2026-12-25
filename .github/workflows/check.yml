@@ -1,9 +1,11 @@
 # Runs the code checks and the test suite once for each pull request (on what main would be
 # after merging) and once on main after a merge; can also be started by hand. The whole suite runs
 # twice, on the game from source and on the built single file. Each kind of test has machines of
-# its own, side by side (20 at once is what GitHub gives): the rules alone (seconds each), and the
-# browser's cases shared out over eight machines (TEST_PART, tests/run.js: together they run
-# every case). "check" and "built" at the end pass only when every machine before them did.
+# its own, side by side: the rules alone (seconds each), and the browser's cases shared out over
+# eight machines (TEST_PART, tests/run.js: together they run every case). GitHub gives 20 machines
+# at once, to all runs together: the 21 that start at once are about as long as each other (the
+# short "code" makes room for the last), and the balance report takes the places of the first two
+# to finish. "check" and "built" at the end pass only when every machine before them did.
 name: Check
 on:
   push:
@@ -55,12 +57,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3]
     name: built rules ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      TEST_PART: ${{ matrix.part }}/2
+      TEST_PART: ${{ matrix.part }}/3
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -104,8 +106,11 @@ jobs:
           if-no-files-found: ignore
   # A table of wins and deaths per level in the run's summary; a warning when they move a lot.
   # (It plays in the browser for some minutes: on two machines of its own, half the rows each, so
-  # no share of the tests waits for it and it is not the last to finish.)
+  # no share of the tests waits for it. They start when the rules are done, pass or fail, in the
+  # places "code" and the rules leave free, and still finish before the tests.)
   balance:
+    needs: rules
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
