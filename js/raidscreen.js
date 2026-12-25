@@ -3,7 +3,6 @@
 // top. The party's portraits are in js/raidparty.js.
 import { t } from './text.js';
 import { save } from './core.js';
-import { askFallBack, closeAsk } from './ask.js';
 import { contractView } from './contracts.js';
 import { RAID, TRIP } from './dungeons.js';
 import { byId, qs, tapRepeats, turnShown } from './dom.js';
@@ -38,7 +37,8 @@ import { nextFace, partyBind, partyFresh, partyHud } from './raidparty.js';
 import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
 import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
 import { SET, saveSet } from './settings.js';
-import { R, R0speed, raidClose, raidFinish } from './raid.js';
+import { R, R0speed, raidClose } from './raid.js';
+import { raidFinish } from './raidresults.js';
 
 // The rules open, refresh and close a battle's screen with signals (js/hooks.js).
 on('raid:open', () => raidOpen());
@@ -123,15 +123,6 @@ export function raidOpen() {
       if (R.mode === 'street') streetSkip();
       else if (R.mist) tripLeave();
       else if (R.won) raidFinish(true);
-      else if (R.mode === 'defense') {
-        // Leaving the wall to the invaders is asked first. (The answer counts only for the battle
-        // it was asked in, and while that one still goes on.)
-        const r = (leaving = R);
-        askFallBack(() => {
-          leaving = null;
-          if (R === r && !R.over) raidFinish(false, true);
-        });
-      }
     };
     const cv = qs(o, '#rcv'),
       in3d = () => !!(D3 && D3.R === R && d3Want()),
@@ -367,15 +358,8 @@ function show(el, html) {
   wrote.set(el, html);
   el.innerHTML = html;
 }
-/** The battle the player is being asked whether to leave. @type {any} */
-let leaving = null;
 export function raidHud(full) {
   if (!R) return;
-  // The battle ended while the player was asked whether to leave it: the question goes away.
-  if (leaving && (R !== leaving || R.over)) {
-    leaving = null;
-    closeAsk();
-  }
   const g = byId;
   const left = R.gobs.length - R.killed,
     fr = R.map.camps.filter(k => k.freed).length;
@@ -440,24 +424,13 @@ export function raidHud(full) {
     auto.classList.toggle('on', !!m.auto);
     auto.setAttribute('aria-pressed', String(!!m.auto));
   }
-  // A dungeon is fought to the end: there is no retreat (the owner, 25 December 2026). The button
-  // comes with the win, to leave by.
-  raidHide(g('rret'), !m && !R.won && !'street defense'.includes(R.mode));
+  // A dungeon and a town's defense are fought to the end: there is no retreat and no falling back
+  // (the owner, 25 December 2026). The button comes with the win, to leave by.
+  raidHide(g('rret'), !m && !R.won && R.mode !== 'street');
   restHud();
   gatherHud();
   g('rret').disabled = R.over;
-  raidSay(
-    g('rret'),
-    t(
-      m
-        ? 'trip.toTown'
-        : R.mode === 'street'
-          ? 'open.skipFight'
-          : R.mode === 'defense'
-            ? 'raid.fallBack'
-            : 'raid.leave',
-    ),
-  );
+  raidSay(g('rret'), t(m ? 'trip.toTown' : R.mode === 'street' ? 'open.skipFight' : 'raid.leave'));
   raidMark(g('rret'), 'title', m ? t('trip.toTownTip') : '');
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();

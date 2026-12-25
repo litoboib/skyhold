@@ -155,6 +155,34 @@ module.exports = {
           });
           eq(bad, [], `${width}x${height}`);
         }
+        // With full bags a tablet has room for every item beside the card too. (A phone has not: there the
+        // card lies over the outermost ones, and is gone as soon as anything attacks.)
+        const under = await page.evaluate(() => {
+          const inv = (R.lead.c.inv = Array(10).fill(null));
+          ['potionS', 'tonicS', 'stoneskin', 'firebomb'].forEach((k, i) => (inv[i] = { k, q: 3 }));
+          raidHud(true);
+          const card = byId('finddlg').getBoundingClientRect(),
+            items = [...document.querySelectorAll('#raid .rwb')];
+          return [
+            items.length > 6,
+            items
+              .map(e => e.getBoundingClientRect())
+              .filter(
+                b => b.width && b.left < card.right && b.right > card.left && b.top < card.bottom,
+              ).length,
+          ];
+        });
+        eq(under, [true, 0], 'full bags on a tablet');
+        const gone = await page.evaluate(() => {
+          const g = R.gobs.find(g => !g.boss);
+          Object.assign(g, { dead: false, aggro: true, x: R.lead.x + 300, y: R.lead.y });
+          raidHud(true);
+          const open = byId('finddlg').open;
+          Object.assign(g, { aggro: false, dead: true, downAt: 1e9 });
+          raidHud(true);
+          return [open, byId('finddlg').open];
+        });
+        eq(gone, [false, true], 'a fight puts the card away, and it comes back after');
         // The left thumb pushes the stick; the other hand taps an answer.
         const input = await page.context().newCDPSession(page),
           touch = (type, ...touchPoints) =>
@@ -234,6 +262,40 @@ module.exports = {
       await page.tap('#rmapb');
       await page.tap('#rmfar [data-far="half"]');
       eq(await on('#rmfar'), ['half', 'half'], 'on the map');
+    }),
+
+  'a new town’s party is sent halfway out, with the reason, until the player says otherwise': () =>
+    withPage(phone('start'), async page => {
+      await newGame(page, 0);
+      const shown = () =>
+        page.evaluate(() => {
+          draw();
+          return [
+            document.querySelector('.farpick [aria-pressed="true"]').getAttribute('data-far'),
+            document.querySelector('.farwhy')?.textContent || '',
+          ];
+        });
+      await page.evaluate(() => {
+        SET.town = 'map';
+        S.res.food = 60;
+        act('openwild');
+      });
+      const first = await page.evaluate(() => t('far.why.first'));
+      eq(await shown(), ['half', first], 'the first trip');
+      await page.click('.farpick [data-far="far"]');
+      eq(await shown(), ['far', ''], 'the player sends them further');
+      // Another town has not been told: it starts halfway too.
+      await page.evaluate(() => setS(structuredClone(S)));
+      eq(await shown(), ['half', first], 'another town');
+      await page.evaluate(() => {
+        S.tripsHome = 1;
+        S.champs[0].star = 2;
+      });
+      eq(await shown(), ['far', ''], 'a town that brought a trip home');
+      await page.evaluate(() => S.champs.forEach(c => (c.star = 1)));
+      eq((await shown())[0], 'half', 'only 1 star');
+      await page.click('[data-act="mist"]');
+      eq(await page.evaluate(() => R.mist.far), 'half', 'and so they set out');
     }),
 
   'the guild’s Enter button and its warning are in sight at every size, wherever the page is': () =>

@@ -163,8 +163,20 @@ for (const f of OLD)
         raidForget();
         UI.busy = false;
       });
+      // Whoever will not make tomorrow's tax is asked about within a second, on the start screen
+      // too (the save of a town has five such): the question is answered as a player would, not
+      // outrun. It leads to a place with work, or leaves the start screen as it was.
+      if (await page.evaluate(() => taxAsk().length > 0)) {
+        const leave = page.locator('#taxdlg[open] [data-tax=leave]');
+        await leave.waitFor();
+        await page.waitForTimeout(800); // (a tap as the question appears is not an answer)
+        await leave.click();
+        await page.waitForFunction(() => !byId('taxdlg').open);
+        await page.waitForTimeout(400); // (nor does a tap as it closes go through to the screen)
+      }
       // Every tab of the town draws from this save without an error.
-      await page.click('#town');
+      if (await page.evaluate(() => UI.view !== 'game')) await page.click('#town');
+      eq(await page.evaluate(() => UI.view), 'game', f + ': in the town');
       for (const tab of ['town', 'units', 'work', 'lodge', 'def', 'wild', 'store', 'synth'])
         await page.evaluate(tab => {
           UI.tab = tab;
