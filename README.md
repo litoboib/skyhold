@@ -467,6 +467,13 @@ with two of the other four. After it a guard sends you to the Explorers' Guild.
   `js/townwalk.js`). The first time you talk to them, they show the page with the names of the thirty
   who left, and yours under them (`js/thirty.js`, on its own; `S.thirty` until it is heard to
   the end). Only in towns that began with the opening. Without 3D the Explorers' Guild's page tells it.
+- On an evening after the first champion of such a town has died, the innkeeper has set a bowl for
+  them: three lines from the innkeeper, once (`js/bowl.js`, on its own; `S.bowl` until then). The innkeeper
+  stands before the Budget Inn, drawn as a townsperson (`KEEPERS` in `js/square3dkeepers.js`); on the
+  town's map the inn's page shows the lines.
+- On a morning once the opening is over, Orrin the baker stands on the Great Square and tells of the
+  loaf that was in the oven that night, as you come up to him: three lines, once (`js/doorstop.js`,
+  `S.loaf` until then; his figure and the card on the town's map: `js/doorstopview.js`).
 - Every amount is in `js/openingdata.js`; the steps and rules are in `js/opening.js` and
   `js/openingstreet.js`, the screens in `js/openingview.js`.
 - `S.opening` says where the player is, so closing the game at any point comes back to it. It is gone
@@ -1124,6 +1131,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
   posts.js          Work that waits for whoever goes out on a trip or into a battle
+  doorstop.js       Rules: the baker's loaf, a small moment on a morning, told once
+  bowl.js           Rules: the innkeeper's bowl for the first to fall, a small moment, told once
   thirty.js         Rules: the page with thirty names, the Guild Master's small moment, told once
   homes.js          The Inn Quarter: how it opens, giving someone one of its six homes, who keeps it
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
@@ -1158,6 +1167,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   brewview.js       The Apothecary's order on that page
   wildgate.js       Who is out of the town, busy or free; the seasons, finding ingredients
   gatehome.js       The closed Wildgate: a team still out in an old save comes home, once
+  doorstopview.js   The baker on the Great Square, and what he says on the town's map
+  bowlview.js       The innkeeper's bowl on the Budget Inn's page
   thirtyview.js     The page with thirty names on the guild's page, where nobody stands to tell it
   guildview.js      The Explorers' Guild: planning trips into the Mist, the pantry
   guildgo.js        The foot of the guild's page: what the party takes, and the way out with the guild's warning

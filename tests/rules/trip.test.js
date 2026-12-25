@@ -42,7 +42,7 @@ module.exports = {
   'a trip read back from the save at every turn goes just as it would have': async () => {
     const play = async reload => {
       let out;
-      await withGame({ seed: 'again' }, async game => {
+      await withGame({ seed: 'again2' }, async game => {
         await game.found(4);
         out = await game.evaluate(reload => {
           const now = Date.now();
