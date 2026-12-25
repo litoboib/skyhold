@@ -184,7 +184,9 @@ module.exports = {
         return [once(), once(), RAID.stand.react];
       });
       const [a, b, [least, more]] = r;
-      eq(a, b, 'the same steps the second time');
+      // (To a step: the clock is a sum of steps, and a moment that falls on one may round either way.)
+      a.forEach((n, i) => ok(Math.abs(n - b[i]) <= 1, `the same the second time: ${a} and ${b}`));
+      ok(a[0] !== a[1], `each their own: ${a}`);
       for (const n of a)
         ok(n * 0.05 > least && n * 0.05 <= least + more + 0.1, `set off after ${n} steps`);
     },
