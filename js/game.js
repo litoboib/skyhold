@@ -60,6 +60,7 @@ import * as m_wildgate from './wildgate.js';
 import * as m_gatehome from './gatehome.js';
 import * as m_thirtyview from './thirtyview.js';
 import * as m_bowlview from './bowlview.js';
+import * as m_doorstopview from './doorstopview.js';
 import * as m_guildview from './guildview.js';
 import * as m_defenses from './defenses.js';
 import * as m_defensesview from './defensesview.js';
@@ -73,6 +74,7 @@ import * as m_raidresults from './raidresults.js';
 import * as m_raidmap from './raidmap.js';
 import * as m_thirty from './thirty.js';
 import * as m_bowl from './bowl.js';
+import * as m_doorstop from './doorstop.js';
 import * as m_opening from './opening.js';
 import * as m_openingstreet from './openingstreet.js';
 import * as m_pack from './pack.js';
@@ -296,6 +298,7 @@ for (const m of [
   m_gatehome,
   m_thirtyview,
   m_bowlview,
+  m_doorstopview,
   m_guildview,
   m_defenses,
   m_defensesview,
@@ -309,6 +312,7 @@ for (const m of [
   m_raidmap,
   m_thirty,
   m_bowl,
+  m_doorstop,
   m_opening,
   m_openingstreet,
   m_pack,
