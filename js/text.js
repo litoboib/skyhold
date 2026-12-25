@@ -460,10 +460,6 @@ export const TEXT = {
   'ask.dissolveMany': 'Dissolve {n} champions?',
   'ask.dissolveYes': 'Yes, dissolve',
   'ask.dissolveNo': 'No, keep them',
-  'ask.fallBack': 'Fall back from the defense?',
-  'ask.fallBackWhy': 'Every invader still standing breaks into the town.',
-  'ask.fallBackYes': 'Yes, fall back',
-  'ask.fallBackNo': 'No, hold the line',
   'ask.reset': 'Erase this town and start over?',
   'ask.resetWhy':
     'Everyone in it, every building and everything you own is gone for good. The new town starts from nothing.',
@@ -728,7 +724,6 @@ export const TEXT = {
   'raid.next':
     'Half of these crystals fill the portal, which calls new champions. At this level, the next win today would pay ◆{n}.',
   'raid.nextNone': 'Winning this level again today would pay no more crystals.',
-  'raid.fallBack': 'Fall back',
   'raid.leave': '🏁 Leave',
   'raid.retreat': 'Retreat',
   'raid.liberated': '{name} liberated!',
