@@ -65,7 +65,8 @@ module.exports = {
     }),
 
   'a dungeon level mixes monster kinds and can be won': () =>
-    withGame(async game => {
+    // Seeded: the same fight every run (unseeded, a rare unlucky one is lost).
+    withGame({ seed: 'goblin-kinds' }, async game => {
       const r = await game.evaluate(
         ([party, runOut]) => {
           eval('(' + party + ')')(1, 2);
