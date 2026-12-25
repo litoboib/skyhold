@@ -741,4 +741,56 @@ module.exports = {
       );
       eq(r[1], [false, true], 'Finish');
     }),
+
+  'Long Shot and Pinning Arrow stop at a wall, and their marks end there': () =>
+    inBattle('walls', async game => {
+      const r = await game.evaluate(() => {
+        const u = as('Archer'),
+          [a, b] = R.gobs,
+          cast = (id, at) => {
+            Object.assign(u, { scd: 0, hcd: {}, mp: 1e4 });
+            R.gobs.forEach(g => (g.hp = g.max));
+            const why = raidCast(u, 'd:' + id, undefined, undefined, at);
+            return [why, lost().map(n => n > 0), u.mp < 1e4];
+          },
+          look = id => raidDpsRing(u, DPS_SKILLS[id]).look(null);
+        run(0.05);
+        R.gobs.slice(2).forEach(g => (g.dead = true));
+        // The goblin town has no walls of its own (its ruins stop nothing), so one is built here as
+        // a dungeon's are: a grid of open cells, and one closed column 90 to the archer's right.
+        const m = R.map,
+          cols = Math.ceil(m.w / DCELL),
+          rows = Math.ceil(m.h / DCELL);
+        Object.assign(m, { cols, rows, doors: [], dcell: new Int16Array(cols * rows).fill(-1) });
+        m.grid = new Uint8Array(cols * rows).fill(1);
+        for (let r = 0; r < rows; r++) m.grid[r * cols + 18] = 0;
+        const far = 84, // (the wall begins at 540: the last step of 6 before it)
+          near = 60,
+          behind = 150,
+          ok = !dWalk(545, 1800) && dWalk(600, 1800) && !dClear(u, { x: 600, y: 1800 });
+        put(a, near, 0);
+        put(b, behind, 0);
+        const mark = look('longshot'),
+          out = {
+            ok,
+            mark: [Math.abs(mark.at.x - 450 - far) <= 6, mark.hit.length],
+            longshot: cast('longshot'),
+            pin: cast('pin'),
+            aimed: cast('pin', { x: b.x, y: b.y }),
+          };
+        // Only the one behind the wall is left.
+        a.dead = true;
+        out.alone = ['longshot', 'pin'].map(id => [!look(id)?.hit.length, cast(id)]);
+        out.why = t('skill.no.sight');
+        out.none = t('raid.aim.none');
+        return out;
+      });
+      ok(r.ok, 'a wall stands between the archer and the second goblin');
+      eq(r.mark, [true, 1], 'the mark ends at the wall and rings one');
+      eq(r.longshot, ['', [true, false, false, false], true], 'Long Shot');
+      eq(r.pin, ['', [true, false, false, false], true], 'Pinning Arrow');
+      eq(r.aimed, [r.none, [false, false, false, false], false], 'aimed behind the wall');
+      const no = [true, [r.why, [false, false, false, false], false]];
+      eq(r.alone, [no, no], 'nobody in sight: it says why, and nothing is spent');
+    }),
 };

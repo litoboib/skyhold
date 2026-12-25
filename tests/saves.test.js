@@ -126,9 +126,13 @@ for (const f of OLD)
       eq(r.names, living.map(c => c.name).sort(), f + ': the same champions');
       for (const n of fell)
         eq(r.told.split(n).length, 2, `${f}: ${n} is spoken of once, as fallen: ${r.told}`);
-      // (An enhancer or a sabotager keeps the one skill they had, and is given no other.)
-      const had = living.filter(c => c.skill);
-      eq(r.known.sort(), had.map(c => [c.name, [c.skill], undefined]).sort(), f + ': their skill');
+      // (An enhancer or a sabotager keeps the skills they had, one in the older saves, and is given no other.)
+      const had = living.filter(c => c.skill || c.sskills);
+      eq(
+        r.known.sort(),
+        had.map(c => [c.name, c.sskills || [c.skill], undefined]).sort(),
+        f + ': their skill',
+      );
       const { gold, ...goods } = old.res;
       // (The potions in the stash are in the town's store now, with the others.)
       if (old.v < 7)
