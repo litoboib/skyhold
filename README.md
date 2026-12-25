@@ -279,6 +279,11 @@ by the rules alone, telling who came home, with how much, where the time went an
 `-- --check` compares with `scripts/trips.json`, `-- --save` saves the new numbers. Few trips tell little:
 with 16 of a kind, a gap under about 30 in 100 can be luck.
 
+What a healer is worth (`docs/proposals/HEALER_WORTH.md`): both reports play a party without one, and
+dress it with none (`plain`) or all (`full`) of the other healing: Second Wind, Blood Thirst, gear of
+renewal and five potions. `npm run balance -- 100 kit=full 1:1:Mage+Archer:person` puts an Archer in the
+healer's place; `npm run trips -- 12 --kit=full tank+Mage+Archer:1` sends the same three into the Mist.
+
 `npm run odds` plays 360 trips of all sorts of parties and fits the guild's warning to whether anyone
 died (over an hour on four processors). All its numbers are one small table, `ODDS` in
 `js/tripodds.js`, which it fills in by itself. Do it again after a change to fights, monsters or trips.
@@ -1337,6 +1342,7 @@ scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
 scripts/trips.js    Whole trips into the Mist, played by the rules alone (npm run trips)
+scripts/kits.js     What a party brings besides a healer, for those two reports
 scripts/tripodds.js Plays many trips and fits the guild's warning to them
 scripts/openingplay.js     Plays the opening's street many times with each of the five
 scripts/openingjourney.js  Plays what follows it: the goblin town, the first trip, the first month
