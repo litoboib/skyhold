@@ -254,10 +254,7 @@ export function raidWall(u, force) {
 export function raidBubble(u, o) {
   const B = RAID.bubble;
   if ((u.bcd || 0) > 0.05 || u.mp < B.mp) return false;
-  if (!o)
-    o = R.units
-      .filter(a => !a.dead && rdist(a, u) <= B.r)
-      .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+  if (!o) o = R.units.filter(a => !a.dead && rdist(a, u) <= B.r).sort(neediest)[0];
   if (!o || o.dead || rdist(o, u) > B.r) return false;
   u.mp -= B.mp;
   u.bcd = B.cd;
@@ -330,6 +327,9 @@ export function raidHealUnit(u, t, amt, quiet) {
   raidAggro().forEach(g => g.threat.set(u, (g.threat.get(u) || 0) + amt * RAID.healThreat));
 }
 export const healReach = k => k.range || RAID.healRange;
+/** Orders friends for a heal: the most hurt first (by share of health), the tank first of equals. */
+export const neediest = (a, b) =>
+  a.hp / a.max - b.hp / b.max || +(b.beh === 'tank') - +(a.beh === 'tank');
 // Chooses and uses one of this healer's own spells. Returns true if a spell was used.
 export function raidHeal(u, alive, aggro, only) {
   // A spell the player picks only waits for the short pause between spells, not for attacks.
@@ -337,8 +337,7 @@ export function raidHeal(u, alive, aggro, only) {
   const base = RAID.healBase + u.atk * RAID.healAtk,
     pct = o => o.hp / o.max,
     // Each spell reaches its own distance (HEAL_SKILLS range).
-    inReach = k =>
-      alive.filter(o => !o.dead && rdist(o, u) < healReach(k)).sort((a, b) => pct(a) - pct(b)),
+    inReach = k => alive.filter(o => !o.dead && rdist(o, u) < healReach(k)).sort(neediest),
     lowIn = k => k && inReach(k)[0],
     safe = !aggro.some(g => rdist(g, u) < RAID.kiteAt * 1.6),
     tank = alive.find(o => o.beh === 'tank');
