@@ -223,26 +223,24 @@ module.exports = {
       await newGame(page, 0);
       await setOut(page);
       await page.evaluate(() => tripLook());
-      // A closed chest beside them, wherever they have walked.
-      const chest = () =>
-        page.waitForFunction(() => {
+      // A closed chest beside them wherever they have walked, put back until its button is due (they
+      // may open it themselves), and in the same moment: whether the button is in sight.
+      const chest = seen =>
+        page.waitForFunction(seen => {
           R.map.chests = [{ x: R.lead.x + 20, y: R.lead.y, open: false }];
           const b = document.querySelector('#raid .nbub');
-          return b && !b.hidden;
-        });
-      await chest();
-      await page.waitForSelector('.nbub', { state: 'visible' });
+          return b && !b.hidden && (getComputedStyle(b).display !== 'none') === seen;
+        }, seen);
+      await chest(true);
       await find(page, 'vein');
       await page.waitForSelector('#finddlg.field[open]');
-      await chest();
-      eq(await page.locator('.nbub').isVisible(), false, 'the card would lie over it');
+      await chest(false); // (the card would lie over it)
       await page.evaluate(() => {
         Object.assign(R.mist, { ask: null, askIn: 1e6 });
         raidHud();
       });
       await page.waitForSelector('#finddlg', { state: 'hidden' });
-      await chest();
-      await page.waitForSelector('.nbub', { state: 'visible' });
+      await chest(true);
     }),
 
   'a tap meant for the ground never answers a card that has only just opened': () =>
