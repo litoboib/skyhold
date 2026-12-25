@@ -692,6 +692,11 @@ export const TEXT = {
   'open.thirty.1': 'Thirty names. They went to find a way out, and I wrote down every one.',
   'open.thirty.2': 'I kept the next line empty. I did not like how that looked.',
   'open.thirty.3': 'So I have put you there, {name}. Do me a favor and spoil the page: come home.',
+  // The innkeeper's bowl, an evening after the first death (docs/proposals/STORY_LINES.md, 4 B).
+  'lodge.keeper': 'The innkeeper',
+  'lodge.bowl.1': 'I set a bowl for {fallen}. My hands did it. I was not thinking.',
+  'lodge.bowl.2': 'It can stay there tonight. Nobody pays for that one.',
+  'lodge.bowl.3': 'Sit down, {name}. Yours is getting cold, and I will not have that as well.',
   'open.guild': 'To the Explorers’ Guild',
   'open.around': 'Look around town',
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------

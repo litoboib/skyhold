@@ -228,6 +228,28 @@ module.exports = {
           'face to face, with the trip one tap away',
         );
       }),
+  'the inn’s page shows the innkeeper’s bowl on an evening after a death, until you go on': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 3);
+      const fallen = await page.evaluate(() => {
+        const c = allC()[2],
+          d = new Date(worldNow());
+        S.bowl = 0;
+        die(c, { L: 1, by: 'fight' });
+        d.setHours(19, 0, 0, 0);
+        S.wt = +d;
+        SET.ts = 1.3;
+        applyTextSize();
+        UI.tab = 'lodge';
+        draw();
+        return c.name;
+      });
+      const said = await page.locator('#lgbowl').textContent();
+      ok(said.includes(fallen) && said.includes(await page.evaluate(() => S.walker)), 'names');
+      await page.tap('#lgbowlok');
+      eq(await page.locator('#lgbowl').count(), 0, 'once');
+      eq(await page.evaluate(() => 'bowl' in S), false, 'and it is kept');
+    }),
   'without 3D the guild’s page tells of the thirty names, until you go on': () =>
     withPage(phone(SMALL), async page => {
       await newGame(page, 2);

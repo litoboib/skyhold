@@ -74,29 +74,72 @@ module.exports = {
         eq(r.lines.length, 3, 'three lines');
         ok(r.lines[2].includes('Mira'), 'the last one names you');
       }),
-  'a town from before the opening never sees the page with thirty names, and loads as it was': () =>
-    withGame(async game => {
-      const raw = fs.readFileSync(path.join(__dirname, '../saves/2026-12-23-d9f7c88.json'), 'utf8');
-      const r = await game.evaluate(raw => {
-        localStorage.removeItem('skyhold-good');
-        localStorage.setItem('skyhold', raw);
-        setS(load());
-        const names = allC()
-          .map(c => c.name)
-          .join();
-        thirtyTold();
-        return [
-          thirtyLines('Aria'),
-          'thirty' in S,
-          names ===
-            JSON.parse(raw)
-              .champs.concat(JSON.parse(raw).bench)
-              .map(c => c.name)
-              .join(),
-        ];
-      }, raw);
-      eq(r, [null, false, true]);
-    }),
+  'a town from before the opening never sees the thirty names or the bowl, and loads as it was':
+    () =>
+      withGame(async game => {
+        const raw = fs.readFileSync(
+          path.join(__dirname, '../saves/2026-12-23-d9f7c88.json'),
+          'utf8',
+        );
+        const r = await game.evaluate(raw => {
+          localStorage.removeItem('skyhold-good');
+          localStorage.setItem('skyhold', raw);
+          setS(load());
+          const names = allC()
+            .map(c => c.name)
+            .join();
+          thirtyTold();
+          die(allC()[1], { L: 1, by: 'fight' });
+          const d = new Date(worldNow());
+          d.setHours(19, 0, 0, 0);
+          S.wt = +d;
+          return [
+            thirtyLines('Aria'),
+            bowlLines('Aria'),
+            'thirty' in S || 'bowl' in S,
+            names ===
+              JSON.parse(raw)
+                .champs.concat(JSON.parse(raw).bench)
+                .map(c => c.name)
+                .join(),
+          ];
+        }, raw);
+        eq(r, [null, null, false, true]);
+      }),
+  'the innkeeper sets a bowl for the first to fall in a new town: in the evening, once, and it changes nothing':
+    () =>
+      withGame({ seed: 'bowl' }, async game => {
+        const r = await game.evaluate(take => {
+          const hour = h => {
+            const d = new Date(worldNow());
+            d.setHours(h, 0, 0, 0);
+            S.wt = +d;
+          };
+          eval('(' + take + ')')(0);
+          openingEnd();
+          hour(19);
+          const none = bowlLines('Mira');
+          const [a, b] = S.bench;
+          die(a, { L: 1, by: 'fight' });
+          die(b, { L: 1, by: 'fight' });
+          hour(12);
+          const day = bowlLines('Mira');
+          hour(19);
+          const lines = bowlLines('Mira'),
+            kept = () => JSON.parse(localStorage.getItem('skyhold')).bowl ?? null,
+            rest = () => JSON.stringify([S.res, S.champs, S.bench, S.fallen]);
+          save();
+          const before = [kept(), rest()];
+          bowlTold();
+          const after = [kept(), rest()];
+          return { none, day, lines, first: a.name, before, after, told: bowlLines('Mira') };
+        }, TAKE);
+        eq([r.none, r.day, r.told], [null, null, null], 'not before a death, by day, or twice');
+        eq(r.lines.length, 3, 'three lines');
+        ok(r.lines[0].includes(r.first) && r.lines[2].includes('Mira'), 'for the first to fall');
+        eq([r.before[0], r.after[0]], [0, null], 'kept in the save until it is heard');
+        eq(r.after[1], r.before[1], 'and nothing else changes');
+      }),
   'two new games call different people': async () => {
     const faces = [];
     for (const seed of ['a', 'b'])

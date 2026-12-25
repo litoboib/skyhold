@@ -26,6 +26,7 @@ module.exports = {
   ],
   // What happens: the save, battles, the town, champions, items.
   rules: [
+    'bowl.js',
     'burial.js',
     'classpick.js',
     'classskills.js',
