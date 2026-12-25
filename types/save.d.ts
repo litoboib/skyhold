@@ -258,6 +258,11 @@ interface MistFinds {
   answered?: number;
   /** the seeds of the strongboxes they carry */
   boxes?: number[];
+  /** the trip's second at which the standing stone's gift ends, and the thick mist (0: over) */
+  gift?: number;
+  thick?: number;
+  /** on the long way round a bank of thick mist: about where, until when, and the next bit of it */
+  round?: { x: number; y: number; until: number; to?: { x: number; y: number } | null } | null;
   /** how far out they were told to go: 'near', 'half' or 'far' (missing: far) */
   far?: string;
 }

@@ -50,10 +50,16 @@ const person = (
   /** @type {number} */ y,
   /** @type {string} */ cloak,
   s = 1,
+  face = true, // (false: seen from behind)
 ) =>
-  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="2" rx="17" ry="4" fill="#000" opacity=".4"/><path d="M-14 2c0-24 5-38 14-38s14 14 14 38z" fill="${cloak}" stroke="#10100e" stroke-width="1.8"/><path d="M-8-32c0-9 4-13 8-13s8 4 8 13c-3 5-13 5-16 0z" fill="${cloak}" stroke="#10100e" stroke-width="1.8"/><ellipse cy="-34" rx="4.6" ry="5.4" fill="#d9b48f"/></g>`;
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="2" rx="17" ry="4" fill="#000" opacity=".4"/><path d="M-14 2c0-24 5-38 14-38s14 14 14 38z" fill="${cloak}" stroke="#10100e" stroke-width="1.8"/><path d="M-8-32c0-9 4-13 8-13s8 4 8 13c-3 5-13 5-16 0z" fill="${cloak}" stroke="#10100e" stroke-width="1.8"/>${face ? '<ellipse cy="-34" rx="4.6" ry="5.4" fill="#d9b48f"/>' : ''}</g>`;
 const logs =
   '<g stroke="#120c07" stroke-width="1.6" stroke-linejoin="round"><path d="M-20 0l36-9l2 5l-36 10z" fill="#5b3a22"/><path d="M-16-10l36 10l-2 5l-36-9z" fill="#6f4a2c"/></g>';
+
+const bag = (/** @type {number} */ x, /** @type {number} */ y) =>
+  `<g transform="translate(${x} ${y})" stroke="#1a0f07" stroke-width="1.8" stroke-linejoin="round"><path d="M-13 0c-3-14 4-22 13-22s16 8 13 22z" fill="#a98a56"/><path d="M-6-22l-3-7h18l-3 7z" fill="#8a6c3e"/><path d="M-7-22h14" stroke="#4a3018" stroke-width="3"/></g>`;
+const loaf = (/** @type {number} */ x, /** @type {number} */ y, s = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" stroke="#4a2a10" stroke-width="1.6"><path d="M-15 0c-3-10 5-14 15-14s18 4 15 14z" fill="#d99a4e"/><path d="M-7-11l3 6M0-12l3 7M7-11l3 6" fill="none" stroke="#f6d59a" stroke-width="2"/></g>`;
 
 /** @type {Record<string, () => string>} */
 const SCENES = {
@@ -97,6 +103,53 @@ const SCENES = {
     zed(84, 60, 0.7) +
     zed(170, 92, 1) +
     zed(180, 78, 0.75),
+  traveler: () =>
+    land('#6d6a58', '#22282a') +
+    near +
+    '<path d="M70 150c12-22 34-30 36-46s-14-14-10-20" fill="none" stroke="#7d6b4c" stroke-width="13" opacity=".4"/>' +
+    person(76, 130, '#6d5a3a', 1.45) +
+    '<path d="M89 98q16 0 25 6" stroke="#6d5a3a" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M89 98q16 0 25 6" stroke="#10100e" stroke-width="1" fill="none" opacity=".5"/><ellipse cx="117" cy="105" rx="6" ry="4" fill="#d9b48f" stroke="#10100e" stroke-width="1.4"/>' +
+    '<path d="M46 134L52 58" stroke="#4a3018" stroke-width="4.5" stroke-linecap="round"/><path d="M52 60c-9-3-10-13-2-15s12 6 7 10" fill="none" stroke="#4a3018" stroke-width="4"/>' +
+    '<ellipse cx="136" cy="131" rx="30" ry="6" fill="#000" opacity=".4"/>' +
+    bag(148, 130) +
+    loaf(122, 131, 0.9) +
+    loaf(131, 121, 0.75) +
+    mist,
+  stone: () =>
+    land('#6b5a86', '#191629') +
+    near +
+    '<g fill="#fff"><circle cx="38" cy="22" r="1.3"/><circle cx="70" cy="12" r="1"/><circle cx="150" cy="18" r="1.4"/><circle cx="176" cy="36" r="1"/></g>' +
+    '<ellipse cx="102" cy="129" rx="54" ry="8" fill="#000" opacity=".45"/><circle cx="102" cy="78" r="62" fill="url(#fpglow)" opacity=".75"/>' +
+    '<path d="M78 128l4-78l14-20l18 5l10 26l4 67z" fill="#5c6270" stroke="#14151c" stroke-width="2.4" stroke-linejoin="round"/><path d="M96 30l18 5l10 26l4 67h-16l-4-62z" fill="#434857"/>' +
+    '<path d="M90 60l3 14M88 86l5 10M100 54l-2 9" stroke="#2c303b" stroke-width="2" fill="none"/><path d="M80 112q10-7 18 0M112 118q8-6 15 0" stroke="#5f7d55" stroke-width="4" fill="none" opacity=".8"/>' +
+    [
+      [50, 126, 15],
+      [152, 127, 13],
+      [34, 133, 9],
+    ]
+      .map(
+        ([x, y, r]) =>
+          `<path d="M${x - r} ${y}l${r * 0.4}-${r}h${r}l${r * 0.6} ${r}z" fill="#4d5361" stroke="#14151c" stroke-width="1.6"/>`,
+      )
+      .join('') +
+    gem(88, 136, 17, -22) +
+    gem(99, 138, 22, -3) +
+    gem(111, 137, 16, 18) +
+    gem(121, 140, 11, 34) +
+    mist,
+  thick: () =>
+    land('#a9bfbf', '#4a6266') +
+    '<path d="M84 150c4-22 12-30 16-54h6c2 24 14 32 22 54z" fill="#8c7b5a" opacity=".8"/>' +
+    gem(100, 84, 20, -10) +
+    gem(108, 84, 15, 14) +
+    '<circle cx="104" cy="76" r="26" fill="url(#fpglow)"/>' +
+    '<g fill="#e4efed"><ellipse cx="46" cy="78" rx="62" ry="20" opacity=".75"/><ellipse cx="160" cy="74" rx="60" ry="20" opacity=".75"/><ellipse cx="100" cy="96" rx="96" ry="15" opacity=".62"/><ellipse cx="20" cy="104" rx="60" ry="16" opacity=".6"/><ellipse cx="184" cy="104" rx="58" ry="16" opacity=".6"/><ellipse cx="104" cy="56" rx="80" ry="12" opacity=".4"/></g>' +
+    '<g fill="#ffb02e"><ellipse cx="60" cy="80" rx="3.6" ry="2.2"/><ellipse cx="70" cy="80" rx="3.6" ry="2.2"/><ellipse cx="138" cy="76" rx="2.8" ry="1.7"/><ellipse cx="146" cy="76" rx="2.8" ry="1.7"/></g>' +
+    (person(74, 142, '#2f4a63', 0.86, false) +
+      person(102, 147, '#6b3a34', 0.95, false) +
+      person(130, 142, '#3d5a3c', 0.86, false)) +
+    tree(4, 134, 1.6, '#0c1516') +
+    tree(200, 138, 1.7, '#0c1516'),
   job_rescue: () =>
     land() +
     near +

@@ -84,6 +84,18 @@ function play({ team, far, answer, wear }) {
         vein: () => (a.odds > 0.75 && (a.odds === 1 || hp > 0.9) ? a : b),
         box: () => (can(a) && (r.mist.boxes || []).length < 2 ? a : b),
         camp: () => (can(a) && r.mist.fatigue >= 50 && hp > 0.9 ? a : b),
+        traveler: () => (can(a) && !a.danger ? a : b),
+        // (Whoever the guild would not call safe pays for the night ahead.)
+        stone: () =>
+          can(a) &&
+          r.mist.crystals >= 150 &&
+          globalThis.tripRisk(
+            r.units.filter(u => !u.dead).map(u => u.c),
+            far,
+          ) > 0.15
+            ? a
+            : b,
+        thick: () => (hp > 0.9 && r.mist.fatigue < 40 ? a : can(b) ? b : null),
         pack: () => (a.odds >= 0.7 ? a : b.odds > 0.75 && hp > 0.9 ? b : null),
       }[v.kind],
       q = how === 'first' ? a : how === 'second' ? b || a : wise ? wise() : a;

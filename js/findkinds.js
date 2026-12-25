@@ -1,7 +1,7 @@
 // What a party in the Mist may find on its way and ask the player about (docs/proposals/
 // TRIPS_NEXT.md, section 5), and how far out it may be told to go. Only numbers: what each answer
 // does is in js/finds.js, what the card says in js/text.js ('find.'), its picture in
-// js/findart.js. A new find is a row here, a row in each of those, and nothing else.
+// js/findart.js.
 
 // When they ask. Minutes are of play, as the player feels them.
 export const ASK = {
@@ -41,4 +41,12 @@ export const FINDS = {
     blow: 0.3,
     creep: { Assassin: 0.9, Archer: 0.7, ranged: 0.6, melee: 0.5, healer: 0.5, tank: 0.3 },
   },
+  // A hungry traveler: a day's meals for everyone, for a cache they know of.
+  traveler: { often: 2, pays: 75 },
+  // A standing stone: crystals at its foot, and everyone hits this much harder until dawn. They only
+  // ask with at least so many hours to go until then.
+  stone: { often: 2, asks: 50, harder: 0.1, least: 8 },
+  // A bank of thick mist with crystals behind it. Straight through: for so many hours they see only
+  // this share of what they do, and hunters come so many times as often. Or round it, in so many hours.
+  thick: { often: 2, pays: 60, lasts: 6, sight: 0.5, hunted: 2, round: 2 },
 };

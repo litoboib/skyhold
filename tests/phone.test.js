@@ -587,13 +587,25 @@ module.exports = Object.fromEntries([
           R.gobs.length = 0; // (nothing to fight: the card stays)
           document.documentElement.style.setProperty('--ts', '1.3');
         });
-        for (const kind of ['vein', 'box', 'camp', 'rescue', 'relic', 'trade', 'defend']) {
+        for (const kind of [
+          'vein',
+          'box',
+          'camp',
+          'traveler',
+          'stone',
+          'thick',
+          'rescue',
+          'relic',
+          'trade',
+          'defend',
+        ]) {
           const bad = await page.evaluate(kind => {
             const m = R.mist,
               { x, y } = R.lead,
               job = !(kind in FINDS);
             R.speed = 1;
             m.wood = 3;
+            m.rations = 6; // (the traveler's longest words: someone starves)
             m.contract = job ? { kind, title: 'The long road', x, y, reward: 100 } : null;
             const until = R.t + 300;
             m.ask = { kind: job ? 'job' : kind, x, y, from: { x, y }, seed: 1, step: 1, until };

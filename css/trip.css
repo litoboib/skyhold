@@ -287,6 +287,11 @@ body:has(#lobby:not([hidden])) #tripchip {
     #08132dbb
   );
 }
+/* In a bank of thick mist (js/findmore.js): pale all round them, over day and night alike. */
+#raid.mistRun.mistThick .rwrap::before {
+  background: radial-gradient(ellipse at center, transparent 16%, #b9cdcd8c 52%, #a3babbd9 82%);
+  animation: none;
+}
 #raid.mistNight .rtop {
   background: linear-gradient(#1d293c, #101522);
   border-color: #758eaf;
