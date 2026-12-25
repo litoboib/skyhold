@@ -1191,6 +1191,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     others small below, badges, changing places (css/raidparty.css)
   ahead.js          What a battle needs, made ready on the portal's or the Guild's page: the party's
                     portraits and the battle's shaders, in small steps while no finger is down
+  fingers.js        The fingers (and mouse buttons) on the screen now, for what must wait until they lift:
+                    the half-minute timer's drawing of the whole page anew (main.js), the work ahead
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   dash.js           Rules: dashing out of harm's way, how far and where to

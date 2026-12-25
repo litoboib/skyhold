@@ -116,6 +116,7 @@ import * as m_raidscenery from './raidscenery.js';
 import * as m_raidfxdraw from './raidfxdraw.js';
 import * as m_raidunitmarks from './raidunitmarks.js';
 import * as m_raidparty from './raidparty.js';
+import * as m_fingers from './fingers.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
@@ -354,6 +355,7 @@ for (const m of [
   m_raidfxdraw,
   m_raidunitmarks,
   m_raidparty,
+  m_fingers,
   m_ahead,
   m_raidscreen,
   m_delve,
