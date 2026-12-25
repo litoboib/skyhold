@@ -5,6 +5,7 @@
 // monster and follows none. Their feet are the stick's the whole time: a shot never stops a step,
 // and a step never stops a shot. (Companions the computer plays choose their targets as before:
 // js/raidfight.js, js/fightstand.js. The touch is in js/fireview.js.)
+// The owner's choice (25 December 2026): the aim is the way they face, and never snaps to a monster.
 import { RAID } from './dungeons.js';
 import { R, RCOL } from './raid.js';
 import { wider } from './raidfight.js';
