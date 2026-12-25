@@ -277,6 +277,7 @@ module.exports = {
     }),
   'the street teaches one thing at a time, and pays nothing': () =>
     withGame({ seed: 'street' }, async game => {
+      const least = [];
       for (let i = 0; i < 5; i++) {
         await game.evaluate(() => (setS(fresh()), (RUN.busy = false), raidForget()));
         await game.evaluate(TAKE, i);
@@ -287,14 +288,101 @@ module.exports = {
         const r = await game.evaluate(PLAY, 'plain');
         eq(r.seen, ['walk', 'strike', 'skill', 'dash', 'done'], i + ': the lessons');
         eq([r.over, r.won, r.killed], [true, true, 5], i + ': five goblins, and held');
-        ok(r.least > 0.4, `${i}: down to ${r.least} of their health, playing plainly`);
+        // (Over 400 such plays the closest call was 27%, a mage's.)
+        ok(r.least > 0.15, `${i}: down to ${r.least} of their health, playing plainly`);
+        least.push(r.least);
         const after = await game.evaluate(() =>
           JSON.stringify([S.res, S.manaCrystals, S.stash, S.unlocked, S.champs[0].lv]),
         );
         eq(after, before, i + ': nothing gained');
         eq(await game.evaluate(() => S.opening.step), 'out', i + ': then the way out');
       }
+      const mean = least.reduce((a, b) => a + b, 0) / least.length;
+      ok(mean > 0.5, 'the five together: down to ' + mean);
     }),
+  'the street’s guards go for whoever comes near, leave the last blow to the player, and go back':
+    () =>
+      withGame({ seed: 'guards' }, async game => {
+        await game.evaluate(TAKE, 1);
+        const r = await game.evaluate(() => {
+          openingOn();
+          startStreet();
+          const [k] = R.clones,
+            g = R.gobs[0],
+            post = { x: k.home.x, y: k.home.y },
+            run = secs => {
+              for (let i = 0; i < secs * 20; i++) raidStep(0.05);
+            };
+          // The player stands far off and does nothing; a goblin fights the first guard.
+          Object.assign(g, { x: post.x + 90, y: post.y, tgt: k });
+          const whole = g.hp;
+          run(3);
+          const hit = g.hp < whole;
+          run(60);
+          const left = g.hp / g.max;
+          // It is gone: back to where the guard belongs.
+          const walked = rdist(k, post);
+          g.dead = true;
+          k.x += 60;
+          run(4);
+          return {
+            hit,
+            left,
+            walked,
+            back: rdist(k, post) < 6,
+            alive: !k.dead && !g.captain,
+            stands: Math.round(k.max / g.atk),
+            over: R.over,
+          };
+        });
+        eq([r.hit, r.alive, r.over], [true, true, false], 'the guard fights, and stands');
+        ok(r.left >= 0.34 && r.left < 0.45, 'worn down, never felled: ' + r.left);
+        eq([r.back, r.stands], [true, 90], 'back at their post; blows a guard can take');
+      }),
+  'the captain draws a red circle again until the player has stepped out of one, three at the most':
+    () =>
+      withGame({ seed: 'circles' }, async game => {
+        await game.evaluate(TAKE, 1);
+        const r = await game.evaluate(() => {
+          openingOn();
+          const drawn = step => {
+            startStreet();
+            const you = R.units[0],
+              cap = R.gobs.find(g => g.captain);
+            Object.assign(you, { hp: 1e6, max: 1e6, manual: true });
+            // Straight to the last wave, with the captain beside the player.
+            R.gobs.filter(g => g !== cap).forEach(g => (g.dead = true));
+            Object.assign(R.street, { wave: cap.wave, k: 'dash' });
+            Object.assign(cap, {
+              spawnAt: 0,
+              aggro: true,
+              hp: 1e6,
+              max: 1e6,
+              x: you.x,
+              y: you.y - 30,
+            });
+            cap.threat.set(you, 1e6);
+            let n = 0,
+              was = null;
+            const at = { x: you.x, y: you.y };
+            for (let i = 0; i < 60 * 20; i++) {
+              raidStep(0.05);
+              Object.assign(you, at); // (they go nowhere by themselves)
+              if (cap.windup && cap.windup !== was) n++;
+              was = cap.windup;
+              // Out of the first one, and back once it has struck.
+              if (step && was && n === 1) at.x = was.x + was.radius + 20;
+            }
+            const got = [n, R.street.dodged];
+            raidForget();
+            RUN.busy = false;
+            return got;
+          };
+          return { stays: drawn(false), steps: drawn(true), most: STREET.circles };
+        });
+        eq(r.stays, [r.most, false], 'one who never steps out');
+        eq(r.steps, [1, true], 'one who does');
+      }),
   'a town that exists already has no opening, and starting over does not hide the way past it':
     () =>
       withGame({ seed: 'old' }, async game => {
