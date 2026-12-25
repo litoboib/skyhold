@@ -5,6 +5,7 @@
 import { t } from './text.js';
 import { byId } from './dom.js';
 import { portrait } from './hero.js';
+import { figSoon } from './fig3d.js';
 import { R } from './raid.js';
 import { raidSelect, raidWheelUnit } from './raidcontrol.js';
 
@@ -15,11 +16,13 @@ export function switchHud() {
   if (!R) return;
   const live = R.units.filter(u => !u.dead),
     // (Only where the wheel is: while the player has a champion's skills under the thumb.)
-    shown = !wheel.hidden && !R.over && !R.brief && R.mode !== 'street' && live.length > 1,
+    // (Not in a town's defense: its many defenders are chosen on the field.)
+    shown = !wheel.hidden && !R.over && R.ex && !R.auto && R.mode !== 'street' && live.length > 1,
     sig = shown ? R.units.map(u => u.name + +!!u.dead).join() : '';
   if (row.hidden !== !shown) row.hidden = !shown;
   if (row.dataset.sig !== sig) {
     row.dataset.sig = sig;
+    row.dataset.faces = '';
     row.innerHTML = shown
       ? R.units
           .map((u, i) =>
@@ -29,6 +32,24 @@ export function switchHud() {
           )
           .join('')
       : '';
+  }
+  // Their faces, once the portraits at the top left have drawn everyone's (js/raidparty.js): the
+  // pictures are made by then, and are only put here.
+  if (
+    shown &&
+    row.dataset.faces !== sig &&
+    Number(byId('rparty').dataset.nextFace) >= R.units.length
+  ) {
+    row.dataset.faces = sig;
+    for (const b of row.querySelectorAll('button')) {
+      const por = b.querySelector('.por'),
+        url = por?.querySelector('img, .pfc') ? '' : figSoon(R.units[Number(b.dataset.rsw)].c);
+      if (!por || !url) continue;
+      const face = document.createElement('i');
+      face.className = 'pfc';
+      face.style.backgroundImage = 'url(' + url + ')';
+      por.prepend(face);
+    }
   }
   const mine = raidWheelUnit();
   for (const b of row.querySelectorAll('button')) {
