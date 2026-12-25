@@ -16,10 +16,6 @@ import { barracks, lotGround, lotHouse, pavingTexture } from './square3dlots.js'
 import { portal } from './square3dportal.js';
 import { buildingTag, nameOf, placeNames, tag } from './square3dnames.js';
 
-// (As before the lots, the portal and the names had files of their own.)
-export { portal } from './square3dportal.js';
-export { claim, fits, sbDoorName } from './square3dnames.js';
-
 // What a tap on the square's other things opens (as the island's props did).
 const PROP_OF = {
   fountain: 'fountain',

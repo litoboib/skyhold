@@ -8,7 +8,7 @@ import { spend } from './money.js';
 import { UI, showPick, tapRepeats } from './dom.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
-import { matsHtml } from './map.js';
+import { matsHtml } from './mappanel.js';
 import { pickNote, waitNote, waitTxt } from './townview.js';
 import { dropPost, waiting } from './posts.js';
 import { draw } from './ui.js';

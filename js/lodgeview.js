@@ -22,7 +22,7 @@ import {
   mood,
   sleeps,
 } from './lodge.js';
-import { matsHtml } from './map.js';
+import { matsHtml } from './mappanel.js';
 import { purseTxt } from './taxview.js';
 import { pickNote, waitNote, waitTxt } from './townview.js';
 import { waiting } from './posts.js';

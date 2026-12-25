@@ -380,8 +380,11 @@ module.exports = {
     },
   ),
   'in every older save the first bill comes 30 days after the upgrade, and only then': async () => {
+    // (Those from before the tax. A town that knows it keeps its dates and debts: oldtown.test.js.)
+    const older = f =>
+      f.endsWith('.json') && !fs.readFileSync(path.join(SAVES, f), 'utf8').includes('"tax":');
     // (A game each: in the browser the tax question of one would stop the world of the next.)
-    for (const f of fs.readdirSync(SAVES).filter(f => f.endsWith('.json')))
+    for (const f of fs.readdirSync(SAVES).filter(older))
       await withGame({ seed: 'old' }, async game => {
         const r = await game.evaluate(
           ([raw, clock]) => {

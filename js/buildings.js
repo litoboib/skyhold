@@ -191,8 +191,6 @@ export const JOB = {
     made: { floor: true, unit: ' h studied' },
   },
 };
-// (The rooms inside the buildings and their furniture: js/roomtables.js.)
-export { FURNITURE, FURN_TILE, ROOMS } from './roomtables.js';
 // Magic Tower blueprint. A work in progress: only wings with live:true do anything yet; the rest
 // are planned and show as locked previews in the tower screen. `lv` is the tower level a wing
 // opens at. `unlock` is the dungeon level the player must reach before the tower can be built.

@@ -1,7 +1,8 @@
 // A building's room in numbers: its size and grids, the furniture standing in it (ROOMS and
 // FURNITURE in js/buildings.js) and who is inside right now.
 
-import { FURNITURE, FURN_TILE, JOB, ROOMS } from './buildings.js';
+import { JOB } from './buildings.js';
+import { FURNITURE, FURN_TILE, ROOMS } from './roomtables.js';
 import { S, allC } from './core.js';
 import { UI } from './dom.js';
 import { atSpot } from './wander.js';

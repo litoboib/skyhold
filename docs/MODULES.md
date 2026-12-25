@@ -54,9 +54,11 @@ For every cut, in this order:
 6. One file's cut is one commit. A module cannot assign another module's `let`: `R` is set only in
    `raid.js`, so `raidForget` and `raidClose` stay there.
 
-Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 10 open a long function.
+Five of the ten (3, 4, 7, 8, 9) were cut by other helpers the same night, each on its own branch: their
+sections say what is coming. Still to cut: 1 and 2 (pure moves of whole functions), 5 and 6 (3D), and
+10, which opens a long function.
 
-## The ten files (line numbers as of 1340f36)
+## The ten files (line numbers as of 1340f36; `raid.js` and `map.js` have since grown by 1 and 3)
 
 ### 1. `delve.js` (720) → 3 files, all rules
 
@@ -123,7 +125,7 @@ Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dg
 - **`delve3dlight.js`** (about 210): `shadowKinds`, `d3Fires`, `floorSeen` and its helpers, `d3Mood`.
 - **Stays** (about 300): `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
 
-### 7. `square3dplaces.js` (887 → 276): done, 25 December 2026
+### 7. `square3dplaces.js` (887 → 272): done, 25 December 2026
 
 Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its ceiling is gone.
 
@@ -135,7 +137,7 @@ Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its c
 - **`square3dparts.js`** (22): `shade`, `painted`, `joined`, which the lots and the portal share.
 - **Stays**: `placeMatrix`, `modelSpot`, `SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`.
 
-### 8. `map.js` (614 → 265): done, 25 December 2026
+### 8. `map.js` (614 → 261): done, 25 December 2026
 
 Cut on 25 December 2026. Its ceiling is gone.
 
@@ -149,22 +151,16 @@ Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`.
 
 ### 9. `raiddraw.js` (1023 → 410): done, 25 December 2026
 
-Cut by moving code only: `raidground.js` (321), `raidmonsterdraw.js` (122), `raidunitmarks.js` (140),
-`raidfxdraw.js` (49). `raidDraw` itself is still one function of 380 lines; cutting it into its stages
-(scenery, monsters, champions, marks on top) is the next step. The plan it was cut from:
+Cut by moving code only:
 
-`raidDraw` alone is 383 lines (581 to 964): it is opened by step 3 above.
-
-- **`raidground.js`** (about 260): `raidGround`, the snow and litter (`snowOf`, `litterOf`, `paintSnow`,
-  `paintRegion`). A pure move; `delve3d` uses `raidGround`.
-- **`raidscenery.js`** (about 300): `raidDrawDefense`, `drawBivouac`, and out of `raidDraw` the wall
-  and gate, ruined houses, pillars, town hall, fires and freed plazas (lines 637 to 790) as
-  `drawScenery(x, view)`.
-- **`raidfigures.js`** (about 400): `raidShade`, `raidMonster`, `raidUnitMarks`, and out of `raidDraw`
-  the fallen, the monsters, the shadows and the champions (lines 791 to 955) as four functions.
-- **Stays** (about 250): `raidDraw` (the camera, the order of the layers, what must be seen at once),
-  `raidDrawFx`.
-- Order: ground, scenery, figures. Proof: the picture tests, pixel for pixel.
+- **`raidground.js`** (321): `raidGround` (also the 3D floor), the Mist's snow and leaf litter,
+  `raidDrawDefense`.
+- **`raidmonsterdraw.js`** (122): `raidMonster`, `raidShade`.
+- **`raidunitmarks.js`** (140): `raidUnitMarks` (both views), `drawBivouac`.
+- **`raidfxdraw.js`** (49): `raidDrawFx`, `flat`.
+- **Stays** (410): `raidDraw`, still one long function. A later cut, if wanted: its scenery (wall and
+  gate, ruined houses, pillars, town hall, fires, freed plazas) as `drawScenery(x, view)`, and the
+  fallen, monsters, shadows and champions as four functions (step 3 above).
 
 ### 10. `raidfight.js` (978) → 5 files, all rules. The last, and the one to take most care with
 

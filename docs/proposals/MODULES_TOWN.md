@@ -3,7 +3,8 @@
 Written on 25 December 2026 as the town's part of `docs/MODULES.md`. The owner asked to "keep
 architecture modular so systems can be split into separate files next". This page covers the four
 long files of the town. Everything here was **moved only**: no behaviour, name or number changed,
-every name another file imports is still where it was (kept or passed on), the saved pictures are
+every name has one home (the files that used a moved name now import it from its new file; nothing
+is passed on from the old one), the saved pictures are
 the same, and `scripts/stonebridgedata.mjs` writes what it wrote.
 
 ## The four files
@@ -11,9 +12,9 @@ the same, and `scripts/stonebridgedata.mjs` writes what it wrote.
 | File | Before | Now | What it was | What happened |
 |---|---|---|---|---|
 | `js/stonebridgeplaces.js` | 1016 lines | 1016 | Data only | Left alone |
-| `js/buildings.js` | 1019 | 280 | Data only, of three systems | The rooms moved out |
-| `js/square3dplaces.js` | 887 | 277 | Logic of four jobs, a little data | Cut into five |
-| `js/map.js` | 614 | 262 | Logic of three jobs, one table of pictures | Cut into four |
+| `js/buildings.js` | 1019 | 278 | Data only, of three systems | The rooms moved out |
+| `js/square3dplaces.js` | 887 | 272 | Logic of four jobs, a little data | Cut into five |
+| `js/map.js` | 614 | 261 | Logic of three jobs, one table of pictures | Cut into four |
 
 ### `js/stonebridgeplaces.js`: data, left alone
 
@@ -32,7 +33,7 @@ It held the data of three systems, and the longest was not about buildings at al
 - **The town's buildings** (`BLD_CAT`, `WORKS`, `BLD`, `BLD_IDEAS`), the inn's menu (`MEALS`), the
   jobs and their skills (`JOB`, `JSK`, `SKL`) and the Magic Tower (`TOWER`): **stay**.
 - **The insides of the buildings** (`ROOMS`, `FURNITURE`, `FURN_TILE`; 700 lines, read by
-  `js/interior*.js`): **now `js/roomtables.js`**. `js/buildings.js` passes the three names on.
+  `js/interior*.js`): **now `js/roomtables.js`**.
 
 Not cut, and why: `JOB` cannot leave yet. One of its sentences reads `WORKS` while the file loads,
 and two files that read each other while loading break the game's start (the test in
@@ -43,7 +44,7 @@ small file of its own that both can read.
 
 | File | Lines | Its one job |
 |---|---|---|
-| `js/square3dplaces.js` | 277 | Where each place stands now, building them into the scene, the fading of a house in your way, and which place a tap is on (`SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`, `placeMatrix`) |
+| `js/square3dplaces.js` | 272 | Where each place stands now, building them into the scene, the fading of a house in your way, and which place a tap is on (`SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`, `placeMatrix`) |
 | `js/square3dlots.js` | 330 | What stands on a lot: its paving and survey board, the house of a building that has no model, the barracks model fitted to its lot. Data in it: the roof colours (`ROOF`) |
 | `js/square3dportal.js` | 142 | The dungeon portal: ring, glow, light on the ground (`portal`; the opening uses it too) |
 | `js/square3dnames.js` | 151 | The name cards over places, what each says, and which have room on the view (`claim`, `fits`, `sbDoorName`) |
@@ -55,9 +56,9 @@ Data that stays in `js/square3dplaces.js`: `PROP_OF`, which thing on the square 
 
 | File | Lines | Its one job |
 |---|---|---|
-| `js/map.js` | 262 | The Map screen: the town from above, the stores, the build bar, and what a tap on any button does (`mapHtml`, `barHtml`, `hudHtml`, `act`, `bindMap`) |
+| `js/map.js` | 261 | The Map screen: the town from above, the stores, the build bar, and what a tap on any button does (`mapHtml`, `barHtml`, `hudHtml`, `act`, `bindMap`) |
 | `js/mappanel.js` | 250 | The panel of a place: what it is, what it costs, its buttons (`panelHtml`, `chamberParts`, `matsHtml`, `matchupHtml`) |
-| `js/mapmist.js` | 106 | The Guild's trip offer: the trip under way, or what to pack and which posting to take (`mistOffer`) |
+| `js/mapmist.js` | 119 | The one home of the Mist's offer: the trip under way, or what to pack, how far and which posting (`mistOffer`, `packing`), and the way out with the guild's warning (`mistGo`; `js/guildgo.js` was folded in) |
 | `js/mapart.js` | 35 | Data: the small pictures of the buildings |
 
 One thing is not a pure move: the switch "is the list of postings open" was a plain variable that

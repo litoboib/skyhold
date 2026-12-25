@@ -32,10 +32,6 @@ import { t3Want } from './town3d.js';
 import { art, panelHtml } from './mappanel.js';
 import { packing, posting } from './mapmist.js';
 
-// (As before the panel and the Guild's offer had files of their own.)
-export { chamberParts, matchupHtml, matsHtml, panelHtml } from './mappanel.js';
-export { mistOffer } from './mapmist.js';
-
 export function barHtml() {
   if (typeof UI.msel === 'number' && !S.plots[UI.msel])
     return `<div class="bb"><button class="bx" data-act="leave" aria-label="${t('bar.leave')}">✕</button><div class="bs">${Object.keys(
