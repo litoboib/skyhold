@@ -59,7 +59,6 @@ export function closeAsk() {
   if (el?.open) el.close();
 }
 on('raid:open', closeAsk);
-on('raid:close', closeAsk);
 /** The questions the game asks. (Homes: js/homesview.js.) */
 export const askPromote = (/** @type {Champion} */ c, /** @type {number} */ death, yes) =>
   ask(
@@ -101,17 +100,6 @@ export const askDissolve = (/** @type {string[]} */ names, yes) =>
       d: (names.length > 3 ? names.join(', ') + '. ' : '') + t('synth.gone'),
       yes: t('ask.dissolveYes'),
       no: t('ask.dissolveNo'),
-    },
-    yes,
-  );
-/** Before the party leaves a town's wall to the invaders. */
-export const askFallBack = yes =>
-  ask(
-    {
-      q: t('ask.fallBack'),
-      d: t('ask.fallBackWhy'),
-      yes: t('ask.fallBackYes'),
-      no: t('ask.fallBackNo'),
     },
     yes,
   );
