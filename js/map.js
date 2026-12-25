@@ -30,7 +30,8 @@ import { placeSpots } from './stonebridgespots.js';
 import { mapPct, sbMapBind, sbMapHtml } from './sbmap.js';
 import { t3Want } from './town3d.js';
 import { art, panelHtml } from './mappanel.js';
-import { packing, posting } from './mapmist.js';
+import { posting } from './mapmist.js';
+import { packing } from './guildgo.js';
 
 // (As before the panel and the Guild's offer had files of their own.)
 export { chamberParts, matchupHtml, matsHtml, panelHtml } from './mappanel.js';
@@ -85,6 +86,7 @@ export function act(a) {
   if (typeof a === 'string' && a.startsWith('pack-')) {
     const key = a.slice(5);
     if (key === 'frame') packing.frame = !packing.frame;
+    if (key.startsWith('far-')) packing.far = key.slice(4);
     if (key === 'light') packing.lantern = !packing.lantern;
     if (key === 'postings') posting.open = !posting.open;
     if (key.startsWith('contract-')) {

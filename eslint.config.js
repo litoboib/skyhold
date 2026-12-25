@@ -144,8 +144,10 @@ module.exports = [
       'scripts/openingjourney.js',
       'scripts/parties.js',
       'scripts/perf.js',
+      'scripts/potionworth.js',
       'scripts/perffight.js',
       'scripts/trips.js',
+      'scripts/tripodds.js',
       'scripts/townlife.js',
     ],
     languageOptions: {

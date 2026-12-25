@@ -531,7 +531,9 @@ module.exports = {
       await touch('touchMove', thumb);
       await page.waitForFunction(() => !!R.dest);
       await tap('#rcamp');
-      await tap('.contractChoices button');
+      // (They ask as they set off from the job's place: js/finds.js.)
+      await page.waitForSelector('#finddlg.field [data-ans="escort"]:not(:disabled)');
+      await tap('#finddlg [data-ans="escort"]');
       await page.waitForFunction(() => R.mist.contract.done);
       eq(await page.evaluate(() => window.camps), 0, 'camping with no kit');
       await tap('#rauto');

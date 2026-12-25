@@ -109,7 +109,7 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `d3Build` (which calls the four), the decal, `d3Dispose`.
 - Order: props, field, town, halls. Each is one function `d3Build` calls.
 
-### 6. `delve3dframe.js` (765) → 3 files, all showing
+### 6. `delve3dframe.js` (760) → 3 files, all showing
 
 - **`delve3doverlay.js`** (about 240): what is drawn flat over the 3D picture: `d3Decal`, `d3Marks`,
   `urgentMarks`, `d3Overlay`.
@@ -128,12 +128,12 @@ Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its c
 - **`square3dparts.js`** (22): `shade`, `painted`, `joined`, which the lots and the portal share.
 - **Stays**: `placeMatrix`, `modelSpot`, `SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`.
 
-### 8. `map.js` (614): done, now 264
+### 8. `map.js` (614): done, now 266
 
 Cut on 25 December 2026. Its ceiling is gone.
 
 - **`mappanel.js`** (250): a place's panel: `matsHtml`, `chamberParts`, `panelHtml`, `matchupHtml`.
-- **`mapmist.js`** (106): the Guild's trip offer: `mistOffer`, `packing`, `posting`, `contractChoices`.
+- **`mapmist.js`** (98): the Guild's trip offer: `mistOffer`, `posting`, `contractChoices` (`packing` is in `guildgo.js`).
 - **`mapart.js`** (35): the buildings' pictures.
 - **Stays**: `barHtml`, `hudHtml`, `mapHtml`, `act`, `bindMap`.
 

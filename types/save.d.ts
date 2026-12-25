@@ -232,6 +232,36 @@ interface Decor {
   y: number;
 }
 
+/** What a trip's own state (mist, inside the packed `mistRun`) keeps of the finds (js/finds.js).
+ * All of it may be missing: trips from before the finds have none. */
+interface MistFinds {
+  /** what still lies out there, dealt as they set out: from which day, and the seed that settles it */
+  finds?: { kind: string; x: number; y: number; day: number; seed: number; camp?: number }[];
+  /** the open question; until: the trip's second at which they walk on; from: where they stood */
+  ask?: {
+    kind: string;
+    step: number;
+    seed: number;
+    x: number;
+    y: number;
+    from: { x: number; y: number };
+    until: number;
+    camp?: number;
+    pack?: number;
+  } | null;
+  /** seconds of play before they may ask again; below nothing, how long they have looked */
+  askIn?: number;
+  /** the kind they asked about last */
+  last?: string;
+  /** questions so far, and those answered */
+  met?: number;
+  answered?: number;
+  /** the seeds of the strongboxes they carry */
+  boxes?: number[];
+  /** how far out they were told to go: 'near', 'half' or 'far' (missing: far) */
+  far?: string;
+}
+
 /** What a trip into the Mist came to. */
 interface TripReport {
   win: boolean;
@@ -336,7 +366,7 @@ interface Save {
   mistRelics?: number;
   noticeRoll?: number;
   watchtower?: boolean;
-  /** The trip into the Mist, whole (js/mistrecovery.js packs it). */
+  /** The trip into the Mist, whole (js/mistrecovery.js packs it); its finds: MistFinds. */
   mistRun?: unknown;
   /** Who is out on it, by name (the living). */
   trip?: { team: string[] };
@@ -418,6 +448,8 @@ interface Save {
   heroAsked?: boolean;
   /** where a new town's opening has got to, until it is over (js/opening.js) */
   opening?: Opening;
+  /** the Guild Master has yet to show the page with the thirty names (js/thirty.js) */
+  thirty?: boolean;
   /** the hero who left, by name */
   heroGone?: string;
   /** bonds between two champions ("A|B") */
