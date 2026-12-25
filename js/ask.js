@@ -2,7 +2,7 @@
 // promotion, dissolving champions, erasing the town. Two separate buttons, so a double tap never answers it.
 import { t } from './text.js';
 import { on } from './hooks.js';
-import { tapRepeats } from './dom.js';
+import { showDlg, tapRepeats, tapTime } from './dom.js';
 
 /** @type {HTMLDialogElement | null} */
 let el = null;
@@ -27,7 +27,8 @@ function build() {
   d.addEventListener('click', e => {
     const b = /** @type {HTMLElement} */ (e.target).closest('[data-ask]');
     // (Nor does the third of three taps answer, however late it comes.)
-    if (!b || performance.now() - since < SOON || tapRepeats()) return;
+    // (By the tap's own time: a slow phone may hear of it long after the question came.)
+    if (!b || tapTime(e) - since < SOON || tapRepeats()) return;
     const yes = b.getAttribute('data-ask') === 'yes' ? then : null;
     closeAsk();
     yes?.();
@@ -51,7 +52,7 @@ export function ask(words, yes) {
   put('[data-ask=yes]', words.yes);
   then = yes;
   since = performance.now();
-  if (!d.open) d.showModal(); // "no" comes first, so a keyboard starts there
+  showDlg(d); // "no" comes first, so a keyboard starts there
 }
 /** The question goes away unanswered (the player, or the game, went to another screen). */
 export function closeAsk() {

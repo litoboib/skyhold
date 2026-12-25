@@ -3,8 +3,12 @@
 const { withGame, eq, ok } = require('./lib');
 
 // A party out in the Mist with nothing to fight, standing still.
+// (Its clock stands still too: on the built file the party walks on by itself between a case's
+// steps, and picks up herbs of its own.)
 const out = game =>
   game.evaluate(() => {
+    const now = Date.now();
+    Date.now = () => now;
     Object.assign(S.res, { food: 60, wood: 60, stone: 0, herbs: 0, ore: 0 });
     fight(1, {});
     tripLeave();

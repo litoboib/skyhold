@@ -1,7 +1,7 @@
 // Startup: reset button, save migration, tab buttons, the 30-second game tick.
 import { on } from './hooks.js';
 import { t } from './text.js';
-import { JSK } from './buildings.js';
+import { JSK } from './jobtables.js';
 import { DPS_SKILLS } from './skills.js';
 import { RUN, S, allC, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
 import { UI, applyText, byId, turnShown } from './dom.js';
@@ -27,6 +27,7 @@ import { trip, tripTick, watching } from './trip.js';
 import { artAgain, artIn, t3Ensure, t3Want } from './town3d.js';
 import { townAhead } from './square3dbuild.js';
 import { draw } from './ui.js';
+import { fingersDown, whenLifted } from './fingers.js';
 import { askReset } from './ask.js';
 import { clockHeld, clockPause, worldNow } from './clock.js';
 
@@ -241,7 +242,14 @@ setInterval(() => {
 const hours = () => [checkBreak(), hapTick()].some(Boolean),
   weather = () => wxNow().k + wxNow().phase;
 // (Known from the start, or the page was drawn anew half a minute in, from under a finger.)
-let shown = weather();
+let shown = weather(),
+  owed = false; // the page is to be drawn anew once the finger on it has lifted
+function anew() {
+  owed = false;
+  shown = weather();
+  draw();
+  maybeDefend();
+}
 setInterval(() => {
   if (document.hidden || RUN.closed) return;
   worldNow();
@@ -256,10 +264,16 @@ setInterval(() => {
   }
   if (UI.busy) return;
   const news = hours();
-  if (news || UI.tab === 'wild' || weather() !== shown) {
-    shown = weather();
-    draw();
-    maybeDefend();
+  if (news || owed || UI.tab === 'wild' || weather() !== shown) {
+    // Never from under a finger: every button of the page is made anew, and one made between a
+    // finger's coming down and its lifting loses the tap. The page waits for the finger to lift
+    // (until the next half minute at most, should a lift go unheard).
+    if (fingersDown() && !owed) {
+      owed = true;
+      whenLifted(() => {
+        if (owed && !UI.busy && !document.hidden && !RUN.closed) anew();
+      });
+    } else anew();
   } else
     document.querySelectorAll('.cdv').forEach(c => {
       c.textContent = left();

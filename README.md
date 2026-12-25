@@ -192,6 +192,19 @@ with `started(page)` rather than a fixed pause, and put a save in place with `re
 machine is slower than yours. A tap or a wait may take a minute before it counts as failed; `npm run lint`
 stops at a test that gives one less (`scripts/waitrule.js`).
 
+**As slow as GitHub.** GitHub's machines run four cases at once on two slow cores, and a test that
+passes here every time can fail there. To run the same way here (Linux):
+`taskset -c 0,1 env TEST_JOBS=4 npm test -- <words>` (add `TEST_DIST=1` after `npm run build` for the
+built file; `TEST_PART=1/2` and `2/2` on two pairs of cores run the whole suite in half the time).
+`taskset -c 0` (one core) is harsher still and shows most of what GitHub will sooner or later.
+`TEST_SLOW=4` slows only the page's own code four times, which finds less. What these runs have
+taught: the game goes on by itself while a test works (the party walks and fights, an hour of the
+game passes every 150 seconds, the dice roll on), so a case fixes what it counts on: it holds the
+fight (`R.speed = 0`) or the town's clock (`clockHeld(() => true)`, `stopClock(page)`), puts
+monsters and weather where it needs them, has a seed, and gives its touches their own times
+(`tapsAt` in `tests/lib.js`: a finger down for 0.4 s is a long press, however quick the test meant
+it). A failed tap or wait prints what the browser saw (what was in the way, what was made anew).
+
 Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `scripts/sizes.js`).
 The game's systems, which files own each, and how the ten files that were already longer are to be
 cut: `docs/MODULES.md`. `node --no-warnings scripts/balanceprint.js` proves a change to the fight's
@@ -278,6 +291,11 @@ by the rules alone, telling who came home, with how much, where the time went an
 (`npm run trips -- 12 own --answer=wise --far=near`; every option is at the top of `scripts/trips.js`).
 `-- --check` compares with `scripts/trips.json`, `-- --save` saves the new numbers. Few trips tell little:
 with 16 of a kind, a gap under about 30 in 100 can be luck.
+
+What a healer is worth (`docs/proposals/HEALER_WORTH.md`): both reports play a party without one, and
+dress it with none (`plain`) or all (`full`) of the other healing: Second Wind, Blood Thirst, gear of
+renewal and five potions. `npm run balance -- 100 kit=full 1:1:Mage+Archer:person` puts an Archer in the
+healer's place; `npm run trips -- 12 --kit=full tank+Mage+Archer:1` sends the same three into the Mist.
 
 `npm run odds` plays 360 trips of all sorts of parties and fits the guild's warning to whether anyone
 died (over an hour on four processors). All its numbers are one small table, `ODDS` in
@@ -428,7 +446,7 @@ cost nothing in speed; they are there so everything has one place to find and ba
   stables, sky dock, ...), not buildable yet
 - `JOB`, `JSK`, `SKL`: town jobs and their skills; `WORKS`: what buildings do, in numbers;
   `MEALS`: the inn's menu
-- `ROOMS`, `FURNITURE` (in `js/roomtables.js`; `js/buildings.js` passes them on): building interiors (built-in furniture of each room, furniture the
+- `ROOMS`, `FURNITURE` (in `js/roomtables.js`): building interiors (built-in furniture of each room, furniture the
   player can build)
 - `TOWER`: the Magic Tower blueprint (dungeon level needed to build it, which classes may
   study, spell power per Arcane study level, and its list of wings)
@@ -609,8 +627,9 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - **Health and mana** never come back by themselves in combat: health only from a healer's
   spells, potions and what a champion's own class skill or worn gear gives (`js/selfheal.js`),
   mana only from a mana potion. A champion is out of combat once they have
-  gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit, being a monster's
-  target or standing within an awake monster's attack range; then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
+  gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit or standing within an
+  awake monster's attack range, and without any awake monster being after anyone of the party
+  (nobody rests while the party has a fight on, however far behind it they stand); then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
 - **Packs**: a room's monsters stand in packs of random size (1 to 6) spread across it. A monster that notices the
   party (or is hit) wakes only its own pack and any monster right beside it, so you can pull one
   pack at a time instead of the whole room (`RAID.aggroR`, `packMin`, `packMax`, `packGap`, `packCall`).
@@ -1109,7 +1128,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     docs/PORTING.md and scripts/layers.js; npm run lint checks it):
   champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
   skills.js         Data: role, support, healer and damage skills, mage spells
-  buildings.js      Data: buildings and planned ones, jobs, lodge, Magic Tower
+  works.js          Data: what the buildings do, in numbers
+  buildings.js      Data: buildings and planned ones, the inn's menu, the Magic Tower
+  jobtables.js      Data: the town's jobs and the skills they train
   roomtables.js     Data: the rooms inside the buildings and the furniture to place there
   gear.js           Data: gear kinds, item types, who wields what, quality, grades, slots, runes,
                     consumables
@@ -1177,7 +1198,6 @@ js/                 Game code, loaded in this order. Data and rules files never 
   bowlview.js       The innkeeper's bowl on the Budget Inn's page
   thirtyview.js     The page with thirty names on the guild's page, where nobody stands to tell it
   guildview.js      The Explorers' Guild: planning trips into the Mist, the pantry
-  guildgo.js        The foot of the guild's page: what the party takes, and the way out with the guild's warning
   defenses.js       Walls, guards, patrols, the dungeon breaking open
   defensesview.js   The defenses screen: walls, guards, patrols
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
@@ -1197,8 +1217,12 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     others small below, badges, changing places (css/raidparty.css)
   ahead.js          What a battle needs, made ready on the portal's or the Guild's page: the party's
                     portraits and the battle's shaders, in small steps while no finger is down
+  fingers.js        The fingers (and mouse buttons) on the screen now, for what must wait until they lift:
+                    the half-minute timer's drawing of the whole page anew (main.js), the work ahead
   tactics.js        Saved party choices, roles and shared formation positions
-  raidfight.js      The fight itself: each step, hits, monsters, basic attacks
+  raidfight.js      The fight itself: each step: the clocks, each champion's and each monster's turn, how it ends
+  raidhits.js       Rules: who is hurt and by how much: blows, ailments, armour, whether a shot lands, falling
+  raidmove.js       Rules: waking a pack, walking to a spot, the nearest monster and the one to go for first
   dash.js           Rules: dashing out of harm's way, how far and where to
   raidcasts.js      Rules: whose skills wait for the player, stepping out of red circles, casts and breaking
                     them, Shield Bash, and the goblins with a trick (shaman, powder goblin)
@@ -1256,7 +1280,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   store.js          Skin store
   map.js            The Map screen: the town from above, its stores, build bar and what its buttons do
   mappanel.js       The panel of a place on the map: what it is, what it costs, its buttons
-  mapmist.js        The Guild's trip offer: the trip under way, or what to pack and which posting to take
+  mapmist.js        The Mist's offer at the Guild: the trip under way, or what to pack, how far and which posting; the way out with the guild's warning
   mapart.js         The pictures of the town's buildings on the map and in the build bar
   sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
   wander.js         Town wandering (rules): who has free time, hourly finds and meetings
@@ -1269,7 +1293,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   interiorbuild.js  Build mode: placing, moving and storing furniture
   interiordraw.js   The room drawn flat, without 3D, and small drawing helpers
   wishview.js       Champion wishes for furniture, shown in Units > Social
-  townwalk.js       The town you walk: its places, their panels and what they do, each frame
+  townplaces.js     The places of the town you walk: lots, fixed places and the square's things
+  townwalk.js       The town you walk: opening it, who you walk as, what the panel's buttons do, each frame
+  townwalkpanel.js  What the panel there says: a place, a thing, a person, the list of places
   townsfolk.js      Who is out in Stonebridge and where they go: errands, shifts, patrols
   townfx.js         Small visual helpers the views share: motion on or off, dark edges, rain and snow
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
@@ -1280,6 +1306,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgeground.js  Its ground: how far the game draws it, heights, stairs and the canal
   stonebridgespots.js   Where each building, lot and the portal stands, and the spot before its door
   stonebridgeblock.js   What blocks walking there: buildings, stakes and what the player has built
+  stonebridgebuilt.js   What the player has built on the lots, and the portal, as boxes for walking (from the save alone)
   stonebridgewalk.js    Walking step by step, and slipping round small things by the stick
   stonebridgeroute.js   Finding a way from one point to another
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
@@ -1314,13 +1341,19 @@ js/                 Game code, loaded in this order. Data and rules files never 
   town3dfree.js     Freeing graphics memory when a view closes, and keeping the shaders built so far
   town3dfig.js      Champion figures for every 3D view, what they hold, how they move
   town3drig.js      Champions with a model of their own (T3CUSTOM): which is theirs, rigged or a puppet
-  delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
+  delve3d.js        Dungeons in 3D, part 1: building the scene, its light and textures, fog of war
+  delve3dhalls.js   Dungeons in 3D: stone halls, their floors and walls
+  delve3dtown.js    Dungeons in 3D: the goblin town's ruins, and the painted ground of every open map
+  delve3dfield.js   Dungeons in 3D: the field of a town's defense
+  delve3dprops.js   Dungeons in 3D: doors, chests, torches and fires, which change as a level is explored
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
   battleshaders.js  Every shader a battle can need, asked for in one place: on the page before it, or as it opens
   delve3dready.js   The figures of monsters not yet in sight, made ahead one a picture, so that none is built as it appears
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
+  delve3doverlay.js Dungeons in 3D: rings and warnings on the floor, health bars and numbers over the screen
+  delve3dlight.js   Dungeons in 3D: who casts a shadow, the fires' flicker, the glow and dark corners
   inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
   inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture
   inside3dpieces.js Building interiors in 3D, what each piece of furniture looks like
@@ -1344,6 +1377,7 @@ scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
 scripts/trips.js    Whole trips into the Mist, played by the rules alone (npm run trips)
+scripts/kits.js     What a party brings besides a healer, for those two reports
 scripts/tripodds.js Plays many trips and fits the guild's warning to them
 scripts/openingplay.js     Plays the opening's street many times with each of the five
 scripts/openingjourney.js  Plays what follows it: the goblin town, the first trip, the first month

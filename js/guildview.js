@@ -1,12 +1,12 @@
 // The Explorers' Guild: where trips into the Mist are planned (who goes, what they pack, the job
-// they take: mistOffer() in js/map.js), and what the farms and the old Wildgate left in the stores.
+// they take: mistOffer() in js/mapmist.js), and what the farms and the old Wildgate left in the stores.
 import { t } from './text.js';
 import { ING_BY, INGREDIENTS } from './ingredients.js';
 import { S } from './core.js';
 import { UI, qs } from './dom.js';
 import { RARES } from './gatehome.js';
-import { act, mistOffer } from './map.js';
-import { mistGo } from './guildgo.js';
+import { act } from './map.js';
+import { mistGo, mistOffer } from './mapmist.js';
 import { inMist, restLeft } from './trip.js';
 import { thirtyBind, thirtyHtml } from './thirtyview.js';
 import { ico } from './unitsview.js';

@@ -7,7 +7,8 @@ import { GEAR_REGEN } from './gear.js';
 import { eqBonus } from './inventory.js';
 import { emit } from './hooks.js';
 import { R, rdist } from './raid.js';
-import { raidNearestGob, wider } from './raidfight.js';
+import { wider } from './raidfight.js';
+import { raidNearestGob } from './raidmove.js';
 
 // Never above full, and nothing for the fallen. It draws no monster's attention, as a healer's
 // spells do. Returns what really came back.

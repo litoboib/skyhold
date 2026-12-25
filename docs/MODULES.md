@@ -56,9 +56,9 @@ For every cut, in this order:
 6. One file's cut is one commit. A module cannot assign another module's `let`: `R` is set only in
    `raid.js`, so `raidForget` and `raidClose` stay there.
 
-Where the ten stand (25 December 2026): **done and joined** 1, 2, 3, 4, 7, 8, 9. **Still to cut** 5
-and 6 (3D), and 10, which opens a long function. Three files still have a ceiling: `raidfight.js` 937,
-`delve3d.js` 867, `delve3dframe.js` 723.
+Where the ten stand (25 December 2026): **all ten are cut.** No file has a ceiling left: every file of
+`js/` that is not a table is under 600 lines, and lint keeps it so. The one long function left is
+`raidStep` (section 10).
 
 ## The ten files (in brackets: whole lines when the rule came; the guard counts without imports)
 
@@ -106,22 +106,21 @@ Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dg
   (`t3Ensure`, `t3Create`, `t3Verify`, `t3Safe`, `t3Why`), the building blocks (`t3Batch`, `t3Clean`).
 - Order: gfx, memory, art (the art loader is the one most others wait on).
 
-### 5. `delve3d.js` (885; ceiling 867) → 5 files, all showing
+### 5. `delve3d.js` (885): done (code moved only), now 274
 
-- **`delve3dhalls.js`** (about 170): `d3Halls`. **`delve3dtown.js`** (about 160): `d3GroundTex`, `d3Town`.
-  **`delve3dfield.js`** (about 125): `d3Field`. **`delve3dprops.js`** (about 140): `d3Props`, `d3Flame`.
-- **Stays** (about 290): `D3`, `LIGHT`, the textures, the fog (`d3Fogged`, `d3FogAll`, `d3FogUpdate`),
-  `d3Build` (which calls the four), the decal, `d3Dispose`.
-- Order: props, field, town, halls. Each is one function `d3Build` calls.
+- **`delve3dhalls.js`** (178): `d3Halls`. **`delve3dtown.js`** (176): `d3GroundTex`, `d3Town`.
+  **`delve3dfield.js`** (134): `d3Field`. **`delve3dprops.js`** (146): `d3Props`, `d3Flame`.
+- **Stays**: `D3`, `LIGHT`, the textures, the fog (`d3Fogged`, `d3FogAll`, `d3FogUpdate`), `d3Build`
+  (which calls the four), the decal, `d3Dispose`.
 
-### 6. `delve3dframe.js` (760; ceiling 723) → 3 files, all showing
+### 6. `delve3dframe.js` (760): done (code moved only), now 271
 
-- **`delve3doverlay.js`** (about 240): what is drawn flat over the 3D picture: `d3Decal`, `d3Marks`,
-  `urgentMarks`, `d3Overlay`.
-- **`delve3dlight.js`** (about 210): `shadowKinds`, `d3Fires`, `floorSeen` and its helpers, `d3Mood`.
-- **Stays** (about 300): `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
+- **`delve3doverlay.js`** (357): what is drawn flat: `d3Decal` and how much of the floor needs drawing
+  (`extent`, `floorSeen`), `d3Marks`, `urgentMarks`, `d3Overlay`.
+- **`delve3dlight.js`** (128): `shadowKinds`, `d3Fires`, `d3Mood`.
+- **Stays**: `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
 
-### 7. `square3dplaces.js` (887): done, now 277
+### 7. `square3dplaces.js` (887 → 272): done, 25 December 2026
 
 Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its ceiling is gone.
 
@@ -133,16 +132,18 @@ Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its c
 - **`square3dparts.js`** (22): `shade`, `painted`, `joined`, which the lots and the portal share.
 - **Stays**: `placeMatrix`, `modelSpot`, `SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`.
 
-### 8. `map.js` (614): done, now 266
+### 8. `map.js` (614 → 261): done, 25 December 2026
 
 Cut on 25 December 2026. Its ceiling is gone.
 
 - **`mappanel.js`** (250): a place's panel: `matsHtml`, `chamberParts`, `panelHtml`, `matchupHtml`.
-- **`mapmist.js`** (98): the Guild's trip offer: `mistOffer`, `posting`, `contractChoices` (`packing` is in `guildgo.js`).
+- **`mapmist.js`**: the one home of the Mist's offer: `mistOffer`, `mistGo`, `packing`, `posting`,
+  `contractChoices` (`guildgo.js` was folded into it).
 - **`mapart.js`** (35): the buildings' pictures.
 - **Stays**: `barHtml`, `hudHtml`, `mapHtml`, `act`, `bindMap`.
 
-Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`.
+Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`, the jobs and their
+skills for `jobtables.js`, and what a building does in numbers for `works.js`.
 
 ### 9. `raiddraw.js` (1023 → 410): done, 25 December 2026
 
@@ -157,29 +158,23 @@ Cut by moving code only:
   gate, ruined houses, pillars, town hall, fires, freed plazas) as `drawScenery(x, view)`, and the
   fallen, monsters, shadows and champions as four functions (step 3 above).
 
-### 10. `raidfight.js` (978; ceiling 937) → 5 files, all rules. The last, and the one to take most care with
+### 10. `raidfight.js` (978): done as far as whole functions go (code moved only; the 99 fights identical), now 541
 
-`raidStep` alone is 517 lines (465 to 981). Every other fight file calls into this one.
-
-- **`raidhits.js`** (about 300): who is hurt and by how much: `raidHurtGob`, `raidAfflict`,
-  `raidAilMul`, `raidHurtUnit`, `raidFall`, `raidBuffMul`, `armorOf`, `raidShotLands`, `raidStrike`.
-- **`raidmove.js`** (about 200): who stands where and who is near: `raidWake`, `raidMoveTo`,
-  `raidNearestGob`, `raidPriorityTarget`, `intercept`, `dangerZones`, `raidDash`, `wider`, `reachOf`,
-  `inReachOf`, `raidCamp`.
-- **`raidmonsters.js`** (about 150): out of `raidStep`, one monster's turn (the inside of the loop at
-  lines 776 to 906) as `monsterStep(g, now)`, and the waking of camps (737 to 747).
-- **`raidchampions.js`** (about 200): out of `raidStep`, one champion's turn (the inside of the loop at
-  lines 543 to 736) as `championStep(u, idx, now)`.
-- **Stays** (about 280): `raidAlive`, `raidAggro`, `raidToast`, and `raidStep` itself: the clocks, hunger,
-  where the party is heading, the shadows, bodies kept apart, how a battle ends.
-- `now` is one object made at the top of the step with what both turns read: `{ dt, aggro, alive, tank,
-lead, goal, away, fighting }`. Nothing in it is written by a turn.
-- Order: hits, move (both pure moves), then the monster's turn, then the champion's. The dice are
-  thrown in the same order only if the loops and what they call stay in the same order: do not
-  reorder anything, and run `scripts/balanceprint.js` after each of the four.
+- **`raidhits.js`** (265): who is hurt and by how much: `raidHurtGob`, `raidAfflict`, `raidAilMul`,
+  `raidHurtUnit`, `raidFall`, `raidBuffMul`, `armorOf`, `raidShotLands`, `raidStrike`.
+- **`raidmove.js`** (139): who stands where and who is near: `raidWake`, `raidMoveTo`, `raidNearestGob`,
+  `raidPriorityTarget`, `dangerZones`, `raidDash`.
+- **Stays**: `raidAlive`, `raidAggro`, `raidToast`, `wider`, `raidCamp` and `raidStep`, which is still one
+  function of 500 lines.
+- **Not done, and only if wanted:** opening `raidStep`. One monster's turn (the inside of the "Goblins"
+  loop) reads only `alive` and `dt`, so it could become `monsterStep(g, alive, dt)` in a
+  `raidmonsters.js` cleanly. One champion's turn is harder: it changes the list of awake monsters as
+  it goes (`refreshEnemies`), and the party's minds (`js/aggro.js`, `js/fightstand.js`, `js/follow.js`)
+  hook in there. The dice are thrown in the same order only if the loops and what they call stay in
+  the same order: reorder nothing, and run `scripts/balanceprint.js` after.
 
 ## Close to the limit, to watch
 
-Counted without imports: `classskillsfx.js` 588, `delve3dfig.js` 579, `beast3d.js` 575, `map.js` 563,
-`inside3dpieces.js` 560, `raidscreen.js` 508. In `raidscreen.js`, `raidOpen` is 277 lines: the wheel's finger handlers can go to a
+Counted without imports: `classskillsfx.js` 588, `delve3dfig.js` 579, `beast3d.js` 575,
+`inside3dpieces.js` 560, `raidfight.js` 547, `pictothings.js` 527. In `raidscreen.js`, `raidOpen` is 277 lines: the wheel's finger handlers can go to a
 `raidwheel.js` (`wheelBind(wheel)`), and `mistHud`, `contractHud`, `packHud` to a `raidhudmist.js`.

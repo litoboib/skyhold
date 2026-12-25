@@ -2,7 +2,8 @@
 import { PAY } from './economy.js';
 import { t } from './text.js';
 import { ELS } from './champions.js';
-import { BLD, JOB, JSK, SKL, TOWER } from './buildings.js';
+import { BLD, TOWER } from './buildings.js';
+import { JOB, JSK, SKL } from './jobtables.js';
 import { ENCHANT } from './gear.js';
 import { brewBind, brewHtml } from './brewview.js';
 import { RESI } from './life.js';

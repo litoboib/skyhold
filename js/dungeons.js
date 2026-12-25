@@ -31,9 +31,9 @@ export const RAID = {
   // restores it then); out of combat it comes back at manaRest per second.
   mana: { tank: 150, melee: 150, ranged: 150, healer: 300 },
   manaRest: { tank: 5, melee: 5, ranged: 5, healer: 7 },
-  // Out of combat (RAID.calm seconds without attacking, casting, being hit, being targeted or
-  // standing within an awake monster's reach, plus calmReach), health comes back at hpRest of
-  // the maximum per second, and mana at manaRest per second.
+  // Out of combat (RAID.calm seconds without attacking, casting, being hit or standing within an
+  // awake monster's reach, plus calmReach, and with no awake monster after anyone of the party),
+  // health comes back at hpRest of the maximum per second, and mana at manaRest per second.
   calm: 8,
   calmReach: 30,
   hpRest: 0.03,
@@ -141,8 +141,17 @@ export const RAID = {
     // Standing, they stay where they are. They move only when further than `far` beyond their own
     // distance from the leader, less than `depth` of their distance behind them (or in front, for
     // those who walk in front), by `keep`, or too close to someone; then after `react` (shove: when too
-    // close), at `pace` of their speed: a stroll, not a race.
-    rest: { far: 70, depth: 0.5, keep: 14, react: [0.7, 1.1], shove: [0.25, 0.35], pace: 0.7 },
+    // close), at `pace` of their speed: a stroll, not a race. Who gets no nearer for `vain` seconds
+    // (their place is behind a wall or off the land) stays where they are.
+    rest: {
+      far: 70,
+      depth: 0.5,
+      keep: 14,
+      react: [0.7, 1.1],
+      shove: [0.25, 0.35],
+      pace: 0.7,
+      vain: 1.5,
+    },
     hurry: { from: 36, full: 100, more: 0.3 }, // left behind: up to this much faster than usual
     file: 34, // in a narrow passage they walk one behind another, this far apart
     space: 26, // walking, they lean away from anyone closer than this
@@ -193,6 +202,12 @@ export const RAID = {
     flee: 60,
     clear: 20,
     run: 1.15,
+    // Where their leash or a wall ends the straight way they look at `ways` ways all round, past no
+    // monster closer than `pass`, and keep to the one they took unless another leaves the monsters
+    // `same` further off.
+    ways: 12,
+    pass: 14,
+    same: 15,
     // They keep their spot until it is `slack` from where the party's shape would have them, and
     // then walk until within `near` of that.
     slack: 45,

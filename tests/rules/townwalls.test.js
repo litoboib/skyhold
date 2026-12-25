@@ -120,6 +120,8 @@ module.exports = {
         Object.assign(g, east, { hx: east.x, hy: east.y, hp: 1e6, max: 1e6, spd: 0, atk: 0 });
         Object.assign(g, { spawnAt: 0, aggro: true, tgt: u, rng: 300, cd: 1e6 });
         raidStep(0.05);
+        // (The Archer leads now, and shoots while the button is held: straight at the goblin.)
+        raidFire(true, Math.atan2(g.y - u.y, g.x - u.x));
         const was = g.hp,
           at = [u.x, u.y];
         for (let i = 0; i < 100; i++) raidStep(0.05);
@@ -233,6 +235,81 @@ module.exports = {
           k.caught < 1 && k.gap > 40,
           `the goblin does not have them: ${k.caught.toFixed(2)}s close, ${k.gap.toFixed(0)} away at the end`,
         );
+      }),
+
+  'a goblin that is after someone comes to them from anywhere in the town, never standing against a house':
+    () =>
+      inTown('comes', async game => {
+        const r = await game.evaluate(() => {
+          // One champion who cannot move, be hurt or strike, at each camp in turn; one plain goblin
+          // at a time set down awake at 16 places round them, behind houses too. No dice: the town
+          // is the same every time, and the goblin's speed is given.
+          const u = R.units[0],
+            one = R.gobs.find(o => !o.boss),
+            SPEED = 60,
+            slow = [],
+            idle = [];
+          let tried = 0,
+            behind = 0;
+          R.units = [u];
+          R.lead = u;
+          for (const k of R.map.camps)
+            for (let i = 0; i < 16; i++) {
+              const a = (i * Math.PI) / 4,
+                far = i < 8 ? 150 : 280,
+                at = { x: k.x + Math.cos(a) * far, y: k.y + Math.sin(a) * far };
+              if (at.x < 30 || at.y < 30 || at.x > R.map.w - 30 || at.y > R.map.h - 30) continue;
+              if (!dWalk(at.x, at.y)) continue;
+              Object.assign(u, { x: k.x, y: k.y, home: { x: k.x, y: k.y }, hp: 1e9, max: 1e9 });
+              Object.assign(u, { cd: 1e9, scd: 1e9, snared: 1e9, dash: null, dead: false });
+              const g = {
+                ...one,
+                ...at,
+                hx: at.x,
+                hy: at.y,
+                k: 'goblin',
+                hp: 1e9,
+                max: 1e9,
+                atk: 0,
+              };
+              Object.assign(g, {
+                spd: SPEED,
+                rng: 0,
+                spawnAt: 0,
+                aggro: true,
+                tgt: u,
+                cd: 1e9,
+                wing: 0,
+              });
+              Object.assign(g, { pack: 0, camp: k.i, threat: new Map(), windup: null, pth: null });
+              R.gobs = [g];
+              tried++;
+              if (!dClear(g, u)) behind++;
+              // Time enough for twice the straight way and a house to go round.
+              const most = (far / SPEED) * 2 + 4;
+              let best = rdist(g, u),
+                since = 0,
+                worst = 0,
+                secs = 0;
+              for (; secs < most && rdist(g, u) > 34; secs += 1 / 30) {
+                g.tgt = u;
+                g.aggro = true;
+                raidStep(1 / 30);
+                if (rdist(g, u) < best - 3) [best, since] = [rdist(g, u), secs];
+                worst = Math.max(worst, secs - since);
+              }
+              const where = [k.i, i, Math.round(g.x), Math.round(g.y), Math.round(rdist(g, u))];
+              if (rdist(g, u) > 34) slow.push(where);
+              else if (worst > 4) idle.push([...where, worst.toFixed(1)]);
+            }
+          return { tried, behind, slow, idle };
+        });
+        ok(
+          r.tried > 90 && r.behind > 10,
+          `${r.tried} goblins tried, ${r.behind} of them from behind a house`,
+        );
+        eq(r.slow, [], 'never got there: [camp, place, x, y, how far still]');
+        eq(r.idle, [], 'made no headway for over 4 seconds on the way');
       }),
 
   'the Mist keeps the land without the houses: nothing there to walk round': () =>

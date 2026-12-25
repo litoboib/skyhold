@@ -2,6 +2,7 @@
 // js/openingstreet3d.js): the lesson of the moment, the last words, and the street on the flat map
 // where there is no 3D. The battle screen (js/raidscreen.js) and the flat map (js/raiddraw.js) call
 // these where they show any other battle.
+import { aimsOwn } from './freeshot.js';
 import { t } from './text.js';
 import { byId, qs } from './dom.js';
 import { RUN, S } from './core.js';
@@ -17,6 +18,8 @@ const thumb = () => matchMedia('(any-pointer: coarse)').matches || navigator.max
 function lesson() {
   const k = R.street.k;
   if (k === 'walk') return t(thumb() ? 'open.lesson.walk' : 'open.lesson.keys');
+  // (Who shoots aims for themselves: js/freeshot.js.)
+  if (k === 'strike' && aimsOwn(R.units[0])) return t('open.lesson.shoot');
   return t('open.lesson.' + k, { name: R.units[0].name });
 }
 /** What the top bar says of it. */

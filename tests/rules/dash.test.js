@@ -20,6 +20,9 @@ function field() {
   m.doors = [];
   R.speed = 1;
   R.gobs = [R.gobs[0]];
+  // (A plain goblin, whichever kind the dice dealt: an archer's or a powder goblin's blow is no
+  // circle at a champion's feet.)
+  Object.assign(R.gobs[0], { k: 'goblin', rng: 0 });
   Object.assign(R.gobs[0], { x: 40, y: 40, aggro: false, spawnAt: 1e9, hp: 9999, max: 9999 });
   R.units.forEach((u, i) => Object.assign(u, { x: 255 + i * 90, y: 1005, manual: true, cd: 99 }));
   globalThis.U = R.lead = R.units[0];

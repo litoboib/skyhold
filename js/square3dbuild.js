@@ -1,6 +1,10 @@
 // Building Stonebridge's scene once: the ground, the terrace and its stairs, the grey shapes, and
 // the owner's models that take their places as they are downloaded (behind a loading screen).
 
+import { streetResidents } from './square3dresidents.js';
+import { streetPets } from './square3dpets.js';
+import { streetTrades } from './square3dtrades.js';
+import { shopShutters } from './square3dshutters.js';
 import { t } from './text.js';
 import { S, have } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
@@ -269,12 +273,19 @@ export function sqBuild() {
   }
   bridgeShapes(scene);
   const ramparts = castleWall(scene, R);
+  const streets = [
+    streetResidents(scene),
+    streetPets(scene),
+    streetTrades(scene),
+    shopShutters(scene),
+  ];
   animateSquare = dt => {
     // Even at full zoom out the central streets cannot see the walls.
     // Very wide displays may see further out to the sides.
     const { look, cam } = SQ;
     ramparts.visible = cam.aspect > 2.8 || Math.hypot(look.x, look.z) > R - 34;
     life(dt);
+    for (const update of streets) update(dt);
   };
   // A change of graphics quality reaches Stonebridge's sun and scene too (registered here, not
   // as the file loads: js/town3dart.js and this file load each other).

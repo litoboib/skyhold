@@ -36,8 +36,17 @@ async function lead(page, cls, skills) {
 }
 const tapSkill = async (page, id) => {
   const b = `#rwheel [data-ra="d:${id}"]`;
+  // The fight stands still until the tap is in, the monsters where lead() put them. Left running, a
+  // mage backs away from what is after them, and on a busy machine the tap came seconds later, with
+  // nobody left in reach: the skill rightly did nothing.
+  await page.evaluate(() => {
+    R.speed = 0;
+    const u = R.lead;
+    R.gobs.forEach((g, i) => Object.assign(g, { x: u.x + 24 + i * 12, y: u.y - 12 + i * 12 }));
+  });
   await page.locator(b).tap({ timeout: LONG }); // (once it stands still)
   await page.waitForFunction(id => R.lead.hcd[id] > 0, id, { timeout: LONG });
+  await page.evaluate(() => (R.speed = 1));
 };
 
 const phone = {

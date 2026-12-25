@@ -1,7 +1,7 @@
 // The shopkeepers of Stonebridge: who stands in which building, and how they greet your champion.
 
 import { t } from './text.js';
-import { WORKS } from './buildings.js';
+import { WORKS } from './works.js';
 import { S } from './core.js';
 import { SET } from './settings.js';
 import { PLACES } from './stonebridgeplaces.js';

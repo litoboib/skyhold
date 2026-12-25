@@ -11,7 +11,7 @@ import { RAID } from './dungeons.js';
 import { famOf, hitChance, kindOf } from './combat.js';
 import { AILMENTS } from './monsters.js';
 import { R } from './raid.js';
-import { raidNearestGob } from './raidfight.js';
+import { raidNearestGob } from './raidmove.js';
 import { delveShown } from './delve.js';
 
 export function infoHtml() {

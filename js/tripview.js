@@ -5,7 +5,7 @@
 import { t } from './text.js';
 import { on } from './hooks.js';
 import { S, save } from './core.js';
-import { UI, byId, qs } from './dom.js';
+import { UI, byId, qs, showDlg } from './dom.js';
 import { TRIP } from './dungeons.js';
 import { RESI } from './life.js';
 import { loadInfo } from './pack.js';
@@ -135,7 +135,7 @@ function show(kind, head, body, foot) {
   dlg.setAttribute('aria-label', t('trip.title'));
   dlg.innerHTML = `${head}<main>${body}</main><footer>${foot}</footer>`;
   qs(dlg, 'main').dataset.html = body;
-  if (!dlg.open) dlg.showModal();
+  showDlg(dlg);
 }
 const close = `<button type="button" data-trip="close">${t('trip.close')}</button>`;
 const headHtml = r => {

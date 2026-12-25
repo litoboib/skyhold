@@ -7,6 +7,7 @@ import { UI } from './dom.js';
 import { leaderOf } from './delve.js';
 import { sceneJobs } from './battleshaders.js';
 import { figJobs } from './fig3d.js';
+import { fingersDown, lastTouch } from './fingers.js';
 import { portrait } from './hero.js';
 import { R } from './raid.js';
 import { T3, t3Want } from './town3d.js';
@@ -16,18 +17,7 @@ const AHEAD = {
   gap: 120, // ms from one step to the next, for the page to answer a tap
   still: 500, // how long no finger must have touched the screen
 };
-/** The fingers (or mouse buttons) down now. @type {Set<number>} */
-const down = new Set();
-let touched = 0, // when the last one went up, or the page last moved under it
-  timer = 0;
-const lift = (/** @type {PointerEvent} */ e) => {
-  down.delete(e.pointerId);
-  touched = performance.now();
-};
-document.addEventListener('pointerdown', e => void down.add(e.pointerId), true);
-document.addEventListener('pointerup', lift, true);
-document.addEventListener('pointercancel', lift, true);
-document.addEventListener('scroll', () => void (touched = performance.now()), true);
+let timer = 0;
 
 // Which battle is entered from the page that is open, if any: from the dungeon portal's or from the
 // Explorers' Guild's.
@@ -50,7 +40,8 @@ export function battleAhead() {
     jobs = [...figJobs(faces), ...sceneJobs(to, UI.sel || 1)],
     next = () => {
       if (door() !== to) return;
-      if (!down.size && performance.now() - touched >= AHEAD.still && !jobs[0]()) jobs.shift();
+      if (!fingersDown() && performance.now() - lastTouch() >= AHEAD.still && !jobs[0]())
+        jobs.shift();
       if (jobs.length) timer = window.setTimeout(next, AHEAD.gap);
     };
   if (jobs.length) timer = window.setTimeout(next, AHEAD.gap);

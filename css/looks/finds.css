@@ -64,3 +64,11 @@
 [data-look] .guildgo .odds {
   color: var(--slab-ink);
 }
+/* (Why they cannot go may be long: the words beside it keep their room.) */
+[data-look] .guildgo .odds {
+  flex: 1 1 42%;
+}
+[data-look] .guildgo .pb {
+  flex: 0 1 auto;
+  max-width: 56%;
+}

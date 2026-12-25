@@ -323,4 +323,146 @@ module.exports = {
       eq(r[0].strong, [0.4, 60, 'regular', 'regular'], 'as strong as before');
       eq(r[1], r[0], 'loaded twice');
     }),
+
+  'each size takes its own hours of work, and what is left of an hour goes to the next in the order':
+    () =>
+      withGame({ seed: 'hours' }, async game => {
+        await game.found(4);
+        await brewer(game, 4);
+        const r = await game.evaluate(() => {
+          const p = S.plots[0],
+            // The hour of work in which each potion of an order was finished.
+            done = (k, n, step) => {
+              S.manaCrystals = 1e5;
+              S.res.herbs = 1e4;
+              S.res[k] = 0;
+              if (!brewStart(p, k, n)) return 'no order';
+              const at = [];
+              for (let h = step; p.brew && h < 500; h += step) {
+                const had = S.res[k];
+                brewHour(p, step);
+                for (let i = had; i < S.res[k]; i++) at.push(+h.toFixed(2));
+              }
+              return at;
+            },
+            hours = k => POTION[k].hours,
+            out = { alike: POTIONS.map(k => [k, hours(k)]), sizes: {} };
+          for (const k of POTIONS) out.sizes[k] = done(k, 2, 1).join() === [hours(k), 2 * hours(k)].join(); // prettier-ignore
+          // Half as much again in every hour: the odd half is not lost between two of them.
+          const h = hours('potionS');
+          out.three = [done('potionS', 3, 1.5), [1, 2, 3].map(n => Math.ceil((n * h) / 1.5) * 1.5)];
+          // So much work in one hour that the whole order is done, and no more than the order.
+          out.at_once = done('potionS', 3, 10 * h);
+          out.after = p.brew ?? null;
+          // What was left of that hour does not begin the next order.
+          brewStart(p, 'potionS', 1);
+          out.next = p.brew.h;
+          brewHour(p, h - 0.5);
+          out.almost = S.res.potionS;
+          brewHour(p, 0);
+          out.nobody = S.res.potionS;
+          brewHour(p, 0.5);
+          out.done = S.res.potionS;
+          return out;
+        });
+        eq(r.alike.slice(0, 3).map(x => x[1]), r.alike.slice(3).map(x => x[1]), 'healing and mana alike'); // prettier-ignore
+        const [s, m, l] = r.alike.map(x => x[1]);
+        ok(s > 0 && s < m && m < l, `a larger one takes longer: ${[s, m, l]}`);
+        ok(
+          Object.values(r.sizes).every(Boolean),
+          'each when it is due: ' + JSON.stringify(r.sizes),
+        );
+        eq(r.three[0], r.three[1], 'nothing lost between two');
+        eq([r.at_once.length, r.after], [3, null], 'never more than was ordered');
+        eq([r.next, r.almost, r.nobody, r.done], [0, 3, 3, 4], 'a new order begins from nothing');
+      }),
+
+  'an order waits while nobody brews or the Apothecary lies in ruins, and goes on after repair, building and a closed game':
+    () =>
+      withGame({ seed: 'waits' }, async game => {
+        await game.found(4);
+        await brewer(game);
+        const r = await game.evaluate(() => {
+          const plot = () => S.plots[0],
+            hours = n => {
+              for (let h = 0; h < n; h++) prodHour();
+            },
+            at = () => [plot().brew?.n ?? 0, plot().brew ? +plot().brew.h.toFixed(4) : 0, townMoney(), S.res.herbs], // prettier-ignore
+            who = plot().w,
+            out = {};
+          brewStart(plot(), 'potionS', 3);
+          hours(1);
+          const one = at();
+          out.works = one[1] > 0 || one[0] < 3;
+          plot().w = [];
+          hours(30);
+          out.nobody = JSON.stringify(at()) === JSON.stringify(one);
+          Object.assign(plot(), { w: who, hp: 0 });
+          hours(30);
+          out.ruins = JSON.stringify(at()) === JSON.stringify(one);
+          // Given up while it lies in ruins: what was paid comes back all the same.
+          const kept = JSON.stringify(plot().brew),
+            had = townMoney();
+          brewStop(plot());
+          out.back = townMoney() - had;
+          plot().brew = JSON.parse(kept);
+          S.manaCrystals -= out.back;
+          S.res.herbs -= 6;
+          // Whole again and a level better, and the game closed and opened in between.
+          Object.assign(plot(), { hp: 140, l: 2 });
+          save();
+          setS(load());
+          finishLoad();
+          out.reload = JSON.stringify(at()) === JSON.stringify(one);
+          const news = () => ledger().news.filter(n => n.line === t('brew.done', { what: POTION.potionS.n })).length, // prettier-ignore
+            before = news();
+          hours(200);
+          out.end = [S.res.potionS, plot().brew ?? null, plot().made];
+          out.paid = JSON.stringify(at().slice(2)) === JSON.stringify(one.slice(2));
+          out.told = news() - before;
+          return out;
+        });
+        eq(r.works, true, 'an hour of work counts');
+        eq([r.nobody, r.ruins, r.reload], [true, true, true], 'nothing lost, nothing done');
+        eq(r.back, 3 * 105, 'three times the price of one');
+        eq(r.end, [3, null, 3], 'in the end all three');
+        eq([r.paid, r.told], [true, 1], 'nothing more is paid, and the Gazette says so once');
+      }),
+
+  'packing takes only what is there and fits, and says which of the two it was': () =>
+    withGame({ seed: 'pack' }, async game => {
+      await game.found(1);
+      const r = await game.evaluate(() => {
+        const c = S.champs[0],
+          look = () => [S.res.tonic, bagCount(c, 'tonic')],
+          out = {};
+        c.inv = Array(10).fill({ k: 'ring', p: 1, n: 'R' });
+        c.inv[0] = { k: 'tonic', q: 3 };
+        c.inv[1] = null;
+        S.res.tonic = 9;
+        // Two more beside the three, and five in the empty place.
+        out.most = potionsMost(c, 'tonic');
+        out.tooMany = [packPotion(c, 8, 'tonic') === t('inv.full'), ...look()];
+        out.none = [0, -1, NaN].map(n => packPotion(c, n, 'tonic') === t('inv.noPotion'));
+        out.other = packPotion(c, 1, 'tonicL') === t('inv.noPotion');
+        out.same = look();
+        out.fits = [packPotion(c, 7, 'tonic'), ...look()];
+        out.stacks = c.inv.filter(it => it?.k === 'tonic').map(it => it.q);
+        // Back into the store one at a time: whether more are left in that place.
+        c.inv[2] = { k: 'potionS', q: 2 };
+        out.held = potionsHeld(c);
+        out.back = [returnPotion(c, 2), returnPotion(c, 2), c.inv[2]];
+        S.res.tonic = 1;
+        out.few = [potionsMost(c, 'tonic'), packPotion(c, 3, 'tonic') === t('inv.noPotion')];
+        out.is = [isPotion({ k: 'tonicL', q: 1 }), isPotion({ k: 'ring', p: 1 }), isPotion(null)];
+        return out;
+      });
+      eq(r.most, 7, 'as many as there is room for');
+      eq(r.tooMany, [true, 9, 3], 'one more than fits: nothing moves');
+      eq([r.none, r.other, r.same], [[true, true, true], true, [9, 3]], 'none asked for, or none there'); // prettier-ignore
+      eq([r.fits, r.stacks], [['', 2, 10], [5, 5]], 'five to a place'); // prettier-ignore
+      eq([r.held, r.back], [12, [true, false, null]], 'carried in all, and given back');
+      eq(r.few, [1, true], 'more than the store has');
+      eq(r.is, [true, false, false], 'what is a potion');
+    }),
 };

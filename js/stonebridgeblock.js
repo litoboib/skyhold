@@ -112,7 +112,7 @@ const solids = () =>
 /**
  * What stands on the building lots and the portal (they change as the player builds, so they are
  * not in the fixed grid): boxes, each its middle, turn and half its width and depth, a body's
- * room included. Set by the town view (js/square3dplaces.js).
+ * room included. Filled by standing() in js/stonebridgebuilt.js.
  * @type {{ x: number, z: number, turn: number, hw: number, hd: number }[]}
  */
 export const BUILT = [];

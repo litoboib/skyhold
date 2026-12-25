@@ -51,7 +51,7 @@ function buildInfo() {
 // Reuse identical blocks of packed base64 (GLB headers, repeated animation channels).
 // Only touch long base64 strings. Verify lossless expansion during every build.
 function compactArt(source) {
-  const block = /[a-zA-Z0-9+/]{24}/g,
+  const block = /[a-zA-Z0-9+/]{16}/g,
     strings = /"[A-Za-z0-9+/=]{120,}"/g;
   const counts = new Map(),
     dict = [];

@@ -136,6 +136,10 @@ module.exports = {
           await page.setViewportSize({ width, height });
           await page.evaluate(ts => {
             document.documentElement.style.setProperty('--ts', ts);
+            // (No closed chest within reach. The party walks on by itself, and on a slow machine it
+            // had come to one: its button for what is near does lie under the card's edge on a
+            // phone, which is the owner's to decide and not what this case is about.)
+            for (const c of R.map.chests) if (rdist(c, R.lead) < 300) c.x += 600;
             // The longest card there is: the job's.
             Object.assign(R.mist, { ask: null, askIn: 0, last: null, finds: [] });
             R.mist.contract = {

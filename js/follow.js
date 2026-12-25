@@ -9,7 +9,7 @@
 // a fight or under orders does not come here (js/delve.js).
 import { RAID } from './dungeons.js';
 import { R, rclamp, rdist } from './raid.js';
-import { raidMoveTo } from './raidfight.js';
+import { raidMoveTo } from './raidmove.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { between, manner } from './manner.js';
 
@@ -50,6 +50,7 @@ export function trailStep(dt) {
   const gone = rdist(L, last);
   T.still += dt;
   if (gone > 0.01) {
+    T.moved = R.t;
     T.at = { x: L.x, y: L.y };
     if (rdist(L, T.pts[T.pts.length - 1]) >= F.trail) T.pts.push(T.at);
     if (T.pts.length > F.steps) T.pts.shift();
@@ -247,6 +248,30 @@ function stood(u) {
   u.restAt = { x: R.lead.x, y: R.lead.y };
   return false;
 }
+// They begin to stroll, for the reason `why`: no way there is tried yet.
+function stroll(u, why) {
+  u.amble = why;
+  u.best = Infinity;
+  u.vain = 0;
+}
+// Whether champion u, `out` away from where they want to be, gets no nearer to it: a wall, the edge
+// of the land or someone who stands is in the way. (After a break, a fight or an order, they may be
+// anywhere: it counts afresh. And it does not count while the leader walks back to their post after
+// a fight: their place goes with the leader.)
+function inVain(u, out, dt) {
+  const goesOn = R.t - (u.strolled ?? -9) < 0.5 && !(R.t - (R.trail.moved ?? -9) < 0.1);
+  u.strolled = R.t;
+  if (!goesOn || out < u.best - 1) {
+    u.best = out;
+    u.vain = 0;
+  } else u.vain += dt;
+  return u.vain > F.rest.vain;
+}
+// They have tried, and stay for as long as they and the leader are where they were then.
+const resigned = u =>
+  u.tried?.who === R.lead.name &&
+  rdist(R.lead, u.tried.led) <= F.loose.walk &&
+  rdist(u, u.tried.at) <= F.loose.walk;
 function pace(u, want, dt, rate = F.accel) {
   const go = u.go || 0;
   u.go = Math.max(0, go + rclamp(want - go, -rate * dt, rate * dt));
@@ -256,7 +281,7 @@ function pace(u, want, dt, rate = F.accel) {
 // while strolls to where they belong.
 function rest(u, alive, dt) {
   const [a, b, c] = manner(u),
-    why = restless(u, alive);
+    why = resigned(u) ? '' : restless(u, alive);
   if (u.go && !u.amble) {
     // Slowing down, straight on; at once when right behind someone.
     const p = { x: u.x + Math.cos(u.face) * 14, y: u.y + Math.sin(u.face) * 14 },
@@ -270,7 +295,7 @@ function rest(u, alive, dt) {
     if (!why) return stood(u);
     u.react = (u.react || 0) + dt;
     if (u.react < between(why === 'crowd' ? F.rest.shove : F.rest.react, a)) return false;
-    u.amble = why;
+    stroll(u, why);
     takeSide(u, Math.atan2(R.trail.face.y, R.trail.face.x));
   }
   let spot;
@@ -278,13 +303,23 @@ function rest(u, alive, dt) {
     // A step away from whoever is closest, no further than it takes.
     const o = alive.reduce((n, o) => (o !== u && (!n || rdist(o, u) < rdist(n, u)) ? o : n), null),
       d = o ? rdist(o, u) : Infinity;
-    if (!o || d >= F.space) return why ? ((u.amble = 'place'), true) : stood(u);
+    if (!o || d >= F.space) return why ? (stroll(u, 'place'), true) : stood(u);
     const k = (F.space - d + 6) / (d || 1),
-      p = d ? { x: u.x + (u.x - o.x) * k, y: u.y + (u.y - o.y) * k } : restSpot(u, alive);
+      // (On the very same spot: to their own side.)
+      { x, y } = R.trail.face,
+      own = Math.sign(u.side) || 1,
+      p = d
+        ? { x: u.x + (u.x - o.x) * k, y: u.y + (u.y - o.y) * k }
+        : { x: u.x - y * own * k, y: u.y + x * own * k };
     spot = free(u, p) ? p : restSpot(u, alive);
   } else spot = restSpot(u, alive);
   const out = rdist(u, spot);
   if (out <= between(F.near, c)) return stood(u);
+  if (inVain(u, out, dt)) {
+    const at = o => ({ x: o.x, y: o.y });
+    u.tried = { who: R.lead.name, led: at(R.lead), at: at(u) };
+    return stood(u);
+  }
   const want = Math.min(u.spd * F.rest.pace, Math.max(F.least, out / between(F.ease, b)));
   pace(u, want, dt);
   const to = free(u, spot) ? round(u, spot, out, alive) : spot;

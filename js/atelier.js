@@ -1,6 +1,7 @@
 // Appearance is optional. Never mutate shared geometry or a shared material.
 import { t } from './text.js';
 import { vpick } from './core.js';
+import { showDlg } from './dom.js';
 const hex = {
   hair: ['', '#39201a', '#77402d', '#c85927', '#f5bd68', '#e7e6e2', '#22203e', '#c66080'],
   dye: ['', '#17c8bf', '#467bff', '#ad63e3', '#e93354', '#50ab57', '#ffc549', '#fff1d7'],
@@ -213,7 +214,7 @@ export function editLook(
   const get = k => /** @type {HTMLElement} */ (el.querySelector(k));
   get('strong').textContent = champion.name || t('look.newHero');
   document.body.append(el);
-  el.showModal();
+  showDlg(el);
   const stage = get('.stage');
   function preview() {
     if (!el.open) return;

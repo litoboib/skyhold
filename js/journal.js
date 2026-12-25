@@ -1,6 +1,6 @@
 // The journal is a native modal so touch, tab order and Escape stay inside it.
 import { S, allC, save, RUN } from './core.js';
-import { byId } from './dom.js';
+import { byId, showDlg } from './dom.js';
 import { relV, relLab } from './relationships.js';
 import {
   ledger,
@@ -190,7 +190,7 @@ export function openJournal(page = 'Gazette') {
   tab = page;
   const el = dlg();
   journalPage();
-  if (!el.open) el.showModal();
+  showDlg(el);
   el.onchange = e => {
     const target = /** @type {HTMLSelectElement} */ (e.target);
     if (target.dataset.person === 'one') first = target.value;
