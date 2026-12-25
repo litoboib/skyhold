@@ -305,6 +305,32 @@ module.exports = {
       }
     }),
 
+  'while the leader walks back to their post they stroll on after their place, and do not give up':
+    resting(async game => {
+      const r = await game.evaluate(() => {
+        stand([22, 170], [-22, 56]);
+        // (As after a fight: nobody leads the way, but the leader goes back up to where they stood.)
+        L.home = { x: 450, y: 700 };
+        let off = false,
+          halts = 0,
+          left = 0;
+        for (let i = 0; i < 60 * 20 && L.y - 700 > 5; i++) {
+          raidStep(1 / 60);
+          off ||= H.state === 'march';
+          if (off && rdist(H, L) > 100) H.state === 'march' ? left++ : halts++;
+        }
+        const led = L.y;
+        secs(8);
+        return { off, led, halts, left, back: rdist(H, L), stands: H.state };
+      });
+      ok(
+        r.off && r.led < 710 && r.left > 60,
+        `the leader got there, and they came after: ${r.left}`,
+      );
+      eq(r.halts, 0, 'steps they stood still, far behind');
+      ok(r.back < 90 && r.stands === 'idle', `in the end with the leader (${r.back.toFixed(0)})`);
+    }),
+
   'who cannot get to their place stops trying and stands, until the leader or they themselves are elsewhere':
     resting(async game => {
       const r = await game.evaluate(() => {

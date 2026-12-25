@@ -50,6 +50,7 @@ export function trailStep(dt) {
   const gone = rdist(L, last);
   T.still += dt;
   if (gone > 0.01) {
+    T.moved = R.t;
     T.at = { x: L.x, y: L.y };
     if (rdist(L, T.pts[T.pts.length - 1]) >= F.trail) T.pts.push(T.at);
     if (T.pts.length > F.steps) T.pts.shift();
@@ -255,9 +256,10 @@ function stroll(u, why) {
 }
 // Whether champion u, `out` away from where they want to be, gets no nearer to it: a wall, the edge
 // of the land or someone who stands is in the way. (After a break, a fight or an order, they may be
-// anywhere: it counts afresh.)
+// anywhere: it counts afresh. And it does not count while the leader walks back to their post after
+// a fight: their place goes with the leader.)
 function inVain(u, out, dt) {
-  const goesOn = R.t - (u.strolled ?? -9) < 0.5;
+  const goesOn = R.t - (u.strolled ?? -9) < 0.5 && !(R.t - (R.trail.moved ?? -9) < 0.1);
   u.strolled = R.t;
   if (!goesOn || out < u.best - 1) {
     u.best = out;
