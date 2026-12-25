@@ -282,4 +282,29 @@ module.exports = {
       eq(r, { led: true, on: true, after: [null, true] }, 'the way round, by hand');
     },
   ),
+  'a second stone on the same day is no question: its gift is on them already': out(
+    'twostones',
+    async game => {
+      const r = await game.evaluate(() => {
+        const r = meet('stone', 5),
+          m = r.mist,
+          // Another stone where they stand, an hour later: whether they would ask about it.
+          another = () => {
+            ready();
+            m.finds = [{ kind: 'stone', x: r.lead.x, y: r.lead.y, day: 0, seed: 1 }];
+            return findsNow(r).length;
+          };
+        askChoose(r, 'give');
+        r.t += m.hour;
+        const res = { paid: 100 - m.crystals, on: another() };
+        // After dawn, with the gift gone, a stone is worth asking about again.
+        r.t = m.gift;
+        tickMore(r);
+        r.t += m.hour;
+        res.after = another();
+        return res;
+      });
+      eq(r, { paid: 50, on: 0, after: 1 }, 'two stones');
+    },
+  ),
 };

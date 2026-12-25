@@ -58,7 +58,9 @@ export function foodAhead(/** @type {any} */ r, less = 0) {
 /** Whether both answers would mean something now, by kind. @type {Record<string, (r: any) => boolean>} */
 export const READY = {
   traveler: r => r.mist.rations >= dayMeals(r),
-  stone: r => r.mist.crystals >= FINDS.stone.asks && toDawn(r) >= FINDS.stone.least,
+  // (Not while an earlier stone's gift is on them: a second would take its crystals for nothing.)
+  stone: r =>
+    !(r.mist.gift > r.t) && r.mist.crystals >= FINDS.stone.asks && toDawn(r) >= FINDS.stone.least,
   thick: r => !(r.mist.thick > r.t) && r.mist.duration - r.t > FINDS.thick.lasts * r.mist.hour,
 };
 
