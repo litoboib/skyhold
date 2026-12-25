@@ -437,7 +437,8 @@ cheering at the portal, the weapon handed over, a fight in one street where guar
 teach walking, attacking, a skill and leaving a red circle, and the first journey into the goblin town
 with two of the other four. After it a guard sends you to the Explorers' Guild.
 
-- Later, the first time you talk to the Guild Master, they show the page with the names of the thirty
+- The last word's button to the Explorers' Guild puts you in front of the Guild Master (`twSee()` in
+  `js/townwalk.js`). The first time you talk to them, they show the page with the names of the thirty
   who left, and yours under them (`thirtyLines()` in `js/opening.js`; `S.thirty` until it is heard to
   the end). Only in towns that began with the opening. Without 3D the Explorers' Guild's page tells it.
 - Every amount is in `js/openingdata.js`; the steps and rules are in `js/opening.js` and

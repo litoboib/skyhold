@@ -25,6 +25,8 @@ import {
   openingWait,
   playedBefore,
 } from './opening.js';
+import { masterOut } from './guildview.js';
+import { twSee } from './townwalk.js';
 import {
   arrived,
   crowdEnd,
@@ -374,8 +376,12 @@ function tapped(/** @type {Event} */ e) {
     return draw();
   } else if (op === 'guild' || op === 'done') {
     openingEnd();
-    if (op === 'guild') UI.tab = 'wild';
-    return draw();
+    // (To the Guild Master, who has something to say; or to the guild's page, where nobody stands.)
+    const see = op === 'guild' && masterOut();
+    if (op === 'guild') UI.tab = see ? 'town' : 'wild';
+    draw();
+    if (see) twSee('wild');
+    return;
   }
   look();
 }

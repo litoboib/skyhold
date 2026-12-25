@@ -20,12 +20,13 @@ function readiness(c) {
   const rest = restLeft(c);
   return rest ? t('trip.resting', { left: rest }) : t('guild.ready');
 }
+/** Whether the Guild Master stands in the town, to be talked to: in 3D, where the models are. */
+export const masterOut = () => townView() === 'walk' && !!townUrl('npc-guild-master');
 // Where the Guild Master does not stand in the town (its map, the single file), the page with the
 // thirty names (js/opening.js) is told here.
 function thirtyHtml() {
-  const here = townView() === 'walk' && townUrl('npc-guild-master'),
-    who = allC().find(c => c.name === S.walker) || allC()[0],
-    lines = !here && who && thirtyLines(who.name);
+  const who = allC().find(c => c.name === S.walker) || allC()[0],
+    lines = !masterOut() && who && thirtyLines(who.name);
   return lines
     ? `<section class="hcard" id="wdthirty"><h3>${t('sq.name.guild')} · ${t('sq.title.guild')}</h3>${lines.map(l => `<p class="pd">“${l}”</p>`).join('')}<button class="chip" id="wdt">${t('open.next')}</button></section>`
     : '';

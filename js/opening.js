@@ -178,7 +178,7 @@ export function openingEnd() {
  * @param {string} name
  */
 export const thirtyLines = name =>
-  S.thirty ? [1, 2, 3].map(i => t('thirty.' + i, { name })) : null;
+  S.thirty ? [1, 2, 3].map(i => t('open.thirty.' + i, { name })) : null;
 /** They have heard it to the end. (Whoever walks off before that hears it again.) */
 export function thirtyTold() {
   delete S.thirty;

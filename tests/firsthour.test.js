@@ -182,7 +182,7 @@ module.exports = {
             !!document.querySelector('.tk-acts [data-ta=ex]'),
             !!S.thirty,
           ]);
-        const line = i => page.evaluate(i => t('thirty.' + i, { name: TW.you.c.name }), i);
+        const line = i => page.evaluate(i => t('open.thirty.' + i, { name: TW.you.c.name }), i);
         await talk();
         eq(await now(), [await line(1), false, true, true], 'the first line');
         await page.tap('.tk-next');
@@ -205,6 +205,29 @@ module.exports = {
           'as always from now on',
         );
       }),
+  'the button after the first fight leads to the Guild Master, who begins with the thirty names':
+    () =>
+      withPage(phone(SMALL), async page => {
+        if (process.env.TEST_DIST) return; // (nobody stands there in the single file)
+        await newGame(page, 2);
+        await page.evaluate(() => {
+          S.thirty = true;
+          S.opening = { step: 'after' };
+          draw();
+        });
+        await page.locator('#opening [data-op=guild]').tap();
+        await page.waitForFunction(() => twTalking());
+        eq(
+          await page.evaluate(() => [
+            UI.tab,
+            !!S.opening,
+            document.querySelector('.tk-roll p').textContent === t('open.thirty.1'),
+            !!document.querySelector('.tk-acts [data-ta=ex]'),
+          ]),
+          ['town', false, true, true],
+          'face to face, with the trip one tap away',
+        );
+      }),
   'without 3D the guild’s page tells of the thirty names, until you go on': () =>
     withPage(phone(SMALL), async page => {
       await newGame(page, 2);
@@ -215,7 +238,10 @@ module.exports = {
         draw();
       });
       const said = await page.locator('#wdthirty').textContent();
-      ok(said.includes(await page.evaluate(() => t('thirty.3', { name: S.walker }))), 'their page');
+      ok(
+        said.includes(await page.evaluate(() => t('open.thirty.3', { name: S.walker }))),
+        'their page',
+      );
       await page.tap('#wdt');
       eq(await page.locator('#wdthirty').count(), 0, 'once');
       eq(await page.evaluate(() => !!S.thirty), false, 'and it is kept');
