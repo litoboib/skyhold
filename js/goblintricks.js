@@ -21,7 +21,7 @@ import {
 } from './raidfight.js';
 import { angle, monsterBlow, onStrip, turn } from './fightkit.js';
 import { byHand, teach } from './raidcasts.js';
-import { dClear, dWalk } from './delve.js';
+import { dClear, dWalk } from './delvewalk.js';
 
 // Distances are in level units, times in seconds, angles in radians.
 export const TRICK = {

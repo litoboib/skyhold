@@ -10,7 +10,7 @@
 import { RAID } from './dungeons.js';
 import { R, rclamp, rdist } from './raid.js';
 import { raidMoveTo } from './raidfight.js';
-import { dClear, dWalk } from './delve.js';
+import { dClear, dWalk } from './delvewalk.js';
 import { between, manner } from './manner.js';
 
 const F = RAID.follow;

@@ -520,4 +520,16 @@ module.exports = {
         'the warning',
       );
     }),
+
+  'a first trip and a party of only 1 star start halfway out, others at the far edge': () =>
+    withGame({ seed: 'start' }, async game => {
+      const r = await game.evaluate(() => {
+        const go = (stars, tripsHome) => {
+          const f = farStart({ champs: stars.map(star => ({ star })), tripsHome });
+          return f.far + ' ' + f.why;
+        };
+        return [go([4, 1, 1]), go([3, 3, 3], 0), go([1, 1, 1], 5), go([2, 1, 1], 1), go([], 1)];
+      });
+      eq(r, ['half first', 'half first', 'half weak', 'far ', 'far '], 'where they start');
+    }),
 };

@@ -1,26 +1,28 @@
 // The lint rule that keeps the game's files small enough to stay one thing each (npm run lint,
 // eslint.config.js; the plan for cutting the big ones is docs/MODULES.md). A file of js/ that is not a
-// table of data may have LIMIT lines. The ones that were already longer when the rule came (25
-// December 2026) are listed here with the length they had: that is their ceiling. A ceiling only ever
+// table of data may have LIMIT lines, not counting its imports. The ones that were already longer
+// when the rule came (25 December 2026) are listed here with the length they had: that is their
+// ceiling. A ceiling only ever
 // goes down: a file that has shrunk must have its number lowered to match (the message says to what),
 // and at LIMIT or less its line is removed. Nobody raises a number or adds a line: cut the file.
 const LIMIT = 600;
 /** @type {Record<string, number>} */
 const CEILINGS = {
-  'raidfight.js': 953,
-  'square3dplaces.js': 887,
-  'delve3d.js': 879,
-  'delve3dframe.js': 751,
-  'raid.js': 757,
-  'delve.js': 720,
-  'map.js': 608,
+  'raidfight.js': 909,
+  'delve3d.js': 867,
+  'delve3dframe.js': 723,
 };
 // Tables may be as long as what they list: the data files of scripts/layers.js, and the tables of
 // small drawings, one per skill or item.
 const TABLES = [...require('./layers.js').data, 'skillart.js', 'itemart.js', 'classskillart.js'];
 
-/** How many lines a file's text has (as `wc -l` counts them). @param {string} text */
-const linesOf = text => (text ? text.split('\n').length - (text.endsWith('\n') ? 1 : 0) : 0);
+/** How many lines a file's text has (as `wc -l` counts them), its imports apart: a file that hands
+ * part of itself to another must not be stopped for the line that names where it went.
+ * @param {string} text */
+const linesOf = text => {
+  const rest = text.replace(/^import\b[^;]*;[^\n]*\n?/gm, '');
+  return rest ? rest.split('\n').length - (rest.endsWith('\n') ? 1 : 0) : 0;
+};
 /**
  * What is wrong with the length of a file, or '' if nothing is.
  * @param {string} name the file's name, without its folder @param {number} lines

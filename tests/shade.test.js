@@ -30,8 +30,8 @@ const compare = () => {
       return { px, work: Math.round(work) };
     };
     const now = shot(),
+      again = shot(),
       { intersectsObject } = box;
-    delete box.intersectsObject; // three.js's own again: everything near throws its shadow
     // Every tree, lamp and stall in town, and no figure skipped.
     let copies = 0,
       over = 0;
@@ -75,25 +75,48 @@ const compare = () => {
       put(o, 'onBeforeShadow', () => (o.count = n));
       put(o, 'onBeforeRender', () => (o.count = n));
     });
+    const whole = shot(); // (every copy drawn, the shadows still chosen as the game does)
+    delete box.intersectsObject; // three.js's own again: everything near throws its shadow
     const all = shot();
     undo.forEach(f => f());
     box.intersectsObject = intersectsObject;
     Object.assign(P, { drawElements, drawElementsInstanced });
-    let off = 0;
-    for (let i = 0; i < all.px.length; i++) if (all.px[i] !== now.px[i]) off++;
-    return { off, over, now: now.work, all: all.work, copies, seen: new Set(all.px).size };
+    // How many dots of b differ from the game's picture, and where on the screen they lie.
+    const differ = b => {
+      const W = gl.drawingBufferWidth,
+        at = [W, 1e9, 0, 0];
+      let off = 0;
+      for (let i = 0; i < b.px.length; i++)
+        if (b.px[i] !== now.px[i]) {
+          const x = (i >> 2) % W,
+            y = Math.floor((i >> 2) / W);
+          off++;
+          at.splice(0, 4, ...[Math.min(at[0], x), Math.min(at[1], y)], ...[Math.max(at[2], x), y]);
+        }
+      return off ? `${off} dots (x ${at[0]} to ${at[2]}, y ${at[1]} to ${at[3]})` : 0;
+    };
+    const off = differ(all),
+      // For a failure: is the picture the same drawn twice, and with only the copies all drawn?
+      why =
+        off && `the same again: ${differ(again)}; every copy, the game's shadows: ${differ(whole)}`;
+    return { off, why, over, now: now.work, all: all.work, copies, seen: new Set(all.px).size };
   };
 };
 
-// At noon, and when some houses' windows are lit and others dark.
-const sameAt = hour => () =>
+// At noon, and when some houses' windows are lit and others dark. low: as a slow phone draws it,
+// with no shadows at all (only what is out of view is left out).
+const sameAt = (hour, low) => () =>
   withPage({ seed: 'shade', calm: true, viewport: { width: 844, height: 390 } }, async page => {
     await newGame(page, 4);
-    await page.evaluate(() => {
+    await page.evaluate(low => {
+      if (low) {
+        UI.gfxDown = 2;
+        gfxApply();
+      }
       SET.gfx = 'medium';
       SET.town = 'walk';
       draw();
-    });
+    }, low);
     // (The game's own clock: the page's alone does not move the sun.)
     await page.evaluate(h => setWorld(new Date(2026, 5, 12, h).getTime()), hour);
     await inStreets(page);
@@ -128,7 +151,7 @@ const sameAt = hour => () =>
       // (The single file has no models of trees, lamps or stalls: houses and people only.)
       if (!process.env.TEST_DIST) ok(v.copies > 20, `${v.copies} trees, lamps and stalls compared`);
       ok(v.over === 0, `${v.over} kinds were given more copies than they hold at ${v.at}`);
-      ok(v.off === 0, `${v.off} dots differ at ${v.at}`);
+      ok(v.off === 0, `${v.off} differ at ${v.at}: ${v.why}`);
     }
     // Never more work than before in any view, and much less in all. (In the single file only
     // people out of view are left to save on, a tenth or less: how much hangs on where they walk.)
@@ -139,8 +162,10 @@ const sameAt = hour => () =>
       `${sum('now')} triangles of ${sum('all')}: little saved`,
     );
   });
+
 module.exports = {
   'the town looks the same without the shadows that fall out of view': sameAt(12),
   'and the same after dark, with windows lit': sameAt(21),
   'and the same at dawn': sameAt(6),
+  'the town looks the same on a slow phone without what is out of view': sameAt(12, true),
 };
