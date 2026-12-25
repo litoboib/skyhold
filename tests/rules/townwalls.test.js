@@ -120,6 +120,8 @@ module.exports = {
         Object.assign(g, east, { hx: east.x, hy: east.y, hp: 1e6, max: 1e6, spd: 0, atk: 0 });
         Object.assign(g, { spawnAt: 0, aggro: true, tgt: u, rng: 300, cd: 1e6 });
         raidStep(0.05);
+        // (The Archer leads now, and shoots while the button is held: straight at the goblin.)
+        raidFire(true, Math.atan2(g.y - u.y, g.x - u.x));
         const was = g.hp,
           at = [u.x, u.y];
         for (let i = 0; i < 100; i++) raidStep(0.05);
