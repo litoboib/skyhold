@@ -543,8 +543,9 @@ export const delveSeen = o => {
     r = Math.floor(o.y / DCELL);
   return c >= 0 && r >= 0 && c < F.cols && r < F.rows && !!F.seen[r * F.cols + c];
 };
-// Whether monster g is drawn: only where the party can see right now.
-export const delveShown = g => !R.ex || R.auto || delveVis(g);
+// Whether monster g is drawn: only where the party can see right now, and not before it has come (the
+// next wave of a dungeon break). What is not drawn cannot be aimed at or hit.
+export const delveShown = g => !(R.t < g.spawnAt) && (!R.ex || R.auto || delveVis(g));
 import { gatherMist } from './mist.js';
 import { byItself } from './tripmind.js';
 function delveChest(c) {
