@@ -1160,7 +1160,7 @@ export const TEXT = {
   'raid.hud.left': '{mon} left',
   'raid.hud.rooms': 'Rooms cleared',
   'raid.broke': '🏰 The dungeon broke!',
-  'raid.brief': 'Stop the {n} {mon}. Each needs {seconds}s unopposed to break through.',
+  'raid.brief': 'Stop the {n} {mon} before the gate.',
   'raid.place': 'Tap a champion, then slide on the left to place them.',
   'raid.placing': 'Slide on the left to place {name}.',
   'raid.placed': '{name} will go there when you start.',
