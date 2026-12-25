@@ -92,7 +92,11 @@ The plan it was cut from:
   `clawMark`, `dustPuff`, `boltMark`. `mine()` (the marks kept per battle) becomes an export: the ground
   marks read it.
 
-### 4. `town3d.js` (793) → 4 files, all showing
+### 4. `town3d.js` (793 → 216): done, 25 December 2026
+
+Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dgfx.js` (122),
+`town3dkit.js` (154), `town3dfree.js` (71); also `town3dfig.js` 536 → 274 with `town3drig.js` (272), and
+`square3dtalk.js` 481 → 387 with `square3doutline.js` (101). The plan it was cut from:
 
 - **`town3dart.js`** (about 270): loading the art: `artIn`, `artLoad`, `artBack`, `artAgain`,
   `ART_AGAIN`, `PACK_WAIT`, `packUrls`, `t3LoadAll`, `t3Sub`.
@@ -104,7 +108,7 @@ The plan it was cut from:
   (`t3Ensure`, `t3Create`, `t3Verify`, `t3Safe`, `t3Why`), the building blocks (`t3Batch`, `t3Clean`).
 - Order: gfx, memory, art (the art loader is the one most others wait on).
 
-### 5. `delve3d.js` (885) → 5 files, all showing
+### 5. `delve3d.js` (879) → 5 files, all showing
 
 - **`delve3dhalls.js`** (about 170): `d3Halls`. **`delve3dtown.js`** (about 160): `d3GroundTex`, `d3Town`.
   **`delve3dfield.js`** (about 125): `d3Field`. **`delve3dprops.js`** (about 140): `d3Props`, `d3Flame`.

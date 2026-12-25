@@ -9,8 +9,7 @@ const LIMIT = 600;
 const CEILINGS = {
   'raidfight.js': 978,
   'square3dplaces.js': 887,
-  'delve3d.js': 885,
-  'town3d.js': 793,
+  'delve3d.js': 879,
   'delve3dframe.js': 751,
   'raid.js': 757,
   'delve.js': 720,

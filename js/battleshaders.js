@@ -8,7 +8,8 @@ import { D3, d3Build, d3Dispose } from './delve3d.js';
 import { d3MakeFig } from './delve3dfig.js';
 import { RAID } from './dungeons.js';
 import { R, levelMap } from './raid.js';
-import { T3, t3Kept } from './town3d.js';
+import { T3 } from './town3d.js';
+import { t3Kept } from './town3dfree.js';
 
 /**
  * Asks for every shader of the scene. (Which these are goes by all that stands in it, seen or not,
