@@ -6,7 +6,8 @@
 // canvas it needs (`extent` in js/delve3dframe.js), and anything else would count as the whole floor.
 import { RAID } from './dungeons.js';
 import { R } from './raid.js';
-import { classFall, classMark } from './classskillsfx.js';
+import { classMark } from './classskillsfx.js';
+import { classFall } from './classskillsover.js';
 import { fxOn } from './fx.js';
 import { clamp, clawMark, mine, scatter } from './hitfx.js';
 

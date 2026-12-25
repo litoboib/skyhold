@@ -1157,6 +1157,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   savecheck.js      Checks a save is sound before migration and writing
   mistpack.js       The trip into the Mist as it lies in the save, and whether it fits the town
   dom.js            Screen state (UI), page helpers (byId, qs, ctx2d), filling in the page's wording
+  buttons.js        Which function answers which button: the Map's and the town walk's tables, filled in by each system's own file
   settings.js       The player's settings (SET), kept between visits
   anim.js           Character animation: mood-based idle motion, legend glow
   weather.js        Daily forecast and current weather
@@ -1220,7 +1221,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidresults.js    Rules: how a battle ends: what a win pays, loot, what was used up
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
-  raidscreen.js     The battle screen: map controls (tap, hold), speed buttons and the HUD
+  raidscreen.js     The battle screen: opening it, its bar's buttons, each frame, and the HUD
+  raidtaps.js       A finger on the battle's picture: tap to select and order, hold for a monster's card
+  raidwheel.js      The fingers on the wheel of abilities and the belt: tap, hold to see the range, slide to aim
+  raidhudmist.js    The HUD's parts in the Mist: the top line, the job's note, the pack's button
   raidparty.js      The party on it: the champion you play large at the top left with their bars, the
                     others small below, badges, changing places (css/raidparty.css)
   ahead.js          What a battle needs, made ready on the portal's or the Guild's page: the party's
@@ -1244,7 +1248,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   townwalls.js      Rules: the goblin town's houses as closed ground; where one of a pack may stand
   classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
-  classskillsfx.js  How they look (marks on the ground, what flies over it) and sound, in both views
+  classskillsfx.js  How they look, in both views: the marks on the ground and the signs on a body
+  classskillsover.js What stands or flies over those marks
+  classskillskit.js The pen both draw with: circles, spokes, streaks, inked lines
+  classskillsound.js How they sound
   classskillart.js  Their pictures
   relearn.js        Rules: which skills a class can learn; an old save's champions trade, once, a skill that
                     left their class
@@ -1286,9 +1293,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     a town saved by one waits until it is here
   onewindow.js      One window plays at a time: an older one stops when the game is opened again
   store.js          Skin store
-  map.js            The Map screen: the town from above, its stores, build bar and what its buttons do
+  map.js            The Map screen: the town from above, its stores and build bar; a tap on a button goes to whoever answers it (buttons.js)
+  mapbuild.js       What the Map's Build, Upgrade and Repair buttons do
   mappanel.js       The panel of a place on the map: what it is, what it costs, its buttons
-  mapmist.js        The Mist's offer at the Guild: the trip under way, or what to pack, how far and which posting; the way out with the guild's warning
+  mapmist.js        The Mist's offer at the Guild: the trip under way, or what to pack, how far and which posting; the way out with the guild's warning; what its buttons do
   mapart.js         The pictures of the town's buildings on the map and in the build bar
   sbmap.js          Drawing the map: Stonebridge from above, with its places to tap
   wander.js         Town wandering (rules): who has free time, hourly finds and meetings
@@ -1302,8 +1310,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   interiordraw.js   The room drawn flat, without 3D, and small drawing helpers
   wishview.js       Champion wishes for furniture, shown in Units > Social
   townplaces.js     The places of the town you walk: lots, fixed places and the square's things
-  townwalk.js       The town you walk: opening it, who you walk as, what the panel's buttons do, each frame
-  townwalkpanel.js  What the panel there says: a place, a thing, a person, the list of places
+  townwalk.js       The town you walk: opening it, who is out in it, where a tap on the panel's buttons goes (buttons.js), each frame
+  townwalkpanel.js  What the panel there says: a place, a thing, a person, who to walk as
+  townwalkguide.js  Its list of places to go to, and what a tap on it does
+  townwalkwho.js    Who you walk as: the Walk as buttons
+  townwalkout.js    Leaving the streets for the map, a place's panel or a town screen
   townsfolk.js      Who is out in Stonebridge and where they go: errands, shifts, patrols
   townfx.js         Small visual helpers the views share: motion on or off, dark edges, rain and snow
   ../vendor/three.min.js  three.js (MIT), bundled by scripts/vendor3d.js
@@ -1354,7 +1365,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dtown.js    Dungeons in 3D: the goblin town's ruins, and the painted ground of every open map
   delve3dfield.js   Dungeons in 3D: the field of a town's defense
   delve3dprops.js   Dungeons in 3D: doors, chests, torches and fires, which change as a level is explored
-  delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
+  delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls: making a figure, who has one each frame
+  delve3dpose.js    Dungeons in 3D: how one figure stands and moves each frame, and how the fallen come to rest
+  delve3dflow.js    Dungeons in 3D: the green flow of a heal over time around a champion
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
   battleshaders.js  Every shader a battle can need, asked for in one place: on the page before it, or as it opens
