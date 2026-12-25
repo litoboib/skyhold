@@ -20,7 +20,8 @@ const stage = `(${party})(1, 1, [4]);
     R.lead = u;
     R.gobs = R.gobs.filter(g => !g.boss).slice(0, 4);
     R.gobs.forEach((g, i) => {
-      Object.assign(g, { x: 60, y: 60 + i * 30, hp: 1e6, max: 1e6, atk: 0, def: 0 });
+      // (Plain goblins: the dice also make knights, whom a push moves half as far.)
+      Object.assign(g, { k: 'goblin', x: 60, y: 60 + i * 30, hp: 1e6, max: 1e6, atk: 0, def: 0 });
       Object.assign(g, { spawnAt: 0, aggro: true, tgt: u, rng: 0, cd: 1e6, windup: null, agi: -1e3 });
     });
     return u;
@@ -310,6 +311,84 @@ module.exports = {
       );
     }),
 
+  'a skill hits for its power times the attack, more under Fury, less the armor unless Pierced':
+    () =>
+      inBattle('amounts', async game => {
+        const r = await game.evaluate(() => {
+          const u = as('Archer'),
+            [a] = R.gobs,
+            round = n => Math.round(n * 100) / 100;
+          delete u.c.el;
+          u.atk = 50;
+          const blow = (id, buff) => {
+            put(a, 0, -120, { def: 20, pin: 0, dots: [] });
+            R.buff = buff ? { [buff]: 9 } : {};
+            use(u, id);
+            return round(1e6 - a.hp);
+          };
+          const plain = 50 * RAID.heroDmg,
+            wants = (id, more, armor) => round(DPS_SKILLS[id].pow * plain * more - armor);
+          const out = [];
+          for (const id of ['pin', 'longshot'])
+            out.push(
+              [blow(id), wants(id, 1, 20)],
+              [blow(id, 'Fury'), wants(id, SUPPORT.Fury, 20)],
+              [blow(id, 'Pierce'), wants(id, SUPPORT.Pierce, 0)],
+            );
+          R.buff = {};
+          // An arrow that misses pins nobody, though it was shot.
+          put(a, 0, -120, { agi: 1e4 });
+          let shots = 0,
+            odd = 0;
+          for (let i = 0; i < 60; i++) {
+            const was = R.missed || 0;
+            Object.assign(a, { pin: 0, hp: 1e6 });
+            if (use(u, 'pin')) shots++;
+            const missed = R.missed > was;
+            if (missed !== !(a.pin > 0) || missed !== (a.hp === 1e6)) odd++;
+          }
+          return { out, shots, odd, missed: R.missed > 0 };
+        });
+        eq(
+          r.out.map(o => o[0]),
+          r.out.map(o => o[1]),
+          'what each took off',
+        );
+        eq([r.shots, r.odd, r.missed], [60, 0, true], 'shots, odd ones, some missed');
+      }),
+
+  'a push sends a monster straight away from it, a big one half as far, a boss nowhere': () =>
+    inBattle('push', async game => {
+      const r = await game.evaluate(() => {
+        const u = as('Brawler'),
+          [a, b] = R.gobs;
+        const push = (far, dx, dy, more) => {
+          put(a, dx, dy, { k: 'goblin', boss: false, shove: null, ...more });
+          put(b, 400, -1000);
+          Object.assign(u, { x: 450, y: 1800, manual: true, order: null });
+          shove(a, u, far);
+          run(0.4);
+          return [Math.round(a.x - 450 - dx), Math.round(a.y - 1800 - dy)].map(n => n + 0);
+        };
+        a.spd = 0;
+        return {
+          right: push(40, 60, 0),
+          up: push(40, 0, -60),
+          slant: push(50, 30, 40),
+          big: push(40, 60, 0, { k: 'goblin_knight', guard: 0 }),
+          boss: push(40, 60, 0, { boss: true }),
+          // Drawn together they stop side by side.
+          drawn: push(-200, 60, 0),
+        };
+      });
+      eq([r.right, r.up, r.slant], [[40, 0], [0, -40], [30, 40]], 'right, up, slanting'); // prettier-ignore
+      eq([r.big, r.boss], [[20, 0], [0, 0]], 'a knight, a boss'); // prettier-ignore
+      ok(
+        r.drawn[0] <= -35 && r.drawn[0] >= -46 && !r.drawn[1],
+        'drawn close, not past: ' + r.drawn,
+      );
+    }),
+
   'Cleanse takes one ailment away, and the healer keeps it for when there is one': () =>
     withGame({ seed: 'cleanse' }, async game => {
       const r = await game.evaluate(party => {
@@ -417,7 +496,9 @@ module.exports = {
             k => CLASS_SKILLS[k] || k === 'whirl' || k === 'barrage',
           )) {
             let used = false;
-            for (let go = 0; go < 6 && !used; go++) {
+            // (From the seventh battle on they never lack mana: a mage's spells leave none for Repel
+            // in nine battles of ten, which would make this a matter of luck.)
+            for (let go = 0; go < 14 && !used; go++) {
               eval(`(${party})(1, 1, [0, 1, 4])`);
               const c = S.champs[2];
               Object.assign(c, { cls, dskills: [id] });
@@ -427,6 +508,7 @@ module.exports = {
               R.auto = true;
               const u = R.units[2];
               for (let n = 0; n < 6000 && !R.over && !used; n++) {
+                if (go > 5) u.mp = u.mmax;
                 raidStep(0.05);
                 used = !!u.hcd?.[id];
               }
@@ -435,7 +517,7 @@ module.exports = {
           }
         return unused;
       }, party.toString());
-      eq(r, [], 'skills never used in 6 battles');
+      eq(r, [], 'skills never used in 14 battles');
     }),
 
   'a battle kept halfway (a trip) goes on with what the skills left going': () =>
