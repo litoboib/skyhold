@@ -36,6 +36,7 @@ module.exports = {
     'defenses.js',
     'delve.js',
     'follow.js',
+    'manner.js',
     'hooks.js',
     'hold.js',
     'homes.js',

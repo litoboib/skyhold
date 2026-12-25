@@ -121,26 +121,82 @@ export const RAID = {
   // times as fast, for `run` seconds; then it stands on a red circle (r) until it bursts, `circle.time`
   // later. blow: times its attack; own: what goblins in it lose, as a share of a plain one's health.
   fuse: { from: 220, run: 1.75, haste: 1.5, r: 42, blow: 3, own: 0.45 },
-  // How the party walks behind its leader out of combat (js/follow.js). Distances are in level
-  // units, times in seconds. A pair [least, more] differs a little from champion to champion.
+  // How the party walks with its leader out of combat (js/follow.js). Distances are in level
+  // units, times in seconds. A pair [least, more] differs a little from champion to champion
+  // (js/manner.js). Nobody is held in a formation: the one the player chose says who walks in front
+  // and who behind, and which side each of them likes.
   follow: {
-    react: [0.05, 0.2], // a champion sets off this long after the leader has...
-    ease: [0.24, 0.12], // ...slows down over this long as they reach their place...
+    react: [0.08, 0.2], // a champion sets off this long after the leader has...
+    ease: [0.36, 0.3], // ...trails this long behind where they mean to be, so nobody is rigid...
     near: [3, 4], // ...and stands still once this close to it
     accel: 320, // speed gained or lost each second
     least: 22, // nobody creeps along slower than this
-    loose: { walk: 20, rest: 34 }, // out of place by less than this, they do not bother to move
-    settle: 0.9, // this long after the leader stops, everyone finds their place in the formation
-    hurry: { from: 32, full: 100, more: 0.3 }, // left behind: up to this much faster than usual
+    loose: { walk: 20 }, // a leader who moved less than this is not worth a step
+    // The leader stops: each walks on for `halt` and then slows (at this share of accel), coming to
+    // rest wherever that leaves them; sooner when that close behind someone.
+    halt: [0.05, 0.4],
+    brake: [0.55, 0.45],
+    short: 34,
+    on: 0.85, // those behind walk on only while further back than this share of their distance
+    // Standing, they stay where they are. They move only when further than `far` beyond their own
+    // distance from the leader, less than `depth` of their distance behind them (or in front, for
+    // those who walk in front), by `keep`, or too close to someone; then after `react` (shove: when too
+    // close), at `pace` of their speed: a stroll, not a race.
+    rest: { far: 70, depth: 0.5, keep: 14, react: [0.7, 1.1], shove: [0.25, 0.35], pace: 0.7 },
+    hurry: { from: 36, full: 100, more: 0.3 }, // left behind: up to this much faster than usual
     file: 34, // in a narrow passage they walk one behind another, this far apart
     space: 26, // walking, they lean away from anyone closer than this
+    body: 16, // ...and never step closer to anyone nearer than this
     pass: 28, // how far to the side they step to let the leader by...
     wayAhead: 52, // ...when standing this close in front of a leader who is coming their way
-    sway: 5, // nobody keeps to a line exactly: how far they wander to each side of theirs
+    dodge: 3, // ...gathering speed this many times faster than usual
+    wait: 150, // in front of a leader who comes their way, but not in it: they wait this near
+    sway: 5, // nobody keeps to a line exactly: how far they wander to each side of theirs...
+    drift: 7, // ...and ahead of or behind their place
+    // Sides. Each keeps to the side of the leader's way they are on (they change over when the
+    // leader's turn has left them `keep` on the other), two of one row on one side walk `stagger`
+    // one behind the other, and after `own` seconds straight ahead they move back to the side the
+    // formation gives them, `shift` a second.
+    keep: 12,
+    stagger: 24,
+    own: 2.5,
+    shift: 18,
+    bend: 0.35, // the leader turning more than this (radians) is not walking straight ahead
     swing: 4, // how fast those walking in front come round when the leader turns (radians a second)
     trail: 9, // the leader's steps are remembered this far apart...
     steps: 24, // ...and this many of them
-    back: 35, // the formation looks the way the leader went over this last stretch
+    back: 35, // which way the party looks: the way the leader went over this last stretch
+  },
+  // The aggro bar the tank reads (js/aggro.js). A monster still on the tank is slipping once the
+  // next champion's bar is `slip` full; such a one counts `slipFar` further off than one already
+  // lost. A lost monster counts by how far it is from hitting its mark, plus `run` of the tank's own
+  // way to it; less when its mark is the healer, the champion the player leads, or badly hurt. The
+  // tank changes its mind only for one that needs it `keep` more.
+  aggro: { slip: 0.8, slipFar: 60, run: 0.35, healer: 30, led: 20, hurt: 40, keep: 25 },
+  // How champions stand and move in a fight (js/fightstand.js). Distances in level units, times in
+  // seconds, angles in radians.
+  stand: {
+    react: [0.12, 0.25], // a champion takes this long to notice that a fight has begun ([least, more])
+    lull: 1.5, // ...again after this long without one
+    // Hand to hand: two on one monster stand `arc` apart round it (counting those within `ring` of
+    // their reach); one closer than `apart` to a friend moves round, at `shuffle` of their speed.
+    arc: 0.9,
+    ring: 30,
+    apart: 20,
+    shuffle: 0.6,
+    leash: 6, // one who holds their ground stops this far short of the end of their leash
+    // Shooters, casters and healers. Pressed (a monster within kiteAt) they give ground, `flee` at a
+    // time, until it is `clear` further off: `run` times their speed while it is within kiteAt.
+    // They go away from every monster within `sense`, and `home` as much toward their own side.
+    sense: 110,
+    home: 0.5,
+    flee: 60,
+    clear: 20,
+    run: 1.15,
+    // They keep their spot until it is `slack` from where the party's shape would have them, and
+    // then walk until within `near` of that.
+    slack: 45,
+    near: 8,
   },
   aggroR: 130, // a monster notices the party this close (with a clear line to them)
   // Monsters stand in packs spread over their room: each pack a random size from packMin to
