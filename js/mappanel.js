@@ -83,163 +83,256 @@ export function chamberParts() {
     btn,
   };
 }
-export function panelHtml(side) {
-  if (UI.msel === null) return '';
-  const has = !!S.started,
-    full = S.champs.length > 0, // any party can enter; PARTY_MAX is the most
-    bn = (S.bench || []).length;
+/**
+ * What a panel says: its title, a line about the place, its details, its buttons, and what comes
+ * below the buttons.
+ * @typedef {{ title: string, d: string, body: string, btn: string, after: string }} Panel
+ */
+/** The summoning chamber (the portal that calls champions). @returns {Panel | null} */
+function chamberPanel() {
   let title = '',
     d = '',
     body = '',
     btn = '',
     after = '';
-  if (UI.msel === 'chamber') {
-    title = t('bld.chamber');
-    ({ d, body, btn } = chamberParts());
-    if (quarterOpen())
-      body = `<button class="pb" data-act="openhm">${t('homes.button')}</button>` + body;
-  } else if (UI.msel === 'weather') {
-    const x = wxNow(),
-      ci = Math.floor(x.h / 4);
-    title = x.w.e + ' ' + x.w.n;
-    d = x.w.d + (x.phase === 'night' ? ' ' + t('wx.night') : '');
-    body =
-      `<div class="mh">${t('wx.today')}</div>` +
-      x.f
-        .map(
-          (k, i) =>
-            `<div class="pn" style="margin:3px 0;${i === ci ? 'color:var(--hudt);font-weight:700' : ''}">${WX[k].e} ${WXL[i]}: ${WX[k].n}${i === ci ? ' ' + t('wx.now') : ''}</div>`,
-        )
-        .join('') +
-      `<p class="pn">${t('wx.about')}</p>`;
-  } else if (typeof UI.msel === 'string' && UI.msel.startsWith('w:')) {
-    const w = wanderPanel(UI.msel.slice(2));
-    if (!w) return '';
-    ({ t: title, d, body } = w);
-  } else if (UI.msel === 'guard') {
-    have(S.def);
-    const D = S.def;
-    title = t('bld.guard');
-    d = t('bld.guard.about');
-    body = `<p class="pn">${t('bld.guard.state', { n: D.guards.length, max: gSlots(), patrol: D.guards.filter(g => g.pat).length, wall: D.wall, cut: Math.round((1 - dmul()) * 100) })}</p>`;
-    btn = `<button class="pb" data-act="opendef">${t('bld.guard.open')}</button><button class="pb" data-act="openjail">${jailTab()}</button><button class="pb" data-act="inside">${t('bld.enter')}</button>`;
-  } else if (UI.msel === 'wild') {
-    title = t('map.wild');
-    d = t('guild.about');
-    body = tripNow();
-    btn = `<button class="pb" data-act="openwild">${t(body ? 'guild.open' : 'guild.plan')}</button>`;
-  } else if (UI.msel === 'lodge') {
-    have(S.lodge);
-    const L = S.lodge,
-      rs = L.rooms.filter(Boolean).length,
-      ch = L.chefs.filter(Boolean).length;
-    title = t('bld.lodge', { lv: L.lv });
-    d = t('bld.lodge.about', { cost: INN.night });
-    const rx = L.hp > 0 ? atSpot('lodge') : [];
-    body = `<p class="pn">${t('bld.lodge.state', { rooms: rs, max: L.rooms.length, stable: allC().filter(c => sleeps(c) === 'stable').length, chefs: ch, lv: L.lv, menu: MEALS[L.lv - 1] })}</p><p class="pn">${t('bld.lodge.relax', { who: rx.length ? rx.map(c => c.name).join(', ') : t('bld.lodge.nobody') })}</p>`;
-    btn =
-      `<button class="pb" data-act="openlg">${t('bld.lodge.open')}</button>` +
-      (L.hp > 0 ? `<button class="pb" data-act="inside">${t('bld.enter')}</button>` : '');
-    {
-      const mh = lodgeMax(L);
-      body = hpBarHtml(L.hp, mh) + body;
-      if (L.hp < mh) {
-        const rc = repCost(lodgeBase(L), L.hp, mh);
-        body +=
-          (L.hp <= 0 ? `<p class="pn">${t('bld.lodge.wrecked')}</p>` : '') +
-          matsHtml(rc).replace(t('mats.need'), t('mats.repair'));
-        btn += `<button class="pb" data-act="repair" ${afford(rc) && !UI.busy ? '' : 'disabled'}>${t('bld.repair')}</button>`;
-      }
+  title = t('bld.chamber');
+  ({ d, body, btn } = chamberParts());
+  if (quarterOpen())
+    body = `<button class="pb" data-act="openhm">${t('homes.button')}</button>` + body;
+  return { title, d, body, btn, after };
+}
+/** Today's weather, hour by hour. @returns {Panel | null} */
+function weatherPanel() {
+  let title = '',
+    d = '',
+    body = '',
+    btn = '',
+    after = '';
+  const x = wxNow(),
+    ci = Math.floor(x.h / 4);
+  title = x.w.e + ' ' + x.w.n;
+  d = x.w.d + (x.phase === 'night' ? ' ' + t('wx.night') : '');
+  body =
+    `<div class="mh">${t('wx.today')}</div>` +
+    x.f
+      .map(
+        (k, i) =>
+          `<div class="pn" style="margin:3px 0;${i === ci ? 'color:var(--hudt);font-weight:700' : ''}">${WX[k].e} ${WXL[i]}: ${WX[k].n}${i === ci ? ' ' + t('wx.now') : ''}</div>`,
+      )
+      .join('') +
+    `<p class="pn">${t('wx.about')}</p>`;
+  return { title, d, body, btn, after };
+}
+/** A champion strolling on the map (js/wanderview.js). @returns {Panel | null} */
+function walkerPanel(/** @type {string} */ id) {
+  let title = '',
+    d = '',
+    body = '',
+    btn = '',
+    after = '';
+  const w = wanderPanel(id);
+  if (!w) return null;
+  ({ t: title, d, body } = w);
+  return { title, d, body, btn, after };
+}
+/** The Town Hall: guards, walls and the jail. @returns {Panel | null} */
+function guardPanel() {
+  let title = '',
+    d = '',
+    body = '',
+    btn = '',
+    after = '';
+  have(S.def);
+  const D = S.def;
+  title = t('bld.guard');
+  d = t('bld.guard.about');
+  body = `<p class="pn">${t('bld.guard.state', { n: D.guards.length, max: gSlots(), patrol: D.guards.filter(g => g.pat).length, wall: D.wall, cut: Math.round((1 - dmul()) * 100) })}</p>`;
+  btn = `<button class="pb" data-act="opendef">${t('bld.guard.open')}</button><button class="pb" data-act="openjail">${jailTab()}</button><button class="pb" data-act="inside">${t('bld.enter')}</button>`;
+  return { title, d, body, btn, after };
+}
+/** The Explorers' Guild. @returns {Panel | null} */
+function wildPanel() {
+  let title = '',
+    d = '',
+    body = '',
+    btn = '',
+    after = '';
+  title = t('map.wild');
+  d = t('guild.about');
+  body = tripNow();
+  btn = `<button class="pb" data-act="openwild">${t(body ? 'guild.open' : 'guild.plan')}</button>`;
+  return { title, d, body, btn, after };
+}
+/** The inn: beds, chefs, its health and repair. @returns {Panel | null} */
+function lodgePanel() {
+  let title = '',
+    d = '',
+    body = '',
+    btn = '',
+    after = '';
+  have(S.lodge);
+  const L = S.lodge,
+    rs = L.rooms.filter(Boolean).length,
+    ch = L.chefs.filter(Boolean).length;
+  title = t('bld.lodge', { lv: L.lv });
+  d = t('bld.lodge.about', { cost: INN.night });
+  const rx = L.hp > 0 ? atSpot('lodge') : [];
+  body = `<p class="pn">${t('bld.lodge.state', { rooms: rs, max: L.rooms.length, stable: allC().filter(c => sleeps(c) === 'stable').length, chefs: ch, lv: L.lv, menu: MEALS[L.lv - 1] })}</p><p class="pn">${t('bld.lodge.relax', { who: rx.length ? rx.map(c => c.name).join(', ') : t('bld.lodge.nobody') })}</p>`;
+  btn =
+    `<button class="pb" data-act="openlg">${t('bld.lodge.open')}</button>` +
+    (L.hp > 0 ? `<button class="pb" data-act="inside">${t('bld.enter')}</button>` : '');
+  {
+    const mh = lodgeMax(L);
+    body = hpBarHtml(L.hp, mh) + body;
+    if (L.hp < mh) {
+      const rc = repCost(lodgeBase(L), L.hp, mh);
+      body +=
+        (L.hp <= 0 ? `<p class="pn">${t('bld.lodge.wrecked')}</p>` : '') +
+        matsHtml(rc).replace(t('mats.need'), t('mats.repair'));
+      btn += `<button class="pb" data-act="repair" ${afford(rc) && !UI.busy ? '' : 'disabled'}>${t('bld.repair')}</button>`;
     }
-  } else if (UI.msel === 'synth') {
-    title = t('bld.synth');
-    d = t('bld.synth.about');
-    body = `<p class="pn">${t('bld.synth.reserve', { n: bn })}</p>`;
-    btn = `<button class="pb" data-act="opensy" ${!has || UI.busy ? 'disabled' : ''}>${t('bld.synth.open')}</button>`;
-  } else if (UI.msel === 'portal') {
-    title = t('bld.portal');
-    UI.sel = Math.max(1, Math.min(UI.sel, partyCap()));
-    const L = mon(UI.sel),
-      cap = partyCap(),
-      low = S.champs.length ? S.champs.reduce((a, c) => (floorOf(c) < floorOf(a) ? c : a)) : null;
-    const short =
-      full && S.champs.length < PARTY_MAX
-        ? ' ' + t('portal.short', { n: S.champs.length, max: PARTY_MAX })
-        : '';
-    d = !has
-      ? t('portal.noHero')
-      : !full
-        ? t('portal.empty')
-        : UI.sel === RAID.level
-          ? t('portal.raid', { level: UI.sel, n: RAID.camps.length })
-          : !seenL(UI.sel)
-            ? t('portal.unknown', { level: UI.sel })
-            : t('portal.level', {
-                level: UI.sel,
-                n: Math.round(L.count * RAID.share),
-                foes: L.name.toLowerCase(),
-              }) + (L.bn ? ' ' + t('portal.bottleneck') : '');
-    d += short;
-    if (full)
-      body = `<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div>`;
-    // (What the page is for, choosing a level and going in, must be in sight on a phone: the
-    // button comes right after the level, and the rest, whom you may meet too, below it.)
-    if (full)
-      after = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
-    // Someone out in the Mist cannot fight here too: say who, and where to change the party.
-    const gone = S.champs.filter(c => isOut(c.name));
-    if (gone.length)
-      body = `<p class="pn">${t('trip.partyAway', { names: gone.map(c => c.name).join(', ') })}</p>${body}`;
-    btn = `<button class="pb" data-act="enter" ${!full || UI.busy || gone.length ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
-    if (UI.sel === 1)
-      after += `<div class="mistOffer"><b>${t('portal.mist')}</b>${tripNow() || `<p>${t('portal.mistPlan')}</p><button class="pb" data-act="openwild">${t('guild.plan')}</button>`}</div>`;
-  } else {
-    const p = S.plots[UI.msel];
-    if (p) {
-      title = t('bld.plot', { name: BLD[p.k].n, lv: p.l });
-      d = BLD[p.k].d + '.';
-      if (p.l >= topLevel(p.k)) body = `<p class="pn">${t('bld.max')}</p>`;
-      else {
-        const c = bcost(p.k, p.l);
-        body = matsHtml(c).replace(t('mats.need'), t('mats.up', { lv: p.l + 1 }));
-        btn = `<button class="pb" data-act="up" ${afford(c) && !UI.busy ? '' : 'disabled'}>${t('bld.upgrade', { lv: p.l + 1 })}</button>`;
-      }
-      if (JOB[p.k]) {
-        body =
-          `<p class="pn">${t('bld.workers', { n: (p.w || []).length, max: slots(p) })}</p>` + body;
-        btn = `<button class="pb" data-act="openwk">${t('bld.manage')}</button>` + btn;
-      }
-      if (p.k === 'memorial') {
-        const gN = allC().filter(c => c.grief).length,
-          fl = (S.fallen || []).slice(-4).reverse();
-        body =
-          `<p class="pn">${t('bld.grieving', { n: gN })}${fl.length ? '<br>' + t('bld.remembered', { names: fl.map(x => x.n).join(', ') }) : ''}</p>` +
-          body;
-      }
-      if (p.hp > 0 && ROOMS[p.k])
-        btn += `<button class="pb" data-act="inside">${t('bld.enter')}</button>`;
-      const mh = maxHp(p);
-      if (p.hp < mh) {
-        const rc = repCost(bcost(p.k, p.l - 1), p.hp, mh);
-        body =
-          hpBarHtml(p.hp, mh) +
-          (p.hp <= 0
-            ? `<p class="pn">${t('bld.wrecked')}</p>`
-            : `<p class="pn">${t('bld.repairFirst')}</p>`) +
-          matsHtml(rc).replace(t('mats.need'), t('mats.repair'));
-        btn =
-          (JOB[p.k] ? `<button class="pb" data-act="openwk">${t('bld.manage')}</button>` : '') +
-          `<button class="pb" data-act="repair" ${afford(rc) && !UI.busy ? '' : 'disabled'}>${t('bld.repair')}</button>`;
-      } else body = hpBarHtml(p.hp, mh) + body;
-    } else if (UI.bk) {
-      const c = bcost(UI.bk, 0),
-        lk = bldLocked(UI.bk);
-      title = BLD[UI.bk].n;
-      d = BLD[UI.bk].d + '.';
-      body = (lk ? `<p class="pn">🔒 ${lk}</p>` : '') + matsHtml(c);
-      btn = `<button class="pb" data-act="build" ${afford(c) && !UI.busy && !lk ? '' : 'disabled'}>${t('bld.build')}</button>`;
-    } else return '';
   }
+  return { title, d, body, btn, after };
+}
+/** The Enchanter's promotions. @returns {Panel | null} */
+function synthPanel() {
+  const has = !!S.started;
+  const bn = (S.bench || []).length;
+  let title = '',
+    d = '',
+    body = '',
+    btn = '',
+    after = '';
+  title = t('bld.synth');
+  d = t('bld.synth.about');
+  body = `<p class="pn">${t('bld.synth.reserve', { n: bn })}</p>`;
+  btn = `<button class="pb" data-act="opensy" ${!has || UI.busy ? 'disabled' : ''}>${t('bld.synth.open')}</button>`;
+  return { title, d, body, btn, after };
+}
+/** The dungeon portal: which level, whom they may meet, and the way in. @returns {Panel | null} */
+function portalPanel() {
+  const has = !!S.started;
+  const full = S.champs.length > 0; // any party can enter; PARTY_MAX is the most
+  let title = '',
+    d = '',
+    body = '',
+    btn = '',
+    after = '';
+  title = t('bld.portal');
+  UI.sel = Math.max(1, Math.min(UI.sel, partyCap()));
+  const L = mon(UI.sel),
+    cap = partyCap(),
+    low = S.champs.length ? S.champs.reduce((a, c) => (floorOf(c) < floorOf(a) ? c : a)) : null;
+  const short =
+    full && S.champs.length < PARTY_MAX
+      ? ' ' + t('portal.short', { n: S.champs.length, max: PARTY_MAX })
+      : '';
+  d = !has
+    ? t('portal.noHero')
+    : !full
+      ? t('portal.empty')
+      : UI.sel === RAID.level
+        ? t('portal.raid', { level: UI.sel, n: RAID.camps.length })
+        : !seenL(UI.sel)
+          ? t('portal.unknown', { level: UI.sel })
+          : t('portal.level', {
+              level: UI.sel,
+              n: Math.round(L.count * RAID.share),
+              foes: L.name.toLowerCase(),
+            }) + (L.bn ? ' ' + t('portal.bottleneck') : '');
+  d += short;
+  if (full)
+    body = `<div class="lvr"><button data-act="lvm" aria-label="${t('portal.prev')}">−</button><span>${t('portal.levelN', { level: UI.sel })}</span><button data-act="lvp" aria-label="${t('portal.next')}">+</button></div>`;
+  // (What the page is for, choosing a level and going in, must be in sight on a phone: the
+  // button comes right after the level, and the rest, whom you may meet too, below it.)
+  if (full)
+    after = `${seenL(UI.sel) ? matchupHtml(L.name) : ''}<p class="pn">${(S.firstDone || []).includes(UI.sel) ? t('portal.claimed') : t('portal.reward', { relic: seenL(UI.sel) ? relicOf(UI.sel)[1] + ' ' + relicOf(UI.sel)[2] + ' ×' + relicAmt(UI.sel) : t('portal.unknownRelic') })}</p>${cap < S.unlocked && low ? `<p class="pn">${t('portal.cap', { level: cap, name: low.name, done: floorOf(low) ? t('portal.cleared', { level: floorOf(low) }) : t('portal.none') })}</p>` : ''}<p class="pn">${t('portal.growth')}</p><p class="pn">${t('portal.breaks', { left: `<b class="cdv">${left()}</b>` })}</p>`;
+  // Someone out in the Mist cannot fight here too: say who, and where to change the party.
+  const gone = S.champs.filter(c => isOut(c.name));
+  if (gone.length)
+    body = `<p class="pn">${t('trip.partyAway', { names: gone.map(c => c.name).join(', ') })}</p>${body}`;
+  btn = `<button class="pb" data-act="enter" ${!full || UI.busy || gone.length ? 'disabled' : ''}>${t(UI.busy ? 'portal.busy' : UI.sel === RAID.level ? 'portal.liberate' : !seenL(UI.sel) ? 'portal.enterUnknown' : L.bn ? 'portal.breakthrough' : 'portal.enter')}</button>`;
+  if (UI.sel === 1)
+    after += `<div class="mistOffer"><b>${t('portal.mist')}</b>${tripNow() || `<p>${t('portal.mistPlan')}</p><button class="pb" data-act="openwild">${t('guild.plan')}</button>`}</div>`;
+  return { title, d, body, btn, after };
+}
+/** A building lot: the building on it (workers, the next level, repair), or the one chosen to build. @returns {Panel | null} */
+function plotPanel(/** @type {any} */ i) {
+  let title = '',
+    d = '',
+    body = '',
+    btn = '',
+    after = '';
+  const p = S.plots[i];
+  if (p) {
+    title = t('bld.plot', { name: BLD[p.k].n, lv: p.l });
+    d = BLD[p.k].d + '.';
+    if (p.l >= topLevel(p.k)) body = `<p class="pn">${t('bld.max')}</p>`;
+    else {
+      const c = bcost(p.k, p.l);
+      body = matsHtml(c).replace(t('mats.need'), t('mats.up', { lv: p.l + 1 }));
+      btn = `<button class="pb" data-act="up" ${afford(c) && !UI.busy ? '' : 'disabled'}>${t('bld.upgrade', { lv: p.l + 1 })}</button>`;
+    }
+    if (JOB[p.k]) {
+      body =
+        `<p class="pn">${t('bld.workers', { n: (p.w || []).length, max: slots(p) })}</p>` + body;
+      btn = `<button class="pb" data-act="openwk">${t('bld.manage')}</button>` + btn;
+    }
+    if (p.k === 'memorial') {
+      const gN = allC().filter(c => c.grief).length,
+        fl = (S.fallen || []).slice(-4).reverse();
+      body =
+        `<p class="pn">${t('bld.grieving', { n: gN })}${fl.length ? '<br>' + t('bld.remembered', { names: fl.map(x => x.n).join(', ') }) : ''}</p>` +
+        body;
+    }
+    if (p.hp > 0 && ROOMS[p.k])
+      btn += `<button class="pb" data-act="inside">${t('bld.enter')}</button>`;
+    const mh = maxHp(p);
+    if (p.hp < mh) {
+      const rc = repCost(bcost(p.k, p.l - 1), p.hp, mh);
+      body =
+        hpBarHtml(p.hp, mh) +
+        (p.hp <= 0
+          ? `<p class="pn">${t('bld.wrecked')}</p>`
+          : `<p class="pn">${t('bld.repairFirst')}</p>`) +
+        matsHtml(rc).replace(t('mats.need'), t('mats.repair'));
+      btn =
+        (JOB[p.k] ? `<button class="pb" data-act="openwk">${t('bld.manage')}</button>` : '') +
+        `<button class="pb" data-act="repair" ${afford(rc) && !UI.busy ? '' : 'disabled'}>${t('bld.repair')}</button>`;
+    } else body = hpBarHtml(p.hp, mh) + body;
+  } else if (UI.bk) {
+    const c = bcost(UI.bk, 0),
+      lk = bldLocked(UI.bk);
+    title = BLD[UI.bk].n;
+    d = BLD[UI.bk].d + '.';
+    body = (lk ? `<p class="pn">🔒 ${lk}</p>` : '') + matsHtml(c);
+    btn = `<button class="pb" data-act="build" ${afford(c) && !UI.busy && !lk ? '' : 'disabled'}>${t('bld.build')}</button>`;
+  } else return null;
+  return { title, d, body, btn, after };
+}
+/** The panel of the place chosen on the map (UI.msel), or '' when there is none to show. */
+export function panelHtml(side) {
+  if (UI.msel === null) return '';
+  const panel =
+    UI.msel === 'chamber'
+      ? chamberPanel()
+      : UI.msel === 'weather'
+        ? weatherPanel()
+        : typeof UI.msel === 'string' && UI.msel.startsWith('w:')
+          ? walkerPanel(UI.msel.slice(2))
+          : UI.msel === 'guard'
+            ? guardPanel()
+            : UI.msel === 'wild'
+              ? wildPanel()
+              : UI.msel === 'lodge'
+                ? lodgePanel()
+                : UI.msel === 'synth'
+                  ? synthPanel()
+                  : UI.msel === 'portal'
+                    ? portalPanel()
+                    : plotPanel(UI.msel);
+  if (!panel) return '';
+  const { title, d, body, btn, after } = panel;
   return `<div class="ip ${side}" role="region" aria-label="${t('panel.details')}"><button class="x" data-act="close" aria-label="${t('panel.close')}">✕</button><h3>${title}</h3><p class="pd">${d}</p>${body}${btn}${after}</div>`;
 }
 export function matchupHtml(mn) {
