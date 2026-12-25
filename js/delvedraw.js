@@ -195,7 +195,7 @@ export function delveMarks(x) {
 export function delveDark(x, cv, ox, oy, sc, vw, vh) {
   const F = R.fog,
     m = R.map,
-    dun = !!m.grid,
+    dun = !!m.rooms,
     [un, mem] = dun ? DELVE.dark : DELVE.townDark,
     dk = R.dk || (R.dk = document.createElement('canvas'));
   // Drawn at one dot to a page's pixel and laid over larger: the dark is soft, so a phone's two or
