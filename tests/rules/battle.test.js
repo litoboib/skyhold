@@ -317,6 +317,7 @@ module.exports = {
               S.champs = [mk('tank'), mk('damage', 'Assassin'), mk('damage', 'Assassin')];
               window.skyAuto = true;
               fight(1);
+              R.map.grid.fill(1); // (open ground: no house stands in these scenes)
               const boss = R.gobs.find(g => g.boss),
                 spots = [
                   [292, 467],
