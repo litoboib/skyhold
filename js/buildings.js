@@ -1,5 +1,5 @@
-// Building data: the town's buildings, the lodge, town jobs, rooms and furniture inside
-// buildings, and the Magic Tower.
+// Building data: the town's buildings, the lodge, town jobs and the Magic Tower. (The rooms
+// inside buildings and their furniture are in js/roomtables.js.)
 // The town's buildings. cat: its category (BLD_CAT). e: icon. n: name. d: what it does.
 // c: what level 1 costs (bcost() in js/town.js scales it for higher levels). top: its highest
 // level, if not 10.
@@ -9,20 +9,38 @@ export const BLD_CAT = {
   civic: 'Civic',
   arcane: 'Arcane',
 };
+// What buildings do, in numbers: the rules and every sentence that names one read them here.
+export const WORKS = {
+  forge: 0.06, // more attack for every champion, for each level
+  barracks: 0.06, // more health for every champion, for each level
+  workshop: 0.1, // more wood and stone from the dungeon, for each level
+  watch: 0.04, // less damage in a dungeon break, for each level of the watchtowers...
+  wall: 0.08, // ...and for each level of the walls
+  posts: 3, // guard posts without a watchtower
+  towerPosts: 2, // and those each watchtower adds
+  gear: { ore: 3, wood: 2 }, // what a smithy uses for one piece of gear
+};
+const pct = (/** @type {number} */ share) => Math.round(100 * share) + '%';
 export const BLD = {
-  forge: { cat: 'war', e: '⚒️', n: 'Forge', d: '+6% attack per level', c: { wood: 20, stone: 10 } },
+  forge: {
+    cat: 'war',
+    e: '⚒️',
+    n: 'Forge',
+    d: `+${pct(WORKS.forge)} attack per level`,
+    c: { wood: 20, stone: 10 },
+  },
   barracks: {
     cat: 'war',
     e: '🛖',
     n: 'Barracks',
-    d: '+6% health per level',
+    d: `+${pct(WORKS.barracks)} health per level`,
     c: { wood: 20, stone: 10 },
   },
   workshop: {
     cat: 'make',
     e: '🧰',
     n: 'Workshop',
-    d: '+10% wood and stone from the dungeon per level',
+    d: `+${pct(WORKS.workshop)} wood and stone from the dungeon per level`,
     c: { wood: 20, stone: 10, crystals: 75 },
   },
   farm: {
@@ -59,14 +77,14 @@ export const BLD = {
     cat: 'make',
     e: '⚗️',
     n: 'Apothecary',
-    d: 'Brewers make healing potions from herbs',
+    d: 'Brewers make the healing and mana potions you order',
     c: { wood: 25, stone: 10, crystals: 100 },
   },
   watch: {
     cat: 'war',
     e: '🗼',
     n: 'Watchtower',
-    d: 'Adds 2 guard posts, and 4% break defense per level',
+    d: `Adds ${WORKS.towerPosts} guard posts, and ${pct(WORKS.watch)} break defense per level`,
     c: { wood: 30, stone: 30 },
   },
   memorial: {
@@ -80,7 +98,7 @@ export const BLD = {
     cat: 'arcane',
     e: '🔮',
     n: 'Magic Tower',
-    d: 'Mages study arcane lore here. New wings open as the tower grows',
+    d: 'Mages study arcane lore here, and enchant gear once the tower is level 6',
     c: { wood: 60, stone: 80, crystals: 300 },
   },
 };
@@ -112,8 +130,14 @@ export const BLD_IDEAS = {
     d: 'Slows dungeon-break invaders before they reach the gate.',
   },
 };
-export const AMEN = ['Bunk rooms', 'Dining hall', 'Bathhouse', 'Training yard', 'Sky garden'],
-  MEALS = ['Simple stew', 'Hearty roast', 'Spiced feast', 'Skyfruit banquet', 'Royal banquet'];
+// What is on the inn's menu at each of its levels.
+export const MEALS = [
+  'Simple stew',
+  'Hearty roast',
+  'Spiced feast',
+  'Skyfruit banquet',
+  'Royal banquet',
+];
 // The jobs. steady: what one day's work brings in of `res`, whoever does it and at any level (the
 // others are worked out in prodHour(), js/town.js). max: the most workers, if fewer than usual.
 /** @type {Record<string, Job>} */
@@ -128,7 +152,7 @@ export const JOB = {
   garden: {
     t: 'Gardener',
     e: '🧑‍🌾',
-    info: 'A gardener grows 6 herbs for each full day of work. Brewers turn herbs into healing potions.',
+    info: 'A gardener grows 6 herbs for each full day of work. Brewers need herbs for every potion.',
     res: 'herbs',
     steady: 6,
     max: 1,
@@ -148,15 +172,15 @@ export const JOB = {
   smithy: {
     t: 'Blacksmith',
     e: '🧑‍🏭',
-    info: 'Blacksmiths forge gear for your stash. Each piece uses 3 ore and 2 wood. Higher smithy levels make stronger gear.',
+    info: `Blacksmiths forge gear for your stash. Each piece uses ${WORKS.gear.ore} ore and ${WORKS.gear.wood} wood. Higher smithy levels make stronger gear.`,
     rate: { x: 1 / 3, dec: 2, unit: ' 🗡️/h' },
     made: { unit: ' 🗡️' },
   },
   apoth: {
     t: 'Brewer',
     e: '🧑‍🔬',
-    info: 'Brewers make healing potions from 2 herbs and 1 food. Pack potions into a champion’s bag in the Units screen. In battle, tap the champion to drink one, or let them drink it themselves below 30% health.',
-    rate: { x: 1 / 2, dec: 2, unit: ' 🧪/h' },
+    info: 'Brewers make the potions you order below, and nothing else. Potions are costly: keep them for when a life depends on one. Pack them in the Inventory.',
+    rate: { x: 100, unit: '% speed' },
     made: { unit: ' 🧪' },
   },
   tower: {
@@ -167,532 +191,8 @@ export const JOB = {
     made: { floor: true, unit: ' h studied' },
   },
 };
-// Building interiors (js/interior.js). Each room is 360×480 with the wall along the top and
-// the door at the bottom middle. `wall`, `floor`: colors. Props: e emoji, n name, x y w h box,
-// c fill color, solid:false to walk over it. `job`, `rest`, `cook`: where workers, relaxing
-// champions and chefs stand. `act`: a town screen it opens (Manage workers, Open the inn...).
-// `say`: a line shown when a champion walks up to it.
-export const ROOMS = {
-  forge: {
-    wall: '#5a4a44',
-    floor: '#7b6a5c',
-    props: [
-      {
-        e: '🔥',
-        n: 'Great hearth',
-        x: 130,
-        y: 40,
-        w: 100,
-        h: 60,
-        c: '#3a2a24',
-        say: 'The hearth roars. Every blade your champions carry is tempered by it.',
-      },
-      {
-        e: '⚒️',
-        n: 'Anvil',
-        x: 150,
-        y: 200,
-        w: 60,
-        h: 36,
-        c: '#55585e',
-        job: 1,
-        say: 'The forge sharpens every champion: +6% attack per level.',
-      },
-      {
-        e: '🗡️',
-        n: 'Weapon rack',
-        x: 20,
-        y: 90,
-        w: 40,
-        h: 120,
-        c: '#6b4f36',
-        say: 'Blades waiting for a new edge.',
-      },
-      {
-        e: '🪣',
-        n: 'Quench barrel',
-        x: 290,
-        y: 220,
-        w: 44,
-        h: 44,
-        c: '#4f6b7a',
-        say: 'The water hisses where hot steel went in.',
-      },
-      {
-        e: '🪵',
-        n: 'Coal pile',
-        x: 290,
-        y: 90,
-        w: 50,
-        h: 60,
-        c: '#2e2a28',
-        say: 'Plenty of fuel.',
-      },
-    ],
-  },
-  barracks: {
-    wall: '#5d6a73',
-    floor: '#8a7356',
-    props: [
-      { e: '🛏️', n: 'Bunk', x: 20, y: 90, w: 50, h: 80, c: '#6d5844', rest: 1 },
-      { e: '🛏️', n: 'Bunk', x: 20, y: 190, w: 50, h: 80, c: '#6d5844', rest: 1 },
-      { e: '🛏️', n: 'Bunk', x: 290, y: 90, w: 50, h: 80, c: '#6d5844', rest: 1 },
-      {
-        e: '🎯',
-        n: 'Training dummy',
-        x: 150,
-        y: 150,
-        w: 50,
-        h: 50,
-        c: '#a6784a',
-        job: 1,
-        say: 'Drills here toughen every champion: +6% health per level.',
-      },
-      { e: '🛡️', n: 'Armor stand', x: 290, y: 200, w: 44, h: 60, c: '#6e6e76', job: 1 },
-      {
-        e: '🍺',
-        n: 'Mess table',
-        x: 120,
-        y: 300,
-        w: 120,
-        h: 44,
-        c: '#7a5a3a',
-        rest: 1,
-        say: 'Old tally marks of dungeon wins are carved into the wood.',
-      },
-    ],
-  },
-  workshop: {
-    wall: '#6a5a48',
-    floor: '#9a8466',
-    props: [
-      {
-        e: '🧰',
-        n: 'Workbench',
-        x: 30,
-        y: 100,
-        w: 100,
-        h: 44,
-        c: '#7a5a3a',
-        job: 1,
-        say: 'Sorting loot here brings home more wood and stone from the dungeon: +10% per level.',
-      },
-      { e: '⚙️', n: 'Tinker bench', x: 230, y: 100, w: 100, h: 44, c: '#7a5a3a', job: 1 },
-      {
-        e: '📦',
-        n: 'Crates',
-        x: 20,
-        y: 260,
-        w: 60,
-        h: 60,
-        c: '#a6784a',
-        say: 'Dungeon salvage, waiting to be sorted.',
-      },
-      {
-        e: '🗺️',
-        n: 'Map table',
-        x: 140,
-        y: 230,
-        w: 80,
-        h: 60,
-        c: '#6b4f36',
-        say: 'Notes on every dungeon level your champions have seen.',
-      },
-    ],
-  },
-  farm: {
-    wall: '#7a5a3a',
-    floor: '#a08a5a',
-    props: [
-      { e: '🌾', n: 'Hay bales', x: 20, y: 90, w: 80, h: 60, c: '#d9b45a', rest: 1 },
-      {
-        e: '🌽',
-        n: 'Grain sacks',
-        x: 260,
-        y: 90,
-        w: 80,
-        h: 60,
-        c: '#c9a578',
-        job: 1,
-        act: 'openwk',
-      },
-      { e: '🐄', n: 'Stall', x: 20, y: 230, w: 90, h: 80, c: '#8a6648', job: 1 },
-      {
-        e: '🧺',
-        n: 'Harvest table',
-        x: 160,
-        y: 200,
-        w: 90,
-        h: 44,
-        c: '#7a5a3a',
-        job: 1,
-        act: 'openwk',
-      },
-    ],
-  },
-  garden: {
-    wall: '#5f7350',
-    floor: '#8a7a55',
-    props: [
-      {
-        e: '🌿',
-        n: 'Drying shelf',
-        x: 30,
-        y: 40,
-        w: 110,
-        h: 46,
-        c: '#6b4f36',
-        say: 'Bundles hang here until a brewer comes for them. Two herbs make one potion.',
-      },
-      { e: '🪴', n: 'Potted plants', x: 290, y: 90, w: 44, h: 44, c: '#5a7a4a' },
-      {
-        e: '🌿',
-        n: 'Herb table',
-        x: 130,
-        y: 180,
-        w: 100,
-        h: 44,
-        c: '#7a5a3a',
-        job: 1,
-        act: 'openwk',
-      },
-      {
-        e: '🪣',
-        n: 'Rain barrel',
-        x: 20,
-        y: 200,
-        w: 44,
-        h: 44,
-        c: '#4f6b7a',
-        job: 1,
-        say: 'Rainwater for the beds.',
-      },
-      { e: '💐', n: 'Flower pots', x: 290, y: 230, w: 44, h: 44, c: '#5a7a4a' },
-      { e: '🪑', n: 'Bench', x: 40, y: 310, w: 90, h: 34, c: '#6b4f36', rest: 1 },
-    ],
-  },
-  quarry: {
-    wall: '#66625c',
-    floor: '#7d7468',
-    props: [
-      {
-        e: '⛏️',
-        n: 'Ore bin',
-        x: 30,
-        y: 90,
-        w: 60,
-        h: 60,
-        c: '#5d5a66',
-        job: 1,
-        say: 'The day’s ore, ready for the smithy. Each piece of gear takes 3.',
-      },
-      {
-        e: '⛏️',
-        n: 'Sorting table',
-        x: 140,
-        y: 190,
-        w: 100,
-        h: 44,
-        c: '#7a5a3a',
-        job: 1,
-        act: 'openwk',
-      },
-      {
-        e: '🛠️',
-        n: 'Tool rack',
-        x: 300,
-        y: 80,
-        w: 40,
-        h: 110,
-        c: '#6b4f36',
-        say: 'Picks, wedges and a very large hammer.',
-      },
-      { e: '📦', n: 'Crates', x: 270, y: 250, w: 60, h: 60, c: '#a6784a' },
-      { e: '🪑', n: 'Bench', x: 40, y: 290, w: 90, h: 34, c: '#6b4f36', rest: 1 },
-    ],
-  },
-  smithy: {
-    wall: '#4e4440',
-    floor: '#6f6258',
-    props: [
-      { e: '🔥', n: 'Forge fire', x: 140, y: 40, w: 80, h: 60, c: '#3a2a24' },
-      { e: '🔨', n: 'Anvil', x: 80, y: 190, w: 60, h: 36, c: '#55585e', job: 1, act: 'openwk' },
-      { e: '🔨', n: 'Anvil', x: 220, y: 190, w: 60, h: 36, c: '#55585e', job: 1, act: 'openwk' },
-      {
-        e: '⛏️',
-        n: 'Ore bin',
-        x: 20,
-        y: 90,
-        w: 60,
-        h: 60,
-        c: '#5d5a66',
-        say: 'Each piece of gear takes 3 ore and 2 wood.',
-      },
-      {
-        e: '🛡️',
-        n: 'Finished gear',
-        x: 280,
-        y: 90,
-        w: 60,
-        h: 80,
-        c: '#6b4f36',
-        say: 'New gear goes straight to the stash.',
-      },
-    ],
-  },
-  apoth: {
-    wall: '#4f6b5a',
-    floor: '#8a7a66',
-    props: [
-      { e: '🧪', n: 'Cauldron', x: 150, y: 170, w: 60, h: 60, c: '#3e3a44', job: 1, act: 'openwk' },
-      {
-        e: '⚗️',
-        n: 'Shelf of bottles',
-        x: 30,
-        y: 40,
-        w: 120,
-        h: 50,
-        c: '#6b4f36',
-        say: 'Rows of potions. Pack them into champion bags from the Units screen.',
-      },
-      {
-        e: '🌿',
-        n: 'Herb table',
-        x: 250,
-        y: 120,
-        w: 90,
-        h: 44,
-        c: '#7a5a3a',
-        job: 1,
-        act: 'openwk',
-      },
-      {
-        e: '📜',
-        n: 'Recipe desk',
-        x: 20,
-        y: 260,
-        w: 80,
-        h: 44,
-        c: '#7a5a3a',
-        say: 'Two herbs and one food make one potion.',
-      },
-    ],
-  },
-  watch: {
-    wall: '#6a6058',
-    floor: '#8f7f6a',
-    props: [
-      {
-        e: '🪜',
-        n: 'Ladder up',
-        x: 160,
-        y: 40,
-        w: 40,
-        h: 60,
-        c: '#7a5a3a',
-        say: 'From the top you can see the dungeon portal.',
-      },
-      {
-        e: '🗺️',
-        n: 'Patrol map',
-        x: 120,
-        y: 200,
-        w: 120,
-        h: 60,
-        c: '#6b4f36',
-        job: 1,
-        act: 'opendef',
-      },
-      { e: '🏹', n: 'Bow rack', x: 20, y: 90, w: 40, h: 110, c: '#6b4f36', job: 1 },
-      { e: '🔥', n: 'Brazier', x: 290, y: 120, w: 44, h: 44, c: '#3a2a24', rest: 1 },
-    ],
-  },
-  memorial: {
-    wall: '#4a4660',
-    floor: '#6e6a80',
-    props: [
-      {
-        e: '🪦',
-        n: 'Names of the fallen',
-        x: 110,
-        y: 40,
-        w: 140,
-        h: 60,
-        c: '#5a5670',
-        act: 'fallen',
-      },
-      {
-        e: '🕯️',
-        n: 'Candles',
-        x: 150,
-        y: 150,
-        w: 60,
-        h: 30,
-        c: '#4a4660',
-        solid: false,
-        say: 'Someone keeps the candles lit.',
-      },
-      { e: '🪑', n: 'Bench', x: 40, y: 250, w: 100, h: 34, c: '#6b4f36', rest: 1 },
-      { e: '🪑', n: 'Bench', x: 220, y: 250, w: 100, h: 34, c: '#6b4f36', rest: 1 },
-      {
-        e: '💐',
-        n: 'Flowers',
-        x: 20,
-        y: 110,
-        w: 40,
-        h: 40,
-        c: '#5a7a4a',
-        say: 'Fresh flowers. Grieving champions heal faster with the memorial standing.',
-      },
-    ],
-  },
-  tower: {
-    wall: '#3d3a6a',
-    floor: '#5a557e',
-    props: [
-      {
-        e: '📚',
-        n: 'Bookshelves',
-        x: 20,
-        y: 40,
-        w: 120,
-        h: 50,
-        c: '#5b3a20',
-        say: 'Spellbooks for every elemental path.',
-      },
-      {
-        e: '🔮',
-        n: 'Scrying orb',
-        x: 240,
-        y: 50,
-        w: 60,
-        h: 50,
-        c: '#2e2b45',
-        say: 'Clouded for now. The Scrying orb wing is still being built.',
-      },
-      {
-        e: '📖',
-        n: 'Study desk',
-        x: 40,
-        y: 190,
-        w: 80,
-        h: 40,
-        c: '#6b4f36',
-        job: 1,
-        act: 'openwk',
-      },
-      {
-        e: '📖',
-        n: 'Study desk',
-        x: 240,
-        y: 190,
-        w: 80,
-        h: 40,
-        c: '#6b4f36',
-        job: 1,
-        act: 'openwk',
-      },
-      {
-        e: '✨',
-        n: 'Enchanting table',
-        x: 140,
-        y: 300,
-        w: 80,
-        h: 44,
-        c: '#4a3f7a',
-        job: 1,
-        act: 'openwk',
-      },
-      {
-        e: '🌀',
-        n: 'Rune circle',
-        x: 130,
-        y: 120,
-        w: 100,
-        h: 50,
-        c: '#6d66b0',
-        solid: false,
-        rest: 1,
-      },
-    ],
-  },
-  lodge: {
-    wall: '#6a4f3a',
-    floor: '#a08060',
-    props: [
-      { e: '🔥', n: 'Fireplace', x: 140, y: 40, w: 80, h: 56, c: '#3a2a24', rest: 1 },
-      { e: '🛋️', n: 'Couch', x: 120, y: 140, w: 120, h: 40, c: '#8a4a4a', rest: 1 },
-      { e: '🍳', n: 'Kitchen', x: 260, y: 90, w: 80, h: 110, c: '#7a6a5a', cook: 1, act: 'openlg' },
-      {
-        e: '🍽️',
-        n: 'Dining table',
-        x: 120,
-        y: 260,
-        w: 120,
-        h: 50,
-        c: '#7a5a3a',
-        rest: 1,
-        say: 'Guests eat here while there is a chef and food in the pantry.',
-      },
-      {
-        e: '🛏️',
-        n: 'Rooms',
-        x: 20,
-        y: 90,
-        w: 60,
-        h: 150,
-        c: '#6d5844',
-        act: 'openlg',
-        say: 'Champions pay for their own bed each evening.',
-      },
-    ],
-  },
-  guard: {
-    wall: '#5d6a73',
-    floor: '#8a7a66',
-    props: [
-      { e: '📋', n: 'Duty roster', x: 140, y: 40, w: 80, h: 56, c: '#6b4f36', act: 'opendef' },
-      { e: '🛡️', n: 'Armor stand', x: 20, y: 100, w: 44, h: 60, c: '#6e6e76', job: 1 },
-      { e: '⚔️', n: 'Weapon rack', x: 300, y: 100, w: 44, h: 80, c: '#6b4f36', job: 1 },
-      { e: '🛏️', n: 'Cots', x: 20, y: 260, w: 60, h: 70, c: '#6d5844', rest: 1 },
-      { e: '🍺', n: 'Table', x: 140, y: 220, w: 90, h: 44, c: '#7a5a3a', job: 1 },
-    ],
-  },
-};
-// Furniture the player can place inside buildings (Build mode in js/interiorbuild.js). Sizes are in
-// grid tiles of FURN_TILE. Placed pieces you remove go to storage (S.furn) to reuse. `rest`:
-// relaxing champions use it; solid:false: walk over it. Later: crafted pieces, store pieces,
-// and champions who want particular furniture.
-export const FURN_TILE = 40;
-export const FURNITURE = {
-  chair: { e: '🪑', n: 'Chair', w: 1, h: 1, c: '#8a6648', rest: 1, cost: { wood: 8 } },
-  plant: { e: '🪴', n: 'Potted plant', w: 1, h: 1, c: '#5a7a4a', cost: { wood: 4, herbs: 4 } },
-  lamp: { e: '🏮', n: 'Lantern', w: 1, h: 1, c: '#6b4f36', cost: { wood: 4, crystals: 30 } },
-  barrel: { e: '🛢️', n: 'Barrel', w: 1, h: 1, c: '#7a5a3a', cost: { wood: 10 } },
-  table: { e: '🍽️', n: 'Table', w: 2, h: 1, c: '#7a5a3a', rest: 1, cost: { wood: 16 } },
-  shelf: { e: '📚', n: 'Bookshelf', w: 2, h: 1, c: '#5b3a20', cost: { wood: 20, crystals: 50 } },
-  couch: {
-    e: '🛋️',
-    n: 'Couch',
-    w: 3,
-    h: 1,
-    c: '#8a4a4a',
-    rest: 1,
-    cost: { wood: 24, crystals: 100 },
-  },
-  rug: {
-    e: '',
-    icon: '🧶',
-    n: 'Rug',
-    w: 3,
-    h: 2,
-    c: '#9a4a3a',
-    solid: false,
-    rest: 1,
-    cost: { crystals: 125 },
-  },
-  statue: { e: '🗿', n: 'Statue', w: 1, h: 1, c: '#8d8a80', cost: { stone: 30, crystals: 75 } },
-};
+// (The rooms inside the buildings and their furniture: js/roomtables.js.)
+export { FURNITURE, FURN_TILE, ROOMS } from './roomtables.js';
 // Magic Tower blueprint. A work in progress: only wings with live:true do anything yet; the rest
 // are planned and show as locked previews in the tower screen. `lv` is the tower level a wing
 // opens at. `unlock` is the dungeon level the player must reach before the tower can be built.
@@ -721,7 +221,7 @@ export const TOWER = {
       e: '🌀',
       n: 'Elemental attunement',
       lv: 5,
-      d: 'For now, change a mage’s element in Units.',
+      d: 'For now, change a mage’s element under Champions.',
     },
     {
       k: 'enchant',
@@ -731,7 +231,7 @@ export const TOWER = {
       live: true,
       d: 'Apprentices inscribe elemental runes on gear from the stash.',
     },
-    { k: 'well', e: '💧', n: 'Mana well', lv: 7, d: 'Distil mana tonics for champion bags.' },
+    { k: 'well', e: '💧', n: 'Mana well', lv: 7, d: 'Distill mana potions for champion bags.' },
     {
       k: 'scry',
       e: '🔭',

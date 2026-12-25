@@ -254,8 +254,8 @@ module.exports = {
       storage = await closed(game);
     });
     await withGame({ storage }, async game => {
-      const r = await game.evaluate(() => S.stash.filter(i => i.k === 'potion').length);
-      ok(r > 0, 'their potion is not in the stash');
+      const r = await game.evaluate(() => S.res.potion || 0);
+      ok(r > 0, 'their potion is not in the town');
     });
   },
 
@@ -422,7 +422,12 @@ module.exports = {
       for (const f of fs.readdirSync(dir)) {
         const raw = fs.readFileSync(path.join(dir, f), 'utf8'),
           old = JSON.parse(raw),
-          names = [...old.champs, ...(old.bench || [])].map(c => c.name).sort();
+          // (Who fell in a battle the app was closed in is buried by the town's own save, not by a note.)
+          fell = (old.slain || []).map(d => d.n),
+          names = [...old.champs, ...(old.bench || [])]
+            .map(c => c.name)
+            .filter(n => !fell.includes(n))
+            .sort();
         const storage = { skyhold: raw, 'skyhold-deaths': line };
         await withGame({ storage }, async game => {
           const r = await game.evaluate(() => {
@@ -528,6 +533,79 @@ module.exports = {
         );
       }),
 
+  'while a death can be kept nowhere, the fight and the trip wait; once there is room they go on':
+    async () => {
+      for (const kind of ['a battle', 'a trip'])
+        await withGame({ seed: 'unkept' }, async game => {
+          await game.found(2);
+          const r = await game.evaluate(async kind => {
+            S.res.food = 60;
+            save();
+            fight(1, kind === 'a trip' ? {} : undefined);
+            if (kind === 'a trip') tripLook();
+            const before = localStorage.getItem('skyhold'),
+              told = [],
+              put = localStorage.setItem,
+              put2 = second.set,
+              u = R.units[1],
+              rest = () => new Promise(r => setTimeout(r, 20)),
+              // Whether time goes by: in the field, and for a trip on the world's clock too.
+              goes = () => {
+                const t = R.t;
+                raidStep(0.05);
+                if (kind === 'a trip') {
+                  R.speed = 1;
+                  S.wt += 5000 * CLOCK.speed;
+                  tripRun();
+                }
+                return R.t > t;
+              };
+            on('death:unsaved', s => told.push(s));
+            localStorage.setItem = () => {
+              throw new Error('full');
+            };
+            second.set = async () => false;
+            const out = { before: goes() };
+            u.saved = 1;
+            u.c.inv = [];
+            raidHurtUnit(u, 1e9, R.gobs[0], '');
+            raidStep(0.05); // (the step they fall in)
+            await rest();
+            out.held = [goes(), RUN.hold, told.join()];
+            // Tried again too soon: nothing has changed.
+            retryNotes();
+            await rest();
+            out.still = [goes(), RUN.hold];
+            localStorage.setItem = put;
+            retryNotes();
+            // (The app may close here, before the town is saved again: the note alone has the death.)
+            const notes = localStorage.getItem('skyhold-deaths'),
+              kept = localStorage.getItem('skyhold') === before;
+            const held = R.t;
+            out.after = [RUN.hold, told.at(-1), kept, goes()];
+            // A trip then catches up with the world: of the three times 5 seconds, none is lost.
+            out.behind = kind === 'a trip' && R.t - held < 14;
+            second.set = put2;
+            // Once the save has it, the note has done its work.
+            save();
+            const town = JSON.parse(localStorage.getItem('skyhold'));
+            out.saved = [...(town.fallen || []), ...(town.slain || [])].filter(
+              f => f.n === u.name,
+            ).length;
+            return { out, name: u.name, notes, before };
+          }, kind);
+          eq(r.out.before, true, kind + ' goes on');
+          eq(r.out.held, [false, true, r.name], kind + ' waits, and the player hears of whom');
+          eq(r.out.still, [false, true], kind + ' waits on');
+          eq(r.out.after, [false, '', true, true], kind + ' goes on once the note is written');
+          eq(r.out.behind, false, 'the time the trip waited is not lost');
+          eq(r.out.saved, 1, 'the saved town has the death once');
+          ok(
+            !(await livingWith({ skyhold: r.before }, r.notes)).includes(r.name),
+            r.name + ' is alive again after ' + kind,
+          );
+        });
+    },
   'a window whose town is out of date writes no note': () =>
     withGame({ seed: 'stale' }, async game => {
       await game.found(4);
@@ -649,6 +727,7 @@ module.exports = {
         await game.found(4);
         const r = await game.evaluate(() => {
           const rite = S.bench[0];
+          delete rite.legend; // (chance could send a legend, who never takes the rite)
           rite.star = 3;
           setFloor(rite, 60);
           for (const k in S.res) S.res[k] = 1e6;

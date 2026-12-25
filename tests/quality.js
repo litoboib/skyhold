@@ -20,12 +20,17 @@ const FULL = [
   'night.test.js', // light at night
   'packs.test.js', // the models themselves
   'pictures.test.js', // the picture, pixel by pixel
+  'ready.test.js', // which shaders the picture needs
+  'shade.test.js', // shadows, dot by dot
   'streetlabels.test.js', // what is drawn over the street
   'view3d.test.js', // the 3D views and the graphics settings
 ];
 const FLAT = [
   'clock.test.js',
+  'commands.test.js',
   'contracts.test.js',
+  'decisions.test.js',
+  'dev.test.js',
   'district.test.js',
   'doubletap.test.js',
   'faces.test.js',
@@ -38,11 +43,13 @@ const FLAT = [
   'money.test.js',
   'node.test.js',
   'pack.test.js',
+  'rooms.test.js',
   'recovery.test.js',
   'rules.test.js',
   'stickhold.test.js',
   'tactics.test.js',
   'tax.test.js',
+  'townmonth.test.js',
   'trip.test.js',
   'units.test.js',
   'wheelpreview.test.js',

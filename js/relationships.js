@@ -119,12 +119,15 @@ export function griefFor(dn, f) {
     if (c.name === dn) return;
     const v = relV(c.name, dn);
     if (v >= 30) {
-      const big = v >= 60;
+      const big = v >= 60,
+        wed = c.life?.married && c.life.partner === dn;
       c.hap = Math.max(0, (c.hap ?? 50) - (big ? 20 : 10) * f);
       c.rs = Math.max(0, (c.rs ?? 50) - (big ? 15 : 8) * f);
       remember(c, { kind: 'grief', who: dn });
       c.grief = { n: dn, h: Math.max((c.grief && c.grief.h) || 0, big ? 48 : 24) };
-      out.push(t(big ? 'rel.griefBest' : 'rel.grief', { name: c.name, dead: dn }));
+      out.push(
+        t(wed ? 'rel.griefWed' : big ? 'rel.griefBest' : 'rel.grief', { name: c.name, dead: dn }),
+      );
     }
   });
   return out;

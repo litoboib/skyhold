@@ -2,6 +2,7 @@
 // choose. Here are its places and what each one's panel says and does; js/square3d.js draws it,
 // walks your champion (js/stick.js, or a tap on a building or a person) and calls twReach when
 // they get there; js/townsfolk.js moves everyone else.
+import { freeChampions } from './units.js';
 import { t } from './text.js';
 import { BLD, JOB, ROOMS } from './buildings.js';
 import { S, allC, save } from './core.js';
@@ -15,16 +16,21 @@ import { act, hudHtml } from './map.js';
 import { conversation } from './interiortalk.js';
 import { enterRoom } from './interior.js';
 import { iEmoji } from './interiordraw.js';
-import { gfxSkip, t3Safe, t3Want } from './town3d.js';
+import { t3Safe, t3Want } from './town3d.js';
+import { gfxSkip } from './town3dgfx.js';
 import { draw } from './ui.js';
 import { SET, saveSet } from './settings.js';
 import { SBP } from './square3dplaces.js';
 import { SQ, sqGo, sqFrame, sqMount, sqStand } from './square3d.js';
-import { keeperOf } from './square3dkeepers.js';
-import { folkBack, folkPeople } from './townsfolk.js';
+import { thirtyLines, thirtyTold } from './thirty.js';
+import { bowlLines, bowlTold } from './bowl.js';
+import { doorstopNow } from './doorstopview.js';
+import { keeperOf, keeperWords } from './square3dkeepers.js';
+import { folkBack, folkDoor, folkPeople } from './townsfolk.js';
 import { about, hello, talkNext, talkShow } from './talkbox.js';
 import { openJournal } from './journal.js';
 import { strollers, wanderers } from './wander.js';
+import { stageNow } from './openingstage.js';
 
 /**
  * The town walk, or null before it is first shown. you: who you walk as; men: everyone out in
@@ -47,37 +53,37 @@ const TFIX = /** @type {Record<string, { open: string, room?: string, portal?: n
 });
 // Things in the square you can walk up to, with a line about each.
 export const TPROPS = [
+  { k: 'fountain', e: '⛲', n: t('walk.fountain'), say: t('prop.fountain.say') },
+  { k: 'board', e: '📜', n: t('prop.board'), say: t('prop.board.say') },
   {
-    n: t('walk.fountain'),
-    e: '⛲',
-    say: 'Cold, clear water. Townsfolk gather here to trade news.',
-  },
-  { n: 'Notice board', e: '📜', say: 'Read today’s news and meet the visiting trader.' },
-  {
-    n: 'Fruit stall',
+    k: 'fruit',
     e: '🍎',
-    say: 'The grower weighs red apples on a brass scale.',
-    dawn: 'A farm cart rattles in with the first baskets of pears.',
-    dusk: 'The grower sets aside bruised apples for cider.',
-    night: 'Dried apple rings hang above the lantern.',
+    n: t('prop.fruit'),
+    say: t('prop.fruit.say'),
+    dawn: t('prop.fruit.dawn'),
+    dusk: t('prop.fruit.dusk'),
+    night: t('prop.fruit.night'),
   },
   {
-    n: 'Cloth stall',
+    k: 'cloth',
     e: '🧵',
-    say: 'A tailor stitches a torn guard cloak with blue thread.',
-    dawn: 'The tailor shakes the mist from a bolt of wool.',
-    dusk: 'A watchman tries on a freshly mended cloak.',
-    night: 'A silver needle flashes in the lamplight.',
+    n: t('prop.cloth'),
+    say: t('prop.cloth.say'),
+    dawn: t('prop.cloth.dawn'),
+    dusk: t('prop.cloth.dusk'),
+    night: t('prop.cloth.night'),
   },
   {
-    n: 'Herb stall',
+    k: 'herbs',
     e: '🌿',
-    say: 'The herbalist ties rosemary into bundles with red twine.',
-    dawn: 'Dew still clings to the mint leaves.',
-    dusk: 'The herbalist hangs sage from the rafters to dry.',
-    night: 'The sharp scent of crushed mint cuts through the mist.',
+    n: t('prop.herbs'),
+    say: t('prop.herbs.say'),
+    dawn: t('prop.herbs.dawn'),
+    dusk: t('prop.herbs.dusk'),
+    night: t('prop.herbs.night'),
   },
 ];
+const STALLS = ['fruit', 'cloth', 'herbs'];
 /** Every place you can walk up to: built plots, empty lots and the fixed places. */
 export function twPlaces() {
   const out = /** @type {any[]} */ (
@@ -91,14 +97,15 @@ export function twPlaces() {
 
 // ---------- open / close ----------
 // The Town shows Stonebridge in 3D, or its map: chosen, before a game starts, or where 3D cannot
-// run (phones without it, or with it switched off in Settings).
+// run (phones without it, or with it switched off in Settings), or with everyone in jail: then
+// nobody is left to walk as.
 export const townView = () =>
-  S.started && allC().length && SET.town !== 'map' && t3Want() ? 'walk' : 'map';
+  S.started && freeChampions().length && SET.town !== 'map' && t3Want() ? 'walk' : 'map';
 function twInit() {
   if (TW?.raf) cancelAnimationFrame(TW.raf);
   // Someone who is in town, if anyone is: the party may be out in the Mist.
   const home = allC().filter(c => !isOut(c.name)),
-    all = home.length ? home : allC(),
+    all = home.length ? home : freeChampions(),
     hero = all.find(c => c.name === S.walker) || all[0];
   TW = { t: 0, last: 0, men: [], sel: null, msg: '', chats: {}, you: null };
   TW.you = { c: hero, x: SQ.x, z: SQ.z, path: [], wait: 0, mine: true };
@@ -141,7 +148,7 @@ function twPeople() {
 export function twMount(isl) {
   if (
     !TW ||
-    !allC().includes(TW.you.c) ||
+    !freeChampions().includes(TW.you.c) ||
     (isOut(TW.you.c.name) && allC().some(c => !isOut(c.name)))
   )
     twInit();
@@ -160,7 +167,7 @@ export function twMount(isl) {
   if (!sqMount(o)) return false;
   o.querySelector('#thud').innerHTML = hudHtml();
   o.querySelector('#tbar').innerHTML =
-    `<button class="wx" data-ta="to" data-tv="weather" aria-label="Weather forecast">${wxNow().w.e} ${wxNow().w.n}</button><span class="tsp"></span><button class="wx" data-ta="places">⌖ ${t('walk.places')}</button><button class="wx" data-ta="pick">🚶 Walk as</button><button class="wx" data-ta="map">🗺️ Map</button>`;
+    `<button class="wx" data-ta="to" data-tv="weather" aria-label="${t('wx.forecast')}">${wxNow().w.e} ${wxNow().w.n}</button><span class="tsp"></span><button class="wx" data-ta="places">⌖ ${t('walk.places')}</button><button class="wx" data-ta="pick">🚶 ${t('walk.pick')}</button><button class="wx" data-ta="map">🗺️ ${t('raid.minimap')}</button>`;
   twPanel();
   if (!TW.raf) TW.raf = requestAnimationFrame(twLoop);
   return true;
@@ -192,7 +199,7 @@ export function twReach() {
   TW.pickWho = false;
   const b = (a, txt, v = '') => `<button class="cta" data-ta="${a}" data-tv="${v}">${txt}</button>`;
   if (s.pr)
-    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr[wxNow().phase] ?? s.pr.say} ${s.pr.n === 'Notice board' ? b('contracts', t('board.open')) : ''} ${b('journal', s.pr.n.endsWith('stall') ? 'Trade' : 'Town Journal', s.pr.n.endsWith('stall') ? 'Market' : 'Gazette')}`;
+    TW.msg = `<b>${s.pr.e} ${s.pr.n}</b><br>${s.pr[wxNow().phase] ?? s.pr.say} ${s.pr.k === 'board' ? b('contracts', t('board.open')) : ''} ${b('journal', t(STALLS.includes(s.pr.k) ? 'prop.trade' : 'journal.title'), STALLS.includes(s.pr.k) ? 'Market' : 'Gazette')}`;
   else if (s.m) {
     const c = s.m.c,
       why = s.m.duty ? t('duty.' + s.m.duty) + '. ' : s.m.r ? t('walk.why.' + s.m.r) : '',
@@ -227,14 +234,25 @@ export function twReach() {
         acts = `${room ? b('in', t('walk.enter'), q.key) : ''}${extra}${b('to', t('walk.details'), q.key)}`,
         keeper = keeperOf(q);
       TW.msg = `<b>${name}</b><br>${what}<div class="irow">${acts}</div>`;
-      if (keeper)
+      if (keeper) {
+        // (A small moment of the story comes first: js/thirty.js, js/bowl.js.)
+        const tale = q.key === 'wild' ? thirtyTold : q.key === 'lodge' ? bowlTold : undefined,
+          story =
+            q.key === 'wild'
+              ? thirtyLines(TW.you.c.name)
+              : q.key === 'lodge'
+                ? bowlLines(TW.you.c.name)
+                : null;
         TW.talk = {
           msg: TW.msg,
           keeper,
-          line: t(keeper.k.line),
-          note: name + (what && ' · ' + what),
+          line: story?.[0] ?? keeperWords(keeper.k, 'line', q),
+          note: story ? '' : name + (what && ' · ' + what),
           acts,
+          more: story?.slice(1),
+          told: story ? tale : undefined,
         };
+      }
     }
   }
   twPanel();
@@ -261,17 +279,7 @@ function destinations() {
       distance,
       damaged,
       name,
-      order: damaged
-        ? 0
-        : q?.portal
-          ? 1
-          : pr?.n === 'Notice board'
-            ? 2
-            : q?.empty
-              ? 5
-              : q?.p
-                ? 4
-                : 3,
+      order: damaged ? 0 : q?.portal ? 1 : pr?.k === 'board' ? 2 : q?.empty ? 5 : q?.p ? 4 : 3,
     });
   }
   if (TW.nearest) return [...unique.values()].sort((a, b) => a.distance - b.distance);
@@ -296,6 +304,25 @@ export function twStop(guide = false) {
 /** Whether someone is talking to you: the conversation box is what the panel shows. */
 export const twTalking = () =>
   !!TW && !!TW.msg && TW.talk?.msg === TW.msg && !TW.guide && !TW.pickWho;
+/**
+ * Your champion stands at the door of place `key`, and talks with whoever keeps it as soon as the
+ * town and they are there (after SEE seconds with nobody there, the place's own box opens).
+ * @param {string} key
+ */
+export function twSee(key) {
+  if (!TW) return;
+  twStop();
+  sqStand(...folkDoor(key));
+  TW.see = { key, left: SEE };
+}
+const SEE = 8;
+function seeNow(/** @type {number} */ dt) {
+  const place = SBP.list.find(p => p.q?.key === TW.see.key);
+  if (!place || (!keeperOf(place.q) && (TW.see.left -= dt) > 0)) return;
+  TW.see = null;
+  // (Not if they have gone off to something else.)
+  if (!TW.sel && !SQ.path.length) sqGo(place);
+}
 /** The conversation's arrow: the next page of what they say, or goodbye after the last. */
 export function twNext() {
   if (twTalking() && !talkNext(TW.talk)) twStop();
@@ -387,8 +414,10 @@ function twLoop(now) {
   TW.last = now;
   const ins = document.getElementById('inside');
   // If drawing fails, 3D is switched off and the Town shows its map (js/town3d.js).
-  if (!UI.busy && (!ins || ins.hidden) && !document.hidden && !turnShown()) {
+  if (!UI.busy && !stageNow() && (!ins || ins.hidden) && !document.hidden && !turnShown()) {
     t3Safe(() => sqFrame(dt));
+    if (TW?.see && SQ.scene && SQ.loaded >= SQ.loading) seeNow(dt);
+    if (SQ.loaded >= SQ.loading) doorstopNow();
     // (Its time starts once it can be read: not while the loading screen lies over it.)
     if (SQ.scene && SQ.loaded >= SQ.loading && TW.note && (TW.note.left -= dt) <= 0) {
       if (TW.msg === TW.note.text) {

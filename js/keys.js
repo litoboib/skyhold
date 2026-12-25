@@ -1,14 +1,15 @@
 // Keyboard play on a computer, and spoken descriptions of the views drawn on a canvas.
 // The town and building interiors: arrow keys or WASD walk your champion, Enter or Space
 // goes to whoever or whatever is nearest, Escape closes its panel. Battles and dungeons: 1-5 pick
-// a champion, the arrow keys move them (or the party's leader), Escape lets go of them.
+// a champion, the arrow keys move them (or the party's leader), Shift dashes, Escape lets go of them.
 import { t } from './text.js';
 import { byId } from './dom.js';
 import { R } from './raid.js';
 import { raidSelect, raidWheelUnit } from './raidcontrol.js';
 import { miniIsOpen, miniToggle } from './minimap.js';
+import { dashNow } from './slidedash.js';
 import { raidOrderMove } from './raidorders.js';
-import { delveLeadPick, delveShown, delveTap } from './delve.js';
+import { asideNext, delveLeadPick, delveShown, delveTap } from './delve.js';
 import { IN, inPanel } from './interior.js';
 import { iBlocked } from './interiorwalk.js';
 import { TW, twNext, twStop, twTalking } from './townwalk.js';
@@ -30,6 +31,9 @@ let keyRaf = 0;
 // The on-screen stick's direction (js/stick.js), or null when no thumb is on it.
 /** @type {number[] | null} */
 let stickDir = null;
+// What the stick wants called if the battle's screen goes away.
+/** @type {(() => void) | undefined} */
+let stickGone;
 
 // Which keyboard-driven view is on screen: 'raid', 'inside', 'square' or ''.
 export function keyScene() {
@@ -39,7 +43,8 @@ export function keyScene() {
     const e = document.getElementById(id);
     return !!(e && e.getClientRects().length);
   };
-  if (shown('journal') || shown('taxdlg')) return '';
+  // (Nor under a window that covers it: the stick would be drawn over the open pack.)
+  if (shown('journal') || shown('taxdlg') || shown('rrecipes')) return '';
   if (R && shown('rcv')) return 'raid';
   if (IN && shown('icv')) return 'inside';
   // The town, Stonebridge (js/square3d.js).
@@ -53,7 +58,8 @@ function keyFree(e) {
   if (tg && /^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)) return false;
   return byId('settings').hidden;
 }
-const keyDir = () => {
+/** The way the player steers now, by the stick or held keys: one long, or null. */
+export const steerDir = () => {
   if (stickDir) return stickDir;
   let dx = 0,
     dy = 0;
@@ -71,7 +77,7 @@ const keyDir = () => {
 // Walking with held keys: each frame your champion heads a short step that way, if it is clear.
 function keyWalk() {
   keyRaf = 0;
-  const dir = keyDir(),
+  const dir = steerDir(),
     sc = keyScene();
   // Stonebridge walks by direction (js/square3d.js), and stands still while it is out of sight.
   SQ.dir = sc === 'square' ? dir : null;
@@ -106,6 +112,7 @@ function keyWalk() {
 // casts or dodges the march waits, touching nothing, and then goes on by itself; whoever leads
 // now is the one who walks. A new order, an ambush or a leader's death ends it: then it takes a
 // new touch or key press.
+const STRIDE = 48; // how far ahead each step of a march is ordered
 const MARCH_EVERY = 0.2; // seconds between a march's steps
 /** @type {{ raid: any, leader: any, orders: any[], dest: any, own: boolean, walked: boolean,
  *   auto: boolean, fought: boolean, last: number, gone?: () => void } | null} */
@@ -144,7 +151,8 @@ function marchTaken(m) {
     (m.walked && m.leader?.dead) ||
     (!!R.mist?.auto && !m.auto) ||
     (R.dest && R.dest !== m.dest && !m.auto) ||
-    R.units.some((u, i) => !u.dead && u.order && u.order !== m.orders[i])
+    // (Gather tells the others what to do, and leaves the leader to the player: js/gather.js.)
+    R.units.some((u, i) => !u.dead && u.order && !u.order.gather && u.order !== m.orders[i])
   );
 }
 function marchStep() {
@@ -154,12 +162,13 @@ function marchStep() {
     endMarch(true);
     return m.gone?.();
   }
-  const dir = keyDir();
+  const dir = steerDir();
   if (!dir) return endMarch(false);
   const shut = !stickDir && !byId('settings').hidden;
   if (shut || !R.ex || R.auto || !R.speed || R.packing || marchTaken(m)) return endMarch(true);
-  if (R.units.some(u => !u.dead && (u.cast || u.dash || u.evadeUntil > R.t))) {
-    // They stand while it lasts.
+  const busy = u => !u.dead && (u.cast || u.dash || u.evadeUntil > R.t);
+  if (busy(R.lead) || (R.units.some(busy) && !asideNext(dir[0] * STRIDE, dir[1] * STRIDE))) {
+    // They stand while it lasts. (Not for a friend's cast that a step aside does not break off.)
     if (m.own) R.dest = null;
     m.own = false;
     m.dest = R.dest;
@@ -183,8 +192,14 @@ function marchStep() {
 export function stickMarch(d, gone) {
   const starting = d && !stickDir;
   stickDir = d;
+  stickGone = gone;
   if (!d) endMarch(true);
   else if (starting) startMarch(gone);
+}
+// After a dash the player steered (js/slidedash.js): the thumb or key still held leads on, even where
+// a fight or an order had ended the march.
+export function marchOn() {
+  if (steerDir()) startMarch(stickDir ? stickGone : undefined);
 }
 function keyRaid(key, repeat) {
   const n = +key;
@@ -199,6 +214,10 @@ function keyRaid(key, repeat) {
   }
   if (key === 'Escape' && R.sel) {
     raidSelect(null);
+    return true;
+  }
+  if (key === 'Shift' && !R.over) {
+    if (!repeat) dashNow();
     return true;
   }
   const d = KEY_DIR[key];
@@ -224,7 +243,7 @@ export function raidNudge(dx, dy) {
     raidOrderMove(s, from.x + dx * 48, from.y + dy * 48);
   } else if (R.ex) {
     if (!R.lead || R.lead.dead) R.lead = delveLeadPick();
-    if (R.lead) delveTap(R.lead.x + dx * 48, R.lead.y + dy * 48);
+    if (R.lead) delveTap(R.lead.x + dx * STRIDE, R.lead.y + dy * STRIDE);
   }
 }
 // The stick moved (d: a direction one long) or let go (null): walking starts or stops as with
@@ -233,7 +252,7 @@ export function raidNudge(dx, dy) {
 export function stickWalk(d) {
   stickDir = d;
   if (d && !keyRaf) keyRaf = requestAnimationFrame(keyWalk);
-  if (d || keyDir()) return;
+  if (d || steerDir()) return;
   if (keyScene() === 'square') SQ.dir = null;
   if (keyScene() === 'inside' && IN.you) IN.you.path = [];
 }
@@ -279,7 +298,7 @@ document.addEventListener('keydown', e => {
 // Letting go of the last arrow stops your champion where they stand.
 document.addEventListener('keyup', e => {
   const key = keyOf(e);
-  if (!keysHeld.delete(key) || keyDir()) return;
+  if (!keysHeld.delete(key) || steerDir()) return;
   if (keyScene() === 'square') SQ.dir = null;
   if (keyScene() === 'inside' && IN.you) IN.you.path = [];
 });

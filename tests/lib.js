@@ -43,13 +43,21 @@ async function newContext(opts) {
     b.app.then(app => app.close()).catch(() => {}); // (which may take a stuck one long)
   }
   if (!b) {
+    // TEST_HINT=full draws letters as a machine that rounds each to whole pixels does (GitHub's
+    // do; this one does not): words come out a little wider there.
+    const hint = process.env.TEST_HINT ? ['--font-render-hinting=' + process.env.TEST_HINT] : [];
     const app = playwright.chromium.launch({
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...hint],
     });
     browsers.push((b = { app, used: true }));
   }
   const app = await b.app,
     ctx = await app.newContext(opts);
+  // How long a tap or a wait may take before it counts as failed. None of them checks how fast the
+  // game is, and a tap waits for several new pictures: right after a town or a battle opens, one
+  // picture alone took 11 seconds on a processor shared by five pages, and a tap up to 29. So a
+  // case needs no limit of its own, and a shorter one fails on GitHub's machines now and then.
+  ctx.setDefaultTimeout(60000);
   ctx.on('close', () => {
     b.rested = rested(app);
     b.used = false;
@@ -58,12 +66,22 @@ async function newContext(opts) {
 }
 // Whether a browser is done with the page just closed. What a 3D town still had to draw could go on
 // for over 30 seconds, and the next case in that browser got no picture at all, so its first tap
-// timed out. So it must first show an empty page; one that cannot within 5 seconds is replaced. (A
+// timed out. So it must first draw a dot in 3D and show an empty page; one that cannot within 6
+// seconds is replaced. (The page alone is no proof: it is shown at once, and the browser stops a
+// moment later, when it clears the old 3D away. The dot has to wait its turn behind all that. A
 // new browser for every case is no answer: preparing the 3D afresh made them a third slower.)
 async function rested(app) {
   const page = app.newPage(),
     drawn = page
-      .then(p => p.screenshot({ timeout: 5000 }))
+      .then(async p => {
+        await p.evaluate(() => {
+          const g = document.createElement('canvas').getContext('webgl');
+          g.clear(g.COLOR_BUFFER_BIT);
+          g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4));
+        });
+        // eslint-disable-next-line skyhold/waits -- one that is late is replaced, and no case fails
+        await p.screenshot({ timeout: 5000 });
+      })
       .then(
         () => true,
         () => false,
@@ -82,7 +100,8 @@ async function closeBrowser() {
 
 // A new phone-sized page with the game loaded and a clean save. `errors` collects page errors
 // and console errors (GPU driver chatter is ignored). opts.init runs before the game loads;
-// opts.seed makes its randomness repeat.
+// opts.seed makes its randomness repeat. opts.query is added to the address, such as
+// '?dev'; TEST_QUERY does it for every case of a run.
 async function open(opts = {}) {
   const ctx = await newContext({
     viewport: opts.viewport || { width: 400, height: 820 },
@@ -132,15 +151,39 @@ async function open(opts = {}) {
   if (level !== 'full') await page.addInitScript(quality.set, level);
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(
-    `http://localhost:${server.address().port}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}`,
+    `http://localhost:${server.address().port}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}${opts.query || process.env.TEST_QUERY || ''}`,
   );
   await started(page);
   page.errors = errors;
   page.done = async () => {
     await coverage.stop(page);
+    await settle(page);
     await ctx.close();
   };
   return page;
+}
+
+// Lets the machine draw what the page has asked for before the page closes. A case that steps the town
+// or a battle by hand asks for hundreds of pictures without a pause; closing the page does not take
+// them back, and the next page of that browser stood still behind them (a reload for over 30 seconds).
+async function settle(page) {
+  const done = page.evaluate(() => void (typeof T3 === 'object' && T3?.ren.getContext().finish()));
+  // (A page that crashed, or was left stuck, has nothing to wait for: rested() looks at its browser.)
+  let late;
+  await Promise.race([done.catch(() => {}), new Promise(r => (late = setTimeout(r, 60000)))]);
+  clearTimeout(late);
+}
+
+// Stops the page's clock (opts.clock): from here on it moves only when the test says so. It can only be
+// stopped at a moment still to come, and a slow machine may take longer than the second it is given to
+// get there: then it is given more.
+async function stopClock(page) {
+  for (let ahead = 1000; ; ahead *= 4)
+    try {
+      return await page.clock.pauseAt(await page.evaluate(ms => Date.now() + ms, ahead));
+    } catch (e) {
+      if (ahead > 60000 || !/to the past/.test(e.message)) throw e;
+    }
 }
 
 // Waits until the game has started (its save is loaded), then a moment for the first frames.
@@ -166,13 +209,12 @@ async function reloadWith(page, raw) {
   await started(page);
 }
 
-// Founds a town with a hero named Aria, then summons n more champions.
+// Founds a town past the opening (foundPlain in js/opening.js; the opening itself is played in
+// tests/opening.test.js) with a hero named Aria, then summons n more champions.
 async function newGame(page, n = 4) {
+  await page.evaluate(() => foundPlain('Aria'));
   // A slow, busy machine can take a while to show the lobby: allow it a full minute.
-  await page.click('text=Town', { timeout: 60000 });
-  await page.waitForTimeout(200);
-  await page.fill('#hname', 'Aria');
-  await page.click('[data-h="go"]', { timeout: 60000 });
+  await page.click('#town', { timeout: 60000 });
   await page.waitForTimeout(200);
   await page.evaluate(n => {
     for (let i = 0; i < n; i++) summonOne();
@@ -180,7 +222,7 @@ async function newGame(page, n = 4) {
 }
 
 // Waits for the 3D renderer to finish loading its art.
-const wait3d = page => page.waitForFunction(() => T3 && T3.ready, null, { timeout: 30000 });
+const wait3d = page => page.waitForFunction(() => T3 && T3.ready);
 
 // Waits for Stonebridge, the town in 3D: built, and its loading screen gone. Until then that
 // screen lies over the town, and a tap lands on it instead of on the town (a slow machine brings
@@ -212,6 +254,19 @@ const camStill = (page, at) =>
       }),
     at.toString(),
     { timeout: 60000 },
+  );
+
+// Waits until the page has made n more pictures, 3D or not. For seeing that something stands still:
+// what moves does so once a picture, and a fixed pause may hold not even one on a slow machine, so
+// that nothing could have moved.
+const frames = (page, n) =>
+  page.evaluate(
+    n =>
+      new Promise(done => {
+        const next = () => (n-- > 0 ? requestAnimationFrame(next) : done(true));
+        next();
+      }),
+    n,
   );
 
 // Waits until the 3D view has drawn n more frames. What a view does as it is drawn (loading its
@@ -260,8 +315,11 @@ module.exports = {
   inStreets,
   camStill,
   drawn,
+  frames,
+  stopClock,
   shows,
   tapsAt,
+  restThumb,
   ok,
   eq,
   noErrors,
@@ -271,10 +329,18 @@ module.exports = {
   Fail,
 };
 
+// Before a sliding thumb lets go, if a tap comes after: it rests where it is. The browser takes a slide
+// that ends without a pause for a flick, and a tap within a few hundredths of a second after it for
+// the finger that stops the flick, with no click. same: sends the last move once more.
+async function restThumb(page, same) {
+  await page.waitForTimeout(300);
+  await same();
+}
+
 // Taps the same spot n times, `every` ms apart. Each tap carries the time it is meant for: a busy
 // machine delivers them further apart than a finger would, and the game goes by the tap's own time.
 // from: the time of the first; it is given back, for more taps that belong to the same double tap.
-async function tapsAt(page, x, y, n, every, from = Date.now()) {
+async function tapsAt(page, x, y, n, every = 0, from = Date.now()) {
   const cdp = await page.context().newCDPSession(page);
   for (let i = 0; i < n; i++) {
     if (i) await page.waitForTimeout(every);

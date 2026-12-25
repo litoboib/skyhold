@@ -6,7 +6,9 @@ import { S, have } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
 import { ROWS, CARTS, TERRACE } from './stonebridge.js';
 import { DRAWN, STAIRS, heightAt } from './stonebridgeground.js';
-import { GFX_VIEWS, T3, gfxLight, paceRest, t3Free } from './town3d.js';
+import { T3 } from './town3d.js';
+import { GFX_VIEWS, gfxLight, paceRest } from './town3dgfx.js';
+import { t3Free } from './town3dfree.js';
 import { homeDetails, streetCargo } from './square3dworks.js';
 import { nightAdd, nightClear } from './square3dnight.js';
 import { placeMatrix, sbPlaces } from './square3dplaces.js';
@@ -30,7 +32,7 @@ import { CROWD, crowds, crowdAdd, obstacles, registerPlace } from './square3dsig
 // Where a town model is downloaded from: the installable app lists its copies (with the
 // champions' models), the game run from source reads them from assets/packs/, the single file
 // has none.
-function townUrl(/** @type {string} */ name) {
+export function townUrl(/** @type {string} */ name) {
   const w = /** @type {{ SKYHOLD_PACKS?: Record<string, string> }} */ (
     /** @type {unknown} */ (window)
   );
@@ -58,7 +60,7 @@ function nextFile() {
 }
 /**
  * One model's file, asked for once. far: how long it may wait for others, as units from your
- * champion (the champions' own models, js/town3d.js, take their place in the same line).
+ * champion (the champions' own models, js/town3dart.js, take their place in the same line).
  * @param {string} name @param {string} url @param {() => number} far
  */
 function artFile(name, url, far) {
@@ -119,7 +121,9 @@ function farFrom(/** @type {string} */ name, /** @type {Record<string, number[][
 /** Fetches the town's models while the player is still on the start screen. */
 export async function townAhead() {
   const byKind = townKinds(),
-    names = [...Object.keys(byKind), ...FIXTURES, ...KEEPERS.map(k => k.model)].filter(townUrl);
+    names = [...Object.keys(byKind), ...FIXTURES, ...KEEPERS.flatMap(k => k.model || [])].filter(
+      townUrl,
+    );
   // (A town that is open already has asked for them all.)
   if (!SQ.scene)
     await Promise.allSettled(
@@ -264,7 +268,7 @@ export function sqBuild() {
   }
   bridgeShapes(scene);
   // A change of graphics quality reaches Stonebridge's sun and scene too (registered here, not
-  // as the file loads: js/town3d.js and this file load each other).
+  // as the file loads: js/town3dart.js and this file load each other).
   if (!GFX_VIEWS.some(v => v.id === 'sq'))
     GFX_VIEWS.push({ id: 'sq', light: () => SQ.sun, scene: () => SQ.scene });
   // The town's places, its building lots and the portal.
@@ -282,13 +286,13 @@ export function sqBuild() {
 function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
   const names = Object.keys(byKind).filter(n => townUrl(n)),
     fixtures = FIXTURES.filter(n => townUrl(n)),
-    keepers = KEEPERS.filter(k => townUrl(k.model) && byKind[k.at]);
+    keepers = KEEPERS.filter(k => k.model && townUrl(k.model) && byKind[k.at]);
   SQ.loading = names.length + keepers.length + fixtures.length;
   SQ.loaded = SQ.near = SQ.nearLoaded = 0;
   if (!SQ.loading) return sqLoadShow();
   const loader = new THREE.GLTFLoader();
   loader.setMeshoptDecoder(THREE.MeshoptDecoder);
-  // Pictures through image elements, as for the champions' models (js/town3d.js).
+  // Pictures through image elements, as for the champions' models (js/town3dart.js).
   loader.register(p => {
     p.textureLoader = new THREE.TextureLoader(p.options.manager);
     return { name: 'skyhold_image_textures' };
@@ -376,7 +380,11 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         nightAdd(o, name);
         placed.push(o);
       }
-      if (CROWD.test(name)) crowdAdd(scene, g.scene, placed);
+      if (CROWD.test(name))
+        // (Its pictures go to the graphics chip now, one model a frame: sent on the first step into a
+        // street, those of every kind of house would hold up the same picture.)
+        for (const { material: paint } of crowdAdd(scene, g.scene, placed))
+          for (const pic of [paint.map, paint.emissiveMap]) if (pic) T3?.ren.initTexture(pic);
       if (name === 'house-b') bridgesHang(scene, g.scene);
       const s = SQ.standIns[name];
       if (s) {
@@ -391,7 +399,8 @@ function sqModels(/** @type {Record<string, number[][]>} */ byKind) {
         if (stairs['stair-grand'] && stairs['stair-small']) SQ.steps.visible = false;
       }
     });
-  for (const k of keepers) fetchIn(k.model, g => sqKeeper(k, g, byKind[k.at][0]));
+  for (const k of keepers)
+    fetchIn(/** @type {string} */ (k.model), g => sqKeeper(k, g, byKind[k.at][0]));
   sqLoadShow(); // (how many it waits for is known only now)
 }
 // The loading screen: shown until every model near your champion has come (or been given up on).

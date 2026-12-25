@@ -5,7 +5,7 @@ import { PLACES } from './stonebridgeplaces.js';
 import { LANES, laneLine, at, SB, ROWS, CARTS, TERRACE } from './stonebridge.js';
 import { edgeLeft } from './stonebridgeground.js';
 import { outline } from './stonebridgespots.js';
-import { t3DrawnTex } from './town3d.js';
+import { t3DrawnTex } from './town3dkit.js';
 import { SQ } from './square3d.js';
 import { squeeze } from './squeeze3d.js';
 

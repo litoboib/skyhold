@@ -7,11 +7,14 @@ import { store } from './platform.js';
 import { S, save } from './core.js';
 import { UI } from './dom.js';
 import { summonOne } from './units.js';
-import { R, maybeDefend, raidFinish } from './raid.js';
+import { R } from './raid.js';
+import { maybeDefend } from './raiddefense.js';
+import { raidFinish } from './raidresults.js';
 import { T3 } from './town3d.js';
 import { draw } from './ui.js';
 import { worldNow } from './clock.js';
 import { townGain } from './money.js';
+import { gatherTrial, howlTrial } from './devhowl.js';
 
 function devPanel() {
   // Each shortcut: a label and what it does. Returns a line saying what happened.
@@ -44,6 +47,8 @@ function devPanel() {
       maybeDefend();
       return 'The dungeon breaks.';
     },
+    'Trial: wolves howl': howlTrial,
+    'Trial: gather': gatherTrial,
   };
   const box = document.createElement('div');
   box.id = 'devp';

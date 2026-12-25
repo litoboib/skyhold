@@ -380,8 +380,11 @@ module.exports = {
     },
   ),
   'in every older save the first bill comes 30 days after the upgrade, and only then': async () => {
+    // (Those from before the tax. A town that knows it keeps its dates and debts: oldtown.test.js.)
+    const older = f =>
+      f.endsWith('.json') && !fs.readFileSync(path.join(SAVES, f), 'utf8').includes('"tax":');
     // (A game each: in the browser the tax question of one would stop the world of the next.)
-    for (const f of fs.readdirSync(SAVES).filter(f => f.endsWith('.json')))
+    for (const f of fs.readdirSync(SAVES).filter(older))
       await withGame({ seed: 'old' }, async game => {
         const r = await game.evaluate(
           ([raw, clock]) => {
@@ -1203,15 +1206,23 @@ module.exports = {
     eq(new Set(ends[0].map(x => !!x[1])).size, 2, 'some paid and some did not');
   },
   'whatever is played, nobody goes unwarned, pays twice, gets away or comes back': async () => {
-    const all = {};
-    for (let i = 1; i <= (MORE || 8); i++)
-      await withGame({ seed: 'any' + i }, async game => {
-        await game.found(3);
-        await game.evaluate(clock);
-        const { wrong, ...did } = await game.evaluate(play, 100);
-        eq(wrong, [], `game ${i} (seed any${i})`);
-        for (const k in did) all[k] = (all[k] || 0) + did[k];
-      });
+    const all = {},
+      // (What happens in a game is chance: a few more of them, until each thing was seen.)
+      enough = () => Object.values(all).every(n => n > 3);
+    let n = 0;
+    const playOn = async () => {
+      while (n < (MORE || 20) || (n < 40 && !enough())) {
+        const i = ++n;
+        await withGame({ seed: 'any' + i }, async game => {
+          await game.found(3);
+          await game.evaluate(clock);
+          const { wrong, ...did } = await game.evaluate(play, 100);
+          eq(wrong, [], `game ${i} (seed any${i})`);
+          for (const k in did) all[k] = (all[k] || 0) + did[k];
+        });
+      }
+    };
+    await Promise.all([playOn(), playOn(), playOn(), playOn()]);
     if (MORE) console.log('   ', JSON.stringify(all));
     for (const k in all) ok(all[k] > 3, `too few: ${k} ${all[k]}`);
   },

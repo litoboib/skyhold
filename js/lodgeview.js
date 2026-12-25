@@ -1,9 +1,11 @@
 // The Budget Inn's screen: who sleeps where and what it costs, the kitchen, upgrades. Rules live in
 // lodge.js.
+import { bowlBind, bowlHtml } from './bowlview.js';
+import { PAY } from './economy.js';
 import { t } from './text.js';
-import { AMEN, MEALS } from './buildings.js';
+import { MEALS } from './buildings.js';
 import { S, allC, have, save } from './core.js';
-import { UI } from './dom.js';
+import { UI, showPick } from './dom.js';
 import { ico } from './unitsview.js';
 import { jLv, lodgeMax } from './town.js';
 import { jobEligible } from './wildgate.js';
@@ -40,6 +42,7 @@ export function lodgeHtml() {
     noBed = allC().filter(c => ['stable', 'evening'].includes(sleeps(c))),
     away = allC().filter(c => elsewhere(c) === 'mist');
   let h = `<div class="sth"><h2 style="margin:0">${t('lodge.title', { lv: L.lv })}</h2><button class="chip" id="lgb">${t('wild.backToTown')}</button></div>`;
+  h += bowlHtml();
   if (UI.lmsg) h += `<div class="dt" style="margin:0 0 8px">${UI.lmsg}</div>`;
   h += `<div class="lgs"><div><b>◆ ${INN.night}</b><small>${t('lodge.night')}</small></div><div><b>${L.rooms.filter(Boolean).length}/${L.rooms.length}</b><small>${t('lodge.filled')}</small></div><div><b>${fedN}/${eaters}</b><small>${t('lodge.fed')}</small></div></div><p class="syp">${t('lodge.intro', { hour: INN.opens - 12 })}</p>`;
   for (let w = 0; w < L.lv; w++)
@@ -53,9 +56,9 @@ export function lodgeHtml() {
       })
       .join('')}</div>`;
   if (noBed.length)
-    h += `<h2>${t('lodge.noBed')}</h2><div class="party">${noBed.map(c => sleeper(c, homeTxt(c))).join('')}</div><p class="syp">${t('lodge.stableNote')}</p>`;
+    h += `<h2>${t('lodge.noBed')}</h2><div class="party">${noBed.map(c => sleeper(c, homeTxt(c))).join('')}</div><p class="syp">${t('lodge.stableNote', { wage: PAY.day })}</p>`;
   if (away.length) h += `<p class="syp">${t('trip.away')}: ${away.map(c => c.name).join(', ')}</p>`;
-  h += `<p class="syp">${t('lodge.pantry', { food: Math.floor(S.res.food || 0), menu: MEALS[L.lv - 1] })}${L.hp <= 0 ? ' ' + t('bld.lodge.wrecked') : L.fedOK === false ? ' <b>' + t('lodge.hungry') + '</b>' : ''}<br>${t('lodge.amen', { list: AMEN.slice(0, L.lv).join(', ') })}</p>`;
+  h += `<p class="syp">${t('lodge.pantry', { food: Math.floor(S.res.food || 0), menu: MEALS[L.lv - 1] })}${L.hp <= 0 ? ' ' + t('bld.lodge.wrecked') : L.fedOK === false ? ' <b>' + t('lodge.hungry') + '</b>' : ''}<br>${t('lodge.fedMood', { n: INN.mood.fed + INN.mood.level * L.lv })}</p>`;
   h +=
     `<h2>${t('lodge.kitchen')}</h2><p class="syp">${t('lodge.kitchenNote')}</p><div class="party">` +
     Array.from({ length: L.lv }, (_, i) => {
@@ -71,7 +74,7 @@ export function lodgeHtml() {
       h += `<div class="dt">${t('lodge.cooking', { name: n, meal: MEALS[L.lv - 1].toLowerCase() })}<button class="cta" data-la="fire">${t('lodge.relieve')}</button></div>`;
     else {
       const el = jobEligible();
-      h += `<div class="dt"><b>${t('lodge.chooseChef')}</b>${waitNote(waiting('kitchen').find(p => 'c' + p.i === UI.lsel))}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-hc="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('lodge.chefMoves')} ${t('work.anyone')}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
+      h += `<div class="dt"><b>${t('lodge.chooseChef')}</b>${waitNote(waiting('kitchen').find(p => 'c' + p.i === UI.lsel))}${el.length ? `<div class="party" style="margin-top:6px">${el.map(c => `<button class="ch" data-hc="${c.name}"><div class="ic">${ico(c)}</div><b>${c.name}</b><div class="st">${'★'.repeat(c.star)}</div>${pickNote(c)}</button>`).join('')}</div><p class="syp">${t('lodge.chefMoves')} ${t('work.anyone', { wage: PAY.day })}</p>` : `<p class="syp">${t('work.noneFree')}</p>`}</div>`;
     }
   }
   return h + lodgeUp();
@@ -83,6 +86,7 @@ export function bindLodge(el) {
       save();
       draw();
     };
+  bowlBind(el, draw);
   el.querySelector('#lgb').onclick = () => {
     UI.tab = 'town';
     UI.lsel = null;
@@ -96,6 +100,7 @@ export function bindLodge(el) {
         UI.lsel = UI.lsel === k ? null : k;
         UI.lmsg = '';
         draw();
+        if (UI.lsel) showPick(el);
       }),
   );
   el.querySelectorAll('[data-hc]').forEach(
@@ -154,5 +159,5 @@ export function lodgeUp() {
   const n = L.lv + 1,
     need = lodgeTrips(n),
     home = Math.min(S.tripsHome || 0, need);
-  return `<div class="hcard"><h3>${t('bld.upgrade', { lv: n })}</h3><p class="pd">${t('lodge.upNote', { n, amen: AMEN[n - 1].toLowerCase(), meal: MEALS[n - 1].toLowerCase() })}</p><div class="mh">${t('lodge.needs')}</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${home >= need ? 'ok' : ''}"><i style="width:${(100 * home) / need}%"></i><em>${t('lodge.trips', { have: home, need })}</em></span></div>${matsHtml(lodgeCost(n)).replace(`<div class="mh">${t('mats.need')}</div>`, '')}${L.hp < lodgeMax(L) ? `<p class="pn">${t('bld.repairFirst')}</p>` : ''}<button class="pb" data-la="up" ${lodgeReady() && !UI.busy ? '' : 'disabled'}>${t('lodge.upgrade')}</button></div>`;
+  return `<div class="hcard"><h3>${t('bld.upgrade', { lv: n })}</h3><p class="pd">${t('lodge.upNote', { n, beds: INN.beds, meal: MEALS[n - 1].toLowerCase(), mood: INN.mood.fed + INN.mood.level * n })}</p><div class="mh">${t('lodge.needs')}</div><div class="mr"><span class="mi" aria-hidden="true">🌀</span><span class="mb ${home >= need ? 'ok' : ''}"><i style="width:${(100 * home) / need}%"></i><em>${t('lodge.trips', { have: home, need })}</em></span></div>${matsHtml(lodgeCost(n)).replace(`<div class="mh">${t('mats.need')}</div>`, '')}${L.hp < lodgeMax(L) ? `<p class="pn">${t('bld.repairFirst')}</p>` : ''}<button class="pb" data-la="up" ${lodgeReady() && !UI.busy ? '' : 'disabled'}>${t('lodge.upgrade')}</button></div>`;
 }

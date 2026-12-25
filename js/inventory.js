@@ -10,13 +10,15 @@ import {
   CONSUMABLE,
   ENCHANT,
   GEAR,
+  GEAR_REGEN,
   GRADE,
+  POTION,
   QUALITY,
   STARTER_P,
   WIELD,
   WIELD_DEFAULT,
 } from './gear.js';
-import { S, have, pick, rand, rnd } from './core.js';
+import { S, have, rand, rnd } from './core.js';
 
 function pickW(tab, f, ok = _ => true) {
   const ks = Object.keys(tab).filter(k => tab[k][f] > 0 && ok(tab[k])),
@@ -44,7 +46,7 @@ export function newItem(L) {
   if (g !== 'common') it.g = g;
   return it;
 }
-// Consumables (CONSUMABLE in data.js) sit in bag slots as stacks: { k, q }.
+// Consumables (CONSUMABLE in gear.js) sit in bag slots as stacks: { k, q }.
 export const isCon = it => !!(it && CONSUMABLE[it.k]);
 export const gearOf = k => GEAR[k] || GEAR.chest;
 export const gradeOf = it => GRADE[(it && it.g) || 'common'] || GRADE.common;
@@ -76,7 +78,12 @@ export function itemStats(it) {
   return q;
 }
 // An item's stats as text: "+12 health · +2 defense".
-const STATN = { atk: 'attack', hp: 'health', def: 'defense' };
+const STATN = {
+  atk: 'attack',
+  hp: 'health',
+  def: 'defense',
+  regen: t('inv.regen', { s: GEAR_REGEN.every }),
+};
 export const statTxt = it =>
   Object.entries(itemStats(it))
     .filter(([, v]) => v)
@@ -90,15 +97,9 @@ export function runeTxt(it) {
   return (
     ELS[it.r].e +
     ' ' +
-    ELS[it.r].n +
-    ' rune: ' +
-    v +
-    R.d +
+    t('inv.rune', { el: ELS[it.r].n, does: v + R.d }) +
     (isWeapon(it.k)
-      ? ', +' +
-        Math.round(ENCHANT.weak * 100) +
-        '% damage to monsters weak to ' +
-        ELS[it.r].n.toLowerCase()
+      ? t('inv.runeWeak', { n: Math.round(ENCHANT.weak * 100), el: ELS[it.r].n.toLowerCase() })
       : '')
   );
 }
@@ -118,11 +119,11 @@ export function runeFx(c) {
 }
 export const itemName = it => (isCon(it) ? CONSUMABLE[it.k].n : it.n);
 export function newConsumable() {
-  return { k: pick(Object.keys(CONSUMABLE)), q: 1 };
+  return { k: pickW(CONSUMABLE, 'find'), q: 1 };
 }
 // Adds up to n of consumable k to c's bag, filling stacks first. Returns how many fit.
 /** @param {Champion} c */
-function bagAdd(c, k, n) {
+export function bagAdd(c, k, n) {
   ensureInv(c);
   let left = n;
   c.inv.forEach(it => {
@@ -143,8 +144,13 @@ function bagAdd(c, k, n) {
 }
 export const bagCount = (c, k) =>
   (c.inv || []).reduce((a, it) => a + (it && it.k === k ? it.q : 0), 0);
-// Puts an item in the stash; consumables join a stack of the same kind.
+// Puts an item in the stash; consumables join a stack of the same kind. Potions go to the town's
+// own store instead, with those the Apothecary brews (S.res, by kind).
 export function stashAdd(it) {
+  if (POTION[it.k]) {
+    S.res[it.k] = (S.res[it.k] || 0) + (it.q ?? 1);
+    return;
+  }
   S.stash = S.stash || [];
   const same = isCon(it) && S.stash.find(x => x.k === it.k);
   if (same) same.q += it.q;
@@ -199,7 +205,7 @@ function starterWeapon(c) {
     B = BASES[w],
     k = B ? B.k : w;
   if (GEAR[k] && canUse(c, k)) {
-    c.eq.main = { k, p: STARTER_P, n: 'Worn ' + (B ? B.n : GEAR[k].n) };
+    c.eq.main = { k, p: STARTER_P, n: t('inv.starter', { item: B ? B.n : GEAR[k].n }) };
     if (B) c.eq.main.b = w;
   }
 }
@@ -245,13 +251,16 @@ const dual = c => !!wieldOf(c).dual;
 export const two = it => !!it && gearOf(it.k).hands === 2;
 /** @param {Champion} c */
 export function eqBonus(c) {
-  const q = { hp: 0, atk: 0, def: 0 },
+  const q = { hp: 0, atk: 0, def: 0, regen: 0 },
     eq = c.eq || {};
   for (const s in eq) {
     const it = eq[s];
     if (!it) continue;
     const add = itemStats(it);
-    for (const t in add) q[t] = (q[t] || 0) + add[t];
+    // (Regeneration does not add up: only the strongest piece works, GEAR_REGEN in js/gear.js.)
+    const { regen = 0, ...more } = add;
+    q.regen = Math.max(q.regen, regen);
+    for (const t in more) q[t] = (q[t] || 0) + more[t];
   }
   for (const s in eq) {
     const it = eq[s],
@@ -259,6 +268,16 @@ export function eqBonus(c) {
     if (R && R.per) q[R.stat] += Math.ceil(it.p * R.per);
   }
   return q;
+}
+// The piece that equipping `it` would send to the bag, or null (equip() puts it in the first free
+// slot, else the first).
+/** @param {Champion} c @param {any} it */
+export function wornFor(c, it) {
+  if (!it || isCon(it) || useWhy(c, it)) return null;
+  const eq = c.eq || {},
+    G = gearOf(it.k),
+    cand = G.off && dual(c) ? [...G.slots, 'off'] : G.slots;
+  return two(it) || cand.every(s => eq[s]) ? eq[two(it) ? 'main' : cand[0]] || null : null;
 }
 /** @param {Champion} c */
 export function equip(c, idx) {
@@ -295,11 +314,12 @@ export function unequip(c, s) {
   delete c.eq[s];
   return '';
 }
-// ---------- Moving gear and potions (each returns what to tell the player, or '') ----------
-// Puts bag slot i's item in the stash.
+// ---------- Moving gear (each returns what to tell the player, or '') ----------
+// Puts bag slot i's item in the stash. (An empty slot has none.)
 /** @param {Champion} c @param {number} i */
 export function toStash(c, i) {
   have(c.inv);
+  if (!c.inv[i]) return '';
   stashAdd(c.inv[i]);
   c.inv[i] = null;
   return '';
@@ -319,34 +339,4 @@ export function fromStash(c, i) {
   if (f < 0) return t('inv.full');
   c.inv[f] = S.stash.splice(i, 1)[0];
   return '';
-}
-// The most town potions c's bag has room for now.
-/** @param {Champion} c */
-export function potionsMost(c) {
-  ensureInv(c);
-  const room = (c.inv || []).reduce(
-    (a, it) => a + (!it ? BAG.stack : it.k === 'potion' ? Math.max(0, BAG.stack - (it.q ?? 0)) : 0),
-    0,
-  );
-  return Math.min(Math.floor(S.res.potion || 0), room);
-}
-// Packs n town potions into c's bag: all of them, or none.
-/** @param {Champion} c */
-export function packPotion(c, n = 1) {
-  if (!(n >= 1 && S.res.potion >= n)) return t('inv.noPotion');
-  if (potionsMost(c) < n) return t('inv.full');
-  S.res.potion -= bagAdd(c, 'potion', n);
-  return '';
-}
-// Returns one potion from bag slot i to the town; true while some are left in that slot.
-/** @param {Champion} c @param {number} i */
-export function returnPotion(c, i) {
-  have(c.inv);
-  const it = c.inv[i];
-  have(it);
-  it.q = (it.q ?? 0) - 1;
-  S.res.potion = (S.res.potion || 0) + 1;
-  if (it.q > 0) return true;
-  c.inv[i] = null;
-  return false;
 }

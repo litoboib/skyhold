@@ -37,18 +37,16 @@ export const RAID = {
   calm: 8,
   calmReach: 30,
   hpRest: 0.03,
-  // Mana skills: tank Taunt, melee Cleave, ranged Volley/Blast, enhancer Rally, sabotager Hex.
-  skill: {
-    tank: { mp: 30, cd: 8 },
-    melee: { mp: 30, cd: 6 },
-    ranged: { mp: 40, cd: 10 },
-    healer: { mp: 999, cd: 99 },
-  },
+  skill: { tank: { mp: 30, cd: 8 } }, // the tank's Taunt (the others' skills: js/skills.js)
   tauntR: 200, // taunt radius
+  // Enhancers and sabotagers who act by themselves keep their mana for a fight with this many
+  // monsters awake, or a captain or a boss.
+  real: 3,
   wheel: 4, // abilities on the battle's button wheel (the rest go in a row beside it)
   hitReach: 400, // the attack button goes for a monster this near
   wallAt: 0.4, // tanks raise Shield Wall below this share of health...
-  wallTime: 5, // ...taking half damage for this long
+  wallTakes: 0.5, // ...taking this share of the damage...
+  wallTime: 5, // ...for this long
   wallCd: 20,
   // Tank's Sweeping Slash, aimed by hand: a half circle in front of them, hitting and drawing
   // every monster inside (the tank's own fighting does not use it).
@@ -63,21 +61,39 @@ export const RAID = {
   returnAt: 0.7, // ...and rejoin the fight above this
   healerBack: 150, // how far behind the tank healers and ranged stay
   rangedBack: 120,
+  // In a party without a tank, a healer or shooter who comes first stops backing away once they are
+  // that far from the nearest monster. Off until the owner decides: docs/proposals/MIST_DANGER.md.
+  firstStands: false,
   kiteAt: 70, // healers and ranged step away from goblins closer than this
   shootRange: 230,
+  // A critical blow: how often one lands (assassins this much more often), and how many times as hard
+  // (theirs; under an enhancer's Edge this much more on top). A monster's ordinary hits have their own.
+  crit: { chance: 0.1, assassin: 0.25, blow: 1.5, deep: 2.2, edge: 0.5, foe: 0.2, foeBlow: 2 },
+  // Two friends (or anyone and a tank) striking one monster `within` seconds: the second hits `blow`
+  // times as hard, once `every` so many seconds. friends: how close they must be.
+  combo: { within: 0.8, blow: 1.25, every: 5, friends: 30 },
+  // A good friend within r may step into a blow that would kill: this often, for this share of it.
+  save: { friends: 60, r: 150, chance: 0.35, takes: 0.6 },
+  splash: { r: 45, pow: 0.4 }, // what a mage's ordinary bolt does to those beside its mark
+  hand: 34, // how far a skill struck hand to hand reaches
+  leap: 90, // how far a spell jumps from one monster to the next (type `chain`)
+  // The necromancer's dead: `most` at once, with these shares of the monster's health and of the
+  // necromancer's attack. A kill gets up by itself this often. One further off than `stray` crumbles
+  // for the next.
+  risen: { most: 3, hp: 0.6, atk: 0.35, chance: 0.3, stray: 600 },
   healRange: 280, // reach of any heal without its own range
-  healMp: 18,
   healBase: 20, // heal = healBase + healer attack x healAtk
   healAtk: 4,
   // A healer's own spells wait until an ally is this hurt (share of health left), so mana goes
-  // where it matters: group when 3 allies are under `group`, a quick heal at once under
+  // where it matters: group when 2 allies are under `group` (3 with more than 3 champions there,
+  // as in a town's defense), a quick heal at once under
   // `urgent`, a long cast under `cast`, heal over time under `hot`, otherwise a quick heal
   // under `instant`.
   healAt: { group: 0.75, urgent: 0.35, cast: 0.6, hot: 0.75, instant: 0.5 },
   dragMin: 10, // a finger moving this many pixels is not a tap
   holdMs: 450, // holding a finger this long on a monster shows its card (js/moninfo.js)
   // Ranged shots and spells can miss: one hits with the champion's accuracy (acc, archers + accArcher,
-  // Focus + SUPPORT.FocusAcc) minus the monster's agility (agi in js/monsters.js), in percent,
+  // an enhancer's Focus makes every one hit) minus the monster's agility (agi in js/monsters.js), in percent,
   // never below hitMin. Melee blows always land.
   acc: 90,
   accArcher: 10,
@@ -86,26 +102,101 @@ export const RAID = {
   // those beside it really reach each other (wider(), js/raidfight.js) it strikes far more often:
   // at a quarter, a 1★ party wins and loses as many on level 1 as it did before (1,000 battles).
   bossBlow: 0.25,
-  // How the party walks behind its leader out of combat (js/follow.js). Distances are in level
-  // units, times in seconds. A pair [least, more] differs a little from champion to champion.
+  // The red circle under a captain's or a boss's heavy blow: it fills for `time` seconds, then hits
+  // the one it was meant for with `blow` times the attack (about 2.5 ordinary blows: one of those in
+  // five hits double) and anyone beside them with `beside`. Champions the player does not lead step
+  // out by themselves, once they have seen it: after `late` seconds, [least, up to this much more].
+  // It is `r` wide, a boss's `boss`.
+  circle: { time: 1.25, blow: 3, beside: 1, late: [0.4, 0.65], r: 29, boss: 40 },
+  // Breaking a cast (js/raidcasts.js): a skill marked `breaks` that lands before the bar over a
+  // monster's head is full ends it. Champions who act by themselves see it `breakLate` seconds late.
+  breakLate: 1,
+  // Every tank's Shield Bash: pow x attack to one monster within r, which is dazed for `daze`
+  // seconds (never a boss). With only a casting monster further off, up to `seek`, they run to it.
+  bash: { mp: 20, cd: 8, pow: 1.2, daze: 1.5, r: 70, seek: 220 },
+  // The goblin shaman's chant: `time` seconds, then all awake goblins within r of it hit `more`
+  // harder for `lasts` seconds. The first comes `first` seconds after waking, the next `every` later.
+  chant: { time: 3, first: 1, every: 14, r: 200, more: 0.3, lasts: 8 },
+  // The powder goblin: with a champion within `from`, it lights its fuse and runs at them, `haste`
+  // times as fast, for `run` seconds; then it stands on a red circle (r) until it bursts, `circle.time`
+  // later. blow: times its attack; own: what goblins in it lose, as a share of a plain one's health.
+  fuse: { from: 220, run: 1.75, haste: 1.5, r: 42, blow: 3, own: 0.45 },
+  // How the party walks with its leader out of combat (js/follow.js). Distances are in level
+  // units, times in seconds. A pair [least, more] differs a little from champion to champion
+  // (js/manner.js). Nobody is held in a formation: the one the player chose says who walks in front
+  // and who behind, and which side each of them likes.
   follow: {
-    react: [0.05, 0.2], // a champion sets off this long after the leader has...
-    ease: [0.24, 0.12], // ...slows down over this long as they reach their place...
+    react: [0.08, 0.2], // a champion sets off this long after the leader has...
+    ease: [0.36, 0.3], // ...trails this long behind where they mean to be, so nobody is rigid...
     near: [3, 4], // ...and stands still once this close to it
     accel: 320, // speed gained or lost each second
     least: 22, // nobody creeps along slower than this
-    loose: { walk: 20, rest: 34 }, // out of place by less than this, they do not bother to move
-    settle: 0.9, // this long after the leader stops, everyone finds their place in the formation
-    hurry: { from: 32, full: 100, more: 0.3 }, // left behind: up to this much faster than usual
+    loose: { walk: 20 }, // a leader who moved less than this is not worth a step
+    // The leader stops: each walks on for `halt` and then slows (at this share of accel), coming to
+    // rest wherever that leaves them; sooner when that close behind someone.
+    halt: [0.05, 0.4],
+    brake: [0.55, 0.45],
+    short: 34,
+    on: 0.85, // those behind walk on only while further back than this share of their distance
+    // Standing, they stay where they are. They move only when further than `far` beyond their own
+    // distance from the leader, less than `depth` of their distance behind them (or in front, for
+    // those who walk in front), by `keep`, or too close to someone; then after `react` (shove: when too
+    // close), at `pace` of their speed: a stroll, not a race.
+    rest: { far: 70, depth: 0.5, keep: 14, react: [0.7, 1.1], shove: [0.25, 0.35], pace: 0.7 },
+    hurry: { from: 36, full: 100, more: 0.3 }, // left behind: up to this much faster than usual
     file: 34, // in a narrow passage they walk one behind another, this far apart
     space: 26, // walking, they lean away from anyone closer than this
+    body: 16, // ...and never step closer to anyone nearer than this
     pass: 28, // how far to the side they step to let the leader by...
     wayAhead: 52, // ...when standing this close in front of a leader who is coming their way
-    sway: 5, // nobody keeps to a line exactly: how far they wander to each side of theirs
+    dodge: 3, // ...gathering speed this many times faster than usual
+    wait: 150, // in front of a leader who comes their way, but not in it: they wait this near
+    sway: 5, // nobody keeps to a line exactly: how far they wander to each side of theirs...
+    drift: 7, // ...and ahead of or behind their place
+    // Sides. Each keeps to the side of the leader's way they are on (they change over when the
+    // leader's turn has left them `keep` on the other), two of one row on one side walk `stagger`
+    // one behind the other, and after `own` seconds straight ahead they move back to the side the
+    // formation gives them, `shift` a second.
+    keep: 12,
+    stagger: 24,
+    own: 2.5,
+    shift: 18,
+    bend: 0.35, // the leader turning more than this (radians) is not walking straight ahead
     swing: 4, // how fast those walking in front come round when the leader turns (radians a second)
     trail: 9, // the leader's steps are remembered this far apart...
     steps: 24, // ...and this many of them
-    back: 35, // the formation looks the way the leader went over this last stretch
+    back: 35, // which way the party looks: the way the leader went over this last stretch
+  },
+  // The aggro bar the tank reads (js/aggro.js). A monster still on the tank is slipping once the
+  // next champion's bar is `slip` full; such a one counts `slipFar` further off than one already
+  // lost. A lost monster counts by how far it is from hitting its mark, plus `run` of the tank's own
+  // way to it; less when its mark is the healer, the champion the player leads, or badly hurt. The
+  // tank changes its mind only for one that needs it `keep` more.
+  aggro: { slip: 0.8, slipFar: 60, run: 0.35, healer: 30, led: 20, hurt: 40, keep: 25 },
+  // How champions stand and move in a fight (js/fightstand.js). Distances in level units, times in
+  // seconds, angles in radians.
+  stand: {
+    react: [0.12, 0.25], // a champion takes this long to notice that a fight has begun ([least, more])
+    lull: 1.5, // ...again after this long without one
+    // Hand to hand: two on one monster stand `arc` apart round it (counting those within `ring` of
+    // their reach); one closer than `apart` to a friend moves round, at `shuffle` of their speed.
+    arc: 1,
+    ring: 30,
+    apart: 20,
+    shuffle: 0.6,
+    leash: 1, // one who holds their ground stops this far short of the end of their leash
+    // Shooters, casters and healers. Pressed (a monster within kiteAt) they give ground, `flee` at a
+    // time, until it is `clear` further off: `run` times their speed while it is within kiteAt.
+    // They go away from every monster within `sense`, and `home` as much toward their own side.
+    sense: 110,
+    home: 0.5,
+    flee: 60,
+    clear: 20,
+    run: 1.15,
+    // They keep their spot until it is `slack` from where the party's shape would have them, and
+    // then walk until within `near` of that.
+    slack: 45,
+    near: 8,
   },
   aggroR: 130, // a monster notices the party this close (with a clear line to them)
   // Monsters stand in packs spread over their room: each pack a random size from packMin to
@@ -149,8 +240,9 @@ export const TRIP = {
   // A normal trip brings home about 20 herbs and 10 ore (they weigh half as much: js/pack.js).
   finds: { herbs: 1, ore: 0.5 },
   // Crystals: the chance that a monster carries any, and then 1 to 4 times `each`, by how deep its
-  // camp lies. A zone's boss always carries `boss`. A first trip of three brings about 3,750 home.
-  crystals: { chance: 0.14, each: 25, boss: 300 },
+  // camp lies. A zone's boss always carries `boss`. A first trip of three brings about 3,750 home,
+  // and a fifth more if the player answers when they find something (js/findkinds.js).
+  crystals: { chance: 0.135, each: 25, boss: 300 },
   // The notice board (js/contracts.js): what each kind of job pays when it is done, `scout` more
   // for each rescued scout (the first two), and `part` when the party took the easy way out.
   jobs: { rescue: 100, hunt: 150, relic: 125, trade: 100, defend: 175 },
@@ -158,6 +250,10 @@ export const TRIP = {
   part: 25,
   // Landing just outside the town's wall: how far from it, and how far from the nearest camp.
   land: { wall: 60, side: 70, camp: 250 },
+  // How much of a boss's walk in front of its lair it does: 1 the whole round, 600 long and right
+  // through the camps of zones 3 and 4; 0.5 half as far; 0 it waits at its lair. The owner's choice
+  // (docs/proposals/MONSTERS_NEXT.md has what each would change).
+  round: 1,
   step: 0.05, // seconds of battle in one step while the player is elsewhere
   burst: 1500, // the most steps in one go, so catching up never freezes the game
   save: { calm: 30, fight: 2 }, // seconds between the trip's own saves
@@ -235,6 +331,9 @@ export const DELVE = {
   dark: [1, 0.62], // dungeon darkness: never seen, seen before
   townDark: [0.72, 0.22], // the goblin-held town (level 1) is only hazy where unexplored
   leash: 110, // a holding champion fights no further than this from their spot
+  // In a fight, a leader's step to a spot no further than this (out of a red circle, say) is theirs
+  // alone: the others fight on. Further, and everyone marches along.
+  aside: 95,
   door: 40, // a champion this close opens a door
   reach: 32, // a champion this close opens a chest
 };

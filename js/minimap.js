@@ -9,6 +9,7 @@ import { R, RCOL } from './raid.js';
 import { delveVis } from './delve.js';
 import { raidToast } from './raidfight.js';
 import { hunted } from './tripgear.js';
+import { farNow, farTap } from './findsview.js';
 
 const MAP = {
   span: 900, // how much of the level stands from top to bottom of the map when it opens...
@@ -34,7 +35,7 @@ const fingers = new Map();
 
 // Whether the button shows: only while exploring (the party goes where you send it), and not once
 // it is over (the map would lie on the report).
-export const miniOn = () => !!(R && R.ex && !R.auto && R.fog && !R.over);
+export const miniOn = () => !!(R && R.ex && !R.auto && R.fog && !R.map.lit && !R.over);
 export const miniIsOpen = () => !byId('rmini').hidden;
 
 /** @param {boolean} [open] */
@@ -47,7 +48,13 @@ export function miniToggle(open) {
   V.sc = 0;
   V.follow = true;
   V.fight = hunted(R);
+  farDraw();
   miniDraw();
+}
+
+// On a trip into the Mist: how far out the party goes (js/findsview.js).
+function farDraw() {
+  byId('rmfar').innerHTML = R.mist && !R.mist.short ? farNow(R) : '';
 }
 
 // ---------- the paper and the ground ----------
@@ -316,13 +323,16 @@ export function miniHtml() {
   return `<button class="rmapb" id="rmapb" hidden aria-label="${t('raid.minimap')}" title="${t('raid.minimap')}">🗺️</button>`;
 }
 export function miniSheet() {
-  return `<section class="rmini" id="rmini" hidden aria-label="${t('raid.minimap')}"><canvas id="rmcv" role="img" aria-label="${t('raid.minimapOpen')}"></canvas><h3 id="rmapt"></h3><button class="dx" id="rmapx" aria-label="${t('raid.mapClose')}">✕</button><div class="rmapz"><button data-mz="in" aria-label="${t('raid.mapIn')}">+</button><button data-mz="out" aria-label="${t('raid.mapOut')}">−</button><button data-mz="me" aria-label="${t('raid.mapParty')}">⌖</button></div></section>`;
+  return `<section class="rmini" id="rmini" hidden aria-label="${t('raid.minimap')}"><canvas id="rmcv" role="img" aria-label="${t('raid.minimapOpen')}"></canvas><h3 id="rmapt"></h3><button class="dx" id="rmapx" aria-label="${t('raid.mapClose')}">✕</button><div class="rmapz"><button data-mz="in" aria-label="${t('raid.mapIn')}">+</button><button data-mz="out" aria-label="${t('raid.mapOut')}">−</button><button data-mz="me" aria-label="${t('raid.mapParty')}">⌖</button></div><div id="rmfar"></div></section>`;
 }
 /** @param {HTMLElement} root */
 export function miniBind(root) {
   const cv = qs(root, '#rmcv');
   qs(root, '#rmapb').onclick = () => miniToggle();
   qs(root, '#rmapx').onclick = () => miniToggle(false);
+  qs(root, '#rmfar').onclick = e => {
+    if (farTap(e)) farDraw();
+  };
   qs(root, '.rmapz').onclick = e => {
     const b = /** @type {Element} */ (e.target).closest('button');
     if (!b || !R) return;

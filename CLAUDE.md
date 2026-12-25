@@ -26,10 +26,15 @@ with no home and stay at an inn (details to design with the owner).
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
   without attacking, casting a spell, being hit, being a monster's target or standing within an
   awake monster's attack range. In combat, health
-  comes back only from a healer's spells (including heal-over-time spells) or potions, and mana
+  comes back only from a healer's spells (including heal-over-time spells), potions, and what a
+  champion's own class skill or worn gear gives (all in the data tables: `TANK_SKILLS` and type
+  `leech` in skills.js, `regen` in gear.js; js/selfheal.js), nothing else (24 December 2026: a party
+  can venture without a healer). A healer must stay worth more than all of these. Mana comes back
   only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.
+- **No retreat (25 December 2026).** A dungeon battle and a town's defense have no Retreat or Fall
+  back button: the party wins or falls (Leave comes with the win).
 - **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
   clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
   defense (STARTER_CLOTHES in gear.js).
@@ -49,13 +54,17 @@ with no home and stay at an inn (details to design with the owner).
   load order and exposes each export on `window` (read-only) for tests and the console.
 - `vendor/three.min.js` (only the parts of three.js used; rebuild with `scripts/vendor3d.js`)
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
+- **How the menus look (the owner's choice, 25 December 2026: iron and gold, with our own drawn
+  pictures in place of emoji):** `css/looks/*.css`, loaded last, over the screens' own sheets. A new
+  emoji in the wording needs a drawing in `js/pictoart.js` and a line in `js/pictomap.js` (a test names those without one).
 - Game data tables: `monsters.js`, `gear.js`, `buildings.js`, `ingredients.js`, `skills.js`.
-- All player-facing wording belongs in `js/text.js` (`t('key', {parts})`).
+- All player-facing wording belongs in `js/text.js` (`t('key', {parts})`); lint stops at a sentence elsewhere.
 - **Layers (docs/PORTING.md, for a future move to Godot or Unity):** data and rules files
   (`scripts/layers.js`) never touch the page, sound or 3D. They tell screens what happened with
   signals (`emit()` in `js/hooks.js`), reach the device only through `js/platform.js`, and do not
   read `UI` or build HTML. `npm run lint` enforces it; `todo` in layers.js is empty and must
-  stay empty. Screen state and page helpers (`UI`, `byId`, `qs`, `ctx2d`) are in
+  stay empty. **No file of `js/` that is not a table grows past 600 lines** (`scripts/sizes.js`, also in
+  lint; the systems and how the ten longer files are to be cut: `docs/MODULES.md`). Screen state and page helpers (`UI`, `byId`, `qs`, `ctx2d`) are in
   `js/dom.js`; settings (`SET`) in `js/settings.js`.
 - `S` (core.js) is the save (shape in `types/save.d.ts`; add new fields there): change it with
   `setS()`. Screen state lives in the `UI` object (dom.js).
@@ -86,6 +95,8 @@ npm test             # all tests: the rules, then the browser (minutes); npm tes
 npm run test:dist    # build dist/skyhold.html and test that
 npm run lint && npm run types && npm run format:check   # types: a value that may be missing must be checked first
 npm run balance      # seeded level 1 balance report; --save to update scripts/balance.json
+npm run trips        # whole trips into the Mist by the rules alone: who comes home, with what
+npm run balance:mist # seeded report of single fights in the Mist; --save to update scripts/balancemist.json
 npm run soak         # the game plays itself for 120 days (fighting level 1), checking nothing impossible happens
 npm run coverage     # which lines no test runs (coverage/index.html)
 npm run art -- <dir> # rebuild all 3D art from the unzipped Quaternius packs (README: 3D art)
@@ -112,7 +123,8 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - Tests: a new file that judges the 3D picture goes in `FULL` in `tests/quality.js` (others draw at Low
   or, in `FLAT`, not at all).
 - Tests: every case opens its own page or game; never rely on another case. Use `started(page)` and
-  `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
+  `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses. Give a wait or a tap no time limit
+  of its own: the usual one is a minute, and `npm run lint` stops at a shorter one (`scripts/waitrule.js`).
 - Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.
 - Picture baselines (`tests/pictures/`): only update them (`npm run pictures`) for an intended
   look change.

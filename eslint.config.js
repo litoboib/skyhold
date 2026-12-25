@@ -74,6 +74,29 @@ module.exports = [
       ],
     },
   },
+  // What a player reads is in js/text.js (scripts/wordrule.js), or a name or a description in one of
+  // the tables of data (in Stonebridge's files: what its places and models are called in the code).
+  // The crash report is for whoever mends the game; dev*.js never ships.
+  {
+    files: ['js/**/*.js'],
+    ignores: [
+      ...layers.data.map(f => 'js/' + f),
+      'js/crash.js',
+      'js/dev*.js',
+      'js/gatehome.js',
+      'js/stonebridge.js',
+      'js/stonebridgeground.js',
+      'js/square3dworks.js',
+    ],
+    plugins: { skyhold: { rules: { words: require('./scripts/wordrule.js').rule } } },
+    rules: { 'skyhold/words': 'error' },
+  },
+  // No file grows into several things at once (scripts/sizes.js, docs/MODULES.md).
+  {
+    files: ['js/**/*.js'],
+    plugins: { sizes: { rules: { size: require('./scripts/sizes.js').rule } } },
+    rules: { 'sizes/size': 'error' },
+  },
   // Looks only: these may use Math.random (nothing here changes what happens in the game).
   {
     files: [
@@ -99,6 +122,12 @@ module.exports = [
       'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
     },
   },
+  // No test gives up sooner than a slow machine needs.
+  {
+    files: ['tests/**/*.js'],
+    plugins: { skyhold: { rules: { waits: require('./scripts/waitrule.js').rule } } },
+    rules: { 'skyhold/waits': 'error' },
+  },
   // The offline helper runs in the browser as a service worker.
   {
     files: ['scripts/sw.js'],
@@ -106,7 +135,22 @@ module.exports = [
   },
   // In tests, code inside page.evaluate() runs in the game page and uses the game's names.
   {
-    files: ['tests/**/*.js', 'scripts/balance.js', 'scripts/oldsave.js', 'scripts/perf.js'],
+    files: [
+      'tests/**/*.js',
+      'scripts/balance*.js',
+      'scripts/mistdanger.js',
+      'scripts/oldsave.js',
+      'scripts/openingplay.js',
+      'scripts/openingjourney.js',
+      'scripts/parties.js',
+      'scripts/perf.js',
+      'scripts/lookscreens.js',
+      'scripts/potionworth.js',
+      'scripts/perffight.js',
+      'scripts/trips.js',
+      'scripts/tripodds.js',
+      'scripts/townlife.js',
+    ],
     languageOptions: {
       globals: { ...globals.browser, ...shared, THREE: 'readonly', A3D: 'readonly' },
     },
@@ -154,5 +198,15 @@ module.exports = [
     },
   },
   // (.claude/worktrees/: copies of the project the coding assistant's helpers work in.)
-  { ignores: ['.claude/', 'dist/', 'vendor/', 'node_modules/', 'js/assets3d.js', 'art/', 'scripts/vendor/'] },
+  {
+    ignores: [
+      '.claude/',
+      'dist/',
+      'vendor/',
+      'node_modules/',
+      'js/assets3d.js',
+      'art/',
+      'scripts/vendor/',
+    ],
+  },
 ];

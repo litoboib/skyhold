@@ -21,6 +21,9 @@ async function away() {
       R.t = 25;
       R.mist.crystals = 10;
       for (const u of R.units) u.hp = u.max = 1e6;
+      // (On the built file the party goes on by itself between one opening and the next, and on
+      // a slow machine it has time to slay something: nothing out there carries crystals.)
+      for (const g of R.gobs) g.crystals = 0;
       if (S.trip.team.length !== 3 || !save()) throw Error('nobody set out');
       return null;
     });
@@ -62,6 +65,72 @@ const part = (v, k) => v.entries.find(e => e[0] === k),
   traveller = (s, i) => part(s.mistRun, 'units')[1].list[i];
 
 module.exports = {
+  'a trip is saved as a fight begins, every 2 seconds of it, and every 30 in peace': () =>
+    withGame({ seed: 'tripsave' }, async game => {
+      await game.found(2);
+      const r = await game.evaluate(() => {
+        S.res.food = 60;
+        fight(1, {});
+        tripLook();
+        const g = R.gobs[0];
+        R.gobs = [g];
+        R.auto = false;
+        // Nobody gets anywhere or comes to harm; the monster is far off.
+        for (const u of R.units) Object.assign(u, { spd: 0, atk: 0 });
+        Object.assign(g, { x: 1e5, y: 1e5, hx: 1e5, hy: 1e5, spd: 0 });
+        const at = [];
+        let from = 0;
+        on('save:prepare', () => at.push(Math.round(R.t - from)));
+        const run = (seconds, more) => {
+          from = R.t;
+          at.length = 0;
+          for (let i = 0; i < seconds * 10; i++) {
+            Object.assign(g, more);
+            emit('mist:step');
+            R.t += 0.1;
+          }
+          return [...at];
+        };
+        save();
+        const peace = run(95, { aggro: false });
+        save();
+        const fighting = run(7, { aggro: true });
+        return { peace, fighting };
+      });
+      // (Counted from the save before each.)
+      eq(r.peace, [30, 60, 90], 'in peace');
+      eq(r.fighting, [0, 2, 4, 6], 'in a fight');
+    }),
+  'a save that falls due while a picture is made waits for its end; a death does not': () =>
+    withGame({ seed: 'tripowed' }, async game => {
+      await game.found(3);
+      const r = await game.evaluate(() => {
+        S.res.food = 60;
+        fight(1, {});
+        tripLook();
+        for (const u of R.units) Object.assign(u, { spd: 0, atk: 0 });
+        const g = R.gobs[0];
+        R.gobs = [g];
+        Object.assign(g, { x: 1e5, y: 1e5, hx: 1e5, hy: 1e5, spd: 0, aggro: true });
+        let saves = 0;
+        on('save:prepare', () => void saves++);
+        const out = [];
+        picture.on = true;
+        emit('mist:step');
+        out.push(saves, saveOwed(), saveOwed(), picture.on);
+        // No picture in the making: at once, as ever.
+        R.t += 5;
+        emit('mist:step');
+        out.push(saves);
+        picture.on = true;
+        Object.assign(R.units[0], { dead: true, hp: 0 });
+        buryFallen(R);
+        out.push(saves > 1);
+        saveOwed();
+        return out;
+      });
+      eq(r, [0, true, false, false, 1, true], 'saves');
+    }),
   'structural damage does not become the recovery copy': () =>
     withGame(async game => {
       const failures = await game.evaluate(() => {
@@ -282,6 +351,41 @@ module.exports = {
           [[name], false, true],
           'the dead stay dead',
         );
+  },
+  'a traveller brought back from an old trip gains no skill by it': async () => {
+    const good = await away(),
+      old = changed(good.skyhold, s => {
+        // From before Second Wind: nobody has a list of a tank's skills, at home or on the trip.
+        s.v = 6;
+        s.champs.concat(s.bench || []).forEach(c => delete c.tskills);
+      });
+    await withGame({ storage: { skyhold: old } }, async game => {
+      const r = await game.evaluate(() => {
+        const lost = {
+          role: 'tank',
+          star: 3,
+          name: 'Old Tank',
+          tier: 1,
+          inv: [],
+          heals: undefined,
+        };
+        const s = JSON.parse(localStorage.getItem('skyhold')),
+          run = unpackTrip(s.mistRun);
+        run.units[0].name = lost.name;
+        run.units[0].c = lost;
+        s.mistRun = packTrip(run);
+        mendTrip(s);
+        const back = s.champs.concat(s.bench || []).find(c => c.name === lost.name);
+        addCls(back);
+        return [
+          allC()
+            .filter(c => c.role === 'tank')
+            .map(c => c.tskills.length),
+          back.tskills,
+        ];
+      });
+      eq([r[0].every(n => n === 0), r[1]], [true, []], 'no Second Wind for old tanks');
+    });
   },
   'with the trip damaged in every copy, the town still opens and nobody dies': async () => {
     const good = await away(),

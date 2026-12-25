@@ -1,11 +1,13 @@
 // Dungeons in 3D, what is drawn together. How many separate things the graphics chip is asked to
 // draw is the main cost of a battle on a phone, so the small coloured pieces of a figure are
-// joined into one: what a champion wears, a wolf, and the rings, bands and stones of the party.
+// joined into one: what a champion wears, a beast (js/beast3d.js), and the rings, bands and stones
+// of the party.
 import { have } from './core.js';
 import { lookIndex } from './atelier.js';
 import { FALL } from './fx.js';
 import { SET } from './settings.js';
-import { T3, gfxAuto, t3Merge } from './town3d.js';
+import { T3 } from './town3d.js';
+import { gfxAuto } from './town3dgfx.js';
 import { tfxOn } from './townfx.js';
 
 // ---------- paint ----------
@@ -15,9 +17,10 @@ import { tfxOn } from './townfx.js';
 const DOTS = 32; // across and down
 /** @type {Map<number, number>} */
 const dots = new Map();
-let dabs = new Uint8Array(0);
+let dabs = new Uint8Array(0),
+  used = 0;
 /** The palette. */
-function paint() {
+export function d3Paint() {
   have(T3);
   T3.dtex = T3.dtex || {};
   if (T3.dtex.paint) return /** @type {import('three').DataTexture} */ (T3.dtex.paint);
@@ -30,27 +33,48 @@ function paint() {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   dots.clear();
+  used = 0;
   return (T3.dtex.paint = tex);
 }
+/** Paints the next free dot. @param {import('three').Color} col */
+function dab(col) {
+  const i = used++ % (DOTS * DOTS),
+    hex = col.getHex();
+  dabs.set([hex >> 16, (hex >> 8) & 255, hex & 255], i * 4);
+  return i;
+}
 /** Where a colour is on the palette. @param {import('three').Color} col @returns {[number, number]} */
-function dot(col) {
-  const tex = paint(),
+export function d3Dot(col) {
+  const tex = d3Paint(),
     hex = col.getHex();
   let i = dots.get(hex);
   if (i === undefined) {
-    i = dots.size % (DOTS * DOTS);
-    dots.set(hex, i);
-    dabs.set([hex >> 16, (hex >> 8) & 255, hex & 255], i * 4);
+    dots.set(hex, (i = dab(col)));
     tex.needsUpdate = true;
   }
   return [((i % DOTS) + 0.5) / DOTS, (Math.floor(i / DOTS) + 0.5) / DOTS];
 }
-/** Colours a whole shape. @param {import('three').BufferGeometry} geo @param {any} col */
-function dip(geo, col) {
-  const uv = geo.attributes.uv,
-    [u, v] = dot(new THREE.Color(col));
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, u, v);
-  return geo;
+/**
+ * Colours that run into each other: a row of n dots from the first to the last of them. Gives where
+ * on the palette a shade is, from 0 to 1; between the corners of a triangle, so do the shades.
+ * @param {import('three').Color[]} cols
+ * @returns {(shade: number) => [number, number]}
+ */
+export function d3Shades(cols, n = DOTS) {
+  const tex = d3Paint();
+  // (side by side: on to the next line if this one has no room for all)
+  if ((used % DOTS) + n > DOTS) used += DOTS - (used % DOTS);
+  const from = used % (DOTS * DOTS);
+  for (let i = 0; i < n; i++) {
+    const at = (i / (n - 1)) * (cols.length - 1),
+      k = Math.min(cols.length - 2, Math.floor(at));
+    dab(new THREE.Color().lerpColors(cols[k], cols[k + 1], at - k));
+  }
+  tex.needsUpdate = true;
+  return shade => [
+    ((from % DOTS) + 0.5 + Math.max(0, Math.min(1, shade)) * (n - 1)) / DOTS,
+    (Math.floor(from / DOTS) + 0.5) / DOTS,
+  ];
 }
 /** Fixes a whole shape to one bone of a skeleton. @param {import('three').BufferGeometry} geo */
 function pin(geo, /** @type {number} */ bone) {
@@ -67,10 +91,10 @@ function pin(geo, /** @type {number} */ bone) {
 /**
  * Joins the fittings a champion wears (js/regalia.js: mantle, boots, gloves, helmet...), each on a
  * bone of its own, into one that follows the same bones. What they hold stays apart: it is put
- * down to sleep.
+ * down to sleep. (all: joined as well, for the people in the street, who never put it down.)
  * @param {import('three').Object3D} o @param {Champion} c
  */
-export function d3Suit(o, c) {
+export function d3Suit(o, c, all = false) {
   // (a changed build stretches the bones, and joined pieces would be shaded a little differently)
   if (lookIndex(c, 'build')) return;
   /** @type {import('three').SkinnedMesh | null} */
@@ -80,7 +104,12 @@ export function d3Suit(o, c) {
   o.traverse(x => {
     const m = /** @type {any} */ (x);
     if (m.isSkinnedMesh) body ||= m;
-    else if (m.isMesh && m.userData.held === false && m.parent.isBone && m.material.vertexColors)
+    else if (
+      m.isMesh &&
+      (m.userData.held === false || (all && m.userData.held)) &&
+      m.parent.isBone &&
+      m.material.vertexColors
+    )
       worn.push(m);
   });
   const skin = /** @type {import('three').SkinnedMesh | null} */ (body),
@@ -94,7 +123,7 @@ export function d3Suit(o, c) {
         col = g.attributes.color,
         uv = g.attributes.uv;
       for (let k = 0; k < col.count; k++) {
-        const [u, v] = dot(rgb.setRGB(col.getX(k), col.getY(k), col.getZ(k)));
+        const [u, v] = d3Dot(rgb.setRGB(col.getX(k), col.getY(k), col.getZ(k)));
         uv.setXY(k, u, v);
       }
       g.deleteAttribute('color');
@@ -106,7 +135,7 @@ export function d3Suit(o, c) {
     geo = THREE.mergeGeometries(geos);
   geos.forEach(g => g.dispose());
   if (!geo) return;
-  const suit = new THREE.SkinnedMesh(geo, new THREE.MeshLambertMaterial({ map: paint() }));
+  const suit = new THREE.SkinnedMesh(geo, new THREE.MeshLambertMaterial({ map: d3Paint() }));
   suit.castShadow = true;
   suit.frustumCulled = false;
   skin.parent.add(suit);
@@ -116,80 +145,6 @@ export function d3Suit(o, c) {
     m.geometry.dispose();
     m.material.dispose();
   }
-}
-
-// ---------- wolves ----------
-const LEGS = [
-    [-0.1, 0.25],
-    [0.1, 0.25],
-    [-0.1, -0.25],
-    [0.1, -0.25],
-  ],
-  HIP = 0.38;
-/** A wolf's shape in a coat of this colour. @param {import('three').Color} coat */
-function wolfGeo(coat) {
-  have(T3);
-  T3.cgeo = T3.cgeo || {};
-  const key = 'wolf' + coat.getHexString();
-  if (T3.cgeo[key]) return T3.cgeo[key];
-  const box = (w, h, d, x, y, z, col = /** @type {any} */ (coat), tilt = 0, bone = 0) =>
-      pin(dip(new THREE.BoxGeometry(w, h, d).rotateX(tilt).translate(x, y, z), col), bone),
-    ear = x => pin(dip(new THREE.ConeGeometry(0.05, 0.12, 4).translate(x, 0.72, 0.38), coat), 0),
-    parts = [
-      box(0.3, 0.28, 0.7, 0, 0.42, 0),
-      box(0.26, 0.24, 0.28, 0, 0.56, 0.42),
-      box(0.14, 0.12, 0.2, 0, 0.5, 0.62, 0x3a3a40),
-      box(0.07, 0.07, 0.34, 0, 0.5, -0.48, coat, -0.6),
-      ...LEGS.map(([x, z], i) => box(0.08, 0.38, 0.08, x, HIP / 2, z, 0x3a3a40, 0, i + 1)),
-    ],
-    all = parts.reduce((n, g) => n + (g.index ? g.index.count : 0), 0),
-    ears = [ear(-0.08), ear(0.08)],
-    geo = THREE.mergeGeometries([...parts, ...ears]);
-  parts.concat(ears).forEach(g => g.dispose());
-  geo.userData.shaded = all; // (the ears, at the end, cast no shadow)
-  return (T3.cgeo[key] = geo);
-}
-/**
- * A wolf: body, head, snout, ears, four legs and a tail, which trot when it runs.
- * A four-legged beast; c is its coat colour (its kind's col, else wolf grey).
- * @param {boolean} boss @param {string | undefined} c @param {string} kind
- */
-export function d3Wolf(boss, c, kind) {
-  const geo = wolfGeo(new THREE.Color(c || '#8b8d96').multiplyScalar(boss ? 0.62 : 1)),
-    mat = new THREE.MeshLambertMaterial({ map: paint() }),
-    g = new THREE.SkinnedMesh(geo, mat),
-    root = new THREE.Bone(),
-    legs = LEGS.map(([x, z]) => {
-      const b = new THREE.Bone();
-      b.position.set(x, HIP, z);
-      return b;
-    });
-  g.add(root, ...legs);
-  g.bind(new THREE.Skeleton([root, ...legs]));
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.45, 0), 1);
-  g.castShadow = true;
-  g.onBeforeShadow = () => geo.setDrawRange(0, geo.userData.shaded);
-  g.onAfterShadow = () => geo.setDrawRange(0, Infinity);
-  if (boss && kind === 'thornhart') {
-    const bone = new THREE.MeshLambertMaterial({ color: 0xffdc8b, emissive: 0x40260c }),
-      antlers = new THREE.Group(),
-      box = (w, h, d, x, y) => {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bone);
-        b.position.set(x, y, 0.38);
-        b.castShadow = true;
-        antlers.add(b);
-        return b;
-      };
-    for (const side of [-1, 1]) {
-      box(0.036, 0.38, 0.04, side * 0.17, 0.8).rotation.z = -side * 0.65;
-      box(0.026, 0.2, 0.03, side * 0.16, 0.94);
-    }
-    t3Merge(antlers);
-    g.add(antlers);
-  }
-  g.userData.legs = legs;
-  g.userData.mats = [mat];
-  return g;
 }
 
 // ---------- falling snow ----------
@@ -301,7 +256,7 @@ function copies(shape, mat, order = 0) {
     put(at, col) {
       if (n === room) grow();
       const { position, normal, uv } = mesh.geometry.attributes,
-        spot = col && dot(col);
+        spot = col && d3Dot(col);
       turn.setFromMatrix4(at);
       for (let i = 0, v = n * each; i < each; i++, v++) {
         p.fromBufferAttribute(from.position, i).applyMatrix4(at);
@@ -327,7 +282,7 @@ export function d3Trinkets(scene) {
   const rings = copies(
       new THREE.RingGeometry(0.27, 0.34, 24).rotateX(-Math.PI / 2).translate(0, 0.025, 0),
       new THREE.MeshBasicMaterial({
-        map: paint(),
+        map: d3Paint(),
         transparent: true,
         opacity: 0.85,
         depthWrite: false,
@@ -341,7 +296,7 @@ export function d3Trinkets(scene) {
     // (as solid as the rest; see-through only in name, so that it can use the rings' shader)
     stones = copies(
       new THREE.SphereGeometry(0.049, 6, 4).translate(0, 0.125, 0.054),
-      new THREE.MeshBasicMaterial({ map: paint(), transparent: true }),
+      new THREE.MeshBasicMaterial({ map: d3Paint(), transparent: true }),
       -1,
     );
   scene.add(rings.mesh, bands.mesh, stones.mesh);

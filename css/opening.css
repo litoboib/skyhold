@@ -1,0 +1,460 @@
+/* The opening of a new town (js/openingview.js): the bells on a dark screen, the five in the portal's light, the arrival in the town and who comes along; and the lessons over the street fight (js/openingstreetview.js). (The files in css/ load in the order index.html lists them.) */
+#opening {
+  --gold: #d8b06a;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: #0b0a14;
+  color: #f0e4cf;
+  user-select: none;
+}
+#opening.town {
+  background: none;
+}
+.op-stage,
+.op-stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#opening button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+/* The bells: three lines, one after the other, on the dark. */
+#opening[data-step='bells'] {
+  background: radial-gradient(ellipse at 50% 120%, #4a1f14 0, #190d12 42%, #07060b 75%);
+  cursor: pointer;
+}
+#opening[data-step='bells'] .op-say {
+  inset: 0;
+  max-width: none;
+  margin: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+  padding: 20px max(9vw, 24px);
+  border: 0;
+  background: none;
+  text-align: center;
+}
+#opening[data-step='bells'] .op-words {
+  flex: none;
+}
+#opening[data-step='bells'] p {
+  font:
+    400 calc(25px * var(--ts, 1)) / 1.35 'MedievalSharp',
+    serif;
+  text-wrap: balance;
+}
+/* Over and under the figures. */
+.op-top {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 44px;
+  padding: calc(var(--st) + 8px) 64px 0;
+  text-align: center;
+  pointer-events: none;
+}
+.op-top h2 {
+  display: inline-block;
+  margin: 0;
+  padding: 3px 18px 4px;
+  border: 1px solid #a07c4366;
+  border-radius: 4px;
+  background: rgba(14, 10, 20, 0.86);
+  font:
+    400 calc(21px * var(--ts, 1)) / 1.2 'MedievalSharp',
+    serif;
+  color: #f6e6c4;
+  text-shadow: 0 1px 6px #000;
+}
+#opening .op-lobby {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(var(--st) + 4px);
+  right: calc(var(--sr) + 6px);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: #a4957f;
+  font-size: 18px;
+  pointer-events: auto;
+}
+.op-cast {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--say, 90px);
+  display: flex;
+}
+#opening .op-cast button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.op-cast span {
+  max-width: 100%;
+  padding: 2px 8px 4px;
+  text-align: center;
+  line-height: 1.15;
+  border-bottom: 2px solid transparent;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 8px #000;
+}
+.op-cast b {
+  display: block;
+  font-size: calc(15px * var(--ts, 1));
+  overflow-wrap: anywhere;
+}
+.op-cast i {
+  font-style: normal;
+  font-size: calc(12.5px * var(--ts, 1));
+  color: #c9b795;
+}
+.op-cast .on span {
+  border-color: var(--gold);
+}
+.op-cast .on b {
+  color: #ffdf9b;
+}
+.op-cast.flat {
+  top: calc(var(--st) + 48px);
+  background: radial-gradient(ellipse at 50% 55%, #6b4cc066 0, #2a1d5a55 40%, transparent 70%);
+}
+.op-cast.flat img {
+  width: min(92%, 34vh);
+  min-height: 0;
+  flex: 0 1 auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 50%;
+  opacity: 0.85;
+}
+.op-cast.flat .on img {
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--gold);
+}
+/* While they stand there to be compared, the band keeps one height, and so do they. */
+#opening:is([data-step='choose'], [data-step='out']) .op-say {
+  min-height: 82px;
+}
+#opening:is([data-step='choose'], [data-step='out']) .op-acts {
+  flex-direction: row-reverse;
+  max-width: 60%;
+}
+/* What is said, by whom, and what one can answer: a band along the bottom. */
+.op-say {
+  position: absolute;
+  z-index: 3;
+  left: max(12px, var(--sl));
+  right: max(12px, var(--sr));
+  bottom: calc(var(--sb) + 10px);
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  background: linear-gradient(#1b1622f2, #120f18f2);
+  border: 1px solid #6f583a;
+  border-radius: 4px;
+  box-shadow: 0 4px 22px #000a;
+}
+.op-say.in .op-words {
+  animation: callin 0.35s;
+}
+.op-words {
+  flex: 1;
+  min-width: 0;
+}
+.op-words > b {
+  color: var(--gold);
+  font-size: calc(14px * var(--ts, 1));
+}
+.op-say p {
+  margin: 0;
+  font-size: calc(16px * var(--ts, 1));
+  line-height: 1.3;
+}
+.op-say small {
+  display: block;
+  margin-top: 2px;
+  font-size: calc(13px * var(--ts, 1));
+  line-height: 1.25;
+  color: #c9b795;
+}
+.op-face {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  overflow: hidden;
+  border: 1px solid #8f713f;
+  border-radius: 3px;
+  background: #2a2230;
+}
+.op-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.op-acts {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 42%;
+}
+#opening .op-go,
+#opening .op-alt {
+  min-height: 44px;
+  min-width: 118px;
+  padding: 6px 16px;
+  border: 1px solid #e0b565;
+  border-radius: 4px;
+  background: linear-gradient(#8a5a22, #5e3a14);
+  color: #fff3da;
+  font-weight: 700;
+  font-size: calc(15px * var(--ts, 1));
+}
+#opening .op-alt {
+  border-color: #6f583a;
+  background: #221b28;
+  color: #dccbab;
+  font-weight: 600;
+  font-size: calc(14px * var(--ts, 1));
+}
+#opening .op-go:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.op-name {
+  display: flex;
+  gap: 6px;
+}
+.op-name input {
+  min-width: 0;
+  flex: 1;
+  max-width: 300px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid #8f713f;
+  border-radius: 4px;
+  background: #0e0b14;
+  color: #fff3da;
+  font: inherit;
+  font-size: max(16px, calc(16px * var(--ts, 1)));
+}
+.op-name button {
+  width: 48px;
+  border: 1px solid #6f583a;
+  border-radius: 4px;
+  background: #221b28;
+}
+.op-say label {
+  font-size: calc(13px * var(--ts, 1));
+  color: var(--gold);
+}
+.op-why {
+  display: block;
+  min-height: 1.2em;
+  font-style: normal;
+  font-size: calc(13px * var(--ts, 1));
+  color: #ffb09a;
+}
+.op-gift {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffdf9b;
+}
+.op-gift svg,
+.op-gift img {
+  width: 38px;
+  height: 38px;
+}
+/* In the town: the light of the portal first, then the town over the whole screen, without its
+   bars and buttons. */
+body.op-town #townwalk {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+}
+body.op-town #townwalk > :not(canvas),
+body.op-town #townwalk > #tcv,
+body.op-town .fairy {
+  display: none;
+}
+#opening::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 46%, #fff 0, #e4d3ff 24%, #9a6cff 52%, #1c1140 100%);
+  transition: opacity 1.4s;
+}
+#opening.light::before {
+  opacity: 1;
+  transition: none;
+}
+#opening.drawn {
+  background: radial-gradient(
+    ellipse at 50% 36%,
+    #b99cff 0,
+    #5b3fb0 30%,
+    #1a1238 68%,
+    #0b0a14 100%
+  );
+}
+.op-faces {
+  position: absolute;
+  inset: 0 0 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.op-faces .op-you {
+  height: 46%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #ffe2a6;
+}
+.op-faces span {
+  height: 24%;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.op-faces span img {
+  height: 100%;
+  border-radius: 50%;
+}
+.op-faces span img:nth-child(odd) {
+  animation: ophop 0.5s infinite alternate ease-out;
+}
+.op-faces span img:nth-child(even) {
+  animation: ophop 0.62s infinite alternate ease-out;
+}
+@keyframes ophop {
+  to {
+    transform: translateY(-9px);
+  }
+}
+/* A narrow band: the buttons side by side under the words. */
+@media (max-width: 700px) {
+  .op-say {
+    padding: 7px 9px;
+    gap: 9px;
+  }
+  .op-face {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+/* The street fight: one lesson at a time, under the top bar, and only the buttons it speaks of. */
+#rlesson {
+  position: absolute;
+  z-index: 4;
+  top: calc(20px + 22px * var(--ts, 1));
+  /* (clear of the portrait and its bars at the top left) */
+  left: 242px;
+  right: 8px;
+  width: fit-content;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 8px 14px;
+  background: rgba(18, 13, 20, 0.88);
+  border: 1px solid #a07c43;
+  border-radius: 4px;
+  color: #ffe6b3;
+  font-size: calc(16px * var(--ts, 1));
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+#rlesson.in {
+  animation: callin 0.4s;
+}
+#raid[data-lesson] .rres {
+  top: auto;
+  bottom: 12px;
+  transform: none;
+  max-width: 620px;
+  margin: 0 auto;
+  --paper: rgb(18, 13, 20); /* (not see-through: it also lies behind the button) */
+  border: 1px solid #a07c43;
+  border-radius: 4px;
+  box-shadow: none;
+  color: #f3e6cf;
+}
+/* (the lesson says what the battle's own notices would) */
+#raid[data-lesson] .rmsg,
+#raid[data-lesson]:has(.rres:not([hidden])) .rwheel {
+  display: none;
+}
+#raid[data-lesson] .rres h2 {
+  color: #ffd98a;
+}
+#raid[data-lesson='walk'] .rwheel,
+#raid[data-lesson='strike'] .rwheel .rwb:not(.big),
+#raid:is([data-lesson='walk'], [data-lesson='strike'], [data-lesson='skill']) :is(.rdash, #rdash) {
+  visibility: hidden;
+}
+#raid[data-lesson='walk'] .stick-home,
+#raid[data-lesson='strike'] .rwb.big,
+#raid[data-lesson='skill'] .rwb:not(.big),
+#raid[data-lesson='dash'] .rwb.big {
+  animation: oplook 1.1s infinite alternate ease-in-out;
+}
+/* (Room for the glow of the skills past the fourth: their row cuts off what stands out of it.) */
+#raid[data-lesson='skill'] .rmore {
+  padding: 14px;
+  margin: 0 -14px -14px 0;
+  max-width: 168px;
+  pointer-events: none;
+}
+#raid[data-lesson='skill'] .rmore .rwb {
+  pointer-events: auto;
+}
+@keyframes oplook {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.45) drop-shadow(0 0 9px #ffd98a);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #raid .stick-home,
+  #raid .rwb,
+  .op-faces span img {
+    animation: none !important;
+  }
+}

@@ -3,7 +3,7 @@
 // assets/packs/town-*.glb, or grey shapes in the single file); every place of the old town stands
 // in it, the plots on their lots or in their own buildings, and your champion walks it by the
 // town's rules.
-const { withPage, newGame, started, ok, eq, noErrors } = require('./lib');
+const { withPage, newGame, started, drawn, ok, eq, noErrors } = require('./lib');
 
 // (A new game is made upright, as the other tests do, then the phone turns sideways.)
 const SIDEWAYS = { width: 844, height: 390 };
@@ -20,6 +20,9 @@ async function intoTown(page, before = () => {}) {
   await page.waitForFunction(() => SQ.open && SQ.scene && SQ.fig && SQ.loaded >= SQ.loading, null, {
     timeout: 60000,
   });
+  // (A new game opens in these streets already: what `before` built or changed is in the scene
+  // only with the next picture, and a busy machine may not have drawn one yet.)
+  await drawn(page, 1);
 }
 // Where a place is on screen (the middle of its box), with your champion stood near it first.
 async function onScreen(page, key) {
@@ -93,7 +96,19 @@ module.exports = {
             }
           }
         }
-        if (arrived.size !== 2) return [false];
+        // (For a failure: what each of the townspeople was about, the two watched first.)
+        if (arrived.size !== 2)
+          return [
+            false,
+            ...TW.men
+              .filter(m => !m.mine)
+              .map(m =>
+                [
+                  ...[m.c.name, m.r, m.phase, m.duty, m.stall?.pr.n, m.browsed, m.errand],
+                  ...[m.path.length, Math.round(m.x), Math.round(m.z), Math.round(m.wait)],
+                ].join(' '),
+              ),
+          ];
         setWorld(new Date(2026, 5, 12, 19).getTime());
         TW.phase = 'dusk';
         folkStep(0.05);
@@ -377,7 +392,12 @@ module.exports = {
         // From the usual camera the glow is seen, not the ring's edge.
         const [px, pz] = SBP.list.find(p => p.q?.key === 'portal').door;
         sqStand(px, pz);
-        for (let i = 0; i < 200; i++) sqFrame(0.05);
+        // (The camera comes along: 199 steps with no picture made, then one with.)
+        const { render } = T3.ren;
+        T3.ren.render = (sc, cam) => (sc.updateMatrixWorld(), cam.updateMatrixWorld());
+        for (let i = 0; i < 199; i++) sqFrame(0.05);
+        T3.ren.render = render;
+        sqFrame(0.05);
         const at = SBP.glow.getWorldPosition(new THREE.Vector3()),
           out = SBP.glow.getWorldDirection(new THREE.Vector3()),
           seen = Math.abs(out.dot(SQ.cam.position.clone().sub(at).normalize()));
@@ -431,37 +451,23 @@ module.exports = {
       await page.evaluate(() => {
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       });
-      await page.waitForFunction(() => TW.msg.includes('data-tv="portal"'), null, {
-        timeout: 10000,
-      });
+      await page.waitForFunction(() => TW.msg.includes('data-tv="portal"'));
       // The farm: Enter goes into its room, which takes the 3D view; back out, the town has it.
       const [fx, fy] = await onScreen(page, 7);
       await page.mouse.click(fx, fy);
-      await page.waitForSelector('#tpan [data-ta="in"]', { timeout: 10000 });
+      await page.waitForSelector('#tpan [data-ta="in"]');
       await page.click('#tpan [data-ta="in"]');
-      await page.waitForFunction(
-        () => !!document.querySelector('#inside .iwrap > canvas#t3c'),
-        null,
-        {
-          timeout: 30000,
-        },
-      );
+      await page.waitForFunction(() => !!document.querySelector('#inside .iwrap > canvas#t3c'));
       await page.evaluate(() => inClose());
-      await page.waitForFunction(() => !!document.querySelector('#townwalk > canvas#t3c'), null, {
-        timeout: 30000,
-      });
+      await page.waitForFunction(() => !!document.querySelector('#townwalk > canvas#t3c'));
       // Details: the map, with the farm's panel open; closing it comes back to Stonebridge.
       await page.mouse.click(fx, fy);
-      await page.waitForSelector('#tpan [data-ta="to"]', { timeout: 10000 });
+      await page.waitForSelector('#tpan [data-ta="to"]');
       await page.click('#tpan [data-ta="to"]');
       eq(await page.evaluate(() => [SET.town, UI.msel]), ['map', 7], 'the map, the farm open');
       await page.evaluate(() => act('close'));
       await page.waitForFunction(
         () => SQ.open && !!document.querySelector('#townwalk > canvas#t3c'),
-        null,
-        {
-          timeout: 30000,
-        },
       );
       noErrors(page);
     }),
@@ -492,7 +498,7 @@ module.exports = {
       // The arrow keys walk too.
       const before = await page.evaluate(() => SQ.z);
       await page.keyboard.down('ArrowDown');
-      await page.waitForFunction(z => SQ.z > z + 0.5, before, { timeout: 30000 });
+      await page.waitForFunction(z => SQ.z > z + 0.5, before);
       await page.keyboard.up('ArrowDown');
       ok(!(await page.evaluate(() => SQ.dir)), 'stopped when the key was let go');
       noErrors(page);
@@ -542,12 +548,17 @@ module.exports = {
     withPage(async page => {
       await intoTown(page);
       if (process.env.TEST_DIST) {
-        // The single file has no models, so no shopkeepers either.
-        eq(await page.evaluate(() => SQ.keepers.length), 0, 'no keepers in the single file');
+        // The single file has no models, so only shopkeepers drawn as townspeople (the innkeeper).
+        eq(
+          await page.evaluate(() => SQ.keepers.filter(p => !p.k.look).length),
+          0,
+          'no keepers with a model in the single file',
+        );
         return noErrors(page);
       }
       // Downloads can finish in either order, including after the loading screen closes.
-      await page.waitForFunction(() => SQ.keepers.length === 2, null, { timeout: 60000 });
+      // (With them the innkeeper, who needs no download.)
+      await page.waitForFunction(() => SQ.keepers.length === 3, null, { timeout: 60000 });
       const at = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.at === 'blacksmith');
         return {
@@ -560,7 +571,7 @@ module.exports = {
           you: new THREE.Box3().setFromObject(SQ.fig.g).getSize(new THREE.Vector3()).y,
         };
       });
-      eq([at.n, at.model, at.idle], [2, 'npc-blacksmith', true], 'the blacksmith stands');
+      eq([at.n, at.model, at.idle], [3, 'npc-blacksmith', true], 'the blacksmith stands');
       ok(
         Math.abs(at.tall - at.you) < 0.15 * at.you,
         'as tall as your champion: ' + JSON.stringify(at),
@@ -572,10 +583,8 @@ module.exports = {
         SQ.path = route(SQ.x, SQ.z, x, z + 3.2);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       }, at);
-      await page.waitForFunction(
-        () => SQ.keepers.find(p => p.k.at === 'blacksmith').act.hello.isRunning(),
-        null,
-        { timeout: 15000 },
+      await page.waitForFunction(() =>
+        SQ.keepers.find(p => p.k.at === 'blacksmith').act.hello.isRunning(),
       );
       const guild = await page.evaluate(() => {
         const p = SQ.keepers.find(p => p.k.at === 'explorers-guild'),
@@ -597,10 +606,8 @@ module.exports = {
         SQ.path = route(SQ.x, SQ.z, ...door);
         for (let i = 0; i < 4000 && SQ.path.length; i++) sqStep(0.05);
       });
-      await page.waitForFunction(
-        () => SQ.keepers.find(p => p.k.at === 'explorers-guild').act.hello.isRunning(),
-        null,
-        { timeout: 15000 },
+      await page.waitForFunction(() =>
+        SQ.keepers.find(p => p.k.at === 'explorers-guild').act.hello.isRunning(),
       );
       noErrors(page);
     }),

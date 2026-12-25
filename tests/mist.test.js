@@ -8,12 +8,14 @@ module.exports = {
           SET.town = 'map';
           act('openwild');
         });
-        await page.click('[data-act="mist"]', { timeout: 30000 });
+        await page.click('[data-act="mist"]');
         const result = await page.evaluate(() => {
           R.speed = 0;
           const old = S.res.wood,
             names = R.units.map(u => u.name);
-          const g = R.gobs[0];
+          // (One that still stands: on a slow machine the party has fought for some seconds before
+          // the test takes over, and a blow at a monster already slain brings nothing.)
+          const g = R.gobs.find(x => !x.dead);
           // Each chief carries more than anyone else; what the others carry is a matter of luck.
           const carried = chief => R.gobs.filter(x => !!x.boss === chief).map(x => x.crystals),
             scaling = Math.min(...carried(true)) > Math.max(...carried(false));

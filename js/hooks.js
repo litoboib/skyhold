@@ -16,6 +16,7 @@
 //                         'shake'; js/fx.js, js/hitfx.js)
 //   'mist:step'           one step of a trip into the Mist is over (js/mistrecovery.js saves it)
 //   'trip:home'           a trip into the Mist has ended (its report is S.tripReport)
+//   'trip:answered'       the player has answered what the party asked (js/findsview.js)
 /** @type {Record<string, Function[]>} */
 const L = {};
 // Listen for signal name.

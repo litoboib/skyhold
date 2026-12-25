@@ -3,7 +3,7 @@ import { openJournal } from './journal.js';
 import { t } from './text.js';
 import { on } from './hooks.js';
 import { PARTY_MAX, RETRAIN } from './champions.js';
-import { BLD } from './buildings.js';
+import { BLD, JOB } from './buildings.js';
 import { S, afford, save, allC, saveProblem } from './core.js';
 import { UI, byId, fitNames, tapRepeats } from './dom.js';
 import { wxNow } from './weather.js';
@@ -24,15 +24,16 @@ import { lodgeFix, sleeps } from './lodge.js';
 import { bindLodge, lodgeHtml } from './lodgeview.js';
 import { quarterOpen } from './homes.js';
 import { bindHomes, homesHtml } from './homesview.js';
-import { bcost, bldLocked, calcB, hpFix, jobFix } from './town.js';
+import { bcost, bldLocked, calcB, hpFix, jobFix, slots } from './town.js';
 import { bindWork, workHtml } from './townview.js';
 import { hasJob, isOut, noParty } from './wildgate.js';
 import { bindGuild, guildHtml } from './guildview.js';
-import { DAY, LIMIT, defFix, left } from './defenses.js';
+import { DAY, LIMIT, defFix, gSlots, left } from './defenses.js';
 import { bindDef, defHtml } from './defensesview.js';
 import { RELICS } from './monsters.js';
 import { bindStore, storeHtml } from './store.js';
 import { bindMap, mapHtml } from './map.js';
+import { doorstopBind, doorstopHtml } from './doorstopview.js';
 import { townView, twMount } from './townwalk.js';
 import { appearance, heroCheck, heroLostText, heroNews } from './hero.js';
 import { SET, saveSet } from './settings.js';
@@ -42,6 +43,9 @@ import { worldNow } from './clock.js';
 import { askPromote, closeAsk } from './ask.js';
 import { townMoney, townPay } from './money.js';
 import { portalWaits } from './portal.js';
+import { jailLeft, prisoners } from './jail.js';
+import { days } from './taxview.js';
+import { battleAhead } from './ahead.js';
 
 // What was on screen at the last draw: which screen, and which champion's page.
 let screen = '';
@@ -350,29 +354,59 @@ function banner() {
     (S.report
       ? `<p style="background:var(--panel);border:1px solid var(--bad);border-radius:10px;padding:8px 10px;font-size:calc(14px*var(--ts,1))">${S.report}</p>`
       : '') +
-    `<p style="font-size:calc(14px*var(--ts,1));color:var(--mute);margin:10px 0 0">Clear level ${S.unlocked} within <b class="cdv">${left()}</b> or the dungeon breaks.</p>` +
+    `<p style="font-size:calc(14px*var(--ts,1));color:var(--mute);margin:10px 0 0">${t('lobby.clearBy', { level: S.unlocked, left: `<b class="cdv">${left()}</b>` })}</p>` +
     relicLine()
   );
+}
+// A job somebody can have now, in the words of tip.poor.
+function opening() {
+  if (S.lodge?.chefs.includes(null)) return t('tip.work.chef');
+  const p = S.plots.find(p => p && JOB[p.k] && p.hp > 0 && (p.w || []).length < slots(p));
+  if (p) return t('tip.work.building', { building: BLD[p.k].n });
+  return t((S.def?.guards.length || 0) < gSlots() ? 'tip.work.guard' : 'tip.work.none');
 }
 // The fairy's tip for right now (its wording is in js/text.js, under tip.).
 function tip() {
   if (UI.busy) return t('tip.fighting');
-  if (!S.started) return t('tip.welcome', { max: PARTY_MAX });
+  const opens = S.opening?.step;
+  if (opens && opens !== 'bells' && opens !== 'wait')
+    return t(opens === 'after' || opens === 'more' ? 'tip.openingAfter' : 'tip.opening');
+  if (!S.started) return t('tip.welcome');
   if (S.legendNew) return t('tip.legend');
-  if (S.portal?.came) return t('tip.came', { name: S.portal.came });
+  // (Until the player has met them; not of someone who has died or gone to jail meanwhile.)
+  const came = S.bench?.find(c => c.name === S.portal?.came && !c.jail);
+  if (came) return t('tip.came', { name: came.name });
   if (S.evNew) return '💞 ' + S.evNew;
-  if (shortHanded()) return t('tip.shortHanded');
+  // (A wrecked inn has no beds: until it is repaired the portal brings nobody.)
+  if (S.lodge && S.lodge.hp <= 0) return t('tip.wrecked');
+  if (shortHanded()) {
+    // (With some in jail the way back is their debt, not a new town.)
+    const held = prisoners();
+    return held.length
+      ? t(held.length === 1 ? 'tip.jailedOne' : 'tip.jailed', {
+          n: held.length,
+          name: held[0].name,
+          left: days(jailLeft(held[0])),
+        })
+      : t('tip.shortHanded');
+  }
+  if (!S.champs.length) return t('tip.noParty');
   if (!UI.busy && S.champs.length < PARTY_MAX)
     return t('tip.smallParty', { n: S.champs.length, max: PARTY_MAX });
   // (Word of the hero's death is told there too: that alone is no dungeon break.)
-  if (S.report && S.report !== heroLostText())
-    return t(/stopped before the gate/.test(S.report) ? 'tip.breakHeld' : 'tip.breakLost');
+  if (S.report && S.report !== heroLostText()) {
+    // (The end of the sentence that says the line was held, after its last part.)
+    const held = t('raid.held', { n: '|', mon: '|' }).split('|')[2];
+    return t(S.report.includes(held) ? 'tip.breakHeld' : 'tip.breakLost');
+  }
   if (S.trip) return t('trip.tip');
-  if (S.last === 'loss') return t('tip.lost');
-  if (S.unlocked === 1 && !S.gear) return t('tip.firstFloor');
+  if (opens === 'wait') return t('tip.openingWait', { n: S.opening?.wins || 1 });
+  if (S.last === 'loss') return t(S.unlocked > 1 ? 'tip.lost' : 'tip.lostFirst');
+  if (S.unlocked === 1 && !S.gear)
+    return t(townView() === 'walk' ? 'tip.firstFloor' : 'tip.firstMap');
   if (LIMIT - (worldNow() - S.clearedAt) < DAY)
     return t('tip.hurry', { left: left(), level: S.unlocked });
-  if (S.plots.some(p => p && p.hp <= 0) || (S.lodge && S.lodge.hp <= 0)) return t('tip.wrecked');
+  if (S.plots.some(p => p && p.hp <= 0)) return t('tip.wrecked');
   if (S.lodge && S.lodge.fedOK === false) return t('tip.hungry');
   const wait = portalWaits();
   if (!wait.crystals && wait.bed) return t('tip.portalBed');
@@ -380,7 +414,7 @@ function tip() {
   const cold = allC().filter(c => sleeps(c) === 'stable'),
     poor = cold.find(c => c.life?.stable?.why === 'poor' && !hasJob(c.name)),
     late = cold.find(c => c.life?.stable?.why === 'full');
-  if (poor) return t('tip.poor', { name: poor.name });
+  if (poor) return t('tip.poor', { name: poor.name, work: opening() });
   if (late && S.lodge && S.lodge.lv < 5) return t('tip.full', { name: late.name });
   if (S.lodge && S.lodge.rooms.some(Boolean) && !S.lodge.chefs.some(Boolean)) return t('tip.chef');
   for (const k in BLD) {
@@ -400,6 +434,7 @@ const SCROLLS = {
   '#island .ip': () => [UI.msel, UI.sel, document.querySelector('#island .ip h3')?.textContent],
   '#island .bs': () => [UI.msel],
   '#stashv .dpick': () => [],
+  '#stashv .dbody': () => [UI.usel, UI.dbag, UI.stashPage, UI.isel],
   '#stashv .dgrid': () => [UI.usel, UI.dbag, UI.stashPage],
   '#store .chips': () => [],
 };
@@ -417,6 +452,19 @@ function keepScrolls() {
       drawn[sel] = e ? JSON.stringify(SCROLLS[sel]()) : '';
       if (e && drawn[sel] === key) e.scrollTo(left, top);
     });
+}
+// Another screen starts at its top (they all scroll in #game); the same one stays where it was.
+let atTopOf = '';
+function freshTop() {
+  const now = JSON.stringify([
+    UI.view,
+    UI.tab,
+    UI.tab === 'work' && UI.wk,
+    UI.tab === 'def' && UI.jail,
+    UI.tab === 'units' && !UI.ugrid && !UI.usw && shown?.c.name,
+  ]);
+  if (now !== atTopOf) byId('game').scrollTop = 0;
+  atTopOf = now;
 }
 // The rules ask for a redraw with a signal (js/hooks.js).
 on('redraw', () => draw());
@@ -446,8 +494,9 @@ export function draw() {
     }
     // The streets in 3D (js/townwalk.js), or the map: chosen, or where 3D cannot start.
     if (!(townView() === 'walk' && twMount(isl))) {
-      isl.innerHTML = mapHtml();
+      isl.innerHTML = mapHtml() + doorstopHtml();
       bindMap(isl);
+      doorstopBind(isl, draw);
     }
     const wall = S.def ? S.def.wall : 0;
     isl.style.boxShadow = wall
@@ -455,8 +504,10 @@ export function draw() {
       : '';
     byId('main').innerHTML = banner();
   }
+  freshTop();
   scrollBack();
   heroCheck();
+  battleAhead();
 }
 
 export function relicLine() {

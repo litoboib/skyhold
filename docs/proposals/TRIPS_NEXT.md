@@ -1,6 +1,8 @@
 # The step after fights: trips into the Mist
 
-Status: **a proposal, 24 December 2026. Nothing here is built.** The decisions for you are at the end.
+Status: **the first step (section 5) is built, 24 December 2026**, on the branch `claude/trip-finds`:
+what came of it is in section 8. Sections 1 to 4 tell how trips were before it, and everything under
+"After that" is still a proposal.
 
 **How to read it.** "Today" facts were checked in the code, and the file and line are given (like
 `trip.js:149`, all in `js/`). Numbers marked **(measured)** come from 150 whole trips the game played
@@ -293,7 +295,7 @@ Everything else each side makes for itself. Ways to tie them together:
 
 ---
 
-## 5. The recommended first step
+## 5. The recommended first step (built: see section 8)
 
 **"They found something."** About a week's worth in size, with no new models:
 
@@ -378,3 +380,136 @@ Answer with the number and a few words. My pick is in bold.
 14. Should town buildings need things only trips bring? **No, only make them cheaper** / yes
 15. New art for finds, like the bridge? **Later** / now
 16. A much bigger land? **One region as a trial, after the first step** / start on it now / later
+
+---
+
+## 8. What was built of section 5, and what it came to
+
+![The cards](../looks/finds.jpg)
+
+### Every amount (all in `js/findkinds.js`)
+
+| What                   | Amount                                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How often they ask     | First after 4 to 8 minutes of play, then 13 to 17 minutes apart (the job may be the first at any time), never within 6 of the last one closing                              |
+| How long they wait     | 2 hours of the trip: 5 minutes of play                                                                                                                                      |
+| The same find twice    | Only when 10 more minutes brought nothing else                                                                                                                              |
+| **Crystal vein**       | 20 crystals a blow, 5 blows at most. A hunter hears it: 0, 2, 3 or 4, 5, 6 or 7 times in 10                                                                                 |
+| **Strongbox**          | Weighs 12, one good piece of gear at home; or 20 crystals now                                                                                                               |
+| **Cold camp**          | A night's sleep with no kit: 5 chances in 10 of hunters on top of any night's ambushes, so they nearly always come (47 of 48 tried); or up to 6 wood. Only from 40% fatigue |
+| **Sleeping pack**      | 50 crystals. Creep in: Assassin 9 in 10, Archer 7, casters 6, others 5, tank 3. Or strike first: 30% off each one's health, then the fight                                  |
+| **The job**            | Pays what it did                                                                                                                                                            |
+| Taken off the monsters | 1 crystal carrier in 28 fewer: the chance that one carries crystals is 0.135, and was 0.14                                                                                  |
+| How far out            | Near the wall: the first 28% of the land. Halfway: 50%. To the far edge: all of it                                                                                          |
+
+They ask only where there is a choice: no strongbox they could not carry, no camp when they are fresh
+or the pack is full.
+
+### Trips before and after (measured with `npm run trips -- 16`, the same 16 trips each)
+
+Measured again on 25 December 2026, on the fights as they are after that night's joins (class skills,
+goblins that fight back, dearer potions). Each cell: trips where all / some / nobody came home, and the
+crystals of those that did.
+
+| Party, to the far edge    | Without the finds | With them, nobody answers | With them, answered sensibly |
+| ------------------------- | ----------------- | ------------------------- | ---------------------------- |
+| A new town's own three    | 16 / 0 / 0, 3,872 | 15 / 0 / 1, 3,803         | 15 / 0 / 1, 4,470            |
+| Three 2★ with an Assassin | 14 / 0 / 2, 4,005 | 13 / 1 / 2, 3,366         | 13 / 2 / 1, 3,869            |
+| Three 1★ with a fire Mage | 11 / 0 / 5, 2,902 | 12 / 1 / 3, 2,787         | 12 / 0 / 4, 3,551            |
+| Three 1★ with an Assassin | 5 / 0 / 11, 4,130 | 5 / 1 / 10, 2,883         | 7 / 0 / 9, 3,879             |
+| Two 1★                    | 0 / 0 / 16        | 0 / 0 / 16                | 0 / 0 / 16                   |
+
+The same on the fights of before (24 December):
+
+| Party, to the far edge    | Without the finds | With them, nobody answers | With them, answered sensibly |
+| ------------------------- | ----------------- | ------------------------- | ---------------------------- |
+| A new town's own three    | 16 / 0 / 0, 3,808 | 15 / 1 / 0, 3,738         | 15 / 1 / 0, 4,516            |
+| Three 2★ with an Assassin | 16 / 0 / 0, 3,925 | 15 / 1 / 0, 3,811         | not measured                 |
+| Three 1★ with a fire Mage | 11 / 2 / 3, 2,919 | 9 / 3 / 4, 2,667          | 11 / 2 / 3, 3,568            |
+| Three 1★ with an Assassin | 2 / 1 / 13, 2,433 | 4 / 0 / 12, 3,119         | 4 / 0 / 12, 4,093            |
+| Two 1★                    | 0 / 0 / 16        | 0 / 1 / 15                | not measured                 |
+
+A gap under about 30 in 100 can be luck. So: **nobody is shown to die more, or less, because of the finds.**
+
+| Three 1★ with an Assassin, told to go | All home, now (before) | Nobody home | Crystals      |
+| ------------------------------------- | ---------------------- | ----------- | ------------- |
+| Near the wall                         | 16 of 16 (15)          | 0 (0)       | 902 (805)     |
+| Halfway                               | 15 of 16 (12)          | 1 (4)       | 1,877 (1,917) |
+| To the far edge                       | 5 of 16 (4)            | 10 (12)     | 2,883 (3,119) |
+
+- **They ask** 18 to 20 times a trip to the far edge, 16 minutes apart, and never less than 13.
+- **Answering brings 15 to 35% more** than leaving them unanswered. Part of that is not what the finds pay:
+  a party that is answered does not stand waiting. One that never is stands for 30% of the trip.
+- **Two 1★ alone have no chance**, with the finds or without.
+
+### The guild's warning, and how often it is right
+
+240 whole trips by 80 parties of all sorts (one, two or three champions, 1★ to 3★), each at the three
+distances, with nobody answering. What it looks at: their health, how hard they hit, their armor, whether
+there is a tank, a healer or a fighter up close, and whether they are fewer than three. "Safe" is under 15
+chances in 100 that someone dies, "They will likely die" is over 50.
+
+| It said (120 other trips, not used to make it) | Someone died, fights of 24 December | Someone died, fights of 25 December |
+| ---------------------------------------------- | ----------------------------------- | ----------------------------------- |
+| Safe                                           | 5 of 77                             | 5 of 82                             |
+| Dangerous                                      | 6 of 32                             | 6 of 27                             |
+| They will likely die                           | 7 of 11                             | 8 of 11                             |
+
+The warning was made on the fights of 24 December. It was tried again on 120 trips of the joined game of
+25 December (new class skills, goblins that fight back, dearer potions), and is as often right as it was: so
+its numbers stay. `npm run odds` makes it anew, should a later change to the fights need it.
+
+With less food than the 7 days need it never says "Safe", and with too little to live on it says they will
+likely die.
+
+It judges the trip without kits, potions, lantern or your own steering. Try it
+again (`scripts/tripodds.js`) when fights, monsters or trips change.
+
+### Fun, or a nag?
+
+Two whole trips were played through the screens, one from town and one partly in the field. Two things
+nagged and were put right: camps and strongboxes that could not be used with a full pack, and the same
+find twice running. What is left:
+
+- **The sleeping pack and the job are the good ones:** what to do depends on who is there.
+- **The vein and the strongbox get samey** by the second half: with a sensible player it is "one blow, then
+  stop" and "carry it" nearly every time, and they are 16 of the 20 questions. More kinds of finds
+  (section 3) would help more than any change of numbers.
+- **From town it is light:** one tap to open and one to answer, about every quarter of an hour.
+
+## 9. Three more finds to choose from (drawn, not built)
+
+![Three more finds, in town and in the field](../looks/morefinds.jpg)
+
+Today two of every three questions of a new town's party are a crystal vein or a strongbox, and the
+answer is nearly always the same. These three are from section 3, fitted to the game as it is now. The best
+answer to each **changes with the state of the party**. All three use the card that is there, and none
+needs new 3D art. The amounts are first guesses, to be measured before you see them in the game.
+
+**1. The hungry traveler.** _Share a day's food, or keep it?_ Sharing pays 75 crystals. The first time costs
+little: with 7 days of food they go hungry for the last half day, and live. A second time, or for a
+party that packed less, someone may starve. The card must then say "Dangerous", and to which day the food
+lasts. Size: small.
+
+**2. The standing stone.** _Leave 50 crystals, or keep them?_ Everyone hits 10% harder until dawn. It never
+heals. A strong party has no need of it. A weak one far out, with the night ahead, does. It is the only
+find where you spend something to be safer. Size: small.
+
+**3. The bank of thick mist.** _Straight through, or round it?_ 60 crystals lie behind it. Through is quick, but
+they see little and hunters come twice as often. Round is safe and takes 2 hours of the trip. Hurt or tired,
+go round. Fresh, go through. Size: medium, as what the party sees must shrink while they are in it.
+
+**What stays the same:** they ask as often as today. The new kinds take the place of some veins and
+strongboxes. What they pay is taken off what monsters carry, so a trip brings about what it does now.
+
+**My advice:** all three, the traveler and the stone first. The broken bridge of section 3 is left out, as it
+needs a ravine and a bridge modelled: before that comes the art and speed check you asked to be reminded of.
+
+### Decisions for you
+
+1. Which ones? **All three** / 1 and 2 only / other
+2. May a party starve because you shared its food? **Yes, with "Dangerous" on the card** / no: they only
+   ask while there is enough
+3. The stone's gift: **hits harder until dawn** / takes less damage until dawn
+
+The pictures are in `docs/looks/morefinds/`, ready to go into `js/findart.js`.

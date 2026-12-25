@@ -2,7 +2,7 @@
 // large one, with touch. Nothing may stick
 // out past the screen's sides, and every button must take taps from a finger-sized area
 // (28 × 28 pixels around its middle; small buttons may reach past their drawn edge).
-const { withPage, newGame, started, inStreets, camStill, drawn, eq, ok } = require('./lib');
+const { withPage, newGame, started, inStreets, camStill, drawn, frames, eq, ok } = require('./lib');
 
 const PHONES = {
   'small sideways phone': { width: 640, height: 360 },
@@ -250,7 +250,7 @@ module.exports = Object.fromEntries([
           UI.tab = 'town';
           startDungeon(1);
         });
-        await page.waitForTimeout(300);
+        await frames(page, 5);
         await look('battle');
         // A tap on a champion in the party list picks them.
         // (The list is redrawn often, so tap the spot, not the element.)
@@ -260,23 +260,26 @@ module.exports = Object.fromEntries([
         });
         await page.touchscreen.tap(at.x, at.y);
         // (the browser tells the game of a tap a moment after the finger is up)
-        await page
-          .waitForFunction(() => R.lead === R.units[0], null, { timeout: 10000 })
-          .catch(() => {});
+        await page.waitForFunction(() => R.lead === R.units[0]).catch(() => {});
         eq(await page.evaluate(() => R.lead === R.units[0]), true, 'tapped a champion');
-        // Their skills show, one button each, on the wheel above the party bars.
+        // Their skills show, one button each, on the wheel: no circle over a portrait or its bars.
         eq(
           await page.evaluate(() => {
-            const w = byId('rwheel').getBoundingClientRect(),
-              bars = byId('rparty').getBoundingClientRect();
+            const box = q => [...document.querySelectorAll(q)].map(e => e.getBoundingClientRect()),
+              party = box('#rparty .rpm');
             return [
               document.querySelectorAll('#rwheel [data-ra]').length ===
                 raidAbilities(R.lead).length,
-              w.bottom <= bars.top,
+              party.length,
+              box('#rwheel button').filter(w =>
+                party.some(
+                  p => w.left < p.right && p.left < w.right && w.top < p.bottom && p.top < w.bottom,
+                ),
+              ).length,
             ];
           }),
-          [true, true],
-          'skills shown above the party bars',
+          [true, 3, 0],
+          'skills shown, clear of the party',
         );
         await look('battle, champion picked');
         eq(seen, {}, 'problems');
@@ -339,7 +342,7 @@ module.exports = Object.fromEntries([
           startDungeon(1);
           R.speed = 0;
         });
-        await page.waitForTimeout(300);
+        await frames(page, 5);
         await look('battle');
         await page.evaluate(() => {
           raidSelect(R.units[0]);
@@ -473,11 +476,11 @@ module.exports = Object.fromEntries([
         const height = () => page.evaluate(() => SQ.cam.position.y);
         eq(await page.isVisible('#tpan'), true, 'the opening line shows');
         await page.evaluate(() => (TW.note.left = 0));
-        await page.waitForFunction(() => byId('tpan').hidden, null, { timeout: 10000 });
+        await page.waitForFunction(() => byId('tpan').hidden);
         const was = await height(),
           at = await page.locator('.sqLens button').nth(3).boundingBox();
         await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
-        await page.waitForFunction(y => SQ.cam.position.y < y - 0.5, was, { timeout: 10000 });
+        await page.waitForFunction(y => SQ.cam.position.y < y - 0.5, was);
       }),
   ],
   [
@@ -505,7 +508,7 @@ module.exports = Object.fromEntries([
         eq(await hidden(), [false, false], 'still there behind the loading screen');
         come();
         await inStreets(page);
-        await page.waitForFunction(() => byId('tpan').hidden, null, { timeout: 10000 });
+        await page.waitForFunction(() => byId('tpan').hidden);
       }),
   ],
   [
@@ -532,9 +535,7 @@ module.exports = Object.fromEntries([
         for (let i = 1; i <= 12; i++) await touch('touchMove', [{ x, y: y - i * 10 }]);
         await touch('touchEnd', []);
         // (the scroll follows the thumb a frame or two later)
-        await page
-          .waitForFunction(() => byId('tpan').scrollTop > 40, null, { timeout: 10000 })
-          .catch(() => {});
+        await page.waitForFunction(() => byId('tpan').scrollTop > 40).catch(() => {});
         eq(await page.evaluate(() => byId('tpan').scrollTop > 40), true, 'a swipe scrolls it');
         eq(await say('Another tale of the river. '.repeat(60)), [0, 'auto'], 'new words');
       }),
@@ -576,20 +577,29 @@ module.exports = Object.fromEntries([
       }),
   ],
   [
-    'contract buttons hold their words between the notch and the skills, a champion picked',
+    'the card of a find or a job holds its words and its buttons, in the largest text',
     () =>
       withPage({ viewport: PHONES['small sideways phone'], touch: true }, async page => {
         await newGame(page, 4);
         await edges(page, NOTCH);
-        await page.evaluate(() => startDungeon(1, true));
-        for (const kind of ['rescue', 'relic', 'trade']) {
+        await page.evaluate(() => {
+          startDungeon(1, true);
+          R.gobs.length = 0; // (nothing to fight: the card stays)
+          document.documentElement.style.setProperty('--ts', '1.3');
+        });
+        for (const kind of ['vein', 'box', 'camp', 'rescue', 'relic', 'trade', 'defend']) {
           const bad = await page.evaluate(kind => {
+            const m = R.mist,
+              { x, y } = R.lead,
+              job = !(kind in FINDS);
             R.speed = 1;
-            R.mist.contract = { kind, title: 'The long road', x: R.lead.x, y: R.lead.y, reward: 3 };
-            raidSelect(R.units[0]);
+            m.wood = 3;
+            m.contract = job ? { kind, title: 'The long road', x, y, reward: 100 } : null;
+            const until = R.t + 300;
+            m.ask = { kind: job ? 'job' : kind, x, y, from: { x, y }, seed: 1, step: 1, until };
             raidHud();
-            const wheel = byId('rwheel').getBoundingClientRect(),
-              all = [...document.querySelectorAll('#rcontract button')];
+            const all = [...document.querySelectorAll('#finddlg button')],
+              box = byId('finddlg').getBoundingClientRect();
             const out = all
               .filter(b => {
                 const r = b.getBoundingClientRect();
@@ -598,14 +608,21 @@ module.exports = Object.fromEntries([
                   b.scrollHeight > b.clientHeight ||
                   r.height < 40 ||
                   r.left < 0 ||
-                  r.right > wheel.left
+                  r.right > innerWidth ||
+                  r.top < 0 ||
+                  r.bottom > innerHeight ||
+                  document
+                    .elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+                    ?.closest('button') !== b
                 );
               })
               .map(b => b.textContent);
+            m.ask = null;
+            raidHud();
             R.speed = 0;
-            return [all.length, out];
+            return [all.length >= 3, out, box.height <= innerHeight];
           }, kind);
-          eq(bad, [2, []], kind);
+          eq(bad, [true, [], true], kind);
         }
       }),
   ],
@@ -636,7 +653,7 @@ module.exports = Object.fromEntries([
         const wide = now[1][0] - now[0][0];
         ok(wide >= 24, `a square is ${Math.round(wide)} pixels wide`);
         await page.touchscreen.tap(now[0][0], now[0][1]);
-        await page.waitForFunction(() => IN.room.props.some(q => q.decor), null, { timeout: 5000 });
+        await page.waitForFunction(() => IN.room.props.some(q => q.decor));
       }),
   ],
   [

@@ -1,6 +1,7 @@
 import { emit } from './hooks.js';
 import { validIsland } from './savecheck.js';
-import { keepDead, mendTrip, tripFits } from './mistpack.js';
+import { keepDead, mendTrip, oneSkill, tripFits } from './mistpack.js';
+import { relearn } from './relearn.js';
 import { flag, newNumber, store } from './platform.js';
 // The game's core, part of its rules (see docs/PORTING.md): the dice, the save and loading it,
 // and resource checks. Screen state and page helpers are in js/dom.js.
@@ -32,6 +33,19 @@ if (flag('SKYHOLD_SEED') !== undefined) {
   let a = 0;
   for (const ch of String(flag('SKYHOLD_SEED'))) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;
   rand = seededRng(a);
+}
+/**
+ * What fn makes with dice of its own, always the same for this seed; the game's dice are left as
+ * they were. @template T @param {number} seed @param {() => T} fn @returns {T}
+ */
+export function withDice(seed, fn) {
+  const own = rand;
+  rand = seededRng(seed);
+  try {
+    return fn();
+  } finally {
+    rand = own;
+  }
 }
 export const rnd = n => Math.floor(rand() * n);
 export const pick = a => a[rnd(a.length)];
@@ -124,6 +138,36 @@ const SAVE_STEPS = [
     delete s.market;
     return s;
   },
+  // 6 → 7: potions come in three sizes and are all kept in the town's store. The healing potions
+  // and mana tonics of before are the Regular ones, as strong as they were; those in the stash go
+  // to the store. The Apothecary brews only what is ordered and paid for (js/potions.js), so work
+  // it had done ahead does not count.
+  s => {
+    const old = (/** @type {any} */ it) => it?.k === 'potion' || it?.k === 'tonic';
+    for (const it of (s.stash || []).filter(old)) s.res[it.k] = (s.res[it.k] || 0) + (it.q ?? 1);
+    if (s.stash) s.stash = s.stash.filter((/** @type {any} */ it) => !old(it));
+    for (const p of s.plots || []) if (p?.k === 'apoth') delete p.prog;
+    return s;
+  },
+  // 7 → 8: every class got skills of its own. A skill that left a champion's class becomes a new
+  // one of theirs, by chance, once.
+  s => relearn(s),
+  // 8 → 9: enhancers and sabotagers know up to 4 skills (c.sskills). Those of before keep the one
+  // they had and are given none: they learn their next with the next star they earn (js/units.js).
+  s => {
+    (s.champs || []).concat(s.bench || []).forEach(oneSkill);
+    return s;
+  },
+  // 9 → 10: tanks can learn Second Wind (TANK_SKILLS). Those from before keep the skills they have,
+  // and learn it with their next star. (It needs no other step: it may stand anywhere from here on.)
+  s => {
+    for (const c of (s.champs || []).concat(s.bench || [])) if (c.role === 'tank') c.tskills ||= [];
+    return s;
+  },
+  // 10 → 11: a party in the Mist stops and asks (js/finds.js). Nothing to reshape: a trip under way
+  // has no finds and goes to the far edge, as it did. The new version is there so that an older
+  // copy of the game, which would not know the question or the strongboxes, leaves the town alone.
+  s => s,
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

@@ -1,6 +1,6 @@
 // Formations and who a fighter goes for (js/tactics.js, js/raidfight.js). All battle fixtures use
 // Goblin Town. Choosing a plan on the Party screen is in tests/tactics.test.js.
-const { withGame, eq } = require('./lib');
+const { withGame, eq, ok } = require('./lib');
 
 const town = { seed: 'tactics' };
 function setup() {
@@ -13,6 +13,23 @@ function setup() {
 }
 
 module.exports = {
+  'when the leader falls, the message says so as well as who leads now': () =>
+    withGame({ seed: 'leader' }, async game => {
+      const [msg, was, now] = await game.evaluate(() => {
+        S.heroAsked = true;
+        SET.t3d = false;
+        summon();
+        fight(1);
+        if (R.raf) cancelAnimationFrame(R.raf);
+        R.speed = 1;
+        const u = R.lead;
+        u.sh = u.bub = u.wall = 0;
+        raidHurtUnit(u, 1e9, R.gobs[0], '');
+        for (let i = 0; i < 4; i++) raidStep(0.05);
+        return [R.msg, u.name, R.lead.name];
+      });
+      ok(was !== now && msg.includes(was) && msg.includes(now), msg);
+    }),
   'each formation fits short parties and shelters the healer': () =>
     withGame(town, async game => {
       const issues = await game.evaluate(() => {
@@ -59,13 +76,16 @@ module.exports = {
         R.dir = { x: 1, y: 0 };
         Object.assign(L, { x: 450, y: 1800, home: null });
         for (let i = 0; i < 220; i++) for (const u of alive) delveUnit(u, [], alive, false, 0.05);
-        const rotated = alive.every(
-          u =>
-            Math.hypot(
-              u.x - L.x + u.slot.depth - L.slot.depth,
-              u.y - L.y - u.slot.side + L.slot.side,
-            ) <= 8.01,
-        );
+        // Round the leader again, each on their side of them: in front, behind or level, as the
+        // formation leans (nobody is held to an exact place: js/follow.js).
+        const rotated = alive.every(u => {
+          const front = L.slot.depth - u.slot.depth,
+            ahead = u.x - L.x;
+          return (
+            Math.hypot(u.x - L.x, u.y - L.y) <= 110 &&
+            (front > 0 ? ahead > 0 : front < 0 ? ahead < 0 : true)
+          );
+        });
         L.dead = true;
         const positions = () => raidAlive().map(u => [u.x, u.y]);
         const before = positions();

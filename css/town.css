@@ -7,6 +7,15 @@
   border: 2px solid var(--hudl);
   background: #b49a74;
 }
+/* What Orrin the baker says, over the map, until the player goes on (js/doorstopview.js). */
+#sbloaf {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 5;
+  margin: 0;
+}
 /* The map of Stonebridge (js/sbmap.js): larger than the screen, dragged with a finger. */
 .sbmv {
   position: absolute;
@@ -218,6 +227,9 @@
   padding-bottom: 2px;
   margin: 8px 0 6px;
 }
+.dt .mh {
+  color: var(--mute);
+}
 .mr {
   display: flex;
   align-items: center;
@@ -260,6 +272,7 @@
   font-size: calc(12px * var(--ts, 1));
   line-height: 18px;
   font-weight: 700;
+  color: var(--hudt); /* (the bar is dark on light pages too) */
 }
 .pb {
   display: block;
@@ -274,6 +287,26 @@
   font-size: calc(14px * var(--ts, 1));
   padding: 9px 6px;
   cursor: pointer;
+}
+/* On a low screen buttons stand two in a row, so none is left unseen below the panel's edge. */
+@media (max-height: 400px) {
+  .ip .pb:has(+ .pb),
+  .ip .pb + .pb {
+    display: inline-block;
+    width: 48.5%;
+    margin-right: 1.5%;
+    padding: 9px 1px;
+    font-size: calc(12.5px * var(--ts, 1));
+    vertical-align: top;
+  }
+  /* What a place is for stays in sight, over what it says about itself. */
+  .ip > .pb:not(.ip > .pb ~ .pb),
+  .ip > .pb:not(.ip > .pb ~ .pb) + .pb {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    box-shadow: 0 0 0 5px rgb(24, 66, 77);
+  }
 }
 .pb:disabled {
   opacity: 0.45;
@@ -335,7 +368,31 @@
   color: var(--hudm);
   text-align: center;
 }
+.bb:not(.slim) {
+  display: flex;
+  align-items: center;
+}
+/* Leaves the list of buildings without building one. */
+.bx {
+  flex: 0 0 44px;
+  height: 44px;
+  margin-left: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--hudl);
+  background: var(--hud2);
+  color: var(--hudt);
+  font-size: calc(16px * var(--ts, 1));
+  cursor: pointer;
+}
+/* Where there is room, a building's panel ends above the cards it was picked from. */
+@media (min-height: 380px) {
+  #island:has(.bb:not(.slim)) .ip {
+    bottom: 118px;
+  }
+}
 .bs {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 8px;
   padding: 6px 8px;

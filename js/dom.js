@@ -30,6 +30,11 @@ export const UI = {
   stashPage: 0,
   /** how many potions to pack at once (js/invview.js) */
   potions: 1,
+  /** ...and which (a POTION key) */
+  potion: 'potion',
+  /** the potion picked at the Apothecary ('' for none) and how many (js/brewview.js) */
+  brew: '',
+  brewN: 1,
   imsg: '',
   /** why the last swap into the party was refused */
   swmsg: '',
@@ -76,13 +81,18 @@ export const UI = {
   twBack: false,
   // A promotion waiting for a second tap, and the last promotion's message.
   promoMsg: '',
-  // When the player last touched the screen (the battery saver in js/town3d.js).
+  // When the player last touched the screen (the battery saver in js/town3dgfx.js).
   gfxTouched: performance.now(),
-  // Auto graphics: steps down taken this visit because frames came too slowly (js/town3d.js),
+  // Auto graphics: steps down taken this visit because frames came too slowly (js/town3dgfx.js),
   // and whether that watching is on (off under test automation, whose drawing is slow anyway).
   gfxDown: 0,
   gfxAdapt: !navigator.webdriver,
 };
+
+/** After a tap on a post: what it opened (who could take it, or what to do with who has it) comes
+ * up from below the edge of a low screen. @param {Element} el the page */
+export const showPick = el =>
+  [...el.querySelectorAll('.dt')].at(-1)?.scrollIntoView({ block: 'nearest' });
 
 // An element the page always has (index.html, or one a screen has just drawn), by its id.
 /** @param {string} id */
@@ -143,11 +153,14 @@ export function fitNames(root) {
     names = [...root.querySelectorAll('.ccf b, .cname b, .dname b')].filter(b => b.clientWidth);
   // Read them all first, then change them, so the page is laid out once.
   const wide = names.map(b => {
-    const { fontFamily, fontSize } = getComputedStyle(b);
+    const { fontFamily, fontSize } = getComputedStyle(b),
+      px = parseFloat(fontSize);
     g.font = '700 100px ' + fontFamily;
+    // (Some devices round every letter to whole pixels, which the measure at 100 px does not
+    // show: a word may come out up to half a pixel a letter wider, and gets that much room.)
     const words = (b.textContent || '').split(/\s+|(?<=-)/),
-      w = Math.max(...words.map(x => g.measureText(x).width)) / 100;
-    return { w, long: w * parseFloat(fontSize) > b.clientWidth };
+      w = Math.max(...words.map(x => g.measureText(x).width / 100 + (x.length * 0.5) / px));
+    return { w, long: w * px > b.clientWidth };
   });
   names.forEach((b, i) => {
     b.style.setProperty('--w', wide[i].w.toFixed(3));
@@ -190,8 +203,9 @@ let tapped = { at: -SOON, x: 0, y: 0 },
 document.addEventListener(
   'click',
   e => {
-    // (The event's own time: a slow phone may hear of both taps late. Only real taps count.)
-    if (!e.isTrusted) return void (repeat = false);
+    // (The event's own time: a slow phone may hear of both taps late. Only real taps count,
+    // and those js/stick.js makes of a finger's: they have a detail.)
+    if (!e.isTrusted && !e.detail) return void (repeat = false);
     repeat =
       e.timeStamp - tapped.at < SOON &&
       Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < SPOT;

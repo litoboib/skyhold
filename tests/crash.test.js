@@ -1,7 +1,7 @@
 // The crash screen: an unexpected error shows a message with a report, not a frozen screen.
 const fs = require('fs'),
   path = require('path');
-const { withPage, newGame, ok, eq, ROOT } = require('./lib');
+const { withPage, newGame, started, frames, ok, eq, ROOT } = require('./lib');
 
 module.exports = {
   'an unexpected error shows the crash screen with a report': () =>
@@ -23,7 +23,7 @@ module.exports = {
       await page.evaluate(() => {
         Promise.reject(new Error('second one'));
       });
-      await page.waitForTimeout(100);
+      await page.waitForFunction(() => /explosion[^]*second one/.test(errLog()[0].text));
       ok((await page.locator('.crash').count()) === 1, 'one crash screen');
       await page.click('#crkeep');
       ok(!(await page.locator('.crash').count()), 'keep playing closes it');
@@ -37,7 +37,7 @@ module.exports = {
       // Seven crashes, each in a fresh start of the game: the last five are kept.
       for (let i = 1; i <= 7; i++) {
         await page.reload();
-        await page.waitForTimeout(200);
+        await started(page);
         await page.evaluate(i => {
           setTimeout(() => {
             throw new Error('boom ' + i);
@@ -46,7 +46,7 @@ module.exports = {
         await page.waitForSelector('.crash');
       }
       await page.reload();
-      await page.waitForTimeout(200);
+      await started(page);
       await page.evaluate(() => openSet(true));
       ok(await page.locator('#serr').isVisible(), 'reports shown in Settings');
       const r = await page.evaluate(() => [
@@ -56,9 +56,7 @@ module.exports = {
       eq(r, ['5', ['boom 3', 'boom 4', 'boom 5', 'boom 6', 'boom 7']], 'the last five kept');
       await page.click('#serrcopy');
       // (the browser copies in its own time)
-      await page
-        .waitForFunction(() => byId('serrcopy').textContent === 'Copied', null, { timeout: 10000 })
-        .catch(() => {});
+      await page.waitForFunction(() => byId('serrcopy').textContent === 'Copied').catch(() => {});
       eq(await page.textContent('#serrcopy'), 'Copied', 'copied');
       await page.click('#serrclear');
       ok(await page.locator('#serr').isHidden(), 'cleared');
@@ -66,12 +64,15 @@ module.exports = {
     }),
   'a picture that fails to load is not a crash': () =>
     withPage({ allowErrors: true }, async page => {
-      await page.evaluate(() => {
-        const i = new Image();
-        i.src = 'no-such-picture.png';
-        document.body.appendChild(i);
-      });
-      await page.waitForTimeout(300);
+      await page.evaluate(() =>
+        new Promise(failed => {
+          const i = new Image();
+          i.onerror = failed;
+          i.src = 'no-such-picture.png';
+          document.body.appendChild(i);
+        }).then(() => {}),
+      );
+      await frames(page, 3);
       ok(!(await page.locator('.crash').count()), 'no crash screen');
     }),
   // A crash in the built file points into one long file; npm run trace turns that back into

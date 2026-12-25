@@ -1,34 +1,17 @@
 // The Mist starts from the level-one pack layout and depth multipliers. Replace
 // each borrowed goblin stat block exactly once, keeping the pack IDs and seats.
+import { TRIP } from './dungeons.js';
 import { FAMILY, MONSTER } from './monsters.js';
+import { t } from './text.js';
+
+const CAMPS = 8; // camps with a name of their own in each region ('raid.camp.' in js/text.js)
 
 export function prepareFoes(r) {
   const frost = r.mist.region === 'frost';
   r.mon = frost ? 'Frostborn' : 'Thornbound';
   const family = FAMILY[r.mon];
-  const names = frost
-    ? [
-        'Snowline',
-        'Rime Trail',
-        'White Pass',
-        'Silent Tarn',
-        'Shattered Lake',
-        'Frost Cairns',
-        'Blue Glacier',
-        'Pale Summit',
-      ]
-    : [
-        'Fern Gate',
-        'Briar Path',
-        'Hollow Oak',
-        'Wisp Pools',
-        'Mossy Stones',
-        'Moon Grove',
-        'Split Pines',
-        'Thorn Crown',
-      ];
   r.map.camps.forEach((camp, i) => {
-    camp.name = names[i] || family.n;
+    camp.name = i < CAMPS ? t('raid.camp.' + (frost ? 'frost' : 'woods') + i) : family.n;
   });
   // Distribute each role regularly so every trip includes all three kinds.
   const cycle = family.roster.flatMap(([kind, weight]) => Array(weight).fill(kind));
@@ -103,7 +86,7 @@ function patrol(r, g, dt) {
     g.tgt = null;
     g.threat.clear();
   }
-  if (dt <= 0) return;
+  if (dt <= 0 || g.asleep) return;
   const site = r.map.chests?.[g.camp];
   const guard = !roams && site && !site.open;
   const angle = r.t * (roams ? 0.52 : 0.27) + g.hx * 0.1 + g.hy * 0.035;
@@ -132,7 +115,7 @@ export function tickFoes(r, dt = 0) {
     }
     if (g.aggro) continue;
     if (dt > 0) g.face = Math.atan2(300 * Math.sin(phase), 140 * Math.cos(phase));
-    g.x = g.hx + 140 * Math.sin(phase);
-    g.y = g.hy + 300 * (1 - Math.cos(phase));
+    g.x = g.hx + 140 * TRIP.round * Math.sin(phase);
+    g.y = g.hy + 300 * TRIP.round * (1 - Math.cos(phase));
   }
 }

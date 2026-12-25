@@ -23,17 +23,20 @@ export const INN = {
   opens: 20, // the hour of the evening the night begins: every guest pays, and free beds are given
   closes: 6, // the hour after which whoever comes home waits for the next evening
   trips: 3, // trips brought home that each new level asks for
+  // What the mood of a guest who is fed moves toward: this, more for each level of the inn, and
+  // more while someone patrols the town.
+  mood: { fed: 60, level: 10, patrol: 5 },
 };
 /** @param {Champion} c */
 export function mood(c) {
   const h = c.hap ?? 50;
   return h >= 80
-    ? { e: '😄', n: 'Inspired', m: 1.1 }
+    ? { e: '😄', n: t('mood.inspired'), m: 1.1 }
     : h >= 50
-      ? { e: '🙂', n: 'Content', m: 1 }
+      ? { e: '🙂', n: t('mood.content'), m: 1 }
       : h >= 25
-        ? { e: '😕', n: 'Unhappy', m: 0.95 }
-        : { e: '😞', n: 'Miserable', m: 0.85 };
+        ? { e: '😕', n: t('mood.unhappy'), m: 0.95 }
+        : { e: '😞', n: t('mood.miserable'), m: 0.85 };
 }
 export function lodgeFix() {
   S.lodge = S.lodge || { lv: 1, rooms: [], chefs: [], hp: lodgeMax({ lv: 1 }) };
@@ -184,9 +187,9 @@ function hapBase(c, time) {
   return k < chefCap() && L.fedOK !== false
     ? Math.min(
         100,
-        60 +
-          10 * L.lv +
-          (S.def && S.def.guards.some(g => g.pat) ? 5 : 0) +
+        INN.mood.fed +
+          INN.mood.level * L.lv +
+          (S.def && S.def.guards.some(g => g.pat) ? INN.mood.patrol : 0) +
           (wxNow().w.hap || 0) +
           (res.length >= 3 ? Math.round(((c.soc ?? 50) - 50) / 10) : 0),
       )
@@ -256,7 +259,7 @@ export const chefCap = () =>
     const c = allC().find(x => x.name === n);
     return a + 5 + (c ? Math.floor((jLv(c, 'cook') - 1) / 2) : 0);
   }, 0);
-// The room a champion thinks of as theirs: their workplace, the guardhouse, or the lodge.
+// The room a champion thinks of as theirs: their workplace, the Town Hall, or the lodge.
 /** @param {Champion} c */
 function homeRoom(c) {
   const i = S.plots.findIndex(p => p && (p.w || []).includes(c.name));

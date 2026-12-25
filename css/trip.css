@@ -172,8 +172,7 @@ body:has(#lobby:not([hidden])) #tripchip {
 .tbar.mp > i > i {
   background: linear-gradient(90deg, #2f6fd1, #69a8ff);
 }
-.tbar.fed > i > i,
-.rfed > i {
+.tbar.fed > i > i {
   background: linear-gradient(90deg, #b9812f, #f0c569);
 }
 .tbar.fed.low > i > i {
@@ -202,21 +201,6 @@ body:has(#lobby:not([hidden])) #tripchip {
   border-color: #ffe2a6;
   color: #251c0c;
 }
-/* How well fed each champion is, under their health and mana in the field. */
-.rfed {
-  display: block;
-  width: 100%;
-  max-width: 52px;
-  height: 3px;
-  margin-top: 2px;
-  border-radius: 2px;
-  background: #3a2f28;
-  overflow: hidden;
-}
-.rfed > i {
-  display: block;
-  height: 100%;
-}
 /* Where a party is chosen: who is away in the Mist, and who still rests from it. */
 .ccw {
   position: absolute;
@@ -237,6 +221,9 @@ body:has(#lobby:not([hidden])) #tripchip {
 .fedRow button {
   flex: 0 0 44px !important;
   font-size: calc(18px * var(--ts, 1)) !important;
+}
+.fedRow button:disabled {
+  opacity: 0.4;
 }
 .fedRow b {
   flex: 1;
@@ -357,7 +344,8 @@ body:has(#lobby:not([hidden])) #tripchip {
 /* Optional field objectives. Keep the stick and the right-hand wheel accessible. */
 #rcontract {
   position: absolute;
-  inset: 52px auto auto 8px;
+  top: var(--runder);
+  left: var(--rhead);
   z-index: 2;
   pointer-events: none;
   font:
@@ -383,44 +371,18 @@ body:has(#lobby:not([hidden])) #tripchip {
 #rcontract.complete b {
   color: #a0eac6;
 }
-#rcontract .contractChoices {
-  display: flex;
-  flex-wrap: wrap; /* one under the other where the phone's edges leave little width */
-  margin: 4px 0 0 126px;
-  width: min(420px, calc(100vw - var(--sl) - var(--sr) - 310px));
-  gap: 5px;
-}
-#rcontract button {
-  pointer-events: auto;
-  touch-action: manipulation;
-  min-height: 40px;
-  flex: 1 0 86px;
-  padding: 4px 7px;
-  border-radius: 7px;
-  background: linear-gradient(#423524, #211b17);
-  border: 1px solid #be9a62;
-  color: #fff1d4;
-  font:
-    600 calc(12px * var(--ts, 1)) / 1.15 system-ui,
-    sans-serif;
-  cursor: pointer;
-}
-#rcontract button:active {
-  background: #695033;
-}
+/* (under the contract's line, whose height is --rjobh: js/raidparty.js) */
 #rcontract:not([hidden]) ~ .rmsg.town-notice {
-  left: calc(min(37vw, 280px) + 14px);
-  max-width: calc(100% - min(37vw, 280px) - 200px);
-  transform: none;
+  top: calc(var(--runder) + var(--rjobh, 54px) + 6px);
+  right: 170px;
+  max-width: calc(100% - var(--rhead) - 170px);
+  margin-inline: 0 auto;
   padding: 4px 6px;
   font-size: min(12px * var(--ts, 1), 1.95vw);
   line-height: 1.2;
 }
 .rwrap:has(.rinfo:not([hidden])) #rcontract {
   visibility: hidden;
-}
-#rcontract:has(.contractChoices button) .contractNote {
-  min-height: 54px;
 }
 /* The bar's buttons between the two touch controls. */
 #raid.mistRun .rbar button {

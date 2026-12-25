@@ -1,0 +1,42 @@
+/* Aiming with the thumb and the Stay close button (js/aimview.js, js/gatherview.js). */
+.rwheel > .rwb {
+  touch-action: none; /* a slide on a skill aims it */
+}
+.rmore .rwb {
+  touch-action: pan-x; /* (the row beside the wheel is swiped: these aim once slid up) */
+}
+/* The thumb is back on the button: letting go now calls the skill off. */
+/* Held by a thumb, or waiting for an ally to be tapped: pressed in, its ring bright. */
+.rwb.held {
+  transform: scale(0.9);
+  border-color: #fff3c8;
+  filter: none;
+  box-shadow:
+    inset 0 3px 9px rgba(0, 0, 0, 0.85),
+    0 0 0 3px #ffd34d,
+    0 0 14px 5px rgba(255, 211, 77, 0.75);
+  animation: none;
+}
+/* A monster stands behind it: it shows through (js/seethrough.js). */
+.rwb.thru {
+  opacity: 0.45;
+}
+.rwb.calloff {
+  border-color: #ff7a5c;
+}
+.rwb.calloff::after {
+  content: '✕';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(70, 12, 6, 0.8);
+  color: #ffd9cc;
+  font-weight: 800;
+  font-size: calc(24px * var(--ts, 1));
+}
+#rgather.on {
+  background: linear-gradient(180deg, #a87a22, #6d4a10);
+  border-color: #ffe08a;
+}
