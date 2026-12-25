@@ -67,7 +67,7 @@ Easiest and safest first: 1 to 4 below are pure moves of whole functions. 5 to 1
   `delveSeen`, `delveShown`), chests, the party's places and taps.
 - Order: walk first (many files use `dWalk` and `dClear`), then the map.
 
-### 2. `raid.js` (756) → 4 files, all rules
+### 2. `raid.js` (757) → 4 files, all rules
 
 - **`raidmap.js`** (about 100): `raidMap`, `levelMap`, `packSizes`, `packSpots`.
 - **`raiddefense.js`** (about 185): `defenseMap`, `startDefense`, `maybeDefend`, `raidBreach`,
@@ -128,7 +128,7 @@ It is code, not a table (it builds the lots and their names), so it has a ceilin
   `claim`, `fits`, `sbPick`. (I know this file by its outline only: check what `shade`, `painted` and
   `joined` are shared by before moving.)
 
-### 8. `map.js` (611) → 3 files, all showing
+### 8. `map.js` (614) → 3 files, all showing
 
 - **`mappanel.js`** (about 200): a building's panel: `chamberParts`, `panelHtml`.
 - **`mapacts.js`** (about 170): what a tap does: `act` with `packing`, `postingOpen`, `contractChoices`.
