@@ -1067,6 +1067,7 @@ export const TEXT = {
   'raid.mist.litNight': '🏮 Night',
   'raid.mist.woods': 'Woods {rank}/4',
   'raid.mist.reach': 'Reach {rank}/4',
+  'raid.mist.wx.round': 'Round the mist: {left} more',
   'raid.mist.wx.thick': 'Thick mist',
   'raid.mist.wx.Rain': 'Rain',
   'raid.mist.wx.Blizzard': 'Blizzard',

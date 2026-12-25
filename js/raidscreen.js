@@ -490,11 +490,13 @@ function mistHud(r) {
       m.night ? (m.lantern ? 'raid.mist.litNight' : 'raid.mist.night') : 'raid.mist.day',
     ),
     where = t(m.region === 'frost' ? 'raid.mist.reach' : 'raid.mist.woods', { rank: m.rank }),
-    sky = inThick(r)
-      ? ' · ' + t('raid.mist.wx.thick')
-      : m.weather && m.weather !== 'Clear'
-        ? ' · ' + t('raid.mist.wx.' + m.weather)
-        : '',
+    sky = m.round
+      ? ' · ' + t('raid.mist.wx.round', { left: span((m.round.until - r.t) / m.hour) })
+      : inThick(r)
+        ? ' · ' + t('raid.mist.wx.thick')
+        : m.weather && m.weather !== 'Clear'
+          ? ' · ' + t('raid.mist.wx.' + m.weather)
+          : '',
     gift = giftMul(r) > 1 ? ` · ⚔+${Math.round(giftMul(r) * 100 - 100)}%` : '',
     // A trip from before trips lasted days counts down its seconds.
     clock = m.short
