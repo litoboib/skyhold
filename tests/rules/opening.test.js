@@ -1,5 +1,7 @@
 // The opening of a new town (js/opening.js, js/openingstreet.js): who the five are, what each step
 // leaves in the save, and the fight in the street, played for each of them.
+const fs = require('fs'),
+  path = require('path');
 const { withGame, ok, eq } = require('./lib');
 
 // Runs inside the game: a new town, with number i of the five chosen.
@@ -53,6 +55,48 @@ module.exports = {
         ok(!r.started, 'the town is not founded before one is chosen');
         eq(r.kept, r.now, 'they are saved, so opening the game again brings the same five');
       }),
+  'the page with thirty names waits in a new town, through a reload, until it is heard to the end':
+    () =>
+      withGame({ seed: 'thirty' }, async game => {
+        const r = await game.evaluate(take => {
+          const before = thirtyLines('Mira');
+          eval('(' + take + ')')(0);
+          const lines = thirtyLines('Mira'),
+            kept = () => JSON.parse(localStorage.getItem('skyhold')).thirty;
+          const waits = kept();
+          openingEnd();
+          const after = kept();
+          thirtyTold();
+          return { before, lines, waits, after, told: thirtyLines('Mira'), gone: kept() ?? null };
+        }, TAKE);
+        eq([r.before, r.told, r.gone], [null, null, null], 'not before there is a town, and once');
+        eq([r.waits, r.after], [true, true], 'saved until then');
+        eq(r.lines.length, 3, 'three lines');
+        ok(r.lines[2].includes('Mira'), 'the last one names you');
+      }),
+  'a town from before the opening never sees the page with thirty names, and loads as it was': () =>
+    withGame(async game => {
+      const raw = fs.readFileSync(path.join(__dirname, '../saves/2026-12-23-d9f7c88.json'), 'utf8');
+      const r = await game.evaluate(raw => {
+        localStorage.removeItem('skyhold-good');
+        localStorage.setItem('skyhold', raw);
+        setS(load());
+        const names = allC()
+          .map(c => c.name)
+          .join();
+        thirtyTold();
+        return [
+          thirtyLines('Aria'),
+          'thirty' in S,
+          names ===
+            JSON.parse(raw)
+              .champs.concat(JSON.parse(raw).bench)
+              .map(c => c.name)
+              .join(),
+        ];
+      }, raw);
+      eq(r, [null, false, true]);
+    }),
   'two new games call different people': async () => {
     const faces = [];
     for (const seed of ['a', 'b'])
