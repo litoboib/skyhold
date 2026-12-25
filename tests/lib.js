@@ -97,7 +97,8 @@ async function closeBrowser() {
 
 // A new phone-sized page with the game loaded and a clean save. `errors` collects page errors
 // and console errors (GPU driver chatter is ignored). opts.init runs before the game loads;
-// opts.seed makes its randomness repeat.
+// opts.seed makes its randomness repeat. opts.query is added to the address, such as
+// '?dev'; TEST_QUERY does it for every case of a run.
 async function open(opts = {}) {
   const ctx = await newContext({
     viewport: opts.viewport || { width: 400, height: 820 },
@@ -147,7 +148,7 @@ async function open(opts = {}) {
   if (level !== 'full') await page.addInitScript(quality.set, level);
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(
-    `http://localhost:${server.address().port}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}`,
+    `http://localhost:${server.address().port}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}${opts.query || process.env.TEST_QUERY || ''}`,
   );
   await started(page);
   page.errors = errors;

@@ -1,0 +1,68 @@
+/* The drawn pictures over the menus' emoji (js/pictos.js). The emoji stays where it was, see-through,
+   so nothing moves; its picture lies behind it. Each picture comes in two tones, one for dark ground
+   and one for pale; --pc-lit and --pc-ink are their sizes, and one of the two is always 0 0 (not
+   drawn). A place that is pale on a dark screen,
+   or the other way round, says so here. */
+pic-t {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  background: 50% 50% no-repeat;
+  background-size: var(--pc-lit), var(--pc-ink);
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+/* A sign narrower than an emoji: its picture may reach over the sides (nothing moves for it). */
+pic-t.slim {
+  padding-inline: 0.12em;
+  margin-inline: -0.12em;
+}
+/* (Not in a fight's strip: a number stands right beside it.) */
+.rtop pic-t.slim {
+  padding-inline: 0;
+  margin-inline: 0;
+}
+/* A champion's card: its marks have no element of their own for the picture.
+   (A mark's size is its own and its emoji is not seen, so nothing in it need be placed: that makes
+   up for what the pictures cost.) */
+.ccb i.pc-on {
+  -webkit-text-fill-color: transparent;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+  display: block;
+  contain: strict;
+  background-size: 15px;
+}
+/* A portrait's little round mark is too small for one: the picture fills it. */
+.pob pic-t {
+  padding: 0.3em;
+  margin: -0.3em;
+}
+
+/* ---------- The ground is dark, all but the gold buttons and the talk's parchment ---------- */
+:root {
+  --pc-lit: contain;
+  --pc-ink: 0 0;
+}
+:is(.cta, .pb, .sbuy, .many button, .itop button:not(#ibuild), footer .go):not(:disabled),
+#rret.on,
+.sbp:not(.fx) .sbi,
+.tk-page {
+  --pc-lit: 0 0;
+  --pc-ink: contain;
+}
+
+/* ---------- The signs that the game's own style sheets write (who leads; a find) ---------- */
+.rpm.lead .por::before,
+.rpm.main .rfed::before,
+.wkr.found::after {
+  color: transparent;
+  text-shadow: none;
+  background: var(--pic-steps) 50% 50% / contain no-repeat;
+}
+.wkr.found::after {
+  background-image: var(--pic-sparkle);
+}
+.rpm.main .rfed::before {
+  background-image: var(--pic-bread);
+}

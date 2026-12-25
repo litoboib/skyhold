@@ -22,6 +22,13 @@ shortcuts: add resources, summon, win the current battle, unlock the next level,
 break, and the 3D draw-call count. It exists only when running from source; the built game leaves
 it out completely (`js/dev.js`, `tests/dev.test.js`).
 
+**How the menus look:** iron and gold, in `css/looks/` (`frame.css` says which parts are a plate, a
+slab or a button, `fight.css` does the same for a fight, `iron.css` holds the colours). The wording in
+`js/text.js` has emoji; `js/pictos.js` covers each with our own drawing from `js/pictoart.js` and
+`js/pictothings.js` (`js/pictomap.js` says which stands for which), and
+`css/looks/pictos.css` says where the ground is pale. An emoji new to the game needs a drawing:
+`tests/pictos.test.js` names those without one. See `docs/proposals/MENU_LOOKS.md`.
+
 **Single-file version:** to get one self-contained HTML file (like the original `skyhold.html`) for sharing or hosting:
 
 ```bash

@@ -144,6 +144,7 @@ module.exports = [
       'scripts/openingjourney.js',
       'scripts/parties.js',
       'scripts/perf.js',
+      'scripts/lookscreens.js',
       'scripts/potionworth.js',
       'scripts/perffight.js',
       'scripts/trips.js',
