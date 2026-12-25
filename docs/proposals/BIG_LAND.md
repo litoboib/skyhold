@@ -60,18 +60,18 @@ From the source it is still `?land=big`, with `&seed=2` for another land and `&f
 
 All made of shapes and monsters the game already has.
 
-| Place                    | How it plays                                                                                                |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| **An ambush**            | A broken cart on the road, nobody near. Look closer, and goblins jump out on both sides                     |
-| **A guarded gap**        | A wall across the way with one gap: a knight in it, archers behind                                          |
-| **The chanters' pen**    | Two shamans behind stakes, open only at the back. Fight at the front, or run round to them                  |
-| **The sleeper**          | One strong monster asleep, its chest behind it. Creep past, or wake it: heavy blows in a red circle         |
-| **Robbers at a cart**    | As the fight starts one runs off with the crystals. Chase it, or fight on and lose them                     |
-| **A powder store**       | Powder goblins among kegs. Lead them into their friends                                                     |
-| **A den**                | One hound by day. **At night** the whole pack is home                                                       |
-| **Old stones**           | Touch them, and the map shows the land around. **At night** lights move between them, and they bite         |
-| **A white stag**         | It never fights. Follow, and it waits for you and leads to a hidden chest. Hurt it, and it is gone for good |
-| **A camp**               | The plain one, now one place in ten                                                                         |
+| Place                 | How it plays                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **An ambush**         | A broken cart on the road, nobody near. Look closer, and goblins jump out on both sides                     |
+| **A guarded gap**     | A wall across the way with one gap: a knight in it, archers behind                                          |
+| **The chanters' pen** | Two shamans behind stakes, open only at the back. Fight at the front, or run round to them                  |
+| **The sleeper**       | One strong monster asleep, its chest behind it. Creep past, or wake it: heavy blows in a red circle         |
+| **Robbers at a cart** | As the fight starts one runs off with the crystals. Chase it, or fight on and lose them                     |
+| **A powder store**    | Powder goblins among kegs. Lead them into their friends                                                     |
+| **A den**             | One hound by day. **At night** the whole pack is home                                                       |
+| **Old stones**        | Touch them, and the map shows the land around. **At night** lights move between them, and they bite         |
+| **A white stag**      | It never fights. Follow, and it waits for you and leads to a hidden chest. Hurt it, and it is gone for good |
+| **A camp**            | The plain one, now one place in ten                                                                         |
 
 Between them lie the quiet ones: farms, clearings, ruins and dead ends with a chest. The rules see to it
 that no two of a kind lie side by side; this is checked on twelve lands. The three great places have
@@ -82,13 +82,13 @@ warbands of every kind of goblin, and lights among the giants' stones.
 Measured on a processor slowed down four times, over a walk across the whole land (88 seconds), next
 to three walks across the Mist (103 seconds).
 
-| Screen, quality | Work for one picture (ms) | Longest freeze (ms)    | Things drawn, at most | Time to open (s)      |
-| --------------- | ------------------------- | ---------------------- | --------------------- | --------------------- |
-|                 | Mist / **land** / far     | Mist / **land** / far  | Mist / **land** / far | Mist / **land** / far |
-| 844x390, Low    | 9.4 / **6.9** / 7.7       | 49 / **75** / 78       | 50 / **41** / 41      | 1.8 / **2.0** / 2.2   |
-| 844x390, Medium | 12.0 / **9.0** / 8.7      | 47 / **51** / 63       | 50 / **41** / 41      | 2.6 / **2.7** / 2.6   |
-| 840x640, Low    | 11.3 / **8.4** / 7.1      | 74 / **77** / 63       | 46 / **41** / 41      | 2.5 / **2.1** / 2.2   |
-| 840x640, Medium | 14.8 / **11.5** / 9.9     | 53 / **77** / 83       | 46 / **41** / 41      | 3.0 / **3.2** / 2.9   |
+| Screen, quality | Work for one picture (ms) | Longest freeze (ms)   | Things drawn, at most | Time to open (s)      |
+| --------------- | ------------------------- | --------------------- | --------------------- | --------------------- |
+|                 | Mist / **land** / far     | Mist / **land** / far | Mist / **land** / far | Mist / **land** / far |
+| 844x390, Low    | 9.4 / **6.9** / 7.7       | 49 / **75** / 78      | 50 / **41** / 41      | 1.8 / **2.0** / 2.2   |
+| 844x390, Medium | 12.0 / **9.0** / 8.7      | 47 / **51** / 63      | 50 / **41** / 41      | 2.6 / **2.7** / 2.6   |
+| 840x640, Low    | 11.3 / **8.4** / 7.1      | 74 / **77** / 63      | 46 / **41** / 41      | 2.5 / **2.1** / 2.2   |
+| 840x640, Medium | 14.8 / **11.5** / 9.9     | 53 / **77** / 83      | 46 / **41** / 41      | 3.0 / **3.2** / 2.9   |
 
 (Measured again with the ten kinds of place. "Far" is the land with the camera that draws back.)
 
@@ -101,9 +101,22 @@ the first round and ended at 19.
 - **Freezes: here the land does worse than the Mist.** Its longest was longer in every row, and longer than
   in the first trial. They are rare: 1 to 8 pictures of 2,649 took over 33 ms (the Mist: 4 to 46 of
   3,073). I looked closer at the first row in a further run: the longest, 115 ms, was one picture four
-  seconds in, as the first monsters came near. My guess, not yet proven, is that each kind of monster is
-  built when it is first seen, and there are more kinds now. Building them during the loading screen
-  should cure it.
+  seconds in, as the first monsters came near.
+- **What the freezes are (looked into on 25 December 2026, in the Mist, with every picture timed).** Three
+  things, not one. First, a monster of a kind not yet seen: its shape and its shader were made as it
+  came into sight (17 to 34 ms). Second, the trip being saved in the middle of a picture (10 to 27 ms,
+  every two seconds of a fight). Third, the fight itself in the picture it begins, and what is drawn on
+  the ground during it. The first two are mended, for the game of today as well: one monster of every
+  kind is made before the first picture, the others before they can be seen, and a save waits for the
+  picture to be done (a death is still saved at once). The third is not.
+- **What that gave.** In the Mist, slowed four times, the longest picture went from 57 to 49 ms in one
+  pair of runs and from 70 and 79 to 59 and 62 in another; pictures over 35 ms from 15 to 6, and from 50
+  and 24 to 18 and 7. So it is better, not cured: the aim of none over 35 ms is not met. In the land I
+  could not show a gain: one run before gave 57 ms, one after 63, which is within what this machine
+  varies by.
+- **Memory with all this.** Over eight round trips of the land the graphics chip held 94 shapes
+  throughout; its pictures rose from 89 to 99 in the first four trips and then stayed at 99. The
+  browser's own memory went from 19.8 to 21.6 MB, by less each trip.
 - **The far view costs nothing we can measure** beyond that.
 - **The numbers move from run to run,** and with whatever else this machine is doing.
 - **No piece ever came late**, even at twice walking pace.

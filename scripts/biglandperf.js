@@ -13,6 +13,7 @@
 // Usage: node scripts/biglandperf.js                    the processor 4 times slower, all cases
 //        node scripts/biglandperf.js land medium 844x390   only the cases with these words
 //        MEMORY=1 node scripts/biglandperf.js land ...  there and back four times, at full speed
+//        MEMORY=1 ROUNDS=8 node scripts/biglandperf.js land ...   eight times
 //        FAR=1 node scripts/biglandperf.js land ...     with the camera that draws back
 //        TEST_SLOW=6 SEED=2 node scripts/biglandperf.js    slower still, another land
 if (!process.env.MEMORY) process.env.TEST_SLOW ||= '4';
@@ -155,7 +156,14 @@ async function walk(page, land, gfx, seed) {
   // (Slowed down, one crossing gives thousands of pictures to judge the time by. Memory is what
   // MEMORY=1 is for: there and back four times, at the machine's own speed.)
   const twice = !!process.env.MEMORY,
-    legs = twice ? (land ? [2, 4, 6, 8] : [6, 12]) : land ? [1] : [3];
+    rounds = +(process.env.ROUNDS || 4),
+    legs = twice
+      ? land
+        ? Array.from({ length: rounds }, (_, i) => 2 * i + 2)
+        : [6, 12]
+      : land
+        ? [1]
+        : [3];
   for (let i = 0; i < legs.length; i++) {
     let r;
     const end = Date.now() + 240000;
