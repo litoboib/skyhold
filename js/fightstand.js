@@ -19,7 +19,8 @@ const free = (from, p) => dWalk(p.x, p.y, true) && dClear(from, p);
 // A step toward (x, y). A champion holding their ground (js/delve.js: u.tether, the spot they hold)
 // goes no further from it than their leash allows: they stop there, rather than being called back.
 function go(u, x, y, spd, dt) {
-  const t = u.tether,
+  // (Only one who holds, on a level the player leads the party through: the spot is this step's.)
+  const t = R.ex && !R.auto && u.stance !== 'engage' ? u.tether : null,
     most = DELVE.leash - K.leash;
   if (t) {
     const d = Math.hypot(x - t.x, y - t.y);

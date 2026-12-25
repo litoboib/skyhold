@@ -7,7 +7,7 @@
 const LIMIT = 600;
 /** @type {Record<string, number>} */
 const CEILINGS = {
-  'raidfight.js': 978,
+  'raidfight.js': 953,
   'square3dplaces.js': 887,
   'delve3d.js': 879,
   'delve3dframe.js': 751,
