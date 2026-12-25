@@ -35,6 +35,25 @@ const shaders = page =>
     T3.ren.info.programs.filter(p => p.type !== 'MeshDepthMaterial').map(p => p.id),
   );
 
+// What shows only later in a battle: a champion hides, a shadow clone of one stands up, and the
+// bosses step into view.
+const later = async (page, made) => {
+  const seen = await page.evaluate(() => {
+    cancelAnimationFrame(R.raf); // (the battle stands still: a boss would walk back to its camp)
+    const [u] = R.units,
+      bosses = R.gobs.filter(g => g.boss),
+      clone = { ...u, clone: true, beh: 'melee', x: u.x + 16, life: 99 };
+    u.hid = 5;
+    R.clones.push(clone);
+    bosses.forEach(g => Object.assign(g, { x: u.x + 20, y: u.y - 30, spawnAt: 0 }));
+    R.fog.vis.fill(1);
+    for (let i = 0; i < 3; i++) d3Draw();
+    return [...bosses, clone].map(o => D3.figs.get(o)?.g.visible);
+  });
+  ok(seen.length > 1 && seen.every(Boolean), `boss and clone are drawn: ${seen}`);
+  return (await shaders(page)).filter(id => !made.includes(id));
+};
+
 module.exports = {
   'a battle finds its shaders made on the portal’s page, and nothing else is left of them': () =>
     withPage(opts, async page => {
@@ -51,6 +70,7 @@ module.exports = {
       await drawn(page, 3);
       const late = (await shaders(page)).filter(id => !made.includes(id));
       eq(late, [], 'shaders made in the battle');
+      eq(await later(page, made), [], 'shaders made in the battle later on');
     }),
   'a trip into the Mist finds its shaders made on the Guild’s page': () =>
     withPage(opts, async page => {
@@ -74,6 +94,7 @@ module.exports = {
       await drawn(page, 3);
       const late = (await shaders(page)).filter(id => !made.includes(id));
       eq(late, [], 'shaders made in the Mist');
+      eq(await later(page, made), [], 'shaders made in the Mist later on');
     }),
   'nothing is drawn ahead while a finger is on the page': () =>
     withPage({ ...opts, touch: true }, async page => {
