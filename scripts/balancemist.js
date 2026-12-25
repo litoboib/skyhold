@@ -4,6 +4,7 @@
 //        npm run balance:mist -- 60 own two    60 fights each, only these parties (PARTIES below)
 //        npm run balance:mist -- --rows        prints every row, not only the summaries
 //        npm run balance:mist -- --whole       keeps the whole field's monsters (slower)
+//        npm run balance:mist -- --round=0.5   bosses walk half their round (TRIP.round), 0: none
 //        npm run balance:mist -- --save        also keeps the results in scripts/balancemist.json
 //        npm run balance:mist -- --check       compares with scripts/balancemist.json
 // Each fight is a trip that has just begun, with the party, rested, set down in front of one of the
@@ -55,7 +56,8 @@ const dice = () => {
   Math.random = () => roll();
   globalThis.setDice = seed => void (roll = seededRng(seed));
 };
-const ready = () => {
+const ready = round => {
+  if (round != null) TRIP.round = round;
   const now = Date.now();
   Date.now = () => now;
   TRIP.save.calm = TRIP.save.fight = 1e9; // (nothing here is ever loaded again)
@@ -143,8 +145,8 @@ const fight = ({ i, team, land, meet, who, whole }) => {
       hp: share('hp', 'max'),
       mp: share('mp', 'mmax'),
       secs: steps * STEP,
-      foes: foes.length,
-      woke: r.gobs.filter(g => g.dead || g.aggro).length,
+      // Whether a boss came to a fight that was not his.
+      joined: meet !== 'boss' && r.gobs.some(g => g.boss && (g.dead || g.aggro)),
       fell: r.units.filter(u => u.dead).map(u => [u.c.cls || u.c.role, u.foe || 'unknown']),
     };
   raidForget();
@@ -154,11 +156,12 @@ const fight = ({ i, team, land, meet, who, whole }) => {
 // ---------- the report ----------
 const args = process.argv.slice(2),
   n = +(args.find(a => /^\d+$/.test(a)) || 20),
+  round = args.filter(a => a.startsWith('--round=')).map(a => +a.slice(8))[0],
   names = args.filter(a => a in PARTIES),
   whoLeads = p => WHO.filter(who => who === 'person' || BOTH.includes(p)),
   parties = names.length ? names : Object.keys(PARTIES),
   wrong = args.filter(
-    a => !/^\d+$/.test(a) && !(a in PARTIES) && !/^--(save|check|rows|whole)$/.test(a),
+    a => !/^\d+$/.test(a) && !(a in PARTIES) && !/^--(save|check|rows|whole|round=[\d.]+)$/.test(a),
   );
 if (wrong.length) {
   console.error(
@@ -181,12 +184,12 @@ const cases = parties.flatMap(p =>
   got = Object.fromEntries(cases.map(c => [c.k, []]));
 
 // Every fight number i, in a game of its own (so the new town's own three differ).
-async function round(i) {
+async function play(i) {
   const game = await openGame({ init: dice });
   try {
     await game.evaluate(`() => setDice(${i + 1})`);
     await game.found(0);
-    await game.evaluate(ready);
+    await game.evaluate(ready, round);
     await game.evaluate(person);
     await game.evaluate(`() => { globalThis.balanceParty = ${party}; }`);
     for (const { k, p, who, land, meet } of cases)
@@ -247,6 +250,21 @@ function print(out) {
     console.log('\nThe best third champion at 1★ (fewest deaths, all fights, person):');
     thirds.forEach((r, i) => console.log(`  ${i + 1}. ${r.p}: ${line(r)}`));
   }
+  console.log('\nPack fights a boss walked into:');
+  for (const meet of ['1', '2', '3', '4'])
+    console.log(
+      `  ${MEETS[meet]}: ${Object.keys(LANDS)
+        .map(
+          l =>
+            `${LANDS[l]} ${pct(
+              mean(
+                all(c => c.meet === meet && c.land === l),
+                'joined',
+              ),
+            )}`,
+        )
+        .join(', ')}`,
+    );
   const fell = {};
   for (const r of all(() => true))
     for (const [whom, by] of r.fell) {
@@ -269,7 +287,7 @@ function print(out) {
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.max(1, Math.min(4, os.availableParallelism(), n)) }, async () => {
-      while (next < n) await round(next++);
+      while (next < n) await play(next++);
     }),
   );
   const out = Object.fromEntries(cases.map(c => [c.k, sum(got[c.k])]));
@@ -277,7 +295,7 @@ function print(out) {
   const slow = all(r => r).filter(r => r.out).length;
   if (slow) console.log(`\n${slow} fights had no end within the time.`);
   console.log(`\n${cases.length * n} fights in ${Math.round((Date.now() - from) / 1000)}s`);
-  if (args.includes('--save')) {
+  if (args.includes('--save') && round == null) {
     const was = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {},
       rows = Object.entries({ ...was, ...out }).map(
         ([k, r]) => `  ${JSON.stringify(k)}: ${JSON.stringify(r)}`,

@@ -3,7 +3,8 @@
 // table, or in code that reads one, is reported.
 
 type Element3 = 'fire' | 'water' | 'earth' | 'wind' | 'lightning';
-type Stats = { atk?: number; hp?: number; def?: number };
+/** regen: health back every GEAR_REGEN.every seconds. */
+type Stats = { atk?: number; hp?: number; def?: number; regen?: number };
 type ArmorWeight = 'light' | 'medium' | 'heavy';
 
 /** A gear kind (GEAR in js/gear.js). */
@@ -165,7 +166,7 @@ interface Monster {
   /** A harmful effect its hits may leave (AILMENTS) and the chance per hit. */
   inflict?: [string, number];
   /** What only this kind does (js/raidcasts.js). */
-  trick?: 'chant' | 'fuse';
+  trick?: 'chant' | 'fuse' | 'shield' | 'snare' | 'aim';
 }
 /** A harmful effect a monster leaves on a champion (AILMENTS in js/monsters.js). */
 interface Ailment {

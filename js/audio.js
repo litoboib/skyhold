@@ -1,5 +1,6 @@
 // Settings dialog and sound effects.
 import { R } from './raid.js';
+import { CLASS_SOUNDS } from './classskillsfx.js';
 import { t } from './text.js';
 import { on } from './hooks.js';
 import { copyText, errClear, errLog } from './crash.js';
@@ -68,6 +69,82 @@ const BLOWS = {
     [160, 38, 0.6, 0.24, 0, 'triangle'],
     [420, 60, 0.32, 0.12, 0, 'square'],
   ],
+  // A blow stopped by a shield, an archer drawing, a hard shot, a snare snapping shut, and Gather.
+  blocked: [
+    [900, 760, 0.16, 0.08, 0, 'triangle'],
+    [1900, 1700, 0.12, 0.03],
+  ],
+  draw: [[240, 410, 0.7, 0.05, 0, 'triangle']],
+  loosed: [
+    [1500, 300, 0.16, 0.1, 0, 'triangle'],
+    [210, 90, 0.18, 0.1, 0.02],
+  ],
+  snap: [
+    [1400, 500, 0.08, 0.1, 0, 'square'],
+    [260, 120, 0.2, 0.12, 0.03, 'triangle'],
+  ],
+  gather: [
+    [392, 392, 0.18, 0.09, 0, 'triangle'],
+    [587, 587, 0.34, 0.1, 0.16, 'triangle'],
+  ],
+  // The enhancers' skills, bright and rising; the sabotagers', dark and falling.
+  's:Vigor': [
+    [262, 392, 0.4, 0.09, 0, 'triangle'],
+    [523, 784, 0.45, 0.05, 0.1],
+  ],
+  's:Fury': [
+    [110, 330, 0.35, 0.1, 0, 'sawtooth'],
+    [220, 440, 0.4, 0.07, 0.08, 'triangle'],
+  ],
+  's:Haste': [
+    [660, 1320, 0.12, 0.06, 0, 'triangle'],
+    [880, 1760, 0.12, 0.05, 0.09, 'triangle'],
+    [1100, 2200, 0.14, 0.04, 0.18, 'triangle'],
+  ],
+  's:Ward': [
+    [392, 390, 0.6, 0.08, 0, 'triangle'],
+    [588, 586, 0.6, 0.05, 0.05],
+  ],
+  's:Focus': [
+    [1318, 1320, 0.5, 0.05],
+    [988, 990, 0.35, 0.05, 0.12],
+  ],
+  's:Edge': [
+    [2100, 2700, 0.25, 0.05, 0, 'triangle'],
+    [3150, 3500, 0.3, 0.025, 0.05],
+  ],
+  's:Pierce': [
+    [1700, 340, 0.12, 0.07, 0, 'triangle'],
+    [440, 660, 0.3, 0.06, 0.1, 'triangle'],
+  ],
+  // (the pole driven into the ground, then a horn)
+  's:War Banner': [
+    [150, 52, 0.16, 0.2, 0, 'triangle'],
+    [294, 296, 0.3, 0.06, 0.12, 'sawtooth'],
+    [440, 442, 0.45, 0.06, 0.3, 'sawtooth'],
+  ],
+  's:Slow': [
+    [520, 130, 0.7, 0.09, 0, 'triangle'],
+    [390, 98, 0.75, 0.05, 0.1],
+  ],
+  's:Hex': [
+    [311, 220, 0.5, 0.07, 0, 'sawtooth'],
+    [330, 207, 0.55, 0.06, 0.04, 'triangle'],
+  ],
+  's:Silence': [
+    [880, 60, 0.28, 0.1, 0, 'triangle'],
+    [70, 48, 0.35, 0.12, 0.22],
+  ],
+  's:Wither': [
+    [247, 165, 0.6, 0.08, 0, 'triangle'],
+    [175, 87, 0.7, 0.06, 0.12, 'sawtooth'],
+  ],
+  // (the cord thrown, then pulled tight)
+  's:Snare': [
+    [240, 900, 0.14, 0.06, 0, 'triangle'],
+    [1300, 200, 0.08, 0.1, 0.16, 'square'],
+    [140, 60, 0.18, 0.14, 0.18, 'triangle'],
+  ],
   clash: [
     [300, 90, 0.13, 0.095, 0, 'triangle'],
     [1620, 1260, 0.09, 0.04],
@@ -118,6 +195,18 @@ const BLOWS = {
     [523, 528, 0.38, 0.045],
     [784, 790, 0.46, 0.035, 0.09],
   ],
+  // A deep breath in, and the strength it brings (Second Wind).
+  wind: [
+    [240, 520, 0.4, 0.05],
+    [392, 588, 0.5, 0.045, 0.16, 'triangle'],
+    [784, 792, 0.45, 0.03, 0.34],
+  ],
+  // Two dull heartbeats under a low hiss (Blood Thirst).
+  leech: [
+    [92, 58, 0.16, 0.16, 0, 'triangle'],
+    [92, 54, 0.2, 0.18, 0.2, 'triangle'],
+    [330, 196, 0.42, 0.035, 0.04, 'sawtooth'],
+  ],
   linked: [
     [392, 396, 0.22, 0.07, 0, 'triangle'],
     [587, 592, 0.3, 0.06, 0.07, 'triangle'],
@@ -158,9 +247,31 @@ function battleSound(ac, key, volume) {
       note(f, f, 0.8, 0.12, i * 0.115);
       note(f * 2.01, f * 2, 0.38, 0.036, i * 0.115);
     });
-  } else if (BLOWS[key]) {
+  } else if (key === 'bells') {
+    // The town's bells, all at once and none in time with another.
+    for (const [f, gap, from] of [
+      [196, 1.5, 0],
+      [261.6, 1.15, 0.35],
+      [329.6, 0.9, 0.7],
+    ])
+      for (let at = from; at < 7; at += gap) {
+        const l = 0.09 * (1 - at / 8);
+        note(f, f * 0.998, 1.6, l, at);
+        note(f * 2.4, f * 2.39, 0.9, l * 0.4, at);
+        note(f * 5.4, f * 5.38, 0.25, l * 0.16, at);
+      }
+  } else if (key === 'cheer') {
+    // Many voices: each slides up and holds, a little apart from the others.
+    for (let i = 0; i < 16; i++) {
+      const f = 210 + ((i * 47) % 260),
+        at = ((i * 0.37) % 1) * 0.9;
+      note(f, f * 1.45, 0.45 + (i % 4) * 0.2, 0.016, at, 'sawtooth');
+      note(f * 2.6, f * 3.1, 0.4, 0.008, at + 0.05, 'triangle');
+    }
+  } else if (BLOWS[key] || CLASS_SOUNDS[key]) {
     const k = TUNE[tune++ % TUNE.length];
-    for (const [from, to, ...rest] of BLOWS[key]) note(from * k, to * k, ...rest);
+    for (const [from, to, ...rest] of BLOWS[key] || CLASS_SOUNDS[key])
+      note(from * k, to * k, ...rest);
   } else return false;
   return true;
 }

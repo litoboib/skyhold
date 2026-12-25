@@ -351,8 +351,13 @@
   background: rgba(22, 16, 15, 0.91);
   padding: 5px 10px;
 }
+.rparty.crowd ~ .rmsg.town-notice {
+  --rmain: max(var(--rhead), var(--rcrowd));
+  left: var(--rmain);
+  max-width: min(100% - var(--rmain) - 60px, 540px);
+}
 /* (beside a monster's card while one is open; #raid: before a contract's line too) */
-#raid .rwrap:has(.rinfo:not([hidden])) .rmsg.town-notice {
+#raid .rwrap:has(.rinfo:not([hidden])):not(:has(.crowd)) .rmsg.town-notice {
   top: var(--runder);
   left: var(--rside);
   max-width: calc(100% - var(--rside) - 60px);
@@ -414,6 +419,13 @@
   box-shadow:
     0 0 0 3px rgba(20, 16, 13, 0.6),
     0 12px 40px rgba(0, 0, 0, 0.5);
+}
+/* (the way on stays in sight, however long the words are: the panel's edge shows there is more) */
+.rres > #rdone {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 0 0 16px var(--panel);
+  clip-path: inset(-8px -16px -16px);
 }
 .rres h2 {
   margin: 0 0 6px;
@@ -531,6 +543,11 @@
 .rwb.big span {
   font-size: calc(32px * var(--ts, 1));
 }
+/* (The weapon in the champion's hand, js/itemart.js; never so large that it leaves the button.) */
+.rwb.big .iart {
+  width: min(1.65em, 60px);
+  height: min(1.65em, 60px);
+}
 .rwb.s0 {
   left: 36px;
   top: 128px;
@@ -587,7 +604,7 @@
 .rmore {
   position: absolute;
   right: 100%;
-  bottom: 62px;
+  bottom: 50px; /* (higher, it touches the message of a town's defense) */
   display: flex;
   gap: 5px;
   max-width: 140px;

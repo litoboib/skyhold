@@ -4,7 +4,7 @@ import { PAY } from './economy.js';
 import { t } from './text.js';
 import { MEALS } from './buildings.js';
 import { S, allC, have, save } from './core.js';
-import { UI } from './dom.js';
+import { UI, showPick } from './dom.js';
 import { ico } from './unitsview.js';
 import { jLv, lodgeMax } from './town.js';
 import { jobEligible } from './wildgate.js';
@@ -97,6 +97,7 @@ export function bindLodge(el) {
         UI.lsel = UI.lsel === k ? null : k;
         UI.lmsg = '';
         draw();
+        if (UI.lsel) showPick(el);
       }),
   );
   el.querySelectorAll('[data-hc]').forEach(

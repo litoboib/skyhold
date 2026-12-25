@@ -130,10 +130,12 @@ function raidMap() {
   return { camps, road, houses, fires, rubble, patches, chests };
 }
 
-// Dungeon layout: rooms, corridors, doors and side rooms (delveMap in js/delve.js).
-function dungeonMap(L, count) {
-  return delveMap(L, count);
-}
+// The map of dungeon level L, the same every time: the open town, or rooms, corridors, doors and
+// side rooms (delveMap in js/delve.js).
+export const levelMap = (/** @type {number} */ L) =>
+  L === RAID.level
+    ? { ...raidMap(), w: RAID.w, h: RAID.h, theme: 'town' }
+    : delveMap(L, mon(L).count);
 
 // How camp k's monsters split into packs: random sizes from RAID.packMin to RAID.packMax
 // (the boss stands alone), so a room may hold a lone monster, a pair and a big group.
@@ -192,6 +194,8 @@ import { prepareMist, expeditionPlan, landing, note, shortage } from './mist.js'
 import { tripFinish, tripStart, tripWhy } from './trip.js';
 import { byItself } from './tripmind.js';
 import { townGain, townPay } from './money.js';
+import { openingHome } from './opening.js';
+import { streetFinish } from './openingstreet.js';
 /**
  * What the player packs for the Mist (js/map.js): days of food each, camp kits, a lantern, a pack
  * frame, and a job from the notice board of one region.
@@ -203,10 +207,7 @@ export const TRIAL = { land: /** @type {(() => any) | null} */ (null) };
 /** @param {number} L @param {boolean | MistPack} [mist] */
 function startTown(L, mist = false) {
   const M = mon(L),
-    map = raidMap();
-  map.w = RAID.w;
-  map.h = RAID.h;
-  map.theme = 'town';
+    map = levelMap(L);
   startBattle({
     mode: 'raid',
     mist,
@@ -229,7 +230,7 @@ export function startDungeon(L, mist = false) {
   if (L === RAID.level) return startTown(L, mist);
   const M = mon(L),
     T = famOf(M.name),
-    map = dungeonMap(L, M.count);
+    map = levelMap(L);
   if (M.bn) {
     // Rooms and side rooms share the list; side rooms carry `side`.
     const k = /** @type {any[]} */ (map.camps).filter(c => !c.side).pop();
@@ -253,7 +254,7 @@ export function startDungeon(L, mist = false) {
     boss: { hp: DUNGEON.bossHp, atk: DUNGEON.bossAtk },
   });
 }
-function startBattle(cfg) {
+export function startBattle(cfg) {
   const team = cfg.team || S.champs;
   if (RUN.busy || (!cfg.team && S.champs.length > PARTY_MAX) || !team.length) return;
   if (cfg.mist) {
@@ -375,7 +376,6 @@ function startBattle(cfg) {
         dead: false,
         hitT: 0,
         slow: 0,
-        weak: 0,
         wob: rand() * 6,
       });
     }
@@ -398,6 +398,7 @@ function startBattle(cfg) {
     rally: 0,
     buff: {},
     debuff: {},
+    laid: [], // banners and snares on the ground (js/supportskills.js)
     used: {},
     sel: null,
     saves: [],
@@ -421,7 +422,13 @@ function startBattle(cfg) {
     R.mist.auto = false;
     byItself(R, true);
     tripStart(R);
-    note(R, t(R.mist.region === 'frost' ? 'raid.mist.arriveFrost' : 'raid.mist.arriveWoods'));
+    // (What to do there is only told in the field, not on the trip's page.)
+    const ice = R.mist.region === 'frost';
+    note(
+      R,
+      t(ice ? 'raid.mist.arriveFrost' : 'raid.mist.arriveWoods'),
+      t(ice ? 'trip.cameFrost' : 'trip.cameWoods'),
+    );
     R.msgT = 6;
   }
   emit('raid:open');
@@ -626,6 +633,7 @@ function defenseFinish(retreat) {
 export function raidFinish(win, retreat) {
   if (!R || R.over) return;
   if (R.mist) return tripFinish(!!win);
+  if (R.mode === 'street') return streetFinish(!!win);
   R.over = true;
   R.retreated = !!retreat;
   if (R.mode === 'defense') return defenseFinish(retreat);
@@ -702,6 +710,7 @@ function dungeonFinish(win, retreat) {
   // Back at work before the town lives the hours of the battle, so no pay is missed.
   backToWork();
   S.last = win ? 'win' : 'loss';
+  openingHome(win && town);
   save();
   emit('sound', win ? 'win' : 'lose');
   R.result = [

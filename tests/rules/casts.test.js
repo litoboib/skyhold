@@ -153,12 +153,19 @@ module.exports = {
       const r = await game.evaluate(() => {
         const keys = Object.keys(S.champs[0]).join();
         startDungeon(1);
-        return [
-          raidAbilities(R.units.find(u => u.beh === 'tank')).map(a => a.id),
-          Object.keys(S.champs[0]).join() === keys,
-        ];
+        const u = R.units.find(u => u.beh === 'tank'),
+          has = () => raidAbilities(u).map(a => a.id),
+          now = has();
+        u.c.tskills = []; // (one from before Second Wind)
+        return [now, has(), Object.keys(S.champs[0]).join() === keys];
       });
-      eq(r, [['t:taunt', 'c:sweep', 'w:wall', 'k:bash'], true], 'four circles');
+      eq(
+        r[0],
+        ['t:taunt', 'c:sweep', 'k:bash', 'r:wind', 'w:wall'],
+        'four on the circles, Shield Wall beside them',
+      );
+      eq(r[1], ['t:taunt', 'c:sweep', 'k:bash', 'w:wall'], 'without Second Wind: four circles');
+      eq(r[2], true, 'the save as it was');
     }),
 
   'Shadow Step and Spark break a cast; a plain blow does not': () =>
@@ -455,6 +462,40 @@ module.exports = {
         eq([r.noise, r.fight], [[false, false], false], 'a monster awake');
       }),
 
+  'a lesson told once is told again if another message wiped it away before it was read': () =>
+    withGame({ seed: 'lesson' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        R.gobs = [];
+        const id = 'raid.teach.chant',
+          run = s => {
+            for (let i = 0; i < s * 20; i++) raidStep(0.05);
+          },
+          told = () => R.msg === t(id) && R.msgT > 0;
+        SET.taught = {};
+        const out = [];
+        teach(id);
+        run(1);
+        out.push(told());
+        raidToast('South gate liberated!');
+        run(1);
+        teach(id);
+        out.push(told());
+        run(4);
+        raidToast('South gate liberated!');
+        run(1);
+        teach(id);
+        out.push(told());
+        // Never over a red circle's warning.
+        SET.taught = {};
+        raidToast(t('raid.circle'));
+        teach(id);
+        out.push(told(), !!SET.taught[id]);
+        return out;
+      }, stage);
+      eq(r, [true, true, false, false, false], 'told, wiped so told again, read, over a warning');
+    }),
+
   'in the Mist and in a town’s defense, only one the player steers waits': () =>
     withGame({ seed: 'steer' }, async game => {
       await game.found(3);
@@ -516,5 +557,40 @@ module.exports = {
       eq(r.soon, [false, true], 'one who saw it in time');
       eq(r.slow, [true, false], 'one who saw it too late');
       eq(r.led, [true, false], 'the leader is the player’s to move');
+    }),
+
+  'the others fight on when the leader steps aside, and follow when they march away': () =>
+    withGame({ seed: 'aside' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        const lead = (R.lead = R.units.find(u => u.beh === 'tank')),
+          [a, b] = R.units.filter(u => u !== lead),
+          g = R.gobs[0];
+        R.gobs = [g];
+        // The leader walks dy from the fight: what the two others do in the next half second.
+        const walk = dy => {
+          Object.assign(g, { x: 450, y: 1770, aggro: true, hp: 1e6, atk: 0, cd: 99, tgt: lead });
+          Object.assign(lead, { x: 450, y: 1800, home: null, order: null });
+          Object.assign(a, { x: 430, y: 1770, order: { k: 'attack', g }, cast: null });
+          Object.assign(b, { x: 470, y: 1820, order: null });
+          R.dest = null;
+          R.dir = { x: 0, y: -1 };
+          raidStep(0.05);
+          b.cast = { t: 9 };
+          delveTap(450, 1800 + dy);
+          return [a.order?.g === g, !!b.cast, R.dir.y];
+        };
+        const near = walk(52),
+          far = walk(200);
+        // And with no order of their own: a friend in reach keeps hitting while the leader walks.
+        walk(52);
+        Object.assign(a, { beh: 'melee', order: null, cd: 0, home: null });
+        const hp = g.hp;
+        for (let i = 0; i < 6; i++) raidStep(0.05);
+        return { near, far, walking: !!R.dest, hit: g.hp < hp };
+      }, stage);
+      eq(r.near, [true, true, -1], 'a step aside: orders, casts and the formation stay');
+      eq(r.far, [false, false, 1], 'a march calls everyone along');
+      eq([r.walking, r.hit], [true, true], 'the others hit while the leader is on the way');
     }),
 };

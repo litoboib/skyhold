@@ -144,6 +144,40 @@ module.exports = {
       ok(r.apart < 300, 'the furthest anybody was from the tank: ' + Math.round(r.apart));
     }),
 
+  'Without a tank, a healer who comes first does not outrun the friends they should heal': () =>
+    withGame({ seed: 'first' }, async game => {
+      await game.found(2);
+      const far = await game.evaluate(() => {
+        // How far the healer gets from the friend beside them, with one slow monster about.
+        const play = on => {
+          RAID.firstStands = on;
+          S.res.food = 60;
+          startDungeon(1, { fed: 7 });
+          const r = R,
+            [healer, friend] = r.units,
+            g = r.gobs.find(g => !MONSTER[g.k].rng && !g.boss);
+          r.gobs = [g];
+          r.units = [healer, friend];
+          r.mist.rollAt = 1e9;
+          r.lead = healer;
+          Object.assign(healer, { beh: 'healer', x: 450, y: 1200, hp: 9999, max: 9999, atk: 0 });
+          Object.assign(friend, { beh: 'melee', x: 450, y: 1160, hp: 9999, max: 9999, atk: 0 });
+          Object.assign(g, { x: 450, y: 1100, hp: 1e6, max: 1e6, aggro: true, hunting: true });
+          g.threat.set(friend, 1e6);
+          for (let i = 0; i < 300; i++) raidStep(0.05);
+          const d = rdist(healer, friend);
+          tripFinish(false);
+          raidForget();
+          RUN.busy = false;
+          for (const c of S.champs) delete c.restUntil;
+          return d;
+        };
+        return [play(false), play(true)];
+      });
+      ok(far[0] > 600, 'today they run on: ' + Math.round(far[0]));
+      ok(far[1] < 280, 'switched on, their heals still reach: ' + Math.round(far[1]));
+    }),
+
   'The tests’ switch for battles that fight themselves leaves a trip as players have it': () =>
     withGame({ seed: 'march' }, async game => {
       await game.found(2);

@@ -10,6 +10,7 @@ import { bed, exhausted } from './camping.js';
 import { raidCamp, raidStep, raidToast } from './raidfight.js';
 import {
   raidHide,
+  raidMark,
   raidPickAlly,
   raidSay,
   raidSelHud,
@@ -46,6 +47,9 @@ on('raid:close', () => {
   d3Dispose();
 });
 import { dashHud } from './slidedash.js';
+import { aimPress } from './aimview.js';
+import { gatherHud } from './gatherview.js';
+import { teach } from './raidcasts.js';
 import { loadInfo } from './pack.js';
 import { POTION } from './gear.js';
 import { potionGone, potionTap } from './potionwheel.js';
@@ -54,6 +58,7 @@ import { mistStatus, nightAt, span } from './mist.js';
 import { trip, tripLeave, tripRun } from './trip.js';
 import { worldNow } from './clock.js';
 import { byItself } from './tripmind.js';
+import { streetHud, streetSkip, streetTop } from './openingstreetview.js';
 import { restHud } from './restview.js';
 import { reportHtml, reportRead } from './tripview.js';
 
@@ -68,7 +73,7 @@ export function raidOpen() {
       .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret">${t('raid.retreat')}</button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -110,7 +115,8 @@ export function raidOpen() {
     qs(o, '#rret').onclick = () => {
       if (!R || R.over) return;
       // There is no leaving the Mist early: the button goes back to the town, not the party.
-      if (R.mist) tripLeave();
+      if (R.mode === 'street') streetSkip();
+      else if (R.mist) tripLeave();
       else if (R.won) raidFinish(true);
       else raidFinish(false, true);
     };
@@ -214,40 +220,21 @@ export function raidOpen() {
       // (the event's own time, when the finger moved: a slow phone may hear of it much later)
       R.press = { t: e.timeStamp, mouse: e.pointerType === 'mouse' };
       if (R.pv && R.pv.pick) return; // an ally is being picked: the click decides
+      if (R.pv?.aim) return; // another finger is aiming
       preview(b);
-      // An aimed ability (the tank's Sweeping Slash): hold, slide the thumb to turn the half
-      // circle, let go to swing.
-      if (R.pv && R.pv.ring.arc && b instanceof HTMLElement) {
-        R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra || '' };
-        b.setPointerCapture(e.pointerId);
-      }
-    });
-    wheel.addEventListener('pointermove', e => {
-      const a = R && R.pv && R.pv.aim;
-      if (!a) return;
-      const dx = e.clientX - a.x,
-        dy = e.clientY - a.y;
-      if (Math.hypot(dx, dy) > 12) R.pv.dir = Math.atan2(dy, dx);
+      // (Sliding on from here aims it: js/aimview.js.)
+      if (R.pv && b instanceof HTMLElement) aimPress(e, b);
     });
     wheel.addEventListener('pointerup', e => {
       if (R && R.press) R.press.up = e.timeStamp;
-      const pv = R && R.pv,
-        u = raidWheelUnit();
-      if (!pv || !pv.aim || !u || pv.u !== u) return;
-      const m = raidCast(u, pv.aim.id, pv.dir);
-      R.aimed = { id: pv.aim.id, t: e.timeStamp };
-      R.pv = null;
-      if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId))
-        e.target.releasePointerCapture(e.pointerId);
-      if (m) raidToast(m);
-      raidHud();
     });
     wheel.addEventListener('pointerover', e => {
       if (e.pointerType === 'mouse' && !(R && R.pv && (R.pv.aim || R.pv.pick)))
         preview(/** @type {Element} */ (e.target).closest('[data-ra],[data-rb]'));
     });
     const endPress = e => {
-      if (R && R.pv && R.pv.aim && e.type === 'pointerout') return; // still aiming
+      // Still aiming, or another finger is.
+      if (R?.pv?.aim && (e.type === 'pointerout' || R.pv.aim.finger !== e.pointerId)) return;
       if (R && R.pv && R.pv.pick) return; // waiting for an ally to be picked
       if (R && (e.pointerType !== 'mouse' || e.type === 'pointerout')) R.pv = null;
     };
@@ -286,7 +273,10 @@ export function raidOpen() {
             R.pv = { u, ring: a.ring, pick: d.ra };
             m = t('raid.pickAlly');
           }
-        } else m = raidCast(u, d.ra);
+        } else {
+          m = raidCast(u, d.ra);
+          if (!m && a?.ring?.spot) teach('raid.teach.aim');
+        }
       } else if (d.rb) {
         const k = u.c.inv[+d.rb]?.k;
         m = raidUseItem(u, +d.rb) || (POTION[k] ? potionGone(u, k) : '');
@@ -371,16 +361,20 @@ export function raidHud(full) {
       ? mistHud(R)
       : R.mode === 'defense'
         ? `<b>${t('raid.hud.break')}</b><span title="${t('raid.hud.coming', { mon: R.mon })}">${mi} ${R.gobs.filter(x => !x.dead).length}/${R.gobs.length}</span><span title="${t('raid.hud.broke')}">🏚️ ${R.breached}</span><span title="${t('raid.hud.waves')}">🌊 ${fr}/${R.map.camps.length}</span>${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`
-        : R.mode === 'raid'
-          ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
-          : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`,
+        : R.mode === 'street'
+          ? streetTop()
+          : R.mode === 'raid'
+            ? `<b>${t('raid.hud.town', { level: R.LS })}</b><span>👺 ${left}/${R.gobs.length}</span><span title="${t('raid.hud.districts')}">🚩 ${fr}/${R.map.camps.length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}`
+            : `<b>${t('raid.hud.level', { level: R.LS })}${R.bn ? ' ⚠️' : ''}</b><span title="${t('raid.hud.left', { mon: R.mon })}">${mi} ${left}/${R.gobs.length}</span><span title="${t('raid.hud.rooms')}">🚪 ${R.map.camps.filter(k => k.freed && !k.side).length}/${R.map.camps.filter(k => !k.side).length}</span>${R.map.chests && R.map.chests.length ? `<span title="${t('raid.hud.chests')}">🧰 ${R.map.chests.filter(c => c.open).length}/${R.map.chests.length}</span>` : ''}${fx.length ? `<span class="rlv">✨ ${fx.join(', ')}</span>` : ''}`,
   );
   packHud();
   contractHud();
   partyHud();
   miniDraw();
   infoDraw();
-  g('rmsg').classList.toggle('town-notice', R.mode === 'raid');
+  // Along the top, where it hides neither the fight nor the circle it warns of. (Before a town's
+  // defense begins, its briefing is there.)
+  g('rmsg').classList.toggle('town-notice', !R.brief);
   // (Over, it fades away with its words: emptied at once, a small empty box was left fading.)
   if (R.msgT > 0) raidSay(g('rmsg'), R.msg);
   g('rmsg').classList.toggle('on', R.msgT > 0);
@@ -393,7 +387,7 @@ export function raidHud(full) {
   const camp = g('rcamp'),
     m = R.mist;
   raidHide(camp, !m);
-  g('raid').dataset.weather = m?.weather || 'Clear';
+  raidMark(g('raid'), 'data-weather', m?.weather || 'Clear');
   g('raid').classList.toggle('weatherPaused', !R.speed || R.over);
   g('raid').classList.toggle('mistNight', !!m && nightAt(R));
   g('raid').classList.toggle('litCamp', !!m && !!(m.lantern || m.sleepUntil));
@@ -405,33 +399,37 @@ export function raidHud(full) {
         : t('raid.mist.camp', { n: m.kits || 0 }),
     );
     camp.disabled = R.over || !R.speed || (!m.sleepUntil && !m.kits && !bed(R));
-    camp.title = t('raid.mist.campTip', { n: TRIP.sleep });
+    raidMark(camp, 'title', t('raid.mist.campTip', { n: TRIP.sleep }));
     camp.classList.toggle('on', !!m.sleepUntil);
   }
   const auto = g('rauto');
   raidHide(auto, !m);
   if (m) {
     raidSay(auto, t(m.auto ? 'trip.auto' : 'trip.byHand'));
-    auto.title = t('trip.autoTip');
+    raidMark(auto, 'title', t('trip.autoTip'));
     auto.disabled = R.over;
     auto.classList.toggle('on', !!m.auto);
     auto.setAttribute('aria-pressed', String(!!m.auto));
   }
+  g('rret').hidden = false;
   restHud();
+  gatherHud();
   g('rret').disabled = R.over;
   raidSay(
     g('rret'),
     t(
       m
         ? 'trip.toTown'
-        : R.mode === 'defense'
-          ? 'raid.fallBack'
-          : R.won
-            ? 'raid.leave'
-            : 'raid.retreat',
+        : R.mode === 'street'
+          ? 'open.skipFight'
+          : R.mode === 'defense'
+            ? 'raid.fallBack'
+            : R.won
+              ? 'raid.leave'
+              : 'raid.retreat',
     ),
   );
-  g('rret').title = m ? t('trip.toTownTip') : '';
+  raidMark(g('rret'), 'title', m ? t('trip.toTownTip') : '');
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
   dashHud();
@@ -470,12 +468,13 @@ export function raidHud(full) {
       reportRead();
       raidClose();
     };
-  } else if (R.over && full) {
+  } else if (R.over && full && R.mode !== 'street') {
     g('rres').hidden = false;
     g('rres').innerHTML =
       `<h2>${t(R.mode === 'defense' ? (R.breached ? 'raid.end.hit' : 'raid.end.defended') : R.won ? (R.mode === 'raid' ? 'raid.end.liberated' : 'raid.end.victory') : R.retreated ? 'raid.retreat' : 'raid.end.defeat')}</h2><p>${R.result}</p><button class="pb" id="rdone">${t('raid.end.return')}</button>`;
     g('rdone').onclick = raidClose;
   }
+  streetHud(!!full);
 }
 function mistHud(r) {
   const m = mistStatus(r);
@@ -545,9 +544,9 @@ function packHud() {
   if (!button.hidden) {
     const { weight, capacity, heavy } = loadInfo(R);
     raidSay(button, `🎒 ${weight}/${capacity}`);
-    button.title = t(heavy ? 'packui.heavy' : 'packui.title');
+    raidMark(button, 'title', t(heavy ? 'packui.heavy' : 'packui.title'));
     button.classList.toggle('heavy', heavy);
   }
   packDraw();
-  button.setAttribute('aria-expanded', String(packIsOpen()));
+  raidMark(button, 'aria-expanded', String(packIsOpen()));
 }

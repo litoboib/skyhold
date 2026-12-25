@@ -8,12 +8,17 @@ import { RAID } from './dungeons.js';
 import { isCon, itemIcon, itemName } from './inventory.js';
 import { R, rdist } from './raid.js';
 import { potionHtml, potionSig } from './potionwheel.js';
+import { itemPic } from './itemart.js';
 import { isPotion } from './potions.js';
 import { raidHud } from './raidscreen.js';
 import { raidAlive, raidNearestGob, raidToast } from './raidfight.js';
 import { delveLeadPick, delveShown, delveTap } from './delve.js';
 import { dangerMark, slamMarks } from './hitfx.js';
 import { fuseRing } from './castmarks.js';
+import { drawTricks } from './trickmarks.js';
+import { aimMark } from './aimview.js';
+import { gatherMark } from './gatherview.js';
+import { laidMarks } from './supportmarks.js';
 import { castingNear } from './raidcasts.js';
 import { raidAbilities, raidAimDir, raidBaseRing, raidCantCast, raidCast } from './raidorders.js';
 
@@ -24,6 +29,9 @@ const rgba = (hex, a) => {
 // Range rings on the ground under the selected champion. A pressed-and-held (or hovered)
 // ability shows its own reach brightly, plus the area it would hit around its target.
 export function raidDrawRings(x) {
+  drawTricks(x);
+  gatherMark(x);
+  laidMarks(x);
   for (const g of R.gobs) {
     if (g.dead || !delveShown(g)) continue;
     fuseRing(x, g);
@@ -50,11 +58,11 @@ export function raidDrawRings(x) {
     x.arc(u.x, u.y, g.r, a - pv.arc / 2, a + pv.arc / 2);
     x.closePath();
     x.fillStyle = rgba(g.col, 0.28);
-  } else x.arc(u.x, u.y, g.r, 0, 7);
+  } else x.arc((g.at || u).x, (g.at || u).y, g.r, 0, 7);
   x.fill();
   x.stroke();
   x.setLineDash([]);
-  if (pv && pv.area) {
+  if (pv && pv.area && !aimMark(x, u)) {
     const t = raidNearestGob(
       u,
       R.gobs.filter(o => !o.dead),
@@ -173,6 +181,10 @@ export function raidSay(el, words) {
 export function raidHide(el, hidden) {
   if (el.hidden !== hidden) el.hidden = hidden;
 }
+/** The same for an attribute. @param {HTMLElement} el @param {string} name @param {string} value */
+export function raidMark(el, name, value) {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
 // The button wheel of that champion (raidWheelUnit).
 export function raidSelHud() {
   const wh = document.getElementById('rwheel');
@@ -190,6 +202,7 @@ export function raidSelHud() {
       ab.map(a => a.id).join(),
       inv.map(it => (it ? it.k + (it.q || '') : '')).join(),
       potionSig(u),
+      u.c.eq?.main?.b, // (gear can be put on between fights)
     ].join('|');
   if (wh.dataset.sig !== sig) {
     wh.dataset.sig = sig;
@@ -216,7 +229,7 @@ export function raidSelHud() {
           .slice(RAID.wheel)
           .map(a => skill(a, ''))
           .join('') + inv.map((it, i) => (i === pot ? '' : item(it, i))).join('');
-    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitTip')}"><span>${main ? itemIcon(main) : '⚔️'}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
+    wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitTip')}"><span>${main ? itemPic(main) : '⚔️'}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
   // A monster is casting close by: what breaks it stands out, if it is ready.
   const caster = castingNear(u, R.gobs.filter(delveShown), RAID.bash.seek);

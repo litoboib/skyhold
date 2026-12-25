@@ -1,8 +1,8 @@
-import { loadInfo, itemWeight } from './pack.js';
 // The battle simulation: each step of a fight (raidStep), hits and damage, monsters waking and
-// moving, champions' basic attacks. Their skills, spells, support and heals are in
-// js/raidskills.js. Started by js/raid.js.
-// ---------- simulation ----------
+// moving, champions' basic attacks. Started by js/raid.js. Beside it: skills, spells and heals
+// (js/raidskills.js, js/classskills.js, js/supportskills.js, js/selfheal.js), the monsters' casts and
+// tricks (js/raidcasts.js, js/goblintricks.js), and what all of them ask (js/fightkit.js).
+import { loadInfo, itemWeight } from './pack.js';
 import { tickContract } from './contracts.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -20,8 +20,21 @@ import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { DASH, dashFree } from './dash.js';
 import { restStep } from './raidrest.js';
 import { dClear, dMoveTo, dWalk, delveDone, delveLead, delveStep, delveUnit } from './delve.js';
+import { leechHit, selfHealStep } from './selfheal.js';
 import { raidHeal, raidHealUnit, raidLand, raidSkill } from './raidskills.js';
-import { castsAlone, castsStep, chanted, stepOut, trickStep } from './raidcasts.js';
+import { monsterBlow, slowed } from './fightkit.js';
+import { classStep, gritted, openWound, pace, raiseByChance } from './classskills.js';
+import { bannerPace, inSnare, supportStep } from './supportskills.js';
+import { castsAlone, castsStep, stepOut, trickStep } from './raidcasts.js';
+import {
+  heldFast,
+  lineZones,
+  pastShield,
+  roundShield,
+  roundSnares,
+  snaresStep,
+} from './goblintricks.js';
+import { gatherStep, gatherUnit } from './gather.js';
 
 export function raidAlive() {
   return R.units.filter(u => !u.dead);
@@ -47,17 +60,19 @@ export function raidHurtGob(g, d, u, kind) {
       last &&
       last.u !== u &&
       !last.u.dead &&
-      R.t - last.at < 0.8 &&
+      R.t - last.at < RAID.combo.within &&
       R.t >= (g.comboAt || 0) &&
-      (relV(last.u.name, u.name) >= 30 || last.u.beh === 'tank' || u.beh === 'tank')
+      (relV(last.u.name, u.name) >= RAID.combo.friends || last.u.beh === 'tank' || u.beh === 'tank')
     ) {
-      d *= 1.25;
-      g.comboAt = R.t + 5;
+      d *= RAID.combo.blow;
+      g.comboAt = R.t + RAID.combo.every;
       R.txt.push({ x: g.x, y: g.y - 34, s: t('raid.linked'), col: '#ffde78', big: true, t: 1 });
       if (!R.auto) emit('sound', 'linked');
     }
     g.lastHit = { u, at: R.t };
   }
+  if (kind === '' || kind === 'crit') d = pastShield(g, d, u);
+  leechHit(u, g, d, kind);
   g.hp -= d;
   g.hitT = 0.15;
   if (kind !== 'bleed')
@@ -90,34 +105,7 @@ export function raidHurtGob(g, d, u, kind) {
       }
       if (g.boss) note(R, t('trip.slew', { name: kindOf(g).n }));
     }
-    // Necromancers raise some of the fallen to fight for the party.
-    if (
-      u &&
-      u.c &&
-      u.c.cls === 'Necromancer' &&
-      !u.clone &&
-      R.clones.filter(k => k.minion && !k.dead).length < 3 &&
-      rand() < 0.3
-    ) {
-      R.clones.push({
-        clone: true,
-        minion: true,
-        c: u.c,
-        name: t('raid.risen', { name: (kindOf(g).n || 'monster').toLowerCase() }),
-        beh: 'melee',
-        x: g.x,
-        y: g.y,
-        hp: g.max * 0.6,
-        max: g.max * 0.6,
-        atk: Math.max(2, u.atk * 0.35),
-        def: 0,
-        life: 1e9,
-        cd: 0.5,
-        face: 0,
-        hitT: 0,
-        dead: false,
-      });
-    }
+    raiseByChance(u, g);
     R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });
     emit(
       'fx',
@@ -168,6 +156,7 @@ export const raidAilMul = (u, eff) =>
 // kind 'ail': health lost to an ailment (a bleed...), which armor, walls and wards do not lessen
 // and no friend can step in front of. Kind 'slam': a red circle, which alone reaches a dashing one.
 export function raidHurtUnit(u, d, from, kind) {
+  // (Not a Shoulder Charge, js/classskills.js: whoever runs at a monster can be hit.)
   if (u.dead || (u.dash && !kind)) return;
   u.calm = 0; // in combat (see raidStep)
   if (kind === 'ail') d = Math.max(1, Math.round(d));
@@ -176,7 +165,8 @@ export function raidHurtUnit(u, d, from, kind) {
       1,
       Math.round(
         d *
-          (u.wall > 0 ? 0.5 : 1) *
+          (u.wall > 0 ? RAID.wallTakes : 1) *
+          gritted(u) *
           (R.buff.Ward > 0 ? SUPPORT.Ward : 1) *
           (u.c && u.c.legend === 'emberlyn' && !u.clone ? 0.75 : 1) -
           u.def,
@@ -185,12 +175,16 @@ export function raidHurtUnit(u, d, from, kind) {
   // A close friend may throw themselves in front of a killing blow, once per battle.
   if (kind !== 'ail' && !u.clone && u.hp + (u.sh || 0) + (u.bub || 0) - d <= 0 && !u.saved) {
     const bf = raidAlive().find(
-      o => o !== u && relV(o.name, u.name) >= 60 && o.hp > d && rdist(o, u) < 150,
+      o =>
+        o !== u &&
+        relV(o.name, u.name) >= RAID.save.friends &&
+        o.hp > d &&
+        rdist(o, u) < RAID.save.r,
     );
-    if (bf && rand() < 0.35) {
+    if (bf && rand() < RAID.save.chance) {
       u.saved = 1;
       remember(u.c, { kind: 'rescue', who: bf.name });
-      bf.hp -= Math.round(d * 0.6);
+      bf.hp -= Math.round(d * RAID.save.takes);
       R.saves.push(t('raid.threw', { a: bf.name, b: u.name }));
       raidToast(t('raid.shields', { a: bf.name, b: u.name }));
       relAdd(bf.name, u.name, 10);
@@ -263,8 +257,11 @@ function raidWake(w) {
     );
 }
 export function raidMoveTo(o, tx, ty, spd, dt) {
+  if (o.snared > 0 || heldFast(o)) return false; // (in a snare: js/fightkit.js has all the ways)
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
   if (o.ails && o.ails.length) spd *= raidAilMul(o, 'slow');
+  spd *= pace(o);
+  if (R?.snares?.length && o.c && !o.clone) ({ x: tx, y: ty } = roundSnares(o, tx, ty));
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
   const dx = tx - o.x,
     dy = ty - o.y,
@@ -344,13 +341,20 @@ function intercept(u, enemies) {
 }
 // Damage bonus from the enhancers' active skills.
 export function raidBuffMul() {
-  return (R.buff.Fury > 0 ? SUPPORT.Fury : 1) * (R.buff.Focus > 0 ? SUPPORT.Focus : 1);
+  const B = R.buff;
+  return (
+    (B.Fury > 0 ? SUPPORT.Fury : 1) *
+    (B.Focus > 0 ? SUPPORT.Focus : 1) *
+    (B.Pierce > 0 ? SUPPORT.Pierce : 1)
+  );
 }
+/** What monster g's armor takes off a blow now. */
+export const armorOf = g => (R.buff.Pierce > 0 ? 0 : g.def);
 // Whether champion u's ranged shot lands on monster g: accuracy against the monster's agility
 // (RAID.acc). A dodged shot still puts both in the fight and shows "Miss".
 export function raidShotLands(u, g) {
-  const acc = accOf(u.c) + (R.buff.Focus > 0 ? SUPPORT.FocusAcc : 0),
-    p = hitChance(acc, g.agi || 0) / 100;
+  if (R.buff.Focus > 0) return true;
+  const p = hitChance(accOf(u.c), g.agi || 0) / 100;
   if (rand() < p) return true;
   u.calm = 0;
   if (!g.aggro) raidWake(g);
@@ -362,7 +366,7 @@ export function raidShotLands(u, g) {
 // A warning locks onto a point. Moving out works even without a dash (js/dash.js).
 const warnCircle = () => raidToast(t('raid.circle'));
 export function dangerZones() {
-  return R.gobs.filter(g => !g.dead && g.windup);
+  return R.gobs.filter(g => !g.dead && g.windup).concat(lineZones());
 }
 /** Champion u dashes to the first of these spots they can reach (none: nothing happens). Unless the
  * player steers them, they then stay out of the red circles there are until those have gone off.
@@ -370,6 +374,7 @@ export function dangerZones() {
 export function raidDash(u, spots, steered = false) {
   for (const p of spots) {
     if (!dashFree(u, p)) continue;
+    u.rush = null;
     u.dash = { ...p, end: R.t + DASH.time };
     u.evadeUntil = Math.max(u.dash.end, ...(steered ? [] : dangerZones().map(g => g.windup.end)));
     u.readyStep = R.t + DASH.wait;
@@ -384,13 +389,17 @@ export function raidDash(u, spots, steered = false) {
 export function raidStrike(u, g) {
   const B = R.buff,
     crit =
+      openWound(u, g) ||
       rand() <
-      0.1 +
-        (u.c.cls === 'Assassin' ? 0.25 : 0) +
-        ((u.rw && u.rw.crit) || 0) +
-        ((u.rune && u.rune.crit) || 0) +
-        (B.Edge > 0 ? SUPPORT.Edge : 0);
-  const cm = crit ? (u.c.cls === 'Assassin' ? 2.2 : 1.5) + (B.Edge > 0 ? 0.5 : 0) : 1,
+        RAID.crit.chance +
+          (u.c.cls === 'Assassin' ? RAID.crit.assassin : 0) +
+          ((u.rw && u.rw.crit) || 0) +
+          ((u.rune && u.rune.crit) || 0) +
+          (B.Edge > 0 ? SUPPORT.Edge : 0);
+  const cm = crit
+      ? (u.c.cls === 'Assassin' ? RAID.crit.deep : RAID.crit.blow) +
+        (B.Edge > 0 ? RAID.crit.edge : 0)
+      : 1,
     rm = raidBuffMul() * (u.c.el ? elMul(u.c.el, g.family || R.mon) : 1) * (u.ambush || 1),
     pierce =
       B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
@@ -406,7 +415,9 @@ export function raidStrike(u, g) {
     if (lands) raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
     if (lands && u.c.cls === 'Mage')
       R.gobs.forEach(o => {
-        if (o !== g && !o.dead && rdist(o, g) < 45) raidHurtGob(o, hit(0.4), u, '');
+        // (Not one of a wave that has not come yet.)
+        if (o !== g && !o.dead && !(R.t < o.spawnAt) && rdist(o, g) < RAID.splash.r)
+          raidHurtGob(o, hit(RAID.splash.pow), u, '');
       });
     R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.22, col: RCOL[u.c.role] });
   } else {
@@ -438,6 +449,7 @@ import { tickCamp, toggleCamp, huntersAt, exhausted } from './camping.js';
 import { buryFallen, tripAmbush } from './trip.js';
 import { fellInBattle } from './burial.js';
 import { byItself, tripMind } from './tripmind.js';
+import { guardStep, streetStep } from './openingstreet.js';
 // The player's Camp button. Waking the party puts the player in charge: left to itself it would
 // go straight back to bed.
 export function raidCamp() {
@@ -487,6 +499,10 @@ export function raidStep(dt) {
     next = R.map.camps.find(k => !k.freed && !k.side);
   if (R.ex) delveStep(dt);
   castsStep(fighting);
+  snaresStep(fighting);
+  gatherStep();
+  classStep(dt);
+  supportStep(dt);
   restStep();
   // Party anchor: the tank leads; the rest follow at role-based distances.
   const lead = tank || alive[0];
@@ -529,6 +545,7 @@ export function raidStep(dt) {
     u.cd -=
       (exhausted(R.mist) ? 0.8 : 1) *
       (dt / (R.buff.Haste > 0 ? SUPPORT.Haste : 1)) *
+      bannerPace(u) *
       raidAilMul(u, 'slow');
     u.scd -= dt;
     u.hitT = Math.max(0, u.hitT - dt);
@@ -536,8 +553,8 @@ export function raidStep(dt) {
     if (!u.tagT) u.tag = '';
     // Out of combat: a champion who for RAID.calm seconds has not attacked, cast a spell (spent
     // mana), been hit or been a monster's target. Only then do their health and mana slowly
-    // refill; in combat, health comes back only from a healer's spells and potions, and mana
-    // only from a mana potion.
+    // refill; in combat, health comes back only from a healer's spells, potions and what their own
+    // skill or gear gives (js/selfheal.js), and mana only from a mana potion.
     if (u.mp < (u.mpWas ?? u.mp) || aggro.some(g => g.tgt === u || inReachOf(g, u))) u.calm = 0;
     u.calm = (u.calm || 0) + dt;
     if (u.calm >= RAID.calm) {
@@ -574,6 +591,7 @@ export function raidStep(dt) {
     });
     u.ails = (u.ails || []).filter(a => a.left > 0);
     if (u.dead) return;
+    selfHealStep(u, dt);
     u.bagCd = Math.max(0, u.bagCd - dt);
     u.hgcd = Math.max(0, (u.hgcd || 0) - dt);
     if (R.mist?.sleepUntil) {
@@ -592,8 +610,9 @@ export function raidStep(dt) {
       }
       return;
     }
+    if (u.rush) return; // (js/classskills.js runs them at their monster)
     if (!u.order && u.evadeUntil > R.t) return;
-    if (stepOut(u, dt)) return;
+    if (stepOut(u, dt) || gatherUnit(u, dt)) return;
     if (u.order && raidOrder(u, aggro, alive, fighting, dt)) return;
     // A long heal begun with no monster awake goes on to its end like any other.
     if (R.ex && !R.auto && !fighting && raidCastTick(u, Infinity, dt)) return;
@@ -630,6 +649,7 @@ export function raidStep(dt) {
     refreshEnemies();
     const near = raidNearestGob(u, aggro);
     if (!near) return;
+    if (roundShield(u, aggro, dt)) return;
     const nd = rdist(u, near);
     if (u.beh === 'tank') {
       // Peel: go for goblins chasing anyone else first.
@@ -690,7 +710,10 @@ export function raidStep(dt) {
       } else {
         const px = lead.x + away.x * want - away.y * side,
           py = lead.y + away.y * want + away.x * side;
-        if (rdist(u, { x: px, y: py }) > 12) raidMoveTo(u, px, py, u.spd, dt);
+        // (Without a tank the first of the party is the one the others gather round, and "so far
+        // behind the leader" is behind themselves: they would back away without end.)
+        const placed = RAID.firstStands && u === lead && nd >= want;
+        if (!placed && rdist(u, { x: px, y: py }) > 12) raidMoveTo(u, px, py, u.spd, dt);
         u.state = 'back';
       }
       if (u.beh === 'healer') {
@@ -728,6 +751,7 @@ export function raidStep(dt) {
     k.life -= dt;
     k.cd -= dt;
     k.hitT = Math.max(0, k.hitT - dt);
+    if (k.guard) return guardStep(k, dt);
     if (k.life <= 0) {
       k.dead = true;
       R.fx.push({ k: 'puff', x: k.x, y: k.y, t: 0.5 });
@@ -754,7 +778,6 @@ export function raidStep(dt) {
     g.hitT = Math.max(0, g.hitT - dt);
     g.cd -= dt;
     g.slow = Math.max(0, g.slow - dt);
-    g.weak = Math.max(0, g.weak - dt);
     g.wob += dt * 6;
     if (g.dots && g.dots.length) {
       g.dots.forEach(d => {
@@ -775,7 +798,7 @@ export function raidStep(dt) {
           tx = gt.x + ((g.wob * 7) % 80) - 40;
         if (g.y > gt.y + 28) g.gateT = (g.gateT || 0) + dt;
         if (
-          raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? 0.55 : 1), dt) ||
+          raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? SUPPORT.Slow : 1), dt) ||
           g.gateT > BREAK.atGate
         )
           raidBreach(g);
@@ -784,12 +807,12 @@ export function raidStep(dt) {
     }
     if (R.mode === 'defense' && g.y > R.map.gate.y + 20) return raidBreach(g);
     g.taunt = Math.max(0, g.taunt - dt);
-    if (trickStep(g, alive, dt)) return;
+    if (trickStep(g, alive, dt) || inSnare(g)) return;
     if (g.windup) {
       const zone = g.windup;
       if (R.t >= zone.end) {
         g.windup = null;
-        g.cd = g.mcd || R.mcd;
+        g.cd = (g.mcd || R.mcd) / (R.debuff.Slow > 0 ? SUPPORT.Slow : 1);
         emit('fx', 'slam', zone.x, zone.y, zone.radius);
         const ail = g.boss && kindOf(g).inflict;
         for (const u of alive) {
@@ -798,11 +821,11 @@ export function raidStep(dt) {
           if (!u.dead && rdist(at, zone) < zone.radius && dClear(g, at)) {
             raidHurtUnit(
               u,
-              g.atk *
+              monsterBlow(
+                g,
                 (u === zone.target ? RAID.circle.blow : RAID.circle.beside) *
-                (g.boss ? RAID.bossBlow : 1) *
-                chanted(g) *
-                (g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1),
+                  (g.boss ? RAID.bossBlow : 1),
+              ),
               g,
               'slam',
             );
@@ -832,8 +855,7 @@ export function raidStep(dt) {
     const t = g.tgt;
     if (!t || t.dead) return;
     const d = rdist(g, t);
-    const DB = R.debuff,
-      slow = g.slow > 0 || DB.Slow > 0 ? SUPPORT.Slow : 1;
+    const slow = slowed(g);
     // Melee monsters close in; archers and casters attack from their range.
     if (R.ex && g.rng && d < 54 && !g.taunt) {
       const p = {
@@ -853,7 +875,7 @@ export function raidStep(dt) {
         target: t,
         x: t.x,
         y: t.y,
-        radius: g.boss ? 40 : 29,
+        radius: g.boss ? RAID.circle.boss : RAID.circle.r,
         from: R.t,
         end: R.t + RAID.circle.time,
       };
@@ -873,10 +895,7 @@ export function raidStep(dt) {
       else emit('fx', 'lunge', g, t);
       raidHurtUnit(
         t,
-        g.atk *
-          chanted(g) *
-          (g.weak > 0 || DB.Hex > 0 ? SUPPORT.Hex : 1) *
-          (!(DB.Silence > 0) && rand() < 0.2 ? 2 : 1),
+        monsterBlow(g, !(R.debuff.Silence > 0) && rand() < RAID.crit.foe ? RAID.crit.foeBlow : 1),
         g,
       );
       // Some monsters' hits leave an ailment (a dire wolf's bite may make them bleed).
@@ -931,6 +950,7 @@ export function raidStep(dt) {
   // End conditions.
   const dead = R.units.filter(u => u.dead).length;
   if (dead && !R.mist) fellInBattle(R);
+  if (R.mode === 'street') return streetStep(dt);
   if (R.mode === 'defense') {
     if (R.gobs.every(g => g.dead)) {
       R.endT += dt;

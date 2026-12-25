@@ -121,8 +121,8 @@ the bosses' details later.
   each day.
 - **Hunger bar:** when there is nothing to eat, a champion's hunger bar falls. **At 0 they
   die.** All provisions come from town. No food can be found outside. Monsters drop only mana crystals and gear.
-- **Health and mana** follow the owner's rules: no healing in combat except a healer's spells
-  and potions; out of combat they slowly refill; they come back to full at home; every battle
+- **Health and mana** follow the owner's rules: no healing in combat except a healer's spells,
+  potions and what a class skill or gear gives (since 24 December 2026); out of combat they slowly refill; they come back to full at home; every battle
   starts at full health and mana.
 
 ## 7. Those who stay in town

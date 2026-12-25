@@ -222,6 +222,9 @@ body:has(#lobby:not([hidden])) #tripchip {
   flex: 0 0 44px !important;
   font-size: calc(18px * var(--ts, 1)) !important;
 }
+.fedRow button:disabled {
+  opacity: 0.4;
+}
 .fedRow b {
   flex: 1;
   text-align: center;

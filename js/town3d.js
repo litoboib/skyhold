@@ -114,6 +114,19 @@ export function t3Free(root) {
   });
 }
 
+// The shader programs a renderer has used so far stay. Closing a battle (or taking a champion off
+// the portraits' stage) frees its materials, and three.js would throw away the programs with them,
+// only to build them again (the slowest part of opening a battle) the next time; counting them as
+// used once more keeps them.
+const programs = new WeakSet();
+export function t3KeepPrograms(/** @type {any} */ ren) {
+  for (const p of ren.info.programs || [])
+    if (!programs.has(p)) {
+      programs.add(p);
+      p.usedTimes++;
+    }
+}
+
 // Merges the still meshes inside a group that share a material into one mesh each, so the
 // graphics chip draws the group in fewer calls (a chair of six boxes in one wood material is one
 // call instead of six). The group stays where it is, so taps still find it. Only for things that

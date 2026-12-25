@@ -1,6 +1,6 @@
 // The party on the battle screen (js/raidparty.js): the champion you play large at the top left with
 // their bars beside them, the others small below, and a tap that makes two change places.
-const { withPage, newGame, eq, ok } = require('./lib');
+const { withPage, newGame, inStreets, eq, ok } = require('./lib');
 
 const SIZES = [
   [640, 360],
@@ -140,10 +140,51 @@ module.exports = {
                 eq(await tangles(page), [], id);
               }
               ok(await page.locator('#rwheel [data-ra="k:bash"].now').count(), 'Shield Bash calls');
+              // Something awake: Gather stands there instead, before and while they gather.
+              for (const on of [false, true]) {
+                const shown = await page.evaluate(on => {
+                  R.gobs[0].aggro = true;
+                  R.gather = on ? R.t + 5 : 0;
+                  raidToast(t('raid.teach.gather'));
+                  raidHud();
+                  return [byId('rgather').hidden, byId('rrest').hidden];
+                }, on);
+                eq(shown, [false, true], 'Gather, and no Rest');
+                eq(await tangles(page), [], on ? 'gathering' : 'Gather');
+              }
+              // A tank's fifth skill stands beside the four circles, on none of them.
+              const fifth = await page.evaluate(() => {
+                const wall = qs(
+                    byId('rwheel'),
+                    '.rmore [data-ra="w:wall"]',
+                  ).getBoundingClientRect(),
+                  mid = b => [b.left + b.width / 2, b.top + b.height / 2, b.width / 2],
+                  [x, y, r] = mid(wall);
+                return [...document.querySelectorAll('#rwheel > .rwb')].filter(e => {
+                  const [ex, ey, er] = mid(e.getBoundingClientRect());
+                  return Math.hypot(ex - x, ey - y) < er + r;
+                }).length;
+              });
+              eq(fifth, 0, 'Shield Wall lies on another circle');
               await page.evaluate(() => {
-                R.gobs[0].cast = null;
+                Object.assign(R.gobs[0], { cast: null, aggro: false });
+                R.gather = 0;
                 raidToast('A champion leads the party');
                 raidHud();
+              });
+              // The most skills anyone has: four in circles, the rest in the row beside them.
+              await page.evaluate(() => {
+                const u = R.lead;
+                window.was = { ...u.c };
+                Object.assign(u.c, { role: 'damage', cls: 'Mage', el: 'fire', star: 6, lv: 100 });
+                u.c.dskills = ['blink', 'repel'];
+                raidHud(true);
+              });
+              eq(await page.locator('#rwheel .rmore .rwb').count(), 1, 'one in the row');
+              eq(await tangles(page), [], 'a mage’s five skills');
+              await page.evaluate(() => {
+                Object.assign(R.lead.c, { cls: undefined, dskills: undefined }, window.was);
+                raidHud(true);
               });
               // Every portrait takes a finger.
               const small = await page.evaluate(() =>
@@ -187,6 +228,25 @@ module.exports = {
                 raidToast('Out of reach');
               });
               eq(await tangles(page), [], 'the fight');
+              // The lines of a fight stand above it, not over the red circle they warn of.
+              const lines = await page.evaluate(() =>
+                Object.keys(TEXT).filter(k => /^raid\.(teach\.|circle$)/.test(k)),
+              );
+              for (const id of lines) {
+                await page.evaluate(id => raidToast(t(id)), id);
+                eq(await tangles(page), [], id);
+                const low = await page.evaluate(
+                  () => byId('rmsg').getBoundingClientRect().bottom / innerHeight,
+                );
+                ok(low < 0.36, `${id} reaches down to ${low}`);
+              }
+              await page.evaluate(() => {
+                infoShow(R.gobs[0]);
+                raidToast(t('raid.circle'));
+              });
+              const over = (await tangles(page)).filter(s => s.includes('#rmsg'));
+              eq(over, [], "a message with a monster's card open");
+              await page.evaluate(() => infoShow(null));
               const small = await page.evaluate(() =>
                 [...document.querySelectorAll('#rparty .rpm')]
                   .map(e => e.getBoundingClientRect())
@@ -200,6 +260,51 @@ module.exports = {
       ];
     }),
   ),
+  'the portal’s page has the party’s faces drawn, so that the battle begins without a stutter':
+    () =>
+      withPage(
+        {
+          viewport: { width: 640, height: 360 },
+          seed: 'party',
+          init: () => {
+            // Every picture drawn of a champion is given an address here.
+            const give = URL.createObjectURL;
+            /** @type {any} */ (window).pictures = 0;
+            URL.createObjectURL = what => {
+              /** @type {any} */ (window).pictures++;
+              return give.call(URL, what);
+            };
+          },
+        },
+        async page => {
+          await newGame(page, 2);
+          await page.evaluate(() => {
+            SET.town = 'walk';
+            draw();
+          });
+          await inStreets(page);
+          await page.evaluate(() => {
+            SET.town = 'map';
+            UI.msel = 'portal';
+            /** @type {any} */ (window).pictures = 0;
+            draw();
+          });
+          const drawn = () => page.evaluate(() => /** @type {any} */ (window).pictures);
+          // Three champions, and the leader's face close up.
+          await page.waitForFunction(() => /** @type {any} */ (window).pictures >= 4, null, {
+            timeout: 60000,
+          });
+          await page.click('[data-act="enter"]');
+          await page.waitForFunction(
+            () =>
+              document.querySelectorAll('#rparty .pfc').length === 3 &&
+              document.querySelector('#rparty .main .pfc[data-close="yes"]'),
+            null,
+            { timeout: 60000 },
+          );
+          eq(await drawn(), 4, 'pictures drawn, before the battle and in it');
+        },
+      ),
   'a tapped champion changes places with the one in the large place': () =>
     withPage({ viewport: { width: 640, height: 360 }, touch: true, seed: 'party' }, async page => {
       await newGame(page);
