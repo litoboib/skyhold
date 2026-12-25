@@ -130,7 +130,7 @@ module.exports = {
                 raidHud();
                 if (byId('rrest').hidden) throw new Error('no Rest button');
                 // (Asleep, or there would be no resting.)
-                Object.assign(g, { x: R.lead.x + 50, y: R.lead.y });
+                Object.assign(g, { x: R.lead.x + 50, y: R.lead.y, spawnAt: 0 });
                 g.cast = { from: R.t, end: Infinity };
                 return Object.keys(TEXT).filter(k => /^raid\.(teach\.|circle$|rest\.)/.test(k));
               });
