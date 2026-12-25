@@ -10,8 +10,10 @@ const { open, newGame, wait3d, inStreets, drawn, ok, eq, ROOT } = require('./lib
 const KB = 1024,
   SLOW = process.env.CI ? 2 : 1,
   LIMIT = {
-    // The whole game in one file (dist/skyhold.html); raised from 2500 KB for Quaternius' art.
-    file: 2900 * KB,
+    // The whole game in one file (dist/skyhold.html); raised from 2500 KB for Quaternius' art, and
+    // from 2900 KB on 24 December 2026 for the opening, every class's skills and the potions (some
+    // 9,500 lines of code; nothing in it twice).
+    file: 3100 * KB,
     // three.js, cut down to the parts the game uses (scripts/vendor3d.js).
     three: 650 * KB,
     // The packed 3D art (js/assets3d.js); raised from 1000 KB for the village houses and
@@ -192,34 +194,42 @@ module.exports = {
     if (process.env.TEST_DIST) return;
     const page = await open({ seed: 'perf' });
     try {
-      const packed = () => page.evaluate(() => SQUEEZE.done),
-        more = n => page.waitForFunction(n => SQUEEZE.done > n, n, { timeout: 60000 });
+      const packed = () => page.evaluate(() => SQUEEZE.done);
       await page.evaluate(() => Object.assign(SQUEEZE, { why: '', soft: true }));
       await newGame(page, 4);
       await page.evaluate(() => {
         SET.town = 'walk';
         draw();
       });
-      await page.waitForFunction(() => SQ.scene && SQ.loading > 0, null, { timeout: 60000 });
-      await more(0);
-      await page.evaluate(() => {
+      // The battle opens at the very moment the first is packed: asked for a little later, a slow
+      // machine might have packed them all.
+      const at = await page.evaluate(async () => {
+        const late = performance.now() + 60000;
+        while (!SQUEEZE.done) {
+          if (performance.now() > late) throw new Error('no picture was packed within a minute');
+          await new Promise(r => setTimeout(r));
+        }
         SET.t3d = false; // (the battle flat: only the town is of interest)
         fight(1);
+        const busy = UI.busy;
+        // The one whose turn had come may still finish. (By the page's own clock: what was due there
+        // first has then been done, however slow the machine.)
+        await new Promise(r => setTimeout(r, 1500));
+        const left = Object.keys(SQ.standIns).length,
+          done = SQUEEZE.done;
+        await new Promise(r => setTimeout(r, 2000));
+        return { busy, left, done };
       });
-      ok(await page.evaluate(() => UI.busy), 'the battle is on');
-      // The one whose turn had come may still finish.
-      await page.waitForTimeout(1500);
-      const at = await packed(),
-        left = await page.evaluate(() => Object.keys(SQ.standIns).length);
-      ok(left > 0, 'the battle opened before the town was done');
-      await page.waitForTimeout(2000);
-      ok((await packed()) === at, `packed ${(await packed()) - at} pictures in the battle`);
+      ok(at.busy, 'the battle is on');
+      ok(at.left > 0, 'the battle opened before the town was done');
+      const more = (await packed()) - at.done;
+      ok(more === 0, `packed ${more} pictures in the battle`);
       await page.evaluate(() => {
         SET.t3d = true;
         raidFinish(false, true);
         byId('rdone').click();
       });
-      await more(at);
+      await page.waitForFunction(n => SQUEEZE.done > n, at.done, { timeout: 60000 });
     } finally {
       await page.done();
     }

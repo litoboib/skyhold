@@ -182,7 +182,8 @@ another having run first. `TEST_JOBS=1 npm test` runs them one at a time, and
 `TEST_PART=2/7 npm test` only the second of seven parts (how GitHub shares them out). The few files that
 time things or rebuild `dist/` run alone at the end, the picture checks two at once (`ALONE` and `PAIRS` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
-machine is slower than yours.
+machine is slower than yours. A tap or a wait may take a minute before it counts as failed; `npm run lint`
+stops at a test that gives one less (`scripts/waitrule.js`).
 
 Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
 test file has it: in full (files that judge the picture, its speed or memory), off (files that only
@@ -239,9 +240,9 @@ reports each month of town life: crystals in and out, moods, the tax, the jail a
 `npm run balance` plays dungeon level 1 many times and reports wins, deaths, time and how much was
 cleared, for two kinds of player (`scripts/balanceplayer.js`). The computer lets a standard party
 march on by itself, at 1★, 2★ and 3★. A person leads a 1★ party as a player would, with each class in
-turn as the third champion: they rest between packs, leave red circles, use the leader's skills when
+turn as the third champion: they rest between packs, leave red circles and lines, go round shields and snares, use the leader's skills when
 it makes sense and break casts, all a little late. The `careless` rows are the same person not looking out for
-circles and casts, so the gap between the two shows what looking out is worth. `npm run balance -- 40 1:1 1:3`
+any of these, so the gap between the two shows what looking out is worth. `npm run balance -- 40 1:1 1:3`
 plays 40 battles each of level 1 at 1★ and at 3★, `npm run balance -- 200 1:1:Mage:person` 200 of one row.
 Run it after changing monsters or battle numbers; 20 battles leave about 10 points to luck, so judge
 a change by several hundred.
@@ -267,7 +268,7 @@ ambush sends by day and by night. A new town's own three go, a 1★ party with e
 third champion, one with no healer, and a 2★ party, led by the same person (and four of them by the
 careless one too). It says who won, deaths, health and mana left, how long it took, what killed whom and
 which third champion does best. `npm run balance:mist -- 60 own two` plays 60 of each row for two parties,
-`--rows` prints every row, and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
+`--rows` prints every row, `--round=0.5` tries bosses with half their walk (`TRIP.round`), and `--save` and `--check` work on `scripts/balancemist.json`. It needs no
 browser: all of it with 20 fights a row (3,920 fights) takes about a minute and a half to two minutes on four processors.
 Every fight starts rested and stands alone, so it does not show a trip's tiredness, hunger or one fight
 after another.
@@ -327,10 +328,17 @@ cost nothing in speed; they are there so everything has one place to find and ba
 
 **`js/skills.js`**: what champions can do
 
-- `SKILLS`, `DESC`: role skills; `SUPPORT`: what enhancer and sabotager skills do in battle
+- `SKILLS`, `DESC`: role skills. An enhancer or sabotager knows 1 to 4 (`SUPPORT_LEARN`, by stars; kept
+  in `sskills`). `SUPPORT`: how strong each is; `SUPPORT_USE`: its mana, how often, how long, how wide
 - `HEAL_SKILLS`, `HEAL_LEARN`: healer spells (instant, heal over time, long cast, group)
-- `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills (Bleed, Cleave, Volley, Assassin skills...)
-- `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path
+- `DPS_SKILLS`, `DPS_LEARN`: damage dealer skills. Each class learns its own (`for`); the Shoulder
+  Charge, Grit, Finish, Pinning Arrow, Long Shot, Blink, Repel, Raise, Bone Burst, Grave Hands and
+  Wither Touch are in `js/classtables.js` (`CLASS_SKILLS`), what they do in `js/classskills.js`
+- `TANK_SKILLS`: what a tank learns beside Taunt, Sweeping Slash, Shield Bash and Shield Wall, and from which
+  star: Second Wind. Tanks from older saves learn it with their next star
+- `MAGE_SPELLS`, `MAGE_HEADSTART`: mage spells along each elemental path. One thing only each does:
+  fire leaves the ground burning (`ground`), water slows, earth dazes (`daze`), wind moves monsters
+  (`push`, `pull`), lightning jumps
 
 **`js/gear.js`**: equipment and items (the rules are in `js/inventory.js`)
 
@@ -339,7 +347,8 @@ cost nothing in speed; they are there so everything has one place to find and ba
 - `BASES`: the named item types each kind drops as: swords, maces, staves, greataxes;
   bucklers and tower shields; robes, leather, chain and plate for every armor slot; talismans,
   rings, bracers and belts. A type can change its kind's stats; armor types have a weight
-  (light, medium or heavy)
+  (light, medium or heavy). The Ring, Pendant and Belt of renewal have `regen`: health that comes
+  back every 5 seconds (`GEAR_REGEN`), fights included. Only the strongest piece worn works
 - `WIELD`: the weapon groups and armor weights each class or role can use, who dual wields,
   and the common, low-grade weapon each starts with (Worn Bow, Worn Staff, Worn Sword, ...).
   Champions from older saves who had no weapon get theirs once
@@ -420,17 +429,30 @@ Champions level up by climbing: each victory on a dungeon level a champion hasn'
 
 ## Your hero
 
-Every town is founded by a hero, the main character, made in the character creator when the
-game starts (and again when you found a new town). You choose their name, role, class or skill
-(and a Mage's element), personality, crest and colour. Two summoned champions answer their
-call, and the party always holds a tank and a healer. The hero starts at
-`HERO.star` stars with above-average potential.
+A new town begins with the opening (docs/proposals/OPENING.md): the barrier has failed, goblins are
+in the streets, and the Council's last crystals call five champions, a tank, a healer, an assassin, an
+archer and a mage with other names and faces every time. You choose one. They are the main character,
+the hero, with 4 stars; the other four have 1. Name and looks can be changed there. Then come the
+cheering at the portal, the weapon handed over, a fight in one street where guards help and five goblins
+teach walking, attacking, a skill and leaving a red circle, and the first journey into the goblin town
+with two of the other four. After it a guard sends you to the Explorers' Guild.
+
+- Every amount is in `js/openingdata.js`; the steps and rules are in `js/opening.js` and
+  `js/openingstreet.js`, the screens in `js/openingview.js`.
+- `S.opening` says where the player is, so closing the game at any point comes back to it. It is gone
+  once the opening is over. Older towns never see it.
+- Who has played before on the same device (a mark outside the save, `playedBefore()`) can skip the
+  lines and the street, never the choice.
+- The main character can die in the street, as anywhere. `node scripts/openingplay.js` measures how
+  often, and `node scripts/openingjourney.js goblins | mist | days` what comes after.
+- Tests start past it with `foundPlain('Aria')` (`newGame(page)` in `tests/lib.js` does).
 
 The hero is who you walk as in town, and they lead the party in dungeons. They level and wear
 gear like any champion, and can fall like one. A fallen hero is gone for good: the town carries on
 without a main character, and the other champions keep climbing the dungeon, with another
 champion leading. Only a newly founded town gets a new hero. The hero can't be dissolved in the
-synthesizer. Towns founded before heroes existed are offered one once.
+synthesizer. Towns founded before heroes existed are offered one once,
+made in the character creator (`js/hero.js`).
 
 ## Battle controls
 
@@ -465,13 +487,25 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   where nobody is picked and a trip left to itself, everyone casts.
 - **Red circles** (captains and bosses): 1.25 seconds, then a blow worth about two and a half
   ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
-  others step out by themselves, a little late, so a slow one is sometimes caught.
+  others step out by themselves, a little late, so a slow one is sometimes caught. A leader's short
+  step in a fight (`DELVE.aside`) is theirs alone: the others fight on. A longer walk takes everyone.
 - **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
-  tank's fourth skill), Shadow Step and Spark break it if they land in time; their buttons pulse
+  tank has it), Shadow Step and Spark break it if they land in time; their buttons pulse
   while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
 - **The goblin shaman** chants, and then the goblins round it hit 30% harder for 8 seconds: break
   the chant or kill it first. **The powder goblin** lights its keg, runs at you and bursts after 3
   seconds, on goblins too: shoot it early or lead it into its friends. No monster heals another.
+- **Enhancers and Sabotagers** learn a skill at 1★, another at 2★, 4★ and 6★ (`js/supportskills.js`). By
+  themselves they wait for a real fight before spending mana: 3 monsters, a captain or a boss
+  (`RAID.real`). Led by you, each skill is one tap. No skill of theirs heals or gives mana back.
+  - Most work on the whole party, or on every monster in the fight, for 10 seconds. Vigor shields everyone. Focus
+    never misses. Pierce goes through armor. Slow makes a boss strike slower too.
+  - **War Banner** is planted on the ground: whoever stands in its ring attacks 30% faster.
+  - **Snare** is a trap on the ground: the first 3 monsters in it are held for 2.5 seconds (a boss
+    only cannot walk).
+  - **Silence** breaks every cast and blocks new ones for 3 seconds.
+  - Small pictures beside a health bar show what works on whom: gold helps, violet hinders
+    (`js/supportmarks.js`). A picture flickers in its last second.
 - **Rest**: after a fight a button shows the seconds until everyone is full. Tap it and the party sits
   down; a monster waking, a step or a second tap has them up. It changes nothing about how fast they mend.
 - Each of these is taught in one line, once, when it first happens.
@@ -491,7 +525,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   the nearest monster the party can see, four ability circles sit round it (a dark sweep shows one
   coming back; a black circle has no skill learned for it yet) and the potion to drink above, with its size and how many are
   left; ⇄ beside it opens the other potions to choose from. A fifth
-  ability and other bag items go in a row beside the wheel (RAID.wheel).
+  ability and other bag items go in a row beside the wheel (RAID.wheel): for a tank with Second Wind
+  that is Shield Wall.
   - **💨 Dash**: hold the big attack button and slide the thumb down (`js/slidedash.js`): the champion
     dashes at once the way the other thumb pushes the stick (or away from the nearest threat, or the way
     they face), and walks on if the stick is still held. Blocked, they go as far as is free, or slip along the
@@ -503,6 +538,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
     front of the tank; slide the thumb to turn it, let go to slash. Every monster inside is hit
     and turns on the tank. Free, 1.5 second cooldown. A quick tap (or the keyboard) aims at the
     nearest monster. Only by hand: the tank's own fighting does not use it.
+  - **Tank: 💚 Second Wind** (`TANK_SKILLS`): 2% of their full health comes back every second for 8
+    seconds. 30 mana, 40 second cooldown. On their own, tanks use it below 55% of their health and
+    only in a real fight.
+  - **Brawler or Assassin: 🩸 Blood Thirst**, one of the skills they may know (`DPS_SKILLS`): a
+    blow of 1.5 times their attack, and for 8 seconds 35% of the damage their blows do comes back to them as health. 35 mana, 15 second
+    cooldown. It keeps the fighter going; measured, it does not make the party safer. While either works, the champion glows (green, or red) and their portrait shows it.
   - **Healer: 💠 Shield Bubble** (RAID.bubble): tap the bubble and a ring shows round the healer;
     tap an ally inside it (on the map or their portrait) to wrap them in a faint bubble that
     soaks damage (30% of their max health) for 5 seconds. 25 mana, 10 second cooldown. Tap the
@@ -527,7 +568,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   at half health, heal over time at three quarters; `RAID.healAt`), rather than topping up a
   scratch.
 - **Health and mana** never come back by themselves in combat: health only from a healer's
-  spells and potions, mana only from a mana potion. A champion is out of combat once they have
+  spells, potions and what a champion's own class skill or worn gear gives (`js/selfheal.js`),
+  mana only from a mana potion. A champion is out of combat once they have
   gone 8 seconds (`RAID.calm`) without attacking, casting a spell, being hit, being a monster's
   target or standing within an awake monster's attack range; then their health and mana slowly refill (`RAID.hpRest`, `RAID.manaRest`).
 - **Packs**: a room's monsters stand in packs of random size (1 to 6) spread across it. A monster that notices the
@@ -537,6 +579,32 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Press and hold an ability (or hover with a mouse) to see its range on the ground without
   casting: for heals, allies in reach glow and the rest fade. Each heal's reach is its `range`
   in `HEAL_SKILLS`.
+- **Aiming with the thumb** (`js/aimview.js`, rules in `js/aim.js`): hold an area skill's circle and
+  slide, and its area moves over the ground, further the further the thumb goes (never beyond the
+  skill's reach). Letting go casts it there; sliding back onto the button first (it shows a cross)
+  calls it off, and so does letting go over empty ground, at no cost. A quick tap aims itself, as
+  before. A skill can be aimed when its row in `js/skills.js` says `aim: true` (it needs a monster in
+  the area) or `aim: 'ground'` (open ground will do); its code asks `aimedAt(u)` for the spot. Today:
+  Volley, Barrage, and the mages' Fireball, Inferno, Tidal Crash, Maelstrom, Quake, Landslide,
+  Cyclone and Thunderstorm, and the Necromancer’s Grave Hands. Sliding on the big attack button aims nothing.
+  Spells for one monster and those right beside it (Frost Shard, Stone Spike, and those that jump, like
+  Spark) are only tapped; held, they say so.
+- **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
+  awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
+  `GATHER.time` (5) seconds; a second tap lets them go.
+- **Goblins with a trick** (`js/goblintricks.js`, their numbers in `TRICK`; their marks in
+  `js/trickmarks.js`). Each has one answer, and pays for its trick with a little less health or attack:
+  - The **knight**'s shield stops 70% of a blow from the front. It turns slowly: go round behind.
+    Dazed, it lowers the shield.
+  - The **kobold** lays a snare, a ring of teeth on the ground, and waits behind it. The first
+    champion to step in is held for 2 seconds: walk round. A dash tears loose.
+  - The **archer** aims along a red line for a little over a second, then shoots hard down it: step
+    off the line. It hits whoever stands there, not only its target.
+
+  Champions nobody steers do all of this by themselves, a little late (`TRICK.late`). The first time
+  the player meets a trick (and the first time an area skill is tapped) one short line says what to
+  do, once per game and one at a time (`SET.taught`).
+
 - **Potions** are a costly second lifeline (`POTION` in gear.js, rules in potions.js). Order them at the
   Apothecary (up to 5 at a time, paid whole when ordered; stopping gives back what the unfinished ones
   cost; nothing is ever brewed that was not ordered), then pack them from the town's store in the
@@ -599,8 +667,8 @@ enter the dungeon, though every empty spot makes it harder.
 
 Death comes easy. Champions who fall in battle are gone for good, and even dungeon level 1
 often costs one. Every death is written down the moment it happens, so closing the game never
-brings anyone back (`js/burial.js`, `docs/proposals/DEATH_RECORD.md`). Only a new town's first party is free; everyone after that comes through the
-portal. With too few champions to fill a party, the Units screen offers to found a new town.
+brings anyone back (`js/burial.js`, `docs/proposals/DEATH_RECORD.md`). Only the five who answer a new town's call are free; everyone after that
+comes through the portal. With too few champions to fill a party, the Units screen offers to found a new town.
 With nobody left the town does not fall: the days fly by (about a minute until the portal calls
 someone), the pantry spoils and every building needs repair. The dead stay dead. A town that had
 already fallen before this rule stays fallen (`S.fell`), and the player must found a new one.
@@ -773,7 +841,10 @@ north end, and the broken town wall behind you.
 Monsters are the same animated bodies in monster skins, tinted and sized by kind (`look` in
 `js/monsters.js`; wraiths are see-through), and wolves, hyenas and hellhounds are built from
 shapes in their kind's colour. Archers and casters among them shoot arrows and bolts from range. Everyone runs, attacks, shoots and falls with real
-animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view, and
+animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view. In a crowd
+(more than five monsters awake) plain blows and ordinary monsters' bars fade, and a cast, a lit fuse and
+the boss's gold-framed health are drawn last, over the rest (`js/castmarks.js`; pictures before and after
+in `docs/looks/crowd-*.jpg`). In both views,
 tapping works as in 2D: tap a champion to lead with them, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
 
@@ -883,7 +954,7 @@ groups (one folder each):
     `js/skills.js`; stand-in pictures): `fury` a flame, `haste` a lightning bolt, `ward` a blue
     shield, `focus` an eye, `edge` a gleaming blade, `pierce` an arrow through armor, `shield` a
     glowing bubble (Vigor's shield, until it is used up; also a Shield Bubble while it lasts). `shield-wall`: a tower shield, on a
-    tank while their Shield Wall lasts.
+    tank while their Shield Wall lasts. `second-wind` and `blood-thirst`: while that skill works.
 - **Debuffs** (`debuffs/`, `ICONS.debuffs`): something harmful on a champion, shown on the
   **left** of their portrait, outlined **red**. An ailment names it as `icon` (`AILMENTS` in
   `js/monsters.js`).
@@ -1032,20 +1103,39 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidscreen.js     The battle screen: map controls (tap, hold), speed buttons and the HUD
   raidparty.js      The party on it: the champion you play large at the top left with their bars, the
                     others small below, badges, changing places (css/raidparty.css)
+  ahead.js          What a battle needs, made ready on the portal's or the Guild's page: the party's
+                    portraits and the battle's shaders, in small steps while no finger is down
   tactics.js        Saved party choices, roles and shared formation positions
   raidfight.js      The fight itself: each step, hits, monsters, basic attacks
   dash.js           Rules: dashing out of harm's way, how far and where to
   raidcasts.js      Rules: whose skills wait for the player, stepping out of red circles, casts and breaking
                     them, Shield Bash, and the goblins with a trick (shaman, powder goblin)
   raidrest.js       Rules: resting after a fight, how long it takes and what ends it
+  supportskills.js  Rules: enhancers' and sabotagers' skills, when they use them, banners and snares
+  supportmarks.js   How those look: the pictures beside health bars, the banner, the snare
   castmarks.js      How casts, dazes, a chant's fury and the powder goblin's keg look
   restview.js       The Rest button, and champions sitting down
-  raidskills.js     What champions do in a fight: skills, spells, wall and taunt, support, heals
+  raidskills.js     What champions do in a fight: skills, spells, wall and taunt, heals
+  classskills.js    Rules: each class's own skills, what one element alone does, the necromancer's dead, Cleanse
+  classtables.js    Data: the numbers of those skills
+  classskillsfx.js  How they look (marks on the ground, what flies over it) and sound, in both views
+  classskillart.js  Their pictures
+  relearn.js        Rules: which skills a class can learn; an old save's champions trade, once, a skill that
+                    left their class
+  selfheal.js       Health of their own in a fight: Second Wind, Blood Thirst, regenerating gear
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
-  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
+  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
-  hero.js           The character creator: making your hero, the main character
+  hero.js           The character creator: a hero for a town that has none, and what a name may be
+  openingdata.js    The opening of a new town: every amount in it (who the five are, the street, its goblins)
+  opening.js        Rules: the opening's steps, the five, choosing one, the weapon, who comes along
+  openingstreet.js  Rules: the street fight, its guards, waves and lessons
+  openingview.js    The opening on screen: bells, the choice, the arrival, setting out, the last word
+  openingstage.js   The five in 3D before the portal
+  openingtown.js    The crowd that cheers at the portal in the town, and the smith with the weapon
+  openingstreetview.js  The street's lessons and last words over the battle, and the street on the flat map
+  openingstreet3d.js    The street in 3D: the town's own houses, evening light, the barricade
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
   hitfx.js          How a blow reads: glints, blood and frost, warnings and cracks on the ground, each skill's
                     own mark, damage numbers that keep clear of each other (visual only)
@@ -1118,6 +1208,12 @@ js/                 Game code, loaded in this order. Data and rules files never 
   text.js           The game's wording (tips, Settings, building panels, Units, trips): t('key') looks a line up
   crash.js          The crash screen: an unexpected error shows a message and a report to copy
   audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
+  goblintricks.js   Three goblins' tricks: the knight's shield, the kobold's snare, the archer's red line
+  trickmarks.js     How those look, on the flat map and in 3D
+  fightkit.js       Rules: what every part of a fight asks: lines and angles, red marks, how hard a blow is
+  gather.js         Gather: everyone to the leader for five seconds (its button: gatherview.js)
+  aim.js            Area skills aimed by hand: which, how far, and who stands in the area
+  aimview.js        The thumb that aims them, and the tank's Sweeping Slash
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
   slidedash.js      Sliding down on the big attack button to dash, its ring and arrow
   nearby.js         What is near you: lit up with its name, and a button to talk, enter or open
@@ -1126,6 +1222,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+scripts/openingplay.js     Plays the opening's street many times with each of the five
+scripts/openingjourney.js  Plays what follows it: the goblin town, the first trip, the first month
 scripts/trips.js    What potions are worth, with and without a healer (npm run trips)
 scripts/balancemist.js  The same for single fights in the Mist (npm run balance:mist)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser

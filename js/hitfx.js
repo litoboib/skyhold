@@ -9,8 +9,10 @@
 import { on } from './hooks.js';
 import { RAID } from './dungeons.js';
 import { R } from './raid.js';
+import { classBody, classFall, classMark } from './classskillsfx.js';
 import { DPS_SKILLS } from './skills.js';
 import { fxOn } from './fx.js';
+import { crowded } from './castmarks.js';
 import { ctx2d } from './dom.js';
 
 /** @typedef {CanvasRenderingContext2D} Ctx */
@@ -28,6 +30,8 @@ const GLINT = { time: 0.13, most: 16 },
   SLAM = 0.9;
 /** @type {{ r: any, glints: any[], slams: any[] }} */
 const marks = { r: null, glints: [], slams: [] };
+// (A battle that is over is let go, with its map and all its monsters.)
+on('raid:close', () => Object.assign(marks, { r: null, glints: [], slams: [] }));
 // (A new battle starts with none of the last one's.)
 function mine() {
   if (marks.r !== R) Object.assign(marks, { r: R, glints: [], slams: [] });
@@ -231,6 +235,7 @@ function flake(
  * @param {Ctx} x @param {any} o @param {{x: number, y: number} | null} bar @param {{x: number, y: number}} mid
  */
 export function woundMarks(x, o, bar, mid, size = 1) {
+  classBody(x, o, bar, mid, size);
   const w = wearing(o),
     cold = chillOf(o);
   if (!w && !cold) return;
@@ -305,6 +310,38 @@ export function buffMotes(x, u, mid, size = 1) {
       1.8 * size,
       3 * size,
     );
+  }
+  x.globalAlpha = 1;
+}
+
+// While a skill of their own brings health back (js/selfheal.js): a soft glow, green, or red for
+// stolen life, with small crosses rising through it. A gear's few points show only as a number.
+/** @param {Ctx} x @param {any} u @param {{x: number, y: number}} mid */
+export function selfHealGlow(x, u, mid, size = 1) {
+  if (u.dead || !(u.wind || u.leech)) return;
+  const [glow, mote] = u.wind ? ['90,240,150', '#a8ffc4'] : ['255,70,90', '#ff9aa4'],
+    still = !fxOn(),
+    r = (still ? 24 : 24 + 3 * Math.sin(R.t * 5)) * size,
+    left = (u.wind || u.leech).left,
+    soft = x.createRadialGradient(mid.x, mid.y, 0, mid.x, mid.y, r);
+  x.globalAlpha = Math.min(1, left / 0.5);
+  soft.addColorStop(0, `rgba(${glow},.34)`);
+  soft.addColorStop(0.6, `rgba(${glow},.16)`);
+  soft.addColorStop(1, `rgba(${glow},0)`);
+  x.fillStyle = soft;
+  x.fillRect(mid.x - r, mid.y - r, r * 2, r * 2);
+  if (!still) {
+    x.fillStyle = mote;
+    for (let i = 0; i < 3; i++) {
+      const at = R.t * 0.9 + i / 3,
+        age = at % 1,
+        px = mid.x + (scatter(Math.floor(at) * 3 + i) - 0.5) * 32 * size,
+        py = mid.y + (16 - age * 34) * size,
+        w = 1.6 * size;
+      x.globalAlpha = Math.sin(age * Math.PI) * 0.85;
+      x.fillRect(px - w * 1.5, py - w / 2, w * 3, w);
+      x.fillRect(px - w / 2, py - w * 1.5, w, w * 3);
+    }
   }
   x.globalAlpha = 1;
 }
@@ -408,6 +445,8 @@ const CAST = {
   Focus: '#ffd34d',
   Edge: '#f2efe6',
   Pierce: '#e39a4a',
+  'War Banner': '#ffb03a',
+  Snare: '#c79bff',
   Slow: '#8fd0f0',
   Hex: '#b06be0',
   Silence: '#8b93b8',
@@ -415,6 +454,7 @@ const CAST = {
 };
 /** @param {Ctx} x @param {any} f */
 export function ringMark(x, f) {
+  if (classMark(x, f)) return;
   const moves = fxOn(),
     q = moves ? 1 - clamp(f.t / (LAST[f.as] || 0.6)) : 0.4,
     grow = 1 - (1 - q) ** 3,
@@ -558,6 +598,7 @@ function spellMark(x, f, q, grow, circle) {
 // What stands or falls over a skill's mark: a volley's arrows, flames, the gashes of a deep wound.
 /** @param {Ctx} x @param {any} f @param {Scr} scr */
 export function fallMarks(x, f, scr) {
+  if (classFall(x, f, scr)) return;
   const moves = fxOn(),
     q = moves ? 1 - clamp(f.t / (LAST[f.as] || 0.6)) : 0.5;
   if (f.as === 'rend') {
@@ -659,9 +700,13 @@ export function hitNumbers(x, place, size) {
     sharp = x.getTransform().a, // the screen's own dots to one of the canvas's units
     /** @type {{x: number, y: number, w: number, h: number}[]} */
     taken = [];
+  // In a crowd the plain blows and the wounds are small and faint: what your champions lose and
+  // gain, and the heavy blows, are what to look at.
+  const crowd = crowded();
   for (const t of R.txt) {
     const wounds = t.col === '#ff4d5e', // (health lost every second: small, it comes often)
-      px = size * (t.big ? 1.35 : wounds ? 0.88 : 1),
+      minor = crowd && (wounds || t.col === '#fff'),
+      px = size * (minor ? 0.8 : t.big ? (crowd ? 1.15 : 1.35) : wounds ? 0.88 : 1),
       // Crits pop in large, then settle.
       pop = t.big && moves ? 1 + Math.max(0, t.t - 0.62) * 2.2 : 1,
       pic = numberPic(t.s, t.col, Math.round(px * sharp * (t.big ? 1.2 : 1)), !!t.big),
@@ -685,7 +730,7 @@ export function hitNumbers(x, place, size) {
     const X = p.x + own.dx,
       Y = p.y + own.dy;
     taken.push({ x: X, y: Y, w, h });
-    x.globalAlpha = Math.min(1, t.t * 2.5);
+    x.globalAlpha = Math.min(1, t.t * 2.5) * (minor ? 0.5 : 1);
     x.drawImage(pic, X - w / 2, Y - h / 2, w, h);
   }
   x.globalAlpha = 1;

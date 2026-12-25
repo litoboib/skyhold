@@ -49,8 +49,13 @@ async function runCase(f, name, fn) {
     return { ok: true, ms, line: `  ✓ ${short}: ${name} (${(ms / 1000).toFixed(1)}s)` };
   } catch (e) {
     // The first line, or all of it for picture checks (their map of what changed).
-    const msg = f === 'pictures.test.js' ? e.message : String(e.message).split('\n')[0];
-    return { ok: false, line: `  ✗ ${short}: ${name}\n      ${msg.replace(/\n/g, '\n      ')}` };
+    // And the line of the test it came from: "Timeout exceeded" alone does not say what never came.
+    const msg = f === 'pictures.test.js' ? e.message : String(e.message).split('\n')[0],
+      at = String(e.stack).match(/[\w.]+\.test\.js:\d+/)?.[0];
+    return {
+      ok: false,
+      line: `  ✗ ${short}: ${name}\n      ${msg.replace(/\n/g, '\n      ')}${at ? ` (${at})` : ''}`,
+    };
   }
 }
 const casesOf = f =>

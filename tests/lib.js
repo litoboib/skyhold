@@ -63,12 +63,22 @@ async function newContext(opts) {
 }
 // Whether a browser is done with the page just closed. What a 3D town still had to draw could go on
 // for over 30 seconds, and the next case in that browser got no picture at all, so its first tap
-// timed out. So it must first show an empty page; one that cannot within 5 seconds is replaced. (A
+// timed out. So it must first draw a dot in 3D and show an empty page; one that cannot within 6
+// seconds is replaced. (The page alone is no proof: it is shown at once, and the browser stops a
+// moment later, when it clears the old 3D away. The dot has to wait its turn behind all that. A
 // new browser for every case is no answer: preparing the 3D afresh made them a third slower.)
 async function rested(app) {
   const page = app.newPage(),
     drawn = page
-      .then(p => p.screenshot({ timeout: 5000 }))
+      .then(async p => {
+        await p.evaluate(() => {
+          const g = document.createElement('canvas').getContext('webgl');
+          g.clear(g.COLOR_BUFFER_BIT);
+          g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4));
+        });
+        // eslint-disable-next-line skyhold/waits -- one that is late is replaced, and no case fails
+        await p.screenshot({ timeout: 5000 });
+      })
       .then(
         () => true,
         () => false,
@@ -143,9 +153,33 @@ async function open(opts = {}) {
   page.errors = errors;
   page.done = async () => {
     await coverage.stop(page);
+    await settle(page);
     await ctx.close();
   };
   return page;
+}
+
+// Lets the machine draw what the page has asked for before the page closes. A case that steps the town
+// or a battle by hand asks for hundreds of pictures without a pause; closing the page does not take
+// them back, and the next page of that browser stood still behind them (a reload for over 30 seconds).
+async function settle(page) {
+  const done = page.evaluate(() => void (typeof T3 === 'object' && T3?.ren.getContext().finish()));
+  // (A page that crashed, or was left stuck, has nothing to wait for: rested() looks at its browser.)
+  let late;
+  await Promise.race([done.catch(() => {}), new Promise(r => (late = setTimeout(r, 60000)))]);
+  clearTimeout(late);
+}
+
+// Stops the page's clock (opts.clock): from here on it moves only when the test says so. It can only be
+// stopped at a moment still to come, and a slow machine may take longer than the second it is given to
+// get there: then it is given more.
+async function stopClock(page) {
+  for (let ahead = 1000; ; ahead *= 4)
+    try {
+      return await page.clock.pauseAt(await page.evaluate(ms => Date.now() + ms, ahead));
+    } catch (e) {
+      if (ahead > 60000 || !/to the past/.test(e.message)) throw e;
+    }
 }
 
 // Waits until the game has started (its save is loaded), then a moment for the first frames.
@@ -171,13 +205,12 @@ async function reloadWith(page, raw) {
   await started(page);
 }
 
-// Founds a town with a hero named Aria, then summons n more champions.
+// Founds a town past the opening (foundPlain in js/opening.js; the opening itself is played in
+// tests/opening.test.js) with a hero named Aria, then summons n more champions.
 async function newGame(page, n = 4) {
+  await page.evaluate(() => foundPlain('Aria'));
   // A slow, busy machine can take a while to show the lobby: allow it a full minute.
   await page.click('#town', { timeout: 60000 });
-  await page.waitForTimeout(200);
-  await page.fill('#hname', 'Aria');
-  await page.click('[data-h="go"]', { timeout: 60000 });
   await page.waitForTimeout(200);
   await page.evaluate(n => {
     for (let i = 0; i < n; i++) summonOne();
@@ -279,6 +312,7 @@ module.exports = {
   camStill,
   drawn,
   frames,
+  stopClock,
   shows,
   tapsAt,
   ok,
@@ -293,7 +327,7 @@ module.exports = {
 // Taps the same spot n times, `every` ms apart. Each tap carries the time it is meant for: a busy
 // machine delivers them further apart than a finger would, and the game goes by the tap's own time.
 // from: the time of the first; it is given back, for more taps that belong to the same double tap.
-async function tapsAt(page, x, y, n, every, from = Date.now()) {
+async function tapsAt(page, x, y, n, every = 0, from = Date.now()) {
   const cdp = await page.context().newCDPSession(page);
   for (let i = 0; i < n; i++) {
     if (i) await page.waitForTimeout(every);

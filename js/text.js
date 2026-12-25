@@ -70,8 +70,11 @@ export const TEXT = {
   'job.end.guide': 'The traveler found the path.',
   // ---------- the fairy's tips (tip() in js/ui.js) ----------
   'tip.fighting': 'Your champions are fighting. Watch their health bars.',
-  'tip.welcome':
-    'Welcome to Skyhold! Tap Town to create your hero. Two champions join them, and the three of you fight as a party.',
+  'tip.welcome': 'Welcome to Skyhold! Tap Town to begin.',
+  'tip.opening': 'Stonebridge is under attack. Tap Town and go on from where you were.',
+  'tip.openingWait':
+    'The guard waits for {n} more wins in the goblin town. Go in by the Dungeon portal.',
+  'tip.openingAfter': 'The guard has a word for you. Tap Town to hear it.',
   'tip.legend':
     '🔥 A legend answered your call! Emberlyn, the Cinder Bastion, joined your reserve. Meet her under Champions.',
   'tip.jailed':
@@ -93,9 +96,9 @@ export const TEXT = {
   'tip.lostFirst':
     'That was a tough fight. Build or upgrade a Forge or Barracks, bring a full party, then try again.',
   'tip.firstFloor':
-    'Time for your first fight. In town, tap Places, choose Dungeon portal, then “Enter the goblin town”.',
+    'The goblins are still in their town. In yours, tap Places, choose Dungeon portal, then “Enter the goblin town”.',
   'tip.firstMap':
-    'Time for your first fight. In town, tap the Dungeon portal on the map, then “Enter the goblin town”.',
+    'The goblins are still in their town. In yours, tap the Dungeon portal on the map, then “Enter the goblin town”.',
   'tip.hurry': 'Hurry! The dungeon breaks in {left}. Clear level {level} now.',
   'tip.wrecked':
     'Some buildings were wrecked and stopped working. Tap them on the map to repair them.',
@@ -127,7 +130,7 @@ export const TEXT = {
   'lobby.update': 'New version ready',
   'lobby.updateTap': 'Tap to restart',
   'lobby.updateGoing': 'Restarting…',
-  'lobby.noChampions': 'No champions yet. Tap Town to create your hero first.',
+  'lobby.noChampions': 'No champions yet. Tap Town to begin.',
   'lobby.formation': 'Marching formation',
   'lobby.frontLine': 'Front line · {names}',
   'lobby.front': 'Front',
@@ -214,6 +217,8 @@ export const TEXT = {
   'save.broken':
     'Your saved town could not be read, so a new one was started. Damaged data has been kept for recovery.',
 
+  'save.relearned': 'Skills moved between the classes: {list}.',
+  'save.relearned.one': '{name} gave up {was} and learned {now}',
   'save.fell': '{names} fell before the game closed. The town remembers them.',
 
   // ---------- the crash screen (js/crash.js) ----------
@@ -250,11 +255,12 @@ export const TEXT = {
   'bar.leave': 'Build nothing here',
   'mats.repair': 'Repair cost',
   'mats.need': 'Required materials',
+  'mats.up': 'Materials for level {lv}',
   'mats.attempt': 'Cost per attempt',
   'bld.chamber': 'The Inn · summoning',
   'bld.chamber.first':
-    'Create your hero, and two champions answer their call. The party always includes a tank and a healer.',
-  'bld.chamber.hero': '👑 Create your hero',
+    'Stonebridge calls five champions. Choose one as your own, and take two of the others along.',
+  'bld.chamber.hero': '👑 Call for help',
   'bld.chamber.summon':
     'Half of all the crystals the town receives fill the portal. When it holds enough and the Budget Inn has a free bed, a champion comes through by itself and waits in your reserve. Any role can appear. Price: {each} for each champion living in town, never less than {least}.',
   'bld.chamber.legend': 'Featured legend: Emberlyn, the Cinder Bastion (6★, very rare).',
@@ -306,7 +312,7 @@ export const TEXT = {
     'A party can also go through here into the Mist for days. Plan it at the Explorers’ Guild.',
   'portal.short':
     '<b>Your party has {n} of {max} champions:</b> you can go in short-handed, but every empty spot makes it harder.',
-  'portal.noHero': 'Create your hero and call your champions before you enter.',
+  'portal.noHero': 'Choose your champion at The Inn before you enter.',
   'portal.empty': 'Your party is empty. Add someone under Champions.',
   'portal.raid':
     'Goblins hold the ruined town beyond the portal: {n} districts, and their warchief at the town hall. Whoever falls there never returns.',
@@ -414,6 +420,7 @@ export const TEXT = {
   'skills.unlocks': 'Unlocks at Lv {lv}',
   'skills.combat': 'Combat skills',
   'skills.healing': 'Healing spells',
+  'skills.moreStars': 'Knows {n} of up to {most} skills. More stars, more skills.',
   'skills.radius': 'radius {n}',
   'skills.reach': 'reach {n}',
   'skills.crafts': 'Crafts and duties',
@@ -438,6 +445,7 @@ export const TEXT = {
   'promo.died':
     '💀 The promotion rite overwhelmed {name}. They did not survive. Their gear was moved to your stash.',
   'promo.success': '✨ Success! {name} rose to {star}★.',
+  'promo.learned': '{name} learned {skill}.',
   'promo.failed': 'The rite failed. {name} stays {star}★, and the materials are spent.',
   // The questions before something that cannot be undone (js/ask.js).
   'ask.promo': 'Risk {name}’s life for {star}★?',
@@ -487,9 +495,6 @@ export const TEXT = {
 
   // ---------- making a hero (js/hero.js) ----------
   'hero.yours': 'Your hero',
-  'hero.create': 'Create your hero',
-  'hero.introNew':
-    'Every town starts with a hero. Your hero is the champion you walk as in town and the one who leads the party underground. Two champions will answer their call.',
   'hero.introJoin':
     'Your town has no hero yet. Your hero is the champion you walk as in town and the one who leads the party underground.',
   // The appearance editor (js/atelier.js)
@@ -578,20 +583,19 @@ export const TEXT = {
   'hero.role.tank': 'Stands in front and draws the monsters onto themselves.',
   'hero.role.healer': 'Keeps the party alive with heals.',
   'hero.role.damage': 'Brings the monsters down. Choose how they fight below.',
-  'hero.role.enhancer': 'Strengthens the whole party with a support skill.',
-  'hero.role.sabotager': 'Weakens the monsters with a curse.',
+  'hero.role.enhancer': 'Strengthens the whole party with support skills.',
+  'hero.role.sabotager': 'Weakens the monsters with curses.',
   'hero.class': 'Class',
   'hero.classNote': 'How your hero fights.',
   'hero.element': 'Element',
   'hero.elementNote': 'Their spells follow this element as they grow.',
-  'hero.skill': 'Skill',
-  'hero.skillNote': 'Their gift to the party.',
+  'hero.skills': 'Skills',
+  'hero.skillNote': 'Their gifts to the party: choose {n}.',
   'hero.pers': 'Personality',
   'hero.persNote': 'It shapes how they get along with others.',
   'hero.crest': 'Crest',
   'hero.colour': 'Colour',
   'hero.starts': 'Your hero starts at {star}★ with above-average potential.',
-  'hero.found': 'Start the town',
   'hero.raise': 'Raise this hero',
   'hero.later': 'Not now',
   'hero.why.name': 'Give your hero a name.',
@@ -600,10 +604,81 @@ export const TEXT = {
   'hero.why.taken': 'There is already a champion called {name}.',
   'hero.why.class': 'Choose a fighting class.',
   'hero.why.element': 'Choose an element.',
-  'hero.why.skill': 'Choose a skill.',
+  'hero.why.skill': 'Choose {n} skills.',
   'hero.why.full': 'Your party and reserve are full. Make room first.',
   'hero.lost': '{name}, your hero, has fallen. Your champions carry on without them.',
 
+  // ---------- the opening of a new town (js/openingview.js, js/openingstreetview.js) ----------
+  'open.next': 'Go on',
+  'open.lobby': 'To the start screen',
+  'open.skipLines': 'Skip',
+  'open.bells.1': 'Every bell in Stonebridge is ringing.',
+  'open.bells.2':
+    'The barrier ran on mana crystals. We could not pay for more, and a dungeon broke open.',
+  'open.bells.3': 'The Council gave its last crystals to the portal and called for help.',
+  'open.five': 'Five have answered. Who are you?',
+  'open.pick': 'Tap one to see what they do.',
+  'open.stars':
+    'The one you choose arrives with 4 stars. The other four have 1 star each, and stay with you.',
+  'open.take': 'Be {name}',
+  'open.change': 'Name and looks',
+  'open.name': 'Name',
+  'open.named': 'Done',
+  'open.looks': 'Change looks',
+  'open.kind.tank': 'Tank',
+  'open.kind.healer': 'Healer',
+  'open.kind.Assassin': 'Assassin',
+  'open.kind.Archer': 'Archer',
+  'open.kind.Mage': 'Mage',
+  'open.does.tank': 'Stands in front and takes the blows, so that nobody else has to.',
+  'open.does.healer': 'Mends wounds in the middle of a fight. No one else can do that.',
+  'open.does.Assassin': 'Quick, sharp and gone again. Hits hard and is easily hurt.',
+  'open.does.Archer': 'Shoots from far away, and would like to keep it that way.',
+  'open.does.Mage': 'Throws spells from a distance. They hit hard and cost mana.',
+  'open.crowd': 'The crowd',
+  'open.cheer': 'Four stars! The portal sent us four stars! What is your name? {name}? {name}!',
+  'open.smith': 'The smith',
+  'open.gift.tank': 'You came with empty hands. A tank needs steel. Take this, and mind the edge.',
+  'open.gift.healer': 'You came with empty hands. This was my grandmother’s. She would insist.',
+  'open.gift.Assassin': 'You came with empty hands. I will not ask what you do with this one.',
+  'open.gift.Archer': 'You came with empty hands. This one shoots straight, if you do.',
+  'open.gift.Mage': 'You came with empty hands. It hums at night. We hoped you would know why.',
+  'open.take2': 'Take it',
+  'open.guard': 'Guard',
+  'open.street':
+    'Goblins, one street over! The paladins guard the king, and the Grand Wizard holds the north gate. We have you.',
+  'open.toStreet': 'To the street',
+  'open.skipFight': 'Skip the fight',
+  'open.out': 'Without crystals they keep coming. Go and bring some back, {name}.',
+  // (Without a healer someone often falls on the first journey: scripts/openingjourney.js.)
+  'open.duo.healer':
+    'Take two along ({n} to choose), one of them {name}, the healer. The fallen stay dead.',
+  'open.duo.Archer':
+    'Take two along ({n} to choose), one of them {name}, the archer. The fallen stay dead.',
+  'open.duoDone': 'The other two stay and help in town.',
+  'open.portal': 'Through the portal',
+  'open.streetName': 'The street',
+  'open.lesson.walk': 'Put your left thumb on the screen and slide it. That is how you walk.',
+  'open.lesson.keys': 'Walk with the arrow keys, up the street to the guards.',
+  'open.lesson.strike': 'A goblin! Tap the big button to attack.',
+  'open.lesson.skill': 'Two more! Tap one of the small buttons to use a skill.',
+  'open.lesson.dash': 'A red circle hurts: get out of it. Slide down on the big button to dash.',
+  'open.lesson.done': 'That was the fifth. Well fought, {name}!',
+  'open.held': 'The street holds',
+  'open.heldSay': '“We can manage the rest!” calls the guard. “{name}, a word with you.”',
+  'open.fell': '{name} has fallen',
+  'open.fellSay':
+    'The guards held the street. The other four carry on without {name}, and nobody forgets it.',
+  // (Measured: docs/proposals/OPENING.md, section 7. A party with a healer comes home whole far more often.)
+  'open.after.healer':
+    'The big crystals are out in the Mist, and so is worse than goblins. Take someone who shoots.',
+  'open.after.other':
+    'The big crystals are out in the Mist, and so is worse than goblins. Take the healer.',
+  // (Only with OPENING.mistAfter, js/openingdata.js: he asks for more wins before the Mist.)
+  'open.more':
+    'Good to see you back. Win there {n} more times, then we talk about where the big crystals are.',
+  'open.guild': 'To the Explorers’ Guild',
+  'open.around': 'Look around town',
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
   'raid.unguarded':
     'The dungeon broke open and {n} {mon} swarmed the town with no one to stop them. {dmg}',
@@ -681,9 +756,24 @@ export const TEXT = {
   'raid.ab.bashNote':
     'Strikes one monster, breaks its cast and dazes it for a moment. Bosses are not dazed.',
   'raid.broken': 'Broken!',
+  'raid.blocked': 'Blocked',
+  'raid.held.tag': 'Snared!',
+  'raid.gather': 'Gather',
+  'raid.gather.on': 'Gather {n}s',
+  'raid.gather.tag': 'To me!',
+  'raid.state.gather': 'Gathering',
+  'raid.aim.none': 'Nothing there to hit',
+  'raid.aim.self': '{skill} aims itself: just tap it',
+  'raid.snared': 'Held',
   'raid.ab.wallNote': 'Halves damage taken for a few seconds.',
   // Told once ever, when it first happens (teach() in js/raidcasts.js).
   'raid.teach.chant': 'A shaman chants! Break it with Shield Bash, or kill it first',
+  'raid.teach.chantKill': 'A shaman chants! Kill it before it is done',
+  'raid.teach.shield': 'Its shield stops blows from the front! Go round behind it',
+  'raid.teach.snare': 'A kobold laid a snare! Walk round the ring',
+  'raid.teach.aimed': 'An archer takes aim! Step off the red line',
+  'raid.teach.gather': 'A friend is being chased! Tap Gather, and everyone runs to you',
+  'raid.teach.aim': 'Hold that skill and slide to choose where it lands',
   'raid.teach.fuse': 'A powder goblin! Shoot it early, or lead it into its friends',
   'raid.teach.rest': 'Hurt after a fight? Tap Rest, and the party sits down until all are well',
   'raid.rest': 'Rest {n}s',
@@ -698,6 +788,17 @@ export const TEXT = {
   'raid.dash': 'Dash',
   'raid.circle': 'Red circle! Slide down on the attack button.',
   'raid.noRoom': 'No room to dash',
+  // What a class's own skill did, over whoever it happened to (js/classskills.js).
+  'skill.finished': 'Finished!',
+  'skill.pinned': 'Pinned',
+  'skill.raised': 'Rise!',
+  'skill.withered': 'Weakened',
+  'skill.cleansed': '{ail} gone',
+  'skill.no.fallen': 'No fallen monster near',
+  'skill.no.more': 'Three of the dead already fight for you',
+  'skill.no.risen': 'None of your dead stands by a monster',
+  'skill.no.ailing': 'Nobody in reach needs it',
+  'skill.no.room': 'No room to jump',
   'raid.noMonster': 'No monster in range',
   'raid.noAlly': 'No ally in range',
   'raid.busy': '{name} is already casting',
@@ -777,6 +878,8 @@ export const TEXT = {
   'map.mist.needCrystals': 'Need more crystals',
   'raid.mist.arriveWoods': 'Whispering Woods · They know what to do. Steer to take over.',
   'raid.mist.arriveFrost': 'Frozen Reach · They know what to do. Steer to take over.',
+  'trip.cameWoods': 'They came out in the Whispering Woods.',
+  'trip.cameFrost': 'They came out in the Frozen Reach.',
   'raid.mist.recall': 'Recall {left}',
   'raid.mist.left': 'Day {day} · {left} left',
   'raid.mist.day': '☀ Day',
@@ -801,6 +904,8 @@ export const TEXT = {
   'packui.made': 'Supplies',
   'packui.noneFound': 'No gear found yet. What monsters drop lies here, for anyone to wear.',
   'packui.leave': 'Put with found gear',
+  'packui.potion':
+    'To drink it, close the pack and tap the round potion button beside the skills. Only {name} can drink it.',
   'packui.fight': 'Not while monsters are after you.',
   'packui.fell': '{name} has fallen.',
   'packui.shut': 'Monsters! The pack is shut.',
@@ -1240,6 +1345,10 @@ export const TEXT = {
   'inv.crystals': 'The town’s crystals',
   'inv.close': 'Close the inventory',
   'inv.stats': '❤ {hp} · ⚔ {atk} · 🛡 {def}',
+  'inv.regen': 'health every {s}s',
+  'inv.regenOne': 'Health back from worn pieces does not add up: only the strongest one works.',
+  'inv.regenStat': '💚 {n} every {s}s',
+  'inv.insteadOf': 'Worn now: {name} · {stats}',
   'inv.someone': 'This champion',
   'inv.cannotUse': '{name} cannot use that.',
   'inv.cannotWear': '{who}s cannot wear {wt}.',
@@ -1260,6 +1369,7 @@ export const TEXT = {
   'inv.which': 'Which potion to pack',
   'inv.pack': '🧪 Pack 1 from town',
   'inv.packMany': '🧪 Pack {n} from town',
+  'inv.packHas': '{name} has {had}',
   'inv.packSum': '{name} carries {had} → {has} · Town {stock} → {left}',
   'inv.fewer': 'One fewer',
   'inv.more': 'One more',
@@ -1279,15 +1389,19 @@ export const TEXT = {
   // ---------- potions (js/brewview.js at the Apothecary, js/potionwheel.js in a fight) ----------
   'brew.title': 'Order potions',
   'brew.none':
-    'Nothing is brewing. Tap a potion to order it: you pay when you order, and nothing is made that you did not order.',
+    'Nothing is brewing. Tap a potion to order it: you pay when you order, and nothing is made that you did not order. Potions cannot be sold again.',
   'brew.needs': '🔒 {place} Lv {lv}',
   'brew.have': 'In town: {n}',
   'brew.sum': '<b>{n} × {what}</b>: {cost}, paid now.',
-  'brew.time': 'About {h} hours of work.',
+  'brew.time': 'Ready after about {play} of play.',
+  'brew.play': '{h} h {m} min',
+  'brew.playMin': '{m} min',
   'brew.noBrewer': 'Waits for a brewer: choose one above.',
   'brew.go': 'Pay and brew',
   'brew.poor': 'The town cannot pay this',
-  'brew.left': 'All done in about {h} hours',
+  'brew.left': 'All done after about {play} more of play',
+  'brew.done': 'The Apothecary has finished its order: {what}. Pack it from the Inventory.',
+  'brew.pack': '🧪 Pack potions ({n} in town)',
   'brew.stop': 'Stop',
   'brew.stopNote': 'Stopping gives back what you paid for the potions not finished yet.',
   'potion.minor': 'Minor',
@@ -1295,6 +1409,12 @@ export const TEXT = {
   'potion.large': 'Large',
   'potion.left': '{n} left',
   'potion.choose': 'Choose another potion',
+  'potion.chosen': '{what} is ready: tap it to drink.',
+  'potion.last': 'That was {name}’s last potion.',
+  'potion.lastNext': 'That was the last of those. Next: {what}.',
+  'potion.alone':
+    'Below 30% health they drink one by themselves: the smallest first, a large one only near death.',
+  'potion.byHand': 'Nobody drinks mana by themselves: tap it in the fight.',
 
   // ---------- a champion's sheet (js/units.js, js/relationships.js) ----------
   'units.codexSplash': '{name}, {title}, splash art',
@@ -1316,6 +1436,8 @@ export const TEXT = {
   'row.health': 'Health',
   'row.damage': 'Damage',
   'row.defense': 'Defense',
+  'row.regen': 'Health regeneration',
+  'row.regenNote': '{n} every {s} seconds',
   'row.accuracy': 'Accuracy',
   'row.critChance': 'Crit chance',
   'row.critDamage': 'Crit damage',
@@ -1399,7 +1521,7 @@ export const TEXT = {
   'set.3d.starting': '3D is starting…',
   'set.3d.later': '3D starts when you walk the town.',
   'lobby.breakIn': 'Dungeon break in {left}',
-  'lobby.begin': 'Create your hero to begin',
+  'lobby.begin': 'A new town',
   'wander.aria': '{name}, wandering',
   'wander.nothing': 'Nothing found yet. Wanderers sometimes turn up loot or make friends.',
   'wander.who': 'Wandering',
@@ -1445,12 +1567,13 @@ export const TEXT = {
     'Mind the sparks. Every {ore} ore and {wood} wood we get become a piece of gear for your stash.',
   'sq.keeper.smith.forge':
     'Mind the sparks. This forge keeps every champion’s weapon keen: +{now}% attack. New gear is made at a smithy.',
-  'sq.keeper.guild': 'Welcome to the Explorers’ Guild. Planning a trip into the Mist?',
+  'sq.keeper.guild':
+    'Welcome to the Explorers’ Guild. The big crystals are out in the Mist. Planning a trip?',
   // What someone calls out to you as you come up to them.
-  'sq.call.smith': 'Come in, the forge is hot. Need some gear?',
+  'sq.call.smith': 'Come in, the forge is hot. Is your weapon holding up?',
   'sq.call.smith.forge': 'Come in, the forge is hot. Are those blades still keen?',
   'sq.call.guild': 'There you are! Shall we plan a trip into the Mist?',
-  'sq.call.hello': 'Hello, {name}. Out for a walk?',
+  'sq.call.hello': 'Hello, {name}. Still in one piece?',
   'sq.call.friend': '{name}! Good to see you. Stop and talk a while?',
   // Short lines from people close by: about what they are doing, or the weather.
   'sq.say.grief': 'I miss {name}.',
@@ -1460,7 +1583,7 @@ export const TEXT = {
   'sq.say.supper': 'Now that smells good.',
   'sq.say.toWork': 'Back to work, then.',
   'sq.say.working': 'Plenty to do today.',
-  'sq.say.patrol': 'All quiet on this street.',
+  'sq.say.patrol': 'No goblins on this street.',
   'sq.say.watch': 'I’ve got my eye on that portal.',
   'sq.say.muster': 'Morning muster already?',
   'sq.say.training': 'Again, from the top.',
@@ -1523,7 +1646,7 @@ export const TEXT = {
   'soc.recall.feast': 'I still remember sitting down to eat with {name}. We talked for hours.',
   'soc.recall.swore': 'I made a promise with {name}. I mean to keep it.',
   'soc.voice.Cheerful': 'I’ve got a new marching song. Will you sing the second part?',
-  'soc.voice.Brave': 'When we go through the gate, let me go first.',
+  'soc.voice.Brave': 'When we go through the portal, let me go first.',
   'soc.voice.Shy': 'I had a whole speech ready. Can we just sit here a while?',
   'soc.voice.Hot-headed': 'I need a sparring partner. Someone who won’t pull their punches.',
   'soc.voice.Calm': 'Listen. You can hear the wind change before the flags turn.',
@@ -1547,7 +1670,7 @@ export const TEXT = {
   'walk.plans.home': 'I’m heading home. Supper at my own table tonight.',
   'walk.plans.dusk': 'I can smell supper from here. See you at the inn?',
   'walk.plans.dawn': 'The night watch is coming off duty. I’ll meet them by the Town Hall.',
-  'walk.plans.day': 'I’m stopping by The Inn. I want to meet the new arrivals.',
+  'walk.plans.day': 'I’m going round the square, to see who needs a hand.',
   'walk.plans.job': 'One more shift. I’ll put the tools away before I leave.',
   'walk.plans.work': 'Just stretching my legs before I get back to work.',
   'walk.plans.post':

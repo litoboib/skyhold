@@ -74,11 +74,11 @@ export const span = hours => {
   return h >= 24 ? t('trip.dh', { d: Math.floor(h / 24), h: h % 24 }) : t('trip.h', { h });
 };
 /** Something worth telling: shown in the field, and kept for the trip's page. */
-export function note(r, text) {
+export function note(r, text, log = text) {
   const m = r.mist;
   r.msg = text;
   r.msgT = 3;
-  m.log = [{ h: Math.floor(hoursOut(r)), text }, ...(m.log || [])].slice(0, 12);
+  m.log = [{ h: Math.floor(hoursOut(r)), text: log }, ...(m.log || [])].slice(0, 12);
 }
 
 // ---------- food and hunger ----------
@@ -154,9 +154,12 @@ function refill(r) {
       windup: null,
       cast: null,
       daze: 0,
+      aim: null,
+      lay: null,
     });
     Object.assign(g, { aggro: false, hunting: false, returning: false, taunt: 0, slow: 0 });
-    Object.assign(g, { weak: 0, dots: [], hitT: 0 });
+    Object.assign(g, { dots: [], hitT: 0, risen: false, gash: null, shove: null });
+    Object.assign(g, { snared: 0, pin: 0, mire: 0, feeble: 0, fury: 0, fuse: null, guard: null });
     g.crystals = carried(r, g);
     g.threat.clear();
     delete g.downAt;

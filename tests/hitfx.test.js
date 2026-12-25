@@ -47,6 +47,61 @@ module.exports = {
       });
       eq([n, covered, moved], [6, 0, false], 'six numbers side by side');
     }),
+  'in a crowd plain blows step back, and a lit fuse and the boss’s health are drawn over the numbers':
+    () =>
+      withPage({ seed: 'crowd' }, async page => {
+        await still(page);
+        const r = await page.evaluate(() => {
+          const L = R.lead || R.units[0];
+          // The size and strength of a plain blow and of a champion's loss with n monsters awake.
+          const look = n => {
+            R.gobs.forEach((g, i) => Object.assign(g, { aggro: i < n, spawnAt: i < n ? 0 : 1e9 }));
+            const cv = document.createElement('canvas').getContext('2d'),
+              seen = [];
+            cv.drawImage = (pic, x, y, w, h) => seen.push([h, cv.globalAlpha]);
+            R.txt = [
+              { x: L.x, y: L.y, s: '12', col: '#fff', t: 0.8 },
+              { x: L.x + 90, y: L.y, s: '-9', col: '#ff8a7a', t: 0.8 },
+            ];
+            hitNumbers(cv, t => t, 12);
+            return seen;
+          };
+          const few = look(2),
+            many = look(8);
+          // The order things are drawn in on the flat map: the numbers, then what must be answered.
+          const [a, b] = R.gobs,
+            order = [],
+            proto = CanvasRenderingContext2D.prototype,
+            was = { strokeRect: proto.strokeRect, arc: proto.arc, drawImage: proto.drawImage };
+          R.gobs.forEach((g, i) => (g.spawnAt = i < 2 ? 0 : 1e9));
+          Object.assign(a, { x: L.x - 30, y: L.y - 40, fuse: { stop: R.t + 1 }, boss: false });
+          Object.assign(b, { x: L.x + 30, y: L.y - 40, boss: true, hp: 5, max: 10 });
+          R.txt = [{ x: L.x, y: L.y, s: '12', col: '#fff', t: 0.8 }];
+          proto.strokeRect = function (...q) {
+            if (this.strokeStyle === '#ffcf5a') order.push('boss');
+            was.strokeRect.apply(this, q);
+          };
+          proto.arc = function (...q) {
+            if (this.strokeStyle === '#ff9a2e') order.push('fuse');
+            was.arc.apply(this, q);
+          };
+          proto.drawImage = function (...q) {
+            if (q.length === 5 && this.canvas.id === 'rcv') order.push('number');
+            was.drawImage.apply(this, q);
+          };
+          raidDraw();
+          Object.assign(proto, was);
+          return { few, many, order };
+        });
+        ok(r.many[0][0] < r.few[0][0] && r.many[0][1] < r.few[0][1], 'plain blows are quieter');
+        eq(r.many[1], r.few[1], 'what a champion loses is as clear as ever');
+        const last = r.order.lastIndexOf('number');
+        ok(last >= 0, 'the number is drawn: ' + r.order);
+        ok(
+          r.order.indexOf('fuse') > last && r.order.indexOf('boss') > last,
+          'the order: ' + r.order,
+        );
+      }),
   'with Animations off a blow does not flash, shake or fly, and still shows its number': () =>
     withPage({ seed: 'calm-blows' }, async page => {
       await still(page);

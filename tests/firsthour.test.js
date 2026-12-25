@@ -1,6 +1,6 @@
 // The first hour, as a newcomer meets it by touch on a sideways phone: the next step is always in
 // sight, and what the guide says to tap is what the buttons are called.
-const { withPage, inStreets, ok, eq } = require('./lib');
+const { withPage, newGame, inStreets, ok, eq } = require('./lib');
 
 const SMALL = { width: 640, height: 360 },
   LARGE = { width: 844, height: 390 };
@@ -21,10 +21,23 @@ const textSize = (page, ts) =>
     SET.ts = ts;
     applyTextSize();
   }, ts);
+// The long way to the place just chosen goes by at once, up to the last few steps. (They walk at most
+// a twentieth of a second for each picture: to the guild that is some 240 pictures, which took a slow
+// machine a minute and a half.)
+const nearlyThere = page =>
+  page.evaluate(() => {
+    const [x, z] = SQ.path[SQ.path.length - 1];
+    for (let i = 0; i < 4000 && Math.hypot(SQ.x - x, SQ.z - z) > 3; i++) sqStep(0.05);
+  });
 
 module.exports = {
-  'the button that starts the town is in sight on the hero page, and so is why it waits': () =>
+  // (An old town's page: a new one chooses its hero in the opening, tests/opening.test.js.)
+  'the button that raises a hero is in sight on the hero page, and so is why it waits': () =>
     withPage(phone(SMALL), async page => {
+      await page.evaluate(() => {
+        S.started = true;
+        summonOne();
+      });
       await page.tap('#town');
       await page.waitForSelector('#hero:not([hidden])');
       for (const size of [SMALL, LARGE])
@@ -45,8 +58,7 @@ module.exports = {
     }),
   'the fight comes first on the portal’s page, and its button is in sight on a small phone': () =>
     withPage(phone(SMALL), async page => {
-      await page.tap('#town');
-      await page.tap('#hero [data-h=go]');
+      await newGame(page, 2);
       await page.evaluate(() => {
         SET.town = 'map';
         UI.msel = 'portal';
@@ -64,8 +76,7 @@ module.exports = {
     }),
   'the guide’s first step names buttons that are there, all the way into the fight': () =>
     withPage(phone(SMALL), async page => {
-      await page.tap('#town');
-      await page.tap('#hero [data-h=go]');
+      await newGame(page, 2);
       await inStreets(page);
       const says = await page.textContent('#fsay');
       const tapNamed = async (q, name) => {
@@ -74,14 +85,14 @@ module.exports = {
       };
       await tapNamed('#tbar button', 'Places');
       await tapNamed('.sqDestination', 'Dungeon portal');
+      await nearlyThere(page);
       await page.locator('#tpan [data-ta=to][data-tv=portal]').tap({ timeout: 90000 });
       await tapNamed('#island .ip button', 'Enter the goblin town');
       await page.waitForFunction(() => !!R && R.mode === 'raid');
     }),
   'gear given to a champion says it is not worn yet, and Equip is right there': () =>
     withPage(phone(SMALL), async page => {
-      await page.tap('#town');
-      await page.tap('#hero [data-h=go]');
+      await newGame(page, 2);
       for (const tab of ['inv', 'units']) {
         await page.evaluate(tab => {
           S.stash = [{ k: 'ring', p: 7, n: 'Ring of ' + tab }];
@@ -128,8 +139,7 @@ module.exports = {
     }),
   'a screen opens at its top, wherever the one before it was scrolled to': () =>
     withPage(phone(SMALL), async page => {
-      await page.tap('#town');
-      await page.tap('#hero [data-h=go]');
+      await newGame(page, 2);
       const top = () => page.evaluate(() => byId('game').scrollTop);
       const open = tab =>
         page.evaluate(tab => {
@@ -153,11 +163,11 @@ module.exports = {
     }),
   'planning a trip while the Guild Master talks opens the guild': () =>
     withPage(phone(SMALL), async page => {
-      await page.tap('#town');
-      await page.tap('#hero [data-h=go]');
+      await newGame(page, 2);
       await inStreets(page);
       await page.tap('#tbar [data-ta=places]');
       await page.locator('.sqDestination').filter({ hasText: 'Explorers’ Guild' }).tap();
+      await nearlyThere(page);
       // (The Guild Master is one of the downloaded models: the single file has no such person, and
       // shows the guild's own box.)
       await page
@@ -172,8 +182,7 @@ module.exports = {
     }),
   'planning a trip warns when the dungeon may break before they are home': () =>
     withPage(phone(SMALL), async page => {
-      await page.tap('#town');
-      await page.tap('#hero [data-h=go]');
+      await newGame(page, 2);
       const warned = days =>
         page.evaluate(days => {
           S.clearedAt = worldNow() - LIMIT + days * DAY;
@@ -186,8 +195,7 @@ module.exports = {
     }),
   'the tax question only says “Find them work” while work can still be enough': () =>
     withPage(phone(SMALL), async page => {
-      await page.tap('#town');
-      await page.tap('#hero [data-h=go]');
+      await newGame(page, 2);
       for (const [saved, says, tab] of [
         [TAX_NEAR, 'tax.leave', 'def'],
         [0, 'tax.unpaid', 'town'],

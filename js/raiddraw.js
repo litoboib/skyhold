@@ -16,6 +16,7 @@ import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
 import {
   boltMark,
   buffMotes,
+  selfHealGlow,
   clawMark,
   dustPuff,
   fallMarks,
@@ -26,7 +27,10 @@ import {
   slashMark,
   woundMarks,
 } from './hitfx.js';
-import { kegMark, trickMarks } from './castmarks.js';
+import { bossBar, crowded, kegMark, trickMarks, urgent } from './castmarks.js';
+import { shieldMark } from './trickmarks.js';
+import { bannersUp, supportMarks } from './supportmarks.js';
+import { beyondDots, guardDot, streetFloor } from './openingstreetview.js';
 import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
 
 function raidDrawDefense(x, vis) {
@@ -626,7 +630,8 @@ export function raidDraw() {
     dfn = R.map.theme === 'defense',
     town = R.map.theme === 'town';
   // Stone halls (js/delve.js), or the open ground of the town and the old dungeon.
-  if (R.map.rooms) delveFloor(x, ox, oy, V, vh);
+  if (R.map.theme === 'street') streetFloor(x, ox, oy, V, vh);
+  else if (R.map.rooms) delveFloor(x, ox, oy, V, vh);
   else raidGround(x, ox, oy, V, vh, vis);
   // Broken town wall and gate at the south edge.
   if (dun && !R.map.rooms && vis(R.map.w / 2, R.map.h - 20, 300)) {
@@ -786,13 +791,16 @@ export function raidDraw() {
   const mcol = famOf(R.mon).col;
   R.gobs.forEach(g => {
     const dw = kindOf(g).draw || famOf(g.family || R.mon).draw;
-    if (!g.dead || g.breach || !vis(g.x, g.y, 20) || dw === 'ghost') return;
+    if (!g.dead || g.breach || g.risen || !vis(g.x, g.y, 20) || dw === 'ghost') return;
     x.fillStyle = dw === 'bones' ? 'rgba(220,214,196,.45)' : 'rgba(40,30,25,.55)';
     x.beginPath();
     x.ellipse(g.x, g.y + 4, 9, 4, 0, 0, 7);
     x.fill();
   });
   // Monsters.
+  const crowd = crowded(),
+    /** @type {[any, number][]} */
+    last = [];
   R.gobs.forEach(g => {
     if (g.dead || R.t < g.spawnAt || !vis(g.x, g.y, 30) || !delveShown(g)) return;
     const fo = fxOffset(g);
@@ -826,20 +834,27 @@ export function raidDraw() {
       x.fillText('!', g.x, g.y - r - 6);
     }
     const hurt = g.aggro && g.hp < g.max;
-    if (hurt) {
+    if (hurt && !g.boss) {
+      x.globalAlpha = crowd && !urgent(g) && g !== R.lead?.order?.g ? 0.5 : 1;
       x.fillStyle = '#300';
       x.fillRect(g.x - 11, g.y - r - 6, 22, 3);
       x.fillStyle = '#d33';
       x.fillRect(g.x - 11, g.y - r - 6, (22 * g.hp) / g.max, 3);
+      x.globalAlpha = 1;
     }
     woundMarks(x, g, hurt ? { x: g.x - 11, y: g.y - r - 6 } : null, g, 0.8);
     kegMark(x, g, r);
-    trickMarks(x, g, { x: g.x, y: g.y - r - 6 }, { x: g.x, y: g.y - r }, 0.8);
+    shieldMark(x, g, r);
+    supportMarks(x, g, { x: g.x + 11, y: g.y - r - 6 }, 0.8);
+    if (urgent(g) || g.boss) last.push([g, r]);
+    else trickMarks(x, g, { x: g.x, y: g.y - r - 6 }, { x: g.x, y: g.y - r }, 0.8);
     x.restore();
   });
+  beyondDots(x);
   // Shadow clones.
   R.clones.forEach(k => {
     if (!vis(k.x, k.y, 30)) return;
+    if (k.guard) return guardDot(x, k);
     x.globalAlpha = k.minion ? 0.85 : 0.55;
     x.fillStyle = hitFlash(k) ? '#fff' : k.minion ? '#4a5a48' : '#3b2d52';
     x.beginPath();
@@ -913,9 +928,12 @@ export function raidDraw() {
     x.globalAlpha = 1;
     woundMarks(x, u, { x: u.x - 14, y: u.y - 22 }, u, 0.8);
     buffMotes(x, u, u, 0.8);
+    supportMarks(x, u, { x: u.x + 14, y: u.y - 22 }, 0.8);
+    selfHealGlow(x, u, u);
     x.restore();
   });
   if (R.ex && !R.auto) delveMarks(x);
+  bannersUp(x, flat);
   raidDrawFx(x);
   fxDraw(x);
   hitGlints(x, flat);
@@ -934,6 +952,12 @@ export function raidDraw() {
     );
   lootDraw(x, (px, h, py) => ({ x: px, y: py - h * 30 }), 11);
   hitNumbers(x, t => t, 11);
+  // What must be seen at once: the boss's health, casts and lit fuses.
+  for (const [g, r] of last) {
+    const over = { x: g.x, y: g.y - r - 6 };
+    if (g.boss && g.aggro) bossBar(x, g, { x: g.x, y: g.y - r - 24 }, 0.8);
+    trickMarks(x, g, over, { x: g.x, y: g.y - r }, 0.8);
+  }
 }
 
 function drawBivouac(x, lead) {

@@ -27,6 +27,7 @@ const awake = () => R.gobs.some(g => g.aggro && !g.dead);
  * is not at full health and mana. */
 export const canRest = () =>
   !!R?.ex &&
+  R.mode !== 'street' &&
   !R.auto &&
   !R.over &&
   !R.mist?.auto &&

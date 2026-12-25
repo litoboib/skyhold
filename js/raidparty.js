@@ -5,13 +5,16 @@
 import { t } from './text.js';
 import { AILMENTS } from './monsters.js';
 import { byId, qs } from './dom.js';
-import { figFace, figPic, figReady } from './fig3d.js';
+import { figFace, figReady, figSoon } from './fig3d.js';
 import { fxOn } from './fx.js';
 import { portrait } from './hero.js';
 import { ICONS } from './icons.js';
 import { R } from './raid.js';
 import { raidHide, raidSay, raidWheelUnit } from './raidcontrol.js';
-import { BUFF_ICON, HEAL_SKILLS } from './skills.js';
+import { skillSrc } from './skillart.js';
+import { BUFF_ICON, DPS_SKILLS, HEAL_SKILLS } from './skills.js';
+import { bannerBy } from './supportskills.js';
+import { selfHeals } from './selfheal.js';
 import { t3Want } from './town3d.js';
 
 const PARTY = {
@@ -34,6 +37,7 @@ const STATES = [
   'attack',
   'lead',
   'shoot',
+  'gather',
 ];
 // Which champion (their place in R.units) stands where: the large place first, then the small ones.
 /** @type {number[]} */
@@ -65,12 +69,16 @@ export function nextFace() {
   const last = i >= R.units.length,
     n = last ? places[0] : i,
     por = box.children[n]?.querySelector('.por');
+  // (one of their own, or drawn already: on to the next)
+  const c = R.units[n].c,
+    own = !por || !!por.querySelector(':scope > img'),
+    drawn = last || own ? '' : figSoon(c);
+  if (drawn === null) return; // (being drawn)
   if (!last) box.dataset.nextFace = String(i + 1);
-  if (!por || por.querySelector(':scope > img')) return;
+  if (!por || own) return;
   let face = /** @type {HTMLElement | null} */ (por.querySelector('.pfc'));
   if (last && (!face || face.dataset.close)) return;
-  const c = R.units[n].c,
-    url = last ? /src="([^"]+)"/.exec(figFace(c))?.[1] : figPic(c);
+  const url = last ? /src="([^"]+)"/.exec(figFace(c))?.[1] : drawn;
   if (last && face) face.dataset.close = url ? 'yes' : 'none';
   if (!url) return;
   if (!face) {
@@ -223,7 +231,11 @@ function unitHud(/** @type {HTMLElement} */ el, /** @type {any} */ u, /** @type 
     );
     for (const k in R.buff)
       if (R.buff[k] > 0 && BUFF_ICON[k]) timed(k, R.buff[k], ICONS.buffs[BUFF_ICON[k]]);
+    const by = bannerBy(u);
+    if (by) timed(by.k, by.end - R.t, skillSrc('s:' + by.k));
     if (u.wall > 0) timed(t('raid.tag.shieldWall'), u.wall, ICONS.buffs[BUFF_ICON.wall]);
+    if (u.grit > 0) timed(DPS_SKILLS.grit.n, u.grit, skillSrc('d:grit'));
+    for (const [n, left, k] of selfHeals(u)) timed(n, left, ICONS.buffs[BUFF_ICON[k]]);
     if (u.bubT > 0)
       good.push({
         left: u.bubT,

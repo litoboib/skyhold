@@ -13,6 +13,7 @@ import { fxOffset, fxOn } from './fx.js';
 import { chillOf, hitFlash } from './hitfx.js';
 import { sitDown } from './restview.js';
 import { trickGlow } from './castmarks.js';
+import { carryShield, shield3d } from './trickmarks.js';
 import { T3, t3DrawnTex, t3Free } from './town3d.js';
 import { T3Q, t3Arm, t3Body, t3CustomOf, t3Hair, t3Own, t3QFig, t3Size } from './town3dfig.js';
 import { D3, d3Vis } from './delve3d.js';
@@ -50,7 +51,7 @@ function d3MonSkin(t) {
   img.src = A3D.skins[t.skin];
   return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
 }
-function d3MakeFig(o, mon) {
+export function d3MakeFig(o, mon) {
   have(D3);
   have(T3);
   const custom = !mon && t3CustomOf(o.c) ? t3Own(o.c) : null,
@@ -135,6 +136,7 @@ function d3MakeFig(o, mon) {
     f.mixer.setTime(Math.random() * 2);
     g.add(m);
     if (mon && kindOf(o).trick === 'fuse') m.add(d3Keg(1 / m.scale.x));
+    if (mon && kindOf(o).trick === 'shield') m.add((f.shield = shield3d(1 / m.scale.x)));
     if (o.boss) {
       // A crown of gold over the boss.
       const crown = new THREE.Mesh(
@@ -389,6 +391,7 @@ function d3Pose(o, f, dt, gdt) {
   if (moved > 0.05 && !o.dead) f.yaw = Math.atan2(dx, dy);
   else if (o.lgAt != null && R.t - o.lgAt < 0.4)
     f.yaw = Math.atan2(Math.cos(o.lgA), Math.sin(o.lgA));
+  carryShield(f, o);
   const body = f.o || f.wolf,
     calm = !f.mon && ['idle', 'march', 'lead'].includes(o.state),
     yaw = f.mon ? f.yaw : d3Gaze(o, f, gdt);
@@ -472,6 +475,10 @@ function d3Pose(o, f, dt, gdt) {
     f.g.rotation.y = (f.style === 'slash' ? 0.42 : f.style === 'draw' ? -0.28 : 0) * phase;
     f.g.position.y += f.style === 'cast' ? 0.11 * phase : 0;
   }
+  // Whirlwind (js/classskills.js): round and round, and still again after.
+  if (o.spin && !o.dead && fxOn()) f.g.rotation.y = -R.t * 11;
+  else if (f.whirled) f.g.rotation.y = 0;
+  f.whirled = !!o.spin;
 }
 // Whether figure f, or its shadow, may be on the screen. Monsters are figures as soon as the party
 // can see them, which is further than the screen reaches.
@@ -487,6 +494,12 @@ function d3OnScreen(f, big = 1) {
   sight.ball.center.set(at.x, 0.6 * big, at.z);
   sight.ball.radius = (1.6 + 0.35 * far) * big;
   return sight.eye.intersectsSphere(sight.ball);
+}
+// One of the town's guards: a figure like a champion's, without a champion's ring.
+function d3Guard(k) {
+  const f = d3MakeFig(k, false);
+  f.ring.visible = false;
+  return f;
 }
 export function d3Figures(dt, gdt) {
   have(D3);
@@ -536,12 +549,15 @@ export function d3Figures(dt, gdt) {
     if (!f) view.figs.set(g, (f = d3MakeFig(g, true)));
     seen.add(g);
     if (show) d3Pose(g, f, dt, gdt);
-    f.g.visible = show && !(g.dead && f.t && f.t.ghost) && d3OnScreen(f, g.boss ? 1.6 : 1);
+    // (One the necromancer raised is up again: its body lies there no more.)
+    f.g.visible =
+      show && !g.risen && !(g.dead && f.t && f.t.ghost) && d3OnScreen(f, g.boss ? 1.6 : 1);
   });
   // Shadow clones and summoned minions: a dark ghost of a champion.
   R.clones.forEach(k => {
     seen.add(k);
     let f = view.figs.get(k);
+    if (!f && k.guard) view.figs.set(k, (f = d3Guard(k)));
     if (!f) {
       const src = R.units.find(u => u.c) || R.units[0];
       f = d3MakeFig({ ...src, x: k.x, y: k.y }, false);
@@ -556,6 +572,13 @@ export function d3Figures(dt, gdt) {
     d3Pose(k, f, dt, gdt);
     f.g.visible = d3OnScreen(f);
   });
+  // Beyond the opening's barricade: guards and goblins who are only seen (js/openingstreet.js).
+  for (const o of R.beyond || []) {
+    seen.add(o);
+    const f = view.figs.get(o) || (o.guard ? d3Guard(o) : d3MakeFig(o, true));
+    view.figs.set(o, f);
+    d3Pose(o, f, dt, gdt);
+  }
   for (const [o, f] of view.figs)
     if (!seen.has(o)) {
       view.scene.remove(f.g);

@@ -117,12 +117,16 @@ interface Champion {
   model?: string;
   /** a mage's element */
   el?: string;
-  /** enhancer or sabotager skill */
+  /** the first of an enhancer's or a sabotager's skills, until addCls (js/units.js) makes sskills of it */
   skill?: string;
+  /** an enhancer's or a sabotager's skills */
+  sskills?: string[];
   /** healer spells */
   heals?: string[];
   /** damage dealer skills */
   dskills?: string[];
+  /** what a tank has learned (TANK_SKILLS) */
+  tskills?: string[];
   /** skill levels by skill */
   sk?: Record<string, number>;
   /** the player's hero */
@@ -260,6 +264,16 @@ interface Home {
   who: string[];
   /** the day they were given it */
   day: number;
+}
+/** The opening of a new town (js/opening.js). */
+interface Opening {
+  step: 'bells' | 'choose' | 'arrive' | 'street' | 'out' | 'fight' | 'more' | 'wait' | 'after';
+  /** wins in the goblin town the guard still waits for, before he speaks of the Mist */
+  wins?: number;
+  /** the five who answered the call, until the player has chosen one */
+  five?: Champion[];
+  /** the main character's weapon, until the townspeople have handed it over */
+  gift?: Item;
 }
 /** The Inn Quarter, once it has opened (js/homes.js). */
 interface Quarter {
@@ -402,6 +416,8 @@ interface Save {
   walker?: string;
   heroName?: string;
   heroAsked?: boolean;
+  /** where a new town's opening has got to, until it is over (js/opening.js) */
+  opening?: Opening;
   /** the hero who left, by name */
   heroGone?: string;
   /** bonds between two champions ("A|B") */
@@ -420,6 +436,8 @@ interface Save {
   fallen?: ({ n: string; r: string; who?: Remembered } & Death)[];
   /** who has fallen in the battle under way: buried at its end, or at the next load (js/burial.js) */
   slain?: ({ n: string } & Death)[];
+  /** skills an upgrade swapped, until the player is told (js/relearn.js) */
+  relearned?: { n: string; was: string; now: string }[];
   legendNew?: boolean;
   /** from before the Wildgate closed: the team out there, and its last report (js/gatehome.js) */
   exp?: Expedition | null;

@@ -2,7 +2,8 @@
 // attack button starts it (js/slidedash.js), the way the player pushes the stick. raidDash
 // (js/raidfight.js) carries it out: while it lasts no blow lands on them, and a red circle that goes off
 // meanwhile counts only if it holds the spot they are dashing to.
-import { R, rdist } from './raid.js';
+import { R } from './raid.js';
+import { angle, dangerSpots, onMap, spotOn } from './fightkit.js';
 import { dClear, dWalk } from './delve.js';
 import { dangerZones, raidAggro, raidDash, raidNearestGob } from './raidfight.js';
 
@@ -23,30 +24,24 @@ export const dashWait = u => Math.max(0, (u?.readyStep || 0) - R.t);
 const spot = (u, a, d) => ({ x: u.x + d * Math.cos(a), y: u.y + d * Math.sin(a) });
 /** Whether a champion may dash to p: on the map, on open floor, with nothing in the way.
  * @param {any} u @param {{ x: number, y: number }} p */
-export const dashFree = (u, p) =>
-  p.x >= 18 &&
-  p.x <= R.map.w - 18 &&
-  p.y >= 18 &&
-  p.y <= R.map.h - 18 &&
-  dWalk(p.x, p.y, true) &&
-  dClear(u, p);
+export const dashFree = (u, p) => onMap(p) && dWalk(p.x, p.y, true) && dClear(u, p);
 
 /** Whether champion u stands in a red circle. @param {any} u */
-export const inDanger = u => dangerZones().some(g => rdist(u, g.windup) < g.windup.radius);
+export const inDanger = u => !!spotOn(u, dangerSpots());
 /** The angle away from what threatens champion u: the red circle they stand in, else the nearest
  * monster awake (null: nothing does). @param {any} u @returns {number | null} */
 export function awayFrom(u) {
-  const source =
-    dangerZones().find(g => rdist(u, g.windup) < g.windup.radius) || raidNearestGob(u, raidAggro());
-  return source ? Math.atan2(u.y - source.y, u.x - source.x) : null;
+  // (From the monster itself, not from the middle of its circle.)
+  const source = dangerZones().find(g => spotOn(u, [g.windup])) || raidNearestGob(u, raidAggro());
+  return source ? angle(source, u) : null;
 }
 /** Where a champion may get away to, the best first: a full dash that way or, failing that, any other
  * way, but never into a red circle. @param {any} u @param {number} a */
 export function awaySpots(u, a) {
-  const zones = dangerZones();
+  const zones = dangerSpots();
   return [0, 1, -1, 1.57, -1.57, 2, -2, Math.PI]
     .map(turn => spot(u, a + turn, DASH.far))
-    .filter(p => !zones.some(g => rdist(p, g.windup) < g.windup.radius));
+    .filter(p => !spotOn(p, zones));
 }
 // How much of a full dash is free at angle a, looking every 5 units (closed doors are in the way).
 function freeWay(u, a) {

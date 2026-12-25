@@ -26,7 +26,10 @@ with no home and stay at an inn (details to design with the owner).
 - **No healing in combat.** A champion is in combat until they have gone RAID.calm (8) seconds
   without attacking, casting a spell, being hit, being a monster's target or standing within an
   awake monster's attack range. In combat, health
-  comes back only from a healer's spells (including heal-over-time spells) or potions, and mana
+  comes back only from a healer's spells (including heal-over-time spells), potions, and what a
+  champion's own class skill or worn gear gives (all in the data tables: `TANK_SKILLS` and type
+  `leech` in skills.js, `regen` in gear.js; js/selfheal.js), nothing else (24 December 2026: a party
+  can venture without a healer). A healer must stay worth more than all of these. Mana comes back
   only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.
@@ -113,7 +116,8 @@ GitHub runs it all on every pull request and on main (`.github/workflows/check.y
 - Tests: a new file that judges the 3D picture goes in `FULL` in `tests/quality.js` (others draw at Low
   or, in `FLAT`, not at all).
 - Tests: every case opens its own page or game; never rely on another case. Use `started(page)` and
-  `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses.
+  `reloadWith(page, raw)` from `tests/lib.js` instead of fixed pauses. Give a wait or a tap no time limit
+  of its own: the usual one is a minute, and `npm run lint` stops at a shorter one (`scripts/waitrule.js`).
 - Changing the save layout: add a SAVE_STEPS step and `node scripts/oldsave.js <commit before>`.
 - Picture baselines (`tests/pictures/`): only update them (`npm run pictures`) for an intended
   look change.
