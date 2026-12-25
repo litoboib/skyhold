@@ -2,7 +2,7 @@
 // js/mistpack.js, and carry on with it when the game opens.
 import { on } from './hooks.js';
 import { TRIP } from './dungeons.js';
-import { S, allC, save } from './core.js';
+import { RUN, S, allC, save } from './core.js';
 import { trip, tripResume } from './trip.js';
 import { giveCrystals } from './mist.js';
 import { lieDown } from './burial.js';
@@ -18,13 +18,24 @@ on('save:prepare', () => {
 });
 // Every couple of seconds in a fight, and as one begins, so closing the game takes back little of
 // it; a death is saved at once (buryFallen in js/trip.js). A calm party is saved less often.
+// Writing it all down takes about as long as a picture, so while one is being made (RUN.picture) it is
+// only asked for, and the battle's screen sees to it as soon as the picture is done (saveOwed).
 on('mist:step', () => {
   const r = trip();
   if (!r) return;
   const fight = r.gobs.some(g => g.aggro && !g.dead);
-  if ((fight && !fought) || r.t - last >= (fight ? TRIP.save.fight : TRIP.save.calm)) save();
+  if ((fight && !fought) || r.t - last >= (fight ? TRIP.save.fight : TRIP.save.calm)) {
+    if (RUN.picture) RUN.owed = true;
+    else save();
+  }
   fought = fight;
 });
+/** Whether a save waits for the picture's end; it is the caller's to make now. */
+export function saveOwed() {
+  const owed = RUN.owed;
+  RUN.picture = RUN.owed = false;
+  return owed;
+}
 // A trip that set out before trips lasted days had 90 or 180 seconds, and 24 hours in every 90.
 // It finishes on that clock and by those rules: its own recall, its hunters every 14 seconds, a
 // nap of 4. Nobody is hungry by its end, and nobody has to rest afterwards.
