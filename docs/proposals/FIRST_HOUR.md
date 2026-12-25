@@ -180,7 +180,7 @@ A few words each are enough.
 6. **A few coins at the start,** so nobody sleeps in the stable on the first night: yes or no?
 7. **Trip pay against fight pay** (4,100 against 70): as intended, or look at it?
 8. **The first potion:** give one in the opening or after the first win: yes or no?
-9. **A new name for "The Inn"** that calls champions. I suggest "Summoning Hall".
+9. **A new name for "The Inn"** that calls champions. I suggest "Summoning Hall". **Decided: renamed.**
 10. **Real time next to days,** as in "4 days (4 hours of play)": yes or no?
 11. **The guide:** one step at a time until the first building stands: yes or no?
 12. **A death:** stop the fight for a moment to show who fell, or keep the short line?
