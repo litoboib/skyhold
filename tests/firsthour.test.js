@@ -161,6 +161,91 @@ module.exports = {
       await page.locator('.ccard').first().tap();
       eq(await top(), 0, 'one champion’s page from its top');
     }),
+  'the Guild Master shows the page with thirty names once, a line at a time, and it stops nobody':
+    () =>
+      withPage(phone(SMALL), async page => {
+        if (process.env.TEST_DIST) return; // (the single file has no such person: its guild page tells it)
+        await newGame(page, 2);
+        await page.evaluate(() => (S.thirty = true));
+        await inStreets(page);
+        const talk = async () => {
+          await page.tap('#tbar [data-ta=places]');
+          await page.locator('.sqDestination').filter({ hasText: 'Explorers’ Guild' }).tap();
+          // (The second time you stand there already.)
+          if (await page.evaluate(() => SQ.path.length)) await nearlyThere(page);
+          await page.waitForFunction(() => twTalking() && !SQ.path.length);
+        };
+        const now = () =>
+          page.evaluate(() => [
+            document.querySelector('.tk-roll p').textContent,
+            document.querySelector('.tk-next').classList.contains('end'),
+            !!document.querySelector('.tk-acts [data-ta=ex]'),
+            !!S.thirty,
+          ]);
+        const line = i => page.evaluate(i => t('open.thirty.' + i, { name: TW.you.c.name }), i);
+        await talk();
+        eq(await now(), [await line(1), false, true, true], 'the first line');
+        await page.tap('.tk-next');
+        // (Walking off in the middle: it is told again.)
+        await page.evaluate(() => twStop());
+        await talk();
+        eq(await now(), [await line(1), false, true, true], 'from the start again');
+        await page.tap('.tk-next');
+        eq(await now(), [await line(2), false, true, true], 'the second');
+        await page.waitForTimeout(500);
+        await page.tap('.tk-next');
+        eq(await now(), [await line(3), true, true, false], 'the last, and heard');
+        await page.waitForTimeout(500);
+        await page.tap('.tk-next');
+        eq(await page.evaluate(() => twTalking()), false, 'goodbye');
+        await talk();
+        eq(
+          (await now())[0],
+          await page.evaluate(() => t('sq.keeper.guild')),
+          'as always from now on',
+        );
+      }),
+  'the button after the first fight leads to the Guild Master, who begins with the thirty names':
+    () =>
+      withPage(phone(SMALL), async page => {
+        if (process.env.TEST_DIST) return; // (nobody stands there in the single file)
+        await newGame(page, 2);
+        await page.evaluate(() => {
+          S.thirty = true;
+          S.opening = { step: 'after' };
+          draw();
+        });
+        await page.locator('#opening [data-op=guild]').tap();
+        await page.waitForFunction(() => twTalking());
+        eq(
+          await page.evaluate(() => [
+            UI.tab,
+            !!S.opening,
+            document.querySelector('.tk-roll p').textContent === t('open.thirty.1'),
+            !!document.querySelector('.tk-acts [data-ta=ex]'),
+          ]),
+          ['town', false, true, true],
+          'face to face, with the trip one tap away',
+        );
+      }),
+  'without 3D the guild’s page tells of the thirty names, until you go on': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 2);
+      await page.evaluate(() => {
+        S.thirty = true;
+        SET.town = 'map';
+        UI.tab = 'wild';
+        draw();
+      });
+      const said = await page.locator('#wdthirty').textContent();
+      ok(
+        said.includes(await page.evaluate(() => t('open.thirty.3', { name: S.walker }))),
+        'their page',
+      );
+      await page.tap('#wdt');
+      eq(await page.locator('#wdthirty').count(), 0, 'once');
+      eq(await page.evaluate(() => !!S.thirty), false, 'and it is kept');
+    }),
   'planning a trip while the Guild Master talks opens the guild': () =>
     withPage(phone(SMALL), async page => {
       await newGame(page, 2);

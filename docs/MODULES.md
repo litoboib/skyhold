@@ -128,7 +128,7 @@ It is code, not a table (it builds the lots and their names), so it has a ceilin
   `claim`, `fits`, `sbPick`. (I know this file by its outline only: check what `shade`, `painted` and
   `joined` are shared by before moving.)
 
-### 8. `map.js` (614) → 3 files, all showing
+### 8. `map.js` (608) → 3 files, all showing
 
 - **`mappanel.js`** (about 200): a building's panel: `chamberParts`, `panelHtml`.
 - **`mapacts.js`** (about 170): what a tap does: `act` with `packing`, `postingOpen`, `contractChoices`.

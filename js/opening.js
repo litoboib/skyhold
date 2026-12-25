@@ -18,6 +18,7 @@ import { R, RCOL, startDungeon } from './raid.js';
 import { addCls, newName, summon, tierRoll, vr } from './units.js';
 import { RAID } from './dungeons.js';
 import { worldNow } from './clock.js';
+import { thirtyOwe } from './thirty.js';
 
 // ---------- who has played before ----------
 // Kept on the device, not in the save: starting over does not make anyone a beginner again.
@@ -101,6 +102,7 @@ export function openingTake(i, own = {}) {
   S.bench = five.filter(o => o !== c);
   S.walker = S.heroName = c.name;
   S.heroAsked = S.started = true;
+  thirtyOwe();
   S.clearedAt = worldNow();
   // Their weapon is in the townspeople's hands until it is given (openingGift).
   S.opening = { step: 'arrive', gift: c.eq?.main || undefined };
@@ -186,6 +188,7 @@ export function foundPlain(name) {
   S.walker = S.heroName = c.name;
   S.heroAsked = true;
   delete S.opening;
+  thirtyOwe(false);
   summon(c);
   emit('redraw');
 }
