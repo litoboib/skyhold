@@ -10,6 +10,8 @@ import { CLOCK } from './clock.js';
 import { RESN } from './life.js';
 import { rand } from './core.js';
 import { raidFall } from './raidfight.js';
+import { dealFinds } from './finds.js';
+import { HOWFAR } from './findkinds.js';
 
 // Seconds of play in one game hour. A trip keeps its own copy (r.mist.hour): one that was under
 // way before trips lasted days still runs on the short hours it set out with (js/mistrecovery.js).
@@ -32,6 +34,8 @@ export function expeditionPlan(size, options) {
     // Whose jobs are on the notice board; where the party lands is chance (landing).
     region: options?.region === 'frost' ? 'frost' : 'woods',
     fed,
+    // How far out they go by themselves (js/finds.js): it can be changed on the way.
+    far: options?.far in HOWFAR ? options.far : 'far',
     food: fed * size * TRIP.ration,
     frame,
     timber: kits * 2 + (frame ? 3 : 0),
@@ -79,6 +83,23 @@ export function note(r, text, log = text) {
   r.msg = text;
   r.msgT = 3;
   m.log = [{ h: Math.floor(hoursOut(r)), text: log }, ...(m.log || [])].slice(0, 12);
+}
+/** Woken by an attack: a night's wake-ups are one line of the trip's page, however many. */
+export function noteWoken(r) {
+  const m = r.mist,
+    h = Math.floor(hoursOut(r)),
+    // (one night's sleep and the hours awake in it)
+    i = (m.log || []).findIndex(x => x.woke && h - x.h < 12);
+  if (i < 0) {
+    note(r, t('raid.mist.woken'));
+    m.log[0].woke = 1;
+    return;
+  }
+  const line = m.log[i];
+  line.woke++;
+  line.text = t('raid.mist.wokenMany', { n: line.woke });
+  r.msg = t('raid.mist.woken');
+  r.msgT = 3;
 }
 
 // ---------- food and hunger ----------
@@ -239,6 +260,7 @@ export function prepareMist(r, plan) {
       r.mist.bossIndex = r.gobs.indexOf(local.gobs.find(g => g.boss));
     }
   }
+  dealFinds(r);
 }
 // What a gathering site gives, and where the site keeps what did not fit in the pack.
 /** @type {[string, string][]} */

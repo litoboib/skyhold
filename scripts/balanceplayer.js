@@ -21,6 +21,8 @@ const party = ([L, star, third, second = 'healer']) => {
     if (el) c.el = el;
     if (sskills) c.sskills = sskills;
     addCls(c);
+    // (Before they could know several, an enhancer or a sabotager was given one.)
+    if (SKILLS[role] && !c.sskills && !c.skill) c.skill = pick(SKILLS[role]);
     ensureInv(c);
     setFloor(c, L - 1);
     c.rs = 60;
@@ -47,6 +49,16 @@ const party = ([L, star, third, second = 'healer']) => {
  * monster is awake.
  */
 const person = () => {
+  // (An older game has no dash, casts, snares, shields or Gather: nothing there to answer.)
+  const none = {
+    dangerZones: () => R.gobs.filter(g => !g.dead && g.windup),
+    steerDash: () => '',
+    wayRound: (u, x, y) => ({ x, y }),
+    shielded: () => false,
+    gathering: () => true,
+    raidForget: () => {},
+  };
+  for (const k in none) if (!(k in globalThis)) globalThis[k] = none[k];
   globalThis.balancePerson = (looks, calm) => {
     const LATE = 0.45, // seconds before a person has seen a warning and moved their thumb
       share = (u, k) => u[k] / (k === 'hp' ? u.max : u.mmax),
@@ -150,7 +162,7 @@ const person = () => {
       if (looks && (circles(u) || R.t < leaving)) return void skills(u, foes);
       if (looks) {
         casts(u, foes);
-        tricks(u, foes);
+        if (globalThis.balanceOff !== 'tricks') tricks(u, foes);
       }
       skills(u, foes);
       if (!u.order && !R.dest) raidHitNearest(u);
