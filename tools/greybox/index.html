@@ -614,16 +614,17 @@
         stallSpots = STALLS.map(() => []),
         stallStandIns = STALLS.map(() => []),
         // x, z and the turn of the counter towards its customers, in degrees.
-        // The fruit and herb row bends round the north approach and leaves the
-        // foot of the Church Stair open. The longer
-        // cloth market splits around a little court on the way to the bank.
+        // A produce crescent stops short of the Church Stair. Two short runs
+        // of stalls turn the corner south of River Gate street, leaving a side
+        // entrance from the fountain between them and the cloth merchants.
         market = [
           [5.6, -11.3, 9], [13.5, -10.1, -36],
           [15.3, -7.6, -56], [16.1, -4.85, -78],
           [8.1, -3.5, 100], [7.85, -6.55, 72],
-          [9.15, 3.2, 100], [9.7, 6.28, 105], [10.5, 9.12, 105],
-          [15.65, 2.95, -84], [15.1, 6.12, -76], [14.25, 8.95, -69],
-          [7.95, 13.35, -153], [5.11, 14.15, -175],
+          [8.05, 2.68, 138], [10.24, 4.42, 119],
+          [5.95, 7.72, 14],
+          [15.46, 2.85, -100], [15.13, 6.04, -76], [13.92, 8.81, -58],
+          [8.56, 13.28, -148], [8.87, 8.12, -31],
         ].concat(DRESS.stalls); // (and those along River Gate street)
       for (const [kind, [x, z, angle]] of market.entries()) {
         const turn = (angle * Math.PI) / 180,
@@ -752,7 +753,13 @@
             deg += 1;
             continue;
           }
-          got.houses.forEach(h => build(h, far));
+          // On the two outer rows, the river and mill yards below replace
+          // stretches of the wall circuit. Keep the neighbours on either side.
+          for (const h of got.houses) {
+            const b = (bearing(h) + 360) % 360;
+            if (far && r < 57 && ((b > 90 && b < 138) || (b > 180 && b < 226))) continue;
+            build(h, far);
+          }
           deg += got.span;
           i += got.houses.length;
           run++;
@@ -878,6 +885,40 @@
         deg => (deg > 20 && deg < 70) || inCollege(deg) || inGuild(deg) || inQuarter(deg, 15),
         true,
       );
+      // Two winding routes through the lower town break up the rows by the wall.
+      // [front x, front z, facing in degrees, houses left to right]
+      const yards = [
+        // The orchard is tucked between the terrace and the lane by the wall.
+        [22.45,-47.2,8,[['A',3.8],['A',3.75],['A',3.87]]],
+        [27.1,-41.7,-67,[['A',4.03],['B',3.48]]],
+        [40.4,-29.7,-56,[['B',3.6],['A',4.11]]],
+
+        // A garden enclosed on three sides behind the Guild.
+        [-48.3,-19.3,84,[['A',3.95],['A',3.85]]],
+        [-43.2,-24.3,27,[['A',3.95],['A',3.93]]],
+        [-38.5,-29.4,36,[['A',3.84],['A',3.92]]],
+        // River Gate. Two short shop fronts turn into a long delivery lane.
+        [44.4, 4.4, -86, [['A', 4.26], ['A', 3.84]]],
+        [51.7, 5.8, -98, [['A', 3.8], ['B', 3.15]]],
+        [44.7, 10.65, -9, [['A', 3.87], ['A', 3.97]]],
+        [50.35, 14.9, -111, [['B', 3.66], ['A', 4.2]]],
+        [45.15, 17.35, 58, [['A', 4.15], ['A', 3.9], ['A', 4.32]]],
+        [44.85, 23.7, -127, [['A', 3.68], ['B', 3.62]]],
+        [35.42, 26.1, -128, [['A', 4.15]]],
+        [38.97, 33.08, -64, [['A', 4.18], ['A', 3.97], ['A', 3.75]]],
+        [32.46, 35.1, -68, [['A', 4.1], ['A', 3.95]]],
+        // The millers' yard. Small cottages look into a green on the bend.
+        [-5.25, 44.6, 172, [['A', 4.05], ['A', 4.4]]],
+        [-9.65, 49.8, 86, [['A', 3.66], ['A', 3.88]]],
+        [-4.85, 51.55, 164, [['B', 3.38]]],
+        [-16.38, 42.06, 131, [['A', 4.1], ['A', 3.88]]],
+        [-18.1, 49.09, 168, [['A', 3.95], ['B', 3.4]]],
+        [-24.4, 44.55, 119, [['A', 4.1], ['A', 3.87], ['A', 4.36]]],
+        [-26.65, 36.5, 149, [['B', 3.3]]],
+        [-32.3, 39.94, 81, [['A', 3.76], ['A', 4.08]]],
+      ];
+      for (const [x, z, front, row] of yards)
+        terrace(x, z, (front * Math.PI) / 180, row).forEach(h => build(h, true));
       modelRow(
         L.ring + 20,
         4,
@@ -1172,12 +1213,15 @@
       }
       // Four lamps on the fountain's step, so the Watcher is lit at night.
       for (const deg of [45, 135, 225, 315]) lamp(...at(deg, 4.75));
-      // Lamps around the square's edge, two at each street mouth.
-      for (const st of L.streets)
-        for (const side of [-1, 1]) {
-          const [x, z] = at(st.deg + side * (st.deg ? 7 : 13), L.square - 1.2);
-          lamp(x, z);
-        }
+      // Keep the formal pairs beside the two flights of steps. Down in
+      // the market, light the turns of the counters, benches and cart bays.
+      for (const [bearing, r] of [
+        [-13, 18.8], [13, 18.8], [35, 18.8], [49, 18.8],
+        [80, 18], [95, 18.8], [132, 16.6], [147, 18.8],
+        [173, 18.8], [190, 16.3], [220, 18.65], [237, 16.85],
+        [265, 18.8], [284, 16.3],
+      ])
+        lamp(...at(bearing, r));
       // The street lamps (js/stonebridgedress.js).
       for (const [x, z] of DRESS.lamps) lamp(x, z);
       // ---------- trees and street props (the owner's Tripo models) ----------
@@ -1198,29 +1242,35 @@
       const prop = (kind, x, z, turn = 0, size, y = 0) =>
         PROPS[kind].spots.push([x, z, turn, size, y]);
 
-      // Trees in round planters, and benches facing the fountain, on the quiet west side.
-      for (const [deg, r] of [[204, 14.9], [241, 14.9], [298, 15.3], [332, 14.1]]) {
-        const [x, z] = at(deg, r);
+      // A sheltered meeting place on the west side and a pair of trees
+      // outside the Tavern. The younger tree leaves the notice board in view.
+      for (const [x, z, turn, height] of [
+        [-6.55, 13.18, 0.46, 4.55], [-13.66, 6.91, 2.84, 6.08],
+        [-13.05, -7.74, 4.12, 5.74], [-8.74, -9.74, 1.55, 4.15],
+      ]) {
         cyl(1.3, 0.55, x, z, 0x8b867c, 0, 16);
         PROPS.treeSquare.standIns.push(cyl(0.25, 2.6, x, z, 0x5e5246, 0.55, 8));
-        const crown = new THREE.Mesh(new THREE.SphereGeometry(2, 12, 9), mat(0x6f7a62));
-        crown.position.set(x, 4.4, z);
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(height * 0.36, 12, 9), mat(0x6f7a62));
+        crown.position.set(x, height * 0.8, z);
         crown.castShadow = true;
         scene.add(crown);
         PROPS.treeSquare.standIns.push(crown);
-        prop('treeSquare', x, z, deg, undefined, 0.45);
+        prop('treeSquare', x, z, turn, height, 0.45);
       }
-      // (two share the shade of the western tree, one is by the Tavern's; two are by the water)
-      for (const [deg, r, lean] of [[234, 11.4, 0.2], [250, 11.2, -0.25], [305, 12.4, 0.3], [9, 8.6, -0.1], [187, 8.2, 0.12]]) {
-        const [x, z] = at(deg, r);
-        PROPS.bench.standIns.push(box(1.8, 0.45, 0.55, x, z, 0x7a7266, 0, facing(deg) + lean));
-        prop('bench', x, z, inward(deg) + lean);
+      // Neighbours can sit across from each other under the elm. The
+      // remaining benches look out over the approach to the fountain.
+      for (const [x, z, turn] of [
+        [-11.03, 7.01, -2.87], [-9.85, 3.82, -0.32], [-9.9, -6.2, 0.45],
+        [-1.95, -6.91, 0.4], [-1.36, 8.13, 2.88],
+      ]) {
+        PROPS.bench.standIns.push(box(1.8, 0.45, 0.55, x, z, 0x7a7266, 0, turn));
+        prop('bench', x, z, turn);
       }
       // Tall narrow cypresses where the houses leave a yard, in twos and threes or one alone, and
       // dead trees outside the three town gates. Each [x, z, turn, height].
       for (const [x, z, turn, tall] of [
         [41.4, -20.5, 0.9, 7.3], [43, -18, 1.8, 6.7], // by the Church Stair
-        [49.4, 3.5, 0.8, 7.3], // on the way to the River Gate
+        [43.7, -3.2, 0.8, 7.3], // on the way to the River Gate
         [-39, 29.5, 4.6, 7.2], // behind the houses south of the West Gate street
         [-33.9, 11.5, 0.6, 6.6], // the forge yard
         [15.2, -20.8, 4.7, 7], [-2.5, -34, 4.1, 7.1], // the terrace
@@ -1968,7 +2018,7 @@
         for (const [x, z, H, turn] of lampSpots) {
           const k = H / size;
           mx.compose(
-            new THREE.Vector3(x, 0, z),
+            new THREE.Vector3(x, heightAt(x, z), z),
             q.setFromAxisAngle(up, turn),
             new THREE.Vector3(k, k, k),
           );
@@ -1981,7 +2031,7 @@
               lampSpots.map(([x, z, H, turn]) => {
                 const k = H / size;
                 mx.compose(
-                  new THREE.Vector3(x, 0, z),
+                  new THREE.Vector3(x, heightAt(x, z), z),
                   q.setFromAxisAngle(up, turn),
                   new THREE.Vector3(k, k, k),
                 );

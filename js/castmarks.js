@@ -3,7 +3,7 @@
 // is casting, the stars round a dazed one, the marks over goblins a chant works on, and the powder
 // goblin's keg and its sparks. Only to be seen: nothing here changes a fight.
 import { R } from './raid.js';
-import { RAID } from './dungeons.js';
+import { BREAK, RAID } from './dungeons.js';
 import { kindOf } from './combat.js';
 import { fxOn } from './fx.js';
 
@@ -22,6 +22,38 @@ export function crowded() {
 }
 /** Whether monster g has a sign to answer: its mark goes over everything else. @param {any} g */
 export const urgent = g => !!(g.cast || g.fuse || g.aim);
+// One warning over the gate for the nearest breach. Several monsters can attack
+// together, each with its own timer. Never add their progress to one another's.
+/** @param {Ctx} x @param {(px:number, h:number, py:number)=>{x:number,y:number,ok?:boolean}} project */
+export function gateWarning(x, project) {
+  if (R.mode !== 'defense' || R.over) return;
+  let time = 0;
+  for (const g of R.gobs) if (!g.dead && !g.aggro && g.gateT > time) time = g.gateT;
+  if (!time) return;
+  const gate = R.map.gate,
+    p = project(gate.x, 2.8, gate.y - gate.clearance);
+  if (p.ok === false) return;
+  const w = 48,
+    q = Math.min(1, time / BREAK.atGate),
+    left = Math.round(p.x) - 16,
+    y = Math.round(p.y) - 3;
+  x.save();
+  x.fillStyle = '#160e0b';
+  x.fillRect(left - 17, y - 4, w + 20, 14);
+  x.fillStyle = '#553328';
+  x.fillRect(left, y, w, 6);
+  x.fillStyle = q >= 2 / 3 ? '#ff5236' : '#ffb32c';
+  x.fillRect(left, y, w * q, 6);
+  // A little gatehouse beside the bar distinguishes this from health or a spell.
+  x.fillStyle = '#ffde92';
+  x.fillRect(left - 15, y + 1, 11, 7);
+  for (let i = 0; i < 3; i++) x.fillRect(left - 15 + i * 4, y - 2, 3, 3);
+  x.fillStyle = '#160e0b';
+  x.fillRect(left - 11, y + 4, 3, 4);
+  for (let i = 1; i < BREAK.atGate; i++) x.fillRect(left + (w * i) / BREAK.atGate, y, 1, 6);
+  x.restore();
+}
+
 /** The boss's health, wider than the others' and framed in gold.
  * @param {Ctx} x @param {any} g @param {{x: number, y: number}} p */
 export function bossBar(x, g, p, size = 1) {

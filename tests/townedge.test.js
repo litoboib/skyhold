@@ -36,13 +36,45 @@ module.exports = {
         for (let i = 0; i < 3; i++) document.querySelector('.sqLens button:last-child').click();
         const east = go(88, [0, 1]);
         document.querySelector('.sqLens button:nth-child(3)').click();
-        return { ground, east, south: go(180, [0, 1]) };
+        const gates = SQ.scene
+          .getObjectByName('ramparts')
+          .children.filter(o => o.name === 'castle-gate');
+        const closed = SB.streets.every(({ deg }) => {
+          const [x, z] = at(deg, ground);
+          return gates.some(o => Math.hypot(o.position.x - x, o.position.z - z) < 0.5);
+        });
+        return { ground, east, south: go(180, [0, 1]), closed, gates: gates.length };
       });
+      ok(out.closed && out.gates === 7, 'a gate at the end of each main street');
       for (const r of [out.east, out.south])
         ok(r < out.ground - 0.9 && r > out.ground - 1.5, 'at the edge: ' + JSON.stringify(out));
       await page.waitForFunction(() => SQ.host.classList.contains('mistEdge'));
+      await page.waitForSelector('#tpan [data-tv="place-wild"]');
+      ok((await page.textContent('#tpan')).includes('South Gate'), 'identifies the barred gate');
+      const backdrop = await page.evaluate(() => {
+        const veil = SQ.scene.getObjectByName('District mist'),
+          bank = SQ.scene.getObjectByName('Drifting mist');
+        const anim = SET.anim;
+        SET.anim = false;
+        const before = bank.material.map.offset.x;
+        animateSquare(0.2);
+        SET.anim = anim;
+        return [veil.visible, bank.visible, before === bank.material.map.offset.x];
+      });
+      eq(
+        backdrop,
+        [true, true, true],
+        'both layers visible, drifting mist pauses with animations off',
+      );
       // The camera follows your champion, so it looks no further out than they can stand.
       await page.waitForFunction(() => Math.hypot(SQ.look.x - SQ.x, SQ.look.z - SQ.z) < 0.1);
+      // The notice starts a normal on-foot route. No teleport or automatic departure.
+      const guild = await page.evaluate(() => {
+        const start = [SQ.x, SQ.z];
+        document.querySelector('#tpan [data-tv="place-wild"]').click();
+        return [TW.sel?.q?.key, SQ.path.length > 0, SQ.x === start[0] && SQ.z === start[1]];
+      });
+      eq(guild, ['wild', true, true], 'walking to the Guild');
       // A tap on The Inn from there: they walk to its front door, the furthest in town, and in.
       const inn = await page.evaluate(() => {
         const p = SBP.list.find(p => p.q && p.q.key === 'chamber');
@@ -55,6 +87,12 @@ module.exports = {
       // Back in the square the mist is gone.
       await page.evaluate(() => sqStand(0, 11));
       await page.waitForFunction(() => !SQ.host.classList.contains('mistEdge'));
+      eq(await page.locator('#tpan [data-tv="place-wild"]').count(), 0, 'no notice in the square');
+      await page.waitForFunction(
+        () =>
+          !SQ.scene.getObjectByName('District mist').visible &&
+          !SQ.scene.getObjectByName('Drifting mist').visible,
+      );
       noErrors(page);
     }),
 

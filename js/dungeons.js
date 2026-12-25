@@ -278,10 +278,7 @@ export const BREAK = {
   wave: 6, // monsters per wave
   waveGap: 14, // seconds between waves (the next one comes early once the field is clear)
   march: 0.6, // marching speed, as a share of the monster's normal speed
-  // The longest a monster can be at the gate without getting in (seconds). It gets in on reaching a
-  // spot that slides along the gate, normally within 4 seconds. On a slow phone the spot can move
-  // on by more than a monster's reach each step: some never quite got there, and the battle went on
-  // for ever.
+  // Seconds an invader must spend attacking the closed gate without interruption.
   atGate: 6,
   residents: 0.5, // share of residents killed if every invader gets through
   hits: 6, // attacks on buildings if every invader gets through
