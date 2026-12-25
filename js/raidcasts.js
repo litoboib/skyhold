@@ -4,7 +4,6 @@
 // Bash, and the goblins with a trick of their own (`trick` in js/monsters.js). Numbers: RAID.circle,
 // bash, chant and fuse in js/dungeons.js.
 import { RAID } from './dungeons.js';
-import { SUPPORT } from './skills.js';
 import { rand } from './core.js';
 import { SET, saveSet } from './settings.js';
 import { t } from './text.js';
@@ -12,9 +11,6 @@ import { emit } from './hooks.js';
 import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
 import {
-  armorOf,
-  dangerZones,
-  raidBuffMul,
   raidHurtGob,
   raidHurtUnit,
   raidMoveTo,
@@ -23,7 +19,8 @@ import {
   wider,
 } from './raidfight.js';
 import { ownTrick } from './goblintricks.js';
-import { feeble } from './classskills.js';
+import { daze } from './classskills.js';
+import { angle, dangerSpots, monsterBlow, onMap, skillBlow, slowed, spotOn } from './fightkit.js';
 import { dClear, delveShown, dWalk } from './delve.js';
 import { silenced } from './supportskills.js';
 
@@ -78,12 +75,12 @@ export function castsStep(fighting) {
 // Whoever the player does not lead sees a circle a little late, differently late each time, then
 // steps out and waits there until the blow has landed. Returns true while that is all they do.
 export function stepOut(u, dt) {
-  const zones = dangerZones().map(g => g.windup);
+  const zones = dangerSpots();
   if (!zones.length || byHand(u) || u.order?.k === 'move') {
     u.wary = u.out = null;
     return false;
   }
-  const z = zones.find(z => rdist(u, z) < z.radius);
+  const z = spotOn(u, zones);
   if (!z) return !!u.out && zones.includes(u.out);
   // (An archer's line is a row of circles, seen once: js/goblintricks.js.)
   const C = RAID.circle,
@@ -100,20 +97,11 @@ export function stepOut(u, dt) {
 }
 // The nearest spot just outside circle z that is in no other circle and can be walked to.
 function wayOut(u, z, zones) {
-  const a = rdist(u, z) > 1 ? Math.atan2(u.y - z.y, u.x - z.x) : u.face + Math.PI,
+  const a = rdist(u, z) > 1 ? angle(z, u) : u.face + Math.PI,
     far = z.radius + 6;
   for (const turn of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) {
     const p = { x: z.x + Math.cos(a + turn) * far, y: z.y + Math.sin(a + turn) * far };
-    if (
-      p.x > 18 &&
-      p.x < R.map.w - 18 &&
-      p.y > 18 &&
-      p.y < R.map.h - 18 &&
-      dWalk(p.x, p.y, true) &&
-      dClear(u, p) &&
-      !zones.some(o => rdist(p, o) < o.radius)
-    )
-      return p;
+    if (onMap(p) && dWalk(p.x, p.y, true) && dClear(u, p) && !spotOn(p, zones)) return p;
   }
   return null;
 }
@@ -151,15 +139,11 @@ export function raidBash(u, force) {
   u.mp -= B.mp;
   u.kcd = B.cd;
   u.calm = 0;
-  u.face = Math.atan2(g.y - u.y, g.x - u.x);
+  u.face = angle(u, g);
   emit('fx', 'lunge', u, g);
   breakCast(g);
-  if (!g.boss) {
-    g.daze = B.daze;
-    // (A captain loses the heavy blow it was winding up. A lit fuse burns on.)
-    if (!g.fuse) g.windup = null;
-  }
-  raidHurtGob(g, Math.max(1, u.atk * B.pow * raidBuffMul() * RAID.heroDmg - armorOf(g)), u, 'crit');
+  daze(g, B.daze);
+  skillBlow(u, g, B.pow);
   R.fx.push({ k: 'ring', x: g.x, y: g.y, r: 20, t: 0.4, col: '#ffe9a8' });
   u.tag = t('raid.ab.bash');
   u.tagT = 0.8;
@@ -179,8 +163,6 @@ export function bashOnArrival(u, order) {
 }
 
 // ---------- monsters with a trick ----------
-/** How much harder monster g hits while a shaman's chant works on it (or softer, withered). */
-export const chanted = g => (g.fury > 0 ? 1 + RAID.chant.more : 1) * feeble(g);
 /** Monster g's turn when it is dazed, casting or up to its trick; false: it fights as usual. */
 export function trickStep(g, alive, dt) {
   g.fury = Math.max(0, (g.fury || 0) - dt);
@@ -206,7 +188,9 @@ export function trickStep(g, alive, dt) {
     if (R.t < g.chantAt || silenced() || !choir(g).length) return false;
     g.cast = { from: R.t, end: R.t + RAID.chant.time };
     if (!R.auto) emit('sound', 'chant');
-    teach('raid.teach.chant');
+    // (A party without a tank has no Shield Bash to break it with.)
+    const tank = R.units.some(u => !u.dead && u.beh === 'tank');
+    teach(tank ? 'raid.teach.chant' : 'raid.teach.chantKill');
     return true;
   }
   return false;
@@ -217,7 +201,6 @@ const choir = g =>
 function sung(g) {
   g.cast = null;
   g.chantAt = R.t + RAID.chant.every;
-  R.sung = (R.sung || 0) + 1;
   for (const o of choir(g).concat(g)) o.fury = RAID.chant.lasts;
   R.fx.push({ k: 'ring', x: g.x, y: g.y, r: RAID.chant.r, t: 0.6, col: '#ff5a4a' });
   if (!R.auto) emit('sound', 'warn');
@@ -242,8 +225,8 @@ function burn(g, alive, dt, dazed) {
         g,
         alive.filter(u => !(u.hid > 0)),
       );
-    const slow = g.slow > 0 || R.debuff.Slow > 0 ? SUPPORT.Slow : 1;
-    if (g.tgt && rdist(g, g.tgt) > 16) raidMoveTo(g, g.tgt.x, g.tgt.y, g.spd * F.haste * slow, dt);
+    if (g.tgt && rdist(g, g.tgt) > 16)
+      raidMoveTo(g, g.tgt.x, g.tgt.y, g.spd * F.haste * slowed(g), dt);
   }
   return true;
 }
@@ -256,9 +239,8 @@ function burst(g, alive) {
   emit('fx', 'slam', z.x, z.y, z.radius);
   emit('fx', 'burst', z.x, z.y, '#ff9a3c', 22, 150);
   if (!R.auto) emit('sound', 'burst');
-  const weak = g.weak > 0 || R.debuff.Hex > 0 ? SUPPORT.Hex : 1;
   for (const u of [...alive, ...R.clones].filter(hit))
-    raidHurtUnit(u, g.atk * F.blow * weak * chanted(g), g, 'slam');
+    raidHurtUnit(u, monsterBlow(g, F.blow), g, 'slam');
   const own = (g.max / (kindOf(g).hp || 1)) * F.own;
   for (const o of R.gobs.filter(o => o !== g && R.t >= o.spawnAt && hit(o)))
     raidHurtGob(o, own, null, 'crit');
