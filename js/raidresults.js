@@ -11,7 +11,7 @@ import { drop, gradeName, itemIcon, newConsumable, stashAdd } from './inventory.
 import { dayId } from './hold.js';
 import { RUN, S, rand, save } from './core.js';
 import { DUNGEON, RAID } from './dungeons.js';
-import { WORKS } from './buildings.js';
+import { WORKS } from './works.js';
 import { emit } from './hooks.js';
 import { backToWork } from './posts.js';
 import { claimRelic, climbFloor, runResult } from './combat.js';

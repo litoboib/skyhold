@@ -8,7 +8,7 @@ import { byId } from './dom.js';
 import { callEnd, callOut, calling } from './callbox.js';
 import { championFace } from './hero.js';
 import { keyScene } from './keys.js';
-import { JOB } from './buildings.js';
+import { JOB } from './jobtables.js';
 import { ROOMTALK } from './life.js';
 import { SET } from './settings.js';
 import { clash, relV } from './relationships.js';

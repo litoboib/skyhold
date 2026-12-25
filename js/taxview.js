@@ -4,7 +4,7 @@
 // the same question.
 import { t } from './text.js';
 import { on } from './hooks.js';
-import { JOB } from './buildings.js';
+import { JOB } from './jobtables.js';
 import { RUN, S, allC } from './core.js';
 import { clockHeld, worldNow } from './clock.js';
 import { UI, turnShown } from './dom.js';

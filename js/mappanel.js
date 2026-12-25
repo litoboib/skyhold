@@ -3,7 +3,8 @@
 import { t } from './text.js';
 import { ELS, PARTY_MAX, SUMMON } from './champions.js';
 import { MONSTER } from './monsters.js';
-import { BLD, JOB, MEALS } from './buildings.js';
+import { BLD, MEALS } from './buildings.js';
+import { JOB } from './jobtables.js';
 import { ROOMS } from './roomtables.js';
 import { RAID } from './dungeons.js';
 import { RESI, RESN, WX, WXL } from './life.js';

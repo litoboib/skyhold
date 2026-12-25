@@ -1109,7 +1109,9 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     docs/PORTING.md and scripts/layers.js; npm run lint checks it):
   champions.js      Data: roles, stars, classes, elements, names, summoning, skins, legends, hero
   skills.js         Data: role, support, healer and damage skills, mage spells
-  buildings.js      Data: buildings and planned ones, jobs, lodge, Magic Tower
+  works.js          Data: what the buildings do, in numbers
+  buildings.js      Data: buildings and planned ones, the inn's menu, the Magic Tower
+  jobtables.js      Data: the town's jobs and the skills they train
   roomtables.js     Data: the rooms inside the buildings and the furniture to place there
   gear.js           Data: gear kinds, item types, who wields what, quality, grades, slots, runes,
                     consumables

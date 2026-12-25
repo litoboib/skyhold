@@ -143,7 +143,8 @@ Cut on 25 December 2026. Its ceiling is gone.
 - **`mapart.js`** (35): the buildings' pictures.
 - **Stays**: `barHtml`, `hudHtml`, `mapHtml`, `act`, `bindMap`.
 
-Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`.
+Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`, the jobs and their
+skills for `jobtables.js`, and what a building does in numbers for `works.js`.
 
 ### 9. `raiddraw.js` (1023 → 410): done, 25 December 2026
 

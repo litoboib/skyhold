@@ -1,7 +1,7 @@
 // The defenses screen: walls, guards and patrols. Rules live in defenses.js.
 import { PAY } from './economy.js';
 import { t } from './text.js';
-import { WORKS } from './buildings.js';
+import { WORKS } from './works.js';
 import { RESI } from './life.js';
 import { S, afford, allC, have, save } from './core.js';
 import { spend } from './money.js';
