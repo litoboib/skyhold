@@ -189,6 +189,7 @@ Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `s
 The game's systems, which files own each, and how the ten files that were already longer are to be
 cut: `docs/MODULES.md`. `node --no-warnings scripts/balanceprint.js` proves a change to the fight's
 code changed no fight (99 seeded battles compared at every step).
+`node scripts/movecode.js` moves whole functions into a new file and mends every import.
 
 Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
 test file has it: in full (files that judge the picture, its speed or memory), off (files that only
@@ -1161,7 +1162,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     rite); a death in a battle is saved at once, and buried even if the app is closed
   deathnote.js      Rules: a line written down at each death, in two places, and read as the game opens,
                     so the fallen stay dead even when the save was refused or came too late
-  raid.js           Real-time battles: starting them (maps, party, monsters), results and loot
+  raid.js           Real-time battles: the battle in progress, and starting one (party, monsters)
+  raidmap.js        Rules: the ground a battle is fought on, and where the packs stand
+  raiddefense.js    Rules: a dungeon break: the town's ground, the waves, how the defense ends
+  raidresults.js    Rules: how a battle ends: what a win pays, loot, what was used up
   lobbymenu.js      The lobby's menu bar (Champions, Party, Inventory, Recruit): the Party (five
                     cards, three above two, with ⓘ and ⇄) and Recruit screens (Inventory is in invview.js)
   raidscreen.js     The battle screen: map controls (tap, hold), speed buttons and the HUD
@@ -1210,8 +1214,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   groundmarks.js    What a blow leaves on the ground: warnings, cracks, each skill's own mark and what falls on it
   woundmarks.js     What shows on someone: blood, fire, poison and frost, an enhancer's sparks, a self-heal's glow
   hitnumbers.js     Damage numbers that keep clear of each other
-  delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
+  delve.js          Exploring a level: doors, chests, sight, leading the party,
                     Hold and Engage, what the party can see
+  delvemap.js       Rules: building a level of stone halls: rooms, corridors, doors, what stands in them
+  delvewalk.js      Rules: the halls' walkable grid, a clear way between two spots, walking round corners
   follow.js         How the party walks behind its leader between fights: their trail, making way, single file
   delvedraw.js      Drawing an explored level on the flat map: halls, props, darkness and torchlight
   loot.js           Crystals on the ground where a monster fell, until a champion walks by (looks only)

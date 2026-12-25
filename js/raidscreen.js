@@ -37,7 +37,8 @@ import { nextFace, partyBind, partyFresh, partyHud } from './raidparty.js';
 import { miniBind, miniDraw, miniHtml, miniSheet, miniToggle } from './minimap.js';
 import { infoAt, infoBind, infoDraw, infoHtml, infoShow } from './moninfo.js';
 import { SET, saveSet } from './settings.js';
-import { R, R0speed, raidClose, raidFinish } from './raid.js';
+import { R, R0speed, raidClose } from './raid.js';
+import { raidFinish } from './raidresults.js';
 
 // The rules open, refresh and close a battle's screen with signals (js/hooks.js).
 on('raid:open', () => raidOpen());

@@ -1,7 +1,8 @@
 // Drawing an explored level on the flat map: stone halls, props, the leader's mark and the
 // darkness with torchlight. The level's rules are in js/delve.js.
 import { R } from './raid.js';
-import { DCELL, delveSeen } from './delve.js';
+import { delveSeen } from './delve.js';
+import { DCELL } from './delvewalk.js';
 import { DELVE } from './dungeons.js';
 import { raidAlive } from './raidfight.js';
 import { fxDrawDeco } from './fx.js';
