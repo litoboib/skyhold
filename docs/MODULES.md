@@ -6,9 +6,10 @@ split into separate files next." Two things keep it so:
 - **The layers** (`scripts/layers.js`, `docs/PORTING.md`): data, rules, showing. `npm run lint` stops a
   rules or data file that touches the page, sound or 3D.
 - **The sizes** (`scripts/sizes.js`, new): `npm run lint` stops any file of `js/` over **600 lines**
-  that is not a table (its imports are not counted: a file that gives part of itself away gains one). The ten that were already longer are listed there with the length they had,
-  their ceiling. A ceiling only goes down: when a file shrinks, lint asks for its number to be
-  lowered; at 600 its line goes. This paper says how each of the ten is to be cut.
+  that is not a table. Its imports are not counted: a file that gives part of itself away gains a line
+  for it. The ten that were already longer are listed there with the length they had, their ceiling.
+  A ceiling only goes down: when a file shrinks, lint asks for its number to be lowered; at 600 its
+  line goes. This paper says how each of the ten is to be cut.
 
 Not guarded: `tests/` and `scripts/` (a test file may be long), and `js/assets3d.js` (packed art).
 
@@ -55,11 +56,12 @@ For every cut, in this order:
 6. One file's cut is one commit. A module cannot assign another module's `let`: `R` is set only in
    `raid.js`, so `raidForget` and `raidClose` stay there.
 
-Five of the ten (3, 4, 7, 8, 9) were cut by other helpers the same night, each on its own branch: their
-sections say what is coming. 1 and 2 are done. Still to cut: 5 and 6 (3D), and 10, which opens a long
-function.
+Where the ten stand (25 December 2026): **done and joined** 1, 2, 3, 4, 9. **Cut on a branch, not
+joined yet** 7 and 8 (`claude/town-plan`). **Still to cut** 5 and 6 (3D), and 10, which opens a long
+function. Four files still have a ceiling: `raidfight.js` 937, `square3dplaces.js` 874, `delve3d.js`
+867, `delve3dframe.js` 723.
 
-## The ten files (line numbers as of 1340f36; `raid.js` and `map.js` have since grown by 1 and 3)
+## The ten files (in brackets: whole lines when the rule came; the guard counts without imports)
 
 ### 1. `delve.js` (720): done (code moved only; the 99 fights identical)
 
@@ -105,7 +107,7 @@ Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dg
   (`t3Ensure`, `t3Create`, `t3Verify`, `t3Safe`, `t3Why`), the building blocks (`t3Batch`, `t3Clean`).
 - Order: gfx, memory, art (the art loader is the one most others wait on).
 
-### 5. `delve3d.js` (879) → 5 files, all showing
+### 5. `delve3d.js` (885; ceiling 867) → 5 files, all showing
 
 - **`delve3dhalls.js`** (about 170): `d3Halls`. **`delve3dtown.js`** (about 160): `d3GroundTex`, `d3Town`.
   **`delve3dfield.js`** (about 125): `d3Field`. **`delve3dprops.js`** (about 140): `d3Props`, `d3Flame`.
@@ -113,7 +115,7 @@ Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dg
   `d3Build` (which calls the four), the decal, `d3Dispose`.
 - Order: props, field, town, halls. Each is one function `d3Build` calls.
 
-### 6. `delve3dframe.js` (751) → 3 files, all showing
+### 6. `delve3dframe.js` (760; ceiling 723) → 3 files, all showing
 
 - **`delve3doverlay.js`** (about 240): what is drawn flat over the 3D picture: `d3Decal`, `d3Marks`,
   `urgentMarks`, `d3Overlay`.
@@ -128,10 +130,11 @@ how `buildings.js` gave its rooms to **`roomtables.js`**, and five further cuts 
 more than a move: `docs/proposals/MODULES_TOWN.md` on that branch. (There the old files pass some names
 on; the other cuts do not. One way for all is step 2 above: no passing on. Worth settling at the join.)
 
-### 8. `map.js` (608): cut already, on `claude/town-plan` (code moved only; not joined yet)
+### 8. `map.js` (614): under the limit now; its cut is on `claude/town-plan` (not joined yet)
 
 Into `map.js` (262), **`mappanel.js`**, **`mapmist.js`** and **`mapart.js`** (the same page says what is
-in each). Until that cut is joined, the Mist's `packing` and `mistGo` stand in `guildgo.js`.
+in each). The Mist's `packing` and `mistGo` already stand in `guildgo.js`, which left `map.js` at 563
+counted lines: no ceiling any more, but close to the limit until that cut is joined.
 
 ### 9. `raiddraw.js` (1023 → 410): done, 25 December 2026
 
@@ -146,9 +149,9 @@ Cut by moving code only:
   gate, ruined houses, pillars, town hall, fires, freed plazas) as `drawScenery(x, view)`, and the
   fallen, monsters, shadows and champions as four functions (step 3 above).
 
-### 10. `raidfight.js` (978) → 5 files, all rules. The last, and the one to take most care with
+### 10. `raidfight.js` (978; ceiling 937) → 5 files, all rules. The last, and the one to take most care with
 
-`raidStep` alone is 517 lines (461 to 978). Every other fight file calls into this one.
+`raidStep` alone is 517 lines (465 to 981). Every other fight file calls into this one.
 
 - **`raidhits.js`** (about 300): who is hurt and by how much: `raidHurtGob`, `raidAfflict`,
   `raidAilMul`, `raidHurtUnit`, `raidFall`, `raidBuffMul`, `armorOf`, `raidShotLands`, `raidStrike`.
@@ -169,5 +172,6 @@ lead, goal, away, fighting }`. Nothing in it is written by a turn.
 
 ## Close to the limit, to watch
 
-`delve3dfig.js` 595, `classskillsfx.js` 590, `beast3d.js` 580, `inside3dpieces.js` 565, `raidscreen.js` 552. In `raidscreen.js`, `raidOpen` is 277 lines: the wheel's finger handlers can go to a
+Counted without imports: `classskillsfx.js` 588, `delve3dfig.js` 579, `beast3d.js` 575, `map.js` 563,
+`inside3dpieces.js` 560, `raidscreen.js` 508. In `raidscreen.js`, `raidOpen` is 277 lines: the wheel's finger handlers can go to a
 `raidwheel.js` (`wheelBind(wheel)`), and `mistHud`, `contractHud`, `packHud` to a `raidhudmist.js`.
