@@ -285,6 +285,8 @@ function d3FlowStep(u, flow, dt) {
   // (the streaks' picture is shared, so it follows the battle's clock, not each figure)
   d.rise.material.map.offset.y = -((R.t * FLOW.climb) % 1);
 }
+// The necromancer's dead have a green light in them: friends, not more goblins.
+const RISEN = [0.03, 0.17, 0.05];
 // A figure off the screen does not move its limbs: the time that goes by is kept, and made up for
 // here in one go, before it is seen again or does something else.
 function d3Catch(f) {
@@ -402,7 +404,7 @@ function d3Pose(o, f, dt, gdt) {
   // A short warm flash when struck, not a white-out; a cold blue cast while chilled.
   const k = hitFlash(o),
     c = chillOf(o),
-    [gr, gg, gb] = (f.mon && trickGlow(o)) || [0, 0, 0];
+    [gr, gg, gb] = (f.mon && trickGlow(o)) || (o.minion ? RISEN : [0, 0, 0]);
   f.mats.forEach(
     m =>
       m.emissive &&
@@ -538,7 +540,10 @@ export function d3Figures(dt, gdt) {
     f.g.visible = d3OnScreen(f);
     const fade = u.hid > 0 ? 0.35 : hv && R.pv && !(rdist(u, R.pv.u) < hv.r) ? 0.45 : 1;
     f.mats.forEach(m => {
+      // (Solid and see-through are drawn by different programs: told of the change, it takes the other.)
+      if (m.transparent !== fade < 1) m.needsUpdate = true;
       m.transparent = fade < 1;
+      m.forceSinglePass = true; // (else a two-sided one is set up anew twice in every picture)
       m.opacity = fade;
     });
   });
@@ -548,7 +553,9 @@ export function d3Figures(dt, gdt) {
     if (g.breach) return;
     const show = R.t >= g.spawnAt && d3Vis(g);
     let f = view.figs.get(g);
-    if (!f && !show) return;
+    // (A level's boss is made as the battle opens: nobody else wears a crown, and its shader would
+    // else be built as they first come into view.)
+    if (!f && !show && !(g.boss && !view.warm && !R.mist)) return;
     if (!f) view.figs.set(g, (f = d3MakeFig(g, true)));
     seen.add(g);
     if (show) d3Pose(g, f, dt, gdt);
@@ -568,7 +575,7 @@ export function d3Figures(dt, gdt) {
       f.mats.forEach(m => {
         m.transparent = true;
         m.opacity = 0.55;
-        m.color = new THREE.Color(k.minion ? 0x6a8a68 : 0x5a4a8a);
+        m.color = new THREE.Color(k.minion ? 0xa8d49c : 0x5a4a8a);
       });
       f.ring.color.set(k.minion ? '#9dff9a' : '#b69cff');
       view.figs.set(k, f);

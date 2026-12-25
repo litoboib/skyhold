@@ -30,6 +30,7 @@ module.exports = {
     'biglandplaces.js',
     'biglandway.js',
     'burial.js',
+    'classpick.js',
     'classskills.js',
     'clock.js',
     'combat.js',

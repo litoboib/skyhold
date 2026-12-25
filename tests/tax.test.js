@@ -290,6 +290,85 @@ module.exports = {
         'paid for, and free',
       );
     }),
+  'one tap pays for everyone, for the sum it names, and a town one crystal short cannot': () =>
+    withPage(phone, async page => {
+      await setup(page, [100, 0, 1000, 400, 1000], 20);
+      const saved = () =>
+        page.evaluate(() => {
+          const s = JSON.parse(localStorage.getItem('skyhold'));
+          return s.manaCrystals;
+        });
+      // (900, 1000 and 600 are missing.)
+      await page.evaluate(() => {
+        S.manaCrystals = 2499;
+        save();
+      });
+      await page.clock.runFor(1500);
+      await open(page);
+      ok(await page.isDisabled('#taxdlg [data-tax=all]'), 'a crystal short');
+      await page.evaluate(() => {
+        S.manaCrystals = 2600;
+        byId('taxdlg').close();
+      });
+      await page.clock.runFor(1500);
+      await open(page);
+      eq(
+        await page.textContent('#taxdlg [data-tax=all]'),
+        await page.evaluate(() => t('tax.helpAll', { n: 2500 })),
+        'the sum on the button',
+      );
+      await page.clock.runFor(1500); // (a tap as the question appears is not an answer)
+      await page.tap('#taxdlg [data-tax=all]');
+      // (Their own 500 come to the town as at any payday: half of it is the portal's.)
+      eq([await isOpen(page), await saved()], [false, 350], 'paid once, and saved');
+      // A day later the bill has come: nobody is in jail, and nothing more is asked of the town.
+      await page.evaluate(() => {
+        for (const c of allC()) c.tax.at -= 21 * 36e5;
+        taxHour(worldNow());
+      });
+      await page.clock.runFor(1500);
+      eq(
+        await page.evaluate(() => [
+          prisoners().length,
+          allC().filter(c => debt(c)).length,
+          townMoney(),
+        ]),
+        [0, 0, 1350], // (the other two have paid their own: half of 2000)
+        'jail, debts and the town’s money',
+      );
+    }),
+  'told to earn it, the player is taken to a place with work: a farm, else the walls, else the kitchen':
+    () =>
+      withPage(phone, async page => {
+        await setup(page, [950, 1000, 1000, 1000, 1000], 20);
+        const where = async place => {
+          await page.evaluate(place => {
+            const c = S.champs[0],
+              others = S.bench.concat(S.champs.slice(1)).map(c => c.name);
+            delete c.tax.told;
+            S.plots = S.plots.map(() => null);
+            if (place === 'work') S.plots[2] = { k: 'farm', l: 1, hp: 100, w: [] };
+            S.def.guards =
+              place === 'work' || place === 'def'
+                ? []
+                : Array.from({ length: gSlots() }, (_, i) => ({ n: others[i], pat: false }));
+            S.lodge.chefs = S.lodge.chefs.map((_, i) =>
+              place === 'town' ? others[gSlots() + i] : null,
+            );
+            UI.tab = 'units';
+            draw();
+          }, place);
+          await page.clock.runFor(1500);
+          await open(page);
+          await page.clock.runFor(1500); // (a tap as the question appears is not an answer)
+          await page.tap('#taxdlg [data-tax=leave]');
+          return page.evaluate(() => [UI.tab, UI.tab === 'work' ? UI.wk : null]);
+        };
+        eq(await where('work'), ['work', 2], 'a farm with a place free');
+        eq(await where('def'), ['def', null], 'no farm: the guards');
+        eq(await where('lodge'), ['lodge', null], 'enough guards: the kitchen');
+        eq(await where('town'), ['town', null], 'no work anywhere: the town');
+      }),
   'the month in jail ends without a question, and their page and the journal tell of the debt':
     () =>
       phones(async page => {

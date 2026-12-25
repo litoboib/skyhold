@@ -231,7 +231,7 @@ export function d3Build(battle = R) {
   D3.decal = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({
-      map: d3DecalTex(DECAL.sizes[0]),
+      map: d3DecalTex(DECAL.sizes[0], DECAL.sizes[0]),
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
@@ -246,13 +246,22 @@ export function d3Build(battle = R) {
 }
 // The floor canvas covers DECAL.across level units round where the camera looks, at
 // DECAL.across / 1024 units to a pixel. Sending a canvas to the graphics chip is one of the
-// slowest things a frame can do, so each frame uses the smallest of these sizes that holds what
-// is drawn on the floor (mostly a ring or two), and none at all when nothing is.
-export const DECAL = { across: 1100, sizes: [128, 256, 512, 1024] };
-/** The floor canvas of this size, made when first needed. @param {number} size */
-export function d3DecalTex(size) {
+// slowest things a frame can do, so each frame's is as wide and as high as the smallest of these
+// sizes that hold what is drawn on the floor in view (mostly a ring or two); none when nothing is.
+export const DECAL = { across: 1100, sizes: [128, 192, 256, 384, 512, 1024], kept: 12 };
+/** The floor canvas w wide and h high, made when first needed. @param {number} w @param {number} h */
+export function d3DecalTex(w, h) {
   have(D3);
-  return (D3.decals[size] ||= t3DrawnTex(size, size, () => {}));
+  const all = D3.decals,
+    k = w + 'x' + h;
+  if (all[k]) return all[k];
+  // (No more than DECAL.kept of them stay: the first made goes.)
+  const old = Object.keys(all);
+  if (old.length >= DECAL.kept) {
+    all[old[0]].dispose();
+    delete all[old[0]];
+  }
+  return (all[k] = t3DrawnTex(w, h, () => {}));
 }
 export function d3Dispose() {
   if (T3 && T3.ren.domElement.closest('#raid')) T3.ren.domElement.remove();
