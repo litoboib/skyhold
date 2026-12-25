@@ -145,11 +145,19 @@ export function standBack(u, spot, near, nd, foes, away, stay, dt) {
   else if (ready && out > K.slack) u.moving = true;
   if (u.moving) {
     // (Not through the monsters: a step that brings one of them close is not taken.)
-    const k = Math.min(1, K.near / out),
+    const from = { x: u.x, y: u.y },
+      k = Math.min(1, K.near / out),
       q = { x: u.x + (spot.x - u.x) * k, y: u.y + (spot.y - u.y) * k },
       safe = RAID.kiteAt + K.clear;
     if (foes.some(g => rdist(q, g) < safe && rdist(q, g) < rdist(u, g))) u.moving = false;
-    else go(u, spot.x, spot.y, u.spd, dt);
+    else {
+      go(u, spot.x, spot.y, u.spd, dt);
+      // (Nor one that does so on the way round a house: they stay where they were.)
+      if (foes.some(g => rdist(u, g) < safe && rdist(u, g) < rdist(from, g))) {
+        u.moving = false;
+        Object.assign(u, from);
+      }
+    }
   }
   return 'back';
 }
