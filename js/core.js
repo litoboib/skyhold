@@ -43,15 +43,7 @@ export const vpick = a => a[Math.floor(Math.random() * a.length)];
 // see it as UI.busy (js/dom.js). hold: the fight waits until a death is written down
 // (js/deathnote.js). closed: the game goes on in another window (js/onewindow.js). trial: a trial
 // from source is on, and nothing is saved until the page is opened again (js/biglandway.js).
-// picture, owed: a picture is being made, and a save waits for its end (js/mistrecovery.js).
-export const RUN = {
-  busy: false,
-  hold: false,
-  closed: false,
-  trial: false,
-  picture: false,
-  owed: false,
-};
+export const RUN = { busy: false, hold: false, closed: false, trial: false };
 /** The save: everything the player has (its shape: types/save.d.ts). @type {Save} */
 export let S;
 // Replaces the whole save (a new game, or a loaded one).

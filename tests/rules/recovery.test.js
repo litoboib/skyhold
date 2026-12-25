@@ -98,36 +98,6 @@ module.exports = {
       eq(r.peace, [30, 60, 90], 'in peace');
       eq(r.fighting, [0, 2, 4, 6], 'in a fight');
     }),
-  'a save that falls due while a picture is made waits for its end; a death does not': () =>
-    withGame({ seed: 'tripowed' }, async game => {
-      await game.found(3);
-      const r = await game.evaluate(() => {
-        S.res.food = 60;
-        fight(1, {});
-        tripLook();
-        for (const u of R.units) Object.assign(u, { spd: 0, atk: 0 });
-        const g = R.gobs[0];
-        R.gobs = [g];
-        Object.assign(g, { x: 1e5, y: 1e5, hx: 1e5, hy: 1e5, spd: 0, aggro: true });
-        let saves = 0;
-        on('save:prepare', () => void saves++);
-        const out = [];
-        RUN.picture = true;
-        emit('mist:step');
-        out.push(saves, saveOwed(), saveOwed(), RUN.picture);
-        // No picture in the making: at once, as ever.
-        R.t += 5;
-        emit('mist:step');
-        out.push(saves);
-        RUN.picture = true;
-        Object.assign(R.units[0], { dead: true, hp: 0 });
-        buryFallen(R);
-        out.push(saves > 1);
-        saveOwed();
-        return out;
-      });
-      eq(r, [0, true, false, false, 1, true], 'saves');
-    }),
   'structural damage does not become the recovery copy': () =>
     withGame(async game => {
       const failures = await game.evaluate(() => {

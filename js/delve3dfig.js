@@ -501,30 +501,6 @@ function d3Guard(k) {
   f.ring.visible = false;
   return f;
 }
-// A monster's figure takes a while to build, and the first of its kind (its shape, its shaders) far
-// longer: built as it came into sight, it held up the very picture the fight began in. So the
-// nearest of every kind stands ready before a battle's first picture (which then makes the shaders
-// for all of them: js/delve3dframe.js), and the others are built before they can be seen.
-const READY = 400; // so near the party (they see DELVE.sight, 250), one in each picture
-/** The monsters to build now, though nobody sees them yet. @param {any} view @returns {any[]} */
-function soonSeen(view) {
-  const L = R.lead || R.units[0],
-    left = R.gobs.filter(g => !g.dead && !g.breach && !view.figs.has(g));
-  if (!left.length || !L) return [];
-  const far = new Map(left.map(g => [g, rdist(g, L)]));
-  if (view.warm) {
-    const next = left.reduce((a, g) => (far.get(g) < far.get(a) ? g : a));
-    return far.get(next) < READY ? [next] : [];
-  }
-  /** @type {Map<string, any>} */
-  const first = new Map();
-  for (const g of left) {
-    const kind = [g.family, g.k, !!g.boss].join(),
-      was = first.get(kind);
-    if (!was || far.get(g) < far.get(was)) first.set(kind, g);
-  }
-  return [...first.values()];
-}
 export function d3Figures(dt, gdt) {
   have(D3);
   const view = D3;
@@ -565,8 +541,6 @@ export function d3Figures(dt, gdt) {
       m.opacity = fade;
     });
   });
-  const many = view.figs.size;
-  if (!view.warm) for (const g of soonSeen(view)) view.figs.set(g, d3MakeFig(g, true));
   R.gobs.forEach(g => {
     if (g.breach) return;
     const show = R.t >= g.spawnAt && d3Vis(g);
@@ -579,13 +553,6 @@ export function d3Figures(dt, gdt) {
     f.g.visible =
       show && !g.risen && !(g.dead && f.t && f.t.ghost) && d3OnScreen(f, g.boss ? 1.6 : 1);
   });
-  if (view.warm && view.figs.size <= many)
-    for (const g of soonSeen(view)) {
-      const f = d3MakeFig(g, true);
-      f.g.visible = false;
-      view.figs.set(g, f);
-      seen.add(g);
-    }
   // Shadow clones and summoned minions: a dark ghost of a champion.
   R.clones.forEach(k => {
     seen.add(k);

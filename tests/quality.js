@@ -20,7 +20,6 @@ const FULL = [
   'night.test.js', // light at night
   'packs.test.js', // the models themselves
   'pictures.test.js', // the picture, pixel by pixel
-  'ready.test.js', // which shaders the picture needs
   'streetlabels.test.js', // what is drawn over the street
   'view3d.test.js', // the 3D views and the graphics settings
 ];
