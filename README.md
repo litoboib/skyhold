@@ -1279,6 +1279,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   stonebridgeground.js  Its ground: how far the game draws it, heights, stairs and the canal
   stonebridgespots.js   Where each building, lot and the portal stands, and the spot before its door
   stonebridgeblock.js   What blocks walking there: buildings, stakes and what the player has built
+  stonebridgebuilt.js   What the player has built on the lots, and the portal, as boxes for walking (from the save alone)
   stonebridgewalk.js    Walking step by step, and slipping round small things by the stick
   stonebridgeroute.js   Finding a way from one point to another
   stonebridgesolids.js  Where in Stonebridge a champion cannot stand (made by scripts/stonebridgedata.mjs)
