@@ -136,7 +136,7 @@ export function delveStep(dt) {
 function delveSee() {
   const F = R.fog,
     m = R.map,
-    rad = m.rooms ? DELVE.sight : DELVE.sight * 1.3,
+    rad = (m.rooms ? DELVE.sight : DELVE.sight * 1.3) * sightMul(R),
     n = Math.ceil(rad / DCELL);
   if (m.lit) return void (F.vis.fill(1), F.seen.fill(1)); // (the street of js/openingstreet.js)
   F.vis.fill(0);
@@ -169,6 +169,7 @@ export const delveSeen = o => {
 // next wave of a dungeon break). What is not drawn cannot be aimed at or hit.
 export const delveShown = g => !(R.t < g.spawnAt) && (!R.ex || R.auto || delveVis(g));
 import { gatherMist } from './mist.js';
+import { sightMul } from './findlast.js';
 import { byItself } from './tripmind.js';
 import { DCELL, dClear, dPath, dSnap, dWalk } from './delvewalk.js';
 function delveChest(c) {

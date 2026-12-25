@@ -13,7 +13,7 @@ const setOut = async (game, pack = {}) => {
     startDungeon(1, { fed: 7, ...pack });
     tripLeave();
     const on = (name, v) => (globalThis[name] = v);
-    on('KINDS', ['vein', 'box', 'camp', 'pack']);
+    on('KINDS', ['vein', 'box', 'camp', 'pack', 'traveler', 'stone', 'thick']);
     on('ready', () => {
       const r = trip();
       for (const g of r.gobs) Object.assign(g, { aggro: false, hunting: false, returning: false });
@@ -34,6 +34,8 @@ const setOut = async (game, pack = {}) => {
       Object.assign(m, { fatigue: 60, wood: 0, stone: 0, herbs: 0, ore: 0 });
       m.boxes = (m.boxes || []).slice(0, 1);
       m.camp = null;
+      // (Something for the traveler and the standing stone, and nothing left of an earlier find.)
+      Object.assign(m, { crystals: 100, rations: 21, gift: 0, thick: 0, round: null });
       const f = { kind, x: r.lead.x, y: r.lead.y, day: 0, seed };
       if (kind === 'pack') {
         // Four of one camp, whole and at their posts, with the party just out of their sight.
@@ -66,6 +68,8 @@ const setOut = async (game, pack = {}) => {
         after: r.gobs.filter(g => g.aggro && !g.dead).map(g => r.gobs.indexOf(g)),
         asleep: Math.round(m.sleepUntil),
         hunt: Math.round(m.hunt),
+        food: m.rations,
+        lasts: [m.gift, m.thick, m.round?.until].map(x => Math.round(x || 0)),
         step: m.ask?.step ?? null,
         said: m.log[0].text,
       };

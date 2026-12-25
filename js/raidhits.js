@@ -1,6 +1,7 @@
 // Who is hurt in a battle and by how much, part of the game's rules (docs/PORTING.md): a blow on a
 // monster or on a champion, ailments, armour, buffs, whether a shot lands, a champion's own strike, and
 // falling. The step that calls these is js/raidfight.js.
+import { giftMul } from './findlast.js';
 import { itemWeight, loadInfo } from './pack.js';
 import { t } from './text.js';
 import { emit } from './hooks.js';
@@ -206,7 +207,8 @@ export function raidBuffMul() {
   return (
     (B.Fury > 0 ? SUPPORT.Fury : 1) *
     (B.Focus > 0 ? SUPPORT.Focus : 1) *
-    (B.Pierce > 0 ? SUPPORT.Pierce : 1)
+    (B.Pierce > 0 ? SUPPORT.Pierce : 1) *
+    giftMul(R)
   );
 }
 /** What monster g's armor takes off a blow now. */

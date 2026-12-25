@@ -22,6 +22,7 @@ import { backToWork } from './posts.js';
 import { wearParty } from './wear.js';
 import { dispatchHunt } from './mistfoes.js';
 import { huntersAt } from './camping.js';
+import { huntMul } from './findlast.js';
 import { hoursOut, nightAt, note, span } from './mist.js';
 import { R, raidClose, showBattle, withBattle } from './raid.js';
 import { raidStep, raidToast } from './raidfight.js';
@@ -117,8 +118,9 @@ export function tripRun(smooth = false) {
     const dt = Math.min(TRIP.step, m.owed);
     m.owed -= dt;
     raidStep(dt);
-    // Asleep, several steps go by in the time of one, until the moment something wakes them.
-    for (let k = 1; k < TRIP.sleepSpeed && m.sleepUntil && !m.short && !r.over; k++) raidStep(dt);
+    // Asleep, or on a long way round (js/findmore.js), several steps go by in the time of one, until the moment something wakes them.
+    for (let k = 1; k < TRIP.sleepSpeed && (m.sleepUntil || m.round) && !m.short && !r.over; k++)
+      raidStep(dt);
   }
 }
 /** The trip's timer (js/main.js), for while the player is not in the field. */
@@ -140,7 +142,7 @@ export function tripAmbush(/** @type {any} */ r, /** @type {any[]} */ alive) {
     A = TRIP.ambush;
   if (!m.short && r.t >= m.rollAt) {
     m.rollAt += m.hour;
-    const chance = (nightAt(r) ? A.night : A.day) * (m.sleepUntil ? A.asleep : 1);
+    const chance = (nightAt(r) ? A.night : A.day) * (m.sleepUntil ? A.asleep : 1) * huntMul(r);
     // Some time within the hour, with room for the watchtower's warning.
     if (rand() < chance) m.hunt = r.t + 5 + rand() * (m.hour - 10);
   }

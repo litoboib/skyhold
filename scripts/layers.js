@@ -46,6 +46,8 @@ module.exports = {
     'delvewalk.js',
     'farstart.js',
     'finds.js',
+    'findmore.js',
+    'findlast.js',
     'follow.js',
     'manner.js',
     'aggro.js',

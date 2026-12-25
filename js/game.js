@@ -129,6 +129,8 @@ import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
 import * as m_delvemap from './delvemap.js';
 import * as m_delvewalk from './delvewalk.js';
+import * as m_findlast from './findlast.js';
+import * as m_findmore from './findmore.js';
 import * as m_finds from './finds.js';
 import * as m_tripodds from './tripodds.js';
 import * as m_follow from './follow.js';
@@ -384,6 +386,8 @@ for (const m of [
   m_delve,
   m_delvemap,
   m_delvewalk,
+  m_findlast,
+  m_findmore,
   m_finds,
   m_tripodds,
   m_follow,
