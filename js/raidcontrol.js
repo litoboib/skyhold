@@ -19,6 +19,7 @@ import { drawTricks } from './trickmarks.js';
 import { inArea } from './aim.js';
 import { aimMark, taken } from './aimview.js';
 import { heldMark } from './heldbutton.js';
+import { seeThrough } from './seethrough.js';
 import { classMark, underfoot } from './classskillsfx.js';
 import { gatherMark } from './gatherview.js';
 import { laidMarks } from './supportmarks.js';
@@ -234,6 +235,7 @@ export function raidSelHud() {
     wh.innerHTML = `<button class="rwb big" data-rx="hit" aria-label="${t('raid.hitNearest')}" title="${t('raid.hitTip')}"><span>${main ? itemPic(main) : '⚔️'}</span></button>${circles}${drinks || item(inv[pot], pot)}${more ? `<div class="rmore">${more}</div>` : ''}`;
   }
   heldMark(wh);
+  seeThrough(wh);
   // A monster is casting close by: what breaks it stands out, if it is ready.
   const caster = castingNear(u, R.gobs.filter(delveShown), RAID.bash.seek);
   ab.forEach(a => {

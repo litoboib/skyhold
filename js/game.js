@@ -113,6 +113,7 @@ import * as m_restview from './restview.js';
 import * as m_trickmarks from './trickmarks.js';
 import * as m_aimview from './aimview.js';
 import * as m_heldbutton from './heldbutton.js';
+import * as m_seethrough from './seethrough.js';
 import * as m_gatherview from './gatherview.js';
 import * as m_newest from './newest.js';
 import * as m_onewindow from './onewindow.js';
@@ -299,6 +300,7 @@ for (const m of [
   m_trickmarks,
   m_aimview,
   m_heldbutton,
+  m_seethrough,
   m_gatherview,
   m_newest,
   m_onewindow,
