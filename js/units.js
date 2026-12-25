@@ -3,7 +3,7 @@ import { partWays } from './hold.js';
 import { jailed } from './jail.js';
 // Champions: summoning, stats, classes, XP, synthesizer, resolve, fallen, legends. The Units screen is in unitsview.js.
 import { t } from './text.js';
-import { WORKS } from './buildings.js';
+import { WORKS } from './works.js';
 import { emit } from './hooks.js';
 import {
   BASE,

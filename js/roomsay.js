@@ -1,7 +1,9 @@
 // What the furniture of a building's room tells a champion who walks up to it: one sentence
 // ('room.' in js/text.js) with the town's own numbers of that moment, so it cannot go stale.
 import { t } from './text.js';
-import { JOB, TOWER, WORKS } from './buildings.js';
+import { JOB } from './jobtables.js';
+import { TOWER } from './buildings.js';
+import { WORKS } from './works.js';
 import { BREAK } from './dungeons.js';
 import { S, allC } from './core.js';
 import { dmul, gSlots, left } from './defenses.js';

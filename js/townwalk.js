@@ -4,7 +4,8 @@
 // they get there; js/townsfolk.js moves everyone else.
 import { freeChampions } from './units.js';
 import { t } from './text.js';
-import { BLD, JOB } from './buildings.js';
+import { BLD } from './buildings.js';
+import { JOB } from './jobtables.js';
 import { ROOMS } from './roomtables.js';
 import { S, allC, save } from './core.js';
 import { UI, behindSkip, byId, fillPanel, turnShown, windowOver } from './dom.js';

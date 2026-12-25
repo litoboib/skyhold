@@ -23,7 +23,8 @@ import {
   TANK_SKILLS,
 } from './skills.js';
 import { supportOf } from './supportskills.js';
-import { SKL, TOWER } from './buildings.js';
+import { SKL } from './jobtables.js';
+import { TOWER } from './buildings.js';
 import { RAID } from './dungeons.js';
 import { PERS } from './life.js';
 import { RUN, S, allC } from './core.js';

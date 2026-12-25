@@ -11,7 +11,9 @@ import * as m_icons from './icons.js';
 import * as m_classtables from './classtables.js';
 import * as m_skills from './skills.js';
 import * as m_roomtables from './roomtables.js';
+import * as m_works from './works.js';
 import * as m_buildings from './buildings.js';
+import * as m_jobtables from './jobtables.js';
 import * as m_gear from './gear.js';
 import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
@@ -261,7 +263,9 @@ for (const m of [
   m_classtables,
   m_skills,
   m_roomtables,
+  m_works,
   m_buildings,
+  m_jobtables,
   m_gear,
   m_monsters,
   m_dungeons,

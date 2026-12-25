@@ -1,7 +1,7 @@
 // Startup: reset button, save migration, tab buttons, the 30-second game tick.
 import { on } from './hooks.js';
 import { t } from './text.js';
-import { JSK } from './buildings.js';
+import { JSK } from './jobtables.js';
 import { DPS_SKILLS } from './skills.js';
 import { RUN, S, allC, fresh, finishLoad, load, save, saveProblem, setS } from './core.js';
 import { UI, applyText, byId, turnShown } from './dom.js';

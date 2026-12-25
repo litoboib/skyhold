@@ -2,7 +2,9 @@ import { socialHour } from './hold.js';
 import { homesHour } from './homes.js';
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
 import { t } from './text.js';
-import { BLD, JOB, JSK, TOWER, WORKS } from './buildings.js';
+import { BLD, TOWER } from './buildings.js';
+import { JOB, JSK } from './jobtables.js';
+import { WORKS } from './works.js';
 import { ENCHANT } from './gear.js';
 import { ING_RATE } from './ingredients.js';
 import { S, afford, allC, have, pick, rand, rnd, save } from './core.js';
