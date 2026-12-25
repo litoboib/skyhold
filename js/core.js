@@ -34,6 +34,19 @@ if (flag('SKYHOLD_SEED') !== undefined) {
   for (const ch of String(flag('SKYHOLD_SEED'))) a = (Math.imul(a, 31) + ch.charCodeAt(0)) | 0;
   rand = seededRng(a);
 }
+/**
+ * What fn makes with dice of its own, always the same for this seed; the game's dice are left as
+ * they were. @template T @param {number} seed @param {() => T} fn @returns {T}
+ */
+export function withDice(seed, fn) {
+  const own = rand;
+  rand = seededRng(seed);
+  try {
+    return fn();
+  } finally {
+    rand = own;
+  }
+}
 export const rnd = n => Math.floor(rand() * n);
 export const pick = a => a[rnd(a.length)];
 // For looks only (who walks where, idle chatter): never the game's dice, so animations running
@@ -151,6 +164,10 @@ const SAVE_STEPS = [
     for (const c of (s.champs || []).concat(s.bench || [])) if (c.role === 'tank') c.tskills ||= [];
     return s;
   },
+  // 10 → 11: a party in the Mist stops and asks (js/finds.js). Nothing to reshape: a trip under way
+  // has no finds and goes to the far edge, as it did. The new version is there so that an older
+  // copy of the game, which would not know the question or the strongboxes, leaves the town alone.
+  s => s,
 ];
 export const SAVE_V = SAVE_STEPS.length;
 // Set when the save cannot be used as it is: 'newer' (made by a newer version of the game, so

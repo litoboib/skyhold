@@ -10,6 +10,8 @@ import { packTrip, unpackTrip } from './mistpack.js';
 
 let last = 0,
   fought = false;
+/** on: a picture of the battle is being made. owed: a save waits for its end. */
+export const picture = { on: false, owed: false };
 on('save:prepare', () => {
   const r = trip();
   if (!r) return void delete S.mistRun;
@@ -18,13 +20,24 @@ on('save:prepare', () => {
 });
 // Every couple of seconds in a fight, and as one begins, so closing the game takes back little of
 // it; a death is saved at once (buryFallen in js/trip.js). A calm party is saved less often.
+// Writing it all down takes about as long as a picture, so while one is being made (picture.on) it is
+// only asked for, and the battle's screen sees to it as soon as the picture is done (saveOwed).
 on('mist:step', () => {
   const r = trip();
   if (!r) return;
   const fight = r.gobs.some(g => g.aggro && !g.dead);
-  if ((fight && !fought) || r.t - last >= (fight ? TRIP.save.fight : TRIP.save.calm)) save();
+  if ((fight && !fought) || r.t - last >= (fight ? TRIP.save.fight : TRIP.save.calm)) {
+    if (picture.on) picture.owed = true;
+    else save();
+  }
   fought = fight;
 });
+/** Whether a save waits for the picture's end; it is the caller's to make now. */
+export function saveOwed() {
+  const { owed } = picture;
+  Object.assign(picture, { on: false, owed: false });
+  return owed;
+}
 // A trip that set out before trips lasted days had 90 or 180 seconds, and 24 hours in every 90.
 // It finishes on that clock and by those rules: its own recall, its hunters every 14 seconds, a
 // nap of 4. Nobody is hungry by its end, and nobody has to rest afterwards.

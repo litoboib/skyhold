@@ -1,139 +1,274 @@
-// What potions are worth, and whether a party can do without a healer: fights in the goblin town
-// (level 1) and whole trips into the Mist that the game plays by itself, with the same dice for
-// every party. Nothing here is a test: it only prints a table.
-// Usage: npm run trips                 2 trips of each kind, and 40 fights (some 5 minutes:
-//                                      a trip is half a million steps, half a minute's work)
-//        npm run trips -- 30           30 trips of each kind
-//        npm run trips -- 30 days=2    only the first two days of each trip
-//        npm run trips -- 30 cd=10     with 10 seconds between a champion's potions, not BAG.cd
-//        npm run trips -- only=town    no trips (about a minute; or only=trips: no fights)
-//        npm run trips -- 30 star=2    parties of 2★ (1★ by default)
-// The parties are three champions, without a healer and with one. What they carry (STOCKS) is
-// shared out one by one, the tank first; they drink by themselves (sipAlone in js/potions.js).
-const os = require('os');
+// Whole trips into the Mist, played by the rules alone (no browser), many times with the same
+// parties: who comes home, what they bring, where the time goes and what they find on the way.
+// Usage: npm run trips                       every party, a few trips each (about a minute)
+//        npm run trips -- 40                 40 trips each
+//        npm run trips -- 40 one-mage two    only these parties (PARTIES below)
+//        npm run trips -- --far=near,half    how far out they are told to go (near, half, far)
+//        npm run trips -- --answer=wise      who answers when they ask: none (the default), wise
+//                                            (as a sensible player would), first, second
+//        npm run trips -- --from=100         other seeds: trips 100, 101...
+//        npm run trips -- --save             keeps the results in scripts/trips.json
+//        npm run trips -- --check            compares with the same trips in scripts/trips.json
+// The dice are seeded: the same game plays the same trips, so a change in the numbers comes from a
+// change in the game. Few trips tell little: with 16 of a kind, a gap under about 30 in 100 can be
+// luck. The trips' food is for all 7 days, with no kits, lantern or frame, and nobody steers.
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path');
 const { openGame } = require('../tests/rules/lib');
 
-const args = process.argv.slice(2),
-  opt = (k, d) => Number((args.find(a => a.startsWith(k + '=')) || '').split('=')[1] || d),
-  N = Number(args.find(a => /^\d+$/.test(a)) || 2),
-  FIGHTS = opt('fights', Math.max(40, N)),
-  DAYS = opt('days', 7),
-  STAR = opt('star', 1),
-  CD = opt('cd', 0),
-  CORES = opt('cores', Math.max(1, Math.min(4, os.cpus().length) - 1)),
-  ONLY = (args.find(a => a.startsWith('only=')) || '=').split('=')[1]; // 'town' or 'trips'
-const KINDS = [false, true].filter(mist => !ONLY || mist === (ONLY === 'trips'));
+const FILE = path.join(__dirname, 'trips.json');
+// Who goes. Each: [role, stars, class, element]; `own` is a new town's own three (one of them 3★).
 const PARTIES = {
-  'no healer': [['tank'], ['damage', 'Assassin'], ['damage', 'Archer']],
-  healer: [['tank'], ['healer'], ['damage', 'Assassin']],
+  own: { n: 'A new town’s own three' },
+  two: {
+    n: 'Three 2★: tank, healer, Assassin',
+    team: [
+      ['tank', 2],
+      ['healer', 2],
+      ['damage', 2, 'Assassin'],
+    ],
+  },
+  'one-mage': {
+    n: 'Three 1★: tank, healer, fire Mage',
+    team: [
+      ['tank', 1],
+      ['healer', 1],
+      ['damage', 1, 'Mage', 'fire'],
+    ],
+  },
+  'one-assassin': {
+    n: 'Three 1★: tank, healer, Assassin',
+    team: [
+      ['tank', 1],
+      ['healer', 1],
+      ['damage', 1, 'Assassin'],
+    ],
+  },
+  pair: {
+    n: 'Two 1★: tank and healer',
+    team: [
+      ['tank', 1],
+      ['healer', 1],
+    ],
+  },
 };
-// What a town can have bought when it wins the goblin town once a day and sends a trip in its
-// second week (a day's first win leaves the town 30 crystals, a good trip 1,250: js/money.js), if it spends
-// on nothing else.
-const STOCKS = {
-  none: {},
-  '1 week: 2 Minor': { potionS: 2 },
-  '2 weeks: 5 Regular': { potion: 5 },
-  '4 weeks: 7 Regular': { potion: 7 },
-  'many: 15 Large': { potionL: 15 },
-};
+const FAR = ['near', 'half', 'far'];
 
-// Inside the game: one fight or trip sets out...
-function setOut({ party, stock, mist, days, star, cd }) {
-  Date.now = () => 1.8e12; // (only the steps below make time go by)
-  if (cd) BAG.cd = cd;
-  Object.assign(TRIP.save, { calm: 1e9, fight: 1e9 }); // (nothing is lost here: this is a fifth faster)
-  S.started = true;
-  S.manaCrystals = 0;
-  Object.assign(S.res, { food: 500, wood: 60, stone: 60 });
-  S.champs = party.map(([role, cls]) => {
-    const c = { name: newName(), role, star, tier: 1, v: 1 };
-    if (cls) c.cls = cls;
-    addCls(c);
-    ensureInv(c);
-    setFloor(c, 0);
-    return Object.assign(c, { rs: 60, hap: 60 });
-  });
-  S.bench = [];
-  let at = 0;
-  for (const [k, n] of Object.entries(stock))
-    for (let i = 0; i < n; i++) bagAdd(S.champs[at++ % 3], k, 1);
-  const worth = k =>
-    Object.entries(POTION[k].cost).reduce(
-      (a, [r, n]) => a + n * (r === 'crystals' ? 1 : MARKET.goods[r].price),
-      0,
-    );
-  // (The goblin town's own march from room to room; a trip's party leads itself: js/tripmind.js.)
-  window.skyAuto = !mist;
-  const pays = winPays(1);
-  fight(1, mist ? {} : false);
-  if (mist) tripLeave();
-  window.playing = { r: mist ? trip() : R, mist, days, stock, pays, worth };
-}
-// ...and the next day of it (a fight: all of it). What came of it, or null while it goes on.
-function go() {
-  const { r, mist, days, stock, pays, worth } = window.playing,
-    end = mist ? Math.min(r.mist.duration, days * 24 * r.mist.hour) : 1800,
-    till = mist ? Math.min(end, r.t + 24 * r.mist.hour) : end,
-    steps = () => {
-      while (!r.over && r.t < till) raidStep(0.05);
-    };
-  if (mist) withBattle(r, steps);
-  else steps();
-  if (!r.over && r.t < end) return null;
-  const dead = r.units.filter(u => u.dead).length,
-    used = Object.entries(r.used).filter(([k]) => stock[k]);
+// Runs inside the game: one trip from the wall to the report.
+function play({ team, far, answer }) {
+  // The player's answers. wise: what the card shows is all it goes by.
+  const reply = (r, how) => {
+    const v = globalThis.askView(r);
+    if (!v) return;
+    const [a, b] = v.answers,
+      hp = Math.min(...r.units.filter(u => !u.dead).map(u => u.hp / u.max)),
+      can = q => q && !q.off,
+      wise = {
+        vein: () => (a.odds > 0.75 && (a.odds === 1 || hp > 0.9) ? a : b),
+        box: () => (can(a) && (r.mist.boxes || []).length < 2 ? a : b),
+        camp: () => (can(a) && r.mist.fatigue >= 50 && hp > 0.9 ? a : b),
+        pack: () => (a.odds >= 0.7 ? a : b.odds > 0.75 && hp > 0.9 ? b : null),
+      }[v.kind],
+      q = how === 'first' ? a : how === 'second' ? b || a : wise ? wise() : a;
+    globalThis.askChoose(r, can(q) ? q.k : 'leave');
+  };
+  const now = Date.now();
+  Date.now = () => now; // the world's clock moves only as this says
+  TRIP.save.calm = TRIP.save.fight = 1e9; // (nothing here is ever loaded again)
+  if (team)
+    S.champs = team.map(([role, star, cls, el]) => {
+      const c = { name: newName(), role, star, tier: 1, v: 1, rs: 60, hap: 60 };
+      if (cls) c.cls = cls;
+      if (el) c.el = el;
+      addCls(c);
+      ensureInv(c);
+      return c;
+    });
+  S.res.food = S.res.wood = 60;
+  startDungeon(1, { fed: 7, far });
+  tripLeave();
+  const r = trip(),
+    from = S.wt,
+    doing = {},
+    asked = [],
+    days = Array(7).fill(0);
+  let was = 0;
+  while (trip()) {
+    S.wt += 5000 * CLOCK.speed;
+    do tripTick();
+    while (trip() && r.mist.owed > 0.1);
+    const m = r.mist,
+      k = m.sleepUntil ? 'sleep' : m.ask ? 'ask' : m.doing || 'wait';
+    doing[k] = (doing[k] || 0) + 1;
+    days[Math.min(6, Math.floor(hoursOut(r) / 24))] += m.crystals - was;
+    was = m.crystals;
+    const a = m.ask;
+    if (a && a !== asked.at(-1)?.a)
+      asked.push({ a, kind: a.kind, at: (S.wt - from) / CLOCK.speed / 60000 });
+    if (a && answer !== 'none' && trip()) reply(r, answer);
+  }
+  const q = S.tripReport,
+    fell = r.units.filter(u => u.dead);
   return {
-    home: mist ? dead < 3 : !!r.won,
-    dead,
-    drunk: used.reduce((a, [, n]) => a + n, 0),
-    cost: used.reduce((a, [k, n]) => a + n * worth(k), 0),
-    brings: mist ? (dead < 3 ? r.mist.crystals : 0) : r.won ? pays : 0,
+    home: q.home.length,
+    of: r.units.length,
+    crystals: q.crystals,
+    days,
+    gear: q.gear.length,
+    goods: q.wood + q.stone + q.herbs + q.ore,
+    kills: q.kills,
+    mins: (S.wt - from) / CLOCK.speed / 60000,
+    asleep: doing.sleep || 0,
+    doing,
+    asked: asked.map(({ kind, at }) => ({ kind, at })),
+    answered: r.mist.answered || 0,
+    fell: fell.length,
+  };
+}
+
+const args = process.argv.slice(2),
+  opt = (k, or) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${or}`).split('=')[1],
+  runs = +(args.find(a => /^\d+$/.test(a)) || 2),
+  first = +opt('from', 0),
+  answer = opt('answer', 'none'),
+  fars = opt('far', 'far').split(','),
+  names = args.filter(a => a in PARTIES),
+  wrong = args.filter(
+    a =>
+      !/^\d+$/.test(a) && !(a in PARTIES) && !/^--(save|check|raw|(far|from|answer)=.+)$/.test(a),
+  );
+if (wrong.length || fars.some(f => !FAR.includes(f)))
+  throw new Error(`Not known: ${[...wrong, ...fars.filter(f => !FAR.includes(f))].join(', ')}`);
+
+async function one(name, far, i) {
+  // A thread of its own for every trip, so that none depends on the one before.
+  const game = await openGame({ seed: `trips ${name} ${i}` });
+  try {
+    await game.found(0);
+    return await game.evaluate(play, { team: PARTIES[name].team, far, answer });
+  } finally {
+    await game.close();
+  }
+}
+const mean = (list, of) => list.reduce((n, x) => n + of(x), 0) / (list.length || 1),
+  round = (n, k = 1) => Math.round(n * k) / k;
+function sum(trips) {
+  const back = trips.filter(r => r.home),
+    doing = {},
+    gaps = trips.flatMap(r => r.asked.slice(1).map((a, i) => a.at - r.asked[i].at));
+  for (const r of trips) for (const k in r.doing) doing[k] = (doing[k] || 0) + r.doing[k];
+  const all = Object.values(doing).reduce((a, b) => a + b, 0),
+    kinds = {};
+  for (const r of trips) for (const a of r.asked) kinds[a.kind] = (kinds[a.kind] || 0) + 1;
+  return {
+    trips: trips.length,
+    all: trips.filter(r => r.home === r.of).length,
+    some: trips.filter(r => r.home && r.home < r.of).length,
+    nobody: trips.length - back.length,
+    crystals: Math.round(mean(back, r => r.crystals)), // of those that came home
+    each: Math.round(mean(trips, r => r.crystals)), // of all, a lost party's being nothing
+    days: [0, 1, 2, 3, 4, 5, 6].map(d => Math.round(mean(back, r => r.days[d]))),
+    gear: round(
+      mean(back, r => r.gear),
+      10,
+    ),
+    goods: Math.round(mean(back, r => r.goods)),
+    kills: Math.round(mean(back, r => r.kills)),
+    mins: Math.round(mean(back, r => r.mins)),
+    doing: Object.fromEntries(
+      Object.entries(doing)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, n]) => [k, round(n / all, 100)]),
+    ),
+    asked: round(
+      mean(back, r => r.asked.length),
+      10,
+    ),
+    // Minutes of play from one question to the next: the usual, and the shortest there was.
+    apart: gaps.length
+      ? [
+          round(
+            mean(gaps, g => g),
+            10,
+          ),
+          round(Math.min(...gaps), 10),
+        ]
+      : [],
+    kinds,
+    // Trip by trip, so that --check can compare the very same ones: how many came home, with what.
+    list: trips.map(r => [r.home, r.crystals]),
   };
 }
 
 (async () => {
-  const jobs = [];
-  for (const mist of KINDS)
-    for (const [stock, bag] of Object.entries(STOCKS))
-      for (const [name, party] of Object.entries(PARTIES))
-        for (let i = 0; i < (mist ? N : FIGHTS); i++)
-          jobs.push({
-            key: [mist, stock, name].join('|'),
-            seed: `trips-${i}`,
-            arg: { party, stock: bag, mist, days: DAYS, star: STAR, cd: CD },
-          });
-  /** @type {Record<string, any[]>} */
-  const out = {};
-  for (const { key } of jobs) out[key] = [];
-  let next = jobs.length; // (the trips, which take longest, first)
-  const work = async () => {
-    while (next > 0) {
-      const { key, seed, arg } = jobs[--next],
-        game = await openGame({ seed });
-      await game.evaluate(setOut, arg);
-      let end = null;
-      while (!end) end = await game.evaluate(go);
-      out[key].push(end);
-      if (arg.mist) console.error(`${key} ${seed}: ${JSON.stringify(end)}`); // (they take long)
-      const errors = await game.close();
-      if (errors.length) console.log(key, seed, errors[0]);
-    }
-  };
-  // (One core stays free for whatever else the machine is doing; cores=2 leaves more.)
-  await Promise.all(Array.from({ length: CORES }, work));
-  const sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
-  for (const mist of KINDS) {
-    console.log(
-      `\n${mist ? `Trips into the Mist, ${DAYS} days` : 'The goblin town'}, three ${STAR}★:\n| Potions | Party | ${mist ? 'Came home' : 'Won'} | Someone died | Deaths each | Potions drunk | Their worth | Crystals brought |\n| --- | --- | --- | --- | --- | --- | --- | --- |`,
-    );
-    for (const stock of Object.keys(STOCKS))
-      for (const name of Object.keys(PARTIES)) {
-        const l = out[[mist, stock, name].join('|')],
-          each = f => sum(l, f) / l.length;
-        console.log(
-          `| ${stock} | ${name} | ${sum(l, x => +x.home)} of ${l.length} | ${sum(l, x => +(x.dead > 0))} of ${l.length} | ${each(x => x.dead).toFixed(1)} | ${each(x => x.drunk).toFixed(1)} | ${Math.round(each(x => x.cost))} | ${Math.round(each(x => x.brings))} |`,
-        );
+  const list = names.length ? names : Object.keys(PARTIES),
+    jobs = list.flatMap(p =>
+      fars.flatMap(f => Array.from({ length: runs }, (_, i) => [p, f, first + i])),
+    ),
+    done = {};
+  const key = (p, f) => (f === 'far' ? p : `${p}:${f}`) + (answer === 'none' ? '' : `:${answer}`);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.max(1, Math.min(4, os.cpus().length)) }, async () => {
+      while (next < jobs.length) {
+        const [p, f, i] = jobs[next++];
+        ((done[key(p, f)] ||= [])[i - first] = await one(p, f, i)).i = i;
       }
+    }),
+  );
+  const out = {};
+  for (const p of list)
+    for (const f of fars) {
+      const s = (out[key(p, f)] = sum(done[key(p, f)])),
+        pct = x => Math.round(x * 100) + '%';
+      console.log(
+        `${PARTIES[p].n}, ${f}${answer === 'none' ? '' : ', answered: ' + answer}: all home ${s.all}/${s.trips}, some ${s.some}, nobody ${s.nobody}\n` +
+          `   ◆ ${s.crystals} when home (${s.each} over all trips; by day ${s.days.join(' ')}), gear ${s.gear}, goods ${s.goods}, slain ${s.kills}, ${s.mins} min of play\n` +
+          `   ${Object.entries(s.doing)
+            .map(([k, n]) => `${k} ${pct(n)}`)
+            .join(', ')}` +
+          (s.asked
+            ? `\n   asked ${s.asked} times a trip, ${s.apart[0]} min apart (least ${s.apart[1]}): ${Object.entries(
+                s.kinds,
+              )
+                .map(([k, n]) => `${k} ${round(n / s.trips, 10)}`)
+                .join(', ')}`
+            : ''),
+      );
+    }
+  if (args.includes('--save')) {
+    const was = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {};
+    fs.writeFileSync(FILE, JSON.stringify({ ...was, ...out }, null, 2) + '\n');
+    console.log('Saved to scripts/trips.json');
   }
+  if (args.includes('--raw')) console.log(JSON.stringify(done));
+  if (args.includes('--check')) check(out);
 })();
+
+// Compares with the saved results, the same trips in both. If nothing changed they are equal; with
+// so few trips only a large move means anything.
+function check(now) {
+  const was = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {},
+    home = l => l.filter(x => x[0]).length,
+    brought = l => Math.round(mean(l, x => x[1]));
+  let moved = 0;
+  for (const k in now) {
+    const n = Math.min(was[k]?.list.length || 0, now[k].list.length);
+    if (!n || first) {
+      console.log(`${k}: no such trips saved to compare with`);
+      continue;
+    }
+    const [a, b] = [was[k].list.slice(0, n), now[k].list.slice(0, n)],
+      same = JSON.stringify(a) === JSON.stringify(b),
+      big =
+        n >= 10 &&
+        (Math.abs(home(a) - home(b)) / n > 0.3 ||
+          Math.abs(brought(b) / (brought(a) || 1) - 1) > 0.25);
+    if (big) moved++;
+    console.log(
+      `${big ? '⚠️ ' : ''}${k}: ${same ? 'the very same trips' : `someone home ${home(a)}/${n} → ${home(b)}/${n}, ◆ over all trips ${brought(a)} → ${brought(b)}`}`,
+    );
+  }
+  if (moved) console.log(`::warning title=Trips moved::${moved} of the parties`);
+}

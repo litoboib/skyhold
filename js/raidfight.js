@@ -432,10 +432,11 @@ import { mistMeals, note } from './mist.js';
 import { tankFoe } from './aggro.js';
 import { closeIn, standBack } from './fightstand.js';
 import { guards } from './mistfoes.js';
-import { tickCamp, toggleCamp, huntersAt, exhausted } from './camping.js';
+import { toggleCamp, huntersAt, exhausted } from './camping.js';
 import { buryFallen, tripAmbush } from './trip.js';
 import { fellInBattle } from './burial.js';
-import { byItself, tripMind } from './tripmind.js';
+import { byItself } from './tripmind.js';
+import { tripTick } from './triptick.js';
 import { guardStep, streetStep } from './openingstreet.js';
 // The player's Camp button. Waking the party puts the player in charge: left to itself it would
 // go straight back to bed.
@@ -474,8 +475,7 @@ export function raidStep(dt) {
       );
     }
     tripAmbush(R, alive);
-    tickCamp(R, dt);
-    tripMind(R, dt);
+    tripTick(R, dt);
   }
   raidLand();
   let aggro = raidAggro(),

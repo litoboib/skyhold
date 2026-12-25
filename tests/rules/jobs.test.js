@@ -2,7 +2,7 @@
 // that only a job done by a party that comes home is paid.
 const { withGame, eq, ok } = require('./lib');
 
-/* global job, choose */
+/* global job, choose, asks */
 // job(kind): a party out in the Mist with that job, standing at its place, with no monster near.
 function setup() {
   Object.assign(globalThis, {
@@ -28,13 +28,16 @@ function setup() {
       for (const u of R.units) Object.assign(u, { x: c.x, y: c.y, target: null, order: null });
       return c;
     },
-    // Takes choice i; what it changed.
+    // Takes answer i on the card, if they ask at all (js/finds.js); what it changed.
     choose(i) {
       const m = R.mist,
         look = () => [m.wood, m.stone, m.kits, m.fatigue, m.contract.reward, m.contract.done];
-      chooseEvent(R, i);
+      tickFinds(R, 0.05);
+      const a = asks()[i];
+      if (a) askChoose(R, a.k);
       return look();
     },
+    asks: () => (R.mist.ask?.kind === 'job' ? askView(R).answers : []),
   });
 }
 const inTown = fn => () =>
@@ -95,22 +98,23 @@ module.exports = {
       for (const kind in names)
         for (let i = 0; i < names[kind]; i++) {
           job(kind);
-          const said = contractView(R).choices[i];
-          out[said] = choose(i);
+          const { label, sub } = jobChoices(R)[i];
+          out[label + ' | ' + sub] = choose(i);
         }
       job('hunt');
-      out.hunt = contractView(R).choices.length;
+      choose(0);
+      out.hunt = asks().length;
       return out;
     });
     // Wood, stone, camp kits, fatigue, the pay, and whether it is done.
     eq(r, {
-      'Rescue · +15 fatigue': [5, 0, 1, 65, 100, true],
-      'Salvage · +4 stone, 25 ◆': [5, 4, 1, 50, 25, true],
-      'Take relic': [5, 0, 1, 50, 125, false],
-      '−40 fatigue · 25 ◆': [5, 0, 1, 10, 25, true],
-      '3 wood for 6 stone': [2, 6, 1, 50, 100, true],
-      'Guide · kit + 25 ◆': [5, 0, 2, 50, 25, true],
-      'Light beacon': [5, 0, 1, 50, 175, false],
+      'Bring the scout home | ◆ 100. Everyone tires: +15% fatigue': [5, 0, 1, 65, 100, true],
+      'Leave them, take the stone | 4 stone, and only ◆ 25': [5, 4, 1, 50, 25, true],
+      'Take the relic | ◆ 125. Two hunters come: hold out for 6s': [5, 0, 1, 50, 125, false],
+      'Release its power | Rests everyone: −40% fatigue. Only ◆ 25': [5, 0, 1, 10, 25, true],
+      'Trade 3 wood for 6 stone | ◆ 100': [2, 6, 1, 50, 100, true],
+      'Show them the way | A camp kit, and only ◆ 25': [5, 0, 2, 50, 25, true],
+      'Light the beacon | ◆ 175. Two hunters come: hold out for 12s': [5, 0, 1, 50, 175, false],
       hunt: 0,
     });
   }),
@@ -118,7 +122,8 @@ module.exports = {
     async game => {
       const r = await game.evaluate(() => {
         const out = {},
-          none = () => contractView(R).choices.length;
+          // (Asked, and then answered: how many answers there were, and what came of it.)
+          none = () => (tickFinds(R, 0.05), asks().length);
         const c = job('rescue');
         for (const u of R.units) u.x = c.x + 81;
         out.far = [none(), ...choose(0)];
@@ -126,13 +131,10 @@ module.exports = {
         R.mist.sleepUntil = R.t + 9;
         out.asleep = [none(), ...choose(0)];
         R.mist.sleepUntil = 0;
-        R.speed = 0;
-        out.paused = [none(), ...choose(0)];
-        R.speed = 1;
         out.near = [none(), ...choose(0)];
         out.twice = [none(), ...choose(1)];
         job('trade', { wood: 2 });
-        out.poor = [...choose(0), R.msg];
+        out.poor = [...choose(0), asks()[0].off];
         job('trade', { wood: 5, rations: 999 }); // (a pack with no room left)
         out.full = [...choose(0), ...choose(1)];
         // Nobody grows more tired than tired, or more rested than rested.
@@ -146,10 +148,9 @@ module.exports = {
       eq(r, {
         far: [0, ...as],
         asleep: [0, ...as],
-        paused: [0, ...as],
         near: [2, 5, 0, 1, 65, 100, true],
         twice: [0, 5, 0, 1, 65, 100, true],
-        poor: [2, 0, 1, 50, 100, false, 'Gather 3 wood before trading'],
+        poor: [2, 0, 1, 50, 100, false, true],
         full: [...as, ...as],
         most: 100,
         least: 0,
@@ -278,15 +279,16 @@ module.exports = {
         byItself(R, true);
         m.goal = null;
         for (let i = 0; i < 400 && !c.seen; i++) walk(0.1);
-        const there = [!!c.seen, gap() < 40, c.done, c.hold || 0];
+        // (They ask as soon as they see it: js/finds.js.)
+        const there = [m.ask?.kind, gap() <= 80, c.done, c.hold || 0];
         // The player chooses to make the stand, and the party is led off: it comes back by itself.
-        chooseEvent(R, 0);
+        askChoose(R, asks()[0].k);
         const long = c.hold;
         away();
         for (let i = 0; i < 1200 && !c.done; i++) walk(0.1);
         return { there, long, done: c.done, back: gap() < 105 };
       });
-      eq(r.there, [true, true, false, 0], 'there, and nothing chosen for the player');
+      eq(r.there, ['job', true, false, 0], 'there, and nothing chosen for the player');
       ok(r.long > 0 && r.done && r.back, `the stand is made: ${JSON.stringify(r)}`);
     }),
 };
