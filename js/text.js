@@ -246,7 +246,7 @@ export const TEXT = {
   'lobby.aim.finish': 'Fighters pick nearby monsters with the least health.',
   'lobby.aim.guard': 'Fighters protect healers first, then ranged allies.',
   'lobby.partyHow': 'Tap a card (or ⓘ) to see a champion; ⇄ swaps them for someone in reserve.',
-  'tab.lobby': '‹ Lobby',
+  'tab.lobby': 'Lobby',
   'tab.town': 'Town',
   'tab.units': 'Champions',
   'tab.store': 'Store',

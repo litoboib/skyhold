@@ -92,7 +92,7 @@
 }
 /* (A building's health brings its own green, yellow or red, too bright under white words.) */
 [data-look] .mb i[style*='background'] {
-  filter: brightness(0.7);
+  filter: brightness(0.55);
 }
 [data-look] #journal button:disabled:not(#_) {
   opacity: 1;
@@ -291,4 +291,14 @@
 /* ---------- The words of the streets, beside the round button that lies over their corner in large letters ---------- */
 [data-look] #townwalk:has(> .nbub:not([hidden])) #tpan:not(.tk, :has(button)) {
   padding-right: clamp(12px, (var(--ts, 1) - 1) * 600px, 80px);
+}
+
+/* ---------- The map: what the streets are called, and the lots still empty ---------- */
+[data-look] .sbn {
+  fill: #1c100a;
+  stroke: #fff6dc;
+}
+[data-look] .sbp.lot .sbi {
+  background: #fffaeee6;
+  color: #24160c;
 }
