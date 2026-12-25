@@ -98,7 +98,7 @@ export function crowdDraw() {
 
 // Each placement needs its own materials so a single obstructing roof can fade.
 export const obstacles = [];
-export function registerPlace(o, name) {
+export function registerPlace(o, name, wall = false) {
   if (name.startsWith('stair') || name === 'bench' || name === 'lamp') return;
   const mats = [];
   o.traverse(p => {
@@ -107,7 +107,16 @@ export function registerPlace(o, name) {
       mats.push(p.material);
     }
   });
-  obstacles.push({ box: new THREE.Box3().setFromObject(o), mats, hidden: false, root: o });
+  const box = new THREE.Box3().setFromObject(o);
+  // A diagonal gate's world box can reach several steps into its street.
+  // Check the gate in its own coordinates before fading it.
+  /** @type {{ inverse: any, box: any } | null} */
+  let local = null;
+  if (wall) {
+    o.geometry.computeBoundingBox();
+    local = { inverse: o.matrixWorld.clone().invert(), box: o.geometry.boundingBox };
+  }
+  obstacles.push({ box, mats, hidden: false, root: o, local });
 }
 export function clearSight(cam, y) {
   const eye = new THREE.Vector3(SQ.x, y + 1, SQ.z),
@@ -117,14 +126,19 @@ export function clearSight(cam, y) {
     hit = new THREE.Vector3();
   clearSigns(ray);
   for (const obj of obstacles) {
-    const hide = (obj.boxes || [obj.box]).some(
+    let hide = (obj.boxes || [obj.box]).some(
       (/** @type {any} */ b) => !!ray.intersectBox(b, hit) && hit.distanceToSquared(eye) < limit,
     );
+    if (hide && obj.local) {
+      const local = ray.clone().applyMatrix4(obj.local.inverse);
+      hide =
+        !!local.intersectBox(obj.local.box, hit) && hit.distanceToSquared(local.origin) < limit;
+    }
     if (obj.hidden === hide) continue;
     obj.hidden = hide;
     for (const mat of obj.mats) {
       mat.transparent = hide;
-      mat.opacity = hide ? 0.18 : 1;
+      mat.opacity = hide ? (obj.root?.userData?.fadeOpacity ?? 0.18) : 1;
       mat.depthWrite = !hide;
       mat.needsUpdate = true;
     }

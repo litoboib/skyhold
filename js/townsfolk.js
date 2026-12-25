@@ -46,7 +46,7 @@ export const HAUNTS = /** @type {Record<string, [number, number]>} */ ({
   Proud: [0, 10],
   Brave: [290, 10],
   Stubborn: [180, 10],
-  'Hot-headed': [150, 9],
+  'Hot-headed': [164, 9],
 });
 // Where a place's front is, a little to one side of it (in units).
 export function folkDoor(/** @type {string | number} */ key, side = 0) {

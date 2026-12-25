@@ -1,3 +1,4 @@
+/* global lose */ // (a test puts it in the page)
 // When 3D cannot work, the game must fall back to 2D instead of showing a black or blue screen.
 const { withPage, newGame, wait3d, ok, eq } = require('./lib');
 
@@ -11,20 +12,71 @@ const toTown = async page => {
 };
 
 module.exports = {
-  'a lost 3D context drops to 2D': () =>
+  'a lost 3D context drops to 2D, and the 3D comes back with the graphics memory': () =>
     withPage({ allowErrors: true }, async page => {
       await toTown(page);
       await wait3d(page);
-      await page.evaluate(() =>
-        T3.ren.getContext().getExtension('WEBGL_lose_context').loseContext(),
-      );
+      const look = () =>
+        page.evaluate(() => [t3Away, t3Broken, !!document.querySelector('#townwalk #t3c')]);
+      await page.evaluate(() => {
+        globalThis.lose = T3.ren.getContext().getExtension('WEBGL_lose_context');
+        lose.loseContext();
+      });
       // The browser says so a moment later.
-      await page.waitForFunction(() => t3Broken).catch(() => {});
-      eq(
-        await page.evaluate(() => [t3Broken, !!document.getElementById('t3c')]),
-        [true, false],
-        'fell back',
-      );
+      await page.waitForFunction(() => t3Away);
+      eq(await look(), [true, false, false], 'the map stands in');
+      await page.evaluate(() => lose.restoreContext());
+      await page.waitForFunction(() => !t3Away && T3.ok);
+      eq(await look(), [false, false, true], 'the streets in 3D again');
+    }),
+  'packed pictures whose bytes were let go come back byte for byte': () =>
+    withPage(async page => {
+      await toTown(page);
+      await wait3d(page);
+      const r = await page.evaluate(async () => {
+        Object.assign(SQUEEZE, { why: '', soft: true });
+        const tex = t3DrawnTex(96, 20, g => {
+          for (let i = 0; i < 96; i++) {
+            g.fillStyle = `hsl(${i * 7} 80% 50%)`;
+            g.fillRect(i, 0, 1, 20);
+          }
+        });
+        squeeze(tex, { once: true });
+        if (!tex.isCompressedTexture) return 'not packed: ' + SQUEEZE.why;
+        const all = () =>
+            JSON.stringify(tex.mipmaps.map(l => [l.width, l.height, Array.from(l.data)])),
+          was = all();
+        tex.onUpdate(); // (as three.js says once it is sent)
+        const gone = tex.mipmaps.length === 0;
+        await refill();
+        const same = all() === was;
+        tex.onUpdate();
+        await refill(); // (and a second time)
+        return [gone, same, all() === was];
+      });
+      eq(r, [true, true, true], 'let go, back, and back again');
+    }),
+  'a trip into the Mist gets its 3D back, and one lost again and again stays flat': () =>
+    withPage({ allowErrors: true }, async page => {
+      await toTown(page);
+      await wait3d(page);
+      await page.evaluate(() => {
+        S.res.food = 200;
+        fight(1, true);
+        globalThis.lose = T3.ren.getContext().getExtension('WEBGL_lose_context');
+      });
+      const there = () => page.evaluate(() => [!!R?.mist, !!document.querySelector('#raid #t3c')]);
+      await page.waitForFunction(() => D3 && document.querySelector('#raid #t3c') && T3.ok);
+      for (let i = 1; i < 5; i++) {
+        await page.evaluate(() => lose.loseContext());
+        await page.waitForFunction(() => t3Away && !document.querySelector('#raid #t3c'));
+        await page.evaluate(() => lose.restoreContext());
+        await page.waitForFunction(() => !t3Away && T3.ok);
+        eq(await there(), [true, true], 'in 3D again, time ' + i);
+      }
+      await page.evaluate(() => lose.loseContext());
+      await page.waitForFunction(() => t3Broken);
+      eq(await there(), [true, false], 'the fifth time in ten minutes it stays flat');
     }),
   'WebGL that draws nothing is never used': () =>
     withPage(

@@ -6,6 +6,7 @@ const { withGame, ok, eq } = require('./lib'),
 // A battle on level 1 with everyone where a case wants them: only the monsters it asks for.
 const stage = `(${party})(1, 1);
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   if (R.raf) cancelAnimationFrame(R.raf);
   R.units.forEach((u, i) => Object.assign(u, { x: 450 + i * 30, y: 1800, cd: 99, scd: 0 }));`;
 
@@ -613,6 +614,7 @@ module.exports = {
           // (dest: from where they stand), uses the skill, and two seconds go by.
           const go = (cls, id, dest, act) => {
             startDungeon(1);
+            R.map.grid.fill(1); // (open ground: no house stands in these scenes)
             if (R.raf) cancelAnimationFrame(R.raf);
             const [a, b, L] = R.units,
               g = R.gobs[0];

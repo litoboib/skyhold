@@ -75,7 +75,9 @@ const begin = ({ kinds, stars, goblins, far, player }) => {
     throw new Error('they cannot be told: ' + far);
   if (player && !globalThis.askView) throw new Error('nobody asks anything in this game');
   const answers = player && (0, eval)(`(${player})`);
-  globalThis.look = { r, fight: null, fights: [], fell: [], asked: {}, answers };
+  // (What the guild's warning says of them, where the game has one.)
+  const odds = globalThis.tripOdds ? globalThis.tripOdds(S.champs, far).p : null;
+  globalThis.look = { r, fight: null, fights: [], fell: [], asked: {}, answers, odds };
 };
 // A stretch of the trip. Notes each fight as it begins and each champion as they fall.
 const further = () => {
@@ -158,6 +160,7 @@ const further = () => {
     bosses: r.gobs.filter(g => g.boss && g.dead).length,
     boxes: r.won ? (m.boxes || []).length : 0,
     asked: L.asked,
+    odds: L.odds,
     fell: L.fell,
   };
 };

@@ -32,6 +32,7 @@ module.exports = {
     'doorstop.js',
     'burial.js',
     'classpick.js',
+    'townwalls.js',
     'classskills.js',
     'clock.js',
     'combat.js',

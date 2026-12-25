@@ -189,8 +189,14 @@ module.exports = {
         x = box.x + box.width / 4,
         y = box.y + box.height * 0.75,
         at = () => page.evaluate(() => [SQ.x, SQ.z]);
-      // A tap on open ground: nobody walks.
-      await page.evaluate(() => SBP.list.splice(0));
+      // A tap on open ground: nobody walks. (Open: the others stroll where chance takes them, and a
+      // tap on one of them rightly walks there. They wait on the far side of the town meanwhile.)
+      await page.evaluate(() => {
+        SBP.list.splice(0);
+        for (const m of TW.men)
+          if (m !== TW.you) Object.assign(m, { x: 0, z: -14, path: [], wait: 1e6 });
+      });
+      await frames(page, 2);
       await page.mouse.click(x, y);
       await frames(page, 5);
       eq(await page.evaluate(() => SQ.path.length), 0, 'a ground tap gives no path');
