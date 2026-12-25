@@ -1,0 +1,203 @@
+/* The fight and the Mist in the menus' look: the same metal on the portrait, the strip along the
+   top, the skill circles, buttons, messages and windows. Only colours and pictures: every size is
+   the other sheets'. Health is red and mana blue. */
+:root[data-look] {
+  /* A skill's circle, the ring round it, and the great one's. */
+  --well: radial-gradient(circle at 50% 35%, #3a3f47, #101114 75%);
+  --well-big: radial-gradient(circle at 50% 35%, #54431f, #14100a 75%);
+  --well-ring: #8d8a80;
+  --well-in: inset 0 0 0 1px #000000b3;
+  /* What lies over the fight: seen through a little, so the monsters behind are not lost. */
+  --pane: linear-gradient(#262a30ef, #131518ef);
+  --pane-edge: #8a6a34;
+  --pane-in: inset 0 1px 0 #ffffff1f, 0 2px 8px #0008;
+}
+/* ---------- Panes: the strip along the top, a monster's card, the slim bar before a defense ---------- */
+[data-look] :is(.rtop, .rinfo, .rres.brief:not(#_), .rmsg.town-notice, .rmapb) {
+  border-color: var(--pane-edge);
+  background: var(--pane);
+  box-shadow: var(--pane-in);
+  color: var(--slab-ink);
+}
+[data-look] :is(.rtop, .rinfo, .rres.brief:not(#_), .rmsg.town-notice) {
+  border-radius: calc(var(--r) + 1px);
+}
+[data-look] .rres.brief:not(#_) > :not(button) {
+  --ink: var(--slab-ink);
+  color: var(--slab-ink);
+}
+[data-look] #raid.mistNight .rtop {
+  /* (night: the same pane, colder) */
+  background: linear-gradient(#1d293c, #101522);
+  border-color: #758eaf;
+}
+[data-look] :is(.rtop b, .rinfo b) {
+  color: var(--title);
+}
+[data-look] :is(.rtop .rlv, .rinfo small) {
+  color: var(--slab-mute);
+}
+[data-look] :is(.rinfo, .rinfo td) {
+  color: var(--slab-ink);
+}
+[data-look] .rihp {
+  border-radius: 1px;
+  background: #000000a6;
+}
+[data-look] .rmsg:not(.town-notice) {
+  border-radius: calc(var(--r) + 1px);
+  background: #000000b8;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--trim) 45%, transparent);
+  color: var(--title);
+}
+
+/* ---------- Portraits ---------- */
+[data-look] .rpm:not(.main) .por {
+  border-color: var(--well-ring);
+  background: var(--well);
+}
+[data-look] .rpm .pst {
+  color: var(--num);
+}
+[data-look] .rpm.main .rnm b {
+  color: var(--title);
+}
+[data-look] .rpm.main .rnm em {
+  color: var(--slab-ink);
+}
+[data-look] #raid .pob {
+  border-color: var(--trim);
+}
+
+/* ---------- The skill circles, the potion and the button for what is near ---------- */
+[data-look] :is(.rwb, .nbub) {
+  border-color: var(--well-ring);
+  background: var(--well);
+  box-shadow:
+    var(--well-in),
+    0 2px 8px #000a;
+}
+[data-look] :is(.rwb.big, .nbub) {
+  border-color: var(--trim);
+  background: var(--well-big);
+}
+[data-look] .rwb.pot {
+  border-color: #b5322a; /* (health's red, as in the game) */
+}
+[data-look] .rwb.pot.manas {
+  border-color: #3f7ae0;
+}
+/* (What a circle warns of stays the game's own: a monster's cast to break, a skill called off.) */
+[data-look] .rwb.now {
+  border-color: #e6b8ff;
+  box-shadow:
+    0 0 0 3px #b06bff,
+    0 0 16px 4px rgba(190, 110, 255, 0.85);
+}
+[data-look] .rwb.calloff {
+  border-color: #ff7a5c;
+}
+[data-look] .rwb.held:not(.calloff) {
+  border-color: #fff3c8;
+  box-shadow:
+    inset 0 3px 9px #000d,
+    0 0 0 3px #ffd34d,
+    0 0 14px 5px rgba(255, 211, 77, 0.75);
+}
+[data-look] .rwb.none {
+  border-color: var(--off-edge);
+  background: #050506;
+}
+[data-look] #raid .stick-home {
+  border-color: color-mix(in srgb, var(--trim) 45%, transparent);
+}
+
+/* ---------- Buttons ---------- */
+[data-look] :is(.rbar button, #rcontract button, .rmapz button) {
+  border: 1px solid var(--btn-edge);
+  border-radius: var(--r);
+  background: var(--btn);
+  box-shadow: var(--btn-in);
+  color: var(--btn-ink);
+}
+[data-look] .rbar button.on:not(#rret) {
+  border-color: var(--on-edge);
+  background: var(--on);
+  box-shadow: var(--on-in);
+  color: var(--on-ink);
+}
+/* (Won: the way out is the one thing left to do.) */
+[data-look] #raid #rret.on {
+  border-color: var(--go-edge);
+  background: var(--go);
+  box-shadow: var(--go-in);
+  color: var(--go-ink);
+}
+[data-look] #raid #rpack.heavy {
+  border-color: var(--stop-edge);
+  color: var(--num);
+}
+
+/* ---------- A trip's job, and the map of parchment ---------- */
+[data-look] #rcontract {
+  color: var(--slab-ink);
+}
+[data-look] #rcontract .contractNote {
+  border-left-color: var(--trim);
+  background: var(--pane);
+}
+[data-look] #rcontract:not(.complete) b {
+  color: var(--title);
+}
+[data-look] .rmini {
+  background: var(--slab);
+}
+[data-look] .rmini canvas {
+  outline-color: var(--pane-edge);
+}
+[data-look] .rmini h3 {
+  background: linear-gradient(90deg, #17110de6 60%, transparent);
+  color: var(--title);
+}
+
+/* ---------- The potions laid out to choose from: red heals, blue is mana ---------- */
+[data-look] .rpots {
+  border-color: var(--pane-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--pane);
+  box-shadow: var(--pane-in);
+}
+[data-look] .rpk {
+  border-color: #b5322a;
+  border-radius: var(--r);
+  background: var(--well);
+  color: var(--slab-ink);
+}
+[data-look] .rpk.manas {
+  border-color: #3f7ae0;
+}
+[data-look] .rpk.on {
+  background: var(--on);
+  box-shadow: 0 0 0 2px var(--ring);
+  color: var(--on-ink);
+}
+[data-look] #rgather.on {
+  border-color: var(--on-edge);
+  background: var(--on);
+  color: var(--on-ink);
+}
+
+/* ---------- The street fight that opens a new town ---------- */
+[data-look] #rlesson {
+  border-color: var(--pane-edge);
+  border-radius: calc(var(--r) + 1px);
+  background: var(--pane);
+  box-shadow: var(--pane-in);
+  color: var(--title);
+}
+[data-look] #raid[data-lesson] #rres > :not(button) {
+  color: var(--slab-ink);
+}
+[data-look] #raid[data-lesson] #rres h2 {
+  color: var(--title);
+}

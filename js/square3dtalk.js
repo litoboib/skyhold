@@ -7,7 +7,6 @@ import { S } from './core.js';
 import { byId } from './dom.js';
 import { callEnd, callOut, calling } from './callbox.js';
 import { championFace } from './hero.js';
-import { figFaceOf } from './fig3d.js';
 import { keyScene } from './keys.js';
 import { JOB } from './buildings.js';
 import { ROOMTALK } from './life.js';
@@ -16,7 +15,7 @@ import { clash, relV } from './relationships.js';
 import { heightAt } from './stonebridgeground.js';
 import { SBP, claim, fits } from './square3dplaces.js';
 import { SQ } from './square3d.js';
-import { keeperOf, keeperWords } from './square3dkeepers.js';
+import { keeperFace, keeperOf, keeperWords } from './square3dkeepers.js';
 import { SQF } from './square3dfolk.js';
 import { TW } from './townwalk.js';
 import { nearNow } from './nearby.js';
@@ -364,7 +363,7 @@ function callsYou() {
       !HEADS.said.some(s => s.key === h.key),
   );
   if (!h) return;
-  const { c, k, holder } = h.key,
+  const { c, k } = h.key,
     you = TW.you.c;
   let words = k && keeperWords(k, 'says', SBP.list.find(p => p.q && keeperOf(p.q) === h.key)?.q);
   if (c) {
@@ -375,7 +374,7 @@ function callsYou() {
         : t(bond >= 30 ? 'sq.call.friend' : 'sq.call.hello', { name: you.name });
   }
   const face = (/** @type {boolean} */ later) =>
-    c ? championFace(c, later) : figFaceOf(k.model, holder, later);
+    c ? championFace(c, later) : keeperFace(h.key, later);
   callOut(/** @type {HTMLElement} */ (SQ.host), {
     name: c?.name || h.name || h.title,
     words,

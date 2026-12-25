@@ -42,8 +42,9 @@ const KB = 1024,
     },
     // The graphics memory of all of Stonebridge's pictures and its shadows, in MB (the guide for a
     // phone: 96 at Medium, 160 at High). Packed (js/squeeze3d.js) it takes 55 at Low, 63 at Medium
-    // and 87 at High; not packed it took over 200.
-    pictures: { low: 58, medium: 67, high: 91 },
+    // and 87 at High; not packed it took over 200. The innkeeper, drawn as a townsperson, adds 4: the
+    // three pictures of their body, clothes and hair, which the people of the street use too.
+    pictures: { low: 62, medium: 71, high: 95 },
   };
 // The most a street can hold, the same on every run: six people round your champion, each in the
 // usual body (the one in most pieces) with something on every place they can wear it. (Who is about

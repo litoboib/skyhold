@@ -228,6 +228,70 @@ module.exports = {
           'face to face, with the trip one tap away',
         );
       }),
+  'the innkeeper stands before the Budget Inn, and on an evening after a death speaks of the bowl, once':
+    () =>
+      withPage(phone(SMALL), async page => {
+        await newGame(page, 3);
+        const fallen = await page.evaluate(() => {
+          const c = allC()[2],
+            d = new Date(worldNow());
+          S.bowl = 0;
+          die(c, { L: 1, by: 'fight' });
+          d.setHours(19, 0, 0, 0);
+          S.wt = +d;
+          draw();
+          return c.name;
+        });
+        await inStreets(page);
+        const talk = async () => {
+          await page.tap('#tbar [data-ta=places]');
+          await page.locator('.sqDestination').filter({ hasText: 'Budget Inn' }).tap();
+          if (await page.evaluate(() => SQ.path.length)) await nearlyThere(page);
+          await page.waitForFunction(() => twTalking() && !SQ.path.length);
+          return page.evaluate(() => [
+            document.querySelector('#tkname').textContent,
+            document.querySelector('.tk-roll p').textContent,
+            !!document.querySelector('.tk-acts [data-ta=lg]'),
+          ]);
+        };
+        const line = (key, parts) => page.evaluate(([k, p]) => t(k, p), [key, parts]);
+        eq(await talk(), ['Innkeeper', await line('lodge.bowl.1', { fallen }), true], 'the bowl');
+        for (const i of [2, 3]) {
+          await page.waitForTimeout(500);
+          await page.tap('.tk-next');
+          eq(
+            await page.locator('.tk-roll p').first().textContent(),
+            await line('lodge.bowl.' + i, { name: 'Aria' }),
+            'line ' + i,
+          );
+        }
+        eq(await page.evaluate(() => 'bowl' in S), false, 'heard');
+        await page.evaluate(() => twStop());
+        eq((await talk())[1], await line('sq.keeper.inn'), 'as always from now on');
+      }),
+  'the inn’s page shows the innkeeper’s bowl on an evening after a death, until you go on': () =>
+    withPage(phone(SMALL), async page => {
+      await newGame(page, 3);
+      const fallen = await page.evaluate(() => {
+        const c = allC()[2],
+          d = new Date(worldNow());
+        S.bowl = 0;
+        die(c, { L: 1, by: 'fight' });
+        d.setHours(19, 0, 0, 0);
+        S.wt = +d;
+        SET.ts = 1.3;
+        applyTextSize();
+        SET.town = 'map'; // (in the streets the innkeeper says it)
+        UI.tab = 'lodge';
+        draw();
+        return c.name;
+      });
+      const said = await page.locator('#lgbowl').textContent();
+      ok(said.includes(fallen) && said.includes(await page.evaluate(() => S.walker)), 'names');
+      await page.tap('#lgbowlok');
+      eq(await page.locator('#lgbowl').count(), 0, 'once');
+      eq(await page.evaluate(() => 'bowl' in S), false, 'and it is kept');
+    }),
   'without 3D the guild’s page tells of the thirty names, until you go on': () =>
     withPage(phone(SMALL), async page => {
       await newGame(page, 2);
