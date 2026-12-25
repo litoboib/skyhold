@@ -160,6 +160,41 @@ module.exports = {
         'a newer version',
       );
     }),
+  'the question waits on the start screen, and is asked once the player is in the game': () =>
+    withPage(phone, async page => {
+      await setup(page, [0, 0, 1000, 1000, 1000], 20);
+      const raw = await page.evaluate(() => {
+        save();
+        return localStorage.getItem('skyhold');
+      });
+      // The game opened anew: the start screen, with the bill a day off.
+      await reloadWith(page, raw);
+      await page.clock.runFor(5000);
+      eq(
+        await page.evaluate(() => [UI.view, taxAsk().length, byId('taxdlg').open]),
+        ['lobby', 2, false],
+        'nothing asked over the start screen',
+      );
+      await page.tap('#town');
+      await page.clock.runFor(1500);
+      await open(page);
+      eq(await page.locator('#taxdlg li').count(), 2, 'asked in the game, about both');
+      // Left to them, and back on the start screen with someone new to ask about: it waits again.
+      await page.clock.runFor(1000);
+      await page.locator('#taxdlg [data-tax=leave]').click();
+      await page.evaluate(() => {
+        allC()[2].tax = { at: worldNow() + 20 * 36e5 };
+        resident(allC()[2]).coin = 0;
+        UI.view = 'lobby';
+        draw();
+      });
+      await page.clock.runFor(5000);
+      eq(
+        await page.evaluate(() => [UI.view, taxAsk().length, byId('taxdlg').open]),
+        ['lobby', 1, false],
+        'nor when the player goes back to it',
+      );
+    }),
   'a day before the tax the world stops and asks; a double tap pays for one, and never for two':
     () =>
       withPage(phone, async page => {

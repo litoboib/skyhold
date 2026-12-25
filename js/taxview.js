@@ -108,7 +108,8 @@ function refresh() {
   // (Out of sight nothing may read the world clock: that would set it going again.)
   // (Nor over the page asking to turn the phone, or once another window has the town.)
   if (document.hidden || RUN.closed || turnShown()) return;
-  if (dlg.open || UI.busy || R || S.tripReport) return;
+  // (Nor over the start screen: it waits until the player is in the game.)
+  if (dlg.open || UI.busy || R || S.tripReport || UI.view === 'lobby') return;
   // Nobody goes on standing in a room they are gone from.
   if (IN?.men.some((/** @type {any} */ m) => m.c && (!allC().includes(m.c) || jailed(m.c))))
     inClose();
