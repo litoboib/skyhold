@@ -245,10 +245,10 @@ module.exports = {
       eq(r, { mage: [false, true], snare: [false, true] }, 'out of reach, then within it');
     }),
 
-  // For the owner (docs/proposals/SUPPORT_USE.md): a captain or a boss makes any fight one worth a
-  // skill, however little health they have left. About one fight in a hundred ends within a second
-  // of such a cast. When the owner has decided, this case changes with the rule.
-  'today a lone captain about to fall still draws an enhancer’s skill': () =>
+  // A captain or a boss makes any fight one worth a skill, however little health they have left:
+  // about one fight in a hundred ends within a second of such a cast. The owner chose to leave it
+  // so (25 December 2026, docs/proposals/SUPPORT_USE.md, section 5).
+  'a lone captain about to fall still draws an enhancer’s skill': () =>
     withGame({ seed: 'last second' }, async game => {
       const r = await game.evaluate(party => {
         eval(`(${party})`)([1, 1, 'Fury']);
