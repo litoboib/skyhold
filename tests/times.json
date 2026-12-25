@@ -56,6 +56,7 @@
   "casts.test.js: the bar of a chant stands just over the shaman’s head in 3D": 4.5,
   "casts.test.js: the leader’s skills wait for a tap until Settings say otherwise": 8.8,
   "clock.test.js: a game day lasts one real hour, and the world waits while the game is away": 4.3,
+  "commands.test.js: a tap chooses a champion and a tap on a goblin sends them; empty ground and goblins not here yet do nothing": 3.1,
   "contracts.test.js: The Frozen Bell saves a scout once across automatic recovery": 2.3,
   "contracts.test.js: Timed defence, relic, merchant and named elite objectives": 2,
   "crash.test.js: a crash report from the built file traces back to the source": 0,
