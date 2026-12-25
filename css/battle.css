@@ -228,8 +228,15 @@
     calc(12px + var(--sl, 0px));
   background: radial-gradient(#2a2018, #0b0806);
 }
-#raid:has(.rmini:not([hidden])) :is(.rwrap > :not(canvas, .rmini), .rbar) {
+/* Under the open map nothing else of the battle shows or takes a tap. (Written as "all of it is
+   hidden, the map and the picture are not": a rule for "whatever is not the map" has no name to
+   go by, and the browser then styled the whole page anew each time anything in a battle appeared,
+   went or got new words, several times a picture.) */
+#raid:has(.rmini:not([hidden])) :is(.rwrap, .rbar) {
   visibility: hidden;
+}
+#raid:has(.rmini:not([hidden])) .rwrap > :is(canvas, .rmini) {
+  visibility: visible;
 }
 .rmini canvas {
   display: block;
