@@ -3,24 +3,22 @@ import { contractTarget, contractBeacon } from './contractmarker.js';
 // Drawing a battle on the flat map: ground, scenery, monsters, champions, marks and effects.
 // ---------- drawing (all original, procedural art) ----------
 // Dungeon break scenery: the broken portal, the town wall and gate, and the houses behind it.
-import { drawHeal } from './healcast.js';
 import { gradeOf, itemIcon } from './inventory.js';
 import { RI } from './champions.js';
 import { DELVE, RAID } from './dungeons.js';
 import { famOf, kindOf } from './combat.js';
 import { R, RCOL, raidRng, rclamp } from './raid.js';
 import { raidAlive } from './raidfight.js';
-import { raidDrawRings, raidDrawSweep } from './raidcontrol.js';
+import { raidDrawRings } from './raidcontrol.js';
 import { drawBivouac, raidUnitMarks } from './raidunitmarks.js';
+import { flat, raidDrawFx } from './raidfxdraw.js';
 import { delveSeen, delveShown } from './delve.js';
 import { delveDark, delveFloor, delveMarks, delveProps } from './delvedraw.js';
-import { boltMark, clawMark, dustPuff, hitFlash, hitGlints, slashMark } from './hitfx.js';
+import { hitFlash, hitGlints } from './hitfx.js';
 import { buffMotes, selfHealGlow, woundMarks } from './woundmarks.js';
-import { fallMarks, ringMark } from './groundmarks.js';
 import { hitNumbers } from './hitnumbers.js';
 import { bossBar, crowded, kegMark, trickMarks, urgent } from './castmarks.js';
 import { shieldMark } from './trickmarks.js';
-import { underfoot } from './classskillsfx.js';
 import { bannersUp, supportMarks } from './supportmarks.js';
 import { beyondDots, guardDot, streetFloor } from './openingstreetview.js';
 import { districtBanner, fxDraw, fxJolt, fxMotes, fxOffset, fxSnow, fxTick } from './fx.js';
@@ -458,42 +456,6 @@ function paintRegion(x, ox, oy, V, vh, vis, frost, road) {
     x.stroke();
   });
 }
-// Arrows, bolts, beams, slashes, claws, rings, heals and puffs, in level coordinates.
-function raidDrawFx(x) {
-  R.fx.forEach(f => {
-    if (f.k === 'arrow' || f.k === 'bolt' || f.k === 'beam') {
-      const p = f.k === 'beam' ? 1 : 1 - f.t / (f.k === 'arrow' ? 0.18 : 0.22);
-      const hx = f.x + (f.x2 - f.x) * p,
-        hy = f.y + (f.y2 - f.y) * p,
-        a = Math.atan2(f.y2 - f.y, f.x2 - f.x),
-        tail = { x: hx - Math.cos(a) * 12, y: hy - Math.sin(a) * 12 };
-      if (f.k === 'bolt') return boltMark(x, tail, { x: hx, y: hy }, f.col, 0.8);
-      x.strokeStyle = f.k === 'beam' ? 'rgba(125,255,168,.7)' : '#e8dcc0';
-      x.lineWidth = 2;
-      x.beginPath();
-      if (f.k === 'beam') {
-        x.moveTo(f.x, f.y);
-        x.lineTo(f.x2, f.y2);
-      } else {
-        x.moveTo(tail.x, tail.y);
-        x.lineTo(hx, hy);
-      }
-      x.stroke();
-    } else if (f.k === 'sweep') raidDrawSweep(x, f);
-    else if (f.k === 'slash') slashMark(x, f.x, f.y, f.a, f.t / 0.2, 0.85);
-    else if (f.k === 'claw') clawMark(x, f.x, f.y, f.t / 0.15, 0.8);
-    else if (f.k === 'ring') {
-      if (!underfoot(f)) ringMark(x, f);
-      fallMarks(x, f, flat);
-    } else if (f.k === 'heal') drawHeal(x, f.x, f.y, f.t);
-    else if (f.k === 'puff') dustPuff(x, f.x, f.y, f.t, 0.8);
-  });
-}
-// Where something h high over a spot is drawn on the flat map.
-const flat = (/** @type {number} */ px, /** @type {number} */ h, /** @type {number} */ py) => ({
-  x: px,
-  y: py - h * 12,
-});
 export function raidDraw() {
   const cv = document.getElementById('rcv');
   if (!cv || !R) return;
