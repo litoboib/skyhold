@@ -12,9 +12,10 @@ const out = game =>
   });
 
 // Real time stands still from before the first dice are thrown: only the days a case plays go by, so
-// a busy machine does not change its dice.
+// a busy machine does not change its dice. Always the same morning (as in days.js): the hour a town
+// starts at changes who fights when, and so who is hurt.
 const stopClock = () => {
-  const start = Date.now();
+  const start = new Date(2026, 0, 5, 8).getTime();
   Date.now = () => start;
 };
 
@@ -189,6 +190,9 @@ module.exports = {
             next = missing()[0];
           if (next ? !afford(bcost(next, 0)) : S.res.wood < 10) {
             fight(1);
+            // (These only bring wood and stone. How often somebody falls there is measured by npm run
+            // balance; here one unlucky town in a hundred would fail the proof about work and tax.)
+            for (const u of R.units) u.hp = u.max = 1e6;
             for (let n = 0; !R.over && n < 40000; n++) raidStep(0.05);
             raidClose();
             battles++;

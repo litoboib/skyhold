@@ -76,6 +76,7 @@ async function rested(app) {
           g.clear(g.COLOR_BUFFER_BIT);
           g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4));
         });
+        // eslint-disable-next-line skyhold/waits -- one that is late is replaced, and no case fails
         await p.screenshot({ timeout: 5000 });
       })
       .then(
