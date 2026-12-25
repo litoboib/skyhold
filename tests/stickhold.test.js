@@ -598,13 +598,13 @@ module.exports = {
       await touch('touchStart', thumb, tap);
       await touch('touchEnd', tap);
       const from = await page.waitForFunction(
-          () => R.units.some(u => u.order?.gather) && [R.lead.y, R.gather],
+          () => R.units.some(u => u.order?.gather) && [R.lead.y, R.t],
           null,
           { timeout: LONG },
         ),
-        [y, until] = await from.jsonValue();
+        [y, since] = await from.jsonValue();
       // Two seconds on, still walking.
-      const at = await page.waitForFunction(t => R.t > t && [R.lead.y, !!R.dest], until - 3, {
+      const at = await page.waitForFunction(t => R.t > t && [R.lead.y, !!R.dest], since + 2, {
         timeout: LONG,
       });
       const [now, going] = await at.jsonValue();
