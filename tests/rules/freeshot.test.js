@@ -53,6 +53,26 @@ const onField = fn => () =>
   });
 
 module.exports = {
+  'on a trip left to walk by itself, a ranged leader shoots like the others: nobody holds the button':
+    onField(async game => {
+      const r = await game.evaluate(() => {
+        put(A, 300, 900, { cd: 0 });
+        put(G[0], 420, 900);
+        // Led by hand, with the button untouched: not a shot.
+        run(3);
+        const byHand = [aimsOwn(A), lost()[0]];
+        // The same fight on a trip that walks by itself.
+        R.mist = { auto: true };
+        const own = aimsOwn(A);
+        run(3);
+        return [byHand, own, lost()[0]];
+      });
+      eq(
+        r,
+        [[true, 0], false, 1],
+        'whether they aim for themselves, and whether the goblin was hit',
+      );
+    }),
   'held, they walk and shoot in the same second, however often the battle is drawn': onField(
     async game => {
       const r = await game.evaluate(() =>

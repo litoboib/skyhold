@@ -19,9 +19,11 @@ export const SHOT = {
   wide: 14, // how far from the shot's line a monster's middle may be, and still be hit
 };
 
-/** Whether u is the champion the player leads, with a weapon that shoots: they aim for themselves. */
+/** Whether u is the champion the player leads, with a weapon that shoots: they aim for themselves.
+ * Not on a trip left to walk by itself (R.mist.auto): nobody holds the button, so they shoot as the
+ * others do. */
 export const aimsOwn = (/** @type {any} */ u) =>
-  !!R && !!u && R.ex && !R.auto && u === R.lead && u.beh === 'ranged' && !u.dead;
+  !!R && !!u && R.ex && !R.auto && !R.mist?.auto && u === R.lead && u.beh === 'ranged' && !u.dead;
 
 /** The first monster a shot from u flying the way `a` (an angle) would meet, or null. */
 export function firstInLine(/** @type {any} */ u, /** @type {number} */ a) {
