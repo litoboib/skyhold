@@ -1,6 +1,7 @@
 // The battle screen (js/raid.js starts and ends battles): the map and its controls (tap to
 // order, drag to look around, hold for a monster's card), the speed buttons and the HUD across the
 // top. The party's portraits are in js/raidparty.js.
+import { switchHud } from './switchview.js';
 import { t } from './text.js';
 import { save } from './core.js';
 import { contractView } from './contracts.js';
@@ -79,7 +80,7 @@ export function raidOpen() {
       .map(s => `<button data-rs="${s}">${s}×</button>`)
       .join(
         '',
-      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret" hidden></button></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
+      )}</div><button id="rpack" aria-controls="rrecipes" aria-expanded="false" hidden></button><button id="rcamp" hidden></button><button id="rauto" hidden></button><button id="rrest" hidden></button><button id="rgather" hidden></button><button id="rret" hidden></button><div id="rswitch" class="rswitch" role="group" hidden></div></div>${packHtml()}${miniSheet()}<div class="rres" id="rres" hidden></div></div>`;
     document.body.appendChild(o);
     miniBind(o);
     infoBind(o);
@@ -437,6 +438,7 @@ export function raidHud(full) {
   g('rret').classList.toggle('on', !!R.won);
   raidSelHud();
   dashHud();
+  switchHud();
   // Before a town's defense: a slim bar, so that the champions can be seen and placed.
   const waiting = !!R.brief && !R.over;
   g('rres').classList.toggle('brief', waiting);

@@ -245,6 +245,7 @@ import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_slidedash from './slidedash.js';
 import * as m_fireview from './fireview.js';
+import * as m_switchview from './switchview.js';
 import * as m_fig3d from './fig3d.js';
 import * as m_flatface from './flatface.js';
 import * as m_itemart from './itemart.js';
@@ -501,6 +502,7 @@ for (const m of [
   m_stick,
   m_slidedash,
   m_fireview,
+  m_switchview,
   m_fig3d,
   m_flatface,
   m_itemart,

@@ -873,6 +873,7 @@ export const TEXT = {
     'The party was beaten back after defeating {killed} of {n} {mon}. They bring home a quarter of the loot: {loot}.',
   'raid.gear': 'Gear found, now in your stash (wear it from Inventory): {items}.',
   'raid.heroic': 'Heroic moments: {moments}',
+  'raid.play': 'Play {name}',
   'raid.leads': '{name} leads the party',
   'raid.leadsNow': '{name} leads the party now',
   'raid.chest': 'Chest: {got}',
