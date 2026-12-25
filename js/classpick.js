@@ -8,7 +8,7 @@ import { RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
 import { raidNearestGob, wider } from './raidfight.js';
 import { angle, dangerSpots, onMap, onStrip, spotOn } from './fightkit.js';
-import { dClear, dWalk } from './delve.js';
+import { dClear, dWalk } from './delvewalk.js';
 import { inArea } from './aim.js';
 import { castingNear } from './raidcasts.js';
 import { corpse, dangerless, mayRaise, risen } from './classskills.js';

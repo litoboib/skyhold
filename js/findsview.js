@@ -194,9 +194,10 @@ export const farHtml = (/** @type {string} */ now) =>
         `<button type="button" data-far="${k}" aria-pressed="${k === now}">${t('far.' + k)}</button>`,
     )
     .join('')}</div>`;
-/** For the trip being planned, with a word when the job they took may lie further out. */
+/** For the trip being planned, with a word on why it starts there, and when the job they took may lie further out. */
 export const farPlan = (/** @type {any} */ plan) =>
   farHtml(plan.far) +
+  (plan.farWhy ? `<p class="farwhy">${t('far.why.' + plan.farWhy)}</p>` : '') +
   (plan.contract && plan.far === 'near' ? `<p class="tired">${t('far.job')}</p>` : '');
 /** The same for the trip under way: on its page, and on the map in the field. */
 export const farNow = (/** @type {any} */ r) => farHtml(howFar(r));

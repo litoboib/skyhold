@@ -43,8 +43,11 @@ async function newContext(opts) {
     b.app.then(app => app.close()).catch(() => {}); // (which may take a stuck one long)
   }
   if (!b) {
+    // TEST_HINT=full draws letters as a machine that rounds each to whole pixels does (GitHub's
+    // do; this one does not): words come out a little wider there.
+    const hint = process.env.TEST_HINT ? ['--font-render-hinting=' + process.env.TEST_HINT] : [];
     const app = playwright.chromium.launch({
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...hint],
     });
     browsers.push((b = { app, used: true }));
   }
@@ -97,7 +100,8 @@ async function closeBrowser() {
 
 // A new phone-sized page with the game loaded and a clean save. `errors` collects page errors
 // and console errors (GPU driver chatter is ignored). opts.init runs before the game loads;
-// opts.seed makes its randomness repeat.
+// opts.seed makes its randomness repeat. opts.query is added to the address, such as
+// '?dev'; TEST_QUERY does it for every case of a run.
 async function open(opts = {}) {
   const ctx = await newContext({
     viewport: opts.viewport || { width: 400, height: 820 },
@@ -147,7 +151,7 @@ async function open(opts = {}) {
   if (level !== 'full') await page.addInitScript(quality.set, level);
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(
-    `http://localhost:${server.address().port}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}`,
+    `http://localhost:${server.address().port}/${process.env.TEST_DIST ? 'dist/skyhold.html' : 'index.html'}${opts.query || process.env.TEST_QUERY || ''}`,
   );
   await started(page);
   page.errors = errors;

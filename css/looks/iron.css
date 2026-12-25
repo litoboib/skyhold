@@ -1,0 +1,79 @@
+/* The menus' colours and drawn details: forged iron and gold. Cold dark metal, cut edges, thin gold lines. */
+:root[data-look='iron'] {
+  --r: 2px;
+  --ground:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='128'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .55' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.75 0 0 0 0 0.78 0 0 0 0 0.85 0 0 0 0.1 -0.02'/%3E%3C/filter%3E%3Crect width='256' height='128' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(#17191d, #0c0d10);
+  --ground-ink: #e8e1d2;
+  --ground-mute: #aea692;
+  --ground-line: #4b473e;
+  --rail-ground:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='128'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .55' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.75 0 0 0 0 0.78 0 0 0 0 0.85 0 0 0 0.1 -0.02'/%3E%3C/filter%3E%3Crect width='256' height='128' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, #0b0c0e, #1b1d21);
+  --rail-edge: #8a6a34;
+  --plate-flat: #1f2227;
+  --plate: linear-gradient(#262a30, #1a1c20);
+  --plate-edge: #4d4a42;
+  --plate-in: inset 0 1px 0 #ffffff14, inset 0 0 0 2px #0000004d;
+  --plate-ink: #ece5d6;
+  --plate-mute: #b3ab98;
+  --plate-line: #3f3f3f;
+  --plate-title: #e6c27a;
+  --slab:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='128'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .55' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.75 0 0 0 0 0.78 0 0 0 0 0.85 0 0 0 0.1 -0.02'/%3E%3C/filter%3E%3Crect width='256' height='128' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(#1d1f24, #111215);
+  --slab-edge: #8a6a34;
+  --slab-in: inset 0 0 0 2px #08090b, inset 0 0 0 3px #3a372f;
+  --slab-ink: #ece5d6;
+  --slab-mute: #b7ae9b;
+  --slab-line: #4a4437;
+  --head: linear-gradient(#2b2e34, #17191d);
+  --corners:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M1 22V6L6 1h16' fill='none' stroke='%23d2a957' stroke-width='1.6'/%3E%3Cpath d='M5 16V8.5L8.500 5H16' fill='none' stroke='%238a6a34'/%3E%3Cpath d='M1 1h5L1 6z' fill='%2308090b'/%3E%3Cpath d='M8 5.200 10.800 8 8 10.800 5.200 8z' fill='%23d2a957'/%3E%3C/svg%3E")
+      left top no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg transform='translate(24 0) scale(-1 1)'%3E%3Cpath d='M1 22V6L6 1h16' fill='none' stroke='%23d2a957' stroke-width='1.6'/%3E%3Cpath d='M5 16V8.5L8.500 5H16' fill='none' stroke='%238a6a34'/%3E%3Cpath d='M1 1h5L1 6z' fill='%2308090b'/%3E%3Cpath d='M8 5.200 10.800 8 8 10.800 5.200 8z' fill='%23d2a957'/%3E%3C/g%3E%3C/svg%3E")
+      right top no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg transform='translate(0 24) scale(1 -1)'%3E%3Cpath d='M1 22V6L6 1h16' fill='none' stroke='%23d2a957' stroke-width='1.6'/%3E%3Cpath d='M5 16V8.5L8.500 5H16' fill='none' stroke='%238a6a34'/%3E%3Cpath d='M1 1h5L1 6z' fill='%2308090b'/%3E%3Cpath d='M8 5.200 10.800 8 8 10.800 5.200 8z' fill='%23d2a957'/%3E%3C/g%3E%3C/svg%3E")
+      left bottom no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg transform='translate(24 24) scale(-1 -1)'%3E%3Cpath d='M1 22V6L6 1h16' fill='none' stroke='%23d2a957' stroke-width='1.6'/%3E%3Cpath d='M5 16V8.5L8.500 5H16' fill='none' stroke='%238a6a34'/%3E%3Cpath d='M1 1h5L1 6z' fill='%2308090b'/%3E%3Cpath d='M8 5.200 10.800 8 8 10.800 5.200 8z' fill='%23d2a957'/%3E%3C/g%3E%3C/svg%3E")
+      right bottom no-repeat;
+  --title: #e6c27a;
+  --num: #ffd47a;
+  --star: #f0b94e;
+  --trim: #d2a957;
+  --ring: #ffd98a;
+  --groove: #0b0c0e;
+  --btn: linear-gradient(#343941, #1e2126);
+  --btn-flat: #272b31;
+  --btn-ink: #ece5d6;
+  --btn-edge: #5d594f;
+  --btn-in: inset 0 1px 0 #ffffff24, inset 0 0 0 2px #0000004d;
+  --on: linear-gradient(#4a3a1c, #2a2010);
+  --on-ink: #ffdf9c;
+  --on-edge: #e0b862;
+  --on-in: inset 0 0 0 2px #120d05, inset 0 -3px 0 2px #d2a957;
+  --go: linear-gradient(#ecca80, #b9883a);
+  --go-ink: #1f1405;
+  --go-edge: #ffe5ae;
+  --go-in: inset 0 0 0 2px #6b4a18, 0 1px 2px #000;
+  --off: #25272b;
+  --off-ink: #a59d8c;
+  --off-edge: #45433d;
+  --stop: linear-gradient(#97271c, #5c130d);
+  --stop-edge: #d9776a;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23d2a957' stroke-width='2'/%3E%3C/svg%3E");
+  --glass: #121417eb;
+  --slot-edge: #55503f;
+  --hall: #2c3038;
+  --hall2: #111317;
+  --acc: #80602a;
+  --hp: #5fae74;
+  --bad: #f09a84;
+  --fill: #4a5f78;
+  --fill-ok: #2f6d47;
+  --hud: #17191d;
+  --hud2: #24272c;
+  --hudl: #6b5a38;
+  --hudt: #ece5d6;
+  --hudm: #b7ae9b;
+}

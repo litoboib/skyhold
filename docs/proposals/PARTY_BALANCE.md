@@ -1,7 +1,7 @@
 # Which parties can win the goblin town
 
-Status: **measured, nothing changed.** Every amount is the owner's. Question 1 is answered
-(25 December 2026); questions 2 and 3 are still the owner's to answer.
+Status: **decided by the owner, 25 December 2026: all three questions answered, and nothing in the
+game changes.**
 
 How it was measured: the game played level 1 (the goblin town) by itself, 200 battles for each
 number, led by a simulated careful player who steps out of red circles and breaks casts
@@ -107,9 +107,9 @@ what helps is what keeps the tank up (Second Wind, gear, potions, or a healer).
 1. **Should a healer be worth more than this on level 1?** Today a party with a Mage is as safe
    without one. **Answered by the owner, 25 December 2026: "Healers and mages are worth more than
    other units."** So a Mage standing level with a healer is as meant, and nothing changes here.
-2. **Is it right that second-star parties cannot lose the goblin town?** (Recommended: yes. Level 1
+2. **Is it right that second-star parties cannot lose the goblin town?** **Answered: yes.** Level 1
    is where first stars learn; deeper levels are where second stars should be tested, and those are
-   not tuned yet.)
-3. **Tank + Assassin + Brawler: leave it as the hard party, or help it?** (Recommended: leave it.
+   not tuned yet.
+3. **Tank + Assassin + Brawler: leave it as the hard party, or help it?** **Answered: leave it.**
    Two close-range fighters and no healer is a risky choice the player can see, and skills, gear or
-   potions already lift it from half to three in four.)
+   potions already lift it from half to three in four.

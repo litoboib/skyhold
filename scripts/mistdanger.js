@@ -7,12 +7,16 @@
 //   ... --from=100            other dice: trips 100, 101...
 //   ... --goblins             the same parties in the goblin town instead, 1 fight a trip (seconds),
 //                             marching from camp to camp as in `npm run balance`
+//   ... --far=half            how far out they are told to go: near, half or far (js/findkinds.js)
+//   ... --answer=careful      who answers when they ask: careful or greedy (scripts/mistplayers.js);
+//                             without it nobody does, and they walk on after a while
 //   ... --out=file.json       keeps every trip, with how each one fell
 // The party's name is main character first, then the two companions (always 1 star). The same number
 // has the same dice, so two versions of the game can be compared on the same trips, though a trip
 // soon goes its own way once something differs. A trip takes about half a minute; four are played at a time.
 const fs = require('fs'),
-  { openGame } = require('../tests/rules/lib');
+  { openGame } = require('../tests/rules/lib'),
+  PLAYERS = require('./mistplayers');
 
 const PARTIES = [
   'tank,healer,Mage',
@@ -34,7 +38,7 @@ const PARTIES = [
 
 // ---------- inside the game ----------
 // The trip begins: the main character and two of 1 star, as after the opening of a new town.
-const begin = ({ kinds, stars, goblins }) => {
+const begin = ({ kinds, stars, goblins, far, player }) => {
   const now = Date.now();
   Date.now = () => now;
   TRIP.save.calm = TRIP.save.fight = 1e9; // (nothing here is ever loaded again)
@@ -62,11 +66,16 @@ const begin = ({ kinds, stars, goblins }) => {
     const up = r.units.filter(u => !u.dead).length;
     return { home: r.won ? up : 0, main: !r.units[0].dead, crystals: 0, fell: [] };
   }
-  startDungeon(1, {});
+  startDungeon(1, { far });
   tripLeave();
   const r = trip();
   if (r.auto) throw new Error('the party would only march from camp to camp (window.skyAuto)');
-  globalThis.look = { r, fight: null, fights: [], fell: [] };
+  // (Told by name, since a game without "how far out" would only ignore it.)
+  if (far !== 'far' && globalThis.howFar?.(r) !== far)
+    throw new Error('they cannot be told: ' + far);
+  if (player && !globalThis.askView) throw new Error('nobody asks anything in this game');
+  const answers = player && (0, eval)(`(${player})`);
+  globalThis.look = { r, fight: null, fights: [], fell: [], asked: {}, answers };
 };
 // A stretch of the trip. Notes each fight as it begins and each champion as they fall.
 const further = () => {
@@ -88,6 +97,14 @@ const further = () => {
         doing = m.sleepUntil ? 'sleep' : m.doing,
         up = r.units.filter(u => !u.dead);
       raidStep(TRIP.step);
+      if (L.answers && m.ask && !awake().length) {
+        const v = globalThis.askView(r),
+          a = v && L.answers(v);
+        if (v && globalThis.askChoose(r, a)) {
+          const k = v.kind + ' ' + a;
+          L.asked[k] = (L.asked[k] || 0) + 1;
+        }
+      }
       const now = awake();
       if (now.length && !was.length)
         L.fight = {
@@ -139,6 +156,8 @@ const further = () => {
     fights: L.fights.length,
     kills: r.killed,
     bosses: r.gobs.filter(g => g.boss && g.dead).length,
+    boxes: r.won ? (m.boxes || []).length : 0,
+    asked: L.asked,
     fell: L.fell,
   };
 };
@@ -150,17 +169,28 @@ const args = process.argv.slice(2),
   from = +opt('from', 0),
   stars = +opt('stars', 4),
   goblins = args.includes('--goblins'),
+  far = opt('far', 'far'),
+  answer = opt('answer', ''),
   parties = args.filter(a => a.includes(',') && !a.startsWith('--')),
   list = parties.length ? parties : PARTIES,
   jobs = Array.from({ length: n }, (_, i) => list.map(p => ({ p, i: from + i }))).flat(),
   /** @type {any[]} */
   got = [];
 
+if (!['near', 'half', 'far'].includes(far) || (answer && !(answer in PLAYERS)))
+  throw new Error(`Not known: --far=${far} --answer=${answer}`);
+
 async function one({ p, i }) {
   const game = await openGame({ seed: `danger ${p} ${i}` });
   try {
     await game.found(0);
-    const fought = await game.evaluate(begin, { kinds: p.split(','), stars, goblins });
+    const fought = await game.evaluate(begin, {
+      kinds: p.split(','),
+      stars,
+      goblins,
+      far,
+      player: answer && PLAYERS[answer].toString(),
+    });
     if (fought) return { p, i, ...fought };
     for (;;) {
       const r = await game.evaluate(further);
@@ -205,6 +235,8 @@ function table() {
       }
     }),
   );
-  console.log(`${goblins ? 'The goblin town' : 'The Mist'}, main character ${stars} stars`);
+  console.log(
+    `${goblins ? 'The goblin town' : `The Mist, how far out: ${far}, answers: ${answer || 'nobody'}`}, main character ${stars} stars`,
+  );
   table();
 })();

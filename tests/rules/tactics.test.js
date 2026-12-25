@@ -76,13 +76,16 @@ module.exports = {
         R.dir = { x: 1, y: 0 };
         Object.assign(L, { x: 450, y: 1800, home: null });
         for (let i = 0; i < 220; i++) for (const u of alive) delveUnit(u, [], alive, false, 0.05);
-        const rotated = alive.every(
-          u =>
-            Math.hypot(
-              u.x - L.x + u.slot.depth - L.slot.depth,
-              u.y - L.y - u.slot.side + L.slot.side,
-            ) <= 8.01,
-        );
+        // Round the leader again, each on their side of them: in front, behind or level, as the
+        // formation leans (nobody is held to an exact place: js/follow.js).
+        const rotated = alive.every(u => {
+          const front = L.slot.depth - u.slot.depth,
+            ahead = u.x - L.x;
+          return (
+            Math.hypot(u.x - L.x, u.y - L.y) <= 110 &&
+            (front > 0 ? ahead > 0 : front < 0 ? ahead < 0 : true)
+          );
+        });
         L.dead = true;
         const positions = () => raidAlive().map(u => [u.x, u.y]);
         const before = positions();

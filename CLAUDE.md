@@ -33,8 +33,8 @@ with no home and stay at an inn (details to design with the owner).
   only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.
-- **No retreat from a dungeon (25 December 2026).** A dungeon battle has no Retreat button: the party
-  wins or falls (Leave comes with the win). Falling back from a town's defense asks first.
+- **No retreat (25 December 2026).** A dungeon battle and a town's defense have no Retreat or Fall
+  back button: the party wins or falls (Leave comes with the win).
 - **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
   clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
   defense (STARTER_CLOTHES in gear.js).
@@ -54,6 +54,9 @@ with no home and stay at an inn (details to design with the owner).
   load order and exposes each export on `window` (read-only) for tests and the console.
 - `vendor/three.min.js` (only the parts of three.js used; rebuild with `scripts/vendor3d.js`)
   and `js/assets3d.js` (the 3D art) are plain scripts that set the globals `THREE` and `A3D`.
+- **How the menus look (the owner's choice, 25 December 2026: iron and gold, with our own drawn
+  pictures in place of emoji):** `css/looks/*.css`, loaded last, over the screens' own sheets. A new
+  emoji in the wording needs a drawing in `js/pictoart.js` and a line in `js/pictomap.js` (a test names those without one).
 - Game data tables: `monsters.js`, `gear.js`, `buildings.js`, `ingredients.js`, `skills.js`.
 - All player-facing wording belongs in `js/text.js` (`t('key', {parts})`); lint stops at a sentence elsewhere.
 - **Layers (docs/PORTING.md, for a future move to Godot or Unity):** data and rules files

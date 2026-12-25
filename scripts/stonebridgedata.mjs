@@ -201,10 +201,13 @@ const grid = await page.evaluate(async () => {
 // Every model standing in the Great Square district: its name and where (the matrix from the
 // model's own space to the town's, its last row left out).
 const places = await page.evaluate(R => {
+  // Houses, lamps and trees stand a little further out than the named buildings: the last row of
+  // houses closes the edge of the drawn ground (58), so the town does not end in bare cobbles.
+  const EDGE = /^(house-|lamp|tree-)/;
   const keep = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14],
     r4 = v => Math.round(v * 1e4) / 1e4,
     placed = GREYBOX.placed()
-      .filter(([, m]) => Math.hypot(m[12], m[14]) < R)
+      .filter(([n, m]) => Math.hypot(m[12], m[14]) < (EDGE.test(n) ? R + 5 : R))
       .map(([n, m]) => [n, ...keep.map(i => r4(m[i]))])
       .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[10] - b[10] || a[12] - b[12])),
     used = [...new Set(placed.map(p => p[0]))].sort(),

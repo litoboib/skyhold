@@ -171,14 +171,13 @@ module.exports = {
           ])
             if (blocked(a, b) && edgeLeft(a, b) > 0 && gap(a, b) > 0.75) bad.push([a, b]);
         }
-        // What used to be in the way: The Inn's courtyard table and east wing, the stable, a house
-        // of the next row, the Church, the College, and figures in the square that show the grey
-        // box's scale.
+        // What used to be in the way: The Inn's courtyard table and east wing, the stable, the
+        // Church, the College, and figures in the square that show the grey box's scale. (A house
+        // of the next row was one of them: that row is drawn now, and closes the town's edge.)
         const spots = [
           [12.2, 55.4],
           [22.3, 49.8],
           [7.4, 56],
-          [-7.6, 53.2],
           [37, -37],
           [-40, -36],
           [-5, 2],
