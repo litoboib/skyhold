@@ -165,7 +165,7 @@ export const INGREDIENTS = {
     by: 'wood',
     w: 0.4,
     use: ['brew'],
-    d: 'Grows on old trunks; good for tonics.',
+    d: 'Grows on old trunks; good for potions.',
   },
   // ---------- mining ----------
   salt: {

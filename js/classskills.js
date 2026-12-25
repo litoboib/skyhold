@@ -4,15 +4,16 @@
 // whirling, running at a monster, being pushed, held or weakened, and what lies on the ground.
 import { RAID } from './dungeons.js';
 import { AILMENTS } from './monsters.js';
-import { angle, dangerSpots, onMap, onStrip, skillBlow, spotOn } from './fightkit.js';
+import { dangerSpots, onMap, skillBlow, spotOn } from './fightkit.js';
 import { famOf, kindOf } from './combat.js';
 import { rand } from './core.js';
 import { emit } from './hooks.js';
 import { t } from './text.js';
 import { R, RELEM, rdist } from './raid.js';
-import { raidAggro, raidMoveTo, raidNearestGob, raidShotLands, wider } from './raidfight.js';
+import { raidAggro, raidMoveTo, raidShotLands, raidWake, wider } from './raidfight.js';
 import { dClear, dWalk, leapt, walkOver } from './delve.js';
 import { aimedAt } from './aim.js';
+import { monstersNear as near, takes } from './classpick.js';
 
 const SHOVE = 0.22, // seconds a push takes
   RUN_SPEED = 390, // Shoulder Charge, in level units a second
@@ -112,11 +113,13 @@ function zoneStep(/** @type {any} */ z, /** @type {number} */ dt) {
 }
 
 // ---------- the necromancer's dead ----------
-const risen = () => R.clones.filter((/** @type {any} */ k) => k.minion && !k.dead);
-const corpse = (/** @type {any} */ g) => g.dead && !g.breach && !g.risen && !g.boss;
+export const risen = () => R.clones.filter((/** @type {any} */ k) => k.minion && !k.dead);
+export const corpse = (/** @type {any} */ g) => g.dead && !g.breach && !g.risen && !g.boss;
 // One of the dead who was left far behind: they cross a whole level to the next fight.
 const strayed = (/** @type {any} */ u) =>
   risen().find((/** @type {any} */ k) => rdist(k, u) > RAID.risen.stray);
+/** Whether there is room for another of the dead beside necromancer u. */
+export const mayRaise = (/** @type {any} */ u) => risen().length < RAID.risen.most || !!strayed(u);
 /** Fallen monster g gets up to fight for necromancer u, unless there are enough near them (one
  * left far behind crumbles for it). */
 export function raiseDead(/** @type {any} */ u, /** @type {any} */ g) {
@@ -156,23 +159,6 @@ export function raiseByChance(/** @type {any} */ u, /** @type {any} */ g) {
 // Each gets the champion, the skill, the awake monsters and whether the player asked for it; by
 // themselves champions wait for a moment that is worth the mana. True if it was used.
 /** @typedef {(u: any, k: any, foes: any[], force: boolean) => boolean} Cast */
-const near = (/** @type {any} */ o, /** @type {any[]} */ list, /** @type {number} */ r) =>
-  list.filter(g => !g.dead && rdist(g, o) < r);
-// The spot, on a monster within reach, with the most others round it.
-function thickest(
-  /** @type {any} */ u,
-  /** @type {any[]} */ foes,
-  /** @type {number} */ r,
-  /** @type {(g: any) => number} */ worth = () => 1,
-) {
-  let best = /** @type {any} */ (null),
-    most = 0;
-  for (const g of near(u, foes, RAID.shootRange)) {
-    const n = near(g, foes, r).reduce((a, o) => a + worth(o), 0);
-    if (n > most) [best, most] = [g, n];
-  }
-  return { g: best, n: best ? near(best, foes, r).length : 0 };
-}
 const after = (/** @type {any} */ g, /** @type {any} */ u) => g.tgt === u;
 /** @type {Record<string, Cast>} */
 const CAST = {
@@ -184,16 +170,9 @@ const CAST = {
     return true;
   },
   rush(u, k, foes, force) {
-    // By themselves: only while healthy, and not into a crowd or a red circle.
+    // By themselves: only while healthy.
     if (!force && u.hp / u.max < 0.5) return false;
-    const wise = (/** @type {any} */ g) =>
-        near(g, foes, 60).length <= 3 && !spotOn(g, dangerSpots(), 20),
-      open = near(u, foes, k.reach).filter(g => dClear(u, g) && (force || wise(g))),
-      far = open.filter(g => rdist(g, u) > 60),
-      // First whoever is after a friend who should not be hit.
-      g =
-        far.find(g => g.tgt && !g.tgt.dead && !g.tgt.clone && !'tank melee'.includes(g.tgt.beh)) ||
-        raidNearestGob(u, force ? open : far);
+    const g = takes(u, k, foes, aimedAt(u), force)?.g;
     if (!g) return false;
     u.rush = { g, pow: k.pow, push: k.push, from: { x: u.x, y: u.y }, end: R.t + 0.8 };
     if (u === R.lead) walkOver();
@@ -211,14 +190,10 @@ const CAST = {
     return true;
   },
   finish(u, k, foes, force) {
-    const reach = foes.filter(g => !g.dead && rdist(g, u) < HAND + wider(g)),
-      weak = (/** @type {any} */ g) => g.hp / g.max < k.below,
-      // (Not wasted on one that the next blow fells anyway.)
-      ripe = reach.filter(g => weak(g) && (force || g.hp > u.atk)).sort((a, b) => b.hp - a.hp)[0],
-      g = ripe || (force && raidNearestGob(u, reach));
+    const g = takes(u, k, foes, null, force)?.g;
     if (!g) return false;
     emit('fx', 'lunge', u, g);
-    const sure = weak(g);
+    const sure = g.hp / g.max < k.below;
     skillBlow(u, g, sure ? k.big : k.pow);
     mark(g, 'finish', 24, 0.45, { sure });
     if (sure && g.dead) say(g, 'finished', '#ff8a6a');
@@ -226,12 +201,7 @@ const CAST = {
     return true;
   },
   pin(u, k, foes, force) {
-    const free = near(u, foes, RAID.shootRange).filter(g => force || (!g.boss && !(g.pin > 0))),
-      // A lit powder goblin bursts where it is held; else whoever runs at the ones at the back.
-      g =
-        free.find(g => g.fuse && !g.windup) ||
-        free.find(g => !g.rng && g.tgt && g.tgt.beh !== 'tank' && rdist(g, g.tgt) > 40) ||
-        (force && raidNearestGob(u, free));
+    const g = takes(u, k, foes, aimedAt(u), force)?.g;
     if (!g) return false;
     R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.18, n: 1 });
     sound('pin');
@@ -244,29 +214,18 @@ const CAST = {
     return true;
   },
   line(u, k, foes, force) {
-    const reach = near(u, foes, RAID.shootRange),
-      along = (/** @type {number} */ a) => reach.filter(g => onStrip(g, u, a, k.wide + wider(g)));
-    let a = 0,
-      /** @type {any[]} */
-      hit = [];
-    for (const g of reach) {
-      const b = angle(u, g),
-        row = along(b);
-      if (row.length > hit.length) [a, hit] = [b, row];
-    }
-    if (hit.length < (force || hit.some(g => g.boss) ? 1 : 2)) return false;
-    const far = RAID.shootRange;
-    u.face = a;
-    mark(u, 'line', k.wide, 0.45, { x2: u.x + Math.cos(a) * far, y2: u.y + Math.sin(a) * far });
+    const p = takes(u, k, foes, aimedAt(u), force);
+    if (!p || p.hit.length < (force || p.hit.some(g => g.boss) ? 1 : 2)) return false;
+    u.face = p.a;
+    mark(u, 'line', k.wide, 0.45, { x2: p.at.x, y2: p.at.y });
     sound('line');
-    for (const g of hit) if (raidShotLands(u, g)) skillBlow(u, g, k.pow);
+    for (const g of p.hit) if (raidShotLands(u, g)) skillBlow(u, g, k.pow);
     return true;
   },
   rain(u, k, foes, force) {
-    const { g, n } = thickest(u, foes, k.range, o => (o.slow > 0 || o.pin > 0 ? 1.5 : 1));
-    const at = aimedAt(u);
-    if (!at && (!g || n < (force ? 1 : 3))) return false;
-    lay('rain', u, at || g, k);
+    const p = takes(u, k, foes, aimedAt(u), force);
+    if (!p || (!force && p.hit.length < 3)) return false;
+    lay('rain', u, p.at, k);
     sound('rain');
     return true;
   },
@@ -275,7 +234,7 @@ const CAST = {
     const close = near(u, foes, 48).some(g => after(g, u) && !g.rng),
       under = !!spotOn(u, dangerSpots());
     if (!force && !close && !under) return false;
-    const to = wayOff(u, k.reach, foes);
+    const to = takes(u, k, foes, aimedAt(u), force)?.at;
     if (!to) return false;
     const from = { x: u.x, y: u.y };
     R.fx.push({ k: 'puff', ...from, t: 0.5 });
@@ -301,11 +260,7 @@ const CAST = {
     return true;
   },
   raise(u, k) {
-    const g =
-      (risen().length < RAID.risen.most || strayed(u)) &&
-      R.gobs
-        .filter((/** @type {any} */ g) => corpse(g) && rdist(g, u) < k.reach)
-        .sort((/** @type {any} */ a, /** @type {any} */ b) => rdist(a, u) - rdist(b, u))[0];
+    const g = takes(u, k, [], null, true)?.g;
     if (!g || !raiseDead(u, g)) return false;
     mark(g, 'raise', 26, 0.8);
     say(g, 'raised', '#9dff9a');
@@ -313,32 +268,27 @@ const CAST = {
     return true;
   },
   bones(u, k, foes, force) {
-    const [best] = risen()
-      .map((/** @type {any} */ o) => ({ o, hit: near(o, foes, k.range) }))
-      .sort((/** @type {any} */ a, /** @type {any} */ b) => b.hit.length - a.hit.length);
+    const best = takes(u, k, foes, null, force);
     if (!best || best.hit.length < (force ? 1 : 2)) return false;
-    best.o.dead = true;
-    mark(best.o, 'bones', k.range, 0.6);
+    best.g.dead = true;
+    mark(best.g, 'bones', k.range, 0.6);
     sound('bones');
     for (const g of best.hit) skillBlow(u, g, k.pow);
     return true;
   },
   hands(u, k, foes, force) {
-    const { g, n } = thickest(u, foes, k.range, o => (o.rng ? 0.3 : 1)),
+    const p = takes(u, k, foes, aimedAt(u), force),
       // By themselves: for a crowd that still has a way to go to someone.
-      come = g && near(g, foes, k.range).some(o => !o.rng && o.tgt && rdist(o, o.tgt) > 50);
-    const at = aimedAt(u);
-    if (!at && (!g || (!force && (n < 2 || !come)))) return false;
-    lay('hands', u, at || g, k);
+      come = p?.hit.some(o => !o.rng && o.tgt && rdist(o, o.tgt) > 50);
+    if (!p || (!force && (p.hit.length < 2 || !come))) return false;
+    lay('hands', u, p.at, k);
     sound('hands');
     return true;
   },
   touch(u, k, foes, force) {
-    const worth = (/** @type {any} */ g) => g.atk * (g.boss ? 3 : 1),
-      g = near(u, foes, RAID.shootRange)
-        .filter(g => !(g.feeble > 0) && (force || g.boss || g.hp > u.atk * 3))
-        .sort((a, b) => worth(b) - worth(a))[0];
+    const g = takes(u, k, foes, aimedAt(u), force)?.g;
     if (!g) return false;
+    if (!g.aggro) raidWake(g);
     g.feeble = k.dur;
     g.feebleBy = k.less;
     u.calm = 0;
@@ -358,7 +308,11 @@ export const classSkill = (
 ) => !!CAST[k.type]?.(u, k, foes, force);
 
 // The open spot `far` from u, or on the way there, that is furthest from every monster.
-function wayOff(/** @type {any} */ u, /** @type {number} */ far, /** @type {any[]} */ foes) {
+export function dangerless(
+  /** @type {any} */ u,
+  /** @type {number} */ far,
+  /** @type {any[]} */ foes,
+) {
   const zones = dangerSpots();
   let best = /** @type {any} */ (null),
     most = -1;
@@ -443,25 +397,35 @@ function run(/** @type {any} */ u, /** @type {number} */ dt) {
 }
 
 // ---------- on the wheel ----------
-/** The reach shown on the ground while the player holds a skill's button. */
+/** The reach shown on the ground while the player holds a skill's button. `look(at)` is what it would
+ * take there and then (js/classpick.js); `ripe` and `idle`: it is worth most, or nothing, just now. */
 export function classRing(/** @type {any} */ u, /** @type {any} */ k) {
   const far = RAID.shootRange,
-    dark = '#a6c47a';
-  return (
-    /** @type {Record<string, any>} */ ({
+    dark = '#a6c47a',
+    ring = /** @type {Record<string, any>} */ ({
       spin: { r: k.range, col: '#ff8a5a' },
       rush: { r: k.reach, col: '#ff8a5a' },
       finish: { r: HAND, col: '#ff8a5a' },
+      bleed: { r: u.beh === 'melee' ? HAND : far, col: '#ff8a5a' },
+      step: { r: k.reach, col: '#b69cff' },
       pin: { r: far, col: '#ffe9a8' },
-      line: { r: far, col: '#ffe9a8' },
+      line: { r: far, col: '#ffe9a8', wide: k.wide },
       rain: { r: far, area: k.range, col: '#ffe9a8' },
       blink: { r: k.reach, col: '#cfd8ff' },
       repel: { r: k.range, col: '#cfd8ff' },
       raise: { r: k.reach, col: dark },
+      bones: { r: 0, area: k.range, col: dark },
       hands: { r: far, area: k.range, col: dark },
       touch: { r: far, col: dark },
-    })[k.type] || null
-  );
+    })[k.type];
+  if (!ring) return null;
+  const look = (/** @type {any} */ at) => takes(u, k, raidAggro(), at, true);
+  return {
+    ...ring,
+    look,
+    ripe: () => k.type === 'finish' && !!look(null)?.hit.some(g => g.hp / g.max < k.below),
+    idle: () => 'raise bones'.includes(k.type) && !look(null),
+  };
 }
 /** Why a skill of the necromancer or a healer's Cleanse found nothing to do ('' for any other). */
 export const classWhy = (/** @type {string} */ id) =>
@@ -470,4 +434,6 @@ export const classWhy = (/** @type {string} */ id) =>
     'd:boneburst': t('skill.no.risen'),
     'h:cleanse': t('skill.no.ailing'),
     'd:blink': t('skill.no.room'),
+    'd:charge': t('skill.no.way'),
+    'd:withertouch': t('skill.no.strong'),
   })[id] || '';

@@ -7,6 +7,7 @@ import { nearMark } from './nearby.js';
 import { headsDraw } from './square3dtalk.js';
 import { bodySeen, shadeBody, sleeps } from './shade3d.js';
 import { heightAt } from './stonebridgeground.js';
+import { d3Suit } from './delve3dpaint.js';
 import { t3Free } from './town3d.js';
 import { t3Man, t3Pace, t3Stale, townMotion } from './town3dfig.js';
 import { tfxOn, tfxRain } from './townfx.js';
@@ -63,6 +64,7 @@ export function sqFolk(/** @type {any} */ scene, /** @type {number} */ dt) {
       if (made) continue;
       made = true;
       f = t3Man({ c: m.c, x: m.x, y: m.z }, scene);
+      d3Suit(f.o, m.c, true); // (each thing they wear and hold would be one more to draw)
       f.ring.visible = false; // (only your own champion stands in a ring: the owner's choice)
       shadeBody(f.g);
       sleeps(f.g, () => !f.g.visible);
