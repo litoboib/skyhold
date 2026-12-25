@@ -190,8 +190,10 @@ test file has it: in full (files that judge the picture, its speed or memory), o
 check panels, rules and saves) or, for every other file, at Low. On the built file every case
 draws in full, as players see it. Put a new file that judges the
 picture in `FULL`. The longest cases start first, by the times `tests/times.js` keeps: each run
-notes this computer's own, and `npm run times` measures the ones in `tests/times.json`, which share
-the cases out fairly over GitHub's machines (worth doing after adding many or long cases).
+notes this computer's own, and `npm run times` measures the ones in `tests/times.json`. GitHub's
+machines share the cases out by what each took there (`tests/timesci.json`, written by
+`node scripts/citimes.js owner/repo <run id>` from a finished Check run: worth doing after adding
+many or long cases); a case not yet timed there goes by `tests/times.json`.
 
 To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
 battle, a room, the town's map):
