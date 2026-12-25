@@ -31,6 +31,12 @@ function hold() {
     PF.now = performance.now();
     PF.on = true;
   };
+  // (What was asked for last is still drawn: the game would wait for it for ever.)
+  PF.stop = () => {
+    PF.on = false;
+    queue.forEach(cb => real(cb));
+    queue = [];
+  };
   PF.frame = () => {
     const go = queue;
     queue = [];
@@ -177,7 +183,7 @@ async function run(dir, slow, gfx, no) {
           PF.frame();
           await next();
         }
-        PF.on = false;
+        PF.stop();
         return { ms: PF.ms, calls: PF.calls / frames };
       },
       { frames: Math.round((SECS / 3) * 20) },

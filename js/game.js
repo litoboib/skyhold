@@ -86,6 +86,7 @@ import * as m_classskills from './classskills.js';
 import * as m_supportskills from './supportskills.js';
 import * as m_raidcasts from './raidcasts.js';
 import * as m_goblintricks from './goblintricks.js';
+import * as m_fightkit from './fightkit.js';
 import * as m_gather from './gather.js';
 import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
@@ -95,6 +96,7 @@ import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
 import * as m_raiddraw from './raiddraw.js';
 import * as m_raidparty from './raidparty.js';
+import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
 import * as m_follow from './follow.js';
@@ -268,6 +270,7 @@ for (const m of [
   m_supportskills,
   m_raidcasts,
   m_goblintricks,
+  m_fightkit,
   m_gather,
   m_aim,
   m_raidrest,
@@ -277,6 +280,7 @@ for (const m of [
   m_raidcontrol,
   m_raiddraw,
   m_raidparty,
+  m_ahead,
   m_raidscreen,
   m_delve,
   m_follow,

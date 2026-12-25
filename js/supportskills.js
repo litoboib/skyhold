@@ -11,6 +11,7 @@ import { R, rdist } from './raid.js';
 import { raidAlive, raidNearestGob } from './raidfight.js';
 import { breakCast, castingNear } from './raidcasts.js';
 import { dWalk } from './delve.js';
+import { skillUsed } from './fightkit.js';
 import { aimedAt } from './aim.js';
 
 const GOLD = '#ffd34d',
@@ -32,13 +33,7 @@ export function raidSupportCast(u, aggro, only) {
     if ((only && k !== only) || (u.hcd[k] || 0) > 0 || u.mp < use.mp) continue;
     if (!only && !hasUse(u, aggro, k)) continue;
     if (!(LAID[k] ? lay(u, aggro, k) : works(u, aggro, k))) continue;
-    u.mp -= use.mp;
-    u.hcd[k] = use.cd;
-    u.scd = 1;
-    u.tag = k;
-    u.tagT = 1;
-    R.casts = R.casts || {};
-    R.casts['s:' + k] = (R.casts['s:' + k] || 0) + 1;
+    skillUsed(u, use, k, k, 's:' + k);
     if (!R.auto) emit('sound', 's:' + k);
     return true;
   }
@@ -142,7 +137,6 @@ export function supportStep(dt) {
       (l.had ||= []).push(g);
       g.snared = SUPPORT.Snare;
       l.left--;
-      R.held = (R.held || 0) + 1;
       R.txt.push({ x: g.x, y: g.y - 30, s: t('raid.snared'), col: '#d9b3ff', t: 0.9 });
     }
   }

@@ -51,7 +51,7 @@ function d3MonSkin(t) {
   img.src = A3D.skins[t.skin];
   return (T3.skins[key] = new THREE.MeshLambertMaterial({ map: tex }));
 }
-function d3MakeFig(o, mon) {
+export function d3MakeFig(o, mon) {
   have(D3);
   have(T3);
   const custom = !mon && t3CustomOf(o.c) ? t3Own(o.c) : null,

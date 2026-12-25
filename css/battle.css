@@ -420,6 +420,13 @@
     0 0 0 3px rgba(20, 16, 13, 0.6),
     0 12px 40px rgba(0, 0, 0, 0.5);
 }
+/* (the way on stays in sight, however long the words are: the panel's edge shows there is more) */
+.rres > #rdone {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 0 0 16px var(--panel);
+  clip-path: inset(-8px -16px -16px);
+}
 .rres h2 {
   margin: 0 0 6px;
   font-family: 'MedievalSharp', Georgia, serif;
@@ -535,6 +542,11 @@
 }
 .rwb.big span {
   font-size: calc(32px * var(--ts, 1));
+}
+/* (The weapon in the champion's hand, js/itemart.js; never so large that it leaves the button.) */
+.rwb.big .iart {
+  width: min(1.65em, 60px);
+  height: min(1.65em, 60px);
 }
 .rwb.s0 {
   left: 36px;
