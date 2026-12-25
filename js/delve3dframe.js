@@ -3,7 +3,6 @@ import { lootDraw } from './loot.js';
 import { contractTarget, contractBeacon } from './contractmarker.js';
 // Dungeons in 3D, part 3 of 3 (js/delve3d.js starts it): every frame, the camera, fog of war,
 // figures and torches move, and taps on the screen become dungeon positions.
-// ---------- every frame ----------
 import { nearMark } from './nearby.js';
 import { have } from './core.js';
 import { T3S, byId, ctx2d, fitCanvas } from './dom.js';
@@ -23,7 +22,8 @@ import { underfoot } from './classskillsfx.js';
 import { bannersUp, supportMarks } from './supportmarks.js';
 import { drawHeal } from './healcast.js';
 import { tfxOn, tfxVignette } from './townfx.js';
-import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
+import { T3, t3Verify } from './town3d.js';
+import { camAim, camBody, camSouth, t3Fit } from './town3dcam.js';
 import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures, d3Places } from './delve3dfig.js';
 import { d3Adorn } from './delve3dpaint.js';

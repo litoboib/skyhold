@@ -150,6 +150,7 @@ import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dplaces from './square3dplaces.js';
 import * as m_townsfolk from './townsfolk.js';
 import * as m_square3dfolk from './square3dfolk.js';
+import * as m_square3doutline from './square3doutline.js';
 import * as m_square3dtalk from './square3dtalk.js';
 import * as m_callbox from './callbox.js';
 import * as m_talkbox from './talkbox.js';
@@ -166,12 +167,18 @@ import * as m_square3dbuild from './square3dbuild.js';
 import * as m_square3dview from './square3dview.js';
 import * as m_square3d from './square3d.js';
 import * as m_townfx from './townfx.js';
+import * as m_town3dfree from './town3dfree.js';
+import * as m_town3dkit from './town3dkit.js';
+import * as m_town3dgfx from './town3dgfx.js';
+import * as m_town3dcam from './town3dcam.js';
+import * as m_town3dart from './town3dart.js';
 import * as m_town3d from './town3d.js';
 import * as m_openingstage from './openingstage.js';
 import * as m_openingtown from './openingtown.js';
 import * as m_openingview from './openingview.js';
 import * as m_openingstreetview from './openingstreetview.js';
 import * as m_openingstreet3d from './openingstreet3d.js';
+import * as m_town3drig from './town3drig.js';
 import * as m_town3dfig from './town3dfig.js';
 import * as m_delve3d from './delve3d.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
@@ -356,6 +363,7 @@ for (const m of [
   m_square3dplaces,
   m_townsfolk,
   m_square3dfolk,
+  m_square3doutline,
   m_square3dtalk,
   m_callbox,
   m_talkbox,
@@ -372,12 +380,18 @@ for (const m of [
   m_square3dview,
   m_square3d,
   m_townfx,
+  m_town3dfree,
+  m_town3dkit,
+  m_town3dgfx,
+  m_town3dcam,
+  m_town3dart,
   m_town3d,
   m_openingstage,
   m_openingtown,
   m_openingview,
   m_openingstreetview,
   m_openingstreet3d,
+  m_town3drig,
   m_town3dfig,
   m_delve3d,
   m_delve3dpaint,
