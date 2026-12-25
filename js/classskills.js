@@ -433,6 +433,7 @@ export const classWhy = (/** @type {string} */ id) =>
     'd:raise': t(risen().length >= RAID.risen.most ? 'skill.no.more' : 'skill.no.fallen'),
     'd:boneburst': t('skill.no.risen'),
     'h:cleanse': t('skill.no.ailing'),
+    'r:wind': t('skill.no.unhurt'),
     'd:blink': t('skill.no.room'),
     'd:charge': t('skill.no.way'),
     'd:pin': t('skill.no.sight'),

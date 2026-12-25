@@ -798,6 +798,8 @@ export const TEXT = {
   'skill.no.more': 'Three of the dead already fight for you',
   'skill.no.risen': 'None of your dead stands by a monster',
   'skill.no.ailing': 'Nobody in reach needs it',
+  'skill.no.unhurt': 'Not hurt: no health to win back',
+  'skill.no.fight': 'No monster is fighting you yet',
   'skill.no.room': 'No room to jump',
   'skill.no.sight': 'No monster in sight: walls stop arrows',
   'skill.no.way': 'No clear way to a monster',

@@ -108,8 +108,8 @@ export function bannerSpot(u) {
     p = { x: mean('x'), y: mean('y') };
   return dWalk(p.x, p.y) ? p : { x: u.x, y: u.y };
 }
-// Under whichever monster in reach has the most others round it (n: how many it would hold).
-function snareSpot(u, aggro) {
+/** Under whichever monster in reach has the most others round it (n: how many it would hold). */
+export function snareSpot(u, aggro) {
   const { r = 0, most = 1 } = SUPPORT_USE.Snare,
     free = aggro.filter(g => !g.dead && !(g.snared > 0));
   // (Where the player put it: js/aim.js.)
