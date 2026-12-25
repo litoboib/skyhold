@@ -43,32 +43,40 @@ module.exports = {
         // take most of a minute to start.)
         await page.reload({ timeout: 60000 });
         await page.waitForFunction(() => window.trip?.(), {}, { timeout: 60000 });
-        eq(
-          await page.evaluate(() => {
-            const inTown = !R && !UI.busy;
-            tripLook();
-            R.speed = 0;
-            const state = [
-              inTown,
-              R.t >= 25.01 && R.t < 1500,
-              R.gobs[0].threat.get(R.units[0]) >= 555,
-              S.res.food,
-              R.mist.rations,
-              R.units.at(-1).dead,
-              R.units[0].c === S.champs[0],
-            ];
-            for (const u of R.units) if (!u.dead) u.hp = u.max = 1e6;
-            R.t = R.mist.duration;
-            raidStep(0.01);
-            const purses = allC().reduce((n, c) => n + (c.life?.coin || 0), 0);
-            return [
+        const [resumed, home] = await page.evaluate(() => {
+          const inTown = !R && !UI.busy;
+          tripLook();
+          R.speed = 0;
+          const state = [
+            inTown,
+            R.t >= 25.01 && R.t < 1500,
+            R.gobs[0].threat.get(R.units[0]) >= 555,
+            S.res.food,
+            R.mist.rations,
+            R.units.at(-1).dead,
+            R.units[0].c === S.champs[0],
+          ];
+          for (const u of R.units) if (!u.dead) u.hp = u.max = 1e6;
+          // (One time in four, some of what the fallen wore is found as the trip ends,
+          // js/burial.js: that is the dice's, and how far they have rolled by then depends on how
+          // long the game took to open. What the party found is what must come home.)
+          const theirs = new Set(R.units.filter(u => u.dead).flatMap(u => worn(u.c)));
+          R.t = R.mist.duration;
+          raidStep(0.01);
+          const purses = allC().reduce((n, c) => n + (c.life?.coin || 0), 0);
+          return [
+            [
               ...state,
               S.manaCrystals + S.portal.held + purses,
-              S.stash.length,
+              S.stash.filter(it => !theirs.has(it)).length,
               !!S.mistRun,
               S.champs.length,
-            ];
-          }),
+            ],
+            S.stash.length,
+          ];
+        });
+        eq(
+          resumed,
           [
             true,
             true,
@@ -91,7 +99,7 @@ module.exports = {
             S.stash.length,
             !!R,
           ]),
-          [10, items + 1, false],
+          [10, home, false],
           'once',
         );
       }),

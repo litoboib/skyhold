@@ -7,6 +7,15 @@
   border: 2px solid var(--hudl);
   background: #b49a74;
 }
+/* What Orrin the baker says, over the map, until the player goes on (js/doorstopview.js). */
+#sbloaf {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 5;
+  margin: 0;
+}
 /* The map of Stonebridge (js/sbmap.js): larger than the screen, dragged with a finger. */
 .sbmv {
   position: absolute;

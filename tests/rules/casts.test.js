@@ -648,7 +648,8 @@ module.exports = {
         eq(r.blink.left, 0, 'a Blink takes only the leader away');
         eq([r.walked.left, r.walked.dest], [0, false], 'a Blink ends the walk they were on');
         eq(r.charge.dest, false, 'a charge too');
-        ok(r.charge.near < 80, 'they stay with the one they ran into: ' + r.charge.near);
+        // (This leader shoots: they step back from it until well clear, RAID.kiteAt and RAID.stand.clear.)
+        ok(r.charge.near < 100, 'they stay with the one they ran into: ' + r.charge.near);
         ok(r.whirl.spun > 30 && r.whirl.left === 0, 'a whirl goes on through a step aside');
         eq(r.gather, [true, true], 'Gather still calls everyone to where the leader steps');
       }),

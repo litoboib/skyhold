@@ -788,6 +788,11 @@ export const TEXT = {
   'open.thirty.1': 'Thirty names. They went to find a way out, and I wrote down every one.',
   'open.thirty.2': 'I kept the next line empty. I did not like how that looked.',
   'open.thirty.3': 'So I have put you there, {name}. Do me a favor and spoil the page: come home.',
+  // The innkeeper's bowl, an evening after the first death (docs/proposals/STORY_LINES.md, 4 B).
+  'lodge.keeper': 'Pell, the innkeeper',
+  'lodge.bowl.1': 'I set a bowl for {fallen}. My hands did it. I was not thinking.',
+  'lodge.bowl.2': 'It can stay there tonight. Nobody pays for that one.',
+  'lodge.bowl.3': 'Sit down, {name}. Yours is getting cold, and I will not have that as well.',
   'open.guild': 'To the Explorers’ Guild',
   'open.around': 'Look around town',
   // ---------- battles (js/raid.js, js/raidfight.js, js/raidcontrol.js, js/delve.js) ----------
@@ -1676,8 +1681,17 @@ export const TEXT = {
   // Posts, under a name over someone's head.
   'sq.name.smith': 'Brannoc Thorne',
   'sq.name.guild': 'Oriel Vance',
+  'sq.name.inn': 'Pell',
+  'sq.name.baker': 'Orrin',
   'sq.title.smith': 'Blacksmith',
   'sq.title.guild': 'Guild Master',
+  'sq.title.inn': 'Innkeeper',
+  'sq.title.baker': 'Baker',
+  // The doorstop, a morning after the bells (docs/proposals/STORY_LINES.md, 4 C).
+  'sq.baker': 'Orrin, the baker',
+  'sq.loaf.1': 'You are the one from the portal! I missed all of it. I was baking.',
+  'sq.loaf.2': 'This loaf was in the oven when the bells began. I forgot it, for once in my life.',
+  'sq.loaf.3': 'You cannot eat it. But it was here that night, and so were you. Take it.',
   'sq.title.patrol': 'Town Guard',
   'sq.title.post': 'Portal Guard',
   // What the shopkeepers say when you talk to them.
@@ -1690,7 +1704,9 @@ export const TEXT = {
     'Mind the sparks. This forge keeps every champion’s weapon keen: +{now}% attack. New gear is made at a smithy.',
   'sq.keeper.guild':
     'Welcome to the Explorers’ Guild. The big crystals are out in the Mist. Planning a trip?',
+  'sq.keeper.inn': 'Beds upstairs, soup on the fire. The stable is free, and worth every crystal.',
   // What someone calls out to you as you come up to them.
+  'sq.call.inn': 'Come in, come in. Wipe your boots.',
   'sq.call.smith': 'Come in, the forge is hot. Is your weapon holding up?',
   'sq.call.smith.forge': 'Come in, the forge is hot. Are those blades still keen?',
   'sq.call.guild': 'There you are! Shall we plan a trip into the Mist?',

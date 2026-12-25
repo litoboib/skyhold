@@ -157,10 +157,13 @@ const sameAt = (hour, low) => () =>
     // people out of view are left to save on, a tenth or less: how much hangs on where they walk.)
     for (const v of views) ok(v.now <= v.all, `${v.now} triangles, not ${v.all}, at ${v.at}`);
     const sum = k => views.reduce((n, v) => n + v[k], 0);
-    ok(
-      sum('now') < sum('all') * (process.env.TEST_DIST ? 1 : 0.6),
-      `${sum('now')} triangles of ${sum('all')}: little saved`,
-    );
+    // (A slow phone's picture of the single file has no shadows and no small models to leave out:
+    // with everyone in view there is nothing to save, and the views above ask for no more work.)
+    if (!(low && process.env.TEST_DIST))
+      ok(
+        sum('now') < sum('all') * (process.env.TEST_DIST ? 1 : 0.6),
+        `${sum('now')} triangles of ${sum('all')}: little saved`,
+      );
   });
 
 module.exports = {
