@@ -34,6 +34,7 @@ function go(u, x, y, spd, dt) {
 }
 // Whether champion u has noticed the fight yet: the first moment of one, they have not.
 function awake(u) {
+  if (u === R.lead && !R.auto) return true; // (the player's own champion never hesitates)
   if (!(R.t - (u.foughtAt ?? -9) < K.lull)) u.notice = R.t + between(K.react, manner(u)[0]);
   u.foughtAt = R.t;
   return R.t >= (u.notice || 0);
