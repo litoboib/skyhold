@@ -1,4 +1,4 @@
-// Three goblins with a trick (js/goblintricks.js), Gather (js/gather.js) and aiming an area skill
+// Three goblins with a trick (js/goblintricks.js), Stay close (js/gather.js) and aiming an area skill
 // (js/aim.js): the rules. What the screen shows of them is in tests/tricks.test.js.
 /* global tank, healer, third, foe, run, put */
 const { withGame, ok, eq } = require('./lib'),
@@ -298,42 +298,71 @@ module.exports = {
       eq(r, [false, true, true], 'hit: seen in time, seen too late, the leader');
     }),
 
-  'Gather brings everyone to the leader for five seconds, and lets them go again': () =>
-    withGame({ seed: 'gather' }, async game => {
-      const r = await game.evaluate(stage => {
-        eval(stage);
-        const out = { quiet: canGather() };
-        const g = foe('goblin', 450, 1890, { spd: 0 });
-        put(tank, 450, 1960);
-        put(healer, 450, 2230, { k: 'attack', g });
-        put(third, 640, 2160);
-        Object.assign(third, { beh: 'melee', rw: null });
-        out.can = canGather();
-        raidGather();
-        const from = R.t;
-        run(4);
-        out.close = [healer, third].map(u => rdist(u, tank) < 90);
-        out.fights = third.order?.g === g;
-        run(3, () => !gathering());
-        run(0.1);
-        out.time = Math.round(R.t - from);
-        out.after = [healer.order, third.order];
-        // Tapped again, they are let go at once; with nothing awake it does nothing.
-        raidGather();
-        raidGather();
-        out.off = gathering();
-        g.dead = true;
-        raidGather();
-        out.none = gathering();
-        return out;
-      }, stage);
-      eq([r.quiet, r.can], [false, true], 'only with something awake');
-      eq([r.close, r.fights], [[true, true], true], 'both close by, the fighter at the goblin');
-      eq([r.time, r.after], [5, [null, null]], 'five seconds');
-      eq([r.off, r.none], [0, 0], 'called off; nobody to fight');
-    }),
+  'Stay close brings everyone to the leader and keeps them there, fight after fight, until tapped again':
+    () =>
+      withGame({ seed: 'gather' }, async game => {
+        const r = await game.evaluate(stage => {
+          eval(stage);
+          const out = { quiet: canGather() };
+          raidGather();
+          out.none = !!R.close;
+          const g = foe('goblin', 450, 1890, { spd: 0 }),
+            close = () => [healer, third].map(u => rdist(u, tank) < 90),
+            apart = () => {
+              put(healer, 450, 2230);
+              put(third, 640, 2160);
+            };
+          put(tank, 450, 1960);
+          apart();
+          healer.order = { k: 'attack', g };
+          Object.assign(third, { beh: 'melee', rw: null });
+          raidGather();
+          run(4);
+          out.close = close();
+          out.fights = third.order?.g === g;
+          // (Every 5 seconds they are let go for a moment, and called again.)
+          let breaths = 0,
+            was = true;
+          run(20, () => {
+            if (was && !gathering()) breaths++;
+            was = gathering();
+          });
+          out.breaths = breaths;
+          out.still = [closeOn(), ...close()];
+          // An order of the player's comes first.
+          healer.order = { k: 'move', x: 450, y: 2100 };
+          run(1.5);
+          out.sent = rdist(healer, tank) > 90;
+          // The fight is over: nobody is held to a place. The next one starts: close again, untold.
+          g.dead = true;
+          run(0.1);
+          out.over = [closeOn(), !!healer.order?.gather, !!third.order?.gather];
+          apart();
+          foe('goblin', 450, 1890, { spd: 0 });
+          run(4);
+          out.again = close();
+          // Whoever leads next is the one they keep to.
+          R.lead = third;
+          put(third, 640, 2100);
+          run(4);
+          out.led = [healer, tank].map(u => rdist(u, third) < 90);
+          raidGather();
+          run(0.1);
+          out.off = [closeOn(), !!healer.order?.gather, !!tank.order?.gather];
+          return out;
+        }, stage);
+        eq([r.quiet, r.none], [false, false], 'nothing awake: nothing to switch');
+        eq([r.close, r.fights], [[true, true], true], 'both close by, the fighter at the goblin');
+        eq(r.still, [true, true, true], 'and still so long after');
+        eq(r.breaths, 4, 'with a breath every 5 seconds');
+        eq(r.sent, true, 'an order comes first');
+        eq(r.over, [false, false, false], 'the fight is over');
+        eq(r.again, [true, true], 'the next fight');
+        eq(r.led, [true, true], 'the new leader');
+        eq(r.off, [false, false, false], 'switched off');
+      }),
 
-  'called off by a second tap, Gather leaves nobody standing where it put them': () =>
+  'switched off again, Stay close leaves nobody standing where it put them': () =>
     withGame({ seed: 'called-off' }, async game => {
       const r = await game.evaluate(stage => {
         eval(stage);
@@ -384,7 +413,9 @@ module.exports = {
           eval(stage);
           const g = foe('goblin', 450, 1800, { spd: 0 }),
             stand = (x, y) => {
-              R.gather = 0;
+              // (Switched off from the time before, and everyone let go.)
+              R.close = false;
+              run(0.1);
               Object.assign(g, { x, y });
               put(tank, 450, 1960);
               put(healer, 450, 2200);

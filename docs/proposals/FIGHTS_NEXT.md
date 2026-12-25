@@ -213,6 +213,21 @@ back until the balance report shows what it does today, unless you decide otherw
   instead of 0.25, in the Mist most parties win 5 to 9 fights more in 100. That is a way to walk, not a
   thing to tap every 5 seconds.
 
+- **So it became a switch, "Stay close" (25 December 2026, the owner's choice).** On, everyone keeps by
+  the leader in every fight until it is tapped again. The first try held them there without a break,
+  and that was worse than no switch at all (91.0% of 500 town runs won, against 93.4%): nobody could
+  step away or fall back. Let go for a quarter of a second every 5 seconds, as re-tapping had done, it
+  helps:
+
+  | The 1★ test player               | Town won, 500 runs | Champions lost a run | Mist fights won, ten parties      |
+  | -------------------------------- | ------------------ | -------------------- | --------------------------------- |
+  | never switches it on             | 93.4%              | 0.28                 | 74 to 98%                         |
+  | on once a healer has been chased | 94.4%              | 0.25                 | within 3 points                   |
+  | on from the first fight          | 97.0%              | 0.12                 | 2 to 10 points more; one, 2 fewer |
+
+  It makes the game a little easier for whoever uses it: something to weigh when the difficulty curve
+  is decided.
+
 ### G. Stagger
 
 - **You see and do:** captains and bosses have a thin second bar. Shield Bash, linked strikes and

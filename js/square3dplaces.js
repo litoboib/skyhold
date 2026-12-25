@@ -1,8 +1,7 @@
-// The town's places in Stonebridge (docs/proposals/TOWN_IN_GAME.md, section 7): where each of the
-// island town's places stands now, the eight building lots and what is built on them, the dungeon
-// portal on the Great Square, the names over them, and which of them a tap is on. The places keep
-// their island keys (plot numbers, 'lodge', 'portal', ...), so their panels, rooms and screens
-// are the same as before (js/townwalk.js); only where they stand moved.
+// The town's places in Stonebridge (docs/proposals/TOWN_IN_GAME.md, section 7): where each place
+// stands, the eight building lots and what is built on them, the dungeon portal on the Great
+// Square, the names over them, and which of them a tap is on. The places keep their island keys
+// (plot numbers, 'lodge', 'portal', ...), so their panels, rooms and screens are as before.
 import { tfxOn } from './townfx.js';
 import { t } from './text.js';
 import { BLD } from './buildings.js';
@@ -11,7 +10,8 @@ import { PLACES } from './stonebridgeplaces.js';
 import { BUILT, STAKED } from './stonebridgeblock.js';
 import { PORTAL, placeDoor, placeSpots } from './stonebridgespots.js';
 import { heightAt } from './stonebridgeground.js';
-import { t3DrawnTex, t3Free } from './town3d.js';
+import { t3DrawnTex } from './town3dkit.js';
+import { t3Free } from './town3dfree.js';
 import { headsPlace } from './square3dtalk.js';
 import { TPROPS, twPlaces } from './townwalk.js';
 import { nightAdd, nightDrop, paneMat } from './square3dnight.js';

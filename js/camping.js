@@ -4,7 +4,7 @@
 import { loadInfo } from './pack.js';
 import { t } from './text.js';
 import { TRIP } from './dungeons.js';
-import { nightAt, note } from './mist.js';
+import { nightAt, note, noteWoken } from './mist.js';
 
 export const exhausted = m => (m?.fatigue || 0) >= 75;
 export const huntersAt = (r, at) => (nightAt(r, at) && !r.mist.lantern ? 2 : 1);
@@ -46,7 +46,7 @@ export function tickCamp(r, dt) {
     if (disturbed(r) || r.dest) {
       m.sleepUntil = 0;
       if (m.short) m.camp = null;
-      return note(r, t('raid.mist.woken'));
+      return noteWoken(r);
     }
     if (!m.short) m.fatigue = Math.max(0, m.fatigue - (TRIP.rested * dt) / m.hour);
     if (r.t >= m.sleepUntil) {

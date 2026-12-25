@@ -213,7 +213,7 @@ cost on a phone: how many separate things its graphics chip is asked to draw), t
 geometries and textures held in graphics memory. The test browser draws 3D in software, so compare
 drawing times only between runs of the script. `tests/memory.test.js` opens and closes rooms and
 dungeons again and again and fails if graphics memory keeps growing: when a view closes,
-`t3Free` (js/town3d.js) frees what it made for itself and keeps what the town shares.
+`t3Free` (js/town3dfree.js) frees what it made for itself and keeps what the town shares.
 
 To see which lines of the game no test ever runs:
 
@@ -265,10 +265,20 @@ seed would not give the same numbers; and Node plays the battles no faster.) Aft
 npm run balance -- --save
 ```
 
-`npm run trips` measures what potions are worth: parties of three with and without a healer, each with
+`npm run trips` does the same for trips into the Mist: whole seven-day trips of a few set parties, played
+by the rules alone, telling who came home, with how much, where the time went and what they found
+(`npm run trips -- 12 own --answer=wise --far=near`; every option is at the top of `scripts/trips.js`).
+`-- --check` compares with `scripts/trips.json`, `-- --save` saves the new numbers. Few trips tell little:
+with 16 of a kind, a gap under about 30 in 100 can be luck.
+
+`npm run odds` plays 360 trips of all sorts of parties and fits the guild's warning to whether anyone
+died (over an hour on four processors). All its numbers are one small table, `ODDS` in
+`js/tripodds.js`, which it fills in by itself. Do it again after a change to fights, monsters or trips.
+
+`npm run potions` measures what potions are worth: parties of three with and without a healer, each with
 no potions, a few and many, in the goblin town and on whole trips into the Mist that the game plays by
 itself. It prints how many came home, who died, what they drank, what that cost and what they brought
-(options at the top of `scripts/trips.js`). It is a report, not a test.
+(options at the top of `scripts/potionworth.js`). It is a report, not a test.
 
 `npm run balance:mist` is the same report for the Mist: single fights as a party meets them on a trip,
 in the woods and on the ice, against a pack of each of the four zones, the boss, and the hunters an
@@ -445,6 +455,10 @@ cheering at the portal, the weapon handed over, a fight in one street where guar
 teach walking, attacking, a skill and leaving a red circle, and the first journey into the goblin town
 with two of the other four. After it a guard sends you to the Explorers' Guild.
 
+- The last word's button to the Explorers' Guild puts you in front of the Guild Master (`twSee()` in
+  `js/townwalk.js`). The first time you talk to them, they show the page with the names of the thirty
+  who left, and yours under them (`js/thirty.js`, on its own; `S.thirty` until it is heard to
+  the end). Only in towns that began with the opening. Without 3D the Explorers' Guild's page tells it.
 - Every amount is in `js/openingdata.js`; the steps and rules are in `js/opening.js` and
   `js/openingstreet.js`, the screens in `js/openingview.js`.
 - `S.opening` says where the player is, so closing the game at any point comes back to it. It is gone
@@ -609,9 +623,12 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   mana is not there; grey while it has nothing to do (Raise with nobody fallen, Bone Burst with none of
   the dead beside a monster, Cleanse with nobody ailing); a red glow on Finish when a monster below 30%
   health is in reach
-- **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
-  awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
-  `GATHER.time` (5) seconds; a second tap lets them go.
+- **Stay close** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): a switch, shown
+  while something is awake, where Rest stands otherwise. On (gold, with a tick), everyone runs to the
+  leader and fights beside them, in this fight and every later one, until it is tapped again or the level
+  or trip ends. Orders the player gives come first, and everyone still steps out of red circles. Every
+  5 seconds they are let go for a quarter of a second (`GATHER.every`, `breath`), to step away or fall
+  back as they would alone: held without a break they did worse than left alone.
 - **Goblins with a trick** (`js/goblintricks.js`, their numbers in `TRICK`; their marks in
   `js/trickmarks.js`). Each has one answer, and pays for its trick with a little less health or attack:
   - The **knight**'s shield stops 70% of a blow from the front. It turns slowly: go round behind.
@@ -637,6 +654,16 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   town defense waits for you to start it: a slim bar at the top has the button, and meanwhile you
   can tap a champion and slide the stick to mark where they go first (they walk once it starts, and stay
   there until told otherwise; a second tap lets them act on their own).
+- **They found something**: about three times a day a party in the Mist comes upon a crystal vein, a
+  strongbox, a cold camp or a sleeping pack, stops, and asks (`js/finds.js`). In the field the card
+  opens by itself; in town the Mist button lights up and opens it. They wait 2 hours of the trip (5
+  minutes of play), then walk on: not answering costs only the find. An answer that can bring a
+  fight says "Dangerous"; no other can. The job from the notice board asks on the same card.
+  What each find pays and how often they ask is a table in `js/findkinds.js`. A new kind of find
+  is a row there, its answers in `finds.js`, its words in `text.js` and its picture in `findart.js`.
+- **How far out**: near the wall, halfway or to the far edge, chosen at the guild and changed on the
+  trip's page or on the map in the field. The party keeps to it when it leads itself. The guild
+  says how such a trip looks for these champions: "Safe", "Dangerous" or "They will likely die".
 - **🎒 The pack**, on a trip into the Mist, is the town's Inventory screen for the champions on it.
   Between fights they change gear from their own bags and from the gear found on the way, which is
   on the second tab with the supplies and what can be made of them. It counts at once and never
@@ -704,7 +731,7 @@ are the owner's (docs/proposals/ECONOMY.md); those with no table of their own ar
 a day's work pays 60 (`PAY.day`), half at noon and half at 5 pm.
 
 - **Trips into the mist** are the main income: monsters there carry crystals (`TRIP.crystals` in
-  `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three). A third goes to the
+  `js/dungeons.js`, about 3,750 for a normal first seven-day trip of three, and a fifth more if you answer what they ask). A third goes to the
   survivors' purses in equal parts, the rest to the town. A lost party brings nothing.
 - **Dungeon wins** pay 60 crystals for the first of a day and half as much for each further one
   (`winPays()` in `js/raid.js`, `DUNGEON.crystals`); chests hold a share of that, paid with the win.
@@ -839,7 +866,7 @@ and flat dungeons and rooms. Phones without WebGL get those automatically.
 
 **Graphics quality** in Settings trades sharpness for speed: Low draws at normal resolution with no
 shadows, Medium at 1.5× with soft shadows, High at full screen sharpness with sharper shadows. Auto
-picks Medium on touch screens and High elsewhere. The levels are `GFX` in `js/town3d.js`.
+picks Medium on touch screens and High elsewhere. The levels are `GFX` in `js/town3dgfx.js`.
 
 To save battery, Low draws at most 30 frames a second, and the town and rooms (never battles)
 drop to 20 after a minute without a touch; the next touch brings them back (`GFX_IDLE`). The
@@ -909,7 +936,7 @@ rubble), `art/props` (crates, barrels, carts, furniture), `art/monsters` and `ar
 (champions). Only `art/custom` is packed so far; a folder's packing and the code that places its
 models are added when its first models arrive.
 
-A champion can have a model of their own: `T3CUSTOM` in `js/town3dfig.js` maps a name to a model in
+A champion can have a model of their own: `T3CUSTOM` in `js/town3drig.js` maps a name to a model in
 `art/custom/` (none are set up right now).
 
 - **Rigged models** (`art/custom/<name>.glb`, with a skeleton, a texture and animations) play
@@ -1085,6 +1112,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   money.js          Mana crystals: the town's money, the champions' purses, prices, a trip's pay
   portal.js         The portal: calling champions by itself, and a town with nobody left
   posts.js          Work that waits for whoever goes out on a trip or into a battle
+  thirty.js         Rules: the page with thirty names, the Guild Master's small moment, told once
   homes.js          The Inn Quarter: how it opens, giving someone one of its six homes, who keeps it
   units.js          Champions: summoning and odds, stats, dungeon climb levels,
                     synthesizer (star essence), legends
@@ -1106,12 +1134,20 @@ js/                 Game code, loaded in this order. Data and rules files never 
   lodge.js          The Budget Inn: beds, the stable, chefs, happiness, upgrades
   lodgeview.js      The inn's screen: who sleeps where, chefs, upgrades and repairs
   homesview.js      The homes page: the six houses, and giving someone one
+  findkinds.js      Data: what a party finds in the Mist, what it pays, how often they ask, how far out
+  finds.js          Rules: "They found something": the finds, the question, what each answer does
+  findsview.js      The card with their question, in town and in the field; the how far out buttons
+  findart.js        The card's pictures, drawn as small SVGs
+  tripodds.js       Rules: the guild's warning, fitted to measured trips (scripts/tripodds.js)
+  triptick.js       Rules: what a trip does at each step of a battle (camp, finds, the party's own mind)
   town.js           Buildings, workers, hourly production, building health and repairs
   townview.js       A workplace's page (workers, tower wings, enchanting), health bars
   brewview.js       The Apothecary's order on that page
   wildgate.js       Who is out of the town, busy or free; the seasons, finding ingredients
   gatehome.js       The closed Wildgate: a team still out in an old save comes home, once
+  thirtyview.js     The page with thirty names on the guild's page, where nobody stands to tell it
   guildview.js      The Explorers' Guild: planning trips into the Mist, the pantry
+  guildgo.js        The foot of the guild's page: what the party takes, and the way out with the guild's warning
   defenses.js       Walls, guards, patrols, the dungeon breaking open
   defensesview.js   The defenses screen: walls, guards, patrols
   combat.js         Which family holds each level, monster kinds, elemental matchups, battle results,
@@ -1150,7 +1186,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
   raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
-  raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
+  raiddraw.js       Drawing battles on the flat map: one picture, from the ground up
+  raidground.js     The ground of a battle on the flat map (the 3D floor is painted from it too) and a defense's scenery
+  raidmonsterdraw.js  One monster on the flat map, by its kind or family
+  raidunitmarks.js  The marks on the ground round a champion (both views) and the Mist's camp
+  raidfxdraw.js     What flies and flashes on the flat map: arrows, bolts, slashes, rings, heals, puffs
   hero.js           The character creator: a hero for a town that has none, and what a name may be
   openingdata.js    The opening of a new town: every amount in it (who the five are, the street, its goblins)
   opening.js        Rules: the opening's steps, the five, choosing one, the weapon, who comes along
@@ -1161,8 +1201,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   openingstreetview.js  The street's lessons and last words over the battle, and the street on the flat map
   openingstreet3d.js    The street in 3D: the town's own houses, evening light, the barricade
   fx.js             Battle polish: lunges, knockback, sparks, screen shake, dust and floor details (visual only)
-  hitfx.js          How a blow reads: glints, blood and frost, warnings and cracks on the ground, each skill's
-                    own mark, damage numbers that keep clear of each other (visual only)
+  hitfx.js          How a blow reads: glints, slashes, claws, bolts and dust (visual only)
+  groundmarks.js    What a blow leaves on the ground: warnings, cracks, each skill's own mark and what falls on it
+  woundmarks.js     What shows on someone: blood, fire, poison and frost, an enhancer's sparks, a self-heal's glow
+  hitnumbers.js     Damage numbers that keep clear of each other
   delve.js          Exploring a level: stone halls, doors, chests, the walkable grid and paths, leading the party,
                     Hold and Engage, what the party can see
   follow.js         How the party walks behind its leader between fights: their trail, making way, single file
@@ -1212,17 +1254,26 @@ js/                 Game code, loaded in this order. Data and rules files never 
   square3dview.js   Its camera: the turn and zoom buttons, the wheel, a pinch, and what counts as a tap
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
-  square3dtalk.js   Over people's heads: names and posts, the "..." bubble and outline, short lines nearby
+  square3dtalk.js   Over people's heads: names and posts, the "..." bubble, short lines nearby
+  square3doutline.js The outline round whoever you can talk to, and the view moved up while you talk
   callbox.js        The small box for someone who speaks to you unasked; any view can use it
   talkbox.js        The conversation box in the streets: a face, a name and words on parchment, in pages
   square3dworks.js  What the town has built (garden, lane, fountain, pennants), bunting and candles
   square3dnight.js  Stonebridge after dark: lit windows and pools of light under lamps and doors
-  town3d.js         What every 3D view shares: quality levels (GFX), the renderer, the kit, materials
-  town3dfig.js      Champion figures for every 3D view, animations, T3CUSTOM
+  town3d.js         What every 3D view shares: the one renderer, made once, and the checks that turn 3D off
+  town3dart.js      Unpacking the 3D art: the kit, materials, figures, their moves, champions' own models
+  town3dcam.js      The camera every 3D view looks through (CAM3), and the size of the picture
+  town3dgfx.js      Graphics quality: the levels (GFX), stepping Auto down, the battery saver, shadows
+  town3dkit.js      Building blocks: kit pieces merged into few meshes, roofs that take a colour, drawn textures
+  town3dfree.js     Freeing graphics memory when a view closes, and keeping the shaders built so far
+  town3dfig.js      Champion figures for every 3D view, what they hold, how they move
+  town3drig.js      Champions with a model of their own (T3CUSTOM): which is theirs, rigged or a puppet
   delve3d.js        Dungeons in 3D, part 1: halls and the goblin town, fog of war, torches
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
+  battleshaders.js  Every shader a battle can need, asked for in one place: on the page before it, or as it opens
+  delve3dready.js   The figures of monsters not yet in sight, made ahead one a picture, so that none is built as it appears
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
   inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
   inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture
@@ -1235,7 +1286,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   goblintricks.js   Three goblins' tricks: the knight's shield, the kobold's snare, the archer's red line
   trickmarks.js     How those look, on the flat map and in 3D
   fightkit.js       Rules: what every part of a fight asks: lines and angles, red marks, how hard a blow is
-  gather.js         Gather: everyone to the leader for five seconds (its button: gatherview.js)
+  gather.js         Stay close: the switch that keeps everyone by the leader (its button: gatherview.js)
   aim.js            Area skills aimed by hand: which, how far, and who stands in the area
   aimview.js        The thumb that aims them, and the tank's Sweeping Slash
   stick.js          The on-screen stick: a thumb on the left half walks (town, rooms, battles)
@@ -1246,9 +1297,11 @@ js/                 Game code, loaded in this order. Data and rules files never 
 scripts/serve.js    Local preview server
 scripts/build.js    Bundles everything into dist/skyhold.html
 scripts/balance.js  Balance sweep: plays levels headless many times (npm run balance)
+scripts/trips.js    Whole trips into the Mist, played by the rules alone (npm run trips)
+scripts/tripodds.js Plays many trips and fits the guild's warning to them
 scripts/openingplay.js     Plays the opening's street many times with each of the five
 scripts/openingjourney.js  Plays what follows it: the goblin town, the first trip, the first month
-scripts/trips.js    What potions are worth, with and without a healer (npm run trips)
+scripts/potionworth.js  What potions are worth, with and without a healer (npm run potions)
 scripts/balancemist.js  The same for single fights in the Mist (npm run balance:mist)
 tests/              The test suite (npm test): run.js, lib.js helpers, *.test.js cases in a browser
 tests/rules/        The rules' own cases, in plain Node (npm run test:rules): lib.js, world.js

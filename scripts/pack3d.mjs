@@ -5,7 +5,7 @@
 //   node scripts/pack3d.mjs
 // Everything is squeezed to keep the download small:
 // - models are quantized (positions, normals and weights as small integers; three.js reads
-//   them as they are, and town3d.js turns kit pieces back into floats before moving them), then
+//   them as they are, and town3dart.js turns kit pieces back into floats before moving them), then
 //   compressed with meshopt (the loader unpacks them with the MeshoptDecoder bundled in three.min.js);
 // - character skins become WebP (quality 90, which looks the same in the game);
 // - animation clips keep only rotations and the hips' position, as 16-bit integers in base64.
@@ -79,7 +79,7 @@ async function glbs(dir) {
 }
 
 // Numbers as 16-bit integers (v × scale), in base64: times in milliseconds, rotations × 32767,
-// positions in millimetres. town3d.js reads them back with the same scales.
+// positions in millimetres. town3dart.js reads them back with the same scales.
 const i16 = (a, k) =>
   Buffer.from(Int16Array.from(a, v => Math.round(v * k)).buffer).toString('base64');
 function clips(file) {
