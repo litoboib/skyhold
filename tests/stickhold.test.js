@@ -554,8 +554,8 @@ module.exports = {
       const { touch, middle, thumb } = await fingers(page),
         tap = async q => {
           const at = [...(await middle(q)), 1];
-          await touch('touchStart', thumb, at);
-          await touch('touchEnd', at);
+          // (Sent together: held 0.4 s, a potion's button would only show what it does.)
+          await Promise.all([touch('touchStart', thumb, at), touch('touchEnd', at)]);
         },
         left = () => page.evaluate(() => R.lead.c.inv.slice(0, 2).map(it => it?.q || 0));
       await touch('touchStart', [90, 200, 0]);
