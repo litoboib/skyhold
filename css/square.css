@@ -118,7 +118,11 @@
   background: #693b2e;
   border-color: #eabf72;
 }
-.sqWalking .cta {
+#townwalk .sqWalking .cta {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 42%;
+  min-width: 82px;
   margin: 0;
 }
 .sqHeading .sqNearest {
@@ -135,6 +139,69 @@
   font-size: 12px;
   opacity: 0.85;
   margin-top: 3px;
+}
+
+/* Stonebridge's ironwork. Paint inside the existing controls so even the
+   smallest phone keeps its full view, tap areas and room for longer words. */
+[data-look='iron'] #townwalk :is(.sqLens, #tbar, #tpan:not(.tk)) {
+  --btn:
+    linear-gradient(115deg, #e4b5670e, transparent 48%),
+    linear-gradient(#373c43, #23272e 52%, #1b1d22);
+  --btn-edge: #947643;
+  --btn-in: inset 0 1px #fff4d334, inset 0 0 0 2px #0c0e12a1, 0 1px 3px #0008;
+  --btn-ink: #f8e9ca;
+}
+[data-look='iron'] #townwalk .sqLens button:nth-child(3) {
+  --btn: radial-gradient(ellipse at top, #604725, #251e19 90%);
+  --btn-edge: var(--trim);
+  --btn-ink: var(--ring);
+}
+/* Keep the bottom strip translucent for Chrome's canvas compositing. */
+[data-look='iron'] #townwalk #tbar {
+  background: linear-gradient(#24262af8, #101115fa);
+  border-top-color: #ad8747;
+  box-shadow:
+    inset 0 2px #09090a,
+    inset 0 3px #a8804038,
+    0 -2px 8px #09070666;
+}
+[data-look='iron'] #townwalk #tbar .tsp {
+  background: linear-gradient(90deg, transparent, #9c783f 50%, transparent) center / 100% 1px
+    no-repeat;
+  align-self: stretch;
+}
+[data-look='iron'] #townwalk #tpan:not(.tk) {
+  --glass: linear-gradient(100deg, #1a1e23f5, #111317f2);
+  border-color: #967445;
+  box-shadow:
+    var(--slab-in),
+    0 3px 9px #0007;
+}
+[data-look='iron'] #townwalk #tpan:has(.sqDestinations, .sqWalking) {
+  background: linear-gradient(120deg, #c6924815, transparent 45%), var(--slab);
+  border-color: var(--trim);
+}
+[data-look='iron'] #townwalk #tpan :is(.sqHeading, #sqTime) {
+  color: var(--plate-title);
+}
+[data-look='iron'] #townwalk #tpan .sqDestination {
+  --btn-edge: #635a46;
+  box-shadow:
+    inset 2px 0 #a37d42,
+    inset 0 1px #ffffff17,
+    0 1px 2px #0006;
+}
+[data-look='iron']
+  #townwalk
+  :is(.sqLens, #tpan:not(.tk), #tbar)
+  :is(button:active, button:focus-visible) {
+  --btn-edge: var(--ring);
+  --btn: var(--on);
+  --btn-ink: var(--on-ink);
+}
+[data-look='iron'] #townwalk :is(.sqLens, #tpan:not(.tk), #tbar) button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 
 /* ---------- talking to someone in the streets (js/talkbox.js) ---------- */

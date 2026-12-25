@@ -14,6 +14,7 @@ const stage = `(${party})(1, 1);
     delete c.dskills;
     RUN.busy = false;
     startDungeon(1);
+    R.map.grid.fill(1); // (open ground: no house stands in these scenes)
     if (R.raf) cancelAnimationFrame(R.raf);
     R.units.forEach((u, i) => Object.assign(u, { x: 450 + i * 20, y: 1800, cd: 99, scd: 0 }));
     R.gobs = R.gobs.filter(g => !g.boss).slice(0, n);

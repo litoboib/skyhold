@@ -9,12 +9,24 @@ import { BLD } from './buildings.js';
 import { S } from './core.js';
 import { UI } from './dom.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { CARTS, LANES, ROWS, SB, TERRACE, at, laneLine } from './stonebridge.js';
+import {
+  RING_ROAD,
+  COURTS,
+  CARTS,
+  LANES,
+  ROWS,
+  SB,
+  TERRACE,
+  at,
+  curtain,
+  laneLine,
+} from './stonebridge.js';
+import { DRAWN } from './stonebridgeground.js';
 import { outline, placeSpots } from './stonebridgespots.js';
 
 // The part of town the map shows (x, z its north-west corner, w and h its size in the town's
 // units), and how many pixels each unit takes.
-export const VIEW = { x: -60, z: -34, w: 96, h: 92, px: 8.5 };
+export const VIEW = { x: -65, z: -65, w: 130, h: 130, px: 8.5 };
 /** Where a point of the town is on the map, in percent of the map's width and height. */
 export const mapPct = (/** @type {number} */ x, /** @type {number} */ z) =>
   /** @type {[number, number]} */ ([((x - VIEW.x) / VIEW.w) * 100, ((z - VIEW.z) / VIEW.h) * 100]);
@@ -128,14 +140,64 @@ function band(
   return pts([...outer, ...inner]);
 }
 
+// Outline the masonry with the same joints as the street view. Draw the wall over
+// the road ends. The towers and oak bars are landmarks, with no travel buttons.
+function wallInk(radius) {
+  const stones = curtain(),
+    towers = [];
+  for (const { deg, gate, watch, landmark } of stones) {
+    if (!gate && !watch) continue;
+    towers.push(`<g transform="rotate(${f1(deg)}) translate(0 -${radius})">`);
+    if (gate)
+      towers.push(
+        '<rect x="-3.6" y="-1.15" width="7.2" height="2.3" rx=".25" fill="#763c2b" stroke="#3e3430" stroke-width=".35"/><path stroke="#f3ca7b" stroke-width=".42" d="M-1.6 0H1.6M0-.8V.8"/>',
+      );
+    for (const dx of gate ? [-3.45, 3.45] : [0]) towers.push(`<use href="#sbWatch" x="${dx}"/>`);
+    if (landmark === 'mill')
+      towers.push(
+        '<path d="M-5.3-1.28l3.7 2.56M-4.75 1.85l2.6-3.7" stroke="#ecd5a3" stroke-width=".6"/>',
+      );
+    if (landmark === 'belfry')
+      towers.push(
+        '<path fill="#4b887b" stroke="#f8d471" stroke-width=".28" d="M-3.45-1.58l1.58 1.58-1.58 1.58L-5 0Z"/>',
+      );
+    if (gate)
+      towers.push(
+        `<text y="-3.15" class="sbn" ${deg > 90 && deg < 270 ? 'transform="rotate(180 0 -3.8)"' : ''}>${t('sbm.gate.' + deg)}</text>`,
+      );
+    towers.push('</g>');
+  }
+  return `<defs><polygon id="sbCurtain" points="${pts(stones.map(s => at(s.deg - s.span / 2, radius)))}"/>
+  <g id="sbWatch" stroke="#443d35"><circle r="1.84" fill="#c9c4aa" stroke-width=".38"/><circle r="1.16" fill="#615e55" stroke-width=".18"/><circle r="1.56" fill="none" stroke-width=".47" stroke-dasharray=".73 .5"/></g></defs>
+  <g fill="none" stroke-linejoin="round">
+    <use href="#sbCurtain" stroke="#433f3a" stroke-width="2.5"/>
+    <use href="#sbCurtain" stroke="#999380" stroke-width="1.9"/>
+    <use href="#sbCurtain" stroke="#f0e3c6" stroke-width="1.22" stroke-dasharray=".83 .59"/>
+  </g>${towers.join('')}`;
+}
+
 let ground = '';
 // The town's ground and buildings: they never change, so they are drawn once.
 function groundSvg() {
   if (ground) return ground;
   const { x, z, w, h } = VIEW,
     out = [];
-  out.push(ink, `<rect x="${x}" y="${z}" width="${w}" height="${h}" class="sbg"/>`);
-  out.push(`<polygon points="${band(TERRACE.from, TERRACE.to, TERRACE.edge, 140)}" class="sbt"/>`);
+  const radius = DRAWN[0].r;
+  out.push(
+    ink,
+    `<rect x="${x}" y="${z}" width="${w}" height="${h}" fill="#ada892"/>
+  <rect x="${x}" y="${z}" width="${w}" height="${h}" fill="url(#sbHatch)" opacity=".48"/>
+  <circle r="${radius}" class="sbg"/>`,
+  );
+  out.push(
+    `<polygon points="${band(TERRACE.from, TERRACE.to, TERRACE.edge, radius)}" class="sbt"/>`,
+  );
+  for (const { ground: surface, outline: corners } of COURTS) {
+    const color = surface === 'grass' ? '#95a369' : surface === 'boards' ? '#b37c4e' : '#b2a58e';
+    out.push(
+      `<polygon points="${pts(corners)}" fill="${color}" stroke="#736345" stroke-width=".19"/>`,
+    );
+  }
   // The back lanes, under the streets they open onto.
   for (const [wider, color] of /** @type {[number, string][]} */ ([
     [0.35, '#a98a5c'],
@@ -146,15 +208,16 @@ function groundSvg() {
         `<polyline points="${pts(laneLine(points))}" fill="none" stroke="${color}" stroke-width="${f1(width + wider)}" stroke-linejoin="round" stroke-linecap="round"/>`,
       );
   // Stroke the seven spokes and ring together so the paving meets cleanly.
-  const roads = SB.streets.map(s => `M${pts([at(s.deg, SB.square - 1), at(s.deg, 140)])}`).join('');
-  const r = SB.ring;
-  out.push(`<defs><path id="sbRoad" d="${roads}M${r} 0a${r} ${r} 0 1 0 -${2 * r} 0a${r} ${r} 0 1 0 ${2 * r} 0" fill="none" stroke="inherit" stroke-width="inherit"/></defs>
+  const roads = SB.streets
+    .map(s => `M${pts([at(s.deg, SB.square - 1), at(s.deg, radius)])}`)
+    .join('');
+  out.push(`<defs><path id="sbRoad" d="${roads}M${pts(RING_ROAD)}Z" fill="none" stroke="inherit" stroke-width="inherit"/></defs>
     <use href="#sbRoad" stroke="#937349" stroke-width="${SB.street + 0.42}"/>
     <use href="#sbRoad" class="sbr" stroke-width="${SB.street}"/>
-    <circle r="${SB.square}" class="sbq"/>
-    <circle r="${SB.square - 0.7}" stroke="#b39665" stroke-width=".32" fill="none" stroke-dasharray=".65 .15"/>
-    <path d="M0 20Q-1.7 13-3.6 4.3M-20-.8Q-10-2-4 3M20-.7Q13-2 5 1M-15 13Q-11 8-3 4M13 15Q9 17 0 12M0-20Q2.8-11 3.3-4M13-15Q9-7 0-6M13 15Q18 7 14-2" stroke="#f9ebc9" stroke-width="2.4" fill="none"/>
+    <path class="sbq" d="M-20 -2L-17 -10 -11 -15 -4 -19 5 -19 13 -15 18 -8 20 -2 19 5 15 10 13 15 8 18 3 20 -6 19 -12 15 -17 11 -20 3Z"/>
+    <path d="M0 20Q-1.7 13-3.6 4.3M-20-.8Q-10-2-4 3M20-.7Q13-2 5 1M-15 13Q-11 8-3 4M13 15Q9 17 0 12M0-20Q2.8-11 3.3-4M13-15Q9-7 0-6M13 15Q11 9 13-1M4 5.8Q9 6.6 13 6.2" stroke="#f9ebc9" stroke-width="2.4" fill="none"/>
     <rect x="${x}" y="${z}" width="${w}" height="${h}" fill="url(#sbPaper)"/>`);
+  out.push(wallInk(radius));
   // The building lots: bare ground with a dashed edge.
   for (const [lx, lz, turn, lw, ld] of PLACES.lots)
     out.push(`<polygon points="${pts(box(lx, lz, turn, lw, ld))}" class="sbl"/>`);

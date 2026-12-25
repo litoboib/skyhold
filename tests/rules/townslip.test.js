@@ -68,7 +68,8 @@ module.exports = {
     withGame(async g => {
       const out = await g.evaluate(() => {
         const moved = [];
-        let faces = 0;
+        let faces = 0,
+          lamps = 0;
         for (const [name, ...m] of PLACES.placed) {
           if (!/^(house|bank|inn|tavern|town-hall|terrace-wall|blacksmith)/.test(name)) continue;
           const { corners, mid } = outline(name, m);
@@ -80,6 +81,10 @@ module.exports = {
               uz = (mid[1] - face[1]) / d,
               from = [face[0] - ux * 1.5, face[1] - uz * 1.5];
             if (blocked(...from)) return;
+            // (A lamp or the like in between: they rightly go round that first, not straight on.)
+            let on = 0;
+            while (on < 1.5 && !blocked(from[0] + ux * on, from[1] + uz * on)) on += 0.05;
+            if (smallAt(from[0] + ux * on, from[1] + uz * on)) return void lamps++;
             faces++;
             let s = { x: from[0], z: from[1], slip: null },
               w = s;
@@ -90,8 +95,9 @@ module.exports = {
             if (Math.hypot(s.x - w.x, s.z - w.z) > 0.01) moved.push([name, i, s.x, s.z]);
           });
         }
-        return { faces: faces > 100, moved };
+        return { faces: faces > 100, few: lamps < faces / 10, moved, n: [faces, lamps] };
       });
-      eq(out, { faces: true, moved: [] }, 'where they stop');
+      const { n, ...rest } = out;
+      eq(rest, { faces: true, few: true, moved: [] }, `where they stop (${n})`);
     }),
 };

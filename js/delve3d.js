@@ -115,7 +115,7 @@ export function d3Build(battle = R) {
   const m = battle.map,
     field = battle.mode === 'defense',
     F = battle.fog || { cols: 1, rows: 1 },
-    town = !m.grid,
+    town = !m.rooms,
     scene = new THREE.Scene(),
     data = new Uint8Array(F.cols * F.rows * 4),
     tex = new THREE.DataTexture(data, F.cols, F.rows, THREE.RGBAFormat),
@@ -622,7 +622,7 @@ function d3Field() {
     gt = m.gate,
     gx = gt.x * T3S,
     gz = gt.y * T3S;
-  // The town wall, open at the gate, with stone posts either side of it.
+  b.add('wall-door', gx, 0, gz, 2, [gt.half * 5 * T3S, 1.25, 0.7]);
   for (let x = 0.5; x < W; x += 1)
     if (Math.abs(x - gx) > 1.6) b.add('wall-fortified', x, 0, gz, 2, [1, 0.9, 0.6]);
   [-1, 1].forEach(sd => b.add('column', gx + sd * 1.6, 0, gz, 0, [1.3, 1.3, 1.3]));
