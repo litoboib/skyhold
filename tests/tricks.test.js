@@ -1,5 +1,5 @@
 // What the player does about three goblins’ tricks (docs/proposals/FIGHTS_NEXT.md, section 4): the
-// thumb that aims an area skill (js/aimview.js), the Gather button (js/gatherview.js), and the marks
+// thumb that aims an area skill (js/aimview.js), the Stay close button (js/gatherview.js), and the marks
 // on the ground. The rules themselves are in tests/rules/tricks.test.js.
 const { withPage, eq, ok } = require('./lib');
 // (A battle moves at most 0.05 s for each picture drawn: a slow machine gets this long.)
@@ -206,41 +206,43 @@ module.exports = {
       await send('touchEnd', [90, 130, 1]);
     }),
 
-  'Gather stands where Rest does while something is awake; a tap calls everyone, G too': () =>
-    withPage(phone(), async page => {
-      await page.evaluate(start, true);
-      await page.evaluate(() => {
-        Object.assign(R.units[0], { x: 450, y: 2180, beh: 'healer' });
-        raidHud();
-      });
-      const shown = () =>
-        page.evaluate(() => ['rgather', 'rrest'].map(id => byId(id).checkVisibility()));
-      eq(await shown(), [true, false], 'a fight');
-      const b = await page.locator('#rgather').boundingBox();
-      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-      await page.waitForFunction(() => gathering() > 0 && byId('rgather').classList.contains('on'));
-      await page.evaluate(() => (R.speed = 1));
-      await page.waitForFunction(() => rdist(R.units[0], R.lead) < 80 || !gathering(), null, {
-        timeout: LONG,
-      });
-      eq(await page.evaluate(() => rdist(R.units[0], R.lead) < 80), true, 'they came');
-      await page.evaluate(() => {
-        R.speed = 0;
-        R.gather = 0;
-      });
-      await page.keyboard.press('g');
-      eq(await page.evaluate(() => gathering() > 0), true, 'the key');
-      await page.keyboard.press('g');
-      eq(await page.evaluate(() => gathering()), 0, 'and again: called off');
-      await page.evaluate(() => {
-        R.gobs.forEach(g => (g.aggro = false));
-        R.units.forEach(u => (u.hp = u.max * 0.4));
-        raidHud();
-      });
-      eq(await shown(), [false, true], 'quiet again');
-    }),
+  'Stay close stands where Rest does while something is awake; a tap switches it on or off, G too':
+    () =>
+      withPage(phone(), async page => {
+        await page.evaluate(start, true);
+        await page.evaluate(() => {
+          Object.assign(R.units[0], { x: 450, y: 2180, beh: 'healer' });
+          raidHud();
+        });
+        const shown = () =>
+          page.evaluate(() => ['rgather', 'rrest'].map(id => byId(id).checkVisibility()));
+        eq(await shown(), [true, false], 'a fight');
+        const b = await page.locator('#rgather').boundingBox();
+        await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+        await page.waitForFunction(() => gathering() && byId('rgather').ariaPressed === 'true');
+        await page.evaluate(() => (R.speed = 1));
+        await page.waitForFunction(() => rdist(R.units[0], R.lead) < 80, null, {
+          timeout: LONG,
+        });
+        eq(await page.evaluate(() => rdist(R.units[0], R.lead) < 80), true, 'they came');
+        await page.evaluate(() => {
+          R.speed = 0;
+          R.close = false;
+          raidHud();
+        });
+        await page.keyboard.press('g');
+        eq(await page.evaluate(() => gathering()), true, 'the key');
+        await page.keyboard.press('g');
+        eq(await page.evaluate(() => gathering()), false, 'and again: off');
+        await page.evaluate(() => {
+          R.gobs.forEach(g => (g.aggro = false));
+          R.units.forEach(u => (u.hp = u.max * 0.4));
+          raidHud();
+        });
+        eq(await shown(), [false, true], 'quiet again');
+      }),
 
-  'the Gather button fits, clear of every other, on each phone and with the largest text': () =>
+  'the Stay close button fits, clear of every other, on each phone and with the largest text': () =>
     Promise.all(
       SIZES.map(size =>
         withPage(phone(size), async page => {
@@ -249,8 +251,8 @@ module.exports = {
             const bad = await page.evaluate(k => {
               document.documentElement.style.setProperty('--ts', String(k));
               const out = [];
-              for (const on of [0, R.t + 5]) {
-                R.gather = on;
+              for (const on of [false, true]) {
+                R.close = on;
                 raidHud();
                 const me = byId('rgather'),
                   r = me.getBoundingClientRect();

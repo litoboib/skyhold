@@ -102,7 +102,7 @@ const person = () => {
       if (keg && u.order?.g !== keg) delveTap(keg.x, keg.y, true);
     };
     // The other goblins' tricks: walk round a snare on the way to a foe, bash a knight's shield aside,
-    // and call everyone together when the healer is chased.
+    // and, once the healer has been chased (as the game's own line teaches), keep everyone close from then on.
     const tricks = (u, foes) => {
       const g = u.order?.k === 'attack' && !u.order.bash && u.order.g;
       if (g && R.snares?.length) {
