@@ -185,13 +185,20 @@ with `started(page)` rather than a fixed pause, and put a save in place with `re
 machine is slower than yours. A tap or a wait may take a minute before it counts as failed; `npm run lint`
 stops at a test that gives one less (`scripts/waitrule.js`).
 
+Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `scripts/sizes.js`).
+The game's systems, which files own each, and how the ten files that were already longer are to be
+cut: `docs/MODULES.md`. `node --no-warnings scripts/balanceprint.js` proves a change to the fight's
+code changed no fight (99 seeded battles compared at every step).
+
 Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
 test file has it: in full (files that judge the picture, its speed or memory), off (files that only
 check panels, rules and saves) or, for every other file, at Low. On the built file every case
 draws in full, as players see it. Put a new file that judges the
 picture in `FULL`. The longest cases start first, by the times `tests/times.js` keeps: each run
-notes this computer's own, and `npm run times` measures the ones in `tests/times.json`, which share
-the cases out fairly over GitHub's machines (worth doing after adding many or long cases).
+notes this computer's own, and `npm run times` measures the ones in `tests/times.json`. GitHub's
+machines share the cases out by what each took there (`tests/timesci.json`, written by
+`node scripts/citimes.js owner/repo <run id>` from a finished Check run: worth doing after adding
+many or long cases); a case not yet timed there goes by `tests/times.json`.
 
 To see where each frame's time goes in the main scenes (the 3D town, a dungeon, the goblin town
 battle, a room, the town's map):
@@ -592,7 +599,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   Spells for one monster and those right beside it (Frost Shard, Stone Spike, and those that jump, like
   Spark) are only tapped; held, they say so.
 - **What a held skill shows** (`js/classpick.js`): held still, a class's own skill marks whom a quick
-  tap would take: a ring round each monster, the way Long Shot flies, the spot Blink jumps to. The
+  tap would take: a ring round each monster, the way Long Shot flies (to the first wall: neither it nor Pinning Arrow goes through one), the spot Blink jumps to. The
   screen and the skill ask the same function, so what is shown is what is struck. Slide to choose:
   Pinning Arrow, Shoulder Charge, Shadow Step and Wither Touch take the monster nearest the thumb's
   spot (`aim: 'one'`), Long Shot flies that way (`'line'`), Blink goes there, or as far as there is
@@ -1215,7 +1222,8 @@ js/                 Game code, loaded in this order. Data and rules files never 
   delve3dfig.js     Dungeons in 3D, part 2: monsters and champions in the halls
   delve3dpaint.js   Dungeons in 3D, what is drawn as one: champions' clothes, the party's rings, one palette for all
   beast3d.js        Dungeons in 3D, four-legged beasts: the shape of wolves, hounds and the hart, and how it moves
-  delve3dready.js   Every shader a battle can need, asked for in one place: on the page before it, or as it opens
+  delve3dready.js   Dungeons in 3D: monsters' figures built before anyone can see them, one in each picture
+  delve3dshaders.js Every shader a battle can need, asked for in one place: on the page before it, or as it opens
   delve3dframe.js   Dungeons in 3D, part 3: camera, each frame, taps
   inside3d.js       Building interiors in 3D, part 1: the room, its furniture and Build mode's grid
   inside3dparts.js  Building interiors in 3D, what they are made from: shapes, flames, light, fitted furniture

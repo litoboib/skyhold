@@ -1,120 +1,41 @@
-// The shaders of a battle, all of them in one place. A phone builds a shader the first time
-// something needs it, and the picture waits: so everything a battle can come to need is asked for
-// at once, on the page before it (js/ahead.js), or, by a battle entered without that, as it opens
-// (js/delve3dframe.js). Something new in battles with a shader of its own is added to askShaders().
-import { S, have } from './core.js';
-import { famOf, mon } from './combat.js';
-import { D3, d3Build, d3Dispose } from './delve3d.js';
-import { d3MakeFig } from './delve3dfig.js';
-import { RAID } from './dungeons.js';
-import { R, levelMap } from './raid.js';
-import { T3, t3Kept } from './town3d.js';
+// Dungeons in 3D: monsters' figures made before anyone can see them.
+import { R, rdist } from './raid.js';
 
-/**
- * Asks for every shader of the scene. (Which these are goes by all that stands in it, seen or not,
- * and by its lights.)
- * @param {Delve3D} view @param {any[]} party its champions' figures
- */
-export function askShaders(view, party) {
-  have(T3);
-  const { ren } = T3,
-    mats = party.flatMap(f => f.mats),
-    solid = mats.map(m => [m.transparent, m.forceSinglePass]);
-  // A champion has three looks, each with shaders of its own: solid; see-through, as one hidden is;
-  // and see-through with their far side drawn first, as a shadow clone is.
-  for (const once of [false, true]) {
-    for (const m of mats) [m.transparent, m.forceSinglePass] = [true, once];
-    for (const f of party) ren.compile(f.g, view.cam, view.scene);
+// A monster's figure takes a while to build, and the first of its kind (its shape, its shaders) far
+// longer: built as it came into sight, it held up the very picture the fight began in. So the
+// nearest of every kind stands ready before a battle's first picture (which then makes the shaders
+// for all of them: js/delve3dframe.js), and the others are built before they can be seen.
+const READY = 400; // so near the party (they see DELVE.sight, 250), one in each picture
+/** The monsters to build now, though nobody sees them yet. @param {any} view @returns {any[]} */
+function soonSeen(view) {
+  const L = R.lead || R.units[0],
+    left = R.gobs.filter(g => !g.dead && !g.breach && !view.figs.has(g));
+  if (!left.length || !L) return [];
+  const far = new Map(left.map(g => [g, rdist(g, L)]));
+  if (view.warm) {
+    const next = left.reduce((a, g) => (far.get(g) < far.get(a) ? g : a));
+    return far.get(next) < READY ? [next] : [];
   }
-  mats.forEach((m, i) => ([m.transparent, m.forceSinglePass] = solid[i]));
-  ren.compile(view.scene, view.cam);
-}
-/** The same as a battle opens, for one that was not made ready on the page before. */
-export function battleShaders(/** @type {Delve3D} */ view) {
-  // (The boss is made with the rest, unseen as yet: nobody else wears a crown.)
-  for (const g of R.gobs)
-    if (g.boss && !g.breach && !view.figs.has(g)) {
-      const f = d3MakeFig(g, true);
-      f.g.visible = false;
-      view.figs.set(g, f);
-    }
-  askShaders(
-    view,
-    R.units.flatMap(u => view.figs.get(u) || []),
-  );
-}
-
-/** The scenes whose shaders have been asked for. @type {Set<string>} */
-const asked = new Set();
-// What of a map must be whole for it to be built at all.
-const NEEDED = new Set(['camps', 'rooms', 'grid']);
-/**
- * A stand-in for that battle: the map, and whose monsters are there.
- * @param {string} to @param {number} L the dungeon's level
- */
-function standIn(to, L) {
-  const map = /** @type {any} */ (levelMap(to === 'mist' ? 1 : L));
-  // (One house has the shaders of twenty.)
-  for (const k in map) if (Array.isArray(map[k]) && !NEEDED.has(k)) map[k] = map[k].slice(0, 2);
-  if (to !== 'mist') return { battle: { mode: 'raid', map }, families: [mon(L).name] };
-  // The field of js/raid.js and js/mist.js, half woods and half ice, with a tree or two in each and
-  // one cache.
-  map.divide = map.w;
-  map.w *= 2;
-  map.trees = [0.25, 0.5, 0.75].map(at => ({ x: map.w * at, y: map.h / 2, s: 1 }));
-  return {
-    battle: { mode: 'raid', map, mist: { region: 'woods' } },
-    families: ['Thornbound', 'Frostborn'],
-  };
-}
-/**
- * The steps that make such a battle ready on the page before it (js/ahead.js; one that gives true is
- * done again). The scene itself is built, with the party and a monster of every kind in it, and
- * thrown away again: nothing of it is drawn, or kept but the shaders. Then the pictures in it that
- * the game keeps for every battle go to the graphics chip, one at a time.
- * @param {'dungeon' | 'mist'} to @param {number} L @returns {(() => boolean)[]}
- */
-export function sceneJobs(to, L) {
-  const key = to === 'dungeon' && L !== RAID.level ? 'halls' : to;
-  /** @type {Set<any> | undefined} */
-  let pictures;
-  if (asked.has(key)) return [];
-  return [
-    () => {
-      asked.add(key);
-      if (!pictures) pictures = sceneOnce(to, L);
-      else
-        for (const p of pictures) {
-          pictures.delete(p);
-          T3?.ren.initTexture(p);
-          break;
-        }
-      return pictures.size > 0;
-    },
-  ];
-}
-/** Builds that scene once and asks for its shaders. Gives the pictures in it that are kept. */
-function sceneOnce(/** @type {string} */ to, /** @type {number} */ L) {
-  const { battle, families } = standIn(to, L),
-    pictures = new Set(),
-    monsters = families.flatMap(family => {
-      const F = famOf(family);
-      return [...F.roster.map(([k]) => ({ k, family })), { k: F.boss, family, boss: true }];
-    });
-  try {
-    d3Build(battle);
-    const party = S.champs.map(c => d3MakeFig({ c, x: 0, y: 0 }, false));
-    monsters.forEach(g => d3MakeFig({ ...g, x: 0, y: 0 }, true));
-    have(T3);
-    have(D3);
-    askShaders(D3, party);
-    const kept = t3Kept();
-    D3.scene.traverse((/** @type {any} */ o) => {
-      for (const m of [o.material].flat()) if (kept.has(m?.map)) pictures.add(m.map);
-    });
-  } catch (e) {
-    console.warn('The shaders of a battle could not be made ahead:', e);
+  /** @type {Map<string, any>} */
+  const first = new Map();
+  for (const g of left) {
+    const kind = [g.family, g.k, !!g.boss].join(),
+      was = first.get(kind);
+    if (!was || far.get(g) < far.get(was)) first.set(kind, g);
   }
-  d3Dispose();
-  return pictures;
+  return [...first.values()];
+}
+/**
+ * Builds the figures of those monsters (make: d3MakeFig in js/delve3dfig.js), out of sight until they
+ * are posed, and gives the monsters they are for.
+ * @param {any} view @param {(g: any, mon: boolean) => any} make
+ */
+export function standReady(view, make) {
+  const list = soonSeen(view);
+  for (const g of list) {
+    const f = make(g, true);
+    f.g.visible = false;
+    view.figs.set(g, f);
+  }
+  return list;
 }

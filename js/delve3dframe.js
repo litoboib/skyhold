@@ -36,7 +36,7 @@ import { T3, camAim, camBody, camSouth, t3Fit, t3Verify } from './town3d.js';
 import { D3, DECAL, LIGHT, d3Build, d3DecalTex, d3FogUpdate, d3Seen, d3Vis } from './delve3d.js';
 import { d3Figures, d3Places } from './delve3dfig.js';
 import { d3Adorn } from './delve3dpaint.js';
-import { battleShaders } from './delve3dready.js';
+import { battleShaders } from './delve3dshaders.js';
 
 export function d3Draw() {
   have(T3);
