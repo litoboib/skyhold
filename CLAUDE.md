@@ -33,6 +33,8 @@ with no home and stay at an inn (details to design with the owner).
   only from a mana tonic. Out of combat, their health and mana slowly refill (RAID.hpRest,
   RAID.manaRest). Champions come back to full when they return to base, and every battle starts
   at full health and mana.
+- **No retreat from a dungeon (25 December 2026).** A dungeon battle has no Retreat button: the party
+  wins or falls (Leave comes with the win). Falling back from a town's defense asks first.
 - **Every champion is summoned with one weapon** (common, low grade, chosen by class) **and basic
   clothes**: cloth shirt, cloth pants, basic shoes, basic gloves and basic belt, with very little
   defense (STARTER_CLOTHES in gear.js).

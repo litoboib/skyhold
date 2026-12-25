@@ -8,6 +8,7 @@
 //        npm run balance -- 200 1:1:Mage:person    level:star:third champion:player
 //        npm run balance -- 100 off=wind    one new piece of the fights turned back, for this run
 //                                           only (OFF; several: off=wind,heals)
+//        npm run balance -- 100 potions=1   every party carries five Regular healing potions
 //        npm run balance -- 100 set='TANK_SKILLS.wind.pow = 0.015'   numbers changed for this run
 //        npm run balance -- 100 game=<dir>  the game in another folder, led by today's players
 // Only level 1 is checked for now (the owner's choice): deeper levels are not tuned yet.
@@ -58,6 +59,7 @@ const set = [
       if (!OFF[k]) throw new Error('off= knows ' + Object.keys(OFF));
       return OFF[k];
     }),
+  opt('potions') ? 'balancePotions = 1' : '',
   opt('set'),
 ].join(';');
 let rows = args.filter(a => /^\d+:\d/.test(a));
