@@ -74,6 +74,20 @@ module.exports = {
         draw();
         openTrip();
       });
+      // (The page is brought up to date every second, and has news with every hour out there: its
+      // button is the same one after it, or a finger resting on it would lose its tap.)
+      eq(
+        await page.evaluate(() => {
+          const b = document.querySelector('#tripdlg [data-trip="ask"]');
+          emit('redraw');
+          const same = b.isConnected;
+          trip().mist.log.unshift({ h: 1, text: 'Something new' });
+          emit('redraw');
+          return [same, b.isConnected, byId('tripdlg').textContent.includes('Something new')];
+        }),
+        [true, true, true],
+        'the button stays the same one, with and without news',
+      );
       await page.tap('#tripdlg [data-trip="ask"]');
       await page.waitForSelector('#finddlg[open] [data-ans="carry"]');
       await page.tap('[data-ans="carry"]');
@@ -209,9 +223,12 @@ module.exports = {
       await newGame(page, 0);
       await setOut(page);
       await page.evaluate(() => tripLook());
+      // Each touch says when the finger moved (ms on the page's clock): a busy machine hands a touch
+      // to the page late, and the card goes by when the finger came down.
       const input = await page.context().newCDPSession(page),
-        touch = (type, ...touchPoints) =>
-          input.send('Input.dispatchTouchEvent', { type, touchPoints }),
+        touch = (ms, type, ...touchPoints) =>
+          input.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: ms / 1000 }),
+        clock = () => page.evaluate(() => Date.now()),
         // A vein right where they stand; the middle of its first answer, and whether it is asked still.
         find = () =>
           page.evaluate(() => {
@@ -220,23 +237,36 @@ module.exports = {
             tickFinds(R, 0.05);
             raidHud();
             const b = document.querySelector('[data-ans="strike"]').getBoundingClientRect();
-            return { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 0 };
+            return { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 0, shown: Date.now() };
           }),
+        // The finger is up and the page has had its tap, if one came of it.
+        lifted = async n => {
+          await page.waitForFunction(n => window.ups >= n, n);
+          await page.evaluate(
+            () => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))),
+          );
+        },
         struck = () => page.evaluate(() => R.mist.crystals);
-      const at = await find();
-      await touch('touchStart', at);
-      await touch('touchEnd');
+      await page.evaluate(() => {
+        window.ups = 0;
+        addEventListener('pointerup', () => window.ups++, true);
+      });
+      const { shown, ...at } = await find();
+      // (A tenth of a second after the card came, whenever the page gets to hear of it.)
+      await touch(shown + 50, 'touchStart', at);
+      await touch(shown + 100, 'touchEnd');
+      await lifted(1);
       eq(await struck(), 0, 'a tap at once');
       // A finger that was down before the card came, and leaves once the answers can be taken.
       await page.evaluate(() => {
         R.mist.ask = null;
         raidHud();
       });
-      await touch('touchStart', at);
+      await touch(await clock(), 'touchStart', at);
       await find();
       await page.waitForSelector('[data-ans="strike"]:not(:disabled)');
-      await touch('touchEnd');
-      await page.evaluate(() => new Promise(requestAnimationFrame));
+      await touch(await clock(), 'touchEnd');
+      await lifted(2);
       eq(await struck(), 0, 'a finger that was already down');
       await page.tap('[data-ans="strike"]');
       await page.waitForFunction(() => R.mist.crystals === FINDS.vein.pays);
