@@ -1,7 +1,7 @@
 // The healer's, the sabotager's and the tank's own skills by touch on a phone held sideways: a held
 // button shows on the ground who the skill is for, and a button with nothing to do rests and says
 // why when it is tapped. The rules behind it are in tests/rules/supportpick.test.js.
-const { withPage, eq, ok } = require('./lib'),
+const { withPage, tapsAt, eq, ok } = require('./lib'),
   { party } = require('./party');
 // (A battle moves at most 0.05 s for each picture drawn: a slow machine gets this long.)
 const LONG = 90000;
@@ -43,14 +43,32 @@ async function leads(page, n, id) {
   await page.waitForSelector(`#rwheel [data-ra="${id}"]`, { timeout: LONG });
 }
 const button = id => `#rwheel [data-ra="${id}"]`;
-// Presses the button and keeps the thumb down; returns what lifts it again.
+// A long look: a press this long shows who the skill is for and casts nothing (js/raidscreen.js).
+const LOOK = 700;
+// Presses the button and keeps the thumb down; returns what lifts it again. The thumb is lifted
+// only once the press is a long look: how long the machine takes to look at the marks must not
+// decide whether it was a tap.
 async function hold(page, id) {
   const cdp = await page.context().newCDPSession(page),
     b = await page.locator(button(id)).boundingBox(),
-    at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at });
+    at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }],
+    from = Date.now(),
+    finger = (type, touchPoints) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: Date.now() / 1000 });
+  await finger('touchStart', at);
   await page.waitForFunction(() => R.pv?.ring.look, null, { timeout: LONG });
-  return () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  return async () => {
+    await page.waitForTimeout(Math.max(0, LOOK - (Date.now() - from)));
+    await finger('touchEnd', []);
+    await page.waitForFunction(() => !R.pv, null, { timeout: LONG });
+    await cdp.detach();
+  };
+}
+// A quick tap on the button, which casts. (It carries its own time: a busy machine cannot make a
+// long look of it.)
+async function tap(page, id) {
+  const b = await page.locator(button(id)).boundingBox();
+  await tapsAt(page, b.x + b.width / 2, b.y + b.height / 2, 1);
 }
 // Who the held skill marks on the ground: their places in the party (or among the monsters).
 const marked = (page, of) =>
@@ -73,11 +91,13 @@ for (const [width, height] of [
       let lift = await hold(page, 's:Hex');
       eq(await marked(page, 'gobs'), [0, 1, 2], 'Hex held');
       await lift();
+      await tap(page, 's:Hex');
       await page.waitForFunction(() => R.debuff.Hex > 0, null, { timeout: LONG });
       await page.evaluate(() => (R.lead.scd = 0)); // (time stands still: no wait between two)
       lift = await hold(page, 's:Snare');
       eq(await marked(page, 'gobs'), [0, 1, 2], 'Snare held');
       await lift();
+      await tap(page, 's:Snare');
       await page.waitForFunction(() => R.laid.some(l => l.k === 'Snare'), null, { timeout: LONG });
 
       // The tank: Second Wind rests while they are unhurt.
@@ -96,6 +116,7 @@ for (const [width, height] of [
       lift = await hold(page, 'r:wind');
       eq(await marked(page, 'units'), [0], 'Second Wind held');
       await lift();
+      await tap(page, 'r:wind');
       await page.waitForFunction(() => R.lead.wind, null, { timeout: LONG });
 
       // The healer: Cleanse rests until someone ails; Mending Light is for the hurt tank.
@@ -113,12 +134,14 @@ for (const [width, height] of [
       lift = await hold(page, 'h:cleanse');
       eq(await marked(page, 'units'), [2], 'Cleanse held');
       await lift();
+      await tap(page, 'h:cleanse');
       await page.waitForFunction(() => !R.units[2].ails.length, null, { timeout: LONG });
       await page.evaluate(() => (R.lead.hgcd = 0));
       lift = await hold(page, 'h:mend');
       eq(await marked(page, 'units'), [0], 'Mending Light held');
       const was = await page.evaluate(() => R.units[0].hp);
       await lift();
+      await tap(page, 'h:mend');
       await page.waitForFunction(was => R.units[0].hp > was, was, { timeout: LONG });
       ok(await page.evaluate(() => R.units[2].hp === R.units[2].max), 'the archer was not the one');
     });

@@ -43,8 +43,11 @@ async function newContext(opts) {
     b.app.then(app => app.close()).catch(() => {}); // (which may take a stuck one long)
   }
   if (!b) {
+    // TEST_HINT=full draws letters as a machine that rounds each to whole pixels does (GitHub's
+    // do; this one does not): words come out a little wider there.
+    const hint = process.env.TEST_HINT ? ['--font-render-hinting=' + process.env.TEST_HINT] : [];
     const app = playwright.chromium.launch({
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...hint],
     });
     browsers.push((b = { app, used: true }));
   }
