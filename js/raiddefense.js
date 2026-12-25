@@ -3,14 +3,15 @@
 // defense ends. An ordinary battle starts in js/raid.js and ends in js/raidresults.js.
 import { t } from './text.js';
 import { BREAK, DUNGEON } from './dungeons.js';
-import { R, fewer, raidRng, startBattle } from './raid.js';
+import { SUPPORT } from './skills.js';
+import { R, fewer, raidRng, rclamp, startBattle } from './raid.js';
 import { emit } from './hooks.js';
 import { RUN, S, save } from './core.js';
 import { breakDamage, defFix, defenders, gBonus, isGuard } from './defenses.js';
 import { backToWork, leaveJobs } from './posts.js';
 import { famOf, mon } from './combat.js';
 import { raidFinish, raidUsedLine } from './raidresults.js';
-import { raidToast } from './raidfight.js';
+import { raidMoveTo, raidToast } from './raidfight.js';
 import { griefFor } from './relationships.js';
 import { lodgeFix } from './lodge.js';
 import { bury, fellHow, gearHome } from './burial.js';
@@ -23,7 +24,7 @@ function defenseMap(count) {
     W = 900,
     H = 1500,
     portal = { x: W / 2, y: 170 },
-    gate = { x: W / 2, y: H - 250 },
+    gate = { x: W / 2, y: H - 250, half: 26, clearance: 24 },
     camps = [];
   const n = Math.max(1, Math.ceil(count / BREAK.wave));
   let left = count;
@@ -132,14 +133,35 @@ export function startDefense() {
   R.breached = inside.length;
   R.speed = 0;
   if (inside.length === R.gobs.length) return raidFinish(true); // (nobody left to stop)
-  R.brief = t('raid.brief', { n: R.gobs.length - inside.length, mon: M.name.toLowerCase() });
+  R.brief = t('raid.brief', {
+    n: R.gobs.length - inside.length,
+    mon: M.name.toLowerCase(),
+    seconds: BREAK.atGate,
+  });
   emit('raid:hud', true);
 }
 // Opens the next waiting break battle, if any (called when nothing else is going on).
 export function maybeDefend() {
   if ((S.breakQ ?? 0) > 0 && !RUN.busy && !R && S.started) startDefense();
 }
-// A monster that reached the gate. It is written down at once (S.brokeIn), so that closing the game
+// Unopposed invaders head for the nearest part of the closed doors. Hitting stone never counts.
+export function raidAtGate(g, front, dt) {
+  const gate = R.map.gate;
+  if (g.y < front - 2 || Math.abs(g.x - gate.x) > gate.half) {
+    // Stay inside the jamb by more than the two-pixel movement tolerance.
+    const tx = rclamp(g.x, gate.x - gate.half + 3, gate.x + gate.half - 3);
+    g.gateT = 0;
+    raidMoveTo(g, tx, front, g.spd * BREAK.march * (g.slow > 0 ? SUPPORT.Slow : 1), dt);
+    return;
+  }
+  const before = g.gateT || 0;
+  g.face = Math.PI / 2;
+  g.gateT = before + dt;
+  if (g.gateT >= BREAK.atGate) raidBreach(g);
+  else if (!before || Math.floor(before) < Math.floor(g.gateT))
+    R.fx.push({ k: 'claw', x: g.x, y: front + 10, t: 0.15 });
+}
+// A monster that broke through the gate. It is written down at once (S.brokeIn), so that closing the game
 // does not put it back outside; what they do to the town follows when the battle ends.
 export function raidBreach(g) {
   g.dead = true;

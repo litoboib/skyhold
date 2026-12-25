@@ -8,6 +8,9 @@ const setOut = async game => {
     S.res.food = 200;
     fight(1, {});
     R.gobs.forEach(g => (g.aggro = false));
+    // In the built file the trip goes on by itself between two looks: it stands still here, or
+    // on a slow machine a monster is after the party before the first change of gear.
+    R.speed = 0;
     const u = R.units[0],
       k = u.c.eq.main;
     globalThis.piece = p => ({ k: k.k, b: k.b, p, n: 'Test ' + p });

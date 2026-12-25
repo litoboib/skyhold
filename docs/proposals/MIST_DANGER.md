@@ -106,16 +106,16 @@ dangerous and walks on instead; "greedy" always goes for the prize.
 | ----------- | ----------- | ------------- | ----- | -------------- | --------- | ----------- | --------------- |
 | 4★ + two 1★ | Far         | No finds yet  | 90    | 64             | 23        | 3           | 3,700           |
 |             | **Halfway** | Careful       | 90    | 83             | 7         | 0           | 1,990           |
-|             | Halfway     | Greedy        |       | still to come  |           |             |                 |
-|             | Near        | Careful       |       | still to come  |           |             |                 |
-|             | Near        | Greedy        |       | still to come  |           |             |                 |
-|             | Far         | Careful       |       | still to come  |           |             |                 |
+|             | Halfway     | Greedy        | 90    | 83             | 6         | 1           | 2,610           |
+|             | Near        | Careful       | 90    | 89             | 1         | 0           | 1,000           |
+|             | Near        | Greedy        | 90    | 89             | 1         | 0           | 1,430           |
+|             | Far         | Careful       | 90    | 63             | 24        | 3           | 3,920           |
 | Three 1★    | Far         | No finds yet  | 40    | 15             | 1         | 24          | 1,360           |
 |             | **Halfway** | Careful       | 40    | 28             | 3         | 9           | 1,530           |
-|             | Halfway     | Greedy        |       | still to come  |           |             |                 |
-|             | Near        | Careful       |       | still to come  |           |             |                 |
-|             | Near        | Greedy        |       | still to come  |           |             |                 |
-|             | Far         | Careful       |       | still to come  |           |             |                 |
+|             | Halfway     | Greedy        | 40    | 32             | 2         | 6           | 2,230           |
+|             | Near        | Careful       | 40    | 40             | 0         | 0           | 910             |
+|             | Near        | Greedy        | 40    | 40             | 0         | 0           | 1,400           |
+|             | Far         | Careful       | 40    | 13             | 5         | 22          | 1,450           |
 
 - **The first numbers hold.** With the new class skills "Far" gives nearly the same as before (62 of 90
   and 16 of 40 brought everybody home then). What kills them is the same too: 34 of 37 dead fell in a
@@ -123,9 +123,14 @@ dangerous and walks on instead; "greedy" always goes for the prize.
 - **The real "Halfway" does what the copy promised** (85 of 90 and 29 of 40 there). The careful player
   also carried home about four strongboxes a trip, each with a piece of gear.
 - **Three 1★ without a healer** are in danger even at "Halfway": 2 trips of 10 brought everybody home.
-- The two "Halfway" rows were played just before the last mend of the finds, which changed when a party
-  asks about a sleeping pack. The careful player always walks past one, so it should matter little. The
-  rows to come are played with it.
+- **"Near the wall" is nearly without danger,** for three 1★ too (40 of 40), and brings the least.
+- **A greedy player fares no worse than a careful one, and brings more:** about 600 crystals a trip more
+  at "Halfway". The answers the card marks as dangerous cost hardly anybody here. Whether the finds'
+  dangers should bite harder is a question for the finds, not asked here.
+- **Answering the finds does not make "Far" safer:** the same deaths, with or without a careful player.
+- The two "Halfway, careful" rows were played just before the last mend of the finds, which changed when
+  a party asks about a sleeping pack. The careful player always walks past one, so it should matter
+  little. All other rows are played with it.
 
 ## Questions for you
 
