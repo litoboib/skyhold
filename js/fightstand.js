@@ -1,0 +1,123 @@
+// Where a champion stands and how they move in a fight, when nobody has given them an order.
+// Those who fight hand to hand take a place of their own round their monster instead of all
+// standing on one spot. Those who shoot, cast or heal keep the spot they have until there is a
+// reason to leave it, and give ground when a monster comes close: away from all that are near, not
+// into a wall, and until they are safely clear rather than one step at a time. Nobody is pulled
+// back and forth at the end of their leash, and everybody takes a moment, always the same for the
+// same champion, to notice that a fight has begun. Whom they fight is chosen elsewhere
+// (js/raidfight.js; the tank: js/aggro.js). Numbers: RAID.stand in js/dungeons.js.
+import { DELVE, RAID } from './dungeons.js';
+import { R, rdist } from './raid.js';
+import { raidMoveTo } from './raidfight.js';
+import { dClear, dWalk } from './delve.js';
+import { between, manner } from './manner.js';
+
+const K = RAID.stand;
+const turned = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+const free = (from, p) => dWalk(p.x, p.y, true) && dClear(from, p);
+
+// A step toward (x, y). A champion holding their ground (js/delve.js: u.tether, the spot they hold)
+// goes no further from it than their leash allows: they stop there, rather than being called back.
+function go(u, x, y, spd, dt) {
+  const t = u.tether,
+    most = DELVE.leash - K.leash;
+  if (t) {
+    const d = Math.hypot(x - t.x, y - t.y);
+    if (d > most) {
+      x = t.x + ((x - t.x) * most) / d;
+      y = t.y + ((y - t.y) * most) / d;
+      if (rdist(u, { x, y }) < 3) return;
+    }
+  }
+  raidMoveTo(u, x, y, spd, dt);
+}
+// Whether champion u has noticed the fight yet: the first moment of one, they have not.
+function awake(u) {
+  if (!(R.t - (u.foughtAt ?? -9) < K.lull)) u.notice = R.t + between(K.react, manner(u)[0]);
+  u.foughtAt = R.t;
+  return R.t >= (u.notice || 0);
+}
+
+/** Champion u goes for monster foe hand to hand, striking from `reach`: to their own place round
+ * it, apart from the others who are on it. True once they can strike. */
+export function closeIn(u, foe, reach, alive, dt) {
+  const ready = awake(u),
+    d = rdist(u, foe);
+  u.fights = foe;
+  if (!ready) return d <= reach;
+  // Their place: on the side they come from, moved round by whoever is there already (of two, the
+  // one who comes earlier in the party keeps theirs).
+  let a = Math.atan2(u.y - foe.y, u.x - foe.x),
+    crowded = false;
+  const me = alive.indexOf(u);
+  alive.forEach((o, i) => {
+    if (o === u || o.fights !== foe || rdist(o, foe) > reach + K.ring) return;
+    if (rdist(o, u) < K.apart) crowded = true;
+    if (i > me) return;
+    const off = turned(Math.atan2(o.y - foe.y, o.x - foe.x), a);
+    if (Math.abs(off) < K.arc) a += (K.arc - Math.abs(off)) * (off < 0 ? -1 : 1);
+  });
+  if (d <= reach && !crowded) return true;
+  const at = { x: foe.x + Math.cos(a) * (reach - 3), y: foe.y + Math.sin(a) * (reach - 3) },
+    p = free(foe, at) ? at : foe;
+  if (d > reach) go(u, p.x, p.y, u.spd, dt);
+  else if (rdist(u, p) > 4) go(u, p.x, p.y, u.spd * K.shuffle, dt);
+  return d <= reach;
+}
+
+// The way out for one who is pressed: away from every monster near, the nearer the more, and a
+// little toward the party's own side (away: one long); round to either hand where a wall is in it.
+function wayOut(u, foes, away) {
+  let x = 0,
+    y = 0;
+  for (const g of foes) {
+    const d = rdist(u, g);
+    if (d >= K.sense || d < 0.01) continue;
+    const w = (K.sense - d) / K.sense / d;
+    x += (u.x - g.x) * w;
+    y += (u.y - g.y) * w;
+  }
+  // (Toward their own side only where that is not back at the monsters.)
+  if (x * away.x + y * away.y >= 0) {
+    x += away.x * K.home;
+    y += away.y * K.home;
+  }
+  const a = Math.atan2(y, x);
+  for (const turn of [0, 0.6, -0.6, 1.2, -1.2]) {
+    const p = { x: u.x + Math.cos(a + turn) * K.flee, y: u.y + Math.sin(a + turn) * K.flee };
+    if (free(u, p)) return p;
+  }
+  return null;
+}
+/** Champion u shoots, casts or heals from behind the fighters. spot: where the party's shape would
+ * have them (so far behind the front, on their own side); near: the nearest monster, nd away;
+ * stay: they are fine where they are. Gives back 'kite' while they give ground, else 'back'. */
+export function standBack(u, spot, near, nd, foes, away, stay, dt) {
+  const ready = awake(u);
+  // Pressed: they give ground until they are well clear, not only one step out of reach.
+  if (nd < RAID.kiteAt) u.pressed = true;
+  else if (nd >= RAID.kiteAt + K.clear) u.pressed = false;
+  if (u.pressed && nd < RAID.kiteAt + K.clear) {
+    const p = wayOut(u, foes, away) || {
+      x: u.x + ((u.x - near.x) / (nd || 1)) * K.flee,
+      y: u.y + ((u.y - near.y) / (nd || 1)) * K.flee,
+    };
+    // (Running from one right beside them; only stepping back from one that has not come so near.)
+    go(u, p.x, p.y, u.spd * (nd < RAID.kiteAt ? K.run : 1), dt);
+    u.moving = false;
+    return 'kite';
+  }
+  // Else they keep their spot, and walk only once the fight has moved on a good way.
+  const out = rdist(u, spot);
+  if (stay || out <= K.near) u.moving = false;
+  else if (ready && out > K.slack) u.moving = true;
+  if (u.moving) {
+    // (Not through the monsters: a step that brings one of them close is not taken.)
+    const k = Math.min(1, K.near / out),
+      q = { x: u.x + (spot.x - u.x) * k, y: u.y + (spot.y - u.y) * k },
+      safe = RAID.kiteAt + K.clear;
+    if (foes.some(g => rdist(q, g) < safe && rdist(q, g) < rdist(u, g))) u.moving = false;
+    else go(u, spot.x, spot.y, u.spd, dt);
+  }
+  return 'back';
+}

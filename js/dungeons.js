@@ -180,11 +180,11 @@ export const RAID = {
     lull: 1.5, // ...again after this long without one
     // Hand to hand: two on one monster stand `arc` apart round it (counting those within `ring` of
     // their reach); one closer than `apart` to a friend moves round, at `shuffle` of their speed.
-    arc: 0.9,
+    arc: 1,
     ring: 30,
     apart: 20,
     shuffle: 0.6,
-    leash: 6, // one who holds their ground stops this far short of the end of their leash
+    leash: 1, // one who holds their ground stops this far short of the end of their leash
     // Shooters, casters and healers. Pressed (a monster within kiteAt) they give ground, `flee` at a
     // time, until it is `clear` further off: `run` times their speed while it is within kiteAt.
     // They go away from every monster within `sense`, and `home` as much toward their own side.

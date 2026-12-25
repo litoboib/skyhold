@@ -102,6 +102,8 @@ import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
 import * as m_follow from './follow.js';
 import * as m_manner from './manner.js';
+import * as m_aggro from './aggro.js';
+import * as m_fightstand from './fightstand.js';
 import * as m_delvedraw from './delvedraw.js';
 import * as m_minimap from './minimap.js';
 import * as m_loot from './loot.js';
@@ -288,6 +290,8 @@ for (const m of [
   m_delve,
   m_follow,
   m_manner,
+  m_aggro,
+  m_fightstand,
   m_delvedraw,
   m_minimap,
   m_loot,
