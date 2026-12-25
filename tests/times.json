@@ -665,6 +665,7 @@
   "rules/ledmeets.test.js: a knight stops most of a led shooter’s shots while it comes at them, none when after another": 0.4,
   "rules/ledmeets.test.js: a plain goblin walks after a led shooter and strikes them only once they stop": 0.4,
   "rules/ledmeets.test.js: a powder goblin after a led shooter who walks away and shoots: shot down, it never bursts": 0.4,
+  "rules/ledmeets.test.js: a shaman chants on under a led shooter’s shots; shot down before the end, nobody is fired up": 0.6,
   "rules/ledmeets.test.js: an archer’s line misses a led shooter who walks on across it, and hits one who stands and shoots": 0.3,
   "rules/ledmeets.test.js: caught in a kobold’s snare a led shooter shoots on, and then walks on where the stick leads": 0.3,
   "rules/losses.test.js: a legend who fell is never called again": 0.6,

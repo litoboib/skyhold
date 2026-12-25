@@ -156,17 +156,15 @@ module.exports = {
           const g = foe(450, 1220, { k: 'goblin_shaman', rng: 1, hp, max: hp, chantAt: 0 }),
             mate = foe(520, 1200);
           R.buff.Focus = 1e9;
-          // They walk past it, toward one side, with the button held.
+          // They walk up to it with the button held.
           run(0.05);
-          lead({ x: 700, y: 1400 }, g);
+          lead({ x: 450, y: 1290 }, g);
           let chants = false,
             fired = 0;
           for (let i = 0; i < 80; i++) {
             run(0.05);
             chants ||= !!g.cast;
             fired = Math.max(fired, mate.fury || 0);
-            // (The aim stays as it was: they press again to look at it.)
-            if (i % 20 === 19) raidFire(true, Math.atan2(g.y - A.y, g.x - A.x));
           }
           return {
             chants,
