@@ -1203,6 +1203,10 @@ js/                 Game code, loaded in this order. Data and rules files never 
   shade3d.js        Shadows and people out of view are left out, with the same picture
   square3dview.js   Its camera: the turn and zoom buttons, the wheel, a pinch, and what counts as a tap
   square3dplaces.js Stonebridge's places: where each building, lot and the portal stands, picked by a tap
+  square3dparts.js  Helpers for what Stonebridge builds by hand: shadows, flat-coloured shapes joined into one
+  square3dlots.js   What stands on a building lot: its paved ground and the house of a building without a model
+  square3dportal.js The dungeon portal on the Great Square: its ring, glow and the light on the ground
+  square3dnames.js  The names over Stonebridge's places, and which of them have room on the view
   square3dfolk.js   The people of Stonebridge: their figures, names and speech bubbles, and taps on them
   square3dtalk.js   Over people's heads: names and posts, the "..." bubble and outline, short lines nearby
   callbox.js        The small box for someone who speaks to you unasked; any view can use it

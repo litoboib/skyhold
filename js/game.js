@@ -130,6 +130,10 @@ import * as m_interior from './interior.js';
 import * as m_wishview from './wishview.js';
 import * as m_townwalk from './townwalk.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
+import * as m_square3dparts from './square3dparts.js';
+import * as m_square3dlots from './square3dlots.js';
+import * as m_square3dportal from './square3dportal.js';
+import * as m_square3dnames from './square3dnames.js';
 import * as m_square3dplaces from './square3dplaces.js';
 import * as m_townsfolk from './townsfolk.js';
 import * as m_square3dfolk from './square3dfolk.js';
@@ -315,6 +319,10 @@ for (const m of [
   m_wishview,
   m_townwalk,
   m_stonebridgeplaces,
+  m_square3dparts,
+  m_square3dlots,
+  m_square3dportal,
+  m_square3dnames,
   m_square3dplaces,
   m_townsfolk,
   m_square3dfolk,
