@@ -21,6 +21,7 @@ function start() {
         t: R.t,
         y: u.y,
         cast: !!u.cast,
+        mp: u.mp,
         evade: u.evadeUntil || 0,
         dest: !!R.dest,
       });
@@ -210,11 +211,13 @@ module.exports = {
       await touch('touchEnd', thumb);
       const r = await page.evaluate(() => {
         const c = window.seen.filter(s => s.cast),
-          k = HEAL_SKILLS.grace;
+          k = HEAL_SKILLS.grace,
+          // (The mana as the cast ended: walking on in peace, it slowly comes back.)
+          done = window.seen[window.seen.indexOf(c[c.length - 1]) + 1];
         return {
           full: c[c.length - 1].t - c[0].t > k.cast - 0.3,
           stood: c.slice(1).every(s => s.y === c[1].y && !s.dest),
-          mana: Math.round(200 - R.lead.mp) === k.mp,
+          mana: Math.round(200 - done.mp) === k.mp,
           once: R.casts.cast,
         };
       });

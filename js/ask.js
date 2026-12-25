@@ -26,8 +26,9 @@ function build() {
   });
   d.addEventListener('click', e => {
     const b = /** @type {HTMLElement} */ (e.target).closest('[data-ask]');
-    // (Nor does the third of three taps answer, however late it comes.)
-    if (!b || performance.now() - since < SOON || tapRepeats()) return;
+    // (By the tap's own time: a busy phone hears of it late. Nor does the third of three taps
+    // answer, however late it comes.)
+    if (!b || e.timeStamp - since < SOON || tapRepeats()) return;
     const yes = b.getAttribute('data-ask') === 'yes' ? then : null;
     closeAsk();
     yes?.();
