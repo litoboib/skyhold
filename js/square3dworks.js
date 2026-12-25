@@ -92,7 +92,7 @@ export function sqWorks(/** @type {any} */ scene) {
     [has.has('festival'), 15],
   ])) {
     if (!on) continue;
-    const [ax, az] = at(202, r),
+    const [ax, az] = at(r === 15 ? 194 : 202, r),
       [bx, bz] = at(158, r);
     for (const [x, z] of [
       [ax, az],

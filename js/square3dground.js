@@ -1,12 +1,10 @@
 // Stonebridge's ground in 3D: its paving, the wear of the streets over it, the inlay in the middle of
-// the Great Square and the mist where the drawn ground ends.
+// the Great Square.
 
 import { PLACES } from './stonebridgeplaces.js';
-import { LANES, laneLine, at, SB, ROWS, CARTS, TERRACE } from './stonebridge.js';
-import { edgeLeft } from './stonebridgeground.js';
+import { RING_ROAD, COURTS, LANES, laneLine, at, SB, ROWS, CARTS, TERRACE } from './stonebridge.js';
 import { outline } from './stonebridgespots.js';
 import { t3DrawnTex } from './town3dkit.js';
-import { SQ } from './square3d.js';
 import { squeeze } from './squeeze3d.js';
 
 export const lambert = (/** @type {number} */ c, /** @type {any} */ map = null) =>
@@ -124,6 +122,56 @@ export function streetWash(scene, radius) {
         ['#3a403838', '#7a624548', '#69734a4c', '#4a584448'][i % 4],
       );
     }
+    // Lay the workshop floors and gardens under their paths, using the same
+    // surveyed corners as the map. All of this paints the existing ground once.
+    for (const { outline: corners, ground } of COURTS) {
+      const xx = corners.map(p => p[0]),
+        zz = corners.map(p => p[1]),
+        x0 = Math.min(...xx),
+        x1 = Math.max(...xx),
+        z0 = Math.min(...zz),
+        z1 = Math.max(...zz);
+      g.save();
+      g.beginPath();
+      for (const p of corners) g.lineTo(...p);
+      g.closePath();
+      g.lineWidth = 0.48;
+      g.strokeStyle = ground === 'grass' ? '#626f3977' : '#312d28b0';
+      g.stroke();
+      g.clip();
+      g.fillStyle = ground === 'grass' ? '#525c32c2' : '#292120cc';
+      g.fill();
+      if (ground === 'grass') {
+        for (let j = 0; j < 600; j++) {
+          const x = x0 + pick() * (x1 - x0),
+            z = z0 + pick() * (z1 - z0);
+          if (j % 12 === 0) stain(x, z, 0.3 + pick(), 0.65 + pick(), '#91a74584');
+          g.fillStyle = ['#8c9856b0', '#b7a5609d', '#344224c7', '#475122c0', '#ded79a7e'][j % 5];
+          g.fillRect(x, z, 0.09 + pick() * 0.15, 0.18);
+        }
+      } else {
+        const plank = ground === 'boards',
+          step = plank ? 0.46 : 0.84;
+        for (let z = z0; z < z1; z += step) {
+          for (let x = x0 - pick(); x < x1;) {
+            const w = plank ? 2.8 + pick() * 1.6 : 0.92 + pick() * 0.77;
+            g.fillStyle = (
+              plank ? ['#815634', '#765234', '#976c43'] : ['#605f5c', '#72716f', '#595b5d']
+            )[Math.floor(pick() * 3)];
+            g.fillRect(x, z, w - 0.1, step - 0.09);
+            g.fillStyle = '#f3deaa4b';
+            g.fillRect(x + 0.04, z, w - 0.22, 0.08);
+            if (plank) {
+              g.fillStyle = '#36302b';
+              g.fillRect(x + 0.12, z + 0.18, 0.11, 0.11);
+              g.fillRect(x + w - 0.35, z + 0.18, 0.11, 0.11);
+            }
+            x += w;
+          }
+        }
+      }
+      g.restore();
+    }
     const half = SB.street / 2;
     // The back lanes: trodden earth with a ragged edge, under the paved streets they open onto.
     g.lineCap = g.lineJoin = 'round';
@@ -159,7 +207,8 @@ export function streetWash(scene, radius) {
     for (const edge of [true, false]) {
       const path = () => {
         g.beginPath();
-        g.arc(0, 0, SB.ring, 0, 2 * Math.PI);
+        for (const p of RING_ROAD) g.lineTo(...p);
+        g.closePath();
         for (const { deg } of SB.streets) {
           g.moveTo(...at(deg, SB.square - 1));
           g.lineTo(...at(deg, radius + 1));
@@ -212,7 +261,17 @@ export function streetWash(scene, radius) {
       g.save();
       g.translate(...mid);
       g.rotate(Math.atan2(m[2], m[0]));
-      stain(0, 0, side(0, 1) * 0.8 + 0.6, side(0, 3) * 0.72 + 0.5, '#1d1a1890');
+      const w = side(0, 1),
+        d = side(0, 3);
+      stain(0, 0, w * 0.8 + 0.6, d * 0.72 + 0.5, '#1d1a1890');
+      // A narrow band where stone meets soil keeps the foundation grounded
+      // even at the quality setting without sun shadows.
+      if (w > 1.7 && d > 1.7 && !name.startsWith('tree')) {
+        for (const margin of [0.16, 0.52, 0.92]) {
+          g.fillStyle = '#15111926';
+          g.fillRect(-w / 2 - margin, -d / 2 - margin, w + 2 * margin, d + 2 * margin);
+        }
+      }
       g.restore();
     }
     for (const [x, z] of ROWS) stain(x, z, 2.9, 2.9, '#1d1a1890');
@@ -251,60 +310,6 @@ export function streetWash(scene, radius) {
   scene.add(wash);
 }
 
-// Fade the last few paving stones into the actual sky colour. The alpha strip
-// wraps in the direction of the road around town, never across a doorway.
-export function edgeMist(scene, radius) {
-  const map = t3DrawnTex(512, 96, g => {
-    for (let x = 0; x < 512; x++) {
-      const t = (x * Math.PI) / 256,
-        u = 0.23 + 0.08 * Math.sin(3 * t) + 0.1 * Math.sin(7 * t + 1) + 0.04 * Math.sin(15 * t),
-        fade = g.createLinearGradient(0, 96, 0, 0);
-      fade.addColorStop(0, '#ffffff00');
-      fade.addColorStop(u, '#ffffff12');
-      fade.addColorStop(u + 0.28, '#ffffff63');
-      fade.addColorStop(0.84, '#ffffffff');
-      g.fillStyle = fade;
-      g.fillRect(x, 0, 1, 96);
-    }
-  });
-  map.wrapS = THREE.RepeatWrapping;
-  const T = TERRACE,
-    rad = Math.PI / 180;
-  function veil(y, start, span) {
-    const count = 128;
-    const geo = new THREE.RingGeometry(radius - 5.5, radius + 0.6, count, 1, start, span);
-    const uv = geo.attributes.uv;
-    for (let i = 0; i <= count; i++) {
-      const s = ((start + (span * i) / count) * 3) / Math.PI;
-      uv.setXY(i, s, 0);
-      uv.setXY(i + count + 1, s, 1);
-    }
-    return geo.rotateX(-Math.PI / 2).translate(0, y + 0.05, 0);
-  }
-  const ribbon = new THREE.Mesh(
-    THREE.mergeGeometries([
-      veil(0, 0, 2 * Math.PI),
-      veil(T.height, (90 - T.to) * rad, ((T.to - T.from + 360) % 360) * rad),
-    ]),
-    new THREE.MeshBasicMaterial({
-      map,
-      transparent: true,
-      depthWrite: false,
-      fog: false,
-      toneMapped: false,
-    }),
-  );
-  ribbon.name = 'District mist';
-  ribbon.renderOrder = -1;
-  scene.add(ribbon);
-  return time => {
-    ribbon.visible = edgeLeft(SQ.x, SQ.z) < 24;
-    if (!ribbon.visible) return;
-    ribbon.material.color.copy(scene.background);
-    map.offset.x = time * 0.007;
-  };
-}
-
 // Curving cart tracks, masonry edging, fallen leaves and contact shadows.
 export function squareInlay(scene) {
   const tex = t3DrawnTex(
@@ -341,7 +346,8 @@ export function squareInlay(scene) {
         [14, 17, 9, 17, 0, 12, 2.35],
         [0, -21, 2.8, -11, 3.3, -4, 2.8],
         [14, -16, 9, -7, 0, -6, 2.5],
-        [14, 15, 18, 7, 14, -2, 2.55],
+        [13, 15, 11, 9, 13, -1, 1.95],
+        [4, 5.8, 9, 6.6, 13, 6.2, 1.3],
       ]) {
         const n = Math.ceil(Math.hypot(x2 - x0, z2 - z0) * 3.4);
         for (let j = 0; j < n; j++) {
