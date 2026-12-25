@@ -185,6 +185,11 @@ with `started(page)` rather than a fixed pause, and put a save in place with `re
 machine is slower than yours. A tap or a wait may take a minute before it counts as failed; `npm run lint`
 stops at a test that gives one less (`scripts/waitrule.js`).
 
+Lint also stops a file of `js/` that grows too long (600 lines, tables apart; `scripts/sizes.js`).
+The game's systems, which files own each, and how the ten files that were already longer are to be
+cut: `docs/MODULES.md`. `node --no-warnings scripts/balanceprint.js` proves a change to the fight's
+code changed no fight (99 seeded battles compared at every step).
+
 Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
 test file has it: in full (files that judge the picture, its speed or memory), off (files that only
 check panels, rules and saves) or, for every other file, at Low. On the built file every case
