@@ -25,6 +25,7 @@ function start(flat) {
   const c = S.champs[2];
   Object.assign(c, { role: 'damage', cls: 'Archer', el: undefined, dskills: ['volley'] });
   fight(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   R.speed = 0;
   R.lead = R.units[2];
   R.gobs.length = 4;
