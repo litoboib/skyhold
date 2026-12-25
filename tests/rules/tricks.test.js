@@ -359,6 +359,24 @@ module.exports = {
       );
     }),
 
+  'when the leader falls while all gather, the next one is not told where to stand': () =>
+    withGame({ seed: 'next-leader' }, async game => {
+      const r = await game.evaluate(stage => {
+        eval(stage);
+        foe('goblin', 450, 1890, { spd: 0 });
+        put(tank, 450, 1960);
+        put(healer, 470, 1990);
+        put(third, 430, 1990);
+        raidGather();
+        run(1);
+        raidFall(tank, '');
+        run(0.1);
+        const other = R.units.find(u => !u.dead && u !== R.lead);
+        return [R.lead.dead, gathering() > 0, R.lead.order, other.order?.gather];
+      }, stage);
+      eq(r, [false, true, null, true], 'the new leader is free, the other gathers round them');
+    }),
+
   'called together, those who shoot or heal stand behind the leader, each in a place of their own':
     () =>
       withGame({ seed: 'places' }, async game => {

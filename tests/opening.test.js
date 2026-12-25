@@ -220,6 +220,45 @@ module.exports = {
       );
     }),
 
+  'when some have died the guard asks for no more than are left, and never for the dead': () =>
+    withPage(flat(), async page => {
+      await no3d(page);
+      await text(page, 1.3);
+      await page.tap('#town');
+      await page.waitForSelector('#opening:not([hidden])');
+      await page.evaluate(() => {
+        openingChoose();
+        openingTake(S.opening.five.findIndex(c => c.role === 'tank'));
+        openingOn(true);
+        // The healer and one more have died: whom to take along is still to be chosen.
+        const h = S.bench.find(c => c.role === 'healer');
+        S.bench = S.bench.filter(c => c !== h).slice(0, 2);
+        draw();
+      });
+      const says = () => page.evaluate(() => document.getElementById('opening').innerText);
+      eq(await step(page), 'out', 'setting out');
+      ok(await page.isDisabled('[data-op=go]'), 'nobody chosen yet');
+      ok(!/other two|healer/.test(await says()), 'nothing of a healer or of two who stay');
+      await page.tap('.op-cast button:nth-child(1)');
+      await page.waitForTimeout(500);
+      if (await page.isDisabled('[data-op=go]')) await page.tap('.op-cast button:nth-child(2)');
+      ok(await page.isEnabled('[data-op=go]'), 'the portal opens');
+      ok(!/other two|healer/.test(await says()), 'still nothing of them');
+      eq(await wrong(page), [], 'it fits');
+      await page.evaluate(() => {
+        S.opening.step = 'after';
+        S.last = 'loss';
+        draw();
+      });
+      ok((await says()).includes(await page.evaluate(() => t('open.after.lost'))), 'after a loss');
+      eq(await wrong(page), [], 'that fits too');
+      await page.evaluate(() => {
+        S.last = 'win';
+        draw();
+      });
+      ok(!/Take the healer/.test(await says()), 'the dead healer is not asked for');
+    }),
+
   'a name of one’s own: checked as it is typed, never one of the others’, or drawn by lot; and a look':
     () =>
       withPage(flat(), async page => {

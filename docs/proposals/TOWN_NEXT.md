@@ -379,7 +379,7 @@ Answer with the number and a few words. My pick is in bold.
 
 ## 8. An ordinary player's first 40 days, in numbers
 
-Added on 24 December 2026. No amounts were changed. `node scripts/townlife.js 8 R1` (or R2, R3) gives
+Added on 24 December 2026. No amounts were changed. `node scripts/townlife.js 8 R1` (or R2, R3, R4) gives
 these numbers again: eight towns of each kind, each founded with three champions and nothing set by hand.
 Every goblin town, trip and dungeon break was really fought by the party, and whoever died stayed dead.
 
@@ -449,3 +449,34 @@ and the wood for kits were given to them, and it was measured before the newest 
 |---|---|---|
 | No camp kits | 92 | 1 |
 | Two camp kits | 93 | 0 |
+
+### Played again after the new opening, class skills, recovery and costly potions joined
+
+Added on 25 December 2026, on the joined game. The same three towns hardly moved: the same days for the
+first win, the lots, the first trip and the break on day 6; trips bring 3,375 to 4,400 crystals (3,275 to
+5,050 where nobody works); one champion of 24 dead with work and trips, none without trips, three where
+nobody works; everybody there still in jail on day 31. The crystals left with nothing to buy are the same
+too (about 6,000 without trips).
+
+What moves is a town that starts as the new opening leaves it, **with five champions, one of them with four
+stars** (`R4`, eight towns):
+
+| By day 40                                  | Three champions          | The opening's five                  |
+| ------------------------------------------ | ------------------------ | ----------------------------------- |
+| All eight lots built                       | day 12 or 13             | day 12                              |
+| First building at level 5                  | day 30 to 32             | day 28 to 31                        |
+| Trips brought home                         | 1                        | **2** (the second on day 33 to 36)  |
+| Crystals from them                         | 3,375 to 4,400           | 3,575 to 4,850, then 1,450 to 4,675 |
+| Next champion called                       | the fourth, day 17 to 26 | the sixth, day 29 to 31             |
+| Champions dead                             | 1 of 24                  | 6 of 40, in 4 towns of 8            |
+| Days with nothing new                      | 12 to 15                 | 11 to 13                            |
+| Days without three champions to fight with | 7                        | 5 to 7                              |
+
+- **The second trip now fits into 40 days:** the first party rests until about day 37, but the sixth
+  champion and the two who stayed at home make a new party of three.
+- **Two of the six dead fell on that second trip,** the other four in fights at home (three of them in
+  one town, the only one that lost a goblin town).
+- **The next champion costs 3,750 crystals instead of 2,250,** so nobody comes through the portal in the
+  whole first month.
+- Level 2 of the inn (three trips) is still never reached, and the break on day 6 still gets through,
+  with two at home instead of nobody.
