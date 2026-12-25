@@ -12,7 +12,8 @@ import { TW } from './townwalk.js';
 import { keyScene } from './keys.js';
 import { SQ, sqGo, sqMeet } from './square3d.js';
 import { keeperOf } from './square3dkeepers.js';
-import { SBP, sbDoorName } from './square3dplaces.js';
+import { SBP } from './square3dplaces.js';
+import { sbDoorName } from './square3dnames.js';
 import { tfxOn } from './townfx.js';
 
 export const NEAR = {

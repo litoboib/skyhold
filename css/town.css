@@ -625,3 +625,58 @@ button.skc {
   padding: 12px;
   margin-top: 14px;
 }
+
+.sbFinder {
+  position: absolute;
+  bottom: 56px;
+  right: 10px;
+  display: flex;
+  gap: 5px;
+  z-index: 3;
+}
+.sbFinder select,
+.sbFinder button {
+  font:
+    700 13px 'Nunito Sans',
+    sans-serif;
+  min-height: 38px;
+  color: #f4deb4;
+  background: #242321;
+  border: 1px solid #b69051;
+  border-radius: 5px;
+  padding: 0 9px;
+  box-shadow: 0 2px 5px #20160e77;
+}
+.sbFinder button {
+  color: #231809;
+  background: #e5bc72;
+}
+.sbFinder button:disabled {
+  color: #dbcba9;
+  background: #413932;
+  cursor: default;
+}
+.sbRoute {
+  pointer-events: none;
+  z-index: 2;
+  fill: none;
+  stroke: #342119;
+  stroke-width: 0.76;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sbTarget {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 3px solid #fff2bb;
+  box-shadow:
+    0 0 0 2px #52270d,
+    inset 0 0 0 2px #52270d,
+    0 2px 8px #29170099;
+  background: #f39a0044;
+  pointer-events: none;
+  z-index: 3;
+}

@@ -18,7 +18,7 @@ import { daze } from './classskills.js';
 import { angle, dangerSpots, monsterBlow, onMap, skillBlow, slowed, spotOn } from './fightkit.js';
 import { delveShown } from './delve.js';
 import { dClear, dWalk } from './delvewalk.js';
-import { silenced } from './supportskills.js';
+import { inSnare, silenced } from './supportskills.js';
 
 // ---------- who the player leads ----------
 /** Whether the player steers champion u: the one picked, else (exploring) the party's leader. Nobody,
@@ -165,6 +165,8 @@ export function trickStep(g, alive, dt) {
   const dazed = g.daze > 0;
   g.daze = Math.max(0, (g.daze || 0) - dt);
   if (g.fuse) return burn(g, alive, dt, dazed);
+  // (Held in a sabotager's Snare it begins no trick; one it was at already goes on.)
+  if (inSnare(g) && !(g.cast || g.aim || g.lay) && kindOf(g).trick !== 'shield') return true;
   if (ownTrick(g, dt, dazed) || dazed) return true;
   if (g.cast) {
     if (R.t >= g.cast.end) sung(g);

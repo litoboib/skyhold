@@ -8,16 +8,16 @@ import { t } from './text.js';
 import { emit } from './hooks.js';
 import { SUPPORT } from './skills.js';
 import { BAG } from './gear.js';
-import { RAID } from './dungeons.js';
+import { BREAK, RAID } from './dungeons.js';
 import { RUN, rand, S } from './core.js';
 import { kindOf } from './combat.js';
 import { R, rclamp, rdist } from './raid.js';
-import { raidAtGate } from './raiddefense.js';
+import { raidBreach } from './raiddefense.js';
 import { raidFinish } from './raidresults.js';
 import { sipAlone } from './potions.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
 import { DASH } from './dash.js';
-import { restStep } from './raidrest.js';
+import { calmStep, restStep } from './raidrest.js';
 import { delveDone, delveLead, delveStep, delveUnit } from './delve.js';
 import { dClear, dWalk } from './delvewalk.js';
 import { selfHealStep } from './selfheal.js';
@@ -26,7 +26,7 @@ import { monsterBlow, slowed } from './fightkit.js';
 import { classStep } from './classskills.js';
 import { bannerPace, inSnare, supportStep } from './supportskills.js';
 import { castsAlone, castsStep, stepOut, trickStep } from './raidcasts.js';
-import { heldFast, roundShield, shielded, snaresStep } from './goblintricks.js';
+import { roundShield, shielded, snaresStep } from './goblintricks.js';
 import { gatherStep, gatherUnit } from './gather.js';
 import { ownAim } from './freeshot.js';
 
@@ -51,11 +51,7 @@ const APART = 18,
 /** How much further off monster g is reached, and reaches, hand to hand. */
 export const wider = g => (g.boss ? BOSS_APART - APART : 0);
 /** How far monster g's attacks reach: its shooting range, or hand to hand. */
-const reachOf = g => g.rng || 22 + wider(g);
-// Whether champion u stands where awake monster g could attack them: within its reach (close by
-// for a melee monster, its shooting range for archers and casters) with a clear line to them.
-const inReachOf = (g, u) =>
-  !g.dead && rdist(g, u) <= reachOf(g) + RAID.calmReach && (!R.ex || dClear(g, u));
+export const reachOf = g => g.rng || 22 + wider(g);
 // Who the party marches behind: the tank, else the first still standing.
 const tank0 = alive => alive.find(u => u.beh === 'tank') || alive[0];
 import { mistMeals } from './mist.js';
@@ -69,7 +65,7 @@ import { byItself } from './tripmind.js';
 import { tripTick } from './triptick.js';
 import { guardStep, streetStep } from './openingstreet.js';
 import { raidAfflict, raidAilMul, raidHurtGob, raidHurtUnit, raidStrike } from './raidhits.js';
-import { raidMoveTo, raidNearestGob, raidPriorityTarget, raidWake, wallFront } from './raidmove.js';
+import { raidMoveTo, raidNearestGob, raidPriorityTarget, raidWake } from './raidmove.js';
 // The monster champion u is on already, for choosing their next: they keep to it (but not to one
 // whose shield is up to them: js/goblintricks.js).
 const kept = u => (u.fights && !u.fights.dead && !shielded(u.fights, u) ? u.fights : null);
@@ -175,17 +171,7 @@ export function raidStep(dt) {
     u.hitT = Math.max(0, u.hitT - dt);
     if (u.tagT) u.tagT = Math.max(0, u.tagT - dt);
     if (!u.tagT) u.tag = '';
-    // Out of combat: a champion who for RAID.calm seconds has not attacked, cast a spell (spent
-    // mana), been hit or been a monster's target. Only then do their health and mana slowly
-    // refill; in combat, health comes back only from a healer's spells, potions and what their own
-    // skill or gear gives (js/selfheal.js), and mana only from a mana potion.
-    if (u.mp < (u.mpWas ?? u.mp) || aggro.some(g => g.tgt === u || inReachOf(g, u))) u.calm = 0;
-    u.calm = (u.calm || 0) + dt;
-    if (u.calm >= RAID.calm) {
-      u.mp = Math.min(u.mmax, u.mp + RAID.manaRest[u.beh] * dt);
-      u.hp = Math.min(u.max, u.hp + u.max * RAID.hpRest * dt);
-    }
-    u.mpWas = u.mp;
+    calmStep(u, aggro, dt); // (in combat or out of it: js/raidrest.js)
     u.hid = Math.max(0, (u.hid || 0) - dt);
     u.wall = Math.max(0, (u.wall || 0) - dt);
     u.wcd = Math.max(0, (u.wcd || 0) - dt);
@@ -247,7 +233,9 @@ export function raidStep(dt) {
       // March in formation toward the next camp.
       if (u === lead) {
         const d = rdist(u, goal);
-        if (d > 40) raidMoveTo(u, goal.x, goal.y, u.spd * 0.9, dt);
+        // (Round the corner of a house from a sleeper they see nothing yet, and it does not wake.)
+        if (d > 40 || (sleeper && !dClear(u, sleeper)))
+          raidMoveTo(u, goal.x, goal.y, u.spd * 0.9, dt);
       } else {
         const back = R.plan
           ? u.slot.depth - lead.slot.depth
@@ -403,16 +391,21 @@ export function raidStep(dt) {
       if (g.dead) return; // A fatal bleed ends the monster's turn.
       g.dots = g.dots.filter(d => d.left > 0);
     }
-    if (R.mode === 'defense') {
-      // Marching invaders are outside the collision pass below.
-      const front = wallFront();
-      g.y = Math.min(g.y, front);
-      if (!g.aggro) {
-        if (!inSnare(g) && !heldFast(g)) return raidAtGate(g, front, dt);
-        g.gateT = 0;
+    if (!g.aggro) {
+      // Invaders march on the town gate until someone stops them.
+      if (R.mode === 'defense') {
+        const gt = R.map.gate,
+          tx = gt.x + ((g.wob * 7) % 80) - 40;
+        if (g.y > gt.y + 28) g.gateT = (g.gateT || 0) + dt;
+        if (
+          raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? SUPPORT.Slow : 1), dt) ||
+          g.gateT > BREAK.atGate
+        )
+          raidBreach(g);
       }
+      return;
     }
-    if (!g.aggro) return;
+    if (R.mode === 'defense' && g.y > R.map.gate.y + 20) return raidBreach(g);
     g.taunt = Math.max(0, g.taunt - dt);
     if (trickStep(g, alive, dt) || inSnare(g)) return;
     if (g.windup) {
@@ -544,7 +537,7 @@ export function raidStep(dt) {
     }
   bodies.forEach(o => {
     o.x = rclamp(o.x, 20, R.map.w - 20);
-    o.y = rclamp(o.y, 20, R.mode === 'defense' ? wallFront() : R.map.h - 20);
+    o.y = rclamp(o.y, 20, R.map.h - 20);
   });
   R.fx.forEach(f => (f.t -= dt));
   R.fx = R.fx.filter(f => f.t > 0);

@@ -9,9 +9,13 @@
   --line: var(--ground-line);
   --panel: var(--plate-flat);
 }
-[data-look],
-[data-look] body {
+/* (On the whole screen at once: a page shorter than it would begin the shading anew.) */
+[data-look] {
+  min-height: 100%;
   background: var(--ground);
+}
+[data-look] body {
+  background: none;
 }
 
 /* ---------- The rail of tabs and the guide ---------- */

@@ -173,9 +173,14 @@ export function streetCargo(/** @type {any} */ scene, /** @type {number[][]} */ 
     edge = 0xba8451,
     iron = 0x453d39,
     brass = 0xc4944d;
+  // The carts round the square, each near the next, are seen a few at a time: one mesh, drawn at
+  // once. One that stands apart has its own, so that it costs nothing out of view.
+  const loads = /** @type {{at: number[][], parts: any[]}[]} */ ([]);
   spots.forEach(([x, z, yaw], index) => {
-    const parts = /** @type {any[]} */ ([]),
-      add = paintAt(parts, x, z, yaw);
+    let load = loads.find(l => l.at.some(([a, b]) => Math.hypot(a - x, b - z) < 16));
+    if (!load) loads.push((load = { at: [], parts: [] }));
+    load.at.push([x, z]);
+    const add = paintAt(load.parts, x, z, yaw);
     const box = (w, h, d, c, a, b, f) => add(new THREE.BoxGeometry(w, h, d), c, a, b, f);
     const axle = (r, len, c, a, b, f) =>
       add(new THREE.CylinderGeometry(r, r, len, 6).rotateZ(Math.PI / 2), c, a, b, f);
@@ -261,9 +266,8 @@ export function streetCargo(/** @type {any} */ scene, /** @type {number[][]} */ 
     }
     add(new THREE.BoxGeometry(0.71, 0.062, 0.035).rotateZ(0.67), edge, -bx, 0.27, bz - 0.3);
     add(new THREE.BoxGeometry(0.71, 0.032, 0.065).rotateY(-0.72), edge, -bx, 0.555, bz);
-    // (One mesh a cart: they stand all round the square, and at most two are ever in view.)
-    addBatch(scene, parts, 'Market handcart', paint);
   });
+  for (const { parts } of loads) addBatch(scene, parts, 'Market handcarts', paint);
 }
 
 // The six frontages mirror the Inn Quarter in house order. Each household has

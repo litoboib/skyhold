@@ -222,6 +222,38 @@ export const COURTS = [
     ],
   },
 ];
+// Open stopping points, away from seats, trees, carts and the gate towers.
+/** @type {Record<string,[number,number]>} */
+const STOPS = {
+  orchard: [24.42, -40],
+  ropery: [45, 12.65],
+  mill: [-18.2, 46.5],
+  smiths: [-32.2, 11.4],
+  garden: [-42, -22],
+  guild: [-50.6, -1.8],
+};
+export const LANDMARKS = [
+  { key: 'sbm.square', door: /** @type {[number,number]} */ ([0, 11]) },
+  ...COURTS.map(c => ({ key: 'sbm.court.' + c.name, door: STOPS[c.name] })),
+  ...SB.streets.map(s => ({ key: 'sbm.gate.' + s.deg, door: at(s.deg, 56) })),
+];
+/** Where the people working in the streets walk to and fro (js/square3dresidents.js): who,
+ * from x, z and how far. Clear of every house, also with a building on every lot
+ * (tests/rules/townedge.test.js). */
+export const ROUTES = /** @type {const} */ ({
+  inn: ['basket', 0, 49.3, 6.3, -0.65],
+  east: ['basket', 42, 12.6, 5.75, -0.2],
+  wood: ['wood', -33.3, -1.2, 0, -8.4],
+  // Along the tavern's front, side by side.
+  ale: ['ale', -21.5, -14.5, 3.3, 1.6],
+  ale2: ['ale', -21.6, -13.4, 2.25, 1.3],
+});
+/** The middle of each ball game; the two stand 1.89 to either side. */
+export const GAMES = [
+  [-18.65, 46.26],
+  [-42.24, -21.94],
+];
+
 // The old road bends round yards and buildings. Keep it on the landings
 // at the two steps up to the terrace. A full circuit ends where it began.
 export const RING_ROAD = laneLine([

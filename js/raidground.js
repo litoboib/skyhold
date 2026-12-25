@@ -292,24 +292,16 @@ export function raidDrawDefense(x, vis) {
     }
   }
   if (vis(gt.x, gt.y, 500)) {
-    // Paired oak doors, bound in iron between the two stone posts.
-    const half = gt.half;
+    // Town wall with an open gate.
     x.fillStyle = '#6d665e';
-    x.fillRect(0, gt.y - 12, m.w, 24);
+    x.fillRect(0, gt.y - 12, gt.x - 60, 24);
+    x.fillRect(gt.x + 60, gt.y - 12, m.w - gt.x - 60, 24);
     x.fillStyle = '#4e4842';
     for (let i = 0; i < m.w; i += 60)
-      if (Math.abs(i + 7 - gt.x) > half + 16) x.fillRect(i, gt.y - 20, 14, 10);
-    x.fillStyle = '#30281e';
-    x.fillRect(gt.x - half, gt.y - 12, half * 2, 24);
-    for (const side of [-1, 1]) {
-      const left = gt.x + (side < 0 ? -half : 0);
-      x.fillStyle = '#915f38';
-      x.fillRect(left + 1, gt.y - 11, half - 2, 22);
-      x.fillStyle = '#353137';
-      for (const y of [-8, 5]) x.fillRect(left, gt.y + y, half, 3);
-      x.fillStyle = '#948877';
-      x.fillRect(gt.x + side * (half + 7) - 7, gt.y - 18, 14, 36);
-    }
+      if (Math.abs(i + 7 - gt.x) > 70) x.fillRect(i, gt.y - 20, 14, 10);
+    x.fillStyle = '#7a5a3a';
+    x.fillRect(gt.x - 64, gt.y - 18, 10, 36);
+    x.fillRect(gt.x + 54, gt.y - 18, 10, 36);
   }
   m.town.forEach(h => {
     if (!vis(h.x, h.y, 80)) return;

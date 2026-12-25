@@ -1,6 +1,7 @@
 // Town defenses: walls, guards, patrols, and the dungeon breaking open.
 import { t } from './text.js';
-import { BLD, WORKS } from './buildings.js';
+import { BLD } from './buildings.js';
+import { WORKS } from './works.js';
 import { BREAK } from './dungeons.js';
 import { COST } from './economy.js';
 import { RUN, S, allC, have, pick, rand, save } from './core.js';

@@ -357,4 +357,32 @@ module.exports = {
       });
       eq(got, [], 'stuck on the way');
     }),
+  'what is built on the lots blocks walking by the rules alone: no picture needed': () =>
+    withGame({}, async game => {
+      const got = await game.evaluate(() => {
+        const [x, z, , w, d] = PLACES.lots[1],
+          gate = at(PORTAL.deg, PORTAL.r),
+          round = v => Math.round(v * 100) / 100;
+        // A farm on the second lot, and a smithy on the third: the smithy stands in Stonebridge's
+        // own blacksmith, so its lot stays bare.
+        standing([null, { k: 'farm' }, { k: 'smithy' }]);
+        const one = [BUILT.length, STAKED.slice(0, 4), !!builtAt(x, z), !!builtAt(...gate)],
+          box = BUILT[0];
+        standing([]);
+        return [
+          one,
+          [round(box.hw - (w - LOT_MARGIN) / 2), round(box.hd - (d - LOT_MARGIN) / 2)],
+          [BUILT.length, !!builtAt(x, z), !!builtAt(...gate)],
+        ];
+      });
+      eq(
+        got,
+        [
+          [2, [true, false, false, true], true, true],
+          [0.35, 0.35],
+          [1, false, true],
+        ],
+        'the farm and the portal; then the portal alone',
+      );
+    }),
 };

@@ -239,6 +239,11 @@ body:has(#raid:not([hidden])) #save-warning:not([hidden]) {
   font-weight: 700;
   cursor: pointer;
 }
+/* The arrow out to the Lobby: in larger letters it would stand on a line of its own, so it goes. */
+#tl span::before {
+  content: '‹ ';
+  font-size: clamp(0px, (1.1 - var(--ts, 1)) * 1000px, 1em);
+}
 /* The longest word on the rail, at every text size. */
 #tu {
   padding-inline: 0;

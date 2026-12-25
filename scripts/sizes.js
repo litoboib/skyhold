@@ -2,14 +2,12 @@
 // eslint.config.js; the plan for cutting the big ones is docs/MODULES.md). A file of js/ that is not a
 // table of data may have LIMIT lines, not counting its imports. The ones that were already longer
 // when the rule came (25 December 2026) are listed here with the length they had: that is their
-// ceiling. A ceiling only ever
-// goes down: a file that has shrunk must have its number lowered to match (the message says to what),
-// and at LIMIT or less its line is removed. Nobody raises a number or adds a line: cut the file.
+// ceiling. A ceiling only ever goes down: a file that has shrunk must have its number lowered to match
+// (the message says to what), and at LIMIT or less its line is removed. Nobody raises a number or adds
+// a line: cut the file. (All ten were cut by 25 December 2026: the list is empty, and stays so.)
 const LIMIT = 600;
 /** @type {Record<string, number>} */
-const CEILINGS = {
-  'delve3dframe.js': 723,
-};
+const CEILINGS = {};
 // Tables may be as long as what they list: the data files of scripts/layers.js, and the tables of
 // small drawings, one per skill or item.
 const TABLES = [...require('./layers.js').data, 'skillart.js', 'itemart.js', 'classskillart.js'];

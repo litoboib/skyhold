@@ -133,7 +133,10 @@ export function raidUseItem(u, i) {
     R.fx.push({ k: 'heal', x: u.x, y: u.y, t: 0.6 });
   }
   if (k.mana) {
+    const was = u.mp;
     u.mp = Math.min(u.mmax, u.mp + k.mana);
+    // (A spell cast in the same moment still shows as mana spent: calmStep, js/raidrest.js.)
+    if (u.mpWas != null) u.mpWas += u.mp - was;
     R.txt.push({ x: u.x, y: u.y - 18, s: '+' + k.mana, col: '#8ab8ff', t: 0.9 });
   }
   if (k.ward) {

@@ -125,6 +125,9 @@ function stage() {
     e.preventDefault();
     if (ST) ST.broken = true;
   });
+  ren.domElement.addEventListener('webglcontextrestored', () => {
+    if (ST) ST.broken = false;
+  });
   turnable(ren.domElement);
   return ST;
 }

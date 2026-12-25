@@ -76,6 +76,7 @@ const layout = {
     lanes: LANES.map(({ width, points }) => ({ width, line: laneLine(points) })),
   },
   courts: town.COURTS,
+  landmarks: town.LANDMARKS,
   // The centre of each inner face follows the chord used in square3dwall.js.
   walls: curtain().map(({ deg, span, gate, watch, landmark }) => {
     const [x, z] = at(deg, (radius - 0.14) * Math.cos((span * Math.PI) / 360));

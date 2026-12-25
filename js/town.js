@@ -2,10 +2,12 @@ import { socialHour } from './hold.js';
 import { homesHour } from './homes.js';
 // Town buildings and jobs: costs, workers, hourly production, building health and repairs.
 import { t } from './text.js';
-import { BLD, JOB, JSK, TOWER, WORKS } from './buildings.js';
+import { BLD, TOWER } from './buildings.js';
+import { JOB, JSK } from './jobtables.js';
+import { WORKS } from './works.js';
 import { ENCHANT } from './gear.js';
 import { ING_RATE } from './ingredients.js';
-import { S, afford, allC, have, pick, rand, rnd } from './core.js';
+import { S, afford, allC, have, pick, rand, rnd, save } from './core.js';
 import { wxMul, wxNow } from './weather.js';
 import { newItem } from './inventory.js';
 import { bfEvents, griefHour, relHour } from './relationships.js';
@@ -14,7 +16,8 @@ import { ingFind, isOut, seasonNow } from './wildgate.js';
 import { isGuard } from './defenses.js';
 import { leisureTxt, wanderHour } from './wander.js';
 import { worldNow } from './clock.js';
-import { price, spend } from './money.js';
+import { price, spend, townPay } from './money.js';
+import { TOWER_COST, canBuildTower } from './mist.js';
 import { brewHour } from './potions.js';
 import { portalHour } from './portal.js';
 import { jailed } from './jail.js';
@@ -221,4 +224,53 @@ export function calcB() {
   S.plots.forEach(p => {
     if (p && p.hp > 0) S.b[p.k] = (S.b[p.k] || 0) + p.l;
   });
+}
+
+// ---------- what a tap on a place's panel pays for (the Map screen asks: act in js/map.js) ----------
+// Each says whether it was done: false when it may not be, or the town cannot pay.
+/** The inn is mended in full. */
+export function repairLodge() {
+  have(S.lodge);
+  const L = S.lodge,
+    m = lodgeMax(L),
+    rc = repCost(lodgeBase(L), L.hp, m);
+  if (!spend(rc)) return false;
+  L.hp = m;
+  save();
+  return true;
+}
+/** The building on plot i is mended in full. @param {number} i */
+export function repairPlot(i) {
+  const p = S.plots[i];
+  if (!p) return false;
+  const m = maxHp(p),
+    rc = repCost(bcost(p.k, p.l - 1), p.hp, m);
+  if (!spend(rc)) return false;
+  p.hp = m;
+  save();
+  return true;
+}
+/** Building k goes up on the empty plot i, or the one standing there rises a level.
+ * @param {number} i @param {string} k */
+export function buildOrRaise(i, k) {
+  const p = S.plots[i];
+  // (a building has a top level, as the plot screen says; the save check allows 10 at most)
+  if ((p && (p.hp < maxHp(p) || p.l >= topLevel(k))) || (!p && bldLocked(k))) return false;
+  const c = bcost(k, p ? p.l : 0);
+  if (!spend(c)) return false;
+  if (p) {
+    p.l++;
+    p.hp = (p.hp ?? 0) + 40;
+  } else S.plots[i] = { k, l: 1, hp: 100 };
+  save();
+  return true;
+}
+/** The watchtower that looks into the Mist (TOWER_COST in js/mist.js). */
+export function buildWatchtower() {
+  if (!canBuildTower(S)) return false;
+  S.res.wood -= TOWER_COST.wood;
+  townPay(TOWER_COST.crystals);
+  S.watchtower = true;
+  save();
+  return true;
 }

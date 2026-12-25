@@ -16,6 +16,7 @@ module.exports = {
     'gear.js',
     'icons.js',
     'ingredients.js',
+    'jobtables.js',
     'life.js',
     'monsters.js',
     'openingdata.js',
@@ -25,6 +26,7 @@ module.exports = {
     'stonebridgeplaces.js',
     'stonebridgesolids.js',
     'text.js',
+    'works.js',
   ],
   // What happens: the save, battles, the town, champions, items.
   rules: [
@@ -101,6 +103,7 @@ module.exports = {
     'settings.js',
     'stonebridge.js',
     'stonebridgeblock.js',
+    'stonebridgebuilt.js',
     'stonebridgeground.js',
     'stonebridgeroute.js',
     'stonebridgespots.js',
@@ -108,6 +111,7 @@ module.exports = {
     'tactics.js',
     'tax.js',
     'town.js',
+    'townplaces.js',
     'units.js',
     'wander.js',
     'weather.js',

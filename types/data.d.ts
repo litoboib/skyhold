@@ -198,7 +198,7 @@ interface Ingredient {
   d: string;
 }
 
-/** A town job (JOB in js/buildings.js). */
+/** A town job (JOB in js/jobtables.js). */
 interface Job {
   /** what the worker is called, and their icon */
   t: string;

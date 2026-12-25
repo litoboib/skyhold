@@ -2,7 +2,9 @@
 
 Status: **measured, 24 December 2026, and again on 25 December** with the new class skills and the real
 "how far out" ("Measured again", below). Two faults are put right, and
-new and weak parties now start "Halfway". The rest waits for your answers to the last two questions.
+new and weak parties now start "Halfway". **Measured a third time on 25 December, after the big merge**
+(the natural party AI and the finds: "After the merge", below), with what I would recommend at the end.
+The rest waits for your answers to the last two questions.
 
 "4★ + two 1★" is a party right after the new opening: the main character you chose and two companions.
 Nobody steers, and they carry no camp kits and no potions.
@@ -132,6 +134,84 @@ dangerous and walks on instead; "greedy" always goes for the prize.
   a party asks about a sleeping pack. The careful player always walks past one, so it should matter
   little. All other rows are played with it.
 
+## After the merge: the natural party AI and the finds
+
+The merged game (shooters keep their distance, the tank takes monsters back, parties ask about finds)
+against the game just before that batch, with the same dice. Nobody answers when a party asks, and
+no number was changed. "Crystals a trip" counts lost trips as nothing.
+
+| Party       | How far out | Game       | Trips | Everybody home | Some fell | Nobody home | Crystals a trip |
+| ----------- | ----------- | ---------- | ----- | -------------- | --------- | ----------- | --------------- |
+| 4★ + two 1★ | Far         | Before     | 90    | 57             | 32        | 1           | 3,890           |
+|             | Far         | **Merged** | 90    | 58             | 32        | 0           | 3,660           |
+|             | Halfway     | **Merged** | 90    | 82             | 8         | 0           | 1,810           |
+|             | Near        | **Merged** | 90    | 89             | 1         | 0           | 840             |
+| Three 1★    | Far         | Before     | 40    | 12             | 6         | 22          | 1,310           |
+|             | Far         | **Merged** | 40    | 16             | 5         | 19          | 1,420           |
+|             | Halfway     | **Merged** | 40    | 30             | 5         | 5           | 1,460           |
+|             | Near        | **Merged** | 40    | 40             | 0         | 0           | 770             |
+
+- **The merge changed little overall.** "Far" is as dangerous as it was, "Halfway" and "Near" as safe.
+  Trip by trip the dice fall differently (of the 90 far trips, 23 went better and 20 worse), so the
+  sameness is in the sums, not in each trip.
+- **Who falls.** Beside a 4★ leader it is still the 1★ Assassin first: 21 of the 40 dead at "Far", and
+  all 8 of the dead at "Halfway". The tank dies half as often as before (9 trips of 66, from 17): taking
+  monsters back works. Mages and Archers fall a little more often than before (10 from 6), still rarely.
+- **With and without a healer, 4★ + two 1★ at "Far".** Without a healer the merge helps: everybody home
+  in 11 trips of 24, from 5. With a healer it is a little worse: 47 of 66, from 52. Without a tank it is
+  clearly worse: 11 of 24, from 18. In 18 of the 23 deaths in a healer's party the healer stood too far
+  off to reach the one who fell (9 of 16 before). Keeping distance has a price.
+- **Three 1★ without a healer** (tank, Assassin, Archer) still should not go past "Near": no whole trip
+  in 10 at "Far", 3 in 10 at "Halfway", 10 in 10 at "Near". With a healer: 16 of 30, 27 of 30, 30 of 30.
+- **To what.** As before: 93 of the 105 dead at "Far" fell in a fight with two or more packs, 54 with a
+  boss in it. No one monster stands out.
+- **New: waiting for an answer can kill.** A party that asks about a find stands still until it is
+  answered. 7 of the 105 dead at "Far" were ambushed while waiting. Nobody answers in these runs, and
+  they waited through about a third of the trip. A player who answers soon will see less of it.
+- **Single fights** (`npm run balance:mist`, 100 fights each): a party played with care wins more in the
+  outer zones than before (three 1★ with an Archer in zone 3: 91% from 79%; with an enhancer 86% from
+  55%). A careless player with an Assassin or without a healer wins less (zone 4 with an Assassin: 31%
+  from 45%). The bosses are as hard as they were.
+- **The game's own trips** (`npm run trips`, 8 trips each, so only a hint): the new town's own three and
+  three 2★ each lost one whole trip of 8 at "Far" (none before); three 1★ with an Assassin came home 8
+  times of 8 (1 of 8 before); a tank and a healer alone never came home, at "Halfway" neither.
+- **No fault showed.** Every trip ended, and every party could be hurt.
+
+### Where the guild's warning is wrong
+
+The warning's own guess beside what happened on the merged game:
+
+| Party       | How far out | The warning said                                  | Somebody died in |
+| ----------- | ----------- | ------------------------------------------------- | ---------------- |
+| 4★ + two 1★ | Far         | "Safe" for 71 trips of 90 (5%)                    | 34% of those     |
+|             | Halfway     | "Safe" for 87 of 90 (4%)                          | 9%               |
+|             | Near        | "Safe" for all (2%)                               | 1%               |
+| Three 1★    | Far         | "Risky" 23 (38%), "They will likely die" 17 (61%) | 43% and 82%      |
+|             | Halfway     | "Risky" for 34 of 40 (30%)                        | 26%              |
+|             | Near        | "Risky" for 19 of 40 (23%)                        | none of the 40   |
+
+- **Too mild: a strong leader with weak companions going "Far".** The warning adds the party's health
+  and strength together, so a 4★ hides two 1★. It says "Safe" where a companion dies on one trip in
+  three. This is the party every player has right after the opening.
+- **Too harsh: three 1★ at "Near the wall".** It says "Risky" for half of them, and nobody died.
+- Elsewhere it is close enough.
+
+## What I would recommend
+
+For you to decide; nothing of this is built.
+
+1. **Teach the warning to look at the weakest champion,** not only at the party as a whole, and fit it
+   again (`npm run odds`, about an hour). It is the one place where the game now tells the player
+   something untrue. It changes no fight, only what the guild says.
+2. **Leave the fights alone for now.** The merge made nothing worse, "Halfway" keeps new parties alive,
+   and a 1★ dying far out when sent there by choice is permadeath doing its work.
+3. **Decide how long a party may stand waiting for an answer.** Either it is safe while it waits, or
+   it goes on by itself after a while, or it stays as it is and the card says that waiting is dangerous.
+   _My suggestion: it goes on by itself (the careful answer) after a short while._
+4. **Question 2 below ("stops backing away"): still yes,** but it matters less now, since the tank
+   takes monsters back by itself. Question 3 ("judge by the weakest" in fights): still not now. The
+   warning should do that work, not the fight.
+
 ## Questions for you
 
 1. **Shall a party stay in the two zones by the wall until you send it further?** **Answered on 25
@@ -150,4 +230,6 @@ dangerous and walks on instead; "greedy" always goes for the prize.
 - Only parties that lead themselves were measured. Not a player who steers, nor potions or camp kits.
 - "Resting sooner", "stops backing away" and "judge by the weakest" were not measured again with the new
   class skills.
+- "After the merge" has no rows with a player who answers the finds, and its trips of `npm run trips`
+  are few (8 each).
 - To play these trips again: `node --no-warnings scripts/mistdanger.js` (options at its top).

@@ -41,7 +41,9 @@ function start({ mist = false, flat = true } = {}) {
     get: () => dash,
     set(v) {
       dash = v;
-      if (v) window.dashes.push([Math.round(v.x - u.x), Math.round(v.y - u.y)]);
+      if (!v) return;
+      window.dashes.push([Math.round(v.x - u.x), Math.round(v.y - u.y)]);
+      window.dashFrom = [u.x, u.y]; // (where it began)
     },
   });
   Object.defineProperty(u, 'order', {
@@ -106,7 +108,9 @@ const steered = (way, opts) => () =>
     await t.land(1, t.big);
     await t.slide();
     await dashedOnce(page);
-    const from = await page.evaluate(() => [R.lead.x, R.lead.y, scrollY]);
+    // (From where the dash began: a slow machine looks seconds later, by when they have walked
+    // on, and a wall may be less than this far beyond.)
+    const from = await page.evaluate(() => [...window.dashFrom, scrollY]);
     await t.lift(1);
     // Past the dash itself (65), so on their own feet, the left thumb never having moved.
     await page.waitForFunction(

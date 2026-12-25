@@ -294,5 +294,32 @@ const MORE = {
       openTrip();
     },
   ],
+  // The three small moments of the story, where nobody stands in the town to tell them.
+  'the thirty names': [
+    () => {
+      byId('tripdlg').close();
+      SET.town = 'map';
+      S.thirty = true;
+      Object.assign(UI, { view: 'game', tab: 'wild', msel: null });
+      draw();
+    },
+  ],
+  'the doorstop': [
+    () => {
+      S.wt = new Date(worldNow()).setHours(8, 0, 0, 0);
+      S.loaf = true;
+      Object.assign(UI, { tab: 'town' });
+      draw();
+    },
+  ],
+  'the bowl': [
+    () => {
+      S.wt = new Date(worldNow()).setHours(19, 0, 0, 0);
+      S.fallen = [...(S.fallen || []), { ...S.fallen?.[0], n: 'Garen' }];
+      S.bowl = S.fallen.length - 1;
+      UI.tab = 'lodge';
+      draw();
+    },
+  ],
 };
 module.exports = { setup, START, MAIN, MORE };

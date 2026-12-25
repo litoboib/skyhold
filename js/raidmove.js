@@ -21,7 +21,6 @@ export function raidWake(w) {
       if (g.dead || g.aggro || R.t < g.spawnAt) return;
       if (R.mist) g.returning = false;
       g.aggro = true;
-      if (R.mode === 'defense') g.gateT = 0;
       woke.push(g);
       const near = raidAlive().reduce((a, u) => (!a || rdist(u, g) < rdist(a, g) ? u : a), null);
       if (near) g.threat.set(near, 5);
@@ -44,9 +43,6 @@ export function raidWake(w) {
         wake(g),
     );
 }
-// Both sides fight on the field side of the wall. Clamp destinations as well as bodies so a
-// move order beyond the gate finishes at the wall, leaving the champion free to fight.
-export const wallFront = () => R.map.gate.y - R.map.gate.clearance;
 export function raidMoveTo(o, tx, ty, spd, dt) {
   if (o.snared > 0 || heldFast(o)) return false; // (in a snare: js/fightkit.js has all the ways)
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
@@ -54,7 +50,6 @@ export function raidMoveTo(o, tx, ty, spd, dt) {
   spd *= pace(o);
   if (R?.snares?.length && o.c && !o.clone) ({ x: tx, y: ty } = roundSnares(o, tx, ty));
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
-  if (R?.mode === 'defense') ty = Math.min(ty, wallFront());
   const dx = tx - o.x,
     dy = ty - o.y,
     d = Math.hypot(dx, dy);

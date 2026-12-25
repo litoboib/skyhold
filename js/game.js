@@ -11,7 +11,9 @@ import * as m_icons from './icons.js';
 import * as m_classtables from './classtables.js';
 import * as m_skills from './skills.js';
 import * as m_roomtables from './roomtables.js';
+import * as m_works from './works.js';
 import * as m_buildings from './buildings.js';
+import * as m_jobtables from './jobtables.js';
 import * as m_gear from './gear.js';
 import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
@@ -26,6 +28,7 @@ import * as m_stonebridge from './stonebridge.js';
 import * as m_stonebridgeground from './stonebridgeground.js';
 import * as m_stonebridgespots from './stonebridgespots.js';
 import * as m_stonebridgeblock from './stonebridgeblock.js';
+import * as m_stonebridgebuilt from './stonebridgebuilt.js';
 import * as m_stonebridgewalk from './stonebridgewalk.js';
 import * as m_stonebridgeroute from './stonebridgeroute.js';
 import * as m_platform from './platform.js';
@@ -120,6 +123,7 @@ import * as m_raidscenery from './raidscenery.js';
 import * as m_raidfxdraw from './raidfxdraw.js';
 import * as m_raidunitmarks from './raidunitmarks.js';
 import * as m_raidparty from './raidparty.js';
+import * as m_fingers from './fingers.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
@@ -153,7 +157,6 @@ import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
 import * as m_farstart from './farstart.js';
-import * as m_guildgo from './guildgo.js';
 import * as m_mapart from './mapart.js';
 import * as m_mapmist from './mapmist.js';
 import * as m_mappanel from './mappanel.js';
@@ -168,7 +171,9 @@ import * as m_interiordraw from './interiordraw.js';
 import * as m_interiorbuild from './interiorbuild.js';
 import * as m_interior from './interior.js';
 import * as m_wishview from './wishview.js';
+import * as m_townplaces from './townplaces.js';
 import * as m_townwalk from './townwalk.js';
+import * as m_townwalkpanel from './townwalkpanel.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dparts from './square3dparts.js';
 import * as m_square3dlots from './square3dlots.js';
@@ -218,6 +223,8 @@ import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
 import * as m_battleshaders from './battleshaders.js';
 import * as m_delve3dframe from './delve3dframe.js';
+import * as m_delve3dlight from './delve3dlight.js';
+import * as m_delve3doverlay from './delve3doverlay.js';
 import * as m_inside3dparts from './inside3dparts.js';
 import * as m_inside3dpieces from './inside3dpieces.js';
 import * as m_inside3d from './inside3d.js';
@@ -259,7 +266,9 @@ for (const m of [
   m_classtables,
   m_skills,
   m_roomtables,
+  m_works,
   m_buildings,
+  m_jobtables,
   m_gear,
   m_monsters,
   m_dungeons,
@@ -274,6 +283,7 @@ for (const m of [
   m_stonebridgeground,
   m_stonebridgespots,
   m_stonebridgeblock,
+  m_stonebridgebuilt,
   m_stonebridgewalk,
   m_stonebridgeroute,
   m_platform,
@@ -368,6 +378,7 @@ for (const m of [
   m_raidfxdraw,
   m_raidunitmarks,
   m_raidparty,
+  m_fingers,
   m_ahead,
   m_raidscreen,
   m_delve,
@@ -401,7 +412,6 @@ for (const m of [
   m_store,
   m_sbmap,
   m_farstart,
-  m_guildgo,
   m_mapart,
   m_mapmist,
   m_mappanel,
@@ -416,7 +426,9 @@ for (const m of [
   m_interiorbuild,
   m_interior,
   m_wishview,
+  m_townplaces,
   m_townwalk,
+  m_townwalkpanel,
   m_stonebridgeplaces,
   m_square3dparts,
   m_square3dlots,
@@ -466,6 +478,8 @@ for (const m of [
   m_delve3dfig,
   m_battleshaders,
   m_delve3dframe,
+  m_delve3dlight,
+  m_delve3doverlay,
   m_inside3dparts,
   m_inside3dpieces,
   m_inside3d,

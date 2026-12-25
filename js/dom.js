@@ -231,6 +231,40 @@ const opened = new WeakMap();
  */
 export const tapTime = (/** @type {Event} */ e) =>
   performance.now() - Math.max(0, new Event('now').timeStamp - e.timeStamp);
+/** What boxSize knows of a box, and at which size of the screen.
+ * @type {WeakMap<object, {w: number, h: number, ok: boolean, at: number}>} */
+const boxes = new WeakMap();
+const boxWatch =
+  typeof ResizeObserver === 'function'
+    ? new ResizeObserver(all =>
+        all.forEach(e => {
+          const b = boxes.get(e.target);
+          if (b) b.ok = false;
+        }),
+      )
+    : null;
+let screenSized = 0; // how often the screen has changed its size
+window.addEventListener('resize', () => screenSized++);
+/**
+ * A box's inner width and height (clientWidth, clientHeight), for a view that asks with every
+ * picture: measured once, and again when the screen or the box has changed its size. (To measure
+ * is to have the browser lay the page out in the middle of a picture.)
+ * @param {HTMLElement} el
+ */
+export function boxSize(el) {
+  let b = boxes.get(el);
+  if (!b) {
+    boxes.set(el, (b = { w: 0, h: 0, ok: false, at: -1 }));
+    boxWatch?.observe(/** @type {any} */ (el));
+  }
+  if (!b.ok || !boxWatch || b.at !== screenSized) {
+    b.w = el.clientWidth;
+    b.h = el.clientHeight;
+    b.ok = true;
+    b.at = screenSized;
+  }
+  return b;
+}
 /** Opens a window over the page, noting when. */
 export function showDlg(/** @type {HTMLDialogElement} */ d) {
   if (d.open) return;

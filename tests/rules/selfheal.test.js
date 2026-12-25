@@ -31,7 +31,8 @@ const alone = o => {
     aggro: true,
     cd: 1e9,
   });
-  Object.assign(g, { captain: false, rng: 0, tgt: u });
+  // (A plain goblin, whichever kind the dice dealt: a powder goblin would burst beside them.)
+  Object.assign(g, { k: 'goblin', captain: false, rng: 0, tgt: u });
   u.scd = 0;
   u.cd = 1e9;
   u.manual = true;
@@ -126,6 +127,50 @@ module.exports = {
         eq(r.all, [20, 10, 0], 'blows, not wounds that bleed on');
         ok(r.full, 'never past full health');
         eq(r.last, 10, 'only what the monster had left');
+      }),
+
+  'by themselves they use it only once hurt, and only in a real fight close by; told to, at any time':
+    () =>
+      withGame(still, async game => {
+        for (const [who, use, at] of [
+          [{ skills: ['wind'] }, 'wind', 'TANK_SKILLS'],
+          [{ role: 'damage', cls: 'Brawler', skills: ['thirst'] }, 'thirst', 'DPS_SKILLS'],
+        ]) {
+          await game.evaluate(() => (R && raidForget(), (RUN.busy = false)));
+          await game.evaluate(alone, who);
+          const r = await game.evaluate(
+            ([use, at]) => {
+              const u = R.units[0],
+                g = R.gobs[0],
+                K = window[at][use],
+                few = u.atk * 5, // (what a few of their blows take)
+                far = use === 'wind' ? 149 : 39,
+                tries = (hp, foe, more, force) => {
+                  Object.assign(u, { hp: u.max * hp, wind: null, leech: null, rcd: 0, mp: 150 });
+                  Object.assign(g, { hp: foe, x: u.x + 20, boss: false, dead: false }, more);
+                  R.gobs = [g];
+                  const did = use === 'wind' ? raidWind(u, R.gobs, force) : startLeech(u, K, R.gobs, force); // prettier-ignore
+                  return !!did && !!(u.wind || u.leech);
+                };
+              return {
+                hurt: [tries(K.at - 0.01, 1e6), tries(K.at, 1e6), tries(1, 1e6)],
+                worth: [tries(0.3, few + 1), tries(0.3, few - 1)],
+                boss: tries(0.3, 1, { boss: true }),
+                near: [tries(0.3, 1e6, { x: u.x + far }), tries(0.3, 1e6, { x: u.x + far + 2 })],
+                // (A boss is wide: a blow reaches it from a little further off.)
+                wide: [47, 49].map(d => tries(0.3, 1e6, { x: u.x + d, boss: true })),
+                told: [tries(1, 1, {}, true), tries(0.3, 1, {}, true)],
+              };
+            },
+            [use, at],
+          );
+          eq(r.hurt, [true, false, false], use + ': below their limit, at it, unhurt');
+          eq(r.worth, [true, false], use + ': more than a few blows of work, or less');
+          eq(r.boss, true, use + ': a boss always is');
+          eq(r.near, [true, false], use + ': close enough, or too far off');
+          eq(r.wide, [true, use === 'wind'], use + ': a boss 47 and 49 away');
+          eq(r.told, [true, true], use + ': when the player asks for it');
+        }
       }),
 
   'gear that regenerates gives its amount every 5 seconds, in a fight too': () =>
@@ -248,22 +293,26 @@ module.exports = {
         window.skyAuto = true;
         let fell = 0,
           back = 0;
-        for (let i = 0; i < 12; i++) {
-          RUN.busy = false;
-          startDungeon(1);
-          if (R.raf) cancelAnimationFrame(R.raf);
-          const u = R.units[0],
-            boss = R.gobs.find(g => g.boss),
-            hall = R.gobs.filter(g => g.camp === boss.camp);
-          R.gobs = hall;
-          R.map.camps.forEach(k => (k.freed = k.i !== boss.camp));
-          Object.assign(u, { x: boss.x, y: boss.y + 40 });
-          hall.forEach(g => ((g.aggro = true), g.threat.set(u, 50)));
-          for (let s = 0; s < 12000 && !R.over && !u.dead; s++) raidStep(0.05);
-          if (u.dead) fell++;
-          back += R.regained;
-          raidForget();
-        }
+        // (Twelve fights with dice of their own: how many fall must not hang on what the game had
+        // rolled before, which on a slow machine is more.)
+        withDice(12, () => {
+          for (let i = 0; i < 12; i++) {
+            RUN.busy = false;
+            startDungeon(1);
+            if (R.raf) cancelAnimationFrame(R.raf);
+            const u = R.units[0],
+              boss = R.gobs.find(g => g.boss),
+              hall = R.gobs.filter(g => g.camp === boss.camp);
+            R.gobs = hall;
+            R.map.camps.forEach(k => (k.freed = k.i !== boss.camp));
+            Object.assign(u, { x: boss.x, y: boss.y + 40 });
+            hall.forEach(g => ((g.aggro = true), g.threat.set(u, 50)));
+            for (let s = 0; s < 12000 && !R.over && !u.dead; s++) raidStep(0.05);
+            if (u.dead) fell++;
+            back += R.regained;
+            raidForget();
+          }
+        });
         return { fell, back };
       });
       ok(r.back > 0, 'health came back');

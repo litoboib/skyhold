@@ -385,6 +385,8 @@ They also wait for a real fight (3 monsters, or a captain or boss) before spendi
 - Their own blows are stronger: Enhancer 7 (was 4), Sabotager 9 (was 7). With the plan's amounts alone
   an Enhancer won 2 of 40 fights at 1★ when the party played itself: they ran out of mana and hit too softly.
 - A boss in a Snare cannot walk, but still strikes.
+- A goblin held in one begins no trick (no snare, aimed shot, chant or lit fuse) until it is loose; one it
+  had already begun goes on (put right on 25 December: before, only its walk and its plain blows stopped).
 
 Goblin town at 1★, wins in 200 fights (before → now):
 

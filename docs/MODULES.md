@@ -56,9 +56,9 @@ For every cut, in this order:
 6. One file's cut is one commit. A module cannot assign another module's `let`: `R` is set only in
    `raid.js`, so `raidForget` and `raidClose` stay there.
 
-Where the ten stand (25 December 2026): **done** 1, 2, 3, 4, 5, 7, 8, 9, and 10 as far
-as whole functions go. **Still to cut** 6 (`delve3dframe.js`, the one file that still has a ceiling,
-723).
+Where the ten stand (25 December 2026): **all ten are cut.** No file has a ceiling left: every file of
+`js/` that is not a table is under 600 lines, and lint keeps it so. The one long function left is
+`raidStep` (section 10).
 
 ## The ten files (in brackets: whole lines when the rule came; the guard counts without imports)
 
@@ -113,14 +113,14 @@ Cut by moving code only into `town3dart.js` (205), `town3dcam.js` (57), `town3dg
 - **Stays**: `D3`, `LIGHT`, the textures, the fog (`d3Fogged`, `d3FogAll`, `d3FogUpdate`), `d3Build`
   (which calls the four), the decal, `d3Dispose`.
 
-### 6. `delve3dframe.js` (760; ceiling 723) → 3 files, all showing
+### 6. `delve3dframe.js` (760): done (code moved only), now 271
 
-- **`delve3doverlay.js`** (about 240): what is drawn flat over the 3D picture: `d3Decal`, `d3Marks`,
-  `urgentMarks`, `d3Overlay`.
-- **`delve3dlight.js`** (about 210): `shadowKinds`, `d3Fires`, `floorSeen` and its helpers, `d3Mood`.
-- **Stays** (about 300): `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
+- **`delve3doverlay.js`** (357): what is drawn flat: `d3Decal` and how much of the floor needs drawing
+  (`extent`, `floorSeen`), `d3Marks`, `urgentMarks`, `d3Overlay`.
+- **`delve3dlight.js`** (128): `shadowKinds`, `d3Fires`, `d3Mood`.
+- **Stays**: `d3Draw`, `d3Pick`, `d3Ground`, `drawCamp`.
 
-### 7. `square3dplaces.js` (887): done, now 277
+### 7. `square3dplaces.js` (887 → 272): done, 25 December 2026
 
 Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its ceiling is gone.
 
@@ -132,16 +132,18 @@ Cut on 25 December 2026 (`docs/proposals/MODULES_TOWN.md` has the detail). Its c
 - **`square3dparts.js`** (22): `shade`, `painted`, `joined`, which the lots and the portal share.
 - **Stays**: `placeMatrix`, `modelSpot`, `SBP`, `sbPlaces`, `sbPlacesStep`, `sbPick`.
 
-### 8. `map.js` (614): done, now 266
+### 8. `map.js` (614 → 261): done, 25 December 2026
 
 Cut on 25 December 2026. Its ceiling is gone.
 
 - **`mappanel.js`** (250): a place's panel: `matsHtml`, `chamberParts`, `panelHtml`, `matchupHtml`.
-- **`mapmist.js`** (98): the Guild's trip offer: `mistOffer`, `posting`, `contractChoices` (`packing` is in `guildgo.js`).
+- **`mapmist.js`**: the one home of the Mist's offer: `mistOffer`, `mistGo`, `packing`, `posting`,
+  `contractChoices` (`guildgo.js` was folded into it).
 - **`mapart.js`** (35): the buildings' pictures.
 - **Stays**: `barHtml`, `hudHtml`, `mapHtml`, `act`, `bindMap`.
 
-Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`.
+Also: the rooms and furniture left `buildings.js` for the table `roomtables.js`, the jobs and their
+skills for `jobtables.js`, and what a building does in numbers for `works.js`.
 
 ### 9. `raiddraw.js` (1023 → 410): done, 25 December 2026
 
@@ -173,6 +175,6 @@ Cut by moving code only:
 
 ## Close to the limit, to watch
 
-Counted without imports: `classskillsfx.js` 588, `delve3dfig.js` 579, `beast3d.js` 575, `map.js` 563,
-`inside3dpieces.js` 560, `raidscreen.js` 508. In `raidscreen.js`, `raidOpen` is 277 lines: the wheel's finger handlers can go to a
+Counted without imports: `classskillsfx.js` 588, `delve3dfig.js` 579, `beast3d.js` 575,
+`inside3dpieces.js` 560, `raidfight.js` 547, `pictothings.js` 527. In `raidscreen.js`, `raidOpen` is 277 lines: the wheel's finger handlers can go to a
 `raidwheel.js` (`wheelBind(wheel)`), and `mistHud`, `contractHud`, `packHud` to a `raidhudmist.js`.

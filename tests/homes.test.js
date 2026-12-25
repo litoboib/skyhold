@@ -1,7 +1,7 @@
 // The homes in the Inn Quarter on phones held sideways, with the largest text (js/homesview.js):
 // from The Inn to the page, choosing a house and who moves in, and the question before the town
 // pays. What the rules do is in tests/rules/homes.test.js.
-const { withPage, newGame, reloadWith, eq } = require('./lib');
+const { withPage, newGame, reloadWith, eq, tapsAt, frames } = require('./lib');
 
 const PHONES = {
   'small sideways phone': { width: 640, height: 360 },
@@ -77,7 +77,14 @@ module.exports = Object.fromEntries(
         await page.tap('[data-hm="1"]');
         eq(await page.locator('[data-hw]').count(), 3, 'the couple, and two more');
         eq(await misfits(page), [], 'who moves in');
-        await page.tap('[data-hw="0"]');
+        // (The tap carries its own time, for the tap too soon below.)
+        const mid = async sel => {
+          const b = await page.locator(sel).boundingBox();
+          if (!b) throw new Error(sel + ' is not on the page');
+          return /** @type {[number, number]} */ ([b.x + b.width / 2, b.y + b.height / 2]);
+        };
+        const asked = await tapsAt(page, ...(await mid('[data-hw="0"]')), 1);
+        await page.waitForSelector('#ask[open]');
         eq(await misfits(page), [], 'the question');
         eq(
           await page.textContent('#ask h2'),
@@ -93,12 +100,12 @@ module.exports = Object.fromEntries(
           ),
           'the question names the house and the couple',
         );
-        // A second tap that comes too soon, meant for the page, is no answer.
-        await page.evaluate(() => {
-          /** @type {HTMLElement} */ (document.querySelector('#ask [data-ask=yes]')).click();
-        });
+        // A second tap that comes too soon, meant for the page, is no answer: a finger that came
+        // down 0.3 seconds after the first, though a busy phone hears of it only now.
+        await page.waitForTimeout(700);
+        await tapsAt(page, ...(await mid('#ask [data-ask=yes]')), 1, 0, asked + 300);
+        await frames(page, 2);
         eq(await now(page), [true, 2000, none], 'a tap too soon');
-        await page.waitForTimeout(600);
         await page.tap('#ask [data-ask=no]');
         eq(await now(page), [false, 2000, none], 'not now');
         await page.tap('[data-hw="0"]');
