@@ -535,7 +535,8 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
 - Halls are dark: you see what torches and the party's light show, and rooms you have left stay
   dimly remembered. Chests hold mana crystals (to the town, with the win) and sometimes a consumable (to the stash).
 - A level is won once every room on the way is cleared. Side rooms are optional: explore them,
-  or tap 🏁 Leave. Retreat gives up the level.
+  or tap 🏁 Leave. There is no retreat from a dungeon: the party wins or falls (a town's defense can
+  still fall back, after a question).
 - The champion you play stands large at the top left: a round portrait in a frame, their stars on it,
   and beside it their name and level, health and mana (with the numbers), badges, and a thin line
   while they cast (in the Mist another shows how well fed they are). The others are small below them,
