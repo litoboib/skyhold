@@ -1,7 +1,8 @@
 // How a battle ends, part of the game's rules (docs/PORTING.md): what a win pays, the loot, what was
 // used up, and what a level won or lost means for the town and the champions. A town's defense ends in
 // js/raiddefense.js. (The battle itself is put away by raidForget and raidClose, js/raid.js.)
-import { R, defenseFinish } from './raid.js';
+import { R } from './raid.js';
+import { defenseFinish } from './raiddefense.js';
 import { tripFinish } from './trip.js';
 import { streetFinish } from './openingstreet.js';
 import { t } from './text.js';

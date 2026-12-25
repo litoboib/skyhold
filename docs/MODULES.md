@@ -40,6 +40,7 @@ Two rules of thumb that the checks do not hold yet, to keep while cutting:
 
 For every cut, in this order:
 
+0. `node scripts/movecode.js from.js to.js rules|showing "// header" name...` does steps 1 and 2.
 1. Move whole functions, unchanged, into the new file. Add it to `js/game.js` (in loading order) and,
    if it is rules or data, to `scripts/layers.js`.
 2. Mend the imports of every file that used them (lint's "not defined" finds each one). Leave no
@@ -55,30 +56,24 @@ For every cut, in this order:
    `raid.js`, so `raidForget` and `raidClose` stay there.
 
 Five of the ten (3, 4, 7, 8, 9) were cut by other helpers the same night, each on its own branch: their
-sections say what is coming. Still to cut: 1 and 2 (pure moves of whole functions), 5 and 6 (3D), and
-10, which opens a long function.
+sections say what is coming. 1 and 2 are done. Still to cut: 5 and 6 (3D), and 10, which opens a long
+function.
 
 ## The ten files (line numbers as of 1340f36; `raid.js` and `map.js` have since grown by 1 and 3)
 
-### 1. `delve.js` (720) → 3 files, all rules
+### 1. `delve.js` (720): done (code moved only; the 99 fights identical)
 
-- **`delvewalk.js`** (about 115): the grid and walking: `DCELL`, `DIRS8`, `dCell`, `dOpen`, `dWalk`,
-  `dClear`, `dSnap`, `dPath`, `dStep`, `dMoveTo`.
-- **`delvemap.js`** (about 260): building a level: `delveMap`, `delveDeco`.
-- **Stays** (about 345): `delveInit`, the leader, `delveStep`, sight (`delveSee`, `delveVis`,
-  `delveSeen`, `delveShown`), chests, the party's places and taps.
-- Order: walk first (many files use `dWalk` and `dClear`), then the map.
+- **`delvewalk.js`** (126): the grid and walking: `DCELL`, `dWalk`, `dClear`, `dSnap`, `dPath`, `dMoveTo`.
+- **`delvemap.js`** (268): building a level: `delveMap`.
+- **Stays** (340): `delveInit`, the leader, `delveStep`, sight, chests, the party's places and taps.
 
-### 2. `raid.js` (757) → 4 files, all rules
+### 2. `raid.js` (757): done (code moved only; the 99 fights identical)
 
-- **`raidmap.js`** (about 100): `raidMap`, `levelMap`, `packSizes`, `packSpots`.
-- **`raiddefense.js`** (about 185): `defenseMap`, `startDefense`, `maybeDefend`, `raidBreach`,
-  `defenseFinish`.
-- **`raidresults.js`** (about 120): `raidFinish`, `raidUsedLine`, `raidLoot`, `winsToday`, `winPays`,
-  `dungeonFinish`.
-- **Stays** (about 350): `R`, `withBattle`, `rdist`, `rclamp`, the colours, `startTown`, `startDungeon`,
+- **`raidmap.js`** (110): `levelMap`, `packSizes`, `packSpots`.
+- **`raiddefense.js`** (199): `startDefense`, `maybeDefend`, `raidBreach`, `defenseFinish`.
+- **`raidresults.js`** (139): `raidFinish`, `raidUsedLine`, `winPays`, and what a level won or lost means.
+- **Stays** (327): `R`, `withBattle`, `rdist`, `rclamp`, the colours, `startTown`, `startDungeon`,
   `startBattle`, `showBattle`, `raidForget`, `raidClose`.
-- Order: map, results, defense.
 
 ### 3. `hitfx.js` (738): cut already, on `claude/goblins-fight-back` (code moved only; not joined yet)
 
