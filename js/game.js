@@ -95,6 +95,7 @@ import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillsfx from './classskillsfx.js';
 import * as m_classpick from './classpick.js';
+import * as m_townwalls from './townwalls.js';
 import * as m_supportpick from './supportpick.js';
 import * as m_classskills from './classskills.js';
 import * as m_supportskills from './supportskills.js';
@@ -337,6 +338,7 @@ for (const m of [
   m_classskillart,
   m_classskillsfx,
   m_classpick,
+  m_townwalls,
   m_supportpick,
   m_classskills,
   m_supportskills,

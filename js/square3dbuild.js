@@ -22,6 +22,7 @@ import {
   streetWash,
   squareInlay,
 } from './square3dground.js';
+import { castleWall } from './square3dwall.js';
 import { bridgeShapes, bridgesHang } from './square3dbridge.js';
 import { squareLife } from './square3dlife.js';
 import { UI } from './dom.js';
@@ -168,7 +169,7 @@ export function sqBuild() {
   square.position.y = 0.01;
   streetWash(scene, R);
   squareInlay(scene);
-  animateSquare = squareLife(scene, hemi, sun);
+  const life = squareLife(scene, hemi, sun);
   const T = TERRACE,
     span = (((T.to - T.from) % 360) + 360) % 360,
     deg = Math.PI / 180,
@@ -267,6 +268,14 @@ export function sqBuild() {
       });
   }
   bridgeShapes(scene);
+  const ramparts = castleWall(scene, R);
+  animateSquare = dt => {
+    // Even at full zoom out the central streets cannot see the walls.
+    // Very wide displays may see further out to the sides.
+    const { look, cam } = SQ;
+    ramparts.visible = cam.aspect > 2.8 || Math.hypot(look.x, look.z) > R - 34;
+    life(dt);
+  };
   // A change of graphics quality reaches Stonebridge's sun and scene too (registered here, not
   // as the file loads: js/town3dart.js and this file load each other).
   if (!GFX_VIEWS.some(v => v.id === 'sq'))

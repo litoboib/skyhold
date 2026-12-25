@@ -55,6 +55,7 @@ const tools = `ownDice();
       fight(1, {});
       byItself(R, false);
     } else startDungeon(1);
+    if (R.map.grid) R.map.grid.fill(1); // (open ground: no house stands in these scenes)
     if (R.raf) cancelAnimationFrame(R.raf);
     // (Only the party counts, not who else is at home.)
     R.units = R.units.filter(u => S.champs.includes(u.c));
@@ -137,6 +138,7 @@ const tools = `ownDice();
     window.skyAuto = true;
     seedDice(77);
     startDungeon(1);
+    R.map.grid.fill(1); // (open ground: no house stands in these scenes)
     if (R.raf) cancelAnimationFrame(R.raf);
     const log = [going(), plain(R)];
     for (let i = 0; i < secs; i++) {

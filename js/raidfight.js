@@ -8,14 +8,14 @@ import { t } from './text.js';
 import { emit } from './hooks.js';
 import { SUPPORT } from './skills.js';
 import { BAG, ENCHANT } from './gear.js';
-import { BREAK, RAID } from './dungeons.js';
+import { RAID } from './dungeons.js';
 import { AILMENTS, FXCOL } from './monsters.js';
 import { RUN, rand, S } from './core.js';
 import { newItem, gradeName } from './inventory.js';
 import { remember, relAdd, relV } from './relationships.js';
 import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
 import { R, RCOL, rclamp, rdist } from './raid.js';
-import { raidBreach } from './raiddefense.js';
+import { raidAtGate } from './raiddefense.js';
 import { raidFinish } from './raidresults.js';
 import { sipAlone } from './potions.js';
 import { raidCastTick, raidOrder, raidUseItem } from './raidorders.js';
@@ -238,6 +238,7 @@ export function raidWake(w) {
       if (g.dead || g.aggro || R.t < g.spawnAt) return;
       if (R.mist) g.returning = false;
       g.aggro = true;
+      if (R.mode === 'defense') g.gateT = 0;
       woke.push(g);
       const near = raidAlive().reduce((a, u) => (!a || rdist(u, g) < rdist(a, g) ? u : a), null);
       if (near) g.threat.set(near, 5);
@@ -260,6 +261,9 @@ export function raidWake(w) {
         wake(g),
     );
 }
+// Both sides fight on the field side of the wall. Clamp destinations as well as bodies so a
+// move order beyond the gate finishes at the wall, leaving the champion free to fight.
+const wallFront = () => R.map.gate.y - R.map.gate.clearance;
 export function raidMoveTo(o, tx, ty, spd, dt) {
   if (o.snared > 0 || heldFast(o)) return false; // (in a snare: js/fightkit.js has all the ways)
   if (R?.mist && o.c && !o.clone && loadInfo(R).heavy) spd *= 0.85;
@@ -267,6 +271,7 @@ export function raidMoveTo(o, tx, ty, spd, dt) {
   spd *= pace(o);
   if (R?.snares?.length && o.c && !o.clone) ({ x: tx, y: ty } = roundSnares(o, tx, ty));
   if (R && R.map.grid) return dMoveTo(o, tx, ty, spd, dt);
+  if (R?.mode === 'defense') ty = Math.min(ty, wallFront());
   const dx = tx - o.x,
     dy = ty - o.y,
     d = Math.hypot(dx, dy);
@@ -769,21 +774,16 @@ export function raidStep(dt) {
       if (g.dead) return; // A fatal bleed ends the monster's turn.
       g.dots = g.dots.filter(d => d.left > 0);
     }
-    if (!g.aggro) {
-      // Invaders march on the town gate until someone stops them.
-      if (R.mode === 'defense') {
-        const gt = R.map.gate,
-          tx = gt.x + ((g.wob * 7) % 80) - 40;
-        if (g.y > gt.y + 28) g.gateT = (g.gateT || 0) + dt;
-        if (
-          raidMoveTo(g, tx, gt.y + 30, g.spd * BREAK.march * (g.slow > 0 ? SUPPORT.Slow : 1), dt) ||
-          g.gateT > BREAK.atGate
-        )
-          raidBreach(g);
+    if (R.mode === 'defense') {
+      // Marching invaders are outside the collision pass below.
+      const front = wallFront();
+      g.y = Math.min(g.y, front);
+      if (!g.aggro) {
+        if (!inSnare(g) && !heldFast(g)) return raidAtGate(g, front, dt);
+        g.gateT = 0;
       }
-      return;
     }
-    if (R.mode === 'defense' && g.y > R.map.gate.y + 20) return raidBreach(g);
+    if (!g.aggro) return;
     g.taunt = Math.max(0, g.taunt - dt);
     if (trickStep(g, alive, dt) || inSnare(g)) return;
     if (g.windup) {
@@ -915,7 +915,7 @@ export function raidStep(dt) {
     }
   bodies.forEach(o => {
     o.x = rclamp(o.x, 20, R.map.w - 20);
-    o.y = rclamp(o.y, 20, R.map.h - 20);
+    o.y = rclamp(o.y, 20, R.mode === 'defense' ? wallFront() : R.map.h - 20);
   });
   R.fx.forEach(f => (f.t -= dt));
   R.fx = R.fx.filter(f => f.t > 0);

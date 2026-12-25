@@ -22,7 +22,7 @@ import { TW, twPanel, twReach, twStop } from './townwalk.js';
 import { sqWorks } from './square3dworks.js';
 import { sqNight } from './square3dnight.js';
 import { folkStep } from './townsfolk.js';
-import { sqFolk, sqFolkAt, sqFolkMove, sqOverlay } from './square3dfolk.js';
+import { sqFolk, sqFolkAt, sqFolkMove, sqFootShade, sqOverlay } from './square3dfolk.js';
 import { talkView } from './square3doutline.js';
 import { sbPick, sbPlaces, sbPlacesStep } from './square3dplaces.js';
 import { animateSquare, sqBuild, sqLoadShow } from './square3dbuild.js';
@@ -295,6 +295,7 @@ function sqDraw(/** @type {number} */ dt) {
   shadeFor(SQ.sun, SQ.cam);
   sqFolkMove();
   sqKeepers(dt);
+  sqFootShade(SQ.scene, f.g, SQ.keepers);
   clearSight(SQ.cam, y);
   crowdDraw();
   sbPlacesStep(dt, SQ.x, y, SQ.z, SQ.cam);
