@@ -136,6 +136,10 @@ module.exports = {
           await page.setViewportSize({ width, height });
           await page.evaluate(ts => {
             document.documentElement.style.setProperty('--ts', ts);
+            // (No closed chest within reach. The party walks on by itself, and on a slow machine it
+            // had come to one: its button for what is near does lie under the card's edge on a
+            // phone, which is the owner's to decide and not what this case is about.)
+            for (const c of R.map.chests) if (rdist(c, R.lead) < 300) c.x += 600;
             // The longest card there is: the job's.
             Object.assign(R.mist, { ask: null, askIn: 0, last: null, finds: [] });
             R.mist.contract = {
@@ -217,6 +221,31 @@ module.exports = {
         await page.waitForFunction(() => R.mist.contract.action === 'salvage');
         await touch('touchEnd', pushed);
       }),
+
+  'the button for a chest nearby waits while the card is open, and is back after it': () =>
+    withPage(phone('chest'), async page => {
+      await newGame(page, 0);
+      await setOut(page);
+      await page.evaluate(() => tripLook());
+      // A closed chest beside them wherever they have walked, put back until its button is due (they
+      // may open it themselves), and in the same moment: whether the button is in sight.
+      const chest = seen =>
+        page.waitForFunction(seen => {
+          R.map.chests = [{ x: R.lead.x + 20, y: R.lead.y, open: false }];
+          const b = document.querySelector('#raid .nbub');
+          return b && !b.hidden && (getComputedStyle(b).display !== 'none') === seen;
+        }, seen);
+      await chest(true);
+      await find(page, 'vein');
+      await page.waitForSelector('#finddlg.field[open]');
+      await chest(false); // (the card would lie over it)
+      await page.evaluate(() => {
+        Object.assign(R.mist, { ask: null, askIn: 1e6 });
+        raidHud();
+      });
+      await page.waitForSelector('#finddlg', { state: 'hidden' });
+      await chest(true);
+    }),
 
   'a tap meant for the ground never answers a card that has only just opened': () =>
     withPage(phone('early'), async page => {

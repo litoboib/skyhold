@@ -6,19 +6,15 @@ import { tfxOn } from './townfx.js';
 import { t } from './text.js';
 import { S } from './core.js';
 import { PLACES } from './stonebridgeplaces.js';
-import { BUILT, STAKED } from './stonebridgeblock.js';
+import { LOT_MARGIN, standing } from './stonebridgebuilt.js';
 import { PORTAL, placeDoor, placeSpots } from './stonebridgespots.js';
 import { heightAt } from './stonebridgeground.js';
 import { t3Free } from './town3dfree.js';
-import { TPROPS, twPlaces } from './townwalk.js';
+import { TPROPS, twPlaces } from './townplaces.js';
 import { nightAdd, nightDrop } from './square3dnight.js';
 import { barracks, lotGround, lotHouse, pavingTexture } from './square3dlots.js';
 import { portal } from './square3dportal.js';
 import { buildingTag, nameOf, placeNames, tag } from './square3dnames.js';
-
-// (As before the lots, the portal and the names had files of their own.)
-export { portal } from './square3dportal.js';
-export { claim, fits, sbDoorName } from './square3dnames.js';
 
 // What a tap on the square's other things opens (as the island's props did).
 const PROP_OF = {
@@ -92,30 +88,9 @@ const sigNow = () =>
     S.plots.map(p => (p ? [p.k, p.l, p.hp <= 0] : 0)),
     S.lodge ? S.lodge.hp <= 0 : 0,
   ]);
-const LOT_MARGIN = 1.4;
-const portalTurn = (/** @type {number} */ x, /** @type {number} */ z) =>
-  Math.atan2(-x, -z) + PORTAL.turn;
-
-// A map preview can run before the street scene exists, or after building on the map.
-// Use the same stakes and padded footprints in both views, without creating meshes.
-export function syncFootprints(spots = placeSpots(S.plots)) {
-  BUILT.length = 0;
-  STAKED.fill(true);
-  S.plots.forEach((plot, i) => {
-    const spot = spots[i];
-    if (!plot || !spot?.lot) return;
-    STAKED[i] = false;
-    if (spot.model && spot.m) return; // The first of its kind occupies an existing building.
-    const [x, z, turn, w, d] = spot.lot;
-    BUILT.push({ x, z, turn, hw: (w - LOT_MARGIN) / 2 + 0.35, hd: (d - LOT_MARGIN) / 2 + 0.35 });
-  });
-  const [x, z] = spots.portal.at;
-  BUILT.push({ x, z, turn: portalTurn(x, z), hw: 1.9, hd: 0.9 });
-}
-
 /**
  * Builds the places in the scene, or again when what is built has changed (cheap to ask each
- * frame). Fills BUILT (js/stonebridgeblock.js) with what stands on the lots, for walking.
+ * frame). What stands on the lots, for walking, is asked of the rules (js/stonebridgebuilt.js).
  */
 export function sbPlaces(/** @type {any} */ scene) {
   const sig = sigNow() + Number(!!scene.userData.portal) + Number(!!scene.userData.barracks);
@@ -127,6 +102,7 @@ export function sbPlaces(/** @type {any} */ scene) {
   SBP.sig = sig;
   const g = new THREE.Group(),
     list = /** @type {SbPlace[]} */ ([]);
+  standing(S.plots);
   SBP.fade = [];
   nightDrop();
   const add = (/** @type {SbPlace} */ p, /** @type {number} */ y) => {
@@ -136,7 +112,6 @@ export function sbPlaces(/** @type {any} */ scene) {
   };
   const spots = placeSpots(S.plots),
     paving = pavingTexture();
-  syncFootprints(spots);
   for (const q0 of twPlaces()) {
     const q = { ...q0, n: q0.p ? q0.n : nameOf(q0) },
       spot = spots[q.key];
@@ -151,7 +126,7 @@ export function sbPlaces(/** @type {any} */ scene) {
     }
     if (q.key === 'portal') {
       const [x, z] = spot.at,
-        turn = portalTurn(x, z),
+        turn = Math.atan2(-x, -z) + PORTAL.turn,
         o = portal(scene.userData.portal),
         y = heightAt(x, z);
       o.position.set(x, y, z);

@@ -4,7 +4,8 @@
 import { have } from './core.js';
 import { T3 } from './town3d.js';
 import { T3Q } from './town3dfig.js';
-import { d3Flame, d3Tex } from './delve3d.js';
+import { d3Tex } from './delve3d.js';
+import { d3Flame } from './delve3dprops.js';
 import { I3 } from './inside3d.js';
 
 export function i3Mat(col, o = {}) {

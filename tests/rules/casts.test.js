@@ -6,6 +6,7 @@ const { withGame, ok, eq } = require('./lib'),
 // A battle on level 1 with everyone where a case wants them: only the monsters it asks for.
 const stage = `(${party})(1, 1);
   startDungeon(1);
+  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
   if (R.raf) cancelAnimationFrame(R.raf);
   R.units.forEach((u, i) => Object.assign(u, { x: 450 + i * 30, y: 1800, cd: 99, scd: 0 }));`;
 
@@ -57,6 +58,9 @@ module.exports = {
         const [tank, healer] = R.units,
           g = R.gobs[0];
         R.gobs = [g];
+        // (A heal for one, whichever two the dice dealt: a healer with only heals for many would
+        // rightly wait for a second friend to be hurt.)
+        healer.c.heals = ['balm', 'radiance'];
         // Both have every reason to: a hurt friend, a tank close to falling, a monster on another.
         const cast = (set = undefined, how = () => {}) => {
           SET.lead = set;
@@ -93,6 +97,9 @@ module.exports = {
         const u = R.lead,
           [g, near] = R.gobs;
         R.gobs = [g, near];
+        // (Two plain goblins, whichever kinds the dice dealt: a kobold's snare would hold the tank
+        // on the way, a powder goblin runs.)
+        for (const x of R.gobs) Object.assign(x, { k: 'goblin', rng: 0 });
         // (One step, so that the fog lifts round them.)
         raidStep(0.01);
         const bash = (how = {}, who = {}) => {
@@ -208,6 +215,9 @@ module.exports = {
             Object.assign(R.gobs[0], { k: 'goblin_shaman' }),
           mates = R.gobs.filter(o => o !== g && !o.boss).slice(0, 3);
         R.gobs = [g, ...mates];
+        // (Plain goblins beside it, whichever kinds the dice dealt: a powder goblin among them
+        // lights its fuse and is gone before it can strike.)
+        for (const o of mates) Object.assign(o, { k: 'goblin', rng: 0 });
         const chant = during => {
           R.units.forEach(o =>
             Object.assign(o, { hp: 1e6, max: 1e6, cd: 99, mp: 0, x: 450, y: 1800 }),
@@ -604,6 +614,7 @@ module.exports = {
           // (dest: from where they stand), uses the skill, and two seconds go by.
           const go = (cls, id, dest, act) => {
             startDungeon(1);
+            R.map.grid.fill(1); // (open ground: no house stands in these scenes)
             if (R.raf) cancelAnimationFrame(R.raf);
             const [a, b, L] = R.units,
               g = R.gobs[0];

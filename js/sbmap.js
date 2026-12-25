@@ -23,7 +23,7 @@ import {
   laneLine,
 } from './stonebridge.js';
 import { SQ, walkSeconds } from './square3d.js';
-import { syncFootprints } from './square3dplaces.js';
+import { standing } from './stonebridgebuilt.js';
 import { route } from './stonebridgeroute.js';
 import { DRAWN } from './stonebridgeground.js';
 import { outline, placeSpots } from './stonebridgespots.js';
@@ -392,7 +392,7 @@ export function landmarkGuide(root, walk) {
     }
     if (!go.hidden) {
       // A map-only build or demolition can precede the next street scene.
-      syncFootprints();
+      standing(S.plots);
       const path = route(SQ.x, SQ.z, ...point.door);
       const here = Math.hypot(SQ.x - point.door[0], SQ.z - point.door[1]) <= 1.3;
       const end = path[path.length - 1];

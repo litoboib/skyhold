@@ -16,7 +16,8 @@ import { newConsumable, stashAdd } from './inventory.js';
 import { R, raidRng, rdist } from './raid.js';
 import { winPays } from './raidresults.js';
 import { follow, trailStep } from './follow.js';
-import { raidAggro, raidAlive, raidMoveTo, raidNearestGob, raidToast } from './raidfight.js';
+import { raidAggro, raidAlive, raidToast } from './raidfight.js';
+import { raidMoveTo, raidNearestGob } from './raidmove.js';
 
 // ---------- setting out ----------
 export function delveInit() {
@@ -135,7 +136,7 @@ export function delveStep(dt) {
 function delveSee() {
   const F = R.fog,
     m = R.map,
-    rad = m.grid ? DELVE.sight : DELVE.sight * 1.3,
+    rad = m.rooms ? DELVE.sight : DELVE.sight * 1.3,
     n = Math.ceil(rad / DCELL);
   if (m.lit) return void (F.vis.fill(1), F.seen.fill(1)); // (the street of js/openingstreet.js)
   F.vis.fill(0);

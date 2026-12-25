@@ -6,18 +6,17 @@ import { BANNER, SUPPORT_USE } from './skills.js';
 import { RAID } from './dungeons.js';
 import { R, rdist } from './raid.js';
 import { raidAggro, raidAlive } from './raidfight.js';
-import { healReach } from './raidskills.js';
+import { healReach, neediest } from './raidskills.js';
 import { ailing } from './classskills.js';
 import { bannerSpot, snareSpot } from './supportskills.js';
 import { aimRing } from './aim.js';
 import { t } from './text.js';
 
-const part = (/** @type {any} */ o) => o.hp / o.max;
 /** The friends within r of spot o, the most hurt first (as a healer chooses: js/raidskills.js). */
 export const friendsNear = (/** @type {any} */ o, /** @type {number} */ r) =>
   raidAlive()
     .filter(a => rdist(a, o) < r)
-    .sort((a, b) => part(a) - part(b));
+    .sort(neediest);
 
 // ---------- the healer ----------
 /** Who healer u's spell k (a row of HEAL_SKILLS) would go to, tapped now: `g` the one, `hit`

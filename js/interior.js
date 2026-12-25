@@ -3,7 +3,8 @@
 // Beside it: js/interiorroom.js (the room's size and furniture), js/interiorwalk.js (ways round it),
 // js/interiortalk.js (talking), js/interiorbuild.js (Build mode) and js/interiordraw.js (2D).
 import { t } from './text.js';
-import { BLD, ROOMS } from './buildings.js';
+import { BLD } from './buildings.js';
+import { ROOMS } from './roomtables.js';
 import { S, save } from './core.js';
 import { UI, behindSkip, fillPanel, qs, turnShown, windowOver } from './dom.js';
 import { relLab, relV } from './relationships.js';

@@ -9,6 +9,9 @@
 //        npm run balance -- 100 off=wind    one new piece of the fights turned back, for this run
 //                                           only (OFF; several: off=wind,heals)
 //        npm run balance -- 100 potions=1   every party carries five Regular healing potions
+//        npm run balance -- 100 kit=full 1:1:Mage+Archer:person    a second fighter in the healer's
+//                                           place, and all other healing together (scripts/kits.js)
+//        npm run balance -- 100 lead=ranged the player leads the Archer, Mage or Necromancer
 //        npm run balance -- 100 set='TANK_SKILLS.wind.pow = 0.015'   numbers changed for this run
 //        npm run balance -- 100 game=<dir>  the game in another folder, led by today's players
 // Only level 1 is checked for now (the owner's choice): deeper levels are not tuned yet.
@@ -25,6 +28,7 @@ const opt = k => (process.argv.find(a => a.startsWith(k + '=')) || '').slice(k.l
   GAME = path.resolve(opt('game') || path.join(__dirname, '..'));
 const { open, closeBrowser } = require(path.join(GAME, 'tests/lib')),
   { person, party, battle } = require('./balanceplayer'),
+  { KITS, dress } = require('./kits'),
   compare = require('./balancecheck');
 
 const args = process.argv.slice(2),
@@ -51,6 +55,8 @@ const OFF = {
   heals: `HEAL_SKILLS.bloom.now = 0; HEAL_SKILLS.grace.cast = 2.5; HEAL_SKILLS.radiance.cast = 4;
     HEAL_SKILLS.chorus.pow = 0.8; HEAL_SKILLS.tide.pow = 0.45`,
 };
+const kit = opt('kit');
+if (kit && !KITS.includes(kit)) throw new Error('kit= knows ' + KITS);
 const set = [
   ...opt('off')
     .split(',')
@@ -60,6 +66,7 @@ const set = [
       return OFF[k];
     }),
   opt('potions') ? 'balancePotions = 1' : '',
+  opt('lead') ? 'balanceLead = 1' : '',
   opt('set'),
 ].join(';');
 let rows = args.filter(a => /^\d+:\d/.test(a));
@@ -85,7 +92,8 @@ async function play(row, chunk, count) {
     await page.evaluate(person);
     if (set) await page.evaluate(set => void (0, eval)(set), set);
     for (let i = 0; i < count; i++) {
-      await page.evaluate(party, [L, star, third]);
+      await page.evaluate(party, [L, star, ...third.split('+')]);
+      if (kit) await page.evaluate(dress, kit);
       out.push(await page.evaluate(battle, [L, who]));
     }
     if (page.errors.length) throw new Error(page.errors.slice(0, 3).join(' | '));

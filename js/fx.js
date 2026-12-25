@@ -164,7 +164,7 @@ export function fxDraw(x, at = q => q, size = 1) {
 }
 // Dust hanging in the air of the halls, seen only where light falls.
 export function fxMotes(x, ox, oy, vw, vh) {
-  if (!fxOn() || !R.map.grid) return;
+  if (!fxOn() || !R.map.rooms) return;
   if (!R.motes)
     R.motes = Array.from({ length: 46 }, () => ({
       x: Math.random(),

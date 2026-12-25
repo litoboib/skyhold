@@ -1,0 +1,266 @@
+// Who is hurt in a battle and by how much, part of the game's rules (docs/PORTING.md): a blow on a
+// monster or on a champion, ailments, armour, buffs, whether a shot lands, a champion's own strike, and
+// falling. The step that calls these is js/raidfight.js.
+import { itemWeight, loadInfo } from './pack.js';
+import { t } from './text.js';
+import { emit } from './hooks.js';
+import { SUPPORT } from './skills.js';
+import { ENCHANT } from './gear.js';
+import { RAID } from './dungeons.js';
+import { AILMENTS, FXCOL } from './monsters.js';
+import { rand } from './core.js';
+import { gradeName, newItem } from './inventory.js';
+import { relAdd, relV, remember } from './relationships.js';
+import { accOf, elMul, famOf, hitChance, kindOf } from './combat.js';
+import { R, RCOL, rdist } from './raid.js';
+import { leechHit } from './selfheal.js';
+import { gritted, openWound, raiseByChance } from './classskills.js';
+import { pastShield } from './goblintricks.js';
+import { raidAlive, raidToast } from './raidfight.js';
+import { raidWake } from './raidmove.js';
+import { note } from './mist.js';
+
+export function raidHurtGob(g, d, u, kind) {
+  if (g.dead) return;
+  if (u) u.calm = 0; // attacking puts a champion in combat (see raidStep)
+  if (R.debuff.Wither > 0) d *= SUPPORT.Wither;
+  if (u && u.rune && u.rune.els.includes(famOf(g.family || R.mon).weak)) d *= 1 + ENCHANT.weak;
+  if (u && u.c && u.c.legend === 'emberlyn' && !u.clone) d *= 2 - u.hp / u.max;
+  if (u && u.ails) d *= raidAilMul(u, 'weak');
+  // Count landed hits, never missed shots or damage over time.
+  if (R.ex && u?.c && !u.clone && (kind === '' || kind === 'crit')) {
+    const last = g.lastHit;
+    if (
+      last &&
+      last.u !== u &&
+      !last.u.dead &&
+      R.t - last.at < RAID.combo.within &&
+      R.t >= (g.comboAt || 0) &&
+      (relV(last.u.name, u.name) >= RAID.combo.friends || last.u.beh === 'tank' || u.beh === 'tank')
+    ) {
+      d *= RAID.combo.blow;
+      g.comboAt = R.t + RAID.combo.every;
+      R.txt.push({ x: g.x, y: g.y - 34, s: t('raid.linked'), col: '#ffde78', big: true, t: 1 });
+      if (!R.auto) emit('sound', 'linked');
+    }
+    g.lastHit = { u, at: R.t };
+  }
+  if (kind === '' || kind === 'crit') d = pastShield(g, d, u);
+  leechHit(u, g, d, kind);
+  g.hp -= d;
+  g.hitT = 0.15;
+  if (kind !== 'bleed')
+    emit('fx', 'hit', g, u, FXCOL[g.family || R.mon] || '#d0453a', kind === 'crit');
+  if (!g.aggro) raidWake(g);
+  if (u) g.threat.set(u, (g.threat.get(u) || 0) + d * (u.beh === 'tank' ? RAID.tankThreat : 1));
+  if (d >= 1 && kind !== 'burst')
+    R.txt.push({
+      x: g.x,
+      y: g.y - 14,
+      s: Math.round(d) + '',
+      col: kind === 'crit' ? '#ffd34d' : kind === 'bleed' ? '#ff4d5e' : '#fff',
+      big: kind === 'crit',
+      t: 0.8,
+    });
+  if (g.hp <= 0) {
+    g.dead = true;
+    R.killed++;
+    if (R.mist) {
+      R.mist.crystals += g.crystals;
+      emit('loot', g, g.crystals);
+      if (rand() < 0.08) {
+        const gear = newItem(R.LS);
+        if (loadInfo(R).free < itemWeight(gear))
+          raidToast(t('field.noGear', { name: gradeName(gear) }));
+        else {
+          R.mist.gear.push(gear);
+          note(R, t('raid.mist.found', { item: gradeName(gear) }));
+        }
+      }
+      if (g.boss) note(R, t('trip.slew', { name: kindOf(g).n }));
+    }
+    raiseByChance(u, g);
+    R.fx.push({ k: 'puff', x: g.x, y: g.y, t: 0.5 });
+    emit(
+      'fx',
+      'burst',
+      g.x,
+      g.y,
+      FXCOL[g.family || R.mon] || '#d0453a',
+      g.boss ? 26 : 9,
+      g.boss ? 120 : 70,
+    );
+    if (g.boss) emit('fx', 'shake', 7);
+    const left = R.gobs.filter(x => !x.dead && x.camp === g.camp).length;
+    if (!left) {
+      const k = R.map.camps[g.camp];
+      k.freed = true;
+      k.cheer = 4;
+      raidToast(
+        t(
+          R.mode === 'raid'
+            ? 'raid.liberated'
+            : R.mode === 'defense'
+              ? 'raid.stopped'
+              : 'raid.campCleared',
+          {
+            name: k.name,
+          },
+        ),
+      );
+      // The last district already gets the battle victory fanfare.
+      if (R.mode !== 'raid') emit('sound', 'win');
+      else if (!R.auto && R.map.camps.some(c => !c.freed)) emit('sound', 'liberate');
+    }
+  }
+}
+// Ailment id (AILMENTS) on champion u from monster g; the same one again starts it over.
+export function raidAfflict(u, g, id) {
+  const A = AILMENTS[id];
+  u.ails = (u.ails || []).filter(a => a.id !== id);
+  u.ails.push({ id, amt: A.eff === 'dot' ? g.atk * A.pow : 0, left: A.dur, next: 1, from: g });
+}
+// What champion u's ailments of one effect ('slow', 'weak') leave of their speed or damage:
+// 1 with none, less with each.
+export const raidAilMul = (u, eff) =>
+  (u.ails || []).reduce(
+    (m, a) => (AILMENTS[a.id].eff === eff ? m * (1 - AILMENTS[a.id].pow) : m),
+    1,
+  );
+// kind 'ail': health lost to an ailment (a bleed...), which armor, walls and wards do not lessen
+// and no friend can step in front of. Kind 'slam': a red circle, which alone reaches a dashing one.
+export function raidHurtUnit(u, d, from, kind) {
+  // (Not a Shoulder Charge, js/classskills.js: whoever runs at a monster can be hit.)
+  if (u.dead || (u.dash && !kind)) return;
+  u.calm = 0; // in combat (see raidStep)
+  if (kind === 'ail') d = Math.max(1, Math.round(d));
+  else
+    d = Math.max(
+      1,
+      Math.round(
+        d *
+          (u.wall > 0 ? RAID.wallTakes : 1) *
+          gritted(u) *
+          (R.buff.Ward > 0 ? SUPPORT.Ward : 1) *
+          (u.c && u.c.legend === 'emberlyn' && !u.clone ? 0.75 : 1) -
+          u.def,
+      ),
+    );
+  // A close friend may throw themselves in front of a killing blow, once per battle.
+  if (kind !== 'ail' && !u.clone && u.hp + (u.sh || 0) + (u.bub || 0) - d <= 0 && !u.saved) {
+    const bf = raidAlive().find(
+      o =>
+        o !== u &&
+        relV(o.name, u.name) >= RAID.save.friends &&
+        o.hp > d &&
+        rdist(o, u) < RAID.save.r,
+    );
+    if (bf && rand() < RAID.save.chance) {
+      u.saved = 1;
+      remember(u.c, { kind: 'rescue', who: bf.name });
+      bf.hp -= Math.round(d * RAID.save.takes);
+      R.saves.push(t('raid.threw', { a: bf.name, b: u.name }));
+      raidToast(t('raid.shields', { a: bf.name, b: u.name }));
+      relAdd(bf.name, u.name, 10);
+      return;
+    }
+  }
+  // A healer's Shield Bubble soaks damage first, then a Vigor shield.
+  const bb = Math.min(u.bub || 0, d);
+  if (bb) u.bub -= bb;
+  d -= bb;
+  const ab = Math.min(u.sh || 0, d);
+  if (ab) u.sh -= ab;
+  d -= ab;
+  u.hp -= d;
+  u.hitT = 0.15;
+  if (kind !== 'ail')
+    emit('fx', 'hit', u, from, '#e04a3a', d > u.max * 0.18 || (from && from.boss));
+  u.hits = (u.hits || 0) + 1;
+  R.txt.push({
+    x: u.x,
+    y: u.y - 16,
+    s: '-' + d,
+    col: kind === 'ail' ? '#ff4d5e' : '#ff8a7a',
+    t: 0.8,
+  });
+  if (u.hp > 0) return;
+  u.foe = from?.k; // for the memorial (js/burial.js)
+  raidFall(u, t(u.minion ? 'raid.crumbles' : 'raid.fell', { name: u.name }));
+}
+// Champion u falls. (Shadow clones and the risen go the same way, clones without a word.)
+export function raidFall(u, say) {
+  u.hp = 0;
+  u.dead = true;
+  u.diedAt = R.map.camps.findIndex(k => !k.freed);
+  if (!u.clone || u.minion) raidToast(say);
+  emit('fx', 'burst', u.x, u.y, '#9a948c', 14, 60);
+  emit('fx', 'shake', 5);
+  if (!R.auto && (!u.clone || u.minion)) emit('sound', 'fallen');
+  R.fx.push({ k: 'puff', x: u.x, y: u.y, t: 0.8 });
+}
+
+// Damage bonus from the enhancers' active skills.
+export function raidBuffMul() {
+  const B = R.buff;
+  return (
+    (B.Fury > 0 ? SUPPORT.Fury : 1) *
+    (B.Focus > 0 ? SUPPORT.Focus : 1) *
+    (B.Pierce > 0 ? SUPPORT.Pierce : 1)
+  );
+}
+/** What monster g's armor takes off a blow now. */
+export const armorOf = g => (R.buff.Pierce > 0 ? 0 : g.def);
+// Whether champion u's ranged shot lands on monster g: accuracy against the monster's agility
+// (RAID.acc). A dodged shot still puts both in the fight and shows "Miss".
+export function raidShotLands(u, g) {
+  if (R.buff.Focus > 0) return true;
+  const p = hitChance(accOf(u.c), g.agi || 0) / 100;
+  if (rand() < p) return true;
+  u.calm = 0;
+  if (!g.aggro) raidWake(g);
+  if (!g.threat.has(u)) g.threat.set(u, 1);
+  R.missed = (R.missed || 0) + 1;
+  R.txt.push({ x: g.x, y: g.y - 14, s: t('raid.miss'), col: '#b8c0cc', t: 0.8 });
+  return false;
+}
+// One attack from champion u against monster g.
+export function raidStrike(u, g) {
+  const B = R.buff,
+    crit =
+      openWound(u, g) ||
+      rand() <
+        RAID.crit.chance +
+          (u.c.cls === 'Assassin' ? RAID.crit.assassin : 0) +
+          ((u.rw && u.rw.crit) || 0) +
+          ((u.rune && u.rune.crit) || 0) +
+          (B.Edge > 0 ? SUPPORT.Edge : 0);
+  const cm = crit
+      ? (u.c.cls === 'Assassin' ? RAID.crit.deep : RAID.crit.blow) +
+        (B.Edge > 0 ? RAID.crit.edge : 0)
+      : 1,
+    rm = raidBuffMul() * (u.c.el ? elMul(u.c.el, g.family || R.mon) : 1) * (u.ambush || 1),
+    pierce =
+      B.Pierce > 0 || u.c.cls === 'Mage' || u.c.cls === 'Necromancer' || (u.rw && u.rw.pierce);
+  const hit = s => Math.max(1, u.atk * s * cm * rm * RAID.heroDmg - (pierce ? 0 : g.def));
+  u.ambush = 0;
+  emit('fx', 'lunge', u, g);
+  if (u.rw) {
+    for (let i = 0; i < u.rw.shots; i++)
+      if (raidShotLands(u, g)) raidHurtGob(g, hit(u.rw.hit), u, crit ? 'crit' : '');
+    R.fx.push({ k: 'arrow', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.18, n: u.rw.shots });
+  } else if (u.beh === 'ranged' || u.beh === 'healer') {
+    const lands = raidShotLands(u, g);
+    if (lands) raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
+    if (lands && u.c.cls === 'Mage')
+      R.gobs.forEach(o => {
+        // (Not one of a wave that has not come yet.)
+        if (o !== g && !o.dead && !(R.t < o.spawnAt) && rdist(o, g) < RAID.splash.r)
+          raidHurtGob(o, hit(RAID.splash.pow), u, '');
+      });
+    R.fx.push({ k: 'bolt', x: u.x, y: u.y, x2: g.x, y2: g.y, t: 0.22, col: RCOL[u.c.role] });
+  } else {
+    raidHurtGob(g, hit(1), u, crit ? 'crit' : '');
+    R.fx.push({ k: 'slash', x: g.x, y: g.y, a: u.face, t: 0.2 });
+  }
+}

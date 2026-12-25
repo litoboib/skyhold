@@ -19,7 +19,10 @@ const stands = () => [
   'slain' in S || !!S.trip || !!S.mistRun || RUN.busy,
 ];
 // Lets the days fly by until someone comes, as js/main.js does each second.
+// (What the portal has drawn already counts as seconds gone by: on a page the days fly by
+// themselves, a real second at a time, between a test's steps.)
 const waitForOne = () => {
+  const gone = S.portal.held / ((SUMMON.draw / 24) * SUMMON.skip);
   let secs = 0;
   while (!allC().length && secs < 200) {
     secs++;
@@ -29,7 +32,8 @@ const waitForOne = () => {
   }
   const c = allC()[0];
   return {
-    secs,
+    secs: secs + Math.round(gone),
+    gone,
     living: allC().length,
     back: S.fallen.some(f => f.n === c.name),
     buried: S.fallen.length,
@@ -177,7 +181,12 @@ module.exports = {
         });
         await withGame({ seed: 'later', storage }, async game => {
           const r = await game.evaluate(waitForOne);
-          ok(r.secs >= 30 && r.secs <= 45, kind + ': the rest of the minute, not ' + r.secs);
+          // (The 20 seconds before it was closed were kept, and the whole is still a minute.)
+          const rest = r.secs - 20;
+          ok(
+            r.gone >= 20 && rest >= 30 && rest <= 45,
+            kind + ': the rest of the minute, not ' + rest,
+          );
           eq([r.living, r.back, r.buried, r.news], [1, false, 3, 1], kind + ': a newcomer');
         });
       }

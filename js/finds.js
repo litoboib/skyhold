@@ -62,16 +62,26 @@ export function dealFinds(/** @type {any} */ r) {
         );
         const camp = kind === 'pack' ? camps[whole(camps.length)] : null;
         if (camp) Object.assign(p, { x: camp.x, y: camp.y });
-        else
-          for (let n = 0; n < 60; n++) {
-            p.x = Math.round(80 + dice() * (r.map.w - 160));
-            p.y = Math.round(r.map.h - 60 - (z + dice()) * zone);
-            if (
-              p.y > 60 &&
-              r.gobs.every((/** @type {any} */ g) => gap({ x: g.hx, y: g.hy }, p) >= ASK.clear)
-            )
-              break;
-          }
+        else {
+          const free = (/** @type {{x: number, y: number}} */ q) =>
+            Math.min(...r.gobs.map((/** @type {any} */ g) => gap({ x: g.hx, y: g.hy }, q)));
+          let best = -1;
+          const tryAt = (/** @type {number} */ x, /** @type {number} */ y) => {
+            const q = { x: Math.round(x), y: Math.round(y) },
+              d = q.y > 60 ? free(q) : -1;
+            if (d > best) {
+              best = d;
+              Object.assign(p, q);
+            }
+          };
+          for (let n = 0; n < 60 && best < ASK.clear; n++)
+            tryAt(80 + dice() * (r.map.w - 160), r.map.h - 60 - (z + dice()) * zone);
+          // Where every try was too near a post (a crowded part of the land), the freest spot in
+          // all of that part, not the last one tried.
+          if (best < ASK.clear)
+            for (let x = 80; x <= r.map.w - 80; x += 20)
+              for (let y = 0; y < zone; y += 20) tryAt(x, r.map.h - 60 - z * zone - y);
+        }
         finds.push({ kind, ...p, day, seed, ...(camp ? { camp: camp.i } : {}) });
       }
   m.finds = finds;

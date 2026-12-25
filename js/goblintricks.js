@@ -11,14 +11,9 @@ import { t } from './text.js';
 import { emit } from './hooks.js';
 import { kindOf } from './combat.js';
 import { R, rdist } from './raid.js';
-import {
-  raidAlive,
-  raidHurtUnit,
-  raidMoveTo,
-  raidNearestGob,
-  raidStrike,
-  wider,
-} from './raidfight.js';
+import { raidAlive, wider } from './raidfight.js';
+import { raidMoveTo, raidNearestGob } from './raidmove.js';
+import { raidHurtUnit, raidStrike } from './raidhits.js';
 import { angle, monsterBlow, onStrip, turn } from './fightkit.js';
 import { byHand, teach } from './raidcasts.js';
 import { dClear, dWalk } from './delvewalk.js';
@@ -109,6 +104,9 @@ export function roundShield(u, foes, dt) {
   const F = u.flank,
     gone = R.t - F.from;
   if (gone < 0 || gone > TRICK.shield.give) return false;
+  // (Not past the monsters, as a way round a house may lead: from one that is close they give
+  // ground first, until they are clear of it: js/fightstand.js.)
+  if (!melee && (u.pressed || foes.some(o => rdist(u, o) < RAID.kiteAt))) return false;
   const near = melee ? 24 + wider(g) : 130;
   if (!shielded(g, u)) {
     if (melee) return false;

@@ -3,7 +3,8 @@
 // Wolves near the leader stop and howl; pale lines run to whoever stands furthest from their
 // friends. With a friend beside them when it ends, the wolves are left confused; else they leap.
 import { R, rdist } from './raid.js';
-import { raidAlive, raidHurtUnit, raidToast } from './raidfight.js';
+import { raidAlive, raidToast } from './raidfight.js';
+import { raidHurtUnit } from './raidhits.js';
 
 const HOWL = { time: 2, near: 60, reach: 420, blow: 4, confused: 1.5 };
 const wolves = new Set(['briar_hound', 'rime_wolf', 'wolf', 'jackal', 'dire_wolf', 'worg']);

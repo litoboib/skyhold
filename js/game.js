@@ -11,7 +11,9 @@ import * as m_icons from './icons.js';
 import * as m_classtables from './classtables.js';
 import * as m_skills from './skills.js';
 import * as m_roomtables from './roomtables.js';
+import * as m_works from './works.js';
 import * as m_buildings from './buildings.js';
+import * as m_jobtables from './jobtables.js';
 import * as m_gear from './gear.js';
 import * as m_monsters from './monsters.js';
 import * as m_dungeons from './dungeons.js';
@@ -26,6 +28,7 @@ import * as m_stonebridge from './stonebridge.js';
 import * as m_stonebridgeground from './stonebridgeground.js';
 import * as m_stonebridgespots from './stonebridgespots.js';
 import * as m_stonebridgeblock from './stonebridgeblock.js';
+import * as m_stonebridgebuilt from './stonebridgebuilt.js';
 import * as m_stonebridgewalk from './stonebridgewalk.js';
 import * as m_stonebridgeroute from './stonebridgeroute.js';
 import * as m_platform from './platform.js';
@@ -89,12 +92,15 @@ import * as m_trip from './trip.js';
 import * as m_tripmind from './tripmind.js';
 import * as m_triptick from './triptick.js';
 import * as m_raidfight from './raidfight.js';
+import * as m_raidmove from './raidmove.js';
+import * as m_raidhits from './raidhits.js';
 import * as m_dash from './dash.js';
 import * as m_raidskills from './raidskills.js';
 import * as m_relearn from './relearn.js';
 import * as m_classskillart from './classskillart.js';
 import * as m_classskillsfx from './classskillsfx.js';
 import * as m_classpick from './classpick.js';
+import * as m_townwalls from './townwalls.js';
 import * as m_supportpick from './supportpick.js';
 import * as m_classskills from './classskills.js';
 import * as m_supportskills from './supportskills.js';
@@ -105,6 +111,7 @@ import * as m_gather from './gather.js';
 import * as m_aim from './aim.js';
 import * as m_raidrest from './raidrest.js';
 import * as m_raidorders from './raidorders.js';
+import * as m_freeshot from './freeshot.js';
 import * as m_selfheal from './selfheal.js';
 import * as m_potionwheel from './potionwheel.js';
 import * as m_raidcontrol from './raidcontrol.js';
@@ -116,6 +123,7 @@ import * as m_raidscenery from './raidscenery.js';
 import * as m_raidfxdraw from './raidfxdraw.js';
 import * as m_raidunitmarks from './raidunitmarks.js';
 import * as m_raidparty from './raidparty.js';
+import * as m_fingers from './fingers.js';
 import * as m_ahead from './ahead.js';
 import * as m_raidscreen from './raidscreen.js';
 import * as m_delve from './delve.js';
@@ -149,7 +157,6 @@ import * as m_onewindow from './onewindow.js';
 import * as m_store from './store.js';
 import * as m_sbmap from './sbmap.js';
 import * as m_farstart from './farstart.js';
-import * as m_guildgo from './guildgo.js';
 import * as m_mapart from './mapart.js';
 import * as m_mapmist from './mapmist.js';
 import * as m_mappanel from './mappanel.js';
@@ -164,7 +171,9 @@ import * as m_interiordraw from './interiordraw.js';
 import * as m_interiorbuild from './interiorbuild.js';
 import * as m_interior from './interior.js';
 import * as m_wishview from './wishview.js';
+import * as m_townplaces from './townplaces.js';
 import * as m_townwalk from './townwalk.js';
+import * as m_townwalkpanel from './townwalkpanel.js';
 import * as m_stonebridgeplaces from './stonebridgeplaces.js';
 import * as m_square3dparts from './square3dparts.js';
 import * as m_square3dlots from './square3dlots.js';
@@ -204,12 +213,18 @@ import * as m_openingstreet3d from './openingstreet3d.js';
 import * as m_town3drig from './town3drig.js';
 import * as m_town3dfig from './town3dfig.js';
 import * as m_delve3d from './delve3d.js';
+import * as m_delve3dhalls from './delve3dhalls.js';
+import * as m_delve3dtown from './delve3dtown.js';
+import * as m_delve3dfield from './delve3dfield.js';
+import * as m_delve3dprops from './delve3dprops.js';
 import * as m_delve3dpaint from './delve3dpaint.js';
 import * as m_beast3d from './beast3d.js';
 import * as m_delve3dready from './delve3dready.js';
 import * as m_delve3dfig from './delve3dfig.js';
 import * as m_battleshaders from './battleshaders.js';
 import * as m_delve3dframe from './delve3dframe.js';
+import * as m_delve3dlight from './delve3dlight.js';
+import * as m_delve3doverlay from './delve3doverlay.js';
 import * as m_inside3dparts from './inside3dparts.js';
 import * as m_inside3dpieces from './inside3dpieces.js';
 import * as m_inside3d from './inside3d.js';
@@ -227,6 +242,7 @@ import * as m_audio from './audio.js';
 import * as m_keys from './keys.js';
 import * as m_stick from './stick.js';
 import * as m_slidedash from './slidedash.js';
+import * as m_fireview from './fireview.js';
 import * as m_fig3d from './fig3d.js';
 import * as m_flatface from './flatface.js';
 import * as m_itemart from './itemart.js';
@@ -249,7 +265,9 @@ for (const m of [
   m_classtables,
   m_skills,
   m_roomtables,
+  m_works,
   m_buildings,
+  m_jobtables,
   m_gear,
   m_monsters,
   m_dungeons,
@@ -264,6 +282,7 @@ for (const m of [
   m_stonebridgeground,
   m_stonebridgespots,
   m_stonebridgeblock,
+  m_stonebridgebuilt,
   m_stonebridgewalk,
   m_stonebridgeroute,
   m_platform,
@@ -327,12 +346,15 @@ for (const m of [
   m_tripmind,
   m_triptick,
   m_raidfight,
+  m_raidmove,
+  m_raidhits,
   m_dash,
   m_raidskills,
   m_relearn,
   m_classskillart,
   m_classskillsfx,
   m_classpick,
+  m_townwalls,
   m_supportpick,
   m_classskills,
   m_supportskills,
@@ -343,6 +365,7 @@ for (const m of [
   m_aim,
   m_raidrest,
   m_raidorders,
+  m_freeshot,
   m_selfheal,
   m_potionwheel,
   m_raidcontrol,
@@ -354,6 +377,7 @@ for (const m of [
   m_raidfxdraw,
   m_raidunitmarks,
   m_raidparty,
+  m_fingers,
   m_ahead,
   m_raidscreen,
   m_delve,
@@ -387,7 +411,6 @@ for (const m of [
   m_store,
   m_sbmap,
   m_farstart,
-  m_guildgo,
   m_mapart,
   m_mapmist,
   m_mappanel,
@@ -402,7 +425,9 @@ for (const m of [
   m_interiorbuild,
   m_interior,
   m_wishview,
+  m_townplaces,
   m_townwalk,
+  m_townwalkpanel,
   m_stonebridgeplaces,
   m_square3dparts,
   m_square3dlots,
@@ -442,12 +467,18 @@ for (const m of [
   m_town3drig,
   m_town3dfig,
   m_delve3d,
+  m_delve3dhalls,
+  m_delve3dtown,
+  m_delve3dfield,
+  m_delve3dprops,
   m_delve3dpaint,
   m_beast3d,
   m_delve3dready,
   m_delve3dfig,
   m_battleshaders,
   m_delve3dframe,
+  m_delve3dlight,
+  m_delve3doverlay,
   m_inside3dparts,
   m_inside3dpieces,
   m_inside3d,
@@ -465,6 +496,7 @@ for (const m of [
   m_keys,
   m_stick,
   m_slidedash,
+  m_fireview,
   m_fig3d,
   m_flatface,
   m_itemart,

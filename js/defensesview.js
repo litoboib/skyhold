@@ -1,14 +1,14 @@
 // The defenses screen: walls, guards and patrols. Rules live in defenses.js.
 import { PAY } from './economy.js';
 import { t } from './text.js';
-import { WORKS } from './buildings.js';
+import { WORKS } from './works.js';
 import { RESI } from './life.js';
 import { S, afford, allC, have, save } from './core.js';
 import { spend } from './money.js';
 import { UI, showPick, tapRepeats } from './dom.js';
 import { resolve } from './units.js';
 import { ico } from './unitsview.js';
-import { matsHtml } from './map.js';
+import { matsHtml } from './mappanel.js';
 import { pickNote, waitNote, waitTxt } from './townview.js';
 import { dropPost, waiting } from './posts.js';
 import { draw } from './ui.js';

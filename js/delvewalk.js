@@ -45,7 +45,10 @@ export function dClear(a, b, short = 0) {
 }
 // The middle of the walkable cell nearest to (x, y), or null.
 export function dSnap(x, y, hero = true) {
-  if (!R.map.grid) return { x: rclamp(x, 20, R.map.w - 20), y: rclamp(y, 20, R.map.h - 20) };
+  // (The open town: a spot past its edge is the edge straight across from it; then, as in a hall,
+  // one in a house is the nearest open ground.)
+  if (!R.map.rooms) [x, y] = [rclamp(x, 20, R.map.w - 20), rclamp(y, 20, R.map.h - 20)];
+  if (!R.map.grid) return { x, y };
   const m = R.map,
     c0 = Math.floor(x / DCELL),
     r0 = Math.floor(y / DCELL);
@@ -104,6 +107,9 @@ function dStep(o, nx, ny) {
 }
 // raidMoveTo for walled levels: straight when the way is clear, else along a path.
 export function dMoveTo(o, tx, ty, spd, dt) {
+  // In the open town a way that points past the edge ends at the edge: the walker goes straight to
+  // it and stops, and is not sent round to some other open spot (halls have walls there instead).
+  if (!R.map.rooms) [tx, ty] = [rclamp(tx, 20, R.map.w - 20), rclamp(ty, 20, R.map.h - 20)];
   const t = { x: tx, y: ty };
   let goal = t;
   if (!dClear(o, t)) {

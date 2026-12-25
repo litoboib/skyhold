@@ -365,12 +365,38 @@ function squeezed(
 
 // three.js' name for ASTC in squares of 4 x 4 (RGBA_ASTC_4x4_Format).
 const ASTC = 0x93b0;
+// Pictures whose bytes the browser keeps. (Those are never freed: see once.)
+/** @type {Map<any, Blob>} */
+const away = new Map();
+/** Gives every such picture its bytes again, to be sent afresh: the graphics memory was lost. */
+export async function refill() {
+  for (const [tex, blob] of [...away]) {
+    const all = new Uint8Array(await blob.arrayBuffer()),
+      { width, height } = tex.image;
+    let at = 0;
+    tex.mipmaps = [];
+    for (
+      let w = width, h = height;
+      at < all.length;
+      w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)
+    ) {
+      const size = Math.ceil(w / 4) * Math.ceil(h / 4) * SQUARE;
+      tex.mipmaps.push({ width: w, height: h, data: all.subarray(at, (at += size)) });
+    }
+    tex.onUpdate = () => {
+      tex.mipmaps = [];
+      tex.onUpdate = null;
+    };
+    tex.needsUpdate = true;
+  }
+}
 /**
  * Packs a picture for the graphics chip, before it is first drawn, and returns it; where that cannot
  * be done it stays as it is. (The same object, not a new one: three.js names each new one by
  * Math.random, which would change who walks by in a test that repeats its randomness.)
  * through: it is see-through in places. once: nothing will send it to a chip a second time (it is
- * never freed and used again, nor shown by a second renderer), so its bytes are let go once sent.
+ * never freed and used again, nor shown by a second renderer), so its bytes leave the game's memory
+ * once sent. The browser keeps them (on disk, if it likes) for refill().
  * @param {any} tex @param {{ through?: boolean, once?: boolean }} [o]
  */
 export function squeeze(tex, o = {}) {
@@ -400,6 +426,7 @@ export function squeeze(tex, o = {}) {
   });
   if (o.once)
     tex.onUpdate = () => {
+      away.set(tex, new Blob(levels.map(l => l.data)));
       tex.mipmaps = [];
       tex.onUpdate = null;
     };

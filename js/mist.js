@@ -9,7 +9,7 @@ import { COST } from './economy.js';
 import { CLOCK } from './clock.js';
 import { RESN } from './life.js';
 import { rand } from './core.js';
-import { raidFall } from './raidfight.js';
+import { raidFall } from './raidhits.js';
 import { dealFinds } from './finds.js';
 import { HOWFAR } from './findkinds.js';
 

@@ -99,4 +99,50 @@ module.exports = {
         });
         eq(r, [0, 1, 0, 3000], 'asked, told once, in jail, taken');
       }),
+
+  'what a place’s panel pays for is done by the rules alone: build, raise, mend, the watchtower':
+    () =>
+      withGame({ seed: 'month-pays' }, async game => {
+        await game.found(0);
+        const r = await game.evaluate(() => {
+          const out = [];
+          S.res.wood = S.res.stone = 0;
+          out.push(buildOrRaise(0, 'farm'), S.plots[0]); // (nothing to pay with)
+          S.res.wood = S.res.stone = 9000;
+          S.manaCrystals = 9000;
+          const cost = bcost('farm', 0);
+          out.push(buildOrRaise(0, 'farm'), S.plots[0].l, 9000 - S.res.wood === (cost.wood || 0));
+          out.push(buildOrRaise(0, 'farm'), S.plots[0].l, S.plots[0].hp);
+          S.plots[0].hp = 70;
+          out.push(buildOrRaise(0, 'farm'), S.plots[0].l); // (mend it first)
+          out.push(repairPlot(0), S.plots[0].hp === maxHp(S.plots[0]), repairPlot(5));
+          S.lodge.hp = 50;
+          out.push(repairLodge(), S.lodge.hp === lodgeMax(S.lodge));
+          const wood = S.res.wood;
+          out.push(buildWatchtower(), S.watchtower, wood - S.res.wood === TOWER_COST.wood);
+          out.push(buildWatchtower()); // (only one)
+          return out;
+        });
+        eq(
+          r,
+          [
+            false,
+            null,
+            true,
+            1,
+            true,
+            true,
+            2,
+            140,
+            false,
+            2,
+            true,
+            true,
+            false,
+            true,
+            true,
+          ].concat([true, true, true, false]),
+          'what was done, and what was not',
+        );
+      }),
 };

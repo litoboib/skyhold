@@ -33,8 +33,10 @@ async function fallAfterCrash(page, how, i) {
   ok(await page.isVisible('#save-warning'), 'they are told');
   ok(/nothing you do now is saved/.test(await page.textContent('#save-message')), 'of what');
   const r = await page.evaluate(async i => {
-    const [core, raid, fight, set, combat] = await Promise.all(
-      ['core', 'raid', 'raidfight', 'settings', 'combat'].map(f => import('/js/' + f + '.js')),
+    const [core, raid, fight, hits, set, combat] = await Promise.all(
+      ['core', 'raid', 'raidfight', 'raidhits', 'settings', 'combat'].map(
+        f => import('/js/' + f + '.js'),
+      ),
     );
     set.SET.t3d = false;
     const kept = localStorage.getItem('skyhold');
@@ -42,7 +44,7 @@ async function fallAfterCrash(page, how, i) {
     cancelAnimationFrame(raid.R.raf);
     const u = raid.R.units[i];
     u.saved = 1;
-    fight.raidHurtUnit(u, 1e9, raid.R.gobs[0], '');
+    hits.raidHurtUnit(u, 1e9, raid.R.gobs[0], '');
     fight.raidStep(0.05);
     return [u.name, core.save(), localStorage.getItem('skyhold') === kept];
   }, i);

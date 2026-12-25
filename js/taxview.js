@@ -4,10 +4,10 @@
 // the same question.
 import { t } from './text.js';
 import { on } from './hooks.js';
-import { JOB } from './buildings.js';
+import { JOB } from './jobtables.js';
 import { RUN, S, allC } from './core.js';
 import { clockHeld, worldNow } from './clock.js';
-import { UI, turnShown } from './dom.js';
+import { UI, showDlg, tapTime, turnShown } from './dom.js';
 import { purse, townMoney } from './money.js';
 import { TAX, canHelp, taxAsk, taxHelp, taxMark, taxNeed, taxTold } from './tax.js';
 import { debt, debtPay, jailLeft, jailed } from './jail.js';
@@ -100,7 +100,7 @@ function show(list) {
   <main><p>${t('tax.about', { n: TAX.due, wage: TAX.wage })}</p><ul>${list.map(whoHtml).join('')}</ul></main>
   <footer>${list.length > 1 ? `<button type="button" data-tax="all" ${townMoney() < all ? 'disabled' : ''}>${t('tax.helpAll', { n: all })}</button>` : ''}<button type="button" ${work ? 'class="go" ' : ''}data-tax="leave">${t(work ? 'tax.leave' : 'tax.unpaid')}</button></footer>`;
   since = performance.now();
-  if (!dlg.open) dlg.showModal();
+  showDlg(dlg);
 }
 // Asks as soon as the player is free: not over a battle, nor before they have read what
 // a trip brought home.
@@ -165,7 +165,8 @@ function goOn() {
 document.addEventListener('click', e => {
   const b = /** @type {Element} */ (e.target).closest?.('[data-tax], [data-taxpay]');
   // Each tap answers one thing: the second of a double tap finds new words under it, and waits.
-  if (!(b instanceof HTMLElement) || performance.now() - since < STILL) return;
+  // (By the tap's own time: a slow phone may hear of it long after the words changed.)
+  if (!(b instanceof HTMLElement) || tapTime(e) - since < STILL) return;
   if (b.dataset.tax) return answer(b.dataset.tax);
   const c = allC().find(x => x.name === b.dataset.taxpay);
   if (c) pay(c);
@@ -177,7 +178,7 @@ document.addEventListener('click', e => {
 document.addEventListener(
   'click',
   e => {
-    if (dlg.open || performance.now() - closed > STILL / 2) return;
+    if (dlg.open || tapTime(e) - closed > STILL / 2) return;
     e.stopPropagation();
     e.preventDefault();
   },

@@ -1,7 +1,7 @@
 // The Budget Inn (S.lodge): its beds and what a night costs, the stable for who has no bed, the
 // cooks, everyone's mood, and its upgrades. The rules: docs/proposals/NEXT_DECISIONS.md, section 1.
 import { t } from './text.js';
-import { FURNITURE, ROOMS } from './buildings.js';
+import { FURNITURE, ROOMS } from './roomtables.js';
 import { isGuard } from './defenses.js';
 import { WISH } from './life.js';
 import { COST } from './economy.js';

@@ -4,18 +4,26 @@
 import { t } from './text.js';
 import { board } from './contracts.js';
 import { BLD, BLD_CAT } from './buildings.js';
-import { TOWER_COST, canBuildTower } from './mist.js';
 import { TRIP } from './dungeons.js';
 import { RESI, RESN } from './life.js';
-import { S, afford, have, save } from './core.js';
-import { UI, tapRepeats } from './dom.js';
+import { S, afford, have } from './core.js';
+import { UI, tapRepeats, tapTime } from './dom.js';
 import { wxNow } from './weather.js';
 import { freeChampions } from './units.js';
 import { newTown } from './unitsview.js';
 import { openHomes } from './homesview.js';
-import { bcost, bldLocked, lodgeBase, lodgeMax, maxHp, repCost, topLevel } from './town.js';
+import {
+  bcost,
+  bldLocked,
+  buildOrRaise,
+  buildWatchtower,
+  lodgeMax,
+  maxHp,
+  repairLodge,
+  repairPlot,
+} from './town.js';
 import { hpMini } from './townview.js';
-import { spend, stock, townPay } from './money.js';
+import { stock } from './money.js';
 import { openTrip } from './tripview.js';
 import { left } from './defenses.js';
 import { fight, partyCap } from './combat.js';
@@ -31,12 +39,7 @@ import { sqLandmark } from './square3d.js';
 import { mapPct, sbMapBind, sbMapHtml, landmarkGuide } from './sbmap.js';
 import { t3Want } from './town3d.js';
 import { art, panelHtml } from './mappanel.js';
-import { posting } from './mapmist.js';
-import { packing } from './guildgo.js';
-
-// (As before the panel and the Guild's offer had files of their own.)
-export { chamberParts, matchupHtml, matsHtml, panelHtml } from './mappanel.js';
-export { mistOffer } from './mapmist.js';
+import { packing, posting } from './mapmist.js';
 
 export function barHtml() {
   if (typeof UI.msel === 'number' && !S.plots[UI.msel])
@@ -124,11 +127,7 @@ export function act(a) {
   } else if (a === 'lvm') UI.sel = Math.max(1, UI.sel - 1);
   else if (a === 'lvp') UI.sel = Math.min(partyCap(), UI.sel + 1);
   else if (a === 'watchtower') {
-    if (UI.busy || !canBuildTower(S)) return;
-    S.res.wood -= TOWER_COST.wood;
-    townPay(TOWER_COST.crystals);
-    S.watchtower = true;
-    save();
+    if (UI.busy || !buildWatchtower()) return;
   } else if (a === 'mist') {
     fight(1, { ...packing });
     if (UI.busy) {
@@ -142,22 +141,9 @@ export function act(a) {
     return;
   } else if (a === 'repair') {
     if (UI.busy) return;
-    if (UI.msel === 'lodge') {
-      have(S.lodge);
-      const L = S.lodge,
-        m = lodgeMax(L),
-        rc = repCost(lodgeBase(L), L.hp, m);
-      if (!spend(rc)) return;
-      L.hp = m;
-    } else {
-      const p = S.plots[/** @type {number} */ (UI.msel)];
-      if (!p) return;
-      const m = maxHp(p),
-        rc = repCost(bcost(p.k, p.l - 1), p.hp, m);
-      if (!spend(rc)) return;
-      p.hp = m;
-    }
-    save();
+    const mended =
+      UI.msel === 'lodge' ? repairLodge() : repairPlot(/** @type {number} */ (UI.msel));
+    if (!mended) return;
   } else if (a === 'openwk') {
     UI.tab = 'work';
     UI.wk = UI.msel;
@@ -203,19 +189,8 @@ export function act(a) {
   } else if (a === 'build' || a === 'up') {
     const p = S.plots[/** @type {number} */ (UI.msel)],
       k = a === 'up' ? p && p.k : UI.bk;
-    // (a building has a top level, as the plot screen says; the save check allows 10 at most)
-    if (!k || UI.busy || (p && (p.hp < maxHp(p) || p.l >= topLevel(k))) || (!p && bldLocked(k)))
-      return;
-    const c = bcost(k, p ? p.l : 0);
-    if (!spend(c)) return;
-    if (p) {
-      p.l++;
-      p.hp = (p.hp ?? 0) + 40;
-    } else {
-      S.plots[/** @type {number} */ (UI.msel)] = { k, l: 1, hp: 100 };
-      UI.bk = null;
-    }
-    save();
+    if (!k || UI.busy || !buildOrRaise(/** @type {number} */ (UI.msel), k)) return;
+    if (!p) UI.bk = null;
   }
   draw();
 }
@@ -224,14 +199,14 @@ export function act(a) {
 const SOON = 500;
 let paid = -SOON,
   paidFor = /** @type {number | string | null} */ (null);
-function tap(/** @type {string | undefined} */ a) {
+function tap(/** @type {string | undefined} */ a, /** @type {Event} */ e) {
   const pays = a === 'build' || a === 'up' || a === 'repair';
   // (By the tap's own time too: a slow phone may still be busy with the first when it hears of the
   // next. The way in may be what is new there, beside the next level.)
   if (pays || a === 'inside')
-    if (paidFor === UI.msel && (performance.now() - paid < SOON || tapRepeats())) return;
+    if (paidFor === UI.msel && (tapTime(e) - paid < SOON || tapRepeats())) return;
   if (pays) {
-    paid = performance.now();
+    paid = tapTime(e);
     paidFor = UI.msel;
   }
   act(a);
@@ -260,7 +235,7 @@ export function bindMap(el) {
         draw();
       }),
   );
-  el.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => tap(b.dataset.act)));
+  el.querySelectorAll('[data-act]').forEach(b => (b.onclick = e => tap(b.dataset.act, e)));
   // Talking to a champion strolling on the map (js/wanderview.js).
   el.querySelectorAll('[data-mt]').forEach(
     b =>
