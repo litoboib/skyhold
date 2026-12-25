@@ -14,7 +14,7 @@ const CEILINGS = {
   'town3d.js': 780,
   'hitfx.js': 730,
   'delve3dframe.js': 724,
-  'raid.js': 710,
+  'raid.js': 608,
 };
 // Tables may be as long as what they list: the data files of scripts/layers.js, and the tables of
 // small drawings, one per skill or item.
