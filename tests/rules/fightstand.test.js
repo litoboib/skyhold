@@ -1,40 +1,9 @@
-// How champions nobody steers stand and move in a fight (js/fightstand.js), and what the tank reads
-// from the aggro bars (js/aggro.js), on the goblin town's own ground (level 1).
-/* global T, H, A, foe, run -- made in the game by `stage` below */
+// How champions nobody steers stand and move in a fight (js/fightstand.js), on the goblin town's own
+// ground (level 1).
+/* global T, H, A, foe, run -- made in the game by fightstage.js */
 const { withGame, ok, eq } = require('./lib'),
-  { party } = require('../party');
-
-// A tank (T), a healer (H) and a third champion (A) on level 1 with no monsters but those a case
-// makes: foe(x, y, more) is a goblin that stands still, does no harm and cannot be killed. Nobody
-// casts. run(secs, each) steps the battle, calling each() after every step.
-const stage = third => `(${party})(1, 1, [0, 1, ${third}]);
-  S.formation = 'ranks';
-  startDungeon(1);
-  R.map.grid.fill(1); // (open ground: no house stands in these scenes)
-  if (R.raf) cancelAnimationFrame(R.raf);
-  [globalThis.T, globalThis.H, globalThis.A] = R.units;
-  R.units.forEach(u => Object.assign(u, { scd: 1e6, ccd: 1e6, kcd: 1e6, bcd: 1e6, wcd: 1e6, mp: 0 }));
-  const one = R.gobs.find(g => !g.boss && !g.rng);
-  R.gobs = [];
-  R.map.chests = [{ x: 20, y: 20 }];
-  globalThis.foe = (x, y, more) => {
-    const g = { ...one, k: 'goblin', x, y, hx: x, hy: y, spawnAt: 0, aggro: true, hp: 1e6, max: 1e6 };
-    Object.assign(g, { atk: 0, def: 0, spd: 0, cd: 1e6, agi: -1e3, tgt: T, threat: new Map([[T, 5]]) }, more);
-    R.gobs.push(g);
-    return g;
-  };
-  globalThis.run = (secs, each) => {
-    for (let i = 0; i < Math.round(secs / 0.05); i++) {
-      raidStep(0.05);
-      each?.();
-    }
-  };`;
-const fight = (seed, third, fn) => () =>
-  withGame({ seed }, async game => {
-    await game.found(2);
-    await game.evaluate(`() => { ${stage(third)} }`);
-    await fn(game);
-  });
+  { party } = require('../party'),
+  { fight } = require('./fightstage');
 
 module.exports = {
   'two who fight one monster hand to hand stand apart round it, and both strike': fight(
@@ -66,6 +35,31 @@ module.exports = {
       eq([r.hurt, r.still], [true, true], 'they strike, and once in place they stay');
     },
   ),
+
+  'who stands in a friend’s face on one monster moves round it, striking on; on another monster, not':
+    fight('face', 2, async game => {
+      const r = await game.evaluate(() => {
+        const both = other => {
+          R.gobs = [];
+          R.lead = null;
+          Object.assign(H, { x: 450, y: 1900 });
+          Object.assign(T, { x: 450, y: 1722, cd: 0, fights: null });
+          Object.assign(A, { x: 456, y: 1721, cd: 0, fights: null });
+          const one = foe(450, 1700, { tgt: T }),
+            two = other ? foe(480, 1721, { tgt: A, threat: new Map([[A, 1e6]]) }) : one;
+          run(0.6); // (by now both have noticed)
+          const hp = two.hp;
+          run(3);
+          return { apart: rdist(T, A), strikes: two.hp < hp, one: A.fights === T.fights };
+        };
+        return { same: both(false), other: both(true) };
+      });
+      eq([r.same.one, r.same.strikes], [true, true], 'both on it, and striking');
+      eq([r.other.one, r.other.strikes], [false, true], 'each on their own, and striking');
+      // (The two bodies alone make room of 18.)
+      ok(r.same.apart > 19.5, `round it: ${r.same.apart.toFixed(1)} apart`);
+      ok(r.other.apart < 18.5, `where they are: ${r.other.apart.toFixed(1)} apart`);
+    }),
 
   'a shooter with a monster beside them gives ground until well clear, then stands and shoots':
     fight('kite', 3, async game => {
@@ -106,6 +100,31 @@ module.exports = {
       ok(r.stays < 1, `then they stand (${r.stays.toFixed(1)})`);
       ok(r.turns <= 2, `without turning to and fro (${r.turns})`);
       eq(r.hurt, true, 'and shoot');
+    }),
+
+  'they run from a monster right beside them, and only walk back from one a little further off':
+    fight('runs', 3, async game => {
+      const r = await game.evaluate(() => {
+        R.lead = T;
+        Object.assign(T, { x: 450, y: 1500, cd: 1e6 });
+        Object.assign(H, { x: 472, y: 1556 });
+        Object.assign(A, { x: 450, y: 1700, cd: 1e6 });
+        const g = foe(450, 1660, { tgt: A, threat: new Map([[A, 1e6]]) }),
+          near = [],
+          clear = [];
+        let last = { x: A.x, y: A.y },
+          was = rdist(A, g);
+        run(4, () => {
+          const v = rdist(A, last) / 0.05 / A.spd;
+          // (Before they notice the fight they still walk after the leader.)
+          if (A.state === 'kite') (was < RAID.kiteAt ? near : clear).push(+v.toFixed(3));
+          last = { x: A.x, y: A.y };
+          was = rdist(A, g);
+        });
+        return { near: [...new Set(near)], clear: [...new Set(clear)], most: RAID.stand.run };
+      });
+      eq([r.near, r.clear], [[r.most], [1]], 'of their usual speed');
+      ok(r.most > 1, 'running is faster');
     }),
 
   'pressed from two sides, a shooter goes out between them, not into either': fight(
@@ -251,69 +270,161 @@ module.exports = {
     },
   ),
 
-  'the tank reads the aggro bars: whom it lost to whom, what is slipping, and what it holds': fight(
-    'bars',
+  'the champion the player leads never hesitates, and a fight begins anew after a second and a half':
+    fight('led', 2, async game => {
+      const r = await game.evaluate(() => {
+        // The tank and the assassin, each with a goblin two steps out of reach. The player leads
+        // one of them, who stands: how many steps go by before each sets off?
+        const off = (lead, pause) => {
+          R.gobs = [];
+          R.lead = lead;
+          R.t += pause;
+          Object.assign(T, { x: 350, y: 1900, cd: 1e6, home: null, post: null });
+          Object.assign(A, { x: 550, y: 1900, cd: 1e6, home: null, post: null });
+          Object.assign(H, { x: 450, y: 2100 });
+          // (Nobody is called back to their place in the formation: it is about their first step.)
+          for (const u of R.units) u.stance = 'engage';
+          foe(350, 1840);
+          foe(550, 1840, { tgt: A, threat: new Map([[A, 5]]) });
+          const n = [0, 0];
+          for (let i = 1; i <= 20; i++) {
+            raidStep(0.05);
+            [T, A].forEach((u, k) => (n[k] ||= u.y < 1900 ? i : 0));
+          }
+          return n;
+        };
+        return { tank: off(T, 5), other: off(A, 5), soon: off(A, 1), later: off(A, 1.7) };
+      });
+      eq([r.tank[0], r.other[1]], [1, 1], 'the led one goes at once');
+      ok(r.tank[1] > 2 && r.other[0] > 2, `the other takes a moment: ${r.tank} and ${r.other}`);
+      eq(r.soon, [1, 1], 'a second later the fight is still the same one');
+      ok(r.later[0] > 2, `after a second and a half it is a new one: ${r.later}`);
+    }),
+
+  'a shooter who holds their ground gives way no further than their leash, and shoots on': fight(
+    'pressed',
     3,
     async game => {
       const r = await game.evaluate(() => {
-        Object.assign(T, { x: 450, y: 1800 });
-        Object.assign(H, { x: 450, y: 1900 });
-        Object.assign(A, { x: 520, y: 1900 });
-        const held = foe(450, 1770, { threat: new Map([[T, 100], [A, 20]]) }), // prettier-ignore
-          slips = foe(420, 1770, { threat: new Map([[T, 100], [A, 90]]) }), // prettier-ignore
-          onArcher = foe(520, 1860, { tgt: A, threat: new Map([[T, 10], [A, 50]]) }), // prettier-ignore
-          onHealer = foe(450, 1860, { tgt: H, threat: new Map([[H, 50]]) }),
-          name = g => ['held', 'slips', 'onArcher', 'onHealer'][R.gobs.indexOf(g)],
-          pick = (list, led) => {
-            T.fights = null;
-            const f = tankFoe(T, list, led);
-            return f && [name(f.g), f.lost];
-          },
-          bar = g => {
-            const b = aggroBar(g);
-            return [b.on?.beh, b.next?.beh || null, +b.fill.toFixed(2)];
-          };
-        const out = {
-          bars: [held, slips, onArcher, onHealer].map(bar),
-          all: pick([held, slips, onArcher, onHealer], null),
-          noHealer: pick([held, slips, onArcher], null),
-          slipping: pick([held, slips], null),
-          firm: pick([held], null),
+        // The player leads the tank, who stands. A goblin follows the archer wherever they go:
+        // straight at them, or coming round from a side as some do (wing).
+        const pressed = wing => {
+          const home = { x: 450, y: 1800 };
+          R.gobs = [];
+          Object.assign(T, { ...home, home, cd: 1e6 });
+          R.lead = T;
+          R.dir = { x: 0, y: -1 };
+          Object.assign(H, { x: 472, y: 1856 });
+          Object.assign(A, { x: 428, y: 1856, cd: 0, pressed: false, moving: false });
+          const g = foe(428, 1800, { tgt: A, threat: new Map([[A, 1e6]]), spd: 40, wing });
+          let out = 0,
+            near = Infinity,
+            turns = 0,
+            was = null;
+          run(1);
+          run(14, () => {
+            out = Math.max(out, rdist(A, A.tether));
+            near = Math.min(near, rdist(A, g));
+            const by = was === null ? 0 : A.face - was;
+            if (Math.abs(Math.atan2(Math.sin(by), Math.cos(by))) > 1.5) turns++;
+            was = A.face;
+          });
+          const hp = g.hp;
+          run(3);
+          return { out, near, turns, shoots: g.hp < hp };
         };
-        // The healer comes first, but not by much: the champion the player leads, a little nearer
-        // to being hit, comes before them.
-        Object.assign(onHealer, { x: 380, y: 1840 });
-        Object.assign(H, { x: 380, y: 1900 });
-        out.led = [pick([onArcher, onHealer], null), pick([onArcher, onHealer], A)];
-        // It keeps to the one it is on, unless another needs it clearly more.
-        T.fights = onArcher;
-        out.kept = name(tankFoe(T, [onArcher, onHealer], null).g);
-        // And in the fight itself it goes for the one on the healer.
-        Object.assign(onHealer, { x: 450, y: 1860 });
-        Object.assign(H, { x: 450, y: 1900 });
-        R.auto = true;
-        T.cd = 1e6;
-        run(2);
-        out.went = [name(T.fights), T.state, rdist(T, onHealer) < 30];
-        return out;
+        return { straight: pressed(0), left: pressed(-1), right: pressed(1), most: DELVE.leash };
       });
-      eq(
-        r.bars,
-        [
-          ['tank', 'ranged', 0.2],
-          ['tank', 'ranged', 0.9],
-          ['ranged', 'tank', 0.2],
-          ['healer', null, 0],
-        ],
-        'each bar: whom it is after, who is next, how full their bar is',
-      );
-      eq(r.all, ['onHealer', true], 'first the one on the healer');
-      eq(r.noHealer, ['onArcher', true], 'then one lost to anyone else');
-      eq(r.slipping, ['slips', false], 'then one that is about to turn away');
-      eq(r.firm, null, 'and nothing to do about one it holds firmly');
-      eq(r.led, [['onHealer', true], ['onArcher', true]], 'the champion the player leads counts for more than another'); // prettier-ignore
-      eq(r.kept, 'onArcher', 'it does not change its mind for a little');
-      eq(r.went, ['onHealer', 'peel', true], 'in the fight: to the healer’s rescue');
+      for (const from of ['straight', 'left', 'right']) {
+        const x = r[from];
+        ok(x.out > r.most - 12 && x.out <= r.most, `${from}: ${x.out.toFixed(1)} of ${r.most}`);
+        eq(
+          [x.turns, x.shoots],
+          [0, true],
+          from + ': without turning right about; and they shoot on',
+        );
+      }
+      // (At the end of it they go round, along the edge, away from one that comes from a side.)
+      for (const x of [r.left, r.right])
+        ok(x.near > 55, `and it never gets near them (${x.near.toFixed(0)})`);
     },
   ),
+
+  'a shooter with no way out stays on the floor, and a wall on one side has them go round': fight(
+    'corner',
+    3,
+    async game => {
+      const r = await game.evaluate(() => {
+        // A hall with the floor open where open(column, row) says so, around the archer.
+        const hall = open => {
+          const cols = Math.ceil(R.map.w / DCELL),
+            rows = Math.ceil(R.map.h / DCELL),
+            grid = new Uint8Array(cols * rows);
+          for (let r = 0; r < rows; r++)
+            for (let c = 0; c < cols; c++) grid[r * cols + c] = open(c, r) ? 1 : 0;
+          const dcell = new Int16Array(cols * rows).fill(-1);
+          Object.assign(R.map, { cols, rows, grid, dcell, doors: [] });
+          R.gobs = [];
+          R.auto = true;
+          Object.assign(A, { x: 435, y: 1755, cd: 0, pressed: false });
+          Object.assign(H, { x: 435, y: 1905 });
+          Object.assign(T, { x: 435, y: 1935, cd: 1e6 });
+          const g = foe(435, 1785, { tgt: A, threat: new Map([[A, 5]]) });
+          let walls = 0;
+          run(4, () => (walls += dWalk(A.x, A.y, true) ? 0 : 1));
+          return { walls, far: rdist(A, g), hurt: g.hp < g.max };
+        };
+        return {
+          // The end of a passage one square wide, with the goblin in its mouth.
+          end: hall((c, r) => r > 60 || (c === 14 && r >= 57)),
+          // A hall whose far wall is just behind them.
+          wall: hall((c, r) => c > 5 && c < 24 && r >= 57),
+        };
+      });
+      eq([r.end.walls, r.wall.walls], [0, 0], 'steps spent inside a wall');
+      ok(
+        r.end.far < 75,
+        `at the end of a passage there is nowhere to go (${r.end.far.toFixed(0)})`,
+      );
+      ok(r.wall.far >= 80, `along a wall they get well clear (${r.wall.far.toFixed(0)})`);
+      eq([r.end.hurt, r.wall.hurt], [true, true], 'they shoot either way');
+    },
+  ),
+
+  'a shooter keeps their spot until the fight has moved on, and walks through no monster to follow it':
+    fight('spot', 3, async game => {
+      const r = await game.evaluate(() => {
+        const far = foe(450, 1300),
+          // From where the archer stands, the party's shape would have them this far to the right.
+          walk = (off, { stay = false, between = false } = {}) => {
+            Object.assign(A, { x: 450, y: 1700, moving: false, pressed: false, notice: 0 });
+            const foes = [far];
+            if (between) foes.push(foe(450 + 100, 1700));
+            const spot = { x: 450 + off, y: 1700 },
+              says = new Set();
+            for (let i = 0; i < 200; i++) {
+              const near = raidNearestGob(A, foes);
+              R.t += 0.05;
+              says.add(standBack(A, spot, near, rdist(A, near), foes, { x: 0, y: 1 }, stay, 0.05));
+            }
+            return [Math.round(A.x - 450), [...says].join()];
+          };
+        R.auto = true;
+        const { slack, near } = RAID.stand;
+        return {
+          little: walk(slack - 1),
+          much: walk(slack + 15),
+          near: slack + 15 - near,
+          fine: walk(slack + 15, { stay: true }),
+          between: walk(200, { between: true }),
+        };
+      });
+      eq(r.little, [0, 'back'], 'a little off is no reason to move');
+      ok(r.much[0] >= r.near && r.much[0] <= r.near + 5, `else they walk to near it: ${r.much}`);
+      eq(r.fine, [0, 'back'], 'nor when they are fine where they are');
+      ok(
+        r.between[0] <= 100 - 88 && r.between[1] === 'back',
+        `with a monster in the way they wait: ${r.between}`,
+      );
+    }),
 };
