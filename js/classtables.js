@@ -19,6 +19,7 @@ export const CLASS_SKILLS = {
   charge: {
     n: 'Shoulder Charge',
     type: 'rush',
+    aim: 'one',
     for: ['Brawler'],
     mp: 25,
     cd: 10,
@@ -51,6 +52,7 @@ export const CLASS_SKILLS = {
   pin: {
     n: 'Pinning Arrow',
     type: 'pin',
+    aim: 'one',
     for: ['Archer'],
     mp: 20,
     cd: 9,
@@ -61,6 +63,7 @@ export const CLASS_SKILLS = {
   longshot: {
     n: 'Long Shot',
     type: 'line',
+    aim: 'line',
     for: ['Archer'],
     mp: 25,
     cd: 8,
@@ -71,6 +74,7 @@ export const CLASS_SKILLS = {
   blink: {
     n: 'Blink',
     type: 'blink',
+    aim: 'way',
     for: ['Mage'],
     mp: 15,
     cd: 12,
@@ -122,6 +126,7 @@ export const CLASS_SKILLS = {
   withertouch: {
     n: 'Wither Touch',
     type: 'touch',
+    aim: 'one',
     for: ['Necromancer'],
     mp: 25,
     cd: 9,

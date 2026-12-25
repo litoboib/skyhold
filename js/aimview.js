@@ -1,14 +1,17 @@
 // Aiming with the thumb: hold one of the small skill circles and slide. The tank's Sweeping Slash
 // turns its half circle that way; an area skill (js/aim.js) moves its area over the ground, further
 // the further the thumb slides. Letting go casts it there. Sliding back onto the button first calls
-// it off, and a quick tap aims itself. (Sliding down on the big attack button is the dash's, and not
+// it off, and a quick tap aims itself: held still, the button shows at whom. (Sliding down on the big attack button is the dash's, and not
 // heard here.) The wheel's own handlers are in js/raidscreen.js.
+import { t } from './text.js';
+import { RAID } from './dungeons.js';
 import { R } from './raid.js';
-import { raidToast } from './raidfight.js';
+import { raidToast, wider } from './raidfight.js';
 import { raidWheelUnit } from './raidcontrol.js';
 import { raidCast } from './raidorders.js';
 import { raidHud } from './raidscreen.js';
 import { aimSpot, inArea } from './aim.js';
+import { SNAP } from './classpick.js';
 
 // In pixels of the screen, from where the thumb landed.
 const AIM = {
@@ -16,12 +19,20 @@ const AIM = {
   off: 22, // an area comes out from here on; back inside, it is called off
   full: 84, // as far as the skill reaches
   edge: 6, // nearer than this to the screen's edge a thumb is not asked to go
+  tell: 400, // milliseconds a spell that cannot be aimed is held before it says so
 };
 /** The wheel's button b was pressed, and its ring shows (R.pv). @param {PointerEvent} e @param {HTMLElement} b */
 export function aimPress(e, b) {
   const ring = R.pv?.ring;
   R.aimed = null; // (a new press: its click counts, however soon after a slide)
-  if (!b.dataset.ra || !(ring?.arc || ring?.spot)) return;
+  if (!b.dataset.ra) return;
+  // A spell on one monster and those right beside it (Frost Shard, Spark), or a class's own skill that
+  // finds its own (Raise, Repel): nothing to slide.
+  if ((ring?.area || ring?.look) && !ring.spot)
+    setTimeout(() => {
+      if (R?.pv?.ring === ring) raidToast(t('raid.aim.self', { skill: b.ariaLabel || '' }));
+    }, AIM.tell);
+  if (!(ring?.arc || ring?.spot)) return;
   R.pv.aim = { x: e.clientX, y: e.clientY, id: b.dataset.ra, finger: e.pointerId, b };
   // (So that the button goes on hearing a thumb that has left it.)
   if (e.isTrusted) b.setPointerCapture(e.pointerId);
@@ -86,13 +97,97 @@ document.addEventListener(
   true,
 );
 
-/** The area being aimed, on the ground: bright with something in it to hit, and those marked. Returns
- * whether the player aims (else the area shows round the target the skill would take itself).
+/** A mark round everyone the skill takes, bright and edged dark, so it shows on any ground. */
+export function taken(/** @type {CanvasRenderingContext2D} */ x, /** @type {any[]} */ hit) {
+  for (const [col, wide] of /** @type {[string, number][]} */ ([
+    ['rgba(20,10,4,.7)', 6],
+    ['#fff3c8', 3],
+  ])) {
+    x.strokeStyle = col;
+    x.lineWidth = wide;
+    for (const g of hit) {
+      x.beginPath();
+      x.arc(g.x, g.y, 14 + wider(g), 0, Math.PI * 2);
+      x.stroke();
+    }
+  }
+}
+// What a class's own skill takes: the ring round one monster, the way an arrow flies, or the spot
+// the champion jumps to. (p: from js/classpick.js.)
+function lookMark(
+  /** @type {CanvasRenderingContext2D} */ x,
+  /** @type {any} */ u,
+  /** @type {any} */ ring,
+  /** @type {any} */ p,
+) {
+  if (!p) return;
+  const none = ring.wide && !p.hit.length; // (an arrow that would meet nobody: grey)
+  x.fillStyle = none ? 'rgba(150,150,160,.22)' : 'rgba(255,214,120,.3)';
+  x.strokeStyle = none ? '#a9a9b4' : '#ffe08a';
+  x.lineWidth = 2.5;
+  if (ring.wide) {
+    const sx = -Math.sin(p.a) * ring.wide,
+      sy = Math.cos(p.a) * ring.wide;
+    x.beginPath();
+    x.moveTo(u.x + sx, u.y + sy);
+    x.lineTo(p.at.x + sx, p.at.y + sy);
+    x.lineTo(p.at.x - sx, p.at.y - sy);
+    x.lineTo(u.x - sx, u.y - sy);
+    x.closePath();
+    x.fill();
+    x.stroke();
+  } else if (ring.area) {
+    x.setLineDash([5, 4]);
+    x.beginPath();
+    x.arc(p.at.x, p.at.y, ring.area, 0, Math.PI * 2);
+    x.fill();
+    x.stroke();
+    x.setLineDash([]);
+  } else if (p.at !== u && ring.r > RAID.hand) {
+    x.setLineDash([6, 5]);
+    x.beginPath();
+    x.moveTo(u.x, u.y);
+    x.lineTo(p.at.x, p.at.y);
+    x.stroke();
+    x.setLineDash([]);
+    if (!p.g) {
+      x.beginPath();
+      x.arc(p.at.x, p.at.y, 14, 0, Math.PI * 2);
+      x.fill();
+      x.stroke();
+    }
+  }
+  taken(x, p.hit);
+}
+
+/** What the held skill would strike, on the ground: the area being aimed, bright with something in it
+ * to hit, or what a class's own skill takes. Returns false if nothing here knows (then the area shows
+ * round the nearest monster).
  * @param {CanvasRenderingContext2D} x @param {any} u */
 export function aimMark(x, u) {
-  const pv = R.pv;
-  if (!pv?.aim?.out) return false;
+  const pv = R.pv,
+    { look, spot } = pv?.ring || {};
+  if (!pv?.aim?.out) {
+    if (look) lookMark(x, u, pv.ring, look(null));
+    return !!look;
+  }
   if (!pv.off) return true;
+  if (look && spot !== 'ground') {
+    const p = aimSpot(u, pv.off, pv.ring.r),
+      on = look(p);
+    lookMark(x, u, pv.ring, on);
+    // (With nobody there, a grey spot still says where the thumb points.)
+    if (spot === 'one' && !on) {
+      x.strokeStyle = '#a9a9b4';
+      x.fillStyle = 'rgba(150,150,160,.22)';
+      x.lineWidth = 2.5;
+      x.beginPath();
+      x.arc(p.x, p.y, SNAP, 0, Math.PI * 2);
+      x.fill();
+      x.stroke();
+    }
+    return true;
+  }
   const p = aimSpot(u, pv.off, pv.ring.r),
     hit = inArea(p, pv.ring.area),
     good = hit.length || pv.ring.spot === 'ground';
@@ -109,12 +204,6 @@ export function aimMark(x, u) {
   x.beginPath();
   x.arc(p.x, p.y, 3, 0, Math.PI * 2);
   x.stroke();
-  x.strokeStyle = '#fff3c8';
-  x.lineWidth = 3;
-  for (const g of hit) {
-    x.beginPath();
-    x.arc(g.x, g.y, 14, 0, Math.PI * 2);
-    x.stroke();
-  }
+  taken(x, hit);
   return true;
 }

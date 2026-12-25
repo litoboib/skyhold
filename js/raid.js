@@ -373,7 +373,6 @@ export function startBattle(cfg) {
         dead: false,
         hitT: 0,
         slow: 0,
-        weak: 0,
         wob: rand() * 6,
       });
     }

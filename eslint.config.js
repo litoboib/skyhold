@@ -116,6 +116,12 @@ module.exports = [
       'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
     },
   },
+  // No test gives up sooner than a slow machine needs.
+  {
+    files: ['tests/**/*.js'],
+    plugins: { skyhold: { rules: { waits: require('./scripts/waitrule.js').rule } } },
+    rules: { 'skyhold/waits': 'error' },
+  },
   // The offline helper runs in the browser as a service worker.
   {
     files: ['scripts/sw.js'],
@@ -132,6 +138,7 @@ module.exports = [
       'scripts/openingjourney.js',
       'scripts/parties.js',
       'scripts/perf.js',
+      'scripts/perffight.js',
       'scripts/trips.js',
       'scripts/townlife.js',
     ],

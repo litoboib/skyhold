@@ -419,7 +419,7 @@ module.exports = {
         return {
           other: ring({ type: 'trap', range: 40, aim: 'ground' }).spot,
           plain: ring({ type: 'volley', range: 40 }).spot,
-          noArea: rows.filter(k => k.aim && !k.range).map(k => k.n),
+          noArea: rows.filter(k => [true, 'ground'].includes(k.aim) && !k.range).map(k => k.n),
         };
       }, stage);
       eq([r.other, r.plain, r.noArea], ['ground', undefined, []], 'from the row alone');

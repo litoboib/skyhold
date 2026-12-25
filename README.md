@@ -182,7 +182,8 @@ another having run first. `TEST_JOBS=1 npm test` runs them one at a time, and
 `TEST_PART=2/7 npm test` only the second of seven parts (how GitHub shares them out). The few files that
 time things or rebuild `dist/` run alone at the end, the picture checks two at once (`ALONE` and `PAIRS` in `tests/run.js`). Wait for the game
 with `started(page)` rather than a fixed pause, and put a save in place with `reloadWith`: a busy
-machine is slower than yours.
+machine is slower than yours. A tap or a wait may take a minute before it counts as failed; `npm run lint`
+stops at a test that gives one less (`scripts/waitrule.js`).
 
 Drawing 3D without a graphics chip takes most of a run's time, so `tests/quality.js` says how each
 test file has it: in full (files that judge the picture, its speed or memory), off (files that only
@@ -197,6 +198,7 @@ battle, a room, the town's map):
 
 ```bash
 node scripts/perf.js
+node scripts/perffight.js   # one crowded battle with every effect, on a processor slowed 4 and 6 times
 ```
 
 For each scene: frames drawn, the game's own work per frame, drawing time, draw calls (the main
@@ -488,6 +490,7 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   ordinary ones (`RAID.circle`; a boss's in proportion, `RAID.bossBlow`). Walk your leader out. The
   others step out by themselves, a little late, so a slow one is sometimes caught. A leader's short
   step in a fight (`DELVE.aside`) is theirs alone: the others fight on. A longer walk takes everyone.
+  So is a Blink, however far. A Blink or a Shoulder Charge ends a walk the leader was on, as a dash does.
 - **Casts**: a monster that casts stops and glows while a bar fills over its head. Shield Bash (every
   tank has it), Shadow Step and Spark break it if they land in time; their buttons pulse
   while a caster is near. Bash also dazes for a moment (not a boss). Out of reach, the tank runs up first.
@@ -586,6 +589,18 @@ and end in dead ends with a chest (often guarded). Nothing happens until you act
   the area) or `aim: 'ground'` (open ground will do); its code asks `aimedAt(u)` for the spot. Today:
   Volley, Barrage, and the mages' Fireball, Inferno, Tidal Crash, Maelstrom, Quake, Landslide,
   Cyclone and Thunderstorm, and the Necromancer’s Grave Hands. Sliding on the big attack button aims nothing.
+  Spells for one monster and those right beside it (Frost Shard, Stone Spike, and those that jump, like
+  Spark) are only tapped; held, they say so.
+- **What a held skill shows** (`js/classpick.js`): held still, a class's own skill marks whom a quick
+  tap would take: a ring round each monster, the way Long Shot flies, the spot Blink jumps to. The
+  screen and the skill ask the same function, so what is shown is what is struck. Slide to choose:
+  Pinning Arrow, Shoulder Charge, Shadow Step and Wither Touch take the monster nearest the thumb's
+  spot (`aim: 'one'`), Long Shot flies that way (`'line'`), Blink goes there, or as far as there is
+  open ground (`'way'`). Of equal choices a tap takes the boss, then the nearest
+- **What the buttons say**: seconds until a skill is ready; how much mana it takes, in blue, when the
+  mana is not there; grey while it has nothing to do (Raise with nobody fallen, Bone Burst with none of
+  the dead beside a monster, Cleanse with nobody ailing); a red glow on Finish when a monster below 30%
+  health is in reach
 - **Gather** (`js/gather.js`, the button in `js/gatherview.js`, G on a keyboard): while something is
   awake, where Rest stands otherwise. Everyone runs to the leader and fights close to them for
   `GATHER.time` (5) seconds; a second tap lets them go.
@@ -722,7 +737,7 @@ defend the town keep their post.
 
 The rules are in `js/homes.js`, the plan in `docs/proposals/INN_QUARTER.md`. The first party home
 after all 7 days brings a page from a lost diary, which opens the Inn Quarter for good
-(`S.quarter`, missing until then). From then on The Inn has a page (`js/homesview.js`) with its six
+(`S.quarter`, missing until then). From then on the Summoning Hall has a page (`js/homesview.js`) with its six
 houses. The player chooses a house and who moves in, answers a clear question, and the town pays
 1,500 crystals. Nobody buys by themselves. A married couple moves in together. A home costs nothing
 a night; those who live in one still eat from the pantry. It is theirs for life: after a death the
@@ -775,7 +790,7 @@ personalities clash. A ✨ marks a wanderer who found something in the last few 
 The Town tab opens on **Stonebridge**: the Great Square round its fountain, with the buildings on
 its streets, eight building lots facing the square and the dungeon portal on its west side.
 (Before your first summon, with **🗺️ Map**, and where 3D cannot run, it shows the town's map seen
-from above instead.) New champions arrive at The Inn, champions live at the Budget Inn, the guard
+from above instead.) New champions are called at the Summoning Hall, champions live at the Budget Inn, the guard
 is at the Town Hall, trips are planned at the Explorers' Guild and the synthesizer is at the
 Enchanter.
 You walk as a champion you choose (**Walk as…**, remembered). Drag the left side to walk (the
@@ -841,7 +856,10 @@ shapes in their kind's colour. Archers and casters among them shoot arrows and b
 animations. Health bars, damage numbers, arrows, spells and rings are drawn over the 3D view. In a crowd
 (more than five monsters awake) plain blows and ordinary monsters' bars fade, and a cast, a lit fuse and
 the boss's gold-framed health are drawn last, over the rest (`js/castmarks.js`; pictures before and after
-in `docs/looks/crowd-*.jpg`). In both views,
+in `docs/looks/crowd-*.jpg`). What hinders all monsters alike then shows only on the boss and on your
+target, and a War Banner's cloth is see-through. On the ground the party's own marks (a banner's ring,
+a Snare, grave hands) lie under everything that warns of a blow, and the necromancer's risen glow green
+under a green bar (`docs/looks/meet-*.jpg`). In both views,
 tapping works as in 2D: tap a champion to lead with them, a monster to focus the party on it, or the
 ground to lead. Auto-run delves stay in 2D.
 
@@ -1114,6 +1132,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   restview.js       The Rest button, and champions sitting down
   raidskills.js     What champions do in a fight: skills, spells, wall and taunt, heals
   classskills.js    Rules: each class's own skills, what one element alone does, the necromancer's dead, Cleanse
+  classpick.js      Rules: whom such a skill would take now, asked by the skill and by its held button
   classtables.js    Data: the numbers of those skills
   classskillsfx.js  How they look (marks on the ground, what flies over it) and sound, in both views
   classskillart.js  Their pictures
@@ -1121,7 +1140,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
                     left their class
   selfheal.js       Health of their own in a fight: Second Wind, Blood Thirst, regenerating gear
   raidorders.js     Rules: a healer's long heal, carrying out orders, bag items, abilities and casting
-  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, aiming, taps
+  raidcontrol.js    The player's controls on screen: the panel and button wheel, rings, taps
   potionwheel.js    The potion button in a fight, and choosing another
   raiddraw.js       Drawing battles on the flat map: ground, scenery, monsters, champions, effects
   hero.js           The character creator: a hero for a town that has none, and what a name may be
@@ -1207,6 +1226,7 @@ js/                 Game code, loaded in this order. Data and rules files never 
   audio.js          Settings dialog and sound effects (the rules ask for sounds with a signal)
   goblintricks.js   Three goblins' tricks: the knight's shield, the kobold's snare, the archer's red line
   trickmarks.js     How those look, on the flat map and in 3D
+  fightkit.js       Rules: what every part of a fight asks: lines and angles, red marks, how hard a blow is
   gather.js         Gather: everyone to the leader for five seconds (its button: gatherview.js)
   aim.js            Area skills aimed by hand: which, how far, and who stands in the area
   aimview.js        The thumb that aims them, and the tank's Sweeping Slash
